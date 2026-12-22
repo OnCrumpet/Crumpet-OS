@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Starts a Crumpet OS image in a virtual machine (QEMU) and drives it.
+
+vm.py start IMAGE [WIDTH HEIGHT]   a fresh 24 GB disk from IMAGE, then start it
+vm.py again [WIDTH HEIGHT]         start the same disk again, with what was saved on it
+vm.py sh COMMAND                   run a command inside (an image built with "test" only)
+vm.py shot FILE.png                a picture of the screen
+vm.py key KEY...                   press keys, by QEMU's names: ret, right, esc, ctrl+c
+vm.py reset | quit                 press the reset button | pull the plug
+
+The disk, the sockets and serial.log are kept in $CRUMPET_VM (./vm when that is not set).
+Needs QEMU with virtio-vga, and OVMF from the edk2-ovmf package.
+"""
+import base64, json, os, shutil, socket, subprocess, sys, time
+
+HERE = os.path.abspath(os.environ.get("CRUMPET_VM", "vm"))
+FIRMWARE = "/usr/share/edk2/x64"
+
+
+def at(name):
+    return os.path.join(HERE, name)
+
+
+def connect(name):
+    s = socket.socket(socket.AF_UNIX)
+    s.settimeout(35)
+    s.connect(at(name))
+    return s.makefile("rw")
+
+
+def ask(f, command, arguments=None):
+    f.write(json.dumps({"execute": command, **({"arguments": arguments} if arguments else {})}) + "\n")
+    f.flush()
+    while True:
+        answer = json.loads(f.readline())
+        if "error" in answer:
+            sys.exit(answer["error"]["desc"])
+        if "return" in answer:  # Anything else is news about the machine.
+            return answer["return"]
+
+
+def machine(command, arguments=None):
+    f = connect("qmp.sock")
+    f.readline()
+    ask(f, "qmp_capabilities")
+    return ask(f, command, arguments)
+
+
+def start(size):
+    width, height = size or ("1920", "1080")
+    subprocess.check_call([
+        "qemu-system-x86_64", "-machine", "q35,accel=kvm", "-cpu", "host", "-smp", "4", "-m", "3500",
+        # Crumpet OS takes its machine ID from this, so it has to stay the same between starts.
+        "-uuid", "6f0c2f1e-5a1b-4c2d-9e3f-0123456789ab",
+        "-drive", f"if=pflash,format=raw,readonly=on,file={FIRMWARE}/OVMF_CODE.4m.fd",
+        "-drive", f"if=pflash,format=raw,file={at('vars.fd')}",
+        "-drive", f"if=virtio,format=raw,file={at('disk.raw')},cache=unsafe",
+        "-vga", "none", "-device", f"virtio-vga,xres={width},yres={height}",
+        "-device", "qemu-xhci", "-device", "usb-tablet", "-device", "usb-kbd",
+        "-nic", "user,model=virtio", "-serial", f"file:{at('serial.log')}", "-display", "none",
+        "-qmp", f"unix:{at('qmp.sock')},server=on,wait=off",
+        "-chardev", f"socket,path={at('qga.sock')},server=on,wait=off,id=qga0", "-device", "virtio-serial",
+        "-device", "virtserialport,chardev=qga0,name=org.qemu.guest_agent.0", "-daemonize",
+    ])
+
+
+def run_inside(command):
+    f = connect("qga.sock")
+    pid = ask(f, "guest-exec", {"path": "/bin/bash", "arg": ["-c", command], "capture-output": True})["pid"]
+    while not (status := ask(f, "guest-exec-status", {"pid": pid}))["exited"]:
+        time.sleep(0.4)
+    for part in ("out-data", "err-data"):
+        sys.stdout.write(base64.b64decode(status.get(part, "")).decode(errors="replace"))
+    sys.exit(status.get("exitcode", 1))
+
+
+def main():
+    what, rest = (sys.argv[1], sys.argv[2:]) if len(sys.argv) > 1 else ("", [])
+    if what == "start" and rest:
+        os.makedirs(HERE, exist_ok=True)
+        subprocess.check_call(["cp", "--sparse=always", rest[0], at("disk.raw")])
+        os.truncate(at("disk.raw"), 24 << 30)
+        shutil.copy(f"{FIRMWARE}/OVMF_VARS.4m.fd", at("vars.fd"))
+        start(rest[1:3])
+    elif what == "again":
+        start(rest[:2])
+    elif what == "sh" and rest:
+        run_inside(rest[0])
+    elif what == "shot" and rest:
+        machine("screendump", {"filename": os.path.abspath(rest[0]), "format": "png"})
+    elif what == "key" and rest:
+        for keys in rest:
+            machine("send-key", {"keys": [{"type": "qcode", "data": key} for key in keys.split("+")]})
+            time.sleep(0.5)
+    elif what == "reset":
+        machine("system_reset")
+    elif what == "quit":
+        machine("quit")
+    else:
+        sys.exit(__doc__)
+
+
+main()

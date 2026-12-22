@@ -1,0 +1,30 @@
+#!/bin/bash
+set -ex
+cat > /usr/lib/os-release <<R
+NAME="Crumpet OS"
+PRETTY_NAME="Crumpet OS $IMAGE_VERSION"
+ID=crumpetos
+ID_LIKE=arch
+IMAGE_ID=crumpet-os
+IMAGE_VERSION=$IMAGE_VERSION
+R
+ln -sf ../usr/lib/os-release /etc/os-release
+systemd-sysusers
+rm -rf /home; ln -s var/home /home
+echo crumpet > /etc/hostname
+ln -sf /run/NetworkManager/resolv.conf /etc/resolv.conf
+echo LANG=C.UTF-8 > /etc/locale.conf
+tar xzf $SRCDIR/apps/Crumpet-Browser-x64.tar.gz -C /usr/lib
+mv /usr/lib/Crumpet-Browser-x64 /usr/lib/crumpet-browser
+chown -R root:root /usr/lib/crumpet-browser
+chmod 4755 /usr/lib/crumpet-browser/chrome-sandbox
+ln -s ../lib/crumpet-browser/crumpet-browser /usr/bin/crumpet-browser
+mkdir -p /usr/lib/crumpet-market
+tar xzf $SRCDIR/apps/crumpet-market.tar.gz -C /usr/lib/crumpet-market --strip-components=1
+chown -R root:root /usr/lib/crumpet-market
+ln -s ../lib/crumpet-market/crumpet-market /usr/bin/crumpet-market
+install -Dm644 $SRCDIR/apps/browser.svg /usr/share/icons/hicolor/scalable/apps/io.github.oncrumpet.browser.svg
+install -Dm644 $SRCDIR/apps/market.svg /usr/share/icons/hicolor/scalable/apps/io.github.oncrumpet.market.svg
+install -Dm644 $SRCDIR/apps/market.desktop /usr/share/applications/io.github.oncrumpet.market.desktop
+systemctl preset-all
+systemctl set-default graphical.target

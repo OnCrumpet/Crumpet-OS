@@ -1,0 +1,4 @@
+#!/bin/bash
+# So that a test can sign in, and unlock the screen, without setting a password first.
+set -e
+passwd -d crumpet

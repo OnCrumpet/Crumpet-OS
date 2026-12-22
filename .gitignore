@@ -1,0 +1,12 @@
+apps/
+apps.*/
+cache/
+out/
+mkosi.key
+mkosi.crt
+mkosi.local.conf
+*.raw
+*.efi
+*.fd
+__pycache__/
+vm/

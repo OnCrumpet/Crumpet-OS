@@ -1,0 +1,74 @@
+# Crumpet OS
+
+An open-source operating system for the TV, the phone and the desk, with
+[Crumpet Market](https://github.com/OnCrumpet/Crumpet-Market) and
+[Crumpet Browser](https://github.com/OnCrumpet/Crumpet-Browser) already on it. It is based on
+Arch Linux. The system is one read-only image that is replaced whole when it updates, and
+goes back to the one before if the new one does not start.
+
+> **Nothing to install yet.** This is the start of the work. Images have only been run in
+> virtual machines, updates are not signed, and there is no installer. Do not put it on a
+> device you need.
+
+## Three editions, one base
+
+| Edition | Starts into |
+|---|---|
+| `tv` | Plasma Bigscreen |
+| `phone` | Plasma Mobile (virtual machines only: there is no ARM build) |
+| `desk` | Plasma Desktop |
+
+Everything under `mkosi.conf`, `mkosi.extra` and `mkosi.postinst.chroot` is shared. An edition
+is a short list of packages and the session it starts, in `mkosi.profiles`.
+
+## Building
+
+On an Arch Linux system with `mkosi` (27 or newer), as root, with about 30 GB free:
+
+```sh
+./build.sh tv 1          # edition, version
+./build.sh tv 1 test     # the same with what a virtual machine needs
+```
+
+`fetch-apps.sh` gets the released Crumpet apps the first time and checks their sums. The
+Arch packages come from one day's archive, set by `Snapshot` in `mkosi.conf`. That archive
+sometimes drops a download: run the build again and it carries on.
+
+**Never publish an image built with `test`.** It has a known root password, a user without
+one, and takes unsigned updates from a local address.
+
+To try one:
+
+```sh
+tools/vm.py start out/crumpet-os-tv_1-test.raw
+tools/vm.py shot screen.png
+```
+
+## How a device is laid out
+
+| Partition | Holds |
+|---|---|
+| Start files | One per installed version, with the count of tries left in its name |
+| System A and B | The read-only system. An update is written to the one not running |
+| Data | `/var`, with people's files and the apps they add |
+
+## Known gaps
+
+- Updates are not signed, so only the `test` profile has any.
+- `/etc` is read-only, so settings that live there cannot be saved.
+- The user has no password and there is no first-start setup, so a locked screen cannot be
+  opened except in a `test` image.
+- The machine ID comes from the firmware. Some boards share one or have none.
+- There is no `linux-firmware` yet, which most Wi-Fi and many graphics cards need.
+- The first version's start file does not follow the naming updates use, so it is never removed.
+- A start that hangs waits for someone to restart the device.
+- Crumpet Market takes this for an ordinary Arch system and offers to update it with pacman.
+
+## Licence
+
+The files in this repository are [GPL-3.0-only](LICENSE), as Crumpet Market and Crumpet
+Browser are. An image built from them holds many programs, each under its own licence.
+The name Crumpet and its logos are not covered:
+see [TRADEMARKS.md](https://github.com/OnCrumpet/.github/blob/main/TRADEMARKS.md).
+
+Crumpet OS is not affiliated with or endorsed by Arch Linux or KDE.

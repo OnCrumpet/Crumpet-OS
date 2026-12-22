@@ -1,0 +1,18 @@
+# Test only. 10.0.2.2 is the machine running the virtual one (QEMU); see tools/vm.py.
+[Transfer]
+# Updates are not signed yet. Nothing may be published until they are.
+Verify=no
+[Source]
+Type=url-file
+Path=http://10.0.2.2:8000/
+MatchPattern=crumpet-os_@v.efi
+[Target]
+Type=regular-file
+Path=/EFI/Linux
+PathRelativeTo=boot
+MatchPattern=crumpet-os_@v+@l-@d.efi crumpet-os_@v+@l.efi crumpet-os_@v.efi
+# Writable, or systemd-boot cannot count the failed starts and never falls back.
+Mode=0644
+TriesLeft=2
+TriesDone=0
+InstancesMax=2

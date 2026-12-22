@@ -1,0 +1,7 @@
+enable sddm.service
+enable NetworkManager.service
+enable systemd-boot-check-no-failures.service
+disable systemd-networkd.service
+disable systemd-networkd-wait-online.service
+disable systemd-homed.service
+disable systemd-firstboot.service
