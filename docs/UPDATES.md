@@ -9,7 +9,8 @@ next start. If it does not work, the device goes back by itself.
    that is not signed with the Crumpet OS key is refused, and so is a file that does not match it.
 2. `crumpet-os-update install` writes the system partition that is not running, and after it the
    start file. Until the start file is there the new version cannot be started, so an update that
-   is cut off changes nothing.
+   is cut off changes nothing. A power cut at the very end can leave that file empty; it is then
+   removed, and the update offered again.
 3. The next start is the new version's trial. It has two tries, counted by systemd-boot in the
    start file's name. `check-health` marks the version good once the home screen has been up for
    20 seconds, with network, data partition and updater working.
