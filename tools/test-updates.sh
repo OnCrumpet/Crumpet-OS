@@ -4,7 +4,7 @@
 # VERSION1 and VERSION2 are the paths of two builds of one edition with "test", without the
 # ".raw", such as out/crumpet-os-tv_1-test. Every later version is VERSION2 with another number
 # put in, so VERSION2 has to be 2 and the others one digit.
-# Without TEST, all of them, in the order below: about an hour and a half. Each starts from a fresh disk.
+# Without TEST, all of them, in the order below: about two hours. Each starts from a fresh disk.
 #
 # Pulling the plug here loses what the device had not handed to its disk yet. A real disk can
 # also lose what it was handed last, and that is not tried.
