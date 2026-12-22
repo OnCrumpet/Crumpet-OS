@@ -3,7 +3,7 @@
 # Installs, breaks and cuts off updates in a virtual machine, and checks what the device does.
 # VERSION1 and VERSION2 are the paths of two builds of one edition with "test", without the
 # ".raw", such as out/crumpet-os-tv_1-test. The broken versions are made from VERSION2.
-# Without TEST, all of them, in the order below: about an hour. Each starts from a fresh disk.
+# Without TEST, all of them, in the order below: about an hour and a half. Each starts from a fresh disk.
 #
 # Pulling the plug here loses what the device had not handed to its disk yet. A real disk can
 # also lose what it was handed last, and that is not tried.
@@ -35,7 +35,7 @@ fresh() { vm quit 2>/dev/null; sleep 1; vm start "$one" 1280 720; start; }
 settled() {
   local end=$((SECONDS + ${2:-1500}))
   while [ $SECONDS -lt $end ]; do
-    [ "$(status | jq -r '"\(.running) \(.trial)"')" = "$1 false" ] && { ok "version $1 runs and is kept"; return; }
+    [ "$(status | jq -r '"\(.running) \(.trial)"' 2>/dev/null)" = "$1 false" ] && { ok "version $1 runs and is kept"; return; }
     sleep 5
   done
   bad "version $1 did not come to run: $(status)"
@@ -48,18 +48,18 @@ publish() {
   else ln "$work/system.zst" "$name.root.raw.zst"; fi
   if [ "$1" = "$v2" ]; then cp "$two.efi" "$name.efi"; else
     for s in linux initrd cmdline osrel uname; do
-      objcopy -O binary --only-section=.$s --set-section-flags .$s=alloc "$two.efi" "$parts/$s"
+      objcopy --dump-section ".$s=$parts/$s" "$two.efi" "$parts/copy" 2>/dev/null
     done
     tr -d '\0' < "$parts/osrel" | sed "s/^IMAGE_VERSION=.*/IMAGE_VERSION=$1/" > "$parts/osrel.new"
     ukify build --linux="$parts/linux" --initrd="$parts/initrd" --os-release=@"$parts/osrel.new" \
       --cmdline="$(tr -d '\0' < "$parts/cmdline" | sed "s/crumpet-os_$v2/crumpet-os_$1/") ${2:-}" \
-      --uname="$(tr -d '\0' < "$parts/uname")" --output="$name.efi" > /dev/null
+      --uname="$(tr -d '\0' < "$parts/uname")" --output="$name.efi" > /dev/null 2>&1
   fi
   "$top/tools/release.sh" sign "$srv" 2>/dev/null
 }
 install() { # It takes longer than sh() waits, so it is left running and asked about.
   sh "systemd-run --quiet --user -M crumpet@ --collect --unit=ask crumpet-os-update install"
-  while sleep 3; [ "$(status | jq -r .busy)" = true ]; do :; done
+  while sleep 3; [ "$(status | jq -r .busy 2>/dev/null)" = true ]; do :; done
   sh "systemctl show -P Result crumpet-os-install"
 }
 restart() { sh "systemctl reboot"; sleep 5; }
@@ -96,7 +96,7 @@ t_signature() {
   [ "$(install)" = success ] && bad "took another key" || ok "refused another key"
   rm "$srv/SHA256SUMS.gpg"; [ "$(install)" = success ] && bad "took no signature" || ok "refused no signature"
   "$top/tools/release.sh" sign "$srv" 2>/dev/null
-  sed -i 's/^./x/;s/^x/0/' "$srv/SHA256SUMS"; [ "$(install)" = success ] && bad "took a changed list" || ok "refused a changed list"
+  printf '%064d *more\n' 0 >> "$srv/SHA256SUMS"; [ "$(install)" = success ] && bad "took a changed list" || ok "refused a changed list"
   "$top/tools/release.sh" sign "$srv" 2>/dev/null
   cp --remove-destination "$work/system.zst" "$srv/crumpet-os-${edition}_$v2.root.raw.zst" # Not the shared one.
   printf changed | dd of="$srv/crumpet-os-${edition}_$v2.root.raw.zst" conv=notrunc bs=1 seek=900000000 status=none
@@ -114,7 +114,11 @@ t_broken() {
   broken 13 "the home screen never comes" systemd.mask=sddm.service
   broken 14 "the start gets stuck" "$(dropin sddm.service '[Service]\nExecStartPre=/usr/bin/sleep infinity\nTimeoutStartSec=infinity\n')"
   broken 15 "the system freezes while starting" "$(dropin NetworkManager.service '[Service]\nExecStartPre=/bin/sh -c "echo 1 > /sys/fs/cgroup/init.scope/cgroup.freeze"\n')"
-  publish "$v2.1"; installed "$v2.1"; restart; settled "$v2.1"
+}
+t_next() { # What is offered after a version that failed.
+  fresh; broken 15 "a version fails" "" garbage
+  publish 14.1; [ "$(install)" = success ] && bad "went below a version that failed" || ok "nothing newer, and says so"
+  publish 16; installed 16; restart; settled 16
 }
 t_freeze() {
   fresh; sh "echo 1 > /sys/fs/cgroup/init.scope/cgroup.freeze" & sleep 75
@@ -123,41 +127,50 @@ t_freeze() {
 }
 t_power() {
   fresh; publish "$v2"
-  local after
-  for after in 2 9 17 25 32 38 44 50 55 60; do
-    sh "systemctl start --no-block crumpet-os-install"; sleep $after; vm quit; sleep 1; vm again 1280 720; start
-    say "  plug pulled after $after s: $(status)"
-    [ "$(status | jq -r .running)" = "$v2" ] && break
+  local at now
+  # At these percentages, and then right after the end: 85 is where the start file begins.
+  for at in 0 20 60 84 85 90 95 98 end; do
+    sh "systemctl start --no-block crumpet-os-install"
+    while sleep 0.2; [ "$(status | jq -r .busy 2>/dev/null)" = true ]; do
+      now=$(sh "cat /run/crumpet-os/progress")
+      [ $at != end ] && [ "${now:-0}" -ge $at ] && break
+    done
+    vm quit; sleep 1; vm again 1280 720; start
+    say "  plug pulled at $at (${now:-0})%: $(status)"
     [ "$(sh "systemctl is-failed systemd-repart")" = failed ] && bad "systemd-repart failed"
+    [ "$(status | jq -r .running)" = "$v2" ] && break
   done
-  [ "$(status | jq -r .running)" = "$v2" ] || { installed "$v2"; restart; }
-  # Once more while the new version starts for the first time. That is one of its two tries.
-  sleep 12; vm quit; sleep 1; vm again 1280 720; settled "$v2"
+  [ "$(status | jq -r .running)" = "$v2" ] && ok "the update was complete at the end" || { installed "$v2"; restart; }
+  settled "$v2"
+  # While a new version starts for the first time. That is one of its two tries.
+  publish 7; installed 7; restart; sleep 20; vm quit; sleep 1; vm again 1280 720; settled 7
 }
 t_network() {
   fresh; publish "$v2"
   sh "systemctl start --no-block crumpet-os-install"; sleep 8; kill -STOP $server; sleep 200
   say "  server silent for 200 s: $(status)"
-  kill -CONT $server; while sleep 3; [ "$(status | jq -r .busy)" = true ]; do :; done
+  kill -CONT $server; while sleep 3; [ "$(status | jq -r .busy 2>/dev/null)" = true ]; do :; done
   say "  $(sh "systemctl show -P Result crumpet-os-install")"
-  is running "$v1"; [ "$(status | jq -r .waiting)" = "$v2" ] || installed "$v2"
+  is running "$v1"; is waiting null; installed "$v2"
 }
 t_full() {
   fresh; publish "$v2"
-  sh "head -c 100G /dev/zero > /home/crumpet/big; sync; df -h /var | tail -1"
-  sh "for i in \$(seq 300); do head -c 4000 /dev/zero > /home/crumpet/small\$i || break; done"
+  sh "for s in 1G 100M 10M 1M 100K 4K; do i=0; while fallocate -l \$s /home/crumpet/big\$s.\$i 2>/dev/null; do i=\$((i + 1)); done; done; sync"
+  sh "for i in \$(seq 3000); do echo x > /home/crumpet/small\$i || break; done"
   say "  $(sh "df -h /var | tail -1")"
+  sh "echo x > /home/crumpet/one-more" ; [ "$(sh "cat /home/crumpet/one-more")" = x ] && bad "the disk was not full"
   installed "$v2"; restart; settled "$v2"
 }
 t_reset() {
   fresh; publish "$v2"
   sh "echo mine > /home/crumpet/file"
   sh "systemctl start --no-block crumpet-os-install"; sleep 8 # Cut an update off with it.
-  person crumpet-os-reset --erase-everything; sleep 10; start
-  [ -z "$(sh "cat /home/crumpet/file")" ] && ok "files erased" || bad "files still there"
+  person crumpet-os-reset --erase-everything; sleep 60; start
+  [ "$(sh "test -e /home/crumpet/file || echo gone")" = gone ] && ok "files erased" || bad "files still there"
+  sh "touch /home/crumpet/new && ls /home/crumpet/new" | grep -q new && ok "a new home folder" || bad "no home folder"
   settled "$v1"; is waiting null; installed "$v2"; restart; settled "$v2"
 }
 
-for t in "${@:-update signature key broken freeze power network full reset}"; do for t in $t; do say "$t"; "t_$t"; done; done
+for t in "${@:-update signature key broken next freeze power network full reset}"; do for t in $t; do say "$t"; "t_$t"; done; done
 [ $failed = 0 ] && say "All as it should be." || say "Something failed."
 exit $failed

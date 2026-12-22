@@ -75,8 +75,8 @@ def run_inside(command):
     pid = ask(f, "guest-exec", {"path": "/bin/bash", "arg": ["-c", command], "capture-output": True})["pid"]
     while not (status := ask(f, "guest-exec-status", {"pid": pid}))["exited"]:
         time.sleep(0.4)
-    for part in ("out-data", "err-data"):
-        sys.stdout.write(base64.b64decode(status.get(part, "")).decode(errors="replace"))
+    for part, out in (("out-data", sys.stdout), ("err-data", sys.stderr)):
+        out.write(base64.b64decode(status.get(part, "")).decode(errors="replace"))
     sys.exit(status.get("exitcode", 1))
 
 

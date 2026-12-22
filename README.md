@@ -7,7 +7,7 @@ Arch Linux. The system is one read-only image that is replaced whole when it upd
 goes back to the one before if the new one does not start.
 
 > **Nothing to install yet.** This is the start of the work. Images have only been run in
-> virtual machines, updates are not signed, and there is no installer. Do not put it on a
+> virtual machines, there is no update server yet, and there is no installer. Do not put it on a
 > device you need.
 
 ## Three editions, one base
@@ -35,7 +35,7 @@ Arch packages come from one day's archive, set by `Snapshot` in `mkosi.conf`. Th
 sometimes drops a download: run the build again and it carries on.
 
 **Never publish an image built with `test`.** It has a known root password, a user without
-one, and takes unsigned updates from a local address.
+one, and takes updates signed with a throwaway key from a local address.
 
 To try one:
 
@@ -52,16 +52,21 @@ tools/vm.py shot screen.png
 | System A and B | The read-only system. An update is written to the one not running |
 | Data | `/var`, with people's files and the apps they add |
 
+Updates are signed, tried out before they are kept, and undone if they do not work:
+see [docs/UPDATES.md](docs/UPDATES.md).
+
 ## Known gaps
 
-- Updates are not signed, so only the `test` profile has any.
+- There is no Crumpet OS signing key yet, so an image built without `test` takes no updates.
+- Nothing looks for updates by itself: Crumpet Market or a person has to ask.
+- A version that was kept and later stops starting does not go back by itself.
+- A kernel that hangs before the first system service starts is not noticed by the watchdog.
+  Pulling the plug counts as a try, so doing that twice goes back.
 - `/etc` is read-only, so settings that live there cannot be saved.
 - The user has no password and there is no first-start setup, so a locked screen cannot be
   opened except in a `test` image.
 - The machine ID comes from the firmware. Some boards share one or have none.
 - There is no `linux-firmware` yet, which most Wi-Fi and many graphics cards need.
-- The first version's start file does not follow the naming updates use, so it is never removed.
-- A start that hangs waits for someone to restart the device.
 - Crumpet Market takes this for an ordinary Arch system and offers to update it with pacman.
 
 ## Licence

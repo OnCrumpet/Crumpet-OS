@@ -1,0 +1,60 @@
+# Updates, going back and starting over
+
+An update is a whole new system. It is written beside the running one and takes over at the
+next start. If it does not work, the device goes back by itself.
+
+## What happens
+
+1. `crumpet-os-update check` gets `SHA256SUMS` and its signature from the latest release. A list
+   that is not signed with the Crumpet OS key is refused, and so is a file that does not match it.
+2. `crumpet-os-update install` writes the system partition that is not running, and after it the
+   start file. Until the start file is there the new version cannot be started, so an update that
+   is cut off changes nothing.
+3. The next start is the new version's trial. It has two tries, counted by systemd-boot in the
+   start file's name. `check-health` marks the version good once the home screen has been up for
+   20 seconds, with network, data partition and updater working.
+4. A trial that goes wrong restarts by itself. After two, systemd-boot starts the version before.
+
+| When a new version | it is restarted by |
+|---|---|
+| makes the kernel panic, or has a broken system partition | `panic=10`, or `give-up` in the initrd |
+| starts but is not healthy within 4 minutes | `crumpet-os-healthy.service` |
+| gets stuck, with nothing failing | `crumpet-os-deadline.timer`, after 6 minutes |
+| stops answering | the watchdog, after 30 seconds, also long after the trial |
+
+An update is refused during a trial, as it would replace the only version known to work.
+
+## Commands
+
+Whoever is at the device can run these without a password. The work is done by system services,
+so closing the app that asked does not stop it.
+
+| Command | Does |
+|---|---|
+| `crumpet-os-update status` | Prints what is installed, as JSON |
+| `crumpet-os-update check` | The same, with `available` |
+| `crumpet-os-update install` | Installs it for the next start, printing how far it is |
+| `crumpet-os-update rollback` | Makes the version before the next one to start |
+| `crumpet-os-reset --erase-everything` | Erases all data and restarts twice, without asking |
+
+In `status`, `failed` is a version that did not work and `went_back_from` one that a person left.
+Neither is offered again, so a version number is never used twice.
+
+## Signing
+
+There are two keys. The main key only vouches for others, and stays off GitHub. The signing key
+below it is in the secret `UPDATE_SIGNING_KEY`, on a GitHub environment that only `main` can use.
+Devices know the main key, and each signature carries its word for the key that signed.
+
+- **Making them:** `tools/release.sh make-key FOLDER`, once, on the maintainer's own computer. The
+  public half goes in `keys/`. An image built without one takes no updates.
+- **Moving the signing key:** `tools/release.sh new-signing-key keep-safe.asc FOLDER`. Devices that
+  missed every update in between accept it too.
+- **If the signing key is stolen:** moving it is not enough, as the old one still works. gpg calls
+  a signature good even when its key has expired or was withdrawn. It takes a new main key: put its
+  public half in `keys/` *instead of* the old one, and publish that version signed with the old key.
+  Devices that miss that version can then only be updated by installing again.
+
+## Trying it
+
+`tools/test-updates.sh` installs, breaks and cuts off updates in a virtual machine.

@@ -60,6 +60,8 @@ install() {
   # Until this version has proved itself, the other one is the only one known to work.
   /usr/lib/crumpet-os/on-trial && fail "This version was just installed and is still being checked. Try again in a few minutes."
   echo 0 > "$run/progress"
+  # What is left of an update that was cut off would stop this one.
+  /usr/lib/systemd/systemd-sysupdate vacuum || fail "What is left of an earlier update could not be removed."
   local line share=0 last
   # Nearly all of the time goes on the first file, the system.
   while IFS= read -r line; do
@@ -73,6 +75,8 @@ install() {
   done < <(/usr/lib/systemd/systemd-sysupdate update 2>&1; echo "exit $?" > "$run/exit")
   [ "$(cat "$run/exit")" = "exit 0" ] || fail "The update could not be installed. Nothing was changed."
   sync
+  look
+  [ -n "$waiting" ] || fail "There is no newer version."
   echo 100 > "$run/progress"
 }
 
