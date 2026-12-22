@@ -44,6 +44,33 @@ tools/vm.py start out/crumpet-os-tv_1-test.raw
 tools/vm.py shot screen.png
 ```
 
+## Automatic builds
+
+Every pull request, and every change to `main`, builds all three editions on GitHub, starts
+each in a virtual machine and checks it (`.github/workflows/images.yml`). A change made for one
+edition cannot break another without anyone noticing.
+
+The image checked is the ordinary one, not a `test` one. `tools/check.py` hands the checks in
+from outside as [systemd credentials](https://systemd.io/CREDENTIALS), so nothing in the image
+is different. They look at whether the right shell starts, the system is read-only, `/var` is on
+its own partition, no service failed, and Market and Browser each open a window and stay open.
+
+Each run keeps pictures of the screens, the package list and the logs for 14 days. It does not
+keep the images, and nothing is published.
+
+| Do this | Like this |
+|---|---|
+| Move to newer packages | Change `Snapshot` in `mkosi.conf` in a pull request, and see if it passes |
+| Try a day without changing anything | Run the workflow by hand and give it the day |
+| Check that an image can be built without Arch's servers | Run it by hand with "from our own copy" ticked |
+
+`tools/package-copy.py` makes that copy. Each release should keep one, because Arch's archive
+drops downloads. The copies are not published yet: the same licence and codec questions
+apply to them as to an image.
+
+What this cannot see: real hardware, sound, video playback, a remote, and updates, which
+`tools/test-updates.sh` tries by hand before a release.
+
 ## How a device is laid out
 
 | Partition | Holds |

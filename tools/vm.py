@@ -11,9 +11,10 @@ vm.py reset | quit                 press the reset button | pull the plug
 A test image takes its updates from port 8000 on this machine:
     tools/release.sh sign FOLDER && python3 -m http.server 8000 --directory FOLDER
 
-The disk, the sockets and serial.log are kept in $CRUMPET_VM (./vm when that is not set),
-and $CRUMPET_MEMORY is its memory in MB.
-Needs QEMU with virtio-vga, and OVMF from the edk2-ovmf package.
+The disk, the sockets and serial.log are kept in $CRUMPET_VM (./vm when that is not set).
+$CRUMPET_MEMORY is its memory in MB, and $CRUMPET_QEMU can hold more arguments for QEMU.
+Needs QEMU with virtio-vga (Arch's qemu-hw-display-virtio-vga crashes QEMU without
+qemu-hw-display-virtio-gpu beside it), and OVMF from the edk2-ovmf package.
 """
 import base64, json, os, shutil, socket, subprocess, sys, time
 
@@ -67,6 +68,7 @@ def start(size):
         "-qmp", f"unix:{at('qmp.sock')},server=on,wait=off",
         "-chardev", f"socket,path={at('qga.sock')},server=on,wait=off,id=qga0", "-device", "virtio-serial",
         "-device", "virtserialport,chardev=qga0,name=org.qemu.guest_agent.0", "-daemonize",
+        *os.environ.get("CRUMPET_QEMU", "").split(),
     ])
 
 
