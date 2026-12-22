@@ -154,6 +154,19 @@ t_power() {
   # While a new version starts for the first time. That is one of its two tries.
   publish 3; installed 3; restart; sleep 20; vm quit; sleep 1; vm again 1280 720; settled 3
 }
+t_name() { # The plug is pulled just as the start file gets its final name, which can leave it empty.
+  fresh; publish "$v2"
+  local before; before=$(sh "cat /proc/sys/kernel/random/boot_id")
+  # From inside, as nothing outside is quick enough. This "b" restarts at once and saves nothing.
+  sh "systemd-run --quiet --collect bash -c 'until [ -e /boot/EFI/Linux/crumpet-os_$v2+2-0.efi ]; do :; done; echo b > /proc/sysrq-trigger'"
+  sh "systemctl start --no-block crumpet-os-install"
+  for _ in $(seq 150); do
+    sleep 2; [[ $(sh "cat /proc/sys/kernel/random/boot_id") =~ ^[0-9a-f-]{36}$ && ${BASH_REMATCH[0]} != "$before" ]] && break
+  done
+  start; say "  after the cut: $(status)"
+  [ "$(status | jq -r .running)" = "$v2" ] || { is waiting null; installed "$v2"; restart; }
+  settled "$v2"
+}
 t_network() {
   fresh; publish "$v2"
   sh "systemctl start --no-block crumpet-os-install"; sleep 8; kill -STOP $server; sleep 200
@@ -191,6 +204,6 @@ t_reset() {
   settled "$v1"; is waiting null; installed "$v2"; restart; settled "$v2"
 }
 
-for t in "${@:-update signature key broken next freeze power network full reset}"; do for t in $t; do say "$t"; "t_$t"; done; done
+for t in "${@:-update signature key broken next freeze power name network full reset}"; do for t in $t; do say "$t"; "t_$t"; done; done
 [ $failed = 0 ] && say "All as it should be." || say "Something failed."
 exit $failed

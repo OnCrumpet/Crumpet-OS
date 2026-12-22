@@ -9,7 +9,18 @@ running=$IMAGE_VERSION
 fail() { echo "$1" >&2; echo "$1" > "$run/error"; exit 1; }
 json() { if [ -n "$1" ]; then printf '"%s"' "$1"; else printf null; fi; }
 newer() { [ "$(systemd-analyze compare-versions "$1" "$2" | awk '{print $2}')" = ">" ]; }
-start_files() { files=$(bootctl -x)/EFI/Linux || fail "The start files cannot be read."; }
+
+# The start files are on a FAT partition. When the power goes just after one got its final name,
+# the name is kept and the file is empty. systemd-boot does not show such a version, but
+# systemd-sysupdate takes it for installed and would never get it again. What was in the file is
+# put in FSCK0000.REC by the check at the next start, and a few of those would fill the partition.
+start_files() {
+  local boot
+  boot=$(bootctl -x) || fail "The start files cannot be read."
+  files=$boot/EFI/Linux
+  find "$files" -name 'crumpet-os_*.efi' -empty -printf 'Removing %f, which was cut off.\n' -delete
+  rm -f "$boot"/FSCK*.REC
+}
 
 # What is installed is read from the names of the start files, where systemd-boot keeps count:
 # crumpet-os_VERSION[+TRIES LEFT[-TRIES DONE]].efi
@@ -51,6 +62,7 @@ status() {
 
 check() {
   local answer
+  start_files
   answer=$(/usr/lib/systemd/systemd-sysupdate --json=short check-new) || [ -n "$answer" ] ||
     fail "The update server could not be reached, or its answer was not signed by Crumpet OS."
   jq -c .available <<< "$answer" > "$run/available" || fail "The update server gave an answer that makes no sense."
@@ -60,6 +72,7 @@ install() {
   # Until this version has proved itself, the other one is the only one known to work.
   /usr/lib/crumpet-os/on-trial && fail "This version was just installed and is still being checked. Try again in a few minutes."
   echo 0 > "$run/progress"
+  start_files
   # What is left of an update that was cut off would stop this one.
   /usr/lib/systemd/systemd-sysupdate vacuum || fail "What is left of an earlier update could not be removed."
   local line share=0 last
