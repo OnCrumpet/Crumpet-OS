@@ -1,0 +1,93 @@
+# Builds the TV, phone and desk images from one day's Arch packages, starts each one in a
+# virtual machine and checks it. Runs on every change, for all three, so that a change made
+# for one edition cannot break another without anyone noticing.
+#
+# The images are not kept: they are not for people yet (see "Known gaps" in the README).
+# What is kept is a picture of each screen, the package list and the logs.
+name: Images
+
+on:
+  pull_request:
+    paths-ignore: ["**.md", LICENSE]
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", LICENSE]
+  workflow_dispatch:
+    inputs:
+      snapshot:
+        description: "Try another day's packages, as 2026/12/20. Empty uses the day in mkosi.conf"
+        default: ""
+      from-copy:
+        description: "Also build it again with no network, from our own copy of the packages"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    name: ${{ matrix.edition }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [tv, phone, desk]
+    env:
+      EDITION: ${{ matrix.edition }}
+      # Through the environment, never pasted into a script: it is typed by a person.
+      SNAPSHOT: ${{ inputs.snapshot }}
+      FROM_COPY: ${{ inputs.from-copy }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Settle the day and the version
+        id: day
+        run: |
+          day=${SNAPSHOT:-$(sed -n 's/^Snapshot=//p' mkosi.conf)}
+          [[ $day =~ ^20[0-9]{2}/[0-9]{2}/[0-9]{2}$ ]] || { echo "Not a day: $day"; exit 1; }
+          sed -i "s|^Snapshot=.*|Snapshot=$day|" mkosi.conf
+          echo "version=${day//\//}.$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+          echo "key=packages-${day//\//}-$EDITION" >> "$GITHUB_OUTPUT"
+      - name: Make room
+        run: |
+          df -h /
+          [ "$(df --output=avail -BG / | tail -1 | tr -dc 0-9)" -ge 40 ] ||
+            sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/share/swift
+          df -h /
+          ls -l /dev/kvm
+      # The Arch archive drops downloads, so what was fetched once is used again.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: packages
+        with:
+          path: pkgcache
+          key: ${{ steps.day.outputs.key }}-${{ hashFiles('mkosi.conf', 'mkosi.profiles/*/mkosi.conf') }}
+          restore-keys: ${{ steps.day.outputs.key }}-
+      - name: Build it, start it and check it
+        env:
+          VERSION: ${{ steps.day.outputs.version }}
+        run: |
+          mkdir -p result pkgcache "$RUNNER_TEMP/work"
+          docker run --rm --privileged -v "$PWD:/src" -v "$RUNNER_TEMP/work:/var/tmp" -w /src \
+            -e FROM_COPY docker.io/archlinux/archlinux:base ci/image.sh "$EDITION" "$VERSION"
+      - name: Let the next steps read what the container wrote
+        if: always()
+        run: sudo chown -R "$USER" result pkgcache
+      # Kept even when a check failed, which has nothing to do with the packages.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: always() && steps.packages.outputs.cache-hit != 'true' && hashFiles('result/packages.json') != ''
+        with:
+          path: pkgcache
+          key: ${{ steps.packages.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ${{ matrix.edition }}
+          path: result
+          retention-days: 14

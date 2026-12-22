@@ -10,3 +10,5 @@ mkosi.local.conf
 *.fd
 __pycache__/
 vm/
+pkgcache/
+result/
