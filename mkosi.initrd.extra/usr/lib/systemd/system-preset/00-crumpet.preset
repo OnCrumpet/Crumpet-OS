@@ -1,0 +1,3 @@
+# Nothing needs a network before the real system runs, and stopping it to start that system
+# once got stuck for a minute and a half.
+disable systemd-networkd*
