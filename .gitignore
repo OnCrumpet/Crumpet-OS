@@ -15,3 +15,4 @@ test-key/
 *.asc
 pkgcache/
 result/
+keep/

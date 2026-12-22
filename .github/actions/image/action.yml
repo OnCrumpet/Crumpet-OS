@@ -1,0 +1,69 @@
+# Builds one edition, starts it in a virtual machine and checks it. Used for every change
+# (workflows/images.yml) and for a release (workflows/release.yml), so that both are the same.
+name: Image
+description: Build one edition, start it and check it
+inputs:
+  edition:
+    description: tv, phone or desk
+    required: true
+  version:
+    description: The version. Empty makes one from the day and the number of the run
+    default: ""
+  snapshot:
+    description: The day of the Arch packages, as 2026/12/20. Empty uses the one in mkosi.conf
+    default: ""
+  from-copy:
+    description: Also build it again with no network, from our own copy of the packages
+    default: "false"
+  keep:
+    description: Leave the update files and our copy of the packages in keep/
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: Settle the day and the version
+      id: day
+      env:
+        EDITION: ${{ inputs.edition }}
+        SNAPSHOT: ${{ inputs.snapshot }}
+        VERSION: ${{ inputs.version }}
+      shell: bash
+      run: |
+        day=${SNAPSHOT:-$(sed -n 's/^Snapshot=//p' mkosi.conf)}
+        [[ $day =~ ^20[0-9]{2}/[0-9]{2}/[0-9]{2}$ ]] || { echo "Not a day: $day"; exit 1; }
+        sed -i "s|^Snapshot=.*|Snapshot=$day|" mkosi.conf
+        echo "version=${VERSION:-${day//\//}.$GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+        echo "key=packages-${day//\//}-$EDITION" >> "$GITHUB_OUTPUT"
+    # The Arch archive drops downloads, so what was fetched once is used again.
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      id: packages
+      with:
+        path: pkgcache
+        key: ${{ steps.day.outputs.key }}-${{ hashFiles('mkosi.conf', 'mkosi.profiles/*/mkosi.conf') }}
+        restore-keys: ${{ steps.day.outputs.key }}-
+    - name: Build it, start it and check it
+      env:
+        EDITION: ${{ inputs.edition }}
+        VERSION: ${{ steps.day.outputs.version }}
+        FROM_COPY: ${{ inputs.from-copy }}
+        KEEP: ${{ inputs.keep }}
+      shell: bash
+      run: |
+        mkdir -p result pkgcache keep
+        ci/in-arch.sh ci/image.sh "$EDITION" "$VERSION"
+    - name: Let the next steps read what the container wrote
+      if: always()
+      shell: bash
+      run: sudo chown -R "$USER" result pkgcache keep
+    # Kept even when a check failed, which has nothing to do with the packages.
+    - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: always() && steps.packages.outputs.cache-hit != 'true' && hashFiles('result/packages.json') != ''
+      with:
+        path: pkgcache
+        key: ${{ steps.packages.outputs.cache-primary-key }}
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: always()
+      with:
+        name: ${{ inputs.edition }}
+        path: result
+        retention-days: 14

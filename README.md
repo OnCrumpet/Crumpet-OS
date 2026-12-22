@@ -64,12 +64,27 @@ keep the images, and nothing is published.
 | Try a day without changing anything | Run the workflow by hand and give it the day |
 | Check that an image can be built without Arch's servers | Run it by hand with "from our own copy" ticked |
 
-`tools/package-copy.py` makes that copy. Each release should keep one, because Arch's archive
-drops downloads. The copies are not published yet: the same licence and codec questions
-apply to them as to an image.
+`tools/package-copy.py` makes that copy. Each release keeps one, because Arch's archive drops
+downloads.
 
-What this cannot see: real hardware, sound, video playback, a remote, and updates, which
-`tools/test-updates.sh` tries by hand before a release.
+What this cannot see: real hardware, sound, video playback and a remote. Updates are tried
+before a release.
+
+## Making a release
+
+Start the workflow "Release" by hand on `main` (`.github/workflows/release.yml`). It
+
+1. stops at once if the signing key is not set up ([docs/UPDATES.md](docs/UPDATES.md)), or if
+   the version would not come after every earlier one
+2. builds and checks all three editions as above, and tries updating, going back and losing
+   power on the TV edition (`tools/test-updates.sh`)
+3. signs the update files, and checks the signature against `keys/` as a device does
+4. leaves everything in a draft release, which only the maintainers can see. If anything went
+   wrong, the draft is deleted.
+
+Publishing the draft is a person's decision, and sends it to devices. No release has been
+published yet: licence and codec questions about the packages come first. The copy of the
+packages is in the draft too, and the same questions apply to it.
 
 ## How a device is laid out
 
