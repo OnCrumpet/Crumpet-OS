@@ -1,0 +1,9 @@
+[Unit]
+Description=Go back to the version of Crumpet OS before
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+RuntimeDirectory=crumpet-os
+RuntimeDirectoryPreserve=yes
+ExecStart=/usr/lib/crumpet-os/updater rollback

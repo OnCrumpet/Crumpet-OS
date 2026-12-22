@@ -16,6 +16,8 @@ shell_up() { pgrep -u crumpet -x plasmashell && pgrep -u crumpet kwin_wayland; }
 own_shell() { grep -o "/usr/lib/qt6/.*" "/proc/$(pgrep -u crumpet -x plasmashell | head -1)/maps" | sort -u | tee /dev/stderr | grep -q "$1"; }
 declare -A plugin=([tv]=bigscreen [phone]=mobileshell [desk]=taskmanager)
 has_window() { bus call org.kde.KWin /WindowsRunner org.kde.krunner1 Match s "$1" | tee /dev/stderr | grep -qi "$1"; }
+# It once got stuck there, and held the start up for a minute and a half.
+no_network_early() { journalctl -b --no-pager -o cat -t systemd-networkd | tee /dev/stderr | { ! grep -q .; }; }
 no_failures() { systemctl --failed --no-legend --plain | tee /dev/stderr | { ! grep -q .; }; }
 
 timeout 300 systemctl is-system-running --wait
@@ -39,6 +41,7 @@ for app in $(shell_up > /dev/null && echo market browser); do
 done
 check "the shell is still running" shell_up
 check "nothing failed to start" no_failures
+check "the early start leaves the network alone" no_network_early
 echo "CHECK log"
 systemd-analyze
 journalctl -b -p warning --no-pager | tail -150

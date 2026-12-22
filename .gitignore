@@ -10,5 +10,8 @@ mkosi.local.conf
 *.fd
 __pycache__/
 vm/
+test-key/
+# Private keys, wherever they were made.
+*.asc
 pkgcache/
 result/

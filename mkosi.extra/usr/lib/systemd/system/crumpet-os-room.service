@@ -1,0 +1,15 @@
+[Unit]
+Description=Keep Some Disk Space for the Home Screen
+RequiresMountsFor=/var/lib/crumpet-os
+After=systemd-tmpfiles-setup.service
+Before=sddm.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/crumpet-os/keep-room
+TimeoutStartSec=30s
+# It runs every minute, which is not worth a line each time.
+LogLevelMax=notice
+
+[Install]
+WantedBy=multi-user.target

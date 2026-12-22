@@ -1,0 +1,15 @@
+#!/bin/bash
+# Succeeds while this start is a new version's trial: it has not been marked good yet, and it
+# still has a version to go back to. A start that nothing else can replace is not a trial, or
+# a device with two broken versions would restart for ever.
+var=/sys/firmware/efi/efivars/LoaderBootCountPath-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+[ -e "$var" ] || exit 1
+# Four bytes of flags, then UTF-16.
+path=$(tail -c +5 "$var" | tr -d '\0' | tr '\\' /)
+[[ $path =~ \+([0-9]+)-([0-9]+)\.efi$ ]] || exit 1
+# Two tries (TriesLeft= in 20-uki.transfer). A third start means every version has run out.
+[ "${BASH_REMATCH[2]}" -le 2 ] || exit 1
+# Marking a start good renames the file. The start files cannot be seen from the initrd.
+[ -e /etc/initrd-release ] && exit 0
+boot=$(bootctl -x 2>/dev/null) || exit 0
+[ -e "$boot$path" ]

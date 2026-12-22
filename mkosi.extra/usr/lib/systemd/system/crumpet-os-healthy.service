@@ -1,0 +1,16 @@
+[Unit]
+Description=Check That This Version of Crumpet OS Works
+After=sddm.service NetworkManager.service systemd-tmpfiles-setup.service
+Before=boot-complete.target
+OnFailure=crumpet-os-give-up.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecCondition=/usr/lib/crumpet-os/on-trial
+ExecStart=/usr/lib/crumpet-os/check-health
+# Shorter than crumpet-os-deadline.timer, so that the journal says what was wrong.
+TimeoutStartSec=4min
+
+[Install]
+RequiredBy=boot-complete.target

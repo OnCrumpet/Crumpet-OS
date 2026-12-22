@@ -1,0 +1,19 @@
+# The start file. It comes after the system (the files are done in order of name), so that a
+# version cannot be started before all of it is there.
+[Transfer]
+ProtectVersion=%A
+[Source]
+Type=url-file
+Path=https://github.com/OnCrumpet/Crumpet-OS/releases/latest/download
+MatchPattern=crumpet-os-%W_@v.efi
+[Target]
+Type=regular-file
+Path=/EFI/Linux
+PathRelativeTo=boot
+MatchPattern=crumpet-os_@v+@l-@d.efi crumpet-os_@v+@l.efi crumpet-os_@v.efi
+# Writable, or systemd-boot cannot count the failed starts and never falls back.
+Mode=0644
+# on-trial and updater know this number too.
+TriesLeft=2
+TriesDone=0
+InstancesMax=2

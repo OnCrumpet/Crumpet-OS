@@ -1,0 +1,9 @@
+[Unit]
+Description=Look Whether the Disk Is Full
+
+[Timer]
+OnUnitInactiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

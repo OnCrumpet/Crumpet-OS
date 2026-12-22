@@ -8,8 +8,11 @@ vm.py shot FILE.png                a picture of the screen
 vm.py key KEY...                   press keys, by QEMU's names: ret, right, esc, ctrl+c
 vm.py reset | quit                 press the reset button | pull the plug
 
+A test image takes its updates from port 8000 on this machine:
+    tools/release.sh sign FOLDER && python3 -m http.server 8000 --directory FOLDER
+
 The disk, the sockets and serial.log are kept in $CRUMPET_VM (./vm when that is not set).
-$CRUMPET_QEMU can hold more arguments for QEMU.
+$CRUMPET_MEMORY is its memory in MB, and $CRUMPET_QEMU can hold more arguments for QEMU.
 Needs QEMU with virtio-vga (Arch's qemu-hw-display-virtio-vga crashes QEMU without
 qemu-hw-display-virtio-gpu beside it), and OVMF from the edk2-ovmf package.
 """
@@ -51,7 +54,9 @@ def machine(command, arguments=None):
 def start(size):
     width, height = size or ("1920", "1080")
     subprocess.check_call([
-        "qemu-system-x86_64", "-machine", "q35,accel=kvm", "-cpu", "host", "-smp", "4", "-m", "3500",
+        "qemu-system-x86_64", "-machine", "q35,accel=kvm", "-cpu", "host", "-smp", "4", "-m", os.environ.get("CRUMPET_MEMORY", "3500"),
+        # The machine's own watchdog really restarts it, as on a real board.
+        "-global", "ICH9-LPC.noreboot=off",
         # Crumpet OS takes its machine ID from this, so it has to stay the same between starts.
         "-uuid", "6f0c2f1e-5a1b-4c2d-9e3f-0123456789ab",
         "-drive", f"if=pflash,format=raw,readonly=on,file={FIRMWARE}/OVMF_CODE.4m.fd",
@@ -72,8 +77,8 @@ def run_inside(command):
     pid = ask(f, "guest-exec", {"path": "/bin/bash", "arg": ["-c", command], "capture-output": True})["pid"]
     while not (status := ask(f, "guest-exec-status", {"pid": pid}))["exited"]:
         time.sleep(0.4)
-    for part in ("out-data", "err-data"):
-        sys.stdout.write(base64.b64decode(status.get(part, "")).decode(errors="replace"))
+    for part, out in (("out-data", sys.stdout), ("err-data", sys.stderr)):
+        out.write(base64.b64decode(status.get(part, "")).decode(errors="replace"))
     sys.exit(status.get("exitcode", 1))
 
 

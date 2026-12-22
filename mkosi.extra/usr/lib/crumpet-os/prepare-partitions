@@ -1,0 +1,23 @@
+#!/bin/bash
+# Runs systemd-repart, with two things done for it that it does not do by itself here.
+#
+# An update that was cut off leaves its system partition marked half written, with a type of
+# its own. systemd-repart does not know that type: it looks for a second system partition,
+# finds no room to make one, and gives up, and a factory reset then erases nothing. So such
+# a partition is marked empty again before systemd-repart looks.
+root_type=4F68BCE3-E8CD-4DB1-96E7-FBCAF984B709 # What systemd calls "root" on x86-64.
+disk=/dev/$(lsblk -no PKNAME "$(findmnt -no SOURCE /)")
+sfdisk --json "$disk" |
+  jq -r --arg t $root_type '.partitiontable.partitions[] | select((.name // "") | startswith("crumpet-os_")) |
+    select(.type != $t) | .node' |
+  while read -r partition; do
+    number=$(cat "/sys/class/block/${partition##*/}/partition")
+    echo "$partition holds an update that was cut off. Marking it empty."
+    sfdisk --no-reread --no-tell-kernel --quiet --part-label "$disk" "$number" _empty
+    sfdisk --no-reread --no-tell-kernel --quiet --part-type "$disk" "$number" $root_type
+  done
+
+# Outside the initrd it leaves a requested factory reset alone, unless it is told.
+options=(--dry-run=no)
+[ "$(/usr/lib/systemd/systemd-factory-reset status)" != on ] || options+=(--factory-reset=yes)
+exec systemd-repart "${options[@]}"

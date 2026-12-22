@@ -1,0 +1,13 @@
+[Unit]
+Description=Ask for a newer Crumpet OS
+StartLimitIntervalSec=0
+After=network-online.target
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+Type=oneshot
+RuntimeDirectory=crumpet-os
+RuntimeDirectoryPreserve=yes
+ExecStart=/usr/lib/crumpet-os/updater check
+TimeoutStartSec=60

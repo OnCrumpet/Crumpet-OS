@@ -1,0 +1,15 @@
+# For a start that gets stuck where nothing fails, so that nothing else notices. It is set as
+# early as possible and depends on nothing.
+[Unit]
+Description=Time Limit for a New Version of Crumpet OS
+DefaultDependencies=no
+IgnoreOnIsolate=yes
+Conflicts=shutdown.target
+
+[Timer]
+OnBootSec=6min
+AccuracySec=1s
+Unit=crumpet-os-give-up.service
+
+[Install]
+WantedBy=sysinit.target
