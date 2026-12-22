@@ -24,6 +24,14 @@ next start. If it does not work, the device goes back by itself.
 
 An update is refused during a trial, as it would replace the only version known to work.
 
+## A full disk
+
+An update does not need space on the data partition. The home screen does: with none left it
+does not start, and nobody could delete anything. So `keep-room` sets 1 GB aside in four pieces
+and gives one up when less than 100 MB is free, at most once per start. The pieces are set aside
+again when there is space. When all four are used up and the disk is full again, the home screen
+does not start.
+
 ## Commands
 
 Whoever is at the device can run these without a password. The work is done by system services,

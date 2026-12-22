@@ -1,0 +1,28 @@
+#!/bin/bash
+# With no space left at all the home screen cannot start, and then nobody can delete anything
+# to get it back. So some room is set aside in pieces, and one is given up when the disk is full.
+# One piece in each start: a download that never ends would otherwise take them all at once.
+dir=/var/lib/crumpet-os/room
+piece=$((256 << 20)) pieces=4
+given=/run/crumpet-os-gave-room
+free() { echo $(($(stat -fc '%a * %S' /var))); }
+
+mkdir -p -m 700 "$dir"
+if [ "$(free)" -lt $((100 << 20)) ]; then
+  [ ! -e $given ] || exit 0
+  for file in "$dir"/*; do
+    [ -e "$file" ] || { echo "<5>The disk is full, and no room is left to give up."; exit 0; }
+    echo "<5>The disk is full. Giving up some of the room that was set aside."
+    rm "$file" && touch $given
+    btrfs filesystem sync /var
+    exit
+  done
+fi
+for ((i = 1; i <= pieces; i++)); do
+  [ -e "$dir/$i" ] && continue
+  # Only from room that nobody will miss.
+  [ "$(free)" -gt $((6 * piece)) ] || exit 0
+  fallocate -l $piece "$dir/new" && mv "$dir/new" "$dir/$i" || exit 1
+  btrfs filesystem sync /var
+done
+exit 0

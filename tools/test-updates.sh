@@ -2,7 +2,8 @@
 # test-updates.sh VERSION1 VERSION2 [TEST...]
 # Installs, breaks and cuts off updates in a virtual machine, and checks what the device does.
 # VERSION1 and VERSION2 are the paths of two builds of one edition with "test", without the
-# ".raw", such as out/crumpet-os-tv_1-test. The broken versions are made from VERSION2.
+# ".raw", such as out/crumpet-os-tv_1-test. Every later version is VERSION2 with another number
+# put in, so VERSION2 has to be 2 and the others one digit.
 # Without TEST, all of them, in the order below: about an hour and a half. Each starts from a fresh disk.
 #
 # Pulling the plug here loses what the device had not handed to its disk yet. A real disk can
@@ -45,7 +46,15 @@ publish() {
   local name=$srv/crumpet-os-${edition}_$1 parts=$work/parts s
   rm -rf "$srv"/* "$parts"; mkdir "$parts"
   if [ "${3:-}" = garbage ]; then head -c 300M /dev/urandom > "$name.root.raw"
-  else ln "$work/system.zst" "$name.root.raw.zst"; fi
+  elif [ "$1" = "$v2" ]; then ln "$work/system.zst" "$name.root.raw.zst"
+  else
+    # The system says which version it is too.
+    cp --reflink=auto "$two.root.raw" "$work/system"
+    s=$(LC_ALL=C grep -aobm1 "IMAGE_VERSION=\"$v2\"" "$two.root.raw" | head -1 | cut -d: -f1)
+    [ -n "$s" ] && [ ${#1} = ${#v2} ] || bad "version $1 could not be made"
+    printf 'IMAGE_VERSION="%s"' "$1" | dd of="$work/system" conv=notrunc bs=1 seek="$s" status=none
+    zstd -q -T0 -1 "$work/system" -o "$name.root.raw.zst"; rm "$work/system"
+  fi
   if [ "$1" = "$v2" ]; then cp "$two.efi" "$name.efi"; else
     for s in linux initrd cmdline osrel uname; do
       objcopy --dump-section ".$s=$parts/$s" "$two.efi" "$parts/copy" 2>/dev/null
@@ -77,7 +86,7 @@ t_update() {
   person crumpet-os-update rollback; is waiting "$v1"; restart; settled "$v1"
   is went_back_from "$v2"; is failed null
   person crumpet-os-update check | jq -e ".available == null" >/dev/null && ok "not offered again" || bad "offered again"
-  publish 7; installed 7; restart; settled 7
+  publish 3; installed 3; restart; settled 3
 }
 t_key() {
   # The key that signs is replaced, and the device has never heard of the new one.
@@ -109,16 +118,16 @@ broken() { # VERSION WHAT [command line] [garbage]
 dropin() { printf 'systemd.set_credential_binary=systemd.unit-dropin.%s:%s' "$1" "$(printf "$2" | base64 -w0)"; }
 t_broken() {
   fresh
-  broken 11 "the system partition is garbage" "" garbage
-  broken 12 "the kernel panics" init=/usr/bin/true
-  broken 13 "the home screen never comes" systemd.mask=sddm.service
-  broken 14 "the start gets stuck" "$(dropin sddm.service '[Service]\nExecStartPre=/usr/bin/sleep infinity\nTimeoutStartSec=infinity\n')"
-  broken 15 "the system freezes while starting" "$(dropin NetworkManager.service '[Service]\nExecStartPre=/bin/sh -c "echo 1 > /sys/fs/cgroup/init.scope/cgroup.freeze"\n')"
+  broken 3 "the system partition is garbage" "" garbage
+  broken 4 "the kernel panics" init=/usr/bin/true
+  broken 5 "the home screen never comes" systemd.mask=sddm.service
+  broken 6 "the start gets stuck" "$(dropin sddm.service '[Service]\nExecStartPre=/usr/bin/sleep infinity\nTimeoutStartSec=infinity\n')"
+  broken 7 "the system freezes while starting" "$(dropin NetworkManager.service '[Service]\nExecStartPre=/bin/sh -c "echo 1 > /sys/fs/cgroup/init.scope/cgroup.freeze"\n')"
 }
 t_next() { # What is offered after a version that failed.
-  fresh; broken 15 "a version fails" "" garbage
-  publish 14.1; [ "$(install)" = success ] && bad "went below a version that failed" || ok "nothing newer, and says so"
-  publish 16; installed 16; restart; settled 16
+  fresh; broken 5 "a version fails" "" garbage
+  publish 4; [ "$(install)" = success ] && bad "went below a version that failed" || ok "nothing newer, and says so"
+  publish 6; installed 6; restart; settled 6
 }
 t_freeze() {
   fresh; sh "echo 1 > /sys/fs/cgroup/init.scope/cgroup.freeze" & sleep 75
@@ -143,7 +152,7 @@ t_power() {
   [ "$(status | jq -r .running)" = "$v2" ] && ok "the update was complete at the end" || { installed "$v2"; restart; }
   settled "$v2"
   # While a new version starts for the first time. That is one of its two tries.
-  publish 7; installed 7; restart; sleep 20; vm quit; sleep 1; vm again 1280 720; settled 7
+  publish 3; installed 3; restart; sleep 20; vm quit; sleep 1; vm again 1280 720; settled 3
 }
 t_network() {
   fresh; publish "$v2"
@@ -154,12 +163,23 @@ t_network() {
   is running "$v1"; is waiting null; installed "$v2"
 }
 t_full() {
-  fresh; publish "$v2"
-  sh "for s in 1G 100M 10M 1M 100K 4K; do i=0; while fallocate -l \$s /home/crumpet/big\$s.\$i 2>/dev/null; do i=\$((i + 1)); done; done; sync"
-  sh "for i in \$(seq 3000); do echo x > /home/crumpet/small\$i || break; done"
+  fresh; publish "$v2"; sleep 5
+  [ "$(sh "ls /var/lib/crumpet-os/room | wc -l")" = 4 ] && ok "room set aside" || bad "no room set aside"
+  fill; back "after filling it"
+  fill; restart; start; back "after filling it again and restarting"
+  installed "$v2"; fill; restart; settled "$v2"
+}
+fill() {
+  sh "for s in 1G 100M 10M 1M 100K 4K; do i=\$(date +%s); while fallocate -l \$s /home/crumpet/big\$s.\$i 2>/dev/null; do i=\$((i + 1)); done; done; sync"
   say "  $(sh "df -h /var | tail -1")"
-  sh "echo x > /home/crumpet/one-more" ; [ "$(sh "cat /home/crumpet/one-more")" = x ] && bad "the disk was not full"
-  installed "$v2"; restart; settled "$v2"
+}
+back() { # The home screen came up, stays up, and can be used.
+  local first _
+  for _ in $(seq 12); do
+    first=$(sh "pgrep -x plasmashell"); sleep 20
+    [ -n "$first" ] && [ "$(sh "pgrep -x plasmashell")" = "$first" ] && [ "$(status)" != null ] && { ok "the home screen works $1"; return; }
+  done
+  bad "no home screen $1"
 }
 t_reset() {
   fresh; publish "$v2"

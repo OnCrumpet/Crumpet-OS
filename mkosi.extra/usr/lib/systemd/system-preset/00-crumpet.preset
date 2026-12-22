@@ -3,6 +3,8 @@ enable NetworkManager.service
 enable crumpet-os-healthy.service
 enable crumpet-os-deadline.timer
 enable crumpet-os-softdog.service
+enable crumpet-os-room.service
+enable crumpet-os-room.timer
 # It counts any failed service, however small. crumpet-os-healthy.service decides instead.
 disable systemd-boot-check-no-failures.service
 # Asks at the next start, in the firmware, for a keyboard. Nothing here uses the TPM.
