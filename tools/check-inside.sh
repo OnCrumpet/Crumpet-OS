@@ -17,7 +17,7 @@ own_shell() { grep -o "/usr/lib/qt6/.*" "/proc/$(pgrep -u crumpet -x plasmashell
 declare -A plugin=([tv]=bigscreen [phone]=mobileshell [desk]=taskmanager)
 has_window() { bus call org.kde.KWin /WindowsRunner org.kde.krunner1 Match s "$1" | tee /dev/stderr | grep -qi "$1"; }
 # It once got stuck there, and held the start up for a minute and a half.
-no_network_early() { journalctl -b --no-pager -o cat -u systemd-networkd.service | tee /dev/stderr | { ! grep -q .; }; }
+no_network_early() { journalctl -b --no-pager -o cat -t systemd-networkd | tee /dev/stderr | { ! grep -q .; }; }
 no_failures() { systemctl --failed --no-legend --plain | tee /dev/stderr | { ! grep -q .; }; }
 
 timeout 300 systemctl is-system-running --wait
