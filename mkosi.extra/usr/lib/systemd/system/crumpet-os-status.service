@@ -1,0 +1,9 @@
+[Unit]
+Description=Read which versions of Crumpet OS are installed
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+RuntimeDirectory=crumpet-os
+RuntimeDirectoryPreserve=yes
+ExecStart=/usr/lib/crumpet-os/updater status

@@ -1,0 +1,42 @@
+#!/bin/bash
+# crumpet-os-update status     what is installed, as JSON; does not use the network
+# crumpet-os-update check      the same, with the version the server has for this device
+# crumpet-os-update install    get it and install it, for the next start
+# crumpet-os-update rollback   go back to the version before, at the next start
+#
+# For whoever is at the device, without a password. Crumpet Market depends on what this prints.
+run=/run/crumpet-os
+began=$EPOCHREALTIME
+start() { systemctl start --quiet --no-ask-password "$@" 2>/dev/null; }
+# The service says what went wrong, unless it was never allowed to start.
+fail() {
+  if [ -n "$(find "$run/error" -newermt "@$began" 2>/dev/null)" ]; then cat "$run/error" >&2
+  else echo "${1:-This can only be done by someone at the device.}" >&2; fi
+  exit 1
+}
+busy() { [ "$(systemctl show -P ActiveState crumpet-os-install.service)" = activating ]; }
+show() {
+  start crumpet-os-status.service || fail
+  local busy=false; busy && busy=true
+  jq -c --argjson busy $busy "$@" '. + {busy: $busy} + $ARGS.named' "$run/status"
+}
+
+case ${1:-} in
+  status) show ;;
+  check)
+    start crumpet-os-check.service || fail
+    show --argjson available "$(cat "$run/available")" ;;
+  install)
+    ! busy || { echo "An update is already being installed." >&2; exit 1; }
+    start --no-block crumpet-os-install.service || fail
+    last=
+    while sleep 1; busy; do
+      now=$(cat "$run/progress" 2>/dev/null)
+      [ "$now" = "$last" ] || echo "$now%"
+      last=$now
+    done
+    [ "$(systemctl show -P Result crumpet-os-install.service)" = success ] || fail "The update stopped before it was done."
+    [ "$last" = 100 ] || echo "100%" ;;
+  rollback) start crumpet-os-rollback.service || fail ;;
+  *) sed -n '2,5s/^# //p' "$0" >&2; exit 2 ;;
+esac

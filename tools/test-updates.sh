@@ -1,0 +1,163 @@
+#!/bin/bash
+# test-updates.sh VERSION1 VERSION2 [TEST...]
+# Installs, breaks and cuts off updates in a virtual machine, and checks what the device does.
+# VERSION1 and VERSION2 are the paths of two builds of one edition with "test", without the
+# ".raw", such as out/crumpet-os-tv_1-test. The broken versions are made from VERSION2.
+# Without TEST, all of them, in the order below: about an hour. Each starts from a fresh disk.
+#
+# Pulling the plug here loses what the device had not handed to its disk yet. A real disk can
+# also lose what it was handed last, and that is not tried.
+set -uo pipefail
+top=$(dirname "$(dirname "$(readlink -f "$0")")")
+one=$(readlink -f "$1.raw") two=$(readlink -f "$2.raw"); two=${two%.raw}; shift 2
+[[ $one =~ crumpet-os-([a-z]+)_([0-9.]+)-test ]] && edition=${BASH_REMATCH[1]} v1=${BASH_REMATCH[2]}
+[[ $two =~ _([0-9.]+)-test ]] && v2=${BASH_REMATCH[1]}
+work=$(mktemp -d /var/tmp/crumpet-test.XXXXXX) srv=$work/srv; mkdir "$srv"
+export CRUMPET_VM=$work/vm CRUMPET_MEMORY=${CRUMPET_MEMORY:-2300}
+vm() { "$top/tools/vm.py" "$@"; }
+python3 -m http.server 8000 --directory "$srv" 2> "$work/http.log" & server=$!
+trap 'vm quit 2>/dev/null; kill -CONT $server; kill $server; rm -rf "$work"' EXIT
+
+zstd -q -T0 -1 "$two.root.raw" -o "$work/system.zst" # As a release has it.
+
+failed=0
+say() { printf '%s  %s\n' "$(date +%T)" "$*"; }
+ok() { say "  ok: $1"; }
+bad() { say "  FAILED: $1"; failed=1; }
+sh() { timeout 60 "$top/tools/vm.py" sh "$1" 2>/dev/null; }
+# As the person at the device, not as root.
+person() { sh "systemd-run --quiet --user -M crumpet@ --pipe --wait $*"; }
+status() { local s; s=$(person crumpet-os-update status); echo "${s:-null}"; }
+is() { local now; now=$(status | jq -r ".$1"); [ "$now" = "$2" ] && ok "$1 is $2" || bad "$1 is ${now:-unknown}, not $2"; }
+start() { sh true; for _ in $(seq 150); do sh "pgrep -x plasmashell" >/dev/null && return; sleep 2; done; bad "the home screen did not come up"; }
+fresh() { vm quit 2>/dev/null; sleep 1; vm start "$one" 1280 720; start; }
+# Waits until VERSION runs and is no longer on trial.
+settled() {
+  local end=$((SECONDS + ${2:-1500}))
+  while [ $SECONDS -lt $end ]; do
+    [ "$(status | jq -r '"\(.running) \(.trial)"')" = "$1 false" ] && { ok "version $1 runs and is kept"; return; }
+    sleep 5
+  done
+  bad "version $1 did not come to run: $(status)"
+}
+# publish VERSION [more kernel command line] [garbage]
+publish() {
+  local name=$srv/crumpet-os-${edition}_$1 parts=$work/parts s
+  rm -rf "$srv"/* "$parts"; mkdir "$parts"
+  if [ "${3:-}" = garbage ]; then head -c 300M /dev/urandom > "$name.root.raw"
+  else ln "$work/system.zst" "$name.root.raw.zst"; fi
+  if [ "$1" = "$v2" ]; then cp "$two.efi" "$name.efi"; else
+    for s in linux initrd cmdline osrel uname; do
+      objcopy -O binary --only-section=.$s --set-section-flags .$s=alloc "$two.efi" "$parts/$s"
+    done
+    tr -d '\0' < "$parts/osrel" | sed "s/^IMAGE_VERSION=.*/IMAGE_VERSION=$1/" > "$parts/osrel.new"
+    ukify build --linux="$parts/linux" --initrd="$parts/initrd" --os-release=@"$parts/osrel.new" \
+      --cmdline="$(tr -d '\0' < "$parts/cmdline" | sed "s/crumpet-os_$v2/crumpet-os_$1/") ${2:-}" \
+      --uname="$(tr -d '\0' < "$parts/uname")" --output="$name.efi" > /dev/null
+  fi
+  "$top/tools/release.sh" sign "$srv" 2>/dev/null
+}
+install() { # It takes longer than sh() waits, so it is left running and asked about.
+  sh "systemd-run --quiet --user -M crumpet@ --collect --unit=ask crumpet-os-update install"
+  while sleep 3; [ "$(status | jq -r .busy)" = true ]; do :; done
+  sh "systemctl show -P Result crumpet-os-install"
+}
+restart() { sh "systemctl reboot"; sleep 5; }
+installed() { [ "$(install)" = success ] && ok "version $1 installed" || bad "version $1 did not install"; is waiting "$1"; }
+
+t_update() {
+  fresh; publish "$v2"
+  sh "echo kept > /home/crumpet/file"
+  person crumpet-os-update check | jq -e ".available == \"$v2\"" >/dev/null && ok "offered" || bad "not offered"
+  installed "$v2"
+  sh "journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=ask.service" | grep -q '^100%$' && ok "progress shown" || bad "no progress"
+  restart; settled "$v2"
+  is previous "$v1"
+  [ "$(sh "cat /home/crumpet/file")" = kept ] && ok "files kept" || bad "files lost"
+  person crumpet-os-update rollback; is waiting "$v1"; restart; settled "$v1"
+  is went_back_from "$v2"; is failed null
+  person crumpet-os-update check | jq -e ".available == null" >/dev/null && ok "not offered again" || bad "offered again"
+  publish 7; installed 7; restart; settled 7
+}
+t_key() {
+  # The key that signs is replaced, and the device has never heard of the new one.
+  fresh; publish "$v2"
+  local main=$work/main.asc home=$work/moved
+  GNUPGHOME=$top/test-key gpg --batch --armor --export-secret-keys > "$main"
+  "$top/tools/release.sh" new-signing-key "$main" "$work/new" > /dev/null
+  mkdir -m 700 "$home"; GNUPGHOME=$home gpg --batch -q --import "$work/new/github-secret.asc" 2>/dev/null
+  "$top/tools/release.sh" sign "$srv" "$home" 2>/dev/null
+  installed "$v2"
+}
+t_signature() {
+  fresh; publish "$v2"
+  mkdir -m 700 "$work/other"; GNUPGHOME=$work/other gpg --batch -q --passphrase '' --quick-gen-key other ed25519 sign never 2>/dev/null
+  "$top/tools/release.sh" sign "$srv" "$work/other" 2>/dev/null
+  [ "$(install)" = success ] && bad "took another key" || ok "refused another key"
+  rm "$srv/SHA256SUMS.gpg"; [ "$(install)" = success ] && bad "took no signature" || ok "refused no signature"
+  "$top/tools/release.sh" sign "$srv" 2>/dev/null
+  sed -i 's/^./x/;s/^x/0/' "$srv/SHA256SUMS"; [ "$(install)" = success ] && bad "took a changed list" || ok "refused a changed list"
+  "$top/tools/release.sh" sign "$srv" 2>/dev/null
+  cp --remove-destination "$work/system.zst" "$srv/crumpet-os-${edition}_$v2.root.raw.zst" # Not the shared one.
+  printf changed | dd of="$srv/crumpet-os-${edition}_$v2.root.raw.zst" conv=notrunc bs=1 seek=900000000 status=none
+  [ "$(install)" = success ] && bad "took a changed system" || ok "refused a changed system"
+  is waiting null; restart; start; settled "$v1"
+}
+broken() { # VERSION WHAT [command line] [garbage]
+  say "  $2"; publish "$1" "${3:-}" "${4:-}"; installed "$1"; restart; settled "$v1"; is failed "$1"; is waiting null
+}
+dropin() { printf 'systemd.set_credential_binary=systemd.unit-dropin.%s:%s' "$1" "$(printf "$2" | base64 -w0)"; }
+t_broken() {
+  fresh
+  broken 11 "the system partition is garbage" "" garbage
+  broken 12 "the kernel panics" init=/usr/bin/true
+  broken 13 "the home screen never comes" systemd.mask=sddm.service
+  broken 14 "the start gets stuck" "$(dropin sddm.service '[Service]\nExecStartPre=/usr/bin/sleep infinity\nTimeoutStartSec=infinity\n')"
+  broken 15 "the system freezes while starting" "$(dropin NetworkManager.service '[Service]\nExecStartPre=/bin/sh -c "echo 1 > /sys/fs/cgroup/init.scope/cgroup.freeze"\n')"
+  publish "$v2.1"; installed "$v2.1"; restart; settled "$v2.1"
+}
+t_freeze() {
+  fresh; sh "echo 1 > /sys/fs/cgroup/init.scope/cgroup.freeze" & sleep 75
+  start; settled "$v1"
+  [ "$(sh "cut -d. -f1 /proc/uptime")" -lt 75 ] && ok "a frozen system restarted by itself" || bad "still frozen"
+}
+t_power() {
+  fresh; publish "$v2"
+  local after
+  for after in 2 9 17 25 32 38 44 50 55 60; do
+    sh "systemctl start --no-block crumpet-os-install"; sleep $after; vm quit; sleep 1; vm again 1280 720; start
+    say "  plug pulled after $after s: $(status)"
+    [ "$(status | jq -r .running)" = "$v2" ] && break
+    [ "$(sh "systemctl is-failed systemd-repart")" = failed ] && bad "systemd-repart failed"
+  done
+  [ "$(status | jq -r .running)" = "$v2" ] || { installed "$v2"; restart; }
+  # Once more while the new version starts for the first time. That is one of its two tries.
+  sleep 12; vm quit; sleep 1; vm again 1280 720; settled "$v2"
+}
+t_network() {
+  fresh; publish "$v2"
+  sh "systemctl start --no-block crumpet-os-install"; sleep 8; kill -STOP $server; sleep 200
+  say "  server silent for 200 s: $(status)"
+  kill -CONT $server; while sleep 3; [ "$(status | jq -r .busy)" = true ]; do :; done
+  say "  $(sh "systemctl show -P Result crumpet-os-install")"
+  is running "$v1"; [ "$(status | jq -r .waiting)" = "$v2" ] || installed "$v2"
+}
+t_full() {
+  fresh; publish "$v2"
+  sh "head -c 100G /dev/zero > /home/crumpet/big; sync; df -h /var | tail -1"
+  sh "for i in \$(seq 300); do head -c 4000 /dev/zero > /home/crumpet/small\$i || break; done"
+  say "  $(sh "df -h /var | tail -1")"
+  installed "$v2"; restart; settled "$v2"
+}
+t_reset() {
+  fresh; publish "$v2"
+  sh "echo mine > /home/crumpet/file"
+  sh "systemctl start --no-block crumpet-os-install"; sleep 8 # Cut an update off with it.
+  person crumpet-os-reset --erase-everything; sleep 10; start
+  [ -z "$(sh "cat /home/crumpet/file")" ] && ok "files erased" || bad "files still there"
+  settled "$v1"; is waiting null; installed "$v2"; restart; settled "$v2"
+}
+
+for t in "${@:-update signature key broken freeze power network full reset}"; do for t in $t; do say "$t"; "t_$t"; done; done
+[ $failed = 0 ] && say "All as it should be." || say "Something failed."
+exit $failed

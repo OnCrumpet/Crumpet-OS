@@ -1,0 +1,8 @@
+[Unit]
+Description=Restart Out of a Version of Crumpet OS That Does Not Work
+DefaultDependencies=no
+IgnoreOnIsolate=yes
+
+[Service]
+Type=exec
+ExecStart=/usr/lib/crumpet-os/give-up

@@ -8,7 +8,11 @@ vm.py shot FILE.png                a picture of the screen
 vm.py key KEY...                   press keys, by QEMU's names: ret, right, esc, ctrl+c
 vm.py reset | quit                 press the reset button | pull the plug
 
-The disk, the sockets and serial.log are kept in $CRUMPET_VM (./vm when that is not set).
+A test image takes its updates from port 8000 on this machine:
+    tools/release.sh sign FOLDER && python3 -m http.server 8000 --directory FOLDER
+
+The disk, the sockets and serial.log are kept in $CRUMPET_VM (./vm when that is not set),
+and $CRUMPET_MEMORY is its memory in MB.
 Needs QEMU with virtio-vga, and OVMF from the edk2-ovmf package.
 """
 import base64, json, os, shutil, socket, subprocess, sys, time
@@ -49,7 +53,9 @@ def machine(command, arguments=None):
 def start(size):
     width, height = size or ("1920", "1080")
     subprocess.check_call([
-        "qemu-system-x86_64", "-machine", "q35,accel=kvm", "-cpu", "host", "-smp", "4", "-m", "3500",
+        "qemu-system-x86_64", "-machine", "q35,accel=kvm", "-cpu", "host", "-smp", "4", "-m", os.environ.get("CRUMPET_MEMORY", "3500"),
+        # The machine's own watchdog really restarts it, as on a real board.
+        "-global", "ICH9-LPC.noreboot=off",
         # Crumpet OS takes its machine ID from this, so it has to stay the same between starts.
         "-uuid", "6f0c2f1e-5a1b-4c2d-9e3f-0123456789ab",
         "-drive", f"if=pflash,format=raw,readonly=on,file={FIRMWARE}/OVMF_CODE.4m.fd",

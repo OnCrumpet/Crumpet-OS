@@ -1,0 +1,16 @@
+[Unit]
+Description=Install a newer Crumpet OS
+StartLimitIntervalSec=0
+After=network-online.target
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+Type=oneshot
+RuntimeDirectory=crumpet-os
+RuntimeDirectoryPreserve=yes
+ExecStart=/usr/lib/crumpet-os/updater install
+TimeoutStartSec=infinity
+# Watching television comes first.
+Nice=10
+IOSchedulingClass=idle

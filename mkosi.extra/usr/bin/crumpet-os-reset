@@ -1,0 +1,6 @@
+#!/bin/bash
+# crumpet-os-reset --erase-everything
+# Erases every file, account, setting and added app on this device, and restarts at once.
+# Whatever offers this has to ask the person first. The system stays at the version it is.
+[ "${1:-}" = --erase-everything ] || { sed -n '2,4s/^# //p' "$0" >&2; exit 2; }
+exec systemctl start --no-ask-password crumpet-os-reset.service

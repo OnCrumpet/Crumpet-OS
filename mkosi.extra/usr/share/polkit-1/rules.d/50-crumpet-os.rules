@@ -1,0 +1,11 @@
+// Whoever is at the device may update it, go back a version and reset it. A television has no
+// keyboard to type a password on.
+polkit.addRule(function (action, subject) {
+    var allowed = [
+        "crumpet-os-status.service", "crumpet-os-check.service", "crumpet-os-install.service",
+        "crumpet-os-rollback.service", "crumpet-os-reset.service"
+    ];
+    if (action.id == "org.freedesktop.systemd1.manage-units" && action.lookup("verb") == "start" &&
+        allowed.indexOf(action.lookup("unit")) >= 0 && subject.local && subject.active)
+        return polkit.Result.YES;
+});

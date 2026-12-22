@@ -1,0 +1,20 @@
+#!/bin/bash
+# Decides whether a new version works, once, before it is marked good. It looks at what a
+# person could not get past without a keyboard: no picture, no network, nowhere to keep
+# files, no way to get the next update. Other failed services are left alone, as a missing
+# Bluetooth chip is no reason to go back.
+shell() { pgrep -u crumpet -x plasmashell; }
+
+[ "$(findmnt -no FSTYPE /var)" = btrfs ] || { echo "The data partition is not there"; exit 1; }
+touch /var/lib/crumpet-os/.write && rm /var/lib/crumpet-os/.write || echo "The data partition cannot be written to, or is full"
+/usr/lib/systemd/systemd-sysupdate --offline list >/dev/null || { echo "The updater does not work"; exit 1; }
+systemctl is-active --quiet NetworkManager || { echo "NetworkManager is not running"; exit 1; }
+
+# The home screen has to come up and stay up. crumpet-os-healthy.service sets the time limit.
+while :; do
+  first=$(shell) || { sleep 2; continue; }
+  sleep 20
+  [ "$(shell)" = "$first" ] && break
+  echo "The home screen stopped and started again"
+done
+echo "This version works"

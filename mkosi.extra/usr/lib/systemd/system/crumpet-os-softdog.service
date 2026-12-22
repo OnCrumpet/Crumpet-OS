@@ -1,0 +1,14 @@
+# The kernel's stand-in, for a device without a watchdog of its own. It notices when the
+# system stops but not when the kernel does.
+[Unit]
+Description=Watchdog for Devices Without One
+After=multi-user.target
+ConditionPathExists=!/dev/watchdog0
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=modprobe softdog
+
+[Install]
+WantedBy=graphical.target

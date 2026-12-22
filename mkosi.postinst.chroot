@@ -5,6 +5,7 @@ NAME="Crumpet OS"
 PRETTY_NAME="Crumpet OS $IMAGE_VERSION"
 ID=crumpetos
 ID_LIKE=arch
+VARIANT_ID=$(cat /usr/lib/crumpet-os/edition)
 IMAGE_ID=crumpet-os
 IMAGE_VERSION=$IMAGE_VERSION
 R
@@ -28,5 +29,11 @@ ln -s ../lib/crumpet-market/crumpet-market /usr/bin/crumpet-market
 install -Dm644 $SRCDIR/apps/browser.svg /usr/share/icons/hicolor/scalable/apps/io.github.oncrumpet.browser.svg
 install -Dm644 $SRCDIR/apps/market.svg /usr/share/icons/hicolor/scalable/apps/io.github.oncrumpet.market.svg
 install -Dm644 $SRCDIR/apps/market.desktop /usr/share/applications/io.github.oncrumpet.market.desktop
+# Updates are taken from whoever holds this key and from nobody else: systemd's own list of
+# keys trusts other projects. Without a key the system takes no updates at all.
+rm -f /usr/lib/systemd/import-pubring.*
+keys=($SRCDIR/keys/*.pgp)
+[[ " $PROFILES " != *" test "* ]] || keys=($SRCDIR/test-key/public.pgp)
+[ ! -f "${keys[0]}" ] || cat "${keys[@]}" > /usr/lib/systemd/import-pubring.pgp
 systemctl preset-all
 systemctl set-default graphical.target

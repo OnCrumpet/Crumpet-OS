@@ -1,0 +1,14 @@
+# The system itself. It is written to whichever of the two system partitions is not running.
+[Transfer]
+# Never the running one, even when a newer version is installed but went wrong.
+ProtectVersion=%A
+[Source]
+Type=url-file
+Path=https://github.com/OnCrumpet/Crumpet-OS/releases/latest/download
+MatchPattern=crumpet-os-%W_@v.root.raw.zst crumpet-os-%W_@v.root.raw.xz crumpet-os-%W_@v.root.raw
+[Target]
+Type=partition
+Path=auto
+MatchPattern=crumpet-os_@v
+MatchPartitionType=root
+ReadOnly=1

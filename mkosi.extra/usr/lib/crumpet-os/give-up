@@ -1,0 +1,10 @@
+#!/bin/bash
+# Restarts out of a new version that does not work. systemd-boot counts the tries, and starts
+# the version before when they run out.
+/usr/lib/crumpet-os/on-trial || exit 0
+echo "This version did not start properly. Restarting."
+systemctl --no-block reboot
+# A system this broken may not manage a clean restart.
+sleep 90
+sync & sleep 5
+systemctl reboot --force --force

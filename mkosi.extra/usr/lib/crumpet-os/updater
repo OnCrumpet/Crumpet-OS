@@ -1,0 +1,93 @@
+#!/bin/bash
+# The half of crumpet-os-update that needs to be root. Each action is a service of its own,
+# crumpet-os-ACTION.service, so that one goes on when the app that asked for it is closed.
+set -uo pipefail
+run=/run/crumpet-os
+. /usr/lib/os-release
+running=$IMAGE_VERSION
+
+fail() { echo "$1" >&2; echo "$1" > "$run/error"; exit 1; }
+json() { if [ -n "$1" ]; then printf '"%s"' "$1"; else printf null; fi; }
+newer() { [ "$(systemd-analyze compare-versions "$1" "$2" | awk '{print $2}')" = ">" ]; }
+start_files() { files=$(bootctl -x)/EFI/Linux || fail "The start files cannot be read."; }
+
+# What is installed is read from the names of the start files, where systemd-boot keeps count:
+# crumpet-os_VERSION[+TRIES LEFT[-TRIES DONE]].efi
+look() {
+  waiting= previous= failed= went_back_from= current_file= previous_file=
+  local file name version left done
+  start_files
+  for file in "$files"/crumpet-os_*.efi; do
+    name=${file##*/}
+    [[ $name =~ ^crumpet-os_([^+]+)(\+([0-9]+)(-([0-9]+))?)?\.efi$ ]] || continue
+    version=${BASH_REMATCH[1]} left=${BASH_REMATCH[3]} done=${BASH_REMATCH[5]:-0}
+    [ "$version" = "$running" ] && current_file=$file
+    if [ "$left" = 0 ] && [ "$done" = 0 ]; then
+      # No try left and none made is only ever written by "rollback" below.
+      went_back_from=$version
+    elif [ "$version" = "$running" ]; then
+      :
+    elif [ "$left" = 0 ]; then
+      failed=$version
+    elif newer "$version" "$running"; then
+      waiting=$version
+    else
+      previous=$version previous_file=$file
+    fi
+  done
+  # The running version was given up, so the one before is what starts next.
+  if [ "$went_back_from" = "$running" ]; then waiting=$previous previous=; fi
+}
+
+status() {
+  look
+  local trial=false
+  /usr/lib/crumpet-os/on-trial && trial=true
+  printf '{"running":%s,"waiting":%s,"previous":%s,"failed":%s,"went_back_from":%s,"trial":%s}\n' \
+    "$(json "$running")" "$(json "$waiting")" "$(json "$previous")" "$(json "$failed")" \
+    "$(json "$went_back_from")" "$trial" > "$run/status.new"
+  mv "$run/status.new" "$run/status"
+}
+
+check() {
+  local answer
+  answer=$(/usr/lib/systemd/systemd-sysupdate --json=short check-new) || [ -n "$answer" ] ||
+    fail "The update server could not be reached, or its answer was not signed by Crumpet OS."
+  jq -c .available <<< "$answer" > "$run/available" || fail "The update server gave an answer that makes no sense."
+}
+
+install() {
+  # Until this version has proved itself, the other one is the only one known to work.
+  /usr/lib/crumpet-os/on-trial && fail "This version was just installed and is still being checked. Try again in a few minutes."
+  echo 0 > "$run/progress"
+  local line share=0 last
+  # Nearly all of the time goes on the first file, the system.
+  while IFS= read -r line; do
+    printf '%s\n' "$line"
+    [[ $line == *.efi* ]] && share=85
+    if [[ $line =~ Got\ ([0-9]+)% ]]; then
+      last=${BASH_REMATCH[1]}
+      if [ $share = 0 ]; then last=$((last * 85 / 100)); else last=$((85 + last * 14 / 100)); fi
+      echo "$last" > "$run/progress"
+    fi
+  done < <(/usr/lib/systemd/systemd-sysupdate update 2>&1; echo "exit $?" > "$run/exit")
+  [ "$(cat "$run/exit")" = "exit 0" ] || fail "The update could not be installed. Nothing was changed."
+  sync
+  echo 100 > "$run/progress"
+}
+
+rollback() {
+  /usr/lib/crumpet-os/on-trial && fail "This version was just installed and is still being checked. Try again in a few minutes."
+  look
+  [ "$went_back_from" != "$running" ] || exit 0
+  [ -n "$previous" ] || fail "There is no earlier version to go back to."
+  [ -e "/dev/disk/by-partlabel/crumpet-os_$previous" ] || fail "The earlier version is not complete."
+  mv "$current_file" "$files/crumpet-os_$running+0-0.efi" || fail "The start files could not be changed."
+  sync
+}
+
+rm -f "$run/error"
+case ${1:-} in
+  status | check | install | rollback) "$1" ;;
+  *) exit 2 ;;
+esac
