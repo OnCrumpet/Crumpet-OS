@@ -32,6 +32,10 @@ Nvidia [ended support for older cards](https://archlinux.org/news/nvidia-590-dri
 in that driver. They get the kernel's own driver, nouveau, through
 `/usr/lib/crumpet-os/older-nvidia`. It is slower, and no such card has been tried.
 
+Tried on an RTX 2080 Ti passed through to a virtual machine: the TV edition, Crumpet Browser and
+Crumpet Market draw on the card. With Nvidia's driver switched off, nouveau took over and the
+desktop started.
+
 The licence of the firmware for older cards says "operating systems" where the driver's says
 "kernels". Whether an image that also holds closed files counts is a question for a lawyer. Arch
 ships the same files. Without them older cards have no 3D. They are 1 MB; the files for newer
