@@ -69,7 +69,8 @@ publish() {
 }
 install() { # It takes longer than sh() waits, so it is left running and asked about.
   sh "systemd-run --quiet --user -M crumpet@ --collect --unit=ask crumpet-os-update install"
-  while sleep 3; [ "$(status | jq -r .busy 2>/dev/null)" = true ]; do :; done
+  # Asked of the service, as a busy machine may not answer in time, which is not "done".
+  while sleep 3; [[ $(sh "systemctl show -P ActiveState crumpet-os-install") != @(inactive|failed) ]]; do :; done
   sh "systemctl show -P Result crumpet-os-install"
 }
 # change WHAT...: as the person, one of the commands that change the system. Prints what it said.

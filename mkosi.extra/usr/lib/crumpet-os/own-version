@@ -22,7 +22,10 @@ clean() {
   rm -rf --one-file-system /var/lib/crumpet-os/work
 }
 trap clean EXIT
+trap 'echo "Stopped at line $LINENO: $BASH_COMMAND" >&2' ERR
 clean
+
+[ -s /etc/resolv.conf ] || [ "$from$#" = tested0 ] || fail "There is no network, and the packages have to be downloaded. Nothing was changed."
 
 mkdir -p "$work"/{tested,up,overlay,new,cache,keys,start}
 mount -o loop,ro "$tested.root" "$work/tested"
@@ -33,7 +36,7 @@ mount -t tmpfs tmpfs "$new/tmp"
 mkdir -p "$new"/run/crumpet-os/{cache,keys,hooks} "$new/run/NetworkManager"
 mount --bind "$work/cache" "$new/run/crumpet-os/cache"
 mount --bind "$work/keys" "$new/run/crumpet-os/keys"
-cp /etc/resolv.conf "$new/run/NetworkManager/resolv.conf" # Where the link in /etc points.
+cp /etc/resolv.conf "$new/run/NetworkManager/resolv.conf" || true # Where the link in /etc points.
 
 # --- Packages
 
@@ -127,11 +130,28 @@ for s in linux initrd cmdline uname ucode; do objcopy --dump-section ".$s=$s" "$
 if [ "$kernel" != "$(tr -d '\0' < uname)" ]; then
   # Behind the small system that opens the real one, the start file has an archive with drivers.
   # It is not compressed, as each driver already is. The same drivers of the new kernel take
-  # their place.
-  # There may be one with processor updates before it, so it is the archive that the first driver
-  # is in: "070701" and more digits begin each file in an archive, and "TRAILER!!!" ends the archive.
-  at=$(LC_ALL=C grep -aboE '070701[0-9A-Fa-f]{104}|TRAILER!!!|usr/lib/modules/[^/]+/kernel/' initrd |
-    awk -F: '$2 ~ /^usr/ {print at; exit} $2 ~ /^T/ {at = ""; next} at == "" {at = $1}')
+  # their place. What looks like the beginning of an archive also turns up inside the compressed
+  # part, so each is followed from file to file, to see if it has an end and drivers in it.
+  at=$(python3 -I - <<'PY'
+import re
+data = open("initrd", "rb").read()
+header = re.compile(rb"070701[0-9A-Fa-f]{104}")
+def field(at, number):
+    return int(data[at + 6 + 8 * number:at + 14 + 8 * number], 16)
+for start in header.finditer(data):
+    at, drivers = start.start(), False
+    while header.match(data, at):
+        size, name_size = field(at, 6), field(at, 11)
+        name = data[at + 110:at + 109 + name_size]
+        if name == b"TRAILER!!!":
+            if drivers:
+                print(start.start())
+                raise SystemExit
+            break
+        drivers |= name.startswith(b"usr/lib/modules/") and b".ko" in name
+        at += (110 + name_size + 3) // 4 * 4 + (size + 3) // 4 * 4
+PY
+  )
   [ -n "$at" ] || fail "The drivers in the tested start file cannot be found."
   mkdir drivers
   tail -c +$((at + 1)) initrd | bsdtar -xf - -C drivers
