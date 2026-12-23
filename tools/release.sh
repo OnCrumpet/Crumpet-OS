@@ -5,7 +5,7 @@
 # release.sh make-test-key                 a throwaway key in ./test-key, for images built with "test"
 #
 # "sign" wants crumpet-os-EDITION_VERSION.root.raw(.zst) and crumpet-os-EDITION_VERSION.efi in
-# FOLDER. A device takes nothing that is not in the signed list. Without GNUPGHOME the test key
+# FOLDER, and lists install-* too. A device takes nothing that is not in the signed list. Without GNUPGHOME the test key
 # signs, which only "test" images accept.
 set -euo pipefail
 umask 077
@@ -30,7 +30,7 @@ case ${1:-} in
     export GNUPGHOME=${3:-$top/test-key}
     cd "$2"
     rm -f SHA256SUMS SHA256SUMS.gpg
-    sha256sum --binary crumpet-os-*.root.raw* crumpet-os-*.efi > SHA256SUMS
+    sha256sum --binary crumpet-os-*.root.raw* crumpet-os-*.efi $(ls | grep ^install-) > SHA256SUMS
     gpg --batch --include-key-block --detach-sign --output SHA256SUMS.gpg SHA256SUMS
     chmod 644 SHA256SUMS SHA256SUMS.gpg ;;
   make-key)

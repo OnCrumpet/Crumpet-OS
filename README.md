@@ -6,9 +6,8 @@ An open-source operating system for the TV, the phone and the desk, with
 Arch Linux. The system is one read-only image that is replaced whole when it updates, and
 goes back to the one before if the new one does not start.
 
-> **Nothing to install yet.** This is the start of the work. Images have only been run in
-> virtual machines, there is no update server yet, and there is no installer. Do not put it on a
-> device you need.
+> **Nothing to install yet.** This is the start of the work. No release has been published, and
+> images have only been run in virtual machines. Do not put it on a device you need.
 
 ## Three editions, one base
 
@@ -78,13 +77,32 @@ Start the workflow "Release" by hand on `main` (`.github/workflows/release.yml`)
    the version would not come after every earlier one
 2. builds and checks all three editions as above, and tries updating, going back and losing
    power on the TV edition (`tools/test-updates.sh`)
-3. signs the update files, and checks the signature against `keys/` as a device does
+3. signs the list of files, and checks the signature against `keys/` as a device does
 4. leaves everything in a draft release, which only the maintainers can see. If anything went
    wrong, the draft is deleted.
 
 Publishing the draft is a person's decision, and sends it to devices. No release has been
 published yet: licence and codec questions about the packages come first. The copy of the
 packages is in the draft too, and the same questions apply to it.
+
+Each edition has three files in a release, and a copy of its packages:
+
+| File | For |
+|---|---|
+| `install-crumpet-os-EDITION_VERSION.raw.xz` | People, to put Crumpet OS on a device |
+| `crumpet-os-EDITION_VERSION.root.raw.zst` and `.efi` | Devices, which get them as an update |
+
+## Installing
+
+Once there is a release. **This erases the whole disk it is written to.**
+
+1. Get the `install-` file of the edition you want.
+2. Write it to a USB stick or disk of 32 GB or more, with [balenaEtcher](https://etcher.balena.io)
+   or from Linux: `xz -dc install-crumpet-os-tv_VERSION.raw.xz | sudo dd of=/dev/DISK bs=4M conv=fsync`
+3. Turn off Secure Boot in the device's firmware settings, as the start files are not signed
+   for it, and start from that disk.
+
+The first start takes the rest of the disk for a second system and people's files.
 
 ## How a device is laid out
 
@@ -99,7 +117,7 @@ see [docs/UPDATES.md](docs/UPDATES.md).
 
 ## Known gaps
 
-- There is no Crumpet OS signing key yet, so an image built without `test` takes no updates.
+- There is no installer: an image is written over a whole disk from another computer.
 - Nothing looks for updates by itself: Crumpet Market or a person has to ask.
 - A version that was kept and later stops starting does not go back by itself.
 - A kernel that hangs before the first system service starts is not noticed by the watchdog.

@@ -31,11 +31,12 @@ case ${1:-} in
     top=$PWD
     cd "$2"
     for edition in tv phone desk; do
-      for file in "crumpet-os-${edition}_$VERSION.root.raw.zst" "crumpet-os-${edition}_$VERSION.efi"; do
+      for file in "crumpet-os-${edition}_$VERSION.root.raw.zst" "crumpet-os-${edition}_$VERSION.efi" \
+        "install-crumpet-os-${edition}_$VERSION.raw.xz"; do
         [ -s "$file" ] || fail "$file is missing."
       done
     done
-    [ "$(find . -type f | wc -l)" = 6 ] || fail "There is more here than one release: $(ls | tr '\n' ' ')"
+    [ "$(find . -type f | wc -l)" = 9 ] || fail "There is more here than one release: $(ls | tr '\n' ' ')"
     # Nothing of the key stays behind, whatever happens.
     home=$(mktemp -d) device=$(mktemp -d)
     trap 'gpgconf --homedir "$home" --kill all; rm -rf "$home" "$device"' EXIT

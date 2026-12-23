@@ -13,6 +13,7 @@ A test image takes its updates from port 8000 on this machine:
 
 The disk, the sockets and serial.log are kept in $CRUMPET_VM (./vm when that is not set).
 $CRUMPET_MEMORY is its memory in MB, and $CRUMPET_QEMU can hold more arguments for QEMU.
+$CRUMPET_DISK is the kind of disk, as QEMU names it: nvme,serial=1 or usb-storage or ide-hd.
 Needs QEMU with virtio-vga (Arch's qemu-hw-display-virtio-vga crashes QEMU without
 qemu-hw-display-virtio-gpu beside it), and OVMF from the edk2-ovmf package.
 """
@@ -61,9 +62,10 @@ def start(size):
         "-uuid", "6f0c2f1e-5a1b-4c2d-9e3f-0123456789ab",
         "-drive", f"if=pflash,format=raw,readonly=on,file={FIRMWARE}/OVMF_CODE.4m.fd",
         "-drive", f"if=pflash,format=raw,file={at('vars.fd')}",
-        "-drive", f"if=virtio,format=raw,file={at('disk.raw')},cache=unsafe",
+        "-drive", f"if=none,id=disk,format=raw,file={at('disk.raw')},cache=unsafe",
         "-vga", "none", "-device", f"virtio-vga,xres={width},yres={height}",
         "-device", "qemu-xhci", "-device", "usb-tablet", "-device", "usb-kbd",
+        "-device", os.environ.get("CRUMPET_DISK", "virtio-blk-pci") + ",drive=disk",
         "-nic", "user,model=virtio", "-serial", f"file:{at('serial.log')}", "-display", "none",
         "-qmp", f"unix:{at('qmp.sock')},server=on,wait=off",
         "-chardev", f"socket,path={at('qga.sock')},server=on,wait=off,id=qga0", "-device", "virtio-serial",

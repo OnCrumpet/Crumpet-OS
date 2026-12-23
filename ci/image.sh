@@ -50,8 +50,13 @@ if [ "${KEEP:-}" = true ]; then
   mkdir -p keep
   cp "out/$name.efi" keep/
   zstd -T0 -12 "out/$name.root.raw" -o "keep/$name.root.raw.zst"
+  xz -T0 < "out/$name.raw" > "keep/install-$name.raw.xz"
   tools/package-copy.py pkgcache /var/tmp/release-copy
   tar -cf "keep/packages-${edition}_$version.tar" -C /var/tmp/release-copy .
   du -h --apparent-size keep/*
   echo "::endgroup::"
+  # The very file people get, on the kind of disk a real device has.
+  xz -dc "keep/install-$name.raw.xz" > /var/tmp/install.raw
+  cmp "out/$name.raw" /var/tmp/install.raw
+  CRUMPET_DISK=nvme,serial=1 tools/check.py /var/tmp/install.raw "$edition" "$version" result/installed
 fi
