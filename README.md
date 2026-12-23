@@ -112,8 +112,9 @@ The first start takes the rest of the disk for a second system and people's file
 | System A and B | The read-only system. An update is written to the one not running |
 | Data | `/var`, with people's files and the apps they add |
 
-Updates are signed, tried out before they are kept, and undone if they do not work:
-see [docs/UPDATES.md](docs/UPDATES.md).
+Updates are signed, tried out before they are kept, and undone if they do not work.
+People can also add Arch packages to the tested system, or move all of it to Arch's newest, and that
+is undone the same way: see [docs/UPDATES.md](docs/UPDATES.md).
 
 ## Known gaps
 

@@ -1,0 +1,183 @@
+#!/bin/bash
+# own-version BASE NUMBER newest|tested [PACKAGE...]
+# Makes a version of the system that is the person's own: the tested version BASE with PACKAGEs
+# added, and with "newest" everything moved to what Arch has today. It goes on the system
+# partition that is not running, as version BASE.NUMBER, and is tried like any update.
+#
+# It is always made from the tested version, never from the one before it, so taking a package
+# away leaves nothing behind. Needs mounts of its own (PrivateMounts=) and /usr/lib/crumpet-os/updater,
+# which keeps the tested version in /var/lib/crumpet-os/tested.
+set -euo pipefail
+base=$1 version=$1.$2 from=$3; shift 3
+run=/run/crumpet-os
+tested=/var/lib/crumpet-os/tested/crumpet-os_$base
+work=/var/lib/crumpet-os/work new=$work/new
+
+fail() { echo "$1" >&2; echo "$1" > "$run/error"; exit 1; }
+progress() { echo "$1" > "$run/progress"; }
+clean() {
+  # gpg leaves a helper running, which would keep the folder busy.
+  chroot "$new" gpgconf --homedir /run/crumpet-os/keys --kill all 2>/dev/null || true
+  umount -R "$new" "$work/tested" 2>/dev/null || true
+  rm -rf --one-file-system /var/lib/crumpet-os/work
+}
+trap clean EXIT
+clean
+
+mkdir -p "$work"/{tested,up,overlay,new,cache,keys,start}
+mount -o loop,ro "$tested.root" "$work/tested"
+mount -t overlay overlay -o "lowerdir=$work/tested,upperdir=$work/up,workdir=$work/overlay" "$new"
+for d in proc sys dev; do mount --rbind "/$d" "$new/$d"; done
+mount -t tmpfs tmpfs "$new/run"
+mount -t tmpfs tmpfs "$new/tmp"
+mkdir -p "$new"/run/crumpet-os/{cache,keys,hooks} "$new/run/NetworkManager"
+mount --bind "$work/cache" "$new/run/crumpet-os/cache"
+mount --bind "$work/keys" "$new/run/crumpet-os/keys"
+cp /etc/resolv.conf "$new/run/NetworkManager/resolv.conf" # Where the link in /etc points.
+
+# --- Packages
+
+day=$(cat "$work/tested/usr/lib/crumpet-os/packages-day")
+if [ "$from" = newest ]; then
+  servers='Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch
+Server = https://fastly.mirror.pkgbuild.com/$repo/os/$arch'
+else
+  servers="Server = https://archive.archlinux.org/repos/$day/\$repo/os/\$arch"
+fi
+# The start file is made below, so mkinitcpio has nothing to do here.
+for hook in 60-mkinitcpio-remove 90-mkinitcpio-install; do ln -s /dev/null "$new/run/crumpet-os/hooks/$hook.hook"; done
+# NoUpgrade: files of ours that belong to an Arch package. An update of that package would put
+# Arch's back, and import-pubring.pgp says whose updates this device takes.
+cat > "$new/run/crumpet-os/pacman.conf" <<C
+[options]
+Architecture = auto
+CacheDir = /run/crumpet-os/cache
+GPGDir = /run/crumpet-os/keys
+HookDir = /run/crumpet-os/hooks
+SigLevel = Required DatabaseOptional
+DisableDownloadTimeout
+NoExtract = usr/lib/systemd/import-pubring.gpg
+NoUpgrade = usr/lib/systemd/import-pubring.pgp usr/lib/os-release
+NoUpgrade = etc/fstab etc/hostname etc/locale.conf etc/resolv.conf etc/passwd etc/group etc/shadow etc/gshadow
+[core]
+$servers
+[extra]
+$servers
+C
+inside() { chroot "$new" "$@"; }
+get_packages() {
+  local try
+  # Arch's archive drops downloads. What did arrive is kept for the next try.
+  for try in 1 2 3 4 5; do
+    LC_ALL=C inside pacman --config /run/crumpet-os/pacman.conf --noconfirm --noprogressbar "$@" 2>&1 | tee "$work/log" && return
+    grep -qE "failed retrieving file|failed to retrieve|failed to synchronize|Could not resolve" "$work/log" || break
+    sleep $((try * 5))
+  done
+  local missing
+  missing=$(sed -n 's/^error: target not found: //p' "$work/log" | paste -sd' ')
+  [ -z "$missing" ] || fail "Arch has no package called: $missing."
+  grep -qE "failed retrieving file|failed to retrieve|failed to synchronize|Could not resolve" "$work/log" &&
+    fail "The packages could not be downloaded. Nothing was changed. Try again later."
+  fail "The packages do not go together with this version of Crumpet OS. Nothing was changed."
+}
+
+# A user that a package brought keeps its number, or it would lose its files in /var.
+mkdir -p "$new/etc/sysusers.d"
+{
+  awk -F: 'NR==FNR {known[$1]; next} !($1 in known) && $3 < 1000 {print "g", $1, $3}' "$new/etc/group" /etc/group
+  awk -F: 'NR==FNR {known[$1]; next} !($1 in known) && $3 < 1000 {print "u", $1, $3 ":" $4, "-", $6, $7}' "$new/etc/passwd" /etc/passwd
+} > "$new/etc/sysusers.d/00-kept.conf"
+
+keys() { inside pacman-key --gpgdir /run/crumpet-os/keys "$@" > "$work/log" 2>&1 || { cat "$work/log"; fail "The keys of Arch's packages could not be read."; }; }
+keys --init
+keys --populate
+progress $((${PROGRESS_FROM:-0} + 5))
+if [ "$from" = newest ]; then
+  # Packages may be signed by someone who joined Arch after the tested version was made.
+  get_packages -Sy --needed archlinux-keyring
+  keys --populate
+  get_packages -Su --needed "$@"
+elif [ $# -gt 0 ]; then
+  get_packages -Sy --needed "$@"
+fi
+inside gpgconf --homedir /run/crumpet-os/keys --kill all || true
+progress $((${PROGRESS_FROM:-0} + (100 - ${PROGRESS_FROM:-0}) / 3))
+
+kernels=("$new"/usr/lib/modules/*/vmlinuz)
+[ ${#kernels[@]} = 1 ] || fail "A second kernel cannot be added yet. Nothing was changed."
+kernel=$(basename "$(dirname "${kernels[0]}")")
+rm -rf "$new"/var/lib/pacman/sync "$new/etc/sysusers.d/00-kept.conf"
+
+# --- What this version is
+
+own=$new/usr/lib/crumpet-os/own
+mkdir "$own"
+echo "$base" > "$own/base"
+printf '%s\n' "$@" | sed '/^$/d' > "$own/packages"
+name="Crumpet OS $base"
+if [ "$from" = newest ]; then touch "$own/newest"; fi
+if [ "$from" = newest ] || [ $# -gt 0 ]; then name+=" with your changes"; fi
+sed -i "s/^IMAGE_VERSION=.*/IMAGE_VERSION=$version/; s/^PRETTY_NAME=.*/PRETTY_NAME=\"$name\"/" "$new/usr/lib/os-release"
+
+# --- The start file: the tested one, told to start this version
+
+cd "$work/start"
+for s in linux initrd cmdline uname ucode; do objcopy --dump-section ".$s=$s" "$tested.efi" /dev/null 2>/dev/null || true; done
+[ -s linux ] && [ -s initrd ] && [ -s cmdline ] || fail "The tested start file cannot be read."
+if [ "$kernel" != "$(tr -d '\0' < uname)" ]; then
+  # Behind the small system that opens the real one, the start file has an archive with drivers.
+  # It is not compressed, as each driver already is. The same drivers of the new kernel take
+  # their place.
+  # There may be one with processor updates before it, so it is the archive that the first driver
+  # is in: "070701" and more digits begin each file in an archive, and "TRAILER!!!" ends the archive.
+  at=$(LC_ALL=C grep -aboE '070701[0-9A-Fa-f]{104}|TRAILER!!!|usr/lib/modules/[^/]+/kernel/' initrd |
+    awk -F: '$2 ~ /^usr/ {print at; exit} $2 ~ /^T/ {at = ""; next} at == "" {at = $1}')
+  [ -n "$at" ] || fail "The drivers in the tested start file cannot be found."
+  mkdir drivers
+  tail -c +$((at + 1)) initrd | bsdtar -xf - -C drivers
+  (cd drivers/usr/lib/modules/* && find . -name '*.ko*') | sed 's|.*/||; s|\.ko.*||' | sort -u > names
+  [ -s names ] || fail "The drivers in the tested start file cannot be found."
+  rm -rf drivers/usr/lib/modules/*
+  mkdir -p "drivers/usr/lib/modules/$kernel"
+  # With what they need, which may not be the same any more. Some are gone from a newer kernel.
+  xargs -a names modprobe -d "$new/usr" -S "$kernel" -a --show-depends 2>/dev/null |
+    awk '$1 == "insmod" {print $2}' | sed "s|^$new/usr/||; s|^/*||" | sort -u > files || true
+  [ "$(wc -l < files)" -gt 20 ] || fail "The drivers of the new kernel cannot be found."
+  tar -cf - -C "$new/usr" -T files | tar -xf - -C drivers/usr
+  cp "$new/usr/lib/modules/$kernel"/modules.{builtin,builtin.modinfo,order} "drivers/usr/lib/modules/$kernel/"
+  depmod -b "$PWD/drivers/usr" "$kernel"
+  head -c "$at" initrd > initrd.new
+  (cd drivers && find . -mindepth 1 | LC_ALL=C sort | bsdtar --format newc --uid 0 --gid 0 -cnf - -T -) >> initrd.new
+  mv initrd.new initrd
+  cp "$new/usr/lib/modules/$kernel/vmlinuz" linux
+fi
+ucode=(); [ ! -s ucode ] || ucode=(--microcode=ucode)
+ukify build --linux=linux "${ucode[@]}" --initrd=initrd --uname="$kernel" --os-release=@"$new/usr/lib/os-release" \
+  --cmdline="$(tr -d '\0' < cmdline | sed "s/PARTLABEL=crumpet-os_[^ ]*/PARTLABEL=crumpet-os_$version/")" \
+  --output=new.efi > log 2>&1 || { cat log; fail "The start file could not be made."; }
+progress $((${PROGRESS_FROM:-0} + (100 - ${PROGRESS_FROM:-0}) / 2))
+
+# --- On to the partition. Until here nothing was changed.
+
+umount -R "$new"
+mount -t overlay overlay -o "lowerdir=$work/up:$work/tested" "$new"
+root=4f68bce3-e8cd-4db1-96e7-fbcaf984b709 # What systemd calls "root" on x86-64.
+here=$(findmnt -no SOURCE /)
+disk=/dev/$(lsblk -no PKNAME "$here")
+spare=$(lsblk -nrpo NAME,PARTTYPE "$disk" | awk -v here="$here" -v root=$root '$2 == root && $1 != here {print $1; exit}')
+[ -b "$spare" ] || fail "There is no second system partition."
+number=$(cat "/sys/class/block/${spare##*/}/partition")
+name_it() { sfdisk --no-reread --no-tell-kernel --quiet --part-label "$disk" "$number" "$1"; sync; }
+files=$(bootctl -x)/EFI/Linux
+
+# The version there goes, its start file first, so that nothing half written can be started.
+old=$(lsblk -dno PARTLABEL "$spare")
+[[ $old != crumpet-os_* ]] || rm -f "$files/$old".efi "$files/$old"+*.efi
+rm -f "$files/own.new"; sync
+name_it _empty
+mkfs.erofs --quiet -zlz4 "$spare" "$new" || fail "Your version does not fit on the system partition. Try it with fewer packages."
+sync
+name_it "crumpet-os_$version"
+partx -u "$disk"; udevadm settle
+cp "$work/start/new.efi" "$files/own.new"; sync
+mv "$files/own.new" "$files/crumpet-os_$version+2-0.efi"; sync

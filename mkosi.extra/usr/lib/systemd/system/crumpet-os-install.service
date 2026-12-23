@@ -11,6 +11,8 @@ RuntimeDirectory=crumpet-os
 RuntimeDirectoryPreserve=yes
 ExecStart=/usr/lib/crumpet-os/updater install
 TimeoutStartSec=infinity
+# Making a version of the person's own takes mounts that nothing else should see or keep busy.
+PrivateMounts=yes
 # Watching television comes first.
 Nice=10
 IOSchedulingClass=idle

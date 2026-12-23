@@ -1,0 +1,18 @@
+[Unit]
+Description=Change What Crumpet OS Is Made Of (%I)
+StartLimitIntervalSec=0
+After=network-online.target
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+Type=oneshot
+RuntimeDirectory=crumpet-os
+RuntimeDirectoryPreserve=yes
+ExecStart=/usr/lib/crumpet-os/updater change %I
+TimeoutStartSec=infinity
+# Making a version of the person's own takes mounts that nothing else should see or keep busy.
+PrivateMounts=yes
+# Watching television comes first.
+Nice=10
+IOSchedulingClass=idle

@@ -1,4 +1,4 @@
-// Whoever is at the device may update it, go back a version and reset it. A television has no
+// Whoever is at the device may update it, change it, go back a version and reset it. A television has no
 // keyboard to type a password on.
 polkit.addRule(function (action, subject) {
     var allowed = [
@@ -6,6 +6,7 @@ polkit.addRule(function (action, subject) {
         "crumpet-os-rollback.service", "crumpet-os-reset.service"
     ];
     if (action.id == "org.freedesktop.systemd1.manage-units" && action.lookup("verb") == "start" &&
-        allowed.indexOf(action.lookup("unit")) >= 0 && subject.local && subject.active)
+        (allowed.indexOf(action.lookup("unit")) >= 0 ||
+         /^crumpet-os-change@[^\/]+\.service$/.test(action.lookup("unit"))) && subject.local && subject.active)
         return polkit.Result.YES;
 });

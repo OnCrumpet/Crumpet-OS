@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Starts a Crumpet OS image in a virtual machine (QEMU) and drives it.
 
-vm.py start IMAGE [WIDTH HEIGHT]   a fresh 24 GB disk from IMAGE, then start it
+vm.py start IMAGE [WIDTH HEIGHT]   a fresh 32 GB disk from IMAGE, then start it
 vm.py again [WIDTH HEIGHT]         start the same disk again, with what was saved on it
 vm.py sh COMMAND                   run a command inside (an image built with "test" only)
 vm.py shot FILE.png                a picture of the screen
@@ -89,7 +89,7 @@ def main():
     if what == "start" and rest:
         os.makedirs(HERE, exist_ok=True)
         subprocess.check_call(["cp", "--sparse=always", rest[0], at("disk.raw")])
-        os.truncate(at("disk.raw"), 24 << 30)
+        os.truncate(at("disk.raw"), 32 << 30)
         shutil.copy(f"{FIRMWARE}/OVMF_VARS.4m.fd", at("vars.fd"))
         start(rest[1:3])
     elif what == "again":
