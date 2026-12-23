@@ -18,7 +18,7 @@ echo "::group::Tools, from the same day as the image"
 echo "Server = https://archive.archlinux.org/repos/$day/\$repo/os/\$arch" > /etc/pacman.d/mirrorlist
 again_if_download_lost pacman -Sy --noconfirm --disable-download-timeout archlinux-keyring
 again_if_download_lost pacman -Syyuu --noconfirm --needed --disable-download-timeout \
-  mkosi systemd-ukify erofs-utils dosfstools mtools btrfs-progs cpio iproute2 python-pillow binutils jq zstd \
+  mkosi systemd-ukify erofs-utils dosfstools mtools btrfs-progs cpio iproute2 python-pillow binutils diffutils jq xz zstd \
   qemu-system-x86 qemu-hw-display-virtio-vga qemu-hw-display-virtio-gpu edk2-ovmf
 mkosi --version
 echo "::endgroup::"

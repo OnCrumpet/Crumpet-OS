@@ -64,6 +64,7 @@ publish() {
       --cmdline="$(tr -d '\0' < "$parts/cmdline" | sed "s/crumpet-os_$v2/crumpet-os_$1/") ${2:-}" \
       --uname="$(tr -d '\0' < "$parts/uname")" --output="$name.efi" > /dev/null 2>&1
   fi
+  echo "for people" > "$srv/install-crumpet-os-${edition}_$1.raw.xz" # Not for devices, but listed.
   "$top/tools/release.sh" sign "$srv" 2>/dev/null
 }
 install() { # It takes longer than sh() waits, so it is left running and asked about.
