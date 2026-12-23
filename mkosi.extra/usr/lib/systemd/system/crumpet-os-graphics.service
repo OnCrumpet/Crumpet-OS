@@ -1,0 +1,9 @@
+[Unit]
+Description=Wait for the Graphics Driver
+After=systemd-udev-trigger.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Going on without it is better than no screen at all, so running out of time is no failure.
+ExecStart=-udevadm settle --timeout=30
