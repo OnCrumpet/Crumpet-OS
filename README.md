@@ -126,7 +126,8 @@ see [docs/UPDATES.md](docs/UPDATES.md).
 - The user has no password and there is no first-start setup, so a locked screen cannot be
   opened except in a `test` image.
 - The machine ID comes from the firmware. Some boards share one or have none.
-- There is no `linux-firmware` yet, which most Wi-Fi and many graphics cards need.
+- Firmware for Nvidia graphics is left out, and nothing has been tried on a real device yet:
+  see [docs/FIRMWARE.md](docs/FIRMWARE.md).
 - Crumpet Market takes this for an ordinary Arch system and offers to update it with pacman.
 
 ## Licence
