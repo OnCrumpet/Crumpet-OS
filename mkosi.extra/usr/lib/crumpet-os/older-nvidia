@@ -1,0 +1,5 @@
+#!/bin/bash
+# Gives an Nvidia card from before 2018 the kernel's open source driver, nouveau. Nvidia's own
+# driver gets the first try and leaves such a card alone. The two can't share a card, so its
+# package keeps nouveau from loading by itself.
+[ -e "/sys$DEVPATH/driver" ] || modprobe nouveau

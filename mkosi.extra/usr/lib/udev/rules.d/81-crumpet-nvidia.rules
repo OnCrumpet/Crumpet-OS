@@ -1,0 +1,2 @@
+# After 80-drivers.rules, which loads Nvidia's own driver for every Nvidia card.
+ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x03*", RUN+="/usr/lib/crumpet-os/older-nvidia"

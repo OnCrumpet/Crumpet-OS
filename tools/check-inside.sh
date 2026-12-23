@@ -18,6 +18,8 @@ declare -A plugin=([tv]=bigscreen [phone]=mobileshell [desk]=taskmanager)
 has_window() { bus call org.kde.KWin /WindowsRunner org.kde.krunner1 Match s "$1" | tee /dev/stderr | grep -qi "$1"; }
 # It once got stuck there, and held the start up for a minute and a half.
 no_network_early() { journalctl -b --no-pager -o cat -t systemd-networkd | tee /dev/stderr | { ! grep -q .; }; }
+# A screen for X11 programs, Xwayland, is something else and keeps no such log.
+no_x11() { [ ! -e /var/log/Xorg.0.log ]; }
 no_failures() { systemctl --failed --no-legend --plain | tee /dev/stderr | { ! grep -q .; }; }
 
 timeout 300 systemctl is-system-running --wait
@@ -41,6 +43,7 @@ for app in $(shell_up > /dev/null && echo market browser); do
 done
 check "the shell is still running" shell_up
 check "nothing failed to start" no_failures
+check "X11 was not started" no_x11
 check "the early start leaves the network alone" no_network_early
 echo "CHECK log"
 systemd-analyze
