@@ -1,0 +1,125 @@
+# Makes a release out of what is on main, and leaves it as a draft that only the maintainers can
+# see. Publishing it is a person's decision, made on GitHub: from then on devices take it.
+#
+# Images go straight into the draft and are never workflow artifacts, which anyone signed in to
+# GitHub can download.
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+jobs:
+  ready:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HAVE_KEY: ${{ secrets.UPDATE_SIGNING_KEY != '' }}
+        run: |
+          if ! version=$(ci/release.sh ready); then echo "$version"; exit 1; fi
+          gh release create "$version" --draft --target "$GITHUB_SHA" --title "Crumpet OS $version" \
+            --notes "Arch packages of $(sed -n 's/^Snapshot=//p' mkosi.conf)."
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  image:
+    needs: ready
+    name: ${{ matrix.edition }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    strategy:
+      matrix:
+        edition: [tv, phone, desk]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/image
+        with:
+          edition: ${{ matrix.edition }}
+          version: ${{ needs.ready.outputs.version }}
+          keep: "true"
+      - name: Put it in the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.ready.outputs.version }}
+        run: gh release upload "$VERSION" keep/*
+
+  updates:
+    needs: ready
+    name: updates (${{ matrix.tests }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      matrix:
+        tests: [broken, power, update key signature, name next freeze network, full reset]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: ci/in-arch.sh ci/updates.sh tv ${{ matrix.tests }}
+
+  # The only job that is given the key itself. It runs nothing that came out of a build.
+  sign:
+    needs: [ready, image, updates]
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.ready.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Get what was built
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$VERSION" --dir files --pattern "crumpet-os-*"
+      - name: Sign it, and check it as a device does
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: ci/release.sh sign files
+      - name: Finish the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$VERSION" files/SHA256SUMS files/SHA256SUMS.gpg
+          echo "Draft $VERSION is ready under Releases. Publishing it sends it to devices." >> "$GITHUB_STEP_SUMMARY"
+
+  # Half a release must not be left where someone could publish it.
+  tidy:
+    if: always() && needs.ready.outputs.version != '' && needs.sign.result != 'success'
+    needs: [ready, image, updates, sign]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.ready.outputs.version }}
+        run: |
+          if [ "$(gh release view "$VERSION" --json isDraft --jq .isDraft)" = true ]; then
+            gh release delete "$VERSION" --yes
+          fi

@@ -1,0 +1,53 @@
+#!/bin/bash
+# The steps of workflows/release.yml that are more than one line. "ready" needs gh, signed in.
+# release.sh ready          says which version comes next, or why there cannot be a release
+# release.sh sign FOLDER    lists and signs what is in FOLDER with $UPDATE_SIGNING_KEY, and
+#                           checks it the way a device does
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")/.."
+fail() { echo "::error::$*"; exit 1; }
+
+case ${1:-} in
+  ready)
+    [ "${HAVE_KEY:-}" = true ] ||
+      fail "There is no secret UPDATE_SIGNING_KEY in the environment \"release\". See docs/UPDATES.md."
+    ls keys/*.pgp > /dev/null 2>&1 ||
+      fail "keys/ holds no public key, so devices could not take any later update. See docs/UPDATES.md."
+    # The tests are shared out by hand, so that they can run side by side.
+    for test in $(sed -n 's/^t_\([a-z]*\)().*/\1/p' tools/test-updates.sh); do
+      grep -qE "^ *tests: \[.*\b$test\b" .github/workflows/release.yml ||
+        fail "The test \"$test\" of tools/test-updates.sh is not in release.yml."
+    done
+    day=$(sed -n 's/^Snapshot=//p' mkosi.conf)
+    version=${day//\//}.$GITHUB_RUN_NUMBER
+    # A device never takes a number twice, nor a lower one. Drafts count too. A run that is
+    # started again keeps its number, so that needs a new run.
+    last=$(gh release list --limit 1000 --json tagName --jq '.[].tagName' | sort -V | tail -1)
+    if [ "$last" = "$version" ] || [ "$(printf '%s\n' "$last" "$version" | sort -V | tail -1)" != "$version" ]; then
+      fail "Version $version does not come after $last. Start a new run, with a Snapshot that is not older."
+    fi
+    echo "$version" ;;
+  sign)
+    top=$PWD
+    cd "$2"
+    for edition in tv phone desk; do
+      for file in "crumpet-os-${edition}_$VERSION.root.raw.zst" "crumpet-os-${edition}_$VERSION.efi"; do
+        [ -s "$file" ] || fail "$file is missing."
+      done
+    done
+    [ "$(find . -type f | wc -l)" = 6 ] || fail "There is more here than one release: $(ls | tr '\n' ' ')"
+    # Nothing of the key stays behind, whatever happens.
+    home=$(mktemp -d) device=$(mktemp -d)
+    trap 'gpgconf --homedir "$home" --kill all; rm -rf "$home" "$device"' EXIT
+    gpg --homedir "$home" --batch --quiet --import <<< "$UPDATE_SIGNING_KEY"
+    "$top/tools/release.sh" sign . "$home"
+    # The options systemd uses (src/import/pull-common.c). "merge-only" matters: without it gpg
+    # takes the key that comes with the signature, whoever made it.
+    cat "$top"/keys/*.pgp > "$device/devices.pgp"
+    gpg --no-options --no-default-keyring --no-auto-key-locate --no-auto-check-trustdb --batch \
+      --trust-model=always --auto-key-import --import-options=merge-only,import-clean \
+      --homedir="$device" --keyring="$device/devices.pgp" --verify SHA256SUMS.gpg SHA256SUMS ||
+      fail "Devices would refuse this signature: the secret does not belong to the key in keys/."
+    sha256sum --check SHA256SUMS ;;
+  *) sed -n '2,5s/^# //p' "$0"; exit 2 ;;
+esac
