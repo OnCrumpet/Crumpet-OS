@@ -303,7 +303,7 @@
  "Who is watching?": "Кто смотрит?",
  "It shows every photo and video on this device and on USB sticks.": "Показывает все фото и видео на этом устройстве и на USB-накопителях.",
  "What you added holds back an update": "Добавленное вами мешает обновлению",
- "Version %1 does not go together with the changes to this system. Until they are taken away, this device gets no fixes.": "Версия %1 несовместима с изменениями в этой системе. Пока они есть, устройство не получает исправлений.",
+ "Version %1 does not go together with the changes to this system. Until that is taken away, this device gets no fixes.": "Версия %1 несовместима с изменениями в этой системе. Пока они есть, устройство не получает исправлений.",
  "Version %1 does not go together with %2. Until that is taken away, this device gets no fixes.": "Версия %1 несовместима с %2. Пока это установлено, устройство не получает исправлений.",
  "This device went back to version %1": "Устройство вернулось к версии %1",
  "The last change to the system did not work here.": "Последнее изменение системы здесь не заработало.",

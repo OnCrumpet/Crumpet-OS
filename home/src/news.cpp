@@ -19,7 +19,7 @@ QVariantMap news::inWords(QVariantMap news, const QString &running, const QStrin
     const bool ofTested = !tested.isEmpty() && version.startsWith(tested + u'.');
     if (kind == "held_back"_L1)
         say(tr("What you added holds back an update"),
-            added.isEmpty() ? tr("Version %1 does not go together with the changes to this system. Until they are taken away, this device gets no fixes.").arg(version)
+            added.isEmpty() ? tr("Version %1 does not go together with the changes to this system. Until that is taken away, this device gets no fixes.").arg(version)
                             : tr("Version %1 does not go together with %2. Until that is taken away, this device gets no fixes.").arg(version, added.join(u", "_s)));
     else if (kind == "failed"_L1)
         say(tr("This device went back to version %1").arg(running),

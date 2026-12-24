@@ -303,7 +303,7 @@
  "Who is watching?": "Chi guarda?",
  "It shows every photo and video on this device and on USB sticks.": "Mostra tutte le foto e i video di questo dispositivo e delle chiavette USB.",
  "What you added holds back an update": "Qualcosa che hai aggiunto blocca un aggiornamento",
- "Version %1 does not go together with the changes to this system. Until they are taken away, this device gets no fixes.": "La versione %1 non è compatibile con le modifiche a questo sistema. Finché ci sono, questo dispositivo non riceve correzioni.",
+ "Version %1 does not go together with the changes to this system. Until that is taken away, this device gets no fixes.": "La versione %1 non è compatibile con le modifiche a questo sistema. Finché ci sono, questo dispositivo non riceve correzioni.",
  "Version %1 does not go together with %2. Until that is taken away, this device gets no fixes.": "La versione %1 non è compatibile con %2. Finché resta, questo dispositivo non riceve correzioni.",
  "This device went back to version %1": "Questo dispositivo è tornato alla versione %1",
  "The last change to the system did not work here.": "L’ultima modifica al sistema qui non ha funzionato.",

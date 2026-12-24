@@ -231,7 +231,7 @@ FocusScope {
         }
         if (states[device.update]) lines.push(Object.assign({ sign: "update" }, states[device.update]))
         if (device.update === "none") return lines
-        const added = device.added // What is shown is what goes, whatever changes meanwhile.
+        const added = [...device.added] // A copy, or the button would take what the system says by then.
         if (device.heldBack && device.update !== "installing")
             lines.push({ label: qsTr("Version %1 is held back").arg(device.heldBack), sign: "warning",
                 about: device.added.length ? qsTr("It does not go together with %1.").arg(device.added.join(", ")) : qsTr("It does not go together with the changes to this system."),

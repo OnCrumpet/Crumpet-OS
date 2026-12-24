@@ -303,7 +303,7 @@
  "Who is watching?": "谁在观看？",
  "It shows every photo and video on this device and on USB sticks.": "会显示此设备和 U 盘上的所有照片和视频。",
  "What you added holds back an update": "您添加的内容阻碍了更新",
- "Version %1 does not go together with the changes to this system. Until they are taken away, this device gets no fixes.": "版本 %1 与此系统的更改不兼容。在移除这些更改之前，此设备无法获得修复。",
+ "Version %1 does not go together with the changes to this system. Until that is taken away, this device gets no fixes.": "版本 %1 与此系统的更改不兼容。在移除这些更改之前，此设备无法获得修复。",
  "Version %1 does not go together with %2. Until that is taken away, this device gets no fixes.": "版本 %1 与 %2 不兼容。在将其移除之前，此设备无法获得修复。",
  "This device went back to version %1": "此设备已退回版本 %1",
  "The last change to the system did not work here.": "系统的上一次更改在此设备上无法正常工作。",

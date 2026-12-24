@@ -303,7 +303,7 @@
  "Who is watching?": "누가 보나요?",
  "It shows every photo and video on this device and on USB sticks.": "이 기기와 USB 메모리에 있는 모든 사진과 동영상을 보여 줍니다.",
  "What you added holds back an update": "추가한 항목 때문에 업데이트가 멈춰 있습니다",
- "Version %1 does not go together with the changes to this system. Until they are taken away, this device gets no fixes.": "버전 %1은(는) 이 시스템의 변경 사항과 함께 쓸 수 없습니다. 변경 사항을 없앨 때까지 이 기기는 수정 사항을 받지 못합니다.",
+ "Version %1 does not go together with the changes to this system. Until that is taken away, this device gets no fixes.": "버전 %1은(는) 이 시스템의 변경 사항과 함께 쓸 수 없습니다. 변경 사항을 없앨 때까지 이 기기는 수정 사항을 받지 못합니다.",
  "Version %1 does not go together with %2. Until that is taken away, this device gets no fixes.": "버전 %1은(는) %2와(과) 함께 쓸 수 없습니다. 없앨 때까지 이 기기는 수정 사항을 받지 못합니다.",
  "This device went back to version %1": "이 기기가 버전 %1(으)로 되돌아갔습니다",
  "The last change to the system did not work here.": "시스템의 마지막 변경이 여기서 작동하지 않았습니다.",

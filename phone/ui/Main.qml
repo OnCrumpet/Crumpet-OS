@@ -96,14 +96,15 @@ Window {
     // It acts on what it shows: something may have changed since it opened. The news
     // stays until that worked: it may want a PIN that nobody knows.
     function explain(news) {
-        const added = device.added
+        const added = [...device.added] // A copy, or it would change too.
+        const free = device.update !== "installing" && device.update !== "busy"
         sheet.ask({ title: news.title, text: news.text || "", choices: [
             { label: qsTr("All right"), sign: "check", run: () => device.seenNews(news.id) },
-            ...(news.kind === "held_back" && device.knowsWhich ? [{ label: added.length > 1 ? qsTr("Remove them and update") : qsTr("Remove it and update"), sign: "update",
+            ...(free && news.kind === "held_back" && device.knowsWhich ? [{ label: added.length > 1 ? qsTr("Remove them and update") : qsTr("Remove it and update"), sign: "update",
                 about: added.join(", "), run: () => { device.updateWithout(added); page.show("system") } }] : []),
-            ...(news.kind === "held_back" ? [{ label: qsTr("Go back to the tested system"), sign: "restart",
+            ...(free && news.kind === "held_back" ? [{ label: qsTr("Go back to the tested system"), sign: "restart",
                 about: qsTr("Takes away everything that was added. Your files stay."), run: () => { device.useTested(); page.show("system") } }] : []),
-            ...(news.kind === "went_back" ? [{ label: qsTr("Try version %1 again").arg(news.version), sign: "update",
+            ...(free && news.kind === "went_back" ? [{ label: qsTr("Try version %1 again").arg(news.version), sign: "update",
                 about: qsTr("At the next restart. If it does not work, this device goes back by itself."), run: () => device.tryAgain() }] : [])] })
     }
     function say(title, text) { glance.say({ id: 0, icon: "dialog-information", title: title, text: text, urgent: false, answers: [], entry: "" }) }

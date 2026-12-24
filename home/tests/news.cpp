@@ -31,6 +31,7 @@ private Q_SLOTS:
         const QStringList none, two{"htop", "sl"};
         QTest::newRow("held back, by these") << "htop, sl" << "" << "" << "1.1" << "1" << QStringList{"htop", "sl", "vim"} << two;
         QTest::newRow("held back, by any of them") << "unknown" << "" << "" << "1.1" << "1" << two << two;
+        QTest::newRow("held back, by nobody knows what") << "unknown" << "" << "" << "1.1" << "1" << none << none;
         QTest::newRow("a version failed") << "null" << "2" << "" << "1" << "1" << none << none;
         QTest::newRow("a change failed") << "null" << "1.1" << "" << "1" << "1" << none << none;
         QTest::newRow("a higher number is no change") << "null" << "11" << "" << "1" << "1" << none << none;
