@@ -187,14 +187,13 @@ FocusScope {
         y: 150 * Look.u
         height: Math.min(340, room) * Look.u
         width: height * 16 / 9
-        radius: Look.corner
-        color: "transparent"
+        color: "transparent" // without round corners: the picture has none, as in "Open now"
         Image {
             id: last
             anchors.fill: parent
             source: glance.open ? glance.open.picture || "" : ""
         }
-        Rectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"; border { width: 2 * Look.u; color: Look.line } }
+        Rectangle { anchors.fill: parent; color: "transparent"; border { width: 2 * Look.u; color: Look.line } }
     }
 
     Item {
