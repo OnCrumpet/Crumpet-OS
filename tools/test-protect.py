@@ -169,6 +169,33 @@ class Pins(unittest.TestCase):
         self.assertIsNone(self.says("1379"))
         self.assertFalse(os.path.exists(f"{self.p.HERE}/switched-off"))
 
+    def test_forgotten_with_a_full_disk(self):
+        self.wrong(5)
+        self.full = True
+        self.p.forget()
+        self.assertIsNone(self.p.read("mode"))
+        self.assertTrue(os.path.exists(f"{self.p.HERE}/switched-off"))
+        self.full = False
+        self.p.choose("ask", "1379", "")
+        self.assertIsNone(self.says("1379"))
+
+    def test_the_slot(self):
+        slot = f"{self.p.HERE}/{self.p.SLOT}"
+        self.assertEqual(os.stat(slot).st_size, 4096)
+        inode = os.stat(slot).st_ino
+        open(slot, "w").close()  # The power went while it was made.
+        self.assertIsNone(self.says("2580"))
+        self.assertEqual(os.stat(slot).st_size, 4096)
+        self.full = True
+        self.wrong(1)
+        self.assertEqual((os.stat(slot).st_ino, os.stat(slot).st_size), (inode, 4096))
+
+    def test_a_new_pin_begins_anew(self):
+        self.wrong(3)
+        self.p.write("mode", "open", 0o644)
+        self.p.choose("ask", "1379", "")
+        self.wrong(5)
+
     def test_forgotten_while_it_is_needed(self):
         os.makedirs(f"{self.p.HERE}/needed-by")
         with open(f"{self.p.HERE}/needed-by/family", "w") as f:

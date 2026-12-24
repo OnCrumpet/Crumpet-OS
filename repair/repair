@@ -196,19 +196,15 @@ fresh_home() {
     # Not with "runuser", which signs them in, and then their other programs may run as well.
     setpriv --reuid="$(stat -c %u "$home")" --regid="$(stat -c %g "$home")" --init-groups -- bash -c '
       cd "$1" || exit
-      shopt -s nullglob
-      # Which home screen it is and how the screen locks stay, or this would be a way out of both.
-      stay() { # FOLDER FILE
-        [ -f "$2/$1/chosen" ] && [ ! -L "$2/$1" ] || return 0
-        mkdir -p "$1" && cp "$2/$1/chosen" "$1/chosen"
-      }
-      for path in .config/{plasma*,kwin*,kde*,kscreen*,ksmserver*,kglobalshortcuts*,kactivity*,crumpet-home*,crumpet-phone*,autostart,environment.d,systemd} \
+      shopt -s nullglob extglob
+      # Which home screen it is and how the screen locks stay where they are, or this would be a way
+      # out of both.
+      for path in .config/{plasma*,kwin*,kde*,kscreen*,ksmserver*,kglobalshortcuts*,kactivity*,crumpet-home?*,crumpet-phone?*,crumpet-home/!(chosen),crumpet-phone/!(chosen),autostart,environment.d,systemd} \
           .local/share/{plasma*,kwin*,kscreen*,kactivity*,crumpet-home*,crumpet-phone*} .local/state/{plasma*,kwin*} .cache; do
         [ -e "$path" ] || [ -L "$path" ] || continue
         [ "$path" != .config/kscreenlockerrc ] || continue
         mkdir -p -m 700 "$2/${path%/*}" && mv -T "$path" "$2/$path" || exit
-      done
-      stay .config/crumpet-home "$2" && stay .config/crumpet-phone "$2"' - "$home" "$to_folder" || moved=false
+      done' - "$home" "$to_folder" || moved=false
   done
   ! $moved || restart
   tell "That did not work." "The old settings could not be moved. The disk may be full or broken."

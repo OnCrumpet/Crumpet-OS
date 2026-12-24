@@ -99,8 +99,9 @@ def counted():
 def fill_slot(text):
     """Writes over what is there already, which needs no room even on a full disk."""
     path, size = f"{HERE}/{SLOT}", 4096  # Smaller ones are kept with the names, which takes new room.
-    new = not os.path.exists(path)
     with open(os.open(path, os.O_RDWR | os.O_CREAT, 0o600), "r+b", buffering=0) as f:
+        # The power may have gone while it was made.
+        new = os.fstat(f.fileno()).st_size != size
         if new:
             with contextlib.suppress(OSError):  # Btrfs: write in place. FS_IOC_SETFLAGS, FS_NOCOW_FL
                 fcntl.ioctl(f, 0x40086602, struct.pack("l", 0x00800000))
@@ -189,8 +190,15 @@ def forget():
     still_needed()
     # The updater tells whoever is at the device, from this file.
     count(0)  # The next PIN begins anew.
-    write("switched-off", "On the repair screen, without the PIN.", 0o644)
-    write("mode", "open", 0o644)
+    try:
+        write("switched-off", "On the repair screen, without the PIN.", 0o644)
+        write("mode", "open", 0o644)
+    except OSError as error:
+        if error.errno not in (errno.ENOSPC, errno.EDQUOT):
+            raise
+        # A full disk has no room for a new file, but this needs none. Without a mode nothing asks.
+        os.rename(f"{HERE}/mode", f"{HERE}/switched-off")
+        os.sync()
 
 
 @contextlib.contextmanager

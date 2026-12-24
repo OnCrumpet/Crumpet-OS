@@ -2,9 +2,12 @@
 # Ends when the home screen has come up and stayed up. Whoever starts this sets the time limit.
 # Any program can call itself that, so it also has to be the real one.
 shell() {
-  local pid
-  for pid in $(pgrep -u crumpet -x "plasmashell|crumpet-home|crumpet-phone"); do
-    [[ $(readlink "/proc/$pid/exe") != /usr/bin/@(plasmashell|crumpet-home|crumpet-phone) ]] || echo "$pid"
+  local pid name
+  for name in plasmashell crumpet-home crumpet-phone; do
+    for pid in $(pgrep -u crumpet -x $name); do
+      # The same file, not only the same path: a program can have a /usr/bin of its own.
+      [ ! "/proc/$pid/exe" -ef /usr/bin/$name ] || echo "$pid"
+    done
   done | sort
 }
 while :; do
