@@ -312,8 +312,6 @@ t_erase() { # Erasing also takes away what was added to the system.
   installed "$v2"; restart; settled "$v2"
 }
 
-for t in "${@:-update menu signature key broken next freeze power name network full own newest reset erase}"; do for t in $t; do say "$t"; "t_$t"; done; done
-}
-for t in "${@:-update signature key broken next freeze power name network full own newest settings reset}"; do for t in $t; do say "$t"; "t_$t"; done; done
+for t in "${@:-update menu signature key broken next freeze power name network full own newest settings reset erase}"; do for t in $t; do say "$t"; "t_$t"; done; done
 [ $failed = 0 ] && say "All as it should be." || say "Something failed."
 exit $failed
