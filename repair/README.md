@@ -7,7 +7,7 @@ game controller, a mouse or a keyboard, and needs no second computer.
 
 | What happened | Where it runs | What happens if nobody presses anything |
 |---|---|---|
-| The system partition cannot be opened | In the start file's small system, before the real one | After a minute it goes back to the version before |
+| The system partition cannot be opened | In the start file's small system, before the real one | After a minute it goes back to the version before, or to the other one |
 | The data partition cannot be opened, or systemd gave up for another reason | In the real system | It starts again after five minutes |
 | The home screen did not come up within four minutes | In the real system | It starts again after five minutes |
 | Three starts in a row were cut off before the home screen | In the real system, before the home screen | It starts as usual after two minutes |
@@ -23,7 +23,8 @@ A new version on trial never shows it. That one goes back by itself ([docs/UPDAT
 | Choice | What stays |
 |---|---|
 | Start again | Everything |
-| Use a fresh home screen | Files, apps and their sign-ins. The settings of the desktop itself are moved to `.before-repair` in the home folder, not deleted |
+| Use a fresh home screen | Files, apps and their sign-ins. The settings of the desktop itself are moved to `.before-repair` in the home folder, not deleted. Which home screen it is and how the screen locks do not change |
+| Make room, when the disk is full | Files, and what apps know. Their caches go |
 | Repair the storage | Files. What was saved in the last minute before the problem may be missing |
 | Go back to the version before, or use the other version | Files |
 | Look for a newer version | Files |

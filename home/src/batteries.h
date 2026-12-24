@@ -8,7 +8,7 @@
 class Batteries : public QObject
 {
     Q_OBJECT
-    /// { id, percent, about (true when it only knows a word for it), charging }
+    /// { id, name (often empty for a controller), sign, percent, about (true when it only knows a word for it), charging }
     Q_PROPERTY(QVariantList list MEMBER m_list NOTIFY changed)
 public:
     explicit Batteries(QObject *parent = nullptr);

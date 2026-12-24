@@ -17,6 +17,7 @@
 #include <QTimeZone>
 #include <libintl.h>
 #include <locale.h>
+#include <utility>
 
 using namespace Qt::StringLiterals;
 
@@ -63,7 +64,7 @@ Setup::Setup(const QString &folder, const QStringList &moreWords, QObject *paren
         words.read({folder + u"/words/"_s + QLatin1String(id) + u".json"_s});
         const char *title = "Choose your language";
         const QString said = words.translate(nullptr, title, nullptr, 0);
-        const char *help = "Is your remote not paired yet? Hold its pairing button until a light blinks.";
+        const char *help = "Is your remote not paired yet? For now, plug in a USB keyboard, mouse or controller. You can pair the remote a few steps later.";
         const QString helps = words.translate(nullptr, help, nullptr, 0);
         const char *offer = m_edition == "desk"_L1 ? "To hear what is on the screen, press Escape three times." : "To hear what is on the screen, press Back three times.";
         const QString offers = words.translate(nullptr, offer, nullptr, 0);
@@ -363,12 +364,24 @@ bool Setup::canProtect(const QString &page) const
 
 void Setup::protect(const QString &page, const QString &mode, const QString &pin)
 {
+    // A second tap, before the first was done with, would also answer the next page.
+    if (std::exchange(m_protecting, true))
+        return;
     auto *process = new QProcess(this);
     connect(process, &QProcess::finished, this, [this, process](int code, QProcess::ExitStatus how) {
+        m_protecting = false;
         if (code == 0 && how == QProcess::NormalExit)
             Q_EMIT isProtected();
         else
-            Q_EMIT couldNot(QString::fromUtf8(process->readAllStandardError()).trimmed());
+            Q_EMIT couldNotProtect(QString::fromUtf8(process->readAllStandardError()).trimmed());
+        process->deleteLater();
+    });
+    connect(process, &QProcess::errorOccurred, this, [this, process](QProcess::ProcessError error) {
+        // Then it never finishes either.
+        if (error != QProcess::FailedToStart)
+            return;
+        m_protecting = false;
+        Q_EMIT couldNotProtect(process->errorString());
         process->deleteLater();
     });
     process->start(protector, about(page, {u"choose"_s, mode}));

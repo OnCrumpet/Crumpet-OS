@@ -29,5 +29,5 @@ private:
     const bool m_tv;
     QSettings m_home; ///< of Crumpet's own home screen for the TV
     qreal m_size = 1;
-    bool m_contrast = false, m_calm = false, m_ownHome = false;
+    bool m_contrast = false, m_calm = false, m_ownHome = false, m_switched = false;
 };

@@ -4,6 +4,8 @@
 export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus QT_QPA_PLATFORM=wayland
 shown=$XDG_RUNTIME_DIR/crumpet-setup-shown
 rm -f "$shown"
+# With settings of its own: without a mouse in use, its arrow should not stand in the middle.
+export XDG_CONFIG_DIRS=/usr/share/crumpet-setup/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}
 # --locale1: the keyboard changes as soon as one is chosen.
 kwin_wayland --drm --no-lockscreen --no-global-shortcuts --locale1 --exit-with-session=/usr/bin/crumpet-setup &
 kwin=$!

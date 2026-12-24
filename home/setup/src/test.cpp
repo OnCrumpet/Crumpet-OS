@@ -1,10 +1,12 @@
 #include "choose.h"
+#include "leaving.h"
 #include "things.h"
 #include <QDir>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
+#include <QTemporaryDir>
 #include <QTest>
 using namespace choose;
 
@@ -12,6 +14,38 @@ class SetupTest : public QObject
 {
     Q_OBJECT
 private Q_SLOTS:
+    void theLastPageIsReadOnlyWhenItAddsUp()
+    {
+        const QTemporaryDir folder;
+        const QString path = folder.filePath("leaving");
+        QImage page(7, 3, QImage::Format_ARGB32_Premultiplied);
+        page.fill(Qt::darkCyan);
+        page.setPixelColor(6, 2, Qt::yellow);
+        QVERIFY(leaving::save(page, path));
+        QCOMPARE(leaving::load(path), page.convertToFormat(QImage::Format_RGB32));
+
+        const auto holds = [&path](const QByteArray &bytes) {
+            QFile file(path);
+            return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size();
+        };
+        const auto size = [](qint32 width, qint32 height) {
+            const leaving::Size both{width, height};
+            return QByteArray(reinterpret_cast<const char *>(both.data()), sizeof both);
+        };
+        for (const QByteArray &wrong : {QByteArray(), QByteArray("abc"), size(1, 1), size(1, 1) + "12345", size(-1, -1) + "1234", size(0, 0), size(65536, 65536), size(9000, 1) + QByteArray(36000, 'x')}) {
+            QVERIFY(holds(wrong));
+            QVERIFY(leaving::load(path).isNull());
+        }
+        QVERIFY(leaving::load(folder.path()).isNull());
+        QVERIFY(leaving::load(folder.filePath("nothing")).isNull());
+        const QString link = folder.filePath("link");
+        QVERIFY(leaving::save(page, path) && QFile::link(path, link));
+        QVERIFY(leaving::load(link).isNull());
+        // Nobody writes into this one, which must not keep it waiting.
+        const QString pipe = folder.filePath("pipe");
+        QCOMPARE(mkfifo(QFile::encodeName(pipe).constData(), 0600), 0);
+        QVERIFY(leaving::load(pipe).isNull());
+    }
     void aCountryHasItsZones()
     {
         const QString tab = "# comment\nCA\t+4744-05243\tAmerica/St_Johns\tNewfoundland\nCA\t+4339-07923\tAmerica/Toronto\tEastern - ON, QC (most areas)\nDE\t+5230+01322\tEurope/Berlin\n";
@@ -138,7 +172,7 @@ private Q_SLOTS:
     {
         QStringList texts = textsIn({"setup/Setup.qml", "setup/src/setup.cpp", "ui/Keyboard.qml", "ui/Lines.qml", "src/network.cpp", "src/bluetooth.cpp"});
         // Setup() reads these from every file itself.
-        texts << "Choose your language" << "Is your remote not paired yet? Hold its pairing button until a light blinks."
+        texts << "Choose your language" << "Is your remote not paired yet? For now, plug in a USB keyboard, mouse or controller. You can pair the remote a few steps later."
               << "To hear what is on the screen, press Back three times." << "To hear what is on the screen, press Escape three times."
               << "Up and down move, OK or Enter chooses.";
         haveAll(texts, {"setup/words"});

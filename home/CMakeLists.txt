@@ -39,11 +39,11 @@ target_link_libraries(decide-test PRIVATE decide Qt6::Test)
 add_test(NAME decide COMMAND decide-test)
 add_executable(setup-test setup/src/test.cpp)
 target_compile_definitions(setup-test PRIVATE HOME_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(setup-test PRIVATE choose Qt6::Test)
+target_link_libraries(setup-test PRIVATE choose Qt6::Gui Qt6::Test)
 add_test(NAME setup COMMAND setup-test)
-add_executable(buttons-test setup/tests/main.cpp)
+add_executable(buttons-test setup/tests/main.cpp src/pictures.cpp)
 target_compile_definitions(buttons-test PRIVATE QUICK_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/setup/tests")
-target_link_libraries(buttons-test PRIVATE Qt6::Quick Qt6::QuickTest)
+target_link_libraries(buttons-test PRIVATE Qt6::Quick Qt6::Svg Qt6::QuickTest)
 add_test(NAME buttons COMMAND buttons-test)
 set_tests_properties(buttons PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
@@ -54,6 +54,7 @@ install(DIRECTORY ui DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)
 install(FILES setup/Setup.qml setup/Practice.qml setup/FirstRemote.qml setup/Offer.qml DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/setup)
 install(DIRECTORY setup/words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/setup)
 install(PROGRAMS setup/start DESTINATION lib/crumpet-setup)
+install(FILES setup/kwinrc DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-setup/xdg)
 
 if(NOT TV_HOME)
     return()
@@ -81,6 +82,7 @@ target_link_libraries(crumpet-home PRIVATE choose decide KF6::ConfigCore Qt6::Qu
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_test(NAME family COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/family.py)
+add_test(NAME start COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/start.sh)
 
 add_subdirectory(photos)
 

@@ -77,5 +77,8 @@
  "The TV could not make a place for it.": "TV에 저장할 곳을 만들지 못했습니다.",
  "There is not enough room on the TV.": "TV에 공간이 부족합니다.",
  "The TV was not expecting this.": "TV가 예상하지 못한 데이터입니다.",
- "It could not be written down on the TV.": "TV에 저장하지 못했습니다."
+ "It could not be written down on the TV.": "TV에 저장하지 못했습니다.",
+ "Phones cannot connect": "휴대폰을 연결할 수 없습니다",
+ "Another program on this device is in the way. Do not open the remote on a phone until this device was restarted.": "이 기기의 다른 프로그램이 방해하고 있습니다. 이 기기를 다시 시작할 때까지 휴대폰에서 리모컨을 열지 마세요.",
+ "This could not be written down, perhaps because the disk is full. After a restart the list of phones may be different.": "저장하지 못했습니다. 디스크가 가득 찼을 수 있습니다. 다시 시작하면 휴대폰 목록이 달라질 수 있습니다."
 }

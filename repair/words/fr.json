@@ -61,6 +61,7 @@
  "Your files, apps and settings are gone after this": "Vos fichiers, applications et réglages disparaissent",
  "Erase everything?": "Tout effacer ?",
  "All files, apps, accounts and settings on this device are erased. This cannot be undone.": "Tous les fichiers, applications, comptes et réglages de cet appareil sont effacés. C’est irréversible.",
+ "This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files.": "Ce disque ne peut pas se vider lui-même. Tant que rien d’autre n’est écrit par-dessus, quelqu’un avec des outils spéciaux pourrait encore retrouver d’anciens fichiers.",
  "Erasing everything": "Effacement en cours",
  "This can take a few minutes, and the device restarts twice. Leave it plugged in.": "Cela peut prendre quelques minutes, et l’appareil redémarre deux fois. Laissez-le branché.",
  "Erasing did not work": "L’effacement n’a pas fonctionné",
@@ -85,5 +86,14 @@
  "Leave the device plugged in. Unplugging it cancels too.": "Laissez l’appareil branché. Le débrancher annule aussi.",
  "Erasing in %1": "Effacement dans %1",
  "The earlier version is not complete.": "La version précédente est incomplète.",
- "The start files could not be changed.": "Les fichiers de démarrage n’ont pas pu être modifiés."
+ "The start files could not be changed.": "Les fichiers de démarrage n’ont pas pu être modifiés.",
+ "Using the other version in %1": "Passage à l’autre version dans %1",
+ "The disk is full. That can keep the home screen from starting.": "Le disque est plein. Cela peut empêcher l’écran d’accueil de démarrer.",
+ "Make room": "Faire de la place",
+ "Only what apps can get again is removed. Your files stay": "Seul ce que les applications peuvent récupérer est supprimé. Vos fichiers restent",
+ "Making room": "Libération de l’espace",
+ "There is still too little room": "Il n’y a toujours pas assez de place",
+ "What apps can get again is gone now. The rest are your own files.": "Ce que les applications peuvent récupérer est supprimé. Le reste, ce sont vos propres fichiers.",
+ "The old settings could not be moved. The disk may be full or broken.": "Les anciens réglages n’ont pas pu être déplacés. Le disque est peut-être plein ou endommagé.",
+ "The update server could not be reached, or its answer was not signed by Crumpet OS.": "Le serveur de mises à jour est injoignable, ou sa réponse n’était pas signée par Crumpet OS."
 }

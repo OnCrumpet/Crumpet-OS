@@ -50,9 +50,10 @@ cable is in use, and Bluetooth where there is none. What is connected is read fr
 and from Bluetooth, on the device itself, and is neither kept nor sent anywhere. The setup needs no account and no internet.
 
 On a TV, a remote or controller that is not paired yet cannot choose anything. So when nobody has
-pressed a key for 15 seconds on the first page, the page says how to pair one, in one language after
-the other, and connects the first remote or controller that is ready to pair. It never does that with
-keyboards, and stops for good at the first press.
+pressed a key for 15 seconds on the first page and nothing is plugged in, the page says what to do, in
+one language after the other: plug in a USB keyboard, mouse or controller, and pair the remote on the
+page for devices. **Known gap:** a TV box that comes with nothing but a Bluetooth remote needs that
+remote paired before it is sold, or a safe way to pair it here.
 
 It can [read itself aloud](READING-ALOUD.md), and says so when nobody presses anything.
 
@@ -73,5 +74,6 @@ that it was heard. OK goes on at any time.
 - The program is in `home/setup`. `Setup.qml` has the pages, and `words/` the texts, one file for each
   language. A test fails when a text is missing from one.
 - It asks whether [changes to the system need a PIN](UPDATES.md#asking-for-a-pin), and on a phone
-  whether the lock screen does, only when nothing was chosen before.
+  whether the lock screen does, only when nothing was chosen before. On a TV "Don't ask" is highlighted,
+  as nobody expects to be asked for a PIN there. Elsewhere it is "Ask for a PIN".
 - The translations were written by Claude, and nobody who speaks these languages has read them yet.

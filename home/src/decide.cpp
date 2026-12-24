@@ -66,6 +66,12 @@ QString entryFor(const QString &windowName, const QStringList &ids, const QHash<
     return {};
 }
 
+qint64 startOf(const QByteArray &stat)
+{
+    // The second field is the program's name, which may hold anything, also spaces and brackets.
+    return stat.mid(stat.lastIndexOf(')') + 1).simplified().split(' ').value(19).toLongLong();
+}
+
 QString appOfUnit(const QString &cgroup)
 {
     QString unit;
@@ -222,6 +228,20 @@ int batteryOf(const QString &capacity, const QString &level)
     static const QHash<QString, int> words{{QStringLiteral("Critical"), 5}, {QStringLiteral("Low"), 20},
         {QStringLiteral("Normal"), 50}, {QStringLiteral("High"), 75}, {QStringLiteral("Full"), 100}};
     return words.value(level.trimmed(), -1);
+}
+
+Kind batteryKind(const QString &id, const QString &model)
+{
+    const auto has = [&model](const char *word) { return model.contains(QLatin1String(word), Qt::CaseInsensitive); };
+    if (has("keyboard"))
+        return Kind::Keyboard;
+    if (has("mouse"))
+        return Kind::Mouse;
+    if (has("remote"))
+        return Kind::Remote;
+    // Logitech's and Wacom's, which are for a desk. Others with a battery here are mostly controllers.
+    const bool desk = id.startsWith(QLatin1String("hidpp_")) || id.startsWith(QLatin1String("wacom_"));
+    return desk && !has("controller") && !has("gamepad") ? Kind::Other : Kind::Controller;
 }
 
 QString withoutYear(QString format)

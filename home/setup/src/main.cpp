@@ -5,6 +5,7 @@
 #include "../../src/network.h"
 #include "../../src/pads.h"
 #include "../../src/pictures.h"
+#include "leaving.h"
 #include "looks.h"
 #include "setup.h"
 #include "things.h"
@@ -39,6 +40,9 @@ int main(int argc, char **argv)
     Things things;
     Pads pads;
     Aloud aloud;
+    const auto speak = [&] { aloud.setLanguage(setup.property("language").toString()); };
+    QObject::connect(&setup, &Setup::changed, &aloud, speak);
+    speak();
     QObject::connect(&aloud, &Aloud::changed, &looks, [&] { looks.readAloud(aloud.on()); });
     QQmlApplicationEngine engine;
     Pictures::provideTo(&engine, folder + u"/ui"_s);
@@ -63,8 +67,7 @@ int main(int argc, char **argv)
     // The last page, for `keep` and `cover` to show until the home screen is there.
     QObject::connect(&setup, &Setup::finishing, window, [window] {
         const QString folder = qEnvironmentVariable("RUNTIME_DIRECTORY");
-        // Hardly compressed: that would take longer than it saves.
-        if (!folder.isEmpty() && !window->grabWindow().save(folder + u"/leaving.png"_s, "PNG", 90))
+        if (!folder.isEmpty() && !leaving::save(window->grabWindow(), folder + u"/leaving"_s))
             qWarning() << "Could not keep the last page in" << folder;
         // KWin ends first and this with it. The other way round it would draw a black screen between.
         QFile name(u"/proc/%1/comm"_s.arg(getppid()));

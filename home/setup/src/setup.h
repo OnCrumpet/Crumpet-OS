@@ -76,12 +76,15 @@ Q_SIGNALS:
     void localeSaved(const QString &locale);
     void isProtected();
     void couldNot(const QString &why);
+    /// Instead of isProtected.
+    void couldNotProtect(const QString &why);
 
 private:
     void ask(QDBusMessage call);
     void saveLocale();
     /// Whether these are answers of this run, where one leads to the next, or what the device uses.
     bool m_asking = true;
+    bool m_protecting = false;
     QString m_folder, m_keyboard, m_language = QStringLiteral("en"), m_country, m_zone, m_edition;
     QStringList m_moreWords;
     QVariantList m_languages;

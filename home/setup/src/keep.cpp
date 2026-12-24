@@ -5,15 +5,13 @@
 //
 // It draws where the kernel draws its console. That is on the screen only while no other program
 // has it, so this can never be in the way of one.
+#include "leaving.h"
 #include <QDebug>
 #include <QElapsedTimer>
-#include <QImage>
 #include <QThread>
-#include <fcntl.h>
 #include <linux/fb.h>
 #include <linux/kd.h>
 #include <sys/ioctl.h>
-#include <unistd.h>
 
 /// Whether a program has said that it draws on this console, so the kernel leaves it alone.
 static bool taken()
@@ -29,8 +27,8 @@ static bool taken()
 
 int main(int argc, char **argv)
 {
-    QImage picture;
-    if (argc != 2 || !picture.load(QString::fromLocal8Bit(argv[1]))) {
+    const QImage picture = argc == 2 ? leaving::load(QString::fromLocal8Bit(argv[1])) : QImage();
+    if (picture.isNull()) {
         qWarning("There is no picture to show.");
         return 1;
     }

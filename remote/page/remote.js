@@ -56,6 +56,7 @@
   // ---- Talking to the TV
 
   let socket = null, seal = null, isIn = false, waits = 500, retry = 0;
+  let before = ''; // what the TV called the last connection of this page: it may not know yet that it is gone
 
   class Seal {
     constructor(secret, mine, theirs) {
@@ -79,8 +80,25 @@
     return true;
   };
 
+  // A TV without power or network cannot say that it is gone, and the phone finds out only after
+  // minutes. So it is asked, and one that says nothing at all counts as gone.
+  let quiet = 0;
+  const heard = () => { clearTimeout(quiet); quiet = 0; };
+  const ask = patience => {
+    if (quiet || !say({ t: 'there' })) return;
+    quiet = setTimeout(() => {
+      heard();
+      const end = socket.onclose;
+      socket.close(); // It says so itself only much later.
+      if (end) end({ reason: '' });
+    }, patience);
+  };
+  setInterval(() => { if (!document.hidden) ask(8000); }, 5000);
+
   function connect() {
     clearTimeout(retry);
+    heard();
+    sending.lost();
     if (socket) { socket.onclose = null; socket.close(); }
     isIn = false;
     let byCode = !!code; // until it is in: from then on it has a key of its own
@@ -92,11 +110,12 @@
     const slow = setTimeout(() => here.close(), 8000);
     here.onopen = () => here.send(JSON.stringify({ who: byCode ? 'code' : own.id, key: to64(pair.publicKey) }));
     here.onmessage = ({ data }) => {
+      if (socket === here) heard();
       if (typeof data === 'string') {
         if (seal && seal.of === here) return here.close();
         seal = new Seal(secret, pair, from64(JSON.parse(data).key));
         seal.of = here;
-        here.send(seal.close(utf8.encode(JSON.stringify({ t: 'hello', was: own ? own.id : '' }))));
+        here.send(seal.close(utf8.encode(JSON.stringify({ t: 'hello', was: own ? own.id : '', before }))));
         return;
       }
       const plain = seal && seal.of === here && seal.open(new Uint8Array(data));
@@ -106,6 +125,7 @@
       if (said.t !== 'in') return hear(said);
       clearTimeout(slow);
       isIn = true;
+      before = said.visit;
       waits = 500;
       if (byCode) {
         byCode = false;
@@ -117,6 +137,8 @@
     here.onclose = ({ reason }) => {
       clearTimeout(slow);
       if (socket !== here) return;
+      here.onclose = null;
+      heard();
       const was = isIn;
       isIn = false;
       sending.lost();
@@ -174,8 +196,10 @@
   addEventListener('hashchange', () => { readCode(); connect(); });
   // Back from the pocket: the old connection may be dead without anyone having said so.
   document.addEventListener('visibilitychange', () => {
+    heard();
     if (document.hidden) letGo();
-    else if (!isIn || socket.readyState !== WebSocket.OPEN) { if (own || code) connect(); }
+    else if (isIn && socket.readyState === WebSocket.OPEN) ask(sending.now ? 8000 : 2500); // An answer waits behind a file.
+    else if (own || code) connect();
   });
 
   // ---- Buttons. They go down and up as fingers do, so that holding one works.
@@ -319,7 +343,7 @@
   // ---- Sending files, one after the other, in parts. The TV says when it has written one down.
 
   const sending = {
-    part: 262144, list: [], now: null, any: false,
+    part: 65536, list: [], now: null, any: false,
     add(files) {
       for (const file of files) {
         const line = document.createElement('li');
@@ -347,7 +371,7 @@
       const now = this.now;
       if (now.reading) return;
       now.reading = true;
-      while (this.now === now && now.sent < now.file.size && now.sent - now.got < 4 * this.part) {
+      while (this.now === now && now.sent < now.file.size && now.sent - now.got < 1 << 20) {
         const at = now.sent;
         let bytes;
         try {

@@ -64,11 +64,17 @@ FocusScope {
         const key = (keys[row] || [])[column]
         return !key ? [] : [key.does === "shift" ? key.label || qsTr("Capital letters") : key.does === "page" ? qsTr("Other letters") : key.does === "more" ? qsTr("More") : key.does === "marks" ? marks ? qsTr("Letters") : qsTr("Signs") : key.does === "delete" ? qsTr("Delete") : key.does === "see" ? qsTr("Show what is typed") : key.label || key.types || key.picks, key.does === "shift" || key.does === "see" ? key.on ? qsTr("Switched on") : qsTr("Switched off") : ""]
     }
-    readonly property var spokenTitle: [title, !whole ? "" : secret && !seen ? qsTr("%1 typed").arg(whole.length) : whole]
+    readonly property var spokenTitle: title
+    /// Also while a password can be seen: who is near may not see the screen, but would hear it.
+    readonly property var spokenState: [!whole ? "" : secret ? qsTr("%1 typed").arg(whole.length) : whole, early ? atLeast : ""]
+    readonly property string atLeast: (pad ? qsTr("At least %1 digits") : qsTr("At least %1 characters")).arg(least)
+    /// Done was pressed too early. It is on the screen anyway, but has to be said.
+    property bool early: false
+    onWholeChanged: early = false
     function ask(what) {
         title = what.title; secret = !!what.secret; pad = !!what.pad; least = what.least || 0; done = what.done
         no = what.no || null; topic = what.topic || ""; finishes = what.finish || qsTr("Join")
-        text = sound = ""; seen = false; capital = !!what.capital; marks = false
+        text = sound = ""; seen = early = false; capital = !!what.capital; marks = false
         // A name is written in one's own letters, a password hardly ever.
         const latin = pages.findIndex(one => one.latin)
         page = capital || latin < 0 ? 0 : latin
@@ -145,7 +151,8 @@ FocusScope {
         row = next; column = best
     }
     function finish() {
-        if (whole.length < least) return
+        early = whole.length < least
+        if (early) return
         const typed = whole, then = done
         hide()
         then(typed)
@@ -201,8 +208,8 @@ FocusScope {
         }
         else if (event.text && event.text >= " " && (!pad || /^[0-9]$/.test(event.text))) {
             put(event.text)
-            // With number keys nobody looks at the arrows, and OK is next.
-            if (pad && text.length >= least) { row = 3; column = 2 }
+            // With number keys nobody looks at the arrows, and OK is next. Pressed too early, it does nothing.
+            if (pad) { row = 3; column = 2 }
         }
     }
 
@@ -279,9 +286,9 @@ FocusScope {
             font.pixelSize: 25 * Look.u
             wrapMode: Text.Wrap
             // Always there, so that nothing moves once enough is typed.
-            readonly property bool few: board.secret && board.least > 1 && board.whole.length < board.least
+            readonly property bool few: board.least > 1 && board.whole.length < board.least
             opacity: few || !board.pad ? 1 : 0
-            text: few ? (board.pad ? qsTr("At least %1 digits") : qsTr("At least %1 characters")).arg(board.least)
+            text: few ? board.atLeast
                 : board.letters.sounds ? qsTr("Type a name the way it sounds, then choose its signs in the row at the top.")
                 : board.letters.joins ? "" : qsTr("Hold OK on a letter for others like it.")
         }

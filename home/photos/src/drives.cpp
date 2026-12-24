@@ -6,6 +6,7 @@
 #include <QDBusMetaType>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
+#include <QEventLoop>
 #include <QLocale>
 #include <algorithm>
 
@@ -39,12 +40,25 @@ Drives::Drives(QObject *parent) : QObject(parent)
 
 Drives::~Drives()
 {
+    // Whoever listens is on the way out too.
+    disconnect(this, &Drives::changed, nullptr, nullptr);
+    disconnect(this, &Drives::cannotOpen, nullptr, nullptr);
+    // One that is being opened would stay open otherwise, for reading only. udisks takes a moment.
+    if (m_opening) {
+        QEventLoop wait;
+        connect(this, &Drives::opened, &wait, [&] { if (!m_opening) wait.quit(); });
+        QTimer::singleShot(10000, &wait, &QEventLoop::quit);
+        wait.exec();
+        if (m_opening)
+            qWarning() << "A stick that is slow to open stays open.";
+    }
     // For the next program, which may want to write to it.
     for (auto it = m_asked.cbegin(); it != m_asked.cend(); ++it)
         if (it.value()) {
             auto call = QDBusMessage::createMethodCall(service, it.key(), filesystem, u"Unmount"_s);
             call << QVariantMap{{u"auth.no_user_interaction"_s, true}};
-            QDBusConnection::systemBus().call(call, QDBus::Block, 2000);
+            if (const auto reply = QDBusConnection::systemBus().call(call, QDBus::Block, 2000); reply.type() == QDBusMessage::ErrorMessage)
+                qWarning() << "A stick stays open:" << reply.errorMessage();
         }
 }
 
@@ -104,6 +118,7 @@ void Drives::look()
 void Drives::open(const QString &id, const QString &name)
 {
     m_asked[id] = false;
+    ++m_opening;
     auto call = QDBusMessage::createMethodCall(service, id, filesystem, u"Mount"_s);
     call << QVariantMap{{u"options"_s, u"ro"_s}, {u"auth.no_user_interaction"_s, true}};
     auto *wait = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(call, 60000), this);
@@ -113,8 +128,14 @@ void Drives::open(const QString &id, const QString &name)
         if (!reply.isError()) {
             m_asked[id] = true;
             soon();
-        } else if (m_asked.contains(id) && !reply.error().name().endsWith("AlreadyMounted"_L1)) { // Else it was pulled out meanwhile.
+        } else if (reply.error().name().endsWith("AlreadyMounted"_L1)) {
+            // Somebody else was faster, and may let go of it again: a Photos that is just closing does.
+            m_asked.remove(id);
+            soon();
+        } else if (m_asked.contains(id)) { // Else it was pulled out meanwhile.
             Q_EMIT cannotOpen(name, reply.error().message());
         }
+        --m_opening;
+        Q_EMIT opened();
     });
 }

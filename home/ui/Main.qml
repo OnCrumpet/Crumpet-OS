@@ -100,6 +100,7 @@ Window {
         visible: window.stage === "who"
         onGrown: window.withPin(qsTr("Grown-ups only"), qsTr("Enter the PIN of this device."), () => family.ask({ do: "be", who: "grown" }))
         onPower: window.power()
+        onTrouble: why => window.say(why)
     }
     SettingsPage {
         id: settings
@@ -189,10 +190,10 @@ Window {
         onSettings: { windows.goHome(); window.closeAll(); window.showSettings("") }
     }
     PinPage { id: pinPage; screen: window.screen }
-    Reader { id: reader; window: keys.resting ? null : pinPage.open ? pinPage : menu.open ? menu : windows.atHome && !starting.shown ? window : null }
+    Reader { id: reader; busy: pinPage.open; window: keys.resting ? null : pinPage.open ? pinPage : menu.open ? menu : windows.atHome && !starting.shown ? window : null }
     // An app that opens speaks for itself, or not at all: at least its name is said.
     Connections { target: apps; function onStartingChanged() { if (apps.starting.id) reader.tell([apps.starting.name]) } }
-    Notes { id: notes; screen: window.screen; menuOpen: menu.open; onNoteChanged: if (note) reader.tell([note.title, note.text]) }
+    Notes { id: notes; screen: window.screen; menuOpen: menu.open; onNoteChanged: if (note) reader.tell([note.title, note.text], note.id) }
 
     function showHome() { settings.shown = false; front.forceActiveFocus() }
 
@@ -332,11 +333,22 @@ Window {
         function onClosing(name) { notes.say({ icon: "clock", title: qsTr("Closing %1").arg(name), text: qsTr("This can take a moment, or it has a question for you.") }) }
         // An app that was still starting, or that a program brought up.
         function onChanged() { if (window.shut && !windows.atHome) windows.goHome() }
+        function onStillOpen(name) { apps.arrived(); notes.say({ icon: "dialog-information", title: qsTr("%1 is still open for somebody else").arg(name), text: qsTr("A grown-up can close it on their own home screen.") }) }
         function onRefused(name) { if (family.child && !settling.running) notes.say({ icon: "dialog-information", title: qsTr("%1 is not one of your apps").arg(name), text: qsTr("A grown-up can add it: press the plus on your home screen.") }) }
     }
     Connections {
         target: family
         function onSoonOver(minutes) { notes.say({ icon: "clock", title: minutes === 1 ? qsTr("One more minute") : qsTr("%1 more minutes").arg(minutes), text: minutes === 1 ? "" : qsTr("Then it is over for today.") }) }
+    }
+    // A grown-up hears it once, after the PIN. Until then nobody is let in.
+    Timer {
+        interval: 1000
+        running: window.stage === "grown" && !!family.rules.lost
+        onTriggered: {
+            sheet.from = window.front
+            sheet.ask({ title: qsTr("The children's profiles could not be read"), text: qsTr("The storage may be damaged. The children have to be added again in Settings."), choices: [
+                { label: qsTr("All right"), sign: "check", run: () => family.ask({ do: "set" }, trouble => window.say(trouble)) }] })
+        }
     }
     // Nobody is there: this is not a child's time.
     Binding { target: family; property: "away"; value: keys.resting && windows.atHome }

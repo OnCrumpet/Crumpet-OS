@@ -51,6 +51,11 @@ bool isNear(const QHostAddress &who, const QList<Net> &nets)
     return std::any_of(nets.begin(), nets.end(), [&](const Net &net) { return net.prefix > 0 && plain.isInSubnet(net.address, net.prefix); });
 }
 
+bool isOwn(const QHostAddress &who, const QList<QHostAddress> &ours)
+{
+    return who.isLoopback() || std::any_of(ours.begin(), ours.end(), [&](const QHostAddress &one) { return one.isEqual(who, QHostAddress::TolerantConversion); });
+}
+
 QHostAddress best(const QList<Net> &nets)
 {
     const auto home = std::find_if(nets.begin(), nets.end(), [](const Net &net) { return net.address.isPrivateUse(); });
