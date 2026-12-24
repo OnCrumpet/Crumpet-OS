@@ -115,7 +115,8 @@ Window {
         save("localectl set-locale " + shell.quoted("LANG=" + name), () => { wanted = name; then() })
     }
     function saveZone(name) {
-        save("timedatectl set-timezone " + shell.quoted(name), () => {
+        // Bigscreen's clock looks at the time zone only when it starts.
+        save("timedatectl set-timezone " + shell.quoted(name) + " && { systemctl --user --no-block try-restart plasma-plasmashell; true; }", () => {
             zone = name
             // The place decides how a date and a price look in that language.
             if (languages.length > 1) saveLanguage(language, () => after("country"))
