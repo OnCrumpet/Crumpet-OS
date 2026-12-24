@@ -49,7 +49,7 @@ ListView {
                 wrapMode: Text.Wrap
                 maximumLineCount: 3
             }
-            Words { width: parent.width; visible: text !== ""; text: line.it.about || ""; color: Look.dim; font.pixelSize: 13 * Look.u; wrapMode: Text.Wrap; maximumLineCount: 5 }
+            Words { width: parent.width; visible: text !== ""; text: line.it.about || ""; color: Look.dim; font.pixelSize: 13 * Look.u; wrapMode: Text.Wrap; maximumLineCount: 12 }
         }
         Row {
             id: end
