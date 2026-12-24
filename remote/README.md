@@ -14,7 +14,7 @@ nothing to install on the phone, no account and no server: the two talk over the
 | Remote | Arrows, OK, Back, Home, Menu, playing and volume. Holding a button works as on a remote |
 | Touchpad | Moves the pointer. A tap clicks, two fingers scroll, tapping and then sliding drags |
 | Type | Every letter goes to the TV as it is typed, in any language, also what the phone corrects or what is spoken to it |
-| Send | Photos and videos go to "From phones" in Pictures and Videos, anything else to Downloads |
+| Send | Photos and videos go to "From phones" in Pictures and Videos, anything else to Downloads. With Crumpet's photo viewer on the TV, a photo or video can be shown there at once |
 
 A phone is paired once. After that it can open the same address, or its bookmark, at any time. The TV
 lists the phones that were paired and can forget each of them.
@@ -30,7 +30,8 @@ lists the phones that were paired and can forget each of them.
 - Nothing listens on the network until a phone is paired or the code is on the screen, and only
   addresses on the device's own network are answered. Web pages from elsewhere are turned away.
 - If a phone falls silent with a button held, the button is let go after 0.7 seconds.
-- Files are only put away. They are never opened and never replace one that is there, and 1 GB of
+- Files are only put away. They never replace one that is there and are never opened by
+  themselves: only the phone that just sent a picture or a video can ask to show it. 1 GB of
   the disk always stays free.
 
 **What this does not protect against:** the page itself comes over plain `http`, because a TV has no
@@ -71,4 +72,3 @@ build/crumpet-remote --data . --only 127.0.0.1    # and open that address in a b
 - When the router gives the TV another address, the code has to be scanned again.
 - It cannot wake a TV that sleeps, and does not work on a guest network that keeps devices apart.
 - A phone does not see which app is open or what is playing.
-- A photo that was sent is put away, not shown on the TV by itself.

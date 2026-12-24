@@ -341,10 +341,16 @@
       }
       now.reading = false;
     },
-    finish(words, bad = false) {
+    finish(words, bad = false, show = undefined) {
       this.now.line.classList.toggle('bad', bad);
       this.now.line.querySelector('span').textContent = words;
       this.now.line.querySelector('progress').remove();
+      if (show !== undefined) {
+        const button = document.createElement('button');
+        button.textContent = 'Show on the TV';
+        button.addEventListener('click', () => say({ t: 'show', which: show }));
+        this.now.line.append(button);
+      }
       this.now = null;
       this.next();
     },
@@ -358,11 +364,13 @@
         this.now.line.querySelector('span').textContent = `${Math.floor(share * 100)}%`;
         this.more();
       }
-      if (said.t === 'saved') { this.any = true; this.finish('On the TV'); }
+      if (said.t === 'saved') { this.any = true; this.finish('On the TV', false, said.show); }
       if (said.t === 'refused') this.finish(said.why, true);
     },
     // The TV has thrown away what was half there. It starts over when the TV is back.
     lost() {
+      // What it was sent before, it does not remember either.
+      for (const button of document.querySelectorAll('#sending button')) button.remove();
       if (!this.now) return;
       this.list.unshift({ file: this.now.file, line: this.now.line });
       this.now.line.querySelector('span').textContent = 'Waiting';

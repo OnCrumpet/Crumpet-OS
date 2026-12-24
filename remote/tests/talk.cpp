@@ -120,9 +120,9 @@ private Q_SLOTS:
     void nothingListensUntilThereIsAReason()
     {
         QVERIFY(m_server->address().isEmpty());
-        m_server->show(true);
+        m_server->setShowing(true);
         QVERIFY(!m_server->address().isEmpty() && !m_server->link().isEmpty());
-        m_server->show(false);
+        m_server->setShowing(false);
         QVERIFY(m_server->address().isEmpty() && m_server->link().isEmpty());
         m_phones->add(u"iPhone"_s);
         QVERIFY(!m_server->address().isEmpty());
@@ -132,7 +132,7 @@ private Q_SLOTS:
     }
     void aCodeLetsInOnePhoneOnce()
     {
-        m_server->show(true);
+        m_server->setShowing(true);
         const QByteArray code = secret();
         QSignalSpy paired(m_server.get(), &Server::paired);
         Handset phone(m_server->address(), u"code"_s, code);
@@ -146,7 +146,7 @@ private Q_SLOTS:
         // The next day, with what it was given.
         const QString id = phone.heard.first()[u"id"].toString();
         const QByteArray key = QByteArray::fromBase64(phone.heard.first()[u"key"].toString().toLatin1());
-        m_server->show(false);
+        m_server->setShowing(false);
         Handset again(m_server->address(), id, key);
         QTRY_VERIFY(again.isIn());
         QVERIFY(!again.heard.first().contains(u"key"_s));
@@ -162,7 +162,7 @@ private Q_SLOTS:
     }
     void whoeverWasNotPairedCanDoNothing()
     {
-        m_server->show(true);
+        m_server->setShowing(true);
         const QString id = m_phones->add(u"iPhone"_s).id;
         Handset guess(m_server->address(), u"code"_s, Seal::secretOf(u"00000000"_s));
         Handset name(m_server->address(), id, Seal::random(32));
@@ -187,10 +187,10 @@ private Q_SLOTS:
     }
     void aCodeThatLeftTheScreenIsWorthNothing()
     {
-        m_server->show(true);
+        m_server->setShowing(true);
         const QByteArray code = secret();
         m_phones->add(u"iPhone"_s);
-        m_server->show(false);
+        m_server->setShowing(false);
         Handset phone(m_server->address(), u"code"_s, code);
         QTRY_COMPARE(phone.why, u"code"_s);
         QVERIFY(!phone.isIn());
@@ -256,9 +256,27 @@ private Q_SLOTS:
         QVERIFY(file.open(QFile::ReadOnly));
         QCOMPARE(file.readAll(), whole);
     }
+    void onlyWhatThePhoneSentIsShown()
+    {
+        const Phone iphone = m_phones->add(u"iPhone"_s);
+        QSignalSpy show(m_server.get(), &Server::show);
+        m_server->useViewer(u"/usr/bin/true"_s);
+        Handset phone(m_server->address(), iphone.id, iphone.key);
+        QTRY_VERIFY(phone.isIn());
+        for (const auto &[name, may] : {std::pair{u"a.jpg"_s, true}, {u"a.sh"_s, false}}) {
+            phone.heard.clear();
+            phone.say({{u"t"_s, u"file"_s}, {u"name"_s, name}, {u"size"_s, 0}});
+            QTRY_COMPARE(phone.heard.size(), 2);
+            QCOMPARE(phone.heard.last().contains(u"show"_s), may);
+        }
+        for (const QJsonValue &which : {QJsonValue(1), QJsonValue(-1), QJsonValue(u"/etc/passwd"_s), QJsonValue(0)})
+            phone.say({{u"t"_s, u"show"_s}, {u"which"_s, which}});
+        QTRY_COMPARE(show.size(), 1);
+        QVERIFY(show.first().first().toString().endsWith(u"/From phones/a.jpg"_s));
+    }
     void whatElseABrowserMayAsk()
     {
-        m_server->show(true);
+        m_server->setShowing(true);
         const QByteArray host = "\r\nHost: " + m_server->address().toLatin1() + "\r\n\r\n";
         QVERIFY(ask("GET / HTTP/1.1" + host).startsWith("HTTP/1.1 200 "));
         QVERIFY(ask("GET /remote.js HTTP/1.1" + host).contains("secretbox"));

@@ -16,6 +16,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
@@ -87,6 +88,13 @@ int main(int argc, char **argv)
     if (line.isSet(only))
         server.useOnly(QHostAddress(line.value(only)));
 
+    server.useViewer(QStandardPaths::findExecutable(u"crumpet-photos"_s));
+    QObject::connect(&server, &Server::show, &app, [](const QString &place) {
+        // Started as the session starts apps, so that it does not end together with this program.
+        QProcess::startDetached(u"systemd-run"_s, {u"--user"_s, u"--quiet"_s, u"--collect"_s, u"--slice=app.slice"_s,
+            u"--unit=app-io.github.oncrumpet.photos-"_s + QString::fromLatin1(Seal::random(4).toHex()), u"crumpet-photos"_s, place});
+    });
+
     qmlRegisterType<Picture>("Crumpet.Remote", 1, 0, "Picture");
     QQmlApplicationEngine engine;
     QQuickWindow *window = nullptr;
@@ -99,7 +107,7 @@ int main(int argc, char **argv)
             if (!window)
                 return app.exit(1);
             // The code works only while someone can see it.
-            const auto seen = [&] { server.show(window->isVisible() && window->isActive()); };
+            const auto seen = [&] { server.setShowing(window->isVisible() && window->isActive()); };
             QObject::connect(window, &QWindow::activeChanged, &server, seen);
             QObject::connect(window, &QWindow::visibleChanged, &server, [&, seen] {
                 seen();

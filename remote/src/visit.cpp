@@ -11,13 +11,14 @@
 
 using namespace Qt::StringLiterals;
 
-Visit::Visit(QWebSocket *socket, const QString &code, const QString &agent, Phones *phones, Hands *hands, QObject *parent)
+Visit::Visit(QWebSocket *socket, const QString &code, const QString &agent, const QString &viewer, Phones *phones, Hands *hands, QObject *parent)
     : QObject(parent)
     , m_socket(socket)
     , m_phones(phones)
     , m_hands(hands)
     , m_code(code)
     , m_agent(agent)
+    , m_viewer(viewer)
 {
     socket->setParent(this);
     // Only a file needs more than a line of text.
@@ -186,7 +187,12 @@ void Visit::take(const QByteArray &plain)
             return refuse(why);
         ++m_brought;
         m_place = m_arrivals.place();
-        say({{u"t"_s, u"saved"_s}, {u"name"_s, QFileInfo(m_place).fileName()}});
+        QJsonObject saved{{u"t"_s, u"saved"_s}, {u"name"_s, QFileInfo(m_place).fileName()}};
+        if (!m_viewer.isEmpty() && decide::shelfFor(m_place) != decide::Shelf::Downloads) {
+            saved[u"show"_s] = int(m_kept.size());
+            m_kept << m_place;
+        }
+        say(saved);
     };
     if (plain.startsWith('\x01')) {
         // The phone can be ahead of an answer that said no.
@@ -219,6 +225,10 @@ void Visit::take(const QByteArray &plain)
             return refuse(why);
         say({{u"t"_s, u"ready"_s}});
         whole(); // An empty one.
+    } else if (what == "show"_L1) {
+        const int which = said[u"which"].toInt(-1);
+        if (which >= 0 && which < m_kept.size())
+            Q_EMIT show(m_kept[which]);
     } else if (what == "stop"_L1) {
         m_arrivals.drop();
     } else if (what == "files done"_L1) {

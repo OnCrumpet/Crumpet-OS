@@ -60,6 +60,7 @@ section[role=tabpanel] { flex: 1; display: flex; flex-direction: column; justify
 #sending b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #sending span { color: var(--dim); }
 #sending .bad span { color: #ff9d9d; grid-column: 1 / -1; }
+#sending button { grid-column: 1 / -1; min-height: 46px; background: var(--pressed); }
 #sending progress { grid-column: 1 / -1; width: 100%; height: 6px; accent-color: var(--accent); }
 
 nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
