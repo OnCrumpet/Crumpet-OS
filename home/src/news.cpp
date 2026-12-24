@@ -30,5 +30,8 @@ QVariantMap news::inWords(QVariantMap news, const QString &running, const QStrin
     else if (kind == "went_back"_L1)
         say(tr("This device is back on version %1").arg(running),
             tr("Your files are as they were. Fixes that came with version %1 are missing until a newer version comes, or you try it again.").arg(version));
+    else if (kind == "pin_off"_L1)
+        say(tr("The PIN of this device was switched off"),
+            tr("Somebody chose \"Forgot the PIN?\" on the repair screen, and nobody cancelled it for an hour. If you want a PIN, choose a new one. Your files are as they were."));
     return news;
 }

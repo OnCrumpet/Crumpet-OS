@@ -1,17 +1,19 @@
 // The home screens repeat what the updater says, to translate it. Here both have to say the same.
 #include "../src/news.h"
 #include <QProcess>
+#include <QTemporaryDir>
 #include <QTest>
 
 class NewsTest : public QObject
 {
     Q_OBJECT
-    // The updater's own function, with what it looks at. jq only packs and unpacks.
+    // The updater's own function, with what it looks at. jq only unpacks, and one_news packs.
     static QStringList says(const QString &held, const QString &failed, const QString &left, const QString &running, const QString &base, const QStringList &packages)
     {
         QProcess bash;
         bash.start("bash", QStringList{"-uc", R"(
-            jq() { case $* in *packages*) [ "$held" = unknown ] || printf %s "$held" ;; *.version*) echo 2 ;; *) printf '%s\n' "$kind" "$version" "$title" "$text" ;; esac; }
+            jq() { case $* in *packages*) [ "$held" = unknown ] || printf %s "$held" ;; *) echo 2 ;; esac; }
+            one_news() { printf '%s\n' "$@"; }
             source <(sed -n '/^news() {/,/^}/p' "$1")
             held=$2 failed=$3 went_back_from=$4 running=$5 base=$6 packages=("${@:7}")
             news)", "test", UPDATER, held, failed, left, running, base} + packages);
@@ -51,6 +53,23 @@ private Q_SLOTS:
         const QStringList system = says(held, failed, left, running, base, packages);
         QCOMPARE(system.size(), 4);
         const auto ours = news::inWords({{"kind", system[0]}, {"version", system[1]}}, running, base, added);
+        QCOMPARE(ours["title"].toString(), system[2]);
+        QCOMPARE(ours["text"].toString(), system[3]);
+    }
+    void bothSayTheSameOfThePin()
+    {
+        QTemporaryDir protection;
+        QFile off(protection.filePath("switched-off"));
+        QVERIFY(off.open(QFile::WriteOnly));
+        QProcess bash;
+        bash.start("bash", {"-uc", R"(
+            one_news() { printf '%s\n' "$@"; }
+            source <(sed -n '/^pin_news() {/,/^}/p' "$1" | sed "s|/var/lib/crumpet-os/protection|$2|")
+            pin_news)", "test", UPDATER, protection.path()});
+        bash.waitForFinished();
+        const QStringList system = QString::fromUtf8(bash.readAllStandardOutput()).split('\n', Qt::SkipEmptyParts);
+        QCOMPARE(system.size(), 4);
+        const auto ours = news::inWords({{"kind", system[0]}, {"version", system[1]}}, "1", "1", {});
         QCOMPARE(ours["title"].toString(), system[2]);
         QCOMPARE(ours["text"].toString(), system[3]);
     }

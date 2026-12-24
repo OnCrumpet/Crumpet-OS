@@ -45,7 +45,7 @@ private:
             if (!file.open(QIODevice::ReadOnly))
                 qFatal() << "Cannot read" << path;
             for (auto found = text.globalMatch(QString::fromUtf8(file.readAll())); found.hasNext();)
-                texts << found.next().captured(1).replace("\\n", "\n");
+                texts << found.next().captured(1).replace("\\n", "\n").replace("\\\"", "\"");
         }
         return texts;
     }

@@ -291,7 +291,11 @@ void Device::seenNews(const QString &id)
         m_news.clear();
         Q_EMIT systemChanged();
     }
-    ask({u"seen"_s, id}, [](bool, const QByteArray &, const QString &) {});
+    // There may be something else to say, which waited until this was read.
+    ask({u"seen"_s, id}, [this](bool worked, const QByteArray &, const QString &) {
+        if (worked)
+            readSystem();
+    });
 }
 
 void Device::setAutomatic(const QString &mode)
