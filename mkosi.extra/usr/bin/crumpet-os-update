@@ -3,6 +3,7 @@
 # crumpet-os-update check      the same, with the version the server has for this device
 # crumpet-os-update install    get it and install it, for the next start
 # crumpet-os-update rollback   go back to the version before, at the next start
+# crumpet-os-update again      try the version you went back from once more, at the next start
 #
 # crumpet-os-update add PACKAGE...      add packages from Arch Linux to the tested system
 # crumpet-os-update remove PACKAGE...   take away packages that were added
@@ -49,6 +50,6 @@ case ${1:-} in
     unit=$(systemd-escape --template=crumpet-os-change@.service -- "$*")
     [ ${#unit} -le 255 ] || { echo "That is too much at once. Add a few packages at a time." >&2; exit 1; }
     work "$unit" ;;
-  rollback) start crumpet-os-rollback.service || fail ;;
-  *) sed -n '2,10s/^# \?//p' "$0" >&2; exit 2 ;;
+  rollback | again) start "crumpet-os-$1.service" || fail ;;
+  *) sed -n '2,11s/^# \?//p' "$0" >&2; exit 2 ;;
 esac

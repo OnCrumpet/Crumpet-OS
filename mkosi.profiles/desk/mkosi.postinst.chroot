@@ -1,0 +1,8 @@
+#!/bin/bash
+set -ex
+# Whoever is signed in may add a printer without a password, as there is none.
+sed -i 's/^SystemGroup .*/& crumpet/' /etc/cups/cups-files.conf
+grep -q '^SystemGroup .* crumpet$' /etc/cups/cups-files.conf
+# Printers on the network are found by names that end in .local.
+sed -i '/^hosts:/s/ resolve / mdns_minimal [NOTFOUND=return] resolve /' /etc/nsswitch.conf
+grep -q '^hosts:.*mdns_minimal' /etc/nsswitch.conf
