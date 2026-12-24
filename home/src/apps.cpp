@@ -3,10 +3,13 @@
 #include "pictures.h"
 #include <KConfig>
 #include <KConfigGroup>
+#include <KDirWatch>
 #include <KIO/ApplicationLauncherJob>
 #include <KSycoca>
 #include <QCollator>
+#include <QFile>
 #include <QLocale>
+#include <QStandardPaths>
 #include <QUrl>
 
 using namespace Qt::StringLiterals;
@@ -17,12 +20,45 @@ Apps::Apps(QObject *parent)
     : QObject(parent)
     , m_settings(u"crumpet-home"_s, u"apps"_s)
 {
-    connect(KSycoca::self(), &KSycoca::databaseChanged, this, &Apps::read);
+    connect(KSycoca::self(), &KSycoca::databaseChanged, this, [this] {
+        m_looks = 0;
+        read();
+    });
+    // In Plasma another program tells when an app was added. Here nothing else would look.
+    m_added.setSingleShot(true);
+    m_added.setInterval(1000);
+    connect(&m_added, &QTimer::timeout, this, [] { KSycoca::self()->ensureCacheValid(); });
+    auto *folders = new KDirWatch(this);
+    for (const QString &data : QStandardPaths::standardLocations(QStandardPaths::GenericDataLocation))
+        folders->addDir(data + u"/applications"_s); // also one that is not there yet
+    for (const auto change : {&KDirWatch::dirty, &KDirWatch::created, &KDirWatch::deleted})
+        connect(folders, change, &m_added, qOverload<>(&QTimer::start));
+    m_lookAgain.setSingleShot(true);
+    m_lookAgain.setInterval(3000);
+    connect(&m_lookAgain, &QTimer::timeout, this, &Apps::read);
     // An app that never shows a window should not leave the screen waiting for it.
     m_waited.setSingleShot(true);
+    connect(&m_waited, &QTimer::timeout, this, [this] {
+        // The first start on a slow device takes longer. As long as it runs there is hope, for a while.
+        if (++m_waits < 5 && runs())
+            m_waited.start();
+        else
+            arrived();
+    });
     m_waited.setInterval(25000);
-    connect(&m_waited, &QTimer::timeout, this, [this] { arrived(); });
+    m_arrives.setSingleShot(true);
+    connect(&m_arrives, &QTimer::timeout, this, [this] { arrived(); });
+    m_ends.setInterval(500);
+    connect(&m_ends, &QTimer::timeout, this, [this] {
+        if (!runs())
+            arrived();
+    });
     read();
+}
+
+bool Apps::runs() const
+{
+    return m_process && QFile::exists(u"/proc/%1"_s.arg(m_process));
 }
 
 KService::Ptr Apps::service(const QString &id)
@@ -49,7 +85,7 @@ QVariantMap Apps::about(const QString &id) const
         {u"id"_s, id},
         {u"name"_s, name},
         {u"about"_s, comment.isEmpty() ? app->genericName() : comment},
-        {u"icon"_s, app->icon()},
+        {u"icon"_s, app->icon() + (m_iconless.contains(id) ? u"?%1"_s.arg(m_looks) : QString())},
         {u"colour"_s, Pictures::colourOf(app->icon())},
         {u"flatpak"_s, path.contains("/flatpak/"_L1)},
     };
@@ -71,6 +107,8 @@ void Apps::read()
             continue;
         const QString id = app->desktopEntryName();
         m_ids << id;
+        if (!app->noDisplay() && !app->icon().isEmpty() && !Pictures::hasIcon(app->icon()))
+            m_iconless.insert(id);
         if (const auto name = app->property<QString>(u"StartupWMClass"_s); !name.isEmpty())
             m_classes.insert(name.toLower(), id);
         switch (decide::placeOf({id, app->entryPath(), app->noDisplay() || !app->showOnCurrentPlatform(), app->terminal()}, saved, m_removed)) {
@@ -88,6 +126,7 @@ void Apps::read()
     };
     m_offered = m_row + others;
     m_offered.removeAll(market);
+    m_offered.removeAll(u"io.github.oncrumpet.remote"_s); // It lets other phones in.
     fill(m_home, m_held ? QStringList() : m_row);
     fill(m_others, m_held ? QStringList() : others);
     fill(m_tools, m_held ? QStringList() : tools);
@@ -96,6 +135,11 @@ void Apps::read()
         if (m_may.contains(id))
             may << id;
     fill(m_allowed, may);
+    // A package brings its entry and its icon one after the other.
+    if (std::any_of(m_iconless.cbegin(), m_iconless.cend(), [](const QString &id) { const auto app = service(id); return app && !Pictures::hasIcon(app->icon()); }) && m_looks < 5) {
+        ++m_looks;
+        m_lookAgain.start();
+    }
     Q_EMIT changed();
 }
 
@@ -126,23 +170,51 @@ void Apps::run(const KService::Ptr &app, const QList<QUrl> &urls)
     auto *job = new KIO::ApplicationLauncherJob(app);
     job->setUrls(urls);
     connect(job, &KJob::result, this, [this, job, name = app->name()] {
-        if (!job->error())
+        if (!job->error()) {
+            m_process = job->pid();
             return;
+        }
         arrived();
         Q_EMIT couldNotStart(name, job->errorString());
     });
     job->start();
 }
 
-void Apps::start(const QString &id)
+void Apps::begin(const QString &id, const QList<QUrl> &urls)
 {
     const auto app = service(id);
     if (!app || !m_starting.isEmpty() || (m_held && !(m_may.contains(id) && m_offered.contains(id))))
         return;
     m_starting = about(id);
+    m_process = m_waits = 0;
     m_waited.start();
     Q_EMIT startingChanged();
-    run(app);
+    run(app, urls);
+}
+
+void Apps::start(const QString &id)
+{
+    begin(id);
+}
+
+void Apps::startWith(const QString &id, const QString &address)
+{
+    begin(id, {QUrl(address)});
+}
+
+void Apps::arrives(int milliseconds)
+{
+    if (!m_starting.isEmpty() && (!m_arrives.isActive() || m_arrives.remainingTime() > milliseconds))
+        m_arrives.start(milliseconds);
+}
+
+bool Apps::mayComeBack()
+{
+    if (m_starting.isEmpty() || !runs())
+        return false;
+    m_arrives.stop();
+    m_ends.start();
+    return true;
 }
 
 void Apps::arrived()
@@ -151,6 +223,8 @@ void Apps::arrived()
         return;
     m_starting.clear();
     m_waited.stop();
+    m_arrives.stop();
+    m_ends.stop();
     Q_EMIT startingChanged();
 }
 
@@ -158,13 +232,8 @@ void Apps::showInMarket(const QString &id)
 {
     if (m_held)
         return;
-    if (const auto app = service(market); app && m_starting.isEmpty()) {
-        m_starting = about(market);
-        m_waited.start();
-        Q_EMIT startingChanged();
-        // Without "//": what follows that is a host to QUrl, and it would make "VLC" "vlc".
-        run(app, {QUrl(u"appstream:"_s + id)});
-    }
+    // Without "//": what follows that is a host to QUrl, and it would make "VLC" "vlc".
+    begin(u"io.github.oncrumpet.market"_s, {QUrl(u"appstream:"_s + id)});
 }
 
 void Apps::save(const QStringList &row)

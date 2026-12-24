@@ -23,7 +23,7 @@ target_link_libraries(decide PUBLIC Qt6::Core)
 add_library(choose STATIC setup/src/choose.cpp setup/src/things.cpp)
 target_link_libraries(choose PUBLIC Qt6::Core PRIVATE ICU::i18n ICU::uc)
 
-add_executable(crumpet-setup setup/src/main.cpp setup/src/setup.cpp src/network.cpp src/bluetooth.cpp src/pads.cpp src/pictures.cpp)
+add_executable(crumpet-setup setup/src/main.cpp setup/src/looks.cpp setup/src/setup.cpp src/network.cpp src/bluetooth.cpp src/pads.cpp src/pictures.cpp)
 target_compile_definitions(crumpet-setup PRIVATE SHARE_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home")
 target_link_libraries(crumpet-setup PRIVATE choose decide Qt6::Quick Qt6::DBus Qt6::Svg KF6::ConfigCore KF6::NetworkManagerQt KF6::BluezQt)
 
@@ -76,6 +76,7 @@ install(PROGRAMS family/family DESTINATION lib/crumpet-os)
 install(PROGRAMS family/crumpet-os-family DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES family/crumpet-os-family.socket family/crumpet-os-family.service DESTINATION lib/systemd/system)
 install(FILES session/kwinrc session/kdeglobals DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/xdg)
+install(DIRECTORY session/kwin-script/ DESTINATION ${CMAKE_INSTALL_DATADIR}/kwin/scripts/crumpet-tv)
 install(FILES session/crumpet-tv.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/wayland-sessions)
 install(FILES session/crumpet-home.target DESTINATION lib/systemd/user)
 install(FILES session/io.github.oncrumpet.home.desktop session/io.github.oncrumpet.home.try.desktop

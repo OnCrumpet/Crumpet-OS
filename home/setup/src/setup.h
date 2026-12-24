@@ -34,9 +34,6 @@ class Setup : public QObject
     Q_PROPERTY(bool rightToLeft READ rightToLeft NOTIFY changed)
     /// "tv", "phone" or "desk".
     Q_PROPERTY(QString edition MEMBER m_edition CONSTANT)
-    // Look.qml asks the home screen's "device" for these.
-    Q_PROPERTY(qreal size MEMBER m_size CONSTANT)
-    Q_PROPERTY(bool calm MEMBER m_calm CONSTANT)
 public:
     /// The home screen's settings use this too, with words of its own in a second folder.
     Setup(const QString &folder, const QString &moreWords = {}, QObject *parent = nullptr);
@@ -84,6 +81,4 @@ private:
     QVariantList m_languages;
     QList<choose::Layout> m_layouts;
     Words m_words;
-    qreal m_size = 1;
-    bool m_calm = false;
 };

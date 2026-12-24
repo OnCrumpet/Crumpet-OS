@@ -15,7 +15,9 @@
 #include <QDBusUnixFileDescriptor>
 #include <QFile>
 #include <QThreadPool>
+#include <QTimer>
 #include <QWindow>
+#include <algorithm>
 #include <fcntl.h>
 #include <unistd.h>
 
@@ -78,12 +80,10 @@ void Windows::added(PlasmaWindow *window)
         if (!open || window->skipTaskbar())
             return;
         open->app = m_apps->entryFor(window->appId());
-        // Not only its own: some windows have a name that no app is known by.
-        m_apps->arrived();
         refuse(id);
         update();
     };
-    m_all.prepend({window, id, {}, 0});
+    m_all.prepend({window, id, {}, 0, window->pid()});
     connect(window, &PlasmaWindow::appIdChanged, this, meet);
     connect(window, &PlasmaWindow::titleChanged, this, &Windows::update);
     connect(window, &PlasmaWindow::skipTaskbarChanged, this, &Windows::update);
@@ -91,17 +91,37 @@ void Windows::added(PlasmaWindow *window)
     connect(window, &QObject::destroyed, this, [this, id] { removed(id); });
     meet();
     activated();
+    // Some come without asking to be in front, or before they have drawn anything. Not only the
+    // app's own: some windows have a name that no app is known by.
+    QTimer::singleShot(5000, window, [this, id] {
+        if (atHome() && !m_apps->starting().isEmpty())
+            goTo(id);
+    });
 }
 
 void Windows::removed(const QString &id)
 {
-    const auto gone = m_all.removeIf([&](const Open &open) { return open.id == id; });
-    if (!gone)
+    const Open *open = find(id);
+    if (!open)
         return;
+    const QString app = open->app;
+    const quint32 pid = open->pid;
+    m_all.remove(open - m_all.constData());
     Pictures::forget(id);
-    // KWin would show whatever app was under it. Closing an app leads home.
-    if (m_front == id)
-        goHome();
+    if (m_front == id) {
+        // A program may ask something before its own window was ever in front, as VLC does the first
+        // time. Once answered, that window comes. In a Flatpak many have the same number.
+        const auto next = std::ranges::find_if(std::as_const(m_all), [&](const Open &one) {
+            return one.window && !one.window->isMinimized() && !one.window->skipTaskbar() && one.app == app && (!app.isEmpty() || one.pid == pid);
+        });
+        // KWin would show whatever app was under it. Closing an app leads home.
+        if (next != m_all.cend())
+            next->window->requestActivate();
+        else {
+            m_closed = true;
+            goHome();
+        }
+    }
     update();
 }
 
@@ -123,14 +143,20 @@ void Windows::activated()
         }
         // The one last used goes first.
         m_all.move(open - m_all.constData(), 0);
-        m_apps->arrived();
+        // It may have drawn nothing yet, for many seconds without a graphics card. The opening page is
+        // under it meanwhile, instead of the home screen.
+        m_apps->arrives(30000);
     }
     if (front == m_front)
         return;
     m_front = front;
     update();
-    if (front.isEmpty())
+    if (front.isEmpty()) {
+        if (!m_closed || !m_apps->mayComeBack())
+            m_apps->arrived();
+        m_closed = false;
         Q_EMIT cameHome();
+    }
 }
 
 void Windows::update()
@@ -188,6 +214,7 @@ void Windows::refuse(const QString &id)
     open->window->requestClose();
     if (std::exchange(open->refused, true))
         return;
+    m_apps->arrived(); // No use in waiting for it.
     const QString name = m_apps->about(open->app).value(u"name"_s).toString();
     Q_EMIT refused(name.isEmpty() ? open->window->title() : name);
 }
@@ -218,6 +245,7 @@ void Windows::goTo(const QString &id)
 
 void Windows::close(const QString &id)
 {
+    m_apps->arrived(); // Closed by the person, so it is not to come back.
     if (Open *open = find(id); open && open->window)
         open->window->requestClose();
 }

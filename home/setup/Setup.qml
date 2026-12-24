@@ -13,16 +13,19 @@ Window {
     width: 1920
     height: 1080
     readonly property bool upright: height > width
+    /// Larger letters need the room more than the edge does.
+    readonly property real edge: Look.side / device.size
     // Upright, letters are as large as a phone shows them. The keys of the keyboard are made for a
-    // wide screen, and ten of them have to fit beside each other.
+    // wide screen, and ten of them have to fit beside each other. With large letters it would reach
+    // under the two buttons in the corner.
     Binding {
         target: Look
         property: "lines"
-        value: !window.upright ? Math.min(window.height, window.width * 9 / 16) : keyboard.visible ? window.width : window.width * 1.5
+        value: !window.upright ? Math.min(window.height, window.width * 9 / 16) / (keyboard.visible ? Math.max(1, device.size / 1.25) : 1) : keyboard.visible ? window.width / device.size : window.width * 1.5
     }
 
-    readonly property var pages: ["language", "country", "zone", "devices", "keyboard", "network", "lock", "protection", "ready"].filter(one => !(
-        one === "lock" && setup.edition !== "phone" || cannotAsk(one)))
+    readonly property var pages: ["language", "looks", "country", "zone", "devices", "keyboard", "network", "lock", "protection", "ready"].filter(one => !(
+        one === "lock" && setup.edition !== "phone" || one === "looks" && setup.edition === "tv" && !device.ownHome || cannotAsk(one)))
     property string page: "language"
     property bool all: false            // of the countries, or of the keyboards
     property string typed: ""           // to try the keyboard with
@@ -79,21 +82,23 @@ Window {
         // In the language that the remote is on, for who cannot read the one it starts with.
         if (page === "language") return setup.languages[Math.max(0, lines.currentIndex)].title
         return ({
+            looks: qsTr("Can you read this well?"),
             devices: qsTr("What will you use here?"),
             country: qsTr("Where do you live?"), zone: qsTr("What time is it where you are?"), keyboard: qsTr("Choose your keyboard"),
             network: qsTr("Connect to the internet"), ready: qsTr("All set"),
             lock: qsTr("Lock the screen with a PIN?"), protection: qsTr("Protect this device with a PIN?") })[page]
     }
     readonly property string about: question ? question.about : ({
+        looks: qsTr("Choose a larger size if not. This page changes at once."),
         devices: qsTr("Earbuds, a controller, a remote or a keyboard. You can also skip this."),
         language: "", country: qsTr("This decides how dates, times and prices look."), zone: qsTr("Choose a city with the same time as yours."),
         keyboard: typed ? qsTr("Try it: %1").arg(typed) : qsTr("If you have none, take the first one."),
         network: "", lock: "", protection: qsTr("It is for changes to the system itself. Apps and updates never need it."),
-        // The TV's own settings do not have all of it yet, so nothing is promised there.
         ready: qsTr("You can change all of this later in the settings.") })[page]
 
     function linesNow() {
         if (question) return question.lines
+        if (page === "looks") return lookLines()
         if (page === "devices") return deviceLines()
         if (page === "language") return setup.languages.map(one => ({ id: one.id, label: one.name, run: () => { setup.setLanguage(one.id); window.go(1) } }))
         if (page === "country") {
@@ -114,7 +119,21 @@ Window {
         if (page === "protection") return [
             { label: qsTr("Ask for a PIN"), sign: "lock", about: qsTr("Before the system is changed, taken back a version or erased. If you forget the PIN, you can only erase the device."), run: () => window.askPin("") },
             { label: qsTr("Don't ask"), about: qsTr("Any program you run could then change or erase the system."), run: () => setup.protect(page, "open", "") }]
-        return [{ label: qsTr("Start"), sign: "check", run: () => setup.finish() }]
+        const last = [{ label: qsTr("Start"), sign: "check", run: () => setup.finish() }]
+        return !device.ownHome ? last : last.concat(
+            { kind: "says", sign: "home", label: qsTr("Press Home"), about: qsTr("It brings you back to the home screen from everywhere.") },
+            { kind: "says", sign: "settings", label: qsTr("Hold Home"), about: qsTr("For sound, networks and turning off, also while something plays.") },
+            { kind: "says", sign: "info", label: qsTr("Hold OK on an app"), about: qsTr("For more that you can do with it.") })
+    }
+    /// The first line goes on, so whoever reads well presses OK once.
+    function lookLines() {
+        const list = [{ label: qsTr("Continue"), sign: "check", run: () => window.go(1) }]
+        for (const [size, name] of [[1, qsTr("Normal")], [1.2, qsTr("Large")], [1.4, qsTr("Larger")], [1.6, qsTr("Largest")]])
+            list.push({ kind: "choice", label: name, value: device.size === size, run: () => device.size = size })
+        // Plasma has colours of its own, and sets them in its settings.
+        if (setup.edition === "tv")
+            list.push({ kind: "switch", label: qsTr("High contrast"), sign: "contrast", about: qsTr("White on black, with a line around what can be chosen."), value: device.contrast, run: () => device.contrast = !device.contrast })
+        return list
     }
     function deviceLines() {
         const kinds = ({ keyboard: qsTr("Keyboard"), mouse: qsTr("Mouse"), controller: qsTr("Controller"), touch: qsTr("Touch screen") })
@@ -204,6 +223,9 @@ Window {
     }
     readonly property bool searching: page === "devices"
     onSearchingChanged: { bluetooth.look(searching); if (!searching && bluetooth.busy) bluetooth.giveUp() }
+    // Larger lines push the one that was just pressed out of view, once they are laid out.
+    Connections { target: device; function onChanged() { laidOut.restart() } }
+    Timer { id: laidOut; interval: 50; onTriggered: lines.positionViewAtIndex(lines.currentIndex, ListView.Contain) }
     // Networks come and go.
     Timer { interval: 15000; repeat: true; running: window.page === "network" && !network.joining && !keyboard.visible; onTriggered: network.look() }
 
@@ -212,14 +234,15 @@ Window {
         anchors.fill: parent
         LayoutMirroring.enabled: setup.rightToLeft
         LayoutMirroring.childrenInherit: true
-        Image { anchors.fill: parent; source: "image://glow/d9773e"; sourceSize.width: 640 }
+        Image { anchors.fill: parent; visible: !Look.contrast; source: "image://glow/d9773e"; sourceSize.width: 640 }
 
         Column {
             id: words
             spacing: 20 * Look.u
-            anchors { left: parent.left; top: parent.top; margins: window.upright ? 48 * Look.u : Look.side }
-            anchors.topMargin: window.upright ? 96 * Look.u : 300 * Look.u
-            width: window.upright ? parent.width - 96 * Look.u : 660 * Look.u
+            anchors { left: parent.left; top: parent.top; margins: window.upright ? 48 * Look.u : window.edge }
+            // Large letters must not take the place of the list.
+            anchors.topMargin: window.upright ? 96 * Look.u : Math.min(300 * Look.u, parent.height * 0.28)
+            width: window.upright ? parent.width - 96 * Look.u : Math.min(660 * Look.u, parent.width * 0.36)
             Row {
                 anchors.left: parent.left
                 spacing: 12 * Look.u
@@ -257,11 +280,11 @@ Window {
         }
         Lines {
             id: lines
-            readonly property real side: window.upright ? 48 * Look.u : Look.side
+            readonly property real side: window.upright ? 48 * Look.u : window.edge
             anchors { right: parent.right; margins: side }
-            y: window.upright ? words.y + words.height + 48 * Look.u : Look.side
-            height: (window.upright ? backButton.y - 32 * Look.u : parent.height - Look.side) - y
-            width: window.upright ? parent.width - 2 * side : parent.width - words.width - 3 * Look.side
+            y: window.upright ? words.y + words.height + 48 * Look.u : window.edge
+            height: (window.upright ? backButton.y - 32 * Look.u : parent.height - window.edge) - y
+            width: window.upright ? parent.width - 2 * side : parent.width - words.width - 3 * window.edge
             list: window.linesNow()
             onBack: window.back()
             // Letters are for trying the keyboard. What the list has no use for comes here.

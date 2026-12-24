@@ -1,0 +1,3 @@
+# Crumpet OS has its own first setup. Plasma Mobile's would ask for much of it again.
+[InitialStart]
+wizardRun=true

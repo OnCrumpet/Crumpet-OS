@@ -1,0 +1,9 @@
+[Unit]
+Description=Choose Whether Updates Come by Themselves (%i)
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+RuntimeDirectory=crumpet-os
+RuntimeDirectoryPreserve=yes
+ExecStart=/usr/lib/crumpet-os/updater automatic %i

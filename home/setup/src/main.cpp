@@ -4,6 +4,7 @@
 #include "../../src/network.h"
 #include "../../src/pads.h"
 #include "../../src/pictures.h"
+#include "looks.h"
 #include "setup.h"
 #include "things.h"
 #include <QCommandLineParser>
@@ -28,6 +29,7 @@ int main(int argc, char **argv)
     const QString folder = line.value(from);
 
     Setup setup(folder + u"/setup"_s);
+    Looks looks(setup.property("edition").toString());
     Network network;
     Bluetooth bluetooth;
     Things things;
@@ -35,7 +37,7 @@ int main(int argc, char **argv)
     QQmlApplicationEngine engine;
     Pictures::provideTo(&engine, folder + u"/ui"_s);
     engine.rootContext()->setContextProperty(u"setup"_s, &setup);
-    engine.rootContext()->setContextProperty(u"device"_s, &setup);
+    engine.rootContext()->setContextProperty(u"device"_s, &looks);
     engine.rootContext()->setContextProperty(u"network"_s, &network);
     engine.rootContext()->setContextProperty(u"bluetooth"_s, &bluetooth);
     engine.rootContext()->setContextProperty(u"things"_s, &things);

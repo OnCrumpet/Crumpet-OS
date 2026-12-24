@@ -13,7 +13,7 @@ goes back to the one before if the new one does not start.
 
 | Edition | Starts into |
 |---|---|
-| `tv` | Plasma Bigscreen, or [Crumpet's own home screen](home/README.md), an early version to try |
+| `tv` | Plasma Bigscreen, or [Crumpet's own home screen](home/README.md), an early version to try. Both can be steered from [a phone](remote/README.md) |
 | `phone` | Plasma Mobile, or [Crumpet's own interface](phone/README.md), an early version to try (virtual machines only, also on ARM) |
 | `desk` | Plasma Desktop |
 
@@ -83,6 +83,8 @@ keep the images, and nothing is published.
 `tools/package-copy.py` makes that copy. Each release keeps one, because Arch's archive drops
 downloads.
 
+The phone also gets a pretend modem, to call, be called and text ([docs/CALLS.md](docs/CALLS.md)).
+
 What this cannot see: real hardware, sound, video playback and a remote. Updates are tried
 before a release.
 
@@ -108,6 +110,10 @@ Each edition has three files in a release, and a copy of its packages:
 |---|---|
 | `install-crumpet-os-EDITION_VERSION.raw.xz` | People, to put Crumpet OS on a device |
 | `crumpet-os-EDITION_VERSION.root.raw.zst` and `.efi` | Devices, which get them as an update |
+| `packages-EDITION_VERSION.tar.00`, `.01` and so on | Us. `cat packages-EDITION_VERSION.tar.* \| tar -x` puts them together |
+
+GitHub takes no file of 2 GiB or more, and an edition with many apps comes near that. Every run
+says how large the update is, and fails when it is too large for a release.
 
 ## Installing
 
@@ -136,8 +142,8 @@ is undone the same way: see [docs/UPDATES.md](docs/UPDATES.md).
 ## Known gaps
 
 - There is no installer: an image is written over a whole disk from another computer.
-- Nothing looks for updates by itself: Crumpet Market or a person has to ask.
-- A version that was kept and later stops starting does not go back by itself.
+- A version that was kept and later stops starting brings the [repair screen](repair/README.md), which
+  can go back. With only one version on the device, a broken system has to be installed again.
 - A kernel that hangs before the first system service starts is not noticed by the watchdog.
   Pulling the plug counts as a try, so doing that twice goes back.
 - `/etc` is read-only. Language, time zone, keyboard, name and networks are kept elsewhere

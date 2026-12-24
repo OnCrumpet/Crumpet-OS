@@ -26,13 +26,20 @@ public:
     Q_INVOKABLE void arrived();
     /// Only `ids` can be started from now on, or everything again.
     void hold(bool on, const QStringList &ids);
-    /// Every app that a child could be given: not Crumpet Market, which adds others.
+    /// Every app that a child could be given: not Crumpet Market, which adds others, nor what lets phones in.
     Q_INVOKABLE QVariantList forChildren() const;
+    /// It is about to be there. The page that says so stays under it for a moment, since a slow
+    /// device shows a window long before the app has drawn anything in it.
+    void arrives(int milliseconds);
+    /// Its window closed. True when it is still starting and another may come: some show a small one first.
+    bool mayComeBack();
     /// Their names, in the language the device has now.
     void readAgain() { m_otherLanguage = true; read(); }
     static KService::Ptr service(const QString &id);
 
     Q_INVOKABLE void start(const QString &id);
+    /// Opens the address in this app, also when that is open already.
+    Q_INVOKABLE void startWith(const QString &id, const QString &address);
     /// Opens the app's page in Crumpet Market.
     Q_INVOKABLE void showInMarket(const QString &id);
     Q_INVOKABLE void move(const QString &id, int by);
@@ -46,13 +53,19 @@ Q_SIGNALS:
 private:
     void read();
     void save(const QStringList &row);
+    void begin(const QString &id, const QList<QUrl> &urls = {});
     void run(const KService::Ptr &service, const QList<QUrl> &urls = {});
     QSettings m_settings;
     QVariantList m_home, m_others, m_tools, m_allowed;
     QVariantMap m_starting;
     QStringList m_ids, m_row, m_removed, m_may, m_offered;
     bool m_held = false;
+    bool runs() const;
+    qint64 m_process = 0; // of the app that is starting
     bool m_otherLanguage = false;
     QHash<QString, QString> m_classes;
-    QTimer m_waited;
+    QTimer m_waited, m_arrives, m_ends, m_lookAgain, m_added;
+    QSet<QString> m_iconless; // those whose icon was not there at first
+    int m_looks = 0;
+    int m_waits = 0;
 };

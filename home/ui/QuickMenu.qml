@@ -40,7 +40,9 @@ Window {
         const go = then => () => { menu.hide(); then() }
         if (front) {
             list.push({ label: qsTr("Home screen"), sign: "home", run: go(() => windows.goHome()) })
-            list.push({ label: qsTr("Close %1").arg(front.name), sign: "close", run: go(() => windows.close(front.window)) })
+            // Which site is open in Browser is not known here, and to who came for that it is the app.
+            const close = front.id === "io.github.oncrumpet.browser" ? qsTr("Close this app") : qsTr("Close %1").arg(front.name)
+            list.push({ label: close, sign: "close", run: go(() => windows.close(front.window)) })
         }
         if (sound.works) {
             list.push({ kind: "slider", label: qsTr("Volume"), sign: sound.muted ? "silent" : "sound", value: sound.muted ? 0 : sound.volume,

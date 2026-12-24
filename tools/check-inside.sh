@@ -1,7 +1,10 @@
 #!/bin/bash
 # Runs inside a started image, put there by check.py from outside. Reports on the
 # port check.py added: "CHECK ok|FAIL what" for each check, "CHECK shot NAME" when there is something
-# to take a picture of, "CHECK key KEY..." for keys to press, and "CHECK end" last. It runs twice, with a restart between.
+# to take a picture of, "CHECK differ ONE OTHER" when two pictures should not show the same,
+# "CHECK key KEY..." for keys to press, and "CHECK end" last. On a phone also "CHECK modem ..." for
+# what the pretend modem should do (see modem.py), and "CHECK modem-did ..." for what it should have
+# been asked. It runs twice, with a restart between.
 edition=$1 version=$2 slower=$3
 exec > /dev/virtio-ports/crumpet.check 2>&1
 check() { local what=$1; shift; if "$@" > /tmp/check.out 2>&1; then echo "CHECK ok $what"; else echo "CHECK FAIL $what"; cat /tmp/check.out; fi; }
@@ -50,30 +53,35 @@ check_settings() {
   check "the Wi-Fi password $1" has_network
 }
 shell_speaks() { tr '\0' '\n' < "/proc/$(pgrep -u crumpet -x plasmashell | head -1)/environ" | grep ^LANG= | tee /dev/stderr | grep -qx "LANG=$1"; }
-# polkit is asked for something that needs a password. Nobody has one, so our program says no at
-# once. Without a program to ask, polkit answers something else, and Plasma's would wait.
-asks() { timeout 20 pkcheck -u --action-id org.freedesktop.policykit.exec --process "$(pgrep -u crumpet -x "$1")" 2>&1 | tee /dev/stderr | grep -q "^Not authorized"; }
 # Market asks for an update by itself, and that fails as long as no release is out.
 no_failures() { systemctl --failed --no-legend --plain | grep -v '^crumpet-os-check\.service ' | tee /dev/stderr | { ! grep -q .; }; }
 
 # The first setup, with nothing but arrows and OK, as with a remote.
 setup_up() { pgrep -u crumpet -x crumpet-setup; }
 setup_gone() { ! setup_up; }
+# 10 is the usual size.
+has_size() { grep '^font=' /home/crumpet/.config/kdeglobals | tee /dev/stderr | grep -q ',12,'; }
 page() { echo "CHECK shot setup-$1"; sleep $((5 * slower)); echo "CHECK key ${*:2}"; sleep $((4 * slower)); }
 if [ ! -e $told ]; then
   check "the first setup comes before the shell" wait_for 150 test -e /run/user/1000/crumpet-setup-shown
   if setup_up; then
     sleep $((5 * slower))
     page 1-language down down ret # Français
+    # Large, then on. A TV starts Bigscreen, which has only one size.
+    [ $edition = tv ] || page 1b-looks down down ret up up ret
     page 2-country down down ret  # Canada, after France and Belgique
     page 3-zone ret               # The first of many
     page 4-keyboard ret           # The machine has one
     page 5-network ret            # The cable is in
-    page 6-ready ret
+    [ "$edition" != phone ] || page 6-lock down ret # No PIN, here and on the next one
+    page 7-protection down ret
+    page 8-ready ret
     check "the first setup ends" wait_for 30 setup_gone
     check "it set the language" has_language fr_CA.UTF-8
+    check "it kept that changes need no PIN" is "$(cat /var/lib/crumpet-os/protection/mode)" open
     check "it set the time zone" grep -E ^America/ <(timedatectl show -P Timezone)
     check "it set the keyboard" has_keyboard ca
+    [ $edition = tv ] || check "it set the size of letters" has_size
   fi
 fi
 timeout $((300 * slower)) systemctl is-system-running --wait
@@ -130,11 +138,16 @@ if [ "$edition" = tv ]; then
   own_home() { pgrep -u crumpet -x crumpet-home && ! pgrep -u crumpet -x plasmashell; }
   as_user --wait crumpet-home-switch crumpet
   check "Crumpet's own home screen starts" wait_for 90 own_home
-  check "it is what asks for a PIN" wait_for 30 asks crumpet-home
+  # polkit is asked for something that needs a password. Nobody has one, so our program says no at
+  # once. Without a program to ask, polkit answers something else, and Plasma's would wait.
+  asks() { LC_ALL=C timeout $((20 * slower)) pkcheck -u --action-id org.freedesktop.policykit.exec --process "$(pgrep -u crumpet -x crumpet-home)" 2>&1 | tee /dev/stderr | grep -q "^Not authorized"; }
+  check "it is what asks for a PIN" wait_for 30 asks
   sleep 15
   echo "CHECK shot own-home"; sleep 8
   as_user --unit=try-own crumpet-market
   check "Crumpet Market opens a window from it" wait_for 90 has_window market
+  fills() { is "$(bus call org.kde.KWin /Scripting org.kde.kwin.Scripting isScriptLoaded s crumpet-tv)" "b true"; }
+  check "windows of other apps fill the TV" fills
   sleep 12
   echo "CHECK shot own-market"; sleep 8
   check "Crumpet's own home screen is still running" own_home

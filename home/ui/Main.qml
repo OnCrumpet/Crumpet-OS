@@ -28,7 +28,7 @@ Window {
         if (asking) pinPage.leave()
         settings.shown = false
         // Asked at once, or an app would be heard or seen a little longer.
-        if (shut) sound.pauseAll()
+        if (shut) { apps.arrived(); sound.pauseAll() }
         windows.goHome()
         // Later, since a page that is not shown yet cannot have the remote.
         Qt.callLater(arrive)
@@ -72,6 +72,7 @@ Window {
             else window.showSettings(what === "update" ? "system" : what === "settings" ? "" : what)
         }
         onOptions: (app, isWindow, group) => window.options(app, isWindow, group)
+        onExplain: news => window.explain(news)
     }
     ChildHome {
         id: childHome
@@ -120,11 +121,21 @@ Window {
         id: starting
         readonly property bool shown: !!apps.starting.id
         property var app: ({})
+        property bool slow: false
+        onShownChanged: slow = false
+        Timer { interval: 8000; running: starting.shown; onTriggered: starting.slow = true }
         Connections { target: apps; function onStartingChanged() { if (apps.starting.id) starting.app = apps.starting } }
         anchors.fill: parent
         opacity: shown ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Look.smooth } }
         visible: opacity > 0
+        // Nobody has to wait for it.
+        Words {
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 80 * Look.u }
+            visible: starting.slow
+            text: qsTr("Back") + ":  " + qsTr("Home screen")
+            color: Look.dim
+        }
         Column {
             anchors.centerIn: parent
             spacing: 36 * Look.u
@@ -233,6 +244,18 @@ Window {
     }
     function say(trouble) { if (trouble) notes.say({ icon: "dialog-warning", title: qsTr("That did not work"), text: trouble }) }
     function showSettings(section) { if (stage !== "grown") return; settings.shown = true; settings.show(section) }
+    // Leaving it with Back is not "All right": it is still there then.
+    function explain(news) {
+        sheet.from = home
+        sheet.ask({ title: news.title, text: news.text, choices: [
+            { label: qsTr("All right"), sign: "check", run: () => device.seenNews() },
+            ...(news.kind === "held_back" && device.knowsWhich ? [{ label: device.added.length > 1 ? qsTr("Remove them and update") : qsTr("Remove it and update"), sign: "update",
+                about: device.added.join(", "), run: () => { device.seenNews(); device.updateWithout(); window.showSettings("system") } }] : []),
+            ...(news.kind === "held_back" ? [{ label: qsTr("Go back to the tested system"), sign: "restart",
+                about: qsTr("Takes away everything that was added. Your files stay."), run: () => { device.seenNews(); device.useTested(); window.showSettings("system") } }] : []),
+            ...(news.kind === "went_back" ? [{ label: qsTr("Try version %1 again").arg(news.version), sign: "update",
+                about: qsTr("At the next restart. If it does not work, this device goes back by itself."), run: () => { device.seenNews(); device.tryAgain() } }] : [])] })
+    }
     function closeAll() { sheet.from = null; sheet.hide(); keyboard.from = null; if (keyboard.visible) keyboard.hide(); menu.hide() }
     function power() {
         sheet.from = front

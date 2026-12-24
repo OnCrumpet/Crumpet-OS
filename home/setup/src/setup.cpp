@@ -9,6 +9,7 @@
 #include <QDBusReply>
 #include <QDateTime>
 #include <QFile>
+#include <QFontDatabase>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
@@ -50,6 +51,8 @@ Setup::Setup(const QString &folder, const QString &moreWords, QObject *parent)
     , m_edition(contents(u"/usr/lib/crumpet-os/edition"_s).trimmed())
     , m_layouts(choose::layoutsIn(contents(u"/usr/share/X11/xkb/rules/base.lst"_s)))
 {
+    // Or Arabic words among others are drawn in a hand that is made for Urdu.
+    QFontDatabase::addApplicationFallbackFontFamily(QChar::Script_Arabic, u"Noto Sans Arabic"_s);
     // By how each language writes its own name, Latin letters first.
     static const struct { const char *id, *name; } known[] = {
         {"de", "Deutsch"}, {"en", "English"}, {"es", "Español"}, {"fr", "Français"}, {"it", "Italiano"}, {"pt", "Português"},

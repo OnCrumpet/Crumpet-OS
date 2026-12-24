@@ -1,0 +1,145 @@
+// What the TV shows: the code for a new phone, and the phones that were paired. It is steered with
+// a remote, or with a phone that is paired already.
+import QtQuick
+import Crumpet.Remote
+
+Window {
+    id: window
+    title: qsTr("Phone as remote")
+    color: ground
+    width: 1920
+    height: 1080
+
+    // The colours and sizes of the home screen: home/ui/Look.qml.
+    readonly property color ground: "#0b0d12"
+    readonly property color surface: "#1a1f2b"
+    readonly property color ink: "#f3f4f8"
+    readonly property color dim: "#aab2c3"
+    readonly property color accent: "#f0a070"
+    readonly property color onLight: "#0e1014"
+    readonly property color bad: "#ff9d9d"
+    // As high as the screen, or as high as its width allows.
+    readonly property real u: Math.min(height, width * 9 / 16) / 1080
+    component Words: Text { color: window.ink; font.family: "Inter"; font.pixelSize: 30 * window.u; textFormat: Text.PlainText; wrapMode: Text.Wrap }
+
+    property string sure: ""        // the phone that was chosen once, and is asked about again
+    property string news: ""        // the phone that was just paired
+    onVisibleChanged: { sure = ""; news = ""; list.currentIndex = 0 }
+    Connections { target: server; function onPaired(name) { window.news = name; window.sure = "" } }
+
+    Item {
+        id: all
+        // TVs may cut off the edge of the picture.
+        anchors { fill: parent; leftMargin: 96 * window.u; rightMargin: 96 * window.u; topMargin: 72 * window.u; bottomMargin: 60 * window.u }
+        focus: true
+        Keys.onPressed: event => {
+            if ([Qt.Key_Escape, Qt.Key_Back, Qt.Key_Backspace].includes(event.key)) {
+                event.accepted = true
+                if (event.isAutoRepeat) return
+                if (window.sure) window.sure = ""
+                else window.close()
+            } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) {
+                event.accepted = true
+                window.sure = ""
+                if (event.key === Qt.Key_Down) list.incrementCurrentIndex(); else list.decrementCurrentIndex()
+            } else if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Select, Qt.Key_Space].includes(event.key)) {
+                event.accepted = true
+                if (!event.isAutoRepeat && list.currentItem) list.currentItem.choose()
+            }
+        }
+
+        Column {
+            id: how
+            width: parent.width - square.width - 100 * window.u
+            spacing: 26 * window.u
+            Words { width: parent.width; text: qsTr("Use a phone as remote"); font { pixelSize: 60 * window.u; weight: Font.Bold; letterSpacing: -1 * window.u } }
+            Words {
+                width: parent.width
+                color: window.dim
+                lineHeight: 1.25
+                text: server.address ? qsTr("Point the phone's camera at the square and open the link. The phone becomes remote, keyboard and touchpad, and can send photos and files. There is nothing to install.")
+                                     : qsTr("This device is not on a network yet. Connect it to the Wi-Fi or cable that the phone uses, under Settings on the home screen.")
+            }
+            Column {
+                visible: server.address !== ""
+                width: parent.width
+                spacing: 8 * window.u
+                Words { width: parent.width; color: window.dim; font.pixelSize: 26 * window.u; text: qsTr("If it cannot scan, open this address on it and type the code:") }
+                Row {
+                    spacing: 48 * window.u
+                    Words { text: server.address; font { pixelSize: 40 * window.u; weight: Font.DemiBold; features: { "tnum": 1 } } }
+                    Words { text: server.code; color: window.accent; font { pixelSize: 40 * window.u; weight: Font.DemiBold; letterSpacing: 3 * window.u; features: { "tnum": 1, "zero": 1 } } }
+                }
+            }
+        }
+
+        Rectangle {
+            id: square
+            anchors.right: parent.right
+            width: 440 * window.u
+            height: width
+            radius: 28 * window.u
+            color: server.link ? "white" : window.surface
+            Picture {
+                anchors { fill: parent; margins: 8 * window.u }
+                text: server.link
+                Accessible.role: Accessible.Graphic
+                Accessible.name: qsTr("The code to scan")
+            }
+        }
+
+        Words {
+            id: heading
+            anchors { top: square.bottom; topMargin: 36 * window.u }
+            width: parent.width
+            color: window.news ? window.accent : window.dim
+            font { pixelSize: 26 * window.u; weight: Font.DemiBold }
+            text: window.news ? qsTr("%1 is paired and can be used now").arg(window.news)
+                : phones.list.length ? qsTr("Phones that can steer this device") : qsTr("No other phone or computer on your network can steer this device until it was paired here.")
+        }
+        ListView {
+            id: list
+            anchors { top: heading.bottom; topMargin: 16 * window.u; bottom: parent.bottom }
+            width: parent.width
+            clip: true
+            spacing: 8 * window.u
+            model: phones.list
+            onModelChanged: currentIndex = Math.max(0, Math.min(currentIndex, count - 1))
+            delegate: Rectangle {
+                id: line
+                required property var modelData
+                required property int index
+                readonly property bool chosen: ListView.isCurrentItem
+                readonly property bool asking: window.sure === modelData.id
+                function choose() {
+                    if (asking) { window.sure = ""; window.news = ""; phones.forget(modelData.id) }
+                    else window.sure = modelData.id
+                }
+                width: ListView.view.width
+                height: 84 * window.u
+                radius: 16 * window.u
+                color: chosen ? window.ink : "#0fffffff"
+                Accessible.role: Accessible.Button
+                Accessible.name: name.text + ", " + state.text
+                TapHandler { onTapped: { list.currentIndex = line.index; line.choose() } }
+                Words {
+                    id: name
+                    anchors { left: parent.left; leftMargin: 28 * window.u; right: state.left; rightMargin: 20 * window.u; verticalCenter: parent.verticalCenter }
+                    text: line.asking ? qsTr("Forget %1? It has to be paired again after that.").arg(line.modelData.name) : line.modelData.name
+                    color: line.chosen ? window.onLight : window.ink
+                    elide: Text.ElideRight
+                    wrapMode: Text.NoWrap
+                    font.weight: Font.Medium
+                }
+                Words {
+                    id: state
+                    anchors { right: parent.right; rightMargin: 28 * window.u; verticalCenter: parent.verticalCenter }
+                    text: line.asking ? qsTr("OK to forget it, Back to keep it") : server.here.includes(line.modelData.id) ? qsTr("Connected")
+                        : qsTr("Last used %1").arg(Qt.formatDate(line.modelData.seen, Qt.locale().dateFormat(Locale.ShortFormat)))
+                    color: line.chosen ? "#474e5e" : window.dim
+                    font.pixelSize: 24 * window.u
+                }
+            }
+        }
+    }
+}

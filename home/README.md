@@ -21,12 +21,22 @@ An early version, to try beside Plasma Bigscreen, which is still what a TV start
 A game controller does the same, with its middle button as Home. On a keyboard Home is the
 Windows key, and with the space bar it opens the quick menu.
 
+After the system went back a version, or when an added package holds an update back, a line above the
+apps says so until it was read. OK on it says more, and what can be done.
+
 It has pages for Wi-Fi, Bluetooth, sound, resolution, the TV, language, country, keyboard, time zone
 and updates, so a remote is enough for these.
 
 "Get started" is a row with a few things to add to a new device. Each goes when it is there, and the
-whole row in Settings > Home screen. The list is `starters` in `ui/HomePage.qml`. Pressing one shows
-it in Crumpet Market, and nothing is added without the person.
+whole row in Settings > Home screen. The list is `starters` in `ui/HomePage.qml`. An app
+is shown in Crumpet Market, and nothing is added without the person.
+
+A small script for KWin, `session/kwin-script`, makes the window of any app fill the screen and puts
+its questions in the middle. It is only used while Crumpet's own home screen is.
+
+"Size of words and pictures" also goes to apps, when they are opened from here: `QT_SCALE_FACTOR` for
+those made with Qt, `GDK_DPI_SCALE` for GTK 3, and `CRUMPET_SIZE` (0.8 to 1.6, not set for 1) for
+Crumpet's own. An app that gives its sizes as a share of the screen has to read `CRUMPET_SIZE` itself.
 
 ### Languages
 

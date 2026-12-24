@@ -68,5 +68,19 @@
  "The device refused, the code was wrong, or it took longer than half a minute.": "機器に拒否されたか、コードが違うか、30 秒を超えました。",
  "It did not answer. Is it still ready to pair, and near?": "応答がありません。ペアリングの準備ができていて、近くにありますか？",
  "It did not answer. Is it on, and near?": "応答がありません。電源が入っていて、近くにありますか？",
- "The device": "機器"
+ "The device": "機器",
+ "Can you read this well?": "この文字は読みやすいですか？",
+ "Choose a larger size if not. This page changes at once.": "読みにくい場合は、大きいサイズを選んでください。このページはすぐに変わります。",
+ "Normal": "標準",
+ "Large": "大",
+ "Larger": "特大",
+ "Largest": "最大",
+ "Press Home": "ホームを押す",
+ "It brings you back to the home screen from everywhere.": "どこからでもホーム画面に戻ります。",
+ "For sound, networks and turning off, also while something plays.": "音、ネットワーク、電源オフなど。再生中でも使えます。",
+ "Hold OK on an app": "アプリの上でOKを長押し",
+ "For more that you can do with it.": "そのアプリでできることがさらに表示されます。",
+ "High contrast": "ハイコントラスト",
+ "White on black, with a line around what can be chosen.": "黒地に白で表示し、選べるものを線で囲みます。",
+ "Hold Home": "ホーム長押し"
 }

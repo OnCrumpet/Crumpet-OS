@@ -68,5 +68,19 @@
  "The device refused, the code was wrong, or it took longer than half a minute.": "기기가 거부했거나, 코드가 틀렸거나, 30초가 넘게 걸렸습니다.",
  "It did not answer. Is it still ready to pair, and near?": "응답이 없습니다. 아직 페어링 준비 상태이고 가까이 있나요?",
  "It did not answer. Is it on, and near?": "응답이 없습니다. 켜져 있고 가까이 있나요?",
- "The device": "기기"
+ "The device": "기기",
+ "Can you read this well?": "글자가 잘 보이나요?",
+ "Choose a larger size if not. This page changes at once.": "잘 보이지 않으면 더 큰 크기를 선택하세요. 이 페이지가 바로 바뀝니다.",
+ "Normal": "보통",
+ "Large": "크게",
+ "Larger": "더 크게",
+ "Largest": "가장 크게",
+ "Press Home": "홈 누르기",
+ "It brings you back to the home screen from everywhere.": "어디서든 홈 화면으로 돌아옵니다.",
+ "For sound, networks and turning off, also while something plays.": "소리, 네트워크, 전원 끄기에 사용합니다. 재생 중에도 됩니다.",
+ "Hold OK on an app": "앱에서 OK 길게 누르기",
+ "For more that you can do with it.": "그 앱으로 할 수 있는 일을 더 볼 수 있습니다.",
+ "High contrast": "고대비",
+ "White on black, with a line around what can be chosen.": "검은 바탕에 흰색으로 표시하고, 선택할 수 있는 항목에 테두리를 두릅니다.",
+ "Hold Home": "홈 길게 누르기"
 }
