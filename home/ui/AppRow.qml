@@ -9,6 +9,8 @@ FocusScope {
     property string moving: ""
     readonly property var chosen: list[view.currentIndex] || null
     property string stay: ""
+    /// The row gives a little and comes back: there is nothing further that way.
+    function bump(right) { Look.click("edge"); if (!device.calm) { give.way = right ? -1 : 1; give.restart() } }
     onListChanged: view.fill()
     signal opened(var app)
     signal more(var app)
@@ -31,6 +33,14 @@ FocusScope {
     ListView {
         id: view
         focus: true
+        transform: Translate { id: given }
+        SequentialAnimation {
+            id: give
+            property int way: 1
+            NumberAnimation { target: given; property: "x"; to: 16 * Look.u * give.way; duration: 70; easing.type: Easing.OutQuad }
+            NumberAnimation { target: given; property: "x"; to: 0; duration: 160; easing.type: Easing.OutBack }
+        }
+        property bool filling: false
         y: row.head
         width: parent.width
         height: parent.height - row.head
@@ -50,13 +60,18 @@ FocusScope {
         // A new model puts a list at its start, so where it was is kept over that.
         function fill() {
             const kept = row.stay, was = currentIndex
+            filling = true
             model = row.list
-            if (!kept) return
+            if (!kept) { filling = false; return }
             row.goTo(kept)
             if (row.key(row.list[currentIndex]) !== kept) currentIndex = Math.max(0, Math.min(was, count - 1))
             row.stay = row.key(row.list[currentIndex])
+            filling = false
         }
-        onCurrentIndexChanged: if (activeFocus || !row.stay) row.stay = row.key(row.list[currentIndex])
+        onCurrentIndexChanged: {
+            if (activeFocus && !filling) Look.click("move")
+            if (activeFocus || !row.stay) row.stay = row.key(row.list[currentIndex])
+        }
         delegate: Tile {
             required property var modelData
             required property int index

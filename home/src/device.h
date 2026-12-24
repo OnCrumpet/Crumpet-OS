@@ -22,6 +22,10 @@ class Device : public QObject
     Q_PROPERTY(bool showTools READ showTools WRITE setShowTools NOTIFY looksChanged)
     /// The row of things to start with.
     Q_PROPERTY(bool suggests READ suggests WRITE setSuggests NOTIFY looksChanged)
+    /// Small sounds when one moves and presses.
+    Q_PROPERTY(bool clicks READ clicks WRITE setClicks NOTIFY looksChanged)
+    /// The name of a colour in ui/Look.qml.
+    Q_PROPERTY(QString colour READ colour WRITE setColour NOTIFY looksChanged)
     /// "x86_64" or "arm64".
     Q_PROPERTY(QString machine READ machine CONSTANT)
     Q_PROPERTY(qreal size READ size WRITE setSize NOTIFY looksChanged)
@@ -63,6 +67,10 @@ public:
     void setShowTools(bool show);
     bool suggests() const { return m_settings.value("suggest", true).toBool(); }
     void setSuggests(bool suggest);
+    bool clicks() const { return m_settings.value("clicks", true).toBool(); }
+    void setClicks(bool click);
+    QString colour() const { return m_settings.value("colour", "orange").toString(); }
+    void setColour(const QString &colour);
     static QString machine() { return QSysInfo::currentCpuArchitecture(); }
     /// The language or the country is another one now.
     void speakAgain();

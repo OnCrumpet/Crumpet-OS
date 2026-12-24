@@ -37,6 +37,12 @@ FocusScope {
         model: bar.buttons
         onModelChanged: currentIndex = Math.max(0, bar.buttons.findIndex(b => b.what === bar.at))
         Component.onCompleted: currentIndex = Math.max(0, bar.buttons.findIndex(b => b.what === bar.at))
+        Keys.onPressed: event => {
+            const by = event.key === Qt.Key_Left ? -1 : event.key === Qt.Key_Right ? 1 : 0
+            const next = currentIndex + (bar.LayoutMirroring.enabled ? -by : by)
+            if (by) Look.click(next < 0 || next >= count ? "edge" : "move")
+            event.accepted = false
+        }
         delegate: Rectangle {
             id: button
             required property var modelData
@@ -52,7 +58,7 @@ FocusScope {
             Accessible.role: Accessible.Button
             Accessible.name: modelData.label || modelData.say
             onChosenChanged: if (chosen) bar.at = modelData.what
-            Press { id: press; onPressed: bar.wanted(button.modelData.what) }
+            Press { id: press; onPressed: { Look.click("ok"); bar.wanted(button.modelData.what) } }
             Keys.onPressed: event => press.keyDown(event)
             TapHandler { onTapped: bar.wanted(button.modelData.what) }
             Row {

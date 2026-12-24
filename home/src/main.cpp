@@ -2,7 +2,9 @@
 // looks and what a key does is in ui/, in files that people can change.
 #include "agent.h"
 #include "apps.h"
+#include "batteries.h"
 #include "bluetooth.h"
+#include "clicks.h"
 #include "device.h"
 #include "family.h"
 #include "keys.h"
@@ -11,6 +13,7 @@
 #include "ownfiles.h"
 #include "pads.h"
 #include "pictures.h"
+#include "playing.h"
 #include "sound.h"
 #include "tv.h"
 #include "windows.h"
@@ -85,6 +88,9 @@ int main(int argc, char **argv)
     Tv tv;
     Notices notices;
     Agent agent;
+    Playing playing;
+    Batteries batteries;
+    Clicks clicks;
     Family family;
     // Held here and not in the interface, which people may have changed.
     const auto hold = [&] {
@@ -100,6 +106,7 @@ int main(int argc, char **argv)
     QObject::connect(&pads, &Pads::homeButtonGone, &keys, &Keys::homeButtonGone);
     QObject::connect(&keys, &Keys::pressed, &pads, &Pads::send);
     QObject::connect(&keys, &Keys::taken, &pads, &Pads::setMenu);
+    QObject::connect(&keys, &Keys::typed, &pads, &Pads::putDown);
     QObject::connect(&keys, &Keys::volume, &sound, &Sound::step);
     QObject::connect(&keys, &Keys::mute, &sound, &Sound::mute);
 
@@ -130,6 +137,10 @@ int main(int argc, char **argv)
         context->setContextProperty(u"device"_s, &device);
         context->setContextProperty(u"family"_s, &family);
         context->setContextProperty(u"notices"_s, &notices);
+        context->setContextProperty(u"pads"_s, &pads);
+        context->setContextProperty(u"playing"_s, &playing);
+        context->setContextProperty(u"batteries"_s, &batteries);
+        context->setContextProperty(u"clicks"_s, &clicks);
         engine->load(QUrl::fromLocalFile(files + u"/Main.qml"_s));
         return engine;
     };

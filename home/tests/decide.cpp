@@ -172,6 +172,23 @@ private Q_SLOTS:
         QCOMPARE(talk.hear(0, 4, QByteArray::fromHex("4471"), 20000).did, cec::Did::AskedMenu);
         QCOMPARE(talk.hear(0, 4, QByteArray::fromHex("4471"), 20200).did, cec::Did::Nothing);
     }
+    void controllersHaveTheirOwnButtons()
+    {
+        QCOMPARE(buttonsOf(0x045e, 0x0b12).ok, QStringLiteral("A"));
+        QCOMPARE(buttonsOf(0x054c, 0x0ce6).ok, QStringLiteral("✕"));
+        const auto switchPro = buttonsOf(0x057e, 0x2009), switch2Pro = buttonsOf(0x057e, 0x2069);
+        QVERIFY(switchPro.okIsEast && switchPro.ok == QStringLiteral("A"));
+        QVERIFY(!switch2Pro.okIsEast && switch2Pro.ok == QStringLiteral("A"));
+        // Nobody knows what is on this one, so nothing is claimed.
+        QVERIFY(buttonsOf(0x1234, 1).ok.isEmpty() && !buttonsOf(0x1234, 1).okIsEast);
+    }
+    void batteriesSayHowFullTheyAre()
+    {
+        QCOMPARE(batteryOf(QStringLiteral("85\n"), {}), 85);
+        QCOMPARE(batteryOf({}, QStringLiteral("Low\n")), 20);
+        QCOMPARE(batteryOf({}, QStringLiteral("Unknown\n")), -1);
+        QCOMPARE(batteryOf({}, {}), -1);
+    }
     void anAppIsKnownByItsUnit()
     {
         const QString user = QStringLiteral("0::/user.slice/user-1000.slice/user@1000.service/app.slice/");
