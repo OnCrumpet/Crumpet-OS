@@ -71,7 +71,7 @@ Item {
             let skipped = 0
             const song = { kind: "media", change: by => skipped += by }, loud = { kind: "slider", change: by => louder += by }
             let louder = 0
-            for (const held of [false, true, true]) { lines.sideways(song, 1, held); lines.sideways(loud, 1, held) }
+            for (const held of [false, true, true]) { lines.changeLine(song, 1, held); lines.changeLine(loud, 1, held) }
             compare(louder, 3)
             compare(skipped, 1)
         }
