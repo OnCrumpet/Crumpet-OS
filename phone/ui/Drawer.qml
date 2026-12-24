@@ -43,7 +43,7 @@ Rectangle {
         Sign { id: glass; anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 16 * Look.u } name: "search"; size: 20 * Look.u; colour: Look.dim }
         TextInput {
             id: word
-            anchors { left: glass.right; right: clear.left; margins: 12 * Look.u; top: parent.top; bottom: parent.bottom }
+            anchors { left: glass.right; right: clear.left; leftMargin: 12 * Look.u; rightMargin: 12 * Look.u; top: parent.top; bottom: parent.bottom }
             verticalAlignment: TextInput.AlignVCenter
             clip: true
             color: Look.text
@@ -52,7 +52,7 @@ Rectangle {
             inputMethodHints: Qt.ImhNoAutoUppercase
             Accessible.name: qsTr("Search apps")
             onAccepted: if (drawer.found.length) { drawer.opened(drawer.found[0]); drawer.hide() }
-            Words { visible: !word.text; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Search apps"); color: Look.dim; font.pixelSize: 16 * Look.u }
+            Words { visible: !word.text; anchors { left: parent.left; verticalCenter: parent.verticalCenter } text: qsTr("Search apps"); color: Look.dim; font.pixelSize: 16 * Look.u }
         }
         Sign {
             id: clear

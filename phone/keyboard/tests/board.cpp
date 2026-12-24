@@ -77,7 +77,7 @@ class Tests : public QObject
 private Q_SLOTS:
     void layoutsAreWhole()
     {
-        for (const QString &name : {u"en"_s, u"fr"_s, u"signs"_s}) {
+        for (const QString &name : {u"ar"_s, u"de"_s, u"en"_s, u"es"_s, u"fr"_s, u"it"_s, u"pt"_s, u"ru"_s, u"signs"_s}) {
             QString wrong;
             const Layout layout = Layout::read(name, contents(name), &wrong);
             QVERIFY2(!layout.isEmpty(), qPrintable(wrong));

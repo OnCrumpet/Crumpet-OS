@@ -11,7 +11,7 @@ Row {
     visible: Boolean(now.IsPresent)
     spacing: 7 * Look.u
     Accessible.role: Accessible.StaticText
-    Accessible.name: charging ? qsTr("Battery %1 percent, charging").arg(full) : qsTr("Battery %1 percent").arg(full)
+    Accessible.name: charging ? Say.it("Battery %1 percent, charging").arg(full) : Say.it("Battery %1 percent").arg(full)
 
     DBus.Properties {
         id: upower

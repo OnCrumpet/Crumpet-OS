@@ -96,7 +96,7 @@ Item {
             ask.checking = ask.queued
             if (ask.answered) ask.wrong()
             // Not one question came: the system cannot check anything, or the phone went to sleep.
-            else if (!authenticator.hadPrompt) { ask.trouble = ask.trouble || qsTr("The PIN cannot be checked now. Try again."); ask.forget() }
+            else if (!authenticator.hadPrompt) { ask.trouble = ask.trouble || Say.it("The PIN cannot be checked now. Try again."); ask.forget() }
         }
     }
     // The system makes one wait a moment after a wrong PIN. Then it is asked again at once, since

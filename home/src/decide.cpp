@@ -1,8 +1,10 @@
 #include "decide.h"
+#include <QRegularExpression>
 
 namespace decide {
 
-static const QStringList own = {QStringLiteral("io.github.oncrumpet.market"), QStringLiteral("io.github.oncrumpet.browser")};
+static const QStringList own = {QStringLiteral("io.github.oncrumpet.market"), QStringLiteral("io.github.oncrumpet.browser"),
+                                 QStringLiteral("io.github.oncrumpet.photos"), QStringLiteral("io.github.oncrumpet.remote")};
 
 Place placeOf(const App &app, const QStringList &home, const QStringList &removed)
 {
@@ -62,6 +64,53 @@ QString entryFor(const QString &windowName, const QStringList &ids, const QHash<
         if (id.endsWith(QLatin1Char('.') + name, Qt::CaseInsensitive))
             return id;
     return {};
+}
+
+QString appOfUnit(const QString &cgroup)
+{
+    QString unit;
+    for (const QString &part : cgroup.trimmed().split(QLatin1Char('/')))
+        if (part.startsWith(QLatin1String("app-")) && !part.endsWith(QLatin1String(".slice")))
+            unit = part;
+    // app-NAME@NUMBER.service, app-NAME-NUMBER.scope, and both with who started it before the name.
+    if (unit.endsWith(QLatin1String(".service")))
+        unit.chop(8), unit = unit.section(QLatin1Char('@'), 0, 0).mid(4);
+    else if (unit.endsWith(QLatin1String(".scope")))
+        unit.chop(6), unit = unit.section(QLatin1Char('-'), 0, -2).mid(4);
+    else
+        return {};
+    // An escaped name has no "-" of its own, so what is before the last one is who started it.
+    unit = unit.section(QLatin1Char('-'), -1);
+    static const QRegularExpression escaped(QStringLiteral("\\\\x([0-9a-fA-F]{2})"));
+    QByteArray name;
+    qsizetype at = 0;
+    for (auto all = escaped.globalMatch(unit); all.hasNext();) {
+        const auto one = all.next();
+        name += unit.mid(at, one.capturedStart() - at).toUtf8() + char(one.captured(1).toInt(nullptr, 16));
+        at = one.capturedEnd();
+    }
+    return QString::fromUtf8(name + unit.mid(at).toUtf8());
+}
+
+bool mayShow(const QString &entry, const QString &unit, const QStringList &allowed)
+{
+    return allowed.contains(entry) || allowed.contains(unit);
+}
+
+int warnAt(int left, int &warned)
+{
+    if (left < 0)
+        return 0;
+    // More time was given.
+    if (warned && left > warned * 60)
+        warned = 0;
+    for (const int minutes : {1, 5, 10})
+        if (left > 0 && left <= minutes * 60) {
+            if (warned && warned <= minutes)
+                return 0;
+            return warned = minutes;
+        }
+    return 0;
 }
 
 void HomeButton::down(qint64 now)
@@ -139,6 +188,14 @@ QString signOf(Kind kind)
     case Kind::Other: break;
     }
     return QStringLiteral("nearby");
+}
+
+QString withoutYear(QString format)
+{
+    // First in Chinese, Japanese and Korean, with a word after it, and last everywhere else. In
+    // Russian a word follows it there too.
+    static const QRegularExpression first(QStringLiteral("^y+\\s*('[^']*'|[年년])?[\\s,/.-]*")), last(QStringLiteral("[\\s,،]*('[^']*'\\s*)?y+(\\s*'[^']*'\\.?)?$"));
+    return format.remove(first).remove(last);
 }
 
 int volumeStep(int percent, int by)

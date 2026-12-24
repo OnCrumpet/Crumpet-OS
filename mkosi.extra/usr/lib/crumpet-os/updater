@@ -4,7 +4,8 @@
 set -uo pipefail
 run=/run/crumpet-os
 . /usr/lib/os-release
-running=$IMAGE_VERSION
+# The start file's small system says so itself: there os-release may be of another version.
+running=${CRUMPET_RUNNING:-$IMAGE_VERSION}
 # A version of the person's own says here what it is made of (own-version). It says so itself, so
 # that going back a version also goes back to the packages of that version.
 own=/usr/lib/crumpet-os/own
@@ -87,6 +88,9 @@ hold() {
 # everything was erased. They stay until the tested version has shown that it works.
 from_before() {
   local file name
+  # On the repair screen the data may not be there. The folder is missing then too, and what would go
+  # may be the only version that still starts.
+  mountpoint -q /var || return 1
   ! changed && [ ! -d "$tested" ] && ! /usr/lib/crumpet-os/on-trial || return 1
   for file in "$files/crumpet-os_$base".*.efi; do
     name=${file##*/crumpet-os_} name=${name%.efi} name=${name%%+*}

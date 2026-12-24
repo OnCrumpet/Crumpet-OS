@@ -1,0 +1,28 @@
+// Italian. See en.keys for how to read and change this file.
+
+name Italiano
+short IT
+
+[letters]
+q w e r t y u i o p
+a s d f g h j k l
+shift*1.5 z x c v b n m ' delete*1.5
+page:signs:?123*1.5 hide , globe space*3 . enter*1.5
+
+[more]
+q 1
+w 2
+e è é 3 ê ë €
+r 4
+t 5
+y 6
+u ù 7 ú û ü
+i ì 8 í î ï
+o ò 9 ó ô ö º
+p 0
+a à á â ä ª
+c ç
+n ñ
+' " « » ’ -
+. ? ! … ' " : ;
+, ; : - « »

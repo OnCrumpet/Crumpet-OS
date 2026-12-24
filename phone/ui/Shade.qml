@@ -5,6 +5,8 @@ import "../ui"
 
 Window {
     id: shade
+    LayoutMirroring.enabled: place.rightToLeft
+    LayoutMirroring.childrenInherit: true
     property var news: []
     property bool quiet: false
     property real openness: 0
@@ -61,10 +63,12 @@ Window {
             width: panel.column
             spacing: 14 * Look.u
             Item {
-                width: parent.width; height: 58 * Look.u
+                width: parent.width; height: Math.max(58 * Look.u, now.height)
                 Column {
-                    Words { text: device.time; font { pixelSize: 34 * Look.u; weight: Font.DemiBold; letterSpacing: -0.5 * Look.u; features: { "tnum": 1 } } }
-                    Words { text: device.date + (battery.works && battery.minutes > 0 ? "  ·  " + (battery.charging ? qsTr("full in %1") : qsTr("%1 left")).arg(shade.hours(battery.minutes)) : ""); color: Look.dim; font.pixelSize: 13.5 * Look.u }
+                    id: now
+                    anchors.left: parent.left
+                    Words { anchors.left: parent.left; text: device.time; font { pixelSize: 34 * Look.u; weight: Font.DemiBold; letterSpacing: -0.5 * Look.u; features: { "tnum": 1 } } }
+                    Words { anchors.left: parent.left; text: device.date + (battery.works && battery.minutes > 0 ? "  ·  " + (battery.charging ? qsTr("full in %1") : qsTr("%1 left")).arg(shade.hours(battery.minutes)) : ""); color: Look.dim; font.pixelSize: 13.5 * Look.u }
                 }
                 Row {
                     anchors { right: parent.right; top: parent.top; topMargin: 4 * Look.u }
@@ -101,7 +105,7 @@ Window {
                         opacity: tap.pressed ? 0.75 : 1
                         Accessible.role: Accessible.Button
                         Accessible.name: modelData.label
-                        Sign { id: sign; x: 15 * Look.u; anchors.verticalCenter: parent.verticalCenter; name: tile.modelData.sign; size: 23 * Look.u; colour: "white" }
+                        Sign { id: sign; anchors { left: parent.left; leftMargin: 15 * Look.u; verticalCenter: parent.verticalCenter } name: tile.modelData.sign; size: 23 * Look.u; colour: "white" }
                         Column {
                             anchors { left: sign.right; leftMargin: 12 * Look.u; right: parent.right; rightMargin: 10 * Look.u; verticalCenter: parent.verticalCenter }
                             Words { width: parent.width; text: tile.modelData.label; color: "white"; font { pixelSize: 14.5 * Look.u; weight: Font.DemiBold } }
@@ -122,7 +126,7 @@ Window {
             spacing: 14 * Look.u
             Item {
                 width: parent.width; height: 26 * Look.u
-                Words { anchors.verticalCenter: parent.verticalCenter; text: shade.news.length ? qsTr("Notifications") : qsTr("Nothing new"); color: Look.dim; font { pixelSize: 13.5 * Look.u; weight: Font.DemiBold } }
+                Words { anchors { left: parent.left; verticalCenter: parent.verticalCenter } text: shade.news.length ? qsTr("Notifications") : qsTr("Nothing new"); color: Look.dim; font { pixelSize: 13.5 * Look.u; weight: Font.DemiBold } }
                 Words {
                     visible: shade.news.length > 0
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }

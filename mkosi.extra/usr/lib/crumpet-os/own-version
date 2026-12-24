@@ -145,6 +145,17 @@ fi
 inside gpgconf --homedir /run/crumpet-os/keys --kill all || true
 progress $((${PROGRESS_FROM:-0} + (100 - ${PROGRESS_FROM:-0}) / 3))
 
+# Programs made for Crumpet OS and not by Arch, such as the phone's app for calls. Newer packages may
+# not fit them, and then a phone could not call.
+made=$new/usr/lib/crumpet-os/made-here
+if [ -s "$made" ]; then
+  mapfile -t programs < "$made"
+  # ldd also fails when one is missing, so only its words count.
+  if (inside ldd "${programs[@]}" 2>&1 || true) | grep "not found" >&2; then
+    fail "Programs of Crumpet OS itself would stop working with these packages. Nothing was changed."
+  fi
+fi
+
 kernels=("$new"/usr/lib/modules/*/vmlinuz)
 [ ${#kernels[@]} = 1 ] || unfit "A second kernel cannot be added yet. Nothing was changed."
 kernel=$(basename "$(dirname "${kernels[0]}")")

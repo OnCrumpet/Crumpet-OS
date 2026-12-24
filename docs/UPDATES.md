@@ -23,6 +23,9 @@ next start. If it does not work, the device goes back by itself.
 | gets stuck, with nothing failing | `crumpet-os-deadline.timer`, after 6 minutes |
 | stops answering | the watchdog, after 30 seconds, also long after the trial |
 
+A version that was kept and fails later does not restart for ever: the
+[repair screen](../repair/README.md) comes, with going back as one of its choices.
+
 An update is refused during a trial, as it would replace the only version known to work.
 
 ## By itself
@@ -69,7 +72,7 @@ An update does not need space on the data partition. The home screen does: with 
 does not start, and nobody could delete anything. So `keep-room` sets 1 GB aside in four pieces
 and gives one up when less than 100 MB is free, at most once per start. The pieces are set aside
 again when there is space. When all four are used up and the disk is full again, the home screen
-does not start.
+does not start, and the [repair screen](../repair/README.md) comes.
 
 ## Commands
 

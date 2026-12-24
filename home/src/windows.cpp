@@ -1,17 +1,23 @@
 #include "windows.h"
 #include "apps.h"
+#include "decide.h"
 #include "pictures.h"
 #include <KWayland/Client/connection_thread.h>
 #include <KWayland/Client/plasmawindowmanagement.h>
 #include <KWayland/Client/registry.h>
 #include <QCoreApplication>
 #include <QDBusConnection>
+#include <QDBusConnectionInterface>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
+#include <QDBusServiceWatcher>
 #include <QDBusUnixFileDescriptor>
+#include <QFile>
 #include <QThreadPool>
+#include <QTimer>
 #include <QWindow>
+#include <algorithm>
 #include <fcntl.h>
 #include <unistd.h>
 
@@ -37,6 +43,16 @@ Windows::Windows(Apps *apps, QObject *parent)
     });
     registry->setup();
     connection->roundtrip();
+    auto *runner = new QDBusServiceWatcher(u"org.kde.krunner"_s, QDBusConnection::sessionBus(), QDBusServiceWatcher::WatchForRegistration, this);
+    connect(runner, &QDBusServiceWatcher::serviceRegistered, this, &Windows::endRunner);
+}
+
+/// With a keyboard, Alt+F2 opens KRunner, which starts any program and runs any command. What it
+/// draws is no window that could be closed here.
+void Windows::endRunner()
+{
+    if (m_held)
+        QDBusConnection::sessionBus().asyncCall(QDBusMessage::createMethodCall(u"org.kde.krunner"_s, u"/MainApplication"_s, u"org.qtproject.Qt.QCoreApplication"_s, u"quit"_s));
 }
 
 bool Windows::atHome() const
@@ -64,11 +80,10 @@ void Windows::added(PlasmaWindow *window)
         if (!open || window->skipTaskbar())
             return;
         open->app = m_apps->entryFor(window->appId());
-        // Not only its own: some windows have a name that no app is known by.
-        m_apps->arrived();
+        refuse(id);
         update();
     };
-    m_all.prepend({window, id, {}, 0});
+    m_all.prepend({window, id, {}, 0, window->pid()});
     connect(window, &PlasmaWindow::appIdChanged, this, meet);
     connect(window, &PlasmaWindow::titleChanged, this, &Windows::update);
     connect(window, &PlasmaWindow::skipTaskbarChanged, this, &Windows::update);
@@ -76,17 +91,37 @@ void Windows::added(PlasmaWindow *window)
     connect(window, &QObject::destroyed, this, [this, id] { removed(id); });
     meet();
     activated();
+    // Some come without asking to be in front, or before they have drawn anything. Not only the
+    // app's own: some windows have a name that no app is known by.
+    QTimer::singleShot(5000, window, [this, id] {
+        if (atHome() && !m_apps->starting().isEmpty())
+            goTo(id);
+    });
 }
 
 void Windows::removed(const QString &id)
 {
-    const auto gone = m_all.removeIf([&](const Open &open) { return open.id == id; });
-    if (!gone)
+    const Open *open = find(id);
+    if (!open)
         return;
+    const QString app = open->app;
+    const quint32 pid = open->pid;
+    m_all.remove(open - m_all.constData());
     Pictures::forget(id);
-    // KWin would show whatever app was under it. Closing an app leads home.
-    if (m_front == id)
-        goHome();
+    if (m_front == id) {
+        // A program may ask something before its own window was ever in front, as VLC does the first
+        // time. Once answered, that window comes. In a Flatpak many have the same number.
+        const auto next = std::ranges::find_if(std::as_const(m_all), [&](const Open &one) {
+            return one.window && !one.window->isMinimized() && !one.window->skipTaskbar() && one.app == app && (!app.isEmpty() || one.pid == pid);
+        });
+        // KWin would show whatever app was under it. Closing an app leads home.
+        if (next != m_all.cend())
+            next->window->requestActivate();
+        else {
+            m_closed = true;
+            goHome();
+        }
+    }
     update();
 }
 
@@ -101,23 +136,34 @@ void Windows::activated()
         const Open *open = find(front);
         if (!open || active->skipTaskbar())
             return;
+        if (m_held && !may(*open)) {
+            refuse(front);
+            goHome();
+            return;
+        }
         // The one last used goes first.
         m_all.move(open - m_all.constData(), 0);
-        m_apps->arrived();
+        // It may have drawn nothing yet, for many seconds without a graphics card. The opening page is
+        // under it meanwhile, instead of the home screen.
+        m_apps->arrives(30000);
     }
     if (front == m_front)
         return;
     m_front = front;
     update();
-    if (front.isEmpty())
+    if (front.isEmpty()) {
+        if (!m_closed || !m_apps->mayComeBack())
+            m_apps->arrived();
+        m_closed = false;
         Q_EMIT cameHome();
+    }
 }
 
 void Windows::update()
 {
     m_open.clear();
     for (const Open &open : std::as_const(m_all)) {
-        if (!open.window || open.window->skipTaskbar())
+        if (!open.window || open.window->skipTaskbar() || (m_held && !may(open)))
             continue;
         QVariantMap about = m_apps->about(open.app);
         if (about.isEmpty())
@@ -128,6 +174,49 @@ void Windows::update()
         m_open << about;
     }
     Q_EMIT changed();
+}
+
+void Windows::hold(bool on, const QStringList &apps)
+{
+    if (on == m_held && apps == m_may)
+        return;
+    m_held = on;
+    m_may = apps;
+    if (on && QDBusConnection::sessionBus().interface()->isServiceRegistered(u"org.kde.krunner"_s))
+        endRunner();
+    QStringList all;
+    for (const Open &open : std::as_const(m_all))
+        all << open.id;
+    for (const QString &id : std::as_const(all))
+        refuse(id);
+    if (const Open *front = find(m_front); on && front && !may(*front))
+        goHome();
+    update();
+}
+
+bool Windows::may(const Open &open) const
+{
+    if (decide::mayShow(open.app, {}, m_may))
+        return true;
+    if (!open.window)
+        return false;
+    QFile where(u"/proc/%1/cgroup"_s.arg(open.window->pid()));
+    return where.open(QIODevice::ReadOnly) && decide::mayShow({}, decide::appOfUnit(QString::fromUtf8(where.readAll())), m_may);
+}
+
+/// Asked to close, not stopped: something in it may not be saved. If it stays open, nothing here
+/// leads to it.
+void Windows::refuse(const QString &id)
+{
+    Open *open = find(id);
+    if (!m_held || !open || !open->window || open->window->skipTaskbar() || may(*open))
+        return;
+    open->window->requestClose();
+    if (std::exchange(open->refused, true))
+        return;
+    m_apps->arrived(); // No use in waiting for it.
+    const QString name = m_apps->about(open->app).value(u"name"_s).toString();
+    Q_EMIT refused(name.isEmpty() ? open->window->title() : name);
 }
 
 QString Windows::windowOf(const QString &app) const
@@ -150,12 +239,13 @@ void Windows::goHome()
 
 void Windows::goTo(const QString &id)
 {
-    if (Open *open = find(id); open && open->window)
+    if (Open *open = find(id); open && open->window && (!m_held || may(*open)))
         open->window->requestActivate();
 }
 
 void Windows::close(const QString &id)
 {
+    m_apps->arrived(); // Closed by the person, so it is not to come back.
     if (Open *open = find(id); open && open->window)
         open->window->requestClose();
 }

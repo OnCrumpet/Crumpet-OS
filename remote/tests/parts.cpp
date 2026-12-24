@@ -1,0 +1,215 @@
+#include "../src/arrivals.h"
+#include "../src/decide.h"
+#include "../src/phones.h"
+#include "../src/seal.h"
+#include <QDir>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QRegularExpression>
+#include <QStandardPaths>
+#include <QTemporaryDir>
+#include <QTest>
+#include <linux/input-event-codes.h>
+using namespace decide;
+using namespace Qt::StringLiterals;
+
+class PartsTest : public QObject
+{
+    Q_OBJECT
+    QTemporaryDir m_folder;
+    const QList<Net> nets = {{QHostAddress(u"100.64.3.9"_s), 24}, {QHostAddress(u"192.168.1.20"_s), 24}};
+private Q_SLOTS:
+    void initTestCase()
+    {
+        qputenv("HOME", m_folder.path().toUtf8()); // What arrives must not end up in anyone's own folders.
+        QVERIFY(Seal::begin());
+    }
+    void aCodeCanBeTypedAsPeopleDo()
+    {
+        const QString code = newCode();
+        QCOMPARE(readCode(code), code);
+        QCOMPARE(readCode(showCode(code).toLower()), code);
+        QVERIFY(newCode() != code);
+        QCOMPARE(readCode(u" kio-1l 23 45 "_s), QString()); // nine
+        QCOMPARE(readCode(u"k1o1-l234"_s), u"K1011234"_s);
+        QCOMPARE(readCode(u"K7QM-3XP"_s), QString());
+        QCOMPARE(readCode(u"K7QM-3XP!"_s), QString());
+        QCOMPARE(showCode({}), QString());
+    }
+    void onlyOurOwnNetworksAreNear()
+    {
+        const auto near = [&](const QString &who) { return isNear(QHostAddress(who), nets); };
+        QVERIFY(near(u"192.168.1.77"_s));
+        QVERIFY(near(u"::ffff:192.168.1.77"_s));
+        QVERIFY(!near(u"192.168.2.77"_s));
+        QVERIFY(!near(u"203.0.113.5"_s));
+        QVERIFY(!near(u"fe80::1"_s));
+        QVERIFY(!near(u"127.0.0.1"_s));
+        QVERIFY(!isNear(QHostAddress(u"203.0.113.5"_s), {{QHostAddress(u"10.0.0.2"_s), 0}}));
+        QCOMPARE(best(nets), QHostAddress(u"192.168.1.20"_s));
+        QVERIFY(best({}).isNull());
+    }
+    void anotherNameForThisDeviceIsNotOurs()
+    {
+        QVERIFY(isOurs("192.168.1.20:2468", nets, 2468));
+        QVERIFY(!isOurs("192.168.1.20:80", nets, 2468));
+        QVERIFY(!isOurs("192.168.1.20", nets, 2468));
+        QVERIFY(!isOurs("tv.attacker.example:2468", nets, 2468));
+        QVERIFY(!isOurs("", nets, 2468));
+    }
+    void keysAreOnlyThoseOfTheRemote()
+    {
+        QCOMPARE(keyFor(u"home"_s), KEY_HOMEPAGE);
+        QCOMPARE(keyFor(u"power"_s), 0);
+        QCOMPARE(keyFor({}), 0);
+    }
+    void whatABrowserAsks()
+    {
+        bool bad;
+        auto ask = readAsk("GET /talk?x=1 HTTP/1.1\r\nHost: 192.168.1.20:2468\r\nOrigin: http://x\r\nUpgrade: WebSocket\r\n\r\nrest", &bad);
+        QVERIFY(ask && !bad);
+        QCOMPARE(ask->path, "/talk");
+        QCOMPARE(ask->host, "192.168.1.20:2468");
+        QCOMPARE(ask->origin, "http://x");
+        QVERIFY(ask->socket);
+        ask = readAsk("GET /remote.js HTTP/1.1\r\nHost: a\r\n\r\n", &bad);
+        QVERIFY(ask && !ask->socket);
+        QCOMPARE(ask->path, "/remote.js");
+        QVERIFY(!readAsk("GET / HTTP/1.1\r\nHost: a", &bad) && !bad);
+        for (const QByteArray &odd : {QByteArray("\r\n\r\n"), QByteArray("GET /\r\n\r\n"), QByteArray("GET http://a/ HTTP/1.1\r\nHost: a\r\n\r\n"), QByteArray("GET / HTTP/1.1\r\n\r\n"),
+                                      QByteArray("GET / HTTP/1.1\r\nHost: a\r\nHost: b\r\n\r\n"), QByteArray("GET / HTTP/1.1\r\nnothing\r\n\r\n"), QByteArray(9000, 'a')})
+            QVERIFY2(!readAsk(odd, &bad) && bad, odd.left(60));
+    }
+    void aNameCannotLeaveItsFolder()
+    {
+        QCOMPARE(safeName(u"IMG_0001.JPG"_s), u"IMG_0001.JPG"_s);
+        QCOMPARE(safeName(u"../../.config/autostart/x.desktop"_s), u"x.desktop"_s);
+        QCOMPARE(safeName(u"C:\\photos\\a.png"_s), u"a.png"_s);
+        QCOMPARE(safeName(u"..."_s), u"file"_s);
+        QCOMPARE(safeName(u""_s), u"file"_s);
+        QCOMPARE(safeName(u".hidden"_s), u"hidden"_s);
+        QCOMPARE(safeName(u"a\nb\0c.txt"_s), u"abc.txt"_s);
+        QCOMPARE(safeName(u"photo\u202Egpj.exe"_s), u"photogpj.exe"_s);
+        QCOMPARE(safeName(u"Été à la mer 🏖.jpg"_s), u"Été à la mer 🏖.jpg"_s);
+        const QString longest = safeName(QString(u"🏖"_s).repeated(200) + u".jpg"_s);
+        QVERIFY(longest.toUtf8().size() <= 200 && longest.endsWith(u".jpg"_s) && !longest.contains(QChar::ReplacementCharacter));
+        QCOMPARE(QString::fromUtf8(longest.toUtf8()), longest);
+        QCOMPARE(another(u"a.tar.gz"_s, 1), u"a.tar.gz"_s);
+        QCOMPARE(another(u"Photo.jpg"_s, 2), u"Photo (2).jpg"_s);
+        QCOMPARE(another(u"notes"_s, 3), u"notes (3)"_s);
+        QCOMPARE(shelfFor(u"a.HEIC"_s), Shelf::Pictures);
+        QCOMPARE(shelfFor(u"a.mov"_s), Shelf::Videos);
+        QCOMPARE(shelfFor(u"jpg"_s), Shelf::Downloads);
+        QCOMPARE(phoneKind(u"Mozilla/5.0 (iPhone; CPU iPhone OS 20_0 like Mac OS X)"_s), u"iPhone"_s);
+        QCOMPARE(phoneKind(u"Mozilla/5.0 (Linux; Android 16; K)"_s), u"Android phone"_s);
+        QCOMPARE(phoneKind({}), u"Phone"_s);
+    }
+    void aSealWithoutTheSecretStaysShut()
+    {
+        const QByteArray secret = Seal::secretOf(u"K7QM3XPA"_s);
+        QVERIFY(!Seal(secret, "short").isValid());
+        QVERIFY(!Seal("short", QByteArray(32, 9)).isValid());
+        // With this key, what comes out would be the same for everyone.
+        QVERIFY(!Seal(secret, QByteArray(32, 0)).isValid());
+        Seal seal(secret, Seal::random(32));
+        QVERIFY(seal.isValid());
+        QCOMPARE(seal.ours().size(), 32);
+        QVERIFY(!seal.open({}));
+        QVERIFY(!seal.open(QByteArray(40, 'x')));
+        // The same words are never sealed the same way twice, and not even we take back our own.
+        const QByteArray once = seal.close("up");
+        QVERIFY(once != seal.close("up"));
+        QVERIFY(!seal.open(once));
+    }
+    void phonesAreKept()
+    {
+        QTemporaryDir folder;
+        const QString file = folder.filePath(u"new/phones.json"_s);
+        Phones phones(file);
+        const Phone one = phones.add(u"iPhone"_s), two = phones.add(u"iPhone"_s);
+        QCOMPARE(two.name, u"iPhone (2)"_s);
+        QVERIFY(one.key.size() == 32 && one.key != two.key && one.id != two.id);
+        QCOMPARE(QFile::permissions(file) & (QFile::ReadGroup | QFile::ReadOther), QFile::Permissions());
+        QVERIFY(!phones.list().first().toMap().contains(u"key"_s));
+        Phones again(file);
+        QCOMPARE(again.find(two.id)->key, two.key);
+        QVERIFY(!again.find(u"code"_s) && !again.find({}));
+        again.forget(one.id);
+        again.forget(two.id);
+        QVERIFY(!QFile::exists(file));
+    }
+    void filesArePutAwayAndNeverReplaced()
+    {
+        Arrivals files;
+        for (const QString &want : {u"a.bin"_s, u"a (2).bin"_s}) {
+            QCOMPARE(files.begin(u"../a.bin"_s, 4), QString());
+            QCOMPARE(files.take("ab"), QString());
+            QVERIFY(!files.isWhole());
+            QCOMPARE(files.take("cd"), QString());
+            QVERIFY(files.isWhole());
+            QCOMPARE(files.keep(), QString());
+            QCOMPARE(QFileInfo(files.place()).fileName(), want);
+            QCOMPARE(QFileInfo(files.place()).path(), QStandardPaths::writableLocation(QStandardPaths::DownloadLocation));
+            QVERIFY(!QFileInfo(files.place()).isExecutable());
+        }
+        QVERIFY(!files.begin(u"a.bin"_s, -1).isEmpty());
+        QVERIFY(!files.begin(u"a.bin"_s, 1LL << 60).isEmpty());
+        QCOMPARE(files.begin(u"a.bin"_s, 1), QString());
+        QVERIFY(!files.take("more than it said").isEmpty());
+        QVERIFY(!files.isComing());
+        files.begin(u"a.bin"_s, 9);
+        files.drop();
+        files.begin(u"a.bin"_s, 9);
+        Arrivals::tidy();
+        const QDir folder(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation));
+        QCOMPARE(folder.entryList(QDir::Files | QDir::Hidden).filter(u".part"_s), QStringList());
+    }
+    // A text without a translation shows up in English in the middle of another language.
+    void everyLanguageHasEveryText()
+    {
+        // Where texts are, and how one is written there.
+        QStringList texts;
+        const auto gather = [&](const QString &path, const char *how) {
+            QFile file(here(path));
+            QVERIFY2(file.open(QFile::ReadOnly), qPrintable(path));
+            const int before = texts.size();
+            for (auto found = QRegularExpression(QLatin1String(how)).globalMatch(QString::fromUtf8(file.readAll())); found.hasNext();)
+                if (const QString text = found.next().captured(1).trimmed(); text.contains(QRegularExpression(u"[a-z]{2}|TV|OK"_s)))
+                    texts << text;
+            QVERIFY2(texts.size() > before, qPrintable(path));
+        };
+        gather(u"ui/Main.qml"_s, "qsTr\\(\"([^\"]+)\"\\)");
+        gather(u"src/main.cpp"_s, "\\btr\\(\"([^\"]+)\"\\)");
+        gather(u"src/decide.cpp"_s, "\\btr\\(\"([^\"]+)\"\\)");
+        gather(u"src/arrivals.cpp"_s, "\\bsay\\(\"([^\"]+)\"\\)");
+        gather(u"page/remote.js"_s, "\\bw\\('([^']+)'");
+        gather(u"page/index.html"_s, "aria-label=\"([^\"]+)\"");
+        // Between the marks of the page, but not its comments or what shows only without a script.
+        gather(u"page/index.html"_s, "(?<!--)(?<!<noscript)>([^<>]+)<");
+        const QStringList files = QDir(here(u"words"_s)).entryList({u"*.json"_s});
+        QCOMPARE(files.size(), 11); // English needs none.
+        QFile entry(here(u"session/io.github.oncrumpet.remote.desktop"_s));
+        QVERIFY(entry.open(QFile::ReadOnly));
+        const QString tile = QString::fromUtf8(entry.readAll());
+        for (const QString &name : files) {
+            QFile file(here(u"words/"_s + name));
+            QVERIFY(file.open(QFile::ReadOnly));
+            const QJsonObject words = QJsonDocument::fromJson(file.readAll()).object();
+            for (const QString &text : std::as_const(texts)) {
+                const QString said = words[text].toString();
+                QVERIFY2(!said.isEmpty(), qPrintable(name + u" lacks: "_s + text));
+                for (const QString &place : {u"%1"_s, u"%2"_s})
+                    QVERIFY2(said.contains(place) == text.contains(place), qPrintable(name + u" loses "_s + place + u" in: "_s + text));
+            }
+            // The page sends people to this tile by its name.
+            const QString id = name.chopped(5);
+            QVERIFY2(tile.contains(u"\nName[%1]=%2\n"_s.arg(id, words[u"Phone as remote"].toString())), qPrintable(name));
+            QVERIFY2(tile.contains(u"\nComment[%1]="_s.arg(id)), qPrintable(name));
+        }
+    }
+
+private:
+    static QString here(const QString &path) { return QStringLiteral(HERE) + u'/' + path; }
+};
+QTEST_GUILESS_MAIN(PartsTest)
+#include "parts.moc"

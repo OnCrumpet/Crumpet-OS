@@ -51,11 +51,11 @@ Item {
             maximumLineCount: 3
             font { pixelSize: 18 * Look.u; weight: Font.Medium }
             color: pad.wait || pad.trouble || pad.wasWrong ? Look.bad : pad.checking ? Look.dim : Look.text
-            text: pad.wait ? (pad.wait === 1 ? qsTr("Too many wrong tries.\nTry again in a minute.") : qsTr("Too many wrong tries.\nTry again in %1 minutes.").arg(pad.wait))
-                : pad.checking ? qsTr("Checking")
-                : pad.wasWrong ? (pad.letters ? qsTr("Wrong password") : qsTr("Wrong PIN"))
+            text: pad.wait ? (pad.wait === 1 ? Say.it("Too many wrong tries.\nTry again in a minute.") : Say.it("Too many wrong tries.\nTry again in %1 minutes.").arg(pad.wait))
+                : pad.checking ? Say.it("Checking")
+                : pad.wasWrong ? (pad.letters ? Say.it("Wrong password") : Say.it("Wrong PIN"))
                 : pad.trouble ? pad.trouble
-                : pad.letters ? qsTr("Enter your password") : qsTr("Enter your PIN")
+                : pad.letters ? Say.it("Enter your password") : Say.it("Enter your PIN")
             Accessible.role: Accessible.AlertMessage
             Accessible.name: text
         }
@@ -79,7 +79,7 @@ Item {
                 readonly property real size: Math.min(14 * Look.u, answer.width / Math.max(1, pad.typed.length) / 2)
                 spacing: size
                 Accessible.role: Accessible.StaticText
-                Accessible.name: qsTr("Typed: %1").arg(pad.typed.length)
+                Accessible.name: Say.it("Typed: %1").arg(pad.typed.length)
                 Repeater {
                     model: pad.typed.length
                     Rectangle { width: dots.size; height: width; radius: width / 2; color: Look.text }
@@ -106,7 +106,7 @@ Item {
                     onTextEdited: pad.wasWrong = false
                     onAccepted: pad.submit()
                     Accessible.role: Accessible.EditableText
-                    Accessible.name: qsTr("Password")
+                    Accessible.name: Say.it("Password")
                     Accessible.passwordEdit: true
                 }
                 Key {
@@ -116,7 +116,7 @@ Item {
                     plain: true
                     sign: "eye"
                     opacity: field.seen ? 1 : 0.6
-                    name: qsTr("Show the password")
+                    name: Say.it("Show the password")
                     onPressed: field.seen = !field.seen
                 }
                 Key {
@@ -125,7 +125,7 @@ Item {
                     width: 48 * Look.u; height: width; radius: 15 * Look.u
                     strong: true
                     sign: "ok"
-                    name: qsTr("OK")
+                    name: Say.it("OK")
                     enabled: pad.ready && !pad.checking
                     onPressed: pad.submit()
                 }
@@ -136,7 +136,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             width: 150 * Look.u; height: 48 * Look.u
             plain: true
-            label: qsTr("Use digits")
+            label: Say.it("Use digits")
             onPressed: pad.change()
         }
     }
@@ -158,7 +158,7 @@ Item {
                 enabled: pad.ready && (modelData !== "ok" || !pad.checking)
                 label: digit ? modelData : ""
                 sign: digit ? "" : modelData
-                name: digit ? modelData : modelData === "ok" ? qsTr("OK") : qsTr("Delete")
+                name: digit ? modelData : modelData === "ok" ? Say.it("OK") : Say.it("Delete")
                 plain: modelData === "delete"
                 strong: modelData === "ok"
                 onPressed: digit ? pad.type(modelData) : modelData === "ok" ? pad.submit() : pad.rub()
@@ -174,7 +174,7 @@ Item {
         y: pad.wide ? pad.height * 0.66 : keys.y + keys.height + 14 * Look.u
         plain: true
         enabled: pad.ready
-        label: qsTr("Use letters")
+        label: Say.it("Use letters")
         onPressed: pad.change()
     }
 }

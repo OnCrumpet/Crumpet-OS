@@ -1,0 +1,20 @@
+{
+ "The PIN cannot be checked now. Try again.": "Сейчас PIN-код нельзя проверить. Попробуйте ещё раз.",
+ "Too many wrong tries.\nTry again in a minute.": "Слишком много неверных попыток.\nПопробуйте снова через минуту.",
+ "Too many wrong tries.\nTry again in %1 minutes.": "Слишком много неверных попыток.\nПопробуйте снова через %1 мин.",
+ "Wrong password": "Неверный пароль",
+ "Wrong PIN": "Неверный PIN-код",
+ "Enter your password": "Введите пароль",
+ "Enter your PIN": "Введите PIN-код",
+ "Typed: %1": "Введено: %1",
+ "Password": "Пароль",
+ "Show the password": "Показать пароль",
+ "Use digits": "Ввести цифрами",
+ "Use letters": "Ввести буквами",
+ "Battery %1 percent, charging": "Заряд %1 процентов, заряжается",
+ "Battery %1 percent": "Заряд %1 процентов",
+ "Swipe up to unlock": "Смахните вверх, чтобы разблокировать",
+ "Checking": "Проверка",
+ "OK": "OK",
+ "Delete": "Удалить"
+}

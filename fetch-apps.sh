@@ -23,4 +23,9 @@ get raw.githubusercontent.com/OnCrumpet/Crumpet-Market/v$MARKET/packaging/linux/
 mkdir "$new/networks"
 get github.com/igv/FSRCNN-TensorFlow/releases/download/1.1/FSRCNNX_x2_8-0-4-1.glsl networks/fsrcnnx.glsl e800dbc5c1c95185cc82216c597724533ff5f2880179f256eef600f03e8dc2ae
 get raw.githubusercontent.com/bloc97/Anime4K/v4.0.1/glsl/Upscale/Anime4K_Upscale_CNN_x2_S.glsl networks/anime4k.glsl 4c53ec2e287908f7ee7bcb266b0170421626d663576468b7d7dafc62962649a4
+# What the phone edition makes itself.
+mkdir "$new/sources"
+while read -r name what sum; do
+  get "codeload.github.com/KDE/$name/tar.gz/$what" "sources/$name.tar.gz" "$sum"
+done < <(grep -v '^#' mkosi.profiles/phone/calls/sources)
 chmod 755 "$new"; rm -rf apps; mv "$new" apps; trap - EXIT

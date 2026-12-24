@@ -24,6 +24,9 @@ public:
     bool atHome() const;
     bool works() const { return m_manager; }
 
+    /// Closes every window of another app than these, now and when one opens. Or no longer.
+    void hold(bool on, const QStringList &apps);
+
     Q_INVOKABLE void goHome();
     Q_INVOKABLE void goTo(const QString &window);
     Q_INVOKABLE void close(const QString &window);
@@ -35,18 +38,25 @@ Q_SIGNALS:
     void changed();
     /// Home came back in front, because an app closed or the person asked.
     void cameHome();
+    /// It is of an app that a child may not open.
+    void refused(const QString &name);
 
 private:
     struct Open {
         QPointer<KWayland::Client::PlasmaWindow> window;
         QString id, app;
         int picture = 0;
+        quint32 pid = 0;
+        bool refused = false;
     };
     void added(KWayland::Client::PlasmaWindow *window);
     void removed(const QString &id);
     void activated();
     void update();
     void takePicture(const QString &id);
+    bool may(const Open &open) const;
+    void refuse(const QString &id);
+    void endRunner();
     Open *find(const QString &id);
     Apps *m_apps;
     QPointer<QWindow> m_homeWindow;
@@ -55,4 +65,7 @@ private:
     QList<Open> m_all;
     QVariantList m_open;
     QString m_front;
+    QStringList m_may;
+    bool m_held = false;
+    bool m_closed = false; // What was in front, by itself, so home comes.
 };

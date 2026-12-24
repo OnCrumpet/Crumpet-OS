@@ -1,4 +1,5 @@
 #include "choose.h"
+#include "things.h"
 #include <QDir>
 #include <QFile>
 #include <QJsonDocument>
@@ -17,7 +18,14 @@ private Q_SLOTS:
         QCOMPARE(zonesOf(tab, "CA"), QStringList({"America/Toronto", "America/St_Johns"}));
         QCOMPARE(zonesOf(tab, "DE"), QStringList({"Europe/Berlin"}));
         QCOMPARE(zonesOf(tab, ""), QStringList());
-        QCOMPARE(cityOf("America/Argentina/Buenos_Aires"), QString("Buenos Aires"));
+        // Most Canadians, Australians and so on should find theirs without a search.
+        QCOMPARE(zonesOf("AU\t-3133+15905\tAustralia/Lord_Howe\tLord Howe Island\nAU\t-3352+15113\tAustralia/Sydney\tNew South Wales (most areas)\nAU\t-2728+15302\tAustralia/Brisbane\tQueensland (most areas)\n", "AU").first(), QString("Australia/Sydney"));
+        QCOMPARE(zonesOf("RU\t+5443+02030\tEurope/Kaliningrad\tMSK-01\nRU\t+554521+0373704\tEurope/Moscow\tMSK+00\n", "RU").first(), QString("Europe/Moscow"));
+        QCOMPARE(cityOf("America/Argentina/Buenos_Aires", "en"), QString("Buenos Aires"));
+        QCOMPARE(cityOf("America/New_York", "en"), QString("New York"));
+        QCOMPARE(cityOf("America/Indiana/Knox", "en"), QString("Knox"));
+        QCOMPARE(cityOf("Asia/Shanghai", "zh"), QString("上海"));
+        QCOMPARE(cityOf("Europe/Moscow", "ru"), QString("Москва"));
     }
     void aKeyboardFitsWhereSomeoneLives()
     {
@@ -37,30 +45,76 @@ private Q_SLOTS:
         QCOMPARE(found[1].id, QString("de"));
         QCOMPARE(found[0].name, QString("English (US)"));
     }
+    void whatIsPluggedInIsKnown()
+    {
+        const auto found = things::in(
+            "I: Bus=0019 Vendor=0000 Product=0001 Version=0000\nN: Name=\"Power Button\"\nB: PROP=0\nB: EV=3\nB: KEY=10000000000000 0\n\n"
+            "I: Bus=0011 Vendor=0001 Product=0001 Version=ab41\nN: Name=\"AT Translated Set 2 keyboard\"\nB: PROP=0\nB: EV=120013\nB: KEY=402000000 3803078f800d001 feffffdfffefffff fffffffffffffffe\n\n"
+            "I: Bus=0003 Vendor=0627 Product=0001 Version=0001\nN: Name=\"A Mouse\"\nB: PROP=0\nB: EV=17\nB: KEY=70000 0 0 0 0\nB: REL=903\n\n"
+            "I: Bus=0005 Vendor=045e Product=0b13 Version=0515\nN: Name=\"Xbox Wireless Controller\"\nB: PROP=0\nB: KEY=7fff000000000000 0 0 0 0\n\n"
+            "I: Bus=0018 Vendor=0000 Product=0000 Version=0000\nN: Name=\"A Touch Screen\"\nB: PROP=2\nB: KEY=400 0 0 0 0 0\n\n"
+            "I: Bus=0018 Vendor=0000 Product=0000 Version=0000\nN: Name=\"A Touch Screen\"\nB: PROP=2\nB: KEY=400 0 0 0 0 0\n");
+        QCOMPARE(found.size(), 4);
+        QCOMPARE(found[0].kind, QString("keyboard"));
+        QCOMPARE(found[1].kind, QString("mouse"));
+        QCOMPARE(found[2].kind, QString("controller"));
+        QVERIFY(found[2].wireless && !found[3].wireless);
+        QCOMPARE(found[3].kind, QString("touch"));
+    }
     // A text without a translation shows up in English in the middle of another language.
     void everyLanguageHasEveryText()
     {
+        QStringList texts = textsIn({"setup/Setup.qml", "setup/src/setup.cpp", "ui/Keyboard.qml", "src/network.cpp", "src/bluetooth.cpp"});
+        texts << "Choose your language"; // Setup() reads this one from every file itself.
+        haveAll(texts, {"setup/words"});
+    }
+    // The home screen reads the setup's words as well, and has files for the rest.
+    void theHomeScreenHasThemToo()
+    {
+        QStringList files;
+        for (const char *folder : {"ui", "src"})
+            for (const QString &name : QDir(home.filePath(folder)).entryList({"*.qml", "*.cpp"}))
+                // The names of keys are for a list of shortcuts, which the TV does not show.
+                if (name != "keys.cpp")
+                    files << QString(folder) + '/' + name;
+        haveAll(textsIn(files), {"setup/words", "words"});
+    }
+
+private:
+    const QDir home{HOME_DIR};
+    QStringList textsIn(const QStringList &files)
+    {
         QStringList texts;
-        const QDir home(HOME_DIR);
-        for (const char *path : {"setup/Setup.qml", "setup/src/setup.cpp", "ui/Keyboard.qml", "src/network.cpp"}) {
+        for (const QString &path : files) {
             QFile file(home.filePath(path));
-            QVERIFY(file.open(QIODevice::ReadOnly));
+            if (!file.open(QIODevice::ReadOnly))
+                qFatal() << "Cannot read" << path;
             static const QRegularExpression text("(?:\\btr|qsTr)\\(\"((?:[^\"\\\\]|\\\\.)*)\"\\)");
             for (auto found = text.globalMatch(QString::fromUtf8(file.readAll())); found.hasNext();)
                 texts << found.next().captured(1);
         }
-        texts << "Choose your language"; // Setup() reads this one from every file itself.
+        return texts;
+    }
+    void haveAll(const QStringList &texts, const QStringList &folders)
+    {
         QVERIFY(texts.size() > 20);
-        const auto files = QDir(home.filePath("setup/words")).entryList({"*.json"});
+        const auto files = QDir(home.filePath(folders.last())).entryList({"*.json"});
         QCOMPARE(files.size(), 11); // English needs none.
         for (const QString &name : files) {
-            QFile file(home.filePath("setup/words/" + name));
-            QVERIFY(file.open(QIODevice::ReadOnly));
-            const QJsonObject words = QJsonDocument::fromJson(file.readAll()).object();
-            for (const QString &text : std::as_const(texts)) {
+            QJsonObject words;
+            for (const QString &folder : folders) {
+                QFile file(home.filePath(folder + '/' + name));
+                QVERIFY(file.open(QIODevice::ReadOnly));
+                const QJsonObject more = QJsonDocument::fromJson(file.readAll()).object();
+                QVERIFY2(!more.isEmpty(), qPrintable(folder + '/' + name + " cannot be read"));
+                for (auto one = more.begin(); one != more.end(); ++one)
+                    words.insert(one.key(), one.value());
+            }
+            for (const QString &text : texts) {
                 const QString said = words[text].toString();
                 QVERIFY2(!said.isEmpty(), qPrintable(name + " lacks: " + text));
-                QVERIFY2(said.contains("%1") == text.contains("%1"), qPrintable(name + " loses %1 in: " + text));
+                for (const char *place : {"%1", "%2", "%3"})
+                    QVERIFY2(said.contains(place) == text.contains(place), qPrintable(name + " loses " + place + " in: " + text));
             }
         }
     }

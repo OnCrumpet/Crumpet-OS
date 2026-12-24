@@ -1,6 +1,9 @@
 #include "choose.h"
 #include <QHash>
 #include <algorithm>
+#include <memory>
+#include <unicode/locid.h>
+#include <unicode/tznames.h>
 
 using namespace Qt::StringLiterals;
 
@@ -12,11 +15,35 @@ QStringList choose::zonesOf(const QString &zoneTab, const QString &country)
         if (!line.startsWith(u'#') && parts.size() >= 3 && parts[0] == country)
             (parts.value(3).contains("most areas"_L1) ? most : zones) << parts[2].trimmed();
     }
-    return most + zones;
+    // Where that alone would offer a small town for a large one with the same time.
+    static const QHash<QString, QStringList> large = {
+        {u"AU"_s, {u"Australia/Sydney"_s, u"Australia/Melbourne"_s, u"Australia/Adelaide"_s}},
+        {u"BR"_s, {u"America/Sao_Paulo"_s, u"America/Manaus"_s}},
+        {u"CA"_s, {u"America/Toronto"_s, u"America/Vancouver"_s, u"America/Edmonton"_s, u"America/Winnipeg"_s}},
+        {u"MX"_s, {u"America/Mexico_City"_s}},
+        {u"RU"_s, {u"Europe/Moscow"_s, u"Europe/Samara"_s, u"Asia/Novosibirsk"_s}},
+        {u"UA"_s, {u"Europe/Kyiv"_s}},
+    };
+    QStringList all;
+    for (const QStringList &some : {large.value(country), most, zones})
+        for (const QString &zone : some)
+            if ((most.contains(zone) || zones.contains(zone)) && !all.contains(zone))
+                all << zone;
+    return all;
 }
 
-QString choose::cityOf(const QString &zone)
+QString choose::cityOf(const QString &zone, const QString &language)
 {
+    // Qt names zones, but not their cities. ICU, which Qt itself uses, does.
+    UErrorCode error = U_ZERO_ERROR;
+    const std::unique_ptr<icu::TimeZoneNames> names(icu::TimeZoneNames::createInstance(icu::Locale(language.toLatin1().constData()), error));
+    if (U_SUCCESS(error) && names) {
+        icu::UnicodeString city;
+        names->getExemplarLocationName(icu::UnicodeString(zone.utf16(), int32_t(zone.size())), city);
+        if (!city.isBogus() && !city.isEmpty())
+            // "Knox, Indiana": with others beside it, the state would read as a city too.
+            return QString::fromUtf16(city.getBuffer(), city.length()).section(u',', 0, 0);
+    }
     return zone.section(u'/', -1).replace(u'_', u' ');
 }
 

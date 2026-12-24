@@ -21,7 +21,8 @@ capitals and show no large letter over the key. Nothing that is typed is stored,
 
 ## Making it yours
 
-`~/.config/crumpet-phone/keyboard.conf` says which languages there are:
+The keyboard has the language of the phone, if there is a file for it, and English.
+`~/.config/crumpet-phone/keyboard.conf` can say which ones instead:
 
 ```ini
 [General]
@@ -66,4 +67,6 @@ What KWin and the apps do that decided some of it:
 - After it was put away in a GTK app, it can come back when the text is scrolled or changed.
 - A full-screen window is not made smaller by KWin, so the keyboard lies over it.
 - KWin does not pass on what Enter should do or that a web page wants `inputmode=numeric`.
-- No suggestions, no emoji, no vibration or sound, and only English and French.
+- No suggestions, no emoji, no vibration or sound, and nothing yet for Hindi, Chinese, Japanese and
+  Korean: the last three need more than keys. Nobody who writes them has tried the keys for German,
+  Spanish, Italian, Portuguese, Russian and Arabic.
