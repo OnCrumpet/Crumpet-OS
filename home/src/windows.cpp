@@ -1,15 +1,19 @@
 #include "windows.h"
 #include "apps.h"
+#include "decide.h"
 #include "pictures.h"
 #include <KWayland/Client/connection_thread.h>
 #include <KWayland/Client/plasmawindowmanagement.h>
 #include <KWayland/Client/registry.h>
 #include <QCoreApplication>
 #include <QDBusConnection>
+#include <QDBusConnectionInterface>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
+#include <QDBusServiceWatcher>
 #include <QDBusUnixFileDescriptor>
+#include <QFile>
 #include <QThreadPool>
 #include <QWindow>
 #include <fcntl.h>
@@ -37,6 +41,16 @@ Windows::Windows(Apps *apps, QObject *parent)
     });
     registry->setup();
     connection->roundtrip();
+    auto *runner = new QDBusServiceWatcher(u"org.kde.krunner"_s, QDBusConnection::sessionBus(), QDBusServiceWatcher::WatchForRegistration, this);
+    connect(runner, &QDBusServiceWatcher::serviceRegistered, this, &Windows::endRunner);
+}
+
+/// With a keyboard, Alt+F2 opens KRunner, which starts any program and runs any command. What it
+/// draws is no window that could be closed here.
+void Windows::endRunner()
+{
+    if (m_held)
+        QDBusConnection::sessionBus().asyncCall(QDBusMessage::createMethodCall(u"org.kde.krunner"_s, u"/MainApplication"_s, u"org.qtproject.Qt.QCoreApplication"_s, u"quit"_s));
 }
 
 bool Windows::atHome() const
@@ -66,6 +80,7 @@ void Windows::added(PlasmaWindow *window)
         open->app = m_apps->entryFor(window->appId());
         // Not only its own: some windows have a name that no app is known by.
         m_apps->arrived();
+        refuse(id);
         update();
     };
     m_all.prepend({window, id, {}, 0});
@@ -101,6 +116,11 @@ void Windows::activated()
         const Open *open = find(front);
         if (!open || active->skipTaskbar())
             return;
+        if (m_held && !may(*open)) {
+            refuse(front);
+            goHome();
+            return;
+        }
         // The one last used goes first.
         m_all.move(open - m_all.constData(), 0);
         m_apps->arrived();
@@ -117,7 +137,7 @@ void Windows::update()
 {
     m_open.clear();
     for (const Open &open : std::as_const(m_all)) {
-        if (!open.window || open.window->skipTaskbar())
+        if (!open.window || open.window->skipTaskbar() || (m_held && !may(open)))
             continue;
         QVariantMap about = m_apps->about(open.app);
         if (about.isEmpty())
@@ -128,6 +148,48 @@ void Windows::update()
         m_open << about;
     }
     Q_EMIT changed();
+}
+
+void Windows::hold(bool on, const QStringList &apps)
+{
+    if (on == m_held && apps == m_may)
+        return;
+    m_held = on;
+    m_may = apps;
+    if (on && QDBusConnection::sessionBus().interface()->isServiceRegistered(u"org.kde.krunner"_s))
+        endRunner();
+    QStringList all;
+    for (const Open &open : std::as_const(m_all))
+        all << open.id;
+    for (const QString &id : std::as_const(all))
+        refuse(id);
+    if (const Open *front = find(m_front); on && front && !may(*front))
+        goHome();
+    update();
+}
+
+bool Windows::may(const Open &open) const
+{
+    if (decide::mayShow(open.app, {}, m_may))
+        return true;
+    if (!open.window)
+        return false;
+    QFile where(u"/proc/%1/cgroup"_s.arg(open.window->pid()));
+    return where.open(QIODevice::ReadOnly) && decide::mayShow({}, decide::appOfUnit(QString::fromUtf8(where.readAll())), m_may);
+}
+
+/// Asked to close, not stopped: something in it may not be saved. If it stays open, nothing here
+/// leads to it.
+void Windows::refuse(const QString &id)
+{
+    Open *open = find(id);
+    if (!m_held || !open || !open->window || open->window->skipTaskbar() || may(*open))
+        return;
+    open->window->requestClose();
+    if (std::exchange(open->refused, true))
+        return;
+    const QString name = m_apps->about(open->app).value(u"name"_s).toString();
+    Q_EMIT refused(name.isEmpty() ? open->window->title() : name);
 }
 
 QString Windows::windowOf(const QString &app) const
@@ -150,7 +212,7 @@ void Windows::goHome()
 
 void Windows::goTo(const QString &id)
 {
-    if (Open *open = find(id); open && open->window)
+    if (Open *open = find(id); open && open->window && (!m_held || may(*open)))
         open->window->requestActivate();
 }
 

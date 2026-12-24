@@ -10,6 +10,7 @@ as_user() { systemd-run --machine=crumpet@.host --user --quiet --collect "$@"; }
 bus() { as_user --pipe --wait busctl --user "$@"; }
 is() { echo "$1"; [ "$1" = "$2" ]; }
 refused() { ! touch "$1"; }
+refused_socket() { ! runuser -u nobody -- crumpet-os-family status; }
 session() { loginctl list-sessions --no-legend | grep -q 'crumpet.*seat0'; }
 shell_up() { pgrep -u crumpet -x plasmashell && pgrep -u crumpet kwin_wayland; }
 # KDE's shells are one program. What tells them apart is which plugins it has loaded.
@@ -96,6 +97,12 @@ if [ "$edition" = tv ]; then
   sleep 12
   echo "CHECK shot own-market"; sleep 8
   check "Crumpet's own home screen is still running" own_home
+  # There is no PIN in this image yet, so no child can be added: only that the service is there.
+  profiles() { person crumpet-os-family status | tee /dev/stderr | grep -q '"who": "grown"'; }
+  check "the children's profiles answer" profiles
+  no_child() { person python3 -c 'import socket; s = socket.socket(socket.AF_UNIX); s.connect("/run/crumpet-os-family"); s.sendall(b"{\"do\": \"save\", \"child\": {}}\n"); print(s.makefile().readline())' | tee /dev/stderr | grep -q '"error"'; }
+  check "and take no child that could not be kept in" no_child
+  check "nobody but who is signed in gets there" refused_socket
   # There is no TV or Bluetooth here, so only that what they need is there and allowed.
   remote_keys() { systemd-hwdb query evdev:input:b001Ev0000p0000e0000 | tee /dev/stderr | grep -q "KEYBOARD_KEY_0d=esc"; }
   check "the keys of a TV's own remote are known" remote_keys

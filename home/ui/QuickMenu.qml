@@ -6,6 +6,8 @@ import org.kde.layershell as LayerShell
 Window {
     id: menu
     signal settings
+    signal other                       // somebody else wants to watch
+    readonly property var child: family.child
     // Or KWin would bring the home screen up along with it.
     transientParent: null
     LayerShell.Window.scope: "crumpet-menu"
@@ -51,7 +53,8 @@ Window {
         if (others.length) list.push({ kind: "head", label: qsTr("Also open") })
         for (const app of others) list.push({ label: app.name, icon: app.icon, run: go(() => windows.goTo(app.window)) })
         list.push({ kind: "head", label: qsTr("This device") })
-        list.push({ label: qsTr("Settings"), sign: "settings", run: go(() => menu.settings()) })
+        if (family.children.length) list.push({ label: child ? qsTr("Somebody else") : qsTr("Who is watching"), sign: "people", run: go(() => menu.other()) })
+        if (!child) list.push({ label: qsTr("Settings"), sign: "settings", run: go(() => menu.settings()) })
         list.push({ label: qsTr("Sleep"), sign: "sleep", run: go(() => device.sleep()) })
         const twice = (name, label, sign, does) => list.push({ label: sure === name ? qsTr("Press again: %1").arg(label) : label, sign: sign, danger: sure === name,
             run: () => { if (sure === name) does(); else sure = name } })
@@ -92,6 +95,13 @@ Window {
             width: parent.width - 88 * Look.u
             Words { text: device.time; font { pixelSize: 64 * Look.u; weight: Font.Bold; features: { "tnum": 1 } } }
             Words { text: device.date; color: Look.dim; font.pixelSize: 24 * Look.u }
+            Row {
+                visible: menu.child !== null && menu.child.left !== null
+                topPadding: 20 * Look.u
+                spacing: 18 * Look.u
+                TimeLeft { width: 56 * Look.u; seconds: menu.child ? menu.child.left : null }
+                Words { anchors.verticalCenter: parent.verticalCenter; text: menu.child ? qsTr("%1 left").arg(Child.lasts(menu.child.left)) : ""; font { pixelSize: 28 * Look.u; weight: Font.DemiBold } }
+            }
         }
         Lines {
             id: lines

@@ -10,13 +10,35 @@ Window {
     color: Look.ground
     width: 1920
     height: 1080
+    // Alt+F4 on a keyboard would leave a black screen.
+    onClosing: close => close.accepted = false
     // As high as the screen, or as high as its width allows, on an ultrawide or a square one.
     Binding { target: Look; property: "lines"; value: Math.min(window.height, window.width * 9 / 16) }
+
+    // Whose home screen it is: "grown", "child", "over" when a child's time is, or "who" when
+    // nobody has said yet who is there.
+    readonly property string stage: family.who === "grown" ? "grown" : !family.child ? "who" : family.child.left === 0 ? "over" : "child"
+    readonly property Item front: stage === "who" ? whoPage : stage === "over" ? timeUp : stage === "child" ? childHome : home
+    readonly property bool shut: stage === "who" || stage === "over"
+    onStageChanged: {
+        settling.restart()
+        closeAll()
+        if (asking) pinPage.leave()
+        settings.shown = false
+        // Asked at once, or an app would be heard or seen a little longer.
+        if (shut) sound.pauseAll()
+        windows.goHome()
+        // Later, since a page that is not shown yet cannot have the remote.
+        Qt.callLater(arrive)
+    }
+    function arrive() { showHome(); front.toStart() }
+    // What the grown-ups left open is closed for a child, which needs no telling.
+    Timer { id: settling; interval: 6000 }
 
     // The light behind the page is of the colour of the app the remote is on.
     Item {
         anchors.fill: parent
-        property color light: home.light
+        property color light: window.stage === "grown" ? home.light : Look.surface
         property bool second: false
         onLightChanged: settle.restart()
         // Not for every app that is only passed on the way.
@@ -37,23 +59,53 @@ Window {
         id: home
         anchors.fill: parent
         focus: true
+        // Not only out of sight: while it is a child's, no key gets here either.
+        enabled: window.stage === "grown"
         visible: opacity > 0
-        opacity: settings.shown || starting.shown ? 0 : 1
+        opacity: settings.shown || starting.shown || window.stage !== "grown" ? 0 : 1
         Behavior on opacity { NumberAnimation { duration: Look.quick } }
         onWanted: what => {
             if (what === "power") window.power()
+            else if (what === "who") window.other()
             else window.showSettings(what === "update" ? "system" : what === "settings" ? "" : what)
         }
         onOptions: (app, isWindow, group) => window.options(app, isWindow, group)
+    }
+    ChildHome {
+        id: childHome
+        anchors.fill: parent
+        enabled: window.stage === "child"
+        visible: opacity > 0
+        opacity: window.stage === "child" && !starting.shown ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Look.quick } }
+        onOther: window.other()
+        onPower: window.power()
+        onWantsApp: window.withPin(qsTr("Another app for %1?").arg(child.name), qsTr("A grown-up enters the PIN and chooses one."), () => window.giveApp())
+    }
+    TimeUp {
+        id: timeUp
+        anchors.fill: parent
+        visible: window.stage === "over"
+        onOther: window.other()
+        onPower: window.power()
+        onMore: window.withPin(qsTr("More time for %1?").arg(child.name), qsTr("A grown-up enters the PIN and says how much."), () => window.giveTime())
+    }
+    WhoPage {
+        id: whoPage
+        anchors.fill: parent
+        visible: window.stage === "who"
+        onGrown: window.withPin(qsTr("Grown-ups only"), qsTr("Enter the PIN of this device."), () => family.ask({ do: "be", who: "grown" }))
+        onPower: window.power()
     }
     SettingsPage {
         id: settings
         property bool shown: false
         anchors.fill: parent
-        visible: shown
+        visible: shown && window.stage === "grown"
         typing: keyboard.visible
         onTell: (title, text) => notes.say({ icon: "dialog-warning", title: title, text: text })
         onBack: window.showHome()
+        onWantsPin: then => window.newPin("", "", then)
         onAsk: what => { sheet.from = settings; sheet.ask(what) }
         onType: what => { keyboard.from = settings; keyboard.ask(what) }
         onTakeBack: topic => {
@@ -119,16 +171,69 @@ Window {
         id: menu
         screen: window.screen
         keysElsewhere: pinPage.open
+        onOther: { windows.goHome(); window.other() }
         onSettings: { windows.goHome(); window.closeAll(); window.showSettings("") }
     }
     PinPage { id: pinPage; screen: window.screen }
     Notes { id: notes; screen: window.screen; menuOpen: menu.open }
 
-    function showHome() { settings.shown = false; home.forceActiveFocus() }
-    function showSettings(section) { settings.shown = true; settings.show(section) }
+    function showHome() { settings.shown = false; front.forceActiveFocus() }
+
+    // Somebody else gets the remote. Between children it can need the PIN.
+    function other() {
+        const swap = () => family.ask({ do: "be", who: null })
+        if (family.child && family.rules.ask_to_swap) withPin(qsTr("Who is next?"), qsTr("A grown-up enters the PIN first."), swap)
+        else swap()
+    }
+    property bool asking: false        // the PIN page asks for one of these, not for polkit
+    /// Runs `then` once a grown-up has entered the PIN. What that allows ends with family.lock.
+    function withPin(title, text, then, trouble) {
+        if (pinPage.open && !asking) pinPage.leave()
+        asking = true
+        pinPage.ask({ title: title, text: text, trouble: trouble || "", leaves: () => asking = false, does: pin => family.ask({ do: "unlock", pin: pin }, why => {
+            // Whoever typed it has left meanwhile.
+            if (!asking) { if (!why) lock(); return }
+            if (why) { withPin(title, text, then, why); return }
+            asking = false
+            pinPage.done()
+            then()
+        }) })
+    }
+    function lock() { family.ask({ do: "lock" }) }
+    /// The system's first PIN, typed twice.
+    function newPin(first, trouble, then) {
+        if (pinPage.open && !asking) pinPage.leave()
+        asking = true
+        const over = () => { asking = false; pinPage.done() }
+        pinPage.ask({ title: first ? qsTr("The same PIN again") : qsTr("Choose a PIN"), text: first ? "" : qsTr("At least 4 digits that the children do not know."), trouble: trouble, leaves: () => asking = false,
+            does: pin => {
+                if (!first) newPin(pin, "", then)
+                else if (pin !== first) newPin("", qsTr("Those two were not the same."), then)
+                else family.choosePin(pin, why => { if (!asking) return; if (why) newPin("", why, then); else { over(); then() } })
+            } })
+    }
+    function giveTime() {
+        const child = family.child
+        if (!child) return
+        sheet.from = front
+        const give = minutes => () => family.ask({ do: "more", who: child.id, minutes: minutes }, trouble => { lock(); say(trouble) })
+        sheet.ask({ title: qsTr("More time for %1").arg(child.name), text: qsTr("Only today."), no: lock, choices: [15, 30, 60, 1440].map(m => ({ label: m === 1440 ? qsTr("The rest of the day") : Child.minutes(m), sign: "clock", run: give(m) })) })
+    }
+    function giveApp() {
+        const child = family.child
+        if (!child) return
+        sheet.from = front
+        const { id, name, picture, limits } = child
+        const more = apps.forChildren().filter(app => !child.apps.includes(app.id))
+        sheet.ask({ title: qsTr("Another app for %1").arg(name), text: more.length ? qsTr("To take one away again, use Settings on your own home screen.") : qsTr("Every app on this device is here already. Others come from Crumpet Market, on your own home screen."), no: lock,
+            choices: more.length ? more.map(app => ({ label: app.name, icon: app.icon, about: Child.about(app), run: () => family.ask({ do: "save", child: { id, name, picture, limits, apps: [...child.apps, app.id] } }, trouble => { lock(); say(trouble) }) }))
+                : [{ label: qsTr("All right"), run: lock }] })
+    }
+    function say(trouble) { if (trouble) notes.say({ icon: "dialog-warning", title: qsTr("That did not work"), text: trouble }) }
+    function showSettings(section) { if (stage !== "grown") return; settings.shown = true; settings.show(section) }
     function closeAll() { sheet.from = null; sheet.hide(); keyboard.from = null; if (keyboard.visible) keyboard.hide(); menu.hide() }
     function power() {
-        sheet.from = home
+        sheet.from = front
         sheet.ask({ title: qsTr("Power"), choices: [
             { label: qsTr("Sleep"), sign: "sleep", run: () => device.sleep() },
             { label: qsTr("Restart"), sign: "restart", run: () => device.restart() },
@@ -162,14 +267,16 @@ Window {
             window.showHome()
             apps.arrived()
             // From an app it leads home as one left it. At home it leads to the first app.
-            if (wasHome) home.toStart()
+            if (wasHome) front.toStart()
             windows.goHome()
         }
-        function onMenu() { if (pinPage.open) return; if (menu.open) menu.hide(); else menu.show() }
+        function onMenu() { if (pinPage.open || window.shut) return; if (menu.open) menu.hide(); else menu.show() }
     }
     Connections {
         target: agent
         function onAsked(action, message, details, trouble) {
+            // One question at a time. This one was not asked by who is typing.
+            if (window.asking) { Qt.callLater(agent.cancel); return }
             const unit = details.unit || ""
             menu.hide()
             keys.resting = false
@@ -180,10 +287,32 @@ Window {
                 trouble: trouble, does: pin => agent.answer(pin), leaves: () => agent.cancel()
             })
         }
-        function onEnded() { pinPage.over() }
+        function onEnded() { if (!window.asking) pinPage.over() }
         function onCouldNot(message) { notes.say({ icon: "dialog-warning", title: qsTr("That needs a password, which this device does not have"), text: message }) }
     }
-    Connections { target: windows; function onCameHome() { idle.restart() } }
+    Connections {
+        target: windows
+        function onCameHome() { idle.restart() }
+        // An app that was still starting, or that a program brought up.
+        function onChanged() { if (window.shut && !windows.atHome) windows.goHome() }
+        function onRefused(name) { if (family.child && !settling.running) notes.say({ icon: "dialog-information", title: qsTr("%1 is not one of your apps").arg(name), text: qsTr("A grown-up can add it: press the plus on your home screen.") }) }
+    }
+    Connections {
+        target: family
+        function onSoonOver(minutes) { notes.say({ icon: "clock", title: minutes === 1 ? qsTr("One more minute") : qsTr("%1 more minutes").arg(minutes), text: minutes === 1 ? "" : qsTr("Then it is over for today.") }) }
+    }
+    // Nobody is there: this is not a child's time.
+    Binding { target: family; property: "away"; value: keys.resting && windows.atHome }
+    Connections {
+        target: tv
+        function onTurnedOff(shown) {
+            if (!shown || !family.children.length) return
+            windows.goHome()
+            keys.resting = true
+            // Whoever turns the TV on next may be somebody else, as after a start.
+            if (window.stage === "grown" && family.rules.ask_first) family.ask({ do: "be", who: null })
+        }
+    }
     Connections { target: apps; function onCouldNotStart(name, why) { notes.say({ icon: "dialog-warning", title: qsTr("%1 did not open").arg(name), text: why }) } }
     Connections {
         target: device

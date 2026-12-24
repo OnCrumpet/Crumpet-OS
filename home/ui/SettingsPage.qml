@@ -7,6 +7,7 @@ FocusScope {
     signal type(var what)
     signal takeBack(string topic)     // what was asked about this has settled itself
     signal tell(string title, string text)
+    signal wantsPin(var then)
     property bool typing: false
     property string section: "network"
     property string region: ""         // of the time zones being chosen from, or "?" for the regions
@@ -17,14 +18,18 @@ FocusScope {
         { name: "sound", label: qsTr("Sound"), sign: "sound" },
         { name: "picture", label: qsTr("Picture"), sign: "screen" },
         { name: "tv", label: qsTr("TV and its remote"), sign: "remote" },
+        ...(family.works && (family.canPin || family.children.length) ? [{ name: "children", label: qsTr("Children"), sign: "people" }] : []),
         { name: "time", label: qsTr("Date and time"), sign: "clock" },
         { name: "home", label: qsTr("Home screen"), sign: "home" },
         { name: "system", label: qsTr("Updates and system"), sign: "update" }
     ]
     readonly property var lines: section === "network" ? networkLines() : section === "bluetooth" ? bluetoothLines() : section === "tv" ? tvLines() : section === "sound" ? soundLines() : section === "picture" ? pictureLines()
-        : section === "time" ? timeLines() : section === "home" ? homeLines() : systemLines()
+        : section === "time" ? timeLines() : section === "home" ? homeLines() : section === "children" ? childrenPages.lines() : systemLines()
+
+    ChildrenSettings { id: childrenPages; page: page; onMoved: right.toFirst(); onWantsPin: then => page.wantsPin(then) }
 
     function show(name) {
+        childrenPages.reset()
         section = name || "network"
         region = ""
         left.currentIndex = left.stay = sections.findIndex(s => s.name === section)
@@ -139,7 +144,7 @@ FocusScope {
             { kind: "switch", label: qsTr("Less movement"), about: qsTr("Things change at once instead of sliding."), value: device.calm, run: () => device.calm = !device.calm },
             { kind: "switch", label: qsTr("Show system tools"), about: qsTr("A last row with the programs that came with the system. Most need a mouse."), value: device.showTools, run: () => device.showTools = !device.showTools },
             { kind: "go", label: qsTr("Go back to Plasma Bigscreen"), about: qsTr("KDE's home screen for TVs. You can return from there."), sign: "restart",
-              run: () => ask({ title: qsTr("Go back to Plasma Bigscreen?"), text: qsTr("Open apps are closed. To return, open “Crumpet's own home screen” there."), choices: [
+              run: () => ask({ title: qsTr("Go back to Plasma Bigscreen?"), text: qsTr("Open apps are closed. To return, open “Crumpet's own home screen” there.") + (family.children.length ? " " + qsTr("The children have no home screens of their own there, and nothing keeps them in one.") : ""), choices: [
                   { label: qsTr("Go back"), run: () => device.useBigscreen() }, { label: qsTr("Stay here") }] }) },
             { kind: "head", label: qsTr("Make it yours") },
             { kind: "says", label: qsTr("Every page is a plain file"), about: qsTr("Copy one from /usr/share/crumpet-home/ui to ~/.local/share/crumpet-home/ui and change it. If it does not work, the original is used.") }]
@@ -187,7 +192,7 @@ FocusScope {
     }
     readonly property bool searching: visible && section === "bluetooth" && windows.atHome
     onSearchingChanged: bluetooth.look(searching)
-    onVisibleChanged: if (!visible) bluetooth.answer("")   // The question went with the page.
+    onVisibleChanged: if (!visible) { bluetooth.answer(""); childrenPages.reset() }   // The question went with the page.
     // Networks come and go. While they are on the screen, look again now and then.
     Timer { interval: 15000; repeat: true; running: page.visible && page.section === "network"; onTriggered: network.look() }
 
@@ -200,7 +205,7 @@ FocusScope {
         width: 480 * Look.u
         height: parent.height - y - 60 * Look.u
         list: page.sections
-        onCurrentIndexChanged: if (activeFocus) { page.section = page.sections[currentIndex].name; page.region = ""; right.toFirst(); page.opened() }
+        onCurrentIndexChanged: if (activeFocus) { page.section = page.sections[currentIndex].name; page.region = ""; childrenPages.reset(); right.toFirst(); page.opened() }
         onBack: page.back()
         Keys.onRightPressed: right.enter()
         Keys.onReturnPressed: right.enter()
@@ -226,6 +231,7 @@ FocusScope {
         onBack: {
             if (page.region === "?") { page.region = ""; toFirst() }
             else if (page.region) { page.region = "?"; toFirst() }
+            else if (page.section === "children" && childrenPages.back()) return
             else left.forceActiveFocus()
         }
         Keys.onLeftPressed: event => {

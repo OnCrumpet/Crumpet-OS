@@ -29,6 +29,18 @@ QStringList moved(QStringList row, const QString &id, int by);
 /// class, some another case.
 QString entryFor(const QString &windowName, const QStringList &ids, const QHash<QString, QString> &classes);
 
+/// The app a program belongs to, from its line in /proc/PID/cgroup: KDE, Flatpak and systemd each
+/// give an app a unit of its own, with the app's name in it. Empty if it is no app's.
+QString appOfUnit(const QString &cgroup);
+
+/// Whether a window may be seen while a child is there. A game that Steam started has a window
+/// of a name that nobody knows, so what the program belongs to counts too.
+bool mayShow(const QString &entry, const QString &unit, const QStringList &allowed);
+
+/// The minutes to warn a child of, or 0, with so many seconds left (below 0: no end). `warned` is
+/// kept between calls, and starts at 0.
+int warnAt(int left, int &warned);
+
 /// A press of Home is short or held. Told what happened and when, in milliseconds.
 class HomeButton
 {

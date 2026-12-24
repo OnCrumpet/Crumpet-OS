@@ -1,0 +1,246 @@
+"""What crumpet-os-family's service decides, with a clock that can be moved and a PIN of 2580."""
+import datetime, importlib.machinery, importlib.util, json, os, stat, sys, tempfile, unittest
+
+place = tempfile.TemporaryDirectory()
+os.environ.update(CRUMPET_FAMILY=f"{place.name}/family", CRUMPET_PROTECTION=f"{place.name}/protection", CRUMPET_PROTECT=f"{place.name}/protect")
+loader = importlib.machinery.SourceFileLoader("family", os.path.join(os.path.dirname(os.path.abspath(__file__)), "../family/family"))
+sys.dont_write_bytecode = True
+family = importlib.util.module_from_spec(importlib.util.spec_from_loader("family", loader))
+loader.exec_module(family)
+
+os.mkdir(family.PROTECTION)
+with open(family.PROTECT, "w") as f:
+    f.write('#!/bin/sh\nread pin; [ "$pin" = 2580 ] || { echo "That is not the PIN."; exit 1; }\n')
+os.chmod(family.PROTECT, 0o755)
+
+FREE = {"minutes": None, "from": None, "until": None}
+HOUR = {"minutes": 60, "from": "07:00", "until": "19:30"}
+
+
+class FamilyTest(unittest.TestCase):
+    def setUp(self):
+        for name in ("children.json", "today.json"):
+            if os.path.exists(f"{family.HERE}/{name}"):
+                os.unlink(f"{family.HERE}/{name}")
+        self.mono, self.sleep, self.wall, self.boot = 1000.0, 0.0, datetime.datetime(2026, 12, 23, 15, 0), "a"  # a Wednesday
+        self.mode("ask")
+        self.start()
+
+    def mode(self, mode):
+        with open(f"{family.PROTECTION}/mode", "w") as f:
+            f.write(mode + "\n")
+
+    def start(self):
+        self.f = family.Family(lambda: self.mono, lambda: self.mono + self.sleep, lambda: self.wall, self.boot)
+
+    def ask(self, **request):
+        return json.loads(json.dumps(self.f.answer(json.dumps(request))))
+
+    def ok(self, **request):
+        answer = self.ask(**request)
+        self.assertNotIn("error", answer)
+        return answer
+
+    def no(self, **request):
+        self.assertIn("error", self.ask(**request))
+
+    def go(self, seconds, away=False):
+        """In steps, as the home screen asks."""
+        while seconds > 0:
+            step = min(10, seconds)
+            self.mono += step
+            self.wall += datetime.timedelta(seconds=step)
+            seconds -= step
+            now = self.ok(do="status", away=away)
+        return now
+
+    def add(self, name="Lily", school=HOUR, free=FREE, **more):
+        return self.ok(do="save", child={"name": name, "picture": "fox", "apps": ["org.gcompris.GCompris"], "limits": {"school": school, "free": free}, **more})["saved"]
+
+    def left(self, who):
+        return next(c for c in self.ok(do="status")["children"] if c["id"] == who)
+
+    def grown(self):
+        self.ok(do="unlock", pin="2580")
+        return self.ok(do="be", who="grown")
+
+    def test_nobody_is_held_without_children(self):
+        self.assertEqual(self.ok(do="status")["who"], "grown")
+
+    def test_children_need_a_pin(self):
+        self.mode("open")
+        self.no(do="save", child={"name": "Lily", "picture": "fox", "limits": {"school": FREE, "free": FREE}})
+        self.assertFalse(self.ok(do="status")["can"])
+
+    def test_the_first_one_leaves_the_grown_up_there_and_keeps_the_pin(self):
+        lily = self.add()
+        self.assertEqual(self.ok(do="status")["who"], "grown")
+        note = f"{family.PROTECTION}/needed-by/family"
+        self.assertTrue(os.path.exists(note))
+        self.ok(do="remove", who=lily)
+        self.assertFalse(os.path.exists(note))
+
+    def test_a_child_cannot_leave_or_change_anything(self):
+        lily = self.add()
+        self.ok(do="be", who=lily)
+        self.no(do="be", who="grown")
+        self.no(do="more", who=lily, minutes=30)
+        self.no(do="remove", who=lily)
+        self.no(do="set", ask_first=False)
+        self.no(do="save", child={**self.left(lily), "apps": ["everything"]})
+        self.no(do="unlock", pin="1111")
+        self.no(do="be", who="grown")
+        self.assertEqual(self.grown()["who"], "grown")
+
+    def test_a_pin_does_not_last(self):
+        lily = self.add()
+        self.ok(do="be", who=lily)
+        self.ok(do="unlock", pin="2580")
+        self.ok(do="lock")
+        self.no(do="more", who=lily, minutes=30)
+        self.ok(do="unlock", pin="2580")
+        self.go(family.PASS + 1)
+        self.no(do="more", who=lily, minutes=30)
+        # Nor from one child to the next.
+        self.ok(do="unlock", pin="2580")
+        self.ok(do="be", who=lily)
+        self.no(do="more", who=lily, minutes=30)
+
+    def test_time_runs_out(self):
+        lily = self.add()
+        self.go(600)
+        self.assertEqual(self.left(lily)["left"], 3600)  # A grown-up's time is not counted.
+        self.ok(do="be", who=lily)
+        self.go(3000)
+        self.assertEqual(self.left(lily)["left"], 600)
+        self.go(900, away=True)
+        self.assertEqual(self.left(lily)["left"], 600)
+        self.go(700)
+        now = self.left(lily)
+        self.assertEqual((now["left"], now["why"], now["used"]), (0, "used", 3600))
+        self.assertEqual(now["again"], {"days": 1, "from": "07:00"})
+
+    def test_more_time(self):
+        lily = self.add()
+        self.ok(do="be", who=lily)
+        self.go(4000)
+        self.ok(do="unlock", pin="2580")
+        self.ok(do="more", who=lily, minutes=15)
+        self.assertEqual(self.left(lily)["left"], 900)
+        self.assertEqual(self.go(300)["children"][0]["left"], 600)
+        self.ok(do="unlock", pin="2580")
+        self.ok(do="more", who=lily, minutes=0)
+        self.assertEqual(self.left(lily)["left"], 0)
+
+    def test_more_time_is_kept_for_the_end(self):
+        lily = self.add()
+        self.ok(do="more", who=lily, minutes=15)
+        self.ok(do="be", who=lily)
+        self.go(600)
+        now = self.left(lily)
+        self.assertEqual((now["left"], now["more"]), (3000 + 900, 900))
+        # Asked after a long silence, the end of the hour is met on the way.
+        self.mono += 3300
+        self.assertEqual(self.left(lily)["left"], 600)
+
+    def test_bedtime(self):
+        lily = self.add(school={"minutes": None, "from": "07:00", "until": "19:30"})
+        self.wall = self.wall.replace(hour=19, minute=20)
+        self.assertEqual(self.left(lily)["left"], 600)
+        self.wall = self.wall.replace(hour=19, minute=30)
+        now = self.left(lily)
+        self.assertEqual((now["left"], now["why"], now["again"]), (0, "late", {"days": 1, "from": "07:00"}))
+        self.ok(do="more", who=lily, minutes=30)
+        self.assertEqual(self.left(lily)["left"], 1800)
+        self.wall = self.wall.replace(day=24, hour=6)
+        now = self.left(lily)
+        self.assertEqual((now["left"], now["why"], now["again"]), (0, "early", {"days": 0, "from": "07:00"}))
+
+    def test_days_off(self):
+        lily = self.add()
+        self.wall = datetime.datetime(2026, 12, 26, 22, 0)  # a Saturday
+        self.assertIsNone(self.left(lily)["left"])
+        self.ok(do="set", days_off=[5, 6])
+        self.wall = datetime.datetime(2026, 12, 27, 22, 0)
+        self.assertEqual(self.left(lily)["why"], "late")
+
+    def test_a_day_without_any(self):
+        none = {"minutes": 0, "from": None, "until": None}
+        lily = self.add(school=none, free=HOUR)
+        self.assertEqual(self.left(lily)["again"], {"days": 3, "from": "07:00"})
+        lily = self.add(school=none, free=none)
+        self.assertIsNone(self.left(lily)["again"])
+
+    def test_a_new_day_gives_new_time_but_a_clock_set_back_does_not(self):
+        lily = self.add()
+        self.ok(do="be", who=lily)
+        self.go(4000)
+        self.wall -= datetime.timedelta(days=1)
+        self.assertEqual(self.left(lily)["left"], 0)
+        self.wall += datetime.timedelta(days=2)
+        self.assertEqual(self.left(lily)["left"], 3600)
+
+    def test_pulling_the_plug_leads_nowhere(self):
+        lily = self.add()
+        self.ok(do="be", who=lily)
+        self.go(1800)
+        self.mono, self.boot = 5.0, "b"
+        self.start()
+        self.assertEqual(self.ok(do="status")["who"], lily)
+        self.assertLessEqual(self.left(lily)["left"], 1800 + family.SAVE)
+
+    def test_who_is_there_after_a_start_and_after_sleep(self):
+        lily = self.add()
+        self.boot = "b"
+        self.start()
+        self.assertIsNone(self.ok(do="status")["who"])
+        self.no(do="be", who="grown")
+        self.grown()
+        self.sleep += 3600
+        self.assertIsNone(self.ok(do="status")["who"])
+        self.grown()
+        self.ok(do="set", ask_first=False)
+        self.sleep += 3600
+        self.assertEqual(self.ok(do="status")["who"], "grown")
+        # Sleeping is not time that was used.
+        self.ok(do="be", who=lily)
+        self.sleep += 3600
+        self.assertEqual(self.left(lily)["left"], 3600)
+
+    def test_a_service_that_stopped_changes_nothing(self):
+        self.add()
+        self.start()
+        self.assertEqual(self.ok(do="status")["who"], "grown")
+
+    def test_swapping(self):
+        lily, noah = self.add(), self.add("Noah")
+        self.ok(do="be", who=lily)
+        self.ok(do="be", who=noah)
+        self.grown()
+        self.ok(do="set", ask_to_swap=True)
+        self.ok(do="be", who=noah)
+        self.no(do="be", who=lily)
+        self.no(do="be", who=None)
+        self.ok(do="unlock", pin="2580")
+        self.ok(do="be", who=lily)
+
+    def test_nonsense(self):
+        self.add()
+        for line in ("", "7", "[]", "{}", '{"do": "fly"}', '{"do": "be"}', '{"do": "more", "who": "c1", "minutes": -5}', '{"do": "save", "child": 3}'):
+            self.assertIn("error", self.f.answer(line))
+        self.no(do="save", child={"name": "  ", "picture": "fox", "limits": {"school": FREE, "free": FREE}})
+        self.no(do="save", child={"name": "Lily", "picture": "../fox", "limits": {"school": FREE, "free": FREE}})
+        self.no(do="save", child={"name": "Lily", "picture": "fox", "limits": {"school": {"minutes": 5, "from": "19:00", "until": "07:00"}, "free": FREE}})
+        self.no(do="save", child={"id": "c9", "name": "Lily", "picture": "fox", "limits": {"school": FREE, "free": FREE}})
+
+    def test_files(self):
+        self.add()
+        self.assertEqual(stat.S_IMODE(os.stat(f"{family.HERE}/children.json").st_mode), 0o600)
+        with open(f"{family.HERE}/children.json", "w") as f:
+            f.write("{")
+        self.start()
+        self.assertEqual(self.ok(do="status")["children"], [])
+        self.assertTrue(os.path.exists(f"{family.HERE}/children.json.broken"))
+
+
+unittest.main()

@@ -1,1 +1,2 @@
 enable bluetooth.service
+enable crumpet-os-family.socket

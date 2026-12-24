@@ -8,6 +8,8 @@
 
 using namespace Qt::StringLiterals;
 
+static const auto market = u"io.github.oncrumpet.market"_s;
+
 Apps::Apps(QObject *parent)
     : QObject(parent)
     , m_settings(u"crumpet-home"_s, u"apps"_s)
@@ -72,10 +74,34 @@ void Apps::read()
         for (const QString &id : ids)
             list << about(id);
     };
-    fill(m_home, m_row);
-    fill(m_others, others);
-    fill(m_tools, tools);
+    m_offered = m_row + others;
+    m_offered.removeAll(market);
+    fill(m_home, m_held ? QStringList() : m_row);
+    fill(m_others, m_held ? QStringList() : others);
+    fill(m_tools, m_held ? QStringList() : tools);
+    QStringList may;
+    for (const QString &id : std::as_const(m_offered))
+        if (m_may.contains(id))
+            may << id;
+    fill(m_allowed, may);
     Q_EMIT changed();
+}
+
+void Apps::hold(bool on, const QStringList &ids)
+{
+    if (on == m_held && ids == m_may)
+        return;
+    m_held = on;
+    m_may = ids;
+    read();
+}
+
+QVariantList Apps::forChildren() const
+{
+    QVariantList list;
+    for (const QString &id : m_offered)
+        list << about(id);
+    return list;
 }
 
 QString Apps::entryFor(const QString &windowName) const
@@ -99,7 +125,7 @@ void Apps::run(const KService::Ptr &app, const QList<QUrl> &urls)
 void Apps::start(const QString &id)
 {
     const auto app = service(id);
-    if (!app || !m_starting.isEmpty())
+    if (!app || !m_starting.isEmpty() || (m_held && !(m_may.contains(id) && m_offered.contains(id))))
         return;
     m_starting = about(id);
     m_waited.start();
@@ -118,7 +144,8 @@ void Apps::arrived()
 
 void Apps::showInMarket(const QString &id)
 {
-    const QString market = u"io.github.oncrumpet.market"_s;
+    if (m_held)
+        return;
     if (const auto app = service(market); app && m_starting.isEmpty()) {
         m_starting = about(market);
         m_waited.start();

@@ -18,6 +18,8 @@ ListView {
     highlightRangeMode: ListView.ApplyRange
     preferredHighlightBegin: height * 0.2
     preferredHighlightEnd: height * 0.8
+    // step() moves it. The list's own way would also stop on a title above the first line.
+    keyNavigationEnabled: false
     property int stay: 0
     property string stayLabel: ""
     onStayChanged: stayLabel = list[stay] ? list[stay].label : ""
