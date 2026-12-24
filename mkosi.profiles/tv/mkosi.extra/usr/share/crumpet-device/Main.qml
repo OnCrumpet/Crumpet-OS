@@ -1,8 +1,8 @@
 // The first thing a person sees on a new device, and the place to change it later or erase it all.
 // Everything works with the arrows, OK and Back of a remote.
 //
-//   crumpet-setup            the menu
-//   crumpet-setup --welcome  one page after the other, on the first start
+//   crumpet-device            the menu
+//   crumpet-device --welcome  one page after the other, on the first start
 import QtQuick
 import QtQuick.Window
 import "words.js" as Words
@@ -159,7 +159,7 @@ Window {
         networks.join(network, password)
     }
     function finish() {
-        shell.run("mkdir -p ~/.config && touch ~/.config/crumpet-setup-done" + (needsRestart ? " && systemctl reboot" : ""), () => { if (!needsRestart) Qt.quit() })
+        shell.run("mkdir -p ~/.config && touch ~/.config/crumpet-welcome-done" + (needsRestart ? " && systemctl reboot" : ""), () => { if (!needsRestart) Qt.quit() })
     }
     function eraseAll() {
         page = "erasing"

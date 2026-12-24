@@ -73,13 +73,14 @@ check "it is the $edition shell" wait_for 60 own_shell "${plugin[$edition]}"
 check "a link opens in Crumpet Browser" is "$(as_user --pipe --wait xdg-mime query default x-scheme-handler/https)" io.github.oncrumpet.browser.desktop
 [ "$edition" != tv ] || check "a keyboard is ready to come up on the screen" wait_for 60 keyboard_ready
 # A TV begins with the welcome, which is over everything else until someone has been through it.
-if [ "$edition" = tv ]; then
+# It leaves that to the setup for all editions where there is one.
+if [ "$edition" = tv ] && [ ! -e /usr/bin/crumpet-setup ]; then
   check "the welcome opens on the first start" wait_for 60 has_window "Device setup"
   sleep 10
   echo "CHECK shot welcome"; sleep 8
   as_user --pipe --wait mkdir -p /home/crumpet/.config
-  as_user --pipe --wait touch /home/crumpet/.config/crumpet-setup-done
-  systemctl --machine=crumpet@.host --user stop crumpet-setup
+  as_user --pipe --wait touch /home/crumpet/.config/crumpet-welcome-done
+  systemctl --machine=crumpet@.host --user stop crumpet-welcome
 fi
 sleep 20
 echo "CHECK shot home"; sleep 8

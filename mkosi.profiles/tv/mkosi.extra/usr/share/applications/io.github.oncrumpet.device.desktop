@@ -12,6 +12,6 @@ Name[ko]=기기 설정
 Name[pt]=Configurar o aparelho
 Name[ru]=Настройка устройства
 Name[zh]=设备设置
-Exec=crumpet-setup
+Exec=crumpet-device
 Icon=preferences-system
 Categories=Settings;

@@ -1,3 +1,0 @@
-#!/bin/sh
-# Device setup, for a TV. See /usr/share/crumpet-setup/Main.qml.
-exec qml6 /usr/share/crumpet-setup/Main.qml -- "$@"
