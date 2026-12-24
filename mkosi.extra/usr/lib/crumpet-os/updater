@@ -35,6 +35,24 @@ start_files() {
   rm -f "$boot"/FSCK*.REC
 }
 
+# with_changes FILE: whether the version that this start file starts has changes of a person's own, or
+# says nothing about it. Its name does not tell: a tested version can have a dot in its number too.
+with_changes() {
+  local at sections section size text= name=2e6f7372656c0000 # ".osrel", where ukify puts os-release
+  number() { od -An -v -tu"$3" -j "$2" -N "$3" "$1" 2>/dev/null | tr -d ' \n'; }
+  at=$(number "$1" 60 4); [ -n "$at" ] || return 0
+  sections=$(number "$1" $((at + 6)) 2) size=$(number "$1" $((at + 20)) 2)
+  [ -n "$sections" ] && [ -n "$size" ] || return 0
+  while read -r section; do
+    section=${section// /}
+    [ "${section:0:16}" = $name ] || continue
+    # Its length and its place in the file, with the last byte first.
+    little() { local part=${section:$1:8}; echo $((16#${part:6:2}${part:4:2}${part:2:2}${part:0:2})); }
+    text=$(tail -c +$(($(little 40) + 1)) "$1" 2>/dev/null | head -c "$(little 16)" | tr -d '\0')
+  done < <(od -An -v -tx1 -w40 -j $((at + 24 + size)) -N $((sections * 40)) "$1" 2>/dev/null)
+  ! grep -q '^IMAGE_VERSION=' <<< "$text" || grep -q '^CRUMPET_CHANGED=' <<< "$text"
+}
+
 # What is installed is read from the names of the start files, where systemd-boot keeps count:
 # crumpet-os_VERSION[+TRIES LEFT[-TRIES DONE]].efi
 look() {
@@ -112,8 +130,14 @@ forget_before() {
 # The one thing that is worth telling whoever is at the device, or nothing. Every screen shows these
 # words, or its own for the same "kind" in another language.
 news() {
-  local kind version title text added
-  if [ "$held" != null ]; then
+  local kind version title text added off=/var/lib/crumpet-os/protection/switched-off age
+  age=$(($(date +%s) - $(stat -c %Y $off 2>/dev/null || echo 0)))
+  # For three days, also when it was read. After that it would only hide what comes below.
+  if [ "${age#-}" -lt $((3 * 24 * 3600)) ]; then
+    kind=pin_off version=$(stat -c %Y $off)
+    title="The PIN of this device was switched off"
+    text="Somebody chose \"Forgot the PIN?\" on the repair screen, and nobody cancelled it for an hour. If you want a PIN, choose a new one. Your files are as they were."
+  elif [ "$held" != null ]; then
     # Those at fault, where that is known, or else all that were added.
     added=$(jq -r '(.packages // []) | join(", ")' <<< "$held")
     [ -n "$added" ] || { added=${packages[*]}; added=${added// /, }; }
@@ -148,14 +172,15 @@ status() {
   /usr/lib/crumpet-os/on-trial && trial=true
   local newest=false; [ "$from" = tested ] || newest=true
   local held; held=$(held)
+  local left=false; [ -z "$left_file" ] || ! with_changes "$left_file" || left=true
   # While a version is on trial, nothing is settled yet.
   local news=null; [ $trial = true ] || news=$(news)
   local at seen; read -r at seen < <(jq -r '"\(.at) \(.version // "")"' $looked 2>/dev/null)
   # Only what could still be installed.
   [ -n "${seen:-}" ] && newer "$seen" "$running" && [[ " $waiting $failed $went_back_from " != *" $seen "* ]] || seen=
-  printf '{"running":%s,"waiting":%s,"previous":%s,"failed":%s,"went_back_from":%s,"trial":%s,"tested":%s,"packages":%s,"newest":%s,"held_back":%s,"news":%s,"automatic":"%s","looked":%s,"newest_seen":%s}\n' \
+  printf '{"running":%s,"waiting":%s,"previous":%s,"failed":%s,"went_back_from":%s,"left_changed":%s,"trial":%s,"tested":%s,"packages":%s,"newest":%s,"held_back":%s,"news":%s,"automatic":"%s","looked":%s,"newest_seen":%s}\n' \
     "$(json "$running")" "$(json "$waiting")" "$(json "$previous")" "$(json "$failed")" \
-    "$(json "$went_back_from")" "$trial" "$(json "$base")" \
+    "$(json "$went_back_from")" "$left" "$trial" "$(json "$base")" \
     "$(printf '%s\n' "${packages[@]}" | jq -Rnc '[inputs | select(. != "")]')" "$newest" "$held" \
     "$news" "$(mode)" "${at:-null}" "$(json "$seen")" > "$run/status.new"
   mv "$run/status.new" "$run/status"
@@ -371,11 +396,13 @@ leave_running() {
 
 stay() { mv "$left_file" "$files/crumpet-os_$running.efi" || fail "The start files could not be changed."; }
 
-# The version a person left is still there. It gets two new tries, as when it was installed.
+# The version a person left is still there. It gets two new tries, as when it was installed. One with
+# changes takes "again changes", which asks for the PIN: going back may have been what took them away.
 again() {
   settled
   look
   [ -n "$went_back_from" ] || fail "There is no version that you went back from."
+  [ "$1" = changes ] || ! with_changes "$left_file" || fail "That version has changes that nobody here tested."
   if [ "$went_back_from" = "$running" ]; then
     # Nothing was restarted yet, so there is nothing to try.
     stay
@@ -438,7 +465,7 @@ if [ "${1:-}" != status ]; then
   trap 'date +%s%N > "$run/changed"' EXIT
 fi
 case ${1:-} in
-  status | check | install | rollback | again | to_tested | erased) "$1" ;;
-  change | automatic) "$1" "${2:-}" ;;
+  status | check | install | rollback | to_tested | erased) "$1" ;;
+  change | automatic | again) "$1" "${2:-}" ;;
   *) exit 2 ;;
 esac
