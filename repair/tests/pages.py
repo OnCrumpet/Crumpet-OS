@@ -51,6 +51,7 @@ with open(f"{here}/repair") as f:
     script = "\n".join(line for line in f if not re.match(r"\s*(#|log|echo)|.*(\|\| log|awk) ", line))
 said = {text for text in re.findall(r'"([A-Z][^"$\\]*?)"', script) if text not in ("SCREEN",)}
 said |= {"There is no newer version.", "That is not the PIN.", "Too many wrong PINs. Try again in %1 minutes.",
+         "Too many wrong PINs. Try again in 1 minute.",
          "The update could not be installed. Nothing was changed.", "Language", "Delete", "English", "Nothing was changed.", "That did not work.",
          "The earlier version is not complete.", "The start files could not be changed."}
 for path in sorted(glob.glob(f"{here}/words/*.json")):

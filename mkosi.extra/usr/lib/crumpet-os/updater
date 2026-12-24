@@ -14,6 +14,8 @@ mapfile -t packages < <(cat $own/packages 2>/dev/null)
 from=tested; [ ! -e $own/newest ] || from=newest
 tested=/var/lib/crumpet-os/tested
 held_back=/var/lib/crumpet-os/held-back
+looked=/var/lib/crumpet-os/looked # When the server was last asked, and what it had.
+automatic=/var/lib/crumpet-os/settings/automatic
 
 fail() { echo "$1" >&2; echo "$1" > "$run/error"; exit 1; }
 . /usr/lib/crumpet-os/spare
@@ -61,6 +63,27 @@ look() {
   if [ "$went_back_from" = "$running" ]; then waiting=$previous previous=; fi
 }
 
+# The new tested version that the person's changes do not fit, so that whatever shows updates can say
+# so and offer a way out. It is about the version that was running then: any other has other
+# changes, or is newer.
+held() {
+  local version
+  version=$(jq -r --arg running "$running" 'select(.running == $running).version' "$held_back" 2>/dev/null)
+  if [ -n "$version" ] && newer "$version" "$base"; then jq -c 'del(.running)' "$held_back"; else echo null; fi
+}
+
+# own-version leaves the names of the packages at fault in "unfit", or nothing when it cannot tell.
+# After "install without", the ones left out for the same reason are still at fault: without
+# them in the list, the next try would bring them back.
+hold() {
+  jq -nc --arg running "$running" --arg version "$base" --arg why "$(cat "$run/error")" \
+    --arg names "$(cat "$run/unfit")" --arg before "$(cat "$held_back" 2>/dev/null)" '
+    ($names | split("\n") - [""]) as $names | ($before | fromjson? // {}) as $before |
+    {$running, $version, $why, packages: (if $names != [] and $before.running == $running and $before.version == $version
+      then $before.packages - $ARGS.positional + $names else $names end)}' --args "${packages[@]}" > "$held_back.new" &&
+    sync "$held_back.new" && mv "$held_back.new" "$held_back"
+}
+
 # Versions with changes, while the tested one they were made from is gone: they are from before
 # everything was erased. They stay until the tested version has shown that it works.
 from_before() {
@@ -86,19 +109,55 @@ forget_before() {
   exec 9>&-
 }
 
+# The one thing that is worth telling whoever is at the device, or nothing. Every screen shows these
+# words, or its own for the same "kind" in another language.
+news() {
+  local kind version title text added
+  if [ "$held" != null ]; then
+    # Those at fault, where that is known, or else all that were added.
+    added=$(jq -r '(.packages // []) | join(", ")' <<< "$held")
+    [ -n "$added" ] || { added=${packages[*]}; added=${added// /, }; }
+    kind=held_back version=$(jq -r .version <<< "$held")
+    title="What you added holds back an update"
+    text="Version $version does not go together with ${added:-the changes to this system}. Until that is taken away, this device gets no fixes."
+  elif [ -n "$failed" ]; then
+    kind=failed version=$failed
+    title="This device went back to version $running"
+    if [[ $failed == "$base".* ]]; then text="The last change to the system did not work here."
+    else text="Version $failed did not work here."; fi
+    text+=" Your files and settings are as they were, and there is nothing you need to do."
+  elif [ -n "$went_back_from" ] && [ "$went_back_from" != "$running" ]; then
+    kind=went_back version=$went_back_from
+    if [ "$running" = "$base" ] && [[ $version == "$base".* ]]; then
+      title="This is the tested system again"
+      text="Version $running is running, without what was added to it. Your files are as they were."
+    else
+      title="This device is back on version $running"
+      text="Your files are as they were. Fixes that came with version $version are missing until a newer version comes, or you try it again."
+    fi
+  else
+    echo null; return
+  fi
+  jq -nc --arg id "$kind-$version" --arg kind "$kind" --arg version "$version" --arg title "$title" --arg text "$text" '$ARGS.named'
+}
+
 status() {
   forget_before
   look
   local trial=false
   /usr/lib/crumpet-os/on-trial && trial=true
   local newest=false; [ "$from" = tested ] || newest=true
-  # Only while it is still so: another version has other changes.
-  local held; held=$(jq -c --arg running "$running" 'select(.running == $running) | {version, why}' $held_back 2>/dev/null)
-  [ -n "$held" ] && [ -z "$waiting" ] || held=null
-  printf '{"running":%s,"waiting":%s,"previous":%s,"failed":%s,"went_back_from":%s,"trial":%s,"tested":%s,"packages":%s,"newest":%s,"held_back":%s}\n' \
+  local held; held=$(held)
+  # While a version is on trial, nothing is settled yet.
+  local news=null; [ $trial = true ] || news=$(news)
+  local at seen; read -r at seen < <(jq -r '"\(.at) \(.version // "")"' $looked 2>/dev/null)
+  # Only what could still be installed.
+  [ -n "${seen:-}" ] && newer "$seen" "$running" && [[ " $waiting $failed $went_back_from " != *" $seen "* ]] || seen=
+  printf '{"running":%s,"waiting":%s,"previous":%s,"failed":%s,"went_back_from":%s,"trial":%s,"tested":%s,"packages":%s,"newest":%s,"held_back":%s,"news":%s,"automatic":"%s","looked":%s,"newest_seen":%s}\n' \
     "$(json "$running")" "$(json "$waiting")" "$(json "$previous")" "$(json "$failed")" \
     "$(json "$went_back_from")" "$trial" "$(json "$base")" \
-    "$(printf '%s\n' "${packages[@]}" | jq -Rnc '[inputs | select(. != "")]')" "$newest" "$held" > "$run/status.new"
+    "$(printf '%s\n' "${packages[@]}" | jq -Rnc '[inputs | select(. != "")]')" "$newest" "$held" \
+    "$news" "$(mode)" "${at:-null}" "$(json "$seen")" > "$run/status.new"
   mv "$run/status.new" "$run/status"
 }
 
@@ -108,6 +167,17 @@ check() {
   answer=$(/usr/lib/systemd/systemd-sysupdate --json=short check-new) || [ -n "$answer" ] ||
     fail "The update server could not be reached, or its answer was not signed by Crumpet OS."
   jq -c .available <<< "$answer" > "$run/available" || fail "The update server gave an answer that makes no sense."
+  # "since" is when this version was first seen.
+  jq -c --argjson new "$(cat "$run/available")" --argjson now "$(date +%s)" -n \
+    '(try input catch {}) as $old | {at: $now, version: $new, since: (if $old.version == $new then $old.since // $now else $now end)}' \
+    < <(cat $looked 2>/dev/null) > $looked.new && mv $looked.new $looked
+}
+
+# Whether updates come by themselves: "install", "look" (only say that there is one) or "off".
+mode() { grep -xsm1 -E 'install|look|off' $automatic || echo install; }
+automatic() {
+  [[ $1 =~ ^(install|look|off)$ ]] || fail "It can be install, look or off."
+  echo "$1" > $automatic || fail "The choice could not be kept."
 }
 
 # Until this version has proved itself, the other one is the only one known to work.
@@ -136,15 +206,20 @@ sysupdate() {
 install() {
   settled
   echo 0 > "$run/progress"
-  if changed; then install_own; return; fi
-  start_files
+  look
+  # A version of the person's own that failed counts as newer than the tested one it was made from, so
+  # systemd-sysupdate would not get that one.
+  local tried=${failed:-$went_back_from}
+  if changed || { [ -s "$tested/crumpet-os_${tried%.*}.efi" ] && newer "${tried%.*}" "$base"; }; then install_own; return; fi
   # What is left of an update that was cut off would stop this one.
   /usr/lib/systemd/systemd-sysupdate vacuum || fail "What is left of an earlier update could not be removed."
   sysupdate 100
   look
   [ -n "$waiting" ] || fail "There is no newer version."
-  # Only needed to make a version of the person's own from, and this device has none any more.
-  rm -rf /var/lib/crumpet-os/tested
+  rm -f "$held_back"
+  # Only needed to make a version of the person's own from, and this device has none any more,
+  # unless it is the one running now, to which it may go back.
+  [ "$base" != "$running" ] || rm -rf /var/lib/crumpet-os/tested
   echo 100 > "$run/progress"
 }
 
@@ -154,9 +229,10 @@ install() {
 install_own() {
   local rules=/run/crumpet-os/sysupdate.d file version newest=$base
   nothing_waiting
-  tested_folder
+  keep_tested update
   rm -rf /run/crumpet-os/sysupdate.d; cp -r /usr/lib/sysupdate.d "$rules"
-  sed -i '/^\[Target\]/,$d' "$rules"/*.transfer
+  # Two tested versions are kept, and what the running one was made from has to be one of them.
+  sed -i "s/^ProtectVersion=.*/ProtectVersion=$base/; /^\[Target\]/,\$d" "$rules"/*.transfer
   printf '[Target]\nType=regular-file\nPath=%s\nMatchPattern=crumpet-os_@v.root\nMode=0600\nInstancesMax=2\n' "$tested" >> "$rules/10-root.transfer"
   printf '[Target]\nType=regular-file\nPath=%s\nMatchPattern=crumpet-os_@v.efi\nMode=0600\nInstancesMax=2\n' "$tested" >> "$rules/20-uki.transfer"
   /usr/lib/systemd/systemd-sysupdate --definitions="$rules" vacuum || fail "What is left of an earlier update could not be removed."
@@ -167,7 +243,7 @@ install_own() {
   done
   [ "$newest" != "$base" ] || fail "There is no newer version."
   base=$newest
-  PROGRESS_FROM=50 make_own
+  PROGRESS_FROM=50 make_own new
 }
 
 nothing_waiting() {
@@ -183,9 +259,11 @@ tested_folder() {
   btrfs property set "$tested" compression zstd || true
 }
 
+# For an "update" it is only to go back to, so that goes on without one that is missing.
 keep_tested() {
   tested_folder
   [ ! -s "$tested/crumpet-os_$base.efi" ] || return 0
+  [ "$base" = "$running" ] || [ "${1:-}" != update ] || return 0
   [ "$base" = "$running" ] || fail "The tested version this one was made from is missing. Install the next update first."
   room 6
   local size
@@ -201,7 +279,7 @@ room() { # In GB, on the data partition.
 }
 
 # From $base, $from and $packages. A number is never used twice, or a version that failed would
-# be taken for this one.
+# be taken for this one. "new" says that this is for a new tested version.
 make_own() {
   local file version last=0 count=/var/lib/crumpet-os/own-number
   room 3
@@ -210,14 +288,13 @@ make_own() {
   done
   [[ $(cat $count 2>/dev/null) =~ ^([0-9]+)$ ]] && [ "${BASH_REMATCH[1]}" -gt $last ] && last=${BASH_REMATCH[1]}
   echo $((last + 1)) > $count
+  rm -f "$run/unfit"
   /usr/lib/crumpet-os/own-version "$base" $((last + 1)) "$from" "${packages[@]}" || {
-    # 3: the changes do not fit. Without a new tested version the device goes without its fixes
-    # too, so that is remembered for whoever looks later.
-    [ $? != 3 ] || [ "$base" = "$(cat $own/base 2>/dev/null)" ] ||
-      jq -nc --arg running "$running" --arg version "$base" --arg why "$(cat "$run/error")" '$ARGS.named' > $held_back
     [ -s "$run/error" ] || echo "Your version could not be made. Nothing was changed." > "$run/error"
+    if [ "${1:-}" = new ] && [ -e "$run/unfit" ] && changed; then hold; fi
     exit 1
   }
+  rm -f "$held_back"
   # The one the running version was made from stays too, for when the person goes back to it.
   for file in "$tested"/crumpet-os_*; do
     version=${file##*/crumpet-os_} version=${version%.*}
@@ -226,10 +303,22 @@ make_own() {
   echo 100 > "$run/progress"
 }
 
-# change "add PACKAGE...", "remove PACKAGE...", "newest" or "tested"
+# leave_out NAME...: takes packages that were added out of the list.
+leave_out() {
+  local name kept=()
+  [ $# -gt 0 ] || fail "Which package?"
+  for name in "$@"; do
+    [[ " ${packages[*]} " == *" $name "* ]] || fail "Only packages that were added can be removed: ${packages[*]:-there are none}."
+  done
+  for name in "${packages[@]}"; do [[ " $* " == *" $name "* ]] || kept+=("$name"); done
+  packages=("${kept[@]}")
+}
+
+# change "add PACKAGE...", "remove PACKAGE...", "newest", "tested", "install without PACKAGE..." or
+# "install tested"
 change() {
   local what name kept
-  read -ra what <<< "$1"
+  read -rd '' -a what <<< "$1"
   settled
   nothing_waiting
   echo 0 > "$run/progress"
@@ -238,23 +327,28 @@ change() {
     [[ $name =~ ^[a-z0-9@_][a-z0-9@._+-]*$ ]] || fail "This is not the name of a package: $name"
   done
   case ${what[0]:-} in
-    add | remove)
+    install)
+      case ${what[1]:-} in
+        without) leave_out "${what[@]:2}" ;;
+        tested)
+          [ ${#what[@]} = 2 ] || fail "install tested takes nothing more."
+          from=tested packages=() ;;
+        *) exit 2 ;;
+      esac
+      install; return ;;
+    remove) leave_out "${what[@]:1}" ;;
+    add)
       [ ${#what[@]} -gt 1 ] || fail "Which package?"
       kept=()
       for name in "${packages[@]}"; do
         [[ " ${what[*]:1} " == *" $name "* ]] || kept+=("$name")
       done
-      if [ "${what[0]}" = add ]; then
-        kept+=("${what[@]:1}")
-      elif [ ${#kept[@]} -ne $((${#packages[@]} - ${#what[@]} + 1)) ]; then
-        fail "Only packages that were added can be removed: ${packages[*]:-there are none}."
-      fi
-      packages=("${kept[@]}") ;;
+      packages=("${kept[@]}" "${what[@]:1}") ;;
     newest) from=newest ;;
     tested)
       changed || fail "This is the tested version already."
       # It may still be there as it was.
-      if [ "$previous" = "$base" ]; then rollback; echo 100 > "$run/progress"; return; fi
+      if [ "$previous" = "$base" ]; then rollback; rm -f "$held_back"; echo 100 > "$run/progress"; return; fi
       from=tested packages=() ;;
     *) exit 2 ;;
   esac
@@ -337,9 +431,14 @@ case ${1:-} in
     exec 9> "$run/lock"
     flock -n 9 || fail "The system is already being changed." ;;
 esac
-rm -f "$run/error"
+# Whoever shows any of this looks at "changed" to know when to ask again. They ask at once, so
+# "status" leaves the error alone: whoever asked for the change may not have read it yet.
+if [ "${1:-}" != status ]; then
+  rm -f "$run/error"
+  trap 'date +%s%N > "$run/changed"' EXIT
+fi
 case ${1:-} in
   status | check | install | rollback | again | to_tested | erased) "$1" ;;
-  change) change "${2:-}" ;;
+  change | automatic) "$1" "${2:-}" ;;
   *) exit 2 ;;
 esac

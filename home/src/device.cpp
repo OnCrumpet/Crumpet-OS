@@ -18,6 +18,8 @@
 using namespace Qt::StringLiterals;
 
 static const auto updater = u"crumpet-os-update"_s;
+/// Written to whenever something about the versions has changed.
+static const auto changes = u"/run/crumpet-os/changed"_s;
 
 Device::Device(QObject *parent)
     : QObject(parent)
@@ -44,23 +46,20 @@ Device::Device(QObject *parent)
 
     if (!QStandardPaths::findExecutable(updater).isEmpty()) {
         setUpdate(u"idle"_s);
-        ask({u"status"_s}, [this](bool worked, const QByteArray &out, const QString &) {
-            const auto status = QJsonDocument::fromJson(out).object();
-            if (worked && !status[u"waiting"_s].toString().isEmpty()) {
-                m_updateVersion = status[u"waiting"_s].toString();
-                setUpdate(u"restart"_s);
-            }
-        });
+        // An update may come by itself, and Crumpet Market changes things too.
+        m_soon.setSingleShot(true);
+        connect(&m_soon, &QTimer::timeout, this, &Device::readSystem);
+        m_watcher.addPath(changes);
+        connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, [this] { m_soon.start(1500); });
+        readSystem();
     }
 }
 
-// --- The time. The system's own zone is in /etc, which cannot be changed yet, so it is kept here
-// and handed to the apps by crumpet-home's session.
+// --- The time. The zone belongs to the whole device: systemd keeps it (docs/SETTINGS.md).
 
 QString Device::zone() const
 {
-    const QString saved = m_settings.value(u"zone"_s).toString();
-    return QTimeZone::isTimeZoneIdAvailable(saved.toUtf8()) ? saved : QString::fromUtf8(QTimeZone::systemTimeZoneId());
+    return QString::fromUtf8(QTimeZone::systemTimeZoneId());
 }
 
 void Device::tick()
@@ -112,13 +111,16 @@ QVariantList Device::zonesIn(const QString &region) const
 
 void Device::setZone(const QString &zone)
 {
-    m_settings.setValue(u"zone"_s, zone);
-    m_settings.sync();
-    qputenv("TZ", zone.toUtf8());
-    // For apps started from now on.
-    QProcess::startDetached(u"dbus-update-activation-environment"_s, {u"--systemd"_s, u"TZ"_s});
-    m_time.clear();
-    tick();
+    auto call = QDBusMessage::createMethodCall(u"org.freedesktop.timedate1"_s, u"/org/freedesktop/timedate1"_s, u"org.freedesktop.timedate1"_s, u"SetTimezone"_s);
+    call << zone << false;
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(call), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher] {
+        if (watcher->isError())
+            Q_EMIT couldNot(watcher->error().message());
+        watcher->deleteLater();
+        m_time.clear();
+        tick();
+    });
 }
 
 void Device::setCalm(bool calm)
@@ -178,6 +180,81 @@ void Device::setUpdate(const QString &state, const QString &says)
     Q_EMIT updateChanged();
 }
 
+void Device::readSystem()
+{
+    ask({u"status"_s}, [this](bool worked, const QByteArray &out, const QString &) {
+        const auto status = QJsonDocument::fromJson(out).object();
+        if (!worked || status.isEmpty())
+            return;
+        m_news = status[u"news"_s].toObject().toVariantMap();
+        m_automatic = status[u"automatic"_s].toString();
+        m_heldBack = status[u"held_back"_s].toObject()[u"version"_s].toString();
+        m_added = status[u"held_back"_s].toObject()[u"packages"_s].toVariant().toStringList();
+        m_knowsWhich = !m_added.isEmpty();
+        if (!m_knowsWhich)
+            m_added = status[u"packages"_s].toVariant().toStringList();
+        const auto looked = status[u"looked"_s].toInteger();
+        const auto when = QDateTime::fromSecsSinceEpoch(looked, QTimeZone(zone().toUtf8()));
+        m_looked = looked ? tr("Last looked on %1, %2").arg(QLocale().toString(when.date(), u"d MMMM"_s), when.toString(halfDays() ? u"h:mm AP"_s : u"HH:mm"_s)) : QString();
+        Q_EMIT systemChanged();
+
+        // What was asked for here says itself how it goes.
+        if (m_update == u"checking"_s || m_update == u"installing"_s)
+            return;
+        const QString waiting = status[u"waiting"_s].toString();
+        QString newest = status[u"newest_seen"_s].toString();
+        if (newest == m_heldBack)
+            newest.clear(); // Installing it would fail again. The page says why.
+        const bool busy = status[u"busy"_s].toBool();
+        if (busy)
+            m_soon.start(10000);
+        const QString state = busy ? u"busy"_s : !waiting.isEmpty() ? u"restart"_s : !newest.isEmpty() ? u"available"_s : u"idle"_s;
+        // Why something failed stays until there is something newer to say.
+        if (m_update == u"failed"_s && (state == u"idle"_s || state == u"available"_s))
+            return;
+        m_updateVersion = waiting.isEmpty() ? newest : waiting;
+        if (state != m_update)
+            setUpdate(state);
+        else
+            Q_EMIT updateChanged();
+    });
+}
+
+void Device::seenNews()
+{
+    const QString id = m_news[u"id"_s].toString();
+    m_news.clear();
+    Q_EMIT systemChanged();
+    if (!id.isEmpty())
+        ask({u"seen"_s, id}, [](bool, const QByteArray &, const QString &) {});
+}
+
+void Device::setAutomatic(const QString &mode)
+{
+    ask({u"automatic"_s, mode}, [this](bool worked, const QByteArray &, const QString &why) {
+        if (!worked)
+            Q_EMIT couldNot(why);
+        readSystem();
+    });
+}
+
+void Device::updateWithout()
+{
+    if (!m_knowsWhich)
+        return;
+    m_updateVersion = m_heldBack;
+    change(QStringList{u"install"_s, u"without"_s} + m_added);
+}
+
+void Device::tryAgain()
+{
+    ask({u"again"_s}, [this](bool worked, const QByteArray &, const QString &why) {
+        if (!worked)
+            Q_EMIT couldNot(why);
+        readSystem();
+    });
+}
+
 void Device::checkForUpdate()
 {
     setUpdate(u"checking"_s);
@@ -190,9 +267,11 @@ void Device::checkForUpdate()
     });
 }
 
-void Device::installUpdate()
+void Device::change(const QStringList &what)
 {
     m_updateDone = 0;
+    if (what.first() != u"install"_s)
+        m_updateVersion.clear();
     setUpdate(u"installing"_s);
     auto *process = new QProcess(this);
     connect(process, &QProcess::readyReadStandardOutput, this, [this, process] {
@@ -207,8 +286,9 @@ void Device::installUpdate()
     connect(process, &QProcess::finished, this, [this, process](int code) {
         setUpdate(code == 0 ? u"restart"_s : u"failed"_s, QString::fromUtf8(process->readAllStandardError()).trimmed());
         process->deleteLater();
+        readSystem();
     });
-    process->start(updater, {u"install"_s});
+    process->start(updater, what);
 }
 
 // --- The picture

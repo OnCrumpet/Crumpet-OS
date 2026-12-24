@@ -1,0 +1,55 @@
+#!/usr/bin/python3 -I
+"""crumpet-os-protect status        {"mode": "ask" | "open" | null}; null is not chosen yet
+crumpet-os-protect choose ask    ask for a PIN before the system is changed or erased
+crumpet-os-protect choose open   don't ask
+
+crumpet-os-protect lock-screen status | choose ask | choose open   the same for the lock screen
+crumpet-os-protect lock-screen check                               ends with 0 if it is the PIN
+
+The PIN is a line on standard input. If one was set before, that one comes first, on a line of
+its own. For whoever is signed in at the device. The first setup and the lock screen depend on this.
+"""
+import json, socket, sys
+
+what = sys.argv[1:]
+request = {"for": "system"}
+folder = "protection"
+if what[:1] == ["lock-screen"]:
+    what = what[1:]
+    request = {"for": "lock-screen"}
+    folder = "lock-screen"
+try:
+    with open(f"/var/lib/crumpet-os/{folder}/mode") as f:
+        now = f.read().strip()
+except FileNotFoundError:
+    now = None
+
+
+def line():
+    # PAM ends a password with a zero.
+    return sys.stdin.readline().strip("\0\r\n ")
+
+
+if what == ["status"]:
+    print(json.dumps({"mode": now}))
+    sys.exit()
+elif what == ["check"] and folder == "lock-screen":
+    request["check"] = line() or "nothing"
+elif len(what) == 2 and what[0] == "choose":
+    request["mode"] = what[1]
+    if now == "ask":
+        request["old"] = line()
+    if what[1] == "ask":
+        request["pin"] = line()
+else:
+    print(__doc__, file=sys.stderr)
+    sys.exit(2)
+try:
+    with socket.socket(socket.AF_UNIX) as s:
+        s.connect("/run/crumpet-os-protect")
+        s.sendall(json.dumps(request).encode() + b"\n")
+        answer = json.loads(s.makefile().readline())
+except (OSError, ValueError):
+    sys.exit("This can only be done by someone at the device.")
+if "error" in answer:
+    sys.exit(answer["error"])

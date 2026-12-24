@@ -68,6 +68,7 @@
  "It is needed to change the version.": "संस्करण बदलने के लिए यह ज़रूरी है।",
  "It is needed to erase everything.": "सब कुछ मिटाने के लिए यह ज़रूरी है।",
  "That is not the PIN.": "यह सही PIN नहीं है।",
+ "Too many wrong PINs. Try again in 1 minute.": "बहुत बार ग़लत PIN डाला गया। एक मिनट बाद फिर कोशिश करें।",
  "Too many wrong PINs. Try again in %1 minutes.": "बहुत बार ग़लत PIN डाला गया। %1 मिनट बाद फिर कोशिश करें।",
  "Forgot the PIN?": "PIN भूल गए?",
  "Erase without the PIN?": "PIN के बिना मिटाएँ?",

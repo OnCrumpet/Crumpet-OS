@@ -1,6 +1,6 @@
 #!/bin/bash
 # Ends when the home screen has come up and stayed up. Whoever starts this sets the time limit.
-shell() { pgrep -u crumpet -x "plasmashell|crumpet-home"; }
+shell() { pgrep -u crumpet -x "plasmashell|crumpet-home|crumpet-phone"; }
 while :; do
   first=$(shell) || { sleep 2; continue; }
   sleep 20

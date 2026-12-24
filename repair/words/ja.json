@@ -68,6 +68,7 @@
  "It is needed to change the version.": "バージョンの変更に必要です。",
  "It is needed to erase everything.": "すべて消去するために必要です。",
  "That is not the PIN.": "PINが違います。",
+ "Too many wrong PINs. Try again in 1 minute.": "PINの間違いが多すぎます。1分後にもう一度お試しください。",
  "Too many wrong PINs. Try again in %1 minutes.": "PINの間違いが多すぎます。%1分後にもう一度お試しください。",
  "Forgot the PIN?": "PINを忘れた場合",
  "Erase without the PIN?": "PINなしで消去しますか？",

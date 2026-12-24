@@ -68,6 +68,7 @@
  "It is needed to change the version.": "هو مطلوب لتغيير النسخة.",
  "It is needed to erase everything.": "هو مطلوب لمحو كل شيء.",
  "That is not the PIN.": "هذا ليس رمز PIN الصحيح.",
+ "Too many wrong PINs. Try again in 1 minute.": "رموز PIN خاطئة كثيرة. حاول مجددًا بعد دقيقة.",
  "Too many wrong PINs. Try again in %1 minutes.": "رموز PIN خاطئة كثيرة. حاول مجددًا بعد %1 دقيقة.",
  "Forgot the PIN?": "نسيت رمز PIN؟",
  "Erase without the PIN?": "المحو من دون رمز PIN؟",

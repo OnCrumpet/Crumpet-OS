@@ -1,0 +1,2 @@
+# Checks the PIN and keeps it (docs/UPDATES.md, "Asking for a PIN").
+enable crumpet-os-protect.socket

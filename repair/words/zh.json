@@ -68,6 +68,7 @@
  "It is needed to change the version.": "更换版本需要它。",
  "It is needed to erase everything.": "清除全部内容需要它。",
  "That is not the PIN.": "PIN 不正确。",
+ "Too many wrong PINs. Try again in 1 minute.": "PIN 错误次数太多。请在 1 分钟后重试。",
  "Too many wrong PINs. Try again in %1 minutes.": "PIN 错误次数太多。请在 %1 分钟后重试。",
  "Forgot the PIN?": "忘记了 PIN？",
  "Erase without the PIN?": "不用 PIN 清除吗？",

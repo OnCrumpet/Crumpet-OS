@@ -68,6 +68,7 @@
  "It is needed to change the version.": "버전을 바꾸려면 필요합니다.",
  "It is needed to erase everything.": "모두 지우려면 필요합니다.",
  "That is not the PIN.": "PIN이 맞지 않습니다.",
+ "Too many wrong PINs. Try again in 1 minute.": "PIN을 너무 많이 틀렸습니다. 1분 후에 다시 시도하세요.",
  "Too many wrong PINs. Try again in %1 minutes.": "PIN을 너무 많이 틀렸습니다. %1분 후에 다시 시도하세요.",
  "Forgot the PIN?": "PIN을 잊으셨나요?",
  "Erase without the PIN?": "PIN 없이 지울까요?",

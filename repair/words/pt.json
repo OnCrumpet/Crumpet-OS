@@ -68,6 +68,7 @@
  "It is needed to change the version.": "Ele é necessário para mudar de versão.",
  "It is needed to erase everything.": "Ele é necessário para apagar tudo.",
  "That is not the PIN.": "Esse não é o PIN.",
+ "Too many wrong PINs. Try again in 1 minute.": "Muitos PINs errados. Tente de novo em um minuto.",
  "Too many wrong PINs. Try again in %1 minutes.": "Muitos PINs errados. Tente de novo em %1 minutos.",
  "Forgot the PIN?": "Esqueceu o PIN?",
  "Erase without the PIN?": "Apagar sem o PIN?",

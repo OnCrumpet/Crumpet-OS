@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Crumpet's own home screen
+Comment=Try it: an early version. Its settings lead back here
+Exec=/usr/bin/crumpet-phone-switch crumpet
+Icon=io.github.oncrumpet.phone
+Categories=System;

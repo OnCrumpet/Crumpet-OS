@@ -68,6 +68,7 @@
  "It is needed to change the version.": "Он нужен, чтобы сменить версию.",
  "It is needed to erase everything.": "Он нужен, чтобы стереть всё.",
  "That is not the PIN.": "Это не тот PIN-код.",
+ "Too many wrong PINs. Try again in 1 minute.": "Слишком много неверных PIN-кодов. Повторите через минуту.",
  "Too many wrong PINs. Try again in %1 minutes.": "Слишком много неверных PIN-кодов. Повторите через %1 мин.",
  "Forgot the PIN?": "Забыли PIN-код?",
  "Erase without the PIN?": "Стереть без PIN-кода?",
