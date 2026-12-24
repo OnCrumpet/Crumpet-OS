@@ -77,6 +77,7 @@ Window {
         if (question) question.no()
         else if (all) { all = false; start() }
         else if (page !== "language") go(-1)
+        else offer.back()
     }
 
     readonly property string heading: {
@@ -138,6 +139,8 @@ Window {
         // Plasma has colours of its own, and sets them in its settings.
         if (setup.edition === "tv")
             list.push({ kind: "switch", label: qsTr("High contrast"), sign: "contrast", about: qsTr("White on black, with a line around what can be chosen."), value: device.contrast, run: () => device.contrast = !device.contrast })
+        if (window.canRead)
+            list.push({ kind: "switch", label: qsTr("Read the screen aloud"), sign: "sound", about: setup.edition === "tv" ? qsTr("Here and in the quick menu. Apps have to do it themselves.") : qsTr("With the screen reader Orca, also in apps."), value: aloud.on, run: () => aloud.on = !aloud.on })
         return list
     }
     function deviceLines() {
@@ -239,6 +242,26 @@ Window {
         onBack: window.back()
     }
     FirstRemote { id: remote; on: window.page === "language" && setup.edition === "tv" }
+    // A phone has nothing yet that goes on reading after the setup.
+    readonly property bool canRead: aloud.able && setup.edition !== "phone"
+    Offer {
+        id: offer
+        on: window.page === "language" && window.canRead
+        touched: remote.touched
+        languages: [...setup.languages.filter(one => one.id === "en"), ...setup.languages.filter(one => one.id !== "en")]
+        before: one => remote.helping ? one.help : ""
+        onWanted: {
+            const here = setup.languages[Math.max(0, lines.currentIndex)]
+            reader.first = here.title + ".\n" + here.how
+            aloud.on = !aloud.on
+        }
+    }
+    Reader {
+        id: reader
+        window: window.canRead ? window : null
+        // Each language's name by a voice of its own.
+        language: window.page === "language" ? setup.languages[Math.max(0, lines.currentIndex)].id : setup.language
+    }
     Connections {
         target: pads
         function onHomeButton(down) { remote.touched = true; practice.homeButton(down) }
@@ -249,6 +272,8 @@ Window {
 
     Item {
         id: everything
+        // The first page is in the language that the remote is on, and so is what says how it works.
+        readonly property var spokenTitle: window.page === "language" ? [] : [window.heading, window.about, window.trouble]
         anchors.fill: parent
         LayoutMirroring.enabled: setup.rightToLeft
         LayoutMirroring.childrenInherit: true
@@ -278,6 +303,7 @@ Window {
             Words { width: parent.width; text: window.heading; wrapMode: Text.Wrap; font { pixelSize: 56 * Look.u / (window.upright ? Math.sqrt(device.size) : 1); weight: Font.Bold } }
             Words { width: parent.width; visible: text !== ""; text: window.about; color: Look.dim; wrapMode: Text.Wrap; font.pixelSize: 28 * Look.u }
             Words { width: parent.width; visible: text !== ""; text: window.trouble; color: Look.bad; wrapMode: Text.Wrap; font.pixelSize: 26 * Look.u }
+            Words { width: parent.width; visible: offer.talking; text: qsTr("Press any button to silence the voice."); color: Look.accent; wrapMode: Text.Wrap; font.pixelSize: 28 * Look.u }
         }
         // Only needed by touch and mouse. A remote and a keyboard have a key for it.
         Rectangle {
@@ -317,8 +343,13 @@ Window {
 
     Item {
         id: ears
-        Keys.onPressed: event => { remote.touched = true; event.accepted = practice.keyDown(event, press_.isBack(event.key)) }
-        Keys.onReleased: event => event.accepted = practice.keyUp(event, press_.isBack(event.key))
+        Keys.onPressed: event => {
+            const silenced = offer.pressed(event.key)
+            remote.touched = true
+            if (silenced && press_.isBack(event.key) && !event.isAutoRepeat) offer.back()
+            event.accepted = silenced || practice.keyDown(event, press_.isBack(event.key))
+        }
+        Keys.onReleased: event => event.accepted = offer.released(event.key) || practice.keyUp(event, press_.isBack(event.key))
     }
     // A mouse or a finger is someone there as well.
     HoverHandler {

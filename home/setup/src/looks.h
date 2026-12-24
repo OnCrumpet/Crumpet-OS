@@ -13,12 +13,15 @@ class Looks : public QObject
     Q_PROPERTY(bool calm MEMBER m_calm CONSTANT)
     /// Whether Crumpet's own home screen follows. Plasma Bigscreen's letters have one size, and it
     /// lacks the keys that the last page tells about.
-    Q_PROPERTY(bool ownHome MEMBER m_ownHome CONSTANT)
+    Q_PROPERTY(bool ownHome MEMBER m_ownHome NOTIFY changed)
 public:
     /// For "tv", "phone" or "desk".
     explicit Looks(const QString &edition, QObject *parent = nullptr);
     void setSize(qreal size);
     void setContrast(bool contrast);
+    /// What comes after the setup reads the screen aloud as well: on a TV, Crumpet's own home screen
+    /// is the only one that does. On a computer Plasma starts Orca, as from its own settings.
+    Q_INVOKABLE void readAloud(bool on);
 Q_SIGNALS:
     void changed();
 

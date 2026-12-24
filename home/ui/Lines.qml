@@ -24,6 +24,19 @@ ListView {
     property string stayLabel: ""
     onStayChanged: stayLabel = list[stay] ? list[stay].label : ""
 
+    /// For Reader.qml. What only tells something is never chosen, so the line next to it brings it along.
+    readonly property var spoken: {
+        const line = list[currentIndex]
+        if (!line || !stops(line)) return []
+        const tells = one => [one.label, one.about, one.kind === "head" ? "" : one.says]
+        const all = some => [].concat(...some.map(tells))
+        let from = currentIndex, to = currentIndex + 1
+        while (from > 0 && !stops(list[from - 1])) from--
+        if (!list.slice(to).some(stops)) to = list.length
+        const state = line.kind === "slider" ? line.says || Math.round(line.value) + "%"
+            : line.kind === "switch" ? line.value ? qsTr("Switched on") : qsTr("Switched off") : line.kind === "choice" && line.value ? qsTr("Chosen") : ""
+        return [line.label, state, ...(line.kind === "slider" ? [line.about] : tells(line).slice(1)), ...all(list.slice(from, currentIndex)), ...all(list.slice(currentIndex + 1, to))]
+    }
     function stops(line) { return line && line.kind !== "head" && line.kind !== "says" }
     function toFirst() {
         const first = list.findIndex(stops)

@@ -72,6 +72,9 @@ Window {
         id: body
         anchors.fill: parent
         focus: true
+        // What is on it has to be said to be chosen without seeing. The digits typed are not said again.
+        readonly property var spoken: { const key = page.pad[page.at]; return [key === "check" ? qsTr("OK") : key === "delete" ? qsTr("Delete") : key] }
+        readonly property var spokenTitle: [page.heading, page.text, tells.text, page.typed ? qsTr("%1 typed").arg(page.typed.length) : ""]
         Keys.onPressed: event => {
             event.accepted = true
             alone.restart()
@@ -117,6 +120,7 @@ Window {
             }
             // Always as high, so that nothing jumps when there is something else to say.
             Words {
+                id: tells
                 width: parent.width; height: 136 * Look.u
                 text: page.checking ? qsTr("Checking") : page.late ? qsTr("That took too long, so nothing was changed. Go back and start it again.") : page.trouble || qsTr("Back leaves everything as it is.")
                 color: page.late || page.trouble && !page.checking ? Look.bad : Look.dim

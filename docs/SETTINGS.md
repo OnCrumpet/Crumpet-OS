@@ -54,6 +54,8 @@ pressed a key for 15 seconds on the first page, the page says how to pair one, i
 the other, and connects the first remote or controller that is ready to pair. It never does that with
 keyboards, and stops for good at the first press.
 
+It can [read itself aloud](READING-ALOUD.md), and says so when nobody presses anything.
+
 The last page is also a place to practise: Home and holding Home can be tried there, and each says
 that it was heard. OK goes on at any time.
 

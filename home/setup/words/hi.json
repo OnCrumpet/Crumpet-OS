@@ -86,5 +86,20 @@
  "Is your remote not paired yet? Hold its pairing button until a light blinks.": "क्या आपका रिमोट अभी पेयर नहीं हुआ है? उसका पेयरिंग बटन तब तक दबाए रखें जब तक बत्ती न झपके।",
  "Try these buttons now, or press OK to start.": "ये बटन अभी आज़माएँ, या शुरू करने के लिए OK दबाएँ।",
  "That works": "काम कर रहा है",
- "On the TV’s own remote, hold Back instead.": "टीवी के अपने रिमोट पर इसकी जगह वापस बटन दबाए रखें।"
+ "On the TV’s own remote, hold Back instead.": "टीवी के अपने रिमोट पर इसकी जगह वापस बटन दबाए रखें।",
+ "Switched on": "चालू",
+ "Switched off": "बंद",
+ "Chosen": "चुना हुआ",
+ "Delete": "मिटाएँ",
+ "Capital letters": "बड़े अक्षर",
+ "Letters": "अक्षर",
+ "Signs": "चिह्न",
+ "%1 typed": "%1 टाइप किए",
+ "Read the screen aloud": "स्क्रीन को बोलकर पढ़ें",
+ "Here and in the quick menu. Apps have to do it themselves.": "यहाँ और क्विक मेन्यू में। ऐप्स को यह ख़ुद करना होता है।",
+ "With the screen reader Orca, also in apps.": "स्क्रीन रीडर Orca के साथ, ऐप्स में भी।",
+ "To hear what is on the screen, press Back three times.": "स्क्रीन पर क्या है यह सुनने के लिए, वापस बटन तीन बार दबाएँ।",
+ "To hear what is on the screen, press Escape three times.": "स्क्रीन पर क्या है यह सुनने के लिए, एस्केप बटन तीन बार दबाएँ।",
+ "Up and down move, OK or Enter chooses.": "ऊपर और नीचे से आगे बढ़ें, ओके या एंटर से चुनें।",
+ "Press any button to silence the voice.": "आवाज़ बंद करने के लिए कोई भी बटन दबाएँ।"
 }

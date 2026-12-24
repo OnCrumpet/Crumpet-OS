@@ -23,12 +23,12 @@ target_link_libraries(decide PUBLIC Qt6::Core)
 add_library(choose STATIC setup/src/choose.cpp setup/src/things.cpp)
 target_link_libraries(choose PUBLIC Qt6::Core PRIVATE ICU::i18n ICU::uc)
 
-add_executable(crumpet-setup setup/src/main.cpp setup/src/looks.cpp setup/src/setup.cpp src/network.cpp src/bluetooth.cpp src/pads.cpp src/pictures.cpp)
+add_executable(crumpet-setup setup/src/main.cpp setup/src/looks.cpp setup/src/setup.cpp src/aloud.cpp src/network.cpp src/bluetooth.cpp src/pads.cpp src/pictures.cpp)
 target_compile_definitions(crumpet-setup PRIVATE SHARE_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home")
 target_link_libraries(crumpet-setup PRIVATE choose decide Qt6::Quick Qt6::DBus Qt6::Svg KF6::ConfigCore KF6::NetworkManagerQt KF6::BluezQt)
 
 enable_testing()
-add_executable(decide-test tests/decide.cpp)
+add_executable(decide-test tests/decide.cpp src/aloud.cpp)
 target_link_libraries(decide-test PRIVATE decide Qt6::Test)
 add_test(NAME decide COMMAND decide-test)
 add_executable(setup-test setup/src/test.cpp)
@@ -37,14 +37,14 @@ target_link_libraries(setup-test PRIVATE choose Qt6::Test)
 add_test(NAME setup COMMAND setup-test)
 add_executable(buttons-test setup/tests/main.cpp)
 target_compile_definitions(buttons-test PRIVATE QUICK_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/setup/tests")
-target_link_libraries(buttons-test PRIVATE Qt6::QuickTest)
+target_link_libraries(buttons-test PRIVATE Qt6::Quick Qt6::QuickTest)
 add_test(NAME buttons COMMAND buttons-test)
 set_tests_properties(buttons PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 install(TARGETS crumpet-setup RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 # Plain files on purpose, not built into the program: whoever wants to change them can.
 install(DIRECTORY ui DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)
-install(FILES setup/Setup.qml setup/Practice.qml setup/FirstRemote.qml DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/setup)
+install(FILES setup/Setup.qml setup/Practice.qml setup/FirstRemote.qml setup/Offer.qml DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/setup)
 install(DIRECTORY setup/words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/setup)
 install(PROGRAMS setup/start DESTINATION lib/crumpet-setup)
 
@@ -65,7 +65,7 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(PULSE REQUIRED IMPORTED_TARGET libpulse libpulse-mainloop-glib)
 
 add_executable(crumpet-home
-    src/main.cpp src/agent.cpp src/apps.cpp src/windows.cpp src/keys.cpp src/pads.cpp src/sound.cpp
+    src/main.cpp src/agent.cpp src/aloud.cpp src/apps.cpp src/windows.cpp src/keys.cpp src/pads.cpp src/sound.cpp
     src/network.cpp src/device.cpp src/notices.cpp src/pictures.cpp src/tv.cpp src/bluetooth.cpp src/family.cpp
     src/playing.cpp src/batteries.cpp src/clicks.cpp setup/src/setup.cpp)
 target_compile_definitions(crumpet-home PRIVATE UI_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home/ui")

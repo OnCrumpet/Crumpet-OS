@@ -45,6 +45,8 @@ whole row in Settings > Home screen. The list is `starters` in `ui/HomePage.qml`
 is shown in Crumpet Market, and nothing is added without the person. It has its own picture where
 Flatpak already keeps one on this device, and a drawing where not. Nothing is fetched for that.
 
+Settings > Picture has a voice that reads the screen aloud: [how it works](../docs/READING-ALOUD.md).
+
 A small script for KWin, `session/kwin-script`, makes the window of any app fill the screen and puts
 its questions in the middle. It is only used while Crumpet's own home screen is.
 

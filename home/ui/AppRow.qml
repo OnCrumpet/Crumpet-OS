@@ -4,6 +4,7 @@ import QtQuick
 FocusScope {
     id: row
     property string title
+    readonly property string spokenTitle: title
     property var list: []
     property bool window: false
     property string moving: ""

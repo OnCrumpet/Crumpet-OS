@@ -65,8 +65,12 @@ Setup::Setup(const QString &folder, const QStringList &moreWords, QObject *paren
         const QString said = words.translate(nullptr, title, nullptr, 0);
         const char *help = "Is your remote not paired yet? Hold its pairing button until a light blinks.";
         const QString helps = words.translate(nullptr, help, nullptr, 0);
+        const char *offer = m_edition == "desk"_L1 ? "To hear what is on the screen, press Escape three times." : "To hear what is on the screen, press Back three times.";
+        const QString offers = words.translate(nullptr, offer, nullptr, 0);
+        const char *how = "Up and down move, OK or Enter chooses.";
+        const QString hows = words.translate(nullptr, how, nullptr, 0);
         m_languages << QVariantMap{{u"id"_s, QLatin1String(id)}, {u"name"_s, QString::fromUtf8(name)}, {u"title"_s, said.isEmpty() ? QLatin1String(title) : said},
-                                   {u"help"_s, helps.isEmpty() ? QLatin1String(help) : helps}};
+                                   {u"help"_s, helps.isEmpty() ? QLatin1String(help) : helps}, {u"offer"_s, offers.isEmpty() ? QLatin1String(offer) : offers}, {u"how"_s, hows.isEmpty() ? QLatin1String(how) : hows}};
     }
 }
 

@@ -13,6 +13,7 @@ FocusScope {
     height: size + 64 * Look.u
     Accessible.role: Accessible.Button
     Accessible.name: label
+    readonly property var spoken: [label]
     Press { id: press; onPressed: button.pressed() }
     Keys.onPressed: event => press.keyDown(event)
     TapHandler { onTapped: { button.forceActiveFocus(); button.pressed() } }

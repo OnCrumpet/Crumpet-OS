@@ -1,3 +1,4 @@
+#include "../src/aloud.h"
 #include "../src/cec.h"
 #include "../src/decide.h"
 #include <QTest>
@@ -8,6 +9,14 @@ class DecideTest : public QObject
     Q_OBJECT
     const QString market = "io.github.oncrumpet.market", browser = "io.github.oncrumpet.browser";
 private Q_SLOTS:
+    void theVoiceHasNamesOfItsOwn()
+    {
+        QCOMPARE(Aloud::voice("de_AT"), "de");
+        QCOMPARE(Aloud::voice("en"), "en-us");
+        QCOMPARE(Aloud::voice("zh_CN"), "cmn");
+        QVERIFY(Aloud::speaks("pt_BR"));
+        QVERIFY(!Aloud::speaks("ja_JP"));
+    }
     void whatCameWithTheSystemIsATool()
     {
         const auto place = [](const App &app, QStringList home = {}, QStringList removed = {}) { return placeOf(app, home, removed); };

@@ -259,6 +259,7 @@ FocusScope {
         Behavior on color { ColorAnimation { duration: Look.quick } }
         Accessible.role: Accessible.Button
         Accessible.name: device.news.title || ""
+        readonly property var spoken: [device.news.title]
         onActiveFocusChanged: if (activeFocus) page.at = "news"
         Press { id: read; onPressed: page.explain(device.news) }
         Keys.onPressed: event => read.keyDown(event)

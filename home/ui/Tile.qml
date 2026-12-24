@@ -21,6 +21,7 @@ FocusScope {
     Accessible.role: Accessible.Button
     Accessible.name: app.name || ""
     Accessible.focused: chosen
+    readonly property var spoken: [app.name, running && !window ? qsTr("Open now") : "", window && app.title !== app.name ? app.title : "", app.about]
 
     Item {
         anchors.fill: parent

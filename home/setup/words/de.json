@@ -86,5 +86,20 @@
  "Is your remote not paired yet? Hold its pairing button until a light blinks.": "Ist deine Fernbedienung noch nicht gekoppelt? Halte ihre Kopplungstaste, bis ein Licht blinkt.",
  "Try these buttons now, or press OK to start.": "Probier diese Tasten jetzt aus oder starte mit OK.",
  "That works": "Klappt",
- "On the TV’s own remote, hold Back instead.": "Auf der Fernbedienung des Fernsehers stattdessen Zurück halten."
+ "On the TV’s own remote, hold Back instead.": "Auf der Fernbedienung des Fernsehers stattdessen Zurück halten.",
+ "Switched on": "Ein",
+ "Switched off": "Aus",
+ "Chosen": "Gewählt",
+ "Delete": "Löschen",
+ "Capital letters": "Großbuchstaben",
+ "Letters": "Buchstaben",
+ "Signs": "Zeichen",
+ "%1 typed": "%1 eingegeben",
+ "Read the screen aloud": "Bildschirm vorlesen",
+ "Here and in the quick menu. Apps have to do it themselves.": "Hier und im Schnellmenü. Apps müssen es selbst können.",
+ "With the screen reader Orca, also in apps.": "Mit dem Bildschirmleser Orca, auch in Apps.",
+ "To hear what is on the screen, press Back three times.": "Um zu hören, was auf dem Bildschirm steht, drücke dreimal Zurück.",
+ "To hear what is on the screen, press Escape three times.": "Um zu hören, was auf dem Bildschirm steht, drücke dreimal Escape.",
+ "Up and down move, OK or Enter chooses.": "Mit Hoch und Runter wechselst du, mit OK oder Enter wählst du.",
+ "Press any button to silence the voice.": "Drück eine beliebige Taste, damit die Stimme schweigt."
 }

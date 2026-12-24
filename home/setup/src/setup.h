@@ -24,7 +24,8 @@ private:
 class Setup : public QObject
 {
     Q_OBJECT
-    /// { id, name, title, help }, all but the first in that language. `help` is for a first remote.
+    /// { id, name, title, help, offer }, all but the first in that language. `help` is for a first remote,
+    /// `offer` and `how` for who cannot see the screen.
     Q_PROPERTY(QVariantList languages MEMBER m_languages CONSTANT)
     Q_PROPERTY(QString language MEMBER m_language NOTIFY changed)
     Q_PROPERTY(QString country MEMBER m_country NOTIFY changed)
