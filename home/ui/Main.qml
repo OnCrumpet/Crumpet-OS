@@ -312,16 +312,12 @@ Window {
         target: agent
         function onAsked(title, text, trouble) {
             // One question at a time. This one was not asked by who is typing.
-            if (window.asking) { Qt.callLater(agent.cancel); onAlsoAsked(title); return }
+            if (window.asking) { Qt.callLater(agent.cancel); return }
             menu.hide()
             keys.resting = false
             pinPage.ask({ title: title, text: text, trouble: trouble, does: pin => agent.answer(pin), leaves: () => agent.cancel() })
         }
-        function onAlsoAsked(title) {
-            const why = qsTr("Something else needed the PIN at the same time and was refused: %1").arg(title)
-            if (pinPage.checking) window.say(why)
-            else pinPage.trouble = why
-        }
+        function onRefused(why) { if (pinPage.open && !pinPage.checking) pinPage.trouble = why; else window.say(why) }
         function onEnded() { if (!window.asking) pinPage.over() }
         function onCouldNot(message) { notes.say({ icon: "dialog-warning", title: qsTr("That needs a password, which this device does not have"), text: message }) }
     }

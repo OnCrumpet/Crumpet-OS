@@ -22,16 +22,19 @@ public:
 Q_SIGNALS:
     /// `title` and `text` say what for. `trouble` says why it asks again.
     void asked(const QString &title, const QString &text, const QString &trouble);
-    /// Something else asked while there was a question already, and was refused.
-    void alsoAsked(const QString &title);
+    /// Something was refused without asking: another question was there, or it cannot be shown what
+    /// it is. After asked(), if it came while that was on its way.
+    void refused(const QString &why);
     void ended();
     /// It needs a password, which nobody has here.
     void couldNot(const QString &message);
 private:
     void begin();
     void end();
+    void refuse(const QString &why);
     question::Question m_question;
-    QString m_cookie, m_trouble;
+    QString m_cookie, m_trouble, m_refused;
+    bool m_shown = false;
     PolkitQt1::Identity m_owner;
     PolkitQt1::Agent::AsyncResult *m_result = nullptr;
     QPointer<PolkitQt1::Agent::Session> m_session;

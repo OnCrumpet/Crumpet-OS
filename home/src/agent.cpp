@@ -4,6 +4,7 @@
 #include <QRegularExpression>
 #include <polkitqt1-details.h>
 #include <polkitqt1-subject.h>
+#include <utility>
 
 using namespace Qt::StringLiterals;
 
@@ -25,11 +26,13 @@ void Agent::initiateAuthentication(const QString &action, const QString &message
     const QString unit = details.keys().contains(u"unit"_s) ? details.lookup(u"unit"_s) : service.match(message).captured();
     const auto question = question::of(action, message, unit);
     // One question at a time, and only one that can be answered.
-    if (m_result || !owner.isValid()) {
+    if (m_result || !owner.isValid() || question.title.isEmpty()) {
         if (!owner.isValid())
             Q_EMIT couldNot(message);
+        else if (question.title.isEmpty())
+            refuse(tr("Something asked to change the system and did not say clearly what. It was refused."));
         else
-            Q_EMIT alsoAsked(question.title);
+            refuse(tr("Something else needed the PIN at the same time and was refused: %1").arg(question.title));
         result->setError(u"Not asked"_s);
         result->setCompleted();
         return;
@@ -39,14 +42,29 @@ void Agent::initiateAuthentication(const QString &action, const QString &message
     m_owner = owner;
     m_result = result;
     m_trouble.clear();
+    m_shown = false;
     begin();
+}
+
+void Agent::refuse(const QString &why)
+{
+    // The question that is about to be shown would wipe it away.
+    if (m_result && !m_shown)
+        m_refused = why;
+    else
+        Q_EMIT refused(why);
 }
 
 void Agent::begin()
 {
     using PolkitQt1::Agent::Session;
     m_session = new Session(m_owner, m_cookie, nullptr, this);
-    connect(m_session, &Session::request, this, [this] { Q_EMIT asked(m_question.title, m_question.text, m_trouble); });
+    connect(m_session, &Session::request, this, [this] {
+        Q_EMIT asked(m_question.title, m_question.text, m_trouble);
+        m_shown = true;
+        if (const QString why = std::exchange(m_refused, {}); !why.isEmpty())
+            Q_EMIT refused(why);
+    });
     const auto says = [this](const QString &text) { m_trouble = text.trimmed(); };
     connect(m_session, &Session::showError, this, says);
     connect(m_session, &Session::showInfo, this, says);
@@ -91,4 +109,6 @@ void Agent::end()
     m_result->setCompleted();
     m_result = nullptr;
     Q_EMIT ended();
+    if (const QString why = std::exchange(m_refused, {}); !why.isEmpty())
+        Q_EMIT refused(why);
 }

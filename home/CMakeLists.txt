@@ -36,6 +36,7 @@ target_compile_definitions(news-test PRIVATE UPDATER="${CMAKE_CURRENT_SOURCE_DIR
 target_link_libraries(news-test PRIVATE decide Qt6::Test)
 add_test(NAME news COMMAND news-test)
 add_executable(question-test tests/question.cpp)
+target_compile_definitions(question-test PRIVATE SERVICE="${CMAKE_CURRENT_SOURCE_DIR}/../mkosi.extra/usr/lib/systemd/system/crumpet-os-change@.service")
 target_link_libraries(question-test PRIVATE decide Qt6::Test)
 add_test(NAME question COMMAND question-test)
 add_executable(setup-test setup/src/test.cpp)

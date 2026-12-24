@@ -41,7 +41,6 @@
  "To update it or take it off this device.": "Para actualizarla o quitarla de este dispositivo.",
  "Erase this device?": "¿Borrar este dispositivo?",
  "Go back to the version before?": "¿Volver a la versión anterior?",
- "Change the system?": "¿Cambiar el sistema?",
  "This needs the PIN that guards the system.": "Hace falta el PIN que protege el sistema.",
  "That needs a password, which this device does not have": "Hace falta una contraseña que este dispositivo no tiene",
  "%1 did not open": "%1 no se ha abierto",
@@ -320,7 +319,7 @@
  "Go back to the tested system?": "¿Volver al sistema probado?",
  "Turn automatic updates off?": "¿Desactivar las actualizaciones automáticas?",
  "Try the version with changes again?": "¿Probar otra vez la versión con cambios?",
- "It cannot be shown what this would change. Only go on if you have just asked for it.": "No se puede mostrar qué cambiaría. Continúe solo si acaba de pedirlo.",
+ "Something asked to change the system and did not say clearly what. It was refused.": "Algo pidió cambiar el sistema sin decir con claridad qué. Se rechazó.",
  "%1 and %2 more": "%1 y %2 más",
  "Something else needed the PIN at the same time and was refused: %1": "Otra cosa necesitaba el PIN al mismo tiempo y se rechazó: %1"
 }

@@ -41,7 +41,6 @@
  "To update it or take it off this device.": "업데이트하거나 이 기기에서 삭제할 수 있습니다.",
  "Erase this device?": "이 기기를 지울까요?",
  "Go back to the version before?": "이전 버전으로 되돌릴까요?",
- "Change the system?": "시스템을 바꿀까요?",
  "This needs the PIN that guards the system.": "시스템을 보호하는 PIN이 필요합니다.",
  "That needs a password, which this device does not have": "이 작업에는 비밀번호가 필요하지만, 이 기기에는 비밀번호가 없습니다",
  "%1 did not open": "%1을(를) 열지 못했습니다",
@@ -320,7 +319,7 @@
  "Go back to the tested system?": "테스트된 시스템으로 돌아갈까요?",
  "Turn automatic updates off?": "자동 업데이트를 끌까요?",
  "Try the version with changes again?": "변경된 버전을 다시 시도할까요?",
- "It cannot be shown what this would change. Only go on if you have just asked for it.": "무엇이 변경되는지 표시할 수 없습니다. 방금 직접 요청한 경우에만 계속하세요.",
+ "Something asked to change the system and did not say clearly what. It was refused.": "무언가가 시스템 변경을 요청했지만 무엇을 바꾸는지 분명하지 않아 거부했습니다.",
  "%1 and %2 more": "%1 외 %2개",
  "Something else needed the PIN at the same time and was refused: %1": "동시에 다른 작업이 PIN을 요구하여 거부되었습니다: %1"
 }

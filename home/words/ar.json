@@ -41,7 +41,6 @@
  "To update it or take it off this device.": "لتحديثه أو إزالته من هذا الجهاز.",
  "Erase this device?": "هل تريد محو هذا الجهاز؟",
  "Go back to the version before?": "هل تريد الرجوع إلى الإصدار السابق؟",
- "Change the system?": "هل تريد تغيير النظام؟",
  "This needs the PIN that guards the system.": "يحتاج هذا إلى رمز PIN الذي يحمي النظام.",
  "That needs a password, which this device does not have": "يحتاج ذلك إلى كلمة مرور لا توجد على هذا الجهاز",
  "%1 did not open": "تعذّر فتح %1",
@@ -320,7 +319,7 @@
  "Go back to the tested system?": "هل تريد العودة إلى النظام المختبَر؟",
  "Turn automatic updates off?": "هل تريد إيقاف التحديثات التلقائية؟",
  "Try the version with changes again?": "هل تريد تجربة النسخة المعدَّلة مرة أخرى؟",
- "It cannot be shown what this would change. Only go on if you have just asked for it.": "لا يمكن عرض ما سيغيّره هذا. لا تتابع إلا إذا كنت قد طلبته للتو.",
+ "Something asked to change the system and did not say clearly what. It was refused.": "طلب شيء ما تغيير النظام ولم يوضّح ما الذي سيتغيّر، فرُفض.",
  "%1 and %2 more": "%1 و%2 غيرها",
  "Something else needed the PIN at the same time and was refused: %1": "طلب شيء آخر رمز PIN في الوقت نفسه ورُفض: %1"
 }

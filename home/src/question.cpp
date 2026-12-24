@@ -73,7 +73,7 @@ question::Question question::of(const QString &action, const QString &message, c
         return {tr("Go back to the tested system?"), pin};
     const QString title = verb == "add"_L1 ? tr("Add %1 to the system?") : verb == "remove"_L1 ? tr("Take %1 off the system?") : verb == "without"_L1 ? tr("Update without %1?") : QString();
     if (title.isEmpty() || what.isEmpty())
-        return {tr("Change the system?"), tr("It cannot be shown what this would change. Only go on if you have just asked for it.")};
+        return {};
     const QString all = what.join(u", "_s), some = names(what);
     return {title.arg(some), some == all ? pin : cut(all, atLength)};
 }

@@ -29,6 +29,8 @@ Window {
     property int at: 4                 // the key the remote is on: first the 5, in the middle
     readonly property var pad: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "delete", "0", "check"]
     readonly property int least: 4
+    // It names packages, and how many more there are must not be cut off, however large the letters.
+    readonly property bool longer: heading.length > 40
 
     /// { title, text, trouble, does(pin), leaves() }. It stays until done() or the next ask().
     function ask(what) {
@@ -96,9 +98,9 @@ Window {
             id: words
             anchors { left: parent.left; leftMargin: Look.side; right: pad.left; rightMargin: Look.side; verticalCenter: parent.verticalCenter }
             spacing: 24 * Look.u
-            Sign { name: "lock"; size: 64 * Look.u; colour: Look.accent }
-            Words { width: parent.width; text: page.heading; wrapMode: Text.Wrap; maximumLineCount: 3; font { pixelSize: 54 * Look.u; weight: Font.Bold } }
-            Words { width: parent.width; text: page.text; color: Look.dim; wrapMode: Text.Wrap; maximumLineCount: 5; font.pixelSize: 28 * Look.u }
+            Sign { visible: !page.longer; name: "lock"; size: 64 * Look.u; colour: Look.accent }
+            Words { width: parent.width; text: page.heading; wrapMode: Text.Wrap; maximumLineCount: 7; font { pixelSize: (page.longer ? 36 : 54) * Look.u; weight: Font.Bold } }
+            Words { width: parent.width; text: page.text; color: Look.dim; wrapMode: Text.Wrap; maximumLineCount: page.longer ? 3 : 5; font.pixelSize: 28 * Look.u }
             Item {
                 width: parent.width; height: 40 * Look.u
                 Row {

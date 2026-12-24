@@ -74,10 +74,11 @@ check "the PIN can be taken away" pin '2580\n' lock-screen choose open
 # The other PIN, before the system is changed. Whoever asks waits for as long as the question is
 # there, but only the picture shows what it says. Nobody answers, so it stays until the end.
 check "a PIN for changes can be chosen" pin '2580\n' choose ask
+echo "CHECK shot own-before-question"; sleep 8
 as_user --unit=try-change crumpet-os-update remove htop
 sleep $((6 * slower))
 echo "CHECK shot own-question"; sleep 8
-echo "CHECK differ own-market own-question"
+echo "CHECK differ own-before-question own-question"
 check "the question is there" systemctl --machine=crumpet@.host --user is-active try-change
 systemctl --machine=crumpet@.host --user stop try-change
 check "it can be switched off again" pin '2580\n' choose open

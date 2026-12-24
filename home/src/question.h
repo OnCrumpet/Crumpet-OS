@@ -6,11 +6,11 @@
 namespace question {
 
 struct Question {
-    QString title, text;
+    QString title, text; ///< No title: it cannot be shown, so nobody should be asked.
 };
 
 /// `unit` is the service that is to be started, by the name that systemd gives it. The names of
-/// packages in it come from whoever asks, so what the updater would refuse is not shown.
+/// packages in it come from whoever asks, and only what is a name for the updater too is shown.
 Question of(const QString &action, const QString &message, const QString &unit);
 
 }

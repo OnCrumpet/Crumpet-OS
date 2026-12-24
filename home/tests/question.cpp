@@ -1,4 +1,5 @@
 #include "../src/question.h"
+#include <QFile>
 #include <QTest>
 
 class QuestionTest : public QObject
@@ -8,7 +9,6 @@ class QuestionTest : public QObject
     {
         return question::of("org.freedesktop.systemd1.manage-units", "Authentication is required", "crumpet-os-change@" + escaped + ".service");
     }
-    const QString unknown = "Change the system?";
 private Q_SLOTS:
     void itSaysWhatIsChanged()
     {
@@ -32,14 +32,20 @@ private Q_SLOTS:
     {
         QTest::addColumn<QString>("instance");
         for (const char *one : {"", "add", "install", "install\\x20tested\\x20htop", "other\\x20htop", "add\\x20\\x2dSyu", "add\\x20-tmp-evil", "add\\x20Htop",
-                                "add\\x20htop\\xe2\\x80\\xae", "add\\x20\\x3cb\\x3ehtop", "add\\x20htop\\x00x", "add\\x20htop\\x25", "add\\x20ht\\x"})
+                                "add\\x20htop\\xe2\\x80\\xae", "add\\x20\\x3cb\\x3ehtop", "add\\x20htop\\x00x", "add\\x20htop\\x25", "add\\x20htop\\x24\\x7bX\\x7d", "add\\x20ht\\x"})
             QTest::newRow(one) << one;
     }
     void whatCannotBeReadIsNotShown()
     {
         QFETCH(QString, instance);
-        QCOMPARE(change(instance).title, unknown);
-        QVERIFY(change(instance).text.contains("cannot be shown"));
+        QCOMPARE(change(instance).title, QString());
+    }
+    // Or "htop${X}" would be refused here and be htop for the updater.
+    void systemdPutsNothingInItsPlace()
+    {
+        QFile service(SERVICE);
+        QVERIFY(service.open(QIODevice::ReadOnly));
+        QVERIFY(service.readAll().contains("\nExecStart=:/usr/lib/crumpet-os/updater change %I\n"));
     }
     void aLongListSaysThatThereIsMore()
     {

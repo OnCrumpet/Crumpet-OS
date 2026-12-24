@@ -41,7 +41,6 @@
  "To update it or take it off this device.": "इसे अपडेट करने या इस डिवाइस से हटाने के लिए।",
  "Erase this device?": "इस डिवाइस को मिटाएँ?",
  "Go back to the version before?": "पिछले वर्शन पर लौटें?",
- "Change the system?": "सिस्टम बदलें?",
  "This needs the PIN that guards the system.": "इसके लिए सिस्टम की सुरक्षा वाला PIN चाहिए।",
  "That needs a password, which this device does not have": "इसके लिए पासवर्ड चाहिए, जो इस डिवाइस पर है ही नहीं",
  "%1 did not open": "%1 नहीं खुला",
@@ -320,7 +319,7 @@
  "Go back to the tested system?": "जाँचे गए सिस्टम पर वापस जाएँ?",
  "Turn automatic updates off?": "अपने-आप होने वाले अपडेट बंद करें?",
  "Try the version with changes again?": "बदलावों वाला संस्करण फिर आज़माएँ?",
- "It cannot be shown what this would change. Only go on if you have just asked for it.": "यह दिखाया नहीं जा सकता कि इससे क्या बदलेगा। तभी आगे बढ़ें जब आपने अभी-अभी इसके लिए कहा हो।",
+ "Something asked to change the system and did not say clearly what. It was refused.": "किसी चीज़ ने सिस्टम बदलने को कहा, पर साफ़ नहीं बताया कि क्या। उसे मना कर दिया गया।",
  "%1 and %2 more": "%1 और %2 अन्य",
  "Something else needed the PIN at the same time and was refused: %1": "उसी समय किसी और चीज़ को PIN चाहिए था और उसे मना कर दिया गया: %1"
 }

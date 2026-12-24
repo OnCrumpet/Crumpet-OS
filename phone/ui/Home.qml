@@ -38,7 +38,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         y: 54 * Look.u
         spacing: 2 * Look.u
-        Words { anchors.horizontalCenter: parent.horizontalCenter; text: device.time; font { pixelSize: 76 * Look.u; weight: Font.Light; letterSpacing: -2 * Look.u; features: { "tnum": 1 } } }
+        Words { anchors.horizontalCenter: parent.horizontalCenter; width: page.width - 32 * Look.u; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; text: device.time; font { pixelSize: 76 * Look.u; weight: Font.Light; letterSpacing: -2 * Look.u; features: { "tnum": 1 } } }
         Words { anchors.horizontalCenter: parent.horizontalCenter; text: device.date; color: Look.dim; font { pixelSize: 17 * Look.u; weight: Font.Medium } }
     }
     // Says once what an update did. It is gone once it was touched and answered.

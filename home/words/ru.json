@@ -41,7 +41,6 @@
  "To update it or take it off this device.": "Чтобы обновить или удалить с этого устройства.",
  "Erase this device?": "Стереть всё с этого устройства?",
  "Go back to the version before?": "Вернуться к прежней версии?",
- "Change the system?": "Изменить систему?",
  "This needs the PIN that guards the system.": "Нужен PIN-код, который защищает систему.",
  "That needs a password, which this device does not have": "Для этого нужен пароль, а на этом устройстве его нет",
  "%1 did not open": "Не удалось открыть «%1»",
@@ -320,7 +319,7 @@
  "Go back to the tested system?": "Вернуться к проверенной системе?",
  "Turn automatic updates off?": "Отключить автоматические обновления?",
  "Try the version with changes again?": "Попробовать изменённую версию ещё раз?",
- "It cannot be shown what this would change. Only go on if you have just asked for it.": "Невозможно показать, что это изменит. Продолжайте, только если вы сами только что это запросили.",
+ "Something asked to change the system and did not say clearly what. It was refused.": "Что-то запросило изменение системы, не указав ясно, какое. Запрос отклонён.",
  "%1 and %2 more": "%1 и ещё %2",
  "Something else needed the PIN at the same time and was refused: %1": "Что-то ещё одновременно запросило PIN-код и получило отказ: %1"
 }

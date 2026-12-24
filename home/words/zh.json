@@ -41,7 +41,6 @@
  "To update it or take it off this device.": "可以更新它，或从此设备上卸载。",
  "Erase this device?": "抹掉此设备？",
  "Go back to the version before?": "退回到上一个版本？",
- "Change the system?": "更改系统？",
  "This needs the PIN that guards the system.": "需要输入保护系统的 PIN 码。",
  "That needs a password, which this device does not have": "此操作需要密码，而此设备没有设置密码",
  "%1 did not open": "%1 未能打开",
@@ -320,7 +319,7 @@
  "Go back to the tested system?": "要恢复到经过测试的系统吗？",
  "Turn automatic updates off?": "要关闭自动更新吗？",
  "Try the version with changes again?": "要再次尝试有更改的版本吗？",
- "It cannot be shown what this would change. Only go on if you have just asked for it.": "无法显示这会更改什么。只有在您刚刚提出此请求时才继续。",
+ "Something asked to change the system and did not say clearly what. It was refused.": "有操作请求更改系统，但没有说明更改什么，已被拒绝。",
  "%1 and %2 more": "%1 等另外 %2 个",
  "Something else needed the PIN at the same time and was refused: %1": "同时有其他操作需要 PIN 码，已被拒绝：%1"
 }

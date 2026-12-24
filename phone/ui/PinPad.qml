@@ -42,18 +42,33 @@ Window {
 
     MouseArea { anchors.fill: parent }
     Column {
+        id: words
+        // What it is for has to be seen, however large the letters. The list below it gets what is left.
+        readonly property real room: pad.wide ? pad.height * 0.8 - 20 * Look.u : keys.y - 40 * Look.u
+        readonly property real unused: room - what.height - (why.visible ? why.height + spacing : 0) - dots.height - 2 * spacing
         width: (pad.wide ? pad.width / 2 : pad.width) - 48 * Look.u
         x: 24 * Look.u
         y: pad.wide ? pad.height * 0.2 : keys.y - height - 30 * Look.u
         spacing: 10 * Look.u
-        Words { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: pad.heading; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 5; font { pixelSize: 21 * Look.u; weight: Font.DemiBold } }
+        Words { id: what; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: pad.heading; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 5; font { pixelSize: (text.length > 40 ? 18 : 21) * Look.u; weight: Font.DemiBold } }
         Words {
             width: parent.width; horizontalAlignment: Text.AlignHCenter
-            text: pad.checking ? qsTr("Checking") : pad.trouble || pad.text
-            color: pad.trouble && !pad.checking ? Look.bad : Look.dim
+            readonly property int lines: Math.min(5, Math.floor((words.unused - words.spacing) / (21 * Look.u)))
+            visible: lines > 0
+            text: pad.text
+            color: Look.dim
+            wrapMode: Text.Wrap; maximumLineCount: Math.max(1, lines); font.pixelSize: 15 * Look.u
+        }
+        Words {
+            id: why
+            width: parent.width; horizontalAlignment: Text.AlignHCenter
+            visible: !!text
+            text: pad.checking ? qsTr("Checking") : pad.trouble
+            color: pad.checking ? Look.dim : Look.bad
             wrapMode: Text.Wrap; maximumLineCount: 5; font.pixelSize: 15 * Look.u
         }
         Item {
+            id: dots
             width: parent.width; height: 30 * Look.u
             Row {
                 anchors.centerIn: parent
@@ -65,7 +80,7 @@ Window {
     Grid {
         id: keys
         columns: 3
-        readonly property real size: Math.max(52 * Look.u, Math.min(74 * Look.u, (pad.height - 60 * Look.u) / 4 - spacing))
+        readonly property real size: Math.max(52 * Look.u, Math.min(74 * Look.u, (pad.wide ? pad.height - 60 * Look.u : pad.height * 0.47) / 4 - spacing))
         spacing: 12 * Look.u
         columnSpacing: 22 * Look.u
         x: (pad.wide ? pad.width * 0.75 : pad.width / 2) - width / 2
