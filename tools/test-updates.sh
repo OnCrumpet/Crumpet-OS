@@ -30,7 +30,7 @@ sh() { timeout 60 "$top/tools/vm.py" sh "$1" 2>/dev/null; }
 person() { sh "systemd-run --quiet --user -M crumpet@ --pipe --wait $*"; }
 status() { local s; s=$(person crumpet-os-update status); echo "${s:-null}"; }
 is() { local now; now=$(status | jq -rc ".$1"); [ "$now" = "$2" ] && ok "$1 is $2" || bad "$1 is ${now:-unknown}, not $2"; }
-start() { sh true; for _ in $(seq 150); do sh "pgrep -x plasmashell" >/dev/null && return; sleep 2; done; bad "the home screen did not come up"; }
+start() { sh true; for _ in $(seq 150); do sh "pgrep -x plasmashell" >/dev/null && return; sleep 2; done; bad "the home screen did not come up"; exit 1; }
 fresh() { vm quit 2>/dev/null; sleep 1; vm start "$one" 1280 720; start; }
 # Waits until VERSION runs and is no longer on trial.
 settled() {
@@ -40,6 +40,7 @@ settled() {
     sleep 5
   done
   bad "version $1 did not come to run: $(status)"
+  exit 1 # Everything after it would wait as long, and say nothing new.
 }
 # put WHAT IN_ITS_PLACE FILE: changes text of the same length inside a system.
 put() {
@@ -117,10 +118,11 @@ t_menu() { # Nobody can change how the system starts from the start menu, and so
   fresh; sh "bootctl set-timeout-oneshot menu-force && systemctl reboot"
   for _ in $(seq 60); do menu && break; sleep 1; done
   menu && ok "the start menu is there" || bad "no start menu"
-  # In the editor this goes in front of the kernel's command line.
-  vm key e 7 7 7 spc; sleep 2; vm key ret; sleep 5; start
+  # In the editor this goes in front of the kernel's command line. The menu itself does
+  # nothing with a z, unlike with a number.
+  vm key e z z z spc; sleep 2; vm key ret; sleep 5; start
   sh "cat /proc/cmdline" | grep -q root= && ok "it started" || bad "it did not start"
-  sh "cat /proc/cmdline" | grep -q 777 && bad "the start menu can be edited" || ok "the start menu cannot be edited"
+  sh "cat /proc/cmdline" | grep -q zzz && bad "the start menu can be edited" || ok "the start menu cannot be edited"
 }
 t_key() {
   # The key that signs is replaced, and the device has never heard of the new one.
@@ -347,6 +349,6 @@ t_erase() { # Erasing also takes away what was added to the system.
   installed "$v2"; restart; settled "$v2"
 }
 
-for t in "${@:-update menu signature key broken next freeze power name network full own held newest settings reset erase}"; do for t in $t; do say "$t"; "t_$t"; done; done
+for t in "${@:-update menu signature key broken next freeze power name network full own held newest settings reset erase}"; do for t in $t; do say "$t"; ("t_$t"; exit $failed) || failed=1; done; done
 [ $failed = 0 ] && say "All as it should be." || say "Something failed."
 exit $failed

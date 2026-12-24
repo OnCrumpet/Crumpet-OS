@@ -1,3 +1,4 @@
+#include "../src/cec.h"
 #include "../src/decide.h"
 #include <QTest>
 using namespace decide;
@@ -69,6 +70,96 @@ private Q_SLOTS:
         QCOMPARE(joinBy({.locked = true, .owe = true}), Join::Encrypted);
         QCOMPARE(joinBy({.locked = true, .oweToo = true}), Join::Open);
         QCOMPARE(joinBy({.locked = true}), Join::Cannot);
+    }
+    void aBluetoothDeviceIsKnownByWhatItSays()
+    {
+        const QString keys = "00001812-0000-1000-8000-00805f9b34fb", sound = "0000110B-0000-1000-8000-00805F9B34FB";
+        QCOMPARE(bluetoothKind("input-gaming", 0, {}), Kind::Controller);
+        QCOMPARE(bluetoothKind("audio-headset", 0, {}), Kind::Sound);
+        QCOMPARE(bluetoothKind("", 0, {sound}), Kind::Sound);
+        QCOMPARE(bluetoothKind("phone", 0, {sound}), Kind::Other);
+        QCOMPARE(bluetoothKind("", 0x0180, {}), Kind::Remote);
+        QCOMPARE(bluetoothKind("", 0x0941, {}), Kind::Sound);
+        QCOMPARE(bluetoothKind("input-keyboard", 0x03c1, {keys}), Kind::Keyboard);
+        QCOMPARE(bluetoothKind("", 0, {keys}), Kind::Remote);
+        QCOMPARE(bluetoothKind("", 0, {}), Kind::Other);
+    }
+    void theScreenSaysWhichSocketThisIs()
+    {
+        // Two pieces: the first says nothing here, the second has a block of 2 bytes and then HDMI's.
+        QByteArray edid(256, 0);
+        QCOMPARE(cec::socketIn(edid), cec::nowhere);
+        edid.replace(128, 14, QByteArray::fromHex("02030e00" "42" "1004" "65" "030c00" "2100").leftJustified(14, 0));
+        QCOMPARE(cec::socketIn(edid), 0x2100);
+        QCOMPARE(cec::socketIn(edid.first(130)), cec::nowhere);
+        // A list that says it is longer than it is must not be read past its end.
+        edid[130] = char(0xff);
+        edid.replace(132, 124, QByteArray(124, 0x7f));
+        QCOMPARE(cec::socketIn(edid), cec::nowhere);
+    }
+    void theTvIsAnswered()
+    {
+        const auto hex = [](const char *text) { return QByteArray::fromHex(text); };
+        cec::Talk talk;
+        // Without a place yet, the TV can still be woken.
+        QCOMPARE(talk.show(), (QList<cec::Message>{{0, hex("04")}}));
+        QVERIFY(!talk.shown());
+        talk.setPlace(0x2000);
+        QCOMPARE(talk.show(), (QList<cec::Message>{{0, hex("04")}, {15, hex("822000")}}));
+        QVERIFY(talk.shown());
+        QCOMPARE(talk.hear(5, 15, hex("85"), 0).answers, (QList<cec::Message>{{15, hex("822000")}}));
+        // Something else is shown, and the TV is left alone from then on.
+        talk.hear(8, 15, hex("821000"), 0);
+        QVERIFY(!talk.shown());
+        QVERIFY(talk.hear(0, 15, hex("85"), 0).answers.isEmpty());
+        QVERIFY(talk.leave().isEmpty());
+        // Back to this one with the TV's remote, straight or through an amplifier.
+        QCOMPARE(talk.hear(0, 15, hex("862000"), 0).answers, (QList<cec::Message>{{15, hex("822000")}}));
+        talk.hear(0, 15, hex("8020001000"), 0);
+        QVERIFY(!talk.shown());
+        talk.hear(5, 15, hex("812000"), 0);
+        QVERIFY(talk.shown());
+        QCOMPARE(talk.leave(), (QList<cec::Message>{{0, hex("36")}}));
+        QVERIFY(talk.leave().isEmpty());
+
+        QCOMPARE(talk.hear(0, 4, hex("8f"), 0).answers, (QList<cec::Message>{{0, hex("9000")}}));
+        QCOMPARE(talk.hear(0, 4, hex("8d00"), 0).answers, (QList<cec::Message>{{0, hex("8e00")}}));
+        // What is not known is refused, but never when it was said to all, or a refusal itself.
+        QCOMPARE(talk.hear(0, 4, hex("9f"), 0).answers, (QList<cec::Message>{{0, hex("009f00")}}));
+        QVERIFY(talk.hear(0, 15, hex("9f"), 0).answers.isEmpty());
+        QVERIFY(talk.hear(0, 4, hex("008d00"), 0).answers.isEmpty());
+        QVERIFY(talk.hear(0, 4, hex("80"), 0).answers.isEmpty()); // Cut short.
+        talk.hear(0, 4, hex("47") + "Living room", 0);
+        QCOMPARE(talk.name(), QString("Living room"));
+        QVERIFY(!talk.shown());
+        talk.hear(0, 4, hex("4401"), 0); // Its remote is passed on, so it does show this device.
+        QCOMPARE(talk.hear(5, 15, hex("36"), 0).did, cec::Did::Nothing);
+        talk.setPlace(cec::nowhere); // The cable was pulled.
+        QVERIFY(!talk.shown());
+        talk.setPlace(0x2000);
+        talk.show();
+        const auto off = talk.hear(0, 15, hex("36"), 0);
+        QVERIFY(off.did == cec::Did::TurnedOff && off.wasShown);
+        QVERIFY(!talk.hear(0, 15, hex("36"), 0).wasShown);
+    }
+    void backHeldLeadsHome()
+    {
+        const QByteArray back = QByteArray::fromHex("440d"), up = QByteArray::fromHex("45");
+        cec::Talk talk;
+        int home = 0;
+        for (int now = 0; now <= 3000; now += 300)
+            home += talk.hear(0, 4, back, now).did == cec::Did::HeldBack;
+        QCOMPARE(home, 1);
+        // Pressed often is not held, also on a TV that does not say when it is let go.
+        talk.hear(0, 4, up, 3000);
+        for (int now = 4000; now < 8000; now += 250) {
+            QCOMPARE(talk.hear(0, 4, back, now).did, cec::Did::Nothing);
+            talk.hear(0, 4, up, now + 50);
+        }
+        for (int now = 10000; now < 16000; now += 700)
+            QCOMPARE(talk.hear(0, 4, back, now).did, cec::Did::Nothing);
+        QCOMPARE(talk.hear(0, 4, QByteArray::fromHex("4471"), 20000).did, cec::Did::AskedMenu);
+        QCOMPARE(talk.hear(0, 4, QByteArray::fromHex("4471"), 20200).did, cec::Did::Nothing);
     }
     void volumeStaysInItsRange()
     {
