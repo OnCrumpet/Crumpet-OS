@@ -231,9 +231,9 @@ Window {
         const open = windows.windowOf(id)
         if (open) { windows.goTo(open); return }
         if (apps.starting.id === id) return
-        // From the home screen, where it says that the app is on its way. What was asked for before no
-        // longer holds it back.
-        if (windows.atHome) { apps.arrived(); apps.start(id); return }
+        apps.leave() // What was asked for before stays behind.
+        // From the home screen, where it says that the app is on its way.
+        if (windows.atHome) { apps.start(id); return }
         comingHome.then = id
         comingHome.restart()
         windows.goHome()

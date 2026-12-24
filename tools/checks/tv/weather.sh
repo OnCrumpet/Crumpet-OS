@@ -6,7 +6,8 @@ app_rings() { pgrep -u crumpet -f 'crumpet-weather --ringing'; }
 no_app() { ! app_rings; }
 # There is no sound card here, but the sound server takes it all the same.
 sounds() { person pactl list sink-inputs | tee /dev/stderr | grep -q 'media.name = "Alarm"'; }
-silent() { ! sounds; }
+# The sound server has to have answered: no answer is not silence.
+silent() { local heard; heard=$(person pactl list sink-inputs) && ! grep -q 'media.name = "Alarm"' <<<"$heard"; }
 check "a timer can be started" clock Time i 1
 check "it rings" wait_for 20 in_state '\"ringing\":[{'
 check "it is heard" wait_for 20 sounds

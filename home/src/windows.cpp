@@ -214,7 +214,10 @@ void Windows::activated()
                 update();
                 return;
             }
-            m_apps->forgiveLeft(); // Somebody went to it, or was led to it.
+            // Somebody went to it, or was led to it. The one that is in front anyway says nothing about
+            // the others.
+            if (front != m_front)
+                m_apps->forgiveLeft();
         }
         m_next.clear();
         if (front != m_front) {
