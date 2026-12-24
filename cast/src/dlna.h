@@ -2,6 +2,7 @@
 // drives know as DLNA. It is written from the public specifications at openconnectivity.org.
 #pragma once
 #include "rules.h"
+#include <QDeadlineTimer>
 #include <QHash>
 #include <QObject>
 #include <QTcpSocket>
@@ -27,19 +28,24 @@ private:
     /// What happens when an action is asked for. A number is UPnP's for what went wrong.
     int act(const QString &service, const QString &name, const QHash<QString, QString> &with, const QHostAddress &from, Values *out);
     int play(const QHostAddress &from);
+    /// The question about what was chosen before is no longer worth an answer.
+    void takeBack();
+    /// Whether this one may know what is shown. Others only learn whether it is free.
+    bool mayKnow(const QHostAddress &from) const;
     /// What is news to those who subscribed.
-    QByteArray news(const QString &service) const;
+    QByteArray news(const QString &service, bool mine) const;
     QByteArray subscribe(const QString &service, const Asked &asked, const QHostAddress &from);
     void tell();
     void deliver(const QString &sid);
     QString state() const;
 
-    struct Listener { QString service; QHostAddress address; quint16 port; QByteArray path; qint64 until; quint32 count = 0; QByteArray last = {}; bool busy = false; };
+    struct Listener { QString service; QHostAddress address; quint16 port; QByteArray path; QDeadlineTimer until; quint32 count = 0; QByteArray last = {}; bool busy = false; };
     Stage *m_stage;
     const QString m_tv, m_id;
     Item m_chosen, m_next;
     QString m_about, m_nextAbout;
     QHostAddress m_from;    ///< who chose it
+    int m_try = 0;          ///< whose answer still counts
     bool m_asks = false, m_ours = false, m_bad = false;
     QHash<QString, Listener> m_listeners;
     QTimer m_soon;

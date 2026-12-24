@@ -23,6 +23,8 @@ public:
     bool isOpen() const { return m_open; }
     /// Listens on this address alone, to try a change.
     void useOnly(const QHostAddress &address);
+    /// The networks it is on now, or none for the moment.
+    void setNets(const QList<decide::Net> &nets);
     QString address() const;
     QString name() const { return m_tv; }
     quint16 dlnaPort() const { return m_web.serverPort(); }
@@ -48,10 +50,10 @@ private:
     Dlna *m_dlna;
     Fcast *m_fcast;
     const QString m_tv, m_id;
+    QList<QTcpSocket *> m_in; ///< before the servers, whose sockets leave it when they end
     QTcpServer m_web, m_plain;
     QUdpSocket m_ssdp, m_mdns;
-    QList<decide::Net> m_nets;
-    QList<QTcpSocket *> m_in;
+    QList<decide::Net> m_nets, m_lastNets;
     QHostAddress m_only;
     QTimer m_look, m_repeat;
     int m_answers = 0;

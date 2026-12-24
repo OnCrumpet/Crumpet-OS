@@ -74,13 +74,23 @@ void Door::look()
                     nets << decide::Net{entry.ip(), entry.prefixLength()};
         }
     }
+    setNets(nets);
+}
+
+void Door::setNets(const QList<decide::Net> &nets)
+{
     const auto same = [](const decide::Net &one, const decide::Net &other) { return one.address == other.address && one.prefix == other.prefix; };
     if (std::equal(nets.begin(), nets.end(), m_nets.begin(), m_nets.end(), same))
         return;
     m_nets = nets;
     m_stage->setOwn(QNetworkInterface::allAddresses());
-    // On another network an address is somebody else's, and so is a yes that it was given.
-    m_stage->guests()->forget();
+    // On another network an address is somebody else's, and so is a yes that it was given. A cable
+    // that is loose for a moment is no other network.
+    if (!nets.isEmpty()) {
+        if (!m_lastNets.isEmpty() && !std::equal(nets.begin(), nets.end(), m_lastNets.begin(), m_lastNets.end(), same))
+            m_stage->guests()->forget();
+        m_lastNets = nets;
+    }
     if (m_only.isNull()) {
         for (const QNetworkInterface &face : QNetworkInterface::allInterfaces()) {
             const auto entries = face.addressEntries();

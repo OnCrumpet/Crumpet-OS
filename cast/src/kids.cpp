@@ -6,9 +6,10 @@
 
 using namespace Qt::StringLiterals;
 
-Kids::Kids(const QString &socket, QObject *parent)
+Kids::Kids(const QString &socket, const QString &unit, QObject *parent)
     : QObject(parent)
     , m_socket(socket)
+    , m_unit(unit)
 {
     m_again.setInterval(5000);
     connect(&m_again, &QTimer::timeout, this, [this] { ask([](bool) {}); });
@@ -16,16 +17,19 @@ Kids::Kids(const QString &socket, QObject *parent)
 
 void Kids::watch(bool on)
 {
-    if (on && QFile::exists(m_socket))
-        m_again.start();
-    else
+    if (!on || !known())
         m_again.stop();
+    // This is called many times a second. Starting it again each time would put it off for ever.
+    else if (!m_again.isActive())
+        m_again.start();
 }
+
+bool Kids::known() const { return QFile::exists(m_socket) || (!m_unit.isEmpty() && QFile::exists(m_unit)); }
 
 void Kids::ask(const std::function<void(bool)> &then)
 {
     // A system that knows no children.
-    if (!QFile::exists(m_socket))
+    if (!known())
         return then(false);
     auto *line = new QLocalSocket(this);
     auto finish = [this, line, then, done = false](bool child) mutable {

@@ -8,13 +8,15 @@ Stage::Stage(Guests *guests, Player *player, Kids *kids, QObject *parent)
 {
     m_turns.setSingleShot(true);
     const auto next = [this] {
-        if (!jump(m_at + 1))
+        if (!go(m_at + 1))
             Q_EMIT turned();
     };
     connect(&m_turns, &QTimer::timeout, this, next);
     connect(player, &Player::finished, this, next);
     connect(player, &Player::changed, this, [this, kids] {
         kids->watch(busy());
+        if (m_player->state() == Player::Playing)
+            m_guests->keep(m_whose.address);
         // A picture in a list has its time from when it can be seen.
         if (m_player->state() == Player::Playing && !m_items.isEmpty() && m_items[m_at].showFor > 0) {
             if (!m_turns.isActive())
@@ -72,6 +74,16 @@ void Stage::put(int at)
 }
 
 bool Stage::jump(int to)
+{
+    if (busy())
+        return go(to);
+    if (to < 0 || to >= m_items.size())
+        return false;
+    show(m_whose, m_items, to, [](const QString &) {});
+    return true;
+}
+
+bool Stage::go(int to)
 {
     if (to < 0 || to >= m_items.size())
         return false;

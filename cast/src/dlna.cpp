@@ -182,7 +182,10 @@ int Dlna::play(const QHostAddress &from)
     m_asks = true;
     m_bad = false;
     m_from = from;
-    m_stage->show({from, tr("A phone or computer")}, {m_chosen}, 0, [this](const QString &why) {
+    m_stage->show({from, tr("A phone or computer")}, {m_chosen}, 0, [this, now = ++m_try](const QString &why) {
+        // Many senders press twice. Only the last time counts.
+        if (now != m_try)
+            return;
         m_asks = false;
         m_bad = !why.isEmpty();
         m_soon.start();
@@ -191,12 +194,25 @@ int Dlna::play(const QHostAddress &from)
     return 0;
 }
 
+void Dlna::takeBack()
+{
+    if (!m_asks)
+        return;
+    ++m_try;
+    m_asks = false;
+    m_stage->guests()->withdraw(m_from);
+}
+
+bool Dlna::mayKnow(const QHostAddress &from) const
+{
+    return m_stage->guests()->knows(from) || ((from == m_from || m_from.isNull()) && !m_stage->busy());
+}
+
 int Dlna::act(const QString &service, const QString &name, const QHash<QString, QString> &with, const QHostAddress &from, Values *out)
 {
     Player *player = m_stage->player();
     const auto give = [&](const QString &what, const QString &value) { out->emplace_back(what, value); };
-    // What is shown is between the TV and those who were let in. Others only learn whether it is free.
-    const bool in = m_stage->guests()->knows(from), mine = in || ((from == m_from || m_from.isNull()) && !m_stage->busy());
+    const bool in = m_stage->guests()->knows(from), mine = mayKnow(from);
     if (service == "ConnectionManager"_L1) {
         if (name == "GetProtocolInfo"_L1) {
             give(u"Source"_s, {});
@@ -221,6 +237,7 @@ int Dlna::act(const QString &service, const QString &name, const QHash<QString, 
         // Someone who was not let in must not change what another has chosen, or stop it.
         if (!in && (m_ours || m_asks) && from != m_from)
             return 701;
+        takeBack();
         const bool goesOn = in && m_ours && player->state() == Player::Playing;
         m_chosen = item;
         m_about = with.value(u"CurrentURIMetaData"_s);
@@ -294,6 +311,8 @@ int Dlna::act(const QString &service, const QString &name, const QHash<QString, 
 
     // From here on it changes what others see. Some set the volume before they were let in: that is
     // no reason for them to give up, so it says yes and does nothing.
+    if (name == "Stop"_L1 && from == m_from)
+        takeBack();
     if (!m_stage->guests()->isIn(from))
         return service == "RenderingControl"_L1 || name == "Stop"_L1 ? 0 : 701;
     if (name == "SetVolume"_L1) {
@@ -390,7 +409,7 @@ QByteArray Dlna::answer(const Asked &asked, const QHostAddress &from)
 
 // --- Telling those who asked to be told
 
-QByteArray Dlna::news(const QString &service) const
+QByteArray Dlna::news(const QString &service, bool mine) const
 {
     QString all;
     if (service == "ConnectionManager"_L1) {
@@ -401,10 +420,10 @@ QByteArray Dlna::news(const QString &service) const
         QString now;
         const auto add = [&](const QString &name, const QString &value, const QString &more = {}) { now += u"<%1%2 val=\"%3\"/>"_s.arg(name, more, value.toHtmlEscaped()); };
         if (service == "AVTransport"_L1) {
-            add(u"TransportState"_s, state());
-            add(u"TransportStatus"_s, m_bad ? u"ERROR_OCCURRED"_s : u"OK"_s);
+            add(u"TransportState"_s, mine ? state() : u"STOPPED"_s);
+            add(u"TransportStatus"_s, mine && m_bad ? u"ERROR_OCCURRED"_s : u"OK"_s);
             add(u"CurrentTransportActions"_s, u"Play,Pause,Stop,Seek"_s);
-            add(u"CurrentTrackDuration"_s, rules::clock(m_ours ? player->length() : 0));
+            add(u"CurrentTrackDuration"_s, rules::clock(mine && m_ours ? player->length() : 0));
         } else {
             add(u"Volume"_s, QString::number(qRound(player->volume() * 100)), u" channel=\"Master\""_s);
             add(u"Mute"_s, player->muted() ? u"1"_s : u"0"_s, u" channel=\"Master\""_s);
@@ -417,8 +436,7 @@ QByteArray Dlna::news(const QString &service) const
 
 QByteArray Dlna::subscribe(const QString &service, const Asked &asked, const QHostAddress &from)
 {
-    const qint64 now = QDateTime::currentSecsSinceEpoch();
-    m_listeners.removeIf([&](const auto &one) { return one.value().until < now; });
+    m_listeners.removeIf([](const auto &one) { return one.value().until.hasExpired(); });
     QString sid = QString::fromLatin1(asked.headers.value("sid"));
     const auto old = m_listeners.find(sid);
     if (!sid.isEmpty() && (old == m_listeners.end() || old->address != from || old->service != service))
@@ -431,7 +449,7 @@ QByteArray Dlna::subscribe(const QString &service, const Asked &asked, const QHo
     }
     constexpr int lasts = 1800;
     if (!sid.isEmpty()) {
-        old->until = now + lasts;
+        old->until = QDeadlineTimer(lasts * 1000);
     } else {
         const QByteArray where = asked.headers.value("callback");
         const QUrl url(QString::fromLatin1(where.mid(where.indexOf('<') + 1).split('>').first()), QUrl::StrictMode);
@@ -443,7 +461,7 @@ QByteArray Dlna::subscribe(const QString &service, const Asked &asked, const QHo
         if (m_listeners.size() >= 48 || same >= 12)
             return reply("503 Service Unavailable");
         sid = u"uuid:"_s + QUuid::createUuid().toString(QUuid::WithoutBraces);
-        m_listeners.insert(sid, {service, from, quint16(url.port(80)), url.path(QUrl::FullyEncoded).toLatin1() + (url.hasQuery() ? '?' + url.query(QUrl::FullyEncoded).toLatin1() : QByteArray()), now + lasts});
+        m_listeners.insert(sid, {service, from, quint16(url.port(80)), url.path(QUrl::FullyEncoded).toLatin1() + (url.hasQuery() ? '?' + url.query(QUrl::FullyEncoded).toLatin1() : QByteArray()), QDeadlineTimer(lasts * 1000)});
         // After the answer, which has the number that this one comes with.
         QTimer::singleShot(100, this, [this, sid] { deliver(sid); });
     }
@@ -463,7 +481,7 @@ void Dlna::deliver(const QString &sid)
     const auto one = m_listeners.find(sid);
     if (one == m_listeners.end() || one->busy)
         return;
-    const QByteArray what = news(one->service);
+    const QByteArray what = news(one->service, mayKnow(one->address));
     if (what == one->last)
         return;
     one->last = what;

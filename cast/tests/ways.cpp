@@ -14,11 +14,12 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QtEndian>
+#include <ranges>
 using namespace Qt::StringLiterals;
 
 /// In place of mpv: writes down what it is told.
 struct Pretend : Player {
-    Pretend() : Player(u"keys"_s) { }
+    Pretend() : Player(u"keys"_s, {}) { }
     bool begin(const Item &) override { ++started; return true; }
     void say(const QJsonArray &what) override { told << QString::fromUtf8(QJsonDocument(what).toJson(QJsonDocument::Compact)); }
     void event(const char *json) { hear(QJsonDocument::fromJson(json).object()); }
@@ -211,7 +212,10 @@ private Q_SLOTS:
         home.guests.answer(true);
         home.player.seen();
         QVERIFY(home.stage.busy());
-        // The child gets the remote while the film goes on.
+        // The child gets the remote while the film goes on. mpv says many times a second how far it is.
+        QTimer goes;
+        connect(&goes, &QTimer::timeout, &goes, [&home, at = 0.0]() mutable { home.player.event(QByteArray("{\"event\":\"property-change\",\"name\":\"time-pos\",\"data\":" + QByteArray::number(at += 0.1) + '}')); });
+        goes.start(100);
         home.who = "c1";
         QTRY_VERIFY_WITH_TIMEOUT(!home.stage.busy(), 8000);
         QCOMPARE(home.guests.allowed(), 0);
@@ -221,6 +225,142 @@ private Q_SLOTS:
         Fsender other(broken.door.fcastPort());
         other.film();
         QTRY_VERIFY(other.last(9)[u"message"].toString().contains(u"child"_s));
+        // Nor is a service that is gone, on a system that has one.
+        QTemporaryDir folder;
+        Kids gone(folder.filePath(u"none"_s), folder.path()), never(folder.filePath(u"none"_s), folder.filePath(u"neither"_s));
+        bool child = false, noChild = true;
+        gone.ask([&child](bool is) { child = is; });
+        never.ask([&noChild](bool is) { noChild = is; });
+        QTRY_VERIFY(child);
+        QVERIFY(!noChild);
+    }
+
+    /// The question names one of them, so the answer must be about that one.
+    void twoAtOnce()
+    {
+        Home home;
+        Fsender phone(home.door.fcastPort());
+        phone.film(u"http://192.0.2.7/first.mp4"_s);
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        QString why;
+        Item item;
+        item.url = QUrl(u"http://192.0.2.7/second.mp4"_s);
+        item.mime = u"video/mp4"_s;
+        home.stage.show({QHostAddress(u"192.0.2.9"_s), u"Another"_s}, {item}, 0, [&why](const QString &said) { why = said; });
+        QTRY_VERIFY(why.contains(u"someone else"_s));
+        QCOMPARE(home.guests.askingFrom(), u"127.0.0.1"_s);
+        home.guests.answer(true);
+        QVERIFY(home.player.wasTold(u"first.mp4"_s) && !home.player.wasTold(u"second.mp4"_s));
+        QVERIFY(!home.guests.knows(QHostAddress(u"192.0.2.9"_s)));
+    }
+
+    void onlyFromHere()
+    {
+        Home home;
+        for (const quint16 port : {home.door.fcastPort(), home.door.dlnaPort()}) {
+            // On this device, but another address than the one network of this test has.
+            QTcpSocket stranger;
+            QVERIFY(stranger.bind(QHostAddress(u"127.0.0.2"_s)));
+            QByteArray heard;
+            connect(&stranger, &QTcpSocket::readyRead, &stranger, [&] { heard += stranger.readAll(); });
+            stranger.connectToHost(QHostAddress::LocalHost, port);
+            stranger.write("GET /device.xml HTTP/1.1\r\nHost: 127.0.0.1:" + QByteArray::number(port) + "\r\n\r\n");
+            QTRY_COMPARE(stranger.state(), QAbstractSocket::UnconnectedState);
+            QVERIFY(heard.isEmpty());
+        }
+    }
+
+    void otherNetwork()
+    {
+        Home home;
+        const QHostAddress who(u"192.0.2.9"_s);
+        const QList<decide::Net> flat{{QHostAddress(u"192.0.2.1"_s), 24}}, cafe{{QHostAddress(u"198.51.100.1"_s), 24}};
+        home.door.setNets(flat);
+        home.guests.ask({who, u"Phone"_s}, [](const QString &) {});
+        home.guests.answer(true);
+        // The cable was loose.
+        home.door.setNets({});
+        home.door.setNets(flat);
+        QVERIFY(home.guests.knows(who));
+        home.door.setNets({});
+        home.door.setNets(cafe);
+        QVERIFY(!home.guests.knows(who));
+        // Nor does a question from the other network stay up.
+        home.guests.ask({who, u"Phone"_s}, [](const QString &) {});
+        QVERIFY(!home.guests.asking().isEmpty());
+        home.door.setNets(flat);
+        QVERIFY(home.guests.asking().isEmpty());
+    }
+
+    void howLong()
+    {
+        Home home;
+        home.guests.setTimes(std::chrono::milliseconds(600), std::chrono::milliseconds(300), std::chrono::minutes(1));
+        Fsender phone(home.door.fcastPort());
+        phone.film();
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        home.guests.answer(false);
+        phone.film();
+        QTRY_COMPARE(phone.heard.count(std::pair{9, QJsonObject{{u"message"_s, u"Someone at the TV said no."_s}}}), 2);
+        QTest::qWait(350);
+        phone.film(); // Now it is asked about again.
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        home.guests.answer(true);
+        home.player.seen();
+        // A long film is no absence.
+        const QHostAddress who(QHostAddress::LocalHost);
+        for (int i = 0; i < 10; ++i) {
+            QTest::qWait(100);
+            home.player.event(R"({"event":"property-change","name":"time-pos","data":5})");
+        }
+        QVERIFY(home.guests.knows(who));
+        home.stage.finish();
+        QTRY_VERIFY_WITH_TIMEOUT(!home.guests.knows(who), 2000);
+        phone.film();
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+    }
+
+    /// After the end, the phone can start it again, but a child may be there by now.
+    void onceMore()
+    {
+        Home home(true);
+        Fsender phone(home.door.fcastPort());
+        phone.film();
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        home.guests.answer(true);
+        home.player.seen();
+        home.player.event(R"({"event":"end-file","reason":"eof"})");
+        QVERIFY(!home.stage.busy());
+        home.player.told.clear();
+        home.who = "c1";
+        phone.say(16, {{u"itemIndex"_s, 0}});
+        QTRY_COMPARE(home.guests.allowed(), 0);
+        QVERIFY(!home.player.wasTold(u"loadfile"_s));
+    }
+
+    void neverStarts()
+    {
+        Home home;
+        Fsender phone(home.door.fcastPort());
+        phone.film();
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        home.guests.answer(true);
+        auto *starts = home.player.findChild<QTimer *>(u"starts"_s);
+        QVERIFY(starts->isActive());
+        starts->start(1);
+        QTRY_VERIFY(phone.last(9)[u"message"].toString().contains(u"could not be shown"_s));
+        QVERIFY(!home.stage.busy());
+    }
+
+    void pausedEarly()
+    {
+        Pretend player;
+        Item item;
+        item.url = QUrl(u"http://192.0.2.7/a.mp4"_s);
+        player.play(item);
+        player.event(R"({"event":"property-change","name":"pause","data":true})");
+        player.seen();
+        QCOMPARE(player.state(), Player::Paused);
     }
 
     void notFromHere()
@@ -355,6 +495,36 @@ private Q_SLOTS:
         QVERIFY(ask(port, "AVTransport", "Pause").contains("<errorCode>701"));
         ask(port, "AVTransport", "Stop");
         QVERIFY(home.stage.busy());
+        // FCast tells it nothing either.
+        Fsender phone(home.door.fcastPort());
+        phone.say(12);
+        QTRY_VERIFY(std::any_of(phone.heard.begin(), phone.heard.end(), [](const auto &one) { return one.first == 13; }));
+        QTest::qWait(1200); // It would be told each second.
+        QVERIFY(phone.last(6).isEmpty());
+    }
+
+    void dlnaChangesMind()
+    {
+        Home home;
+        const quint16 port = home.door.dlnaPort();
+        choose(port);
+        play(port);
+        play(port); // Pressed twice.
+        QCOMPARE(stateOf(port), "TRANSITIONING");
+        QVERIFY(!ask(port, "AVTransport", "GetTransportInfo").contains("ERROR_OCCURRED"));
+        QVERIFY(!home.guests.asking().isEmpty());
+        // A yes to a question about the first must not show the first after all.
+        choose(port, "http://192.0.2.7/b.mp4");
+        QVERIFY(home.guests.asking().isEmpty());
+        play(port);
+        home.guests.answer(true);
+        QVERIFY(home.player.wasTold(u"b.mp4"_s) && !home.player.wasTold(u"a.mp4"_s));
+        home.guests.forget();
+        play(port);
+        QVERIFY(!home.guests.asking().isEmpty());
+        ask(port, "AVTransport", "Stop");
+        QVERIFY(home.guests.asking().isEmpty());
+        QCOMPARE(stateOf(port), "STOPPED");
     }
 
     void dlnaStrangeRequests()
@@ -399,6 +569,29 @@ private Q_SLOTS:
         home.guests.answer(true);
         home.player.seen();
         QTRY_VERIFY(got.last().contains("PLAYING"));
+        home.guests.forget();
+        QTRY_VERIFY(got.last().contains("STOPPED"));
+
+        // What another shows is no news for this one. Asked directly, as if from two addresses.
+        Dlna dlna(&home.stage, u"Den"_s, u"12345678-bbbb"_s);
+        const QHostAddress other(u"192.0.2.9"_s);
+        QVERIFY(dlna.answer({"SUBSCRIBE", "/events/AVTransport", {{"callback", "<http://127.0.0.1:" + QByteArray::number(sender.serverPort()) + "/other>"}, {"nt", "upnp:event"}}, {}},
+                            QHostAddress(QHostAddress::LocalHost)).contains("SID: uuid:"));
+        const auto told = [&got] { return got | std::views::filter([](const QByteArray &one) { return one.startsWith("NOTIFY /other "); }); };
+        QTRY_VERIFY(!told().empty());
+        const auto act = [&](const QByteArray &name, const QByteArray &with) {
+            return dlna.answer({"POST", "/control/AVTransport", {{"soapaction", "x"}},
+                                "<s:Envelope xmlns:s=\"e\"><s:Body><u:" + name + " xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><InstanceID>0</InstanceID>" + with + "</u:" + name + "></s:Body></s:Envelope>"}, other);
+        };
+        QVERIFY(act("SetAVTransportURI", "<CurrentURI>http://192.0.2.7/c.mp4</CurrentURI><CurrentURIMetaData></CurrentURIMetaData>").startsWith("HTTP/1.1 200"));
+        QVERIFY(act("Play", "<Speed>1</Speed>").startsWith("HTTP/1.1 200"));
+        home.guests.answer(true);
+        home.player.seen();
+        home.player.event(R"({"event":"property-change","name":"duration","data":3723})");
+        QVERIFY(act("GetTransportInfo", {}).contains("PLAYING"));
+        QTest::qWait(600);
+        for (auto all = told(); const QByteArray &one : all)
+            QVERIFY2(!one.contains("PLAYING") && !one.contains("1:02:03"), one);
     }
 
     void closed()

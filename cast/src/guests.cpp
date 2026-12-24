@@ -11,7 +11,8 @@ Guests::Guests(Kids *kids, QObject *parent)
     m_waits.setObjectName("waits"); // for the test
     m_waits.setParent(this);
     m_waits.setSingleShot(true);
-    m_waits.setInterval(60s);
+    // Long enough to leave a film and find the page.
+    setTimes(std::chrono::seconds(rules::yesFor), std::chrono::seconds(rules::noFor), 3min);
     // Nobody was there, or nobody wanted to say. That is no answer for the next time.
     connect(&m_waits, &QTimer::timeout, this, [this] { settle(tr("Nobody at the TV answered. Try again when someone is there.")); });
     connect(kids, &Kids::came, this, [this] {
@@ -30,7 +31,7 @@ bool Guests::isIn(const QHostAddress &address)
         Q_EMIT changed();
         return false;
     }
-    *until = QDeadlineTimer(std::chrono::seconds(rules::yesFor));
+    *until = QDeadlineTimer(m_yes);
     return true;
 }
 
@@ -82,14 +83,29 @@ void Guests::answer(bool yes)
         return;
     // Nobody can fill the memory with addresses: each took a person's answer.
     if (yes)
-        m_in.insert(m_asking.address, QDeadlineTimer(std::chrono::seconds(rules::yesFor)));
+        m_in.insert(m_asking.address, QDeadlineTimer(m_yes));
     else
-        m_out.insert(m_asking.address, QDeadlineTimer(std::chrono::seconds(rules::noFor)));
+        m_out.insert(m_asking.address, QDeadlineTimer(m_no));
     settle(yes ? QString() : tr("Someone at the TV said no."));
+}
+
+void Guests::withdraw(const QHostAddress &address)
+{
+    if (m_asking.address == address)
+        settle(tr("Something else was chosen."));
+}
+
+void Guests::setTimes(std::chrono::milliseconds yes, std::chrono::milliseconds no, std::chrono::milliseconds question)
+{
+    m_yes = yes;
+    m_no = no;
+    m_waits.setInterval(question);
 }
 
 void Guests::forget()
 {
+    // Also a question: on another network the address may be somebody else's by now.
+    settle(tr("Nobody at the TV answered. Try again when someone is there."));
     m_in.clear();
     m_out.clear();
     Q_EMIT changed();

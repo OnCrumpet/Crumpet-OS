@@ -14,7 +14,7 @@ class Player : public QObject
     Q_OBJECT
 public:
     enum State { Idle, Loading, Playing, Paused };
-    explicit Player(const QString &keys, QObject *parent = nullptr);
+    explicit Player(const QString &keys, const QString &sound, QObject *parent = nullptr);
     ~Player() override;
 
     void play(const Item &item);
@@ -56,15 +56,17 @@ private:
     void load(const Item &item);
     void set(State state);
     void gone();
+    bool openSound();
     void catchUp();
 
-    const QString m_keys;
+    const QString m_keys, m_sound;
     Cell *m_cell = nullptr;
     QProcess *m_process = nullptr;
+    QProcess *m_sounds = nullptr;
     QLocalSocket *m_line = nullptr;
     QTimer m_lingers, m_starts;
     State m_state = Idle;
     Item m_item;
     double m_at = 0, m_length = 0, m_volume = 1, m_speed = 1;
-    bool m_muted = false, m_screen = false, m_loaded = false, m_open = false, m_hurries = false;
+    bool m_muted = false, m_screen = false, m_loaded = false, m_open = false, m_hurries = false, m_paused = false;
 };

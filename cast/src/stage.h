@@ -21,7 +21,7 @@ public:
     void show(const Guest &guest, const QList<Item> &items, int at, const Guests::Answer &then);
     /// Ends it as the one who sent it wants. The next picture may follow at once.
     void finish();
-    /// Goes to another of the list.
+    /// Goes to another of the list. After it ended, that is asked for like something new.
     bool jump(int to);
     int at() const { return m_at; }
     const QList<Item> &items() const { return m_items; }
@@ -44,6 +44,7 @@ Q_SIGNALS:
 
 private:
     void put(int at);
+    bool go(int to);
     Guests *m_guests;
     Player *m_player;
     Guest m_whose;

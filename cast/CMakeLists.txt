@@ -38,7 +38,7 @@ endforeach()
 
 install(TARGETS crumpet-cast RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY ui words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-cast)
-install(FILES session/keys.conf DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-cast)
+install(FILES session/keys.conf session/sound.conf DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-cast)
 install(FILES session/crumpet-cast.service DESTINATION lib/systemd/user)
 install(CODE "file(MAKE_DIRECTORY \$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/lib/systemd/user/graphical-session.target.wants)
 file(CREATE_LINK ../crumpet-cast.service \$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/lib/systemd/user/graphical-session.target.wants/crumpet-cast.service SYMBOLIC)")

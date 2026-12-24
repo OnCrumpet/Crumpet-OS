@@ -32,11 +32,11 @@ What does not work, and why:
 - Nothing is shown before someone at the TV said yes. The question gives the name that the sender
   says it has, which may be a lie, and its address. OK does nothing for the first 1.2 seconds, in case
   someone was just pressing it.
-- A yes is for that address, until it was not used for two hours, the TV joins another network, or
+- A yes is for that address, until it was not used for two hours (a film that plays counts as use), the TV joins another network, or
   someone chooses "Ask again about everyone who was allowed". A no lasts ten minutes.
 - While something else is on the screen, a question only sends a note. It never comes over a film.
-- While a child has the TV, everything is refused, and what is shown ends when a child takes over. No
-  answer from the service that knows ([more](../docs/FAMILY.md)) counts as a child.
+- While a child has the TV, everything is refused, and what is shown ends within
+  some seconds when a child takes over. No answer from the service that knows ([more](../docs/FAMILY.md)) counts as a child.
 - It listens only while its page is open or something is shown, unless someone turns on "Also be ready
   when this page is closed". Only addresses on the device's own networks are answered.
 - Others on the network learn that the TV is there and its name, but not what is shown.
@@ -45,7 +45,8 @@ What does not work, and why:
 
 Films come from strangers' servers and are the likeliest way to break in. So mpv, which plays them, runs
 locked in with bubblewrap: it has the network, the graphics card, the sound and one window,
-but not the person's files, the session's D-Bus or a way to press keys. KWin gives it a connection of its own
+but not the person's files, the session's D-Bus or a way to press keys. Its sound goes through a sound
+service of its own that only plays: the one of the session loads whatever a program names. KWin gives it a connection of its own
 that it treats like that of a Flatpak (`security-context-v1`).
 
 **What this does not protect against:**
@@ -54,7 +55,10 @@ that it treats like that of a Flatpak (`security-context-v1`).
   shown.
 - Whoever takes over the address of a device that was allowed can show things too, until the yes ends.
 - The locked-in player can reach the network, as it has to. Films from the TV's own address are refused, but
-  a name or a server elsewhere can still lead there. It also reaches the whole sound service.
+  a name or a server elsewhere can still lead there.
+- Whoever was allowed can have the TV fetch from any address in the house, such as the router's. It shows
+  what it got only on the TV.
+- The player's own sound service can still see what else plays, and end it.
 - Someone on the network can bring the question up again and again from new addresses.
 
 ## How it is made
@@ -82,7 +86,7 @@ On Arch, with the packages under `BuildPackages` and `Packages` in `mkosi.conf`,
 
 ```sh
 cmake -B build -G Ninja && cmake --build build && ctest --test-dir build
-mkdir -p /tmp/cast && cp -r ui words session/keys.conf /tmp/cast
+mkdir -p /tmp/cast && cp -r ui words session/*.conf /tmp/cast
 build/crumpet-cast --data /tmp/cast --only 127.0.0.1    # answers only senders on this computer
 ```
 

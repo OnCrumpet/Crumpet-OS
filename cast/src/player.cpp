@@ -4,7 +4,12 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <cmath>
+#include <QFile>
+#include <QProcessEnvironment>
+#include <csignal>
 #include <fcntl.h>
+#include <sys/prctl.h>
+#include <sys/stat.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -22,6 +27,9 @@ static const auto fromScreen = uR"(gst-launch-1.0 -q whepclientsrc name=s 'stun-
   s.audio_0 ! audio/x-raw ! audioconvert ! audioresample ! queue ! a. \
   | { shift; exec "$@"; })"_s;
 
+// Where the player's own sound service listens (session/sound.conf).
+static const auto soundFolder = u"/crumpet-cast-sound"_s;
+
 QStringList Player::command(const Item &item, const QString &keys, const QString &screen)
 {
     const QString run = qEnvironmentVariable("XDG_RUNTIME_DIR");
@@ -35,9 +43,9 @@ QStringList Player::command(const Item &item, const QString &keys, const QString
     // The graphics card, which decodes and draws.
     for (const auto *card : {"/dev/dri", "/dev/nvidia0", "/dev/nvidiactl", "/dev/nvidia-modeset", "/dev/nvidia-uvm"})
         line << u"--dev-bind-try"_s << QLatin1StringView(card) << QLatin1StringView(card);
-    line << u"--ro-bind"_s << screen << u"/run/user/wayland-0"_s << u"--ro-bind-try"_s << run + u"/pulse/native"_s << u"/run/user/sound"_s;
+    line << u"--ro-bind"_s << screen << u"/run/user/wayland-0"_s << u"--ro-bind-try"_s << run + soundFolder << u"/run/user/sound"_s;
     for (const auto &[name, value] : {std::pair{u"PATH"_s, u"/usr/bin"_s}, {u"HOME"_s, u"/tmp"_s}, {u"XDG_RUNTIME_DIR"_s, u"/run/user"_s},
-                                      {u"WAYLAND_DISPLAY"_s, u"wayland-0"_s}, {u"PULSE_SERVER"_s, u"unix:/run/user/sound"_s}, {u"LANG"_s, u"C.UTF-8"_s}})
+                                      {u"WAYLAND_DISPLAY"_s, u"wayland-0"_s}, {u"PULSE_SERVER"_s, u"unix:/run/user/sound/native"_s}, {u"LANG"_s, u"C.UTF-8"_s}})
         line << u"--setenv"_s << name << value;
     line << u"--"_s;
 
@@ -62,14 +70,17 @@ QStringList Player::command(const Item &item, const QString &keys, const QString
         + QStringList{u"--idle=no"_s, u"--profile=low-latency"_s, u"--audio-buffer=0.1"_s, u"--cache=no"_s, u"--demuxer-lavf-format=matroska"_s, u"-"_s};
 }
 
-Player::Player(const QString &keys, QObject *parent)
+Player::Player(const QString &keys, const QString &sound, QObject *parent)
     : QObject(parent)
     , m_keys(keys)
+    , m_sound(sound)
 {
     m_lingers.setSingleShot(true);
     m_lingers.setInterval(3s);
     connect(&m_lingers, &QTimer::timeout, this, &Player::close);
     // A computer that offers its screen and then sends nothing.
+    m_starts.setObjectName("starts"); // for the test
+    m_starts.setParent(this);
     m_starts.setSingleShot(true);
     m_starts.setInterval(40s);
     connect(&m_starts, &QTimer::timeout, this, [this] {
@@ -78,7 +89,14 @@ Player::Player(const QString &keys, QObject *parent)
     });
 }
 
-Player::~Player() { close(); }
+Player::~Player()
+{
+    close();
+    if (m_sounds) {
+        m_sounds->kill();
+        m_sounds->waitForFinished(1000);
+    }
+}
 
 void Player::set(State state)
 {
@@ -95,7 +113,7 @@ void Player::play(const Item &item)
     m_at = item.start;
     m_length = 0;
     m_speed = item.speed;
-    m_hurries = false;
+    m_hurries = m_paused = false;
     if (item.volume >= 0)
         m_volume = item.volume;
     if (m_open && (m_screen || rules::isScreen(item)))
@@ -119,8 +137,35 @@ void Player::play(const Item &item)
     set(Loading);
 }
 
+/// Starts the sound service that the player gets. Without it the film is silent.
+bool Player::openSound()
+{
+    if (m_sounds && m_sounds->state() != QProcess::NotRunning)
+        return true;
+    const QString folder = qEnvironmentVariable("XDG_RUNTIME_DIR") + soundFolder, socket = folder + u"/native"_s;
+    // Only this person may go in, as in the folder it is in.
+    if (::mkdir(QFile::encodeName(folder), 0700) && errno != EEXIST)
+        return false;
+    QFile::remove(socket);
+    delete m_sounds;
+    m_sounds = new QProcess(this);
+    m_sounds->setProcessChannelMode(QProcess::ForwardedChannels);
+    auto with = QProcessEnvironment::systemEnvironment();
+    with.insert(u"PULSE_RUNTIME_PATH"_s, folder);
+    m_sounds->setProcessEnvironment(with);
+    m_sounds->setChildProcessModifier([] { ::prctl(PR_SET_PDEATHSIG, SIGKILL); });
+    m_sounds->start(u"pipewire-pulse"_s, {u"-c"_s, m_sound});
+    // It takes some hundredths of a second, once each time this program runs.
+    for (int i = 0; i < 100 && !QFile::exists(socket); ++i)
+        if (m_sounds->waitForFinished(10) || m_sounds->state() == QProcess::NotRunning)
+            return false;
+    return QFile::exists(socket);
+}
+
 bool Player::begin(const Item &item)
 {
+    if (!openSound())
+        qWarning("There is no sound");
     int ends[2];
     m_cell = new Cell(this);
     // Without its own way to the screen it could press keys for whoever broke into it.
@@ -199,8 +244,12 @@ void Player::hear(const QJsonObject &said)
             m_volume = std::clamp(now.toDouble() / 100, 0.0, 1.0);
         else if (name == "mute"_L1)
             m_muted = now.toBool();
-        else if (name == "pause"_L1 && (m_state == Playing || m_state == Paused))
-            return set(now.toBool() ? Paused : Playing);
+        else if (name == "pause"_L1) {
+            // Also while it still loads.
+            m_paused = now.toBool();
+            if (m_state == Playing || m_state == Paused)
+                return set(m_paused ? Paused : Playing);
+        }
         else
             return;
         if (m_screen)
@@ -213,7 +262,7 @@ void Player::hear(const QJsonObject &said)
         // Now it can be seen.
         if (!m_screen && !rules::isSound(m_item) && !rules::isPicture(m_item) && !m_item.title.isEmpty())
             say({u"expand-properties"_s, u"show-text"_s, u"$>"_s + m_item.title, 4000});
-        set(Playing);
+        set(m_paused ? Paused : Playing);
     } else if (event == "end-file"_L1) {
         const QString why = said[u"reason"].toString();
         // "stop" is what we asked for, "redirect" a list that leads to the film. Before it began, it is

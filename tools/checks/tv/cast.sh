@@ -10,8 +10,8 @@ echo "CHECK shot cast"; sleep 8
 # The TV fetches nothing from its own address, so the film is sent
 # along, short enough for one message. It writes down each thing that it hears.
 rm -rf /tmp/cast; mkdir /tmp/cast
-ffmpeg -v error -f lavfi -i testsrc=size=160x90:rate=1:duration=20 -c:v libx264 -tune zerolatency -g 2 -crf 51 -pix_fmt yuv420p \
-  -f hls -hls_time 2 -hls_list_size 0 /tmp/cast/film.m3u8
+ffmpeg -v error -f lavfi -i testsrc=size=160x90:rate=1/4:duration=80 -c:v libx264 -tune zerolatency -g 2 -crf 51 -pix_fmt yuv420p \
+  -f hls -hls_time 8 -hls_list_size 0 /tmp/cast/film.m3u8
 cat > /tmp/cast/sender.py <<'END'
 import base64, json, socket, struct, sys, time
 line = socket.create_connection((sys.argv[1], 46899), 10)
@@ -46,15 +46,30 @@ locked_in() {
   for path in home var root run/dbus run/user/1000 etc/passwd; do [ ! -e "$root/$path" ] || { echo "it sees /$path"; bad=1; }; done
   return $bad
 }
+# The sound service that it has plays, and does nothing else for it (session/sound.conf).
+only_sound() {
+  local at=/run/user/1000/crumpet-cast-sound/native
+  person pactl -s unix:$at info && ! person pactl -s unix:$at load-module module-null-sink sink_name=checked
+}
+asks() { cast_log; grep "Asking about" <(cast_log); }
+no_film() { ! films; }
 unasked() { cast_log; kill -0 $sender && ! films; }
-sleep $((6 * slower))
+check "the TV asks" wait_for 60 asks
 check "nothing plays before someone at the TV said yes" unasked
 echo "CHECK shot cast-question"; sleep 8
+# For its first second the question takes no OK, and the picture has taken longer.
 echo "CHECK key ret"
 check "then the film plays" wait_for 60 plays
 check "what plays it sees nothing of the person's files" locked_in
+check "it can play sound, and load nothing into the sound service" only_sound
 echo "CHECK shot cast-film"; sleep 8
+# Back closes the film and not the page. What is locked in has to go with it.
+still_there() { person systemctl --user is-active try-cast.service; }
+echo "CHECK key esc"
+check "Back ends the film" wait_for 20 no_film
+check "and only the film" still_there
 kill $sender
 systemctl --machine=crumpet@.host --user stop try-cast
-check "nothing plays once it is closed" wait_for 20 bash -c '! pgrep -u crumpet -x mpv'
-rm -rf /tmp/cast
+# Should OK have come at the wrong moment, it turned this on.
+rm -rf /tmp/cast /var/home/crumpet/.config/crumpet-cast/always
+check "what shows a computer's screen is complete" gst-inspect-1.0 whepclientsrc

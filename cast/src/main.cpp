@@ -129,9 +129,9 @@ int main(int argc, char **argv)
     if (line.isSet(quiet) && !always.on())
         return 0;
     const QString host = QSysInfo::machineHostName();
-    Kids kids(qEnvironmentVariable("CRUMPET_FAMILY_SOCKET", u"/run/crumpet-os-family"_s));
+    Kids kids(qEnvironmentVariable("CRUMPET_FAMILY_SOCKET", u"/run/crumpet-os-family"_s), u"/usr/lib/systemd/system/crumpet-os-family.socket"_s);
     Guests guests(&kids);
-    Player player(QFileInfo(line.value(from) + u"/keys.conf"_s).absoluteFilePath());
+    Player player(QFileInfo(line.value(from) + u"/keys.conf"_s).absoluteFilePath(), QFileInfo(line.value(from) + u"/sound.conf"_s).absoluteFilePath());
     Stage stage(&guests, &player, &kids);
     Door door(&stage, host.isEmpty() ? u"TV"_s : host, ownId(folder));
     if (line.isSet(only))
@@ -175,6 +175,7 @@ int main(int argc, char **argv)
     // The question is on the page. Over an app only a note says so: nobody on the network may
     // interrupt what someone is watching.
     QObject::connect(&guests, &Guests::asks, &app, [&](const QString &name, const QString &address) {
+        qInfo("Asking about %s", qPrintable(address));
         if (!window || !window->isActive())
             tell(Stage::tr("%1 (%2) wants to show something").arg(name, address), Stage::tr("Open “Cast to this TV” to say yes or no."));
     });

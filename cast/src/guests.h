@@ -32,6 +32,13 @@ public:
     /// The same, without keeping it in.
     bool knows(const QHostAddress &address) const { return !m_in.value(address, QDeadlineTimer(0)).hasExpired(); }
 
+    /// What it shows goes on, so it is not away.
+    void keep(const QHostAddress &address) { if (knows(address)) isIn(address); }
+    /// The one who asked wants something else now.
+    void withdraw(const QHostAddress &address);
+    /// How long a yes, a no and the question last. For the tests.
+    void setTimes(std::chrono::milliseconds yes, std::chrono::milliseconds no, std::chrono::milliseconds question);
+
     QString asking() const { return m_asking.name; }
     QString askingFrom() const { return m_asking.address.isNull() ? QString() : m_asking.address.toString(); }
     int allowed() const;
@@ -49,6 +56,7 @@ Q_SIGNALS:
 private:
     void settle(const QString &why);
     Kids *m_kids;
+    std::chrono::milliseconds m_yes, m_no;
     QHash<QHostAddress, QDeadlineTimer> m_in, m_out;
     Guest m_asking;
     Answer m_answer;
