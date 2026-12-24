@@ -1,13 +1,10 @@
 #!/bin/bash
-# Makes our own programs for the TV, the home screen and the one that lets a phone be the remote,
-# and tests what can be tested without a screen.
+# Makes what lets a phone be the TV's remote, and tests what can be tested without a screen.
 set -ex
-for part in home remote; do
-  build=$(mktemp -d)
-  cmake -S "$SRCDIR/$part" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
-  cmake --build "$build"
-  # There is no network here, not even to itself, which the phone's part is tested with. So the
-  # tests get one of their own that leads nowhere else.
-  unshare --user --map-root-user --net sh -c 'ip link set lo up && ctest --test-dir "$1" --output-on-failure' - "$build"
-  DESTDIR=$DESTDIR cmake --install "$build"
-done
+build=$(mktemp -d)
+cmake -S "$SRCDIR/remote" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+cmake --build "$build"
+# There is no network here, not even to itself. The tests get one of their own that leads nowhere
+# else.
+unshare --user --map-root-user --net sh -c 'ip link set lo up && ctest --test-dir "$1" --output-on-failure' - "$build"
+DESTDIR=$DESTDIR cmake --install "$build"

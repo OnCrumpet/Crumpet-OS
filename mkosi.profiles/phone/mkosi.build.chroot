@@ -1,0 +1,8 @@
+#!/bin/bash
+# Makes our own phone interface: home, keyboard and lock screen. Tests what needs no screen.
+set -ex
+build=$(mktemp -d)
+cmake -S "$SRCDIR/phone" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+cmake --build "$build"
+ctest --test-dir "$build" --output-on-failure
+DESTDIR=$DESTDIR cmake --install "$build"

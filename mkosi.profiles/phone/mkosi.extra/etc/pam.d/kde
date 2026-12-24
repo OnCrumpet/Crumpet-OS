@@ -1,0 +1,6 @@
+#%PAM-1.0
+# KDE's lock screen. The account has no password. A swipe opens it if no PIN was chosen for it, and
+# otherwise the PIN does, which crumpet-os-protect keeps and checks.
+auth       [success=done default=ignore]    pam_exec.so quiet /usr/lib/crumpet-phone/no-pin
+auth       required                         pam_exec.so quiet stdout expose_authtok /usr/lib/crumpet-phone/check-pin
+account    required                         pam_permit.so

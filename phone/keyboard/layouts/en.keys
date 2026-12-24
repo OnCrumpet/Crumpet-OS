@@ -1,0 +1,40 @@
+// English, as on most keyboards in Canada, Britain and the United States.
+//
+// To change it, copy this file to ~/.local/share/crumpet-phone/keyboard/layouts and edit the copy.
+// A file with a new name there is a new language: add its name to "languages" in
+// ~/.config/crumpet-phone/keyboard.conf.
+//
+// One line is one row, with a space between keys. "*1.5" after a key makes it that much wider.
+// These words are keys that do something: shift delete enter space globe hide gap, and
+// page:NAME:LABEL for a key that shows other keys.
+
+name English
+short EN
+
+[letters]
+q w e r t y u i o p
+a s d f g h j k l
+shift*1.5 z x c v b n m delete*1.5
+page:signs:?123*1.5 hide , globe space*3 . enter*1.5
+
+// What holding a key offers: the key, then its others. The first is chosen at once.
+[more]
+q 1
+w 2
+e é 3 è ê ë ē ę
+r 4
+t 5 þ
+y 6 ý ÿ
+u 7 ù ú û ü ū
+i 8 ï î í ì ī
+o 9 ô ö ó ò õ ø œ
+p 0
+a à á â ä ã å æ ā
+s ß ś š
+d ð
+c ç ć č
+n ñ ń
+z ž ź ż
+l ł
+. ? ! … ' " : ;
+, ; : - ' "

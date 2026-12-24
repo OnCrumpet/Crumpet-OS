@@ -1,0 +1,102 @@
+// crumpet-phone: the home screen of Crumpet OS on a phone. What knows the device is shared with
+// the TV, in home/src. How it looks and what a finger does is in ui/, which people can change.
+#include "../../home/src/agent.h"
+#include "../../home/src/apps.h"
+#include "../../home/src/bluetooth.h"
+#include "../../home/src/device.h"
+#include "../../home/src/keys.h"
+#include "../../home/src/network.h"
+#include "../../home/src/notices.h"
+#include "../../home/src/ownfiles.h"
+#include "../../home/src/pictures.h"
+#include "../../home/src/sound.h"
+#include "../../home/src/windows.h"
+#include "battery.h"
+#include "lights.h"
+#include "pin.h"
+#include "power.h"
+#include "touch.h"
+#include <QCommandLineParser>
+#include <QGuiApplication>
+#include <QIcon>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QScreen>
+#include <QStandardPaths>
+#include <QWindow>
+
+using namespace Qt::StringLiterals;
+
+int main(int argc, char **argv)
+{
+    QGuiApplication app(argc, argv);
+    // The same name as on a TV, so that the same settings are found.
+    app.setApplicationName(u"crumpet-home"_s);
+    app.setDesktopFileName(u"io.github.oncrumpet.phone"_s);
+    app.setQuitOnLastWindowClosed(false);
+    if (QIcon::themeName().isEmpty() || QIcon::themeName() == "hicolor"_L1)
+        QIcon::setThemeName(u"breeze-dark"_s);
+
+    QCommandLineParser line;
+    const QCommandLineOption asShipped(u"as-shipped"_s, u"Leave out the person's own changes to the interface."_s);
+    const QCommandLineOption from(u"from"_s, u"Take the interface from this folder, which has phone/ and ui/ in it."_s, u"folder"_s, QStringLiteral(UI_DIR));
+    line.addOptions({asShipped, from});
+    line.addHelpOption();
+    line.process(app);
+    const QString ours = line.value(from);
+    const QString theirs = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/crumpet-home"_s;
+
+    Device device;
+    if (qgetenv("TZ").isEmpty())
+        qputenv("TZ", device.zone().toUtf8());
+    // A card in the switcher is the whole app, sharp enough to start out as large as the screen.
+    if (const QScreen *screen = app.primaryScreen()) {
+        // The bar and the strip, 30 and 22 of the units in Size.qml, are not the app's.
+        QSize whole = screen->size();
+        whole.rheight() -= qRound(52 * device.size() * qMin(whole.width(), whole.height()) / 390.0);
+        const QSize size = whole.scaled(720, 1600, Qt::KeepAspectRatio);
+        Pictures::cardSize(size, size.width() / 18);
+    }
+    Apps apps;
+    Windows windows(&apps);
+    Keys keys;
+    Sound sound;
+    Network network;
+    Bluetooth bluetooth;
+    Notices notices(true);
+    Battery battery;
+    Lights lights;
+    Pin pin;
+    Agent agent;
+    Power power;
+    Touch touch;
+    QObject::connect(&keys, &Keys::volume, &sound, &Sound::step);
+    QObject::connect(&keys, &Keys::mute, &sound, &Sound::mute);
+
+    const auto load = [&](bool own) {
+        auto *engine = new QQmlApplicationEngine(&app);
+        const QString files = own ? withOwnFiles(ours, theirs) : ours;
+        Pictures::provideTo(engine, files + u"/phone"_s);
+        const std::initializer_list<std::pair<const char *, QObject *>> known = {
+            {"apps", &apps}, {"windows", &windows}, {"keys", &keys}, {"sound", &sound}, {"network", &network}, {"bluetooth", &bluetooth}, {"device", &device},
+            {"notices", &notices}, {"battery", &battery}, {"lights", &lights}, {"power", &power}, {"pin", &pin}, {"agent", &agent}, {"touch", &touch}};
+        for (const auto &[name, object] : known)
+            engine->rootContext()->setContextProperty(QLatin1String(name), object);
+        engine->load(QUrl::fromLocalFile(files + u"/phone/Main.qml"_s));
+        return engine;
+    };
+    const bool changes = !line.isSet(asShipped) && (QFile::exists(theirs + u"/phone"_s) || QFile::exists(theirs + u"/ui"_s));
+    auto *engine = load(changes);
+    if (changes && engine->rootObjects().isEmpty()) {
+        delete engine;
+        engine = load(false);
+        notices.Notify({}, 0, u"dialog-warning"_s, QObject::tr("Your changes to the home screen were left out"),
+                       QObject::tr("One of the files in %1 does not work.").arg(theirs), {}, {}, 0);
+    }
+    if (engine->rootObjects().isEmpty())
+        return 1;
+    auto *home = qobject_cast<QWindow *>(engine->rootObjects().constFirst());
+    windows.setHome(home);
+    keys.watch(home);
+    return app.exec();
+}

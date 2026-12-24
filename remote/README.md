@@ -58,7 +58,8 @@ npm (`nacl-fast.min.js`), which its authors gave to the public domain.
 
 ## Trying a change
 
-On Arch, with the packages under `BuildPackages` and `Packages` in `mkosi.profiles/tv/mkosi.conf`:
+On Arch, with the packages under `BuildPackages` and `Packages` in `mkosi.conf`,
+`mkosi.profiles/tv/mkosi.conf` and `mkosi.profiles/tv/mkosi.conf.d/remote.conf`:
 
 ```sh
 cmake -B build -G Ninja && cmake --build build && ctest --test-dir build
