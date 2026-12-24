@@ -188,8 +188,11 @@ void Setup::saveLocale()
     auto call = QDBusMessage::createMethodCall(u"org.freedesktop.locale1"_s, u"/org/freedesktop/locale1"_s, u"org.freedesktop.locale1"_s, u"SetLocale"_s);
     call << QStringList{u"LANG="_s + locale} << false;
     ask(call);
-    if (const QString wrong = choose::keepCountry(m_country, locale); !wrong.isEmpty())
-        Q_EMIT couldNot(wrong);
+    if (const QString wrong = choose::keepCountry(m_country, locale); !wrong.isEmpty()) {
+        qWarning() << "Could not keep the country:" << wrong;
+        // Later, as the page that turns with this answer would take the message away.
+        QMetaObject::invokeMethod(this, [this, wrong] { Q_EMIT couldNot(wrong); }, Qt::QueuedConnection);
+    }
     Q_EMIT localeSaved(locale);
 }
 
