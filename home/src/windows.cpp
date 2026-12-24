@@ -248,6 +248,12 @@ void Windows::close(const QString &id)
     m_apps->arrived(); // Closed by the person, so it is not to come back.
     if (Open *open = find(id); open && open->window)
         open->window->requestClose();
+    QTimer::singleShot(1500, this, [this, id] {
+        // It may have a question instead, about something that is not saved.
+        const auto *active = m_manager->activeWindow();
+        if (const Open *open = find(id); open && open->window && active && (active == open->window || active == m_home))
+            Q_EMIT closing(m_apps->about(open->app).value(u"name"_s, open->window->title()).toString());
+    });
 }
 
 /// Asks KWin for a picture of the window, kept in memory only and thrown away with the window.

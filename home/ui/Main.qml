@@ -329,6 +329,7 @@ Window {
     Connections {
         target: windows
         function onCameHome() { idle.restart() }
+        function onClosing(name) { notes.say({ icon: "clock", title: qsTr("Closing %1").arg(name), text: qsTr("This can take a moment.") }) }
         // An app that was still starting, or that a program brought up.
         function onChanged() { if (window.shut && !windows.atHome) windows.goHome() }
         function onRefused(name) { if (family.child && !settling.running) notes.say({ icon: "dialog-information", title: qsTr("%1 is not one of your apps").arg(name), text: qsTr("A grown-up can add it: press the plus on your home screen.") }) }

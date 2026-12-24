@@ -56,6 +56,8 @@
  "Delete": "削除",
  "Home screen": "ホーム画面",
  "Close %1": "%1 を閉じる",
+ "Closing %1": "%1 を閉じています",
+ "This can take a moment.": "少し時間がかかることがあります。",
  "Volume": "音量",
  "Sound from": "音声の出力先",
  "Also open": "ほかに起動中のアプリ",

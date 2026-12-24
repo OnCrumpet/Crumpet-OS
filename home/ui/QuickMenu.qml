@@ -32,6 +32,9 @@ Window {
     Timer { id: giving; interval: 300; onTriggered: if (!menu.keysElsewhere) keys.take(null) }
     // The TV was unplugged, and KWin took the menu away with it.
     onVisibleChanged: if (!visible) hide()
+    // An app that was still starting came up under it and got the keyboard. The keys come here all
+    // the same, but Qt would no longer show where the remote is.
+    onActiveChanged: if (!active) Qt.callLater(() => { if (open) lines.forceActiveFocus() })
     function sheetless() { sure = "" }
     property string sure: ""           // the line that was pressed once and asks again
 

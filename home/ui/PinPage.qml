@@ -67,6 +67,8 @@ Window {
     Timer { id: alone; interval: 120000; onTriggered: page.leave() }
     // The TV was unplugged, and KWin took this away with it.
     onVisibleChanged: if (!visible && open) leave()
+    // As in QuickMenu.qml.
+    onActiveChanged: if (!active) Qt.callLater(() => { if (open) body.forceActiveFocus() })
 
     Item {
         id: body
@@ -79,8 +81,9 @@ Window {
             event.accepted = true
             alone.restart()
             const column = page.at % 3
+            // Past the last column lies OK, once there is enough to check.
             if (event.key === Qt.Key_Left) { if (column > 0) page.at-- }
-            else if (event.key === Qt.Key_Right) { if (column < 2) page.at++ }
+            else if (event.key === Qt.Key_Right) { if (column < 2) page.at++; else if (page.typed.length >= page.least) page.at = page.pad.indexOf("check") }
             else if (event.key === Qt.Key_Up) { if (page.at > 2) page.at -= 3 }
             else if (event.key === Qt.Key_Down) { if (page.at < 9) page.at += 3 }
             else if (event.isAutoRepeat) return

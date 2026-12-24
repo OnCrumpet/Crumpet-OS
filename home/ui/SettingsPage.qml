@@ -234,12 +234,13 @@ FocusScope {
         const lines = [{ kind: "says", label: device.version, sign: "info" }]
         // An update that begins now would stop it.
         if (device.erasing) return [...lines, eraseLine()]
+        // What only takes a while can be stood on, or the remote would move on to the next line.
         const states = {
             idle: { label: qsTr("Look for an update"), about: device.updateSays || device.looked, run: () => device.checkForUpdate() },
-            busy: { kind: "says", label: qsTr("The system is being changed"), about: qsTr("This can be an update that comes by itself. Nothing restarts without you.") },
-            checking: { kind: "says", label: qsTr("Looking for an update") },
+            busy: { label: qsTr("The system is being changed"), about: qsTr("This can be an update that comes by itself. Nothing restarts without you.") },
+            checking: { label: qsTr("Looking for an update") },
             available: { label: qsTr("Install version %1").arg(device.updateVersion), about: qsTr("You can go on watching. It starts with the next restart."), run: () => device.installUpdate() },
-            installing: { kind: "says", label: device.updateVersion ? qsTr("Installing version %1").arg(device.updateVersion) : qsTr("Changing the system"), says: device.updateDone + "%" },
+            installing: { label: device.updateVersion ? qsTr("Installing version %1").arg(device.updateVersion) : qsTr("Changing the system"), says: device.updateDone + "%" },
             restart: { label: qsTr("Restart into version %1").arg(device.updateVersion), about: qsTr("If it does not work, this device goes back by itself."), run: () => device.restart() },
             failed: { label: qsTr("Try again"), about: device.updateSays, run: () => device.checkForUpdate() }
         }

@@ -93,6 +93,9 @@ install(PROGRAMS family/family DESTINATION lib/crumpet-os)
 install(PROGRAMS family/crumpet-os-family DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES family/crumpet-os-family.socket family/crumpet-os-family.service DESTINATION lib/systemd/system)
 install(FILES session/kwinrc session/kdeglobals DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/xdg)
+# KDE's apps read each colour from kdeglobals. With only a scheme's name there, their buttons are
+# black on dark grey.
+install(DIRECTORY session/colours DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)
 install(DIRECTORY session/kwin-script/ DESTINATION ${CMAKE_INSTALL_DATADIR}/kwin/scripts/crumpet-tv)
 install(FILES session/crumpet-tv.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/wayland-sessions)
 install(FILES session/crumpet-home.target DESTINATION lib/systemd/user)

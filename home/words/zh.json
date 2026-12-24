@@ -56,6 +56,8 @@
  "Delete": "删除",
  "Home screen": "主屏幕",
  "Close %1": "关闭 %1",
+ "Closing %1": "正在关闭 %1",
+ "This can take a moment.": "这可能需要一点时间。",
  "Volume": "音量",
  "Sound from": "声音输出",
  "Also open": "其他正在运行的应用",

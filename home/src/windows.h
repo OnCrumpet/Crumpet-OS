@@ -40,6 +40,8 @@ Q_SIGNALS:
     void cameHome();
     /// It is of an app that a child may not open.
     void refused(const QString &name);
+    /// The person closed it, and it is still there a moment later.
+    void closing(const QString &name);
 
 private:
     struct Open {

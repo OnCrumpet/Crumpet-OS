@@ -21,3 +21,11 @@ stays_so() {
   ! grep -r X-KDE-Shortcuts "$new"
 }
 check "and that stays so with newer packages" stays_so
+# A name that is wrong in either file, and Konsole quietly takes its own small letters.
+large_letters() {
+  local profile; profile=$(sed -n 's/^DefaultProfile=//p' /etc/xdg/konsolerc)
+  local font; font=$(sed -n 's/^Font=\([^,]*\),16,.*/\1/p' "/usr/share/konsole/$profile")
+  [ -n "$font" ] && fc-list : family | grep -qx "$font"
+}
+check "its letters can be read from a sofa" large_letters
+check "KDE's apps have colours on the TV's home screen" grep -q '^\[Colors:Button\]' /usr/share/crumpet-home/colours/kdeglobals

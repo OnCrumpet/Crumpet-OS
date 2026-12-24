@@ -3,7 +3,8 @@
 // kind: "" (run it), "go" (leads on), "switch" and "choice" (value: on or off), "slider"
 // (value: 0 to 100, changed with left and right by change(+-1)), "media" (what plays: value, before
 // and after say what it can do), "says" (only tells something), "head" (a heading). tint: the sign
-// keeps this colour. With `heard`, a line that only tells something lights up.
+// keeps this colour. With `heard`, a line that only tells something lights up. One without run() can
+// be stood on: it keeps the place of one that comes back.
 import QtQuick
 
 ListView {
@@ -81,6 +82,14 @@ ListView {
             positionViewAtIndex(currentIndex, ListView.Beginning)
             if (currentItem) contentY = Math.max(originY, Math.min(originY + Math.max(0, contentHeight - height), currentItem.y - seat))
         }
+    }
+    // A list can end just where its room does, and look complete.
+    Sign {
+        parent: view.parent
+        visible: view.visible && view.contentY + view.height < view.originY + view.contentHeight - 1
+        name: "down"; size: 26 * Look.u; colour: Look.text
+        x: view.x + (view.width - width) / 2
+        y: view.y + view.height + 2 * Look.u
     }
     NumberAnimation { id: onward; target: view; property: "contentY"; duration: Look.smooth; easing.type: Easing.OutCubic }
     Press { id: press }
