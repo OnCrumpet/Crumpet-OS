@@ -1,0 +1,15 @@
+# CUPS keeps printers in /etc/cups, which is read-only here. It gets a copy on the data partition
+# in that place, made by tmpfiles.d/crumpet-printers.conf. A link would stop an update of CUPS that a
+# person adds, because its package brings this folder.
+[Unit]
+Description=Printers on the Data Partition
+DefaultDependencies=no
+RequiresMountsFor=/var/lib/crumpet-os
+After=systemd-tmpfiles-setup.service
+Conflicts=umount.target
+Before=umount.target
+[Mount]
+What=/var/lib/crumpet-os/settings/cups
+Where=/etc/cups
+Type=none
+Options=bind
