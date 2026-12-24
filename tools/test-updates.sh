@@ -293,7 +293,7 @@ tells() { # Plasma shows it, and it stays until someone closes it.
   local _
   for _ in $(seq 20); do [ "$(sh "pgrep -xc notify-send")" = 1 ] && break; sleep 3; done
   [ "$(sh "pgrep -xc notify-send")" = 1 ] && ok "a notification says so" || bad "no notification: $(sh "journalctl -b -o cat -n 5 _SYSTEMD_USER_UNIT=crumpet-os-tell.service")"
-  vm shot "${CRUMPET_SHOTS:-$work}/tells-$1.png"
+  sleep 4; vm shot "${CRUMPET_SHOTS:-$work}/tells-$1.png"
 }
 t_quiet() { # An update comes by itself, and what the system did by itself is said once.
   fresh; is news null; is automatic install
