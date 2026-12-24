@@ -5,6 +5,7 @@ FocusScope {
     signal back
     signal ask(var what)
     signal type(var what)
+    signal takeBack(string topic)     // what was asked about this has settled itself
     signal tell(string title, string text)
     property bool typing: false
     property string section: "network"
@@ -12,13 +13,15 @@ FocusScope {
 
     readonly property var sections: [
         { name: "network", label: qsTr("Network"), sign: "wifi-3" },
+        { name: "bluetooth", label: qsTr("Bluetooth"), sign: "headphones" },
         { name: "sound", label: qsTr("Sound"), sign: "sound" },
         { name: "picture", label: qsTr("Picture"), sign: "screen" },
+        { name: "tv", label: qsTr("TV and its remote"), sign: "remote" },
         { name: "time", label: qsTr("Date and time"), sign: "clock" },
         { name: "home", label: qsTr("Home screen"), sign: "home" },
         { name: "system", label: qsTr("Updates and system"), sign: "update" }
     ]
-    readonly property var lines: section === "network" ? networkLines() : section === "sound" ? soundLines() : section === "picture" ? pictureLines()
+    readonly property var lines: section === "network" ? networkLines() : section === "bluetooth" ? bluetoothLines() : section === "tv" ? tvLines() : section === "sound" ? soundLines() : section === "picture" ? pictureLines()
         : section === "time" ? timeLines() : section === "home" ? homeLines() : systemLines()
 
     function show(name) {
@@ -31,6 +34,7 @@ FocusScope {
     function opened() {
         if (section === "network") network.look()
         if (section === "picture") device.readPicture()
+        if (section === "tv") tv.ask()
     }
 
     function strengthSign(strength) { return strength > 66 ? "wifi-3" : strength > 33 ? "wifi-2" : "wifi-1" }
@@ -62,6 +66,48 @@ FocusScope {
                     } })
         }
         return lines
+    }
+    // It may be what the person holds, and the only way to undo this.
+    function sure(d, title, label, does) {
+        ask({ title: title, text: qsTr("%1 stops working here. If you use nothing else, you cannot come back to this page.").arg(d.name),
+              choices: [{ label: qsTr("Leave it as it is") }, { label: label, danger: true, run: does }] })
+    }
+    function bluetoothLines() {
+        if (!bluetooth.able) return [{ kind: "says", sign: "headphones", label: qsTr("This device has no Bluetooth that works.") }]
+        const lines = [{ kind: "switch", label: qsTr("Bluetooth"), value: bluetooth.on, run: () => {
+            const held = bluetooth.devices.find(d => d.connected && d.steers)
+            if (bluetooth.on && held) sure(held, qsTr("Turn Bluetooth off?"), qsTr("Turn it off"), () => bluetooth.turn(false))
+            else bluetooth.turn(!bluetooth.on)
+        } }]
+        if (!bluetooth.on) return lines
+        const line = d => ({ kind: "choice", label: d.name, sign: d.sign, value: d.paired && d.connected,
+            says: bluetooth.busy === d.id ? qsTr("Connecting") : [d.battery >= 0 ? qsTr("Battery %1%").arg(d.battery) : "", !d.paired ? "" : d.connected ? qsTr("Connected") : qsTr("Not connected")].filter(s => s).join(", "),
+            run: () => {
+                const steersNow = d.connected && d.steers
+                if (bluetooth.busy === d.id) ask({ title: d.name, choices: [{ label: qsTr("Stop connecting"), sign: "close", run: () => bluetooth.giveUp() }] })
+                else if (!d.paired) bluetooth.connectTo(d.id)
+                else ask({ title: d.name, choices: [
+                    d.connected ? { label: qsTr("Disconnect"), sign: "close", run: () => steersNow ? sure(d, qsTr("Disconnect %1?").arg(d.name), qsTr("Disconnect"), () => bluetooth.disconnectFrom(d.id)) : bluetooth.disconnectFrom(d.id) } : { label: qsTr("Connect"), sign: d.sign, run: () => bluetooth.connectTo(d.id) },
+                    { label: qsTr("Forget it"), sign: "delete", about: qsTr("It has to be paired again after that."), run: () => steersNow ? sure(d, qsTr("Forget %1?").arg(d.name), qsTr("Forget it"), () => bluetooth.forget(d.id)) : bluetooth.forget(d.id) }] })
+            } })
+        const part = (label, some) => { if (some.length) lines.push({ kind: "head", label: label }, ...some.map(line)) }
+        part(qsTr("Yours"), bluetooth.devices.filter(d => d.paired))
+        part(qsTr("Found nearby"), bluetooth.devices.filter(d => !d.paired && d.useful))
+        lines.push({ kind: "says", sign: "nearby", label: qsTr("Looking for more"), about: qsTr("Set the remote, controller or headphones to pair. It is often a button that is held until a light blinks.") })
+        part(qsTr("Phones, computers and others"), bluetooth.devices.filter(d => !d.paired && !d.useful))
+        return lines
+    }
+    function tvLines() {
+        if (!tv.able) return [{ kind: "says", sign: "screen", label: qsTr("This device cannot talk to the TV"), about: qsTr("Most PCs have no part for that (HDMI-CEC). A USB adapter for it adds one. A Bluetooth remote works without.") }]
+        return [
+            { kind: "says", sign: "screen", label: tv.found ? tv.name ? qsTr("Connected to %1").arg(tv.name) : qsTr("Connected to the TV") : qsTr("The TV does not answer"),
+              about: tv.found ? "" : qsTr("It has a setting for this, often called HDMI-CEC. Many makers have a name of their own for it.") },
+            { kind: "says", sign: "remote", label: qsTr("The TV's remote works here"), about: qsTr("Hold Back to come to the home screen. The blue button opens the quick menu.") },
+            { label: qsTr("Show this device on the TV"), sign: "open", run: () => tv.show() },
+            { kind: "head", label: qsTr("Turning on and off") },
+            { kind: "switch", label: qsTr("Turn the TV on too"), about: qsTr("When this device starts or wakes up."), value: tv.wakes, run: () => tv.wakes = !tv.wakes },
+            { kind: "switch", label: qsTr("Turn the TV off too"), about: qsTr("When this device sleeps or is turned off, unless the TV shows something else."), value: tv.rests, run: () => tv.rests = !tv.rests },
+            { kind: "switch", label: qsTr("Sleep when the TV is turned off"), about: qsTr("Many devices can then only be woken with their own button."), value: tv.follows, run: () => tv.follows = !tv.follows }]
     }
     function soundLines() {
         if (!sound.works) return [{ kind: "says", sign: "silent", label: qsTr("Nothing here can play sound") }]
@@ -121,6 +167,27 @@ FocusScope {
             else page.ask({ title: qsTr("%1 could not be joined").arg(name), text: why, choices: [{ label: qsTr("All right") }] })
         }
     }
+    Connections {
+        target: bluetooth
+        function onAsks(kind, name, code) {
+            page.takeBack("bluetooth")
+            // In an app, or with something else being typed, there is nobody to answer.
+            if (kind && (!page.visible || page.typing || !windows.atHome)) bluetooth.answer("")
+            else if (kind === "same") page.ask({ topic: "bluetooth", title: qsTr("Does %1 show %2?").arg(name).arg(code), no: () => bluetooth.answer(""), choices: [
+                { label: qsTr("Yes, connect"), sign: "check", run: () => bluetooth.answer("yes") }, { label: qsTr("No"), sign: "close", run: () => bluetooth.answer("") }] })
+            else if (kind === "type") page.ask({ topic: "bluetooth", title: code, text: qsTr("Type this on %1, then press Enter there. It waits half a minute.").arg(name), no: () => bluetooth.giveUp(), choices: [
+                { label: qsTr("Stop connecting"), sign: "close", run: () => bluetooth.giveUp() }] })
+            else if (kind === "code") page.type({ topic: "bluetooth", title: qsTr("The code of %1. It is on its screen or in its manual, often 0000").arg(name), least: 1, digits: true, finish: qsTr("Done"),
+                no: () => bluetooth.answer(""), done: code => bluetooth.answer(code) })
+        }
+        function onCouldNotConnect(name, why) {
+            if (!page.visible || page.typing || !windows.atHome) page.tell(qsTr("%1 did not connect").arg(name), why)
+            else page.ask({ title: qsTr("%1 did not connect").arg(name), text: why, choices: [{ label: qsTr("All right") }] })
+        }
+    }
+    readonly property bool searching: visible && section === "bluetooth" && windows.atHome
+    onSearchingChanged: bluetooth.look(searching)
+    onVisibleChanged: if (!visible) bluetooth.answer("")   // The question went with the page.
     // Networks come and go. While they are on the screen, look again now and then.
     Timer { interval: 15000; repeat: true; running: page.visible && page.section === "network"; onTriggered: network.look() }
 
