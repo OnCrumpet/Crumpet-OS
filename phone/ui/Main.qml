@@ -133,8 +133,8 @@ Window {
         }
         function onWithdrawn(id) { window.news = window.news.filter(n => n.id !== id); glance.withdraw(id) }
     }
-    Connections { target: keys; function onHome() { window.goHome() } function onMenu() { shade.openness ? shade.hide() : shade.show() } }
-    Connections { target: power; function onMenu() { powerMenu.open() } function onCouldNot(why) { window.say(qsTr("The phone could not be locked"), why) } function onChanged() { if (power.locked) { shade.hide(); powerMenu.close() } } }
+    Connections { target: keys; function onHome() { pinPad.leave(); window.goHome() } function onMenu() { shade.openness ? shade.hide() : shade.show() } }
+    Connections { target: power; function onMenu() { powerMenu.open() } function onCouldNot(why) { window.say(qsTr("The phone could not be locked"), why) } function onChanged() { if (power.locked) { shade.hide(); powerMenu.close(); pinPad.leave() } } }
     Connections {
         target: agent
         function onAsked(title, text, trouble) {

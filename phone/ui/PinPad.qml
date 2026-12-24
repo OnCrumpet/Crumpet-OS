@@ -29,6 +29,9 @@ Window {
     /// { title, text, trouble, does(pin), leaves() }. It stays until done() or the next ask().
     function ask(what) { heading = what.title; text = what.text || ""; trouble = what.trouble || ""; does = what.does; leaves = what.leaves || null; typed = ""; checking = late = false; visible = true }
     function done() { visible = false; typed = ""; checking = late = false; does = leaves = null }
+    // Whoever put the phone down may have typed one PIN already, and somebody else could go on from there.
+    Timer { id: alone; interval: 120000; running: pad.visible; onTriggered: pad.leave() }
+    onTypedChanged: if (visible && typed) alone.restart()
     /// The question is over. Without a PIN having been sent it took too long, which systemd
     /// decides after 25 seconds: then it stays, or the next digit would be a touch on the app below.
     function over() {

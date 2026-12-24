@@ -16,17 +16,18 @@ Item {
         property var asks: null
         property int cancelled: 0
         function ask(what) { asks = what }
-        function done() { asks = null }
+        function done() { leave() } // As if its going counted as leaving.
         function leave() { const then = asks ? asks.leaves : null; asks = null; if (then) then() }
         function type(pin) { asks.does(pin) }
     }
     PinTalk { id: talk; pin: one; page: paper; choose: "new"; now: "now"; off: "off" }
     SignalSpy { id: kept; target: talk; signalName: "kept" }
+    SignalSpy { id: left; target: talk; signalName: "left" }
     SignalSpy { id: failed; target: talk; signalName: "failed" }
 
     TestCase {
         name: "PinTalk"
-        function init() { paper.leave(); one.given = []; paper.cancelled = 0; kept.clear(); failed.clear() }
+        function init() { paper.leave(); talk.waiting = false; one.given = []; paper.cancelled = 0; kept.clear(); failed.clear(); left.clear() }
         function given() { return JSON.stringify(one.given) }
         function test_theFirstIsTypedTwice() {
             talk.set()
@@ -43,6 +44,7 @@ Item {
             one.chosen("", false)
             verify(!paper.asks && !talk.busy)
             compare(kept.count, 1)
+            compare(left.count, 0)
         }
         function test_anotherNeedsTheOldOne() {
             talk.change()
@@ -73,6 +75,9 @@ Item {
             paper.type("1111")
             paper.leave()
             verify(!talk.busy)
+            // Its answer would be taken for the one to this.
+            talk.set()
+            verify(!talk.busy && !paper.asks)
             // The answer comes when somebody else may have the page.
             paper.ask({ title: "other", leaves: () => paper.cancelled++ })
             one.chosen("Wrong.", true)

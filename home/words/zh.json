@@ -379,5 +379,6 @@
  "At least 4 digits that the children do not know. If you forget it, the device may have to be erased.": "至少 4 位数字，不要让孩子知道。如果忘记，可能需要清除设备。",
  "At least 4 digits. If you forget it, the repair screen can switch it off, which takes an hour.": "至少 4 位数字。如果忘记，可以在修复界面将其关闭，需要一小时。",
  "Too many wrong PINs. Try again in 1 minute.": "PIN 错误次数太多。请在 1 分钟后重试。",
- "Too many wrong PINs. Try again in %1 minutes.": "PIN 错误次数太多。请在 %1 分钟后重试。"
+ "Too many wrong PINs. Try again in %1 minutes.": "PIN 错误次数太多。请在 %1 分钟后重试。",
+ "Meanwhile the PIN was changed elsewhere. Nothing was done here.": "与此同时，PIN 码已在别处更改。此处未执行任何操作。"
 }

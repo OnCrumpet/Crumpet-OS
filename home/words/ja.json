@@ -379,5 +379,6 @@
  "At least 4 digits that the children do not know. If you forget it, the device may have to be erased.": "お子さまが知らない 4 桁以上の数字にしてください。忘れた場合は、デバイスの消去が必要になることがあります。",
  "At least 4 digits. If you forget it, the repair screen can switch it off, which takes an hour.": "4 桁以上の数字にしてください。忘れた場合は修復画面でオフにできますが、1 時間かかります。",
  "Too many wrong PINs. Try again in 1 minute.": "PINの間違いが多すぎます。1分後にもう一度お試しください。",
- "Too many wrong PINs. Try again in %1 minutes.": "PINの間違いが多すぎます。%1分後にもう一度お試しください。"
+ "Too many wrong PINs. Try again in %1 minutes.": "PINの間違いが多すぎます。%1分後にもう一度お試しください。",
+ "Meanwhile the PIN was changed elsewhere. Nothing was done here.": "その間に PIN が別の場所で変更されました。ここでは何も行われていません。"
 }

@@ -28,9 +28,13 @@ private Q_SLOTS:
     {
         write("crumpet-os-protect", R"sh(#!/bin/bash
 cd "$(dirname "$0")"
-case $* in *status) printf '{"mode": "%s"}' "$(cat mode)"; exit ;; esac
+case $* in
+status) printf '{"mode": "%s"}' "$(cat mode)"; exit ;;
+"lock-screen status") printf '{"mode": "%s"}' "$(cat lock-mode)"; exit ;;
+esac
 echo "$*" > asked; cat > typed
 if [ -s trouble ]; then cat trouble >&2; exit 1; fi
+cat after > mode; cat after > lock-mode
 )sh");
         qputenv("PATH", m_place.path().toUtf8() + ':' + qgetenv("PATH"));
     }
@@ -55,8 +59,12 @@ if [ -s trouble ]; then cat trouble >&2; exit 1; fi
         QFETCH(QString, mode);
         QFETCH(QString, pin);
         QFETCH(QString, old);
-        write("mode", mode);
+        // The other one is always the other way round.
+        const QString other = mode == "ask" ? u"open"_s : u"ask"_s;
+        write("mode", of == Pin::System ? mode : other);
+        write("lock-mode", of == Pin::LockScreen ? mode : other);
         write("trouble", {});
+        write("after", pin.isEmpty() ? u"open"_s : u"ask"_s);
         Pin one{Pin::Of(of)};
         QSignalSpy known(&one, &Pin::changed), chosen(&one, &Pin::chosen);
         QVERIFY(known.wait());
@@ -66,6 +74,32 @@ if [ -s trouble ]; then cat trouble >&2; exit 1; fi
         QCOMPARE(chosen[0][0].toString(), QString());
         QTEST(read(m_place.filePath("asked")), "asked");
         QTEST(read(m_place.filePath("typed")), "typed");
+        QTRY_COMPARE(one.property("on").toBool(), !pin.isEmpty());
+    }
+    void changedElsewhere_data()
+    {
+        QTest::addColumn<QString>("before");
+        QTest::addColumn<QString>("now");
+        QTest::addColumn<QString>("old");
+        QTest::newRow("switched off") << "ask" << "open" << "1111";
+        QTest::newRow("chosen") << "open" << "ask" << "";
+    }
+    void changedElsewhere()
+    {
+        QFETCH(QString, before);
+        QFETCH(QString, now);
+        QFETCH(QString, old);
+        write("mode", before);
+        write("trouble", {});
+        QFile::remove(m_place.filePath("typed"));
+        Pin one(Pin::System);
+        QSignalSpy known(&one, &Pin::changed), chosen(&one, &Pin::chosen);
+        QVERIFY(known.wait());
+        write("mode", now);
+        one.choose(u"2580"_s, old);
+        QVERIFY(chosen.wait());
+        QVERIFY(!chosen[0][0].toString().isEmpty());
+        QVERIFY(!QFile::exists(m_place.filePath("typed")));
     }
     void onlyAWrongPinIsAskedForAgain_data()
     {

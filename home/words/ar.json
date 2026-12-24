@@ -379,5 +379,6 @@
  "At least 4 digits that the children do not know. If you forget it, the device may have to be erased.": "4 أرقام على الأقل لا يعرفها الأطفال. إذا نسيته، فقد يلزم محو الجهاز.",
  "At least 4 digits. If you forget it, the repair screen can switch it off, which takes an hour.": "4 أرقام على الأقل. إذا نسيته، يمكن لشاشة الإصلاح إيقافه، ويستغرق ذلك ساعة.",
  "Too many wrong PINs. Try again in 1 minute.": "رموز PIN خاطئة كثيرة. حاول مجددًا بعد دقيقة.",
- "Too many wrong PINs. Try again in %1 minutes.": "رموز PIN خاطئة كثيرة. حاول مجددًا بعد %1 دقيقة."
+ "Too many wrong PINs. Try again in %1 minutes.": "رموز PIN خاطئة كثيرة. حاول مجددًا بعد %1 دقيقة.",
+ "Meanwhile the PIN was changed elsewhere. Nothing was done here.": "في هذه الأثناء تغيّر رمز PIN من مكان آخر. لم يُنفَّذ شيء هنا."
 }

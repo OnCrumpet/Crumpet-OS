@@ -379,5 +379,6 @@
  "At least 4 digits that the children do not know. If you forget it, the device may have to be erased.": "Mindestens 4 Ziffern, die die Kinder nicht kennen. Wenn du sie vergisst, muss das Gerät vielleicht gelöscht werden.",
  "At least 4 digits. If you forget it, the repair screen can switch it off, which takes an hour.": "Mindestens 4 Ziffern. Wenn du sie vergisst, kann der Reparaturbildschirm sie ausschalten. Das dauert eine Stunde.",
  "Too many wrong PINs. Try again in 1 minute.": "Zu viele falsche PINs. Versuche es in einer Minute wieder.",
- "Too many wrong PINs. Try again in %1 minutes.": "Zu viele falsche PINs. Versuche es in %1 Minuten wieder."
+ "Too many wrong PINs. Try again in %1 minutes.": "Zu viele falsche PINs. Versuche es in %1 Minuten wieder.",
+ "Meanwhile the PIN was changed elsewhere. Nothing was done here.": "Die PIN wurde inzwischen anderswo geändert. Hier wurde nichts gemacht."
 }

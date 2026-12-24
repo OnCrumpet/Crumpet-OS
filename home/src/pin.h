@@ -2,6 +2,7 @@
 // have nothing to do with each other: one is for the lock screen, the other for changes to the system.
 #pragma once
 #include <QObject>
+#include <functional>
 
 class Pin : public QObject
 {
@@ -24,6 +25,8 @@ Q_SIGNALS:
     /// `trouble` says why not, and is empty if it was kept. `wrong`: the old one was not the PIN.
     void chosen(const QString &trouble, bool wrong);
 private:
+    void ask(const std::function<void()> &then);
+    void send(const QString &pin, const QString &old);
     QStringList with(const QStringList &what) const { return m_of == LockScreen ? QStringList{QStringLiteral("lock-screen")} + what : what; }
     const Of m_of;
     QString m_program;

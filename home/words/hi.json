@@ -379,5 +379,6 @@
  "At least 4 digits that the children do not know. If you forget it, the device may have to be erased.": "कम से कम 4 अंक जो बच्चों को पता न हों। अगर आप इसे भूल गए, तो हो सकता है कि डिवाइस को मिटाना पड़े।",
  "At least 4 digits. If you forget it, the repair screen can switch it off, which takes an hour.": "कम से कम 4 अंक। अगर आप इसे भूल गए, तो मरम्मत वाली स्क्रीन इसे बंद कर सकती है, जिसमें एक घंटा लगता है।",
  "Too many wrong PINs. Try again in 1 minute.": "बहुत बार ग़लत PIN डाला गया। एक मिनट बाद फिर कोशिश करें।",
- "Too many wrong PINs. Try again in %1 minutes.": "बहुत बार ग़लत PIN डाला गया। %1 मिनट बाद फिर कोशिश करें।"
+ "Too many wrong PINs. Try again in %1 minutes.": "बहुत बार ग़लत PIN डाला गया। %1 मिनट बाद फिर कोशिश करें।",
+ "Meanwhile the PIN was changed elsewhere. Nothing was done here.": "इस बीच PIN कहीं और बदल दिया गया। यहाँ कुछ नहीं किया गया।"
 }

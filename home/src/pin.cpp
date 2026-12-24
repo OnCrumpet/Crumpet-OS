@@ -13,18 +13,34 @@ Pin::Pin(Of of, QObject *parent) : QObject(parent), m_of(of), m_program(QStandar
         look();
 }
 
-void Pin::look()
+void Pin::look() { ask({}); }
+
+void Pin::ask(const std::function<void()> &then)
 {
     auto *asked = new QProcess(this);
-    connect(asked, &QProcess::finished, this, [this, asked] {
+    connect(asked, &QProcess::finished, this, [this, asked, then] {
         m_on = QJsonDocument::fromJson(asked->readAllStandardOutput())["mode"_L1] == "ask"_L1;
         Q_EMIT changed();
         asked->deleteLater();
+        if (then)
+            then();
     });
     asked->start(m_program, with({u"status"_s}));
 }
 
 void Pin::choose(const QString &pin, const QString &old)
+{
+    // The system reads the old one first only if there is one. If somebody chose or switched it off
+    // elsewhere, the old one would become the new one.
+    ask([this, pin, old] {
+        if (m_on == old.isEmpty())
+            Q_EMIT chosen(tr("Meanwhile the PIN was changed elsewhere. Nothing was done here."), false);
+        else
+            send(pin, old);
+    });
+}
+
+void Pin::send(const QString &pin, const QString &old)
 {
     auto *asked = new QProcess(this);
     connect(asked, &QProcess::finished, this, [this, asked](int code) {
@@ -41,7 +57,9 @@ void Pin::choose(const QString &pin, const QString &old)
     });
     asked->start(m_program, with({u"choose"_s, pin.isEmpty() ? u"open"_s : u"ask"_s}));
     // Never as an argument: every program can read those.
-    asked->write((m_on ? old + u'\n' : QString()).toUtf8() + (pin.isEmpty() ? QString() : pin + u'\n').toUtf8());
+    for (const QString &line : {old, pin})
+        if (!line.isEmpty())
+            asked->write(line.toUtf8() + '\n');
     asked->closeWriteChannel();
 }
 

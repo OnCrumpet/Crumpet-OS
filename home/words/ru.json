@@ -379,5 +379,6 @@
  "At least 4 digits that the children do not know. If you forget it, the device may have to be erased.": "Не меньше 4 цифр, которых дети не знают. Если вы его забудете, устройство, возможно, придётся стереть.",
  "At least 4 digits. If you forget it, the repair screen can switch it off, which takes an hour.": "Не меньше 4 цифр. Если вы его забудете, его можно отключить на экране восстановления: это займёт час.",
  "Too many wrong PINs. Try again in 1 minute.": "Слишком много неверных PIN-кодов. Повторите через минуту.",
- "Too many wrong PINs. Try again in %1 minutes.": "Слишком много неверных PIN-кодов. Повторите через %1 мин."
+ "Too many wrong PINs. Try again in %1 minutes.": "Слишком много неверных PIN-кодов. Повторите через %1 мин.",
+ "Meanwhile the PIN was changed elsewhere. Nothing was done here.": "Тем временем PIN-код изменили в другом месте. Здесь ничего не сделано."
 }

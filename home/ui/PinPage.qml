@@ -47,9 +47,11 @@ Window {
     function over() { if (!open) return; if (checking) done(); else { typed = ""; leaves = null; late = true } }
     function done() {
         if (!open) return
-        open = visible = checking = late = false
+        // Before it goes, or its going would count as leaving it.
+        open = checking = late = false
         typed = ""
         does = leaves = null
+        visible = false
         alone.stop()
         giving.restart()
     }
