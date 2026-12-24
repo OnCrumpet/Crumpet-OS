@@ -35,7 +35,7 @@ and changes nothing if calls would stop working.
 
 ## Trying it without a phone
 
-Every build does. `tools/modem.py` is a pretend modem with a pretend network, and `tools/check.py`
+Every build does, with `tools/checks/phone/calls.sh`. `tools/modem.py` is a pretend modem with a pretend network, and `tools/check.py`
 connects it to the virtual machine. The real ModemManager uses it like any other. Checked are a call
 out, a call in, one while the phone is locked and its screen dark, a text each way, that a number gets
 its name, and that none of the apps crashed.

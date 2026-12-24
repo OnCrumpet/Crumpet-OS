@@ -10,7 +10,7 @@ RESULTS gets a picture of each screen and everything the machine said.
 
 A phone gets a modem too, a pretend one (modem.py) on a USB serial adapter.
 """
-import base64, os, socket, subprocess, sys, time
+import base64, glob, os, socket, subprocess, sys, time
 
 from PIL import Image, ImageChops
 
@@ -33,8 +33,18 @@ After=basic.target
 ImportCredential=crumpet.check
 ExecStart=/bin/bash ${{CREDENTIALS_DIRECTORY}}/crumpet.check {edition} {version} {SLOWER}
 """
+
+def checks():
+    """The checks, with those that have a file of their own put in."""
+    parts = [p for folder in ("all", edition) for p in sorted(glob.glob(f"{HERE}/checks/{folder}/*.sh"))]
+    main, line = open(f"{HERE}/check-inside.sh").read(), "\n# PARTS\n"
+    if main.count(line) != 1:
+        sys.exit("check-inside.sh does not say where the files in checks/ go.")
+    return main.replace(line, "\n" + "\n".join(open(p).read() for p in parts) + "\n")
+
+
 credentials = {
-    "crumpet.check": open(f"{HERE}/check-inside.sh").read(),
+    "crumpet.check": checks(),
     "systemd.extra-unit.crumpet-check.service": UNIT,
     "systemd.unit-dropin.graphical.target": "[Unit]\nWants=crumpet-check.service\n",
 }
