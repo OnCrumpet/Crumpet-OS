@@ -1,0 +1,11 @@
+[Unit]
+Description=Open the Place for Files, Apps and Settings
+DefaultDependencies=no
+Wants=systemd-udevd.service local-fs-pre.target
+After=systemd-repart.service systemd-udevd.service
+Before=local-fs-pre.target shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/crumpet-os/data open

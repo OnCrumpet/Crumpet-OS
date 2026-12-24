@@ -133,7 +133,7 @@ The first start takes the rest of the disk for a second system and people's file
 |---|---|
 | Start files | One per installed version, with the count of tries left in its name |
 | System A and B | The read-only system. An update is written to the one not running |
-| Data | `/var`, with people's files, the apps they add and [what they set for the device](docs/SETTINGS.md) |
+| Data | `/var`, [encrypted](docs/ENCRYPTION.md), with people's files, the apps they add and [what they set for the device](docs/SETTINGS.md) |
 
 Updates are signed, tried out before they are kept, and undone if they do not work.
 People can also add Arch packages to the tested system, or move all of it to Arch's newest, and that

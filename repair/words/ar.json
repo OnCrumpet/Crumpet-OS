@@ -61,7 +61,6 @@
  "Your files, apps and settings are gone after this": "ستختفي ملفاتك وتطبيقاتك وإعداداتك",
  "Erase everything?": "محو كل شيء؟",
  "All files, apps, accounts and settings on this device are erased. This cannot be undone.": "ستُمحى كل الملفات والتطبيقات والحسابات والإعدادات على هذا الجهاز. لا يمكن التراجع عن ذلك.",
- "This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files.": "لا يستطيع هذا القرص محو محتواه بنفسه. إلى أن تُكتب بيانات أخرى فوقها، قد يتمكن شخص لديه أدوات خاصة من العثور على ملفات قديمة.",
  "Erasing everything": "جارٍ محو كل شيء",
  "This can take a few minutes, and the device restarts twice. Leave it plugged in.": "قد يستغرق هذا بضع دقائق، ويُعاد تشغيل الجهاز مرتين. أبقِه موصولًا بالكهرباء.",
  "Erasing did not work": "لم ينجح المحو",

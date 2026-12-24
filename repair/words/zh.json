@@ -61,7 +61,6 @@
  "Your files, apps and settings are gone after this": "您的文件、应用和设置都会消失",
  "Erase everything?": "要清除全部内容吗？",
  "All files, apps, accounts and settings on this device are erased. This cannot be undone.": "这台设备上的所有文件、应用、帐户和设置都会被清除。此操作无法撤消。",
- "This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files.": "这块磁盘无法自行清空。在被其他数据覆盖之前，有人仍可能用专门的工具找到旧文件。",
  "Erasing everything": "正在清除全部内容",
  "This can take a few minutes, and the device restarts twice. Leave it plugged in.": "可能需要几分钟，设备会重新启动两次。请不要拔掉电源。",
  "Erasing did not work": "清除没有成功",

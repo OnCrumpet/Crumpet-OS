@@ -1,0 +1,64 @@
+#!/bin/bash
+# data open|forget
+# The partition with everyone's files, apps and settings. It is encrypted, so that erasing only has to
+# destroy its key, which takes a moment and also works on a hard disk (docs/ENCRYPTION.md).
+#   open     opens it as /dev/mapper/crumpet-data, for /var. Makes it first if it is new
+#   forget   destroys its key, and with it everything there. For a factory reset
+# What the key is locked with. It is no secret and keeps nobody out: whoever has the disk can read it,
+# also in another computer. A PIN or a security chip could take its place later.
+lock=crumpet
+name=crumpet-data
+log() { echo "$*" >&2; }
+
+here=$(findmnt -no SOURCE /)
+disk=/dev/$(lsblk -no PKNAME "$here")
+# On the disk that is running: an installed one can be plugged in beside it. "crumpet-new" is what
+# systemd-repart calls it, until everything in it is there. So one that was cut off is made again, and
+# one that is only damaged never is.
+find_it() { sfdisk --json "$disk" | jq -r --arg name "$1" 'first(.partitiontable.partitions[] | select(.name == $name) | .node)'; }
+
+make() { # PARTITION
+  local cipher=aes-xts-plain64 bits=512 new=/run/crumpet-os/new
+  # Several times faster on processors that cannot do AES by themselves, such as that of a Raspberry Pi 4.
+  grep -qw aes /proc/cpuinfo || { cipher=xchacha20,aes-adiantum-plain64 bits=256; }
+  log "Making a new place for files, with $cipher."
+  # The key is random, so making what it is locked with hard to guess would only take time.
+  local quick=(--pbkdf pbkdf2 --pbkdf-force-iterations 1000)
+  printf %s $lock | cryptsetup luksFormat --batch-mode --type luks2 --cipher $cipher --key-size $bits --sector-size 4096 \
+    "${quick[@]}" --key-file - "$1" || return
+  # A second copy of the key: one bad spot on the disk must not cost everything.
+  cryptsetup luksAddKey "${quick[@]}" --key-file <(printf %s $lock) "$1" <(printf %s $lock) || return
+  # The disk may know which parts are empty. That stays set.
+  printf %s $lock | cryptsetup open --allow-discards --persistent --key-file - "$1" $name || return
+  # systemd-repart has emptied the disk already.
+  mkfs.btrfs --quiet --force --nodiscard --label $name /dev/mapper/$name || return
+  mkdir -p $new && mount /dev/mapper/$name $new || return
+  # Each person's home is a subvolume, so that it can have snapshots and limits of its own. A folder
+  # can't become one later without copying everything in it.
+  btrfs --quiet subvolume create $new/home $new/home/crumpet; local ok=$?
+  umount $new && [ $ok = 0 ] || return
+  sync
+  sfdisk --no-reread --no-tell-kernel --quiet --part-label "$disk" "$(cat "/sys/class/block/${1##*/}/partition")" $name && sync
+}
+
+case ${1:-} in
+  open)
+    [ ! -e /dev/mapper/$name ] || exit 0
+    new=$(find_it crumpet-new)
+    if [ -b "$new" ]; then
+      make "$new" && exit
+      ! mountpoint -q /run/crumpet-os/new || umount /run/crumpet-os/new
+      [ ! -e /dev/mapper/$name ] || cryptsetup close $name
+      exit 1
+    fi
+    old=$(find_it $name)
+    [ -b "$old" ] || { log "There is no partition for files."; exit 1; }
+    printf %s $lock | cryptsetup open --key-file - "$old" $name ;;
+  forget)
+    for part in "$(find_it $name)" "$(find_it crumpet-new)"; do
+      # All that LUKS keeps before the files themselves. Nobody can read those without it.
+      [ ! -b "$part" ] || dd if=/dev/zero of="$part" bs=1M count=16 oflag=direct conv=fsync status=none ||
+        log "The key could not be destroyed. The disk may be broken."
+    done ;;
+  *) sed -n '2,6s/^# //p' "$0" >&2; exit 2 ;;
+esac

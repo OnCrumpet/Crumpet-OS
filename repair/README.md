@@ -41,7 +41,7 @@ The files stay, and the home screen says at the next start that it was done. Whi
 children's profiles, it erases everything after that hour instead, so that no child gets rid of the
 limits quietly. So the PIN stops programs and passers-by, not someone who has the device to themselves.
 
-"Repair the storage" tries, in this order: the copies of the superblock (`btrfs rescue
+"Repair the storage" unlocks it if that has not worked yet, and then tries, in this order: the copies of the superblock (`btrfs rescue
 super-recover`), an older root (`rescue=usebackuproot`), and dropping the log of the last seconds
 (`btrfs rescue zero-log`). It never uses `btrfs check --repair`, which can make things worse.
 
