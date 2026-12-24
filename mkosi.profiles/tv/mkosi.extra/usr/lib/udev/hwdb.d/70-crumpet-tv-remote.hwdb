@@ -1,0 +1,36 @@
+# What the keys of a TV's own remote do, sent over the HDMI cable (CEC). The kernel's own choice
+# has keys that few apps know. On the left is the number from the HDMI specification.
+#
+# To change one, put a file of the same form in /etc/udev/hwdb.d with a name that sorts after this.
+evdev:input:b001E*
+# OK, Back, Home and "more"
+ KEYBOARD_KEY_00=enter
+ KEYBOARD_KEY_0d=esc
+ KEYBOARD_KEY_09=homepage
+ KEYBOARD_KEY_0a=compose
+ KEYBOARD_KEY_0b=compose
+ KEYBOARD_KEY_11=compose
+# The digits, as on a keyboard
+ KEYBOARD_KEY_20=0
+ KEYBOARD_KEY_21=1
+ KEYBOARD_KEY_22=2
+ KEYBOARD_KEY_23=3
+ KEYBOARD_KEY_24=4
+ KEYBOARD_KEY_25=5
+ KEYBOARD_KEY_26=6
+ KEYBOARD_KEY_27=7
+ KEYBOARD_KEY_28=8
+ KEYBOARD_KEY_29=9
+# Playing
+ KEYBOARD_KEY_44=playpause
+ KEYBOARD_KEY_46=playpause
+ KEYBOARD_KEY_4b=nextsong
+ KEYBOARD_KEY_4c=previoussong
+# The TV turns itself on and off, and says so in another way. As keys, they would turn this
+# device off at once.
+ KEYBOARD_KEY_40=unknown
+ KEYBOARD_KEY_6b=unknown
+ KEYBOARD_KEY_6c=unknown
+ KEYBOARD_KEY_6d=unknown
+# The home screen itself listens to the blue one, for its quick menu.
+ KEYBOARD_KEY_71=unknown

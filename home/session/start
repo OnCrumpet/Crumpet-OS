@@ -3,7 +3,8 @@
 # device signs in again.
 dbus-update-activation-environment --systemd --all
 systemctl --user start crumpet-home.target
-trap 'systemctl --user stop crumpet-home.target' EXIT
+# Bigscreen uses adapters that talk to the TV in its own way.
+trap 'systemctl --user stop crumpet-home.target; systemctl stop "crumpet-cec-adapter@*"' EXIT
 
 # A home screen that keeps stopping must not leave a black TV. First the person's own changes to
 # it are left out, then Bigscreen comes back.
