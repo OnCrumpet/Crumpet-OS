@@ -68,7 +68,7 @@ private Q_SLOTS:
     {
         QStringList texts = textsIn({"setup/Setup.qml", "setup/src/setup.cpp", "ui/Keyboard.qml", "src/network.cpp", "src/bluetooth.cpp"});
         // Setup() reads these from every file itself.
-        texts << "Choose your language" << "Is your remote not paired yet? Hold its pairing button until a light blinks.";
+        texts << "Choose your language" << "Is your remote not paired yet? For now, plug in a USB keyboard, mouse or controller. You can pair the remote a few steps later.";
         haveAll(texts, {"setup/words"});
     }
     // The home screen reads the setup's words as well, and has files for the rest.
