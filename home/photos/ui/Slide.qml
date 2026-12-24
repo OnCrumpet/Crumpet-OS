@@ -48,6 +48,6 @@ Item {
         width: 170 * Look.u; height: width; radius: width / 2
         color: "#99000000"
         border { width: 4 * Look.u; color: Look.text }
-        Sign { anchors.centerIn: parent; name: "play"; size: 90 * Look.u }
+        Sign { anchors.centerIn: parent; name: "begin"; size: 90 * Look.u }
     }
 }

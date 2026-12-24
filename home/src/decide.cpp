@@ -1,9 +1,10 @@
 #include "decide.h"
+#include <QRegularExpression>
 
 namespace decide {
 
 static const QStringList own = {QStringLiteral("io.github.oncrumpet.market"), QStringLiteral("io.github.oncrumpet.browser"),
-    QStringLiteral("io.github.oncrumpet.photos")};
+                                 QStringLiteral("io.github.oncrumpet.photos"), QStringLiteral("io.github.oncrumpet.remote")};
 
 Place placeOf(const App &app, const QStringList &home, const QStringList &removed)
 {
@@ -140,6 +141,14 @@ QString signOf(Kind kind)
     case Kind::Other: break;
     }
     return QStringLiteral("nearby");
+}
+
+QString withoutYear(QString format)
+{
+    // First in Chinese, Japanese and Korean, with a word after it, and last everywhere else. In
+    // Russian a word follows it there too.
+    static const QRegularExpression first(QStringLiteral("^y+\\s*('[^']*'|[年년])?[\\s,/.-]*")), last(QStringLiteral("[\\s,،]*('[^']*'\\s*)?y+(\\s*'[^']*'\\.?)?$"));
+    return format.remove(first).remove(last);
 }
 
 int volumeStep(int percent, int by)

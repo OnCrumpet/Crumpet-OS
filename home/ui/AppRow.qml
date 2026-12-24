@@ -9,6 +9,7 @@ FocusScope {
     property string moving: ""
     readonly property var chosen: list[view.currentIndex] || null
     property string stay: ""
+    onListChanged: view.fill()
     signal opened(var app)
     signal more(var app)
     readonly property real head: title ? 58 * Look.u : 0
@@ -23,8 +24,8 @@ FocusScope {
 
     Words {
         text: row.title
-        x: Look.side
-        font { pixelSize: 28 * Look.u; weight: Font.DemiBold }
+        anchors { left: parent.left; leftMargin: Look.side }
+        font { pixelSize: 30 * Look.u; weight: Font.DemiBold }
         color: row.activeFocus ? Look.text : Look.dim
     }
     ListView {
@@ -45,10 +46,15 @@ FocusScope {
         highlightMoveVelocity: -1
         keyNavigationEnabled: !row.moving
         cacheBuffer: 2000
-        model: row.list
-        onModelChanged: {
-            const kept = row.stay
-            if (kept) row.goTo(kept)
+        Component.onCompleted: fill()
+        // A new model puts a list at its start, so where it was is kept over that.
+        function fill() {
+            const kept = row.stay, was = currentIndex
+            model = row.list
+            if (!kept) return
+            row.goTo(kept)
+            if (row.key(row.list[currentIndex]) !== kept) currentIndex = Math.max(0, Math.min(was, count - 1))
+            row.stay = row.key(row.list[currentIndex])
         }
         onCurrentIndexChanged: if (activeFocus || !row.stay) row.stay = row.key(row.list[currentIndex])
         delegate: Tile {

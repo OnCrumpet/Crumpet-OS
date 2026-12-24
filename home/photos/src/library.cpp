@@ -182,7 +182,9 @@ void Library::found(const QString &id, const std::shared_ptr<std::atomic_bool> &
         for (const QString &folder : folders)
             if (QFileInfo::exists(folder) && !m_watcher.directories().contains(folder))
                 m_watcher.addPath(folder);
-    in->albums = albumsOf(items, tr("All photos"), tr("Not in a folder"), tr("Camera"));
+    // Whoever opened one folder, or a file in it, knows it by its name.
+    const QString loose = id.startsWith("asked:"_L1) && !in->name.isEmpty() ? in->name : tr("Not in a folder");
+    in->albums = albumsOf(items, tr("All photos"), loose, tr("Camera"));
     Q_EMIT placesChanged();
     if (m_place != id)
         return;

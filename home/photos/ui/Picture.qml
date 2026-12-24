@@ -21,12 +21,12 @@ Rectangle {
         opacity: status === Image.Ready ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Look.quick } }
     }
-    Sign { visible: image.status === Image.Error; anchors.centerIn: parent; name: picture.video ? "play" : "photos"; colour: Look.dim; size: picture.signSize }
+    Sign { visible: image.status === Image.Error; anchors.centerIn: parent; name: picture.video ? "begin" : "photos"; colour: Look.dim; size: picture.signSize }
     Rectangle {
         visible: picture.video && image.status === Image.Ready
         anchors.centerIn: parent
         width: picture.signSize * 1.6; height: width; radius: width / 2
         color: "#99000000"
-        Sign { anchors.centerIn: parent; name: "play"; size: picture.signSize }
+        Sign { anchors.centerIn: parent; name: "begin"; size: picture.signSize }
     }
 }

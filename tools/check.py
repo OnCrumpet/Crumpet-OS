@@ -7,14 +7,16 @@ The image is the one people would get, not one built with "test": the checks are
 from outside, as systemd credentials that the virtual machine's firmware carries
 (https://systemd.io/CREDENTIALS). They run from memory and leave nothing in the image.
 RESULTS gets a picture of each screen and everything the machine said.
-"""
-import base64, glob, os, subprocess, sys, time
 
-from PIL import Image, ImageOps
+A phone gets a modem too, a pretend one (modem.py) on a USB serial adapter.
+"""
+import base64, glob, io, os, socket, subprocess, sys, time
+
+from PIL import Image, ImageChops, ImageOps
 
 # How many times longer everything may take. Without KVM all of it is emulated.
 SLOWER = 1 if os.path.exists("/dev/kvm") else 6
-LONGEST = 15 * 60 * SLOWER
+LONGEST = 25 * 60 * SLOWER
 HERE = os.path.dirname(os.path.abspath(__file__))
 image, edition, version, results = sys.argv[1:]
 machine = os.path.abspath(os.environ.setdefault("CRUMPET_VM", "/var/tmp/crumpet-check"))
@@ -46,6 +48,10 @@ credentials = {
     "systemd.extra-unit.crumpet-check.service": UNIT,
     "systemd.unit-dropin.graphical.target": "[Unit]\nWants=crumpet-check.service\n",
 }
+if edition == "phone":
+    # ModemManager leaves such adapters alone unless it is told that there is a modem behind one.
+    credentials["udev.rules.70-pretend-modem"] = (
+        'ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6001", ENV{ID_MM_DEVICE_PROCESS}="1"\n')
 extra = []
 for name, text in credentials.items():
     path = os.path.join(machine, name)
@@ -65,6 +71,9 @@ if edition == "tv":
         ImageOps.colorize(Image.linear_gradient("L").resize((1600, 1200)), *colours).save(photo)
         subprocess.check_call(["mcopy", "-i", stick, photo, "::"])
     extra += ["-drive", f"if=none,id=stick,format=raw,file={stick}", "-device", "usb-storage,drive=stick,removable=on"]
+modem = {name: os.path.join(machine, f"modem.{name}") for name in ("line", "control", "log")}
+if edition == "phone":
+    extra += ["-chardev", f"socket,id=modem,path={modem['line']},server=on,wait=off", "-device", "usb-serial,chardev=modem"]
 os.environ["CRUMPET_QEMU"] = " ".join(extra)
 
 
@@ -72,15 +81,53 @@ def vm(*what):
     subprocess.check_call([sys.executable, f"{HERE}/vm.py", *what])
 
 
+def tiny(name):
+    return Image.open(os.path.join(results, f"{name}.png")).convert("RGB").resize((320, 180))
+
+
 def picture(name):
     """Takes a picture, and says whether there is anything on it."""
     path = os.path.join(results, f"{name}.png")
     vm("shot", path)
-    colours = Image.open(path).convert("RGB").resize((320, 180)).getcolors(320 * 180)
-    return len(colours) > 50
+    image = Image.open(path).convert("RGB")
+    # Also in the log, small, as not everyone who reads that can get at the results.
+    small = io.BytesIO()
+    image.resize((image.width * 540 // image.height, 540)).save(small, "JPEG", quality=60)
+    text = base64.b64encode(small.getvalue()).decode()
+    print(f"::group::PICTURE {os.path.basename(path)}, small, in base64", *(text[i:i + 1000] for i in range(0, len(text), 1000)), "::endgroup::", sep="\n", flush=True)
+    colours = tiny(name).getcolors(320 * 180)
+    # QEMU writes on black that the screen is off, which has many greys but is nearly all black.
+    black = sum(count for count, colour in colours if max(colour) < 8)
+    return len(colours) > 50 and black < 0.95 * 320 * 180
+
+
+def differ(one, other):
+    """Whether two pictures show something else, not only another time on the clock."""
+    changed = ImageChops.difference(tiny(one), tiny(other)).convert("L").point(lambda grey: 255 * (grey > 12))
+    return changed.histogram()[255] > 0.3 * 320 * 180
+
+
+def ask_modem(command):
+    with socket.socket(socket.AF_UNIX) as s:
+        s.connect(modem["control"])
+        s.sendall(command.encode() + b"\n")
+
+
+def modem_did(what):
+    """Whether this got as far as the modem, now or in a moment."""
+    end = time.monotonic() + 20 * SLOWER
+    while time.monotonic() < end:
+        with open(modem["log"]) as f:
+            if what in f.read().split("\n"):
+                return True
+        time.sleep(0.5)
+    return False
 
 
 vm("start", image, *(("720", "1440") if edition == "phone" else ()))
+if edition == "phone":
+    open(modem["log"], "w").close()
+    subprocess.Popen([sys.executable, f"{HERE}/modem.py", modem["line"], modem["control"], modem["log"]])
 failed, seen, ended = [], 0, False
 stop = time.monotonic() + LONGEST
 touched = time.monotonic()
@@ -103,13 +150,24 @@ try:
                     failed.append(f"the picture of {name} is empty")
             elif line.startswith("CHECK key "):
                 vm("key", *line.removeprefix("CHECK key ").split())
+            elif line.startswith("CHECK differ "):
+                one, other = line.split()[2:]
+                if not differ(one, other):
+                    failed.append(f"the pictures of {one} and {other} show the same")
+            elif line.startswith("CHECK modem "):
+                ask_modem(line.removeprefix("CHECK modem "))
+            elif line.startswith("CHECK modem-did "):
+                what = line.removeprefix("CHECK modem-did ")
+                if not modem_did(what):
+                    print(f"The modem never saw: {what}", flush=True)
+                    failed.append(f"the modem never saw: {what}")
             ended = ended or line == "CHECK end"
         seen = len(lines)
     if not ended:
         picture("stuck")
         failed.append(f"the checks did not finish in {LONGEST // 60} minutes")
 finally:
-    subprocess.call(["cp", report, os.path.join(machine, "serial.log"), results])
+    subprocess.call(["cp", report, os.path.join(machine, "serial.log"), *([modem["log"]] if edition == "phone" else []), results])
     subprocess.call([sys.executable, f"{HERE}/vm.py", "quit"])
 
 for what in failed:

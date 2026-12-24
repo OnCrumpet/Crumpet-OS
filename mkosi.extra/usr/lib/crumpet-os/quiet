@@ -1,0 +1,51 @@
+#!/bin/bash
+# Looks for a tested update by itself, and gets it ready for the next start. Nothing restarts, and
+# nobody is asked anything. crumpet-os-quiet.timer runs this every hour, but it asks the server
+# once a day, and gets the same version at most once a day.
+#
+# People choose with "crumpet-os-update automatic": install (as it comes), look, or off.
+set -uo pipefail
+run=/run/crumpet-os state=/var/lib/crumpet-os
+hours() { echo $(($1 * 3600)); }
+# since TIME: how many seconds ago. A clock that was wrong then says nothing, so that is long ago.
+since() {
+  local now; now=$(date +%s)
+  if [ "${1:-0}" -gt 0 ] && [ "$1" -le "$now" ]; then echo $((now - $1)); else echo 999999999; fi
+}
+# what FIELD: from the status, or nothing.
+what() { jq -r ".$1 // empty" $run/status; }
+later() { echo "Version $new waits: $1."; exit 0; }
+
+! /usr/lib/crumpet-os/on-trial || exit 0
+systemctl start crumpet-os-status.service || exit 0
+mode=$(what automatic)
+[ "$mode" != off ] || exit 0
+if [ "$(since "$(what looked)")" -gt "$(hours 20)" ]; then
+  # No network, or a server that is down, is nothing to bother anyone with.
+  systemctl start crumpet-os-check.service && systemctl start crumpet-os-status.service || exit 0
+fi
+new=$(what newest_seen)
+[ -n "$new" ] && [ "$mode" = install ] || exit 0
+[ -z "$(what waiting)" ] || later "another one is ready for the next restart"
+# It would also move everything else to what Arch has today, and that is for the person to decide.
+[ "$(what newest)" != true ] || later "this system is on Arch's newest packages"
+# It would not fit today either. After a week it may, as with a package that Arch had lost.
+if [ "$(what held_back.version)" = "$new" ] && [ "$(since "$(stat -c %Y $state/held-back)")" -lt "$(hours 168)" ]; then
+  later "it does not fit the packages that were added"
+fi
+read -r tried when < <(cat $state/quiet-tried 2>/dev/null)
+[ "${tried:-}" != "$new" ] || [ "$(since "$when")" -gt "$(hours 20)" ] || later "it was tried less than a day ago"
+# 1 is yes, and 3 is a good guess: a phone that shares its connection, or a modem.
+[[ $(busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager \
+  org.freedesktop.NetworkManager Metered 2>/dev/null) != "u "[13] ]] || later "this network is metered"
+systemd-ac-power || later "this device runs on its battery"
+# The download could make a film stop. But a device that plays whenever it is on needs fixes too.
+if grep -qs '^state: RUNNING' /proc/asound/card*/pcm*p/sub*/status &&
+  [ "$(since "$(jq -r .since $state/looked)")" -lt "$(hours 72)" ]; then
+  later "something is playing"
+fi
+flock -n $run/lock true || later "the system is being changed"
+# Written first, as a power cut or a full disk would otherwise mean the whole download every hour.
+echo "$new $(date +%s)" > $state/quiet-tried
+systemctl start crumpet-os-install.service || later "it could not be installed"
+echo "Version $new starts with the next restart."

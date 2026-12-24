@@ -64,4 +64,4 @@ the screen is in `ui/`, and uses the colours, letters and lists of the home scre
 - Encrypted sticks are not opened.
 - Moving pictures (GIF, WebP) stand still. HDR photos are shown as ordinary ones.
 - A slideshow has no music.
-- Only in English, as the home screen.
+- Only in English, while the home screen speaks twelve languages.

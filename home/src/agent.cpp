@@ -1,6 +1,7 @@
 #include "agent.h"
 #include <QCoreApplication>
 #include <QDebug>
+#include <QRegularExpression>
 #include <polkitqt1-details.h>
 #include <polkitqt1-subject.h>
 
@@ -36,6 +37,10 @@ void Agent::initiateAuthentication(const QString &action, const QString &message
     m_details.clear();
     for (const auto keys = details.keys(); const QString &key : keys)
         m_details.insert(key, details.lookup(key));
+    // polkit 127 keeps the service to itself. systemd's question has its name, in any language.
+    static const QRegularExpression service(u"[\\w@:.\\\\-]+\\.service"_s);
+    if (const auto found = service.match(message); found.hasMatch() && !m_details.contains(u"unit"_s))
+        m_details.insert(u"unit"_s, found.captured());
     begin();
 }
 

@@ -33,7 +33,7 @@ FocusScope {
         property bool videos: false
     }
 
-    readonly property var knobs: (front.photo.video && !playing ? [{ sign: "play", text: qsTr("Play the video"), run: () => page.watch() }] : []).concat([
+    readonly property var knobs: (front.photo.video && !playing ? [{ sign: "begin", text: qsTr("Play the video"), run: () => page.watch() }] : []).concat([
         playing ? { sign: "pause", text: qsTr("Pause"), run: () => page.playing = false } : { sign: "photos", text: qsTr("Slideshow"), run: () => page.play() },
     ], front.photo.video ? [] : [{ sign: "zoom", text: qsTr("Larger"), run: () => page.larger() }], [
         { sign: "turn", text: qsTr("Turn"), run: () => { library.turn(page.index); page.front.load(page.index) } },

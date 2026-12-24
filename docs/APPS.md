@@ -35,9 +35,10 @@ older ones a person adds the maker's package.
 | Pictures, camera, music | Koko, Plasma Camera, Elisa |
 | Time, weather, sums, dates | KClock, KWeather, Kalk, Calindori |
 | Recording sound | KRecorder |
+| Calls, texts, contacts | Plasma Dialer, Spacebar, Phonebook |
 
-**Calls, text messages and contacts are missing.** KDE has apps for them (Plasma Dialer, Spacebar,
-Phonebook), but Arch has no packages of them.
+KDE makes the last three as well, but Arch has no packages of them, so the image build makes them.
+[CALLS.md](CALLS.md) says how, and what was not tried without a real phone.
 
 ## TV
 

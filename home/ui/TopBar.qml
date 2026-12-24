@@ -7,11 +7,10 @@ FocusScope {
     height: 72 * Look.u
 
     Row {
-        x: Look.side
-        anchors.verticalCenter: parent.verticalCenter
+        anchors { left: parent.left; leftMargin: Look.side; verticalCenter: parent.verticalCenter }
         spacing: 22 * Look.u
         Words { id: clock; text: device.time; font { pixelSize: 44 * Look.u; weight: Font.DemiBold; features: { "tnum": 1 } } }
-        Words { text: device.date; color: Look.dim; anchors.baseline: clock.baseline; font.pixelSize: 26 * Look.u }
+        Words { text: device.date; color: Look.dim; anchors.baseline: clock.baseline; font.pixelSize: 28 * Look.u }
     }
 
     readonly property var buttons: [
@@ -46,7 +45,8 @@ FocusScope {
             height: 72 * Look.u
             width: inside.width + 40 * Look.u
             radius: height / 2
-            color: chosen ? Look.text : modelData.label ? Look.deepAccent : "#14ffffff"
+            color: chosen ? Look.text : modelData.label ? Look.deepAccent : Look.contrast ? Look.panel : "#14ffffff"
+            border { width: Look.contrast ? 2 * Look.u : 0; color: Look.line }
             Behavior on color { ColorAnimation { duration: Look.quick } }
             Accessible.role: Accessible.Button
             Accessible.name: modelData.label || modelData.say
@@ -64,7 +64,7 @@ FocusScope {
                     visible: text !== ""
                     text: button.modelData.label || (button.chosen ? button.modelData.say : "")
                     color: button.chosen ? Look.onLight : Look.text
-                    font { pixelSize: 24 * Look.u; weight: Font.DemiBold }
+                    font { pixelSize: 26 * Look.u; weight: Font.DemiBold }
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }

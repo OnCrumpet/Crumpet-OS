@@ -29,6 +29,14 @@ ListView {
         stayLabel = list[stay] ? list[stay].label : ""
         positionViewAtBeginning()
     }
+    /// To what is chosen now, in a list of choices, or to the first.
+    function toUsed() {
+        const used = list.findIndex(line => line.kind === "choice" && line.value)
+        if (used < 0) { toFirst(); return }
+        currentIndex = stay = used
+        stayLabel = list[stay].label
+        positionViewAtIndex(used, ListView.Center)
+    }
     function step(by) {
         for (let i = currentIndex + by; i >= 0 && i < list.length; i += by)
             if (stops(list[i])) { currentIndex = stay = i; return true }
@@ -73,12 +81,13 @@ ListView {
             anchors.fill: parent
             radius: 16 * Look.u
             visible: line.modelData.kind !== "head"
-            color: line.chosen ? Look.text : line.modelData.kind === "says" ? "transparent" : "#0fffffff"
+            color: line.chosen ? Look.text : line.modelData.kind === "says" ? "transparent" : Look.plate
+            border { width: Look.contrast && line.modelData.kind !== "says" ? 2 * Look.u : 0; color: Look.line }
             Behavior on color { ColorAnimation { duration: Look.quick } }
         }
         Item {
             id: mark
-            x: 26 * Look.u
+            anchors { left: parent.left; leftMargin: 26 * Look.u }
             width: line.modelData.sign || line.modelData.icon ? 36 * Look.u : 0
             height: 36 * Look.u
             anchors.verticalCenter: parent.verticalCenter
@@ -103,15 +112,16 @@ ListView {
                 width: parent.width
                 text: line.modelData.label
                 color: line.modelData.kind === "head" ? Look.dim : line.ink
-                font { pixelSize: (line.modelData.kind === "head" ? 24 : 28) * Look.u; weight: line.modelData.kind === "head" ? Font.DemiBold : Font.Medium }
-                wrapMode: line.modelData.kind === "says" ? Text.Wrap : Text.NoWrap
+                font { pixelSize: (line.modelData.kind === "head" ? 26 : 30) * Look.u; weight: line.modelData.kind === "head" ? Font.DemiBold : Font.Medium }
+                wrapMode: Text.Wrap
+                maximumLineCount: line.modelData.kind === "says" ? 6 : 2
             }
             Words {
                 width: parent.width
                 visible: text !== ""
                 text: line.modelData.about || ""
-                color: line.chosen ? "#474e5e" : Look.dim
-                font.pixelSize: 22 * Look.u
+                color: line.chosen ? (Look.contrast ? Look.onLight : "#474e5e") : Look.dim
+                font.pixelSize: 25 * Look.u
                 wrapMode: Text.Wrap
                 maximumLineCount: 4
             }
@@ -133,7 +143,7 @@ ListView {
             Rectangle { // how much
                 visible: line.modelData.kind === "slider"
                 anchors.verticalCenter: parent.verticalCenter
-                width: 220 * Look.u; height: 12 * Look.u; radius: height / 2
+                width: Math.min(220 * Look.u, line.width * 0.22); height: 12 * Look.u; radius: height / 2
                 color: line.chosen ? "#c4c9d4" : "#454c5c"
                 Rectangle {
                     width: Math.max(parent.height, parent.width * (line.modelData.value || 0) / 100)
@@ -143,13 +153,14 @@ ListView {
             }
             Words {
                 visible: text !== ""
+                width: Math.min(implicitWidth, line.width * 0.45)
                 text: line.modelData.kind === "slider" ? (line.modelData.says || Math.round(line.modelData.value) + "%") : line.modelData.says || ""
-                color: line.chosen ? "#474e5e" : Look.dim
-                font { pixelSize: 24 * Look.u; features: { "tnum": 1 } }
+                color: line.chosen ? (Look.contrast ? Look.onLight : "#474e5e") : Look.dim
+                font { pixelSize: 26 * Look.u; features: { "tnum": 1 } }
                 anchors.verticalCenter: parent.verticalCenter
             }
             Sign { visible: line.modelData.kind === "choice" && !!line.modelData.value; name: "check"; colour: line.chosen ? Look.onLight : Look.accent; anchors.verticalCenter: parent.verticalCenter }
-            Sign { visible: line.modelData.kind === "go"; name: "right"; colour: line.chosen ? Look.onLight : Look.dim; size: 28 * Look.u; anchors.verticalCenter: parent.verticalCenter }
+            Sign { visible: line.modelData.kind === "go"; name: line.LayoutMirroring.enabled ? "left" : "right"; colour: line.chosen ? Look.onLight : Look.dim; size: 28 * Look.u; anchors.verticalCenter: parent.verticalCenter }
         }
     }
 }

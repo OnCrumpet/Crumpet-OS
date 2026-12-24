@@ -1,8 +1,13 @@
 [Windows]
-# There is no mouse to move a window with: each one fills the screen, without a title.
+# There is no mouse to move a window with. kwin-script makes each app fill the screen.
 BorderlessMaximizedWindows=true
-Placement=Maximizing
+Placement=Centered
 ElectricBorders=0
+
+[org.kde.kdecoration2]
+# On the few windows with a title, which a remote cannot press. For a mouse, one is enough.
+ButtonsOnLeft=
+ButtonsOnRight=X
 
 [ModifierOnlyShortcuts]
 Meta=
@@ -12,6 +17,7 @@ BorderActivate=9
 
 [Plugins]
 hidecursorEnabled=true
+crumpet-tvEnabled=true
 
 [Effect-hidecursor]
 InactivityDuration=2

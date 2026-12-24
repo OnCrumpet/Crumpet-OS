@@ -1,12 +1,42 @@
-// Whoever is at the device may update it, change it, go back a version and reset it. A television has no
-// keyboard to type a password on.
-polkit.addRule(function (action, subject) {
-    var allowed = [
+// Whoever is at the device may update it, change it, go back a version and reset it. For what changes
+// or erases the system, a PIN is asked if that was chosen in the first setup (crumpet-os-protect).
+// Nothing that keeps the system tested and up to date ever asks.
+var crumpet = {
+    start: function (action) {
+        return action.id == "org.freedesktop.systemd1.manage-units" && action.lookup("verb") == "start" ?
+            String(action.lookup("unit")) : "";
+    },
+    free: [
         "crumpet-os-status.service", "crumpet-os-check.service", "crumpet-os-install.service",
-        "crumpet-os-rollback.service", "crumpet-os-again.service", "crumpet-os-reset.service"
-    ];
-    if (action.id == "org.freedesktop.systemd1.manage-units" && action.lookup("verb") == "start" &&
-        (allowed.indexOf(action.lookup("unit")) >= 0 ||
-         /^crumpet-os-change@[^\/]+\.service$/.test(action.lookup("unit"))) && subject.local && subject.active)
+        "crumpet-os-again.service", "crumpet-os-change@tested.service",
+        "crumpet-os-change@install\\x20tested.service",
+        "crumpet-os-automatic@install.service", "crumpet-os-automatic@look.service"
+    ],
+    asks: function (unit) {
+        return unit == "crumpet-os-rollback.service" || unit == "crumpet-os-reset.service" ||
+            unit == "crumpet-os-automatic@off.service" ||
+            /^crumpet-os-change@[^\/]+\.service$/.test(unit);
+    },
+    // It ends with an error for any other mode, and when none was chosen.
+    pin: function () {
+        try {
+            polkit.spawn(["/usr/bin/grep", "-qsx", "ask", "/var/lib/crumpet-os/protection/mode"]);
+            return true;
+        } catch (error) {
+            return false;
+        }
+    }
+};
+polkit.addRule(function (action, subject) {
+    var unit = crumpet.start(action);
+    if (!subject.local || !subject.active)
+        return;
+    if (crumpet.free.indexOf(unit) >= 0)
         return polkit.Result.YES;
+    if (crumpet.asks(unit))
+        return crumpet.pin() ? polkit.Result.AUTH_ADMIN : polkit.Result.YES;
+});
+polkit.addAdminRule(function (action, subject) {
+    if (crumpet.asks(crumpet.start(action)))
+        return ["unix-user:crumpet-owner"];
 });

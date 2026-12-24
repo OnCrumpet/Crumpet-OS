@@ -15,6 +15,8 @@ using namespace Qt::StringLiterals;
 
 /// A locked phone that nobody touches for this long goes dark.
 static constexpr int patience = 30000;
+/// And this long after a call woke it: that may ring for a minute with nobody touching it.
+static constexpr int ringing = 90000;
 
 static const auto saver = u"org.freedesktop.ScreenSaver"_s, saverPath = u"/ScreenSaver"_s;
 
@@ -50,16 +52,11 @@ Power::Power(QObject *parent)
     // Plasma's power service would do this. KWin does not count the time while a film plays.
     auto *idle = KIdleTime::instance();
     m_dark.setSingleShot(true);
-    m_dark.setInterval(patience);
-    connect(&m_dark, &QTimer::timeout, this, [this] {
-        if (m_locked && m_unused)
-            screen(false);
-    });
+    connect(&m_dark, &QTimer::timeout, this, &Power::rest);
     connect(idle, &KIdleTime::timeoutReached, this, [this, idle] {
         m_unused = true;
         idle->catchNextResumeEvent();
-        if (m_locked)
-            screen(false);
+        rest();
     });
     connect(idle, &KIdleTime::resumingFromIdle, this, [this] {
         m_unused = false;
@@ -86,7 +83,7 @@ void Power::setLocked(bool locked)
 {
     // It may lock by itself long after the last touch, and open without one.
     if (locked && !m_locked)
-        m_dark.start();
+        m_dark.start(patience);
     else if (!locked && m_locked)
         screen(true);
     m_locked = locked;
@@ -119,7 +116,19 @@ void Power::lock(bool dark)
 void Power::wakeup()
 {
     screen(true);
-    m_dark.start();   // Unless someone touches it.
+    m_rings.setRemainingTime(ringing);
+    m_dark.start(ringing);
+}
+
+/// Goes dark, if nobody needs to see it.
+void Power::rest()
+{
+    if (!m_locked || !m_unused)
+        return;
+    if (m_rings.hasExpired())
+        screen(false);
+    else
+        m_dark.start(int(m_rings.remainingTime()));
 }
 
 void Power::screen(bool on)

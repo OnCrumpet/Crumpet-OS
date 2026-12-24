@@ -1,0 +1,23 @@
+#!/bin/bash
+# Tells the person once what the system did by itself: that it went back a version, or that an
+# added package holds an update back. For Plasma: Crumpet's own home screens show the same words in a
+# place of their own.
+! systemctl --user is-active --quiet crumpet-home.target crumpet-phone.target || exit 0
+
+# It stays until someone answers. If the device is turned off instead, it comes again.
+if [ "$(cat /usr/lib/crumpet-os/edition)" = tv ]; then
+  # Bigscreen takes notifications and shows none. A window would cover what somebody watches, so
+  # it only comes when the TV has just started, and not when something changes later.
+  [ -z "${TRIGGER_UNIT:-}" ] || exit 0
+  show() { /usr/lib/qt6/bin/qml /usr/lib/crumpet-os/tell.qml -- "$1" "$2"; }
+else
+  show() {
+    notify-send --wait --expire-time=0 --app-name="Crumpet OS" --icon=system-software-update \
+      --action=default="All right" "$1" "$2"
+  }
+fi
+while news=$(crumpet-os-update status | jq -ce '.news // empty'); do
+  field() { jq -r ".$1" <<< "$news"; }
+  show "$(field title)" "$(field text)" || exit 0
+  crumpet-os-update seen "$(field id)" || exit
+done

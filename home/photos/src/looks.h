@@ -1,5 +1,5 @@
-// What the person chose for the home screen counts here too: the size of everything, and whether
-// it moves. ui/Look.qml asks "device" for it.
+// What the person chose for the home screen counts here too: the size of everything, whether it
+// moves, and stronger contrast. ui/Look.qml asks "device" for it.
 #pragma once
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -13,6 +13,7 @@ class Looks : public QObject
     Q_OBJECT
     Q_PROPERTY(qreal size MEMBER m_size CONSTANT)
     Q_PROPERTY(bool calm MEMBER m_calm CONSTANT)
+    Q_PROPERTY(bool contrast MEMBER m_contrast CONSTANT)
     /// The screen is not to go dark, as nobody presses anything now and that is right.
     Q_PROPERTY(bool awake READ awake WRITE setAwake NOTIFY awakeChanged)
 public:
@@ -21,6 +22,7 @@ public:
         const QSettings home(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/crumpet-home/settings.conf"), QSettings::IniFormat);
         m_size = qBound(0.8, home.value("size", 1.0).toDouble(), 1.3);
         m_calm = home.value("calm", false).toBool();
+        m_contrast = home.value("contrast", false).toBool();
     }
     bool awake() const { return m_awake; }
     void setAwake(bool awake)
@@ -43,6 +45,6 @@ Q_SIGNALS:
     void awakeChanged();
 private:
     qreal m_size = 1;
-    bool m_calm = false, m_awake = false;
+    bool m_calm = false, m_contrast = false, m_awake = false;
     uint m_ticket = 0;
 };

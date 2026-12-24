@@ -41,6 +41,7 @@ private:
         QPointer<KWayland::Client::PlasmaWindow> window;
         QString id, app;
         int picture = 0;
+        quint32 pid = 0;
     };
     void added(KWayland::Client::PlasmaWindow *window);
     void removed(const QString &id);
@@ -55,4 +56,5 @@ private:
     QList<Open> m_all;
     QVariantList m_open;
     QString m_front;
+    bool m_closed = false; // What was in front, by itself, so home comes.
 };

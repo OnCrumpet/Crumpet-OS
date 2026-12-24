@@ -103,7 +103,7 @@ Window {
             spacing: 24 * Look.u
             Row {
                 spacing: 20 * Look.u
-                Sign { name: video.playbackState === MediaPlayer.PlayingState ? "play" : "pause"; size: 40 * Look.u; anchors.verticalCenter: parent.verticalCenter }
+                Sign { name: video.playbackState === MediaPlayer.PlayingState ? "begin" : "pause"; size: 40 * Look.u; anchors.verticalCenter: parent.verticalCenter }
                 Words { text: player.title; font { pixelSize: 32 * Look.u; weight: Font.DemiBold } }
             }
             Item {

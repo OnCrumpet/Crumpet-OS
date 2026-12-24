@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0b0d12">
+<title>Phone as remote</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/remote.css">
+</head>
+<body>
+<noscript>This page needs JavaScript.</noscript>
+
+<!-- Before it is paired, and when the TV cannot be reached. -->
+<main id="door" hidden>
+  <img src="/icon.svg" alt="" width="72" height="72">
+  <h1 id="door-title">Looking for the TV</h1>
+  <p id="door-text"></p>
+  <form id="code-form" hidden>
+    <label for="code">Code on the TV</label>
+    <input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX">
+    <button class="main">Connect</button>
+  </form>
+  <button id="again" hidden>Try again</button>
+</main>
+
+<main id="room" hidden>
+  <header>
+    <span id="dot"></span><h1 id="tv">TV</h1>
+    <button id="more" aria-label="About this connection" aria-expanded="false">⋯</button>
+  </header>
+  <section id="about" hidden>
+    <p id="about-text"></p>
+    <button id="forget">Forget this TV</button>
+  </section>
+  <p id="warning" role="alert" hidden></p>
+
+  <section id="page-remote" role="tabpanel" aria-labelledby="tab-remote">
+    <div class="ring" data-pad></div>
+    <div class="row three">
+      <button data-key="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span></button>
+      <button data-key="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6.5 10v9h11v-9"/></svg><span>Home</span></button>
+      <button data-key="menu"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg><span>Menu</span></button>
+    </div>
+    <div class="row three">
+      <button data-key="previous" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M18 6v12l-9-6zM6 6v12"/></svg></button>
+      <button data-key="play" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path d="M5 6v12l8-6zM16.5 6v12M20 6v12"/></svg></button>
+      <button data-key="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M6 6v12l9-6zM18 6v12"/></svg></button>
+      <button data-key="quieter" aria-label="Quieter"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10zM16 12h5"/></svg></button>
+      <button data-key="mute" aria-label="Sound off and on"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10zM16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+      <button data-key="louder" aria-label="Louder"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10zM16 12h5M18.5 9.500v5"/></svg></button>
+    </div>
+  </section>
+
+  <section id="page-touch" role="tabpanel" aria-labelledby="tab-touch" hidden>
+    <div id="pad" role="application" aria-label="Touchpad"><p>Slide to move the pointer. Tap to click.<br>Two fingers scroll, or tap with two for the other button.</p></div>
+    <div class="row two"><button data-key="back"><span>Back</span></button><button data-key="home"><span>Home</span></button></div>
+  </section>
+
+  <section id="page-type" role="tabpanel" aria-labelledby="tab-type" hidden>
+    <label for="text">Choose a text field on the TV, then type here</label>
+    <input id="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+    <label class="check"><input type="checkbox" id="hide"> Hide what I type</label>
+    <div class="row two"><button data-key="delete"><span>Delete</span></button><button id="enter" class="main"><span>Enter</span></button></div>
+    <div class="ring small" data-pad></div>
+    <div class="row two"><button data-key="back"><span>Back</span></button><button data-key="menu"><span>Menu</span></button></div>
+  </section>
+
+  <section id="page-send" role="tabpanel" aria-labelledby="tab-send" hidden>
+    <button class="main big" id="pick-photos">Send photos or videos</button>
+    <button class="big" id="pick-files">Send other files</button>
+    <input type="file" id="photos" accept="image/*,video/*" multiple hidden>
+    <input type="file" id="files" multiple hidden>
+    <p class="quiet">They go straight to the TV, over your own network. Photos and videos land in a folder called “From phones”, anything else in Downloads.</p>
+    <ul id="sending"></ul>
+  </section>
+
+  <nav role="tablist">
+    <button role="tab" id="tab-remote" aria-controls="page-remote" aria-selected="true"><svg viewBox="0 0 24 24"><rect x="7.5" y="3" width="9" height="18" rx="2.5"/><circle cx="12" cy="9" r="2"/></svg>Remote</button>
+    <button role="tab" id="tab-touch" aria-controls="page-touch" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M6 4l5 14 2.2-5.800L19 10z"/></svg>Touchpad</button>
+    <button role="tab" id="tab-type" aria-controls="page-type" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M12 10h.01M17 10h.01M8 14h8"/></svg>Type</button>
+    <button role="tab" id="tab-send" aria-controls="page-send" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Send</button>
+  </nav>
+</main>
+<script src="/nacl.js"></script>
+<script src="/remote.js"></script>
+</body>
+</html>

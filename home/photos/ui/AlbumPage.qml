@@ -14,7 +14,7 @@ FocusScope {
     readonly property real gap: 14 * Look.u
     readonly property real cell: (width - 2 * Look.side - 4 * gap) / 5
     readonly property var knobs: [
-        { sign: "play", text: qsTr("Slideshow"), run: () => page.opened(0, true) },
+        { sign: "begin", text: qsTr("Slideshow"), run: () => page.opened(0, true) },
         { sign: "calendar", text: qsTr("Go to a month"), run: () => page.askMonth() },
         { sign: library.oldestFirst ? "up" : "down", text: library.oldestFirst ? qsTr("Oldest first") : qsTr("Newest first"), run: () => { library.oldestFirst = !library.oldestFirst; page.knob = 2 } }
     ]
@@ -39,7 +39,7 @@ FocusScope {
     function choices() {
         const here = at
         page.ask({ title: library.at(here).when || library.title, choices: [
-            { label: qsTr("Slideshow from here"), sign: "play", run: () => page.opened(here, true) },
+            { label: qsTr("Slideshow from here"), sign: "begin", run: () => page.opened(here, true) },
             { label: qsTr("Turn it"), sign: "turn", about: qsTr("Only how it is shown here. The file stays as it is."), run: () => { library.turn(here); page.changes++ } },
             { label: qsTr("Go to a month"), sign: "calendar", run: () => page.askMonth() }] })
     }

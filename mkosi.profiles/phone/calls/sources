@@ -1,0 +1,8 @@
+# What build.chroot makes, in this order: name, what to get from github.com/KDE, sum of the archive.
+# Plasma Dialer and Spacebar go with Plasma's version, Phonebook with that of KDE's other apps.
+# KPeopleVCard keeps the contacts, a file for each. Nobody made a release of it for Qt 6, so it is
+# KDE's newest state.
+kpeoplevcard d4acaa3038f6b030d0d6390e628c39e9f8d87903 2e6d03795cf999bce1f730e93723fe86ffbbc98e42f6f6cf5ae1f831eb033fb9
+plasma-dialer refs/tags/v6.8.4 954da1f0446c609fb66cb12731b9f721a96a7462dbacb9f910fb53b3b3fcf10f
+spacebar refs/tags/v6.8.4 b4b053808d242c567b920e9e0739c8958a2cd2c1c8e20646e4d588cda87ff338
+plasma-phonebook refs/tags/v26.12.0 51a1fd86e133dfc0bd937fe8ebccba6749186a57c61d6fc4e98745cc506201e5
