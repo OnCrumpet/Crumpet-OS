@@ -58,6 +58,13 @@ if [ "$edition" != phone ] && shell_up > /dev/null; then
   echo "CHECK shot video"; sleep 8
   systemctl --machine=crumpet@.host --user stop try-video
   check "the upscaler can be switched off" upscaler unloadEffect
+  if [ "$edition" = tv ]; then
+    as_user --unit=try-page plasma-bigscreen-settings -m kcm_mediacenter_crumpet_upscaler
+    sleep 15
+    check "the upscaler's page in the settings opens" grep -q kcm_mediacenter_crumpet_upscaler.so "/proc/$(pgrep -u crumpet -f plasma-bigscreen-settings | head -1)/maps"
+    echo "CHECK shot upscaler-settings"; sleep 8
+    systemctl --machine=crumpet@.host --user stop try-page
+  fi
 fi
 check "the shell is still running" shell_up
 check "nothing failed to start" no_failures

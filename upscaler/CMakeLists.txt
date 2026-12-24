@@ -4,6 +4,7 @@ find_package(ECM REQUIRED NO_MODULE)
 set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
 set(QT_MAJOR_VERSION 6)
 include(KDEInstallDirs)
+include(KDECMakeSettings) # Without this the settings page becomes something nobody can open.
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_AUTOMOC ON)
 list(APPEND CMAKE_AUTOMOC_MACRO_NAMES KWIN_EFFECT_FACTORY_SUPPORTED_ENABLED K_PLUGIN_CLASS_WITH_JSON)

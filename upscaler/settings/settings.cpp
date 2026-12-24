@@ -55,7 +55,7 @@ private:
     void write(const QString &group, const QString &key, bool value)
     {
         m_config->group(group).writeEntry(key, value);
-        m_config->sync();
+        m_config->syncNow();
         Q_EMIT changed();
     }
     void call(const QString &what)
