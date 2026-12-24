@@ -79,7 +79,7 @@ device; repair no-home cancel; is "there is room" "$(shown "disk is full")" 0
 echo 50 > "$work/free"; repair no-home room cancel
 is "a full disk is told" "$(shown "disk is full") $(shown "too little room")" "1 1"
 is "  what apps can get again goes, and nothing else" "$(cd "$work/home/one" && find . -type f -name x | sort | xargs)" "./.var/app/x/data/x ./Pictures/x"
-rm "$work"/{did,pages}; echo 5000 > "$work/free"; echo 50 > "$work/before"; repair no-home room; is "  and with room again it restarts" "$(did reboot) $(grep -c show "$work/pages")" "1 1"; rm -f "$work/before"
+rm "$work"/{did,pages}; echo 5000 > "$work/free"; echo 50 > "$work/before"; repair no-home room; is "  and with room again it restarts" "$(did reboot) $(shown "too little room")" "1 0"; rm -f "$work/before"
 device; mkdir "$work/data/theirs"; echo x > "$work/data/theirs/x"; chown -R 1000 "$work/data/theirs"; rm -r "$work/home/one/.cache"; ln -s "$work/data/theirs" "$work/home/one/.cache"
 echo 50 > "$work/free"; repair no-home room cancel; is "  not through a link" "$(ls "$work/data/theirs")" x
 
