@@ -16,14 +16,14 @@ Item {
     // As large as there is room for, and never too small for a thumb.
     readonly property real keySize: Math.max(64 * Look.u, Math.min(76 * Look.u, (height - (wide ? 60 : 330) * Look.u) / 4))
     readonly property real gap: wide ? 8 * Look.u : 14 * Look.u
-    readonly property real side: wide ? width / 2 : width     // the half that the words are in
+    readonly property real side: wide && !letters ? width / 2 : width     // lying down, the words are beside the keys
 
     property bool wasWrong: false
     onTypedChanged: if (typed) wasWrong = false
     onShownChanged: { clear(); wasWrong = false; letters = Boolean(config && config.letters); focusField() }
     onReadyChanged: focusField()
 
-    function clear() { typed = ""; field.text = "" }
+    function clear() { typed = ""; field.text = ""; field.seen = false }
     function type(text) { if (ready) typed += text }
     function rub() { typed = typed.slice(0, -1) }
     function submit() {
@@ -51,7 +51,7 @@ Item {
             maximumLineCount: 3
             font { pixelSize: 18 * Look.u; weight: Font.Medium }
             color: pad.wait || pad.trouble || pad.wasWrong ? Look.bad : pad.checking ? Look.dim : Look.text
-            text: pad.wait ? (pad.wait === 1 ? qsTr("Too many wrong tries. Try again in a minute.") : qsTr("Too many wrong tries. Try again in %1 minutes.").arg(pad.wait))
+            text: pad.wait ? (pad.wait === 1 ? qsTr("Too many wrong tries.\nTry again in a minute.") : qsTr("Too many wrong tries.\nTry again in %1 minutes.").arg(pad.wait))
                 : pad.checking ? qsTr("Checking")
                 : pad.wasWrong ? (pad.letters ? qsTr("Wrong password") : qsTr("Wrong PIN"))
                 : pad.trouble ? pad.trouble

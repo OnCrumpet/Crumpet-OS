@@ -69,7 +69,7 @@ Item {
             y: lock.height * (lock.wide ? 0.24 : 0.17) - move
             opacity: Math.max(0, 1 - lock.lift * 1.8)
             visible: opacity > 0
-            spacing: 4 * Look.u
+            spacing: 8 * Look.u
             Words {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: clock.now.toLocaleTimeString(Qt.locale(), Locale.ShortFormat).replace(/\s*[AaPp]\.?\s?[Mm]\.?$/, "")

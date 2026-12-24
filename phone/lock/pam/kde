@@ -1,0 +1,10 @@
+#%PAM-1.0
+# How the lock screen checks a PIN. Goes to /etc/pam.d/kde, and differs from the usual one in two
+# things: five wrong ones make one wait five minutes, and a question that ends because the phone
+# goes to sleep (authtok_err) is not counted as a wrong one.
+# The numbers are the same on all three lines, or the right PIN is refused after a few wrong ones.
+auth       required                                    pam_faillock.so preauth deny=5 unlock_time=300
+auth       [success=1 authtok_err=die default=bad]     pam_unix.so     nullok
+auth       [default=die]                               pam_faillock.so authfail deny=5 unlock_time=300
+auth       required                                    pam_faillock.so authsucc deny=5 unlock_time=300
+account    required                                    pam_unix.so

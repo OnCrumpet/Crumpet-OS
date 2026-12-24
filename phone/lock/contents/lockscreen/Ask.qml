@@ -92,9 +92,6 @@ Item {
     Timer {
         interval: 5000; repeat: true
         running: ask.wait > 0
-        onTriggered: {
-            ask.wait = Math.max(0, Math.ceil((ask.until - Date.now()) / 60000))
-            if (ask.wait === 0) ask.begin()
-        }
+        onTriggered: ask.wait = Math.max(0, Math.ceil((ask.until - Date.now()) / 60000))
     }
 }

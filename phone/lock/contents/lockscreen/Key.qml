@@ -27,6 +27,7 @@ Rectangle {
     }
     TapHandler {
         id: touch
+        margin: 4 * Look.u
         longPressThreshold: 0.6
         onPressedChanged: if (pressed) key.pressed()
         onLongPressed: key.held()
