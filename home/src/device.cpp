@@ -356,7 +356,7 @@ void Device::checkForUpdate()
     ask({u"check"_s}, [this](bool worked, const QByteArray &out, const QString &why) {
         m_updateVersion = QJsonDocument::fromJson(out).object()[u"available"_s].toString();
         if (!worked)
-            setUpdate(u"failed"_s, why);
+            setUpdate(u"failed"_s, inWords(why));
         else
             setUpdate(m_updateVersion.isEmpty() ? u"idle"_s : u"available"_s, m_updateVersion.isEmpty() ? tr("This is the newest version.") : QString());
     });
