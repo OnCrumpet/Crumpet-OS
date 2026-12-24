@@ -1,0 +1,445 @@
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+index 42c2707..6c8cbc1 100644
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -73,7 +73,7 @@ jobs:
+       matrix:
+         # Not run here: newest
+         # It takes what Arch has today, so a fault of theirs could hold up a release.
+-        tests: [broken, power, update menu key signature, name next freeze network, full reset, own, settings, erase]
++        tests: [broken, power, update menu key signature, name next freeze network, full reset, own, settings, erase, pin]
+     steps:
+       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+         with:
+diff --git a/mkosi.extra/etc/pam.d/polkit-1 b/mkosi.extra/etc/pam.d/polkit-1
+new file mode 100644
+index 0000000..a5c0dfc
+--- /dev/null
++++ b/mkosi.extra/etc/pam.d/polkit-1
+@@ -0,0 +1,9 @@
++# The owner of the device has a PIN instead of a password (crumpet-os-protect). Everyone else is
++# as Arch has it.
++auth     [success=1 default=ignore]  pam_succeed_if.so quiet user != crumpet-owner
++auth     [success=done default=die]  pam_exec.so quiet stdout expose_authtok /usr/lib/crumpet-os/protect check
++auth     include                     system-auth
++account  [success=done default=ignore] pam_succeed_if.so quiet user = crumpet-owner
++account  include                     system-auth
++password include                     system-auth
++session  include                     system-auth
+diff --git a/mkosi.extra/usr/bin/crumpet-os-protect b/mkosi.extra/usr/bin/crumpet-os-protect
+new file mode 100755
+index 0000000..29c1c02
+--- /dev/null
++++ b/mkosi.extra/usr/bin/crumpet-os-protect
+@@ -0,0 +1,55 @@
++#!/usr/bin/python3 -I
++"""crumpet-os-protect status        {"mode": "ask" | "open" | null}; null is not chosen yet
++crumpet-os-protect choose ask    ask for a PIN before the system is changed or erased
++crumpet-os-protect choose open   don't ask
++
++crumpet-os-protect lock-screen status | choose ask | choose open   the same for the lock screen
++crumpet-os-protect lock-screen check                               ends with 0 if it is the PIN
++
++The PIN is a line on standard input. If one was set before, that one comes first, on a line of
++its own. For whoever is signed in at the device. The first setup and the lock screen depend on this.
++"""
++import json, socket, sys
++
++what = sys.argv[1:]
++request = {"for": "system"}
++folder = "protection"
++if what[:1] == ["lock-screen"]:
++    what = what[1:]
++    request = {"for": "lock-screen"}
++    folder = "lock-screen"
++try:
++    with open(f"/var/lib/crumpet-os/{folder}/mode") as f:
++        now = f.read().strip()
++except FileNotFoundError:
++    now = None
++
++
++def line():
++    # PAM ends a password with a zero.
++    return sys.stdin.readline().strip("\0\r\n ")
++
++
++if what == ["status"]:
++    print(json.dumps({"mode": now}))
++    sys.exit()
++elif what == ["check"] and folder == "lock-screen":
++    request["check"] = line() or "nothing"
++elif len(what) == 2 and what[0] == "choose":
++    request["mode"] = what[1]
++    if now == "ask":
++        request["old"] = line()
++    if what[1] == "ask":
++        request["pin"] = line()
++else:
++    print(__doc__, file=sys.stderr)
++    sys.exit(2)
++try:
++    with socket.socket(socket.AF_UNIX) as s:
++        s.connect("/run/crumpet-os-protect")
++        s.sendall(json.dumps(request).encode() + b"\n")
++        answer = json.loads(s.makefile().readline())
++except (OSError, ValueError):
++    sys.exit("This can only be done by someone at the device.")
++if "error" in answer:
++    sys.exit(answer["error"])
+diff --git a/mkosi.extra/usr/bin/crumpet-os-reset b/mkosi.extra/usr/bin/crumpet-os-reset
+index 5f9a31a..d33202b 100755
+--- a/mkosi.extra/usr/bin/crumpet-os-reset
++++ b/mkosi.extra/usr/bin/crumpet-os-reset
+@@ -10,6 +10,6 @@ if crumpet-os-update status | jq -e .trial > /dev/null; then
+   exit 1
+ fi
+ began=$EPOCHREALTIME error=/run/crumpet-os/error
+-systemctl start --no-ask-password crumpet-os-reset.service && exit
++systemctl start crumpet-os-reset.service && exit
+ [ -z "$(find $error -newermt "@$began" 2>/dev/null)" ] || cat $error >&2
+ exit 1
+diff --git a/mkosi.extra/usr/bin/crumpet-os-update b/mkosi.extra/usr/bin/crumpet-os-update
+index 51a44e3..b27130f 100755
+--- a/mkosi.extra/usr/bin/crumpet-os-update
++++ b/mkosi.extra/usr/bin/crumpet-os-update
+@@ -13,7 +13,7 @@
+ # For whoever is at the device, without a password. Crumpet Market depends on what this prints.
+ run=/run/crumpet-os
+ began=$EPOCHREALTIME
+-start() { systemctl start --quiet --no-ask-password "$@" 2>/dev/null; }
++start() { systemctl start --quiet "$@" 2>/dev/null; }
+ # The service says what went wrong, unless it was never allowed to start.
+ fail() {
+   if [ -n "$(find "$run/error" -newermt "@$began" 2>/dev/null)" ]; then cat "$run/error" >&2
+diff --git a/mkosi.extra/usr/lib/crumpet-os/own-version b/mkosi.extra/usr/lib/crumpet-os/own-version
+index 5a7ce55..0dec668 100755
+--- a/mkosi.extra/usr/lib/crumpet-os/own-version
++++ b/mkosi.extra/usr/lib/crumpet-os/own-version
+@@ -63,7 +63,7 @@ SigLevel = Required DatabaseOptional
+ DisableDownloadTimeout
+ NoExtract = usr/lib/systemd/import-pubring.gpg
+ NoUpgrade = usr/lib/systemd/import-pubring.pgp usr/lib/os-release
+-NoUpgrade = etc/fstab etc/hostname etc/locale.conf etc/resolv.conf etc/passwd etc/group etc/shadow etc/gshadow
++NoUpgrade = etc/pam.d/polkit-1 etc/fstab etc/hostname etc/locale.conf etc/resolv.conf etc/passwd etc/group etc/shadow etc/gshadow
+ [core]
+ $servers
+ [extra]
+diff --git a/mkosi.extra/usr/lib/crumpet-os/protect b/mkosi.extra/usr/lib/crumpet-os/protect
+new file mode 100755
+index 0000000..b8532ea
+--- /dev/null
++++ b/mkosi.extra/usr/lib/crumpet-os/protect
+@@ -0,0 +1,121 @@
++#!/usr/bin/python3 -I
++"""Keeps two PINs that have nothing to do with each other. The one of the system is asked before it is
++changed or erased, if the person chose that in the first setup. The other opens the lock screen.
++
++protect serve    one request from crumpet-os-protect, as a line of JSON on the socket that is
++                 standard input
++protect check    whether standard input is the PIN of the system. PAM asks this, for polkit
++
++50-crumpet-os.rules reads the mode. The PIN itself is only ever seen here.
++"""
++import contextlib, fcntl, hashlib, json, os, secrets, sys, time
++
++PLACES = {"system": "/var/lib/crumpet-os/protection", "lock-screen": "/var/lib/crumpet-os/lock-screen"}
++HERE = PLACES["system"]
++FREE_TRIES = 5
++
++
++class No(Exception):
++    pass
++
++
++def read(name):
++    try:
++        with open(f"{HERE}/{name}") as f:
++            return f.read().strip()
++    except FileNotFoundError:
++        return None
++
++
++def write(name, text, mode):
++    new = f"{HERE}/{name}.new"
++    with contextlib.suppress(FileNotFoundError):
++        os.unlink(new)
++    with open(os.open(new, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode), "w") as f:
++        os.fchmod(f.fileno(), mode)
++        f.write(text + "\n")
++        f.flush()
++        os.fsync(f.fileno())
++    os.rename(new, f"{HERE}/{name}")
++    folder = os.open(HERE, os.O_RDONLY)
++    os.fsync(folder)
++    os.close(folder)
++
++
++def scramble(pin, salt):
++    return hashlib.scrypt(pin.encode(), salt=salt, n=2**14, r=8, p=1).hex()
++
++
++def check(pin):
++    """Raises No unless it is the PIN. Four digits are quickly tried by a program, so after a few
++    wrong ones everybody waits, longer each time: at most an hour, for an owner who mistypes."""
++    wrong, since = map(int, (read("wrong") or "0 0").split())
++    now = int(time.time())
++    wait = min(30 * 2 ** (wrong - FREE_TRIES), 3600) if wrong >= FREE_TRIES else 0
++    # A clock that was set back must not lock anyone out for years.
++    left = min(since + wait - now, wait)
++    if left > 0:
++        raise No(f"Too many wrong PINs. Try again in {-(-left // 60)} minutes.")
++    # Counted before looking, so that stopping this in the middle gives no free try.
++    write("wrong", f"{wrong + 1} {now}", 0o600)
++    salt, right = (read("pin") or " ").split(" ", 1)
++    if not right or not secrets.compare_digest(scramble(pin, bytes.fromhex(salt)), right):
++        raise No("That is not the PIN.")
++    write("wrong", "0 0", 0o600)
++
++
++def choose(mode, pin, old):
++    if mode not in ("ask", "open"):
++        raise No("There is no such choice.")
++    if mode == "ask" and not (pin.isascii() and pin.isdigit() and 4 <= len(pin) <= 64):
++        raise No("A PIN needs at least 4 digits, and nothing but digits.")
++    if read("mode") == "ask":
++        check(old)
++    if mode == "ask":
++        salt = secrets.token_bytes(16)
++        # Before the mode, or the device would ask for a PIN that nobody has.
++        write("pin", f"{salt.hex()} {scramble(pin, salt)}", 0o600)
++    write("mode", mode, 0o644)
++
++
++@contextlib.contextmanager
++def alone():
++    os.makedirs(HERE, mode=0o755, exist_ok=True)
++    with open(os.open(f"{HERE}/lock", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
++        fcntl.flock(f, fcntl.LOCK_EX)
++        yield
++
++
++def main():
++    global HERE
++    if sys.argv[1:] == ["check"]:
++        try:
++            with alone():
++                check(sys.stdin.read(200).rstrip("\0\n"))
++        except No as no:
++            print(no)
++            sys.exit(1)
++    elif sys.argv[1:] == ["serve"]:
++        try:
++            request = json.loads(sys.stdin.readline(1000))
++            wanted = [request.get(name) or "" for name in ("mode", "pin", "old", "check")]
++            if not all(isinstance(one, str) for one in wanted):
++                raise ValueError
++            HERE = PLACES[request["for"]]
++            with alone():
++                # Only of the lock screen: polkit asks for the other one, and nobody else needs to.
++                if wanted[3] and request["for"] == "lock-screen":
++                    check(wanted[3])
++                else:
++                    choose(*wanted[:3])
++            answer = {}
++        except No as no:
++            answer = {"error": str(no)}
++        except (ValueError, AttributeError, KeyError, TypeError):
++            answer = {"error": "This request makes no sense."}
++        print(json.dumps(answer), flush=True)
++    else:
++        sys.exit(__doc__)
++
++
++main()
+diff --git a/mkosi.extra/usr/lib/systemd/system-preset/00-crumpet.preset b/mkosi.extra/usr/lib/systemd/system-preset/00-crumpet.preset
+index 8efb6a8..25ec5a4 100644
+--- a/mkosi.extra/usr/lib/systemd/system-preset/00-crumpet.preset
++++ b/mkosi.extra/usr/lib/systemd/system-preset/00-crumpet.preset
+@@ -6,6 +6,7 @@ enable crumpet-os-softdog.service
+ enable crumpet-os-settings.service
+ enable crumpet-os-room.service
+ enable crumpet-os-room.timer
++enable crumpet-os-protect.socket
+ # It counts any failed service, however small. crumpet-os-healthy.service decides instead.
+ disable systemd-boot-check-no-failures.service
+ # Asks at the next start, in the firmware, for a keyboard. Nothing here uses the TPM.
+diff --git a/mkosi.extra/usr/lib/systemd/system/crumpet-os-protect.socket b/mkosi.extra/usr/lib/systemd/system/crumpet-os-protect.socket
+new file mode 100644
+index 0000000..128709c
+--- /dev/null
++++ b/mkosi.extra/usr/lib/systemd/system/crumpet-os-protect.socket
+@@ -0,0 +1,13 @@
++[Unit]
++Description=Choose Whether Crumpet OS Asks for a PIN
++
++[Socket]
++ListenStream=/run/crumpet-os-protect
++SocketGroup=crumpet
++SocketMode=0660
++Accept=yes
++MaxConnections=4
++RemoveOnStop=yes
++
++[Install]
++WantedBy=sockets.target
+diff --git a/mkosi.extra/usr/lib/systemd/system/crumpet-os-protect@.service b/mkosi.extra/usr/lib/systemd/system/crumpet-os-protect@.service
+new file mode 100644
+index 0000000..e3edc1f
+--- /dev/null
++++ b/mkosi.extra/usr/lib/systemd/system/crumpet-os-protect@.service
+@@ -0,0 +1,11 @@
++[Unit]
++Description=Keep Whether Crumpet OS Asks for a PIN
++RequiresMountsFor=/var/lib/crumpet-os
++CollectMode=inactive-or-failed
++
++[Service]
++ExecStart=/usr/lib/crumpet-os/protect serve
++StandardInput=socket
++StandardOutput=socket
++StandardError=journal
++RuntimeMaxSec=30
+diff --git a/mkosi.extra/usr/lib/systemd/system/polkit-agent-helper@.service.d/10-crumpet.conf b/mkosi.extra/usr/lib/systemd/system/polkit-agent-helper@.service.d/10-crumpet.conf
+new file mode 100644
+index 0000000..c419984
+--- /dev/null
++++ b/mkosi.extra/usr/lib/systemd/system/polkit-agent-helper@.service.d/10-crumpet.conf
+@@ -0,0 +1,3 @@
++# Wrong PINs are counted there.
++[Service]
++ReadWritePaths=-/var/lib/crumpet-os
+diff --git a/mkosi.extra/usr/lib/sysusers.d/crumpet.conf b/mkosi.extra/usr/lib/sysusers.d/crumpet.conf
+index 223533c..e2b0487 100644
+--- a/mkosi.extra/usr/lib/sysusers.d/crumpet.conf
++++ b/mkosi.extra/usr/lib/sysusers.d/crumpet.conf
+@@ -1 +1,3 @@
+ u crumpet 1000 "Crumpet" /var/home/crumpet /bin/bash
++# Nobody signs in as this one. polkit asks for its PIN (crumpet-os-protect).
++u crumpet-owner - "Owner of this device"
+diff --git a/mkosi.extra/usr/share/polkit-1/rules.d/50-crumpet-os.rules b/mkosi.extra/usr/share/polkit-1/rules.d/50-crumpet-os.rules
+index c3da3ee..bf4a313 100644
+--- a/mkosi.extra/usr/share/polkit-1/rules.d/50-crumpet-os.rules
++++ b/mkosi.extra/usr/share/polkit-1/rules.d/50-crumpet-os.rules
+@@ -1,12 +1,39 @@
+-// Whoever is at the device may update it, change it, go back a version and reset it. A television has no
+-// keyboard to type a password on.
+-polkit.addRule(function (action, subject) {
+-    var allowed = [
++// Whoever is at the device may update it, change it, go back a version and reset it. For what changes
++// or erases the system, a PIN is asked if that was chosen in the first setup (crumpet-os-protect).
++// Nothing that keeps the system tested and up to date ever asks.
++var crumpet = {
++    start: function (action) {
++        return action.id == "org.freedesktop.systemd1.manage-units" && action.lookup("verb") == "start" ?
++            String(action.lookup("unit")) : "";
++    },
++    free: [
+         "crumpet-os-status.service", "crumpet-os-check.service", "crumpet-os-install.service",
+-        "crumpet-os-rollback.service", "crumpet-os-again.service", "crumpet-os-reset.service"
+-    ];
+-    if (action.id == "org.freedesktop.systemd1.manage-units" && action.lookup("verb") == "start" &&
+-        (allowed.indexOf(action.lookup("unit")) >= 0 ||
+-         /^crumpet-os-change@[^\/]+\.service$/.test(action.lookup("unit"))) && subject.local && subject.active)
++        "crumpet-os-again.service", "crumpet-os-change@tested.service"
++    ],
++    asks: function (unit) {
++        return unit == "crumpet-os-rollback.service" || unit == "crumpet-os-reset.service" ||
++            /^crumpet-os-change@[^\/]+\.service$/.test(unit);
++    },
++    // It ends with an error for any other mode, and when none was chosen.
++    pin: function () {
++        try {
++            polkit.spawn(["/usr/bin/grep", "-qsx", "ask", "/var/lib/crumpet-os/protection/mode"]);
++            return true;
++        } catch (error) {
++            return false;
++        }
++    }
++};
++polkit.addRule(function (action, subject) {
++    var unit = crumpet.start(action);
++    if (!subject.local || !subject.active)
++        return;
++    if (crumpet.free.indexOf(unit) >= 0)
+         return polkit.Result.YES;
++    if (crumpet.asks(unit))
++        return crumpet.pin() ? polkit.Result.AUTH_ADMIN : polkit.Result.YES;
++});
++polkit.addAdminRule(function (action, subject) {
++    if (crumpet.asks(crumpet.start(action)))
++        return ["unix-user:crumpet-owner"];
+ });
+diff --git a/tools/test-updates.sh b/tools/test-updates.sh
+index b10875b..693d0da 100755
+--- a/tools/test-updates.sh
++++ b/tools/test-updates.sh
+@@ -259,7 +259,7 @@ t_newest() { # What Arch has today, which nobody here tested. So a release does
+ }
+ erase() { # It takes longer than sh() waits.
+   local before; before=$(sh "cat /proc/sys/kernel/random/boot_id")
+-  sh "systemd-run --quiet --user -M crumpet@ --collect crumpet-os-reset --erase-everything"
++  sh "systemd-run --quiet --user -M crumpet@ --collect ${1:-} crumpet-os-reset --erase-everything"
+   for _ in $(seq 200); do
+     sleep 3; [[ $(sh "cat /proc/sys/kernel/random/boot_id") =~ ^[0-9a-f-]{36}$ && ${BASH_REMATCH[0]} != "$before" ]] && break
+   done
+@@ -314,6 +314,34 @@ t_erase() { # Erasing also takes away what was added to the system.
+   installed "$v2"; restart; settled "$v2"
+ }
+ 
+-for t in "${@:-update menu signature key broken next freeze power name network full own newest settings reset erase}"; do for t in $t; do say "$t"; "t_$t"; done; done
++protect() { # LINES WHAT...: LINES is what is typed, with \n between two.
++  sh "printf '$1\\n' | systemd-run --quiet --user -M crumpet@ --pipe --wait crumpet-os-protect ${*:2} 2>&1"
++}
++chosen() { local now; now=$(protect "" status); [ "$now" = "{\"mode\": $1}" ] && ok "$2" || bad "$2: $now"; }
++t_pin() { # What asks for a PIN when the person chose that, and what never does.
++  local type=/home/crumpet/type
++  fresh; publish "$v2"
++  chosen null "nothing chosen yet"
++  protect 12 choose ask | grep -q "at least 4" && ok "refused a short PIN" || bad "took a short PIN"
++  protect 2580 choose ask; chosen '"ask"' "asks from now on"
++  protect 1111 choose open | grep -q "not the PIN" && ok "it takes the PIN to stop asking" || bad "no word about the PIN"
++  chosen '"ask"' "still asks"
++  sh "runuser -u crumpet -- cat /var/lib/crumpet-os/protection/pin" | grep -q . && bad "programs can read it" || ok "programs cannot read it"
++  installed "$v2"; restart; settled "$v2"
++  sh "echo $(base64 -w0 "$top/tools/type-pin.py") | base64 -d > $type; chmod 755 $type"
++  person crumpet-os-update rollback; is waiting null
++  person $type 1111 crumpet-os-update rollback; is waiting null
++  person $type 2580 crumpet-os-update rollback; is waiting "$v1"
++  person crumpet-os-update again; is waiting null
++  refuses "someone at the device" add htop
++  protect 1379 lock-screen choose ask; protect 1379 lock-screen check | grep -q . && bad "the lock screen's PIN does not work" || ok "the lock screen has its own"
++  protect 2580 lock-screen check | grep -q "not the PIN" && ok "and takes no other" || bad "it took the other PIN"
++  for _ in $(seq 6); do protect 0000 lock-screen check; done | grep -q "Try again in" && ok "guessing takes ever longer" || bad "guessing is free"
++  person crumpet-os-reset --erase-everything; sleep 20
++  chosen '"ask"' "erasing asks too"
++  erase "$type 2580"; chosen null "erased with the PIN"
++}
++
++for t in "${@:-update menu signature key broken next freeze power name network full own newest settings reset erase pin}"; do for t in $t; do say "$t"; "t_$t"; done; done
+ [ $failed = 0 ] && say "All as it should be." || say "Something failed."
+ exit $failed
+diff --git a/tools/type-pin.py b/tools/type-pin.py
+new file mode 100755
+index 0000000..fa28b7e
+--- /dev/null
++++ b/tools/type-pin.py
+@@ -0,0 +1,18 @@
++#!/usr/bin/python3
++"""type-pin.py PIN COMMAND...   runs COMMAND in a terminal and types PIN when it asks for it.
++For tests: it stands in for whoever sits at the device. Put inside by test-updates.sh."""
++import os, pty, sys
++
++typed = False
++
++
++def answer(fd):
++    global typed
++    data = os.read(fd, 1000)
++    if b"assword" in data and not typed:
++        typed = True
++        os.write(fd, sys.argv[1].encode() + b"\n")
++    return data
++
++
++sys.exit(os.waitstatus_to_exitcode(pty.spawn(sys.argv[2:], answer)))
