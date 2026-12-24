@@ -5,9 +5,9 @@ is used or what goes wrong on it. On the TV, Settings > Privacy says this, and w
 
 | What | Whom it asks | When | How to stop it |
 |---|---|---|---|
-| Updates | GitHub, where the releases are | Once a day while the device is on, and when somebody looks for one | `crumpet-os-update automatic off`, or Settings > Updates and system ([more](UPDATES.md)) |
+| Updates | GitHub, where the releases are. With [packages of one's own](UPDATES.md) also `archive.archlinux.org`, or the two mirrors in `own-version` | Once a day while the device is on, every hour until GitHub has answered, and when somebody looks for one | `crumpet-os-update automatic off`, or Settings > Updates and system ([more](UPDATES.md)) |
 | Whether there is internet | `ping.archlinux.org`, a server of Arch Linux | Every five minutes ([NetworkManager's own pace](https://networkmanager.dev/docs/api/latest/NetworkManager.conf.html)) | Settings > Privacy on the TV |
-| The time | `*.arch.pool.ntp.org`, [servers that volunteers run](https://www.ntppool.org/) | At first after half a minute, then up to every 34 minutes ([systemd-timesyncd](https://www.freedesktop.org/software/systemd/man/latest/timesyncd.conf.html)) | `sudo systemctl mask --runtime --now systemd-timesyncd`, until the next restart |
+| The time | `*.arch.pool.ntp.org`, [servers that volunteers run](https://www.ntppool.org/) | When the network comes up, soon after that, then up to every 34 minutes ([systemd-timesyncd](https://www.freedesktop.org/software/systemd/man/latest/timesyncd.conf.html)) | `sudo systemctl mask --runtime --now systemd-timesyncd`, until the next restart |
 | The weather, on the TV | The Norwegian Meteorological Institute | Only after a place was chosen, while the app or the weather on the home screen is in front | Remove the place ([more](../home/weather/README.md#what-is-sent-and-to-whom)) |
 
 Whoever is asked sees the internet address of the device, as with everything on the internet. GitHub also
@@ -23,6 +23,6 @@ counts how often a file of a release was downloaded, and shows that number to ev
 - **Phones and computers at home** reach the TV only as [remote/](../remote/README.md) and
   [cast/](../cast/README.md) say.
 
-`tools/checks/all/privacy.sh` looks in each image whether the two servers above are still the ones. Nothing
+`tools/checks/tv/privacy.sh` looks in each TV image whether the two servers above are still the ones. Nothing
 notices by itself when a new part of the system starts to ask somebody: whoever adds one adds it here
 and to `privacyLines()` in `home/ui/SettingsPage.qml`.

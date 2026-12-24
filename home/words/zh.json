@@ -406,7 +406,7 @@
  "This also removes %1.": "还会一并删除：%1。",
  "%1. The TV names it itself.": "%1。这是电视自己给出的。",
  "Is a resolution or rate missing?": "缺少某个分辨率或刷新率？",
- "This is all that the TV offers here. A different cable, or another socket of the TV, may offer more.": "电视在这里只提供这些。换一根线，或换电视上的另一个接口，可能会有更多。",
+ "This is all that the TV and this device can do together here. A different cable, or another socket of the TV, may offer more.": "电视和此设备在这里共同支持的只有这些。换一根线，或换电视上的另一个接口，可能会有更多。",
  "Privacy": "隐私",
  "The makers of Crumpet OS learn nothing about you": "Crumpet OS 的制作者不会了解到您的任何信息",
  "There is no account, and nothing is reported about how you use this device or what goes wrong on it.": "没有账号，也不会上报您如何使用此设备或设备出了什么问题。",

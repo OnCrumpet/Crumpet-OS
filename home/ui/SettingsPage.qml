@@ -162,7 +162,7 @@ FocusScope {
         if (best) lines.push({ kind: "choice", label: qsTr("Best for this TV"), about: qsTr("%1. The TV names it itself.").arg(best.name), value: best.used, run: () => device.setMode(best.id) })
         if (used && !used.best) lines.push({ kind: "choice", label: used.name, value: true })
         if (device.modes.length > 1) lines.push({ kind: "go", label: qsTr("More resolutions"), run: () => go("modes") })
-        lines.push({ kind: "says", label: qsTr("Is a resolution or rate missing?"), about: qsTr("This is all that the TV offers here. A different cable, or another socket of the TV, may offer more.") })
+        lines.push({ kind: "says", label: qsTr("Is a resolution or rate missing?"), about: qsTr("This is all that the TV and this device can do together here. A different cable, or another socket of the TV, may offer more.") })
         return lines
     }
     readonly property string countryName: {

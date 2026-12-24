@@ -406,7 +406,7 @@
  "This also removes %1.": "次のものも削除されます：%1。",
  "%1. The TV names it itself.": "%1。テレビ自身が示しているものです。",
  "Is a resolution or rate missing?": "解像度やリフレッシュレートが見つかりませんか？",
- "This is all that the TV offers here. A different cable, or another socket of the TV, may offer more.": "テレビがここで対応しているのはこれだけです。別のケーブルや、テレビの別の端子なら増えることがあります。",
+ "This is all that the TV and this device can do together here. A different cable, or another socket of the TV, may offer more.": "テレビとこの機器の組み合わせで、ここで使えるのはこれだけです。別のケーブルや、テレビの別の端子なら増えることがあります。",
  "Privacy": "プライバシー",
  "The makers of Crumpet OS learn nothing about you": "Crumpet OS の作り手があなたについて知ることは何もありません",
  "There is no account, and nothing is reported about how you use this device or what goes wrong on it.": "アカウントはなく、この機器の使い方や不具合がどこかに報告されることもありません。",

@@ -254,7 +254,16 @@ Window {
         }
     }
 
-    function settingsFrom(from, section) { closeAll(); windows.goHome(); showSettings(section); cameFrom = from }
+    function settingsFrom(from, section) {
+        const before = from || (settings.shown ? cameFrom : "") // The settings, once more from the menu over them.
+        closeAll()
+        windows.goHome()
+        showSettings(section)
+        cameFrom = before
+    }
+    // From the settings to another app: Back in them no longer leads to the one before.
+    readonly property bool away: !windows.atHome
+    onAwayChanged: if (away) cameFrom = ""
     function showHome() { cameFrom = ""; settings.shown = false; front.forceActiveFocus() }
 
     // Somebody else gets the remote. Between children it can need the PIN.

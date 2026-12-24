@@ -406,7 +406,7 @@
  "This also removes %1.": "También se quitará: %1.",
  "%1. The TV names it itself.": "%1. Es la que indica el propio televisor.",
  "Is a resolution or rate missing?": "¿Falta una resolución o una frecuencia?",
- "This is all that the TV offers here. A different cable, or another socket of the TV, may offer more.": "Esto es todo lo que el televisor ofrece aquí. Con otro cable, u otra entrada del televisor, puede haber más.",
+ "This is all that the TV and this device can do together here. A different cable, or another socket of the TV, may offer more.": "Esto es todo lo que el televisor y este dispositivo pueden hacer juntos aquí. Con otro cable, u otra entrada del televisor, puede haber más.",
  "Privacy": "Privacidad",
  "The makers of Crumpet OS learn nothing about you": "Quienes hacen Crumpet OS no saben nada de ti",
  "There is no account, and nothing is reported about how you use this device or what goes wrong on it.": "No hay cuenta, y no se informa de cómo usas este dispositivo ni de lo que falla en él.",
@@ -418,7 +418,7 @@
  "About every half hour, from time servers that volunteers run.": "Más o menos cada media hora, a servidores de hora que mantienen voluntarios.",
  "The weather": "El tiempo",
  "Only after you chose a place. The Norwegian weather service learns the place to about a kilometre.": "Solo después de que elijas un lugar. El servicio meteorológico noruego conoce el lugar con una precisión de un kilómetro, más o menos.",
- "Whoever is asked sees your internet address": "A quien se pregunta ve tu dirección de internet",
+ "Whoever is asked sees your internet address": "Quien recibe la pregunta ve tu dirección de internet",
  "That is so with everything on the internet.": "Pasa con todo en internet.",
  "Every app decides itself what it sends": "Cada aplicación decide por sí misma lo que envía",
  "Crumpet Market and Crumpet Browser each have a page about it in their own settings.": "Crumpet Market y Crumpet Browser tienen cada uno una página sobre esto en sus propios ajustes."
