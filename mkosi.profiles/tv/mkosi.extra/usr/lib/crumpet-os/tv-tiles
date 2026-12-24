@@ -1,0 +1,15 @@
+#!/bin/bash
+# What Arch's packages would put on a TV and nobody wants there. It runs when the image is built, and
+# by a hook of pacman whenever somebody's own changes bring one of these packages anew.
+set -e
+apps=${1:-}/usr/share/applications keys=${1:-}/usr/share/kglobalaccel
+# Tools for programmers that came along with other packages. Their tiles only stand in the way of
+# the terminal. The programs stay, for whoever starts them from there.
+for app in assistant designer linguist qdbusviewer qv4l2 qvidcap lstopo org.kde.kdeconnect.nonplasma org.kde.kdeconnect.sms; do
+    [ ! -e "$apps/$app.desktop" ] ||
+        sed -i -e '/^NoDisplay=/d' -e '0,/^\[Desktop Entry\]/s//&\nNoDisplay=true/' "$apps/$app.desktop"
+done
+# KWin itself would open the terminal with Ctrl+Alt+T, also before the home screen is there to keep
+# children out of it. Either of the two is enough for KWin.
+[ ! -e "$apps/org.kde.konsole.desktop" ] || sed -i '/^X-KDE-Shortcuts=/d' "$apps/org.kde.konsole.desktop"
+rm -f "$keys/org.kde.konsole.desktop"

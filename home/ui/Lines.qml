@@ -3,7 +3,8 @@
 // kind: "" (run it), "go" (leads on), "switch" and "choice" (value: on or off), "slider"
 // (value: 0 to 100, changed with left and right by change(+-1)), "media" (what plays: value, before
 // and after say what it can do), "says" (only tells something), "head" (a heading). tint: the sign
-// keeps this colour. With `heard`, a line that only tells something lights up.
+// keeps this colour. With `heard`, a line that only tells something lights up. One without run() can
+// be stood on: it keeps the place of one that comes back.
 import QtQuick
 
 ListView {
@@ -58,6 +59,14 @@ ListView {
         for (let i = currentIndex + by; i >= 0 && i < list.length; i += by)
             if (stops(list[i])) { currentIndex = stay = i; Look.click("move"); return true }
         if (by < 0) positionViewAtBeginning()
+        // What only tells something can come after the last line, and has to be seen too.
+        const end = originY + Math.max(0, contentHeight - height)
+        if (by > 0 && contentY < end - 1) {
+            onward.from = contentY
+            onward.to = Math.min(end, contentY + height * 0.6)
+            onward.restart()
+            return true
+        }
         return false
     }
     /// Held, it would go through a whole list of songs.
@@ -71,6 +80,7 @@ ListView {
         const same = list[stay] && list[stay].label === stayLabel ? stay : list.findIndex(line => line.label === stayLabel && stops(line))
         currentIndex = Math.max(0, Math.min(same < 0 ? stay : same, list.length - 1))
         stay = currentIndex
+        stayLabel = list[stay] ? list[stay].label : ""  // It may say something else now.
         if (list.length && !stops(list[currentIndex])) toFirst()
         else if (seat >= 0 && list.length) {
             forceLayout()
@@ -78,6 +88,15 @@ ListView {
             if (currentItem) contentY = Math.max(originY, Math.min(originY + Math.max(0, contentHeight - height), currentItem.y - seat))
         }
     }
+    // A list can end just where its room does, and look complete.
+    Sign {
+        parent: view.parent
+        visible: view.visible && view.contentY + view.height < view.originY + view.contentHeight - 1
+        name: "down"; size: 26 * Look.u; colour: Look.text
+        x: view.x + (view.width - width) / 2
+        y: view.y + view.height + 2 * Look.u
+    }
+    NumberAnimation { id: onward; target: view; property: "contentY"; duration: Look.smooth; easing.type: Easing.OutCubic }
     Press { id: press }
     Keys.onPressed: event => {
         const line = list[currentIndex]

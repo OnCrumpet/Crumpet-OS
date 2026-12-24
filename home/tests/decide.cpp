@@ -322,6 +322,17 @@ private Q_SLOTS:
         QCOMPARE(volumeStep(98, 5), 100);
         QCOMPARE(volumeStep(3, -5), 0);
     }
+    void soundInPlainWords()
+    {
+        const auto built = QStringLiteral("alsa_output.pci-0000_00_1f.3.analog-stereo");
+        QCOMPARE(soundFrom(built, QStringLiteral("analog-output-speaker"), QStringLiteral("internal")), QStringLiteral("speakers"));
+        QCOMPARE(soundFrom(built, QStringLiteral("analog-output-headphones"), QStringLiteral("internal")), QStringLiteral("headphones"));
+        QCOMPARE(soundFrom(built, QString(), QString()), QStringLiteral("speakers"));
+        QCOMPARE(soundFrom(QStringLiteral("alsa_output.pci-0000_01_00.1.hdmi-stereo-extra1"), QStringLiteral("hdmi-output-1"), QString()), QStringLiteral("tv"));
+        QCOMPARE(soundFrom(QStringLiteral("alsa_output.pci-0000_00_1f.3.iec958-stereo"), QStringLiteral("iec958-stereo-output"), QString()), QStringLiteral("digital"));
+        QCOMPARE(soundFrom(QStringLiteral("alsa_output.usb-Jabra_Link-00.analog-stereo"), QStringLiteral("analog-output"), QString()), QString());
+        QCOMPARE(soundFrom(QStringLiteral("bluez_output.AA_BB.1"), QStringLiteral("headphone-output"), QStringLiteral("headphone")), QString());
+    }
 };
 QTEST_GUILESS_MAIN(DecideTest)
 #include "decide.moc"

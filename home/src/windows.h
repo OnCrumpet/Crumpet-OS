@@ -42,6 +42,8 @@ Q_SIGNALS:
     void cameHome();
     /// It is of an app that a child may not open.
     void refused(const QString &name);
+    /// The person closed it, and it is still there a moment later.
+    void closing(const QString &name);
     /// Somebody else had it open, and it has not closed: it may be asking whether to save.
     void stillOpen(const QString &name);
 

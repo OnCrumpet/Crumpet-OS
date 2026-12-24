@@ -32,6 +32,9 @@ Window {
     Timer { id: giving; interval: 300; onTriggered: if (!menu.keysElsewhere) keys.take(null) }
     // The TV was unplugged, and KWin took the menu away with it.
     onVisibleChanged: if (!visible) hide()
+    // An app that was still starting came up under it and got the keyboard. The keys come here all
+    // the same, but Qt would no longer show where the remote is.
+    onActiveChanged: if (!active) Qt.callLater(() => { if (open) lines.forceActiveFocus() })
     function sheetless() { sure = "" }
     property string sure: ""           // the line that was pressed once and asks again
 
@@ -62,7 +65,7 @@ Window {
             const outputs = sound.outputs
             if (outputs.length > 1) {
                 const at = outputs.findIndex(o => o.used)
-                list.push({ label: qsTr("Sound from"), about: at >= 0 ? outputs[at].name : "", sign: "sound", run: () => sound.use(outputs[(at + 1) % outputs.length].id) })
+                list.push({ label: qsTr("Sound from"), about: at >= 0 ? [outputs[at].name, outputs[at].own].filter(name => name).join(" · ") : "", sign: "sound", run: () => sound.use(outputs[(at + 1) % outputs.length].id) })
             }
         }
         const others = windows.open.slice(front ? 1 : 0)
