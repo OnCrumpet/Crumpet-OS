@@ -94,6 +94,7 @@ private:
     Before m_before;
     struct Around { Before before; int left, right; };
     std::optional<Around> m_around;  // told while typing was going on
+    size_t m_said = 0;               // tells whether it says something new, without keeping it
     int m_left = -1, m_right = -1;   // characters on both sides of the cursor, -1 if nobody said
     bool m_told = false;               // the application does say what is there
 };

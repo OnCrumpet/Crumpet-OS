@@ -157,6 +157,7 @@ private Q_SLOTS:
         QTest::newRow("nothing said") << 0u << 0u << u"A. B"_s;
         QTest::newRow("Qt") << 7u << 0u << u"A. B"_s;
         QTest::newRow("Qt, none wanted") << 3u << 0u << u"a. b"_s;
+        QTest::newRow("GTK") << 1u << 0u << u"A. B"_s;
         QTest::newRow("password") << 0u << 8u << u"a. b"_s;
         QTest::newRow("hidden") << 0x40u << 0u << u"a. b"_s;
         QTest::newRow("secret") << 0x87u << 0u << u"a. b"_s;
@@ -252,6 +253,18 @@ private Q_SLOTS:
         one.board.setAround(u"xa."_s, {}, one.now);
         one.type(u"b"_s);
         QCOMPARE(one.text, u"a. B"_s);
+    }
+    void sameAnswer()
+    {
+        Typist one;
+        one.type(u"a"_s);
+        one.wait(200);
+        one.tap(u"enter"_s);
+        one.board.setAround(u"A"_s, {}, one.now); // GTK after a key
+        one.board.setAround(u"A"_s, {}, one.now + 200);
+        one.answers = false;
+        one.type(u"b"_s);
+        QCOMPARE(one.text, u"A\nB"_s);
     }
     void accents()
     {

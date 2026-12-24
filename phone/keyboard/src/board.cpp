@@ -48,6 +48,7 @@ void Board::begin(const Wants &wants)
     m_fingers.clear();
     m_before = {};
     m_around.reset();
+    m_said = 0;
     m_told = false;
     m_left = m_right = -1;
     m_typed = m_spaced = m_shiftTapped = -10000;
@@ -70,6 +71,11 @@ void Board::setWants(const Wants &wants)
 
 void Board::setAround(const QString &before, const QString &after, qint64 now)
 {
+    // GTK repeats what it said when a key changed its text, and says the new thing with the next
+    // letter only. What is no news is not listened to.
+    const size_t said = qHashMulti(0, before, after);
+    if (std::exchange(m_said, said) == said && m_typed >= 0)
+        return;
     m_around = {Before::of(before), length(before), length(after)};
     m_told |= !before.isEmpty() || !after.isEmpty();
     if (now - m_typed > settles)

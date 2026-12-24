@@ -24,8 +24,8 @@ Wants Wants::from(uint hint, uint purpose)
         wants.capital = Words;
     else if (hint & AutoCapital)
         wants.capital = Sentence;
-    else if (hint & (AutoCompletion | AutoCorrection))
-        wants.capital = None; // it speaks of such things, and did not ask for this one
+    else if ((hint & AutoCompletion) && (hint & AutoCorrection))
+        wants.capital = None; // so says Qt for a field that wants none; others say less than this
     return wants;
 }
 
