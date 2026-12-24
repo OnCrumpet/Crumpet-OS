@@ -26,6 +26,30 @@ as_user --unit=try-own crumpet-market
 check "Crumpet Market opens a window from it" wait_for 90 has_window market
 sleep $((12 * slower))
 echo "CHECK shot own-market"; sleep 8
+# KDE's telephone in our interface, with what calls.sh has for it. First over an open app, then
+# locked with the screen dark: nothing of Plasma is here to light it.
+echo "CHECK modem ring $someone"
+check "the phone rings in it" wait_for 30 calls "(ringing-in)"
+sleep $((4 * slower))
+echo "CHECK shot own-ringing"; sleep 8
+echo "CHECK differ own-market own-ringing"
+echo "CHECK modem hangup"
+check "it stops when they give up" wait_for 30 no_calls
+loginctl lock-sessions
+check "it is locked again" wait_for 30 locked true
+check "it goes dark again" wait_for 60 dark ": off"
+echo "CHECK modem ring $someone"
+check "the phone rings while it is dark" wait_for 30 calls "(ringing-in)"
+check "the call lights the screen" wait_for 20 dark ": on"
+sleep $((4 * slower))
+echo "CHECK shot own-ringing-locked"; sleep 8
+echo "CHECK differ own-lock own-ringing-locked"
+check "the call can be taken" app CallUtils accept ss "$(modem)" "$(this_call "(ringing-in)")"
+echo "CHECK modem-did answers $someone"
+echo "CHECK modem hangup"
+check "the call ends when they hang up" wait_for 30 no_calls
+loginctl unlock-sessions
+check "it can be unlocked after a call" wait_for 30 locked false
 check "Crumpet's own phone interface is still running" own_phone
 as_user --wait crumpet-phone-switch plasma
 check "Plasma Mobile comes back" wait_for 90 shell_up
