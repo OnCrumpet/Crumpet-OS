@@ -16,8 +16,10 @@ out of each other's way. What the system is and how it is built is in [README.md
 2. Open the pull request as a **draft** while you work. A draft builds nothing on GitHub.
 3. Test what you can without GitHub first. Push when a piece is finished, not after every commit:
    each push to a pull request that is ready starts all of its builds again.
-4. Mark it ready when you would merge it yourself. That builds the editions it can touch.
-5. Once it may be merged it goes into the [merge queue](docs/MERGE-QUEUE.md). Do not merge
+4. Have it reviewed by someone who did not write it. [docs/REVIEWS.md](docs/REVIEWS.md) says by whom,
+   and what needs no review.
+5. Mark it ready when you would merge it yourself. That builds the editions it can touch.
+6. Once it may be merged it goes into the [merge queue](docs/MERGE-QUEUE.md). Do not merge
    `main` into your branch just to be up to date: the queue tests the combination. Do it only when
    GitHub shows a conflict or the queue sent the change back.
 
