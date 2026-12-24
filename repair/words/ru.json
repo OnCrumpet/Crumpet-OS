@@ -61,6 +61,7 @@
  "Your files, apps and settings are gone after this": "Ваши файлы, приложения и настройки исчезнут",
  "Erase everything?": "Стереть всё?",
  "All files, apps, accounts and settings on this device are erased. This cannot be undone.": "Все файлы, приложения, аккаунты и настройки на этом устройстве будут стёрты. Отменить это нельзя.",
+ "This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files.": "Этот диск не умеет очищать себя сам. Пока поверх не записано что-то другое, старые файлы ещё можно найти с помощью специальных средств.",
  "Erasing everything": "Стирание всех данных",
  "This can take a few minutes, and the device restarts twice. Leave it plugged in.": "Это может занять несколько минут, устройство перезапустится дважды. Не отключайте его от сети.",
  "Erasing did not work": "Стереть не удалось",

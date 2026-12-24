@@ -74,6 +74,9 @@ and gives one up when less than 100 MB is free, at most once per start. The piec
 again when there is space. When all four are used up and the disk is full again, the home screen
 does not start, and the [repair screen](../repair/README.md) comes.
 
+What the updater notes for itself, such as when it last asked, is then kept in memory until there is
+space (`keep`), so updates still come by themselves.
+
 ## Commands
 
 Whoever is at the device can run these. Some [ask for a PIN](#asking-for-a-pin) if the person chose
@@ -115,6 +118,14 @@ system, without anything that was added to it:
    device goes back to the version with changes.
 3. Once it works, the version with changes is removed.
 
+If the version running has none, another one with changes that is waiting, or that one could go back to, is
+removed before anything is erased.
+
+It also tells the disk that nothing on the partition is needed any more, which most SSDs then wipe by
+themselves. A hard disk, and some USB sticks and memory cards, cannot be told. What was there can then be
+found with special tools until something else is written over it. `leaves_traces` in `status` is `true` on
+such a disk, and whoever offers to erase has to say so, as the repair screen does.
+
 If the kept copy is missing too, erasing goes on and the packages stay, as nobody should be unable
 to erase what is theirs. `status` then still lists them. The next `install` brings a copy again.
 
@@ -143,7 +154,8 @@ goes back by itself.
   [below](#when-the-changes-do-not-fit).
 - **Each version is made from the tested one**, never from the one before. So that one is kept in
   `/var/lib/crumpet-os/tested`, compressed, once somebody changes something. The first change needs
-  6 GB free, later ones 3 GB.
+  6 GB free, later ones 3 GB. A new tested version with changes needs 3 GB, and as much more as it is
+  larger than the older kept one that goes for it, which is about 6 GB in all when there is none.
 - **Each version says itself what is in it**, in `/usr/lib/crumpet-os/own`. Going back a version
   goes back to its packages too. `status` has them as `tested`, `packages` and `newest`.
 - **Packages carry Arch's signatures**, which are checked. What we sign is only the tested system.

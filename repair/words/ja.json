@@ -61,6 +61,7 @@
  "Your files, apps and settings are gone after this": "ファイル、アプリ、設定はなくなります",
  "Erase everything?": "すべて消去しますか？",
  "All files, apps, accounts and settings on this device are erased. This cannot be undone.": "このデバイスのファイル、アプリ、アカウント、設定がすべて消去されます。元に戻すことはできません。",
+ "This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files.": "このディスクは自分で中身を消せません。別のデータで上書きされるまでは、特別なツールを使えば古いファイルが見つかる可能性があります。",
  "Erasing everything": "すべて消去しています",
  "This can take a few minutes, and the device restarts twice. Leave it plugged in.": "数分かかることがあり、デバイスは2回再起動します。電源につないだままにしてください。",
  "Erasing did not work": "消去できませんでした",

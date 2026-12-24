@@ -228,6 +228,7 @@ forgot() {
 
 erase() {
   page "Erase everything?" "All files, apps, accounts and settings on this device are erased. This cannot be undone."
+  ! /usr/lib/crumpet-os/leaves-traces || text "This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files."
   item cancel "Cancel"
   item yes "Erase everything"
   ask

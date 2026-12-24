@@ -61,6 +61,7 @@
  "Your files, apps and settings are gone after this": "Tus archivos, aplicaciones y ajustes desaparecen",
  "Erase everything?": "¿Borrar todo?",
  "All files, apps, accounts and settings on this device are erased. This cannot be undone.": "Se borran todos los archivos, aplicaciones, cuentas y ajustes de este dispositivo. No se puede deshacer.",
+ "This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files.": "Este disco no puede vaciarse por sí mismo. Hasta que se escriba otra cosa encima, alguien con herramientas especiales aún podría encontrar archivos antiguos.",
  "Erasing everything": "Borrando todo",
  "This can take a few minutes, and the device restarts twice. Leave it plugged in.": "Puede tardar unos minutos, y el dispositivo se reinicia dos veces. Déjalo enchufado.",
  "Erasing did not work": "No se ha podido borrar",

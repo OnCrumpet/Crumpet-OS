@@ -61,6 +61,7 @@
  "Your files, apps and settings are gone after this": "Deine Dateien, Apps und Einstellungen sind danach weg",
  "Erase everything?": "Alles löschen?",
  "All files, apps, accounts and settings on this device are erased. This cannot be undone.": "Alle Dateien, Apps, Konten und Einstellungen auf diesem Gerät werden gelöscht. Das lässt sich nicht rückgängig machen.",
+ "This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files.": "Dieser Datenträger kann sich nicht selbst leeren. Bis etwas anderes darübergeschrieben wird, könnte jemand mit Spezialwerkzeug alte Dateien noch finden.",
  "Erasing everything": "Alles wird gelöscht",
  "This can take a few minutes, and the device restarts twice. Leave it plugged in.": "Das kann ein paar Minuten dauern, und das Gerät startet zweimal neu. Lass es eingesteckt.",
  "Erasing did not work": "Das Löschen hat nicht geklappt",
