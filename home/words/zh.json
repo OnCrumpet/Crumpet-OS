@@ -210,7 +210,6 @@
  "It opens again tomorrow.": "明天再次开放。",
  "It opens again on %1 at %2.": "%1 %2 再次开放。",
  "It opens again on %1.": "%1再次开放。",
- "It opens any website. The parental lock in its own settings can keep it to the sites on its first page.": "它可以打开任何网站。在它自己的设置中，家长锁可以将其限制为首页上的网站。",
  "Another app": "其他应用",
  "Somebody else": "换个人",
  "There is nothing here yet. A grown-up can press the plus.": "这里还没有内容。大人可以按加号来添加。",
@@ -301,5 +300,8 @@
  "More time": "增加时间",
  "Grown-ups": "大人",
  "Who is watching?": "谁在观看？",
- "It shows every photo and video on this device and on USB sticks.": "会显示此设备和 U 盘上的所有照片和视频。"
+ "It shows every photo and video on this device and on USB sticks.": "会显示此设备和 U 盘上的所有照片和视频。",
+ "%1 is still open for somebody else": "%1 仍为其他人打开着",
+ "A grown-up can close it on their own home screen.": "大人可以在自己的主屏幕上将其关闭。",
+ "It is the browser you use yourself, with your sign-ins, and opens any website. The parental lock in its own settings can keep it to the sites on its first page.": "这就是您自己使用的浏览器，保留着您的登录状态，可以打开任何网站。在它自己的设置中，家长锁可以将其限制为首页上的网站。"
 }

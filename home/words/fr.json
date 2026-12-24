@@ -210,7 +210,6 @@
  "It opens again tomorrow.": "Ça rouvre demain.",
  "It opens again on %1 at %2.": "Ça rouvre %1 à %2.",
  "It opens again on %1.": "Ça rouvre %1.",
- "It opens any website. The parental lock in its own settings can keep it to the sites on its first page.": "Il ouvre n’importe quel site. Le contrôle parental dans ses propres réglages peut le limiter aux sites de sa première page.",
  "Another app": "Une autre appli",
  "Somebody else": "Quelqu’un d’autre",
  "There is nothing here yet. A grown-up can press the plus.": "Il n’y a encore rien ici. Un adulte peut appuyer sur le plus.",
@@ -301,5 +300,8 @@
  "More time": "Plus de temps",
  "Grown-ups": "Adultes",
  "Who is watching?": "Qui regarde ?",
- "It shows every photo and video on this device and on USB sticks.": "Affiche toutes les photos et vidéos de cet appareil et des clés USB."
+ "It shows every photo and video on this device and on USB sticks.": "Affiche toutes les photos et vidéos de cet appareil et des clés USB.",
+ "%1 is still open for somebody else": "%1 est encore ouvert pour quelqu’un d’autre",
+ "A grown-up can close it on their own home screen.": "Un adulte peut le fermer depuis son propre écran d’accueil.",
+ "It is the browser you use yourself, with your sign-ins, and opens any website. The parental lock in its own settings can keep it to the sites on its first page.": "C’est le navigateur que vous utilisez vous-même, avec vos comptes connectés, et il ouvre n’importe quel site. Le contrôle parental dans ses propres réglages peut le limiter aux sites de sa première page."
 }

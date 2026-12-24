@@ -210,7 +210,6 @@
  "It opens again tomorrow.": "यह कल फिर खुलेगा।",
  "It opens again on %1 at %2.": "यह %1 को %2 बजे फिर खुलेगा।",
  "It opens again on %1.": "यह %1 को फिर खुलेगा।",
- "It opens any website. The parental lock in its own settings can keep it to the sites on its first page.": "यह कोई भी वेबसाइट खोलता है। इसकी अपनी सेटिंग में मौजूद पैरेंटल लॉक इसे पहले पेज की साइटों तक सीमित रख सकता है।",
  "Another app": "दूसरा ऐप",
  "Somebody else": "कोई और",
  "There is nothing here yet. A grown-up can press the plus.": "यहाँ अभी कुछ नहीं है। कोई बड़ा व्यक्ति प्लस दबा सकता है।",
@@ -301,5 +300,8 @@
  "More time": "और समय",
  "Grown-ups": "बड़े लोग",
  "Who is watching?": "कौन देख रहा है?",
- "It shows every photo and video on this device and on USB sticks.": "यह इस डिवाइस और USB स्टिक की सभी फ़ोटो और वीडियो दिखाता है।"
+ "It shows every photo and video on this device and on USB sticks.": "यह इस डिवाइस और USB स्टिक की सभी फ़ोटो और वीडियो दिखाता है।",
+ "%1 is still open for somebody else": "%1 अब भी किसी और के लिए खुला है",
+ "A grown-up can close it on their own home screen.": "कोई बड़ा इसे अपनी होम स्क्रीन से बंद कर सकता है।",
+ "It is the browser you use yourself, with your sign-ins, and opens any website. The parental lock in its own settings can keep it to the sites on its first page.": "यह वही ब्राउज़र है जिसे आप ख़ुद इस्तेमाल करते हैं, आपके साइन-इन के साथ, और यह कोई भी वेबसाइट खोलता है। इसकी अपनी सेटिंग में मौजूद पैरेंटल लॉक इसे पहले पेज की साइटों तक सीमित रख सकता है।"
 }

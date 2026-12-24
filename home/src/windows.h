@@ -24,8 +24,10 @@ public:
     bool atHome() const;
     bool works() const { return m_manager; }
 
-    /// Closes every window of another app than these, now and when one opens. Or no longer.
-    void hold(bool on, const QStringList &apps);
+    /// `who` has the device now, or nobody has said yet. For a child, closes every window of
+    /// another app than these, now and when one opens, and what somebody else had open: a film or
+    /// a page of a grown-up's is not where a child starts.
+    void hold(const QString &who, bool child, const QStringList &apps);
 
     Q_INVOKABLE void goHome();
     Q_INVOKABLE void goTo(const QString &window);
@@ -40,6 +42,8 @@ Q_SIGNALS:
     void cameHome();
     /// It is of an app that a child may not open.
     void refused(const QString &name);
+    /// Somebody else had it open, and it has not closed: it may be asking whether to save.
+    void stillOpen(const QString &name);
 
 private:
     struct Open {
@@ -48,6 +52,7 @@ private:
         int picture = 0;
         quint32 pid = 0;
         bool refused = false;
+        QString whose; // who had the device when it opened, or used it last
     };
     void added(KWayland::Client::PlasmaWindow *window);
     void removed(const QString &id);
@@ -55,7 +60,9 @@ private:
     void update();
     void takePicture(const QString &id);
     bool may(const Open &open) const;
+    bool theirs(const Open &open) const { return open.whose == m_who; }
     void refuse(const QString &id);
+    QString nameOf(const Open &open) const;
     void endRunner();
     Open *find(const QString &id);
     Apps *m_apps;
@@ -65,6 +72,7 @@ private:
     QList<Open> m_all;
     QVariantList m_open;
     QString m_front;
+    QString m_who;
     QStringList m_may;
     bool m_held = false;
     bool m_closed = false; // What was in front, by itself, so home comes.

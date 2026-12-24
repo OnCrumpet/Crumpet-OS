@@ -25,6 +25,9 @@ A child is told when ten, five and one minutes are left. Then the home screen co
 plays is paused. The app stays open, so nothing in it is lost, and it is there again when there is
 more time.
 
+What somebody else had open is closed when a child gets the device, so a child never lands in a
+grown-up's film. What the child had open stays, also while a grown-up uses the device in between.
+
 ![The page that says the time is over](../home/pictures/time-up.jpg)
 
 If you forget the PIN, the device has to be erased.
@@ -36,7 +39,10 @@ If you forget the PIN, the device has to be erased.
   terminal or a file manager.
 - It does not look at what is shown inside an app. Crumpet Browser opens any website, unless the
   parental lock in its own settings is on.
-- Apps are signed in to the same accounts for everybody on the device.
+- Apps are signed in to the same accounts for everybody on the device, and an app may offer again
+  what was open in it last, as Crumpet Browser does with its tabs.
+- An app that goes on without a window, or that asks whether to save, is not ended when a child
+  gets the device. Its window stays out of the child's reach.
 - Whoever can take the disk out, or start another system from USB, gets past it.
 - Going back to an older version of the system, from the menu when it starts, can lead to one that
   knows nothing of children. That needs a keyboard.

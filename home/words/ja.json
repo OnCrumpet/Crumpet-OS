@@ -210,7 +210,6 @@
  "It opens again tomorrow.": "明日また使えます。",
  "It opens again on %1 at %2.": "%1の %2 からまた使えます。",
  "It opens again on %1.": "%1からまた使えます。",
- "It opens any website. The parental lock in its own settings can keep it to the sites on its first page.": "どのウェブサイトでも開けます。ブラウザーの設定にあるペアレンタルロックで、最初のページにあるサイトだけに制限できます。",
  "Another app": "ほかのアプリ",
  "Somebody else": "ほかの人",
  "There is nothing here yet. A grown-up can press the plus.": "まだ何もありません。大人の人がプラスを押すと追加できます。",
@@ -301,5 +300,8 @@
  "More time": "時間を増やす",
  "Grown-ups": "大人",
  "Who is watching?": "だれが見ますか？",
- "It shows every photo and video on this device and on USB sticks.": "このデバイスとUSBメモリーにあるすべての写真と動画が表示されます。"
+ "It shows every photo and video on this device and on USB sticks.": "このデバイスとUSBメモリーにあるすべての写真と動画が表示されます。",
+ "%1 is still open for somebody else": "%1はほかの人が開いたままです",
+ "A grown-up can close it on their own home screen.": "大人が自分のホーム画面で閉じられます。",
+ "It is the browser you use yourself, with your sign-ins, and opens any website. The parental lock in its own settings can keep it to the sites on its first page.": "あなた自身が使うブラウザーで、あなたのログイン状態のまま、どのウェブサイトも開きます。ブラウザーの設定にあるペアレンタルロックで、最初のページにあるサイトだけに制限できます。"
 }

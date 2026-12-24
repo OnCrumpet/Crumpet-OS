@@ -83,7 +83,7 @@ void Windows::added(PlasmaWindow *window)
         refuse(id);
         update();
     };
-    m_all.prepend({window, id, {}, 0, window->pid()});
+    m_all.prepend({window, id, {}, 0, window->pid(), false, m_who});
     connect(window, &PlasmaWindow::appIdChanged, this, meet);
     connect(window, &PlasmaWindow::titleChanged, this, &Windows::update);
     connect(window, &PlasmaWindow::skipTaskbarChanged, this, &Windows::update);
@@ -133,14 +133,17 @@ void Windows::activated()
     QString front;
     if (active != m_home) {
         front = QString::fromLatin1(active->uuid());
-        const Open *open = find(front);
+        Open *open = find(front);
         if (!open || active->skipTaskbar())
             return;
         if (m_held && !may(*open)) {
+            if (!theirs(*open))
+                Q_EMIT stillOpen(nameOf(*open));
             refuse(front);
             goHome();
             return;
         }
+        open->whose = m_who;
         // The one last used goes first.
         m_all.move(open - m_all.constData(), 0);
         // It may have drawn nothing yet, for many seconds without a graphics card. The opening page is
@@ -176,10 +179,13 @@ void Windows::update()
     Q_EMIT changed();
 }
 
-void Windows::hold(bool on, const QStringList &apps)
+void Windows::hold(const QString &who, bool on, const QStringList &apps)
 {
-    if (on == m_held && apps == m_may)
+    // Until somebody has said who they are, it is still whoever had it: they may come back.
+    const QString now = who.isEmpty() ? m_who : who;
+    if (on == m_held && apps == m_may && now == m_who)
         return;
+    m_who = now;
     m_held = on;
     m_may = apps;
     if (on && QDBusConnection::sessionBus().interface()->isServiceRegistered(u"org.kde.krunner"_s))
@@ -196,6 +202,8 @@ void Windows::hold(bool on, const QStringList &apps)
 
 bool Windows::may(const Open &open) const
 {
+    if (!theirs(open))
+        return false;
     if (decide::mayShow(open.app, {}, m_may))
         return true;
     if (!open.window)
@@ -214,15 +222,22 @@ void Windows::refuse(const QString &id)
     open->window->requestClose();
     if (std::exchange(open->refused, true))
         return;
+    if (!theirs(*open))
+        return;
     m_apps->arrived(); // No use in waiting for it.
-    const QString name = m_apps->about(open->app).value(u"name"_s).toString();
-    Q_EMIT refused(name.isEmpty() ? open->window->title() : name);
+    Q_EMIT refused(nameOf(*open));
+}
+
+QString Windows::nameOf(const Open &open) const
+{
+    const QString name = m_apps->about(open.app).value(u"name"_s).toString();
+    return name.isEmpty() && open.window ? open.window->title() : name;
 }
 
 QString Windows::windowOf(const QString &app) const
 {
     for (const Open &open : m_all)
-        if (!app.isEmpty() && open.app == app && open.window && !open.window->skipTaskbar())
+        if (!app.isEmpty() && open.app == app && open.window && !open.window->skipTaskbar() && (!m_held || theirs(open)))
             return open.id;
     return {};
 }

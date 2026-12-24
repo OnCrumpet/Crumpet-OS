@@ -210,7 +210,6 @@
  "It opens again tomorrow.": "내일 다시 열립니다.",
  "It opens again on %1 at %2.": "%1 %2에 다시 열립니다.",
  "It opens again on %1.": "%1에 다시 열립니다.",
- "It opens any website. The parental lock in its own settings can keep it to the sites on its first page.": "모든 웹사이트를 열 수 있습니다. 브라우저 자체 설정의 자녀 보호 잠금으로 첫 페이지에 있는 사이트만 열게 할 수 있습니다.",
  "Another app": "다른 앱",
  "Somebody else": "다른 사람",
  "There is nothing here yet. A grown-up can press the plus.": "아직 아무것도 없습니다. 어른이 더하기를 누르면 추가할 수 있습니다.",
@@ -301,5 +300,8 @@
  "More time": "시간 더 주기",
  "Grown-ups": "어른",
  "Who is watching?": "누가 보나요?",
- "It shows every photo and video on this device and on USB sticks.": "이 기기와 USB 메모리에 있는 모든 사진과 동영상을 보여 줍니다."
+ "It shows every photo and video on this device and on USB sticks.": "이 기기와 USB 메모리에 있는 모든 사진과 동영상을 보여 줍니다.",
+ "%1 is still open for somebody else": "%1이(가) 아직 다른 사람용으로 열려 있습니다",
+ "A grown-up can close it on their own home screen.": "어른이 자신의 홈 화면에서 닫을 수 있습니다.",
+ "It is the browser you use yourself, with your sign-ins, and opens any website. The parental lock in its own settings can keep it to the sites on its first page.": "직접 사용하시는 브라우저이며, 로그인된 상태 그대로 모든 웹사이트를 엽니다. 브라우저 자체 설정의 자녀 보호 잠금으로 첫 페이지에 있는 사이트만 열게 할 수 있습니다."
 }

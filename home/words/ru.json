@@ -210,7 +210,6 @@
  "It opens again tomorrow.": "Откроется снова завтра.",
  "It opens again on %1 at %2.": "Откроется снова: %1, %2.",
  "It opens again on %1.": "Откроется снова: %1.",
- "It opens any website. The parental lock in its own settings can keep it to the sites on its first page.": "Он открывает любые сайты. Родительская блокировка в его настройках может оставить только сайты с первой страницы.",
  "Another app": "Другое приложение",
  "Somebody else": "Кто-то другой",
  "There is nothing here yet. A grown-up can press the plus.": "Здесь пока ничего нет. Взрослый может нажать на плюс.",
@@ -301,5 +300,8 @@
  "More time": "Больше времени",
  "Grown-ups": "Взрослые",
  "Who is watching?": "Кто смотрит?",
- "It shows every photo and video on this device and on USB sticks.": "Показывает все фото и видео на этом устройстве и на USB-накопителях."
+ "It shows every photo and video on this device and on USB sticks.": "Показывает все фото и видео на этом устройстве и на USB-накопителях.",
+ "%1 is still open for somebody else": "%1: ещё открыто у кого-то другого",
+ "A grown-up can close it on their own home screen.": "Взрослый может закрыть это на своём главном экране.",
+ "It is the browser you use yourself, with your sign-ins, and opens any website. The parental lock in its own settings can keep it to the sites on its first page.": "Это тот же браузер, которым пользуетесь вы, с вашими входами в аккаунты, и он открывает любые сайты. Родительская блокировка в его настройках может оставить только сайты с первой страницы."
 }
