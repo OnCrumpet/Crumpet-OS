@@ -16,11 +16,13 @@ QByteArray idOf(const QString &name) { return "crumpet-" + name.toLatin1(); }
 QByteArray Clicks::make(const QString &name)
 {
     // Pitch in hertz, times in seconds. "move" is heard most, so it is the shortest and softest.
+    // All are F sharp or B, which sit well in the music of the home screen. That is in B major, so a
+    // D, a G or an A would rub against it.
     static const QHash<QString, QList<Note>> notes{
         {u"move"_s, {{740, 0, 0.045, 0.10}}},
-        {u"ok"_s, {{587, 0, 0.07, 0.16}, {880, 0.045, 0.13, 0.16}}},
-        {u"back"_s, {{587, 0, 0.07, 0.14}, {392, 0.045, 0.12, 0.14}}},
-        {u"edge"_s, {{165, 0, 0.08, 0.22}}},
+        {u"ok"_s, {{740, 0, 0.07, 0.16}, {988, 0.045, 0.13, 0.16}}},
+        {u"back"_s, {{740, 0, 0.07, 0.14}, {494, 0.045, 0.12, 0.14}}},
+        {u"edge"_s, {{185, 0, 0.08, 0.22}}},
     };
     const auto parts = notes.value(name);
     double ends = 0;

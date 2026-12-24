@@ -169,12 +169,14 @@ Window {
 
     // Nobody has touched it for ten minutes: a still picture can burn into a screen.
     Timer { id: idle; interval: 600000; running: windows.atHome; onTriggered: { clock.wander(); keys.resting = true } }
+    // Not behind an app: restart() would start it there too, and a film would end on the black page.
+    function someoneIsHere() { if (windows.atHome) idle.restart() }
     // An alarm lights a dark screen, but it is no proof that somebody is there.
     property bool lit: false
     Connections {
         target: keys
-        function onTouched() { idle.restart(); window.lit = false }
-        function onRestingChanged() { if (!keys.resting) idle.restart(); else window.lit = false }
+        function onTouched() { window.someoneIsHere(); window.lit = false }
+        function onRestingChanged() { if (!keys.resting) window.someoneIsHere(); else window.lit = false }
     }
     Rectangle {
         anchors.fill: parent
@@ -192,6 +194,36 @@ Window {
         }
     }
 
+    // Music is for the home screen alone. An app that is on its way already ends it, so that it is
+    // gone before a film begins. Apps that play without saying so are noticed by the program itself.
+    property bool tvOff: false
+    Binding {
+        target: music
+        property: "fits"
+        value: windows.atHome && !starting.shown && !playing.plays && !keys.resting && !window.lit && !window.tvOff && sound.works && !sound.muted
+    }
+    // Which of its layers play. It gets thinner beside things to read, and when nobody is doing
+    // anything. Moving, pressing and the quick menu change nothing: it stays in the background.
+    Binding {
+        target: music
+        property: "scene"
+        value: alone.passed || window.shut ? "alone" : window.stage === "child" ? "child" : settings.shown ? "settings" : "home"
+    }
+    Timer {
+        id: alone
+        property bool passed: false
+        interval: 60000
+        running: windows.atHome
+        onTriggered: passed = true
+        function someone() { passed = false; if (windows.atHome) restart() }
+    }
+    Connections { target: keys; function onTouched() { alone.someone() } }
+    // Soft bells, for whoever stays to watch the system being changed, and a chime when it is done.
+    readonly property int watched: settings.watching && device.update === "installing" ? device.updateDone : -1
+    onWatchedChanged: if (watched < 0 && settings.watching) music.installed(device.update !== "failed"); else music.percent = watched
+    Connections { target: tv; function onTurnedOff() { window.tvOff = true } }
+    Connections { target: keys; function onTouched() { window.tvOff = false } }
+
     QuickMenu {
         id: menu
         screen: window.screen
@@ -207,7 +239,7 @@ Window {
             if (open) { menu.hide(); if (keys.resting) { window.lit = true; keys.resting = false } }
             else if (window.lit) keys.resting = true
         }
-        onUsed: { window.lit = false; idle.restart() }
+        onUsed: { window.lit = false; window.someoneIsHere() }
     }
     Connections {
         target: bells
@@ -393,6 +425,7 @@ Window {
         target: windows
         function onCameHome() {
             idle.restart()
+            alone.someone()
             const next = comingHome.then
             comingHome.then = ""
             if (next) apps.start(next)
