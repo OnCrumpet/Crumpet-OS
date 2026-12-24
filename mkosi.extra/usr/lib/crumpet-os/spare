@@ -1,12 +1,30 @@
 # Sourced by what writes a version of the system by itself. Needs fail().
 #
+# mend_spare: a cut-off update leaves its system partition marked half written, with a type of its own.
+# Whoever looks for a second system partition does not find it then, so it is marked empty.
+mend_spare() { # DISK TYPE, which is what systemd calls "root". It differs per processor.
+  local partition number
+  sfdisk --json "$1" |
+    jq -r --arg t "$2" '.partitiontable.partitions[] | select((.name // "") | startswith("crumpet-os_")) |
+      select(.type != $t) | .node' |
+    while read -r partition; do
+      number=$(cat "/sys/class/block/${partition##*/}/partition")
+      echo "$partition holds an update that was cut off. Marking it empty."
+      sfdisk --no-reread --no-tell-kernel --quiet --part-label "$1" "$number" _empty
+      sfdisk --no-reread --no-tell-kernel --quiet --part-type "$1" "$number" "$2"
+    done
+}
+
 # find_spare: which system partition is not running (spare), and where the start files are (files).
 find_spare() {
-  local here root
+  local here type
   here=$(findmnt -no SOURCE /)
-  root=$(lsblk -dno PARTTYPE "$here") # What systemd calls "root", which differs per processor.
   disk=/dev/$(lsblk -no PKNAME "$here")
-  spare=$(lsblk -nrpo NAME,PARTTYPE "$disk" | awk -v here="$here" -v root=$root '$2 == root && $1 != here {print $1; exit}')
+  type=$(sfdisk --part-type "$disk" "$(cat "/sys/class/block/${here##*/}/partition")")
+  mend_spare "$disk" "$type"
+  # Asked of the disk: the kernel may not know yet what was just changed.
+  spare=$(sfdisk --json "$disk" | jq -r --arg here "$here" --arg t "$type" \
+    'first(.partitiontable.partitions[] | select(.type == $t and .node != $here) | .node)')
   [ -b "$spare" ] || fail "There is no second system partition."
   number=$(cat "/sys/class/block/${spare##*/}/partition")
   files=$(bootctl -x)/EFI/Linux
