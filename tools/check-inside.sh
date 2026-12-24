@@ -20,6 +20,8 @@ has_window() { bus call org.kde.KWin /WindowsRunner org.kde.krunner1 Match s "$1
 no_network_early() { journalctl -b --no-pager -o cat -t systemd-networkd | tee /dev/stderr | { ! grep -q .; }; }
 # A screen for X11 programs, Xwayland, is something else and keeps no such log.
 no_x11() { [ ! -e /var/log/Xorg.0.log ]; }
+# Only the first of them is KDE's. The other makes it come up the first time.
+keyboard_ready() { pgrep -u crumpet -x plasma-keyboard && systemctl --machine=crumpet@.host --user is-active crumpet-os-keyboard; }
 no_failures() { systemctl --failed --no-legend --plain | tee /dev/stderr | { ! grep -q .; }; }
 
 timeout 300 systemctl is-system-running --wait
@@ -30,6 +32,8 @@ check "data is on its own partition" is "$(findmnt -no LABEL /var)" crumpet-data
 check "someone is signed in on the screen" wait_for 120 session
 check "the shell is running" wait_for 120 shell_up
 check "it is the $edition shell" wait_for 60 own_shell "${plugin[$edition]}"
+check "a link opens in Crumpet Browser" is "$(as_user --pipe --wait xdg-mime query default x-scheme-handler/https)" io.github.oncrumpet.browser.desktop
+[ "$edition" != tv ] || check "a keyboard is ready to come up on the screen" keyboard_ready
 sleep 20
 echo "CHECK shot home"; sleep 8
 # Without a shell, looking for the apps only adds minutes and more red lines.

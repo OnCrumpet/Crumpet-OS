@@ -1,0 +1,10 @@
+#!/bin/bash
+# Brings up the keyboard on the screen when a text field is chosen. KWin should do that by itself,
+# and does from the second time on, but the first time it only does so when it is told to:
+# https://bugs.kde.org/show_bug.cgi?id=528575
+# Without a keyboard plugged in, that first time is the password of the Wi-Fi.
+kwin() { busctl --user "$1" org.kde.KWin /VirtualKeyboard org.kde.kwin.VirtualKeyboard "${@:2}"; }
+while kwin wait activeChanged; do
+  sleep .3 # Long enough for KWin to have done it.
+  [ "$(kwin get-property active)" = "b true" ] && [ "$(kwin get-property visible)" = "b false" ] && kwin call forceActivate
+done
