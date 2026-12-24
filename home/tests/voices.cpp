@@ -347,6 +347,12 @@ done
             const QString tidied = Aloud::tidy("One. " + letter.repeated(100) + " two.");
             QVERIFY2(tidied.count('.') + tidied.count(u'。') <= 3, qPrintable(tidied));
         }
+        bring("de");
+        Aloud aloud(nullptr, m_at->path(), kept());
+        QSignalSpy said(&aloud, &Aloud::said);
+        for (const QString language : {"de", "ko"})
+            aloud.say(QString("A.").repeated(50), language), QTRY_VERIFY(!said.isEmpty()), said.clear();
+        QVERIFY(read("given").startsWith("A A A") && read("small").startsWith("A A A"));
     }
 };
 QTEST_GUILESS_MAIN(VoicesTest)
