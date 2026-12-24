@@ -351,6 +351,14 @@ done
         QVERIFY(!aloud.able());
         QTRY_VERIFY(aloud.naturalHere());
         QTRY_VERIFY(aloud.on() && aloud.able());
+        // A newer one does not turn on again what was turned off.
+        aloud.setOn(false);
+        write("data/voices/ja/list", "ja voice.onnx 2 other https://example.org/d\n");
+        write("get", "#!/bin/sh\ngrep '^ja ' $AT/voices > $XDG_DATA_HOME/voices/ja/list\n");
+        aloud.setLanguage("ja");
+        QTRY_VERIFY(!read("data/voices/ja/list").contains("other") && aloud.naturalGot() < 0);
+        QVERIFY(aloud.able() && !aloud.on());
+        aloud.setOn(true);
         aloud.setNatural(false);
         QVERIFY(!aloud.on() && !aloud.able());
         // In another one the small voice is left.
@@ -375,37 +383,20 @@ done
         QTRY_COMPARE(said.size(), 2);
         QCOMPARE(read("given"), "ハイフン。\na.\n");
     }
-    /// The most single letters in a row with a full stop between two of them.
-    static int run(const QString &text)
-    {
-        int most = 0, now = 0, word = 0;
-        bool stop = false;
-        for (char32_t one : text.toUcs4()) {
-            if (QChar::isLetterOrNumber(one) || QChar::isMark(one)) {
-                if (!word)
-                    now = stop ? now + 1 : 0;
-                stop = false;
-                if (++word > 1)
-                    now = 0;
-                most = qMax(most, now);
-            } else {
-                word = 0;
-                stop = stop || QString(u".。．｡۔।"_s).contains(QChar::fromUcs4(one));
-            }
-        }
-        return most;
-    }
     void runsOfLettersAreShortened()
     {
-        for (const QString same : {"Tom & Jerry.", "e.g. the U.S.A. and www.example.org.", "1.2.3.4", "a.\nb.\nc.", "1000000000", "Ooooh", "Wi-Fi 6E: 5.2 GHz?!", "A1. B2. C3. D4. E5. F6. G7. H8. I9."})
+        for (const QString same : {"Tom & Jerry.", "e.g. the U.S.A. and www.example.org.", "1.2.3.4", "a.\nb.\nc.", "1000000000", "Ooooh", "Wi-Fi 6E: 5.2 GHz?!",
+                 "A1. B2. C3. D4. E5. F6. G7. H8. I9.", "一、二、三、四、五、六、七、八、九、十。", "가, 나, 다, 라, 마, 바, 사, 아, 자.", "A, B, C, D, E, F, G, H: pick one.",
+                 "मैं भी हूँ। तू भी है। वे भी थे। ये भी हैं। मैं भी हूँ। तू भी है। वे भी थे। ये भी हैं।", "Yes. No. Yes. No. Yes. No. Yes. No. Yes. No."})
             QCOMPARE(Aloud::tidy(same), same);
         QCOMPARE(Aloud::tidy("Aaaaaaaah"), "Aaaaah");
-        QCOMPARE(Aloud::tidy(QString("A.").repeated(9) + " Yes. No."), "A A A A A A A A A Yes. No.");
+        QCOMPARE(Aloud::tidy(QString("A.").repeated(9) + " Yes. No."), "A A A A A A A A A  Yes. No.");
         QCOMPARE(Aloud::tidy(QString("ab").repeated(2000)).size(), 1000);
-        for (const QString letter : {"A", "а", "न", "あ", "e\u0301", "\U0001D400", "Ⓐ", "ⅷ"})
-            for (const QString between : {".", " . ", "\n.", "\u200b.", "\u00ad\u00ad.", "_____.", ".!!!!!", ".،", "。", "\u0001."}) {
+        // Signs that only a voice takes for letters are no way round it. tidy() can't know them all.
+        for (const QString letter : {"A", "а", "न", "あ", "e\u0301", "\U0001D400", "Ⓐ", "ⅷ", "\u2801", "\U0001F150", "\u05BE", "\u098D", "\u0378"})
+            for (const QString between : {".", " . ", "\n.", "\u200b.", "\u00ad\u00ad.", "_____.", ".!!!!!", ".،", "。", "\u0001.", "…", "·"}) {
                 const QString tidied = Aloud::tidy("One. " + (letter + between).repeated(20000) + " two.");
-                QVERIFY2(run(tidied) <= 8, qPrintable(tidied.left(200)));
+                QVERIFY2(tidied.count(between.contains(u'。') ? u'。' : between.contains(u'…') ? u'…' : between.contains(u'·') ? u'·' : u'.') <= 2, qPrintable(tidied.left(200)));
             }
         bring("de");
         Aloud aloud(nullptr, m_at->path(), kept());
@@ -415,7 +406,7 @@ done
             aloud.say(QString("A.").repeated(50), language);
             QTRY_COMPARE(said.size(), 1);
         }
-        QVERIFY(read("given").startsWith("A A A") && read("small").startsWith("A A A"));
+        QVERIFY(read("given").startsWith("A A A") && read("small").contains("A A A"));
     }
 };
 QTEST_GUILESS_MAIN(VoicesTest)

@@ -30,10 +30,10 @@ Aloud::Aloud(QObject *parent, const QString &voices, const QString &kept)
     connect(&m_voice, &QProcess::readyReadStandardError, this, [this] { qWarning() << "The voice says:" << m_voice.readAllStandardError().trimmed(); });
     connect(&m_natural, &Natural::changed, this, &Aloud::changed);
     connect(&m_natural, &Natural::said, this, &Aloud::said);
-    connect(&m_natural, &Natural::arrived, this, [this](const QString &language) {
+    connect(&m_natural, &Natural::arrived, this, [this](const QString &language, bool first) {
         m_rest = QDeadlineTimer();
-        // Without it there was nothing to turn on.
-        if (!speaks(language))
+        // Without it there was nothing to turn on. A newer one changes nothing.
+        if (first && !speaks(language))
             setOn(true);
     });
     connect(&m_natural, &Natural::broke, this, [this](const QString &text, const QString &language) {
@@ -185,48 +185,56 @@ QString Aloud::marked(const QString &text)
     return lines.join(u'\n');
 }
 
-/// What a voice takes for a letter, or for a part of one.
-static bool isLetter(char32_t one)
+/// Letters and digits that every voice takes for such. Of others one can't be sure.
+static bool isPlain(char32_t one)
 {
-    const QChar::Category kind = QChar::category(one);
-    return QChar::isLetter(one) || QChar::isMark(one) || kind == QChar::Number_Letter || (kind == QChar::Symbol_Other && QChar::decompositionTag(one) != QChar::NoDecomposition);
+    static constexpr char32_t from[][2]{{'0', '9'}, {'A', 'Z'}, {'a', 'z'}, {0xC0, 0xD6}, {0xD8, 0xF6}, {0xF8, 0x17F}, {0x391, 0x3A1}, {0x3A3, 0x3C9},
+        {0x400, 0x481}, {0x5D0, 0x5EA}, {0x621, 0x63A}, {0x641, 0x64A}, {0x904, 0x939}, {0x93E, 0x94D}, {0xE01, 0xE30}, {0x3041, 0x3096}, {0x30A1, 0x30FA},
+        {0x4E00, 0x9FA5}, {0xAC00, 0xD7A3}};
+    return std::any_of(std::begin(from), std::end(from), [one](const auto &some) { return one >= some[0] && one <= some[1]; });
+}
+
+/// One that is or might be taken for a full stop.
+static bool isStop(char32_t one)
+{
+    static const QString others = u",;:!?'\"()-–—、，；：！？「」،؛؟"_s;
+    return !QChar::isLetterOrNumber(one) && !QChar::isMark(one) && !QChar::isSpace(one) && !(QChar::requiresSurrogates(one) ? false : others.contains(QChar(char16_t(one))));
 }
 
 QString Aloud::tidy(const QString &text)
 {
-    constexpr qsizetype listens = 1000, most = 7, alike = 4;
-    // Words, and what is between them: in a run of single letters that is nothing but spaces.
-    struct Part { QString text; bool word; int letters; };
-    QList<Part> parts;
-    for (const QString &line : text.split(u'\n')) {
-        if (!parts.isEmpty())
-            parts.append({u"\n"_s, false, 0});
+    constexpr int listens = 1000, most = 7, alike = 4;
+    QList<uint> all;
+    for (const QString &line : text.normalized(QString::NormalizationForm_C).split(u'\n')) {
+        if (!all.isEmpty())
+            all << u'\n';
         char32_t last = 0;
         int same = 0;
         for (char32_t one : line.left(listens).toUcs4()) {
-            const bool letter = isLetter(one), word = letter || QChar::isDigit(one);
             same = one == last ? same + 1 : 1;
             last = one;
-            if (letter && same > alike)
-                continue;
-            if (parts.isEmpty() || parts.last().word != word)
-                parts.append({{}, word, 0});
-            parts.last().text += QChar::fromUcs4(one);
-            // A mark goes with its letter. A number is never one of a run.
-            parts.last().letters += !letter ? 100 : QChar::isMark(one) && parts.last().letters ? 0 : 1;
+            if (same <= alike || !QChar::isLetter(one))
+                all << one;
         }
     }
-    QString all;
-    for (qsizetype at = 0; at < parts.size();) {
-        qsizetype end = at, singles = 0;
-        for (; end < parts.size() && (!parts[end].word || parts[end].letters == 1); ++end)
-            singles += parts[end].word;
-        for (; at < end; ++at)
-            all += parts[at].word || singles <= most ? parts[at].text : parts[at].text.contains(u'\n') ? u"\n"_s : u" "_s;
-        if (at < parts.size())
-            all += parts[at++].text;
+    // Two plain ones side by side are part of a word or number, and so is any digit. Between two such
+    // places only a few stops are left, or it is a run of single letters.
+    qsizetype start = 0;
+    int stops = 0;
+    const auto end = [&](qsizetype at) {
+        for (; stops > most && start < at; ++start)
+            if (isStop(all[start]))
+                all[start] = u' ';
+        start = at;
+        stops = 0;
+    };
+    for (qsizetype at = 0; at < all.size(); ++at) {
+        if (isPlain(all[at]) && (all[at] <= '9' || (at && isPlain(all[at - 1]))))
+            end(at);
+        stops += isStop(all[at]);
     }
-    return all;
+    end(all.size());
+    return QString::fromUcs4(reinterpret_cast<const char32_t *>(all.constData()), all.size());
 }
 
 QString Aloud::voice(const QString &language)

@@ -47,7 +47,8 @@ public:
     int waits = 60000;
 Q_SIGNALS:
     void changed();
-    void arrived(const QString &language);
+    /// `first`: there was none before.
+    void arrived(const QString &language, bool first);
     void said();
     /// The program ended or did not start. This is what was still to be said.
     void broke(const QString &text, const QString &language);
@@ -69,5 +70,5 @@ private:
     QTemporaryDir m_sounds;
     QStringList m_lines, m_ready;
     QString m_asked, m_left, m_leftLanguage;
-    bool m_waiting = false, m_stale = false, m_fresh = false;
+    bool m_waiting = false, m_stale = false, m_fresh = false, m_first = false;
 };

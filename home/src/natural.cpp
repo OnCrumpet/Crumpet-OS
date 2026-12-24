@@ -36,7 +36,7 @@ Natural::Natural(const QString &folder, const QString &kept, QObject *parent)
         goOn(language);
         // Someone else got it meanwhile, such as the setup's own download.
         if (current(language)) {
-            Q_EMIT arrived(language);
+            Q_EMIT arrived(language, m_first);
             Q_EMIT changed();
         }
     });
@@ -47,7 +47,7 @@ Natural::Natural(const QString &folder, const QString &kept, QObject *parent)
         m_look.stop();
         const QString language = m_fetching;
         if (status == QProcess::NormalExit && code == 0) {
-            Q_EMIT arrived(language);
+            Q_EMIT arrived(language, m_first);
         } else if (status == QProcess::NormalExit && code == 2 && here(language)) {
             // The older one stays, and the next start asks again.
         } else if (status == QProcess::NormalExit && code == 2) {
@@ -137,8 +137,6 @@ static QByteArray listOf(const QString &folder)
 
 bool Natural::here(const QString &language) const
 {
-    if (!size(language))
-        return false;
     // After a power cut there may be a file with nothing in it.
     for (const QByteArray &line : listOf(kept(language)).split('\n')) {
         const QList<QByteArray> parts = line.split(' ');
@@ -192,6 +190,7 @@ void Natural::goOn(const QString &language)
     }
     m_again.stop();
     m_fetching = language;
+    m_first = !here(language);
     // Said outright, so that both always mean the same place.
     QProcessEnvironment about = QProcessEnvironment::systemEnvironment();
     about.insert(u"XDG_DATA_HOME"_s, QFileInfo(m_kept).path());
