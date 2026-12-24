@@ -18,7 +18,6 @@ Window {
     // KWin 6.8 sometimes leaves this window as high as before the strip came, and the lowest row of icons
     // is cut off. Asked once more it does it right. Not for ever, should that be of no use.
     readonly property bool cut: height > screen.height - bar.height - strip.height + 1
-    onCutChanged: if (!cut) again.tries = 0
     Timer {
         id: again
         property int tries: 0
@@ -32,6 +31,7 @@ Window {
             Qt.callLater(() => window.visibility = Window.Maximized)
         }
     }
+    Timer { interval: 60000; running: !window.cut; onTriggered: again.tries = 0 }
 
     // Everything the parts have to know of each other.
     property var news: []              // notifications, newest first

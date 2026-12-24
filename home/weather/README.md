@@ -33,7 +33,7 @@ the whole world, free and without an account.
   kilometre. It sees the device's internet address, and says that
   [both are kept in its logs](https://docs.api.met.no/doc/TermsOfService). It is told that Crumpet OS asks, as its
   terms demand, and nothing about the device or the person.
-- **It is asked while the app is open**, and with the weather on the home screen also while that is in
+- **It is asked while the app is open**, on the phone only while it is in front, and with the weather on the home screen also while that is in
   front. Never again before the time it names itself, which is about once an hour or half an hour.
 - **The names of towns are on the device.** What is typed to find one is sent to nobody.
 

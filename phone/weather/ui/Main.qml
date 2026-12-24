@@ -31,7 +31,9 @@ Window {
         else if (places.shown) places.shown = false
         else window.close()
     }
-    Item { focus: true; Keys.onBackPressed: window.back(); Keys.onEscapePressed: window.back() }
+    Shortcut { sequences: ["Escape", "Back"]; onActivated: window.back() }
+    // An app stays open for days on a phone. Nobody is asked for a forecast that nobody sees.
+    onActiveChanged: weather.rest(!active)
 
     Item {
         anchors.fill: parent

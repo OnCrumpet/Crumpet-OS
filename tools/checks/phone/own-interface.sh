@@ -21,10 +21,10 @@ loginctl unlock-sessions
 check "it can be unlocked" wait_for 30 locked false
 sleep $((5 * slower))
 echo "CHECK shot own-home"; sleep 8
-# Opened as a person does it, by touching the last one of the lowest row. That row was cut off once, and
-# the page that is shown while an app opens once stayed over it.
+# Opened as a person does it, by touching the last one of the lowest row near its upper edge. That row
+# was too low once, and cut off, so that nothing was there. And the page that is shown while an app opens once stayed over it.
 journalctl -b --no-pager -o cat | grep "The home screen is .* high" # Only to know whether it had to ask KWin again.
-echo "CHECK tap 84 91.4"
+echo "CHECK tap 84 89"
 check "an app opens when it is touched" wait_for 90 has_window market
 sleep $((12 * slower))
 echo "CHECK shot own-touched"; sleep 8
