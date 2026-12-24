@@ -1,5 +1,6 @@
 #include "device.h"
 #include "decide.h"
+#include "news.h"
 #include <KScreen/GetConfigOperation>
 #include <KScreen/Mode>
 #include <KScreen/Output>
@@ -211,33 +212,6 @@ void Device::setUpdate(const QString &state, const QString &says)
     Q_EMIT updateChanged();
 }
 
-/// The system says it in English. These are the same sentences (news() in lib/crumpet-os/updater), so
-/// that they can be translated. Of a kind that is not known here, the system's stay.
-QVariantMap Device::newsInWords(QVariantMap news, const QString &running, const QString &tested) const
-{
-    const QString kind = news[u"kind"_s].toString(), version = news[u"version"_s].toString();
-    const auto say = [&news](const QString &title, const QString &text) {
-        news[u"title"_s] = title;
-        news[u"text"_s] = text;
-    };
-    // What was added to a version is another version: 20261220.7.1 is 20261220.7 with something.
-    const bool ofTested = !tested.isEmpty() && version.startsWith(tested + u'.');
-    if (kind == "held_back"_L1)
-        say(tr("What you added holds back an update"),
-            m_added.isEmpty() ? tr("Version %1 does not go together with the changes to this system. Until they are taken away, this device gets no fixes.").arg(version)
-                              : tr("Version %1 does not go together with %2. Until that is taken away, this device gets no fixes.").arg(version, m_added.join(u", "_s)));
-    else if (kind == "failed"_L1)
-        say(tr("This device went back to version %1").arg(running),
-            (ofTested ? tr("The last change to the system did not work here.") : tr("Version %1 did not work here.").arg(version)) + u' '
-                + tr("Your files and settings are as they were, and there is nothing you need to do."));
-    else if (kind == "went_back"_L1 && ofTested && running == tested)
-        say(tr("This is the tested system again"), tr("Version %1 is running, without what was added to it. Your files are as they were.").arg(running));
-    else if (kind == "went_back"_L1)
-        say(tr("This device is back on version %1").arg(running),
-            tr("Your files are as they were. Fixes that came with version %1 are missing until a newer version comes, or you try it again.").arg(version));
-    return news;
-}
-
 void Device::readSystem()
 {
     ask({u"status"_s}, [this](bool worked, const QByteArray &out, const QString &) {
@@ -250,7 +224,7 @@ void Device::readSystem()
         m_knowsWhich = !m_added.isEmpty();
         if (!m_knowsWhich)
             m_added = status[u"packages"_s].toVariant().toStringList();
-        m_news = newsInWords(status[u"news"_s].toObject().toVariantMap(), status[u"running"_s].toString(), status[u"tested"_s].toString());
+        m_news = news::inWords(status[u"news"_s].toObject().toVariantMap(), status[u"running"_s].toString(), status[u"tested"_s].toString(), m_added);
         const auto looked = status[u"looked"_s].toInteger();
         const auto when = QDateTime::fromSecsSinceEpoch(looked, QTimeZone(zone().toUtf8()));
         m_looked = looked ? tr("Last looked on %1, %2").arg(QLocale().toString(when.date(), decide::withoutYear(QLocale().dateFormat(QLocale::LongFormat))), clock(when)) : QString();
@@ -278,13 +252,15 @@ void Device::readSystem()
     });
 }
 
-void Device::seenNews()
+void Device::seenNews(const QString &id)
 {
-    const QString id = m_news[u"id"_s].toString();
-    m_news.clear();
-    Q_EMIT systemChanged();
-    if (!id.isEmpty())
-        ask({u"seen"_s, id}, [](bool, const QByteArray &, const QString &) {});
+    if (id.isEmpty())
+        return;
+    if (m_news[u"id"_s] == id) {
+        m_news.clear();
+        Q_EMIT systemChanged();
+    }
+    ask({u"seen"_s, id}, [](bool, const QByteArray &, const QString &) {});
 }
 
 void Device::setAutomatic(const QString &mode)
@@ -296,12 +272,12 @@ void Device::setAutomatic(const QString &mode)
     });
 }
 
-void Device::updateWithout()
+void Device::updateWithout(const QStringList &packages)
 {
-    if (!m_knowsWhich)
+    if (packages.isEmpty())
         return;
     m_updateVersion = m_heldBack;
-    change(QStringList{u"install"_s, u"without"_s} + m_added);
+    change(QStringList{u"install"_s, u"without"_s} + packages);
 }
 
 void Device::tryAgain()

@@ -26,28 +26,32 @@ as_user --unit=try-own crumpet-market
 check "Crumpet Market opens a window from it" wait_for 90 has_window market
 sleep $((12 * slower))
 echo "CHECK shot own-market"; sleep 8
-# KDE's telephone in our interface, with what calls.sh has for it. First over an open app, then
-# locked with the screen dark: nothing of Plasma is here to light it.
-echo "CHECK modem ring $someone"
+# KDE's telephone in our interface, with what calls.sh has for it. First over an open app, where KDE
+# only says it and our card shows it. Then locked with the screen dark: nothing of Plasma is here to
+# light it. Not calls.sh's number, as the modem's list would hold it already.
+another=+16135550147
+echo "CHECK modem ring $another"
 check "the phone rings in it" wait_for 30 calls "(ringing-in)"
-check "the call is on the screen" wait_for 30 has_window dialer
-sleep $((2 * slower))
+sleep $((4 * slower))
 echo "CHECK shot own-ringing"; sleep 8
 echo "CHECK modem hangup"
 check "it stops when they give up" wait_for 30 no_calls
 echo "CHECK hands off"; sleep 3
 loginctl lock-sessions
 check "it is locked again" wait_for 30 locked true
-check "it goes dark again" wait_for 60 dark ": off"
-echo "CHECK modem ring $someone"
+# For a minute and a half after the last call it stays awake.
+check "it goes dark again" wait_for 130 dark ": off"
+echo "CHECK modem ring $another"
 check "the phone rings while it is dark" wait_for 30 calls "(ringing-in)"
 check "the call lights the screen" wait_for 20 dark ": on"
-check "it is over the lock screen" wait_for 30 has_window dialer
+check "the telephone opens by itself" wait_for 30 has_window dialer
 sleep $((2 * slower))
 echo "CHECK shot own-ringing-locked"; sleep 8
 echo "CHECK differ own-lock own-ringing-locked"
 check "the call can be taken" app CallUtils accept ss "$(modem)" "$(this_call "(ringing-in)")"
-echo "CHECK modem-did answers $someone"
+echo "CHECK modem-did answers $another"
+check "one can talk" wait_for 30 calls "(active)"
+check "it is still locked" locked true
 echo "CHECK modem hangup"
 check "the call ends when they hang up" wait_for 30 no_calls
 loginctl unlock-sessions
@@ -62,6 +66,7 @@ echo "CHECK key 1 1 1 1 ret"
 check "a wrong PIN is counted" wait_for 30 wrong_ones 1
 check "and does not open it" locked true
 wake; echo "CHECK shot own-wrong-pin"; sleep 8
+check "nor a moment later" locked true # It is counted before it is compared.
 echo "CHECK key 2 5 8 0 ret"
 check "the PIN opens it" wait_for 30 locked false
 loginctl unlock-sessions # Or what follows would not be seen.

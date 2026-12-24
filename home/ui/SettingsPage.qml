@@ -231,12 +231,13 @@ FocusScope {
         }
         if (states[device.update]) lines.push(Object.assign({ sign: "update" }, states[device.update]))
         if (device.update === "none") return lines
+        const added = device.added // What is shown is what goes, whatever changes meanwhile.
         if (device.heldBack && device.update !== "installing")
             lines.push({ label: qsTr("Version %1 is held back").arg(device.heldBack), sign: "warning",
                 about: device.added.length ? qsTr("It does not go together with %1.").arg(device.added.join(", ")) : qsTr("It does not go together with the changes to this system."),
                 run: () => ask({ title: qsTr("Version %1 is held back").arg(device.heldBack), text: qsTr("Your files stay, whatever you choose."),
                     choices: [{ label: qsTr("Leave it as it is") },
-                        ...(device.knowsWhich ? [{ label: device.added.length > 1 ? qsTr("Remove them and update") : qsTr("Remove it and update"), sign: "update", about: device.added.join(", "), run: () => device.updateWithout() }] : []),
+                        ...(device.knowsWhich ? [{ label: added.length > 1 ? qsTr("Remove them and update") : qsTr("Remove it and update"), sign: "update", about: added.join(", "), run: () => device.updateWithout(added) }] : []),
                         { label: qsTr("Go back to the tested system"), about: qsTr("Takes away everything that was added."), sign: "restart", run: () => device.useTested() }] }) })
         const ways = { install: qsTr("Installed"), look: qsTr("Only looked for"), off: qsTr("Off") }
         lines.push({ label: qsTr("Automatic updates"), sign: "clock", says: ways[device.automatic] || "", run: () => ask({ title: qsTr("Automatic updates"), choices: [

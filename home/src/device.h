@@ -83,12 +83,13 @@ public:
     Q_INVOKABLE void installUpdate() { change({QStringLiteral("install")}); }
     /// Takes away everything that was added, from the next restart on.
     Q_INVOKABLE void useTested() { change({QStringLiteral("tested")}); }
-    /// Installs the update that is held back, without the packages at fault.
-    Q_INVOKABLE void updateWithout();
+    /// Installs the update that is held back, without these packages.
+    Q_INVOKABLE void updateWithout(const QStringList &packages);
     /// Gives the version that the person went back from another try, at the next restart.
     Q_INVOKABLE void tryAgain();
     Q_INVOKABLE void readSystem();
-    Q_INVOKABLE void seenNews();
+    /// The person has read this one. Another may have come since it was shown.
+    Q_INVOKABLE void seenNews(const QString &id);
     void setAutomatic(const QString &mode);
 
     Q_INVOKABLE void readPicture();
@@ -107,7 +108,6 @@ private:
     void tick();
     QString clock(const QDateTime &when) const;
     void power(const QString &method);
-    QVariantMap newsInWords(QVariantMap news, const QString &running, const QString &tested) const;
     void ask(const QStringList &arguments, const std::function<void(bool, const QByteArray &, const QString &)> &then);
     void change(const QStringList &what);
     void setUpdate(const QString &state, const QString &says = {});
