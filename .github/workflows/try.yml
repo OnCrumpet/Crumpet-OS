@@ -1,0 +1,29 @@
+# Only for trying this branch. Removed before it is merged.
+name: Try
+on:
+  push:
+    branches: [claude/project-thread-qtac3u]
+permissions:
+  contents: read
+jobs:
+  updates:
+    name: ${{ matrix.system }} (${{ matrix.tests }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [new]
+        tests: [update menu, own, reset, erase]
+        include:
+          - system: old
+            tests: menu erase
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      # The same tests on the system as it was, to see that they fail there.
+      - if: matrix.system == 'old'
+        run: git checkout origin/main -- mkosi.extra && git clean -fdq mkosi.extra && rm -rf mkosi.extra/efi mkosi.extra/usr/lib/crumpet-os/spare && git status --short
+      - run: ci/in-arch.sh ci/updates.sh tv ${{ matrix.tests }}
