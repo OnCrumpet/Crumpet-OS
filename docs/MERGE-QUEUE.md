@@ -4,6 +4,10 @@ GitHub tests each approved pull request together with `main` and with everything
 line, and merges it only if that passes. One that fails, or that conflicts, leaves the line and
 the rest goes on.
 
+Nothing is built twice: when a pull request already holds `main` and all that is ahead of it, and
+its own builds passed, the queue takes those results. So several that build on each other can go in
+as one, by putting only the last of them in the queue. GitHub then marks the others as merged too.
+
 ## Turning it on
 
 This takes someone with admin rights on the repository, once:
