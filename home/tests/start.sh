@@ -30,16 +30,18 @@ try 127 8 0 "no program to ask"
 start=$place/start; export XDG_RUNTIME_DIR=$place
 sed "s|/usr/lib/crumpet-setup/cover|$place/cover|; s|/run/crumpet-setup/leaving|$place/leaving|" "$(dirname "$0")/../session/start" > "$start"
 printf '#!/bin/sh\necho rest >> "$place/did"; exit 0\n' > "$place/crumpet-home"
-printf '#!/bin/sh\n/bin/sleep 0.05\n' > "$place/sleep"
+printf '#!/bin/sh\necho >> "$place/slept"; /bin/sleep 0.05\n' > "$place/sleep"
+printf '#!/bin/sh\n[ "$2" != start ] || echo target >> "$place/did"\n' > "$place/systemctl"
 cover() { # what the program does, what must have happened, for whom
-  rm -f "$place/did" "$place/crumpet-cover-shown"; touch "$place/leaving"
+  rm -f "$place/did" "$place/crumpet-cover-shown"; : > "$place/slept"; touch "$place/leaving"
   printf '#!/bin/bash\n%s\n' "$1" > "$place/cover"; chmod +x "$place/cover" "$start"
   timeout 20 bash -c '"$0"; exit' "$start" 2>/dev/null
   [ "$(tr '\n' ' ' < "$place/did")" = "$2" ] || { echo "$3: $(tr '\n' ' ' < "$place/did")"; bad=1; }
 }
-cover '/bin/sleep 0.5; echo page >> "$place/did"; touch "$2"; /bin/sleep 5' "page rest " "the last page comes first"
-cover 'exit 1' "rest " "a last page that cannot be shown"
-cover 'exec /bin/sleep 30' "rest " "a last page that never comes"
+cover '/bin/sleep 0.5; echo page >> "$place/did"; touch "$2"; /bin/sleep 5' "page target rest " "the last page comes first"
+cover 'exit 1' "target rest " "a last page that cannot be shown"
+[ "$(wc -l < "$place/slept")" -lt 10 ] || { echo "Nothing comes, and it waited for it"; bad=1; }
+cover 'exec /bin/sleep 30 > /dev/null 2>&1' "target rest " "a last page that never comes"
 
 # Which home screen a sign-in leads to, while there are children. Both only
 # say here that they were asked for.

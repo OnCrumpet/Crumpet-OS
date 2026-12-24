@@ -1,4 +1,5 @@
 #include "choose.h"
+#include <QFile>
 #include <QHash>
 #include <QMap>
 #include <QSet>
@@ -153,7 +154,7 @@ choose::Keyboard choose::keyboardFor(const QString &language, const QString &cou
     return {others.value(language, u"us"_s), {}};
 }
 
-QStringList choose::keyboardsFor(const QString &language, const QString &country)
+QStringList choose::keyboardsFor(const QString &language, const QString &country, const QString &used)
 {
     // Where the keyboards in the shops have a print of their own. Elsewhere it is mostly the American one.
     static const QHash<QString, QString> sold = [] {
@@ -183,6 +184,9 @@ QStringList choose::keyboardsFor(const QString &language, const QString &country
     for (const QString &one : {own, u"us"_s})
         if (!all.contains(one))
             all << one;
+    // The long list has no pairs but those with the American one.
+    if (used.contains(u',') && !all.contains(used))
+        all << used;
     return all;
 }
 
@@ -198,8 +202,8 @@ QString choose::localeOf(const QString &language, const QString &country, const 
         QLocale here(language + u'_' + country);
         if (QLocale::territoryToCode(here.territory()) != country)
             here = QLocale(QLocale::AnyLanguage, QLocale::codeToTerritory(country));
-        const QString like = here.measurementSystem() == QLocale::ImperialUSSystem ? u"US"_s
-            : here.timeFormat(QLocale::ShortFormat).contains(u"AP"_s, Qt::CaseInsensitive) ? u"AU"_s : u"IE"_s;
+        const QString like = !here.timeFormat(QLocale::ShortFormat).contains(u"AP"_s, Qt::CaseInsensitive) ? u"IE"_s
+            : here.dateFormat(QLocale::ShortFormat).startsWith(u'M') ? u"US"_s : u"AU"_s;
         if (installed(of(like)))
             return of(like);
     }
@@ -207,17 +211,30 @@ QString choose::localeOf(const QString &language, const QString &country, const 
     return of(QLocale::territoryToCode(usual.territory()));
 }
 
-QString choose::countryOf(const QString &locale, const QString &zone, const QString &zoneTab, const std::function<bool(const QString &)> &installed)
+QLocale choose::formatsOf(const QString &language, const QString &country, const std::function<bool(const QString &)> &installed)
 {
-    const QString written = locale.section(u'.', 0, 0), language = written.section(u'_', 0, 0), country = written.section(u'_', 1);
-    for (const QString &line : zoneTab.split(u'\n')) {
-        const QStringList parts = line.split(u'\t');
-        if (line.startsWith(u'#') || parts.size() < 3 || parts[2].trimmed() != zone)
-            continue;
-        if (!installed(language + u'_' + parts[0] + u".UTF-8"_s) && localeOf(language, parts[0], installed).section(u'.', 0, 0) == written)
-            return parts[0];
-    }
-    return country;
+    // Qt has more pairs than the C library, and gives another country's for those that it lacks.
+    const QLocale own(language + u'_' + country);
+    return QLocale::territoryToCode(own.territory()) == country ? own : QLocale(localeOf(language, country, installed).section(u'.', 0, 0));
+}
+
+QString choose::countryOf(const QString &locale, const QString &kept)
+{
+    if (const QStringList parts = kept.trimmed().split(u' '); parts.size() == 2 && parts[0].size() == 2 && parts[1] == locale)
+        return parts[0];
+    return locale.section(u'.', 0, 0).section(u'_', 1);
+}
+
+QString choose::countryHere()
+{
+    const auto read = [](const QString &path) {
+        QFile file(path);
+        return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
+    };
+    for (const QString &line : read(u"/etc/locale.conf"_s).split(u'\n'))
+        if (line.startsWith("LANG="_L1))
+            return countryOf(line.mid(5).remove(u'"').trimmed(), read(countryFile));
+    return {};
 }
 
 QStringList choose::initials(const QStringList &names, const QString &language)

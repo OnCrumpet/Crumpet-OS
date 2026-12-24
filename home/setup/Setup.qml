@@ -83,11 +83,13 @@ Window {
     }
     function back() {
         if (answering) return
-        // Someone who cannot see may have pressed something first.
-        if (pages.indexOf(page) === 1) offer.back()
         if (question) question.no()
         else if (all) { all = false; start() }
-        else if (page !== "language") go(-1)
+        else if (page !== "language") {
+            // Someone who cannot see may have pressed something first.
+            if (pages.indexOf(page) === 1 && !aloud.on) offer.back()
+            go(-1)
+        }
         else offer.back()
     }
 
@@ -145,7 +147,7 @@ Window {
             { kind: "says", sign: practice.held ? "check" : "settings", label: qsTr("Hold Home"), heard: practice.held,
               about: practice.held ? qsTr("That works") : qsTr("For sound, networks and turning off, also while something plays.") },
             { kind: "says", sign: "info", label: qsTr("Hold OK on an app"), about: qsTr("For more that you can do with it.") },
-            { kind: "says", sign: "globe", label: qsTr("What it sends by itself"), about: qsTr("It asks for updates and the time, and whether the internet works. That says nothing about you.") })
+            { kind: "says", sign: "globe", label: qsTr("What it sends by itself"), about: qsTr("It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.") })
     }
     /// The first line goes on, so whoever reads well presses OK once.
     function lookLines() {

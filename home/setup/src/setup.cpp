@@ -13,6 +13,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
+#include <QSaveFile>
 #include <QStandardPaths>
 #include <QTimeZone>
 #include <libintl.h>
@@ -177,12 +178,20 @@ QVariantList Setup::countries(bool all) const
     return list;
 }
 
+QLocale Setup::locale() const
+{
+    return m_country.isEmpty() ? QLocale(m_language) : choose::formatsOf(m_language, m_country, installed);
+}
+
 void Setup::saveLocale()
 {
     const QString locale = choose::localeOf(m_language, m_country, installed);
     auto call = QDBusMessage::createMethodCall(u"org.freedesktop.locale1"_s, u"/org/freedesktop/locale1"_s, u"org.freedesktop.locale1"_s, u"SetLocale"_s);
     call << QStringList{u"LANG="_s + locale} << false;
     ask(call);
+    QSaveFile file(choose::countryFile);
+    if (!file.open(QIODevice::WriteOnly) || file.write(QStringLiteral("%1 %2\n").arg(m_country, locale).toUtf8()) < 0 || !file.commit())
+        qWarning() << "Could not keep the country:" << file.errorString();
     Q_EMIT localeSaved(locale);
 }
 
@@ -214,7 +223,7 @@ void Setup::readDevice()
     const bool known = now.language() != QLocale::C;
     setLanguage(known ? QLocale::languageToCode(now.language()) : u"en"_s);
     m_zone = QString::fromUtf8(QTimeZone::systemTimeZoneId());
-    m_country = known && locale.contains(u'_') ? choose::countryOf(locale, m_zone, contents(u"/usr/share/zoneinfo/zone.tab"_s), installed) : QString();
+    m_country = known && locale.contains(u'_') ? choose::countryOf(locale, contents(choose::countryFile)) : QString();
     m_keyboard = choose::together(read(u"X11Layout"_s).toString(), read(u"X11Variant"_s).toString());
     Q_EMIT changed();
 }
@@ -235,7 +244,7 @@ QVariantList Setup::zones() const
 {
     const auto ids = choose::zonesOf(contents(u"/usr/share/zoneinfo/zone.tab"_s), m_country);
     const QDateTime now = QDateTime::currentDateTimeUtc();
-    const QLocale locale(m_language + u'_' + m_country);
+    const QLocale formats = locale();
     // Now, and in each month of the year to come.
     const auto clock = [&](const QTimeZone &zone) {
         QList<int> offsets;
@@ -251,7 +260,7 @@ QVariantList Setup::zones() const
         const auto offsets = clock(zone);
         const auto same = std::find_if(found.begin(), found.end(), [&](const auto &one) { return one.first == offsets; });
         if (same == found.end())
-            found << std::pair(offsets, QVariantMap{{u"id"_s, id}, {u"name"_s, choose::cityOf(id, m_language)}, {u"time"_s, locale.toString(now.toTimeZone(zone).time(), QLocale::ShortFormat)}});
+            found << std::pair(offsets, QVariantMap{{u"id"_s, id}, {u"name"_s, choose::cityOf(id, m_language)}, {u"time"_s, formats.toString(now.toTimeZone(zone).time(), QLocale::ShortFormat)}});
         else if (QStringList others = same->second[u"others"_s].toStringList(); others.size() < 5)
             same->second[u"others"_s] = others << choose::cityOf(id, m_language);
     }
@@ -326,7 +335,7 @@ QVariantList Setup::keyboards(bool all) const
         list << QVariantMap{{u"id"_s, layouts}, {u"name"_s, names.join(u" + "_s)}};
     };
     if (!all) {
-        for (const QString &layouts : choose::keyboardsFor(m_language, m_country))
+        for (const QString &layouts : choose::keyboardsFor(m_language, m_country, m_asking ? QString() : m_keyboard))
             add(layouts);
         return list;
     }

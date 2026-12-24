@@ -88,6 +88,9 @@ private Q_SLOTS:
         // The keys of the country, and one's own letters.
         QCOMPARE(keyboardsFor("ar", "DE"), (QStringList{"de,ara", "us,ara", "us"}));
         QCOMPARE(keyboardsFor("hi", "US"), (QStringList{"us,in", "us"}));
+        // Or the settings could not say what is in use after another language was chosen.
+        QCOMPARE(keyboardsFor("de", "DE", "de,ara"), (QStringList{"de", "us", "de,ara"}));
+        QCOMPARE(keyboardsFor("de", "DE", "dk"), (QStringList{"de", "us"}));
         // The list has each of them, or the page would show a line without a name.
         QFile file("/usr/share/X11/xkb/rules/base.lst");
         if (!file.open(QIODevice::ReadOnly))
@@ -112,18 +115,20 @@ private Q_SLOTS:
             QVERIFY2(!halves(country), country);
         for (const char *country : {"EG", "CO", "PR"})
             QVERIFY2(halves(country), country);
+        QCOMPARE(localeOf("en", "PR", installed), QString("en_US.UTF-8"));
+        QCOMPARE(localeOf("en", "CO", installed), QString("en_AU.UTF-8"));
+        // Qt knows English in Germany, and would write that of China as in America.
+        QCOMPARE(formatsOf("en", "DE", installed).territory(), QLocale::Germany);
+        QCOMPARE(formatsOf("en", "CN", installed).territory(), QLocale::Ireland);
         // Others keep their own words and letters.
         QCOMPARE(localeOf("zh", "DE", installed), QString("zh_CN.UTF-8"));
         QCOMPARE(localeOf("es", "DE", installed), QString("es_ES.UTF-8"));
 
-        const QString zones = "#code\nDE\t+5230+01322\tEurope/Berlin\tmost of Germany\nIE\t+5320-00615\tEurope/Dublin\nUS\t+404251-0740023\tAmerica/New_York\tEastern\n";
-        QCOMPARE(countryOf("en_IE.UTF-8", "Europe/Berlin", zones, installed), QString("DE"));
-        QCOMPARE(countryOf("en_IE.UTF-8", "Europe/Dublin", zones, installed), QString("IE"));
-        QCOMPARE(countryOf("zh_CN.UTF-8", "Europe/Berlin", zones, installed), QString("DE"));
-        // On a journey the country stays.
-        QCOMPARE(countryOf("en_US.UTF-8", "Europe/Berlin", zones, installed), QString("US"));
-        QCOMPARE(countryOf("de_DE.UTF-8", "America/New_York", zones, installed), QString("US"));
-        QCOMPARE(countryOf("en_IE.UTF-8", "UTC", zones, installed), QString("IE"));
+        QCOMPARE(countryOf("en_IE.UTF-8", "DE en_IE.UTF-8\n"), QString("DE"));
+        // Changed since by something else, or never kept.
+        QCOMPARE(countryOf("fr_FR.UTF-8", "DE en_IE.UTF-8\n"), QString("FR"));
+        QCOMPARE(countryOf("en_IE.UTF-8", ""), QString("IE"));
+        QCOMPARE(countryOf("en_IE.UTF-8", "nonsense"), QString("IE"));
     }
     void longListsHaveLetters()
     {

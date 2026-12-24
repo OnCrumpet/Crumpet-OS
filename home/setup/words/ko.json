@@ -109,5 +109,5 @@
  "Type a name the way it sounds, then choose its signs in the row at the top.": "이름을 소리 나는 대로 입력한 뒤 맨 윗줄에서 한자를 고르세요.",
  "Left and right go to the next letter.": "왼쪽과 오른쪽으로 다음 글자로 이동합니다.",
  "What it sends by itself": "기기가 스스로 보내는 것",
- "It asks for updates and the time, and whether the internet works. That says nothing about you.": "업데이트와 시간, 인터넷이 되는지를 확인합니다. 사용자에 대한 내용은 들어 있지 않습니다."
+ "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "업데이트와 시간, 인터넷이 되는지를 확인합니다. 이름이나 사용 내용은 보내지 않습니다. 모든 웹사이트와 마찬가지로 서버는 인터넷 주소를 볼 수 있습니다."
 }

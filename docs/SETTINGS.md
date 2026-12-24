@@ -39,8 +39,8 @@ left out because the texts of a C library for all languages are large, not for a
 list is in `mkosi.postinst.chroot`.
 
 English in a country that has no English formats of its own gets those of a country with the same clock
-and date: Ireland, Australia or the United States. Nothing else keeps which country it was. The setup and
-the settings know it again from the time zone, so `en_IE` with the time of Berlin is Germany.
+and date: Ireland, Australia or the United States. Which country it was is in
+`/var/lib/crumpet-os/settings/setup/country`: "DE en_IE.UTF-8". It counts as long as that is the locale.
 
 ## The first setup
 

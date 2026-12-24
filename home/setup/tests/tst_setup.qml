@@ -23,11 +23,13 @@ Item {
         signal couldNot(string why)
         signal couldNotProtect(string why)
         function setLanguage(id) { language = id }
-        function countries(all) { return all ? [{ id: "CA", name: "Canada", letter: "C" }, { id: "DK", name: "Denmark", letter: "D" }] : [{ id: "CA", name: "Canada" }] }
+        // Twelve under each letter, more than there is room for.
+        function many(names) { return [].concat(...names.map(name => Array.from({ length: 12 }, (_, i) => ({ id: name + i, name: i ? name + i : name, letter: name[0] })))) }
+        function countries(all) { return all ? many(["Canada", "Denmark"]) : [{ id: "CA", name: "Canada" }] }
         function setCountry(id) { country = id }
         function zones() { return [{ id: "America/Toronto", name: "Toronto", time: "7:10" }] }
         function setZone(id) { zone = id }
-        function keyboards(all) { return [{ id: "us", name: "English" }] }
+        function keyboards(all) { return all ? many(["English", "French"]) : [{ id: "us", name: "English" }] }
         function setKeyboard(id) { keyboard = id }
         property bool protects: false
         property var answers: []
@@ -165,11 +167,37 @@ Item {
         function test_aKeyLeadsToItsCountry() {
             window.open("country")
             window.all = true
+            window.turn()
+            tryCompare(lines(), "contentY", lines().originY)
+            compare(lines().currentIndex, 1)
             send(Qt.Key_D)
+            // With the letter over it.
+            const above = lines().itemAtIndex(lines().currentIndex - 1)
+            compare(above.modelData.label, "D")
+            verify(above.y >= lines().contentY && lines().currentItem.y + lines().currentItem.height <= lines().contentY + lines().height)
             compare(lines().list[lines().currentIndex].label, "Denmark")
             verify(window.about.includes("next letter"))
             setup.edition = "phone"
             verify(!window.about.includes("next letter"))
+        }
+        function test_theKeyboardsHaveLettersToo() {
+            window.open("keyboard")
+            window.all = true
+            window.turn()
+            send(Qt.Key_Right)
+            compare(lines().list[lines().currentIndex].label, "French")
+        }
+        function test_goingBackLeavesTheVoiceAsItIs() {
+            // Closing the long list is one of the three.
+            window.open(window.pages[1])
+            window.all = true
+            for (let at = 0; at < 3; at++) send(Qt.Key_Escape)
+            verify(!aloud.on)
+            find("Offer").backs = 0
+            aloud.on = true
+            window.open(window.pages[1])
+            for (let at = 0; at < 3; at++) send(Qt.Key_Escape)
+            verify(aloud.on)
         }
         function test_largeLettersStayOffTheButton() {
             device.size = 1.6

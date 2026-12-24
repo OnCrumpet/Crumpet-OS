@@ -2,6 +2,7 @@
 // can be tested alone.
 #pragma once
 #include <QList>
+#include <QLocale>
 #include <QString>
 #include <QStringList>
 #include <functional>
@@ -25,13 +26,20 @@ struct Keyboard {
 Keyboard keyboardFor(const QString &language, const QString &country);
 /// Those to offer first, the most likely one at the top: what is sold in the country, also to who
 /// uses another language there, then what the language is mostly written on, then the American one.
-QStringList keyboardsFor(const QString &language, const QString &country);
+/// `used` is the one that is in use, and comes last if it would be in no list.
+QStringList keyboardsFor(const QString &language, const QString &country, const QString &used = {});
 /// The same for one that was picked by its name.
 Keyboard withLatin(const QString &layout);
 /// The locale for a language in a country. Few pairs exist, so otherwise it is the nearest one that is installed.
 QString localeOf(const QString &language, const QString &country, const std::function<bool(const QString &)> &installed);
-/// The country behind it. "en_IE.UTF-8" with the time of Berlin was chosen for Germany.
-QString countryOf(const QString &locale, const QString &zone, const QString &zoneTab, const std::function<bool(const QString &)> &installed);
+/// The same for a program that writes with Qt.
+QLocale formatsOf(const QString &language, const QString &country, const std::function<bool(const QString &)> &installed);
+/// Where the country is kept, as its locale can be another one's: "DE en_IE.UTF-8".
+inline const QString countryFile = QStringLiteral("/var/lib/crumpet-os/settings/setup/country");
+/// The country behind a locale, by what that file says. It counts only for the locale it was written with.
+QString countryOf(const QString &locale, const QString &kept);
+/// That of this device, without asking a service.
+QString countryHere();
 /// The letter that each name is found under in a list that is sorted for this language.
 QStringList initials(const QStringList &names, const QString &language);
 /// "DE" as it is called in a language: "Alemania".

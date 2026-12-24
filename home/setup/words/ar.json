@@ -109,5 +109,5 @@
  "Type a name the way it sounds, then choose its signs in the row at the top.": "اكتب الاسم كما يُنطق، ثم اختر رموزه من الصف العلوي.",
  "Left and right go to the next letter.": "يمينًا ويسارًا للانتقال إلى الحرف التالي أو السابق.",
  "What it sends by itself": "ما يرسله الجهاز من تلقاء نفسه",
- "It asks for updates and the time, and whether the internet works. That says nothing about you.": "يسأل عن التحديثات والوقت، وعمّا إذا كان الإنترنت يعمل. ولا يقول ذلك شيئًا عنك."
+ "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "يسأل عن التحديثات والوقت، وعمّا إذا كان الإنترنت يعمل. ولا يرسل أي اسم ولا أي شيء عمّا تفعله. وترى الخوادم عنوان الإنترنت الخاص بك، كما يراه كل موقع."
 }

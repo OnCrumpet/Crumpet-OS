@@ -42,7 +42,7 @@ public:
     /// Starts from what the device has now, and changes nothing. An empty country is one that is
     /// not known.
     void readDevice();
-    QLocale locale() const { return m_country.isEmpty() ? QLocale(m_language) : QLocale(m_language + u'_' + m_country); }
+    QLocale locale() const;
     bool rightToLeft() const { return QLocale(m_language).textDirection() == Qt::RightToLeft; }
 
     Q_INVOKABLE void setLanguage(const QString &language);
