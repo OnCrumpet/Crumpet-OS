@@ -5,7 +5,7 @@
 mend_spare() { # DISK TYPE, which is what systemd calls "root". It differs per processor.
   local partition number
   sfdisk --json "$1" |
-    jq -r --arg t "$2" '.partitiontable.partitions[] | select((.name // "") | startswith("crumpet-os_")) |
+    jq -r --arg t "$2" '.partitiontable.partitions[] | select((.name // "") | startswith("crumpet-os_") or . == "_empty") |
       select(.type != $t) | .node' |
     while read -r partition; do
       number=$(cat "/sys/class/block/${partition##*/}/partition")

@@ -9,7 +9,7 @@ top=$(dirname "$(dirname "$(readlink -f "$0")")")
 work=$(mktemp -d); trap 'umount -R "$work" 2>/dev/null; rm -rf "$work"' EXIT
 export WORK=$work HOME=$work/home; mkdir "$work"/{bin,boot,lib,home,own}
 mkdir -p "$work/boot/EFI/Linux" /run/crumpet-os /var/lib/crumpet-os
-for place in /run/crumpet-os /var/lib/crumpet-os; do mount -t tmpfs none $place; done
+for place in /run/crumpet-os /var/lib/crumpet-os; do mount -t tmpfs -o size=64m none $place; done
 mkdir -p /var/lib/crumpet-os/settings
 
 # What the scripts call. A service runs at once, by whoever asks.
@@ -185,6 +185,8 @@ quiet; is "with changes: a version that failed is not made again" "$(status newe
 server 3; later 21; quiet; is "  and the next one is" "$(count installs)" 1
 device 1.1; own 1 htop; start_file 2.6+0-0 $'CRUMPET_BASE=2\nCRUMPET_CHANGED=yes'
 quiet; is "  nor is one that was left" "$(count installs)" 0
+device 1.1; own 1 htop; start_file 2.1+2-0 $'CRUMPET_BASE=2\nCRUMPET_CHANGED=yes'
+update check > /dev/null; is "  nor is one that waits told as newer" "$(status newest_seen)" null
 
 device 1; quiet; jq -c '.at += 90000000 | .since += 90000000' /var/lib/crumpet-os/looked > "$work/ahead"
 cp "$work/ahead" /var/lib/crumpet-os/looked; echo "2 $(($(date +%s) + 90000000))" > /var/lib/crumpet-os/quiet-tried
@@ -223,10 +225,15 @@ if [ -n "$loop" ]; then
   device 4; start_file 1.1 CRUMPET_CHANGED=yes; is "  or with them as the version before" "$(erased 1.1)" "0 4 ROOT _empty"
   device 1; start_file 1.1+2-0 CRUMPET_CHANGED=yes; is "  or waiting" "$(erased 1.1)" "0 1 ROOT _empty"
   device 4; start_file 3; is "  a tested version before stays" "$(erased 3)" "0 3 4 ROOT crumpet-os_3"
-  device 1; start_file 1.1 CRUMPET_CHANGED=yes; echo "PARTIAL crumpet-os_2" > "$work/partition"; start to_tested
-  is "a partition that is half written is found and mended" "$? $(cat "$work/partition")" "0 ROOT _empty"
+  device 4; start_file 1.1 CRUMPET_CHANGED=yes; is "  whatever the partition is called" "$(erased 7)" "0 4 ROOT _empty"
+  device 4; start_file 1.1 'PRETTY_NAME="Crumpet OS 1 with your changes"'; is "  and changes from before they said so" "$(erased 1.1)" "0 4 ROOT _empty"
+  for name in crumpet-os_2 _empty; do # The second when the power went while it was being mended.
+    device 1; start_file 1.1 CRUMPET_CHANGED=yes; echo "PARTIAL $name" > "$work/partition"; start to_tested
+    is "a partition that is half written is found and mended ($name)" "$? $(cat "$work/partition")" "0 ROOT _empty"
+  done
 else
   echo "(no loop device here, so erasing was not tried)"
+  [ -z "${GITHUB_ACTIONS:-}" ] || failed=1
 fi
 
 beside 1.1; own 1 htop; mkdir -p /var/lib/crumpet-os/work/up; echo x > /var/lib/crumpet-os/work/up/x
@@ -234,13 +241,18 @@ start change "remove htop"; is "what a power cut left is removed first" "$(ls /v
 beside 1.1; own 1 htop; truncate -s 3G /var/lib/crumpet-os/tested/crumpet-os_1.root; echo x > /var/lib/crumpet-os/tested/crumpet-os_1.efi
 stub stat <<< $'#!/bin/bash\ncase $* in *%a*) echo "5 * 1073741824" ;; *) exec /usr/bin/stat "$@" ;; esac'
 start install; is "an update with changes looks for room before it comes" "$(count updates) $(error)" "0 There is not enough space. This needs 6 GB free."
+truncate -s 2G /var/lib/crumpet-os/tested/crumpet-os_0.root; start install; is "  and counts what goes for it" "$(count updates)" 1
+rm "$work/updates" /var/lib/crumpet-os/tested/*.root; start install; is "  and guesses when there is nothing to go by" "$(count updates) $(error)" "0 There is not enough space. This needs 9 GB free."
 rm "$work/bin/stat"
 
 mkdir -p /var/lib/crumpet-os/protection; touch /var/lib/crumpet-os/protection/switched-off
 device 1 2+0-2; is "a PIN that was switched off is told first" "$(status news.kind)" pin_off
-update seen "$(status news.id)"; is "  once" "$(status news)" null
-touch -d "4 days ago" /var/lib/crumpet-os/protection/switched-off
-is "  and not for ever" "$(status news.kind)" failed
+update seen "$(status news.id)"; is "  once, and then what else there is" "$(status news.kind) $(status news_after)" "failed null"
+touch -d "40 days ago" /var/lib/crumpet-os/protection/switched-off
+is "  also when the device was off for weeks" "$(status news.kind)" pin_off
+echo ask > /var/lib/crumpet-os/protection/mode; is "  and not when there is a new one" "$(status news.kind)" failed
+rm /var/lib/crumpet-os/protection/mode
+device 1; start_file 1.1+0-0 "PRETTY_NAME=\"Crumpet OS 1 with your changes\""; is "changes from before they said so are known too" "$(status left_changed)" true
 rm /var/lib/crumpet-os/protection/switched-off
 
 echo "why it failed" > /run/crumpet-os/error; status news > /dev/null

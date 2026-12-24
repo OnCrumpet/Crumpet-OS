@@ -55,7 +55,8 @@ says() {
 # Whether it has changes of a person's own, or says nothing about that.
 with_changes() {
   local text; text=$(says "$1")
-  ! grep -q '^IMAGE_VERSION=' <<< "$text" || grep -q '^CRUMPET_CHANGED=' <<< "$text"
+  # Those made before there was that line only have another name.
+  ! grep -q '^IMAGE_VERSION=' <<< "$text" || grep -qE '^CRUMPET_CHANGED=|^PRETTY_NAME=.* with your changes' <<< "$text"
 }
 # made_from VERSION FILE: the tested version it was made from, or itself.
 made_from() {
@@ -139,15 +140,21 @@ forget_before() {
 
 # The one thing that is worth telling whoever is at the device, or nothing. Every screen shows these
 # words, or its own for the same "kind" in another language.
+one_news() { # KIND VERSION TITLE TEXT
+  jq -nc --arg id "$1-$2" --arg kind "$1" --arg version "$2" --arg title "$3" --arg text "$4" '$ARGS.named'
+}
+# This comes before the rest, until it was read or someone chooses again. Not only for some days: the
+# clock may be wrong, or the device off for weeks.
+pin_news() {
+  local off=/var/lib/crumpet-os/protection/switched-off
+  if [ -e $off ] && ! grep -qsx ask ${off%/*}/mode; then
+    one_news pin_off "$(stat -c %Y $off)" "The PIN of this device was switched off" \
+      "Somebody chose \"Forgot the PIN?\" on the repair screen, and nobody cancelled it for an hour. If you want a PIN, choose a new one. Your files are as they were."
+  else echo null; fi
+}
 news() {
-  local kind version title text added off=/var/lib/crumpet-os/protection/switched-off age
-  age=$(($(date +%s) - $(stat -c %Y $off 2>/dev/null || echo 0)))
-  # For three days, also when it was read. After that it would only hide what comes below.
-  if [ "${age#-}" -lt $((3 * 24 * 3600)) ]; then
-    kind=pin_off version=$(stat -c %Y $off)
-    title="The PIN of this device was switched off"
-    text="Somebody chose \"Forgot the PIN?\" on the repair screen, and nobody cancelled it for an hour. If you want a PIN, choose a new one. Your files are as they were."
-  elif [ "$held" != null ]; then
+  local kind version title text added
+  if [ "$held" != null ]; then
     # Those at fault, where that is known, or else all that were added.
     added=$(jq -r '(.packages // []) | join(", ")' <<< "$held")
     [ -n "$added" ] || { added=${packages[*]}; added=${added// /, }; }
@@ -172,7 +179,7 @@ news() {
   else
     echo null; return
   fi
-  jq -nc --arg id "$kind-$version" --arg kind "$kind" --arg version "$version" --arg title "$title" --arg text "$text" '$ARGS.named'
+  one_news "$kind" "$version" "$title" "$text"
 }
 
 status() {
@@ -186,6 +193,9 @@ status() {
   local traces=false; ! /usr/lib/crumpet-os/leaves-traces || traces=true
   # While a version is on trial, nothing is settled yet.
   local news=null; [ $trial = true ] || news=$(news)
+  # "crumpet-os-update" knows what this person has read, and then takes what comes after it.
+  local after=null pin; pin=$(pin_news)
+  [ "$pin" = null ] || { after=$news; news=$pin; }
   local at seen; read -r at seen < <(jq -r '"\(.at) \(.version // "")"' "$(kept looked)" 2>/dev/null)
   # Only what could still be installed. With changes, the version that failed or was left has a number
   # of its own, and making it again from the same tested one would only do the same again.
@@ -196,11 +206,11 @@ status() {
     [ -z "$went_back_from" ] || known+="$(made_from "$went_back_from" "$left_file") "
     newer "$seen" "$running" && [[ $known != *" $seen "* ]] || seen=
   fi
-  printf '{"running":%s,"waiting":%s,"previous":%s,"failed":%s,"went_back_from":%s,"left_changed":%s,"trial":%s,"tested":%s,"packages":%s,"newest":%s,"held_back":%s,"news":%s,"automatic":"%s","looked":%s,"newest_seen":%s,"leaves_traces":%s}\n' \
+  printf '{"running":%s,"waiting":%s,"previous":%s,"failed":%s,"went_back_from":%s,"left_changed":%s,"trial":%s,"tested":%s,"packages":%s,"newest":%s,"held_back":%s,"news":%s,"news_after":%s,"automatic":"%s","looked":%s,"newest_seen":%s,"leaves_traces":%s}\n' \
     "$(json "$running")" "$(json "$waiting")" "$(json "$previous")" "$(json "$failed")" \
     "$(json "$went_back_from")" "$left" "$trial" "$(json "$base")" \
     "$(printf '%s\n' "${packages[@]}" | jq -Rnc '[inputs | select(. != "")]')" "$newest" "$held" \
-    "$news" "$(mode)" "${at:-null}" "$(json "$seen")" "$traces" > "$run/status.new"
+    "$news" "$after" "$(mode)" "${at:-null}" "$(json "$seen")" "$traces" > "$run/status.new"
   mv "$run/status.new" "$run/status"
 }
 

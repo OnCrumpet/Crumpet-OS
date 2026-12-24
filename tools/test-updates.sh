@@ -53,7 +53,7 @@ settled() {
 # put WHAT IN_ITS_PLACE FILE: changes text of the same length inside a system.
 put() {
   local at; at=$(LC_ALL=C grep -aobFm1 "$1" "$3" | head -1 | cut -d: -f1)
-  [ -n "$at" ] && [ ${#1} = ${#2} ] || { bad "$1 could not be changed in version ${3##*_}"; return; }
+  [[ $at =~ ^[0-9]+$ ]] && [ ${#1} = ${#2} ] || { bad "$1 could not be changed in version ${3##*_}"; return; }
   printf %s "$2" | dd of="$3" conv=notrunc bs=1 seek="$at" status=none
 }
 # publish VERSION [more kernel command line] [garbage]
@@ -198,7 +198,7 @@ t_broken() {
 }
 t_next() { # What is offered after a version that failed.
   fresh; broken 5 "a version fails" "" garbage
-  publish 4; [ "$(install)" = success ] && bad "went below a version that failed" || ok "nothing newer, and says so"
+  publish 4; [ "$(install)" = failed ] && sh "cat /run/crumpet-os/error" | grep -q "no newer version" && ok "nothing newer, and says so" || bad "went below a version that failed"
   publish 6; installed 6; restart; settled 6
 }
 t_freeze() {
@@ -206,12 +206,13 @@ t_freeze() {
   start; settled "$v1"
   [ "$(sh "cut -d. -f1 /proc/uptime")" -lt 75 ] && ok "a frozen system restarted by itself" || bad "still frozen"
 }
-# cut WHERE: starts an update and pulls the plug there. "50" is while the system is at 50%, "file 50"
+# pull_at WHERE: starts an update and pulls the plug there. "50" is while the system is at 50%, "file 50"
 # when half of the start file is written, and "end" right after it is done. The device does it by
 # itself, as nothing outside is quick enough: this "b" restarts at once and saves nothing. Just before,
 # it tells the serial port, which is a file here, whether it was in time.
-cut() {
-  local before size; before=$(boot) size=$(stat -c %s "$two.efi")
+pull_at() {
+  local before size=0; before=$(boot)
+  [[ $1 != file* ]] || size=$(($(stat -c %s "$two.efi") * ${1#file } / 100))
   cat > "$work/cut" <<S
 new() { stat -c %s /boot/EFI/Linux/.[!.]* 2>/dev/null | sort -n | tail -1; }
 now() { cat /run/crumpet-os/progress 2>/dev/null; }
@@ -221,7 +222,7 @@ rm -f /run/crumpet-os/progress
 systemctl start --no-block crumpet-os-install
 while :; do
   case "$1" in
-    file*) s=\$(new); [ "\${s:-0}" -le $((size * ${1#file } / 100)) ] || pull "in time" ;;
+    file*) s=\$(new); [ "\${s:-0}" -le $size ] || pull "in time" ;;
     *) p=\$(now); [ "\${p:--1}" -lt "$1" ] || { [ "\$p" -lt 85 ] && pull "in time"; } ;;
   esac
   [ "\$(now)" != 100 ] || pull "too late"
@@ -231,15 +232,15 @@ S
   restarted "$before" 300; start
   say "  plug pulled at $1: $(status)"
   grep -aq "plug pulled at $1: in time" "$work/vm/serial.log" && ok "that was in time" || bad "the plug was not pulled then"
-  [ "$(sh "systemctl is-failed systemd-repart")" = failed ] && bad "systemd-repart failed"
+  local now; now=$(sh "systemctl show -P Result systemd-repart"); [ "$now" = success ] || bad "systemd-repart: ${now:-no answer}"
 }
 t_power() {
   fresh; publish "$v2"
   local at
   for at in 0 20 60 80 "file 0" "file 30" "file 60" "file 90"; do
-    cut "$at"; settled "$v1"; is waiting null
+    pull_at "$at"; settled "$v1"; is waiting null
   done
-  cut end
+  pull_at end
   [ "$(status | jq -r .running)" = "$v2" ] && ok "the update was complete at the end" || { installed "$v2"; restart; }
   settled "$v2"
   # While a new version starts for the first time. That is one of its two tries.
@@ -247,7 +248,7 @@ t_power() {
 }
 t_name() { # The plug is pulled just as the start file gets its final name, which can leave it empty.
   fresh; publish "$v2"
-  local before; before=$(boot) # And from inside, as in cut().
+  local before; before=$(boot) # And from inside, as in pull_at().
   sh "systemd-run --quiet --collect bash -c 'until [ -e /boot/EFI/Linux/crumpet-os_$v2+2-0.efi ]; do :; done; echo b > /proc/sysrq-trigger'"
   sh "systemctl start --no-block crumpet-os-install"
   restarted "$before" 150; start; say "  after the cut: $(status)"
@@ -287,17 +288,21 @@ t_own() { # Packages that the person adds. They come from Arch's archive.
   refuses "no package called" add no-such-package-at-all
   refuses "not the name of a package" add ../htop
   changed "$v1.2" add htop sl; restart; settled "$v1.2"; has htop; has sl
+  sh "cat /usr/lib/os-release" | grep -qx "CRUMPET_BASE=$v1" && ok "says what it was made from" || bad "does not say what it was made from"
   [ "$(status | jq -c .packages)" = '["htop","sl"]' ] && ok "says what was added" || bad "says $(status)"
   refuses "Only packages that were added" remove bash
   say "  the plug is pulled while a version is being made"
   sh "rm /run/crumpet-os/progress; systemctl start --no-block 'crumpet-os-change@remove\\x20sl.service'"
-  until [ "$(sh "cat /run/crumpet-os/progress")" -ge 33 ] 2>/dev/null; do sleep 0.5; done; vm quit; sleep 1; vm again 1280 720; start
+  local _
+  for _ in $(seq 600); do [ "$(sh "cat /run/crumpet-os/progress")" -ge 33 ] 2>/dev/null && break; sleep 0.5; done
+  [ "$_" != 600 ] && ok "it is being made" || bad "it is not being made"
+  vm quit; sleep 1; vm again 1280 720; start
   settled "$v1.2"; is waiting null
   changed "$v1.4" remove sl; restart; settled "$v1.4"; has htop; has_not sl
   publish "$v2"
   say "  a new tested version that what was added does not fit"
   sh "echo no-such-package-at-all > /run/packages; mount --bind /run/packages /usr/lib/crumpet-os/own/packages"
-  is held_back null; [ "$(install)" = success ] && bad "installed it anyway" || ok "not installed"
+  is held_back null; [ "$(install)" = failed ] && ok "not installed" || bad "installed it anyway"
   is held_back.version "$v2"; say "  $(status | jq -r .held_back.why)"; is waiting null
   sh "umount /usr/lib/crumpet-os/own/packages"
   say "  a new tested version keeps what was added"
@@ -459,8 +464,9 @@ t_pin() { # What asks for a PIN when the person chose that, and what never does.
   protect 1379 lock-screen choose ask; right 1379 lock-screen && ok "the lock screen has its own" || bad "the lock screen's PIN does not work"
   protect 2580 lock-screen check | grep -q "not the PIN" && ok "and takes no other" || bad "it took the other PIN"
   for _ in $(seq 6); do protect 0000 lock-screen check; done | grep -q "Try again in" && ok "guessing takes ever longer" || bad "guessing is free"
-  local now; now=$(sh "date '+%F %T'")
+  local now _; now=$(sh "date '+%F %T'")
   person timedatectl set-ntp false; person timedatectl set-time 2031-01-01
+  [ "$(sh "date +%Y")" = 2031 ] && ok "the clock is years ahead" || bad "the clock could not be set"
   protect 0000 lock-screen check | grep -q "Try again in" && ok "the wait stays as it is" || bad "the wait changed"
   person "timedatectl set-time '$now'"; sleep 31
   right 1379 lock-screen && ok "after the wait the right one works" || bad "the right PIN does not work after the wait"
@@ -523,12 +529,15 @@ t_repair() { # What someone sees who has no second computer, and that a few keys
 
   say "  the PIN is forgotten"
   protect 2580 choose ask; chosen '"ask"' "a PIN is asked"
-  sh "systemctl set-environment CRUMPET_FORGOT_WAIT=20; systemctl start --no-block crumpet-os-repair"
+  sh "systemctl set-environment CRUMPET_FORGOT_WAIT=90; systemctl start --no-block crumpet-os-repair"
   # The last four are to erase, the details, turning off and the language.
-  repair_shows "when asked for"; chooses down down down down down down down down down down up up up up; chooses down
-  local mode; mode=$(sh "cat /var/lib/crumpet-os/protection/mode")
+  repair_shows "when asked for"
+  [ "$(sh "timeout 5 systemd-run --quiet --user -M crumpet@ --wait touch /home/crumpet/ran; test -e /home/crumpet/ran || echo none")" = none ] && ok "no program of the person runs meanwhile" || bad "programs of the person run meanwhile"
+  chooses down down down down down down down down down down up up up up; chooses down
+  local mode _; mode=$(sh "cat /var/lib/crumpet-os/protection/mode")
   [ "$mode" = ask ] && ok "the PIN is there until the wait is over" || bad "the PIN is $mode before the wait is over"
-  sleep 25; [ "$(sh "cat /var/lib/crumpet-os/protection/mode")" = open ] && ok "it is switched off after it" || bad "it is still there after it"
+  for _ in $(seq 60); do sleep 3; mode=$(sh "cat /var/lib/crumpet-os/protection/mode"); [ "$mode" = open ] && break; done
+  [ "$mode" = open ] && ok "it is switched off after it" || bad "it is still there after it"
   chooses; vm key ret; gone "after that"; is news.kind pin_off
   [ "$(sh "cat /home/crumpet/file")" = kept ] && ok "files kept" || bad "files lost"
 
