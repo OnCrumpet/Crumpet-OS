@@ -77,5 +77,8 @@
  "The TV could not make a place for it.": "Der Fernseher konnte keinen Platz dafür anlegen.",
  "There is not enough room on the TV.": "Auf dem Fernseher ist nicht genug Platz.",
  "The TV was not expecting this.": "Der Fernseher hat das nicht erwartet.",
- "It could not be written down on the TV.": "Es konnte auf dem Fernseher nicht gespeichert werden."
+ "It could not be written down on the TV.": "Es konnte auf dem Fernseher nicht gespeichert werden.",
+ "Phones cannot connect": "Handys können sich nicht verbinden",
+ "Another program on this device is in the way. Do not open the remote on a phone until this device was restarted.": "Ein anderes Programm auf diesem Gerät ist im Weg. Öffne die Fernbedienung auf keinem Handy, bis dieses Gerät neu gestartet wurde.",
+ "This could not be written down, perhaps because the disk is full. After a restart the list of phones may be different.": "Das konnte nicht gespeichert werden, vielleicht weil der Speicher voll ist. Nach einem Neustart kann die Liste der Handys anders aussehen."
 }

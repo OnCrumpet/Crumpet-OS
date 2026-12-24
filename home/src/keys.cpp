@@ -106,6 +106,8 @@ void Keys::say(decide::HomeButton::Said said)
 bool Keys::eventFilter(QObject *window, QEvent *event)
 {
     const auto type = event->type();
+    if (type == QEvent::KeyPress && event->spontaneous())
+        Q_EMIT typed();
     if ((type == QEvent::KeyPress || type == QEvent::MouseMove || type == QEvent::MouseButtonPress || type == QEvent::TouchBegin) && wake())
         return true;
     return QObject::eventFilter(window, event);

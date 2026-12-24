@@ -1,5 +1,6 @@
 #include "arrivals.h"
 #include "decide.h"
+#include "disk.h"
 #include "seal.h"
 #include <QCoreApplication>
 #include <QDir>
@@ -8,6 +9,9 @@
 #include <QStorageInfo>
 
 using namespace Qt::StringLiterals;
+
+qint64 Arrivals::s_ahead = 0;
+qint64 (*Arrivals::room)(const QString &) = [](const QString &folder) { return QStorageInfo(folder).bytesAvailable(); };
 
 static QString say(const char *words) { return QCoreApplication::translate("Arrivals", words); }
 
@@ -43,13 +47,14 @@ QString Arrivals::begin(const QString &name, qint64 size)
     m_got = 0;
     if (size < 0 || !QDir().mkpath(m_folder))
         return say("The TV could not make a place for it.");
-    if (QStorageInfo(m_folder).bytesAvailable() - leaveFree < size)
+    if (room(m_folder) - leaveFree - s_ahead < size)
         return say("There is not enough room on the TV.");
     m_file = std::make_unique<QFile>(m_folder + u"/."_s + QString::fromLatin1(Seal::random(8).toHex()) + u".part"_s);
     if (!m_file->open(QFile::WriteOnly | QFile::NewOnly)) {
         m_file.reset();
         return say("The TV could not make a place for it.");
     }
+    s_ahead += size;
     return {};
 }
 
@@ -57,12 +62,23 @@ QString Arrivals::take(const QByteArray &part)
 {
     if (!m_file)
         return say("The TV was not expecting this.");
+    // Something else may have filled it in the meantime, like an app that is being added.
+    if (room(m_folder) - part.size() < leaveFree) {
+        drop();
+        return say("There is not enough room on the TV.");
+    }
     if (m_got + part.size() > m_size || m_file->write(part) != part.size()) {
         drop();
         return say("It could not be written down on the TV.");
     }
     m_got += part.size();
+    s_ahead -= part.size();
     return {};
+}
+
+int Arrivals::handle()
+{
+    return isWhole() && m_file->flush() ? ::fcntl(m_file->handle(), F_DUPFD_CLOEXEC, 0) : -1;
 }
 
 QString Arrivals::keep()
@@ -77,6 +93,8 @@ QString Arrivals::keep()
         const QString place = m_folder + u'/' + decide::another(m_name, again);
         if (QFile::exists(place) || !m_file->rename(place))
             continue;
+        if (!toDisk(m_folder))
+            break;
         m_place = place;
         m_file.reset();
         return {};
@@ -87,7 +105,9 @@ QString Arrivals::keep()
 
 void Arrivals::drop()
 {
-    if (m_file)
+    if (m_file) {
+        s_ahead -= m_size - m_got;
         m_file->remove();
+    }
     m_file.reset();
 }

@@ -164,6 +164,18 @@ void Device::setSuggests(bool suggest)
     Q_EMIT looksChanged();
 }
 
+void Device::setClicks(bool click)
+{
+    m_settings.setValue(u"clicks"_s, click);
+    Q_EMIT looksChanged();
+}
+
+void Device::setColour(const QString &colour)
+{
+    m_settings.setValue(u"colour"_s, colour);
+    Q_EMIT looksChanged();
+}
+
 void Device::setSize(qreal size)
 {
     m_settings.setValue(u"size"_s, size);

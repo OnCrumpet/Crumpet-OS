@@ -24,8 +24,9 @@ Window {
         value: !window.upright ? Math.min(window.height, window.width * 9 / 16) / (keyboard.visible ? Math.max(1, device.size / 1.25) : 1) : keyboard.visible ? window.width / device.size : window.width * 1.5
     }
 
+    // After these comes "leaving", which stays on the screen until the home screen is there. See keep.cpp.
     readonly property var pages: ["language", "looks", "country", "zone", "devices", "keyboard", "network", "lock", "protection", "ready"].filter(one => !(
-        one === "lock" && setup.edition !== "phone" || one === "looks" && setup.edition === "tv" && !device.ownHome || cannotAsk(one)))
+        one === "lock" && setup.edition !== "phone" || one === "looks" && setup.edition === "tv" && !device.ownHome && page !== "looks" || cannotAsk(one)))
     property string page: "language"
     property bool all: false            // of the countries, or of the keyboards
     property string typed: ""           // to try the keyboard with
@@ -38,6 +39,8 @@ Window {
     function skips(name) {
         if (name === "zone") return setup.zones().length < 2
         if (name === "devices") return !bluetooth.able
+        // A cable needs no choice. The settings have the networks too.
+        if (name === "network") return network.kind === "cable"
         // A phone and a TV have one on the screen, so it matters only where another was found.
         if (name === "keyboard") return setup.edition !== "desk" && !things.keyboard
         return cannotAsk(name)
@@ -60,8 +63,14 @@ Window {
         // What was chosen may be in the long list only.
         const chosen = name === "country" ? setup.country : name === "keyboard" ? setup.keyboard : ""
         if (chosen && !lines.list.some(line => line.id === chosen)) all = true
-        start()
+        turn()
     }
+    /// The list has other lines now, which nobody has read yet.
+    function turn() { start(); turned.restart() }
+    property bool answering: false
+    property int unread: 500
+    readonly property bool deaf: turned.running || answering
+    function protect(mode, pin) { answering = true; setup.protect(page, mode, pin) }
     /// The remote starts on what was chosen before, or else on what most people will want.
     function start() {
         lines.toFirst()
@@ -72,9 +81,11 @@ Window {
         lines.forceActiveFocus()
     }
     function back() {
+        if (answering) return
         if (question) question.no()
         else if (all) { all = false; start() }
         else if (page !== "language") go(-1)
+        else offer.back()
     }
 
     readonly property string heading: {
@@ -85,44 +96,49 @@ Window {
             looks: qsTr("Can you read this well?"),
             devices: qsTr("What will you use here?"),
             country: qsTr("Where do you live?"), zone: qsTr("What time is it where you are?"), keyboard: qsTr("Choose your keyboard"),
-            network: qsTr("Connect to the internet"), ready: qsTr("All set"),
+            network: qsTr("Connect to the internet"), ready: qsTr("All set"), leaving: qsTr("One moment"),
             lock: qsTr("Lock the screen with a PIN?"), protection: qsTr("Protect this device with a PIN?") })[page]
     }
     readonly property string about: question ? question.about : ({
         looks: qsTr("Choose a larger size if not. This page changes at once."),
         devices: qsTr("Earbuds, a controller, a remote or a keyboard. You can also skip this."),
-        language: "", country: qsTr("This decides how dates, times and prices look."), zone: qsTr("Choose a city with the same time as yours."),
+        language: remote.helping ? setup.languages[remote.turn % setup.languages.length].help : "",
+        leaving: "", country: qsTr("This decides how dates, times and prices look."), zone: qsTr("Choose a city with the same time as yours."),
         keyboard: typed ? qsTr("Try it: %1").arg(typed) : qsTr("If you have none, take the first one."),
         network: "", lock: "", protection: qsTr("It is for changes to the system itself. Apps and updates never need it."),
-        ready: qsTr("You can change all of this later in the settings.") })[page]
+        ready: (device.ownHome ? qsTr("Try these buttons now, or press OK to start.") + "\n\n" : "") + qsTr("You can change all of this later in the settings.") })[page]
 
     function linesNow() {
         if (question) return question.lines
+        if (page === "leaving") return []
         if (page === "looks") return lookLines()
         if (page === "devices") return deviceLines()
         if (page === "language") return setup.languages.map(one => ({ id: one.id, label: one.name, run: () => { setup.setLanguage(one.id); window.go(1) } }))
         if (page === "country") {
             const list = setup.countries(all).map(one => ({ id: one.id, label: one.name, run: () => { setup.setCountry(one.id); window.go(1) } }))
-            if (!all) list.push({ label: qsTr("Another country"), kind: "go", run: () => { all = true; window.start() } })
+            if (!all) list.push({ label: qsTr("Another country"), kind: "go", run: () => { all = true; window.turn() } })
             return list
         }
         if (page === "zone") return setup.zones().map(one => ({ id: one.id, likely: one.likely === true, label: one.name, about: (one.others || []).join(", "), says: one.time, run: () => { setup.setZone(one.id); window.go(1) } }))
         if (page === "keyboard") {
             const list = setup.keyboards(all).map(one => ({ id: one.id, label: one.name, run: () => { setup.setKeyboard(one.id); window.go(1) } }))
-            if (!all) list.push({ label: qsTr("Another keyboard"), kind: "go", run: () => { all = true; window.start() } })
+            if (!all) list.push({ label: qsTr("Another keyboard"), kind: "go", run: () => { all = true; window.turn() } })
             return list
         }
         if (page === "network") return networkLines()
         if (page === "lock") return [
             { label: qsTr("Ask for a PIN"), sign: "lock", about: qsTr("Each time the phone is woken up."), run: () => window.askPin("") },
-            { label: qsTr("Don't ask"), about: qsTr("Whoever picks up the phone can then use it."), run: () => setup.protect(page, "open", "") }]
+            { label: qsTr("Don't ask"), about: qsTr("Whoever picks up the phone can then use it."), run: () => window.protect("open", "") }]
         if (page === "protection") return [
-            { label: qsTr("Ask for a PIN"), sign: "lock", about: qsTr("Before the system is changed, taken back a version or erased. If you forget the PIN, you can only erase the device."), run: () => window.askPin("") },
-            { label: qsTr("Don't ask"), about: qsTr("Any program you run could then change or erase the system."), run: () => setup.protect(page, "open", "") }]
-        const last = [{ label: qsTr("Start"), sign: "check", run: () => setup.finish() }]
+            { label: qsTr("Ask for a PIN"), sign: "lock", about: qsTr("Before the system is changed, taken back a version or erased."), run: () => window.askPin("") },
+            // Highlighted on a TV, where nobody expects to be asked for a PIN.
+            { label: qsTr("Don't ask"), likely: setup.edition === "tv", about: qsTr("Any program you run could then change or erase the system."), run: () => window.protect("open", "") }]
+        const last = [{ label: qsTr("Start"), sign: "check", run: () => { window.page = "leaving"; setup.finish() } }]
         return !device.ownHome ? last : last.concat(
-            { kind: "says", sign: "home", label: qsTr("Press Home"), about: qsTr("It brings you back to the home screen from everywhere.") },
-            { kind: "says", sign: "settings", label: qsTr("Hold Home"), about: qsTr("For sound, networks and turning off, also while something plays.") },
+            { kind: "says", sign: practice.pressed ? "check" : "home", label: qsTr("Press Home"), heard: practice.pressed,
+              about: practice.pressed ? qsTr("That works") : qsTr("It brings you back to the home screen from everywhere.") + (things.tvRemote ? "\n" + qsTr("On the TV’s own remote, hold Back instead.") : "") },
+            { kind: "says", sign: practice.held ? "check" : "settings", label: qsTr("Hold Home"), heard: practice.held,
+              about: practice.held ? qsTr("That works") : qsTr("For sound, networks and turning off, also while something plays.") },
             { kind: "says", sign: "info", label: qsTr("Hold OK on an app"), about: qsTr("For more that you can do with it.") })
     }
     /// The first line goes on, so whoever reads well presses OK once.
@@ -133,6 +149,8 @@ Window {
         // Plasma has colours of its own, and sets them in its settings.
         if (setup.edition === "tv")
             list.push({ kind: "switch", label: qsTr("High contrast"), sign: "contrast", about: qsTr("White on black, with a line around what can be chosen."), value: device.contrast, run: () => device.contrast = !device.contrast })
+        if (window.canRead)
+            list.push({ kind: "switch", label: qsTr("Read the screen aloud"), sign: "sound", about: setup.edition === "tv" ? qsTr("Here and in the quick menu. Apps have to do it themselves.") : qsTr("With the screen reader Orca, also in apps."), value: aloud.on, run: () => aloud.on = !aloud.on })
         return list
     }
     function deviceLines() {
@@ -149,16 +167,15 @@ Window {
         list.push({ kind: "says", sign: "nearby", label: qsTr("Looking for more"), about: qsTr("Set the remote, controller or headphones to pair. It is often a button that is held until a light blinks.") })
         return list
     }
-    function pose(what) { question = what; start() }
+    function pose(what) { question = what; turn() }
     /// Twice, as nobody sees what they type.
     function askPin(first) {
         trouble = ""
         keyboard.from = lines
-        keyboard.ask({ title: first ? qsTr("The same PIN once more") : qsTr("The new PIN, 4 digits or more"), secret: true, digits: true, least: 4, finish: qsTr("Done"), done: pin => {
-            if (!/^[0-9]+$/.test(pin)) window.trouble = qsTr("A PIN has only digits.")
-            else if (!first) window.askPin(pin)
-            else if (first !== pin) window.trouble = qsTr("Those were not the same. Try again.")
-            else setup.protect(page, "ask", pin)
+        keyboard.ask({ title: first ? qsTr("The same PIN once more") : qsTr("The new PIN, 4 digits or more"), secret: true, pad: true, least: 4, finish: qsTr("Done"), done: pin => {
+            if (!first) window.askPin(pin)
+            else if (first !== pin) { window.trouble = qsTr("Those were not the same. Try again."); turned.restart() }
+            else protect("ask", pin)
         } })
     }
     function sign(strength) { return strength > 66 ? "wifi-3" : strength > 33 ? "wifi-2" : "wifi-1" }
@@ -199,11 +216,11 @@ Window {
             window.connection = now
         }
     }
-    Connections { target: setup; function onIsProtected() { window.go(1) } function onCouldNot(why) { window.trouble = qsTr("This could not be saved: %1").arg(why) } }
+    Connections { target: setup; function onIsProtected() { window.answering = false; window.go(1) } function onCouldNotProtect(why) { window.answering = false; turned.restart(); onCouldNot(why) } function onCouldNot(why) { window.trouble = qsTr("This could not be saved: %1").arg(why) } }
     Connections {
         target: bluetooth
         function onAsks(kind, name, code) {
-            if (window.question) { window.question = null; window.start() }
+            if (window.question) window.pose(null)
             if (keyboard.visible && window.page === "devices") keyboard.hide()
             const no = () => { window.pose(null); bluetooth.answer("") }
             const stop = () => { window.pose(null); bluetooth.giveUp() }
@@ -226,12 +243,47 @@ Window {
     // The list guesses how high its lines are, until they are laid out. Without this the chosen one
     // can be out of view, also when larger letters have pushed it there.
     Connections { target: device; function onChanged() { laidOut.restart() } }
+    // The second of two quick presses would answer a page that nobody has seen. Some pages also take
+    // a moment to come, and what is pressed in it arrives when they are there.
+    Timer { id: turned; interval: window.unread }
     Timer { id: laidOut; interval: 50; onTriggered: lines.positionViewAtIndex(lines.currentIndex, ListView.Contain) }
+    Practice {
+        id: practice
+        on: window.page === "ready" && device.ownHome
+    }
+    FirstRemote { id: remote; on: window.page === "language" && setup.edition === "tv" && bluetooth.able; plugged: things.plugged.length > 0 }
+    // A phone has nothing yet that goes on reading after the setup.
+    readonly property bool canRead: (aloud.able || aloud.on || page === "language") && setup.edition !== "phone"
+    Offer {
+        id: offer
+        on: window.page === "language" && window.canRead
+        touched: remote.touched
+        languages: [...setup.languages.filter(one => one.id === "en"), ...setup.languages.filter(one => one.id !== "en")]
+        before: one => remote.helping ? one.help : ""
+        onWanted: {
+            const here = setup.languages[Math.max(0, lines.currentIndex)]
+            reader.first = here.title + ".\n" + here.how
+            aloud.on = !aloud.on
+        }
+    }
+    Reader {
+        id: reader
+        window: window.canRead ? window : null
+        // Each language's name by a voice of its own.
+        language: window.page === "language" ? setup.languages[Math.max(0, lines.currentIndex)].id : setup.language
+    }
+    Connections {
+        target: pads
+        function onHomeButton(down) { remote.touched = true; practice.homeButton(down) }
+        function onHomeButtonGone() { practice.letGo() }
+    }
     // Networks come and go.
     Timer { interval: 15000; repeat: true; running: window.page === "network" && !network.joining && !keyboard.visible; onTriggered: network.look() }
 
     Item {
         id: everything
+        // The first page is in the language that the remote is on, and so is what says how it works.
+        readonly property var spokenTitle: window.page === "language" ? [] : [window.heading, window.about, window.trouble]
         anchors.fill: parent
         LayoutMirroring.enabled: setup.rightToLeft
         LayoutMirroring.childrenInherit: true
@@ -245,6 +297,7 @@ Window {
             anchors.topMargin: window.upright ? 96 * Look.u : Math.min(300 * Look.u, parent.height * 0.28)
             width: window.upright ? parent.width - 96 * Look.u : Math.min(660 * Look.u, parent.width * 0.36)
             Row {
+                visible: window.page !== "leaving"
                 anchors.left: parent.left
                 spacing: 12 * Look.u
                 Repeater {
@@ -261,11 +314,12 @@ Window {
             Words { width: parent.width; text: window.heading; wrapMode: Text.Wrap; font { pixelSize: 56 * Look.u / (window.upright ? Math.sqrt(device.size) : 1); weight: Font.Bold } }
             Words { width: parent.width; visible: text !== ""; text: window.about; color: Look.dim; wrapMode: Text.Wrap; font.pixelSize: 28 * Look.u }
             Words { width: parent.width; visible: text !== ""; text: window.trouble; color: Look.bad; wrapMode: Text.Wrap; font.pixelSize: 26 * Look.u }
+            Words { width: parent.width; visible: offer.talking; text: qsTr("Press any button to silence the voice."); color: Look.accent; wrapMode: Text.Wrap; font.pixelSize: 28 * Look.u }
         }
         // Only needed by touch and mouse. A remote and a keyboard have a key for it.
         Rectangle {
             id: backButton
-            visible: window.page !== "language"
+            visible: window.page !== "language" && window.page !== "leaving"
             anchors { left: parent.left; leftMargin: words.anchors.leftMargin; bottom: parent.bottom; bottomMargin: 48 * Look.u }
             width: backWords.width + 100 * Look.u; height: 84 * Look.u; radius: height / 2
             color: "#1affffff"
@@ -287,7 +341,10 @@ Window {
             height: (window.upright ? backButton.y - 32 * Look.u : parent.height - window.edge) - y
             width: window.upright ? parent.width - 2 * side : parent.width - words.width - 3 * window.edge
             list: window.linesNow()
+            deaf: window.deaf
             onBack: window.back()
+            // Before the list hears them.
+            Keys.forwardTo: [ears]
             // Letters are for trying the keyboard. What the list has no use for comes here.
             Keys.onReleased: event => {
                 if (window.page === "keyboard" && event.text > " " && !press_.isOk(event.key) && !press_.isBack(event.key)) window.typed = (window.typed + event.text).slice(-24)
@@ -296,22 +353,35 @@ Window {
         }
     }
 
+    Item {
+        id: ears
+        Keys.onPressed: event => {
+            const silenced = offer.pressed(event.key)
+            remote.touched = true
+            if (silenced && press_.isBack(event.key) && !event.isAutoRepeat) offer.back()
+            event.accepted = silenced || practice.keyDown(event)
+        }
+        Keys.onReleased: event => event.accepted = offer.released(event.key) || practice.keyUp(event)
+    }
+    // A mouse or a finger is someone there as well.
+    HoverHandler {
+        // Where the pointer is at the start tells nothing.
+        property var from: null
+        onPointChanged: { if (!from) from = point.position; else if (Math.hypot(point.position.x - from.x, point.position.y - from.y) > 20) remote.touched = true }
+    }
+    TapHandler { onPressedChanged: remote.touched = true }
+
     Keyboard { id: keyboard }
-    // Its other ways out are keys of a remote.
-    Row {
+    // Its other way out is a key of a remote.
+    Rectangle {
         visible: keyboard.visible
         anchors { top: parent.top; right: parent.right; margins: 40 * Look.u }
-        spacing: 24 * Look.u
-        Repeater {
-            model: ["eye", "close"]
-            Rectangle {
-                required property string modelData
-                width: 92 * Look.u; height: width; radius: width / 2
-                color: modelData === "eye" && keyboard.seen ? Look.deepAccent : "#262d3b"
-                Sign { anchors.centerIn: parent; name: parent.modelData; size: 40 * Look.u }
-                TapHandler { onTapped: if (parent.modelData === "eye") keyboard.seen = !keyboard.seen; else keyboard.leave() }
-            }
-        }
+        width: 92 * Look.u; height: width; radius: width / 2
+        color: "#262d3b"
+        Accessible.role: Accessible.Button
+        Accessible.name: qsTr("Back")
+        Sign { anchors.centerIn: parent; name: "close"; size: 40 * Look.u }
+        TapHandler { onTapped: keyboard.leave() }
     }
     Component.onCompleted: start()
 }

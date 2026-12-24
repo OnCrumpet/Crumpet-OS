@@ -33,6 +33,10 @@ QString entryFor(const QString &windowName, const QStringList &ids, const QHash<
 /// give an app a unit of its own, with the app's name in it. Empty if it is no app's.
 QString appOfUnit(const QString &cgroup);
 
+/// When a program started, in ticks since the device did, from /proc/PID/stat. 0 if that cannot be
+/// told, as if it had always been there.
+qint64 startOf(const QByteArray &stat);
+
 /// Whether a window may be seen while a child is there. A game that Steam started has a window
 /// of a name that nobody knows, so what the program belongs to counts too.
 bool mayShow(const QString &entry, const QString &unit, const QStringList &allowed);
@@ -89,6 +93,20 @@ enum class Kind { Remote, Controller, Keyboard, Mouse, Sound, Other };
 Kind bluetoothKind(const QString &icon, quint16 appearance, const QStringList &services);
 /// The drawing in ui/signs for it.
 QString signOf(Kind kind);
+
+/// What is printed on the buttons of a controller, by its maker and model as USB knows them.
+struct Buttons {
+    QString ok, back, more; ///< empty when it is not known: then a remote's words are used
+    bool okIsEast = false;  ///< OK is on the right and Back at the bottom, as Nintendo's owners expect
+    bool saysHome = false;  ///< the button for Home has that word or drawing on it
+};
+Buttons buttonsOf(quint16 maker, quint16 model);
+
+/// How full a battery is, from the kernel's files on it: 0 to 100, or -1 when it does not say.
+/// Some controllers only know a word, which is made a number here.
+int batteryOf(const QString &capacity, const QString &level);
+/// What has that battery, from the kernel's name for the battery and for the model, which controllers often lack.
+Kind batteryKind(const QString &id, const QString &model);
 
 /// How a language writes a date in full, without the year: "dddd, MMMM d, yyyy" becomes
 /// "dddd, MMMM d". The words between the parts are the language's own.
