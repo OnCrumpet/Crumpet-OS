@@ -36,6 +36,8 @@ class Device : public QObject
     /// all that were added, where the system does not know which.
     Q_PROPERTY(QStringList added MEMBER m_added NOTIFY systemChanged)
     Q_PROPERTY(QString heldBack MEMBER m_heldBack NOTIFY systemChanged)
+    /// The system knows which packages are at fault, so it can take only those away.
+    Q_PROPERTY(bool knowsWhich MEMBER m_knowsWhich NOTIFY systemChanged)
     Q_PROPERTY(QVariantList modes MEMBER m_modes NOTIFY pictureChanged)
     Q_PROPERTY(QString screen MEMBER m_screen NOTIFY pictureChanged)
     /// How many seconds are left to say that the new picture can be seen, or 0.
@@ -66,6 +68,8 @@ public:
     Q_INVOKABLE void installUpdate() { change({QStringLiteral("install")}); }
     /// Takes away everything that was added, from the next restart on.
     Q_INVOKABLE void useTested() { change({QStringLiteral("tested")}); }
+    /// Installs the update that is held back, without the packages at fault.
+    Q_INVOKABLE void updateWithout();
     /// Gives the version that the person went back from another try, at the next restart.
     Q_INVOKABLE void tryAgain();
     Q_INVOKABLE void readSystem();
@@ -100,6 +104,7 @@ private:
     QVariantMap m_news;
     QString m_automatic = QStringLiteral("install"), m_looked, m_heldBack;
     QStringList m_added;
+    bool m_knowsWhich = false;
     QFileSystemWatcher m_watcher;
     QTimer m_tick, m_keep, m_soon;
     KScreen::ConfigPtr m_config;

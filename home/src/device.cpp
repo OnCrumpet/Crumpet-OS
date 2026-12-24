@@ -189,7 +189,8 @@ void Device::readSystem()
         m_automatic = status[u"automatic"_s].toString();
         m_heldBack = status[u"held_back"_s].toObject()[u"version"_s].toString();
         m_added = status[u"held_back"_s].toObject()[u"packages"_s].toVariant().toStringList();
-        if (m_added.isEmpty())
+        m_knowsWhich = !m_added.isEmpty();
+        if (!m_knowsWhich)
             m_added = status[u"packages"_s].toVariant().toStringList();
         const auto looked = status[u"looked"_s].toInteger();
         const auto when = QDateTime::fromSecsSinceEpoch(looked, QTimeZone(zone().toUtf8()));
@@ -234,6 +235,14 @@ void Device::setAutomatic(const QString &mode)
             Q_EMIT couldNot(why);
         readSystem();
     });
+}
+
+void Device::updateWithout()
+{
+    if (!m_knowsWhich)
+        return;
+    m_updateVersion = m_heldBack;
+    change(QStringList{u"install"_s, u"without"_s} + m_added);
 }
 
 void Device::tryAgain()

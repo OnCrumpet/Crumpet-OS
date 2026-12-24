@@ -124,6 +124,8 @@ Window {
         sheet.from = home
         sheet.ask({ title: news.title, text: news.text, choices: [
             { label: qsTr("All right"), sign: "check", run: () => device.seenNews() },
+            ...(news.kind === "held_back" && device.knowsWhich ? [{ label: device.added.length > 1 ? qsTr("Remove them and update") : qsTr("Remove it and update"), sign: "update",
+                about: device.added.join(", "), run: () => { device.seenNews(); device.updateWithout(); window.showSettings("system") } }] : []),
             ...(news.kind === "held_back" ? [{ label: qsTr("Go back to the tested system"), sign: "restart",
                 about: qsTr("Takes away everything that was added. Your files stay."), run: () => { device.seenNews(); device.useTested(); window.showSettings("system") } }] : []),
             ...(news.kind === "went_back" ? [{ label: qsTr("Try version %1 again").arg(news.version), sign: "update",

@@ -115,8 +115,10 @@ FocusScope {
         if (device.heldBack && device.update !== "installing")
             lines.push({ label: qsTr("Version %1 is held back").arg(device.heldBack), sign: "warning",
                 about: device.added.length ? qsTr("It does not go together with %1.").arg(device.added.join(", ")) : qsTr("It does not go together with the changes to this system."),
-                run: () => ask({ title: qsTr("Go back to the tested system?"), text: qsTr("This takes away everything that was added, and updates come again. Your files stay."),
-                    choices: [{ label: qsTr("Leave it as it is") }, { label: qsTr("Go back to it"), sign: "restart", run: () => device.useTested() }] }) })
+                run: () => ask({ title: qsTr("Version %1 is held back").arg(device.heldBack), text: qsTr("Your files stay, whatever you choose."),
+                    choices: [{ label: qsTr("Leave it as it is") },
+                        ...(device.knowsWhich ? [{ label: device.added.length > 1 ? qsTr("Remove them and update") : qsTr("Remove it and update"), sign: "update", about: device.added.join(", "), run: () => device.updateWithout() }] : []),
+                        { label: qsTr("Go back to the tested system"), about: qsTr("Takes away everything that was added."), sign: "restart", run: () => device.useTested() }] }) })
         const ways = { install: qsTr("Installed"), look: qsTr("Only looked for"), off: qsTr("Off") }
         lines.push({ label: qsTr("Automatic updates"), sign: "clock", says: ways[device.automatic] || "", run: () => ask({ title: qsTr("Automatic updates"), choices: [
             { label: qsTr("Install them"), kind: "choice", value: device.automatic === "install", about: qsTr("They start with the next restart. Not on a metered network, on a battery, or while something plays."), run: () => device.automatic = "install" },
