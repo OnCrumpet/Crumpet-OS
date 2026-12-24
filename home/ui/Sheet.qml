@@ -6,6 +6,8 @@ FocusScope {
     property string title
     property string text
     property string icon
+    property string topic              // what it is about, to take it back
+    property var no: null              // when it is left without a choice
     property var choices: []
     property Item from: null
     anchors.fill: parent
@@ -18,12 +20,15 @@ FocusScope {
         title = what.title || ""
         text = what.text || ""
         icon = what.icon || ""
+        topic = what.topic || ""
+        no = what.no || null
         // Whatever is chosen, the sheet goes first: the choice may open the next one.
         choices = what.choices.map(choice => Object.assign({}, choice, { run: () => { hide(); if (choice.run) choice.run() } }))
         lines.toFirst()
         opacity = 1
         lines.forceActiveFocus()
     }
+    function leave() { const then = no; hide(); if (then) then() }
     function hide() {
         if (!opacity) return
         opacity = 0
@@ -32,7 +37,7 @@ FocusScope {
     }
 
     Rectangle { anchors.fill: parent; color: "#cc05070b" }
-    TapHandler { onTapped: sheet.hide() }
+    TapHandler { onTapped: sheet.leave() }
     Rectangle {
         anchors.centerIn: parent
         width: 720 * Look.u
@@ -68,7 +73,7 @@ FocusScope {
                 width: parent.width
                 height: Math.min(contentHeight, 620 * Look.u)
                 list: sheet.choices
-                onBack: sheet.hide()
+                onBack: sheet.leave()
             }
         }
     }

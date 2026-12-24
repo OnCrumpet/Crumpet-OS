@@ -24,8 +24,34 @@ Windows key, and with the space bar it opens the quick menu.
 After the system went back a version, or when an added package holds an update back, a line above the
 apps says so until it was read. OK on it says more, and what can be done.
 
-It has pages for Wi-Fi, sound, resolution, time zone and updates, so a remote is enough for
-these.
+It has pages for Wi-Fi, Bluetooth, sound, resolution, the TV, time zone and updates, so a remote
+is enough for these.
+
+### The TV's own remote
+
+HDMI can carry the keys of the TV's remote (CEC). Makers call it Anynet+, Bravia Sync, Simplink and
+other names, and it often has to be turned on in the TV's settings. Those remotes seldom pass on a
+Home key, so here:
+
+| Press on the TV's remote | It is |
+|---|---|
+| Hold Back | Home. An app gets the first press of Back too |
+| Blue | Quick menu |
+
+The TV turns on and shows this device when it starts, and turns off with it, unless the TV is
+showing something else. When the TV is turned off, what is playing pauses. Settings > TV and its
+remote changes this, and can make the device sleep with the TV.
+
+The device needs a part that speaks CEC. Many small boards and TV boxes have it, most PCs do not:
+those need an adapter. The USB one from Pulse-Eight is started by itself.
+
+### Bluetooth
+
+![The Bluetooth page](pictures/bluetooth.jpg)
+
+Settings > Bluetooth finds remotes, controllers, headphones and keyboards, and pairs them, with a
+code where they ask for one. Only the device that was chosen there can pair. Turning Bluetooth off,
+or forgetting the remote in use, asks first, since it can leave a TV without anything to steer it.
 
 ## Making it yours
 
@@ -42,7 +68,7 @@ ordinary program beside it, so an app that crashes does not take it along.
 
 | Folder | What is in it |
 |---|---|
-| `src/` | What knows the device: apps, windows, keys, controllers, sound, network. `decide.cpp` has what can be decided without any of them, and the tests |
+| `src/` | What knows the device: apps, windows, keys, controllers, sound, network, the TV, Bluetooth. `decide.cpp` has what can be decided without any of them, and the tests |
 | `ui/` | What is on the screen |
 | `session/` | What the TV signs in to, and choosing between this and Bigscreen |
 
@@ -74,8 +100,9 @@ KWin only tells an installed program about other windows, so "Open now" stays em
 ## Not there yet
 
 - Hidden Wi-Fi networks, and those that need a name as well as a password, cannot be joined.
-- Tried in virtual machines only: no real TV, remote, controller or graphics card.
-- Remotes over HDMI (CEC) and Bluetooth: neither can be set up here. Bigscreen has CEC.
+- Tried in virtual machines only: no real TV, remote, controller or graphics card. CEC and
+  Bluetooth were tried with a simulated TV and simulated devices. The USB adapter was not tried.
+- A keyboard that wants a code typed on it gets half a minute, which is Bluetooth's own limit.
 - Only in English.
 - The screen goes dark when nobody is there, but is not switched off.
 - No search, and nothing from inside apps on the home screen.
