@@ -308,8 +308,16 @@ done
         aloud.say("Two.\nstop.\nThree.");
         QTRY_COMPARE(said.size(), 2);
         QCOMPARE(read("small"), "stop.\nThree.\n");
-        aloud.say("Four.");
+        // That was the text. When it stops before it has said anything, it is the voice.
+        aloud.say("Natural.");
         QTRY_COMPARE(said.size(), 3);
+        QVERIFY(read("played").endsWith("Natural.\n"));
+        aloud.say("stop.");
+        QTRY_COMPARE(said.size(), 4);
+        aloud.say("stop.");
+        QTRY_COMPARE(said.size(), 5);
+        aloud.say("Four.");
+        QTRY_COMPARE(said.size(), 6);
         QVERIFY(read("small").endsWith("Four.\n"));
     }
     void andThenItIsAskedAgain()
@@ -379,6 +387,10 @@ done
         QTRY_COMPARE(said.size(), 2);
         QVERIFY(read("small").contains(">?<"));
         said.takeLast();
+        // With nothing to say, it is done at once.
+        aloud.say(" ", "de");
+        QTRY_COMPARE(said.size(), 2);
+        said.takeLast();
         aloud.say("-.\na.", "ja");
         QTRY_COMPARE(said.size(), 2);
         QCOMPARE(read("given"), "ハイフン。\na.\n");
@@ -390,8 +402,11 @@ done
                  "मैं भी हूँ। तू भी है। वे भी थे। ये भी हैं। मैं भी हूँ। तू भी है। वे भी थे। ये भी हैं।", "Yes. No. Yes. No. Yes. No. Yes. No. Yes. No."})
             QCOMPARE(Aloud::tidy(same), same);
         QCOMPARE(Aloud::tidy("Aaaaaaaah"), "Aaaaah");
-        QCOMPARE(Aloud::tidy(QString("A.").repeated(9) + " Yes. No."), "A A A A A A A A A  Yes. No.");
+        QCOMPARE(Aloud::tidy(QString("A.").repeated(9) + " Yes. No."), "A,A,A,A,A,A,A,A,A, Yes. No.");
         QCOMPARE(Aloud::tidy(QString("ab").repeated(2000)).size(), 1000);
+        QCOMPARE(Aloud::tidy("é\u00015S."), "é 5S.");
+        QCOMPARE(Aloud::tidy("**********\n★★★★★★★★.\n-."), "*\n★\n-");
+        QCOMPARE(Aloud::tidy("月・火・水・木・金・土・日・祝・休"), "月,火,水,木,金,土,日,祝,休");
         // Signs that only a voice takes for letters are no way round it. tidy() can't know them all.
         for (const QString letter : {"A", "а", "न", "あ", "e\u0301", "\U0001D400", "Ⓐ", "ⅷ", "\u2801", "\U0001F150", "\u05BE", "\u098D", "\u0378"})
             for (const QString between : {".", " . ", "\n.", "\u200b.", "\u00ad\u00ad.", "_____.", ".!!!!!", ".،", "。", "\u0001.", "…", "·"}) {
@@ -406,7 +421,7 @@ done
             aloud.say(QString("A.").repeated(50), language);
             QTRY_COMPARE(said.size(), 1);
         }
-        QVERIFY(read("given").startsWith("A A A") && read("small").contains("A A A"));
+        QVERIFY(read("given").startsWith("A,A,A") && read("small").contains("A,A,A"));
     }
 };
 QTEST_GUILESS_MAIN(VoicesTest)

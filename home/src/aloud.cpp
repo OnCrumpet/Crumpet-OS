@@ -6,6 +6,15 @@
 
 using namespace Qt::StringLiterals;
 
+/// What a line without a letter or number is called: its first sign. It can be a key of the keyboard.
+static QString signOf(const QString &line)
+{
+    const QList<uint> all = line.trimmed().toUcs4();
+    if (all.isEmpty() || std::any_of(all.begin(), all.end(), [](char32_t one) { return QChar::isLetterOrNumber(one); }))
+        return {};
+    return QString(QChar::fromUcs4(all[0]));
+}
+
 Aloud::Aloud(QObject *parent, const QString &voices, const QString &kept)
     : QObject(parent)
     , m_program(QStandardPaths::findExecutable(u"espeak-ng"_s))
@@ -36,8 +45,10 @@ Aloud::Aloud(QObject *parent, const QString &voices, const QString &kept)
         if (first && !speaks(language))
             setOn(true);
     });
-    connect(&m_natural, &Natural::broke, this, [this](const QString &text, const QString &language) {
-        m_rest.setRemainingTime(rest);
+    connect(&m_natural, &Natural::broke, this, [this](const QString &text, const QString &language, bool worked) {
+        // One odd text costs only that text.
+        if (!worked)
+            m_rest.setRemainingTime(rest);
         if (!text.isEmpty())
             plain(text, language);
     });
@@ -86,15 +97,6 @@ bool Aloud::weak() const
     // Where a speech recogniser got more than a quarter of the letters wrong: docs/READING-ALOUD.md.
     static const QStringList all{u"fr"_s, u"ru"_s, u"hi"_s, u"ar"_s, u"ko"_s, u"zh"_s};
     return !naturalHere() && all.contains(m_language.left(2));
-}
-
-/// What a line without a letter or number is called: its first sign. It can be a key of the keyboard.
-static QString signOf(const QString &line)
-{
-    const QList<uint> all = line.trimmed().toUcs4();
-    if (all.isEmpty() || std::any_of(all.begin(), all.end(), [](char32_t one) { return QChar::isLetterOrNumber(one); }))
-        return {};
-    return QString(QChar::fromUcs4(all[0]));
 }
 
 /// The natural voice leaves out a sign that stands alone, and the built-in one cannot help in Japanese.
@@ -208,9 +210,17 @@ QString Aloud::tidy(const QString &text)
     for (const QString &line : text.normalized(QString::NormalizationForm_C).split(u'\n')) {
         if (!all.isEmpty())
             all << u'\n';
+        // Only signs: the first says enough, and it may be a key of the keyboard.
+        if (const QString sign = signOf(line); !sign.isEmpty()) {
+            all << sign.toUcs4();
+            continue;
+        }
         char32_t last = 0;
         int same = 0;
         for (char32_t one : line.left(listens).toUcs4()) {
+            // A voice can take these for orders.
+            if (QChar::category(one) == QChar::Other_Control)
+                one = u' ';
             same = one == last ? same + 1 : 1;
             last = one;
             if (same <= alike || !QChar::isLetter(one))
@@ -218,13 +228,13 @@ QString Aloud::tidy(const QString &text)
         }
     }
     // Two plain ones side by side are part of a word or number, and so is any digit. Between two such
-    // places only a few stops are left, or it is a run of single letters.
+    // places only a few stops stay stops. More are a run of single letters, and a comma is a pause as well.
     qsizetype start = 0;
     int stops = 0;
     const auto end = [&](qsizetype at) {
         for (; stops > most && start < at; ++start)
             if (isStop(all[start]))
-                all[start] = u' ';
+                all[start] = start && all[start - 1] != ',' ? u',' : u' ';
         start = at;
         stops = 0;
     };

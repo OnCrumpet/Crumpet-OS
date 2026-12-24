@@ -73,7 +73,7 @@ own. Its own copies of espeak-ng and Open JTalk are part of it, so Arch's update
 `voice/sources` has to follow their repairs. With what it needs it adds 15 MB to the TV edition. It stays
 running while it is used, and starts to speak about a tenth of a second after a press on a desktop
 processor of 2018. If it stops, or takes more than 15 seconds for one piece, the voice built in says the
-rest, and everything for a minute. Signs between a long run of single letters are left out. A
+rest. If it had said nothing before, it is left alone for a minute. Signs between a long run of single letters are left out. A
 long text is said in pieces of 200 letters, so that a press is never
 kept waiting for long, and of one line no more than 1000 letters are said. It leaves out a sign that
 stands alone, such as a key of the keyboard, so the voice built in says that. In Japanese it is given the

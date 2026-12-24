@@ -60,7 +60,7 @@ public:
     static QString tidy(const QString &text);
     /// What the voice calls a language.
     static QString voice(const QString &language);
-    /// Milliseconds that the natural voice is left alone after it stopped by itself.
+    /// Milliseconds that the natural voice is left alone after it could not even start.
     int rest = 60000;
 Q_SIGNALS:
     void changed();
@@ -78,6 +78,6 @@ private:
     QString m_missing;
     QProcess m_voice;
     Natural m_natural;
-    /// It stopped by itself, so it is left alone for a while.
+    /// It stopped before it said anything, so it is left alone for a while.
     QDeadlineTimer m_rest;
 };

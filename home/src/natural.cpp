@@ -90,6 +90,7 @@ Natural::Natural(const QString &folder, const QString &kept, QObject *parent)
         if (m_waiting && !stale)
             left.prepend(m_asked);
         const QString language = m_running;
+        m_worked = !m_fresh;
         m_running.clear();
         m_lines.clear();
         m_waiting = m_stale = false;
@@ -99,7 +100,7 @@ Natural::Natural(const QString &folder, const QString &kept, QObject *parent)
         m_left = left.join(u'\n');
         m_leftLanguage = language;
         if (m_left.isEmpty())
-            Q_EMIT broke({}, language);
+            Q_EMIT broke({}, language, m_worked);
         // The end of what was silenced is not the end of anything.
         if (!stale || !m_left.isEmpty())
             play();
@@ -212,6 +213,10 @@ void Natural::say(const QString &text, const QString &language)
 {
     hush();
     m_lines = pieces(text);
+    if (m_lines.isEmpty()) {
+        QMetaObject::invokeMethod(this, &Natural::said, Qt::QueuedConnection);
+        return;
+    }
     if (m_running != language) {
         stop();
         m_running = language;
@@ -240,7 +245,7 @@ void Natural::play()
     if (!m_ready.isEmpty())
         m_player.start(u"pw-play"_s, {m_ready.takeFirst()});
     else if (!m_left.isEmpty())
-        Q_EMIT broke(std::exchange(m_left, {}), m_leftLanguage);
+        Q_EMIT broke(std::exchange(m_left, {}), m_leftLanguage, m_worked);
     else if (!m_waiting && m_lines.isEmpty())
         Q_EMIT said();
 }

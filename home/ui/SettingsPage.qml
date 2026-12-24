@@ -154,7 +154,7 @@ FocusScope {
         // Also where the voice does not know the language, or nobody could switch it off.
         if (aloud.able || aloud.on) lines.push({ kind: "switch", label: qsTr("Read the screen aloud"), sign: "sound", about: aloud.weak ? qsTr("The voice built in is hard to understand in this language.") : qsTr("Here and in the quick menu. Apps have to do it themselves."), value: aloud.on, run: () => aloud.on = !aloud.on })
         // Where the voice built in cannot read the language at all, this is the only one.
-        if (aloud.naturalSize && (aloud.on || aloud.natural || !aloud.able))
+        if ((aloud.naturalSize || aloud.naturalHere) && (aloud.on || aloud.natural || !aloud.able))
             lines.push({ kind: "switch", label: aloud.able ? qsTr("Natural voice") : qsTr("Voice that reads the screen aloud"), sign: "sound", value: aloud.natural, run: () => aloud.natural = !aloud.natural,
                 about: aloud.naturalHere ? qsTr("It is on this device, and needs no internet.")
                     : aloud.naturalGot >= 0 ? qsTr("Downloading: %1 %").arg(Math.floor(aloud.naturalGot / 10) * 10)
