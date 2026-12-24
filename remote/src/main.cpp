@@ -106,11 +106,15 @@ int main(int argc, char **argv)
         server.useOnly(QHostAddress(line.value(only)));
 
     server.useViewer(QStandardPaths::findExecutable(u"crumpet-photos"_s));
-    QObject::connect(&server, &Server::show, &app, [](const QString &place) {
-        // Started as the session starts apps, so that it does not end together with this program.
-        QProcess::startDetached(u"systemd-run"_s, {u"--user"_s, u"--quiet"_s, u"--collect"_s, u"--expand-environment=no"_s, u"--slice=app.slice"_s,
-            u"--unit=app-io.github.oncrumpet.photos-"_s + QString::fromLatin1(Seal::random(4).toHex()), u"crumpet-photos"_s, place});
-    });
+    server.useBrowser(!QStandardPaths::findExecutable(u"crumpet-browser"_s).isEmpty());
+    // Started as the session starts apps, so that they do not end together with this program, and the
+    // home screen knows which app it is: a child may not have it.
+    const auto start = [](const QString &entry, const QStringList &command) {
+        QProcess::startDetached(u"systemd-run"_s, QStringList{u"--user"_s, u"--quiet"_s, u"--collect"_s, u"--expand-environment=no"_s, u"--slice=app.slice"_s,
+            u"--unit=app-"_s + entry + u'@' + QString::fromLatin1(Seal::random(4).toHex()) + u".service"_s} + command);
+    };
+    QObject::connect(&server, &Server::show, &app, [start](const QString &place) { start(u"io.github.oncrumpet.photos"_s, {u"crumpet-photos"_s, place}); });
+    QObject::connect(&server, &Server::open, &app, [start](const QString &link) { start(u"io.github.oncrumpet.browser"_s, {u"crumpet-browser"_s, link}); });
 
     qmlRegisterType<Picture>("Crumpet.Remote", 1, 0, "Picture");
     QQmlApplicationEngine engine;

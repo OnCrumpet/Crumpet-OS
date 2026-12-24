@@ -239,6 +239,18 @@ private Q_SLOTS:
         const QDir folder(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation));
         QCOMPARE(folder.entryList(QDir::Files | QDir::Hidden).filter(u".part"_s), QStringList());
     }
+    void onlyWebAddressesAreOpened()
+    {
+        using decide::webLink;
+        QCOMPARE(webLink(u" https://example.org/a b?c=d#e "_s), QString());
+        QCOMPARE(webLink(u" https://example.org/a%20b?c=$HOME#e\n"_s), u"https://example.org/a%20b?c=$HOME#e"_s);
+        QCOMPARE(webLink(u"https://example.org/?a=%7C&b=100%25n&c=[1]"_s), u"https://example.org/?a=%7C&b=100%25n&c=[1]"_s);
+        QCOMPARE(webLink(u"HTTP://192.0.2.4:8080"_s), u"http://192.0.2.4:8080"_s);
+        QCOMPARE(webLink(u"https://münchen.example/ü"_s), u"https://xn--mnchen-3ya.example/%C3%BC"_s);
+        for (const QString &bad : {u""_s, u"example.org"_s, u"--url=https://example.org"_s, u"file:///etc/passwd"_s, u"javascript:alert(1)"_s, u"data:text/html,x"_s, u"view-source:https://example.org"_s,
+                                   u"ftp://example.org/"_s, u"https://"_s, u"https:///etc"_s, u"https://bank.example@evil.example/"_s, u"https://a:b@evil.example/"_s, u"https://example.org/"_s + QString(8000, u'a')})
+            QVERIFY2(webLink(bad).isEmpty(), qPrintable(bad));
+    }
     // A text without a translation shows up in English in the middle of another language.
     void everyLanguageHasEveryText()
     {

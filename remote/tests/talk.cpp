@@ -483,6 +483,41 @@ private Q_SLOTS:
         QTRY_COMPARE(show.size(), 1);
         QVERIFY(show.first().first().toString().endsWith(u"/From phones/a.jpg"_s));
     }
+    void webAddressesAreOpenedForAPairedPhone()
+    {
+        const Phone iphone = m_phones->add(u"iPhone"_s);
+        QSignalSpy open(m_server.get(), &Server::open);
+        const auto ask = [](Handset &phone, const QString &link) {
+            phone.heard.clear();
+            phone.say({{u"t"_s, u"open"_s}, {u"link"_s, link}});
+            phone.say({{u"t"_s, u"there"_s}}); // Its answer comes after that of the first.
+        };
+        {
+            Handset without(m_server->address(), iphone.id, iphone.key);
+            QTRY_VERIFY(without.isIn());
+            QVERIFY(!without.heard.first()[u"opens"].toBool());
+            ask(without, u"https://example.org/"_s);
+            QTRY_COMPARE(without.heard.size(), 1);
+            QCOMPARE(open.size(), 0);
+        }
+        m_server->useBrowser(true);
+        Handset phone(m_server->address(), iphone.id, iphone.key);
+        QTRY_VERIFY(phone.isIn());
+        QVERIFY(phone.heard.first()[u"opens"].toBool());
+        ask(phone, u"file:///etc/passwd"_s);
+        QTRY_COMPARE(phone.heard.size(), 2);
+        QVERIFY(phone.heard.first()[u"t"] == u"opened"_s && !phone.heard.first()[u"ok"].toBool());
+        QCOMPARE(open.size(), 0);
+        ask(phone, u"https://example.org/a?b=c"_s);
+        QTRY_COMPARE(phone.heard.size(), 2);
+        QVERIFY(phone.heard.first()[u"ok"].toBool());
+        QCOMPARE(open.size(), 1);
+        QCOMPARE(open.first().first().toString(), u"https://example.org/a?b=c"_s);
+        // Not one after the other as fast as it can.
+        ask(phone, u"https://example.org/b"_s);
+        QTRY_COMPARE(phone.heard.size(), 1);
+        QCOMPARE(open.size(), 1);
+    }
     void whatElseABrowserMayAsk()
     {
         m_server->setShowing(true);

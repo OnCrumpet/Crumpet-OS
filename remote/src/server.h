@@ -30,6 +30,8 @@ public:
     void useOnly(const QHostAddress &address, quint16 port = usualPort);
     /// The program that shows a picture or a video, or nothing.
     void useViewer(const QString &program) { m_viewer = program; }
+    /// Whether there is a browser to open web addresses with.
+    void useBrowser(bool there) { m_opens = there; }
     QString address() const;
     QString shownCode() const { return decide::showCode(m_code); }
     QString link() const;
@@ -45,6 +47,7 @@ Q_SIGNALS:
     void paired(const QString &name);
     void brought(const QString &name, int files, const QString &place);
     void show(const QString &place);
+    void open(const QString &link);
     /// Another program has our port, and paired phones would open what that gives them.
     void taken();
 
@@ -71,6 +74,7 @@ private:
     QList<QTcpSocket *> m_waiting;
     QTimer m_look, m_renew;
     QString m_code, m_viewer;
+    bool m_opens = false;
     quint16 m_port = usualPort;
     bool m_showing = false, m_warned = false, m_blocked = false;
 };

@@ -84,7 +84,7 @@ Window {
                 visible: server.address !== ""
                 width: parent.width
                 spacing: 8 * window.u
-                Words { width: parent.width; color: window.dim; font.pixelSize: 32 * window.t; text: qsTr("If it cannot scan, open this address on it and type the code:") }
+                Words { width: parent.width; color: window.dim; font.pixelSize: 32 * window.t; text: qsTr("On a computer, or if it cannot scan, open this address and type the code:") }
                 Flow {
                     id: both
                     width: parent.width
