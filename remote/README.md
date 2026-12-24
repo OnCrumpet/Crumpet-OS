@@ -28,16 +28,23 @@ lists the phones that were paired and can forget each of them.
 - Everything between the two is sealed, with new keys each time they meet. Someone who listens in
   on the network sees neither what is typed nor what is sent, and cannot send it again.
 - Nothing listens on the network until a phone is paired or the code is on the screen, and only
-  addresses on the device's own network are answered. Web pages from elsewhere are turned away.
+  other devices on its own network are answered. Web pages from elsewhere are turned away.
+- The phones' keys are in `~/.var/app/io.github.oncrumpet.remote`. Flatpak shows that folder to no
+  other app, not even to one that may read the home folder, unless it is given that folder by name or
+  was made with the same ID. `flatpak uninstall --delete-data` without an app takes the folder away;
+  then phones have to be paired again.
+- Phones keep one address for the TV. If another program has taken it, the TV says so and uses no
+  other one.
 - If a phone falls silent with a button held, the button is let go after 0.7 seconds.
 - Files are only put away. They never replace one that is there and are never opened by
-  themselves: only the phone that just sent a picture or a video can ask to show it. 1 GB of
-  the disk always stays free.
+  themselves: only the phone that just sent a picture or a video can ask to show it. They are not
+  taken if less than 1 GB of the disk would stay free.
 
 **What this does not protect against:** the page itself comes over plain `http`, because a TV has no
 certificate that a phone would trust. Someone who is already on the home network and can take the
 TV's place there, not only listen, could hand the phone a changed page. A paired phone can do
-what someone with a keyboard at the TV can do.
+what someone with a keyboard at the TV can do. A program on the TV that is not in a sandbox can press
+keys itself, and read the phones' keys.
 
 ## How it is made
 
@@ -79,5 +86,7 @@ build/crumpet-remote --data . --only 127.0.0.1    # and open that address in a b
 - Tried with Chromium set to the size of a phone and with KWin in a container. **No real phone, iPhone
   or TV yet**, so how it feels, and what Safari does, is not known.
 - When the router gives the TV another address, the code has to be scanned again.
+- If the connection drops just after a file arrived and before the phone hears of it, the phone sends it
+  again, and there are two.
 - It cannot wake a TV that sleeps, and does not work on a guest network that keeps devices apart.
 - A phone does not see which app is open or what is playing.
