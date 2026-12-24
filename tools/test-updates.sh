@@ -106,8 +106,9 @@ t_update() {
   publish 3; installed 3; restart; settled 3
 }
 t_menu() { # Nobody can change how the system starts from the start menu, and so become root.
-  fresh; sh "systemctl reboot"
-  for _ in $(seq 40); do vm key up; done
+  fresh; sh "bootctl set-timeout-oneshot menu-force && systemctl reboot"
+  for _ in $(seq 60); do grep -aq "Reboot Into Firmware" "$work/vm/serial.log" && break; sleep 1; done
+  [ $_ -lt 60 ] && ok "the start menu is there" || bad "no start menu"
   # In the editor this goes in front of the kernel's command line.
   vm key e 7 7 7 spc; sleep 2; vm key ret; sleep 5; start
   sh "cat /proc/cmdline" | grep -q root= && ok "it started" || bad "it did not start"
@@ -228,7 +229,8 @@ t_own() { # Packages that the person adds. They come from Arch's archive.
   [ "$(status | jq -c .packages)" = '["htop","sl"]' ] && ok "says what was added" || bad "says $(status)"
   refuses "Only packages that were added" remove bash
   say "  the plug is pulled while a version is being made"
-  sh "systemctl start --no-block 'crumpet-os-change@remove\\x20sl.service'"; sleep 45; vm quit; sleep 1; vm again 1280 720; start
+  sh "rm /run/crumpet-os/progress; systemctl start --no-block 'crumpet-os-change@remove\\x20sl.service'"
+  until [ "$(sh "cat /run/crumpet-os/progress")" -ge 33 ] 2>/dev/null; do sleep 0.5; done; vm quit; sleep 1; vm again 1280 720; start
   settled "$v1.2"; is waiting null
   changed "$v1.4" remove sl; restart; settled "$v1.4"; has htop; has_not sl
   publish "$v2"
