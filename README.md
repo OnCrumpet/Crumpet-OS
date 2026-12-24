@@ -76,6 +76,8 @@ keep the images, and nothing is published.
 `tools/package-copy.py` makes that copy. Each release keeps one, because Arch's archive drops
 downloads.
 
+The phone also gets a pretend modem, to call, be called and text ([docs/CALLS.md](docs/CALLS.md)).
+
 What this cannot see: real hardware, sound, video playback and a remote. Updates are tried
 before a release.
 

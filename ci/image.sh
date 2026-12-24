@@ -53,6 +53,8 @@ if [ "${KEEP:-}" = true ]; then
   zstd -T0 -12 "out/$name.root.raw" -o "keep/$name.root.raw.zst"
   xz -T0 < "out/$name.raw" > "keep/install-$name.raw.xz"
   tools/package-copy.py pkgcache /var/tmp/release-copy
+  # Their licences ask for the source of what is made here, with every change to it.
+  [ "$edition" != phone ] || cp -r apps/sources mkosi.profiles/phone/calls /var/tmp/release-copy/
   tar -cf "keep/packages-${edition}_$version.tar" -C /var/tmp/release-copy .
   du -h --apparent-size keep/*
   echo "::endgroup::"

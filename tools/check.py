@@ -7,8 +7,10 @@ The image is the one people would get, not one built with "test": the checks are
 from outside, as systemd credentials that the virtual machine's firmware carries
 (https://systemd.io/CREDENTIALS). They run from memory and leave nothing in the image.
 RESULTS gets a picture of each screen and everything the machine said.
+
+A phone gets a modem too, a pretend one (modem.py) on a USB serial adapter.
 """
-import base64, os, subprocess, sys, time
+import base64, os, socket, subprocess, sys, time
 
 from PIL import Image
 
@@ -36,6 +38,10 @@ credentials = {
     "systemd.extra-unit.crumpet-check.service": UNIT,
     "systemd.unit-dropin.graphical.target": "[Unit]\nWants=crumpet-check.service\n",
 }
+if edition == "phone":
+    # ModemManager leaves such adapters alone unless it is told that there is a modem behind one.
+    credentials["udev.rules.70-pretend-modem"] = (
+        'ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6001", ENV{ID_MM_DEVICE_PROCESS}="1"\n')
 extra = []
 for name, text in credentials.items():
     path = os.path.join(machine, name)
@@ -45,6 +51,9 @@ for name, text in credentials.items():
 # A line of its own to report on: the ordinary serial port gets a sign-in prompt.
 report = os.path.join(machine, "report.log")
 extra += ["-chardev", f"file,id=check,path={report}", "-device", "virtserialport,chardev=check,name=crumpet.check"]
+modem = {name: os.path.join(machine, f"modem.{name}") for name in ("line", "control", "log")}
+if edition == "phone":
+    extra += ["-chardev", f"socket,id=modem,path={modem['line']},server=on,wait=off", "-device", "usb-serial,chardev=modem"]
 os.environ["CRUMPET_QEMU"] = " ".join(extra)
 
 
@@ -60,7 +69,27 @@ def picture(name):
     return len(colours) > 50
 
 
+def ask_modem(command):
+    with socket.socket(socket.AF_UNIX) as s:
+        s.connect(modem["control"])
+        s.sendall(command.encode() + b"\n")
+
+
+def modem_did(what):
+    """Whether this got as far as the modem, now or in a moment."""
+    end = time.monotonic() + 20 * SLOWER
+    while time.monotonic() < end:
+        with open(modem["log"]) as f:
+            if what in f.read().split("\n"):
+                return True
+        time.sleep(0.5)
+    return False
+
+
 vm("start", image, *(("720", "1440") if edition == "phone" else ()))
+if edition == "phone":
+    open(modem["log"], "w").close()
+    subprocess.Popen([sys.executable, f"{HERE}/modem.py", modem["line"], modem["control"], modem["log"]])
 failed, seen, ended = [], 0, False
 stop = time.monotonic() + LONGEST
 touched = time.monotonic()
@@ -81,13 +110,20 @@ try:
                 name = line.removeprefix("CHECK shot ")
                 if not picture(name):
                     failed.append(f"the picture of {name} is empty")
+            elif line.startswith("CHECK modem "):
+                ask_modem(line.removeprefix("CHECK modem "))
+            elif line.startswith("CHECK modem-did "):
+                what = line.removeprefix("CHECK modem-did ")
+                if not modem_did(what):
+                    print(f"The modem never saw: {what}", flush=True)
+                    failed.append(f"the modem never saw: {what}")
             ended = ended or line == "CHECK end"
         seen = len(lines)
     if not ended:
         picture("stuck")
         failed.append(f"the checks did not finish in {LONGEST // 60} minutes")
 finally:
-    subprocess.call(["cp", report, os.path.join(machine, "serial.log"), results])
+    subprocess.call(["cp", report, os.path.join(machine, "serial.log"), *([modem["log"]] if edition == "phone" else []), results])
     subprocess.call([sys.executable, f"{HERE}/vm.py", "quit"])
 
 for what in failed:

@@ -1,7 +1,8 @@
 #!/bin/bash
 # Runs inside a started image, put there by check.py from outside. Reports on the
 # port check.py added: "CHECK ok|FAIL what" for each check, "CHECK shot NAME" when there is something
-# to take a picture of, and "CHECK end" last. It runs twice, with a restart between.
+# to take a picture of, and "CHECK end" last. On a phone also "CHECK modem ..." for what the pretend
+# modem should do (see modem.py), and "CHECK modem-did ..." for what it should have been asked. It runs twice, with a restart between.
 edition=$1 version=$2 slower=$3
 exec > /dev/virtio-ports/crumpet.check 2>&1
 check() { local what=$1; shift; if "$@" > /tmp/check.out 2>&1; then echo "CHECK ok $what"; else echo "CHECK FAIL $what"; cat /tmp/check.out; fi; }
@@ -107,6 +108,73 @@ if [ "$edition" = tv ]; then
   check "Plasma Bigscreen comes back" wait_for 90 shell_up
   sleep 20
   echo "CHECK shot home-again"; sleep 8
+fi
+if [ "$edition" = phone ]; then
+  # Calls, texts and contacts, with ModemManager and a pretend modem. The number is one of those
+  # that are never given to anybody.
+  someone=+16135550123
+  app() { local name=$1; shift; bus call "org.kde.telephony.$name" "/org/kde/telephony/$name/tel/mm" "org.kde.telephony.$name" "$@"; }
+  texts() { bus call org.kde.spacebar.Daemon /Daemon org.kde.spacebar.Daemon "$@"; }
+  on_network() { person mmcli -m any --output-keyvalue | tee /dev/stderr | grep -Eq "^modem.generic.state +: (registered|connected)"; }
+  calls() { person mmcli -m any --voice-list-calls | tee /dev/stderr | grep -q "$1"; }
+  no_calls() { ! calls "(active)\|(ringing-in)\|(dialing)"; }
+  this_call() { person mmcli -m any --voice-list-calls | grep "$1" | grep -o "/org/[^ ]*" | tail -1; }
+  modem() { person mmcli -L | grep -o "/org/[^ ]*"; }
+  got_text() { texts messagesForNumber assi 1 "$someone" "" 0 | tee /dev/stderr | grep -q "$1"; }
+  knows_name() { app ContactUtils displayString s "$someone" | tee /dev/stderr | grep -q "Mina Okafor"; }
+  show() { # NAME WINDOW PROGRAM... opens an app, for a picture
+    local name=$1 window=$2; shift 2
+    as_user --unit="try-$name" "$@"
+    check "the app for $name opens a window" wait_for 90 has_window "$window"
+    sleep $((8 * slower))
+    echo "CHECK shot $name"; sleep 8
+  }
+  close() { systemctl --machine=crumpet@.host --user stop "try-$1"; }
+  # Someone the phone knows, kept the way Phonebook keeps them.
+  person bash -c 'mkdir -p ~/.local/share/kpeoplevcard && printf "%s\r\n" BEGIN:VCARD VERSION:3.0 "N:Okafor;Mina;;;" \
+    "FN:Mina Okafor" "TEL;TYPE=CELL:+16135550123" END:VCARD > ~/.local/share/kpeoplevcard/mina.vcf'
+  check "the modem is found and on its network, with nobody's help" wait_for 60 on_network
+  check "a number has its name" wait_for 30 knows_name
+  show contacts phonebook plasma-phonebook; close contacts
+
+  echo "CHECK modem text $someone Are you there?"
+  check "a text arrives" wait_for 30 got_text "Are you there?"
+  check "a text can be sent" texts sendMessage sssasx "$someone" check1 "Yes, à 6 h" 0 0
+  echo "CHECK modem-did sent $someone Yes, à 6 h"
+  show texts spacebar spacebar; close texts
+
+  show calls dialer plasma-dialer
+  check "someone can be called" app CallUtils dial ss "$(modem)" "$someone"
+  echo "CHECK modem-did answered by $someone"
+  check "they answer" wait_for 30 calls "(active)"
+  sleep $((4 * slower))
+  echo "CHECK shot in-a-call"; sleep 8
+  check "one can hang up" app CallUtils hangUp ss "$(modem)" "$(this_call "(active)")"
+  echo "CHECK modem-did ends $someone"
+  close calls
+
+  echo "CHECK modem ring $someone"
+  check "the phone rings" wait_for 30 calls "(ringing-in)"
+  sleep $((4 * slower))
+  echo "CHECK shot ringing"; sleep 8
+  echo "CHECK modem hangup"
+  check "it stops when they give up" wait_for 30 no_calls
+
+  loginctl lock-sessions
+  sleep $((8 * slower))
+  echo "CHECK modem ring $someone"
+  check "the phone rings while it is locked" wait_for 30 calls "(ringing-in)"
+  sleep $((10 * slower))
+  echo "CHECK shot ringing-locked"; sleep 8
+  check "the call can be taken" app CallUtils accept ss "$(modem)" "$(this_call "(ringing-in)")"
+  echo "CHECK modem-did answers $someone"
+  sleep $((4 * slower))
+  echo "CHECK shot in-a-call-locked"; sleep 8
+  echo "CHECK modem hangup"
+  check "the call ends when they hang up" wait_for 30 no_calls
+  loginctl unlock-sessions
+  systemctl --machine=crumpet@.host --user stop "app-org.kde.plasma.dialer*" 2>/dev/null
+  check "the shell is still running after the calls" shell_up
 fi
 check "nothing failed to start" no_failures
 check "X11 was not started" no_x11
