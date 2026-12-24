@@ -1,0 +1,20 @@
+A contact's picture is found on the window's own thread: contact-pictures.h says why.
+
+--- a/plasma-dialer/src/main.cpp
++++ b/plasma-dialer/src/main.cpp
+@@ -20,6 +20,7 @@
+ #include <QIcon>
+ #include <QObject>
+ #include <QQmlApplicationEngine>
++#include <contact-pictures.h>
+ #include <QQmlContext>
+ #include <QQuickStyle>
+ 
+@@ -165,6 +166,7 @@
+ 
+     KDBusService service(KDBusService::Unique, &app);
+ 
++    ContactPictures pictures(&engine);
+     engine.loadFromModule(QStringLiteral("org.kde.plasma.dialer"), QStringLiteral("Main"));
+ 
+     if (engine.rootObjects().isEmpty()) {

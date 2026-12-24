@@ -1,0 +1,13 @@
+[Unit]
+Description=Choose Whether Crumpet OS Asks for a PIN
+
+[Socket]
+ListenStream=/run/crumpet-os-protect
+SocketGroup=crumpet
+SocketMode=0660
+Accept=yes
+MaxConnections=4
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

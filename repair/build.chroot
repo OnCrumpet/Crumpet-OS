@@ -1,0 +1,9 @@
+#!/bin/bash
+# Makes the repair screen, for the real system and for the small one in the start file, and tests
+# what can be tested without a screen.
+set -ex
+build=$(mktemp -d)
+cmake -S "$SRCDIR/repair" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+cmake --build "$build"
+ctest --test-dir "$build" --output-on-failure
+DESTDIR=$DESTDIR cmake --install "$build"

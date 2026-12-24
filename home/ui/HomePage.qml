@@ -4,6 +4,7 @@ FocusScope {
     id: page
     signal wanted(string what)
     signal options(var app, bool isWindow, string group)
+    signal explain(var news)
     property string moving: ""
 
     readonly property var groups: [
@@ -13,7 +14,7 @@ FocusScope {
         { name: "tools", title: qsTr("System tools"), list: device.showTools ? apps.tools : [] }
     ]
     readonly property var shown: groups.filter(group => group.list.length > 0)
-    property string at: "home"                     // the row, or "bar"
+    property string at: "home"                     // the row, "bar" or "news"
     property string lastRow: "home"
     readonly property int row: Math.max(0, shown.findIndex(group => group.name === lastRow))
     readonly property var item: rows.count ? rowOf(shown[row] ? shown[row].name : "home") : null
@@ -30,6 +31,7 @@ FocusScope {
     function go(name) {
         at = name
         if (name === "bar") { bar.forceActiveFocus(); return }
+        if (name === "news") { news.forceActiveFocus(); return }
         lastRow = name
         const next = rowOf(name)
         if (next) next.forceActiveFocus()
@@ -42,12 +44,16 @@ FocusScope {
     }
     function step(by) {
         const next = row + by
-        if (at === "bar") { if (by > 0 && shown.length) go(shown[row].name) }
-        else if (next < 0) go("bar")
+        if (at === "bar" && by > 0 && news.visible) go("news")
+        else if (at === "bar" || at === "news") { if (by < 0) go("bar"); else if (shown.length) go(shown[row].name) }
+        else if (next < 0) go(news.visible ? "news" : "bar")
         else if (next < shown.length) go(shown[next].name)
     }
-    // A row that was on may be gone: the last open app closed.
-    function mend() { if (activeFocus && at !== "bar" && shown.length && !shown.some(g => g.name === at)) go(shown[Math.min(row, shown.length - 1)].name) }
+    // A row that was on may be gone: the last open app closed. So may the news, once it was read.
+    function mend() {
+        if (at === "news" && !news.visible) toStart()
+        else if (activeFocus && at !== "news" && at !== "bar" && shown.length && !shown.some(g => g.name === at)) go(shown[Math.min(row, shown.length - 1)].name)
+    }
     onShownChanged: Qt.callLater(mend)
     onActiveFocusChanged: Qt.callLater(mend)
 
@@ -74,7 +80,7 @@ FocusScope {
         y: 212 * Look.u
         width: parent.width * 0.7
         spacing: 14 * Look.u
-        opacity: page.at === "bar" ? 0.35 : 1
+        opacity: page.at === "bar" || page.at === "news" ? 0.35 : 1
         Behavior on opacity { NumberAnimation { duration: Look.quick } }
         Words {
             width: parent.width
@@ -156,6 +162,34 @@ FocusScope {
         width: parent.width
         onWanted: what => page.wanted(what)
         onActiveFocusChanged: if (activeFocus) page.at = "bar"
+    }
+    // What the system did by itself, such as going back a version. Only there until it was read.
+    Rectangle {
+        id: news
+        readonly property bool chosen: activeFocus
+        visible: !!device.news.title
+        onVisibleChanged: Qt.callLater(page.mend)
+        x: Look.side
+        y: 138 * Look.u
+        width: Math.min(what.width + 56 * Look.u, parent.width - 2 * Look.side)
+        height: 60 * Look.u
+        radius: height / 2
+        color: chosen ? Look.text : "#14ffffff"
+        border { width: chosen ? 0 : 1; color: Look.line }
+        Behavior on color { ColorAnimation { duration: Look.quick } }
+        Accessible.role: Accessible.Button
+        Accessible.name: device.news.title || ""
+        onActiveFocusChanged: if (activeFocus) page.at = "news"
+        Press { id: read; onPressed: page.explain(device.news) }
+        Keys.onPressed: event => read.keyDown(event)
+        TapHandler { onTapped: page.explain(device.news) }
+        Row {
+            id: what
+            anchors { left: parent.left; leftMargin: 28 * Look.u; verticalCenter: parent.verticalCenter }
+            spacing: 16 * Look.u
+            Sign { name: device.news.kind === "held_back" ? "warning" : "info"; size: 30 * Look.u; colour: news.chosen ? Look.onLight : Look.accent; anchors.verticalCenter: parent.verticalCenter }
+            Words { text: device.news.title || ""; color: news.chosen ? Look.onLight : Look.text; font { pixelSize: 25 * Look.u; weight: Font.DemiBold } anchors.verticalCenter: parent.verticalCenter }
+        }
     }
     Component.onCompleted: toStart()
 }

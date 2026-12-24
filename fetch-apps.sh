@@ -19,4 +19,9 @@ get github.com/OnCrumpet/Crumpet-Market/releases/download/v$MARKET/crumpet-marke
 get raw.githubusercontent.com/OnCrumpet/Crumpet-Browser/v$BROWSER/assets/icon.svg browser.svg 2460718bd2da87884fdf12d2ff3c0b6785959385c938ab227a5350e184165188
 get raw.githubusercontent.com/OnCrumpet/Crumpet-Market/v$MARKET/packaging/crumpet-market.svg market.svg afdedff03b746d89880caeeff1a574ade3fbad219ce6d7e7d0c029c7eeadec56
 get raw.githubusercontent.com/OnCrumpet/Crumpet-Market/v$MARKET/packaging/linux/io.github.oncrumpet.market.desktop market.desktop 097555b07e62db64244acdaa80b085852ead6a2e30b0f272a0391f381976648b
+# What the phone edition makes itself.
+mkdir "$new/sources"
+while read -r name what sum; do
+  get "codeload.github.com/KDE/$name/tar.gz/$what" "sources/$name.tar.gz" "$sum"
+done < <(grep -v '^#' mkosi.profiles/phone/calls/sources)
 chmod 755 "$new"; rm -rf apps; mv "$new" apps; trap - EXIT

@@ -1,0 +1,2 @@
+enable crumpet-os-starts.service
+enable crumpet-os-home.service
