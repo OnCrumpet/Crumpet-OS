@@ -93,8 +93,9 @@ def run_inside(command):
     f = connect("qga.sock")
     # An answer to somebody who gave up waiting may still come.
     mine = int.from_bytes(os.urandom(4), "big")
-    while ask(f, "guest-sync", {"id": mine}) != mine:
-        pass
+    answer = ask(f, "guest-sync", {"id": mine})
+    while answer != mine:
+        answer = json.loads(f.readline()).get("return")
     pid = ask(f, "guest-exec", {"path": "/bin/bash", "arg": ["-c", command], "capture-output": True})["pid"]
     while not (status := ask(f, "guest-exec-status", {"pid": pid}))["exited"]:
         time.sleep(0.4)

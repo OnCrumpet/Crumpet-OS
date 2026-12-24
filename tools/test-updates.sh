@@ -217,7 +217,8 @@ pull_at() {
   cat > "$work/cut" <<S
 new() { stat -c %s /boot/EFI/Linux/.[!.]* 2>/dev/null | sort -n | tail -1; }
 now() { cat /run/crumpet-os/progress 2>/dev/null; }
-pull() { echo "plug pulled at $1: \$1" > /dev/ttyS0; echo b > /proc/sysrq-trigger; }
+# "stty" waits until that is really written. Without it, the restart is sometimes faster.
+pull() { echo "plug pulled at $1: \$1" > /dev/ttyS0; stty -F /dev/ttyS0 cs8; echo b > /proc/sysrq-trigger; }
 rm -f /run/crumpet-os/progress
 [ "$1" != end ] || { systemctl start crumpet-os-install && pull "in time"; pull "of no use, as it was not installed"; }
 systemctl start --no-block crumpet-os-install
