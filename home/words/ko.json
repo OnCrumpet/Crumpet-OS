@@ -306,5 +306,19 @@
  "It is the browser you use yourself, with your sign-ins, and opens any website. The parental lock in its own settings can keep it to the sites on its first page.": "직접 사용하시는 브라우저이며, 로그인된 상태 그대로 모든 웹사이트를 엽니다. 브라우저 자체 설정의 자녀 보호 잠금으로 첫 페이지에 있는 사이트만 열게 할 수 있습니다.",
  "This could not be kept. The storage may be full.": "저장하지 못했습니다. 저장 공간이 가득 찼을 수 있습니다.",
  "The children's profiles could not be read": "어린이 프로필을 읽지 못했습니다",
- "The storage may be damaged. The children have to be added again in Settings.": "저장 장치가 손상되었을 수 있습니다. 설정에서 어린이를 다시 추가해야 합니다."
+ "The storage may be damaged. The children have to be added again in Settings.": "저장 장치가 손상되었을 수 있습니다. 설정에서 어린이를 다시 추가해야 합니다.",
+ "Hold the middle button": "가운데 버튼 길게 누르기",
+ "Charging": "충전 중",
+ "Low": "부족",
+ "Good": "충분",
+ "Colour": "색상",
+ "Of what stands out, here and on the home screen.": "여기와 홈 화면에서 강조되는 부분의 색상입니다.",
+ "Orange": "주황",
+ "Gold": "금색",
+ "Green": "초록",
+ "Blue": "파랑",
+ "Violet": "보라",
+ "Pink": "분홍",
+ "Sounds of the buttons": "버튼 소리",
+ "Only here, and never while something plays.": "여기에서만 나며, 재생 중에는 나지 않습니다."
 }

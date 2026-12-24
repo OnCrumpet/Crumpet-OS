@@ -1,0 +1,5 @@
+[Plugins]
+hidecursorEnabled=true
+
+[Effect-hidecursor]
+InactivityDuration=2

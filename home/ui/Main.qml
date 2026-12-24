@@ -40,7 +40,8 @@ Window {
     // The light behind the page is of the colour of the app the remote is on.
     Item {
         anchors.fill: parent
-        property color light: window.stage === "grown" ? home.light : Look.surface
+        // In the settings it is the person's own colour.
+        property color light: window.stage !== "grown" ? Look.surface : settings.shown ? Qt.darker(Look.deepAccent, 2.4) : home.light
         property bool second: false
         onLightChanged: settle.restart()
         // Not for every app that is only passed on the way.
@@ -175,7 +176,7 @@ Window {
             id: clock
             function wander() { x = Look.side + Math.random() * (window.width - width - 2 * Look.side); y = Look.side + Math.random() * (window.height - height - 2 * Look.side) }
             opacity: 0.55
-            Words { text: device.time; font { pixelSize: 120 * Look.u; weight: Font.Light } }
+            Words { text: device.time; color: Look.accent; font { pixelSize: 120 * Look.u; weight: Font.Light } }
             Words { text: device.date; font.pixelSize: 32 * Look.u }
             Timer { interval: 30000; repeat: true; running: keys.resting; onTriggered: clock.wander() }
         }
@@ -189,7 +190,10 @@ Window {
         onSettings: { windows.goHome(); window.closeAll(); window.showSettings("") }
     }
     PinPage { id: pinPage; screen: window.screen }
-    Notes { id: notes; screen: window.screen; menuOpen: menu.open }
+    Reader { id: reader; busy: pinPage.open; window: keys.resting ? null : pinPage.open ? pinPage : menu.open ? menu : windows.atHome && !starting.shown ? window : null }
+    // An app that opens speaks for itself, or not at all: at least its name is said.
+    Connections { target: apps; function onStartingChanged() { if (apps.starting.id) reader.tell([apps.starting.name]) } }
+    Notes { id: notes; screen: window.screen; menuOpen: menu.open; onNoteChanged: if (note) reader.tell([note.title, note.text], note.id) }
 
     function showHome() { settings.shown = false; front.forceActiveFocus() }
 

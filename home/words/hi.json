@@ -306,5 +306,19 @@
  "It is the browser you use yourself, with your sign-ins, and opens any website. The parental lock in its own settings can keep it to the sites on its first page.": "यह वही ब्राउज़र है जिसे आप ख़ुद इस्तेमाल करते हैं, आपके साइन-इन के साथ, और यह कोई भी वेबसाइट खोलता है। इसकी अपनी सेटिंग में मौजूद पैरेंटल लॉक इसे पहले पेज की साइटों तक सीमित रख सकता है।",
  "This could not be kept. The storage may be full.": "इसे सहेजा नहीं जा सका। शायद स्टोरेज भर गया है।",
  "The children's profiles could not be read": "बच्चों की प्रोफ़ाइल पढ़ी नहीं जा सकीं",
- "The storage may be damaged. The children have to be added again in Settings.": "शायद स्टोरेज ख़राब है। बच्चों को सेटिंग में फिर से जोड़ना होगा।"
+ "The storage may be damaged. The children have to be added again in Settings.": "शायद स्टोरेज ख़राब है। बच्चों को सेटिंग में फिर से जोड़ना होगा।",
+ "Hold the middle button": "बीच वाला बटन दबाए रखें",
+ "Charging": "चार्ज हो रहा है",
+ "Low": "कम",
+ "Good": "ठीक",
+ "Colour": "रंग",
+ "Of what stands out, here and on the home screen.": "जो चीज़ें उभरकर दिखती हैं, यहाँ और होम स्क्रीन पर।",
+ "Orange": "नारंगी",
+ "Gold": "सुनहरा",
+ "Green": "हरा",
+ "Blue": "नीला",
+ "Violet": "बैंगनी",
+ "Pink": "गुलाबी",
+ "Sounds of the buttons": "बटनों की आवाज़",
+ "Only here, and never while something plays.": "केवल यहाँ, और कुछ चलते समय कभी नहीं।"
 }

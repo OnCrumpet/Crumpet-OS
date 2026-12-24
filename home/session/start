@@ -1,6 +1,8 @@
 #!/bin/bash
 # Runs inside KWin for as long as someone is signed in. When it ends, the session ends, and the
 # device signs in again.
+# The screen is black until the home screen has drawn. This does nothing but after the first setup.
+/usr/lib/crumpet-setup/cover /run/crumpet-setup/leaving &
 dbus-update-activation-environment --systemd --all
 systemctl --user start crumpet-home.target
 # Bigscreen uses adapters that talk to the TV in its own way.

@@ -7,6 +7,7 @@ FocusScope {
     signal grown
     signal power
     signal trouble(string why)
+    readonly property string spokenTitle: qsTr("Who is watching?")
     readonly property var children: family.children
     // Small enough that everyone fits, in two rows if there are many.
     readonly property int most: children.length + 1 > 6 ? Math.ceil((children.length + 1) / 2) : children.length + 1

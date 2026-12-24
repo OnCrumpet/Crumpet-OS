@@ -1,5 +1,9 @@
+#include "../src/aloud.h"
 #include "../src/cec.h"
 #include "../src/decide.h"
+#include <QSignalSpy>
+#include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTest>
 using namespace decide;
 
@@ -8,6 +12,85 @@ class DecideTest : public QObject
     Q_OBJECT
     const QString market = "io.github.oncrumpet.market", browser = "io.github.oncrumpet.browser";
 private Q_SLOTS:
+    void theVoiceHasNamesOfItsOwn()
+    {
+        QCOMPARE(Aloud::voice("de_AT"), "de");
+        QCOMPARE(Aloud::voice("en"), "en-us");
+        QCOMPARE(Aloud::voice("zh_CN"), "cmn");
+        QVERIFY(Aloud::speaks("pt_BR"));
+        QVERIFY(!Aloud::speaks("ja_JP"));
+    }
+    void theVoiceNamesASignThatStandsAlone()
+    {
+        QCOMPARE(Aloud::marked("The password.\n-."), "The password.\n<say-as interpret-as=\"tts:char\">-</say-as>");
+        QCOMPARE(Aloud::marked("?"), "<say-as interpret-as=\"tts:char\">?</say-as>");
+        QCOMPARE(Aloud::marked("<."), "<say-as interpret-as=\"tts:char\">&lt;</say-as>");
+        QCOMPARE(Aloud::marked("a.\nTom & Jerry."), "a.\nTom &amp; Jerry.");
+    }
+    void theVoiceGetsItsTextMarked()
+    {
+        const QTemporaryDir folder;
+        QFile voice(folder.filePath("espeak-ng"));
+        QVERIFY(voice.open(QIODevice::WriteOnly));
+        voice.write("#!/bin/sh\n{ echo \"$*\"; cat; } > \"$0.new\"; mv \"$0.new\" \"$0.heard\"\n");
+        voice.close();
+        QVERIFY(voice.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+        const QByteArray path = qgetenv("PATH"), config = qgetenv("XDG_CONFIG_HOME");
+        qputenv("PATH", QFile::encodeName(folder.path()) + ':' + path);
+        qputenv("XDG_CONFIG_HOME", QFile::encodeName(folder.path()));
+        Aloud aloud;
+        qputenv("PATH", path);
+        qputenv("XDG_CONFIG_HOME", config);
+        aloud.setOn(true);
+        aloud.say("-.");
+        QFile heard(voice.fileName() + ".heard");
+        qputenv("PATH", path);
+        QTRY_VERIFY(heard.exists());
+        QVERIFY(heard.open(QIODevice::ReadOnly));
+        const QByteArray all = heard.readAll();
+        QVERIFY2(all.contains(" -m ") && all.contains("<say-as"), all.constData());
+    }
+    void theVoiceSaysWhenItIsDone()
+    {
+        // Writes down what it was told, and is a little slower with a long text.
+        QTemporaryDir folder;
+        QFile voice(folder.filePath("espeak-ng"));
+        QVERIFY(voice.open(QIODevice::WriteOnly));
+        voice.write("#!/bin/sh\ntext=$(cat)\necho \"$2 $text\" >> \"${0%/*}/heard\"\n[ \"$text\" != long ] || exec sleep 60\n");
+        voice.close();
+        voice.setPermissions(QFile::ReadOwner | QFile::ExeOwner);
+        const QByteArray path = qgetenv("PATH");
+        qputenv("PATH", folder.path().toUtf8() + ':' + path);
+        const auto heard = [&] { QFile file(folder.filePath("heard")); return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray(); };
+        QStandardPaths::setTestModeEnabled(true);
+        Aloud aloud;
+        QSignalSpy said(&aloud, &Aloud::said);
+        aloud.setOn(true);
+        aloud.say("one", "de");
+        QTRY_COMPARE(said.count(), 1);
+        QCOMPARE(heard(), "de one\n");
+        // Cut off, only the last one is said to be done.
+        aloud.say("long", "de");
+        QTRY_VERIFY(heard().contains("long"));
+        aloud.say("two", "de");
+        QTRY_COMPARE(said.count(), 2);
+        QVERIFY(heard().endsWith("de two\n"));
+        // Silenced is done as well, or whatever waits for it would wait for ever.
+        aloud.say("long", "de");
+        QTRY_COMPARE(heard().count("long"), 2);
+        aloud.hush();
+        QTRY_COMPARE(said.count(), 3);
+        // Without a voice it says so once, and again when it was switched on again.
+        aloud.say("a", "ja");
+        aloud.say("b", "ja");
+        QTRY_VERIFY(said.count() >= 5);
+        QCOMPARE(heard().count("no voice"), 1);
+        aloud.setOn(false);
+        aloud.setOn(true);
+        aloud.say("c", "ja");
+        QTRY_COMPARE(heard().count("no voice"), 2);
+        qputenv("PATH", path);
+    }
     void whatCameWithTheSystemIsATool()
     {
         const auto place = [](const App &app, QStringList home = {}, QStringList removed = {}) { return placeOf(app, home, removed); };
@@ -171,6 +254,33 @@ private Q_SLOTS:
             QCOMPARE(talk.hear(0, 4, back, now).did, cec::Did::Nothing);
         QCOMPARE(talk.hear(0, 4, QByteArray::fromHex("4471"), 20000).did, cec::Did::AskedMenu);
         QCOMPARE(talk.hear(0, 4, QByteArray::fromHex("4471"), 20200).did, cec::Did::Nothing);
+    }
+    void controllersHaveTheirOwnButtons()
+    {
+        QCOMPARE(buttonsOf(0x045e, 0x0b12).ok, QStringLiteral("A"));
+        QCOMPARE(buttonsOf(0x054c, 0x0ce6).ok, QStringLiteral("✕"));
+        const auto switchPro = buttonsOf(0x057e, 0x2009), switch2Pro = buttonsOf(0x057e, 0x2069);
+        QVERIFY(switchPro.okIsEast && switchPro.ok == QStringLiteral("A"));
+        QVERIFY(!switch2Pro.okIsEast && switch2Pro.ok == QStringLiteral("A"));
+        // Nobody knows what is on this one, so nothing is claimed.
+        QVERIFY(buttonsOf(0x1234, 1).ok.isEmpty() && !buttonsOf(0x1234, 1).okIsEast);
+    }
+    void batteriesSayHowFullTheyAre()
+    {
+        QCOMPARE(batteryOf(QStringLiteral("85\n"), {}), 85);
+        QCOMPARE(batteryOf({}, QStringLiteral("Low\n")), 20);
+        QCOMPARE(batteryOf({}, QStringLiteral("Unknown\n")), -1);
+        QCOMPARE(batteryOf({}, {}), -1);
+    }
+    void aBatteryIsNotAlwaysAControllers()
+    {
+        const auto kind = [](const char *id, const char *model) { return batteryKind(QString::fromLatin1(id), QString::fromLatin1(model)); };
+        QCOMPARE(kind("ps-controller-battery-aa:bb", ""), Kind::Controller);
+        QCOMPARE(kind("hid-aa:bb-battery", "8BitDo SN30 Pro"), Kind::Controller);
+        QCOMPARE(kind("hid-aa:bb-battery", "Shield Remote"), Kind::Remote);
+        QCOMPARE(kind("hidpp_battery_0", "Wireless Mouse M185"), Kind::Mouse);
+        QCOMPARE(kind("hidpp_battery_1", "Wireless Keyboard K270"), Kind::Keyboard);
+        QCOMPARE(kind("hidpp_battery_2", "ERGO M575"), Kind::Other);
     }
     void anAppIsKnownByItsUnit()
     {

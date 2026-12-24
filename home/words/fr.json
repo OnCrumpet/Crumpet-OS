@@ -306,5 +306,19 @@
  "It is the browser you use yourself, with your sign-ins, and opens any website. The parental lock in its own settings can keep it to the sites on its first page.": "C’est le navigateur que vous utilisez vous-même, avec vos comptes connectés, et il ouvre n’importe quel site. Le contrôle parental dans ses propres réglages peut le limiter aux sites de sa première page.",
  "This could not be kept. The storage may be full.": "Cela n’a pas pu être enregistré. Le stockage est peut-être plein.",
  "The children's profiles could not be read": "Les profils des enfants n’ont pas pu être lus",
- "The storage may be damaged. The children have to be added again in Settings.": "Le stockage est peut-être endommagé. Il faut ajouter à nouveau les enfants dans les réglages."
+ "The storage may be damaged. The children have to be added again in Settings.": "Le stockage est peut-être endommagé. Il faut ajouter à nouveau les enfants dans les réglages.",
+ "Hold the middle button": "Maintenir le bouton central",
+ "Charging": "En charge",
+ "Low": "Faible",
+ "Good": "Bon",
+ "Colour": "Couleur",
+ "Of what stands out, here and on the home screen.": "De ce qui ressort, ici et sur l'écran d'accueil.",
+ "Orange": "Orange",
+ "Gold": "Or",
+ "Green": "Vert",
+ "Blue": "Bleu",
+ "Violet": "Violet",
+ "Pink": "Rose",
+ "Sounds of the buttons": "Sons des touches",
+ "Only here, and never while something plays.": "Seulement ici, et jamais pendant une lecture."
 }

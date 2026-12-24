@@ -17,7 +17,7 @@ QList<things::Thing> things::in(const QString &list)
     QList<Thing> found;
     for (const QString &part : list.split(u"\n\n"_s, Qt::SkipEmptyParts)) {
         QHash<QString, QString> says;
-        QString name;
+        QString name, place;
         bool wireless = false;
         for (const QString &line : part.split(u'\n')) {
             const QString text = line.mid(3);
@@ -25,6 +25,8 @@ QList<things::Thing> things::in(const QString &list)
                 wireless = text.startsWith("Bus=0005"_L1);
             else if (line.startsWith("N: Name="_L1))
                 name = text.mid(6).chopped(1).trimmed(); // Between quotation marks.
+            else if (line.startsWith("P: Phys="_L1))
+                place = text.mid(5);
             else if (line.startsWith("B: "_L1))
                 says.insert(text.section(u'=', 0, 0), text.section(u'=', 1));
         }
@@ -39,12 +41,17 @@ QList<things::Thing> things::in(const QString &list)
             kind = u"keyboard"_s;
         else if (has(keys, BTN_LEFT))
             kind = u"mouse"_s;
-        const Thing thing{kind, name, wireless};
+        const Thing thing{kind, name, wireless, kind == "controller"_L1 ? place : QString()};
         // One device often has several parts.
         if (!kind.isEmpty() && !found.contains(thing))
             found << thing;
     }
     return found;
+}
+
+bool things::hasTvRemote(const QString &list)
+{
+    return list.contains("I: Bus=001e"_L1);
 }
 
 Things::Things(QObject *parent)
@@ -60,10 +67,13 @@ void Things::look()
     QFile list(u"/proc/bus/input/devices"_s);
     if (!list.open(QIODevice::ReadOnly))
         return;
-    const auto found = things::in(QString::fromUtf8(list.readAll()));
-    if (found == m_found)
+    const QString text = QString::fromUtf8(list.readAll());
+    const auto found = things::in(text);
+    const bool tvRemote = things::hasTvRemote(text);
+    if (found == m_found && tvRemote == m_tvRemote)
         return;
     m_found = found;
+    m_tvRemote = tvRemote;
     m_plugged.clear();
     m_keyboard = false;
     QSet<QString> kinds;

@@ -42,6 +42,9 @@ public:
     Q_INVOKABLE void startWith(const QString &id, const QString &address);
     /// Opens the app's page in Crumpet Market.
     Q_INVOKABLE void showInMarket(const QString &id);
+    /// The picture of an app that is not installed, from the list of apps that Flatpak keeps here
+    /// for its own use, or an empty text. Nothing is fetched for it.
+    Q_INVOKABLE QString pictureOf(const QString &id) const;
     Q_INVOKABLE void move(const QString &id, int by);
     Q_INVOKABLE void addToHome(const QString &id);
     Q_INVOKABLE void removeFromHome(const QString &id);

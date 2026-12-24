@@ -1,5 +1,6 @@
 #include "choose.h"
 #include <QHash>
+#include <QSet>
 #include <algorithm>
 #include <memory>
 #include <unicode/locid.h>
@@ -49,10 +50,9 @@ QString choose::cityOf(const QString &zone, const QString &language)
 
 choose::Keyboard choose::keyboardFor(const QString &language, const QString &country)
 {
-    static const auto both = u"grp:alt_shift_toggle"_s;
     static const QHash<QString, QString> notLatin = {{u"ar"_s, u"ara"_s}, {u"hi"_s, u"in"_s}, {u"ru"_s, u"ru"_s}};
     if (const auto second = notLatin.value(language); !second.isEmpty())
-        return {u"us,"_s + second, both};
+        return withLatin(second);
     if (language == "en"_L1)
         return {country == "GB"_L1 || country == "IE"_L1 ? u"gb"_s : u"us"_s, {}};
     if (language == "es"_L1)
@@ -62,7 +62,7 @@ choose::Keyboard choose::keyboardFor(const QString &language, const QString &cou
     if (country == "BE"_L1 && (language == "fr"_L1 || language == "de"_L1))
         return {u"be"_s, {}};
     if (country == "CH"_L1)
-        return {u"ch"_s, {}};
+        return {language == "fr"_L1 ? u"ch(fr)"_s : u"ch"_s, {}};
     if (language == "pt"_L1)
         return {country == "BR"_L1 ? u"br"_s : u"pt"_s, {}};
     // The letters come from an input method, on a keyboard with Latin ones.
@@ -70,6 +70,38 @@ choose::Keyboard choose::keyboardFor(const QString &language, const QString &cou
         return {u"us"_s, {}};
     static const QHash<QString, QString> others = {{u"de"_s, u"de"_s}, {u"fr"_s, u"fr"_s}, {u"it"_s, u"it"_s}, {u"ja"_s, u"jp"_s}, {u"ko"_s, u"kr"_s}};
     return {others.value(language, u"us"_s), {}};
+}
+
+choose::Keyboard choose::withLatin(const QString &layout)
+{
+    // Those whose letters are others. Their Latin ones, if any, are under other names in XKB.
+    static const QSet<QString> notLatin = {
+        u"af"_s, u"am"_s, u"ara"_s, u"bd"_s, u"bg"_s, u"bt"_s, u"by"_s, u"eg"_s, u"et"_s, u"ge"_s, u"gn"_s, u"gr"_s, u"il"_s,
+        u"in"_s, u"iq"_s, u"ir"_s, u"kg"_s, u"kh"_s, u"kz"_s, u"la"_s, u"lk"_s, u"ma"_s, u"mk"_s, u"mm"_s, u"mn"_s, u"mv"_s,
+        u"my"_s, u"np"_s, u"pk"_s, u"rs"_s, u"ru"_s, u"sy"_s, u"th"_s, u"tj"_s, u"ua"_s, u"uz"_s};
+    if (!notLatin.contains(layout))
+        return {layout, {}};
+    return {u"us,"_s + layout, u"grp:alt_shift_toggle"_s};
+}
+
+std::pair<QString, QString> choose::apart(const QString &layouts)
+{
+    QStringList names, variants;
+    for (const QString &one : layouts.split(u',')) {
+        names << one.section(u'(', 0, 0);
+        variants << one.section(u'(', 1).chopped(one.contains(u'(') ? 1 : 0);
+    }
+    return {names.join(u','), variants.join(u',')};
+}
+
+QString choose::together(const QString &layouts, const QString &variants)
+{
+    const QStringList with = variants.split(u',');
+    QStringList all = layouts.split(u',');
+    for (int i = 0; i < all.size(); ++i)
+        if (!with.value(i).isEmpty())
+            all[i] += u'(' + with[i] + u')';
+    return all.join(u',');
 }
 
 QList<choose::Layout> choose::layoutsIn(const QString &baseList)
@@ -82,6 +114,9 @@ QList<choose::Layout> choose::layoutsIn(const QString &baseList)
             continue;
         }
         const QString id = line.trimmed().section(u' ', 0, 0);
+        // The one variant that is what is printed on the keyboards of a million people.
+        if (id == "fr"_L1 && line.trimmed().section(u' ', 1).trimmed().startsWith("ch: "_L1))
+            layouts << Layout{u"ch(fr)"_s, line.section(u"ch: "_s, 1).trimmed()};
         if (here && !id.isEmpty() && id != "custom"_L1)
             layouts << Layout{id, line.trimmed().section(u' ', 1).trimmed()};
     }

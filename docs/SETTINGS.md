@@ -45,9 +45,20 @@ once, before its home screen or desktop starts for the first time. Arrows and OK
 Each answer is saved at once, through the same services.
 
 It fits itself to what is there, and leaves out a page when there is nothing to choose: the time zone
-in a country that has one, the keyboard on a TV or phone where none is connected, and Bluetooth where
-there is none. What is connected is read from the kernel's list and from Bluetooth, on the device
-itself, and is neither kept nor sent anywhere. The setup needs no account and no internet.
+in a country that has one, the keyboard on a TV or phone where none is connected, the network where a
+cable is in use, and Bluetooth where there is none. What is connected is read from the kernel's list
+and from Bluetooth, on the device itself, and is neither kept nor sent anywhere. The setup needs no account and no internet.
+
+On a TV, a remote or controller that is not paired yet cannot choose anything. So when nobody has
+pressed a key for 15 seconds on the first page and nothing is plugged in, the page says what to do, in
+one language after the other: plug in a USB keyboard, mouse or controller, and pair the remote on the
+page for devices. **Known gap:** a TV box that comes with nothing but a Bluetooth remote needs that
+remote paired before it is sold, or a safe way to pair it here.
+
+It can [read itself aloud](READING-ALOUD.md), and says so when nobody presses anything.
+
+The last page is also a place to practise: Home and holding Home can be tried there, and each says
+that it was heard. OK goes on at any time.
 
 - `crumpet-setup.service` runs it in a KWin of its own before the sign-in, on every edition. If it
   fails, or shows nothing within a minute, the sign-in follows all the same and it comes again at
@@ -55,9 +66,14 @@ itself, and is neither kept nor sent anywhere. The setup needs no account and no
 - The size of letters goes to `~/.config/kdeglobals`, as the fonts that System Settings shows. On a TV
   it goes to the settings of Crumpet's own home screen, and is asked only when that is chosen: Plasma
   Bigscreen has one size.
+- `crumpet-setup-keep.service` keeps its last page ("One moment") on the screen until the
+  sign-in, by drawing where the kernel draws its console. Then `/usr/lib/crumpet-setup/cover` shows
+  the same picture under all windows until the home screen or desktop has drawn. Where the kernel has
+  no such screen, it is black for the first of those seconds.
 - `/var/lib/crumpet-os/settings/setup/done` says that it was done. Remove that file to see it again.
 - The program is in `home/setup`. `Setup.qml` has the pages, and `words/` the texts, one file for each
   language. A test fails when a text is missing from one.
 - It asks whether [changes to the system need a PIN](UPDATES.md#asking-for-a-pin), and on a phone
-  whether the lock screen does, only when nothing was chosen before.
+  whether the lock screen does, only when nothing was chosen before. On a TV "Don't ask" is highlighted,
+  as nobody expects to be asked for a PIN there. Elsewhere it is "Ask for a PIN".
 - The translations were written by Claude, and nobody who speaks these languages has read them yet.

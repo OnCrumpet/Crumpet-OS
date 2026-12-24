@@ -34,6 +34,8 @@ Q_SIGNALS:
     void home();
     void menu();
     void taken(QWindow *menu);
+    /// A key of a remote or a keyboard, and not one that a controller was turned into.
+    void typed();
     void pressed(Qt::Key key, bool down);
     void volume(int by);
     void mute();

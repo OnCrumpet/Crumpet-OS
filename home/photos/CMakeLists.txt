@@ -8,12 +8,12 @@ target_link_libraries(read PUBLIC Qt6::Core)
 
 # This one links Qt alone, under the LGPL.
 add_executable(crumpet-photos src/main.cpp src/library.cpp src/drives.cpp src/pictures.cpp src/open.cpp src/film.cpp src/looks.h src/single.h
-    ../src/pads.cpp ../src/pictures.cpp)
+    ../src/pads.cpp ../src/decide.cpp ../src/pictures.cpp)
 target_compile_definitions(crumpet-photos PRIVATE HELPER="${helper}" SHARE_DIR="${share}")
 target_link_libraries(crumpet-photos PRIVATE read Qt6::Quick Qt6::DBus Qt6::Svg)
 
 # This one loads FFmpeg and the libraries for an iPhone's photos, through Qt.
-add_executable(crumpet-photos-open src/helper.cpp src/player.cpp src/open.cpp src/looks.h ../src/pads.cpp ../src/pictures.cpp)
+add_executable(crumpet-photos-open src/helper.cpp src/player.cpp src/open.cpp src/looks.h ../src/pads.cpp ../src/decide.cpp ../src/pictures.cpp)
 target_compile_definitions(crumpet-photos-open PRIVATE SHARE_DIR="${share}")
 target_link_libraries(crumpet-photos-open PRIVATE Qt6::Quick Qt6::DBus Qt6::Svg)
 

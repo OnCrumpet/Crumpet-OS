@@ -24,6 +24,23 @@ udevadm settle --timeout=20
 coproc SCREEN { exec /usr/lib/crumpet-os/crumpet-repair-screen; }
 screen=$SCREEN_PID to=${SCREEN[1]} from=${SCREEN[0]}
 trap '' PIPE
+# Programs of a person can hold on to a controller and press its buttons, which nobody here could tell
+# from a hand. So they are given a moment to end, and none is started again until this is done.
+# Freezing them would be simpler, but systemd itself then hangs with the next thing it starts there.
+theirs=/sys/fs/cgroup/user.slice/cgroup nobody_else=true
+nobody() { # TENTHS of a second to wait
+  local _
+  for ((_ = 0; _ < $1; _++)); do ! grep -qsx "populated 1" $theirs.events && return; sleep 0.1; done
+  return 1
+}
+if ! $early; then
+  trap 'systemctl unmask --quiet --runtime user@.service' EXIT
+  nobody 100 || echo 1 > $theirs.kill
+  systemctl mask --quiet --runtime user@.service
+  # One that is set to run without anyone signed in may have come back in between.
+  nobody 50 || { echo 1 > $theirs.kill; nobody 50; } || nobody_else=false
+  $nobody_else || log "Some programs could not be ended."
+fi
 put() { printf '%s\n' "$@" >&"$to" 2>/dev/null; }
 # page TITLE TEXT...
 page() { put "title $1"; shift; local text; for text; do put "text $text"; done; }
@@ -43,12 +60,12 @@ busy() { page "$@"; put busy show; }
 tell() { # Something to know before going on.
   page "$@"; item cancel "Back"; ask
 }
-# Then what the first page would do by itself. Otherwise the home screen gets a try (starts, and
-# OnFailure= in crumpet-os-repair.service).
+# Then what the first page would do by itself. Before the home screen, that is to go on (starts).
 without_screen() {
-  [ $why = emergency ] || exit 1
-  # The wait also keeps it from restarting without end within seconds.
-  { $early && [ -n "$previous" ] && updater rollback; } || sleep 300
+  [ $why != start ] || exit 1
+  # The wait also keeps it from restarting without end within seconds. After it, a TV that was off may
+  # be on, and nothing else looks after the home screen any more.
+  { $early && { [ -n "$previous" ] && updater rollback || { [ -n "$left" ] && updater again changes; }; }; } || sleep 300
   systemctl --no-block reboot
   sleep 60
   systemctl reboot --force --force
@@ -111,29 +128,37 @@ failed() { # TITLE: with what the service said, if it said anything.
   local text; text=$(cat $run/error 2>/dev/null)
   tell "$1" "${text:-Nothing was changed.}"
 }
+# A disk that does not answer any more must not hold this up.
+flush() {
+  sync &
+  local _ writer=$!
+  for _ in {1..200}; do kill -0 $writer 2>/dev/null || return; sleep 0.1; done
+}
 restart() {
   busy "Restarting"
-  # What was mounted by hand, or only half, must not hold this up.
-  sync
+  flush
+  # Nor what was mounted by hand, or only half.
   systemctl --no-block reboot
   sleep 60
   systemctl reboot --force --force
 }
-turn_off() { busy "Turning off"; sync; systemctl --no-block poweroff; sleep 60; systemctl poweroff --force --force; }
+turn_off() { busy "Turning off"; flush; systemctl --no-block poweroff; sleep 60; systemctl poweroff --force --force; }
 
-go_back() { # rollback, or again: the version that somebody left before
+go_back() { # rollback, or again changes: the version that somebody left before, whatever is in it
   # When this version cannot even be opened, it is as with a new one that fails: going back is all
   # that is left, and the PIN is on the data partition.
   $early || pin "It is needed to change the version." || return
   busy "Going back"
   rm -f $run/error
-  updater "$1" && restart
+  updater "$@" && restart
   failed "Going back did not work"
 }
 
 newer() {
   busy "Looking for a newer version"
   rm -f $run/error $run/progress
+  # Asked first, as this can say that there is no network. Installing only says that it did not work.
+  systemctl start crumpet-os-check.service || { failed "That did not work."; return; }
   systemctl start --no-block crumpet-os-install.service
   local shown=0 now state
   sleep 1
@@ -150,7 +175,8 @@ newer() {
     fi
   done
   [ "$(systemctl show -P Result crumpet-os-install.service)" = success ] && restart
-  failed "There is no newer version to use"
+  if grep -qsx "There is no newer version." $run/error; then tell "There is no newer version to use" "Nothing was changed."
+  else failed "That did not work."; fi
 }
 
 # The desktop's own settings are the only thing of the person that can keep it from starting. Those of
@@ -163,21 +189,52 @@ fresh_home() {
   ask
   [ "$answer" = yes ] || return
   busy "Restarting"
-  local home path to_folder
+  local home path to_folder moved=true
   for home in /var/home/*/ /var/lib/sddm/; do
     to_folder=${home}.before-repair/$(date +%Y-%m-%d_%H%M%S)
     # As the owner of the home: a link in it must not lead root anywhere.
-    runuser -u "$(stat -c %U "$home")" -- bash -c '
+    # Not with "runuser", which signs them in, and then their other programs may run as well.
+    setpriv --reuid="$(stat -c %u "$home")" --regid="$(stat -c %g "$home")" --init-groups -- bash -c '
       cd "$1" || exit
-      shopt -s nullglob
-      for path in .config/{plasma*,kwin*,kde*,kscreen*,ksmserver*,kglobalshortcuts*,kactivity*,crumpet-home*,crumpet-phone*,autostart,environment.d,systemd} \
+      shopt -s nullglob extglob
+      # What a link leads to is not only settings of theirs, so the link itself goes.
+      for path in .config/crumpet-{home,phone}; do
+        [ -L "$path" ] || continue
+        chosen=$([ ! -f "$path/chosen" ] || head -c 100 "$path/chosen")
+        [ -z "$chosen" ] || { mkdir -p "$path.new" && echo "$chosen" > "$path.new/chosen"; } || exit
+        mkdir -p -m 700 "$2/.config" && mv -T "$path" "$2/$path" || exit
+        [ -z "$chosen" ] || mv -T "$path.new" "$path" || exit
+      done
+      # Which home screen it is and how the screen locks stay where they are, or this would be a way
+      # out of both.
+      for path in .config/{plasma*,kwin*,kde*,kscreen*,ksmserver*,kglobalshortcuts*,kactivity*,crumpet-home?*,crumpet-phone?*,crumpet-home/!(chosen),crumpet-phone/!(chosen),autostart,environment.d,systemd} \
           .local/share/{plasma*,kwin*,kscreen*,kactivity*,crumpet-home*,crumpet-phone*} .local/state/{plasma*,kwin*} .cache; do
         [ -e "$path" ] || [ -L "$path" ] || continue
-        mkdir -p -m 700 "$2/${path%/*}"
-        mv -T "$path" "$2/$path"
-      done' - "$home" "$to_folder"
+        [ "$path" != .config/kscreenlockerrc ] || continue
+        mkdir -p -m 700 "$2/${path%/*}" && mv -T "$path" "$2/$path" || exit
+      done' - "$home" "$to_folder" || moved=false
   done
-  restart
+  ! $moved || restart
+  tell "That did not work." "The old settings could not be moved. The disk may be full or broken."
+}
+
+# Without any room the home screen does not start, and nobody could delete anything there.
+full() { has_data && [ $(($(stat -fc '%a * %S' /var))) -lt $((100 << 20)) ]; }
+make_room() {
+  busy "Making room"
+  local home
+  for home in /var/home/*/; do
+    setpriv --reuid="$(stat -c %u "$home")" --regid="$(stat -c %g "$home")" --init-groups -- bash -c '
+      cd "$1" || exit
+      shopt -s nullglob dotglob
+      # A link instead of a folder may lead to files of theirs.
+      for path in .cache .var/app/*/cache .before-repair/*/.cache; do
+        [ "$(realpath "$path")" = "$(realpath .)/$path" ] && rm -rf --one-file-system "$path"/*
+      done' - "$home"
+  done
+  btrfs filesystem sync /var >&2
+  full || restart
+  tell "There is still too little room" "What apps can get again is gone now. The rest are your own files."
 }
 
 # From harmless to less so, and no further: nothing here can make it worse. "btrfs check --repair" can,
@@ -205,16 +262,39 @@ storage() {
   tell "The storage could not be repaired" "The disk may be broken. You can try again, or erase everything and start over."
 }
 
+# The owner may not know the PIN. Here it is certain that someone is at the device: no program of a
+# person runs. The hour is for the owner to notice, and for a child to lose interest. Pulling the plug
+# ends it too. At the next start the home screen says what happened.
+can_forget() { $nobody_else && nobody 1 && grep -qsx ask $data/protection/mode && [ -z "$(ls -A $data/protection/needed-by 2>/dev/null)" ]; }
+forgot() {
+  page "Switch the PIN off?" "The PIN is switched off after one hour, on its own. Your files stay. Until then anyone can cancel it here." \
+    "Leave the device plugged in and this page open."
+  item cancel "Cancel"
+  item yes "Start the hour"
+  ask
+  [ "$answer" = yes ] || return
+  page "The PIN will be switched off" "Leave the device plugged in. Unplugging it cancels too."
+  put "wait ${CRUMPET_FORGOT_WAIT:-3600} go"$'\t'"Switching it off in %1"
+  item cancel "Cancel"
+  ask
+  [ "$answer" = go ] || return
+  if /usr/lib/crumpet-os/protect forget >&2; then tell "The PIN is switched off" "You can choose a new one later."
+  else tell "That did not work." "Nothing was changed."; fi
+}
+
 erase() {
   page "Erase everything?" "All files, apps, accounts and settings on this device are erased. This cannot be undone."
+  ! /usr/lib/crumpet-os/leaves-traces || text "This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files."
   item cancel "Cancel"
   item yes "Erase everything"
   ask
   [ "$answer" = yes ] || return
-  if ! pin "It is needed to erase everything." forgot; then
+  local way=; ! $nobody_else || ! nobody 1 || way=forgot # After a restart it is there again.
+  if ! pin "It is needed to erase everything." $way; then
     [ "$answer" = forgot ] || return
-    # Whoever is at the device could also write a new system to it. The hour is for the owner to
-    # notice, and for a child to lose interest. Pulling the plug ends it too.
+    ! can_forget || { forgot; return; }
+    # While the PIN also guards something else, such as a child's profile, it can't go quietly. Whoever
+    # is at the device could also write a new system to it.
     page "Erase without the PIN?" "Everything on this device is then erased after one hour, on its own. Until then anyone can cancel it here." \
       "Leave the device plugged in and this page open."
     item cancel "Cancel"
@@ -267,6 +347,8 @@ while :; do
         if [ -n "$previous" ] && $first; then
           # A remote may not work this early, so what helps happens by itself.
           put "countdown 60 back"$'\t'"Going back to the version before in %1"
+        elif [ -n "$left" ] && $first; then
+          put "countdown 60 left"$'\t'"Using the other version in %1"
         elif $first; then
           put "countdown 300 again"$'\t'"Starting again in %1"
         fi
@@ -284,6 +366,7 @@ while :; do
   first=false
   if ! $early; then
     if has_data; then
+      ! full || { text "The disk is full. That can keep the home screen from starting."; item room "Make room" "Only what apps can get again is removed. Your files stay"; }
       item fresh "Use a fresh home screen" "Your files, apps and sign-ins stay"
     else
       item storage "Repair the storage" "Your files stay"
@@ -293,6 +376,7 @@ while :; do
   # Only one of the two can be there: a device has room for two versions.
   [ -z "$left" ] || item left "Use the other version" "Version %1, which was left before. Your files stay"$'\t'"$left"
   [ $why = emergency ] || item newer "Look for a newer version" "Needs the internet. Your files stay"
+  $early || ! can_forget || item forgot "Forgot the PIN?" "Your files stay"
   $early || item erase "Erase everything" "Your files, apps and settings are gone after this"
   item details "What went wrong"
   item off "Turn off"
@@ -304,8 +388,10 @@ while :; do
     on) exit 0 ;;
     again) restart ;;
     back) go_back rollback ;;
-    left) go_back again ;;
+    left) go_back again changes ;;
+    forgot) forgot ;;
     fresh) fresh_home ;;
+    room) make_room ;;
     storage) storage ;;
     newer) newer ;;
     erase) erase ;;
