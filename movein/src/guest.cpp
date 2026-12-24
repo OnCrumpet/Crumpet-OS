@@ -41,6 +41,16 @@ Guest::Guest(QWebSocket *socket, const QString &code, const QByteArray &key, QOb
         m_socket->ping();
     });
     m_pulse.start(pulse);
+
+    // What we send waits in memory until the other side takes it. This goes on after the end too, until
+    // the connection is really gone.
+    connect(&m_unheard, &QTimer::timeout, this, [this] {
+        if (m_socket->bytesToWrite() <= mostUnheard)
+            return;
+        end(u"odd"_s);
+        m_socket->abort();
+    });
+    m_unheard.start(500);
 }
 
 void Guest::end(const QString &why)
@@ -139,8 +149,6 @@ void Guest::say(const QJsonObject &what)
 {
     if (m_ended)
         return;
-    if (m_socket->bytesToWrite() > mostUnheard)
-        return end(u"odd"_s);
     m_socket->sendBinaryMessage(m_seal->close(QJsonDocument(what).toJson(QJsonDocument::Compact)));
 }
 

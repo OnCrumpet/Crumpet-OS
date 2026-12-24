@@ -38,7 +38,7 @@ public:
     /// How much may wait for the disk: more than the page ever sends ahead. Beyond it, someone only wants
     /// to fill the memory. A test has less of it.
     static inline qint64 mostWaiting = 64LL * 1024 * 1024;
-    /// How much of our answers may wait for a device that does not listen.
+    /// How much may wait for a device that does not listen, whether it is in or not.
     static constexpr qint64 mostUnheard = 4LL * 1024 * 1024;
     /// Only what the keeper needs of a list. Whatever else is in it could take many times the memory
     /// that it had as text.
@@ -73,6 +73,6 @@ private:
     QString m_code, m_asked, m_name;
     QByteArray m_key;
     std::unique_ptr<Seal> m_seal;
-    QTimer m_patience, m_pulse;
+    QTimer m_patience, m_pulse, m_unheard;
     bool m_alive = true, m_ended = false, m_in = false;
 };
