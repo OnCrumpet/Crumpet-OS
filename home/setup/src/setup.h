@@ -64,6 +64,7 @@ public:
     Q_INVOKABLE void protect(const QString &page, const QString &mode, const QString &pin);
     /// Notes that it was done, and ends.
     Q_INVOKABLE void finish();
+    Q_SIGNAL void finishing();
 Q_SIGNALS:
     void changed();
     /// The texts on the screen have to be made again.
