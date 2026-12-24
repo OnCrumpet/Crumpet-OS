@@ -1,0 +1,29 @@
+# The merge queue
+
+GitHub tests each approved pull request together with `main` and with everything ahead of it in
+line, and merges it only if that passes. One that fails, or that conflicts, leaves the line and
+the rest goes on.
+
+## Turning it on
+
+This takes someone with admin rights on the repository, once:
+
+1. Merge the pull request that brought this file.
+2. Under Settings, Rules, Rulesets, choose "New ruleset", then "Import a ruleset".
+3. Choose [merge-queue.json](merge-queue.json), look it over and press "Create".
+
+To turn it off, set the ruleset to "Disabled" on the same page.
+
+## What the settings mean
+
+| Setting | Value | Why |
+|---|---|---|
+| Required check | `ready to merge` | It stands for all others, so jobs can change without anyone changing settings |
+| Merge method | Squash | One change is one commit on `main`, as so far |
+| Build concurrency | 3 | GitHub gives [20 machines at once](https://docs.github.com/en/actions/reference/limits) on its free plan, and each build takes several |
+| Every pull request must pass | Yes | `main` works at every commit, so a fault can be traced to one |
+| Time limit | 180 minutes | Builds can wait for a machine on a busy day |
+| Who may go around it | Nobody | In an emergency an admin can disable the ruleset |
+
+The update tests are not part of the queue, because they take about two hours of machine time.
+They run each night on `main` and before a release.
