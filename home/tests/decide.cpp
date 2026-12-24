@@ -13,6 +13,7 @@ private Q_SLOTS:
         const auto place = [](const App &app, QStringList home = {}, QStringList removed = {}) { return placeOf(app, home, removed); };
         QCOMPARE(place({"assistant", "/usr/share/applications/assistant.desktop"}), Place::Tool);
         QCOMPARE(place({market, "/usr/share/applications/m.desktop"}), Place::Home);
+        QCOMPARE(place({"io.github.oncrumpet.photos", "/usr/share/applications/p.desktop"}), Place::Home);
         QCOMPARE(place({"org.example.Films", "/var/lib/flatpak/exports/share/applications/f.desktop"}), Place::Home);
         QCOMPARE(place({"org.example.Films", "/var/lib/flatpak/f.desktop"}, {}, {"org.example.Films"}), Place::Other);
         // Someone who wants a tool on the home row may have it there.

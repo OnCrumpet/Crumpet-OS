@@ -2,7 +2,8 @@
 
 namespace decide {
 
-static const QStringList own = {QStringLiteral("io.github.oncrumpet.market"), QStringLiteral("io.github.oncrumpet.browser")};
+static const QStringList own = {QStringLiteral("io.github.oncrumpet.market"), QStringLiteral("io.github.oncrumpet.browser"),
+    QStringLiteral("io.github.oncrumpet.photos")};
 
 Place placeOf(const App &app, const QStringList &home, const QStringList &removed)
 {

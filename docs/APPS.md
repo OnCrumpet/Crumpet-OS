@@ -39,6 +39,14 @@ older ones a person adds the maker's package.
 **Calls, text messages and contacts are missing.** KDE has apps for them (Plasma Dialer, Spacebar,
 Phonebook), but Arch has no packages of them.
 
+## TV
+
+| For | App |
+|---|---|
+| Photos and home videos, on the device or a USB stick | Crumpet Photos, [written for Crumpet OS](../home/photos/README.md) |
+
+The apps for this that exist want a mouse or a finger, so rule 3 applies.
+
 ## Changing the list
 
 Each edition has a file `mkosi.profiles/EDITION/mkosi.conf.d/apps.conf`. Add the package there, and

@@ -109,6 +109,28 @@ if [ "$edition" = tv ]; then
   sleep 12
   echo "CHECK shot own-market"; sleep 8
   check "Crumpet's own home screen is still running" own_home
+  # check.py put a stick with photos in. Nothing may be written to it.
+  as_user --unit=try-photos crumpet-photos
+  check "Crumpet Photos opens a window" wait_for 60 has_window photos
+  stick_opened() { findmnt -no OPTIONS -S LABEL=HOLIDAYS | tee /dev/stderr | grep -qE '(^|,)ro(,|$)'; }
+  check "it opens a USB stick, for reading only" wait_for 30 stick_opened
+  sleep 5
+  echo "CHECK shot photos"; sleep 8
+  video=/var/home/crumpet/check.mp4
+  person ffmpeg -v error -f lavfi -i testsrc2=duration=60:size=1280x720 -c:v libx264 -preset ultrafast -pix_fmt yuv420p $video
+  as_user crumpet-photos $video
+  video_plays() { pgrep -u crumpet -f "crumpet-photos-open video"; }
+  check "it starts a video" wait_for 30 video_plays
+  sleep 8
+  check "the video goes on" video_plays
+  echo "CHECK shot video"; sleep 8
+  heic=$(find /usr/lib/qt6/plugins/imageformats -name 'kimg_heif.so')
+  opens_heic() { [ -n "$heic" ] && ldd "$heic" | tee /dev/stderr | { ! grep "not found"; }; }
+  check "what opens photos of iPhones is complete" opens_heic
+  systemctl --machine=crumpet@.host --user stop try-photos
+  stick_closed() { ! findmnt -S LABEL=HOLIDAYS; }
+  check "it lets go of the stick when it closes" wait_for 20 stick_closed
+  rm -f $video
   # There is no TV or Bluetooth here, so only that what they need is there and allowed.
   remote_keys() { systemd-hwdb query evdev:input:b001Ev0000p0000e0000 | tee /dev/stderr | grep -q "KEYBOARD_KEY_0d=esc"; }
   check "the keys of a TV's own remote are known" remote_keys

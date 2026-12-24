@@ -36,6 +36,8 @@ add_executable(decide-test tests/decide.cpp)
 target_link_libraries(decide-test PRIVATE decide Qt6::Test)
 add_test(NAME decide COMMAND decide-test)
 
+add_subdirectory(photos)
+
 install(TARGETS crumpet-home RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 # Plain files on purpose, not built into the program: whoever wants to change them can.
 install(DIRECTORY ui DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)

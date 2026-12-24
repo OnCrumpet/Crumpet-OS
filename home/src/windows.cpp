@@ -80,13 +80,20 @@ void Windows::added(PlasmaWindow *window)
 
 void Windows::removed(const QString &id)
 {
+    const Open *closed = find(id);
+    const QString app = closed ? closed->app : QString();
     const auto gone = m_all.removeIf([&](const Open &open) { return open.id == id; });
     if (!gone)
         return;
     Pictures::forget(id);
-    // KWin would show whatever app was under it. Closing an app leads home.
-    if (m_front == id)
-        goHome();
+    // KWin would show whatever app was under it. Closing an app leads home, but one of its windows
+    // may close while it goes on in another.
+    if (m_front == id) {
+        if (const QString other = windowOf(app); !other.isEmpty())
+            goTo(other);
+        else
+            goHome();
+    }
     update();
 }
 

@@ -10,7 +10,7 @@ RESULTS gets a picture of each screen and everything the machine said.
 """
 import base64, os, subprocess, sys, time
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 LONGEST = 10 * 60
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -43,6 +43,16 @@ for name, text in credentials.items():
 # A line of its own to report on: the ordinary serial port gets a sign-in prompt.
 report = os.path.join(machine, "report.log")
 extra += ["-chardev", f"file,id=check,path={report}", "-device", "virtserialport,chardev=check,name=crumpet.check"]
+if edition == "tv":
+    # A USB stick with holiday photos on it, for Crumpet Photos.
+    stick = os.path.join(machine, "stick.img")
+    subprocess.check_call(["rm", "-f", stick])
+    subprocess.check_call(["mkfs.fat", "-n", "HOLIDAYS", "-C", stick, "32768"], stdout=subprocess.DEVNULL)
+    for number, colours in enumerate((("navy", "orange"), ("darkgreen", "skyblue"), ("maroon", "gold"))):
+        photo = os.path.join(machine, f"IMG_{number}.jpg")
+        ImageOps.colorize(Image.linear_gradient("L").resize((1600, 1200)), *colours).save(photo)
+        subprocess.check_call(["mcopy", "-i", stick, photo, "::"])
+    extra += ["-drive", f"if=none,id=stick,format=raw,file={stick}", "-device", "usb-storage,drive=stick,removable=on"]
 os.environ["CRUMPET_QEMU"] = " ".join(extra)
 
 
