@@ -354,7 +354,6 @@
  "Erase this device": "抹掉此设备",
  "For a fresh start, or before you give it away.": "用于重新开始，或在转让之前。",
  "The device restarts at once.": "设备会立即重新启动。",
- "This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files.": "此磁盘无法自行彻底擦除。在被其他内容覆盖之前，有专门工具的人仍可能找到旧文件。",
  "Version %1 starts with the next restart. Your files stay.": "下次重新启动后使用版本 %1。您的文件会保留。",
  "This version is new here and still being checked. Try again in a few minutes.": "此版本刚刚安装，仍在检查中。请过几分钟再试。",
  "Nothing was changed, because it needs the PIN.": "未做任何更改，因为需要 PIN 码。",

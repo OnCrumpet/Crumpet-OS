@@ -354,7 +354,6 @@
  "Erase this device": "Borrar este dispositivo",
  "For a fresh start, or before you give it away.": "Para empezar de cero o antes de dárselo a otra persona.",
  "The device restarts at once.": "El dispositivo se reinicia enseguida.",
- "This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files.": "Este disco no puede borrarse a sí mismo. Hasta que se escriba otra cosa encima, alguien con herramientas especiales aún podría encontrar archivos antiguos.",
  "Version %1 starts with the next restart. Your files stay.": "La versión %1 empieza con el próximo reinicio. Tus archivos se quedan.",
  "This version is new here and still being checked. Try again in a few minutes.": "Esta versión es nueva aquí y aún se está comprobando. Prueba otra vez en unos minutos.",
  "Nothing was changed, because it needs the PIN.": "No se cambió nada, porque hace falta el PIN.",
