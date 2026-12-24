@@ -56,7 +56,9 @@ in `/var/lib/crumpet-os/settings/automatic`, so updates keep it and erasing ever
 | `went_back` | A person went back, and the restart is done |
 | `held_back` | A tested version does not go together with what was added, so there are no fixes |
 
-Crumpet's TV home screen shows it above the apps, and on Plasma it is a notification. After
+Crumpet's TV home screen shows it above the apps. Plasma shows a notification, except
+on the TV: Bigscreen takes notifications and shows none, so there it is a window with a button, and only
+after a start, as it would cover what somebody watches. After
 `crumpet-os-update seen ID` it is not said again to that person, on any screen. Whoever shows it can use
 other words for the same `kind`, for another language. `/run/crumpet-os/changed` is written to
 whenever `status` may have changed.

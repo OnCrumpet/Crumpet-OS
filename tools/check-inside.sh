@@ -126,6 +126,18 @@ if [ "$edition" = tv ]; then
   sleep 20
   echo "CHECK shot home-again"; sleep 8
 fi
+# As if a newer version had been tried and did not start, which people are told.
+broken=$(bootctl -x)/EFI/Linux/crumpet-os_99999999+0-2.efi
+echo broken > "$broken"
+systemctl --machine=crumpet@.host --user restart crumpet-os-tell.service
+case $edition in
+  tv) check "going back a version is said on the screen" wait_for 60 has_window "Crumpet OS" ;;
+  *) check "going back a version is said in a notification" wait_for 30 pgrep -u crumpet -x notify-send ;;
+esac
+sleep 5
+echo "CHECK shot went-back"; sleep 8
+rm "$broken"
+systemctl --machine=crumpet@.host --user stop crumpet-os-tell.service
 check "nothing failed to start" no_failures
 check "X11 was not started" no_x11
 check "the early start leaves the network alone" no_network_early

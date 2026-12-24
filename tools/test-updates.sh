@@ -292,11 +292,10 @@ quiet() { # What crumpet-os-quiet.timer does every hour. The timer itself is off
   while sleep 3; [[ $(sh "systemctl show -P ActiveState crumpet-os-quiet") != @(inactive|failed) ]]; do :; done
   say "  $(sh "journalctl -b -o cat -n 1 _SYSTEMD_UNIT=crumpet-os-quiet.service")"
 }
-tells() { # Plasma shows it, and it stays until someone closes it.
-  local _
-  for _ in $(seq 20); do [ "$(sh "pgrep -xc notify-send")" = 1 ] && break; sleep 3; done
-  [ "$(sh "pgrep -xc notify-send")" = 1 ] && ok "a notification says so" || bad "no notification: $(sh "journalctl -b -o cat -n 5 _SYSTEMD_USER_UNIT=crumpet-os-tell.service")"
-  sleep 4; vm shot "${CRUMPET_SHOTS:-$work}/tells-$1.png"
+tells() { # A window on Bigscreen, a notification elsewhere. It stays until someone answers.
+  local _ what=notify-send; [ "$edition" != tv ] || what="qml .*tell.qml"
+  for _ in $(seq 20); do sh "pgrep -u crumpet -f '$what'" >/dev/null && { ok "it is said on the screen"; return; }; sleep 3; done
+  bad "nothing says so: $(sh "journalctl -b -o cat -n 5 _SYSTEMD_USER_UNIT=crumpet-os-tell.service")"
 }
 t_quiet() { # An update comes by itself, and what the system did by itself is said once.
   fresh; is news null; is automatic install
@@ -304,12 +303,12 @@ t_quiet() { # An update comes by itself, and what the system did by itself is sa
   person crumpet-os-update automatic install; quiet; is waiting "$v2"
   restart; settled "$v2"; is news null
   person crumpet-os-update rollback; is news null; restart; settled "$v1"
-  is news.kind went_back; tells "$edition-went-back"
+  is news.kind went_back; tells
   quiet; is waiting null
   person crumpet-os-update seen "went_back-$v2"; is news null
   publish 3 "" garbage; quiet; is waiting null # It has asked already today.
   sh "rm /var/lib/crumpet-os/looked"; quiet; is waiting 3; restart; settled "$v1"
-  is news.kind failed; is news.version 3; tells "$edition-failed"
+  is news.kind failed; is news.version 3; tells
 }
 t_reset() {
   fresh; publish "$v2"
