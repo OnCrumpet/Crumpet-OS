@@ -7,6 +7,7 @@
 #include <QSet>
 #include <QTimer>
 #include <QWebSocket>
+#include <functional>
 #include <memory>
 
 class Hands;
@@ -62,6 +63,9 @@ private:
     /// Tells the people at the TV what came.
     void announce();
     void openNext();
+    /// Tells the phone too: while a child has the TV, nothing is opened for it. It could bring up what a
+    /// grown-up left open.
+    void unlessAChildIsThere(const QJsonObject &answer, const std::function<void()> &then);
     void press(const QJsonObject &said);
     void say(const QJsonObject &what);
     void letGo();

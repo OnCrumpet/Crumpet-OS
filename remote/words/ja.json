@@ -52,6 +52,7 @@
  "Open a web address on the TV": "ウェブアドレスをテレビで開く",
  "Open": "開く",
  "The TV is opening it.": "テレビで開いています。",
+ "The TV does not open this while a child has it.": "子どもが使っている間、テレビはこれを開きません。",
  "That is not a web address.": "ウェブアドレスではありません。",
  "They go straight to the TV, over your own network. Photos and videos land in a folder called “From phones”, anything else in Downloads.": "自宅のネットワークを通って、テレビに直接届きます。写真と動画は「From phones」というフォルダーに、それ以外は「ダウンロード」に入ります。",
  "Remote": "リモコン",

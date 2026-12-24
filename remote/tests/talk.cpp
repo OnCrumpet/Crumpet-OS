@@ -11,6 +11,8 @@
 #include <QJsonDocument>
 #include <QPointer>
 #include <QJsonObject>
+#include <QLocalServer>
+#include <QLocalSocket>
 #include <QScopeGuard>
 #include <QSemaphore>
 #include <QSignalSpy>
@@ -565,12 +567,60 @@ private Q_SLOTS:
         QCOMPARE(open.size(), 1);
         QCOMPARE(open.first().first().toString(), u"https://example.org/a?b=c"_s);
         // Not one after the other as fast as it can: the last one, a little later.
-        ask(phone, u"https://example.org/b"_s);
-        ask(phone, u"https://example.org/c"_s);
-        QTRY_VERIFY(phone.heard.size() >= 2);
+        const auto timers = m_server->findChildren<QTimer *>(u"opened"_s);
+        const auto running = std::find_if(timers.begin(), timers.end(), [](QTimer *one) { return one->isActive(); });
+        QVERIFY(running != timers.end() && (*running)->interval() == 1000);
+        (*running)->setInterval(3600 * 1000);
+        for (const QString &link : {u"https://example.org/b"_s, u"https://example.org/c"_s}) {
+            ask(phone, link);
+            QTRY_COMPARE(phone.heard.size(), 1); // only the sign of life is answered yet
+            QCOMPARE(phone.heard.first()[u"t"].toString(), u"here"_s);
+        }
         QCOMPARE(open.size(), 1);
+        (*running)->start(0);
         QTRY_COMPARE(open.size(), 2);
         QCOMPARE(open.last().first().toString(), u"https://example.org/c"_s);
+    }
+    void nothingIsOpenedWhileAChildHasTheTv_data()
+    {
+        QTest::addColumn<QByteArray>("answer");
+        QTest::addColumn<bool>("opens");
+        QTest::newRow("a grown-up") << QByteArray("{\"who\": \"grown\"}\n") << true;
+        QTest::newRow("a child") << QByteArray("{\"who\": \"lily\"}\n") << false;
+        QTest::newRow("nobody yet") << QByteArray("{\"who\": null}\n") << false;
+        QTest::newRow("nonsense") << QByteArray("?\n") << false;
+        QTest::newRow("it hangs up") << QByteArray() << false;
+    }
+    void nothingIsOpenedWhileAChildHasTheTv()
+    {
+        QFETCH(QByteArray, answer);
+        QFETCH(bool, opens);
+        QTemporaryDir folder;
+        QLocalServer family;
+        QVERIFY(family.listen(folder.filePath(u"family"_s)));
+        connect(&family, &QLocalServer::newConnection, this, [&] {
+            QLocalSocket *asks = family.nextPendingConnection();
+            connect(asks, &QLocalSocket::readyRead, asks, [asks, answer] { asks->write(answer); asks->disconnectFromServer(); });
+        });
+        qputenv("CRUMPET_FAMILY_SOCKET", family.fullServerName().toUtf8());
+        const auto after = qScopeGuard([] { qunsetenv("CRUMPET_FAMILY_SOCKET"); });
+        QSignalSpy open(m_server.get(), &Server::open), show(m_server.get(), &Server::show);
+        m_server->useBrowser(true);
+        m_server->useViewer(u"/usr/bin/true"_s);
+        const Phone iphone = m_phones->add(u"iPhone"_s);
+        Handset phone(m_server->address(), iphone.id, iphone.key);
+        QTRY_VERIFY(phone.isIn());
+        phone.say({{u"t"_s, u"file"_s}, {u"name"_s, u"a.jpg"_s}, {u"size"_s, 0}});
+        QTRY_COMPARE(phone.heard.last()[u"t"].toString(), u"saved"_s);
+        for (const QJsonObject &what : {QJsonObject{{u"t"_s, u"open"_s}, {u"link"_s, u"https://example.org/"_s}}, QJsonObject{{u"t"_s, u"show"_s}, {u"which"_s, 0}}}) {
+            phone.heard.clear();
+            phone.say(what);
+            QTRY_COMPARE(phone.heard.size(), 1);
+            QCOMPARE(phone.heard.first()[u"ok"].toBool(), opens);
+            QCOMPARE(phone.heard.first()[u"why"].toString(), opens ? QString() : u"child"_s);
+        }
+        QCOMPARE(open.size(), int(opens));
+        QCOMPARE(show.size(), int(opens));
     }
     void whatElseABrowserMayAsk()
     {

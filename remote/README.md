@@ -40,8 +40,9 @@ lists the phones that were paired and can forget each of them.
 - Phones keep one address for the TV. If another program has taken it, the TV says so and uses no
   other one.
 - Only web addresses are opened (`http` and `https`), at most one a second from each page, and only for a paired phone.
-  They open in Crumpet Browser as an app of its own, so for a child it is as if the browser had
-  been opened in any other way: the home screen closes it if the child may not have it.
+- While a child has the TV, no web address, picture or video is opened for a phone, and the phone is told so.
+  No answer from the service that knows ([more](../docs/FAMILY.md)) counts as a child. What a paired phone
+  can do with its keys is the same as with a remote.
 - If a phone falls silent with a button held, the button is let go after 0.7 seconds.
 - Files are only put away. They never replace one that is there and are never opened by
   themselves: only the phone that just sent a picture or a video can ask to show it. They are not
@@ -98,7 +99,5 @@ build/crumpet-remote --data . --only 127.0.0.1    # and open that address in a b
 - It cannot wake a TV that sleeps, and does not work on a guest network that keeps devices apart.
 - The phone's own "Share" menu does not list the TV: browsers offer that only to pages that come over
   `https`. A link has to be copied and put into the page.
-- If a grown-up's browser or photos stayed open behind a child's home screen, what a phone sends there can be
-  seen for a moment before the home screen puts it back, and heard after that.
 - Dragging was tried with Chromium on Linux only, not with Safari, Firefox, Windows or a Mac.
 - A phone does not see which app is open or what is playing.

@@ -52,6 +52,7 @@
  "Open a web address on the TV": "टीवी पर कोई वेब पता खोलें",
  "Open": "खोलें",
  "The TV is opening it.": "टीवी इसे खोल रहा है।",
+ "The TV does not open this while a child has it.": "जब तक टीवी बच्चे के पास है, वह इसे नहीं खोलता।",
  "That is not a web address.": "यह वेब पता नहीं है।",
  "They go straight to the TV, over your own network. Photos and videos land in a folder called “From phones”, anything else in Downloads.": "ये आपके अपने नेटवर्क से सीधे टीवी पर जाती हैं। फ़ोटो और वीडियो “From phones” नाम के फ़ोल्डर में जाते हैं, बाकी सब डाउनलोड में।",
  "Remote": "रिमोट",

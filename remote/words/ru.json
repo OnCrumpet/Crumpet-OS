@@ -52,6 +52,7 @@
  "Open a web address on the TV": "Открыть веб-адрес на телевизоре",
  "Open": "Открыть",
  "The TV is opening it.": "Телевизор открывает его.",
+ "The TV does not open this while a child has it.": "Телевизор не открывает это, пока он у ребёнка.",
  "That is not a web address.": "Это не веб-адрес.",
  "They go straight to the TV, over your own network. Photos and videos land in a folder called “From phones”, anything else in Downloads.": "Они идут прямо на телевизор по вашей собственной сети. Фото и видео попадают в папку «From phones», всё остальное в «Загрузки».",
  "Remote": "Пульт",

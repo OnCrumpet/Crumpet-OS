@@ -52,6 +52,7 @@
  "Open a web address on the TV": "TV에서 웹 주소 열기",
  "Open": "열기",
  "The TV is opening it.": "TV에서 여는 중입니다.",
+ "The TV does not open this while a child has it.": "아이가 쓰는 동안에는 TV에서 이것을 열지 않습니다.",
  "That is not a web address.": "웹 주소가 아닙니다.",
  "They go straight to the TV, over your own network. Photos and videos land in a folder called “From phones”, anything else in Downloads.": "내 네트워크를 통해 TV로 바로 전송됩니다. 사진과 동영상은 “From phones” 폴더에, 나머지는 다운로드에 저장됩니다.",
  "Remote": "리모컨",
