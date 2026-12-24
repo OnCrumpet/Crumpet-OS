@@ -22,6 +22,8 @@ public:
     /// The sites that the download comes from.
     QString from(const QString &language) const { return m_sites.value(language).join(QStringLiteral(", ")); }
     bool here(const QString &language) const;
+    /// It is the one that the list means now. Until that is here, an older one goes on speaking.
+    bool current(const QString &language) const;
     bool wanted(const QString &language) const;
     /// Gets it, now or as soon as that works, or takes it away again.
     void want(const QString &language, bool wanted);
@@ -56,9 +58,9 @@ private:
     void stop();
     QString kept(const QString &language) const { return m_kept + u'/' + language; }
     const QString m_folder, m_kept;
-    QHash<QString, qint64> m_sizes, m_voices;
+    QHash<QString, qint64> m_sizes;
     QHash<QString, QStringList> m_sites;
-    /// The lines of the list for one language. The same ones lie beside a voice that was fetched.
+    /// The lines of the list for one language. Those that a voice was fetched by lie beside it.
     QHash<QString, QByteArray> m_lists;
     QSettings m_settings;
     QString m_fetching, m_then, m_failed, m_running;

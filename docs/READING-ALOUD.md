@@ -65,14 +65,16 @@ which sees the device's internet address as any website does. For Japanese and C
 comes from PyPI. `voice/voices` has the addresses and sums, and `voice/get` fetches, checks and puts them
 in `~/.local/share/crumpet-voices`. If the internet goes, it goes on later. If the file is gone or
 another one, or there is no room, it says so and leaves nothing behind. Turning the voice off erases it.
-When a newer system lists another voice for the language, it fetches that one.
+When a newer system lists another voice for the language, it fetches that one, and the older one goes on
+until it is there.
 
 The program is Piper 1.9.0 (GPL-3.0-or-later), made in `voice/` and used unchanged, as a program of its
 own. Its own copies of espeak-ng and Open JTalk are part of it, so Arch's updates do not reach them:
 `voice/sources` has to follow their repairs. With what it needs it adds 15 MB to the TV edition. It stays
 running while it is used, and starts to speak about a tenth of a second after a press on a desktop
 processor of 2018. If it stops, or takes more than 15 seconds for one piece, the voice built in says the
-rest, and everything for a minute. A long text is said in pieces of 200 letters, so that a press is never
+rest, and everything for a minute. Signs between a long run of single letters are left out. A
+long text is said in pieces of 200 letters, so that a press is never
 kept waiting for long, and of one line no more than 1000 letters are said. It leaves out a sign that
 stands alone, such as a key of the keyboard, so the voice built in says that. In Japanese it is given the
 name of the sign instead.

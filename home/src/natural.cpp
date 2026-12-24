@@ -26,8 +26,6 @@ Natural::Natural(const QString &folder, const QString &kept, QObject *parent)
             const QString language = QString::fromUtf8(parts[0]), site = QUrl(QString::fromUtf8(parts[4])).host();
             m_sizes[language] += parts[2].toLongLong();
             m_lists[language] += line + '\n';
-            if (parts[1] == "voice.onnx")
-                m_voices[language] = parts[2].toLongLong();
             if (!m_sites[language].contains(site))
                 m_sites[language] << site;
         }
@@ -37,7 +35,7 @@ Natural::Natural(const QString &folder, const QString &kept, QObject *parent)
         const QString language = m_fetching;
         goOn(language);
         // Someone else got it meanwhile, such as the setup's own download.
-        if (here(language)) {
+        if (current(language)) {
             Q_EMIT arrived(language);
             Q_EMIT changed();
         }
@@ -50,6 +48,8 @@ Natural::Natural(const QString &folder, const QString &kept, QObject *parent)
         const QString language = m_fetching;
         if (status == QProcess::NormalExit && code == 0) {
             Q_EMIT arrived(language);
+        } else if (status == QProcess::NormalExit && code == 2 && here(language)) {
+            // The older one stays, and the next start asks again.
         } else if (status == QProcess::NormalExit && code == 2) {
             m_failed = language;
             m_settings.remove("natural/" + language);
@@ -86,7 +86,8 @@ Natural::Natural(const QString &folder, const QString &kept, QObject *parent)
     connect(&m_speaker, &QProcess::finished, this, [this] {
         // Someone who sees nothing must not be left in silence.
         QStringList left = m_lines;
-        if (m_waiting && !m_stale)
+        const bool stale = m_waiting && m_stale;
+        if (m_waiting && !stale)
             left.prepend(m_asked);
         const QString language = m_running;
         m_running.clear();
@@ -99,7 +100,9 @@ Natural::Natural(const QString &folder, const QString &kept, QObject *parent)
         m_leftLanguage = language;
         if (m_left.isEmpty())
             Q_EMIT broke({}, language);
-        play();
+        // The end of what was silenced is not the end of anything.
+        if (!stale || !m_left.isEmpty())
+            play();
     });
     connect(&m_speaker, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart)
@@ -126,12 +129,28 @@ Natural::~Natural()
     }
 }
 
+static QByteArray listOf(const QString &folder)
+{
+    QFile list(folder + u"/list"_s);
+    return list.open(QIODevice::ReadOnly) ? list.readAll() : QByteArray();
+}
+
 bool Natural::here(const QString &language) const
 {
-    // Of another voice than the list has now, or not whole, it is not the one that is meant.
-    QFile list(kept(language) + u"/list"_s);
-    return size(language) && list.open(QIODevice::ReadOnly) && list.readAll() == m_lists.value(language)
-        && QFileInfo(kept(language) + u"/voice.onnx"_s).size() == m_voices.value(language);
+    if (!size(language))
+        return false;
+    // After a power cut there may be a file with nothing in it.
+    for (const QByteArray &line : listOf(kept(language)).split('\n')) {
+        const QList<QByteArray> parts = line.split(' ');
+        if (parts.value(1) == "voice.onnx")
+            return QFileInfo(kept(language) + u"/voice.onnx"_s).size() == parts.value(2).toLongLong();
+    }
+    return false;
+}
+
+bool Natural::current(const QString &language) const
+{
+    return here(language) && listOf(kept(language)) == m_lists.value(language);
 }
 
 bool Natural::wanted(const QString &language) const
@@ -164,7 +183,7 @@ void Natural::want(const QString &language, bool wanted)
 
 void Natural::goOn(const QString &language)
 {
-    if (!size(language) || !wanted(language) || here(language))
+    if (!size(language) || !wanted(language) || current(language))
         return;
     if (m_get.state() != QProcess::NotRunning) {
         if (m_fetching != language)

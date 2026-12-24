@@ -2,7 +2,6 @@
 #include <QDebug>
 #include <QHash>
 #include <QLocale>
-#include <QRegularExpression>
 #include <QStandardPaths>
 
 using namespace Qt::StringLiterals;
@@ -89,11 +88,13 @@ bool Aloud::weak() const
     return !naturalHere() && all.contains(m_language.left(2));
 }
 
-/// Whether a line is only a sign, such as a key of the keyboard. Reader.qml puts a full stop after everything.
+/// What a line without a letter or number is called: its first sign. It can be a key of the keyboard.
 static QString signOf(const QString &line)
 {
-    const QString sign = line.size() == 2 && line.endsWith(u'.') ? line.first(1) : line;
-    return sign.size() == 1 && !sign[0].isLetterOrNumber() && !sign[0].isSpace() ? sign : QString();
+    const QList<uint> all = line.trimmed().toUcs4();
+    if (all.isEmpty() || std::any_of(all.begin(), all.end(), [](char32_t one) { return QChar::isLetterOrNumber(one); }))
+        return {};
+    return QString(QChar::fromUcs4(all[0]));
 }
 
 /// The natural voice leaves out a sign that stands alone, and the built-in one cannot help in Japanese.
@@ -184,17 +185,48 @@ QString Aloud::marked(const QString &text)
     return lines.join(u'\n');
 }
 
+/// What a voice takes for a letter, or for a part of one.
+static bool isLetter(char32_t one)
+{
+    const QChar::Category kind = QChar::category(one);
+    return QChar::isLetter(one) || QChar::isMark(one) || kind == QChar::Number_Letter || (kind == QChar::Symbol_Other && QChar::decompositionTag(one) != QChar::NoDecomposition);
+}
+
 QString Aloud::tidy(const QString &text)
 {
-    static const QRegularExpression dotted(u"(?:[^\\s.。．｡۔।]{1,4}[^\\S\\n]*[.。．｡۔।][^\\S\\n]*){8,}"_s), dots(u"[.。．｡۔।]"_s), same(u"(\\p{L})\\1{4,}"_s);
-    QString tidied = text, some;
-    tidied.replace(same, u"\\1\\1\\1\\1"_s);
-    qsizetype last = 0;
-    for (const QRegularExpressionMatch &one : dotted.globalMatch(tidied)) {
-        some += QStringView(tidied).mid(last, one.capturedStart() - last) + one.captured().replace(dots, u" "_s);
-        last = one.capturedEnd();
+    constexpr qsizetype listens = 1000, most = 7, alike = 4;
+    // Words, and what is between them: in a run of single letters that is nothing but spaces.
+    struct Part { QString text; bool word; int letters; };
+    QList<Part> parts;
+    for (const QString &line : text.split(u'\n')) {
+        if (!parts.isEmpty())
+            parts.append({u"\n"_s, false, 0});
+        char32_t last = 0;
+        int same = 0;
+        for (char32_t one : line.left(listens).toUcs4()) {
+            const bool letter = isLetter(one), word = letter || QChar::isDigit(one);
+            same = one == last ? same + 1 : 1;
+            last = one;
+            if (letter && same > alike)
+                continue;
+            if (parts.isEmpty() || parts.last().word != word)
+                parts.append({{}, word, 0});
+            parts.last().text += QChar::fromUcs4(one);
+            // A mark goes with its letter. A number is never one of a run.
+            parts.last().letters += !letter ? 100 : QChar::isMark(one) && parts.last().letters ? 0 : 1;
+        }
     }
-    return some + QStringView(tidied).mid(last);
+    QString all;
+    for (qsizetype at = 0; at < parts.size();) {
+        qsizetype end = at, singles = 0;
+        for (; end < parts.size() && (!parts[end].word || parts[end].letters == 1); ++end)
+            singles += parts[end].word;
+        for (; at < end; ++at)
+            all += parts[at].word || singles <= most ? parts[at].text : parts[at].text.contains(u'\n') ? u"\n"_s : u" "_s;
+        if (at < parts.size())
+            all += parts[at++].text;
+    }
+    return all;
 }
 
 QString Aloud::voice(const QString &language)

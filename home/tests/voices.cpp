@@ -7,6 +7,8 @@
 #include <QTest>
 #include <signal.h>
 
+using namespace Qt::StringLiterals;
+
 class VoicesTest : public QObject
 {
     Q_OBJECT
@@ -146,8 +148,28 @@ done
         write("data/voices/de/voice.onnx");
         QVERIFY(!natural.here("de"));
         bring("de");
-        write("data/voices/de/list", "de voice.onnx 2 other https://example.org/a\n");
+        write("data/voices/de/list");
         QVERIFY(!natural.here("de"));
+    }
+    void anOlderVoiceGoesOnUntilTheNewOneIsHere()
+    {
+        const QByteArray older = "de voice.onnx 4 other https://example.org/a\n";
+        write("data/voices/de/list", older);
+        write("data/voices/de/voice.onnx", "old\n");
+        QSettings("crumpet-home", "settings").setValue("natural/de", true);
+        write("refused");
+        Natural natural(m_at->path(), kept());
+        QSignalSpy arrived(&natural, &Natural::arrived);
+        QVERIFY(natural.here("de") && !natural.current("de"));
+        natural.goOn("de");
+        QTRY_VERIFY(!read("asked").isEmpty() && !natural.fetching("de"));
+        QVERIFY(natural.here("de") && natural.wanted("de") && !natural.failed("de"));
+        remove("refused");
+        remove("data/voices/de/voice.onnx"); remove("data/voices/de/list");
+        QVERIFY(QDir(kept()).rmdir("de"));
+        natural.goOn("de");
+        QTRY_COMPARE(arrived.size(), 1);
+        QVERIFY(natural.current("de"));
     }
 
     void itSaysOneLineAfterTheOther()
@@ -207,6 +229,17 @@ done
         natural.say("After.", "de");
         QTRY_COMPARE(said.size(), 1);
         QCOMPARE(read("played"), "After.\n");
+    }
+    void norIsItsEndHeardWhenTheProgramStops()
+    {
+        bring("de");
+        Natural natural(m_at->path(), kept());
+        QSignalSpy broke(&natural, &Natural::broke), said(&natural, &Natural::said);
+        natural.patience = 25;
+        natural.say("hang.", "de");
+        QVERIFY(natural.hush());
+        QTRY_COMPARE(broke.size(), 1);
+        QCOMPARE(said.size(), 0);
     }
     void whatItCannotSayIsHandedOn_data()
     {
@@ -334,19 +367,46 @@ done
         aloud.say("The password.\n-.", "de");
         QTRY_COMPARE(said.size(), 1);
         QVERIFY(read("small").contains("tts:char"));
+        aloud.say("?!..", "de");
+        QTRY_COMPARE(said.size(), 2);
+        QVERIFY(read("small").contains(">?<"));
+        said.takeLast();
         aloud.say("-.\na.", "ja");
         QTRY_COMPARE(said.size(), 2);
         QCOMPARE(read("given"), "ハイフン。\na.\n");
     }
+    /// The most single letters in a row with a full stop between two of them.
+    static int run(const QString &text)
+    {
+        int most = 0, now = 0, word = 0;
+        bool stop = false;
+        for (char32_t one : text.toUcs4()) {
+            if (QChar::isLetterOrNumber(one) || QChar::isMark(one)) {
+                if (!word)
+                    now = stop ? now + 1 : 0;
+                stop = false;
+                if (++word > 1)
+                    now = 0;
+                most = qMax(most, now);
+            } else {
+                word = 0;
+                stop = stop || QString(u".。．｡۔।"_s).contains(QChar::fromUcs4(one));
+            }
+        }
+        return most;
+    }
     void runsOfLettersAreShortened()
     {
-        for (const QString same : {"Tom & Jerry.", "e.g. the U.S.A. and www.example.org.", "1.2.3.4", "a.\nb.\nc.\nd.\ne.\nf.\ng.\nh.\ni.\nj.", "1000000000", "Ooooh"})
+        for (const QString same : {"Tom & Jerry.", "e.g. the U.S.A. and www.example.org.", "1.2.3.4", "a.\nb.\nc.", "1000000000", "Ooooh", "Wi-Fi 6E: 5.2 GHz?!", "A1. B2. C3. D4. E5. F6. G7. H8. I9."})
             QCOMPARE(Aloud::tidy(same), same);
         QCOMPARE(Aloud::tidy("Aaaaaaaah"), "Aaaaah");
-        for (const QString letter : {"A.", "а.", "न.", "あ。", "A . ", "é.", "A\u200b."}) {
-            const QString tidied = Aloud::tidy("One. " + letter.repeated(100) + " two.");
-            QVERIFY2(tidied.count('.') + tidied.count(u'。') <= 3, qPrintable(tidied));
-        }
+        QCOMPARE(Aloud::tidy(QString("A.").repeated(9) + " Yes. No."), "A A A A A A A A A Yes. No.");
+        QCOMPARE(Aloud::tidy(QString("ab").repeated(2000)).size(), 1000);
+        for (const QString letter : {"A", "а", "न", "あ", "e\u0301", "\U0001D400", "Ⓐ", "ⅷ"})
+            for (const QString between : {".", " . ", "\n.", "\u200b.", "\u00ad\u00ad.", "_____.", ".!!!!!", ".،", "。", "\u0001."}) {
+                const QString tidied = Aloud::tidy("One. " + (letter + between).repeated(20000) + " two.");
+                QVERIFY2(run(tidied) <= 8, qPrintable(tidied.left(200)));
+            }
         bring("de");
         Aloud aloud(nullptr, m_at->path(), kept());
         QSignalSpy said(&aloud, &Aloud::said);
