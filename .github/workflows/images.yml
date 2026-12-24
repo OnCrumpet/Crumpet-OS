@@ -117,7 +117,10 @@ jobs:
   # changing the repository's settings. A new job goes in "needs".
   ready:
     name: ready to merge
-    if: always()
+    # Also after a failure, because GitHub takes a job that was left out for one that passed. Not in
+    # a pull request's build that a newer push replaced: that would hold up the new one until there
+    # is a machine for this. The queue builds everything again in any case.
+    if: always() && !(cancelled() && github.event_name == 'pull_request')
     needs: [editions, release, image, phone-arm]
     runs-on: ubuntu-24.04
     steps:
