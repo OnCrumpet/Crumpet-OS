@@ -62,6 +62,7 @@ private:
         QString title, titleBefore;
         QElapsedTimer renamed; // when it got its title
         QString from{}; // The window of another app that led to it, as Photos leads to Phone as remote.
+        QElapsedTimer since{}; // when the window came
     };
     void added(KWayland::Client::PlasmaWindow *window);
     void removed(const QString &id);

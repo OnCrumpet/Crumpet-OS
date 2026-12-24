@@ -92,7 +92,8 @@ void Windows::added(PlasmaWindow *window)
         refuse(id);
         update();
     };
-    m_all.prepend({window, id, {}, 0, window->pid(), false, {}, false, window->title(), {}, {}, {}});
+    m_all.prepend({window, id, {}, 0, window->pid(), false, {}, false, window->title(), {}, {}, {}, {}});
+    m_all.first().since.start();
     connect(window, &PlasmaWindow::appIdChanged, this, meet);
     connect(window, &PlasmaWindow::titleChanged, this, [this, window, id] {
         if (Open *open = find(id); open && open->title != window->title()) {
@@ -200,10 +201,10 @@ void Windows::activated()
         if (wasLeft(*open)) {
             if (front == m_going) {
                 m_apps->forgiveLeft();
-            } else if (const Open *before = find(m_front); m_front.isEmpty() || (!open->used && before && before->window)) {
-                // Back to the home screen, or to what was opened instead. An app that was in use
-                // before may be led to from there.
-                if (before)
+            } else if (const Open *before = find(m_front); m_front.isEmpty() || (!open->used && (!before || (open->pid != before->pid && open->since.elapsed() < 5000)))) {
+                // Back to the home screen, or to what was opened instead. Over that only while it is
+                // new: later, something there led to it. Without `before` the front one just closed.
+                if (before && before->window)
                     before->window->requestActivate();
                 else
                     goHome();
