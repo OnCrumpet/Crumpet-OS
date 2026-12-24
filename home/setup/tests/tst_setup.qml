@@ -188,6 +188,16 @@ Item {
             send(Qt.Key_Return)
             compare(window.page, "devices")
         }
+        function test_aQuestionThatIsTakenBack() {
+            window.open("devices")
+            bluetooth.asks("same", "A phone", "123456")
+            hears()
+            bluetooth.asks("", "", "")
+            verify(!window.question)
+            // The press was for the question.
+            send(Qt.Key_Return)
+            compare(window.page, "devices")
+        }
         function test_theLongListIsReadFirst() {
             window.open("country")
             hears()
@@ -230,7 +240,11 @@ Item {
             verify(window.deaf)
             compare(window.page, "protection")
             setup.couldNotProtect("no")
-            verify(!window.deaf && window.trouble !== "")
+            // Which is read first.
+            verify(!window.answering && window.trouble !== "")
+            send(Qt.Key_Return)
+            compare(setup.answers.length, 1)
+            hears()
             send(Qt.Key_Return)
             compare(setup.answers.length, 2)
         }

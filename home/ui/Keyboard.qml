@@ -39,11 +39,15 @@ FocusScope {
     }
     readonly property var spokenTitle: title
     /// Also while a password can be seen: who is near may not see the screen, but would hear it.
-    readonly property var spokenState: !text ? "" : secret ? qsTr("%1 typed").arg(text.length) : text
+    readonly property var spokenState: [!text ? "" : secret ? qsTr("%1 typed").arg(text.length) : text, early ? atLeast : ""]
+    readonly property string atLeast: (pad ? qsTr("At least %1 digits") : qsTr("At least %1 characters")).arg(least)
+    /// Done was pressed too early. It is on the screen anyway, but has to be said.
+    property bool early: false
+    onTextChanged: early = false
     function ask(what) {
         title = what.title; secret = !!what.secret; pad = !!what.pad; least = what.least || 0; done = what.done
         no = what.no || null; topic = what.topic || ""; finishes = what.finish || qsTr("Join")
-        text = ""; seen = false; upper = capital = !!what.capital; marks = false
+        text = ""; seen = early = false; upper = capital = !!what.capital; marks = false
         // The 5 in the middle, or the first letter or digit.
         row = pad ? 1 : what.digits ? 0 : 1; column = pad ? 1 : 0
         visible = true
@@ -68,7 +72,8 @@ FocusScope {
         row = next; column = best
     }
     function finish() {
-        if (text.length < least) return
+        early = text.length < least
+        if (early) return
         const typed = text, then = done
         hide()
         then(typed)
@@ -165,7 +170,7 @@ FocusScope {
             font.pixelSize: 25 * Look.u
             // Always there, so that nothing moves once enough is typed.
             opacity: board.least > 1 && board.text.length < board.least ? 1 : 0
-            text: (board.pad ? qsTr("At least %1 digits") : qsTr("At least %1 characters")).arg(board.least)
+            text: board.atLeast
         }
     }
 }

@@ -216,7 +216,7 @@ Window {
             window.connection = now
         }
     }
-    Connections { target: setup; function onIsProtected() { window.answering = false; window.go(1) } function onCouldNotProtect(why) { window.answering = false; onCouldNot(why) } function onCouldNot(why) { window.trouble = qsTr("This could not be saved: %1").arg(why) } }
+    Connections { target: setup; function onIsProtected() { window.answering = false; window.go(1) } function onCouldNotProtect(why) { window.answering = false; turned.restart(); onCouldNot(why) } function onCouldNot(why) { window.trouble = qsTr("This could not be saved: %1").arg(why) } }
     Connections {
         target: bluetooth
         function onAsks(kind, name, code) {

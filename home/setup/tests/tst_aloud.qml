@@ -151,6 +151,19 @@ Item {
             top.Window.window.requestActivate()
             tryVerify(() => top.Window.window.active)
         }
+        function test_doneTooEarlyIsSaid() {
+            board.ask({ title: "PIN", secret: true, pad: true, least: 4, done: () => {} })
+            aloud.heard = []
+            aloud.on = true
+            tryVerify(() => aloud.heard.length === 1)
+            keyClick(Qt.Key_1)
+            tryVerify(() => aloud.heard.length === 2)
+            keyClick(Qt.Key_Return)
+            tryVerify(() => aloud.heard.length === 3)
+            compare(aloud.heard[2], "en: At least 4 digits.")
+            aloud.on = false
+            board.hide()
+        }
         function test_notesWaitForTheirTurn() {
             line.forceActiveFocus()
             line.spoken = ["Volume"]
