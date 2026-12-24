@@ -20,6 +20,7 @@ class Server : public QObject
     Q_PROPERTY(QString link READ link NOTIFY changed)             ///< both, for the picture to scan
     Q_PROPERTY(QStringList here READ here NOTIFY changed)         ///< the phones that are connected
     Q_PROPERTY(bool blocked READ isBlocked NOTIFY changed)        ///< another program has the port
+    Q_PROPERTY(bool offline READ isOffline NOTIFY changed)        ///< it looked, and there is no network
     Q_PROPERTY(bool showing READ isShowing WRITE setShowing NOTIFY changed)
 public:
     Server(const QString &page, const QString &words, Phones *phones, Hands *hands, QObject *parent = nullptr);
@@ -39,6 +40,8 @@ public:
     /// Connected, and did not ask for anything yet.
     int knocking() const { return m_waiting.size(); }
     bool isBlocked() const { return m_blocked; }
+    /// Before the page is in front nobody has looked yet, which is not the same.
+    bool isOffline() const { return m_showing && decide::best(m_nets).isNull(); }
     bool isShowing() const { return m_showing; }
     /// Someone is looking at the code, or is not any more: then it stops working.
     void setShowing(bool showing);
