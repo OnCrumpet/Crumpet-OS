@@ -7,7 +7,7 @@ change under review would have them.
 | The change touches | Who looks at it |
 |---|---|
 | **Risky parts**, listed below, or their tests | A security and a testing reviewer, then a checker |
-| Anything else that is not in the last row. Also the rules (`CLAUDE.md`, `REVIEW.md`, this file), and documents that name a new known gap or deliberate choice | One reviewer |
+| Anything else that is not in the last row. Also the rules (`CLAUDE.md`, `REVIEW.md`, this file), and documents that name a known gap or deliberate choice that is new or wider | One reviewer |
 | Only documents ending in `.md`, pictures, or translations | Nobody has to |
 
 When two rows fit, the upper one counts. Risky parts are:
@@ -19,8 +19,8 @@ When two rows fit, the upper one counts. Risky parts are:
 - permissions: polkit, PAM, sudo, setuid files, udev rules, users and groups, sockets, and services that
   run as administrator
 - signing, keys, checksums, and where programs in the image are downloaded from
-- `release.yml`, `updates.yml` and the scripts that only they use, and the rights, secrets and rules
-  on GitHub, `merge-queue.json` included
+- `release.yml`, `updates.yml`, `ci/release.sh`, `ci/updates.sh`, `.github/actions/image`, and the
+  rights, secrets and rules on GitHub, `merge-queue.json` included
 
 Pull requests that build on each other can share the one reviewer's look: on the last of them, before
 any of them goes in, and from the start of the first. Risky ones are looked at one by one.

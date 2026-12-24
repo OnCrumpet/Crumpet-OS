@@ -17,7 +17,8 @@ person or for whoever maintains the code. Fewer, certain findings beat many doub
 
 Leave out taste, what the checks on GitHub already find, and what the documents name as a known gap
 or a deliberate choice. That counts only as those documents stand on `main`: a change can't excuse
-its own fault by describing it.
+its own fault by describing it. A gap or choice that is new or wider in this change is a finding
+itself, when what it excuses is important.
 
 ## Always check
 
