@@ -154,9 +154,12 @@ update again; is "  and works with it" "$? $(files) $(count pin)" "0 1.1 1 1"
 
 mkdir -p /var/lib/crumpet-os/protection; touch /var/lib/crumpet-os/protection/switched-off
 device 1 2+0-2; is "a PIN that was switched off is told first" "$(status news.kind)" pin_off
-update seen "$(status news.id)"; is "  once" "$(status news)" null
-touch -d "4 days ago" /var/lib/crumpet-os/protection/switched-off
-is "  and not for ever" "$(status news.kind)" failed
+update seen "$(status news.id)"; is "  once, and then what else there is" "$(status news.kind) $(status news_after)" "failed null"
+touch -d "40 days ago" /var/lib/crumpet-os/protection/switched-off
+is "  also when the device was off for weeks" "$(status news.kind)" pin_off
+echo ask > /var/lib/crumpet-os/protection/mode; is "  and not when there is a new one" "$(status news.kind)" failed
+rm /var/lib/crumpet-os/protection/mode
+device 1; start_file 1.1+0-0 "PRETTY_NAME=\"Crumpet OS 1 with your changes\""; is "changes from before they said so are known too" "$(status left_changed)" true
 rm /var/lib/crumpet-os/protection/switched-off
 
 echo "why it failed" > /run/crumpet-os/error; status news > /dev/null

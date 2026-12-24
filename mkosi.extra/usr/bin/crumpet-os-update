@@ -51,7 +51,8 @@ show() {
   start crumpet-os-status.service || fail
   local busy=false; busy && busy=true
   jq -c --argjson busy $busy "$@" --rawfile seen <(cat "$seen" 2>/dev/null) \
-    'if .news and (.news.id | IN($seen | splits("\n"))) then .news = null end | . + {busy: $busy} + ($ARGS.named | del(.seen))' "$run/status"
+    'def unread: if . and (.id | IN($seen | splits("\n"))) then null end;
+    .news = ((.news | unread) // (.news_after | unread)) | del(.news_after) | . + {busy: $busy} + ($ARGS.named | del(.seen))' "$run/status"
 }
 
 case "${1:-} ${2:-}" in

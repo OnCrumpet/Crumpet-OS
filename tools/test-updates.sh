@@ -403,8 +403,9 @@ t_pin() { # What asks for a PIN when the person chose that, and what never does.
   protect 1379 lock-screen choose ask; protect 1379 lock-screen check | grep -q . && bad "the lock screen's PIN does not work" || ok "the lock screen has its own"
   protect 2580 lock-screen check | grep -q "not the PIN" && ok "and takes no other" || bad "it took the other PIN"
   for _ in $(seq 6); do protect 0000 lock-screen check; done | grep -q "Try again in" && ok "guessing takes ever longer" || bad "guessing is free"
-  local now; now=$(sh "date '+%F %T'")
+  local now _; now=$(sh "date '+%F %T'")
   person timedatectl set-ntp false; person timedatectl set-time 2031-01-01
+  [ "$(sh "date +%Y")" = 2031 ] && ok "the clock is years ahead" || bad "the clock could not be set"
   protect 0000 lock-screen check | grep -q "Try again in" && ok "the wait stays as it is" || bad "the wait changed"
   person "timedatectl set-time '$now'"; sleep 31
   protect 1379 lock-screen check | grep -q . && bad "the right PIN does not work after the wait" || ok "after the wait the right one works"
@@ -467,12 +468,15 @@ t_repair() { # What someone sees who has no second computer, and that a few keys
 
   say "  the PIN is forgotten"
   protect 2580 choose ask; chosen '"ask"' "a PIN is asked"
-  sh "systemctl set-environment CRUMPET_FORGOT_WAIT=20; systemctl start --no-block crumpet-os-repair"
+  sh "systemctl set-environment CRUMPET_FORGOT_WAIT=90; systemctl start --no-block crumpet-os-repair"
   # The last four are to erase, the details, turning off and the language.
-  repair_shows "when asked for"; chooses down down down down down down down down down down up up up up; chooses down
-  local mode; mode=$(sh "cat /var/lib/crumpet-os/protection/mode")
+  repair_shows "when asked for"
+  [ "$(sh "timeout 5 systemd-run --quiet --user -M crumpet@ --wait touch /home/crumpet/ran; test -e /home/crumpet/ran || echo none")" = none ] && ok "no program of the person runs meanwhile" || bad "programs of the person run meanwhile"
+  chooses down down down down down down down down down down up up up up; chooses down
+  local mode _; mode=$(sh "cat /var/lib/crumpet-os/protection/mode")
   [ "$mode" = ask ] && ok "the PIN is there until the wait is over" || bad "the PIN is $mode before the wait is over"
-  sleep 25; [ "$(sh "cat /var/lib/crumpet-os/protection/mode")" = open ] && ok "it is switched off after it" || bad "it is still there after it"
+  for _ in $(seq 60); do sleep 3; mode=$(sh "cat /var/lib/crumpet-os/protection/mode"); [ "$mode" = open ] && break; done
+  [ "$mode" = open ] && ok "it is switched off after it" || bad "it is still there after it"
   chooses; vm key ret; gone "after that"; is news.kind pin_off
   [ "$(sh "cat /home/crumpet/file")" = kept ] && ok "files kept" || bad "files lost"
 
