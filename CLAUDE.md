@@ -23,7 +23,8 @@ out of each other's way. What the system is and how it is built is in [README.md
 
 Do not build a pull request on top of another one that is still open, unless it cannot work
 without it. Then say so in its first line, keep it a draft, and once the first is merged, point it
-at `main` and merge `main` into it.
+at `main` and merge `main` into it. For the same reason use the method "merge", never "squash":
+squashing gives the branches built on yours conflicts that are not real.
 
 ## Files that everyone touches
 

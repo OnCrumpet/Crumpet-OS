@@ -1,0 +1,11 @@
+[Unit]
+Description=See Whether the Home Screen Comes Up
+RequiresMountsFor=/var/lib/crumpet-os
+After=sddm.service
+
+[Service]
+Type=exec
+ExecStart=/usr/lib/crumpet-os/starts watch
+
+[Install]
+WantedBy=graphical.target

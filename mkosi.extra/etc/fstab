@@ -1,1 +1,3 @@
-LABEL=crumpet-data /var btrfs defaults,x-systemd.after=systemd-repart.service 0 2
+# By the name of the partition, not of what is in it: that one is gone when it is damaged, and the start
+# would wait for it for a minute and a half instead of going on to the repair screen.
+PARTLABEL=crumpet-data /var btrfs defaults,x-systemd.after=systemd-repart.service 0 2
