@@ -188,7 +188,9 @@ void Device::readSystem()
         m_news = status[u"news"_s].toObject().toVariantMap();
         m_automatic = status[u"automatic"_s].toString();
         m_heldBack = status[u"held_back"_s].toObject()[u"version"_s].toString();
-        m_added = status[u"packages"_s].toVariant().toStringList();
+        m_added = status[u"held_back"_s].toObject()[u"packages"_s].toVariant().toStringList();
+        if (m_added.isEmpty())
+            m_added = status[u"packages"_s].toVariant().toStringList();
         const auto looked = status[u"looked"_s].toInteger();
         const auto when = QDateTime::fromSecsSinceEpoch(looked, QTimeZone(zone().toUtf8()));
         m_looked = looked ? tr("Last looked on %1, %2").arg(QLocale().toString(when.date(), u"d MMMM"_s), when.toString(halfDays() ? u"h:mm AP"_s : u"HH:mm"_s)) : QString();

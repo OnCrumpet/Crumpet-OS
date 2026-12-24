@@ -87,9 +87,11 @@ forget_before() {
 # The one thing that is worth telling whoever is at the device, or nothing. Every screen shows these
 # words, or its own for the same "kind" in another language.
 news() {
-  local kind version title text added=${packages[*]}
-  added=${added// /, }
+  local kind version title text added
   if [ "$held" != null ]; then
+    # Those at fault, where that is known, or else all that were added.
+    added=$(jq -r '(.packages // []) | join(", ")' <<< "$held")
+    [ -n "$added" ] || { added=${packages[*]}; added=${added// /, }; }
     kind=held_back version=$(jq -r .version <<< "$held")
     title="What you added holds back an update"
     text="Version $version does not go together with ${added:-the changes to this system}. Until that is taken away, this device gets no fixes."

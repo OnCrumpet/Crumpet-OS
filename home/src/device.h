@@ -32,7 +32,8 @@ class Device : public QObject
     Q_PROPERTY(QString automatic MEMBER m_automatic WRITE setAutomatic NOTIFY systemChanged)
     /// When the server was last asked, in words, or empty.
     Q_PROPERTY(QString looked MEMBER m_looked NOTIFY systemChanged)
-    /// The packages that were added, and the update that does not go together with them, or empty.
+    /// An update that does not go together with what was added, or empty, and the packages at fault:
+    /// all that were added, where the system does not know which.
     Q_PROPERTY(QStringList added MEMBER m_added NOTIFY systemChanged)
     Q_PROPERTY(QString heldBack MEMBER m_heldBack NOTIFY systemChanged)
     Q_PROPERTY(QVariantList modes MEMBER m_modes NOTIFY pictureChanged)
