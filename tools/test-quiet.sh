@@ -120,5 +120,8 @@ is "a package holds an update back" "$(status news.text)" \
   "Version 2 does not go together with htop, sl. Until that is taken away, this device gets no fixes."
 update seen held_back-2; is "  once read, it stays in the status" "$(status news) $(status held_back.version)" "null 2"
 
+echo "why it failed" > /run/crumpet-os/error; status news > /dev/null
+is "asking for the status leaves an error for whoever waits for it" "$(cat /run/crumpet-os/error 2>/dev/null)" "why it failed"
+
 [ $failed = 0 ] && echo "All as it should be." || echo "Something failed."
 exit $failed

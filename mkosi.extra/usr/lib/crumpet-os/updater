@@ -384,9 +384,12 @@ case ${1:-} in
     exec 9> "$run/lock"
     flock -n 9 || fail "The system is already being changed." ;;
 esac
-rm -f "$run/error"
-# Whoever shows any of this looks at that file to know when to ask again.
-[ "${1:-}" = status ] || trap 'date +%s%N > "$run/changed"' EXIT
+# Whoever shows any of this looks at "changed" to know when to ask again. They ask at once, so
+# "status" leaves the error alone: whoever asked for the change may not have read it yet.
+if [ "${1:-}" != status ]; then
+  rm -f "$run/error"
+  trap 'date +%s%N > "$run/changed"' EXIT
+fi
 case ${1:-} in
   status | check | install | rollback | again | to_tested | erased) "$1" ;;
   change | automatic) "$1" "${2:-}" ;;
