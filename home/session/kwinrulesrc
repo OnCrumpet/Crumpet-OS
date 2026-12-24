@@ -1,0 +1,15 @@
+[General]
+count=1
+rules=called
+
+# When one app sends something to another that is open, such as a link from Market to Browser, KWin
+# leaves that one behind, and nothing seems to happen. These two ask for the front only when they were
+# called. Not for every app: one could then put itself over a film or a game. What a child may not
+# open still goes away again: windows.cpp.
+[called]
+Description=Crumpet's own apps come when they are called
+wmclass=^io[.]github[.]oncrumpet[.](browser|market)$
+wmclassmatch=3
+types=1
+fsplevel=0
+fsplevelrule=2
