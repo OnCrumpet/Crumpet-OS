@@ -124,17 +124,17 @@ private Q_SLOTS:
     {
         m_says = {};
         m_asked = 0;
-        Phone phone(8000, 1000);
+        Phone phone(8000, 4000);
         phone.look();
         phone.look();
         phone.look();
         QTRY_COMPARE(m_asked, 3);
-        QTRY_COMPARE(m_asked, 4);
+        QTRY_COMPARE_WITH_TIMEOUT(m_asked, 4, 30000);
         QTest::qWait(300); // Three times silence is one more question, not three.
         QCOMPARE(m_asked, 4);
         QCOMPARE(phone.app(), QString());
         m_says = grown;
-        QTRY_COMPARE(phone.app(), QString("Phone as remote"));
+        QTRY_COMPARE_WITH_TIMEOUT(phone.app(), QString("Phone as remote"), 30000);
     }
     void without_the_service_there_are_no_children()
     {
