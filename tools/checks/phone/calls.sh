@@ -60,6 +60,8 @@ check "the phone locks" wait_for 30 is_locked true
 touched() { bus call org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement org.kde.Solid.PowerManagement wakeup; }
 touched
 sleep $((4 * slower))
+touched # Half way, as the wallpaper takes its time.
+sleep $((4 * slower))
 echo "CHECK shot locked"; sleep 8
 screen_is() { as_user --pipe --wait --setenv=LC_ALL=C kscreen-doctor --dpms show 2>&1 | tee /dev/stderr | grep -q ": $1"; }
 check "the screen can be turned off" person kscreen-doctor --dpms off
