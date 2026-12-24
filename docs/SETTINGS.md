@@ -11,6 +11,7 @@ restart leave it alone. Erasing everything erases it too.
 | Time zone | `localtime` there | `timedatectl set-timezone`, or `org.freedesktop.timedate1` |
 | Name | `hostname` there | `hostnamectl set-hostname`, or `org.freedesktop.hostname1` |
 | Networks and their passwords | `/var/lib/NetworkManager/system-connections` | `nmcli`, or `org.freedesktop.NetworkManager` |
+| Printers, on the desk edition | `/var/lib/crumpet-os/settings/cups`, seen as `/etc/cups` | Plasma's settings, or `lpadmin` |
 
 Whoever is at the device may change these without a password
 (`polkit-1/rules.d/51-crumpet-settings.rules`). What belongs to one person, such as the colours of

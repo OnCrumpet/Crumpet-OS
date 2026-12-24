@@ -1,0 +1,35 @@
+# Sourced by what writes a version of the system by itself. Needs fail().
+#
+# find_spare: which system partition is not running (spare), and where the start files are (files).
+find_spare() {
+  local root=4f68bce3-e8cd-4db1-96e7-fbcaf984b709 # What systemd calls "root" on x86-64.
+  local here
+  here=$(findmnt -no SOURCE /)
+  disk=/dev/$(lsblk -no PKNAME "$here")
+  spare=$(lsblk -nrpo NAME,PARTTYPE "$disk" | awk -v here="$here" -v root=$root '$2 == root && $1 != here {print $1; exit}')
+  [ -b "$spare" ] || fail "There is no second system partition."
+  number=$(cat "/sys/class/block/${spare##*/}/partition")
+  files=$(bootctl -x)/EFI/Linux
+}
+
+name_spare() { sfdisk --no-reread --no-tell-kernel --quiet --part-label "$disk" "$number" "$1"; sync; }
+
+# The version there goes, its start file first, so that nothing half written can be started.
+empty_spare() {
+  local old
+  # Asked of the disk, as the kernel may still have a name from before.
+  old=$(sfdisk --part-label "$disk" "$number")
+  [[ $old != crumpet-os_* ]] || rm -f "$files/$old".efi "$files/$old"+*.efi
+  rm -f "$files/own.new"; sync
+  name_spare _empty
+}
+
+# start_spare VERSION FILE: what was written there is VERSION, and FILE starts it. It has two
+# tries, like any update.
+start_spare() {
+  sync
+  name_spare "crumpet-os_$1"
+  partx -u "$disk"; udevadm settle
+  cp "$2" "$files/own.new"; sync
+  mv "$files/own.new" "$files/crumpet-os_$1+2-0.efi"; sync
+}
