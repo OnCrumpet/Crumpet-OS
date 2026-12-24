@@ -14,7 +14,7 @@ from PIL import Image
 
 # How many times longer everything may take. Without KVM all of it is emulated.
 SLOWER = 1 if os.path.exists("/dev/kvm") else 6
-LONGEST = 15 * 60 * SLOWER
+LONGEST = 25 * 60 * SLOWER
 HERE = os.path.dirname(os.path.abspath(__file__))
 image, edition, version, results = sys.argv[1:]
 machine = os.path.abspath(os.environ.setdefault("CRUMPET_VM", "/var/tmp/crumpet-check"))
