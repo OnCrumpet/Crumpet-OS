@@ -25,6 +25,13 @@ void Pin::ask(const std::function<void()> &then)
         if (then)
             then();
     });
+    connect(asked, &QProcess::errorOccurred, this, [asked, then](QProcess::ProcessError error) {
+        if (error != QProcess::FailedToStart)
+            return;
+        asked->deleteLater();
+        if (then) // Its own try says that this did not work.
+            then();
+    });
     asked->start(m_program, with({u"status"_s}));
 }
 

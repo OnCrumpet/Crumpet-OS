@@ -19,7 +19,7 @@ Item {
         function look() {}
     }
     QtObject { id: device; property real size: 1; property bool contrast: false; property bool calm: true; function readSystem() { top.read++ } }
-    QtObject { id: family; property bool works: true; property var children: []; property var asked: null; function ask(what, then) { asked = what.do; then("") } }
+    QtObject { id: family; property bool works: true; property var children: []; property var asked: null; property int looked: 0; function look() { looked++ } function ask(what, then) { asked = what.do; then("") } }
     QtObject { id: windows; property bool works: false; property bool atHome: true }
     QtObject { id: keys; function take(page, all) {} }
     QtObject { id: place; property bool rightToLeft: false }
@@ -73,6 +73,18 @@ Item {
             systemPin.chosen("Still needed.", false)
             verify(!page.open)
             compare(failed.count, 1)
+        }
+        function test_afterAFaultNothingIsLeftOver() {
+            const looked = family.looked
+            talk.first(() => top.named++)
+            type("2580"); type("2580")
+            systemPin.chosen("Full.", false)
+            compare(family.looked, looked + 1)
+            // The next time it is not about a child.
+            talk.change()
+            type("1111"); type("2580"); type("2580")
+            systemPin.chosen("", false)
+            compare(top.named, 0)
         }
     }
 }

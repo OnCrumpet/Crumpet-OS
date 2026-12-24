@@ -122,6 +122,19 @@ cat after > mode; cat after > lock-mode
         QCOMPARE(chosen[0][0].toString(), trouble.trimmed());
         QTEST(chosen[0][1].toBool(), "wrong");
     }
+    void withoutTheProgram()
+    {
+        Pin one(Pin::System);
+        QSignalSpy known(&one, &Pin::changed), chosen(&one, &Pin::chosen);
+        QVERIFY(known.wait());
+        const QString program = m_place.filePath("crumpet-os-protect");
+        QVERIFY(QFile::rename(program, program + ".away"));
+        one.choose(u"2580"_s, one.property("on").toBool() ? u"1111"_s : QString());
+        const bool answered = chosen.count() || chosen.wait();
+        QVERIFY(QFile::rename(program + ".away", program));
+        QVERIFY(answered);
+        QVERIFY(!chosen[0][0].toString().isEmpty());
+    }
     // They are only translated as long as the system says them like this.
     void theSystemSaysTheseSentences()
     {

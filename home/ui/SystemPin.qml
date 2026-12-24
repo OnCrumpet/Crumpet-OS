@@ -13,6 +13,8 @@ PinTalk {
     off: qsTr("The PIN of the system, to turn it off")
     function first(next) { then = next || null; set() }
     onLeft: then = null
+    // Perhaps because there is one already, chosen elsewhere.
+    onFailed: { then = null; if (family.works) family.look() }
     onKept: {
         const next = then
         then = null
