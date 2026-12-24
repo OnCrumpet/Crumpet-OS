@@ -68,7 +68,7 @@ Window {
         const chosen = ({ language: setup.language, country: setup.country, zone: setup.zone, keyboard: setup.keyboard })[page]
         let at = chosen ? lines.list.findIndex(line => line.id === chosen) : -1
         if (at < 0) at = lines.list.findIndex(line => line.likely)
-        if (at > 0) lines.currentIndex = lines.stay = at
+        if (at > 0) { lines.currentIndex = lines.stay = at; laidOut.restart() }
         lines.forceActiveFocus()
     }
     function back() {
@@ -223,7 +223,8 @@ Window {
     }
     readonly property bool searching: page === "devices"
     onSearchingChanged: { bluetooth.look(searching); if (!searching && bluetooth.busy) bluetooth.giveUp() }
-    // Larger lines push the one that was just pressed out of view, once they are laid out.
+    // The list guesses how high its lines are, until they are laid out. Without this the chosen one
+    // can be out of view, also when larger letters have pushed it there.
     Connections { target: device; function onChanged() { laidOut.restart() } }
     Timer { id: laidOut; interval: 50; onTriggered: lines.positionViewAtIndex(lines.currentIndex, ListView.Contain) }
     // Networks come and go.
@@ -257,7 +258,7 @@ Window {
                     }
                 }
             }
-            Words { width: parent.width; text: window.heading; wrapMode: Text.Wrap; font { pixelSize: 56 * Look.u; weight: Font.Bold } }
+            Words { width: parent.width; text: window.heading; wrapMode: Text.Wrap; font { pixelSize: 56 * Look.u / (window.upright ? Math.sqrt(device.size) : 1); weight: Font.Bold } }
             Words { width: parent.width; visible: text !== ""; text: window.about; color: Look.dim; wrapMode: Text.Wrap; font.pixelSize: 28 * Look.u }
             Words { width: parent.width; visible: text !== ""; text: window.trouble; color: Look.bad; wrapMode: Text.Wrap; font.pixelSize: 26 * Look.u }
         }

@@ -132,7 +132,8 @@ ListView {
                 color: line.chosen ? (Look.contrast ? Look.onLight : "#474e5e") : Look.dim
                 font.pixelSize: 25 * Look.u
                 wrapMode: Text.Wrap
-                maximumLineCount: 4
+                // Enough for what a PIN is for, in French with large letters on a phone.
+                maximumLineCount: 10
             }
         }
         Row {
