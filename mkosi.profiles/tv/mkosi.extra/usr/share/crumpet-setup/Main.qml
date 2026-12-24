@@ -201,7 +201,9 @@ Window {
         "sure": { title: say("sure"), help: say("eraseHelp") },
         "erasing": { title: say("erasing") }
     })
+    // Qt knows a country's name only in the languages spoken there. The rest are in English.
     function countryName(code) {
+        if (code === "US") return say("unitedStates")
         const local = Qt.locale(language + "_" + code)
         return local.name === language + "_" + code ? local.nativeTerritoryName : countryNames[code]
     }
