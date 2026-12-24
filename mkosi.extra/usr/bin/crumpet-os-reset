@@ -1,11 +1,15 @@
 #!/bin/bash
 # crumpet-os-reset --erase-everything
 # Erases every file, account, setting and added app on this device, and restarts twice, at once.
-# Whatever offers this has to ask the person first. The system stays at the version it is.
-[ "${1:-}" = --erase-everything ] || { sed -n '2,4s/^# //p' "$0" >&2; exit 2; }
+# It comes back with the tested system, without packages that were added to it.
+# Whatever offers this has to ask the person first.
+[ "${1:-}" = --erase-everything ] || { sed -n '2,5s/^# //p' "$0" >&2; exit 2; }
 # Its restarts would use up the tries of a new version.
 if crumpet-os-update status | jq -e .trial > /dev/null; then
   echo "This version was just installed and is still being checked. Try again in a few minutes." >&2
   exit 1
 fi
-exec systemctl start --no-ask-password crumpet-os-reset.service
+began=$EPOCHREALTIME error=/run/crumpet-os/error
+systemctl start --no-ask-password crumpet-os-reset.service && exit
+[ -z "$(find $error -newermt "@$began" 2>/dev/null)" ] || cat $error >&2
+exit 1
