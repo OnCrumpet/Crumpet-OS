@@ -78,5 +78,7 @@ int main(int argc, char **argv)
     QObject::connect(&stop, &QSocketNotifier::activated, &app, &QGuiApplication::quit);
     std::signal(SIGTERM, tell);
     QObject::connect(&engine, &QQmlApplicationEngine::quit, &app, &QGuiApplication::quit);
-    return app.exec();
+    const int how = app.exec();
+    single.leave();
+    return how;
 }

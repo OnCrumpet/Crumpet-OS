@@ -35,7 +35,7 @@ QtObject {
     }
     /// What a grown-up should know of an app before a child gets it.
     function about(app) {
-        if (app.id === "io.github.oncrumpet.browser") return qsTr("It opens any website. The parental lock in its own settings can keep it to the sites on its first page.")
+        if (app.id === "io.github.oncrumpet.browser") return qsTr("It is the browser you use yourself, with your sign-ins, and opens any website. The parental lock in its own settings can keep it to the sites on its first page.")
         if (app.id === "io.github.oncrumpet.photos") return qsTr("It shows every photo and video on this device and on USB sticks.")
         return app.about || ""
     }

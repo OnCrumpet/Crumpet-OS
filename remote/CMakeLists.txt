@@ -36,7 +36,11 @@ add_test(NAME parts COMMAND parts-test)
 add_executable(talk-test tests/talk.cpp src/visit.cpp src/server.cpp src/hands.h)
 target_compile_definitions(talk-test PRIVATE PAGE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/page" WORDS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/words")
 target_link_libraries(talk-test PRIVATE parts Qt6::Gui Qt6::WebSockets Qt6::Test)
+# What is used after it is gone often looks right all the same, so this one is watched for it.
+target_compile_options(talk-test PRIVATE -fsanitize=address)
+target_link_options(talk-test PRIVATE -fsanitize=address)
 add_test(NAME talk COMMAND talk-test)
+set_tests_properties(talk PROPERTIES ENVIRONMENT ASAN_OPTIONS=detect_leaks=0)
 set_tests_properties(parts talk PROPERTIES TIMEOUT 60)
 
 install(TARGETS crumpet-remote RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

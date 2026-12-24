@@ -33,6 +33,10 @@ QString entryFor(const QString &windowName, const QStringList &ids, const QHash<
 /// give an app a unit of its own, with the app's name in it. Empty if it is no app's.
 QString appOfUnit(const QString &cgroup);
 
+/// When a program started, in ticks since the device did, from /proc/PID/stat. 0 if that cannot be
+/// told, as if it had always been there.
+qint64 startOf(const QByteArray &stat);
+
 /// Whether a window may be seen while a child is there. A game that Steam started has a window
 /// of a name that nobody knows, so what the program belongs to counts too.
 bool mayShow(const QString &entry, const QString &unit, const QStringList &allowed);

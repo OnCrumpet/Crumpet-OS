@@ -77,5 +77,8 @@
  "The TV could not make a place for it.": "لم يتمكن التلفزيون من إيجاد مكان له.",
  "There is not enough room on the TV.": "لا توجد مساحة كافية على التلفزيون.",
  "The TV was not expecting this.": "لم يكن التلفزيون يتوقع هذا.",
- "It could not be written down on the TV.": "تعذّر حفظه على التلفزيون."
+ "It could not be written down on the TV.": "تعذّر حفظه على التلفزيون.",
+ "Phones cannot connect": "لا يمكن للهواتف الاتصال",
+ "Another program on this device is in the way. Do not open the remote on a phone until this device was restarted.": "يعيق ذلك برنامج آخر على هذا الجهاز. لا تفتح جهاز التحكم على أي هاتف حتى تعيد تشغيل هذا الجهاز.",
+ "This could not be written down, perhaps because the disk is full. After a restart the list of phones may be different.": "تعذّر حفظ ذلك، ربما لأن القرص ممتلئ. قد تختلف قائمة الهواتف بعد إعادة التشغيل."
 }

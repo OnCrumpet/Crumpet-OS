@@ -9,15 +9,26 @@ ElectricBorders=0
 ButtonsOnLeft=
 ButtonsOnRight=X
 
+[TabBox]
+# Alt+Tab changes windows without showing them first, neither as a list nor one by one: some may be
+# somebody else's.
+ShowTabBox=false
+HighlightWindows=false
+
+[TabBoxAlternative]
+ShowTabBox=false
+HighlightWindows=false
+
 [ModifierOnlyShortcuts]
 Meta=
-
-[Effect-overview]
-BorderActivate=9
 
 [Plugins]
 hidecursorEnabled=true
 crumpet-tvEnabled=true
+# Its search starts programs, past the home screen. The quick menu shows what is open.
+overviewEnabled=false
+# The same without a search, on keys of its own.
+windowviewEnabled=false
 
 [Effect-hidecursor]
 InactivityDuration=2
