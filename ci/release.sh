@@ -2,6 +2,8 @@
 # The steps of workflows/release.yml that are more than one line. "ready" needs gh, signed in.
 # release.sh tests          checks that release.yml names every test of updates, which every pull
 #                           request runs too
+# release.sh list [TESTS]   the tests that updates.yml runs, as a JSON list: TESTS, which is like
+#                           "own, full reset", or else those of release.yml
 # release.sh ready          says which version comes next, or why there cannot be a release
 # release.sh sign FOLDER    lists and signs what is in FOLDER with $UPDATE_SIGNING_KEY, and
 #                           checks it the way a device does
@@ -17,6 +19,14 @@ case ${1:-} in
       grep -qE "^ *(tests: \[|# Not run here: ).*\b$test\b" .github/workflows/release.yml ||
         fail "The test \"$test\" of tools/test-updates.sh is not in release.yml."
     done ;;
+  list)
+    tests=${2:-$(sed -n 's/^ *tests: \[\(.*\)\]$/\1/p' .github/workflows/release.yml)}
+    [ -n "$tests" ] || fail "Found no tests in release.yml."
+    [[ $tests =~ ^[a-z,\ ]+$ ]] || fail "Not a list of tests: $tests"
+    for test in ${tests//,/ }; do
+      grep -q "^t_$test()" tools/test-updates.sh || fail "There is no test \"$test\" in tools/test-updates.sh."
+    done
+    jq -Rc 'split(",") | map(gsub("^ +| +$"; "") | select(. != ""))' <<< "$tests" ;;
   ready)
     [ "${HAVE_KEY:-}" = true ] ||
       fail "There is no secret UPDATE_SIGNING_KEY in the environment \"release\". See docs/UPDATES.md."
@@ -55,5 +65,5 @@ case ${1:-} in
       --homedir="$device" --keyring="$device/devices.pgp" --verify SHA256SUMS.gpg SHA256SUMS ||
       fail "Devices would refuse this signature: the secret does not belong to the key in keys/."
     sha256sum --check SHA256SUMS ;;
-  *) sed -n '2,5s/^# //p' "$0"; exit 2 ;;
+  *) sed -n '3,9s/^# //p' "$0"; exit 2 ;;
 esac

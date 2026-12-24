@@ -15,6 +15,8 @@ class Windows : public QObject
     Q_PROPERTY(QVariantList open MEMBER m_open NOTIFY changed)
     /// The home screen is what the person sees, and no app.
     Q_PROPERTY(bool atHome READ atHome NOTIFY changed)
+    /// The window in front, or an empty text at home.
+    Q_PROPERTY(QString front MEMBER m_front NOTIFY changed)
     Q_PROPERTY(bool works READ works NOTIFY changed)
 public:
     explicit Windows(Apps *apps, QObject *parent = nullptr);
@@ -25,6 +27,8 @@ public:
     Q_INVOKABLE void goHome();
     Q_INVOKABLE void goTo(const QString &window);
     Q_INVOKABLE void close(const QString &window);
+    /// Takes a new picture of a window. It is in `open` a moment later.
+    Q_INVOKABLE void look(const QString &window) { takePicture(window); }
     /// The window of an app, or an empty text.
     Q_INVOKABLE QString windowOf(const QString &app) const;
 Q_SIGNALS:

@@ -39,7 +39,7 @@ runs:
       id: packages
       with:
         path: pkgcache
-        key: ${{ steps.day.outputs.key }}-${{ hashFiles('mkosi.conf', 'mkosi.profiles/*/mkosi.conf') }}
+        key: ${{ steps.day.outputs.key }}-${{ hashFiles('mkosi.conf', 'mkosi.conf.d/**', 'mkosi.profiles/*/mkosi.conf') }}
         restore-keys: ${{ steps.day.outputs.key }}-
     - name: Build it, start it and check it
       env:

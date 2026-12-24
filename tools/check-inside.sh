@@ -1,11 +1,14 @@
 #!/bin/bash
 # Runs inside a started image, put there by check.py from outside. Reports on the
 # port check.py added: "CHECK ok|FAIL what" for each check, "CHECK shot NAME" when there is something
-# to take a picture of, "CHECK key KEY..." for keys to press, and "CHECK end" last. It runs twice, with a restart between.
-edition=$1 version=$2
+# to take a picture of, "CHECK differ ONE OTHER" when two pictures should not show the same,
+# "CHECK key KEY..." for keys to press, and "CHECK end" last. On a phone also "CHECK modem ..." for
+# what the pretend modem should do (see modem.py), and "CHECK modem-did ..." for what it should have
+# been asked. It runs twice, with a restart between.
+edition=$1 version=$2 slower=$3
 exec > /dev/virtio-ports/crumpet.check 2>&1
 check() { local what=$1; shift; if "$@" > /tmp/check.out 2>&1; then echo "CHECK ok $what"; else echo "CHECK FAIL $what"; cat /tmp/check.out; fi; }
-wait_for() { local end=$((SECONDS + $1)); shift; until "$@"; do [ $SECONDS -lt $end ] || return 1; sleep 2; done; }
+wait_for() { local end=$((SECONDS + $1 * slower)); shift; until "$@"; do [ $SECONDS -lt $end ] || return 1; sleep 2; done; }
 as_user() { systemd-run --machine=crumpet@.host --user --quiet --collect "$@"; }
 bus() { as_user --pipe --wait busctl --user "$@"; }
 is() { echo "$1"; [ "$1" = "$2" ]; }
@@ -50,36 +53,40 @@ check_settings() {
   check "the Wi-Fi password $1" has_network
 }
 shell_speaks() { tr '\0' '\n' < "/proc/$(pgrep -u crumpet -x plasmashell | head -1)/environ" | grep ^LANG= | tee /dev/stderr | grep -qx "LANG=$1"; }
-no_failures() { systemctl --failed --no-legend --plain | tee /dev/stderr | { ! grep -q .; }; }
+# Market asks for an update by itself, and that fails as long as no release is out.
+no_failures() { systemctl --failed --no-legend --plain | grep -v '^crumpet-os-check\.service ' | tee /dev/stderr | { ! grep -q .; }; }
 
 # The first setup, with nothing but arrows and OK, as with a remote.
 setup_up() { pgrep -u crumpet -x crumpet-setup; }
 setup_gone() { ! setup_up; }
-page() { echo "CHECK shot setup-$1"; sleep 5; echo "CHECK key ${*:2}"; sleep 4; }
+page() { echo "CHECK shot setup-$1"; sleep $((5 * slower)); echo "CHECK key ${*:2}"; sleep $((4 * slower)); }
 if [ ! -e $told ]; then
   check "the first setup comes before the shell" wait_for 150 test -e /run/user/1000/crumpet-setup-shown
   if setup_up; then
-    sleep 5
+    sleep $((5 * slower))
     page 1-language down down ret # Français
     page 2-country down down ret  # Canada, after France and Belgique
     page 3-zone ret               # The first of many
     page 4-keyboard ret           # The machine has one
     page 5-network ret            # The cable is in
-    page 6-ready ret
+    [ "$edition" != phone ] || page 6-lock down ret # No PIN, here and on the next one
+    page 7-protection down ret
+    page 8-ready ret
     check "the first setup ends" wait_for 30 setup_gone
     check "it set the language" has_language fr_CA.UTF-8
+    check "it kept that changes need no PIN" is "$(cat /var/lib/crumpet-os/protection/mode)" open
     check "it set the time zone" grep -E ^America/ <(timedatectl show -P Timezone)
     check "it set the keyboard" has_keyboard ca
   fi
 fi
-timeout 300 systemctl is-system-running --wait
+timeout $((300 * slower)) systemctl is-system-running --wait
 if [ -e $told ]; then
   check_settings "is still there after a restart"
   check "the first setup does not come again" test ! -e /run/user/1000/crumpet-setup-shown
   check "someone is signed in after a restart" wait_for 120 session
   check "the shell is running after a restart" wait_for 120 shell_up
   check "the shell uses the language" shell_speaks de_DE.UTF-8
-  sleep 20
+  sleep $((20 * slower))
   echo "CHECK shot after-restart"; sleep 8
   [ $edition != desk ] || check "the printer is still there after a restart" has_printer
   check "nothing failed to start after a restart" no_failures
@@ -97,13 +104,13 @@ check "someone is signed in on the screen" wait_for 120 session
 check "the shell is running" wait_for 120 shell_up
 check "the shell uses the language that was chosen" shell_speaks fr_CA.UTF-8
 check "it is the $edition shell" wait_for 60 own_shell "${plugin[$edition]}"
-sleep 20
+sleep $((20 * slower))
 echo "CHECK shot home"; sleep 8
 # Without a shell, looking for the apps only adds minutes and more red lines.
 for app in $(shell_up > /dev/null && echo market browser); do
   as_user --unit=try-$app crumpet-$app
   check "Crumpet ${app^} opens a window" wait_for 90 has_window "$app"
-  sleep 12
+  sleep $((12 * slower))
   check "Crumpet ${app^} stays open" systemctl --machine=crumpet@.host --user is-active try-$app
   echo "CHECK shot $app"; sleep 8
   systemctl --machine=crumpet@.host --user stop try-$app
@@ -148,6 +155,8 @@ if [ "$edition" = tv ]; then
   sleep 20
   echo "CHECK shot home-again"; sleep 8
 fi
+# Here check.py puts the files of checks/all and checks/EDITION. New checks go there, not here.
+# PARTS
 check "nothing failed to start" no_failures
 check "X11 was not started" no_x11
 check "the early start leaves the network alone" no_network_early

@@ -1,0 +1,11 @@
+// Whoever is at the device may add and remove apps from Flathub. Flatpak's own rule allows that to
+// administrators only, and Crumpet OS has none: Crumpet Market then downloads for minutes, and fails.
+// Adding other sources of apps still needs an administrator.
+polkit.addRule(function (action, subject) {
+    var allowed = [
+        "org.freedesktop.Flatpak.app-install", "org.freedesktop.Flatpak.runtime-install",
+        "org.freedesktop.Flatpak.app-uninstall", "org.freedesktop.Flatpak.runtime-uninstall"
+    ];
+    if (allowed.indexOf(action.id) >= 0 && subject.local && subject.active)
+        return polkit.Result.YES;
+});
