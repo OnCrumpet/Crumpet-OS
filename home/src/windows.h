@@ -41,6 +41,7 @@ private:
         QPointer<KWayland::Client::PlasmaWindow> window;
         QString id, app;
         int picture = 0;
+        quint32 pid = 0;
     };
     void added(KWayland::Client::PlasmaWindow *window);
     void removed(const QString &id);
