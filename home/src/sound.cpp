@@ -3,6 +3,9 @@
 #include <PulseAudioQt/Context>
 #include <PulseAudioQt/Server>
 #include <PulseAudioQt/Sink>
+#include <QDBusConnection>
+#include <QDBusConnectionInterface>
+#include <QDBusMessage>
 #include <QtMath>
 
 using namespace Qt::StringLiterals;
@@ -80,4 +83,13 @@ void Sound::use(const QString &output)
     for (Sink *sink : sinks)
         if (sink->name() == output)
             Context::instance()->server()->setDefaultSink(sink);
+}
+
+void Sound::pauseAll()
+{
+    const auto bus = QDBusConnection::sessionBus();
+    const QStringList names = bus.interface()->registeredServiceNames();
+    for (const QString &name : names)
+        if (name.startsWith("org.mpris.MediaPlayer2."_L1))
+            bus.asyncCall(QDBusMessage::createMethodCall(name, u"/org/mpris/MediaPlayer2"_s, u"org.mpris.MediaPlayer2.Player"_s, u"Pause"_s));
 }

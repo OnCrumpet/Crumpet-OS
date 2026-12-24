@@ -1,6 +1,7 @@
 // crumpet-home: the home screen of Crumpet OS on a TV. The parts here know the device; how it
 // looks and what a key does is in ui/, in files that people can change.
 #include "apps.h"
+#include "bluetooth.h"
 #include "device.h"
 #include "keys.h"
 #include "network.h"
@@ -9,6 +10,7 @@
 #include "pads.h"
 #include "pictures.h"
 #include "sound.h"
+#include "tv.h"
 #include "windows.h"
 #include <QCommandLineParser>
 #include <QDBusConnection>
@@ -51,6 +53,8 @@ int main(int argc, char **argv)
     Pads pads;
     Sound sound;
     Network network;
+    Bluetooth bluetooth;
+    Tv tv;
     Notices notices;
     QObject::connect(&pads, &Pads::homeButton, &keys, &Keys::homeButton);
     QObject::connect(&pads, &Pads::homeButtonGone, &keys, &Keys::homeButtonGone);
@@ -58,6 +62,15 @@ int main(int argc, char **argv)
     QObject::connect(&keys, &Keys::taken, &pads, &Pads::setMenu);
     QObject::connect(&keys, &Keys::volume, &sound, &Sound::step);
     QObject::connect(&keys, &Keys::mute, &sound, &Sound::mute);
+
+    QObject::connect(&tv, &Tv::home, &keys, &Keys::askHome);
+    QObject::connect(&tv, &Tv::menu, &keys, &Keys::askMenu);
+    QObject::connect(&tv, &Tv::turnedOff, &device, [&](bool shown) {
+        if (shown)
+            sound.pauseAll();
+        if (tv.follows())
+            device.sleep();
+    });
 
     const auto load = [&](bool own) {
         auto *engine = new QQmlApplicationEngine(&app);
@@ -69,6 +82,8 @@ int main(int argc, char **argv)
         context->setContextProperty(u"keys"_s, &keys);
         context->setContextProperty(u"sound"_s, &sound);
         context->setContextProperty(u"network"_s, &network);
+        context->setContextProperty(u"bluetooth"_s, &bluetooth);
+        context->setContextProperty(u"tv"_s, &tv);
         context->setContextProperty(u"device"_s, &device);
         context->setContextProperty(u"notices"_s, &notices);
         engine->load(QUrl::fromLocalFile(files + u"/Main.qml"_s));

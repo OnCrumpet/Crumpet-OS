@@ -24,6 +24,8 @@ public:
     Q_INVOKABLE void set(int percent);
     Q_INVOKABLE void mute();
     Q_INVOKABLE void use(const QString &output);
+    /// Whatever plays stops where it is, in every app that lets others do that.
+    void pauseAll();
 Q_SIGNALS:
     void changed();
     /// The person changed it, so it should be shown.

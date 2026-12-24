@@ -9,6 +9,9 @@ FocusScope {
     property bool seen: false
     property int least: 0
     property var done: null
+    property var no: null
+    property string topic
+    property string finishes: qsTr("Join")
     property Item from: null
     property bool upper: false
     property bool marks: false
@@ -22,15 +25,17 @@ FocusScope {
     readonly property var keys: [
         ...(marks ? signs : letters).map(line => [...line].map(c => ({ types: upper && !marks ? c.toUpperCase() : c, wide: 1 }))),
         [{ does: "shift", sign: "shift", wide: 1.5, on: upper }, { does: "marks", label: marks ? "abc" : "#+=", wide: 1.5 },
-         { types: " ", label: qsTr("space"), wide: 4 }, { does: "delete", sign: "delete", wide: 1.5 }, { does: "done", label: qsTr("Join"), wide: 1.5 }]
+         { types: " ", label: qsTr("space"), wide: 4 }, { does: "delete", sign: "delete", wide: 1.5 }, { does: "done", label: finishes, wide: 1.5 }]
     ]
     function ask(what) {
         title = what.title; secret = !!what.secret; least = what.least || 0; done = what.done
-        text = ""; seen = false; upper = marks = false; row = 1; column = 0
+        no = what.no || null; topic = what.topic || ""; finishes = what.finish || qsTr("Join")
+        text = ""; seen = false; upper = marks = false; row = what.digits ? 0 : 1; column = 0
         visible = true
         forceActiveFocus()
     }
     function hide() { visible = false; text = ""; if (from) from.forceActiveFocus() }
+    function leave() { const then = no; hide(); if (then) then() }
     function middle(r, c) {
         let x = 0
         for (let i = 0; i < c; i++) x += keys[r][i].wide
@@ -67,7 +72,7 @@ FocusScope {
         else if (event.key === Qt.Key_Down) vertical(1)
         else if (event.key === Qt.Key_Menu) seen = !seen
         else if (event.key === Qt.Key_Backspace) text = text.slice(0, -1)
-        else if (event.key === Qt.Key_Escape || event.key === Qt.Key_Back) hide()
+        else if (event.key === Qt.Key_Escape || event.key === Qt.Key_Back) leave()
         else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Select) { if (!event.isAutoRepeat) hit(keys[row][column]) }
         else if (event.text && event.text >= " ") text += event.text
     }
@@ -126,9 +131,10 @@ FocusScope {
             }
         }
         Words {
+            visible: board.secret
             color: Look.dim
             font.pixelSize: 22 * Look.u
-            text: board.least && board.text.length < board.least ? qsTr("At least %1 characters. The Menu key shows what is typed.").arg(board.least) : qsTr("The Menu key shows what is typed.")
+            text: board.least > 1 && board.text.length < board.least ? qsTr("At least %1 characters. The Menu key shows what is typed.").arg(board.least) : qsTr("The Menu key shows what is typed.")
         }
     }
 }
