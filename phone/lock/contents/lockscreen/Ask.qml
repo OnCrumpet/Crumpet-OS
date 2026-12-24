@@ -67,7 +67,7 @@ Item {
 
     // crumpet-os-protect counts wrong PINs, and says how long to wait.
     function refused(why) {
-        const minutes = /(\d+) minutes/.exec(why)
+        const minutes = /(\d+) minutes?/.exec(why)
         if (!minutes) return
         wait = Number(minutes[1])
         until = Date.now() + wait * 60000

@@ -10,6 +10,8 @@ Window {
     property string trouble
     property string typed
     property bool checking: false
+    /// Nobody waits for the PIN any more.
+    property bool late: false
     property var does: null
     property var leaves: null
     transientParent: null
@@ -25,10 +27,17 @@ Window {
     visible: false
 
     /// { title, text, trouble, does(pin), leaves() }. It stays until done() or the next ask().
-    function ask(what) { heading = what.title; text = what.text || ""; trouble = what.trouble || ""; does = what.does; leaves = what.leaves || null; typed = ""; checking = false; visible = true }
-    function done() { visible = false; typed = ""; checking = false; does = leaves = null }
+    function ask(what) { heading = what.title; text = what.text || ""; trouble = what.trouble || ""; does = what.does; leaves = what.leaves || null; typed = ""; checking = late = false; visible = true }
+    function done() { visible = false; typed = ""; checking = late = false; does = leaves = null }
+    /// The question is over. Without a PIN having been sent it took too long, which systemd
+    /// decides after 25 seconds: then it stays, or the next digit would be a touch on the app below.
+    function over() {
+        if (!visible || checking) { done(); return }
+        typed = ""; late = true; does = leaves = null
+        trouble = qsTr("It took too long, so nothing was done. Try it again from where you were.")
+    }
     function leave() { const then = leaves; done(); if (then) then() }
-    function submit() { if (typed.length < 4 || checking) return; const pin = typed; typed = ""; trouble = ""; checking = true; does(pin) }
+    function submit() { if (typed.length < 4 || checking || late) return; const pin = typed; typed = ""; trouble = ""; checking = true; does(pin) }
     readonly property bool wide: width > height
 
     MouseArea { anchors.fill: parent }
@@ -67,22 +76,22 @@ Window {
                 id: key
                 required property string modelData
                 readonly property bool digit: modelData.length === 1
-                readonly property bool works: modelData !== "check" || (pad.typed.length >= 4 && !pad.checking)
+                readonly property bool works: !pad.late && (modelData !== "check" || (pad.typed.length >= 4 && !pad.checking))
                 width: keys.size; height: width; radius: width / 2
                 color: modelData === "check" ? (works ? Look.deepAccent : "#262d3b") : touching.pressed ? "#3b455a" : digit ? "#1a1f2b" : "transparent"
                 Accessible.role: Accessible.Button
                 Accessible.name: digit ? modelData : modelData === "check" ? qsTr("OK") : qsTr("Delete")
-                Words { visible: key.digit; anchors.centerIn: parent; text: key.modelData; font { pixelSize: 27 * Look.u; weight: Font.Medium } }
+                Words { visible: key.digit; anchors.centerIn: parent; text: key.modelData; color: key.works ? Look.text : Look.dim; font { pixelSize: 27 * Look.u; weight: Font.Medium } }
                 Sign { visible: !key.digit; anchors.centerIn: parent; name: key.digit ? "check" : key.modelData; size: 25 * Look.u; colour: key.works ? Look.text : Look.dim }
                 // As the finger comes down, so that a fast PIN is not cut short.
-                TapHandler { id: touching; onPressedChanged: if (pressed) { if (key.digit) { if (!pad.checking) pad.typed += key.modelData } else if (key.modelData === "check") pad.submit(); else pad.typed = pad.typed.slice(0, -1) } }
+                TapHandler { id: touching; onPressedChanged: if (pressed && !pad.late) { if (key.digit) { if (!pad.checking) pad.typed += key.modelData } else if (key.modelData === "check") pad.submit(); else pad.typed = pad.typed.slice(0, -1) } }
             }
         }
     }
     Words {
         x: pad.wide ? pad.width / 4 - width / 2 : (pad.width - width) / 2
         y: pad.height - 62 * Look.u
-        text: qsTr("Cancel"); color: Look.accent; font { pixelSize: 16 * Look.u; weight: Font.DemiBold }
+        text: pad.late ? qsTr("Close") : qsTr("Cancel"); color: Look.accent; font { pixelSize: 16 * Look.u; weight: Font.DemiBold }
         TapHandler { margin: 14 * Look.u; onTapped: pad.leave() }
     }
 }
