@@ -1,5 +1,6 @@
 // The apps that are open: which they are, going to one, closing one, and a picture of each.
 #pragma once
+#include <QElapsedTimer>
 #include <QObject>
 #include <QPointer>
 #include <QVariantList>
@@ -36,6 +37,8 @@ public:
     Q_INVOKABLE void look(const QString &window) { takePicture(window); }
     /// The window of an app, or an empty text.
     Q_INVOKABLE QString windowOf(const QString &app) const;
+    /// What an app that is no longer on this device left open. `asked`: it was removed from here.
+    Q_INVOKABLE void closeRemoved(const QString &app, const QString &name, bool asked);
 Q_SIGNALS:
     void changed();
     /// Home came back in front, because an app closed or the person asked.
@@ -56,7 +59,10 @@ private:
         bool refused = false;
         QString whose; // who used it last. Empty is nobody who has the device now
         bool used = false; // it was in front, so whose it is does not have to be guessed
+        QString title, titleBefore;
+        QElapsedTimer renamed; // when it got its title
         QString from{}; // The window of another app that led to it, as Photos leads to Phone as remote.
+        QElapsedTimer since{}; // when the window came
     };
     void added(KWayland::Client::PlasmaWindow *window);
     void removed(const QString &id);
@@ -66,7 +72,9 @@ private:
     bool may(const Open &open) const;
     bool theirs(const Open &open) const { return open.whose == m_who; }
     void refuse(const QString &id);
+    void askToClose(const QString &id);
     void belong(Open &open);
+    bool wasLeft(const Open &open) const;
     QString appOf(const Open &open) const;
     QString nameOf(const Open &open) const;
     void endRunner();
@@ -79,6 +87,7 @@ private:
     QVariantList m_open;
     QString m_front;
     QString m_who;
+    QString m_next; // Of the app whose window in front just closed, so it follows that.
     QString m_going; // Chosen here by the person, so what was in front did not lead there.
     QStringList m_may;
     QStringList m_begun; // what they started since they have it

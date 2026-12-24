@@ -392,5 +392,16 @@
  "At least 4 digits. If you forget it, the repair screen can switch it off, which takes an hour.": "Mindestens 4 Ziffern. Wenn du sie vergisst, kann der Reparaturbildschirm sie ausschalten. Das dauert eine Stunde.",
  "Too many wrong PINs. Try again in 1 minute.": "Zu viele falsche PINs. Versuche es in einer Minute wieder.",
  "Too many wrong PINs. Try again in %1 minutes.": "Zu viele falsche PINs. Versuche es in %1 Minuten wieder.",
- "Meanwhile the PIN was changed elsewhere. Nothing was done here.": "Die PIN wurde inzwischen anderswo geändert. Hier wurde nichts gemacht."
+ "Meanwhile the PIN was changed elsewhere. Nothing was done here.": "Die PIN wurde inzwischen anderswo geändert. Hier wurde nichts gemacht.",
+ "Remove it from this TV": "Von diesem Fernseher entfernen",
+ "Remove %1 from this TV?": "%1 von diesem Fernseher entfernen?",
+ "You can add it again from Crumpet Market. You may have to sign in again.": "In Crumpet Market lässt sie sich wieder hinzufügen. Vielleicht musst du dich neu anmelden.",
+ "You can add it again from Crumpet Market. What it saved stays on this device.": "In Crumpet Market lässt sie sich wieder hinzufügen. Was sie gespeichert hat, bleibt auf diesem Gerät.",
+ "Removing %1": "%1 wird entfernt",
+ "%1 was removed": "%1 wurde entfernt",
+ "%1 is still here": "%1 ist noch da",
+ "It could not be removed. Crumpet Market can try it too.": "Das Entfernen hat nicht geklappt. Crumpet Market kann es auch versuchen.",
+ "Still starting. The first time can take a few minutes.": "Startet noch. Das erste Mal kann ein paar Minuten dauern.",
+ "It may still be starting, and then opens by itself. If not, try it once more.": "Vielleicht startet es noch und öffnet sich dann von selbst. Wenn nicht, versuche es noch einmal.",
+ "This also removes %1.": "Damit wird auch entfernt: %1."
 }

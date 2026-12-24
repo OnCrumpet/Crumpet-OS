@@ -392,5 +392,16 @@
  "At least 4 digits. If you forget it, the repair screen can switch it off, which takes an hour.": "Не меньше 4 цифр. Если вы его забудете, его можно отключить на экране восстановления: это займёт час.",
  "Too many wrong PINs. Try again in 1 minute.": "Слишком много неверных PIN-кодов. Повторите через минуту.",
  "Too many wrong PINs. Try again in %1 minutes.": "Слишком много неверных PIN-кодов. Повторите через %1 мин.",
- "Meanwhile the PIN was changed elsewhere. Nothing was done here.": "Тем временем PIN-код изменили в другом месте. Здесь ничего не сделано."
+ "Meanwhile the PIN was changed elsewhere. Nothing was done here.": "Тем временем PIN-код изменили в другом месте. Здесь ничего не сделано.",
+ "Remove it from this TV": "Удалить с этого телевизора",
+ "Remove %1 from this TV?": "Удалить %1 с этого телевизора?",
+ "You can add it again from Crumpet Market. You may have to sign in again.": "Его можно снова добавить из Crumpet Market. Возможно, придётся войти снова.",
+ "You can add it again from Crumpet Market. What it saved stays on this device.": "Его можно снова добавить из Crumpet Market. То, что оно сохранило, останется на этом устройстве.",
+ "Removing %1": "Удаление: %1",
+ "%1 was removed": "Удалено: %1",
+ "%1 is still here": "%1 всё ещё здесь",
+ "It could not be removed. Crumpet Market can try it too.": "Удалить не удалось. Можно попробовать и в Crumpet Market.",
+ "Still starting. The first time can take a few minutes.": "Всё ещё запускается. В первый раз это может занять несколько минут.",
+ "It may still be starting, and then opens by itself. If not, try it once more.": "Возможно, оно ещё запускается и откроется само. Если нет, попробуйте ещё раз.",
+ "This also removes %1.": "Также будет удалено: %1."
 }

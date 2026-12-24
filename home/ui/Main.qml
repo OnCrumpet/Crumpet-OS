@@ -135,11 +135,12 @@ Window {
         Behavior on opacity { NumberAnimation { duration: Look.smooth } }
         visible: opacity > 0
         // Nobody has to wait for it.
-        Words {
+        Column {
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 80 * Look.u }
+            spacing: 14 * Look.u
             visible: starting.slow
-            text: qsTr("Back") + ":  " + qsTr("Home screen")
-            color: Look.dim
+            Words { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Still starting. The first time can take a few minutes.") }
+            Words { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Back") + ":  " + qsTr("Home screen"); color: Look.dim }
         }
         Column {
             anchors.centerIn: parent
@@ -323,6 +324,17 @@ Window {
             { label: qsTr("Restart"), sign: "restart", run: () => device.restart() },
             { label: qsTr("Turn off"), sign: "power", run: () => device.turnOff() }] })
     }
+    function remove(app) {
+        const along = apps.goesAlong(app.id)
+        sheet.from = home
+        sheet.ask({ title: qsTr("Remove %1 from this TV?").arg(app.name), icon: app.icon,
+            text: (along.length ? qsTr("This also removes %1.").arg(along.join(", ")) + " " : "") + (app.flatpak ? qsTr("You can add it again from Crumpet Market. What it saved stays on this device.") : qsTr("You can add it again from Crumpet Market. You may have to sign in again.")), choices: [
+            { label: qsTr("Leave it as it is"), sign: "close" },
+            { label: qsTr("Remove it"), sign: "bin", danger: true, run: () => {
+                notes.say({ topic: app.id, icon: app.icon, title: qsTr("Removing %1").arg(app.name) })
+                apps.uninstall(app.id)
+            } }] })
+    }
     function options(app, isWindow, group) {
         if (group === "start") {
             sheet.from = home
@@ -345,6 +357,7 @@ Window {
             const there = windows.windowOf("io.github.oncrumpet.market")
             if (there) windows.goTo(there)
         } })
+        if (app.removable) choices.push({ label: qsTr("Remove it from this TV"), sign: "bin", danger: true, run: () => remove(app) })
         sheet.from = home
         sheet.ask({ title: app.name, text: app.about || "", icon: app.icon, choices: choices })
     }
@@ -356,7 +369,7 @@ Window {
             pinPage.leave()
             window.closeAll()
             window.showHome()
-            apps.arrived()
+            apps.leave()
             // From an app it leads home as one left it. At home it leads to the first app.
             if (wasHome) front.toStart()
             windows.goHome()
@@ -416,7 +429,15 @@ Window {
             if (window.stage === "grown" && family.rules.ask_first) family.ask({ do: "be", who: null })
         }
     }
-    Connections { target: apps; function onCouldNotStart(name, why) { notes.say({ icon: "dialog-warning", title: qsTr("%1 did not open").arg(name), text: why }) } }
+    Connections {
+        target: apps
+        function onCouldNotStart(name, why) { notes.say({ icon: "dialog-warning", title: qsTr("%1 did not open").arg(name), text: why || qsTr("It may still be starting, and then opens by itself. If not, try it once more.") }) }
+        function onGone(id, name, asked) {
+            windows.closeRemoved(id, name, asked)
+            if (asked) notes.say({ topic: id, icon: "dialog-ok", title: qsTr("%1 was removed").arg(name) })
+        }
+        function onCouldNotRemove(id, name) { notes.say({ topic: id, icon: "dialog-warning", title: qsTr("%1 is still here").arg(name), text: qsTr("It could not be removed. Crumpet Market can try it too.") }) }
+    }
     Connections {
         target: device
         function onCouldNot(what) { notes.say({ icon: "dialog-warning", title: qsTr("That did not work"), text: what }) }

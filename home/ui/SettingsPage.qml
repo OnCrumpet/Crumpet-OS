@@ -228,10 +228,10 @@ FocusScope {
             { kind: "says", label: qsTr("Every page is a plain file"), about: qsTr("Copy one from /usr/share/crumpet-home/ui to ~/.local/share/crumpet-home/ui and change it. If it does not work, the original is used.") }]
     }
     function eraseLine() {
-        return { label: qsTr("Erase this device"), sign: "delete", danger: true, about: qsTr("For a fresh start, or before you give it away."), says: device.erasing ? qsTr("One moment") : "",
+        return { label: qsTr("Erase this device"), sign: "bin", danger: true, about: qsTr("For a fresh start, or before you give it away."), says: device.erasing ? qsTr("One moment") : "",
         run: () => device.erasing || ask({ title: qsTr("Erase this device?"),
             text: qsTr("All files, apps, accounts and settings on this device are erased. This cannot be undone.") + (device.leavesTraces ? " " + qsTr("This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files.") : ""),
-            choices: [{ label: qsTr("Leave it as it is") }, { label: qsTr("Erase everything"), sign: "delete", danger: true, about: qsTr("The device restarts at once."), run: () => device.eraseEverything() }] }) }
+            choices: [{ label: qsTr("Leave it as it is") }, { label: qsTr("Erase everything"), sign: "bin", danger: true, about: qsTr("The device restarts at once."), run: () => device.eraseEverything() }] }) }
     }
     function systemLines() {
         const lines = [{ kind: "says", label: device.version, sign: "info" }]

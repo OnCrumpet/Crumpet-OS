@@ -29,6 +29,12 @@ Sound::Sound(QObject *parent)
     for (Sink *sink : sinks)
         watch(sink);
     connect(context, &Context::sinkRemoved, this, &Sound::changed);
+    m_settles.setSingleShot(true);
+    m_settles.setInterval(1000);
+    connect(&m_settles, &QTimer::timeout, this, [this] {
+        m_wanted = -1;
+        Q_EMIT changed();
+    });
     follow();
 }
 
@@ -40,6 +46,8 @@ void Sound::follow()
     // Without anything to play on, PipeWire has a stand-in that nobody hears.
     if (sink && sink->name() == "auto_null"_L1)
         sink = nullptr;
+    if (sink != m_sink)
+        m_wanted = -1;
     m_sink = sink;
     if (sink) {
         connect(sink, &Sink::volumeChanged, this, &Sound::changed);
@@ -49,7 +57,7 @@ void Sound::follow()
 }
 
 bool Sound::works() const { return m_sink; }
-int Sound::volume() const { return m_sink ? qRound(100.0 * m_sink->volume() / PulseAudioQt::normalVolume()) : 0; }
+int Sound::volume() const { return !m_sink ? 0 : m_wanted >= 0 ? m_wanted : qRound(100.0 * m_sink->volume() / PulseAudioQt::normalVolume()); }
 bool Sound::muted() const { return m_sink && m_sink->isMuted(); }
 
 QVariantList Sound::outputs() const
@@ -81,10 +89,18 @@ QVariantList Sound::outputs() const
     return list;
 }
 
+void Sound::want(int percent)
+{
+    m_wanted = percent;
+    m_settles.start();
+    m_sink->setVolume(qRound64(percent / 100.0 * PulseAudioQt::normalVolume()));
+    Q_EMIT changed();
+}
+
 void Sound::step(int by)
 {
     if (m_sink) {
-        m_sink->setVolume(qRound64(decide::volumeStep(volume(), by) / 100.0 * PulseAudioQt::normalVolume()));
+        want(decide::volumeStep(volume(), by));
         if (by > 0 && m_sink->isMuted())
             m_sink->setMuted(false);
     }
@@ -95,7 +111,7 @@ void Sound::set(int percent)
 {
     if (!m_sink)
         return;
-    m_sink->setVolume(qRound64(qBound(0, percent, 100) / 100.0 * PulseAudioQt::normalVolume()));
+    want(qBound(0, percent, 100));
     if (percent > 0 && m_sink->isMuted())
         m_sink->setMuted(false);
 }

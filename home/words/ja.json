@@ -392,5 +392,16 @@
  "At least 4 digits. If you forget it, the repair screen can switch it off, which takes an hour.": "4 桁以上の数字にしてください。忘れた場合は修復画面でオフにできますが、1 時間かかります。",
  "Too many wrong PINs. Try again in 1 minute.": "PINの間違いが多すぎます。1分後にもう一度お試しください。",
  "Too many wrong PINs. Try again in %1 minutes.": "PINの間違いが多すぎます。%1分後にもう一度お試しください。",
- "Meanwhile the PIN was changed elsewhere. Nothing was done here.": "その間に PIN が別の場所で変更されました。ここでは何も行われていません。"
+ "Meanwhile the PIN was changed elsewhere. Nothing was done here.": "その間に PIN が別の場所で変更されました。ここでは何も行われていません。",
+ "Remove it from this TV": "このテレビから削除",
+ "Remove %1 from this TV?": "%1 をこのテレビから削除しますか？",
+ "You can add it again from Crumpet Market. You may have to sign in again.": "Crumpet Market からもう一度追加できます。もう一度サインインが必要になることがあります。",
+ "You can add it again from Crumpet Market. What it saved stays on this device.": "Crumpet Market からもう一度追加できます。保存されたデータはこのデバイスに残ります。",
+ "Removing %1": "%1 を削除しています",
+ "%1 was removed": "%1 を削除しました",
+ "%1 is still here": "%1 はまだあります",
+ "It could not be removed. Crumpet Market can try it too.": "削除できませんでした。Crumpet Market からも試せます。",
+ "Still starting. The first time can take a few minutes.": "まだ起動中です。初回は数分かかることがあります。",
+ "It may still be starting, and then opens by itself. If not, try it once more.": "まだ起動中かもしれません。その場合は自動で開きます。開かないときは、もう一度お試しください。",
+ "This also removes %1.": "次のものも削除されます：%1。"
 }

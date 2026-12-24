@@ -106,6 +106,27 @@ private Q_SLOTS:
         QCOMPARE(place({"io.github.oncrumpet.home.try", "/usr/share/x"}), Place::Nowhere);
         QCOMPARE(place({"htop", "/var/x", false, true}), Place::Tool);
     }
+    void whatPeopleAddedCanBeTakenOff()
+    {
+        const auto of = [](const char *id, const char *path, const char *flatpak = "", QStringList exec = {}) {
+            return removalOf(QString::fromLatin1(id), QString::fromLatin1(path), QString::fromLatin1(flatpak), exec).join(QLatin1Char(' '));
+        };
+        const QString uninstall = QStringLiteral("flatpak uninstall --noninteractive --assumeyes ");
+        QCOMPARE(of("org.videolan.VLC", "/var/lib/flatpak/exports/share/applications/org.videolan.VLC.desktop", "org.videolan.VLC"), uninstall + QStringLiteral("--system org.videolan.VLC"));
+        QCOMPARE(of("org.videolan.VLC", "/home/crumpet/.local/share/flatpak/exports/share/applications/org.videolan.VLC.desktop"), uninstall + QStringLiteral("--user org.videolan.VLC"));
+        // Some bring several entries.
+        QCOMPARE(of("org.libreoffice.LibreOffice.writer", "/var/lib/flatpak/exports/share/applications/a.desktop", "org.libreoffice.LibreOffice"), uninstall + QStringLiteral("--system org.libreoffice.LibreOffice"));
+        // What came with the system, what everything else comes from, and what flatpak would take for an option.
+        QCOMPARE(of("org.kde.konsole", "/usr/share/applications/org.kde.konsole.desktop"), QString());
+        QCOMPARE(of("io.github.oncrumpet.market", "/var/lib/flatpak/exports/share/applications/io.github.oncrumpet.market.desktop"), QString());
+        QCOMPARE(of("io.github.oncrumpet.browser", "/var/lib/flatpak/exports/share/applications/io.github.oncrumpet.browser.desktop"), QString());
+        QCOMPARE(of("a", "/var/lib/flatpak/exports/share/applications/a.desktop", "--all"), QString());
+        // Websites belong to the browser. Without its own word for which one, nothing is started.
+        const char *site = "io.github.oncrumpet.browser.app-netflix-1", *there = "/home/crumpet/.local/share/applications/io.github.oncrumpet.browser.app-netflix-1.desktop";
+        QCOMPARE(of(site, there, "", {QStringLiteral("/opt/browser"), QStringLiteral("--tv"), QStringLiteral("--app=netflix-1")}), QStringLiteral("/opt/browser --tv --remove-app=netflix-1"));
+        QCOMPARE(of(site, there, "", {QStringLiteral("/opt/browser"), QStringLiteral("--app=netflix-12")}), QString());
+        QCOMPARE(of(site, there, "", {QStringLiteral("--app=netflix-1")}), QString());
+    }
     void theRowKeepsItsOrder()
     {
         QCOMPARE(arrange({}, {"films", browser, market}, {}), QStringList({market, browser, "films"}));
