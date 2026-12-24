@@ -1,0 +1,28 @@
+# What Crumpet OS sends by itself
+
+The makers of Crumpet OS run no server for it. There is no account, and nothing reports how a device
+is used or what goes wrong on it. On the TV, Settings > Privacy says this, and what follows.
+
+| What | Whom it asks | When | How to stop it |
+|---|---|---|---|
+| Updates | GitHub, where the releases are | Once a day while the device is on, and when somebody looks for one | `crumpet-os-update automatic off`, or Settings > Updates and system ([more](UPDATES.md)) |
+| Whether there is internet | `ping.archlinux.org`, a server of Arch Linux | Every five minutes ([NetworkManager's own pace](https://networkmanager.dev/docs/api/latest/NetworkManager.conf.html)) | Settings > Privacy on the TV |
+| The time | `*.arch.pool.ntp.org`, [servers that volunteers run](https://www.ntppool.org/) | At first after half a minute, then up to every 34 minutes ([systemd-timesyncd](https://www.freedesktop.org/software/systemd/man/latest/timesyncd.conf.html)) | `sudo systemctl mask --runtime --now systemd-timesyncd`, until the next restart |
+| The weather, on the TV | The Norwegian Meteorological Institute | Only after a place was chosen, while the app or the weather on the home screen is in front | Remove the place ([more](../home/weather/README.md#what-is-sent-and-to-whom)) |
+
+Whoever is asked sees the internet address of the device, as with everything on the internet. GitHub also
+counts how often a file of a release was downloaded, and shows that number to everybody.
+
+- **Names of websites** are looked up by the service that the network at home names, mostly the router. If it
+  names none, systemd-resolved uses Quad9, Cloudflare or Google
+  ([its fallback](https://www.freedesktop.org/software/systemd/man/latest/resolved.conf.html)).
+- **Apps** decide themselves. [Crumpet Market](https://github.com/OnCrumpet/Crumpet-Market/blob/main/PRIVACY.md)
+  and [Crumpet Browser](https://github.com/OnCrumpet/Crumpet-Browser/blob/main/PRIVACY.md) say what they send.
+- **Plasma**, on the desk and in Plasma Bigscreen, can report how it is used to KDE. KDE leaves that
+  [switched off](https://community.kde.org/Policies/Telemetry_Policy) until somebody wants it.
+- **Phones and computers at home** reach the TV only as [remote/](../remote/README.md) and
+  [cast/](../cast/README.md) say.
+
+`tools/checks/all/privacy.sh` looks in each image whether the two servers above are still the ones. Nothing
+notices by itself when a new part of the system starts to ask somebody: whoever adds one adds it here
+and to `privacyLines()` in `home/ui/SettingsPage.qml`.

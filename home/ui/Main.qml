@@ -109,7 +109,7 @@ Window {
         visible: shown && window.stage === "grown"
         typing: keyboard.visible
         onTell: (title, text) => notes.say({ icon: "dialog-warning", title: title, text: text })
-        // To Crumpet Help, if that led here and is still open.
+        // To the app from which one came here, if it is still open.
         onBack: { const from = window.cameFrom; window.showHome(); if (windows.open.some(app => app.window === from)) windows.goTo(from) }
         onWantsPin: then => pinTalk.first(then)
         onChangesPin: pinTalk.change()
@@ -198,7 +198,7 @@ Window {
         keysElsewhere: pinPage.open || ringing.open
         onOther: { windows.goHome(); window.other() }
         onWantsHelp: window.goToApp("io.github.oncrumpet.help")
-        onSettings: { windows.goHome(); window.closeAll(); window.showSettings("") }
+        onSettings: window.settingsFrom(windows.front, "")
     }
     PinPage { id: pinPage; screen: window.screen; after: ringing.open ? ringing : null }
     // Above the menu, which goes, and under the PIN, which keeps the keys.
@@ -250,12 +250,11 @@ Window {
             const from = windows.front
             window.closeAll()
             if (!settings.sections.some(section => section.name === what)) { window.goToApp(what); return }
-            windows.goHome()
-            window.showSettings(what)
-            window.cameFrom = from
+            window.settingsFrom(from, what)
         }
     }
 
+    function settingsFrom(from, section) { closeAll(); windows.goHome(); showSettings(section); cameFrom = from }
     function showHome() { cameFrom = ""; settings.shown = false; front.forceActiveFocus() }
 
     // Somebody else gets the remote. Between children it can need the PIN.

@@ -19,10 +19,14 @@ class Network : public QObject
     Q_PROPERTY(QVariantList networks MEMBER m_networks NOTIFY changed)
     /// The network being joined, or an empty text.
     Q_PROPERTY(QString joining MEMBER m_joining NOTIFY changed)
+    /// Whether NetworkManager asks a server now and then if there is internet, and can be told not to.
+    Q_PROPERTY(bool canAsk MEMBER m_canAsk NOTIFY changed)
+    Q_PROPERTY(bool asks MEMBER m_asks WRITE setAsks NOTIFY changed)
 public:
     explicit Network(QObject *parent = nullptr);
     bool wifiOn() const;
     void setWifiOn(bool on);
+    void setAsks(bool on);
     Q_INVOKABLE void look();
     /// The password is empty for an open network and for one that is known.
     Q_INVOKABLE void join(const QString &name, const QString &password);
@@ -38,7 +42,7 @@ private:
     void failed(const QString &why, bool wrongPassword);
     QString m_kind = QStringLiteral("none"), m_name, m_address, m_joining;
     int m_strength = 0;
-    bool m_hasWifi = false, m_isNew = false;
+    bool m_hasWifi = false, m_canAsk = false, m_asks = false, m_isNew = false;
     QVariantList m_networks;
     QTimer m_soon, m_patience;
 };
