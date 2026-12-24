@@ -10,6 +10,8 @@ namespace Pictures {
 void provideTo(QQmlEngine *engine, const QString &uiFolder);
 /// A deep colour that goes with an app's icon, for the tile behind it.
 QString colourOf(const QString &icon);
+/// How large card() makes a picture. For a TV unless a program says otherwise.
+void cardSize(const QSize &size, int corner);
 /// A window as the home screen shows it: its top, as wide as a card, with round corners.
 QImage card(const QImage &window);
 void keep(const QString &window, const QImage &picture);
