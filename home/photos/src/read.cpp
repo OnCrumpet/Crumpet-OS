@@ -212,6 +212,24 @@ QList<Album> albumsOf(const QList<Item> &items, const QString &everything, const
     return list;
 }
 
+/// A month by itself, as each language writes it.
+static QString monthOf(const QDate &day, const QLocale &locale)
+{
+    switch (locale.language()) {
+    case QLocale::Chinese:
+    case QLocale::Japanese:
+        return locale.toString(day, u"yyyy年M月"_s);
+    case QLocale::Korean:
+        return locale.toString(day, u"yyyy년 M월"_s);
+    default:
+        break;
+    }
+    const bool of = locale.language() == QLocale::Spanish || locale.language() == QLocale::Portuguese;
+    QString month = locale.standaloneMonthName(day.month());
+    month = locale.toUpper(month.left(1)) + month.mid(1);
+    return month + (of ? u" de "_s : u" "_s) + locale.toString(day, u"yyyy"_s);
+}
+
 QList<Row> rowsOf(const QList<Item> &items, int columns, const QLocale &locale)
 {
     QList<Row> rows;
@@ -220,7 +238,7 @@ QList<Row> rowsOf(const QList<Item> &items, int columns, const QLocale &locale)
         const QDate day = QDateTime::fromMSecsSinceEpoch(items[i].date).date();
         if (const int now = day.year() * 12 + day.month(); now != month) {
             month = now;
-            rows << Row{locale.toString(day, u"MMMM yyyy"_s), i, 0} << Row{{}, i, 0};
+            rows << Row{monthOf(day, locale), i, 0} << Row{{}, i, 0};
         } else if (rows.last().count == columns) {
             rows << Row{{}, i, 0};
         }

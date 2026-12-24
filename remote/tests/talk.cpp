@@ -109,7 +109,7 @@ private Q_SLOTS:
         QFile::remove(m_folder.filePath(u"phones.json"_s));
         m_phones = std::make_unique<Phones>(m_folder.filePath(u"phones.json"_s));
         m_hands = std::make_unique<Hands>();
-        m_server = std::make_unique<Server>(QStringLiteral(PAGE_DIR), m_phones.get(), m_hands.get());
+        m_server = std::make_unique<Server>(QStringLiteral(PAGE_DIR), QStringLiteral(WORDS_DIR), m_phones.get(), m_hands.get());
         m_server->useOnly(QHostAddress(QHostAddress::LocalHost));
     }
     void cleanup()
@@ -280,6 +280,7 @@ private Q_SLOTS:
         const QByteArray host = "\r\nHost: " + m_server->address().toLatin1() + "\r\n\r\n";
         QVERIFY(ask("GET / HTTP/1.1" + host).startsWith("HTTP/1.1 200 "));
         QVERIFY(ask("GET /remote.js HTTP/1.1" + host).contains("secretbox"));
+        QVERIFY(ask("GET /words/es.json HTTP/1.1" + host).contains("mando"));
         QVERIFY(ask("GET /../src/seal.cpp HTTP/1.1" + host).startsWith("HTTP/1.1 404 "));
         QVERIFY(ask("POST / HTTP/1.1" + host).startsWith("HTTP/1.1 405 "));
         QVERIFY(ask("GET / HTTP/1.1\r\nHost: tv.attacker.example\r\n\r\n").startsWith("HTTP/1.1 403 "));
