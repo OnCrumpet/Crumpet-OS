@@ -1,6 +1,7 @@
 // crumpet-home: the home screen of Crumpet OS on a TV. The parts here know the device; how it
 // looks and what a key does is in ui/, in files that people can change.
 #include "agent.h"
+#include "aloud.h"
 #include "apps.h"
 #include "batteries.h"
 #include "bluetooth.h"
@@ -92,6 +93,10 @@ int main(int argc, char **argv)
     Playing playing;
     Batteries batteries;
     Clicks clicks;
+    Aloud aloud;
+    const auto speak = [&] { aloud.setProperty("language", place.property("language")); };
+    QObject::connect(&place, &Setup::changed, &aloud, speak);
+    speak();
     Family family;
     // Held here and not in the interface, which people may have changed.
     const auto hold = [&] {
@@ -99,7 +104,7 @@ int main(int argc, char **argv)
         const bool grown = family.who() == "grown"_L1;
         apps.hold(!grown, child.value(u"apps"_s).toStringList());
         // While nobody has said who they are, what the grown-ups left open stays open, covered.
-        windows.hold(!child.isEmpty(), child.value(u"apps"_s).toStringList());
+        windows.hold(family.who(), !child.isEmpty(), child.value(u"apps"_s).toStringList());
     };
     QObject::connect(&family, &Family::changed, &apps, hold);
     hold();
@@ -145,6 +150,7 @@ int main(int argc, char **argv)
         context->setContextProperty(u"batteries"_s, &batteries);
         context->setContextProperty(u"clicks"_s, &clicks);
         context->setContextProperty(u"music"_s, &music);
+        context->setContextProperty(u"aloud"_s, &aloud);
         engine->load(QUrl::fromLocalFile(files + u"/Main.qml"_s));
         return engine;
     };

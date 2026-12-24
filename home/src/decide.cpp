@@ -67,6 +67,12 @@ QString entryFor(const QString &windowName, const QStringList &ids, const QHash<
     return {};
 }
 
+qint64 startOf(const QByteArray &stat)
+{
+    // The second field is the program's name, which may hold anything, also spaces and brackets.
+    return stat.mid(stat.lastIndexOf(')') + 1).simplified().split(' ').value(19).toLongLong();
+}
+
 QString appOfUnit(const QString &cgroup)
 {
     QString unit;
@@ -96,6 +102,18 @@ QString appOfUnit(const QString &cgroup)
 bool mayShow(const QString &entry, const QString &unit, const QStringList &allowed)
 {
     return allowed.contains(entry) || allowed.contains(unit);
+}
+
+QString cameFrom(const Shown &now, const Shown &before, bool fromHome, bool chosen)
+{
+    if (fromHome || chosen)
+        return {};
+    if (before.id.isEmpty()) // It closed, and led back here itself.
+        return now.from;
+    if (now.app != before.app || (now.app.isEmpty() && now.pid != before.pid))
+        return before.id;
+    // One app may change its window: a picture while it starts, a film.
+    return now.from.isEmpty() ? before.from : now.from;
 }
 
 int warnAt(int left, int &warned)
@@ -225,6 +243,20 @@ int batteryOf(const QString &capacity, const QString &level)
     return words.value(level.trimmed(), -1);
 }
 
+Kind batteryKind(const QString &id, const QString &model)
+{
+    const auto has = [&model](const char *word) { return model.contains(QLatin1String(word), Qt::CaseInsensitive); };
+    if (has("keyboard"))
+        return Kind::Keyboard;
+    if (has("mouse"))
+        return Kind::Mouse;
+    if (has("remote"))
+        return Kind::Remote;
+    // Logitech's and Wacom's, which are for a desk. Others with a battery here are mostly controllers.
+    const bool desk = id.startsWith(QLatin1String("hidpp_")) || id.startsWith(QLatin1String("wacom_"));
+    return desk && !has("controller") && !has("gamepad") ? Kind::Other : Kind::Controller;
+}
+
 QString withoutYear(QString format)
 {
     // First in Chinese, Japanese and Korean, with a word after it, and last everywhere else. In
@@ -244,6 +276,22 @@ float musicLevel(int percent)
         return 0;
     const double decibels = percent < 50 ? (percent - 50) * 0.5 : qMin(percent, 100) * 0.2 - 10;
     return float(qPow(10, decibels / 20));
+}
+
+QString soundFrom(const QString &output, const QString &plug, const QString &form)
+{
+    using namespace Qt::StringLiterals;
+    if (!output.startsWith("alsa_output."_L1) || output.startsWith("alsa_output.usb-"_L1))
+        return {};
+    const QString all = (output + u' ' + plug + u' ' + form).toLower();
+    const auto says = [&](QLatin1StringView word) { return all.contains(word); };
+    if (says("hdmi"_L1) || says("displayport"_L1))
+        return u"tv"_s;
+    if (says("iec958"_L1) || says("spdif"_L1))
+        return u"digital"_s;
+    if (says("headphone"_L1) || says("headset"_L1))
+        return u"headphones"_s;
+    return u"speakers"_s;
 }
 
 }

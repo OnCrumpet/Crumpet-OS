@@ -15,13 +15,25 @@ QStringList zonesOf(const QString &zoneTab, const QString &country);
 QString cityOf(const QString &zone, const QString &language);
 
 struct Keyboard {
-    QString layouts; ///< by their XKB names, "us,ru" when there are two
+    QString layouts; ///< by their XKB names, "us,ru" when there are two, "ch(fr)" with a variant
     QString options;
     bool operator==(const Keyboard &) const = default;
 };
 /// What is printed on most keyboards sold there. Where the letters are not Latin, a second one
 /// with Latin letters comes first, or nobody could type an address or a password.
 Keyboard keyboardFor(const QString &language, const QString &country);
+/// The same for one that was picked by its name.
+Keyboard withLatin(const QString &layout);
+/// "us,ch(fr)" as the two lists that XKB wants: "us,ch" and ",fr". And back.
+std::pair<QString, QString> apart(const QString &layouts);
+QString together(const QString &layouts, const QString &variants);
+
+/// Chinese signs for what was typed the way it sounds, in Latin letters without tones ("v" for "ü").
+struct Signs {
+    int letters = 0; ///< how many of the letters they stand for, from the start
+    QStringList signs; ///< those used most first
+};
+Signs signsFor(const QString &sound, bool traditional);
 
 struct Layout {
     QString id, name;

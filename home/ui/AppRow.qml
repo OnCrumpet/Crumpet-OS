@@ -4,6 +4,7 @@ import QtQuick
 FocusScope {
     id: row
     property string title
+    readonly property string spokenTitle: title
     property var list: []
     property bool window: false
     property string moving: ""
@@ -23,6 +24,22 @@ FocusScope {
         const at = list.findIndex(app => key(app) === which)
         if (at >= 0) view.currentIndex = at
     }
+
+    /// Where the chosen one is on the screen, and the one that is nearest to such a place.
+    function middle() { return view.currentItem ? view.currentItem.x - view.contentX + view.currentItem.width / 2 : 0 }
+    function enter(middle) {
+        let best = -1, off = Infinity
+        for (let i = 0; i < view.count; i++) {
+            const one = view.itemAtIndex(i)
+            if (!one) continue
+            const from = one.x - view.contentX, now = Math.abs(from + one.width / 2 - middle)
+            if (from >= Look.side - 1 && from + one.width <= view.width - Look.side + 1 && now < off) { best = i; off = now }
+        }
+        if (best >= 0) view.currentIndex = best
+        row.stay = row.key(row.list[view.currentIndex])
+    }
+    /// To its first, for a row whose order is always new.
+    function rewind() { stay = key(list[0]); view.currentIndex = 0; view.positionViewAtBeginning() }
 
     Words {
         text: row.title

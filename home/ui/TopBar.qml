@@ -57,6 +57,7 @@ FocusScope {
             Behavior on color { ColorAnimation { duration: Look.quick } }
             Accessible.role: Accessible.Button
             Accessible.name: modelData.label || modelData.say
+            readonly property var spoken: [modelData.say, modelData.label]
             onChosenChanged: if (chosen) bar.at = modelData.what
             Press { id: press; onPressed: { Look.click("ok"); bar.wanted(button.modelData.what) } }
             Keys.onPressed: event => press.keyDown(event)

@@ -7,7 +7,7 @@ game controller, a mouse or a keyboard, and needs no second computer.
 
 | What happened | Where it runs | What happens if nobody presses anything |
 |---|---|---|
-| The system partition cannot be opened | In the start file's small system, before the real one | After a minute it goes back to the version before |
+| The system partition cannot be opened | In the start file's small system, before the real one | After a minute it goes back to the version before, or to the other one |
 | The data partition cannot be opened, or systemd gave up for another reason | In the real system | It starts again after five minutes |
 | The home screen did not come up within four minutes | In the real system | It starts again after five minutes |
 | Three starts in a row were cut off before the home screen | In the real system, before the home screen | It starts as usual after two minutes |
@@ -23,10 +23,12 @@ A new version on trial never shows it. That one goes back by itself ([docs/UPDAT
 | Choice | What stays |
 |---|---|
 | Start again | Everything |
-| Use a fresh home screen | Files, apps and their sign-ins. The settings of the desktop itself are moved to `.before-repair` in the home folder, not deleted |
+| Use a fresh home screen | Files, apps and their sign-ins. The settings of the desktop itself are moved to `.before-repair` in the home folder, not deleted. Which home screen it is and how the screen locks do not change |
+| Make room, when the disk is full | Files, and what apps know. Their caches go |
 | Repair the storage | Files. What was saved in the last minute before the problem may be missing |
 | Go back to the version before, or use the other version | Files |
 | Look for a newer version | Files |
+| Forgot the PIN? | Everything but the PIN, after an hour |
 | Erase everything | Nothing |
 | What went wrong | It only shows, for a photo |
 
@@ -34,8 +36,10 @@ If the owner chose to be asked for a PIN, going back and erasing ask for it here
 exceptions. When the running version cannot be opened at all, it goes back without. When the data
 partition cannot be opened, the PIN cannot be read either, and erasing is offered without it.
 
-Someone who forgot the PIN can erase everything after an hour's countdown on this screen, which anyone
-can cancel. So the PIN stops programs and passers-by, not someone who has the device to themselves.
+"Forgot the PIN?" switches it off after an hour's countdown on this screen, which anyone can cancel.
+The files stay, and the home screen says at the next start that it was done. While there are
+children's profiles, it erases everything after that hour instead, so that no child gets rid of the
+limits quietly. So the PIN stops programs and passers-by, not someone who has the device to themselves.
 
 "Repair the storage" tries, in this order: the copies of the superblock (`btrfs rescue
 super-recover`), an older root (`rescue=usebackuproot`), and dropping the log of the last seconds

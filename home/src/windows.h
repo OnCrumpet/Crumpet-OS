@@ -24,8 +24,10 @@ public:
     bool atHome() const;
     bool works() const { return m_manager; }
 
-    /// Closes every window of another app than these, now and when one opens. Or no longer.
-    void hold(bool on, const QStringList &apps);
+    /// `who` has the device now, or nobody has said yet. For a child, closes every window of
+    /// another app than these, now and when one opens, and what somebody else had open: a film or
+    /// a page of a grown-up's is not where a child starts.
+    void hold(const QString &who, bool child, const QStringList &apps);
 
     Q_INVOKABLE void goHome();
     Q_INVOKABLE void goTo(const QString &window);
@@ -40,6 +42,10 @@ Q_SIGNALS:
     void cameHome();
     /// It is of an app that a child may not open.
     void refused(const QString &name);
+    /// The person closed it, and it is still there a moment later.
+    void closing(const QString &name);
+    /// Somebody else had it open, and it has not closed: it may be asking whether to save.
+    void stillOpen(const QString &name);
 
 private:
     struct Open {
@@ -48,6 +54,9 @@ private:
         int picture = 0;
         quint32 pid = 0;
         bool refused = false;
+        QString whose; // who used it last. Empty is nobody who has the device now
+        bool used = false; // it was in front, so whose it is does not have to be guessed
+        QString from{}; // The window of another app that led to it, as Photos leads to Phone as remote.
     };
     void added(KWayland::Client::PlasmaWindow *window);
     void removed(const QString &id);
@@ -55,7 +64,11 @@ private:
     void update();
     void takePicture(const QString &id);
     bool may(const Open &open) const;
+    bool theirs(const Open &open) const { return open.whose == m_who; }
     void refuse(const QString &id);
+    void belong(Open &open);
+    QString appOf(const Open &open) const;
+    QString nameOf(const Open &open) const;
     void endRunner();
     Open *find(const QString &id);
     Apps *m_apps;
@@ -65,7 +78,12 @@ private:
     QList<Open> m_all;
     QVariantList m_open;
     QString m_front;
+    QString m_who;
+    QString m_going; // Chosen here by the person, so what was in front did not lead there.
     QStringList m_may;
+    QStringList m_begun; // what they started since they have it
+    qint64 m_since = 0; // when that was, in the kernel's ticks
     bool m_held = false;
+    bool m_grown = true; // A grown-up has the device. Not so while nobody has said who has it.
     bool m_closed = false; // What was in front, by itself, so home comes.
 };

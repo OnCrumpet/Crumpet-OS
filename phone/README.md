@@ -54,10 +54,11 @@ After four times within a minute, Plasma Mobile comes back.
 
 - It was tried with pretend touches, in a container and in a virtual machine. On no real phone.
 - A swipe opens the lock screen until someone chose a PIN for it, in the first setup or in Settings.
-  `crumpet-os-protect` keeps that PIN. It was tried in the container with a draft of it.
-- Calls and messages come from KDE's apps, once the image has them. A call that rings stays at the
-  top until someone takes it, which was tried with a made-up one. Whether it shows over the lock
-  screen was not tried, and there is no button for emergency calls.
+  `crumpet-os-protect` keeps that PIN. Every image build types a wrong one and the right one.
+- Calls and messages come from KDE's apps. A call that rings stays at the top until someone takes it,
+  and opens the telephone over the lock screen. Every image build tries both with a pretend modem.
+  There is no button for emergency calls.
+- An alarm of KDE's clock opens over the lock screen, which was tried in a container without sound.
 - Torch, brightness, battery and Wi-Fi depend on parts the test machine lacks, and were not seen
   working in this interface.
 - Bluetooth was tried with a stand-in for it, not with real devices.

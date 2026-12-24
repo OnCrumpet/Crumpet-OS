@@ -75,6 +75,8 @@ FocusScope {
         moving = ""
         const first = rowOf("home")
         if (first && apps.home.length) first.goTo(apps.home[0].id)
+        const open = rowOf("open")
+        if (open) open.rewind()
         go(shown.length ? shown[0].name : "bar")
     }
     function step(by) {
@@ -87,7 +89,13 @@ FocusScope {
         if (at === "bar" && by > 0 && news.visible) go("news")
         else if (at === "bar" || at === "news") { if (by < 0) go("bar"); else if (shown.length) go(shown[row].name) }
         else if (next < 0) go(news.visible ? "news" : "bar")
-        else if (next < shown.length) go(shown[next].name)
+        else if (next < shown.length) {
+            // Straight up or down, to what is there on the screen.
+            const from = rowOf(at), to = rowOf(shown[next].name), middle = from ? from.middle() : 0
+            go(shown[next].name)
+            if (from && to) to.enter(middle)
+            if (from && from.window) from.rewind()
+        }
     }
     // A row that was on may be gone: the last open app closed. So may the news, once it was read.
     function mend() {
@@ -115,7 +123,7 @@ FocusScope {
         else if (event.key === Qt.Key_Up) { step(-1); event.accepted = true }
         else if (press.isBack(event.key) && !event.isAutoRepeat) {
             Look.click("back")
-            if (at === "home" && last) windows.goTo(last.window)
+            if (at === "home" && page.last) windows.goTo(page.last.window)
             else toStart()
             event.accepted = true
         }
@@ -184,14 +192,14 @@ FocusScope {
         readonly property var open: page.app && page.at !== "bar" && page.lastRow !== "open" && page.lastRow !== "start" ? windows.open.find(w => w.id === page.app.id) : null
         readonly property real room: page.rowsAt - 150 - 36
         readonly property bool twice: page.row + 1 < page.shown.length && page.shown[page.row + 1].name === "open"
-        visible: !!open && !twice && last.status === Image.Ready && room >= 200 && !news.visible
+        visible: !!open && !twice && before.status === Image.Ready && room >= 200 && !news.visible
         anchors { right: parent.right; rightMargin: Look.side }
         y: 150 * Look.u
         height: Math.min(340, room) * Look.u
         width: height * 16 / 9
         color: "transparent" // without round corners: the picture has none, as in "Open now"
         Image {
-            id: last
+            id: before
             anchors.fill: parent
             source: glance.open ? glance.open.picture || "" : ""
         }
@@ -259,6 +267,7 @@ FocusScope {
         Behavior on color { ColorAnimation { duration: Look.quick } }
         Accessible.role: Accessible.Button
         Accessible.name: device.news.title || ""
+        readonly property var spoken: [device.news.title]
         onActiveFocusChanged: if (activeFocus) page.at = "news"
         Press { id: read; onPressed: page.explain(device.news) }
         Keys.onPressed: event => read.keyDown(event)

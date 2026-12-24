@@ -3,13 +3,16 @@
 // kind: "" (run it), "go" (leads on), "switch" and "choice" (value: on or off), "slider"
 // (value: 0 to 100, changed with left and right by change(+-1)), "media" (what plays: value, before
 // and after say what it can do), "says" (only tells something), "head" (a heading). tint: the sign
-// keeps this colour.
+// keeps this colour. With `heard`, a line that only tells something lights up. One without run() can
+// be stood on: it keeps the place of one that comes back.
 import QtQuick
 
 ListView {
     id: view
     property var list: []
     property real lineHeight: 84 * Look.u
+    /// While true a press does nothing. For a page that has just come by itself, under a second tap.
+    property bool deaf: false
     signal back
     spacing: 8 * Look.u
     clip: true
@@ -24,6 +27,19 @@ ListView {
     property string stayLabel: ""
     onStayChanged: stayLabel = list[stay] ? list[stay].label : ""
 
+    /// For Reader.qml. What only tells something is never chosen, so the line next to it brings it along.
+    readonly property var spoken: {
+        const line = list[currentIndex]
+        if (!line || !stops(line)) return []
+        const tells = one => [one.label, one.about, one.kind === "head" ? "" : one.says]
+        const all = some => [].concat(...some.map(tells))
+        let from = currentIndex, to = currentIndex + 1
+        while (from > 0 && !stops(list[from - 1])) from--
+        if (!list.slice(to).some(stops)) to = list.length
+        const state = line.kind === "slider" ? line.says || Math.round(line.value) + "%"
+            : line.kind === "switch" ? line.value ? qsTr("Switched on") : qsTr("Switched off") : line.kind === "choice" && line.value ? qsTr("Chosen") : ""
+        return [line.label, state, ...(line.kind === "slider" ? [line.about] : tells(line).slice(1)), ...all(list.slice(from, currentIndex)), ...all(list.slice(currentIndex + 1, to))]
+    }
     function stops(line) { return line && line.kind !== "head" && line.kind !== "says" }
     function toFirst() {
         const first = list.findIndex(stops)
@@ -43,8 +59,18 @@ ListView {
         for (let i = currentIndex + by; i >= 0 && i < list.length; i += by)
             if (stops(list[i])) { currentIndex = stay = i; Look.click("move"); return true }
         if (by < 0) positionViewAtBeginning()
+        // What only tells something can come after the last line, and has to be seen too.
+        const end = originY + Math.max(0, contentHeight - height)
+        if (by > 0 && contentY < end - 1) {
+            onward.from = contentY
+            onward.to = Math.min(end, contentY + height * 0.6)
+            onward.restart()
+            return true
+        }
         return false
     }
+    /// Held, it would go through a whole list of songs.
+    function changeLine(line, by, held) { if (line.kind !== "media" || !held) line.change(by) }
     // The list is made anew whenever something in it changes. The remote stays on the same line,
     // also when that line has moved, or in the same place when the line is gone. A new model
     // starts at its top, so the line is put back where the person was looking.
@@ -54,6 +80,7 @@ ListView {
         const same = list[stay] && list[stay].label === stayLabel ? stay : list.findIndex(line => line.label === stayLabel && stops(line))
         currentIndex = Math.max(0, Math.min(same < 0 ? stay : same, list.length - 1))
         stay = currentIndex
+        stayLabel = list[stay] ? list[stay].label : ""  // It may say something else now.
         if (list.length && !stops(list[currentIndex])) toFirst()
         else if (seat >= 0 && list.length) {
             forceLayout()
@@ -61,16 +88,25 @@ ListView {
             if (currentItem) contentY = Math.max(originY, Math.min(originY + Math.max(0, contentHeight - height), currentItem.y - seat))
         }
     }
+    // A list can end just where its room does, and look complete.
+    Sign {
+        parent: view.parent
+        visible: view.visible && view.contentY + view.height < view.originY + view.contentHeight - 1
+        name: "down"; size: 26 * Look.u; colour: Look.text
+        x: view.x + (view.width - width) / 2
+        y: view.y + view.height + 2 * Look.u
+    }
+    NumberAnimation { id: onward; target: view; property: "contentY"; duration: Look.smooth; easing.type: Easing.OutCubic }
     Press { id: press }
     Keys.onPressed: event => {
         const line = list[currentIndex]
         if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) event.accepted = step(event.key === Qt.Key_Down ? 1 : -1)
         else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && line && (line.kind === "slider" || line.kind === "media")) {
-            line.change(event.key === Qt.Key_Right ? 1 : -1)
+            changeLine(line, event.key === Qt.Key_Right ? 1 : -1, event.isAutoRepeat)
             event.accepted = true
         } else if (press.isOk(event.key) && line && stops(line)) {
             event.accepted = true
-            if (!event.isAutoRepeat && line.run) { Look.click("ok"); line.run() }
+            if (!event.isAutoRepeat && line.run && !deaf) { Look.click("ok"); line.run() }
         } else if (press.isBack(event.key) && !event.isAutoRepeat) {
             event.accepted = true
             Look.click("back")
@@ -87,12 +123,12 @@ ListView {
         height: modelData.kind === "head" ? 64 * Look.u : Math.max(view.lineHeight, words.height + 34 * Look.u)
         Accessible.role: Accessible.ListItem
         Accessible.name: modelData.label
-        TapHandler { enabled: view.stops(line.modelData); onTapped: { view.currentIndex = view.stay = line.index; view.forceActiveFocus(); if (line.modelData.run) line.modelData.run() } }
+        TapHandler { enabled: view.stops(line.modelData); onTapped: { if (view.deaf) return; view.currentIndex = view.stay = line.index; view.forceActiveFocus(); if (line.modelData.run) line.modelData.run() } }
         Rectangle {
             anchors.fill: parent
             radius: 16 * Look.u
             visible: line.modelData.kind !== "head"
-            color: line.chosen ? Look.text : line.modelData.kind === "says" ? "transparent" : Look.plate
+            color: line.chosen ? Look.text : line.modelData.kind === "says" && !line.modelData.heard ? "transparent" : Look.plate
             border { width: Look.contrast && line.modelData.kind !== "says" ? 2 * Look.u : 0; color: Look.line }
             Behavior on color { ColorAnimation { duration: Look.quick } }
         }
@@ -102,7 +138,7 @@ ListView {
             width: line.modelData.sign || line.modelData.icon ? 36 * Look.u : 0
             height: 36 * Look.u
             anchors.verticalCenter: parent.verticalCenter
-            Sign { visible: !!line.modelData.sign; name: line.modelData.sign || ""; colour: line.modelData.tint || line.ink; size: 36 * Look.u }
+            Sign { visible: !!line.modelData.sign; name: line.modelData.sign || ""; colour: line.modelData.heard ? Look.accent : line.modelData.tint || line.ink; size: 36 * Look.u }
             Image {
                 visible: !!line.modelData.icon
                 anchors.centerIn: parent

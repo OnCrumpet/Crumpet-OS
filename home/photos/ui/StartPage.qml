@@ -6,17 +6,22 @@ FocusScope {
     id: page
     signal opened(string id)
     signal leave
+    signal send
     // A stick with something on it is why someone opened this, so it comes first.
     readonly property var places: library.places.filter(place => place.albums.length > 0)
         .sort((a, b) => (a.id === "device" ? 1 : 0) - (b.id === "device" ? 1 : 0))
     readonly property bool looking: library.places.some(place => place.looking)
+    readonly property bool canSend: places.length === 0 && !looking && phone.app !== ""
     // Which album the remote is on. The lists are made anew when something is found.
     property string stay: ""
     LayoutMirroring.enabled: device.rightToLeft
     LayoutMirroring.childrenInherit: true
 
-    Press { id: press }
-    Keys.onPressed: event => { if (press.isBack(event.key) && !event.isAutoRepeat) { event.accepted = true; page.leave() } }
+    Press { id: press; onPressed: page.send() }
+    Keys.onPressed: event => {
+        if (press.isBack(event.key) && !event.isAutoRepeat) { event.accepted = true; page.leave() }
+        else if (page.canSend) press.keyDown(event)
+    }
 
     Row {
         anchors { left: parent.left; leftMargin: Look.side }
@@ -40,21 +45,31 @@ FocusScope {
         }
         Words {
             width: parent.width
+            visible: page.canSend
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            color: Look.dim
+            font.pixelSize: 28 * Look.u
+            text: qsTr("Your phone can send photos and videos here. There is no app to install.")
+        }
+        // The only thing to press here, so the remote is always on it.
+        Knob {
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: page.canSend
+            chosen: visible && page.activeFocus
+            sign: "phone"
+            text: qsTr("Send from a phone")
+            onPressed: page.send()
+        }
+        Words {
+            width: parent.width
+            topPadding: page.canSend ? 34 * Look.u : 0
             visible: !page.looking
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             color: Look.dim
             font.pixelSize: 28 * Look.u
             text: qsTr("Plug in a USB stick or a memory card with photos or videos. They show up here by themselves.")
-        }
-        Words {
-            width: parent.width
-            visible: !page.looking && device.phoneApp !== ""
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.Wrap
-            color: Look.dim
-            font.pixelSize: 28 * Look.u
-            text: qsTr("Or send them from a phone: open “%1” on the home screen.").arg(device.phoneApp)
         }
     }
 

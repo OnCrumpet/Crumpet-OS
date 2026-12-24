@@ -32,6 +32,9 @@ Window {
     Timer { id: giving; interval: 300; onTriggered: if (!menu.keysElsewhere) keys.take(null) }
     // The TV was unplugged, and KWin took the menu away with it.
     onVisibleChanged: if (!visible) hide()
+    // An app that was still starting came up under it and got the keyboard. The keys come here all
+    // the same, but Qt would no longer show where the remote is.
+    onActiveChanged: if (!active) Qt.callLater(() => { if (open) lines.forceActiveFocus() })
     function sheetless() { sure = "" }
     property string sure: ""           // the line that was pressed once and asks again
 
@@ -40,7 +43,7 @@ Window {
         // The kernel names a controller by its address, and Bluetooth may have told of the same one.
         const told = bluetooth.devices.filter(d => d.connected && d.battery >= 0).map(d => d.id.slice(-17).replace(/_/g, ":").toLowerCase())
         const others = batteries.list.filter(b => !told.some(address => b.id.toLowerCase().includes(address)))
-        return [...others.map(b => Object.assign({ name: qsTr("Controller"), sign: "controller" }, b)), ...known]
+        return [...others.map(b => Object.assign({}, b, { name: b.name || qsTr("Controller") })), ...known]
     }
     readonly property var list: {
         const list = []
@@ -52,8 +55,9 @@ Window {
             list.push({ label: close, sign: "close", run: go(() => windows.close(front.window)) })
         }
         const now = playing.now
-        // A child goes on with their own apps only, not with what a grown-up left paused.
-        if ((now.title || now.app) && (family.who === "grown" || child && child.apps.includes(now.id))) list.push({ kind: "media", label: now.title || now.app, about: now.by || (now.title ? now.app : ""), sign: "film", value: now.plays,
+        // A child goes on with their own apps only, not with what a grown-up left paused. An app that is
+        // still open for somebody else has no window here.
+        if ((now.title || now.app) && (family.who === "grown" || child && child.apps.includes(now.id) && windows.windowOf(now.id))) list.push({ kind: "media", label: now.title || now.app, about: now.by || (now.title ? now.app : ""), sign: "film", value: now.plays,
             before: now.previous, after: now.next, change: by => by > 0 ? now.next && playing.next() : now.previous && playing.previous(), run: () => playing.toggle() })
         if (sound.works) {
             list.push({ kind: "slider", label: qsTr("Volume"), sign: sound.muted ? "silent" : "sound", value: sound.muted ? 0 : sound.volume,
@@ -61,7 +65,7 @@ Window {
             const outputs = sound.outputs
             if (outputs.length > 1) {
                 const at = outputs.findIndex(o => o.used)
-                list.push({ label: qsTr("Sound from"), about: at >= 0 ? outputs[at].name : "", sign: "sound", run: () => sound.use(outputs[(at + 1) % outputs.length].id) })
+                list.push({ label: qsTr("Sound from"), about: at >= 0 ? [outputs[at].name, outputs[at].own].filter(name => name).join(" · ") : "", sign: "sound", run: () => sound.use(outputs[(at + 1) % outputs.length].id) })
             }
         }
         const others = windows.open.slice(front ? 1 : 0)

@@ -1,16 +1,17 @@
 # Crumpet Photos. See README.md.
-find_package(Qt6 6.8 REQUIRED COMPONENTS Quick DBus Svg Test)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Quick DBus Network Svg Test)
+find_package(KF6WindowSystem 6.19 REQUIRED)
 set(helper "${CMAKE_INSTALL_PREFIX}/lib/crumpet-home/crumpet-photos-open" CACHE STRING "Where Crumpet Photos finds its second program")
 set(share "${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home" CACHE STRING "Where Crumpet Photos finds ui/ and photos/")
 
 add_library(read STATIC src/read.cpp)
 target_link_libraries(read PUBLIC Qt6::Core)
 
-# This one links Qt alone, under the LGPL.
-add_executable(crumpet-photos src/main.cpp src/library.cpp src/drives.cpp src/pictures.cpp src/open.cpp src/film.cpp src/looks.h src/single.h
+# This one links Qt and KWindowSystem alone, both under the LGPL.
+add_executable(crumpet-photos src/main.cpp src/library.cpp src/drives.cpp src/pictures.cpp src/open.cpp src/film.cpp src/phone.cpp src/looks.h src/single.h
     ../src/pads.cpp ../src/decide.cpp ../src/pictures.cpp)
 target_compile_definitions(crumpet-photos PRIVATE HELPER="${helper}" SHARE_DIR="${share}")
-target_link_libraries(crumpet-photos PRIVATE read Qt6::Quick Qt6::DBus Qt6::Svg)
+target_link_libraries(crumpet-photos PRIVATE read Qt6::Quick Qt6::DBus Qt6::Network Qt6::Svg KF6::WindowSystem)
 
 # This one loads FFmpeg and the libraries for an iPhone's photos, through Qt.
 add_executable(crumpet-photos-open src/helper.cpp src/player.cpp src/open.cpp src/looks.h ../src/pads.cpp ../src/decide.cpp ../src/pictures.cpp)
@@ -21,6 +22,16 @@ add_executable(read-test tests/read.cpp)
 target_compile_definitions(read-test PRIVATE PHOTOS_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(read-test PRIVATE read Qt6::Test)
 add_test(NAME read COMMAND read-test)
+
+add_executable(phone-test tests/phone.cpp src/phone.cpp)
+target_link_libraries(phone-test PRIVATE Qt6::Gui Qt6::Network Qt6::Test KF6::WindowSystem)
+add_test(NAME phone COMMAND phone-test)
+set_tests_properties(phone PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+add_executable(drives-test tests/drives.cpp src/drives.cpp)
+target_link_libraries(drives-test PRIVATE Qt6::DBus Qt6::Test)
+# On a bus of its own, where the test itself is udisks.
+add_test(NAME drives COMMAND dbus-run-session -- sh -c "DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS exec \"$0\"" $<TARGET_FILE:drives-test>)
 
 install(TARGETS crumpet-photos RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(TARGETS crumpet-photos-open RUNTIME DESTINATION lib/crumpet-home)
