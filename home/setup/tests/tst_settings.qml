@@ -8,7 +8,8 @@ Item {
     width: 1920; height: 1080
     // Found by their names, as the real ones are.
     QtObject { id: sound; property bool works: true; property bool muted: false; property real volume: 40; property var outputs: []; function step(by) { volume += by } function mute() { muted = !muted } }
-    QtObject { id: device; property real size: 1; property bool contrast: false; property bool calm: true; property var modes: []; function readPicture() {} function readSystem() {} function regions() { return [] } }
+    QtObject { id: music; property bool able: true; property bool on: true; property int volume: 50 }
+    QtObject { id: device; property real size: 1; property bool contrast: false; property bool calm: true; property var modes: []; property bool clicks: true; function readPicture() {} function readSystem() {} function regions() { return [] } }
     QtObject { id: network; property string kind: "cable"; property string name; property string address; property bool hasWifi: false; property bool wifiOn: false; function look() {} signal couldNotJoin(string name, string why, bool wrongPassword) }
     QtObject { id: bluetooth; property bool able: false; property var devices: []; function look(on) {} signal asks(string kind, string name, string code); signal couldNotConnect(string name, string why) }
     QtObject { id: family; property bool works: false; property bool canPin: false; property var children: [] }
@@ -38,6 +39,15 @@ Item {
             page.show("picture")
             keyClick(Qt.Key_Right)
             compare(device.size, 1.1)
+        }
+        // The home screen's music has a volume of its own, which is there only while the music is on.
+        function test_theMusicHasItsOwnVolume() {
+            page.show("sound")
+            for (const key of [Qt.Key_Down, Qt.Key_Down]) keyClick(key)
+            keyClick(Qt.Key_Down)
+            keyClick(Qt.Key_Right)
+            compare(music.volume, 55)
+            compare(sound.volume, 40)
         }
         // On any other line the arrow towards the sections goes back to them, and the other one stays.
         function test_oneArrowLeavesTheOtherLines() {

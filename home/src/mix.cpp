@@ -36,7 +36,7 @@ float Mix::wanted(Layer layer) const
     if (isBell(layer)) {
         if (!bells || (layer == BellsHigh && m_percent < nearly))
             return away;
-        return loud(layer == BellsHigh ? 2 : 4);
+        return loud(layer == BellsHigh ? -1 : 0);
     }
     double decibels = 0;
     switch (m_scene) {
@@ -49,9 +49,9 @@ float Mix::wanted(Layer layer) const
             return away;
         break;
     case Settings: // No tune beside things to read.
-        if (layer != Bass && layer != Guitar)
+        if (layer != Bass && layer != Guitar && layer != Brushes)
             return away;
-        decibels = -2;
+        decibels = layer == Brushes ? -4 : -2;
         break;
     case Alone:
         if (layer != Guitar && layer != Harp)

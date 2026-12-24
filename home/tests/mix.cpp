@@ -49,12 +49,12 @@ private Q_SLOTS:
     void eachMomentHasItsLayers()
     {
         Mix mix(m_beats);
-        QCOMPARE(heard(mix), QList<int>({Mix::Bass, Mix::Guitar, Mix::Vibraphone, Mix::Harp}));
+        QCOMPARE(heard(mix), QList<int>({Mix::Bass, Mix::Guitar, Mix::Vibraphone, Mix::Harp, Mix::Brushes}));
         const QList<std::pair<Mix::Scene, QList<int>>> scenes{
-            {Mix::Settings, {Mix::Bass, Mix::Guitar}},
-            {Mix::Child, {Mix::Bass, Mix::Guitar, Mix::Harp, Mix::Kalimba}},
+            {Mix::Settings, {Mix::Bass, Mix::Guitar, Mix::Brushes}},
+            {Mix::Child, {Mix::Bass, Mix::Guitar, Mix::Harp, Mix::Brushes, Mix::Kalimba}},
             {Mix::Alone, {Mix::Guitar, Mix::Harp}},
-            {Mix::Home, {Mix::Bass, Mix::Guitar, Mix::Vibraphone, Mix::Harp}},
+            {Mix::Home, {Mix::Bass, Mix::Guitar, Mix::Vibraphone, Mix::Harp, Mix::Brushes}},
         };
         for (const auto &[scene, layers] : scenes) {
             mix.moment(scene, -1, true);
@@ -128,7 +128,7 @@ private Q_SLOTS:
             pass(mix, 6);
             QCOMPARE(mix.chime(block, &ahead), Mix::None);
             QVERIFY(mix.gain(Mix::Guitar, 0) > softer);
-            QCOMPARE(heard(mix), QList<int>({Mix::Bass, Mix::Guitar}));
+            QCOMPARE(heard(mix), QList<int>({Mix::Bass, Mix::Guitar, Mix::Brushes}));
         }
     }
     void whatEndedUnheardStaysUnheard()
@@ -140,7 +140,7 @@ private Q_SLOTS:
         mix.rest();
         int ahead = 0;
         QCOMPARE(mix.chime(10 * Mix::rate, &ahead), Mix::None);
-        QCOMPARE(heard(mix), QList<int>({Mix::Bass, Mix::Guitar}));
+        QCOMPARE(heard(mix), QList<int>({Mix::Bass, Mix::Guitar, Mix::Brushes}));
     }
 };
 QTEST_GUILESS_MAIN(MixTest)
