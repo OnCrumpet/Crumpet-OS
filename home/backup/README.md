@@ -59,6 +59,10 @@ the spaces: `restic -r "Crumpet Backup/data" restore latest --target FOLDER`. A 
   a new one. A new code ends the old one.
 - **A power cut** can come at any moment. Everything is fetched and checked first, then moved, and what is left
   to do is written down before it is done. A test cuts the moving off after every single step.
+- **A drive can be anyone's.** What is written on one comes in through four functions of `engine` and nowhere else:
+  `described`, `offered`, `labels` and `top`. What leaves them has the shape that the rest relies on.
+- **Side steps never end the main one.** Tidying up, reminding, emptying a snapshot and joining a network go
+  through `aside`. Only being cut off leaves something to finish; what fails is said, and is over.
 - **A dying drive** is noticed: after each backup 128 MB of it are read back and checked. From one with bad
   spots everything that can still be read comes back, and the app says how many files did not.
 

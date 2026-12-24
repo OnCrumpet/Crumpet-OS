@@ -54,6 +54,18 @@ class Stopped(Exception):
     pass
 
 
+def aside(step, *what):
+    """For what belongs to a backup or a putting back but is not worth ending it for: tidying up,
+    reminding, joining a network. Whatever goes wrong there is written down, and the rest goes on."""
+    try:
+        return step(*what)
+    except Stopped:
+        raise
+    except Exception:
+        print(f"{step} did not work:", file=sys.stderr)
+        traceback.print_exc()
+
+
 # ---- files -------------------------------------------------------------------------------------
 
 def read(path, otherwise=None):
@@ -69,7 +81,7 @@ def from_a_stick(path):
     try:
         with os.fdopen(os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)) as f:
             about = os.fstat(f.fileno())
-            said = json.load(f) if stat.S_ISREG(about.st_mode) and about.st_size <= 100_000 else {}
+            said = json.load(f) if stat.S_ISREG(about.st_mode) and about.st_size <= 5_000_000 else {}
     except (OSError, ValueError, RecursionError):
         return {}
     return said if isinstance(said, dict) else {}
@@ -603,23 +615,20 @@ def snapshot_away():
     folders in it that belong to someone else, as after "sudo": what is left then takes little room."""
     if there(MOMENT):
         subprocess.run(["btrfs", "property", "set", MOMENT, "ro", "false"], capture_output=True)
-        try:
-            remove(MOMENT)
-        except OSError as error:
-            print(f"The snapshot cannot be emptied: {error}", file=sys.stderr)
+        remove(MOMENT)
 
 
 def moment():
     """All files at one moment, while apps go on writing: a copy of a database that is half written
     can be worth nothing. Where that cannot be had, the files themselves."""
-    snapshot_away()
+    aside(snapshot_away)
     if there(MOMENT):
         return HOME
     done = subprocess.run(["btrfs", "subvolume", "snapshot", "-r", HOME, MOMENT], capture_output=True, text=True)
     if done.returncode == 0:
         return MOMENT
     print("No snapshot, the files are read as they are:", done.stderr.strip(), file=sys.stderr)
-    snapshot_away()
+    aside(snapshot_away)
     return HOME
 
 
@@ -653,11 +662,8 @@ def thin_out(store, tag, keep):
 def back_up(if_due=False):
     known = state()
     if if_due:
-        try:
-            tidy()
-        except OSError as error:  # No reason not to back up.
-            print(f"Not everything could be tidied up: {error}", file=sys.stderr)
-        remind(known)
+        aside(tidy)
+        aside(remind, known)
         if not is_due(known) or known["drive"] not in [d["id"] for d in drives.list()]:
             return {"skipped": True}
     drive = known.get("drive")
@@ -671,14 +677,14 @@ def back_up(if_due=False):
                 result = write_backup(path, drive, this_device())
             change_drive(drive, last=began, trouble=None, unread=result["unread"], bytes=result["bytes"])
             return result
-        except (No, OSError) as error:
-            change_drive(drive, trouble={**(error.answer if isinstance(error, No) else {"error": "failed", "why": str(error)}), "at": began})
+        except Stopped:
+            raise
+        except Exception as error:
+            change_drive(drive, trouble={**(error.answer if isinstance(error, No) else {"error": "failed", "why": repr(error)}), "at": began})
             raise
         finally:
-            snapshot_away()
-            # It has the passwords of the networks.
-            with contextlib.suppress(OSError):
-                remove(ABOUT)
+            aside(snapshot_away)
+            aside(remove, ABOUT)  # It has the passwords of the networks.
 
 
 def write_backup(path, drive, device):
@@ -726,9 +732,9 @@ def write_backup(path, drive, device):
     if not summary.get("snapshot_id"):
         raise No("failed", why="restic did not say that it is done")
     tell("check")
-    mine = [s for s in store.snapshots() if tag in (s.get("tags") or [])]
+    mine = [b for b in described(store) if tag in b["tags"]]
     # With a clock that went back, the new one would count as the oldest, and be the first to go.
-    if max(mine, key=lambda s: moment_of(s["time"]))["id"] == summary["snapshot_id"]:
+    if mine and max(mine, key=lambda b: b["time"])["id"] == summary["snapshot_id"]:
         thin_out(store, tag, KEEP)
     # Reads some of it back each time, so that a drive that is dying is noticed before it is needed.
     try:
@@ -770,32 +776,48 @@ def remind(known):
 
 # ---- looking at backups --------------------------------------------------------------------------
 
+def described(store):
+    """The backups on a drive that may be anyone's. This, offered(), labels() and top() are where
+    words from a drive come in. What leaves them has the shape that the rest of this file relies on."""
+    found = []
+    for raw in store.snapshots():
+        try:
+            paths, tags, size = raw["paths"], raw.get("tags") or [], (raw.get("summary") or {}).get("total_bytes_processed") or 0
+            # They become arguments of restic, and must be nothing but paths.
+            if not re.fullmatch(r"[0-9a-f]{64}", raw["id"]) or not all(p.startswith("/") and os.path.normpath(p) == p for p in paths):
+                continue
+            about = [p for p in paths if p.endswith("/crumpet-backup/about")]
+            files = [p for p in paths if not p.endswith("/crumpet-backup/about")]
+            if len(about) == len(files) == 1:  # Anything else was made by another program.
+                found.append({"id": raw["id"], "name": str(raw.get("hostname") or "")[:64], "time": moment_of(raw["time"]), "bytes": int(size),
+                              "tags": [str(t) for t in tags], "files": files[0], "about": about[0]})
+        except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
+            continue
+    return found
+
+
+def offered(folder):
+    """What "about.json" in something to be put back says: networks and apps that can be added as they are."""
+    raw = from_a_stick(f"{folder}/about.json")
+    listed = lambda name: [one for one in raw[name] if isinstance(one, dict)] if isinstance(raw.get(name), list) else []
+    text = lambda what, least, most: isinstance(what, str) and least <= len(what) <= most and what.isprintable()
+    networks = [{"name": n["name"], "hidden": n.get("hidden") is True, "kind": n["kind"], "password": n.get("password") or ""} for n in listed("networks")
+                if text(n.get("name"), 1, 32) and (n.get("kind") == "" or n.get("kind") in ("wpa-psk", "sae") and text(n.get("password"), 1, 128))]
+    name = raw.get("name") or raw.get("from")
+    return {"name": name if text(name, 1, 64) else None, "networks": networks, "apps": [{"id": a["id"], "from": a["from"]} for a in listed("apps") if good_app(a)]}
+
+
 def backups(drive):
     with alone(), opened(drive) as path:
-        found = [{"id": s["id"], "name": str(s.get("hostname", ""))[:64], "time": moment_of(s["time"]),
-                  "bytes": (s.get("summary") or {}).get("total_bytes_processed"),
-                  "mine": f"device-{this_device()}" in (s.get("tags") or [])} for s in store_on(path, drive).snapshots() if roots(s)]
+        found = [{**{k: b[k] for k in ("id", "name", "time", "bytes")}, "mine": f"device-{this_device()}" in b["tags"]} for b in described(store_on(path, drive))]
         return {"backups": sorted(found, key=lambda b: -b["time"])}
 
 
-def roots(snapshot):
-    """The home folder and the folder "about" in this backup, or None if something else made it."""
-    paths = snapshot.get("paths") or []
-    # Also from a drive that could be anyone's. They become arguments, and must be nothing but paths.
-    if not isinstance(paths, list) or not all(isinstance(p, str) and p.startswith("/") and os.path.normpath(p) == p for p in paths):
-        return None
-    about = [p for p in paths if p.endswith("/crumpet-backup/about")]
-    files = [p for p in paths if not p.endswith("/crumpet-backup/about")]
-    return (files[0], about[0]) if len(about) == len(files) == 1 else None
-
-
 def find(store, backup):
-    if not re.fullmatch(r"[0-9a-f]{64}", backup):
+    found = next((b for b in described(store) if b["id"] == backup), None)
+    if not found:
         raise No("gone")
-    snapshot = next((s for s in store.snapshots() if s["id"] == backup), None)
-    if not snapshot or not roots(snapshot):
-        raise No("gone")
-    return snapshot
+    return found
 
 
 def spelled_out(name):
@@ -818,11 +840,11 @@ def spelled_out(name):
 
 def top(store, backup, root):
     """What is directly in ROOT. Read without looking into its folders: a damaged one says nothing about the others."""
-    nodes = json.loads(store.run("--no-lock", "cat", "tree", "--", f"{backup}:{root}")[1]).get("nodes") or []
     try:
-        found = {spelled_out(n["name"]): n for n in nodes if isinstance(n.get("name"), str)}
-    except ValueError:
-        raise No("damaged", why="a name that restic does not write") from None
+        nodes = json.loads(store.run("--no-lock", "cat", "tree", "--", f"{backup}:{root}")[1])["nodes"] or []
+        found = {spelled_out(n["name"]): n for n in nodes}
+    except (ValueError, KeyError, TypeError, AttributeError):
+        raise No("damaged", why="a list that restic does not write") from None
     return {name: n for name, n in found.items() if name and "/" not in name and "\0" not in name}
 
 
@@ -836,7 +858,7 @@ def contents(store, backup, root):
 def look(drive, backup):
     with alone(), opened(drive) as path:
         store = store_on(path, drive)
-        root = roots(find(store, backup))[0]
+        root = find(store, backup)["files"]
         names = top(store, backup, root)
         return {"folders": sorted((n for n in names if not n.startswith(".")), key=str.casefold), "apps": any(n.startswith(".") for n in names)}
 
@@ -855,18 +877,17 @@ def fetch(drive, backup, only=()):
         with opened(drive) as path:
             store = store_on(path, drive)
             store.unlock()
-            snapshot = find(store, backup)
-            root, about = roots(snapshot)
+            wanted_one = find(store, backup)
+            root, about = wanted_one["files"], wanted_one["about"]
             here = top(store, backup, root)
             if only:
                 chosen = [n for n in here if n in only or (n.startswith(".") and "." in only)]
                 if not chosen:
                     raise No("gone")
-                chosen += [n for n in only if n != "." and n not in here]  # told below, as nothing comes of it
                 need = sum(n.get("size", 0) for n in contents(store, backup, root)
                            if n["path"][len(root) + 1:].split("/")[0] in chosen)
             else:
-                chosen, need = None, (snapshot.get("summary") or {}).get("total_bytes_processed", 0)
+                chosen, need = None, wanted_one["bytes"]
             # What came before it was cut off is used again, if it was for the same.
             wanted = {"phase": "fetch", "backup": backup, "only": sorted(only)}
             if job != wanted:
@@ -883,10 +904,10 @@ def fetch(drive, backup, only=()):
             including = [part for name in chosen or [] for part in ("--include", "/" + re.sub(r"([\\*?\[])", r"\\\1", name))]
             damaged = bring(store, f"{backup}:{root}", f"{INCOMING}/files", including, hear)
             # Whatever the reason: that something did not come is never kept quiet.
-            damaged += [f"/{n}" for n in chosen or [] if f"/{n}" not in damaged and not there(f"{INCOMING}/files/{n}")]
+            damaged += [f"/{n}" for n in dict.fromkeys([*(chosen or []), *only]) if n != "." and f"/{n}" not in damaged and not there(f"{INCOMING}/files/{n}")]
             unknown = (chosen is None or "." in only) and bool(bring(store, f"{backup}:{about}", INCOMING, [], lambda _: None))
         subprocess.run(["sync", "-f", HERE])
-        job = {"phase": "put", "backup": backup, "name": snapshot.get("hostname"), "time": moment_of(snapshot["time"]), "damaged": damaged, "unknown": unknown}
+        job = {"phase": "put", "backup": backup, "name": wanted_one["name"], "time": wanted_one["time"], "damaged": damaged, "unknown": unknown}
         write(f"{HERE}/job.json", job)
         return put(INCOMING, job)
 
@@ -1069,7 +1090,21 @@ def merge(files, own, day, progress):
 
 
 def put(folder, job):
-    """Can be cut off at any moment and done again: what is in its place is no longer in FOLDER."""
+    """Can be cut off at any moment and done again: what is in its place is no longer in FOLDER. Only
+    being cut off leaves something to finish. What fails would fail again, and stand in the way of
+    every backup from then on."""
+    try:
+        return put_in_place(folder, job)
+    except Stopped:
+        raise
+    except Exception as error:
+        traceback.print_exc()
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(f"{HERE}/job.json")
+        raise No("failed", why=repr(error)) from None
+
+
+def put_in_place(folder, job):
     files = f"{folder}/files"
     tell("put")
     own, whole = sort_out(files)
@@ -1087,16 +1122,14 @@ def put(folder, job):
             tell("put", min(1, done / total), files=done, of=total)
     count = merge(files, own, datetime.date.fromtimestamp(job.get("time") or time.time()).isoformat(), progress)
     count["failed"] += len(lost)
-    about = read(f"{folder}/about.json", {})
-    about = about if isinstance(about, dict) else {}
-    join(about.get("networks"))
-    wanted = [a for a in about.get("apps") or [] if isinstance(a, dict)]
+    about = offered(folder)
+    aside(join, about["networks"])
     if whole:
         subprocess.run(["sync", "-f", HERE])
         write(f"{HERE}/pending.json", {"files": files, "whole": whole, "name": job.get("name"), "time": job.get("time")})
     change(result={"put": count["put"], "same": count["same"], "kept_both": count["both"], "failed": count["failed"], "lost": [p.lstrip("/") for p in lost[:5]], "unknown": job.get("unknown", False),
                    "restart": bool(whole), "name": job.get("name"), "time": job.get("time"), "at": time.time()},
-           apps=[{"id": a["id"], "from": a["from"]} for a in wanted if good_app(a)] or state().get("apps", []))
+           apps=about["apps"] or state().get("apps", []))
     with contextlib.suppress(FileNotFoundError):
         os.unlink(f"{HERE}/job.json")
     if folder == INCOMING:
@@ -1124,25 +1157,20 @@ def put_back(folder):
             raise No("restart_first")
         if (read(f"{HERE}/job.json") or {}).get("phase") == "put":
             raise No("unfinished")
-        about = read(f"{folder}/about.json", {})
-        job = {"phase": "put", "folder": folder, "name": about.get("from") if isinstance(about, dict) else None, "time": time.time()}
+        job = {"phase": "put", "folder": folder, "name": offered(folder)["name"], "time": time.time()}
         write(f"{HERE}/job.json", job)
         return put(folder, job)
 
 
 def join(listed):
-    """Adds the Wi-Fi networks that this device does not know."""
-    listed = [n for n in listed or [] if isinstance(n, dict)]
+    """Adds the Wi-Fi networks that this device does not know. LISTED comes from offered()."""
     known = {n["name"] for n in networks()} if listed else set()
     for one in listed:
-        name, kind, password = one.get("name"), one.get("kind"), one.get("password")
-        if not isinstance(name, str) or not name or name in known or not name.isprintable() or kind not in ("", "wpa-psk", "sae"):
+        if one["name"] in known:
             continue
-        command = ["nmcli", "connection", "add", "type", "wifi", "con-name", name, "ssid", name, "802-11-wireless.hidden", "yes" if one.get("hidden") else "no"]
-        if kind:
-            if not isinstance(password, str) or not password:
-                continue
-            command += ["802-11-wireless-security.key-mgmt", kind, "802-11-wireless-security.psk", password]
+        command = ["nmcli", "connection", "add", "type", "wifi", "con-name", one["name"], "ssid", one["name"], "802-11-wireless.hidden", "yes" if one["hidden"] else "no"]
+        if one["kind"]:
+            command += ["802-11-wireless-security.key-mgmt", one["kind"], "802-11-wireless-security.psk", one["password"]]
         quiet_run(*command)
 
 
@@ -1234,10 +1262,10 @@ def tidy():
         job = f"{HERE}/job.json"
         if there(f"{HERE}/pending.json") or (read(job) or {}).get("phase") == "put":
             return
-        snapshot_away()
+        aside(snapshot_away)
         # What was fetched before it was stopped is used again if it goes on soon. Later it only takes room.
         if not there(job) or abs(time.time() - os.lstat(job).st_mtime) > DAY:
-            remove(INCOMING)
+            aside(remove, INCOMING)
             with contextlib.suppress(FileNotFoundError):
                 os.unlink(job)
         # Counted in days on which the device was on, as its clock can have been wrong at the start.
@@ -1252,10 +1280,7 @@ def tidy():
                 # Before anything of it goes: an undo with half of it would take away settings.
                 if (known.get("undo") or {}).get("kept") == one:
                     change(undo=None)
-                try:
-                    remove(one)
-                except OSError as error:
-                    print(f"{one}: {error}", file=sys.stderr)
+                aside(remove, one)
         if now != seen:
             change(before=now)
         if known.get("undo") and not there(known["undo"]["kept"]):
@@ -1337,7 +1362,7 @@ def main(args):
             change(drive=drive)
             return {"ok": True}
         case "now", []:
-            go_on()
+            aside(go_on)
             return back_up("--if-due" in flags)
         case "list", [drive]: return backups(drive)
         case "look", [drive, backup]: return look(drive, backup)

@@ -41,6 +41,7 @@ class EngineTest(unittest.TestCase):
         loader.exec_module(engine)
         engine.LIST = f"{HERE}/../belongings.json"
         engine.drives = self.drive
+        engine.own_join = engine.join
         engine.networks = lambda: [{"name": "Home", "hidden": False, "kind": "wpa-psk", "password": "secret1234"}]
         engine.flatpaks = lambda: [{"id": "org.videolan.VLC", "from": "flathub"}]
         engine.joined = []
@@ -198,8 +199,11 @@ class EngineTest(unittest.TestCase):
         self.tv.set_up("AAAA-1111", True)
         about = f"{self.tv.HOME}/{self.tv.OURS}/about"
         for path, fine in ((self.tv.HOME, True), ("--password-command=touch x", False), ("/a/../b", False), ("/a//b", False), (3, False)):
-            self.assertEqual(bool(self.tv.roots({"paths": [path, about]})), fine, path)
-        self.assertIsNone(self.tv.roots({"paths": "/a"}))
+            one = {"id": "a" * 64, "time": "2026-12-24T12:00:00.123456789Z", "paths": [path, about]}
+            store = unittest.mock.Mock()
+            store.snapshots.return_value = [one, 5, {}, {**one, "paths": 5}, {**one, "time": 5}, {**one, "id": "--help"}, {**one, "tags": 5},
+                                            {**one, "summary": 5}, {**one, "summary": {"total_bytes_processed": "x"}}]
+            self.assertEqual(len(self.tv.described(store)), fine, path)
         sign = f"{self.place}/sign"
         with self.tv.opened("AAAA-1111") as path, self.assertRaises(self.tv.No):
             self.tv.back_up()
@@ -207,6 +211,40 @@ class EngineTest(unittest.TestCase):
             self.tv.contents(store, store.snapshots()[0]["id"], f"--password-command=touch {sign}")
             raise self.tv.No("nothing happened")
         self.assertFalse(os.path.exists(sign))
+
+    def test_what_someone_wrote_never_stands_in_the_way(self):
+        """Whatever is in the list of networks and apps: the files come, and the next backup is made."""
+        self.tv.set_up("AAAA-1111", True)
+        good = {"name": "Home", "kind": "wpa-psk", "password": "secret1234"}
+        asked = []
+        self.tv.quiet_run = lambda *what, **_: asked.append(what) or ""
+        for number, about in enumerate(({"networks": 5, "apps": 5}, {"networks": [5, {}, {"name": 5}, {**good, "password": "a\0b"}, {**good, "kind": 5}, good]},
+                                        {"apps": [5, {"id": 5, "from": 5}, {"id": "--help", "from": "x"}]}, [], "x", None)):
+            self.file(self.tv, f"box/files/Documents/{number}", "x")
+            if about is None:
+                os.mkfifo(f"{self.tv.HOME}/box/about.json")
+            else:
+                self.file(self.tv, "box/about.json", json.dumps(about))
+            asked.clear()
+            with unittest.mock.patch.dict(self.tv.__dict__, {"join": self.tv.own_join, "networks": lambda: []}):
+                self.assertEqual(self.tv.put_back(f"{self.tv.HOME}/box")["put"], 1, about)
+                self.assertEqual(len(asked), number == 1, "only the good one")
+            os.unlink(f"{self.tv.HOME}/box/about.json")
+        # And should something still go wrong that nobody thought of: it is said, and does not stay.
+        self.file(self.tv, "box/files/Documents/z", "x")
+        with unittest.mock.patch.object(self.tv, "sort_out", side_effect=TypeError("nobody thought of it")):
+            self.no("failed", self.tv.put_back, f"{self.tv.HOME}/box")
+        self.assertFalse(self.tv.status()["unfinished"])
+        with unittest.mock.patch.object(self.tv, "tidy", side_effect=TypeError("nor of this")), unittest.mock.patch.object(self.tv, "go_on", side_effect=TypeError("nor this")):
+            self.assertTrue(self.tv.main(["now", "--if-due"])["ok"])
+
+    def test_every_answer_is_one(self):
+        """Also when something is wrong in here. The app waits for it."""
+        os.makedirs(self.tv.KEPT)
+        with open(f"{self.tv.KEPT}/state.json", "w") as f:
+            f.write("5")
+        done = subprocess.run([f"{HERE}/../engine", "status"], capture_output=True, text=True, env={**os.environ, "HOME": self.tv.HOME})
+        self.assertEqual(json.loads(done.stdout)["error"], "failed")
 
     def test_one_bad_spot_does_not_keep_everything_back(self):
         for name in "abc":
@@ -244,9 +282,15 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(self.tv.fetch("AAAA-1111", backup, list(self.NAMES))["put"], len(self.NAMES))
         self.no("gone", self.tv.fetch, "AAAA-1111", backup, ["Plane"])
         self.assertEqual(self.tv.fetch("AAAA-1111", backup, ["Plain", "Plane"])["lost"], ["Plane"])
+        # Nor does a strange one bring more than was asked for.
+        shutil.rmtree(f"{self.tv.HOME}/tab\there")
+        self.assertEqual(self.tv.fetch("AAAA-1111", backup, ["Plain", "", "..", "tab\there/file"])["put"], 0)
         store = unittest.mock.Mock()
         for name in ("\\ud800", "\\x", "\\U00110000"):
             store.run.return_value = (0, json.dumps({"nodes": [{"name": name}]}))
+            self.no("damaged", self.tv.top, store, "x", "/")
+        for tree in ("[]", '{"nodes": [5]}', '{"nodes": 5}', "5", "x"):
+            store.run.return_value = (0, tree)
             self.no("damaged", self.tv.top, store, "x", "/")
         # Should one still be missed, it is told.
         real = self.tv.bring
@@ -540,9 +584,11 @@ class EngineTest(unittest.TestCase):
             def flush(folder):
                 flushed.append((folder, os.path.exists(f"{self.tv.HOME}/box/files/Videos/film")))
                 raise OSError(errno.EINVAL, "it cannot do that")
-            real_flush, self.tv.flush = self.tv.flush, flush
-            self.assertEqual(self.tv.go_on()["failed"], 0)
+            real_flush, self.tv.flush, sync, synced = self.tv.flush, flush, os.fsync, []
+            with unittest.mock.patch.object(os, "fsync", lambda f: (synced.append(os.readlink(f"/proc/self/fd/{f}")), sync(f))):
+                self.assertEqual(self.tv.go_on()["failed"], 0)
             self.tv.flush = real_flush
+            self.assertTrue([f for f in synced if f.endswith(".crumpet-part")])
             self.assertIn((f"{self.tv.HOME}/Videos", True), flushed, "the copy is safe before the first one goes")
         self.assertEqual(os.listdir(f"{self.place}/disk"), ["film"])
         self.assertEqual(self.text(self.tv, "Videos/film"), "new")
@@ -697,7 +743,7 @@ class EngineTest(unittest.TestCase):
         self.assertFalse(self.tv.peek("AAAA-1111")["open"])
         os.unlink(f"{folder}/about.json")
         with open(about, "a") as f:
-            f.write(" " * 100_000)
+            f.write(" " * 5_000_000)
         self.assertFalse(self.tv.from_a_stick(about))
         os.rmdir(folder)
         os.symlink(self.tv.HOME, folder)
