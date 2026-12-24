@@ -1,0 +1,60 @@
+// The pages that every language shares. A language may bring its own [signs] and so on.
+// See en.keys for how to read and change this file.
+
+[signs]
+1 2 3 4 5 6 7 8 9 0
+@ # $ & _ - ( ) = %
+page:signs2:=\<*1.5 " * ' : / ! ? delete*1.5
+page:letters:abc*1.5 hide , globe space*3 . enter*1.5
+
+[signs2]
+~ ` | • √ π ÷ × § ∆
+£ € ¥ ^ ° + { } [ ]
+page:signs:?123*1.5 \ © ® ™ < > ; delete*1.5
+page:letters:abc*1.5 hide , globe space*3 . enter*1.5
+
+// Only numbers. "gap" is an empty place.
+[digits]
+1 2 3
+4 5 6
+7 8 9
+hide 0 delete
+gap*2 enter
+
+[number]
+1 2 3 delete
+4 5 6 -
+7 8 9 +
+hide 0 . enter
+
+[phone]
+1 2 3 delete
+4 5 6 +
+7 8 9 space
+hide * 0 # enter
+
+[date]
+1 2 3 delete
+4 5 6 - /
+7 8 9 : .
+hide 0 space enter
+
+[more]
+1 ¹ ½ ¼ ⅓
+2 ² ⅔
+3 ³ ¾
+0 ° ø
+$ € £ ¥ ¢
+- – — •
+( [ { <
+) ] } >
+' ‘ ’ ‚
+" “ ” „ « »
+? ¿
+! ¡
+= ≠ ≈
+% ‰
+* † ‡ ★
+/ \ ÷
+. ? ! … ' " : ;
+, ; : - ' "
