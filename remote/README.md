@@ -46,6 +46,7 @@ what someone with a keyboard at the TV can do.
 | `src/` | The program on the TV. `seal.h` describes how the two talk, `visit.cpp` what a phone may ask for |
 | `page/` | What the phone gets: one page, its script and `nacl.js` |
 | `ui/` | What the TV shows |
+| `words/` | The texts of both in other languages |
 | `session/` | Its entry, and what starts it with the session once a phone is paired |
 
 Keys and the pointer go through KWin's own way for such programs (`org_kde_kwin_fake_input`), so
@@ -55,6 +56,13 @@ a sandbox do this; one in a sandbox, such as a Flatpak, may not.
 It is written for Crumpet OS and is GPL-3.0-only like the rest. The libraries are Qt (LGPL), libqrencode
 (LGPL), libsodium (ISC) and libxkbcommon (MIT). `page/nacl.js` is TweetNaCl.js 1.0.3 as published on
 npm (`nacl-fast.min.js`), which its authors gave to the public domain.
+
+## Languages
+
+The TV's side speaks the language of the device, the page that of the phone, of the twelve that the
+first setup has. `words/` has a file for each, and the tile's name is in the entry in `session/`. A test
+fails when a text is missing. The translations were written by Claude, and nobody who speaks these
+languages has read them yet.
 
 ## Trying a change
 
@@ -70,7 +78,6 @@ build/crumpet-remote --data . --only 127.0.0.1    # and open that address in a b
 
 - Tried with Chromium set to the size of a phone and with KWin in a container. **No real phone, iPhone
   or TV yet**, so how it feels, and what Safari does, is not known.
-- Only in English.
 - When the router gives the TV another address, the code has to be scanned again.
 - It cannot wake a TV that sleeps, and does not work on a guest network that keeps devices apart.
 - A phone does not see which app is open or what is playing.

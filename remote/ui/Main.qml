@@ -6,6 +6,8 @@ import Crumpet.Remote
 Window {
     id: window
     title: qsTr("Phone as remote")
+    LayoutMirroring.enabled: Application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.childrenInherit: true
     color: ground
     width: 1920
     height: 1080
@@ -50,6 +52,7 @@ Window {
 
         Column {
             id: how
+            anchors.left: parent.left // so that it changes sides in Arabic
             width: parent.width - square.width - 100 * window.u
             spacing: 26 * window.u
             Words { width: parent.width; text: qsTr("Use a phone as remote"); font { pixelSize: 60 * window.u; weight: Font.Bold; letterSpacing: -1 * window.u } }
@@ -66,6 +69,7 @@ Window {
                 spacing: 8 * window.u
                 Words { width: parent.width; color: window.dim; font.pixelSize: 26 * window.u; text: qsTr("If it cannot scan, open this address on it and type the code:") }
                 Row {
+                    anchors.left: parent.left
                     spacing: 48 * window.u
                     Words { text: server.address; font { pixelSize: 40 * window.u; weight: Font.DemiBold; features: { "tnum": 1 } } }
                     Words { text: server.code; color: window.accent; font { pixelSize: 40 * window.u; weight: Font.DemiBold; letterSpacing: 3 * window.u; features: { "tnum": 1, "zero": 1 } } }
@@ -128,6 +132,7 @@ Window {
                     text: line.asking ? qsTr("Forget %1? It has to be paired again after that.").arg(line.modelData.name) : line.modelData.name
                     color: line.chosen ? window.onLight : window.ink
                     elide: Text.ElideRight
+                    horizontalAlignment: Text.AlignLeft // "iPhone" too starts at the right in Arabic
                     wrapMode: Text.NoWrap
                     font.weight: Font.Medium
                 }

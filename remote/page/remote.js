@@ -2,7 +2,7 @@
 // src/visit.cpp. Browsers give their own cryptography only to pages that came over https, and a TV
 // has no certificate that a phone would trust: so nacl.js does it.
 'use strict';
-(() => {
+(async () => {
   const $ = id => document.getElementById(id);
   const utf8 = new TextEncoder(), text = new TextDecoder();
   const to64 = bytes => btoa(String.fromCharCode(...bytes));
@@ -13,6 +13,28 @@
     for (const part of parts) { all.set(part, at); at += part.length; }
     return all;
   };
+
+  // ---- Words. English is written here and in the page. For others the TV has a file, for the first
+  // language in the phone's own order that is one of these.
+  const app = document.documentElement.dataset.app; // what the TV calls it, in the TV's language
+  let words = {};
+  const w = (text, ...rest) => rest.reduce((all, one, i) => all.replace(`%${i + 1}`, () => one), words[text] || text);
+  const mine = (navigator.languages || [navigator.language]).map(one => one.slice(0, 2).toLowerCase())
+    .find(one => ['en', 'ar', 'de', 'es', 'fr', 'hi', 'it', 'ja', 'ko', 'pt', 'ru', 'zh'].includes(one)) || 'en';
+  if (mine !== 'en') {
+    try {
+      words = await (await fetch(`/words/${mine}.json`)).json();
+      document.documentElement.lang = mine;
+      if (mine === 'ar') document.documentElement.dir = 'rtl';
+    } catch { /* then in English */ }
+    document.title = w('Phone as remote');
+    const all = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (all.nextNode()) {
+      const text = all.currentNode.data.trim();
+      if (words[text]) all.currentNode.data = all.currentNode.data.replace(text, () => words[text]);
+    }
+    for (const one of document.querySelectorAll('[aria-label]')) one.setAttribute('aria-label', w(one.getAttribute('aria-label')));
+  }
 
   // What this phone was given when it was paired. Some private windows keep nothing.
   let own = null;
@@ -62,17 +84,17 @@
     if (socket) { socket.onclose = null; socket.close(); }
     isIn = false;
     let byCode = !!code; // until it is in: from then on it has a key of its own
-    if (!byCode && !own) return door('Connect to the TV', 'On the TV, open “Phone as remote” and type the code it shows.', 'code');
+    if (!byCode && !own) return door(w('Connect to the TV'), w('On the TV, open “%1” and type the code it shows.', app), 'code');
     const secret = byCode ? nacl.hash(utf8.encode('crumpet-remote code ' + tidy(code))).slice(0, 32) : from64(own.key);
-    const mine = nacl.box.keyPair();
+    const pair = nacl.box.keyPair();
     const here = socket = new WebSocket(`ws://${location.host}/talk`);
     here.binaryType = 'arraybuffer';
     const slow = setTimeout(() => here.close(), 8000);
-    here.onopen = () => here.send(JSON.stringify({ who: byCode ? 'code' : own.id, key: to64(mine.publicKey) }));
+    here.onopen = () => here.send(JSON.stringify({ who: byCode ? 'code' : own.id, key: to64(pair.publicKey) }));
     here.onmessage = ({ data }) => {
       if (typeof data === 'string') {
         if (seal && seal.of === here) return here.close();
-        seal = new Seal(secret, mine, from64(JSON.parse(data).key));
+        seal = new Seal(secret, pair, from64(JSON.parse(data).key));
         seal.of = here;
         here.send(seal.close(utf8.encode(JSON.stringify({ t: 'hello', was: own ? own.id : '' }))));
         return;
@@ -102,15 +124,15 @@
         code = '';
         // Paired before, and only the code in the address is old.
         if (own) return connect();
-        return door('That code does not work', 'Each code works once, and only while it is on the TV. Scan the one that is there now, or type it.', 'code');
+        return door(w('That code does not work'), w('Each code works once, and only while it is on the TV. Scan the one that is there now, or type it.'), 'code');
       }
-      if (reason === 'full') return door('The TV could not remember this phone', 'It may have no room left.', 'again');
+      if (reason === 'full') return door(w('The TV could not remember this phone'), w('It may have no room left.'), 'again');
       if (!byCode && reason === 'unknown') {
         // Not thrown away: anyone could say this in the TV's place. A new code replaces it.
-        return door('The TV does not know this phone any more', 'On the TV, open “Phone as remote” and scan the code, or type it here.', 'code');
+        return door(w('The TV does not know this phone any more'), w('On the TV, open “%1” and scan the code, or type it here.', app), 'code');
       }
       if (was || !$('room').hidden) $('room').classList.add('away');
-      else door('The TV does not answer', 'Is it on, and is this phone on the same Wi-Fi?', 'again');
+      else door(w('The TV does not answer'), w('Is it on, and is this phone on the same Wi-Fi?'), 'again');
       waits = Math.min(waits * 1.6, 15000);
       if (!byCode) retry = setTimeout(() => { if (!document.hidden) connect(); }, waits);
     };
@@ -130,12 +152,12 @@
     $('door').hidden = true;
     $('room').hidden = false;
     $('room').classList.remove('away');
-    const tv = said.tv && said.tv !== 'localhost' ? said.tv : 'TV';
+    const tv = said.tv && said.tv !== 'localhost' ? said.tv : w('TV');
     $('tv').textContent = tv;
-    document.title = `${tv} remote`;
-    $('about-text').textContent = `This phone is called “${said.name}” on the TV. Bookmark this page to come back without scanning.`;
+    document.title = w('%1 remote', tv);
+    $('about-text').textContent = w('This phone is called “%1” on the TV. Bookmark this page to come back without scanning.', said.name);
     $('warning').hidden = said.steers;
-    $('warning').textContent = 'The TV does not let phones press keys at the moment. Sending files works.';
+    $('warning').textContent = w('The TV does not let phones press keys at the moment. Sending files works.');
     sending.part = said.part;
     sending.next();
   }
@@ -148,7 +170,7 @@
     $('code').value = '';
     connect();
   });
-  $('again').addEventListener('click', () => { door('Looking for the TV', '', ''); connect(); });
+  $('again').addEventListener('click', () => { door(w('Looking for the TV'), '', ''); connect(); });
   addEventListener('hashchange', () => { readCode(); connect(); });
   // Back from the pocket: the old connection may be dead without anyone having said so.
   document.addEventListener('visibilitychange', () => {
@@ -159,8 +181,8 @@
   // ---- Buttons. They go down and up as fingers do, so that holding one works.
 
   for (const ring of document.querySelectorAll('[data-pad]')) {
-    for (const [key, place, label, shape] of [['up', 'up', 'Up', 'M6 15l6-6 6 6'], ['left', 'left', 'Left', 'M15 6l-6 6 6 6'], ['ok', 'ok', 'OK', ''],
-                                              ['right', 'right', 'Right', 'M9 6l6 6-6 6'], ['down', 'down-key', 'Down', 'M6 9l6 6 6-6']]) {
+    for (const [key, place, label, shape] of [['up', 'up', w('Up'), 'M6 15l6-6 6 6'], ['left', 'left', w('Left'), 'M15 6l-6 6 6 6'], ['ok', 'ok', w('OK'), ''],
+                                              ['right', 'right', w('Right'), 'M9 6l6 6-6 6'], ['down', 'down-key', w('Down'), 'M6 9l6 6 6-6']]) {
       const button = document.createElement('button');
       button.className = place;
       button.dataset.key = key;
@@ -301,8 +323,9 @@
     add(files) {
       for (const file of files) {
         const line = document.createElement('li');
-        line.innerHTML = '<b></b><span>Waiting</span><progress max="1" value="0"></progress>';
+        line.innerHTML = '<b></b><span></span><progress max="1" value="0"></progress>';
         line.firstChild.textContent = file.name;
+        line.querySelector('span').textContent = w('Waiting');
         $('sending').prepend(line);
         this.list.push({ file, line });
       }
@@ -332,7 +355,7 @@
         } catch {
           if (this.now !== now) return;
           say({ t: 'stop' });
-          return this.finish('This phone could not read it.', true);
+          return this.finish(w('This phone could not read it.'), true);
         }
         // The connection may have gone in the meantime.
         if (this.now !== now || !isIn) return;
@@ -347,7 +370,7 @@
       this.now.line.querySelector('progress').remove();
       if (show !== undefined) {
         const button = document.createElement('button');
-        button.textContent = 'Show on the TV';
+        button.textContent = w('Show on the TV');
         button.addEventListener('click', () => say({ t: 'show', which: show }));
         this.now.line.append(button);
       }
@@ -364,8 +387,8 @@
         this.now.line.querySelector('span').textContent = `${Math.floor(share * 100)}%`;
         this.more();
       }
-      if (said.t === 'saved') { this.any = true; this.finish('On the TV', false, said.show); }
-      if (said.t === 'refused') this.finish(said.why, true);
+      if (said.t === 'saved') { this.any = true; this.finish(w('On the TV'), false, said.show); }
+      if (said.t === 'refused') this.finish(w(said.why), true);
     },
     // The TV has thrown away what was half there. It starts over when the TV is back.
     lost() {
@@ -373,7 +396,7 @@
       for (const button of document.querySelectorAll('#sending button')) button.remove();
       if (!this.now) return;
       this.list.unshift({ file: this.now.file, line: this.now.line });
-      this.now.line.querySelector('span').textContent = 'Waiting';
+      this.now.line.querySelector('span').textContent = w('Waiting');
       this.now = null;
     },
   };
@@ -405,6 +428,6 @@
     if (!isIn) connect();
   });
 
-  door('Looking for the TV', '', '');
+  door(w('Looking for the TV'), '', '');
   connect();
 })();
