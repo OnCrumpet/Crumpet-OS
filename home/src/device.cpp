@@ -167,6 +167,18 @@ void Device::setSuggests(bool suggest)
     Q_EMIT looksChanged();
 }
 
+void Device::setClicks(bool click)
+{
+    m_settings.setValue(u"clicks"_s, click);
+    Q_EMIT looksChanged();
+}
+
+void Device::setColour(const QString &colour)
+{
+    m_settings.setValue(u"colour"_s, colour);
+    Q_EMIT looksChanged();
+}
+
 void Device::setSize(qreal size)
 {
     m_settings.setValue(u"size"_s, size);
@@ -195,6 +207,22 @@ void Device::useBigscreen()
 
 // --- Updates: everything goes through crumpet-os-update, as in Crumpet Market.
 
+/// The commands say in English what is wrong. What can be expected gets the person's language.
+static QString inWords(const QString &why)
+{
+    const struct { QLatin1StringView starts; QString says; } known[] = {
+        {"Nothing was changed: this needs the PIN"_L1, Device::tr("Nothing was changed, because it needs the PIN.")},
+        {"Nothing was erased: this needs the PIN"_L1, Device::tr("Nothing was erased, because it needs the PIN.")},
+        {"The system is already being changed"_L1, Device::tr("The system is being changed")},
+        {"This can only be done by someone at the device"_L1, Device::tr("This can only be done by someone at the device.")},
+        {"This version was just installed and is still being checked"_L1, Device::tr("This version is new here and still being checked. Try again in a few minutes.")},
+    };
+    for (const auto &one : known)
+        if (why.startsWith(one.starts))
+            return one.says;
+    return why;
+}
+
 void Device::ask(const QStringList &arguments, const std::function<void(bool, const QByteArray &, const QString &)> &then)
 {
     auto *process = new QProcess(this);
@@ -219,6 +247,9 @@ void Device::readSystem()
         if (!worked || status.isEmpty())
             return;
         m_automatic = status[u"automatic"_s].toString();
+        m_previous = status[u"waiting"_s].toString().isEmpty() ? status[u"previous"_s].toString() : QString();
+        m_trial = status[u"trial"_s].toBool();
+        m_leavesTraces = status[u"leaves_traces"_s].toBool();
         m_heldBack = status[u"held_back"_s].toObject()[u"version"_s].toString();
         m_added = status[u"held_back"_s].toObject()[u"packages"_s].toVariant().toStringList();
         m_knowsWhich = !m_added.isEmpty();
@@ -267,7 +298,7 @@ void Device::setAutomatic(const QString &mode)
 {
     ask({u"automatic"_s, mode}, [this](bool worked, const QByteArray &, const QString &why) {
         if (!worked)
-            Q_EMIT couldNot(why);
+            Q_EMIT couldNot(inWords(why));
         readSystem();
     });
 }
@@ -280,11 +311,46 @@ void Device::updateWithout(const QStringList &packages)
     change(QStringList{u"install"_s, u"without"_s} + packages);
 }
 
+void Device::goBackAVersion()
+{
+    ask({u"rollback"_s}, [this](bool worked, const QByteArray &, const QString &why) {
+        if (worked)
+            Q_EMIT wentBack();
+        else
+            Q_EMIT couldNot(inWords(why));
+        readSystem();
+    });
+}
+
+void Device::eraseEverything()
+{
+    if (m_erasing)
+        return;
+    m_erasing = true;
+    Q_EMIT systemChanged();
+    auto *process = new QProcess(this);
+    const auto over = [this, process](const QString &why) {
+        m_erasing = false;
+        Q_EMIT systemChanged();
+        Q_EMIT couldNot(inWords(why));
+        process->deleteLater();
+    };
+    // When this worked, the device is about to restart. If it is still here long after, it did not.
+    connect(process, &QProcess::finished, this, [this, process, over](int code) {
+        if (code)
+            over(QString::fromUtf8(process->readAllStandardError()).trimmed());
+        else
+            QTimer::singleShot(120000, this, [over] { over(tr("The device did not restart, so perhaps nothing was erased. Restart it and try again.")); });
+    });
+    connect(process, &QProcess::errorOccurred, this, [process, over](QProcess::ProcessError error) { if (error == QProcess::FailedToStart) over(process->errorString()); });
+    process->start(u"crumpet-os-reset"_s, {u"--erase-everything"_s});
+}
+
 void Device::tryAgain()
 {
     ask({u"again"_s}, [this](bool worked, const QByteArray &, const QString &why) {
         if (!worked)
-            Q_EMIT couldNot(why);
+            Q_EMIT couldNot(inWords(why));
         readSystem();
     });
 }
@@ -295,7 +361,7 @@ void Device::checkForUpdate()
     ask({u"check"_s}, [this](bool worked, const QByteArray &out, const QString &why) {
         m_updateVersion = QJsonDocument::fromJson(out).object()[u"available"_s].toString();
         if (!worked)
-            setUpdate(u"failed"_s, why);
+            setUpdate(u"failed"_s, inWords(why));
         else
             setUpdate(m_updateVersion.isEmpty() ? u"idle"_s : u"available"_s, m_updateVersion.isEmpty() ? tr("This is the newest version.") : QString());
     });
@@ -318,7 +384,7 @@ void Device::change(const QStringList &what)
         Q_EMIT updateChanged();
     });
     connect(process, &QProcess::finished, this, [this, process](int code) {
-        setUpdate(code == 0 ? u"restart"_s : u"failed"_s, QString::fromUtf8(process->readAllStandardError()).trimmed());
+        setUpdate(code == 0 ? u"restart"_s : u"failed"_s, inWords(QString::fromUtf8(process->readAllStandardError()).trimmed()));
         process->deleteLater();
         readSystem();
     });

@@ -66,6 +66,12 @@ QString entryFor(const QString &windowName, const QStringList &ids, const QHash<
     return {};
 }
 
+qint64 startOf(const QByteArray &stat)
+{
+    // The second field is the program's name, which may hold anything, also spaces and brackets.
+    return stat.mid(stat.lastIndexOf(')') + 1).simplified().split(' ').value(19).toLongLong();
+}
+
 QString appOfUnit(const QString &cgroup)
 {
     QString unit;
@@ -190,6 +196,54 @@ QString signOf(Kind kind)
     return QStringLiteral("nearby");
 }
 
+Buttons buttonsOf(quint16 maker, quint16 model)
+{
+    const QString cross = QStringLiteral("✕"), circle = QStringLiteral("○"), lines = QStringLiteral("☰");
+    switch (maker) {
+    case 0x054c: // Sony
+        return {cross, circle, QStringLiteral("Options"), false, false};
+    case 0x057e: // Nintendo
+        switch (model) {
+        // Linux names these by where a button is, and A is on the right. (hid-nintendo.c)
+        case 0x2007: case 0x2009: case 0x200e: case 0x2017:
+            return {QStringLiteral("A"), QStringLiteral("B"), QStringLiteral("+"), true, true};
+        // The Switch 2's, by their letters.
+        case 0x2066: case 0x2069:
+            return {QStringLiteral("A"), QStringLiteral("B"), QStringLiteral("+"), false, true};
+        }
+        return {};
+    case 0x045e: // Microsoft
+    case 0x28de: // Valve. Steam also hands on other controllers under this name.
+        return {QStringLiteral("A"), QStringLiteral("B"), lines, false, false};
+    }
+    return {};
+}
+
+int batteryOf(const QString &capacity, const QString &level)
+{
+    bool said = false;
+    const int percent = capacity.trimmed().toInt(&said);
+    if (said)
+        return qBound(0, percent, 100);
+    static const QHash<QString, int> words{{QStringLiteral("Critical"), 5}, {QStringLiteral("Low"), 20},
+        {QStringLiteral("Normal"), 50}, {QStringLiteral("High"), 75}, {QStringLiteral("Full"), 100}};
+    return words.value(level.trimmed(), -1);
+}
+
+Kind batteryKind(const QString &id, const QString &model)
+{
+    const auto has = [&model](const char *word) { return model.contains(QLatin1String(word), Qt::CaseInsensitive); };
+    if (has("keyboard"))
+        return Kind::Keyboard;
+    if (has("mouse"))
+        return Kind::Mouse;
+    if (has("remote"))
+        return Kind::Remote;
+    // Logitech's and Wacom's, which are for a desk. Others with a battery here are mostly controllers.
+    const bool desk = id.startsWith(QLatin1String("hidpp_")) || id.startsWith(QLatin1String("wacom_"));
+    return desk && !has("controller") && !has("gamepad") ? Kind::Other : Kind::Controller;
+}
+
 QString withoutYear(QString format)
 {
     // First in Chinese, Japanese and Korean, with a word after it, and last everywhere else. In
@@ -201,6 +255,22 @@ QString withoutYear(QString format)
 int volumeStep(int percent, int by)
 {
     return qBound(0, percent + by, 100);
+}
+
+QString soundFrom(const QString &output, const QString &plug, const QString &form)
+{
+    using namespace Qt::StringLiterals;
+    if (!output.startsWith("alsa_output."_L1) || output.startsWith("alsa_output.usb-"_L1))
+        return {};
+    const QString all = (output + u' ' + plug + u' ' + form).toLower();
+    const auto says = [&](QLatin1StringView word) { return all.contains(word); };
+    if (says("hdmi"_L1) || says("displayport"_L1))
+        return u"tv"_s;
+    if (says("iec958"_L1) || says("spdif"_L1))
+        return u"digital"_s;
+    if (says("headphone"_L1) || says("headset"_L1))
+        return u"headphones"_s;
+    return u"speakers"_s;
 }
 
 }

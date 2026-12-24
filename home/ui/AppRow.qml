@@ -4,11 +4,14 @@ import QtQuick
 FocusScope {
     id: row
     property string title
+    readonly property string spokenTitle: title
     property var list: []
     property bool window: false
     property string moving: ""
     readonly property var chosen: list[view.currentIndex] || null
     property string stay: ""
+    /// The row gives a little and comes back: there is nothing further that way.
+    function bump(right) { Look.click("edge"); if (!device.calm) { give.way = right ? -1 : 1; give.restart() } }
     onListChanged: view.fill()
     signal opened(var app)
     signal more(var app)
@@ -22,6 +25,22 @@ FocusScope {
         if (at >= 0) view.currentIndex = at
     }
 
+    /// Where the chosen one is on the screen, and the one that is nearest to such a place.
+    function middle() { return view.currentItem ? view.currentItem.x - view.contentX + view.currentItem.width / 2 : 0 }
+    function enter(middle) {
+        let best = -1, off = Infinity
+        for (let i = 0; i < view.count; i++) {
+            const one = view.itemAtIndex(i)
+            if (!one) continue
+            const from = one.x - view.contentX, now = Math.abs(from + one.width / 2 - middle)
+            if (from >= Look.side - 1 && from + one.width <= view.width - Look.side + 1 && now < off) { best = i; off = now }
+        }
+        if (best >= 0) view.currentIndex = best
+        row.stay = row.key(row.list[view.currentIndex])
+    }
+    /// To its first, for a row whose order is always new.
+    function rewind() { stay = key(list[0]); view.currentIndex = 0; view.positionViewAtBeginning() }
+
     Words {
         text: row.title
         anchors { left: parent.left; leftMargin: Look.side }
@@ -31,6 +50,14 @@ FocusScope {
     ListView {
         id: view
         focus: true
+        transform: Translate { id: given }
+        SequentialAnimation {
+            id: give
+            property int way: 1
+            NumberAnimation { target: given; property: "x"; to: 16 * Look.u * give.way; duration: 70; easing.type: Easing.OutQuad }
+            NumberAnimation { target: given; property: "x"; to: 0; duration: 160; easing.type: Easing.OutBack }
+        }
+        property bool filling: false
         y: row.head
         width: parent.width
         height: parent.height - row.head
@@ -50,13 +77,18 @@ FocusScope {
         // A new model puts a list at its start, so where it was is kept over that.
         function fill() {
             const kept = row.stay, was = currentIndex
+            filling = true
             model = row.list
-            if (!kept) return
+            if (!kept) { filling = false; return }
             row.goTo(kept)
             if (row.key(row.list[currentIndex]) !== kept) currentIndex = Math.max(0, Math.min(was, count - 1))
             row.stay = row.key(row.list[currentIndex])
+            filling = false
         }
-        onCurrentIndexChanged: if (activeFocus || !row.stay) row.stay = row.key(row.list[currentIndex])
+        onCurrentIndexChanged: {
+            if (activeFocus && !filling) Look.click("move")
+            if (activeFocus || !row.stay) row.stay = row.key(row.list[currentIndex])
+        }
         delegate: Tile {
             required property var modelData
             required property int index

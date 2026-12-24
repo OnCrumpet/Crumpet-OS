@@ -69,24 +69,32 @@ Window {
     Timer { id: alone; interval: 120000; onTriggered: page.leave() }
     // The TV was unplugged, and KWin took this away with it.
     onVisibleChanged: if (!visible && open) leave()
+    // As in QuickMenu.qml.
+    onActiveChanged: if (!active) Qt.callLater(() => { if (open) body.forceActiveFocus() })
 
     Item {
         id: body
         anchors.fill: parent
         focus: true
+        // What the arrows are on has to be said to be chosen without seeing. What was typed is not.
+        readonly property var spoken: { const key = page.pad[page.at]; return [key === "check" ? qsTr("OK") : key === "delete" ? qsTr("Delete") : key] }
+        readonly property var spokenTitle: [page.heading, page.text]
+        readonly property var spokenState: [tells.text, page.typed ? qsTr("%1 typed").arg(page.typed.length) : ""]
         Keys.onPressed: event => {
             event.accepted = true
             alone.restart()
             const column = page.at % 3
+            // Past the last column lies OK, once there is enough to check.
             if (event.key === Qt.Key_Left) { if (column > 0) page.at-- }
-            else if (event.key === Qt.Key_Right) { if (column < 2) page.at++ }
+            else if (event.key === Qt.Key_Right) { if (column < 2) page.at++; else if (page.typed.length >= page.least && !event.isAutoRepeat) page.at = page.pad.indexOf("check") }
             else if (event.key === Qt.Key_Up) { if (page.at > 2) page.at -= 3 }
             else if (event.key === Qt.Key_Down) { if (page.at < 9) page.at += 3 }
             else if (event.isAutoRepeat) return
             else if (event.key >= Qt.Key_0 && event.key <= Qt.Key_9) {
                 page.type(String(event.key - Qt.Key_0))
-                // With the number keys nobody looks at the arrows, and OK is next.
-                if (page.typed.length >= page.least) page.at = page.pad.indexOf("check")
+                // With the number keys nobody looks at the arrows, and OK is next. From the first one, or an
+                // early OK would type the digit that the arrows are on.
+                page.at = page.pad.indexOf("check")
             }
             else if (press.isOk(event.key)) page.hit(page.pad[page.at])
             else if (event.key === Qt.Key_Backspace && page.typed) page.hit("delete")
@@ -98,13 +106,13 @@ Window {
             id: words
             anchors { left: parent.left; leftMargin: Look.side; right: pad.left; rightMargin: Look.side; verticalCenter: parent.verticalCenter }
             spacing: 24 * Look.u
-            Sign { visible: !page.longer; name: "lock"; size: 64 * Look.u; colour: Look.accent }
+            Sign { anchors.left: parent.left; visible: !page.longer; name: "lock"; size: 64 * Look.u; colour: Look.accent }
             Words { width: parent.width; text: page.heading; wrapMode: Text.Wrap; maximumLineCount: 7; font { pixelSize: (page.longer ? 36 : 54) * Look.u; weight: Font.Bold } }
             Words { width: parent.width; text: page.text; color: Look.dim; wrapMode: Text.Wrap; maximumLineCount: page.longer ? 3 : 5; font.pixelSize: 28 * Look.u }
             Item {
                 width: parent.width; height: 40 * Look.u
                 Row {
-                    anchors.verticalCenter: parent.verticalCenter
+                    anchors { left: parent.left; verticalCenter: parent.verticalCenter }
                     spacing: 18 * Look.u
                     Repeater {
                         model: Math.max(page.least, Math.min(20, page.typed.length))
@@ -119,6 +127,7 @@ Window {
             }
             // Always as high, so that nothing jumps when there is something else to say.
             Words {
+                id: tells
                 width: parent.width; height: 136 * Look.u
                 text: page.checking ? qsTr("Checking") : page.late ? qsTr("That took too long, so nothing was changed. Go back and start it again.") : page.trouble || qsTr("Back leaves everything as it is.")
                 color: page.late || page.trouble && !page.checking ? Look.bad : Look.dim
@@ -127,6 +136,8 @@ Window {
         }
         Grid {
             id: pad
+            // Numbers lie the same way round everywhere, and so do the arrows between them.
+            layoutDirection: page.LayoutMirroring.enabled ? Qt.RightToLeft : Qt.LeftToRight
             columns: 3
             spacing: 20 * Look.u
             anchors { right: parent.right; rightMargin: Look.side; verticalCenter: parent.verticalCenter }

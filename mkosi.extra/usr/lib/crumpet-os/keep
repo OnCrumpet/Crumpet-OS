@@ -1,0 +1,16 @@
+# Sourced by updater and quiet: small notes in /var/lib/crumpet-os, for when that disk is full too.
+# An update needs no room there, and has to come all the same. A note is then kept in memory until the
+# next restart, and that one is newer than what still lies on the disk.
+
+# kept NAME: the file to read it from.
+kept() { if [ -e "/run/crumpet-os/$1" ]; then echo "/run/crumpet-os/$1"; else echo "/var/lib/crumpet-os/$1"; fi; }
+# keep NAME TEXT
+keep() {
+  local file=/var/lib/crumpet-os/$1
+  if { echo "$2" > "$file.new" && sync "$file.new"; } 2>/dev/null; then
+    mv "$file.new" "$file" && rm -f "/run/crumpet-os/$1"
+  else
+    rm -f "$file.new"
+    echo "$2" > "/run/crumpet-os/$1.new" && mv "/run/crumpet-os/$1.new" "/run/crumpet-os/$1"
+  fi
+}

@@ -33,7 +33,7 @@ no_pin() {
   grep -qsx ask /var/lib/crumpet-os/protection/mode &&
     echo "Nothing was changed: this needs the PIN, from someone at the device."
 }
-busy() { [ -n "$(systemctl list-units --plain --no-legend --state=activating crumpet-os-install.service 'crumpet-os-change@*.service')" ]; }
+busy() { [ -n "$(systemctl list-units --plain --no-legend --state=activating crumpet-os-install.service crumpet-os-reset.service 'crumpet-os-change@*.service')" ]; }
 # work UNIT: starts it, and prints how far it is until it is done.
 work() {
   ! busy || { echo "The system is already being changed." >&2; exit 1; }
@@ -51,7 +51,8 @@ show() {
   start crumpet-os-status.service || fail
   local busy=false; busy && busy=true
   jq -c --argjson busy $busy "$@" --rawfile seen <(cat "$seen" 2>/dev/null) \
-    'if .news and (.news.id | IN($seen | splits("\n"))) then .news = null end | . + {busy: $busy} + ($ARGS.named | del(.seen))' "$run/status"
+    'def unread: if . and (.id | IN($seen | splits("\n"))) then null end;
+    .news = ((.news | unread) // (.news_after | unread)) | del(.news_after) | . + {busy: $busy} + ($ARGS.named | del(.seen))' "$run/status"
 }
 
 case "${1:-} ${2:-}" in
@@ -71,6 +72,11 @@ case "${1:-} ${2:-}" in
   automatic\ off) start crumpet-os-automatic@off.service || fail "$(no_pin)" ;;
   seen\ ?*) mkdir -p "${seen%/*}" && printf '%s\n' "$2" >> "$seen" ;;
   rollback\ *) start crumpet-os-rollback.service || fail "$(no_pin)" ;;
-  again\ *) start crumpet-os-again.service || fail ;;
+  again\ *)
+    # Fixes that somebody left may come back without the PIN, but nothing that was added.
+    start crumpet-os-status.service || fail
+    if [ "$(jq .left_changed "$run/status")" = true ]; then
+      start crumpet-os-again@changes.service || fail "$(no_pin)"
+    else start crumpet-os-again.service || fail; fi ;;
   *) sed -n '2,18s/^# \?//p' "$0" >&2; exit 2 ;;
 esac

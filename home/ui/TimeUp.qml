@@ -9,6 +9,7 @@ FocusScope {
     readonly property var child: family.child || ({})
     // The largest text leaves less room, and the buttons must stay on the screen.
     readonly property bool tight: height < 860 * Look.u
+    readonly property var spokenTitle: [why.text, again.text]
     function toStart() { row.toFirst(); row.forceActiveFocus() }
 
     Column {
@@ -29,10 +30,11 @@ FocusScope {
         Words {
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(implicitWidth, page.width - 2 * Look.side)
+            id: why
             text: page.child.why === "used" ? qsTr("That was all for today, %1").arg(page.child.name) : page.child.why === "early" ? qsTr("Good morning, %1. It is still early").arg(page.child.name) : qsTr("Good night, %1").arg(page.child.name || "")
             font { pixelSize: 62 * Look.u; weight: Font.Bold; letterSpacing: -1 * Look.u }
         }
-        Words { anchors.horizontalCenter: parent.horizontalCenter; text: Child.again(page.child); color: Look.dim; font.pixelSize: 34 * Look.u }
+        Words { anchors.horizontalCenter: parent.horizontalCenter; id: again; text: Child.again(page.child); color: Look.dim; font.pixelSize: 34 * Look.u }
         Item { width: 1; height: 20 * Look.u }
         ButtonRow {
             id: row

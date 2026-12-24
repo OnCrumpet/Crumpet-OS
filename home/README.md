@@ -18,8 +18,21 @@ An early version, to try beside Plasma Bigscreen, which is still what a TV start
 
 ![The quick menu over Crumpet Browser](pictures/quick-menu.jpg)
 
-A game controller does the same, with its middle button as Home. On a keyboard Home is the
+A game controller does the same, with its middle button as Home. The home screen then calls the keys
+by what is printed on that controller: A and B, ✕ and ○, or + for more choices. On a Nintendo
+controller A is OK, although it sits where others have B. With a remote or a keyboard the words
+change back. A controller of an unknown maker gets a remote's words. On a keyboard Home is the
 Windows key, and with the space bar it opens the quick menu.
+
+Moving and pressing make small sounds, never over an app or while something plays. Settings > Home
+screen turns them off, and has the colour of what stands out. The sounds are made from a few notes in
+`src/clicks.cpp`, the colours are in `ui/Look.qml`.
+
+The quick menu shows what plays, in any app that tells the system (MPRIS): OK stops it or goes on,
+left and right go to the one before and the next. Beside the time it has the batteries of controllers,
+remotes and headphones that say how full they are.
+
+An app that is open shows a picture of where one was in it, while the remote is on it, unless "Open now" is right below.
 
 After the system went back a version, or when an added package holds an update back, a line above the
 apps says so until it was read. OK on it says more, and what can be done.
@@ -29,7 +42,15 @@ and updates, so a remote is enough for these.
 
 "Get started" is a row with a few things to add to a new device. Each goes when it is there, and the
 whole row in Settings > Home screen. The list is `starters` in `ui/HomePage.qml`. An app
-is shown in Crumpet Market, and nothing is added without the person.
+is shown in Crumpet Market, and nothing is added without the person. It has its own picture where
+Flatpak already keeps one on this device, and a drawing where not. Nothing is fetched for that.
+
+The keyboard on the screen follows the chosen keyboard and language. Holding OK on a letter offers
+the ones like it. Which letters there are is in `ui/letters.mjs`; Chinese signs come by their sound
+from ICU (`signsFor` in `setup/src/choose.cpp`), and Japanese has kana only. A terminal is among the
+system tools, which Settings > Home screen shows.
+
+Settings > Picture has a voice that reads the screen aloud: [how it works](../docs/READING-ALOUD.md).
 
 A small script for KWin, `session/kwin-script`, makes the window of any app fill the screen and puts
 its questions in the middle. It is only used while Crumpet's own home screen is.
@@ -145,6 +166,9 @@ KWin only tells an installed program about other windows, so "Open now" stays em
 - Tried in virtual machines only: no real TV, remote, controller or graphics card. CEC and
   Bluetooth were tried with a simulated TV and simulated devices. The USB adapter was not tried.
 - A keyboard that wants a code typed on it gets half a minute, which is Bluetooth's own limit.
+- The names on controllers come from Linux's own drivers and were tried with simulated ones.
+- While an app is being installed, the home screen does not show it yet.
+- A sound output that sleeps can swallow the first small sound.
 - Whoever watches the TV sees which digits are chosen with the arrows.
 - The screen goes dark when nobody is there, but is not switched off.
 - No search, and nothing from inside apps on the home screen.

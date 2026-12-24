@@ -75,6 +75,9 @@ and gives one up when less than 100 MB is free, at most once per start. The piec
 again when there is space. When all four are used up and the disk is full again, the home screen
 does not start, and the [repair screen](../repair/README.md) comes.
 
+What the updater notes for itself, such as when it last asked, is then kept in memory until there is
+space (`keep`), so updates still come by themselves.
+
 ## Commands
 
 Whoever is at the device can run these. Some [ask for a PIN](#asking-for-a-pin) if the person chose
@@ -116,6 +119,14 @@ system, without anything that was added to it:
    device goes back to the version with changes.
 3. Once it works, the version with changes is removed.
 
+If the version running has none, another one with changes that is waiting, or that one could go back to, is
+removed before anything is erased.
+
+It also tells the disk that nothing on the partition is needed any more, which most SSDs then wipe by
+themselves. A hard disk, and some USB sticks and memory cards, cannot be told. What was there can then be
+found with special tools until something else is written over it. `leaves_traces` in `status` is `true` on
+such a disk, and whoever offers to erase has to say so, as the repair screen does.
+
 If the kept copy is missing too, erasing goes on and the packages stay, as nobody should be unable
 to erase what is theirs. `status` then still lists them. The next `install` brings a copy again.
 
@@ -144,13 +155,15 @@ goes back by itself.
   [below](#when-the-changes-do-not-fit).
 - **Each version is made from the tested one**, never from the one before. So that one is kept in
   `/var/lib/crumpet-os/tested`, compressed, once somebody changes something. The first change needs
-  6 GB free, later ones 3 GB.
+  6 GB free, later ones 3 GB. A new tested version with changes needs 3 GB, and as much more as it is
+  larger than the older kept one that goes for it, which is about 6 GB in all when there is none.
 - **Each version says itself what is in it**, in `/usr/lib/crumpet-os/own`. Going back a version
   goes back to its packages too. `status` has them as `tested`, `packages` and `newest`.
 - **Packages carry Arch's signatures**, which are checked. What we sign is only the tested system.
 - **Our own files stay ours.** An update of the systemd package would replace
   `import-pubring.pgp`, and the device would then take updates from others and not from us.
   Files like that are in `NoUpgrade` in `own-version`.
+  What the TV leaves out of Arch's packages, `tv-tiles` takes out again after every change.
 
 ### When the changes do not fit
 
@@ -193,7 +206,7 @@ The first setup asks whether the device should want a PIN before it is changed o
 
 | Asks for the PIN | Never asks |
 |---|---|
-| `add`, `remove`, `newest`, `install without`, `rollback`, `automatic off`, `crumpet-os-reset` | `status`, `check`, `install`, `again`, `tested`, `install tested`, `automatic install`, `automatic look` |
+| `add`, `remove`, `newest`, `install without`, `rollback`, `automatic off`, `again` for one with changes, `crumpet-os-reset` | `status`, `check`, `install`, `again` for a tested version, `tested`, `install tested`, `automatic install`, `automatic look` |
 
 What never asks keeps the system tested and up to date. The PIN is there against programs and against
 callers who talk somebody through a change, not against someone who has the device in their hands.
@@ -206,7 +219,14 @@ callers who talk somebody through a change, not against someone who has the devi
 - **Only root can read what is kept**, in `/var/lib/crumpet-os/protection`: the choice, the PIN
   scrambled with scrypt, and how often it was wrong. Erasing takes all of it away.
 - **After five wrong ones everybody waits**, 30 seconds and then twice as long each time, up to an hour.
-  So a program can keep the owner waiting, too.
+  So a program can keep the owner waiting, too. The time is counted from the start of the device, as
+  programs may set the clock, and after a restart it begins again. On a full
+  disk the number is written over a place that was set aside for it. If even that fails, each start begins
+  with an hour's wait.
+- **A forgotten PIN is switched off on the [repair screen](../repair/README.md)**, after an hour in which
+  anyone there can cancel it, and the files stay. No program of a person runs while that screen is
+  there. The next start says that it was done, until that was read or a new PIN is chosen. While something needs the PIN (below), only erasing everything ends it that way. The lock
+  screen's PIN has no such way.
 - **While something needs the PIN**, such as a child's profile, it has a file in `protection/needed-by`
   with a sentence saying what to do first. `choose open` is refused with that sentence.
 - **systemd waits three minutes for the answer**, not 25 seconds, as a remote is slow
@@ -237,5 +257,6 @@ Devices know the main key, and each signature carries its word for the key that 
 
 ## Trying it
 
-`tools/test-updates.sh` installs, breaks and cuts off updates in a virtual machine. `tools/test-quiet.sh`
-checks in seconds, without one, when updates come by themselves and what people are told.
+`tools/test-updates.sh` installs, breaks and cuts off updates in a virtual machine. In seconds, and
+without one, `tools/test-quiet.sh` checks when updates come by themselves and what people are told,
+`tools/test-protect.py` how the PINs are kept, and `tools/test-repair.sh` what the repair screen does.
