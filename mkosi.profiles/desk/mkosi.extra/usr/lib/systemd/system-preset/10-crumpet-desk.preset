@@ -1,0 +1,4 @@
+enable avahi-daemon.service
+enable bluetooth.service
+enable cups.path
+enable cups.socket

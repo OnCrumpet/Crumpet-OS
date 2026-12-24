@@ -1,0 +1,46 @@
+# Apps that come with Crumpet OS
+
+Crumpet Market and Crumpet Browser come with every edition. This is about the rest: what a person
+needs on the first day and those two do not do.
+
+## How one is chosen
+
+1. **A good free app exists, and needs no changes.** It is used as its maker ships it. A separate
+   program on the same disk keeps its own licence and does not change ours
+   ([GNU's explanation](https://www.gnu.org/licenses/gpl-faq.html#MereAggregation)).
+2. **It would need large changes.** Then it is written new, for Crumpet OS. A changed copy of a
+   GPL program stays under the GPL, and has to be kept up with the original for ever.
+3. **It has to work with a remote.** Written new as well. Apps for a mouse or a finger are not put on the TV.
+
+What not everyone needs, or what is large, is left to Crumpet Market: office programs, mail, games.
+
+## Desk
+
+| For | App |
+|---|---|
+| Pictures, documents, films, music | Gwenview, Okular, Haruna, Elisa |
+| Zip files, text, sums, screenshots | Ark, Kate, KCalc, Spectacle |
+| What the computer is busy with | System Monitor |
+| Bluetooth, and a phone | Bluedevil, KDE Connect |
+| Printing | CUPS, with Plasma's page for printers |
+| Scanning | Skanpage |
+
+Most printers and scanners of the last years need no driver, by cable or over the network. For
+older ones a person adds the maker's package.
+
+## Phone
+
+| For | App |
+|---|---|
+| Pictures, camera, music | Koko, Plasma Camera, Elisa |
+| Time, weather, sums, dates | KClock, KWeather, Kalk, Calindori |
+| Recording sound | KRecorder |
+
+**Calls, text messages and contacts are missing.** KDE has apps for them (Plasma Dialer, Spacebar,
+Phonebook), but Arch has no packages of them.
+
+## Changing the list
+
+Each edition has a file `mkosi.profiles/EDITION/mkosi.conf.d/apps.conf`. Add the package there, and
+to the list in `tools/check-inside.sh`, which opens every app once. Look at two limits: the
+system has 6 GB on a device, and a release file can be 2 GiB on GitHub.
