@@ -224,14 +224,18 @@ int batteryOf(const QString &capacity, const QString &level)
     return words.value(level.trimmed(), -1);
 }
 
-Kind batteryKind(const QString &name)
+Kind batteryKind(const QString &id, const QString &model)
 {
-    const auto has = [&name](const char *word) { return name.contains(QLatin1String(word), Qt::CaseInsensitive); };
-    if (name.isEmpty() || has("controller") || has("gamepad") || has("joystick"))
-        return Kind::Controller;
+    const auto has = [&model](const char *word) { return model.contains(QLatin1String(word), Qt::CaseInsensitive); };
     if (has("keyboard"))
         return Kind::Keyboard;
-    return has("mouse") ? Kind::Mouse : Kind::Other;
+    if (has("mouse"))
+        return Kind::Mouse;
+    if (has("remote"))
+        return Kind::Remote;
+    // Logitech's and Wacom's, which are for a desk. Others with a battery here are mostly controllers.
+    const bool desk = id.startsWith(QLatin1String("hidpp_")) || id.startsWith(QLatin1String("wacom_"));
+    return desk && !has("controller") && !has("gamepad") ? Kind::Other : Kind::Controller;
 }
 
 QString withoutYear(QString format)

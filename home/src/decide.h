@@ -91,8 +91,8 @@ Buttons buttonsOf(quint16 maker, quint16 model);
 /// How full a battery is, from the kernel's files on it: 0 to 100, or -1 when it does not say.
 /// Some controllers only know a word, which is made a number here.
 int batteryOf(const QString &capacity, const QString &level);
-/// What has that battery, from the name the kernel has for its maker's model. Controllers often have none.
-Kind batteryKind(const QString &name);
+/// What has that battery, from the kernel's name for the battery and for the model, which controllers often lack.
+Kind batteryKind(const QString &id, const QString &model);
 
 /// How a language writes a date in full, without the year: "dddd, MMMM d, yyyy" becomes
 /// "dddd, MMMM d". The words between the parts are the language's own.

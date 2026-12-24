@@ -14,7 +14,9 @@ DeviceAllow=/dev/tty0 r
 CapabilityBoundingSet=
 NoNewPrivileges=yes
 PrivateNetwork=yes
-RestrictAddressFamilies=none
+# Only the journal's, or nothing that it says is heard.
+RestrictAddressFamilies=AF_UNIX
+MemoryMax=512M
 SystemCallFilter=@system-service
 MemoryDenyWriteExecute=yes
 ProtectSystem=strict

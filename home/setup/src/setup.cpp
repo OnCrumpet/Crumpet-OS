@@ -370,6 +370,14 @@ void Setup::protect(const QString &page, const QString &mode, const QString &pin
             Q_EMIT couldNot(QString::fromUtf8(process->readAllStandardError()).trimmed());
         process->deleteLater();
     });
+    connect(process, &QProcess::errorOccurred, this, [this, process](QProcess::ProcessError error) {
+        // Then it never finishes either.
+        if (error != QProcess::FailedToStart)
+            return;
+        m_protecting = false;
+        Q_EMIT couldNot(process->errorString());
+        process->deleteLater();
+    });
     process->start(protector, about(page, {u"choose"_s, mode}));
     // Not as an argument: every program can read those.
     if (!pin.isEmpty())

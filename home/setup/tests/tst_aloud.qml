@@ -60,6 +60,29 @@ Item {
             lines.step(1)
             compare(said(), "Calm|Switched off|Looking|for more")
         }
+        function test_aHeldKeyDoesNotSkipSongs() {
+            let skipped = 0
+            const song = { kind: "media", change: by => skipped += by }, loud = { kind: "slider", change: by => louder += by }
+            let louder = 0
+            for (const held of [false, true, true]) { lines.sideways(song, 1, held); lines.sideways(loud, 1, held) }
+            compare(louder, 3)
+            compare(skipped, 1)
+        }
+        function test_aPageThatCameByItselfIsDeaf() {
+            let ran = 0
+            lines.list = [{ label: "Don't ask", run: () => ran++ }]
+            lines.toFirst()
+            lines.forceActiveFocus()
+            lines.deaf = true
+            keyClick(Qt.Key_Return)
+            mouseClick(lines, 50, 10)
+            compare(ran, 0)
+            lines.deaf = false
+            keyClick(Qt.Key_Return)
+            compare(ran, 1)
+            mouseClick(lines, 50, 10)
+            compare(ran, 2)
+        }
         function test_itFollowsTheRemote() {
             aloud.heard = []
             line.forceActiveFocus()

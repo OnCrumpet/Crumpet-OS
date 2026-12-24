@@ -209,7 +209,7 @@ Window {
             window.connection = now
         }
     }
-    Connections { target: setup; function onIsProtected() { window.go(1) } function onCouldNot(why) { window.trouble = qsTr("This could not be saved: %1").arg(why) } }
+    Connections { target: setup; function onIsProtected() { window.go(1); turned.restart() } function onCouldNot(why) { window.trouble = qsTr("This could not be saved: %1").arg(why) } }
     Connections {
         target: bluetooth
         function onAsks(kind, name, code) {
@@ -236,6 +236,8 @@ Window {
     // The list guesses how high its lines are, until they are laid out. Without this the chosen one
     // can be out of view, also when larger letters have pushed it there.
     Connections { target: device; function onChanged() { laidOut.restart() } }
+    // Asking what is chosen already takes a moment, and a tap in it would come down on the next page.
+    Timer { id: turned; interval: 500 }
     Timer { id: laidOut; interval: 50; onTriggered: lines.positionViewAtIndex(lines.currentIndex, ListView.Contain) }
     Practice {
         id: practice
@@ -334,6 +336,7 @@ Window {
             height: (window.upright ? backButton.y - 32 * Look.u : parent.height - window.edge) - y
             width: window.upright ? parent.width - 2 * side : parent.width - words.width - 3 * window.edge
             list: window.linesNow()
+            deaf: turned.running
             onBack: window.back()
             // Before the list hears them.
             Keys.forwardTo: [ears]

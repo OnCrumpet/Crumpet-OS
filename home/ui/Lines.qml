@@ -10,6 +10,8 @@ ListView {
     id: view
     property var list: []
     property real lineHeight: 84 * Look.u
+    /// While true a press does nothing. For a page that has just come by itself, under a second tap.
+    property bool deaf: false
     signal back
     spacing: 8 * Look.u
     clip: true
@@ -58,6 +60,8 @@ ListView {
         if (by < 0) positionViewAtBeginning()
         return false
     }
+    /// Held, it would go through a whole list of songs.
+    function sideways(line, by, held) { if (line.kind !== "media" || !held) line.change(by) }
     // The list is made anew whenever something in it changes. The remote stays on the same line,
     // also when that line has moved, or in the same place when the line is gone. A new model
     // starts at its top, so the line is put back where the person was looking.
@@ -79,12 +83,11 @@ ListView {
         const line = list[currentIndex]
         if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) event.accepted = step(event.key === Qt.Key_Down ? 1 : -1)
         else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && line && (line.kind === "slider" || line.kind === "media")) {
-            // Held, it would go through a whole list of songs.
-            if (line.kind !== "media" || !event.isAutoRepeat) line.change(event.key === Qt.Key_Right ? 1 : -1)
+            sideways(line, event.key === Qt.Key_Right ? 1 : -1, event.isAutoRepeat)
             event.accepted = true
         } else if (press.isOk(event.key) && line && stops(line)) {
             event.accepted = true
-            if (!event.isAutoRepeat && line.run) { Look.click("ok"); line.run() }
+            if (!event.isAutoRepeat && line.run && !deaf) { Look.click("ok"); line.run() }
         } else if (press.isBack(event.key) && !event.isAutoRepeat) {
             event.accepted = true
             Look.click("back")
@@ -101,7 +104,7 @@ ListView {
         height: modelData.kind === "head" ? 64 * Look.u : Math.max(view.lineHeight, words.height + 34 * Look.u)
         Accessible.role: Accessible.ListItem
         Accessible.name: modelData.label
-        TapHandler { enabled: view.stops(line.modelData); onTapped: { view.currentIndex = view.stay = line.index; view.forceActiveFocus(); if (line.modelData.run) line.modelData.run() } }
+        TapHandler { enabled: view.stops(line.modelData); onTapped: { if (view.deaf) return; view.currentIndex = view.stay = line.index; view.forceActiveFocus(); if (line.modelData.run) line.modelData.run() } }
         Rectangle {
             anchors.fill: parent
             radius: 16 * Look.u
