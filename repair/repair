@@ -43,11 +43,15 @@ busy() { page "$@"; put busy show; }
 tell() { # Something to know before going on.
   page "$@"; item cancel "Back"; ask
 }
+# Then what the first page would do by itself. Otherwise the home screen gets a try (starts, and
+# OnFailure= in crumpet-os-repair.service).
 without_screen() {
-  case $why in
-    emergency) exec /usr/lib/systemd/systemd-sulogin-shell emergency ;;
-    *) exit 1 ;;
-  esac
+  [ $why = emergency ] || exit 1
+  # The wait also keeps it from restarting without end within seconds.
+  { $early && [ -n "$previous" ] && updater rollback; } || sleep 300
+  systemctl --no-block reboot
+  sleep 60
+  systemctl reboot --force --force
 }
 locale=$(sed -n 's/^LANG=//p' $data/settings/locale.conf 2>/dev/null)
 [ -z "$locale" ] || put "language $locale"

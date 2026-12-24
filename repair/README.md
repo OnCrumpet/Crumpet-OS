@@ -14,6 +14,8 @@ game controller, a mouse or a keyboard, and needs no second computer.
 
 The last one is also the way to open it on purpose: pull the plug during three starts in a row.
 
+Without a screen it does what the last column says, except that it does not wait before going back.
+
 A new version on trial never shows it. That one goes back by itself ([docs/UPDATES.md](../docs/UPDATES.md)).
 
 ## What it offers
