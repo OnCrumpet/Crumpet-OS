@@ -52,5 +52,13 @@ int main(int argc, char **argv)
         if (!shown.open(QIODevice::WriteOnly))
             qWarning() << "Could not say that it is on the screen:" << shown.errorString();
     }, Qt::ConnectionType(Qt::QueuedConnection | Qt::SingleShotConnection));
+    // The last page, for `keep` to show until the home screen is there.
+    QObject::connect(&app, &QCoreApplication::aboutToQuit, window, [window] {
+        const QString folder = qEnvironmentVariable("RUNTIME_DIRECTORY");
+        // Hardly compressed: that would take longer than it saves.
+        if (!folder.isEmpty() && window->property("page").toString() == "leaving"_L1
+            && !window->grabWindow().save(folder + u"/leaving.png"_s, "PNG", 90))
+            qWarning() << "Could not keep the last page in" << folder;
+    });
     return app.exec();
 }

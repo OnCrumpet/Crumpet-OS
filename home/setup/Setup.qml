@@ -24,6 +24,7 @@ Window {
         value: !window.upright ? Math.min(window.height, window.width * 9 / 16) / (keyboard.visible ? Math.max(1, device.size / 1.25) : 1) : keyboard.visible ? window.width / device.size : window.width * 1.5
     }
 
+    // After these comes "leaving", which stays on the screen until the home screen is there. See keep.cpp.
     readonly property var pages: ["language", "looks", "country", "zone", "devices", "keyboard", "network", "lock", "protection", "ready"].filter(one => !(
         one === "lock" && setup.edition !== "phone" || one === "looks" && setup.edition === "tv" && !device.ownHome || cannotAsk(one)))
     property string page: "language"
@@ -85,19 +86,20 @@ Window {
             looks: qsTr("Can you read this well?"),
             devices: qsTr("What will you use here?"),
             country: qsTr("Where do you live?"), zone: qsTr("What time is it where you are?"), keyboard: qsTr("Choose your keyboard"),
-            network: qsTr("Connect to the internet"), ready: qsTr("All set"),
+            network: qsTr("Connect to the internet"), ready: qsTr("All set"), leaving: qsTr("One moment"),
             lock: qsTr("Lock the screen with a PIN?"), protection: qsTr("Protect this device with a PIN?") })[page]
     }
     readonly property string about: question ? question.about : ({
         looks: qsTr("Choose a larger size if not. This page changes at once."),
         devices: qsTr("Earbuds, a controller, a remote or a keyboard. You can also skip this."),
-        language: "", country: qsTr("This decides how dates, times and prices look."), zone: qsTr("Choose a city with the same time as yours."),
+        language: "", leaving: "", country: qsTr("This decides how dates, times and prices look."), zone: qsTr("Choose a city with the same time as yours."),
         keyboard: typed ? qsTr("Try it: %1").arg(typed) : qsTr("If you have none, take the first one."),
         network: "", lock: "", protection: qsTr("It is for changes to the system itself. Apps and updates never need it."),
         ready: qsTr("You can change all of this later in the settings.") })[page]
 
     function linesNow() {
         if (question) return question.lines
+        if (page === "leaving") return []
         if (page === "looks") return lookLines()
         if (page === "devices") return deviceLines()
         if (page === "language") return setup.languages.map(one => ({ id: one.id, label: one.name, run: () => { setup.setLanguage(one.id); window.go(1) } }))
@@ -119,7 +121,7 @@ Window {
         if (page === "protection") return [
             { label: qsTr("Ask for a PIN"), sign: "lock", about: qsTr("Before the system is changed, taken back a version or erased. If you forget the PIN, you can only erase the device."), run: () => window.askPin("") },
             { label: qsTr("Don't ask"), about: qsTr("Any program you run could then change or erase the system."), run: () => setup.protect(page, "open", "") }]
-        const last = [{ label: qsTr("Start"), sign: "check", run: () => setup.finish() }]
+        const last = [{ label: qsTr("Start"), sign: "check", run: () => { window.page = "leaving"; setup.finish() } }]
         return !device.ownHome ? last : last.concat(
             { kind: "says", sign: "home", label: qsTr("Press Home"), about: qsTr("It brings you back to the home screen from everywhere.") },
             { kind: "says", sign: "settings", label: qsTr("Hold Home"), about: qsTr("For sound, networks and turning off, also while something plays.") },
@@ -244,6 +246,7 @@ Window {
             anchors.topMargin: window.upright ? 96 * Look.u : Math.min(300 * Look.u, parent.height * 0.28)
             width: window.upright ? parent.width - 96 * Look.u : Math.min(660 * Look.u, parent.width * 0.36)
             Row {
+                visible: window.page !== "leaving"
                 anchors.left: parent.left
                 spacing: 12 * Look.u
                 Repeater {
@@ -264,7 +267,7 @@ Window {
         // Only needed by touch and mouse. A remote and a keyboard have a key for it.
         Rectangle {
             id: backButton
-            visible: window.page !== "language"
+            visible: window.page !== "language" && window.page !== "leaving"
             anchors { left: parent.left; leftMargin: words.anchors.leftMargin; bottom: parent.bottom; bottomMargin: 48 * Look.u }
             width: backWords.width + 100 * Look.u; height: 84 * Look.u; radius: height / 2
             color: "#1affffff"

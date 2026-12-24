@@ -27,6 +27,9 @@ add_executable(crumpet-setup setup/src/main.cpp setup/src/looks.cpp setup/src/se
 target_compile_definitions(crumpet-setup PRIVATE SHARE_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home")
 target_link_libraries(crumpet-setup PRIVATE choose decide Qt6::Quick Qt6::DBus Qt6::Svg KF6::ConfigCore KF6::NetworkManagerQt KF6::BluezQt)
 
+add_executable(keep setup/src/keep.cpp)
+target_link_libraries(keep PRIVATE Qt6::Gui)
+
 enable_testing()
 add_executable(decide-test tests/decide.cpp)
 target_link_libraries(decide-test PRIVATE decide Qt6::Test)
@@ -37,6 +40,7 @@ target_link_libraries(setup-test PRIVATE choose Qt6::Test)
 add_test(NAME setup COMMAND setup-test)
 
 install(TARGETS crumpet-setup RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS keep RUNTIME DESTINATION lib/crumpet-setup)
 # Plain files on purpose, not built into the program: whoever wants to change them can.
 install(DIRECTORY ui DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)
 install(FILES setup/Setup.qml DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/setup)
