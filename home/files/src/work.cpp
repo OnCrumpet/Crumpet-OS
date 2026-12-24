@@ -5,6 +5,7 @@
 #include <KIO/DeleteJob>
 #include <KIO/MkdirJob>
 #include <KIO/SimpleJob>
+#include <QEventLoop>
 
 using namespace Qt::StringLiterals;
 using disk::Result;
@@ -25,6 +26,14 @@ Work::~Work()
         m_meter->stop = true;
     if (m_job)
         m_job->kill();
+    if (!m_part.isEmpty()) {
+        // Not longer, as the computer may be switched off by now.
+        QEventLoop wait;
+        QTimer::singleShot(4000, &wait, &QEventLoop::quit);
+        connect(this, &Work::cleared, &wait, &QEventLoop::quit);
+        clearAway(m_part);
+        wait.exec();
+    }
     m_pool.waitForDone();
     if (!m_shop.isEmpty())
         disk::leave(m_shop);
@@ -141,9 +150,11 @@ void Work::follow(KJob *job, const std::function<void()> &then)
     connect(job, &KJob::result, this, [this, then](KJob *job) {
         m_job = nullptr;
         if (!job->error()) {
+            m_part.clear();
             then();
             return;
         }
+        clearAway(std::exchange(m_part, QUrl()));
         const QString address = names::isNet(m_now->folder) ? m_now->folder : m_now->items.value(m_now->at);
         const Why why = m_meter->stop ? Why::Stopped : job->error() == KIO::ERR_DISK_FULL ? Why::Full : Why::Other;
         if (!m_shop.isEmpty()) {
@@ -201,7 +212,13 @@ void Work::oneOnNet(const QString &item)
 {
     const QString folder = m_now->folder;
     const QUrl from = names::isNet(item) ? m_network->full(item) : QUrl::fromLocalFile(item);
-    const auto shown = [](const QUrl &url) { return url.isLocalFile() ? url.toLocalFile() : url.toString(QUrl::FullyEncoded | QUrl::RemoveUserInfo); };
+    // By the name that the rest of this app knows the computer by.
+    const auto shown = [host = QUrl(names::isNet(folder) ? folder : item).host()](QUrl url) {
+        if (url.isLocalFile())
+            return url.toLocalFile();
+        url.setHost(host);
+        return url.toString(QUrl::FullyEncoded | QUrl::RemoveUserInfo);
+    };
     switch (m_now->what) {
     case What::Copy:
     case What::Move: {
@@ -224,6 +241,10 @@ void Work::oneOnNet(const QString &item)
         auto *job = KIO::copy(from, m_network->full(folder), KIO::HideProgressInfo);
         job->setAutoRename(true); // Nothing is ever replaced.
         const auto made = std::make_shared<QString>();
+        connect(job, &KIO::CopyJob::copying, this, [this](KIO::Job *, const QUrl &, QUrl to) {
+            to.setPath(to.path() + ".part"_L1);
+            m_part = to;
+        });
         connect(job, &KIO::CopyJob::copyingDone, this, [made, shown](KIO::Job *, const QUrl &, const QUrl &to) { if (made->isEmpty()) *made = shown(to); });
         follow(job, [this, item, made, moves = m_now->what == What::Move && !names::isNet(item)] {
             if (!moves) {
@@ -293,7 +314,7 @@ void Work::finish(const QString &trouble)
         switch (task.what) {
         case What::Copy: said = tr("Copied to %1").arg(to); break;
         case What::Move: said = task.steps.isEmpty() ? tr("It is there already") : tr("Moved to %1").arg(to); break;
-        case What::Remove: said = task.steps.isEmpty() ? tr("Deleted") : tr("Deleted. “Undo” is at the top."); break;
+        case What::Remove: said = task.steps.isEmpty() ? tr("Deleted") : tr("Deleted. You can undo it at the top."); break;
         case What::Erase: said = tr("Deleted"); break;
         case What::PutBack: said = tr("Put back"); break;
         case What::Return: said = tr("Undone"); break;
@@ -315,6 +336,23 @@ void Work::stop()
     m_meter->stop = true;
     if (m_job)
         m_job->kill(KJob::EmitResult);
+}
+
+/// What KIO had written of one file on another computer when it was stopped. It leaves that there to
+/// go on with later, which nobody here would. The computer may hold on to it for a moment.
+void Work::clearAway(const QUrl &part, int again)
+{
+    if (part.isEmpty())
+        return;
+    auto *job = KIO::file_delete(part, KIO::HideProgressInfo);
+    Network::quietly(job);
+    connect(job, &KJob::result, this, [this, part, again](KJob *job) {
+        if (job->error() && job->error() != KIO::ERR_DOES_NOT_EXIST && again > 0) {
+            QTimer::singleShot(1000, this, [this, part, again] { clearAway(part, again - 1); });
+        } else {
+            Q_EMIT cleared();
+        }
+    });
 }
 
 void Work::look()
@@ -340,7 +378,7 @@ QString Work::sentence(const Result &result) const
     case Why::NotAllowed: return tr("“%1” cannot be changed. It is not allowed there.").arg(name);
     case Why::Gone: return tr("“%1” is not there any more.").arg(name);
     case Why::IntoItself: return tr("“%1” cannot be put into itself.").arg(name);
-    case Why::BadName: return tr("“%1” cannot be a name here.").arg(name);
+    case Why::BadName: return tr("“%1” cannot be a name here.").arg(result.path.startsWith(u'/') ? name : result.path); // What was typed, or a file.
     case Why::Taken: return tr("Something is called “%1” already.").arg(name);
     case Why::Other: break;
     }

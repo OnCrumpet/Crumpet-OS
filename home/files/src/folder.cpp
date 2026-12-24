@@ -89,7 +89,10 @@ void Folder::read()
     m_looking = true;
     Q_EMIT changed();
     if (names::isNet(m_path)) {
-        readNet();
+        s_network->reach(m_path, this, [this, number] {
+            if (number == m_reading)
+                readNet();
+        });
         return;
     }
     // A disk that sleeps or a full folder takes a while.
@@ -150,6 +153,8 @@ void Folder::readNet()
         m_wantsPassword = Network::wantsPassword(job);
         if (!job->error())
             s_network->remember(path);
+        else
+            s_network->lost(path);
         fill(*things, job->error() ? Network::trouble(job, path) : QString());
     });
 }

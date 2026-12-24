@@ -7,6 +7,7 @@
 #include <QQueue>
 #include <QThreadPool>
 #include <QTimer>
+#include <QUrl>
 #include <memory>
 
 class KJob;
@@ -41,6 +42,7 @@ public:
     /// This one and all that wait.
     Q_INVOKABLE void stop();
 Q_SIGNALS:
+    void cleared();
     void changed();
     /// One line on how it ended.
     void told(const QString &text);
@@ -69,6 +71,7 @@ private:
     QString sentence(const disk::Result &result) const;
     void follow(KJob *job, const std::function<void()> &then);
     void look();
+    void clearAway(const QUrl &part, int again = 5);
 
     Network *m_network;
     std::unique_ptr<Task> m_now;
@@ -76,6 +79,7 @@ private:
     QThreadPool m_pool;
     std::shared_ptr<disk::Meter> m_meter;
     QPointer<KJob> m_job;
+    QUrl m_part;
     QTimer m_look;
     QString m_text, m_shop;
     int m_percent = 0;

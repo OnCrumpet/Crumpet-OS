@@ -3,6 +3,7 @@
 #include <KIO/Global>
 #include <KIO/Job>
 #include <QFile>
+#include <QHostInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
@@ -54,9 +55,30 @@ QVariantList Network::folders() const
     return list;
 }
 
+// KDE marks a computer that it found by itself (WS-Discovery) with an ending on its name. Listing and
+// copying understand it. Making a folder, renaming, deleting and reading for kio-fuse do not.
+constexpr auto foundByItself = ".kio-discovery-wsd"_L1;
+
+void Network::reach(const QString &address, QObject *who, std::function<void()> done)
+{
+    const QString host = hostOf(address);
+    if (!host.endsWith(foundByItself) || m_places.contains(host)) {
+        done();
+        return;
+    }
+    // In the order in which KDE tries them.
+    const QString name = host.chopped(foundByItself.size()), local = name + ".local"_L1;
+    QHostInfo::lookupHost(local, who, [this, host, name, local, done](const QHostInfo &info) {
+        m_places[host] = info.error() == QHostInfo::NoError && !info.addresses().isEmpty() ? local : name;
+        done();
+    });
+}
+
 QUrl Network::full(const QString &address) const
 {
     QUrl url(address);
+    if (url.host().endsWith(foundByItself))
+        url.setHost(m_places.value(hostOf(address), url.host().chopped(foundByItself.size())));
     if (const auto who = m_who.constFind(hostOf(address)); who != m_who.constEnd() && !who->user.isEmpty()) {
         url.setUserName(who->user, QUrl::DecodedMode);
         url.setPassword(who->password, QUrl::DecodedMode);
@@ -161,6 +183,7 @@ QString Network::trouble(const KJob *job, const QString &address)
     case KIO::ERR_UNKNOWN_HOST:
     case KIO::ERR_SERVER_TIMEOUT:
     case KIO::ERR_CONNECTION_BROKEN:
+    case KIO::ERR_WORKER_DEFINED: // What KDE's part for shared folders says when nobody is there.
         return tr("%1 does not answer. Is it switched on, and on the same network?").arg(names::of(u"smb://"_s + QUrl(address).host()));
     case KIO::ERR_DOES_NOT_EXIST:
         return tr("It is not there any more.");

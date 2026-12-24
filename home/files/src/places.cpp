@@ -54,10 +54,8 @@ void Places::look()
         sticks << QVariantMap{{u"path"_s, one.path}, {u"name"_s, one.name}, {u"about"_s, QString()}, {u"sign"_s, u"drive"_s}, {u"kind"_s, u"folder"_s}};
 
     QThreadPool::globalInstance()->start([this, alive = QPointer(this), number, net, sticks] {
-        const auto countOf = [](const QString &path) {
-            const auto count = QDir(path).entryList(QDir::AllEntries | QDir::NoDotAndDotDot).size();
-            return count ? QLocale().toString(count) : tr("Empty");
-        };
+        const auto said = [](qsizetype count) { return count ? QLocale().toString(count) : tr("Empty"); };
+        const auto countOf = [said](const QString &path) { return said(QDir(path).entryList(QDir::AllEntries | QDir::NoDotAndDotDot).size()); };
         QVariantList device;
         QStringList watched;
         QList<disk::Entry> latest;
@@ -80,7 +78,7 @@ void Places::look()
             }
         }
         device << QVariantMap{{u"path"_s, names::home()}, {u"name"_s, names::of(names::home())}, {u"about"_s, QString()}, {u"sign"_s, u"folder"_s}, {u"kind"_s, u"folder"_s}};
-        device << QVariantMap{{u"path"_s, names::bin}, {u"name"_s, names::of(names::bin)}, {u"about"_s, QLocale().toString(disk::bin().size())}, {u"sign"_s, u"bin"_s}, {u"kind"_s, u"folder"_s}};
+        device << QVariantMap{{u"path"_s, names::bin}, {u"name"_s, names::of(names::bin)}, {u"about"_s, said(disk::bin().size())}, {u"sign"_s, u"bin"_s}, {u"kind"_s, u"folder"_s}};
         std::sort(latest.begin(), latest.end(), [](const auto &a, const auto &b) { return a.arrived > b.arrived; });
         QVariantList files;
         const QMimeDatabase types;

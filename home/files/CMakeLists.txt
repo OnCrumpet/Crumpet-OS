@@ -1,5 +1,5 @@
 # Crumpet Files. See README.md.
-find_package(Qt6 6.8 REQUIRED COMPONENTS Quick DBus Svg Test)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Network Quick DBus Svg Test)
 find_package(KF6KIO REQUIRED)
 find_package(KF6Service REQUIRED)
 
@@ -12,7 +12,7 @@ add_executable(crumpet-files src/main.cpp src/folder.cpp src/work.cpp src/networ
     ../photos/src/drives.cpp ../photos/src/pictures.cpp ../photos/src/open.cpp ../photos/src/looks.h ../photos/src/single.h
     ../src/pads.cpp ../src/pictures.cpp)
 target_compile_definitions(crumpet-files PRIVATE HELPER="${helper}" SHARE_DIR="${share}")
-target_link_libraries(crumpet-files PRIVATE disk Qt6::Quick Qt6::DBus Qt6::Svg KF6::KIOCore KF6::KIOGui KF6::Service)
+target_link_libraries(crumpet-files PRIVATE disk Qt6::Network Qt6::Quick Qt6::DBus Qt6::Svg KF6::KIOCore KF6::KIOGui KF6::Service)
 
 add_executable(files-test tests/files.cpp)
 target_compile_definitions(files-test PRIVATE FILES_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

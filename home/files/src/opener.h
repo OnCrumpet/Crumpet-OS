@@ -3,7 +3,6 @@
 #include <QObject>
 
 class Network;
-class QUrl;
 
 class Opener : public QObject
 {
@@ -14,7 +13,7 @@ public:
 Q_SIGNALS:
     void told(const QString &text);
 private:
-    void mount(const QUrl &url, const QString &address);
+    void mount(const QString &address);
     void openHere(const QString &path);
     Network *m_network;
 };

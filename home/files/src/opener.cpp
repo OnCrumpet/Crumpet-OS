@@ -7,7 +7,6 @@
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
-#include <QHostInfo>
 #include <QMimeDatabase>
 
 using namespace Qt::StringLiterals;
@@ -18,28 +17,15 @@ void Opener::open(const QString &address)
         openHere(address);
         return;
     }
-    // KDE marks a computer that it found by itself (WS-Discovery) with an ending on its name. Listing
-    // understands it, but opening for kio-fuse does not follow where that leads: every read fails.
-    constexpr auto found = ".kio-discovery-wsd"_L1;
-    QUrl url = m_network->full(address);
-    if (!url.host().endsWith(found)) {
-        mount(url, address);
-        return;
-    }
-    const QString name = url.host().chopped(found.size());
-    QHostInfo::lookupHost(name + ".local"_L1, this, [this, url, name, address](const QHostInfo &info) mutable {
-        // In the order in which KDE tries them.
-        url.setHost(info.error() == QHostInfo::NoError && !info.addresses().isEmpty() ? QString(name + ".local"_L1) : name);
-        mount(url, address);
-    });
+    m_network->reach(address, this, [this, address] { mount(address); });
 }
 
-void Opener::mount(const QUrl &url, const QString &address)
+void Opener::mount(const QString &address)
 {
     // Most apps know nothing of the network. kio-fuse, which comes with Plasma, shows them the file
     // as if it was here, and fetches only what is being played.
     auto call = QDBusMessage::createMethodCall(u"org.kde.KIOFuse"_s, u"/org/kde/KIOFuse"_s, u"org.kde.KIOFuse.VFS"_s, u"mountUrl"_s);
-    call << url.toString(QUrl::FullyEncoded);
+    call << m_network->full(address).toString(QUrl::FullyEncoded);
     auto *wait = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(call, 30000), this);
     connect(wait, &QDBusPendingCallWatcher::finished, this, [this, wait, address] {
         wait->deleteLater();

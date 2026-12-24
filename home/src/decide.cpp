@@ -22,6 +22,14 @@ Place placeOf(const App &app, const QStringList &home, const QStringList &remove
     return removed.contains(app.id) ? Place::Other : Place::Home;
 }
 
+QStringList forChildren(QStringList apps)
+{
+    // Market adds and removes apps, the remote lets other phones in, and Files deletes for everyone.
+    for (const char *app : {"io.github.oncrumpet.market", "io.github.oncrumpet.remote", "io.github.oncrumpet.files"})
+        apps.removeAll(QLatin1String(app));
+    return apps;
+}
+
 QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed)
 {
     QStringList row;

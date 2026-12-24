@@ -43,9 +43,13 @@ inline QString of(const QString &address)
     if (!isNet(address))
         return QFileInfo(address).fileName();
     const QUrl url(address);
-    const QString name = url.adjusted(QUrl::StripTrailingSlash).fileName();
-    // What finds devices on the network adds this to their names.
-    return !name.isEmpty() ? name : !url.host().isEmpty() ? url.host().section(QLatin1Char('.'), 0, 0).toUpper() : tr("Home network");
+    if (const QString name = url.adjusted(QUrl::StripTrailingSlash).fileName(); !name.isEmpty())
+        return name;
+    const QString host = url.host();
+    if (host.isEmpty())
+        return tr("Home network");
+    // Numbers stay whole. Of a name only the first part is for people.
+    return host.contains(QLatin1Char(':')) || (host.back().isDigit() && host.contains(QLatin1Char('.'))) ? host : host.section(QLatin1Char('.'), 0, 0).toUpper();
 }
 
 }

@@ -23,6 +23,7 @@ FocusScope {
     property string zone: "list"        // or "knobs", "side"
     property int knob: 0
     property string stay: ""            // the file the remote is on: the list is made anew
+    property bool fresh: true           // a folder just opened starts at its first file
     property real seat: 0
     readonly property string path: here.path
     readonly property bool isBin: path === "bin:"
@@ -81,7 +82,7 @@ FocusScope {
 
     function enter(path, stayOn) {
         endChoosing()
-        stay = stayOn; seat = 0; knob = 0; zone = "list"
+        stay = stayOn; fresh = true; seat = 0; knob = 0; zone = "list"
         here.open(path)
         if (activeFocus) toList()
     }
@@ -94,7 +95,8 @@ FocusScope {
     function toSide() { if (actions.length) { zone = "side"; side.toFirst(); side.forceActiveFocus() } }
     function endChoosing() { if (!chooses) return; chooses = false; here.chooseNone(); if (zone === "side") toList() }
     function settle() {
-        const same = here.indexOf(stay), was = list.currentIndex
+        const same = here.indexOf(stay), was = fresh ? 0 : list.currentIndex
+        fresh = false
         list.currentIndex = same >= 0 ? same : Math.max(0, Math.min(was < 0 ? 0 : was, here.count - 1))
         list.forceLayout()
         list.contentY = Math.max(list.originY, Math.min(seat, list.originY + list.contentHeight - list.height))
@@ -334,7 +336,7 @@ FocusScope {
             width: parent.width
             spacing: 6 * Look.u
             visible: !page.chooses
-            Words { width: parent.width; text: page.item.name || ""; wrapMode: Text.WrapAnywhere; maximumLineCount: 2; font { pixelSize: 28 * Look.u; weight: Font.DemiBold } }
+            Words { width: parent.width; text: page.item.name || ""; wrapMode: Text.Wrap; maximumLineCount: 2; font { pixelSize: 28 * Look.u; weight: Font.DemiBold } }
             Words { width: parent.width; color: Look.dim; font.pixelSize: 24 * Look.u; text: [page.item.size, page.item.when].filter(text => text).join(" · ") }
         }
         Lines {

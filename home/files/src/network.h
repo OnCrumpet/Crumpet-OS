@@ -6,6 +6,7 @@
 #include <QSettings>
 #include <QUrl>
 #include <QVariantList>
+#include <functional>
 
 class KJob;
 namespace KIO { class Job; }
@@ -18,7 +19,11 @@ class Network : public QObject
 public:
     explicit Network(QObject *parent = nullptr);
     QVariantList folders() const;
-    /// The address with the name and password for it, for KIO alone.
+    /// Calls DONE once it is known where the computer of ADDRESS is. Before anything is opened there.
+    void reach(const QString &address, QObject *who, std::function<void()> done);
+    /// It did not answer, so it is looked for again the next time.
+    void lost(const QString &address) { m_places.remove(hostOf(address)); }
+    /// The address for KIO alone: with the name and password for it.
     QUrl full(const QString &address) const;
     /// What was typed, as an address, or "" if it cannot be one: "nas", "nas/films", "\\nas\films".
     Q_INVOKABLE QString addressOf(const QString &typed) const;
@@ -43,4 +48,5 @@ private:
     void unseal();
     QSettings m_settings;
     QHash<QString, Who> m_who;
+    QHash<QString, QString> m_places;
 };
