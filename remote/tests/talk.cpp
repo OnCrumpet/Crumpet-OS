@@ -7,7 +7,9 @@
 #include "../src/seal.h"
 #include "../src/server.h"
 #include "../src/visit.h"
+#include <QElapsedTimer>
 #include <QJsonDocument>
+#include <QPointer>
 #include <QJsonObject>
 #include <QScopeGuard>
 #include <QSemaphore>
@@ -465,6 +467,51 @@ private Q_SLOTS:
         QTRY_COMPARE(m_server->knocking(), 1);
         m_server.reset(); // Seen by the address checker that this is built with.
         QTRY_COMPARE(socket.state(), QAbstractSocket::UnconnectedState);
+    }
+
+    void whoeverDoesNotListenIsLetGo_data()
+    {
+        QTest::addColumn<bool>("in");
+        QTest::newRow("a stranger") << false;
+        QTest::newRow("a phone that is in") << true;
+    }
+    void whoeverDoesNotListenIsLetGo()
+    {
+        QFETCH(bool, in);
+        m_server->setShowing(true);
+        const QString address = m_server->address();
+        std::unique_ptr<Handset> phone;
+        QTcpSocket raw;
+        if (in) {
+            phone = std::make_unique<Handset>(address, u"code"_s, secret());
+            QTRY_VERIFY(phone->isIn());
+        } else {
+            raw.connectToHost(address.section(u':', 0, 0), address.section(u':', 1).toUShort());
+            raw.write("GET /talk HTTP/1.1\r\nHost: " + address.toLatin1() + "\r\nOrigin: http://" + address.toLatin1()
+                + "\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: MDEyMzQ1Njc4OWFiY2RlZg==\r\n\r\n");
+        }
+        QTRY_VERIFY(m_server->findChild<QWebSocket *>());
+        QPointer<QWebSocket> there = m_server->findChild<QWebSocket *>();
+        // Any answer that is written and not taken: the timer looks at nothing else.
+        qint64 most = 0;
+        QTcpSocket *line = in ? phone->socket.findChild<QTcpSocket *>() : &raw;
+        QVERIFY(line);
+        line->setReadBufferSize(1);
+        const QByteArray one = QByteArray::fromHex("89fd00000000") + QByteArray(125, 'x');
+        QByteArray many;
+        for (int i = 0; i < 8000; ++i)
+            many += one;
+        QElapsedTimer time;
+        time.start();
+        while (there && time.elapsed() < 6000) {
+            if (line->bytesToWrite() < 4 * many.size() && line->state() == QAbstractSocket::ConnectedState)
+                line->write(many);
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
+            if (there)
+                most = std::max(most, there->bytesToWrite());
+        }
+        qInfo("%lld bytes waited at the most, gone after %lld ms", most, time.elapsed());
+        QVERIFY(!there && most < 200'000'000);
     }
 
     void onlyWhatThePhoneSentIsShown()
