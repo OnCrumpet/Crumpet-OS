@@ -40,6 +40,8 @@ public:
             return bus.send(call.createReply(QVariant::fromValue(objects)));
         }
         if (call.member() == "Mount"_L1) {
+            if (asked) // It is mounted, or about to be.
+                return bus.send(call.createErrorReply(service + u".Error.AlreadyMounted"_s, u"already"_s));
             asked = true;
             QTimer::singleShot(answersAfter, this, [this, call, bus] {
                 mounted = !refuses;
@@ -48,7 +50,7 @@ public:
             return true;
         }
         if (call.member() == "Unmount"_L1) {
-            mounted = false;
+            mounted = asked = false;
             return bus.send(call.createReply());
         }
         // What only the test asks.
@@ -100,6 +102,18 @@ private Q_SLOTS:
         drives.reset();
         // Nothing opens it after the end either.
         QTest::qWait(1000);
+        QCOMPARE(says(u"Mounted"_s), 0);
+    }
+    void one_that_was_just_closed_takes_no_stick_away()
+    {
+        plugIn({u"after=500"_s});
+        auto closing = std::make_unique<Drives>();
+        QTRY_COMPARE(says(u"Asked"_s), 1);
+        auto drives = std::make_unique<Drives>();
+        closing.reset();
+        QTRY_COMPARE(says(u"Mounted"_s), 1);
+        QTRY_COMPARE(drives->list().size(), 1);
+        drives.reset();
         QCOMPARE(says(u"Mounted"_s), 0);
     }
     void one_that_cannot_be_opened_holds_nothing_up()

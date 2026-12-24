@@ -49,13 +49,16 @@ Drives::~Drives()
         connect(this, &Drives::opened, &wait, [&] { if (!m_opening) wait.quit(); });
         QTimer::singleShot(10000, &wait, &QEventLoop::quit);
         wait.exec();
+        if (m_opening)
+            qWarning() << "A stick that is slow to open stays open.";
     }
     // For the next program, which may want to write to it.
     for (auto it = m_asked.cbegin(); it != m_asked.cend(); ++it)
         if (it.value()) {
             auto call = QDBusMessage::createMethodCall(service, it.key(), filesystem, u"Unmount"_s);
             call << QVariantMap{{u"auth.no_user_interaction"_s, true}};
-            QDBusConnection::systemBus().call(call, QDBus::Block, 2000);
+            if (const auto reply = QDBusConnection::systemBus().call(call, QDBus::Block, 2000); reply.type() == QDBusMessage::ErrorMessage)
+                qWarning() << "A stick stays open:" << reply.errorMessage();
         }
 }
 
@@ -125,7 +128,11 @@ void Drives::open(const QString &id, const QString &name)
         if (!reply.isError()) {
             m_asked[id] = true;
             soon();
-        } else if (m_asked.contains(id) && !reply.error().name().endsWith("AlreadyMounted"_L1)) { // Else it was pulled out meanwhile.
+        } else if (reply.error().name().endsWith("AlreadyMounted"_L1)) {
+            // Somebody else was faster, and may let go of it again: a Photos that is just closing does.
+            m_asked.remove(id);
+            soon();
+        } else if (m_asked.contains(id)) { // Else it was pulled out meanwhile.
             Q_EMIT cannotOpen(name, reply.error().message());
         }
         --m_opening;
