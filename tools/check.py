@@ -150,12 +150,18 @@ try:
                     failed.append(f"the picture of {name} is empty")
             elif line.startswith("CHECK key "):
                 vm("key", *line.removeprefix("CHECK key ").split())
+            elif line.startswith("CHECK tap "):
+                vm("tap", *line.removeprefix("CHECK tap ").split())
             elif line in ("CHECK hands off", "CHECK hands on"):
                 hands_on, touched = line.endswith("on"), time.monotonic()
             elif line.startswith("CHECK differ "):
                 one, other = line.split()[2:]
                 if not differ(one, other):
                     failed.append(f"the pictures of {one} and {other} show the same")
+            elif line.startswith("CHECK alike "):
+                one, other = line.split()[2:]
+                if differ(one, other):
+                    failed.append(f"the pictures of {one} and {other} do not show the same")
             elif line.startswith("CHECK modem "):
                 ask_modem(line.removeprefix("CHECK modem "))
             elif line.startswith("CHECK modem-did "):

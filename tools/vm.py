@@ -6,6 +6,7 @@ vm.py again [WIDTH HEIGHT]         start the same disk again, with what was save
 vm.py sh COMMAND                   run a command inside (an image built with "test" only)
 vm.py shot FILE.png                a picture of the screen
 vm.py key KEY...                   press keys, by QEMU's names: ret, right, esc, ctrl+c
+vm.py tap X Y                      touch the screen there, in percent of its width and height
 vm.py reset | quit                 press the reset button | pull the plug
 
 A test image takes its updates from port 8000 on this machine:
@@ -137,6 +138,12 @@ def main():
         for keys in rest:
             machine("send-key", {"keys": [{"type": "qcode", "data": key} for key in keys.split("+")]})
             time.sleep(0.5)
+    elif what == "tap" and len(rest) == 2:
+        # It is the left button of a tablet, which programs for fingers take as well.
+        place = [{"type": "abs", "data": {"axis": axis, "value": round(float(at) / 100 * 0x7fff)}} for axis, at in zip("xy", rest)]
+        for events in (place, *([{"type": "btn", "data": {"button": "left", "down": down}}] for down in (True, False))):
+            machine("input-send-event", {"events": events})
+            time.sleep(0.1)
     elif what == "reset":
         machine("system_reset")
     elif what == "quit":

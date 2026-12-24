@@ -43,7 +43,8 @@ older ones a person adds the maker's package.
 | For | App |
 |---|---|
 | Pictures, camera, music | Koko, Plasma Camera, Elisa |
-| Time, weather, sums, dates | KClock, KWeather, Kalk, Calindori |
+| Time, sums, dates | KClock, Kalk, Calindori |
+| Weather | Our own, in `phone/weather` |
 | Recording sound | KRecorder |
 | Calls, texts, contacts | Plasma Dialer, Spacebar, Phonebook |
 

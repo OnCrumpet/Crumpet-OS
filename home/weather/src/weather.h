@@ -39,6 +39,8 @@ public:
     Q_INVOKABLE void putFirst(int index);
     /// Asks again for what is too old. `now`: also what just failed.
     Q_INVOKABLE void look(bool now = false);
+    /// Nobody sees it, so nothing is asked for until somebody does again.
+    Q_INVOKABLE void rest(bool on);
 Q_SIGNALS:
     void changed();
 
