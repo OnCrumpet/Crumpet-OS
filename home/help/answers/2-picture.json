@@ -22,7 +22,7 @@
    ],
    "then": "It reads the home screen, the settings, the quick menu and this help. Other apps have to do it themselves, and few do. If the line is missing, there is no voice for your language yet.",
    "rests": {
-    "home/ui/SettingsPage.qml": ["if (aloud.able)", "Apps have to do it themselves"],
+    "home/ui/SettingsPage.qml": ["aloud.able", "Apps have to do it themselves"],
     "home/help/ui/Main.qml": ["Reader {"]
    }
   },
