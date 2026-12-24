@@ -97,7 +97,7 @@ Window {
     function askPin(first) {
         trouble = ""
         keyboard.from = lines
-        keyboard.ask({ title: first ? qsTr("The same PIN once more") : qsTr("The new PIN, 4 digits or more"), secret: true, least: 4, finish: qsTr("Done"), done: pin => {
+        keyboard.ask({ title: first ? qsTr("The same PIN once more") : qsTr("The new PIN, 4 digits or more"), secret: true, digits: true, least: 4, finish: qsTr("Done"), done: pin => {
             if (!/^[0-9]+$/.test(pin)) window.trouble = qsTr("A PIN has only digits.")
             else if (!first) window.askPin(pin)
             else if (first !== pin) window.trouble = qsTr("Those were not the same. Try again.")
