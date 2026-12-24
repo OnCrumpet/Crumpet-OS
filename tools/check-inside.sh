@@ -63,13 +63,13 @@ if [ ! -e $told ]; then
     page 1-language down down ret # Français
     page 2-country down down ret  # Canada, after France and Belgique
     page 3-zone ret               # The first of many
-    [ "$edition" = phone ] || page 4-keyboard ret
+    page 4-keyboard ret           # The machine has one
     page 5-network ret            # The cable is in
     page 6-ready ret
     check "the first setup ends" wait_for 30 setup_gone
     check "it set the language" has_language fr_CA.UTF-8
     check "it set the time zone" grep -E ^America/ <(timedatectl show -P Timezone)
-    [ "$edition" = phone ] || check "it set the keyboard" has_keyboard ca
+    check "it set the keyboard" has_keyboard ca
   fi
 fi
 timeout 300 systemctl is-system-running --wait

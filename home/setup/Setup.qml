@@ -21,26 +21,37 @@ Window {
         value: !window.upright ? Math.min(window.height, window.width * 9 / 16) : keyboard.visible ? window.width : window.width * 1.5
     }
 
-    readonly property var pages: ["language", "country", "zone", "keyboard", "network", "lock", "protection", "ready"].filter(one => !(
-        // A phone has its keyboard on the screen, and only a phone locks that.
-        one === "keyboard" && setup.edition === "phone" || one === "lock" && setup.edition !== "phone" || cannotAsk(one)))
+    readonly property var pages: ["language", "country", "zone", "devices", "keyboard", "network", "lock", "protection", "ready"].filter(one => !(
+        one === "lock" && setup.edition !== "phone" || cannotAsk(one)))
     property string page: "language"
     property bool all: false            // of the countries, or of the keyboards
     property string typed: ""           // to try the keyboard with
     property string trouble: ""
+    property var question: null         // from a Bluetooth device: { heading, about, lines, no }
     property string connection: network.kind + network.name
 
     function cannotAsk(name) { return (name === "lock" || name === "protection") && !setup.canProtect(name) }
     /// What was chosen on the pages before decides this, so it is asked each time.
-    function skips(name) { return name === "zone" ? setup.zones().length < 2 : cannotAsk(name) }
+    function skips(name) {
+        if (name === "zone") return setup.zones().length < 2
+        if (name === "devices") return !bluetooth.able
+        // A phone and a TV have one on the screen, so it matters only where another was found.
+        if (name === "keyboard") return setup.edition !== "desk" && !things.keyboard
+        return cannotAsk(name)
+    }
     function go(by) {
         let at = pages.indexOf(page) + by
-        while (at > 0 && skips(pages[at])) at += by
+        while (at > 0 && skips(pages[at])) {
+            // For the one that is plugged in some day.
+            if (by > 0 && pages[at] === "keyboard") setup.setKeyboard(setup.keyboards(false)[0].id)
+            at += by
+        }
         if (at >= 0) open(pages[at])
     }
     function open(name) {
         trouble = typed = ""
         all = false
+        question = null
         page = name
         if (name === "network") network.look()
         // What was chosen may be in the long list only.
@@ -58,26 +69,32 @@ Window {
         lines.forceActiveFocus()
     }
     function back() {
-        if (all) { all = false; start() }
+        if (question) question.no()
+        else if (all) { all = false; start() }
         else if (page !== "language") go(-1)
     }
 
     readonly property string heading: {
+        if (question) return question.heading
         // In the language that the remote is on, for who cannot read the one it starts with.
         if (page === "language") return setup.languages[Math.max(0, lines.currentIndex)].title
         return ({
+            devices: qsTr("What will you use here?"),
             country: qsTr("Where do you live?"), zone: qsTr("What time is it where you are?"), keyboard: qsTr("Choose your keyboard"),
             network: qsTr("Connect to the internet"), ready: qsTr("All set"),
             lock: qsTr("Lock the screen with a PIN?"), protection: qsTr("Protect this device with a PIN?") })[page]
     }
-    readonly property string about: ({
+    readonly property string about: question ? question.about : ({
+        devices: qsTr("Earbuds, a controller, a remote or a keyboard. You can also skip this."),
         language: "", country: qsTr("This decides how dates, times and prices look."), zone: qsTr("Choose a city with the same time as yours."),
         keyboard: typed ? qsTr("Try it: %1").arg(typed) : qsTr("If you have none, take the first one."),
-        network: "", lock: "", protection: qsTr("It is for changes to the system itself. Apps and updates never need it."), 
+        network: "", lock: "", protection: qsTr("It is for changes to the system itself. Apps and updates never need it."),
         // The TV's own settings do not have all of it yet, so nothing is promised there.
         ready: setup.edition === "tv" ? "" : qsTr("You can change all of this later in the settings.") })[page]
 
     function linesNow() {
+        if (question) return question.lines
+        if (page === "devices") return deviceLines()
         if (page === "language") return setup.languages.map(one => ({ id: one.id, label: one.name, run: () => { setup.setLanguage(one.id); window.go(1) } }))
         if (page === "country") {
             const list = setup.countries(all).map(one => ({ id: one.id, label: one.name, run: () => { setup.setCountry(one.id); window.go(1) } }))
@@ -99,6 +116,21 @@ Window {
             { label: qsTr("Don't ask"), about: qsTr("Any program you run could then change or erase the system."), run: () => setup.protect(page, "open", "") }]
         return [{ label: qsTr("Start"), sign: "check", run: () => setup.finish() }]
     }
+    function deviceLines() {
+        const kinds = ({ keyboard: qsTr("Keyboard"), mouse: qsTr("Mouse"), controller: qsTr("Controller"), touch: qsTr("Touch screen") })
+        const list = [{ label: qsTr("Continue"), sign: "check", run: () => window.go(1) }]
+        for (const one of things.plugged)
+            list.push({ kind: "says", label: kinds[one.kind], about: one.name, sign: one.kind === "touch" ? "screen" : one.kind })
+        if (!bluetooth.on) return list.concat({ label: qsTr("Turn on Bluetooth"), sign: "headphones", run: () => bluetooth.turn(true) })
+        for (const one of bluetooth.devices) {
+            if (one.paired && one.connected) list.push({ kind: "says", label: one.name, about: qsTr("Connected"), sign: one.sign })
+            else if (one.paired || one.useful) list.push({ label: one.name, sign: one.sign, about: bluetooth.busy === one.id ? qsTr("Connecting…") : "",
+                run: () => { window.trouble = ""; if (bluetooth.busy === one.id) bluetooth.giveUp(); else if (!bluetooth.busy) bluetooth.connectTo(one.id) } })
+        }
+        list.push({ kind: "says", sign: "nearby", label: qsTr("Looking for more"), about: qsTr("Set the remote, controller or headphones to pair. It is often a button that is held until a light blinks.") })
+        return list
+    }
+    function pose(what) { question = what; start() }
     /// Twice, as nobody sees what they type.
     function askPin(first) {
         trouble = ""
@@ -149,6 +181,29 @@ Window {
         }
     }
     Connections { target: setup; function onIsProtected() { window.go(1) } function onCouldNot(why) { window.trouble = qsTr("This could not be saved: %1").arg(why) } }
+    Connections {
+        target: bluetooth
+        function onAsks(kind, name, code) {
+            if (window.question) { window.question = null; window.start() }
+            if (keyboard.visible && window.page === "devices") keyboard.hide()
+            const no = () => { window.pose(null); bluetooth.answer("") }
+            const stop = () => { window.pose(null); bluetooth.giveUp() }
+            if (!kind) return
+            if (window.page !== "devices") bluetooth.answer("")
+            else if (kind === "same") window.pose({ heading: qsTr("Does %1 show %2?").arg(name).arg(code), about: "", no: no, lines: [
+                { label: qsTr("Yes, connect"), sign: "check", run: () => { window.pose(null); bluetooth.answer("yes") } }, { label: qsTr("No"), sign: "close", run: no }] })
+            else if (kind === "type") window.pose({ heading: code, about: qsTr("Type this on %1, then press Enter there. It waits half a minute.").arg(name), no: stop, lines: [
+                { label: qsTr("Stop connecting"), sign: "close", run: stop }] })
+            else {
+                keyboard.from = lines
+                keyboard.ask({ title: qsTr("The code of %1. It is on its screen or in its manual, often 0000").arg(name), least: 1, digits: true, finish: qsTr("Done"),
+                               no: () => bluetooth.answer(""), done: code => bluetooth.answer(code) })
+            }
+        }
+        function onCouldNotConnect(name, why) { if (window.page === "devices") window.trouble = qsTr("%1 did not connect").arg(name) + ". " + why }
+    }
+    readonly property bool searching: page === "devices"
+    onSearchingChanged: { bluetooth.look(searching); if (!searching && bluetooth.busy) bluetooth.giveUp() }
     // Networks come and go.
     Timer { interval: 15000; repeat: true; running: window.page === "network" && !network.joining && !keyboard.visible; onTriggered: network.look() }
 
@@ -233,7 +288,7 @@ Window {
                 width: 92 * Look.u; height: width; radius: width / 2
                 color: modelData === "eye" && keyboard.seen ? Look.deepAccent : "#262d3b"
                 Sign { anchors.centerIn: parent; name: parent.modelData; size: 40 * Look.u }
-                TapHandler { onTapped: if (parent.modelData === "eye") keyboard.seen = !keyboard.seen; else keyboard.hide() }
+                TapHandler { onTapped: if (parent.modelData === "eye") keyboard.seen = !keyboard.seen; else keyboard.leave() }
             }
         }
     }
