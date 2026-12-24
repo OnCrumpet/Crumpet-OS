@@ -17,6 +17,7 @@ class PhoneTest : public QObject
     QLocalServer m_family;
     const QByteArray grown = R"({"who":"grown"})";
     QByteArray m_says;
+    int m_asked = 0;
 
     QString at(const char *name) const { return m_place.filePath(name); }
     static void write(const QString &path, const QByteArray &text, bool runs = false)
@@ -49,6 +50,7 @@ private Q_SLOTS:
                 if (!line->canReadLine())
                     return;
                 QCOMPARE(line->readLine(), QByteArray("{\"do\":\"status\"}\n"));
+                ++m_asked;
                 if (m_says.isEmpty())
                     line->disconnectFromServer();
                 else if (m_says != "...")
@@ -121,9 +123,15 @@ private Q_SLOTS:
     void after_silence_it_asks_again()
     {
         m_says = {};
-        Phone phone(8000, 200);
+        m_asked = 0;
+        Phone phone(8000, 1000);
         phone.look();
-        QTest::qWait(500);
+        phone.look();
+        phone.look();
+        QTRY_COMPARE(m_asked, 3);
+        QTRY_COMPARE(m_asked, 4);
+        QTest::qWait(300); // Three times silence is one more question, not three.
+        QCOMPARE(m_asked, 4);
         QCOMPARE(phone.app(), QString());
         m_says = grown;
         QTRY_COMPARE(phone.app(), QString("Phone as remote"));

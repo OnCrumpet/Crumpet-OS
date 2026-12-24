@@ -111,14 +111,16 @@ void Windows::removed(const QString &id)
     if (m_front == id) {
         // A program may ask something before its own window was ever in front, as VLC does the first
         // time. Once answered, that window comes. In a Flatpak many have the same number.
-        const auto next = std::ranges::find_if(std::as_const(m_all), [&](const Open &one) {
+        const auto next = std::ranges::find_if(m_all, [&](const Open &one) {
             return one.window && !one.window->isMinimized() && !one.window->skipTaskbar() && one.app == app && (!app.isEmpty() || one.pid == pid);
         });
         // KWin would show whatever app was under it. Closing an app leads to the one it was opened
         // from, else home.
-        if (next != m_all.cend())
+        if (next != m_all.end()) {
+            if (next->from.isEmpty())
+                next->from = from;
             next->window->requestActivate();
-        else if (const Open *before = find(from); before && before->window && !before->window->isMinimized() && !before->window->skipTaskbar() && (!m_held || may(*before)))
+        } else if (const Open *before = find(from); before && before->window && !before->window->isMinimized() && !before->window->skipTaskbar() && (!m_held || may(*before)))
             before->window->requestActivate();
         else {
             m_closed = true;
