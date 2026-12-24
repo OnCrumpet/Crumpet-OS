@@ -120,7 +120,11 @@ if [ "$edition" = phone ]; then
   check "Bluetooth starts with the phone" systemctl is-enabled bluetooth.service
   check "it is what asks for a PIN" wait_for 30 asks crumpet-phone
   check "it starts locked" wait_for 30 locked true
-  sleep 10
+  # Nobody touches it here, so it goes dark. KDE's telephone wakes it like this for a call.
+  dark() { as_user --pipe --wait kscreen-doctor --dpms show 2>&1 | tee /dev/stderr | grep -q "$1"; }
+  check "it goes dark when nobody uses it" wait_for 60 dark ": off"
+  check "a call can wake it" bus call org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement org.kde.Solid.PowerManagement wakeup
+  check "it is awake" wait_for 10 dark ": on"
   echo "CHECK shot own-lock"; sleep 8
   loginctl unlock-sessions
   check "it can be unlocked" wait_for 30 locked false

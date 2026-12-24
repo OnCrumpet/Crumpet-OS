@@ -19,11 +19,14 @@ uint Notices::Notify(const QString &app, uint replaces, const QString &icon, con
     const uint id = replaces ? replaces : ++m_last;
     const QString entry = hints[u"desktop-entry"_s].toString();
     const QString picture = !icon.isEmpty() ? icon : hints.contains(u"image-path"_s) ? hints[u"image-path"_s].toString() : entry;
+    // The first is the standard's name for it, the second what KDE's telephone sends.
+    const QString kind = hints[u"category"_s].toString();
+    const bool rings = kind == "call.incoming"_L1 || kind == "x-kde.incoming-call"_L1;
     // Apps may send markup. On a TV it is plain text, and a link could not be followed.
     // Cut before it is read, as an app can send any amount.
     Q_EMIT shown(id, picture.startsWith("file://"_L1) ? picture.mid(7) : picture, (title.isEmpty() ? app : title).left(150),
                  QTextDocumentFragment::fromHtml(text.left(4000)).toPlainText().left(300), hints[u"urgency"_s].toInt() == 2,
-                 m_answers ? answers.mid(0, 12) : QStringList(), entry);
+                 m_answers ? answers.mid(0, 12) : QStringList(), entry, rings);
     return id;
 }
 
