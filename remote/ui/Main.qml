@@ -27,8 +27,14 @@ Window {
     readonly property real t: u * size * fit
     // Smaller again, a little at a time, where one phone of the list would not fit any more.
     property real fit: 1
-    readonly property real spare: list.height - (phones.list.length ? 88 * t : 0)
-    function shrink() { if (visible && spare < 0 && fit > 0.6) fit -= 0.05 }
+    readonly property real spare: list.height - (phones.list.length ? 100 * t : 0)
+    function shrink() {
+        while (visible && spare < 0 && fit > 0.6) {
+            fit -= 0.05
+            // They would only move with the next picture, after more steps than it takes.
+            for (const part of [both, typed, how]) part.forceLayout()
+        }
+    }
     onSpareChanged: Qt.callLater(shrink)
     onSizeChanged: fit = 1
     component Words: Text { color: window.ink; font.family: "Inter"; font.pixelSize: 36 * window.t; textFormat: Text.PlainText; wrapMode: Text.Wrap }
@@ -74,11 +80,13 @@ Window {
                                      : qsTr("This device is not on a network yet. Connect it to the Wi-Fi or cable that the phone uses, under Settings on the home screen.")
             }
             Column {
+                id: typed
                 visible: server.address !== ""
                 width: parent.width
                 spacing: 8 * window.u
                 Words { width: parent.width; color: window.dim; font.pixelSize: 32 * window.t; text: qsTr("If it cannot scan, open this address on it and type the code:") }
                 Flow {
+                    id: both
                     width: parent.width
                     spacing: 48 * window.u
                     Words { text: server.address; font { pixelSize: 46 * window.t; weight: Font.DemiBold; features: { "tnum": 1 } } }
@@ -131,7 +139,7 @@ Window {
                     else window.sure = modelData.id
                 }
                 width: ListView.view.width
-                height: 88 * window.t
+                height: asking ? Math.max(88 * window.t, name.height + 16 * window.u) : 88 * window.t
                 radius: 16 * window.u
                 color: chosen ? window.ink : "#0fffffff"
                 Accessible.role: Accessible.Button
@@ -144,8 +152,9 @@ Window {
                     color: line.chosen ? window.onLight : window.ink
                     elide: Text.ElideRight
                     horizontalAlignment: Text.AlignLeft // "iPhone" too starts at the right in Arabic
-                    wrapMode: Text.NoWrap
-                    font.weight: Font.Medium
+                    wrapMode: line.asking ? Text.Wrap : Text.NoWrap
+                    maximumLineCount: line.asking ? 3 : 1
+                    font { pixelSize: (line.asking ? 30 : 36) * window.t; weight: Font.Medium }
                 }
                 Words {
                     id: state

@@ -461,7 +461,7 @@ private Q_SLOTS:
         const QString address = m_server->address();
         socket.connectToHost(address.section(u':', 0, 0), address.section(u':', 1).toUShort());
         QTRY_COMPARE(m_server->knocking(), 1);
-        m_server.reset(); // An address checker sees more here than this test does.
+        m_server.reset(); // Seen by the address checker that this is built with.
         QTRY_COMPARE(socket.state(), QAbstractSocket::UnconnectedState);
     }
 
