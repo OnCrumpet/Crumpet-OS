@@ -110,12 +110,14 @@ for app in $(shell_up > /dev/null && echo market browser); do
   systemctl --machine=crumpet@.host --user stop try-$app
 done
 # The apps of others that come with this edition, and a word in the name of their window.
+# They are started in English, as that name is another one in the language that was chosen: Kalk
+# is "Calculator" in one and "Calculatrice" in the other.
 declare -A apps=(
   [desk]="ark:ark elisa:elisa gwenview:gwenview haruna:haruna kate:kate kcalc:kcalc kdeconnect-app:connect okular:okular plasma-systemmonitor:monitor skanpage:skanpage"
   [phone]="calindori:calindori elisa:elisa kalk:calculator kclock:clock koko:koko krecorder:recorder kweather:weather plasma-camera:camera"
 )
 for app in $(shell_up > /dev/null && echo ${apps[$edition]:-}); do
-  as_user --unit="try-${app%:*}" "${app%:*}"
+  as_user --unit="try-${app%:*}" --setenv=LC_ALL=en_US.UTF-8 --setenv=LANGUAGE=en "${app%:*}"
   check "${app%:*} opens a window" wait_for 60 has_window "${app#*:}"
   systemctl --machine=crumpet@.host --user stop "try-${app%:*}"
 done
