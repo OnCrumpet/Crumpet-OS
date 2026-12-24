@@ -15,8 +15,8 @@ class PhoneTest : public QObject
     Q_OBJECT
     QTemporaryDir m_place;
     QLocalServer m_family;
+    const QByteArray grown = R"({"who":"grown"})";
     QByteArray m_says;
-    int m_asked = 0;
 
     QString at(const char *name) const { return m_place.filePath(name); }
     static void write(const QString &path, const QByteArray &text, bool runs = false)
@@ -34,13 +34,6 @@ class PhoneTest : public QObject
         return file.open(QFile::ReadOnly) ? file.readAll() : QByteArray();
     }
     void systemdRun(int code) { write(at("bin/systemd-run"), "#!/bin/sh\necho \"$@\" >> " + at("started").toUtf8() + "\nexit " + QByteArray::number(code) + "\n", true); }
-    /// Waits until it was asked, since "no app" is also what is there before.
-    void look(Phone &phone)
-    {
-        const int before = m_asked;
-        phone.look();
-        QTRY_COMPARE(m_asked, before + 1);
-    }
 private Q_SLOTS:
     void initTestCase()
     {
@@ -56,7 +49,6 @@ private Q_SLOTS:
                 if (!line->canReadLine())
                     return;
                 QCOMPARE(line->readLine(), QByteArray("{\"do\":\"status\"}\n"));
-                ++m_asked;
                 if (m_says.isEmpty())
                     line->disconnectFromServer();
                 else
@@ -77,8 +69,6 @@ private Q_SLOTS:
         QTest::addColumn<QByteArray>("says");
         QTest::newRow("a child") << QByteArray(R"({"who":"c1"})");
         QTest::newRow("nobody said yet who is there") << QByteArray(R"({"who":null})");
-        QTest::newRow("no sense") << QByteArray("grown");
-        QTest::newRow("no answer") << QByteArray();
     }
     void a_child_does_not_get_it()
     {
@@ -86,8 +76,14 @@ private Q_SLOTS:
         QFETCH(QByteArray, says);
         QWindow window;
         Phone phone;
-        m_says = R"({"who":"grown"})";
-        look(phone);
+        m_says = grown;
+        phone.look();
+        QTRY_COMPARE(phone.app(), QString("Phone as remote"));
+        m_says = says;
+        phone.look();
+        QTRY_COMPARE(phone.app(), QString());
+        m_says = grown;
+        phone.look();
         QTRY_COMPARE(phone.app(), QString("Phone as remote"));
         // Pressed before anything told the page.
         m_says = says;
@@ -95,9 +91,31 @@ private Q_SLOTS:
         QTRY_COMPARE(phone.app(), QString());
         QTest::qWait(1500); // Longer than it waits for KWin.
         QCOMPARE(started(), QByteArray());
-        look(phone);
-        QTest::qWait(300);
-        QCOMPARE(phone.app(), QString());
+    }
+    void no_answer_is_no_yes_data()
+    {
+        QTest::addColumn<QByteArray>("says");
+        QTest::newRow("no sense") << QByteArray("grown");
+        QTest::newRow("no answer") << QByteArray();
+    }
+    void no_answer_is_no_yes()
+    {
+        QFETCH(QByteArray, says);
+        QWindow window;
+        Phone phone;
+        QSignalSpy failed(&phone, &Phone::cannotOpen);
+        m_says = grown;
+        phone.look();
+        QTRY_COMPARE(phone.app(), QString("Phone as remote"));
+        m_says = says;
+        phone.open(&window);
+        QTRY_COMPARE(failed.size(), 1); // It is said,
+        QCOMPARE(phone.app(), QString("Phone as remote")); // and can be tried again.
+        QTest::qWait(1500); // Longer than it waits for KWin.
+        QCOMPARE(started(), QByteArray());
+        m_says = grown;
+        phone.open(&window);
+        QTRY_VERIFY(!started().isEmpty());
     }
     void without_the_service_there_are_no_children()
     {
@@ -108,7 +126,7 @@ private Q_SLOTS:
     }
     void a_grown_up_opens_it_once()
     {
-        m_says = R"({"who":"grown"})";
+        m_says = grown;
         QWindow window;
         Phone phone;
         QSignalSpy failed(&phone, &Phone::cannotOpen);
@@ -124,7 +142,7 @@ private Q_SLOTS:
     }
     void it_says_when_it_did_not_open()
     {
-        m_says = R"({"who":"grown"})";
+        m_says = grown;
         systemdRun(1);
         QWindow window;
         Phone phone;
@@ -135,12 +153,13 @@ private Q_SLOTS:
     }
     void without_the_app_there_is_nothing_to_open()
     {
-        m_says = R"({"who":"grown"})";
-        QVERIFY(QFile::rename(at("bin/crumpet-remote"), at("bin/away")));
+        m_says = grown;
         Phone phone;
-        look(phone);
-        QTest::qWait(300);
-        QCOMPARE(phone.app(), QString());
+        phone.look();
+        QTRY_COMPARE(phone.app(), QString("Phone as remote"));
+        QVERIFY(QFile::rename(at("bin/crumpet-remote"), at("bin/away")));
+        phone.look();
+        QTRY_COMPARE(phone.app(), QString());
         QVERIFY(QFile::rename(at("bin/away"), at("bin/crumpet-remote")));
     }
 };

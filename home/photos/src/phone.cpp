@@ -35,33 +35,39 @@ static QString nameOfIt()
     return QString::fromUtf8(name);
 }
 
-void Phone::askWhoIsThere(const std::function<void(bool grown)> &then)
+void Phone::askWhoIsThere(const std::function<void(Who)> &then)
 {
     // The same place as in home/src/family.cpp. Without it the system knows no children.
     const QString place = qEnvironmentVariable("CRUMPET_FAMILY_SOCKET", u"/run/crumpet-os-family"_s);
     if (!QFile::exists(place))
-        return then(true);
+        return then(Who::Grown);
     auto *line = new QLocalSocket(this);
-    const auto answer = [line, then, done = std::make_shared<bool>(false)](bool grown) {
+    const auto answer = [line, then, done = std::make_shared<bool>(false)](Who who) {
         if (std::exchange(*done, true))
             return;
         line->deleteLater();
-        then(grown);
+        then(who);
     };
     connect(line, &QLocalSocket::connected, line, [line] { line->write("{\"do\":\"status\"}\n"); });
     connect(line, &QLocalSocket::readyRead, line, [line, answer] {
-        if (line->canReadLine())
-            answer(QJsonDocument::fromJson(line->readLine()).object()["who"_L1].toString() == "grown"_L1);
+        if (!line->canReadLine())
+            return;
+        const QJsonValue who = QJsonDocument::fromJson(line->readLine()).object().value("who"_L1);
+        answer(who.isUndefined() ? Who::Silence : who.toString() == "grown"_L1 ? Who::Grown : Who::Child);
     });
-    // No answer is no yes.
-    connect(line, &QLocalSocket::errorOccurred, line, [answer] { answer(false); });
-    QTimer::singleShot(8000, line, [answer] { answer(false); });
+    connect(line, &QLocalSocket::errorOccurred, line, [answer] { answer(Who::Silence); });
+    QTimer::singleShot(8000, line, [answer] { answer(Who::Silence); });
     line->connectToServer(place);
 }
 
-void Phone::setApp(bool grown)
+void Phone::setApp(Who who)
 {
-    const QString name = grown ? nameOfIt() : QString();
+    // A button that is there may stay: the press asks again.
+    if (who == Who::Silence) {
+        QTimer::singleShot(10000, this, &Phone::look);
+        return;
+    }
+    const QString name = who == Who::Grown ? nameOfIt() : QString();
     if (name == m_app)
         return;
     m_app = name;
@@ -70,7 +76,7 @@ void Phone::setApp(bool grown)
 
 void Phone::look()
 {
-    askWhoIsThere([this](bool grown) { setApp(grown); });
+    askWhoIsThere([this](Who who) { setApp(who); });
 }
 
 void Phone::open(QWindow *from)
@@ -78,10 +84,12 @@ void Phone::open(QWindow *from)
     if (m_opening)
         return;
     m_opening = true;
-    askWhoIsThere([this, from = QPointer<QWindow>(from)](bool grown) {
-        setApp(grown);
-        if (m_app.isEmpty() || !from) {
+    askWhoIsThere([this, from = QPointer<QWindow>(from)](Who who) {
+        setApp(who);
+        if (who != Who::Grown || m_app.isEmpty() || !from) {
             m_opening = false;
+            if (who == Who::Silence)
+                Q_EMIT cannotOpen(m_app);
             return;
         }
         // It may be open already, behind this window. Only with a token from KWin does it come to the front then.

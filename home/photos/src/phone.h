@@ -23,8 +23,10 @@ Q_SIGNALS:
     void cannotOpen(const QString &name);
 
 private:
-    void askWhoIsThere(const std::function<void(bool grown)> &then);
-    void setApp(bool grown);
+    enum class Who { Grown, Child, Silence };
+    /// Child also when nobody said yet who is there.
+    void askWhoIsThere(const std::function<void(Who)> &then);
+    void setApp(Who who);
     void start(const QString &token);
     QString m_app;
     bool m_opening = false;

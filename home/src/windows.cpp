@@ -104,7 +104,7 @@ void Windows::removed(const QString &id)
     const Open *open = find(id);
     if (!open)
         return;
-    const QString app = open->app;
+    const QString app = open->app, from = open->from;
     const quint32 pid = open->pid;
     m_all.remove(open - m_all.constData());
     Pictures::forget(id);
@@ -114,9 +114,12 @@ void Windows::removed(const QString &id)
         const auto next = std::ranges::find_if(std::as_const(m_all), [&](const Open &one) {
             return one.window && !one.window->isMinimized() && !one.window->skipTaskbar() && one.app == app && (!app.isEmpty() || one.pid == pid);
         });
-        // KWin would show whatever app was under it. Closing an app leads home.
+        // KWin would show whatever app was under it. Closing an app leads to the one it was opened
+        // from, else home.
         if (next != m_all.cend())
             next->window->requestActivate();
+        else if (const Open *before = find(from); before && before->window && !before->window->isMinimized() && !before->window->skipTaskbar() && (!m_held || may(*before)))
+            before->window->requestActivate();
         else {
             m_closed = true;
             goHome();
@@ -133,13 +136,21 @@ void Windows::activated()
     QString front;
     if (active != m_home) {
         front = QString::fromLatin1(active->uuid());
-        const Open *open = find(front);
+        Open *open = find(front);
         if (!open || active->skipTaskbar())
             return;
         if (m_held && !may(*open)) {
             refuse(front);
             goHome();
             return;
+        }
+        if (front != m_front) {
+            const Open *before = find(m_front);
+            if (m_front.isEmpty() || front == m_going)
+                open->from.clear();
+            else if (before && before->app != open->app)
+                open->from = m_front;
+            m_going.clear();
         }
         // The one last used goes first.
         m_all.move(open - m_all.constData(), 0);
@@ -239,8 +250,10 @@ void Windows::goHome()
 
 void Windows::goTo(const QString &id)
 {
-    if (Open *open = find(id); open && open->window && (!m_held || may(*open)))
+    if (Open *open = find(id); open && open->window && (!m_held || may(*open))) {
+        m_going = id;
         open->window->requestActivate();
+    }
 }
 
 void Windows::close(const QString &id)

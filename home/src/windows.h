@@ -48,6 +48,7 @@ private:
         int picture = 0;
         quint32 pid = 0;
         bool refused = false;
+        QString from{}; // The window of another app that led to it, as Photos leads to Phone as remote.
     };
     void added(KWayland::Client::PlasmaWindow *window);
     void removed(const QString &id);
@@ -65,6 +66,7 @@ private:
     QList<Open> m_all;
     QVariantList m_open;
     QString m_front;
+    QString m_going; // Chosen here by the person, so what was in front did not lead there.
     QStringList m_may;
     bool m_held = false;
     bool m_closed = false; // What was in front, by itself, so home comes.
