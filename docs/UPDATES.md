@@ -44,10 +44,52 @@ so closing the app that asked does not stop it.
 | `crumpet-os-update check` | The same, with `available` |
 | `crumpet-os-update install` | Installs it for the next start, printing how far it is |
 | `crumpet-os-update rollback` | Makes the version before the next one to start |
+| `crumpet-os-update add`, `remove`, `newest`, `tested` | [Changes the system](#going-beyond-what-we-tested) |
 | `crumpet-os-reset --erase-everything` | Erases all data and restarts twice, without asking |
 
 In `status`, `failed` is a version that did not work and `went_back_from` one that a person left.
 Neither is offered again, so a version number is never used twice.
+
+## Going beyond what we tested
+
+Everyone starts with the tested system. Whoever is at the device may change it, with packages from
+Arch Linux and without a password:
+
+| Command | Does |
+|---|---|
+| `crumpet-os-update add PACKAGE...` | Adds packages, from the same day as the tested system |
+| `crumpet-os-update remove PACKAGE...` | Takes away packages that were added |
+| `crumpet-os-update newest` | Moves everything to what Arch has today. Run it again to do so again |
+| `crumpet-os-update tested` | Undoes all of that |
+
+The running system is not touched. `own-version` makes a new one out of the tested system and the
+changes, on the system partition that is not running. It is version `TESTED.NUMBER`, such as
+20261220.7.1, and has its trial at the next start like any update. If it does not work, the device
+goes back by itself.
+
+- **A new tested version keeps the changes.** `install` gets it into a folder, makes the changes
+  to it, and installs the result. If they do not fit it, nothing is installed and the
+  reason is printed. That also holds back our fixes, until a package is removed or `tested` is used.
+- **Each version is made from the tested one**, never from the one before. So that one is kept in
+  `/var/lib/crumpet-os/tested`, compressed, once somebody changes something. The first change needs
+  6 GB free, later ones 3 GB.
+- **Each version says itself what is in it**, in `/usr/lib/crumpet-os/own`. Going back a version
+  goes back to its packages too. `status` has them as `tested`, `packages` and `newest`.
+- **Packages carry Arch's signatures**, which are checked. What we sign is only the tested system.
+- **Our own files stay ours.** An update of the systemd package would replace
+  `import-pubring.pgp`, and the device would then take updates from others and not from us.
+  Files like that are in `NoUpgrade` in `own-version`.
+
+What it cannot do:
+
+- One package cannot be newer than the rest, as Arch
+  [does not support that](https://wiki.archlinux.org/title/System_maintenance#Partial_upgrades_are_unsupported).
+  A newer app comes from Crumpet Market or Flatpak.
+- Only packages from Arch's `core` and `extra`, and no second kernel.
+- A service that a package brings is not switched on, as `/etc` is read-only.
+- Erasing everything (`crumpet-os-reset`) keeps the running version, with what was added to it.
+- Packages for the tested system come from Arch's archive, which drops downloads. It is tried five
+  times.
 
 ## Signing
 

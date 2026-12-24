@@ -4,6 +4,11 @@
 # crumpet-os-update install    get it and install it, for the next start
 # crumpet-os-update rollback   go back to the version before, at the next start
 #
+# crumpet-os-update add PACKAGE...      add packages from Arch Linux to the tested system
+# crumpet-os-update remove PACKAGE...   take away packages that were added
+# crumpet-os-update newest              move everything to what Arch has today, tested by nobody here
+# crumpet-os-update tested              undo all of that
+#
 # For whoever is at the device, without a password. Crumpet Market depends on what this prints.
 run=/run/crumpet-os
 began=$EPOCHREALTIME
@@ -14,7 +19,20 @@ fail() {
   else echo "${1:-This can only be done by someone at the device.}" >&2; fi
   exit 1
 }
-busy() { [ "$(systemctl show -P ActiveState crumpet-os-install.service)" = activating ]; }
+busy() { [ -n "$(systemctl list-units --plain --no-legend --state=activating crumpet-os-install.service 'crumpet-os-change@*.service')" ]; }
+# work UNIT: starts it, and prints how far it is until it is done.
+work() {
+  ! busy || { echo "The system is already being changed." >&2; exit 1; }
+  start --no-block "$1" || fail
+  local last= now
+  while sleep 1; busy; do
+    now=$(cat "$run/progress" 2>/dev/null)
+    [ "$now" = "$last" ] || echo "$now%"
+    last=$now
+  done
+  [ "$(systemctl show -P Result "$1")" = success ] || fail "It stopped before it was done."
+  [ "$last" = 100 ] || echo "100%"
+}
 show() {
   start crumpet-os-status.service || fail
   local busy=false; busy && busy=true
@@ -26,17 +44,11 @@ case ${1:-} in
   check)
     start crumpet-os-check.service || fail
     show --argjson available "$(cat "$run/available")" ;;
-  install)
-    ! busy || { echo "An update is already being installed." >&2; exit 1; }
-    start --no-block crumpet-os-install.service || fail
-    last=
-    while sleep 1; busy; do
-      now=$(cat "$run/progress" 2>/dev/null)
-      [ "$now" = "$last" ] || echo "$now%"
-      last=$now
-    done
-    [ "$(systemctl show -P Result crumpet-os-install.service)" = success ] || fail "The update stopped before it was done."
-    [ "$last" = 100 ] || echo "100%" ;;
+  install) work crumpet-os-install.service ;;
+  add | remove | newest | tested)
+    unit=$(systemd-escape --template=crumpet-os-change@.service -- "$*")
+    [ ${#unit} -le 255 ] || { echo "That is too much at once. Add a few packages at a time." >&2; exit 1; }
+    work "$unit" ;;
   rollback) start crumpet-os-rollback.service || fail ;;
-  *) sed -n '2,5s/^# //p' "$0" >&2; exit 2 ;;
+  *) sed -n '2,10s/^# \?//p' "$0" >&2; exit 2 ;;
 esac

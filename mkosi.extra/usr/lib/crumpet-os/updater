@@ -5,9 +5,17 @@ set -uo pipefail
 run=/run/crumpet-os
 . /usr/lib/os-release
 running=$IMAGE_VERSION
+# A version of the person's own says here what it is made of (own-version). It says so itself, so
+# that going back a version also goes back to the packages of that version.
+own=/usr/lib/crumpet-os/own
+base=$(cat $own/base 2>/dev/null || echo "$running")
+mapfile -t packages < <(cat $own/packages 2>/dev/null)
+from=tested; [ ! -e $own/newest ] || from=newest
+tested=/var/lib/crumpet-os/tested
 
 fail() { echo "$1" >&2; echo "$1" > "$run/error"; exit 1; }
 json() { if [ -n "$1" ]; then printf '"%s"' "$1"; else printf null; fi; }
+changed() { [ "$from" = newest ] || [ ${#packages[@]} -gt 0 ]; }
 newer() { [ "$(systemd-analyze compare-versions "$1" "$2" | awk '{print $2}')" = ">" ]; }
 
 # The start files are on a FAT partition. When the power goes just after one got its final name,
@@ -54,9 +62,11 @@ status() {
   look
   local trial=false
   /usr/lib/crumpet-os/on-trial && trial=true
-  printf '{"running":%s,"waiting":%s,"previous":%s,"failed":%s,"went_back_from":%s,"trial":%s}\n' \
+  local newest=false; [ "$from" = tested ] || newest=true
+  printf '{"running":%s,"waiting":%s,"previous":%s,"failed":%s,"went_back_from":%s,"trial":%s,"tested":%s,"packages":%s,"newest":%s}\n' \
     "$(json "$running")" "$(json "$waiting")" "$(json "$previous")" "$(json "$failed")" \
-    "$(json "$went_back_from")" "$trial" > "$run/status.new"
+    "$(json "$went_back_from")" "$trial" "$(json "$base")" \
+    "$(printf '%s\n' "${packages[@]}" | jq -Rnc '[inputs | select(. != "")]')" "$newest" > "$run/status.new"
   mv "$run/status.new" "$run/status"
 }
 
@@ -68,33 +78,152 @@ check() {
   jq -c .available <<< "$answer" > "$run/available" || fail "The update server gave an answer that makes no sense."
 }
 
-install() {
-  # Until this version has proved itself, the other one is the only one known to work.
-  /usr/lib/crumpet-os/on-trial && fail "This version was just installed and is still being checked. Try again in a few minutes."
-  echo 0 > "$run/progress"
-  start_files
-  # What is left of an update that was cut off would stop this one.
-  /usr/lib/systemd/systemd-sysupdate vacuum || fail "What is left of an earlier update could not be removed."
-  local line share=0 last
+# Until this version has proved itself, the other one is the only one known to work.
+settled() {
+  ! /usr/lib/crumpet-os/on-trial || fail "This version was just installed and is still being checked. Try again in a few minutes."
+}
+
+# sysupdate SHARE [OPTION...]: gets the newest tested version. SHARE is how much of the whole work
+# that is, in percent.
+sysupdate() {
+  local share=$1 file=0 line last; shift
   # Nearly all of the time goes on the first file, the system.
   while IFS= read -r line; do
     printf '%s\n' "$line"
-    [[ $line == *.efi* ]] && share=85
+    [[ $line == *.efi* ]] && file=85
     if [[ $line =~ Got\ ([0-9]+)% ]]; then
       last=${BASH_REMATCH[1]}
-      if [ $share = 0 ]; then last=$((last * 85 / 100)); else last=$((85 + last * 14 / 100)); fi
-      echo "$last" > "$run/progress"
+      if [ $file = 0 ]; then last=$((last * 85 / 100)); else last=$((85 + last * 14 / 100)); fi
+      echo $((last * share / 100)) > "$run/progress"
     fi
-  done < <(/usr/lib/systemd/systemd-sysupdate update 2>&1; echo "exit $?" > "$run/exit")
+  done < <(/usr/lib/systemd/systemd-sysupdate "$@" update 2>&1; echo "exit $?" > "$run/exit")
   [ "$(cat "$run/exit")" = "exit 0" ] || fail "The update could not be installed. Nothing was changed."
   sync
+}
+
+install() {
+  settled
+  echo 0 > "$run/progress"
+  if changed; then install_own; return; fi
+  start_files
+  # What is left of an update that was cut off would stop this one.
+  /usr/lib/systemd/systemd-sysupdate vacuum || fail "What is left of an earlier update could not be removed."
+  sysupdate 100
   look
   [ -n "$waiting" ] || fail "There is no newer version."
+  # Only needed to make a version of the person's own from, and this device has none any more.
+  rm -rf /var/lib/crumpet-os/tested
   echo 100 > "$run/progress"
 }
 
+# With changes of the person's own, the new tested version goes in a folder first. The changes are
+# then made to it, and only the result goes on the system partition. Whatever goes wrong before
+# that leaves both installed versions alone.
+install_own() {
+  local rules=/run/crumpet-os/sysupdate.d file version newest=$base
+  nothing_waiting
+  keep_tested
+  rm -rf /run/crumpet-os/sysupdate.d; cp -r /usr/lib/sysupdate.d "$rules"
+  sed -i '/^\[Target\]/,$d' "$rules"/*.transfer
+  printf '[Target]\nType=regular-file\nPath=%s\nMatchPattern=crumpet-os_@v.root\nMode=0600\nInstancesMax=2\n' "$tested" >> "$rules/10-root.transfer"
+  printf '[Target]\nType=regular-file\nPath=%s\nMatchPattern=crumpet-os_@v.efi\nMode=0600\nInstancesMax=2\n' "$tested" >> "$rules/20-uki.transfer"
+  /usr/lib/systemd/systemd-sysupdate --definitions="$rules" vacuum || fail "What is left of an earlier update could not be removed."
+  sysupdate 50 --definitions="$rules"
+  for file in "$tested"/crumpet-os_*.efi; do
+    version=${file##*/crumpet-os_} version=${version%.efi}
+    [ -s "$tested/crumpet-os_$version.root" ] && newer "$version" "$newest" && newest=$version
+  done
+  [ "$newest" != "$base" ] || fail "There is no newer version."
+  base=$newest
+  PROGRESS_FROM=50 make_own
+}
+
+nothing_waiting() {
+  look
+  [ -z "$waiting" ] || fail "Another version is waiting for a restart. Restart first."
+}
+
+# Every version of the person's own is made from the tested one, so that is kept as a file.
+keep_tested() {
+  mkdir -p -m 700 "$tested"
+  rm -f /var/lib/crumpet-os/tested/{root,efi}.new
+  # It is stored smaller without anything else having to know.
+  btrfs property set "$tested" compression zstd || true
+  [ ! -s "$tested/crumpet-os_$base.efi" ] || return 0
+  [ "$base" = "$running" ] || fail "The tested version this one was made from is missing. Install the next update first."
+  room 6
+  local size
+  size=$(dump.erofs -s "$(findmnt -no SOURCE /)" | awk -F: '/^Filesystem blocksize/ {size = $2} /^Filesystem blocks/ {blocks = $2} END {print size * blocks}')
+  [ "${size:-0}" -gt 0 ] || fail "The running system cannot be read."
+  head -c "$size" "$(findmnt -no SOURCE /)" > "$tested/root.new" && cp "$current_file" "$tested/efi.new" && sync &&
+    mv "$tested/root.new" "$tested/crumpet-os_$base.root" && sync && mv "$tested/efi.new" "$tested/crumpet-os_$base.efi" && sync ||
+    fail "The tested version could not be kept."
+}
+
+room() { # In GB, on the data partition.
+  [ $(($(stat -fc '%a * %S' /var))) -gt $(($1 << 30)) ] || fail "There is not enough space. This needs $1 GB free."
+}
+
+# From $base, $from and $packages. A number is never used twice, or a version that failed would
+# be taken for this one.
+make_own() {
+  local file version last=0 count=/var/lib/crumpet-os/own-number
+  room 3
+  for file in "$files/crumpet-os_$base".*.efi; do
+    [[ ${file##*/} =~ ^crumpet-os_$base\.([0-9]+)(\+.*)?\.efi$ ]] && [ "${BASH_REMATCH[1]}" -gt $last ] && last=${BASH_REMATCH[1]}
+  done
+  [[ $(cat $count 2>/dev/null) =~ ^([0-9]+)$ ]] && [ "${BASH_REMATCH[1]}" -gt $last ] && last=${BASH_REMATCH[1]}
+  echo $((last + 1)) > $count
+  /usr/lib/crumpet-os/own-version "$base" $((last + 1)) "$from" "${packages[@]}" || {
+    [ -s "$run/error" ] || echo "Your version could not be made. Nothing was changed." > "$run/error"
+    exit 1
+  }
+  # The one the running version was made from stays too, for when the person goes back to it.
+  for file in "$tested"/crumpet-os_*; do
+    version=${file##*/crumpet-os_} version=${version%.*}
+    [ "$version" = "$base" ] || [ "$version" = "$(cat $own/base 2>/dev/null || echo "$running")" ] || rm -f "$file"
+  done
+  echo 100 > "$run/progress"
+}
+
+# change "add PACKAGE...", "remove PACKAGE...", "newest" or "tested"
+change() {
+  local what name kept
+  read -ra what <<< "$1"
+  settled
+  nothing_waiting
+  echo 0 > "$run/progress"
+  for name in "${what[@]:1}"; do
+    # Also keeps out anything pacman could take for an option or a file.
+    [[ $name =~ ^[a-z0-9@_][a-z0-9@._+-]*$ ]] || fail "This is not the name of a package: $name"
+  done
+  case ${what[0]:-} in
+    add | remove)
+      [ ${#what[@]} -gt 1 ] || fail "Which package?"
+      kept=()
+      for name in "${packages[@]}"; do
+        [[ " ${what[*]:1} " == *" $name "* ]] || kept+=("$name")
+      done
+      if [ "${what[0]}" = add ]; then
+        kept+=("${what[@]:1}")
+      elif [ ${#kept[@]} -ne $((${#packages[@]} - ${#what[@]} + 1)) ]; then
+        fail "Only packages that were added can be removed: ${packages[*]:-there are none}."
+      fi
+      packages=("${kept[@]}") ;;
+    newest) from=newest ;;
+    tested)
+      changed || fail "This is the tested version already."
+      # It may still be there as it was.
+      if [ "$previous" = "$base" ]; then rollback; echo 100 > "$run/progress"; return; fi
+      from=tested packages=() ;;
+    *) exit 2 ;;
+  esac
+  keep_tested
+  make_own
+}
+
 rollback() {
-  /usr/lib/crumpet-os/on-trial && fail "This version was just installed and is still being checked. Try again in a few minutes."
+  settled
   look
   [ "$went_back_from" != "$running" ] || exit 0
   [ -n "$previous" ] || fail "There is no earlier version to go back to."
@@ -103,8 +232,15 @@ rollback() {
   sync
 }
 
+# Two at once would write to the same partition.
+case ${1:-} in
+  install | rollback | change)
+    exec 9> "$run/lock"
+    flock -n 9 || fail "The system is already being changed." ;;
+esac
 rm -f "$run/error"
 case ${1:-} in
   status | check | install | rollback) "$1" ;;
+  change) change "${2:-}" ;;
   *) exit 2 ;;
 esac

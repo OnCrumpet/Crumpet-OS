@@ -69,9 +69,20 @@ publish() {
 }
 install() { # It takes longer than sh() waits, so it is left running and asked about.
   sh "systemd-run --quiet --user -M crumpet@ --collect --unit=ask crumpet-os-update install"
-  while sleep 3; [ "$(status | jq -r .busy 2>/dev/null)" = true ]; do :; done
+  # Asked of the service, as a busy machine may not answer in time, which is not "done".
+  while sleep 3; [[ $(sh "systemctl show -P ActiveState crumpet-os-install") != @(inactive|failed) ]]; do :; done
   sh "systemctl show -P Result crumpet-os-install"
 }
+# change WHAT...: as the person, one of the commands that change the system. Prints what it said.
+change() {
+  sh "systemd-run --quiet --user -M crumpet@ --unit=change -p StandardOutput=truncate:/home/crumpet/said crumpet-os-update $*"
+  while sleep 3; [[ $(sh "systemctl --user -M crumpet@ is-active change") != @(inactive|failed) ]]; do :; done
+  sh "tail -n 1 /home/crumpet/said; systemctl --user -M crumpet@ reset-failed change"
+}
+changed() { local said; said=$(change "${@:2}"); [[ $said == 100% ]] && ok "${*:2}" || bad "${*:2}: $said"; is waiting "$1"; }
+refuses() { local said; said=$(change "${@:2}"); [[ $said == *"$1"* ]] && ok "refused ${*:2}: $said" || bad "${*:2}: $said"; is waiting null; }
+has() { sh "command -v $1" >/dev/null && ok "$1 is there" || bad "$1 is missing"; }
+has_not() { sh "command -v $1" >/dev/null && bad "$1 is still there" || ok "$1 is not there"; }
 restart() { sh "systemctl reboot"; sleep 5; }
 installed() { [ "$(install)" = success ] && ok "version $1 installed" || bad "version $1 did not install"; is waiting "$1"; }
 
@@ -195,6 +206,34 @@ back() { # The home screen came up, stays up, and can be used.
   done
   bad "no home screen $1"
 }
+t_own() { # Packages that the person adds. They come from Arch's archive.
+  fresh
+  local key; key=$(sh "sha256sum < /usr/lib/systemd/import-pubring.pgp")
+  refuses "no package called" add no-such-package-at-all
+  refuses "not the name of a package" add ../htop
+  changed "$v1.2" add htop sl; restart; settled "$v1.2"; has htop; has sl
+  [ "$(status | jq -c .packages)" = '["htop","sl"]' ] && ok "says what was added" || bad "says $(status)"
+  refuses "Only packages that were added" remove bash
+  say "  the plug is pulled while a version is being made"
+  sh "systemctl start --no-block 'crumpet-os-change@remove\\x20sl.service'"; sleep 45; vm quit; sleep 1; vm again 1280 720; start
+  settled "$v1.2"; is waiting null
+  changed "$v1.4" remove sl; restart; settled "$v1.4"; has htop; has_not sl
+  say "  a new tested version keeps what was added"
+  publish "$v2"; installed "$v2.5"; restart; settled "$v2.5"; has htop; is tested "$v2"
+  [ "$(sh "sha256sum < /usr/lib/systemd/import-pubring.pgp")" = "$key" ] && ok "takes updates from the same key" || bad "the key changed"
+  person crumpet-os-update rollback; restart; settled "$v1.4"; has htop; is tested "$v1"
+  changed "$v1.6" tested; restart; settled "$v1.6"; has_not htop
+  publish 3; installed 3; restart; settled 3
+}
+t_newest() { # What Arch has today, which nobody here tested. So a release does not wait for this one.
+  fresh
+  local key; key=$(sh "sha256sum < /usr/lib/systemd/import-pubring.pgp")
+  say "  $(sh "uname -r")"
+  changed "$v1.1" newest; restart; settled "$v1.1"; is newest true
+  say "  $(sh "uname -r")"
+  [ "$(sh "sha256sum < /usr/lib/systemd/import-pubring.pgp")" = "$key" ] && ok "takes updates from the same key" || bad "the key changed"
+  changed "$v1" tested; restart; settled "$v1"; is newest false
+}
 t_reset() {
   fresh; publish "$v2"
   sh "echo mine > /home/crumpet/file"
@@ -205,6 +244,6 @@ t_reset() {
   settled "$v1"; is waiting null; installed "$v2"; restart; settled "$v2"
 }
 
-for t in "${@:-update signature key broken next freeze power name network full reset}"; do for t in $t; do say "$t"; "t_$t"; done; done
+for t in "${@:-update signature key broken next freeze power name network full own newest reset}"; do for t in $t; do say "$t"; "t_$t"; done; done
 [ $failed = 0 ] && say "All as it should be." || say "Something failed."
 exit $failed

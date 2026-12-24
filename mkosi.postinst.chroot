@@ -10,6 +10,8 @@ IMAGE_ID=crumpet-os
 IMAGE_VERSION=$IMAGE_VERSION
 R
 ln -sf ../usr/lib/os-release /etc/os-release
+# Packages that people add come from the same day as the rest, or they may not fit.
+sed -n 's/^Snapshot=//p' $SRCDIR/mkosi.conf > /usr/lib/crumpet-os/packages-day
 # Git keeps no empty folders, and nothing can be made on the finished read-only system.
 mkdir -p /boot /efi
 systemd-sysusers
