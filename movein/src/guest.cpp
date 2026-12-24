@@ -8,8 +8,6 @@
 
 using namespace Qt::StringLiterals;
 
-// More than the page ever sends ahead. Beyond it, someone only wants to fill the memory.
-static constexpr qint64 mostWaiting = 64LL * 1024 * 1024;
 // The list of up to 500 files, with long names in long folders, is the largest message.
 static constexpr int mostInMessage = 2 * 1024 * 1024, mostInList = 500;
 

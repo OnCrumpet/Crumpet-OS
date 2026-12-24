@@ -151,6 +151,12 @@ private Q_SLOTS:
         QCOMPARE(checked[0][0].toJsonArray(), QJsonArray({2, 3, 4, 5}));
         QCOMPARE(checked[0][1].toJsonArray(), QJsonArray({1}));
         QCOMPARE(checked[0][2].toLongLong(), 99 * Keeper::leaveFree);
+        // What was handed over counts only until it is looked at.
+        keeper.waiting = 30;
+        keeper.check({}, 10);
+        keeper.begin(1, u"root"_s, {}, 0, 0, 15);
+        keeper.take("abcde");
+        QCOMPARE(keeper.waiting.load(), 0);
     }
     void nothingIsEverReplaced()
     {
@@ -317,13 +323,12 @@ private Q_SLOTS:
         s_room = 100 * Keeper::leaveFree;
         QCOMPARE(folder.entryList({u"*.vcf"_s}, QDir::Files).size(), 3);
         // One that cannot get its name is not "here already".
-        QVERIFY(QFile::setPermissions(folder.path(), QFile::ReadOwner | QFile::ExeOwner));
-        if (::geteuid() != 0) { // The one who builds an image may write everywhere.
-            bring(keeper, 8, u"contacts"_s, u"all.vcf"_s, QByteArray(ann).replace("Ann", "Ed"));
-            QTRY_COMPARE(refused.size(), 1);
-            refused.clear();
-        }
-        QVERIFY(QFile::setPermissions(folder.path(), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+        const QString aside = folder.path() + u".aside"_s;
+        QVERIFY(QFile::rename(folder.path(), aside) && QFile::link(u"/proc"_s, folder.path())); // Nothing gets there, whoever asks.
+        bring(keeper, 8, u"contacts"_s, u"all.vcf"_s, QByteArray(ann).replace("Ann", "Ed"));
+        QTRY_COMPARE(refused.size(), 1);
+        refused.clear();
+        QVERIFY(QFile::remove(folder.path()) && QFile::rename(aside, folder.path()));
         QCOMPARE(kept[1][1].toInt(), 0);
         bring(keeper, 5, u"contacts"_s, u"all.vcf"_s, ann + bob);
         QTRY_COMPARE(kept.size(), 3);
@@ -361,7 +366,7 @@ private Q_SLOTS:
                  u"[\"pictures: a.jpg\",\"music: b.mp3\",null,null,null,\"documents: Work/d\",\"documents: e.txt\"]"_s);
         // Lists of passwords, as Chrome, Firefox, Bitwarden and Apple write them. Never sent.
         for (const QString &heads : {u"name,url,username,password,note"_s, u"\"url\",\"username\",\"password\",\"httpRealm\""_s, u"folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp"_s, u"\\ufeffTitle,URL,Username,Password,Notes,OTPAuth"_s,
-                                     u"Name,Url,MatchUrl,Login,Pwd,Note"_s, u"sep=,\\r\\nurl,username,password"_s, u"Webseite;Benutzername;Passwort"_s, u"{ \"encrypted\": false, \"items\": ["_s})
+                                     u"Name,Url,MatchUrl,Login,Pwd,Note"_s, u"sep=,\\r\\nurl,username,password"_s, u"\"sep=;\"\\r\\nurl;username;password"_s, u"Webseite;Benutzername;Passwort"_s, u"{ \"encrypted\": false, \"items\": ["_s})
             QCOMPARE(js(u"Sort.holdsPasswords('%1\\r\\nx')"_s.arg(heads)), u"true"_s);
         QCOMPARE(js(u"Sort.holdsPasswords('name,street,town\\nmy password,url,x')"_s), u"false"_s);
         const auto kind = [&](const QString &agent, int fingers) { return js(u"Sort.kindOf('%1', %2)"_s.arg(agent).arg(fingers)); };

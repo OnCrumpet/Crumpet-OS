@@ -35,6 +35,9 @@ public:
 
     /// How it sends its part of a file, and the most that can come in one message.
     static constexpr int partSize = 256 * 1024;
+    /// How much may wait for the disk: more than the page ever sends ahead. Beyond it, someone only wants
+    /// to fill the memory. A test has less of it.
+    static inline qint64 mostWaiting = 64LL * 1024 * 1024;
     /// How long it may take to come in, and to give a sign of life, in milliseconds. A test can't wait so long.
     static inline int patience = 10'000, pulse = 20'000;
 

@@ -80,7 +80,7 @@ const Sort = (() => {
   /// passwords. Told by its first line, or by what Bitwarden's other kind begins with. It knows the usual
   /// ones, not every one there is.
   const holdsPasswords = start => {
-    const text = start.replace(/^\ufeff/, '').replace(/^"?sep=.\r?\n/i, '');
+    const text = start.replace(/^\ufeff/, '').replace(/^"?sep=."?\r?\n/i, '');
     if (/^\s*\{\s*"encrypted"\s*:\s*false/.test(text)) return true;
     const heads = text.split(/\r?\n/)[0].toLowerCase().split(/[,;\t]/).map(head => head.replace(/"/g, '').trim());
     return heads.some(head => /^((login_)?password|passwd|pwd|passwort|kennwort|contraseña|mot de passe|senha|пароль|パスワード|비밀번호|密码|पासवर्ड|كلمة المرور)$/.test(head)) && heads.some(head => /^(url|login_uri|website|web site|site|username|login_username|user name|user|login|e-?mail|benutzername|webseite|usuario|utilisateur|nome utente|usuário|имя пользователя|ユーザー名|사용자 이름|用户名|उपयोगकर्ता नाम|اسم المستخدم)$/.test(head));
