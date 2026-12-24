@@ -422,9 +422,9 @@ bool Upscaler::load(const std::string &filter, const QSize &screen)
 void Upscaler::readClock()
 {
     for (auto &c : m_clocks) {
-        GLint ready = 0;
+        GLuint ready = 0; // Not GLint: Nvidia's OpenGL ES never answers glGetQueryObjectiv.
         if (c.open) {
-            glGetQueryObjectiv(c.asked[1], GL_QUERY_RESULT_AVAILABLE, &ready);
+            glGetQueryObjectuiv(c.asked[1], GL_QUERY_RESULT_AVAILABLE, &ready);
         }
         if (ready) {
             GLuint64 from = 0, to = 0;

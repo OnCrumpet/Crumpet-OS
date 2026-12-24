@@ -42,6 +42,17 @@ few seconds when it starts.
 | `anime4k` | [Anime4K Upscale S](https://github.com/bloc97/Anime4K), a smaller one. Not only for anime. MIT |
 | `lanczos` | The usual way to enlarge well, without a network |
 
+Milliseconds a picture took at 4K on an Nvidia RTX 2080 Ti, video of 60 pictures a second, on 2026-12-24:
+
+| Filter | Chip held at 1350 MHz | Held at 300 MHz |
+|---|---|---|
+| `fsrcnnx` | 2.4 to 2.9 | 16, too slow |
+| `anime4k` | 1.0 to 3.4 | 7.9, given up too |
+| `lanczos` | 0.6 | 5.2 to 8.5 |
+
+Left to choose its own speed, the card slows down to save power and takes longer, up to 9.6 ms, so the
+number alone says little about how fast a chip is. No chip like those in small boxes has been measured.
+
 The 60% is a choice and has not been tuned on real devices. A filter that was too slow is tried
 again with the next video, when ten minutes have passed.
 
