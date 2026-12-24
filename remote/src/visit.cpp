@@ -129,6 +129,7 @@ void Visit::sealed(const QByteArray &bytes)
     }
     if (!plain)
         return end(isIn() ? u"odd"_s : u"unknown"_s);
+    m_alive = true; // On a slow network its pong waits behind a file.
     if (isIn())
         take(*plain);
     else
@@ -251,7 +252,7 @@ void Visit::take(const QByteArray &plain)
 {
     if (plain.startsWith('\x01')) {
         // The phone can be ahead of an answer that said no.
-        if (!m_arrivals.isComing())
+        if (!m_arrivals.isComing() || plain.size() == 1) // An empty one is not a sign that more comes.
             return;
         if (const QString why = m_arrivals.take(plain.sliced(1)); !why.isEmpty()) {
             m_waits.stop();

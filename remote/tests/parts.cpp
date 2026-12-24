@@ -144,8 +144,15 @@ private Q_SLOTS:
         Phones again(file);
         QCOMPARE(again.find(two.id)->key, two.key);
         QVERIFY(!again.find(u"code"_s) && !again.find({}));
+        // A name is there after a power cut only once its folder was written too.
+        syncFile = [](int) { return -1; };
+        const bool added = !again.add(u"iPhone"_s).id.isEmpty();
         again.forget(one.id);
+        const bool unsaved = again.isUnsaved();
+        syncFile = ::fsync;
+        QVERIFY(!added && unsaved);
         again.forget(two.id);
+        QVERIFY(!again.isUnsaved());
         QVERIFY(!QFile::exists(file));
     }
     void aForgottenPhoneStaysOutWhenNothingCanBeWritten()

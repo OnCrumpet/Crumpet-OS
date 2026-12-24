@@ -410,6 +410,18 @@ private Q_SLOTS:
         after.say(file);
         QTRY_COMPARE(after.heard.last()[u"t"].toString(), u"ready"_s);
         QTRY_COMPARE(before.why, u"silent"_s);
+        // Parts with nothing in them do not count.
+        for (QTimer *one : m_server->findChildren<QTimer *>(u"waits"_s))
+            if (one->isActive())
+                one->start(3600 * 1000);
+        QTRY_COMPARE(m_server->findChildren<QTimer *>(u"waits"_s).size(), 1);
+        waits = m_server->findChild<QTimer *>(u"waits"_s);
+        QTRY_VERIFY(waits->remainingTime() < 3600 * 1000 - 50);
+        after.heard.clear();
+        after.socket.sendBinaryMessage(after.seal("\x01"));
+        after.say({{u"t"_s, u"there"_s}});
+        QTRY_COMPARE(after.heard.size(), 1);
+        QVERIFY(waits->remainingTime() < 3600 * 1000 - 50);
         for (QTimer *one : m_server->findChildren<QTimer *>(u"waits"_s))
             one->start(0);
         QTRY_COMPARE(after.why, u"silent"_s);
