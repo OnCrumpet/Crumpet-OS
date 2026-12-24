@@ -32,5 +32,7 @@
  "This photo cannot be opened": "无法打开这张照片",
  "Looking for more…": "正在查找更多…",
  "Plug in a USB stick or a memory card with photos or videos. They show up here by themselves.": "插入存有照片或视频的 U 盘或存储卡，内容会自动显示在这里。",
- "Or send them from a phone: open “%1” on the home screen.": "也可以从手机发送：在主屏幕上打开“%1”。"
+ "Your phone can send photos and videos here. There is no app to install.": "手机可以把照片和视频发送到这里，无需安装应用。",
+ "Send from a phone": "从手机发送",
+ "%1 could not be opened": "无法打开“%1”"
 }

@@ -1,0 +1,31 @@
+// The way to send photos here from a phone: another app of the system, "Phone as remote" (remote/).
+#pragma once
+#include <QObject>
+#include <functional>
+
+class QWindow;
+
+class Phone : public QObject
+{
+    Q_OBJECT
+    /// What that app is called on the home screen. "" if there is none, or if a child has the TV:
+    /// it lets phones in, so the home screen does not offer it to them either (docs/FAMILY.md).
+    Q_PROPERTY(QString app READ app NOTIFY appChanged)
+public:
+    using QObject::QObject;
+    QString app() const { return m_app; }
+    /// Looks again. Somebody else may have the TV by now.
+    Q_INVOKABLE void look();
+    /// Opens it, in front of `from`.
+    Q_INVOKABLE void open(QWindow *from);
+Q_SIGNALS:
+    void appChanged();
+    void cannotOpen(const QString &name);
+
+private:
+    void askWhoIsThere(const std::function<void(bool grown)> &then);
+    void setApp(bool grown);
+    void start(const QString &token);
+    QString m_app;
+    bool m_opening = false;
+};
