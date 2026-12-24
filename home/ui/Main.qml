@@ -32,8 +32,21 @@ Window {
         windows.goHome()
         // Later, since a page that is not shown yet cannot have the remote.
         Qt.callLater(arrive)
+        if (stage === "grown") Qt.callLater(tellWishes)
     }
     function arrive() { showHome(); front.toStart() }
+    property string lastWho: ""
+    Connections { target: family; function onChanged() { if (family.who) window.lastWho = family.who } }
+    Component.onCompleted: lastWho = family.who
+    // Once for each wish, when a grown-up is there.
+    property var wishesTold: []
+    function tellWishes() {
+        const here = apps.forChildren().map(app => app.id)
+        const all = family.children, key = c => c.wishes.filter(app => here.includes(app)).map(app => c.id + " " + app)
+        const names = all.filter(c => key(c).some(one => !wishesTold.includes(one))).map(c => c.name)
+        wishesTold = [].concat(...all.map(key))
+        if (names.length) notes.say({ icon: "dialog-information", title: qsTr("Wishes from %1").arg(Qt.locale().createSeparatedList(names)), text: qsTr("They are in Settings, under Children.") })
+    }
     // What the grown-ups left open is closed for a child, which needs no telling.
     Timer { id: settling; interval: 6000 }
 
@@ -84,6 +97,9 @@ Window {
         Behavior on opacity { NumberAnimation { duration: Look.quick } }
         onOther: window.other()
         onPower: window.power()
+        onMore: app => window.options(app, false, "child")
+        // About one thing, or pressing again and again would fill the next minute with it.
+        onTrouble: why => notes.say({ topic: "child", icon: "dialog-warning", title: qsTr("That did not work"), text: why })
         onWantsApp: window.withPin(qsTr("Another app for %1?").arg(child.name), qsTr("A grown-up enters the PIN and chooses one."), () => window.giveApp())
     }
     TimeUp {
@@ -96,6 +112,7 @@ Window {
     }
     WhoPage {
         id: whoPage
+        before: window.lastWho
         anchors.fill: parent
         visible: window.stage === "who"
         onGrown: window.withPin(qsTr("Grown-ups only"), qsTr("Enter the PIN of this device."), () => family.ask({ do: "be", who: "grown" }))
@@ -296,7 +313,7 @@ Window {
     // From the settings to another app: Back in them no longer leads to the one before.
     readonly property bool away: !windows.atHome
     onAwayChanged: if (away) cameFrom = ""
-    function showHome() { cameFrom = ""; settings.shown = false; front.forceActiveFocus() }
+    function showHome() { cameFrom = ""; settings.shown = false; childHome.leave(); front.forceActiveFocus() }
 
     // Somebody else gets the remote. Between children it can need the PIN.
     function other() {
@@ -327,14 +344,25 @@ Window {
         const give = minutes => () => family.ask({ do: "more", who: child.id, minutes: minutes }, trouble => { lock(); say(trouble) })
         sheet.ask({ title: qsTr("More time for %1").arg(child.name), text: qsTr("Only today."), no: lock, choices: [15, 30, 60, 1440].map(m => ({ label: m === 1440 ? qsTr("The rest of the day") : Child.minutes(m), sign: "clock", run: give(m) })) })
     }
-    function giveApp() {
+    function giveApp(again) {
         const child = family.child
         if (!child) return
+        childHome.leave()
         sheet.from = front
         const { id, name, picture, limits } = child
-        const more = apps.forChildren().filter(app => !child.apps.includes(app.id))
+        const all = apps.forChildren().filter(app => !child.apps.includes(app.id)), wished = app => child.wishes.includes(app.id)
+        // After the first one only the other wishes: whoever has the remote by then may be the child.
+        const more = [...all.filter(wished), ...(again ? [] : all.filter(app => !wished(app)))]
+        const since = leavings
+        const given = trouble => {
+            // One PIN is enough for all that they wished for.
+            const next = family.child
+            if (!trouble && since === leavings && next && next.id === id && apps.forChildren().some(app => next.wishes.includes(app.id) && !next.apps.includes(app.id))) giveApp(true)
+            else { lock(); say(trouble) }
+        }
         sheet.ask({ title: qsTr("Another app for %1").arg(name), text: more.length ? qsTr("To take one away again, use Settings on your own home screen.") : qsTr("Every app on this device is here already. Others come from Crumpet Market, on your own home screen."), no: lock,
-            choices: more.length ? more.map(app => ({ label: app.name, icon: app.icon, about: Child.about(app), run: () => family.ask({ do: "save", child: { id, name, picture, limits, apps: [...child.apps, app.id] } }, trouble => { lock(); say(trouble) }) }))
+            choices: more.length ? [...(again ? [{ label: qsTr("That is all"), sign: "check", run: lock }] : []), ...more.map(app => ({ label: app.name, icon: app.icon, about: (wished(app) ? qsTr("%1 wishes for this.").arg(name) + " " : "") + Child.about(app, child),
+                    run: () => family.ask({ do: "save", child: { id, name, picture, limits, apps: [...child.apps, app.id] } }, given) }))]
                 : [{ label: qsTr("All right"), run: lock }] })
     }
     function say(trouble) { if (trouble) notes.say({ icon: "dialog-warning", title: qsTr("That did not work"), text: trouble }) }
@@ -356,7 +384,9 @@ Window {
             ...(free && news.kind === "went_back" ? [{ label: qsTr("Try version %1 again").arg(news.version), sign: "update",
                 about: qsTr("At the next restart. If it does not work, this device goes back by itself."), run: () => device.tryAgain() }] : [])] })
     }
-    function closeAll() { sheet.from = null; sheet.hide(); keyboard.from = null; if (keyboard.visible) keyboard.hide(); menu.hide() }
+    // Left without a choice, so that no PIN goes on counting.
+    property int leavings: 0
+    function closeAll() { leavings++; sheet.from = null; sheet.leave(); keyboard.from = null; if (keyboard.visible) keyboard.hide(); menu.hide() }
     function power() {
         sheet.from = front
         sheet.ask({ title: qsTr("Power"), choices: [
@@ -386,6 +416,11 @@ Window {
         const open = app.window || windows.windowOf(app.id)
         const choices = [{ label: open ? qsTr("Go to it") : qsTr("Open"), sign: "open", run: () => open ? windows.goTo(open) : apps.start(app.id) }]
         if (open) choices.push({ label: qsTr("Close it"), sign: "close", run: () => windows.close(open) })
+        if (group === "child") {
+            sheet.from = childHome
+            sheet.ask({ title: app.name, text: app.about || "", icon: app.icon, choices: choices })
+            return
+        }
         if (group === "home") {
             if (apps.home.length > 1) choices.push({ label: qsTr("Move it"), sign: "right", run: () => home.moving = app.id })
             choices.push({ label: qsTr("Take it off this row"), sign: "minus", about: qsTr("It stays installed, under More apps."), run: () => apps.removeFromHome(app.id) })
