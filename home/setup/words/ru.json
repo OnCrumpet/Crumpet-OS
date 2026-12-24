@@ -68,5 +68,19 @@
  "The device refused, the code was wrong, or it took longer than half a minute.": "Устройство отказало, код был неверным или прошло больше полуминуты.",
  "It did not answer. Is it still ready to pair, and near?": "Нет ответа. Устройство рядом и всё ещё готово к сопряжению?",
  "It did not answer. Is it on, and near?": "Нет ответа. Устройство включено и находится рядом?",
- "The device": "Устройство"
+ "The device": "Устройство",
+ "Can you read this well?": "Вам удобно это читать?",
+ "Choose a larger size if not. This page changes at once.": "Если нет, выберите размер крупнее. Эта страница изменится сразу.",
+ "Normal": "Обычный",
+ "Large": "Крупный",
+ "Larger": "Крупнее",
+ "Largest": "Самый крупный",
+ "Press Home": "Нажмите Home",
+ "It brings you back to the home screen from everywhere.": "Возвращает на главный экран откуда угодно.",
+ "For sound, networks and turning off, also while something plays.": "Для звука, сетей и выключения, даже во время воспроизведения.",
+ "Hold OK on an app": "Удерживайте OK на приложении",
+ "For more that you can do with it.": "Чтобы увидеть, что ещё с ним можно сделать.",
+ "High contrast": "Высокая контрастность",
+ "White on black, with a line around what can be chosen.": "Белое на чёрном, с рамкой вокруг всего, что можно выбрать.",
+ "Hold Home": "Удерживайте Home"
 }

@@ -59,12 +59,16 @@ no_failures() { systemctl --failed --no-legend --plain | grep -v '^crumpet-os-ch
 # The first setup, with nothing but arrows and OK, as with a remote.
 setup_up() { pgrep -u crumpet -x crumpet-setup; }
 setup_gone() { ! setup_up; }
+# 10 is the usual size.
+has_size() { grep '^font=' /home/crumpet/.config/kdeglobals | tee /dev/stderr | grep -q ',12,'; }
 page() { echo "CHECK shot setup-$1"; sleep $((5 * slower)); echo "CHECK key ${*:2}"; sleep $((4 * slower)); }
 if [ ! -e $told ]; then
   check "the first setup comes before the shell" wait_for 150 test -e /run/user/1000/crumpet-setup-shown
   if setup_up; then
     sleep $((5 * slower))
     page 1-language down down ret # Français
+    # Large, then on. A TV starts Bigscreen, which has only one size.
+    [ $edition = tv ] || page 1b-looks down down ret up up ret
     page 2-country down down ret  # Canada, after France and Belgique
     page 3-zone ret               # The first of many
     page 4-keyboard ret           # The machine has one
@@ -77,6 +81,7 @@ if [ ! -e $told ]; then
     check "it kept that changes need no PIN" is "$(cat /var/lib/crumpet-os/protection/mode)" open
     check "it set the time zone" grep -E ^America/ <(timedatectl show -P Timezone)
     check "it set the keyboard" has_keyboard ca
+    [ $edition = tv ] || check "it set the size of letters" has_size
   fi
 fi
 timeout $((300 * slower)) systemctl is-system-running --wait

@@ -68,5 +68,19 @@
  "The device refused, the code was wrong, or it took longer than half a minute.": "डिवाइस ने मना किया, कोड गलत था, या आधे मिनट से ज़्यादा लगा।",
  "It did not answer. Is it still ready to pair, and near?": "उसने जवाब नहीं दिया। क्या वह अब भी पेयरिंग के लिए तैयार और पास है?",
  "It did not answer. Is it on, and near?": "उसने जवाब नहीं दिया। क्या वह चालू और पास है?",
- "The device": "डिवाइस"
+ "The device": "डिवाइस",
+ "Can you read this well?": "क्या आप इसे आसानी से पढ़ सकते हैं?",
+ "Choose a larger size if not. This page changes at once.": "अगर नहीं, तो बड़ा आकार चुनें। यह पेज तुरंत बदल जाता है।",
+ "Normal": "सामान्य",
+ "Large": "बड़ा",
+ "Larger": "और बड़ा",
+ "Largest": "सबसे बड़ा",
+ "Press Home": "होम दबाएँ",
+ "It brings you back to the home screen from everywhere.": "यह आपको कहीं से भी होम स्क्रीन पर वापस लाता है।",
+ "For sound, networks and turning off, also while something plays.": "आवाज़, नेटवर्क और बंद करने के लिए, कुछ चलते समय भी।",
+ "Hold OK on an app": "किसी ऐप पर OK दबाए रखें",
+ "For more that you can do with it.": "उसके साथ और क्या कर सकते हैं, यह देखने के लिए।",
+ "High contrast": "ज़्यादा कंट्रास्ट",
+ "White on black, with a line around what can be chosen.": "काले पर सफ़ेद, और जो चुना जा सके उसके चारों ओर एक रेखा।",
+ "Hold Home": "होम दबाए रखें"
 }
