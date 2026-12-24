@@ -14,7 +14,7 @@ goes back to the one before if the new one does not start.
 | Edition | Starts into |
 |---|---|
 | `tv` | Plasma Bigscreen, or [Crumpet's own home screen](home/README.md), an early version to try |
-| `phone` | Plasma Mobile, or [Crumpet's own interface](phone/README.md), an early version to try |
+| `phone` | Plasma Mobile, or [Crumpet's own interface](phone/README.md), an early version to try (virtual machines only: there is no ARM build) |
 | `desk` | Plasma Desktop |
 
 Everything under `mkosi.conf`, `mkosi.extra` and `mkosi.postinst.chroot` is shared. An edition
