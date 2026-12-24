@@ -57,19 +57,22 @@ QtObject {
         const text = join(texts.filter(text => text))
         if (!on || !text) return
         const what = { id: id, text: text }
-        // "45%", "3/10" and "12 MB" only say how far it is.
-        const plain = text.replace(/\d+([.,]\d+)?( ?%| ?[KMG]i?B\b| ?\/ ?\d+)/g, "")
-        if (id && told[id] === plain) {
+        // With only the numbers changed it says how far it is, and need not say so all the time.
+        const plain = text.replace(/[0-9\u0660-\u0669\u0966-\u096f]+/g, ""), last = id ? told[id] : null
+        if (last && last.plain === plain && Date.now() - last.at < quiet) {
             notes = notes.map(one => one.id === id ? what : one)
+            // Should a press cut it off, the newer one is said.
+            if (note && note.id === id) note = what
             return
         }
-        if (id) told[id] = plain
+        if (id) told[id] = { plain: plain, at: Date.now() }
         notes = [...notes.filter(one => !id || one.id !== id), what].slice(-5)
         more()
     }
     property var notes: []
     property var note: null
-    /// What was said of each, without how far it is.
+    property int quiet: 60000
+    /// What was said of each, without its numbers, and when.
     property var told: ({})
     property bool talking: false
     onBusyChanged: more()

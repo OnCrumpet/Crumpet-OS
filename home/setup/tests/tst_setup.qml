@@ -111,6 +111,15 @@ Item {
             for (let at = 0; at < 3; at++) send(Qt.Key_Escape)
             verify(!aloud.on)
         }
+        function test_aPageStaysUnderWhoIsOnIt() {
+            window.open("looks")
+            // Switching the voice off takes back the home screen that this page is for.
+            device.ownHome = false
+            verify(window.pages.includes("looks"))
+            window.go(1)
+            verify(window.page !== "looks" && window.page !== "language")
+            device.ownHome = true
+        }
         function test_itOffersToReadAfterAWhile() {
             const offer = find("Offer")
             verify(offer.wait.running && offer.wait.interval === 20000)

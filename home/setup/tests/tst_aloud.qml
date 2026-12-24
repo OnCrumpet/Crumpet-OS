@@ -148,12 +148,25 @@ Item {
             compare(aloud.heard[3], aloud.heard[1])
             aloud.said()
             // How far it is, is not news, also with two in turn. That something else came is.
-            reader.tell(["Films", "1/9"], 8)
+            reader.tell(["Films", "1 of 9, 100 kB"], 8)
             aloud.said()
             compare(aloud.heard.length, 5)
             reader.tell(["Update", "30%"], 7)
-            reader.tell(["Films", "2/9"], 8)
+            reader.tell(["Films", "2 of 9, 200 kB"], 8)
             compare(aloud.heard.length, 5)
+            // But after a while it is.
+            reader.quiet = 0
+            reader.tell(["Films", "8 of 9, 900 kB"], 8)
+            reader.quiet = 60000
+            compare(aloud.heard[4], "en: Films.\n1 of 9, 100 kB.")
+            compare(aloud.heard[5], "en: Films.\n8 of 9, 900 kB.")
+            // One that is cut off is said again as it is by then.
+            reader.tell(["Films", "9 of 9, 999 kB"], 8)
+            line.spoken = ["Loud"]
+            tryVerify(() => aloud.heard.length === 7)
+            aloud.said()
+            compare(aloud.heard[7], "en: Films.\n9 of 9, 999 kB.")
+            aloud.said()
             aloud.heard = aloud.heard.slice(0, 4)
             reader.busy = true
             reader.tell(["Update", "Nearly"], 7)
