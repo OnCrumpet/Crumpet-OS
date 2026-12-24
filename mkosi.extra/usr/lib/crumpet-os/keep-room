@@ -4,10 +4,10 @@
 # One piece in each start: a download that never ends would otherwise take them all at once.
 dir=/var/lib/crumpet-os/room
 piece=$((256 << 20)) pieces=4
-given=/run/crumpet-os-gave-room
+given=/run/crumpet-os/gave-room # "protect" gives some up too.
 free() { echo $(($(stat -fc '%a * %S' /var))); }
 
-mkdir -p -m 700 "$dir"
+mkdir -p /run/crumpet-os; mkdir -p -m 700 "$dir"
 if [ "$(free)" -lt $((100 << 20)) ]; then
   [ ! -e $given ] || exit 0
   for file in "$dir"/*; do

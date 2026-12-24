@@ -25,19 +25,20 @@ coproc SCREEN { exec /usr/lib/crumpet-os/crumpet-repair-screen; }
 screen=$SCREEN_PID to=${SCREEN[1]} from=${SCREEN[0]}
 trap '' PIPE
 # Programs of a person can hold on to a controller and press its buttons, which nobody here could tell
-# from a hand. So they are given a moment to end, and none can run again until this is done.
-theirs=/sys/fs/cgroup/user.slice nobody_else=true
-thaw() { echo 0 > $theirs/cgroup.freeze; }
+# from a hand. So they are given a moment to end, and none is started again until this is done.
+# Freezing them would be simpler, but systemd itself then hangs with the next thing it starts there.
+theirs=/sys/fs/cgroup/user.slice/cgroup nobody_else=true
+nobody() { # TENTHS of a second to wait
+  local _
+  for ((_ = 0; _ < $1; _++)); do ! grep -qsx "populated 1" $theirs.events && return; sleep 0.1; done
+  return 1
+}
 if ! $early; then
-  nobody_else=false
-  timeout 20 systemctl start --job-mode=ignore-dependencies user.slice
-  if [ -e $theirs/cgroup.kill ]; then
-    trap thaw EXIT
-    for _ in {1..100}; do grep -qx "populated 0" $theirs/cgroup.events && break; sleep 0.1; done
-    echo 1 > $theirs/cgroup.freeze
-    echo 1 > $theirs/cgroup.kill
-    for _ in {1..50}; do grep -qx "populated 0" $theirs/cgroup.events && { nobody_else=true; break; }; sleep 0.1; done
-  fi
+  trap 'systemctl unmask --quiet --runtime user@.service' EXIT
+  nobody 100 || echo 1 > $theirs.kill
+  systemctl mask --quiet --runtime user@.service
+  # One that is set to run without anyone signed in may have come back in between.
+  nobody 50 || { echo 1 > $theirs.kill; nobody 50; } || nobody_else=false
   $nobody_else || log "Some programs could not be ended."
 fi
 put() { printf '%s\n' "$@" >&"$to" 2>/dev/null; }
@@ -183,7 +184,8 @@ fresh_home() {
   for home in /var/home/*/ /var/lib/sddm/; do
     to_folder=${home}.before-repair/$(date +%Y-%m-%d_%H%M%S)
     # As the owner of the home: a link in it must not lead root anywhere.
-    runuser -u "$(stat -c %U "$home")" -- bash -c '
+    # Not with "runuser", which signs them in, and then their other programs may run as well.
+    setpriv --reuid="$(stat -c %u "$home")" --regid="$(stat -c %g "$home")" --init-groups -- bash -c '
       cd "$1" || exit
       shopt -s nullglob
       for path in .config/{plasma*,kwin*,kde*,kscreen*,ksmserver*,kglobalshortcuts*,kactivity*,crumpet-home*,crumpet-phone*,autostart,environment.d,systemd} \
@@ -224,7 +226,7 @@ storage() {
 # The owner may not know the PIN. Here it is certain that someone is at the device: no program of a
 # person runs. The hour is for the owner to notice, and for a child to lose interest. Pulling the plug
 # ends it too. At the next start the home screen says what happened.
-can_forget() { $nobody_else && grep -qsx ask $data/protection/mode && [ -z "$(ls -A $data/protection/needed-by 2>/dev/null)" ]; }
+can_forget() { $nobody_else && nobody 1 && grep -qsx ask $data/protection/mode && [ -z "$(ls -A $data/protection/needed-by 2>/dev/null)" ]; }
 forgot() {
   page "Switch the PIN off?" "The PIN is switched off after one hour, on its own. Your files stay. Until then anyone can cancel it here." \
     "Leave the device plugged in and this page open."
@@ -248,7 +250,8 @@ erase() {
   item yes "Erase everything"
   ask
   [ "$answer" = yes ] || return
-  if ! pin "It is needed to erase everything." forgot; then
+  local way=; ! $nobody_else || ! nobody 1 || way=forgot # After a restart it is there again.
+  if ! pin "It is needed to erase everything." $way; then
     [ "$answer" = forgot ] || return
     ! can_forget || { forgot; return; }
     # While the PIN also guards something else, such as a child's profile, it can't go quietly. Whoever

@@ -10,7 +10,7 @@ protect forget   switches the PIN of the system off without it. Only the repair 
 
 50-crumpet-os.rules reads the mode. The PIN itself is only ever seen here.
 """
-import contextlib, errno, fcntl, hashlib, json, os, secrets, sys, time
+import contextlib, errno, fcntl, hashlib, json, os, secrets, subprocess, sys, time
 
 PLACES = {"system": "/var/lib/crumpet-os/protection", "lock-screen": "/var/lib/crumpet-os/lock-screen"}
 HERE = PLACES["system"]
@@ -88,29 +88,45 @@ def counted():
 
 
 def make_room():
-    """Gives up a piece of what keep-room set aside. False if there is none left."""
+    """Gives up a piece of what keep-room set aside. False if there is none, or if one already went since
+    the start: whatever fills the disk would otherwise take them all, and then no home screen starts."""
+    given = f"{IN_MEMORY}/gave-room"
+    if os.path.exists(given):
+        return False
     with contextlib.suppress(FileNotFoundError):
         for name in sorted(os.listdir(ROOM)):
             os.unlink(f"{ROOM}/{name}")
-            os.sync()
+            open(given, "w").close()
+            # Only then the room is there.
+            with contextlib.suppress(OSError, subprocess.TimeoutExpired):
+                subprocess.run(["btrfs", "filesystem", "sync", ROOM], timeout=15, stdout=subprocess.DEVNULL)
             return True
     return False
 
 
+def with_room(keep):
+    """Does what writes to the disk, and once more after making room if that is full."""
+    try:
+        keep()
+    except OSError as error:
+        if error.errno not in (errno.ENOSPC, errno.EDQUOT) or not make_room():
+            raise
+        keep()
+
+
 def count(wrong):
     """False if the disk is full, and it could only be kept in memory."""
-    while True:
-        try:
-            write("wrong-at", f"{clock()} {this_start()}", 0o600)
-            # The version before this one reads it too, after going back. It wants the time of day.
-            write("wrong", f"{wrong} {int(time.time())}", 0o600)
-            break
-        except OSError as error:
-            if error.errno not in (errno.ENOSPC, errno.EDQUOT):
-                raise
-        if not make_room():
-            write(in_memory(), f"{wrong} {clock()}", 0o600, IN_MEMORY)
-            return False
+    def keep():
+        write("wrong-at", f"{clock()} {this_start()}", 0o600)
+        # The version before this one reads it too, after going back. It wants the time of day.
+        write("wrong", f"{wrong} {int(time.time())}", 0o600)
+    try:
+        with_room(keep)
+    except OSError as error:
+        if error.errno not in (errno.ENOSPC, errno.EDQUOT):
+            raise
+        write(in_memory(), f"{wrong} {clock()}", 0o600, IN_MEMORY)
+        return False
     with contextlib.suppress(FileNotFoundError):
         os.unlink(f"{IN_MEMORY}/{in_memory()}")
     return True
@@ -172,15 +188,12 @@ def choose(mode, pin, old):
 def forget():
     still_needed()
     # The updater tells whoever is at the device, from this file.
-    while True:
-        try:
-            write("switched-off", "On the repair screen, without the PIN.", 0o644)
-            write("mode", "open", 0o644)
-            break
-        except OSError as error:
-            if error.errno not in (errno.ENOSPC, errno.EDQUOT) or not make_room():
-                raise
     count(0)  # The next PIN begins anew.
+
+    def keep():
+        write("switched-off", "On the repair screen, without the PIN.", 0o644)
+        write("mode", "open", 0o644)
+    with_room(keep)
 
 
 @contextlib.contextmanager
