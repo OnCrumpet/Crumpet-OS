@@ -1,5 +1,6 @@
 // crumpet-phone: the home screen of Crumpet OS on a phone. What knows the device is shared with
 // the TV, in home/src. How it looks and what a finger does is in ui/, which people can change.
+#include "../../home/src/agent.h"
 #include "../../home/src/apps.h"
 #include "../../home/src/device.h"
 #include "../../home/src/keys.h"
@@ -64,6 +65,7 @@ int main(int argc, char **argv)
     Battery battery;
     Lights lights;
     Pin pin;
+    Agent agent;
     Power power;
     Touch touch;
     QObject::connect(&keys, &Keys::volume, &sound, &Sound::step);
@@ -75,7 +77,7 @@ int main(int argc, char **argv)
         Pictures::provideTo(engine, files + u"/phone"_s);
         const std::initializer_list<std::pair<const char *, QObject *>> known = {
             {"apps", &apps}, {"windows", &windows}, {"keys", &keys}, {"sound", &sound}, {"network", &network}, {"device", &device},
-            {"notices", &notices}, {"battery", &battery}, {"lights", &lights}, {"power", &power}, {"pin", &pin}, {"touch", &touch}};
+            {"notices", &notices}, {"battery", &battery}, {"lights", &lights}, {"power", &power}, {"pin", &pin}, {"agent", &agent}, {"touch", &touch}};
         for (const auto &[name, object] : known)
             engine->rootContext()->setContextProperty(QLatin1String(name), object);
         engine->load(QUrl::fromLocalFile(files + u"/phone/Main.qml"_s));

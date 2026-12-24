@@ -113,6 +113,20 @@ Window {
     }
     Connections { target: keys; function onHome() { window.goHome() } function onMenu() { shade.openness ? shade.hide() : shade.show() } }
     Connections { target: power; function onMenu() { powerMenu.open() } function onCouldNot(why) { window.say(qsTr("The phone could not be locked"), why) } function onChanged() { if (power.locked) { shade.hide(); powerMenu.close() } } }
+    Connections {
+        target: agent
+        function onAsked(action, message, details, trouble) {
+            const unit = details.unit || ""
+            pinPad.ask({
+                title: unit === "crumpet-os-reset.service" ? qsTr("Erase this phone?") : unit === "crumpet-os-rollback.service" ? qsTr("Go back to the version before?")
+                    : unit.startsWith("crumpet-os-change@") ? qsTr("Change the system?") : message,
+                text: qsTr("An app asks for this. It needs the PIN that guards the system."),
+                trouble: trouble, does: pin => agent.answer(pin), leaves: () => agent.cancel()
+            })
+        }
+        function onEnded() { pinPad.done() }
+        function onCouldNot(message) { window.say(qsTr("That needs a password, which this phone does not have"), message) }
+    }
     Connections { target: lights; function onCouldNot(why) { window.say(qsTr("That light could not be changed"), why) } }
     Connections { target: device; function onCouldNot(what) { window.say(qsTr("That did not work"), what) } }
     Connections { target: apps; function onCouldNotStart(name, why) { window.say(qsTr("%1 did not open").arg(name), why) } }
