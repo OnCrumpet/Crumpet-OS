@@ -1,11 +1,11 @@
 #!/bin/bash
 # Runs inside a started image, put there by check.py from outside. Reports on the
 # port check.py added: "CHECK ok|FAIL what" for each check, "CHECK shot NAME" when there is something
-# to take a picture of, and "CHECK end" last. It runs twice, with a restart between.
-edition=$1 version=$2
+# to take a picture of, "CHECK key KEY..." for keys to press, and "CHECK end" last. It runs twice, with a restart between.
+edition=$1 version=$2 slower=$3
 exec > /dev/virtio-ports/crumpet.check 2>&1
 check() { local what=$1; shift; if "$@" > /tmp/check.out 2>&1; then echo "CHECK ok $what"; else echo "CHECK FAIL $what"; cat /tmp/check.out; fi; }
-wait_for() { local end=$((SECONDS + $1)); shift; until "$@"; do [ $SECONDS -lt $end ] || return 1; sleep 2; done; }
+wait_for() { local end=$((SECONDS + $1 * slower)); shift; until "$@"; do [ $SECONDS -lt $end ] || return 1; sleep 2; done; }
 as_user() { systemd-run --machine=crumpet@.host --user --quiet --collect "$@"; }
 bus() { as_user --pipe --wait busctl --user "$@"; }
 is() { echo "$1"; [ "$1" = "$2" ]; }
@@ -26,39 +26,61 @@ person() { as_user --pipe --wait "$@"; }
 told=/var/lib/crumpet-check-told
 set_all() {
   local bad=0
-  person timedatectl set-timezone America/Toronto || bad=1
-  person localectl set-locale LANG=fr_CA.UTF-8 || bad=1
-  person localectl set-x11-keymap ca || bad=1
+  person timedatectl set-timezone Europe/Berlin || bad=1
+  person localectl set-locale LANG=de_DE.UTF-8 || bad=1
+  person localectl set-x11-keymap de || bad=1
   person hostnamectl set-hostname living-room || bad=1
   person nmcli connection add type wifi con-name checked ifname '*' ssid checked wifi-sec.key-mgmt wpa-psk wifi-sec.psk not-a-secret || bad=1
   return $bad
 }
+has_zone() { is "$(date -d @0 +%z)" +0100 && is "$(timedatectl show -P Timezone)" Europe/Berlin; }
 # A printer that is not there, added as a person would, is enough to see where it is kept.
 add_printer() { person lpadmin -p checked -E -v socket://127.0.0.1:9100 -m raw; }
 has_printer() { person lpstat -v checked; }
-has_zone() { is "$(date -d @0 +%z)" -0500 && is "$(timedatectl show -P Timezone)" America/Toronto; }
 # Known to systemd, and to what it starts from now on: that is how the desktop gets it.
-has_language() { localectl | tee /dev/stderr | grep -q LANG=fr_CA.UTF-8 && is "$(systemd-run --quiet --pipe --wait locale decimal_point 2>&1)" ,; }
-has_keyboard() { localectl | tee /dev/stderr | grep -q 'X11 Layout: ca$'; }
+has_language() { localectl | tee /dev/stderr | grep -q "LANG=$1" && is "$(systemd-run --quiet --pipe --wait locale decimal_point 2>&1)" ,; }
+has_keyboard() { localectl | tee /dev/stderr | grep -q "X11 Layout: $1$"; }
 has_name() { is "$(cat /proc/sys/kernel/hostname)" living-room; }
 has_network() { is "$(nmcli -s -g 802-11-wireless-security.psk connection show checked)" not-a-secret; }
 check_settings() {
   check "the time zone $1" has_zone
-  check "the language $1" has_language
-  check "the keyboard $1" has_keyboard
+  check "the language $1" has_language de_DE.UTF-8
+  check "the keyboard $1" has_keyboard de
   check "the device's name $1" has_name
   check "the Wi-Fi password $1" has_network
 }
-speaks_french() { tr '\0' '\n' < "/proc/$(pgrep -u crumpet -x plasmashell | head -1)/environ" | grep ^LANG= | tee /dev/stderr | grep -qx LANG=fr_CA.UTF-8; }
-no_failures() { systemctl --failed --no-legend --plain | tee /dev/stderr | { ! grep -q .; }; }
+shell_speaks() { tr '\0' '\n' < "/proc/$(pgrep -u crumpet -x plasmashell | head -1)/environ" | grep ^LANG= | tee /dev/stderr | grep -qx "LANG=$1"; }
+# Market asks for an update by itself, and that fails as long as no release is out.
+no_failures() { systemctl --failed --no-legend --plain | grep -v '^crumpet-os-check\.service ' | tee /dev/stderr | { ! grep -q .; }; }
 
-timeout 300 systemctl is-system-running --wait
+# The first setup, with nothing but arrows and OK, as with a remote.
+setup_up() { pgrep -u crumpet -x crumpet-setup; }
+setup_gone() { ! setup_up; }
+page() { echo "CHECK shot setup-$1"; sleep $((5 * slower)); echo "CHECK key ${*:2}"; sleep $((4 * slower)); }
+if [ ! -e $told ]; then
+  check "the first setup comes before the shell" wait_for 150 test -e /run/user/1000/crumpet-setup-shown
+  if setup_up; then
+    sleep $((5 * slower))
+    page 1-language down down ret # Français
+    page 2-country down down ret  # Canada, after France and Belgique
+    page 3-zone ret               # The first of many
+    [ "$edition" = phone ] || page 4-keyboard ret
+    page 5-network ret            # The cable is in
+    page 6-ready ret
+    check "the first setup ends" wait_for 30 setup_gone
+    check "it set the language" has_language fr_CA.UTF-8
+    check "it set the time zone" grep -E ^America/ <(timedatectl show -P Timezone)
+    [ "$edition" = phone ] || check "it set the keyboard" has_keyboard ca
+  fi
+fi
+timeout $((300 * slower)) systemctl is-system-running --wait
 if [ -e $told ]; then
   check_settings "is still there after a restart"
+  check "the first setup does not come again" test ! -e /run/user/1000/crumpet-setup-shown
   check "someone is signed in after a restart" wait_for 120 session
   check "the shell is running after a restart" wait_for 120 shell_up
-  check "the shell uses the language" speaks_french
-  sleep 20
+  check "the shell uses the language" shell_speaks de_DE.UTF-8
+  sleep $((20 * slower))
   echo "CHECK shot after-restart"; sleep 8
   [ $edition != desk ] || check "the printer is still there after a restart" has_printer
   check "nothing failed to start after a restart" no_failures
@@ -75,29 +97,32 @@ check "each home is a subvolume" is "$(stat -c '%i %U' /var/home /var/home/crump
 check "the start menu cannot be edited" grep -qx "editor no" "$(bootctl -x)/loader/loader.conf"
 check "someone is signed in on the screen" wait_for 120 session
 check "the shell is running" wait_for 120 shell_up
+check "the shell uses the language that was chosen" shell_speaks fr_CA.UTF-8
 # Asked for the shell itself, so it is known whether the person in front of it may.
 may() { pkcheck --action-id "org.freedesktop.Flatpak.$1" --process "$(pgrep -u crumpet -x plasmashell | head -1)"; }
 check "apps from Flathub can be added" may app-install
 check "apps from Flathub can be taken away" may app-uninstall
 check "it is the $edition shell" wait_for 60 own_shell "${plugin[$edition]}"
-sleep 20
+sleep $((20 * slower))
 echo "CHECK shot home"; sleep 8
 # Without a shell, looking for the apps only adds minutes and more red lines.
 for app in $(shell_up > /dev/null && echo market browser); do
   as_user --unit=try-$app crumpet-$app
   check "Crumpet ${app^} opens a window" wait_for 90 has_window "$app"
-  sleep 12
+  sleep $((12 * slower))
   check "Crumpet ${app^} stays open" systemctl --machine=crumpet@.host --user is-active try-$app
   echo "CHECK shot $app"; sleep 8
   systemctl --machine=crumpet@.host --user stop try-$app
 done
 # The apps of others that come with this edition, and a word in the name of their window.
+# They are started in English, as that name is another one in the language that was chosen: Kalk
+# is "Calculator" in one and "Calculatrice" in the other.
 declare -A apps=(
   [desk]="ark:ark elisa:elisa gwenview:gwenview haruna:haruna kate:kate kcalc:kcalc kdeconnect-app:connect okular:okular plasma-systemmonitor:monitor skanpage:skanpage"
   [phone]="calindori:calindori elisa:elisa kalk:calculator kclock:clock koko:koko krecorder:recorder kweather:weather plasma-camera:camera"
 )
 for app in $(shell_up > /dev/null && echo ${apps[$edition]:-}); do
-  as_user --unit="try-${app%:*}" "${app%:*}"
+  as_user --unit="try-${app%:*}" --setenv=LC_ALL=en_US.UTF-8 --setenv=LANGUAGE=en "${app%:*}"
   check "${app%:*} opens a window" wait_for 60 has_window "${app#*:}"
   systemctl --machine=crumpet@.host --user stop "try-${app%:*}"
 done

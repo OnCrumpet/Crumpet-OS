@@ -1,0 +1,8 @@
+#%PAM-1.0
+# For crumpet-setup.service only, which systemd starts: nobody signs in through this. It makes the
+# setup a session at the screen, so that it gets the graphics card and may change settings.
+auth     required pam_permit.so
+account  required pam_permit.so
+password required pam_deny.so
+session  required pam_loginuid.so
+session  required pam_systemd.so class=user type=wayland
