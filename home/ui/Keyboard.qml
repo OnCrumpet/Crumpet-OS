@@ -32,6 +32,12 @@ FocusScope {
         [{ does: "shift", sign: "shift", wide: 1.5, on: upper }, { does: "marks", label: marks ? "abc" : "#+=", wide: 1.5 },
          { types: " ", label: qsTr("space"), wide: secret ? 2.5 : 4 }, ...(secret ? [{ does: "see", sign: "eye", wide: 1.5, on: seen }] : []), { does: "delete", sign: "delete", wide: 1.5 }, { does: "done", label: finishes, wide: 1.5 }]
     ]
+    /// Each key when one comes to it, and what was typed, but of a password only how much.
+    readonly property var spoken: {
+        const key = keys[row][column]
+        return !key ? [] : [key.does === "shift" ? qsTr("Capital letters") : key.does === "marks" ? marks ? qsTr("Letters") : qsTr("Signs") : key.does === "delete" ? qsTr("Delete") : key.does === "see" ? qsTr("Show what is typed") : key.label || key.types, key.does === "shift" || key.does === "see" ? key.on ? qsTr("Switched on") : qsTr("Switched off") : ""]
+    }
+    readonly property var spokenTitle: [title, !text ? "" : secret && !seen ? qsTr("%1 typed").arg(text.length) : text]
     function ask(what) {
         title = what.title; secret = !!what.secret; pad = !!what.pad; least = what.least || 0; done = what.done
         no = what.no || null; topic = what.topic || ""; finishes = what.finish || qsTr("Join")

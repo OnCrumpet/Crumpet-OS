@@ -1,4 +1,5 @@
 {
+ "Show what is typed": "Afficher la saisie",
  "One moment": "Un instant",
  "Choose your language": "Choisissez votre langue",
  "Where do you live?": "Où habitez-vous ?",
@@ -82,5 +83,24 @@
  "For more that you can do with it.": "Pour voir ce que vous pouvez en faire d’autre.",
  "High contrast": "Contraste élevé",
  "White on black, with a line around what can be chosen.": "Blanc sur noir, avec un contour autour de ce qui peut être choisi.",
- "Hold Home": "Maintenir Accueil"
+ "Hold Home": "Maintenir Accueil",
+ "Is your remote not paired yet? Hold its pairing button until a light blinks.": "Votre télécommande n’est pas encore associée ? Maintenez son bouton d’association jusqu’à ce qu’un voyant clignote.",
+ "Try these buttons now, or press OK to start.": "Essayez ces boutons maintenant, ou appuyez sur OK pour commencer.",
+ "That works": "Ça marche",
+ "On the TV’s own remote, hold Back instead.": "Sur la télécommande du téléviseur, maintenez plutôt Retour.",
+ "Switched on": "Activé",
+ "Switched off": "Désactivé",
+ "Chosen": "Choisi",
+ "Delete": "Effacer",
+ "Capital letters": "Majuscules",
+ "Letters": "Lettres",
+ "Signs": "Signes",
+ "%1 typed": "%1 saisis",
+ "Read the screen aloud": "Lire l’écran à voix haute",
+ "Here and in the quick menu. Apps have to do it themselves.": "Ici et dans le menu rapide. Les applications doivent le faire elles-mêmes.",
+ "With the screen reader Orca, also in apps.": "Avec le lecteur d’écran Orca, aussi dans les applications.",
+ "To hear what is on the screen, press Back three times.": "Pour entendre ce qui est à l’écran, appuyez trois fois sur Retour.",
+ "To hear what is on the screen, press Escape three times.": "Pour entendre ce qui est à l’écran, appuyez trois fois sur Échap.",
+ "Up and down move, OK or Enter chooses.": "Haut et bas pour se déplacer, OK ou Entrée pour choisir.",
+ "Press any button to silence the voice.": "Appuyez sur n’importe quel bouton pour faire taire la voix."
 }

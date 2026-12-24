@@ -1,0 +1,95 @@
+#include "aloud.h"
+#include <QDebug>
+#include <QHash>
+#include <QLocale>
+#include <QStandardPaths>
+
+using namespace Qt::StringLiterals;
+
+Aloud::Aloud(QObject *parent)
+    : QObject(parent)
+    , m_program(QStandardPaths::findExecutable(u"espeak-ng"_s))
+    , m_settings(u"crumpet-home"_s, u"settings"_s)
+    , m_on(m_settings.value("aloud", false).toBool())
+{
+    m_voice.setProgram(m_program);
+    m_voice.setStandardOutputFile(QProcess::nullDevice());
+    connect(&m_voice, &QProcess::finished, this, [this](int, QProcess::ExitStatus status) {
+        if (!m_text.isEmpty())
+            start();
+        else if (status == QProcess::NormalExit)
+            Q_EMIT said();
+    });
+    connect(&m_voice, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart)
+            qWarning() << "The voice did not start:" << m_voice.errorString();
+    });
+    connect(&m_voice, &QProcess::readyReadStandardError, this, [this] { qWarning() << "The voice says:" << m_voice.readAllStandardError().trimmed(); });
+}
+
+Aloud::~Aloud()
+{
+    m_voice.disconnect(this);
+    m_voice.kill();
+    m_voice.waitForFinished(1000);
+}
+
+void Aloud::setOn(bool on)
+{
+    m_on = on;
+    m_settings.setValue("aloud", on);
+    if (!on)
+        hush();
+    Q_EMIT changed();
+}
+
+void Aloud::setLanguage(const QString &language)
+{
+    m_language = language;
+    Q_EMIT changed();
+}
+
+bool Aloud::speaks(const QString &language)
+{
+    // Of Japanese it can read the kana only. For every kanji it says "Chinese letter".
+    return voice(language) != "ja"_L1;
+}
+
+void Aloud::say(const QString &text, const QString &language)
+{
+    if (m_program.isEmpty())
+        return;
+    const QString used = language.isEmpty() ? m_language : language;
+    const bool known = speaks(used);
+    // Better than silence, which sounds as if the device had stopped.
+    m_text = known ? text : QLocale::languageToString(QLocale(used).language()) + u". There is no voice for it yet."_s;
+    m_next = voice(known ? used : u"en"_s);
+    // The next one starts when this one is gone, or two would talk at once.
+    if (m_voice.state() == QProcess::NotRunning)
+        start();
+    else
+        m_voice.kill();
+}
+
+void Aloud::hush()
+{
+    m_text.clear();
+    m_voice.kill();
+}
+
+void Aloud::start()
+{
+    // Words a minute. A little slower than the voice's own 175, as it is new to most people here.
+    m_voice.setArguments({u"-v"_s, m_next, u"-s"_s, u"160"_s, u"-b"_s, u"1"_s, u"--stdin"_s});
+    m_voice.start();
+    m_voice.write(m_text.toUtf8());
+    m_voice.closeWriteChannel();
+    m_text.clear();
+}
+
+QString Aloud::voice(const QString &language)
+{
+    const QString plain = language.section(u'_', 0, 0).section(u'-', 0, 0).toLower();
+    static const QHash<QString, QString> own{{u"en"_s, u"en-us"_s}, {u"pt"_s, u"pt-br"_s}, {u"zh"_s, u"cmn"_s}};
+    return own.value(plain, plain);
+}

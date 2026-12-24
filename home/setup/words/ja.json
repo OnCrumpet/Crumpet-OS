@@ -1,4 +1,5 @@
 {
+ "Show what is typed": "入力内容を表示",
  "One moment": "少々お待ちください",
  "Choose your language": "言語を選んでください",
  "Where do you live?": "お住まいの国や地域",
@@ -82,5 +83,24 @@
  "For more that you can do with it.": "そのアプリでできることがさらに表示されます。",
  "High contrast": "ハイコントラスト",
  "White on black, with a line around what can be chosen.": "黒地に白で表示し、選べるものを線で囲みます。",
- "Hold Home": "ホーム長押し"
+ "Hold Home": "ホーム長押し",
+ "Is your remote not paired yet? Hold its pairing button until a light blinks.": "リモコンはまだペアリングされていませんか？ランプが点滅するまでペアリングボタンを長押ししてください。",
+ "Try these buttons now, or press OK to start.": "今すぐこれらのボタンを試すか、OKを押して始めてください。",
+ "That works": "使えます",
+ "On the TV’s own remote, hold Back instead.": "テレビ本体のリモコンでは、代わりに戻るを長押しします。",
+ "Switched on": "オン",
+ "Switched off": "オフ",
+ "Chosen": "選択中",
+ "Delete": "削除",
+ "Capital letters": "大文字",
+ "Letters": "文字",
+ "Signs": "記号",
+ "%1 typed": "%1文字入力済み",
+ "Read the screen aloud": "画面を読み上げる",
+ "Here and in the quick menu. Apps have to do it themselves.": "ここと、クイックメニューで。アプリの中では、アプリ自身の機能が必要です。",
+ "With the screen reader Orca, also in apps.": "スクリーンリーダー Orca を使い、アプリの中でも読み上げます。",
+ "To hear what is on the screen, press Back three times.": "画面の内容を聞くには、戻るボタンを3回押してください。",
+ "To hear what is on the screen, press Escape three times.": "画面の内容を聞くには、エスケープキーを3回押してください。",
+ "Up and down move, OK or Enter chooses.": "上下のボタンで移動し、OK か Enter で決定します。",
+ "Press any button to silence the voice.": "どれかボタンを押すと、音声が止まります。"
 }

@@ -1,4 +1,5 @@
 {
+ "Show what is typed": "लिखा हुआ दिखाएँ",
  "One moment": "एक क्षण",
  "Choose your language": "अपनी भाषा चुनें",
  "Where do you live?": "आप कहाँ रहते हैं?",
@@ -82,5 +83,24 @@
  "For more that you can do with it.": "उसके साथ और क्या कर सकते हैं, यह देखने के लिए।",
  "High contrast": "ज़्यादा कंट्रास्ट",
  "White on black, with a line around what can be chosen.": "काले पर सफ़ेद, और जो चुना जा सके उसके चारों ओर एक रेखा।",
- "Hold Home": "होम दबाए रखें"
+ "Hold Home": "होम दबाए रखें",
+ "Is your remote not paired yet? Hold its pairing button until a light blinks.": "क्या आपका रिमोट अभी पेयर नहीं हुआ है? उसका पेयरिंग बटन तब तक दबाए रखें जब तक बत्ती न झपके।",
+ "Try these buttons now, or press OK to start.": "ये बटन अभी आज़माएँ, या शुरू करने के लिए OK दबाएँ।",
+ "That works": "काम कर रहा है",
+ "On the TV’s own remote, hold Back instead.": "टीवी के अपने रिमोट पर इसकी जगह वापस बटन दबाए रखें।",
+ "Switched on": "चालू",
+ "Switched off": "बंद",
+ "Chosen": "चुना हुआ",
+ "Delete": "मिटाएँ",
+ "Capital letters": "बड़े अक्षर",
+ "Letters": "अक्षर",
+ "Signs": "चिह्न",
+ "%1 typed": "%1 टाइप किए",
+ "Read the screen aloud": "स्क्रीन को बोलकर पढ़ें",
+ "Here and in the quick menu. Apps have to do it themselves.": "यहाँ और क्विक मेन्यू में। ऐप्स को यह ख़ुद करना होता है।",
+ "With the screen reader Orca, also in apps.": "स्क्रीन रीडर Orca के साथ, ऐप्स में भी।",
+ "To hear what is on the screen, press Back three times.": "स्क्रीन पर क्या है यह सुनने के लिए, वापस बटन तीन बार दबाएँ।",
+ "To hear what is on the screen, press Escape three times.": "स्क्रीन पर क्या है यह सुनने के लिए, एस्केप बटन तीन बार दबाएँ।",
+ "Up and down move, OK or Enter chooses.": "ऊपर और नीचे से आगे बढ़ें, ओके या एंटर से चुनें।",
+ "Press any button to silence the voice.": "आवाज़ बंद करने के लिए कोई भी बटन दबाएँ।"
 }

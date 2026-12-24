@@ -1,5 +1,6 @@
 // crumpet-setup: what a new device asks once, before its home screen or desktop starts for the
 // first time. crumpet-setup.service starts it in a KWin of its own, on every edition.
+#include "../../src/aloud.h"
 #include "../../src/bluetooth.h"
 #include "../../src/network.h"
 #include "../../src/pads.h"
@@ -37,6 +38,8 @@ int main(int argc, char **argv)
     Bluetooth bluetooth;
     Things things;
     Pads pads;
+    Aloud aloud;
+    QObject::connect(&aloud, &Aloud::changed, &looks, [&] { looks.readAloud(aloud.on()); });
     QQmlApplicationEngine engine;
     Pictures::provideTo(&engine, folder + u"/ui"_s);
     engine.rootContext()->setContextProperty(u"setup"_s, &setup);
@@ -44,6 +47,8 @@ int main(int argc, char **argv)
     engine.rootContext()->setContextProperty(u"network"_s, &network);
     engine.rootContext()->setContextProperty(u"bluetooth"_s, &bluetooth);
     engine.rootContext()->setContextProperty(u"things"_s, &things);
+    engine.rootContext()->setContextProperty(u"pads"_s, &pads);
+    engine.rootContext()->setContextProperty(u"aloud"_s, &aloud);
     QObject::connect(&setup, &Setup::spoken, &engine, &QQmlEngine::retranslate);
     engine.load(QUrl::fromLocalFile(folder + u"/setup/Setup.qml"_s));
     if (engine.rootObjects().isEmpty())

@@ -15,6 +15,8 @@ struct Thing {
 };
 /// From the text of /proc/bus/input/devices. Buttons, lids and remotes are not in it.
 QList<Thing> in(const QString &list);
+/// Whether the TV's own remote may be heard, over the HDMI cable (CEC).
+bool hasTvRemote(const QString &list);
 }
 
 class Things : public QObject
@@ -24,6 +26,8 @@ class Things : public QObject
     Q_PROPERTY(QVariantList plugged MEMBER m_plugged NOTIFY changed)
     /// Many small remotes with a USB stick say that they are one too. Asking then does no harm.
     Q_PROPERTY(bool keyboard MEMBER m_keyboard NOTIFY changed)
+    /// This device can hear the TV's own remote. Whether that TV sends anything is not known.
+    Q_PROPERTY(bool tvRemote MEMBER m_tvRemote NOTIFY changed)
 public:
     explicit Things(QObject *parent = nullptr);
 Q_SIGNALS:
@@ -34,5 +38,5 @@ private:
     QTimer m_again;
     QList<things::Thing> m_found;
     QVariantList m_plugged;
-    bool m_keyboard = false;
+    bool m_keyboard = false, m_tvRemote = false;
 };

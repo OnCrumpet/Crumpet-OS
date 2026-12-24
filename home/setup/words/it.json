@@ -1,4 +1,5 @@
 {
+ "Show what is typed": "Mostra ciò che è scritto",
  "One moment": "Un momento",
  "Choose your language": "Scegli la tua lingua",
  "Where do you live?": "Dove vivi?",
@@ -82,5 +83,24 @@
  "For more that you can do with it.": "Per vedere cos’altro puoi farci.",
  "High contrast": "Contrasto elevato",
  "White on black, with a line around what can be chosen.": "Bianco su nero, con un bordo intorno a ciò che puoi scegliere.",
- "Hold Home": "Tieni premuto Home"
+ "Hold Home": "Tieni premuto Home",
+ "Is your remote not paired yet? Hold its pairing button until a light blinks.": "Il telecomando non è ancora abbinato? Tieni premuto il pulsante di abbinamento finché una luce lampeggia.",
+ "Try these buttons now, or press OK to start.": "Prova ora questi pulsanti, oppure premi OK per iniziare.",
+ "That works": "Funziona",
+ "On the TV’s own remote, hold Back instead.": "Sul telecomando del televisore, tieni premuto Indietro.",
+ "Switched on": "Attivo",
+ "Switched off": "Disattivato",
+ "Chosen": "Scelto",
+ "Delete": "Cancella",
+ "Capital letters": "Maiuscole",
+ "Letters": "Lettere",
+ "Signs": "Segni",
+ "%1 typed": "%1 digitati",
+ "Read the screen aloud": "Leggi lo schermo ad alta voce",
+ "Here and in the quick menu. Apps have to do it themselves.": "Qui e nel menu rapido. Le app devono farlo da sole.",
+ "With the screen reader Orca, also in apps.": "Con lo screen reader Orca, anche nelle app.",
+ "To hear what is on the screen, press Back three times.": "Per sentire cosa c’è sullo schermo, premi tre volte Indietro.",
+ "To hear what is on the screen, press Escape three times.": "Per sentire cosa c’è sullo schermo, premi tre volte Esc.",
+ "Up and down move, OK or Enter chooses.": "Su e giù per spostarsi, OK o Invio per scegliere.",
+ "Press any button to silence the voice.": "Premi un tasto qualsiasi per far tacere la voce."
 }

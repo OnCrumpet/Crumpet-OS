@@ -1,4 +1,5 @@
 {
+ "Show what is typed": "إظهار ما كُتب",
  "One moment": "لحظة واحدة",
  "Choose your language": "اختر لغتك",
  "Where do you live?": "أين تعيش؟",
@@ -82,5 +83,24 @@
  "For more that you can do with it.": "لمزيد مما يمكنك فعله به.",
  "High contrast": "تباين عالٍ",
  "White on black, with a line around what can be chosen.": "أبيض على أسود، مع إطار حول كل ما يمكن اختياره.",
- "Hold Home": "الرئيسية مطوّلًا"
+ "Hold Home": "الرئيسية مطوّلًا",
+ "Is your remote not paired yet? Hold its pairing button until a light blinks.": "هل جهاز التحكم عن بُعد غير مقترن بعد؟ اضغط مطوّلًا على زر الاقتران حتى يومض ضوء.",
+ "Try these buttons now, or press OK to start.": "جرّب هذين الزرين الآن، أو اضغط على OK للبدء.",
+ "That works": "يعمل",
+ "On the TV’s own remote, hold Back instead.": "في جهاز تحكم التلفاز نفسه، اضغط مطوّلًا على زر الرجوع بدلًا من ذلك.",
+ "Switched on": "يعمل",
+ "Switched off": "متوقف",
+ "Chosen": "محدد",
+ "Delete": "حذف",
+ "Capital letters": "أحرف كبيرة",
+ "Letters": "أحرف",
+ "Signs": "رموز",
+ "%1 typed": "كُتب %1",
+ "Read the screen aloud": "قراءة الشاشة بصوت عالٍ",
+ "Here and in the quick menu. Apps have to do it themselves.": "هنا وفي القائمة السريعة. على التطبيقات أن تفعل ذلك بنفسها.",
+ "With the screen reader Orca, also in apps.": "بقارئ الشاشة Orca، وفي التطبيقات أيضًا.",
+ "To hear what is on the screen, press Back three times.": "لسماع ما على الشاشة، اضغط زر الرجوع ثلاث مرات.",
+ "To hear what is on the screen, press Escape three times.": "لسماع ما على الشاشة، اضغط مفتاح Escape ثلاث مرات.",
+ "Up and down move, OK or Enter chooses.": "للتنقل اضغط أعلى أو أسفل، وللاختيار اضغط موافق أو Enter.",
+ "Press any button to silence the voice.": "اضغط أي زر لإسكات الصوت."
 }

@@ -8,8 +8,20 @@ QtObject {
     property real lines: 1080
     readonly property real u: lines / 1080 * device.size
 
-    readonly property color accent: "#f0a070"      // Crumpet OS's own warm orange, light enough to read
-    readonly property color deepAccent: "#d9773e"
+    // What stands out: a light one that can be read on the dark ground, and a deep one that white
+    // can be read on. Add your own here, and its name to `colours` in SettingsPage.qml.
+    readonly property var colours: ({
+        orange: ["#f0a070", "#d9773e"],             // Crumpet OS's own
+        gold: ["#eec25a", "#a87a10"],
+        green: ["#7fd39a", "#2f8a50"],
+        blue: ["#7fbdf5", "#2f74c0"],
+        violet: ["#b9a2f7", "#7a56d0"],
+        pink: ["#f59ac0", "#c9447e"]
+    })
+    // The setup and the phone have no such setting.
+    readonly property var colour: colours[device.colour] || colours.orange
+    readonly property color accent: colour[0]
+    readonly property color deepAccent: colour[1]
     readonly property color ground: contrast ? "#000000" : "#0b0d12"
     // The setup and the phone have no such setting.
     readonly property bool contrast: device.contrast === true
@@ -27,9 +39,11 @@ QtObject {
     readonly property real corner: 18 * u
 
     readonly property int quick: device.calm ? 0 : 130
-    readonly property int smooth: device.calm ? 0 : 260
+    readonly property int smooth: device.calm ? 0 : 200
     readonly property int slow: device.calm ? 0 : 520
 
+    /// A small sound for what the person did. Never over an app, or while something plays.
+    function click(name) { if (device.clicks === true && windows.atHome && !playing.plays) clicks.play(name) }
     function icon(name) { return "image://app/" + encodeURIComponent(name || "application-x-executable") }
     function sign(name, colour) { return "image://sign/" + name + "/" + Qt.color(colour).toString().slice(-6) }
 }

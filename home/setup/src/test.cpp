@@ -60,6 +60,8 @@ private Q_SLOTS:
         QCOMPARE(found[2].kind, QString("controller"));
         QVERIFY(found[2].wireless && !found[3].wireless);
         QCOMPARE(found[3].kind, QString("touch"));
+        QVERIFY(things::hasTvRemote("I: Bus=001e Vendor=0000 Product=0000 Version=0001\nN: Name=\"vc4-hdmi-0\"\n"));
+        QVERIFY(!things::hasTvRemote("I: Bus=0003 Vendor=001e Product=0001 Version=0001\nN: Name=\"A Mouse\"\n"));
     }
     void twoOfTheSameControllerAreTwo()
     {
@@ -70,8 +72,11 @@ private Q_SLOTS:
     // A text without a translation shows up in English in the middle of another language.
     void everyLanguageHasEveryText()
     {
-        QStringList texts = textsIn({"setup/Setup.qml", "setup/src/setup.cpp", "ui/Keyboard.qml", "src/network.cpp", "src/bluetooth.cpp"});
-        texts << "Choose your language"; // Setup() reads this one from every file itself.
+        QStringList texts = textsIn({"setup/Setup.qml", "setup/src/setup.cpp", "ui/Keyboard.qml", "ui/Lines.qml", "src/network.cpp", "src/bluetooth.cpp"});
+        // Setup() reads these from every file itself.
+        texts << "Choose your language" << "Is your remote not paired yet? Hold its pairing button until a light blinks."
+              << "To hear what is on the screen, press Back three times." << "To hear what is on the screen, press Escape three times."
+              << "Up and down move, OK or Enter chooses.";
         haveAll(texts, {"setup/words"});
     }
     // The home screen reads the setup's words as well, and has files for the rest.

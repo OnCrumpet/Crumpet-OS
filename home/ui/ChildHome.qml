@@ -9,6 +9,7 @@ FocusScope {
     readonly property var child: family.child || ({})
     readonly property var list: [...apps.allowed, { id: "", name: qsTr("Another app"), sign: "plus" }]
     property color light: Look.surface
+    readonly property string spokenTitle: child.name || ""
     readonly property int columns: Math.max(2, Math.floor((width - 2 * Look.side + 48 * Look.u) / (420 * Look.u)))
 
     function toStart() { grid.currentIndex = 0; grid.positionViewAtBeginning(); grid.forceActiveFocus() }
@@ -42,6 +43,7 @@ FocusScope {
             border { width: Look.contrast ? 2 * Look.u : 0; color: Look.line }
             Accessible.role: Accessible.Button
             Accessible.name: label
+            readonly property var spoken: [label]
             Press { id: press; onPressed: round.pressed() }
             Keys.onPressed: event => press.keyDown(event)
             Keys.onDownPressed: grid.forceActiveFocus()
@@ -94,6 +96,7 @@ FocusScope {
             z: chosen ? 1 : 0
             Accessible.role: Accessible.Button
             Accessible.name: modelData.name
+            readonly property var spoken: [modelData.name]
             function go() {
                 grid.currentIndex = index
                 if (!modelData.id) { page.wantsApp(); return }
