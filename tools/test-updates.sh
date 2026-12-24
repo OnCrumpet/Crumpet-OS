@@ -337,7 +337,7 @@ t_pin() { # What asks for a PIN when the person chose that, and what never does.
   person $type 1111 crumpet-os-update rollback; is waiting null
   person $type 2580 crumpet-os-update rollback; is waiting "$v1"
   person crumpet-os-update again; is waiting null
-  refuses "someone at the device" add htop
+  refuses "needs the PIN" add htop
   protect 1379 lock-screen choose ask; protect 1379 lock-screen check | grep -q . && bad "the lock screen's PIN does not work" || ok "the lock screen has its own"
   protect 2580 lock-screen check | grep -q "not the PIN" && ok "and takes no other" || bad "it took the other PIN"
   for _ in $(seq 6); do protect 0000 lock-screen check; done | grep -q "Try again in" && ok "guessing takes ever longer" || bad "guessing is free"

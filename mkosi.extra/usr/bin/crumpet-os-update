@@ -20,11 +20,16 @@ fail() {
   else echo "${1:-This can only be done by someone at the device.}" >&2; fi
   exit 1
 }
+# Where a PIN may be asked for, a closed window or a wrong PIN ends here too.
+no_pin() {
+  grep -qsx ask /var/lib/crumpet-os/protection/mode &&
+    echo "Nothing was changed: this needs the PIN, from someone at the device."
+}
 busy() { [ -n "$(systemctl list-units --plain --no-legend --state=activating crumpet-os-install.service 'crumpet-os-change@*.service')" ]; }
 # work UNIT: starts it, and prints how far it is until it is done.
 work() {
   ! busy || { echo "The system is already being changed." >&2; exit 1; }
-  start --no-block "$1" || fail
+  start --no-block "$1" || fail "${2:-}"
   local last= now
   while sleep 1; busy; do
     now=$(cat "$run/progress" 2>/dev/null)
@@ -49,7 +54,11 @@ case ${1:-} in
   add | remove | newest | tested)
     unit=$(systemd-escape --template=crumpet-os-change@.service -- "$*")
     [ ${#unit} -le 255 ] || { echo "That is too much at once. Add a few packages at a time." >&2; exit 1; }
-    work "$unit" ;;
-  rollback | again) start "crumpet-os-$1.service" || fail ;;
+    # Going back to the tested system never asks.
+    refusal=
+    [ "$1" = tested ] || refusal=$(no_pin)
+    work "$unit" "$refusal" ;;
+  rollback) start crumpet-os-rollback.service || fail "$(no_pin)" ;;
+  again) start crumpet-os-again.service || fail ;;
   *) sed -n '2,11s/^# \?//p' "$0" >&2; exit 2 ;;
 esac
