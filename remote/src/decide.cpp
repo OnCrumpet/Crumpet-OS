@@ -1,4 +1,5 @@
 #include "decide.h"
+#include <QCoreApplication>
 #include <QFileInfo>
 #include <QHash>
 #include <QRandomGenerator>
@@ -145,13 +146,15 @@ Shelf shelfFor(const QString &name)
     return pictures.contains(ending) ? Shelf::Pictures : videos.contains(ending) ? Shelf::Videos : Shelf::Downloads;
 }
 
+static QString tr(const char *text) { return QCoreApplication::translate("", text); }
+
 QString phoneKind(const QString &agent)
 {
-    for (const auto &[word, kind] : {std::pair{u"iPhone"_s, u"iPhone"_s}, {u"iPad"_s, u"iPad"_s}, {u"Android"_s, u"Android phone"_s},
-                                     {u"Macintosh"_s, u"Mac"_s}, {u"Windows"_s, u"Windows computer"_s}, {u"Linux"_s, u"Linux computer"_s}})
+    for (const auto &[word, kind] : {std::pair{u"iPhone"_s, u"iPhone"_s}, {u"iPad"_s, u"iPad"_s}, {u"Android"_s, tr("Android phone")},
+                                     {u"Macintosh"_s, u"Mac"_s}, {u"Windows"_s, tr("Windows computer")}, {u"Linux"_s, tr("Linux computer")}})
         if (agent.contains(word))
             return kind;
-    return u"Phone"_s;
+    return tr("Phone");
 }
 
 }

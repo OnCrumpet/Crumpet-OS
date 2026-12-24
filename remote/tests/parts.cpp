@@ -2,6 +2,10 @@
 #include "../src/decide.h"
 #include "../src/phones.h"
 #include "../src/seal.h"
+#include <QDir>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
@@ -160,6 +164,52 @@ private Q_SLOTS:
         const QDir folder(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation));
         QCOMPARE(folder.entryList(QDir::Files | QDir::Hidden).filter(u".part"_s), QStringList());
     }
+    // A text without a translation shows up in English in the middle of another language.
+    void everyLanguageHasEveryText()
+    {
+        // Where texts are, and how one is written there.
+        QStringList texts;
+        const auto gather = [&](const QString &path, const char *how) {
+            QFile file(here(path));
+            QVERIFY2(file.open(QFile::ReadOnly), qPrintable(path));
+            const int before = texts.size();
+            for (auto found = QRegularExpression(QLatin1String(how)).globalMatch(QString::fromUtf8(file.readAll())); found.hasNext();)
+                if (const QString text = found.next().captured(1).trimmed(); text.contains(QRegularExpression(u"[a-z]{2}|TV|OK"_s)))
+                    texts << text;
+            QVERIFY2(texts.size() > before, qPrintable(path));
+        };
+        gather(u"ui/Main.qml"_s, "qsTr\\(\"([^\"]+)\"\\)");
+        gather(u"src/main.cpp"_s, "\\btr\\(\"([^\"]+)\"\\)");
+        gather(u"src/decide.cpp"_s, "\\btr\\(\"([^\"]+)\"\\)");
+        gather(u"src/arrivals.cpp"_s, "\\bsay\\(\"([^\"]+)\"\\)");
+        gather(u"page/remote.js"_s, "\\bw\\('([^']+)'");
+        gather(u"page/index.html"_s, "aria-label=\"([^\"]+)\"");
+        // Between the marks of the page, but not its comments or what shows only without a script.
+        gather(u"page/index.html"_s, "(?<!--)(?<!<noscript)>([^<>]+)<");
+        const QStringList files = QDir(here(u"words"_s)).entryList({u"*.json"_s});
+        QCOMPARE(files.size(), 11); // English needs none.
+        QFile entry(here(u"session/io.github.oncrumpet.remote.desktop"_s));
+        QVERIFY(entry.open(QFile::ReadOnly));
+        const QString tile = QString::fromUtf8(entry.readAll());
+        for (const QString &name : files) {
+            QFile file(here(u"words/"_s + name));
+            QVERIFY(file.open(QFile::ReadOnly));
+            const QJsonObject words = QJsonDocument::fromJson(file.readAll()).object();
+            for (const QString &text : std::as_const(texts)) {
+                const QString said = words[text].toString();
+                QVERIFY2(!said.isEmpty(), qPrintable(name + u" lacks: "_s + text));
+                for (const QString &place : {u"%1"_s, u"%2"_s})
+                    QVERIFY2(said.contains(place) == text.contains(place), qPrintable(name + u" loses "_s + place + u" in: "_s + text));
+            }
+            // The page sends people to this tile by its name.
+            const QString id = name.chopped(5);
+            QVERIFY2(tile.contains(u"\nName[%1]=%2\n"_s.arg(id, words[u"Phone as remote"].toString())), qPrintable(name));
+            QVERIFY2(tile.contains(u"\nComment[%1]="_s.arg(id)), qPrintable(name));
+        }
+    }
+
+private:
+    static QString here(const QString &path) { return QStringLiteral(HERE) + u'/' + path; }
 };
 QTEST_GUILESS_MAIN(PartsTest)
 #include "parts.moc"
