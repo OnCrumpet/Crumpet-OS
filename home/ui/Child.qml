@@ -24,12 +24,14 @@ QtObject {
     function again(child) {
         const next = child.again
         if (!next) return ""
+        // "7:00 a.m." ends in a dot already, where it is written so.
+        const once = text => text.replace("..", ".")
         const at = clock(next.from)
-        if (next.days === 0) return qsTr("It opens at %1.").arg(at)
-        if (next.days === 1) return at ? qsTr("It opens again tomorrow at %1.").arg(at) : qsTr("It opens again tomorrow.")
+        if (next.days === 0) return once(qsTr("It opens at %1.").arg(at))
+        if (next.days === 1) return at ? once(qsTr("It opens again tomorrow at %1.").arg(at)) : qsTr("It opens again tomorrow.")
         const then = new Date(); then.setDate(then.getDate() + next.days)
         const name = day(then.getDay() || 7)
-        return at ? qsTr("It opens again on %1 at %2.").arg(name).arg(at) : qsTr("It opens again on %1.").arg(name)
+        return at ? once(qsTr("It opens again on %1 at %2.").arg(name).arg(at)) : qsTr("It opens again on %1.").arg(name)
     }
     /// What a grown-up should know of an app before a child gets it.
     function about(app) { return app.id === "io.github.oncrumpet.browser" ? qsTr("It opens any website. The parental lock in its own settings can keep it to the sites on its first page.") : app.about || "" }
