@@ -5,8 +5,10 @@
 # its own. systemd-repart does not know that type: it looks for a second system partition,
 # finds no room to make one, and gives up, and a factory reset then erases nothing. So such
 # a partition is marked empty again before systemd-repart looks.
-root_type=4F68BCE3-E8CD-4DB1-96E7-FBCAF984B709 # What systemd calls "root" on x86-64.
-disk=/dev/$(lsblk -no PKNAME "$(findmnt -no SOURCE /)")
+here=$(findmnt -no SOURCE /)
+disk=/dev/$(lsblk -no PKNAME "$here")
+# What systemd calls "root" is another type on each kind of processor. The running one has it.
+root_type=$(sfdisk --part-type "$disk" "$(cat "/sys/class/block/${here##*/}/partition")")
 sfdisk --json "$disk" |
   jq -r --arg t $root_type '.partitiontable.partitions[] | select((.name // "") | startswith("crumpet-os_")) |
     select(.type != $t) | .node' |

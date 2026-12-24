@@ -30,6 +30,7 @@ trap clean EXIT
 trap 'echo "Stopped at line $LINENO: $BASH_COMMAND" >&2' ERR
 clean
 
+[ "$(uname -m)" = x86_64 ] || fail "Packages cannot be added on this kind of device yet. Nothing was changed."
 [ -s /etc/resolv.conf ] || [ "$from$#" = tested0 ] || fail "There is no network, and the packages have to be downloaded. Nothing was changed."
 
 mkdir -p "$work"/{tested,up,overlay,new,cache,keys,start}

@@ -1,0 +1,32 @@
+// What the first setup offers for a language and a country, without a device to ask, so that it
+// can be tested alone.
+#pragma once
+#include <QList>
+#include <QString>
+#include <QStringList>
+
+namespace choose {
+
+/// The time zones of a country ("CA"), as /usr/share/zoneinfo/zone.tab lists them. Those that it
+/// says hold for most of a region come first.
+QStringList zonesOf(const QString &zoneTab, const QString &country);
+
+/// "America/Argentina/Buenos_Aires" as people write it: "Buenos Aires".
+QString cityOf(const QString &zone);
+
+struct Keyboard {
+    QString layouts; ///< by their XKB names, "us,ru" when there are two
+    QString options;
+    bool operator==(const Keyboard &) const = default;
+};
+/// What is printed on most keyboards sold there. Where the letters are not Latin, a second one
+/// with Latin letters comes first, or nobody could type an address or a password.
+Keyboard keyboardFor(const QString &language, const QString &country);
+
+struct Layout {
+    QString id, name;
+};
+/// Every layout in /usr/share/X11/xkb/rules/base.lst, by name.
+QList<Layout> layoutsIn(const QString &baseList);
+
+}

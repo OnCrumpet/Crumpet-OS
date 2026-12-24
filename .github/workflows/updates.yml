@@ -1,0 +1,76 @@
+# Tries updates in a virtual machine: going back, losing power and so on (tools/test-updates.sh).
+# Too slow for every pull request, so it runs each night on main if anything changed, and by hand
+# on any branch, for the tests that a change needs:
+#
+#   gh api -X POST repos/OnCrumpet/Crumpet-OS/actions/workflows/updates.yml/dispatches \
+#     -f ref=BRANCH -f 'inputs[tests]=own, full reset'
+#
+# Its images are made with "test", which has a password that everyone knows. They are never kept.
+name: Updates
+
+on:
+  schedule:
+    - cron: "23 10 * * *"
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: "Which tests, as in: own, full reset. A comma starts another machine. Empty runs those of a release"
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: updates-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: what to try
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      tests: ${{ steps.tests.outputs.tests }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTS: ${{ inputs.tests }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/updates.yml/runs?event=schedule&status=success&per_page=1" \
+              --jq '.workflow_runs[0].head_sha // ""')
+            if [ "$last" = "$GITHUB_SHA" ]; then
+              echo "Nothing changed since the last night that went well." | tee -a "$GITHUB_STEP_SUMMARY"
+              echo "tests=[]" >> "$GITHUB_OUTPUT"
+              exit
+            fi
+          fi
+          echo "tests=$(ci/release.sh list "$TESTS")" >> "$GITHUB_OUTPUT"
+
+  updates:
+    needs: tests
+    if: needs.tests.outputs.tests != '[]'
+    name: updates (${{ matrix.tests }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      # GitHub gives the whole account 20 machines at once, and pull requests need them too.
+      max-parallel: 4
+      matrix:
+        tests: ${{ fromJSON(needs.tests.outputs.tests) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          TESTS: ${{ matrix.tests }}
+        run: |
+          read -ra tests <<< "$TESTS"
+          ci/in-arch.sh ci/updates.sh tv "${tests[@]}"
