@@ -61,6 +61,7 @@
  "Your files, apps and settings are gone after this": "इसके बाद आपकी फ़ाइलें, ऐप और सेटिंग नहीं रहेंगी",
  "Erase everything?": "सब कुछ मिटाएँ?",
  "All files, apps, accounts and settings on this device are erased. This cannot be undone.": "इस डिवाइस की सभी फ़ाइलें, ऐप, खाते और सेटिंग मिट जाएँगी। इसे वापस नहीं लाया जा सकता।",
+ "This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files.": "यह डिस्क खुद को खाली नहीं कर सकती। जब तक इन पर कुछ और नहीं लिखा जाता, कोई खास टूल से पुरानी फ़ाइलें ढूँढ सकता है।",
  "Erasing everything": "सब कुछ मिटाया जा रहा है",
  "This can take a few minutes, and the device restarts twice. Leave it plugged in.": "इसमें कुछ मिनट लग सकते हैं और डिवाइस दो बार फिर से शुरू होगा। प्लग लगा रहने दें।",
  "Erasing did not work": "मिटाना नहीं हो पाया",
@@ -85,5 +86,14 @@
  "Leave the device plugged in. Unplugging it cancels too.": "डिवाइस का प्लग लगा रहने दें। प्लग निकालने से भी यह रद्द हो जाता है।",
  "Erasing in %1": "%1 में मिटेगा",
  "The earlier version is not complete.": "पिछला संस्करण अधूरा है।",
- "The start files could not be changed.": "शुरू करने वाली फ़ाइलें नहीं बदली जा सकीं।"
+ "The start files could not be changed.": "शुरू करने वाली फ़ाइलें नहीं बदली जा सकीं।",
+ "Using the other version in %1": "%1 में दूसरा वर्शन इस्तेमाल होगा",
+ "The disk is full. That can keep the home screen from starting.": "डिस्क भर गई है। इससे होम स्क्रीन शुरू होने में रुकावट आ सकती है।",
+ "Make room": "जगह बनाएँ",
+ "Only what apps can get again is removed. Your files stay": "सिर्फ़ वही हटेगा जो ऐप फिर से ला सकते हैं। आपकी फ़ाइलें रहेंगी",
+ "Making room": "जगह बनाई जा रही है",
+ "There is still too little room": "अब भी जगह बहुत कम है",
+ "What apps can get again is gone now. The rest are your own files.": "ऐप जो फिर से ला सकते हैं, वह हट चुका है। बाकी आपकी अपनी फ़ाइलें हैं।",
+ "The old settings could not be moved. The disk may be full or broken.": "पुरानी सेटिंग हटाकर रखी नहीं जा सकीं। डिस्क शायद भरी हुई या ख़राब है।",
+ "The update server could not be reached, or its answer was not signed by Crumpet OS.": "अपडेट सर्वर तक नहीं पहुँचा जा सका, या उसके जवाब पर Crumpet OS के हस्ताक्षर नहीं थे।"
 }

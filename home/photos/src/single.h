@@ -28,6 +28,13 @@ public:
         call << QVariantMap{{QStringLiteral("activation-token"), qEnvironmentVariable("XDG_ACTIVATION_TOKEN")}};
         return bus.call(call, QDBus::Block, 5000).type() == QDBusMessage::ReplyMessage;
     }
+    /// Before it ends, which can take a moment: one that is started meanwhile runs by itself.
+    void leave()
+    {
+        auto bus = QDBusConnection::sessionBus();
+        bus.unregisterService(name);
+        bus.unregisterObject(path);
+    }
 Q_SIGNALS:
     void asked(const QUrl &file);
 public Q_SLOTS:

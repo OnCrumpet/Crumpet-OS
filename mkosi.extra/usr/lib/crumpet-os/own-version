@@ -172,6 +172,7 @@ if [ "$from" = newest ]; then touch "$own/newest"; fi
 if [ "$from" = newest ] || [ $# -gt 0 ]; then name+=" with your changes"; fi
 sed -i "s/^IMAGE_VERSION=.*/IMAGE_VERSION=$version/; s/^PRETTY_NAME=.*/PRETTY_NAME=\"$name\"/" "$new/usr/lib/os-release"
 # The start file gets a copy of that, where the updater reads it when this version is not running.
+echo "CRUMPET_BASE=$base" >> "$new/usr/lib/os-release"
 if [ "$name" != "Crumpet OS $base" ]; then echo CRUMPET_CHANGED=yes >> "$new/usr/lib/os-release"; fi
 
 # --- The start file: the tested one, told to start this version
@@ -234,9 +235,20 @@ progress $((${PROGRESS_FROM:-0} + (100 - ${PROGRESS_FROM:-0}) / 2))
 umount -R "$new"
 mount -t overlay overlay -o "lowerdir=$work/up:$work/tested" "$new"
 find_spare
+# Emptying the partition takes the version to go back to. So when it is not certain that this one
+# fits, it is made as a file first, if there is room for one. What was added is counted as it is,
+# though it gets smaller.
+most=$(blockdev --getsize64 "$spare")
+if [ $(($(stat -c %s "$tested.root") + $(du -sB1 "$work/up" | cut -f1))) -gt "$most" ] &&
+  [ $(($(stat -fc '%a * %S' /var))) -gt $((most + (1 << 30))) ]; then
+  mkfs.erofs --quiet -zlz4 "$work/image" "$new" 2>&1 || fail "Your version could not be made. Nothing was changed."
+  [ "$(stat -c %s "$work/image")" -le "$most" ] ||
+    unfit "Your version does not fit on the system partition. Try it with fewer packages. Nothing was changed."
+  rm "$work/image"
+fi
 empty_spare
 mkfs.erofs --quiet -zlz4 "$spare" "$new" 2>&1 | tee "$work/log" || {
-  ! grep -qE "No space left|beyond the end of" "$work/log" || unfit "Your version does not fit on the system partition. Try it with fewer packages."
+  ! grep -qE "No space left|beyond the end of" "$work/log" || unfit "Your version does not fit on the system partition, and the version before was removed for it. Try it with fewer packages."
   fail "Your version could not be written to the system partition."
 }
 start_spare "$version" "$work/start/new.efi"

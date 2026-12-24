@@ -2,6 +2,7 @@
 #include "decide.h"
 #include <QDBusConnection>
 #include <QFile>
+#include <QFileInfo>
 #include <QJSEngine>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -14,6 +15,13 @@ using namespace Qt::StringLiterals;
 static QString place()
 {
     return qEnvironmentVariable("CRUMPET_FAMILY_SOCKET", u"/run/crumpet-os-family"_s);
+}
+
+/// Not only whether the socket is there: systemd takes it away when the service cannot start, and
+/// then whoever has the device may be a child.
+static bool kept()
+{
+    return QFile::exists(place()) || QFileInfo(u"/etc/systemd/system/sockets.target.wants/crumpet-os-family.socket"_s).isSymLink();
 }
 
 static QByteArray asLine(const QVariantMap &request)
@@ -30,13 +38,14 @@ static QString inTheirWords(const QString &why)
         {u"This needs the PIN."_s, Family::tr("This needs the PIN.")},
         {u"That is not the PIN."_s, Family::tr("That is not the PIN.")},
         {u"There is no room for more children."_s, Family::tr("There is no room for more children.")},
+        {u"This could not be kept. The storage may be full."_s, Family::tr("This could not be kept. The storage may be full.")},
     };
     return known.value(why, why);
 }
 
 Family::Family(QObject *parent)
     : QObject(parent)
-    , m_works(QFile::exists(place()))
+    , m_works(kept())
     , m_canPin(!QStandardPaths::findExecutable(u"crumpet-os-protect"_s).isEmpty())
 {
     if (!m_works)

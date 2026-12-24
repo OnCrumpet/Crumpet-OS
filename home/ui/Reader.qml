@@ -35,7 +35,7 @@ QtObject {
     onNowChanged: soon.restart()
     onOnChanged: {
         before = { around: [], what: [], state: [] }
-        notes = []; note = null; talking = false
+        notes = []; note = null; told = {}; talking = false
         soon.restart()
     }
 
@@ -54,17 +54,26 @@ QtObject {
     /// nothing else is said, and is said again if a press cut it off. With an `id` it can change:
     /// how far something is, is not news each time.
     function tell(texts, id) {
-        const what = { id: id, title: texts[0], text: join(texts.filter(text => text)) }
-        if (!on || !what.text) return
-        const same = one => id && one && one.id === id && one.title === what.title
-        if (same(told)) return
-        told = what
-        notes = [...notes.filter(one => !same(one)), what].slice(-5)
+        const text = join(texts.filter(text => text))
+        if (!on || !text) return
+        const what = { id: id, text: text }
+        // With only the numbers changed it says how far it is, and need not say so all the time.
+        const plain = text.replace(/[0-9\u0660-\u0669\u0966-\u096f]+/g, ""), last = id ? told[id] : null
+        if (last && last.plain === plain && Date.now() - last.at < quiet) {
+            notes = notes.map(one => one.id === id ? what : one)
+            // Should a press cut it off, the newer one is said.
+            if (note && note.id === id) note = what
+            return
+        }
+        if (id) told[id] = { plain: plain, at: Date.now() }
+        notes = [...notes.filter(one => !id || one.id !== id), what].slice(-5)
         more()
     }
     property var notes: []
     property var note: null
-    property var told: null
+    property int quiet: 60000
+    /// What was said of each, without its numbers, and when.
+    property var told: ({})
     property bool talking: false
     onBusyChanged: more()
     function more() {
@@ -89,7 +98,8 @@ QtObject {
             const said = reader.news(reader.before, reader.now)
             reader.before = reader.now
             if (!said.length || !reader.on) return reader.more()
-            if (reader.note) reader.notes = [reader.note, ...reader.notes]
+            // Not when there is something newer of it.
+            if (reader.note && !(reader.note.id && reader.notes.some(one => one.id === reader.note.id))) reader.notes = [reader.note, ...reader.notes]
             reader.note = null
             reader.talking = true
             if (reader.first) said.unshift(reader.first)

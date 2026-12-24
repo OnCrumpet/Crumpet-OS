@@ -103,7 +103,7 @@ int main(int argc, char **argv)
         const bool grown = family.who() == "grown"_L1;
         apps.hold(!grown, child.value(u"apps"_s).toStringList());
         // While nobody has said who they are, what the grown-ups left open stays open, covered.
-        windows.hold(!child.isEmpty(), child.value(u"apps"_s).toStringList());
+        windows.hold(family.who(), !child.isEmpty(), child.value(u"apps"_s).toStringList());
     };
     QObject::connect(&family, &Family::changed, &apps, hold);
     hold();

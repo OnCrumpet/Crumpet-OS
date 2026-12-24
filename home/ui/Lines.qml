@@ -61,7 +61,7 @@ ListView {
         return false
     }
     /// Held, it would go through a whole list of songs.
-    function sideways(line, by, held) { if (line.kind !== "media" || !held) line.change(by) }
+    function changeLine(line, by, held) { if (line.kind !== "media" || !held) line.change(by) }
     // The list is made anew whenever something in it changes. The remote stays on the same line,
     // also when that line has moved, or in the same place when the line is gone. A new model
     // starts at its top, so the line is put back where the person was looking.
@@ -83,7 +83,7 @@ ListView {
         const line = list[currentIndex]
         if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) event.accepted = step(event.key === Qt.Key_Down ? 1 : -1)
         else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && line && (line.kind === "slider" || line.kind === "media")) {
-            sideways(line, event.key === Qt.Key_Right ? 1 : -1, event.isAutoRepeat)
+            changeLine(line, event.key === Qt.Key_Right ? 1 : -1, event.isAutoRepeat)
             event.accepted = true
         } else if (press.isOk(event.key) && line && stops(line)) {
             event.accepted = true

@@ -10,3 +10,5 @@ OnFailure=sddm.service
 Type=exec
 ExecStartPre=-loginctl terminate-user crumpet
 ExecStart=/usr/lib/crumpet-os/repair no-home
+# If it was killed, nobody could sign in any more.
+ExecStopPost=-systemctl unmask --quiet --runtime user@.service

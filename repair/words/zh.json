@@ -61,6 +61,7 @@
  "Your files, apps and settings are gone after this": "您的文件、应用和设置都会消失",
  "Erase everything?": "要清除全部内容吗？",
  "All files, apps, accounts and settings on this device are erased. This cannot be undone.": "这台设备上的所有文件、应用、帐户和设置都会被清除。此操作无法撤消。",
+ "This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files.": "这块磁盘无法自行清空。在被其他数据覆盖之前，有人仍可能用专门的工具找到旧文件。",
  "Erasing everything": "正在清除全部内容",
  "This can take a few minutes, and the device restarts twice. Leave it plugged in.": "可能需要几分钟，设备会重新启动两次。请不要拔掉电源。",
  "Erasing did not work": "清除没有成功",
@@ -85,5 +86,14 @@
  "Leave the device plugged in. Unplugging it cancels too.": "请不要拔掉电源。拔掉电源也会取消。",
  "Erasing in %1": "%1后清除",
  "The earlier version is not complete.": "上一个版本不完整。",
- "The start files could not be changed.": "无法更改启动文件。"
+ "The start files could not be changed.": "无法更改启动文件。",
+ "Using the other version in %1": "%1后使用另一个版本",
+ "The disk is full. That can keep the home screen from starting.": "磁盘已满，主屏幕可能因此无法启动。",
+ "Make room": "腾出空间",
+ "Only what apps can get again is removed. Your files stay": "只清除应用可以重新获取的内容。你的文件会保留",
+ "Making room": "正在腾出空间",
+ "There is still too little room": "空间仍然太少",
+ "What apps can get again is gone now. The rest are your own files.": "应用可以重新获取的内容已清除，剩下的是你自己的文件。",
+ "The old settings could not be moved. The disk may be full or broken.": "无法移动旧设置。磁盘可能已满或已损坏。",
+ "The update server could not be reached, or its answer was not signed by Crumpet OS.": "无法连接更新服务器，或其回复没有 Crumpet OS 的签名。"
 }

@@ -33,7 +33,7 @@ no_pin() {
   grep -qsx ask /var/lib/crumpet-os/protection/mode &&
     echo "Nothing was changed: this needs the PIN, from someone at the device."
 }
-busy() { [ -n "$(systemctl list-units --plain --no-legend --state=activating crumpet-os-install.service 'crumpet-os-change@*.service')" ]; }
+busy() { [ -n "$(systemctl list-units --plain --no-legend --state=activating crumpet-os-install.service crumpet-os-reset.service 'crumpet-os-change@*.service')" ]; }
 # work UNIT: starts it, and prints how far it is until it is done.
 work() {
   ! busy || { echo "The system is already being changed." >&2; exit 1; }
@@ -51,7 +51,8 @@ show() {
   start crumpet-os-status.service || fail
   local busy=false; busy && busy=true
   jq -c --argjson busy $busy "$@" --rawfile seen <(cat "$seen" 2>/dev/null) \
-    'if .news and (.news.id | IN($seen | splits("\n"))) then .news = null end | . + {busy: $busy} + ($ARGS.named | del(.seen))' "$run/status"
+    'def unread: if . and (.id | IN($seen | splits("\n"))) then null end;
+    .news = ((.news | unread) // (.news_after | unread)) | del(.news_after) | . + {busy: $busy} + ($ARGS.named | del(.seen))' "$run/status"
 }
 
 case "${1:-} ${2:-}" in

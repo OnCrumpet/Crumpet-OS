@@ -38,7 +38,9 @@ def connect(name):
     s = socket.socket(socket.AF_UNIX)
     s.settimeout(35)
     s.connect(at(name))
-    return s.makefile("rw")
+    f = s.makefile("rw")
+    f.patience = s.settimeout
+    return f
 
 
 def ask(f, command, arguments=None):
@@ -89,8 +91,26 @@ def start(size):
     ])
 
 
+def someone_inside():
+    """What is asked before the machine has started is lost, so this asks until there is an answer."""
+    for patience in (3, 3, 3, 5, 10, 15):
+        mine = int.from_bytes(os.urandom(4), "big")
+        f = connect("qga.sock")
+        f.patience(patience)
+        try:
+            f.write(json.dumps({"execute": "guest-sync", "arguments": {"id": mine}}) + "\n")
+            f.flush()
+            while json.loads(f.readline()).get("return") != mine:
+                pass  # It is for somebody who gave up waiting.
+            f.patience(35)
+            return f
+        except (TimeoutError, ValueError):
+            pass  # Also a line that was cut off.
+    sys.exit("Nobody answers inside.")
+
+
 def run_inside(command):
-    f = connect("qga.sock")
+    f = someone_inside()
     pid = ask(f, "guest-exec", {"path": "/bin/bash", "arg": ["-c", command], "capture-output": True})["pid"]
     while not (status := ask(f, "guest-exec-status", {"pid": pid}))["exited"]:
         time.sleep(0.4)

@@ -74,6 +74,8 @@ Q_SIGNALS:
     void localeSaved(const QString &locale);
     void isProtected();
     void couldNot(const QString &why);
+    /// Instead of isProtected.
+    void couldNotProtect(const QString &why);
 
 private:
     void ask(QDBusMessage call);
