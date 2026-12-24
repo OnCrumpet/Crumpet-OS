@@ -248,7 +248,7 @@ void Server::answer(QTcpSocket *socket, const QByteArray &state, const QByteArra
 void Server::visited()
 {
     while (QWebSocket *socket = m_talk.nextPendingConnection()) {
-        auto *visit = new Visit(socket, m_code, QString::fromUtf8(socket->request().rawHeader("User-Agent")), m_viewer, m_phones, m_hands, this);
+        auto *visit = new Visit(socket, m_code, QString::fromUtf8(socket->request().rawHeader("User-Agent")), m_viewer, m_opens, m_phones, m_hands, this);
         m_visits << visit;
         connect(visit, &Visit::ended, this, [this, visit] {
             m_visits.removeOne(visit);
@@ -267,5 +267,6 @@ void Server::visited()
         });
         connect(visit, &Visit::brought, this, &Server::brought);
         connect(visit, &Visit::show, this, &Server::show);
+        connect(visit, &Visit::open, this, &Server::open);
     }
 }

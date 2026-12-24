@@ -15,7 +15,7 @@
 
 using namespace Qt::StringLiterals;
 
-Visit::Visit(QWebSocket *socket, const QString &code, const QString &agent, const QString &viewer, Phones *phones, Hands *hands, QObject *parent)
+Visit::Visit(QWebSocket *socket, const QString &code, const QString &agent, const QString &viewer, bool opens, Phones *phones, Hands *hands, QObject *parent)
     : QObject(parent)
     , m_socket(socket)
     , m_phones(phones)
@@ -23,6 +23,7 @@ Visit::Visit(QWebSocket *socket, const QString &code, const QString &agent, cons
     , m_code(code)
     , m_agent(agent)
     , m_viewer(viewer)
+    , m_opens(opens)
 {
     socket->setParent(this);
     // Only a file needs more than a line of text.
@@ -141,7 +142,7 @@ void Visit::sealed(const QByteArray &bytes)
 
 void Visit::welcome(const QByteArray &first)
 {
-    QJsonObject answer{{u"t"_s, u"in"_s}, {u"tv"_s, QSysInfo::machineHostName()}, {u"visit"_s, m_id}, {u"part"_s, partSize}, {u"steers"_s, m_hands->able()}};
+    QJsonObject answer{{u"t"_s, u"in"_s}, {u"tv"_s, QSysInfo::machineHostName()}, {u"visit"_s, m_id}, {u"part"_s, partSize}, {u"steers"_s, m_hands->able()}, {u"opens"_s, m_opens}};
     const QJsonObject said = QJsonDocument::fromJson(first).object();
     const QString before = said[u"before"].toString();
     if (m_asked == "code"_L1) {
@@ -296,6 +297,16 @@ void Visit::take(const QByteArray &plain)
         const int which = said[u"which"].toInt(-1);
         if (which >= 0 && which < m_kept.size())
             Q_EMIT show(m_kept[which]);
+    } else if (what == "open"_L1) {
+        // Each starts a program, so not as fast as a phone can ask.
+        if (!m_opens || !m_nextOpen.hasExpired())
+            return;
+        const QString link = decide::webLink(said[u"link"].toString());
+        if (!link.isEmpty()) {
+            m_nextOpen.setRemainingTime(1000);
+            Q_EMIT open(link);
+        }
+        say({{u"t"_s, u"opened"_s}, {u"ok"_s, !link.isEmpty()}});
     } else if (what == "stop"_L1) {
         ++m_turn;
         m_waits.stop();

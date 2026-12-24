@@ -7,7 +7,9 @@
 #include "../src/seal.h"
 #include "../src/server.h"
 #include "../src/visit.h"
+#include <QElapsedTimer>
 #include <QJsonDocument>
+#include <QPointer>
 #include <QJsonObject>
 #include <QScopeGuard>
 #include <QSemaphore>
@@ -129,7 +131,9 @@ private Q_SLOTS:
     void nothingListensUntilThereIsAReason()
     {
         QVERIFY(m_server->address().isEmpty());
+        QVERIFY(!m_server->isOffline()); // Not known yet, so nobody is told to look for the cable.
         m_server->setShowing(true);
+        QVERIFY(!m_server->isOffline());
         QVERIFY(!m_server->address().isEmpty() && !m_server->link().isEmpty());
         m_server->setShowing(false);
         QVERIFY(m_server->address().isEmpty() && m_server->link().isEmpty());
@@ -465,6 +469,51 @@ private Q_SLOTS:
         QTRY_COMPARE(socket.state(), QAbstractSocket::UnconnectedState);
     }
 
+    void whoeverDoesNotListenIsLetGo_data()
+    {
+        QTest::addColumn<bool>("in");
+        QTest::newRow("a stranger") << false;
+        QTest::newRow("a phone that is in") << true;
+    }
+    void whoeverDoesNotListenIsLetGo()
+    {
+        QFETCH(bool, in);
+        m_server->setShowing(true);
+        const QString address = m_server->address();
+        std::unique_ptr<Handset> phone;
+        QTcpSocket raw;
+        if (in) {
+            phone = std::make_unique<Handset>(address, u"code"_s, secret());
+            QTRY_VERIFY(phone->isIn());
+        } else {
+            raw.connectToHost(address.section(u':', 0, 0), address.section(u':', 1).toUShort());
+            raw.write("GET /talk HTTP/1.1\r\nHost: " + address.toLatin1() + "\r\nOrigin: http://" + address.toLatin1()
+                + "\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: MDEyMzQ1Njc4OWFiY2RlZg==\r\n\r\n");
+        }
+        QTRY_VERIFY(m_server->findChild<QWebSocket *>());
+        QPointer<QWebSocket> there = m_server->findChild<QWebSocket *>();
+        // Any answer that is written and not taken: the timer looks at nothing else.
+        qint64 most = 0;
+        QTcpSocket *line = in ? phone->socket.findChild<QTcpSocket *>() : &raw;
+        QVERIFY(line);
+        line->setReadBufferSize(1);
+        const QByteArray one = QByteArray::fromHex("89fd00000000") + QByteArray(125, 'x');
+        QByteArray many;
+        for (int i = 0; i < 8000; ++i)
+            many += one;
+        QElapsedTimer time;
+        time.start();
+        while (there && time.elapsed() < 6000) {
+            if (line->bytesToWrite() < 4 * many.size() && line->state() == QAbstractSocket::ConnectedState)
+                line->write(many);
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
+            if (there)
+                most = std::max(most, there->bytesToWrite());
+        }
+        qInfo("%lld bytes waited at the most, gone after %lld ms", most, time.elapsed());
+        QVERIFY(!there && most < 200'000'000);
+    }
+
     void onlyWhatThePhoneSentIsShown()
     {
         const Phone iphone = m_phones->add(u"iPhone"_s);
@@ -482,6 +531,41 @@ private Q_SLOTS:
             phone.say({{u"t"_s, u"show"_s}, {u"which"_s, which}});
         QTRY_COMPARE(show.size(), 1);
         QVERIFY(show.first().first().toString().endsWith(u"/From phones/a.jpg"_s));
+    }
+    void webAddressesAreOpenedForAPairedPhone()
+    {
+        const Phone iphone = m_phones->add(u"iPhone"_s);
+        QSignalSpy open(m_server.get(), &Server::open);
+        const auto ask = [](Handset &phone, const QString &link) {
+            phone.heard.clear();
+            phone.say({{u"t"_s, u"open"_s}, {u"link"_s, link}});
+            phone.say({{u"t"_s, u"there"_s}}); // Its answer comes after that of the first.
+        };
+        {
+            Handset without(m_server->address(), iphone.id, iphone.key);
+            QTRY_VERIFY(without.isIn());
+            QVERIFY(!without.heard.first()[u"opens"].toBool());
+            ask(without, u"https://example.org/"_s);
+            QTRY_COMPARE(without.heard.size(), 1);
+            QCOMPARE(open.size(), 0);
+        }
+        m_server->useBrowser(true);
+        Handset phone(m_server->address(), iphone.id, iphone.key);
+        QTRY_VERIFY(phone.isIn());
+        QVERIFY(phone.heard.first()[u"opens"].toBool());
+        ask(phone, u"file:///etc/passwd"_s);
+        QTRY_COMPARE(phone.heard.size(), 2);
+        QVERIFY(phone.heard.first()[u"t"] == u"opened"_s && !phone.heard.first()[u"ok"].toBool());
+        QCOMPARE(open.size(), 0);
+        ask(phone, u"https://example.org/a?b=c"_s);
+        QTRY_COMPARE(phone.heard.size(), 2);
+        QVERIFY(phone.heard.first()[u"ok"].toBool());
+        QCOMPARE(open.size(), 1);
+        QCOMPARE(open.first().first().toString(), u"https://example.org/a?b=c"_s);
+        // Not one after the other as fast as it can.
+        ask(phone, u"https://example.org/b"_s);
+        QTRY_COMPARE(phone.heard.size(), 1);
+        QCOMPARE(open.size(), 1);
     }
     void whatElseABrowserMayAsk()
     {

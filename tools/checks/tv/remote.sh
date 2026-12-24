@@ -30,8 +30,9 @@ echo '[{"id": "check", "name": "Phone", "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3
 with_session() { person systemctl --user show -p Wants graphical-session.target | tee /dev/stderr | grep -q crumpet-remote.service; }
 check "the session is told to start it" with_session
 person systemctl --user start crumpet-remote.service
-press_back() {
-  ip netns exec phone python3 - "$remote_tv" <<'PY'
+# phone_says WHAT...: as JSON, one after the other
+phone_says() {
+  ip netns exec phone python3 - "$remote_tv" "$@" <<'PY'
 import base64, ctypes, glob, json, os, socket, struct, sys
 sodium = ctypes.CDLL(glob.glob("/usr/lib/libsodium.so.*")[0])
 secret, mine = b"0123456789abcdef" * 2, os.urandom(32)
@@ -77,12 +78,13 @@ sealed = hear()
 said = json.loads(made(len(sealed) - 16, sodium.crypto_secretbox_open_easy, sealed, ctypes.c_ulonglong(len(sealed)), bytes(24), keys[32:]))
 print(said)
 assert said["t"] == "in" and said["steers"]
-for down in True, False:
-    say({"t": "key", "key": "back", "down": down})
+for what in sys.argv[2:]:
+    say(json.loads(what))
 say({"t": "there"})
 hear()
 PY
 }
+press_back() { phone_says '{"t": "key", "key": "back", "down": true}' '{"t": "key", "key": "back", "down": false}'; }
 comes_back() { wait_for 20 press_back || { remote_log crumpet-remote.service; false; }; }
 check "a phone that was paired before gets in" comes_back
 open_remote try-again
@@ -97,6 +99,19 @@ is_closed() {
 }
 back_closes() { press_back && wait_for 4 is_closed; }
 check "the phone presses Back, and the window closes" wait_for 40 back_closes
+# A web address from the phone, on a web server that only the TV can reach.
+remote_web=$(mktemp -d)
+echo "<title>From the phone</title>" > "$remote_web/from-the-phone.html"
+ip netns exec phone python3 -u -m http.server --bind "$remote_phone" --directory "$remote_web" 8080 > "$remote_web.log" 2>&1 &
+remote_server=$!
+wait_for 20 ip netns exec phone curl -sf -o /dev/null "http://$remote_phone:8080/"
+phone_says "{\"t\": \"open\", \"link\": \"http://$remote_phone:8080/from-the-phone.html?a=\$HOME&b=%25n\"}"
+was_opened() { grep -F 'GET /from-the-phone.html?a=$HOME&b=%25n ' "$remote_web.log"; }
+opens_links() { wait_for 60 was_opened || { cat "$remote_web.log"; remote_log crumpet-remote.service; journalctl -b --no-pager _SYSTEMD_USER_SLICE=app.slice | tail -40; false; }; }
+check "a web address from the phone opens in the browser" opens_links
+person systemctl --user stop 'app-io.github.oncrumpet.browser@*'
+kill "$remote_server"
+rm -rf "$remote_web" "$remote_web.log"
 person systemctl --user stop crumpet-remote.service
 rm -rf "${remote_file%/*}"
 ip netns del phone
