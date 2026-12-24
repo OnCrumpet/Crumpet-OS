@@ -367,7 +367,7 @@ void Setup::protect(const QString &page, const QString &mode, const QString &pin
         if (code == 0 && how == QProcess::NormalExit)
             Q_EMIT isProtected();
         else
-            Q_EMIT couldNot(QString::fromUtf8(process->readAllStandardError()).trimmed());
+            Q_EMIT couldNotProtect(QString::fromUtf8(process->readAllStandardError()).trimmed());
         process->deleteLater();
     });
     connect(process, &QProcess::errorOccurred, this, [this, process](QProcess::ProcessError error) {
@@ -375,7 +375,7 @@ void Setup::protect(const QString &page, const QString &mode, const QString &pin
         if (error != QProcess::FailedToStart)
             return;
         m_protecting = false;
-        Q_EMIT couldNot(process->errorString());
+        Q_EMIT couldNotProtect(process->errorString());
         process->deleteLater();
     });
     process->start(protector, about(page, {u"choose"_s, mode}));

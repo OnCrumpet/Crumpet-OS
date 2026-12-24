@@ -63,10 +63,12 @@ Window {
         // What was chosen may be in the long list only.
         const chosen = name === "country" ? setup.country : name === "keyboard" ? setup.keyboard : ""
         if (chosen && !lines.list.some(line => line.id === chosen)) all = true
-        start()
-        turned.restart()
+        turn()
     }
+    /// The list has other lines now, which nobody has read yet.
+    function turn() { start(); turned.restart() }
     property bool answering: false
+    property int unread: 500
     readonly property bool deaf: turned.running || answering
     function protect(mode, pin) { answering = true; setup.protect(page, mode, pin) }
     /// The remote starts on what was chosen before, or else on what most people will want.
@@ -79,6 +81,7 @@ Window {
         lines.forceActiveFocus()
     }
     function back() {
+        if (answering) return
         if (question) question.no()
         else if (all) { all = false; start() }
         else if (page !== "language") go(-1)
@@ -113,13 +116,13 @@ Window {
         if (page === "language") return setup.languages.map(one => ({ id: one.id, label: one.name, run: () => { setup.setLanguage(one.id); window.go(1) } }))
         if (page === "country") {
             const list = setup.countries(all).map(one => ({ id: one.id, label: one.name, run: () => { setup.setCountry(one.id); window.go(1) } }))
-            if (!all) list.push({ label: qsTr("Another country"), kind: "go", run: () => { all = true; window.start() } })
+            if (!all) list.push({ label: qsTr("Another country"), kind: "go", run: () => { all = true; window.turn() } })
             return list
         }
         if (page === "zone") return setup.zones().map(one => ({ id: one.id, likely: one.likely === true, label: one.name, about: (one.others || []).join(", "), says: one.time, run: () => { setup.setZone(one.id); window.go(1) } }))
         if (page === "keyboard") {
             const list = setup.keyboards(all).map(one => ({ id: one.id, label: one.name, run: () => { setup.setKeyboard(one.id); window.go(1) } }))
-            if (!all) list.push({ label: qsTr("Another keyboard"), kind: "go", run: () => { all = true; window.start() } })
+            if (!all) list.push({ label: qsTr("Another keyboard"), kind: "go", run: () => { all = true; window.turn() } })
             return list
         }
         if (page === "network") return networkLines()
@@ -164,14 +167,14 @@ Window {
         list.push({ kind: "says", sign: "nearby", label: qsTr("Looking for more"), about: qsTr("Set the remote, controller or headphones to pair. It is often a button that is held until a light blinks.") })
         return list
     }
-    function pose(what) { question = what; start() }
+    function pose(what) { question = what; turn() }
     /// Twice, as nobody sees what they type.
     function askPin(first) {
         trouble = ""
         keyboard.from = lines
         keyboard.ask({ title: first ? qsTr("The same PIN once more") : qsTr("The new PIN, 4 digits or more"), secret: true, pad: true, least: 4, finish: qsTr("Done"), done: pin => {
             if (!first) window.askPin(pin)
-            else if (first !== pin) window.trouble = qsTr("Those were not the same. Try again.")
+            else if (first !== pin) { window.trouble = qsTr("Those were not the same. Try again."); turned.restart() }
             else protect("ask", pin)
         } })
     }
@@ -213,11 +216,11 @@ Window {
             window.connection = now
         }
     }
-    Connections { target: setup; function onIsProtected() { window.answering = false; window.go(1) } function onCouldNot(why) { window.answering = false; window.trouble = qsTr("This could not be saved: %1").arg(why) } }
+    Connections { target: setup; function onIsProtected() { window.answering = false; window.go(1) } function onCouldNotProtect(why) { window.answering = false; onCouldNot(why) } function onCouldNot(why) { window.trouble = qsTr("This could not be saved: %1").arg(why) } }
     Connections {
         target: bluetooth
         function onAsks(kind, name, code) {
-            if (window.question) { window.question = null; window.start() }
+            if (window.question) window.pose(null)
             if (keyboard.visible && window.page === "devices") keyboard.hide()
             const no = () => { window.pose(null); bluetooth.answer("") }
             const stop = () => { window.pose(null); bluetooth.giveUp() }
@@ -242,7 +245,7 @@ Window {
     Connections { target: device; function onChanged() { laidOut.restart() } }
     // The second of two quick presses would answer a page that nobody has seen. Some pages also take
     // a moment to come, and what is pressed in it arrives when they are there.
-    Timer { id: turned; interval: 500 }
+    Timer { id: turned; interval: window.unread }
     Timer { id: laidOut; interval: 50; onTriggered: lines.positionViewAtIndex(lines.currentIndex, ListView.Contain) }
     Practice {
         id: practice
