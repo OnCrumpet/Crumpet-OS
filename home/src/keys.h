@@ -1,0 +1,43 @@
+// The keys that work whatever app is in front: Home and the volume.
+#pragma once
+#include "decide.h"
+#include <QElapsedTimer>
+#include <QObject>
+#include <QTimer>
+#include <QWindow>
+#include <functional>
+
+class QAction;
+
+class Keys : public QObject
+{
+    Q_OBJECT
+    /// The clock moves over a dark screen. The next key only ends that.
+    Q_PROPERTY(bool resting MEMBER m_resting NOTIFY restingChanged)
+public:
+    explicit Keys(QObject *parent = nullptr);
+    void homeButton(bool down);
+    /// Takes the few keys a remote has from whatever app is in front, or gives them back.
+    Q_INVOKABLE void take(QWindow *menu);
+    void watch(QObject *window) { window->installEventFilter(this); }
+    bool eventFilter(QObject *window, QEvent *event) override;
+Q_SIGNALS:
+    void restingChanged();
+    /// Someone is there.
+    void touched();
+    void home();
+    void menu();
+    void taken(QWindow *menu);
+    void pressed(Qt::Key key, bool down);
+    void volume(int by);
+    void mute();
+
+private:
+    void add(const QString &name, const QString &label, const QList<QKeySequence> &keys, const std::function<void(bool)> &does);
+    void say(decide::HomeButton::Said said);
+    QList<QAction *> m_takes;
+    decide::HomeButton m_button;
+    QElapsedTimer m_clock;
+    QTimer m_still;
+    bool m_resting = false;
+};

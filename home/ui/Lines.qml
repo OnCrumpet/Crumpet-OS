@@ -1,0 +1,155 @@
+// A list to go through with a remote: settings, the quick menu, choices. Each line is
+//   { label, about, sign, icon, kind, value, danger, run, change }
+// kind: "" (run it), "go" (leads on), "switch" and "choice" (value: on or off), "slider"
+// (value: 0 to 100, changed with left and right by change(+-1)), "says" (only tells something),
+// "head" (a heading).
+import QtQuick
+
+ListView {
+    id: view
+    property var list: []
+    property real lineHeight: 84 * Look.u
+    signal back
+    model: list
+    spacing: 8 * Look.u
+    clip: true
+    highlightMoveDuration: Look.smooth
+    highlightMoveVelocity: -1
+    highlightRangeMode: ListView.ApplyRange
+    preferredHighlightBegin: height * 0.2
+    preferredHighlightEnd: height * 0.8
+    property int stay: 0
+    property string stayLabel: ""
+    onStayChanged: stayLabel = list[stay] ? list[stay].label : ""
+
+    function stops(line) { return line && line.kind !== "head" && line.kind !== "says" }
+    function toFirst() {
+        const first = list.findIndex(stops)
+        currentIndex = stay = Math.max(0, first)
+        stayLabel = list[stay] ? list[stay].label : ""
+        positionViewAtBeginning()
+    }
+    function step(by) {
+        for (let i = currentIndex + by; i >= 0 && i < list.length; i += by)
+            if (stops(list[i])) { currentIndex = stay = i; return true }
+        if (by < 0) positionViewAtBeginning()
+        return false
+    }
+    // The list is made anew whenever something in it changes. The remote stays on the same line,
+    // also when that line has moved, or in the same place when the line is gone.
+    onModelChanged: {
+        const same = list[stay] && list[stay].label === stayLabel ? stay : list.findIndex(line => line.label === stayLabel && stops(line))
+        currentIndex = Math.max(0, Math.min(same < 0 ? stay : same, list.length - 1))
+        stay = currentIndex
+        if (list.length && !stops(list[currentIndex])) toFirst()
+    }
+    Press { id: press }
+    Keys.onPressed: event => {
+        const line = list[currentIndex]
+        if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) event.accepted = step(event.key === Qt.Key_Down ? 1 : -1)
+        else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && line && line.kind === "slider") {
+            line.change(event.key === Qt.Key_Right ? 1 : -1)
+            event.accepted = true
+        } else if (press.isOk(event.key) && line && stops(line)) {
+            event.accepted = true
+            if (!event.isAutoRepeat && line.run) line.run()
+        } else if (press.isBack(event.key) && !event.isAutoRepeat) {
+            event.accepted = true
+            back()
+        }
+    }
+    delegate: Item {
+        id: line
+        required property var modelData
+        required property int index
+        readonly property bool chosen: ListView.isCurrentItem && view.activeFocus && view.stops(modelData)
+        readonly property color ink: chosen ? Look.onLight : modelData.danger ? Look.bad : Look.text
+        width: ListView.view.width
+        height: modelData.kind === "head" ? 64 * Look.u : Math.max(view.lineHeight, words.height + 34 * Look.u)
+        Accessible.role: Accessible.ListItem
+        Accessible.name: modelData.label
+        TapHandler { enabled: view.stops(line.modelData); onTapped: { view.currentIndex = view.stay = line.index; view.forceActiveFocus(); if (line.modelData.run) line.modelData.run() } }
+        Rectangle {
+            anchors.fill: parent
+            radius: 16 * Look.u
+            visible: line.modelData.kind !== "head"
+            color: line.chosen ? Look.text : line.modelData.kind === "says" ? "transparent" : "#0fffffff"
+            Behavior on color { ColorAnimation { duration: Look.quick } }
+        }
+        Item {
+            id: mark
+            x: 26 * Look.u
+            width: line.modelData.sign || line.modelData.icon ? 36 * Look.u : 0
+            height: 36 * Look.u
+            anchors.verticalCenter: parent.verticalCenter
+            Sign { visible: !!line.modelData.sign; name: line.modelData.sign || ""; colour: line.ink; size: 36 * Look.u }
+            Image {
+                visible: !!line.modelData.icon
+                anchors.centerIn: parent
+                width: 46 * Look.u; height: width
+                sourceSize: Qt.size(Math.ceil(width), Math.ceil(width))
+                source: line.modelData.icon ? Look.icon(line.modelData.icon) : ""
+            }
+        }
+        Column {
+            id: words
+            anchors {
+                left: mark.right; leftMargin: mark.width ? 24 * Look.u : line.modelData.kind === "head" ? -18 * Look.u : 0
+                right: end.left; rightMargin: 20 * Look.u
+                verticalCenter: parent.verticalCenter; verticalCenterOffset: line.modelData.kind === "head" ? 8 * Look.u : 0
+            }
+            spacing: 4 * Look.u
+            Words {
+                width: parent.width
+                text: line.modelData.label
+                color: line.modelData.kind === "head" ? Look.dim : line.ink
+                font { pixelSize: (line.modelData.kind === "head" ? 24 : 28) * Look.u; weight: line.modelData.kind === "head" ? Font.DemiBold : Font.Medium }
+                wrapMode: line.modelData.kind === "says" ? Text.Wrap : Text.NoWrap
+            }
+            Words {
+                width: parent.width
+                visible: text !== ""
+                text: line.modelData.about || ""
+                color: line.chosen ? "#474e5e" : Look.dim
+                font.pixelSize: 22 * Look.u
+                wrapMode: Text.Wrap
+                maximumLineCount: 4
+            }
+        }
+        Row {
+            id: end
+            anchors { right: parent.right; rightMargin: 26 * Look.u; verticalCenter: parent.verticalCenter }
+            spacing: 18 * Look.u
+            Rectangle { // on and off
+                visible: line.modelData.kind === "switch"
+                width: 68 * Look.u; height: 38 * Look.u; radius: height / 2
+                color: line.modelData.value ? Look.deepAccent : line.chosen ? "#9aa1b0" : "#454c5c"
+                Rectangle {
+                    width: 30 * Look.u; height: width; radius: width / 2; color: "white"
+                    y: 4 * Look.u
+                    x: line.modelData.value ? parent.width - width - 4 * Look.u : 4 * Look.u
+                }
+            }
+            Rectangle { // how much
+                visible: line.modelData.kind === "slider"
+                anchors.verticalCenter: parent.verticalCenter
+                width: 220 * Look.u; height: 12 * Look.u; radius: height / 2
+                color: line.chosen ? "#c4c9d4" : "#454c5c"
+                Rectangle {
+                    width: Math.max(parent.height, parent.width * (line.modelData.value || 0) / 100)
+                    height: parent.height; radius: height / 2; color: Look.deepAccent
+                    Behavior on width { NumberAnimation { duration: Look.quick } }
+                }
+            }
+            Words {
+                visible: text !== ""
+                text: line.modelData.kind === "slider" ? (line.modelData.says || Math.round(line.modelData.value) + "%") : line.modelData.says || ""
+                color: line.chosen ? "#474e5e" : Look.dim
+                font { pixelSize: 24 * Look.u; features: { "tnum": 1 } }
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Sign { visible: line.modelData.kind === "choice" && !!line.modelData.value; name: "check"; colour: line.chosen ? Look.onLight : Look.accent; anchors.verticalCenter: parent.verticalCenter }
+            Sign { visible: line.modelData.kind === "go"; name: "right"; colour: line.chosen ? Look.onLight : Look.dim; size: 28 * Look.u; anchors.verticalCenter: parent.verticalCenter }
+        }
+    }
+}
