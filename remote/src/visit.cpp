@@ -68,6 +68,10 @@ Visit::Visit(QWebSocket *socket, const QString &code, const QString &agent, cons
     m_held.setInterval(700);
     m_held.setObjectName("held"); // for the test
     m_held.setParent(this);
+    m_opened.setParent(this);
+    m_opened.setSingleShot(true);
+    m_opened.setInterval(1000);
+    connect(&m_opened, &QTimer::timeout, this, &Visit::openNext);
     // Room is kept for a file, so nobody may only announce one.
     m_waits.setParent(this);
     m_waits.setObjectName("waits");
@@ -256,6 +260,14 @@ void Visit::announce()
     m_brought = 0;
 }
 
+void Visit::openNext()
+{
+    if (m_link.isEmpty())
+        return;
+    m_opened.start();
+    Q_EMIT open(std::exchange(m_link, {}));
+}
+
 void Visit::take(const QByteArray &plain)
 {
     if (plain.startsWith('\x01')) {
@@ -299,12 +311,13 @@ void Visit::take(const QByteArray &plain)
             Q_EMIT show(m_kept[which]);
     } else if (what == "open"_L1) {
         // Each starts a program, so not as fast as a phone can ask.
-        if (!m_opens || !m_nextOpen.hasExpired())
+        if (!m_opens)
             return;
         const QString link = decide::webLink(said[u"link"].toString());
         if (!link.isEmpty()) {
-            m_nextOpen.setRemainingTime(1000);
-            Q_EMIT open(link);
+            m_link = link;
+            if (!m_opened.isActive())
+                openNext();
         }
         say({{u"t"_s, u"opened"_s}, {u"ok"_s, !link.isEmpty()}});
     } else if (what == "stop"_L1) {

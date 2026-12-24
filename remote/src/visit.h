@@ -3,7 +3,6 @@
 #pragma once
 #include "arrivals.h"
 #include "seal.h"
-#include <QDeadlineTimer>
 #include <QObject>
 #include <QSet>
 #include <QTimer>
@@ -62,6 +61,7 @@ private:
     void refuse(const QString &why);
     /// Tells the people at the TV what came.
     void announce();
+    void openNext();
     void press(const QJsonObject &said);
     void say(const QJsonObject &what);
     void letGo();
@@ -76,7 +76,9 @@ private:
     QString m_place;
     QStringList m_kept;
     const bool m_opens;
-    QDeadlineTimer m_nextOpen{0};
+    /// The web address that has to wait, as another was opened just now.
+    QString m_link;
+    QTimer m_opened;
     QTimer m_patience, m_pulse;
     bool m_alive = true, m_ended = false;
     QSet<int> m_keys, m_buttons;

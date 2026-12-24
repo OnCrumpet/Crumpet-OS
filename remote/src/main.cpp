@@ -74,6 +74,8 @@ static void bringForward(const QString &entry)
             return;
         // Windows, each with what KWin calls it first. None is no fault: a new window comes to the front.
         const auto windows = answer.first().value<QDBusArgument>();
+        if (windows.currentSignature() != "a(sssida{sv})"_L1)
+            return;
         windows.beginArray();
         if (windows.atEnd())
             return;
