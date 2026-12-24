@@ -118,8 +118,10 @@ Window {
     QuickMenu {
         id: menu
         screen: window.screen
+        keysElsewhere: pinPage.open
         onSettings: { windows.goHome(); window.closeAll(); window.showSettings("") }
     }
+    PinPage { id: pinPage; screen: window.screen }
     Notes { id: notes; screen: window.screen; menuOpen: menu.open }
 
     function showHome() { settings.shown = false; home.forceActiveFocus() }
@@ -154,7 +156,8 @@ Window {
     Connections {
         target: keys
         function onHome() {
-            const wasHome = windows.atHome && !menu.open
+            const wasHome = windows.atHome && !menu.open && !pinPage.open
+            pinPage.leave()
             window.closeAll()
             window.showHome()
             apps.arrived()
@@ -162,7 +165,23 @@ Window {
             if (wasHome) home.toStart()
             windows.goHome()
         }
-        function onMenu() { if (menu.open) menu.hide(); else menu.show() }
+        function onMenu() { if (pinPage.open) return; if (menu.open) menu.hide(); else menu.show() }
+    }
+    Connections {
+        target: agent
+        function onAsked(action, message, details, trouble) {
+            const unit = details.unit || ""
+            menu.hide()
+            keys.resting = false
+            pinPage.ask({
+                title: unit === "crumpet-os-reset.service" ? qsTr("Erase this device?") : unit === "crumpet-os-rollback.service" ? qsTr("Go back to the version before?")
+                    : unit.startsWith("crumpet-os-change@") ? qsTr("Change the system?") : message,
+                text: qsTr("This needs the PIN that guards the system."),
+                trouble: trouble, does: pin => agent.answer(pin), leaves: () => agent.cancel()
+            })
+        }
+        function onEnded() { pinPage.over() }
+        function onCouldNot(message) { notes.say({ icon: "dialog-warning", title: qsTr("That needs a password, which this device does not have"), text: message }) }
     }
     Connections { target: windows; function onCameHome() { idle.restart() } }
     Connections { target: apps; function onCouldNotStart(name, why) { notes.say({ icon: "dialog-warning", title: qsTr("%1 did not open").arg(name), text: why }) } }

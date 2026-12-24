@@ -50,6 +50,15 @@ Settings > Bluetooth finds remotes, controllers, headphones and keyboards, and p
 code where they ask for one. Only the device that was chosen there can pair. Turning Bluetooth off,
 or forgetting the remote in use, asks first, since it can leave a TV without anything to steer it.
 
+### The PIN of the system
+
+![The page that asks for the PIN](pictures/pin.jpg)
+
+If a PIN guards the system, this page asks for it: with the arrows and OK, or the number keys of a
+remote. An app under it goes on playing and does not hear the keys. Back leaves everything as it
+is, and so does two minutes without a key. polkit decides what needs the PIN and checks it. This
+program only asks, in place of Plasma's window for passwords, which a remote cannot use.
+
 ## Making it yours
 
 How it looks and what a key does is in `ui/`, in plain files that the device reads when it
@@ -100,6 +109,10 @@ KWin only tells an installed program about other windows, so "Open now" stays em
 - Tried in virtual machines only: no real TV, remote, controller or graphics card. CEC and
   Bluetooth were tried with a simulated TV and simulated devices. The USB adapter was not tried.
 - A keyboard that wants a code typed on it gets half a minute, which is Bluetooth's own limit.
+- The PIN page needs `crumpet-os-protect`, which is not in the image yet. It was tried with a draft of
+  it. The whole question has to be answered within systemd's own limit, 25 seconds, unless that is
+  raised with it.
+- Whoever watches the TV sees which digits are chosen with the arrows.
 - Only in English.
 - The screen goes dark when nobody is there, but is not switched off.
 - No search, and nothing from inside apps on the home screen.

@@ -1,5 +1,6 @@
 // crumpet-home: the home screen of Crumpet OS on a TV. The parts here know the device; how it
 // looks and what a key does is in ui/, in files that people can change.
+#include "agent.h"
 #include "apps.h"
 #include "bluetooth.h"
 #include "device.h"
@@ -56,6 +57,7 @@ int main(int argc, char **argv)
     Bluetooth bluetooth;
     Tv tv;
     Notices notices;
+    Agent agent;
     QObject::connect(&pads, &Pads::homeButton, &keys, &Keys::homeButton);
     QObject::connect(&pads, &Pads::homeButtonGone, &keys, &Keys::homeButtonGone);
     QObject::connect(&keys, &Keys::pressed, &pads, &Pads::send);
@@ -77,6 +79,7 @@ int main(int argc, char **argv)
         const QString files = own ? withOwnFiles(ui, theirs) : ui;
         Pictures::provideTo(engine, files);
         auto *context = engine->rootContext();
+        context->setContextProperty(u"agent"_s, &agent);
         context->setContextProperty(u"apps"_s, &apps);
         context->setContextProperty(u"windows"_s, &windows);
         context->setContextProperty(u"keys"_s, &keys);
