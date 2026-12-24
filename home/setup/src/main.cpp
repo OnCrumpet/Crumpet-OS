@@ -1,9 +1,11 @@
 // crumpet-setup: what a new device asks once, before its home screen or desktop starts for the
 // first time. crumpet-setup.service starts it in a KWin of its own, on every edition.
+#include "../../src/aloud.h"
 #include "../../src/bluetooth.h"
 #include "../../src/network.h"
 #include "../../src/pads.h"
 #include "../../src/pictures.h"
+#include "leaving.h"
 #include "looks.h"
 #include "setup.h"
 #include "things.h"
@@ -13,6 +15,9 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
+#include <QTimer>
+#include <csignal>
+#include <unistd.h>
 
 using namespace Qt::StringLiterals;
 
@@ -34,6 +39,11 @@ int main(int argc, char **argv)
     Bluetooth bluetooth;
     Things things;
     Pads pads;
+    Aloud aloud;
+    const auto speak = [&] { aloud.setLanguage(setup.property("language").toString()); };
+    QObject::connect(&setup, &Setup::changed, &aloud, speak);
+    speak();
+    QObject::connect(&aloud, &Aloud::changed, &looks, [&] { looks.readAloud(aloud.on()); });
     QQmlApplicationEngine engine;
     Pictures::provideTo(&engine, folder + u"/ui"_s);
     engine.rootContext()->setContextProperty(u"setup"_s, &setup);
@@ -41,6 +51,8 @@ int main(int argc, char **argv)
     engine.rootContext()->setContextProperty(u"network"_s, &network);
     engine.rootContext()->setContextProperty(u"bluetooth"_s, &bluetooth);
     engine.rootContext()->setContextProperty(u"things"_s, &things);
+    engine.rootContext()->setContextProperty(u"pads"_s, &pads);
+    engine.rootContext()->setContextProperty(u"aloud"_s, &aloud);
     QObject::connect(&setup, &Setup::spoken, &engine, &QQmlEngine::retranslate);
     engine.load(QUrl::fromLocalFile(folder + u"/setup/Setup.qml"_s));
     if (engine.rootObjects().isEmpty())
@@ -52,5 +64,17 @@ int main(int argc, char **argv)
         if (!shown.open(QIODevice::WriteOnly))
             qWarning() << "Could not say that it is on the screen:" << shown.errorString();
     }, Qt::ConnectionType(Qt::QueuedConnection | Qt::SingleShotConnection));
+    // The last page, for `keep` and `cover` to show until the home screen is there.
+    QObject::connect(&setup, &Setup::finishing, window, [window] {
+        const QString folder = qEnvironmentVariable("RUNTIME_DIRECTORY");
+        if (!folder.isEmpty() && !leaving::save(window->grabWindow(), folder + u"/leaving"_s))
+            qWarning() << "Could not keep the last page in" << folder;
+        // KWin ends first and this with it. The other way round it would draw a black screen between.
+        QFile name(u"/proc/%1/comm"_s.arg(getppid()));
+        if (name.open(QIODevice::ReadOnly) && name.readAll().trimmed() == "kwin_wayland" && kill(getppid(), SIGTERM) == 0)
+            QTimer::singleShot(5000, qApp, &QCoreApplication::quit);
+        else
+            QCoreApplication::quit();
+    });
     return app.exec();
 }

@@ -14,7 +14,7 @@ var crumpet = {
     ],
     asks: function (unit) {
         return unit == "crumpet-os-rollback.service" || unit == "crumpet-os-reset.service" ||
-            unit == "crumpet-os-automatic@off.service" ||
+            unit == "crumpet-os-automatic@off.service" || unit == "crumpet-os-again@changes.service" ||
             /^crumpet-os-change@[^\/]+\.service$/.test(unit);
     },
     // It ends with an error for any other mode, and when none was chosen.

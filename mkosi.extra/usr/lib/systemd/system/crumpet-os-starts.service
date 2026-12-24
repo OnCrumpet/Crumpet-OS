@@ -12,6 +12,8 @@ RemainAfterExit=yes
 ExecCondition=/bin/sh -c '! /usr/lib/crumpet-os/on-trial'
 ExecStart=/usr/lib/crumpet-os/starts begin
 ExecStop=/usr/lib/crumpet-os/starts end
+# When all of it was killed, nobody could sign in any more. Not otherwise: another repair screen may be there.
+ExecStopPost=-/bin/sh -c 'case $$SERVICE_RESULT in success | exec-condition) ;; *) systemctl unmask --quiet --runtime user@.service ;; esac'
 # It may show the repair screen, and then waits for a person.
 TimeoutStartSec=infinity
 

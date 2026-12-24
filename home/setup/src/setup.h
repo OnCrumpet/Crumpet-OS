@@ -24,7 +24,8 @@ private:
 class Setup : public QObject
 {
     Q_OBJECT
-    /// { id, name, title }, the name and the title in that language.
+    /// { id, name, title, help, offer }, all but the first in that language. `help` is for a first remote,
+    /// `offer` and `how` for who cannot see the screen.
     Q_PROPERTY(QVariantList languages MEMBER m_languages CONSTANT)
     Q_PROPERTY(QString language MEMBER m_language NOTIFY changed)
     Q_PROPERTY(QString country MEMBER m_country NOTIFY changed)
@@ -62,8 +63,9 @@ public:
     Q_INVOKABLE bool canProtect(const QString &page) const;
     /// "ask", with the PIN, or "open".
     Q_INVOKABLE void protect(const QString &page, const QString &mode, const QString &pin);
-    /// Notes that it was done, and ends.
+    /// Notes that it was done. What ends the program is in main.cpp.
     Q_INVOKABLE void finish();
+    Q_SIGNAL void finishing();
 Q_SIGNALS:
     void changed();
     /// The texts on the screen have to be made again.
@@ -72,12 +74,15 @@ Q_SIGNALS:
     void localeSaved(const QString &locale);
     void isProtected();
     void couldNot(const QString &why);
+    /// Instead of isProtected.
+    void couldNotProtect(const QString &why);
 
 private:
     void ask(QDBusMessage call);
     void saveLocale();
     /// Whether these are answers of this run, where one leads to the next, or what the device uses.
     bool m_asking = true;
+    bool m_protecting = false;
     QString m_folder, m_keyboard, m_language = QStringLiteral("en"), m_country, m_zone, m_edition;
     QStringList m_moreWords;
     QVariantList m_languages;
