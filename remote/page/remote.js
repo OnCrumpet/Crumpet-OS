@@ -443,7 +443,7 @@
 
   // Shared texts often have words around the address. One inside another address is part of that.
   const linkIn = typed => {
-    const all = typed.trim(), alone = /^(https?:\/\/\S+|([^\s/:?#]+\.[^\s/:?#]+|localhost|\[[\da-f:]+\])(:\d+)?([/?#]\S*)?)$/i.test(all);
+    const all = typed.trim(), alone = /^([^\s/:?#]+\.[^\s/:?#]+|localhost|\[[\da-f:]+\])(:\d+)?([/?#]\S*)?$/i.test(all);
     const found = !alone && all.match(/(https?:\/\/[^\s<>"”»。，、！？）」』】》]+)/i);
     let link = found ? found[1] : all;
     if (found && link !== all) {

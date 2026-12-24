@@ -2,6 +2,7 @@
 // would be pressed is only written down here.
 #include "../src/arrivals.h"
 #include "../src/disk.h"
+#include "../src/family.h"
 #include "../src/hands.h"
 #include "../src/phones.h"
 #include "../src/seal.h"
@@ -117,6 +118,8 @@ private Q_SLOTS:
     void init()
     {
         qputenv("HOME", m_folder.path().toUtf8()); // What arrives must not end up in anyone's own folders.
+        qunsetenv("CRUMPET_FAMILY_SOCKET");
+        familySocket = familyUnit = m_folder.filePath(u"no family"_s); // Whoever has this device does not count.
         QVERIFY(Seal::begin());
         did.clear();
         QFile::remove(m_folder.filePath(u"phones.json"_s));
@@ -557,6 +560,13 @@ private Q_SLOTS:
         Handset phone(m_server->address(), iphone.id, iphone.key);
         QTRY_VERIFY(phone.isIn());
         QVERIFY(phone.heard.first()[u"opens"].toBool());
+        // However slow the machine is, no second goes by until the test says so.
+        const auto timers = m_server->findChildren<QTimer *>(u"opened"_s);
+        QVERIFY(!timers.isEmpty());
+        for (QTimer *one : timers) {
+            QCOMPARE(one->interval(), 1000);
+            one->setInterval(3600 * 1000);
+        }
         ask(phone, u"file:///etc/passwd"_s);
         QTRY_COMPARE(phone.heard.size(), 2);
         QVERIFY(phone.heard.first()[u"t"] == u"opened"_s && !phone.heard.first()[u"ok"].toBool());
@@ -567,17 +577,15 @@ private Q_SLOTS:
         QCOMPARE(open.size(), 1);
         QCOMPARE(open.first().first().toString(), u"https://example.org/a?b=c"_s);
         // Not one after the other as fast as it can: the last one, a little later.
-        const auto timers = m_server->findChildren<QTimer *>(u"opened"_s);
-        const auto running = std::find_if(timers.begin(), timers.end(), [](QTimer *one) { return one->isActive(); });
-        QVERIFY(running != timers.end() && (*running)->interval() == 1000);
-        (*running)->setInterval(3600 * 1000);
         for (const QString &link : {u"https://example.org/b"_s, u"https://example.org/c"_s}) {
             ask(phone, link);
             QTRY_COMPARE(phone.heard.size(), 1); // only the sign of life is answered yet
             QCOMPARE(phone.heard.first()[u"t"].toString(), u"here"_s);
         }
         QCOMPARE(open.size(), 1);
-        (*running)->start(0);
+        for (QTimer *one : timers)
+            if (one->isActive())
+                one->start(0);
         QTRY_COMPARE(open.size(), 2);
         QCOMPARE(open.last().first().toString(), u"https://example.org/c"_s);
     }
@@ -590,6 +598,9 @@ private Q_SLOTS:
         QTest::newRow("nobody yet") << QByteArray("{\"who\": null}\n") << false;
         QTest::newRow("nonsense") << QByteArray("?\n") << false;
         QTest::newRow("it hangs up") << QByteArray() << false;
+        QTest::newRow("in two parts") << QByteArray("{\"who\": |\"grown\"}\n") << true;
+        QTest::newRow("silence") << QByteArray("silence") << false;
+        QTest::newRow("it does not run") << QByteArray("gone") << false;
     }
     void nothingIsOpenedWhileAChildHasTheTv()
     {
@@ -600,10 +611,30 @@ private Q_SLOTS:
         QVERIFY(family.listen(folder.filePath(u"family"_s)));
         connect(&family, &QLocalServer::newConnection, this, [&] {
             QLocalSocket *asks = family.nextPendingConnection();
-            connect(asks, &QLocalSocket::readyRead, asks, [asks, answer] { asks->write(answer); asks->disconnectFromServer(); });
+            connect(asks, &QLocalSocket::readyRead, asks, [asks, answer] {
+                if (answer == "silence")
+                    return;
+                const QList<QByteArray> parts = answer.split('|');
+                asks->write(parts.first());
+                asks->flush();
+                QTimer::singleShot(parts.size() > 1 ? 100 : 0, asks, [asks, parts] {
+                    if (parts.size() > 1)
+                        asks->write(parts.last());
+                    asks->disconnectFromServer();
+                });
+            });
         });
-        qputenv("CRUMPET_FAMILY_SOCKET", family.fullServerName().toUtf8());
-        const auto after = qScopeGuard([] { qunsetenv("CRUMPET_FAMILY_SOCKET"); });
+        const auto after = qScopeGuard([socket = familySocket, unit = familyUnit, patience = familyPatience] {
+            familySocket = socket;
+            familyUnit = unit;
+            familyPatience = patience;
+        });
+        familyUnit = folder.path(); // there
+        familySocket = family.fullServerName();
+        if (answer == "gone")
+            family.close();
+        if (answer == "silence")
+            familyPatience = 200;
         QSignalSpy open(m_server.get(), &Server::open), show(m_server.get(), &Server::show);
         m_server->useBrowser(true);
         m_server->useViewer(u"/usr/bin/true"_s);
