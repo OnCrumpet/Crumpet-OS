@@ -41,6 +41,10 @@ make() { # PARTITION
   sfdisk --no-reread --no-tell-kernel --quiet --part-label "$disk" "$(cat "/sys/class/block/${1##*/}/partition")" $name && sync
 }
 
+close() {
+  ! mountpoint -q /run/crumpet-os/new || umount /run/crumpet-os/new
+  [ ! -e /dev/mapper/$name ] || cryptsetup close $name
+}
 open_with() { printf %s $lock | cryptsetup open --key-file - "$@" $name; }
 unlock() { # PARTITION
   local slot header=/run/crumpet-os/header
@@ -48,11 +52,12 @@ unlock() { # PARTITION
   # At a spot that the disk cannot read, cryptsetup gives up instead of trying the other copy.
   log "Trying each copy of the key."
   for slot in 0 1; do open_with --key-slot $slot "$1" && return; done
-  # What describes the keys is there twice as well, 16 KB apart. It only uses the second one when it can
-  # at least read the first, so it gets a file without that.
-  log "Trying the second copy of what comes before the keys."
+  # What describes the keys is there twice as well, 16 KB apart. A spot that cannot be read in either of
+  # them stops it too, while a wrong one does not. So it gets a file with nothing in place of such spots.
+  # The keys end within the first megabyte.
+  log "Trying with a copy of what comes before the files."
   mkdir -p "${header%/*}"
-  { head -c 16K /dev/zero; dd if="$1" bs=4K skip=4 count=4092 iflag=direct conv=noerror,sync status=none; } > $header
+  dd if="$1" of=$header bs=4K count=256 iflag=direct conv=noerror,sync status=none; truncate -s 16M $header
   for slot in 0 1; do open_with --key-slot $slot --header $header "$1" && break; done
   local ok=$?; rm $header; return $ok
 }
@@ -69,14 +74,13 @@ destroy() { # PARTITION
 
 case ${1:-} in
   open)
-    [ ! -e /dev/mapper/$name ] || exit 0
     new=$(find_it crumpet-new)
     if [ -b "$new" ]; then
+      close # What was left half made, if this was stopped before.
       make "$new" && exit
-      ! mountpoint -q /run/crumpet-os/new || umount /run/crumpet-os/new
-      [ ! -e /dev/mapper/$name ] || cryptsetup close $name
-      exit 1
+      close; exit 1
     fi
+    [ ! -e /dev/mapper/$name ] || exit 0
     old=$(find_it $name)
     [ -b "$old" ] || { log "There is no partition for files."; exit 1; }
     unlock "$old" ;;

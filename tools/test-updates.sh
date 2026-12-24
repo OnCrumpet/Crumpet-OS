@@ -126,11 +126,13 @@ unplug() { timeout "${2:-10}" "$top/tools/vm.py" sh "${1:-:}; echo b > /proc/sys
 restarted() { # BOOT TRIES: waits until the device runs, and not as BOOT any more.
   for _ in $(seq "$2"); do
     # What is asked while nothing runs is lost. Waiting for its answer would take longer than the start.
+    [ -n "$1" ] || break # Any start would do then, also the one before.
     sleep 2; [[ $(timeout 5 "$top/tools/vm.py" sh "cat /proc/sys/kernel/random/boot_id" 2>/dev/null) =~ ^[0-9a-f-]{36}$ && ${BASH_REMATCH[0]} != "$1" ]] && return
   done
+  bad "it did not restart${1:+ in time}"; exit 1 # What comes after it could pass without that.
 }
 # Nobody is left to answer here either. sh() would wait for that until long after the next start.
-restart() { local before; before=$(boot); timeout 5 "$top/tools/vm.py" sh "systemctl reboot" 2>/dev/null; restarted "$before" 60; }
+restart() { local before; before=$(boot); timeout 5 "$top/tools/vm.py" sh "systemctl reboot" 2>/dev/null; restarted "$before" 200; }
 installed() { [ "$(install)" = success ] && ok "version $1 installed" || bad "version $1 did not install"; is waiting "$1"; }
 
 t_update() {

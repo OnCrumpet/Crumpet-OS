@@ -1,12 +1,14 @@
 #!/bin/bash
 # test-data.sh
 # Checks how the encrypted partition is made, opened and erased, in seconds and without a virtual machine.
-# The script is the real one, and so are the disk's partitions, in files. What encrypts and mounts is made up.
+# The script is the real one, and so are the disk's partitions, in files. What encrypts and mounts is made up,
+# but for the part about bad spots: there the real cryptsetup makes the keys and tries them.
 set -uo pipefail
 top=$(dirname "$(dirname "$(readlink -f "$0")")")
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 export WORK=$work; mkdir "$work"/{bin,mapper,run,sys}
 sfdisk=$(PATH=$PATH:/usr/sbin command -v sfdisk) dd=$(command -v dd)
+crypt=$(PATH=$PATH:/usr/sbin command -v cryptsetup) || { echo "cryptsetup is missing."; exit 1; }
 stub() { cat > "$work/bin/$1"; chmod +x "$work/bin/$1"; }
 # What is named in "cut" ends the script there, like a plug that is pulled. What is in "fails" only fails.
 says=$'#!/bin/bash
@@ -15,10 +17,26 @@ is_in() { [ -e "$WORK/$1" ] && while IFS= read -r what; do [[ $line != *$what* ]
 ! is_in cut || { kill -9 $PPID; exit 9; }
 ! is_in fails || exit 1
 '
-stub cryptsetup <<< "$says"'case $1 in open) touch "$WORK/mapper/crumpet-data" ;; close) rm "$WORK/mapper/crumpet-data" ;; esac'
+stub cryptsetup <<< "$says crypt=$crypt"'
+if [ -e "$WORK/real" ]; then
+  # On the disk itself it gives up at a bad spot. Opening is only tried, as nothing is mounted here.
+  [[ $1 != open || ! -s $WORK/bad || $line == *" --header "* ]] || exit 1
+  args=(); for arg; do case $arg in crumpet-data | --allow-discards | --persistent) ;; *) args+=("$arg") ;; esac; done
+  [ $1 != open ] || args+=(--test-passphrase)
+  "$crypt" "${args[@]}" || exit
+fi
+case $1 in open) touch "$WORK/mapper/crumpet-data" ;; close) rm "$WORK/mapper/crumpet-data" ;; esac'
 for one in mkfs.btrfs mount umount btrfs; do stub $one <<< "$says"; done
 stub sfdisk <<< "$says exec $sfdisk \"\$@\""
-stub dd <<< "$says exec $dd \"\$@\""
+# Spots in "bad", in pieces of 4 KB, cannot be read. It stops there, or goes on with nothing in their place.
+stub dd <<< "$says dd=$dd"'
+[[ -s $WORK/bad && $line == *" if=$WORK/disk2 "* ]] || exec "$dd" "$@"
+cp "$WORK/disk2" "$WORK/seen"
+while read -r at; do
+  if [[ $line == *" conv=noerror,sync "* ]]; then "$dd" if=/dev/zero of="$WORK/seen" bs=4K seek="$at" count=1 conv=notrunc status=none
+  else truncate -s $((at * 4096)) "$WORK/seen"; fi
+done < "$WORK/bad"
+"$dd" "${@/#if=*/if=$WORK/seen}"; exit 1'
 stub mountpoint <<< $'#!/bin/bash\nexit 1'
 stub findmnt <<< $'#!/bin/bash\necho "$WORK/disk1"'
 stub lsblk <<< $'#!/bin/bash\necho disk'
@@ -51,14 +69,25 @@ done
 start; data open; is "a finished one is only opened" "$? $(did luksFormat) $(did mkfs) $(did "cryptsetup open")" "0 0 0 1"
 start; echo "cryptsetup open" > "$work/fails"; data open; is "a damaged one is never made again" "$? $(did luksFormat) $(did mkfs) $(label)" "1 0 0 crumpet-data"
 start; printf '%s\n' "--key-file - $work" "--key-slot 0" > "$work/fails"; data open; is "it goes on to the second copy of the key" "$? $(did "--header")" "0 0"
-start; printf '%s\n' "--key-file - $work" "--key-slot 0 $work" "--key-slot 1 $work" > "$work/fails"; data open
-is "  and to the second copy of what describes it" "$? $(did "--key-slot 0 --header") $(ls "$work/run/header" 2>/dev/null)" "0 1 "
+disk crumpet-new; touch "$work/mapper/crumpet-data"; data open; is "one that was stopped half made is closed and made again" "$? $(did "cryptsetup close") $(did luksFormat) $(label)" "0 1 1 crumpet-data"
+
+touch "$work/real"; disk crumpet-new; data open; is "the real cryptsetup makes one" "$? $("$crypt" luksDump "$work/disk2" | grep -c ': luks2$')" "0 2"
+is "  whose disk may know what is empty, also later" "$(did "open --allow-discards --persistent")" 1
+start; data open; is "  and it opens" "$? $(did "--key-slot")" "0 0"
+# Both copies of what describes the keys, at 0 and 16 KB, and the two keys, from 32 KB and from 284 KB on.
+for bad in 0 1 4 5 8 9 70 71 72 "0 9" "4 72" "0 71"; do
+  tr ' ' '\n' <<< "$bad" > "$work/bad"; start; data open
+  is "with a bad spot at $bad it still opens" "$? $(did "--header") $(ls "$work/run/header" 2>/dev/null)" "0 $([[ " $bad " =~ \ (8|9|70)\  ]] && echo 2 || echo 1) "
+done
+printf '%s\n' 0 4 > "$work/bad"; start; data open; is "without any description it does not, and is left alone" "$? $(did luksFormat) $(label)" "1 0 crumpet-data"
+rm "$work"/{bad,real}
 disk crumpet-new; data open; is "with AES" "$(did aes-xts) $(did adiantum)" "1 0"
 aes ""; disk crumpet-new; data open; is "without AES" "$(did aes-xts) $(did adiantum)" "0 1"
 
 for name in crumpet-data crumpet-new; do
   disk $name; is "there is something to erase" "$(head -c 16M "$work/disk2" | tr -d x | wc -c)" 0
   data forget; is "  nothing is left of the key in $name" "$(head -c 16M "$work/disk2" | tr -d '\0' | wc -c)" 0
+  is "  and that is written before it goes on" "$(did "conv=fsync")" 1
   is "  and nothing else is touched" "$(cat "$work"/disk[13] <(tail -c +$((16 * 1048576 + 1)) "$work/disk2") | tr -d x | wc -c)" 0
 done
 disk crumpet-data; printf '%s\n' "bs=1M" "seek=9 " > "$work/fails"; data forget
