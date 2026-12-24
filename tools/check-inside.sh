@@ -91,12 +91,17 @@ check "is the $edition edition" is "$(cat /usr/lib/crumpet-os/edition)" "$editio
 check "is version $version" is "$(. /usr/lib/os-release; echo "$IMAGE_VERSION")" "$version"
 check "the system is read-only" refused /usr/check
 check "data is on its own partition" is "$(findmnt -no LABEL /var)" crumpet-data
+check "programs share the sound card" test -e /etc/alsa/conf.d/99-pipewire-default.conf
 # The top of a subvolume always has this number.
 check "each home is a subvolume" is "$(stat -c '%i %U' /var/home /var/home/crumpet | xargs)" "256 root 256 crumpet"
 check "the start menu cannot be edited" grep -qx "editor no" "$(bootctl -x)/loader/loader.conf"
 check "someone is signed in on the screen" wait_for 120 session
 check "the shell is running" wait_for 120 shell_up
 check "the shell uses the language that was chosen" shell_speaks fr_CA.UTF-8
+# Asked for the shell itself, so it is known whether the person in front of it may.
+may() { pkcheck --action-id "org.freedesktop.Flatpak.$1" --process "$(pgrep -u crumpet -x plasmashell | head -1)"; }
+check "apps from Flathub can be added" may app-install
+check "apps from Flathub can be taken away" may app-uninstall
 check "it is the $edition shell" wait_for 60 own_shell "${plugin[$edition]}"
 sleep $((20 * slower))
 echo "CHECK shot home"; sleep 8
