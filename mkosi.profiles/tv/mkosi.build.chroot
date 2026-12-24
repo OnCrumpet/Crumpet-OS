@@ -6,6 +6,8 @@ for part in home remote; do
   build=$(mktemp -d)
   cmake -S "$SRCDIR/$part" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
   cmake --build "$build"
-  ctest --test-dir "$build" --output-on-failure
+  # There is no network here, not even to itself, which the phone's part is tested with. So the
+  # tests get one of their own that leads nowhere else.
+  unshare --user --map-root-user --net sh -c 'ip link set lo up && ctest --test-dir "$1" --output-on-failure' - "$build"
   DESTDIR=$DESTDIR cmake --install "$build"
 done
