@@ -23,6 +23,7 @@
 #include <QQmlContext>
 #include <QQuickWindow>
 #include <QStandardPaths>
+#include <algorithm>
 
 using namespace Qt::StringLiterals;
 
@@ -35,15 +36,16 @@ class Again : public QObject
     Q_CLASSINFO("D-Bus Interface", "io.github.oncrumpet.remote")
 public Q_SLOTS:
     /// `token` is what KWin gave the program that a person started: it may come to the front.
-    /// `lang` is the language it was started in, which may have changed since this one was.
-    Q_SCRIPTABLE void Show(const QString &token, const QString &lang)
+    /// `lang` and `size` are the language and the size of text it was started with, which may have
+    /// changed since this one was.
+    Q_SCRIPTABLE void Show(const QString &token, const QString &lang, double size)
     {
         if (!token.isEmpty())
             qputenv("XDG_ACTIVATION_TOKEN", token.toUtf8());
-        Q_EMIT show(lang);
+        Q_EMIT show(lang, size);
     }
 Q_SIGNALS:
-    void show(const QString &lang);
+    void show(const QString &lang, double size);
 };
 
 static void tell(const QString &title, const QString &text)
@@ -70,12 +72,17 @@ int main(int argc, char **argv)
     line.process(app);
 
     const QString lang = QLocale().name();
+    // From the home screen's settings. Not there for the usual size.
+    bool chosen = false;
+    double size = qEnvironmentVariable("CRUMPET_SIZE").toDouble(&chosen);
+    if (!chosen)
+        size = 1;
     QDBusConnection bus = QDBusConnection::sessionBus();
     Again again;
     bus.registerObject(u"/"_s, &again, QDBusConnection::ExportScriptableSlots);
     if (!bus.registerService(ownName)) {
         if (!line.isSet(quiet))
-            bus.call(QDBusMessage::createMethodCall(ownName, u"/"_s, ownName, u"Show"_s) << token << lang);
+            bus.call(QDBusMessage::createMethodCall(ownName, u"/"_s, ownName, u"Show"_s) << token << lang << size);
         return 0;
     }
     if (!Seal::begin())
@@ -125,11 +132,13 @@ int main(int argc, char **argv)
                     app.quit();
             });
         }
+        window->setProperty("size", std::clamp(size, 0.8, 1.6));
         window->showFullScreen();
         window->raise();
         window->requestActivate();
     };
-    QObject::connect(&again, &Again::show, &app, [&](const QString &lang) {
+    QObject::connect(&again, &Again::show, &app, [&](const QString &lang, double chosen) {
+        size = chosen;
         words.speak(lang);
         engine.retranslate();
         show();
