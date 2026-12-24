@@ -65,6 +65,9 @@ check "is the $edition edition" is "$(cat /usr/lib/crumpet-os/edition)" "$editio
 check "is version $version" is "$(. /usr/lib/os-release; echo "$IMAGE_VERSION")" "$version"
 check "the system is read-only" refused /usr/check
 check "data is on its own partition" is "$(findmnt -no LABEL /var)" crumpet-data
+# The top of a subvolume always has this number.
+check "each home is a subvolume" is "$(stat -c '%i %U' /var/home /var/home/crumpet | xargs)" "256 root 256 crumpet"
+check "the start menu cannot be edited" grep -qx "editor no" "$(bootctl -x)/loader/loader.conf"
 check "someone is signed in on the screen" wait_for 120 session
 check "the shell is running" wait_for 120 shell_up
 check "it is the $edition shell" wait_for 60 own_shell "${plugin[$edition]}"
