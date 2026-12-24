@@ -91,18 +91,18 @@ Item {
             const many = Array.from({ length: 14 }, (_, i) => "w" + i)
             top.all = many.map(id => ({ id: id, name: id }))
             apps.allowed = []
-            // Those of apps that are gone do not count.
-            family.change({ wishes: ["gone", ...many.slice(0, 11)] })
+            // One for an app that is gone makes room, not the oldest that can be seen.
+            family.change({ wishes: ["w0", "gone", ...many.slice(1, 11)] })
             page.toStart()
             keys(Qt.Key_Return)
             page.wish(page.list[11])
-            compare(family.child.wishes.length, 13)
+            compare(family.child.wishes, many.slice(0, 12))
             compare(trouble.count, 0)
             page.wish(page.list[12])
             compare(trouble.count, 1)
-            compare(family.child.wishes.length, 13)
-            page.wish(page.list[0])
             compare(family.child.wishes.length, 12)
+            page.wish(page.list[0])
+            compare(family.child.wishes.length, 11)
         }
         function test_leavingWhereNothingIsOpenChangesNothing() {
             keys(Qt.Key_Right)

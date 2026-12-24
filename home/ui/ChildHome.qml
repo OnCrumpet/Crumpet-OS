@@ -36,10 +36,14 @@ FocusScope {
         leave()
     }
     function wish(app) {
-        const on = !child.wishes.includes(app.id)
-        // The service would let go of the oldest.
-        if (on && page.list.filter(one => child.wishes.includes(one.id)).length >= 12) { trouble(qsTr("Those are enough wishes for now.")); return }
-        family.ask({ do: "wish", who: child.id, app: app.id, on: on }, why => { if (why) page.trouble(why) })
+        const who = child.id, on = !child.wishes.includes(app.id)
+        const tell = why => { if (why) page.trouble(why) }
+        const send = () => family.ask({ do: "wish", who: who, app: app.id, on: on }, tell)
+        if (!on || child.wishes.length < 12) { send(); return }
+        // The service would let go of the oldest: rather of one for an app that is gone.
+        const gone = child.wishes.find(id => !page.list.some(one => one.id === id))
+        if (gone) family.ask({ do: "wish", who: who, app: gone, on: false }, why => { if (why) tell(why); else send() })
+        else trouble(qsTr("Those are enough wishes for now."))
     }
 
     Row {

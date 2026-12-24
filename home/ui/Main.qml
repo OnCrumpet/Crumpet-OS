@@ -98,7 +98,8 @@ Window {
         onOther: window.other()
         onPower: window.power()
         onMore: app => window.options(app, false, "child")
-        onTrouble: why => window.say(why)
+        // About one thing, or pressing again and again would fill the next minute with it.
+        onTrouble: why => notes.say({ topic: "child", icon: "dialog-warning", title: qsTr("That did not work"), text: why })
         onWantsApp: window.withPin(qsTr("Another app for %1?").arg(child.name), qsTr("A grown-up enters the PIN and chooses one."), () => window.giveApp())
     }
     TimeUp {
