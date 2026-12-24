@@ -223,7 +223,7 @@
  "Fish": "Fisch",
  "That was not kept": "Das wurde nicht gespeichert",
  "Children need a PIN": "Kinder brauchen eine PIN",
- "It keeps a child from leaving their home screen. This device then also asks for it before the system is changed or erased. If you forget it, the device has to be erased.": "Sie hält ein Kind auf seinem Startbildschirm. Das Gerät fragt dann auch danach, bevor das System geändert oder gelöscht wird. Wenn du sie vergisst, muss das Gerät gelöscht werden.",
+ "It keeps a child from leaving their home screen. This device then also asks for it before the system is changed or erased. If you forget it, only erasing the device allows a new one.": "Sie hält ein Kind auf seinem Startbildschirm. Das Gerät fragt dann auch danach, bevor das System geändert oder gelöscht wird. Wenn du sie vergisst, geht eine neue nur, indem du das Gerät löschst.",
  "Choose a PIN": "PIN wählen",
  "Not now": "Jetzt nicht",
  "Another name for %1": "Neuer Name für %1",

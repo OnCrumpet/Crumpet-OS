@@ -223,7 +223,7 @@
  "Fish": "물고기",
  "That was not kept": "저장되지 않았습니다",
  "Children need a PIN": "어린이 프로필에는 PIN이 필요합니다",
- "It keeps a child from leaving their home screen. This device then also asks for it before the system is changed or erased. If you forget it, the device has to be erased.": "어린이가 자기 홈 화면을 벗어나지 못하게 합니다. 시스템을 변경하거나 지우기 전에도 이 PIN을 묻습니다. PIN을 잊으면 기기를 초기화해야 합니다.",
+ "It keeps a child from leaving their home screen. This device then also asks for it before the system is changed or erased. If you forget it, only erasing the device allows a new one.": "어린이가 자기 홈 화면을 벗어나지 못하게 합니다. 시스템을 변경하거나 지우기 전에도 이 PIN을 묻습니다. PIN을 잊으면 기기를 초기화해야만 새 PIN을 정할 수 있습니다.",
  "Choose a PIN": "PIN 정하기",
  "Not now": "나중에",
  "Another name for %1": "%1의 새 이름",

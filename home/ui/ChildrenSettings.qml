@@ -39,7 +39,7 @@ QtObject {
 
     function add() {
         if (!family.hasPin) {
-            page.ask({ title: qsTr("Children need a PIN"), text: qsTr("It keeps a child from leaving their home screen. This device then also asks for it before the system is changed or erased. If you forget it, the device has to be erased."),
+            page.ask({ title: qsTr("Children need a PIN"), text: qsTr("It keeps a child from leaving their home screen. This device then also asks for it before the system is changed or erased. If you forget it, only erasing the device allows a new one."),
                 choices: [{ label: qsTr("Choose a PIN"), sign: "lock", run: () => pages.wantsPin(() => name(null)) }, { label: qsTr("Not now"), sign: "close" }] })
         } else name(null)
     }

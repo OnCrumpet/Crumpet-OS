@@ -223,7 +223,7 @@
  "Fish": "Рыба",
  "That was not kept": "Это не сохранилось",
  "Children need a PIN": "Для детей нужен PIN-код",
- "It keeps a child from leaving their home screen. This device then also asks for it before the system is changed or erased. If you forget it, the device has to be erased.": "Он не даёт ребёнку выйти со своего главного экрана. Устройство будет спрашивать его и перед изменением или стиранием системы. Если вы его забудете, устройство придётся стереть.",
+ "It keeps a child from leaving their home screen. This device then also asks for it before the system is changed or erased. If you forget it, only erasing the device allows a new one.": "Он не даёт ребёнку выйти со своего главного экрана. Устройство будет спрашивать его и перед изменением или стиранием системы. Если вы его забудете, новый можно будет задать, только стерев устройство.",
  "Choose a PIN": "Выбрать PIN-код",
  "Not now": "Не сейчас",
  "Another name for %1": "Другое имя вместо %1",
