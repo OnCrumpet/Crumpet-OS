@@ -137,8 +137,20 @@ void Guest::serve(Keeper *keeper)
 
 void Guest::say(const QJsonObject &what)
 {
-    if (!m_ended)
-        m_socket->sendBinaryMessage(m_seal->close(QJsonDocument(what).toJson(QJsonDocument::Compact)));
+    if (m_ended)
+        return;
+    if (m_socket->bytesToWrite() > mostUnheard)
+        return end(u"odd"_s);
+    m_socket->sendBinaryMessage(m_seal->close(QJsonDocument(what).toJson(QJsonDocument::Compact)));
+}
+
+QJsonArray Guest::plainList(const QJsonArray &files)
+{
+    QJsonArray list;
+    for (const QJsonValue &one : files)
+        list << QJsonObject{{u"i"_s, one[u"i"].toInt()}, {u"shelf"_s, one[u"shelf"].toString().left(20)}, {u"path"_s, one[u"path"].toString().left(4000)},
+                            {u"size"_s, one[u"size"].toInteger(-1)}, {u"when"_s, one[u"when"].toInteger()}};
+    return list;
 }
 
 void Guest::take(const QByteArray &plain)
@@ -146,7 +158,7 @@ void Guest::take(const QByteArray &plain)
     if (!m_keeper)
         return;
     // Even an empty message takes up some memory until the keeper looks at it. It takes this off again.
-    const qint64 weight = plain.size() + 256;
+    qint64 weight = plain.size() + 256;
     const auto fits = [&] {
         if (m_keeper->waiting.fetch_add(weight) <= mostWaiting)
             return true;
@@ -165,8 +177,9 @@ void Guest::take(const QByteArray &plain)
         const QJsonArray files = said[u"files"].toArray();
         if (files.size() > mostInList)
             return end(u"odd"_s);
+        weight += files.size() * 512; // An entry with nothing in it is two letters.
         if (fits())
-            Q_EMIT check(files, weight);
+            Q_EMIT check(plainList(files), weight);
     } else if (what == "file"_L1) {
         if (fits())
             Q_EMIT begin(said[u"i"].toInt(), said[u"shelf"].toString(), said[u"path"].toString(), said[u"size"].toInteger(-1), said[u"when"].toInteger(), weight);

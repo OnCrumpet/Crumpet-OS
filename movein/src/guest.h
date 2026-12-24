@@ -38,6 +38,11 @@ public:
     /// How much may wait for the disk: more than the page ever sends ahead. Beyond it, someone only wants
     /// to fill the memory. A test has less of it.
     static inline qint64 mostWaiting = 64LL * 1024 * 1024;
+    /// How much of our answers may wait for a device that does not listen.
+    static constexpr qint64 mostUnheard = 4LL * 1024 * 1024;
+    /// Only what the keeper needs of a list. Whatever else is in it could take many times the memory
+    /// that it had as text.
+    static QJsonArray plainList(const QJsonArray &files);
     /// How long it may take to come in, to give a sign of life, and to hang up, in milliseconds. A test can't wait so long.
     static inline int patience = 10'000, pulse = 20'000, goodbye = 2000;
 

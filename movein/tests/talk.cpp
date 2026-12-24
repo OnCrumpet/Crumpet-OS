@@ -445,16 +445,19 @@ private Q_SLOTS:
         QTRY_COMPARE_WITH_TIMEOUT(fast.why, u"odd"_s, 20000);
         disk(true);
         // Nor with anything else, be it long or nothing at all.
-        QJsonArray names;
+        QJsonArray names, empty;
+        for (int i = 0; i < 500; ++i)
+            empty << QJsonObject();
         for (int i = 0; i < 500; ++i)
             names << QJsonObject{{u"i"_s, i}, {u"path"_s, QString(3500, u'a')}};
         const auto json = [](const QJsonObject &what) { return QJsonDocument(what).toJson(QJsonDocument::Compact); };
-        for (const auto &[what, limit, often] : {std::tuple{json({{u"t"_s, u"list"_s}, {u"files"_s, names}}), 5'000'000, 6}, {json({{u"t"_s, u"file"_s}, {u"path"_s, QString(3500, u'a')}}), 100'000, 100},
-                                                 {json({{u"t"_s, u"stop"_s}}), 100'000, 1000}, {QByteArray("\x01"), 100'000, 1000}}) {
+        for (const auto &[what, limit, often] : {std::tuple{json({{u"t"_s, u"file"_s}, {u"path"_s, QString(3500, u'a')}}), 100'000, 100},
+                                                 {json({{u"t"_s, u"stop"_s}}), 100'000, 1000}, {QByteArray("\x01"), 100'000, 1000},
+                                                 {json({{u"t"_s, u"list"_s}, {u"files"_s, empty}}), 2'000'000, 12}, {json({{u"t"_s, u"list"_s}, {u"files"_s, names}}), 5'000'000, 6}}) {
             QTRY_VERIFY(!m_door->shownCode().isEmpty());
             Guest::mostWaiting = limit;
             Old other(m_door->address(), u"code"_s, secret());
-            QTRY_VERIFY(other.isIn());
+            QTRY_VERIFY_WITH_TIMEOUT(other.isIn(), 20000); // Once what the one before left is looked at.
             s_asked = 0;
             disk(false);
             other.file(1, u"b"_s, "abc");
@@ -476,6 +479,41 @@ private Q_SLOTS:
         ask.setRawHeader("Origin", "http://" + m_door->address().toLatin1());
         stranger.open(ask);
         QTRY_VERIFY(closed);
+    }
+    void aListIsOnlyWhatItShouldBe()
+    {
+        const QJsonArray odd{QJsonObject{{u"i"_s, 7}, {u"shelf"_s, u"music"_s}, {u"path"_s, u"a"_s}, {u"size"_s, 5}, {u"when"_s, 6}, {u"more"_s, QJsonArray{QJsonArray{0}}}},
+                             QJsonArray{QJsonArray{0}, QJsonArray{0}}, QJsonObject{{u"path"_s, QString(9000, u'a')}, {u"shelf"_s, QJsonArray{1}}}};
+        QCOMPARE(Guest::plainList(odd), QJsonArray({QJsonObject{{u"i"_s, 7}, {u"shelf"_s, u"music"_s}, {u"path"_s, u"a"_s}, {u"size"_s, 5}, {u"when"_s, 6}},
+                                                    QJsonObject{{u"i"_s, 0}, {u"shelf"_s, u""_s}, {u"path"_s, u""_s}, {u"size"_s, -1}, {u"when"_s, 0}},
+                                                    QJsonObject{{u"i"_s, 0}, {u"shelf"_s, u""_s}, {u"path"_s, QString(4000, u'a')}, {u"size"_s, -1}, {u"when"_s, 0}}}));
+    }
+    void whoeverDoesNotListenIsLetGo()
+    {
+        const QString door = m_door->address();
+        QTcpServer wire;
+        QVERIFY(wire.listen(QHostAddress::LocalHost));
+        const QString wired = u"127.0.0.1:%1"_s.arg(wire.serverPort());
+        bool deaf = false;
+        connect(&wire, &QTcpServer::newConnection, &wire, [&] {
+            QTcpSocket *here = wire.nextPendingConnection(), *there = new QTcpSocket(here);
+            there->setReadBufferSize(4096); // What is not taken from it stays with the door.
+            there->connectToHost(door.section(u':', 0, 0), door.section(u':', 1).toUShort());
+            QVERIFY(there->waitForConnected(3000));
+            connect(here, &QTcpSocket::readyRead, there, [=] { there->write(here->readAll().replace(wired.toLatin1(), door.toLatin1())); });
+            connect(there, &QTcpSocket::readyRead, here, [=, &deaf] { if (!deaf) here->write(there->readAll()); });
+        });
+        Old old(wired, u"code"_s, secret());
+        QTRY_VERIFY(old.isIn());
+        deaf = true;
+        // Each of these gets an answer.
+        QElapsedTimer since;
+        for (since.start(); m_door->isHere() && since.elapsed() < 40000;) {
+            for (int i = 0; i < 500; ++i)
+                old.part({});
+            QTest::qWait(1);
+        }
+        QVERIFY(!m_door->isHere());
     }
     void whatElseABrowserMayAsk()
     {
