@@ -315,5 +315,8 @@
  "Violet": "紫色",
  "Pink": "粉色",
  "Sounds of the buttons": "按键音",
- "Only here, and never while something plays.": "仅在此处，播放内容时不会响。"
+ "Only here, and never while something plays.": "仅在此处，播放内容时不会响。",
+ "Music": "音乐",
+ "Soft, and never while something else plays.": "轻柔的音乐，播放其他内容时不会响起。",
+ "Volume of the music": "音乐音量"
 }

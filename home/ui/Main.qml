@@ -181,6 +181,17 @@ Window {
         }
     }
 
+    // Music is for the home screen alone. An app that is on its way already ends it, so that it is
+    // gone before a film begins. Apps that play without saying so are noticed by the program itself.
+    property bool tvOff: false
+    Binding {
+        target: music
+        property: "fits"
+        value: windows.atHome && !starting.shown && !playing.plays && !keys.resting && !window.tvOff && sound.works && !sound.muted
+    }
+    Connections { target: tv; function onTurnedOff() { window.tvOff = true } }
+    Connections { target: keys; function onTouched() { window.tvOff = false } }
+
     QuickMenu {
         id: menu
         screen: window.screen

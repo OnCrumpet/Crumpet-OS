@@ -315,5 +315,8 @@
  "Violet": "बैंगनी",
  "Pink": "गुलाबी",
  "Sounds of the buttons": "बटनों की आवाज़",
- "Only here, and never while something plays.": "केवल यहाँ, और कुछ चलते समय कभी नहीं।"
+ "Only here, and never while something plays.": "केवल यहाँ, और कुछ चलते समय कभी नहीं।",
+ "Music": "संगीत",
+ "Soft, and never while something else plays.": "धीमा, और कुछ और चलते समय कभी नहीं।",
+ "Volume of the music": "संगीत की आवाज़"
 }

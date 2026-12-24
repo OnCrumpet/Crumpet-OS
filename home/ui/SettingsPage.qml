@@ -143,6 +143,12 @@ FocusScope {
             { kind: "switch", label: qsTr("Sound off"), sign: "silent", value: sound.muted, run: () => sound.mute() },
             { kind: "head", label: qsTr("Where it plays") }]
         for (const o of sound.outputs) lines.push({ kind: "choice", label: o.name, value: o.used, run: () => sound.use(o.id) })
+        lines.push({ kind: "head", label: qsTr("Home screen") })
+        if (music.able) {
+            lines.push({ kind: "switch", label: qsTr("Music"), about: qsTr("Soft, and never while something else plays."), value: music.on, run: () => music.on = !music.on })
+            if (music.on) lines.push({ kind: "slider", label: qsTr("Volume of the music"), sign: "sound", value: music.volume, change: by => music.volume += by * 5 })
+        }
+        lines.push({ kind: "switch", label: qsTr("Sounds of the buttons"), about: qsTr("Only here, and never while something plays."), value: device.clicks, run: () => device.clicks = !device.clicks })
         return lines
     }
     function pictureLines() {
@@ -212,7 +218,6 @@ FocusScope {
         return [
             { label: qsTr("Colour"), about: qsTr("Of what stands out, here and on the home screen."), sign: "dot", tint: Look.deepAccent, says: colours[device.colour] || colours.orange,
               run: () => ask({ title: qsTr("Colour"), choices: Object.keys(colours).map(name => ({ kind: "choice", label: colours[name], sign: "dot", tint: Look.colours[name][1], value: name === device.colour, run: () => device.colour = name })) }) },
-            { kind: "switch", label: qsTr("Sounds of the buttons"), about: qsTr("Only here, and never while something plays."), value: device.clicks, run: () => device.clicks = !device.clicks },
             { kind: "switch", label: qsTr("Less movement"), about: qsTr("Things change at once instead of sliding."), value: device.calm, run: () => device.calm = !device.calm },
             { kind: "switch", label: qsTr("Show “Get started”"), about: qsTr("A row with a few things to add to a new device."), value: device.suggests, run: () => device.suggests = !device.suggests },
             { kind: "switch", label: qsTr("Show system tools"), about: qsTr("A last row with the programs that came with the system. Most need a mouse."), value: device.showTools, run: () => device.showTools = !device.showTools },

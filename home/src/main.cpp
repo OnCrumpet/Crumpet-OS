@@ -8,6 +8,7 @@
 #include "device.h"
 #include "family.h"
 #include "keys.h"
+#include "music.h"
 #include "network.h"
 #include "notices.h"
 #include "ownfiles.h"
@@ -102,6 +103,8 @@ int main(int argc, char **argv)
     };
     QObject::connect(&family, &Family::changed, &apps, hold);
     hold();
+    // The person's own file, where there is one.
+    Music music({QFileInfo(theirs).path() + u"/music/home.ogg"_s, share + u"/music/home.ogg"_s});
     QObject::connect(&pads, &Pads::homeButton, &keys, &Keys::homeButton);
     QObject::connect(&pads, &Pads::homeButtonGone, &keys, &Keys::homeButtonGone);
     QObject::connect(&keys, &Keys::pressed, &pads, &Pads::send);
@@ -141,6 +144,7 @@ int main(int argc, char **argv)
         context->setContextProperty(u"playing"_s, &playing);
         context->setContextProperty(u"batteries"_s, &batteries);
         context->setContextProperty(u"clicks"_s, &clicks);
+        context->setContextProperty(u"music"_s, &music);
         engine->load(QUrl::fromLocalFile(files + u"/Main.qml"_s));
         return engine;
     };

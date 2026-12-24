@@ -99,4 +99,9 @@ QString withoutYear(QString format);
 /// What the volume becomes, in percent, kept between nothing and all.
 int volumeStep(int percent, int by);
 
+/// What the home screen's music is multiplied with, from its own volume in percent. At 50 it is as
+/// loud as it was made. From there it can be turned down a lot, and up only a little (10 dB), so
+/// that it stays behind everything else.
+float musicLevel(int percent);
+
 }

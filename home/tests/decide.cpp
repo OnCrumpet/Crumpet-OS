@@ -27,6 +27,15 @@ private Q_SLOTS:
         QCOMPARE(arrange({}, {"films", browser, market}, {}), QStringList({market, browser, "films"}));
         QCOMPARE(arrange({"films", market, "gone", "films"}, {"new", "films", market, browser}, {browser}), QStringList({"films", market, "new"}));
     }
+    void musicStaysBehind()
+    {
+        QCOMPARE(musicLevel(0), 0.f);
+        QCOMPARE(musicLevel(50), 1.f);
+        QVERIFY(musicLevel(5) < 0.08f);
+        QVERIFY(qAbs(musicLevel(100) - 3.162f) < 0.001f);
+        for (int percent = 1; percent <= 100; ++percent)
+            QVERIFY(musicLevel(percent) > musicLevel(percent - 1));
+    }
     void aDateNeedsNoYear()
     {
         QCOMPARE(withoutYear("dddd, MMMM d, yyyy"), QString("dddd, MMMM d"));

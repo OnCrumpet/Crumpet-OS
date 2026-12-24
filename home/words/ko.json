@@ -315,5 +315,8 @@
  "Violet": "보라",
  "Pink": "분홍",
  "Sounds of the buttons": "버튼 소리",
- "Only here, and never while something plays.": "여기에서만 나며, 재생 중에는 나지 않습니다."
+ "Only here, and never while something plays.": "여기에서만 나며, 재생 중에는 나지 않습니다.",
+ "Music": "음악",
+ "Soft, and never while something else plays.": "잔잔하며, 다른 것이 재생되는 동안에는 나오지 않습니다.",
+ "Volume of the music": "음악 음량"
 }
