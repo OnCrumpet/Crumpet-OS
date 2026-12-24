@@ -1,6 +1,7 @@
 // The power button, the lock, and the screen going dark.
 #pragma once
 #include <QDBusUnixFileDescriptor>
+#include <QDeadlineTimer>
 #include <QObject>
 #include <QTimer>
 
@@ -28,7 +29,9 @@ private Q_SLOTS:
     void setLocked(bool locked);
 private:
     void screen(bool on);
+    void rest();
     bool m_locked = false, m_locking = false, m_unused = false;
     QTimer m_dark;
+    QDeadlineTimer m_rings;
     QDBusUnixFileDescriptor m_mine;
 };
