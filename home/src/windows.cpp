@@ -92,7 +92,7 @@ void Windows::added(PlasmaWindow *window)
         refuse(id);
         update();
     };
-    m_all.prepend({window, id, {}, 0, window->pid(), false, {}, false, window->title(), {}, {}});
+    m_all.prepend({window, id, {}, 0, window->pid(), false, {}, false, window->title(), {}, {}, {}});
     connect(window, &PlasmaWindow::appIdChanged, this, meet);
     connect(window, &PlasmaWindow::titleChanged, this, [this, window, id] {
         if (Open *open = find(id); open && open->title != window->title()) {
@@ -153,19 +153,24 @@ void Windows::removed(const QString &id)
     const Open *open = find(id);
     if (!open)
         return;
-    const QString app = open->app;
+    const QString app = open->app, from = open->from;
     const quint32 pid = open->pid;
     m_all.remove(open - m_all.constData());
     Pictures::forget(id);
     if (m_front == id) {
         // A program may ask something before its own window was ever in front, as VLC does the first
         // time. Once answered, that window comes. In a Flatpak many have the same number.
-        const auto next = std::ranges::find_if(std::as_const(m_all), [&](const Open &one) {
+        const auto next = std::ranges::find_if(m_all, [&](const Open &one) {
             return one.window && !one.window->isMinimized() && !one.window->skipTaskbar() && (!m_held || may(one)) && one.app == app && (!app.isEmpty() || one.pid == pid);
         });
-        // KWin would show whatever app was under it. Closing an app leads home.
-        if (next != m_all.cend())
+        // KWin would show whatever app was under it. Closing an app leads to the one it was opened
+        // from, else home.
+        if (next != m_all.end()) {
+            if (next->from.isEmpty())
+                next->from = from;
             next->window->requestActivate();
+        } else if (const Open *before = find(from); before && before->window && !before->window->isMinimized() && !before->window->skipTaskbar() && (!m_held || may(*before)))
+            before->window->requestActivate();
         else {
             m_closed = true;
             goHome();
@@ -191,6 +196,11 @@ void Windows::activated()
             refuse(front);
             goHome();
             return;
+        }
+        if (front != m_front) {
+            const auto shown = [](const Open *one) { return one ? decide::Shown{one->id, one->app, one->pid, one->from} : decide::Shown(); };
+            open->from = decide::cameFrom(shown(open), shown(find(m_front)), m_front.isEmpty(), front == m_going);
+            m_going.clear();
         }
         if (m_held || m_grown) { // Or nobody has said who is there.
             open->whose = m_who;
@@ -326,8 +336,10 @@ void Windows::goHome()
 
 void Windows::goTo(const QString &id)
 {
-    if (Open *open = find(id); open && open->window && (!m_held || may(*open)))
+    if (Open *open = find(id); open && open->window && (!m_held || may(*open))) {
+        m_going = id;
         open->window->requestActivate();
+    }
 }
 
 void Windows::close(const QString &id)
@@ -348,7 +360,7 @@ void Windows::askToClose(const QString &id)
     });
 }
 
-void Windows::closeRemoved(const QString &app, const QString &name)
+void Windows::closeRemoved(const QString &app, const QString &name, bool asked)
 {
     QStringList all;
     for (const Open &open : std::as_const(m_all)) {
@@ -356,9 +368,10 @@ void Windows::closeRemoved(const QString &app, const QString &name)
             continue;
         // The browser calls its window after the website in it, until that is no app any more. If it
         // showed something else it stays, whichever website it was started with, and so it does while
-        // somebody uses it: they may have removed the website there.
+        // somebody uses it: they may have removed the website there. When it was removed from here, the
+        // browser comes to the front by itself.
         const bool shows = open.title == name || (open.titleBefore == name && open.renamed.isValid() && open.renamed.elapsed() < 10000);
-        if (decide::isWebApp(app) ? open.app == "io.github.oncrumpet.browser"_L1 && shows && open.id != m_front : open.app == app || appOf(open) == app)
+        if (decide::isWebApp(app) ? open.app == "io.github.oncrumpet.browser"_L1 && shows && (asked || open.id != m_front) : open.app == app || appOf(open) == app)
             all << open.id;
     }
     for (const QString &id : std::as_const(all))

@@ -6,4 +6,4 @@ StartLimitIntervalSec=0
 Type=oneshot
 RuntimeDirectory=crumpet-os
 RuntimeDirectoryPreserve=yes
-ExecStart=/usr/lib/crumpet-os/updater automatic %i
+ExecStart=:/usr/lib/crumpet-os/updater automatic %i

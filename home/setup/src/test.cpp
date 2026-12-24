@@ -200,7 +200,7 @@ private:
                 qFatal() << "Cannot read" << path;
             static const QRegularExpression text("(?:\\btr|qsTr)\\(\"((?:[^\"\\\\]|\\\\.)*)\"\\)");
             for (auto found = text.globalMatch(QString::fromUtf8(file.readAll())); found.hasNext();)
-                texts << found.next().captured(1);
+                texts << found.next().captured(1).replace("\\\"", "\"");
         }
         return texts;
     }

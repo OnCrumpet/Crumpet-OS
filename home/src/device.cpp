@@ -1,5 +1,6 @@
 #include "device.h"
 #include "decide.h"
+#include "news.h"
 #include <KScreen/GetConfigOperation>
 #include <KScreen/Mode>
 #include <KScreen/Output>
@@ -88,6 +89,8 @@ void Device::speakAgain()
     tick();
     if (m_config)
         showPicture();
+    if (m_update != u"none"_s)
+        readSystem();
 }
 
 bool Device::halfDays() const
@@ -243,7 +246,6 @@ void Device::readSystem()
         const auto status = QJsonDocument::fromJson(out).object();
         if (!worked || status.isEmpty())
             return;
-        m_news = status[u"news"_s].toObject().toVariantMap();
         m_automatic = status[u"automatic"_s].toString();
         m_previous = status[u"waiting"_s].toString().isEmpty() ? status[u"previous"_s].toString() : QString();
         m_trial = status[u"trial"_s].toBool();
@@ -253,6 +255,7 @@ void Device::readSystem()
         m_knowsWhich = !m_added.isEmpty();
         if (!m_knowsWhich)
             m_added = status[u"packages"_s].toVariant().toStringList();
+        m_news = news::inWords(status[u"news"_s].toObject().toVariantMap(), status[u"running"_s].toString(), status[u"tested"_s].toString(), m_added);
         const auto looked = status[u"looked"_s].toInteger();
         const auto when = QDateTime::fromSecsSinceEpoch(looked, QTimeZone(zone().toUtf8()));
         m_looked = looked ? tr("Last looked on %1, %2").arg(QLocale().toString(when.date(), decide::withoutYear(QLocale().dateFormat(QLocale::LongFormat))), clock(when)) : QString();
@@ -280,13 +283,19 @@ void Device::readSystem()
     });
 }
 
-void Device::seenNews()
+void Device::seenNews(const QString &id)
 {
-    const QString id = m_news[u"id"_s].toString();
-    m_news.clear();
-    Q_EMIT systemChanged();
-    if (!id.isEmpty())
-        ask({u"seen"_s, id}, [](bool, const QByteArray &, const QString &) {});
+    if (id.isEmpty())
+        return;
+    if (m_news[u"id"_s] == id) {
+        m_news.clear();
+        Q_EMIT systemChanged();
+    }
+    // There may be something else to say, which waited until this was read.
+    ask({u"seen"_s, id}, [this](bool worked, const QByteArray &, const QString &) {
+        if (worked)
+            readSystem();
+    });
 }
 
 void Device::setAutomatic(const QString &mode)
@@ -298,12 +307,12 @@ void Device::setAutomatic(const QString &mode)
     });
 }
 
-void Device::updateWithout()
+void Device::updateWithout(const QStringList &packages)
 {
-    if (!m_knowsWhich)
+    if (packages.isEmpty())
         return;
     m_updateVersion = m_heldBack;
-    change(QStringList{u"install"_s, u"without"_s} + m_added);
+    change(QStringList{u"install"_s, u"without"_s} + packages);
 }
 
 void Device::goBackAVersion()

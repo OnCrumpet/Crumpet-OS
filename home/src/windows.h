@@ -37,8 +37,8 @@ public:
     Q_INVOKABLE void look(const QString &window) { takePicture(window); }
     /// The window of an app, or an empty text.
     Q_INVOKABLE QString windowOf(const QString &app) const;
-    /// What an app that is no longer on this device left open.
-    Q_INVOKABLE void closeRemoved(const QString &app, const QString &name);
+    /// What an app that is no longer on this device left open. `asked`: it was removed from here.
+    Q_INVOKABLE void closeRemoved(const QString &app, const QString &name, bool asked);
 Q_SIGNALS:
     void changed();
     /// Home came back in front, because an app closed or the person asked.
@@ -61,6 +61,7 @@ private:
         bool used = false; // it was in front, so whose it is does not have to be guessed
         QString title, titleBefore;
         QElapsedTimer renamed; // when it got its title
+        QString from{}; // The window of another app that led to it, as Photos leads to Phone as remote.
     };
     void added(KWayland::Client::PlasmaWindow *window);
     void removed(const QString &id);
@@ -84,6 +85,7 @@ private:
     QVariantList m_open;
     QString m_front;
     QString m_who;
+    QString m_going; // Chosen here by the person, so what was in front did not lead there.
     QStringList m_may;
     QStringList m_begun; // what they started since they have it
     qint64 m_since = 0; // when that was, in the kernel's ticks

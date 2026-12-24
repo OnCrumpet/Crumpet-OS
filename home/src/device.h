@@ -45,7 +45,7 @@ class Device : public QObject
     Q_PROPERTY(QString updateSays MEMBER m_updateSays NOTIFY updateChanged)
     Q_PROPERTY(int updateDone MEMBER m_updateDone NOTIFY updateChanged)
     /// One thing to tell the person once: { id, kind, version, title, text }, or empty. "kind" is
-    /// "failed", "went_back" or "held_back". The words are the system's, the same on every screen.
+    /// "pin_off", "failed", "went_back" or "held_back". The words are the system's, in the language of the screen.
     Q_PROPERTY(QVariantMap news MEMBER m_news NOTIFY systemChanged)
     /// Whether updates come by themselves: "install", "look" or "off".
     Q_PROPERTY(QString automatic MEMBER m_automatic WRITE setAutomatic NOTIFY systemChanged)
@@ -98,8 +98,8 @@ public:
     Q_INVOKABLE void installUpdate() { change({QStringLiteral("install")}); }
     /// Takes away everything that was added, from the next restart on.
     Q_INVOKABLE void useTested() { change({QStringLiteral("tested")}); }
-    /// Installs the update that is held back, without the packages at fault.
-    Q_INVOKABLE void updateWithout();
+    /// Installs the update that is held back, without these packages.
+    Q_INVOKABLE void updateWithout(const QStringList &packages);
     /// Gives the version that the person went back from another try, at the next restart.
     Q_INVOKABLE void tryAgain();
     /// To the version before, at the next restart. Files stay.
@@ -107,7 +107,8 @@ public:
     /// Erases every file, app, account and setting, and restarts at once. Ask first.
     Q_INVOKABLE void eraseEverything();
     Q_INVOKABLE void readSystem();
-    Q_INVOKABLE void seenNews();
+    /// The person has read this one. Another may have come since it was shown.
+    Q_INVOKABLE void seenNews(const QString &id);
     void setAutomatic(const QString &mode);
 
     Q_INVOKABLE void readPicture();

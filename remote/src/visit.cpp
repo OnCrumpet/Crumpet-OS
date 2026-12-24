@@ -53,6 +53,14 @@ Visit::Visit(QWebSocket *socket, const QString &code, const QString &agent, cons
     m_pulse.setObjectName("pulse");
     m_pulse.start(15000);
 
+    // What waits to be sent is short. It is looked at until the socket is gone, also after end().
+    auto *look = new QTimer(m_socket);
+    connect(look, &QTimer::timeout, m_socket, [this] {
+        if (m_socket->bytesToWrite() > mostUnsent)
+            m_socket->abort();
+    });
+    look->start(250);
+
     // While a button is held, the phone says so all the time. If the network drops out just then,
     // it must not go on scrolling by itself.
     m_held.setSingleShot(true);

@@ -127,6 +127,18 @@ bool mayShow(const QString &entry, const QString &unit, const QStringList &allow
     return allowed.contains(entry) || allowed.contains(unit);
 }
 
+QString cameFrom(const Shown &now, const Shown &before, bool fromHome, bool chosen)
+{
+    if (fromHome || chosen)
+        return {};
+    if (before.id.isEmpty()) // It closed, and led back here itself.
+        return now.from;
+    if (now.app != before.app || (now.app.isEmpty() && now.pid != before.pid))
+        return before.id;
+    // One app may change its window: a picture while it starts, a film.
+    return now.from.isEmpty() ? before.from : now.from;
+}
+
 int warnAt(int left, int &warned)
 {
     if (left < 0)
