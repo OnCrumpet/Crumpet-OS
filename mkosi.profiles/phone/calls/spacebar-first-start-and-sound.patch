@@ -1,0 +1,30 @@
+Two things to offer to KDE.
+
+The table for messages was made while texts that wait on the SIM card were already being read. At
+the very first start they were taken off the card and then lost, as there was nowhere to put them.
+
+A new text made no sound: the one it asks for is not in KDE's sounds any more.
+
+diff --git a/daemon/channellogger.cpp b/daemon/channellogger.cpp
+index 0667139..c4de14e 100644
+--- a/daemon/channellogger.cpp
++++ b/daemon/channellogger.cpp
+@@ -46,7 +46,7 @@ ChannelLogger::ChannelLogger(std::optional<QString> &modemPath, QObject *parent)
+ 
+     PhoneNumber::setCountryCode(countryCode());
+ 
+-    m_database.migrate();
++    QCoro::waitFor(m_database.migrate());
+ 
+     connect(&ModemController::instance(), &ModemController::messageAdded, this, [this](ModemManager::Sms::Ptr msg) {
+         handleIncomingMessage(msg);
+diff --git a/spacebar.notifyrc b/spacebar.notifyrc
+index 6ad1001..7244e32 100644
+--- a/spacebar.notifyrc
++++ b/spacebar.notifyrc
+@@ -131,4 +131,4 @@ Comment[uk]=Вхідне повідомлення від когось
+ Comment[zh_CN]=收到来自某人的消息
+ Comment[zh_TW]=收到某人的簡訊
+ Action=Popup|Sound
+-Sound=Oxygen-Im-Nudge.ogg
++Sound=message-new-instant

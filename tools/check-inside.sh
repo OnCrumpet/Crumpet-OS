@@ -1,7 +1,10 @@
 #!/bin/bash
 # Runs inside a started image, put there by check.py from outside. Reports on the
 # port check.py added: "CHECK ok|FAIL what" for each check, "CHECK shot NAME" when there is something
-# to take a picture of, "CHECK key KEY..." for keys to press, and "CHECK end" last. It runs twice, with a restart between.
+# to take a picture of, "CHECK differ ONE OTHER" when two pictures should not show the same,
+# "CHECK key KEY..." for keys to press, and "CHECK end" last. On a phone also "CHECK modem ..." for
+# what the pretend modem should do (see modem.py), and "CHECK modem-did ..." for what it should have
+# been asked. It runs twice, with a restart between.
 edition=$1 version=$2 slower=$3
 exec > /dev/virtio-ports/crumpet.check 2>&1
 check() { local what=$1; shift; if "$@" > /tmp/check.out 2>&1; then echo "CHECK ok $what"; else echo "CHECK FAIL $what"; cat /tmp/check.out; fi; }
@@ -66,9 +69,12 @@ if [ ! -e $told ]; then
     page 3-zone ret               # The first of many
     [ "$edition" = phone ] || page 4-keyboard ret
     page 5-network ret            # The cable is in
-    page 6-ready ret
+    [ "$edition" != phone ] || page 6-lock down ret # No PIN, here and on the next one
+    page 7-protection down ret
+    page 8-ready ret
     check "the first setup ends" wait_for 30 setup_gone
     check "it set the language" has_language fr_CA.UTF-8
+    check "it kept that changes need no PIN" is "$(cat /var/lib/crumpet-os/protection/mode)" open
     check "it set the time zone" grep -E ^America/ <(timedatectl show -P Timezone)
     [ "$edition" = phone ] || check "it set the keyboard" has_keyboard ca
   fi
