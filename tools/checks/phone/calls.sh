@@ -68,7 +68,7 @@ echo "CHECK modem ring $someone"
 check "the phone rings while it is locked" wait_for 30 calls "(ringing-in)"
 check "the call turns the screen on" wait_for 20 screen_is on
 check "the call is on the screen" wait_for 30 has_window dialer
-# Only what drawing it takes, as the minute has begun.
+touched
 sleep $((2 * slower))
 echo "CHECK shot ringing-locked"; sleep 8
 echo "CHECK differ locked ringing-locked"
