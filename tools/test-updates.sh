@@ -267,6 +267,23 @@ erase() { # It takes longer than sh() waits.
   # The top of a subvolume always has this number.
   [ "$(sh "stat -c '%i %U' /var/home /var/home/crumpet | xargs")" = "256 root 256 crumpet" ] && ok "home is a subvolume" || bad "home is an ordinary folder"
 }
+settings() { # Whether what t_settings set is there.
+  local now; now=$(sh "date -d @0 +%z; cat /proc/sys/kernel/hostname; localectl | sed -n 's/.*LANG=//p'; nmcli -s -g 802-11-wireless-security.psk connection show kept 2>/dev/null" | paste -sd' ')
+  [ "$now" = "$1" ] && ok "settings $2" || bad "settings $2: $now"
+}
+t_settings() { # What a person sets for the device outlives an update and going back.
+  fresh; publish "$v2"
+  settings "+0000 crumpet C.UTF-8" "as they come"
+  person timedatectl set-timezone America/Toronto; person hostnamectl set-hostname living-room
+  person localectl set-locale LANG=fr_CA.UTF-8
+  person nmcli connection add type wifi con-name kept ifname wlan0 ssid kept wifi-sec.key-mgmt wpa-psk wifi-sec.psk not-a-secret > /dev/null
+  local all="-0500 living-room fr_CA.UTF-8 not-a-secret"
+  settings "$all" "changed"
+  installed "$v2"; restart; settled "$v2"; settings "$all" "kept by an update"
+  person crumpet-os-update rollback; restart; settled "$v1"; settings "$all" "kept when going back"
+  erase
+  settings "+0000 crumpet C.UTF-8" "gone after erasing everything"
+}
 t_reset() {
   fresh; publish "$v2"
   sh "echo mine > /home/crumpet/file"
@@ -296,5 +313,7 @@ t_erase() { # Erasing also takes away what was added to the system.
 }
 
 for t in "${@:-update menu signature key broken next freeze power name network full own newest reset erase}"; do for t in $t; do say "$t"; "t_$t"; done; done
+}
+for t in "${@:-update signature key broken next freeze power name network full own newest settings reset}"; do for t in $t; do say "$t"; "t_$t"; done; done
 [ $failed = 0 ] && say "All as it should be." || say "Something failed."
 exit $failed

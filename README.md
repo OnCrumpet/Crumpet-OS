@@ -13,7 +13,7 @@ goes back to the one before if the new one does not start.
 
 | Edition | Starts into |
 |---|---|
-| `tv` | Plasma Bigscreen |
+| `tv` | Plasma Bigscreen, or [Crumpet's own home screen](home/README.md), an early version to try |
 | `phone` | Plasma Mobile (virtual machines only: there is no ARM build) |
 | `desk` | Plasma Desktop |
 
@@ -52,7 +52,8 @@ edition cannot break another without anyone noticing.
 The image checked is the ordinary one, not a `test` one. `tools/check.py` hands the checks in
 from outside as [systemd credentials](https://systemd.io/CREDENTIALS), so nothing in the image
 is different. They look at whether the right shell starts, the system is read-only, `/var` is on
-its own partition, no service failed, and Market and Browser each open a window and stay open.
+its own partition, no service failed, and Market and Browser each open a window and stay open. On
+the TV they also change over to Crumpet's own home screen and back.
 
 Each run keeps pictures of the screens, the package list and the logs for 14 days. It does not
 keep the images, and nothing is published.
@@ -110,7 +111,7 @@ The first start takes the rest of the disk for a second system and people's file
 |---|---|
 | Start files | One per installed version, with the count of tries left in its name |
 | System A and B | The read-only system. An update is written to the one not running |
-| Data | `/var`, with people's files and the apps they add |
+| Data | `/var`, with people's files, the apps they add and [what they set for the device](docs/SETTINGS.md) |
 
 Updates are signed, tried out before they are kept, and undone if they do not work.
 People can also add Arch packages to the tested system, or move all of it to Arch's newest, and that
@@ -123,7 +124,8 @@ is undone the same way: see [docs/UPDATES.md](docs/UPDATES.md).
 - A version that was kept and later stops starting does not go back by itself.
 - A kernel that hangs before the first system service starts is not noticed by the watchdog.
   Pulling the plug counts as a try, so doing that twice goes back.
-- `/etc` is read-only, so settings that live there cannot be saved.
+- `/etc` is read-only, so settings that live there cannot be saved. Wi-Fi networks are kept
+  elsewhere.
 - The user has no password and there is no first-start setup, so a locked screen cannot be
   opened except in a `test` image.
 - The machine ID comes from the firmware. Some boards share one or have none.

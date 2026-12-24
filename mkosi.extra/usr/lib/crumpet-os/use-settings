@@ -1,0 +1,15 @@
+#!/bin/bash
+# systemd reads the device's name, language and keyboard before the data partition, where they are
+# kept, is there. So they are handed to it again. The time zone needs nothing: each program reads
+# that for itself.
+settings=/var/lib/crumpet-os/settings
+
+name=$(head -n 1 "$settings/hostname" 2>/dev/null)
+[ -z "$name" ] || echo "$name" > /proc/sys/kernel/hostname
+
+# Setting the language here instead would win over whatever is chosen later, until a restart.
+grep -qsx LANG=C.UTF-8 "$settings/locale.conf" || systemctl daemon-reload
+
+# For the text screens behind the desktop, on Ctrl+Alt+F3.
+[ ! -s "$settings/vconsole.conf" ] || systemctl try-restart --no-block systemd-vconsole-setup.service
+exit 0
