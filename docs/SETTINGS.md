@@ -20,6 +20,9 @@ their desktop, is in their home folder as on any Linux system.
 ## How
 
 - `/etc/localtime` and the others are links to the files above. Programs read them there as always.
+- Flatpak looks only one step behind that link and took every zone for UTC. So
+  `crumpet-os-zone.service` writes the zone's name to `/etc/timezone`, which Flatpak reads next, at
+  each start and when the zone changes. An app that is open keeps its zone until it starts again.
 - systemd's services replace a file whole. That would replace the link, in a folder that cannot be
   written to. So each is told the real place, with a variable that
   [systemd has for this](https://github.com/systemd/systemd/blob/v263/docs/ENVIRONMENT.md).

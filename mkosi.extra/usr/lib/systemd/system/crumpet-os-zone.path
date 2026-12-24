@@ -1,0 +1,11 @@
+[Unit]
+Description=Notice When the Time Zone Is Changed
+RequiresMountsFor=/var/lib/crumpet-os
+After=systemd-tmpfiles-setup.service
+
+[Path]
+# The link in it is replaced whole, which counts as a change of the folder.
+PathChanged=/var/lib/crumpet-os/settings
+
+[Install]
+WantedBy=multi-user.target
