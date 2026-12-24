@@ -20,6 +20,7 @@ FocusScope {
         id: disc
         width: button.size; height: width; radius: width / 2
         color: button.colours ? "transparent" : button.activeFocus ? Look.text : Look.surface
+        border { width: Look.contrast && !button.colours ? 2 * Look.u : 0; color: Look.line }
         scale: button.activeFocus ? 1.08 : 1
         Behavior on scale { NumberAnimation { duration: Look.quick; easing.type: Easing.OutCubic } }
         Rectangle {

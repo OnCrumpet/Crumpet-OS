@@ -6,7 +6,8 @@
 # KEEP=true leaves what a release needs in keep/.
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")/.."
-edition=$1 version=$2 name=crumpet-os-$1_$2
+arch=; [ "$(uname -m)" != aarch64 ] || arch=-arm64
+edition=$1 version=$2 name=crumpet-os-$1${arch}_$2
 mkdir -p result
 
 . ci/tools.sh

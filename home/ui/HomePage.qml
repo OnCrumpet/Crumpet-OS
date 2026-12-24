@@ -9,9 +9,32 @@ FocusScope {
     readonly property var groups: [
         { name: "home", title: "", list: apps.home },
         { name: "open", title: qsTr("Open now"), list: windows.open },
+        { name: "start", title: qsTr("Get started"), list: starters },
         { name: "others", title: qsTr("More apps"), list: apps.others },
         { name: "tools", title: qsTr("System tools"), list: device.showTools ? apps.tools : [] }
     ]
+    // For a new device, which has nothing to watch or play yet. One goes when it is there. Another
+    // app: its name in Crumpet Market, which is the one on Flathub.
+    readonly property var starters: {
+        const all = [
+            { id: "io.github.oncrumpet.browser", web: true, name: qsTr("Films and series online"), about: qsTr("The streaming sites you already use, in Crumpet Browser. It is made for a remote."), sign: "film", colour: "#7a3b52" },
+            { id: "org.videolan.VLC", name: "VLC", about: qsTr("Plays almost any film or song, also from a USB stick."), sign: "play", colour: "#8a5526" },
+            { id: "net.supertuxkart.SuperTuxKart", name: "SuperTuxKart", about: qsTr("A free racing game for one or more people."), sign: "flag", colour: "#3f7048" },
+            { id: "com.valvesoftware.Steam", only: "x86_64", name: "Steam", about: qsTr("The PC games you have there. Best with a controller."), sign: "controller", colour: "#34466b" },
+            { id: "bluetooth", setting: true, name: qsTr("Headphones and controllers"), about: qsTr("Connect them over Bluetooth."), sign: "headphones", colour: "#584a86" },
+            { id: "io.github.oncrumpet.market", find: true, name: qsTr("More to find"), about: qsTr("Crumpet Market shows what runs on this device."), sign: "market", colour: "#8a4a2c" }
+        ]
+        const has = id => apps.home.some(a => a.id === id) || apps.others.some(a => a.id === id)
+        return !device.suggests ? [] : all.filter(one => one.setting ? bluetooth.able && !bluetooth.devices.some(d => d.paired)
+            : one.web || one.find ? has(one.id) : has("io.github.oncrumpet.market") && !has(one.id) && (!one.only || one.only === device.machine))
+    }
+    function begin(one) {
+        if (one.setting) { wanted(one.id); return }
+        const open = windows.windowOf(one.web ? one.id : "io.github.oncrumpet.market")
+        if (!one.web && !one.find) apps.showInMarket(one.id)
+        else if (!open) apps.start(one.id)
+        if (open) windows.goTo(open)
+    }
     readonly property var shown: groups.filter(group => group.list.length > 0)
     property string at: "home"                     // the row, or "bar"
     property string lastRow: "home"
@@ -21,6 +44,11 @@ FocusScope {
     readonly property color light: app && app.colour ? app.colour : Look.surface
     // The app one came from, for the way back.
     readonly property var last: windows.open.length ? windows.open[0] : null
+
+    // With large words the screen holds less. The row with its names has to fit, and what is over
+    // it makes room.
+    readonly property real rowsAt: Math.min(548, height / Look.u - (item ? item.height / Look.u : 330) - 8)
+    readonly property real heroAt: Math.max(130, Math.min(212, rowsAt - 336))
 
     function rowOf(name) {
         for (let i = 0; i < rows.count; i++)
@@ -53,8 +81,8 @@ FocusScope {
 
     Keys.onPressed: event => {
         if (moving) {
-            if (event.key === Qt.Key_Left) apps.move(moving, -1)
-            else if (event.key === Qt.Key_Right) apps.move(moving, 1)
+            if (event.key === Qt.Key_Left) apps.move(moving, place.rightToLeft ? 1 : -1)
+            else if (event.key === Qt.Key_Right) apps.move(moving, place.rightToLeft ? -1 : 1)
             else if (press.isBack(event.key)) moving = ""
             event.accepted = true
         } else if (event.key === Qt.Key_Down) { step(1); event.accepted = true }
@@ -70,8 +98,8 @@ FocusScope {
     // What the remote is on, in large.
     Column {
         id: hero
-        x: Look.side
-        y: 212 * Look.u
+        anchors { left: parent.left; leftMargin: Look.side }
+        y: page.heroAt * Look.u
         width: parent.width * 0.7
         spacing: 14 * Look.u
         opacity: page.at === "bar" ? 0.35 : 1
@@ -86,27 +114,30 @@ FocusScope {
             visible: text !== ""
             text: !page.app ? "" : page.lastRow === "open" && page.app.title && page.app.title !== page.app.name ? page.app.title : page.app.about || ""
             color: Look.dim
-            font.pixelSize: 30 * Look.u
+            font.pixelSize: 32 * Look.u
             wrapMode: Text.Wrap
-            maximumLineCount: 2
+            maximumLineCount: page.rowsAt - page.heroAt < 260 ? 1 : 2
         }
         // What the keys do here. Said small, and only what is not obvious.
         Row {
+            anchors.left: parent.left
             topPadding: 12 * Look.u
+            visible: page.rowsAt - page.heroAt > 300
             spacing: 36 * Look.u
             component Hint: Row {
                 property string key
                 property string does
                 spacing: 12 * Look.u
                 Rectangle {
-                    width: name.width + 24 * Look.u; height: 36 * Look.u; radius: height / 2; color: "#24ffffff"
+                    width: name.width + 28 * Look.u; height: 44 * Look.u; radius: height / 2; color: "#24ffffff"
                     anchors.verticalCenter: parent.verticalCenter
-                    Words { id: name; anchors.centerIn: parent; text: parent.parent.key; font { pixelSize: 20 * Look.u; weight: Font.DemiBold } }
+                    Words { id: name; anchors.centerIn: parent; text: parent.parent.key; font { pixelSize: 25 * Look.u; weight: Font.DemiBold } }
                 }
-                Words { text: parent.does; color: Look.dim; font.pixelSize: 22 * Look.u; anchors.verticalCenter: parent.verticalCenter }
+                Words { text: parent.does; color: Look.dim; font.pixelSize: 27 * Look.u; anchors.verticalCenter: parent.verticalCenter }
             }
             Hint { visible: page.moving !== ""; key: "◀ ▶"; does: qsTr("move it") }
             Hint { visible: page.moving !== ""; key: qsTr("OK"); does: qsTr("leave it here") }
+            Hint { visible: !page.moving && page.at === "start" && page.app !== null && !page.app.web && !page.app.find && !page.app.setting; key: qsTr("OK"); does: qsTr("see it in Crumpet Market") }
             Hint { visible: !page.moving; key: qsTr("Hold OK"); does: qsTr("more choices") }
             Hint { visible: !page.moving && page.last !== null && page.at === "home"; key: qsTr("Back"); does: page.last ? qsTr("return to %1").arg(page.last.name) : "" }
             Hint { visible: !page.moving; key: qsTr("Hold Home"); does: qsTr("quick menu, in any app") }
@@ -118,7 +149,7 @@ FocusScope {
         // The row the remote is on is always at the same height; those above it are gone.
         property real gone: page.item ? page.item.y : 0
         Behavior on gone { NumberAnimation { duration: Look.smooth; easing.type: Easing.OutCubic } }
-        y: 548 * Look.u - gone
+        y: page.rowsAt * Look.u - gone
         width: parent.width
         Column {
             width: parent.width
@@ -135,11 +166,12 @@ FocusScope {
                     window: name === "open"
                     moving: name === "home" ? page.moving : ""
                     visible: list.length > 0
-                    opacity: page.item && y < page.item.y ? 0 : page.at === name ? 1 : 0.62
+                    opacity: page.item && y < page.item.y ? 0 : page.at === name || Look.contrast ? 1 : 0.62
                     Behavior on opacity { NumberAnimation { duration: Look.smooth } }
                     onActiveFocusChanged: if (activeFocus) { page.at = name; page.lastRow = name }
                     onOpened: app => {
                         if (page.moving) { page.moving = ""; return }
+                        if (name === "start") { page.begin(app); return }
                         const open = app.window || windows.windowOf(app.id)
                         if (open) windows.goTo(open)
                         else apps.start(app.id)

@@ -21,7 +21,7 @@ FocusScope {
         text: qsTr("Who is watching?")
         font { pixelSize: 68 * Look.u; weight: Font.Bold; letterSpacing: -1 * Look.u }
     }
-    Words { x: Look.side; y: 48 * Look.u; text: device.time; font { pixelSize: 44 * Look.u; weight: Font.DemiBold } }
+    Words { anchors { left: parent.left; leftMargin: Look.side } y: 48 * Look.u; text: device.time; font { pixelSize: 44 * Look.u; weight: Font.DemiBold } }
     Column {
         anchors { centerIn: parent; verticalCenterOffset: 40 * Look.u }
         spacing: 50 * Look.u
@@ -47,10 +47,13 @@ FocusScope {
         id: off
         anchors { right: parent.right; rightMargin: Look.side; bottom: parent.bottom; bottomMargin: 40 * Look.u }
         size: 84 * Look.u
+        room: 110 * Look.u
         sign: "power"
         label: qsTr("Power")
         onPressed: page.power()
-        Keys.onUpPressed: (bottom.visible ? bottom : top).forceActiveFocus()
-        Keys.onLeftPressed: (bottom.visible ? bottom : top).forceActiveFocus()
+        Keys.onUpPressed: leave()
+        function leave() { (bottom.visible ? bottom : top).forceActiveFocus() }
+        Keys.onLeftPressed: if (!place.rightToLeft) leave()
+        Keys.onRightPressed: if (place.rightToLeft) leave()
     }
 }

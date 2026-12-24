@@ -26,6 +26,16 @@ private Q_SLOTS:
         QCOMPARE(arrange({}, {"films", browser, market}, {}), QStringList({market, browser, "films"}));
         QCOMPARE(arrange({"films", market, "gone", "films"}, {"new", "films", market, browser}, {browser}), QStringList({"films", market, "new"}));
     }
+    void aDateNeedsNoYear()
+    {
+        QCOMPARE(withoutYear("dddd, MMMM d, yyyy"), QString("dddd, MMMM d"));
+        QCOMPARE(withoutYear("dddd d MMMM yyyy"), QString("dddd d MMMM"));
+        QCOMPARE(withoutYear("dddd, d 'de' MMMM 'de' yyyy"), QString("dddd, d 'de' MMMM"));
+        QCOMPARE(withoutYear("dddd, d MMMM yyyy 'г'."), QString("dddd, d MMMM"));
+        QCOMPARE(withoutYear("yyyy年M月d日dddd"), QString("M月d日dddd"));
+        QCOMPARE(withoutYear("yyyy년 M월 d일 dddd"), QString("M월 d일 dddd"));
+        QCOMPARE(withoutYear("yyyy'年'M'月'd'日'dddd"), QString("M'月'd'日'dddd"));
+    }
     void movingStopsAtTheEnds()
     {
         QCOMPARE(moved({"a", "b", "c"}, "b", 1), QStringList({"a", "c", "b"}));

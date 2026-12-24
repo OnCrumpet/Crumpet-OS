@@ -10,7 +10,11 @@ FocusScope {
     signal wantsPin(var then)
     property bool typing: false
     property string section: "network"
-    property string region: ""         // of the time zones being chosen from, or "?" for the regions
+    // The list one has gone into from a section, or an empty text: "languages", "countries",
+    // "allCountries", "keyboards", "allKeyboards", "zones", "modes", "?" for the regions of the
+    // world, or such a region.
+    property string inside: ""
+    property var trail: []             // where the remote was on the way there
 
     readonly property var sections: [
         { name: "network", label: qsTr("Network"), sign: "wifi-3" },
@@ -19,11 +23,12 @@ FocusScope {
         { name: "picture", label: qsTr("Picture"), sign: "screen" },
         { name: "tv", label: qsTr("TV and its remote"), sign: "remote" },
         ...(family.works && (family.canPin || family.children.length) ? [{ name: "children", label: qsTr("Children"), sign: "people" }] : []),
+        { name: "place", label: qsTr("Language and country"), sign: "globe" },
         { name: "time", label: qsTr("Date and time"), sign: "clock" },
         { name: "home", label: qsTr("Home screen"), sign: "home" },
         { name: "system", label: qsTr("Updates and system"), sign: "update" }
     ]
-    readonly property var lines: section === "network" ? networkLines() : section === "bluetooth" ? bluetoothLines() : section === "tv" ? tvLines() : section === "sound" ? soundLines() : section === "picture" ? pictureLines()
+    readonly property var lines: inside ? linesInside() : section === "place" ? placeLines() : section === "network" ? networkLines() : section === "bluetooth" ? bluetoothLines() : section === "tv" ? tvLines() : section === "sound" ? soundLines() : section === "picture" ? pictureLines()
         : section === "time" ? timeLines() : section === "home" ? homeLines() : section === "children" ? childrenPages.lines() : systemLines()
 
     ChildrenSettings { id: childrenPages; page: page; onMoved: right.toFirst(); onWantsPin: then => page.wantsPin(then) }
@@ -31,10 +36,25 @@ FocusScope {
     function show(name) {
         childrenPages.reset()
         section = name || "network"
-        region = ""
+        inside = ""
+        trail = []
         left.currentIndex = left.stay = sections.findIndex(s => s.name === section)
         opened()
         if (name) { right.toFirst(); right.forceActiveFocus() } else left.forceActiveFocus()
+    }
+    function go(to) {
+        trail = [...trail, right.currentIndex]
+        inside = to
+        right.toUsed()
+    }
+    /// One list back, or with `all` out of them all.
+    function up(all) {
+        const at = all ? trail[0] : trail[trail.length - 1]
+        const before = { allCountries: "countries", allKeyboards: "keyboards", "?": "zones" }
+        inside = all ? "" : before[inside] || (device.regions().includes(inside) ? "?" : "")
+        trail = inside ? trail.slice(0, -1) : []
+        if (at > 0 && right.stops(right.list[at])) right.currentIndex = right.stay = at
+        else right.toFirst()
     }
     function opened() {
         if (section === "network") network.look()
@@ -52,7 +72,8 @@ FocusScope {
             label: network.kind === "none" ? qsTr("Not connected") : network.kind === "cable" ? qsTr("Connected by cable") : qsTr("Connected to %1").arg(network.name),
             about: network.address ? qsTr("Address %1").arg(network.address) : "" }]
         if (!network.hasWifi) {
-            lines.push({ kind: "says", label: qsTr("This device has no Wi-Fi that works."), about: "" })
+            lines.push({ kind: "says", sign: "wifi-3", label: qsTr("This device has no Wi-Fi"),
+                about: network.kind === "cable" ? qsTr("The cable is all it needs. A USB adapter can add Wi-Fi.") : qsTr("Plug in a network cable, or add Wi-Fi with a USB adapter.") })
             return lines
         }
         lines.push({ kind: "switch", label: qsTr("Wi-Fi"), value: network.wifiOn, run: () => network.wifiOn = !network.wifiOn })
@@ -78,7 +99,7 @@ FocusScope {
               choices: [{ label: qsTr("Leave it as it is") }, { label: label, danger: true, run: does }] })
     }
     function bluetoothLines() {
-        if (!bluetooth.able) return [{ kind: "says", sign: "headphones", label: qsTr("This device has no Bluetooth that works.") }]
+        if (!bluetooth.able) return [{ kind: "says", sign: "headphones", label: qsTr("This device has no Bluetooth"), about: qsTr("A small USB adapter can add it, for headphones, controllers and remotes.") }]
         const lines = [{ kind: "switch", label: qsTr("Bluetooth"), value: bluetooth.on, run: () => {
             const held = bluetooth.devices.find(d => d.connected && d.steers)
             if (bluetooth.on && held) sure(held, qsTr("Turn Bluetooth off?"), qsTr("Turn it off"), () => bluetooth.turn(false))
@@ -125,23 +146,70 @@ FocusScope {
     }
     function pictureLines() {
         const lines = [
-            { kind: "slider", label: qsTr("Size of words and pictures"), sign: "screen", about: qsTr("On the home screen"), value: (device.size - 0.8) / 0.5 * 100, says: Math.round(device.size * 100) + "%",
-              change: by => device.size = Math.max(0.8, Math.min(1.3, Math.round((device.size + by * 0.1) * 10) / 10)) },
-            { kind: "head", label: device.screen ? qsTr("Resolution of %1").arg(device.screen) : qsTr("Resolution") }]
-        for (const m of device.modes) lines.push({ kind: "choice", label: m.name, value: m.used, says: m.best ? qsTr("The screen's own") : "", run: () => device.setMode(m.id) })
+            { kind: "slider", label: qsTr("Size of words and pictures"), sign: "screen", about: qsTr("On the home screen"), value: (device.size - 0.8) / 0.8 * 100, says: Math.round(device.size * 100) + "%",
+              change: by => device.size = Math.max(0.8, Math.min(1.6, Math.round((device.size + by * 0.1) * 10) / 10)) },
+            { kind: "switch", label: qsTr("High contrast"), sign: "contrast", about: qsTr("White on black, with a line around what can be chosen."), value: device.contrast, run: () => device.contrast = !device.contrast }]
+        const best = device.modes.find(m => m.best), used = device.modes.find(m => m.used)
+        if (!device.modes.length) return lines
+        lines.push({ kind: "head", label: qsTr("Resolution") })
+        if (best) lines.push({ kind: "choice", label: qsTr("Best for this TV"), about: best.name, value: best.used, run: () => device.setMode(best.id) })
+        if (used && !used.best) lines.push({ kind: "choice", label: used.name, value: true })
+        if (device.modes.length > 1) lines.push({ kind: "go", label: qsTr("More resolutions"), run: () => go("modes") })
         return lines
     }
+    readonly property string countryName: {
+        const named = list => (list.find(c => c.id === place.country) || {}).name
+        return !place.language || !place.country ? "" : named(place.countries(false)) || named(place.countries(true)) || place.country
+    }
+    readonly property string keyboardName: {
+        const named = list => (list.find(k => k.id === place.keyboard) || {}).name
+        return !place.language || !place.keyboard ? "" : named(place.keyboards(false)) || named(place.keyboards(true)) || place.keyboard
+    }
+    function placeLines() {
+        return [
+            { kind: "go", label: qsTr("Language"), sign: "globe", says: (place.languages.find(l => l.id === place.language) || { name: "" }).name, run: () => go("languages") },
+            { kind: "go", label: qsTr("Country"), sign: "home", about: qsTr("This decides how dates, times and prices look."), says: countryName, run: () => go("countries") },
+            { kind: "go", label: qsTr("Keyboard"), sign: "keyboard", about: qsTr("What is printed on the keys of a real one."), says: keyboardName, run: () => go("keyboards") },
+            { kind: "says", sign: "info", label: qsTr("Apps that are open follow when they are opened again.") }]
+    }
+    function linesInside() {
+        const choice = (item, used, run) => ({ kind: "choice", label: item.name, about: (item.others || []).join(", "), says: item.time || "", value: item.id === used, run: run })
+        const more = (label, to) => ({ kind: "go", label: label, run: () => go(to) })
+        if (inside === "modes") return device.modes.map(m => ({ kind: "choice", label: m.name, value: m.used, says: m.best ? qsTr("Best for this TV") : "", run: () => device.setMode(m.id) }))
+        if (inside === "languages") return place.languages.map(l => choice(l, place.language, () => { place.changeLanguage(l.id); up(true) }))
+        if (inside === "countries" || inside === "allCountries") {
+            const lines = place.countries(inside === "allCountries").map(c => choice(c, place.country, () => {
+                place.setCountry(c.id)
+                const zones = place.zones()
+                up(true)
+                // One zone was set already. Of several, only the person knows theirs.
+                if (zones.length > 1 && !zones.some(z => z.id === device.zone)) go("zones")
+            }))
+            return inside === "countries" ? [...lines, more(qsTr("Another country"), "allCountries")] : lines
+        }
+        if (inside === "keyboards" || inside === "allKeyboards") {
+            const lines = place.keyboards(inside === "allKeyboards").map(k => choice(k, place.keyboard, () => { place.setKeyboard(k.id); up(true) }))
+            return inside === "keyboards" ? [...lines, more(qsTr("Another keyboard"), "allKeyboards")] : lines
+        }
+        const zone = z => choice(z, device.zone, () => { place.setZone(z.id); up(true) })
+        if (inside === "zones") return [...(place.country ? place.zones().map(zone) : []), more(qsTr("Somewhere else"), "?")]
+        if (inside === "?") {
+            const names = { America: qsTr("America"), Europe: qsTr("Europe"), Asia: qsTr("Asia"), Africa: qsTr("Africa"), Australia: qsTr("Australia"),
+                Pacific: qsTr("Pacific"), Atlantic: qsTr("Atlantic"), Indian: qsTr("Indian Ocean"), Antarctica: qsTr("Antarctica") }
+            return device.regions().map(r => more(names[r] || r, r))
+        }
+        return device.zonesIn(inside).map(zone)
+    }
     function timeLines() {
-        if (region === "?") return device.regions().map(r => ({ kind: "go", label: r, run: () => { region = r; right.toFirst() } }))
-        if (region) return device.zonesIn(region).map(z => ({ kind: "choice", label: z.name, says: z.time, value: z.id === device.zone, run: () => { device.setZone(z.id); region = ""; right.toFirst() } }))
         return [
             { kind: "says", label: device.time, about: device.date, sign: "clock" },
-            { kind: "go", label: qsTr("Time zone"), says: device.zone.split("/").pop().replace(/_/g, " "), run: () => { region = "?"; right.toFirst() } },
+            { kind: "go", label: qsTr("Time zone"), says: device.zone.split("/").pop().replace(/_/g, " "), run: () => go("zones") },
             { kind: "switch", label: qsTr("12-hour clock"), value: device.halfDays, run: () => device.halfDays = !device.halfDays }]
     }
     function homeLines() {
         return [
             { kind: "switch", label: qsTr("Less movement"), about: qsTr("Things change at once instead of sliding."), value: device.calm, run: () => device.calm = !device.calm },
+            { kind: "switch", label: qsTr("Show “Get started”"), about: qsTr("A row with a few things to add to a new device."), value: device.suggests, run: () => device.suggests = !device.suggests },
             { kind: "switch", label: qsTr("Show system tools"), about: qsTr("A last row with the programs that came with the system. Most need a mouse."), value: device.showTools, run: () => device.showTools = !device.showTools },
             { kind: "go", label: qsTr("Go back to Plasma Bigscreen"), about: qsTr("KDE's home screen for TVs. You can return from there."), sign: "restart",
               run: () => ask({ title: qsTr("Go back to Plasma Bigscreen?"), text: qsTr("Open apps are closed. To return, open “Crumpet's own home screen” there.") + (family.children.length ? " " + qsTr("The children have no home screens of their own there, and nothing keeps them in one.") : ""), choices: [
@@ -196,18 +264,19 @@ FocusScope {
     // Networks come and go. While they are on the screen, look again now and then.
     Timer { interval: 15000; repeat: true; running: page.visible && page.section === "network"; onTriggered: network.look() }
 
-    Words { x: Look.side; y: 76 * Look.u; text: qsTr("Settings"); font { pixelSize: 56 * Look.u; weight: Font.Bold; letterSpacing: -1 * Look.u } }
+    Words { anchors { left: parent.left; leftMargin: Look.side } y: 76 * Look.u; text: qsTr("Settings"); font { pixelSize: 56 * Look.u; weight: Font.Bold; letterSpacing: -1 * Look.u } }
     Words { anchors { right: parent.right; rightMargin: Look.side } y: 90 * Look.u; text: device.time; font { pixelSize: 36 * Look.u; weight: Font.DemiBold } }
     Lines {
         id: left
-        x: Look.side
+        anchors { left: parent.left; leftMargin: Look.side }
         y: 196 * Look.u
-        width: 480 * Look.u
+        width: Math.min(480 * Look.u, (page.width - 2 * Look.side) * 0.38)
         height: parent.height - y - 60 * Look.u
         list: page.sections
-        onCurrentIndexChanged: if (activeFocus) { page.section = page.sections[currentIndex].name; page.region = ""; childrenPages.reset(); right.toFirst(); page.opened() }
+        onCurrentIndexChanged: if (activeFocus) { page.section = page.sections[currentIndex].name; page.inside = ""; page.trail = []; childrenPages.reset(); right.toFirst(); page.opened() }
         onBack: page.back()
-        Keys.onRightPressed: right.enter()
+        Keys.onRightPressed: if (!place.rightToLeft) right.enter()
+        Keys.onLeftPressed: if (place.rightToLeft) right.enter()
         Keys.onReturnPressed: right.enter()
         Keys.onEnterPressed: right.enter()
         Keys.onSelectPressed: right.enter()
@@ -229,15 +298,16 @@ FocusScope {
         list: page.lines
         function enter() { if (list.some(stops)) { toFirst(); forceActiveFocus() } }
         onBack: {
-            if (page.region === "?") { page.region = ""; toFirst() }
-            else if (page.region) { page.region = "?"; toFirst() }
+            if (page.inside) page.up(false)
             else if (page.section === "children" && childrenPages.back()) return
             else left.forceActiveFocus()
         }
-        Keys.onLeftPressed: event => {
+        function sideways(event, out) {
             const line = list[currentIndex]
-            if (line && line.kind === "slider") event.accepted = false
+            if (!out || line && line.kind === "slider") event.accepted = false
             else back()
         }
+        Keys.onLeftPressed: event => sideways(event, !place.rightToLeft)
+        Keys.onRightPressed: event => sideways(event, place.rightToLeft)
     }
 }

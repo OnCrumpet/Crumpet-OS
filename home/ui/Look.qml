@@ -10,11 +10,15 @@ QtObject {
 
     readonly property color accent: "#f0a070"      // Crumpet OS's own warm orange, light enough to read
     readonly property color deepAccent: "#d9773e"
-    readonly property color ground: "#0b0d12"
-    readonly property color surface: "#1a1f2b"
-    readonly property color line: "#1fffffff"
-    readonly property color text: "#f3f4f8"
-    readonly property color dim: "#aab2c3"
+    readonly property color ground: contrast ? "#000000" : "#0b0d12"
+    // The setup and the phone have no such setting.
+    readonly property bool contrast: device.contrast === true
+    readonly property color surface: contrast ? "#000000" : "#1a1f2b"
+    readonly property color line: contrast ? "#c8ffffff" : "#1fffffff"
+    readonly property color plate: contrast ? "#000000" : "#0fffffff"   // under a line that can be chosen
+    readonly property color panel: contrast ? "#000000" : "#151a26"
+    readonly property color text: contrast ? "#ffffff" : "#f3f4f8"
+    readonly property color dim: contrast ? "#ffffff" : "#aab2c3"
     readonly property color onLight: "#0e1014"
     readonly property color bad: "#ff9d9d"
     readonly property string font: "Inter"

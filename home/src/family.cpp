@@ -21,6 +21,19 @@ static QByteArray asLine(const QVariantMap &request)
     return QJsonDocument(QJsonObject::fromVariantMap(request)).toJson(QJsonDocument::Compact) + '\n';
 }
 
+/// The service speaks English only. What a person can bring about is said in their language.
+static QString inTheirWords(const QString &why)
+{
+    const QHash<QString, QString> known{
+        {u"A name is needed."_s, Family::tr("A name is needed.")},
+        {u"The end has to be later than the start."_s, Family::tr("The end has to be later than the start.")},
+        {u"This needs the PIN."_s, Family::tr("This needs the PIN.")},
+        {u"That is not the PIN."_s, Family::tr("That is not the PIN.")},
+        {u"There is no room for more children."_s, Family::tr("There is no room for more children.")},
+    };
+    return known.value(why, why);
+}
+
 Family::Family(QObject *parent)
     : QObject(parent)
     , m_works(QFile::exists(place()))
@@ -83,7 +96,7 @@ void Family::ask(const QVariantMap &request, const QJSValue &then)
         if (!answer.isEmpty())
             hear(answer);
         if (then.isCallable()) {
-            const QString trouble = answer.isEmpty() ? tr("The children's profiles do not answer.") : answer.value(u"error"_s).toString();
+            const QString trouble = answer.isEmpty() ? tr("The children's profiles do not answer.") : inTheirWords(answer.value(u"error"_s).toString());
             const auto result = then.call({trouble, qjsEngine(this) ? qjsEngine(this)->toScriptValue(answer) : QJSValue()});
             if (result.isError())
                 qWarning() << "After asking about the children:" << result.toString();

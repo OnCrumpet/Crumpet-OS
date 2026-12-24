@@ -28,6 +28,8 @@ public:
     void hold(bool on, const QStringList &ids);
     /// Every app that a child could be given: not Crumpet Market, which adds others.
     Q_INVOKABLE QVariantList forChildren() const;
+    /// Their names, in the language the device has now.
+    void readAgain() { m_otherLanguage = true; read(); }
     static KService::Ptr service(const QString &id);
 
     Q_INVOKABLE void start(const QString &id);
@@ -50,6 +52,7 @@ private:
     QVariantMap m_starting;
     QStringList m_ids, m_row, m_removed, m_may, m_offered;
     bool m_held = false;
+    bool m_otherLanguage = false;
     QHash<QString, QString> m_classes;
     QTimer m_waited;
 };

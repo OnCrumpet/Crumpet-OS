@@ -46,9 +46,11 @@ After four times within a minute, Plasma Mobile comes back.
 - It was tried with pretend touches, in a container and in a virtual machine. On no real phone.
 - A PIN needs `crumpet-os-protect`, which is not in the image yet. Until it is, a swipe opens the lock
   screen and Settings has no page for a PIN. It was tried in the container with a draft of it.
-- Calls and messages come from KDE's apps. An incoming call is not shown over the lock screen, and
-  there is no button for emergency calls.
+- Calls and messages come from KDE's apps, once the image has them. A call that rings stays at the
+  top until someone takes it, which was tried with a made-up one. Whether it shows over the lock
+  screen was not tried, and there is no button for emergency calls.
 - Torch, brightness, battery and Wi-Fi depend on parts the test machine lacks, and were not seen
   working in this interface.
 - Bluetooth was tried with a stand-in for it, not with real devices.
+- A locked phone goes dark after half a minute without a touch, but it does not go to sleep by itself.
 - No mobile data, flight mode or turning with the phone. Only in English, but for the keyboard.

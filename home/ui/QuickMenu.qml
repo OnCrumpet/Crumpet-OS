@@ -20,6 +20,8 @@ Window {
     color: "transparent"
     title: "Crumpet menu"
     visible: false
+    LayoutMirroring.enabled: place.rightToLeft
+    LayoutMirroring.childrenInherit: true
     property bool open: false
     property bool keysElsewhere: false  // something else that covers the app has them by now
     readonly property var front: windows.atHome || !windows.open.length ? null : windows.open[0]
@@ -75,11 +77,13 @@ Window {
         width: 640 * Look.u
         height: parent.height - 64 * Look.u
         y: 32 * Look.u
-        x: parent.width - (menu.open ? width + 32 * Look.u : 0)
+        // Held to the edge, so that it does not travel there when the menu gets its size.
+        anchors { right: parent.right; rightMargin: away }
+        property real away: menu.open ? 32 * Look.u : -width
         radius: 32 * Look.u
-        color: "#151a26"
+        color: Look.panel
         border { width: 1; color: Look.line }
-        Behavior on x {
+        Behavior on away {
             NumberAnimation {
                 duration: Look.smooth
                 easing.type: Easing.OutCubic
@@ -87,15 +91,16 @@ Window {
                 onRunningChanged: if (!running && !menu.open) menu.visible = false
             }
         }
-        onXChanged: if (device.calm && !menu.open) menu.visible = false
+        onAwayChanged: if (device.calm && !menu.open) menu.visible = false
         Column {
             id: head
             x: 44 * Look.u
             y: 40 * Look.u
             width: parent.width - 88 * Look.u
-            Words { text: device.time; font { pixelSize: 64 * Look.u; weight: Font.Bold; features: { "tnum": 1 } } }
-            Words { text: device.date; color: Look.dim; font.pixelSize: 24 * Look.u }
+            Words { anchors.left: parent.left; text: device.time; font { pixelSize: 64 * Look.u; weight: Font.Bold; features: { "tnum": 1 } } }
+            Words { anchors.left: parent.left; text: device.date; color: Look.dim; font.pixelSize: 26 * Look.u }
             Row {
+                anchors.left: parent.left
                 visible: menu.child !== null && menu.child.left !== null
                 topPadding: 20 * Look.u
                 spacing: 18 * Look.u

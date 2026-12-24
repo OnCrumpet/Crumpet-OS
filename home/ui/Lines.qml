@@ -10,7 +10,6 @@ ListView {
     property var list: []
     property real lineHeight: 84 * Look.u
     signal back
-    model: list
     spacing: 8 * Look.u
     clip: true
     highlightMoveDuration: Look.smooth
@@ -31,6 +30,14 @@ ListView {
         stayLabel = list[stay] ? list[stay].label : ""
         positionViewAtBeginning()
     }
+    /// To what is chosen now, in a list of choices, or to the first.
+    function toUsed() {
+        const used = list.findIndex(line => line.kind === "choice" && line.value)
+        if (used < 0) { toFirst(); return }
+        currentIndex = stay = used
+        stayLabel = list[stay].label
+        positionViewAtIndex(used, ListView.Center)
+    }
     function step(by) {
         for (let i = currentIndex + by; i >= 0 && i < list.length; i += by)
             if (stops(list[i])) { currentIndex = stay = i; return true }
@@ -38,12 +45,20 @@ ListView {
         return false
     }
     // The list is made anew whenever something in it changes. The remote stays on the same line,
-    // also when that line has moved, or in the same place when the line is gone.
-    onModelChanged: {
+    // also when that line has moved, or in the same place when the line is gone. A new model
+    // starts at its top, so the line is put back where the person was looking.
+    onListChanged: {
+        const seat = currentItem ? currentItem.y - contentY : -1
+        model = list
         const same = list[stay] && list[stay].label === stayLabel ? stay : list.findIndex(line => line.label === stayLabel && stops(line))
         currentIndex = Math.max(0, Math.min(same < 0 ? stay : same, list.length - 1))
         stay = currentIndex
         if (list.length && !stops(list[currentIndex])) toFirst()
+        else if (seat >= 0 && list.length) {
+            forceLayout()
+            positionViewAtIndex(currentIndex, ListView.Beginning)
+            if (currentItem) contentY = Math.max(originY, Math.min(originY + Math.max(0, contentHeight - height), currentItem.y - seat))
+        }
     }
     Press { id: press }
     Keys.onPressed: event => {
@@ -75,12 +90,13 @@ ListView {
             anchors.fill: parent
             radius: 16 * Look.u
             visible: line.modelData.kind !== "head"
-            color: line.chosen ? Look.text : line.modelData.kind === "says" ? "transparent" : "#0fffffff"
+            color: line.chosen ? Look.text : line.modelData.kind === "says" ? "transparent" : Look.plate
+            border { width: Look.contrast && line.modelData.kind !== "says" ? 2 * Look.u : 0; color: Look.line }
             Behavior on color { ColorAnimation { duration: Look.quick } }
         }
         Item {
             id: mark
-            x: 26 * Look.u
+            anchors { left: parent.left; leftMargin: 26 * Look.u }
             width: line.modelData.sign || line.modelData.icon ? 36 * Look.u : 0
             height: 36 * Look.u
             anchors.verticalCenter: parent.verticalCenter
@@ -105,15 +121,16 @@ ListView {
                 width: parent.width
                 text: line.modelData.label
                 color: line.modelData.kind === "head" ? Look.dim : line.ink
-                font { pixelSize: (line.modelData.kind === "head" ? 24 : 28) * Look.u; weight: line.modelData.kind === "head" ? Font.DemiBold : Font.Medium }
-                wrapMode: line.modelData.kind === "says" ? Text.Wrap : Text.NoWrap
+                font { pixelSize: (line.modelData.kind === "head" ? 26 : 30) * Look.u; weight: line.modelData.kind === "head" ? Font.DemiBold : Font.Medium }
+                wrapMode: Text.Wrap
+                maximumLineCount: line.modelData.kind === "says" ? 6 : 2
             }
             Words {
                 width: parent.width
                 visible: text !== ""
                 text: line.modelData.about || ""
-                color: line.chosen ? "#474e5e" : Look.dim
-                font.pixelSize: 22 * Look.u
+                color: line.chosen ? (Look.contrast ? Look.onLight : "#474e5e") : Look.dim
+                font.pixelSize: 25 * Look.u
                 wrapMode: Text.Wrap
                 maximumLineCount: 4
             }
@@ -135,7 +152,7 @@ ListView {
             Rectangle { // how much
                 visible: line.modelData.kind === "slider"
                 anchors.verticalCenter: parent.verticalCenter
-                width: 220 * Look.u; height: 12 * Look.u; radius: height / 2
+                width: Math.min(220 * Look.u, line.width * 0.22); height: 12 * Look.u; radius: height / 2
                 color: line.chosen ? "#c4c9d4" : "#454c5c"
                 Rectangle {
                     width: Math.max(parent.height, parent.width * (line.modelData.value || 0) / 100)
@@ -145,13 +162,14 @@ ListView {
             }
             Words {
                 visible: text !== ""
+                width: Math.min(implicitWidth, line.width * 0.45)
                 text: line.modelData.kind === "slider" ? (line.modelData.says || Math.round(line.modelData.value) + "%") : line.modelData.says || ""
-                color: line.chosen ? "#474e5e" : Look.dim
-                font { pixelSize: 24 * Look.u; features: { "tnum": 1 } }
+                color: line.chosen ? (Look.contrast ? Look.onLight : "#474e5e") : Look.dim
+                font { pixelSize: 26 * Look.u; features: { "tnum": 1 } }
                 anchors.verticalCenter: parent.verticalCenter
             }
             Sign { visible: line.modelData.kind === "choice" && !!line.modelData.value; name: "check"; colour: line.chosen ? Look.onLight : Look.accent; anchors.verticalCenter: parent.verticalCenter }
-            Sign { visible: line.modelData.kind === "go"; name: "right"; colour: line.chosen ? Look.onLight : Look.dim; size: 28 * Look.u; anchors.verticalCenter: parent.verticalCenter }
+            Sign { visible: line.modelData.kind === "go"; name: line.LayoutMirroring.enabled ? "left" : "right"; colour: line.chosen ? Look.onLight : Look.dim; size: 28 * Look.u; anchors.verticalCenter: parent.verticalCenter }
         }
     }
 }

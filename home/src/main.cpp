@@ -14,13 +14,16 @@
 #include "sound.h"
 #include "tv.h"
 #include "windows.h"
+#include "../setup/src/setup.h"
 #include <QCommandLineParser>
 #include <QDBusConnection>
 #include <QFile>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QProcess>
 #include <QStandardPaths>
 #include <QWindow>
 
@@ -45,11 +48,25 @@ int main(int argc, char **argv)
     const QString ui = line.value(from);
     const QString theirs = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/crumpet-home/ui"_s;
 
-    // The zone the person chose, for this program and what it starts.
     Device device;
-    if (qgetenv("TZ").isEmpty())
-        qputenv("TZ", device.zone().toUtf8());
+    // What the first setup asked for can be changed in the settings.
+    const QString share = QFileInfo(QStringLiteral(UI_DIR)).path();
+    Setup place(share + u"/setup"_s, share + u"/words"_s);
+    place.readDevice();
+    QLocale::setDefault(place.locale());
+    device.speakAgain();
+    QObject::connect(&place, &Setup::changed, &device, [&] {
+        QLocale::setDefault(place.locale());
+        device.speakAgain();
+    });
+    QObject::connect(&place, &Setup::couldNot, &device, &Device::couldNot);
+    // For this program's next start and for apps started from now on. Those that are open keep theirs.
+    QObject::connect(&place, &Setup::localeSaved, &app, [](const QString &locale) {
+        qputenv("LANG", locale.toUtf8());
+        QProcess::startDetached(u"dbus-update-activation-environment"_s, {u"--systemd"_s, u"LANG"_s});
+    });
     Apps apps;
+    QObject::connect(&place, &Setup::localeSaved, &apps, &Apps::readAgain, Qt::QueuedConnection);
     Windows windows(&apps);
     Keys keys;
     Pads pads;
@@ -92,6 +109,8 @@ int main(int argc, char **argv)
         Pictures::provideTo(engine, files);
         auto *context = engine->rootContext();
         context->setContextProperty(u"agent"_s, &agent);
+        context->setContextProperty(u"place"_s, &place);
+        QObject::connect(&place, &Setup::spoken, engine, &QQmlEngine::retranslate);
         context->setContextProperty(u"apps"_s, &apps);
         context->setContextProperty(u"windows"_s, &windows);
         context->setContextProperty(u"keys"_s, &keys);

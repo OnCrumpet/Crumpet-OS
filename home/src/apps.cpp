@@ -1,9 +1,12 @@
 #include "apps.h"
 #include "decide.h"
 #include "pictures.h"
+#include <KConfig>
+#include <KConfigGroup>
 #include <KIO/ApplicationLauncherJob>
 #include <KSycoca>
 #include <QCollator>
+#include <QLocale>
 #include <QUrl>
 
 using namespace Qt::StringLiterals;
@@ -33,10 +36,19 @@ QVariantMap Apps::about(const QString &id) const
     if (!app)
         return {};
     const QString path = app->entryPath();
+    QString name = app->name(), comment = app->comment();
+    // KService keeps the language that this program started in.
+    if (m_otherLanguage) {
+        KConfig file(path, KConfig::SimpleConfig);
+        file.setLocale(QLocale().name());
+        const KConfigGroup entry(&file, u"Desktop Entry"_s);
+        name = entry.readEntry("Name", name);
+        comment = entry.readEntry("Comment", comment);
+    }
     return {
         {u"id"_s, id},
-        {u"name"_s, app->name()},
-        {u"about"_s, app->comment().isEmpty() ? app->genericName() : app->comment()},
+        {u"name"_s, name},
+        {u"about"_s, comment.isEmpty() ? app->genericName() : comment},
         {u"icon"_s, app->icon()},
         {u"colour"_s, Pictures::colourOf(app->icon())},
         {u"flatpak"_s, path.contains("/flatpak/"_L1)},
@@ -150,7 +162,8 @@ void Apps::showInMarket(const QString &id)
         m_starting = about(market);
         m_waited.start();
         Q_EMIT startingChanged();
-        run(app, {QUrl(u"appstream://"_s + id)});
+        // Without "//": what follows that is a host to QUrl, and it would make "VLC" "vlc".
+        run(app, {QUrl(u"appstream:"_s + id)});
     }
 }
 

@@ -1,8 +1,10 @@
 // The device itself: the time, the version, updates, the picture, and turning it off.
 #pragma once
 #include <KScreen/Config>
+#include <QDateTime>
 #include <QObject>
 #include <QSettings>
+#include <QSysInfo>
 #include <QTimer>
 #include <QVariantList>
 
@@ -14,7 +16,13 @@ class Device : public QObject
     Q_PROPERTY(QString zone READ zone NOTIFY timeChanged)
     Q_PROPERTY(bool halfDays READ halfDays WRITE setHalfDays NOTIFY timeChanged)
     Q_PROPERTY(bool calm READ calm WRITE setCalm NOTIFY looksChanged)
+    /// Black and white instead of soft greys, for who sees poorly.
+    Q_PROPERTY(bool contrast READ contrast WRITE setContrast NOTIFY looksChanged)
     Q_PROPERTY(bool showTools READ showTools WRITE setShowTools NOTIFY looksChanged)
+    /// The row of things to start with.
+    Q_PROPERTY(bool suggests READ suggests WRITE setSuggests NOTIFY looksChanged)
+    /// "x86_64" or "arm64".
+    Q_PROPERTY(QString machine READ machine CONSTANT)
     Q_PROPERTY(qreal size READ size WRITE setSize NOTIFY looksChanged)
     Q_PROPERTY(QString version MEMBER m_version CONSTANT)
     /// "none" (this is not Crumpet OS), "idle", "checking", "available", "installing",
@@ -34,9 +42,16 @@ public:
     void setHalfDays(bool half);
     bool calm() const { return m_settings.value("calm", false).toBool(); }
     void setCalm(bool calm);
+    bool contrast() const { return m_settings.value("contrast", false).toBool(); }
+    void setContrast(bool contrast);
     bool showTools() const { return m_settings.value("tools", false).toBool(); }
     void setShowTools(bool show);
-    qreal size() const { return qBound(0.8, m_settings.value("size", 1.0).toDouble(), 1.3); }
+    bool suggests() const { return m_settings.value("suggest", true).toBool(); }
+    void setSuggests(bool suggest);
+    static QString machine() { return QSysInfo::currentCpuArchitecture(); }
+    /// The language or the country is another one now.
+    void speakAgain();
+    qreal size() const { return qBound(0.8, m_settings.value("size", 1.0).toDouble(), 1.6); }
     void setSize(qreal size);
 
     Q_INVOKABLE QStringList regions() const;
@@ -65,6 +80,7 @@ Q_SIGNALS:
 
 private:
     void tick();
+    QString clock(const QDateTime &when) const;
     void power(const QString &method);
     void ask(const QStringList &arguments, const std::function<void(bool, const QByteArray &, const QString &)> &then);
     void setUpdate(const QString &state, const QString &says = {});

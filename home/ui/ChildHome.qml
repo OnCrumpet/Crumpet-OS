@@ -15,7 +15,8 @@ FocusScope {
 
     Row {
         id: head
-        x: Look.side; y: 56 * Look.u
+        anchors { left: parent.left; leftMargin: Look.side }
+        y: 56 * Look.u
         spacing: 28 * Look.u
         Sign { name: page.child.picture ? "face-" + page.child.picture : ""; size: 120 * Look.u }
         Words { anchors.verticalCenter: parent.verticalCenter; text: page.child.name || ""; font { pixelSize: 60 * Look.u; weight: Font.Bold; letterSpacing: -1 * Look.u } }
@@ -37,7 +38,8 @@ FocusScope {
             property string label
             signal pressed
             width: 84 * Look.u; height: width; radius: width / 2
-            color: activeFocus ? Look.text : "#1cffffff"
+            color: activeFocus ? Look.text : Look.contrast ? Look.panel : "#1cffffff"
+            border { width: Look.contrast ? 2 * Look.u : 0; color: Look.line }
             Accessible.role: Accessible.Button
             Accessible.name: label
             Press { id: press; onPressed: round.pressed() }
@@ -47,8 +49,8 @@ FocusScope {
             Sign { anchors.centerIn: parent; name: round.sign; size: 42 * Look.u; colour: round.activeFocus ? Look.onLight : Look.text }
             Words { visible: round.activeFocus; anchors { top: parent.bottom; topMargin: 10 * Look.u; right: parent.right } text: round.label; font { pixelSize: 24 * Look.u; weight: Font.DemiBold } }
         }
-        Round { id: others; sign: "people"; label: qsTr("Somebody else"); onPressed: page.other(); Keys.onRightPressed: off.forceActiveFocus() }
-        Round { id: off; sign: "power"; label: qsTr("Power"); onPressed: page.power(); Keys.onLeftPressed: others.forceActiveFocus() }
+        Round { id: others; sign: "people"; label: qsTr("Somebody else"); onPressed: page.other(); Keys.onRightPressed: if (!place.rightToLeft) off.forceActiveFocus(); Keys.onLeftPressed: if (place.rightToLeft) off.forceActiveFocus() }
+        Round { id: off; sign: "power"; label: qsTr("Power"); onPressed: page.power(); Keys.onLeftPressed: if (!place.rightToLeft) others.forceActiveFocus(); Keys.onRightPressed: if (place.rightToLeft) others.forceActiveFocus() }
     }
 
     Words {
@@ -61,12 +63,10 @@ FocusScope {
     GridView {
         id: grid
         focus: true
-        x: Look.side - 24 * Look.u
-        anchors { top: head.bottom; topMargin: 50 * Look.u; bottom: parent.bottom }
+        anchors { left: parent.left; leftMargin: Look.side - 24 * Look.u; top: head.bottom; topMargin: 56 * Look.u; bottom: parent.bottom }
         width: page.columns * cellWidth
         cellWidth: Math.floor((page.width - 2 * Look.side + 48 * Look.u) / page.columns)
         cellHeight: 400 * Look.u
-        topMargin: 24 * Look.u
         bottomMargin: 40 * Look.u
         clip: true
         model: page.list
@@ -105,7 +105,7 @@ FocusScope {
             TapHandler { onTapped: cell.go() }
             Rectangle {
                 id: tile
-                x: 24 * Look.u; y: 14 * Look.u
+                x: 24 * Look.u; y: 32 * Look.u  // room for the ring
                 width: parent.width - 48 * Look.u; height: 290 * Look.u
                 radius: 40 * Look.u
                 readonly property color base: cell.modelData.colour || Look.surface
@@ -113,6 +113,7 @@ FocusScope {
                     GradientStop { position: 0; color: Qt.lighter(tile.base, 1.45) }
                     GradientStop { position: 1; color: tile.base }
                 }
+                border { width: Look.contrast ? 2 * Look.u : 0; color: Look.line }
                 scale: cell.chosen ? 1.05 : 1
                 Behavior on scale { NumberAnimation { duration: Look.quick; easing.type: Easing.OutCubic } }
                 Rectangle {
@@ -139,7 +140,7 @@ FocusScope {
                 }
             }
             Words {
-                anchors { top: tile.bottom; topMargin: 24 * Look.u; horizontalCenter: parent.horizontalCenter }
+                anchors { top: tile.bottom; topMargin: 22 * Look.u; horizontalCenter: parent.horizontalCenter }
                 width: Math.min(implicitWidth, tile.width)
                 text: cell.modelData.name
                 color: cell.chosen ? Look.text : Look.dim

@@ -1,4 +1,5 @@
 #include "device.h"
+#include "decide.h"
 #include <KScreen/GetConfigOperation>
 #include <KScreen/Mode>
 #include <KScreen/Output>
@@ -54,24 +55,38 @@ Device::Device(QObject *parent)
     }
 }
 
-// --- The time. The system's own zone is in /etc, which cannot be changed yet, so it is kept here
-// and handed to the apps by crumpet-home's session.
+// --- The time. The zone belongs to the whole device: systemd keeps it (docs/SETTINGS.md).
 
 QString Device::zone() const
 {
-    const QString saved = m_settings.value(u"zone"_s).toString();
-    return QTimeZone::isTimeZoneIdAvailable(saved.toUtf8()) ? saved : QString::fromUtf8(QTimeZone::systemTimeZoneId());
+    return QString::fromUtf8(QTimeZone::systemTimeZoneId());
+}
+
+/// As the country writes it, unless the person wants the other clock.
+QString Device::clock(const QDateTime &when) const
+{
+    const QString usual = QLocale().timeFormat(QLocale::ShortFormat);
+    const bool same = usual.contains(u"AP"_s, Qt::CaseInsensitive) == halfDays();
+    return QLocale().toString(when.time(), same ? usual : halfDays() ? u"h:mm AP"_s : u"HH:mm"_s);
 }
 
 void Device::tick()
 {
     const QDateTime now = QDateTime::currentDateTimeUtc().toTimeZone(QTimeZone(zone().toUtf8()));
-    const QString time = now.toString(halfDays() ? u"h:mm AP"_s : u"HH:mm"_s);
+    const QString time = clock(now);
     if (time == m_time)
         return;
     m_time = time;
-    m_date = QLocale().toString(now.date(), u"dddd d MMMM"_s);
+    m_date = QLocale().toString(now.date(), decide::withoutYear(QLocale().dateFormat(QLocale::LongFormat)));
     Q_EMIT timeChanged();
+}
+
+void Device::speakAgain()
+{
+    m_time.clear();
+    tick();
+    if (m_config)
+        showPicture();
 }
 
 bool Device::halfDays() const
@@ -104,7 +119,7 @@ QVariantList Device::zonesIn(const QString &region) const
         list << QVariantMap{
             {u"id"_s, name},
             {u"name"_s, name.section(u'/', 1).replace(u'_', u' ').replace(u'/', u", "_s)},
-            {u"time"_s, now.toTimeZone(zone).toString(halfDays() ? u"h:mm AP"_s : u"HH:mm"_s)},
+            {u"time"_s, clock(now.toTimeZone(zone))},
         };
     }
     return list;
@@ -112,13 +127,16 @@ QVariantList Device::zonesIn(const QString &region) const
 
 void Device::setZone(const QString &zone)
 {
-    m_settings.setValue(u"zone"_s, zone);
-    m_settings.sync();
-    qputenv("TZ", zone.toUtf8());
-    // For apps started from now on.
-    QProcess::startDetached(u"dbus-update-activation-environment"_s, {u"--systemd"_s, u"TZ"_s});
-    m_time.clear();
-    tick();
+    auto call = QDBusMessage::createMethodCall(u"org.freedesktop.timedate1"_s, u"/org/freedesktop/timedate1"_s, u"org.freedesktop.timedate1"_s, u"SetTimezone"_s);
+    call << zone << false;
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(call), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher] {
+        if (watcher->isError())
+            Q_EMIT couldNot(watcher->error().message());
+        watcher->deleteLater();
+        m_time.clear();
+        tick();
+    });
 }
 
 void Device::setCalm(bool calm)
@@ -127,9 +145,21 @@ void Device::setCalm(bool calm)
     Q_EMIT looksChanged();
 }
 
+void Device::setContrast(bool contrast)
+{
+    m_settings.setValue(u"contrast"_s, contrast);
+    Q_EMIT looksChanged();
+}
+
 void Device::setShowTools(bool show)
 {
     m_settings.setValue(u"tools"_s, show);
+    Q_EMIT looksChanged();
+}
+
+void Device::setSuggests(bool suggest)
+{
+    m_settings.setValue(u"suggest"_s, suggest);
     Q_EMIT looksChanged();
 }
 

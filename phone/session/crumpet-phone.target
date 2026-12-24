@@ -4,3 +4,5 @@ BindsTo=graphical-session.target
 After=graphical-session.target
 # Not Plasma's polkit agent: crumpet-phone asks for the PIN itself, and only one can.
 Wants=graphical-session-pre.target
+# Calls and texts, where the image has them. Plasma starts these three from /etc/xdg/autostart.
+Wants=app-org.kde.modem.daemon@autostart.service app-org.kde.telephony.daemon@autostart.service app-org.kde.spacebar.daemon@autostart.service

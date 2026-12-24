@@ -16,7 +16,8 @@ QtObject {
     function clock(text) {
         if (!text) return ""
         const [h, m] = text.split(":").map(Number)
-        return device.halfDays ? "%1:%2 %3".arg(h % 12 || 12).arg(String(m).padStart(2, "0")).arg(h < 12 ? "AM" : "PM") : text
+        const usual = Qt.locale().timeFormat(Locale.ShortFormat), half = device.halfDays
+        return new Date(2000, 0, 1, h, m).toLocaleTimeString(Qt.locale(), /ap/i.test(usual) === half ? usual : half ? "h:mm AP" : "HH:mm")
     }
     /// The day of the week, 1 for Monday, as everywhere in the service.
     function day(number) { return Qt.locale().standaloneDayName(number % 7, Locale.LongFormat) }

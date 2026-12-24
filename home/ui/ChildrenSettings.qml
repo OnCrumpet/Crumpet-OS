@@ -74,7 +74,7 @@ QtObject {
             { kind: "says", label: qsTr("What this does not do"), about: qsTr("It does not look at what is shown inside an app, and an app is signed in to the same accounts for everyone here. Apps for children often have a lock of their own.") })
         return lines
     }
-    function days() { return (family.rules.days_off || []).map(d => Qt.locale().standaloneDayName(d % 7, Locale.ShortFormat)).join(", ") || qsTr("None") }
+    function days() { return Qt.locale().createSeparatedList((family.rules.days_off || []).map(d => Qt.locale().standaloneDayName(d % 7, Locale.ShortFormat))) || qsTr("None") }
     function dayLines() {
         const off = family.rules.days_off || []
         // From the first day of the week as this country has it.

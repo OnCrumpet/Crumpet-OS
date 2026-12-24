@@ -1,9 +1,16 @@
 [Unit]
 Description=Erase Everything on This Device and Restart
+StartLimitIntervalSec=0
 # An update that is being installed would be cut off by the restart anyway.
 Conflicts=crumpet-os-install.service
 After=crumpet-os-install.service
 
 [Service]
 Type=oneshot
+RuntimeDirectory=crumpet-os
+RuntimeDirectoryPreserve=yes
+ExecStartPre=-systemctl stop crumpet-os-change@*.service
+# If this fails, nothing is erased.
+ExecStart=/usr/lib/crumpet-os/updater to_tested
 ExecStart=systemctl start --no-block factory-reset.target
+TimeoutStartSec=infinity

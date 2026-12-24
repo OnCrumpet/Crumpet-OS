@@ -80,6 +80,10 @@ Kind bluetoothKind(const QString &icon, quint16 appearance, const QStringList &s
 /// The drawing in ui/signs for it.
 QString signOf(Kind kind);
 
+/// How a language writes a date in full, without the year: "dddd, MMMM d, yyyy" becomes
+/// "dddd, MMMM d". The words between the parts are the language's own.
+QString withoutYear(QString format);
+
 /// What the volume becomes, in percent, kept between nothing and all.
 int volumeStep(int percent, int by);
 

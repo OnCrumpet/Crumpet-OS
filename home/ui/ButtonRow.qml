@@ -13,8 +13,8 @@ FocusScope {
     function toFirst() { at = 0 }
     onListChanged: at = Math.max(0, Math.min(at, list.length - 1))
     Keys.onPressed: event => {
-        if (event.key === Qt.Key_Left) { if (at > 0) at--; event.accepted = true }
-        else if (event.key === Qt.Key_Right) { if (at < list.length - 1) at++; event.accepted = true }
+        const by = event.key === Qt.Key_Left ? -1 : event.key === Qt.Key_Right ? 1 : 0
+        if (by) { at = Math.max(0, Math.min(list.length - 1, at + (place.rightToLeft ? -by : by))); event.accepted = true }
         else if (event.key === Qt.Key_Up) { up(); event.accepted = true }
     }
     Row {
