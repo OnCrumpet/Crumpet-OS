@@ -114,17 +114,22 @@ private Q_SLOTS:
         QFile device(home.filePath("src/device.cpp"));
         QVERIFY(device.open(QIODevice::ReadOnly));
         const QString source = QString::fromUtf8(device.readAll());
-        QString said;
+        QMap<QString, QString> says;
         for (const char *name : {"bin/crumpet-os-update", "bin/crumpet-os-reset", "lib/crumpet-os/updater"}) {
             QFile file(system.filePath(name));
             QVERIFY(file.open(QIODevice::ReadOnly));
-            said += QString::fromUtf8(file.readAll());
+            says[name] = QString::fromUtf8(file.readAll());
         }
+        // Which of them say it. One that is worded anew in one place only would show in English.
+        const QMap<QString, int> places = {{"Nothing was changed: this needs the PIN", 1}, {"Nothing was erased: this needs the PIN", 1},
+            {"The system is already being changed", 2}, {"This can only be done by someone at the device", 2},
+            {"This version was just installed and is still being checked", 2}};
         static const QRegularExpression known("\\{\"([^\"]+)\"_L1, Device::tr");
         int count = 0;
         for (auto found = known.globalMatch(source); found.hasNext(); ++count) {
             const QString text = found.next().captured(1);
-            QVERIFY2(said.contains('"' + text), qPrintable("No command says: " + text));
+            const auto in = std::count_if(says.cbegin(), says.cend(), [&](const QString &one) { return one.contains(text); });
+            QVERIFY2(in == places.value(text), qPrintable(QString("%1 commands say: %2").arg(in).arg(text)));
         }
         QCOMPARE(count, 5);
     }

@@ -12,3 +12,5 @@ no_tiles() {
   return $bad
 }
 check "tools for programmers have no tiles" no_tiles
+# Somebody's own changes can bring the packages anew.
+check "and that stays so with newer packages" test -x /usr/lib/crumpet-os/tv-tiles -a -e /usr/share/libalpm/hooks/95-crumpet-tv-tiles.hook

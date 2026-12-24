@@ -130,6 +130,17 @@ Item {
             compare(board.whole, "wei"); compare(board.choices.length, 1)
             keyClick(Qt.Key_Space, Qt.NoModifier); compare(board.whole, "伟"); done("伟")
         }
+        function test_anotherPageInTheMiddleOfASound() {
+            ask("zh", "us"); press(..."wei", "page"); compare(board.choices.length, 0)
+            press("page"); compare(board.choices.length, 1); press("伟"); done("伟")
+        }
+        function test_aPageWithFewerRows() {
+            ask("ja", "jp"); go("done"); const rows = board.keys.length
+            board.page = 1
+            verify(board.keys.length < rows)
+            compare(board.row, board.keys.length - 1)
+            board.hide()
+        }
         function test_signsInTheMiddleOfASound() {
             ask("zh", "us"); press(..."wei"); press("marks"); compare(board.choices.length, 0)
             press("delete"); compare(board.choices.length, 0); press("marks", "i"); compare(board.choices.length, 1)

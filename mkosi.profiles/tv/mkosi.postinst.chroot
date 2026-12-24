@@ -1,12 +1,3 @@
 #!/bin/bash
 set -ex
-# Tools for programmers that came along with other packages. On a TV their tiles only stand in the
-# way of the terminal. The programs stay, for whoever starts them from there.
-for app in assistant designer linguist qdbusviewer qv4l2 qvidcap lstopo org.kde.kdeconnect.nonplasma org.kde.kdeconnect.sms; do
-    file=/usr/share/applications/$app.desktop
-    [ ! -e "$file" ] || sed -i -e '/^NoDisplay=/d' -e '0,/^\[Desktop Entry\]/s//&\nNoDisplay=true/' "$file"
-done
-# KWin itself would open the terminal with Ctrl+Alt+T, also before the home screen is there to keep
-# children out of it. Either of the two is enough for KWin.
-sed -i '/^X-KDE-Shortcuts=/d' /usr/share/applications/org.kde.konsole.desktop
-rm -f /usr/share/kglobalaccel/org.kde.konsole.desktop
+/usr/lib/crumpet-os/tv-tiles

@@ -336,5 +336,6 @@
  "The version before starts then.": "Тогда запустится прежняя версия.",
  "Later": "Позже",
  "This can only be done by someone at the device.": "Это может сделать только тот, кто находится у устройства.",
- "An older version may not know children's profiles. Nothing would then hold the children back.": "Более старая версия может не знать детских профилей. Тогда детей ничто не будет ограничивать."
+ "An older version may not know children's profiles. Nothing would then hold the children back.": "Более старая версия может не знать детских профилей. Тогда детей ничто не будет ограничивать.",
+ "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "Устройство не перезагрузилось, поэтому, возможно, ничего не стёрто. Перезагрузите его и попробуйте снова."
 }

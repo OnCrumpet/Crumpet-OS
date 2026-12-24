@@ -336,5 +336,6 @@
  "The version before starts then.": "Parte allora la versione precedente.",
  "Later": "Più tardi",
  "This can only be done by someone at the device.": "Può farlo solo chi è davanti al dispositivo.",
- "An older version may not know children's profiles. Nothing would then hold the children back.": "Una versione più vecchia potrebbe non conoscere i profili dei bambini. Allora nulla limiterebbe più i bambini."
+ "An older version may not know children's profiles. Nothing would then hold the children back.": "Una versione più vecchia potrebbe non conoscere i profili dei bambini. Allora nulla limiterebbe più i bambini.",
+ "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "Il dispositivo non si è riavviato, quindi forse non è stato cancellato nulla. Riavvialo e riprova."
 }
