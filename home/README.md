@@ -28,6 +28,10 @@ and updates, so a remote is enough for these.
 whole row in Settings > Home screen. The list is `starters` in `ui/HomePage.qml`. Pressing one shows
 it in Crumpet Market, and nothing is added without the person.
 
+"Size of words and pictures" also goes to apps, when they are opened from here: `QT_SCALE_FACTOR` for
+those made with Qt, `GDK_DPI_SCALE` for GTK 3, and `CRUMPET_SIZE` (0.8 to 1.6, not set for 1) for
+Crumpet's own. An app that gives its sizes as a share of the screen has to read `CRUMPET_SIZE` itself.
+
 ### Languages
 
 The home screen speaks the twelve languages of the first setup, and Arabic from right to left.

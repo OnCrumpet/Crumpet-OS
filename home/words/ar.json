@@ -10,8 +10,6 @@
  "Get started": "ابدأ من هنا",
  "More apps": "المزيد من التطبيقات",
  "System tools": "أدوات النظام",
- "Films and series online": "أفلام ومسلسلات على الإنترنت",
- "The streaming sites you already use, in Crumpet Browser. It is made for a remote.": "مواقع البث التي تستخدمها بالفعل، في Crumpet Browser. وهو مصمم لجهاز التحكم.",
  "Plays almost any film or song, also from a USB stick.": "يشغّل أي فيلم أو أغنية تقريبًا، حتى من ذاكرة USB.",
  "A free racing game for one or more people.": "لعبة سباق مجانية للاعب واحد أو أكثر.",
  "The PC games you have there. Best with a controller.": "ألعاب الكمبيوتر التي لديك هناك. الأفضل لعبها بيد تحكم.",
@@ -124,7 +122,6 @@
  "Sound off": "كتم الصوت",
  "Where it plays": "مكان تشغيل الصوت",
  "Size of words and pictures": "حجم النصوص والصور",
- "On the home screen": "على الشاشة الرئيسية",
  "Resolution": "دقة الشاشة",
  "Best for this TV": "الأفضل لهذا التلفزيون",
  "More resolutions": "المزيد من درجات الدقة",
@@ -195,5 +192,9 @@
  "Neither": "لا هذا ولا ذاك",
  "This device then gets no fixes unless you look for them.": "عندها لا يحصل هذا الجهاز على أي إصلاحات إلا إذا بحثت عنها بنفسك.",
  "High contrast": "تباين عالٍ",
- "White on black, with a line around what can be chosen.": "أبيض على أسود، مع إطار حول كل ما يمكن اختياره."
+ "White on black, with a line around what can be chosen.": "أبيض على أسود، مع إطار حول كل ما يمكن اختياره.",
+ "Videos of every kind. You do not have to sign in.": "مقاطع فيديو من كل نوع. لا يلزم تسجيل الدخول.",
+ "Other websites": "مواقع أخرى",
+ "Type an address or search, in Crumpet Browser.": "اكتب عنوانًا أو ابحث في Crumpet Browser.",
+ "Here, and in many apps when they are opened again": "هنا، وفي تطبيقات كثيرة عند فتحها من جديد"
 }

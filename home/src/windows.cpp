@@ -64,8 +64,9 @@ void Windows::added(PlasmaWindow *window)
         if (!open || window->skipTaskbar())
             return;
         open->app = m_apps->entryFor(window->appId());
-        // Not only its own: some windows have a name that no app is known by.
-        m_apps->arrived();
+        // Not only its own: some windows have a name that no app is known by. Until it has the
+        // keys an impatient second OK would still land at home, so that comes first.
+        m_apps->arrives(5000);
         update();
     };
     m_all.prepend({window, id, {}, 0});
@@ -103,14 +104,16 @@ void Windows::activated()
             return;
         // The one last used goes first.
         m_all.move(open - m_all.constData(), 0);
-        m_apps->arrived();
+        m_apps->arrives(1500);
     }
     if (front == m_front)
         return;
     m_front = front;
     update();
-    if (front.isEmpty())
+    if (front.isEmpty()) {
+        m_apps->arrived(); // It closed again at once.
         Q_EMIT cameHome();
+    }
 }
 
 void Windows::update()

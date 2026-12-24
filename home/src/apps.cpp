@@ -20,6 +20,8 @@ Apps::Apps(QObject *parent)
     m_waited.setSingleShot(true);
     m_waited.setInterval(25000);
     connect(&m_waited, &QTimer::timeout, this, [this] { arrived(); });
+    m_arrives.setSingleShot(true);
+    connect(&m_arrives, &QTimer::timeout, this, [this] { arrived(); });
     read();
 }
 
@@ -108,7 +110,7 @@ void Apps::run(const KService::Ptr &app, const QList<QUrl> &urls)
     job->start();
 }
 
-void Apps::start(const QString &id)
+void Apps::begin(const QString &id, const QList<QUrl> &urls)
 {
     const auto app = service(id);
     if (!app || !m_starting.isEmpty())
@@ -116,7 +118,23 @@ void Apps::start(const QString &id)
     m_starting = about(id);
     m_waited.start();
     Q_EMIT startingChanged();
-    run(app);
+    run(app, urls);
+}
+
+void Apps::start(const QString &id)
+{
+    begin(id);
+}
+
+void Apps::startWith(const QString &id, const QString &address)
+{
+    begin(id, {QUrl(address)});
+}
+
+void Apps::arrives(int milliseconds)
+{
+    if (!m_starting.isEmpty() && (!m_arrives.isActive() || m_arrives.remainingTime() > milliseconds))
+        m_arrives.start(milliseconds);
 }
 
 void Apps::arrived()
@@ -125,19 +143,14 @@ void Apps::arrived()
         return;
     m_starting.clear();
     m_waited.stop();
+    m_arrives.stop();
     Q_EMIT startingChanged();
 }
 
 void Apps::showInMarket(const QString &id)
 {
-    const QString market = u"io.github.oncrumpet.market"_s;
-    if (const auto app = service(market); app && m_starting.isEmpty()) {
-        m_starting = about(market);
-        m_waited.start();
-        Q_EMIT startingChanged();
-        // Without "//": what follows that is a host to QUrl, and it would make "VLC" "vlc".
-        run(app, {QUrl(u"appstream:"_s + id)});
-    }
+    // Without "//": what follows that is a host to QUrl, and it would make "VLC" "vlc".
+    begin(u"io.github.oncrumpet.market"_s, {QUrl(u"appstream:"_s + id)});
 }
 
 void Apps::save(const QStringList &row)

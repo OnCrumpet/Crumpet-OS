@@ -64,6 +64,15 @@ int main(int argc, char **argv)
         qputenv("LANG", locale.toUtf8());
         QProcess::startDetached(u"dbus-update-activation-environment"_s, {u"--systemd"_s, u"LANG"_s});
     });
+    // The size that was chosen here, for apps started from now on: Qt's, GTK's and Crumpet's own.
+    // Only through this program, or it would also reach Plasma when someone changes to that.
+    const auto passSize = [&device] {
+        const QByteArray size = QByteArray::number(device.size(), 'f', 1);
+        for (const char *name : {"CRUMPET_SIZE", "QT_SCALE_FACTOR", "GDK_DPI_SCALE"})
+            device.size() == 1 ? qunsetenv(name) : qputenv(name, size);
+    };
+    QObject::connect(&device, &Device::looksChanged, &app, passSize);
+    passSize();
     Apps apps;
     QObject::connect(&place, &Setup::localeSaved, &apps, &Apps::readAgain, Qt::QueuedConnection);
     Windows windows(&apps);

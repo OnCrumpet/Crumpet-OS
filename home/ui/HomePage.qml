@@ -15,9 +15,12 @@ FocusScope {
     ]
     // For a new device, which has nothing to watch or play yet. One goes when it is there. Another
     // app: its name in Crumpet Market, which is the one on Flathub.
+    readonly property string browser: "io.github.oncrumpet.browser"
     readonly property var starters: {
         const all = [
-            { id: "io.github.oncrumpet.browser", web: true, name: qsTr("Films and series online"), about: qsTr("The streaming sites you already use, in Crumpet Browser. It is made for a remote."), sign: "film", colour: "#7a3b52" },
+            // Its own page for TVs works with a remote. Most sites are made for a mouse.
+            { id: "youtube", web: "https://www.youtube.com/tv", name: "YouTube", about: qsTr("Videos of every kind. You do not have to sign in."), sign: "film", colour: "#7a3b52" },
+            { id: "sites", web: "", name: qsTr("Other websites"), about: qsTr("Type an address or search, in Crumpet Browser."), sign: "globe", colour: "#2f5f73" },
             { id: "org.videolan.VLC", name: "VLC", about: qsTr("Plays almost any film or song, also from a USB stick."), sign: "play", colour: "#8a5526" },
             { id: "net.supertuxkart.SuperTuxKart", name: "SuperTuxKart", about: qsTr("A free racing game for one or more people."), sign: "flag", colour: "#3f7048" },
             { id: "com.valvesoftware.Steam", only: "x86_64", name: "Steam", about: qsTr("The PC games you have there. Best with a controller."), sign: "controller", colour: "#34466b" },
@@ -26,13 +29,15 @@ FocusScope {
         ]
         const has = id => apps.home.some(a => a.id === id) || apps.others.some(a => a.id === id)
         return !device.suggests ? [] : all.filter(one => one.setting ? bluetooth.able && !bluetooth.devices.some(d => d.paired)
-            : one.web || one.find ? has(one.id) : has("io.github.oncrumpet.market") && !has(one.id) && (!one.only || one.only === device.machine))
+            : one.web !== undefined ? has(browser) : one.find ? has(one.id) : has("io.github.oncrumpet.market") && !has(one.id) && (!one.only || one.only === device.machine))
     }
     function begin(one) {
         if (one.setting) { wanted(one.id); return }
-        const open = windows.windowOf(one.web ? one.id : "io.github.oncrumpet.market")
-        if (!one.web && !one.find) apps.showInMarket(one.id)
-        else if (!open) apps.start(one.id)
+        const web = one.web !== undefined
+        const open = windows.windowOf(web ? browser : "io.github.oncrumpet.market")
+        if (one.web) apps.startWith(browser, one.web)
+        else if (!web && !one.find) apps.showInMarket(one.id)
+        else if (!open) apps.start(web ? browser : one.id)
         if (open) windows.goTo(open)
     }
     readonly property var shown: groups.filter(group => group.list.length > 0)
@@ -107,7 +112,7 @@ FocusScope {
         Words {
             width: parent.width
             text: page.app ? page.app.name : ""
-            font { pixelSize: 76 * Look.u; weight: Font.Bold; letterSpacing: -1.5 * Look.u }
+            font { pixelSize: (hints.few ? 56 : 76) * Look.u; weight: Font.Bold; letterSpacing: -1.5 * Look.u }
         }
         Words {
             width: parent.width
@@ -121,8 +126,9 @@ FocusScope {
         // What the keys do here. Said small, and only what is not obvious.
         Row {
             anchors.left: parent.left
-            topPadding: 12 * Look.u
-            visible: page.rowsAt - page.heroAt > 300
+            readonly property bool few: page.rowsAt - page.heroAt < 300 // only what matters most
+            id: hints
+            topPadding: few ? 0 : 12 * Look.u
             spacing: 36 * Look.u
             component Hint: Row {
                 property string key
@@ -137,9 +143,9 @@ FocusScope {
             }
             Hint { visible: page.moving !== ""; key: "◀ ▶"; does: qsTr("move it") }
             Hint { visible: page.moving !== ""; key: qsTr("OK"); does: qsTr("leave it here") }
-            Hint { visible: !page.moving && page.at === "start" && page.app !== null && !page.app.web && !page.app.find && !page.app.setting; key: qsTr("OK"); does: qsTr("see it in Crumpet Market") }
+            Hint { visible: !hints.few && !page.moving && page.at === "start" && page.app !== null && page.app.web === undefined && !page.app.find && !page.app.setting; key: qsTr("OK"); does: qsTr("see it in Crumpet Market") }
             Hint { visible: !page.moving; key: qsTr("Hold OK"); does: qsTr("more choices") }
-            Hint { visible: !page.moving && page.last !== null && page.at === "home"; key: qsTr("Back"); does: page.last ? qsTr("return to %1").arg(page.last.name) : "" }
+            Hint { visible: !hints.few && !page.moving && page.last !== null && page.at === "home"; key: qsTr("Back"); does: page.last ? qsTr("return to %1").arg(page.last.name) : "" }
             Hint { visible: !page.moving; key: qsTr("Hold Home"); does: qsTr("quick menu, in any app") }
         }
     }

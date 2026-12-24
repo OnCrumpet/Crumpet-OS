@@ -22,11 +22,16 @@ public:
     QString entryFor(const QString &windowName) const;
     /// The app that was starting is there, or there is no use in waiting for it.
     Q_INVOKABLE void arrived();
+    /// It is about to be there. The page that says so stays under it for a moment, since a slow
+    /// device shows a window long before the app has drawn anything in it.
+    void arrives(int milliseconds);
     /// Their names, in the language the device has now.
     void readAgain() { m_otherLanguage = true; read(); }
     static KService::Ptr service(const QString &id);
 
     Q_INVOKABLE void start(const QString &id);
+    /// Opens the address in this app, also when that is open already.
+    Q_INVOKABLE void startWith(const QString &id, const QString &address);
     /// Opens the app's page in Crumpet Market.
     Q_INVOKABLE void showInMarket(const QString &id);
     Q_INVOKABLE void move(const QString &id, int by);
@@ -40,6 +45,7 @@ Q_SIGNALS:
 private:
     void read();
     void save(const QStringList &row);
+    void begin(const QString &id, const QList<QUrl> &urls = {});
     void run(const KService::Ptr &service, const QList<QUrl> &urls = {});
     QSettings m_settings;
     QVariantList m_home, m_others, m_tools;
@@ -47,5 +53,5 @@ private:
     bool m_otherLanguage = false;
     QStringList m_ids, m_row, m_removed;
     QHash<QString, QString> m_classes;
-    QTimer m_waited;
+    QTimer m_waited, m_arrives;
 };
