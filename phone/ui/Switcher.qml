@@ -165,16 +165,16 @@ Window {
                 opacity: 1 - up / (height * 0.7)
                 Behavior on up { enabled: !pull.active; NumberAnimation { duration: Look.quick } }
                 Rectangle {
-                    anchors.fill: parent
+                    anchors.fill: shot
                     visible: shot.status !== Image.Ready
                     radius: width / 18
                     color: card.app.colour || Look.surface
                 }
-                Image { id: shot; anchors.fill: parent; source: card.app.picture || ""; cache: false; asynchronous: false }
+                Image { id: shot; anchors { fill: parent; topMargin: 30 * Look.u; bottomMargin: 22 * Look.u } source: card.app.picture || ""; cache: false; asynchronous: false }
                 // Its icon and name, above it. They keep their size whatever the card does.
                 Row {
                     readonly property real back: 1 / card.scale
-                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.top; bottomMargin: 12 * Look.u * back }
+                    anchors { horizontalCenter: parent.horizontalCenter; bottom: shot.top; bottomMargin: 12 * Look.u * back }
                     spacing: 9 * Look.u
                     scale: back
                     transformOrigin: Item.Bottom

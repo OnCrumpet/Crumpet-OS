@@ -1,10 +1,7 @@
 // The power button, the lock, and the screen going dark.
 #pragma once
-#include "../../home/src/decide.h"
 #include <QDBusUnixFileDescriptor>
-#include <QElapsedTimer>
 #include <QObject>
-#include <QTimer>
 
 class Power : public QObject
 {
@@ -24,11 +21,7 @@ Q_SIGNALS:
 private Q_SLOTS:
     void setLocked(bool locked);
 private:
-    void say(decide::HomeButton::Said said);
     void screenOff();
     bool m_locked = false, m_locking = false;
-    decide::HomeButton m_button;
-    QElapsedTimer m_clock;
-    QTimer m_still;
     QDBusUnixFileDescriptor m_mine;
 };

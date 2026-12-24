@@ -16,7 +16,7 @@ Window {
     // Everything the parts have to know of each other.
     property var news: []              // notifications, newest first
     property bool quiet: false         // they are kept, but do not pop up
-    readonly property bool covered: page.shown || drawer.openness > 0.9
+    readonly property bool covered: starting.shown || sheet.shown || page.shown || drawer.openness > 0.9
 
     Backdrop { from: bar.height; whole: window.screen.height }
     Home {
@@ -114,5 +114,5 @@ Window {
     Connections { target: lights; function onCouldNot(why) { window.say(qsTr("That light could not be changed"), why) } }
     Connections { target: device; function onCouldNot(what) { window.say(qsTr("That did not work"), what) } }
     Connections { target: apps; function onCouldNotStart(name, why) { window.say(qsTr("%1 did not open").arg(name), why) } }
-    Starting { screen: window.screen }
+    Starting { id: starting; screen: window.screen }
 }

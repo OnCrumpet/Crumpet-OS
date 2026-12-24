@@ -48,7 +48,10 @@ int main(int argc, char **argv)
         qputenv("TZ", device.zone().toUtf8());
     // A card in the switcher is the whole app, sharp enough to start out as large as the screen.
     if (const QScreen *screen = app.primaryScreen()) {
-        const QSize size = screen->size().scaled(720, 1600, Qt::KeepAspectRatio);
+        // The bar and the strip, 30 and 22 of the units in Size.qml, are not the app's.
+        QSize whole = screen->size();
+        whole.rheight() -= qRound(52 * device.size() * qMin(whole.width(), whole.height()) / 390.0);
+        const QSize size = whole.scaled(720, 1600, Qt::KeepAspectRatio);
         Pictures::cardSize(size, size.width() / 18);
     }
     Apps apps;

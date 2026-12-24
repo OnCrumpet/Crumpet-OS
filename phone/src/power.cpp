@@ -17,25 +17,19 @@ static const auto saver = u"org.freedesktop.ScreenSaver"_s, saverPath = u"/Scree
 Power::Power(QObject *parent)
     : QObject(parent)
 {
-    m_clock.start();
-    m_still.setInterval(30);
-    connect(&m_still, &QTimer::timeout, this, [this] { say(m_button.still(m_clock.elapsed())); });
-
-    auto *action = new QAction(tr("Power button"), this);
-    action->setObjectName(u"power"_s);
-    for (const auto key : {Qt::Key_PowerOff, Qt::Key_PowerDown})
+    // KWin itself tells a press from holding the button for a second, and has a key for each.
+    // While the screen is off it keeps the press that turns it on, so a press always turns it off.
+    const auto on = [this](Qt::Key key, const QString &id, const QString &name, auto what) {
+        auto *action = new QAction(name, this);
+        action->setObjectName(id);
         KGlobalAccel::stealShortcutSystemwide(key);
-    KGlobalAccel::self()->setShortcut(action, {QKeySequence(Qt::Key_PowerOff), QKeySequence(Qt::Key_PowerDown)}, KGlobalAccel::NoAutoloading);
-    connect(KGlobalAccel::self(), &KGlobalAccel::globalShortcutActiveChanged, this, [this, action](QAction *which, bool down) {
-        if (which != action)
-            return;
-        if (down) {
-            m_button.down(m_clock.elapsed());
-            m_still.start();
-        } else {
-            m_still.stop();
-            say(m_button.up(m_clock.elapsed()));
-        }
+        KGlobalAccel::self()->setShortcut(action, {QKeySequence(key)}, KGlobalAccel::NoAutoloading);
+        connect(action, &QAction::triggered, this, what);
+    };
+    on(Qt::Key_PowerOff, u"power"_s, tr("Power button"), [this] { lock(true); });
+    on(Qt::Key_PowerDown, u"power-held"_s, tr("Power button, held"), [this] {
+        if (!m_locked)
+            Q_EMIT menu();
     });
 
     // Or logind turns the phone off at the first press.
@@ -65,15 +59,6 @@ void Power::setLocked(bool locked)
 {
     m_locked = locked;
     Q_EMIT changed();
-}
-
-void Power::say(decide::HomeButton::Said said)
-{
-    if (said == decide::HomeButton::Held && !m_locked)
-        Q_EMIT menu();
-    // While the screen is off KWin keeps the press that turns it on, so this one always turns it off.
-    else if (said == decide::HomeButton::Pressed)
-        lock(true);
 }
 
 void Power::lock(bool dark)

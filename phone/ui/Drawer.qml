@@ -17,16 +17,17 @@ Rectangle {
     function pull(way) { held = true; openness = Math.max(0, Math.min(1, way / (height * 0.7))) }
     function settle(way, speed) { held = false; openness = speed > 300 || (openness > 0.4 && speed > -300) ? 1 : 0 }
     function show() { held = false; openness = 1 }
-    function hide() { held = false; openness = 0 }
+    function hide() { held = false; openness = 0; stopTyping() }
     function type() { word.forceActiveFocus() }
-    onOpennessChanged: if (openness === 0) { word.text = ""; word.focus = false; list.positionViewAtBeginning() }
+    function stopTyping() { if (word.focus) { word.focus = false; Qt.inputMethod.hide() } }
+    onOpennessChanged: if (openness === 0) { word.text = ""; stopTyping(); list.positionViewAtBeginning() }
 
     readonly property var all: [...apps.home, ...apps.others, ...apps.tools].sort((a, b) => a.name.localeCompare(b.name))
     readonly property var found: {
         const wanted = word.text.trim().toLowerCase()
         if (!wanted) return all
         // What begins with it goes first, then what has it anywhere.
-        const rank = app => { const name = app.name.toLowerCase(); return name.startsWith(wanted) ? 0 : name.split(/[\s-]+/).some(w => w.startsWith(wanted)) ? 1 : name.includes(wanted) || (app.about || "").toLowerCase().includes(wanted) ? 2 : 9 }
+        const rank = app => { const name = app.name.toLowerCase(); return name.startsWith(wanted) ? 0 : name.split(/[\s-]+/).some(w => w.startsWith(wanted)) ? 1 : name.includes(wanted) || (wanted.length > 2 && (app.about || "").toLowerCase().includes(wanted)) ? 2 : 9 }
         return all.map(a => [rank(a), a]).filter(x => x[0] < 9).sort((x, y) => x[0] - y[0]).map(x => x[1])
     }
     readonly property int across: width > height ? 7 : 4
@@ -48,7 +49,7 @@ Rectangle {
             color: Look.text
             selectionColor: Look.deepAccent
             font { family: Look.font; pixelSize: 16 * Look.u }
-            inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+            inputMethodHints: Qt.ImhNoAutoUppercase
             Accessible.name: qsTr("Search apps")
             onAccepted: if (drawer.found.length) { drawer.opened(drawer.found[0]); drawer.hide() }
             Words { visible: !word.text; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Search apps"); color: Look.dim; font.pixelSize: 16 * Look.u }

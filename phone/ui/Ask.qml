@@ -22,7 +22,7 @@ Item {
         shown = true
         if (field) typed.forceActiveFocus()
     }
-    function hide() { shown = false; typed.focus = false; typed.text = "" }
+    function hide() { shown = false; if (typed.focus) { typed.focus = false; Qt.inputMethod.hide() } typed.text = "" }
     function done() { if (typed.text.length < (field.least || 1)) return; const does = field.does, word = typed.text; hide(); does(word) }
 
     Rectangle {
