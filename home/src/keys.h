@@ -19,6 +19,9 @@ public:
     void homeButton(bool down);
     /// What it was on was unplugged or switched off, and it will never come up.
     void homeButtonGone();
+    /// From a remote that has no key for it, by another way.
+    void askHome() { say(decide::HomeButton::Pressed); }
+    void askMenu() { say(decide::HomeButton::Held); }
     /// Takes the few keys a remote has from whatever app is in front, or gives them back.
     Q_INVOKABLE void take(QWindow *menu);
     void watch(QObject *window) { window->installEventFilter(this); }

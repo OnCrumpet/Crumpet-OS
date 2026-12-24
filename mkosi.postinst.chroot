@@ -51,5 +51,7 @@ rm -f /usr/lib/systemd/import-pubring.*
 keys=($SRCDIR/keys/*.pgp)
 [[ " $PROFILES " != *" test "* ]] || keys=($SRCDIR/test-key/public.pgp)
 [ ! -f "${keys[0]}" ] || cat "${keys[@]}" > /usr/lib/systemd/import-pubring.pgp
+# mkosi made the list of what keys do before our own files were there.
+systemd-hwdb --usr --strict update
 systemctl preset-all
 systemctl set-default graphical.target

@@ -14,20 +14,21 @@ find_package(KF6KIO REQUIRED)
 find_package(KF6GlobalAccel REQUIRED)
 find_package(KF6PulseAudioQt REQUIRED)
 find_package(KF6NetworkManagerQt REQUIRED)
+find_package(KF6BluezQt REQUIRED)
 find_package(KWayland REQUIRED)
 find_package(KF6Screen REQUIRED)
 find_package(LayerShellQt REQUIRED)
 
 # What decides, without a screen or a device: the tests use it alone.
-add_library(decide STATIC src/decide.cpp)
+add_library(decide STATIC src/decide.cpp src/cec.cpp)
 target_link_libraries(decide PUBLIC Qt6::Core)
 
 add_executable(crumpet-home
     src/main.cpp src/apps.cpp src/windows.cpp src/keys.cpp src/pads.cpp src/sound.cpp
-    src/network.cpp src/device.cpp src/notices.cpp src/pictures.cpp)
+    src/network.cpp src/device.cpp src/notices.cpp src/pictures.cpp src/tv.cpp src/bluetooth.cpp)
 target_compile_definitions(crumpet-home PRIVATE UI_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home/ui")
 target_link_libraries(crumpet-home PRIVATE decide Qt6::Quick Qt6::DBus Qt6::Svg KF6::Service
-    KF6::KIOGui KF6::GlobalAccel KF6::PulseAudioQt KF6::Screen KF6::NetworkManagerQt Plasma::KWaylandClient
+    KF6::KIOGui KF6::GlobalAccel KF6::PulseAudioQt KF6::Screen KF6::NetworkManagerQt KF6::BluezQt Plasma::KWaylandClient
     LayerShellQt::Interface)
 
 enable_testing()
