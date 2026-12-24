@@ -312,7 +312,7 @@ Window {
         target: agent
         function onAsked(title, text, trouble) {
             // One question at a time. This one was not asked by who is typing.
-            if (window.asking) { Qt.callLater(agent.cancel); onRefused(qsTr("Something else needed the PIN at the same time and was refused.")); return }
+            if (window.asking) { Qt.callLater(agent.cancel); onRefused(qsTr("Refused: something else needed the PIN at the same time.")); return }
             menu.hide()
             keys.resting = false
             pinPage.ask({ title: title, text: text, trouble: trouble, does: pin => agent.answer(pin), leaves: () => agent.cancel() })

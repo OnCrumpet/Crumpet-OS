@@ -58,7 +58,7 @@
  "Nothing pops up": "لا تظهر أي إشعارات",
  "Torch": "المصباح",
  "Now": "الآن",
- "It took too long, so nothing was done. Try it again from where you were.": "استغرق ذلك وقتًا طويلًا، فلم يُنفَّذ شيء. حاول مرة أخرى من حيث كنت.",
+ "Nothing was done, because it took too long. Try it again from where you were.": "لم يُنفَّذ شيء، لأن ذلك استغرق وقتًا طويلًا. حاول مرة أخرى من حيث كنت.",
  "Close": "إغلاق",
  "Cancel": "إلغاء",
  "Power button": "زر التشغيل",

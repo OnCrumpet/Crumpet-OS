@@ -58,7 +58,7 @@
  "Nothing pops up": "알림이 뜨지 않습니다",
  "Torch": "손전등",
  "Now": "지금",
- "It took too long, so nothing was done. Try it again from where you were.": "시간이 너무 오래 걸려 아무것도 하지 않았습니다. 하던 곳에서 다시 시도하세요.",
+ "Nothing was done, because it took too long. Try it again from where you were.": "아무것도 하지 않았습니다. 시간이 너무 오래 걸렸습니다. 하던 곳에서 다시 시도하세요.",
  "Close": "닫기",
  "Cancel": "취소",
  "Power button": "전원 버튼",

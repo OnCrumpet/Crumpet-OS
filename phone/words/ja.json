@@ -58,7 +58,7 @@
  "Nothing pops up": "通知を表示しません",
  "Torch": "ライト",
  "Now": "今すぐ",
- "It took too long, so nothing was done. Try it again from where you were.": "時間がかかりすぎたため、何も行われていません。元の場所からもう一度やり直してください。",
+ "Nothing was done, because it took too long. Try it again from where you were.": "何も行われていません。時間がかかりすぎました。元の場所からもう一度やり直してください。",
  "Close": "閉じる",
  "Cancel": "キャンセル",
  "Power button": "電源ボタン",

@@ -58,7 +58,7 @@
  "Nothing pops up": "不弹出通知",
  "Torch": "手电筒",
  "Now": "立即",
- "It took too long, so nothing was done. Try it again from where you were.": "等待超时，未执行任何操作。请从刚才的位置重试。",
+ "Nothing was done, because it took too long. Try it again from where you were.": "未执行任何操作，因为等待超时。请从刚才的位置重试。",
  "Close": "关闭",
  "Cancel": "取消",
  "Power button": "电源按钮",

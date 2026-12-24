@@ -321,5 +321,5 @@
  "Try the version with changes again?": "Попробовать изменённую версию ещё раз?",
  "Something asked to change the system and did not say clearly what. It was refused.": "Что-то запросило изменение системы, не указав ясно, какое. Запрос отклонён.",
  "%1 and %2 more": "%1 и ещё %2",
- "Something else needed the PIN at the same time and was refused.": "Что-то ещё одновременно запросило PIN-код и получило отказ."
+ "Refused: something else needed the PIN at the same time.": "Отказано: что-то ещё одновременно запросило PIN-код."
 }

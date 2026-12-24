@@ -58,7 +58,7 @@
  "Nothing pops up": "कोई सूचना सामने नहीं आती",
  "Torch": "टॉर्च",
  "Now": "अभी",
- "It took too long, so nothing was done. Try it again from where you were.": "इसमें बहुत ज़्यादा समय लगा, इसलिए कुछ नहीं किया गया। जहाँ आप थे, वहीं से फिर कोशिश करें।",
+ "Nothing was done, because it took too long. Try it again from where you were.": "कुछ नहीं किया गया, क्योंकि इसमें बहुत ज़्यादा समय लगा। जहाँ थे वहीं से फिर कोशिश करें।",
  "Close": "बंद करें",
  "Cancel": "रद्द करें",
  "Power button": "पावर बटन",

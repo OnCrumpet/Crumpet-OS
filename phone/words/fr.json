@@ -58,7 +58,7 @@
  "Nothing pops up": "Rien ne s’affiche",
  "Torch": "Lampe torche",
  "Now": "Maintenant",
- "It took too long, so nothing was done. Try it again from where you were.": "Cela a pris trop de temps, rien n’a donc été fait. Recommencez là où vous en étiez.",
+ "Nothing was done, because it took too long. Try it again from where you were.": "Rien n’a été fait, car cela a pris trop de temps. Recommencez là où vous en étiez.",
  "Close": "Fermer",
  "Cancel": "Annuler",
  "Power button": "Bouton marche/arrêt",

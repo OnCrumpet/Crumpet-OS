@@ -34,7 +34,7 @@ Window {
     function over() {
         if (!visible || checking) { done(); return }
         typed = ""; late = true; does = leaves = null
-        trouble = qsTr("It took too long, so nothing was done. Try it again from where you were.")
+        trouble = qsTr("Nothing was done, because it took too long. Try it again from where you were.")
     }
     function leave() { const then = leaves; done(); if (then) then() }
     function submit() { if (typed.length < 4 || checking || late) return; const pin = typed; typed = ""; trouble = ""; checking = true; does(pin) }
