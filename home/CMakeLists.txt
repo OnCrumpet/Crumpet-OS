@@ -16,6 +16,7 @@ find_package(ICU REQUIRED COMPONENTS i18n uc)
 find_package(KF6Config REQUIRED)
 find_package(KF6NetworkManagerQt REQUIRED)
 find_package(KF6BluezQt REQUIRED)
+find_package(LayerShellQt REQUIRED)
 
 # What decides, without a screen or a device: the tests use it alone.
 add_library(decide STATIC src/decide.cpp src/cec.cpp)
@@ -29,6 +30,8 @@ target_link_libraries(crumpet-setup PRIVATE choose decide Qt6::Quick Qt6::DBus Q
 
 add_executable(keep setup/src/keep.cpp)
 target_link_libraries(keep PRIVATE Qt6::Gui)
+add_executable(cover setup/src/cover.cpp)
+target_link_libraries(cover PRIVATE Qt6::Gui LayerShellQt::Interface)
 
 enable_testing()
 add_executable(decide-test tests/decide.cpp)
@@ -40,7 +43,7 @@ target_link_libraries(setup-test PRIVATE choose Qt6::Test)
 add_test(NAME setup COMMAND setup-test)
 
 install(TARGETS crumpet-setup RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(TARGETS keep RUNTIME DESTINATION lib/crumpet-setup)
+install(TARGETS keep cover RUNTIME DESTINATION lib/crumpet-setup)
 # Plain files on purpose, not built into the program: whoever wants to change them can.
 install(DIRECTORY ui DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)
 install(FILES setup/Setup.qml DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/setup)
@@ -58,7 +61,6 @@ find_package(KF6PulseAudioQt REQUIRED)
 find_package(KWayland REQUIRED)
 find_package(PolkitQt6-1 REQUIRED)
 find_package(KF6Screen REQUIRED)
-find_package(LayerShellQt REQUIRED)
 
 add_executable(crumpet-home
     src/main.cpp src/agent.cpp src/apps.cpp src/windows.cpp src/keys.cpp src/pads.cpp src/sound.cpp

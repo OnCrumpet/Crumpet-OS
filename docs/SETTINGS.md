@@ -55,9 +55,10 @@ itself, and is neither kept nor sent anywhere. The setup needs no account and no
 - The size of letters goes to `~/.config/kdeglobals`, as the fonts that System Settings shows. On a TV
   it goes to the settings of Crumpet's own home screen, and is asked only when that is chosen: Plasma
   Bigscreen has one size.
-- `crumpet-setup-keep.service` keeps its last page ("One moment") on the screen until the home screen
-  starts, by drawing where the kernel draws its console. Where the kernel has no such screen, it is
-  black for those seconds.
+- `crumpet-setup-keep.service` keeps its last page ("One moment") on the screen until the
+  sign-in, by drawing where the kernel draws its console. Then `/usr/lib/crumpet-setup/cover` shows
+  the same picture under all windows until the home screen or desktop has drawn. Where the kernel has
+  no such screen, it is black for the first of those seconds.
 - `/var/lib/crumpet-os/settings/setup/done` says that it was done. Remove that file to see it again.
 - The program is in `home/setup`. `Setup.qml` has the pages, and `words/` the texts, one file for each
   language. A test fails when a text is missing from one.

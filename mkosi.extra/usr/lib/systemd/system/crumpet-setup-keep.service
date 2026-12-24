@@ -8,14 +8,12 @@ ConditionPathExists=/run/crumpet-setup/leaving.png
 # Not oneshot: the home screen must not wait for this.
 Type=exec
 ExecStart=/usr/lib/crumpet-setup/keep /run/crumpet-setup/leaving.png
-ExecStopPost=/bin/rm -f /run/crumpet-setup/leaving.png
 DevicePolicy=closed
 DeviceAllow=/dev/fb0 rw
 DeviceAllow=/dev/tty0 r
-CapabilityBoundingSet=CAP_DAC_OVERRIDE
+CapabilityBoundingSet=
 NoNewPrivileges=yes
 PrivateNetwork=yes
 ProtectSystem=strict
-ReadWritePaths=/run/crumpet-setup
 ProtectHome=yes
 PrivateTmp=yes

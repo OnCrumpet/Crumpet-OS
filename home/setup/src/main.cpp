@@ -13,6 +13,9 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
+#include <QTimer>
+#include <csignal>
+#include <unistd.h>
 
 using namespace Qt::StringLiterals;
 
@@ -52,12 +55,18 @@ int main(int argc, char **argv)
         if (!shown.open(QIODevice::WriteOnly))
             qWarning() << "Could not say that it is on the screen:" << shown.errorString();
     }, Qt::ConnectionType(Qt::QueuedConnection | Qt::SingleShotConnection));
-    // The last page, for `keep` to show until the home screen is there.
+    // The last page, for `keep` and `cover` to show until the home screen is there.
     QObject::connect(&setup, &Setup::finishing, window, [window] {
         const QString folder = qEnvironmentVariable("RUNTIME_DIRECTORY");
         // Hardly compressed: that would take longer than it saves.
         if (!folder.isEmpty() && !window->grabWindow().save(folder + u"/leaving.png"_s, "PNG", 90))
             qWarning() << "Could not keep the last page in" << folder;
+        // KWin ends first and this with it. The other way round it would draw a black screen between.
+        QFile name(u"/proc/%1/comm"_s.arg(getppid()));
+        if (name.open(QIODevice::ReadOnly) && name.readAll().trimmed() == "kwin_wayland" && kill(getppid(), SIGTERM) == 0)
+            QTimer::singleShot(5000, qApp, &QCoreApplication::quit);
+        else
+            QCoreApplication::quit();
     });
     return app.exec();
 }

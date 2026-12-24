@@ -14,3 +14,6 @@ for _ in $(seq 60); do
 done
 [ -e "$shown" ] || { echo "The setup did not show anything within a minute."; kill $kwin; }
 wait $kwin
+status=$?
+# The setup ends KWin when it is over, so how that ended says nothing then.
+[ -e /var/lib/crumpet-os/settings/setup/done ] || exit $status

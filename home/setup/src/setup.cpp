@@ -371,7 +371,5 @@ void Setup::finish()
     if (!mark.open(QIODevice::WriteOnly))
         qWarning() << "Could not note that the setup was done:" << mark.errorString();
     mark.close();
-    // While the window is still there: quitting closes it first.
     Q_EMIT finishing();
-    QCoreApplication::quit();
 }

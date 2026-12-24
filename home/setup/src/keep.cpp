@@ -1,5 +1,6 @@
 // keep PICTURE: keeps the setup's last page on the screen while nothing else draws, from the end
-// of the setup until the home screen or desktop starts. Else the screen is black for seconds, and
+// of the setup until the KWin of the home screen or desktop starts. From there on
+// cover.cpp does it. Else the screen is black for seconds, and
 // that looks as if the device had turned itself off.
 //
 // It draws where the kernel draws its console. That is on the screen only while no other program

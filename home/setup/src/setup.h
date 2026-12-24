@@ -62,7 +62,7 @@ public:
     Q_INVOKABLE bool canProtect(const QString &page) const;
     /// "ask", with the PIN, or "open".
     Q_INVOKABLE void protect(const QString &page, const QString &mode, const QString &pin);
-    /// Notes that it was done, and ends.
+    /// Notes that it was done. What ends the program is in main.cpp.
     Q_INVOKABLE void finish();
     Q_SIGNAL void finishing();
 Q_SIGNALS:
