@@ -70,8 +70,10 @@ Music::Music(const QString &own, const QString &layers, QObject *parent)
         // With one missing, or of another length, the rest would not be the piece any more.
         if (m_tracks.size() == Mix::Layers)
             m_mix = std::make_unique<Mix>(beats);
-        else
+        else {
+            qWarning() << "No music: a layer or the beats in" << layers << "are missing or don't fit together";
             m_tracks.clear();
+        }
         const std::array chimes{std::pair{Mix::Finished, u"/chime-finished.ogg"_s}, std::pair{Mix::Failed, u"/chime-failed.ogg"_s}};
         for (const auto &[which, name] : chimes) {
             Track chime = open(layers + name);

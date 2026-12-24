@@ -2,6 +2,7 @@
 #include "../src/mix.h"
 #include <QFile>
 #include <QTest>
+#include <QtEndian>
 
 class MixTest : public QObject
 {
@@ -104,6 +105,20 @@ private Q_SLOTS:
             mix.advance(block);
         }
     }
+    /// One of another length would silence all of them.
+    void theLayersAreAsLongAsTheBeatsSay()
+    {
+        for (const char *name : Mix::names) {
+            QFile file(QStringLiteral(HOME_DIR "/music/layers/%1.ogg").arg(QLatin1String(name)));
+            QVERIFY2(file.open(QFile::ReadOnly), name);
+            const QByteArray all = file.readAll();
+            // Opus says how many samples to skip at the start, and Ogg where the last page ends.
+            const auto head = all.indexOf("OpusHead"), last = all.lastIndexOf("OggS");
+            QVERIFY2(head > 0 && last > head && all.size() > last + 14, name);
+            const auto skipped = qFromLittleEndian<quint16>(all.constData() + head + 10);
+            QCOMPARE(qFromLittleEndian<qint64>(all.constData() + last + 6) - skipped, m_beats.length);
+        }
+    }
     void bellsMakeRoomForTheChime()
     {
         for (double wait = 5; wait < 118; wait += 2.3) {
@@ -115,13 +130,14 @@ private Q_SLOTS:
             mix.moment(Mix::Settings, 80, true);
             pass(mix, 5);
             QVERIFY(heard(mix).contains(Mix::BellsHigh));
-            mix.over(false);
+            const bool well = int(wait * 10) % 2 == 0;
+            mix.over(well);
             int ahead = 0, blocks = 0;
             while (mix.chime(block, &ahead) == Mix::None) {
                 mix.advance(block);
                 QVERIFY(++blocks < 100);
             }
-            QCOMPARE(mix.chime(block, &ahead), Mix::Failed);
+            QCOMPARE(mix.chime(block, &ahead), well ? Mix::Finished : Mix::Failed);
             QVERIFY(off((mix.place() + ahead) % m_beats.length, false) == 0);
             for (const auto bell : {Mix::BellsOnBeats, Mix::BellsBetween, Mix::BellsHigh})
                 QCOMPARE(mix.gain(bell, ahead), 0.f);
