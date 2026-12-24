@@ -50,11 +50,13 @@ if [ "$edition" != phone ] && shell_up > /dev/null; then
   as_user --wait kwriteconfig6 --file kwinrc --group Effect-crumpet_upscaler --key SmallestScreen 100
   as_user --wait kwriteconfig6 --file kwinrc --group Effect-crumpet_upscaler --key SideBySide true
   check "the upscaler can be switched on" is "$(upscaler loadEffect)" "b true"
+  upscaler reconfigureEffect # KWin reads the two settings above again only when told to.
   as_user --unit=try-video crumpet-browser --url=http://10.0.2.2:8001/video.html
   check "the upscaler notices a video" wait_for 90 upscaler_says 'video\\":true'
   sleep 10
   check "the filters work" upscaler_says 'broken\\":false'
-  upscaler_says 'enlarging\\":true' 2>&1 | sed 's/^/The upscaler: /'
+  # GitHub's machines have no graphics chip, so there it may be right to give up.
+  check "the upscaler enlarges it, or finds the chip too slow" upscaler_says 'enlarging\\":true\|tooSlow\\":true'
   echo "CHECK shot video"; sleep 8
   systemctl --machine=crumpet@.host --user stop try-video
   check "the upscaler can be switched off" upscaler unloadEffect

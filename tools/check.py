@@ -54,6 +54,11 @@ def picture(name):
     """Takes a picture, and says whether there is anything on it."""
     path = os.path.join(results, f"{name}.png")
     vm("shot", path)
+    if name == "video":  # The line between before and after, where the upscaler had the time.
+        shot = Image.open(path).convert("RGB")
+        middle = [shot.getpixel((shot.width // 2, shot.height * i // 100)) for i in range(5, 96)]
+        yellow = sum(r > 200 and g > 150 and b < 120 for r, g, b in middle)
+        print(f"The upscaler's line down the middle: {yellow} of {len(middle)} points", flush=True)
     colours = Image.open(path).convert("RGB").resize((320, 180)).getcolors(320 * 180)
     return len(colours) > 50
 
