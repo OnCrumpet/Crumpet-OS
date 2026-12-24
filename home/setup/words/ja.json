@@ -109,7 +109,7 @@
  "Downloading: %1 %": "ダウンロード中: %1 %",
  "It is downloaded as soon as there is internet.": "インターネットにつながりしだいダウンロードします。",
  "It cannot be downloaded at the moment.": "今はダウンロードできません。",
- "Easier to understand. A download of %1 MB from huggingface.co.": "聞き取りやすい音声です。huggingface.co から %1 MB をダウンロードします。",
+ "Easier to understand. A download of %1 MB from %2.": "聞き取りやすい音声です。%2 から %1 MB をダウンロードします。",
  "The voice built in is hard to understand in this language.": "内蔵の音声はこの言語では聞き取りにくいです。",
  "Do you want a natural voice?": "自然な音声を使いますか？",
  "Download it": "ダウンロードする",

@@ -109,7 +109,7 @@
  "Downloading: %1 %": "डाउनलोड हो रहा है: %1 %",
  "It is downloaded as soon as there is internet.": "इंटरनेट मिलते ही यह डाउनलोड होगी।",
  "It cannot be downloaded at the moment.": "अभी इसे डाउनलोड नहीं किया जा सकता।",
- "Easier to understand. A download of %1 MB from huggingface.co.": "समझने में आसान। huggingface.co से %1 MB का डाउनलोड।",
+ "Easier to understand. A download of %1 MB from %2.": "समझने में आसान। %2 से %1 MB का डाउनलोड।",
  "The voice built in is hard to understand in this language.": "साथ आई आवाज़ इस भाषा में समझना मुश्किल है।",
  "Do you want a natural voice?": "क्या आपको स्वाभाविक आवाज़ चाहिए?",
  "Download it": "डाउनलोड करें",

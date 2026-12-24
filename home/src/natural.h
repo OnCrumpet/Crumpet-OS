@@ -19,6 +19,8 @@ public:
 
     /// Of the download, in bytes. 0 where there is no such voice.
     qint64 size(const QString &language) const { return m_sizes.value(language); }
+    /// The sites that the download comes from.
+    QString from(const QString &language) const { return m_sites.value(language).join(QStringLiteral(", ")); }
     bool here(const QString &language) const;
     bool wanted(const QString &language) const;
     /// Gets it, now or as soon as that works, or takes it away again.
@@ -32,7 +34,13 @@ public:
     bool failed(const QString &language) const { return m_failed == language; }
 
     void say(const QString &text, const QString &language);
-    void hush();
+    /// Whether there was something to silence.
+    bool hush();
+    /// What a voice is given at once. One long text would keep it busy for minutes, and nothing could
+    /// stop it: a film's title can be as long as its maker likes.
+    static QStringList pieces(const QString &text);
+    /// Milliseconds after which a piece is given up. The first one has longer, as the voice is loaded then.
+    int patience = 15000;
 Q_SIGNALS:
     void changed();
     void arrived(const QString &language);
@@ -43,15 +51,17 @@ Q_SIGNALS:
 private:
     void ask();
     void play();
+    void stop();
     QString kept(const QString &language) const { return m_kept + u'/' + language; }
     const QString m_folder, m_kept;
-    QHash<QString, qint64> m_sizes;
+    QHash<QString, qint64> m_sizes, m_voices;
+    QHash<QString, QStringList> m_sites;
     QSettings m_settings;
-    QString m_fetching, m_failed, m_running;
+    QString m_fetching, m_then, m_failed, m_running;
     QProcess m_get, m_speaker, m_player;
-    QTimer m_again, m_look;
+    QTimer m_again, m_look, m_late;
     QTemporaryDir m_sounds;
     QStringList m_lines, m_ready;
-    QString m_asked;
-    bool m_waiting = false, m_stale = false;
+    QString m_asked, m_left, m_leftLanguage;
+    bool m_waiting = false, m_stale = false, m_fresh = false;
 };

@@ -109,7 +109,7 @@
  "Downloading: %1 %": "Téléchargement : %1 %",
  "It is downloaded as soon as there is internet.": "Elle sera téléchargée dès qu’il y aura internet.",
  "It cannot be downloaded at the moment.": "Elle ne peut pas être téléchargée pour le moment.",
- "Easier to understand. A download of %1 MB from huggingface.co.": "Plus facile à comprendre. Un téléchargement de %1 Mo depuis huggingface.co.",
+ "Easier to understand. A download of %1 MB from %2.": "Plus facile à comprendre. Un téléchargement de %1 Mo depuis %2.",
  "The voice built in is hard to understand in this language.": "La voix intégrée est difficile à comprendre dans cette langue.",
  "Do you want a natural voice?": "Voulez-vous une voix naturelle ?",
  "Download it": "La télécharger",

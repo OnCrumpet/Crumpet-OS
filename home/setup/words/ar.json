@@ -109,7 +109,7 @@
  "Downloading: %1 %": "جارٍ التنزيل: %1 %",
  "It is downloaded as soon as there is internet.": "سيتم تنزيله حالما يتوفر الإنترنت.",
  "It cannot be downloaded at the moment.": "لا يمكن تنزيله في الوقت الحالي.",
- "Easier to understand. A download of %1 MB from huggingface.co.": "أسهل في الفهم. تنزيل بحجم %1 ميغابايت من huggingface.co.",
+ "Easier to understand. A download of %1 MB from %2.": "أسهل في الفهم. تنزيل بحجم %1 ميغابايت من %2.",
  "The voice built in is hard to understand in this language.": "الصوت المدمج صعب الفهم بهذه اللغة.",
  "Do you want a natural voice?": "هل تريد صوتًا طبيعيًا؟",
  "Download it": "تنزيله",

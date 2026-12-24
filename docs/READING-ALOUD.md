@@ -63,12 +63,15 @@ A voice is about 63 MB, and 89 MB for Japanese. Twelve of them do not fit in a r
 limits to 2 GB. The voice comes from [Hugging Face](https://huggingface.co/rhasspy/piper-voices), which sees
 the device's internet address as any website does. For Japanese and Chinese a list of words comes from PyPI.
 `voice/voices` has the addresses and sums, and `voice/get` fetches, checks and puts them in
-`~/.local/share/crumpet-voices`. If the internet goes, it goes on later. Turning the voice off erases it.
+`~/.local/share/crumpet-voices`. If the internet goes, it goes on later. If the file is gone
+or another one, or there is no room, it says so and leaves nothing behind. Turning the voice off erases it.
 
 The program is Piper 1.9.0 (GPL-3.0-or-later), made in `voice/` and used unchanged, as a program of its own.
 With what it needs it adds 15 MB to the TV edition. It stays running while it is used, and starts to speak
-about a tenth of a second after a press on a desktop processor of 2018. If it stops, the voice built in
-says the rest, and everything until the next start.
+about a tenth of a second after a press on a desktop processor of 2018. If it stops, or takes
+more than 15 seconds for one piece, the voice built in says the rest, and everything for a minute. A long
+text is said in pieces of 200 letters, so that a press is never kept waiting for long, and of one line no more
+than 1000 letters are said.
 
 Only voices whose recordings and training allow any use are in the list:
 

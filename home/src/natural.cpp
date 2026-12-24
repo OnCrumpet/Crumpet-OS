@@ -3,7 +3,9 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
+#include <QRegularExpression>
 #include <QStandardPaths>
+#include <QUrl>
 
 using namespace Qt::StringLiterals;
 
@@ -18,8 +20,14 @@ Natural::Natural(const QString &folder, const QString &kept, QObject *parent)
     if (QFile::exists(folder + u"/piper"_s) && list.open(QIODevice::ReadOnly))
         while (!list.atEnd()) {
             const QList<QByteArray> parts = list.readLine().simplified().split(' ');
-            if (parts.size() >= 5 && !parts[0].startsWith('#'))
-                m_sizes[QString::fromUtf8(parts[0])] += parts[2].toLongLong();
+            if (parts.size() < 5 || parts[0].startsWith('#'))
+                continue;
+            const QString language = QString::fromUtf8(parts[0]), site = QUrl(QString::fromUtf8(parts[4])).host();
+            m_sizes[language] += parts[2].toLongLong();
+            if (parts[1] == "voice.onnx")
+                m_voices[language] = parts[2].toLongLong();
+            if (!m_sites[language].contains(site))
+                m_sites[language] << site;
         }
 
     m_again.setSingleShot(true);
@@ -39,14 +47,21 @@ Natural::Natural(const QString &folder, const QString &kept, QObject *parent)
         } else if (wanted(language)) {
             m_again.start();
         }
+        // Another language was chosen meanwhile.
+        if (!m_then.isEmpty())
+            goOn(std::exchange(m_then, {}));
         Q_EMIT changed();
     });
 
+    m_late.setSingleShot(true);
+    // What it has not said by then goes the way of a voice that stopped.
+    connect(&m_late, &QTimer::timeout, &m_speaker, &QProcess::kill);
     m_speaker.setProcessChannelMode(QProcess::ForwardedErrorChannel);
     connect(&m_speaker, &QProcess::readyReadStandardOutput, this, [this] {
         while (m_speaker.canReadLine()) {
             const QString sound = QString::fromUtf8(m_speaker.readLine()).trimmed();
-            m_waiting = false;
+            m_waiting = m_fresh = false;
+            m_late.stop();
             if (m_stale)
                 QFile::remove(sound);
             else
@@ -66,8 +81,14 @@ Natural::Natural(const QString &folder, const QString &kept, QObject *parent)
         m_running.clear();
         m_lines.clear();
         m_waiting = m_stale = false;
+        m_late.stop();
         qWarning() << "The natural voice stopped.";
-        Q_EMIT broke(left.join(u'\n'), language);
+        // The other voice comes after what this one has ready, not on top of it.
+        m_left = left.join(u'\n');
+        m_leftLanguage = language;
+        if (m_left.isEmpty())
+            Q_EMIT broke({}, language);
+        play();
     });
     connect(&m_speaker, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart)
@@ -79,6 +100,10 @@ Natural::Natural(const QString &folder, const QString &kept, QObject *parent)
         QFile::remove(m_player.arguments().value(0));
         play();
     });
+    connect(&m_player, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart)
+            Q_EMIT m_player.finished(-1, QProcess::CrashExit);
+    }, Qt::QueuedConnection);
 }
 
 Natural::~Natural()
@@ -92,7 +117,7 @@ Natural::~Natural()
 
 bool Natural::here(const QString &language) const
 {
-    return size(language) && QFile::exists(kept(language) + u"/voice.onnx"_s);
+    return size(language) && QFileInfo(kept(language) + u"/voice.onnx"_s).size() == m_voices.value(language);
 }
 
 bool Natural::wanted(const QString &language) const
@@ -114,14 +139,8 @@ void Natural::want(const QString &language, bool wanted)
             m_get.waitForFinished(1000);
         }
         if (m_running == language) {
-            m_running.clear();
             hush();
-            m_lines.clear();
-            m_speaker.blockSignals(true);
-            m_speaker.kill();
-            m_speaker.waitForFinished(1000);
-            m_speaker.blockSignals(false);
-            m_waiting = m_stale = false;
+            stop();
         }
         QDir(kept(language)).removeRecursively();
         QDir(kept(u"new-"_s + language)).removeRecursively();
@@ -131,8 +150,13 @@ void Natural::want(const QString &language, bool wanted)
 
 void Natural::goOn(const QString &language)
 {
-    if (!size(language) || !wanted(language) || here(language) || m_get.state() != QProcess::NotRunning)
+    if (!size(language) || !wanted(language) || here(language))
         return;
+    if (m_get.state() != QProcess::NotRunning) {
+        if (m_fetching != language)
+            m_then = language;
+        return;
+    }
     m_again.stop();
     m_fetching = language;
     // Said outright, so that both always mean the same place.
@@ -155,14 +179,11 @@ int Natural::got(const QString &language) const
 void Natural::say(const QString &text, const QString &language)
 {
     hush();
-    m_lines = text.split(u'\n', Qt::SkipEmptyParts);
+    m_lines = pieces(text);
     if (m_running != language) {
-        m_speaker.blockSignals(true);
-        m_speaker.kill();
-        m_speaker.waitForFinished(1000);
-        m_speaker.blockSignals(false);
-        m_waiting = m_stale = false;
+        stop();
         m_running = language;
+        m_fresh = true;
         const QString from = kept(language);
         m_speaker.start(m_folder + u"/piper"_s, {u"-m"_s, from + u"/voice.onnx"_s, u"--espeak-data"_s, u"/usr/share/espeak-ng-data"_s, u"--data-dir"_s, from + u"/words"_s, u"-d"_s, m_sounds.path()});
     }
@@ -177,6 +198,7 @@ void Natural::ask()
     m_asked = m_lines.takeFirst();
     m_waiting = true;
     m_speaker.write(m_asked.toUtf8() + '\n');
+    m_late.start(m_fresh ? patience * 4 : patience);
 }
 
 void Natural::play()
@@ -185,23 +207,62 @@ void Natural::play()
         return;
     if (!m_ready.isEmpty())
         m_player.start(u"pw-play"_s, {m_ready.takeFirst()});
+    else if (!m_left.isEmpty())
+        Q_EMIT broke(std::exchange(m_left, {}), m_leftLanguage);
     else if (!m_waiting && m_lines.isEmpty())
         Q_EMIT said();
 }
 
-void Natural::hush()
+void Natural::stop()
 {
+    m_running.clear();
+    m_late.stop();
+    m_speaker.blockSignals(true);
+    m_speaker.kill();
+    m_speaker.waitForFinished(1000);
+    m_speaker.blockSignals(false);
+    m_waiting = m_stale = false;
+}
+
+QStringList Natural::pieces(const QString &text)
+{
+    constexpr int most = 200, listens = 1000;
+    QStringList all;
+    for (QString line : text.split(u'\n', Qt::SkipEmptyParts)) {
+        // Nobody listens to more of one thing.
+        line = line.left(listens).simplified();
+        while (line.size() > most) {
+            static const QRegularExpression end(u"[.!?:;,…。？！、，؟।]\\s*"_s);
+            qsizetype at = line.lastIndexOf(end, most - 2) + 1;
+            if (at < most / 4)
+                at = line.lastIndexOf(u' ', most - 1);
+            if (at < most / 4)
+                at = most - line[most - 1].isHighSurrogate();
+            all << line.left(at).trimmed();
+            line = line.mid(at).trimmed();
+        }
+        if (!line.isEmpty())
+            all << line;
+    }
+    return all;
+}
+
+bool Natural::hush()
+{
+    const bool busy = (m_waiting && !m_stale) || !m_lines.isEmpty() || !m_ready.isEmpty() || !m_left.isEmpty() || m_player.state() != QProcess::NotRunning;
+    m_left.clear();
     m_lines.clear();
     m_stale = m_waiting;
     for (const QString &sound : std::as_const(m_ready))
         QFile::remove(sound);
     m_ready.clear();
     if (m_player.state() == QProcess::NotRunning)
-        return;
+        return busy;
     // Its end is not the end of what is said.
     m_player.blockSignals(true);
     m_player.kill();
     m_player.waitForFinished(1000);
     m_player.blockSignals(false);
     QFile::remove(m_player.arguments().value(0));
+    return busy;
 }

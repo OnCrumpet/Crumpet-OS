@@ -109,7 +109,7 @@
  "Downloading: %1 %": "다운로드 중: %1 %",
  "It is downloaded as soon as there is internet.": "인터넷에 연결되는 대로 다운로드됩니다.",
  "It cannot be downloaded at the moment.": "지금은 다운로드할 수 없습니다.",
- "Easier to understand. A download of %1 MB from huggingface.co.": "알아듣기 더 쉽습니다. huggingface.co에서 %1 MB를 다운로드합니다.",
+ "Easier to understand. A download of %1 MB from %2.": "알아듣기 더 쉽습니다. %2에서 %1 MB를 다운로드합니다.",
  "The voice built in is hard to understand in this language.": "내장 음성은 이 언어에서 알아듣기 어렵습니다.",
  "Do you want a natural voice?": "자연스러운 음성을 사용할까요?",
  "Download it": "다운로드",

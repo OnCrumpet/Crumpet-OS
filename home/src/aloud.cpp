@@ -30,13 +30,13 @@ Aloud::Aloud(QObject *parent)
     connect(&m_natural, &Natural::changed, this, &Aloud::changed);
     connect(&m_natural, &Natural::said, this, &Aloud::said);
     connect(&m_natural, &Natural::arrived, this, [this](const QString &language) {
-        m_broke = false;
+        m_rest = QDeadlineTimer();
         // Without it there was nothing to turn on.
         if (!speaks(language))
             setOn(true);
     });
     connect(&m_natural, &Natural::broke, this, [this](const QString &text, const QString &language) {
-        m_broke = true;
+        m_rest.setRemainingTime(60000);
         if (!text.isEmpty())
             plain(text, language);
     });
@@ -57,6 +57,14 @@ void Aloud::setOn(bool on)
     if (!on)
         hush();
     Q_EMIT changed();
+}
+
+void Aloud::setNatural(bool wanted)
+{
+    m_natural.want(m_language, wanted);
+    // Without it nothing is left that could read this language.
+    if (!wanted && !speaks(m_language))
+        setOn(false);
 }
 
 void Aloud::setLanguage(const QString &language)
@@ -84,11 +92,15 @@ void Aloud::say(const QString &text, const QString &language)
     if (m_program.isEmpty())
         return;
     const QString used = language.isEmpty() ? m_language : language;
-    hush();
-    if (m_natural.here(used) && !m_broke)
-        m_natural.say(text, used);
-    else
-        plain(text, used);
+    m_natural.hush();
+    if (!m_natural.here(used) || !m_rest.hasExpired())
+        return plain(text, used);
+    m_text.clear();
+    m_voice.blockSignals(true);
+    m_voice.kill();
+    m_voice.waitForFinished(1000);
+    m_voice.blockSignals(false);
+    m_natural.say(text, used);
 }
 
 void Aloud::plain(const QString &text, const QString &used)
@@ -114,7 +126,9 @@ void Aloud::hush()
 {
     m_text.clear();
     m_voice.kill();
-    m_natural.hush();
+    // Whatever waits for it goes on.
+    if (m_natural.hush())
+        QMetaObject::invokeMethod(this, &Aloud::said, Qt::QueuedConnection);
 }
 
 void Aloud::start()

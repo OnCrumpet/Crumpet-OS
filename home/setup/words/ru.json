@@ -109,7 +109,7 @@
  "Downloading: %1 %": "Загрузка: %1 %",
  "It is downloaded as soon as there is internet.": "Он загрузится, как только появится интернет.",
  "It cannot be downloaded at the moment.": "Сейчас его нельзя загрузить.",
- "Easier to understand. A download of %1 MB from huggingface.co.": "Его легче понять. Загрузка %1 МБ с huggingface.co.",
+ "Easier to understand. A download of %1 MB from %2.": "Его легче понять. Загрузка %1 МБ с %2.",
  "The voice built in is hard to understand in this language.": "Встроенный голос трудно понять на этом языке.",
  "Do you want a natural voice?": "Хотите естественный голос?",
  "Download it": "Загрузить",

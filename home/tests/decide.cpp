@@ -23,9 +23,9 @@ private Q_SLOTS:
             file.write(what);
             file.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
         };
-        write("voices", "# A note\nde voice.onnx 40 sum https://example.org\nde words 60 sum https://example.org */x 3\n");
+        write("voices", "# A note\nde voice.onnx 2 sum https://example.org/a\nde words 98 sum https://example.com/b */x 3\nfr voice.onnx 2 sum https://example.org/c\n");
         write("get", "#!/bin/sh\nh=$XDG_DATA_HOME/voices/$1; [ -f $XDG_DATA_HOME/net ] || exit 1; mkdir -p $h; echo a > $h/voice.onnx\n");
-        write("piper", "#!/bin/sh\nwhile read -r line; do [ \"$line\" != stop ] || exit 1; echo \"$line\" >> \"$0.said\"; echo /nowhere.wav; done\n");
+        write("piper", "#!/bin/sh\nwhile read -r line; do [ \"$line\" != stop ] || exit 1; [ \"$line\" != hang ] || exec sleep 60; echo \"$line\" >> \"$0.said\"; echo /nowhere.wav; done\n");
         const auto said = [&] { QFile file(made.filePath("piper.said")); return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray(); };
         Natural natural(made.path(), made.filePath("voices/").chopped(1));
         natural.want("de", false);
@@ -40,8 +40,16 @@ private Q_SLOTS:
         QFile::remove(made.filePath("voices"));
         write("net", "");
         natural.goOn("de");
-        QTRY_COMPARE(arrived.size(), 1);
-        QVERIFY(natural.here("de"));
+        // Another one meanwhile comes after it.
+        natural.want("fr", true);
+        QTRY_COMPARE(arrived.size(), 2);
+        QVERIFY(natural.here("de") && natural.here("fr"));
+        QCOMPARE(natural.from("de"), "example.org, example.com");
+        // Emptied by a power cut, it is not taken for a voice.
+        QFile there(made.filePath("voices/de/voice.onnx"));
+        QVERIFY(there.resize(0));
+        QVERIFY(!natural.here("de"));
+        QVERIFY(there.resize(2));
         natural.say("One.\nTwo.", "de");
         QTRY_COMPARE(said(), QByteArray("One.\nTwo.\n"));
         QTRY_VERIFY(over.size() > 0);
@@ -49,8 +57,34 @@ private Q_SLOTS:
         natural.say("Three.\nstop\nFour.", "de");
         QTRY_COMPARE(broke.size(), 1);
         QCOMPARE(broke[0][0].toString(), QString("stop\nFour."));
+        // One that hangs is given up, and it comes back with the next text.
+        natural.patience = 50;
+        natural.say("Five.\nhang", "de");
+        QTRY_COMPARE(broke.size(), 2);
+        QCOMPARE(broke[1][0].toString(), QString("hang"));
+        over.clear();
+        natural.say("Six.", "de");
+        QTRY_COMPARE(over.size(), 1);
+        QVERIFY(said().endsWith("Five.\nSix.\n"));
+        QVERIFY(!natural.hush());
+        natural.want("fr", false);
         natural.want("de", false);
         QVERIFY(!natural.here("de"));
+    }
+    void aLongTextIsSaidInPieces()
+    {
+        QCOMPARE(Natural::pieces("One.\n\nTwo."), (QStringList{"One.", "Two."}));
+        const QString sentence = QString("word ").repeated(20).trimmed() + ". ";
+        const QStringList some = Natural::pieces(sentence.repeated(4));
+        QCOMPARE(some.size(), 4);
+        QVERIFY(some[0].endsWith("word."));
+        // Without a place to pause, or with letters that take two units.
+        for (const QString &text : {QString("a").repeated(100000), QString::fromUtf8("a😀").repeated(5000), QString("a b ").repeated(5000)}) {
+            const QStringList all = Natural::pieces(text);
+            QVERIFY(all.size() >= 5 && all.size() <= 8);
+            for (const QString &one : all)
+                QVERIFY(!one.isEmpty() && one.size() <= 200 && !one.back().isHighSurrogate());
+        }
     }
     void theVoiceHasNamesOfItsOwn()
     {
@@ -129,6 +163,13 @@ private Q_SLOTS:
         aloud.setOn(true);
         aloud.say("c", "ja");
         QTRY_COMPARE(heard().count("no voice"), 2);
+        // Taking away the only voice of a language is turning it off.
+        aloud.setLanguage("de");
+        aloud.setNatural(false);
+        QVERIFY(aloud.on());
+        aloud.setLanguage("ja");
+        aloud.setNatural(false);
+        QVERIFY(!aloud.on());
         qputenv("PATH", path);
     }
     void whatCameWithTheSystemIsATool()
