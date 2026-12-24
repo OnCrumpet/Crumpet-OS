@@ -2,7 +2,7 @@
 name: Try
 on:
   push:
-    branches: [claude/project-thread-qtac3u]
+    branches: [claude/project-thread-xxup6f]
 permissions:
   contents: read
 jobs:
@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         system: [new]
-        tests: [erase]
+        tests: [quiet, "update own"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -23,4 +23,10 @@ jobs:
       # The same tests on the system as it was, to see that they fail there.
       - if: matrix.system == 'old'
         run: git checkout origin/main -- mkosi.extra && git clean -fdq mkosi.extra && rm -rf mkosi.extra/efi mkosi.extra/usr/lib/crumpet-os/spare && git status --short
-      - run: ci/in-arch.sh ci/updates.sh tv ${{ matrix.tests }}
+      - run: mkdir shots && ci/in-arch.sh env CRUMPET_SHOTS=/src/shots ci/updates.sh tv ${{ matrix.tests }}
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: shots ${{ strategy.job-index }}
+          path: shots
+          if-no-files-found: ignore

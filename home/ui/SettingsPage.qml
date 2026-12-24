@@ -31,6 +31,7 @@ FocusScope {
     function opened() {
         if (section === "network") network.look()
         if (section === "picture") device.readPicture()
+        if (section === "system") device.readSystem()
     }
 
     function strengthSign(strength) { return strength > 66 ? "wifi-3" : strength > 33 ? "wifi-2" : "wifi-1" }
@@ -101,14 +102,26 @@ FocusScope {
     function systemLines() {
         const lines = [{ kind: "says", label: device.version, sign: "info" }]
         const states = {
-            idle: { label: qsTr("Look for an update"), about: device.updateSays, run: () => device.checkForUpdate() },
+            idle: { label: qsTr("Look for an update"), about: device.updateSays || device.looked, run: () => device.checkForUpdate() },
+            busy: { kind: "says", label: qsTr("The system is being changed"), about: qsTr("This can be an update that comes by itself. Nothing restarts without you.") },
             checking: { kind: "says", label: qsTr("Looking for an update") },
             available: { label: qsTr("Install version %1").arg(device.updateVersion), about: qsTr("You can go on watching. It starts with the next restart."), run: () => device.installUpdate() },
-            installing: { kind: "says", label: qsTr("Installing version %1").arg(device.updateVersion), says: device.updateDone + "%" },
+            installing: { kind: "says", label: device.updateVersion ? qsTr("Installing version %1").arg(device.updateVersion) : qsTr("Changing the system"), says: device.updateDone + "%" },
             restart: { label: qsTr("Restart into version %1").arg(device.updateVersion), about: qsTr("If it does not work, this device goes back by itself."), run: () => device.restart() },
             failed: { label: qsTr("Try again"), about: device.updateSays, run: () => device.checkForUpdate() }
         }
         if (states[device.update]) lines.push(Object.assign({ sign: "update" }, states[device.update]))
+        if (device.update === "none") return lines
+        if (device.heldBack && device.update !== "installing")
+            lines.push({ label: qsTr("Version %1 is held back").arg(device.heldBack), sign: "warning",
+                about: device.added.length ? qsTr("It does not go together with %1.").arg(device.added.join(", ")) : qsTr("It does not go together with the changes to this system."),
+                run: () => ask({ title: qsTr("Go back to the tested system?"), text: qsTr("This takes away everything that was added, and updates come again. Your files stay."),
+                    choices: [{ label: qsTr("Leave it as it is") }, { label: qsTr("Go back to it"), sign: "restart", run: () => device.useTested() }] }) })
+        const ways = { install: qsTr("Installed"), look: qsTr("Only looked for"), off: qsTr("Off") }
+        lines.push({ label: qsTr("Automatic updates"), sign: "clock", says: ways[device.automatic] || "", run: () => ask({ title: qsTr("Automatic updates"), choices: [
+            { label: qsTr("Install them"), kind: "choice", value: device.automatic === "install", about: qsTr("They start with the next restart. Not on a metered network, on a battery, or while something plays."), run: () => device.automatic = "install" },
+            { label: qsTr("Only look for them"), kind: "choice", value: device.automatic === "look", about: qsTr("You decide here when to install one."), run: () => device.automatic = "look" },
+            { label: qsTr("Neither"), kind: "choice", value: device.automatic === "off", about: qsTr("This device then gets no fixes unless you look for them."), run: () => device.automatic = "off" }] }) })
         return lines
     }
 

@@ -45,6 +45,7 @@ Window {
             else window.showSettings(what === "update" ? "system" : what === "settings" ? "" : what)
         }
         onOptions: (app, isWindow, group) => window.options(app, isWindow, group)
+        onExplain: news => window.explain(news)
     }
     SettingsPage {
         id: settings
@@ -118,6 +119,16 @@ Window {
     }
     Notes { id: notes; screen: window.screen; menuOpen: menu.open }
 
+    // Leaving it with Back is not "All right": it is still there then.
+    function explain(news) {
+        sheet.from = home
+        sheet.ask({ title: news.title, text: news.text, choices: [
+            { label: qsTr("All right"), sign: "check", run: () => device.seenNews() },
+            ...(news.kind === "held_back" ? [{ label: qsTr("Go back to the tested system"), sign: "restart",
+                about: qsTr("Takes away everything that was added. Your files stay."), run: () => { device.seenNews(); device.useTested(); window.showSettings("system") } }] : []),
+            ...(news.kind === "went_back" ? [{ label: qsTr("Try version %1 again").arg(news.version), sign: "update",
+                about: qsTr("At the next restart. If it does not work, this device goes back by itself."), run: () => { device.seenNews(); device.tryAgain() } }] : [])] })
+    }
     function showHome() { settings.shown = false; home.forceActiveFocus() }
     function showSettings(section) { settings.shown = true; settings.show(section) }
     function closeAll() { sheet.from = null; sheet.hide(); keyboard.from = null; if (keyboard.visible) keyboard.hide(); menu.hide() }

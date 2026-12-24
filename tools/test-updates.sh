@@ -282,6 +282,30 @@ erase() { # It takes longer than sh() waits.
   # The top of a subvolume always has this number.
   [ "$(sh "stat -c '%i %U' /var/home /var/home/crumpet | xargs")" = "256 root 256 crumpet" ] && ok "home is a subvolume" || bad "home is an ordinary folder"
 }
+quiet() { # What crumpet-os-quiet.timer does every hour. The timer itself is off in a test build.
+  sh "systemctl start --no-block crumpet-os-quiet"
+  while sleep 3; [[ $(sh "systemctl show -P ActiveState crumpet-os-quiet") != @(inactive|failed) ]]; do :; done
+  say "  $(sh "journalctl -b -o cat -n 1 _SYSTEMD_UNIT=crumpet-os-quiet.service")"
+}
+tells() { # Plasma shows it, and it stays until someone closes it.
+  local _
+  for _ in $(seq 20); do [ "$(sh "pgrep -xc notify-send")" = 1 ] && break; sleep 3; done
+  [ "$(sh "pgrep -xc notify-send")" = 1 ] && ok "a notification says so" || bad "no notification: $(sh "journalctl -b -o cat -n 5 _SYSTEMD_USER_UNIT=crumpet-os-tell.service")"
+  vm shot "${CRUMPET_SHOTS:-$work}/tells-$1.png"
+}
+t_quiet() { # An update comes by itself, and what the system did by itself is said once.
+  fresh; is news null; is automatic install
+  publish "$v2"; person crumpet-os-update automatic off; quiet; is waiting null; is looked null
+  person crumpet-os-update automatic install; quiet; is waiting "$v2"
+  restart; settled "$v2"; is news null
+  person crumpet-os-update rollback; is news null; restart; settled "$v1"
+  is news.kind went_back; tells "$edition-went-back"
+  quiet; is waiting null
+  person crumpet-os-update seen "went_back-$v2"; is news null
+  publish 3 "" garbage; quiet; is waiting null # It has asked already today.
+  sh "rm /var/lib/crumpet-os/looked"; quiet; is waiting 3; restart; settled "$v1"
+  is news.kind failed; is news.version 3; tells "$edition-failed"
+}
 t_reset() {
   fresh; publish "$v2"
   sh "echo mine > /home/crumpet/file"
@@ -310,6 +334,6 @@ t_erase() { # Erasing also takes away what was added to the system.
   installed "$v2"; restart; settled "$v2"
 }
 
-for t in "${@:-update menu signature key broken next freeze power name network full own newest settings reset erase}"; do for t in $t; do say "$t"; "t_$t"; done; done
+for t in "${@:-update menu signature key broken next freeze power name network full quiet own newest settings reset erase}"; do for t in $t; do say "$t"; "t_$t"; done; done
 [ $failed = 0 ] && say "All as it should be." || say "Something failed."
 exit $failed

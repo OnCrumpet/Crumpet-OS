@@ -10,9 +10,13 @@
 # crumpet-os-update newest              move everything to what Arch has today, tested by nobody here
 # crumpet-os-update tested              undo all of that
 #
+# crumpet-os-update automatic install|look|off   whether tested updates come by themselves
+# crumpet-os-update seen ID     what "news" in the status has under this id was read, and is left out from now on
+#
 # For whoever is at the device, without a password. Crumpet Market depends on what this prints.
 run=/run/crumpet-os
 began=$EPOCHREALTIME
+seen=${XDG_STATE_HOME:-$HOME/.local/state}/crumpet-os/seen
 start() { systemctl start --quiet --no-ask-password "$@" 2>/dev/null; }
 # The service says what went wrong, unless it was never allowed to start.
 fail() {
@@ -37,7 +41,8 @@ work() {
 show() {
   start crumpet-os-status.service || fail
   local busy=false; busy && busy=true
-  jq -c --argjson busy $busy "$@" '. + {busy: $busy} + $ARGS.named' "$run/status"
+  jq -c --argjson busy $busy "$@" --rawfile seen <(cat "$seen" 2>/dev/null) \
+    'if .news and (.news.id | IN($seen | splits("\n"))) then .news = null end | . + {busy: $busy} + ($ARGS.named | del(.seen))' "$run/status"
 }
 
 case ${1:-} in
@@ -50,6 +55,12 @@ case ${1:-} in
     unit=$(systemd-escape --template=crumpet-os-change@.service -- "$*")
     [ ${#unit} -le 255 ] || { echo "That is too much at once. Add a few packages at a time." >&2; exit 1; }
     work "$unit" ;;
+  automatic)
+    [[ ${2:-} =~ ^(install|look|off)$ ]] || { echo "It can be install, look or off." >&2; exit 2; }
+    start "crumpet-os-automatic@$2.service" || fail ;;
+  seen)
+    [ -n "${2:-}" ] || { echo "Which news?" >&2; exit 2; }
+    mkdir -p "${seen%/*}" && printf '%s\n' "$2" >> "$seen" ;;
   rollback | again) start "crumpet-os-$1.service" || fail ;;
-  *) sed -n '2,11s/^# \?//p' "$0" >&2; exit 2 ;;
+  *) sed -n '2,14s/^# \?//p' "$0" >&2; exit 2 ;;
 esac

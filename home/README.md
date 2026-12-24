@@ -21,6 +21,9 @@ An early version, to try beside Plasma Bigscreen, which is still what a TV start
 A game controller does the same, with its middle button as Home. On a keyboard Home is the
 Windows key, and with the space bar it opens the quick menu.
 
+After the system went back a version, or when an added package holds an update back, a line above the
+apps says so until it was read. OK on it says more, and what can be done.
+
 It has pages for Wi-Fi, sound, resolution, time zone and updates, so a remote is enough for
 these.
 

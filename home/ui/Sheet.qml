@@ -59,7 +59,7 @@ FocusScope {
                     width: parent.width - (sheet.icon ? 96 * Look.u : 0)
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 8 * Look.u
-                    Words { width: parent.width; text: sheet.title; font { pixelSize: 38 * Look.u; weight: Font.Bold } }
+                    Words { width: parent.width; text: sheet.title; wrapMode: Text.Wrap; font { pixelSize: 38 * Look.u; weight: Font.Bold } }
                     Words { width: parent.width; visible: text !== ""; text: sheet.text; color: Look.dim; wrapMode: Text.Wrap; font.pixelSize: 24 * Look.u }
                 }
             }
