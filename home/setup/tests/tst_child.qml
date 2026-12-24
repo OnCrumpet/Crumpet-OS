@@ -6,7 +6,8 @@ import "../../ui"
 Item {
     id: top
     width: 1920; height: 1080
-    readonly property var all: ["a", "b", "c", "d", "e", "f"].map(id => ({ id: id, name: id.toUpperCase() }))
+    readonly property var few: ["a", "b", "c", "d", "e", "f"].map(id => ({ id: id, name: id.toUpperCase() }))
+    property var all: few
     // Found by their names, as the real ones are.
     QtObject {
         id: apps
@@ -38,19 +39,21 @@ Item {
     ChildrenSettings { id: settings; page: QtObject { property var asked: null; function ask(what) { asked = what } function tell(title, text) {} } }
     Sheet { id: sheet }
     SignalSpy { id: grown; target: page; signalName: "wantsApp" }
+    SignalSpy { id: trouble; target: page; signalName: "trouble" }
     SignalSpy { id: more; target: page; signalName: "more" }
 
     TestCase {
         name: "Child"
         when: windowShown
         function init() {
+            top.all = top.few
             family.rules = { may_wish: true }
             family.children = [{ id: "c1", name: "Lily", picture: "rabbit", wishes: [], left: null }, { id: "c2", name: "Noah", picture: "owl", wishes: [], left: null }]
             family.asked = []
             apps.allowed = top.all.slice(0, 2)
             apps.started = ""
             page.toStart()
-            grown.clear(); more.clear()
+            grown.clear(); more.clear(); trouble.clear()
         }
         /// What the remote is on. It has to be something that is seen.
         function at() {
@@ -84,6 +87,29 @@ Item {
                 compare(at(), page.list[2].name)
             }
         }
+        function test_twelveWishesAreEnough() {
+            const many = Array.from({ length: 14 }, (_, i) => "w" + i)
+            top.all = many.map(id => ({ id: id, name: id }))
+            apps.allowed = []
+            // Those of apps that are gone do not count.
+            family.change({ wishes: ["gone", ...many.slice(0, 11)] })
+            page.toStart()
+            keys(Qt.Key_Return)
+            page.wish(page.list[11])
+            compare(family.child.wishes.length, 13)
+            compare(trouble.count, 0)
+            page.wish(page.list[12])
+            compare(trouble.count, 1)
+            compare(family.child.wishes.length, 13)
+            page.wish(page.list[0])
+            compare(family.child.wishes.length, 12)
+        }
+        function test_leavingWhereNothingIsOpenChangesNothing() {
+            keys(Qt.Key_Right)
+            page.leave()
+            apps.allowed = [top.all[4], ...top.all.slice(0, 2)]
+            compare(at(), "B")
+        }
         function test_withoutWishesItIsForAGrownUp() {
             family.rules = { may_wish: false }
             keys(Qt.Key_Right, Qt.Key_Right, Qt.Key_Return)
@@ -99,11 +125,14 @@ Item {
             keys(Qt.Key_Up, Qt.Key_Return)
             compare(page.part, "faces")
             compare(page.list.map(one => one.id).includes("owl"), false)
-            const was = at()
+            compare(at(), page.list.find(one => one.id === "rabbit").name)
             keys(Qt.Key_Left, Qt.Key_Return)
             compare(page.part, "")
-            verify(family.child.picture !== "rabbit")
-            at()
+            compare(family.child.picture, "bear")
+            verify(at() !== "A")
+            keys(Qt.Key_Return)
+            compare(page.part, "faces")
+            keys(Qt.Key_Escape)
             // And back to the app they came from.
             keys(Qt.Key_Down)
             compare(at(), "A")

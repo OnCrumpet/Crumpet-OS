@@ -32,12 +32,14 @@ FocusScope {
     }
     // Not in the tile, which is gone before the answer is there.
     function look(picture) {
-        family.ask({ do: "look", who: child.id, picture: picture }, why => page.trouble(why))
+        family.ask({ do: "look", who: child.id, picture: picture }, why => { if (why) page.trouble(why) })
         leave()
     }
     function wish(app) {
         const on = !child.wishes.includes(app.id)
-        family.ask({ do: "wish", who: child.id, app: app.id, on: on }, why => page.trouble(why))
+        // The service would let go of the oldest.
+        if (on && page.list.filter(one => child.wishes.includes(one.id)).length >= 12) { trouble(qsTr("Those are enough wishes for now.")); return }
+        family.ask({ do: "wish", who: child.id, app: app.id, on: on }, why => { if (why) page.trouble(why) })
     }
 
     Row {

@@ -312,10 +312,11 @@ Window {
         const all = apps.forChildren().filter(app => !child.apps.includes(app.id)), wished = app => child.wishes.includes(app.id)
         // After the first one only the other wishes: whoever has the remote by then may be the child.
         const more = [...all.filter(wished), ...(again ? [] : all.filter(app => !wished(app)))]
+        const since = leavings
         const given = trouble => {
             // One PIN is enough for all that they wished for.
             const next = family.child
-            if (!trouble && next && next.id === id && apps.forChildren().some(app => next.wishes.includes(app.id) && !next.apps.includes(app.id))) giveApp(true)
+            if (!trouble && since === leavings && next && next.id === id && apps.forChildren().some(app => next.wishes.includes(app.id) && !next.apps.includes(app.id))) giveApp(true)
             else { lock(); say(trouble) }
         }
         sheet.ask({ title: qsTr("Another app for %1").arg(name), text: more.length ? qsTr("To take one away again, use Settings on your own home screen.") : qsTr("Every app on this device is here already. Others come from Crumpet Market, on your own home screen."), no: lock,
@@ -343,7 +344,8 @@ Window {
                 about: qsTr("At the next restart. If it does not work, this device goes back by itself."), run: () => device.tryAgain() }] : [])] })
     }
     // Left without a choice, so that no PIN goes on counting.
-    function closeAll() { sheet.from = null; sheet.leave(); keyboard.from = null; if (keyboard.visible) keyboard.hide(); menu.hide() }
+    property int leavings: 0
+    function closeAll() { leavings++; sheet.from = null; sheet.leave(); keyboard.from = null; if (keyboard.visible) keyboard.hide(); menu.hide() }
     function power() {
         sheet.from = front
         sheet.ask({ title: qsTr("Power"), choices: [
