@@ -11,19 +11,79 @@
 using namespace Qt::StringLiterals;
 
 namespace {
-constexpr int rate = 48000; // Opus knows no other.
+constexpr int rate = Mix::rate;
+constexpr int most = 5760; // The longest that Opus gives at once.
 constexpr float in = 4, out = 0.8; // Seconds. It comes slowly, and is gone before a film speaks.
 constexpr pa_sample_spec spec{PA_SAMPLE_FLOAT32NE, rate, 2};
 }
 
-Music::Music(const QStringList &files, QObject *parent)
+Music::Track Music::open(const QString &path)
+{
+    Track track{{op_open_file(QFile::encodeName(path).constData(), nullptr), op_free}};
+    if (track.file)
+        track.length = op_pcm_total(track.file.get(), -1);
+    if (track.length <= 0)
+        track.file.reset();
+    return track;
+}
+
+/// The next samples from a place in the loop, past its end too. False when the file is damaged.
+bool Music::read(Track &track, qint64 place, float *sound, int frames)
+{
+    auto *file = track.file.get();
+    // A layer that was not heard for a while is somewhere else.
+    if (track.place != place && op_pcm_seek(file, place) != 0)
+        return false;
+    track.place = place;
+    for (int have = 0, empty = 0; have < frames;) {
+        const qint64 left = track.length - track.place;
+        const int got = left > 0 ? op_read_float_stereo(file, sound + 2 * have, int(qMin<qint64>(frames - have, left)) * 2) : 0;
+        if (got == OP_HOLE)
+            continue;
+        if (got > 0) {
+            have += got;
+            track.place += got;
+            empty = 0;
+        } else if (++empty > 1 || op_pcm_seek(file, 0) != 0) {
+            // The end, where its start goes on without a gap. A damaged file would never come to one.
+            track.place = -1;
+            return false;
+        } else {
+            track.place = 0;
+        }
+    }
+    return true;
+}
+
+Music::Music(const QString &own, const QString &layers, QObject *parent)
     : QObject(parent)
     , m_settings(u"crumpet-home"_s, u"settings"_s)
 {
-    for (const QString &file : files)
-        if (!m_file)
-            m_file = op_open_file(QFile::encodeName(file).constData(), nullptr);
-    if (!m_file)
+    if (Track one = open(own); one.file) {
+        m_tracks.push_back(std::move(one));
+    } else {
+        QFile timing(layers + u"/beats.json"_s);
+        const Beats beats = timing.open(QFile::ReadOnly) ? Beats::read(timing.readAll()) : Beats();
+        for (const char *name : Mix::names)
+            if (Track layer = open(layers + u'/' + QLatin1String(name) + u".ogg"_s); beats.good() && layer.length == beats.length)
+                m_tracks.push_back(std::move(layer));
+        // With one missing, or of another length, the rest would not be the piece any more.
+        if (m_tracks.size() == Mix::Layers)
+            m_mix = std::make_unique<Mix>(beats);
+        else
+            m_tracks.clear();
+        const std::array chimes{std::pair{Mix::Finished, u"/chime-finished.ogg"_s}, std::pair{Mix::Failed, u"/chime-failed.ogg"_s}};
+        for (const auto &[which, name] : chimes) {
+            Track chime = open(layers + name);
+            // They are short. Anything else is no chime.
+            if (!chime.file || chime.length > 10 * rate)
+                continue;
+            m_chimes[which].resize(size_t(chime.length) * 2);
+            if (!read(chime, 0, m_chimes[which].data(), int(chime.length)))
+                m_chimes[which].clear();
+        }
+    }
+    if (m_tracks.empty())
         return;
     m_level = decide::musicLevel(volume());
     // Between two songs or two episodes it is quiet for a moment. That is no reason to start.
@@ -66,8 +126,6 @@ Music::~Music()
         }
         pa_threaded_mainloop_free(m_loop);
     }
-    if (m_file)
-        op_free(m_file);
 }
 
 void Music::setOn(bool on)
@@ -91,6 +149,49 @@ void Music::setFits(bool fits)
     settle();
 }
 
+void Music::setScene(const QString &scene)
+{
+    if (scene == m_scene)
+        return;
+    m_scene = scene;
+    moment();
+}
+
+void Music::setPercent(int percent)
+{
+    if (percent == m_percent)
+        return;
+    m_percent = percent;
+    moment();
+}
+
+/// Tells the mix, which the sound's own thread is reading.
+void Music::moment()
+{
+    if (m_mix) {
+        const auto scene = m_scene == u"settings"_s ? Mix::Settings : m_scene == u"child"_s ? Mix::Child : m_scene == u"alone"_s ? Mix::Alone : Mix::Home;
+        pa_threaded_mainloop_lock(m_loop);
+        m_mix->moment(scene, m_percent, m_loud > 0);
+        pa_threaded_mainloop_unlock(m_loop);
+    }
+    Q_EMIT changed();
+}
+
+void Music::installed(bool well)
+{
+    if (!m_mix)
+        return;
+    pa_threaded_mainloop_lock(m_loop);
+    const bool heard = m_loud > 0;
+    if (heard)
+        m_mix->over(well);
+    pa_threaded_mainloop_unlock(m_loop);
+    if (heard)
+        m_percent = -1;
+    else
+        setPercent(-1);
+}
+
 /// Looks whether any other program has a sound going.
 void Music::listen()
 {
@@ -110,7 +211,7 @@ void Music::listen()
 
 void Music::settle()
 {
-    const bool may = m_file && on() && volume() > 0 && m_fits && !m_others;
+    const bool may = able() && on() && volume() > 0 && m_fits && !m_others;
     if (!may) {
         m_soon.stop();
         m_plays = false;
@@ -185,6 +286,9 @@ void Music::give(size_t bytes)
 {
     // Silent, and to stay so: the sound card can rest, and the music goes on here next time.
     if (!m_wanted && m_loud == 0) {
+        m_ringing = nullptr;
+        if (m_mix)
+            m_mix->rest();
         if (auto *asked = pa_stream_cork(m_stream, true, nullptr, nullptr))
             pa_operation_unref(asked);
         // It is asked again only once it goes on, so what it wanted now is given as silence.
@@ -192,22 +296,12 @@ void Music::give(size_t bytes)
         pa_stream_write(m_stream, silence.constData(), bytes, nullptr, 0, PA_SEEK_RELATIVE);
         return;
     }
-    float sound[5760 * 2]; // The longest that Opus gives at once.
-    size_t frames = bytes / pa_frame_size(&spec);
-    int empty = 0;
-    while (frames > 0) {
-        const int got = op_read_float_stereo(m_file, sound, int(qMin(frames * 2, std::size(sound))));
-        if (got <= 0) {
-            // The end, where its start goes on without a gap. A damaged file would never come to one.
-            if (got == OP_HOLE)
-                continue;
-            if (++empty > 1 || op_pcm_seek(m_file, 0) != 0)
-                break;
-            continue;
-        }
-        empty = 0;
+    float sound[most * 2];
+    for (size_t left = bytes / pa_frame_size(&spec); left > 0;) {
+        const int frames = int(qMin<size_t>(left, most));
+        mix(sound, frames);
         const float aim = m_wanted ? 1 : 0, step = m_wanted ? 1 / (in * rate) : 1 / (out * rate), level = m_level;
-        for (int i = 0; i < got; ++i) {
+        for (int i = 0; i < frames; ++i) {
             m_loud = m_loud < aim ? qMin(aim, m_loud + step) : qMax(aim, m_loud - step);
             // A moved slider is followed within a few hundredths of a second, or it would crackle.
             m_near += (level - m_near) * 0.001f;
@@ -215,7 +309,42 @@ void Music::give(size_t bytes)
             sound[2 * i] *= gain;
             sound[2 * i + 1] *= gain;
         }
-        pa_stream_write(m_stream, sound, size_t(got) * pa_frame_size(&spec), nullptr, 0, PA_SEEK_RELATIVE);
-        frames -= size_t(got);
+        pa_stream_write(m_stream, sound, size_t(frames) * pa_frame_size(&spec), nullptr, 0, PA_SEEK_RELATIVE);
+        left -= size_t(frames);
     }
+}
+
+/// The next samples of all that is heard now. A file that cannot be read is silence.
+void Music::mix(float *sound, int frames)
+{
+    if (!m_mix) {
+        Track &own = m_tracks.front();
+        if (!read(own, qMax<qint64>(own.place, 0), sound, frames))
+            std::fill_n(sound, 2 * frames, 0.f);
+        return;
+    }
+    std::fill_n(sound, 2 * frames, 0.f);
+    float one[most * 2];
+    for (int i = 0; i < Mix::Layers; ++i) {
+        const auto layer = Mix::Layer(i);
+        if (!m_mix->sounds(layer, frames) || !read(m_tracks[size_t(i)], m_mix->place(), one, frames))
+            continue;
+        for (int j = 0; j < frames; ++j) {
+            const float gain = m_mix->gain(layer, j);
+            sound[2 * j] += one[2 * j] * gain;
+            sound[2 * j + 1] += one[2 * j + 1] * gain;
+        }
+    }
+    int from = 0;
+    if (const auto chime = m_mix->chime(frames, &from); chime != Mix::None) {
+        m_ringing = &m_chimes[chime];
+        m_rung = 0;
+    }
+    for (size_t j = size_t(from) * 2; m_ringing && j < size_t(frames) * 2; ++j) {
+        if (m_rung == m_ringing->size())
+            m_ringing = nullptr;
+        else
+            sound[j] += (*m_ringing)[m_rung++];
+    }
+    m_mix->advance(frames);
 }

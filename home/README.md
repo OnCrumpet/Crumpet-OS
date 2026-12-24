@@ -64,7 +64,8 @@ translations were written by Claude, and nobody who speaks these languages has r
 
 Soft music plays on the home screen and in its settings, and nowhere else. It ends when an app is
 opened, when anything else makes a sound, when the sound is off or the TV is turned off, and when
-nobody has touched the remote for ten minutes. It goes on where it was. Settings > Sound turns it
+nobody has touched the remote for ten minutes. It goes on where it was. It is in layers, and a few
+moments change which of them are heard: the tune leaves in the settings, for example. Settings > Sound turns it
 off and has a volume for it alone. [music/README.md](music/README.md) says where it is from, and
 how to put your own in its place.
 

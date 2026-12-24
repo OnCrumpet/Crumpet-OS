@@ -189,6 +189,24 @@ Window {
         property: "fits"
         value: windows.atHome && !starting.shown && !playing.plays && !keys.resting && !window.tvOff && sound.works && !sound.muted
     }
+    // Which of its layers play. It gets thinner beside things to read, and when nobody is doing
+    // anything. Moving, pressing and the quick menu change nothing: it stays in the background.
+    Binding {
+        target: music
+        property: "scene"
+        value: alone.passed || window.shut ? "alone" : window.stage === "child" ? "child" : settings.shown ? "settings" : "home"
+    }
+    Timer {
+        id: alone
+        property bool passed: false
+        interval: 60000
+        running: windows.atHome
+        onTriggered: passed = true
+    }
+    Connections { target: keys; function onTouched() { alone.passed = false; alone.restart() } }
+    // Soft bells, for whoever stays to watch the system being changed, and a chime when it is done.
+    readonly property int watched: settings.watching && device.update === "installing" ? device.updateDone : -1
+    onWatchedChanged: if (watched < 0 && settings.watching) music.installed(device.update !== "failed"); else music.percent = watched
     Connections { target: tv; function onTurnedOff() { window.tvOff = true } }
     Connections { target: keys; function onTouched() { window.tvOff = false } }
 

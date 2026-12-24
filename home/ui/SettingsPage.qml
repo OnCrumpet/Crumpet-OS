@@ -10,6 +10,8 @@ FocusScope {
     signal wantsPin(var then)
     property bool typing: false
     property string section: "network"
+    /// The page that says how far an update is, is on the screen.
+    readonly property bool watching: visible && section === "system"
     // The list one has gone into from a section, or an empty text: "languages", "countries",
     // "allCountries", "keyboards", "allKeyboards", "zones", "modes", "?" for the regions of the
     // world, or such a region.

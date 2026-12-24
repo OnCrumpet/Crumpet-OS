@@ -104,7 +104,7 @@ int main(int argc, char **argv)
     QObject::connect(&family, &Family::changed, &apps, hold);
     hold();
     // The person's own file, where there is one.
-    Music music({QFileInfo(theirs).path() + u"/music/home.ogg"_s, share + u"/music/home.ogg"_s});
+    Music music(QFileInfo(theirs).path() + u"/music/home.ogg"_s, share + u"/music"_s);
     QObject::connect(&pads, &Pads::homeButton, &keys, &Keys::homeButton);
     QObject::connect(&pads, &Pads::homeButtonGone, &keys, &Keys::homeButtonGone);
     QObject::connect(&keys, &Keys::pressed, &pads, &Pads::send);
