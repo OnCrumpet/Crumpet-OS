@@ -61,6 +61,7 @@
  "Your files, apps and settings are gone after this": "ファイル、アプリ、設定はなくなります",
  "Erase everything?": "すべて消去しますか？",
  "All files, apps, accounts and settings on this device are erased. This cannot be undone.": "このデバイスのファイル、アプリ、アカウント、設定がすべて消去されます。元に戻すことはできません。",
+ "This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files.": "このディスクは自分で中身を消せません。別のデータで上書きされるまでは、特別なツールを使えば古いファイルが見つかる可能性があります。",
  "Erasing everything": "すべて消去しています",
  "This can take a few minutes, and the device restarts twice. Leave it plugged in.": "数分かかることがあり、デバイスは2回再起動します。電源につないだままにしてください。",
  "Erasing did not work": "消去できませんでした",
@@ -85,5 +86,14 @@
  "Leave the device plugged in. Unplugging it cancels too.": "電源につないだままにしてください。電源を抜いてもキャンセルされます。",
  "Erasing in %1": "%1後に消去します",
  "The earlier version is not complete.": "前のバージョンは完全ではありません。",
- "The start files could not be changed.": "起動ファイルを変更できませんでした。"
+ "The start files could not be changed.": "起動ファイルを変更できませんでした。",
+ "Using the other version in %1": "%1後に別のバージョンを使います",
+ "The disk is full. That can keep the home screen from starting.": "ディスクがいっぱいです。そのためホーム画面が起動できないことがあります。",
+ "Make room": "空きを作る",
+ "Only what apps can get again is removed. Your files stay": "アプリが再取得できるものだけを削除します。ファイルは残ります",
+ "Making room": "空きを作っています",
+ "There is still too little room": "まだ空きが足りません",
+ "What apps can get again is gone now. The rest are your own files.": "アプリが再取得できるものは削除しました。残りはあなた自身のファイルです。",
+ "The old settings could not be moved. The disk may be full or broken.": "古い設定を移動できませんでした。ディスクがいっぱいか、壊れている可能性があります。",
+ "The update server could not be reached, or its answer was not signed by Crumpet OS.": "更新サーバーに接続できないか、応答に Crumpet OS の署名がありませんでした。"
 }

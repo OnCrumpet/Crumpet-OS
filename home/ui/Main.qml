@@ -100,6 +100,7 @@ Window {
         visible: window.stage === "who"
         onGrown: window.withPin(qsTr("Grown-ups only"), qsTr("Enter the PIN of this device."), () => family.ask({ do: "be", who: "grown" }))
         onPower: window.power()
+        onTrouble: why => window.say(why)
     }
     SettingsPage {
         id: settings
@@ -331,11 +332,22 @@ Window {
         function onCameHome() { idle.restart() }
         // An app that was still starting, or that a program brought up.
         function onChanged() { if (window.shut && !windows.atHome) windows.goHome() }
+        function onStillOpen(name) { apps.arrived(); notes.say({ icon: "dialog-information", title: qsTr("%1 is still open for somebody else").arg(name), text: qsTr("A grown-up can close it on their own home screen.") }) }
         function onRefused(name) { if (family.child && !settling.running) notes.say({ icon: "dialog-information", title: qsTr("%1 is not one of your apps").arg(name), text: qsTr("A grown-up can add it: press the plus on your home screen.") }) }
     }
     Connections {
         target: family
         function onSoonOver(minutes) { notes.say({ icon: "clock", title: minutes === 1 ? qsTr("One more minute") : qsTr("%1 more minutes").arg(minutes), text: minutes === 1 ? "" : qsTr("Then it is over for today.") }) }
+    }
+    // A grown-up hears it once, after the PIN. Until then nobody is let in.
+    Timer {
+        interval: 1000
+        running: window.stage === "grown" && !!family.rules.lost
+        onTriggered: {
+            sheet.from = window.front
+            sheet.ask({ title: qsTr("The children's profiles could not be read"), text: qsTr("The storage may be damaged. The children have to be added again in Settings."), choices: [
+                { label: qsTr("All right"), sign: "check", run: () => family.ask({ do: "set" }, trouble => window.say(trouble)) }] })
+        }
     }
     // Nobody is there: this is not a child's time.
     Binding { target: family; property: "away"; value: keys.resting && windows.atHome }

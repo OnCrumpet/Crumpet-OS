@@ -299,6 +299,12 @@ private Q_SLOTS:
         QCOMPARE(appOfUnit(user + QStringLiteral("dbus-:1.2-org.kde.portal@0.service")), QString());
         QCOMPARE(appOfUnit(QStringLiteral("0::/user.slice/user-1000.slice/session-2.scope")), QString());
         QCOMPARE(appOfUnit({}), QString());
+    }
+    void whenAProgramStarted()
+    {
+        QCOMPARE(startOf("812 (a) b (c) S 1 812 812 0 -1 4194304 1 2 3 4 5 6 7 8 20 0 3 0 424242 1000 10\n"), 424242);
+        QCOMPARE(startOf("812 (cut off) S 1 812"), 0);
+        QCOMPARE(startOf({}), 0);
         QVERIFY(mayShow(QStringLiteral("a"), {}, {QStringLiteral("a")}));
         QVERIFY(mayShow({}, QStringLiteral("a"), {QStringLiteral("a")}));
         QVERIFY(!mayShow({}, {}, {QStringLiteral("a")}));

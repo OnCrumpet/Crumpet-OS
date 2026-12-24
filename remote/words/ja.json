@@ -77,5 +77,8 @@
  "The TV could not make a place for it.": "テレビに保存場所を作れませんでした。",
  "There is not enough room on the TV.": "テレビの空き容量が足りません。",
  "The TV was not expecting this.": "テレビが予期していないデータです。",
- "It could not be written down on the TV.": "テレビに保存できませんでした。"
+ "It could not be written down on the TV.": "テレビに保存できませんでした。",
+ "Phones cannot connect": "スマホを接続できません",
+ "Another program on this device is in the way. Do not open the remote on a phone until this device was restarted.": "この端末の別のプログラムが妨げています。この端末を再起動するまで、スマホでリモコンを開かないでください。",
+ "This could not be written down, perhaps because the disk is full. After a restart the list of phones may be different.": "保存できませんでした。ディスクがいっぱいの可能性があります。再起動後、スマホの一覧が変わることがあります。"
 }

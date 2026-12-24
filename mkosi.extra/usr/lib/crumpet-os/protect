@@ -10,12 +10,14 @@ protect forget   switches the PIN of the system off without it. Only the repair 
 
 50-crumpet-os.rules reads the mode. The PIN itself is only ever seen here.
 """
-import contextlib, errno, fcntl, hashlib, json, os, secrets, sys, time
+import contextlib, errno, fcntl, hashlib, json, os, secrets, struct, sys, time
 
 PLACES = {"system": "/var/lib/crumpet-os/protection", "lock-screen": "/var/lib/crumpet-os/lock-screen"}
 HERE = PLACES["system"]
 IN_MEMORY = "/run/crumpet-os"
+SLOT = "wrong-while-full"
 FREE_TRIES = 5
+MOST = FREE_TRIES + 10  # After as many, the wait does not grow any more.
 FIRST_WAIT = 30  # seconds
 
 
@@ -65,32 +67,66 @@ def in_memory():
     return f"wrong-{os.path.basename(HERE)}"
 
 
+def numbers(path):
+    """What count() wrote there: how many were wrong, when, and in which start. None if nothing."""
+    try:
+        with open(path) as f:
+            wrong, at, start = f.read().split() or [None] * 3
+        return wrong and (int(wrong), int(at), start)
+    except FileNotFoundError:
+        return None
+
+
 def counted():
     """(how many were wrong, how long ago the last one was, whether that is only kept in memory)"""
-    # What is in memory is newer, and gone after a restart.
-    for name, memory in ((f"{IN_MEMORY}/{in_memory()}", True), (f"{HERE}/wrong", False)):
-        try:
-            with open(name) as f:
-                wrong, at, start = f.read().split()
-            # How long the device was off is not known, so then the wait begins again when it starts.
-            return int(wrong), clock() - int(at) if start == this_start() else clock(), memory
-        except FileNotFoundError:
-            continue
-        except ValueError:
-            return FREE_TRIES, clock(), memory
-    return 0, clock(), False
+    # The later ones are only there while the disk is full, and newer then. How long the device was off is
+    # not known, so after a restart the wait begins again.
+    try:
+        for path in (f"{IN_MEMORY}/{in_memory()}", f"{HERE}/{SLOT}"):
+            if there := numbers(path):
+                wrong, at, start = there
+                return wrong, clock() - (at if start == this_start() else 0), path.startswith(IN_MEMORY)
+        wrong, since = read("wrong"), clock()
+        with contextlib.suppress(ValueError):
+            at, start = (read("wrong-at") or "").split()
+            if start == this_start():
+                since -= int(at)
+        return 0 if wrong is None else int(wrong.split()[0]), since, False
+    except (ValueError, IndexError):
+        return FREE_TRIES, clock(), False
+
+
+def fill_slot(text):
+    """Writes over what is there already, which needs no room even on a full disk."""
+    path, size = f"{HERE}/{SLOT}", 4096  # Smaller ones are kept with the names, which takes new room.
+    with open(os.open(path, os.O_RDWR | os.O_CREAT, 0o600), "r+b", buffering=0) as f:
+        # The power may have gone while it was made.
+        new = os.fstat(f.fileno()).st_size != size
+        if new:
+            with contextlib.suppress(OSError):  # Btrfs: write in place. FS_IOC_SETFLAGS, FS_NOCOW_FL
+                fcntl.ioctl(f, 0x40086602, struct.pack("l", 0x00800000))
+        if new or f.read(size).split() != text.encode().split():
+            f.seek(0)
+            f.write(text.encode().ljust(size))
+            os.fsync(f.fileno())
 
 
 def count(wrong):
     """False if the disk is full, and it could only be kept in memory."""
     line = f"{wrong} {clock()} {this_start()}"
     try:
-        write("wrong", line, 0o600)
+        write("wrong-at", line.split(" ", 1)[1], 0o600)
+        # The version before this one reads it too, after going back. It wants the time of day.
+        write("wrong", f"{wrong} {int(time.time())}", 0o600)
+        fill_slot("")
     except OSError as error:
         if error.errno not in (errno.ENOSPC, errno.EDQUOT):
             raise
-        write(in_memory(), line, 0o600, IN_MEMORY)
-        return False
+        try:
+            fill_slot(line)
+        except OSError:
+            write(in_memory(), line, 0o600, IN_MEMORY)
+            return False
     with contextlib.suppress(FileNotFoundError):
         os.unlink(f"{IN_MEMORY}/{in_memory()}")
     return True
@@ -103,11 +139,12 @@ def check(pin):
     be_patient(wrong, ago)
     # Counted before looking, so that stopping this in the middle gives no free try.
     if not count(wrong + 1) and not memory:
-        # On a full disk every restart forgets what was counted, so there are no free tries. The PIN
-        # still works: someone has to get in to make room.
-        wrong = max(wrong, FREE_TRIES)
-        count(wrong + 1)
-        be_patient(FREE_TRIES, clock())
+        # That is rare, as a full disk has the slot. Every restart forgets what is only in memory, so
+        # each start begins with the longest wait. The PIN still works after it: someone has to get in.
+        wrong = MOST
+        write(in_memory(), f"{wrong} 0 {this_start()}", 0o600, IN_MEMORY)
+        be_patient(wrong, clock())
+        count(wrong)
     salt, right = (read("pin") or " ").split(" ", 1)
     if not right or not secrets.compare_digest(scramble(pin, bytes.fromhex(salt)), right):
         raise No("That is not the PIN.")
@@ -143,13 +180,27 @@ def choose(mode, pin, old):
         # Before the mode, or the device would ask for a PIN that nobody has.
         write("pin", f"{salt.hex()} {scramble(pin, salt)}", 0o600)
     write("mode", mode, 0o644)
+    count(0)
+    # Whoever chooses knows by now that it was off.
+    with contextlib.suppress(FileNotFoundError):
+        os.unlink(f"{HERE}/switched-off")
 
 
 def forget():
     still_needed()
     # The updater tells whoever is at the device, from this file.
-    write("switched-off", "On the repair screen, without the PIN.", 0o644)
-    write("mode", "open", 0o644)
+    try:
+        write("switched-off", "On the repair screen, without the PIN.", 0o644)
+        write("mode", "open", 0o644)
+    except OSError as error:
+        if error.errno not in (errno.ENOSPC, errno.EDQUOT):
+            raise
+        # A full disk has no room for a new file, but this needs none. Without a mode nothing asks.
+        with contextlib.suppress(OSError):
+            os.utime(f"{HERE}/mode")  # The news is known by its time.
+        os.rename(f"{HERE}/mode", f"{HERE}/switched-off")
+        os.sync()
+    count(0)  # The next PIN begins anew.
 
 
 @contextlib.contextmanager

@@ -23,6 +23,7 @@ public:
 Q_SIGNALS:
     void changed();
     void cannotOpen(const QString &name, const QString &why);
+    void opened(); // Or not: udisks has answered.
 private Q_SLOTS:
     void soon() { m_soon.start(); }
 private:
@@ -30,5 +31,6 @@ private:
     void open(const QString &id, const QString &name);
     QList<Drive> m_list;
     QHash<QString, bool> m_asked; // Those this program opened, or tried to: true if it did.
+    int m_opening = 0;            // How many udisks has not answered about yet
     QTimer m_soon;
 };

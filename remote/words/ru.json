@@ -77,5 +77,8 @@
  "The TV could not make a place for it.": "Телевизор не смог создать для этого место.",
  "There is not enough room on the TV.": "На телевизоре недостаточно места.",
  "The TV was not expecting this.": "Телевизор этого не ожидал.",
- "It could not be written down on the TV.": "Не удалось сохранить на телевизоре."
+ "It could not be written down on the TV.": "Не удалось сохранить на телевизоре.",
+ "Phones cannot connect": "Телефоны не могут подключиться",
+ "Another program on this device is in the way. Do not open the remote on a phone until this device was restarted.": "Мешает другая программа на этом устройстве. Не открывайте пульт на телефоне, пока это устройство не будет перезапущено.",
+ "This could not be written down, perhaps because the disk is full. After a restart the list of phones may be different.": "Не удалось сохранить, возможно, диск заполнен. После перезапуска список телефонов может быть другим."
 }

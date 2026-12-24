@@ -23,6 +23,7 @@
 #include <QQmlContext>
 #include <QQuickWindow>
 #include <QStandardPaths>
+#include <algorithm>
 
 using namespace Qt::StringLiterals;
 
@@ -35,15 +36,16 @@ class Again : public QObject
     Q_CLASSINFO("D-Bus Interface", "io.github.oncrumpet.remote")
 public Q_SLOTS:
     /// `token` is what KWin gave the program that a person started: it may come to the front.
-    /// `lang` is the language it was started in, which may have changed since this one was.
-    Q_SCRIPTABLE void Show(const QString &token, const QString &lang)
+    /// `lang` and `size` are the language and the size of text it was started with, which may have
+    /// changed since this one was.
+    Q_SCRIPTABLE void Show(const QString &token, const QString &lang, double size)
     {
         if (!token.isEmpty())
             qputenv("XDG_ACTIVATION_TOKEN", token.toUtf8());
-        Q_EMIT show(lang);
+        Q_EMIT show(lang, size);
     }
 Q_SIGNALS:
-    void show(const QString &lang);
+    void show(const QString &lang, double size);
 };
 
 static void tell(const QString &title, const QString &text)
@@ -70,12 +72,17 @@ int main(int argc, char **argv)
     line.process(app);
 
     const QString lang = QLocale().name();
+    // From the home screen's settings. Not there for the usual size.
+    bool chosen = false;
+    double size = qEnvironmentVariable("CRUMPET_SIZE").toDouble(&chosen);
+    if (!chosen)
+        size = 1;
     QDBusConnection bus = QDBusConnection::sessionBus();
     Again again;
     bus.registerObject(u"/"_s, &again, QDBusConnection::ExportScriptableSlots);
     if (!bus.registerService(ownName)) {
         if (!line.isSet(quiet))
-            bus.call(QDBusMessage::createMethodCall(ownName, u"/"_s, ownName, u"Show"_s) << token << lang);
+            bus.call(QDBusMessage::createMethodCall(ownName, u"/"_s, ownName, u"Show"_s) << token << lang << size);
         return 0;
     }
     if (!Seal::begin())
@@ -86,7 +93,8 @@ int main(int argc, char **argv)
     Words words(line.value(from) + u"/words"_s);
     words.speak(lang);
 
-    Phones phones(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/crumpet-remote/phones.json"_s);
+    // Flatpak shows this folder to no other app, not even to one that may read all of the home folder.
+    Phones phones(QDir::homePath() + u"/.var/app/"_s + ownName + u"/phones.json"_s);
     if (line.isSet(quiet) && phones.isEmpty())
         return 0;
     Arrivals::tidy();
@@ -100,7 +108,7 @@ int main(int argc, char **argv)
     server.useViewer(QStandardPaths::findExecutable(u"crumpet-photos"_s));
     QObject::connect(&server, &Server::show, &app, [](const QString &place) {
         // Started as the session starts apps, so that it does not end together with this program.
-        QProcess::startDetached(u"systemd-run"_s, {u"--user"_s, u"--quiet"_s, u"--collect"_s, u"--slice=app.slice"_s,
+        QProcess::startDetached(u"systemd-run"_s, {u"--user"_s, u"--quiet"_s, u"--collect"_s, u"--expand-environment=no"_s, u"--slice=app.slice"_s,
             u"--unit=app-io.github.oncrumpet.photos-"_s + QString::fromLatin1(Seal::random(4).toHex()), u"crumpet-photos"_s, place});
     });
 
@@ -120,22 +128,27 @@ int main(int argc, char **argv)
             QObject::connect(window, &QWindow::activeChanged, &server, seen);
             QObject::connect(window, &QWindow::visibleChanged, &server, [&, seen] {
                 seen();
-                if (!window->isVisible() && phones.isEmpty())
+                if (!window->isVisible() && phones.isEmpty() && !phones.isUnsaved())
                     app.quit();
             });
         }
+        window->setProperty("size", std::clamp(size, 0.8, 1.6));
         window->showFullScreen();
         window->raise();
         window->requestActivate();
     };
-    QObject::connect(&again, &Again::show, &app, [&](const QString &lang) {
+    QObject::connect(&again, &Again::show, &app, [&](const QString &lang, double chosen) {
+        size = chosen;
         words.speak(lang);
         engine.retranslate();
         show();
     });
     QObject::connect(&phones, &Phones::changed, &app, [&] {
-        if (phones.isEmpty() && !(window && window->isVisible()))
+        if (phones.isEmpty() && !phones.isUnsaved() && !(window && window->isVisible()))
             app.quit();
+    });
+    QObject::connect(&server, &Server::taken, &app, [] {
+        tell(Server::tr("Phones cannot connect"), Server::tr("Another program on this device is in the way. Do not open the remote on a phone until this device was restarted."));
     });
     QObject::connect(&server, &Server::paired, &app, [](const QString &name) {
         tell(Server::tr("%1 is paired").arg(name), Server::tr("It can now steer this device and send it files."));

@@ -77,5 +77,8 @@
  "The TV could not make a place for it.": "电视无法为它创建存放位置。",
  "There is not enough room on the TV.": "电视空间不足。",
  "The TV was not expecting this.": "电视没有预料到这个。",
- "It could not be written down on the TV.": "无法保存到电视。"
+ "It could not be written down on the TV.": "无法保存到电视。",
+ "Phones cannot connect": "手机无法连接",
+ "Another program on this device is in the way. Do not open the remote on a phone until this device was restarted.": "此设备上的另一个程序造成了阻碍。重新启动此设备之前，请不要在手机上打开遥控器。",
+ "This could not be written down, perhaps because the disk is full. After a restart the list of phones may be different.": "无法保存，可能是磁盘已满。重新启动后，手机列表可能会不同。"
 }

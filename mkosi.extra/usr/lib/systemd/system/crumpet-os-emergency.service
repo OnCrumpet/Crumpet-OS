@@ -8,3 +8,5 @@ Before=shutdown.target
 [Service]
 Type=exec
 ExecStart=/usr/lib/crumpet-os/repair emergency
+# If it was killed, nobody could sign in any more.
+ExecStopPost=-systemctl unmask --quiet --runtime user@.service
