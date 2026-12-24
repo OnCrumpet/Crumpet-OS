@@ -1,0 +1,2 @@
+# Whoever is signed in at the TV may talk to it over the HDMI cable.
+SUBSYSTEM=="cec", KERNEL=="cec[0-9]*", TAG+="uaccess"

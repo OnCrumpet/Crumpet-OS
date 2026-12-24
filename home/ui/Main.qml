@@ -56,6 +56,10 @@ Window {
         onBack: window.showHome()
         onAsk: what => { sheet.from = settings; sheet.ask(what) }
         onType: what => { keyboard.from = settings; keyboard.ask(what) }
+        onTakeBack: topic => {
+            if (sheet.visible && sheet.topic === topic) sheet.hide()
+            if (keyboard.visible && keyboard.topic === topic) keyboard.hide()
+        }
     }
     // An app is on its way: said at once, since a big one takes seconds.
     Item {

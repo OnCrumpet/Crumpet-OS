@@ -1,0 +1,8 @@
+// Crumpet's own home screen tells the kernel about USB adapters that talk to the TV, and takes
+// that back for Bigscreen. Only this one service, and only for whoever sits at the TV.
+polkit.addRule(function (action, subject) {
+    if (action.id === "org.freedesktop.systemd1.manage-units" && subject.local && subject.active
+            && /^crumpet-cec-adapter@ttyACM[0-9]+\.service$/.test(action.lookup("unit"))
+            && ["start", "stop"].indexOf(action.lookup("verb")) >= 0)
+        return polkit.Result.YES;
+});

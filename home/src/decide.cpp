@@ -101,6 +101,46 @@ Join joinBy(const Wifi &wifi)
     return wifi.oweToo || !wifi.locked ? Join::Open : Join::Cannot;
 }
 
+Kind bluetoothKind(const QString &icon, quint16 appearance, const QStringList &services)
+{
+    if (icon == QLatin1String("input-gaming"))
+        return Kind::Controller;
+    // The upper ten bits are the family: 6 is remotes, 0x21 speakers, 0x25 what is worn on ears.
+    if (appearance >> 6 == 6)
+        return Kind::Remote;
+    if (appearance >> 6 == 0x21 || appearance >> 6 == 0x25)
+        return Kind::Sound;
+    if (icon == QLatin1String("input-keyboard"))
+        return Kind::Keyboard;
+    if (icon == QLatin1String("input-mouse") || icon == QLatin1String("input-tablet"))
+        return Kind::Mouse;
+    // Phones and computers can play sound too, but nobody pairs one with a TV as a speaker.
+    if (icon == QLatin1String("phone") || icon == QLatin1String("computer"))
+        return Kind::Other;
+    if (icon.startsWith(QLatin1String("audio-")))
+        return Kind::Sound;
+    const auto can = [&services](const char *service) {
+        return services.contains(QLatin1String(service) + QLatin1String("-0000-1000-8000-00805f9b34fb"), Qt::CaseInsensitive);
+    };
+    if (can("0000110b")) // It plays what it is sent.
+        return Kind::Sound;
+    // It has keys, and says no more than that: most are remotes.
+    return can("00001812") || can("00001124") ? Kind::Remote : Kind::Other;
+}
+
+QString signOf(Kind kind)
+{
+    switch (kind) {
+    case Kind::Remote: return QStringLiteral("remote");
+    case Kind::Controller: return QStringLiteral("controller");
+    case Kind::Keyboard: return QStringLiteral("keyboard");
+    case Kind::Mouse: return QStringLiteral("mouse");
+    case Kind::Sound: return QStringLiteral("headphones");
+    case Kind::Other: break;
+    }
+    return QStringLiteral("nearby");
+}
+
 int volumeStep(int percent, int by)
 {
     return qBound(0, percent + by, 100);
