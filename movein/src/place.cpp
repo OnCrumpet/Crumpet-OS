@@ -1,4 +1,5 @@
 #include "place.h"
+#include <QDir>
 #include <QFileInfo>
 #include <QStandardPaths>
 #include <array>
@@ -27,23 +28,36 @@ QString wordFor(Shelf shelf)
     return {};
 }
 
+bool isOpen(const QString &folder)
+{
+    const QString place = QFileInfo(folder).canonicalFilePath(), home = QDir::home().canonicalPath();
+    if (place.isEmpty() || home.isEmpty() || place == home || place == "/"_L1 || home.startsWith(place + u'/'))
+        return false;
+    return !place.startsWith(home + "/."_L1);
+}
+
 QString folderOf(Shelf shelf)
 {
-    const auto own = [](QStandardPaths::StandardLocation where) { return QStandardPaths::writableLocation(where); };
+    // Whoever deletes one of these folders gets the whole home folder in its place: so do the
+    // programs that look after them (xdg-user-dirs). Then it is made again.
+    const auto own = [](QStandardPaths::StandardLocation where, QLatin1StringView name) {
+        const QString place = QStandardPaths::writableLocation(where);
+        return QFileInfo::exists(place) && !isOpen(place) ? QDir::homePath() + u'/' + name : place;
+    };
     switch (shelf) {
-    case Shelf::Pictures: return own(QStandardPaths::PicturesLocation);
-    case Shelf::Videos: return own(QStandardPaths::MoviesLocation);
-    case Shelf::Music: return own(QStandardPaths::MusicLocation);
-    case Shelf::Downloads: return own(QStandardPaths::DownloadLocation);
-    case Shelf::Contacts: return own(QStandardPaths::GenericDataLocation) + u"/kpeoplevcard"_s;
+    case Shelf::Pictures: return own(QStandardPaths::PicturesLocation, "Pictures"_L1);
+    case Shelf::Videos: return own(QStandardPaths::MoviesLocation, "Videos"_L1);
+    case Shelf::Music: return own(QStandardPaths::MusicLocation, "Music"_L1);
+    case Shelf::Downloads: return own(QStandardPaths::DownloadLocation, "Downloads"_L1);
+    case Shelf::Contacts: return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/kpeoplevcard"_s;
     case Shelf::Desktop:
         // A TV and a phone show no such folder, and nobody would find it there.
-        if (const QString desktop = own(QStandardPaths::DesktopLocation); QFileInfo(desktop).isDir())
+        if (const QString desktop = own(QStandardPaths::DesktopLocation, "Desktop"_L1); QFileInfo(desktop).isDir())
             return desktop;
-        return own(QStandardPaths::DocumentsLocation) + u"/Desktop"_s;
+        return folderOf(Shelf::Documents) + u"/Desktop"_s;
     case Shelf::Documents: break;
     }
-    return own(QStandardPaths::DocumentsLocation);
+    return own(QStandardPaths::DocumentsLocation, "Documents"_L1);
 }
 
 static QString safeName(const QString &name)
@@ -73,7 +87,9 @@ std::optional<QString> safePath(const QString &path)
     QStringList parts;
     // Macs write "é" as two characters. Here it would be another name than the same one typed.
     for (const QString &part : path.normalized(QString::NormalizationForm_C).split(u'/')) {
-        const QString safe = safeName(part);
+        QString safe = safeName(part);
+        while (parts.isEmpty() && safe.startsWith(u'.'))
+            safe = safe.sliced(1).trimmed();
         if (safe.isEmpty())
             return {};
         parts << safe;

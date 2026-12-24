@@ -89,11 +89,14 @@
     const pair = nacl.box.keyPair();
     const here = socket = new WebSocket(`ws://${location.host}/talk`);
     here.binaryType = 'arraybuffer';
-    const slow = setTimeout(() => here.close(), 8000);
+    let slow = setTimeout(() => here.close(), 8000);
     here.onopen = () => here.send(JSON.stringify({ who: byCode ? 'code' : 'again', key: to64(pair.publicKey) }));
     here.onmessage = ({ data }) => {
       if (typeof data === 'string') {
         if (seal && seal.of === here) return here.close();
+        // It is there. Before it lets this one in, it may have to put away what came before.
+        clearTimeout(slow);
+        slow = setTimeout(() => here.close(), 60000);
         seal = new Seal(secret, pair, from64(JSON.parse(data).key));
         seal.of = here;
         here.send(seal.close(utf8.encode(JSON.stringify({ t: 'hello', name: kind }))));
@@ -183,7 +186,7 @@
         // Chosen once more, it may work this time.
         if (this.stays.delete(`${shelf}/${path}`)) this.told = false;
         if (++at % 500 === 0) { this.show(); await new Promise(go => setTimeout(go)); }
-        if (/\.(csv|txt)$/i.test(file.name) && file.size < 5e6) {
+        if (/\.(csv|tsv|txt|json)$/i.test(file.name) && file.size < 5e6) {
           let start = '';
           try { start = await file.slice(0, 500).text(); } catch { /* the same happens when it is sent */ }
           if (Sort.holdsPasswords(start)) { this.stay(`${shelf}/${path}`, file.name, 'passwords'); continue; }
@@ -204,7 +207,8 @@
     start() {
       this.show();
       if (!isIn || this.looking) return;
-      while (this.ask.length) {
+      // Not all lists at once: that of a million files would not fit into the new device's memory.
+      while (this.ask.length && this.asked < 8) {
         const some = this.ask.splice(0, 500);
         this.asked++;
         say({ t: 'list', files: some.map(i => { const { file, shelf, path } = this.files.get(i); return { i, shelf, path, size: file.size, when: Math.max(0, Math.floor(file.lastModified || 0)) }; }) });
@@ -227,7 +231,8 @@
           if (one) one.tried ? this.came++ : this.had++;
         }
         for (const i of said.want) { const one = this.files.get(i); if (one) { this.fresh.push(i); this.need += one.file.size; } }
-        if (!this.asked && !this.ask.length) this.announce();
+        if (this.ask.length) this.start();
+        else if (!this.asked) this.announce();
       } else if (said.t === 'got') {
         this.ahead -= said.size;
         this.left = Math.max(0, this.left - said.size);
@@ -302,7 +307,7 @@
       }
       this.sending = false;
       this.show();
-      if (!gone()) this.go();
+      this.go(); // Also when the connection is another one by now: that one could not start this meanwhile.
     },
     // Whatever was not safe yet is asked about again when the new device is back.
     lost() {

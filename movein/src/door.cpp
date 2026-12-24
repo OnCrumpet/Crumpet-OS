@@ -43,7 +43,7 @@ Door::Door(const QString &page, const QString &words, QObject *parent)
     // Cables are pulled and routers give out new addresses.
     m_look.setInterval(5000);
     connect(&m_look, &QTimer::timeout, this, &Door::look);
-    m_renew.setInterval(10 * 60 * 1000);
+    m_renew.setInterval(codeLasts);
     connect(&m_renew, &QTimer::timeout, this, &Door::renew);
     m_tick.setInterval(1000);
     connect(&m_tick, &QTimer::timeout, this, [this] {
@@ -63,6 +63,10 @@ Door::Door(const QString &page, const QString &words, QObject *parent)
         for (auto it = what.begin(); it != what.end(); ++it)
             m_what[it.key()] = m_what[it.key()].toInt() + it.value().toInt();
     });
+    connect(m_keeper, &Keeper::turned, this, [this](int visit) {
+        if (visit == m_visit && m_guest)
+            serve();
+    });
     m_thread.start();
 
     look();
@@ -76,6 +80,9 @@ Door::~Door()
         disconnect(guest, nullptr, this, nullptr);
         delete guest;
     }
+    // Those that only knocked end with the door, when the list of them is gone already.
+    for (QTcpSocket *socket : std::as_const(m_waiting))
+        disconnect(socket, nullptr, this, nullptr);
     m_thread.quit();
     m_thread.wait();
 }
@@ -157,12 +164,18 @@ int Door::strangers(const QHostAddress &from) const
         + std::count_if(m_guests.begin(), m_guests.end(), [&](const Guest *guest) { return !guest->isIn() && counts(guest->from()); });
 }
 
+bool Door::isOwn(const QHostAddress &peer, const QHostAddress &local, const QList<decide::Net> &nets)
+{
+    const auto is = [&](const QHostAddress &one) { return peer.isEqual(one, QHostAddress::ConvertV4MappedToIPv4); };
+    return is(local) || peer.isLoopback() || std::any_of(nets.begin(), nets.end(), [&](const decide::Net &net) { return is(net.address); });
+}
+
 void Door::arrived()
 {
     while (QTcpSocket *socket = m_door.nextPendingConnection()) {
         connect(socket, &QTcpSocket::disconnected, socket, &QObject::deleteLater);
         // No program on this device has anything to bring.
-        const bool own = m_only.isNull() && socket->peerAddress() == socket->localAddress();
+        const bool own = m_only.isNull() && isOwn(socket->peerAddress(), socket->localAddress(), m_nets);
         if (own || !decide::isNear(socket->peerAddress(), m_nets) || strangers() >= mostStrangers || strangers(socket->peerAddress()) >= mostStrangersEach) {
             socket->abort();
             continue;
@@ -248,6 +261,14 @@ void Door::visited()
     }
 }
 
+/// What let the last one come back is worth nothing any more, also to those that knocked already.
+void Door::forget()
+{
+    m_key.clear();
+    for (Guest *guest : QList(m_guests))
+        guest->keyGone();
+}
+
 void Door::letIn(Guest *guest)
 {
     const bool back = guest->key() == m_key;
@@ -257,15 +278,28 @@ void Door::letIn(Guest *guest)
         disconnect(m_keeper, nullptr, before, nullptr);
         before->end(u"another"_s);
     }
-    QMetaObject::invokeMethod(m_keeper, &Keeper::stop);
+    if (!back) {
+        forget();
+        m_isNew = true;
+    }
     m_key = guest->key();
     m_guestName = guest->name();
-    if (!back) {
+    m_resting = false;
+    // The keeper may have work left from before, and its answers are not for this one.
+    QMetaObject::invokeMethod(m_keeper, &Keeper::turn, ++m_visit);
+    stayAwake(true);
+    renew();
+}
+
+void Door::serve()
+{
+    Guest *guest = m_guest;
+    if (std::exchange(m_isNew, false)) {
         m_files = m_bytes = m_done = m_came = m_same = 0;
         m_what = {};
         m_left.clear();
         m_leftCount = 0;
-        m_resting = false;
+        Q_EMIT moved();
     }
     guest->serve(m_keeper);
     connect(guest, &Guest::announced, this, [this](qint64 files, qint64 bytes) {
@@ -290,8 +324,6 @@ void Door::letIn(Guest *guest)
     });
     m_pace.clear();
     m_tick.start();
-    stayAwake(true);
-    renew();
 }
 
 int Door::minutes() const
@@ -304,7 +336,7 @@ int Door::minutes() const
 
 void Door::another()
 {
-    m_key.clear();
+    forget();
     m_guestName.clear();
     m_resting = false;
     if (m_guest)

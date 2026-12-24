@@ -8,8 +8,11 @@
 #include <QJsonObject>
 #include <QRegularExpression>
 #include <QSignalSpy>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
+#include <csignal>
+#include <sys/resource.h>
 #include <sys/stat.h>
 using namespace place;
 using namespace Qt::StringLiterals;
@@ -20,6 +23,8 @@ class PartsTest : public QObject
     std::unique_ptr<QTemporaryDir> m_home;
     static inline qint64 s_room = 0;
     static inline bool s_syncs = true, s_contacts = true;
+    /// After how many times the disk stops doing what it is asked, or -1.
+    static inline int s_breaks = -1;
     /// Files that had their own name already whenever the disk was asked to write.
     static inline QStringList s_early;
     static inline QString s_folder;
@@ -62,13 +67,14 @@ private Q_SLOTS:
             qunsetenv(name);
         s_room = 100 * Keeper::leaveFree;
         s_syncs = s_contacts = true;
+        s_breaks = -1;
         s_early.clear();
         s_folder.clear();
         Keeper::room = [](const QString &) { return s_room; };
         Keeper::sync = [](int) {
             if (!s_folder.isEmpty())
                 s_early << QDir(s_folder).entryList(QDir::Files);
-            return s_syncs;
+            return s_syncs && (s_breaks < 0 || s_breaks-- > 0);
         };
         Keeper::hasContacts = [] { return s_contacts; };
     }
@@ -79,7 +85,7 @@ private Q_SLOTS:
         for (const QString &bad : {u""_s, u"/etc/passwd"_s, u"../a"_s, u"a/../../b"_s, u"a//b"_s, u"a/"_s, u"."_s, u"a/./b"_s, u" .. /a"_s, u"\u202e..\u202c/a"_s, u"\n../a"_s})
             QVERIFY2(!safePath(bad), qPrintable(bad));
         // A Windows path is one odd name here, not a way anywhere.
-        QCOMPARE(safePath(u"..\\..\\a.txt"_s), u"..\\..\\a.txt"_s);
+        QCOMPARE(safePath(u"..\\..\\a.txt"_s), u"\\..\\a.txt"_s);
         QCOMPARE(safePath(u"photo\u202Egpj.exe"_s), u"photogpj.exe"_s);
         QCOMPARE(safePath(u"a\0b\n.txt"_s), u"ab.txt"_s);
         // The way a Mac writes it.
@@ -92,6 +98,32 @@ private Q_SLOTS:
         QCOMPARE(another(u"a.txt"_s, 1), u"a.txt"_s);
         QCOMPARE(another(u"a.txt"_s, 2), u"a (2).txt"_s);
         QCOMPARE(another(u".bashrc"_s, 2), u".bashrc (2)"_s);
+    }
+    void nothingGetsToWhereProgramsStartByThemselves()
+    {
+        // Right in a folder nothing is hidden. Further down it can be: a project has its ".git".
+        QCOMPARE(safePath(u".config/autostart/x.desktop"_s), u"config/autostart/x.desktop"_s);
+        QCOMPARE(safePath(u". .config/x"_s), u"config/x"_s);
+        QCOMPARE(safePath(u"Code/.git/config"_s), u"Code/.git/config"_s);
+        QVERIFY(!safePath(u"..."_s));
+        // Someone deleted "Music". Since then the whole home folder counts as that.
+        write(at(u".config/user-dirs.dirs"_s), "XDG_MUSIC_DIR=\"$HOME/\"\nXDG_VIDEOS_DIR=\"$HOME/films\"\nXDG_PICTURES_DIR=\"$HOME/.config\"\n");
+        QCOMPARE(QDir(QStandardPaths::writableLocation(QStandardPaths::MusicLocation)), QDir(m_home->path()));
+        QDir().mkpath(at(u"Documents"_s));
+        QVERIFY(QFile::link(at(u"Documents"_s), at(u"films"_s)));
+        QVERIFY(QFile::link(at(u".config"_s), at(u"Documents/linked"_s)));
+        QVERIFY(QFile::link(m_home->path(), at(u"Documents/home"_s)));
+        Keeper keeper;
+        QSignalSpy kept(&keeper, &Keeper::kept), refused(&keeper, &Keeper::refused);
+        bring(keeper, 1, u"music"_s, u"a.mp3"_s, "a");
+        bring(keeper, 2, u"pictures"_s, u"a.jpg"_s, "a");
+        bring(keeper, 3, u"videos"_s, u"a.mp4"_s, "a");
+        bring(keeper, 4, u"documents"_s, u"linked/x"_s, "a");
+        bring(keeper, 5, u"documents"_s, u"home/x"_s, "a");
+        QTRY_COMPARE(kept.size(), 1);
+        QCOMPARE(kept[0][0].toJsonArray(), QJsonArray({1, 2, 3}));
+        QCOMPARE(refused.size(), 2);
+        QCOMPARE(all(), QStringList({u".config/user-dirs.dirs"_s, u"Documents/a.mp4"_s, u"Music/a.mp3"_s, u"Pictures/a.jpg"_s}));
     }
     void whatComesIsKeptWithItsDate()
     {
@@ -152,6 +184,17 @@ private Q_SLOTS:
             // Asked before it had its name, and once more after, for the name.
             QCOMPARE(s_early, QStringList({u"a.txt"_s}));
         }
+        s_folder.clear();
+        {
+            // The name itself did not get there: that is not "arrived" either.
+            s_breaks = 1;
+            Keeper keeper;
+            QSignalSpy kept(&keeper, &Keeper::kept), refused(&keeper, &Keeper::refused);
+            bring(keeper, 3, u"documents"_s, u"c.txt"_s, "abc");
+            QTRY_COMPARE(refused.size(), 1);
+            QCOMPARE(kept.size(), 0);
+            QVERIFY(QFile::remove(at(u"Documents/c.txt"_s)));
+        }
         s_syncs = false;
         Keeper keeper;
         QSignalSpy kept(&keeper, &Keeper::kept), refused(&keeper, &Keeper::refused);
@@ -180,6 +223,28 @@ private Q_SLOTS:
         keeper.take("c"); // Was on its way already.
         QTRY_COMPARE(kept.size(), 1);
         QCOMPARE(all(), QStringList({u"Videos/a"_s}));
+    }
+    void aDiskThatTakesNoMoreIsNoticed()
+    {
+        // As on a full disk, writing stops in the middle of a file.
+        rlimit before;
+        QCOMPARE(getrlimit(RLIMIT_FSIZE, &before), 0);
+        const auto old = std::signal(SIGXFSZ, SIG_IGN);
+        const rlimit little{100'000, before.rlim_max}, less{2, before.rlim_max};
+        Keeper keeper;
+        QSignalSpy kept(&keeper, &Keeper::kept), refused(&keeper, &Keeper::refused);
+        setrlimit(RLIMIT_FSIZE, &little);
+        bring(keeper, 1, u"videos"_s, u"large"_s, QByteArray(300'000, 'a'));
+        setrlimit(RLIMIT_FSIZE, &less); // A short one is noticed only once it is all there.
+        bring(keeper, 2, u"videos"_s, u"small"_s, "abc");
+        setrlimit(RLIMIT_FSIZE, &before);
+        std::signal(SIGXFSZ, old);
+        QCOMPARE(refused.size(), 2);
+        QCOMPARE(refused[0], QVariantList({1, u"disk"_s}));
+        QCOMPARE(refused[1], QVariantList({2, u"disk"_s}));
+        bring(keeper, 3, u"videos"_s, u"after"_s, "abc");
+        QTRY_COMPARE(kept.size(), 1);
+        QCOMPARE(all(), QStringList({u"Videos/after"_s}));
     }
     void whatIsHalfThereGoesAway()
     {
@@ -232,6 +297,33 @@ private Q_SLOTS:
         QTRY_COMPARE(kept.size(), 2);
         QCOMPARE(kept[1][2].toJsonObject(), QJsonObject({{u"contacts"_s, 1}}));
         QCOMPARE(folder.entryList({u"*.vcf"_s}, QDir::Files).size(), 3);
+        // No contact gets its name before the disk has it.
+        s_folder = folder.path();
+        s_early.clear();
+        bring(keeper, 6, u"contacts"_s, u"all.vcf"_s, QByteArray(ann).replace("Ann", "Di"));
+        QTRY_COMPARE(kept.size(), 3);
+        QCOMPARE(s_early.size(), 3 + 3 + 4); // the file, its contacts, their names
+        s_folder.clear();
+        QVERIFY(QFile::remove(folder.filePath(folder.entryList({u"*.vcf"_s}, QDir::Files, QDir::Time).first())));
+        kept.removeLast();
+        // Many short ones take up more room than the file they came in.
+        s_room = Keeper::leaveFree + 100'000;
+        QByteArray many;
+        for (int i = 0; i < 100; ++i)
+            many += QByteArray(bob).replace("Bob", QByteArray::number(i));
+        bring(keeper, 7, u"contacts"_s, u"all.vcf"_s, many);
+        QTRY_COMPARE(refused.size(), 1);
+        refused.clear();
+        s_room = 100 * Keeper::leaveFree;
+        QCOMPARE(folder.entryList({u"*.vcf"_s}, QDir::Files).size(), 3);
+        // One that cannot get its name is not "here already".
+        QVERIFY(QFile::setPermissions(folder.path(), QFile::ReadOwner | QFile::ExeOwner));
+        if (::geteuid() != 0) { // The one who builds an image may write everywhere.
+            bring(keeper, 8, u"contacts"_s, u"all.vcf"_s, QByteArray(ann).replace("Ann", "Ed"));
+            QTRY_COMPARE(refused.size(), 1);
+            refused.clear();
+        }
+        QVERIFY(QFile::setPermissions(folder.path(), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
         QCOMPARE(kept[1][1].toInt(), 0);
         bring(keeper, 5, u"contacts"_s, u"all.vcf"_s, ann + bob);
         QTRY_COMPARE(kept.size(), 3);
@@ -268,7 +360,8 @@ private Q_SLOTS:
         QCOMPARE(js(u"Sort.chosen('documents', ['ann/Pictures/a.jpg', 'ann/Music/b.mp3', 'ann/AppData/c', 'ann/NTUSER.DAT', 'ann/.ssh/id', 'ann/Work/d', 'ann/e.txt']).map(one => one && one.shelf + ': ' + one.path)"_s),
                  u"[\"pictures: a.jpg\",\"music: b.mp3\",null,null,null,\"documents: Work/d\",\"documents: e.txt\"]"_s);
         // Lists of passwords, as Chrome, Firefox, Bitwarden and Apple write them. Never sent.
-        for (const QString &heads : {u"name,url,username,password,note"_s, u"\"url\",\"username\",\"password\",\"httpRealm\""_s, u"folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp"_s, u"\\ufeffTitle,URL,Username,Password,Notes,OTPAuth"_s})
+        for (const QString &heads : {u"name,url,username,password,note"_s, u"\"url\",\"username\",\"password\",\"httpRealm\""_s, u"folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp"_s, u"\\ufeffTitle,URL,Username,Password,Notes,OTPAuth"_s,
+                                     u"Name,Url,MatchUrl,Login,Pwd,Note"_s, u"sep=,\\r\\nurl,username,password"_s, u"Webseite;Benutzername;Passwort"_s, u"{ \"encrypted\": false, \"items\": ["_s})
             QCOMPARE(js(u"Sort.holdsPasswords('%1\\r\\nx')"_s.arg(heads)), u"true"_s);
         QCOMPARE(js(u"Sort.holdsPasswords('name,street,town\\nmy password,url,x')"_s), u"false"_s);
         const auto kind = [&](const QString &agent, int fingers) { return js(u"Sort.kindOf('%1', %2)"_s.arg(agent).arg(fingers)); };

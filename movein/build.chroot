@@ -4,6 +4,7 @@
 set -ex
 build=$(mktemp -d)
 cmake -S "$SRCDIR/movein" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+command -v node # Or its test would be left out without a word.
 cmake --build "$build"
 # There is no network here, not even to itself. The tests get one of their own that leads nowhere
 # else.

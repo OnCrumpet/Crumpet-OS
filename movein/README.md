@@ -22,7 +22,7 @@ install there, no account, no cable and no server in between: the two talk over 
 
 | | |
 |---|---|
-| Passwords | On purpose. They are never asked for. A list that a browser or password manager saved is recognised by its first line and not sent |
+| Passwords | On purpose. They are never asked for. The usual lists that browsers and password managers save are recognised and not sent. An unusual one can slip through, but goes only to this device |
 | Apps and programs | They are made for the other system |
 | Chats, text messages, calls, calendars, notes | A browser cannot reach them. If their app can save a file, that file can come |
 | Settings, saved games, sign-ins | The same |
@@ -35,7 +35,8 @@ install there, no account, no cable and no server in between: the two talk over 
 - **Nothing is ever replaced here.** A file that is there already is recognised by its size and date, or by
   what is in it, and not kept twice. A different one with the same name becomes "Letter (2).txt".
 - **"Arrived" means it is on the disk**, with its name. After a power cut there is the whole file or none.
-  Whoever starts over gets only what is missing. A single large file starts from its beginning.
+  Whoever starts over gets only what is missing. A single large file starts from its beginning, and what
+  a power cut left of it is taken away when Move in is opened again.
 - **1 GB of the disk always stays free.** What does not fit is said before anything is sent.
 - Dates stay as they were.
 
@@ -47,7 +48,8 @@ install there, no account, no cable and no server in between: the two talk over 
   (`remote/src/seal.h` describes how).
 - It listens only while the app is open, and only to addresses on the device's own networks. Pages from
   elsewhere and programs on this device itself are turned away.
-- What comes is only put away: never opened, never made a program, and it cannot leave its folder.
+- What comes is only put away: never opened, never made a program. It cannot leave its folder, nor get
+  right into the home folder or into hidden ones there, where programs keep their settings.
 - What the old device calls itself is not shown, only which kind it is.
 
 **What this does not protect against:** the page comes over plain `http`, as for the remote. Someone who is

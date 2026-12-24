@@ -52,6 +52,10 @@ public:
     void setShowing(bool showing);
     /// Lets this one go, for the next.
     Q_INVOKABLE void another();
+    /// A program on this device, by whichever of its addresses.
+    static bool isOwn(const QHostAddress &peer, const QHostAddress &local, const QList<decide::Net> &nets);
+    /// How long a code works, in milliseconds. A test can't wait so long.
+    static inline int codeLasts = 10 * 60 * 1000;
 Q_SIGNALS:
     void changed();
     void moved();
@@ -64,6 +68,8 @@ private:
     void answer(QTcpSocket *socket, const QByteArray &state, const QByteArray &kind = {}, const QByteArray &body = {});
     void visited();
     void letIn(Guest *guest);
+    void serve();
+    void forget();
     void stayAwake(bool awake);
     int strangers(const QHostAddress &from = {}) const;
     struct File {
@@ -84,6 +90,8 @@ private:
     QThread m_thread;
     QDBusUnixFileDescriptor m_awake;
     bool m_showing = false, m_resting = false;
+    bool m_isNew = false; ///< This one brought nothing yet: the counts start over.
+    int m_visit = 0;
     qint64 m_files = 0, m_bytes = 0, m_done = 0, m_came = 0, m_same = 0;
     QJsonObject m_what;
     QVariantList m_left;

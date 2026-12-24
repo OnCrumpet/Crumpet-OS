@@ -21,7 +21,7 @@ Window {
     /// "" while something can be chosen below the words, the list of what can't come: "limits", or
     /// the square to scan alone, where there was no room for it: "square"
     property string page: ""
-    readonly property string state: door.guest === "" ? "waiting" : !door.here ? "away" : door.resting ? "done" : "coming"
+    readonly property string state: door.guest === "" ? "waiting" : door.resting ? "done" : door.here ? "coming" : "away"
     readonly property bool showsCode: (page === "" || page === "square") && (state === "waiting" || state === "away")
     onStateChanged: { if (state === "coming") { page = ""; if (sheet.visible) sheet.hide() } lines.toFirst() }
     function count(n) { return Number(n).toLocaleString(Qt.locale(), "f", 0) }

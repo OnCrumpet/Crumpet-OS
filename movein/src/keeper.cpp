@@ -63,8 +63,9 @@ static qint64 whenOf(const struct stat &about)
     return about.st_mtim.tv_sec * 1000 + about.st_mtim.tv_nsec / 1'000'000;
 }
 
-void Keeper::check(const QJsonArray &files)
+void Keeper::check(const QJsonArray &files, qint64 weight)
 {
+    waiting -= weight;
     QJsonArray want, have;
     qint64 free = -1;
     for (const QJsonValue &one : files) {
@@ -91,17 +92,25 @@ void Keeper::check(const QJsonArray &files)
     Q_EMIT checked(want, have, free);
 }
 
+void Keeper::drop()
+{
+    if (!m_file)
+        return;
+    // Its own remove() leaves it there if the disk did not take the last of it.
+    m_file.reset();
+    QFile::remove(m_now.temp);
+}
+
 void Keeper::refuse(int id, const QString &why)
 {
-    if (m_file)
-        m_file->remove();
-    m_file.reset();
+    drop();
     clear();
     Q_EMIT refused(id, why);
 }
 
-void Keeper::begin(int id, const QString &shelfWord, const QString &path, qint64 size, qint64 when)
+void Keeper::begin(int id, const QString &shelfWord, const QString &path, qint64 size, qint64 when, qint64 weight)
 {
+    waiting -= weight;
     if (m_file)
         stop();
     auto shelf = place::shelfOf(shelfWord);
@@ -145,9 +154,7 @@ void Keeper::take(const QByteArray &part)
 
 void Keeper::stop()
 {
-    if (m_file)
-        m_file->remove();
-    m_file.reset();
+    drop();
     clear();
 }
 
@@ -255,7 +262,8 @@ static bool alike(const QString &one, const QString &other)
 
 int Keeper::put(const One &one)
 {
-    if (!QDir().mkpath(one.folder))
+    // Someone may have linked a folder in there to one of those that are not for this.
+    if (!QDir().mkpath(one.folder) || !place::isOpen(one.folder))
         return 0;
     const QByteArray from = QFile::encodeName(one.temp);
     for (int again = 1; again < mostAgain; ++again) {
@@ -278,12 +286,15 @@ int Keeper::putContacts(const One &one)
 {
     QFile file(one.temp);
     // With pictures in it, an address book can be large, but not like this.
-    if (one.size > 512LL * 1024 * 1024 || !file.open(QFile::ReadOnly))
+    if (one.size > 256LL * 1024 * 1024 || !file.open(QFile::ReadOnly))
         return 0;
     const QList<QByteArray> cards = place::cards(file.readAll());
     file.close();
     const QString folder = place::folderOf(Shelf::Contacts);
     if (cards.isEmpty() || !QDir().mkpath(folder))
+        return 0;
+    // Each takes up at least one block, however short it is.
+    if (cards.size() > 50'000 || room(folder) - leaveFree < one.size + cards.size() * 4096)
         return 0;
     // First all of them are written, then made sure of once, then they get their names.
     QList<std::pair<QString, QString>> ready;
@@ -300,10 +311,12 @@ int Keeper::putContacts(const One &one)
     good = good && (ready.isEmpty() || syncFolder(cornerOf(Shelf::Contacts)));
     int came = 0;
     for (const auto &[from, to] : std::as_const(ready)) {
-        if (good && ::renameat2(AT_FDCWD, QFile::encodeName(from).constData(), AT_FDCWD, QFile::encodeName(to).constData(), RENAME_NOREPLACE) == 0)
+        if (good && ::renameat2(AT_FDCWD, QFile::encodeName(from).constData(), AT_FDCWD, QFile::encodeName(to).constData(), RENAME_NOREPLACE) == 0) {
             ++came;
-        else
-            QFile::remove(from);
+            continue;
+        }
+        good = good && errno == EEXIST; // Twice in the same file.
+        QFile::remove(from);
     }
     if (!good)
         return 0;
@@ -316,6 +329,12 @@ void Keeper::clear()
     if (!m_file && m_whole.isEmpty())
         for (const Shelf shelf : shelves)
             QDir().rmdir(cornerOf(shelf));
+}
+
+void Keeper::turn(int visit)
+{
+    leave();
+    Q_EMIT turned(visit);
 }
 
 void Keeper::leave()

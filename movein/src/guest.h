@@ -26,15 +26,20 @@ public:
     QByteArray key() const { return m_key; }
     /// The code it wants to use is not on the screen any more.
     void codeGone();
+    /// What it wants to come back with is not worth anything any more.
+    void keyGone();
     /// `why` is a word that the page knows.
     void end(const QString &why);
-    /// What it brings goes to this one from now on, and the answers back.
+    /// Tells it that it is in. What it brings goes to this one from now on, and the answers back.
     void serve(Keeper *keeper);
 
     /// How it sends its part of a file, and the most that can come in one message.
     static constexpr int partSize = 256 * 1024;
+    /// How long it may take to come in, and to give a sign of life, in milliseconds. A test can't wait so long.
+    static inline int patience = 10'000, pulse = 20'000;
 
 Q_SIGNALS:
+    /// It has proved itself. Now it waits to be served.
     void cameIn();
     /// All that it wants to bring, as far as it knows by now.
     void announced(qint64 files, qint64 bytes);
@@ -45,15 +50,14 @@ Q_SIGNALS:
     void rests();
     void ended();
     // For the keeper, which is in another thread.
-    void check(const QJsonArray &files);
-    void begin(int id, const QString &shelf, const QString &path, qint64 size, qint64 when);
+    void check(const QJsonArray &files, qint64 weight);
+    void begin(int id, const QString &shelf, const QString &path, qint64 size, qint64 when, qint64 weight);
     void part(const QByteArray &bytes);
     void stop();
 
 private:
     void hello(const QString &text);
     void sealed(const QByteArray &bytes);
-    void welcome();
     void take(const QByteArray &plain);
     void say(const QJsonObject &what);
     QWebSocket *m_socket;

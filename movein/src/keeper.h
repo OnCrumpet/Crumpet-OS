@@ -31,21 +31,25 @@ public:
     /// Whether this edition has an app that shows contacts. The same.
     static bool (*hasContacts)();
 
-    /// Handed over and not written yet.
+    /// How much was handed over and not looked at yet.
     std::atomic<qint64> waiting = 0;
 
 public Q_SLOTS:
     /// Which of these are not here yet: [{ i, shelf, path, size, when }]
-    void check(const QJsonArray &files);
+    /// `weight` is what this took in `waiting`. The same below.
+    void check(const QJsonArray &files, qint64 weight = 0);
     /// `when` it was last changed, in milliseconds since 1970, or 0.
-    void begin(int id, const QString &shelf, const QString &path, qint64 size, qint64 when);
+    void begin(int id, const QString &shelf, const QString &path, qint64 size, qint64 when, qint64 weight = 0);
     void take(const QByteArray &part);
     /// The old device could not read on.
     void stop();
     /// Finishes what is whole, and drops the rest.
     void leave();
+    /// The same, and says when that is done: until then there are answers for whoever was here before.
+    void turn(int visit);
 
 Q_SIGNALS:
+    void turned(int visit);
     void checked(const QJsonArray &want, const QJsonArray &have, qint64 room);
     void got(qint64 bytes);
     /// These are safe. `same` of them were here already, and `what` the others are: { pictures: 3 }
@@ -65,6 +69,7 @@ private:
     /// 0 if it did not work, 1 if it is new, 2 if the same was there.
     int put(const One &one);
     int putContacts(const One &one);
+    void drop();
     void refuse(int id, const QString &why);
     /// Takes away the folders for what is half there, if nothing is in them.
     void clear();

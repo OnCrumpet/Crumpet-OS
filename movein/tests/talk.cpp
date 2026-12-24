@@ -4,6 +4,7 @@
 #include "../src/keeper.h"
 #include <QDir>
 #include <QJsonDocument>
+#include <QSemaphore>
 #include <QSignalSpy>
 #include <QTcpSocket>
 #include <QTemporaryDir>
@@ -73,6 +74,17 @@ struct Old {
         ask.setRawHeader("Origin", origin.isEmpty() ? "http://" + address.toLatin1() : origin);
         socket.open(ask);
     }
+    /// Whether the door has seen it too, not only the system. It answers this by itself.
+    bool answered()
+    {
+        if (!pinged) {
+            pinged = true;
+            QObject::connect(&socket, &QWebSocket::pong, &socket, [this] { ponged = true; });
+            socket.ping();
+        }
+        return ponged;
+    }
+    bool pinged = false, ponged = false;
     bool isIn() const { return !heard.isEmpty() && heard.first()[u"t"] == u"in"_s; }
     QByteArray key() const { return QByteArray::fromBase64(heard.first()[u"key"].toString().toLatin1()); }
     QList<QJsonObject> all(const QString &what) const
@@ -88,6 +100,8 @@ class TalkTest : public QObject
     Q_OBJECT
     std::unique_ptr<QTemporaryDir> m_home;
     std::unique_ptr<Door> m_door;
+    static inline QSemaphore s_disk{1}; ///< Whoever takes it makes the disk wait.
+    static QJsonArray one(int i, const QString &path) { return {QJsonObject{{u"i"_s, i}, {u"shelf"_s, u"documents"_s}, {u"path"_s, path}, {u"size"_s, 3}, {u"when"_s, 5}}}; }
     QByteArray secret() const { return Seal::secretOf(decide::readCode(m_door->shownCode())); }
     QByteArray read(const QString &path) const
     {
@@ -112,6 +126,10 @@ private Q_SLOTS:
         for (const char *name : {"XDG_CONFIG_HOME", "XDG_DATA_HOME"})
             qunsetenv(name);
         QVERIFY(Seal::begin());
+        Keeper::sync = [](int) { s_disk.acquire(); s_disk.release(); return true; };
+        Guest::patience = 10'000;
+        Guest::pulse = 20'000;
+        Door::codeLasts = 600'000;
         Keeper::room = [](const QString &) { return 100 * Keeper::leaveFree; };
         m_door = std::make_unique<Door>(QStringLiteral(HERE "/page"), QStringLiteral(HERE "/words"));
         m_door->useOnly(QHostAddress(QHostAddress::LocalHost));
@@ -131,7 +149,13 @@ private Q_SLOTS:
         QVERIFY(!late.isIn() && !old.closed);
         // Let go on the screen, it can't come back with its key.
         const QByteArray key = old.key();
+        // One more, that waits for its time.
+        Old spare(m_door->address(), {}, key);
+        QTRY_VERIFY(spare.open);
+        QTRY_COMPARE(spare.answered(), true);
         m_door->another();
+        spare.hello(u"again"_s);
+        QTRY_COMPARE(spare.why, u"unknown"_s);
         QTRY_COMPARE(old.why, u"another"_s);
         QTRY_VERIFY(!m_door->shownCode().isEmpty());
         QVERIFY(secret() != code);
@@ -167,7 +191,7 @@ private Q_SLOTS:
         const QByteArray code = secret();
         Old early(m_door->address(), {}, code); // Knocks while it is there, and says it only later.
         QTRY_VERIFY(early.open);
-        QTest::qWait(50); // Until the door has seen it too. If not, this shows less, but nothing wrong.
+        QTRY_VERIFY(early.answered());
         m_door->setShowing(false);
         QVERIFY(m_door->link().isEmpty());
         early.hello(u"code"_s);
@@ -219,6 +243,100 @@ private Q_SLOTS:
         QTRY_VERIFY(m_door->isResting());
         QVERIFY(!QFile::exists(m_home->filePath(u"Documents/.crumpet-movein"_s)));
     }
+    void answersFromBeforeAreNotForTheNextOne()
+    {
+        Old old(m_door->address(), u"code"_s, secret());
+        QTRY_VERIFY(old.isIn());
+        const QByteArray key = old.key();
+        s_disk.acquire();
+        old.file(1, u"a"_s, "abc");
+        QTest::qWait(600); // The keeper waits for the disk by now, or will: both are what this is about.
+        old.say({{u"t"_s, u"list"_s}, {u"files"_s, one(2, u"b"_s)}});
+        QTRY_VERIFY(old.answered());
+        old.socket.abort();
+        QTRY_VERIFY(!m_door->isHere());
+        Old back(m_door->address(), u"again"_s, key);
+        QTRY_VERIFY(m_door->isHere());
+        QTRY_VERIFY(back.answered());
+        QVERIFY(!back.isIn());
+        s_disk.release();
+        QTRY_VERIFY(back.isIn());
+        QCOMPARE(m_door->filesHere(), 1);
+        back.say({{u"t"_s, u"list"_s}, {u"files"_s, one(3, u"c"_s)}});
+        QTRY_COMPARE(back.heard.size(), 2);
+        QCOMPARE(back.heard[1][u"want"].toArray(), QJsonArray({3}));
+        // The same one once more, before the last connection was missed.
+        Old twice(m_door->address(), u"again"_s, key);
+        QTRY_VERIFY(twice.isIn());
+        QTRY_COMPARE(back.why, u"another"_s);
+        QVERIFY(m_door->isHere());
+        // Another device starts from nothing.
+        m_door->another();
+        QTRY_VERIFY(!m_door->shownCode().isEmpty());
+        Old next(m_door->address(), u"code"_s, secret(), {}, u"Mac"_s);
+        QTRY_VERIFY(next.isIn());
+        QCOMPARE(m_door->filesHere(), 0);
+        QCOMPARE(m_door->guest(), u"Mac"_s);
+        QCOMPARE(next.heard.size(), 1);
+    }
+    void whatTheOldDeviceCannotReadOnGoesAway()
+    {
+        Old old(m_door->address(), u"code"_s, secret());
+        QTRY_VERIFY(old.isIn());
+        old.say({{u"t"_s, u"file"_s}, {u"i"_s, 1}, {u"shelf"_s, u"documents"_s}, {u"path"_s, u"half"_s}, {u"size"_s, 6}, {u"when"_s, 0}});
+        old.part("abc");
+        QTRY_COMPARE(old.all(u"got"_s).size(), 1);
+        QVERIFY(QDir(m_home->filePath(u"Documents/.crumpet-movein"_s)).exists());
+        old.say({{u"t"_s, u"stop"_s}});
+        QTRY_VERIFY(!QDir(m_home->filePath(u"Documents/.crumpet-movein"_s)).exists());
+    }
+    void whoeverFallsSilentIsLetGo()
+    {
+        Guest::patience = 300;
+        Guest::pulse = 400;
+        Old mute(m_door->address(), {}, {});
+        QTRY_COMPARE(mute.why, u"slow"_s);
+        // This one answers when it is asked, over and over. [That one which only sends is not silent
+        // either is not tested: Qt's side here always answers.]
+        Old old(m_door->address(), u"code"_s, secret());
+        QTRY_VERIFY(old.isIn());
+        QTest::qWait(1500);
+        QVERIFY(!old.closed);
+    }
+    void aCodeGetsOldOnTheScreen()
+    {
+        m_door.reset();
+        Door::codeLasts = 200;
+        m_door = std::make_unique<Door>(QStringLiteral(HERE "/page"), QStringLiteral(HERE "/words"));
+        m_door->useOnly(QHostAddress(QHostAddress::LocalHost));
+        m_door->setShowing(true);
+        const QByteArray code = secret();
+        QTRY_VERIFY(secret() != code);
+        Old old(m_door->address(), u"code"_s, code);
+        QTRY_COMPARE(old.why, u"code"_s);
+    }
+    void programsOnThisDeviceAreNotLetIn()
+    {
+        const QHostAddress cable(u"192.168.1.20"_s), wifi(u"192.168.2.20"_s), other(u"192.168.1.30"_s);
+        const QList<decide::Net> nets = {{cable, 24}, {wifi, 24}};
+        QVERIFY(Door::isOwn(cable, cable, nets));
+        QVERIFY(Door::isOwn(wifi, cable, nets));
+        QVERIFY(Door::isOwn(QHostAddress(u"::ffff:192.168.2.20"_s), cable, nets));
+        QVERIFY(Door::isOwn(QHostAddress(QHostAddress::LocalHost), cable, nets));
+        QVERIFY(!Door::isOwn(other, cable, nets));
+    }
+    void onlyAFewCanKnockAtOnce()
+    {
+        const QString address = m_door->address();
+        std::vector<std::unique_ptr<QTcpSocket>> many;
+        for (int i = 0; i < 14; ++i) {
+            many.push_back(std::make_unique<QTcpSocket>());
+            many.back()->connectToHost(address.section(u':', 0, 0), address.section(u':', 1).toUShort());
+            QVERIFY(many.back()->waitForConnected(3000));
+        }
+        const auto open = [&] { return std::count_if(many.begin(), many.end(), [](const auto &socket) { return socket->state() == QTcpSocket::ConnectedState; }); };
+        QTRY_COMPARE(open(), 12);
+    }
     void whatWasHeardCannotBeSentAgain()
     {
         Old old(m_door->address(), u"code"_s, secret());
@@ -243,6 +361,22 @@ private Q_SLOTS:
             many << QJsonObject{{u"i"_s, i}};
         old.say({{u"t"_s, u"list"_s}, {u"files"_s, many}});
         QTRY_COMPARE(old.why, u"odd"_s);
+        // Faster than the disk is one thing, without an end another.
+        QTRY_VERIFY(!m_door->shownCode().isEmpty());
+        Old fast(m_door->address(), u"code"_s, secret());
+        QTRY_VERIFY(fast.isIn());
+        s_disk.acquire();
+        fast.file(1, u"a"_s, "abc");
+        fast.say({{u"t"_s, u"list"_s}, {u"files"_s, QJsonArray()}});
+        QTRY_COMPARE_WITH_TIMEOUT(m_door->filesHere(), 0, 100);
+        QTest::qWait(600);
+        const QByteArray part(Guest::partSize, 'a');
+        for (int i = 0; i < 270 && !fast.closed; ++i) {
+            fast.part(part);
+            QCoreApplication::processEvents();
+        }
+        QTRY_COMPARE_WITH_TIMEOUT(fast.why, u"odd"_s, 20000);
+        s_disk.release();
         // Before it came in, a device has only a line to say.
         QTRY_VERIFY(!m_door->shownCode().isEmpty());
         QWebSocket stranger;
