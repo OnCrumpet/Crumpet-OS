@@ -75,6 +75,10 @@ check "each home is a subvolume" is "$(stat -c '%i %U' /var/home /var/home/crump
 check "the start menu cannot be edited" grep -qx "editor no" "$(bootctl -x)/loader/loader.conf"
 check "someone is signed in on the screen" wait_for 120 session
 check "the shell is running" wait_for 120 shell_up
+# Asked for the shell itself, so it is known whether the person in front of it may.
+may() { pkcheck --action-id "org.freedesktop.Flatpak.$1" --process "$(pgrep -u crumpet -x plasmashell | head -1)"; }
+check "apps from Flathub can be added" may app-install
+check "apps from Flathub can be taken away" may app-uninstall
 check "it is the $edition shell" wait_for 60 own_shell "${plugin[$edition]}"
 sleep 20
 echo "CHECK shot home"; sleep 8
