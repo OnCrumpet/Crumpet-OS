@@ -64,20 +64,22 @@ class Clock(unittest.TestCase):
         Forecasts.status, Forecasts.head, Forecasts.body, Forecasts.done = 200, {}, None, 0
         Forecasts.gate.set()
         self.sound = self.home / "sound"
+        self.said = open(self.home / "said", "w+")
         self.running = None
 
     def tearDown(self):
         self.end()
         self.server.shutdown()
         self.server.server_close()
+        self.said.close()
         self.place.cleanup()
 
     def start(self, **more):
         env = os.environ | {"PATH": f"{self.home}/bin:{os.environ['PATH']}", "XDG_DATA_HOME": f"{self.home}/data", "XDG_CONFIG_HOME": f"{self.home}/config",
                             "XDG_CACHE_HOME": f"{self.home}/cache", "XDG_RUNTIME_DIR": self.place.name, "LANG": "C.UTF-8", "no_proxy": "127.0.0.1",
-                            "LD_PRELOAD": STAND_IN, "CRUMPET_SOUND": str(self.sound), "CRUMPET_SHIFT": f"{self.home}/shift",
+                            "QT_FORCE_STDERR_LOGGING": "1", "LD_PRELOAD": STAND_IN, "CRUMPET_SOUND": str(self.sound), "CRUMPET_SHIFT": f"{self.home}/shift",
                             "CRUMPET_WEATHER_SOURCE": f"http://127.0.0.1:{self.server.server_port}/forecast"} | more
-        self.running = subprocess.Popen([PROGRAM], env=env)
+        self.running = subprocess.Popen([PROGRAM], env=env, stderr=self.said)
         until(lambda: self.call("State", check=False) is not None)
 
     def end(self):
@@ -133,6 +135,12 @@ class Clock(unittest.TestCase):
         self.end()
         self.start()
         self.assertEqual([one["seconds"] for one in self.state()["ringing"]], [1])
+        # The home screen starts as well now, so it has longer to say that it shows this. The app
+        # would have come by the time the last of these rings.
+        for seconds in 1, 4:
+            self.call("Time", "i", seconds)
+        until(lambda: len(self.state()["ringing"]) == 3)
+        self.assertFalse(self.opened.exists())
         self.call("Stop")
         self.end()
         self.start()
@@ -183,7 +191,7 @@ class Clock(unittest.TestCase):
         self.start()
         self.call("Time", "i", 1)
         until(lambda: self.state()["ringing"])
-        self.assertEqual(until(lambda: self.opened.exists() and self.opened.read_text()), "--ringing\n")
+        self.assertEqual(until(lambda: self.opened.exists() and self.opened.read_text(), 8), "--ringing\n")
         self.call("Stop")
         self.opened.unlink()
         self.call("Time", "i", 1)
@@ -280,7 +288,7 @@ class Clock(unittest.TestCase):
 
     def asked_once_more(self):
         """What the home screen shows once the answer is here, and that it was asked for once."""
-        until(lambda: Forecasts.asked)
+        until(lambda: Forecasts.done)
         end = time.monotonic() + 1.5  # long enough for a second request, if one were made
         while time.monotonic() < end:
             glance = self.call("Glance")
@@ -288,17 +296,19 @@ class Clock(unittest.TestCase):
         return json.loads(glance)["warm"] if glance else None
 
     def test_refusals_and_nonsense_keep_the_old_forecast_and_are_not_repeated(self):
-        for status, body in ((429, b""), (403, b""), (500, b"no"), (200, b"<html>sign in here</html>")):
+        for status, body, pause in ((429, b"", 60), (403, b"", 60), (500, b"no", 1), (200, b"<html>sign in here</html>", 1)):
             with self.subTest(status=status):
                 self.end()
                 self.oslo(fetched=50, expires=20)
                 before = (self.home / self.KEPT).read_text()
                 Forecasts.asked.clear()
+                Forecasts.done = 0
                 Forecasts.status, Forecasts.body = status, body
                 self.start()
                 self.call("Glance")
                 self.assertEqual(self.asked_once_more(), 7)
                 self.assertEqual((self.home / self.KEPT).read_text(), before)
+                self.assertIn(f"next try in {pause} min: {status} ", (self.home / "said").read_text())
                 self.end()
 
     def test_an_unchanged_forecast_is_kept_as_long_as_the_service_says(self):

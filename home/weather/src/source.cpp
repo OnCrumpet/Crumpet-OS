@@ -120,8 +120,9 @@ void Source::look(double lat, double lon)
             m_failures.remove(name);
         } else {
             auto &failure = m_failures[name];
-            failure = {failure.times + 1, QDeadlineTimer(forecast::pause(status, failure.times) * 60000).deadline()};
-            qWarning("No forecast: %d %s", status, qPrintable(reply->errorString().section(u"http"_s, 0, 0)));
+            const int minutes = forecast::pause(status, failure.times);
+            failure = {failure.times + 1, QDeadlineTimer(minutes * 60000).deadline()};
+            qWarning("No forecast, next try in %d min: %d %s", minutes, status, qPrintable(reply->errorString().section(u"http"_s, 0, 0)));
         }
         Q_EMIT changed();
     });

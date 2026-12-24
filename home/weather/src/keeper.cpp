@@ -173,8 +173,10 @@ void Keeper::ring(const Rings &what)
     m_ringing << what;
     m_chime.start();
     m_enough.start();
-    // While the device starts, the home screen may need a while to say that it shows it.
-    m_open.start(m_starting ? 15000 : 1500);
+    // While the device starts, the home screen may need a while to say that it shows it. Another
+    // one that rings meanwhile does not make that shorter.
+    if (!m_open.isActive())
+        m_open.start(m_starting ? 15000 : 1500);
 }
 
 void Keeper::quiet()
