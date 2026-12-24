@@ -186,7 +186,7 @@ Window {
             const last = now.result
             if (last) list.push({ kind: "says", sign: "info", label: qsTr("Put back: %1").arg(day(last.at)), about: [
                 qsTr("New files: %1").arg(last.put), qsTr("Already here: %1").arg(last.same), last.kept_both ? qsTr("Kept twice, as they differ: %1").arg(last.kept_both) : "",
-                last.failed ? qsTr("Could not be put back: %1").arg(last.failed) : ""].filter(text => text).join("\n") })
+                last.failed ? qsTr("Could not be put back: %1").arg(last.failed) + (last.lost && last.lost.length ? " (" + last.lost.join(", ") + (last.failed > last.lost.length ? ", …" : "") + ")" : "") : ""].filter(text => text).join("\n") })
             if (now.swapped && now.swapped.failed.length) list.push({ kind: "says", sign: "warning", label: qsTr("Some settings could not be put back"), about: now.swapped.failed.join(", ") })
             return list
         },

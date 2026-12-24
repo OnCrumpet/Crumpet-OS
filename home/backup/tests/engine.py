@@ -102,6 +102,7 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(os.readlink(f"{new.HOME}/Pictures/2024/best.jpg"), "beach.jpg")
         self.assertEqual(self.text(new, ".local/share/kpeoplevcard/ann.vcf"), "ann")
         self.assertEqual(new.joined[0]["name"], "Home")
+        self.assertFalse(os.path.exists(f"{new.INCOMING}/about.json"), "it has passwords")
         # Not under the feet of an app that is open.
         self.assertEqual(self.text(new, ".config/app/settings"), "red")
         new.at_sign_in()
@@ -187,7 +188,7 @@ class EngineTest(unittest.TestCase):
         backup = self.tv.back_up()["backup"]
         with self.tv.opened("AAAA-1111") as path:
             store = self.tv.store_on(path, "AAAA-1111")
-            files = [n["path"] for n in self.tv.contents(store, backup, "/", "--recursive") if n["type"] == "file"]
+            files = [n["path"] for n in self.tv.contents(store, backup, "/") if n["type"] == "file"]
             abouts = [f for f in files if f.endswith("/about.json")]
             self.assertEqual(len(abouts), 1, abouts)
             self.assertNotIn("secret1234", store.run("dump", backup, abouts[0])[1])
@@ -201,7 +202,10 @@ class EngineTest(unittest.TestCase):
         self.assertIsNone(self.tv.roots({"paths": "/a"}))
         sign = f"{self.place}/sign"
         with self.tv.opened("AAAA-1111") as path, self.assertRaises(self.tv.No):
-            self.tv.contents(self.tv.store_on(path, "AAAA-1111"), "latest", f"--password-command=touch {sign}")
+            self.tv.back_up()
+            store = self.tv.store_on(path, "AAAA-1111")
+            self.tv.contents(store, store.snapshots()[0]["id"], f"--password-command=touch {sign}")
+            raise self.tv.No("nothing happened")
         self.assertFalse(os.path.exists(sign))
 
     def test_one_bad_spot_does_not_keep_everything_back(self):
@@ -219,12 +223,48 @@ class EngineTest(unittest.TestCase):
         new = self.device("new")
         result = self.restore(new, code)
         self.assertEqual((result["put"], result["failed"]), (3, 1))
+        self.assertRegex(result["lost"][0], "^Documents/[abc]$")
         back = [n for n in "abc" if os.path.exists(f"{new.HOME}/Documents/{n}")]
         self.assertEqual(len(back), 2, "one with holes in it is not given back as if it were good")
         for name in back:
             self.assertEqual(self.text(new, f"Documents/{name}"), self.text(self.tv, f"Documents/{name}"))
         self.assertEqual(self.text(new, "Letter.txt"), "dear")
         self.assertFalse(os.path.exists(new.INCOMING))
+
+    def spoil(self, engine, kind, holds):
+        """Breaks the piece of a backup that has this text in it."""
+        with engine.opened("AAAA-1111") as path:
+            store = engine.store_on(path, "AAAA-1111")
+            for index in store.run("list", "index")[1].split():
+                for pack in json.loads(store.run("cat", "index", json.loads(index)["id"] if index.startswith("{") else index)[1])["packs"]:
+                    for blob in pack["blobs"]:
+                        if blob["type"] == kind and holds in store.run("cat", "blob", blob["id"])[1]:
+                            file = f"{store.at}/data/{pack['id'][:2]}/{pack['id']}"
+                            os.chmod(file, 0o600)
+                            with open(file, "r+b") as f:
+                                f.seek(blob["offset"] + 20)
+                                f.write(b"XXXX")
+                            return
+        self.fail("no such piece")
+
+    def test_a_bad_spot_in_a_list(self):
+        """In the list of one folder, and then in one of two backups."""
+        self.file(self.tv, "Documents/a", "x")
+        self.file(self.tv, "Music/song", "la")
+        self.file(self.tv, "Videos/film", "f")
+        code = self.tv.set_up("AAAA-1111")["code"]
+        old = self.tv.back_up()["backup"]
+        self.spoil(self.tv, "tree", '"name":"song"')
+        new = self.device("new")
+        new.unlock("AAAA-1111", code)
+        self.assertEqual(new.look("AAAA-1111", old)["folders"], ["Documents", "Music", "run", "Videos"])
+        result = new.fetch("AAAA-1111", old)
+        self.assertEqual((self.text(new, "Documents/a"), self.text(new, "Videos/film")), ("x", "f"))
+        self.assertEqual((result["failed"], result["lost"]), (1, ["Music"]))
+        snapshots = f"{self.drive.path}/Crumpet Backup/data/snapshots"
+        shutil.copy(f"{snapshots}/{old}", f"{snapshots}/{'a' * 64}")
+        shutil.rmtree(f"{new.HOME}/.cache")
+        self.assertEqual([b["id"] for b in new.backups("AAAA-1111")["backups"]], [old])
 
     def test_a_folder_that_cannot_be_emptied(self):
         """As after "sudo": the snapshot of it stays, and the next backups are made all the same."""
@@ -237,20 +277,26 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(unread, [] if os.geteuid() == 0 else ["Shut"])
         self.assertEqual(self.tv.status()["drives"][0]["unread"], unread)
         self.assertFalse(os.path.exists(self.tv.MOMENT))
-        # Here nobody can make a folder of root's, so the emptying itself fails.
-        real, home = self.tv.remove, []
+        # Here nobody can make a folder of root's, so taking that one away fails, and all else works.
+        real = os.rmdir
 
-        def fails(path):
-            if path == self.tv.MOMENT:
-                home.append(path)
-                raise PermissionError("not yours")
-            real(path)
-        self.tv.remove = fails
-        os.makedirs(self.tv.MOMENT, exist_ok=True)
-        for _ in range(2):
-            self.assertTrue(self.tv.back_up()["ok"])
-        self.assertTrue(home)
+        def rmdir(path, *more, **also):
+            if os.path.basename(path) == "roots":
+                raise PermissionError(1, "not yours", path)
+            real(path, *more, **also)
+        for name in ("a", "roots", "z"):
+            self.file(self.tv, f"Many/{name}/x")
+        old = f"{self.tv.BEFORE}/1000/.config/app/roots"
+        os.makedirs(old)
+        self.tv.change(before={"1000": ["2026-01-01", 40]})
+        with unittest.mock.patch.object(os, "rmdir", rmdir):
+            for _ in range(2):
+                self.tv.change_drive("AAAA-1111", last=None)
+                self.assertTrue(self.tv.back_up(True)["ok"])
+            self.assertEqual(os.listdir(f"{self.tv.MOMENT}/Many"), ["roots"], "all that can go is gone")
+        self.assertTrue(os.path.exists(old))
         self.assertEqual(len(self.tv.backups("AAAA-1111")["backups"]), 3)
+        self.tv.snapshot_away()
 
         def broken(*_):
             raise PermissionError("something else")
@@ -340,13 +386,36 @@ class EngineTest(unittest.TestCase):
         self.assertFalse(tv.status()["undo"])
         self.assertEqual(os.listdir(tv.BEFORE), [])
 
+    def test_an_undo_that_did_not_work(self):
+        tv = self.tv
+        self.file(tv, "box/files/.config/app/settings", "blue")
+        self.file(tv, ".config/app/settings", "red")
+        tv.put_back(f"{tv.HOME}/box")
+        tv.at_sign_in()
+        tv.undo()
+        real = tv.swap
+
+        def swap(*_):
+            raise PermissionError("no")
+        tv.swap = swap
+        tv.at_sign_in()
+        self.assertEqual(tv.status()["swapped"]["failed"], [".config/app"])
+        self.assertTrue(tv.status()["undo"])
+        tv.swap = real
+        tv.undo()
+        tv.at_sign_in()
+        self.assertEqual(self.text(tv, ".config/app/settings"), "red")
+        self.assertFalse(tv.status()["undo"])
+        self.assertIsNone(tv.status()["swapped"])
+
     def test_reminding(self):
         said = []
         with unittest.mock.patch.object(subprocess, "run", lambda what, **k: said.append(what)):
-            for last, wanted in ((time.time() - 86400, 0), (time.time() - 20 * 86400, 1), (time.time() - 20 * 86400, 1), (time.time() + 400 * 86400, 1)):
+            for last, wanted in ((time.time() - 86400, 0), (time.time() - 20 * 86400, 1), (time.time() - 20 * 86400, 1), (time.time() + 400 * 86400, 1), (time.time() + 400 * 86400, 0)):
                 if last > time.time():
                     self.tv.change(reminded=0)
                     said.clear()
+                    self.tv.CLOCK = "/" if wanted else "/nowhere"
                 self.tv.remind({**self.tv.state(), "drive": "a", "drives": {"a": {"name": "A", "last": last}}})
                 self.assertEqual(len(said), wanted, last)
 
@@ -500,6 +569,10 @@ class EngineTest(unittest.TestCase):
         backup = self.tv.backups("AAAA-1111")["backups"][0]["id"]
         self.tv.FREE = 1 << 60
         self.no("no_room", self.tv.fetch, "AAAA-1111", backup)
+        # And when the room goes while it is under way, that is no damage to the drive.
+        store = unittest.mock.Mock(wrong=[("/a", "write a: no space left on device")])
+        store.run.return_value = (1, "")
+        self.no("no_room", self.tv.bring, store, "x:/", self.place, [], lambda _: None)
 
     def test_strange_things_on_a_stick(self):
         folder = f"{self.drive.path}/Crumpet Backup"
@@ -512,6 +585,16 @@ class EngineTest(unittest.TestCase):
         os.mkfifo(f"{folder}/about.json")  # Whoever opens one waits until somebody writes.
         self.assertFalse(self.tv.peek("AAAA-1111")["open"])
         os.unlink(f"{folder}/about.json")
+        about = f"{self.place}/about.json"
+        with open(about, "w") as f:
+            f.write('{"open": true}')
+        self.assertTrue(self.tv.from_a_stick(about))
+        os.symlink(about, f"{folder}/about.json")
+        self.assertFalse(self.tv.peek("AAAA-1111")["open"])
+        os.unlink(f"{folder}/about.json")
+        with open(about, "a") as f:
+            f.write(" " * 100_000)
+        self.assertFalse(self.tv.from_a_stick(about))
         os.rmdir(folder)
         os.symlink(self.tv.HOME, folder)
         self.no("cannot_open", self.tv.set_up, "AAAA-1111")
@@ -523,6 +606,14 @@ class EngineTest(unittest.TestCase):
             self.assertIn("no_drive" if "no_drive" in other.stdout else "busy", other.stdout)
             self.assertIsNotNone(self.tv.going_on())
         self.assertIsNone(self.tv.going_on())
+        # The app looks with the same lock whether something is going on. That is over in a moment.
+        import fcntl
+        import threading
+        with open(f"{self.tv.HERE}/lock") as f:
+            fcntl.flock(f, fcntl.LOCK_SH)
+            threading.Timer(0.1, fcntl.flock, (f, fcntl.LOCK_UN)).start()
+            with self.tv.alone():
+                pass
 
     def test_every_error_is_known(self):
         """The app has a sentence for each, see Backup.qml."""
