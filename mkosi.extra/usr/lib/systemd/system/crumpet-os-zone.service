@@ -3,6 +3,8 @@ Description=Write Down the Name of the Time Zone for Apps
 RequiresMountsFor=/var/lib/crumpet-os
 After=systemd-tmpfiles-setup.service
 Before=display-manager.service
+# Any setting that is saved starts this. After too many at once, systemd would stop watching until a restart.
+StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
