@@ -34,6 +34,8 @@ public:
     QString shownCode() const { return decide::showCode(m_code); }
     QString link() const;
     QStringList here() const;
+    /// Connected, and did not ask for anything yet.
+    int knocking() const { return m_waiting.size(); }
     bool isBlocked() const { return m_blocked; }
     bool isShowing() const { return m_showing; }
     /// Someone is looking at the code, or is not any more: then it stops working.

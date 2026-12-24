@@ -454,6 +454,17 @@ private Q_SLOTS:
         disconnect(talk);
         QTRY_COMPARE(phone.why, u"silent"_s);
     }
+    void theTvStopsWhileSomeoneOnlyKnocked()
+    {
+        m_server->setShowing(true);
+        QTcpSocket socket;
+        const QString address = m_server->address();
+        socket.connectToHost(address.section(u':', 0, 0), address.section(u':', 1).toUShort());
+        QTRY_COMPARE(m_server->knocking(), 1);
+        m_server.reset(); // An address checker sees more here than this test does.
+        QTRY_COMPARE(socket.state(), QAbstractSocket::UnconnectedState);
+    }
+
     void onlyWhatThePhoneSentIsShown()
     {
         const Phone iphone = m_phones->add(u"iPhone"_s);

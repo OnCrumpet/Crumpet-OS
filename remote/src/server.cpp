@@ -60,6 +60,9 @@ Server::~Server()
         disconnect(visit, nullptr, this, nullptr);
         delete visit;
     }
+    // Those that only knocked go with the door, later than the list they would take themselves off.
+    for (QTcpSocket *socket : std::as_const(m_waiting))
+        disconnect(socket, nullptr, this, nullptr);
 }
 
 void Server::useOnly(const QHostAddress &address, quint16 port)
