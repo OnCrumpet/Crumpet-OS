@@ -1,0 +1,22 @@
+#!/bin/bash
+# Runs inside KWin for as long as someone is signed in. When it ends, the session ends, and the
+# device signs in again.
+dbus-update-activation-environment --systemd --all
+systemctl --user start crumpet-phone.target
+trap 'systemctl --user stop crumpet-phone.target' EXIT
+
+# A home screen that keeps stopping must not leave a black phone. First the person's own changes to
+# it are left out, then Plasma Mobile comes back.
+failures=0 options=() kwin=$PPID
+while :; do
+  began=$SECONDS
+  crumpet-phone "${options[@]}" && exit
+  # If KWin stopped, that was not the home screen's fault, and it cannot run without it.
+  [ "$(ps -o ppid= -p $$ | tr -d ' ')" = "$kwin" ] || exit 0
+  [ $((SECONDS - began)) -lt 60 ] || failures=0
+  failures=$((failures + 1))
+  echo "The home screen stopped by itself ($failures)" >&2
+  [ $failures -lt 2 ] || options=(--as-shipped)
+  [ $failures -lt 4 ] || { crumpet-phone-switch --only-set plasma; exit 0; }
+  sleep 1
+done

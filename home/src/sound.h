@@ -20,6 +20,8 @@ public:
     bool muted() const;
     QVariantList outputs() const;
     Q_INVOKABLE void step(int by);
+    /// How loud, 0 to 100: for a slider under a finger, so nothing says that it changed.
+    Q_INVOKABLE void set(int percent);
     Q_INVOKABLE void mute();
     Q_INVOKABLE void use(const QString &output);
     /// Whatever plays stops where it is, in every app that lets others do that.

@@ -7,7 +7,8 @@ static const QStringList own = {QStringLiteral("io.github.oncrumpet.market"), QS
 
 Place placeOf(const App &app, const QStringList &home, const QStringList &removed)
 {
-    if (app.hidden || app.id.startsWith(QLatin1String("io.github.oncrumpet.home")))
+    // The home screens themselves, and the way to try them from another one.
+    if (app.hidden || app.id.startsWith(QLatin1String("io.github.oncrumpet.home")) || app.id.startsWith(QLatin1String("io.github.oncrumpet.phone")))
         return Place::Nowhere;
     if (home.contains(app.id))
         return Place::Home;

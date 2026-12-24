@@ -37,3 +37,20 @@ other files there are not covered.
 The image has the twelve languages of Crumpet Market, for every country that has them. Others are
 left out because the texts of a C library for all languages are large, not for another reason: the
 list is in `mkosi.postinst.chroot`.
+
+## The first setup
+
+A new device asks for its language, country, time zone, keyboard and network, once, before its home
+screen or desktop starts for the first time. Arrows and OK are enough, and so are touch or a mouse.
+Each answer is saved at once, through the same services. A page is left out when there is nothing to
+choose: the time zone in a country that has one, and the keyboard on a phone.
+
+- `crumpet-setup.service` runs it in a KWin of its own before the sign-in, on every edition. If it
+  fails, or shows nothing within a minute, the sign-in follows all the same and it comes again at
+  the next start.
+- `/var/lib/crumpet-os/settings/setup/done` says that it was done. Remove that file to see it again.
+- The program is in `home/setup`. `Setup.qml` has the pages, and `words/` the texts, one file for each
+  language. A test fails when a text is missing from one.
+- It asks whether changes to the system need a PIN, and on a phone whether the lock screen does, only
+  when `crumpet-os-protect` is there, which is not in the image yet, and nothing was chosen before.
+- The translations were written by Claude, and nobody who speaks these languages has read them yet.
