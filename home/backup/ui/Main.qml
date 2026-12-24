@@ -30,6 +30,7 @@ Window {
     property var chosen: ({})           // the drive that is being looked at
     property var found: ({})            // what is on it
     property string code: ""
+    property bool instead: false        // it takes the place of an old one, which still works until it is kept
     property var backups: []
     property var one: ({})              // the backup that is being looked at
     property var folders: []
@@ -48,7 +49,7 @@ Window {
         cannot: qsTr("That did not work. Try again, and restart the device if it goes on."),
         failed: qsTr("That did not work. Try again, and restart the device if it goes on."),
         gone: qsTr("The backup cannot be found on this drive."),
-        full: qsTr("The drive is full, although older backups were already removed. Use a larger one."),
+        full: qsTr("The drive is full. Delete something else that is on it, or use a larger one."),
         damaged: qsTr("Some of what is on this drive cannot be read any more. The drive may be failing: use another one."),
         wrong_code: qsTr("This code does not open the backups on this drive."),
         mistyped: qsTr("There is a wrong digit somewhere. Compare the code with your note."),
@@ -136,6 +137,7 @@ Window {
     function setUp(open_) {
         ask(["set-up", chosen.id, ...(open_ ? ["--open"] : [])], "", answer => {
             code = answer.code || ""
+            instead = false
             if (code) { trail = []; turn("code") } else begin(["now"])
         })
     }
@@ -194,7 +196,10 @@ Window {
                 { sign: "begin", label: qsTr("Start a new backup"), about: qsTr("For when the code is lost. The old backups are put aside on the drive, not deleted."), run: () => { found = Object.assign({}, found, { has: false }); lines.toFirst() } }]
             : [{ sign: "lock", label: qsTr("Only who has the code"), about: qsTr("You get a code of 20 digits to write down. Best if the drive leaves the house or could be stolen."), run: () => setUp(false) },
                 { sign: "open", label: qsTr("Whoever has the drive"), about: qsTr("No code to lose."), run: () => setUp(true) }],
-        code: () => [{ sign: "check", label: qsTr("I have kept it"), run: () => { code = ""; if (drive && !drive.last) begin(["now"]); else home() } }],
+        code: () => [{ sign: "check", label: qsTr("I have kept it"), run: () => {
+            const kept = () => { code = ""; if (drive && !drive.last) begin(["now"]); else home() }
+            if (instead) ask(["only-code", drive.id], code, kept); else kept()
+        } }],
         backups: () => backups.map(one_ => ({ kind: "go", sign: "clock", label: day(one_.time), about: one_.mine ? qsTr("This device") : one_.name, says: one_.bytes ? size(one_.bytes) : "",
             run: () => { one = one_; picked = {}; ask(["look", chosen.id, one_.id], "", answer => { folders = answer.folders; open("what") }) } })),
         what: () => {
@@ -206,11 +211,11 @@ Window {
         },
         busy: () => [{ sign: "close", label: qsTr("Stop"), about: now.now && now.now.doing === "put" ? qsTr("You can finish it later.") : "", run: () => backup.ask(["stop"], "", () => {}) }],
         drive: () => [
-            ...(drive && !drive.open ? [{ sign: "lock", label: qsTr("Get a new code"), about: qsTr("If the old one is lost. It stops working then."), run: newCode }] : []),
+            ...(drive && !drive.open ? [{ sign: "lock", label: qsTr("Get a new code"), about: qsTr("If the old one is lost. It stops working when you have kept the new one."), run: newCode }] : []),
             { kind: "go", sign: "cable", label: qsTr("Use another drive"), run: () => { aim = "use"; open("drives") } },
             { sign: "delete", danger: true, label: qsTr("Stop backing up to this drive"), about: qsTr("What is on it stays, and still opens with its code."), run: () => ask(["forget", drive.id], "", home) }]
     })
-    function newCode() { ask(["new-code", drive.id], "", answer => { code = answer.code; trail = []; turn("code") }) }
+    function newCode() { ask(["new-code", drive.id], "", answer => { code = answer.code; instead = true; trail = []; turn("code") }) }
 
     Component.onCompleted: { if (toPutBack) { aim = "back"; page = "drives"; trail = ["start"] } lines.forceActiveFocus(); lines.toFirst() }
 

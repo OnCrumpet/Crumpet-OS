@@ -41,6 +41,7 @@ class EngineTest(unittest.TestCase):
         loader.exec_module(engine)
         engine.drives = self.drive
         engine.device_name = lambda: name
+        engine.RESERVE = 1 << 20
         return engine
 
     def file(self, engine, path, text="x", when=1_700_000_000):
@@ -150,6 +151,12 @@ class EngineTest(unittest.TestCase):
         self.no("needs_code", new.backups, "AAAA-1111")
         self.no("wrong_code", new.unlock, "AAAA-1111", self.tv.new_code())
         another = self.tv.another_code("AAAA-1111")["code"]
+        # Until the person has kept the new one, both open it. A cut now would otherwise leave none.
+        store = self.tv.Store(self.drive.path, code)
+        self.assertTrue(store.key_id())
+        self.no("failed", self.tv.only_code, "AAAA-1111", self.tv.new_code())
+        self.assertTrue(store.key_id())
+        self.assertEqual(self.tv.only_code("AAAA-1111", another), {"ok": True})
         self.no("wrong_code", new.unlock, "AAAA-1111", code)
         new.unlock("AAAA-1111", another)
         self.tv.back_up()
@@ -389,13 +396,14 @@ class EngineTest(unittest.TestCase):
         # Otherwise the oldest of all stays, too.
         after = {b["id"] for b in self.tv.backups("AAAA-1111")["backups"]}
         self.assertEqual([b["id"] in after for b in before], [True, True, True, False])
-        # With a clock that is behind, nobody knows which are the newest.
-        real_time = time.time
-        tries.clear()
-        with unittest.mock.patch.object(self.tv.Store, "run", run), unittest.mock.patch.object(shutil, "disk_usage", lambda _: room), \
-                unittest.mock.patch.object(self.tv.time, "time", lambda: real_time() - 86400):
-            self.no("full", self.tv.back_up)
-        self.assertEqual({b["id"] for b in self.tv.backups("AAAA-1111")["backups"]}, after)
+        # When the clock was ahead for some of them, the one made last looks like the oldest, and stays.
+        last, described = self.tv.state()["drives"]["AAAA-1111"]["newest"][0], self.tv.described
+        with unittest.mock.patch.object(self.tv, "described", lambda store: [{**b, "time": 1 if b["id"] == last else b["time"] + 1e9} for b in described(store)]), \
+                unittest.mock.patch.object(self.tv.Store, "run", run), unittest.mock.patch.object(shutil, "disk_usage", lambda _: room):
+            for _ in range(2):
+                tries.clear()
+                self.assertTrue(self.tv.back_up()["ok"])
+                self.assertIn(last, {b["id"] for b in self.tv.backups("AAAA-1111")["backups"]})
 
     def test_a_fetch_that_was_stopped(self):
         self.fill(self.tv)
@@ -465,14 +473,14 @@ class EngineTest(unittest.TestCase):
             flushed = []
 
             def flush(folder):
-                flushed.append((folder, os.path.exists(f"{self.tv.HOME}/box/files/Videos/film")))
+                flushed.append((os.path.realpath(folder), os.path.exists(f"{self.tv.HOME}/box/files/Videos/film")))
                 raise OSError(errno.EINVAL, "it cannot do that")
             real_flush, self.tv.flush, sync, synced = self.tv.flush, flush, os.fsync, []
             with unittest.mock.patch.object(os, "fsync", lambda f: (synced.append(os.readlink(f"/proc/self/fd/{f}")), sync(f))):
                 self.assertEqual(self.tv.go_on()["failed"], 0)
             self.tv.flush = real_flush
             self.assertTrue([f for f in synced if f.endswith(".crumpet-part")])
-            self.assertIn((f"{self.tv.HOME}/Videos", True), flushed, "the copy is safe before the first one goes")
+            self.assertIn((f"{self.place}/disk", True), flushed, "the copy is safe before the first one goes")
         self.assertEqual(os.listdir(f"{self.place}/disk"), ["film"])
         self.assertEqual(self.text(self.tv, "Videos/film"), "new")
 

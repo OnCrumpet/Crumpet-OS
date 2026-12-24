@@ -21,7 +21,7 @@ another device. It needs no account, no server and no internet, and is on every 
 |---|---|
 | Everything in the home folder that is not hidden: photos, documents, music, saved games that lie there | Settings of apps, sign-ins, and games that apps save among their settings |
 | Contacts and added fonts | Wi-Fi networks and passwords, and the apps themselves |
-| | Folders on another disk or in a Btrfs subvolume of their own. The app names them |
+| | What is on another disk, in a Btrfs subvolume of its own or behind a link to a hidden folder. The app names it |
 
 The app says so before the first backup and before putting back, so that nobody erases a device counting on
 them. An earlier draft of this program did put settings back. Reviews found again and again how a prepared drive, or a second
@@ -55,7 +55,7 @@ the spaces: `restic -r "Crumpet Backup/data" restore latest --target FOLDER`. A 
   Btrfs the files are read one after the other.
 - **The code** is random, about 63 bits, with a last digit that finds typing mistakes. It is shown once and
   kept nowhere. Each device gets a key of its own, in `~/.config/crumpet-backup`, so the code is only needed on
-  a new one. A new code ends the old one. If a drive cannot be written to, not even such a key, the typed code
+  a new one. A new code ends the old one as soon as the person says that they have kept it. If a drive cannot be written to, not even such a key, the typed code
   stays in memory until the restart.
 - **A power cut** can come at any moment. Everything is fetched and checked first, then moved, and what is left
   to do is written down before it is done.
@@ -65,7 +65,9 @@ the spaces: `restic -r "Crumpet Backup/data" restore latest --target FOLDER`. A 
   `described`, `labels` and `top`. What leaves them has the shape that the rest relies on. A drive
   with a link or a pipe where the backups are is not used at all.
 - **Side steps never end the main one.** Tidying up, reminding and emptying a snapshot go through `aside`. A putting back that fails is said, and tried again each hour. It keeps no backup from being made.
-- **A dying drive** is noticed: after each backup 128 MB of it are read back and checked. From one with bad
+- **A dying drive, or one that pretends to be larger,** is noticed: all that a backup wrote is read back from the
+  drive itself, and 128 MB of what was there before. That makes a first backup take longer. It was tried with a disk
+  that lost a part below the file system: the device's memory still called the file whole. From a drive with bad
   spots everything that can still be read comes back, and the app says how many files did not.
 
 ## What it does not protect against
