@@ -25,6 +25,19 @@ Aloud::Aloud(QObject *parent)
             qWarning() << "The voice did not start:" << m_voice.errorString();
     });
     connect(&m_voice, &QProcess::readyReadStandardError, this, [this] { qWarning() << "The voice says:" << m_voice.readAllStandardError().trimmed(); });
+    connect(&m_natural, &Natural::changed, this, &Aloud::changed);
+    connect(&m_natural, &Natural::said, this, &Aloud::said);
+    connect(&m_natural, &Natural::arrived, this, [this](const QString &language) {
+        m_broke = false;
+        // Without it there was nothing to turn on.
+        if (!speaks(language))
+            setOn(true);
+    });
+    connect(&m_natural, &Natural::broke, this, [this](const QString &text, const QString &language) {
+        m_broke = true;
+        if (!text.isEmpty())
+            plain(text, language);
+    });
 }
 
 Aloud::~Aloud()
@@ -46,6 +59,7 @@ void Aloud::setOn(bool on)
 void Aloud::setLanguage(const QString &language)
 {
     m_language = language;
+    m_natural.goOn(language);
     Q_EMIT changed();
 }
 
@@ -55,11 +69,27 @@ bool Aloud::speaks(const QString &language)
     return voice(language) != "ja"_L1;
 }
 
+bool Aloud::weak() const
+{
+    // Where a speech recogniser got more than a quarter of the letters wrong: docs/READING-ALOUD.md.
+    static const QStringList all{u"fr"_s, u"ru"_s, u"hi"_s, u"ar"_s, u"ko"_s, u"zh"_s};
+    return !naturalHere() && all.contains(m_language.left(2));
+}
+
 void Aloud::say(const QString &text, const QString &language)
 {
     if (m_program.isEmpty())
         return;
     const QString used = language.isEmpty() ? m_language : language;
+    hush();
+    if (m_natural.here(used) && !m_broke)
+        m_natural.say(text, used);
+    else
+        plain(text, used);
+}
+
+void Aloud::plain(const QString &text, const QString &used)
+{
     const bool known = speaks(used);
     // Better than silence, which sounds as if the device had stopped.
     m_text = known ? text : QLocale::languageToString(QLocale(used).language()) + u". There is no voice for it yet."_s;
@@ -75,6 +105,7 @@ void Aloud::hush()
 {
     m_text.clear();
     m_voice.kill();
+    m_natural.hush();
 }
 
 void Aloud::start()

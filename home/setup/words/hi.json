@@ -101,5 +101,16 @@
  "To hear what is on the screen, press Back three times.": "स्क्रीन पर क्या है यह सुनने के लिए, वापस बटन तीन बार दबाएँ।",
  "To hear what is on the screen, press Escape three times.": "स्क्रीन पर क्या है यह सुनने के लिए, एस्केप बटन तीन बार दबाएँ।",
  "Up and down move, OK or Enter chooses.": "ऊपर और नीचे से आगे बढ़ें, ओके या एंटर से चुनें।",
- "Press any button to silence the voice.": "आवाज़ बंद करने के लिए कोई भी बटन दबाएँ।"
+ "Press any button to silence the voice.": "आवाज़ बंद करने के लिए कोई भी बटन दबाएँ।",
+ "Natural voice": "स्वाभाविक आवाज़",
+ "Voice that reads the screen aloud": "स्क्रीन पढ़कर सुनाने वाली आवाज़",
+ "It is on this device, and needs no internet.": "यह इस डिवाइस पर है और इसे इंटरनेट की ज़रूरत नहीं।",
+ "Downloading: %1 %": "डाउनलोड हो रहा है: %1 %",
+ "It is downloaded as soon as there is internet.": "इंटरनेट मिलते ही यह डाउनलोड होगी।",
+ "It cannot be downloaded at the moment.": "अभी इसे डाउनलोड नहीं किया जा सकता।",
+ "Easier to understand. A download of %1 MB from huggingface.co.": "समझने में आसान। huggingface.co से %1 MB का डाउनलोड।",
+ "The voice built in is hard to understand in this language.": "साथ आई आवाज़ इस भाषा में समझना मुश्किल है।",
+ "Do you want a natural voice?": "क्या आपको स्वाभाविक आवाज़ चाहिए?",
+ "Download it": "डाउनलोड करें",
+ "Not now": "अभी नहीं"
 }

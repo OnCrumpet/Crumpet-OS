@@ -24,8 +24,8 @@ Window {
         value: !window.upright ? Math.min(window.height, window.width * 9 / 16) / (keyboard.visible ? Math.max(1, device.size / 1.25) : 1) : keyboard.visible ? window.width / device.size : window.width * 1.5
     }
 
-    readonly property var pages: ["language", "looks", "country", "zone", "devices", "keyboard", "network", "lock", "protection", "ready"].filter(one => !(
-        one === "lock" && setup.edition !== "phone" || one === "looks" && setup.edition === "tv" && !device.ownHome || cannotAsk(one)))
+    readonly property var pages: ["language", "looks", "country", "zone", "devices", "keyboard", "network", "voice", "lock", "protection", "ready"].filter(one => !(
+        one === "lock" && setup.edition !== "phone" || one === "voice" && setup.edition !== "tv" || one === "looks" && setup.edition === "tv" && !device.ownHome || cannotAsk(one)))
     property string page: "language"
     property bool all: false            // of the countries, or of the keyboards
     property string typed: ""           // to try the keyboard with
@@ -40,6 +40,8 @@ Window {
         if (name === "devices") return !bluetooth.able
         // A cable needs no choice. The settings have the networks too.
         if (name === "network") return network.kind === "cable"
+        // For who has just heard the small one, and only where the better one can be fetched.
+        if (name === "voice") return !aloud.on || !aloud.naturalSize || aloud.natural || network.kind === "none"
         // A phone and a TV have one on the screen, so it matters only where another was found.
         if (name === "keyboard") return setup.edition !== "desk" && !things.keyboard
         return cannotAsk(name)
@@ -88,7 +90,7 @@ Window {
             looks: qsTr("Can you read this well?"),
             devices: qsTr("What will you use here?"),
             country: qsTr("Where do you live?"), zone: qsTr("What time is it where you are?"), keyboard: qsTr("Choose your keyboard"),
-            network: qsTr("Connect to the internet"), ready: qsTr("All set"),
+            network: qsTr("Connect to the internet"), ready: qsTr("All set"), voice: qsTr("Do you want a natural voice?"),
             lock: qsTr("Lock the screen with a PIN?"), protection: qsTr("Protect this device with a PIN?") })[page]
     }
     readonly property string about: question ? question.about : ({
@@ -97,6 +99,7 @@ Window {
         language: remote.helping ? remote.found ? qsTr("Connected to %1").arg(remote.found) : setup.languages[remote.turn % setup.languages.length].help : "",
         country: qsTr("This decides how dates, times and prices look."), zone: qsTr("Choose a city with the same time as yours."),
         keyboard: typed ? qsTr("Try it: %1").arg(typed) : qsTr("If you have none, take the first one."),
+        voice: (aloud.weak ? qsTr("The voice built in is hard to understand in this language.") + "\n" : "") + qsTr("Easier to understand. A download of %1 MB from huggingface.co.").arg(aloud.naturalSize),
         network: "", lock: "", protection: qsTr("It is for changes to the system itself. Apps and updates never need it."),
         ready: (device.ownHome ? qsTr("Try these buttons now, or press OK to start.") + "\n\n" : "") + qsTr("You can change all of this later in the settings.") })[page]
 
@@ -117,6 +120,8 @@ Window {
             return list
         }
         if (page === "network") return networkLines()
+        // It comes while the setup goes on, and is used from then on.
+        if (page === "voice") return [{ label: qsTr("Download it"), sign: "check", run: () => { aloud.natural = true; window.go(1) } }, { label: qsTr("Not now"), kind: "go", run: () => window.go(1) }]
         if (page === "lock") return [
             { label: qsTr("Ask for a PIN"), sign: "lock", about: qsTr("Each time the phone is woken up."), run: () => window.askPin("") },
             { label: qsTr("Don't ask"), about: qsTr("Whoever picks up the phone can then use it."), run: () => setup.protect(page, "open", "") }]

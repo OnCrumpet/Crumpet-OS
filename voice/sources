@@ -1,0 +1,5 @@
+# What build.chroot makes the natural voice's program from: name, what to get from github.com, sum of the archive.
+# The other two are what Piper 1.9.0 itself is made with, see its libpiper/CMakeLists.txt.
+piper OHF-Voice/piper1-gpl/tar.gz/refs/tags/v1.9.0 191c2d9c3d58887f20c68cb42669098852c295d57a1b6c9858dbf028dc6296c8
+espeak-ng espeak-ng/espeak-ng/tar.gz/212928b394a96e8fd2096616bfd54e17845c48f6 1f201cabc73e569a7cb434d40d3b30980f923010f8ecd4d1c4ae94691ac2888a
+open_jtalk tsukumijima/open_jtalk/tar.gz/4a1ef70897689d2ee6b8f9be35454a3a4b15b289 aede59240df519019d344b0501d50230b566bdb97f795ee4f51b8a0930ed3754

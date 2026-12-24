@@ -1,6 +1,9 @@
 #include "../src/aloud.h"
 #include "../src/cec.h"
 #include "../src/decide.h"
+#include <QSignalSpy>
+#include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTest>
 using namespace decide;
 
@@ -9,6 +12,46 @@ class DecideTest : public QObject
     Q_OBJECT
     const QString market = "io.github.oncrumpet.market", browser = "io.github.oncrumpet.browser";
 private Q_SLOTS:
+    // With a pretend program and a pretend download, as neither may need the internet here.
+    void aNaturalVoiceComesSpeaksAndGoes()
+    {
+        QStandardPaths::setTestModeEnabled(true);
+        QTemporaryDir made;
+        const auto write = [&](const QString &name, const QByteArray &what) {
+            QFile file(made.filePath(name));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write(what);
+            file.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+        };
+        write("voices", "# A note\nde voice.onnx 40 sum https://example.org\nde words 60 sum https://example.org */x 3\n");
+        write("get", "#!/bin/sh\nh=$XDG_DATA_HOME/voices/$1; [ -f $XDG_DATA_HOME/net ] || exit 1; mkdir -p $h; echo a > $h/voice.onnx\n");
+        write("piper", "#!/bin/sh\nwhile read -r line; do [ \"$line\" != stop ] || exit 1; echo \"$line\" >> \"$0.said\"; echo /nowhere.wav; done\n");
+        const auto said = [&] { QFile file(made.filePath("piper.said")); return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray(); };
+        Natural natural(made.path(), made.filePath("voices/").chopped(1));
+        natural.want("de", false);
+        QCOMPARE(natural.size("de"), 100);
+        QCOMPARE(natural.size("ko"), 0);
+        // Without internet it stays wanted.
+        QSignalSpy arrived(&natural, &Natural::arrived), broke(&natural, &Natural::broke), over(&natural, &Natural::said);
+        natural.want("de", true);
+        QTRY_VERIFY(!natural.fetching("de"));
+        QVERIFY(natural.wanted("de") && !natural.here("de") && !natural.failed("de"));
+        QCOMPARE(arrived.size(), 0);
+        QFile::remove(made.filePath("voices"));
+        write("net", "");
+        natural.goOn("de");
+        QTRY_COMPARE(arrived.size(), 1);
+        QVERIFY(natural.here("de"));
+        natural.say("One.\nTwo.", "de");
+        QTRY_COMPARE(said(), QByteArray("One.\nTwo.\n"));
+        QTRY_VERIFY(over.size() > 0);
+        // What it could not say is handed on.
+        natural.say("Three.\nstop\nFour.", "de");
+        QTRY_COMPARE(broke.size(), 1);
+        QCOMPARE(broke[0][0].toString(), QString("stop\nFour."));
+        natural.want("de", false);
+        QVERIFY(!natural.here("de"));
+    }
     void theVoiceHasNamesOfItsOwn()
     {
         QCOMPARE(Aloud::voice("de_AT"), "de");

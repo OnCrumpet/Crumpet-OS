@@ -101,5 +101,16 @@
  "To hear what is on the screen, press Back three times.": "Per sentire cosa c’è sullo schermo, premi tre volte Indietro.",
  "To hear what is on the screen, press Escape three times.": "Per sentire cosa c’è sullo schermo, premi tre volte Esc.",
  "Up and down move, OK or Enter chooses.": "Su e giù per spostarsi, OK o Invio per scegliere.",
- "Press any button to silence the voice.": "Premi un tasto qualsiasi per far tacere la voce."
+ "Press any button to silence the voice.": "Premi un tasto qualsiasi per far tacere la voce.",
+ "Natural voice": "Voce naturale",
+ "Voice that reads the screen aloud": "Voce che legge lo schermo",
+ "It is on this device, and needs no internet.": "È su questo dispositivo e non ha bisogno di internet.",
+ "Downloading: %1 %": "Download: %1 %",
+ "It is downloaded as soon as there is internet.": "Verrà scaricata appena c’è internet.",
+ "It cannot be downloaded at the moment.": "Al momento non si può scaricare.",
+ "Easier to understand. A download of %1 MB from huggingface.co.": "Più facile da capire. Un download di %1 MB da huggingface.co.",
+ "The voice built in is hard to understand in this language.": "La voce integrata è difficile da capire in questa lingua.",
+ "Do you want a natural voice?": "Vuoi una voce naturale?",
+ "Download it": "Scaricala",
+ "Not now": "Non ora"
 }

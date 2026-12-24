@@ -1,6 +1,7 @@
 // Says out loud what is on the screen, for who cannot see or read it. The voice is espeak-ng, a
-// small program of its own that needs no network. ui/Reader.qml decides what is said and when.
+// small program of its own that needs no network, or a natural one where the person added it. ui/Reader.qml decides what is said and when.
 #pragma once
+#include "natural.h"
 #include <QObject>
 #include <QProcess>
 #include <QSettings>
@@ -14,16 +15,32 @@ class Aloud : public QObject
     Q_PROPERTY(bool on READ on WRITE setOn NOTIFY changed)
     /// Someone silenced it on the first page, so it does not speak up by itself there again.
     Q_PROPERTY(bool offered READ offered WRITE setOffered NOTIFY changed)
+    /// The voice that is there is hard to understand in this language.
+    Q_PROPERTY(bool weak READ weak NOTIFY changed)
+    /// A natural voice for this language: its download in megabytes (0 if there is none), whether it
+    /// is wanted and here, how far it is in percent (-1 while nothing comes), and that it failed.
+    Q_PROPERTY(int naturalSize READ naturalSize NOTIFY changed)
+    Q_PROPERTY(bool natural READ natural WRITE setNatural NOTIFY changed)
+    Q_PROPERTY(bool naturalHere READ naturalHere NOTIFY changed)
+    Q_PROPERTY(int naturalGot READ naturalGot NOTIFY changed)
+    Q_PROPERTY(bool naturalFailed READ naturalFailed NOTIFY changed)
     /// What texts are in when nothing else is said about them, "de".
     Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY changed)
 public:
     explicit Aloud(QObject *parent = nullptr);
     ~Aloud() override;
-    bool able() const { return !m_program.isEmpty() && speaks(m_language); }
+    bool able() const { return !m_program.isEmpty() && (speaks(m_language) || naturalHere()); }
     bool on() const { return !m_program.isEmpty() && m_on; }
     void setOn(bool on);
     bool offered() const { return m_settings.value("offered", false).toBool(); }
     void setOffered(bool offered) { m_settings.setValue("offered", offered); Q_EMIT changed(); }
+    bool weak() const;
+    int naturalSize() const { return qRound(m_natural.size(m_language) / 1e6); }
+    bool natural() const { return m_natural.wanted(m_language); }
+    void setNatural(bool wanted) { m_natural.want(m_language, wanted); }
+    bool naturalHere() const { return m_natural.here(m_language); }
+    int naturalGot() const { return m_natural.fetching(m_language) ? m_natural.got(m_language) : -1; }
+    bool naturalFailed() const { return m_natural.failed(m_language); }
     QString language() const { return m_language; }
     void setLanguage(const QString &language);
 
@@ -41,9 +58,13 @@ Q_SIGNALS:
 
 private:
     void start();
+    void plain(const QString &text, const QString &language);
     const QString m_program;
     QSettings m_settings;
     bool m_on = false;
     QString m_language = QStringLiteral("en"), m_text, m_next;
     QProcess m_voice;
+    Natural m_natural;
+    /// It stopped by itself, so it is left alone until the next start.
+    bool m_broke = false;
 };

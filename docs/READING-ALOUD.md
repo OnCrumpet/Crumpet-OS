@@ -40,11 +40,47 @@ voice and for a natural one ([Piper](https://github.com/OHF-Voice/piper1-gpl)):
 | | en | de | es | it | pt | fr | ru | hi | ar | ko | zh | ja |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | espeak-ng | 3% | 7% | 10% | 15% | 15% | 28% | 40% | 69% | 81% | 86% | over 100% | over 100% |
-| Piper | 0% | 2% | 1% | 6% | 2% | 2% | 9% | | 8% | | 16% | 8% |
+| Piper | 0% | 3% | 3% | 6% | 6% | 1% | 5% | | 17% | | 19% | 10% |
 
 A person used to this voice may understand more than the recogniser, and nobody who speaks these
 languages has listened yet. In Japanese it says "Chinese letter" for every kanji, so it is not offered
-there.
+there without the natural voice.
 
-A natural voice is about 60 MB for each language. Twelve of them do not fit in a release, whose files
-GitHub limits to 2 GB. They are to become a download that a person can choose.
+## Natural voices
+
+On the TV, whoever has the screen read aloud can add a natural voice: in Settings > Picture, and in the
+first setup as soon as there is internet. Nothing is fetched without a yes. In languages where the voice
+built in is hard to understand, both places say so.
+
+A voice is about 63 MB, and 89 MB for Japanese. Twelve of them do not fit in a release, whose files GitHub
+limits to 2 GB. The voice comes from [Hugging Face](https://huggingface.co/rhasspy/piper-voices), which sees
+the device's internet address as any website does. For Japanese and Chinese a list of words comes from PyPI.
+`voice/voices` has the addresses and sums, and `voice/get` fetches, checks and puts them in
+`~/.local/share/crumpet-voices`. If the internet goes, it goes on later. Turning the voice off erases it.
+
+The program is Piper 1.9.0 (GPL-3.0-or-later), made in `voice/` and used unchanged, as a program of its own.
+With what it needs it adds 15 MB to the TV edition. It stays running while it is used, and starts to speak
+about a tenth of a second after a press on a desktop processor of 2018. If it stops, the voice built in
+says the rest, and everything until the next start.
+
+Only voices whose recordings and training allow any use are in the list:
+
+| Language | Voice | Licence |
+|---|---|---|
+| English | ljspeech | Public domain |
+| German | thorsten | CC0 |
+| Spanish | davefx | CC0 |
+| French | [siwis](https://datashare.is.ed.ac.uk/handle/10283/2353) | CC BY 4.0, trained on from hifi_tts_92 |
+| Italian | paola | CC0, trained on from hifi_tts_92 |
+| Portuguese | cadu | CC0 |
+| Russian | denis | CC0 |
+| Arabic | [clartts](https://www.clartts.com/) | CC BY 4.0 |
+| Japanese | kokoro | CC0. Its list of words is BSD |
+| Chinese | chaowen | CC0, trained on from hifi_tts_92. Its list of signs is Apache 2.0 |
+
+hifi_tts_92 is Cori Samuel's voice from [Hi-Fi TTS](https://www.openslr.org/109/) (CC BY 4.0). Each voice
+brings its own description, `LICENCE`. Hindi and Korean have none: the recordings of those that exist may
+not be used commercially, or not passed on freely. Piper's own
+[list](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/COMMERCIAL_USE.md) says the same.
+
+The desk edition does not have them yet, as Orca speaks through another program.

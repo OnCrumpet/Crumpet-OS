@@ -101,5 +101,16 @@
  "To hear what is on the screen, press Back three times.": "لسماع ما على الشاشة، اضغط زر الرجوع ثلاث مرات.",
  "To hear what is on the screen, press Escape three times.": "لسماع ما على الشاشة، اضغط مفتاح Escape ثلاث مرات.",
  "Up and down move, OK or Enter chooses.": "للتنقل اضغط أعلى أو أسفل، وللاختيار اضغط موافق أو Enter.",
- "Press any button to silence the voice.": "اضغط أي زر لإسكات الصوت."
+ "Press any button to silence the voice.": "اضغط أي زر لإسكات الصوت.",
+ "Natural voice": "صوت طبيعي",
+ "Voice that reads the screen aloud": "الصوت الذي يقرأ الشاشة",
+ "It is on this device, and needs no internet.": "إنه على هذا الجهاز ولا يحتاج إلى الإنترنت.",
+ "Downloading: %1 %": "جارٍ التنزيل: %1 %",
+ "It is downloaded as soon as there is internet.": "سيتم تنزيله حالما يتوفر الإنترنت.",
+ "It cannot be downloaded at the moment.": "لا يمكن تنزيله في الوقت الحالي.",
+ "Easier to understand. A download of %1 MB from huggingface.co.": "أسهل في الفهم. تنزيل بحجم %1 ميغابايت من huggingface.co.",
+ "The voice built in is hard to understand in this language.": "الصوت المدمج صعب الفهم بهذه اللغة.",
+ "Do you want a natural voice?": "هل تريد صوتًا طبيعيًا؟",
+ "Download it": "تنزيله",
+ "Not now": "ليس الآن"
 }

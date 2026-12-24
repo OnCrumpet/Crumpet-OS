@@ -15,7 +15,7 @@ from() {
   while IFS= read -r path; do
     case $path in
       *.md | docs/* | LICENSE) continue ;; # Not in any image.
-      remote/* | mkosi.profiles/tv/* | tools/checks/tv/*) tv=1 ;;
+      remote/* | voice/* | mkosi.profiles/tv/* | tools/checks/tv/*) tv=1 ;;
       phone/* | mkosi.profiles/phone/* | tools/checks/phone/*) phone=1 ;;
       mkosi.profiles/desk/* | tools/checks/desk/*) desk=1 ;;
       *) tv=1 phone=1 desk=1 ;;

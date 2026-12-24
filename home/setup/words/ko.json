@@ -101,5 +101,16 @@
  "To hear what is on the screen, press Back three times.": "화면의 내용을 들으려면 뒤로 버튼을 세 번 누르세요.",
  "To hear what is on the screen, press Escape three times.": "화면의 내용을 들으려면 Esc 키를 세 번 누르세요.",
  "Up and down move, OK or Enter chooses.": "위아래 버튼으로 이동하고, OK 또는 Enter로 선택합니다.",
- "Press any button to silence the voice.": "아무 버튼이나 누르면 음성이 멈춥니다."
+ "Press any button to silence the voice.": "아무 버튼이나 누르면 음성이 멈춥니다.",
+ "Natural voice": "자연스러운 음성",
+ "Voice that reads the screen aloud": "화면을 읽어 주는 음성",
+ "It is on this device, and needs no internet.": "이 기기에 있으며 인터넷이 필요 없습니다.",
+ "Downloading: %1 %": "다운로드 중: %1 %",
+ "It is downloaded as soon as there is internet.": "인터넷에 연결되는 대로 다운로드됩니다.",
+ "It cannot be downloaded at the moment.": "지금은 다운로드할 수 없습니다.",
+ "Easier to understand. A download of %1 MB from huggingface.co.": "알아듣기 더 쉽습니다. huggingface.co에서 %1 MB를 다운로드합니다.",
+ "The voice built in is hard to understand in this language.": "내장 음성은 이 언어에서 알아듣기 어렵습니다.",
+ "Do you want a natural voice?": "자연스러운 음성을 사용할까요?",
+ "Download it": "다운로드",
+ "Not now": "나중에"
 }
