@@ -61,6 +61,12 @@ private Q_SLOTS:
         QVERIFY(found[2].wireless && !found[3].wireless);
         QCOMPARE(found[3].kind, QString("touch"));
     }
+    void twoOfTheSameControllerAreTwo()
+    {
+        const QString one = "I: Bus=0003 Vendor=054c Product=0ce6 Version=0111\nN: Name=\"A Controller\"\nP: Phys=usb-0000:00:14.0-%1/input3\nB: PROP=0\nB: KEY=7fdb000000000000 0 0 0 0\n\n";
+        QCOMPARE(things::in(one.arg(1) + one.arg(2)).size(), 2);
+        QCOMPARE(things::in(one.arg(1) + one.arg(1)).size(), 1);
+    }
     // A text without a translation shows up in English in the middle of another language.
     void everyLanguageHasEveryText()
     {
