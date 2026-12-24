@@ -51,7 +51,11 @@ public:
         }
         if (call.member() == "Unmount"_L1) {
             mounted = asked = false;
-            return bus.send(call.createReply());
+            bus.send(call.createReply());
+            // As udisks does, so that whoever looked a moment before knows.
+            auto gone = QDBusMessage::createSignal(call.path(), u"org.freedesktop.DBus.Properties"_s, u"PropertiesChanged"_s);
+            gone << service + u".Filesystem"_s << QVariantMap{{u"MountPoints"_s, QVariant::fromValue(Paths{})}} << QStringList();
+            return bus.send(gone);
         }
         // What only the test asks.
         if (call.member() == "Asked"_L1 || call.member() == "Mounted"_L1)
