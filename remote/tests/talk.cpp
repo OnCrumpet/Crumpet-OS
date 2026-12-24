@@ -129,7 +129,9 @@ private Q_SLOTS:
     void nothingListensUntilThereIsAReason()
     {
         QVERIFY(m_server->address().isEmpty());
+        QVERIFY(!m_server->isOffline()); // Not known yet, so nobody is told to look for the cable.
         m_server->setShowing(true);
+        QVERIFY(!m_server->isOffline());
         QVERIFY(!m_server->address().isEmpty() && !m_server->link().isEmpty());
         m_server->setShowing(false);
         QVERIFY(m_server->address().isEmpty() && m_server->link().isEmpty());
