@@ -370,6 +370,19 @@ class FamilyTest(unittest.TestCase):
         self.night()
         self.assertEqual(self.left(lily)["left"], 3600)
 
+    def test_a_restart_remembers_that_a_day_was_seen_too_early(self):
+        all_day = {"minutes": 60, "from": None, "until": None}
+        self.wall += datetime.timedelta(days=1)
+        lily = self.add(school=all_day, free=all_day)
+        self.ok(do="be", who=lily)
+        self.go(3700)
+        self.wall -= datetime.timedelta(days=1)
+        self.ok(do="status")
+        self.plug()
+        self.ok(do="status")
+        self.night()
+        self.assertEqual(self.left(lily)["left"], 3600)
+
     def test_a_clock_put_right_is_written_down_at_once(self):
         all_day = {"minutes": 60, "from": None, "until": None}
         day = datetime.timedelta(days=1)

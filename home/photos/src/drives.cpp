@@ -6,6 +6,7 @@
 #include <QDBusMetaType>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
+#include <QEventLoop>
 #include <QLocale>
 #include <algorithm>
 
@@ -39,6 +40,16 @@ Drives::Drives(QObject *parent) : QObject(parent)
 
 Drives::~Drives()
 {
+    // Whoever listens is on the way out too.
+    disconnect(this, &Drives::changed, nullptr, nullptr);
+    disconnect(this, &Drives::cannotOpen, nullptr, nullptr);
+    // One that is being opened would stay open otherwise, for reading only. udisks takes a moment.
+    if (m_opening) {
+        QEventLoop wait;
+        connect(this, &Drives::opened, &wait, [&] { if (!m_opening) wait.quit(); });
+        QTimer::singleShot(10000, &wait, &QEventLoop::quit);
+        wait.exec();
+    }
     // For the next program, which may want to write to it.
     for (auto it = m_asked.cbegin(); it != m_asked.cend(); ++it)
         if (it.value()) {
@@ -104,6 +115,7 @@ void Drives::look()
 void Drives::open(const QString &id, const QString &name)
 {
     m_asked[id] = false;
+    ++m_opening;
     auto call = QDBusMessage::createMethodCall(service, id, filesystem, u"Mount"_s);
     call << QVariantMap{{u"options"_s, u"ro"_s}, {u"auth.no_user_interaction"_s, true}};
     auto *wait = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(call, 60000), this);
@@ -116,5 +128,7 @@ void Drives::open(const QString &id, const QString &name)
         } else if (m_asked.contains(id) && !reply.error().name().endsWith("AlreadyMounted"_L1)) { // Else it was pulled out meanwhile.
             Q_EMIT cannotOpen(name, reply.error().message());
         }
+        --m_opening;
+        Q_EMIT opened();
     });
 }

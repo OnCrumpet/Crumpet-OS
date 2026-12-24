@@ -56,7 +56,7 @@ check "the home screen starts again if it stops" renew
 runner_ends() { timeout $((60 * slower)) systemd-run --machine=crumpet@.host --user --quiet --collect --wait krunner; }
 check "nothing else opens while nobody has said who is there" runner_ends
 no_runner_keys() { [ -d /usr/share/kglobalaccel ] && [ ! -e /usr/share/kglobalaccel/org.kde.krunner.desktop ]; }
-# Without a graphics card KWin has no effects at all, so what it was told counts too.
+# What KWin was told counts too: it leaves out some effects without a graphics card.
 no_overview() {
   local effect group key
   for effect in overview windowview; do
