@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 project(crumpet_upscaler LANGUAGES CXX)
-find_package(ECM REQUIRED NO_MODULE)
+find_package(ECM 6.0 REQUIRED NO_MODULE)
 set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
 set(QT_MAJOR_VERSION 6)
 include(KDEInstallDirs)
