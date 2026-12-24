@@ -1,7 +1,8 @@
 # What Crumpet OS sends by itself
 
 The makers of Crumpet OS run no server for it. There is no account, and nothing reports how a device
-is used or what goes wrong on it. On the TV, Settings > Privacy says this, and what follows.
+is used or what goes wrong on it. On the TV, Settings > Privacy says this, and
+the most important of what follows.
 
 | What | Whom it asks | When | How to stop it |
 |---|---|---|---|
@@ -20,8 +21,11 @@ counts how often a file of a release was downloaded, and shows that number to ev
   and [Crumpet Browser](https://github.com/OnCrumpet/Crumpet-Browser/blob/main/PRIVACY.md) say what they send.
 - **Plasma**, on the desk and in Plasma Bigscreen, can report how it is used to KDE. KDE leaves that
   [switched off](https://community.kde.org/Policies/Telemetry_Policy) until somebody wants it.
-- **Phones and computers at home** reach the TV only as [remote/](../remote/README.md) and
-  [cast/](../cast/README.md) say.
+- **Phones and computers at home** reach the TV as [remote/](../remote/README.md) and
+  [cast/](../cast/README.md) say. On the desk and in Plasma Bigscreen,
+  [KDE Connect](https://userbase.kde.org/KDEConnect) runs too. It is KDE's way to link a phone: it tells the
+  network at home that the device is there, and anyone on that network can ask to pair with it. Pairing needs a
+  yes on the device. Crumpet's own home screen does not start it.
 
 `tools/checks/tv/privacy.sh` looks in each TV image whether the two servers above are still the ones. Nothing
 notices by itself when a new part of the system starts to ask somebody: whoever adds one adds it here
