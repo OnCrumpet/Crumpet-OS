@@ -164,10 +164,10 @@ Window {
     }
     Connections {
         target: work
-        function onBinFull(items) {
-            if (!sheet.visible && !keyboard.visible) window.ask({ title: qsTr("Delete for good?"), text: qsTr("There is no room left to keep it for a while.") + " " + qsTr("This cannot be undone."), choices: [
+        function onBinFull(items, copied) {
+            if (!sheet.visible && !keyboard.visible) window.ask({ title: qsTr("Delete for good?"), text: (copied ? qsTr("The copy is done and stays. There is no room left to keep the original for a while.") : qsTr("There is no room left to keep it for a while.")) + " " + qsTr("This cannot be undone."), choices: [
                 { label: qsTr("Keep"), sign: "check" },
-                { label: qsTr("Delete for good"), sign: "bin", danger: true, run: () => work.destroy(items) }] })
+                { label: qsTr("Delete for good"), sign: "bin", danger: true, run: () => work.removeForGood(items) }] })
         }
     }
     Connections { target: work; function onTold(text) { note.say(text) } function onDone(path) { folder.after(path); target.after(path); places.soon() } }

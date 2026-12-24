@@ -73,7 +73,7 @@ void Work::move(const QStringList &items, const QString &folder) { add({What::Mo
 void Work::remove(const QStringList &items) { add({What::Remove, items, {}, {}}); }
 void Work::putBack(const QStringList &items) { add({What::PutBack, items, {}, {}}); }
 void Work::erase(const QStringList &items) { add({What::Erase, items, {}, {}}); }
-void Work::destroy(const QStringList &items) { add({What::Destroy, items, {}, {}}); }
+void Work::removeForGood(const QStringList &items) { add({What::Destroy, items, {}, {}}); }
 void Work::rename(const QString &item, const QString &name) { add({What::Rename, {item}, {}, name}); }
 void Work::makeFolder(const QString &folder, const QString &name) { add({What::MakeFolder, {folder}, folder, name}); }
 
@@ -154,20 +154,26 @@ void Work::follow(KJob *job, const std::function<void()> &then, const std::funct
 {
     Network::quietly(qobject_cast<KIO::Job *>(job));
     m_job = job;
-    if (qobject_cast<KIO::CopyJob *>(job))
+    m_incomplete = false;
+    if (qobject_cast<KIO::CopyJob *>(job)) {
+        // Else it takes a "film.mkv.part" that lies beside "film.mkv" for the first half of it.
+        qobject_cast<KIO::Job *>(job)->addMetaData(u"MarkPartial"_s, u"false"_s);
         connect(job, &KJob::percentChanged, this, [this](KJob *, unsigned long percent) { m_percent = int(percent); });
+        // A folder that it could not read. It would go on and call that done.
+        connect(job, &KJob::warning, this, [this] { m_incomplete = true; });
+    }
     connect(job, &KJob::result, this, [this, then, otherwise](KJob *job) {
         m_job = nullptr;
-        if (!job->error()) {
+        if (!job->error() && !m_incomplete) {
             then();
             return;
         }
-        if (!m_meter->stop && otherwise && otherwise(job->error()))
+        if (job->error() && !m_meter->stop && otherwise && otherwise(job->error()))
             return;
         if (!m_netShop.isEmpty())
             clearAway(std::exchange(m_netShop, QString()));
         const QString address = names::isNet(m_now->folder) ? m_now->folder : m_now->items.value(m_now->at);
-        const Why why = m_meter->stop ? Why::Stopped : job->error() == KIO::ERR_DISK_FULL ? Why::Full : Why::Other;
+        const Why why = m_meter->stop ? Why::Stopped : !job->error() ? Why::NotAllowed : job->error() == KIO::ERR_DISK_FULL ? Why::Full : Why::Other;
         if (m_shop)
             m_pool.start([shop = std::exchange(m_shop, nullptr)] { disk::leave(shop->path); });
         ended({why, m_now->items.value(m_now->at), {}}, Network::trouble(job, address));
@@ -290,20 +296,21 @@ void Work::ended(const Result &result, const QString &said)
         // The way back is still there for those that were done before.
         finish(result.why == Why::Stopped && !m_full ? tr("Stopped") : !said.isEmpty() && result.why == Why::Other ? said : sentence(m_full ? Result{Why::Full, result.path, {}} : result));
         if (!left.isEmpty())
-            Q_EMIT binFull(left);
+            Q_EMIT binFull(left, false);
         return;
     }
     const QString item = m_now->items[m_now->at];
     // On the network nothing is taken back: there is no bin to put it in. What came from there can go
     // into the one here.
-    if (!names::isNet(m_now->folder) && (!names::isNet(item) || m_now->what == What::Copy)) {
+    if (result.kept) {
+        m_now->kept << item; // Asked about at the end. Until then it is a copy.
+    } else if (!names::isNet(m_now->folder) && (!names::isNet(item) || m_now->what == What::Copy)) {
         if (m_now->what == What::Copy || m_now->what == What::Remove)
             m_now->steps << Step{result.path, {}};
         else if ((m_now->what == What::Move || m_now->what == What::Rename) && result.path != item)
             m_now->steps << Step{result.path, item};
     } else if (m_now->what == What::Move) {
-        if (!result.path.isEmpty())
-            m_now->steps << Step{result.path, {}}; // The original, in the bin.
+        m_now->steps << Step{result.path, {}}; // The original, in the bin.
     }
     if (m_now->what == What::Rename || m_now->what == What::MakeFolder)
         m_now->name = result.path;
@@ -328,7 +335,7 @@ void Work::finish(const QString &trouble)
         const QString to = names::of(task.folder);
         switch (task.what) {
         case What::Copy: said = tr("Copied to %1").arg(to); break;
-        case What::Move: said = task.steps.isEmpty() && !names::isNet(task.folder) ? tr("It is there already") : tr("Moved to %1").arg(to); break;
+        case What::Move: said = !task.kept.isEmpty() ? tr("Copied to %1").arg(to) : task.steps.isEmpty() ? tr("It is there already") : tr("Moved to %1").arg(to); break;
         case What::Remove: said = task.steps.isEmpty() ? tr("Deleted") : tr("Deleted. You can undo it at the top."); break;
         case What::Destroy:
         case What::Erase: said = tr("Deleted"); break;
@@ -341,6 +348,8 @@ void Work::finish(const QString &trouble)
     if (!said.isEmpty())
         Q_EMIT told(said);
     Q_EMIT done(trouble.isEmpty() && (task.what == What::Rename || task.what == What::MakeFolder) ? task.name : QString());
+    if (!task.kept.isEmpty())
+        Q_EMIT binFull(task.kept, true);
     next();
 }
 
@@ -387,7 +396,10 @@ void Work::landOnNet(const QString &item, const QString &name, bool isFolder, in
     follow(KIO::rename(m_network->full(in(m_netShop, name)), m_network->full(to), KIO::HideProgressInfo), [this, item, to] {
         clearAway(std::exchange(m_netShop, QString()));
         if (m_now->what == What::Move && !names::isNet(item))
-            here([item] { return disk::takeAway(item); });
+            here([item] {
+                const Result gone = disk::toBin(item);
+                return gone.why == Why::Full ? Result{Why::Fine, {}, {}, true} : gone;
+            });
         else
             ended({Why::Fine, to, {}});
     }, [this, item, name, isFolder, number](int error) {

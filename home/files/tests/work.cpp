@@ -185,6 +185,30 @@ private Q_SLOTS:
         // A name that it does not take.
         m_work->copy({make(at("a/Why?"), "x")}, share);
         QCOMPARE(ended(), "“Why?” cannot be a name here.");
+        // A download that was cut off, beside the whole file: KIO would go on from it.
+        QStringList whole;
+        for (int i = 0; i < 8; ++i) {
+            const QString name = "a/Pairs/" + QString::number(i);
+            whole << make(at(name), QByteArray(3 << 20, 'n'));
+            make(at(name + ".part"), QByteArray(1 << 20, 'o'));
+        }
+        m_work->copy({at("a/Pairs")}, share);
+        QCOMPARE(ended(), "Copied to " + names::of(share));
+        m_work->copy({share + "/Pairs"}, at("b"));
+        QCOMPARE(ended(), "Copied to b");
+        for (const QString &folder : {onDisk + "/Pairs/", at("b/Pairs/")}) {
+            QCOMPARE(names(folder).size(), 16);
+            for (const QString &one : std::as_const(whole))
+                QVERIFY(read(folder + QFileInfo(one).fileName()) == read(one));
+        }
+        QVERIFY(QDir(onDisk + "/Pairs").removeRecursively());
+        // A folder in it that cannot be read is not left out in silence.
+        make(at("a/Part/closed/x"), "x");
+        QVERIFY(QFile::setPermissions(at("a/Part/closed"), QFile::Permissions()));
+        m_work->copy({at("a/Part")}, share);
+        QCOMPARE(ended(), "“Part” cannot be changed. It is not allowed there.");
+        QFile::setPermissions(at("a/Part/closed"), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+        QTRY_VERIFY(!names(onDisk).contains("Part") && disk::remembered().isEmpty());
         // Two names that are one over there.
         make(at("a/Two/Readme"), "1");
         make(at("a/Two/readme"), "2");
@@ -242,11 +266,16 @@ private Q_SLOTS:
         QFile full(small + "/full");
         QVERIFY(full.open(QIODevice::WriteOnly | QIODevice::Unbuffered));
         while (full.write(QByteArray(4096, 'x')) == 4096) { }
+        const QSignalSpy asked(m_work.get(), &Work::binFull);
         m_work->move({last}, share);
         const QString said = ended();
         QVERIFY(full.remove());
-        QCOMPARE(said, "Moved to " + names::of(share));
-        QVERIFY(!QFile::exists(last));
+        QCOMPARE(said, "Copied to " + names::of(share));
+        // It is asked first, and only then gone.
+        QCOMPARE(asked.size(), 1);
+        QCOMPARE(asked.first().first().toStringList(), QStringList{last});
+        QVERIFY(asked.first().last().toBool());
+        QVERIFY(QFile::remove(last));
         QCOMPARE(m_work->undo(), "");
         QCOMPARE(read(onDisk + "/last"), "last");
         QVERIFY(QFile::remove(onDisk + "/last"));

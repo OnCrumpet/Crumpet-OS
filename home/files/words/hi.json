@@ -108,5 +108,6 @@
  "space": "स्पेस",
  "At least %1 characters. The Menu key shows what is typed.": "कम से कम %1 अक्षर। मेन्यू बटन लिखा हुआ दिखाता है।",
  "The Menu key shows what is typed.": "मेन्यू बटन लिखा हुआ दिखाता है।",
- "There is no room left to keep it for a while.": "इसे कुछ समय तक रखने के लिए जगह नहीं बची है।"
+ "There is no room left to keep it for a while.": "इसे कुछ समय तक रखने के लिए जगह नहीं बची है।",
+ "The copy is done and stays. There is no room left to keep the original for a while.": "कॉपी बन चुकी है और बनी रहेगी। मूल को कुछ समय तक रखने के लिए जगह नहीं बची है।"
 }

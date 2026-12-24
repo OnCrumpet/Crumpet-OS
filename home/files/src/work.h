@@ -36,7 +36,7 @@ public:
     Q_INVOKABLE void putBack(const QStringList &items);
     Q_INVOKABLE void erase(const QStringList &items);
     /// For good, without the bin.
-    Q_INVOKABLE void destroy(const QStringList &items);
+    Q_INVOKABLE void removeForGood(const QStringList &items); // "destroy" is taken: every object in QML has one.
     Q_INVOKABLE void rename(const QString &item, const QString &name);
     Q_INVOKABLE void makeFolder(const QString &folder, const QString &name);
     Q_INVOKABLE void takeBack();
@@ -44,8 +44,8 @@ public:
     Q_INVOKABLE void stop();
 Q_SIGNALS:
     void cleared();
-    /// The device is too full to put these into the bin.
-    void binFull(const QStringList &items);
+    /// The device is too full to put these into the bin. COPIED: they were moved, and are there already.
+    void binFull(const QStringList &items, bool copied);
     void changed();
     /// One line on how it ended.
     void told(const QString &text);
@@ -63,6 +63,7 @@ private:
         qint64 total = 0;
         QList<Step> steps = {};
         What undoes = What::Copy;
+        QStringList kept = {}; // Originals that found no room in the bin.
     };
     void add(Task task);
     void next();
@@ -88,7 +89,7 @@ private:
     QString m_text, m_netShop;
     std::shared_ptr<disk::Workshop> m_shop;
     int m_percent = 0;
-    bool m_full = false;
+    bool m_full = false, m_incomplete = false;
     What m_undoWhat = What::Copy;
     QList<Step> m_undo;
 };

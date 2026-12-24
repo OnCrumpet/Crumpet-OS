@@ -108,5 +108,6 @@
  "space": "Leertaste",
  "At least %1 characters. The Menu key shows what is typed.": "Mindestens %1 Zeichen. Die Menütaste zeigt, was getippt ist.",
  "The Menu key shows what is typed.": "Die Menütaste zeigt, was getippt ist.",
- "There is no room left to keep it for a while.": "Es ist kein Platz mehr, um es noch eine Weile aufzuheben."
+ "There is no room left to keep it for a while.": "Es ist kein Platz mehr, um es noch eine Weile aufzuheben.",
+ "The copy is done and stays. There is no room left to keep the original for a while.": "Die Kopie ist fertig und bleibt. Für das Original ist kein Platz mehr, um es noch eine Weile aufzuheben."
 }

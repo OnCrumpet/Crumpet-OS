@@ -108,5 +108,6 @@
  "space": "пробел",
  "At least %1 characters. The Menu key shows what is typed.": "Не меньше %1 символов. Кнопка «Меню» показывает введённое.",
  "The Menu key shows what is typed.": "Кнопка «Меню» показывает введённое.",
- "There is no room left to keep it for a while.": "Нет места, чтобы хранить это ещё некоторое время."
+ "There is no room left to keep it for a while.": "Нет места, чтобы хранить это ещё некоторое время.",
+ "The copy is done and stays. There is no room left to keep the original for a while.": "Копия готова и останется. Нет места, чтобы хранить оригинал ещё некоторое время."
 }

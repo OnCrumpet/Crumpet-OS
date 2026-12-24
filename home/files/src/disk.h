@@ -18,6 +18,7 @@ struct Result {
     Why why = Why::Fine;
     QString path;   // Where it is now, or what went wrong with which file.
     QString detail; // In the system's words, for Why::Other.
+    bool kept = false; // Moved, but the original is still there too: there is no room for it in the bin.
     explicit operator bool() const { return why == Why::Fine; }
 };
 
@@ -82,7 +83,7 @@ void forget(const QString &address);
 QStringList remembered();
 
 Result copy(const QString &from, const QString &folder, Meter &meter);
-/// To another disk it is copied, and the original taken away.
+/// To another disk it is copied, and the original goes to the bin. If that is full, it stays: see KEPT.
 Result move(const QString &from, const QString &folder, Meter &meter);
 /// BACK: to a name it had before, whatever that was.
 Result rename(const QString &path, const QString &name, bool back = false);
@@ -90,9 +91,6 @@ Result makeFolder(const QString &folder, const QString &name);
 
 /// Gives where it is in the bin. Why::Full if the disk is too full even for that.
 Result toBin(const QString &path);
-/// What is whole and safe in another place by now. It goes to the bin, or for good if there is no room
-/// in that: making room is why people move things. The path is empty then.
-Result takeAway(const QString &path);
 /// Back to where it was, or beside what is there now.
 Result fromBin(const QString &path);
 QList<Binned> bin();

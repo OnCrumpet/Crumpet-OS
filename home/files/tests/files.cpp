@@ -159,6 +159,16 @@ private Q_SLOTS:
         QCOMPARE(broken.path, at("a/Trip/pipe"));
         QVERIFY(names("b").isEmpty());
     }
+    void aNameThatIsNoTextIsCopiedToo()
+    {
+        make("a/old/one");
+        const QByteArray name = "/caf\xe9.txt";
+        FILE *file = fopen((QFile::encodeName(at("a/old")) + name).constData(), "w");
+        QVERIFY(file && fclose(file) == 0);
+        Meter meter;
+        QVERIFY(copy(at("a/old"), at("b"), meter));
+        QCOMPARE(access((QFile::encodeName(at("b/old")) + name).constData(), F_OK), 0);
+    }
     void aFullDiskIsSaidAndLeavesNothing()
     {
         // A disk of its own, small: only where the test may make one.
@@ -191,10 +201,13 @@ private Q_SLOTS:
         last.close();
         const Why why = toBin(last.fileName()).why;
         // Nor when it is moved away, which is how people make room.
-        const Result gone = move(last.fileName(), at("b"), meter);
+        const Result away = move(last.fileName(), at("b"), meter);
+        const bool still = QFile::exists(last.fileName());
+        const Result gone = destroy(last.fileName());
         qputenv("HOME", home);
         QCOMPARE(why, Why::Full);
         QVERIFY(gone);
+        QVERIFY(away && away.kept && still); // Nothing goes for good without a question.
         QVERIFY(QFileInfo(at("b/last")).size() > 0);
         QVERIFY(!QFile::exists(last.fileName()));
     }

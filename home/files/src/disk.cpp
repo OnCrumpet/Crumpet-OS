@@ -269,25 +269,29 @@ struct Open {
     Q_DISABLE_COPY_MOVE(Open)
 };
 
-static Result copyFile(const QString &from, const QString &to, Meter &meter)
+// These two know names as the disk does. Some old ones are no proper text: Qt leaves them out when it
+// lists a folder, and then nobody would hear that they are missing in the copy.
+static QString shown(const QByteArray &path) { return QFile::decodeName(path); }
+
+static Result copyFile(const QByteArray &from, const QByteArray &to, Meter &meter)
 {
     // Not to wait for ever at something that only looks like a file.
-    const Open in(open(raw(from).constData(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK));
+    const Open in(open(from.constData(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK));
     struct stat about;
     if (in.file < 0 || fstat(in.file, &about) != 0)
-        return wrong(from);
+        return wrong(shown(from));
     if (!S_ISREG(about.st_mode))
-        return wrong(from, EPERM);
+        return wrong(shown(from), EPERM);
     struct stat there;
-    const Open out(open(raw(to).constData(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600));
+    const Open out(open(to.constData(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600));
     if (out.file < 0 || fstat(out.file, &there) != 0)
-        return wrong(to);
+        return wrong(shown(to));
     constexpr size_t piece = 16 << 20;
     bool quick = true; // The disk does it itself, some without using room.
     std::unique_ptr<char[]> buffer;
     for (;;) {
         if (meter.stop)
-            return {Why::Stopped, from, {}};
+            return {Why::Stopped, {}, {}};
         ssize_t got = -1;
         if (quick) {
             got = copy_file_range(in.file, nullptr, out.file, nullptr, piece, 0);
@@ -302,13 +306,13 @@ static Result copyFile(const QString &from, const QString &to, Meter &meter)
             if (got < 0 && errno == EINTR)
                 continue;
             if (got < 0)
-                return wrong(from);
+                return wrong(shown(from));
             for (ssize_t done = 0; done < got;) {
                 const ssize_t put = write(out.file, buffer.get() + done, size_t(got - done));
                 if (put < 0 && errno == EINTR)
                     continue;
                 if (put < 0)
-                    return wrong(from);
+                    return wrong(shown(from));
                 done += put;
             }
         }
@@ -320,37 +324,39 @@ static Result copyFile(const QString &from, const QString &to, Meter &meter)
     const mode_t mode = about.st_dev == there.st_dev ? about.st_mode & 0777 : 0644;
     const timespec times[] = {about.st_atim, about.st_mtim};
     if (fchmod(out.file, mode | 0600) != 0 || futimens(out.file, times) != 0)
-        return wrong(from);
+        return wrong(shown(from));
     return {};
 }
 
-static Result copyTree(const QString &from, const QString &to, Meter &meter)
+static Result copyTree(const QByteArray &from, const QByteArray &to, Meter &meter)
 {
     if (meter.stop)
-        return {Why::Stopped, from, {}};
+        return {Why::Stopped, {}, {}};
     struct stat about;
-    if (lstat(raw(from).constData(), &about) != 0)
-        return wrong(from);
+    if (lstat(from.constData(), &about) != 0)
+        return wrong(shown(from));
     if (S_ISLNK(about.st_mode)) {
         QByteArray target(PATH_MAX, 0);
-        const ssize_t size = readlink(raw(from).constData(), target.data(), size_t(target.size() - 1));
-        if (size < 0 || symlink(target.first(size).constData(), raw(to).constData()) != 0)
-            return wrong(from);
+        const ssize_t size = readlink(from.constData(), target.data(), size_t(target.size() - 1));
+        if (size < 0 || symlink(target.first(size).constData(), to.constData()) != 0)
+            return wrong(shown(from));
         return {};
     }
     if (!S_ISDIR(about.st_mode))
         return copyFile(from, to, meter);
-    if (::mkdir(raw(to).constData(), 0755) != 0)
-        return wrong(to);
-    Result seen;
-    const auto items = list(from, true, &seen);
-    if (!seen)
-        return seen;
-    for (const Entry &item : items)
-        if (const Result one = copyTree(item.path, to + u'/' + item.name, meter); !one)
+    if (::mkdir(to.constData(), 0755) != 0)
+        return wrong(shown(to));
+    std::error_code error;
+    std::filesystem::directory_iterator items(from.toStdString(), error);
+    for (; !error && items != std::filesystem::directory_iterator(); items.increment(error)) {
+        const QByteArray name = '/' + QByteArray::fromStdString(items->path().filename().string());
+        if (const Result one = copyTree(from + name, to + name, meter); !one)
             return one;
+    }
+    if (error)
+        return wrong(shown(from), error.value());
     const timespec times[] = {about.st_atim, about.st_mtim};
-    utimensat(AT_FDCWD, raw(to).constData(), times, 0); // Only for how it looks.
+    utimensat(AT_FDCWD, to.constData(), times, 0); // Only for how it looks.
     return {};
 }
 
@@ -362,7 +368,7 @@ Result copy(const QString &from, const QString &folder, Meter &meter)
     if (!shop)
         return wrong(folder, errno ? errno : EACCES);
     const QString made = shop->in() + u'/' + QFileInfo(from).fileName();
-    Result result = copyTree(from, made, meter);
+    Result result = copyTree(raw(from), raw(made), meter);
     if (result && meter.stop)
         result = {Why::Stopped, from, {}};
     if (result)
@@ -391,9 +397,12 @@ Result move(const QString &from, const QString &folder, Meter &meter)
         }
     }
     Result result = copy(from, folder, meter);
-    if (result)
-        if (const Result gone = takeAway(from); !gone)
-            return {gone.why, from, gone.detail};
+    if (!result)
+        return result;
+    if (const Result gone = toBin(from); gone.why == Why::Full)
+        result.kept = true;
+    else if (!gone)
+        return {gone.why, from, gone.detail};
     return result;
 }
 
@@ -461,12 +470,6 @@ Result toBin(const QString &path)
         return {file.error() == QFile::PermissionsError ? Why::NotAllowed : Why::Other, path, file.errorString()};
     }
     return {Why::Fine, file.fileName(), {}};
-}
-
-Result takeAway(const QString &path)
-{
-    const Result result = toBin(path);
-    return result.why == Why::Full ? destroy(path) : result;
 }
 
 Result fromBin(const QString &path)

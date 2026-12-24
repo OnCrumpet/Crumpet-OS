@@ -39,9 +39,8 @@ desk has KDE's Dolphin.
 - **Nothing half done is left.** A copy is made beside its place, under a name nobody sees, and gets its
   own name once it is whole and on the disk. What was cut off, also by a power cut, is cleared away at
   the next start; on another computer, when that shared folder is opened again. Something moved between disks is only taken from the old one after that.
-- When the device is too full even for "Recently deleted", it offers to delete for good. What is moved to
-  another disk or computer then leaves here for good too, once it is whole there: there is no "Undo"
-  for that to another computer.
+- When the device is too full even for "Recently deleted", it offers to delete for good. What was
+  moved to another disk or computer is there by then, and stays here too until you say so.
 - 1 GB stays free on the device, so that it can go on working.
 - The folders every device has (Downloads, Pictures and so on) cannot be moved, renamed or deleted.
 
@@ -91,7 +90,7 @@ real name first.
 - Files cannot be moved off another computer in one step: copy them, then delete them there. Moving to one
   works, and leaves the file here in "Recently deleted".
 - A folder that holds links to other folders, or names with `? * : " < > | \`, cannot be copied to another
-  computer as a whole. It says which file stopped it, in KDE's words.
+  computer as a whole. Nothing of it arrives then, and what is said does not always name the file.
 - The translations were written by Claude, and nobody who speaks these languages has read them yet.
 
 The tests of shared folders do not run in the image build, which has no such folder. By hand, with one

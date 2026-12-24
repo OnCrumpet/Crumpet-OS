@@ -108,5 +108,6 @@
  "space": "espace",
  "At least %1 characters. The Menu key shows what is typed.": "Au moins %1 caractères. La touche Menu montre ce qui est saisi.",
  "The Menu key shows what is typed.": "La touche Menu montre ce qui est saisi.",
- "There is no room left to keep it for a while.": "Il n’y a plus de place pour le garder un moment."
+ "There is no room left to keep it for a while.": "Il n’y a plus de place pour le garder un moment.",
+ "The copy is done and stays. There is no room left to keep the original for a while.": "La copie est faite et reste. Il n’y a plus de place pour garder l’original un moment."
 }
