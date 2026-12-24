@@ -34,9 +34,10 @@ FocusScope {
         if (one.setting) { wanted(one.id); return }
         const web = one.web !== undefined
         const open = windows.windowOf(web ? browser : "io.github.oncrumpet.market")
-        if (one.web) apps.startWith(browser, one.web)
-        else if (!web && !one.find) apps.showInMarket(one.id)
-        else if (!open) apps.start(web ? browser : one.id)
+        // Also when it is open: without an address it shows its first page again.
+        if (web) one.web ? apps.startWith(browser, one.web) : apps.start(browser)
+        else if (!one.find) apps.showInMarket(one.id)
+        else if (!open) apps.start(one.id)
         if (open) windows.goTo(open)
     }
     readonly property var shown: groups.filter(group => group.list.length > 0)
