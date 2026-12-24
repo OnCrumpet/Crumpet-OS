@@ -1,0 +1,20 @@
+A contact's picture is found on the window's own thread: contact-pictures.h says why.
+
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -10,6 +10,7 @@
+ #include <QCommandLineOption>
+ #include <QCommandLineParser>
+ #include <QQmlApplicationEngine>
++#include <contact-pictures.h>
+ #include <QQuickWindow>
+ #include <QUrl>
+ #include <QtQml>
+@@ -56,6 +57,7 @@
+     qRegisterMetaType<KContacts::Impp>();
+     qRegisterMetaType<KContacts::PhoneNumber>();
+ 
++    ContactPictures pictures(&engine);
+     engine.loadFromModule("org.kde.phonebook", "Main");
+ 
+     if (engine.rootObjects().isEmpty()) {

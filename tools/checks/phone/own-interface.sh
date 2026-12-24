@@ -21,6 +21,7 @@ loginctl unlock-sessions
 check "it can be unlocked" wait_for 30 locked false
 sleep $((5 * slower))
 echo "CHECK shot own-home"; sleep 8
+in_shapes own-home
 as_user --unit=try-own crumpet-market
 check "Crumpet Market opens a window from it" wait_for 90 has_window market
 sleep $((12 * slower))

@@ -1,0 +1,28 @@
+// German, QWERTZ. See en.keys for how to read and change this file.
+
+name Deutsch
+short DE
+
+[letters]
+q w e r t z u i o p ü
+a s d f g h j k l ö ä
+shift*1.5 y x c v b n m delete*1.5
+page:signs:?123*1.5 hide , globe space*3 . enter*1.5
+
+[more]
+q 1
+w 2
+e 3 € é è ê ë
+r 4
+t 5
+z 6
+u 7 ú ù û
+i 8 í ì î ï
+o 9 ó ò ô õ
+p 0
+a à á â æ å
+s ß ś š
+c ç ć č
+n ñ ń
+. ? ! … ' " : ;
+, ; : - „ “ ”

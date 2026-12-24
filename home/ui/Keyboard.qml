@@ -14,6 +14,7 @@ FocusScope {
     property string finishes: qsTr("Join")
     property Item from: null
     property bool upper: false
+    property bool capital: false
     property bool marks: false
     property int row: 0
     property int column: 0
@@ -30,10 +31,12 @@ FocusScope {
     function ask(what) {
         title = what.title; secret = !!what.secret; least = what.least || 0; done = what.done
         no = what.no || null; topic = what.topic || ""; finishes = what.finish || qsTr("Join")
-        text = ""; seen = false; upper = marks = false; row = what.digits ? 0 : 1; column = 0
+        text = ""; seen = false; upper = capital = !!what.capital; marks = false; row = what.digits ? 0 : 1; column = 0
         visible = true
         forceActiveFocus()
     }
+    /// The first letter of a name is a capital, also after a wrong one was taken away.
+    function rub() { text = text.slice(0, -1); if (!text && capital) upper = true }
     function hide() { visible = false; text = ""; if (from) from.forceActiveFocus() }
     function leave() { const then = no; hide(); if (then) then() }
     function middle(r, c) {
@@ -60,7 +63,7 @@ FocusScope {
         if (key.types) { text += key.types; if (upper) upper = false }
         else if (key.does === "shift") upper = !upper
         else if (key.does === "marks") marks = !marks
-        else if (key.does === "delete") text = text.slice(0, -1)
+        else if (key.does === "delete") rub()
         else finish()
     }
     Keys.onPressed: event => {
@@ -71,7 +74,7 @@ FocusScope {
         else if (event.key === Qt.Key_Up) vertical(-1)
         else if (event.key === Qt.Key_Down) vertical(1)
         else if (event.key === Qt.Key_Menu) seen = !seen
-        else if (event.key === Qt.Key_Backspace) text = text.slice(0, -1)
+        else if (event.key === Qt.Key_Backspace) rub()
         else if (event.key === Qt.Key_Escape || event.key === Qt.Key_Back) leave()
         else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Select) { if (!event.isAutoRepeat) hit(keys[row][column]) }
         else if (event.text && event.text >= " ") text += event.text
@@ -80,6 +83,8 @@ FocusScope {
     Rectangle { anchors.fill: parent; color: "#e605070b" }
     Column {
         anchors.centerIn: parent
+        // At the largest size it would be higher than the screen.
+        scale: Math.min(1, 0.94 * board.height / height, 0.94 * board.width / width)
         spacing: 30 * Look.u
         Words { width: grid.width; wrapMode: Text.Wrap; text: board.title; font { pixelSize: 40 * Look.u; weight: Font.Bold } }
         Rectangle {
@@ -95,6 +100,9 @@ FocusScope {
         }
         Column {
             id: grid
+            // The keys are the same in every language.
+            LayoutMirroring.enabled: false
+            LayoutMirroring.childrenInherit: true
             spacing: 12 * Look.u
             Repeater {
                 model: board.keys
@@ -133,7 +141,7 @@ FocusScope {
         Words {
             visible: board.secret
             color: Look.dim
-            font.pixelSize: 22 * Look.u
+            font.pixelSize: 25 * Look.u
             text: board.least > 1 && board.text.length < board.least ? qsTr("At least %1 characters. The Menu key shows what is typed.").arg(board.least) : qsTr("The Menu key shows what is typed.")
         }
     }

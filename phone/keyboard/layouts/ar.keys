@@ -1,0 +1,34 @@
+// Arabic. It has no capitals. See en.keys for how to read and change this file.
+
+name العربية
+short AR
+
+[letters]
+ض ص ث ق ف غ ع ه خ ح ج
+ش س ي ب ل ا ت ن م ك ط
+ذ ء ؤ ر ى ة و ز ظ د delete
+page:signs:?123*1.5 hide , globe space*3 . enter*1.5
+
+[more]
+ض 1 ١
+ص 2 ٢
+ث 3 ٣
+ق 4 ٤
+ف 5 ٥
+غ 6 ٦
+ع 7 ٧
+ه 8 ٨
+خ 9 ٩
+ح 0 ٠
+ج چ
+ي ئ ى
+ب پ
+ل لا لأ لإ لآ
+ا أ إ آ ٱ
+ت ة
+ك گ
+ء َ ُ ِ ّ ْ ً ٌ ٍ
+و ؤ
+ز ژ
+. ؟ ! … ' " : ؛
+, ، ؛ : - « »

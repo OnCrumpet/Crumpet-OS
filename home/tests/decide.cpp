@@ -13,6 +13,7 @@ private Q_SLOTS:
         const auto place = [](const App &app, QStringList home = {}, QStringList removed = {}) { return placeOf(app, home, removed); };
         QCOMPARE(place({"assistant", "/usr/share/applications/assistant.desktop"}), Place::Tool);
         QCOMPARE(place({market, "/usr/share/applications/m.desktop"}), Place::Home);
+        QCOMPARE(place({"io.github.oncrumpet.photos", "/usr/share/applications/p.desktop"}), Place::Home);
         QCOMPARE(place({"org.example.Films", "/var/lib/flatpak/exports/share/applications/f.desktop"}), Place::Home);
         QCOMPARE(place({"org.example.Films", "/var/lib/flatpak/f.desktop"}, {}, {"org.example.Films"}), Place::Other);
         // Someone who wants a tool on the home row may have it there.
@@ -25,6 +26,16 @@ private Q_SLOTS:
     {
         QCOMPARE(arrange({}, {"films", browser, market}, {}), QStringList({market, browser, "films"}));
         QCOMPARE(arrange({"films", market, "gone", "films"}, {"new", "films", market, browser}, {browser}), QStringList({"films", market, "new"}));
+    }
+    void aDateNeedsNoYear()
+    {
+        QCOMPARE(withoutYear("dddd, MMMM d, yyyy"), QString("dddd, MMMM d"));
+        QCOMPARE(withoutYear("dddd d MMMM yyyy"), QString("dddd d MMMM"));
+        QCOMPARE(withoutYear("dddd, d 'de' MMMM 'de' yyyy"), QString("dddd, d 'de' MMMM"));
+        QCOMPARE(withoutYear("dddd, d MMMM yyyy 'г'."), QString("dddd, d MMMM"));
+        QCOMPARE(withoutYear("yyyy年M月d日dddd"), QString("M月d日dddd"));
+        QCOMPARE(withoutYear("yyyy년 M월 d일 dddd"), QString("M월 d일 dddd"));
+        QCOMPARE(withoutYear("yyyy'年'M'月'd'日'dddd"), QString("M'月'd'日'dddd"));
     }
     void movingStopsAtTheEnds()
     {
@@ -160,6 +171,35 @@ private Q_SLOTS:
             QCOMPARE(talk.hear(0, 4, back, now).did, cec::Did::Nothing);
         QCOMPARE(talk.hear(0, 4, QByteArray::fromHex("4471"), 20000).did, cec::Did::AskedMenu);
         QCOMPARE(talk.hear(0, 4, QByteArray::fromHex("4471"), 20200).did, cec::Did::Nothing);
+    }
+    void anAppIsKnownByItsUnit()
+    {
+        const QString user = QStringLiteral("0::/user.slice/user-1000.slice/user@1000.service/app.slice/");
+        QCOMPARE(appOfUnit(user + QStringLiteral("app-org.kde.kcalc@0a1b.service\n")), QStringLiteral("org.kde.kcalc"));
+        QCOMPARE(appOfUnit(user + QStringLiteral("app-flatpak-com.valvesoftware.Steam-1234.scope")), QStringLiteral("com.valvesoftware.Steam"));
+        QCOMPARE(appOfUnit(user + QStringLiteral("app-KDE-my\\x2dgame-77.scope")), QStringLiteral("my-game"));
+        QCOMPARE(appOfUnit(user + QStringLiteral("app-my\\x2dgame@1.service")), QStringLiteral("my-game"));
+        QCOMPARE(appOfUnit(user + QStringLiteral("dbus-:1.2-org.kde.portal@0.service")), QString());
+        QCOMPARE(appOfUnit(QStringLiteral("0::/user.slice/user-1000.slice/session-2.scope")), QString());
+        QCOMPARE(appOfUnit({}), QString());
+        QVERIFY(mayShow(QStringLiteral("a"), {}, {QStringLiteral("a")}));
+        QVERIFY(mayShow({}, QStringLiteral("a"), {QStringLiteral("a")}));
+        QVERIFY(!mayShow({}, {}, {QStringLiteral("a")}));
+    }
+    void aChildIsWarnedOnceEach()
+    {
+        int warned = 0;
+        QList<int> said;
+        for (int left = 1200; left >= 0; left -= 10)
+            if (const int minutes = warnAt(left, warned))
+                said << minutes;
+        QCOMPARE(said, (QList<int>{10, 5, 1}));
+        QCOMPARE(warnAt(900, warned), 0); // More time was given, and it starts again.
+        QCOMPARE(warnAt(600, warned), 10);
+        warned = 0;
+        QCOMPARE(warnAt(50, warned), 1); // Not all three at once.
+        QCOMPARE(warnAt(40, warned), 0);
+        QCOMPARE(warnAt(-1, warned), 0);
     }
     void volumeStaysInItsRange()
     {

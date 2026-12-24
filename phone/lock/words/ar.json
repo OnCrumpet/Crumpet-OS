@@ -1,0 +1,20 @@
+{
+ "The PIN cannot be checked now. Try again.": "لا يمكن التحقق من رمز PIN الآن. حاول مرة أخرى.",
+ "Too many wrong tries.\nTry again in a minute.": "محاولات خاطئة كثيرة.\nحاول مرة أخرى بعد دقيقة.",
+ "Too many wrong tries.\nTry again in %1 minutes.": "محاولات خاطئة كثيرة.\nعدد الدقائق قبل المحاولة التالية: %1",
+ "Wrong password": "كلمة المرور خاطئة",
+ "Wrong PIN": "رمز PIN خاطئ",
+ "Enter your password": "أدخل كلمة المرور",
+ "Enter your PIN": "أدخل رمز PIN",
+ "Typed: %1": "عدد ما أُدخل: %1",
+ "Password": "كلمة المرور",
+ "Show the password": "إظهار كلمة المرور",
+ "Use digits": "استخدام الأرقام",
+ "Use letters": "استخدام الحروف",
+ "Battery %1 percent, charging": "البطارية %1 بالمئة، قيد الشحن",
+ "Battery %1 percent": "البطارية %1 بالمئة",
+ "Swipe up to unlock": "اسحب للأعلى لفتح القفل",
+ "Checking": "جارٍ التحقق",
+ "OK": "OK",
+ "Delete": "حذف"
+}

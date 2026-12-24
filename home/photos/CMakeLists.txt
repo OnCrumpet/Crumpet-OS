@@ -1,0 +1,30 @@
+# Crumpet Photos. See README.md.
+find_package(Qt6 6.8 REQUIRED COMPONENTS Quick DBus Svg Test)
+set(helper "${CMAKE_INSTALL_PREFIX}/lib/crumpet-home/crumpet-photos-open" CACHE STRING "Where Crumpet Photos finds its second program")
+set(share "${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home" CACHE STRING "Where Crumpet Photos finds ui/ and photos/")
+
+add_library(read STATIC src/read.cpp)
+target_link_libraries(read PUBLIC Qt6::Core)
+
+# This one links Qt alone, under the LGPL.
+add_executable(crumpet-photos src/main.cpp src/library.cpp src/drives.cpp src/pictures.cpp src/open.cpp src/film.cpp src/looks.h src/single.h
+    ../src/pads.cpp ../src/pictures.cpp)
+target_compile_definitions(crumpet-photos PRIVATE HELPER="${helper}" SHARE_DIR="${share}")
+target_link_libraries(crumpet-photos PRIVATE read Qt6::Quick Qt6::DBus Qt6::Svg)
+
+# This one loads FFmpeg and the libraries for an iPhone's photos, through Qt.
+add_executable(crumpet-photos-open src/helper.cpp src/player.cpp src/open.cpp src/looks.h ../src/pads.cpp ../src/pictures.cpp)
+target_compile_definitions(crumpet-photos-open PRIVATE SHARE_DIR="${share}")
+target_link_libraries(crumpet-photos-open PRIVATE Qt6::Quick Qt6::DBus Qt6::Svg)
+
+add_executable(read-test tests/read.cpp)
+target_compile_definitions(read-test PRIVATE PHOTOS_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(read-test PRIVATE read Qt6::Test)
+add_test(NAME read COMMAND read-test)
+
+install(TARGETS crumpet-photos RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS crumpet-photos-open RUNTIME DESTINATION lib/crumpet-home)
+install(DIRECTORY ui/ DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/photos)
+install(DIRECTORY words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/photos)
+install(FILES session/io.github.oncrumpet.photos.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES session/photos.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps RENAME io.github.oncrumpet.photos.svg)

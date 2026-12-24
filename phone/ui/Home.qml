@@ -62,7 +62,7 @@ Item {
                     carries: true
                     onHeldChanged: { page.fromField = true; page.holding = held }
                     width: page.cell
-                    x: (index % page.across) * page.cell
+                    x: page.placed(index % page.across, page.across) * page.cell
                     y: Math.floor(index / page.across) * 104 * Look.u
                     onOpened: page.opened(app, this)
                     onMore: page.more(app, "home")
@@ -83,8 +83,8 @@ Item {
         Row {
             anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 18 * Look.u }
             spacing: 12 * Look.u
-            Sign { name: "search"; size: 20 * Look.u; colour: Look.dim }
-            Words { text: qsTr("Search apps"); color: Look.dim; font.pixelSize: 15 * Look.u }
+            Sign { anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 20 * Look.u; colour: Look.dim }
+            Words { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Search apps"); color: Look.dim; font.pixelSize: 15 * Look.u }
         }
         TapHandler { onTapped: page.search() }
     }
@@ -102,17 +102,19 @@ Item {
                 onHeldChanged: { page.fromField = false; page.holding = held }
                 named: false
                 width: shelf.width / page.across
-                x: (index + (page.across - page.dock.length) / 2) * width
+                x: (page.placed(index, page.dock.length) + (page.across - page.dock.length) / 2) * width
                 onOpened: page.opened(app, this)
                 onMore: page.more(app, "home")
                 onDropped: (x, y) => page.put(app, shelf.mapToItem(page, x, y))
             }
         }
     }
+    /// Where the one with this number stands in a row: the first is on the right in Arabic.
+    function placed(index, of) { return place.rightToLeft ? of - 1 - index : index }
     /// The app was carried to this place on the page.
     function put(app, at) {
         const from = apps.home.findIndex(a => a.id === app.id)
-        const column = Math.max(0, Math.min(across - 1, Math.floor((at.x - 16 * Look.u) / cell)))
+        const column = placed(Math.max(0, Math.min(across - 1, Math.floor((at.x - 16 * Look.u) / cell))), across)
         let to = column
         if (at.y < find.y) to = across + Math.max(0, Math.floor((at.y - field.y + field.contentY) / (104 * Look.u))) * across + column
         to = Math.max(0, Math.min(apps.home.length - 1, to))

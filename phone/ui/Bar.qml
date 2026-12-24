@@ -5,6 +5,8 @@ import "../ui"
 
 Window {
     id: bar
+    LayoutMirroring.enabled: place.rightToLeft
+    LayoutMirroring.childrenInherit: true
     property var news: []
     property bool quiet: false
     property var shade
