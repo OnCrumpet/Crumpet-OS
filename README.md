@@ -102,6 +102,10 @@ Each edition has three files in a release, and a copy of its packages:
 |---|---|
 | `install-crumpet-os-EDITION_VERSION.raw.xz` | People, to put Crumpet OS on a device |
 | `crumpet-os-EDITION_VERSION.root.raw.zst` and `.efi` | Devices, which get them as an update |
+| `packages-EDITION_VERSION.tar.00`, `.01` and so on | Us. `cat packages-EDITION_VERSION.tar.* \| tar -x` puts them together |
+
+GitHub takes no file of 2 GiB or more, and an edition with many apps comes near that. Every run
+says how large the update is, and fails when it is too large for a release.
 
 ## Installing
 
