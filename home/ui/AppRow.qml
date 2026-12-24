@@ -23,8 +23,8 @@ FocusScope {
 
     Words {
         text: row.title
-        x: Look.side
-        font { pixelSize: 28 * Look.u; weight: Font.DemiBold }
+        anchors { left: parent.left; leftMargin: Look.side }
+        font { pixelSize: 30 * Look.u; weight: Font.DemiBold }
         color: row.activeFocus ? Look.text : Look.dim
     }
     ListView {

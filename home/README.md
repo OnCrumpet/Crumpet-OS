@@ -21,8 +21,20 @@ An early version, to try beside Plasma Bigscreen, which is still what a TV start
 A game controller does the same, with its middle button as Home. On a keyboard Home is the
 Windows key, and with the space bar it opens the quick menu.
 
-It has pages for Wi-Fi, Bluetooth, sound, resolution, the TV, time zone and updates, so a remote
-is enough for these.
+It has pages for Wi-Fi, Bluetooth, sound, resolution, the TV, language, country, keyboard, time zone
+and updates, so a remote is enough for these.
+
+"Get started" is a row with a few things to add to a new device. Each goes when it is there, and the
+whole row in Settings > Home screen. The list is `starters` in `ui/HomePage.qml`. Pressing one shows
+it in Crumpet Market, and nothing is added without the person.
+
+### Languages
+
+The home screen speaks the twelve languages of the first setup, and Arabic from right to left.
+Another one chosen in Settings shows at once. It is the device's, so apps follow when they are opened
+again. `words/` has the texts, one file for each language, with those of `setup/words` beside them. A
+test fails when a text is missing. A text in `qsTr()` that has no translation shows in English. The
+translations were written by Claude, and nobody who speaks these languages has read them yet.
 
 ### The TV's own remote
 
@@ -76,6 +88,7 @@ ordinary program beside it, so an app that crashes does not take it along.
 |---|---|
 | `src/` | What knows the device: apps, windows, keys, controllers, sound, network, the TV, Bluetooth. `decide.cpp` has what can be decided without any of them, and the tests |
 | `ui/` | What is on the screen |
+| `words/` | The texts in other languages |
 | `session/` | What the TV signs in to, and choosing between this and Bigscreen |
 
 It is written for Crumpet OS and holds no code from Plasma. The libraries it uses are Qt and KDE

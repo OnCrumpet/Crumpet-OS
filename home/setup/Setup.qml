@@ -197,10 +197,7 @@ Window {
         Lines {
             id: lines
             readonly property real side: window.upright ? 48 * Look.u : Look.side
-            // Its lines are not made to be mirrored, and Arabic words go to the right by themselves.
-            LayoutMirroring.enabled: false
-            LayoutMirroring.childrenInherit: true
-            anchors { right: window.upright || !setup.rightToLeft ? parent.right : undefined; left: window.upright || !setup.rightToLeft ? undefined : parent.left; margins: side }
+            anchors { right: parent.right; margins: side }
             y: window.upright ? words.y + words.height + 48 * Look.u : Look.side
             height: (window.upright ? backButton.y - 32 * Look.u : parent.height - Look.side) - y
             width: window.upright ? parent.width - 2 * side : parent.width - words.width - 3 * Look.side

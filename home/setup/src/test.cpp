@@ -40,27 +40,57 @@ private Q_SLOTS:
     // A text without a translation shows up in English in the middle of another language.
     void everyLanguageHasEveryText()
     {
+        QStringList texts = textsIn({"setup/Setup.qml", "setup/src/setup.cpp", "ui/Keyboard.qml", "src/network.cpp"});
+        texts << "Choose your language"; // Setup() reads this one from every file itself.
+        haveAll(texts, {"setup/words"});
+    }
+    // The home screen reads the setup's words as well, and has files for the rest.
+    void theHomeScreenHasThemToo()
+    {
+        QStringList files;
+        for (const char *folder : {"ui", "src"})
+            for (const QString &name : QDir(home.filePath(folder)).entryList({"*.qml", "*.cpp"}))
+                // The names of keys are for a list of shortcuts, which the TV does not show.
+                if (name != "keys.cpp")
+                    files << QString(folder) + '/' + name;
+        haveAll(textsIn(files), {"setup/words", "words"});
+    }
+
+private:
+    const QDir home{HOME_DIR};
+    QStringList textsIn(const QStringList &files)
+    {
         QStringList texts;
-        const QDir home(HOME_DIR);
-        for (const char *path : {"setup/Setup.qml", "setup/src/setup.cpp", "ui/Keyboard.qml", "src/network.cpp"}) {
+        for (const QString &path : files) {
             QFile file(home.filePath(path));
-            QVERIFY(file.open(QIODevice::ReadOnly));
+            if (!file.open(QIODevice::ReadOnly))
+                qFatal() << "Cannot read" << path;
             static const QRegularExpression text("(?:\\btr|qsTr)\\(\"((?:[^\"\\\\]|\\\\.)*)\"\\)");
             for (auto found = text.globalMatch(QString::fromUtf8(file.readAll())); found.hasNext();)
                 texts << found.next().captured(1);
         }
-        texts << "Choose your language"; // Setup() reads this one from every file itself.
+        return texts;
+    }
+    void haveAll(const QStringList &texts, const QStringList &folders)
+    {
         QVERIFY(texts.size() > 20);
-        const auto files = QDir(home.filePath("setup/words")).entryList({"*.json"});
+        const auto files = QDir(home.filePath(folders.last())).entryList({"*.json"});
         QCOMPARE(files.size(), 11); // English needs none.
         for (const QString &name : files) {
-            QFile file(home.filePath("setup/words/" + name));
-            QVERIFY(file.open(QIODevice::ReadOnly));
-            const QJsonObject words = QJsonDocument::fromJson(file.readAll()).object();
-            for (const QString &text : std::as_const(texts)) {
+            QJsonObject words;
+            for (const QString &folder : folders) {
+                QFile file(home.filePath(folder + '/' + name));
+                QVERIFY(file.open(QIODevice::ReadOnly));
+                const QJsonObject more = QJsonDocument::fromJson(file.readAll()).object();
+                QVERIFY2(!more.isEmpty(), qPrintable(folder + '/' + name + " cannot be read"));
+                for (auto one = more.begin(); one != more.end(); ++one)
+                    words.insert(one.key(), one.value());
+            }
+            for (const QString &text : texts) {
                 const QString said = words[text].toString();
                 QVERIFY2(!said.isEmpty(), qPrintable(name + " lacks: " + text));
-                QVERIFY2(said.contains("%1") == text.contains("%1"), qPrintable(name + " loses %1 in: " + text));
+                for (const char *place : {"%1", "%2", "%3"})
+                    QVERIFY2(said.contains(place) == text.contains(place), qPrintable(name + " loses " + place + " in: " + text));
             }
         }
     }

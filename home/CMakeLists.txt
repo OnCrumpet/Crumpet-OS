@@ -57,13 +57,14 @@ find_package(LayerShellQt REQUIRED)
 
 add_executable(crumpet-home
     src/main.cpp src/agent.cpp src/apps.cpp src/windows.cpp src/keys.cpp src/pads.cpp src/sound.cpp
-    src/network.cpp src/device.cpp src/notices.cpp src/pictures.cpp src/tv.cpp src/bluetooth.cpp)
+    src/network.cpp src/device.cpp src/notices.cpp src/pictures.cpp src/tv.cpp src/bluetooth.cpp setup/src/setup.cpp)
 target_compile_definitions(crumpet-home PRIVATE UI_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home/ui")
-target_link_libraries(crumpet-home PRIVATE decide Qt6::Quick Qt6::DBus Qt6::Svg KF6::Service
+target_link_libraries(crumpet-home PRIVATE choose decide KF6::ConfigCore Qt6::Quick Qt6::DBus Qt6::Svg KF6::Service
     KF6::KIOGui KF6::GlobalAccel KF6::PulseAudioQt KF6::Screen KF6::NetworkManagerQt KF6::BluezQt Plasma::KWaylandClient
     LayerShellQt::Interface PolkitQt6-1::Agent)
 
 install(TARGETS crumpet-home RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(DIRECTORY words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)
 install(PROGRAMS session/crumpet-tv-session session/crumpet-home-switch DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(PROGRAMS session/start DESTINATION lib/crumpet-home)
 install(FILES session/kwinrc session/kdeglobals DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/xdg)

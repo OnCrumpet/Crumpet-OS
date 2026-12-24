@@ -6,6 +6,7 @@
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
+#include <QDBusReply>
 #include <QDateTime>
 #include <QFile>
 #include <QJsonDocument>
@@ -26,12 +27,14 @@ static QString contents(const QString &path)
     return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
 }
 
-bool Words::read(const QString &file)
+bool Words::read(const QStringList &files)
 {
     m_words.clear();
-    const QJsonObject all = QJsonDocument::fromJson(contents(file).toUtf8()).object();
-    for (auto one = all.begin(); one != all.end(); ++one)
-        m_words.insert(one.key(), one.value().toString());
+    for (const QString &file : files) {
+        const QJsonObject all = QJsonDocument::fromJson(contents(file).toUtf8()).object();
+        for (auto one = all.begin(); one != all.end(); ++one)
+            m_words.insert(one.key(), one.value().toString());
+    }
     return !m_words.isEmpty();
 }
 
@@ -40,9 +43,10 @@ QString Words::translate(const char *, const char *text, const char *, int) cons
     return m_words.value(QString::fromUtf8(text));
 }
 
-Setup::Setup(const QString &folder, QObject *parent)
+Setup::Setup(const QString &folder, const QString &moreWords, QObject *parent)
     : QObject(parent)
     , m_folder(folder)
+    , m_moreWords(moreWords)
     , m_edition(contents(u"/usr/lib/crumpet-os/edition"_s).trimmed())
     , m_layouts(choose::layoutsIn(contents(u"/usr/share/X11/xkb/rules/base.lst"_s)))
 {
@@ -53,7 +57,7 @@ Setup::Setup(const QString &folder, QObject *parent)
     };
     for (const auto &[id, name] : known) {
         Words words;
-        words.read(folder + u"/words/"_s + QLatin1String(id) + u".json"_s);
+        words.read({folder + u"/words/"_s + QLatin1String(id) + u".json"_s});
         const char *title = "Choose your language";
         const QString said = words.translate(nullptr, title, nullptr, 0);
         m_languages << QVariantMap{{u"id"_s, QLatin1String(id)}, {u"name"_s, QString::fromUtf8(name)}, {u"title"_s, said.isEmpty() ? QLatin1String(title) : said}};
@@ -84,12 +88,8 @@ void Setup::setLanguage(const QString &language)
     m_language = language;
     m_country.clear();
     QCoreApplication::removeTranslator(&m_words);
-    if (m_words.read(m_folder + u"/words/"_s + language + u".json"_s))
+    if (m_words.read({m_folder + u"/words/"_s + language + u".json"_s, m_moreWords + u'/' + language + u".json"_s}))
         QCoreApplication::installTranslator(&m_words);
-    // For keyboardName(). It looks at these only when there is a locale, and again when that is set.
-    qputenv("LANGUAGE", language == "zh"_L1 ? "zh_CN" : language == "pt"_L1 ? "pt_BR" : language.toLatin1());
-    setlocale(LC_MESSAGES, "en_US.UTF-8");
-    bind_textdomain_codeset("xkeyboard-config", "UTF-8");
     Q_EMIT changed();
     Q_EMIT spoken();
 }
@@ -136,17 +136,55 @@ QVariantList Setup::countries(bool all) const
     return list;
 }
 
-void Setup::setCountry(const QString &country)
+void Setup::saveLocale()
 {
-    m_country = country;
     // Someone may live where their language has no formats of its own. Then those of the
     // country where most people speak it.
-    QString locale = m_language + u'_' + country + u".UTF-8"_s;
+    QString locale = m_language + u'_' + m_country + u".UTF-8"_s;
     if (!installed(locale))
         locale = m_language + u'_' + QLocale::territoryToCode(QLocale(m_language).territory()) + u".UTF-8"_s;
     auto call = QDBusMessage::createMethodCall(u"org.freedesktop.locale1"_s, u"/org/freedesktop/locale1"_s, u"org.freedesktop.locale1"_s, u"SetLocale"_s);
     call << QStringList{u"LANG="_s + locale} << false;
     ask(call);
+    Q_EMIT localeSaved(locale);
+}
+
+void Setup::changeLanguage(const QString &language)
+{
+    const QString country = m_country;
+    setLanguage(language);
+    m_country = country.isEmpty() ? QLocale::territoryToCode(QLocale(language).territory()) : country;
+    saveLocale();
+    Q_EMIT changed();
+}
+
+void Setup::readDevice()
+{
+    const auto read = [](const QString &name) {
+        auto call = QDBusMessage::createMethodCall(u"org.freedesktop.locale1"_s, u"/org/freedesktop/locale1"_s, u"org.freedesktop.DBus.Properties"_s, u"Get"_s);
+        call << u"org.freedesktop.locale1"_s << name;
+        // It is started for this, so give it a moment, but do not keep a TV black for long.
+        const QDBusReply<QVariant> reply = QDBusConnection::systemBus().call(call, QDBus::Block, 3000);
+        return reply.isValid() ? reply.value() : QVariant();
+    };
+    // What was signed in with may be older than what was chosen since.
+    QString locale = qEnvironmentVariable("LANG");
+    for (const QString &one : read(u"Locale"_s).toStringList())
+        if (one.startsWith("LANG="_L1))
+            locale = one.mid(5);
+    const QLocale now(locale.section(u'.', 0, 0));
+    const bool known = now.language() != QLocale::C;
+    setLanguage(known ? QLocale::languageToCode(now.language()) : u"en"_s);
+    m_country = known && locale.contains(u'_') ? QLocale::territoryToCode(now.territory()) : QString();
+    m_zone = QString::fromUtf8(QTimeZone::systemTimeZoneId());
+    m_keyboard = read(u"X11Layout"_s).toString();
+    Q_EMIT changed();
+}
+
+void Setup::setCountry(const QString &country)
+{
+    m_country = country;
+    saveLocale();
     const QVariantList all = zones();
     if (all.size() == 1)
         setZone(all.first().toMap()[u"id"_s].toString());
@@ -193,22 +231,51 @@ void Setup::setZone(const QString &zone)
     Q_EMIT changed();
 }
 
-/// The names of keyboards come with their list, translated by the people who make it.
-static QString keyboardName(const QString &name)
+namespace {
+
+/// The names of keyboards come with their list, translated by the people who make it. gettext takes
+/// the language from the environment, which apps get from the home screen, so it is there only as
+/// long as this is.
+class KeyboardNames
 {
-    return QString::fromUtf8(dgettext("xkeyboard-config", name.toUtf8().constData()));
+public:
+    explicit KeyboardNames(const QString &language)
+        : m_before(qgetenv("LANGUAGE"))
+        , m_locale(setlocale(LC_MESSAGES, nullptr))
+    {
+        qputenv("LANGUAGE", language == "zh"_L1 ? "zh_CN" : language == "pt"_L1 ? "pt_BR" : language.toLatin1());
+        // It looks at it only when there is a locale, and again when that is set.
+        setlocale(LC_MESSAGES, "en_US.UTF-8");
+        bind_textdomain_codeset("xkeyboard-config", "UTF-8");
+    }
+    ~KeyboardNames()
+    {
+        if (m_before.isEmpty())
+            qunsetenv("LANGUAGE");
+        else
+            qputenv("LANGUAGE", m_before);
+        setlocale(LC_MESSAGES, m_locale.constData());
+    }
+    Q_DISABLE_COPY(KeyboardNames)
+    QString of(const QString &name) const { return QString::fromUtf8(dgettext("xkeyboard-config", name.toUtf8().constData())); }
+
+private:
+    QByteArray m_before, m_locale;
+};
+
 }
 
 QVariantList Setup::keyboards(bool all) const
 {
     const auto fits = choose::keyboardFor(m_language, m_country);
+    const KeyboardNames known(m_language);
     QVariantList list;
     const auto add = [&](const QString &layouts) {
         QStringList names;
         for (const QString &id : layouts.split(u','))
             for (const auto &layout : m_layouts)
                 if (layout.id == id)
-                    names << keyboardName(layout.name);
+                    names << known.of(layout.name);
         list << QVariantMap{{u"id"_s, layouts}, {u"name"_s, names.join(u" + "_s)}};
     };
     add(fits.layouts);
@@ -219,13 +286,14 @@ QVariantList Setup::keyboards(bool all) const
     }
     list.clear();
     for (const auto &layout : m_layouts)
-        list << QVariantMap{{u"id"_s, layout.id}, {u"name"_s, keyboardName(layout.name)}};
+        list << QVariantMap{{u"id"_s, layout.id}, {u"name"_s, known.of(layout.name)}};
     sortByName(list, m_language);
     return list;
 }
 
 void Setup::setKeyboard(const QString &layouts)
 {
+    m_keyboard = layouts;
     const auto fits = choose::keyboardFor(m_language, m_country);
     const QString options = layouts == fits.layouts ? fits.options : QString();
     auto call = QDBusMessage::createMethodCall(u"org.freedesktop.locale1"_s, u"/org/freedesktop/locale1"_s, u"org.freedesktop.locale1"_s, u"SetX11Keyboard"_s);
@@ -239,6 +307,9 @@ void Setup::setKeyboard(const QString &layouts)
     own.writeEntry("Options", options);
     own.writeEntry("ResetOldOptions", true);
     own.syncNow();
+    // KWin reads that again when it is told to.
+    QDBusConnection::sessionBus().send(QDBusMessage::createSignal(u"/Layouts"_s, u"org.kde.keyboard"_s, u"reloadConfig"_s));
+    Q_EMIT changed();
 }
 
 static const auto protector = u"crumpet-os-protect"_s;

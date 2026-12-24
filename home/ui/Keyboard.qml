@@ -95,6 +95,9 @@ FocusScope {
         }
         Column {
             id: grid
+            // The keys are the same in every language.
+            LayoutMirroring.enabled: false
+            LayoutMirroring.childrenInherit: true
             spacing: 12 * Look.u
             Repeater {
                 model: board.keys
@@ -133,7 +136,7 @@ FocusScope {
         Words {
             visible: board.secret
             color: Look.dim
-            font.pixelSize: 22 * Look.u
+            font.pixelSize: 25 * Look.u
             text: board.least > 1 && board.text.length < board.least ? qsTr("At least %1 characters. The Menu key shows what is typed.").arg(board.least) : qsTr("The Menu key shows what is typed.")
         }
     }

@@ -10,6 +10,8 @@ Window {
     color: Look.ground
     width: 1920
     height: 1080
+    LayoutMirroring.enabled: place.rightToLeft
+    LayoutMirroring.childrenInherit: true
     // As high as the screen, or as high as its width allows, on an ultrawide or a square one.
     Binding { target: Look; property: "lines"; value: Math.min(window.height, window.width * 9 / 16) }
 
@@ -29,8 +31,8 @@ Window {
                 parent.second = !parent.second
             }
         }
-        Image { id: one; anchors.fill: parent; sourceSize.width: 640 }
-        Image { id: two; anchors.fill: parent; sourceSize.width: 640; opacity: parent.second ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Look.slow } } }
+        Image { id: one; anchors.fill: parent; visible: !Look.contrast; sourceSize.width: 640 }
+        Image { id: two; anchors.fill: parent; visible: !Look.contrast; sourceSize.width: 640; opacity: parent.second ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Look.slow } } }
         Component.onCompleted: settle.triggered()
     }
     HomePage {
@@ -97,7 +99,7 @@ Window {
     Keyboard { id: keyboard }
 
     // Nobody has touched it for ten minutes: a still picture can burn into a screen.
-    Timer { id: idle; interval: 600000; running: windows.atHome; onTriggered: { place.wander(); keys.resting = true } }
+    Timer { id: idle; interval: 600000; running: windows.atHome; onTriggered: { clock.wander(); keys.resting = true } }
     Connections { target: keys; function onTouched() { idle.restart() } }
     Rectangle {
         anchors.fill: parent
@@ -106,12 +108,12 @@ Window {
         opacity: keys.resting ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Look.slow } }
         Column {
-            id: place
+            id: clock
             function wander() { x = Look.side + Math.random() * (window.width - width - 2 * Look.side); y = Look.side + Math.random() * (window.height - height - 2 * Look.side) }
             opacity: 0.55
             Words { text: device.time; font { pixelSize: 120 * Look.u; weight: Font.Light } }
-            Words { text: device.date; font.pixelSize: 30 * Look.u }
-            Timer { interval: 30000; repeat: true; running: keys.resting; onTriggered: place.wander() }
+            Words { text: device.date; font.pixelSize: 32 * Look.u }
+            Timer { interval: 30000; repeat: true; running: keys.resting; onTriggered: clock.wander() }
         }
     }
 
@@ -135,6 +137,13 @@ Window {
             { label: qsTr("Turn off"), sign: "power", run: () => device.turnOff() }] })
     }
     function options(app, isWindow, group) {
+        if (group === "start") {
+            sheet.from = home
+            sheet.ask({ title: app.name, text: app.about, choices: [
+                { label: qsTr("Open"), sign: "open", run: () => home.begin(app) },
+                { label: qsTr("Take this row away"), sign: "minus", about: qsTr("It can come back under Settings, Home screen."), run: () => device.suggests = false }] })
+            return
+        }
         const open = app.window || windows.windowOf(app.id)
         const choices = [{ label: open ? qsTr("Go to it") : qsTr("Open"), sign: "open", run: () => open ? windows.goTo(open) : apps.start(app.id) }]
         if (open) choices.push({ label: qsTr("Close it"), sign: "close", run: () => windows.close(open) })

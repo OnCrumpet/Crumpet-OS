@@ -22,6 +22,8 @@ public:
     QString entryFor(const QString &windowName) const;
     /// The app that was starting is there, or there is no use in waiting for it.
     Q_INVOKABLE void arrived();
+    /// Their names, in the language the device has now.
+    void readAgain() { m_otherLanguage = true; read(); }
     static KService::Ptr service(const QString &id);
 
     Q_INVOKABLE void start(const QString &id);
@@ -42,6 +44,7 @@ private:
     QSettings m_settings;
     QVariantList m_home, m_others, m_tools;
     QVariantMap m_starting;
+    bool m_otherLanguage = false;
     QStringList m_ids, m_row, m_removed;
     QHash<QString, QString> m_classes;
     QTimer m_waited;

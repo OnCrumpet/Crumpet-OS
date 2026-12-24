@@ -15,6 +15,8 @@ Window {
     color: Look.ground
     title: "Crumpet PIN"
     visible: false
+    LayoutMirroring.enabled: place.rightToLeft
+    LayoutMirroring.childrenInherit: true
     property bool open: false
     property string heading
     property string text
@@ -79,7 +81,11 @@ Window {
             else if (event.key === Qt.Key_Up) { if (page.at > 2) page.at -= 3 }
             else if (event.key === Qt.Key_Down) { if (page.at < 9) page.at += 3 }
             else if (event.isAutoRepeat) return
-            else if (event.key >= Qt.Key_0 && event.key <= Qt.Key_9) page.type(String(event.key - Qt.Key_0))
+            else if (event.key >= Qt.Key_0 && event.key <= Qt.Key_9) {
+                page.type(String(event.key - Qt.Key_0))
+                // With the number keys nobody looks at the arrows, and OK is next.
+                if (page.typed.length >= page.least) page.at = page.pad.indexOf("check")
+            }
             else if (press.isOk(event.key)) page.hit(page.pad[page.at])
             else if (event.key === Qt.Key_Backspace && page.typed) page.hit("delete")
             else if (press.isBack(event.key)) page.leave()
@@ -116,7 +122,7 @@ Window {
                 color: page.checking ? Look.dim : Look.bad
                 wrapMode: Text.Wrap; maximumLineCount: 2; font.pixelSize: 28 * Look.u
             }
-            Words { width: parent.width; text: page.late ? qsTr("Back closes this.") : qsTr("Back leaves everything as it is."); color: Look.dim; font.pixelSize: 24 * Look.u }
+            Words { width: parent.width; text: page.late ? qsTr("Back closes this.") : qsTr("Back leaves everything as it is."); color: Look.dim; font.pixelSize: 26 * Look.u }
         }
         Grid {
             id: pad

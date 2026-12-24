@@ -1,4 +1,5 @@
 #include "device.h"
+#include "decide.h"
 #include <KScreen/GetConfigOperation>
 #include <KScreen/Mode>
 #include <KScreen/Output>
@@ -61,15 +62,31 @@ QString Device::zone() const
     return QString::fromUtf8(QTimeZone::systemTimeZoneId());
 }
 
+/// As the country writes it, unless the person wants the other clock.
+QString Device::clock(const QDateTime &when) const
+{
+    const QString usual = QLocale().timeFormat(QLocale::ShortFormat);
+    const bool same = usual.contains(u"AP"_s, Qt::CaseInsensitive) == halfDays();
+    return QLocale().toString(when.time(), same ? usual : halfDays() ? u"h:mm AP"_s : u"HH:mm"_s);
+}
+
 void Device::tick()
 {
     const QDateTime now = QDateTime::currentDateTimeUtc().toTimeZone(QTimeZone(zone().toUtf8()));
-    const QString time = now.toString(halfDays() ? u"h:mm AP"_s : u"HH:mm"_s);
+    const QString time = clock(now);
     if (time == m_time)
         return;
     m_time = time;
-    m_date = QLocale().toString(now.date(), u"dddd d MMMM"_s);
+    m_date = QLocale().toString(now.date(), decide::withoutYear(QLocale().dateFormat(QLocale::LongFormat)));
     Q_EMIT timeChanged();
+}
+
+void Device::speakAgain()
+{
+    m_time.clear();
+    tick();
+    if (m_config)
+        showPicture();
 }
 
 bool Device::halfDays() const
@@ -102,7 +119,7 @@ QVariantList Device::zonesIn(const QString &region) const
         list << QVariantMap{
             {u"id"_s, name},
             {u"name"_s, name.section(u'/', 1).replace(u'_', u' ').replace(u'/', u", "_s)},
-            {u"time"_s, now.toTimeZone(zone).toString(halfDays() ? u"h:mm AP"_s : u"HH:mm"_s)},
+            {u"time"_s, clock(now.toTimeZone(zone))},
         };
     }
     return list;
@@ -128,9 +145,21 @@ void Device::setCalm(bool calm)
     Q_EMIT looksChanged();
 }
 
+void Device::setContrast(bool contrast)
+{
+    m_settings.setValue(u"contrast"_s, contrast);
+    Q_EMIT looksChanged();
+}
+
 void Device::setShowTools(bool show)
 {
     m_settings.setValue(u"tools"_s, show);
+    Q_EMIT looksChanged();
+}
+
+void Device::setSuggests(bool suggest)
+{
+    m_settings.setValue(u"suggest"_s, suggest);
     Q_EMIT looksChanged();
 }
 
