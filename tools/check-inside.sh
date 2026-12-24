@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs inside a started image, put there by check.py from outside. Reports on the
 # port check.py added: "CHECK ok|FAIL what" for each check, "CHECK shot NAME" when there is something
-# to take a picture of, and "CHECK end" last. It runs twice, with a restart between.
+# to take a picture of, "CHECK key KEY..." for keys to press, and "CHECK end" last. It runs twice, with a restart between.
 edition=$1 version=$2
 exec > /dev/virtio-ports/crumpet.check 2>&1
 check() { local what=$1; shift; if "$@" > /tmp/check.out 2>&1; then echo "CHECK ok $what"; else echo "CHECK FAIL $what"; cat /tmp/check.out; fi; }
@@ -26,38 +26,59 @@ person() { as_user --pipe --wait "$@"; }
 told=/var/lib/crumpet-check-told
 set_all() {
   local bad=0
-  person timedatectl set-timezone America/Toronto || bad=1
-  person localectl set-locale LANG=fr_CA.UTF-8 || bad=1
-  person localectl set-x11-keymap ca || bad=1
+  person timedatectl set-timezone Europe/Berlin || bad=1
+  person localectl set-locale LANG=de_DE.UTF-8 || bad=1
+  person localectl set-x11-keymap de || bad=1
   person hostnamectl set-hostname living-room || bad=1
   person nmcli connection add type wifi con-name checked ifname '*' ssid checked wifi-sec.key-mgmt wpa-psk wifi-sec.psk not-a-secret || bad=1
   return $bad
 }
-has_zone() { is "$(date -d @0 +%z)" -0500 && is "$(timedatectl show -P Timezone)" America/Toronto; }
+has_zone() { is "$(date -d @0 +%z)" +0100 && is "$(timedatectl show -P Timezone)" Europe/Berlin; }
 # Known to systemd, and to what it starts from now on: that is how the desktop gets it.
-has_language() { localectl | tee /dev/stderr | grep -q LANG=fr_CA.UTF-8 && is "$(systemd-run --quiet --pipe --wait locale decimal_point 2>&1)" ,; }
-has_keyboard() { localectl | tee /dev/stderr | grep -q 'X11 Layout: ca$'; }
+has_language() { localectl | tee /dev/stderr | grep -q "LANG=$1" && is "$(systemd-run --quiet --pipe --wait locale decimal_point 2>&1)" ,; }
+has_keyboard() { localectl | tee /dev/stderr | grep -q "X11 Layout: $1$"; }
 has_name() { is "$(cat /proc/sys/kernel/hostname)" living-room; }
 has_network() { is "$(nmcli -s -g 802-11-wireless-security.psk connection show checked)" not-a-secret; }
 check_settings() {
   check "the time zone $1" has_zone
-  check "the language $1" has_language
-  check "the keyboard $1" has_keyboard
+  check "the language $1" has_language de_DE.UTF-8
+  check "the keyboard $1" has_keyboard de
   check "the device's name $1" has_name
   check "the Wi-Fi password $1" has_network
 }
-speaks_french() { tr '\0' '\n' < "/proc/$(pgrep -u crumpet -x plasmashell | head -1)/environ" | grep ^LANG= | tee /dev/stderr | grep -qx LANG=fr_CA.UTF-8; }
+shell_speaks() { tr '\0' '\n' < "/proc/$(pgrep -u crumpet -x plasmashell | head -1)/environ" | grep ^LANG= | tee /dev/stderr | grep -qx "LANG=$1"; }
 # polkit is asked for something that needs a password. Nobody has one, so our program says no at
 # once. Without a program to ask, polkit answers something else, and Plasma's would wait.
 asks() { timeout 20 pkcheck -u --action-id org.freedesktop.policykit.exec --process "$(pgrep -u crumpet -x "$1")" 2>&1 | tee /dev/stderr | grep -q "^Not authorized"; }
 no_failures() { systemctl --failed --no-legend --plain | tee /dev/stderr | { ! grep -q .; }; }
 
+# The first setup, with nothing but arrows and OK, as with a remote.
+setup_up() { pgrep -u crumpet -x crumpet-setup; }
+setup_gone() { ! setup_up; }
+page() { echo "CHECK shot setup-$1"; sleep 5; echo "CHECK key ${*:2}"; sleep 4; }
+if [ ! -e $told ]; then
+  check "the first setup comes before the shell" wait_for 150 test -e /run/user/1000/crumpet-setup-shown
+  if setup_up; then
+    sleep 5
+    page 1-language down down ret # Français
+    page 2-country down down ret  # Canada, after France and Belgique
+    page 3-zone ret               # The first of many
+    [ "$edition" = phone ] || page 4-keyboard ret
+    page 5-network ret            # The cable is in
+    page 6-ready ret
+    check "the first setup ends" wait_for 30 setup_gone
+    check "it set the language" has_language fr_CA.UTF-8
+    check "it set the time zone" grep -E ^America/ <(timedatectl show -P Timezone)
+    [ "$edition" = phone ] || check "it set the keyboard" has_keyboard ca
+  fi
+fi
 timeout 300 systemctl is-system-running --wait
 if [ -e $told ]; then
   check_settings "is still there after a restart"
+  check "the first setup does not come again" test ! -e /run/user/1000/crumpet-setup-shown
   check "someone is signed in after a restart" wait_for 120 session
   check "the shell is running after a restart" wait_for 120 shell_up
-  check "the shell uses the language" speaks_french
+  check "the shell uses the language" shell_speaks de_DE.UTF-8
   sleep 20
   echo "CHECK shot after-restart"; sleep 8
   check "nothing failed to start after a restart" no_failures
@@ -70,6 +91,7 @@ check "the system is read-only" refused /usr/check
 check "data is on its own partition" is "$(findmnt -no LABEL /var)" crumpet-data
 check "someone is signed in on the screen" wait_for 120 session
 check "the shell is running" wait_for 120 shell_up
+check "the shell uses the language that was chosen" shell_speaks fr_CA.UTF-8
 check "it is the $edition shell" wait_for 60 own_shell "${plugin[$edition]}"
 sleep 20
 echo "CHECK shot home"; sleep 8

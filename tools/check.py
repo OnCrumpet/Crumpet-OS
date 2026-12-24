@@ -12,7 +12,7 @@ import base64, os, subprocess, sys, time
 
 from PIL import Image
 
-LONGEST = 10 * 60
+LONGEST = 15 * 60
 HERE = os.path.dirname(os.path.abspath(__file__))
 image, edition, version, results = sys.argv[1:]
 machine = os.path.abspath(os.environ.setdefault("CRUMPET_VM", "/var/tmp/crumpet-check"))
@@ -74,6 +74,8 @@ try:
                 name = line.removeprefix("CHECK shot ")
                 if not picture(name):
                     failed.append(f"the picture of {name} is empty")
+            elif line.startswith("CHECK key "):
+                vm("key", *line.removeprefix("CHECK key ").split())
             ended = ended or line == "CHECK end"
         seen = len(lines)
     if not ended:

@@ -1,8 +1,0 @@
-#!/bin/bash
-# Makes our own home screen for the TV, and tests what can be tested without a screen.
-set -ex
-build=$(mktemp -d)
-cmake -S "$SRCDIR/home" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
-cmake --build "$build"
-ctest --test-dir "$build" --output-on-failure
-DESTDIR=$DESTDIR cmake --install "$build"
