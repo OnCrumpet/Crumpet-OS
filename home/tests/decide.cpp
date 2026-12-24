@@ -1,6 +1,9 @@
 #include "../src/aloud.h"
 #include "../src/cec.h"
 #include "../src/decide.h"
+#include <QSignalSpy>
+#include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTest>
 using namespace decide;
 
@@ -16,6 +19,47 @@ private Q_SLOTS:
         QCOMPARE(Aloud::voice("zh_CN"), "cmn");
         QVERIFY(Aloud::speaks("pt_BR"));
         QVERIFY(!Aloud::speaks("ja_JP"));
+    }
+    void theVoiceSaysWhenItIsDone()
+    {
+        // Writes down what it was told, and is a little slower with a long text.
+        QTemporaryDir folder;
+        QFile voice(folder.filePath("espeak-ng"));
+        QVERIFY(voice.open(QIODevice::WriteOnly));
+        voice.write("#!/bin/sh\ntext=$(cat)\necho \"$2 $text\" >> \"${0%/*}/heard\"\n[ \"$text\" != long ] || exec sleep 60\n");
+        voice.close();
+        voice.setPermissions(QFile::ReadOwner | QFile::ExeOwner);
+        const QByteArray path = qgetenv("PATH");
+        qputenv("PATH", folder.path().toUtf8() + ':' + path);
+        const auto heard = [&] { QFile file(folder.filePath("heard")); return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray(); };
+        QStandardPaths::setTestModeEnabled(true);
+        Aloud aloud;
+        QSignalSpy said(&aloud, &Aloud::said);
+        aloud.setOn(true);
+        aloud.say("one", "de");
+        QTRY_COMPARE(said.count(), 1);
+        QCOMPARE(heard(), "de one\n");
+        // Cut off, only the last one is said to be done.
+        aloud.say("long", "de");
+        QTRY_VERIFY(heard().contains("long"));
+        aloud.say("two", "de");
+        QTRY_COMPARE(said.count(), 2);
+        QVERIFY(heard().endsWith("de two\n"));
+        // Silenced is done as well, or whatever waits for it would wait for ever.
+        aloud.say("long", "de");
+        QTRY_COMPARE(heard().count("long"), 2);
+        aloud.hush();
+        QTRY_COMPARE(said.count(), 3);
+        // Without a voice it says so once, and again when it was switched on again.
+        aloud.say("a", "ja");
+        aloud.say("b", "ja");
+        QTRY_VERIFY(said.count() >= 5);
+        QCOMPARE(heard().count("no voice"), 1);
+        aloud.setOn(false);
+        aloud.setOn(true);
+        aloud.say("c", "ja");
+        QTRY_COMPARE(heard().count("no voice"), 2);
+        qputenv("PATH", path);
     }
     void whatCameWithTheSystemIsATool()
     {

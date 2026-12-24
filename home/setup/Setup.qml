@@ -25,7 +25,7 @@ Window {
     }
 
     readonly property var pages: ["language", "looks", "country", "zone", "devices", "keyboard", "network", "lock", "protection", "ready"].filter(one => !(
-        one === "lock" && setup.edition !== "phone" || one === "looks" && setup.edition === "tv" && !device.ownHome || cannotAsk(one)))
+        one === "lock" && setup.edition !== "phone" || one === "looks" && setup.edition === "tv" && !device.ownHome && page !== "looks" || cannotAsk(one)))
     property string page: "language"
     property bool all: false            // of the countries, or of the keyboards
     property string typed: ""           // to try the keyboard with

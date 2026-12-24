@@ -97,10 +97,17 @@ Item {
             send(Qt.Key_Down)
             tryVerify(() => aloud.heard.length === 2)
             verify(aloud.heard[1].startsWith("de: de"))
-            // A language without a voice: it still can be left, and switched off.
-            aloud.able = false
-            send(Qt.Key_Up)
+            // The same on the next page.
+            window.open("country")
             tryVerify(() => aloud.heard.length === 3)
+            aloud.able = false
+            window.open("zone")
+            tryVerify(() => aloud.heard.length === 4)
+            window.open("language")
+            tryVerify(() => aloud.heard.length === 5)
+            // A language without a voice: it still can be left, and switched off.
+            send(Qt.Key_Down)
+            tryVerify(() => aloud.heard.length === 6)
             for (let at = 0; at < 3; at++) send(Qt.Key_Escape)
             verify(!aloud.on)
         }
