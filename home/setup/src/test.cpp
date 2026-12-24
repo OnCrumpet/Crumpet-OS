@@ -128,7 +128,7 @@ private Q_SLOTS:
         int count = 0;
         for (auto found = known.globalMatch(source); found.hasNext(); ++count) {
             const QString text = found.next().captured(1);
-            const auto in = std::count_if(says.cbegin(), says.cend(), [&](const QString &one) { return one.contains(text); });
+            const auto in = std::count_if(says.cbegin(), says.cend(), [&](const QString &one) { return one.contains('"' + text) || one.contains(":-" + text); });
             QVERIFY2(in == places.value(text), qPrintable(QString("%1 commands say: %2").arg(in).arg(text)));
         }
         QCOMPARE(count, 5);
