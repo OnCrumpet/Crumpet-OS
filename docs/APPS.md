@@ -45,6 +45,7 @@ KDE makes the last three as well, but Arch has no packages of them, so the image
 | For | App |
 |---|---|
 | Photos and home videos, on the device or a USB stick | Crumpet Photos, [written for Crumpet OS](../home/photos/README.md) |
+| Films, music, photos and a computer's screen from other devices | Cast to this TV, [written for Crumpet OS](../cast/README.md) |
 
 The apps for this that exist want a mouse or a finger, so rule 3 applies.
 
