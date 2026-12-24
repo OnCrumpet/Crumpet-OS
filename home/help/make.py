@@ -167,6 +167,8 @@ class Answers:
     def in_code(path, whole, text):
         """Whether this stands anywhere before the comment of its line. A comment can be wrong, as nothing runs it."""
         mark = re.compile(r"^\s*(//|\*|#|<!--)|\s//\s") if path.endswith((".cpp", ".h", ".qml", ".mjs", ".js", ".html")) else re.compile(r"(^|\s)#\s")
+        if whole.startswith("#!") and "python" in whole.splitlines()[0]:
+            whole = re.sub(r'""".*?"""', "", whole, flags=re.S)
         first = text.splitlines()[0]
         for line in whole.splitlines():
             begins = mark.search(line)
@@ -180,8 +182,8 @@ class Answers:
         known = {}
         for branch in re.findall(r"^  ([a-z]+\\ [^)]*)\)", program, re.M):
             for one in branch.split("|"):
-                word, _, after = one.strip().partition("\\ ")
-                known.setdefault(word, set()).add(after if after.isalpha() else "")
+                word, _, after = one.lstrip().partition("\\ ")
+                known.setdefault(word, set()).add(after.strip() if after.strip().isalpha() else "")
         return known
 
     # --- Other languages

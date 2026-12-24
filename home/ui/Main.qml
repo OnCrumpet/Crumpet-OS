@@ -200,14 +200,15 @@ Window {
     function goToApp(id) {
         const open = windows.windowOf(id)
         if (open) { windows.goTo(open); return }
-        // From the home screen, where it says that the app is on its way. Whatever was starting before has
-        // come up by then, and would only hold this one back.
+        if (apps.starting.id === id) return
+        // From the home screen, where it says that the app is on its way. What was asked for before no
+        // longer holds it back.
         if (windows.atHome) { apps.arrived(); apps.start(id); return }
         comingHome.then = id
         comingHome.restart()
         windows.goHome()
     }
-    Timer { id: comingHome; property string then: ""; interval: 3000; onTriggered: then = "" }
+    Timer { id: comingHome; property string then: ""; interval: 10000; onTriggered: then = "" }
     // Crumpet Help (src/door.h) asks what there is, and to be led there.
     Binding { target: door; property: "pages"; value: window.stage === "grown" ? settings.sections.map(section => section.name) : [] }
     Binding { target: door; property: "apps"; value: window.stage === "grown" ? [...apps.home, ...apps.others].map(app => app.id) : [] }

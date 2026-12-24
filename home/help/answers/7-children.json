@@ -33,7 +33,7 @@
    "say": "The PIN guards the system and the children's profiles. Nobody can look it up, and after some wrong ones you have to wait.",
    "do": [
     "Is your own home screen still open? Then do not restart yet. If there are children's profiles, open each one in {Children} and choose {Remove this profile}. That needs no PIN now, and your files can stay later.",
-    "Turn this device off and on, and pull the plug as soon as you see the home screen or are asked who is watching. Do that three times in a row. The repair screen comes with the next start.",
+    "Turn this device off and on, and pull the plug as soon as you see the home screen or are asked who is watching. Do that three times in a row. The repair screen comes with the next start. If it does not, do it three more times.",
     "If {Forgot the PIN?} is there, choose it, and then {Start the hour}. After that hour the PIN is off, and your files stay.",
     "If it is not there, there are still children's profiles. Then only {Erase everything} ends the PIN, after the same hour. Everything on this device is gone after that."
    ],
@@ -41,7 +41,7 @@
    "rests": {
     "repair/repair": ["$early || ! can_forget || item forgot \"Forgot the PIN?\"", "item erase \"Erase everything\"", "CRUMPET_FORGOT_WAIT:-3600", "item yes \"Start the hour\""],
     "mkosi.extra/usr/lib/crumpet-os/starts": ["[ \"$before\" -lt 3 ] || /usr/lib/crumpet-os/repair start"],
-    "mkosi.extra/usr/lib/crumpet-os/protect": ["wrong ones everybody waits"],
+    "mkosi.extra/usr/lib/crumpet-os/protect": ["wait = min(FIRST_WAIT * 2 ** min(wrong - FREE_TRIES, 10), 3600)"],
     "home/family/family": ["self.who() != \"grown\" and not self.passed()"],
     "home/ui/ChildrenSettings.qml": ["qsTr(\"Remove this profile\")"]
    }

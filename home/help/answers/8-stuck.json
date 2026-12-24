@@ -9,7 +9,7 @@
     "If the repair screen comes, try its choices from the top, one at a time. Your files stay with all of them but {Erase everything}.",
     "If the screen stays black, check the cable, and the HDMI input that the TV shows."
    ],
-   "then": "You can also bring up the repair screen yourself: turn this device on, and pull the plug as soon as you see the home screen. Do that three times in a row, and it comes with the next start. Take a photo of this page, since you cannot read it then.",
+   "then": "You can also bring up the repair screen yourself: turn this device on, and pull the plug as soon as you see the home screen. Do that three times in a row, and it comes with the next start. If it does not, do it three more times. Take a photo of this page, since you cannot read it then.",
    "deeper": [
     "Holding the space bar of a keyboard while it starts shows a menu with both versions."
    ],
