@@ -106,12 +106,12 @@ One line of JSON for each connection, and one line back.
 | `unlock` | `pin`. For three minutes, what needs the PIN is allowed | |
 | `lock` | | |
 | `be` | `who`: a child, `"grown"`, or `null` for nobody yet | For `"grown"`, and for leaving a child if `ask_to_swap` is on |
-| `wish` | `who`, `app`, `on`. Up to twelve for each child, and none while `may_wish` is off | For another child than the one who has the device |
+| `wish` | `who`, `app`, `on`. Twelve are kept for each child, the newest, and none is added while `may_wish` is off | For another child than the one who has the device |
 | `look` | `who`, `picture` | For another child than the one who has the device |
 | `more` | `who`, `minutes`: 0 takes back what was given | Yes |
 | `save` | `child`: without an `id` it is a new one | Yes |
 | `remove` | `who` | Yes |
-| `set` | `ask_first`, `ask_to_swap`, `may_wish`, `days_off` (1 is Monday) | Yes |
+| `set` | `ask_first`, `ask_to_swap`, `may_wish`, `swap_settled`, `days_off` (1 is Monday) | Yes |
 
 A grown-up who has the device needs no PIN for these. Every answer is the whole state: `who`,
 `children` with `left` in seconds (`null` without a limit) and `why` it is over, and `error` with a

@@ -75,7 +75,8 @@ class Family:
         rules = self.read("children.json")
         # Children who cannot be read any more are not the same as none.
         self.lost = rules is None
-        self.rules = {"children": [], "days_off": [6, 7], "ask_first": True, "ask_to_swap": False, "swap_settled": False,
+        # Who asked for the PIN before this question was there has answered it.
+        self.rules = {"children": [], "days_off": [6, 7], "ask_first": True, "ask_to_swap": False, "swap_settled": bool((rules or {}).get("ask_to_swap")),
                       "may_wish": True, "next": 1, **(rules or {})}
         self.state = {"who": None, "boot": None, "day": None, "used": {}, "more": {}, "days": {}, **(self.read("today.json") or {})}
         # Not with the rules: a child writes these.
@@ -387,9 +388,9 @@ class Family:
         if on:
             if not self.rules["may_wish"] or app in child["apps"]:
                 raise ValueError
-            if len(wished) >= WISHES:
-                raise No("Those are enough wishes for now.")
             wished.append(app)
+            # The oldest goes, or wishes that nobody can see would stay in the way: for apps that are gone.
+            del wished[:-WISHES]
         self.keep_wishes(child["id"], wished)
 
     def look(self, child, picture):
@@ -468,7 +469,7 @@ class Family:
             for name in ("ask_first", "ask_to_swap", "may_wish"):
                 if name in request:
                     new[name] = request[name] is True
-            if "ask_to_swap" in new:
+            if "ask_to_swap" in new or request.get("swap_settled") is True:
                 new["swap_settled"] = True  # Whatever they chose, they are not asked again.
             if "days_off" in request:
                 new["days_off"] = sorted(set(d for d in request["days_off"] if type(d) is int and 1 <= d <= 7))

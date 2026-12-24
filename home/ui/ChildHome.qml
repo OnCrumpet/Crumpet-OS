@@ -20,11 +20,13 @@ FocusScope {
     readonly property int columns: Math.max(2, Math.floor((width - 2 * Look.side + 48 * Look.u) / (420 * Look.u)))
 
     function wishable(has) { return apps.forChildren().filter(app => !has.some(one => one.id === app.id)) }
-    function toStart() { part = ""; grid.currentIndex = 0; grid.positionViewAtBeginning(); grid.forceActiveFocus() }
-    function open(what) { grid.stay = what === "faces" ? child.picture : ""; part = what; grid.forceActiveFocus() }
+    function toStart() { part = ""; grid.currentIndex = 0; grid.stay = list[0].id; grid.positionViewAtBeginning(); grid.forceActiveFocus() }
+    property string came: ""           // the app the remote was on before
+    function open(what) { came = grid.stay; grid.stay = what === "faces" ? child.picture : ""; part = what; grid.forceActiveFocus() }
     function leave() {
+        if (!part) return
         const faces = part === "faces"
-        grid.stay = "" // "Another app", from where the wishes were opened
+        grid.stay = faces ? came : "" // "Another app", from where the wishes were opened
         part = ""
         if (faces && face.able) face.forceActiveFocus(); else grid.forceActiveFocus()
     }

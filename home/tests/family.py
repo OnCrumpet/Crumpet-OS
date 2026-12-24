@@ -140,8 +140,9 @@ class FamilyTest(unittest.TestCase):
             self.no(do="wish", who=lily, app=app, on=True)
         for i in range(family.WISHES):
             self.ok(do="wish", who=lily, app=f"app{i}", on=True)
-        self.no(do="wish", who=lily, app="one more", on=True)
-        self.ok(do="wish", who=lily, app="app0", on=False)
+        # Not a refusal: the oldest may be of an app that is gone, which nobody can see.
+        self.ok(do="wish", who=lily, app="one more", on=True)
+        self.assertEqual(self.left(lily)["wishes"], [*(f"app{i}" for i in range(1, family.WISHES)), "one more"])
         self.grown()
         self.ok(do="set", may_wish=False)
         self.ok(do="be", who=lily)
@@ -178,6 +179,12 @@ class FamilyTest(unittest.TestCase):
             now = self.ok(do="status")
             self.assertEqual((now["who"], now["lost"], self.left(lily)["wishes"]), (lily, False, []))
         self.ok(do="wish", who=lily, app="kart", on=True)
+        # What a grown-up decided counts, whatever becomes of the wishes.
+        self.grown()
+        with mock.patch.object(self.f, "keep_wishes", side_effect=OSError):
+            self.ok(do="save", child={**self.left(lily), "apps": ["kart"]})
+            self.assertEqual(self.left(lily)["apps"], ["kart"])
+            self.assertEqual(self.ok(do="remove", who=lily)["children"], [])
 
     def test_a_child_chooses_their_own_picture(self):
         lily, noah = self.add(), self.add("Noah", picture="penguin")
@@ -186,6 +193,9 @@ class FamilyTest(unittest.TestCase):
         self.no(do="look", who=lily, picture="penguin")
         self.no(do="look", who=lily, picture="../owl")
         self.no(do="look", who=noah, picture="cat")
+        self.ok(do="unlock", pin="2580")
+        self.ok(do="look", who=noah, picture="cat")
+        self.ok(do="look", who=noah, picture="penguin")
         self.plug()
         self.assertEqual([self.left(who)["picture"] for who in (lily, noah)], ["owl", "penguin"])
         self.assertEqual((self.left(lily)["apps"], self.left(lily)["limits"]["school"]["minutes"]), (["org.gcompris.GCompris"], 60))
@@ -199,6 +209,25 @@ class FamilyTest(unittest.TestCase):
         self.plug()
         now = self.ok(do="status")
         self.assertEqual((now["swap_settled"], now["ask_to_swap"]), (True, False))
+
+    def test_leaving_that_question_changes_nothing(self):
+        self.add()
+        now = self.ok(do="set", swap_settled=True)
+        self.assertEqual((now["swap_settled"], now["ask_to_swap"]), (True, False))
+
+    def test_who_chose_before_there_was_a_question_is_not_asked(self):
+        self.add()
+        for chosen in (True, False):
+            self.grown()
+            self.ok(do="set", ask_to_swap=chosen)
+            with open(f"{family.HERE}/children.json") as f:
+                older = json.load(f)
+            del older["swap_settled"], older["may_wish"]
+            with open(f"{family.HERE}/children.json", "w") as f:
+                json.dump(older, f)
+            self.plug()
+            now = self.ok(do="status")
+            self.assertEqual((now["ask_to_swap"], now["swap_settled"]), (chosen, chosen))
 
     def test_a_pin_does_not_last(self):
         lily = self.add()

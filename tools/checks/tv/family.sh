@@ -48,6 +48,8 @@ wished() { ask '{"do": "status"}' | python3 -c 'import json, sys; c = json.load(
 check "the child wishes for an app" granted "{\"do\": \"wish\", \"who\": \"$lily\", \"app\": \"$weather\", \"on\": true}"
 check "which is kept, and is not among their apps" wished $weather $photos
 check "the child chooses another picture" granted "{\"do\": \"look\", \"who\": \"$lily\", \"picture\": \"fox\"}"
+is_fox() { ask '{"do": "status"}' | grep -q '"picture": "fox"'; }
+check "and has it from then on" is_fox
 check "the child cannot give the device back" says "This needs the PIN" '{"do": "be", "who": "grown"}'
 check "nor with a wrong PIN" says "That is not the PIN" '{"do": "unlock", "pin": "1111"}'
 check "a grown-up's PIN is taken" granted '{"do": "unlock", "pin": "2580"}'

@@ -28,8 +28,10 @@ FocusScope {
     Words {
         id: closes
         readonly property var child: page.children.find(c => c.id === page.before)
-        anchors { horizontalCenter: parent.horizontalCenter; top: question.bottom; topMargin: 10 * Look.u }
-        width: Math.min(implicitWidth, page.width - 2 * Look.side)
+        anchors.horizontalCenter: parent.horizontalCenter
+        // Two rows of children leave room only beside the button.
+        y: bottom.visible ? page.height - 100 * Look.u : question.y + question.height + 10 * Look.u
+        width: Math.min(implicitWidth, page.width - 2 * Look.side - (bottom.visible ? 400 * Look.u : 0))
         text: !windows.open.length ? "" : page.before === "grown" ? qsTr("What is open now closes when a child goes on.")
             : child && page.children.length > 1 ? qsTr("What %1 had open closes when another child goes on.").arg(child.name) : ""
         color: Look.dim

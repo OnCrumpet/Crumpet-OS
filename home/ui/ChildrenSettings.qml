@@ -37,7 +37,7 @@ QtObject {
     /// Once, when it begins to matter.
     function askToSwap() {
         const set = on => () => family.ask({ do: "set", ask_to_swap: on }, say)
-        page.ask({ title: qsTr("Ask for the PIN when children change places?"), text: qsTr("Otherwise one child could use the time of another."), no: set(false),
+        page.ask({ title: qsTr("Ask for the PIN when children change places?"), text: qsTr("Otherwise one child could use the time of another."), no: () => family.ask({ do: "set", swap_settled: true }, say),
             choices: [{ label: qsTr("Ask for the PIN"), sign: "lock", run: set(true) }, { label: qsTr("Let them change freely"), sign: "people", run: set(false) }] })
     }
     function open(child, what) { who = child; part = what || ""; moved() }

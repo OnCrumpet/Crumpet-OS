@@ -31,6 +31,7 @@ FocusScope {
     }
     function leave() { const then = no; hide(); if (then) then() }
     function hide() {
+        no = null
         if (!opacity) return
         opacity = 0
         lines.focus = false
