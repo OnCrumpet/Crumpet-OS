@@ -3,6 +3,8 @@ import "../ui"
 
 Window {
     id: window
+    LayoutMirroring.enabled: place.rightToLeft
+    LayoutMirroring.childrenInherit: true
     title: "Crumpet Home"
     // Not "full screen": KWin puts such a window over an open app when anything else of the same
     // program is touched. The bar and the strip draw what is behind them, so it looks whole.

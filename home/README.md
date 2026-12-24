@@ -95,6 +95,16 @@ remote. An app under it goes on playing and does not hear the keys. Back leaves 
 is, and so does two minutes without a key. polkit decides what needs the PIN and checks it. This
 program only asks, in place of Plasma's window for passwords, which a remote cannot use.
 
+### Children
+
+![A child's home screen](pictures/child.jpg)
+
+Settings > Children gives each child a home screen of their own: large pictures, only the apps you
+chose, and as much time as you allow, with other limits on days off. When the time is over, the
+app stays open behind the page that says so, and a grown-up can give more with the PIN. It needs
+the PIN of the system, no account and no network. [docs/FAMILY.md](../docs/FAMILY.md) has how it
+works and what it cannot do.
+
 ## Making it yours
 
 How it looks and what a key does is in `ui/`, in plain files that the device reads when it
@@ -112,14 +122,16 @@ ordinary program beside it, so an app that crashes does not take it along.
 |---|---|
 | `src/` | What knows the device: apps, windows, keys, controllers, sound, network, the TV, Bluetooth. `decide.cpp` has what can be decided without any of them, and the tests |
 | `ui/` | What is on the screen |
+| `photos/` | [Crumpet Photos](photos/README.md): photos and home videos, a program of its own |
 | `words/` | The texts in other languages |
 | `session/` | What the TV signs in to, and choosing between this and Bigscreen |
+| `family/` | The service of the system that keeps the children's profiles and counts their time |
 
 It is written for Crumpet OS and holds no code from Plasma. The libraries it uses are Qt and KDE
 Frameworks, under the LGPL.
 
 If it stops by itself it is started again, the second time without the person's own files. After
-four times in a short while, Bigscreen comes back.
+four times in a short while, Bigscreen comes back, but not while a child has the device.
 
 Two things in KWin decided how it is built:
 
@@ -131,7 +143,8 @@ Two things in KWin decided how it is built:
 
 ## Trying a change
 
-On Arch, with the packages under `BuildPackages` and `Packages` in `mkosi.profiles/tv/mkosi.conf`:
+On Arch, with the packages under `BuildPackages` and `Packages` in `mkosi.profiles/tv/mkosi.conf`
+and `mkosi.conf.d/apps.conf` beside it:
 
 ```sh
 cmake -B build -G Ninja && cmake --build build && ctest --test-dir build
@@ -146,15 +159,13 @@ KWin only tells an installed program about other windows, so "Open now" stays em
 - Tried in virtual machines only: no real TV, remote, controller or graphics card. CEC and
   Bluetooth were tried with a simulated TV and simulated devices. The USB adapter was not tried.
 - A keyboard that wants a code typed on it gets half a minute, which is Bluetooth's own limit.
-- The PIN page needs `crumpet-os-protect`, which is not in the image yet. It was tried with a draft of
-  it. The whole question has to be answered within systemd's own limit, 25 seconds, unless that is
-  raised with it.
 - The names on controllers come from Linux's own drivers and were tried with simulated ones.
 - While an app is being installed, the home screen does not show it yet.
 - A sound output that sleeps can swallow the first small sound.
 - Whoever watches the TV sees which digits are chosen with the arrows.
-- Only in English.
 - The screen goes dark when nobody is there, but is not switched off.
 - No search, and nothing from inside apps on the home screen.
-- No parental lock, and only one person per device.
+- Children's profiles were tried in a session without a graphics card, with a remote's keys. What they
+  do not do is in [docs/FAMILY.md](../docs/FAMILY.md).
+- Grown-ups all share one home screen.
 - Text fields in apps other than Crumpet's get no on-screen keyboard.

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Phone as remote
+Comment=Steer and type with a phone, and send photos and files from it
+Exec=/usr/bin/crumpet-remote
+Icon=io.github.oncrumpet.remote
+Categories=Utility;
+Keywords=phone;remote;keyboard;mouse;photos;files;
+# KWin up to 6.7 lets only programs that say so here press keys. From 6.8 on it asks only whether a
+# program runs in a sandbox.
+X-KDE-Wayland-Interfaces=org_kde_kwin_fake_input

@@ -11,7 +11,6 @@ ListView {
     property var list: []
     property real lineHeight: 84 * Look.u
     signal back
-    model: list
     spacing: 8 * Look.u
     clip: true
     highlightMoveDuration: Look.smooth
@@ -19,6 +18,8 @@ ListView {
     highlightRangeMode: ListView.ApplyRange
     preferredHighlightBegin: height * 0.2
     preferredHighlightEnd: height * 0.8
+    // step() moves it. The list's own way would also stop on a title above the first line.
+    keyNavigationEnabled: false
     property int stay: 0
     property string stayLabel: ""
     onStayChanged: stayLabel = list[stay] ? list[stay].label : ""
@@ -45,12 +46,20 @@ ListView {
         return false
     }
     // The list is made anew whenever something in it changes. The remote stays on the same line,
-    // also when that line has moved, or in the same place when the line is gone.
-    onModelChanged: {
+    // also when that line has moved, or in the same place when the line is gone. A new model
+    // starts at its top, so the line is put back where the person was looking.
+    onListChanged: {
+        const seat = currentItem ? currentItem.y - contentY : -1
+        model = list
         const same = list[stay] && list[stay].label === stayLabel ? stay : list.findIndex(line => line.label === stayLabel && stops(line))
         currentIndex = Math.max(0, Math.min(same < 0 ? stay : same, list.length - 1))
         stay = currentIndex
         if (list.length && !stops(list[currentIndex])) toFirst()
+        else if (seat >= 0 && list.length) {
+            forceLayout()
+            positionViewAtIndex(currentIndex, ListView.Beginning)
+            if (currentItem) contentY = Math.max(originY, Math.min(originY + Math.max(0, contentHeight - height), currentItem.y - seat))
+        }
     }
     Press { id: press }
     Keys.onPressed: event => {

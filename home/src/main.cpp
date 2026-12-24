@@ -6,6 +6,7 @@
 #include "bluetooth.h"
 #include "clicks.h"
 #include "device.h"
+#include "family.h"
 #include "keys.h"
 #include "network.h"
 #include "notices.h"
@@ -53,7 +54,7 @@ int main(int argc, char **argv)
     Device device;
     // What the first setup asked for can be changed in the settings.
     const QString share = QFileInfo(QStringLiteral(UI_DIR)).path();
-    Setup place(share + u"/setup"_s, share + u"/words"_s);
+    Setup place(share + u"/setup"_s, {share + u"/words"_s});
     place.readDevice();
     QLocale::setDefault(place.locale());
     device.speakAgain();
@@ -90,6 +91,17 @@ int main(int argc, char **argv)
     Playing playing;
     Batteries batteries;
     Clicks clicks;
+    Family family;
+    // Held here and not in the interface, which people may have changed.
+    const auto hold = [&] {
+        const QVariantMap child = family.child().toMap();
+        const bool grown = family.who() == "grown"_L1;
+        apps.hold(!grown, child.value(u"apps"_s).toStringList());
+        // While nobody has said who they are, what the grown-ups left open stays open, covered.
+        windows.hold(!child.isEmpty(), child.value(u"apps"_s).toStringList());
+    };
+    QObject::connect(&family, &Family::changed, &apps, hold);
+    hold();
     QObject::connect(&pads, &Pads::homeButton, &keys, &Keys::homeButton);
     QObject::connect(&pads, &Pads::homeButtonGone, &keys, &Keys::homeButtonGone);
     QObject::connect(&keys, &Keys::pressed, &pads, &Pads::send);
@@ -123,6 +135,7 @@ int main(int argc, char **argv)
         context->setContextProperty(u"bluetooth"_s, &bluetooth);
         context->setContextProperty(u"tv"_s, &tv);
         context->setContextProperty(u"device"_s, &device);
+        context->setContextProperty(u"family"_s, &family);
         context->setContextProperty(u"notices"_s, &notices);
         context->setContextProperty(u"pads"_s, &pads);
         context->setContextProperty(u"playing"_s, &playing);

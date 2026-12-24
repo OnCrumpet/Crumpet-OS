@@ -1,0 +1,26 @@
+// Portuguese, with ç. See en.keys for how to read and change this file.
+
+name Português
+short PT
+
+[letters]
+q w e r t y u i o p
+a s d f g h j k l ç
+shift*1.5 z x c v b n m delete*1.5
+page:signs:?123*1.5 hide , globe space*3 . enter*1.5
+
+[more]
+q 1
+w 2
+e é ê 3 è ë €
+r 4
+t 5
+y 6
+u ú 7 ü ù û
+i í 8 ì î ï
+o ó õ ô 9 ò ö º
+p 0
+a ã á â à ä ª
+n ñ
+. ? ! … ' " : ;
+, ; : - « »

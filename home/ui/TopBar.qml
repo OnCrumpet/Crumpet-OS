@@ -16,6 +16,7 @@ FocusScope {
     readonly property var buttons: [
         ...(device.update === "restart" ? [{ what: "update", sign: "update", label: qsTr("Update ready") }]
           : device.update === "installing" ? [{ what: "update", sign: "update", label: device.updateDone + "%" }] : []),
+        ...(family.children.length ? [{ what: "who", sign: "people", label: "", say: qsTr("Who is watching") }] : []),
         { what: "network", label: "", say: qsTr("Network"),
           sign: network.kind === "cable" ? "cable" : network.kind === "none" ? "offline" : network.strength > 66 ? "wifi-3" : network.strength > 33 ? "wifi-2" : "wifi-1" },
         { what: "sound", sign: sound.muted || !sound.works ? "silent" : "sound", label: "", say: qsTr("Sound") },

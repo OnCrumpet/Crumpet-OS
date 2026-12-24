@@ -68,5 +68,19 @@
  "The device refused, the code was wrong, or it took longer than half a minute.": "رفض الجهاز، أو كان الرمز خاطئًا، أو استغرق الأمر أكثر من نصف دقيقة.",
  "It did not answer. Is it still ready to pair, and near?": "لم يستجب. هل ما زال جاهزًا للاقتران وقريبًا؟",
  "It did not answer. Is it on, and near?": "لم يستجب. هل هو قيد التشغيل وقريب؟",
- "The device": "الجهاز"
+ "The device": "الجهاز",
+ "Can you read this well?": "هل تقرأ هذا بسهولة؟",
+ "Choose a larger size if not. This page changes at once.": "إن لم يكن كذلك، فاختر حجمًا أكبر. تتغيّر هذه الصفحة فورًا.",
+ "Normal": "عادي",
+ "Large": "كبير",
+ "Larger": "أكبر",
+ "Largest": "الأكبر",
+ "Press Home": "اضغط على زر الرئيسية",
+ "It brings you back to the home screen from everywhere.": "يعيدك إلى الشاشة الرئيسية من أي مكان.",
+ "For sound, networks and turning off, also while something plays.": "للصوت والشبكات وإيقاف التشغيل، حتى أثناء تشغيل شيء ما.",
+ "Hold OK on an app": "اضغط مطوّلًا على زر OK فوق تطبيق",
+ "For more that you can do with it.": "لمزيد مما يمكنك فعله به.",
+ "High contrast": "تباين عالٍ",
+ "White on black, with a line around what can be chosen.": "أبيض على أسود، مع إطار حول كل ما يمكن اختياره.",
+ "Hold Home": "الرئيسية مطوّلًا"
 }

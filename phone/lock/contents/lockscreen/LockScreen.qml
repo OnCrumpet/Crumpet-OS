@@ -72,12 +72,16 @@ Item {
             spacing: 8 * Look.u
             Words {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: clock.now.toLocaleTimeString(Qt.locale(), Locale.ShortFormat).replace(/\s*[AaPp]\.?\s?[Mm]\.?$/, "")
+                // "09 h 25" in Canada's French is as wide as the screen otherwise.
+                width: parent.width - 56 * Look.u
+                horizontalAlignment: Text.AlignHCenter
+                fontSizeMode: Text.HorizontalFit
+                text: Say.time(clock.now)
                 font { pixelSize: 92 * Look.u; weight: Font.Light }
             }
             Words {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: clock.now.toLocaleDateString(Qt.locale(), qsTr("dddd, d MMMM"))
+                text: Say.date(clock.now)
                 font { pixelSize: 19 * Look.u; weight: Font.Medium }
             }
             Loader { anchors.horizontalCenter: parent.horizontalCenter; source: "Battery.qml" }
@@ -105,7 +109,7 @@ Item {
                     NumberAnimation { target: hint; property: "y"; to: 0; duration: 420; easing.type: Easing.OutBounce }
                 }
             }
-            Words { text: qsTr("Swipe up to unlock"); color: Look.dim; font.pixelSize: 15 * Look.u }
+            Words { text: Say.it("Swipe up to unlock"); color: Look.dim; font.pixelSize: 15 * Look.u }
         }
         Pad {
             id: pad

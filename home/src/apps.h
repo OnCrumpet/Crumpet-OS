@@ -12,6 +12,8 @@ class Apps : public QObject
     Q_PROPERTY(QVariantList home MEMBER m_home NOTIFY changed)
     Q_PROPERTY(QVariantList others MEMBER m_others NOTIFY changed)
     Q_PROPERTY(QVariantList tools MEMBER m_tools NOTIFY changed)
+    /// What a child may open, while one is there. The other lists are empty then.
+    Q_PROPERTY(QVariantList allowed MEMBER m_allowed NOTIFY changed)
     /// The app being started, until it has a window.
     Q_PROPERTY(QVariantMap starting READ starting NOTIFY startingChanged)
 public:
@@ -22,6 +24,10 @@ public:
     QString entryFor(const QString &windowName) const;
     /// The app that was starting is there, or there is no use in waiting for it.
     Q_INVOKABLE void arrived();
+    /// Only `ids` can be started from now on, or everything again.
+    void hold(bool on, const QStringList &ids);
+    /// Every app that a child could be given: not Crumpet Market, which adds others, nor what lets phones in.
+    Q_INVOKABLE QVariantList forChildren() const;
     /// It is about to be there. The page that says so stays under it for a moment, since a slow
     /// device shows a window long before the app has drawn anything in it.
     void arrives(int milliseconds);
@@ -53,12 +59,13 @@ private:
     void begin(const QString &id, const QList<QUrl> &urls = {});
     void run(const KService::Ptr &service, const QList<QUrl> &urls = {});
     QSettings m_settings;
-    QVariantList m_home, m_others, m_tools;
+    QVariantList m_home, m_others, m_tools, m_allowed;
     QVariantMap m_starting;
+    QStringList m_ids, m_row, m_removed, m_may, m_offered;
+    bool m_held = false;
     bool runs() const;
     qint64 m_process = 0; // of the app that is starting
     bool m_otherLanguage = false;
-    QStringList m_ids, m_row, m_removed;
     QHash<QString, QString> m_classes;
     QTimer m_waited, m_arrives, m_ends, m_lookAgain, m_added;
     QSet<QString> m_iconless; // those whose icon was not there at first

@@ -26,7 +26,7 @@ private Q_SLOTS:
     void look() { m_soon.start(); }
 
 private:
-    struct Player { QVariantMap says; QString app; qint64 last = 0; };
+    struct Player { QVariantMap says; QString app, id; qint64 last = 0; };
     void ask(const QString &name);
     void settle();
     void say(const QString &what);

@@ -61,6 +61,7 @@ void Playing::ask(const QString &name)
     if (!m_players.contains(name))
         get(u"org.mpris.MediaPlayer2"_s, [this, name](const QVariantMap &says) {
             m_players[name].app = says.value(u"Identity"_s).toString();
+            m_players[name].id = says.value(u"DesktopEntry"_s).toString();
             settle();
         });
     get(player, [this, name](const QVariantMap &says) {
@@ -93,6 +94,7 @@ void Playing::settle()
         now = {{u"title"_s, about.value(u"xesam:title"_s).toString().simplified()},
                {u"by"_s, about.value(u"xesam:artist"_s).toStringList().join(u", "_s).simplified()},
                {u"app"_s, one.app},
+               {u"id"_s, one.id},
                {u"plays"_s, status(one) == "Playing"_L1},
                {u"next"_s, one.says.value(u"CanGoNext"_s).toBool()},
                {u"previous"_s, one.says.value(u"CanGoPrevious"_s).toBool()}};

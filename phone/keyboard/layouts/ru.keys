@@ -1,0 +1,26 @@
+// Russian, ЙЦУКЕН. See en.keys for how to read and change this file.
+
+name Русский
+short RU
+
+[letters]
+й ц у к е н г ш щ з х
+ф ы в а п р о л д ж э
+shift я ч с м и т ь б ю delete
+page:signs:?123*1.5 hide , globe space*3 . enter*1.5
+
+[more]
+й 1
+ц 2
+у 3
+к 4
+е ё 5
+н 6
+г 7
+ш 8
+щ 9
+з 0
+х ъ
+ь ъ
+. ? ! … ' " : ;
+, ; : - « » —

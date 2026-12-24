@@ -31,8 +31,8 @@ struct Pads::Pad {
     }
 };
 
-Pads::Pads(QObject *parent)
-    : QObject(parent)
+Pads::Pads(bool takes, QObject *parent)
+    : QObject(parent), m_takes(takes)
 {
     // One that is plugged in shows up as a file, and becomes readable a moment later.
     auto *watch = new QFileSystemWatcher({u"/dev/input"_s}, this);
@@ -169,7 +169,7 @@ void Pads::settleAll()
 void Pads::settleWhose(Pad *pad)
 {
     const bool ours = m_menu || QGuiApplication::focusWindow();
-    if (pad->ours == ours)
+    if (!m_takes || pad->ours == ours)
         return;
     unsigned char down[KEY_MAX / 8 + 1] = {};
     ioctl(pad->file, EVIOCGKEY(sizeof down), down);

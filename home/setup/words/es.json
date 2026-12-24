@@ -68,5 +68,19 @@
  "The device refused, the code was wrong, or it took longer than half a minute.": "El dispositivo lo rechazó, el código era incorrecto o tardó más de medio minuto.",
  "It did not answer. Is it still ready to pair, and near?": "No respondió. ¿Sigue listo para emparejarse y está cerca?",
  "It did not answer. Is it on, and near?": "No respondió. ¿Está encendido y cerca?",
- "The device": "El dispositivo"
+ "The device": "El dispositivo",
+ "Can you read this well?": "¿Puedes leer esto bien?",
+ "Choose a larger size if not. This page changes at once.": "Si no, elige un tamaño mayor. Esta página cambia al instante.",
+ "Normal": "Normal",
+ "Large": "Grande",
+ "Larger": "Más grande",
+ "Largest": "El más grande",
+ "Press Home": "Pulsa Inicio",
+ "It brings you back to the home screen from everywhere.": "Te lleva de vuelta a la pantalla de inicio desde cualquier lugar.",
+ "For sound, networks and turning off, also while something plays.": "Para el sonido, las redes y el apagado, también mientras se reproduce algo.",
+ "Hold OK on an app": "Mantén pulsado OK en una aplicación",
+ "For more that you can do with it.": "Para ver qué más puedes hacer con ella.",
+ "High contrast": "Contraste alto",
+ "White on black, with a line around what can be chosen.": "Blanco sobre negro, con un borde alrededor de lo que se puede elegir.",
+ "Hold Home": "Mantener Inicio"
 }
