@@ -37,7 +37,7 @@ while read -r at; do
   else truncate -s $((at * 4096)) "$WORK/seen"; fi
 done < "$WORK/bad"
 "$dd" "${@/#if=*/if=$WORK/seen}"; exit 1'
-stub mountpoint <<< $'#!/bin/bash\nexit 1'
+stub mountpoint <<< $'#!/bin/bash\n[ -e "$WORK/mounted" ]'
 stub findmnt <<< $'#!/bin/bash\necho "$WORK/disk1"'
 stub lsblk <<< $'#!/bin/bash\necho disk'
 sed "s,/dev/mapper,$work/mapper,g; s,/run/crumpet-os,$work/run,g; s,/proc/cpuinfo,$work/cpuinfo,g; s,/sys/class/block,$work/sys,
@@ -69,7 +69,9 @@ done
 start; data open; is "a finished one is only opened" "$? $(did luksFormat) $(did mkfs) $(did "cryptsetup open")" "0 0 0 1"
 start; echo "cryptsetup open" > "$work/fails"; data open; is "a damaged one is never made again" "$? $(did luksFormat) $(did mkfs) $(label)" "1 0 0 crumpet-data"
 start; printf '%s\n' "--key-file - $work" "--key-slot 0" > "$work/fails"; data open; is "it goes on to the second copy of the key" "$? $(did "--header")" "0 0"
-disk crumpet-new; touch "$work/mapper/crumpet-data"; data open; is "one that was stopped half made is closed and made again" "$? $(did "cryptsetup close") $(did luksFormat) $(label)" "0 1 1 crumpet-data"
+start; touch "$work/mapper/crumpet-data"; data open; is "one that is open already is left as it is" "$? $(did cryptsetup)" "0 0"
+disk crumpet-new; touch "$work/mapper/crumpet-data" "$work/mounted"; data open; rm "$work/mounted"
+is "one that was stopped half made is closed and made again" "$? $(grep -oE "umount|cryptsetup (close|luksFormat)" "$work/did" | head -3 | paste -sd,) $(label)" "0 umount,cryptsetup close,cryptsetup luksFormat crumpet-data"
 
 touch "$work/real"; disk crumpet-new; data open; is "the real cryptsetup makes one" "$? $("$crypt" luksDump "$work/disk2" | grep -c ': luks2$')" "0 2"
 is "  whose disk may know what is empty, also later" "$(did "open --allow-discards --persistent")" 1

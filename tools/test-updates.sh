@@ -132,7 +132,7 @@ restarted() { # BOOT TRIES: waits until the device runs, and not as BOOT any mor
   bad "it did not restart${1:+ in time}"; exit 1 # What comes after it could pass without that.
 }
 # Nobody is left to answer here either. sh() would wait for that until long after the next start.
-restart() { local before; before=$(boot); timeout 5 "$top/tools/vm.py" sh "systemctl reboot" 2>/dev/null; restarted "$before" 200; }
+restart() { local before; before=$(boot); timeout 10 "$top/tools/vm.py" sh "systemctl reboot" 2>/dev/null; restarted "$before" 200; }
 installed() { [ "$(install)" = success ] && ok "version $1 installed" || bad "version $1 did not install"; is waiting "$1"; }
 
 t_update() {
