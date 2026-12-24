@@ -1,0 +1,6 @@
+[Unit]
+Description=Crumpet's phone interface is running
+BindsTo=graphical-session.target
+After=graphical-session.target
+# Not Plasma's polkit agent, as on the TV: crumpet-phone asks for the PIN itself, and only one can.
+Wants=graphical-session-pre.target

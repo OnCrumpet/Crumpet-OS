@@ -65,6 +65,8 @@ if [ "$edition" = phone ]; then
   locked() { bus call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver GetActive | tee /dev/stderr | grep -q "$1"; }
   as_user --wait crumpet-phone-switch crumpet
   check "Crumpet's own phone interface starts" wait_for 90 own_phone
+  asks() { journalctl -b --no-pager -o cat _COMM=polkitd | tee /dev/stderr | grep -q "Registered Authentication Agent.*crumpet-phone"; }
+  check "it is what asks for a PIN" wait_for 30 asks
   check "it starts locked" wait_for 30 locked true
   sleep 10
   echo "CHECK shot own-lock"; sleep 8

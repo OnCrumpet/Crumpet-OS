@@ -2,8 +2,8 @@
 # Runs inside KWin for as long as someone is signed in. When it ends, the session ends, and the
 # device signs in again.
 dbus-update-activation-environment --systemd --all
-systemctl --user start crumpet-home.target
-trap 'systemctl --user stop crumpet-home.target' EXIT
+systemctl --user start crumpet-phone.target
+trap 'systemctl --user stop crumpet-phone.target' EXIT
 
 # A home screen that keeps stopping must not leave a black phone. First the person's own changes to
 # it are left out, then Plasma Mobile comes back.

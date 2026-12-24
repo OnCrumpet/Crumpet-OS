@@ -48,7 +48,7 @@ install(FILES session/crumpet-home/apps.conf DESTINATION ${CMAKE_INSTALL_DATADIR
 install(FILES session/crumpet-phone.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/wayland-sessions)
 install(FILES session/io.github.oncrumpet.phone.desktop session/io.github.oncrumpet.phone.try.desktop
     DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
-install(FILES ${shared}/session/crumpet-home.target DESTINATION lib/systemd/user)
+install(FILES session/crumpet-phone.target DESTINATION lib/systemd/user)
 install(FILES ${shared}/session/home.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
     RENAME io.github.oncrumpet.phone.svg)
 
