@@ -151,8 +151,13 @@ private Q_SLOTS:
         const bool unsaved = again.isUnsaved();
         syncFile = ::fsync;
         QVERIFY(!added && unsaved);
-        again.forget(two.id);
+        again.saw(two.id);
         QVERIFY(!again.isUnsaved());
+        syncFile = [](int) { return -1; };
+        again.forget(two.id);
+        const bool last = again.isUnsaved();
+        syncFile = ::fsync;
+        QVERIFY(last);
         QVERIFY(!QFile::exists(file));
     }
     void aForgottenPhoneStaysOutWhenNothingCanBeWritten()

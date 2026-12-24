@@ -49,6 +49,8 @@ Visit::Visit(QWebSocket *socket, const QString &code, const QString &agent, cons
         m_alive = false;
         m_socket->ping();
     });
+    m_pulse.setParent(this);
+    m_pulse.setObjectName("pulse");
     m_pulse.start(15000);
 
     // While a button is held, the phone says so all the time. If the network drops out just then,
@@ -81,13 +83,6 @@ void Visit::end(const QString &why)
     m_socket->close(QWebSocketProtocol::CloseCodePolicyViolated, why);
     // One that does not answer would otherwise stay.
     QTimer::singleShot(2000, m_socket, [this] { m_socket->abort(); });
-}
-
-void Visit::giveUp()
-{
-    // Not at once: two pages of one phone may both be sending.
-    if (m_waits.isActive() && m_waits.interval() - m_waits.remainingTime() >= 3000)
-        end(u"silent"_s);
 }
 
 void Visit::codeGone()
@@ -138,14 +133,17 @@ void Visit::sealed(const QByteArray &bytes)
 
 void Visit::welcome(const QByteArray &first)
 {
-    QJsonObject answer{{u"t"_s, u"in"_s}, {u"tv"_s, QSysInfo::machineHostName()}, {u"part"_s, partSize}, {u"steers"_s, m_hands->able()}};
+    QJsonObject answer{{u"t"_s, u"in"_s}, {u"tv"_s, QSysInfo::machineHostName()}, {u"visit"_s, m_id}, {u"part"_s, partSize}, {u"steers"_s, m_hands->able()}};
+    const QJsonObject said = QJsonDocument::fromJson(first).object();
+    const QString before = said[u"before"].toString();
     if (m_asked == "code"_L1) {
         // It may have been paired before. Then this takes the place of that.
-        const Phone phone = m_phones->add(decide::phoneKind(m_agent), QJsonDocument::fromJson(first).object()[u"was"].toString());
+        const Phone phone = m_phones->add(decide::phoneKind(m_agent), said[u"was"].toString());
         if (phone.id.isEmpty())
             return end(u"full"_s);
         m_phone = phone.id;
         m_name = phone.name;
+        Q_EMIT replaces(before);
         answer[u"id"_s] = phone.id;
         answer[u"key"_s] = QString::fromLatin1(phone.key.toBase64());
         answer[u"name"_s] = phone.name;
@@ -160,6 +158,7 @@ void Visit::welcome(const QByteArray &first)
         return end(u"unknown"_s);
     m_phone = m_asked;
     m_name = phone->name;
+    Q_EMIT replaces(before);
     answer[u"name"_s] = phone->name;
     m_patience.stop();
     say(answer);
@@ -280,7 +279,6 @@ void Visit::take(const QByteArray &plain)
     } else if (what == "file"_L1) {
         ++m_turn;
         m_waits.stop();
-        Q_EMIT sends();
         const double size = said[u"size"].toDouble(-1);
         if (const QString why = m_arrivals.begin(said[u"name"].toString(), size >= 0 && size < 1e15 ? qint64(size) : -1); !why.isEmpty())
             return refuse(why);

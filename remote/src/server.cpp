@@ -256,11 +256,11 @@ void Server::visited()
             renew(); // Each code lets in one phone.
             Q_EMIT paired(name);
         });
-        connect(visit, &Visit::sends, this, [this, visit] {
-            // The same phone after its network was gone: what it began before only takes up room.
+        connect(visit, &Visit::replaces, this, [this, visit](const QString &id) {
+            // The TV may not have noticed yet, and half a file there takes up room.
             for (Visit *old : QList(m_visits))
-                if (old != visit && old->phone() == visit->phone())
-                    old->giveUp();
+                if (old != visit && old->id() == id && old->phone() == visit->phone())
+                    old->end(u"silent"_s);
         });
         connect(visit, &Visit::brought, this, &Server::brought);
         connect(visit, &Visit::show, this, &Server::show);

@@ -56,6 +56,7 @@
   // ---- Talking to the TV
 
   let socket = null, seal = null, isIn = false, waits = 500, retry = 0;
+  let before = ''; // what the TV called the last connection of this page: it may not know yet that it is gone
 
   class Seal {
     constructor(secret, mine, theirs) {
@@ -113,7 +114,7 @@
         if (seal && seal.of === here) return here.close();
         seal = new Seal(secret, pair, from64(JSON.parse(data).key));
         seal.of = here;
-        here.send(seal.close(utf8.encode(JSON.stringify({ t: 'hello', was: own ? own.id : '' }))));
+        here.send(seal.close(utf8.encode(JSON.stringify({ t: 'hello', was: own ? own.id : '', before }))));
         return;
       }
       const plain = seal && seal.of === here && seal.open(new Uint8Array(data));
@@ -123,6 +124,7 @@
       if (said.t !== 'in') return hear(said);
       clearTimeout(slow);
       isIn = true;
+      before = said.visit;
       waits = 500;
       if (byCode) {
         byCode = false;
@@ -340,7 +342,7 @@
   // ---- Sending files, one after the other, in parts. The TV says when it has written one down.
 
   const sending = {
-    part: 262144, list: [], now: null, any: false,
+    part: 65536, list: [], now: null, any: false,
     add(files) {
       for (const file of files) {
         const line = document.createElement('li');
@@ -368,7 +370,7 @@
       const now = this.now;
       if (now.reading) return;
       now.reading = true;
-      while (this.now === now && now.sent < now.file.size && now.sent - now.got < 4 * this.part) {
+      while (this.now === now && now.sent < now.file.size && now.sent - now.got < 1 << 20) {
         const at = now.sent;
         let bytes;
         try {
@@ -399,7 +401,7 @@
       this.next();
     },
     hear(said) {
-      if (!this.now || this.now.waits) return;
+      if (!this.now) return;
       if (said.t === 'ready') { this.now.got = 0; this.now.line.querySelector('span').textContent = '0%'; this.more(); }
       if (said.t === 'got') {
         this.now.got = said.size;
@@ -409,21 +411,14 @@
         this.more();
       }
       if (said.t === 'saved') { this.any = true; this.finish(w('On the TV'), false, said.show); }
-      if (said.t === 'refused') {
-        // Back within a moment, its own first try can still take up the room.
-        if (said.why !== 'There is not enough room on the TV.' || this.now.again) return this.finish(w(said.why), true);
-        this.list.unshift({ file: this.now.file, line: this.now.line, again: true });
-        this.now.line.querySelector('span').textContent = w('Waiting');
-        this.now = { line: this.now.line, waits: true };
-        setTimeout(() => { if (this.now && this.now.waits) { this.now = null; this.next(); } }, 4000);
-      }
+      if (said.t === 'refused') this.finish(w(said.why), true);
     },
     // The TV has thrown away what was half there. It starts over when the TV is back.
     lost() {
       // What it was sent before, it does not remember either.
       for (const button of document.querySelectorAll('#sending button')) button.remove();
       if (!this.now) return;
-      if (!this.now.waits) this.list.unshift({ file: this.now.file, line: this.now.line, again: this.now.again });
+      this.list.unshift({ file: this.now.file, line: this.now.line });
       this.now.line.querySelector('span').textContent = w('Waiting');
       this.now = null;
     },

@@ -6,6 +6,7 @@
 #include "../src/phones.h"
 #include "../src/seal.h"
 #include "../src/server.h"
+#include "../src/visit.h"
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QScopeGuard>
@@ -43,7 +44,7 @@ struct Handset {
     QByteArray mine = Seal::random(32), show = QByteArray(32, 0), in, out;
     quint64 sent = 0, got = 0;
     QList<QJsonObject> heard;
-    QString why, was;
+    QString why, was, before;
     bool closed = false;
 
     static unsigned char *raw(QByteArray &bytes) { return reinterpret_cast<unsigned char *>(bytes.data()); }
@@ -76,7 +77,7 @@ struct Handset {
             crypto_hash_sha512(raw(keys), raw(all), all.size());
             out = keys.first(32);
             in = keys.sliced(32);
-            say({{u"t"_s, u"hello"_s}, {u"was"_s, was}});
+            say({{u"t"_s, u"hello"_s}, {u"was"_s, was}, {u"before"_s, before}});
         });
         QObject::connect(&socket, &QWebSocket::binaryMessageReceived, &socket, [this](QByteArray sealed) {
             QByteArray plain(sealed.size() - 16, 0), nonce = count(got++);
@@ -262,8 +263,8 @@ private Q_SLOTS:
         const QByteArray whole = Seal::random(600 * 1000);
         phone.say({{u"t"_s, u"file"_s}, {u"name"_s, u"../../from-test.bin"_s}, {u"size"_s, whole.size()}});
         QTRY_COMPARE(phone.heard.last()[u"t"].toString(), u"ready"_s);
-        for (qsizetype at = 0; at < whole.size(); at += 256 * 1024)
-            phone.socket.sendBinaryMessage(phone.seal('\x01' + whole.sliced(at, std::min<qsizetype>(256 * 1024, whole.size() - at))));
+        for (qsizetype at = 0; at < whole.size(); at += Visit::partSize)
+            phone.socket.sendBinaryMessage(phone.seal('\x01' + whole.sliced(at, std::min<qsizetype>(Visit::partSize, whole.size() - at))));
         QTRY_COMPARE(phone.heard.last()[u"t"].toString(), u"saved"_s);
         phone.say({{u"t"_s, u"files done"_s}});
         QTRY_COMPARE(brought.size(), 1);
@@ -396,35 +397,60 @@ private Q_SLOTS:
         QTRY_VERIFY(before.isIn());
         before.say(file);
         QTRY_COMPARE(before.heard.last()[u"t"].toString(), u"ready"_s);
-        auto *waits = m_server->findChild<QTimer *>(u"waits"_s);
-        QVERIFY(waits->isActive() && waits->interval() <= 60000);
         // A second page of the same phone is refused, the first goes on.
-        Handset after(m_server->address(), iphone.id, iphone.key);
-        QTRY_VERIFY(after.isIn());
-        waits->start(3600 * 1000);
-        after.say(file);
-        QTRY_COMPARE(after.heard.last()[u"t"].toString(), u"refused"_s);
+        Handset other(m_server->address(), iphone.id, iphone.key);
+        QTRY_VERIFY(other.isIn());
+        other.say(file);
+        QTRY_COMPARE(other.heard.last()[u"t"].toString(), u"refused"_s);
         QVERIFY(!before.closed);
-        // One that has not been heard of for a while makes room for the next try.
-        QTRY_VERIFY(waits->interval() - waits->remainingTime() >= 3000);
+        // The first one again, before the TV knows that it was gone.
+        Handset after(m_server->address(), iphone.id, iphone.key);
+        after.before = before.heard.first()[u"visit"].toString();
+        QTRY_VERIFY(after.isIn());
         after.say(file);
         QTRY_COMPARE(after.heard.last()[u"t"].toString(), u"ready"_s);
         QTRY_COMPARE(before.why, u"silent"_s);
-        // Parts with nothing in them do not count.
-        for (QTimer *one : m_server->findChildren<QTimer *>(u"waits"_s))
-            if (one->isActive())
-                one->start(3600 * 1000);
-        QTRY_COMPARE(m_server->findChildren<QTimer *>(u"waits"_s).size(), 1);
-        waits = m_server->findChild<QTimer *>(u"waits"_s);
-        QTRY_VERIFY(waits->remainingTime() < 3600 * 1000 - 50);
+        QVERIFY(!other.closed);
+        // Another phone cannot end it, even if it knew the name.
+        const Phone ipad = m_phones->add(u"iPad"_s);
+        Handset stranger(m_server->address(), ipad.id, ipad.key);
+        stranger.before = after.heard.first()[u"visit"].toString();
+        QTRY_VERIFY(stranger.isIn());
+
+        // Only announced, and nothing comes. Parts with nothing in them do not count.
+        QList<QTimer *> waits = m_server->findChildren<QTimer *>(u"waits"_s);
+        waits.removeIf([](QTimer *one) { return !one->isActive(); });
+        QCOMPARE(waits.size(), 1);
+        QVERIFY(waits[0]->interval() <= 60000);
+        waits[0]->start(3600 * 1000);
+        QTRY_VERIFY(waits[0]->remainingTime() < 3600 * 1000 - 50);
         after.heard.clear();
         after.socket.sendBinaryMessage(after.seal("\x01"));
         after.say({{u"t"_s, u"there"_s}});
         QTRY_COMPARE(after.heard.size(), 1);
-        QVERIFY(waits->remainingTime() < 3600 * 1000 - 50);
-        for (QTimer *one : m_server->findChildren<QTimer *>(u"waits"_s))
-            one->start(0);
+        QVERIFY(waits[0]->remainingTime() < 3600 * 1000 - 50);
+        QVERIFY(!after.closed);
+        waits[0]->start(0);
         QTRY_COMPARE(after.why, u"silent"_s);
+    }
+    void whateverAPhoneSaysIsASignOfLife()
+    {
+        const Phone iphone = m_phones->add(u"iPhone"_s);
+        Handset phone(m_server->address(), iphone.id, iphone.key);
+        QTRY_VERIFY(phone.isIn());
+        // Its pong is stuck behind a long file.
+        auto *socket = m_server->findChild<QWebSocket *>();
+        QVERIFY(socket && socket->disconnect(SIGNAL(pong(quint64,QByteArray))));
+        auto *pulse = m_server->findChild<QTimer *>(u"pulse"_s);
+        QVERIFY(pulse->isActive() && pulse->interval() <= 15000);
+        QSignalSpy beats(pulse, &QTimer::timeout);
+        const auto talk = connect(&phone.socket, &QWebSocket::binaryMessageReceived, this, [&] { phone.say({{u"t"_s, u"there"_s}}); });
+        phone.say({{u"t"_s, u"there"_s}});
+        pulse->setInterval(200);
+        QTRY_VERIFY(beats.size() >= 4 || phone.closed);
+        QVERIFY(!phone.closed);
+        disconnect(talk);
+        QTRY_COMPARE(phone.why, u"silent"_s);
     }
     void onlyWhatThePhoneSentIsShown()
     {

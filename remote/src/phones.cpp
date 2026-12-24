@@ -37,7 +37,7 @@ bool Phones::save()
     const QString folder = QFileInfo(m_file).path();
     // The program starts by itself only while this file is there.
     if (m_phones.isEmpty()) {
-        const bool saved = !QFile::exists(m_file) || (QFile::remove(m_file) && toDisk(folder));
+        const bool saved = (!QFile::exists(m_file) || QFile::remove(m_file)) && toDisk(folder);
         if (saved)
             m_again.stop();
         return saved;

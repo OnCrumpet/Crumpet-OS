@@ -22,17 +22,18 @@ public:
     Visit(QWebSocket *socket, const QString &code, const QString &agent, const QString &viewer, Phones *phones, Hands *hands, QObject *parent);
     ~Visit() override;
     QHostAddress from() const { return m_socket->peerAddress(); }
+    /// What only its own page knows.
+    QString id() const { return m_id; }
     QString phone() const { return m_phone; }
     bool isIn() const { return !m_phone.isEmpty(); }
     /// The code it wants to use is not on the screen any more.
     void codeGone();
-    /// Ends it if it waits for a part of a file that does not come.
-    void giveUp();
     /// `why` is a word that the page knows.
     void end(const QString &why);
 
-    /// How a phone sends its part of a file, and the most that can come in one message.
-    static constexpr int partSize = 256 * 1024;
+    /// How a phone sends its part of a file, and the most that can come in one message. Small, so that
+    /// both hear from each other every few seconds on a slow network too.
+    static constexpr int partSize = 64 * 1024;
     /// So long, in milliseconds, a part of a file is on its way at the most.
     static constexpr int partTime = 60000;
 
@@ -41,8 +42,8 @@ Q_SIGNALS:
     void brought(const QString &name, int files, const QString &place);
     /// The phone asks for one of the pictures or videos that it sent just now, and for no other.
     void show(const QString &place);
-    /// The phone wants to send a file.
-    void sends();
+    /// The page was connected before under this name, and has given that up.
+    void replaces(const QString &id);
     void ended();
 
 private:
@@ -62,6 +63,7 @@ private:
     QWebSocket *m_socket;
     Phones *m_phones;
     Hands *m_hands;
+    const QString m_id = QString::fromLatin1(Seal::random(8).toHex());
     QString m_code, m_agent, m_viewer, m_asked, m_phone, m_name;
     std::unique_ptr<Seal> m_seal;
     Arrivals m_arrivals;
