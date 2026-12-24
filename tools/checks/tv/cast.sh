@@ -10,8 +10,8 @@ echo "CHECK shot cast"; sleep 8
 # The TV fetches nothing from its own address, so the film is sent
 # along, short enough for one message. It writes down each thing that it hears.
 rm -rf /tmp/cast; mkdir /tmp/cast
-ffmpeg -v error -f lavfi -i testsrc=size=160x90:rate=1/8:duration=160 -c:v libx264 -tune zerolatency -g 2 -crf 51 -pix_fmt yuv420p \
-  -f hls -hls_time 16 -hls_list_size 0 /tmp/cast/film.m3u8
+ffmpeg -v error -f lavfi -i testsrc=size=160x90:rate=1/4:duration=80 -c:v libx264 -tune zerolatency -g 2 -crf 51 -pix_fmt yuv420p \
+  -f hls -hls_time 8 -hls_list_size 0 /tmp/cast/film.m3u8
 cat > /tmp/cast/sender.py <<'END'
 import base64, json, socket, struct, sys, time
 line = socket.create_connection((sys.argv[1], 46899), 10)
@@ -67,6 +67,10 @@ check "it can play sound, and load nothing into the sound service" only_sound
 echo "CHECK shot cast-film"; sleep 8
 # Back closes the film and not the page. What is locked in has to go with it.
 still_there() { person systemctl --user is-active try-cast.service; }
+# It has to be in the middle of it, or it would end without Back too.
+in_the_middle() { cast_log; films && grep '^6 ' /tmp/cast/heard | tail -1 | python3 -c 'import json, sys
+now = json.loads(input()[2:]); sys.exit(not (now["state"] == 1 and now["time"] < 60))'; }
+check "the film goes on until then" in_the_middle
 echo "CHECK key esc"
 check "Back ends the film" wait_for 10 no_film
 free_again() { cast_log; grep '^6 ' /tmp/cast/heard | tail -1 | grep '"state":0'; }

@@ -33,7 +33,7 @@ What does not work, and why:
   says it has, which may be a lie, and its address. OK does nothing for the first 1.2 seconds, in case
   someone was just pressing it.
 - A yes is for that address, until it was not used for two hours (a film that plays counts as use),
-  its network was gone for half a minute, or someone chooses "Ask again about everyone who was allowed". A no
+  the TV's network changed or was gone for half a minute, or someone chooses "Ask again about everyone who was allowed". A no
   lasts ten minutes.
 - While something else is on the screen, a question only sends a note. It never comes over a film.
 - While a child has the TV, everything is refused, and what is shown ends within some seconds

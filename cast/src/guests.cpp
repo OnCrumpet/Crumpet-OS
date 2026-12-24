@@ -124,18 +124,6 @@ void Guests::setTimes(std::chrono::milliseconds yes, std::chrono::milliseconds n
     m_waits.setInterval(question);
 }
 
-void Guests::keepOnly(const std::function<bool(const QHostAddress &)> &stays)
-{
-    if (!m_asking.address.isNull() && !stays(m_asking.address))
-        settle(tr("Nobody at the TV answered. Try again when someone is there."));
-    const auto away = [&](const auto &one) { return !stays(one.key()); };
-    m_out.removeIf(away);
-    if (m_in.removeIf(away)) {
-        Q_EMIT changed();
-        Q_EMIT left();
-    }
-}
-
 void Guests::forget()
 {
     // Also a question: on another network the address may be somebody else's by now.

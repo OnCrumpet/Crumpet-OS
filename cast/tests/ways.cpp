@@ -277,7 +277,6 @@ private Q_SLOTS:
         Home home;
         const QHostAddress who(u"192.0.2.9"_s);
         const QList<decide::Net> flat{{QHostAddress(u"192.0.2.1"_s), 24}}, cafe{{QHostAddress(u"198.51.100.1"_s), 24}};
-        const QHostAddress near(QHostAddress::LocalHost);
         home.door.setGrace(std::chrono::milliseconds(200));
         home.door.setNets(flat);
         home.guests.ask({who, u"Phone"_s}, [](const QString &) {});
@@ -286,32 +285,44 @@ private Q_SLOTS:
         home.door.setNets({});
         home.door.setNets(flat);
         QVERIFY(home.guests.knows(who));
-        // A second network that comes and goes changes nothing for this one.
-        home.door.setNets(flat + cafe);
-        home.door.setNets(flat);
-        QTest::qWait(250);
-        home.door.setNets(flat);
-        QVERIFY(home.guests.knows(who));
-        // Later it may be another house, also with the same address. The film ends too.
-        Item item;
-        item.url = QUrl(u"http://192.0.2.7/a.mp4"_s);
-        home.stage.show({who, u"Phone"_s}, {item}, 0, [](const QString &) {});
-        home.player.seen();
-        QVERIFY(home.stage.busy());
-        home.door.setNets(cafe);
-        QTest::qWait(250);
-        home.door.setNets(cafe);
-        QVERIFY(!home.guests.knows(who));
-        QVERIFY(!home.stage.busy());
+        const auto film = [&] {
+            Item item;
+            item.url = QUrl(u"http://192.0.2.7/a.mp4"_s);
+            home.stage.show({who, u"Phone"_s}, {item}, 0, [](const QString &) {});
+            home.guests.answer(true);
+            home.player.seen();
+            return home.stage.busy();
+        };
+        // After longer it may be another house, also with the same address. The film ends too.
+        QVERIFY(film());
         home.door.setNets({});
         QTest::qWait(250);
         home.door.setNets(flat);
+        QVERIFY(!home.guests.knows(who) && !home.stage.busy());
+        QVERIFY(film());
+        home.door.setNets({});
+        QVERIFY(home.stage.busy());
+        QTest::qWait(250);
+        home.door.setNets({});
+        QVERIFY(!home.stage.busy());
+        home.door.setNets(flat);
+        // Another one at once, that uses the same range or not.
+        const QList<decide::Net> neighbour{{QHostAddress(u"192.0.2.77"_s), 24}};
+        for (const auto &next : {neighbour, cafe, flat + cafe}) {
+            home.door.setNets(flat);
+            QVERIFY(film());
+            home.door.setNets({});
+            home.door.setNets(next);
+            QVERIFY(!home.guests.knows(who) && !home.stage.busy());
+            home.door.setNets(flat);
+            QVERIFY(film());
+            home.door.setNets(next);
+            QVERIFY(!home.guests.knows(who) && !home.stage.busy());
+        }
         // Nor does a question from the other network stay up.
         home.guests.ask({who, u"Phone"_s}, [](const QString &) {});
         QVERIFY(!home.guests.asking().isEmpty());
-        home.door.setNets(cafe);
-        QTest::qWait(250);
-        home.door.setNets(cafe);
+        home.door.setNets(flat);
         QVERIFY(home.guests.asking().isEmpty());
     }
 
@@ -591,6 +602,7 @@ private Q_SLOTS:
         }
         QCOMPARE(asked.size(), 0);
         QVERIFY(!home.guests.asking().isEmpty());
+        QVERIFY(!home.guests.findChild<QTimer *>(u"fades"_s)->isActive());
         home.guests.answer(true);
         QVERIFY(home.player.wasTold(u"b.mp4"_s) && !home.player.wasTold(u"a.mp4"_s));
         home.guests.forget();
@@ -611,6 +623,24 @@ private Q_SLOTS:
         home.guests.answer(true);
         QVERIFY(!home.stage.busy());
         QCOMPARE(home.player.told.filter(u"loadfile"_s).size(), before);
+        // Also when someone who was let in chose something in the meantime.
+        Home both;
+        Dlna dlna(&both.stage, u"Den"_s, u"12345678-bbbb"_s);
+        const auto act = [&](const QByteArray &from, const QByteArray &name, const QByteArray &with = {}) {
+            return dlna.answer({"POST", "/control/AVTransport", {{"soapaction", "x"}},
+                                "<s:Envelope xmlns:s=\"e\"><s:Body><u:" + name + " xmlns:u=\"urn:schemas-upnp-org:service:AVTransport:1\"><InstanceID>0</InstanceID>" + with + "</u:" + name + "></s:Body></s:Envelope>"},
+                               QHostAddress(QString::fromLatin1(from)));
+        };
+        const QByteArray song = "<CurrentURI>http://192.0.2.7/song.mp3</CurrentURI><CurrentURIMetaData></CurrentURIMetaData>";
+        both.guests.ask({QHostAddress(u"192.0.2.10"_s), u"Let in"_s}, [](const QString &) {});
+        both.guests.answer(true);
+        act("192.0.2.9", "SetAVTransportURI", song);
+        act("192.0.2.9", "Play", "<Speed>1</Speed>");
+        QCOMPARE(both.guests.askingFrom(), u"192.0.2.9"_s);
+        act("192.0.2.10", "SetAVTransportURI", song);
+        act("192.0.2.9", "Stop");
+        both.guests.answer(true);
+        QVERIFY(!both.stage.busy());
         // Nor does a question come up that was stopped before anyone knew whether a child is there.
         Home slow(true);
         choose(slow.door.dlnaPort());

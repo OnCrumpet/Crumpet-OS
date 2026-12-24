@@ -57,9 +57,9 @@ private:
     QTcpServer m_web, m_plain;
     QUdpSocket m_ssdp, m_mdns;
     QList<decide::Net> m_nets;
-    /// Also those that went a moment ago, and until when they may come back as the same.
-    struct Known { decide::Net net; bool here; QDeadlineTimer until; bool over = false; };
-    QList<Known> m_known;
+    /// The last ones there were, and until when they may come back as the same.
+    QList<decide::Net> m_lastNets;
+    QDeadlineTimer m_back;
     std::chrono::milliseconds m_grace{30000};
     QHostAddress m_only;
     QTimer m_look, m_repeat;

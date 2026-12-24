@@ -80,23 +80,19 @@ void Door::look()
 void Door::setNets(const QList<decide::Net> &nets)
 {
     const auto same = [](const decide::Net &one, const decide::Net &other) { return one.address == other.address && one.prefix == other.prefix; };
-    // On another network an address is somebody else's, and so is a yes that it was given. One that is
-    // gone for a moment, as when a cable is loose, is no other network. After longer it may be, even
-    // with the same address: many homes use the same ones.
-    for (Known &one : m_known) {
-        const bool here = std::any_of(nets.begin(), nets.end(), [&](const decide::Net &net) { return same(net, one.net); });
-        if (one.here && !here)
-            one.until = QDeadlineTimer(m_grace);
-        one.over = !one.here && one.until.hasExpired();
-        one.here = here;
+    // On another network an address is somebody else's, and so is a yes that it was given. Any change
+    // counts as one. Only a cable that was loose for a moment does not: many homes use the same
+    // addresses, so after longer it may be another house.
+    const auto as = [&](const QList<decide::Net> &others) { return std::equal(nets.begin(), nets.end(), others.begin(), others.end(), same); };
+    if (nets.isEmpty() && !m_nets.isEmpty())
+        m_back = QDeadlineTimer(m_grace);
+    const bool tooLate = m_nets.isEmpty() && m_back.hasExpired();
+    if (!m_lastNets.isEmpty() && (tooLate || (!nets.isEmpty() && !as(m_lastNets)))) {
+        m_lastNets.clear();
+        m_stage->guests()->forget();
     }
-    if (m_known.removeIf([](const Known &one) { return one.over; }))
-        m_stage->guests()->keepOnly([this](const QHostAddress &who) {
-            return std::any_of(m_known.begin(), m_known.end(), [&](const Known &one) { return decide::isNear(who, {one.net}); });
-        });
-    for (const decide::Net &net : nets)
-        if (std::none_of(m_known.begin(), m_known.end(), [&](const Known &one) { return same(net, one.net); }))
-            m_known << Known{net, true, {}};
+    if (!nets.isEmpty())
+        m_lastNets = nets;
     if (std::equal(nets.begin(), nets.end(), m_nets.begin(), m_nets.end(), same))
         return;
     m_nets = nets;

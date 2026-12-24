@@ -47,16 +47,12 @@ public:
     Q_INVOKABLE void answer(bool yes);
     /// Everyone has to ask again.
     Q_INVOKABLE void forget();
-    /// Those have to ask again who are on none of the networks that stay.
-    void keepOnly(const std::function<bool(const QHostAddress &)> &stays);
 Q_SIGNALS:
     void changed();
     /// Someone new asks, and has to be shown.
     void asks(const QString &name, const QString &from);
     /// Nobody is let in any more.
     void emptied();
-    /// Some are not let in any more.
-    void left();
 
 private:
     void settle(const QString &why);

@@ -313,8 +313,12 @@ int Dlna::act(const QString &service, const QString &name, const QHash<QString, 
 
     // From here on it changes what others see. Some set the volume before they were let in: that is
     // no reason for them to give up, so it says yes and does nothing.
-    if (name == "Stop"_L1 && from == m_from)
-        takeBack(from);
+    if (name == "Stop"_L1) {
+        if (from == m_from)
+            takeBack(from);
+        // Also when another chose something since.
+        m_stage->guests()->withdraw(from);
+    }
     if (!m_stage->guests()->isIn(from))
         return service == "RenderingControl"_L1 || name == "Stop"_L1 ? 0 : 701;
     if (name == "SetVolume"_L1) {
