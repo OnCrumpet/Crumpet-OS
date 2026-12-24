@@ -80,6 +80,8 @@ FocusScope {
     Rectangle { anchors.fill: parent; color: "#e605070b" }
     Column {
         anchors.centerIn: parent
+        // At the largest size it would be higher than the screen.
+        scale: Math.min(1, 0.94 * board.height / height, 0.94 * board.width / width)
         spacing: 30 * Look.u
         Words { width: grid.width; wrapMode: Text.Wrap; text: board.title; font { pixelSize: 40 * Look.u; weight: Font.Bold } }
         Rectangle {
