@@ -50,7 +50,11 @@ echo "CHECK shot ringing"; sleep 8
 echo "CHECK modem hangup"
 check "it stops when they give up" wait_for 30 no_calls
 
+is_locked() { bus call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver GetActive | tee /dev/stderr | grep -q "$1"; }
+# Without a password any key opens a locked phone, also the one that check.py presses each minute.
+echo "CHECK hands off"; sleep 3
 loginctl lock-sessions
+check "the phone locks" wait_for 30 is_locked true
 sleep $((8 * slower))
 echo "CHECK shot locked"; sleep 8
 # The picture below is black, and so fails, if a call does not turn the screen on again.
@@ -66,10 +70,12 @@ echo "CHECK modem-did answers $someone"
 person kscreen-doctor --dpms on
 sleep $((4 * slower))
 echo "CHECK shot in-a-call-locked"; sleep 8
+check "it was locked all the time" is_locked true
 echo "CHECK differ locked in-a-call-locked"
 echo "CHECK modem hangup"
 check "the call ends when they hang up" wait_for 30 no_calls
 loginctl unlock-sessions
+echo "CHECK hands on"
 systemctl --machine=crumpet@.host --user stop "app-org.kde.plasma.dialer*" 2>/dev/null
 check "the shell is still running after the calls" shell_up
 for program in $(grep -v "\.so$" /usr/lib/crumpet-os/made-here); do
