@@ -14,6 +14,8 @@ tested=/var/lib/crumpet-os/tested/crumpet-os_$base
 work=/var/lib/crumpet-os/work new=$work/new
 
 fail() { echo "$1" >&2; echo "$1" > "$run/error"; exit 1; }
+no_fit() { echo "$1" >&2; echo "$1" > "$run/error"; exit 3; } # The changes and this version. Trying again won't help.
+. /usr/lib/crumpet-os/spare
 progress() { echo "$1" > "$run/progress"; }
 clean() {
   # gpg leaves a helper running, which would keep the folder busy.
@@ -79,10 +81,10 @@ get_packages() {
   done
   local missing
   missing=$(sed -n 's/^error: target not found: //p' "$work/log" | paste -sd' ')
-  [ -z "$missing" ] || fail "Arch has no package called: $missing."
+  [ -z "$missing" ] || no_fit "Arch has no package called: $missing."
   grep -qE "failed retrieving file|failed to retrieve|failed to synchronize|Could not resolve" "$work/log" &&
     fail "The packages could not be downloaded. Nothing was changed. Try again later."
-  fail "The packages do not go together with this version of Crumpet OS. Nothing was changed."
+  no_fit "The packages do not go together with this version of Crumpet OS. Nothing was changed."
 }
 
 # A user that a package brought keeps its number, or it would lose its files in /var.
@@ -119,7 +121,7 @@ if [ -s "$made" ]; then
 fi
 
 kernels=("$new"/usr/lib/modules/*/vmlinuz)
-[ ${#kernels[@]} = 1 ] || fail "A second kernel cannot be added yet. Nothing was changed."
+[ ${#kernels[@]} = 1 ] || no_fit "A second kernel cannot be added yet. Nothing was changed."
 kernel=$(basename "$(dirname "${kernels[0]}")")
 rm -rf "$new"/var/lib/pacman/sync "$new/etc/sysusers.d/00-kept.conf"
 
@@ -193,23 +195,7 @@ progress $((${PROGRESS_FROM:-0} + (100 - ${PROGRESS_FROM:-0}) / 2))
 
 umount -R "$new"
 mount -t overlay overlay -o "lowerdir=$work/up:$work/tested" "$new"
-here=$(findmnt -no SOURCE /)
-root=$(lsblk -dno PARTTYPE "$here") # What systemd calls "root", which differs per processor.
-disk=/dev/$(lsblk -no PKNAME "$here")
-spare=$(lsblk -nrpo NAME,PARTTYPE "$disk" | awk -v here="$here" -v root=$root '$2 == root && $1 != here {print $1; exit}')
-[ -b "$spare" ] || fail "There is no second system partition."
-number=$(cat "/sys/class/block/${spare##*/}/partition")
-name_it() { sfdisk --no-reread --no-tell-kernel --quiet --part-label "$disk" "$number" "$1"; sync; }
-files=$(bootctl -x)/EFI/Linux
-
-# The version there goes, its start file first, so that nothing half written can be started.
-old=$(lsblk -dno PARTLABEL "$spare")
-[[ $old != crumpet-os_* ]] || rm -f "$files/$old".efi "$files/$old"+*.efi
-rm -f "$files/own.new"; sync
-name_it _empty
-mkfs.erofs --quiet -zlz4 "$spare" "$new" || fail "Your version does not fit on the system partition. Try it with fewer packages."
-sync
-name_it "crumpet-os_$version"
-partx -u "$disk"; udevadm settle
-cp "$work/start/new.efi" "$files/own.new"; sync
-mv "$files/own.new" "$files/crumpet-os_$version+2-0.efi"; sync
+find_spare
+empty_spare
+mkfs.erofs --quiet -zlz4 "$spare" "$new" || no_fit "Your version does not fit on the system partition. Try it with fewer packages."
+start_spare "$version" "$work/start/new.efi"
