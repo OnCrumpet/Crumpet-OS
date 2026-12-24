@@ -12,12 +12,14 @@ FocusScope {
     readonly property bool looking: library.places.some(place => place.looking)
     // Which album the remote is on. The lists are made anew when something is found.
     property string stay: ""
+    LayoutMirroring.enabled: device.rightToLeft
+    LayoutMirroring.childrenInherit: true
 
     Press { id: press }
     Keys.onPressed: event => { if (press.isBack(event.key) && !event.isAutoRepeat) { event.accepted = true; page.leave() } }
 
     Row {
-        x: Look.side
+        anchors { left: parent.left; leftMargin: Look.side }
         y: 70 * Look.u
         spacing: 24 * Look.u
         Words { text: qsTr("Photos"); font { pixelSize: 64 * Look.u; weight: Font.Bold; letterSpacing: -1 * Look.u } }
@@ -44,6 +46,15 @@ FocusScope {
             color: Look.dim
             font.pixelSize: 28 * Look.u
             text: qsTr("Plug in a USB stick or a memory card with photos or videos. They show up here by themselves.")
+        }
+        Words {
+            width: parent.width
+            visible: !page.looking && device.phoneApp !== ""
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            color: Look.dim
+            font.pixelSize: 28 * Look.u
+            text: qsTr("Or send them from a phone: open “%1” on the home screen.").arg(device.phoneApp)
         }
     }
 
@@ -74,7 +85,7 @@ FocusScope {
             width: rows.width
             height: 420 * Look.u
             Words {
-                x: Look.side
+                anchors { left: parent.left; leftMargin: Look.side }
                 text: row.modelData.name
                 color: row.current ? Look.text : Look.dim
                 font { pixelSize: 30 * Look.u; weight: Font.DemiBold }
