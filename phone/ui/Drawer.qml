@@ -43,7 +43,7 @@ Rectangle {
         Sign { id: glass; anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 16 * Look.u } name: "search"; size: 20 * Look.u; colour: Look.dim }
         TextInput {
             id: word
-            anchors { left: glass.right; right: clear.left; margins: 12 * Look.u; top: parent.top; bottom: parent.bottom }
+            anchors { left: glass.right; right: clear.left; leftMargin: 12 * Look.u; rightMargin: 12 * Look.u; top: parent.top; bottom: parent.bottom }
             verticalAlignment: TextInput.AlignVCenter
             clip: true
             color: Look.text

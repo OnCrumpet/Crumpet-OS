@@ -75,7 +75,7 @@ Item {
                 TextInput {
                     id: typed
                     property bool seen: false
-                    anchors { left: parent.left; right: eye.left; top: parent.top; bottom: parent.bottom; margins: 14 * Look.u }
+                    anchors { left: parent.left; right: eye.left; top: parent.top; bottom: parent.bottom; leftMargin: 14 * Look.u; rightMargin: 14 * Look.u }
                     verticalAlignment: TextInput.AlignVCenter
                     clip: true
                     color: Look.text

@@ -63,5 +63,5 @@ After four times within a minute, Plasma Mobile comes back.
 - Bluetooth was tried with a stand-in for it, not with real devices.
 - A locked phone goes dark after half a minute without a touch, or a minute and a half after a call, but it does not go to sleep by itself.
 - No mobile data, flight mode or turning with the phone.
-- The keyboard has only English and French. Another language is a file that someone has to write.
+- The keyboard cannot write Hindi, Chinese, Japanese and Korean yet.
 - What the system itself says when a PIN is not taken is in English.
