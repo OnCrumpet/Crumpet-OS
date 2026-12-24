@@ -17,7 +17,7 @@ pkg_check_modules(XKB REQUIRED IMPORTED_TARGET xkbcommon)
 pkg_check_modules(WAYLAND REQUIRED IMPORTED_TARGET wayland-client)
 
 # What works without a screen: the tests use it alone.
-add_library(parts STATIC src/decide.cpp src/seal.cpp src/phones.cpp src/arrivals.cpp)
+add_library(parts STATIC src/decide.cpp src/seal.cpp src/phones.cpp src/arrivals.cpp src/family.cpp)
 target_link_libraries(parts PUBLIC Qt6::Core Qt6::Network PkgConfig::SODIUM)
 
 add_executable(crumpet-remote src/main.cpp src/hands.cpp src/visit.cpp src/server.cpp src/picture.cpp)

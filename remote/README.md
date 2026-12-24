@@ -14,7 +14,11 @@ nothing to install on the phone, no account and no server: the two talk over the
 | Remote | Arrows, OK, Back, Home, Menu, playing and volume. Holding a button works as on a remote |
 | Touchpad | Moves the pointer. A tap clicks, two fingers scroll, tapping and then sliding drags |
 | Type | Every letter goes to the TV as it is typed, in any language, also what the phone corrects or what is spoken to it |
-| Send | Photos and videos go to "From phones" in Pictures and Videos, anything else to Downloads. With Crumpet's photo viewer on the TV, a photo or video can be shown there at once |
+| Send | Photos and videos go to "From phones" in Pictures and Videos, anything else to Downloads. With Crumpet's photo viewer on the TV, a photo or video can be shown there at once. A web address opens in Crumpet Browser on the TV |
+
+A computer opens the same page: type the address and the code that the TV shows. It starts at "Send", and
+photos, files, whole folders and links can be dragged onto it. What was in folders arrives without them, all
+in one place.
 
 A phone is paired once. After that it can open the same address, or its bookmark, at any time. The TV
 lists the phones that were paired and can forget each of them.
@@ -35,6 +39,10 @@ lists the phones that were paired and can forget each of them.
   then phones have to be paired again.
 - Phones keep one address for the TV. If another program has taken it, the TV says so and uses no
   other one.
+- Only web addresses are opened (`http` and `https`), at most one a second from each page, and only for a paired phone.
+- While a child has the TV, no web address, picture or video is opened for a phone, and the phone is told so.
+  No answer from the service that knows ([more](../docs/FAMILY.md)) counts as a child. What a paired phone
+  can do with its keys is the same as with a remote.
 - If a phone falls silent with a button held, the button is let go after 0.7 seconds.
 - Files are only put away. They never replace one that is there and are never opened by
   themselves: only the phone that just sent a picture or a video can ask to show it. They are not
@@ -89,4 +97,7 @@ build/crumpet-remote --data . --only 127.0.0.1    # and open that address in a b
 - If the connection drops just after a file arrived and before the phone hears of it, the phone sends it
   again, and there are two.
 - It cannot wake a TV that sleeps, and does not work on a guest network that keeps devices apart.
+- The phone's own "Share" menu does not list the TV: browsers offer that only to pages that come over
+  `https`. A link has to be copied and put into the page.
+- Dragging was tried with Chromium on Linux only, not with Safari, Firefox, Windows or a Mac.
 - A phone does not see which app is open or what is playing.
