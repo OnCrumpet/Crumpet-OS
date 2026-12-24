@@ -152,6 +152,8 @@ Window {
             says: !network.wifiOn ? qsTr("Off") : network.joining ? qsTr("Connecting") : network.kind === "wifi" ? network.name : qsTr("Not connected") })
         else list.push({ label: qsTr("Network"), sign: network.kind === "cable" ? "cable" : "offline", on: network.kind !== "none", more: "network", run: () => { shade.hide(); shade.settings("network") },
             says: network.kind === "cable" ? qsTr("By cable") : qsTr("Not connected") })
+        if (bluetooth.able) list.push({ label: qsTr("Bluetooth"), sign: "headphones", on: bluetooth.on, more: "bluetooth", run: () => bluetooth.turn(!bluetooth.on),
+            says: !bluetooth.on ? qsTr("Off") : bluetooth.devices.filter(d => d.connected).map(d => d.name)[0] || qsTr("On") })
         list.push({ label: qsTr("Quiet"), sign: quiet ? "bell-off" : "bell", on: quiet, run: () => shade.quieter(!quiet), says: quiet ? qsTr("Nothing pops up") : qsTr("Off") })
         if (lights.hasTorch) list.push({ label: qsTr("Torch"), sign: "torch", on: lights.torch, run: () => lights.torch = !lights.torch, says: lights.torch ? qsTr("On") : qsTr("Off") })
         list.push({ label: qsTr("Lock"), sign: "lock", on: false, says: qsTr("Now"), run: () => { shade.hide(); power.lock() } })
