@@ -17,6 +17,13 @@ private Q_SLOTS:
         QVERIFY(Aloud::speaks("pt_BR"));
         QVERIFY(!Aloud::speaks("ja_JP"));
     }
+    void theVoiceNamesASignThatStandsAlone()
+    {
+        QCOMPARE(Aloud::marked("The password.\n-."), "The password.\n<say-as interpret-as=\"tts:char\">-</say-as>");
+        QCOMPARE(Aloud::marked("?"), "<say-as interpret-as=\"tts:char\">?</say-as>");
+        QCOMPARE(Aloud::marked("<."), "<say-as interpret-as=\"tts:char\">&lt;</say-as>");
+        QCOMPARE(Aloud::marked("a.\nTom & Jerry."), "a.\nTom &amp; Jerry.");
+    }
     void whatCameWithTheSystemIsATool()
     {
         const auto place = [](const App &app, QStringList home = {}, QStringList removed = {}) { return placeOf(app, home, removed); };
@@ -197,6 +204,14 @@ private Q_SLOTS:
         QCOMPARE(batteryOf({}, QStringLiteral("Low\n")), 20);
         QCOMPARE(batteryOf({}, QStringLiteral("Unknown\n")), -1);
         QCOMPARE(batteryOf({}, {}), -1);
+    }
+    void aBatteryIsNotAlwaysAControllers()
+    {
+        QCOMPARE(batteryKind({}), Kind::Controller);
+        QCOMPARE(batteryKind(QStringLiteral("Wireless Controller")), Kind::Controller);
+        QCOMPARE(batteryKind(QStringLiteral("Wireless Mouse M185")), Kind::Mouse);
+        QCOMPARE(batteryKind(QStringLiteral("Wireless Keyboard K270")), Kind::Keyboard);
+        QCOMPARE(batteryKind(QStringLiteral("ERGO M575")), Kind::Other);
     }
     void anAppIsKnownByItsUnit()
     {

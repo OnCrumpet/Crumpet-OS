@@ -224,6 +224,16 @@ int batteryOf(const QString &capacity, const QString &level)
     return words.value(level.trimmed(), -1);
 }
 
+Kind batteryKind(const QString &name)
+{
+    const auto has = [&name](const char *word) { return name.contains(QLatin1String(word), Qt::CaseInsensitive); };
+    if (name.isEmpty() || has("controller") || has("gamepad") || has("joystick"))
+        return Kind::Controller;
+    if (has("keyboard"))
+        return Kind::Keyboard;
+    return has("mouse") ? Kind::Mouse : Kind::Other;
+}
+
 QString withoutYear(QString format)
 {
     // First in Chinese, Japanese and Korean, with a word after it, and last everywhere else. In

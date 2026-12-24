@@ -29,8 +29,10 @@ void Batteries::look()
             continue;
         const QString capacity = says("capacity");
         const int percent = decide::batteryOf(capacity, says("capacity_level"));
+        const QString model = says("model_name");
         if (percent >= 0)
-            list << QVariantMap{{u"id"_s, name}, {u"percent"_s, percent}, {u"about"_s, capacity.isEmpty()}, {u"charging"_s, says("status") == "Charging"_L1}};
+            list << QVariantMap{{u"id"_s, name}, {u"name"_s, model}, {u"sign"_s, decide::signOf(decide::batteryKind(model))},
+                {u"percent"_s, percent}, {u"about"_s, capacity.isEmpty()}, {u"charging"_s, says("status") == "Charging"_L1}};
     }
     if (list == m_list)
         return;

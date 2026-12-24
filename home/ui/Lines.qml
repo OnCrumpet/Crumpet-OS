@@ -79,7 +79,8 @@ ListView {
         const line = list[currentIndex]
         if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) event.accepted = step(event.key === Qt.Key_Down ? 1 : -1)
         else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && line && (line.kind === "slider" || line.kind === "media")) {
-            line.change(event.key === Qt.Key_Right ? 1 : -1)
+            // Held, it would go through a whole list of songs.
+            if (line.kind !== "media" || !event.isAutoRepeat) line.change(event.key === Qt.Key_Right ? 1 : -1)
             event.accepted = true
         } else if (press.isOk(event.key) && line && stops(line)) {
             event.accepted = true

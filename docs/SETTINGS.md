@@ -73,5 +73,6 @@ that it was heard. OK goes on at any time.
 - The program is in `home/setup`. `Setup.qml` has the pages, and `words/` the texts, one file for each
   language. A test fails when a text is missing from one.
 - It asks whether [changes to the system need a PIN](UPDATES.md#asking-for-a-pin), and on a phone
-  whether the lock screen does, only when nothing was chosen before.
+  whether the lock screen does, only when nothing was chosen before. On a TV "Don't ask" is highlighted,
+  as nobody expects to be asked for a PIN there. Elsewhere it is "Ask for a PIN".
 - The translations were written by Claude, and nobody who speaks these languages has read them yet.

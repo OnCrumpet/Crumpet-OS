@@ -2,13 +2,13 @@
 // for the first time. KWin is there within a second, but what runs in it takes a few more.
 //
 // It is the lowest of all, so whatever appears covers it, and nobody has to say when.
+#include "leaving.h"
 #include <LayerShellQt/Window>
-#include <QFile>
 #include <QGuiApplication>
-#include <QImage>
 #include <QPainter>
 #include <QRasterWindow>
 #include <QTimer>
+#include <utility>
 
 class Cover : public QRasterWindow
 {
@@ -26,10 +26,14 @@ protected:
         QSizeF size = m_picture.size();
         size.scale(this->size(), Qt::KeepAspectRatioByExpanding);
         painter.drawImage(QRectF({}, size), m_picture);
+        // For the checks of the whole system.
+        if (!std::exchange(m_said, true))
+            qInfo("The last page is under the windows.");
     }
 
 private:
     QImage m_picture;
+    bool m_said = false;
 };
 
 int main(int argc, char **argv)
@@ -40,7 +44,7 @@ int main(int argc, char **argv)
         return 0;
     qputenv("QT_QPA_PLATFORM", "wayland");
     QGuiApplication app(argc, argv);
-    const QImage picture(file);
+    const QImage picture = leaving::load(file);
     // Only once: signing in again must not look like the end of the setup.
     QFile::remove(file);
     if (picture.isNull())

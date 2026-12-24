@@ -32,6 +32,8 @@ public:
     Q_INVOKABLE void hush();
 
     Q_INVOKABLE static bool speaks(const QString &language);
+    /// For the voice: a sign that stands alone is called by its name, or nothing would be heard.
+    static QString marked(const QString &text);
     /// What the voice calls a language.
     static QString voice(const QString &language);
 Q_SIGNALS:

@@ -80,11 +80,23 @@ void Aloud::hush()
 void Aloud::start()
 {
     // Words a minute. A little slower than the voice's own 175, as it is new to most people here.
-    m_voice.setArguments({u"-v"_s, m_next, u"-s"_s, u"160"_s, u"-b"_s, u"1"_s, u"--stdin"_s});
+    m_voice.setArguments({u"-v"_s, m_next, u"-s"_s, u"160"_s, u"-b"_s, u"1"_s, u"-m"_s, u"--stdin"_s});
     m_voice.start();
-    m_voice.write(m_text.toUtf8());
+    m_voice.write(marked(m_text).toUtf8());
     m_voice.closeWriteChannel();
     m_text.clear();
+}
+
+QString Aloud::marked(const QString &text)
+{
+    QStringList lines = text.split(u'\n');
+    for (QString &line : lines) {
+        // Reader.qml puts a full stop after everything, also after a key of the keyboard.
+        const QString sign = line.size() == 2 && line.endsWith(u'.') ? line.first(1) : line;
+        const bool alone = sign.size() == 1 && !sign[0].isLetterOrNumber() && !sign[0].isSpace();
+        line = alone ? u"<say-as interpret-as=\"tts:char\">"_s + sign.toHtmlEscaped() + u"</say-as>"_s : line.toHtmlEscaped();
+    }
+    return lines.join(u'\n');
 }
 
 QString Aloud::voice(const QString &language)

@@ -17,6 +17,7 @@
 #include <QTimeZone>
 #include <libintl.h>
 #include <locale.h>
+#include <utility>
 
 using namespace Qt::StringLiterals;
 
@@ -357,8 +358,12 @@ bool Setup::canProtect(const QString &page) const
 
 void Setup::protect(const QString &page, const QString &mode, const QString &pin)
 {
+    // A second tap, before the first was done with, would also answer the next page.
+    if (std::exchange(m_protecting, true))
+        return;
     auto *process = new QProcess(this);
     connect(process, &QProcess::finished, this, [this, process](int code, QProcess::ExitStatus how) {
+        m_protecting = false;
         if (code == 0 && how == QProcess::NormalExit)
             Q_EMIT isProtected();
         else

@@ -245,7 +245,8 @@ Window {
     }
     FirstRemote { id: remote; on: window.page === "language" && setup.edition === "tv" }
     // A phone has nothing yet that goes on reading after the setup.
-    readonly property bool canRead: aloud.able && setup.edition !== "phone"
+    // Where the voice does not know the language that was chosen, it can only be switched off.
+    readonly property bool canRead: aloud.able && setup.edition !== "phone" && (page === "language" || aloud.on || aloud.speaks(setup.language))
     Offer {
         id: offer
         on: window.page === "language" && window.canRead
