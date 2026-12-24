@@ -53,6 +53,22 @@ private Q_SLOTS:
         QCOMPARE(b.still(1600), HomeButton::Nothing);
         QCOMPARE(b.up(1700), HomeButton::Nothing);
         QCOMPARE(b.up(1800), HomeButton::Nothing);
+        // Its controller was switched off by holding it. The next press counts from its start.
+        b.down(2000);
+        b.forget();
+        QCOMPARE(b.still(9000), HomeButton::Nothing);
+        b.down(9000);
+        QCOMPARE(b.up(9100), HomeButton::Pressed);
+    }
+    void aNetworkAsksOnlyForWhatItNeeds()
+    {
+        QCOMPARE(joinBy({}), Join::Open);
+        QCOMPARE(joinBy({.locked = true, .psk = true}), Join::Password);
+        QCOMPARE(joinBy({.locked = true, .psk = true, .sae = true}), Join::Password);
+        QCOMPARE(joinBy({.locked = true, .sae = true}), Join::NewPassword);
+        QCOMPARE(joinBy({.locked = true, .owe = true}), Join::Encrypted);
+        QCOMPARE(joinBy({.locked = true, .oweToo = true}), Join::Open);
+        QCOMPARE(joinBy({.locked = true}), Join::Cannot);
     }
     void volumeStaysInItsRange()
     {

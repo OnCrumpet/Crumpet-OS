@@ -16,7 +16,7 @@ Apps::Apps(QObject *parent)
     // An app that never shows a window should not leave the screen waiting for it.
     m_waited.setSingleShot(true);
     m_waited.setInterval(25000);
-    connect(&m_waited, &QTimer::timeout, this, [this] { hasWindow(m_starting[u"id"_s].toString()); });
+    connect(&m_waited, &QTimer::timeout, this, [this] { arrived(); });
     read();
 }
 
@@ -90,7 +90,7 @@ void Apps::run(const KService::Ptr &app, const QList<QUrl> &urls)
     connect(job, &KJob::result, this, [this, job, name = app->name()] {
         if (!job->error())
             return;
-        hasWindow(m_starting[u"id"_s].toString());
+        arrived();
         Q_EMIT couldNotStart(name, job->errorString());
     });
     job->start();
@@ -107,9 +107,9 @@ void Apps::start(const QString &id)
     run(app);
 }
 
-void Apps::hasWindow(const QString &id)
+void Apps::arrived()
 {
-    if (m_starting.isEmpty() || m_starting[u"id"_s] != id)
+    if (m_starting.isEmpty())
         return;
     m_starting.clear();
     m_waited.stop();

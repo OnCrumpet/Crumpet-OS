@@ -88,6 +88,18 @@ HomeButton::Said HomeButton::up(qint64 now)
     return said;
 }
 
+Join joinBy(const Wifi &wifi)
+{
+    // With both, the older one: some devices only manage that.
+    if (wifi.psk)
+        return Join::Password;
+    if (wifi.sae)
+        return Join::NewPassword;
+    if (wifi.owe)
+        return Join::Encrypted;
+    return wifi.oweToo || !wifi.locked ? Join::Open : Join::Cannot;
+}
+
 int volumeStep(int percent, int by)
 {
     return qBound(0, percent + by, 100);

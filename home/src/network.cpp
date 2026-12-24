@@ -1,4 +1,5 @@
 #include "network.h"
+#include "decide.h"
 #include <NetworkManagerQt/ActiveConnection>
 #include <NetworkManagerQt/ConnectionSettings>
 #include <NetworkManagerQt/Manager>
@@ -21,6 +22,18 @@ static NM::WirelessDevice::Ptr wifi()
     return {};
 }
 
+static decide::Join joinBy(const NM::AccessPoint::Ptr &point)
+{
+    const auto flags = point->wpaFlags() | point->rsnFlags();
+    return decide::joinBy({
+        .locked = point->capabilities().testFlag(NM::AccessPoint::Privacy) || flags,
+        .psk = flags.testFlag(NM::AccessPoint::KeyMgmtPsk),
+        .sae = flags.testFlag(NM::AccessPoint::KeyMgmtSAE),
+        .owe = flags.testFlag(NM::AccessPoint::KeyMgmtOWE),
+        .oweToo = flags.testFlag(NM::AccessPoint::KeyMgmtOWETM),
+    });
+}
+
 static NM::Connection::Ptr knownAs(const QString &name)
 {
     const auto all = NM::listConnections();
@@ -38,6 +51,10 @@ Network::Network(QObject *parent)
     m_soon.setSingleShot(true);
     m_soon.setInterval(250);
     connect(&m_soon, &QTimer::timeout, this, &Network::read);
+    // Joining takes seconds. Whatever happens to it, the person can choose again after this.
+    m_patience.setSingleShot(true);
+    m_patience.setInterval(75000);
+    connect(&m_patience, &QTimer::timeout, this, [this] { failed(tr("The network did not answer."), false); });
     const auto soon = [this] { if (!m_soon.isActive()) m_soon.start(); };
     auto *news = NM::notifier();
     connect(news, &NM::Notifier::statusChanged, this, soon);
@@ -45,7 +62,11 @@ Network::Network(QObject *parent)
     connect(news, &NM::Notifier::activeConnectionsChanged, this, soon);
     connect(news, &NM::Notifier::wirelessEnabledChanged, this, soon);
     connect(news, &NM::Notifier::deviceAdded, this, [this] { watchDevices(); });
-    connect(news, &NM::Notifier::deviceRemoved, this, soon);
+    connect(news, &NM::Notifier::deviceRemoved, this, [this, soon] {
+        if (!wifi())
+            stopJoining();
+        soon();
+    });
     connect(news, &NM::Notifier::serviceAppeared, this, [this] { watchDevices(); });
     connect(news, &NM::Notifier::serviceDisappeared, this, soon);
     connect(NM::settingsNotifier(), &NM::SettingsNotifier::connectionAdded, this, soon);
@@ -68,10 +89,10 @@ void Network::watchDevices()
         connect(radio.data(), &NM::Device::stateChanged, this, [this, soon](NM::Device::State now, NM::Device::State, NM::Device::StateChangeReason why) {
             if (!m_joining.isEmpty()) {
                 if (now == NM::Device::Activated) {
-                    m_joining.clear();
                     m_isNew = false;
-                } else if (now == NM::Device::NeedAuth && m_isNew) {
-                    // It asks again when the password it was given did not work.
+                    stopJoining();
+                } else if (now == NM::Device::Unavailable || now == NM::Device::Unmanaged) {
+                    stopJoining(); // Wi-Fi was turned off.
                 } else if (now == NM::Device::Failed) {
                     const bool password = why == NM::Device::NoSecretsReason || why == NM::Device::AuthSupplicantDisconnectReason
                         || why == NM::Device::AuthSupplicantFailedReason || why == NM::Device::AuthSupplicantTimeoutReason;
@@ -84,13 +105,21 @@ void Network::watchDevices()
     soon();
 }
 
-void Network::failed(const QString &why, bool wrongPassword)
+/// Gives up on what is being joined, without a word.
+void Network::stopJoining()
 {
+    m_patience.stop();
     const QString name = std::exchange(m_joining, QString());
-    // What was never joined is not kept, or the wrong password would be tried again and again.
+    // What was never joined is not kept, or a wrong password would be tried again and again.
     if (std::exchange(m_isNew, false))
         forget(name);
     Q_EMIT changed();
+}
+
+void Network::failed(const QString &why, bool wrongPassword)
+{
+    const QString name = m_joining;
+    stopJoining();
     Q_EMIT couldNotJoin(name, why, wrongPassword);
 }
 
@@ -127,10 +156,12 @@ void Network::read()
             const auto point = network->referenceAccessPoint();
             if (network->ssid().isEmpty() || !point)
                 continue;
+            const auto how = joinBy(point);
             m_networks << QVariantMap{
                 {u"name"_s, network->ssid()},
                 {u"strength"_s, network->signalStrength()},
-                {u"locked"_s, point->capabilities().testFlag(NM::AccessPoint::Privacy) || point->wpaFlags() || point->rsnFlags()},
+                {u"locked"_s, how == decide::Join::Password || how == decide::Join::NewPassword},
+                {u"cannot"_s, how == decide::Join::Cannot},
                 {u"known"_s, bool(knownAs(network->ssid()))},
                 {u"used"_s, used && used->ssid() == network->ssid() && radio->state() == NM::Device::Activated},
             };
@@ -155,6 +186,7 @@ void Network::join(const QString &name, const QString &password)
     if (!network || !m_joining.isEmpty())
         return;
     m_joining = name;
+    m_patience.start();
     const auto point = network->referenceAccessPoint();
     QDBusPendingCall call = QDBusPendingCall::fromCompletedCall({});
     if (const auto known = knownAs(name); known && password.isEmpty()) {
@@ -173,14 +205,13 @@ void Network::join(const QString &name, const QString &password)
         const auto wireless = settings.setting(NM::Setting::Wireless).dynamicCast<NM::WirelessSetting>();
         wireless->setSsid(name.toUtf8());
         wireless->setInitialized(true);
-        if (!password.isEmpty()) {
+        if (const auto how = joinBy(point); how != decide::Join::Open) {
             wireless->setSecurity(u"802-11-wireless-security"_s);
             const auto security = settings.setting(NM::Setting::WirelessSecurity).dynamicCast<NM::WirelessSecuritySetting>();
-            // A network that only takes WPA3 has to be told so. One with both takes the older.
-            const auto rsn = point->rsnFlags();
-            const bool onlySae = rsn.testFlag(NM::AccessPoint::KeyMgmtSAE) && !rsn.testFlag(NM::AccessPoint::KeyMgmtPsk);
-            security->setKeyMgmt(onlySae ? NM::WirelessSecuritySetting::SAE : NM::WirelessSecuritySetting::WpaPsk);
-            security->setPsk(password);
+            security->setKeyMgmt(how == decide::Join::Encrypted ? NM::WirelessSecuritySetting::OWE
+                                 : how == decide::Join::NewPassword ? NM::WirelessSecuritySetting::SAE : NM::WirelessSecuritySetting::WpaPsk);
+            if (!password.isEmpty())
+                security->setPsk(password);
             security->setInitialized(true);
         }
         call = NM::addAndActivateConnection(settings.toMap(), radio->uni(), point->uni());
@@ -198,4 +229,6 @@ void Network::forget(const QString &name)
 {
     if (const auto known = knownAs(name))
         known->remove();
+    if (name == m_joining)
+        stopJoining();
 }

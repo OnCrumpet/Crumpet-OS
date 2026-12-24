@@ -14,7 +14,8 @@ class Network : public QObject
     Q_PROPERTY(int strength MEMBER m_strength NOTIFY changed)
     Q_PROPERTY(bool hasWifi MEMBER m_hasWifi NOTIFY changed)
     Q_PROPERTY(bool wifiOn READ wifiOn WRITE setWifiOn NOTIFY changed)
-    /// Strongest first: name, strength, locked, known, used.
+    /// The one in use, then the strongest: name, strength, locked (it has a password), cannot
+    /// (it needs more than that), known, used.
     Q_PROPERTY(QVariantList networks MEMBER m_networks NOTIFY changed)
     /// The network being joined, or an empty text.
     Q_PROPERTY(QString joining MEMBER m_joining NOTIFY changed)
@@ -33,10 +34,11 @@ Q_SIGNALS:
 private:
     void read();
     void watchDevices();
+    void stopJoining();
     void failed(const QString &why, bool wrongPassword);
     QString m_kind = QStringLiteral("none"), m_name, m_address, m_joining;
     int m_strength = 0;
     bool m_hasWifi = false, m_isNew = false;
     QVariantList m_networks;
-    QTimer m_soon;
+    QTimer m_soon, m_patience;
 };

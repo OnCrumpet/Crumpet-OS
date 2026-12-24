@@ -70,6 +70,7 @@ int main(int argc, char **argv)
     Network network;
     Notices notices;
     QObject::connect(&pads, &Pads::homeButton, &keys, &Keys::homeButton);
+    QObject::connect(&pads, &Pads::homeButtonGone, &keys, &Keys::homeButtonGone);
     QObject::connect(&keys, &Keys::pressed, &pads, &Pads::send);
     QObject::connect(&keys, &Keys::taken, &pads, &Pads::setMenu);
     QObject::connect(&keys, &Keys::volume, &sound, &Sound::step);

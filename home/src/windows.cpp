@@ -64,7 +64,8 @@ void Windows::added(PlasmaWindow *window)
         if (!open || window->skipTaskbar())
             return;
         open->app = m_apps->entryFor(window->appId());
-        m_apps->hasWindow(open->app);
+        // Not only its own: some windows have a name that no app is known by.
+        m_apps->arrived();
         update();
     };
     m_all.prepend({window, id, {}, 0});
@@ -102,6 +103,7 @@ void Windows::activated()
             return;
         // The one last used goes first.
         m_all.move(open - m_all.constData(), 0);
+        m_apps->arrived();
     }
     if (front == m_front)
         return;

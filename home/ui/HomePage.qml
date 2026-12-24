@@ -47,7 +47,9 @@ FocusScope {
         else if (next < shown.length) go(shown[next].name)
     }
     // A row that was on may be gone: the last open app closed.
-    onShownChanged: Qt.callLater(() => { if (activeFocus && at !== "bar" && shown.length && !shown.some(g => g.name === at)) go(shown[Math.min(row, shown.length - 1)].name) })
+    function mend() { if (activeFocus && at !== "bar" && shown.length && !shown.some(g => g.name === at)) go(shown[Math.min(row, shown.length - 1)].name) }
+    onShownChanged: Qt.callLater(mend)
+    onActiveFocusChanged: Qt.callLater(mend)
 
     Keys.onPressed: event => {
         if (moving) {

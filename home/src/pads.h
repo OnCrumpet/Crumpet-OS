@@ -22,6 +22,7 @@ public:
     void setMenu(QWindow *menu);
 Q_SIGNALS:
     void homeButton(bool down);
+    void homeButtonGone();
 
 private:
     struct Pad;

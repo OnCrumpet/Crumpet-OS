@@ -20,7 +20,8 @@ public:
     QVariantMap about(const QString &id) const;
     /// The entry a window belongs to, or an empty text.
     QString entryFor(const QString &windowName) const;
-    void hasWindow(const QString &id);
+    /// The app that was starting is there, or there is no use in waiting for it.
+    Q_INVOKABLE void arrived();
     static KService::Ptr service(const QString &id);
 
     Q_INVOKABLE void start(const QString &id);

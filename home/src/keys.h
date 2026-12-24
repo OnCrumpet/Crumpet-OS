@@ -17,6 +17,8 @@ class Keys : public QObject
 public:
     explicit Keys(QObject *parent = nullptr);
     void homeButton(bool down);
+    /// What it was on was unplugged or switched off, and it will never come up.
+    void homeButtonGone();
     /// Takes the few keys a remote has from whatever app is in front, or gives them back.
     Q_INVOKABLE void take(QWindow *menu);
     void watch(QObject *window) { window->installEventFilter(this); }
@@ -34,6 +36,7 @@ Q_SIGNALS:
 
 private:
     void add(const QString &name, const QString &label, const QList<QKeySequence> &keys, const std::function<void(bool)> &does);
+    bool wake();
     void say(decide::HomeButton::Said said);
     QList<QAction *> m_takes;
     decide::HomeButton m_button;

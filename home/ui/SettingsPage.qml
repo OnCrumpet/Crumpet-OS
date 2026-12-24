@@ -5,6 +5,8 @@ FocusScope {
     signal back
     signal ask(var what)
     signal type(var what)
+    signal tell(string title, string text)
+    property bool typing: false
     property string section: "network"
     property string region: ""         // of the time zones being chosen from, or "?" for the regions
 
@@ -49,11 +51,12 @@ FocusScope {
             lines.push({ kind: "head", label: network.networks.length ? qsTr("Networks") : qsTr("Looking for networks") })
             for (const n of network.networks)
                 lines.push({ kind: "choice", label: n.name, value: n.used, sign: strengthSign(n.strength),
-                    says: network.joining === n.name ? qsTr("Connecting") : n.used ? qsTr("Connected") : n.known ? qsTr("Saved") : n.locked ? "" : qsTr("Open to anyone"),
+                    says: network.joining === n.name ? qsTr("Connecting") : n.used ? qsTr("Connected") : n.known ? qsTr("Saved") : n.locked || n.cannot ? "" : qsTr("Open to anyone"),
                     run: () => {
                         if (n.known) ask({ title: n.name, choices: [
                             ...(n.used ? [] : [{ label: qsTr("Connect"), sign: "wifi-3", run: () => network.join(n.name, "") }]),
                             { label: qsTr("Forget it"), sign: "delete", about: qsTr("Its password is needed again after that."), run: () => network.forget(n.name) }] })
+                        else if (n.cannot) ask({ title: qsTr("%1 cannot be joined here yet").arg(n.name), text: qsTr("It is of a kind that needs more than a password, or that is too old to be safe."), choices: [{ label: qsTr("All right") }] })
                         else if (n.locked) join(n.name, false)
                         else network.join(n.name, "")
                     } })
@@ -112,7 +115,8 @@ FocusScope {
     Connections {
         target: network
         function onCouldNotJoin(name, why, wrongPassword) {
-            if (!page.visible) return
+            // In the middle of typing something else, or in an app.
+            if (!page.visible || page.typing || !windows.atHome) { page.tell(qsTr("%1 could not be joined").arg(name), why); return }
             if (wrongPassword) page.join(name, true)
             else page.ask({ title: qsTr("%1 could not be joined").arg(name), text: why, choices: [{ label: qsTr("All right") }] })
         }

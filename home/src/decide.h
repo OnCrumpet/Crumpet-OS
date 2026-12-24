@@ -39,12 +39,26 @@ public:
     /// Called while it is down.
     Said still(qint64 now);
     Said up(qint64 now);
+    void forget() { m_since = -1; }
     bool isDown() const { return m_since >= 0; }
 
 private:
     qint64 m_since = -1;
     bool m_told = false;
 };
+
+/// How a Wi-Fi network lets people in, from what it says about itself.
+enum class Join { Open, Encrypted, Password, NewPassword, Cannot };
+struct Wifi {
+    bool locked = false;  ///< it says that it is not open, in whatever way
+    bool psk = false;     ///< WPA2 with a password
+    bool sae = false;     ///< WPA3 with a password
+    bool owe = false;     ///< open, but nobody else can listen in
+    bool oweToo = false;  ///< open, with such a network beside it
+};
+/// `Cannot` is for what needs more than a password, as at many workplaces, and for WEP, which
+/// protects nothing.
+Join joinBy(const Wifi &wifi);
 
 /// What the volume becomes, in percent, kept between nothing and all.
 int volumeStep(int percent, int by);

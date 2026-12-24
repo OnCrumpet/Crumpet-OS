@@ -1,6 +1,7 @@
 #include "pictures.h"
 #include <QColor>
 #include <QFile>
+#include <QFileInfo>
 #include <QHash>
 #include <QIcon>
 #include <QMutex>
@@ -17,8 +18,10 @@ static QHash<QString, QImage> s_windows;
 
 static QIcon iconOf(const QString &name)
 {
+    // A path can come from any app with something to say, and need not be a picture.
     if (name.startsWith(u'/'))
-        return QIcon(name);
+        if (const QFileInfo file(name); file.isFile() && file.size() < 20'000'000)
+            return QIcon(name);
     return QIcon::fromTheme(name, QIcon::fromTheme(u"application-x-executable"_s));
 }
 

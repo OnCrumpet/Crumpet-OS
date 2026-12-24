@@ -51,6 +51,8 @@ Window {
         property bool shown: false
         anchors.fill: parent
         visible: shown
+        typing: keyboard.visible
+        onTell: (title, text) => notes.say({ icon: "dialog-warning", title: title, text: text })
         onBack: window.showHome()
         onAsk: what => { sheet.from = settings; sheet.ask(what) }
         onType: what => { keyboard.from = settings; keyboard.ask(what) }
@@ -112,7 +114,7 @@ Window {
     QuickMenu {
         id: menu
         screen: window.screen
-        onSettings: { windows.goHome(); window.showSettings("") }
+        onSettings: { windows.goHome(); window.closeAll(); window.showSettings("") }
     }
     Notes { id: notes; screen: window.screen; menuOpen: menu.open }
 
@@ -136,7 +138,11 @@ Window {
         } else if (!isWindow) {
             choices.push({ label: qsTr("Put it on the first row"), sign: "plus", run: () => apps.addToHome(app.id) })
         }
-        if (app.flatpak) choices.push({ label: qsTr("See it in Crumpet Market"), sign: "market", about: qsTr("To update it or take it off this device."), run: () => apps.showInMarket(app.id) })
+        if (app.flatpak) choices.push({ label: qsTr("See it in Crumpet Market"), sign: "market", about: qsTr("To update it or take it off this device."), run: () => {
+            apps.showInMarket(app.id)
+            const there = windows.windowOf("io.github.oncrumpet.market")
+            if (there) windows.goTo(there)
+        } })
         sheet.from = home
         sheet.ask({ title: app.name, text: app.about || "", icon: app.icon, choices: choices })
     }
@@ -147,6 +153,7 @@ Window {
             const wasHome = windows.atHome && !menu.open
             window.closeAll()
             window.showHome()
+            apps.arrived()
             // From an app it leads home as one left it. At home it leads to the first app.
             if (wasHome) home.toStart()
             windows.goHome()
@@ -161,7 +168,7 @@ Window {
         function onPictureChanged() {
             if (device.keepPicture > 0) {
                 if (!sheet.visible || sheet.icon !== "video-display") {
-                    sheet.from = settings
+                    sheet.from = settings.shown ? settings : home
                     sheet.ask({ title: qsTr("Can you see this?"), icon: "video-display", choices: [
                         { label: qsTr("Go back to what it was"), run: () => device.undoMode() }, { label: qsTr("Keep it"), run: () => device.keepMode() }] })
                 }

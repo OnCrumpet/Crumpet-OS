@@ -17,11 +17,11 @@ Keys::Keys(QObject *parent)
     add(u"home"_s, tr("Home screen"), {QKeySequence(Qt::Key_HomePage)}, [this](bool down) { homeButton(down); });
     add(u"home-keyboard"_s, tr("Home screen, from a keyboard"), {QKeySequence(Qt::META)}, [this](bool down) {
         if (down)
-            Q_EMIT home();
+            say(decide::HomeButton::Pressed);
     });
     add(u"menu"_s, tr("Quick menu"), {QKeySequence(Qt::META | Qt::Key_Space), QKeySequence(Qt::Key_ApplicationLeft)}, [this](bool down) {
         if (down)
-            Q_EMIT menu();
+            say(decide::HomeButton::Held);
     });
     const auto step = [this](int by) { return [this, by](bool down) { if (down) Q_EMIT volume(by); }; };
     add(u"louder"_s, tr("Louder"), {QKeySequence(Qt::Key_VolumeUp)}, step(5));
@@ -40,6 +40,10 @@ Keys::Keys(QObject *parent)
         action->setProperty("key", key);
         action->setProperty("does", QVariant::fromValue(std::function<void(bool)>([this, key](bool down) { Q_EMIT pressed(key, down); })));
         m_takes << action;
+        // The last run may have stopped with the menu open. KWin would go on keeping these keys
+        // from every app, and only lets go of what was asked for in this run.
+        KGlobalAccel::self()->setShortcut(action, {}, KGlobalAccel::NoAutoloading);
+        KGlobalAccel::self()->removeAllShortcuts(action);
     }
     connect(KGlobalAccel::self(), &KGlobalAccel::globalShortcutActiveChanged, this, [](QAction *action, bool down) {
         if (const auto does = action->property("does"); does.isValid())
@@ -70,8 +74,26 @@ void Keys::homeButton(bool down)
     }
 }
 
+void Keys::homeButtonGone()
+{
+    m_button.forget();
+    m_still.stop();
+}
+
+bool Keys::wake()
+{
+    Q_EMIT touched();
+    if (!m_resting)
+        return false;
+    m_resting = false;
+    Q_EMIT restingChanged();
+    return true;
+}
+
 void Keys::say(decide::HomeButton::Said said)
 {
+    if (said == decide::HomeButton::Nothing || wake())
+        return;
     if (said == decide::HomeButton::Pressed)
         Q_EMIT home();
     else if (said == decide::HomeButton::Held)
@@ -81,14 +103,8 @@ void Keys::say(decide::HomeButton::Said said)
 bool Keys::eventFilter(QObject *window, QEvent *event)
 {
     const auto type = event->type();
-    if (type == QEvent::KeyPress || type == QEvent::MouseMove || type == QEvent::MouseButtonPress || type == QEvent::TouchBegin) {
-        Q_EMIT touched();
-        if (m_resting) {
-            m_resting = false;
-            Q_EMIT restingChanged();
-            return true;
-        }
-    }
+    if ((type == QEvent::KeyPress || type == QEvent::MouseMove || type == QEvent::MouseButtonPress || type == QEvent::TouchBegin) && wake())
+        return true;
     return QObject::eventFilter(window, event);
 }
 

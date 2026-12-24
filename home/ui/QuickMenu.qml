@@ -24,6 +24,8 @@ Window {
     function hide() { if (open) { open = false; giving.restart() } }
     // A little later, or the app would get the end of the press that closed the menu.
     Timer { id: giving; interval: 300; onTriggered: keys.take(null) }
+    // The TV was unplugged, and KWin took the menu away with it.
+    onVisibleChanged: if (!visible) hide()
     function sheetless() { sure = "" }
     property string sure: ""           // the line that was pressed once and asks again
 

@@ -19,8 +19,9 @@ uint Notices::Notify(const QString &app, uint replaces, const QString &icon, con
     const QString entry = hints[u"desktop-entry"_s].toString();
     const QString picture = !icon.isEmpty() ? icon : hints.contains(u"image-path"_s) ? hints[u"image-path"_s].toString() : entry;
     // Apps may send markup. On a TV it is plain text, and a link could not be followed.
-    Q_EMIT shown(id, picture.startsWith("file://"_L1) ? picture.mid(7) : picture, title.isEmpty() ? app : title,
-                 QTextDocumentFragment::fromHtml(text).toPlainText().left(300), hints[u"urgency"_s].toInt() == 2);
+    // Cut before it is read, as an app can send any amount.
+    Q_EMIT shown(id, picture.startsWith("file://"_L1) ? picture.mid(7) : picture, (title.isEmpty() ? app : title).left(150),
+                 QTextDocumentFragment::fromHtml(text.left(4000)).toPlainText().left(300), hints[u"urgency"_s].toInt() == 2);
     return id;
 }
 

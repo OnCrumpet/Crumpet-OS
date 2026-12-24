@@ -70,9 +70,10 @@ private:
     void setUpdate(const QString &state, const QString &says = {});
     void showPicture();
     void applyMode(const QString &mode);
+    void goBack();
     QSettings m_settings;
-    QString m_time, m_date, m_version, m_update = QStringLiteral("none"), m_updateVersion, m_updateSays, m_screen, m_oldMode;
-    int m_updateDone = 0, m_keepPicture = 0;
+    QString m_time, m_date, m_version, m_update = QStringLiteral("none"), m_updateVersion, m_updateSays, m_screen;
+    int m_updateDone = 0, m_keepPicture = 0, m_backTries = 0;
     QVariantList m_modes;
     QTimer m_tick, m_keep;
     KScreen::ConfigPtr m_config;

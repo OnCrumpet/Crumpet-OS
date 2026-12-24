@@ -39,6 +39,9 @@ Device::Device(QObject *parent)
             Q_EMIT pictureChanged();
     });
 
+    if (m_settings.contains(u"old-picture"_s))
+        goBack();
+
     if (!QStandardPaths::findExecutable(updater).isEmpty()) {
         setUpdate(u"idle"_s);
         ask({u"status"_s}, [this](bool worked, const QByteArray &out, const QString &) {
@@ -270,14 +273,24 @@ void Device::applyMode(const QString &mode)
     });
 }
 
+/// A mode as something that is still true after a restart, when its number may be another.
+static QString inWords(const KScreen::OutputPtr &screen, const KScreen::ModePtr &mode)
+{
+    return u"%1 %2x%3 %4"_s.arg(screen->name()).arg(mode->size().width()).arg(mode->size().height()).arg(mode->refreshRate(), 0, 'f', 2);
+}
+
 void Device::setMode(const QString &mode)
 {
     const auto screen = mainScreen(m_config);
     if (!screen || m_keepPicture || screen->currentModeId() == mode)
         return;
-    m_oldMode = screen->currentModeId();
     // A TV that cannot show it goes black, and nobody can choose another then. So it goes
-    // back by itself unless someone says that they can see it.
+    // back by itself unless someone says that they can see it. KWin remembers the new one at
+    // once, so the old one is written down too, for who pulls the plug on a black TV.
+    if (const auto old = screen->currentMode()) {
+        m_settings.setValue(u"old-picture"_s, inWords(screen, old));
+        m_settings.sync();
+    }
     m_keepPicture = 15;
     m_keep.start();
     applyMode(mode);
@@ -287,11 +300,44 @@ void Device::keepMode()
 {
     m_keep.stop();
     m_keepPicture = 0;
+    m_settings.remove(u"old-picture"_s);
     Q_EMIT pictureChanged();
 }
 
 void Device::undoMode()
 {
-    keepMode();
-    applyMode(m_oldMode);
+    m_keep.stop();
+    m_keepPicture = 0;
+    m_backTries = 0;
+    Q_EMIT pictureChanged();
+    goBack();
+}
+
+/// To the picture before the one that nobody confirmed. A TV may leave the cable while it is
+/// black, so this goes on until there is a screen to set.
+void Device::goBack()
+{
+    auto *get = new KScreen::GetConfigOperation;
+    connect(get, &KScreen::GetConfigOperation::finished, this, [this](KScreen::ConfigOperation *done) {
+        const QString old = m_settings.value(u"old-picture"_s).toString();
+        if (old.isEmpty() || m_keepPicture)
+            return;
+        if (!done->hasError())
+            m_config = static_cast<KScreen::GetConfigOperation *>(done)->config();
+        const auto screen = mainScreen(m_config);
+        if (done->hasError() || !screen || !old.startsWith(screen->name() + u' ')) {
+            QTimer::singleShot(3000, this, &Device::goBack);
+            return;
+        }
+        const auto now = screen->currentMode();
+        const auto modes = screen->modes();
+        const auto found = std::find_if(modes.begin(), modes.end(), [&](const auto &mode) { return inWords(screen, mode) == old; });
+        if ((now && inWords(screen, now) == old) || found == modes.end() || ++m_backTries > 5) {
+            m_settings.remove(u"old-picture"_s);
+            showPicture();
+            return;
+        }
+        applyMode((*found)->id());
+        QTimer::singleShot(2000, this, &Device::goBack); // Did it work?
+    });
 }

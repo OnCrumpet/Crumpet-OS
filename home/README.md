@@ -21,8 +21,8 @@ An early version, to try beside Plasma Bigscreen, which is still what a TV start
 A game controller does the same, with its middle button as Home. On a keyboard Home is the
 Windows key, and with the space bar it opens the quick menu.
 
-It has pages for Wi-Fi, sound, resolution, time zone and updates, so none of these needs a
-keyboard or KDE's settings.
+It has pages for Wi-Fi, sound, resolution, time zone and updates, so a remote is enough for
+these.
 
 ## Making it yours
 
@@ -70,6 +70,7 @@ KWin only tells an installed program about other windows, so "Open now" stays em
 
 ## Not there yet
 
+- Hidden Wi-Fi networks, and those that need a name as well as a password, cannot be joined.
 - Tried in virtual machines only: no real TV, remote, controller or graphics card.
 - Remotes over HDMI (CEC) and Bluetooth: neither can be set up here. Bigscreen has CEC.
 - Only in English.

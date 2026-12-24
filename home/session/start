@@ -7,10 +7,12 @@ trap 'systemctl --user stop crumpet-home.target' EXIT
 
 # A home screen that keeps stopping must not leave a black TV. First the person's own changes to
 # it are left out, then Bigscreen comes back.
-failures=0 options=()
+failures=0 options=() kwin=$PPID
 while :; do
   began=$SECONDS
   crumpet-home "${options[@]}" && exit
+  # If KWin stopped, that was not the home screen's fault, and it cannot run without it.
+  [ "$(ps -o ppid= -p $$ | tr -d ' ')" = "$kwin" ] || exit 0
   [ $((SECONDS - began)) -lt 60 ] || failures=0
   failures=$((failures + 1))
   echo "The home screen stopped by itself ($failures)" >&2

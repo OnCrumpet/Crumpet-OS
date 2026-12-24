@@ -19,6 +19,7 @@ struct Pads::Pad {
     bool ours = false; // no other program hears it
     QSocketNotifier *news = nullptr;
     input_absinfo x{}, y{};
+    bool home = false; // its Home button is down
     int across = 0, down = 0;       // the stick
     int hatAcross = 0, hatDown = 0; // the cross
     ~Pad()
@@ -91,7 +92,7 @@ void Pads::read(const QString &path)
         if (event.type == EV_KEY && event.value != 2) {
             const bool down = event.value;
             switch (event.code) {
-            case BTN_MODE: Q_EMIT homeButton(down); break;
+            case BTN_MODE: pad->home = down; Q_EMIT homeButton(down); break;
             case BTN_SOUTH: send(Qt::Key_Return, down); break;
             case BTN_EAST: send(Qt::Key_Escape, down); break;
             case BTN_NORTH: case BTN_START: send(Qt::Key_Menu, down); break;
@@ -112,6 +113,8 @@ void Pads::read(const QString &path)
     settleWhose(pad);
     if (got == 0 || (got < 0 && errno != EAGAIN)) { // Unplugged, maybe with something held.
         m_repeat.stop();
+        if (pad->home) // Many are switched off by holding it.
+            Q_EMIT homeButtonGone();
         delete m_pads.take(path);
     }
 }
