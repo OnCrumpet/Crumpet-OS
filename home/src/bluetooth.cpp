@@ -75,7 +75,7 @@ public:
     }
     void authorizeService(DevicePtr device, const QString &, const BluezQt::Request<> &request) override
     {
-        chosen(device) || (device->isPaired() && (device->isTrusted() || m_of->m_proving == device->ubi())) ? request.accept() : request.reject();
+        chosen(device) || (device->isPaired() && device->isTrusted()) ? request.accept() : request.reject();
     }
     void cancel() override { ask({}, {}, {}, {}); }
 
@@ -162,7 +162,6 @@ void Bluetooth::read()
             {u"name"_s, device->friendlyName()},
             {u"sign"_s, decide::signOf(kind)},
             {u"paired"_s, device->isPaired()},
-            {u"trusted"_s, device->isTrusted()},
             {u"connected"_s, device->isConnected()},
             {u"battery"_s, battery ? battery->percentage() : -1},
             {u"useful"_s, useful},
@@ -208,14 +207,12 @@ void Bluetooth::turn(bool on)
         giveUp();
 }
 
-void Bluetooth::connectTo(const QString &id, bool trusted)
+void Bluetooth::connectTo(const QString &id)
 {
     const DevicePtr device = find(id);
     if (!device || !m_busy.isEmpty())
         return;
     m_busy = id;
-    m_trust = trusted;
-    m_proving = trusted ? QString() : id;
     m_patience.start();
     settle();
     Q_EMIT changed();
@@ -238,17 +235,9 @@ void Bluetooth::connectTo(const QString &id, bool trusted)
         m_pairing = false;
         Q_EMIT asks({}, {}, {});
         // So that it may connect by itself from now on, as when a controller is turned on.
-        if (m_trust)
-            device->setTrusted(true);
+        device->setTrusted(true);
         connectNow(device);
     });
-}
-
-void Bluetooth::trust(const QString &id)
-{
-    if (const auto device = find(id))
-        device->setTrusted(true);
-    m_proving.clear();
 }
 
 void Bluetooth::connectNow(const DevicePtr &device)
@@ -302,8 +291,6 @@ void Bluetooth::forget(const QString &id)
 {
     if (id == m_busy)
         giveUp();
-    if (id == m_proving)
-        m_proving.clear();
     if (const auto device = find(id))
         device->adapter()->removeDevice(device);
 }

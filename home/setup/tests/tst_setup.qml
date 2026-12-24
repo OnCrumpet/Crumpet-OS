@@ -10,7 +10,7 @@ Item {
     Bluetooth { id: bluetooth }
     QtObject {
         id: setup
-        property var languages: ["en", "de"].map(id => ({ id: id, name: id, title: id, help: "Pair it", proof: "Press these" }))
+        property var languages: ["en", "de"].map(id => ({ id: id, name: id, title: id, help: "Pair it" }))
         property string language: "en"
         property string country: ""
         property string zone: ""
@@ -66,82 +66,23 @@ Item {
             tryVerify(() => window.active)
         }
         function send(key) { keyClick(key); wait(1) }
-        function list(item) { return item.itemAtIndex ? item : Array.from(item.children).map(list).find(one => one) }
-        function click(line) { mouseClick(list(window.contentItem).itemAtIndex(line)); wait(1) }
-        function ask() {
+        function test_theHelpIsShownUntilTheFirstKey() {
             remote.wait.interval = 10
-            tryVerify(() => remote.helping)
-            const one = { id: "r", name: "A Remote", sign: "remote", paired: false, trusted: false, connected: false }
-            bluetooth.see([one])
-            bluetooth.busy = ""
-            bluetooth.see([Object.assign({}, one, { paired: true, connected: true })])
-            verify(remote.asking)
-        }
-
-        function test_theFirstKeyEndsTheHelp() {
-            verify(!remote.touched)
-            send(Qt.Key_Down)
-            verify(remote.touched)
-        }
-        function test_nothingGetsPastTheArrows() {
-            ask()
-            send(Qt.Key_Return)
-            const wrong = remote.order[0] === Qt.Key_Down ? Qt.Key_Up : Qt.Key_Down
-            send(wrong)
-            compare(remote.wrong, 1)
-            send(Qt.Key_Return)
-            compare(window.page, "language")
-            compare(setup.language, "en")
-            click(1)
-            compare(window.page, "language")
-            compare(setup.language, "en")
-            verify(!remote.touched)
-            // With something that works, the same goes on.
-            remote.touched = true
-            remote.grace.interval = 1
-            bluetooth.gone()
-            tryVerify(() => !remote.locked)
-            click(1)
-            compare(setup.language, "de")
-        }
-        function test_theArrowsAreShown() {
-            ask()
-            const signs = [], words = []
-            const look = item => {
-                if (item.visible && item.modelData !== undefined && remote.order.includes(item.modelData)) signs.push(item.children[0].rotation)
-                if (item.visible && item.text) words.push(item.text)
-                Array.from(item.children).forEach(look)
-            }
-            look(window.contentItem)
-            // The sign points down.
-            const turned = { [Qt.Key_Down]: 0, [Qt.Key_Left]: 90, [Qt.Key_Up]: 180, [Qt.Key_Right]: -90 }
-            compare(signs, remote.order.map(key => turned[key]))
-            verify(words.includes("A Remote") && words.includes("Press these"))
-        }
-        function test_backRefuses() {
-            ask()
-            send(Qt.Key_Escape)
-            compare(bluetooth.forgotten, ["r"])
-            compare(window.page, "language")
-        }
-        function test_onlyOnATvWithNothingPluggedIn() {
+            tryCompare(window, "about", "Pair it")
             things.plugged = [{ kind: "mouse", name: "" }]
-            verify(remote.plugged)
+            verify(window.about !== "Pair it")
             things.plugged = []
-            verify(!remote.plugged && remote.on)
+            compare(window.about, "Pair it")
+            send(Qt.Key_Down)
+            verify(remote.touched && window.about !== "Pair it")
+        }
+        function test_onlyWhereARemoteCanBePaired() {
+            verify(remote.on)
             setup.edition = "desk"
             verify(!remote.on)
             setup.edition = "tv"
-        }
-        function test_theArrowsAreHeard() {
-            ask()
-            while (remote.asking) send(remote.order[remote.right])
-            compare(remote.found, "A Remote")
-            compare(window.page, "language")
-            send(Qt.Key_Down)
-            send(Qt.Key_Return)
-            compare(setup.language, "de")
-            verify(window.page !== "language")
+            bluetooth.able = false
+            verify(!remote.on)
         }
         function test_homeIsPractisedWithARemoteAndAController() {
             send(Qt.Key_Down)

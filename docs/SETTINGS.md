@@ -50,17 +50,10 @@ cable is in use, and Bluetooth where there is none. What is connected is read fr
 and from Bluetooth, on the device itself, and is neither kept nor sent anywhere. The setup needs no account and no internet.
 
 On a TV, a remote or controller that is not paired yet cannot choose anything. So when nobody has
-pressed a key for 15 seconds on the first page, the page says how to pair one, in one language after
-the other, and connects a remote or controller that is ready to pair. Anyone near could offer one, so
-it does nothing yet: it has to press six arrows that are shown on the screen. If it does not, gets them
-wrong three times, or someone presses Back or the screen, it is forgotten and the next one has its
-turn. Until it is gone, no key does anything else. After five strangers in a row there is a pause of
-five minutes. A remote that was left without its arrows by a power cut is forgotten at the next
-start, before the first page listens to anything. It is not done with what says that it is a
-keyboard, nor while something that steers is plugged in: that could press the arrows for a stranger.
-
-The first press of something that already works ends this for good. Bluetooth is then turned off
-again, if this had turned it on and nothing uses it. Not tried with real remotes yet.
+pressed a key for 15 seconds on the first page and nothing is plugged in, the page says what to do, in
+one language after the other: plug in a USB keyboard, mouse or controller, and pair the remote on the
+page for devices. **Known gap:** a TV box that comes with nothing but a Bluetooth remote needs that
+remote paired before it is sold, or a safe way to pair it here.
 
 The last page is also a place to practise: Home and holding Home can be tried there, and each says
 that it was heard. OK goes on at any time.

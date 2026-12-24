@@ -93,7 +93,7 @@ Window {
     readonly property string about: question ? question.about : ({
         looks: qsTr("Choose a larger size if not. This page changes at once."),
         devices: qsTr("Earbuds, a controller, a remote or a keyboard. You can also skip this."),
-        language: remote.helping ? remote.found ? qsTr("Connected to %1").arg(remote.found) : setup.languages[remote.turn % setup.languages.length].help : "",
+        language: remote.helping ? setup.languages[remote.turn % setup.languages.length].help : "",
         country: qsTr("This decides how dates, times and prices look."), zone: qsTr("Choose a city with the same time as yours."),
         keyboard: typed ? qsTr("Try it: %1").arg(typed) : qsTr("If you have none, take the first one."),
         network: "", lock: "", protection: qsTr("It is for changes to the system itself. Apps and updates never need it."),
@@ -236,10 +236,10 @@ Window {
         id: practice
         on: window.page === "ready" && device.ownHome
     }
-    FirstRemote { id: remote; on: window.page === "language" && setup.edition === "tv"; plugged: things.plugged.length > 0 }
+    FirstRemote { id: remote; on: window.page === "language" && setup.edition === "tv" && bluetooth.able; plugged: things.plugged.length > 0 }
     Connections {
         target: pads
-        function onHomeButton(down) { if (!remote.press(Qt.Key_HomePage, false, false)) practice.homeButton(down) }
+        function onHomeButton(down) { remote.touched = true; practice.homeButton(down) }
         function onHomeButtonGone() { practice.letGo() }
     }
     // Networks come and go.
@@ -315,51 +315,18 @@ Window {
 
     Item {
         id: ears
-        Keys.onPressed: event => event.accepted = remote.press(event.key, press_.isBack(event.key), event.isAutoRepeat) || practice.keyDown(event)
-        Keys.onReleased: event => event.accepted = remote.locked || practice.keyUp(event)
+        Keys.onPressed: event => { remote.touched = true; event.accepted = practice.keyDown(event) }
+        Keys.onReleased: event => event.accepted = practice.keyUp(event)
     }
     // A mouse or a finger is someone there as well.
     HoverHandler {
         // Where the pointer is at the start tells nothing.
         property var from: null
-        onPointChanged: { if (!from) from = point.position; else if (Math.hypot(point.position.x - from.x, point.position.y - from.y) > 20 && !remote.locked) remote.touched = true }
+        onPointChanged: { if (!from) from = point.position; else if (Math.hypot(point.position.x - from.x, point.position.y - from.y) > 20) remote.touched = true }
     }
-    TapHandler { onPressedChanged: if (!remote.locked) remote.touched = true }
+    TapHandler { onPressedChanged: remote.touched = true }
 
     Keyboard { id: keyboard }
-    // Over everything, so that a pointer reaches nothing either while a stranger may be connected.
-    MouseArea {
-        anchors.fill: parent
-        visible: remote.locked
-        hoverEnabled: true
-        preventStealing: true
-        onWheel: wheel => wheel.accepted = true
-        onPressed: remote.point()
-        Rectangle { anchors.fill: parent; color: Look.ground; visible: remote.asking }
-        Column {
-            visible: remote.asking
-            anchors.centerIn: parent
-            width: parent.width - 2 * window.edge
-            spacing: 48 * Look.u
-            Words { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: remote.name; wrapMode: Text.Wrap; font { pixelSize: 56 * Look.u; weight: Font.Bold } }
-            Row {
-                anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 28 * Look.u
-                Repeater {
-                    model: remote.order
-                    Rectangle {
-                        required property int index
-                        required property int modelData
-                        width: 132 * Look.u; height: width; radius: 28 * Look.u
-                        color: index < remote.right ? Look.deepAccent : "#262d3b"
-                        border { width: index === remote.right ? 6 * Look.u : 0; color: Look.text }
-                        Sign { anchors.centerIn: parent; size: 72 * Look.u; name: "down"; rotation: ({ [Qt.Key_Left]: 90, [Qt.Key_Right]: -90, [Qt.Key_Up]: 180, [Qt.Key_Down]: 0 })[parent.modelData] }
-                    }
-                }
-            }
-            Words { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: setup.languages[remote.turn % setup.languages.length].proof; color: Look.dim; wrapMode: Text.Wrap; font.pixelSize: 32 * Look.u }
-        }
-    }
     // Its other ways out are keys of a remote.
     Row {
         visible: keyboard.visible

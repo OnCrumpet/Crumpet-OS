@@ -12,7 +12,7 @@ class Bluetooth : public QObject
     Q_OBJECT
     Q_PROPERTY(bool able MEMBER m_able NOTIFY changed)
     Q_PROPERTY(bool on MEMBER m_on NOTIFY changed)
-    /// Those that belong to this device, then what is in the air: id, name, sign, paired, trusted,
+    /// Those that belong to this device, then what is in the air: id, name, sign, paired,
     /// connected, battery (percent, or -1), useful (something for a TV),
     /// steers (it may be what the person holds right now).
     Q_PROPERTY(QVariantList devices MEMBER m_devices NOTIFY changed)
@@ -24,10 +24,8 @@ public:
     Q_INVOKABLE void turn(bool on);
     /// Only while someone looks at the list: it slows down what is connected.
     Q_INVOKABLE void look(bool looking);
-    /// Pairs first where that is needed. One that nobody chose is not trusted yet, until `trust`.
-    /// That alone stops nobody: small remotes come back by themselves all the same, until `forget`.
-    Q_INVOKABLE void connectTo(const QString &id, bool trusted = true);
-    Q_INVOKABLE void trust(const QString &id);
+    /// Pairs first where that is needed.
+    Q_INVOKABLE void connectTo(const QString &id);
     Q_INVOKABLE void disconnectFrom(const QString &id);
     Q_INVOKABLE void forget(const QString &id);
     /// Stops what `busy` is about.
@@ -51,9 +49,7 @@ private:
     BluezQt::DevicePtr find(const QString &id) const;
     BluezQt::Manager m_manager;
     Agent *m_agent;
-    bool m_able = false, m_on = false, m_looking = false, m_pairing = false, m_trust = true;
-    /// Connected, not trusted yet, and it may come back if it falls asleep meanwhile.
-    QString m_proving;
+    bool m_able = false, m_on = false, m_looking = false, m_pairing = false;
     QVariantList m_devices;
     QString m_busy;
     QTimer m_soon, m_patience;
