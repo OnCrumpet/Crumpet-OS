@@ -350,8 +350,11 @@ done
         bring("de");
         Aloud aloud(nullptr, m_at->path(), kept());
         QSignalSpy said(&aloud, &Aloud::said);
-        for (const QString language : {"de", "ko"})
-            aloud.say(QString("A.").repeated(50), language), QTRY_VERIFY(!said.isEmpty()), said.clear();
+        for (const QString language : {"de", "ko"}) {
+            said.clear();
+            aloud.say(QString("A.").repeated(50), language);
+            QTRY_COMPARE(said.size(), 1);
+        }
         QVERIFY(read("given").startsWith("A A A") && read("small").startsWith("A A A"));
     }
 };
