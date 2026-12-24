@@ -28,12 +28,12 @@ Window {
     // Smaller again, a little at a time, where one phone of the list would not fit any more.
     property real fit: 1
     readonly property real spare: list.height - (phones.list.length ? 100 * t : 0)
+    // They would only move with the next picture, after more steps than it takes.
+    function lay() { for (const part of [both, typed, how]) part.forceLayout() }
     function shrink() {
-        while (visible && spare < 0 && fit > 0.6) {
-            fit -= 0.05
-            // They would only move with the next picture, after more steps than it takes.
-            for (const part of [both, typed, how]) part.forceLayout()
-        }
+        if (!visible || all.height <= 0) return
+        lay()
+        while (spare < 0 && fit > 0.6) { fit -= 0.05; lay() }
     }
     onSpareChanged: Qt.callLater(shrink)
     onSizeChanged: fit = 1
@@ -41,7 +41,7 @@ Window {
 
     property string sure: ""        // the phone that was chosen once, and is asked about again
     property string news: ""        // the phone that was just paired
-    onVisibleChanged: { fit = 1; sure = ""; news = ""; list.currentIndex = 0 }
+    onVisibleChanged: { fit = 1; Qt.callLater(shrink); sure = ""; news = ""; list.currentIndex = 0 }
     Connections { target: server; function onPaired(name) { window.news = name; window.sure = "" } }
 
     Item {
