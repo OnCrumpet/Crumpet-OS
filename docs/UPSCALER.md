@@ -55,7 +55,9 @@ In `~/.config/kwinrc`, under `[Effect-crumpet_upscaler]`:
 | `SmallestScreen` | The width in pixels from which it works, 3000 |
 
 `busctl --user call org.kde.KWin /Upscaler io.github.oncrumpet.Upscaler state` prints what it is
-doing, and how many milliseconds a picture took.
+doing, how many milliseconds a picture took, and why it leaves the window in front alone. The
+settings page tells KWin when something changed. After changing the file by hand, run
+`busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects reconfigureEffect s crumpet_upscaler`.
 
 ## What to know when changing it
 
