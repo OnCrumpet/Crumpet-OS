@@ -337,6 +337,21 @@ void Windows::close(const QString &id)
     });
 }
 
+void Windows::closeRemoved(const QString &app, const QString &name)
+{
+    QStringList all;
+    for (const Open &open : std::as_const(m_all)) {
+        if (!open.window || open.window->skipTaskbar())
+            continue;
+        // The browser calls its window after the website in it, and keeps that one page open. If it
+        // shows anything else by now it stays, whichever website it was started with.
+        if (decide::isWebApp(app) ? open.app == "io.github.oncrumpet.browser"_L1 && open.window->title() == name : open.app == app || appOf(open) == app)
+            all << open.id;
+    }
+    for (const QString &id : std::as_const(all))
+        close(id);
+}
+
 /// Asks KWin for a picture of the window, kept in memory only and thrown away with the window.
 void Windows::takePicture(const QString &id)
 {

@@ -103,7 +103,7 @@ QtObject {
         lines.push({ kind: "head", label: qsTr("This child") },
             { kind: "go", label: qsTr("Name"), says: c.name, run: () => name(c) },
             { kind: "go", label: qsTr("Picture"), says: (pictures.find(p => p[0] === c.picture) || ["", ""])[1], run: () => { part = "picture"; moved() } },
-            { label: qsTr("Remove this profile"), sign: "delete", danger: true, run: () => page.ask({ title: qsTr("Remove the profile of %1?").arg(c.name), text: qsTr("Their apps stay on this device. The choices you made here are gone."),
+            { label: qsTr("Remove this profile"), sign: "bin", danger: true, run: () => page.ask({ title: qsTr("Remove the profile of %1?").arg(c.name), text: qsTr("Their apps stay on this device. The choices you made here are gone."),
                 choices: [{ label: qsTr("Leave it as it is") }, { label: qsTr("Remove it"), danger: true, run: () => { sending.stop(); draft = null; who = ""; moved(); family.ask({ do: "remove", who: c.id }, say) } }] }) })
         return lines
     }

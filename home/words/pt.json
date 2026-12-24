@@ -344,5 +344,15 @@
  "Later": "Mais tarde",
  "This can only be done by someone at the device.": "Só quem está diante do aparelho pode fazer isso.",
  "An older version may not know children's profiles. Nothing would then hold the children back.": "Uma versão mais antiga pode não conhecer os perfis infantis. Nada mais limitaria as crianças.",
- "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "O aparelho não reiniciou, então talvez nada tenha sido apagado. Reinicie e tente de novo."
+ "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "O aparelho não reiniciou, então talvez nada tenha sido apagado. Reinicie e tente de novo.",
+ "Remove it from this TV": "Remover desta TV",
+ "Remove %1 from this TV?": "Remover %1 desta TV?",
+ "You can add it again from Crumpet Market.": "Você pode adicioná-lo de novo pelo Crumpet Market.",
+ "You can add it again from Crumpet Market. What it saved stays on this device.": "Você pode adicioná-lo de novo pelo Crumpet Market. O que ele salvou fica neste aparelho.",
+ "Removing %1": "Removendo %1",
+ "%1 was removed": "%1 foi removido",
+ "%1 is still here": "%1 ainda está aqui",
+ "It could not be removed. Crumpet Market can try it too.": "Não foi possível remover. O Crumpet Market também pode tentar.",
+ "Still starting. The first time can take a few minutes.": "Ainda está abrindo. A primeira vez pode levar alguns minutos.",
+ "It may still be starting, and then opens by itself. If not, try it once more.": "Talvez ainda esteja abrindo e apareça sozinho. Se não, tente mais uma vez."
 }

@@ -36,6 +36,8 @@ public:
     Q_INVOKABLE void look(const QString &window) { takePicture(window); }
     /// The window of an app, or an empty text.
     Q_INVOKABLE QString windowOf(const QString &app) const;
+    /// What an app that is no longer on this device left open.
+    Q_INVOKABLE void closeRemoved(const QString &app, const QString &name);
 Q_SIGNALS:
     void changed();
     /// Home came back in front, because an app closed or the person asked.

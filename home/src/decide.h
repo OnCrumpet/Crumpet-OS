@@ -19,6 +19,14 @@ struct App {
 /// viewer of D-Bus. Nobody chose them, so they are kept apart from what people installed.
 Place placeOf(const App &app, const QStringList &home, const QStringList &removed);
 
+/// The command that takes an app off this device, or nothing if that is not to be done from the home
+/// screen: for what came with the system, and for Crumpet Market and Crumpet Browser, without which
+/// nothing could be added again. `flatpak` is the app's name there, `exec` how its entry starts it.
+QStringList removalOf(const QString &id, const QString &path, const QString &flatpak, const QStringList &exec);
+
+/// A website that Crumpet Browser put among the apps. They all show in the browser's own window.
+bool isWebApp(const QString &id);
+
 /// The order of the home row: what the person arranged, then what is new, as it came.
 QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed);
 

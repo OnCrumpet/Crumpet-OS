@@ -344,5 +344,15 @@
  "Later": "あとで",
  "This can only be done by someone at the device.": "これはデバイスの前にいる人だけができます。",
  "An older version may not know children's profiles. Nothing would then hold the children back.": "古いバージョンは子ども用プロフィールに対応していないことがあります。その場合、子どもへの制限はなくなります。",
- "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "デバイスが再起動しなかったため、何も消去されていない可能性があります。再起動してもう一度お試しください。"
+ "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "デバイスが再起動しなかったため、何も消去されていない可能性があります。再起動してもう一度お試しください。",
+ "Remove it from this TV": "このテレビから削除",
+ "Remove %1 from this TV?": "%1 をこのテレビから削除しますか？",
+ "You can add it again from Crumpet Market.": "Crumpet Market からもう一度追加できます。",
+ "You can add it again from Crumpet Market. What it saved stays on this device.": "Crumpet Market からもう一度追加できます。保存されたデータはこのデバイスに残ります。",
+ "Removing %1": "%1 を削除しています",
+ "%1 was removed": "%1 を削除しました",
+ "%1 is still here": "%1 はまだあります",
+ "It could not be removed. Crumpet Market can try it too.": "削除できませんでした。Crumpet Market からも試せます。",
+ "Still starting. The first time can take a few minutes.": "まだ起動中です。初回は数分かかることがあります。",
+ "It may still be starting, and then opens by itself. If not, try it once more.": "まだ起動中かもしれません。その場合は自動で開きます。開かないときは、もう一度お試しください。"
 }

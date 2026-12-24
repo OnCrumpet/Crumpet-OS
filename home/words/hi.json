@@ -344,5 +344,15 @@
  "Later": "बाद में",
  "This can only be done by someone at the device.": "यह केवल डिवाइस के पास मौजूद कोई व्यक्ति कर सकता है।",
  "An older version may not know children's profiles. Nothing would then hold the children back.": "हो सकता है पुराना वर्शन बच्चों की प्रोफ़ाइल न जानता हो। तब बच्चों पर कोई रोक नहीं रहेगी।",
- "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "डिवाइस रीस्टार्ट नहीं हुआ, इसलिए शायद कुछ नहीं मिटा। इसे रीस्टार्ट करें और फिर कोशिश करें।"
+ "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "डिवाइस रीस्टार्ट नहीं हुआ, इसलिए शायद कुछ नहीं मिटा। इसे रीस्टार्ट करें और फिर कोशिश करें।",
+ "Remove it from this TV": "इसे इस टीवी से हटाएँ",
+ "Remove %1 from this TV?": "%1 को इस टीवी से हटाएँ?",
+ "You can add it again from Crumpet Market.": "आप इसे Crumpet Market से फिर जोड़ सकते हैं।",
+ "You can add it again from Crumpet Market. What it saved stays on this device.": "आप इसे Crumpet Market से फिर जोड़ सकते हैं। इसका सहेजा हुआ इस डिवाइस पर रहेगा।",
+ "Removing %1": "%1 हटाया जा रहा है",
+ "%1 was removed": "%1 हटा दिया गया",
+ "%1 is still here": "%1 अभी भी यहाँ है",
+ "It could not be removed. Crumpet Market can try it too.": "इसे हटाया नहीं जा सका। Crumpet Market से भी कोशिश की जा सकती है।",
+ "Still starting. The first time can take a few minutes.": "अभी शुरू हो रहा है। पहली बार में कुछ मिनट लग सकते हैं।",
+ "It may still be starting, and then opens by itself. If not, try it once more.": "हो सकता है यह अभी शुरू हो रहा हो और अपने आप खुल जाए। नहीं तो एक बार फिर कोशिश करें।"
 }

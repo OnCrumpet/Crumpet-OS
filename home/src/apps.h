@@ -48,16 +48,24 @@ public:
     Q_INVOKABLE void move(const QString &id, int by);
     Q_INVOKABLE void addToHome(const QString &id);
     Q_INVOKABLE void removeFromHome(const QString &id);
+    /// Takes the app off this device. gone() or couldNotRemove() says how it went.
+    Q_INVOKABLE void uninstall(const QString &id);
 Q_SIGNALS:
     void changed();
     void startingChanged();
+    /// Without a reason: it may still be on its way.
     void couldNotStart(const QString &name, const QString &why);
+    /// It was taken off this device. `asked`: from here, and not in Crumpet Market or the browser.
+    void gone(const QString &id, const QString &name, bool asked);
+    void couldNotRemove(const QString &id, const QString &name);
 
 private:
     void read();
     void save(const QStringList &row);
     void begin(const QString &id, const QList<QUrl> &urls = {});
     void run(const KService::Ptr &service, const QList<QUrl> &urls = {});
+    void lookForGone(const QStringList &before);
+    void stays(const QString &id);
     QSettings m_settings;
     QVariantList m_home, m_others, m_tools, m_allowed;
     QVariantMap m_starting;
@@ -71,4 +79,7 @@ private:
     QSet<QString> m_iconless; // those whose icon was not there at first
     int m_looks = 0;
     int m_waits = 0;
+    int m_begins = 0; // counts them, so that a late answer is not taken for another app's
+    QHash<QString, QString> m_leaving; // those being taken off, and their names
+    QHash<QString, QString> m_webNames;
 };

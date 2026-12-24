@@ -21,6 +21,30 @@ Place placeOf(const App &app, const QStringList &home, const QStringList &remove
     return removed.contains(app.id) ? Place::Other : Place::Home;
 }
 
+static const QLatin1String web("io.github.oncrumpet.browser.app-");
+
+bool isWebApp(const QString &id)
+{
+    return id.startsWith(web);
+}
+
+QStringList removalOf(const QString &id, const QString &path, const QString &flatpak, const QStringList &exec)
+{
+    if (isWebApp(id)) {
+        // The browser keeps the list of them, and takes its entry away itself.
+        const QString which = id.sliced(web.size());
+        const qsizetype at = exec.indexOf(QLatin1String("--app=") + which);
+        if (at < 1 || which.isEmpty())
+            return {};
+        return exec.first(at) + QStringList(QLatin1String("--remove-app=") + which);
+    }
+    const QString app = flatpak.isEmpty() ? id : flatpak;
+    if (!path.contains(QLatin1String("/flatpak/")) || app.startsWith(QLatin1Char('-')) || own.contains(id) || own.contains(app))
+        return {};
+    return {QStringLiteral("flatpak"), QStringLiteral("uninstall"), QStringLiteral("--noninteractive"), QStringLiteral("--assumeyes"),
+            path.startsWith(QLatin1String("/var/lib/flatpak/")) ? QStringLiteral("--system") : QStringLiteral("--user"), app};
+}
+
 QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed)
 {
     QStringList row;
