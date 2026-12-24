@@ -7,7 +7,6 @@
 #include <QQueue>
 #include <QThreadPool>
 #include <QTimer>
-#include <QUrl>
 #include <memory>
 
 class KJob;
@@ -36,6 +35,8 @@ public:
     /// Out of the bin, to where they were or for good.
     Q_INVOKABLE void putBack(const QStringList &items);
     Q_INVOKABLE void erase(const QStringList &items);
+    /// For good, without the bin.
+    Q_INVOKABLE void destroy(const QStringList &items);
     Q_INVOKABLE void rename(const QString &item, const QString &name);
     Q_INVOKABLE void makeFolder(const QString &folder, const QString &name);
     Q_INVOKABLE void takeBack();
@@ -43,13 +44,15 @@ public:
     Q_INVOKABLE void stop();
 Q_SIGNALS:
     void cleared();
+    /// The device is too full to put these into the bin.
+    void binFull(const QStringList &items);
     void changed();
     /// One line on how it ended.
     void told(const QString &text);
     /// Something is elsewhere now, or gone. PATH is where the remote may want to go, or "".
     void done(const QString &path);
 private:
-    enum class What { Copy, Move, Remove, PutBack, Erase, Rename, MakeFolder, Return };
+    enum class What { Copy, Move, Remove, PutBack, Erase, Destroy, Rename, MakeFolder, Return };
     /// How to take one step back: MADE goes to WAS, or if that is empty, to the bin or out of it.
     struct Step { QString made, was; };
     struct Task {
@@ -65,13 +68,15 @@ private:
     void next();
     void one();
     void oneOnNet(const QString &item);
+    void toNet(const QString &item, const QUrl &from);
+    void landOnNet(const QString &item, const QString &name, bool isFolder, int number);
     void here(const std::function<disk::Result()> &does);
     void ended(const disk::Result &result, const QString &said = {});
     void finish(const QString &trouble);
     QString sentence(const disk::Result &result) const;
-    void follow(KJob *job, const std::function<void()> &then);
+    void follow(KJob *job, const std::function<void()> &then, const std::function<bool(int)> &otherwise = {});
     void look();
-    void clearAway(const QUrl &part, int again = 5);
+    void clearAway(const QString &address, int again = 5);
 
     Network *m_network;
     std::unique_ptr<Task> m_now;
@@ -79,9 +84,9 @@ private:
     QThreadPool m_pool;
     std::shared_ptr<disk::Meter> m_meter;
     QPointer<KJob> m_job;
-    QUrl m_part;
     QTimer m_look;
-    QString m_text, m_shop;
+    QString m_text, m_netShop;
+    std::shared_ptr<disk::Workshop> m_shop;
     int m_percent = 0;
     bool m_full = false;
     What m_undoWhat = What::Copy;

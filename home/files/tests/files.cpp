@@ -181,13 +181,27 @@ private Q_SLOTS:
         QVERIFY(!QFile::exists(little));
         QCOMPARE(bin().size(), 1);
         QVERIFY(QFile::remove(moved.path));
+        // With no room at all there is none for the bin's note either. What is to go can still go.
+        const QByteArray home = qgetenv("HOME");
+        qputenv("HOME", QFile::encodeName(small));
+        QFile last(small + "/last");
+        QVERIFY(last.open(QIODevice::WriteOnly | QIODevice::Unbuffered));
+        const QByteArray piece(4096, 'x');
+        while (last.write(piece) > 0) { }
+        last.close();
+        const Why why = toBin(last.fileName()).why;
+        const Result gone = destroy(last.fileName());
+        qputenv("HOME", home);
+        QCOMPARE(why, Why::Full);
+        QVERIFY(gone);
+        QVERIFY(!QFile::exists(last.fileName()));
     }
     void whatAPowerCutLeftIsRemoved()
     {
         make("b/mine");
-        const QString shop = workshop(at("b"));
-        QVERIFY(!shop.isEmpty());
-        make("b/" + QFileInfo(shop).fileName() + "/half");
+        const auto shop = workshop(at("b"));
+        QVERIFY(shop != nullptr);
+        make("b/" + QFileInfo(shop->path).fileName() + "/half");
         QCOMPARE(names("b").size(), 3);
         // The next start.
         clean();
@@ -200,6 +214,72 @@ private Q_SLOTS:
         list.close();
         clean();
         QCOMPARE(names("b"), QStringList{"mine"});
+    }
+    // An app that may write to one folder only is not to reach others through this one.
+    void aLinkInPlaceOfAWorkshopLeadsNowhere()
+    {
+        make("a/deep/dear");
+        const auto shop = workshop(at("b"));
+        QVERIFY(shop != nullptr);
+        QVERIFY(QFile::rename(shop->path, at("b/elsewhere")));
+        QVERIFY(QFile::link(at("a"), shop->path));
+        QCOMPARE(list(shop->in(), true).size(), 0);
+        leave(shop->path);
+        QCOMPARE(names("a"), QStringList({"deep", "deep/dear"}));
+        QCOMPARE(names("b"), QStringList{"elsewhere"});
+        // The same for one that is found at the next start.
+        const auto other = workshop(at("b"));
+        QVERIFY(QDir().rmdir(other->path) && QFile::link(at("a"), other->path));
+        clean();
+        QCOMPARE(names("a"), QStringList({"deep", "deep/dear"}));
+    }
+    void workshopsElsewhereAreRememberedAndNotTouched()
+    {
+        const QString there = "smb://nas/films/" + newWorkshopName();
+        remember(there);
+        remember("smb://nas/films/mine");
+        clean();
+        QCOMPARE(remembered(), QStringList{there});
+        forget(there);
+        QVERIFY(remembered().isEmpty());
+    }
+    void aCopyStopsInTheMiddleOfAFile()
+    {
+        QFile large(at("a/large"));
+        QVERIFY(large.open(QIODevice::WriteOnly) && large.resize(qint64(2) << 30));
+        Meter meter;
+        std::thread person([&meter] {
+            while (meter.bytes == 0 && !meter.stop)
+                std::this_thread::yield();
+            meter.stop = true;
+        });
+        const Result result = copy(large.fileName(), at("b"), meter);
+        const bool early = meter.stop;
+        meter.stop = true;
+        person.join();
+        QVERIFY(early);
+        QCOMPARE(result.why, Why::Stopped);
+        QVERIFY(meter.bytes < large.size());
+        QVERIFY(names("b").isEmpty());
+    }
+    void aFileThatWasHiddenMayStayHidden()
+    {
+        const QString seen = rename(make("a/.settings"), "settings").path;
+        QCOMPARE(seen, at("a/settings"));
+        QCOMPARE(rename(seen, ".settings").why, Why::BadName);
+        QCOMPARE(rename(seen, ".settings", true).path, at("a/.settings"));
+        QCOMPARE(rename(at("a/.settings"), ".other").path, at("a/.other"));
+        QCOMPARE(rename(at("a/.other"), "..", true).why, Why::BadName);
+    }
+    void whatHasNoNoteComesBackToo()
+    {
+        const Result gone = toBin(make("a/film", "mine"));
+        QFile info(at(".local/share/Trash/info/film.trashinfo"));
+        QVERIFY(info.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        info.close();
+        QCOMPARE(bin().first().from, at("film"));
+        QCOMPARE(fromBin(gone.path).path, at("film"));
+        QCOMPARE(read(at("film")), "mine");
     }
     void deletingCanBeTakenBack()
     {

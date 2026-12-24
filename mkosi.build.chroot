@@ -6,5 +6,7 @@ tv=OFF; [[ " $PROFILES " != *" tv "* ]] || tv=ON
 build=$(mktemp -d)
 cmake -S "$SRCDIR/home" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DTV_HOME=$tv
 cmake --build "$build"
-ctest --test-dir "$build" --output-on-failure
+# Crumpet Files wants a disk of its own that is too small.
+unshare --user --map-root-user --mount sh -ec 'mount -t tmpfs -o size=15m tmpfs /mnt
+  FILES_SMALL_DISK=/mnt ctest --test-dir "$1" --output-on-failure' - "$build"
 DESTDIR=$DESTDIR cmake --install "$build"

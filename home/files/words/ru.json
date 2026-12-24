@@ -107,5 +107,6 @@
  "Join": "Войти",
  "space": "пробел",
  "At least %1 characters. The Menu key shows what is typed.": "Не меньше %1 символов. Кнопка «Меню» показывает введённое.",
- "The Menu key shows what is typed.": "Кнопка «Меню» показывает введённое."
+ "The Menu key shows what is typed.": "Кнопка «Меню» показывает введённое.",
+ "There is no room left to keep it for a while.": "Нет места, чтобы хранить это ещё некоторое время."
 }

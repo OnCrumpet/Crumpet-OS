@@ -8,6 +8,7 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QMimeDatabase>
+#include <QProcess>
 
 using namespace Qt::StringLiterals;
 
@@ -32,9 +33,19 @@ void Opener::mount(const QString &address)
         const QDBusPendingReply<QString> reply = *wait;
         if (reply.isError() || reply.value().isEmpty())
             Q_EMIT told(tr("“%1” cannot be opened from there. Copy it to this device first.").arg(names::of(address)));
-        else
+        else {
+            m_shown = reply.value().section(u"/smb/"_s, 0, 0);
             openHere(reply.value());
+        }
     });
+}
+
+void Opener::letGo()
+{
+    // kio-fuse has the password now and would go on showing the folder to every program. Ended so, it
+    // says no while a file in it is still in use, such as a film that plays.
+    if (!m_shown.isEmpty())
+        QProcess::startDetached(u"fusermount3"_s, {u"-u"_s, m_shown});
 }
 
 void Opener::openHere(const QString &path)

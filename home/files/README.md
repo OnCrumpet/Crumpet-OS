@@ -38,18 +38,23 @@ desk has KDE's Dolphin.
 - **Nothing is ever replaced.** Where a name is taken, the new one gets a number.
 - **Nothing half done is left.** A copy is made beside its place, under a name nobody sees, and gets its
   own name once it is whole and on the disk. What was cut off, also by a power cut, is cleared away at
-  the next start. Something moved between disks is only taken from the old one after that.
+  the next start; on another computer, when that shared folder is opened again. Something moved between disks is only taken from the old one after that.
+- When the device is too full even for "Recently deleted", it offers to delete for good.
 - 1 GB stays free on the device, so that it can go on working.
 - The folders every device has (Downloads, Pictures and so on) cannot be moved, renamed or deleted.
 
 ## Passwords
 
-They are asked for on the TV, and either forgotten when the app closes or kept if you say so. Kept ones
-are sealed by systemd (`systemd-creds`) with a key of this device, and of its security chip if it has
+They are asked for on the TV, and either forgotten when the app closes or kept if you say so, once they have opened
+something. Kept ones are sealed by systemd (`systemd-creds`) with a key of this device, and of its security chip if it has
 one, in `~/.config/crumpet-files.conf`. A copy of that file alone is of no use to anyone. Other programs
 of the same user on this device can ask systemd to open it, as with most password stores.
 
 "Take it off this page" on a shared folder forgets its password too, if no other folder of that computer is left.
+
+To open a film from there, `kio-fuse` is given the password too, and shows the folder to every program of
+the same user. It is ended with the app or by "Take it off this page", unless a file in it is in use
+at that moment: then it lasts until the device is restarted.
 
 ## Children
 
@@ -59,8 +64,8 @@ It is not offered in [children's profiles](../../docs/FAMILY.md): files belong t
 
 | File | What it does |
 |---|---|
-| `src/disk.cpp` | Everything that touches files of this device. It knows no screen, and `tests/` tests it |
-| `src/work.cpp` | One thing after the other, with how far it is, stopping and undoing |
+| `src/disk.cpp` | Everything that touches files of this device. It knows no screen, and `tests/files.cpp` tests it |
+| `src/work.cpp` | One thing after the other, with how far it is, stopping and undoing. `tests/work.cpp` tests it; for the part with another computer give it one |
 | `src/network.cpp`, `src/opener.cpp` | Shared folders, passwords, opening files in their apps |
 | `src/folder.cpp`, `src/places.cpp` | What a folder and the first page show |
 | `ui/` | What is on the screen, with the lists, letters and keyboard of the home screen in `../ui` |
@@ -83,5 +88,11 @@ real name first.
 - No search, no packing or unpacking, no folders of phones by cable, and no other kinds of shares (NFS, WebDAV).
 - Files cannot be moved off another computer in one step: copy them, then delete them there. Moving to one
   works, and leaves the file here in "Recently deleted".
-- What was stopped in the middle of copying a whole folder to another computer leaves the files that were done.
 - The translations were written by Claude, and nobody who speaks these languages has read them yet.
+
+The tests of shared folders do not run in the image build, which has no such folder. By hand, with one
+that needs no password and is empty:
+
+```sh
+FILES_SHARE=smb://127.0.0.1/Testing FILES_SHARE_DISK=/srv/testing build/files/work-test
+```

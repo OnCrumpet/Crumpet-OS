@@ -162,6 +162,14 @@ Window {
         }
         Timer { id: gone; interval: 7000; onTriggered: note.said = "" }
     }
+    Connections {
+        target: work
+        function onBinFull(items) {
+            if (!sheet.visible && !keyboard.visible) window.ask({ title: qsTr("Delete for good?"), text: qsTr("There is no room left to keep it for a while.") + " " + qsTr("This cannot be undone."), choices: [
+                { label: qsTr("Keep"), sign: "check" },
+                { label: qsTr("Delete for good"), sign: "bin", danger: true, run: () => work.destroy(items) }] })
+        }
+    }
     Connections { target: work; function onTold(text) { note.say(text) } function onDone(path) { folder.after(path); target.after(path); places.soon() } }
     Connections { target: opener; function onTold(text) { note.say(text) } }
     Connections { target: network; function onCannotKeep() { note.say(qsTr("The password cannot be kept on this device. It counts until Files is closed.")) } }

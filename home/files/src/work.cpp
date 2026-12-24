@@ -18,6 +18,13 @@ Work::Work(Network *network, QObject *parent) : QObject(parent), m_network(netwo
     connect(&m_look, &QTimer::timeout, this, &Work::look);
     // Only one copy of this app runs, so whatever is there is from one that was cut off.
     m_pool.start([] { disk::clean(); });
+    // On other computers that has to wait until they are there, and the password for them is.
+    connect(network, &Network::answered, this, [this](const QString &share) {
+        const auto left = disk::remembered();
+        for (const QString &one : left)
+            if (one != m_netShop && one.startsWith(share + u'/'))
+                clearAway(one, 0);
+    });
 }
 
 Work::~Work()
@@ -26,17 +33,17 @@ Work::~Work()
         m_meter->stop = true;
     if (m_job)
         m_job->kill();
-    if (!m_part.isEmpty()) {
+    if (!m_netShop.isEmpty()) {
         // Not longer, as the computer may be switched off by now.
         QEventLoop wait;
         QTimer::singleShot(4000, &wait, &QEventLoop::quit);
         connect(this, &Work::cleared, &wait, &QEventLoop::quit);
-        clearAway(m_part);
+        clearAway(m_netShop);
         wait.exec();
     }
     m_pool.waitForDone();
-    if (!m_shop.isEmpty())
-        disk::leave(m_shop);
+    if (m_shop)
+        disk::leave(m_shop->path);
 }
 
 qreal Work::share() const
@@ -66,6 +73,7 @@ void Work::move(const QStringList &items, const QString &folder) { add({What::Mo
 void Work::remove(const QStringList &items) { add({What::Remove, items, {}, {}}); }
 void Work::putBack(const QStringList &items) { add({What::PutBack, items, {}, {}}); }
 void Work::erase(const QStringList &items) { add({What::Erase, items, {}, {}}); }
+void Work::destroy(const QStringList &items) { add({What::Destroy, items, {}, {}}); }
 void Work::rename(const QString &item, const QString &name) { add({What::Rename, {item}, {}, name}); }
 void Work::makeFolder(const QString &folder, const QString &name) { add({What::MakeFolder, {folder}, folder, name}); }
 
@@ -107,7 +115,7 @@ void Work::next()
     m_undo.clear(); // What comes before this can no longer be taken back safely.
     const QString to = names::of(m_now->folder);
     m_text = m_now->what == What::Copy ? tr("Copying to %1").arg(to) : m_now->what == What::Move ? tr("Moving to %1").arg(to)
-        : m_now->what == What::Remove || m_now->what == What::Erase ? tr("Deleting") : tr("One moment");
+        : m_now->what == What::Remove || m_now->what == What::Erase || m_now->what == What::Destroy ? tr("Deleting") : tr("One moment");
     m_look.start();
     Q_EMIT changed();
     if (m_now->what != What::Copy && m_now->what != What::Move) {
@@ -142,25 +150,26 @@ void Work::here(const std::function<Result()> &does)
     });
 }
 
-void Work::follow(KJob *job, const std::function<void()> &then)
+void Work::follow(KJob *job, const std::function<void()> &then, const std::function<bool(int)> &otherwise)
 {
     Network::quietly(qobject_cast<KIO::Job *>(job));
     m_job = job;
-    connect(job, &KJob::percentChanged, this, [this](KJob *, unsigned long percent) { m_percent = int(percent); });
-    connect(job, &KJob::result, this, [this, then](KJob *job) {
+    if (qobject_cast<KIO::CopyJob *>(job))
+        connect(job, &KJob::percentChanged, this, [this](KJob *, unsigned long percent) { m_percent = int(percent); });
+    connect(job, &KJob::result, this, [this, then, otherwise](KJob *job) {
         m_job = nullptr;
         if (!job->error()) {
-            m_part.clear();
             then();
             return;
         }
-        clearAway(std::exchange(m_part, QUrl()));
+        if (!m_meter->stop && otherwise && otherwise(job->error()))
+            return;
+        if (!m_netShop.isEmpty())
+            clearAway(std::exchange(m_netShop, QString()));
         const QString address = names::isNet(m_now->folder) ? m_now->folder : m_now->items.value(m_now->at);
         const Why why = m_meter->stop ? Why::Stopped : job->error() == KIO::ERR_DISK_FULL ? Why::Full : Why::Other;
-        if (!m_shop.isEmpty()) {
-            const QString shop = std::exchange(m_shop, QString());
-            m_pool.start([shop] { disk::leave(shop); });
-        }
+        if (m_shop)
+            m_pool.start([shop = std::exchange(m_shop, nullptr)] { disk::leave(shop->path); });
         ended({why, m_now->items.value(m_now->at), {}}, Network::trouble(job, address));
     });
 }
@@ -186,6 +195,7 @@ void Work::one()
     case What::Remove: here([item] { return disk::toBin(item); }); break;
     case What::PutBack: here([item] { return disk::fromBin(item); }); break;
     case What::Erase: here([item] { return disk::erase({item, {}, {}}); }); break;
+    case What::Destroy: here([item] { return disk::destroy(item); }); break;
     case What::Rename: here([item, name] { return disk::rename(item, name); }); break;
     case What::MakeFolder: here([folder, name] { return disk::makeFolder(folder, name); }); break;
     case What::Return:
@@ -197,10 +207,10 @@ void Work::one()
             // Back into its folder, and there to its old name if nothing has that by now.
             const QFileInfo was(step.was);
             if (undoes == What::Rename)
-                return disk::rename(step.made, was.fileName());
+                return disk::rename(step.made, was.fileName(), true);
             Result back = disk::move(step.made, was.path(), *meter);
             if (back && QFileInfo(back.path).fileName() != was.fileName())
-                if (const Result named = disk::rename(back.path, was.fileName()); named)
+                if (const Result named = disk::rename(back.path, was.fileName(), true); named)
                     return named;
             return back;
         });
@@ -224,35 +234,21 @@ void Work::oneOnNet(const QString &item)
     case What::Move: {
         if (!names::isNet(folder)) { // From there to here: first beside its place, then into it.
             m_shop = disk::workshop(folder);
-            if (m_shop.isEmpty()) {
+            if (!m_shop) {
                 ended({Why::NotAllowed, folder, {}});
                 return;
             }
-            follow(KIO::copy(from, QUrl::fromLocalFile(m_shop + u'/'), KIO::HideProgressInfo), [this, folder] {
-                here([shop = std::exchange(m_shop, QString()), folder] {
-                    const auto made = disk::list(shop, true);
+            follow(KIO::copy(from, QUrl::fromLocalFile(m_shop->path + u'/'), KIO::HideProgressInfo), [this, folder] {
+                here([shop = std::exchange(m_shop, nullptr), folder] {
+                    const auto made = disk::list(shop->in(), true);
                     const Result result = made.isEmpty() ? Result{Why::Gone, folder, {}} : disk::land(made.first().path, folder);
-                    disk::leave(shop);
+                    disk::leave(shop->path);
                     return result;
                 });
             });
             return;
         }
-        auto *job = KIO::copy(from, m_network->full(folder), KIO::HideProgressInfo);
-        job->setAutoRename(true); // Nothing is ever replaced.
-        const auto made = std::make_shared<QString>();
-        connect(job, &KIO::CopyJob::copying, this, [this](KIO::Job *, const QUrl &, QUrl to) {
-            to.setPath(to.path() + ".part"_L1);
-            m_part = to;
-        });
-        connect(job, &KIO::CopyJob::copyingDone, this, [made, shown](KIO::Job *, const QUrl &, const QUrl &to) { if (made->isEmpty()) *made = shown(to); });
-        follow(job, [this, item, made, moves = m_now->what == What::Move && !names::isNet(item)] {
-            if (!moves) {
-                ended({Why::Fine, *made, {}});
-                return;
-            }
-            here([item] { return disk::toBin(item); });
-        });
+        toNet(item, from);
         return;
     }
     case What::Remove:
@@ -260,7 +256,7 @@ void Work::oneOnNet(const QString &item)
         return;
     case What::Rename:
     case What::MakeFolder: {
-        if (disk::nameFits(m_now->name) != Why::Fine) {
+        if (disk::nameFits(m_now->name, m_now->what == What::Rename ? names::of(item) : QString()) != Why::Fine) {
             ended({Why::BadName, m_now->name, {}});
             return;
         }
@@ -280,8 +276,11 @@ void Work::oneOnNet(const QString &item)
 void Work::ended(const Result &result, const QString &said)
 {
     if (!result) {
+        const QStringList left = m_now->what == What::Remove && result.why == Why::Full ? m_now->items.sliced(m_now->at) : QStringList();
         // The way back is still there for those that were done before.
         finish(result.why == Why::Stopped && !m_full ? tr("Stopped") : !said.isEmpty() && result.why == Why::Other ? said : sentence(m_full ? Result{Why::Full, result.path, {}} : result));
+        if (!left.isEmpty())
+            Q_EMIT binFull(left);
         return;
     }
     const QString item = m_now->items[m_now->at];
@@ -307,6 +306,11 @@ void Work::finish(const QString &trouble)
     if (task.what != What::Return) {
         m_undo = task.steps;
         m_undoWhat = task.what == What::Move && names::isNet(task.folder) ? What::Remove : task.what;
+    } else {
+        // One that could not be taken back is no reason to give up those after it.
+        m_undo = task.steps.sliced(qMin(task.steps.size(), task.at + (m_meter->stop ? 0 : 1)));
+        std::reverse(m_undo.begin(), m_undo.end());
+        m_undoWhat = task.undoes;
     }
     QString said = trouble;
     if (said.isEmpty()) {
@@ -315,6 +319,7 @@ void Work::finish(const QString &trouble)
         case What::Copy: said = tr("Copied to %1").arg(to); break;
         case What::Move: said = task.steps.isEmpty() ? tr("It is there already") : tr("Moved to %1").arg(to); break;
         case What::Remove: said = task.steps.isEmpty() ? tr("Deleted") : tr("Deleted. You can undo it at the top."); break;
+        case What::Destroy:
         case What::Erase: said = tr("Deleted"); break;
         case What::PutBack: said = tr("Put back"); break;
         case What::Return: said = tr("Undone"); break;
@@ -338,20 +343,62 @@ void Work::stop()
         m_job->kill(KJob::EmitResult);
 }
 
-/// What KIO had written of one file on another computer when it was stopped. It leaves that there to
-/// go on with later, which nobody here would. The computer may hold on to it for a moment.
-void Work::clearAway(const QUrl &part, int again)
+/// First into a hidden folder beside its place, as on this device. By itself KIO writes "film.mkv.part"
+/// there, and when it finds one from a copy that was cut off, it goes on from that without a look at
+/// what is in it: half of one film and half of another.
+void Work::toNet(const QString &item, const QUrl &from)
 {
-    if (part.isEmpty())
-        return;
-    auto *job = KIO::file_delete(part, KIO::HideProgressInfo);
+    const QString folder = m_now->folder;
+    m_netShop = (folder.endsWith(u'/') ? folder : folder + u'/') + disk::newWorkshopName();
+    disk::remember(m_netShop);
+    follow(KIO::mkdir(m_network->full(m_netShop)), [this, item, from] {
+        auto *job = KIO::copy(from, m_network->full(m_netShop + u'/'), KIO::HideProgressInfo);
+        const auto made = std::make_shared<std::pair<QString, bool>>();
+        connect(job, &KIO::CopyJob::copyingDone, this, [made](KIO::Job *, const QUrl &, const QUrl &to, const QDateTime &, bool isFolder) {
+            if (made->first.isEmpty())
+                *made = {to.adjusted(QUrl::StripTrailingSlash).fileName(), isFolder};
+        });
+        follow(job, [this, item, made] { landOnNet(item, made->first, made->second, 1); });
+    });
+}
+
+void Work::landOnNet(const QString &item, const QString &name, bool isFolder, int number)
+{
+    const auto in = [](const QString &folder, const QString &name) {
+        QUrl url(folder);
+        url.setPath((url.path().endsWith(u'/') ? url.path() : url.path() + u'/') + name, QUrl::DecodedMode);
+        return url.toString(QUrl::FullyEncoded);
+    };
+    const QString to = in(m_now->folder, number == 1 ? name : disk::numbered(name, isFolder, number));
+    // It is not told to replace anything, so it says when the name is taken.
+    follow(KIO::rename(m_network->full(in(m_netShop, name)), m_network->full(to), KIO::HideProgressInfo), [this, item, to] {
+        clearAway(std::exchange(m_netShop, QString()));
+        if (m_now->what == What::Move && !names::isNet(item))
+            here([item] { return disk::toBin(item); });
+        else
+            ended({Why::Fine, to, {}});
+    }, [this, item, name, isFolder, number](int error) {
+        if (error != KIO::ERR_FILE_ALREADY_EXIST && error != KIO::ERR_DIR_ALREADY_EXIST)
+            return false;
+        landOnNet(item, name, isFolder, number + 1);
+        return true;
+    });
+}
+
+/// A workshop on another computer. That may hold on to it for a moment after a copy was stopped, or
+/// not be there any more. Then it stays remembered, and is cleared away when the computer answers.
+void Work::clearAway(const QString &address, int again)
+{
+    auto *job = KIO::del(m_network->full(address), KIO::HideProgressInfo);
     Network::quietly(job);
-    connect(job, &KJob::result, this, [this, part, again](KJob *job) {
-        if (job->error() && job->error() != KIO::ERR_DOES_NOT_EXIST && again > 0) {
-            QTimer::singleShot(1000, this, [this, part, again] { clearAway(part, again - 1); });
-        } else {
-            Q_EMIT cleared();
+    connect(job, &KJob::result, this, [this, address, again](KJob *job) {
+        if (!job->error() || job->error() == KIO::ERR_DOES_NOT_EXIST)
+            disk::forget(address);
+        else if (again > 0) {
+            QTimer::singleShot(1000, this, [this, address, again] { clearAway(address, again - 1); });
+            return;
         }
+        Q_EMIT cleared();
     });
 }
 

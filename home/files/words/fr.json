@@ -107,5 +107,6 @@
  "Join": "Rejoindre",
  "space": "espace",
  "At least %1 characters. The Menu key shows what is typed.": "Au moins %1 caractères. La touche Menu montre ce qui est saisi.",
- "The Menu key shows what is typed.": "La touche Menu montre ce qui est saisi."
+ "The Menu key shows what is typed.": "La touche Menu montre ce qui est saisi.",
+ "There is no room left to keep it for a while.": "Il n’y a plus de place pour le garder un moment."
 }

@@ -57,6 +57,7 @@ int main(int argc, char **argv)
     Work work(&network);
     Places places(&network);
     Opener opener(&network);
+    QObject::connect(&network, &Network::forgotten, &opener, &Opener::letGo);
     qmlRegisterType<Folder>("Crumpet.Files", 1, 0, "Folder");
     QQmlApplicationEngine engine;
     Pictures::provideTo(&engine, line.value(from) + u"/ui"_s);

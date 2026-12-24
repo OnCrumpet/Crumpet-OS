@@ -8,6 +8,7 @@
 #include <QList>
 #include <QString>
 #include <atomic>
+#include <memory>
 
 namespace disk {
 
@@ -50,31 +51,51 @@ qint64 room(const QString &folder);
 
 /// The name, or "name (2)" and so on, that is still free in this folder.
 QString freeName(const QString &folder, const QString &name);
-/// Whether a file can have this name.
-Why nameFits(const QString &name);
+QString numbered(const QString &name, bool isFolder, int number);
+/// Whether a file that is called WAS can be called NAME from now on.
+Why nameFits(const QString &name, const QString &was = {});
 /// Whether FOLDER is PATH or lies in it.
 bool inside(const QString &folder, const QString &path);
 
-/// A new empty folder, to make something in that is to end up in FOLDER. It is remembered, and
-/// clean() removes what a power cut left there.
-QString workshop(const QString &folder);
+/// A new empty folder, to make something in that is to end up in another one. Others can write to
+/// that one, also apps that may see nothing else, and could put a link in place of this. So it is
+/// held open and used as IN(), which stays the same folder whatever happens to its name.
+struct Workshop {
+    QString path;
+    int file = -1;
+    QString in() const;
+    explicit Workshop(const QString &path) : path(path) {}
+    ~Workshop();
+    Q_DISABLE_COPY_MOVE(Workshop)
+};
+/// Null if there can be none. It is remembered, and clean() removes what a power cut left there.
+std::shared_ptr<Workshop> workshop(const QString &folder);
 void leave(const QString &workshop);
 void clean();
 /// Moves what is finished in a workshop to its place.
 Result land(const QString &made, const QString &folder);
 
+/// Workshops on other computers, which only their own app can clear away.
+QString newWorkshopName();
+void remember(const QString &address);
+void forget(const QString &address);
+QStringList remembered();
+
 Result copy(const QString &from, const QString &folder, Meter &meter);
 /// To another disk it is copied, and the original goes to the bin.
 Result move(const QString &from, const QString &folder, Meter &meter);
-Result rename(const QString &path, const QString &name);
+/// BACK: to a name it had before, whatever that was.
+Result rename(const QString &path, const QString &name, bool back = false);
 Result makeFolder(const QString &folder, const QString &name);
 
-/// Gives where it is in the bin.
+/// Gives where it is in the bin. Why::Full if the disk is too full even for that.
 Result toBin(const QString &path);
 /// Back to where it was, or beside what is there now.
 Result fromBin(const QString &path);
 QList<Binned> bin();
 /// For good.
 Result erase(const Binned &binned);
+/// The same for what is not in the bin. A link is removed, not what it leads to.
+Result destroy(const QString &path);
 
 }

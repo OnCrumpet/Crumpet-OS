@@ -107,5 +107,6 @@
  "Join": "연결",
  "space": "스페이스",
  "At least %1 characters. The Menu key shows what is typed.": "%1자 이상. 메뉴 키를 누르면 입력한 내용이 보입니다.",
- "The Menu key shows what is typed.": "메뉴 키를 누르면 입력한 내용이 보입니다."
+ "The Menu key shows what is typed.": "메뉴 키를 누르면 입력한 내용이 보입니다.",
+ "There is no room left to keep it for a while.": "잠시 보관해 둘 공간이 없습니다."
 }

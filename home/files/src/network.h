@@ -27,10 +27,11 @@ public:
     QUrl full(const QString &address) const;
     /// What was typed, as an address, or "" if it cannot be one: "nas", "nas/films", "\\nas\films".
     Q_INVOKABLE QString addressOf(const QString &typed) const;
-    /// For everything on this device. KEEP: also after the app was closed.
+    /// For this computer. KEEP: also after the app was closed.
     Q_INVOKABLE void signIn(const QString &address, const QString &user, const QString &password, bool keep);
     Q_INVOKABLE QString userFor(const QString &address) const;
-    /// It could be opened, so it is shown on the first page from now on.
+    /// It could be opened, so it is shown on the first page from now on, and its password is kept if
+    /// that was asked for. Not before: one that is wrong would stay, with nothing on the screen for it.
     void remember(const QString &address);
     /// Off the first page. The password goes too, once no other folder needs it.
     Q_INVOKABLE void forget(const QString &address);
@@ -41,12 +42,18 @@ public:
     static void quietly(KIO::Job *job);
 Q_SIGNALS:
     void changed();
+    /// A shared folder could be opened.
+    void answered(const QString &share);
+    void forgotten();
     void cannotKeep();
 private:
-    struct Who { QString user, password; };
+    struct Who { QString user, password; bool keep = false; };
     static QString hostOf(const QString &address);
     void unseal();
+    void seal();
     QSettings m_settings;
     QHash<QString, Who> m_who;
+    QHash<QString, Who> m_kept; // As they are in the file.
+    bool m_unsealed = false;
     QHash<QString, QString> m_places;
 };

@@ -107,5 +107,6 @@
  "Join": "Conectar",
  "space": "espacio",
  "At least %1 characters. The Menu key shows what is typed.": "Al menos %1 caracteres. La tecla Menú muestra lo escrito.",
- "The Menu key shows what is typed.": "La tecla Menú muestra lo escrito."
+ "The Menu key shows what is typed.": "La tecla Menú muestra lo escrito.",
+ "There is no room left to keep it for a while.": "No queda espacio para guardarlo un tiempo."
 }

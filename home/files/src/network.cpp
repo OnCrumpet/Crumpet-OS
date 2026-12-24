@@ -39,11 +39,34 @@ QString Network::hostOf(const QString &address) { return QUrl(address).host().to
 void Network::unseal()
 {
     const auto sealed = m_settings.value("network/sealed").toByteArray();
-    if (sealed.isEmpty())
+    const auto all = sealed.isEmpty() ? QJsonObject() : QJsonDocument::fromJson(creds(u"decrypt"_s, sealed)).object();
+    m_unsealed = sealed.isEmpty() || !all.isEmpty();
+    for (auto it = all.begin(); it != all.end(); ++it) {
+        const Who who{it.value()[u"user"].toString(), it.value()[u"password"].toString()};
+        if (!m_kept.contains(it.key()))
+            m_kept[it.key()] = who;
+        if (!m_who.contains(it.key()))
+            m_who[it.key()] = who;
+    }
+}
+
+void Network::seal()
+{
+    // Those that could not be read at the start would be lost now. What cannot be read this time
+    // either is from another device, or from before this one was erased.
+    if (!m_unsealed)
+        unseal();
+    QJsonObject all;
+    for (auto it = m_kept.cbegin(); it != m_kept.cend(); ++it)
+        all[it.key()] = QJsonObject{{u"user"_s, it->user}, {u"password"_s, it->password}};
+    const QByteArray sealed = all.isEmpty() ? QByteArray() : creds(u"encrypt"_s, QJsonDocument(all).toJson(QJsonDocument::Compact));
+    if (sealed.isEmpty() && !all.isEmpty()) {
+        Q_EMIT cannotKeep();
         return;
-    const auto all = QJsonDocument::fromJson(creds(u"decrypt"_s, sealed)).object();
-    for (auto it = all.begin(); it != all.end(); ++it)
-        m_who[it.key()] = {it.value()[u"user"].toString(), it.value()[u"password"].toString()};
+    }
+    m_unsealed = true;
+    m_settings.setValue("network/sealed", sealed);
+    m_settings.sync();
 }
 
 QVariantList Network::folders() const
@@ -109,24 +132,7 @@ QString Network::addressOf(const QString &typed) const
 
 void Network::signIn(const QString &address, const QString &user, const QString &password, bool keep)
 {
-    m_who[hostOf(address)] = {user, password};
-    if (!keep)
-        return;
-    QStringList kept = m_settings.value("network/kept").toStringList();
-    if (!kept.contains(hostOf(address)))
-        kept << hostOf(address);
-    QJsonObject all;
-    for (const QString &host : std::as_const(kept))
-        if (const auto who = m_who.constFind(host); who != m_who.constEnd())
-            all[host] = QJsonObject{{u"user"_s, who->user}, {u"password"_s, who->password}};
-    const QByteArray sealed = creds(u"encrypt"_s, QJsonDocument(all).toJson(QJsonDocument::Compact));
-    if (sealed.isEmpty()) {
-        Q_EMIT cannotKeep();
-        return;
-    }
-    m_settings.setValue("network/kept", kept);
-    m_settings.setValue("network/sealed", sealed);
-    m_settings.sync();
+    m_who[hostOf(address)] = {user, password, keep};
 }
 
 QString Network::userFor(const QString &address) const { return m_who.value(hostOf(address)).user; }
@@ -140,6 +146,12 @@ void Network::remember(const QString &address)
     QUrl top = url;
     top.setPath(u'/' + url.path().section(u'/', 1, 1));
     const QString share = top.toString(QUrl::FullyEncoded);
+    Q_EMIT answered(share);
+    if (const auto who = m_who.find(hostOf(address)); who != m_who.end() && who->keep) {
+        who->keep = false; // Done, or said that it cannot be.
+        m_kept[hostOf(address)] = *who;
+        seal();
+    }
     QStringList all = m_settings.value("network/folders").toStringList();
     if (all.contains(share))
         return;
@@ -155,17 +167,10 @@ void Network::forget(const QString &address)
     const QString host = hostOf(address);
     if (std::none_of(all.cbegin(), all.cend(), [&](const QString &other) { return hostOf(other) == host; })) {
         m_who.remove(host);
-        QStringList kept = m_settings.value("network/kept").toStringList();
-        if (kept.removeAll(host)) {
-            QJsonObject left;
-            for (const QString &one : std::as_const(kept))
-                if (const auto who = m_who.constFind(one); who != m_who.constEnd())
-                    left[one] = QJsonObject{{u"user"_s, who->user}, {u"password"_s, who->password}};
-            const QByteArray sealed = left.isEmpty() ? QByteArray() : creds(u"encrypt"_s, QJsonDocument(left).toJson(QJsonDocument::Compact));
-            m_settings.setValue("network/kept", sealed.isEmpty() ? QStringList() : kept);
-            m_settings.setValue("network/sealed", sealed);
-        }
+        if (m_kept.remove(host) || !m_unsealed)
+            seal();
     }
+    Q_EMIT forgotten();
     m_settings.sync();
     Q_EMIT changed();
 }

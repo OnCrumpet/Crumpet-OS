@@ -3,6 +3,7 @@
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
+#include <QMutex>
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QUrl>
@@ -11,6 +12,7 @@
 #include <cstdio>
 #include <cstring>
 #include <fcntl.h>
+#include <filesystem>
 #include <memory>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
@@ -107,28 +109,31 @@ QString freeName(const QString &folder, const QString &name)
     const QDir here(folder);
     if (!there(here.filePath(name)))
         return name;
-    // "film.tar.gz" becomes "film (2).tar.gz", but "Mr. Bean" is no file type.
     const bool isFolder = QFileInfo(here.filePath(name)).isDir();
+    for (int number = 2;; ++number)
+        if (const QString next = numbered(name, isFolder, number); !there(here.filePath(next)))
+            return next;
+}
+
+QString numbered(const QString &name, bool isFolder, int number)
+{
+    // "film.tar.gz" becomes "film (2).tar.gz", but "Mr. Bean" is no file type.
     qsizetype dot = isFolder ? -1 : name.lastIndexOf(u'.');
     if (dot > 4 && name.first(dot).endsWith(".tar"_L1))
         dot -= 4;
     if (dot <= 0 || name.size() - dot > 12 || name.sliced(dot).contains(u' '))
         dot = name.size();
     QString start = name.first(dot);
-    const QString end = name.sliced(dot);
-    for (int number = 2;; ++number) {
-        const QString more = u" (%1)"_s.arg(number);
-        while (!start.isEmpty() && raw(start + more + end).size() > NAME_MAX)
-            start.chop(start.back().isLowSurrogate() ? 2 : 1);
-        if (const QString next = start + more + end; !there(here.filePath(next)))
-            return next;
-    }
+    const QString end = name.sliced(dot), more = u" (%1)"_s.arg(number);
+    while (!start.isEmpty() && raw(start + more + end).size() > NAME_MAX)
+        start.chop(start.back().isLowSurrogate() ? 2 : 1);
+    return start + more + end;
 }
 
-Why nameFits(const QString &name)
+Why nameFits(const QString &name, const QString &was)
 {
-    // One that starts with a dot would not be seen any more.
-    if (name.trimmed().isEmpty() || name.startsWith(u'.') || name.contains(u'/') || name.contains(QChar(0)) || raw(name).size() > NAME_MAX)
+    // One that starts with a dot would not be seen any more. If it was not before, that is fine.
+    if (name.trimmed().isEmpty() || name == "."_L1 || name == ".."_L1 || (name.startsWith(u'.') && !was.startsWith(u'.')) || name.contains(u'/') || name.contains(QChar(0)) || raw(name).size() > NAME_MAX)
         return Why::BadName;
     return Why::Fine;
 }
@@ -149,6 +154,8 @@ static QStringList noted()
     return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()).split(u'\n', Qt::SkipEmptyParts) : QStringList();
 }
 
+static QMutex noting; // Copies on this device and on the network are noted from two threads.
+
 static bool note(const QStringList &workshops)
 {
     QDir().mkpath(QFileInfo(notes()).path());
@@ -156,31 +163,78 @@ static bool note(const QStringList &workshops)
     return file.open(QIODevice::WriteOnly) && file.write(workshops.join(u'\n').toUtf8() + '\n') > 0 && file.commit();
 }
 
-QString workshop(const QString &folder)
+QString newWorkshopName() { return workshopName + QUuid::createUuid().toString(QUuid::Id128).first(12); }
+
+void remember(const QString &address)
+{
+    const QMutexLocker lock(&noting);
+    note(noted() << address);
+}
+
+void forget(const QString &address)
+{
+    const QMutexLocker lock(&noting);
+    QStringList left = noted();
+    if (left.removeAll(address))
+        note(left);
+}
+
+QStringList remembered()
+{
+    const QMutexLocker lock(&noting);
+    QStringList all = noted();
+    all.removeIf([](const QString &one) { return one.startsWith(u'/') || !one.section(u'/', -1).startsWith(workshopName); });
+    return all;
+}
+
+/// With all that is in it. The standard library opens every folder without following a link, also
+/// one that is put there in this moment. Qt follows the first.
+static bool removeAll(const QString &path)
+{
+    std::error_code error;
+    std::filesystem::remove_all(raw(path).toStdString(), error);
+    return !error;
+}
+
+QString Workshop::in() const { return u"/proc/self/fd/%1"_s.arg(file); }
+
+Workshop::~Workshop()
+{
+    if (file >= 0)
+        close(file);
+}
+
+std::shared_ptr<Workshop> workshop(const QString &folder)
 {
     // Beside where it will be, so that the last step is a rename, which happens at once or not at all.
-    const QString place = QDir(folder).absoluteFilePath(workshopName + QUuid::createUuid().toString(QUuid::Id128).first(12));
-    if (place.contains(u'\n') || !note(noted() << place) || ::mkdir(raw(place).constData(), 0700) != 0)
-        return {};
-    return place;
+    const auto place = std::make_shared<Workshop>(QDir(folder).absoluteFilePath(newWorkshopName()));
+    if (place->path.contains(u'\n'))
+        return nullptr;
+    remember(place->path);
+    if (::mkdir(raw(place->path).constData(), 0700) == 0)
+        place->file = open(raw(place->path).constData(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (place->file >= 0)
+        return place;
+    const int error = errno;
+    leave(place->path);
+    errno = error;
+    return nullptr;
 }
 
 void leave(const QString &workshop)
 {
-    if (!QFileInfo(workshop).fileName().startsWith(workshopName))
-        return;
-    QDir(workshop).removeRecursively();
-    if (!there(workshop)) {
-        QStringList left = noted();
-        left.removeAll(workshop);
-        note(left);
-    }
+    if (workshop.startsWith(u'/') && QFileInfo(workshop).fileName().startsWith(workshopName) && (removeAll(workshop) || !there(workshop)))
+        forget(workshop);
 }
 
 void clean()
 {
-    const QStringList left = noted();
-    for (const QString &workshop : left)
+    QStringList left;
+    {
+        const QMutexLocker lock(&noting);
+        left = noted();
+    }
+    for (const QString &workshop : std::as_const(left))
         leave(workshop);
 }
 
@@ -303,16 +357,16 @@ Result copy(const QString &from, const QString &folder, Meter &meter)
 {
     if (!QFileInfo(from).isSymLink() && QFileInfo(from).isDir() && inside(folder, from))
         return {Why::IntoItself, from, {}};
-    const QString shop = workshop(folder);
-    if (shop.isEmpty())
+    const auto shop = workshop(folder);
+    if (!shop)
         return wrong(folder, errno ? errno : EACCES);
-    const QString made = shop + u'/' + QFileInfo(from).fileName();
+    const QString made = shop->in() + u'/' + QFileInfo(from).fileName();
     Result result = copyTree(from, made, meter);
     if (result && meter.stop)
         result = {Why::Stopped, from, {}};
     if (result)
         result = land(made, folder);
-    leave(shop);
+    leave(shop->path);
     return result;
 }
 
@@ -342,9 +396,9 @@ Result move(const QString &from, const QString &folder, Meter &meter)
     return result;
 }
 
-Result rename(const QString &path, const QString &name)
+Result rename(const QString &path, const QString &name, bool back)
 {
-    if (nameFits(name) != Why::Fine)
+    if (nameFits(name, back ? name : QFileInfo(path).fileName()) != Why::Fine)
         return {Why::BadName, name, {}};
     const QString to = QFileInfo(path).dir().absoluteFilePath(name);
     if (to == path)
@@ -398,8 +452,13 @@ Result toBin(const QString &path)
     // Without this folder Qt looks for a bin at the top of the disk, where people may not write.
     QDir().mkpath(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation));
     QFile file(path);
-    if (!file.moveToTrash())
+    if (!file.moveToTrash()) {
+        // The bin writes a note first on where the file was. Less than this is no room for that.
+        struct statvfs about;
+        if (statvfs(raw(path).constData(), &about) == 0 && qint64(about.f_bavail) * qint64(about.f_frsize) < 1'000'000)
+            return wrong(path, ENOSPC);
         return {file.error() == QFile::PermissionsError ? Why::NotAllowed : Why::Other, path, file.errorString()};
+    }
     return {Why::Fine, file.fileName(), {}};
 }
 
@@ -407,8 +466,11 @@ Result fromBin(const QString &path)
 {
     QString from;
     QDateTime when;
-    if (!there(path) || !readInfo(path, &from, &when))
+    if (!there(path))
         return wrong(path, ENOENT);
+    // Another program or a power cut may have left it without a note. Then nobody knows where it was.
+    if (!readInfo(path, &from, &when))
+        from = QDir::home().filePath(QFileInfo(path).fileName());
     const QFileInfo was(QDir::cleanPath(from));
     // The folder it was in may be gone too.
     if (!QDir().mkpath(was.path()))
@@ -432,7 +494,7 @@ QList<Binned> bin()
     for (const Entry &item : items) {
         Binned one{item.path, {}, {}, item.folder, item.size};
         if (!readInfo(item.path, &one.from, &one.when)) { // Another program may have left it so.
-            one.from = item.name;
+            one.from = QDir::home().filePath(item.name);
             one.when = item.changed;
         }
         all << one;
@@ -445,12 +507,17 @@ Result erase(const Binned &binned)
     // Only ever what is in a bin.
     if (QFileInfo(binned.path).path() != homeBin() + u"/files"_s)
         return wrong(binned.path, EPERM);
-    const QFileInfo item(binned.path);
-    const bool gone = item.isDir() && !item.isSymLink() ? QDir(binned.path).removeRecursively() : QFile::remove(binned.path);
-    if (!gone)
-        return wrong(binned.path, EACCES);
+    if (const Result gone = destroy(binned.path); !gone)
+        return gone;
     QFile::remove(infoOf(binned.path));
     return {};
+}
+
+Result destroy(const QString &path)
+{
+    if (!there(path))
+        return wrong(path, ENOENT);
+    return removeAll(path) ? Result{} : wrong(path, EACCES);
 }
 
 }
