@@ -17,15 +17,20 @@ stays_so() {
   local new; new=$(mktemp -d)
   mkdir -p "$new$entries" "$new/usr/share/kglobalaccel"
   printf '[Desktop Entry]\nExec=konsole\nX-KDE-Shortcuts=Ctrl+Alt+T\n' | tee "$new$entries/org.kde.konsole.desktop" > "$new/usr/share/kglobalaccel/org.kde.konsole.desktop"
-  "$(sed -n 's/^Exec = //p' /usr/share/libalpm/hooks/95-crumpet-tv-tiles.hook)" "$new"
+  "$(sed -n 's/^Exec = //p' /usr/share/libalpm/hooks/95-crumpet-tv-tiles.hook)" "$new" || return
   ! grep -r X-KDE-Shortcuts "$new"
 }
 check "and that stays so with newer packages" stays_so
 # A name that is wrong in either file, and Konsole quietly takes its own small letters.
 large_letters() {
-  local profile; profile=$(sed -n 's/^DefaultProfile=//p' /etc/xdg/konsolerc)
-  local font; font=$(sed -n 's/^Font=\([^,]*\),16,.*/\1/p' "/usr/share/konsole/$profile")
+  local profile; profile=$(kreadconfig6 --file /etc/xdg/konsolerc --group 'Desktop Entry' --key DefaultProfile)
+  local font; font=$(kreadconfig6 --file "/usr/share/konsole/$profile" --group Appearance --key Font | sed -n 's/^\([^,]*\),16,.*/\1/p')
   [ -n "$font" ] && fc-list : family | grep -qx "$font"
 }
 check "its letters can be read from a sofa" large_letters
-check "KDE's apps have colours on the TV's home screen" grep -q '^\[Colors:Button\]' /usr/share/crumpet-home/colours/kdeglobals
+# As the session itself puts its folders together.
+has_colours() {
+  local dirs; dirs=$(unset XDG_CONFIG_DIRS; eval "$(grep '^export XDG_CONFIG_DIRS=' /usr/bin/crumpet-tv-session)"; echo "$XDG_CONFIG_DIRS")
+  [ -n "$(XDG_CONFIG_HOME=/nowhere XDG_CONFIG_DIRS=$dirs kreadconfig6 --file kdeglobals --group Colors:Button --key ForegroundNormal)" ]
+}
+check "KDE's apps have colours on the TV's home screen" has_colours

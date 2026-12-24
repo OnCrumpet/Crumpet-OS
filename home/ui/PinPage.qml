@@ -83,7 +83,7 @@ Window {
             const column = page.at % 3
             // Past the last column lies OK, once there is enough to check.
             if (event.key === Qt.Key_Left) { if (column > 0) page.at-- }
-            else if (event.key === Qt.Key_Right) { if (column < 2) page.at++; else if (page.typed.length >= page.least) page.at = page.pad.indexOf("check") }
+            else if (event.key === Qt.Key_Right) { if (column < 2) page.at++; else if (page.typed.length >= page.least && !event.isAutoRepeat) page.at = page.pad.indexOf("check") }
             else if (event.key === Qt.Key_Up) { if (page.at > 2) page.at -= 3 }
             else if (event.key === Qt.Key_Down) { if (page.at < 9) page.at += 3 }
             else if (event.isAutoRepeat) return
@@ -102,13 +102,13 @@ Window {
             id: words
             anchors { left: parent.left; leftMargin: Look.side; right: pad.left; rightMargin: Look.side; verticalCenter: parent.verticalCenter }
             spacing: 24 * Look.u
-            Sign { name: "lock"; size: 64 * Look.u; colour: Look.accent }
+            Sign { anchors.left: parent.left; name: "lock"; size: 64 * Look.u; colour: Look.accent }
             Words { width: parent.width; text: page.heading; wrapMode: Text.Wrap; maximumLineCount: 3; font { pixelSize: 54 * Look.u; weight: Font.Bold } }
             Words { width: parent.width; text: page.text; color: Look.dim; wrapMode: Text.Wrap; maximumLineCount: 5; font.pixelSize: 28 * Look.u }
             Item {
                 width: parent.width; height: 40 * Look.u
                 Row {
-                    anchors.verticalCenter: parent.verticalCenter
+                    anchors { left: parent.left; verticalCenter: parent.verticalCenter }
                     spacing: 18 * Look.u
                     Repeater {
                         model: Math.max(page.least, Math.min(20, page.typed.length))
@@ -132,6 +132,8 @@ Window {
         }
         Grid {
             id: pad
+            // Numbers lie the same way round everywhere, and so do the arrows between them.
+            layoutDirection: page.LayoutMirroring.enabled ? Qt.RightToLeft : Qt.LeftToRight
             columns: 3
             spacing: 20 * Look.u
             anchors { right: parent.right; rightMargin: Look.side; verticalCenter: parent.verticalCenter }

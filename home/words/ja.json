@@ -57,7 +57,7 @@
  "Home screen": "ホーム画面",
  "Close %1": "%1 を閉じる",
  "Closing %1": "%1 を閉じています",
- "This can take a moment.": "少し時間がかかることがあります。",
+ "This can take a moment, or it has a question for you.": "少し時間がかかるか、確認の質問が表示されています。",
  "Volume": "音量",
  "Sound from": "音声の出力先",
  "Also open": "ほかに起動中のアプリ",

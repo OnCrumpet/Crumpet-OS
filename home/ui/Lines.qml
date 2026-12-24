@@ -76,6 +76,7 @@ ListView {
         const same = list[stay] && list[stay].label === stayLabel ? stay : list.findIndex(line => line.label === stayLabel && stops(line))
         currentIndex = Math.max(0, Math.min(same < 0 ? stay : same, list.length - 1))
         stay = currentIndex
+        stayLabel = list[stay] ? list[stay].label : ""  // It may say something else now.
         if (list.length && !stops(list[currentIndex])) toFirst()
         else if (seat >= 0 && list.length) {
             forceLayout()

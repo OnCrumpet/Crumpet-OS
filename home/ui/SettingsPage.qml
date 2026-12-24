@@ -241,7 +241,9 @@ FocusScope {
             checking: { label: qsTr("Looking for an update") },
             available: { label: qsTr("Install version %1").arg(device.updateVersion), about: qsTr("You can go on watching. It starts with the next restart."), run: () => device.installUpdate() },
             installing: { label: device.updateVersion ? qsTr("Installing version %1").arg(device.updateVersion) : qsTr("Changing the system"), says: device.updateDone + "%" },
-            restart: { label: qsTr("Restart into version %1").arg(device.updateVersion), about: qsTr("If it does not work, this device goes back by itself."), run: () => device.restart() },
+            restart: { label: qsTr("Restart into version %1").arg(device.updateVersion), about: qsTr("If it does not work, this device goes back by itself."),
+                // It comes to where the remote waits, so OK may have been meant for something else.
+                run: () => ask({ title: qsTr("Restart now?"), choices: [{ label: qsTr("Restart"), sign: "restart", run: () => device.restart() }, { label: qsTr("Later") }] }) },
             failed: { label: qsTr("Try again"), about: device.updateSays, run: () => device.checkForUpdate() }
         }
         if (states[device.update]) lines.push(Object.assign({ sign: "update" }, states[device.update]))
@@ -334,6 +336,7 @@ FocusScope {
             parent: left.contentItem
             y: left.currentItem ? left.currentItem.y + 14 * Look.u : 0
             width: 5 * Look.u
+            x: place.rightToLeft ? left.width - width : 0
             height: left.currentItem ? left.currentItem.height - 28 * Look.u : 0
             radius: width / 2
             color: Look.accent
