@@ -71,7 +71,9 @@ Window {
         list.push({ kind: "head", label: qsTr("This device") })
         if (family.children.length) list.push({ label: child ? qsTr("Somebody else") : qsTr("Who is watching"), sign: "people", run: go(() => menu.other()) })
         if (!child) list.push({ label: qsTr("Settings"), sign: "settings", run: go(() => menu.settings()) })
-        if ([...apps.home, ...apps.others, ...apps.allowed].some(app => app.id === "io.github.oncrumpet.help")) list.push({ label: qsTr("Help"), sign: "question", run: go(() => menu.wantsHelp()) })
+        // While it is open it has a line already.
+        const isHelp = app => app.id === "io.github.oncrumpet.help"
+        if ([...apps.home, ...apps.others, ...apps.allowed].some(isHelp) && !windows.open.some(isHelp)) list.push({ label: qsTr("Help"), sign: "question", run: go(() => menu.wantsHelp()) })
         list.push({ label: qsTr("Sleep"), sign: "sleep", run: go(() => device.sleep()) })
         const twice = (name, label, sign, does) => list.push({ label: sure === name ? qsTr("Press again: %1").arg(label) : label, sign: sign, danger: sure === name,
             run: () => { if (sure === name) does(); else sure = name } })

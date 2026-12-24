@@ -11,7 +11,7 @@ FocusScope {
     property string trouble: ""
     property int at: 0
     readonly property var steps: answer && answer.do || []
-    readonly property bool leads: !!answer && help.grown && (help.pages.includes(answer.open || "") || !!answer.app && !help.elsewhere)
+    readonly property bool leads: !!answer && help.grown && (help.pages.includes(answer.open || "") || help.apps.includes(answer.app || ""))
     readonly property var buttons: [
         ...(leads ? [{ label: answer.open ? qsTr("Show me the setting") : qsTr("Open the app"), run: () => { trouble = ""; help.open(answer.open || answer.app) } }] : []),
         ...(answer && answer.deeper && help.grown ? [{ label: deeper ? qsTr("Less detail") : qsTr("More detail"), run: () => deeper = !deeper }] : []),

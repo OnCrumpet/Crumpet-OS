@@ -54,8 +54,10 @@ class Faults(unittest.TestCase):
         self.assertTrue(any("list of pages was not found" in one for one in wrong), wrong)
 
     def test_a_command_goes(self):
-        wrong = self.check("mkosi.extra/usr/bin/crumpet-os-update", "newest", "latest")[0]
-        self.assertTrue(any("Can I change more" in one and "crumpet-os-update has no “newest”" in one for one in wrong), wrong)
+        """Only its branch: what the file says about it at the top is still there."""
+        for branch, word in ("status\\ *)", "status"), ("rollback\\ *)", "rollback"), ("again\\ *)", "again"), ("automatic\\ look)", "automatic"), ("newest\\ *", "newest"):
+            wrong = self.check("mkosi.extra/usr/bin/crumpet-os-update", "  " + branch if branch[-1] == ")" and word != "automatic" else branch, "  gone)" if branch[-1] == ")" else "gone\\ *")[0]
+            self.assertTrue(any(f"crumpet-os-update has no “{word}”" in one for one in wrong), (word, wrong))
 
     def test_a_translation_is_missing_or_not_needed(self):
         self.told(self.check(GERMAN, '"I hear nothing":', '"I heard nothing":')[0][:1], GERMAN, "lacks: I hear nothing")
@@ -70,6 +72,10 @@ class Faults(unittest.TestCase):
     def test_an_answer_without_a_reason(self):
         wrong = self.check(SOUND, '"rests": {', '"rests": {}, "gone": {')[0]
         self.assertTrue(any("has to name the code" in one for one in wrong), wrong)
+
+    def test_an_answer_rests_on_a_comment(self):
+        wrong = self.check("home/src/device.cpp", "m_keepPicture = 15;", "// m_keepPicture = 15;")[0]
+        self.told(wrong, "The picture is blurry", "rests on a comment")
 
     def test_an_answer_rests_on_a_document(self):
         self.told(self.check(SOUND, '"rests": {', '"rests": {"home/README.md": ["Crumpet"],')[0][:1], "rests on home/README.md")

@@ -4,14 +4,14 @@
   {
    "id": "connect", "ask": "How do I connect to the internet?", "open": "network", "now": "offline",
    "do": [
-    "Open {Network} and switch on {Wi-Fi}.",
+    "Open {Network}. If {Wi-Fi} is switched off, switch it on.",
     "Choose your network from the list. The strongest are at the top.",
     "Type its password. It is often on a sticker on the box that brings you the internet, the router."
    ],
    "then": "With a cable from the router to this device there is nothing to choose. It is also the steadiest way for films.",
    "rests": {
     "home/ui/SettingsPage.qml": ["Connected by cable", "network.wifiOn = !network.wifiOn"],
-    "home/src/network.cpp": ["then the stronger"]
+    "home/src/network.cpp": ["-one->signalStrength() / 26"]
    }
   },
   {
@@ -29,12 +29,14 @@
   {
    "id": "missing", "ask": "My network is not in the list", "open": "network",
    "do": [
-    "Wait a moment. This device looks again every few seconds.",
+    "Check that {Wi-Fi} is switched on, and wait a moment. This device looks again four times a minute.",
     "Move this device closer to the router, or away from the back of the TV.",
     "Turn the router off, wait half a minute and turn it on again. It takes a few minutes to come back."
    ],
    "then": "Networks that hide their name cannot be joined here yet, nor those that ask for a name as well as a password. A cable or a phone's hotspot helps until then. If the page says that this device has no Wi-Fi, a small USB adapter adds it.",
-   "deeper": ["Hidden networks can be joined from a terminal: nmcli device wifi connect NAME password PASSWORD hidden yes"],
+   "deeper": [
+    "Hidden networks can be joined from a terminal, which asks for the password: nmcli --ask device wifi connect NAME hidden yes"
+   ],
    "rests": {
     "home/ui/SettingsPage.qml": ["interval: 15000; repeat: true; running: page.visible && page.section === \"network\"", "This device has no Wi-Fi", "cannot be joined here yet"],
     "home/src/network.cpp": ["network->ssid().isEmpty()", "{u\"cannot\"_s, how == decide::Join::Cannot}"]
@@ -44,27 +46,32 @@
    "id": "nothing-loads", "ask": "It says connected, but nothing opens", "open": "network",
    "do": [
     "Try a website on a phone that uses the same Wi-Fi. If that fails too, the trouble is outside this device.",
+    "Check the time at the top of the home screen. If it is wrong, websites refuse to open. {Date and time} in the settings helps.",
     "Turn the router off, wait half a minute and turn it on again.",
     "Restart this device: hold Home, then press {Restart} twice."
    ],
-   "then": "In hotels and schools a page often has to be filled in first. Open any website in Crumpet Browser, and it may come up.",
+   "then": "In hotels and schools a page often has to be filled in first. Type http://neverssl.com in Crumpet Browser, and it may come up.",
    "rests": {
-    "home/ui/QuickMenu.qml": ["twice(\"restart\", qsTr(\"Restart\")"]
+    "home/ui/QuickMenu.qml": ["twice(\"restart\", qsTr(\"Restart\")"],
+    "home/ui/SettingsPage.qml": ["label: qsTr(\"Date and time\")"]
    }
   },
   {
    "id": "sends", "ask": "What does this device send over the internet?", "open": "system",
    "say": "Crumpet OS has no account and counts nothing about you. By itself it does three things.",
    "do": [
-    "Once a day it asks GitHub whether there is an update. {Automatic updates} can stop that.",
-    "Now and then it asks a computer of Arch Linux whether the internet works.",
+    "Once a day it asks GitHub whether there is an update, and gets it. {Automatic updates} can stop that.",
+    "Every few minutes it asks a computer of Arch Linux whether the internet works.",
     "It asks time servers what time it is."
    ],
    "then": "This help sends nothing at all. Apps and websites follow their own rules. Crumpet Market asks the places that apps come from.",
-   "deeper": ["The question about the internet goes to http://ping.archlinux.org/nm-check.txt and is NetworkManager's. The clock is set by systemd-timesyncd."],
+   "deeper": [
+    "The question about the internet goes to http://ping.archlinux.org/nm-check.txt and is NetworkManager's. The clock is set by systemd-timesyncd.",
+    "If you added packages of your own, an update also gets those from Arch Linux."
+   ],
    "rests": {
     "mkosi.conf": ["networkmanager"],
-    "mkosi.extra/usr/lib/crumpet-os/quiet": ["it asks the server\n# once a day", "[ \"$mode\" != off ] || exit 0"]
+    "mkosi.extra/usr/lib/crumpet-os/quiet": ["-gt \"$(hours 20)\"", "[ \"$mode\" != off ] || exit 0", "systemctl start crumpet-os-install.service"]
    }
   }
  ]

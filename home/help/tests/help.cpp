@@ -1,5 +1,8 @@
 #include "../../src/door.h"
 #include "../src/help.h"
+#include <QProcess>
+#include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTest>
 
 class HelpTest : public QObject
@@ -56,7 +59,9 @@ private Q_SLOTS:
         QStringList asked;
         connect(&door, &Door::asked, this, [&asked](const QString &what) { asked << what; });
         QVERIFY(!door.Open("sound"));
+        door.setProperty("apps", QStringList{"io.github.oncrumpet.market"});
         QVERIFY(!door.Open("io.github.oncrumpet.market"));
+        QCOMPARE(door.State()["apps"].toStringList(), QStringList());
         QCOMPARE(door.State()["pages"].toStringList(), QStringList());
         QCOMPARE(asked, QStringList());
         grown = true;
@@ -65,7 +70,53 @@ private Q_SLOTS:
         QVERIFY(door.Open("io.github.oncrumpet.market"));
         QCOMPARE(asked, QStringList({"sound", "io.github.oncrumpet.market"}));
         QCOMPARE(door.State()["pages"].toStringList(), QStringList({"sound", "network"}));
+        // Not what the home screen does not show, such as the change to another one.
+        QVERIFY(!door.Open("io.github.oncrumpet.home.try"));
+        // Somebody types a PIN.
+        door.setProperty("busy", true);
+        QVERIFY(!door.Open("sound"));
+        QCOMPARE(asked.size(), 2);
+    }
+    /// Help and the home screen as two programs, and the home screen is the slower one.
+    void helpFindsTheHomeScreen()
+    {
+        QTemporaryDir folder;
+        qputenv("XDG_SESSION_DESKTOP", "crumpet-bigscreen");
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression("There are no answers"));
+        Help help(folder.path());
+        QSignalSpy refused(&help, &Help::couldNotOpen);
+        help.open("sound");
+        QVERIFY(refused.wait());
+        QVERIFY(!help.grown());
+        QProcess home;
+        home.start(QCoreApplication::applicationFilePath(), {"home"});
+        QTRY_VERIFY_WITH_TIMEOUT(help.grown(), 30000);
+        QCOMPARE(help.pages(), QStringList{"sound"});
+        QCOMPARE(help.apps(), QStringList{"io.github.oncrumpet.market"});
+        help.open("cellar");
+        QVERIFY(refused.wait());
+        QByteArray said;
+        connect(&home, &QProcess::readyReadStandardOutput, &home, [&] { said += home.readAllStandardOutput(); });
+        help.open("sound");
+        QTRY_VERIFY_WITH_TIMEOUT(said.contains("asked for sound"), 30000);
+        home.kill();
+        home.waitForFinished();
     }
 };
-QTEST_GUILESS_MAIN(HelpTest)
+
+int main(int argc, char **argv)
+{
+    QCoreApplication app(argc, argv);
+    if (app.arguments().value(1) == "home") {
+        Door door([] { return true; });
+        door.setProperty("pages", QStringList{"sound"});
+        door.setProperty("apps", QStringList{"io.github.oncrumpet.market"});
+        QObject::connect(&door, &Door::asked, [](const QString &what) { QTextStream(stdout) << "asked for " << what << Qt::endl; });
+        door.open();
+        return app.exec();
+    }
+    HelpTest test;
+    return QTest::qExec(&test, argc, argv);
+}
+
 #include "help.moc"

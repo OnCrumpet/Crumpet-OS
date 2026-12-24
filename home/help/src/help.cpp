@@ -89,10 +89,15 @@ Help::Help(const QString &folder, QObject *parent)
     QFile file(folder + u'/' + QLocale::languageToCode(QLocale().language()) + u".json"_s);
     if (!file.open(QIODevice::ReadOnly)) {
         file.setFileName(folder + u"/en.json"_s);
-        if (!file.open(QIODevice::ReadOnly))
-            qWarning() << "There are no answers in" << folder;
+        (void)file.open(QIODevice::ReadOnly);
     }
-    m_topics = QJsonDocument::fromJson(file.readAll()).array().toVariantList();
+    if (file.isOpen())
+        m_topics = QJsonDocument::fromJson(file.readAll()).array().toVariantList();
+    if (m_topics.isEmpty())
+        qWarning() << "There are no answers in" << file.fileName();
+    m_again.setSingleShot(true);
+    m_again.setInterval(1000);
+    connect(&m_again, &QTimer::timeout, this, &Help::look);
     look();
 }
 
@@ -117,6 +122,9 @@ void Help::look()
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher] {
         watcher->deleteLater();
         const QDBusPendingReply<QVariantMap> reply = *watcher;
+        // A slow home screen would leave a grown-up with what a child sees.
+        if (reply.isError() && m_session == "crumpet-bigscreen"_L1)
+            m_again.start();
         const QVariantMap state = reply.isError() ? QVariantMap() : reply.value();
         if (state == m_state)
             return;

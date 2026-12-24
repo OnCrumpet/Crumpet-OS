@@ -3,6 +3,7 @@
 #pragma once
 #include <QObject>
 #include <QVariantList>
+#include <QTimer>
 #include <QVariantMap>
 
 /// The topics with the answers for this person. What fits what is wrong right now is a topic of its
@@ -22,6 +23,7 @@ class Help : public QObject
     Q_PROPERTY(QVariantList topics READ topics NOTIFY changed)
     /// The pages of the settings that can be shown now.
     Q_PROPERTY(QStringList pages READ pages NOTIFY changed)
+    Q_PROPERTY(QStringList apps READ apps NOTIFY changed)
     Q_PROPERTY(bool grown READ grown NOTIFY changed)
     /// Another home screen runs than the one the answers are about.
     Q_PROPERTY(bool elsewhere READ elsewhere NOTIFY changed)
@@ -30,6 +32,7 @@ public:
     explicit Help(const QString &folder, QObject *parent = nullptr);
     QVariantList topics() const;
     QStringList pages() const { return m_state.value(QStringLiteral("pages")).toStringList(); }
+    QStringList apps() const { return m_state.value(QStringLiteral("apps")).toStringList(); }
     bool grown() const;
     bool elsewhere() const;
     QVariantList device() const { return aboutDevice(); }
@@ -45,4 +48,5 @@ private:
     const QString m_session;
     QVariantList m_topics;
     QVariantMap m_state;
+    QTimer m_again;
 };

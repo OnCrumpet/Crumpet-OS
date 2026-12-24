@@ -46,8 +46,8 @@ on. Names in `{}` are filled in from the texts of the home screen, so an answer 
 what the screen calls it, in each language.
 
 It can not tell whether an answer is any good, or notice something new that nobody wrote about, save for a
-new page of the settings. A document (`.md`) does not count as a reason: it can be wrong itself, and a
-change to nothing else builds no image.
+new page of the settings. A comment or a document does not count as a reason, as either can be wrong
+itself.
 
 **Adding one:** write it into the file of its topic, name in `rests` the lines of code that do what it
 says, run `python3 home/help/make.py`, and add what it finds missing to `words/`.
@@ -56,7 +56,8 @@ says, run `python3 home/help/make.py`, and add what it finds missing to `words/`
 
 A small program of its own beside the home screen, with Qt under the LGPL and the colours, letters and
 lists in `../ui`. It asks the home screen over D-Bus (`../src/door.h`) which pages there are, whether a
-grown-up has the remote, and to open one.
+grown-up has the remote, and to open one. Any program of the person can ask that, so the home screen opens
+only what it shows them anyway, and nothing while a PIN is typed.
 
 We looked at the help programs of [GNOME](https://github.com/GNOME/yelp) (GPL-2.0-or-later) and
 [KDE](https://docs.kde.org/stable5/en/khelpcenter/khelpcenter/credits.html) (GPL). Both show manuals and are

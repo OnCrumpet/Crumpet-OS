@@ -131,6 +131,8 @@ class Answers:
             if path.endswith(".md"):
                 self.wrong.append(f"{where} rests on {path}. Name the code that does it instead.")
             for text in texts:
+                if text in self.text(path) and not self.in_code(path, self.text(path), text):
+                    self.wrong.append(f"{where} rests on a comment in {path}. Name the code that does it instead: {text}")
                 if text not in self.text(path):
                     self.wrong.append(f"{where} rests on this in {path}, which is not there any more:\n      {text}\n"
                                       "    Read the answer again, make it true, and name what it rests on now.")
@@ -153,12 +155,34 @@ class Answers:
                         self.wrong.append(f"{where}: there is no app {name[4:]}.")
                 elif not any(mark in seen for mark in (f'"{name}"', f">{name}<")):
                     self.wrong.append(f"{where} names “{name}”, which is not on the page it leads to, nor in what it rests on.")
-            for command, does in re.findall(r"\b(crumpet-os-[a-z]+)(?: ([a-z]+))?", text):
+            for command, does, how in re.findall(r"\b(crumpet-os-[a-z]+)(?: ([a-z]+))?(?: ([a-z]+))?", text):
                 program = self.text(f"mkosi.extra/usr/bin/{command}")
+                known = self.does(program)
                 if not program:
                     self.wrong.append(f"{where} names {command}, which is not in the system.")
-                elif does and not re.search(rf"\b{does}\b", program):
-                    self.wrong.append(f"{where}: {command} has no “{does}”.")
+                elif does and not known.get(does, set()) & {"", how}:
+                    self.wrong.append(f"{where}: {command} has no “{does}”, or not with “{how}”.")
+
+    @staticmethod
+    def in_code(path, whole, text):
+        """Whether this stands anywhere before the comment of its line. A comment can be wrong, as nothing runs it."""
+        mark = re.compile(r"^\s*(//|\*|#|<!--)|\s//\s") if path.endswith((".cpp", ".h", ".qml", ".mjs", ".js", ".html")) else re.compile(r"(^|\s)#\s")
+        first = text.splitlines()[0]
+        for line in whole.splitlines():
+            begins = mark.search(line)
+            if first in line and (not begins or line.find(first) < begins.start()):
+                return True
+        return False
+
+    @staticmethod
+    def does(program):
+        """What a command can be told, from the branches of its "case", and what has to come after it."""
+        known = {}
+        for branch in re.findall(r"^  ([a-z]+\\ [^)]*)\)", program, re.M):
+            for one in branch.split("|"):
+                word, _, after = one.strip().partition("\\ ")
+                known.setdefault(word, set()).add(after if after.isalpha() else "")
+        return known
 
     # --- Other languages
 

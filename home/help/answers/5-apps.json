@@ -21,22 +21,35 @@
     "Choose {See it in Crumpet Market}, and remove it there.",
     "If you only want it out of the way, choose {Take it off this row}. It is then further down, under {More apps}."
    ],
-   "then": "Apps that came with the system have no such line. They belong to it and stay.",
+   "then": "If that line is missing, look for the app in Crumpet Market itself. If it cannot be removed there either, it came with the system and stays.",
    "rests": {
     "home/ui/Main.qml": ["if (app.flatpak) choices.push({ label: qsTr(\"See it in Crumpet Market\")", "qsTr(\"Take it off this row\")"],
     "home/ui/HomePage.qml": ["qsTr(\"More apps\")"]
    }
   },
   {
+   "id": "hold-ok", "ask": "Can I move or close an app on the home screen?",
+   "do": [
+    "Hold OK on the app. Some choices come up.",
+    "{Close it} is there while the app is open.",
+    "Choose {Move it}, go left or right with the arrows, and press OK to leave it there."
+   ],
+   "rests": {
+    "home/ui/Main.qml": ["if (open) choices.push({ label: qsTr(\"Close it\")", "home.moving = app.id"],
+    "home/ui/Tile.qml": ["holds: true"]
+   }
+  },
+  {
    "id": "stuck", "ask": "An app is stuck", "child": true,
    "do": [
-    "Hold Home for the quick menu, and choose the line that closes the app.",
-    "Open it again from the home screen.",
-    "If the quick menu does not come either, wait a minute. Then pull the plug, count to ten and plug it in again."
+    "Hold Home for the quick menu, and choose the line that closes the app. Then open it again.",
+    "If it stays open, hold Home again and press {Restart} twice.",
+    "If the quick menu does not come either, wait a minute. Then a grown-up can pull the plug, count to ten and plug it in again."
    ],
    "then": "If it happens again and again with the same app, look for an update of it in Crumpet Market.",
    "rests": {
-    "home/ui/QuickMenu.qml": ["qsTr(\"Home screen\"), sign: \"home\"", "qsTr(\"Close this app\")"]
+    "home/ui/QuickMenu.qml": ["qsTr(\"Home screen\"), sign: \"home\"", "qsTr(\"Close this app\")", "twice(\"restart\", qsTr(\"Restart\")"],
+    "home/src/windows.cpp": ["open->window->requestClose()"]
    }
   },
   {
@@ -55,12 +68,12 @@
    "id": "watch", "ask": "How do I watch something?", "app": "io.github.oncrumpet.browser",
    "do": [
     "Open Crumpet Browser and go to the website of the service you use. Sign in there as on a computer.",
-    "In the row {Get started} on a new device, YouTube opens with one press. You do not have to sign in.",
-    "Your own videos from a USB stick are in {app:photos}."
+    "If the row {Get started} is on the home screen, YouTube opens from there with one press. You do not have to sign in.",
+    "Your own videos, from a phone or a USB stick, are in {app:photos}."
    ],
    "then": "Some services show a lower picture quality on computers than on their own boxes. That is their choice and cannot be changed here.",
    "rests": {
-    "home/ui/HomePage.qml": ["https://www.youtube.com/tv", "qsTr(\"Get started\")"],
+    "home/ui/HomePage.qml": ["https://www.youtube.com/tv", "qsTr(\"Get started\")", "device.suggests"],
     "home/photos/src/library.cpp": ["QStandardPaths::MoviesLocation"]
    }
   },
@@ -71,12 +84,26 @@
     "Or send them from a phone: open {app:remote}, scan the square, and choose {Send} on the phone."
    ],
    "then": "Photos on a stick are only looked at, never changed. You can pull the stick out at any time.",
-   "deeper": ["On this device it looks in Pictures, Videos, Downloads and DCIM. What a phone sends lands in “From phones” in Pictures and Videos, and anything else in Downloads."],
+   "deeper": [
+    "On this device it looks in Pictures, Videos, Downloads and DCIM. What a phone sends lands in “From phones” in Pictures and Videos, and anything else in Downloads."
+   ],
    "rests": {
     "remote/page/index.html": [">Send</button>"],
     "home/photos/src/drives.cpp": ["{u\"options\"_s, u\"ro\"_s}"],
     "home/photos/src/library.cpp": ["QStandardPaths::PicturesLocation, QStandardPaths::MoviesLocation, QStandardPaths::DownloadLocation", "u\"/DCIM\"_s"],
     "remote/src/arrivals.cpp": ["u\"/From phones\"_s", "QStandardPaths::DownloadLocation"]
+   }
+  },
+  {
+   "id": "cast", "ask": "Can I send a video from my phone to the TV?", "app": "io.github.oncrumpet.remote",
+   "say": "The cast button of apps on a phone does not find this device yet. These ways work:",
+   "do": [
+    "Films and photos that are on the phone: open {app:remote}, scan the square, and choose {Send} on the phone. They are then in {app:photos}.",
+    "A video from a website: open the same website here, in Crumpet Browser."
+   ],
+   "rests": {
+    "remote/page/index.html": [">Send</button>"],
+    "remote/src/arrivals.cpp": ["u\"/From phones\"_s"]
    }
   }
  ]

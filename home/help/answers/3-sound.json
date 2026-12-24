@@ -4,9 +4,9 @@
   {
    "id": "silent", "ask": "I hear nothing", "open": "sound", "now": "silent", "child": true,
    "do": [
-    "Turn the volume up on the TV itself, and check that it is not muted.",
     "Hold Home for the quick menu. Go to {Volume} and press right.",
     "If there is a line {Sound from} below it, press OK on it to try the next way out, such as the TV instead of headphones.",
+    "Turn the volume up on the TV itself, and check that it is not muted.",
     "Try another film or app. Some start without sound."
    ],
    "then": "If headphones or a soundbar are connected, switch them on or disconnect them.",
@@ -18,17 +18,20 @@
   {
    "id": "wrong-place", "ask": "The sound comes from the wrong place", "open": "sound",
    "do": [
-    "Open {Sound}. Under {Where it plays} is everything that can play sound here.",
+    "Open {Sound}. Under {Where it plays} is what can play sound right now.",
     "Choose the TV, the soundbar or the headphones."
    ],
-   "then": "What is missing from the list is switched off or not connected. Bluetooth headphones are connected under {Bluetooth}.",
+   "then": "If the TV is missing there, check that it is on, and pull out headphones or speakers that are plugged into this device. If something else is missing, check that it is switched on and connected. Bluetooth headphones are connected under {Bluetooth}.",
    "rests": {
-    "home/ui/SettingsPage.qml": ["sound.use(o.id)", "label: qsTr(\"Bluetooth\")"]
+    "home/ui/SettingsPage.qml": ["sound.use(o.id)", "label: qsTr(\"Bluetooth\")"],
+    "home/src/sound.cpp": ["QVariantList Sound::outputs() const"]
    }
   },
   {
    "id": "clicks", "ask": "How do I turn off the sounds of the buttons?", "open": "home",
-   "do": ["Open {Home screen} in the settings and switch off {Sounds of the buttons}."],
+   "do": [
+    "Open {Home screen} in the settings and switch off {Sounds of the buttons}."
+   ],
    "then": "They are never made in an app or while something plays.",
    "rests": {
     "home/ui/SettingsPage.qml": ["device.clicks = !device.clicks", "never while something plays"]

@@ -20,13 +20,12 @@ void Door::open()
 QVariantMap Door::State() const
 {
     const bool grown = m_grown();
-    return {{u"grown"_s, grown}, {u"pages"_s, grown ? m_pages : QStringList()}, {u"now"_s, m_now}};
+    return {{u"grown"_s, grown}, {u"pages"_s, grown ? m_pages : QStringList()}, {u"apps"_s, grown ? m_apps : QStringList()}, {u"now"_s, m_now}};
 }
 
 bool Door::Open(const QString &what)
 {
-    // An app's id has a dot in it, and a page's name has none.
-    if (!m_grown() || !(m_pages.contains(what) || what.contains(u'.')))
+    if (!m_grown() || m_busy || !(m_pages.contains(what) || m_apps.contains(what)))
         return false;
     Q_EMIT asked(what);
     return true;

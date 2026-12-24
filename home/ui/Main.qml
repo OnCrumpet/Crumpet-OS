@@ -200,18 +200,23 @@ Window {
     function goToApp(id) {
         const open = windows.windowOf(id)
         if (open) { windows.goTo(open); return }
-        // Where it says that the app is on its way.
+        // From the home screen, where it says that the app is on its way. Whatever was starting before has
+        // come up by then, and would only hold this one back.
+        if (windows.atHome) { apps.arrived(); apps.start(id); return }
+        comingHome.then = id
+        comingHome.restart()
         windows.goHome()
-        apps.start(id)
     }
+    Timer { id: comingHome; property string then: ""; interval: 3000; onTriggered: then = "" }
     // Crumpet Help (src/door.h) asks what there is, and to be led there.
     Binding { target: door; property: "pages"; value: window.stage === "grown" ? settings.sections.map(section => section.name) : [] }
+    Binding { target: door; property: "apps"; value: window.stage === "grown" ? [...apps.home, ...apps.others].map(app => app.id) : [] }
+    Binding { target: door; property: "busy"; value: pinPage.open }
     Binding { target: door; property: "now"; value: [...(network.kind === "none" ? ["offline"] : []), ...(sound.works && (sound.muted || sound.volume === 0) ? ["silent"] : [])] }
     Connections {
         target: door
         function onAsked(what) {
             const from = windows.front
-            pinPage.leave()
             window.closeAll()
             if (!settings.sections.some(section => section.name === what)) { window.goToApp(what); return }
             windows.goHome()
@@ -354,7 +359,12 @@ Window {
     }
     Connections {
         target: windows
-        function onCameHome() { idle.restart() }
+        function onCameHome() {
+            idle.restart()
+            const next = comingHome.then
+            comingHome.then = ""
+            if (next) apps.start(next)
+        }
         // An app that was still starting, or that a program brought up.
         function onChanged() { if (window.shut && !windows.atHome) windows.goHome() }
         function onRefused(name) { if (family.child && !settling.running) notes.say({ icon: "dialog-information", title: qsTr("%1 is not one of your apps").arg(name), text: qsTr("A grown-up can add it: press the plus on your home screen.") }) }

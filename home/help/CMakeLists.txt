@@ -15,7 +15,8 @@ add_custom_target(help-answers ALL
 add_test(NAME answers COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/make.py)
 add_executable(help-test tests/help.cpp src/help.cpp ../src/door.cpp)
 target_link_libraries(help-test PRIVATE Qt6::DBus Qt6::Test)
-add_test(NAME help COMMAND help-test)
+# On a bus of its own, where it also asks as the program asks the home screen.
+add_test(NAME help COMMAND dbus-run-session -- $<TARGET_FILE:help-test>)
 
 install(TARGETS crumpet-help RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY ui/ ${CMAKE_CURRENT_BINARY_DIR}/made/ DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/help)
