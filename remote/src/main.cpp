@@ -11,9 +11,11 @@
 #include "server.h"
 #include "words.h"
 #include <QCommandLineParser>
+#include <QDBusArgument>
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
 #include <QDir>
 #include <QFileInfo>
 #include <QFontDatabase>
@@ -53,6 +55,33 @@ static void tell(const QString &title, const QString &text)
     auto call = QDBusMessage::createMethodCall(u"org.freedesktop.Notifications"_s, u"/org/freedesktop/Notifications"_s, u"org.freedesktop.Notifications"_s, u"Notify"_s);
     call << Server::tr("Phone as remote") << 0u << ownName << title << text << QStringList() << QVariantMap{{u"desktop-entry"_s, ownName}} << -1;
     QDBusConnection::sessionBus().asyncCall(call);
+}
+
+/// Puts an app that is already open in front of the others. It hears of a new file by itself, but KWin
+/// lets a window come forward only on behalf of one that is being used, and the phone is no window.
+static void bringForward(const QString &entry)
+{
+    const auto ask = [](const QString &what, const QVariantList &with) {
+        auto call = QDBusMessage::createMethodCall(u"org.kde.KWin"_s, u"/WindowsRunner"_s, u"org.kde.krunner1"_s, what);
+        call.setArguments(with);
+        return QDBusConnection::sessionBus().asyncCall(call);
+    };
+    auto *found = new QDBusPendingCallWatcher(ask(u"Match"_s, {entry}), qApp);
+    QObject::connect(found, &QDBusPendingCallWatcher::finished, qApp, [ask, found] {
+        found->deleteLater();
+        const QVariantList answer = found->reply().arguments();
+        if (found->isError() || answer.isEmpty() || !answer.first().canConvert<QDBusArgument>())
+            return;
+        // Windows, each with what KWin calls it first. None is no fault: a new window comes to the front.
+        const auto windows = answer.first().value<QDBusArgument>();
+        windows.beginArray();
+        if (windows.atEnd())
+            return;
+        QString first;
+        windows.beginStructure();
+        windows >> first;
+        ask(u"Run"_s, {first, QString()});
+    });
 }
 
 int main(int argc, char **argv)
@@ -112,6 +141,7 @@ int main(int argc, char **argv)
     const auto start = [](const QString &entry, const QStringList &command) {
         QProcess::startDetached(u"systemd-run"_s, QStringList{u"--user"_s, u"--quiet"_s, u"--collect"_s, u"--expand-environment=no"_s, u"--slice=app.slice"_s,
             u"--unit=app-"_s + entry + u'@' + QString::fromLatin1(Seal::random(4).toHex()) + u".service"_s} + command);
+        bringForward(entry);
     };
     QObject::connect(&server, &Server::show, &app, [start](const QString &place) { start(u"io.github.oncrumpet.photos"_s, {u"crumpet-photos"_s, place}); });
     QObject::connect(&server, &Server::open, &app, [start](const QString &link) { start(u"io.github.oncrumpet.browser"_s, {u"crumpet-browser"_s, link}); });
