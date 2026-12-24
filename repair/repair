@@ -197,6 +197,13 @@ fresh_home() {
     setpriv --reuid="$(stat -c %u "$home")" --regid="$(stat -c %g "$home")" --init-groups -- bash -c '
       cd "$1" || exit
       shopt -s nullglob extglob
+      # What a link leads to is not only settings of theirs, so the link itself goes.
+      for path in .config/crumpet-{home,phone}; do
+        [ -L "$path" ] || continue
+        chosen=$([ ! -f "$path/chosen" ] || head -c 100 "$path/chosen")
+        mkdir -p -m 700 "$2/.config" && mv -T "$path" "$2/$path" || exit
+        [ -z "$chosen" ] || { mkdir "$path" && echo "$chosen" > "$path/chosen"; } || exit
+      done
       # Which home screen it is and how the screen locks stay where they are, or this would be a way
       # out of both.
       for path in .config/{plasma*,kwin*,kde*,kscreen*,ksmserver*,kglobalshortcuts*,kactivity*,crumpet-home?*,crumpet-phone?*,crumpet-home/!(chosen),crumpet-phone/!(chosen),autostart,environment.d,systemd} \

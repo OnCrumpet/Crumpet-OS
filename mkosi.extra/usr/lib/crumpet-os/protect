@@ -189,7 +189,6 @@ def choose(mode, pin, old):
 def forget():
     still_needed()
     # The updater tells whoever is at the device, from this file.
-    count(0)  # The next PIN begins anew.
     try:
         write("switched-off", "On the repair screen, without the PIN.", 0o644)
         write("mode", "open", 0o644)
@@ -197,8 +196,11 @@ def forget():
         if error.errno not in (errno.ENOSPC, errno.EDQUOT):
             raise
         # A full disk has no room for a new file, but this needs none. Without a mode nothing asks.
+        with contextlib.suppress(OSError):
+            os.utime(f"{HERE}/mode")  # The news is known by its time.
         os.rename(f"{HERE}/mode", f"{HERE}/switched-off")
         os.sync()
+    count(0)  # The next PIN begins anew.
 
 
 @contextlib.contextmanager

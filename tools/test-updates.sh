@@ -120,7 +120,8 @@ reaches() {
 boot() { sh "cat /proc/sys/kernel/random/boot_id"; }
 restarted() { # BOOT TRIES: waits until the device runs, and not as BOOT any more.
   for _ in $(seq "$2"); do
-    sleep 2; [[ $(boot) =~ ^[0-9a-f-]{36}$ && ${BASH_REMATCH[0]} != "$1" ]] && return
+    # What is asked while nothing runs is lost. Waiting for its answer would take longer than the start.
+    sleep 2; [[ $(timeout 5 "$top/tools/vm.py" sh "cat /proc/sys/kernel/random/boot_id" 2>/dev/null) =~ ^[0-9a-f-]{36}$ && ${BASH_REMATCH[0]} != "$1" ]] && return
   done
 }
 installed() { [ "$(install)" = success ] && ok "version $1 installed" || bad "version $1 did not install"; is waiting "$1"; }
@@ -468,7 +469,9 @@ t_pin() { # What asks for a PIN when the person chose that, and what never does.
   protect 2580 lock-screen check | grep -q "not the PIN" && ok "and takes no other" || bad "it took the other PIN"
   for _ in $(seq 6); do protect 0000 lock-screen check; done | grep -q "Try again in" && ok "guessing takes ever longer" || bad "guessing is free"
   local now _; now=$(sh "date '+%F %T'")
-  person timedatectl set-ntp false; person timedatectl set-time 2031-01-01
+  person timedatectl set-ntp false
+  # Refused until what keeps the time has really stopped.
+  for _ in $(seq 20); do person timedatectl set-time 2031-01-01; [ "$(sh "date +%Y")" = 2031 ] && break; sleep 1; done
   [ "$(sh "date +%Y")" = 2031 ] && ok "the clock is years ahead" || bad "the clock could not be set"
   protect 0000 lock-screen check | grep -q "Try again in" && ok "the wait stays as it is" || bad "the wait changed"
   person "timedatectl set-time '$now'"; sleep 31
