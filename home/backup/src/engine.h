@@ -25,7 +25,6 @@ public:
     /// Runs one command, hands it INPUT, and then calls DONE with its answer.
     Q_INVOKABLE void ask(const QStringList &command, const QString &input, const QJSValue &done);
     Q_INVOKABLE void look();
-    Q_INVOKABLE void restartDevice();
 Q_SIGNALS:
     void changed();
     void placesChanged();

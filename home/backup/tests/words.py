@@ -20,7 +20,7 @@ def texts():
 
 def wrong():
     wanted, tile = texts(), read("session/io.github.oncrumpet.backup.desktop")
-    if len(wanted) < 80:
+    if len(wanted) < 60:
         yield "The texts were not found."
     for language in LANGUAGES:
         try:

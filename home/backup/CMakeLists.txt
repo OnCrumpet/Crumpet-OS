@@ -10,9 +10,8 @@ add_test(NAME backup-words COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_D
 
 install(TARGETS crumpet-backup RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(PROGRAMS engine DESTINATION lib/crumpet-home RENAME backup-engine)
-install(FILES belongings.json DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-os)
 install(DIRECTORY ui/ DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/backup)
 install(DIRECTORY words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/backup)
-install(FILES session/crumpet-backup.service session/crumpet-backup.timer session/crumpet-backup-sign-in.service DESTINATION lib/systemd/user)
+install(FILES session/crumpet-backup.service session/crumpet-backup.timer DESTINATION lib/systemd/user)
 install(FILES session/io.github.oncrumpet.backup.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES session/backup.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps RENAME io.github.oncrumpet.backup.svg)

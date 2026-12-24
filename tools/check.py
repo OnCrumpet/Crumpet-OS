@@ -36,13 +36,11 @@ ExecStart=/bin/bash ${{CREDENTIALS_DIRECTORY}}/crumpet.check {edition} {version}
 
 def checks():
     """The checks, with those that have a file of their own put in."""
-    main = open(f"{HERE}/check-inside.sh").read()
-    for line, folders in (("\n# PARTS\n", ("all", edition)), ("\n  # PARTS AFTER A RESTART\n", ("after-restart",))):
-        parts = [p for folder in folders for p in sorted(glob.glob(f"{HERE}/checks/{folder}/*.sh"))]
-        if main.count(line) != 1:
-            sys.exit("check-inside.sh does not say where the files in checks/ go.")
-        main = main.replace(line, "\n" + "\n".join(open(p).read() for p in parts) + "\n")
-    return main
+    parts = [p for folder in ("all", edition) for p in sorted(glob.glob(f"{HERE}/checks/{folder}/*.sh"))]
+    main, line = open(f"{HERE}/check-inside.sh").read(), "\n# PARTS\n"
+    if main.count(line) != 1:
+        sys.exit("check-inside.sh does not say where the files in checks/ go.")
+    return main.replace(line, "\n" + "\n".join(open(p).read() for p in parts) + "\n")
 
 
 credentials = {

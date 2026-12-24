@@ -95,8 +95,6 @@ if [ -e $told ]; then
   sleep $((20 * slower))
   echo "CHECK shot after-restart"; sleep 8
   [ $edition != desk ] || check "the printer is still there after a restart" has_printer
-  # And here those of checks/after-restart, on every edition.
-  # PARTS AFTER A RESTART
   check "nothing failed to start after a restart" no_failures
   echo "CHECK end"
   exit

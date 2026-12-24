@@ -1,7 +1,7 @@
 # Crumpet Backup
 
-Keeps a copy of a person's files, apps' settings and Wi-Fi networks on a USB stick or disk, and puts
-them back, also on another device. It needs no account, no server and no internet, and is on every edition.
+Keeps a copy of a person's photos, files and contacts on a USB stick or disk, and puts them back, also on
+another device. It needs no account, no server and no internet, and is on every edition.
 
 "Backup" is a working name.
 
@@ -15,19 +15,18 @@ them back, also on another device. It needs no account, no server and no interne
 - **Back up:** every day while the drive is plugged in, or when asked. Only what changed is written. After
   two weeks without a backup it reminds, once in two weeks.
 - **Put back:** everything, or some folders. A file of the person's is never replaced: where another one
-  has the same name, both stay, and the one from the backup gets a date in its name. Settings of apps are
-  swapped whole at the next start, before any app runs, and that can be undone for 30 days on which
-  the device was on.
+  has the same name, both stay, and the one from the backup gets a date in its name.
 
 | Kept | Not kept |
 |---|---|
-| Files, contacts, settings of apps, sign-ins, saved games | What can be fetched again: caches, the files of games from Steam |
-| Wi-Fi networks and passwords, if the backup has a code | Networks that need a name too, as in offices |
-| Which apps from Flatpak there were. They are fetched again after a press on "Add your apps again" | Arch packages that a person added to the system |
-| | The PIN, the screen lock, children's profiles, the screen's resolution, which home screen is used: these stay as they are on the device |
+| Everything in the home folder that is not hidden: photos, documents, music, saved games that lie there | Settings of apps, sign-ins, and games that apps save among their settings |
+| Contacts and added fonts | Wi-Fi networks and passwords, and the apps themselves |
+| | Folders on another disk or in a Btrfs subvolume of their own. The app names them |
 
-`belongings.json` has the exact list, installed as `/usr/share/crumpet-os/belongings.json`. What
-brings things over from other systems uses the same one.
+The app says so before the first backup and before putting back, so that nobody erases a device counting on
+them. An earlier draft of this program did put settings back. Reviews found again and again how a prepared drive, or a second
+try, could do harm that way, so that is left for a version of its own. They are not saved meanwhile either: they
+hold passwords, and their form may change.
 
 Older backups go by themselves. The last three stay, and one for each of 7 days, 5 weeks and 12 months.
 
@@ -44,7 +43,7 @@ the spaces: `restic -r "Crumpet Backup/data" restore latest --target FOLDER`. A 
 |---|---|
 | `engine` | Everything but the screen, as `/usr/lib/crumpet-home/backup-engine`. Its first lines list the commands. Answers in JSON |
 | `src/`, `ui/` | The app. It asks the engine and shows the answer |
-| `session/` | The hourly look whether it is time, and what runs at the sign-in |
+| `session/` | The hourly look whether it is time |
 | `words/` | The texts in eleven languages besides English |
 | `tests/` | Backs up and puts back with the real restic. A test fails when a text is missing |
 
@@ -56,16 +55,16 @@ the spaces: `restic -r "Crumpet Backup/data" restore latest --target FOLDER`. A 
   Btrfs the files are read one after the other.
 - **The code** is random, about 63 bits, with a last digit that finds typing mistakes. It is shown once and
   kept nowhere. Each device gets a key of its own, in `~/.config/crumpet-backup`, so the code is only needed on
-  a new one. A new code ends the old one.
+  a new one. A new code ends the old one. If a drive cannot be written to, not even such a key, the typed code
+  stays in memory until the restart.
 - **A power cut** can come at any moment. Everything is fetched and checked first, then moved, and what is left
   to do is written down before it is done.
 - **[RULES.md](RULES.md)** says what must always hold, and what happens where each step is cut off or fails.
   `tests/rules.py` makes every single step fail, or be the last one, and checks them.
-- **A drive can be anyone's.** What is written on one comes in through four functions of `engine` and nowhere else:
-  `described`, `offered`, `labels` and `top`. What leaves them has the shape that the rest relies on. A drive
+- **A drive can be anyone's.** What is written on one comes in through three functions of `engine` and nowhere else:
+  `described`, `labels` and `top`. What leaves them has the shape that the rest relies on. A drive
   with a link or a pipe where the backups are is not used at all.
-- **Side steps never end the main one.** Tidying up, reminding, emptying a snapshot and joining a network go
-  through `aside`. A putting back that fails is said, and tried again each hour. It keeps no backup from being made.
+- **Side steps never end the main one.** Tidying up, reminding and emptying a snapshot go through `aside`. A putting back that fails is said, and tried again each hour. It keeps no backup from being made.
 - **A dying drive** is noticed: after each backup 128 MB of it are read back and checked. From one with bad
   spots everything that can still be read comes back, and the app says how many files did not.
 
@@ -83,6 +82,7 @@ the spaces: `restic -r "Crumpet Backup/data" restore latest --target FOLDER`. A 
 
 ## Not there yet
 
+- Settings of apps, Wi-Fi networks and the list of apps: see above.
 - Tried in virtual machines only, with a pretend stick: no real drive, TV or phone.
 - A drive with spots that the hardware cannot read: tried with damaged files only. restic tries again for up to
   a quarter of an hour, so putting back can take long.

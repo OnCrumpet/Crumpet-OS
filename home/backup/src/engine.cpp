@@ -1,7 +1,4 @@
 #include "engine.h"
-#include <QDBusConnection>
-#include <QDBusMessage>
-#include <QDBusPendingCall>
 #include <QFile>
 #include <QJSEngine>
 #include <QJsonDocument>
@@ -77,10 +74,4 @@ void Engine::look()
             }
         });
     }
-}
-
-void Engine::restartDevice()
-{
-    auto call = QDBusMessage::createMethodCall(u"org.freedesktop.login1"_s, u"/org/freedesktop/login1"_s, u"org.freedesktop.login1.Manager"_s, u"Reboot"_s);
-    QDBusConnection::systemBus().asyncCall(call << false);
 }

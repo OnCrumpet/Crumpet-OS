@@ -6,7 +6,7 @@ lines: `all/NAME.sh` runs in every edition, `tv/NAME.sh`, `phone/NAME.sh` and `d
 `tools/check.py` puts them into `tools/check-inside.sh`, after the shell and the apps were checked
 and before the look at what failed to start. They run in the order of their names, first those in
 `all`, and can use what is defined above them there: `check`, `wait_for`, `has_window`, `as_user`,
-`person`. What should have outlived the restart goes in `after-restart/NAME.sh`, for every edition. Leave the device as you found it, because other checks come after yours.
+`person`. Leave the device as you found it, because other checks come after yours.
 
 ```bash
 # What a person would notice if this broke.

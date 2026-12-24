@@ -39,13 +39,7 @@ class EngineTest(unittest.TestCase):
         loader = importlib.machinery.SourceFileLoader(f"engine_{name}", f"{HERE}/../engine")
         engine = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
         loader.exec_module(engine)
-        engine.LIST = f"{HERE}/../belongings.json"
         engine.drives = self.drive
-        engine.own_join = engine.join
-        engine.networks = lambda: [{"name": "Home", "hidden": False, "kind": "wpa-psk", "password": "secret1234"}]
-        engine.flatpaks = lambda: [{"id": "org.videolan.VLC", "from": "flathub"}]
-        engine.joined = []
-        engine.join = lambda listed: engine.joined.extend(listed) or []
         engine.device_name = lambda: name
         return engine
 
@@ -76,6 +70,7 @@ class EngineTest(unittest.TestCase):
         self.file(engine, ".var/app/org.videolan.VLC/cache/big", "left out")
         self.file(engine, ".cache/thing", "left out")
         self.file(engine, ".local/share/kpeoplevcard/ann.vcf", "ann")
+        self.file(engine, ".local/share/fonts/hand.ttf", "font")
         os.symlink("beach.jpg", f"{engine.HOME}/Pictures/2024/best.jpg")
 
     def restore(self, engine, code, only=()):
@@ -94,38 +89,33 @@ class EngineTest(unittest.TestCase):
 
         new = self.device("new")
         self.file(new, ".config/app/settings", "red")
-        self.file(new, ".config/app/other", "a new file")
-        self.file(new, ".config/crumpet-home/chosen", "crumpet")
         result = self.restore(new, " ".join(code[i:i + 4] for i in range(0, 20, 4)))
-        self.assertEqual((result["put"], result["failed"], result["restart"]), (4, 0, True))
+        self.assertEqual((result["put"], result["failed"]), (5, 0))
         self.assertEqual(self.text(new, "Pictures/2024/beach.jpg"), "sea")
         self.assertEqual(os.stat(f"{new.HOME}/Pictures/2024/beach.jpg").st_mtime, 1_700_000_000)
         self.assertEqual(os.readlink(f"{new.HOME}/Pictures/2024/best.jpg"), "beach.jpg")
         self.assertEqual(self.text(new, ".local/share/kpeoplevcard/ann.vcf"), "ann")
-        self.assertEqual(new.joined[0]["name"], "Home")
-        self.assertFalse(os.path.exists(f"{new.INCOMING}/about.json"), "it has passwords")
-        # Not under the feet of an app that is open.
+        self.assertEqual(self.text(new, ".local/share/fonts/hand.ttf"), "font")
         self.assertEqual(self.text(new, ".config/app/settings"), "red")
-        new.at_sign_in()
-        self.assertEqual(self.text(new, ".config/app/settings"), "blue")
-        self.assertFalse(os.path.exists(f"{new.HOME}/.config/app/other"), "settings of two times are not mixed")
-        self.assertEqual(self.text(new, ".var/app/org.videolan.VLC/data/db"), "films")
-        for left in (".cache/thing", ".var/app/org.videolan.VLC/cache/big", ".config/kscreenlockerrc"):
-            self.assertFalse(os.path.exists(f"{new.HOME}/{left}"), left)
-        self.assertEqual(self.text(new, ".config/crumpet-home/settings.conf"), "size=1.2")
-        self.assertEqual(self.text(new, ".config/crumpet-home/chosen"), "crumpet", "which home screen it is belongs to this device")
-        self.assertEqual(new.status()["apps"], 1)
         # And it goes on backing up to the same drive, beside the old device.
         new.change(drive="AAAA-1111")
         new.back_up()
         self.assertEqual([b["mine"] for b in new.backups("AAAA-1111")["backups"]], [True, False])
 
-        new.undo()
-        new.at_sign_in()
-        self.assertEqual(self.text(new, ".config/app/settings"), "red")
-        self.assertEqual(self.text(new, ".config/app/other"), "a new file")
-        self.assertFalse(os.path.exists(f"{new.HOME}/.var/app/org.videolan.VLC"))
-        self.assertEqual(self.text(new, "Pictures/2024/beach.jpg"), "sea", "the person's own files stay")
+    def test_nothing_hidden_is_in_a_backup(self):
+        """Settings hold passwords, and cannot be put back yet. The app says that they are not in it."""
+        self.fill(self.tv)
+        for path in (".ssh/key", ".profile", ".local/bin/tool", ".local/share/other/x", "Pictures/.hidden", "Pictures/.Trash-1000/files/x"):
+            self.file(self.tv, path)
+        self.tv.set_up("AAAA-1111", True)
+        backup = self.tv.back_up()["backup"]
+        with self.tv.opened("AAAA-1111") as path:
+            store = self.tv.store_on(path, "AAAA-1111")
+            root = self.tv.find(store, backup)["files"]
+            files = {n["path"][len(root) + 1:] for n in self.tv.contents(store, backup, root) if n["type"] == "file"}
+        self.assertEqual({f for f in files if not f.startswith("run/")},
+                         {"Pictures/2024/beach.jpg", "Pictures/.hidden", "Letter [1].txt", ".local/share/kpeoplevcard/ann.vcf", ".local/share/fonts/hand.ttf"})
+        self.assertNotIn("extra", self.tv.look("AAAA-1111", backup))
 
     def test_without_btrfs(self):
         """Then the files are read as they are, and nothing else is different."""
@@ -141,7 +131,7 @@ class EngineTest(unittest.TestCase):
         self.file(self.tv, "Pictures/2024/beach.jpg", "painted over", 1_710_000_000)
         os.unlink(f"{self.tv.HOME}/Letter [1].txt")
         result = self.tv.fetch("AAAA-1111", backup, ["Pictures", "Letter [1].txt"])
-        self.assertEqual((result["put"], result["same"], result["kept_both"], result["restart"]), (1, 1, 1, False))
+        self.assertEqual((result["put"], result["same"], result["kept_both"]), (1, 1, 1))
         self.assertEqual(self.text(self.tv, "Pictures/2024/beach.jpg"), "painted over")
         day = datetime.date.today().isoformat()
         self.assertEqual(self.text(self.tv, f"Pictures/2024/beach ({day}).jpg"), "sea")
@@ -166,7 +156,7 @@ class EngineTest(unittest.TestCase):
         # Neither the code nor the key can be read from the drive or in what the app is told.
         key = self.tv.state()["drives"]["AAAA-1111"]["key"]
         self.assertNotIn(key, json.dumps(self.tv.status()))
-        said = subprocess.run(["grep", "-rlE", f"{key}|{another}|secret1234|dear", self.drive.path], capture_output=True, text=True).stdout
+        said = subprocess.run(["grep", "-rlE", f"{key}|{another}|dear", self.drive.path], capture_output=True, text=True).stdout
         self.assertEqual(said, "")
 
     def test_without_a_code(self):
@@ -175,33 +165,15 @@ class EngineTest(unittest.TestCase):
         self.tv.back_up()
         self.assertTrue(self.tv.peek("AAAA-1111")["open"])
         new = self.device("new")
-        self.assertEqual(self.restore(new, "")["put"], 4)
-        self.assertEqual(new.joined, [], "whoever finds the drive does not get the network's password")
-
-    def test_an_open_drive_after_one_with_a_code(self):
-        """What was written for the drive with a code must not reach the other one with the home folder."""
-        self.tv.set_up("AAAA-1111")
-        self.tv.back_up()
-        self.assertFalse(os.path.exists(self.tv.ABOUT), "the passwords do not stay behind either")
-        # As if that had been cut off.
-        self.file(self.tv, f"{self.tv.OURS}/about/about.json", "secret1234")
-        self.tv.set_up("AAAA-1111", True)
-        backup = self.tv.back_up()["backup"]
-        with self.tv.opened("AAAA-1111") as path:
-            store = self.tv.store_on(path, "AAAA-1111")
-            files = [n["path"] for n in self.tv.contents(store, backup, "/") if n["type"] == "file"]
-            abouts = [f for f in files if f.endswith("/about.json")]
-            self.assertEqual(len(abouts), 1, abouts)
-            self.assertNotIn("secret1234", store.run("dump", backup, abouts[0])[1])
+        self.assertEqual(self.restore(new, "")["put"], 5)
 
     def test_a_backup_that_someone_prepared(self):
         """What it calls its folders is given to restic, and may not be an order to it."""
         self.tv.set_up("AAAA-1111", True)
-        about = f"{self.tv.HOME}/{self.tv.OURS}/about"
         for path, fine in ((self.tv.HOME, True), ("--password-command=touch x", False), ("/a/../b", False), ("/a//b", False), (3, False)):
-            one = {"id": "a" * 64, "time": "2026-12-24T12:00:00.123456789Z", "paths": [path, about]}
+            one = {"id": "a" * 64, "time": "2026-12-24T12:00:00.123456789Z", "paths": [path]}
             store = unittest.mock.Mock()
-            store.snapshots.return_value = [one, 5, {}, {**one, "paths": 5}, {**one, "time": 5}, {**one, "id": "--help"}, {**one, "tags": 5},
+            store.snapshots.return_value = [one, 5, {}, {**one, "paths": [path, path]}, {**one, "paths": 5}, {**one, "time": 5}, {**one, "id": "--help"}, {**one, "tags": 5},
                                             {**one, "summary": 5}, {**one, "summary": {"total_bytes_processed": "x"}}]
             self.assertEqual(len(self.tv.described(store)), fine, path)
         sign = f"{self.place}/sign"
@@ -212,25 +184,9 @@ class EngineTest(unittest.TestCase):
             raise self.tv.No("nothing happened")
         self.assertFalse(os.path.exists(sign))
 
-    def test_what_someone_wrote_never_stands_in_the_way(self):
-        """Whatever is in the list of networks and apps: the files come, and the next backup is made."""
+    def test_nothing_stands_in_the_way(self):
+        """Should something go wrong that nobody thought of: it is said, and stops no backup."""
         self.tv.set_up("AAAA-1111", True)
-        good = {"name": "Home", "kind": "wpa-psk", "password": "secret1234"}
-        asked = []
-        self.tv.quiet_run = lambda *what, **_: asked.append(what) or ""
-        for number, about in enumerate(({"networks": 5, "apps": 5}, {"networks": [5, {}, {"name": 5}, {**good, "password": "a\0b"}, {**good, "kind": 5}, good]},
-                                        {"apps": [5, {"id": 5, "from": 5}, {"id": "--help", "from": "x"}]}, [], "x", None)):
-            self.file(self.tv, f"box/files/Documents/{number}", "x")
-            if about is None:
-                os.mkfifo(f"{self.tv.HOME}/box/about.json")
-            else:
-                self.file(self.tv, "box/about.json", json.dumps(about))
-            asked.clear()
-            with unittest.mock.patch.dict(self.tv.__dict__, {"join": self.tv.own_join, "networks": lambda: []}):
-                self.assertEqual(self.tv.put_back(f"{self.tv.HOME}/box")["put"], 1, about)
-                self.assertEqual(len(asked), number == 1, "only the good one")
-            os.unlink(f"{self.tv.HOME}/box/about.json")
-        # And should something still go wrong that nobody thought of: it is said, and stops no backup.
         self.file(self.tv, "box/files/Documents/z", "x")
         with unittest.mock.patch.object(self.tv, "sort_out", side_effect=TypeError("nobody thought of it")):
             self.no("failed", self.tv.put_back, f"{self.tv.HOME}/box")
@@ -319,29 +275,15 @@ class EngineTest(unittest.TestCase):
         self.file(self.tv, "Documents/a", "x")
         self.file(self.tv, "Music/song", "la")
         self.file(self.tv, "Videos/film", "f")
-        self.file(self.tv, ".config/app/deep/settings", "blue")
-        self.file(self.tv, ".mozilla/firefox/profile", "blue")
-        self.file(self.tv, ".config/one/settings", "sound of one")
-        self.file(self.tv, ".config/two/half", "half of two")
-        self.file(self.tv, ".config/two/settings", "blue")
         self.tv.set_up("AAAA-1111", True)
         old = self.tv.back_up()["backup"]
-        self.spoil(self.tv, ("tree", '"name":"song"'), ("tree", '"name":"deep"'), ("tree", '"name":"profile"'),
-                   ("data", '"networks"'), ("data", "sound of one"), ("data", "half of two"))
+        self.spoil(self.tv, ("tree", '"name":"song"'))
         new = self.device("new")
-        self.file(new, ".mozilla/firefox/profile", "red")
-        self.file(new, ".config/one/settings", "red")
-        self.file(new, ".config/two/settings", "red")
-        self.file(new, ".config/app/settings", "red")
         new.unlock("AAAA-1111", "")
         self.assertEqual(new.look("AAAA-1111", old)["folders"], ["Documents", "Music", "run", "Videos"])
         result = new.fetch("AAAA-1111", old)
         self.assertEqual((self.text(new, "Documents/a"), self.text(new, "Videos/film")), ("x", "f"))
-        self.assertEqual((result["failed"], result["lost"], result["unknown"]), (5, [".config/app", ".config/one/settings", ".config/two/half", ".mozilla/firefox", "Music"], True))
-        new.at_sign_in()
-        for path in (".config/app/settings", ".config/one/settings", ".mozilla/firefox/profile"):
-            self.assertEqual(self.text(new, path), "red", "nothing does not take the place of something")
-        self.assertEqual(self.text(new, ".config/two/settings"), "blue", "but some of it does")
+        self.assertEqual((result["failed"], result["lost"]), (1, ["Music"]))
         os.unlink(f"{new.HOME}/Videos/film")
         self.assertEqual(new.fetch("AAAA-1111", old, ["Music", "Videos"])["put"], 1)
         snapshots = f"{self.drive.path}/Crumpet Backup/data/snapshots"
@@ -404,9 +346,6 @@ class EngineTest(unittest.TestCase):
             real(path, *more, **also)
         for name in ("a", "roots", "z"):
             self.file(self.tv, f"Many/{name}/x")
-        old = f"{self.tv.BEFORE}/1000/.config/app/roots"
-        os.makedirs(old)
-        self.tv.change(before={"1000": ["2026-01-01", 40]}, undo={"kept": f"{self.tv.BEFORE}/1000", "whole": [".config/app"], "at": 1})
         with unittest.mock.patch.object(os, "rmdir", rmdir):
             for _ in range(2):
                 self.tv.change_drive("AAAA-1111", last=None)
@@ -415,9 +354,6 @@ class EngineTest(unittest.TestCase):
                 self.assertEqual(os.listdir(f"{self.tv.MOMENT}/Many"), ["roots"], "all that can go is gone")
                 with self.assertRaises(OSError):
                     self.tv.remove(self.tv.MOMENT)
-        self.assertTrue(os.path.exists(old))
-        self.assertFalse(self.tv.status()["undo"], "half of it is not offered")
-        self.assertNotIn("1000", self.tv.state()["before"] if self.tv.state()["before"].get("1000", ["", 0])[1] > 2 else {})
         self.assertEqual(len(self.tv.backups("AAAA-1111")["backups"]), 4)
         self.tv.snapshot_away()
 
@@ -453,6 +389,13 @@ class EngineTest(unittest.TestCase):
         # Otherwise the oldest of all stays, too.
         after = {b["id"] for b in self.tv.backups("AAAA-1111")["backups"]}
         self.assertEqual([b["id"] in after for b in before], [True, True, True, False])
+        # With a clock that is behind, nobody knows which are the newest.
+        real_time = time.time
+        tries.clear()
+        with unittest.mock.patch.object(self.tv.Store, "run", run), unittest.mock.patch.object(shutil, "disk_usage", lambda _: room), \
+                unittest.mock.patch.object(self.tv.time, "time", lambda: real_time() - 86400):
+            self.no("full", self.tv.back_up)
+        self.assertEqual({b["id"] for b in self.tv.backups("AAAA-1111")["backups"]}, after)
 
     def test_a_fetch_that_was_stopped(self):
         self.fill(self.tv)
@@ -477,76 +420,15 @@ class EngineTest(unittest.TestCase):
         with self.assertRaises(self.tv.Stopped):
             self.tv.bring = cut
             self.tv.fetch("AAAA-1111", backup)
-        os.utime(f"{self.tv.HERE}/job.json", (1, 1))
-        self.tv.tidy()
+        self.assertEqual(self.tv.status()["failed"]["error"], "cut_off")
+        for day in (2, 1, 3):  # The clock can jump. What counts is on how many days it was on.
+            self.tv.tidy()
+            with unittest.mock.patch.object(self.tv.datetime, "date", unittest.mock.Mock(**{"today.return_value": datetime.date(2030, 1, day)})):
+                self.tv.tidy()
+        self.assertIsNone(self.tv.status()["failed"])
         self.assertFalse(os.path.exists(self.tv.INCOMING), "and takes no room for ever")
         self.tv.bring = real
         self.assertEqual(self.tv.fetch("AAAA-1111", backup)["failed"], 0)
-
-    def test_undo_outlives_a_wrong_clock(self):
-        tv = self.tv
-        self.file(tv, "box/files/.config/app/settings", "blue")
-        self.file(tv, ".config/app/settings", "red")
-        tv.put_back(f"{tv.HOME}/box")
-        with unittest.mock.patch.object(tv.time, "time", lambda: 1_000_000_000.0):
-            tv.at_sign_in()
-        tv.tidy()
-        self.assertTrue(tv.status()["undo"])
-
-        class Day(datetime.date):
-            number = 0
-
-            @classmethod
-            def today(cls):
-                return cls(2030, 1, 1) + datetime.timedelta(cls.number)
-        with unittest.mock.patch.object(tv.datetime, "date", Day):
-            for Day.number in range(28):
-                tv.tidy()
-                tv.tidy()
-            self.assertTrue(tv.status()["undo"])
-            for Day.number in range(28, 31):
-                tv.tidy()
-        self.assertFalse(tv.status()["undo"])
-        self.assertEqual(os.listdir(tv.BEFORE), [])
-
-    def test_an_undo_that_did_not_work(self):
-        tv = self.tv
-        self.file(tv, "box/files/.config/app/settings", "blue")
-        self.file(tv, ".config/app/settings", "red")
-        tv.put_back(f"{tv.HOME}/box")
-        tv.at_sign_in()
-        tv.undo()
-        real = tv.swap
-
-        def swap(*_):
-            raise PermissionError("no")
-        tv.swap = swap
-        tv.at_sign_in()
-        self.assertEqual(tv.status()["swapped"]["failed"], [".config/app"])
-        self.assertTrue(tv.status()["undo"])
-        tv.swap = real
-        tv.undo()
-        tv.at_sign_in()
-        self.assertEqual(self.text(tv, ".config/app/settings"), "red")
-        self.assertFalse(tv.status()["undo"])
-        self.assertIsNone(tv.status()["swapped"])
-        # The same for what was not there before, and only has to go.
-        self.file(tv, "box/files/.config/fresh/settings", "f")
-        tv.put_back(f"{tv.HOME}/box")
-        tv.at_sign_in()
-        tv.undo()
-
-        def rename(source, target, real=os.rename):
-            if source.endswith(".config/fresh"):
-                raise PermissionError("no")
-            real(source, target)
-        with unittest.mock.patch.object(os, "rename", rename):
-            tv.at_sign_in()
-        self.assertEqual(tv.status()["swapped"]["failed"], [".config/fresh"])
-        self.assertFalse(tv.status()["restart"], "it does not stay in the way")
-        tv.undo()
-        tv.at_sign_in()
-        self.assertFalse(os.path.exists(f"{tv.HOME}/.config/fresh"))
 
     def test_reminding(self):
         said = []
@@ -564,6 +446,7 @@ class EngineTest(unittest.TestCase):
         self.file(self.tv, "box/files/Videos/film", "new")
         os.mkdir(f"{self.place}/disk")
         os.symlink(f"{self.place}/disk", f"{self.tv.HOME}/Videos")
+        self.tv.OTHER_DISKS = (self.place,)
         import errno
 
         def link(*_, **__):
