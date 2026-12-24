@@ -1,7 +1,11 @@
 #include "../src/read.h"
 #include <QBuffer>
+#include <QDir>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLocale>
 #include <QRandomGenerator>
+#include <QRegularExpression>
 #include <QTest>
 #include <QtEndian>
 using namespace reading;
@@ -130,6 +134,42 @@ private Q_SLOTS:
         for (const Row &row : rowsOf(items, 5, QLocale::c()))
             said << QString("%1 %2+%3").arg(row.head).arg(row.first).arg(row.count);
         QCOMPARE(said, QStringList({"June 2024 0+0", " 0+5", " 5+2", "June 2023 7+0", " 7+1"}));
+        const auto head = [&](const char *locale) { return rowsOf(items, 5, QLocale(locale)).first().head; };
+        QCOMPARE(head("es_ES"), QString("Junio de 2024"));
+        QCOMPARE(head("ru_RU"), QString("Июнь 2024"));
+        QCOMPARE(head("ja_JP"), QString("2024年6月"));
+    }
+    // A text without a translation shows up in English in the middle of another language.
+    void everyLanguageHasEveryText()
+    {
+        const auto textOf = [](const QString &path) {
+            QFile file(path);
+            return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+        };
+        const QDir here(PHOTOS_DIR);
+        QSet<QString> texts;
+        for (const char *folder : {"ui", "src"})
+            for (const QString &name : QDir(here.filePath(folder)).entryList({"*.qml", "*.cpp", "*.h"})) {
+                static const QRegularExpression text("(?:\\btr|qsTr)\\(\"((?:[^\"\\\\]|\\\\.)*)\"\\)");
+                for (auto found = text.globalMatch(QString::fromUtf8(textOf(here.filePath(folder) + '/' + name))); found.hasNext();)
+                    texts << found.next().captured(1);
+            }
+        QVERIFY(texts.size() > 30);
+        const auto files = QDir(here.filePath("words")).entryList({"*.json"});
+        QCOMPARE(files.size(), 11); // English needs none.
+        const QByteArray tile = textOf(here.filePath("session/io.github.oncrumpet.photos.desktop"));
+        for (const QString &name : files) {
+            const auto words = QJsonDocument::fromJson(textOf(here.filePath("words/" + name))).object();
+            for (const QString &text : std::as_const(texts)) {
+                const QString said = words[text].toString();
+                QVERIFY2(!said.isEmpty(), qPrintable(name + " lacks: " + text));
+                for (const char *part : {"%1", "%2"})
+                    QVERIFY2(text.contains(part) == said.contains(part), qPrintable(name + ": " + said));
+            }
+            QCOMPARE(words.size(), texts.size());
+            for (const char *line : {"Name[", "Comment["})
+                QVERIFY2(tile.contains(line + name.section('.', 0, 0).toLatin1() + "]="), qPrintable(name));
+        }
     }
 };
 QTEST_APPLESS_MAIN(ReadTest)

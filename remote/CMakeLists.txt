@@ -28,18 +28,19 @@ target_link_libraries(crumpet-remote PRIVATE parts Qt6::Quick Qt6::DBus Qt6::Web
 
 enable_testing()
 add_executable(parts-test tests/parts.cpp)
+target_compile_definitions(parts-test PRIVATE HERE="${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(parts-test PRIVATE parts Qt6::Test)
 add_test(NAME parts COMMAND parts-test)
 
 # Phones that may come in and others that may not, against the real server but with no screen.
 add_executable(talk-test tests/talk.cpp src/visit.cpp src/server.cpp src/hands.h)
-target_compile_definitions(talk-test PRIVATE PAGE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/page")
+target_compile_definitions(talk-test PRIVATE PAGE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/page" WORDS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/words")
 target_link_libraries(talk-test PRIVATE parts Qt6::Gui Qt6::WebSockets Qt6::Test)
 add_test(NAME talk COMMAND talk-test)
 set_tests_properties(parts talk PROPERTIES TIMEOUT 60)
 
 install(TARGETS crumpet-remote RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(DIRECTORY ui page DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-remote)
+install(DIRECTORY ui page words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-remote)
 install(FILES session/crumpet-remote.service DESTINATION lib/systemd/user)
 install(CODE "file(MAKE_DIRECTORY \$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/lib/systemd/user/graphical-session.target.wants)
 file(CREATE_LINK ../crumpet-remote.service \$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/lib/systemd/user/graphical-session.target.wants/crumpet-remote.service SYMBOLIC)")

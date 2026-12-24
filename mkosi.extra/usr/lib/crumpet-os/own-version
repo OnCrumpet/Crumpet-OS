@@ -152,7 +152,7 @@ if [ -s "$made" ]; then
   mapfile -t programs < "$made"
   # ldd also fails when one is missing, so only its words count.
   if (inside ldd "${programs[@]}" 2>&1 || true) | grep "not found" >&2; then
-    fail "Calls and texts would stop working with these packages. Nothing was changed."
+    fail "Programs of Crumpet OS itself would stop working with these packages. Nothing was changed."
   fi
 fi
 

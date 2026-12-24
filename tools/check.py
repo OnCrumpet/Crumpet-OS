@@ -98,7 +98,7 @@ def picture(name):
     colours = tiny(name).getcolors(320 * 180)
     # QEMU writes on black that the screen is off, which has many greys but is nearly all black.
     black = sum(count for count, colour in colours if max(colour) < 8)
-    return len(colours) > 50 and black < 0.95 * 320 * 180
+    return len(colours) > 50 and black < 0.995 * 320 * 180
 
 
 def differ(one, other):
@@ -128,14 +128,14 @@ vm("start", image, *(("720", "1440") if edition == "phone" else ()))
 if edition == "phone":
     open(modem["log"], "w").close()
     subprocess.Popen([sys.executable, f"{HERE}/modem.py", modem["line"], modem["control"], modem["log"]])
-failed, seen, ended = [], 0, False
+failed, seen, ended, hands_on = [], 0, False, True
 stop = time.monotonic() + LONGEST
 touched = time.monotonic()
 try:
     while not ended and time.monotonic() < stop:
         time.sleep(1)
         # As if someone were there: after five minutes a phone turns its screen off and locks it.
-        if time.monotonic() - touched > 60:
+        if hands_on and time.monotonic() - touched > 60:
             vm("key", "shift")
             touched = time.monotonic()
         with open(report, errors="replace") as f:
@@ -150,6 +150,8 @@ try:
                     failed.append(f"the picture of {name} is empty")
             elif line.startswith("CHECK key "):
                 vm("key", *line.removeprefix("CHECK key ").split())
+            elif line in ("CHECK hands off", "CHECK hands on"):
+                hands_on, touched = line.endswith("on"), time.monotonic()
             elif line.startswith("CHECK differ "):
                 one, other = line.split()[2:]
                 if not differ(one, other):

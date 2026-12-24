@@ -1,6 +1,7 @@
 #include "server.h"
 #include "phones.h"
 #include "visit.h"
+#include <QDir>
 #include <QFile>
 #include <QNetworkInterface>
 #include <QTcpSocket>
@@ -13,7 +14,7 @@ static constexpr quint16 usualPort = 2468;
 // So that nobody can fill the memory. A browser alone opens six at once.
 static constexpr int mostStrangers = 48, mostStrangersEach = 12, mostVisits = 16;
 
-Server::Server(const QString &page, Phones *phones, Hands *hands, QObject *parent)
+Server::Server(const QString &page, const QString &words, Phones *phones, Hands *hands, QObject *parent)
     : QObject(parent)
     , m_phones(phones)
     , m_hands(hands)
@@ -28,6 +29,10 @@ Server::Server(const QString &page, Phones *phones, Hands *hands, QObject *paren
         else
             qWarning("%s is missing", qPrintable(file.fileName()));
     }
+    // The page asks for the one that the phone is set to.
+    for (const QString &name : QDir(words).entryList({u"*.json"_s}))
+        if (QFile file(words + u'/' + name); file.open(QFile::ReadOnly))
+            m_files.insert("/words/" + name.toLatin1(), {"application/json; charset=utf-8", file.readAll()});
     connect(&m_door, &QTcpServer::newConnection, this, &Server::arrived);
     connect(&m_talk, &QWebSocketServer::newConnection, this, &Server::visited);
     // Cables are pulled and routers give out new addresses.
@@ -198,7 +203,11 @@ void Server::ask(QTcpSocket *socket)
     const auto file = m_files.constFind(ask->path);
     if (file == m_files.constEnd())
         return answer(socket, "404 Not Found");
-    answer(socket, "200 OK", file->kind, file->body);
+    // The phone may speak another language, and then sends people to a name that is not on the TV.
+    QByteArray body = file->body;
+    if (ask->path == "/")
+        body.replace("data-app=\"Phone as remote\"", "data-app=\"" + tr("Phone as remote").toHtmlEscaped().toUtf8() + "\"");
+    answer(socket, "200 OK", file->kind, body);
 }
 
 void Server::answer(QTcpSocket *socket, const QByteArray &state, const QByteArray &kind, const QByteArray &body)
@@ -208,7 +217,7 @@ void Server::answer(QTcpSocket *socket, const QByteArray &state, const QByteArra
     const QByteArray here = socket->localAddress().toString().toLatin1() + ':' + QByteArray::number(socket->localPort());
     // The page may load and reach nothing but this program.
     socket->write("HTTP/1.1 " + state + "\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n"
-                  "Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src ws://" + here
+                  "Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' ws://" + here
                   + "; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\r\n"
                   + (kind.isEmpty() ? QByteArray() : "Content-Type: " + kind + "\r\n") + "Content-Length: " + QByteArray::number(body.size()) + "\r\n\r\n" + body);
     socket->disconnectFromHost();

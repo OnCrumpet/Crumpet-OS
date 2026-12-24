@@ -45,7 +45,7 @@ Window {
         onAsk: what => { sheet.from = photo; sheet.ask(what) }
         onTell: text => note.say(text)
     }
-    Sheet { id: sheet }
+    Sheet { id: sheet; LayoutMirroring.enabled: device.rightToLeft; LayoutMirroring.childrenInherit: true }
 
     // One line that goes away by itself.
     Rectangle {
