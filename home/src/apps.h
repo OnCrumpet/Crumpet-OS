@@ -25,6 +25,8 @@ public:
     /// It is about to be there. The page that says so stays under it for a moment, since a slow
     /// device shows a window long before the app has drawn anything in it.
     void arrives(int milliseconds);
+    /// Its window closed. True when it is still starting and another may come: some show a small one first.
+    bool mayComeBack();
     /// Their names, in the language the device has now.
     void readAgain() { m_otherLanguage = true; read(); }
     static KService::Ptr service(const QString &id);
@@ -50,11 +52,12 @@ private:
     QSettings m_settings;
     QVariantList m_home, m_others, m_tools;
     QVariantMap m_starting;
+    bool runs() const;
     qint64 m_process = 0; // of the app that is starting
     bool m_otherLanguage = false;
     QStringList m_ids, m_row, m_removed;
     QHash<QString, QString> m_classes;
-    QTimer m_waited, m_arrives, m_lookAgain, m_added;
+    QTimer m_waited, m_arrives, m_ends, m_lookAgain, m_added;
     QSet<QString> m_iconless; // those whose icon was not there at first
     int m_looks = 0;
     int m_waits = 0;

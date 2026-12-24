@@ -56,4 +56,5 @@ private:
     QList<Open> m_all;
     QVariantList m_open;
     QString m_front;
+    bool m_closed = false; // What was in front, by itself, so home comes.
 };

@@ -11,6 +11,7 @@
 #include <QDBusPendingReply>
 #include <QDBusUnixFileDescriptor>
 #include <QThreadPool>
+#include <QTimer>
 #include <QWindow>
 #include <algorithm>
 #include <fcntl.h>
@@ -65,9 +66,6 @@ void Windows::added(PlasmaWindow *window)
         if (!open || window->skipTaskbar())
             return;
         open->app = m_apps->entryFor(window->appId());
-        // Not only its own: some windows have a name that no app is known by. Until it has the
-        // keys an impatient second OK would still land at home, so that comes first.
-        m_apps->arrives(5000);
         update();
     };
     m_all.prepend({window, id, {}, 0, window->pid()});
@@ -78,6 +76,12 @@ void Windows::added(PlasmaWindow *window)
     connect(window, &QObject::destroyed, this, [this, id] { removed(id); });
     meet();
     activated();
+    // Some come without asking to be in front, or before they have drawn anything. Not only the
+    // app's own: some windows have a name that no app is known by.
+    QTimer::singleShot(5000, window, [this, id] {
+        if (atHome() && !m_apps->starting().isEmpty())
+            goTo(id);
+    });
 }
 
 void Windows::removed(const QString &id)
@@ -98,8 +102,10 @@ void Windows::removed(const QString &id)
         // KWin would show whatever app was under it. Closing an app leads home.
         if (next != m_all.cend())
             next->window->requestActivate();
-        else
+        else {
+            m_closed = true;
             goHome();
+        }
     }
     update();
 }
@@ -117,14 +123,18 @@ void Windows::activated()
             return;
         // The one last used goes first.
         m_all.move(open - m_all.constData(), 0);
-        m_apps->arrives(1500);
+        // It may have drawn nothing yet, for many seconds without a graphics card. The opening page is
+        // under it meanwhile, instead of the home screen.
+        m_apps->arrives(30000);
     }
     if (front == m_front)
         return;
     m_front = front;
     update();
     if (front.isEmpty()) {
-        m_apps->arrived(); // It closed again at once.
+        if (!m_closed || !m_apps->mayComeBack())
+            m_apps->arrived();
+        m_closed = false;
         Q_EMIT cameHome();
     }
 }
@@ -172,6 +182,7 @@ void Windows::goTo(const QString &id)
 
 void Windows::close(const QString &id)
 {
+    m_apps->arrived(); // Closed by the person, so it is not to come back.
     if (Open *open = find(id); open && open->window)
         open->window->requestClose();
 }

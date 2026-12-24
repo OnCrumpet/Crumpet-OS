@@ -38,7 +38,7 @@ Apps::Apps(QObject *parent)
     m_waited.setSingleShot(true);
     connect(&m_waited, &QTimer::timeout, this, [this] {
         // The first start on a slow device takes longer. As long as it runs there is hope, for a while.
-        if (++m_waits < 5 && m_process && QFile::exists(u"/proc/%1"_s.arg(m_process)))
+        if (++m_waits < 5 && runs())
             m_waited.start();
         else
             arrived();
@@ -46,7 +46,17 @@ Apps::Apps(QObject *parent)
     m_waited.setInterval(25000);
     m_arrives.setSingleShot(true);
     connect(&m_arrives, &QTimer::timeout, this, [this] { arrived(); });
+    m_ends.setInterval(500);
+    connect(&m_ends, &QTimer::timeout, this, [this] {
+        if (!runs())
+            arrived();
+    });
     read();
+}
+
+bool Apps::runs() const
+{
+    return m_process && QFile::exists(u"/proc/%1"_s.arg(m_process));
 }
 
 KService::Ptr Apps::service(const QString &id)
@@ -171,6 +181,15 @@ void Apps::arrives(int milliseconds)
         m_arrives.start(milliseconds);
 }
 
+bool Apps::mayComeBack()
+{
+    if (m_starting.isEmpty() || !runs())
+        return false;
+    m_arrives.stop();
+    m_ends.start();
+    return true;
+}
+
 void Apps::arrived()
 {
     if (m_starting.isEmpty())
@@ -178,6 +197,7 @@ void Apps::arrived()
     m_starting.clear();
     m_waited.stop();
     m_arrives.stop();
+    m_ends.stop();
     Q_EMIT startingChanged();
 }
 
