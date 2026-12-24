@@ -108,7 +108,6 @@ changed() { local said; said=$(change "${@:2}"); [[ $said == 100% ]] && ok "${*:
 refuses() { local said; said=$(change "${@:2}"); [[ $said == *"$1"* ]] && ok "refused ${*:2}: $said" || bad "${*:2}: $said"; is waiting null; }
 has() { sh "command -v $1" >/dev/null && ok "$1 is there" || bad "$1 is missing"; }
 has_not() { [ "$(sh "command -v $1 || echo none")" = none ] && ok "$1 is not there" || bad "$1 is still there"; }
-restart() { sh "systemctl reboot"; sleep 5; }
 # reaches PERCENT: starts an update, and waits until it is that far and still being made.
 reaches() {
   local now
@@ -130,6 +129,8 @@ restarted() { # BOOT TRIES: waits until the device runs, and not as BOOT any mor
     sleep 2; [[ $(timeout 5 "$top/tools/vm.py" sh "cat /proc/sys/kernel/random/boot_id" 2>/dev/null) =~ ^[0-9a-f-]{36}$ && ${BASH_REMATCH[0]} != "$1" ]] && return
   done
 }
+# Nobody is left to answer here either. sh() would wait for that until long after the next start.
+restart() { local before; before=$(boot); timeout 5 "$top/tools/vm.py" sh "systemctl reboot" 2>/dev/null; restarted "$before" 60; }
 installed() { [ "$(install)" = success ] && ok "version $1 installed" || bad "version $1 did not install"; is waiting "$1"; }
 
 t_update() {
@@ -520,8 +521,8 @@ t_repair() { # What someone sees who has no second computer, and that a few keys
     [ "$now" = "$1" ] && ok "$1 without a home screen" && return
     bad "that was not counted as $1: ${now:-no answer}"; inside crumpet-os-starts crumpet-os-graphics crumpet-os-home sddm
   }
-  before=$(boot); sh "systemctl reboot"; restarted "$before" 60; counts 1
-  before=$(boot); sh "systemctl reboot"; restarted "$before" 60 # A proper restart does not count.
+  restart; counts 1
+  restart # A proper restart does not count.
   for n in 1 2 3; do counts $n; before=$(boot); unplug; [ $n = 3 ] || restarted "$before" 60; done
   repair_shows "after that"; vm key ret; since=$SECONDS; gone "with one press"
   [ $((SECONDS - since)) -lt 115 ] && ok "and not by itself" || bad "it took as long as without a press"
