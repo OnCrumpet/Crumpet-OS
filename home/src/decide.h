@@ -19,6 +19,9 @@ struct App {
 /// viewer of D-Bus. Nobody chose them, so they are kept apart from what people installed.
 Place placeOf(const App &app, const QStringList &home, const QStringList &removed);
 
+/// The apps that a parent can choose for a child at all.
+QStringList forChildren(QStringList apps);
+
 /// The order of the home row: what the person arranged, then what is new, as it came.
 QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed);
 

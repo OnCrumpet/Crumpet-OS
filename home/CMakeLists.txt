@@ -95,6 +95,7 @@ add_test(NAME start COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/start.sh)
 add_subdirectory(photos)
 add_subdirectory(help)
 add_subdirectory(weather)
+add_subdirectory(files)
 
 install(TARGETS crumpet-home RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)

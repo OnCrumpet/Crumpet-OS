@@ -97,6 +97,7 @@ private Q_SLOTS:
         QCOMPARE(place({"assistant", "/usr/share/applications/assistant.desktop"}), Place::Tool);
         QCOMPARE(place({market, "/usr/share/applications/m.desktop"}), Place::Home);
         QCOMPARE(place({"io.github.oncrumpet.photos", "/usr/share/applications/p.desktop"}), Place::Home);
+        QCOMPARE(place({"io.github.oncrumpet.files", "/usr/share/applications/f.desktop"}), Place::Home);
         QCOMPARE(place({"org.example.Films", "/var/lib/flatpak/exports/share/applications/f.desktop"}), Place::Home);
         QCOMPARE(place({"org.example.Films", "/var/lib/flatpak/f.desktop"}, {}, {"org.example.Films"}), Place::Other);
         // Someone who wants a tool on the home row may have it there.
@@ -109,6 +110,11 @@ private Q_SLOTS:
     {
         QCOMPARE(arrange({}, {"films", browser, market}, {}), QStringList({market, browser, "films"}));
         QCOMPARE(arrange({"films", market, "gone", "films"}, {"new", "films", market, browser}, {browser}), QStringList({"films", market, "new"}));
+    }
+    void someAppsAreNotForChildren()
+    {
+        const QString photos = "io.github.oncrumpet.photos";
+        QCOMPARE(forChildren({photos, market, "io.github.oncrumpet.files", "films", "org.kde.konsole", "io.github.oncrumpet.remote"}), QStringList({photos, "films"}));
     }
     void aDateNeedsNoYear()
     {

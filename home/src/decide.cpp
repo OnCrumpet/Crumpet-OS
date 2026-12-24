@@ -5,7 +5,8 @@ namespace decide {
 
 static const QStringList own = {QStringLiteral("io.github.oncrumpet.market"), QStringLiteral("io.github.oncrumpet.browser"),
                                  QStringLiteral("io.github.oncrumpet.photos"), QStringLiteral("io.github.oncrumpet.remote"),
-                                 QStringLiteral("io.github.oncrumpet.help"), QStringLiteral("io.github.oncrumpet.weather")};
+                                 QStringLiteral("io.github.oncrumpet.help"), QStringLiteral("io.github.oncrumpet.weather"),
+                                 QStringLiteral("io.github.oncrumpet.files")};
 
 Place placeOf(const App &app, const QStringList &home, const QStringList &removed)
 {
@@ -20,6 +21,15 @@ Place placeOf(const App &app, const QStringList &home, const QStringList &remove
     if (app.terminal || app.path.startsWith(QLatin1String("/usr/")))
         return Place::Tool;
     return removed.contains(app.id) ? Place::Other : Place::Home;
+}
+
+QStringList forChildren(QStringList apps)
+{
+    // Market adds and removes apps, the remote lets other phones in, Files deletes for everyone, and
+    // everything can be done in Konsole.
+    for (const char *app : {"io.github.oncrumpet.market", "io.github.oncrumpet.remote", "io.github.oncrumpet.files", "org.kde.konsole"})
+        apps.removeAll(QLatin1String(app));
+    return apps;
 }
 
 QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed)
