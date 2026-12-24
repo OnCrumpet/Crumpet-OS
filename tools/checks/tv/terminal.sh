@@ -12,5 +12,12 @@ no_tiles() {
   return $bad
 }
 check "tools for programmers have no tiles" no_tiles
-# Somebody's own changes can bring the packages anew.
-check "and that stays so with newer packages" test -x /usr/lib/crumpet-os/tv-tiles -a -e /usr/share/libalpm/hooks/95-crumpet-tv-tiles.hook
+# Somebody's own changes can bring the packages anew. What pacman then runs, on a copy as they come.
+stays_so() {
+  local new; new=$(mktemp -d)
+  mkdir -p "$new$entries" "$new/usr/share/kglobalaccel"
+  printf '[Desktop Entry]\nExec=konsole\nX-KDE-Shortcuts=Ctrl+Alt+T\n' | tee "$new$entries/org.kde.konsole.desktop" > "$new/usr/share/kglobalaccel/org.kde.konsole.desktop"
+  "$(sed -n 's/^Exec = //p' /usr/share/libalpm/hooks/95-crumpet-tv-tiles.hook)" "$new"
+  ! grep -r X-KDE-Shortcuts "$new"
+}
+check "and that stays so with newer packages" stays_so
