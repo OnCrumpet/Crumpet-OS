@@ -1,0 +1,72 @@
+// Shows what was sent. mpv does the work, in a program of its own that is locked in: films come
+// from anyone who was let in, and a broken or evil one must not reach people's files.
+#pragma once
+#include "rules.h"
+#include <QLocalSocket>
+#include <QObject>
+#include <QProcess>
+#include <QTimer>
+
+class Cell;
+
+class Player : public QObject
+{
+    Q_OBJECT
+public:
+    enum State { Idle, Loading, Playing, Paused };
+    explicit Player(const QString &keys, const QString &sound, QObject *parent = nullptr);
+    ~Player() override;
+
+    void play(const Item &item);
+    void pause(bool on);
+    void seek(double to);
+    void setVolume(double volume);
+    void setMuted(bool muted);
+    void setSpeed(double speed);
+    /// Ends it. The window stays for a moment, in case the next picture comes.
+    void stop();
+    /// Closes the window at once.
+    void close();
+
+    State state() const { return m_state; }
+    double at() const { return m_at; }
+    double length() const { return m_length; }
+    double volume() const { return m_volume; }
+    double speed() const { return m_speed; }
+    bool muted() const { return m_muted; }
+
+    /// The program and what it is given. The test looks at it.
+    static QStringList command(const Item &item, const QString &keys, const QString &screen);
+Q_SIGNALS:
+    void changed();
+    /// It played to its end.
+    void finished();
+    /// It could not be shown.
+    void failed();
+    /// Someone at the TV closed it, or it ended by itself.
+    void closed();
+
+protected:
+    // The test has no screen, and puts itself in place of mpv.
+    virtual bool begin(const Item &item);
+    virtual void say(const QJsonArray &what);
+    void hear(const QJsonObject &said);
+
+private:
+    void load(const Item &item);
+    void set(State state);
+    void gone();
+    bool openSound();
+    void catchUp();
+
+    const QString m_keys, m_sound;
+    Cell *m_cell = nullptr;
+    QProcess *m_process = nullptr;
+    QProcess *m_sounds = nullptr;
+    QLocalSocket *m_line = nullptr;
+    QTimer m_lingers, m_starts;
+    State m_state = Idle;
+    Item m_item;
+    double m_at = 0, m_length = 0, m_volume = 1, m_speed = 1;
+    bool m_muted = false, m_screen = false, m_loaded = false, m_open = false, m_hurries = false, m_paused = false;
+};
