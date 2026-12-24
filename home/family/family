@@ -208,7 +208,8 @@ class Family:
     def look_at_clock(self):
         """Somebody may set the clock, or the network. Which time was the wrong one is only known if it
         jumps back to where it was. So after a jump what was used is also kept as if there had been
-        none, and if it is undone, that is what counts. Says whether it jumped."""
+        none, and if it is undone, that is what counts. Says whether it jumped, None if nobody knows,
+        as when this has just started."""
         now, beat = self.now(), self.since_start()
         started = now - datetime.timedelta(seconds=beat)  # when the device did, says this clock
         before, self.started = self.started, started
@@ -216,7 +217,9 @@ class Family:
             day = (other["started"] + datetime.timedelta(seconds=beat)).date().isoformat()
             if day > other["day"]:
                 other.update(day=day, used={}, more={})
-        if before is None or same(before, started) or self.state["day"] is None:
+        if before is None or self.state["day"] is None:
+            return None
+        if same(before, started):
             return False
         undone = next((other for other in self.others if same(other["started"], started)), None)
         now = {"started": before, **self.ledger()}
@@ -230,9 +233,9 @@ class Family:
     def ledger(self):
         return {"day": self.state["day"], "used": dict(self.state["used"]), "more": dict(self.state["more"])}
 
-    def new_day(self):
+    def new_day(self, jumped):
         """A day that comes again, after a clock that was wrong when the device started, goes on
-        where it was."""
+        where it was. One that was only seen too early is a new one when it really comes."""
         today, before, days = self.now().date().isoformat(), self.state["day"], self.state["days"]
         if before == today:
             return
@@ -243,6 +246,8 @@ class Family:
             while len(days) > DAYS:
                 del days[next(iter(days))]
         known = days.pop(today, None)
+        if known and known.get("early") and jumped is False:
+            known = None
         back = before is not None and today < before
         was = known or ({"used": {}, "more": now["more"]} if back else {"used": {}, "more": {}})
         used = dict(was["used"])
@@ -274,11 +279,12 @@ class Family:
         if (child and not away or not self.written) and now - self.saved >= SAVE:
             self.save_state()
         jumped = self.look_at_clock()
-        self.new_day()
+        self.new_day(jumped)
         if jumped:
-            # A day that was seen too early is a new one when it really comes.
-            today = self.state["day"]
-            self.state["days"] = {day: was for day, was in self.state["days"].items() if day <= today}
+            # Which of the two clocks was wrong is not known yet, so later days are kept.
+            for day, was in self.state["days"].items():
+                if day > self.state["day"]:
+                    was["early"] = True
             self.save_state()
         slept = self.since_start() - now
         if slept - self.slept > 30:

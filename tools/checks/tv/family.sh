@@ -58,10 +58,18 @@ check "nothing else opens while nobody has said who is there" runner_ends
 no_runner_keys() { [ -d /usr/share/kglobalaccel ] && [ ! -e /usr/share/kglobalaccel/org.kde.krunner.desktop ]; }
 # Without a graphics card KWin has no effects at all, so what it was told counts too.
 no_overview() {
-  is "$(person kreadconfig6 --file kwinrc --group Plugins --key overviewEnabled)" false &&
-    [ "$(bus call org.kde.KWin /Effects org.kde.kwin.Effects isEffectLoaded s overview)" != "b true" ]
+  local effect group key
+  for effect in overview windowview; do
+    is "$(person kreadconfig6 --file kwinrc --group Plugins --key ${effect}Enabled)" false || return 1
+    is "$(bus call org.kde.KWin /Effects org.kde.kwin.Effects isEffectLoaded s $effect)" "b false" || return 1
+  done
+  for group in TabBox TabBoxAlternative; do
+    for key in ShowTabBox HighlightWindows; do
+      is "$(person kreadconfig6 --file kwinrc --group $group --key $key)" false || return 1
+    done
+  done
 }
-check "nor by a key of the window system" no_overview
+check "nor by a key of the window system, which shows no windows either" no_overview
 check "no key starts programs past the home screen" no_runner_keys
 
 # Whoever has the device now may be a child, so a sign-in does not lead to Bigscreen.

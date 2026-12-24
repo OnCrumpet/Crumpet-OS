@@ -325,7 +325,7 @@ class FamilyTest(unittest.TestCase):
                 self.go(600)
                 self.night(6)
                 self.wall -= wrong
-                self.assertLessEqual(self.left(lily)["left"], 3600)
+                self.assertEqual(self.left(lily)["left"], 3000 if hours in (24, -10) else 3600)
                 self.go(3700)
                 self.assertEqual(self.left(lily)["left"], 0)
                 # Once more, and right again.
@@ -335,6 +335,54 @@ class FamilyTest(unittest.TestCase):
                 self.assertEqual(self.left(lily)["left"], 0)
                 self.night()
                 self.assertEqual(self.left(lily)["left"], 3600)
+
+    def test_no_start_while_the_clock_is_behind_gives_a_new_day(self):
+        all_day = {"minutes": 60, "from": None, "until": None}
+        for hours in (16, 24, 48):
+            for late in (False, True):
+                with self.subTest(hours=hours, late=late):
+                    self.setUp()
+                    behind = datetime.timedelta(hours=hours)
+                    lily = self.add(school=all_day, free=all_day)
+                    self.ok(do="be", who=lily)
+                    self.go(3700)
+                    self.wall -= behind
+                    self.ok(do="status")
+                    if late:  # The clock is right again when the device starts.
+                        self.wall += behind
+                    self.plug()
+                    self.ok(do="status")
+                    if not late:
+                        self.wall += behind
+                    self.assertEqual(self.left(lily)["left"], 0)
+
+    def test_two_wrong_clocks_leave_the_next_day_whole(self):
+        all_day = {"minutes": 60, "from": None, "until": None}
+        day = datetime.timedelta(days=1)
+        lily = self.add(school=all_day, free=all_day)
+        self.ok(do="be", who=lily)
+        self.go(300)
+        for step in (day, day):
+            self.wall += step
+            self.go(600)
+        self.wall -= 2 * day
+        self.assertEqual(self.left(lily)["left"], 2100)
+        self.night()
+        self.assertEqual(self.left(lily)["left"], 3600)
+
+    def test_a_clock_put_right_is_written_down_at_once(self):
+        all_day = {"minutes": 60, "from": None, "until": None}
+        day = datetime.timedelta(days=1)
+        lily = self.add(school=all_day, free=all_day)
+        self.ok(do="be", who=lily)
+        self.go(600)
+        self.ok(do="unlock", pin="2580")
+        self.ok(do="be", who="grown")
+        for step in (day, -day):
+            self.wall += step
+            self.ok(do="status")
+        with open(f"{family.HERE}/today.json") as f:
+            self.assertEqual(json.load(f)["day"], self.wall.date().isoformat())
 
     def test_a_start_with_yesterdays_clock_gives_nothing(self):
         lily = self.add()
