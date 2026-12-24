@@ -10,6 +10,10 @@
 # crumpet-os-update newest              move everything to what Arch has today, tested by nobody here
 # crumpet-os-update tested              undo all of that
 #
+# When those changes do not fit a new version, "status" says so as "held_back". Then:
+# crumpet-os-update install without PACKAGE...   install it without these of the added packages
+# crumpet-os-update install tested               install it with none of the changes
+#
 # For whoever is at the device, without a password. Crumpet Market depends on what this prints.
 run=/run/crumpet-os
 began=$EPOCHREALTIME
@@ -40,16 +44,16 @@ show() {
   jq -c --argjson busy $busy "$@" '. + {busy: $busy} + $ARGS.named' "$run/status"
 }
 
-case ${1:-} in
-  status) show ;;
-  check)
+case "${1:-} ${2:-}" in
+  status\ *) show ;;
+  check\ *)
     start crumpet-os-check.service || fail
     show --argjson available "$(cat "$run/available")" ;;
-  install) work crumpet-os-install.service ;;
-  add | remove | newest | tested)
-    unit=$(systemd-escape --template=crumpet-os-change@.service -- "$*")
-    [ ${#unit} -le 255 ] || { echo "That is too much at once. Add a few packages at a time." >&2; exit 1; }
+  install\ ) work crumpet-os-install.service ;;
+  add\ * | remove\ * | newest\ * | tested\ * | install\ without | install\ tested)
+    unit=$(systemd-escape --template=crumpet-os-change@.service -- "$*" 2>/dev/null) && [ ${#unit} -le 255 ] ||
+      { echo "That is too much at once. Name a few packages at a time." >&2; exit 1; }
     work "$unit" ;;
-  rollback | again) start "crumpet-os-$1.service" || fail ;;
-  *) sed -n '2,11s/^# \?//p' "$0" >&2; exit 2 ;;
+  rollback\ * | again\ *) start "crumpet-os-$1.service" || fail ;;
+  *) sed -n '2,15s/^# \?//p' "$0" >&2; exit 2 ;;
 esac

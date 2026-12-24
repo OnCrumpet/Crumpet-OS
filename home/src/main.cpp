@@ -6,6 +6,7 @@
 #include "keys.h"
 #include "network.h"
 #include "notices.h"
+#include "ownfiles.h"
 #include "pads.h"
 #include "pictures.h"
 #include "sound.h"
@@ -16,30 +17,12 @@
 #include <QFile>
 #include <QGuiApplication>
 #include <QIcon>
-#include <QQmlAbstractUrlInterceptor>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QStandardPaths>
 #include <QWindow>
 
 using namespace Qt::StringLiterals;
-
-/// A file with the same name in the person's own folder takes the place of ours.
-class OwnFiles : public QObject, public QQmlAbstractUrlInterceptor
-{
-public:
-    OwnFiles(const QString &ours, const QString &theirs) : m_ours(ours + u'/'), m_theirs(theirs + u'/') {}
-    QUrl intercept(const QUrl &url, DataType) override
-    {
-        const QString path = url.toLocalFile();
-        if (path.startsWith(m_ours))
-            if (const QString own = m_theirs + path.mid(m_ours.size()); QFile::exists(own) && !own.endsWith(u"qmldir"_s))
-                return QUrl::fromLocalFile(own);
-        return url;
-    }
-private:
-    QString m_ours, m_theirs;
-};
 
 int main(int argc, char **argv)
 {
@@ -88,9 +71,8 @@ int main(int argc, char **argv)
 
     const auto load = [&](bool own) {
         auto *engine = new QQmlApplicationEngine(&app);
-        Pictures::provideTo(engine, ui);
-        if (own)
-            engine->addUrlInterceptor(new OwnFiles(ui, theirs));
+        const QString files = own ? withOwnFiles(ui, theirs) : ui;
+        Pictures::provideTo(engine, files);
         auto *context = engine->rootContext();
         context->setContextProperty(u"apps"_s, &apps);
         context->setContextProperty(u"windows"_s, &windows);
@@ -101,7 +83,7 @@ int main(int argc, char **argv)
         context->setContextProperty(u"tv"_s, &tv);
         context->setContextProperty(u"device"_s, &device);
         context->setContextProperty(u"notices"_s, &notices);
-        engine->load(QUrl::fromLocalFile(ui + u"/Main.qml"_s));
+        engine->load(QUrl::fromLocalFile(files + u"/Main.qml"_s));
         return engine;
     };
     const bool changes = !line.isSet(asShipped) && QFile::exists(theirs);
