@@ -73,6 +73,7 @@ private:
     void refuse(const QString &id);
     void askToClose(const QString &id);
     void belong(Open &open);
+    bool wasLeft(const Open &open) const;
     QString appOf(const Open &open) const;
     QString nameOf(const Open &open) const;
     void endRunner();

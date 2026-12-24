@@ -113,7 +113,7 @@ void Windows::added(PlasmaWindow *window)
     // Some come without asking to be in front, or before they have drawn anything. Not only the
     // app's own: some windows have a name that no app is known by.
     QTimer::singleShot(5000, window, [this, id] {
-        if (atHome() && !m_apps->starting().isEmpty())
+        if (const Open *open = find(id); open && !wasLeft(*open) && atHome() && !m_apps->starting().isEmpty())
             goTo(id);
     });
 }
@@ -196,6 +196,15 @@ void Windows::activated()
             refuse(front);
             goHome();
             return;
+        }
+        // Only over the home screen: an app that is in use may well lead to it.
+        if (wasLeft(*open)) {
+            if (front == m_going) {
+                m_apps->forgiveLeft();
+            } else if (m_front.isEmpty()) {
+                goHome();
+                return;
+            }
         }
         if (front != m_front) {
             const auto shown = [](const Open *one) { return one ? decide::Shown{one->id, one->app, one->pid, one->from} : decide::Shown(); };
@@ -307,6 +316,13 @@ void Windows::refuse(const QString &id)
     m_apps->arrived(); // No use in waiting for it.
     if (const QString name = nameOf(*open); !name.isEmpty())
         Q_EMIT refused(name);
+}
+
+bool Windows::wasLeft(const Open &open) const
+{
+    // Some windows have a name that no app is known by, and D-Bus gives no app a unit of its own.
+    const QString app = open.app.isEmpty() ? appOf(open) : open.app;
+    return m_apps->wasLeft(m_apps->about(app).isEmpty() ? QString() : app);
 }
 
 /// Of the app, never the window's title: that can say what somebody else was reading.

@@ -107,7 +107,7 @@ FocusScope {
 
     Keys.onPressed: event => {
         if (apps.starting.id) {
-            if (press.isBack(event.key)) apps.arrived()
+            if (press.isBack(event.key)) apps.leave()
             event.accepted = true
         } else if (moving) {
             if (event.key === Qt.Key_Left) apps.move(moving, place.rightToLeft ? 1 : -1)

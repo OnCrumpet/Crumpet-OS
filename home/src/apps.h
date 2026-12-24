@@ -1,5 +1,6 @@
 // The apps on this device, in the groups the home screen shows, and starting them.
 #pragma once
+#include <QElapsedTimer>
 #include <QObject>
 #include <QSettings>
 #include <QTimer>
@@ -24,6 +25,12 @@ public:
     QString entryFor(const QString &windowName) const;
     /// The app that was starting is there, or there is no use in waiting for it.
     Q_INVOKABLE void arrived();
+    /// The person does not want to wait for it. It opens behind the home screen then.
+    Q_INVOKABLE void leave();
+    /// Whether this app was left while it started, a short time ago. Without a name: whether any was.
+    bool wasLeft(const QString &id) const;
+    /// The person went to it after all.
+    void forgiveLeft() { m_left.clear(); }
     /// Only `ids` can be started from now on, or everything again.
     void hold(bool on, const QStringList &ids);
     /// Every app that a child could be given: not Crumpet Market, which adds others, nor what lets phones in.
@@ -87,5 +94,6 @@ private:
     QHash<QString, Leaving> m_leaving; // those being taken off
     QHash<QString, QString> m_along;   // other entries of the same app, and which one was asked for
     int m_removals = 0;
+    QHash<QString, QElapsedTimer> m_left;
     QHash<QString, QString> m_webNames;
 };

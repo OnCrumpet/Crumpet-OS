@@ -300,6 +300,7 @@ void Apps::begin(const QString &id, const QList<QUrl> &urls)
         return;
     m_starting = about(id);
     m_process = m_waits = 0;
+    m_left.remove(decide::isWebApp(id) ? u"io.github.oncrumpet.browser"_s : id);
     m_waited.start();
     Q_EMIT startingChanged();
     run(app, urls);
@@ -328,6 +329,24 @@ bool Apps::mayComeBack()
     m_arrives.stop();
     m_ends.start();
     return true;
+}
+
+void Apps::leave()
+{
+    // Once its window was in front there is nothing left to hold back.
+    if (!m_starting.isEmpty() && !m_arrives.isActive()) {
+        const QString id = m_starting.value(u"id"_s).toString();
+        m_left[decide::isWebApp(id) ? u"io.github.oncrumpet.browser"_s : id].start();
+    }
+    arrived();
+}
+
+bool Apps::wasLeft(const QString &id) const
+{
+    for (auto left = m_left.cbegin(); left != m_left.cend(); ++left)
+        if ((id.isEmpty() || left.key() == id) && left->elapsed() < 180000)
+            return true;
+    return false;
 }
 
 void Apps::arrived()

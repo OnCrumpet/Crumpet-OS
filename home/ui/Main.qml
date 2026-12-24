@@ -319,7 +319,7 @@ Window {
             pinPage.leave()
             window.closeAll()
             window.showHome()
-            apps.arrived()
+            apps.leave()
             // From an app it leads home as one left it. At home it leads to the first app.
             if (wasHome) front.toStart()
             windows.goHome()
