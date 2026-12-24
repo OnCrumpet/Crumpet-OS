@@ -149,6 +149,8 @@ if [ "$edition" = tv ]; then
   sleep 20
   echo "CHECK shot home-again"; sleep 8
 fi
+# Here check.py puts the files of checks/all and checks/EDITION. New checks go there, not here.
+# PARTS
 check "nothing failed to start" no_failures
 check "X11 was not started" no_x11
 check "the early start leaves the network alone" no_network_early

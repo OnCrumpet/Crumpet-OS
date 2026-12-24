@@ -52,9 +52,14 @@ tools/vm.py shot screen.png
 
 ## Automatic builds
 
-Every pull request, and every change to `main`, builds all three editions on GitHub, starts
-each in a virtual machine and checks it (`.github/workflows/images.yml`). A change made for one
-edition cannot break another without anyone noticing.
+Every pull request builds the editions it can touch on GitHub, starts each in a virtual machine
+and checks it (`.github/workflows/images.yml`). A draft builds nothing until it is marked ready.
+
+Pull requests are meant to go into `main` through GitHub's merge queue, which builds and checks
+all three editions out of `main`, the pull request and all that is ahead of it in line. So a
+change made for one edition cannot break another, nor two changes each other, without anyone
+noticing. [docs/MERGE-QUEUE.md](docs/MERGE-QUEUE.md) says how it is set up, and
+[CLAUDE.md](CLAUDE.md) how to work here.
 
 The image checked is the ordinary one, not a `test` one. `tools/check.py` hands the checks in
 from outside as [systemd credentials](https://systemd.io/CREDENTIALS), so nothing in the image
@@ -72,6 +77,7 @@ keep the images, and nothing is published.
 |---|---|
 | Move to newer packages | Change `Snapshot` in `mkosi.conf` in a pull request, and see if it passes |
 | Try a day without changing anything | Run the workflow by hand and give it the day |
+| Try updates on a branch | Run the workflow "Updates" by hand and name the tests. It also runs each night on `main` |
 | Check that an image can be built without Arch's servers | Run it by hand with "from our own copy" ticked |
 
 `tools/package-copy.py` makes that copy. Each release keeps one, because Arch's archive drops
