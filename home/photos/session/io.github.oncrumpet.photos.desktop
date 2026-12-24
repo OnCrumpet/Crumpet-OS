@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Photos
+Comment=Photos and home videos on this device or a USB stick
+Exec=/usr/bin/crumpet-photos %f
+Icon=io.github.oncrumpet.photos
+Categories=Graphics;Viewer;Photography;
+MimeType=image/jpeg;image/png;image/gif;image/webp;image/heic;image/heif;image/avif;image/jxl;image/tiff;image/bmp;image/x-adobe-dng;video/mp4;video/quicktime;video/x-matroska;video/webm;video/x-msvideo;video/3gpp;video/mp2t;video/mpeg;video/x-ms-wmv;

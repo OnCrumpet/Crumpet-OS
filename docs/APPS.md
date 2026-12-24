@@ -40,6 +40,14 @@ older ones a person adds the maker's package.
 KDE makes the last three as well, but Arch has no packages of them, so the image build makes them.
 [CALLS.md](CALLS.md) says how, and what was not tried without a real phone.
 
+## TV
+
+| For | App |
+|---|---|
+| Photos and home videos, on the device or a USB stick | Crumpet Photos, [written for Crumpet OS](../home/photos/README.md) |
+
+The apps for this that exist want a mouse or a finger, so rule 3 applies.
+
 ## Changing the list
 
 Each edition has a file `mkosi.profiles/EDITION/mkosi.conf.d/apps.conf`. Add the package there, and

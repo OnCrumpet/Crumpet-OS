@@ -67,6 +67,8 @@ target_link_libraries(crumpet-home PRIVATE choose decide KF6::ConfigCore Qt6::Qu
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_test(NAME family COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/family.py)
 
+add_subdirectory(photos)
+
 install(TARGETS crumpet-home RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)
 install(PROGRAMS session/crumpet-tv-session session/crumpet-home-switch DESTINATION ${CMAKE_INSTALL_BINDIR})

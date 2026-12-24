@@ -12,7 +12,7 @@ A phone gets a modem too, a pretend one (modem.py) on a USB serial adapter.
 """
 import base64, glob, io, os, socket, subprocess, sys, time
 
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageOps
 
 # How many times longer everything may take. Without KVM all of it is emulated.
 SLOWER = 1 if os.path.exists("/dev/kvm") else 6
@@ -61,6 +61,16 @@ for name, text in credentials.items():
 # A line of its own to report on: the ordinary serial port gets a sign-in prompt.
 report = os.path.join(machine, "report.log")
 extra += ["-chardev", f"file,id=check,path={report}", "-device", "virtserialport,chardev=check,name=crumpet.check"]
+if edition == "tv":
+    # A USB stick with holiday photos on it, for Crumpet Photos.
+    stick = os.path.join(machine, "stick.img")
+    subprocess.check_call(["rm", "-f", stick])
+    subprocess.check_call(["mkfs.fat", "-n", "HOLIDAYS", "-C", stick, "32768"], stdout=subprocess.DEVNULL)
+    for number, colours in enumerate((("navy", "orange"), ("darkgreen", "skyblue"), ("maroon", "gold"))):
+        photo = os.path.join(machine, f"IMG_{number}.jpg")
+        ImageOps.colorize(Image.linear_gradient("L").resize((1600, 1200)), *colours).save(photo)
+        subprocess.check_call(["mcopy", "-i", stick, photo, "::"])
+    extra += ["-drive", f"if=none,id=stick,format=raw,file={stick}", "-device", "usb-storage,drive=stick,removable=on"]
 modem = {name: os.path.join(machine, f"modem.{name}") for name in ("line", "control", "log")}
 if edition == "phone":
     extra += ["-chardev", f"socket,id=modem,path={modem['line']},server=on,wait=off", "-device", "usb-serial,chardev=modem"]
