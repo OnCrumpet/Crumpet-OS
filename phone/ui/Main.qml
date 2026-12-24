@@ -33,6 +33,7 @@ Window {
         onReleased: (way, speed) => drawer.settle(way, speed)
         onSearch: { drawer.show(); drawer.type() }
         onDown: shade.show()
+        onExplain: news => window.explain(news)
     }
     Drawer {
         id: drawer
@@ -90,6 +91,17 @@ Window {
         else choices.push({ label: qsTr("Put it on the home screen"), sign: "plus", run: () => apps.addToHome(app.id) })
         if (app.flatpak) choices.push({ label: qsTr("See it in Crumpet Market"), sign: "market", about: qsTr("To update it or take it off this phone."), run: () => apps.showInMarket(app.id) })
         sheet.ask({ title: app.name, text: app.about || "", icon: app.icon, choices: choices })
+    }
+    /// What the last update did, and what can be done about it.
+    function explain(news) {
+        sheet.ask({ title: news.title, text: news.text || "", choices: [
+            { label: qsTr("All right"), sign: "check", run: () => device.seenNews() },
+            ...(news.kind === "held_back" && device.knowsWhich ? [{ label: device.added.length > 1 ? qsTr("Remove them and update") : qsTr("Remove it and update"), sign: "update",
+                about: device.added.join(", "), run: () => { device.seenNews(); device.updateWithout(); page.show("system") } }] : []),
+            ...(news.kind === "held_back" ? [{ label: qsTr("Go back to the tested system"), sign: "restart",
+                about: qsTr("Takes away everything that was added. Your files stay."), run: () => { device.seenNews(); device.useTested(); page.show("system") } }] : []),
+            ...(news.kind === "went_back" ? [{ label: qsTr("Try version %1 again").arg(news.version), sign: "update",
+                about: qsTr("At the next restart. If it does not work, this device goes back by itself."), run: () => { device.seenNews(); device.tryAgain() } }] : [])] })
     }
     function say(title, text) { glance.say({ id: 0, icon: "dialog-information", title: title, text: text, urgent: false, answers: [], entry: "" }) }
     function drop(id, byPerson) {

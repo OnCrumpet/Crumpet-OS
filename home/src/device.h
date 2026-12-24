@@ -34,7 +34,7 @@ class Device : public QObject
     Q_PROPERTY(QString updateSays MEMBER m_updateSays NOTIFY updateChanged)
     Q_PROPERTY(int updateDone MEMBER m_updateDone NOTIFY updateChanged)
     /// One thing to tell the person once: { id, kind, version, title, text }, or empty. "kind" is
-    /// "failed", "went_back" or "held_back". The words are the system's, the same on every screen.
+    /// "failed", "went_back" or "held_back". The words are the system's, in the language of the screen.
     Q_PROPERTY(QVariantMap news MEMBER m_news NOTIFY systemChanged)
     /// Whether updates come by themselves: "install", "look" or "off".
     Q_PROPERTY(QString automatic MEMBER m_automatic WRITE setAutomatic NOTIFY systemChanged)
@@ -107,6 +107,7 @@ private:
     void tick();
     QString clock(const QDateTime &when) const;
     void power(const QString &method);
+    QVariantMap newsInWords(QVariantMap news, const QString &running, const QString &tested) const;
     void ask(const QStringList &arguments, const std::function<void(bool, const QByteArray &, const QString &)> &then);
     void change(const QStringList &what);
     void setUpdate(const QString &state, const QString &says = {});

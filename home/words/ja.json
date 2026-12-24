@@ -301,5 +301,16 @@
  "More time": "時間を増やす",
  "Grown-ups": "大人",
  "Who is watching?": "だれが見ますか？",
- "It shows every photo and video on this device and on USB sticks.": "このデバイスとUSBメモリーにあるすべての写真と動画が表示されます。"
+ "It shows every photo and video on this device and on USB sticks.": "このデバイスとUSBメモリーにあるすべての写真と動画が表示されます。",
+ "What you added holds back an update": "追加したものが更新を止めています",
+ "Version %1 does not go together with the changes to this system. Until they are taken away, this device gets no fixes.": "バージョン %1 は、このシステムへの変更と一緒には使えません。変更を取り除くまで、このデバイスに修正は届きません。",
+ "Version %1 does not go together with %2. Until that is taken away, this device gets no fixes.": "バージョン %1 は %2 と一緒には使えません。取り除くまで、このデバイスに修正は届きません。",
+ "This device went back to version %1": "このデバイスはバージョン %1 に戻りました",
+ "The last change to the system did not work here.": "システムへの最後の変更は、ここではうまく動きませんでした。",
+ "Version %1 did not work here.": "バージョン %1 は、ここではうまく動きませんでした。",
+ "Your files and settings are as they were, and there is nothing you need to do.": "ファイルと設定は元のままです。何もする必要はありません。",
+ "This is the tested system again": "テスト済みのシステムに戻りました",
+ "Version %1 is running, without what was added to it. Your files are as they were.": "追加したものを除いたバージョン %1 が動いています。ファイルは元のままです。",
+ "This device is back on version %1": "このデバイスは再びバージョン %1 です",
+ "Your files are as they were. Fixes that came with version %1 are missing until a newer version comes, or you try it again.": "ファイルは元のままです。新しいバージョンが出るか、もう一度試すまで、バージョン %1 の修正は含まれません。"
 }

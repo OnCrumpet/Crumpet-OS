@@ -301,5 +301,16 @@
  "More time": "وقت إضافي",
  "Grown-ups": "البالغون",
  "Who is watching?": "من يشاهد؟",
- "It shows every photo and video on this device and on USB sticks.": "يعرض كل الصور ومقاطع الفيديو الموجودة على هذا الجهاز وعلى وحدات USB."
+ "It shows every photo and video on this device and on USB sticks.": "يعرض كل الصور ومقاطع الفيديو الموجودة على هذا الجهاز وعلى وحدات USB.",
+ "What you added holds back an update": "شيء أضفته يعطّل تحديثًا",
+ "Version %1 does not go together with the changes to this system. Until they are taken away, this device gets no fixes.": "لا يتوافق الإصدار %1 مع التغييرات في هذا النظام. ما دامت موجودة فلن يتلقى هذا الجهاز أي إصلاحات.",
+ "Version %1 does not go together with %2. Until that is taken away, this device gets no fixes.": "لا يتوافق الإصدار %1 مع %2. ما دام ذلك موجودًا فلن يتلقى هذا الجهاز أي إصلاحات.",
+ "This device went back to version %1": "عاد هذا الجهاز إلى الإصدار %1",
+ "The last change to the system did not work here.": "لم ينجح آخر تغيير في النظام هنا.",
+ "Version %1 did not work here.": "لم يعمل الإصدار %1 هنا.",
+ "Your files and settings are as they were, and there is nothing you need to do.": "ملفاتك وإعداداتك كما كانت، ولا يلزمك فعل أي شيء.",
+ "This is the tested system again": "عاد النظام المُختبَر",
+ "Version %1 is running, without what was added to it. Your files are as they were.": "يعمل الإصدار %1 من دون ما أُضيف إليه. ملفاتك كما كانت.",
+ "This device is back on version %1": "عاد هذا الجهاز إلى استخدام الإصدار %1",
+ "Your files are as they were. Fixes that came with version %1 are missing until a newer version comes, or you try it again.": "ملفاتك كما كانت. ستغيب إصلاحات الإصدار %1 حتى يصدر إصدار أحدث أو تجرّبه مرة أخرى."
 }

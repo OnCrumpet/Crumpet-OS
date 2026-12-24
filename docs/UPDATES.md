@@ -51,7 +51,8 @@ in `/var/lib/crumpet-os/settings/automatic`, so updates keep it and erasing ever
 ## What people are told
 
 `news` in `status` is `null`, or the one thing worth telling the person: `kind`, `version`, and a
-`title` and `text` in plain English.
+`title` and `text` in plain English. Crumpet's home screens say the same in the language of the device
+(`newsInWords` in `home/src/device.cpp`), so change both.
 
 | `kind` | When |
 |---|---|
