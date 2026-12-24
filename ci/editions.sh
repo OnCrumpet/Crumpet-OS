@@ -52,7 +52,9 @@ decide() {
       # What is checked out is the pull request merged into its base, which is the first parent.
       editions=$(changed HEAD^1 HEAD | from) why="what this change can touch" ;;
     merge_group)
-      if [ "$(changed "$BASE" HEAD | from)" = '[]' ]; then
+      if ! git cat-file -e "$BASE^{commit}" 2> /dev/null; then
+        : # Without knowing what main was, nothing can be told apart.
+      elif [ "$(changed "$BASE" HEAD | from)" = '[]' ]; then
         editions='[]' why="nothing: only documents changed"
       elif passed; then
         editions='[]' why="nothing: these very files already passed"
