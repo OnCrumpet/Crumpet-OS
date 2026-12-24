@@ -1,0 +1,13 @@
+[Unit]
+Description=Use the Device's Own Name, Language and Keyboard
+RequiresMountsFor=/var/lib/crumpet-os
+After=systemd-tmpfiles-setup.service
+Before=NetworkManager.service systemd-hostnamed.service display-manager.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/crumpet-os/use-settings
+
+[Install]
+WantedBy=multi-user.target

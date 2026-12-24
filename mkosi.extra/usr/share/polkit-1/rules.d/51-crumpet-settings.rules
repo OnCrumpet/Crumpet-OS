@@ -1,0 +1,16 @@
+// Whoever is at the device may set its language, time zone, keyboard, name and networks. Asking for
+// an administrator's password would only shut people out: there is none yet, and a television has
+// no keyboard to type one on.
+polkit.addRule(function (action, subject) {
+    var allowed = [
+        "org.freedesktop.locale1.set-locale", "org.freedesktop.locale1.set-keyboard",
+        "org.freedesktop.timedate1.set-timezone", "org.freedesktop.timedate1.set-time",
+        "org.freedesktop.timedate1.set-ntp",
+        "org.freedesktop.hostname1.set-hostname", "org.freedesktop.hostname1.set-static-hostname",
+        "org.freedesktop.hostname1.set-machine-info",
+        // A network for the whole device, which also connects before anyone is signed in.
+        "org.freedesktop.NetworkManager.settings.modify.system"
+    ];
+    if (allowed.indexOf(action.id) >= 0 && subject.local && subject.active)
+        return polkit.Result.YES;
+});

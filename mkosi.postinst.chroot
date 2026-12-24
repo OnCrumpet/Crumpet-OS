@@ -5,6 +5,7 @@ NAME="Crumpet OS"
 PRETTY_NAME="Crumpet OS $IMAGE_VERSION"
 ID=crumpetos
 ID_LIKE=arch
+DEFAULT_HOSTNAME=crumpet
 VARIANT_ID=$(cat /usr/lib/crumpet-os/edition)
 IMAGE_ID=crumpet-os
 IMAGE_VERSION=$IMAGE_VERSION
@@ -16,9 +17,22 @@ sed -n 's/^Snapshot=//p' $SRCDIR/mkosi.conf > /usr/lib/crumpet-os/packages-day
 mkdir -p /boot /efi
 systemd-sysusers
 rm -rf /home; ln -s var/home /home
-echo crumpet > /etc/hostname
 ln -sf /run/NetworkManager/resolv.conf /etc/resolv.conf
-echo LANG=C.UTF-8 > /etc/locale.conf
+# What a person sets for the device is kept on the data partition. See docs/SETTINGS.md.
+settings=/var/lib/crumpet-os/settings
+for f in hostname locale.conf vconsole.conf localtime adjtime machine-info; do
+  ln -sfT $settings/$f /etc/$f
+done
+# Nothing may be in here that would be hidden.
+[ ! -d /etc/X11/xorg.conf.d ] || rmdir /etc/X11/xorg.conf.d
+mkdir -p /etc/X11
+ln -sfT $settings/xorg.conf.d /etc/X11/xorg.conf.d
+# The languages Crumpet Market has, each for every country: that decides how a date or a price
+# looks. An update of the C library that a person adds makes them again from this list,
+# and mkosi makes them after this script. That takes over a minute, so not here as well.
+sed -nE 's/^#? *((ar|de|en|es|fr|hi|it|ja|ko|pt|ru|zh)_[A-Z]{2}(\.UTF-8)? UTF-8) *$/\1/p' \
+  /usr/share/i18n/SUPPORTED > /etc/locale.gen
+[ "$(wc -l < /etc/locale.gen)" -gt 70 ]
 tar xzf $SRCDIR/apps/Crumpet-Browser-x64.tar.gz -C /usr/lib
 mv /usr/lib/Crumpet-Browser-x64 /usr/lib/crumpet-browser
 chown -R root:root /usr/lib/crumpet-browser
