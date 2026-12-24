@@ -40,6 +40,9 @@ int main(int argc, char **argv)
     Things things;
     Pads pads;
     Aloud aloud;
+    const auto speak = [&] { aloud.setLanguage(setup.property("language").toString()); };
+    QObject::connect(&setup, &Setup::changed, &aloud, speak);
+    speak();
     QObject::connect(&aloud, &Aloud::changed, &looks, [&] { looks.readAloud(aloud.on()); });
     QQmlApplicationEngine engine;
     Pictures::provideTo(&engine, folder + u"/ui"_s);

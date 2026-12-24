@@ -14,15 +14,17 @@ Aloud::Aloud(QObject *parent)
 {
     m_voice.setProgram(m_program);
     m_voice.setStandardOutputFile(QProcess::nullDevice());
-    connect(&m_voice, &QProcess::finished, this, [this](int, QProcess::ExitStatus status) {
+    connect(&m_voice, &QProcess::finished, this, [this] {
         if (!m_text.isEmpty())
             start();
-        else if (status == QProcess::NormalExit)
+        else
             Q_EMIT said();
     });
     connect(&m_voice, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
-        if (error == QProcess::FailedToStart)
-            qWarning() << "The voice did not start:" << m_voice.errorString();
+        if (error != QProcess::FailedToStart)
+            return;
+        qWarning() << "The voice did not start:" << m_voice.errorString();
+        Q_EMIT said();
     });
     connect(&m_voice, &QProcess::readyReadStandardError, this, [this] { qWarning() << "The voice says:" << m_voice.readAllStandardError().trimmed(); });
 }
@@ -61,7 +63,13 @@ void Aloud::say(const QString &text, const QString &language)
         return;
     const QString used = language.isEmpty() ? m_language : language;
     const bool known = speaks(used);
-    // Better than silence, which sounds as if the device had stopped.
+    // Better than silence, which sounds as if the device had stopped. But not again with every press.
+    const bool told = !known && m_missing == used;
+    m_missing = known ? QString() : used;
+    if (told) {
+        QMetaObject::invokeMethod(this, &Aloud::said, Qt::QueuedConnection);
+        return;
+    }
     m_text = known ? text : QLocale::languageToString(QLocale(used).language()) + u". There is no voice for it yet."_s;
     m_next = voice(known ? used : u"en"_s);
     // The next one starts when this one is gone, or two would talk at once.

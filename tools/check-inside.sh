@@ -66,6 +66,8 @@ page() { echo "CHECK shot setup-$1"; sleep $((5 * slower)); echo "CHECK key ${*:
 if [ ! -e $told ]; then
   check "the first setup comes before the shell" wait_for 150 test -e /run/user/1000/crumpet-setup-shown
   if setup_up; then
+    # On a slow machine the voice may already offer itself, and the first press only silences it.
+    echo "CHECK key shift"
     sleep $((5 * slower))
     page 1-language down down ret # Français
     # Large, then on. A TV starts Bigscreen, which has only one size.

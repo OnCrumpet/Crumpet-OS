@@ -38,7 +38,7 @@ public:
     static QString voice(const QString &language);
 Q_SIGNALS:
     void changed();
-    /// It came to the end, and has nothing more to say.
+    /// It came to the end or was silenced, and has nothing more to say.
     void said();
 
 private:
@@ -47,5 +47,7 @@ private:
     QSettings m_settings;
     bool m_on = false;
     QString m_language = QStringLiteral("en"), m_text, m_next;
+    /// The language that was last said to have no voice.
+    QString m_missing;
     QProcess m_voice;
 };

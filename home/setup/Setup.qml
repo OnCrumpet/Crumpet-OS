@@ -95,7 +95,7 @@ Window {
     readonly property string about: question ? question.about : ({
         looks: qsTr("Choose a larger size if not. This page changes at once."),
         devices: qsTr("Earbuds, a controller, a remote or a keyboard. You can also skip this."),
-        language: remote.helping ? remote.found ? qsTr("Connected to %1").arg(remote.found) : setup.languages[remote.turn % setup.languages.length].help : "",
+        language: remote.helping ? setup.languages[remote.turn % setup.languages.length].help : "",
         leaving: "", country: qsTr("This decides how dates, times and prices look."), zone: qsTr("Choose a city with the same time as yours."),
         keyboard: typed ? qsTr("Try it: %1").arg(typed) : qsTr("If you have none, take the first one."),
         network: "", lock: "", protection: qsTr("It is for changes to the system itself. Apps and updates never need it."),
@@ -242,13 +242,10 @@ Window {
     Practice {
         id: practice
         on: window.page === "ready" && device.ownHome
-        tvRemote: things.tvRemote
-        onBack: window.back()
     }
-    FirstRemote { id: remote; on: window.page === "language" && setup.edition === "tv" }
+    FirstRemote { id: remote; on: window.page === "language" && setup.edition === "tv" && bluetooth.able; plugged: things.plugged.length > 0 }
     // A phone has nothing yet that goes on reading after the setup.
-    // Where the voice does not know the language that was chosen, it can only be switched off.
-    readonly property bool canRead: aloud.able && setup.edition !== "phone" && (page === "language" || aloud.on || aloud.speaks(setup.language))
+    readonly property bool canRead: (aloud.able || aloud.on || page === "language") && setup.edition !== "phone"
     Offer {
         id: offer
         on: window.page === "language" && window.canRead
@@ -354,9 +351,9 @@ Window {
             const silenced = offer.pressed(event.key)
             remote.touched = true
             if (silenced && press_.isBack(event.key) && !event.isAutoRepeat) offer.back()
-            event.accepted = silenced || practice.keyDown(event, press_.isBack(event.key))
+            event.accepted = silenced || practice.keyDown(event)
         }
-        Keys.onReleased: event => event.accepted = offer.released(event.key) || practice.keyUp(event, press_.isBack(event.key))
+        Keys.onReleased: event => event.accepted = offer.released(event.key) || practice.keyUp(event)
     }
     // A mouse or a finger is someone there as well.
     HoverHandler {
