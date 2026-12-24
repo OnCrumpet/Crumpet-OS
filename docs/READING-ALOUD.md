@@ -27,11 +27,18 @@ TV have to read themselves aloud, and few do.
 be read, and the page around it in `spokenTitle`. Of a new place only what changed is read, and a press
 cuts off what is being said. Something new that can be chosen needs its own `spoken`.
 
+Notes wait until nothing else is said, and until a PIN was typed. One that a press cut off is said again.
+
+**A PIN or password** is never read. After each press only "3 typed" is said. But whoever chooses the
+digits with the arrows has to hear which one they are on, and so does everyone else in the room. The
+number keys of a remote or a keyboard avoid that: nothing but the count is said.
+
 ## The voice
 
 `home/src/aloud.cpp` starts [espeak-ng](https://github.com/espeak-ng/espeak-ng), a program of its own
 under GPL-3.0-or-later, and hands it the text. It needs no network, and adds 8 MB to a release. Orca and what
-it needs adds 28 MB to the desk edition.
+it needs adds 28 MB to the desk edition. That includes brltty, the driver for braille displays, which Orca
+requires. It starts by itself only when a braille display that it knows is plugged in.
 
 It sounds like a machine, and is not equally good in all languages. We let a speech recogniser
 (Whisper, "small") write down ten sentences of the setup. The share of letters it got wrong, for this

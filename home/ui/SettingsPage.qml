@@ -151,15 +151,16 @@ FocusScope {
             { kind: "slider", label: qsTr("Size of words and pictures"), sign: "screen", about: qsTr("Here, and in many apps when they are opened again"), value: (device.size - 0.8) / 0.8 * 100, says: Math.round(device.size * 100) + "%",
               change: by => device.size = Math.max(0.8, Math.min(1.6, Math.round((device.size + by * 0.1) * 10) / 10)) },
             { kind: "switch", label: qsTr("High contrast"), sign: "contrast", about: qsTr("White on black, with a line around what can be chosen."), value: device.contrast, run: () => device.contrast = !device.contrast }]
-        if (aloud.able) lines.push({ kind: "switch", label: qsTr("Read the screen aloud"), sign: "sound", about: aloud.weak ? qsTr("The voice built in is hard to understand in this language.") : qsTr("Here and in the quick menu. Apps have to do it themselves."), value: aloud.on, run: () => aloud.on = !aloud.on })
+        // Also where the voice does not know the language, or nobody could switch it off.
+        if (aloud.able || aloud.on) lines.push({ kind: "switch", label: qsTr("Read the screen aloud"), sign: "sound", about: aloud.weak ? qsTr("The voice built in is hard to understand in this language.") : qsTr("Here and in the quick menu. Apps have to do it themselves."), value: aloud.on, run: () => aloud.on = !aloud.on })
         // Where the voice built in cannot read the language at all, this is the only one.
-        if (aloud.naturalSize && (aloud.on || !aloud.able))
+        if (aloud.naturalSize && (aloud.on || aloud.natural || !aloud.able))
             lines.push({ kind: "switch", label: aloud.able ? qsTr("Natural voice") : qsTr("Voice that reads the screen aloud"), sign: "sound", value: aloud.natural, run: () => aloud.natural = !aloud.natural,
                 about: aloud.naturalHere ? qsTr("It is on this device, and needs no internet.")
                     : aloud.naturalGot >= 0 ? qsTr("Downloading: %1 %").arg(Math.floor(aloud.naturalGot / 10) * 10)
                     : aloud.natural ? qsTr("It is downloaded as soon as there is internet.")
                     : aloud.naturalFailed ? qsTr("It cannot be downloaded at the moment.")
-                    : qsTr("Easier to understand. A download of %1 MB from huggingface.co.").arg(aloud.naturalSize) })
+                    : qsTr("Easier to understand. A download of %1 MB from %2.").arg(aloud.naturalSize).arg(aloud.naturalFrom) })
         const best = device.modes.find(m => m.best), used = device.modes.find(m => m.used)
         if (!device.modes.length) return lines
         lines.push({ kind: "head", label: qsTr("Resolution") })

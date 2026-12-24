@@ -61,7 +61,11 @@ void Looks::readAloud(bool on)
         KConfigGroup(config, u"ScreenReader"_s).writeEntry("Enabled", on);
         config->syncNow();
     } else if (on && !m_ownHome) {
-        m_ownHome = QProcess::execute(u"crumpet-home-switch"_s, {u"--only-set"_s, u"crumpet"_s}) == 0;
+        m_ownHome = m_switched = QProcess::execute(u"crumpet-home-switch"_s, {u"--only-set"_s, u"crumpet"_s}) == 0;
+        Q_EMIT changed();
+    } else if (!on && m_switched) {
+        // It was only for the voice.
+        m_ownHome = m_switched = QProcess::execute(u"crumpet-home-switch"_s, {u"--only-set"_s, u"bigscreen"_s}) != 0;
         Q_EMIT changed();
     }
 }

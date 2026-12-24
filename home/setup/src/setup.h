@@ -63,8 +63,9 @@ public:
     Q_INVOKABLE bool canProtect(const QString &page) const;
     /// "ask", with the PIN, or "open".
     Q_INVOKABLE void protect(const QString &page, const QString &mode, const QString &pin);
-    /// Notes that it was done, and ends.
+    /// Notes that it was done. What ends the program is in main.cpp.
     Q_INVOKABLE void finish();
+    Q_SIGNAL void finishing();
 Q_SIGNALS:
     void changed();
     /// The texts on the screen have to be made again.
@@ -79,6 +80,7 @@ private:
     void saveLocale();
     /// Whether these are answers of this run, where one leads to the next, or what the device uses.
     bool m_asking = true;
+    bool m_protecting = false;
     QString m_folder, m_keyboard, m_language = QStringLiteral("en"), m_country, m_zone, m_edition;
     QStringList m_moreWords;
     QVariantList m_languages;

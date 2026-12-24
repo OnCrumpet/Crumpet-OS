@@ -1,6 +1,7 @@
 # A phone as remote. What a phone may do is tested while it is built. Here it is whether KWin
 # lets the program press keys, and whether it is there for a phone at all.
-as_user --unit=try-remote crumpet-remote
+# In English, since its window is found by its name, and the device speaks French by now.
+as_user --unit=try-remote --setenv=LC_ALL=en_US.UTF-8 --setenv=LANGUAGE=en crumpet-remote
 check "Phone as remote opens a window" wait_for 60 has_window "phone as remote"
 sleep $((5 * slower))
 echo "CHECK shot remote"; sleep 8

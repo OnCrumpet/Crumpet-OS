@@ -115,7 +115,7 @@ FocusScope {
         else if (event.key === Qt.Key_Up) { step(-1); event.accepted = true }
         else if (press.isBack(event.key) && !event.isAutoRepeat) {
             Look.click("back")
-            if (at === "home" && last) windows.goTo(last.window)
+            if (at === "home" && page.last) windows.goTo(page.last.window)
             else toStart()
             event.accepted = true
         }
@@ -184,14 +184,14 @@ FocusScope {
         readonly property var open: page.app && page.at !== "bar" && page.lastRow !== "open" && page.lastRow !== "start" ? windows.open.find(w => w.id === page.app.id) : null
         readonly property real room: page.rowsAt - 150 - 36
         readonly property bool twice: page.row + 1 < page.shown.length && page.shown[page.row + 1].name === "open"
-        visible: !!open && !twice && last.status === Image.Ready && room >= 200 && !news.visible
+        visible: !!open && !twice && before.status === Image.Ready && room >= 200 && !news.visible
         anchors { right: parent.right; rightMargin: Look.side }
         y: 150 * Look.u
         height: Math.min(340, room) * Look.u
         width: height * 16 / 9
         color: "transparent" // without round corners: the picture has none, as in "Open now"
         Image {
-            id: last
+            id: before
             anchors.fill: parent
             source: glance.open ? glance.open.picture || "" : ""
         }

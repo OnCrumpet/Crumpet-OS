@@ -60,6 +60,36 @@ private Q_SLOTS:
         QVERIFY(Aloud::speaks("pt_BR"));
         QVERIFY(!Aloud::speaks("ja_JP"));
     }
+    void theVoiceNamesASignThatStandsAlone()
+    {
+        QCOMPARE(Aloud::marked("The password.\n-."), "The password.\n<say-as interpret-as=\"tts:char\">-</say-as>");
+        QCOMPARE(Aloud::marked("?"), "<say-as interpret-as=\"tts:char\">?</say-as>");
+        QCOMPARE(Aloud::marked("<."), "<say-as interpret-as=\"tts:char\">&lt;</say-as>");
+        QCOMPARE(Aloud::marked("a.\nTom & Jerry."), "a.\nTom &amp; Jerry.");
+    }
+    void theVoiceGetsItsTextMarked()
+    {
+        const QTemporaryDir folder;
+        QFile voice(folder.filePath("espeak-ng"));
+        QVERIFY(voice.open(QIODevice::WriteOnly));
+        voice.write("#!/bin/sh\n{ echo \"$*\"; cat; } > \"$0.new\"; mv \"$0.new\" \"$0.heard\"\n");
+        voice.close();
+        QVERIFY(voice.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+        const QByteArray path = qgetenv("PATH"), config = qgetenv("XDG_CONFIG_HOME");
+        qputenv("PATH", QFile::encodeName(folder.path()) + ':' + path);
+        qputenv("XDG_CONFIG_HOME", QFile::encodeName(folder.path()));
+        Aloud aloud;
+        qputenv("PATH", path);
+        qputenv("XDG_CONFIG_HOME", config);
+        aloud.setOn(true);
+        aloud.say("-.");
+        QFile heard(voice.fileName() + ".heard");
+        qputenv("PATH", path);
+        QTRY_VERIFY(heard.exists());
+        QVERIFY(heard.open(QIODevice::ReadOnly));
+        const QByteArray all = heard.readAll();
+        QVERIFY2(all.contains(" -m ") && all.contains("<say-as"), all.constData());
+    }
     void whatCameWithTheSystemIsATool()
     {
         const auto place = [](const App &app, QStringList home = {}, QStringList removed = {}) { return placeOf(app, home, removed); };
@@ -240,6 +270,16 @@ private Q_SLOTS:
         QCOMPARE(batteryOf({}, QStringLiteral("Low\n")), 20);
         QCOMPARE(batteryOf({}, QStringLiteral("Unknown\n")), -1);
         QCOMPARE(batteryOf({}, {}), -1);
+    }
+    void aBatteryIsNotAlwaysAControllers()
+    {
+        const auto kind = [](const char *id, const char *model) { return batteryKind(QString::fromLatin1(id), QString::fromLatin1(model)); };
+        QCOMPARE(kind("ps-controller-battery-aa:bb", ""), Kind::Controller);
+        QCOMPARE(kind("hid-aa:bb-battery", "8BitDo SN30 Pro"), Kind::Controller);
+        QCOMPARE(kind("hid-aa:bb-battery", "Shield Remote"), Kind::Remote);
+        QCOMPARE(kind("hidpp_battery_0", "Wireless Mouse M185"), Kind::Mouse);
+        QCOMPARE(kind("hidpp_battery_1", "Wireless Keyboard K270"), Kind::Keyboard);
+        QCOMPARE(kind("hidpp_battery_2", "ERGO M575"), Kind::Other);
     }
     void anAppIsKnownByItsUnit()
     {

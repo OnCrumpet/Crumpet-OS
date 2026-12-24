@@ -40,7 +40,7 @@ Window {
         // The kernel names a controller by its address, and Bluetooth may have told of the same one.
         const told = bluetooth.devices.filter(d => d.connected && d.battery >= 0).map(d => d.id.slice(-17).replace(/_/g, ":").toLowerCase())
         const others = batteries.list.filter(b => !told.some(address => b.id.toLowerCase().includes(address)))
-        return [...others.map(b => Object.assign({ name: qsTr("Controller"), sign: "controller" }, b)), ...known]
+        return [...others.map(b => Object.assign({}, b, { name: b.name || qsTr("Controller") })), ...known]
     }
     readonly property var list: {
         const list = []

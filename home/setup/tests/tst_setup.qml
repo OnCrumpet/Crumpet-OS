@@ -1,0 +1,143 @@
+// The whole setup, with stand-ins for what only a real device has. That each part is wired to the
+// keys shows only here.
+import QtQuick
+import QtTest
+import ".."
+
+Item {
+    id: top
+    width: 1280; height: 720
+    Bluetooth { id: bluetooth }
+    QtObject {
+        id: setup
+        property var languages: ["en", "de"].map(id => ({ id: id, name: id, title: id, help: "Pair it", offer: "Offer", how: "How" }))
+        property string language: "en"
+        property string country: ""
+        property string zone: ""
+        property string keyboard: "us"
+        property bool rightToLeft: false
+        property string edition: "tv"
+        property bool finished: false
+        signal changed
+        signal isProtected
+        signal couldNot(string why)
+        function setLanguage(id) { language = id }
+        function countries(all) { return [{ id: "CA", name: "Canada" }] }
+        function setCountry(id) { country = id }
+        function zones() { return [{ id: "America/Toronto", name: "Toronto", time: "7:10" }] }
+        function setZone(id) { zone = id }
+        function keyboards(all) { return [{ id: "us", name: "English" }] }
+        function setKeyboard(id) { keyboard = id }
+        function canProtect(page) { return false }
+        function finish() { finished = true }
+    }
+    QtObject {
+        id: network
+        property string kind: "cable"
+        property string name: ""
+        property bool hasWifi: false
+        property bool wifiOn: false
+        property var networks: []
+        property string joining: ""
+        signal changed
+        signal couldNotJoin(string name, string why, bool wrongPassword)
+        function look() {}
+    }
+    QtObject { id: things; property var plugged: []; property bool keyboard: false; property bool tvRemote: false }
+    QtObject { id: pads; signal homeButton(bool down); signal homeButtonGone }
+    QtObject {
+        id: aloud
+        property bool on: false
+        property bool able: true
+        property bool offered: false
+        property var heard: []
+        signal said
+        function speaks(language) { return true }
+        function say(text, language) { heard = [...heard, language + ": " + text] }
+        function hush() {}
+    }
+    Component { id: whole; Setup { visibility: Window.Windowed; width: 1280; height: 720 } }
+
+    TestCase {
+        name: "Setup"
+        when: windowShown
+        property var window
+        property var remote
+        property var practice
+        function find(name) { return Array.from(window.data).find(one => String(one).startsWith(name)) }
+        function init() {
+            bluetooth.reset()
+            setup.language = "en"
+            setup.finished = false
+            aloud.on = aloud.offered = false; aloud.able = true; aloud.heard = []
+            window = createTemporaryObject(whole, top)
+            remote = find("FirstRemote")
+            practice = find("Practice")
+            verify(remote && practice)
+            // Keys go to whichever window is active.
+            tryVerify(() => window.active)
+        }
+        function send(key) { keyClick(key); wait(1) }
+        function test_theHelpIsShownUntilTheFirstKey() {
+            remote.wait.interval = 10
+            tryCompare(window, "about", "Pair it")
+            things.plugged = [{ kind: "mouse", name: "" }]
+            verify(window.about !== "Pair it")
+            things.plugged = []
+            compare(window.about, "Pair it")
+            send(Qt.Key_Down)
+            verify(remote.touched && window.about !== "Pair it")
+        }
+        function test_threeTimesBackReadsAloud() {
+            for (let at = 0; at < 3; at++) send(Qt.Key_Escape)
+            verify(aloud.on)
+            compare(window.page, "language")
+            tryVerify(() => aloud.heard.length === 1)
+            verify(aloud.heard[0].startsWith("en: en.\nHow"))
+            send(Qt.Key_Down)
+            tryVerify(() => aloud.heard.length === 2)
+            verify(aloud.heard[1].startsWith("de: de"))
+            // A language without a voice: it still can be left, and switched off.
+            aloud.able = false
+            send(Qt.Key_Up)
+            tryVerify(() => aloud.heard.length === 3)
+            for (let at = 0; at < 3; at++) send(Qt.Key_Escape)
+            verify(!aloud.on)
+        }
+        function test_itOffersToReadAfterAWhile() {
+            const offer = find("Offer")
+            verify(offer.wait.running && offer.wait.interval === 20000)
+            offer.wait.interval = 10
+            tryCompare(aloud, "heard", ["en: Offer"])
+            // The press that silences it does nothing else.
+            send(Qt.Key_Return)
+            compare(window.page, "language")
+            verify(aloud.offered && !offer.talking)
+            send(Qt.Key_Return)
+            verify(window.page !== "language")
+        }
+        function test_onlyWhereARemoteCanBePaired() {
+            verify(remote.on)
+            setup.edition = "desk"
+            verify(!remote.on)
+            setup.edition = "tv"
+            bluetooth.able = false
+            verify(!remote.on)
+        }
+        function test_homeIsPractisedWithARemoteAndAController() {
+            send(Qt.Key_Down)
+            window.open("ready")
+            keyPress(Qt.Key_HomePage)
+            keyRelease(Qt.Key_HomePage)
+            verify(practice.pressed && !practice.held)
+            pads.homeButton(true)
+            tryVerify(() => practice.held)
+            pads.homeButton(false)
+            pads.homeButton(true)
+            pads.homeButtonGone()
+            verify(!practice.home.running)
+            send(Qt.Key_Return)
+            verify(setup.finished)
+        }
+    }
+}

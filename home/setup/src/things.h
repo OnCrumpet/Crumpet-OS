@@ -10,6 +10,7 @@ namespace things
 struct Thing {
     QString kind, name; // "keyboard", "mouse", "controller" or "touch"
     bool wireless = false; // over Bluetooth
+    QString place; // of a controller: two of the same kind differ only in this
     bool operator==(const Thing &) const = default;
 };
 /// From the text of /proc/bus/input/devices. Buttons, lids and remotes are not in it.

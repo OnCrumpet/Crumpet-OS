@@ -27,6 +27,7 @@ A new version on trial never shows it. That one goes back by itself ([docs/UPDAT
 | Repair the storage | Files. What was saved in the last minute before the problem may be missing |
 | Go back to the version before, or use the other version | Files |
 | Look for a newer version | Files |
+| Forgot the PIN? | Everything but the PIN, after an hour |
 | Erase everything | Nothing |
 | What went wrong | It only shows, for a photo |
 
@@ -34,8 +35,10 @@ If the owner chose to be asked for a PIN, going back and erasing ask for it here
 exceptions. When the running version cannot be opened at all, it goes back without. When the data
 partition cannot be opened, the PIN cannot be read either, and erasing is offered without it.
 
-Someone who forgot the PIN can erase everything after an hour's countdown on this screen, which anyone
-can cancel. So the PIN stops programs and passers-by, not someone who has the device to themselves.
+"Forgot the PIN?" switches it off after an hour's countdown on this screen, which anyone can cancel.
+The files stay, and the home screen says at the next start that it was done. While there are
+children's profiles, it erases everything after that hour instead, so that no child gets rid of the
+limits quietly. So the PIN stops programs and passers-by, not someone who has the device to themselves.
 
 "Repair the storage" tries, in this order: the copies of the superblock (`btrfs rescue
 super-recover`), an older root (`rescue=usebackuproot`), and dropping the log of the last seconds

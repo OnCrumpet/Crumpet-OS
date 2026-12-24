@@ -49,11 +49,13 @@ public:
     Q_INVOKABLE void hush();
 
     Q_INVOKABLE static bool speaks(const QString &language);
+    /// For the voice: a sign that stands alone is called by its name, or nothing would be heard.
+    static QString marked(const QString &text);
     /// What the voice calls a language.
     static QString voice(const QString &language);
 Q_SIGNALS:
     void changed();
-    /// It came to the end, and has nothing more to say.
+    /// It came to the end or was silenced, and has nothing more to say.
     void said();
 
 private:
@@ -63,6 +65,8 @@ private:
     QSettings m_settings;
     bool m_on = false;
     QString m_language = QStringLiteral("en"), m_text, m_next;
+    /// The language that was last said to have no voice.
+    QString m_missing;
     QProcess m_voice;
     Natural m_natural;
     /// It stopped by itself, so it is left alone until the next start.

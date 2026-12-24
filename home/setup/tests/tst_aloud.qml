@@ -20,6 +20,7 @@ Item {
         function hush() { heard = [...heard, "hush"] }
     }
     Reader { id: reader; window: top.Window.window; language: "en" }
+    Keyboard { id: board }
     Lines { id: lines; width: 100; height: 100 }
     Offer { id: offer; languages: [{ id: "en", offer: "Three times." }, { id: "ja", offer: "Never." }, { id: "de", offer: "Dreimal." }]; onWanted: top.wanted++ }
     property int wanted: 0
@@ -60,6 +61,29 @@ Item {
             lines.step(1)
             compare(said(), "Calm|Switched off|Looking|for more")
         }
+        function test_aHeldKeyDoesNotSkipSongs() {
+            let skipped = 0
+            const song = { kind: "media", change: by => skipped += by }, loud = { kind: "slider", change: by => louder += by }
+            let louder = 0
+            for (const held of [false, true, true]) { lines.sideways(song, 1, held); lines.sideways(loud, 1, held) }
+            compare(louder, 3)
+            compare(skipped, 1)
+        }
+        function test_aPageThatCameByItselfIsDeaf() {
+            let ran = 0
+            lines.list = [{ label: "Don't ask", run: () => ran++ }]
+            lines.toFirst()
+            lines.forceActiveFocus()
+            lines.deaf = true
+            keyClick(Qt.Key_Return)
+            mouseClick(lines, 50, 10)
+            compare(ran, 0)
+            lines.deaf = false
+            keyClick(Qt.Key_Return)
+            compare(ran, 1)
+            mouseClick(lines, 50, 10)
+            compare(ran, 2)
+        }
         function test_itFollowsTheRemote() {
             aloud.heard = []
             line.forceActiveFocus()
@@ -73,6 +97,60 @@ Item {
             line.spoken = ["Volume", "55%"]
             wait(250)
             compare(aloud.heard.length, 2)
+        }
+        function test_whatWasTypedIsNotSaidAgain() {
+            for (const secret of [true, false]) {
+                board.ask({ title: "Word", secret: secret, done: () => {} })
+                aloud.heard = []
+                aloud.on = true
+                tryCompare(aloud, "heard", ["en: Word.\nq."])
+                keyClick(Qt.Key_Return)
+                tryVerify(() => aloud.heard.length === 2)
+                compare(aloud.heard[1], secret ? "en: 1 typed." : "en: q.")
+                keyClick(Qt.Key_Right)
+                tryVerify(() => aloud.heard.length === 3)
+                compare(aloud.heard[2], "en: w.")
+                // To see it is not to hear it.
+                keyClick(Qt.Key_Menu)
+                wait(250)
+                compare(aloud.heard.length, 3)
+                keyClick(Qt.Key_Return)
+                tryVerify(() => aloud.heard.length === 4)
+                compare(aloud.heard[3], secret ? "en: 2 typed." : "en: qw.")
+                aloud.on = false
+                board.hide()
+            }
+        }
+        function test_notesWaitForTheirTurn() {
+            line.forceActiveFocus()
+            line.spoken = ["Volume"]
+            aloud.heard = []
+            aloud.on = true
+            tryCompare(aloud, "heard", ["en: Sound.\nVolume."])
+            reader.tell(["Update", "10%"], 7)
+            reader.tell(["Update", "20%"], 7)
+            compare(aloud.heard.length, 1)
+            aloud.said()
+            compare(aloud.heard.length, 2)
+            compare(aloud.heard[1], "en: Update.\n10%." )
+            // A press cuts it off, and then it is said again.
+            line.spoken = ["Mute"]
+            tryVerify(() => aloud.heard.length === 3)
+            compare(aloud.heard[2], "en: Mute.")
+            aloud.said()
+            compare(aloud.heard[3], aloud.heard[1])
+            aloud.said()
+            // How far it is, is not news. That it is done is.
+            reader.tell(["Update", "30%"], 7)
+            compare(aloud.heard.length, 4)
+            reader.busy = true
+            reader.tell(["Updated", ""], 7)
+            compare(aloud.heard.length, 4)
+            reader.busy = false
+            compare(aloud.heard[4], "en: Updated.")
+            aloud.said()
+            compare(aloud.heard.length, 5)
+            aloud.on = false
         }
         function test_threeTimesBack() {
             top.wanted = 0
