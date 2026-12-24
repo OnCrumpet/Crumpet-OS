@@ -1,1 +1,3 @@
 enable qemu-guest-agent.service
+# An update that comes by itself would get in the way of a test.
+disable crumpet-os-quiet.timer

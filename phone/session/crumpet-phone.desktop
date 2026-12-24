@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Crumpet OS for phones
+Comment=The interface this person chose
+Exec=/usr/bin/crumpet-phone-session
+Type=Application
+DesktopNames=KDE

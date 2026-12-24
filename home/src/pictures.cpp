@@ -15,6 +15,8 @@ using namespace Qt::StringLiterals;
 
 static QMutex s_lock;
 static QHash<QString, QImage> s_windows;
+static QSize s_card(640, 360);
+static int s_corner = 28;
 
 static QIcon iconOf(const QString &name)
 {
@@ -64,6 +66,9 @@ public:
     {
         const QString name = id.section(u'/', 0, 0), colour = id.section(u'/', 1, 1);
         QFile file(m_folder + u"/signs/"_s + name + u".svg"_s);
+        // The phone has a few of its own, and the rest are the TV's.
+        if (!file.exists())
+            file.setFileName(m_folder + u"/../ui/signs/"_s + name + u".svg"_s);
         const QSize asked = wanted.isValid() && !wanted.isEmpty() ? wanted : QSize(48, 48);
         QImage picture(asked, QImage::Format_ARGB32_Premultiplied);
         picture.fill(Qt::transparent);
@@ -170,9 +175,15 @@ QString Pictures::colourOf(const QString &icon)
     return known[icon] = colour.name();
 }
 
+void Pictures::cardSize(const QSize &size, int corner)
+{
+    s_card = size;
+    s_corner = corner;
+}
+
 QImage Pictures::card(const QImage &window)
 {
-    QImage small(640, 360, QImage::Format_ARGB32_Premultiplied);
+    QImage small(s_card, QImage::Format_ARGB32_Premultiplied);
     small.fill(Qt::transparent);
     const QImage scaled = window.scaled(small.size(), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
     QBrush brush(scaled.convertToFormat(QImage::Format_RGB32));
@@ -181,7 +192,7 @@ QImage Pictures::card(const QImage &window)
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setPen(QPen(QColor(255, 255, 255, 40), 3));
     painter.setBrush(brush);
-    painter.drawRoundedRect(QRectF(small.rect()).adjusted(1, 1, -1, -1), 28, 28);
+    painter.drawRoundedRect(QRectF(small.rect()).adjusted(1, 1, -1, -1), s_corner, s_corner);
     return small;
 }
 

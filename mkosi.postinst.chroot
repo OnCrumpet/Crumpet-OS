@@ -33,8 +33,8 @@ ln -sfT $settings/xorg.conf.d /etc/X11/xorg.conf.d
 sed -nE 's/^#? *((ar|de|en|es|fr|hi|it|ja|ko|pt|ru|zh)_[A-Z]{2}(\.UTF-8)? UTF-8) *$/\1/p' \
   /usr/share/i18n/SUPPORTED > /etc/locale.gen
 [ "$(wc -l < /etc/locale.gen)" -gt 70 ]
-tar xzf $SRCDIR/apps/Crumpet-Browser-x64.tar.gz -C /usr/lib
-mv /usr/lib/Crumpet-Browser-x64 /usr/lib/crumpet-browser
+mkdir /usr/lib/crumpet-browser
+tar xzf $SRCDIR/apps/crumpet-browser.tar.gz -C /usr/lib/crumpet-browser --strip-components=1
 chown -R root:root /usr/lib/crumpet-browser
 chmod 4755 /usr/lib/crumpet-browser/chrome-sandbox
 ln -s ../lib/crumpet-browser/crumpet-browser /usr/bin/crumpet-browser
@@ -51,6 +51,13 @@ rm -f /usr/lib/systemd/import-pubring.*
 keys=($SRCDIR/keys/*.pgp)
 [[ " $PROFILES " != *" test "* ]] || keys=($SRCDIR/test-key/public.pgp)
 [ ! -f "${keys[0]}" ] || cat "${keys[@]}" > /usr/lib/systemd/import-pubring.pgp
+# Arch Linux ARM leaves its kernel where no start file is made from it, with the descriptions of
+# hundreds of boards.
+if [ -f /boot/Image ]; then
+  modules=(/usr/lib/modules/*)
+  mv /boot/Image "${modules[0]}/vmlinuz"
+  rm -rf /boot/*
+fi
 # mkosi made the list of what keys do before our own files were there.
 systemd-hwdb --usr --strict update
 systemctl preset-all
