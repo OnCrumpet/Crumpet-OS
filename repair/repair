@@ -201,8 +201,9 @@ fresh_home() {
       for path in .config/crumpet-{home,phone}; do
         [ -L "$path" ] || continue
         chosen=$([ ! -f "$path/chosen" ] || head -c 100 "$path/chosen")
+        [ -z "$chosen" ] || { mkdir -p "$path.new" && echo "$chosen" > "$path.new/chosen"; } || exit
         mkdir -p -m 700 "$2/.config" && mv -T "$path" "$2/$path" || exit
-        [ -z "$chosen" ] || { mkdir "$path" && echo "$chosen" > "$path/chosen"; } || exit
+        [ -z "$chosen" ] || mv -T "$path.new" "$path" || exit
       done
       # Which home screen it is and how the screen locks stay where they are, or this would be a way
       # out of both.

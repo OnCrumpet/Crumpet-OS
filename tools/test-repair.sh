@@ -30,7 +30,7 @@ S
 stub lib/updater <<< $'#!/bin/bash\nagain() { :; } # Is looked for.\n[ "$1" = status ] && cp "$WORK/status" "$WORK/run/status" || echo "updater $*" >> "$WORK/did"'
 stub lib/leaves-traces <<< $'#!/bin/bash\n[ -e "$WORK/traces" ]'
 stub lib/on-trial <<< $'#!/bin/bash\n[ -e "$WORK/trial" ]'
-stub lib/protect <<< $'#!/bin/bash\necho "protect $*" >> "$WORK/did"; [ "$1" = forget ] || read -r _; [ "$1" = forget ] || [ -e "$WORK/right" ] || { echo "That is not the PIN."; exit 1; }'
+stub lib/protect <<< $'#!/bin/bash\necho "protect $*" >> "$WORK/did"; [ "$1" = forget ] || { read -r pin; [ "$pin" = 2580 ]; } || { echo "That is not the PIN."; exit 1; }'
 stub bin/systemctl <<'S'
 #!/bin/bash
 echo "systemctl $*" >> "$WORK/did"
@@ -117,10 +117,10 @@ device; touch "$work/trial"; repair emergency; is "a version on trial goes back 
 guarded() { device; echo ask > "$work/data/protection/mode"; echo "${1:-}" > "$work/status"; }
 two='{"running":"1","previous":"0","went_back_from":null}'
 guarded "$two"; repair no-home back "pin 1111" cancel; is "going back asks for the PIN" "$(shown "Enter the owner PIN") $(did "updater rollback")" "2 0"
-guarded "$two"; touch "$work/right"; repair no-home back "pin 2580"; is "  and works with it" "$(did "updater rollback") $(restarts)" "1 1 0"; rm "$work/right"
+guarded "$two"; repair no-home back "pin 2580"; is "  and works with it" "$(did "updater rollback") $(restarts)" "1 1 0"
 guarded "$two"; touch "$work/initrd"; repair emergency back; is "  when this version cannot be opened it does not ask" "$(shown "Enter the owner PIN") $(did "updater rollback")" "0 1"
 guarded; repair no-home erase yes "pin 1111" cancel; is "erasing asks for the PIN" "$(shown "Enter the owner PIN") $(did crumpet-os-reset)" "2 0"
-guarded; touch "$work/right"; repair no-home erase yes "pin 2580"; is "  and works with it" "$(did crumpet-os-reset)" 1; rm "$work/right"
+guarded; repair no-home erase yes "pin 2580"; is "  and works with it" "$(did crumpet-os-reset)" 1
 guarded; repair no-home forgot yes cancel; is "a forgotten PIN stays when the hour is cancelled" "$(shown "wait 3600") $(did "protect forget")" "1 0"
 guarded; mkdir "$work/data/protection/needed-by"; echo x > "$work/data/protection/needed-by/family"
 repair no-home erase yes forgot yes cancel; is "  with children too" "$(shown "wait 3600") $(did "protect forget") $(did crumpet-os-reset)" "1 0 0"
@@ -147,6 +147,7 @@ sed "s,/usr/bin,$work/usr,g; s/-u crumpet/-u 1000/" "$top/mkosi.extra/usr/lib/cr
 theirs=(setpriv --reuid=1000 --regid=1000 --clear-groups "$work/usr/crumpet-home" -c 'while :; do /usr/bin/sleep 0.2; done')
 up() { # Whether it is, with what was just started
   local pid=$!; for _ in {1..100}; do [ "$(cat "/proc/$pid/comm")" = crumpet-home ] && break; /usr/bin/sleep 0.05; done
+  [ "$(cat "/proc/$pid/comm" 2>/dev/null)" = crumpet-home ] || { echo "never started"; return; }
   timeout "$1" bash "$work/lib/home-is-up" > /dev/null && echo up || echo not; kill "$pid"; wait "$pid" 2>/dev/null
 }
 unshare -m /bin/sh -c '/usr/bin/mount --bind "$0/usr/other" "$0/usr/crumpet-home" && exec "$@"' "$work" "${theirs[@]}" & is "a program that only has its name is not the home screen" "$(up 1)" not

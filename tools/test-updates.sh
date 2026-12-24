@@ -118,6 +118,8 @@ reaches() {
   bad "no update was caught at $1%: $now"
 }
 boot() { sh "cat /proc/sys/kernel/random/boot_id"; }
+# unplug [COMMAND]: pulls the plug from inside, after COMMAND. Nobody is left there to say that it worked.
+unplug() { timeout "${2:-10}" "$top/tools/vm.py" sh "${1:-:}; echo b > /proc/sysrq-trigger" 2>/dev/null; }
 restarted() { # BOOT TRIES: waits until the device runs, and not as BOOT any more.
   for _ in $(seq "$2"); do
     # What is asked while nothing runs is lost. Waiting for its answer would take longer than the start.
@@ -468,11 +470,11 @@ t_pin() { # What asks for a PIN when the person chose that, and what never does.
   person crumpet-os-update automatic look; is automatic look
   protect 1379 lock-screen choose ask; right 1379 lock-screen && ok "the lock screen has its own" || bad "the lock screen's PIN does not work"
   protect 2580 lock-screen check | grep -q "not the PIN" && ok "and takes no other" || bad "it took the other PIN"
+  # The clock cannot be set until what keeps the time has really stopped.
+  person timedatectl set-ntp false; for _ in $(seq 20); do [ "$(sh "timedatectl show -P NTP")" = no ] && break; sleep 1; done
   for _ in $(seq 6); do protect 0000 lock-screen check; done | grep -q "Try again in" && ok "guessing takes ever longer" || bad "guessing is free"
   local now _; now=$(sh "date '+%F %T'")
-  person timedatectl set-ntp false
-  # Refused until what keeps the time has really stopped.
-  for _ in $(seq 20); do person timedatectl set-time 2031-01-01; [ "$(sh "date +%Y")" = 2031 ] && break; sleep 1; done
+  person timedatectl set-time 2031-01-01
   [ "$(sh "date +%Y")" = 2031 ] && ok "the clock is years ahead" || bad "the clock could not be set"
   protect 0000 lock-screen check | grep -q "Try again in" && ok "the wait stays as it is" || bad "the wait changed"
   person "timedatectl set-time '$now'"; sleep 31
@@ -513,7 +515,7 @@ t_repair() { # What someone sees who has no second computer, and that a few keys
   }
   before=$(boot); sh "systemctl reboot"; restarted "$before" 60; counts 1
   before=$(boot); sh "systemctl reboot"; restarted "$before" 60 # A proper restart does not count.
-  for n in 1 2 3; do counts $n; before=$(boot); sh "echo b > /proc/sysrq-trigger"; [ $n = 3 ] || restarted "$before" 60; done
+  for n in 1 2 3; do counts $n; before=$(boot); unplug; [ $n = 3 ] || restarted "$before" 60; done
   repair_shows "after that"; vm key ret; since=$SECONDS; gone "with one press"
   [ $((SECONDS - since)) -lt 115 ] && ok "and not by itself" || bad "it took as long as without a press"
   [ "$(sh "for _ in \$(seq 50); do test -e /var/lib/crumpet-os/starts || break; sleep 1; done; test -e /var/lib/crumpet-os/starts || echo gone")" = gone ] && ok "it counts from the beginning" || bad "it still counts"
@@ -528,7 +530,7 @@ t_repair() { # What someone sees who has no second computer, and that a few keys
   # As if there were a version with changes, which is only right as long as this folder can be seen.
   sh "mkdir /var/lib/crumpet-os/tested; echo x > \$(bootctl -x)/EFI/Linux/crumpet-os_$v1.1.efi"
   # The first of its superblocks. There are copies.
-  sh "sync; dd if=/dev/zero of=/dev/disk/by-partlabel/crumpet-data bs=4K seek=16 count=1 oflag=direct; echo b > /proc/sysrq-trigger"
+  unplug "sync; dd if=/dev/zero of=/dev/disk/by-partlabel/crumpet-data bs=4K seek=16 count=1 oflag=direct"
   repair_shows "without the data"; chooses down; vm key down ret
   gone "after repairing it"
   [ "$(sh "cat /home/crumpet/file")" = kept ] && ok "files kept" || bad "files lost"
@@ -536,7 +538,7 @@ t_repair() { # What someone sees who has no second computer, and that a few keys
 
   say "  the system partition cannot be opened"
   publish "$v2"; installed "$v2"; restart; settled "$v2"
-  sh "dd if=/dev/zero of=/dev/disk/by-partlabel/crumpet-os_$v2 bs=1M count=8 oflag=direct; echo b > /proc/sysrq-trigger"
+  unplug "dd if=/dev/zero of=/dev/disk/by-partlabel/crumpet-os_$v2 bs=1M count=8 oflag=direct"
   repair_shows "without a system" # Nobody presses anything.
   start; settled "$v1"; is went_back_from "$v2"
   [ "$(sh "cat /home/crumpet/file")" = kept ] && ok "files kept" || bad "files lost"
@@ -562,7 +564,7 @@ t_repair() { # What someone sees who has no second computer, and that a few keys
 
   say "  erasing from there"
   protect 2580 choose ask; chosen '"ask"' "a PIN is asked"
-  sh "echo 3 > /var/lib/crumpet-os/starts; sync; echo b > /proc/sysrq-trigger"
+  unplug "echo 3 > /var/lib/crumpet-os/starts; sync"
   # From the first digit it is three down and two to the right to OK.
   local confirm="down down down right right"
   repair_shows "again"; chooses down down down down down down down down down up up up; chooses down
@@ -572,7 +574,7 @@ t_repair() { # What someone sees who has no second computer, and that a few keys
   [ "$(sh "test -e /home/crumpet/file || echo gone")" = gone ] && ok "the files are gone" || bad "the files are still there"
 
   say "  erasing when the data is lost anyway"
-  settled "$v1"; sh "sync; blkdiscard -fz -l 256M /dev/disk/by-partlabel/crumpet-data; echo b > /proc/sysrq-trigger"
+  settled "$v1"; unplug "sync; blkdiscard -fz -l 256M /dev/disk/by-partlabel/crumpet-data"
   repair_shows "without any data"; chooses down down down down down down down down down up up up; vm key down ret
   gone "after erasing that"; settled "$v1"
   sh "touch /home/crumpet/new && ls /home/crumpet/new" | grep -q new && ok "a new home folder" || bad "no home folder"

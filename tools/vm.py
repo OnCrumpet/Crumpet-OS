@@ -93,14 +93,15 @@ def start(size):
 
 def someone_inside():
     """What is asked before the machine has started is lost, so this asks until there is an answer."""
-    for _ in range(12):
+    for patience in (3, 3, 3, 5, 10, 15):
         mine = int.from_bytes(os.urandom(4), "big")
         f = connect("qga.sock")
-        f.patience(3)
+        f.patience(patience)
         try:
-            answer = ask(f, "guest-sync", {"id": mine})
-            while answer != mine:  # It is for somebody who gave up waiting.
-                answer = json.loads(f.readline()).get("return")
+            f.write(json.dumps({"execute": "guest-sync", "arguments": {"id": mine}}) + "\n")
+            f.flush()
+            while json.loads(f.readline()).get("return") != mine:
+                pass  # It is for somebody who gave up waiting.
             f.patience(35)
             return f
         except (TimeoutError, ValueError):
