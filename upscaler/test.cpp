@@ -36,6 +36,17 @@ int main()
     }
     {
         Pace p;
+        play(p, 16.7, 120);
+        check("the gap of 60 a second", p.gap() > 16 && p.gap() < 18);
+        play(p, 40, 50);
+        check("a video that a filter slows down keeps its own pace", p.gap() < 18);
+        play(p, 1000. / 23.976, 300);
+        check("a film after something faster gets the time of a film", p.gap() > 41);
+        play(p, 120, 100);
+        check("nothing is slower than a film", p.gap() < 42);
+    }
+    {
+        Pace p;
         play(p, 16.7, 200, 0.05);
         check("a small thing that moves is not a video", !p.playing());
         play(p, 1000, 20);
@@ -49,21 +60,30 @@ int main()
             }
         };
         check("the best is tried first", c.pick(41.7) == "best");
-        run("best", 200, 4);
+        run("best", 200, 2);
         run("best", 20, 12);
         check("the slow start does not count", c.pick(41.7) == "best");
         check("60 a second needs a lighter one", c.pick(16.7) == "light");
-        run("light", 11, 16);
+        run("light", 11, 7);
         check("and then the lightest", c.pick(16.7) == "plain");
         run("plain", 12, 16);
         check("or none", c.pick(16.7).empty());
         check("a film still gets the best", c.pick(41.7) == "best");
-        run("best", 30, 16);
+        run("best", 30, 14);
         check("it steps down when the chip gets slower", c.pick(41.7) == "light");
         c.anotherVideo(now + 1000);
         check("and does not try again at once", c.pick(41.7) == "light");
         c.anotherVideo(now + 11 * 60 * 1000);
         check("but does later", c.pick(41.7) == "best");
+    }
+    {
+        Choice c({"best", "light"});
+        for (int i = 0; i < 4; ++i) { // Two pictures at a time, and then it looks as if the video stopped.
+            c.anotherVideo(now);
+            c.took("best", 300, now);
+            c.took("best", 300, now);
+        }
+        check("a very slow filter is found out", c.pick(41.7) == "light");
     }
     return failed != 0;
 }

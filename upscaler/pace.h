@@ -27,6 +27,14 @@ public:
             m_times.pop_front();
         }
         const auto count = m_times.size();
+        if (const double took = double(now - m_times.front()); took > 800) {
+            if (now - m_fastSince > 5000) {
+                m_fastBefore = now - m_fastSince > 10000 ? Slowest : m_fast;
+                m_fast = Slowest;
+                m_fastSince = now;
+            }
+            m_fast = std::min(m_fast, took / (count - 1));
+        }
         if (count >= 18) { // A film has 24 a second.
             m_playing = true;
         }
@@ -40,11 +48,15 @@ public:
     }
     bool playing() const { return m_playing; }
     int count() const { return int(m_times.size()); }
-    // From one picture to the next.
-    double gap() const { return m_times.size() < 8 ? 1000. / 24 : double(m_times.back() - m_times.front()) / (m_times.size() - 1); }
+    // From one picture to the next, at the fastest of the last seconds. A filter that is too slow
+    // holds up the video as well, and would look fast enough for the pace it caused itself.
+    double gap() const { return std::min(m_fast, m_fastBefore); }
     void forget() { *this = Pace(); }
 
 private:
+    static constexpr double Slowest = 1000. / 23.976; // No film has fewer.
+    double m_fast = Slowest, m_fastBefore = Slowest;
+    int64_t m_fastSince = 0;
     std::deque<int64_t> m_times;
     std::optional<int64_t> m_slowSince;
     bool m_playing = false;
@@ -75,7 +87,7 @@ public:
     {
         if (filter != m_measuring) {
             m_measuring = filter;
-            m_skip = 4;
+            m_skip = 2;
             m_times.clear();
         }
         if (m_skip > 0) {
@@ -83,19 +95,22 @@ public:
             return;
         }
         m_times.push_back(ms);
-        if (m_times.size() < 12) {
+        // The first answer has to come soon: until then a filter that is too slow makes the video stutter.
+        const size_t enough = m_cost.contains(filter) ? 12 : 5;
+        if (m_times.size() < enough) {
             return;
         }
-        std::ranges::nth_element(m_times, m_times.begin() + 6);
-        m_cost[filter] = {m_times[6], now};
+        const auto middle = m_times.begin() + enough / 2;
+        std::ranges::nth_element(m_times, middle);
+        m_cost[filter] = {*middle, now};
         m_times.clear();
     }
     // Another video may find the chip less busy. Only between videos: trying a filter that is
-    // too slow makes the picture stutter.
+    // too slow makes the picture stutter. What was measured so far stays: a very slow filter can
+    // make a video look like it stopped, again and again.
     void anotherVideo(int64_t now)
     {
         std::erase_if(m_cost, [now](const auto &c) { return now - c.second.at > 10 * 60 * 1000; });
-        m_measuring.clear();
     }
     std::optional<double> cost(const std::string &filter) const
     {

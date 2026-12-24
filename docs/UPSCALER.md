@@ -33,6 +33,8 @@ or real 4K. That stays as it is.
 The effect measures on the chip how long each picture takes. A filter may use 60% of the time from
 one picture of the video to the next, as the chip also draws the browser and the desktop. If it
 takes longer, the next one gets its turn, and after the last the video plays as it always did.
+It has its first answer after some seven pictures, so on a slow chip a video can stutter for a
+few seconds when it starts.
 
 | Filter | What it is |
 |---|---|
@@ -67,7 +69,7 @@ settings page tells KWin when something changed. After changing the file by hand
 - `make-filters.py` turns the networks into steps for the graphics chip. `fetch-apps.sh` gets
   the networks and checks their sums.
 - `pace.h` decides when and with which filter. `test.cpp` tests that, at every build.
-- `tools/check-inside.sh` plays a made-up video in the finished image and looks if it is noticed.
+- `tools/checks/all/upscaler.sh` plays a made-up video in the finished image and looks if it is noticed.
 
 ## Known gaps
 
