@@ -106,5 +106,8 @@
  "Other letters": "Otras letras",
  "More": "Más",
  "Hold OK on a letter for others like it.": "Mantén OK en una letra para ver otras parecidas.",
- "Type a name the way it sounds, then choose its signs in the row at the top.": "Escribe el nombre como suena y elige sus caracteres en la fila de arriba."
+ "Type a name the way it sounds, then choose its signs in the row at the top.": "Escribe el nombre como suena y elige sus caracteres en la fila de arriba.",
+ "Left and right go to the next letter.": "Izquierda y derecha saltan a la letra siguiente.",
+ "What it sends by itself": "Lo que envía por sí solo",
+ "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "Pregunta si hay actualizaciones, qué hora es y si internet funciona. No envía ningún nombre ni nada sobre lo que haces. Los servidores ven tu dirección de internet, como cualquier sitio web."
 }

@@ -106,5 +106,8 @@
  "Other letters": "Другие буквы",
  "More": "Ещё",
  "Hold OK on a letter for others like it.": "Удерживайте OK на букве, чтобы увидеть похожие.",
- "Type a name the way it sounds, then choose its signs in the row at the top.": "Введите имя так, как оно звучит, затем выберите иероглифы в верхнем ряду."
+ "Type a name the way it sounds, then choose its signs in the row at the top.": "Введите имя так, как оно звучит, затем выберите иероглифы в верхнем ряду.",
+ "Left and right go to the next letter.": "Влево и вправо — к следующей букве.",
+ "What it sends by itself": "Что устройство отправляет само",
+ "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "Оно спрашивает об обновлениях, о времени и о том, работает ли интернет. Оно не отправляет ни имени, ни сведений о том, что вы делаете. Серверы видят ваш интернет-адрес, как и любой сайт."
 }

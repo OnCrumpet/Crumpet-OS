@@ -37,6 +37,33 @@ Item {
             keyClick(Qt.Key_Return)
             compare(top.ran, 1)
         }
+        function test_leftAndRightGoFromLetterToLetter() {
+            const names = ["Albania", "Austria", "Belgium", "Canada", "Chile", "Cuba"]
+            lines.list = lines.lettered(names.map(name => ({ label: name, letter: name[0], run: () => top.ran++ })))
+            compare(lines.list.filter(line => line.kind === "head").map(line => line.label), ["A", "B", "C"])
+            lines.toFirst(); lines.forceActiveFocus()
+            const at = () => lines.list[lines.currentIndex].label
+            keyClick(Qt.Key_Down)
+            keyClick(Qt.Key_Right)
+            compare(at(), "Belgium")
+            keyClick(Qt.Key_Right)
+            compare(at(), "Canada")
+            keyClick(Qt.Key_Right)
+            compare(at(), "Canada")
+            keyClick(Qt.Key_Down)
+            keyClick(Qt.Key_Left)
+            compare(at(), "Canada")
+            keyClick(Qt.Key_Left)
+            compare(at(), "Belgium")
+            verify(lines.leapToLetter("a"))
+            compare(at(), "Albania")
+            verify(!lines.leapToLetter("x"))
+            // The same line when the list is made anew.
+            lines.leapToLetter("c")
+            lines.list = lines.list.slice()
+            compare(at(), "Canada")
+            compare(top.ran, 0)
+        }
         function test_aLineWithNewWordsKeepsThePlaceToo() {
             const last = { label: "Off" }
             lines.list = [{ label: "Sleep" }, { label: "Restart" }, last]

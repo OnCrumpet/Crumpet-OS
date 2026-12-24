@@ -4,7 +4,8 @@
 // (value: 0 to 100, changed with left and right by change(+-1)), "media" (what plays: value, before
 // and after say what it can do), "says" (only tells something), "head" (a heading). tint: the sign
 // keeps this colour. With `heard`, a line that only tells something lights up. One without run() can
-// be stood on: it keeps the place of one that comes back.
+// be stood on: it keeps the place of one that comes back. With `letter`, left and right go from one
+// letter to the next, see lettered().
 import QtQuick
 
 ListView {
@@ -69,6 +70,35 @@ ListView {
         }
         return false
     }
+    /// A long list with a title over each letter.
+    function lettered(lines) {
+        const all = []
+        let last = ""
+        for (const line of lines) {
+            if (line.letter && line.letter !== last) all.push({ kind: "head", label: last = line.letter })
+            all.push(line)
+        }
+        return all
+    }
+    /// To the first line under the next letter, or under this one and then the one before it.
+    function leap(by) {
+        const first = i => i >= 0 && i < list.length && stops(list[i]) && (!list[i - 1] || list[i - 1].letter !== list[i].letter)
+        for (let i = currentIndex + by; i >= 0 && i < list.length; i += by)
+            if (first(i)) return leapTo(i)
+    }
+    /// What is typed on a real keyboard: "g" for Germany.
+    function leapToLetter(typed) {
+        const at = list.findIndex(line => line.letter && line.letter.toLowerCase() === typed.toLowerCase() && stops(line))
+        if (at >= 0) leapTo(at)
+        return at >= 0
+    }
+    function leapTo(at) {
+        currentIndex = stay = at
+        stayLabel = list[at].label
+        // With its letter over it.
+        positionViewAtIndex(Math.max(0, at - 1), ListView.Beginning)
+        Look.click("move")
+    }
     /// Held, it would go through a whole list of songs.
     function changeLine(line, by, held) { if (line.kind !== "media" || !held) line.change(by) }
     // The list is made anew whenever something in it changes. The remote stays on the same line,
@@ -103,6 +133,9 @@ ListView {
         if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) event.accepted = step(event.key === Qt.Key_Down ? 1 : -1)
         else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && line && (line.kind === "slider" || line.kind === "media")) {
             changeLine(line, event.key === Qt.Key_Right ? 1 : -1, event.isAutoRepeat)
+            event.accepted = true
+        } else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && line && line.letter) {
+            leap(event.key === Qt.Key_Right ? 1 : -1)
             event.accepted = true
         } else if (press.isOk(event.key) && line && stops(line)) {
             event.accepted = true

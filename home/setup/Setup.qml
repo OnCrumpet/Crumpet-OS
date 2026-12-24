@@ -77,14 +77,19 @@ Window {
         const chosen = ({ language: setup.language, country: setup.country, zone: setup.zone, keyboard: setup.keyboard })[page]
         let at = chosen ? lines.list.findIndex(line => line.id === chosen) : -1
         if (at < 0) at = lines.list.findIndex(line => line.likely)
-        if (at > 0) { lines.currentIndex = lines.stay = at; laidOut.restart() }
+        if (at > 0) lines.currentIndex = lines.stay = at
+        laidOut.restart()
         lines.forceActiveFocus()
     }
     function back() {
         if (answering) return
         if (question) question.no()
         else if (all) { all = false; start() }
-        else if (page !== "language") go(-1)
+        else if (page !== "language") {
+            // Someone who cannot see may have pressed something first.
+            if (pages.indexOf(page) === 1 && !aloud.on) offer.back()
+            go(-1)
+        }
         else offer.back()
     }
 
@@ -99,12 +104,14 @@ Window {
             network: qsTr("Connect to the internet"), ready: qsTr("All set"), leaving: qsTr("One moment"),
             lock: qsTr("Lock the screen with a PIN?"), protection: qsTr("Protect this device with a PIN?") })[page]
     }
+    /// A finger goes through a long list fast enough.
+    readonly property string leaps: all && setup.edition !== "phone" ? "\n\n" + qsTr("Left and right go to the next letter.") : ""
     readonly property string about: question ? question.about : ({
         looks: qsTr("Choose a larger size if not. This page changes at once."),
         devices: qsTr("Earbuds, a controller, a remote or a keyboard. You can also skip this."),
         language: remote.helping ? setup.languages[remote.turn % setup.languages.length].help : "",
-        leaving: "", country: qsTr("This decides how dates, times and prices look."), zone: qsTr("Choose a city with the same time as yours."),
-        keyboard: typed ? qsTr("Try it: %1").arg(typed) : qsTr("If you have none, take the first one."),
+        leaving: "", country: qsTr("This decides how dates, times and prices look.") + leaps, zone: qsTr("Choose a city with the same time as yours."),
+        keyboard: typed ? qsTr("Try it: %1").arg(typed) : qsTr("If you have none, take the first one.") + leaps,
         network: "", lock: "", protection: qsTr("It is for changes to the system itself. Apps and updates never need it."),
         ready: (device.ownHome ? qsTr("Try these buttons now, or press OK to start.") + "\n\n" : "") + qsTr("You can change all of this later in the settings.") })[page]
 
@@ -115,15 +122,15 @@ Window {
         if (page === "devices") return deviceLines()
         if (page === "language") return setup.languages.map(one => ({ id: one.id, label: one.name, run: () => { setup.setLanguage(one.id); window.go(1) } }))
         if (page === "country") {
-            const list = setup.countries(all).map(one => ({ id: one.id, label: one.name, run: () => { setup.setCountry(one.id); window.go(1) } }))
+            const list = setup.countries(all).map(one => ({ id: one.id, letter: one.letter || "", label: one.name, run: () => { setup.setCountry(one.id); window.go(1) } }))
             if (!all) list.push({ label: qsTr("Another country"), kind: "go", run: () => { all = true; window.turn() } })
-            return list
+            return all ? lines.lettered(list) : list
         }
         if (page === "zone") return setup.zones().map(one => ({ id: one.id, likely: one.likely === true, label: one.name, about: (one.others || []).join(", "), says: one.time, run: () => { setup.setZone(one.id); window.go(1) } }))
         if (page === "keyboard") {
-            const list = setup.keyboards(all).map(one => ({ id: one.id, label: one.name, run: () => { setup.setKeyboard(one.id); window.go(1) } }))
+            const list = setup.keyboards(all).map(one => ({ id: one.id, letter: one.letter || "", label: one.name, run: () => { setup.setKeyboard(one.id); window.go(1) } }))
             if (!all) list.push({ label: qsTr("Another keyboard"), kind: "go", run: () => { all = true; window.turn() } })
-            return list
+            return all ? lines.lettered(list) : list
         }
         if (page === "network") return networkLines()
         if (page === "lock") return [
@@ -139,7 +146,8 @@ Window {
               about: practice.pressed ? qsTr("That works") : qsTr("It brings you back to the home screen from everywhere.") + (things.tvRemote ? "\n" + qsTr("On the TV’s own remote, hold Back instead.") : "") },
             { kind: "says", sign: practice.held ? "check" : "settings", label: qsTr("Hold Home"), heard: practice.held,
               about: practice.held ? qsTr("That works") : qsTr("For sound, networks and turning off, also while something plays.") },
-            { kind: "says", sign: "info", label: qsTr("Hold OK on an app"), about: qsTr("For more that you can do with it.") })
+            { kind: "says", sign: "info", label: qsTr("Hold OK on an app"), about: qsTr("For more that you can do with it.") },
+            { kind: "says", sign: "globe", label: qsTr("What it sends by itself"), about: qsTr("It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.") })
     }
     /// The first line goes on, so whoever reads well presses OK once.
     function lookLines() {
@@ -246,7 +254,11 @@ Window {
     // The second of two quick presses would answer a page that nobody has seen. Some pages also take
     // a moment to come, and what is pressed in it arrives when they are there.
     Timer { id: turned; interval: window.unread }
-    Timer { id: laidOut; interval: 50; onTriggered: lines.positionViewAtIndex(lines.currentIndex, ListView.Contain) }
+    Timer { id: laidOut; interval: 50; onTriggered: {
+        // With the title over the first one.
+        if (lines.list.findIndex(lines.stops) === lines.currentIndex) lines.positionViewAtBeginning()
+        else lines.positionViewAtIndex(lines.currentIndex, ListView.Contain)
+    } }
     Practice {
         id: practice
         on: window.page === "ready" && device.ownHome
@@ -291,10 +303,12 @@ Window {
 
         Column {
             id: words
+            objectName: "words"
             spacing: 20 * Look.u
             anchors { left: parent.left; top: parent.top; margins: window.upright ? 48 * Look.u : window.edge }
             // Large letters must not take the place of the list.
-            anchors.topMargin: window.upright ? 96 * Look.u : Math.min(300 * Look.u, parent.height * 0.28)
+            // Nor may many of them reach the button below.
+            anchors.topMargin: window.upright ? 96 * Look.u : Math.max(window.edge, Math.min(300 * Look.u, parent.height * 0.28, backButton.y - 32 * Look.u - height))
             width: window.upright ? parent.width - 96 * Look.u : Math.min(660 * Look.u, parent.width * 0.36)
             Row {
                 visible: window.page !== "leaving"
@@ -319,6 +333,7 @@ Window {
         // Only needed by touch and mouse. A remote and a keyboard have a key for it.
         Rectangle {
             id: backButton
+            objectName: "back"
             visible: window.page !== "language" && window.page !== "leaving"
             anchors { left: parent.left; leftMargin: words.anchors.leftMargin; bottom: parent.bottom; bottomMargin: 48 * Look.u }
             width: backWords.width + 100 * Look.u; height: 84 * Look.u; radius: height / 2
@@ -347,6 +362,7 @@ Window {
             Keys.forwardTo: [ears]
             // Letters are for trying the keyboard. What the list has no use for comes here.
             Keys.onReleased: event => {
+                if (window.page === "country" && window.all && event.text > " " && lines.leapToLetter(event.text)) event.accepted = true
                 if (window.page === "keyboard" && event.text > " " && !press_.isOk(event.key) && !press_.isBack(event.key)) window.typed = (window.typed + event.text).slice(-24)
             }
             Press { id: press_ }
@@ -356,12 +372,10 @@ Window {
     Item {
         id: ears
         Keys.onPressed: event => {
-            const silenced = offer.pressed(event.key)
             remote.touched = true
-            if (silenced && press_.isBack(event.key) && !event.isAutoRepeat) offer.back()
-            event.accepted = silenced || practice.keyDown(event)
+            event.accepted = practice.keyDown(event)
         }
-        Keys.onReleased: event => event.accepted = offer.released(event.key) || practice.keyUp(event)
+        Keys.onReleased: event => event.accepted = practice.keyUp(event)
     }
     // A mouse or a finger is someone there as well.
     HoverHandler {

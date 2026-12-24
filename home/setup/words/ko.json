@@ -106,5 +106,8 @@
  "Other letters": "다른 글자",
  "More": "더 보기",
  "Hold OK on a letter for others like it.": "글자에서 OK를 길게 누르면 비슷한 글자가 나옵니다.",
- "Type a name the way it sounds, then choose its signs in the row at the top.": "이름을 소리 나는 대로 입력한 뒤 맨 윗줄에서 한자를 고르세요."
+ "Type a name the way it sounds, then choose its signs in the row at the top.": "이름을 소리 나는 대로 입력한 뒤 맨 윗줄에서 한자를 고르세요.",
+ "Left and right go to the next letter.": "왼쪽과 오른쪽으로 다음 글자로 이동합니다.",
+ "What it sends by itself": "기기가 스스로 보내는 것",
+ "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "업데이트와 시간, 인터넷이 되는지를 확인합니다. 이름이나 사용 내용은 보내지 않습니다. 모든 웹사이트와 마찬가지로 서버는 인터넷 주소를 볼 수 있습니다."
 }
