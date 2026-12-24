@@ -22,13 +22,10 @@
  "Larger": "较大",
  "Very large": "很大",
  "Without one, whoever has this phone can open it with a swipe.": "如果不设 PIN 码，任何拿到此手机的人都可以滑动打开它。",
- "Your PIN, to turn it off": "输入 PIN 码以将其关闭",
  "Change the PIN": "更改 PIN 码",
- "Your PIN as it is now": "当前的 PIN 码",
  "Choose a PIN": "设置 PIN 码",
  "At least 4 digits. If you forget it, only erasing the phone helps.": "至少 4 位数字。如果忘记，只能抹掉手机。",
  "The same PIN again": "再次输入相同的 PIN 码",
- "Those were not the same.": "两次输入不一致。",
  "Go back to Plasma Mobile": "返回 Plasma Mobile",
  "KDE's interface for phones. You can return from there.": "KDE 的手机界面。您可以从那里再切换回来。",
  "Go back to Plasma Mobile?": "返回 Plasma Mobile？",
@@ -64,5 +61,8 @@
  "Power button": "电源按钮",
  "Power button, held": "长按电源按钮",
  "The switch to Plasma Mobile is not installed.": "未安装切换到 Plasma Mobile 的工具。",
- "That did not work.": "操作未成功。"
+ "That did not work.": "操作未成功。",
+ "At least 4 digits, and not those of the lock screen. If you forget it, the phone may have to be erased.": "至少 4 位数字，不要与锁屏的相同。如果忘记，可能需要清除手机。",
+ "Also before everything is erased. This is not the PIN of the lock screen.": "清除所有内容之前也会要求。这不是锁屏的 PIN 码。",
+ "Without one, whoever has this phone open can change or erase the system, and so can a program.": "如果不设 PIN 码，任何拿到这部已解锁手机的人都可以更改或清除系统，程序也可以。"
 }

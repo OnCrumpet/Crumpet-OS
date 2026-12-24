@@ -13,6 +13,7 @@
 #include "notices.h"
 #include "ownfiles.h"
 #include "pads.h"
+#include "pin.h"
 #include "pictures.h"
 #include "playing.h"
 #include "sound.h"
@@ -97,6 +98,7 @@ int main(int argc, char **argv)
     QObject::connect(&place, &Setup::changed, &aloud, speak);
     speak();
     Family family;
+    Pin systemPin(Pin::System);
     // Held here and not in the interface, which people may have changed.
     const auto hold = [&] {
         const QVariantMap child = family.child().toMap();
@@ -130,6 +132,7 @@ int main(int argc, char **argv)
         Pictures::provideTo(engine, files);
         auto *context = engine->rootContext();
         context->setContextProperty(u"agent"_s, &agent);
+        context->setContextProperty(u"systemPin"_s, &systemPin);
         context->setContextProperty(u"place"_s, &place);
         QObject::connect(&place, &Setup::spoken, engine, &QQmlEngine::retranslate);
         context->setContextProperty(u"apps"_s, &apps);

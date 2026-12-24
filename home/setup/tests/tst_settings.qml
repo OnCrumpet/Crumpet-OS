@@ -12,6 +12,7 @@ Item {
     QtObject { id: network; property string kind: "cable"; property string name; property string address; property bool hasWifi: false; property bool wifiOn: false; function look() {} signal couldNotJoin(string name, string why, bool wrongPassword) }
     QtObject { id: bluetooth; property bool able: false; property var devices: []; function look(on) {} signal asks(string kind, string name, string code); signal couldNotConnect(string name, string why) }
     QtObject { id: family; property bool works: false; property bool canPin: false; property var children: [] }
+    QtObject { id: systemPin; property bool can: true; property bool on: false; function look() {} }
     QtObject { id: place; property bool rightToLeft: false; property string language; property string country; property string keyboard }
     QtObject { id: aloud; property bool on: false; property bool able: false }
     QtObject { id: windows; property bool atHome: true }

@@ -110,7 +110,9 @@ Window {
         typing: keyboard.visible
         onTell: (title, text) => notes.say({ icon: "dialog-warning", title: title, text: text })
         onBack: window.showHome()
-        onWantsPin: then => window.newPin("", "", then)
+        onWantsPin: then => window.newPin(then)
+        onChangesPin: { pinTalk.then = null; pinTalk.change() }
+        onEndsPin: { pinTalk.then = null; pinTalk.takeAway() }
         onAsk: what => { sheet.from = settings; sheet.ask(what) }
         onType: what => { keyboard.from = settings; keyboard.ask(what) }
         onTakeBack: topic => {
@@ -218,18 +220,29 @@ Window {
         }) })
     }
     function lock() { family.ask({ do: "lock" }) }
-    /// The system's first PIN, typed twice.
-    function newPin(first, trouble, then) {
-        if (pinPage.open && !asking) pinPage.leave()
-        asking = true
-        const over = () => { asking = false; pinPage.done() }
-        pinPage.ask({ title: first ? qsTr("The same PIN again") : qsTr("Choose a PIN"), text: first ? "" : qsTr("At least 4 digits that the children do not know."), trouble: trouble, leaves: () => asking = false,
-            does: pin => {
-                if (!first) newPin(pin, "", then)
-                else if (pin !== first) newPin("", qsTr("Those two were not the same."), then)
-                else family.choosePin(pin, why => { if (!asking) return; if (why) newPin("", why, then); else { over(); then() } })
-            } })
+    /// The system's PIN. `then` is run once there is one.
+    PinTalk {
+        id: pinTalk
+        property var then: null
+        readonly property bool kids: family.children.length > 0 || !!then
+        pin: systemPin; page: pinPage
+        choose: qsTr("Choose a PIN for the system")
+        about: kids ? qsTr("At least 4 digits that the children do not know. If you forget it, the device may have to be erased.")
+            : qsTr("At least 4 digits. If you forget it, the repair screen can switch it off, which takes an hour.")
+        now: qsTr("The PIN of the system as it is now")
+        off: qsTr("The PIN of the system, to turn it off")
+        onBusyChanged: window.asking = busy
+        onLeft: then = null
+        onKept: {
+            const next = then
+            then = null
+            device.readSystem()
+            // Whether there is a PIN now is only known from the service.
+            if (family.works) family.ask({ do: "status" }, why => { if (why) window.say(why); else if (next) next() })
+        }
+        onFailed: why => window.say(why)
     }
+    function newPin(then) { pinTalk.then = then || null; pinTalk.set() }
     function giveTime() {
         const child = family.child
         if (!child) return
@@ -258,6 +271,7 @@ Window {
         sheet.from = home
         sheet.ask({ title: news.title, text: news.text, choices: [
             { label: qsTr("All right"), sign: "check", run: () => device.seenNews(news.id) },
+            ...(news.kind === "pin_off" && systemPin.can ? [{ label: qsTr("Choose a new PIN"), sign: "lock", run: () => window.newPin(null) }] : []),
             ...(free && news.kind === "held_back" && device.knowsWhich ? [{ label: added.length > 1 ? qsTr("Remove them and update") : qsTr("Remove it and update"), sign: "update",
                 about: added.join(", "), run: () => { device.updateWithout(added); window.showSettings("system") } }] : []),
             ...(free && news.kind === "held_back" ? [{ label: qsTr("Go back to the tested system"), sign: "restart",

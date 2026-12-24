@@ -22,13 +22,10 @@
  "Larger": "Più grande",
  "Very large": "Molto grande",
  "Without one, whoever has this phone can open it with a swipe.": "Senza PIN, chiunque abbia questo telefono può aprirlo con uno scorrimento.",
- "Your PIN, to turn it off": "Il tuo PIN, per disattivarlo",
  "Change the PIN": "Cambia il PIN",
- "Your PIN as it is now": "Il tuo PIN attuale",
  "Choose a PIN": "Scegli un PIN",
  "At least 4 digits. If you forget it, only erasing the phone helps.": "Almeno 4 cifre. Se lo dimentichi, resta solo cancellare il telefono.",
  "The same PIN again": "Di nuovo lo stesso PIN",
- "Those were not the same.": "I due PIN non erano uguali.",
  "Go back to Plasma Mobile": "Torna a Plasma Mobile",
  "KDE's interface for phones. You can return from there.": "L’interfaccia di KDE per i telefoni. Da lì puoi tornare qui.",
  "Go back to Plasma Mobile?": "Tornare a Plasma Mobile?",
@@ -64,5 +61,8 @@
  "Power button": "Pulsante di accensione",
  "Power button, held": "Pulsante di accensione, tenuto premuto",
  "The switch to Plasma Mobile is not installed.": "Lo strumento per passare a Plasma Mobile non è installato.",
- "That did not work.": "Non ha funzionato."
+ "That did not work.": "Non ha funzionato.",
+ "At least 4 digits, and not those of the lock screen. If you forget it, the phone may have to be erased.": "Almeno 4 cifre, diverse da quelle della schermata di blocco. Se lo dimentichi, potrebbe essere necessario cancellare il telefono.",
+ "Also before everything is erased. This is not the PIN of the lock screen.": "Anche prima di cancellare tutto. Non è il PIN della schermata di blocco.",
+ "Without one, whoever has this phone open can change or erase the system, and so can a program.": "Senza PIN, chiunque abbia questo telefono aperto può modificare o cancellare il sistema, e può farlo anche un programma."
 }

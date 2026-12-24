@@ -100,6 +100,7 @@ Window {
         const free = device.update !== "installing" && device.update !== "busy"
         sheet.ask({ title: news.title, text: news.text || "", choices: [
             { label: qsTr("All right"), sign: "check", run: () => device.seenNews(news.id) },
+            ...(news.kind === "pin_off" && systemPin.can ? [{ label: qsTr("Choose a new PIN"), sign: "lock", run: () => page.systemTalk.set() }] : []),
             ...(free && news.kind === "held_back" && device.knowsWhich ? [{ label: added.length > 1 ? qsTr("Remove them and update") : qsTr("Remove it and update"), sign: "update",
                 about: added.join(", "), run: () => { device.updateWithout(added); page.show("system") } }] : []),
             ...(free && news.kind === "held_back" ? [{ label: qsTr("Go back to the tested system"), sign: "restart",
@@ -137,10 +138,12 @@ Window {
     Connections {
         target: agent
         function onAsked(title, text, trouble) {
+            // One question at a time. This one was not asked by who is typing.
+            if (page.typing) { Qt.callLater(agent.cancel); onRefused(qsTr("Refused: something else needed the PIN at the same time.")); return }
             pinPad.ask({ title: title, text: text, trouble: trouble, does: pin => agent.answer(pin), leaves: () => agent.cancel() })
         }
         function onRefused(why) { if (pinPad.visible && !pinPad.checking && !pinPad.late) pinPad.trouble = why; else window.say(qsTr("That did not work"), why) }
-        function onEnded() { pinPad.over() }
+        function onEnded() { if (!page.typing) pinPad.over() }
         function onCouldNot(message) { window.say(qsTr("That needs a password, which this phone does not have"), message) }
     }
     Connections { target: lights; function onCouldNot(why) { window.say(qsTr("That light could not be changed"), why) } }
