@@ -43,6 +43,7 @@ Window {
         id: page
         anchors.fill: parent
         onAsk: what => sheet.ask(what)
+        pad: pinPad
         onTell: (title, text) => window.say(title, text)
     }
     Ask { id: sheet; anchors.fill: parent }
@@ -63,6 +64,7 @@ Window {
         onOff: powerMenu.open()
     }
     Glance { id: glance; screen: window.screen; shadeOpen: shade.openness > 0; onAnswered: (item, key) => window.answer(item, key) }
+    PinPad { id: pinPad; screen: window.screen }
     PowerMenu { id: powerMenu; screen: window.screen }
 
     function goHome() {

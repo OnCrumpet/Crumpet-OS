@@ -44,8 +44,8 @@ After four times within a minute, Plasma Mobile comes back.
 ## What is not there yet
 
 - It was tried with pretend touches, in a container and in a virtual machine. On no real phone.
-- No PIN can be set yet, so a swipe opens the lock screen. The lock screen does ask for one, and
-  that was tried with an account that had a password. See `lock/README.md`.
+- A PIN needs `crumpet-os-protect`, which is not in the image yet. Until it is, a swipe opens the lock
+  screen and Settings has no page for a PIN. It was tried in the container with a draft of it.
 - Calls and messages come from KDE's apps. An incoming call is not shown over the lock screen, and
   there is no button for emergency calls.
 - Torch, brightness, battery and Wi-Fi depend on parts the test machine lacks, and were not seen

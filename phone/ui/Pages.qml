@@ -6,6 +6,7 @@ Rectangle {
     id: page
     signal ask(var what)
     signal tell(string title, string text)
+    property var pad                   // PinPad.qml
     property bool shown: false
     property string section: ""
     property string region: ""         // of the time zones being chosen from, or "?" for the regions
@@ -18,6 +19,7 @@ Rectangle {
         { name: "network", label: qsTr("Network"), sign: "wifi-3", about: network.kind === "none" ? qsTr("Not connected") : network.kind === "cable" ? qsTr("Connected by cable") : network.name },
         { name: "sound", label: qsTr("Sound"), sign: "sound", about: sound.works ? sound.volume + "%" : qsTr("Nothing here can play sound") },
         { name: "screen", label: qsTr("Screen"), sign: "sun", about: qsTr("Brightness, size of words") },
+        ...(pin.can ? [{ name: "lock", label: qsTr("Lock screen"), sign: "lock", about: pin.on ? qsTr("Asks for a PIN") : qsTr("Opens with a swipe") }] : []),
         { name: "time", label: qsTr("Date and time"), sign: "clock", about: device.zone.split("/").pop().replace(/_/g, " ") },
         { name: "home", label: qsTr("Home screen"), sign: "home", about: qsTr("Make it yours, or go back to Plasma Mobile") },
         { name: "system", label: qsTr("Updates and system"), sign: "update", about: device.version }
@@ -33,7 +35,7 @@ Rectangle {
         list.positionViewAtBeginning()
     }
     readonly property var lines: section === "network" ? networkLines() : section === "sound" ? soundLines() : section === "screen" ? screenLines()
-        : section === "time" ? timeLines() : section === "home" ? homeLines() : section === "system" ? systemLines()
+        : section === "lock" ? lockLines() : section === "time" ? timeLines() : section === "home" ? homeLines() : section === "system" ? systemLines()
         : sections.map(s => ({ kind: "go", label: s.label, about: s.about, sign: s.sign, run: () => { section = s.name; opened() } }))
 
     function strengthSign(strength) { return strength > 66 ? "wifi-3" : strength > 33 ? "wifi-2" : "wifi-1" }
@@ -78,6 +80,27 @@ Rectangle {
             lines.push({ kind: "choice", label: label, value: Math.abs(device.size - size) < 0.04, run: () => device.size = size })
         lines.push({ kind: "head", label: "" }, { kind: "switch", label: qsTr("Less movement"), about: qsTr("Things change at once instead of sliding."), value: device.calm, run: () => device.calm = !device.calm })
         return lines
+    }
+    function lockLines() {
+        const lines = [{ kind: "switch", label: qsTr("Ask for a PIN"), sign: "lock", value: pin.on, about: pin.on ? "" : qsTr("Without one, whoever has this phone can open it with a swipe."),
+            run: () => pin.on ? withOldPin(qsTr("Your PIN, to turn it off"), old => pin.choose("", old)) : newPin("") }]
+        if (pin.on) lines.push({ kind: "go", label: qsTr("Change the PIN"), sign: "keys", run: () => withOldPin(qsTr("Your PIN as it is now"), old => newPin(old)) })
+        return lines
+    }
+    function withOldPin(title, does, trouble) { again = why => withOldPin(title, does, why); pad.ask({ title: title, trouble: trouble, does: does }) }
+    function newPin(old, trouble) {
+        pad.ask({ title: qsTr("Choose a PIN"), text: qsTr("At least 4 digits. If you forget it, only erasing the phone helps."), trouble: trouble, does: first =>
+            pad.ask({ title: qsTr("The same PIN again"), does: second => { if (first === second) pin.choose(first, old); else newPin(old, qsTr("Those were not the same.")) } }) })
+    }
+    property var again: null           // asks for the old PIN once more, when it was wrong
+    Connections {
+        target: pin
+        function onChosen(trouble) {
+            const ask = page.again
+            if (!trouble) { page.again = null; page.pad.done() }
+            else if (ask && pin.on) ask(trouble)
+            else page.newPin("", trouble)
+        }
     }
     function timeLines() {
         if (region === "?") return device.regions().map(r => ({ kind: "go", label: r, run: () => { region = r; list.positionViewAtBeginning() } }))

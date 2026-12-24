@@ -65,11 +65,24 @@ Item {
         if (queued) send()
     }
 
+    // crumpet-os-protect counts wrong PINs, and says how long to wait.
+    function refused(why) {
+        const minutes = /(\d+) minutes/.exec(why)
+        if (!minutes) return
+        wait = Number(minutes[1])
+        until = Date.now() + wait * 60000
+        trouble = ""
+        forget()
+    }
+
     Connections {
         target: authenticator
         function onPromptForSecretChanged() { ask.prompted() }
         function onPromptChanged() { ask.prompted() }
-        function onInfoMessageChanged() { if (authenticator.infoMessage) ask.said.push(authenticator.infoMessage) }
+        function onInfoMessageChanged() {
+            // After an answer: why it was not taken. Before one: what the next prompt is about.
+            if (authenticator.infoMessage) ask.answered ? ask.refused(authenticator.infoMessage) : ask.said.push(authenticator.infoMessage)
+        }
         function onErrorMessageChanged() { if (authenticator.errorMessage) ask.trouble = authenticator.errorMessage }
         function onSucceeded() { ask.checking = false; ask.wanted = false; ask.open = true }
         function onLoginFailedDelayStarted(what, who, microseconds) { if (Number(what) === 0) ask.pause = Math.ceil(microseconds / 1000) }

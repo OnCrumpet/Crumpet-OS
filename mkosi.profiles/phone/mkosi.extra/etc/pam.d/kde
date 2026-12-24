@@ -1,6 +1,6 @@
 #%PAM-1.0
-# There is no way yet to set a PIN: the first setup is going to ask whether the phone has one. The
-# account has no password that could be right, so until then a swipe opens the lock screen, and
-# the lock keeps out nobody. With a PIN, /usr/share/crumpet-phone/pam.d/kde belongs here.
-auth       required    pam_permit.so
-account    required    pam_permit.so
+# KDE's lock screen. The account has no password. A swipe opens it if no PIN was chosen for it, and
+# otherwise the PIN does, which crumpet-os-protect keeps and checks.
+auth       [success=done default=ignore]    pam_exec.so quiet /usr/lib/crumpet-phone/no-pin
+auth       required                         pam_exec.so quiet stdout expose_authtok /usr/lib/crumpet-phone/check-pin
+account    required                         pam_permit.so

@@ -22,7 +22,7 @@ find_package(LayerShellQt REQUIRED)
 # What knows the device is the TV's.
 set(shared ${CMAKE_CURRENT_SOURCE_DIR}/../home)
 add_executable(crumpet-phone
-    src/main.cpp src/swipe.cpp src/touch.h src/battery.cpp src/lights.cpp src/power.cpp
+    src/main.cpp src/swipe.cpp src/touch.h src/battery.cpp src/lights.cpp src/power.cpp src/pin.cpp
     ${shared}/src/apps.cpp ${shared}/src/decide.cpp ${shared}/src/device.cpp ${shared}/src/keys.cpp
     ${shared}/src/network.cpp ${shared}/src/notices.cpp ${shared}/src/pictures.cpp
     ${shared}/src/sound.cpp ${shared}/src/windows.cpp)
@@ -41,7 +41,7 @@ install(TARGETS crumpet-phone RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY ui/ DESTINATION ${UI}/phone)
 install(DIRECTORY ${shared}/ui DESTINATION ${UI})
 install(PROGRAMS session/crumpet-phone-session session/crumpet-phone-switch DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(PROGRAMS session/start DESTINATION lib/crumpet-phone)
+install(PROGRAMS session/start session/no-pin session/check-pin DESTINATION lib/crumpet-phone)
 install(FILES session/kwinrc session/kdeglobals DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-phone/xdg)
 install(FILES session/crumpet-home/apps.conf DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-phone/xdg/crumpet-home)
 install(FILES session/crumpet-phone.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/wayland-sessions)

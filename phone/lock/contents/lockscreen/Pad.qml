@@ -167,7 +167,8 @@ Item {
         }
     }
     Key {
-        visible: !pad.letters
+        // The PIN of Crumpet OS has digits only. Who has set letters=true has a password.
+        visible: !pad.letters && Boolean(config && config.letters)
         width: 150 * Look.u; height: 48 * Look.u
         x: (pad.wide ? pad.side / 2 : pad.width / 2) - width / 2
         y: pad.wide ? pad.height * 0.66 : keys.y + keys.height + 14 * Look.u

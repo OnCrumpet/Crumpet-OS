@@ -11,6 +11,7 @@
 #include "../../home/src/windows.h"
 #include "battery.h"
 #include "lights.h"
+#include "pin.h"
 #include "power.h"
 #include "touch.h"
 #include <QCommandLineParser>
@@ -62,6 +63,7 @@ int main(int argc, char **argv)
     Notices notices(true);
     Battery battery;
     Lights lights;
+    Pin pin;
     Power power;
     Touch touch;
     QObject::connect(&keys, &Keys::volume, &sound, &Sound::step);
@@ -73,7 +75,7 @@ int main(int argc, char **argv)
         Pictures::provideTo(engine, files + u"/phone"_s);
         const std::initializer_list<std::pair<const char *, QObject *>> known = {
             {"apps", &apps}, {"windows", &windows}, {"keys", &keys}, {"sound", &sound}, {"network", &network}, {"device", &device},
-            {"notices", &notices}, {"battery", &battery}, {"lights", &lights}, {"power", &power}, {"touch", &touch}};
+            {"notices", &notices}, {"battery", &battery}, {"lights", &lights}, {"power", &power}, {"pin", &pin}, {"touch", &touch}};
         for (const auto &[name, object] : known)
             engine->rootContext()->setContextProperty(QLatin1String(name), object);
         engine->load(QUrl::fromLocalFile(files + u"/phone/Main.qml"_s));

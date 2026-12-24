@@ -11,18 +11,15 @@ package `plasma-workspace`. Without it there is nothing to fall back to and the 
 |---|---|---|
 | `contents/lockscreen/` | What is on the screen. `Look.qml` has the colours, `Ask.qml` talks with the system | `/usr/share/plasma/shells/io.github.oncrumpet.phone` |
 | `xdg/` | That this package is the one to show, and when to lock | `/usr/share/crumpet-phone/xdg`, which only our session has in `XDG_CONFIG_DIRS` |
-| `pam/kde` | How a PIN is checked: five wrong ones, then five minutes | `/usr/share/crumpet-phone/pam.d`. The image copies it to `/etc/pam.d/kde` |
 
 To change how it looks, copy the whole package to
 `~/.local/share/plasma/shells/io.github.oncrumpet.phone` and edit it there.
 
-## What the image has to do
+## How a PIN is checked
 
-- **Give the account a password, or an empty one** (`passwd -d`). An account made without either is
-  closed: no PIN is right, and the phone locks as it starts.
-- Make the file that counts wrong PINs, with a line in `tmpfiles.d`:
-  `f /run/faillock/NAME 0600 NAME NAME`. The locker does not run as root and cannot make it. Without
-  it nothing is counted, and a PIN can be tried without end.
+`crumpet-os-protect` keeps the PIN of the lock screen, checks it, and counts the wrong ones, all as
+root. The image's `/etc/pam.d/kde` asks it, through `check-pin` in `../session`. If nobody chose a PIN,
+`no-pin` there lets a swipe open the lock. On another system KDE's usual file asks for the password.
 
 ## Locking
 
@@ -33,7 +30,7 @@ as it starts. It comes back, but after four such stops only an error text is lef
 `GetActive` and the signal `ActiveChanged` there tell whether it is locked. After a change to
 `~/.config/kscreenlockerrc`, call `configure` on `org.kde.screensaver` at the same path.
 For a password with letters in it, `letters=true` under `[Greeter][LnF][General]` in that file
-opens the field for letters at once.
+opens the field for letters at once, and lets one change between it and the digits.
 
 ## Not there yet
 
