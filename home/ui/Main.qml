@@ -18,7 +18,8 @@ Window {
     // The light behind the page is of the colour of the app the remote is on.
     Item {
         anchors.fill: parent
-        property color light: home.light
+        // In the settings it is the person's own colour.
+        property color light: settings.shown ? Qt.darker(Look.deepAccent, 2.4) : home.light
         property bool second: false
         onLightChanged: settle.restart()
         // Not for every app that is only passed on the way.
@@ -122,7 +123,7 @@ Window {
             id: clock
             function wander() { x = Look.side + Math.random() * (window.width - width - 2 * Look.side); y = Look.side + Math.random() * (window.height - height - 2 * Look.side) }
             opacity: 0.55
-            Words { text: device.time; font { pixelSize: 120 * Look.u; weight: Font.Light } }
+            Words { text: device.time; color: Look.accent; font { pixelSize: 120 * Look.u; weight: Font.Light } }
             Words { text: device.date; font.pixelSize: 32 * Look.u }
             Timer { interval: 30000; repeat: true; running: keys.resting; onTriggered: clock.wander() }
         }

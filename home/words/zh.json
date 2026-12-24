@@ -196,5 +196,19 @@
  "Other websites": "其他网站",
  "Type an address or search, in Crumpet Browser.": "在 Crumpet Browser 中输入网址或搜索。",
  "Here, and in many apps when they are opened again": "此处以及许多应用（重新打开后生效）",
- "Close this app": "关闭此应用"
+ "Close this app": "关闭此应用",
+ "Hold the middle button": "按住中间的按钮",
+ "Charging": "正在充电",
+ "Low": "低",
+ "Good": "充足",
+ "Colour": "颜色",
+ "Of what stands out, here and on the home screen.": "这里和主屏幕上突出显示部分的颜色。",
+ "Orange": "橙色",
+ "Gold": "金色",
+ "Green": "绿色",
+ "Blue": "蓝色",
+ "Violet": "紫色",
+ "Pink": "粉色",
+ "Sounds of the buttons": "按键音",
+ "Only here, and never while something plays.": "仅在此处，播放内容时不会响。"
 }

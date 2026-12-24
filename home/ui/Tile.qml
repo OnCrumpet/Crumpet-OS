@@ -14,7 +14,7 @@ FocusScope {
     height: (window ? 225 : 180) * Look.u
     z: chosen ? 1 : 0
 
-    Press { id: press; holds: true; onPressed: tile.opened(); onHeld: tile.more() }
+    Press { id: press; holds: true; onPressed: { Look.click("ok"); tile.opened() } onHeld: { Look.click("ok"); tile.more() } }
     Keys.onPressed: event => press.keyDown(event)
     Keys.onReleased: event => press.keyUp(event)
     onActiveFocusChanged: if (!activeFocus) press.letGo()

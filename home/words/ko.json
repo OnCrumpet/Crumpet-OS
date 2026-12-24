@@ -196,5 +196,19 @@
  "Other websites": "다른 웹사이트",
  "Type an address or search, in Crumpet Browser.": "Crumpet Browser에서 주소를 입력하거나 검색하세요.",
  "Here, and in many apps when they are opened again": "여기, 그리고 다시 열었을 때 많은 앱에서",
- "Close this app": "이 앱 닫기"
+ "Close this app": "이 앱 닫기",
+ "Hold the middle button": "가운데 버튼 길게 누르기",
+ "Charging": "충전 중",
+ "Low": "부족",
+ "Good": "충분",
+ "Colour": "색상",
+ "Of what stands out, here and on the home screen.": "여기와 홈 화면에서 강조되는 부분의 색상입니다.",
+ "Orange": "주황",
+ "Gold": "금색",
+ "Green": "초록",
+ "Blue": "파랑",
+ "Violet": "보라",
+ "Pink": "분홍",
+ "Sounds of the buttons": "버튼 소리",
+ "Only here, and never while something plays.": "여기에서만 나며, 재생 중에는 나지 않습니다."
 }

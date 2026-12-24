@@ -24,7 +24,7 @@ Window {
     property bool keysElsewhere: false  // something else that covers the app has them by now
     readonly property var front: windows.atHome || !windows.open.length ? null : windows.open[0]
 
-    function show() { sheetless(); giving.stop(); open = true; visible = true; keys.take(menu); lines.toFirst(); lines.forceActiveFocus() }
+    function show() { batteries.look(); sheetless(); giving.stop(); open = true; visible = true; keys.take(menu); lines.toFirst(); lines.forceActiveFocus() }
     function hide() { if (open) { open = false; giving.restart() } }
     // A little later, or the app would get the end of the press that closed the menu.
     Timer { id: giving; interval: 300; onTriggered: if (!menu.keysElsewhere) keys.take(null) }
@@ -33,6 +33,13 @@ Window {
     function sheetless() { sure = "" }
     property string sure: ""           // the line that was pressed once and asks again
 
+    readonly property var charges: {
+        const known = bluetooth.devices.filter(d => d.connected && d.battery >= 0).map(d => ({ name: d.name, sign: d.sign, percent: d.battery, charging: false, about: false }))
+        // The kernel names a controller by its address, and Bluetooth may have told of the same one.
+        const told = bluetooth.devices.filter(d => d.connected && d.battery >= 0).map(d => d.id.slice(-17).replace(/_/g, ":").toLowerCase())
+        const others = batteries.list.filter(b => !told.some(address => b.id.toLowerCase().includes(address)))
+        return [...others.map(b => Object.assign({ name: qsTr("Controller"), sign: "controller" }, b)), ...known]
+    }
     readonly property var list: {
         const list = []
         const go = then => () => { menu.hide(); then() }
@@ -42,6 +49,9 @@ Window {
             const close = front.id === "io.github.oncrumpet.browser" ? qsTr("Close this app") : qsTr("Close %1").arg(front.name)
             list.push({ label: close, sign: "close", run: go(() => windows.close(front.window)) })
         }
+        const now = playing.now
+        if (now.title || now.app) list.push({ kind: "media", label: now.title || now.app, about: now.by || (now.title ? now.app : ""), sign: "film", value: now.plays,
+            before: now.previous, after: now.next, change: by => by > 0 ? now.next && playing.next() : now.previous && playing.previous(), run: () => playing.toggle() })
         if (sound.works) {
             list.push({ kind: "slider", label: qsTr("Volume"), sign: sound.muted ? "silent" : "sound", value: sound.muted ? 0 : sound.volume,
                         change: by => sound.step(by * 5), run: () => sound.mute() })
@@ -98,6 +108,26 @@ Window {
             width: parent.width - 88 * Look.u
             Words { anchors.left: parent.left; text: device.time; font { pixelSize: 64 * Look.u; weight: Font.Bold; features: { "tnum": 1 } } }
             Words { anchors.left: parent.left; text: device.date; color: Look.dim; font.pixelSize: 26 * Look.u }
+        }
+        // Of what one holds in the hand or wears, while it is connected.
+        Column {
+            anchors { right: parent.right; rightMargin: 44 * Look.u; verticalCenter: head.verticalCenter }
+            spacing: 10 * Look.u
+            Repeater {
+                model: menu.charges.slice(0, 3)
+                Row {
+                    id: charge
+                    required property var modelData
+                    readonly property color ink: modelData.percent <= 20 && !modelData.charging ? Look.bad : Look.dim
+                    anchors.right: parent.right
+                    spacing: 12 * Look.u
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: modelData.name + " " + level.text
+                    Sign { name: charge.modelData.sign; colour: charge.ink; size: 30 * Look.u; anchors.verticalCenter: parent.verticalCenter }
+                    Words { id: level; color: charge.ink; font { pixelSize: 26 * Look.u; weight: Font.DemiBold; features: { "tnum": 1 } }
+                        text: charge.modelData.charging ? qsTr("Charging") : !charge.modelData.about ? charge.modelData.percent + "%" : charge.modelData.percent <= 20 ? qsTr("Low") : qsTr("Good") }
+                }
+            }
         }
         Lines {
             id: lines
