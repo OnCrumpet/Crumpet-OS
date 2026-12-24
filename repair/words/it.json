@@ -86,5 +86,14 @@
  "Leave the device plugged in. Unplugging it cancels too.": "Lascia il dispositivo collegato. Anche staccarlo annulla.",
  "Erasing in %1": "Cancellazione tra %1",
  "The earlier version is not complete.": "La versione precedente non è completa.",
- "The start files could not be changed.": "Non è stato possibile cambiare i file di avvio."
+ "The start files could not be changed.": "Non è stato possibile cambiare i file di avvio.",
+ "Using the other version in %1": "Passaggio all’altra versione tra %1",
+ "The disk is full. That can keep the home screen from starting.": "Il disco è pieno. Questo può impedire l’avvio della schermata iniziale.",
+ "Make room": "Libera spazio",
+ "Only what apps can get again is removed. Your files stay": "Si rimuove solo ciò che le app possono recuperare. I tuoi file restano",
+ "Making room": "Liberazione dello spazio",
+ "There is still too little room": "C’è ancora troppo poco spazio",
+ "What apps can get again is gone now. The rest are your own files.": "Ciò che le app possono recuperare è stato rimosso. Il resto sono file tuoi.",
+ "The old settings could not be moved. The disk may be full or broken.": "Non è stato possibile spostare le vecchie impostazioni. Il disco potrebbe essere pieno o danneggiato.",
+ "The update server could not be reached, or its answer was not signed by Crumpet OS.": "Il server degli aggiornamenti non è raggiungibile, oppure la sua risposta non era firmata da Crumpet OS."
 }

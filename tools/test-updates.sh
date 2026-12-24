@@ -503,8 +503,15 @@ t_repair() { # What someone sees who has no second computer, and that a few keys
   local env=/home/crumpet/.config/plasma-workspace/env
   fresh; sh "echo kept > /home/crumpet/file; sync"
   say "  the plug is pulled during three starts"
-  sh "echo 3 > /var/lib/crumpet-os/starts; sync; echo b > /proc/sysrq-trigger"
-  repair_shows "after that"; vm key ret; gone "with one press"
+  local before n since
+  counts() { # N: this start is counted as that, before the home screen is there
+    [ "$(sh "for _ in \$(seq 50); do [ \"\$(cat /var/lib/crumpet-os/starts)\" = $1 ] && break; sleep 0.2; done; cat /var/lib/crumpet-os/starts")" = "$1" ] && ok "$1 without a home screen" || bad "that was not counted as $1"
+  }
+  before=$(boot); sh "systemctl reboot"; restarted "$before" 60; counts 1
+  before=$(boot); sh "systemctl reboot"; restarted "$before" 60 # A proper restart does not count.
+  for n in 1 2 3; do counts $n; before=$(boot); sh "echo b > /proc/sysrq-trigger"; [ $n = 3 ] || restarted "$before" 60; done
+  repair_shows "after that"; vm key ret; since=$SECONDS; gone "with one press"
+  [ $((SECONDS - since)) -lt 115 ] && ok "and not by itself" || bad "it took as long as without a press"
   [ "$(sh "for _ in \$(seq 50); do test -e /var/lib/crumpet-os/starts || break; sleep 1; done; test -e /var/lib/crumpet-os/starts || echo gone")" = gone ] && ok "it counts from the beginning" || bad "it still counts"
 
   say "  a setting keeps the home screen from starting"
@@ -559,6 +566,12 @@ t_repair() { # What someone sees who has no second computer, and that a few keys
   vm key 2 5 8 0 $confirm ret
   gone "after erasing"
   [ "$(sh "test -e /home/crumpet/file || echo gone")" = gone ] && ok "the files are gone" || bad "the files are still there"
+
+  say "  erasing when the data is lost anyway"
+  settled "$v1"; sh "sync; blkdiscard -fz -l 256M /dev/disk/by-partlabel/crumpet-data; echo b > /proc/sysrq-trigger"
+  repair_shows "without any data"; chooses down down down down down down down down down up up up; vm key down ret
+  gone "after erasing that"; settled "$v1"
+  sh "touch /home/crumpet/new && ls /home/crumpet/new" | grep -q new && ok "a new home folder" || bad "no home folder"
 }
 
 for t in "${@:-update menu signature key broken next freeze power name network full quiet own held newest settings repair reset erase pin}"; do for t in $t; do say "$t"; declare -F "t_$t" >/dev/null || { bad "there is no test called $t"; continue; }; ("t_$t"; exit $failed) || failed=1; done; done

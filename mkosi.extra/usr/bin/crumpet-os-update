@@ -33,7 +33,7 @@ no_pin() {
   grep -qsx ask /var/lib/crumpet-os/protection/mode &&
     echo "Nothing was changed: this needs the PIN, from someone at the device."
 }
-busy() { [ -n "$(systemctl list-units --plain --no-legend --state=activating crumpet-os-install.service 'crumpet-os-change@*.service')" ]; }
+busy() { [ -n "$(systemctl list-units --plain --no-legend --state=activating crumpet-os-install.service crumpet-os-reset.service 'crumpet-os-change@*.service')" ]; }
 # work UNIT: starts it, and prints how far it is until it is done.
 work() {
   ! busy || { echo "The system is already being changed." >&2; exit 1; }

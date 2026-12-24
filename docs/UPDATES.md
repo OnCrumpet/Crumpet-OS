@@ -216,8 +216,9 @@ callers who talk somebody through a change, not against someone who has the devi
   scrambled with scrypt, and how often it was wrong. Erasing takes all of it away.
 - **After five wrong ones everybody waits**, 30 seconds and then twice as long each time, up to an hour.
   So a program can keep the owner waiting, too. The time is counted from the start of the device, as
-  programs may set the clock, and after a restart it begins again. A full disk gives up a piece of
-  the room that was set aside, to keep the number. If that does not help, each start begins with an hour's wait.
+  programs may set the clock, and after a restart it begins again. On a full
+  disk the number is written over a place that was set aside for it. If even that fails, each start begins
+  with an hour's wait.
 - **A forgotten PIN is switched off on the [repair screen](../repair/README.md)**, after an hour in which
   anyone there can cancel it, and the files stay. No program of a person runs while that screen is
   there. The next start says that it was done, until that was read or a new PIN is chosen. While something needs the PIN (below), only erasing everything ends it that way. The lock
@@ -252,5 +253,6 @@ Devices know the main key, and each signature carries its word for the key that 
 
 ## Trying it
 
-`tools/test-updates.sh` installs, breaks and cuts off updates in a virtual machine. `tools/test-quiet.sh`
-checks in seconds, without one, when updates come by themselves and what people are told.
+`tools/test-updates.sh` installs, breaks and cuts off updates in a virtual machine. In seconds, and
+without one, `tools/test-quiet.sh` checks when updates come by themselves and what people are told,
+`tools/test-protect.py` how the PINs are kept, and `tools/test-repair.sh` what the repair screen does.

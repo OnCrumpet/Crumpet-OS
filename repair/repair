@@ -60,12 +60,12 @@ busy() { page "$@"; put busy show; }
 tell() { # Something to know before going on.
   page "$@"; item cancel "Back"; ask
 }
-# Then what the first page would do by itself. Otherwise the home screen gets a try (starts, and
-# OnFailure= in crumpet-os-repair.service).
+# Then what the first page would do by itself. Before the home screen, that is to go on (starts).
 without_screen() {
-  [ $why = emergency ] || exit 1
-  # The wait also keeps it from restarting without end within seconds.
-  { $early && [ -n "$previous" ] && updater rollback; } || sleep 300
+  [ $why != start ] || exit 1
+  # The wait also keeps it from restarting without end within seconds. After it, a TV that was off may
+  # be on, and nothing else looks after the home screen any more.
+  { $early && { [ -n "$previous" ] && updater rollback || { [ -n "$left" ] && updater again changes; }; }; } || sleep 300
   systemctl --no-block reboot
   sleep 60
   systemctl reboot --force --force
@@ -128,15 +128,21 @@ failed() { # TITLE: with what the service said, if it said anything.
   local text; text=$(cat $run/error 2>/dev/null)
   tell "$1" "${text:-Nothing was changed.}"
 }
+# A disk that does not answer any more must not hold this up.
+flush() {
+  sync &
+  local _ writer=$!
+  for _ in {1..200}; do kill -0 $writer 2>/dev/null || return; sleep 0.1; done
+}
 restart() {
   busy "Restarting"
-  # What was mounted by hand, or only half, must not hold this up.
-  sync
+  flush
+  # Nor what was mounted by hand, or only half.
   systemctl --no-block reboot
   sleep 60
   systemctl reboot --force --force
 }
-turn_off() { busy "Turning off"; sync; systemctl --no-block poweroff; sleep 60; systemctl poweroff --force --force; }
+turn_off() { busy "Turning off"; flush; systemctl --no-block poweroff; sleep 60; systemctl poweroff --force --force; }
 
 go_back() { # rollback, or again changes: the version that somebody left before, whatever is in it
   # When this version cannot even be opened, it is as with a new one that fails: going back is all
@@ -151,6 +157,8 @@ go_back() { # rollback, or again changes: the version that somebody left before,
 newer() {
   busy "Looking for a newer version"
   rm -f $run/error $run/progress
+  # Asked first, as this can say that there is no network. Installing only says that it did not work.
+  systemctl start crumpet-os-check.service || { failed "That did not work."; return; }
   systemctl start --no-block crumpet-os-install.service
   local shown=0 now state
   sleep 1
@@ -167,7 +175,8 @@ newer() {
     fi
   done
   [ "$(systemctl show -P Result crumpet-os-install.service)" = success ] && restart
-  failed "There is no newer version to use"
+  if grep -qsx "There is no newer version." $run/error; then tell "There is no newer version to use" "Nothing was changed."
+  else failed "That did not work."; fi
 }
 
 # The desktop's own settings are the only thing of the person that can keep it from starting. Those of
@@ -180,7 +189,7 @@ fresh_home() {
   ask
   [ "$answer" = yes ] || return
   busy "Restarting"
-  local home path to_folder
+  local home path to_folder moved=true
   for home in /var/home/*/ /var/lib/sddm/; do
     to_folder=${home}.before-repair/$(date +%Y-%m-%d_%H%M%S)
     # As the owner of the home: a link in it must not lead root anywhere.
@@ -188,14 +197,40 @@ fresh_home() {
     setpriv --reuid="$(stat -c %u "$home")" --regid="$(stat -c %g "$home")" --init-groups -- bash -c '
       cd "$1" || exit
       shopt -s nullglob
+      # Which home screen it is and how the screen locks stay, or this would be a way out of both.
+      stay() { # FOLDER FILE
+        [ -f "$2/$1/chosen" ] && [ ! -L "$2/$1" ] || return 0
+        mkdir -p "$1" && cp "$2/$1/chosen" "$1/chosen"
+      }
       for path in .config/{plasma*,kwin*,kde*,kscreen*,ksmserver*,kglobalshortcuts*,kactivity*,crumpet-home*,crumpet-phone*,autostart,environment.d,systemd} \
           .local/share/{plasma*,kwin*,kscreen*,kactivity*,crumpet-home*,crumpet-phone*} .local/state/{plasma*,kwin*} .cache; do
         [ -e "$path" ] || [ -L "$path" ] || continue
-        mkdir -p -m 700 "$2/${path%/*}"
-        mv -T "$path" "$2/$path"
-      done' - "$home" "$to_folder"
+        [ "$path" != .config/kscreenlockerrc ] || continue
+        mkdir -p -m 700 "$2/${path%/*}" && mv -T "$path" "$2/$path" || exit
+      done
+      stay .config/crumpet-home "$2" && stay .config/crumpet-phone "$2"' - "$home" "$to_folder" || moved=false
   done
-  restart
+  ! $moved || restart
+  tell "That did not work." "The old settings could not be moved. The disk may be full or broken."
+}
+
+# Without any room the home screen does not start, and nobody could delete anything there.
+full() { has_data && [ $(($(stat -fc '%a * %S' /var))) -lt $((100 << 20)) ]; }
+make_room() {
+  busy "Making room"
+  local home
+  for home in /var/home/*/; do
+    setpriv --reuid="$(stat -c %u "$home")" --regid="$(stat -c %g "$home")" --init-groups -- bash -c '
+      cd "$1" || exit
+      shopt -s nullglob dotglob
+      # A link instead of a folder may lead to files of theirs.
+      for path in .cache .var/app/*/cache .before-repair/*/.cache; do
+        [ "$(realpath "$path")" = "$(realpath .)/$path" ] && rm -rf --one-file-system "$path"/*
+      done' - "$home"
+  done
+  btrfs filesystem sync /var >&2
+  full || restart
+  tell "There is still too little room" "What apps can get again is gone now. The rest are your own files."
 }
 
 # From harmless to less so, and no further: nothing here can make it worse. "btrfs check --repair" can,
@@ -308,6 +343,8 @@ while :; do
         if [ -n "$previous" ] && $first; then
           # A remote may not work this early, so what helps happens by itself.
           put "countdown 60 back"$'\t'"Going back to the version before in %1"
+        elif [ -n "$left" ] && $first; then
+          put "countdown 60 left"$'\t'"Using the other version in %1"
         elif $first; then
           put "countdown 300 again"$'\t'"Starting again in %1"
         fi
@@ -325,6 +362,7 @@ while :; do
   first=false
   if ! $early; then
     if has_data; then
+      ! full || { text "The disk is full. That can keep the home screen from starting."; item room "Make room" "Only what apps can get again is removed. Your files stay"; }
       item fresh "Use a fresh home screen" "Your files, apps and sign-ins stay"
     else
       item storage "Repair the storage" "Your files stay"
@@ -349,6 +387,7 @@ while :; do
     left) go_back again changes ;;
     forgot) forgot ;;
     fresh) fresh_home ;;
+    room) make_room ;;
     storage) storage ;;
     newer) newer ;;
     erase) erase ;;

@@ -86,5 +86,14 @@
  "Leave the device plugged in. Unplugging it cancels too.": "أبقِ الجهاز موصولًا بالكهرباء. فصله يلغي ذلك أيضًا.",
  "Erasing in %1": "المحو خلال %1",
  "The earlier version is not complete.": "النسخة السابقة غير مكتملة.",
- "The start files could not be changed.": "تعذّر تغيير ملفات بدء التشغيل."
+ "The start files could not be changed.": "تعذّر تغيير ملفات بدء التشغيل.",
+ "Using the other version in %1": "سيُستخدم الإصدار الآخر بعد %1",
+ "The disk is full. That can keep the home screen from starting.": "القرص ممتلئ. قد يمنع ذلك بدء الشاشة الرئيسية.",
+ "Make room": "توفير مساحة",
+ "Only what apps can get again is removed. Your files stay": "يُحذف فقط ما تستطيع التطبيقات جلبه من جديد. تبقى ملفاتك",
+ "Making room": "جارٍ توفير مساحة",
+ "There is still too little room": "ما زالت المساحة قليلة جدًا",
+ "What apps can get again is gone now. The rest are your own files.": "حُذف ما تستطيع التطبيقات جلبه من جديد. الباقي ملفاتك أنت.",
+ "The old settings could not be moved. The disk may be full or broken.": "تعذّر نقل الإعدادات القديمة. قد يكون القرص ممتلئًا أو معطّلًا.",
+ "The update server could not be reached, or its answer was not signed by Crumpet OS.": "تعذّر الوصول إلى خادم التحديثات، أو أن رده لم يكن موقّعًا من Crumpet OS."
 }

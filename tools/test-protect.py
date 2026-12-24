@@ -22,15 +22,22 @@ class Pins(unittest.TestCase):
         self.work = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.work)
         self.p = p = load()
-        p.HERE, p.IN_MEMORY, p.ROOM = (f"{self.work}/{name}" for name in ("protection", "run", "room"))
-        os.makedirs(p.HERE), os.makedirs(p.IN_MEMORY), os.makedirs(p.ROOM)
+        p.HERE, p.IN_MEMORY = f"{self.work}/protection", f"{self.work}/run"
+        os.makedirs(p.HERE), os.makedirs(p.IN_MEMORY)
         self.now, self.start = 1000, "one"
         p.clock, p.this_start = lambda: self.now, lambda: self.start
         # Programs may set the time of day, so it is never the same here and must not matter.
         days = iter(range(0, 10**9, 86400))
         self.addCleanup(setattr, p.time, "time", p.time.time)
         p.time.time = lambda: next(days)
-        write, self.full = p.write, False
+        write, self.full, self.broken = p.write, False, False
+        fill_slot = p.fill_slot
+
+        def slot(text):
+            if self.broken:
+                raise OSError(errno.ENOSPC, "No space left on device")
+            fill_slot(text)
+        p.fill_slot = slot
 
         def on_a_disk(name, text, mode, where=None):
             if self.full and where is None:
@@ -95,53 +102,45 @@ class Pins(unittest.TestCase):
             self.assertIsNone(self.says("2580"))
 
     def test_a_full_disk(self):
-        self.full, self.now = True, HOUR
-        self.assertIsNone(self.says("2580"))
-        self.wrong(5)
+        self.full = True
+        for _ in range(3):
+            self.assertIsNone(self.says("2580"))
+            self.restart()
+        self.wrong(4)
+        self.restart()
+        self.wrong(1)
         self.assertIn("Try again in", self.says("2580"))
-        self.now += 30
+        self.restart()
+        self.assertIn("Try again in", self.says("2580"))
+        self.now = 30
         self.assertIsNone(self.says("2580"))
         self.wrong(2)
         self.full = False
         self.wrong(3)
         self.assertIn("Try again in", self.says("2580"))
         self.assertEqual(os.listdir(self.p.IN_MEMORY), [])
-
-    def test_a_full_disk_and_the_room_set_aside(self):
-        write = self.p.write
-        for name in "12":
-            open(f"{self.p.ROOM}/{name}", "w").close()
-
-        def with_room(name, text, mode, where=None):
-            if where is None and os.path.exists(f"{self.p.ROOM}/1"):
-                raise OSError(errno.ENOSPC, "No space left on device")
-            write(name, text, mode, where)
-        self.p.write = with_room
-        self.wrong(5)
         self.restart()
-        self.assertIn("Try again in", self.says("2580"))
-        self.assertEqual(os.listdir(self.p.ROOM), ["2"])
-
-    def test_only_one_piece_of_room_in_each_start(self):
-        self.full = True
-        for name in "1234":
-            open(f"{self.p.ROOM}/{name}", "w").close()
-        for left in (3, 2):
-            for _ in range(5):
-                self.says("2580")
-            self.assertEqual(len(os.listdir(self.p.ROOM)), left)
-            self.restart()
+        self.now = 30
+        self.assertIsNone(self.says("2580"))
 
     def test_a_full_disk_and_restarts(self):
         self.full, tried = True, 0
         for _ in range(20):
             self.restart()
-            for _ in range(HOUR - 10):  # A guess each second, for nearly an hour.
+            for _ in range(HOUR):  # A guess each second.
                 tried += self.says("0000") == "That is not the PIN."
                 self.now += 1
-        self.assertEqual(tried, 0)
-        self.restart()
+        self.assertLess(tried, 40)
+
+    def test_not_even_the_slot(self):
+        self.full = self.broken = True
+        for _ in range(3):
+            self.restart()
+            for _ in range(HOUR - 10):
+                self.assertIn("Try again in", self.says("2580"))
+                self.now += 1
         self.now = HOUR
+        self.assertIsNone(self.says("2580"))
         self.assertIsNone(self.says("2580"))
 
     def test_the_version_before_reads_the_count(self):
@@ -169,18 +168,6 @@ class Pins(unittest.TestCase):
         self.p.choose("ask", "1379", "")
         self.assertIsNone(self.says("1379"))
         self.assertFalse(os.path.exists(f"{self.p.HERE}/switched-off"))
-
-    def test_forgotten_with_a_full_disk(self):
-        open(f"{self.p.ROOM}/1", "w").close()
-        write = self.p.write
-
-        def with_room(*rest):
-            if os.listdir(self.p.ROOM):
-                raise OSError(errno.ENOSPC, "No space left on device")
-            write(*rest)
-        self.p.write = with_room
-        self.p.forget()
-        self.assertEqual(self.p.read("mode"), "open")
 
     def test_forgotten_while_it_is_needed(self):
         os.makedirs(f"{self.p.HERE}/needed-by")

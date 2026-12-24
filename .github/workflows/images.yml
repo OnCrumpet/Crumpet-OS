@@ -65,6 +65,7 @@ jobs:
       - run: ci/release.sh tests
       - run: sudo tools/test-quiet.sh
       - run: tools/test-protect.py
+      - run: sudo tools/test-repair.sh
 
   image:
     needs: editions
