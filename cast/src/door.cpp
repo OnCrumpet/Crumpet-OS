@@ -80,17 +80,27 @@ void Door::look()
 void Door::setNets(const QList<decide::Net> &nets)
 {
     const auto same = [](const decide::Net &one, const decide::Net &other) { return one.address == other.address && one.prefix == other.prefix; };
+    // On another network an address is somebody else's, and so is a yes that it was given. One that is
+    // gone for a moment, as when a cable is loose, is no other network. After longer it may be, even
+    // with the same address: many homes use the same ones.
+    for (Known &one : m_known) {
+        const bool here = std::any_of(nets.begin(), nets.end(), [&](const decide::Net &net) { return same(net, one.net); });
+        if (one.here && !here)
+            one.until = QDeadlineTimer(m_grace);
+        one.over = !one.here && one.until.hasExpired();
+        one.here = here;
+    }
+    if (m_known.removeIf([](const Known &one) { return one.over; }))
+        m_stage->guests()->keepOnly([this](const QHostAddress &who) {
+            return std::any_of(m_known.begin(), m_known.end(), [&](const Known &one) { return decide::isNear(who, {one.net}); });
+        });
+    for (const decide::Net &net : nets)
+        if (std::none_of(m_known.begin(), m_known.end(), [&](const Known &one) { return same(net, one.net); }))
+            m_known << Known{net, true, {}};
     if (std::equal(nets.begin(), nets.end(), m_nets.begin(), m_nets.end(), same))
         return;
     m_nets = nets;
     m_stage->setOwn(QNetworkInterface::allAddresses());
-    // On another network an address is somebody else's, and so is a yes that it was given. A cable
-    // that is loose for a moment is no other network.
-    if (!nets.isEmpty()) {
-        if (!m_lastNets.isEmpty() && !std::equal(nets.begin(), nets.end(), m_lastNets.begin(), m_lastNets.end(), same))
-            m_stage->guests()->forget();
-        m_lastNets = nets;
-    }
     if (m_only.isNull()) {
         for (const QNetworkInterface &face : QNetworkInterface::allInterfaces()) {
             const auto entries = face.addressEntries();

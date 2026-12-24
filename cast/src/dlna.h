@@ -29,7 +29,7 @@ private:
     int act(const QString &service, const QString &name, const QHash<QString, QString> &with, const QHostAddress &from, Values *out);
     int play(const QHostAddress &from);
     /// The question about what was chosen before is no longer worth an answer.
-    void takeBack();
+    void takeBack(const QHostAddress &from);
     /// Whether this one may know what is shown. Others only learn whether it is free.
     bool mayKnow(const QHostAddress &from) const;
     /// What is news to those who subscribed.

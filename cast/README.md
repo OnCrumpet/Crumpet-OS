@@ -32,11 +32,13 @@ What does not work, and why:
 - Nothing is shown before someone at the TV said yes. The question gives the name that the sender
   says it has, which may be a lie, and its address. OK does nothing for the first 1.2 seconds, in case
   someone was just pressing it.
-- A yes is for that address, until it was not used for two hours (a film that plays counts as use), the TV joins another network, or
-  someone chooses "Ask again about everyone who was allowed". A no lasts ten minutes.
+- A yes is for that address, until it was not used for two hours (a film that plays counts as use),
+  its network was gone for half a minute, or someone chooses "Ask again about everyone who was allowed". A no
+  lasts ten minutes.
 - While something else is on the screen, a question only sends a note. It never comes over a film.
-- While a child has the TV, everything is refused, and what is shown ends within
-  some seconds when a child takes over. No answer from the service that knows ([more](../docs/FAMILY.md)) counts as a child.
+- While a child has the TV, everything is refused, and what is shown ends within some seconds
+  when a child takes over. No answer from the service that knows ([more](../docs/FAMILY.md)) counts as a
+  child.
 - It listens only while its page is open or something is shown, unless someone turns on "Also be ready
   when this page is closed". Only addresses on the device's own networks are answered.
 - Others on the network learn that the TV is there and its name, but not what is shown.
@@ -58,7 +60,7 @@ that it treats like that of a Flatpak (`security-context-v1`).
   a name or a server elsewhere can still lead there.
 - Whoever was allowed can have the TV fetch from any address in the house, such as the router's. It shows
   what it got only on the TV.
-- The player's own sound service can still see what else plays, and end it.
+- The player's own sound service can still see what else plays, end it, and mute the TV.
 - Someone on the network can bring the question up again and again from new addresses.
 
 ## How it is made

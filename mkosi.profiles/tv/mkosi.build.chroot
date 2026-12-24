@@ -7,7 +7,7 @@ for part in remote cast; do
   cmake -S "$SRCDIR/$part" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
   cmake --build "$build"
   # There is no network here, not even to itself. The tests get one of their own that leads nowhere
-  # else.
-  unshare --user --map-root-user --net sh -c 'ip link set lo up && ctest --test-dir "$1" --output-on-failure' - "$build"
+  # else, with one address besides 127.0.0.1.
+  unshare --user --map-root-user --net sh -c 'ip link set lo up && ip addr add 192.0.2.1/32 dev lo && ctest --test-dir "$1" --output-on-failure' - "$build"
   DESTDIR=$DESTDIR cmake --install "$build"
 done

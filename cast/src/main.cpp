@@ -174,10 +174,16 @@ int main(int argc, char **argv)
     QObject::connect(&stage, &Stage::changed, &app, settle, Qt::QueuedConnection);
     // The question is on the page. Over an app only a note says so: nobody on the network may
     // interrupt what someone is watching.
-    QObject::connect(&guests, &Guests::asks, &app, [&](const QString &name, const QString &address) {
+    QObject::connect(&guests, &Guests::asks, &app, [&, noted = QString(), quiet = QDeadlineTimer()](const QString &name, const QString &address) mutable {
         qInfo("Asking about %s", qPrintable(address));
-        if (!window || !window->isActive())
+        // One note a minute about the same one is enough.
+        if (address == noted && !quiet.hasExpired())
+            return;
+        if (!window || !window->isActive()) {
+            noted = address;
+            quiet = QDeadlineTimer(60000);
             tell(Stage::tr("%1 (%2) wants to show something").arg(name, address), Stage::tr("Open “Cast to this TV” to say yes or no."));
+        }
     });
     QObject::connect(&stage, &Stage::failed, &app, [&](const QString &why) {
         if (!window || !window->isVisible())

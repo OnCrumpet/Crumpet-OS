@@ -41,6 +41,10 @@ Stage::Stage(Guests *guests, Player *player, Kids *kids, QObject *parent)
     });
     // A child came, or someone took all permissions back.
     connect(guests, &Guests::emptied, this, &Stage::end);
+    connect(guests, &Guests::left, this, [this] {
+        if (busy() && !m_guests->knows(m_whose.address))
+            end();
+    });
 }
 
 void Stage::show(const Guest &guest, const QList<Item> &items, int at, const Guests::Answer &then)

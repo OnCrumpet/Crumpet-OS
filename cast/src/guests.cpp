@@ -15,6 +15,11 @@ Guests::Guests(Kids *kids, QObject *parent)
     setTimes(std::chrono::seconds(rules::yesFor), std::chrono::seconds(rules::noFor), 3min);
     // Nobody was there, or nobody wanted to say. That is no answer for the next time.
     connect(&m_waits, &QTimer::timeout, this, [this] { settle(tr("Nobody at the TV answered. Try again when someone is there.")); });
+    m_fades.setObjectName("fades"); // for the test
+    m_fades.setParent(this);
+    m_fades.setSingleShot(true);
+    m_fades.setInterval(10s);
+    connect(&m_fades, &QTimer::timeout, this, [this] { settle({}); });
     connect(kids, &Kids::came, this, [this] {
         settle(tr("A child is using this TV now."));
         forget();
@@ -43,9 +48,12 @@ int Guests::allowed() const
 void Guests::ask(const Guest &guest, const Answer &answer)
 {
     // Asked each time, since the child may have come a moment ago.
-    m_kids->ask([this, guest, answer](bool child) {
+    m_kids->ask([this, guest, answer, before = m_withdrawals](bool child) {
         if (child)
             return answer(tr("A child is using this TV now."));
+        // It was taken back while the answer about the child was on its way.
+        if (m_withdrawals != before && m_withdrawn == guest.address)
+            return answer(tr("Something else was chosen."));
         if (isIn(guest.address))
             return answer({});
         const auto no = m_out.constFind(guest.address);
@@ -56,7 +64,8 @@ void Guests::ask(const Guest &guest, const Answer &answer)
                 return answer(tr("The TV is asking about someone else. Try again in a minute."));
             // It chose something else before the answer came.
             const Answer earlier = std::exchange(m_answer, answer);
-            return earlier(tr("Something else was chosen."));
+            m_fades.stop();
+            return !earlier ? void() : earlier(tr("Something else was chosen."));
         }
         m_asking = guest;
         m_answer = answer;
@@ -71,10 +80,12 @@ void Guests::settle(const QString &why)
     if (m_asking.address.isNull())
         return;
     m_waits.stop();
+    m_fades.stop();
     m_asking = {};
     const Answer answer = std::exchange(m_answer, {});
     Q_EMIT changed();
-    answer(why);
+    if (answer)
+        answer(why);
 }
 
 void Guests::answer(bool yes)
@@ -82,17 +93,28 @@ void Guests::answer(bool yes)
     if (m_asking.address.isNull())
         return;
     // Nobody can fill the memory with addresses: each took a person's answer.
-    if (yes)
-        m_in.insert(m_asking.address, QDeadlineTimer(m_yes));
-    else
+    if (!yes) {
         m_out.insert(m_asking.address, QDeadlineTimer(m_no));
-    settle(yes ? QString() : tr("Someone at the TV said no."));
+        return settle(tr("Someone at the TV said no."));
+    }
+    // The question may have been up since before a child got the TV. Then Kids::came ends it.
+    m_kids->ask([this, who = m_asking.address](bool child) {
+        if (child || m_asking.address != who)
+            return;
+        m_in.insert(who, QDeadlineTimer(m_yes));
+        settle({});
+    });
 }
 
 void Guests::withdraw(const QHostAddress &address)
 {
-    if (m_asking.address == address)
-        settle(tr("Something else was chosen."));
+    m_withdrawn = address;
+    ++m_withdrawals;
+    if (m_asking.address != address)
+        return;
+    m_fades.start();
+    if (const Answer earlier = std::exchange(m_answer, {}))
+        earlier(tr("Something else was chosen."));
 }
 
 void Guests::setTimes(std::chrono::milliseconds yes, std::chrono::milliseconds no, std::chrono::milliseconds question)
@@ -100,6 +122,18 @@ void Guests::setTimes(std::chrono::milliseconds yes, std::chrono::milliseconds n
     m_yes = yes;
     m_no = no;
     m_waits.setInterval(question);
+}
+
+void Guests::keepOnly(const std::function<bool(const QHostAddress &)> &stays)
+{
+    if (!m_asking.address.isNull() && !stays(m_asking.address))
+        settle(tr("Nobody at the TV answered. Try again when someone is there."));
+    const auto away = [&](const auto &one) { return !stays(one.key()); };
+    m_out.removeIf(away);
+    if (m_in.removeIf(away)) {
+        Q_EMIT changed();
+        Q_EMIT left();
+    }
 }
 
 void Guests::forget()

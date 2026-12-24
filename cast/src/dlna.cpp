@@ -194,13 +194,15 @@ int Dlna::play(const QHostAddress &from)
     return 0;
 }
 
-void Dlna::takeBack()
+void Dlna::takeBack(const QHostAddress &from)
 {
     if (!m_asks)
         return;
     ++m_try;
     m_asks = false;
-    m_stage->guests()->withdraw(m_from);
+    // Another who was let in may choose, and that leaves the question about this one alone.
+    if (from == m_from)
+        m_stage->guests()->withdraw(from);
 }
 
 bool Dlna::mayKnow(const QHostAddress &from) const
@@ -237,7 +239,7 @@ int Dlna::act(const QString &service, const QString &name, const QHash<QString, 
         // Someone who was not let in must not change what another has chosen, or stop it.
         if (!in && (m_ours || m_asks) && from != m_from)
             return 701;
-        takeBack();
+        takeBack(from);
         const bool goesOn = in && m_ours && player->state() == Player::Playing;
         m_chosen = item;
         m_about = with.value(u"CurrentURIMetaData"_s);
@@ -312,7 +314,7 @@ int Dlna::act(const QString &service, const QString &name, const QHash<QString, 
     // From here on it changes what others see. Some set the volume before they were let in: that is
     // no reason for them to give up, so it says yes and does nothing.
     if (name == "Stop"_L1 && from == m_from)
-        takeBack();
+        takeBack(from);
     if (!m_stage->guests()->isIn(from))
         return service == "RenderingControl"_L1 || name == "Stop"_L1 ? 0 : 701;
     if (name == "SetVolume"_L1) {

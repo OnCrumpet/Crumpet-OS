@@ -10,8 +10,8 @@ echo "CHECK shot cast"; sleep 8
 # The TV fetches nothing from its own address, so the film is sent
 # along, short enough for one message. It writes down each thing that it hears.
 rm -rf /tmp/cast; mkdir /tmp/cast
-ffmpeg -v error -f lavfi -i testsrc=size=160x90:rate=1/4:duration=80 -c:v libx264 -tune zerolatency -g 2 -crf 51 -pix_fmt yuv420p \
-  -f hls -hls_time 8 -hls_list_size 0 /tmp/cast/film.m3u8
+ffmpeg -v error -f lavfi -i testsrc=size=160x90:rate=1/8:duration=160 -c:v libx264 -tune zerolatency -g 2 -crf 51 -pix_fmt yuv420p \
+  -f hls -hls_time 16 -hls_list_size 0 /tmp/cast/film.m3u8
 cat > /tmp/cast/sender.py <<'END'
 import base64, json, socket, struct, sys, time
 line = socket.create_connection((sys.argv[1], 46899), 10)
@@ -49,6 +49,8 @@ locked_in() {
 # The sound service that it has plays, and does nothing else for it (session/sound.conf).
 only_sound() {
   local at=/run/user/1000/crumpet-cast-sound/native
+  # That it is this one which the player got, and not the session's.
+  [ "$(stat -Lc %d:%i "/proc/$(films | head -1)/root/run/user/sound/native")" = "$(stat -Lc %d:%i $at)" ] || return 1
   person pactl -s unix:$at info && ! person pactl -s unix:$at load-module module-null-sink sink_name=checked
 }
 asks() { cast_log; grep "Asking about" <(cast_log); }
@@ -66,10 +68,21 @@ echo "CHECK shot cast-film"; sleep 8
 # Back closes the film and not the page. What is locked in has to go with it.
 still_there() { person systemctl --user is-active try-cast.service; }
 echo "CHECK key esc"
-check "Back ends the film" wait_for 20 no_film
+check "Back ends the film" wait_for 10 no_film
+free_again() { cast_log; grep '^6 ' /tmp/cast/heard | tail -1 | grep '"state":0'; }
+check "the sender is told" wait_for 10 free_again
 check "and only the film" still_there
 kill $sender
 systemctl --machine=crumpet@.host --user stop try-cast
 # Should OK have come at the wrong moment, it turned this on.
 rm -rf /tmp/cast /var/home/crumpet/.config/crumpet-cast/always
-check "what shows a computer's screen is complete" gst-inspect-1.0 whepclientsrc
+# All that player.cpp names, and what whepclientsrc itself looks for.
+screen_parts() {
+  local part bad=0
+  for part in whepclientsrc webrtcbin nicesrc nicesink dtlsdec srtpdec rtpvp8depay rtpopusdepay opusdec opusenc \
+    audiotestsrc audiomixer audioconvert audioresample matroskamux queue fdsink; do
+    gst-inspect-1.0 $part > /dev/null || { echo "$part is missing"; bad=1; }
+  done
+  return $bad
+}
+check "what shows a computer's screen is complete" screen_parts

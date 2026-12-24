@@ -34,7 +34,8 @@ public:
 
     /// What it shows goes on, so it is not away.
     void keep(const QHostAddress &address) { if (knows(address)) isIn(address); }
-    /// The one who asked wants something else now.
+    /// The one who asked wants something else now. The question stays for a moment, since most ask
+    /// again at once, and one that comes and goes could not be answered. A yes then only lets it in.
     void withdraw(const QHostAddress &address);
     /// How long a yes, a no and the question last. For the tests.
     void setTimes(std::chrono::milliseconds yes, std::chrono::milliseconds no, std::chrono::milliseconds question);
@@ -46,12 +47,16 @@ public:
     Q_INVOKABLE void answer(bool yes);
     /// Everyone has to ask again.
     Q_INVOKABLE void forget();
+    /// Those have to ask again who are on none of the networks that stay.
+    void keepOnly(const std::function<bool(const QHostAddress &)> &stays);
 Q_SIGNALS:
     void changed();
     /// Someone new asks, and has to be shown.
     void asks(const QString &name, const QString &from);
     /// Nobody is let in any more.
     void emptied();
+    /// Some are not let in any more.
+    void left();
 
 private:
     void settle(const QString &why);
@@ -60,5 +65,7 @@ private:
     QHash<QHostAddress, QDeadlineTimer> m_in, m_out;
     Guest m_asking;
     Answer m_answer;
-    QTimer m_waits;
+    QTimer m_waits, m_fades;
+    QHostAddress m_withdrawn;
+    int m_withdrawals = 0;
 };

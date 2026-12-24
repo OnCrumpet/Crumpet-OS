@@ -2,6 +2,7 @@
 // listens at all.
 #pragma once
 #include "decide.h" // of remote/, which knows what a home network is
+#include <QDeadlineTimer>
 #include <QObject>
 #include <QTcpServer>
 #include <QTimer>
@@ -25,6 +26,8 @@ public:
     void useOnly(const QHostAddress &address);
     /// The networks it is on now, or none for the moment.
     void setNets(const QList<decide::Net> &nets);
+    /// How long a network may be gone and still be the same one. For the tests.
+    void setGrace(std::chrono::milliseconds grace) { m_grace = grace; }
     QString address() const;
     QString name() const { return m_tv; }
     quint16 dlnaPort() const { return m_web.serverPort(); }
@@ -53,7 +56,11 @@ private:
     QList<QTcpSocket *> m_in; ///< before the servers, whose sockets leave it when they end
     QTcpServer m_web, m_plain;
     QUdpSocket m_ssdp, m_mdns;
-    QList<decide::Net> m_nets, m_lastNets;
+    QList<decide::Net> m_nets;
+    /// Also those that went a moment ago, and until when they may come back as the same.
+    struct Known { decide::Net net; bool here; QDeadlineTimer until; bool over = false; };
+    QList<Known> m_known;
+    std::chrono::milliseconds m_grace{30000};
     QHostAddress m_only;
     QTimer m_look, m_repeat;
     int m_answers = 0;
