@@ -362,7 +362,7 @@ Window {
     }
     TapHandler { onPressedChanged: remote.touched = true }
 
-    Keyboard { id: keyboard }
+    Keyboard { id: keyboard; knows: setup }
     // Its other way out is a key of a remote.
     Rectangle {
         visible: keyboard.visible

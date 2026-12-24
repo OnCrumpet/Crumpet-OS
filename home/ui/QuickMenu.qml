@@ -61,7 +61,7 @@ Window {
             const outputs = sound.outputs
             if (outputs.length > 1) {
                 const at = outputs.findIndex(o => o.used)
-                list.push({ label: qsTr("Sound from"), about: at >= 0 ? outputs[at].name : "", sign: "sound", run: () => sound.use(outputs[(at + 1) % outputs.length].id) })
+                list.push({ label: qsTr("Sound from"), about: at >= 0 ? [outputs[at].name, outputs[at].own].filter(name => name).join(" · ") : "", sign: "sound", run: () => sound.use(outputs[(at + 1) % outputs.length].id) })
             }
         }
         const others = windows.open.slice(front ? 1 : 0)

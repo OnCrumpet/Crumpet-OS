@@ -1,11 +1,13 @@
 #include "sound.h"
 #include "decide.h"
 #include <PulseAudioQt/Context>
+#include <PulseAudioQt/Port>
 #include <PulseAudioQt/Server>
 #include <PulseAudioQt/Sink>
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
+#include <QHash>
 #include <QtMath>
 
 using namespace Qt::StringLiterals;
@@ -17,7 +19,15 @@ Sound::Sound(QObject *parent)
     Context::setApplicationId(u"io.github.oncrumpet.home"_s);
     auto *context = Context::instance();
     connect(context->server(), &Server::defaultSinkChanged, this, &Sound::follow);
-    connect(context, &Context::sinkAdded, this, &Sound::changed);
+    // Plugging in headphones changes what an output is called.
+    const auto watch = [this](Sink *sink) {
+        connect(sink, &Sink::activePortIndexChanged, this, &Sound::changed);
+        Q_EMIT changed();
+    };
+    connect(context, &Context::sinkAdded, this, watch);
+    const auto sinks = context->sinks();
+    for (Sink *sink : sinks)
+        watch(sink);
     connect(context, &Context::sinkRemoved, this, &Sound::changed);
     follow();
 }
@@ -46,8 +56,28 @@ QVariantList Sound::outputs() const
 {
     QVariantList list;
     const auto sinks = Context::instance()->sinks();
-    for (const Sink *sink : sinks)
-        list << QVariantMap{{u"id"_s, sink->name()}, {u"name"_s, sink->description()}, {u"used"_s, sink == m_sink}};
+    QHash<QString, int> times;
+    for (const Sink *sink : sinks) {
+        // "Jabra Link 370 Analog Stereo": what comes last is how it is used, not its name.
+        QString own = sink->description();
+        const QString use = sink->pulseProperties().value(u"device.profile.description"_s).toString();
+        if (!use.isEmpty() && own.endsWith(u' ' + use))
+            own.chop(use.size() + 1);
+        const auto ports = sink->ports();
+        const Port *port = sink->activePortIndex() < quint32(ports.size()) ? ports.at(sink->activePortIndex()) : nullptr;
+        const QString from = decide::soundFrom(sink->name(), port ? port->name() : QString(), sink->formFactor());
+        const QString name = from == "tv"_L1 ? tr("TV (HDMI)") : from == "headphones"_L1 ? tr("Headphones")
+            : from == "digital"_L1 ? tr("Digital output") : from == "speakers"_L1 ? tr("Speakers") : own;
+        times[name]++;
+        list << QVariantMap{{u"id"_s, sink->name()}, {u"name"_s, name}, {u"own"_s, sink->description()}, {u"used"_s, sink == m_sink}};
+    }
+    // Two of a kind are told apart by the names the system has for them.
+    for (QVariant &one : list) {
+        QVariantMap map = one.toMap();
+        if (times.value(map.value(u"name"_s).toString()) < 2)
+            map.remove(u"own"_s);
+        one = map;
+    }
     return list;
 }
 

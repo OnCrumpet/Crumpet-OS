@@ -69,6 +69,21 @@ private Q_SLOTS:
         QCOMPARE(things::in(one.arg(1) + one.arg(2)).size(), 2);
         QCOMPARE(things::in(one.arg(1) + one.arg(1)).size(), 1);
     }
+    void chineseSignsByTheirSound()
+    {
+        const auto first = choose::signsFor("zhangwei", false);
+        QCOMPARE(first.letters, 5);
+        QVERIFY(first.signs.contains(QStringLiteral("张")) && !first.signs.contains(QStringLiteral("張")));
+        QVERIFY(choose::signsFor("zhang", true).signs.contains(QStringLiteral("張")));
+        QVERIFY(choose::signsFor("lv", false).signs.contains(QStringLiteral("吕")));
+        // Read differently as a family name.
+        QVERIFY(choose::signsFor("zeng", false).signs.contains(QStringLiteral("曾")));
+        QCOMPARE(choose::signsFor("xi'an", false).letters, 3);
+        // Common ones before rare ones, and something while a sound has only begun.
+        QVERIFY(choose::signsFor("li", false).signs.indexOf(QStringLiteral("李")) < choose::signsFor("li", false).signs.indexOf(QStringLiteral("俪")));
+        QVERIFY(!choose::signsFor("zh", false).signs.isEmpty());
+        QVERIFY(choose::signsFor(QString(), false).signs.isEmpty());
+    }
     // A text without a translation shows up in English in the middle of another language.
     void everyLanguageHasEveryText()
     {

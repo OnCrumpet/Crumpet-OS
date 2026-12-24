@@ -1,0 +1,100 @@
+// The keyboard on the screen, with a remote: names in every language, without a device.
+import QtQuick
+import QtTest
+import "../../ui"
+import "../../ui/letters.mjs" as Letters
+
+Item {
+    id: top
+    width: 1920; height: 1080
+    QtObject {
+        id: here
+        property string language: "de"
+        property string keyboard: "de"
+        function signsFor(sound) {
+            return sound.startsWith("zhang") ? { letters: 5, signs: [..."张章彰漳掌涨杖丈帐账仗"] } : sound.startsWith("wei") ? { letters: 3, signs: ["伟"] } : { letters: sound.length, signs: [] }
+        }
+    }
+    Keyboard { id: board; knows: here }
+    property string typed
+
+    TestCase {
+        name: "Letters"
+        when: windowShown
+        function ask(language, keyboard, more) {
+            here.language = language; here.keyboard = keyboard; typed = ""
+            board.ask(Object.assign({ title: "Name", least: 1, capital: true, done: text => typed = text }, more))
+        }
+        function go(what) {
+            for (let r = 0; r < board.keys.length; r++) {
+                const c = board.keys[r].findIndex(key => key.types === what || key.picks === what || key.does === what)
+                if (c >= 0) { board.row = r; board.column = c; return }
+            }
+            fail("no key " + what + " in " + JSON.stringify(board.keys))
+        }
+        function press(...keys) { for (const key of keys) { go(key); keyClick(Qt.Key_Return) } }
+        function hold(what) { go(what); keyPress(Qt.Key_Return); tryVerify(() => board.held); keyRelease(Qt.Key_Return) }
+        function done(expected) { press("done"); compare(typed, expected); compare(board.visible, false) }
+
+        function test_german() { ask("de", "de"); press("J", "ö", "r", "g"); done("Jörg") }
+        function test_spanishByHolding() {
+            ask("es", "es")
+            press("J", "o", "s")
+            hold("e")
+            compare(board.row, 0)
+            press("é")
+            // Back on the letter that was held.
+            compare(board.keys[board.row][board.column].types, "e")
+            done("José")
+        }
+        function test_aCapitalByHolding() { ask("fr", "fr"); hold("E"); press("É", "l"); done("Él") }
+        function test_backOnlyClosesTheLetters() { ask("en", "us"); hold("A"); keyClick(Qt.Key_Escape); compare(board.visible, true); compare(board.held, false); done("A") }
+        function test_noOthers() { ask("en", "us"); go("Q"); keyPress(Qt.Key_Return); wait(700); keyRelease(Qt.Key_Return); compare(board.held, false); done("Q") }
+        function test_russian() { ask("ru", "us,ru"); press("А", "н", "я"); done("Аня") }
+        function test_otherPageAndBack() { ask("ru", "us,ru"); press("page", "A", "page", "н"); done("Aн") }
+        function test_arabic() { ask("ar", "us,ara"); hold("ا"); press("أ", "ح", "م", "د"); done("أحمد") }
+        function test_hindi() { ask("hi", "us,in"); press("shift", "अ", "म", "ि", "त"); done("अमित") }
+        function test_japanese() { ask("ja", "jp"); press("は", "な"); hold("こ"); press("ご"); press("shift", "ア"); done("はなごア") }
+        function test_korean() { ask("ko", "kr"); press("ㅁ", "ㅣ", "ㄴ", "ㅈ", "ㅜ", "ㄴ"); done("민준") }
+        function test_koreanParts() {
+            const type = letters => [...letters].reduce(Letters.join, "")
+            compare(type("ㄱㅏㅂㅅㅣ"), "갑시")
+            compare(type("ㄱㅏㅂㅅ"), "값")
+            compare(type("ㅇㅗㅏㅇ"), "왕")
+            compare(type("ㅏㅏ"), "ㅏㅏ")
+            compare(Letters.rub("값"), "갑")
+            compare(Letters.rub("왕"), "와")
+            compare(Letters.rub("와"), "오")
+            compare(Letters.rub("오"), "ㅇ")
+            compare(Letters.rub("ㅇ"), "")
+            compare(Letters.rub("ab"), "a")
+        }
+        function test_chinese() {
+            ask("zh", "us")
+            press(..."zhangwei")
+            compare(board.whole, "zhangwei")
+            press("张")
+            compare(board.whole, "张wei")
+            press("伟")
+            done("张伟")
+        }
+        function test_moreChineseSigns() { ask("zh", "us"); press(..."zhang"); press("more", "账"); done("账") }
+        function test_chineseLeftInLatin() { ask("zh", "us"); press("w", "e", "i", "delete", "delete"); done("w") }
+        function test_aPasswordStartsLatin() { ask("ru", "us,ru", { capital: false, secret: true, least: 8 }); press(..."abcdefgh"); done("abcdefgh") }
+        function test_everySignIsThere() {
+            const all = Letters.signs.join("")
+            for (let code = 33; code < 127; code++) {
+                const sign = String.fromCharCode(code)
+                verify(/[a-zA-Z]/.test(sign) || all.includes(sign), sign)
+            }
+        }
+        function test_noRowIsTooLong() {
+            for (const keyboard of "us,de,fr,es,ch,ca,it,pt,br,se,fi,no,dk,tr,hu,cz,sk,ru,ua,by,bg,rs,mk,gr,il,ara,ir,in,jp,kr".split(","))
+                for (const page of Letters.pages("en", keyboard)) for (const up of [false, true]) for (const row of Letters.rowsOf(page, up, keyboard)) {
+                    verify(row.length <= 13, keyboard + " " + row.join(""))
+                    compare(new Set(row).size, row.length, keyboard + " " + row.join(""))
+                }
+        }
+        function test_deletingStaysHeld() { ask("en", "us"); press("A", "b", "c"); go("delete"); keyPress(Qt.Key_Return); keyRelease(Qt.Key_Return); compare(board.whole, "Ab"); board.hide() }
+    }
+}

@@ -160,7 +160,7 @@ Window {
         }
     }
     Sheet { id: sheet }
-    Keyboard { id: keyboard }
+    Keyboard { id: keyboard; knows: place }
 
     // Nobody has touched it for ten minutes: a still picture can burn into a screen.
     Timer { id: idle; interval: 600000; running: windows.atHome; onTriggered: { clock.wander(); keys.resting = true } }

@@ -1,9 +1,12 @@
 #include "choose.h"
 #include <QHash>
+#include <QMap>
 #include <algorithm>
 #include <memory>
 #include <unicode/locid.h>
 #include <unicode/tznames.h>
+#include <unicode/translit.h>
+#include <unicode/ucnv.h>
 
 using namespace Qt::StringLiterals;
 
@@ -45,6 +48,73 @@ QString choose::cityOf(const QString &zone, const QString &language)
             return QString::fromUtf16(city.getBuffer(), city.length()).section(u',', 0, 0);
     }
     return zone.section(u'/', -1).replace(u'_', u' ');
+}
+
+/// Every sign by its sound, those in daily use first. ICU knows how each is read, also in family
+/// names, where some are read differently. Which ones are common comes from the order of two old
+/// standards, which put the common signs in their first half.
+static QMap<QString, QStringList> bySound(bool traditional)
+{
+    UErrorCode error = U_ZERO_ERROR;
+    UConverter *standard = ucnv_open(traditional ? "Big5" : "GB2312", &error);
+    if (U_FAILURE(error))
+        return {};
+    QString all;
+    for (int one = traditional ? 0xa4 : 0xb0; one <= (traditional ? 0xf9 : 0xf7); ++one)
+        for (int two = traditional ? 0x40 : 0xa1; two <= 0xfe; ++two) {
+            const char bytes[] = {char(one), char(two)};
+            UChar sign[2];
+            error = U_ZERO_ERROR;
+            const int length = ucnv_toUChars(standard, sign, 2, bytes, 2, &error);
+            if (U_SUCCESS(error) && length == 1 && sign[0] >= 0x4e00 && sign[0] <= 0x9fff)
+                all += QChar(sign[0]) + u'\n';
+        }
+    ucnv_close(standard);
+    QMap<QString, QStringList> found;
+    for (const char *way : {"Han-Latin", "Han-Latin/Names"}) {
+        error = U_ZERO_ERROR;
+        const std::unique_ptr<icu::Transliterator> reads(icu::Transliterator::createInstance(way, UTRANS_FORWARD, error));
+        if (U_FAILURE(error) || !reads)
+            continue;
+        icu::UnicodeString text(all.utf16(), int32_t(all.size()));
+        reads->transliterate(text);
+        const QStringList sounds = QString::fromUtf16(text.getBuffer(), text.length()).split(u'\n');
+        for (qsizetype i = 0; i < sounds.size() && i * 2 < all.size(); ++i) {
+            QString plain;
+            for (const QChar c : sounds[i].normalized(QString::NormalizationForm_D)) {
+                if (c == QChar(0x308) && plain.endsWith(u'u'))
+                    plain.back() = u'v';
+                else if (c >= u'a' && c <= u'z')
+                    plain += c;
+            }
+            QStringList &signs = found[plain];
+            if (!plain.isEmpty() && !signs.contains(all[i * 2]))
+                signs << all[i * 2];
+        }
+    }
+    found.remove({});
+    return found;
+}
+
+choose::Signs choose::signsFor(const QString &sound, bool traditional)
+{
+    // Made when first asked for, as it takes a moment.
+    static QMap<QString, QStringList> both[2];
+    auto &known = both[traditional];
+    if (known.isEmpty())
+        known = bySound(traditional);
+    const QString typed = sound.toLower();
+    // An apostrophe parts what could be read as one: "xi'an".
+    const QString now = typed.section(u'\'', 0, 0);
+    // The longest sound there is: "zhangwei" begins with "zhang".
+    for (int length = qMin(6, int(now.size())); length > 0; --length)
+        if (const auto signs = known.value(now.first(length)); !signs.isEmpty())
+            return {length + (length == now.size() && typed.size() > length), signs};
+    // The beginning of one.
+    Signs begun{int(now.size()), {}};
+    for (auto one = known.lowerBound(now); !now.isEmpty() && one != known.end() && one.key().startsWith(now) && begun.signs.size() < 60; ++one)
+        begun.signs << one->first(qMin(6, one->size()));
+    return begun;
 }
 
 choose::Keyboard choose::keyboardFor(const QString &language, const QString &country)
