@@ -9,6 +9,13 @@ ElectricBorders=0
 ButtonsOnLeft=
 ButtonsOnRight=X
 
+[TabBox]
+# Alt+Tab changes windows without showing them all: some may be somebody else's.
+ShowTabBox=false
+
+[TabBoxAlternative]
+ShowTabBox=false
+
 [ModifierOnlyShortcuts]
 Meta=
 

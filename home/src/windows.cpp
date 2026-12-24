@@ -186,8 +186,10 @@ void Windows::activated()
             goHome();
             return;
         }
-        open->whose = m_who;
-        open->used = true;
+        if (m_held || m_grown) { // Or nobody has said who is there.
+            open->whose = m_who;
+            open->used = true;
+        }
         // The one last used goes first.
         m_all.move(open - m_all.constData(), 0);
         // It may have drawn nothing yet, for many seconds without a graphics card. The opening page is

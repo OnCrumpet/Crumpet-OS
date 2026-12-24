@@ -51,7 +51,7 @@ If you forget the PIN, the device has to be erased.
 - Whoever watches a grown-up enter the PIN with the arrows can read it.
 - A clock that is set wrong moves "not before" and "not after". When it is put right,
   what was used meanwhile counts, and nothing else changes. If the device restarts in between, a
-  child can get some of that day's time twice.
+  child can get some of that day's time twice, or have less the next day.
 - It counts for this device only.
 
 ## How it works

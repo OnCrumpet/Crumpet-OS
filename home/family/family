@@ -208,7 +208,7 @@ class Family:
     def look_at_clock(self):
         """Somebody may set the clock, or the network. Which time was the wrong one is only known if it
         jumps back to where it was. So after a jump what was used is also kept as if there had been
-        none, and if it is undone, that is what counts."""
+        none, and if it is undone, that is what counts. Says whether it jumped."""
         now, beat = self.now(), self.since_start()
         started = now - datetime.timedelta(seconds=beat)  # when the device did, says this clock
         before, self.started = self.started, started
@@ -217,14 +217,15 @@ class Family:
             if day > other["day"]:
                 other.update(day=day, used={}, more={})
         if before is None or same(before, started) or self.state["day"] is None:
-            return
+            return False
         undone = next((other for other in self.others if same(other["started"], started)), None)
+        now = {"started": before, **self.ledger()}
         if undone:
             self.others.remove(undone)
             self.state.update({part: undone[part] for part in ("day", "used", "more")})
-            self.save_state()
-        else:
-            self.others = [*self.others[-3:], {"started": before, **self.ledger()}]
+        # Also then: the clock may be wrong in the same way once more.
+        self.others = [*self.others[-3:], now]
+        return True
 
     def ledger(self):
         return {"day": self.state["day"], "used": dict(self.state["used"]), "more": dict(self.state["more"])}
@@ -272,8 +273,13 @@ class Family:
                 other["more"][who] = max(0, other["more"].get(who, 0) - max(0, passed - room))
         if (child and not away or not self.written) and now - self.saved >= SAVE:
             self.save_state()
-        self.look_at_clock()
+        jumped = self.look_at_clock()
         self.new_day()
+        if jumped:
+            # A day that was seen too early is a new one when it really comes.
+            today = self.state["day"]
+            self.state["days"] = {day: was for day, was in self.state["days"].items() if day <= today}
+            self.save_state()
         slept = self.since_start() - now
         if slept - self.slept > 30:
             self.come_back()

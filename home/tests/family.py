@@ -313,6 +313,29 @@ class FamilyTest(unittest.TestCase):
                 self.wall -= step
                 self.assertEqual(self.left(lily)["left"], 3000)
 
+    def test_a_start_with_a_wrong_clock(self):
+        all_day = {"minutes": 60, "from": None, "until": None}
+        for hours in (24, 30, -10, -24):
+            with self.subTest(hours=hours):
+                self.setUp()
+                wrong = datetime.timedelta(hours=hours)
+                self.wall += wrong
+                lily = self.add(school=all_day, free=all_day)
+                self.ok(do="be", who=lily)
+                self.go(600)
+                self.night(6)
+                self.wall -= wrong
+                self.assertLessEqual(self.left(lily)["left"], 3600)
+                self.go(3700)
+                self.assertEqual(self.left(lily)["left"], 0)
+                # Once more, and right again.
+                self.wall += wrong
+                self.ok(do="status")
+                self.wall -= wrong
+                self.assertEqual(self.left(lily)["left"], 0)
+                self.night()
+                self.assertEqual(self.left(lily)["left"], 3600)
+
     def test_a_start_with_yesterdays_clock_gives_nothing(self):
         lily = self.add()
         self.ok(do="be", who=lily)
