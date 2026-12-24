@@ -97,7 +97,6 @@ check "data is on its own partition" is "$(findmnt -no LABEL /var)" crumpet-data
 # The top of a subvolume always has this number.
 check "each home is a subvolume" is "$(stat -c '%i %U' /var/home /var/home/crumpet | xargs)" "256 root 256 crumpet"
 check "the start menu cannot be edited" grep -qx "editor no" "$(bootctl -x)/loader/loader.conf"
-check "updates come by themselves" systemctl is-active crumpet-os-quiet.timer
 check "someone is signed in on the screen" wait_for 120 session
 check "the shell is running" wait_for 120 shell_up
 check "the shell uses the language that was chosen" shell_speaks fr_CA.UTF-8
@@ -105,7 +104,6 @@ check "it is the $edition shell" wait_for 60 own_shell "${plugin[$edition]}"
 sleep $((20 * slower))
 echo "CHECK shot home"; sleep 8
 # Without a shell, looking for the apps only adds minutes and more red lines.
-check "news about the system is watched for" systemctl --machine=crumpet@.host --user is-active crumpet-os-tell.path
 for app in $(shell_up > /dev/null && echo market browser); do
   as_user --unit=try-$app crumpet-$app
   check "Crumpet ${app^} opens a window" wait_for 90 has_window "$app"

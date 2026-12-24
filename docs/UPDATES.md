@@ -56,7 +56,9 @@ in `/var/lib/crumpet-os/settings/automatic`, so updates keep it and erasing ever
 | `went_back` | A person went back, and the restart is done |
 | `held_back` | A tested version does not go together with what was added, so there are no fixes |
 
-Crumpet's TV home screen shows it above the apps, and on Plasma it is a notification. After
+Crumpet's TV home screen shows it above the apps. Plasma shows a notification, except
+on the TV: Bigscreen takes notifications and shows none, so there it is a window with a button, and only
+after a start, as it would cover what somebody watches. After
 `crumpet-os-update seen ID` it is not said again to that person, on any screen. Whoever shows it can use
 other words for the same `kind`, for another language. `/run/crumpet-os/changed` is written to
 whenever `status` may have changed.
@@ -79,6 +81,7 @@ that. The work is done by system services, so closing the app that asked does no
 | `crumpet-os-update status` | Prints what is installed, as JSON |
 | `crumpet-os-update check` | The same, with `available` |
 | `crumpet-os-update install` | Installs it for the next start, printing how far it is |
+| `crumpet-os-update install without PACKAGE...`, `install tested` | Installs it [without changes that do not fit](#when-the-changes-do-not-fit) |
 | `crumpet-os-update rollback` | Makes the version before the next one to start |
 | `crumpet-os-update again` | Tries the version that was left once more. Before the restart, it undoes `rollback` |
 | `crumpet-os-update add`, `remove`, `newest`, `tested` | [Changes the system](#going-beyond-what-we-tested) |
@@ -94,8 +97,8 @@ still on the device: nothing is downloaded, and it has a trial like the first ti
 `looked` is when the server was last asked, in seconds since 1970, and `newest_seen` a version it had that
 could be installed.
 
-`held_back` is a tested version that the person's packages do not fit, with the reason as `why`. Until
-they are changed the device gets no fixes, so it should be shown, with a way to `remove` or `tested`.
+`held_back` is a tested version that the person's packages do not fit. Until they are changed the device
+gets no fixes, so it should be shown, with [a way out](#when-the-changes-do-not-fit).
 
 ## Starting over
 
@@ -133,8 +136,8 @@ changes, on the system partition that is not running. It is version `TESTED.NUMB
 goes back by itself.
 
 - **A new tested version keeps the changes.** `install` gets it into a folder, makes the changes
-  to it, and installs the result. If they do not fit it, nothing is installed and the
-  reason is printed. That also holds back our fixes, until a package is removed or `tested` is used.
+  to it, and installs the result. If they do not fit it, nothing is installed. See
+  [below](#when-the-changes-do-not-fit).
 - **Each version is made from the tested one**, never from the one before. So that one is kept in
   `/var/lib/crumpet-os/tested`, compressed, once somebody changes something. The first change needs
   6 GB free, later ones 3 GB.
@@ -145,7 +148,31 @@ goes back by itself.
   `import-pubring.pgp`, and the device would then take updates from others and not from us.
   Files like that are in `NoUpgrade` in `own-version`.
 
-What it cannot do:
+### When the changes do not fit
+
+Then `install` prints the reason, and the device stays on its version, without our fixes. So that
+Crumpet Market can say this, `status` and `check` have it as `held_back`, also after a restart:
+
+```json
+{"version": "20270110.3", "why": "Arch has no package called: sl.", "packages": ["sl"]}
+```
+
+`packages` are the added packages at fault. Any that Arch no longer has are in it. The others are
+found by asking pacman about each of them alone, without installing anything. They are only named if
+the update fits without them, so it is empty when two packages do not go together with each other,
+when they bring the same file, or when `newest` itself is what does not fit.
+
+| Command | Does |
+|---|---|
+| `crumpet-os-update install without PACKAGE...` | Installs the new version with the other changes. With none left, it is the tested version |
+| `crumpet-os-update install tested` | Installs the new version with none of the changes |
+
+Both take one restart. The version before still has all of the changes, to go back to.
+
+A lost download, a full data partition or no network does not set `held_back`, as another try may
+work. It is `null` again once that version or a newer one was installed, or the changes were changed.
+
+### What it cannot do
 
 - One package cannot be newer than the rest, as Arch
   [does not support that](https://wiki.archlinux.org/title/System_maintenance#Partial_upgrades_are_unsupported).
@@ -162,7 +189,7 @@ The first setup asks whether the device should want a PIN before it is changed o
 
 | Asks for the PIN | Never asks |
 |---|---|
-| `add`, `remove`, `newest`, `rollback`, `automatic off`, `crumpet-os-reset` | `status`, `check`, `install`, `again`, `tested`, `automatic install`, `automatic look` |
+| `add`, `remove`, `newest`, `install without`, `rollback`, `automatic off`, `crumpet-os-reset` | `status`, `check`, `install`, `again`, `tested`, `install tested`, `automatic install`, `automatic look` |
 
 What never asks keeps the system tested and up to date. The PIN is there against programs and against
 callers who talk somebody through a change, not against someone who has the device in their hands.

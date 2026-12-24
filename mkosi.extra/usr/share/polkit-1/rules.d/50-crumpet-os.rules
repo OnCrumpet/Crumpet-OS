@@ -9,6 +9,7 @@ var crumpet = {
     free: [
         "crumpet-os-status.service", "crumpet-os-check.service", "crumpet-os-install.service",
         "crumpet-os-again.service", "crumpet-os-change@tested.service",
+        "crumpet-os-change@install\\x20tested.service",
         "crumpet-os-automatic@install.service", "crumpet-os-automatic@look.service"
     ],
     asks: function (unit) {

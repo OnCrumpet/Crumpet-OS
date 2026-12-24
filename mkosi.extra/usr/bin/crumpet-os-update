@@ -10,6 +10,10 @@
 # crumpet-os-update newest              move everything to what Arch has today, tested by nobody here
 # crumpet-os-update tested              undo all of that
 #
+# When those changes do not fit a new version, "status" says so as "held_back". Then:
+# crumpet-os-update install without PACKAGE...   install it without these of the added packages
+# crumpet-os-update install tested               install it with none of the changes
+#
 # crumpet-os-update automatic install|look|off   whether tested updates come by themselves
 # crumpet-os-update seen ID     what "news" in the status has under this id was read, and is left out from now on
 #
@@ -50,26 +54,23 @@ show() {
     'if .news and (.news.id | IN($seen | splits("\n"))) then .news = null end | . + {busy: $busy} + ($ARGS.named | del(.seen))' "$run/status"
 }
 
-case ${1:-} in
-  status) show ;;
-  check)
+case "${1:-} ${2:-}" in
+  status\ *) show ;;
+  check\ *)
     start crumpet-os-check.service || fail
     show --argjson available "$(cat "$run/available")" ;;
-  install) work crumpet-os-install.service ;;
-  add | remove | newest | tested)
-    unit=$(systemd-escape --template=crumpet-os-change@.service -- "$*")
-    [ ${#unit} -le 255 ] || { echo "That is too much at once. Add a few packages at a time." >&2; exit 1; }
+  install\ ) work crumpet-os-install.service ;;
+  add\ * | remove\ * | newest\ * | tested\ * | install\ without | install\ tested)
+    unit=$(systemd-escape --template=crumpet-os-change@.service -- "$*" 2>/dev/null) && [ ${#unit} -le 255 ] ||
+      { echo "That is too much at once. Name a few packages at a time." >&2; exit 1; }
     # Going back to the tested system never asks.
     refusal=
-    [ "$1" = tested ] || refusal=$(no_pin)
+    [[ "$*" =~ ^(install )?tested$ ]] || refusal=$(no_pin)
     work "$unit" "$refusal" ;;
-  automatic)
-    [[ ${2:-} =~ ^(install|look|off)$ ]] || { echo "It can be install, look or off." >&2; exit 2; }
-    start "crumpet-os-automatic@$2.service" || fail "$([ "$2" != off ] || no_pin)" ;;
-  seen)
-    [ -n "${2:-}" ] || { echo "Which news?" >&2; exit 2; }
-    mkdir -p "${seen%/*}" && printf '%s\n' "$2" >> "$seen" ;;
-  rollback) start crumpet-os-rollback.service || fail "$(no_pin)" ;;
-  again) start crumpet-os-again.service || fail ;;
-  *) sed -n '2,14s/^# \?//p' "$0" >&2; exit 2 ;;
+  automatic\ install | automatic\ look) start "crumpet-os-automatic@$2.service" || fail ;;
+  automatic\ off) start crumpet-os-automatic@off.service || fail "$(no_pin)" ;;
+  seen\ ?*) mkdir -p "${seen%/*}" && printf '%s\n' "$2" >> "$seen" ;;
+  rollback\ *) start crumpet-os-rollback.service || fail "$(no_pin)" ;;
+  again\ *) start crumpet-os-again.service || fail ;;
+  *) sed -n '2,18s/^# \?//p' "$0" >&2; exit 2 ;;
 esac

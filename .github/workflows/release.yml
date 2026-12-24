@@ -73,7 +73,7 @@ jobs:
       matrix:
         # Not run here: newest
         # It takes what Arch has today, so a fault of theirs could hold up a release.
-        tests: [broken, power, update menu key signature, name next freeze network, full reset, own, erase, settings, quiet, pin]
+        tests: [broken, power, update menu key signature, name next freeze network, full reset, own, held, settings, erase, quiet, pin]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
