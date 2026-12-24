@@ -10,7 +10,18 @@ FocusScope {
         anchors { left: parent.left; leftMargin: Look.side; verticalCenter: parent.verticalCenter }
         spacing: 22 * Look.u
         Words { id: clock; text: device.time; font { pixelSize: 44 * Look.u; weight: Font.DemiBold; features: { "tnum": 1 } } }
-        Words { text: device.date; color: Look.dim; anchors.baseline: clock.baseline; font.pixelSize: 28 * Look.u }
+        Words { id: date; text: device.date; color: Look.dim; anchors.baseline: clock.baseline; font.pixelSize: 28 * Look.u }
+        // Only where Weather and clock was told to show it here, and only where there is room.
+        Row {
+            id: sky
+            anchors.verticalCenter: date.verticalCenter
+            visible: bells.glance.sign !== undefined && clock.width + date.width + width + 3 * parent.spacing + Look.side < view.x
+            spacing: 10 * Look.u
+            Accessible.role: Accessible.StaticText
+            Accessible.name: bells.glance.sign === undefined ? "" : bells.glance.warm + "°, " + bells.glance.place
+            Sign { name: bells.glance.sign || ""; size: 36 * Look.u; colour: Look.dim; anchors.verticalCenter: parent.verticalCenter }
+            Words { text: bells.glance.sign === undefined ? "" : bells.glance.warm + "°"; color: Look.dim; font.pixelSize: 28 * Look.u; anchors.verticalCenter: parent.verticalCenter }
+        }
     }
 
     readonly property var buttons: [

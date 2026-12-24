@@ -367,5 +367,16 @@
  "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "لم يُعَد تشغيل الجهاز، فربما لم يُمحَ شيء. أعد تشغيله وحاول مرة أخرى.",
  "The PIN of this device was switched off": "أُوقف رمز PIN لهذا الجهاز",
  "Somebody chose \"Forgot the PIN?\" on the repair screen, and nobody cancelled it for an hour. If you want a PIN, choose a new one. Your files are as they were.": "اختار أحدهم «نسيت رمز PIN؟» في شاشة الإصلاح، ولم يُلغِ أحد ذلك طوال ساعة. إذا أردت رمز PIN، فاختر رمزًا جديدًا. ملفاتك كما كانت.",
- "Help": "المساعدة"
+ "Help": "المساعدة",
+ "%1 to %2": "من %1 إلى %2",
+ "Once": "مرة واحدة",
+ "Every day": "كل يوم",
+ "The time is up": "انتهى الوقت",
+ "Alarm": "منبّه",
+ "End it": "إيقافه",
+ "5 more minutes": "5 دقائق أخرى",
+ "The sound is off": "الصوت مغلق",
+ "A timer did not ring": "لم يرنّ أحد المؤقتات",
+ "The alarm for %1 did not ring": "لم يرنّ منبّه %1",
+ "This device was off or asleep.": "كان هذا الجهاز مطفأً أو في وضع السكون."
 }

@@ -367,5 +367,16 @@
  "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "Das Gerät hat nicht neu gestartet, vielleicht wurde also nichts gelöscht. Starte es neu und versuche es noch einmal.",
  "The PIN of this device was switched off": "Die PIN dieses Geräts wurde ausgeschaltet",
  "Somebody chose \"Forgot the PIN?\" on the repair screen, and nobody cancelled it for an hour. If you want a PIN, choose a new one. Your files are as they were.": "Jemand hat auf dem Reparaturbildschirm „PIN vergessen?“ gewählt, und eine Stunde lang hat es niemand abgebrochen. Wenn du eine PIN möchtest, wähle eine neue. Deine Dateien sind unverändert.",
- "Help": "Hilfe"
+ "Help": "Hilfe",
+ "%1 to %2": "%1 bis %2",
+ "Once": "Einmal",
+ "Every day": "Jeden Tag",
+ "The time is up": "Die Zeit ist um",
+ "Alarm": "Wecker",
+ "End it": "Beenden",
+ "5 more minutes": "Noch 5 Minuten",
+ "The sound is off": "Der Ton ist aus",
+ "A timer did not ring": "Ein Timer hat nicht geklingelt",
+ "The alarm for %1 did not ring": "Der Wecker für %1 hat nicht geklingelt",
+ "This device was off or asleep.": "Dieses Gerät war aus oder schlief."
 }

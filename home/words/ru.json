@@ -367,5 +367,16 @@
  "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "Устройство не перезагрузилось, поэтому, возможно, ничего не стёрто. Перезагрузите его и попробуйте снова.",
  "The PIN of this device was switched off": "PIN-код этого устройства отключён",
  "Somebody chose \"Forgot the PIN?\" on the repair screen, and nobody cancelled it for an hour. If you want a PIN, choose a new one. Your files are as they were.": "Кто-то выбрал «Забыли PIN-код?» на экране восстановления, и в течение часа никто этого не отменил. Если вам нужен PIN-код, задайте новый. Ваши файлы остались прежними.",
- "Help": "Справка"
+ "Help": "Справка",
+ "%1 to %2": "От %1 до %2",
+ "Once": "Один раз",
+ "Every day": "Каждый день",
+ "The time is up": "Время вышло",
+ "Alarm": "Будильник",
+ "End it": "Завершить",
+ "5 more minutes": "Ещё 5 минут",
+ "The sound is off": "Звук выключен",
+ "A timer did not ring": "Таймер не прозвучал",
+ "The alarm for %1 did not ring": "Будильник на %1 не прозвучал",
+ "This device was off or asleep.": "Устройство было выключено или в режиме сна."
 }

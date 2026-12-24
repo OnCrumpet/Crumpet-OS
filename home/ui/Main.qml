@@ -166,7 +166,13 @@ Window {
 
     // Nobody has touched it for ten minutes: a still picture can burn into a screen.
     Timer { id: idle; interval: 600000; running: windows.atHome; onTriggered: { clock.wander(); keys.resting = true } }
-    Connections { target: keys; function onTouched() { idle.restart() } }
+    // An alarm lights a dark screen, but it is no proof that somebody is there.
+    property bool lit: false
+    Connections {
+        target: keys
+        function onTouched() { idle.restart(); window.lit = false }
+        function onRestingChanged() { if (!keys.resting) idle.restart(); else window.lit = false }
+    }
     Rectangle {
         anchors.fill: parent
         color: "black"
@@ -186,13 +192,33 @@ Window {
     QuickMenu {
         id: menu
         screen: window.screen
-        keysElsewhere: pinPage.open
+        keysElsewhere: pinPage.open || ringing.open
         onOther: { windows.goHome(); window.other() }
         onWantsHelp: window.goToApp("io.github.oncrumpet.help")
         onSettings: { windows.goHome(); window.closeAll(); window.showSettings("") }
     }
-    PinPage { id: pinPage; screen: window.screen }
-    Reader { id: reader; busy: pinPage.open; window: keys.resting ? null : pinPage.open ? pinPage : menu.open ? menu : windows.atHome && !starting.shown ? window : null }
+    PinPage { id: pinPage; screen: window.screen; after: ringing.open ? ringing : null }
+    // Above the menu, which goes, and under the PIN, which keeps the keys.
+    Ringing { id: ringing; screen: window.screen; pinFirst: pinPage.open; 
+        onOpenChanged: {
+            if (open) { menu.hide(); if (keys.resting) { window.lit = true; keys.resting = false } }
+            else if (window.lit) keys.resting = true
+        }
+        onUsed: { window.lit = false; idle.restart() }
+    }
+    Connections {
+        target: bells
+        // What did not ring, as the device was off. The app says it too, until somebody has read it there.
+        function onChanged() {
+            const missed = bells.missed.filter(one => !one.rang), key = JSON.stringify(missed)
+            if (missed.length && key !== window.missed) notes.say({ icon: "io.github.oncrumpet.weather", title: missed[0].kind === "timer" ? qsTr("A timer did not ring") : qsTr("The alarm for %1 did not ring").arg(bells.written(missed[0].minutes)), text: qsTr("This device was off or asleep.") })
+            window.missed = key
+        }
+    }
+    property string missed: "[]"
+    // Only while somebody can see it.
+    Timer { interval: 60000; repeat: true; triggeredOnStart: true; running: windows.atHome && !keys.resting; onTriggered: bells.lookOut() }
+    Reader { id: reader; busy: pinPage.open; window: keys.resting ? null : pinPage.open ? pinPage : ringing.open ? ringing : menu.open ? menu : windows.atHome && !starting.shown ? window : null }
     // An app that opens speaks for itself, or not at all: at least its name is said.
     Connections { target: apps; function onStartingChanged() { if (apps.starting.id) reader.tell([apps.starting.name]) } }
     Notes { id: notes; screen: window.screen; menuOpen: menu.open; onNoteChanged: if (note) reader.tell([note.title, note.text], note.id) }
@@ -343,7 +369,7 @@ Window {
             if (wasHome) front.toStart()
             windows.goHome()
         }
-        function onMenu() { if (pinPage.open || window.shut) return; if (menu.open) menu.hide(); else menu.show() }
+        function onMenu() { if (pinPage.open || ringing.open || window.shut) return; if (menu.open) menu.hide(); else menu.show() }
     }
     Connections {
         target: agent
@@ -387,7 +413,7 @@ Window {
         }
     }
     // Nobody is there: this is not a child's time.
-    Binding { target: family; property: "away"; value: keys.resting && windows.atHome }
+    Binding { target: family; property: "away"; value: (keys.resting || window.lit) && windows.atHome }
     Connections {
         target: tv
         function onTurnedOff(shown) {

@@ -367,5 +367,16 @@
  "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "기기가 다시 시작되지 않아 아무것도 지워지지 않았을 수 있습니다. 다시 시작한 뒤 다시 시도하세요.",
  "The PIN of this device was switched off": "이 기기의 PIN이 꺼졌습니다",
  "Somebody chose \"Forgot the PIN?\" on the repair screen, and nobody cancelled it for an hour. If you want a PIN, choose a new one. Your files are as they were.": "누군가 복구 화면에서 'PIN을 잊으셨나요?'를 선택했고, 한 시간 동안 아무도 취소하지 않았습니다. PIN을 원하면 새로 정하세요. 파일은 그대로입니다.",
- "Help": "도움말"
+ "Help": "도움말",
+ "%1 to %2": "%1~%2",
+ "Once": "한 번",
+ "Every day": "매일",
+ "The time is up": "시간이 다 되었습니다",
+ "Alarm": "알람",
+ "End it": "끝내기",
+ "5 more minutes": "5분 더",
+ "The sound is off": "소리가 꺼져 있습니다",
+ "A timer did not ring": "타이머가 울리지 않았습니다",
+ "The alarm for %1 did not ring": "%1 알람이 울리지 않았습니다",
+ "This device was off or asleep.": "이 기기가 꺼져 있거나 절전 상태였습니다."
 }

@@ -22,6 +22,7 @@ What not everyone needs, or what is large, is left to Crumpet Market: office pro
 | Zip files, text, sums, screenshots | Ark, Kate, KCalc, Spectacle |
 | What the computer is busy with | System Monitor |
 | Bluetooth, and a phone | Bluedevil, KDE Connect |
+| Time, weather | KClock, KWeather |
 | Printing | CUPS, with Plasma's page for printers |
 | Scanning | Skanpage |
 
@@ -46,6 +47,7 @@ KDE makes the last three as well, but Arch has no packages of them, so the image
 |---|---|
 | Photos and home videos, on the device, from a phone or a USB stick | Crumpet Photos, [written for Crumpet OS](../home/photos/README.md) |
 | Answers when someone is stuck, without internet | Crumpet Help, [written for Crumpet OS](../home/help/README.md) |
+| Weather, timers, alarms | Weather and clock, [written for Crumpet OS](../home/weather/README.md) |
 
 The apps for this that exist want a mouse or a finger, so rule 3 applies.
 

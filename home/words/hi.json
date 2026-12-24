@@ -367,5 +367,16 @@
  "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "डिवाइस रीस्टार्ट नहीं हुआ, इसलिए शायद कुछ नहीं मिटा। इसे रीस्टार्ट करें और फिर कोशिश करें।",
  "The PIN of this device was switched off": "इस डिवाइस का PIN बंद कर दिया गया",
  "Somebody chose \"Forgot the PIN?\" on the repair screen, and nobody cancelled it for an hour. If you want a PIN, choose a new one. Your files are as they were.": "किसी ने मरम्मत वाली स्क्रीन पर “PIN भूल गए?” चुना, और एक घंटे तक किसी ने इसे रद्द नहीं किया। अगर आपको PIN चाहिए, तो नया चुनें। आपकी फ़ाइलें पहले जैसी हैं।",
- "Help": "सहायता"
+ "Help": "सहायता",
+ "%1 to %2": "%1 से %2",
+ "Once": "एक बार",
+ "Every day": "हर दिन",
+ "The time is up": "समय पूरा हुआ",
+ "Alarm": "अलार्म",
+ "End it": "इसे रोकें",
+ "5 more minutes": "5 मिनट और",
+ "The sound is off": "आवाज़ बंद है",
+ "A timer did not ring": "एक टाइमर नहीं बजा",
+ "The alarm for %1 did not ring": "%1 का अलार्म नहीं बजा",
+ "This device was off or asleep.": "यह डिवाइस बंद था या स्लीप में था।"
 }
