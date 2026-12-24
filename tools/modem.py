@@ -119,7 +119,8 @@ class Modem:
             self.call[1] = 0
             happened(f"answers {self.call[2]}")
             return self.say("OK")
-        if command in ("+CHUP", "H") and self.call:
+        # The last two end one call of several, by its number, and a call that nobody has taken.
+        if command in ("+CHUP", "H", "+CHLD=11", "+CHLD=0") and self.call:
             happened(f"ends {self.call[2]}")
             self.call = None
             return self.say("OK")
