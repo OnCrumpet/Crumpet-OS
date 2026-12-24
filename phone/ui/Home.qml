@@ -16,7 +16,10 @@ Item {
     readonly property var rest: apps.home.slice(across)
     readonly property real cell: (width - 32 * Look.u) / across
 
+    property bool fromField: false
+    property bool holding: false       // an icon is held, so the finger moves that and not the page
     DragHandler {
+        enabled: !page.holding
         target: null
         xAxis.enabled: false
         property bool goesDown: false
@@ -40,11 +43,12 @@ Item {
     // From the bottom up, where a thumb is.
     Flickable {
         id: field
+        z: page.holding && page.fromField ? 1 : 0
         anchors { left: parent.left; right: parent.right; margins: 16 * Look.u; bottom: find.top; bottomMargin: 14 * Look.u }
         height: Math.min(contentHeight, parent.height - (page.height > page.width ? 220 : 110) * Look.u - (parent.height - find.y))
         contentHeight: grid.height
-        interactive: contentHeight > height
-        clip: interactive
+        interactive: contentHeight > height && !page.holding
+        clip: contentHeight > height
         Item {
             id: grid
             width: parent.width
@@ -56,6 +60,7 @@ Item {
                     required property int index
                     app: modelData
                     carries: true
+                    onHeldChanged: { page.fromField = true; page.holding = held }
                     width: page.cell
                     x: (index % page.across) * page.cell
                     y: Math.floor(index / page.across) * 104 * Look.u
@@ -94,6 +99,7 @@ Item {
                 required property int index
                 app: modelData
                 carries: true
+                onHeldChanged: { page.fromField = false; page.holding = held }
                 named: false
                 width: shelf.width / page.across
                 x: (index + (page.across - page.dock.length) / 2) * width

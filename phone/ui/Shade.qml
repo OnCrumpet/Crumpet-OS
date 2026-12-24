@@ -38,8 +38,11 @@ Window {
     Rectangle {
         id: panel
         anchors.horizontalCenter: parent.horizontalCenter
-        width: Math.min(parent.width, 480 * Look.u)
-        height: Math.min(inside.height + 62 * Look.u, shade.height - 20 * Look.u)
+        // On its side, a phone is too low for all of it: what apps said goes beside the switches.
+        readonly property bool wide: shade.width > shade.height
+        readonly property real column: (width - (wide ? 58 : 36) * Look.u) / (wide ? 2 : 1)
+        width: Math.min(parent.width, (wide ? 820 : 480) * Look.u)
+        height: Math.min(Math.max(inside.y + inside.height, news.y + news.height) + 26 * Look.u, shade.height - 20 * Look.u)
         y: -height * (1 - shade.openness)
         color: "#f7101420"
         radius: 28 * Look.u
@@ -54,7 +57,8 @@ Window {
         }
         Column {
             id: inside
-            anchors { top: parent.top; left: parent.left; right: parent.right; margins: 18 * Look.u; topMargin: 16 * Look.u }
+            x: 18 * Look.u; y: 16 * Look.u
+            width: panel.column
             spacing: 14 * Look.u
             Item {
                 width: parent.width; height: 58 * Look.u
@@ -109,6 +113,13 @@ Window {
             }
             Slide { visible: lights.hasScreen; width: parent.width; height: 48 * Look.u; sign: "sun"; value: lights.screen; onMoved: value => lights.screen = value }
             Slide { visible: sound.works; width: parent.width; height: 48 * Look.u; sign: sound.muted ? "silent" : "sound"; off: sound.muted; value: sound.volume; onMoved: value => sound.set(value); onPressedSign: sound.mute() }
+        }
+        Column {
+            id: news
+            x: panel.wide ? inside.x + inside.width + 22 * Look.u : inside.x
+            y: panel.wide ? inside.y : inside.y + inside.height + 14 * Look.u
+            width: panel.column
+            spacing: 14 * Look.u
             Item {
                 width: parent.width; height: 26 * Look.u
                 Words { anchors.verticalCenter: parent.verticalCenter; text: shade.news.length ? qsTr("Notifications") : qsTr("Nothing new"); color: Look.dim; font { pixelSize: 13.5 * Look.u; weight: Font.DemiBold } }
@@ -123,7 +134,7 @@ Window {
                 id: said
                 visible: shade.news.length > 0
                 width: parent.width
-                height: Math.min(contentHeight, shade.height - y - 100 * Look.u)
+                height: Math.min(contentHeight, shade.height - news.y - y - 50 * Look.u)
                 clip: true
                 interactive: contentHeight > height
                 spacing: 8 * Look.u

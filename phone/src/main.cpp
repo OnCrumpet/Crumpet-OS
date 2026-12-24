@@ -69,15 +69,14 @@ int main(int argc, char **argv)
 
     const auto load = [&](bool own) {
         auto *engine = new QQmlApplicationEngine(&app);
-        Pictures::provideTo(engine, ours + u"/phone"_s);
-        if (own)
-            engine->addUrlInterceptor(new OwnFiles(ours, theirs));
+        const QString files = own ? withOwnFiles(ours, theirs) : ours;
+        Pictures::provideTo(engine, files + u"/phone"_s);
         const std::initializer_list<std::pair<const char *, QObject *>> known = {
             {"apps", &apps}, {"windows", &windows}, {"keys", &keys}, {"sound", &sound}, {"network", &network}, {"device", &device},
             {"notices", &notices}, {"battery", &battery}, {"lights", &lights}, {"power", &power}, {"touch", &touch}};
         for (const auto &[name, object] : known)
             engine->rootContext()->setContextProperty(QLatin1String(name), object);
-        engine->load(QUrl::fromLocalFile(ours + u"/phone/Main.qml"_s));
+        engine->load(QUrl::fromLocalFile(files + u"/phone/Main.qml"_s));
         return engine;
     };
     const bool changes = !line.isSet(asShipped) && (QFile::exists(theirs + u"/phone"_s) || QFile::exists(theirs + u"/ui"_s));

@@ -8,7 +8,8 @@ Item {
     property bool named: true
     property real size: 60 * Look.u
     property bool carries: false
-    property alias carried: finger.carrying
+    /// Under a finger that rests on it. The page must not take the finger away then.
+    property alias held: finger.heldNow
     signal opened
     signal more
     signal dropped(real x, real y)
@@ -49,7 +50,6 @@ Item {
         property point from
         anchors.fill: parent
         pressAndHoldInterval: 420
-        preventStealing: containsPress && heldNow
         property bool heldNow: false
         onPressed: mouse => { from = Qt.point(mouse.x, mouse.y); heldNow = false }
         onPressAndHold: { heldNow = true; if (!icon.carries) icon.more() }
@@ -59,12 +59,13 @@ Item {
             if (carrying) { whole.x = mouse.x - from.x; whole.y = mouse.y - from.y }
         }
         onReleased: mouse => {
-            if (carrying) icon.dropped(icon.x + mouse.x, icon.y + mouse.y)
-            else if (heldNow && icon.carries) icon.more()
-            rest()
+            const carried = carrying, held = heldNow
+            rest()  // first: once it is dropped elsewhere, this icon is gone
+            if (carried) icon.dropped(icon.x + mouse.x, icon.y + mouse.y)
+            else if (held && icon.carries) icon.more()
         }
         onCanceled: rest()
-        onClicked: if (!heldNow) icon.opened()
-        function rest() { carrying = false; whole.x = whole.y = 0 }
+        onClicked: icon.opened()
+        function rest() { carrying = heldNow = false; whole.x = whole.y = 0 }
     }
 }
