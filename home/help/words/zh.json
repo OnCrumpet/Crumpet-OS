@@ -172,7 +172,7 @@
  "Are there files here and nowhere else? Ask somebody who knows computers to copy them first. A remote is not enough for that yet.": "有没有只存放在这里的文件？请先找懂电脑的人帮您复制出来。目前只用遥控器还做不到。",
  "Open {Updates and system} and choose {Erase this device}.": "打开{Updates and system}，选择{Erase this device}。",
  "Read the question, then choose {Erase everything}. It restarts twice, and the first setup comes again.": "看清楚提示，然后选择{Erase everything}。设备会重新启动两次，并再次进入首次设置。",
- "The PIN of the system is asked for, if there is one. Apps you signed in to may still list this device in your account on their website. Remove it there. On some disks, someone with special tools could still find old files. If that matters to you, take the disk out before you give the device away.": "如果设置了系统 PIN 码，会要求您输入。您登录过的应用，可能仍会在其网站上您的账号里列出此设备。请到那里移除它。在某些磁盘上，有专门工具的人仍可能找到旧文件。如果您介意，请在把设备送人之前取出磁盘。",
+ "The PIN of the system is asked for, if there is one. Apps you signed in to may still list this device in your account on their website. Remove it there.": "如果设置了系统 PIN 码，会要求您输入。您登录过的应用，可能仍会在其网站上您的账号里列出此设备。请到那里移除它。",
  "Can I change more than the settings offer?": "除了设置里的选项，我还能更改别的吗？",
  "Yes. The system is yours, and you can always go back to the tested one. Your own files are not kept twice, so take care with those.": "可以。系统是您的，而且您随时都能恢复到经过测试的系统。但您自己的文件没有第二份，所以请小心对待。",
  "Switch on {Show system tools} in {Home screen}. A last row then has a terminal and other programs. Most need a keyboard and a mouse.": "在{Home screen}中打开{Show system tools}。最后会多出一行，里面有终端和其他程序。大多需要使用键盘和鼠标。",

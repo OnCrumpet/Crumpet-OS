@@ -352,7 +352,6 @@
  "Erase this device": "이 기기 지우기",
  "For a fresh start, or before you give it away.": "새로 시작하거나 다른 사람에게 주기 전에.",
  "The device restarts at once.": "기기가 바로 다시 시작됩니다.",
- "This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files.": "이 디스크는 스스로 완전히 지울 수 없습니다. 다른 내용으로 덮어쓰기 전에는 특수한 도구를 가진 사람이 옛 파일을 찾을 수도 있습니다.",
  "Version %1 starts with the next restart. Your files stay.": "다음에 다시 시작하면 버전 %1이(가) 켜집니다. 파일은 유지됩니다.",
  "This version is new here and still being checked. Try again in a few minutes.": "이 버전은 새로 설치되어 아직 확인 중입니다. 몇 분 뒤에 다시 시도하세요.",
  "Nothing was changed, because it needs the PIN.": "PIN이 필요하므로 아무것도 바뀌지 않았습니다.",

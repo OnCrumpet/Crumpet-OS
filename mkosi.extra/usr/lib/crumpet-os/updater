@@ -190,7 +190,6 @@ status() {
   local newest=false; [ "$from" = tested ] || newest=true
   local held; held=$(held)
   local left=false; [ -z "$left_file" ] || ! with_changes "$left_file" || left=true
-  local traces=false; ! /usr/lib/crumpet-os/leaves-traces || traces=true
   # While a version is on trial, nothing is settled yet.
   local news=null; [ $trial = true ] || news=$(news)
   # "crumpet-os-update" knows what this person has read, and then takes what comes after it.
@@ -206,11 +205,11 @@ status() {
     [ -z "$went_back_from" ] || known+="$(made_from "$went_back_from" "$left_file") "
     newer "$seen" "$running" && [[ $known != *" $seen "* ]] || seen=
   fi
-  printf '{"running":%s,"waiting":%s,"previous":%s,"failed":%s,"went_back_from":%s,"left_changed":%s,"trial":%s,"tested":%s,"packages":%s,"newest":%s,"held_back":%s,"news":%s,"news_after":%s,"automatic":"%s","looked":%s,"newest_seen":%s,"leaves_traces":%s}\n' \
+  printf '{"running":%s,"waiting":%s,"previous":%s,"failed":%s,"went_back_from":%s,"left_changed":%s,"trial":%s,"tested":%s,"packages":%s,"newest":%s,"held_back":%s,"news":%s,"news_after":%s,"automatic":"%s","looked":%s,"newest_seen":%s}\n' \
     "$(json "$running")" "$(json "$waiting")" "$(json "$previous")" "$(json "$failed")" \
     "$(json "$went_back_from")" "$left" "$trial" "$(json "$base")" \
     "$(printf '%s\n' "${packages[@]}" | jq -Rnc '[inputs | select(. != "")]')" "$newest" "$held" \
-    "$news" "$after" "$(mode)" "${at:-null}" "$(json "$seen")" "$traces" > "$run/status.new"
+    "$news" "$after" "$(mode)" "${at:-null}" "$(json "$seen")" > "$run/status.new"
   mv "$run/status.new" "$run/status"
 }
 

@@ -352,7 +352,6 @@
  "Erase this device": "محو هذا الجهاز",
  "For a fresh start, or before you give it away.": "لبداية جديدة، أو قبل أن تعطيه لغيرك.",
  "The device restarts at once.": "يُعاد تشغيل الجهاز فورًا.",
- "This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files.": "لا يستطيع هذا القرص محو نفسه بالكامل. إلى أن يُكتب شيء آخر فوقها، قد يتمكن شخص لديه أدوات خاصة من العثور على ملفات قديمة.",
  "Version %1 starts with the next restart. Your files stay.": "يبدأ الإصدار %1 مع إعادة التشغيل التالية. تبقى ملفاتك.",
  "This version is new here and still being checked. Try again in a few minutes.": "هذا الإصدار جديد هنا وما زال قيد الفحص. حاول مرة أخرى بعد بضع دقائق.",
  "Nothing was changed, because it needs the PIN.": "لم يتغير شيء، لأن ذلك يتطلب رمز PIN.",

@@ -352,7 +352,6 @@
  "Erase this device": "このデバイスを消去",
  "For a fresh start, or before you give it away.": "最初からやり直すとき、または人に譲る前に。",
  "The device restarts at once.": "デバイスはすぐに再起動します。",
- "This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files.": "このディスクは自分で完全に消去できません。別のデータで上書きされるまで、特別な道具を使えば古いファイルが見つかる可能性があります。",
  "Version %1 starts with the next restart. Your files stay.": "次の再起動でバージョン%1になります。ファイルは残ります。",
  "This version is new here and still being checked. Try again in a few minutes.": "このバージョンは新しく、まだ確認中です。数分後にもう一度お試しください。",
  "Nothing was changed, because it needs the PIN.": "PINが必要なため、何も変更されませんでした。",

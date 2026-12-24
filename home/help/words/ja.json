@@ -172,7 +172,7 @@
  "Are there files here and nowhere else? Ask somebody who knows computers to copy them first. A remote is not enough for that yet.": "このデバイスにしかないファイルはありませんか？あれば、先にパソコンに詳しい人に頼んで、コピーしてもらってください。リモコンだけでは、まだコピーできません。",
  "Open {Updates and system} and choose {Erase this device}.": "{Updates and system}を開き、{Erase this device}を選びます。",
  "Read the question, then choose {Erase everything}. It restarts twice, and the first setup comes again.": "確認の内容を読んでから、{Erase everything}を選びます。2 回再起動して、もう一度最初の設定が始まります。",
- "The PIN of the system is asked for, if there is one. Apps you signed in to may still list this device in your account on their website. Remove it there. On some disks, someone with special tools could still find old files. If that matters to you, take the disk out before you give the device away.": "システムに PIN がある場合は、PIN を求められます。ログインしていたサービスのアカウントに、このデバイスが残っていることがあります。そのサービスのウェブサイトで削除してください。ディスクによっては、特殊なツールを持つ人が古いファイルを見つけられる可能性があります。それが心配なら、デバイスを譲る前にディスクを取り外してください。",
+ "The PIN of the system is asked for, if there is one. Apps you signed in to may still list this device in your account on their website. Remove it there.": "システムに PIN がある場合は、PIN を求められます。ログインしていたサービスのアカウントに、このデバイスが残っていることがあります。そのサービスのウェブサイトで削除してください。",
  "Can I change more than the settings offer?": "設定にないことも変えられますか？",
  "Yes. The system is yours, and you can always go back to the tested one. Your own files are not kept twice, so take care with those.": "はい。システムはあなたのものです。いつでもテスト済みのシステムに戻せます。ただし、自分のファイルは二重には保存されていないので、気をつけて扱ってください。",
  "Switch on {Show system tools} in {Home screen}. A last row then has a terminal and other programs. Most need a keyboard and a mouse.": "{Home screen}で{Show system tools}をオンにします。いちばん下の行に、ターミナルなどのプログラムが出ます。ほとんどはキーボードとマウスが必要です。",

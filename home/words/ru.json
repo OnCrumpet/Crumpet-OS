@@ -352,7 +352,6 @@
  "Erase this device": "Стереть всё с этого устройства",
  "For a fresh start, or before you give it away.": "Чтобы начать заново или перед тем, как отдать его.",
  "The device restarts at once.": "Устройство сразу перезагрузится.",
- "This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files.": "Этот диск не может очистить себя сам. Пока поверх не записано что-то другое, человек с особыми инструментами ещё может найти старые файлы.",
  "Version %1 starts with the next restart. Your files stay.": "Версия %1 запустится при следующей перезагрузке. Ваши файлы останутся.",
  "This version is new here and still being checked. Try again in a few minutes.": "Эта версия здесь новая и ещё проверяется. Попробуйте снова через несколько минут.",
  "Nothing was changed, because it needs the PIN.": "Ничего не изменено: для этого нужен PIN-код.",
