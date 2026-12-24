@@ -29,7 +29,8 @@ any of them goes in, and from the start of the first. Risky ones are looked at o
 
 1. Run the tests and checks that need no GitHub first. A review is not there to find those faults.
 2. Start each reviewer fresh: a new Claude that gets the instructions below and the commits to look
-   at, not the author's reasons.
+   at, not the author's reasons. If tests are new or changed, add what the pull request says about
+   seeing them fail.
 3. For a risky change, start one more, the checker, with all findings but not who found them.
 4. Repair what is important. If something important is still open after three rounds, stop and ask
    the maintainer.
