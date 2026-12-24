@@ -301,5 +301,19 @@
  "More time": "時間を増やす",
  "Grown-ups": "大人",
  "Who is watching?": "だれが見ますか？",
- "It shows every photo and video on this device and on USB sticks.": "このデバイスとUSBメモリーにあるすべての写真と動画が表示されます。"
+ "It shows every photo and video on this device and on USB sticks.": "このデバイスとUSBメモリーにあるすべての写真と動画が表示されます。",
+ "Hold the middle button": "中央のボタンを長押し",
+ "Charging": "充電中",
+ "Low": "残りわずか",
+ "Good": "十分",
+ "Colour": "色",
+ "Of what stands out, here and on the home screen.": "ここやホーム画面で目立たせる部分の色です。",
+ "Orange": "オレンジ",
+ "Gold": "ゴールド",
+ "Green": "緑",
+ "Blue": "青",
+ "Violet": "紫",
+ "Pink": "ピンク",
+ "Sounds of the buttons": "ボタンの音",
+ "Only here, and never while something plays.": "この画面だけで鳴り、何かの再生中は鳴りません。"
 }

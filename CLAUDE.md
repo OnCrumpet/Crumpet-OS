@@ -44,6 +44,14 @@ Most conflicts come from a few shared files. Put new things in a file of their o
 - Never wait a fixed time for something to happen: wait for the thing itself, with a limit. GitHub's
   machines can be several times faster or slower than yours. A fixed wait has already stopped a
   release here.
+- See a new or changed test fail before you trust it: put the fault it is there for into your copy, run
+  the test, take the fault out again. Several tests here passed whatever happened. Where that would take
+  a whole image, run the test's own lines against a stand-in that gives the wrong answer. Try it too
+  with the command it asks missing or unable to answer: that is never a pass. "No" and "nothing found"
+  are answers, and can be the good ones. Write in the pull request which fault you put in and what the
+  test then said, or that you could not try it and why. Only if `main` or a release really has that
+  fault, and devices could be attacked with it, write "found and passed on" instead, tell the
+  maintainer, and keep the test out of public until people can get the repair.
 - A check that fails now and then is a fault to repair. Do not just run it again.
 - When a change touches updates, going back, erasing or added packages, run those tests on your
   branch with the workflow "Updates". Its first lines say how. Do not add a workflow of your own.
