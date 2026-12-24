@@ -42,8 +42,12 @@ list is in `mkosi.postinst.chroot`.
 
 A new device asks for its language, country, time zone, keyboard and network, once, before its home
 screen or desktop starts for the first time. Arrows and OK are enough, and so are touch or a mouse.
-Each answer is saved at once, through the same services. A page is left out when there is nothing to
-choose: the time zone in a country that has one, and the keyboard on a phone.
+Each answer is saved at once, through the same services.
+
+It fits itself to what is there, and leaves out a page when there is nothing to choose: the time zone
+in a country that has one, the keyboard on a TV or phone where none is connected, and Bluetooth where
+there is none. What is connected is read from the kernel's list and from Bluetooth, on the device
+itself, and is neither kept nor sent anywhere. The setup needs no account and no internet.
 
 - `crumpet-setup.service` runs it in a KWin of its own before the sign-in, on every edition. If it
   fails, or shows nothing within a minute, the sign-in follows all the same and it comes again at

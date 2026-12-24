@@ -8,11 +8,11 @@
 namespace choose {
 
 /// The time zones of a country ("CA"), as /usr/share/zoneinfo/zone.tab lists them. Those that it
-/// says hold for most of a region come first.
+/// says hold for most of a region come first, and before them the largest cities, the one where most people live at the top.
 QStringList zonesOf(const QString &zoneTab, const QString &country);
 
-/// "America/Argentina/Buenos_Aires" as people write it: "Buenos Aires".
-QString cityOf(const QString &zone);
+/// "America/Argentina/Buenos_Aires" as people write it in a language: "Buenos Aires".
+QString cityOf(const QString &zone, const QString &language);
 
 struct Keyboard {
     QString layouts; ///< by their XKB names, "us,ru" when there are two

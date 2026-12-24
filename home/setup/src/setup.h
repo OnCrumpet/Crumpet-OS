@@ -52,8 +52,9 @@ public:
     /// { id, name } of the countries that have this language, then with `all` of all others.
     Q_INVOKABLE QVariantList countries(bool all) const;
     Q_INVOKABLE void setCountry(const QString &country);
-    /// { id, name, others, time } of the chosen country. Cities whose clocks always agree are one
-    /// line: Canada has 28 zones, and most differ only in the past.
+    /// { id, name, others, time, likely } of the chosen country. Cities whose clocks always agree are one
+    /// line: Canada has 28 zones, and most differ only in the past. By their clocks, and one
+    /// is marked `likely`.
     Q_INVOKABLE QVariantList zones() const;
     Q_INVOKABLE void setZone(const QString &zone);
     /// { id, name } The one that fits first, then with `all` all others.
@@ -77,6 +78,8 @@ Q_SIGNALS:
 private:
     void ask(QDBusMessage call);
     void saveLocale();
+    /// Whether these are answers of this run, where one leads to the next, or what the device uses.
+    bool m_asking = true;
     QString m_folder, m_moreWords, m_keyboard, m_language = QStringLiteral("en"), m_country, m_zone, m_edition;
     QVariantList m_languages;
     QList<choose::Layout> m_layouts;
