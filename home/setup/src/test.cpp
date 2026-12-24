@@ -33,10 +33,24 @@ private Q_SLOTS:
         QCOMPARE(keyboardFor("fr", "FR").layouts, QString("fr"));
         QCOMPARE(keyboardFor("en", "CA").layouts, QString("us"));
         QCOMPARE(keyboardFor("de", "CH").layouts, QString("ch"));
+        QCOMPARE(keyboardFor("fr", "CH").layouts, QString("ch(fr)"));
         QCOMPARE(keyboardFor("es", "MX").layouts, QString("latam"));
         // Latin letters first, or a password could not be typed.
         QVERIFY(keyboardFor("ru", "RU").layouts.startsWith("us,"));
         QVERIFY(!keyboardFor("ar", "EG").options.isEmpty());
+    }
+    void aPickedKeyboardCanTypeAnAddress()
+    {
+        QCOMPARE(withLatin("ua").layouts, QString("us,ua"));
+        QVERIFY(!withLatin("gr").options.isEmpty());
+        QCOMPARE(withLatin("de"), (Keyboard{"de", {}}));
+    }
+    void variantsHaveAListOfTheirOwn()
+    {
+        QCOMPARE(apart("us,ch(fr)"), (std::pair<QString, QString>{"us,ch", ",fr"}));
+        QCOMPARE(apart("de"), (std::pair<QString, QString>{"de", ""}));
+        QCOMPARE(together("us,ch", ",fr"), QString("us,ch(fr)"));
+        QCOMPARE(together("de", ""), QString("de"));
     }
     void layoutsAreReadFromTheList()
     {
@@ -44,6 +58,10 @@ private Q_SLOTS:
         QCOMPARE(found.size(), 2);
         QCOMPARE(found[1].id, QString("de"));
         QCOMPARE(found[0].name, QString("English (US)"));
+        const auto swiss = layoutsIn("! layout\n  ch  German (Switzerland)\n! variant\n  fr              ch: French (Switzerland)\n  fr  ca: Another\n");
+        QCOMPARE(swiss.size(), 2);
+        QCOMPARE(swiss[0].id, QString("ch(fr)"));
+        QCOMPARE(swiss[0].name, QString("French (Switzerland)"));
     }
     void whatIsPluggedInIsKnown()
     {

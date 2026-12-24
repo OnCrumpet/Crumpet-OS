@@ -197,7 +197,7 @@ void Setup::readDevice()
     setLanguage(known ? QLocale::languageToCode(now.language()) : u"en"_s);
     m_country = known && locale.contains(u'_') ? QLocale::territoryToCode(now.territory()) : QString();
     m_zone = QString::fromUtf8(QTimeZone::systemTimeZoneId());
-    m_keyboard = read(u"X11Layout"_s).toString();
+    m_keyboard = choose::together(read(u"X11Layout"_s).toString(), read(u"X11Variant"_s).toString());
     Q_EMIT changed();
 }
 
@@ -310,7 +310,7 @@ QVariantList Setup::keyboards(bool all) const
     }
     list.clear();
     for (const auto &layout : m_layouts)
-        list << QVariantMap{{u"id"_s, layout.id}, {u"name"_s, known.of(layout.name)}};
+        list << QVariantMap{{u"id"_s, choose::withLatin(layout.id).layouts}, {u"name"_s, known.of(layout.name)}};
     sortByName(list, m_language);
     return list;
 }
@@ -318,17 +318,18 @@ QVariantList Setup::keyboards(bool all) const
 void Setup::setKeyboard(const QString &layouts)
 {
     m_keyboard = layouts;
-    const auto fits = choose::keyboardFor(m_language, m_country);
-    const QString options = layouts == fits.layouts ? fits.options : QString();
+    // The last is the one that was picked, also when a Latin one was put before it.
+    const QString options = choose::withLatin(layouts.section(u',', -1)).options;
+    const auto [names, variants] = choose::apart(layouts);
     auto call = QDBusMessage::createMethodCall(u"org.freedesktop.locale1"_s, u"/org/freedesktop/locale1"_s, u"org.freedesktop.locale1"_s, u"SetX11Keyboard"_s);
-    call << layouts << QString() << QString() << options << true << false;
+    call << names << QString() << variants << options << true << false;
     ask(call);
     // The desktop keeps the person's own choice, and does not look at the device's.
     KConfigGroup own(KSharedConfig::openConfig(u"kxkbrc"_s, KConfig::NoGlobals), u"Layout"_s);
     // KWin listens for this and takes the new layout at once.
     own.writeEntry("Use", true, KConfig::Notify);
-    own.writeEntry("LayoutList", layouts, KConfig::Notify);
-    own.writeEntry("VariantList", QString(layouts.count(u','), u','), KConfig::Notify);
+    own.writeEntry("LayoutList", names, KConfig::Notify);
+    own.writeEntry("VariantList", variants, KConfig::Notify);
     own.writeEntry("Options", options, KConfig::Notify);
     own.writeEntry("ResetOldOptions", true, KConfig::Notify);
     own.syncNow();
