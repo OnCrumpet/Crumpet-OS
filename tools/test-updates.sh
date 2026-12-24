@@ -218,7 +218,7 @@ new() { stat -c %s /boot/EFI/Linux/.[!.]* 2>/dev/null | sort -n | tail -1; }
 now() { cat /run/crumpet-os/progress 2>/dev/null; }
 pull() { echo "plug pulled at $1: \$1" > /dev/ttyS0; echo b > /proc/sysrq-trigger; }
 rm -f /run/crumpet-os/progress
-[ "$1" != end ] || { systemctl start crumpet-os-install; pull "in time"; }
+[ "$1" != end ] || { systemctl start crumpet-os-install && pull "in time"; pull "of no use, as it was not installed"; }
 systemctl start --no-block crumpet-os-install
 while :; do
   case "$1" in
@@ -240,11 +240,14 @@ t_power() {
   for at in 0 20 60 80 "file 0" "file 30" "file 60" "file 90"; do
     pull_at "$at"; settled "$v1"; is waiting null
   done
-  pull_at end
-  [ "$(status | jq -r .running)" = "$v2" ] && ok "the update was complete at the end" || { installed "$v2"; restart; }
+  pull_at end # What is said to be done has to be on the disk.
   settled "$v2"
   # While a new version starts for the first time. That is one of its two tries.
-  publish 3; installed 3; restart; sleep 20; vm quit; sleep 1; vm again 1280 720; settled 3
+  publish 3; installed 3; restart
+  local now # Not as the person, who may not be signed in yet.
+  for _ in $(seq 100); do now=$(sh "crumpet-os-update status" | jq -c '[.running, .trial]'); [ "$now" = '["3",true]' ] && break; sleep 0.5; done
+  [ "$now" = '["3",true]' ] && ok "it is on trial" || bad "it is not on trial"
+  vm quit; sleep 1; vm again 1280 720; settled 3
 }
 t_name() { # The plug is pulled just as the start file gets its final name, which can leave it empty.
   fresh; publish "$v2"
@@ -293,9 +296,9 @@ t_own() { # Packages that the person adds. They come from Arch's archive.
   refuses "Only packages that were added" remove bash
   say "  the plug is pulled while a version is being made"
   sh "rm /run/crumpet-os/progress; systemctl start --no-block 'crumpet-os-change@remove\\x20sl.service'"
-  local _
-  for _ in $(seq 600); do [ "$(sh "cat /run/crumpet-os/progress")" -ge 33 ] 2>/dev/null && break; sleep 0.5; done
-  [ "$_" != 600 ] && ok "it is being made" || bad "it is not being made"
+  local _ now
+  for _ in $(seq 600); do now=$(sh "cat /run/crumpet-os/progress"); [[ $now =~ ^[0-9]+$ && $now -ge 33 ]] && break; sleep 0.5; done
+  [[ $now =~ ^[0-9]+$ && $now -ge 33 && $now -lt 100 ]] && ok "it is being made" || bad "it is not being made"
   vm quit; sleep 1; vm again 1280 720; start
   settled "$v1.2"; is waiting null
   changed "$v1.4" remove sl; restart; settled "$v1.4"; has htop; has_not sl

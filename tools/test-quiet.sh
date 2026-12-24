@@ -238,10 +238,10 @@ fi
 
 beside 1.1; own 1 htop; mkdir -p /var/lib/crumpet-os/work/up; echo x > /var/lib/crumpet-os/work/up/x
 start change "remove htop"; is "what a power cut left is removed first" "$(ls /var/lib/crumpet-os/work 2>&1 | grep -c "No such")" 1
-beside 1.1; own 1 htop; truncate -s 3G /var/lib/crumpet-os/tested/crumpet-os_1.root; echo x > /var/lib/crumpet-os/tested/crumpet-os_1.efi
+beside 1.1; own 1 htop; truncate -s 3500M /var/lib/crumpet-os/tested/crumpet-os_1.root; echo x > /var/lib/crumpet-os/tested/crumpet-os_1.efi
 stub stat <<< $'#!/bin/bash\ncase $* in *%a*) echo "5 * 1073741824" ;; *) exec /usr/bin/stat "$@" ;; esac'
-start install; is "an update with changes looks for room before it comes" "$(count updates) $(error)" "0 There is not enough space. This needs 6 GB free."
-truncate -s 2G /var/lib/crumpet-os/tested/crumpet-os_0.root; start install; is "  and counts what goes for it" "$(count updates)" 1
+start install; is "an update with changes looks for room before it comes" "$(count updates) $(error)" "0 There is not enough space. This needs 7 GB free."
+truncate -s 3G /var/lib/crumpet-os/tested/crumpet-os_0.root; start install; is "  and counts what goes for it" "$(count updates)" 1
 rm "$work/updates" /var/lib/crumpet-os/tested/*.root; start install; is "  and guesses when there is nothing to go by" "$(count updates) $(error)" "0 There is not enough space. This needs 9 GB free."
 rm "$work/bin/stat"
 
