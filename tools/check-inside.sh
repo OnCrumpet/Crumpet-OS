@@ -2,7 +2,9 @@
 # Runs inside a started image, put there by check.py from outside. Reports on the
 # port check.py added: "CHECK ok|FAIL what" for each check, "CHECK shot NAME" when there is something
 # to take a picture of, and "CHECK end" last. On a phone also "CHECK modem ..." for what the pretend
-# modem should do (see modem.py), and "CHECK modem-did ..." for what it should have been asked. It runs twice, with a restart between.
+# modem should do (see modem.py), and "CHECK modem-did ..." for what it should have been asked,
+# and "CHECK differ ONE OTHER" when two pictures should not show the same. It runs twice, with a
+# restart between.
 edition=$1 version=$2 slower=$3
 exec > /dev/virtio-ports/crumpet.check 2>&1
 check() { local what=$1; shift; if "$@" > /tmp/check.out 2>&1; then echo "CHECK ok $what"; else echo "CHECK FAIL $what"; cat /tmp/check.out; fi; }
@@ -147,6 +149,8 @@ if [ "$edition" = phone ]; then
     echo "CHECK shot $name"; sleep 8
   }
   close() { systemctl --machine=crumpet@.host --user stop "try-$1"; }
+  # The log at the end holds only its last lines, so here is where it crashed.
+  never_crashed() { ! coredumpctl info --no-pager "$1" 2>/dev/null | sed '/^$/q;s/^ *//' | tee /dev/stderr | grep -q .; }
   # Someone the phone knows, kept the way Phonebook keeps them.
   person bash -c 'mkdir -p ~/.local/share/kpeoplevcard && printf "%s\r\n" BEGIN:VCARD VERSION:3.0 "N:Okafor;Mina;;;" \
     "FN:Mina Okafor" "TEL;TYPE=CELL:+16135550123" END:VCARD > ~/.local/share/kpeoplevcard/mina.vcf'
@@ -179,21 +183,27 @@ if [ "$edition" = phone ]; then
 
   loginctl lock-sessions
   sleep $((8 * slower))
+  echo "CHECK shot locked"; sleep 8
   # The picture below is black, and so fails, if a call does not turn the screen on again.
   check "the screen can be turned off" person kscreen-doctor --dpms off
   echo "CHECK modem ring $someone"
   check "the phone rings while it is locked" wait_for 30 calls "(ringing-in)"
   sleep $((10 * slower))
   echo "CHECK shot ringing-locked"; sleep 8
+  echo "CHECK differ locked ringing-locked"
   check "the call can be taken" app CallUtils accept ss "$(modem)" "$(this_call "(ringing-in)")"
   echo "CHECK modem-did answers $someone"
   sleep $((4 * slower))
   echo "CHECK shot in-a-call-locked"; sleep 8
+  echo "CHECK differ locked in-a-call-locked"
   echo "CHECK modem hangup"
   check "the call ends when they hang up" wait_for 30 no_calls
   loginctl unlock-sessions
   systemctl --machine=crumpet@.host --user stop "app-org.kde.plasma.dialer*" 2>/dev/null
   check "the shell is still running after the calls" shell_up
+  for program in $(grep -v "\.so$" /usr/lib/crumpet-os/made-here); do
+    check "${program##*/} never crashed" never_crashed "$program"
+  done
 fi
 check "nothing failed to start" no_failures
 check "X11 was not started" no_x11

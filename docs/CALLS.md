@@ -21,7 +21,8 @@ look like the phone's other apps.
 
 - `mkosi.profiles/phone/calls/sources` says which versions, with the sum of each archive.
   `fetch-apps.sh` gets them and `build.chroot` makes them, for a PC or for ARM.
-- The `.patch` files there are our changes. Each says why.
+- The `.patch` files there are our changes. Each says why. `contact-pictures.h` belongs to three of
+  them: without it the apps crash now and then, also in the middle of a call.
 - [ModemManager](https://modemmanager.org) talks to the modem. NetworkManager switches the modem on.
 - Contacts are in `~/.local/share/kpeoplevcard`, texts in `~/.local/share/spacebar`.
 
@@ -36,7 +37,8 @@ and changes nothing if calls would stop working.
 
 Every build does. `tools/modem.py` is a pretend modem with a pretend network, and `tools/check.py`
 connects it to the virtual machine. The real ModemManager uses it like any other. Checked are a call
-out, a call in, one while the phone is locked, a text each way, and that a number gets its name.
+out, a call in, one while the phone is locked and its screen dark, a text each way, that a number gets
+its name, and that none of the apps crashed.
 
 No call or text can leave it. Use only numbers that belong to nobody, such as 555-0123, and never one
 for emergencies.

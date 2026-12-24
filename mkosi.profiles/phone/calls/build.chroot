@@ -10,7 +10,7 @@ while read -r name _; do
     [ ! -f "$patch" ] || patch -d "$work/$name" -p1 < "$patch"
   done
   cmake -S "$work/$name" -B "$work/$name/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
-    -DQT_MAJOR_VERSION=6 -DBUILD_TESTING=OFF
+    -DQT_MAJOR_VERSION=6 -DBUILD_TESTING=OFF -DCMAKE_CXX_FLAGS="$CXXFLAGS -I$here"
   cmake --build "$work/$name/build"
   DESTDIR=$DESTDIR cmake --install "$work/$name/build"
   install -Dm644 -t "$DESTDIR/usr/share/licenses/$name" "$work/$name"/LICENSES/*

@@ -12,7 +12,7 @@ A phone gets a modem too, a pretend one (modem.py) on a USB serial adapter.
 """
 import base64, os, socket, subprocess, sys, time
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 # How many times longer everything may take. Without KVM all of it is emulated.
 SLOWER = 1 if os.path.exists("/dev/kvm") else 6
@@ -61,12 +61,23 @@ def vm(*what):
     subprocess.check_call([sys.executable, f"{HERE}/vm.py", *what])
 
 
+def small(name):
+    return Image.open(os.path.join(results, f"{name}.png")).convert("RGB").resize((320, 180))
+
+
 def picture(name):
     """Takes a picture, and says whether there is anything on it."""
-    path = os.path.join(results, f"{name}.png")
-    vm("shot", path)
-    colours = Image.open(path).convert("RGB").resize((320, 180)).getcolors(320 * 180)
-    return len(colours) > 50
+    vm("shot", os.path.join(results, f"{name}.png"))
+    colours = small(name).getcolors(320 * 180)
+    # QEMU writes on black that the screen is off, which has many greys but is nearly all black.
+    black = sum(count for count, colour in colours if max(colour) < 8)
+    return len(colours) > 50 and black < 0.95 * 320 * 180
+
+
+def differ(one, other):
+    """Whether two pictures show something else, not only another time on the clock."""
+    changed = ImageChops.difference(small(one), small(other)).convert("L").point(lambda grey: 255 * (grey > 12))
+    return changed.histogram()[255] > 0.3 * 320 * 180
 
 
 def ask_modem(command):
@@ -110,6 +121,10 @@ try:
                 name = line.removeprefix("CHECK shot ")
                 if not picture(name):
                     failed.append(f"the picture of {name} is empty")
+            elif line.startswith("CHECK differ "):
+                one, other = line.split()[2:]
+                if not differ(one, other):
+                    failed.append(f"the pictures of {one} and {other} show the same")
             elif line.startswith("CHECK modem "):
                 ask_modem(line.removeprefix("CHECK modem "))
             elif line.startswith("CHECK modem-did "):
