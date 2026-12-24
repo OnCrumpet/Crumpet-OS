@@ -121,7 +121,8 @@ is undone the same way: see [docs/UPDATES.md](docs/UPDATES.md).
 
 - There is no installer: an image is written over a whole disk from another computer.
 - Nothing looks for updates by itself: Crumpet Market or a person has to ask.
-- A version that was kept and later stops starting does not go back by itself.
+- A version that was kept and later stops starting brings the [repair screen](repair/README.md), which
+  can go back. With only one version on the device, a broken system has to be installed again.
 - A kernel that hangs before the first system service starts is not noticed by the watchdog.
   Pulling the plug counts as a try, so doing that twice goes back.
 - `/etc` is read-only, so settings that live there cannot be saved. Wi-Fi networks are kept

@@ -261,6 +261,51 @@ t_reset() {
   settled "$v1"; is waiting null; installed "$v2"; restart; settled "$v2"
 }
 
-for t in "${@:-update signature key broken next freeze power name network full own newest settings reset}"; do for t in $t; do say "$t"; "t_$t"; done; done
+repair_shows() { # WHEN: waits for the repair screen, and a moment for the keys to work.
+  local _
+  for _ in $(seq 120); do
+    sleep 3; vm shot "$work/screen.png" 2>/dev/null && "$top/tools/shows-repair.py" "$work/screen.png" && { ok "the repair screen comes $1"; sleep 3; return; }
+  done
+  bad "no repair screen $1"
+}
+gone() { # WHEN: the home screen is there, and the repair screen is not.
+  start; sleep 5; vm shot "$work/screen.png"; "$top/tools/shows-repair.py" "$work/screen.png" && bad "still the repair screen $1" || ok "the home screen comes $1"
+}
+t_repair() { # What someone sees who has no second computer, and that a few keys are enough.
+  local env=/home/crumpet/.config/plasma-workspace/env
+  fresh; sh "echo kept > /home/crumpet/file; sync"
+  say "  the plug is pulled during three starts"
+  sh "echo 3 > /var/lib/crumpet-os/starts; sync; echo b > /proc/sysrq-trigger"
+  repair_shows "after that"; vm key ret; gone "with one press"
+  sleep 30; sh "test -e /var/lib/crumpet-os/starts" && bad "it still counts" || ok "it counts from the beginning"
+
+  say "  a setting keeps the home screen from starting"
+  sh "runuser -u crumpet -- sh -c 'mkdir -p $env; echo sleep infinity > $env/stuck.sh'; sync; systemctl reboot"
+  repair_shows "when there is no home screen"; vm key down ret; sleep 2; vm key down ret; sleep 20
+  gone "with fresh settings"
+  sh "ls /home/crumpet/.before-repair/*/.config/plasma-workspace/env/stuck.sh" | grep -q stuck && ok "the old settings are kept" || bad "the old settings are lost"
+
+  say "  the data partition cannot be opened"
+  # The first of its superblocks. There are copies.
+  sh "sync; dd if=/dev/zero of=/dev/disk/by-partlabel/crumpet-data bs=4K seek=16 count=1 oflag=direct; echo b > /proc/sysrq-trigger"
+  repair_shows "without the data"; vm key down ret; sleep 2; vm key down ret; sleep 20
+  gone "after repairing it"
+  [ "$(sh "cat /home/crumpet/file")" = kept ] && ok "files kept" || bad "files lost"
+
+  say "  the system partition cannot be opened"
+  publish "$v2"; installed "$v2"; restart; settled "$v2"
+  sh "dd if=/dev/zero of=/dev/disk/by-partlabel/crumpet-os_$v2 bs=1M count=8 oflag=direct; echo b > /proc/sysrq-trigger"
+  repair_shows "without a system"; sleep 60 # Nobody presses anything.
+  start; settled "$v1"; is went_back_from "$v2"
+  [ "$(sh "cat /home/crumpet/file")" = kept ] && ok "files kept" || bad "files lost"
+
+  say "  erasing from there"
+  sh "echo 3 > /var/lib/crumpet-os/starts; sync; echo b > /proc/sysrq-trigger"
+  repair_shows "again"; vm key down down down down down down down down down up up up ret; sleep 2; vm key down ret; sleep 60
+  gone "after erasing"
+  sh "test -e /home/crumpet/file" && bad "the files are still there" || ok "the files are gone"
+}
+
+for t in "${@:-update signature key broken next freeze power name network full own newest settings repair reset}"; do for t in $t; do say "$t"; "t_$t"; done; done
 [ $failed = 0 ] && say "All as it should be." || say "Something failed."
 exit $failed

@@ -1,0 +1,311 @@
+#!/bin/bash
+# repair start|no-home|emergency
+# Helps a person to get Crumpet OS going again, with a remote, a finger, a controller or a keyboard.
+#   start      before the home screen, when the starts before this one were cut off
+#   no-home    the home screen did not come up
+#   emergency  systemd gave up: in the start file's small system, as the system partition cannot be
+#              opened, or in the real one, as the data partition cannot
+#
+# This decides and does. crumpet-repair-screen only shows, and says what was chosen (README.md).
+# Going back and erasing are done by crumpet-os-update's and crumpet-os-reset's own services.
+set -uo pipefail
+why=$1
+# A new version that fails goes back by itself (give-up). Nobody has to choose anything.
+if [ $why = emergency ] && /usr/lib/crumpet-os/on-trial; then sleep infinity; fi
+run=/run/crumpet-os data=/var/lib/crumpet-os
+mkdir -p $run
+early=false; [ ! -e /etc/initrd-release ] || early=true
+log() { echo "$*" >&2; }
+
+# --- The screen
+
+# The graphics driver takes over from the firmware's picture. Better before anything is shown.
+udevadm settle --timeout=20
+coproc SCREEN { exec /usr/lib/crumpet-os/crumpet-repair-screen; }
+screen=$SCREEN_PID to=${SCREEN[1]} from=${SCREEN[0]}
+trap '' PIPE
+put() { printf '%s\n' "$@" >&"$to" 2>/dev/null; }
+# page TITLE TEXT...
+page() { put "title $1"; shift; local text; for text; do put "text $text"; done; }
+text() { put "text $1"; }
+# item ID LABEL [DETAIL]
+item() { put "item $1"$'\t'"$2"; [ -z "${3:-}" ] || put "detail $3"; }
+# Shows the page and waits for an answer, in $answer. Without a screen there is nobody to ask.
+ask() {
+  put "$@" show
+  while read -r answer <&"$from"; do
+    [[ $answer == "language "* ]] || return 0
+  done
+  log "Nothing can be shown."
+  without_screen
+}
+busy() { page "$@"; put busy show; }
+tell() { # Something to know before going on.
+  page "$@"; item cancel "Back"; ask
+}
+without_screen() {
+  case $why in
+    emergency) exec /usr/lib/systemd/systemd-sulogin-shell emergency ;;
+    *) exit 1 ;;
+  esac
+}
+locale=$(sed -n 's/^LANG=//p' $data/settings/locale.conf 2>/dev/null)
+[ -z "$locale" ] || put "language $locale"
+
+# --- What there is
+
+# The start files are not always there this early. Where there is no partition for them, "bootctl" must
+# not be told to take the empty folder.
+start_files() {
+  bootctl -x >/dev/null 2>&1 && return
+  local var=/sys/firmware/efi/efivars/LoaderDevicePartUUID-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f id
+  id=$(tail -c +5 $var 2>/dev/null | tr -d '\0' | tr A-F a-f)
+  mkdir -p $run/start-files
+  if [ -n "$id" ] && mount -t vfat -o umask=0077 "/dev/disk/by-partuuid/$id" $run/start-files; then
+    export SYSTEMD_ESP_PATH=$run/start-files SYSTEMD_RELAX_ESP_CHECKS=1
+  else
+    log "The start files cannot be read."
+  fi
+}
+# In the small system nothing else says which version this is.
+$early && CRUMPET_RUNNING=$(sed -n 's/.*root=PARTLABEL=crumpet-os_\([^ ]*\).*/\1/p' /proc/cmdline) && export CRUMPET_RUNNING
+updater() { /usr/lib/crumpet-os/updater "$@" >&2; }
+start_files
+updater status || log "Which versions there are cannot be read."
+known() { jq -r ".$1 // empty" $run/status 2>/dev/null; }
+running=$(known running) previous=$(known previous) left=$(known went_back_from)
+# An older "updater" cannot take someone back to it.
+[ "$left" != "$running" ] && grep -q '^again()' /usr/lib/crumpet-os/updater || left=
+has_data() { [ "$(findmnt -no FSTYPE /var)" = btrfs ]; }
+
+# --- The PIN, if the owner chose to be asked (crumpet-os-protect)
+
+# Ends with 0 if it was right, or if there is none to ask for. $answer is "forgot" if that was chosen.
+pin() { # WHAT FOR [forgot]
+  local said= note
+  answer=
+  grep -qsx ask $data/protection/mode || return 0
+  while :; do
+    page "Enter the owner PIN" "$1"
+    [ -z "$said" ] || text "$said"
+    put pin
+    [ -z "${2:-}" ] || item forgot "Forgot the PIN?"
+    item cancel "Cancel"
+    ask
+    [[ $answer == "pin "* ]] || return 1
+    note=$(printf '%s\n' "${answer#pin }" | /usr/lib/crumpet-os/protect check) && return 0
+    said=$note
+    # Its number would keep the sentence from being found in the other languages.
+    [[ $note =~ ^(.*)\ ([0-9]+)\ (minutes\.)$ ]] && said="${BASH_REMATCH[1]} %1 ${BASH_REMATCH[3]}"$'\t'"${BASH_REMATCH[2]}"
+    said=${said:-That did not work.}
+  done
+}
+
+# --- What can be done
+
+failed() { # TITLE: with what the service said, if it said anything.
+  local text; text=$(cat $run/error 2>/dev/null)
+  tell "$1" "${text:-Nothing was changed.}"
+}
+restart() {
+  busy "Restarting"
+  # What was mounted by hand, or only half, must not hold this up.
+  sync
+  systemctl --no-block reboot
+  sleep 60
+  systemctl reboot --force --force
+}
+turn_off() { busy "Turning off"; sync; systemctl --no-block poweroff; sleep 60; systemctl poweroff --force --force; }
+
+go_back() { # rollback, or again: the version that somebody left before
+  # When this version cannot even be opened, it is as with a new one that fails: going back is all
+  # that is left, and the PIN is on the data partition.
+  $early || pin "It is needed to change the version." || return
+  busy "Going back"
+  rm -f $run/error
+  updater "$1" && restart
+  failed "Going back did not work"
+}
+
+newer() {
+  busy "Looking for a newer version"
+  rm -f $run/error $run/progress
+  systemctl start --no-block crumpet-os-install.service
+  local shown=0 now state
+  sleep 1
+  while state=$(systemctl show -P ActiveState crumpet-os-install.service); [[ $state != @(inactive|failed) ]]; do
+    now=$(cat $run/progress 2>/dev/null)
+    if [ "${now:-0}" != "$shown" ]; then
+      shown=$now
+      page "Getting a newer version" "Your files stay. This can take a while."
+      put "busy $shown"; item cancel "Cancel"; put show
+    fi
+    if read -r -t 1 answer <&"$from" && [ "$answer" = cancel ]; then
+      systemctl stop crumpet-os-install.service
+      return
+    fi
+  done
+  [ "$(systemctl show -P Result crumpet-os-install.service)" = success ] && restart
+  failed "There is no newer version to use"
+}
+
+# The desktop's own settings are the only thing of the person that can keep it from starting. Those of
+# apps, with the sign-ins of a browser, are left alone. Nothing is deleted.
+fresh_home() {
+  page "Use a fresh home screen?" "Its settings go back to how they came. Your files, your apps and what they know stay." \
+    "The old settings are kept in the folder %1."$'\t'".before-repair"
+  item cancel "Cancel"
+  item yes "Use a fresh one"
+  ask
+  [ "$answer" = yes ] || return
+  busy "Restarting"
+  local home path to_folder
+  for home in /var/home/*/ /var/lib/sddm/; do
+    to_folder=${home}.before-repair/$(date +%Y-%m-%d_%H%M%S)
+    # As the owner of the home: a link in it must not lead root anywhere.
+    runuser -u "$(stat -c %U "$home")" -- bash -c '
+      cd "$1" || exit
+      shopt -s nullglob
+      for path in .config/{plasma*,kwin*,kde*,kscreen*,ksmserver*,kglobalshortcuts*,kactivity*,crumpet-home*,crumpet-phone*,autostart,environment.d,systemd} \
+          .local/share/{plasma*,kwin*,kscreen*,kactivity*,crumpet-home*,crumpet-phone*} .local/state/{plasma*,kwin*} .cache; do
+        [ -e "$path" ] || [ -L "$path" ] || continue
+        mkdir -p -m 700 "$2/${path%/*}"
+        mv -T "$path" "$2/$path"
+      done' - "$home" "$to_folder"
+  done
+  restart
+}
+
+# From harmless to less so, and no further: nothing here can make it worse. "btrfs check --repair" can,
+# and says so itself, so it is not used.
+storage() {
+  page "Repair the storage?" "Your files stay. What was saved in the last minute before the problem may be missing."
+  item cancel "Cancel"
+  item yes "Repair it"
+  ask
+  [ "$answer" = yes ] || return
+  busy "Repairing the storage" "This can take a few minutes. Leave the device plugged in."
+  local disk=/dev/disk/by-partlabel/crumpet-data try=$run/try
+  systemctl stop var.mount 2>/dev/null
+  mkdir -p $try
+  opens() { mount -t btrfs -o "${1:-defaults}" $disk $try && touch $try/.repair && rm $try/.repair && sync -f $try; local ok=$?; umount $try 2>/dev/null; return $ok; }
+  if [ ! -e $disk ]; then
+    log "There is no data partition."
+  elif opens ||
+    { btrfs rescue super-recover -y $disk >&2; opens; } ||
+    opens rescue=usebackuproot ||
+    { btrfs rescue zero-log $disk >&2; opens; }; then
+    log "The data partition can be opened again."
+    restart
+  fi
+  tell "The storage could not be repaired" "The disk may be broken. You can try again, or erase everything and start over."
+}
+
+erase() {
+  page "Erase everything?" "All files, apps, accounts and settings on this device are erased. This cannot be undone."
+  item cancel "Cancel"
+  item yes "Erase everything"
+  ask
+  [ "$answer" = yes ] || return
+  if ! pin "It is needed to erase everything." forgot; then
+    [ "$answer" = forgot ] || return
+    # Whoever is at the device could also write a new system to it. The hour is for the owner to
+    # notice, and for a child to lose interest. Pulling the plug ends it too.
+    page "Erase without the PIN?" "Everything on this device is then erased after one hour, on its own. Until then anyone can cancel it here." \
+      "Leave the device plugged in and this page open."
+    item cancel "Cancel"
+    item yes "Start the hour"
+    ask
+    [ "$answer" = yes ] || return
+    page "Everything will be erased" "Leave the device plugged in. Unplugging it cancels too."
+    put "wait ${CRUMPET_FORGOT_WAIT:-3600} go"$'\t'"Erasing in %1"
+    item cancel "Cancel"
+    ask
+    [ "$answer" = go ] || return
+  fi
+  busy "Erasing everything" "This can take a few minutes, and the device restarts twice. Leave it plugged in."
+  rm -f $run/error
+  # The rest of the system may never have started, and this does not need it.
+  systemctl start --job-mode=ignore-dependencies crumpet-os-reset.service && sleep 300
+  failed "Erasing did not work"
+}
+
+details() {
+  page "What went wrong" "This is for someone who helps you. A photo of it is enough."
+  local lines
+  mapfile -t lines < <({
+    echo "Crumpet OS ${running:-?} ($why), $(date '+%F %R'), Linux $(uname -r)"
+    systemctl --failed --plain --no-legend | awk '{print "Failed: " $1}'
+    journalctl -b -p err -o cat --no-pager | awk '!seen[$0]++' | tail -n 25
+  } 2>/dev/null | tr '\t' ' ' | tr -cd '[:print:]\n' | cut -c 1-300)
+  put "${lines[@]/#/log }"
+  item cancel "Back"
+  ask
+}
+
+# --- The first page
+
+first=true
+while :; do
+  case $why in
+    start)
+      page "Repair Crumpet OS" "The last starts were cut off before the home screen came. If that was you, all is well." \
+        "Nothing here is erased unless you say so."
+      ! $first || put "countdown 120 on"$'\t'"Starting as usual in %1"
+      item on "Start as usual" ;;
+    no-home)
+      page "The home screen did not start" "Your files are still there. Try these from top to bottom."
+      ! $first || put "countdown 300 again"$'\t'"Starting again in %1"
+      item again "Start again" "Nothing is changed" ;;
+    *)
+      if $early; then
+        page "Crumpet OS cannot be opened" "The part of the disk with the system has a problem. Your files are on another part."
+        if [ -n "$previous" ] && $first; then
+          # A remote may not work this early, so what helps happens by itself.
+          put "countdown 60 back"$'\t'"Going back to the version before in %1"
+        elif $first; then
+          put "countdown 300 again"$'\t'"Starting again in %1"
+        fi
+        [ -n "$previous$left" ] || text "There is no other version on this device. If starting again does not help, it has to be installed again."
+      elif ! has_data; then
+        page "Your files cannot be opened" "The part of the disk with your files, apps and settings has a problem. Nothing has been erased."
+        ! $first || put "countdown 300 again"$'\t'"Starting again in %1"
+      else
+        page "Crumpet OS did not start" "Your files are still there. Try these from top to bottom."
+        ! $first || put "countdown 300 again"$'\t'"Starting again in %1"
+      fi
+      [ -z "$previous" ] || ! $early || item back "Go back to the version before" "Version %1. Your files stay"$'\t'"$previous"
+      item again "Start again" "Nothing is changed" ;;
+  esac
+  first=false
+  if ! $early; then
+    if has_data; then
+      item fresh "Use a fresh home screen" "Your files, apps and sign-ins stay"
+    else
+      item storage "Repair the storage" "Your files stay"
+    fi
+    [ -z "$previous" ] || item back "Go back to the version before" "Version %1. Your files stay"$'\t'"$previous"
+  fi
+  # Only one of the two can be there: a device has room for two versions.
+  [ -z "$left" ] || item left "Use the other version" "Version %1, which was left before. Your files stay"$'\t'"$left"
+  [ $why = emergency ] || item newer "Look for a newer version" "Needs the internet. Your files stay"
+  $early || item erase "Erase everything" "Your files, apps and settings are gone after this"
+  item details "What went wrong"
+  item off "Turn off"
+  ask
+  log "Chosen: $answer"
+  # Whatever comes next begins counting again (starts).
+  rm -f $data/starts
+  case $answer in
+    on) exit 0 ;;
+    again) restart ;;
+    back) go_back rollback ;;
+    left) go_back again ;;
+    fresh) fresh_home ;;
+    storage) storage ;;
+    newer) newer ;;
+    erase) erase ;;
+    details) details ;;
+    off) turn_off ;;
+  esac
+done

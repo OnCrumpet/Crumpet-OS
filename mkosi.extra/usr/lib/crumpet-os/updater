@@ -4,7 +4,8 @@
 set -uo pipefail
 run=/run/crumpet-os
 . /usr/lib/os-release
-running=$IMAGE_VERSION
+# The start file's small system says so itself: there os-release may be of another version.
+running=${CRUMPET_RUNNING:-$IMAGE_VERSION}
 # A version of the person's own says here what it is made of (own-version). It says so itself, so
 # that going back a version also goes back to the packages of that version.
 own=/usr/lib/crumpet-os/own
