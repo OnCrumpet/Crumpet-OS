@@ -177,12 +177,14 @@ FocusScope {
         }
     }
 
-    // An app that is open shows where one was in it, before one goes back.
+    // An app that is open shows where one was in it, before one goes back. Not while "Open now", in
+    // the row below, shows the same picture: the audience found it twice on one screen.
     Rectangle {
         id: glance
         readonly property var open: page.app && page.at !== "bar" && page.lastRow !== "open" && page.lastRow !== "start" ? windows.open.find(w => w.id === page.app.id) : null
         readonly property real room: page.rowsAt - 150 - 36
-        visible: !!open && last.status === Image.Ready && room >= 200 && !news.visible
+        readonly property bool twice: page.row + 1 < page.shown.length && page.shown[page.row + 1].name === "open"
+        visible: !!open && !twice && last.status === Image.Ready && room >= 200 && !news.visible
         anchors { right: parent.right; rightMargin: Look.side }
         y: 150 * Look.u
         height: Math.min(340, room) * Look.u
