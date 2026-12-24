@@ -102,6 +102,26 @@ if [ "$edition" = tv ]; then
   check "and stop it" adapter stop crumpet-cec-adapter@ttyACM9.service
   not_others() { ! adapter stop NetworkManager.service; }
   check "but not stop anything else" not_others
+  # A phone as remote. What a phone may do is tested while it is built. Here it is whether KWin
+  # lets the program press keys, and whether it is there for a phone at all.
+  as_user --unit=try-remote crumpet-remote
+  check "Phone as remote opens a window" wait_for 60 has_window "phone as remote"
+  sleep 5
+  echo "CHECK shot remote"; sleep 8
+  may_press() { ! journalctl -b --no-pager _SYSTEMD_USER_UNIT=try-remote.service | tee /dev/stderr | grep -q "does not let"; }
+  check "it may press keys" may_press
+  # The same program under a name that no entry stands for.
+  may_not() {
+    install -m755 /usr/bin/crumpet-remote /var/tmp/someone-else
+    as_user --unit=try-other --setenv=XDG_DATA_HOME=/var/tmp/other dbus-run-session /var/tmp/someone-else
+    sleep 5
+    systemctl --machine=crumpet@.host --user stop try-other
+    journalctl -b --no-pager _SYSTEMD_USER_UNIT=try-other.service | tee /dev/stderr | grep -q "does not let"
+  }
+  check "and no program without an entry may" may_not
+  phone_page() { curl -sf -m 5 "http://$(ip -4 -o addr show scope global | awk '{ sub("/.*", "", $4); print $4; exit }'):2468/" | grep '<title>'; }
+  check "a phone gets its page" wait_for 20 phone_page
+  systemctl --machine=crumpet@.host --user stop try-remote
   as_user --wait crumpet-home-switch bigscreen
   check "Plasma Bigscreen comes back" wait_for 90 shell_up
   sleep 20

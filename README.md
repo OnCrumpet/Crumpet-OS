@@ -13,7 +13,7 @@ goes back to the one before if the new one does not start.
 
 | Edition | Starts into |
 |---|---|
-| `tv` | Plasma Bigscreen, or [Crumpet's own home screen](home/README.md), an early version to try |
+| `tv` | Plasma Bigscreen, or [Crumpet's own home screen](home/README.md), an early version to try. Both can be steered from [a phone](remote/README.md) |
 | `phone` | Plasma Mobile (virtual machines only: there is no ARM build) |
 | `desk` | Plasma Desktop |
 

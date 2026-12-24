@@ -1,0 +1,132 @@
+// crumpet-remote: a phone on the same network as remote, keyboard and mouse of this device, and
+// to send it photos and files. There is no app to install and no server in between.
+//
+// Started from the home screen it shows the code to scan. Once a phone is paired, it also starts
+// with the session, without a window, so that the phone works the next day too.
+#include "arrivals.h"
+#include "hands.h"
+#include "phones.h"
+#include "picture.h"
+#include "seal.h"
+#include "server.h"
+#include <QCommandLineParser>
+#include <QDBusConnection>
+#include <QDBusConnectionInterface>
+#include <QDBusMessage>
+#include <QDir>
+#include <QFileInfo>
+#include <QGuiApplication>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickWindow>
+#include <QStandardPaths>
+
+using namespace Qt::StringLiterals;
+
+static const QString ownName = u"io.github.oncrumpet.remote"_s;
+
+/// What another start of this program asks the one that runs.
+class Again : public QObject
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "io.github.oncrumpet.remote")
+public Q_SLOTS:
+    /// `token` is what KWin gave the program that a person started: it may come to the front.
+    Q_SCRIPTABLE void Show(const QString &token)
+    {
+        if (!token.isEmpty())
+            qputenv("XDG_ACTIVATION_TOKEN", token.toUtf8());
+        Q_EMIT show();
+    }
+Q_SIGNALS:
+    void show();
+};
+
+static void tell(const QString &title, const QString &text)
+{
+    auto call = QDBusMessage::createMethodCall(u"org.freedesktop.Notifications"_s, u"/org/freedesktop/Notifications"_s, u"org.freedesktop.Notifications"_s, u"Notify"_s);
+    call << Server::tr("Phone as remote") << 0u << ownName << title << text << QStringList() << QVariantMap{{u"desktop-entry"_s, ownName}} << -1;
+    QDBusConnection::sessionBus().asyncCall(call);
+}
+
+int main(int argc, char **argv)
+{
+    const QString token = qEnvironmentVariable("XDG_ACTIVATION_TOKEN"); // Qt takes it away.
+    QGuiApplication app(argc, argv);
+    app.setApplicationName(u"crumpet-remote"_s);
+    app.setDesktopFileName(ownName);
+    app.setQuitOnLastWindowClosed(false);
+
+    QCommandLineParser line;
+    const QCommandLineOption quiet(u"background"_s, u"Without a window, for phones that were paired before."_s);
+    const QCommandLineOption from(u"data"_s, u"Take the pages from this folder."_s, u"folder"_s, QStringLiteral(DATA_DIR));
+    const QCommandLineOption only(u"only"_s, u"Listen on this address alone, to try a change."_s, u"address"_s);
+    line.addOptions({quiet, from, only});
+    line.addHelpOption();
+    line.process(app);
+
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    Again again;
+    bus.registerObject(u"/"_s, &again, QDBusConnection::ExportScriptableSlots);
+    if (!bus.registerService(ownName)) {
+        if (!line.isSet(quiet))
+            bus.call(QDBusMessage::createMethodCall(ownName, u"/"_s, ownName, u"Show"_s) << token);
+        return 0;
+    }
+    if (!Seal::begin())
+        qFatal("There is nothing here to make keys with");
+
+    Phones phones(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/crumpet-remote/phones.json"_s);
+    if (line.isSet(quiet) && phones.isEmpty())
+        return 0;
+    Arrivals::tidy();
+    Hands hands;
+    if (!hands.able())
+        qWarning("KWin does not let this program press keys");
+    Server server(line.value(from) + u"/page"_s, &phones, &hands);
+    if (line.isSet(only))
+        server.useOnly(QHostAddress(line.value(only)));
+
+    qmlRegisterType<Picture>("Crumpet.Remote", 1, 0, "Picture");
+    QQmlApplicationEngine engine;
+    QQuickWindow *window = nullptr;
+    const auto show = [&] {
+        if (!window) {
+            engine.rootContext()->setContextProperty(u"phones"_s, &phones);
+            engine.rootContext()->setContextProperty(u"server"_s, &server);
+            engine.load(QUrl::fromLocalFile(QFileInfo(line.value(from) + u"/ui/Main.qml"_s).absoluteFilePath()));
+            window = engine.rootObjects().isEmpty() ? nullptr : qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
+            if (!window)
+                return app.exit(1);
+            // The code works only while someone can see it.
+            const auto seen = [&] { server.show(window->isVisible() && window->isActive()); };
+            QObject::connect(window, &QWindow::activeChanged, &server, seen);
+            QObject::connect(window, &QWindow::visibleChanged, &server, [&, seen] {
+                seen();
+                if (!window->isVisible() && phones.isEmpty())
+                    app.quit();
+            });
+        }
+        window->showFullScreen();
+        window->raise();
+        window->requestActivate();
+    };
+    QObject::connect(&again, &Again::show, &app, show);
+    QObject::connect(&phones, &Phones::changed, &app, [&] {
+        if (phones.isEmpty() && !(window && window->isVisible()))
+            app.quit();
+    });
+    QObject::connect(&server, &Server::paired, &app, [](const QString &name) {
+        tell(Server::tr("%1 is paired").arg(name), Server::tr("It can now steer this device and send it files."));
+    });
+    QObject::connect(&server, &Server::brought, &app, [](const QString &name, int files, const QString &place) {
+        const QString folder = QDir::home().relativeFilePath(QFileInfo(place).path());
+        tell(files == 1 ? Server::tr("A file from %1").arg(name) : Server::tr("%1 files from %2").arg(files).arg(name),
+             files == 1 ? Server::tr("%1 is in %2").arg(QFileInfo(place).fileName(), folder) : Server::tr("The last one is in %1").arg(folder));
+    });
+    if (!line.isSet(quiet))
+        QMetaObject::invokeMethod(&app, show, Qt::QueuedConnection);
+    return app.exec();
+}
+
+#include "main.moc"
