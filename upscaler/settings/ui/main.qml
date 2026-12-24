@@ -8,7 +8,7 @@ import org.kde.bigscreen as Bigscreen
 Bigscreen.ScrollablePage {
     id: root
 
-    title: "Sharper video"
+    title: kcm.l("Sharper video")
     background: null
     leftPadding: Kirigami.Units.smallSpacing
     topPadding: Kirigami.Units.smallSpacing
@@ -18,9 +18,9 @@ Bigscreen.ScrollablePage {
     onActiveFocusChanged: if (activeFocus) onSwitch.forceActiveFocus()
 
     readonly property var filters: ({
-        fsrcnnx: "the best filter (AI)",
-        anime4k: "a lighter filter (AI)",
-        lanczos: "the lightest filter (no AI)"
+        fsrcnnx: kcm.l("Last video: the best filter (AI)."),
+        anime4k: kcm.l("Last video: a lighter filter (AI)."),
+        lanczos: kcm.l("Last video: the lightest filter (no AI).")
     })
 
     function said() {
@@ -29,16 +29,15 @@ Bigscreen.ScrollablePage {
             return "";
         }
         if (s.video === undefined || s.broken) {
-            return "This does not work with the graphics chip in this device. Video plays as it always did.";
+            return kcm.l("This does not work with the graphics chip in this device. Video plays as it always did.");
         }
         if (s.tooSlow) {
-            return "The graphics chip was too slow for the last video, so it played as it always did.";
+            return kcm.l("The graphics chip was too slow for the last video, so it played as it always did.");
         }
         if (!s.filter) {
-            return "Play a video full screen in Crumpet Browser, then come back here to see how it did.";
+            return kcm.l("Play a video full screen in Crumpet Browser, then come back here to see how it did.");
         }
-        const took = s.milliseconds ? ", " + Math.round(s.milliseconds) + " ms for each picture" : "";
-        return "Last video: " + (filters[s.filter] ?? s.filter) + took + ".";
+        return (filters[s.filter] ?? "") + (s.milliseconds ? " " + Math.round(s.milliseconds) + " ms" : "");
     }
 
     ColumnLayout {
@@ -47,8 +46,8 @@ Bigscreen.ScrollablePage {
 
         Bigscreen.SwitchDelegate {
             id: onSwitch
-            text: "Sharper video"
-            description: "Improves 1080p video in the browser on a 4K screen. The graphics chip works harder, so the device can get warmer."
+            text: kcm.l("Sharper video")
+            description: kcm.l("Improves 1080p video in the browser on a 4K screen. The graphics chip works harder, so the device can get warmer.")
             checked: kcm.on
             onClicked: {
                 kcm.on = checked;
@@ -59,8 +58,8 @@ Bigscreen.ScrollablePage {
 
         Bigscreen.SwitchDelegate {
             id: compareSwitch
-            text: "Show before and after"
-            description: "Left half as it was, right half sharper."
+            text: kcm.l("Show before and after")
+            description: kcm.l("Left half as it was, right half sharper.")
             enabled: kcm.on
             checked: kcm.sideBySide
             onClicked: {

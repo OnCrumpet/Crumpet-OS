@@ -9,8 +9,10 @@
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
+#include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
 #include <QTimer>
 
 static const QString effect = QStringLiteral("crumpet_upscaler");
@@ -27,6 +29,10 @@ public:
         : KQuickConfigModule(parent, data)
     {
         setButtons(NoAdditionalButton);
+        QFile words(QStringLiteral(WORDS "/") + QLocale().name().section(QLatin1Char('_'), 0, 0) + QStringLiteral(".json"));
+        if (words.open(QIODevice::ReadOnly)) {
+            m_words = QJsonDocument::fromJson(words.readAll()).object();
+        }
         auto timer = new QTimer(this);
         connect(timer, &QTimer::timeout, this, &UpscalerSettings::ask);
         timer->start(2000);
@@ -46,6 +52,8 @@ public:
         call(QStringLiteral("reconfigureEffect"));
     }
     QVariantMap state() const { return m_state; }
+    // The text in the person's language, from words/.
+    Q_INVOKABLE QString l(const QString &text) const { return m_words.value(text).toString(text); }
 
 Q_SIGNALS:
     void changed();
@@ -78,6 +86,7 @@ private:
 
     KSharedConfigPtr m_config = KSharedConfig::openConfig(QStringLiteral("kwinrc"));
     QVariantMap m_state;
+    QJsonObject m_words;
 };
 
 K_PLUGIN_CLASS_WITH_JSON(UpscalerSettings, "kcm_mediacenter_crumpet_upscaler.json")

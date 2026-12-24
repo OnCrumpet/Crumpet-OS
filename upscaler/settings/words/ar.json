@@ -1,0 +1,12 @@
+{
+ "Sharper video": "فيديو أوضح",
+ "Improves 1080p video in the browser on a 4K screen. The graphics chip works harder, so the device can get warmer.": "يحسّن فيديو 1080p في المتصفح على شاشة 4K. تعمل شريحة الرسومات بجهد أكبر، لذلك قد يصبح الجهاز أدفأ.",
+ "Show before and after": "عرض قبل وبعد",
+ "Left half as it was, right half sharper.": "النصف الأيسر كما كان، والنصف الأيمن أوضح.",
+ "This does not work with the graphics chip in this device. Video plays as it always did.": "لا يعمل هذا مع شريحة الرسومات في هذا الجهاز. يُعرض الفيديو كما كان دائمًا.",
+ "The graphics chip was too slow for the last video, so it played as it always did.": "كانت شريحة الرسومات بطيئة جدًا للفيديو الأخير، لذلك عُرض كما كان دائمًا.",
+ "Play a video full screen in Crumpet Browser, then come back here to see how it did.": "شغّل فيديو بملء الشاشة في Crumpet Browser، ثم عد إلى هنا لترى النتيجة.",
+ "Last video: the best filter (AI).": "الفيديو الأخير: أفضل مرشّح (ذكاء اصطناعي).",
+ "Last video: a lighter filter (AI).": "الفيديو الأخير: مرشّح أخف (ذكاء اصطناعي).",
+ "Last video: the lightest filter (no AI).": "الفيديو الأخير: أخف مرشّح (دون ذكاء اصطناعي)."
+}
