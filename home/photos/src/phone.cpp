@@ -9,13 +9,21 @@
 #include <QPointer>
 #include <QProcess>
 #include <QStandardPaths>
-#include <QTimer>
 #include <QUuid>
 #include <memory>
 
 using namespace Qt::StringLiterals;
 
 static const QString its = u"io.github.oncrumpet.remote"_s, program = u"crumpet-remote"_s;
+
+Phone::Phone(int patience, int again, QObject *parent)
+    : QObject(parent)
+    , m_patience(patience)
+{
+    m_again.setSingleShot(true);
+    m_again.setInterval(again);
+    connect(&m_again, &QTimer::timeout, this, &Phone::look);
+}
 
 /// Its name in the language of the device, "" if it is not installed.
 static QString nameOfIt()
@@ -56,7 +64,7 @@ void Phone::askWhoIsThere(const std::function<void(Who)> &then)
         answer(who.isUndefined() ? Who::Silence : who.toString() == "grown"_L1 ? Who::Grown : Who::Child);
     });
     connect(line, &QLocalSocket::errorOccurred, line, [answer] { answer(Who::Silence); });
-    QTimer::singleShot(8000, line, [answer] { answer(Who::Silence); });
+    QTimer::singleShot(m_patience, line, [answer] { answer(Who::Silence); });
     line->connectToServer(place);
 }
 
@@ -64,7 +72,7 @@ void Phone::setApp(Who who)
 {
     // A button that is there may stay: the press asks again.
     if (who == Who::Silence) {
-        QTimer::singleShot(10000, this, &Phone::look);
+        m_again.start();
         return;
     }
     const QString name = who == Who::Grown ? nameOfIt() : QString();

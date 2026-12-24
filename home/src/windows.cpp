@@ -145,11 +145,8 @@ void Windows::activated()
             return;
         }
         if (front != m_front) {
-            const Open *before = find(m_front);
-            if (m_front.isEmpty() || front == m_going)
-                open->from.clear();
-            else if (before && before->app != open->app)
-                open->from = m_front;
+            const auto shown = [](const Open *one) { return one ? decide::Shown{one->id, one->app, one->pid, one->from} : decide::Shown(); };
+            open->from = decide::cameFrom(shown(open), shown(find(m_front)), m_front.isEmpty(), front == m_going);
             m_going.clear();
         }
         // The one last used goes first.

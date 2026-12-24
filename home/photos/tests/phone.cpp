@@ -51,7 +51,7 @@ private Q_SLOTS:
                 QCOMPARE(line->readLine(), QByteArray("{\"do\":\"status\"}\n"));
                 if (m_says.isEmpty())
                     line->disconnectFromServer();
-                else
+                else if (m_says != "...")
                     line->write(m_says + '\n');
             });
         });
@@ -96,13 +96,14 @@ private Q_SLOTS:
     {
         QTest::addColumn<QByteArray>("says");
         QTest::newRow("no sense") << QByteArray("grown");
-        QTest::newRow("no answer") << QByteArray();
+        QTest::newRow("it hangs up") << QByteArray();
+        QTest::newRow("it says nothing") << QByteArray("...");
     }
     void no_answer_is_no_yes()
     {
         QFETCH(QByteArray, says);
         QWindow window;
-        Phone phone;
+        Phone phone(2000);
         QSignalSpy failed(&phone, &Phone::cannotOpen);
         m_says = grown;
         phone.look();
@@ -116,6 +117,16 @@ private Q_SLOTS:
         m_says = grown;
         phone.open(&window);
         QTRY_VERIFY(!started().isEmpty());
+    }
+    void after_silence_it_asks_again()
+    {
+        m_says = {};
+        Phone phone(8000, 200);
+        phone.look();
+        QTest::qWait(500);
+        QCOMPARE(phone.app(), QString());
+        m_says = grown;
+        QTRY_COMPARE(phone.app(), QString("Phone as remote"));
     }
     void without_the_service_there_are_no_children()
     {
