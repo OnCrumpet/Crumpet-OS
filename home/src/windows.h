@@ -56,6 +56,7 @@ private:
         bool refused = false;
         QString whose; // who used it last. Empty is nobody who has the device now
         bool used = false; // it was in front, so whose it is does not have to be guessed
+        QString from{}; // The window of another app that led to it, as Photos leads to Phone as remote.
     };
     void added(KWayland::Client::PlasmaWindow *window);
     void removed(const QString &id);
@@ -78,6 +79,7 @@ private:
     QVariantList m_open;
     QString m_front;
     QString m_who;
+    QString m_going; // Chosen here by the person, so what was in front did not lead there.
     QStringList m_may;
     QStringList m_begun; // what they started since they have it
     qint64 m_since = 0; // when that was, in the kernel's ticks
