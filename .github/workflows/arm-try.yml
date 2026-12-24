@@ -29,3 +29,15 @@ jobs:
           done
       - if: always()
         run: tail -c 30000 result/serial.log || true
+  updates:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        tests: [power, full reset, own]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: ci/in-arch.sh ci/updates.sh tv ${{ matrix.tests }}
