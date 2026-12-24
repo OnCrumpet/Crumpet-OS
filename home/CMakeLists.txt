@@ -12,6 +12,7 @@ include(GNUInstallDirs)
 option(TV_HOME "Build the home screen for the TV too" ON)
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Quick DBus Svg Test)
+find_package(ICU REQUIRED COMPONENTS i18n uc)
 find_package(KF6Config REQUIRED)
 find_package(KF6NetworkManagerQt REQUIRED)
 
@@ -19,7 +20,7 @@ find_package(KF6NetworkManagerQt REQUIRED)
 add_library(decide STATIC src/decide.cpp src/cec.cpp)
 target_link_libraries(decide PUBLIC Qt6::Core)
 add_library(choose STATIC setup/src/choose.cpp)
-target_link_libraries(choose PUBLIC Qt6::Core)
+target_link_libraries(choose PUBLIC Qt6::Core PRIVATE ICU::i18n ICU::uc)
 
 add_executable(crumpet-setup setup/src/main.cpp setup/src/setup.cpp src/network.cpp src/pads.cpp src/pictures.cpp)
 target_compile_definitions(crumpet-setup PRIVATE SHARE_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home")

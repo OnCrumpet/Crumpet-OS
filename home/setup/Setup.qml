@@ -43,13 +43,17 @@ Window {
         all = false
         page = name
         if (name === "network") network.look()
+        // What was chosen may be in the long list only.
+        const chosen = name === "country" ? setup.country : name === "keyboard" ? setup.keyboard : ""
+        if (chosen && !lines.list.some(line => line.id === chosen)) all = true
         start()
     }
-    /// The remote starts on what most people will want.
+    /// The remote starts on what was chosen before, or else on what most people will want.
     function start() {
         lines.toFirst()
-        const at = page === "language" ? setup.languages.findIndex(one => one.id === setup.language)
-            : page === "zone" ? lines.list.findIndex(line => line.id === setup.zone) : -1
+        const chosen = ({ language: setup.language, country: setup.country, zone: setup.zone, keyboard: setup.keyboard })[page]
+        let at = chosen ? lines.list.findIndex(line => line.id === chosen) : -1
+        if (at < 0) at = lines.list.findIndex(line => line.likely)
         if (at > 0) lines.currentIndex = lines.stay = at
         lines.forceActiveFocus()
     }
@@ -62,25 +66,27 @@ Window {
         // In the language that the remote is on, for who cannot read the one it starts with.
         if (page === "language") return setup.languages[Math.max(0, lines.currentIndex)].title
         return ({
-            country: qsTr("Where do you live?"), zone: qsTr("Which city shares your time?"), keyboard: qsTr("Choose your keyboard"),
+            country: qsTr("Where do you live?"), zone: qsTr("What time is it where you are?"), keyboard: qsTr("Choose your keyboard"),
             network: qsTr("Connect to the internet"), ready: qsTr("All set"),
             lock: qsTr("Lock the screen with a PIN?"), protection: qsTr("Protect this device with a PIN?") })[page]
     }
     readonly property string about: ({
-        language: "", country: qsTr("This decides how dates, times and prices look."), zone: "",
+        language: "", country: qsTr("This decides how dates, times and prices look."), zone: qsTr("Choose a city with the same time as yours."),
         keyboard: typed ? qsTr("Try it: %1").arg(typed) : qsTr("If you have none, take the first one."),
-        network: "", lock: "", protection: qsTr("It is for changes to the system itself. Apps and updates never need it."), ready: qsTr("You can change all of this later in the settings.") })[page]
+        network: "", lock: "", protection: qsTr("It is for changes to the system itself. Apps and updates never need it."), 
+        // The TV's own settings do not have all of it yet, so nothing is promised there.
+        ready: setup.edition === "tv" ? "" : qsTr("You can change all of this later in the settings.") })[page]
 
     function linesNow() {
-        if (page === "language") return setup.languages.map(one => ({ label: one.name, run: () => { setup.setLanguage(one.id); window.go(1) } }))
+        if (page === "language") return setup.languages.map(one => ({ id: one.id, label: one.name, run: () => { setup.setLanguage(one.id); window.go(1) } }))
         if (page === "country") {
-            const list = setup.countries(all).map(one => ({ label: one.name, run: () => { setup.setCountry(one.id); window.go(1) } }))
+            const list = setup.countries(all).map(one => ({ id: one.id, label: one.name, run: () => { setup.setCountry(one.id); window.go(1) } }))
             if (!all) list.push({ label: qsTr("Another country"), kind: "go", run: () => { all = true; window.start() } })
             return list
         }
-        if (page === "zone") return setup.zones().map(one => ({ id: one.id, label: one.name, about: (one.others || []).join(", "), says: one.time, run: () => { setup.setZone(one.id); window.go(1) } }))
+        if (page === "zone") return setup.zones().map(one => ({ id: one.id, likely: one.likely === true, label: one.name, about: (one.others || []).join(", "), says: one.time, run: () => { setup.setZone(one.id); window.go(1) } }))
         if (page === "keyboard") {
-            const list = setup.keyboards(all).map(one => ({ label: one.name, run: () => { setup.setKeyboard(one.id); window.go(1) } }))
+            const list = setup.keyboards(all).map(one => ({ id: one.id, label: one.name, run: () => { setup.setKeyboard(one.id); window.go(1) } }))
             if (!all) list.push({ label: qsTr("Another keyboard"), kind: "go", run: () => { all = true; window.start() } })
             return list
         }

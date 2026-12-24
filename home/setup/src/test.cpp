@@ -17,7 +17,14 @@ private Q_SLOTS:
         QCOMPARE(zonesOf(tab, "CA"), QStringList({"America/Toronto", "America/St_Johns"}));
         QCOMPARE(zonesOf(tab, "DE"), QStringList({"Europe/Berlin"}));
         QCOMPARE(zonesOf(tab, ""), QStringList());
-        QCOMPARE(cityOf("America/Argentina/Buenos_Aires"), QString("Buenos Aires"));
+        // Most Canadians, Australians and so on should find theirs without a search.
+        QCOMPARE(zonesOf("AU\t-3133+15905\tAustralia/Lord_Howe\tLord Howe Island\nAU\t-3352+15113\tAustralia/Sydney\tNew South Wales (most areas)\nAU\t-2728+15302\tAustralia/Brisbane\tQueensland (most areas)\n", "AU").first(), QString("Australia/Sydney"));
+        QCOMPARE(zonesOf("RU\t+5443+02030\tEurope/Kaliningrad\tMSK-01\nRU\t+554521+0373704\tEurope/Moscow\tMSK+00\n", "RU").first(), QString("Europe/Moscow"));
+        QCOMPARE(cityOf("America/Argentina/Buenos_Aires", "en"), QString("Buenos Aires"));
+        QCOMPARE(cityOf("America/New_York", "en"), QString("New York"));
+        QCOMPARE(cityOf("America/Indiana/Knox", "en"), QString("Knox"));
+        QCOMPARE(cityOf("Asia/Shanghai", "zh"), QString("上海"));
+        QCOMPARE(cityOf("Europe/Moscow", "ru"), QString("Москва"));
     }
     void aKeyboardFitsWhereSomeoneLives()
     {

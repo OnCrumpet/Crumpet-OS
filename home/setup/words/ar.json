@@ -1,7 +1,8 @@
 {
  "Choose your language": "اختر لغتك",
  "Where do you live?": "أين تعيش؟",
- "Which city shares your time?": "أي مدينة توقيتها مثل توقيتك؟",
+ "What time is it where you are?": "كم الساعة عندك الآن؟",
+ "Choose a city with the same time as yours.": "اختر مدينة توقيتها مثل توقيتك.",
  "Choose your keyboard": "اختر لوحة المفاتيح",
  "Connect to the internet": "الاتصال بالإنترنت",
  "All set": "كل شيء جاهز",

@@ -29,6 +29,7 @@ class Setup : public QObject
     Q_PROPERTY(QString language MEMBER m_language NOTIFY changed)
     Q_PROPERTY(QString country MEMBER m_country NOTIFY changed)
     Q_PROPERTY(QString zone MEMBER m_zone NOTIFY changed)
+    Q_PROPERTY(QString keyboard MEMBER m_keyboard NOTIFY changed)
     Q_PROPERTY(bool rightToLeft READ rightToLeft NOTIFY changed)
     /// "tv", "phone" or "desk".
     Q_PROPERTY(QString edition MEMBER m_edition CONSTANT)
@@ -43,8 +44,9 @@ public:
     /// { id, name } of the countries that have this language, then with `all` of all others.
     Q_INVOKABLE QVariantList countries(bool all) const;
     Q_INVOKABLE void setCountry(const QString &country);
-    /// { id, name, others, time } of the chosen country. Cities whose clocks always agree are one
-    /// line: Canada has 28 zones, and most differ only in the past.
+    /// { id, name, others, time, likely } of the chosen country. Cities whose clocks always agree are one
+    /// line: Canada has 28 zones, and most differ only in the past. By their clocks, and one
+    /// is marked `likely`.
     Q_INVOKABLE QVariantList zones() const;
     Q_INVOKABLE void setZone(const QString &zone);
     /// { id, name } The one that fits first, then with `all` all others.
@@ -65,7 +67,7 @@ Q_SIGNALS:
 
 private:
     void ask(QDBusMessage call);
-    QString m_folder, m_language = QStringLiteral("en"), m_country, m_zone, m_edition;
+    QString m_folder, m_language = QStringLiteral("en"), m_country, m_zone, m_keyboard, m_edition;
     QVariantList m_languages;
     QList<choose::Layout> m_layouts;
     Words m_words;

@@ -81,8 +81,12 @@ static bool installed(const QString &locale)
 
 void Setup::setLanguage(const QString &language)
 {
+    // Someone who only went back to look keeps their other answers.
+    if (m_language != language) {
+        m_country.clear();
+        m_keyboard.clear();
+    }
     m_language = language;
-    m_country.clear();
     QCoreApplication::removeTranslator(&m_words);
     if (m_words.read(m_folder + u"/words/"_s + language + u".json"_s))
         QCoreApplication::installTranslator(&m_words);
@@ -113,8 +117,10 @@ QVariantList Setup::countries(bool all) const
     QHash<QString, QString> names;
     const auto speaking = QLocale::matchingLocales(language, QLocale::AnyScript, QLocale::AnyTerritory);
     for (const QLocale &one : speaking)
+        // Asked for again without a script: English is also written in Shavian and Deseret letters,
+        // and hardly anyone could read the United States in those.
         if (const QString code = QLocale::territoryToCode(one.territory()); code.size() == 2 && installed(m_language + u'_' + code + u".UTF-8"_s))
-            names.insert(code, one.nativeTerritoryName());
+            names.insert(code, QLocale(language, one.territory()).nativeTerritoryName());
     if (all) {
         // Named in their own language and in English, as Qt has no other names for them.
         QHash<QString, QString> others;
@@ -138,6 +144,8 @@ QVariantList Setup::countries(bool all) const
 
 void Setup::setCountry(const QString &country)
 {
+    if (m_country != country)
+        m_keyboard.clear();
     m_country = country;
     // Someone may live where their language has no formats of its own. Then those of the
     // country where most people speak it.
@@ -173,10 +181,12 @@ QVariantList Setup::zones() const
         const auto offsets = clock(zone);
         const auto same = std::find_if(found.begin(), found.end(), [&](const auto &one) { return one.first == offsets; });
         if (same == found.end())
-            found << std::pair(offsets, QVariantMap{{u"id"_s, id}, {u"name"_s, choose::cityOf(id)}, {u"time"_s, locale.toString(now.toTimeZone(zone).time(), QLocale::ShortFormat)}});
+            found << std::pair(offsets, QVariantMap{{u"id"_s, id}, {u"name"_s, choose::cityOf(id, m_language)}, {u"time"_s, locale.toString(now.toTimeZone(zone).time(), QLocale::ShortFormat)}});
         else if (QStringList others = same->second[u"others"_s].toStringList(); others.size() < 5)
-            same->second[u"others"_s] = others << choose::cityOf(id);
+            same->second[u"others"_s] = others << choose::cityOf(id, m_language);
     }
+    if (!found.isEmpty())
+        found.first().second[u"likely"_s] = true;
     std::sort(found.begin(), found.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
     QVariantList list;
     for (const auto &one : std::as_const(found))
@@ -226,6 +236,7 @@ QVariantList Setup::keyboards(bool all) const
 
 void Setup::setKeyboard(const QString &layouts)
 {
+    m_keyboard = layouts;
     const auto fits = choose::keyboardFor(m_language, m_country);
     const QString options = layouts == fits.layouts ? fits.options : QString();
     auto call = QDBusMessage::createMethodCall(u"org.freedesktop.locale1"_s, u"/org/freedesktop/locale1"_s, u"org.freedesktop.locale1"_s, u"SetX11Keyboard"_s);
