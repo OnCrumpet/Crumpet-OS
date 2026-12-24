@@ -55,20 +55,28 @@ is_locked() { bus call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.
 echo "CHECK hands off"; sleep 3
 loginctl lock-sessions
 check "the phone locks" wait_for 30 is_locked true
-sleep $((8 * slower))
+# A locked phone turns its screen off after a minute without a touch, which on a slow machine is
+# not long. This counts as a touch, and is what KDE does for a call.
+touched() { bus call org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement org.kde.Solid.PowerManagement wakeup; }
+touched
+sleep $((4 * slower))
 echo "CHECK shot locked"; sleep 8
-# The picture below is black, and so fails, if a call does not turn the screen on again.
+screen_is() { as_user --pipe --wait --setenv=LC_ALL=C kscreen-doctor --dpms show 2>&1 | tee /dev/stderr | grep -q ": $1"; }
 check "the screen can be turned off" person kscreen-doctor --dpms off
+check "it is off" wait_for 10 screen_is off
 echo "CHECK modem ring $someone"
 check "the phone rings while it is locked" wait_for 30 calls "(ringing-in)"
-sleep $((10 * slower))
+check "the call turns the screen on" wait_for 20 screen_is on
+check "the call is on the screen" wait_for 30 has_window dialer
+# Only what drawing it takes, as the minute has begun.
+sleep $((2 * slower))
 echo "CHECK shot ringing-locked"; sleep 8
 echo "CHECK differ locked ringing-locked"
 check "the call can be taken" app CallUtils accept ss "$(modem)" "$(this_call "(ringing-in)")"
 echo "CHECK modem-did answers $someone"
-# A locked phone that nobody touches turns its screen off, also in a call.
-person kscreen-doctor --dpms on
-sleep $((4 * slower))
+touched
+check "the screen is on in the call" wait_for 10 screen_is on
+sleep $((2 * slower))
 echo "CHECK shot in-a-call-locked"; sleep 8
 check "it was locked all the time" is_locked true
 echo "CHECK differ locked in-a-call-locked"
