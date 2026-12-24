@@ -1,5 +1,5 @@
 // Presses keys, types and moves the pointer in whatever is on the screen, as if a remote, a
-// keyboard and a mouse were plugged in. KWin does it, for programs whose entry says that they may.
+// keyboard and a mouse were plugged in. KWin does it, for programs outside a sandbox.
 #pragma once
 #include <QObject>
 #include <QPointF>

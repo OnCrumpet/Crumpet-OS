@@ -127,17 +127,10 @@ if [ "$edition" = tv ]; then
   echo "CHECK shot remote"; sleep 8
   may_press() { ! journalctl -b --no-pager _SYSTEMD_USER_UNIT=try-remote.service | tee /dev/stderr | grep -q "does not let"; }
   check "it may press keys" may_press
-  # The same program under a name that no entry stands for.
-  may_not() {
-    install -m755 /usr/bin/crumpet-remote /var/tmp/someone-else
-    as_user --unit=try-other --setenv=XDG_DATA_HOME=/var/tmp/other dbus-run-session /var/tmp/someone-else
-    sleep 5
-    systemctl --machine=crumpet@.host --user stop try-other
-    journalctl -b --no-pager _SYSTEMD_USER_UNIT=try-other.service | tee /dev/stderr | grep -q "does not let"
-  }
-  check "and no program without an entry may" may_not
+  # Only while the code is on the screen, so with no other window in front.
   phone_page() { curl -sf -m 5 "http://$(ip -4 -o addr show scope global | awk '{ sub("/.*", "", $4); print $4; exit }'):2468/" | grep '<title>'; }
-  check "a phone gets its page" wait_for 20 phone_page
+  gets_page() { wait_for 20 phone_page || { ip -4 -o addr; ss -ltnp; journalctl -b --no-pager _SYSTEMD_USER_UNIT=try-remote.service; false; }; }
+  check "a phone gets its page" gets_page
   systemctl --machine=crumpet@.host --user stop try-remote
   as_user --wait crumpet-home-switch bigscreen
   check "Plasma Bigscreen comes back" wait_for 90 shell_up
