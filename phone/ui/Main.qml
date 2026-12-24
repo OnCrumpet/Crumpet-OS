@@ -44,6 +44,7 @@ Window {
         anchors.fill: parent
         onAsk: what => sheet.ask(what)
         pad: pinPad
+        sheet: sheet
         onTell: (title, text) => window.say(title, text)
     }
     Ask { id: sheet; anchors.fill: parent }
@@ -69,8 +70,9 @@ Window {
 
     function goHome() {
         // From an app it leads home as one left it. At home it closes what is open there.
-        if (windows.atHome) { sheet.hide(); drawer.hide(); page.hide() }
+        if (windows.atHome) { sheet.leave(); drawer.hide(); page.hide() }
         shade.hide()
+        apps.arrived()   // Nobody waits for an app that hangs while it starts.
         windows.goHome()
     }
     function open(app) {

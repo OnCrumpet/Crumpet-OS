@@ -15,6 +15,7 @@ find_package(KF6KIO REQUIRED)
 find_package(KF6GlobalAccel REQUIRED)
 find_package(KF6PulseAudioQt REQUIRED)
 find_package(KF6NetworkManagerQt REQUIRED)
+find_package(KF6BluezQt REQUIRED)
 find_package(KWayland REQUIRED)
 find_package(KF6Screen REQUIRED)
 find_package(LayerShellQt REQUIRED)
@@ -24,13 +25,13 @@ find_package(PolkitQt6-1 REQUIRED)
 set(shared ${CMAKE_CURRENT_SOURCE_DIR}/../home)
 add_executable(crumpet-phone
     src/main.cpp src/swipe.cpp src/touch.h src/battery.cpp src/lights.cpp src/power.cpp src/pin.cpp
-    ${shared}/src/agent.cpp ${shared}/src/apps.cpp ${shared}/src/decide.cpp ${shared}/src/device.cpp ${shared}/src/keys.cpp
+    ${shared}/src/agent.cpp ${shared}/src/apps.cpp ${shared}/src/bluetooth.cpp ${shared}/src/decide.cpp ${shared}/src/device.cpp ${shared}/src/keys.cpp
     ${shared}/src/network.cpp ${shared}/src/notices.cpp ${shared}/src/pictures.cpp
     ${shared}/src/sound.cpp ${shared}/src/windows.cpp)
 set(UI "${CMAKE_INSTALL_DATADIR}/crumpet-home")
 target_compile_definitions(crumpet-phone PRIVATE UI_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home")
 target_link_libraries(crumpet-phone PRIVATE Qt6::Quick Qt6::DBus Qt6::Svg KF6::Service KF6::KIOGui
-    KF6::GlobalAccel KF6::PulseAudioQt KF6::Screen KF6::ScreenDpms KF6::NetworkManagerQt
+    KF6::GlobalAccel KF6::PulseAudioQt KF6::Screen KF6::ScreenDpms KF6::NetworkManagerQt KF6::BluezQt
     Plasma::KWaylandClient LayerShellQt::Interface PolkitQt6-1::Agent)
 
 add_executable(swipe-test tests/swipe.cpp src/swipe.cpp)

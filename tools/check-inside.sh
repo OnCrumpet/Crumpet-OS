@@ -117,6 +117,7 @@ if [ "$edition" = phone ]; then
   locked() { bus call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver GetActive | tee /dev/stderr | grep -q "$1"; }
   as_user --wait crumpet-phone-switch crumpet
   check "Crumpet's own phone interface starts" wait_for 90 own_phone
+  check "Bluetooth starts with the phone" systemctl is-enabled bluetooth.service
   check "it is what asks for a PIN" wait_for 30 asks crumpet-phone
   check "it starts locked" wait_for 30 locked true
   sleep 10

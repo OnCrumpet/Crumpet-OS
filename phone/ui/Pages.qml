@@ -7,6 +7,7 @@ Rectangle {
     signal ask(var what)
     signal tell(string title, string text)
     property var pad                   // PinPad.qml
+    property var sheet                 // Ask.qml
     property bool shown: false
     property string section: ""
     property string region: ""         // of the time zones being chosen from, or "?" for the regions
@@ -17,6 +18,7 @@ Rectangle {
 
     readonly property var sections: [
         { name: "network", label: qsTr("Network"), sign: "wifi-3", about: network.kind === "none" ? qsTr("Not connected") : network.kind === "cable" ? qsTr("Connected by cable") : network.name },
+        { name: "bluetooth", label: qsTr("Bluetooth"), sign: "headphones", about: !bluetooth.able ? qsTr("Nothing here has it") : bluetooth.on ? bluetooth.devices.filter(d => d.connected).map(d => d.name).join(", ") || qsTr("On") : qsTr("Off") },
         { name: "sound", label: qsTr("Sound"), sign: "sound", about: sound.works ? sound.volume + "%" : qsTr("Nothing here can play sound") },
         { name: "screen", label: qsTr("Screen"), sign: "sun", about: qsTr("Brightness, size of words") },
         ...(pin.can ? [{ name: "lock", label: qsTr("Lock screen"), sign: "lock", about: pin.on ? qsTr("Asks for a PIN") : qsTr("Opens with a swipe") }] : []),
@@ -34,7 +36,7 @@ Rectangle {
         else hide()
         list.positionViewAtBeginning()
     }
-    readonly property var lines: section === "network" ? networkLines() : section === "sound" ? soundLines() : section === "screen" ? screenLines()
+    readonly property var lines: section === "network" ? networkLines() : section === "bluetooth" ? bluetoothLines() : section === "sound" ? soundLines() : section === "screen" ? screenLines()
         : section === "lock" ? lockLines() : section === "time" ? timeLines() : section === "home" ? homeLines() : section === "system" ? systemLines()
         : sections.map(s => ({ kind: "go", label: s.label, about: s.about, sign: s.sign, run: () => { section = s.name; opened() } }))
 
@@ -61,6 +63,29 @@ Rectangle {
                     else if (n.locked) join(n.name, false)
                     else network.join(n.name, "")
                 } })
+        return lines
+    }
+    function bluetoothLines() {
+        if (!bluetooth.able) return [{ kind: "says", sign: "headphones", label: qsTr("This phone has no Bluetooth that works.") }]
+        const lines = [{ kind: "switch", label: qsTr("Bluetooth"), sign: "headphones", value: bluetooth.on, run: () => bluetooth.turn(!bluetooth.on) }]
+        if (!bluetooth.on) return lines
+        const part = (label, some) => {
+            if (some.length) lines.push({ kind: "head", label: label })
+            for (const d of some) lines.push({ kind: "choice", label: d.name, sign: d.sign, value: d.paired && d.connected,
+                about: d.battery >= 0 ? qsTr("Battery %1%").arg(d.battery) : "",
+                says: bluetooth.busy === d.id ? qsTr("Connecting") : d.paired && !d.connected ? qsTr("Not connected") : "",
+                run: () => {
+                    if (bluetooth.busy === d.id) ask({ title: d.name, choices: [{ label: qsTr("Stop connecting"), sign: "close", run: () => bluetooth.giveUp() }] })
+                    else if (!d.paired) bluetooth.connectTo(d.id)
+                    else ask({ title: d.name, choices: [
+                        d.connected ? { label: qsTr("Disconnect"), sign: "close", run: () => bluetooth.disconnectFrom(d.id) } : { label: qsTr("Connect"), sign: d.sign, run: () => bluetooth.connectTo(d.id) },
+                        { label: qsTr("Forget it"), sign: "delete", about: qsTr("It has to be paired again after that."), run: () => bluetooth.forget(d.id) }] })
+                } })
+        }
+        part(qsTr("Yours"), bluetooth.devices.filter(d => d.paired))
+        part(qsTr("Found nearby"), bluetooth.devices.filter(d => !d.paired && d.useful))
+        part(qsTr("Phones, computers and others"), bluetooth.devices.filter(d => !d.paired && !d.useful))
+        lines.push({ kind: "says", sign: "nearby", label: qsTr("Looking for more"), about: qsTr("Set the headphones or the watch to pair. It is often a button that is held until a light blinks.") })
         return lines
     }
     function soundLines() {
@@ -137,6 +162,26 @@ Rectangle {
             if (!page.shown || !windows.atHome) page.tell(qsTr("%1 could not be joined").arg(name), why)
             else if (wrongPassword) page.join(name, true)
             else page.ask({ title: qsTr("%1 could not be joined").arg(name), text: why, choices: [{ label: qsTr("All right") }] })
+        }
+    }
+    readonly property bool searching: shown && section === "bluetooth" && windows.atHome
+    onSearchingChanged: { bluetooth.look(searching); if (!searching && sheet.takeBack("bluetooth")) bluetooth.giveUp() }
+    Connections {
+        target: bluetooth
+        function onAsks(kind, name, code) {
+            sheet.takeBack("bluetooth")
+            // Only what was chosen here can pair, and only while someone is looking.
+            if (kind && !page.searching) bluetooth.answer("")
+            else if (kind === "same") page.ask({ topic: "bluetooth", title: qsTr("Does %1 show %2?").arg(name).arg(code), no: () => bluetooth.giveUp(), choices: [
+                { label: qsTr("Yes, connect"), sign: "check", run: () => bluetooth.answer("yes") }, { label: qsTr("No"), sign: "close", run: () => bluetooth.giveUp() }] })
+            else if (kind === "type") page.ask({ topic: "bluetooth", title: code, text: qsTr("Type this on %1, then press Enter there. It waits half a minute.").arg(name), no: () => bluetooth.giveUp(), choices: [
+                { label: qsTr("Stop connecting"), sign: "close", run: () => bluetooth.giveUp() }] })
+            else if (kind === "code") page.ask({ topic: "bluetooth", title: qsTr("The code of %1").arg(name), text: qsTr("It is on its screen or in its manual, often 0000."), no: () => bluetooth.giveUp(),
+                field: { least: 1, digits: true, label: qsTr("Done"), does: code => bluetooth.answer(code) } })
+        }
+        function onCouldNotConnect(name, why) {
+            if (page.searching) page.ask({ title: qsTr("%1 could not be connected").arg(name), text: why, choices: [{ label: qsTr("All right") }] })
+            else page.tell(qsTr("%1 could not be connected").arg(name), why)
         }
     }
     // Networks come and go. While they are on the screen, look again now and then.

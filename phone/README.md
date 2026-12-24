@@ -50,4 +50,5 @@ After four times within a minute, Plasma Mobile comes back.
   there is no button for emergency calls.
 - Torch, brightness, battery and Wi-Fi depend on parts the test machine lacks, and were not seen
   working in this interface.
-- No mobile data, Bluetooth, flight mode or turning with the phone. Only in English, but for the keyboard.
+- Bluetooth was tried with a stand-in for it, not with real devices.
+- No mobile data, flight mode or turning with the phone. Only in English, but for the keyboard.

@@ -9,20 +9,28 @@ Item {
     property string icon
     property var choices: []
     property bool shown: false
-    // Something to type first, a password for one: { secret, least, does }
+    // Something to type first, a password for one: { secret, digits, least, label, does }
     property var field: null
+    // What happens when it is closed without a choice, and what the question is about.
+    property var no: null
+    property string topic
     visible: under.opacity > 0
     z: 10
 
     function ask(what) {
+        if (shown) leave()   // Whoever asked before gets a no.
         title = what.title || ""; text = what.text || ""; icon = what.icon || ""
         field = what.field || null
+        no = what.no || null; topic = what.topic || ""
         typed.text = ""
         choices = what.choices || []
         shown = true
         if (field) typed.forceActiveFocus()
     }
     function hide() { shown = false; if (typed.focus) { typed.focus = false; Qt.inputMethod.hide() } typed.text = "" }
+    function leave() { const then = no; hide(); if (then) then() }
+    /// The question answered itself. Says whether it was still there.
+    function takeBack(about) { const there = shown && topic === about; if (there) hide(); return there }
     function done() { if (typed.text.length < (field.least || 1)) return; const does = field.does, word = typed.text; hide(); does(word) }
 
     Rectangle {
@@ -31,7 +39,7 @@ Item {
         color: "#a605070b"
         opacity: sheet.shown ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Look.quick } }
-        MouseArea { anchors.fill: parent; onClicked: sheet.hide() }
+        MouseArea { anchors.fill: parent; onClicked: sheet.leave() }
     }
     Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
@@ -73,7 +81,7 @@ Item {
                     color: Look.text
                     font { family: Look.font; pixelSize: 17 * Look.u }
                     echoMode: sheet.field && sheet.field.secret && !seen ? TextInput.Password : TextInput.Normal
-                    inputMethodHints: sheet.field && sheet.field.secret ? Qt.ImhSensitiveData | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText : Qt.ImhNone
+                    inputMethodHints: sheet.field && sheet.field.secret ? Qt.ImhSensitiveData | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText : sheet.field && sheet.field.digits ? Qt.ImhDigitsOnly : Qt.ImhNone
                     onAccepted: sheet.done()
                 }
                 Sign {
@@ -90,7 +98,7 @@ Item {
                 width: parent.width; height: 50 * Look.u; radius: 14 * Look.u
                 color: enough ? Look.deepAccent : "#262d3b"
                 // It says why it does nothing yet.
-                Words { anchors.centerIn: parent; text: parent.enough ? (sheet.field ? sheet.field.label : "") : qsTr("At least %1 letters").arg(sheet.field ? sheet.field.least || 1 : 1); color: parent.enough ? "white" : Look.dim; font { pixelSize: 16 * Look.u; weight: Font.DemiBold } }
+                Words { anchors.centerIn: parent; text: parent.enough || sheet.field && (sheet.field.least || 1) < 2 ? (sheet.field ? sheet.field.label : "") : qsTr("At least %1 letters").arg(sheet.field ? sheet.field.least || 1 : 1); color: parent.enough ? "white" : Look.dim; font { pixelSize: 16 * Look.u; weight: Font.DemiBold } }
                 TapHandler { onTapped: sheet.done() }
             }
             Choices {
