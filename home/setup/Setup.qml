@@ -120,7 +120,8 @@ Window {
             { label: qsTr("Don't ask"), about: qsTr("Whoever picks up the phone can then use it."), run: () => setup.protect(page, "open", "") }]
         if (page === "protection") return [
             { label: qsTr("Ask for a PIN"), sign: "lock", about: qsTr("Before the system is changed, taken back a version or erased. If you forget the PIN, you can only erase the device."), run: () => window.askPin("") },
-            { label: qsTr("Don't ask"), about: qsTr("Any program you run could then change or erase the system."), run: () => setup.protect(page, "open", "") }]
+            // Highlighted on a TV: nobody there expects a PIN, and one that is forgotten costs everything.
+            { label: qsTr("Don't ask"), likely: setup.edition === "tv", about: qsTr("Any program you run could then change or erase the system."), run: () => setup.protect(page, "open", "") }]
         const last = [{ label: qsTr("Start"), sign: "check", run: () => { window.page = "leaving"; setup.finish() } }]
         return !device.ownHome ? last : last.concat(
             { kind: "says", sign: "home", label: qsTr("Press Home"), about: qsTr("It brings you back to the home screen from everywhere.") },
@@ -156,9 +157,8 @@ Window {
     function askPin(first) {
         trouble = ""
         keyboard.from = lines
-        keyboard.ask({ title: first ? qsTr("The same PIN once more") : qsTr("The new PIN, 4 digits or more"), secret: true, digits: true, least: 4, finish: qsTr("Done"), done: pin => {
-            if (!/^[0-9]+$/.test(pin)) window.trouble = qsTr("A PIN has only digits.")
-            else if (!first) window.askPin(pin)
+        keyboard.ask({ title: first ? qsTr("The same PIN once more") : qsTr("The new PIN, 4 digits or more"), secret: true, pad: true, least: 4, finish: qsTr("Done"), done: pin => {
+            if (!first) window.askPin(pin)
             else if (first !== pin) window.trouble = qsTr("Those were not the same. Try again.")
             else setup.protect(page, "ask", pin)
         } })
@@ -299,21 +299,16 @@ Window {
     }
 
     Keyboard { id: keyboard }
-    // Its other ways out are keys of a remote.
-    Row {
+    // Its other way out is a key of a remote.
+    Rectangle {
         visible: keyboard.visible
         anchors { top: parent.top; right: parent.right; margins: 40 * Look.u }
-        spacing: 24 * Look.u
-        Repeater {
-            model: ["eye", "close"]
-            Rectangle {
-                required property string modelData
-                width: 92 * Look.u; height: width; radius: width / 2
-                color: modelData === "eye" && keyboard.seen ? Look.deepAccent : "#262d3b"
-                Sign { anchors.centerIn: parent; name: parent.modelData; size: 40 * Look.u }
-                TapHandler { onTapped: if (parent.modelData === "eye") keyboard.seen = !keyboard.seen; else keyboard.leave() }
-            }
-        }
+        width: 92 * Look.u; height: width; radius: width / 2
+        color: "#262d3b"
+        Accessible.role: Accessible.Button
+        Accessible.name: qsTr("Back")
+        Sign { anchors.centerIn: parent; name: "close"; size: 40 * Look.u }
+        TapHandler { onTapped: keyboard.leave() }
     }
     Component.onCompleted: start()
 }
