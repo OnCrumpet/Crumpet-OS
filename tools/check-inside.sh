@@ -109,6 +109,7 @@ if [ "$edition" = tv ]; then
   as_user --wait crumpet-home-switch bigscreen
   check "Plasma Bigscreen comes back" wait_for 90 shell_up
   sleep 20
+  check "the volume buttons are Bigscreen's again" grep "^increase_volume=Volume Up," /home/crumpet/.config/kglobalshortcutsrc
   echo "CHECK shot home-again"; sleep 8
 fi
 check "nothing failed to start" no_failures
