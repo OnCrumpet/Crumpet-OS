@@ -8,7 +8,7 @@ from outside, as systemd credentials that the virtual machine's firmware carries
 (https://systemd.io/CREDENTIALS). They run from memory and leave nothing in the image.
 RESULTS gets a picture of each screen and everything the machine said.
 """
-import base64, os, subprocess, sys, time
+import base64, functools, http.server, os, subprocess, sys, threading, time
 
 from PIL import Image
 
@@ -57,6 +57,15 @@ def picture(name):
     colours = Image.open(path).convert("RGB").resize((320, 180)).getcolors(320 * 180)
     return len(colours) > 50
 
+
+class Page(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+
+# The virtual machine sees this one as 10.0.2.2.
+page = http.server.ThreadingHTTPServer(("127.0.0.1", 8001), functools.partial(Page, directory=HERE))
+threading.Thread(target=page.serve_forever, daemon=True).start()
 
 vm("start", image)
 failed, seen, ended = [], 0, False
