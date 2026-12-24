@@ -206,6 +206,7 @@
  "Press {Another app}, the plus after the last app on a child's home screen.": "按{Another app}，也就是孩子主屏幕上最后一个应用后面的加号。",
  "Choose the pictures of the apps you would like. They get a heart, and a grown-up sees them after the PIN.": "选择你想要的应用的图片。图片上会出现一颗心，大人输入 PIN 码后就能看到。",
  "Is a grown-up with you? They choose the lock at the top, enter the PIN and choose an app.": "有大人在身边吗？请大人选择上方的锁，输入 PIN 码，再选择应用。",
+ "Do you see no pictures, but a question for the PIN? Then a grown-up has to choose with you.": "没有看到图片，而是要求输入 PIN 码？那就需要大人和你一起选择。",
  "Still stuck?": "还是没解决？",
  "What if it does not start one day?": "万一哪天它启动不了，怎么办？",
  "Crumpet OS keeps two versions of itself. If a new one does not start, it goes back to the one before.": "Crumpet OS 会保留自己的两个版本。如果新版本无法启动，就会退回上一个版本。",

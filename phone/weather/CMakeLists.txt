@@ -12,8 +12,9 @@ target_link_libraries(crumpet-weather PRIVATE sky Qt6::Quick Qt6::DBus Qt6::Netw
 
 # Looks after the forecast for the home screen. It could keep timers and alarms too, as on the TV,
 # but on a phone KDE's clock has those.
-add_executable(crumpet-clock ${weather}/src/keep.cpp ${weather}/src/keeper.cpp ${weather}/src/chime.cpp ${weather}/src/choices.cpp ${weather}/src/source.cpp)
-target_link_libraries(crumpet-clock PRIVATE sky Qt6::DBus Qt6::Network PkgConfig::PULSE_SIMPLE)
+add_executable(crumpet-clock ${weather}/src/keep.cpp ${weather}/src/keeper.cpp ${weather}/src/chime.cpp ${weather}/src/choices.cpp ${weather}/src/source.cpp
+    ${shared}/setup/src/choose.cpp)
+target_link_libraries(crumpet-clock PRIVATE sky Qt6::DBus Qt6::Network ICU::i18n ICU::uc PkgConfig::PULSE_SIMPLE)
 
 install(TARGETS crumpet-weather crumpet-clock RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY ui/ DESTINATION ${UI}/weather)

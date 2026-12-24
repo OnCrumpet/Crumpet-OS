@@ -51,7 +51,8 @@
    "do": [
     "Press {Another app}, the plus after the last app on a child's home screen.",
     "Choose the pictures of the apps you would like. They get a heart, and a grown-up sees them after the PIN.",
-    "Is a grown-up with you? They choose the lock at the top, enter the PIN and choose an app."
+    "Is a grown-up with you? They choose the lock at the top, enter the PIN and choose an app.",
+    "Do you see no pictures, but a question for the PIN? Then a grown-up has to choose with you."
    ],
    "rests": {
     "home/ui/ChildHome.qml": ["{ id: \"\", name: qsTr(\"Another app\"), sign: \"plus\" }", "Press what you like. A grown-up sees it after the PIN and decides.", "id: grown; visible: page.part === \"wishes\"; sign: \"lock\""],
