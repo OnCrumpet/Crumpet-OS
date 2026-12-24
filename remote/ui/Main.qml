@@ -41,7 +41,7 @@ Window {
 
     property string sure: ""        // the phone that was chosen once, and is asked about again
     property string news: ""        // the phone that was just paired
-    onVisibleChanged: { fit = 1; sure = ""; news = ""; list.currentIndex = 0 }
+    onVisibleChanged: { fit = 1; Qt.callLater(shrink); sure = ""; news = ""; list.currentIndex = 0 }
     Connections { target: server; function onPaired(name) { window.news = name; window.sure = "" } }
 
     Item {

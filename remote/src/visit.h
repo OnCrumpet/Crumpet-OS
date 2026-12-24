@@ -36,7 +36,7 @@ public:
     static constexpr int partSize = 64 * 1024;
     /// So long, in milliseconds, a part of a file is on its way at the most.
     static constexpr int partTime = 60000;
-    /// The most bytes that wait here to be sent.
+    /// With more bytes than this waiting to be sent, the connection is cut.
     static constexpr int mostUnsent = 1024 * 1024;
 
 Q_SIGNALS:
