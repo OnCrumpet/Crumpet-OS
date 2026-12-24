@@ -22,6 +22,8 @@ struct Net {
 };
 /// Whether something with this address may talk to us at all: only from one of our own networks.
 bool isNear(const QHostAddress &who, const QList<Net> &nets);
+/// Whether it is this device itself.
+bool isOwn(const QHostAddress &who, const QList<QHostAddress> &ours);
 /// The address to show, of several: one that home networks use, if there is one.
 QHostAddress best(const QList<Net> &nets);
 /// Whether a page was asked for by one of our addresses. A web page elsewhere can give this

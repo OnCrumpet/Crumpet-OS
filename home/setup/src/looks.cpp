@@ -3,6 +3,7 @@
 #include <KSharedConfig>
 #include <QFile>
 #include <QFont>
+#include <QProcess>
 #include <QStandardPaths>
 
 using namespace Qt::StringLiterals;
@@ -51,6 +52,22 @@ void Looks::setSize(qreal size)
     else
         setFonts(size);
     Q_EMIT changed();
+}
+
+void Looks::readAloud(bool on)
+{
+    if (!m_tv) {
+        const auto config = KSharedConfig::openConfig(u"kaccessrc"_s, KConfig::NoGlobals);
+        KConfigGroup(config, u"ScreenReader"_s).writeEntry("Enabled", on);
+        config->syncNow();
+    } else if (on && !m_ownHome) {
+        m_ownHome = m_switched = QProcess::execute(u"crumpet-home-switch"_s, {u"--only-set"_s, u"crumpet"_s}) == 0;
+        Q_EMIT changed();
+    } else if (!on && m_switched) {
+        // It was only for the voice.
+        m_ownHome = m_switched = QProcess::execute(u"crumpet-home-switch"_s, {u"--only-set"_s, u"bigscreen"_s}) != 0;
+        Q_EMIT changed();
+    }
 }
 
 void Looks::setContrast(bool contrast)

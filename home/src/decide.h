@@ -33,9 +33,23 @@ QString entryFor(const QString &windowName, const QStringList &ids, const QHash<
 /// give an app a unit of its own, with the app's name in it. Empty if it is no app's.
 QString appOfUnit(const QString &cgroup);
 
+/// When a program started, in ticks since the device did, from /proc/PID/stat. 0 if that cannot be
+/// told, as if it had always been there.
+qint64 startOf(const QByteArray &stat);
+
 /// Whether a window may be seen while a child is there. A game that Steam started has a window
 /// of a name that nobody knows, so what the program belongs to counts too.
 bool mayShow(const QString &entry, const QString &unit, const QStringList &allowed);
+
+/// A window that comes to the front, or was there before it.
+struct Shown {
+    QString id, app; ///< `app` is "" for a program that has no entry
+    quint32 pid = 0;
+    QString from; ///< the window of another app that led to it, "" if it was the home screen
+};
+/// Which window leads back when `now` closes. `before` has no id if it is closed by now.
+/// `chosen`: the person picked `now` on the home screen or in its menu.
+QString cameFrom(const Shown &now, const Shown &before, bool fromHome, bool chosen);
 
 /// The minutes to warn a child of, or 0, with so many seconds left (below 0: no end). `warned` is
 /// kept between calls, and starts at 0.
@@ -80,11 +94,30 @@ Kind bluetoothKind(const QString &icon, quint16 appearance, const QStringList &s
 /// The drawing in ui/signs for it.
 QString signOf(Kind kind);
 
+/// What is printed on the buttons of a controller, by its maker and model as USB knows them.
+struct Buttons {
+    QString ok, back, more; ///< empty when it is not known: then a remote's words are used
+    bool okIsEast = false;  ///< OK is on the right and Back at the bottom, as Nintendo's owners expect
+    bool saysHome = false;  ///< the button for Home has that word or drawing on it
+};
+Buttons buttonsOf(quint16 maker, quint16 model);
+
+/// How full a battery is, from the kernel's files on it: 0 to 100, or -1 when it does not say.
+/// Some controllers only know a word, which is made a number here.
+int batteryOf(const QString &capacity, const QString &level);
+/// What has that battery, from the kernel's name for the battery and for the model, which controllers often lack.
+Kind batteryKind(const QString &id, const QString &model);
+
 /// How a language writes a date in full, without the year: "dddd, MMMM d, yyyy" becomes
 /// "dddd, MMMM d". The words between the parts are the language's own.
 QString withoutYear(QString format);
 
 /// What the volume becomes, in percent, kept between nothing and all.
 int volumeStep(int percent, int by);
+
+/// What sound comes out of, from the names PipeWire gives the output, its plug and its form:
+/// "tv", "headphones", "digital" or "speakers". Empty for what has a name of its own, such as
+/// headphones over Bluetooth or USB.
+QString soundFrom(const QString &output, const QString &plug, const QString &form);
 
 }

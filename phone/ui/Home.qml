@@ -8,6 +8,7 @@ Item {
     signal more(var app, string group)
     signal search
     signal down
+    signal explain(var news)           // what the last update did
     signal pulled(real way)            // a finger goes up over the page, to all apps
     signal released(real way, real speed)
 
@@ -32,12 +33,37 @@ Item {
         onActiveTranslationChanged: if (active) { lastWay = activeTranslation.y; if (!goesDown) page.pulled(-lastWay) }
     }
     Column {
+        id: clock
         visible: page.height > page.width
         anchors.horizontalCenter: parent.horizontalCenter
         y: 54 * Look.u
         spacing: 2 * Look.u
-        Words { anchors.horizontalCenter: parent.horizontalCenter; text: device.time; font { pixelSize: 76 * Look.u; weight: Font.Light; letterSpacing: -2 * Look.u; features: { "tnum": 1 } } }
+        Words { anchors.horizontalCenter: parent.horizontalCenter; width: page.width - 32 * Look.u; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; text: device.time; font { pixelSize: 76 * Look.u; weight: Font.Light; letterSpacing: -2 * Look.u; features: { "tnum": 1 } } }
         Words { anchors.horizontalCenter: parent.horizontalCenter; text: device.date; color: Look.dim; font { pixelSize: 17 * Look.u; weight: Font.Medium } }
+    }
+    // Says once what an update did. It is gone once it was touched and answered.
+    Rectangle {
+        id: news
+        visible: !!device.news.title
+        anchors.horizontalCenter: parent.horizontalCenter
+        // Lying down there is no clock above it.
+        y: clock.visible ? clock.y + clock.height + 12 * Look.u : 8 * Look.u
+        width: Math.min(line.width + 36 * Look.u, parent.width - 32 * Look.u)
+        height: said.height + 22 * Look.u
+        radius: 18 * Look.u
+        color: touching.pressed ? "#3b455a" : Look.surface
+        border { width: 1; color: Look.line }
+        Accessible.role: Accessible.Button
+        Accessible.name: device.news.title || ""
+        Accessible.onPressAction: page.explain(device.news)
+        TapHandler { id: touching; onTapped: page.explain(device.news) }
+        Row {
+            id: line
+            anchors.centerIn: parent
+            spacing: 10 * Look.u
+            Sign { id: kind; anchors.verticalCenter: parent.verticalCenter; name: device.news.kind === "held_back" ? "warning" : "info"; size: 20 * Look.u; colour: Look.accent }
+            Words { id: said; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, page.width - 98 * Look.u); text: device.news.title || ""; wrapMode: Text.Wrap; maximumLineCount: 2; font { pixelSize: 14.5 * Look.u; weight: Font.DemiBold } }
+        }
     }
 
     // From the bottom up, where a thumb is.
@@ -45,7 +71,7 @@ Item {
         id: field
         z: page.holding && page.fromField ? 1 : 0
         anchors { left: parent.left; right: parent.right; margins: 16 * Look.u; bottom: find.top; bottomMargin: 14 * Look.u }
-        height: Math.min(contentHeight, parent.height - (page.height > page.width ? 220 : 110) * Look.u - (parent.height - find.y))
+        height: Math.min(contentHeight, parent.height - Math.max((page.height > page.width ? 220 : 110) * Look.u, news.visible ? news.y + news.height + 14 * Look.u : 0) - (parent.height - find.y))
         contentHeight: grid.height
         interactive: contentHeight > height && !page.holding
         clip: contentHeight > height

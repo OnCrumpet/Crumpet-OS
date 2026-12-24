@@ -13,7 +13,11 @@ case $1 in
     [[ $before =~ ^[0-9]+$ ]] || before=0
     # The power may go at any moment, so not only in memory.
     echo $((before + 1)) > $count && sync $count
-    [ "$before" -lt 3 ] || /usr/lib/crumpet-os/repair start
+    if [ "$before" -ge 3 ]; then
+      /usr/lib/crumpet-os/repair start
+      # It does this itself, unless it was killed. Nobody could sign in then.
+      systemctl unmask --quiet --runtime user@.service
+    fi
     # Whatever went wrong there, the home screen is still tried.
     exit 0 ;;
   end) rm -f $count ;;

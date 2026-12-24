@@ -8,6 +8,7 @@ After=crumpet-os-settings.service crumpet-os-graphics.service systemd-tmpfiles-s
 After=systemd-user-sessions.service systemd-logind.service NetworkManager.service plymouth-quit-wait.service
 # The home screen or desktop comes when this is over, whether or not it worked.
 Before=display-manager.service
+Wants=crumpet-setup-keep.service
 Conflicts=getty@tty1.service
 After=getty@tty1.service
 
@@ -19,6 +20,9 @@ ExecStart=/usr/lib/crumpet-setup/start
 User=crumpet
 WorkingDirectory=~
 PAMName=crumpet-setup
+# Its last page, for crumpet-setup-keep.service.
+RuntimeDirectory=crumpet-setup
+RuntimeDirectoryPreserve=yes
 TTYPath=/dev/tty1
 TTYReset=yes
 TTYVHangup=yes

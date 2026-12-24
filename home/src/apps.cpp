@@ -11,6 +11,8 @@
 #include <QLocale>
 #include <QStandardPaths>
 #include <QUrl>
+#include <QDir>
+#include <QSysInfo>
 
 using namespace Qt::StringLiterals;
 
@@ -128,6 +130,7 @@ void Apps::read()
     m_offered.removeAll(market);
     m_offered.removeAll(u"io.github.oncrumpet.remote"_s); // It lets other phones in.
     m_offered.removeAll(u"io.github.oncrumpet.cast"_s); // So does this one.
+    m_offered.removeAll(u"org.kde.konsole"_s); // Everything can be done there.
     fill(m_home, m_held ? QStringList() : m_row);
     fill(m_others, m_held ? QStringList() : others);
     fill(m_tools, m_held ? QStringList() : tools);
@@ -235,6 +238,22 @@ void Apps::showInMarket(const QString &id)
         return;
     // Without "//": what follows that is a host to QUrl, and it would make "VLC" "vlc".
     begin(u"io.github.oncrumpet.market"_s, {QUrl(u"appstream:"_s + id)});
+}
+
+QString Apps::pictureOf(const QString &id) const
+{
+    if (id.contains(u'/'))
+        return {};
+    const QString arch = QSysInfo::currentCpuArchitecture() == "arm64"_L1 ? u"aarch64"_s : QSysInfo::currentCpuArchitecture();
+    for (const QString &data : {u"/var/lib/flatpak"_s, QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/flatpak"_s}) {
+        const QDir lists(data + u"/appstream"_s);
+        const auto sources = lists.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+        for (const QString &source : sources)
+            for (const auto &size : {"128x128@2"_L1, "128x128"_L1, "64x64"_L1})
+                if (const QString file = lists.filePath(source + u'/' + arch + u"/active/icons/"_s + size + u'/' + id + u".png"_s); QFile::exists(file))
+                    return file;
+    }
+    return {};
 }
 
 void Apps::save(const QStringList &row)
