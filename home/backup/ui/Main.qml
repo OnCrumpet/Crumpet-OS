@@ -173,7 +173,7 @@ Window {
     readonly property var lines_: ({
         start: () => {
             const list = []
-            if (now.unfinished) list.push({ sign: "warning", label: qsTr("Finish putting your things back"), about: qsTr("It was cut off. What is in its place stays there."), run: () => begin(["go-on"]) })
+            if (now.unfinished) list.push({ sign: "warning", label: qsTr("Finish putting your things back"), about: (now.failed ? explain(now.failed) + "\n" : "") + qsTr("It did not end yet. What is in its place stays there."), run: () => begin(["go-on"]) })
             if (now.restart) list.push({ sign: "restart", label: qsTr("Restart now"), about: qsTr("Apps' settings are put in their place while it starts."), run: () => backup.restartDevice() })
             if (now.apps && !now.restart) list.push({ sign: "market", label: qsTr("Add your apps again"), about: qsTr("Apps from the backup that are missing here: %1. They come from the internet.").arg(now.apps), run: () => begin(["apps"]) })
             if (drive) {
@@ -187,7 +187,8 @@ Window {
             if (last) list.push({ kind: "says", sign: "info", label: qsTr("Put back: %1").arg(day(last.at)), about: [
                 qsTr("New files: %1").arg(last.put), qsTr("Already here: %1").arg(last.same), last.kept_both ? qsTr("Kept twice, as they differ: %1").arg(last.kept_both) : "",
                 last.failed ? qsTr("Could not be put back: %1").arg(last.failed) + (last.lost && last.lost.length ? " (" + last.lost.join(", ") + (last.failed > last.lost.length ? ", …" : "") + ")" : "") : "",
-                last.unknown ? qsTr("The Wi-Fi networks and the list of apps could not be read.") : ""].filter(text => text).join("\n") })
+                last.unknown ? qsTr("The Wi-Fi networks and the list of apps could not be read.") : "",
+                last.not_joined && last.not_joined.length ? qsTr("Wi-Fi networks that could not be added: %1").arg(last.not_joined.join(", ")) : ""].filter(text => text).join("\n") })
             if (now.swapped && now.swapped.failed.length) list.push({ kind: "says", sign: "warning", label: qsTr("Some settings could not be put back"), about: now.swapped.failed.join(", ") })
             return list
         },

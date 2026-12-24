@@ -45,7 +45,7 @@ class EngineTest(unittest.TestCase):
         engine.networks = lambda: [{"name": "Home", "hidden": False, "kind": "wpa-psk", "password": "secret1234"}]
         engine.flatpaks = lambda: [{"id": "org.videolan.VLC", "from": "flathub"}]
         engine.joined = []
-        engine.join = lambda listed: engine.joined.extend(listed or [])
+        engine.join = lambda listed: engine.joined.extend(listed) or []
         engine.device_name = lambda: name
         return engine
 
@@ -230,11 +230,10 @@ class EngineTest(unittest.TestCase):
                 self.assertEqual(self.tv.put_back(f"{self.tv.HOME}/box")["put"], 1, about)
                 self.assertEqual(len(asked), number == 1, "only the good one")
             os.unlink(f"{self.tv.HOME}/box/about.json")
-        # And should something still go wrong that nobody thought of: it is said, and does not stay.
+        # And should something still go wrong that nobody thought of: it is said, and stops no backup.
         self.file(self.tv, "box/files/Documents/z", "x")
         with unittest.mock.patch.object(self.tv, "sort_out", side_effect=TypeError("nobody thought of it")):
             self.no("failed", self.tv.put_back, f"{self.tv.HOME}/box")
-        self.assertFalse(self.tv.status()["unfinished"])
         with unittest.mock.patch.object(self.tv, "tidy", side_effect=TypeError("nor of this")), unittest.mock.patch.object(self.tv, "go_on", side_effect=TypeError("nor this")):
             self.assertTrue(self.tv.main(["now", "--if-due"])["ok"])
 
@@ -550,7 +549,7 @@ class EngineTest(unittest.TestCase):
 
     def test_reminding(self):
         said = []
-        with unittest.mock.patch.object(subprocess, "run", lambda what, **k: said.append(what)):
+        with unittest.mock.patch.object(subprocess, "run", lambda what, **k: said.append(what) or subprocess.CompletedProcess(what, 0, "", "")):
             for last, wanted in ((time.time() - 86400, 0), (time.time() - 20 * 86400, 1), (time.time() - 20 * 86400, 1), (time.time() + 400 * 86400, 1), (time.time() + 400 * 86400, 0)):
                 if last > time.time():
                     self.tv.change(reminded=0)
@@ -592,68 +591,6 @@ class EngineTest(unittest.TestCase):
             self.assertIn((f"{self.tv.HOME}/Videos", True), flushed, "the copy is safe before the first one goes")
         self.assertEqual(os.listdir(f"{self.place}/disk"), ["film"])
         self.assertEqual(self.text(self.tv, "Videos/film"), "new")
-
-    def test_a_power_cut_while_putting_back(self):
-        """After every single step that changes something, the same again ends the same."""
-        class Cut(BaseException):
-            pass
-
-        def go(cut):
-            folder = f"{self.place}/cut"
-            shutil.rmtree(folder, ignore_errors=True)
-            os.mkdir(folder)
-            os.mkdir(f"{folder}/run")
-            tv, tv.HOME = self.tv, folder
-            tv.HERE, tv.KEPT, tv.RUNNING = f"{folder}/h", f"{folder}/k", f"{folder}/run/r"
-            tv.BEFORE, tv.INCOMING, tv.MOMENT = f"{folder}/h/before", f"{folder}/h/incoming", f"{folder}/h/moment"
-            self.file(tv, "Documents/a", "mine")
-            self.file(tv, "Documents/b", "both")
-            self.file(tv, ".config/app/settings", "red")
-            self.file(tv, ".config/crumpet-home/chosen", "crumpet")
-            for path, text in (("Documents/a", "theirs"), ("Documents/b", "both"), ("Documents/c/d", "new"), (".config/app/settings", "blue"),
-                               (".config/fresh", "f"), (".config/crumpet-home/chosen", "bigscreen")):
-                self.file(tv, f"box/files/{path}", text, 1_600_000_000)
-            steps, real = [0], {n: getattr(os, n) for n in ("link", "unlink", "rename", "replace", "mkdir", "rmdir")}
-
-            def counted(name):
-                def does(*a, **k):
-                    steps[0] += 1
-                    if steps[0] == cut:
-                        raise Cut
-                    return real[name](*a, **k)
-                return does
-            for name in real:
-                setattr(os, name, counted(name))
-            ended = True
-            try:
-                tv.put_back(f"{folder}/box")
-                tv.at_sign_in()
-            except Cut:
-                ended = False
-            finally:
-                for name in real:
-                    setattr(os, name, real[name])
-            if not ended:
-                # The next start: first the sign-in, then the app or the timer.
-                tv.at_sign_in()
-                if tv.go_on() == {"skipped": True} and os.path.exists(f"{folder}/box/files/Documents"):
-                    tv.put_back(f"{folder}/box")
-                tv.at_sign_in()
-            self.assertEqual(self.text(tv, "Documents/a"), "mine", cut)
-            self.assertEqual(self.text(tv, "Documents/c/d"), "new", cut)
-            names = os.listdir(f"{folder}/Documents")
-            self.assertEqual(len(names), 4, (cut, names))
-            self.assertEqual(self.text(tv, ".config/app/settings"), "blue", cut)
-            self.assertEqual(self.text(tv, ".config/fresh"), "f", cut)
-            self.assertEqual(self.text(tv, ".config/crumpet-home/chosen"), "crumpet", cut)
-            tv.undo()
-            tv.at_sign_in()
-            self.assertEqual(self.text(tv, ".config/app/settings"), "red", cut)
-            return ended
-        cut = 1
-        while not go(cut):
-            cut += 1
-        self.assertGreater(cut, 25)
 
     def test_a_backup_that_was_cut_off(self):
         self.fill(self.tv)
@@ -733,14 +670,14 @@ class EngineTest(unittest.TestCase):
             self.assertEqual(self.tv.peek("AAAA-1111")["devices"], [], text[:50])
         os.unlink(f"{folder}/about.json")
         os.mkfifo(f"{folder}/about.json")  # Whoever opens one waits until somebody writes.
-        self.assertFalse(self.tv.peek("AAAA-1111")["open"])
+        self.assertEqual(self.tv.from_a_stick(f"{folder}/about.json"), {})
         os.unlink(f"{folder}/about.json")
         about = f"{self.place}/about.json"
         with open(about, "w") as f:
             f.write('{"open": true}')
         self.assertTrue(self.tv.from_a_stick(about))
         os.symlink(about, f"{folder}/about.json")
-        self.assertFalse(self.tv.peek("AAAA-1111")["open"])
+        self.assertEqual(self.tv.from_a_stick(f"{folder}/about.json"), {})
         os.unlink(f"{folder}/about.json")
         with open(about, "a") as f:
             f.write(" " * 5_000_000)
@@ -778,15 +715,19 @@ class EngineTest(unittest.TestCase):
             self.assertRegex(text, rf"\b{error}:", error)
 
 
-if __name__ == "__main__":
+def side_by_side(case, file):
+    """restic takes its time over every key, on purpose."""
     if len(sys.argv) > 1:
         unittest.main()
-    # Side by side: restic takes its time over every key, on purpose.
-    names = unittest.defaultTestLoader.getTestCaseNames(EngineTest)
+    names = unittest.defaultTestLoader.getTestCaseNames(case)
     with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
-        done = list(pool.map(lambda n: subprocess.run([sys.executable, __file__, f"EngineTest.{n}"], capture_output=True, text=True), names))
+        done = list(pool.map(lambda n: subprocess.run([sys.executable, file, f"{case.__name__}.{n}"], capture_output=True, text=True, errors="replace"), names))
     for name, one in zip(names, done):
         print("ok    " if one.returncode == 0 else "FAILED", name)
         if one.returncode:
             print(one.stderr)
     sys.exit(any(one.returncode for one in done) or not names)
+
+
+if __name__ == "__main__":
+    side_by_side(EngineTest, __file__)

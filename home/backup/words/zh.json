@@ -31,7 +31,7 @@
  "If the old one is lost. It stops working then.": "适合旧恢复码丢失的情况。旧的将不能再用。",
  "In use for backups": "正用于备份",
  "It holds your files, and what apps know about you.": "备份里有您的文件，以及应用中保存的您的信息。",
- "It was cut off. What is in its place stays there.": "恢复中途中断了。已经恢复的内容会保留。",
+ "It did not end yet. What is in its place stays there.": "还没有完成。已放回原位的内容会保留在那里。",
  "Keep this code": "请保管好这个恢复码",
  "Keep your things safe": "保护好您的重要内容",
  "Kept twice, as they differ: %1": "因内容不同而两份都保留的文件：%1",
@@ -113,5 +113,6 @@
  "Your things have not been backed up for a while": "已经有一段时间没有备份了",
  "Could not be read, so it is not in the backup: %1": "无法读取，因此不在备份中：%1",
  "Some settings could not be put back": "部分设置未能恢复",
- "The Wi-Fi networks and the list of apps could not be read.": "无法读取 Wi-Fi 网络和应用列表。"
+ "The Wi-Fi networks and the list of apps could not be read.": "无法读取 Wi-Fi 网络和应用列表。",
+ "Wi-Fi networks that could not be added: %1": "无法添加的 Wi-Fi 网络：%1"
 }

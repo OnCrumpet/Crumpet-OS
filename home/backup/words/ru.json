@@ -31,7 +31,7 @@
  "If the old one is lost. It stops working then.": "Если старый потерян. Он перестанет действовать.",
  "In use for backups": "Используется для копий",
  "It holds your files, and what apps know about you.": "В ней ваши файлы и то, что знают о вас приложения.",
- "It was cut off. What is in its place stays there.": "Возврат прервался. Всё, что уже на месте, там и останется.",
+ "It did not end yet. What is in its place stays there.": "Это ещё не закончено. То, что уже на своём месте, останется там.",
  "Keep this code": "Сохраните этот код",
  "Keep your things safe": "Сберегите свои данные",
  "Kept twice, as they differ: %1": "Сохранены оба варианта, так как они отличаются: %1",
@@ -113,5 +113,6 @@
  "Your things have not been backed up for a while": "Копия ваших данных давно не обновлялась",
  "Could not be read, so it is not in the backup: %1": "Не удалось прочитать, поэтому этого нет в копии: %1",
  "Some settings could not be put back": "Некоторые настройки не удалось вернуть",
- "The Wi-Fi networks and the list of apps could not be read.": "Не удалось прочитать сети Wi-Fi и список приложений."
+ "The Wi-Fi networks and the list of apps could not be read.": "Не удалось прочитать сети Wi-Fi и список приложений.",
+ "Wi-Fi networks that could not be added: %1": "Сети Wi-Fi, которые не удалось добавить: %1"
 }

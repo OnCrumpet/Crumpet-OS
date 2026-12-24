@@ -31,7 +31,7 @@
  "If the old one is lost. It stops working then.": "Wenn der alte verloren ist. Er gilt dann nicht mehr.",
  "In use for backups": "Wird für Sicherungen benutzt",
  "It holds your files, and what apps know about you.": "Sie enthält deine Dateien und das, was Apps über dich wissen.",
- "It was cut off. What is in its place stays there.": "Es wurde unterbrochen. Was schon an seinem Platz ist, bleibt dort.",
+ "It did not end yet. What is in its place stays there.": "Es ist noch nicht zu Ende. Was schon an seinem Platz ist, bleibt dort.",
  "Keep this code": "Bewahre diesen Code auf",
  "Keep your things safe": "Bewahre deine Sachen sicher auf",
  "Kept twice, as they differ: %1": "Doppelt behalten, weil verschieden: %1",
@@ -113,5 +113,6 @@
  "Your things have not been backed up for a while": "Deine Sachen wurden länger nicht gesichert",
  "Could not be read, so it is not in the backup: %1": "Nicht lesbar und deshalb nicht in der Sicherung: %1",
  "Some settings could not be put back": "Einige Einstellungen konnten nicht zurückgeholt werden",
- "The Wi-Fi networks and the list of apps could not be read.": "Die WLAN-Netze und die Liste der Apps waren nicht lesbar."
+ "The Wi-Fi networks and the list of apps could not be read.": "Die WLAN-Netze und die Liste der Apps waren nicht lesbar.",
+ "Wi-Fi networks that could not be added: %1": "WLAN-Netze, die nicht hinzugefügt werden konnten: %1"
 }

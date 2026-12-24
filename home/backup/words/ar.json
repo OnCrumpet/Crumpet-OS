@@ -31,7 +31,7 @@
  "If the old one is lost. It stops working then.": "إذا ضاع الرمز القديم. سيتوقف القديم عن العمل.",
  "In use for backups": "مستخدَم للنسخ الاحتياطي",
  "It holds your files, and what apps know about you.": "تحتوي على ملفاتك وما تعرفه التطبيقات عنك.",
- "It was cut off. What is in its place stays there.": "توقفت الاستعادة قبل أن تكتمل. ما عاد إلى مكانه يبقى فيه.",
+ "It did not end yet. What is in its place stays there.": "لم ينتهِ الأمر بعد. ما أُعيد إلى مكانه يبقى هناك.",
  "Keep this code": "احتفظ بهذا الرمز",
  "Keep your things safe": "حافظ على بياناتك",
  "Kept twice, as they differ: %1": "محفوظة بنسختين لأنها مختلفة: %1",
@@ -113,5 +113,6 @@
  "Your things have not been backed up for a while": "لم تُنسخ بياناتك احتياطيًا منذ مدة",
  "Could not be read, so it is not in the backup: %1": "تعذّرت قراءته، فهو ليس في النسخة الاحتياطية: %1",
  "Some settings could not be put back": "تعذّرت استعادة بعض الإعدادات",
- "The Wi-Fi networks and the list of apps could not be read.": "تعذّرت قراءة شبكات Wi-Fi وقائمة التطبيقات."
+ "The Wi-Fi networks and the list of apps could not be read.": "تعذّرت قراءة شبكات Wi-Fi وقائمة التطبيقات.",
+ "Wi-Fi networks that could not be added: %1": "شبكات Wi-Fi التي تعذرت إضافتها: %1"
 }

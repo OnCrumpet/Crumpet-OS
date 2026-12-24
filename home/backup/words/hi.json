@@ -31,7 +31,7 @@
  "If the old one is lost. It stops working then.": "अगर पुराना कोड खो गया हो। फिर पुराना कोड काम नहीं करेगा।",
  "In use for backups": "बैकअप के लिए इस्तेमाल हो रही है",
  "It holds your files, and what apps know about you.": "इसमें आपकी फ़ाइलें हैं, और वह सब जो ऐप आपके बारे में जानते हैं।",
- "It was cut off. What is in its place stays there.": "यह काम बीच में रुक गया था। जो अपनी जगह आ चुका है, वह वहीं रहेगा।",
+ "It did not end yet. What is in its place stays there.": "यह अभी पूरा नहीं हुआ है। जो अपनी जगह पर आ चुका है, वह वहीं रहेगा।",
  "Keep this code": "यह कोड संभालकर रखें",
  "Keep your things safe": "अपनी चीज़ें सुरक्षित रखें",
  "Kept twice, as they differ: %1": "अलग-अलग होने के कारण दोनों रखी गईं: %1",
@@ -113,5 +113,6 @@
  "Your things have not been backed up for a while": "काफ़ी समय से आपकी चीज़ों का बैकअप नहीं हुआ है",
  "Could not be read, so it is not in the backup: %1": "पढ़ा नहीं जा सका, इसलिए बैकअप में नहीं है: %1",
  "Some settings could not be put back": "कुछ सेटिंग वापस नहीं लाई जा सकीं",
- "The Wi-Fi networks and the list of apps could not be read.": "Wi-Fi नेटवर्क और ऐप की सूची पढ़ी नहीं जा सकी।"
+ "The Wi-Fi networks and the list of apps could not be read.": "Wi-Fi नेटवर्क और ऐप की सूची पढ़ी नहीं जा सकी।",
+ "Wi-Fi networks that could not be added: %1": "ये Wi-Fi नेटवर्क नहीं जोड़े जा सके: %1"
 }

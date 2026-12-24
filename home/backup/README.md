@@ -58,11 +58,14 @@ the spaces: `restic -r "Crumpet Backup/data" restore latest --target FOLDER`. A 
   kept nowhere. Each device gets a key of its own, in `~/.config/crumpet-backup`, so the code is only needed on
   a new one. A new code ends the old one.
 - **A power cut** can come at any moment. Everything is fetched and checked first, then moved, and what is left
-  to do is written down before it is done. A test cuts the moving off after every single step.
+  to do is written down before it is done.
+- **[RULES.md](RULES.md)** says what must always hold, and what happens where each step is cut off or fails.
+  `tests/rules.py` makes every single step fail, or be the last one, and checks them.
 - **A drive can be anyone's.** What is written on one comes in through four functions of `engine` and nowhere else:
-  `described`, `offered`, `labels` and `top`. What leaves them has the shape that the rest relies on.
+  `described`, `offered`, `labels` and `top`. What leaves them has the shape that the rest relies on. A drive
+  with a link or a pipe where the backups are is not used at all.
 - **Side steps never end the main one.** Tidying up, reminding, emptying a snapshot and joining a network go
-  through `aside`. Only being cut off leaves something to finish; what fails is said, and is over.
+  through `aside`. A putting back that fails is said, and tried again each hour. It keeps no backup from being made.
 - **A dying drive** is noticed: after each backup 128 MB of it are read back and checked. From one with bad
   spots everything that can still be read comes back, and the app says how many files did not.
 
@@ -73,6 +76,8 @@ the spaces: `restic -r "Crumpet Backup/data" restore latest --target FOLDER`. A 
 - A backup without a code can be read, and also changed, by whoever has the drive. They could also put an
   imitation of the drive in, and the next backup would go there.
 - A new code shuts out the old one, not the devices that were already opened with it.
+- Someone who changes the drive while Backup works with it, from a program on the same device.
+- A prepared drive with a pipe among the pieces of its backups makes Backup wait. Stop ends it.
 - Who watches the TV sees the code when it is shown.
 - One drive beside the device is lost with it in a fire. Use a second one, and keep it elsewhere.
 

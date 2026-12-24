@@ -31,7 +31,7 @@
  "If the old one is lost. It stops working then.": "コードをなくしたときに。古いコードは使えなくなります。",
  "In use for backups": "バックアップに使用中",
  "It holds your files, and what apps know about you.": "バックアップには、あなたのファイルと、アプリに保存されたあなたの情報が入っています。",
- "It was cut off. What is in its place stays there.": "復元が途中で止まりました。復元済みのものはそのまま残ります。",
+ "It did not end yet. What is in its place stays there.": "まだ終わっていません。元の場所に戻ったものはそのまま残ります。",
  "Keep this code": "このコードを控えてください",
  "Keep your things safe": "大切なデータを守りましょう",
  "Kept twice, as they differ: %1": "内容が違うため両方残したファイル：%1",
@@ -113,5 +113,6 @@
  "Your things have not been backed up for a while": "しばらくバックアップしていません",
  "Could not be read, so it is not in the backup: %1": "読み取れなかったため、バックアップに入っていません: %1",
  "Some settings could not be put back": "一部の設定を戻せませんでした",
- "The Wi-Fi networks and the list of apps could not be read.": "Wi-Fi ネットワークとアプリの一覧を読み取れませんでした。"
+ "The Wi-Fi networks and the list of apps could not be read.": "Wi-Fi ネットワークとアプリの一覧を読み取れませんでした。",
+ "Wi-Fi networks that could not be added: %1": "追加できなかったWi-Fiネットワーク: %1"
 }
