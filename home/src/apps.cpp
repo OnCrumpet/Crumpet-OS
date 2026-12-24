@@ -3,10 +3,12 @@
 #include "pictures.h"
 #include <KConfig>
 #include <KConfigGroup>
+#include <KDirWatch>
 #include <KIO/ApplicationLauncherJob>
 #include <KSycoca>
 #include <QCollator>
 #include <QLocale>
+#include <QStandardPaths>
 #include <QUrl>
 
 using namespace Qt::StringLiterals;
@@ -15,7 +17,22 @@ Apps::Apps(QObject *parent)
     : QObject(parent)
     , m_settings(u"crumpet-home"_s, u"apps"_s)
 {
-    connect(KSycoca::self(), &KSycoca::databaseChanged, this, &Apps::read);
+    connect(KSycoca::self(), &KSycoca::databaseChanged, this, [this] {
+        m_looks = 0;
+        read();
+    });
+    // In Plasma another program tells when an app was added. Here nothing else would look.
+    m_added.setSingleShot(true);
+    m_added.setInterval(1000);
+    connect(&m_added, &QTimer::timeout, this, [] { KSycoca::self()->ensureCacheValid(); });
+    auto *folders = new KDirWatch(this);
+    for (const QString &data : QStandardPaths::standardLocations(QStandardPaths::GenericDataLocation))
+        folders->addDir(data + u"/applications"_s); // also one that is not there yet
+    for (const auto change : {&KDirWatch::dirty, &KDirWatch::created, &KDirWatch::deleted})
+        connect(folders, change, &m_added, qOverload<>(&QTimer::start));
+    m_lookAgain.setSingleShot(true);
+    m_lookAgain.setInterval(3000);
+    connect(&m_lookAgain, &QTimer::timeout, this, &Apps::read);
     // An app that never shows a window should not leave the screen waiting for it.
     m_waited.setSingleShot(true);
     m_waited.setInterval(25000);
@@ -49,7 +66,7 @@ QVariantMap Apps::about(const QString &id) const
         {u"id"_s, id},
         {u"name"_s, name},
         {u"about"_s, comment.isEmpty() ? app->genericName() : comment},
-        {u"icon"_s, app->icon()},
+        {u"icon"_s, app->icon() + (m_iconless.contains(id) ? u"?%1"_s.arg(m_looks) : QString())},
         {u"colour"_s, Pictures::colourOf(app->icon())},
         {u"flatpak"_s, path.contains("/flatpak/"_L1)},
     };
@@ -71,6 +88,8 @@ void Apps::read()
             continue;
         const QString id = app->desktopEntryName();
         m_ids << id;
+        if (!app->noDisplay() && !app->icon().isEmpty() && !Pictures::hasIcon(app->icon()))
+            m_iconless.insert(id);
         if (const auto name = app->property<QString>(u"StartupWMClass"_s); !name.isEmpty())
             m_classes.insert(name.toLower(), id);
         switch (decide::placeOf({id, app->entryPath(), app->noDisplay() || !app->showOnCurrentPlatform(), app->terminal()}, saved, m_removed)) {
@@ -89,6 +108,11 @@ void Apps::read()
     fill(m_home, m_row);
     fill(m_others, others);
     fill(m_tools, tools);
+    // A package brings its entry and its icon one after the other.
+    if (std::any_of(m_iconless.cbegin(), m_iconless.cend(), [](const QString &id) { const auto app = service(id); return app && !Pictures::hasIcon(app->icon()); }) && m_looks < 5) {
+        ++m_looks;
+        m_lookAgain.start();
+    }
     Q_EMIT changed();
 }
 

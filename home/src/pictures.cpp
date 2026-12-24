@@ -9,6 +9,7 @@
 #include <QQmlEngine>
 #include <QRandomGenerator>
 #include <QSvgRenderer>
+#include <QStandardPaths>
 #include <QUrl>
 
 using namespace Qt::StringLiterals;
@@ -24,12 +25,25 @@ static QIcon iconOf(const QString &name)
     if (name.startsWith(u'/'))
         if (const QFileInfo file(name); file.isFile() && file.size() < 20'000'000)
             return QIcon(name);
-    return QIcon::fromTheme(name, QIcon::fromTheme(u"application-x-executable"_s));
+    if (const QIcon icon = QIcon::fromTheme(name); !icon.isNull())
+        return icon;
+    // Qt and KDE look once which folders there are. An app added since may have brought the first
+    // icon in a new one, as the first Flatpak does.
+    for (const QString &data : QStandardPaths::standardLocations(QStandardPaths::GenericDataLocation))
+        for (const auto &size : {"scalable/apps/%1.svg"_L1, "512x512/apps/%1.png"_L1, "256x256/apps/%1.png"_L1, "128x128/apps/%1.png"_L1, "64x64/apps/%1.png"_L1, "48x48/apps/%1.png"_L1})
+            if (const QString file = data + u"/icons/hicolor/"_s + QString(size).arg(name); !name.contains(u'/') && QFile::exists(file))
+                return QIcon(file);
+    return {};
+}
+
+bool Pictures::hasIcon(const QString &name)
+{
+    return !iconOf(name).isNull();
 }
 
 namespace {
 
-/// image://app/NAME
+/// image://app/NAME, or image://app/NAME?NUMBER so that one found later has a new address.
 class AppIcons : public QQuickImageProvider
 {
 public:
@@ -37,7 +51,10 @@ public:
     QPixmap requestPixmap(const QString &id, QSize *size, const QSize &wanted) override
     {
         const QSize asked = wanted.isValid() && !wanted.isEmpty() ? wanted : QSize(256, 256);
-        QPixmap picture = iconOf(QUrl::fromPercentEncoding(id.toUtf8())).pixmap(asked, 1.0);
+        QIcon icon = iconOf(QUrl::fromPercentEncoding(id.toUtf8()).section(u'?', 0, 0));
+        if (icon.isNull())
+            icon = QIcon::fromTheme(u"application-x-executable"_s);
+        QPixmap picture = icon.pixmap(asked, 1.0);
         // An icon that fills its square gets the round corners other icons already have.
         const QImage seen = picture.toImage();
         if (!seen.isNull() && qAlpha(seen.pixel(1, 1)) > 200 && qAlpha(seen.pixel(seen.width() - 2, seen.height() - 2)) > 200) {
@@ -150,9 +167,10 @@ void Pictures::provideTo(QQmlEngine *engine, const QString &uiFolder)
 QString Pictures::colourOf(const QString &icon)
 {
     static QHash<QString, QString> known;
-    if (const auto found = known.constFind(icon); found != known.constEnd())
-        return *found;
-    const QImage picture = iconOf(icon).pixmap(48, 48).toImage().convertToFormat(QImage::Format_ARGB32);
+    if (const auto before = known.constFind(icon); before != known.constEnd())
+        return *before;
+    const QIcon found = iconOf(icon);
+    const QImage picture = found.pixmap(48, 48).toImage().convertToFormat(QImage::Format_ARGB32);
     // The hue most of the icon has, strong colours counting for more than pale ones.
     double weight[24] = {}, sum[24][3] = {};
     for (int y = 0; y < picture.height(); ++y)
@@ -172,7 +190,9 @@ QString Pictures::colourOf(const QString &icon)
         // Dark enough for white words on it, whatever the icon.
         colour = QColor::fromHslF(colour.hslHueF(), std::min(0.55f, colour.hslSaturationF()), 0.3);
     }
-    return known[icon] = colour.name();
+    if (!found.isNull())
+        known[icon] = colour.name();
+    return colour.name();
 }
 
 void Pictures::cardSize(const QSize &size, int corner)

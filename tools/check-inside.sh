@@ -135,6 +135,8 @@ if [ "$edition" = tv ]; then
   echo "CHECK shot own-home"; sleep 8
   as_user --unit=try-own crumpet-market
   check "Crumpet Market opens a window from it" wait_for 90 has_window market
+  fills() { is "$(bus call org.kde.KWin /Scripting org.kde.kwin.Scripting isScriptLoaded s crumpet-tv)" "b true"; }
+  check "windows of other apps fill the TV" fills
   sleep 12
   echo "CHECK shot own-market"; sleep 8
   check "Crumpet's own home screen is still running" own_home

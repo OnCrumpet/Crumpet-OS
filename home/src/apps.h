@@ -53,5 +53,7 @@ private:
     bool m_otherLanguage = false;
     QStringList m_ids, m_row, m_removed;
     QHash<QString, QString> m_classes;
-    QTimer m_waited, m_arrives;
+    QTimer m_waited, m_arrives, m_lookAgain, m_added;
+    QSet<QString> m_iconless; // those whose icon was not there at first
+    int m_looks = 0;
 };
