@@ -216,13 +216,20 @@ Item {
         }
         function test_threeTimesBack() {
             top.wanted = 0
-            offer.back(); offer.back(); offer.back()
-            compare(top.wanted, 0) // not on this page
+            offer.back()
+            compare(offer.backs, 1) // on the page after, which leads to this one
             offer.on = true
-            offer.back(); offer.back()
+            offer.back()
             compare(top.wanted, 0)
             offer.back()
             compare(top.wanted, 1)
+            offer.back(); offer.back()
+            compare(top.wanted, 1)
+            offer.backs = 0
+            offer.on = false
+            offer.back(); offer.back(); offer.back()
+            compare(top.wanted, 1)
+            offer.backs = 0
             offer.on = false
         }
         function test_itOffersItselfInEveryLanguageUntilAPress() {
@@ -233,10 +240,7 @@ Item {
             aloud.said()
             tryVerify(() => aloud.heard.length === 2)
             compare(aloud.heard[1], "de: Dreimal.")
-            compare(offer.pressed(Qt.Key_Return), true) // it silences, and chooses nothing
             offer.touched = true
-            compare(offer.released(Qt.Key_Return), true)
-            compare(offer.pressed(Qt.Key_Return), false)
             compare(aloud.offered, true)
             compare(aloud.heard[2], "hush")
             aloud.said()

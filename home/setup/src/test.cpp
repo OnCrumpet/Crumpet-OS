@@ -129,6 +129,20 @@ private Q_SLOTS:
         QCOMPARE(countryOf("fr_FR.UTF-8", "DE en_IE.UTF-8\n"), QString("FR"));
         QCOMPARE(countryOf("en_IE.UTF-8", ""), QString("IE"));
         QCOMPARE(countryOf("en_IE.UTF-8", "nonsense"), QString("IE"));
+
+        const QTemporaryDir device;
+        qputenv("CRUMPET_SETTINGS", device.path().toUtf8());
+        QVERIFY(!keepCountry("DE", "en_IE.UTF-8").isEmpty()); // no such folder
+        QVERIFY(QDir(device.path()).mkdir("setup"));
+        QCOMPARE(countryHere(), QString());
+        QFile locale(device.filePath("locale.conf"));
+        QVERIFY(locale.open(QIODevice::WriteOnly) && locale.write("LANG=en_IE.UTF-8\n") > 0);
+        locale.close();
+        QCOMPARE(countryHere(), QString("IE"));
+        QCOMPARE(keepCountry("DE", "en_IE.UTF-8"), QString());
+        QCOMPARE(countryHere(), QString("DE"));
+        QCOMPARE(countryKept("fr_FR.UTF-8"), QString("FR"));
+        qunsetenv("CRUMPET_SETTINGS");
     }
     void longListsHaveLetters()
     {

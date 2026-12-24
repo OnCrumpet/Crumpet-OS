@@ -2,6 +2,7 @@
 #include <QFile>
 #include <QHash>
 #include <QMap>
+#include <QSaveFile>
 #include <QSet>
 #include <algorithm>
 #include <memory>
@@ -225,15 +226,37 @@ QString choose::countryOf(const QString &locale, const QString &kept)
     return locale.section(u'.', 0, 0).section(u'_', 1);
 }
 
+/// Where the device keeps what a person has set. Another one is for tests.
+static QString settings()
+{
+    return qEnvironmentVariable("CRUMPET_SETTINGS", u"/var/lib/crumpet-os/settings"_s);
+}
+
+static QString contents(const QString &path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
+}
+
+QString choose::countryKept(const QString &locale)
+{
+    return countryOf(locale, contents(settings() + u"/setup/country"_s));
+}
+
+QString choose::keepCountry(const QString &country, const QString &locale)
+{
+    QSaveFile file(settings() + u"/setup/country"_s);
+    if (file.open(QIODevice::WriteOnly) && file.write(u"%1 %2\n"_s.arg(country, locale).toUtf8()) > 0 && file.commit())
+        return {};
+    return file.errorString();
+}
+
 QString choose::countryHere()
 {
-    const auto read = [](const QString &path) {
-        QFile file(path);
-        return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
-    };
-    for (const QString &line : read(u"/etc/locale.conf"_s).split(u'\n'))
+    // This is what /etc/locale.conf leads to.
+    for (const QString &line : contents(settings() + u"/locale.conf"_s).split(u'\n'))
         if (line.startsWith("LANG="_L1))
-            return countryOf(line.mid(5).remove(u'"').trimmed(), read(countryFile));
+            return countryKept(line.mid(5).remove(u'"').trimmed());
     return {};
 }
 

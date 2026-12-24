@@ -34,11 +34,14 @@ Keyboard withLatin(const QString &layout);
 QString localeOf(const QString &language, const QString &country, const std::function<bool(const QString &)> &installed);
 /// The same for a program that writes with Qt.
 QLocale formatsOf(const QString &language, const QString &country, const std::function<bool(const QString &)> &installed);
-/// Where the country is kept, as its locale can be another one's: "DE en_IE.UTF-8".
-inline const QString countryFile = QStringLiteral("/var/lib/crumpet-os/settings/setup/country");
-/// The country behind a locale, by what that file says. It counts only for the locale it was written with.
+/// The country behind a locale. `kept` is what was written down, as the locale can be another one's:
+/// "DE en_IE.UTF-8". It counts only for the locale it was written with.
 QString countryOf(const QString &locale, const QString &kept);
-/// That of this device, without asking a service.
+/// The same with what this device has kept.
+QString countryKept(const QString &locale);
+/// Writes it down. Gives what went wrong, or nothing.
+QString keepCountry(const QString &country, const QString &locale);
+/// The country of this device, without asking a service.
 QString countryHere();
 /// The letter that each name is found under in a list that is sorted for this language.
 QStringList initials(const QStringList &names, const QString &language);

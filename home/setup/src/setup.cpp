@@ -13,7 +13,6 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
-#include <QSaveFile>
 #include <QStandardPaths>
 #include <QTimeZone>
 #include <libintl.h>
@@ -189,9 +188,8 @@ void Setup::saveLocale()
     auto call = QDBusMessage::createMethodCall(u"org.freedesktop.locale1"_s, u"/org/freedesktop/locale1"_s, u"org.freedesktop.locale1"_s, u"SetLocale"_s);
     call << QStringList{u"LANG="_s + locale} << false;
     ask(call);
-    QSaveFile file(choose::countryFile);
-    if (!file.open(QIODevice::WriteOnly) || file.write(QStringLiteral("%1 %2\n").arg(m_country, locale).toUtf8()) < 0 || !file.commit())
-        qWarning() << "Could not keep the country:" << file.errorString();
+    if (const QString wrong = choose::keepCountry(m_country, locale); !wrong.isEmpty())
+        Q_EMIT couldNot(wrong);
     Q_EMIT localeSaved(locale);
 }
 
@@ -223,7 +221,7 @@ void Setup::readDevice()
     const bool known = now.language() != QLocale::C;
     setLanguage(known ? QLocale::languageToCode(now.language()) : u"en"_s);
     m_zone = QString::fromUtf8(QTimeZone::systemTimeZoneId());
-    m_country = known && locale.contains(u'_') ? choose::countryOf(locale, contents(choose::countryFile)) : QString();
+    m_country = known && locale.contains(u'_') ? choose::countryKept(locale) : QString();
     m_keyboard = choose::together(read(u"X11Layout"_s).toString(), read(u"X11Variant"_s).toString());
     Q_EMIT changed();
 }
@@ -328,10 +326,11 @@ QVariantList Setup::keyboards(bool all) const
     QVariantList list;
     const auto add = [&](const QString &layouts) {
         QStringList names;
-        for (const QString &id : layouts.split(u','))
-            for (const auto &layout : m_layouts)
-                if (layout.id == id)
-                    names << known.of(layout.name);
+        for (const QString &id : layouts.split(u',')) {
+            const auto one = std::find_if(m_layouts.begin(), m_layouts.end(), [&](const auto &layout) { return layout.id == id; });
+            // One that was set by a command may be in no list.
+            names << (one == m_layouts.end() ? id : known.of(one->name));
+        }
         list << QVariantMap{{u"id"_s, layouts}, {u"name"_s, names.join(u" + "_s)}};
     };
     if (!all) {
