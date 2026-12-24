@@ -58,10 +58,7 @@ int main(int argc, char **argv)
     const QString ui = line.value(from);
     const QString theirs = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/crumpet-home/ui"_s;
 
-    // The zone the person chose, for this program and what it starts.
     Device device;
-    if (qgetenv("TZ").isEmpty())
-        qputenv("TZ", device.zone().toUtf8());
     Apps apps;
     Windows windows(&apps);
     Keys keys;
