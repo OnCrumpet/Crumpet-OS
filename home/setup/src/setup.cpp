@@ -65,8 +65,11 @@ Setup::Setup(const QString &folder, const QStringList &moreWords, QObject *paren
         const QString said = words.translate(nullptr, title, nullptr, 0);
         const char *help = "Is your remote not paired yet? Hold its pairing button until a light blinks.";
         const QString helps = words.translate(nullptr, help, nullptr, 0);
+        const char *proof = "Press these arrows on it, one after the other. If it is not yours, press Back.";
+        const QString proves = words.translate(nullptr, proof, nullptr, 0);
         m_languages << QVariantMap{{u"id"_s, QLatin1String(id)}, {u"name"_s, QString::fromUtf8(name)}, {u"title"_s, said.isEmpty() ? QLatin1String(title) : said},
-                                   {u"help"_s, helps.isEmpty() ? QLatin1String(help) : helps}};
+                                   {u"help"_s, helps.isEmpty() ? QLatin1String(help) : helps},
+                                   {u"proof"_s, proves.isEmpty() ? QLatin1String(proof) : proves}};
     }
 }
 

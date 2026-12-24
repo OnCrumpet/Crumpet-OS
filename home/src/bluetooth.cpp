@@ -162,6 +162,7 @@ void Bluetooth::read()
             {u"name"_s, device->friendlyName()},
             {u"sign"_s, decide::signOf(kind)},
             {u"paired"_s, device->isPaired()},
+            {u"trusted"_s, device->isTrusted()},
             {u"connected"_s, device->isConnected()},
             {u"battery"_s, battery ? battery->percentage() : -1},
             {u"useful"_s, useful},
@@ -207,12 +208,13 @@ void Bluetooth::turn(bool on)
         giveUp();
 }
 
-void Bluetooth::connectTo(const QString &id)
+void Bluetooth::connectTo(const QString &id, bool trusted)
 {
     const DevicePtr device = find(id);
     if (!device || !m_busy.isEmpty())
         return;
     m_busy = id;
+    m_trust = trusted;
     m_patience.start();
     settle();
     Q_EMIT changed();
@@ -235,9 +237,16 @@ void Bluetooth::connectTo(const QString &id)
         m_pairing = false;
         Q_EMIT asks({}, {}, {});
         // So that it may connect by itself from now on, as when a controller is turned on.
-        device->setTrusted(true);
+        if (m_trust)
+            device->setTrusted(true);
         connectNow(device);
     });
+}
+
+void Bluetooth::trust(const QString &id)
+{
+    if (const auto device = find(id))
+        device->setTrusted(true);
 }
 
 void Bluetooth::connectNow(const DevicePtr &device)

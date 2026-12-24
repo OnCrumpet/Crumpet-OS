@@ -51,8 +51,14 @@ and from Bluetooth, on the device itself, and is neither kept nor sent anywhere.
 
 On a TV, a remote or controller that is not paired yet cannot choose anything. So when nobody has
 pressed a key for 15 seconds on the first page, the page says how to pair one, in one language after
-the other, and connects the first remote or controller that is ready to pair. It never does that with
-keyboards, and stops for good at the first press.
+the other, and connects a remote or controller that is ready to pair. Anyone near could offer one, so
+it does nothing yet: it has to press five arrows that are shown on the screen. If it does not within a
+minute, or gets them wrong twice, it is forgotten and the next one has its turn. After five that got
+them wrong this ends until the next start. It is not done with what says that it is a keyboard. With
+a USB remote or keyboard plugged in, it waits a minute instead of 15 seconds.
+
+The first press of something that already works ends this for good. Bluetooth is then turned off
+again, if this had turned it on and nothing uses it. Not tried with real remotes yet.
 
 The last page is also a place to practise: Home and holding Home can be tried there, and each says
 that it was heard. OK goes on at any time.
