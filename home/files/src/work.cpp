@@ -11,6 +11,9 @@ using namespace Qt::StringLiterals;
 using disk::Result;
 using disk::Why;
 
+/// Windows takes none of these in a name, and Samba neither.
+static const QString notOnNet = u"\\:*?\"<>|"_s;
+
 Work::Work(Network *network, QObject *parent) : QObject(parent), m_network(network)
 {
     m_pool.setMaxThreadCount(1);
@@ -125,18 +128,23 @@ void Work::next()
     // How much it is, and whether there is room for it, before anything is touched.
     m_pool.start([this, meter = m_meter, items = m_now->items, folder = m_now->folder, moves = m_now->what == What::Move] {
         qint64 total = 0;
-        bool fits = true;
+        Result fine;
         if (std::none_of(items.cbegin(), items.cend(), names::isNet)) {
             total = disk::weigh(items, meter->stop);
             // Moving on one disk needs no room. If it turns out to be another one, look() sees it.
-            fits = names::isNet(folder) || moves || total <= disk::room(folder);
+            if (names::isNet(folder)) {
+                for (qsizetype i = 0; fine && i < items.size(); ++i)
+                    fine = disk::canLeave(items[i], notOnNet, meter->stop);
+            } else if (!moves && total > disk::room(folder)) {
+                fine = {Why::Full, items.first(), {}};
+            }
         }
-        QMetaObject::invokeMethod(this, [this, total, fits] {
+        QMetaObject::invokeMethod(this, [this, total, fine] {
             m_now->total = names::isNet(m_now->folder) ? 0 : total;
-            if (fits)
+            if (fine)
                 one();
             else
-                finish(sentence({Why::Full, m_now->items.first(), {}}));
+                finish(sentence(fine));
         });
     });
 }
@@ -217,17 +225,11 @@ void Work::one()
             Result back = disk::move(step.made, was.path(), *meter);
             if (back && QFileInfo(back.path).fileName() != was.fileName())
                 if (const Result named = disk::rename(back.path, was.fileName(), true); named)
-                    return named;
+                    back.path = named.path;
             return back;
         });
         break;
     }
-}
-
-/// Windows takes none of these in a name, and Samba neither.
-static bool namedForNet(const QString &name)
-{
-    return std::none_of(name.cbegin(), name.cend(), [](QChar c) { return u"\\:*?\"<>|"_s.contains(c); });
 }
 
 void Work::oneOnNet(const QString &item)
@@ -260,10 +262,6 @@ void Work::oneOnNet(const QString &item)
             });
             return;
         }
-        if (!namedForNet(names::of(item))) {
-            ended({Why::BadName, item, {}});
-            return;
-        }
         toNet(item, from);
         return;
     }
@@ -272,7 +270,7 @@ void Work::oneOnNet(const QString &item)
         return;
     case What::Rename:
     case What::MakeFolder: {
-        if (disk::nameFits(m_now->name, m_now->what == What::Rename ? names::of(item) : QString()) != Why::Fine || !namedForNet(m_now->name)) {
+        if (disk::nameFits(m_now->name, m_now->what == What::Rename ? names::of(item) : QString()) != Why::Fine || std::any_of(m_now->name.cbegin(), m_now->name.cend(), [](QChar c) { return notOnNet.contains(c); })) {
             ended({Why::BadName, m_now->name, {}});
             return;
         }

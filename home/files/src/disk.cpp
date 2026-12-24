@@ -95,6 +95,31 @@ qint64 weigh(const QStringList &paths, const std::atomic_bool &stop)
     return bytes;
 }
 
+static Result canLeave(const QByteArray &path, const QString &never, const std::atomic_bool &stop)
+{
+    const QString shown = QFile::decodeName(path), name = shown.section(u'/', -1);
+    if (QFile::encodeName(shown) != path || std::any_of(name.cbegin(), name.cend(), [&](QChar c) { return never.contains(c); }))
+        return {Why::BadName, shown, {}};
+    struct stat about;
+    if (lstat(path.constData(), &about) != 0)
+        return wrong(shown);
+    if (S_ISLNK(about.st_mode))
+        return {};
+    const bool folder = S_ISDIR(about.st_mode);
+    if (access(path.constData(), folder ? R_OK | X_OK : R_OK) != 0)
+        return wrong(shown);
+    if (!folder)
+        return {};
+    std::error_code error;
+    std::filesystem::directory_iterator items(path.toStdString(), error);
+    for (; !error && !stop && items != std::filesystem::directory_iterator(); items.increment(error))
+        if (const Result one = canLeave(QByteArray::fromStdString(items->path().string()), never, stop); !one)
+            return one;
+    return error ? wrong(shown, error.value()) : Result{};
+}
+
+Result canLeave(const QString &path, const QString &never, const std::atomic_bool &stop) { return canLeave(raw(path), never, stop); }
+
 qint64 room(const QString &folder)
 {
     struct statvfs about;

@@ -89,8 +89,8 @@ real name first.
 - No search, no packing or unpacking, no folders of phones by cable, and no other kinds of shares (NFS, WebDAV).
 - Files cannot be moved off another computer in one step: copy them, then delete them there. Moving to one
   works, and leaves the file here in "Recently deleted".
-- A folder that holds links to other folders, or names with `? * : " < > | \`, cannot be copied to another
-  computer as a whole. Nothing of it arrives then, and what is said does not always name the file.
+- A folder that holds links to other folders, names with `? * : " < > | \`, or something that cannot be read
+  is not copied to another computer: nothing of it arrives, rather than most of it.
 - The translations were written by Claude, and nobody who speaks these languages has read them yet.
 
 The tests of shared folders do not run in the image build, which has no such folder. By hand, with one

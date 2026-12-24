@@ -47,6 +47,9 @@ struct Meter {
 QList<Entry> list(const QString &folder, bool hidden, Result *result = nullptr);
 /// All bytes in these files and folders. Links count nothing, and are not followed.
 qint64 weigh(const QStringList &paths, const std::atomic_bool &stop);
+/// Whether all in it can be read and has a name without the letters in NEVER. For other programs that
+/// copy: they may leave out in silence what they cannot see.
+Result canLeave(const QString &path, const QString &never, const std::atomic_bool &stop);
 /// What can still be put where this folder is, less what the device needs to go on working.
 qint64 room(const QString &folder);
 

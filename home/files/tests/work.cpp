@@ -204,11 +204,25 @@ private Q_SLOTS:
         QVERIFY(QDir(onDisk + "/Pairs").removeRecursively());
         // A folder in it that cannot be read is not left out in silence.
         make(at("a/Part/closed/x"), "x");
-        QVERIFY(QFile::setPermissions(at("a/Part/closed"), QFile::Permissions()));
-        m_work->copy({at("a/Part")}, share);
-        QCOMPARE(ended(), "“Part” cannot be changed. It is not allowed there.");
+        for (const auto rights : {QFile::Permissions(), QFile::Permissions(QFile::ReadOwner)}) { // The second can be listed, but not entered.
+            QVERIFY(QFile::setPermissions(at("a/Part/closed"), rights));
+            m_work->move({at("a/Part")}, share);
+            QCOMPARE(ended(), "“closed” cannot be changed. It is not allowed there.");
+            QVERIFY(QFile::exists(at("a/Part")));
+        }
         QFile::setPermissions(at("a/Part/closed"), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
-        QTRY_VERIFY(!names(onDisk).contains("Part") && disk::remembered().isEmpty());
+        QVERIFY(!names(onDisk).contains("Part"));
+        make(at("a/Part/What?"), "x");
+        m_work->copy({at("a/Part")}, share);
+        QCOMPARE(ended(), "“What?” cannot be a name here.");
+        // The same from there.
+        make(onDisk + "/Theirs/closed/x", "x");
+        QVERIFY(QFile::setPermissions(onDisk + "/Theirs/closed", QFile::Permissions()));
+        m_work->copy({share + "/Theirs"}, at("b"));
+        QVERIFY(!ended().startsWith("Copied"));
+        QTRY_VERIFY(!names(at("b")).contains("Theirs"));
+        QFile::setPermissions(onDisk + "/Theirs/closed", QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+        QVERIFY(QDir(onDisk + "/Theirs").removeRecursively());
         // Two names that are one over there.
         make(at("a/Two/Readme"), "1");
         make(at("a/Two/readme"), "2");
