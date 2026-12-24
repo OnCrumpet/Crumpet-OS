@@ -115,14 +115,13 @@ Window {
                     }
                 }
             }
-            // Always there, so that nothing jumps when it has something to say.
+            // Always as high, so that nothing jumps when there is something else to say.
             Words {
-                width: parent.width; height: 80 * Look.u
-                text: page.checking ? qsTr("Checking") : page.late ? qsTr("That took too long, so nothing was changed. Go back and start it again.") : page.trouble
-                color: page.checking ? Look.dim : Look.bad
-                wrapMode: Text.Wrap; maximumLineCount: 2; font.pixelSize: 28 * Look.u
+                width: parent.width; height: 136 * Look.u
+                text: page.checking ? qsTr("Checking") : page.late ? qsTr("That took too long, so nothing was changed. Go back and start it again.") : page.trouble || qsTr("Back leaves everything as it is.")
+                color: page.late || page.trouble && !page.checking ? Look.bad : Look.dim
+                wrapMode: Text.Wrap; maximumLineCount: 4; font.pixelSize: 26 * Look.u
             }
-            Words { width: parent.width; text: page.late ? qsTr("Back closes this.") : qsTr("Back leaves everything as it is."); color: Look.dim; font.pixelSize: 26 * Look.u }
         }
         Grid {
             id: pad

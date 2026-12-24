@@ -62,7 +62,6 @@
  "Without an answer it goes back by itself: %1": "如果没有回应，将自动恢复原样：%1",
  "Checking": "正在检查",
  "That took too long, so nothing was changed. Go back and start it again.": "等待超时，未做任何更改。请返回并重新开始。",
- "Back closes this.": "按返回键关闭。",
  "Back leaves everything as it is.": "按返回键将保持一切不变。",
  "Delete": "删除",
  "Home screen": "主屏幕",

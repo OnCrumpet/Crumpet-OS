@@ -62,7 +62,6 @@
  "Without an answer it goes back by itself: %1": "応答がなければ自動的に元に戻ります：%1",
  "Checking": "確認中",
  "That took too long, so nothing was changed. Go back and start it again.": "時間がかかりすぎたため、何も変更されていません。戻って、もう一度やり直してください。",
- "Back closes this.": "戻るボタンで閉じます。",
  "Back leaves everything as it is.": "戻るボタンを押すと、何も変更せずに戻ります。",
  "Delete": "削除",
  "Home screen": "ホーム画面",
