@@ -19,7 +19,7 @@ To turn it off, set the ruleset to "Disabled" on the same page.
 | Setting | Value | Why |
 |---|---|---|
 | Required check | `ready to merge` | It stands for all others, so jobs can change without anyone changing settings |
-| Merge method | Squash | One change is one commit on `main`, as so far |
+| Merge method | Merge | Squashing makes new commits, which gives every branch built on that one conflicts that are not real. `git log --first-parent` still shows one line for each change |
 | Build concurrency | 3 | GitHub gives [20 machines at once](https://docs.github.com/en/actions/reference/limits) on its free plan, and each build takes several |
 | Every pull request must pass | Yes | `main` works at every commit, so a fault can be traced to one |
 | Time limit | 180 minutes | Builds can wait for a machine on a busy day |

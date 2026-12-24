@@ -13,7 +13,7 @@ from() {
   local path edition tv='' phone='' desk=''
   while IFS= read -r path; do
     case $path in
-      *.md | LICENSE) continue ;; # Not in any image.
+      *.md | docs/* | LICENSE) continue ;; # Not in any image.
       mkosi.profiles/tv/* | tools/checks/tv/*) tv=1 ;;
       phone/* | mkosi.profiles/phone/* | tools/checks/phone/*) phone=1 ;;
       mkosi.profiles/desk/* | tools/checks/desk/*) desk=1 ;;
@@ -65,7 +65,7 @@ case ${1:-} in
       got=$([ $# = 0 ] || printf '%s\n' "$@" | from)
       [ "$got" = "$want" ] || { echo "::error::$*: $got instead of $want"; exit 1; }
     }
-    expect '[]' README.md docs/UPDATES.md LICENSE
+    expect '[]' README.md docs/UPDATES.md docs/merge-queue.json LICENSE
     expect '["tv"]' mkosi.profiles/tv/mkosi.conf README.md
     expect '["phone"]' phone/ui/Main.qml tools/checks/phone/calls.sh
     expect '["tv","desk"]' mkosi.profiles/desk/mkosi.conf tools/checks/tv/remote.sh
