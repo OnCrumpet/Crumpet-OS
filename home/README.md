@@ -32,7 +32,7 @@ The quick menu shows what plays, in any app that tells the system (MPRIS): OK st
 left and right go to the one before and the next. Beside the time it has the batteries of controllers,
 remotes and headphones that say how full they are.
 
-An app that is open shows a picture of where one was in it, while the remote is on it.
+An app that is open shows a picture of where one was in it, while the remote is on it, unless "Open now" is right below.
 
 After the system went back a version, or when an added package holds an update back, a line above the
 apps says so until it was read. OK on it says more, and what can be done.
