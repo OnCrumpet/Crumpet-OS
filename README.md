@@ -102,6 +102,9 @@ Once there is a release. **This erases the whole disk it is written to.**
 3. Turn off Secure Boot in the device's firmware settings, as the start files are not signed
    for it, and start from that disk.
 
+To put it on the disk inside a device without taking that out, make an install stick from the same
+file: [docs/BATCH.md](docs/BATCH.md). That is also how to set up many boxes the same way.
+
 The first start takes the rest of the disk for a second system and people's files.
 
 ## How a device is laid out
@@ -118,12 +121,14 @@ is undone the same way: see [docs/UPDATES.md](docs/UPDATES.md).
 
 ## Known gaps
 
-- There is no installer: an image is written over a whole disk from another computer.
+- There is no installer to choose anything in: an install stick, or another computer, writes over a
+  whole disk.
 - Nothing looks for updates by itself: Crumpet Market or a person has to ask.
 - A version that was kept and later stops starting does not go back by itself.
 - A kernel that hangs before the first system service starts is not noticed by the watchdog.
   Pulling the plug counts as a try, so doing that twice goes back.
 - `/etc` is read-only, so settings that live there cannot be saved.
+- Erasing everything has no button: it is a command.
 - The user has no password and there is no first-start setup, so a locked screen cannot be
   opened except in a `test` image.
 - The machine ID comes from the firmware. Some boards share one or have none.
