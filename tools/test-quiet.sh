@@ -24,6 +24,7 @@ unit=${*: -1}
 case $* in
   list-units*) ;;
   *crumpet-os-install.service) echo installed >> "$WORK/installs"; [ ! -e "$WORK/cannot" ] ;;
+  *start*crumpet-os-again@changes.service) echo asked >> "$WORK/pin"; "$WORK/lib/updater" again changes ;;
   *start*crumpet-os-automatic@*) unit=${unit#*@}; "$WORK/lib/updater" automatic "${unit%.service}" ;;
   *start*) unit=${unit#crumpet-os-}; "$WORK/lib/updater" "${unit%.service}" ;;
 esac
@@ -31,7 +32,7 @@ S
 export PATH=$work/bin:$PATH
 for script in updater quiet spare; do
   sed "s,/usr/lib/crumpet-os,$work/lib,g; s,/usr/lib/systemd/systemd-sysupdate,systemd-sysupdate,
-    s,/usr/lib/os-release,$work/os-release,; s,/proc/asound,$work/asound," \
+    s,/usr/lib/os-release,$work/os-release,; s,/proc/asound,$work/asound,; s,/dev/disk,$work/disk," \
     "$top/mkosi.extra/usr/lib/crumpet-os/$script" > "$work/lib/$script"
 done
 printf '#!/bin/bash\n[ -e "$WORK/trial" ]\n' > "$work/lib/on-trial"
@@ -42,16 +43,34 @@ failed=0
 is() { if [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1: $2, not $3"; failed=1; fi; }
 # device VERSION [START FILE...]: a device that runs VERSION, with these on its start partition.
 device() {
-  rm -rf "$work"/boot/EFI/Linux/* "$work"/{asked,installs,offline,cannot,battery,trial,asound} "$work"/lib/own \
+  rm -rf "$work"/boot/EFI/Linux/* "$work"/{asked,installs,pin,disk,offline,cannot,battery,trial,asound} "$work"/lib/own \
     "$work"/home/.local /var/lib/crumpet-os/{looked,quiet-tried,held-back,settings/automatic,tested}
   echo "IMAGE_VERSION=$1" > "$work/os-release"; echo 4 > "$work/metered"; server 2
   for file in "$1" "${@:2}"; do echo start > "$work/boot/EFI/Linux/crumpet-os_$file.efi"; done
 }
+# start_file NAME [LINE]: a real one, as far as the updater looks: which version it starts, and LINE.
+start_file() {
+  mkdir -p "$work/disk/by-partlabel"; touch "$work/disk/by-partlabel/crumpet-os_${1%%+*}"
+  python3 - "$work/boot/EFI/Linux/crumpet-os_$1.efi" "$(printf 'IMAGE_VERSION=%s\n%s\n' "${1%%+*}" "${2:-}")" <<'P'
+import struct, sys
+text = sys.argv[2].encode()
+sections = [(b".text", b"x" * 700), (b".osrel", text), (b".linux", b"y" * 900)]
+out = bytearray(b"MZ".ljust(60, b"\0") + struct.pack("<I", 128)).ljust(128, b"\0")
+out += b"PE\0\0" + struct.pack("<HHIIIHH", 0x8664, len(sections), 0, 0, 0, 240, 0) + bytes(240)
+place, data = 1024, b""
+for name, content in sections:
+    out += struct.pack("<8sIIIIIIHHI", name, len(content), 0x1000, -(-len(content) // 512) * 512, place + len(data), 0, 0, 0, 0, 0)
+    data += content.ljust(-(-len(content) // 512) * 512, b"\0")
+open(sys.argv[1], "wb").write(out.ljust(1024, b"\0") + data)
+P
+}
+files() { (cd "$work/boot/EFI/Linux" && echo *) | sed 's/crumpet-os_//g; s/\.efi//g'; }
 # A version with changes is only kept beside the tested one it was made from.
 beside() { device "$@"; mkdir -p /var/lib/crumpet-os/tested; }
 own() { mkdir -p "$work/lib/own"; echo "$1" > "$work/lib/own/base"; printf '%s\n' "${@:2}" > "$work/lib/own/packages"; }
 server() { if [ -n "$1" ]; then echo "{\"available\":\"$1\"}"; else echo '{"available":null}'; fi > "$work/server"; }
 quiet() { "$work/lib/quiet" > "$work/said" 2>&1; }
+start() { "$work/lib/updater" "$@" 2> /dev/null; }
 count() { cat "$work/$1" 2>/dev/null | wc -l; }
 later() { # HOURS: that much time goes by.
   local by=$(($1 * 3600)) file=/var/lib/crumpet-os/looked
@@ -119,6 +138,26 @@ device 1.1; own 1 htop sl; held
 is "a package holds an update back" "$(status news.text)" \
   "Version 2 does not go together with htop, sl. Until that is taken away, this device gets no fixes."
 update seen held_back-2; is "  once read, it stays in the status" "$(status news) $(status held_back.version)" "null 2"
+
+device 1; start_file 2+0-0; update again
+is "a version that was left gets new tries" "$? $(files) $(count pin)" "0 1 2+2-0 0"
+device 3.1; start_file 3.2+0-0; update again
+is "  also when its number looks like one with changes" "$? $(files) $(count pin)" "0 3.1 3.2+2-0 0"
+beside 1; start_file 1.1+0-0 CRUMPET_CHANGED=yes; start again
+is "one with changes does not come back without the PIN" "$? $(files)" "1 1.1+0-0 1"
+update again; is "  and does with it" "$? $(files) $(count pin)" "0 1.1+2-0 1 1"
+beside 1 1.1+0-0; start again; is "nor does one that says nothing about itself" "$? $(files)" "1 1.1+0-0 1"
+beside 1; rm "$work"/boot/EFI/Linux/*; own 1 htop; echo IMAGE_VERSION=1.1 > "$work/os-release"
+echo s > "$work/boot/EFI/Linux/crumpet-os_1.efi"; start_file 1.1+0-0 CRUMPET_CHANGED=yes; start again
+is "undoing to go back from one takes the PIN too" "$? $(files)" "1 1.1+0-0 1"
+update again; is "  and works with it" "$? $(files) $(count pin)" "0 1.1 1 1"
+
+mkdir -p /var/lib/crumpet-os/protection; touch /var/lib/crumpet-os/protection/switched-off
+device 1 2+0-2; is "a PIN that was switched off is told first" "$(status news.kind)" pin_off
+update seen "$(status news.id)"; is "  once" "$(status news)" null
+touch -d "4 days ago" /var/lib/crumpet-os/protection/switched-off
+is "  and not for ever" "$(status news.kind)" failed
+rm /var/lib/crumpet-os/protection/switched-off
 
 echo "why it failed" > /run/crumpet-os/error; status news > /dev/null
 is "asking for the status leaves an error for whoever waits for it" "$(cat /run/crumpet-os/error 2>/dev/null)" "why it failed"

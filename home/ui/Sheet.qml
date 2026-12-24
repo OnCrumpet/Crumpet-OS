@@ -10,6 +10,7 @@ FocusScope {
     property var no: null              // when it is left without a choice
     property var choices: []
     property Item from: null
+    readonly property var spokenTitle: [title, text]
     anchors.fill: parent
     visible: opacity > 0
     opacity: 0

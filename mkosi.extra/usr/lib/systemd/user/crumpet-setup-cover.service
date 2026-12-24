@@ -1,0 +1,11 @@
+# On Plasma, after the first setup. Crumpet's own home screen for the TV starts the program itself.
+[Unit]
+Description=Last Page of the First Setup, Until the Desktop Has Drawn
+ConditionPathExists=/run/crumpet-setup/leaving.png
+After=plasma-kwin_wayland.service
+PartOf=graphical-session.target
+
+[Service]
+Type=exec
+ExecStart=/usr/lib/crumpet-setup/cover /run/crumpet-setup/leaving.png
+Slice=session.slice

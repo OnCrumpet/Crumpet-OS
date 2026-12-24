@@ -33,10 +33,24 @@ private Q_SLOTS:
         QCOMPARE(keyboardFor("fr", "FR").layouts, QString("fr"));
         QCOMPARE(keyboardFor("en", "CA").layouts, QString("us"));
         QCOMPARE(keyboardFor("de", "CH").layouts, QString("ch"));
+        QCOMPARE(keyboardFor("fr", "CH").layouts, QString("ch(fr)"));
         QCOMPARE(keyboardFor("es", "MX").layouts, QString("latam"));
         // Latin letters first, or a password could not be typed.
         QVERIFY(keyboardFor("ru", "RU").layouts.startsWith("us,"));
         QVERIFY(!keyboardFor("ar", "EG").options.isEmpty());
+    }
+    void aPickedKeyboardCanTypeAnAddress()
+    {
+        QCOMPARE(withLatin("ua").layouts, QString("us,ua"));
+        QVERIFY(!withLatin("gr").options.isEmpty());
+        QCOMPARE(withLatin("de"), (Keyboard{"de", {}}));
+    }
+    void variantsHaveAListOfTheirOwn()
+    {
+        QCOMPARE(apart("us,ch(fr)"), (std::pair<QString, QString>{"us,ch", ",fr"}));
+        QCOMPARE(apart("de"), (std::pair<QString, QString>{"de", ""}));
+        QCOMPARE(together("us,ch", ",fr"), QString("us,ch(fr)"));
+        QCOMPARE(together("de", ""), QString("de"));
     }
     void layoutsAreReadFromTheList()
     {
@@ -44,6 +58,10 @@ private Q_SLOTS:
         QCOMPARE(found.size(), 2);
         QCOMPARE(found[1].id, QString("de"));
         QCOMPARE(found[0].name, QString("English (US)"));
+        const auto swiss = layoutsIn("! layout\n  ch  German (Switzerland)\n! variant\n  fr              ch: French (Switzerland)\n  fr  ca: Another\n");
+        QCOMPARE(swiss.size(), 2);
+        QCOMPARE(swiss[0].id, QString("ch(fr)"));
+        QCOMPARE(swiss[0].name, QString("French (Switzerland)"));
     }
     void whatIsPluggedInIsKnown()
     {
@@ -60,12 +78,23 @@ private Q_SLOTS:
         QCOMPARE(found[2].kind, QString("controller"));
         QVERIFY(found[2].wireless && !found[3].wireless);
         QCOMPARE(found[3].kind, QString("touch"));
+        QVERIFY(things::hasTvRemote("I: Bus=001e Vendor=0000 Product=0000 Version=0001\nN: Name=\"vc4-hdmi-0\"\n"));
+        QVERIFY(!things::hasTvRemote("I: Bus=0003 Vendor=001e Product=0001 Version=0001\nN: Name=\"A Mouse\"\n"));
+    }
+    void twoOfTheSameControllerAreTwo()
+    {
+        const QString one = "I: Bus=0003 Vendor=054c Product=0ce6 Version=0111\nN: Name=\"A Controller\"\nP: Phys=usb-0000:00:14.0-%1/input3\nB: PROP=0\nB: KEY=7fdb000000000000 0 0 0 0\n\n";
+        QCOMPARE(things::in(one.arg(1) + one.arg(2)).size(), 2);
+        QCOMPARE(things::in(one.arg(1) + one.arg(1)).size(), 1);
     }
     // A text without a translation shows up in English in the middle of another language.
     void everyLanguageHasEveryText()
     {
-        QStringList texts = textsIn({"setup/Setup.qml", "setup/src/setup.cpp", "ui/Keyboard.qml", "src/network.cpp", "src/bluetooth.cpp"});
-        texts << "Choose your language"; // Setup() reads this one from every file itself.
+        QStringList texts = textsIn({"setup/Setup.qml", "setup/src/setup.cpp", "ui/Keyboard.qml", "ui/Lines.qml", "src/network.cpp", "src/bluetooth.cpp"});
+        // Setup() reads these from every file itself.
+        texts << "Choose your language" << "Is your remote not paired yet? Hold its pairing button until a light blinks."
+              << "To hear what is on the screen, press Back three times." << "To hear what is on the screen, press Escape three times."
+              << "Up and down move, OK or Enter chooses.";
         haveAll(texts, {"setup/words"});
     }
     // The home screen reads the setup's words as well, and has files for the rest.

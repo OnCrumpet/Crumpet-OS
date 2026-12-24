@@ -63,7 +63,14 @@ Setup::Setup(const QString &folder, const QStringList &moreWords, QObject *paren
         words.read({folder + u"/words/"_s + QLatin1String(id) + u".json"_s});
         const char *title = "Choose your language";
         const QString said = words.translate(nullptr, title, nullptr, 0);
-        m_languages << QVariantMap{{u"id"_s, QLatin1String(id)}, {u"name"_s, QString::fromUtf8(name)}, {u"title"_s, said.isEmpty() ? QLatin1String(title) : said}};
+        const char *help = "Is your remote not paired yet? Hold its pairing button until a light blinks.";
+        const QString helps = words.translate(nullptr, help, nullptr, 0);
+        const char *offer = m_edition == "desk"_L1 ? "To hear what is on the screen, press Escape three times." : "To hear what is on the screen, press Back three times.";
+        const QString offers = words.translate(nullptr, offer, nullptr, 0);
+        const char *how = "Up and down move, OK or Enter chooses.";
+        const QString hows = words.translate(nullptr, how, nullptr, 0);
+        m_languages << QVariantMap{{u"id"_s, QLatin1String(id)}, {u"name"_s, QString::fromUtf8(name)}, {u"title"_s, said.isEmpty() ? QLatin1String(title) : said},
+                                   {u"help"_s, helps.isEmpty() ? QLatin1String(help) : helps}, {u"offer"_s, offers.isEmpty() ? QLatin1String(offer) : offers}, {u"how"_s, hows.isEmpty() ? QLatin1String(how) : hows}};
     }
 }
 
@@ -190,7 +197,7 @@ void Setup::readDevice()
     setLanguage(known ? QLocale::languageToCode(now.language()) : u"en"_s);
     m_country = known && locale.contains(u'_') ? QLocale::territoryToCode(now.territory()) : QString();
     m_zone = QString::fromUtf8(QTimeZone::systemTimeZoneId());
-    m_keyboard = read(u"X11Layout"_s).toString();
+    m_keyboard = choose::together(read(u"X11Layout"_s).toString(), read(u"X11Variant"_s).toString());
     Q_EMIT changed();
 }
 
@@ -303,7 +310,7 @@ QVariantList Setup::keyboards(bool all) const
     }
     list.clear();
     for (const auto &layout : m_layouts)
-        list << QVariantMap{{u"id"_s, layout.id}, {u"name"_s, known.of(layout.name)}};
+        list << QVariantMap{{u"id"_s, choose::withLatin(layout.id).layouts}, {u"name"_s, known.of(layout.name)}};
     sortByName(list, m_language);
     return list;
 }
@@ -311,17 +318,18 @@ QVariantList Setup::keyboards(bool all) const
 void Setup::setKeyboard(const QString &layouts)
 {
     m_keyboard = layouts;
-    const auto fits = choose::keyboardFor(m_language, m_country);
-    const QString options = layouts == fits.layouts ? fits.options : QString();
+    // The last is the one that was picked, also when a Latin one was put before it.
+    const QString options = choose::withLatin(layouts.section(u',', -1)).options;
+    const auto [names, variants] = choose::apart(layouts);
     auto call = QDBusMessage::createMethodCall(u"org.freedesktop.locale1"_s, u"/org/freedesktop/locale1"_s, u"org.freedesktop.locale1"_s, u"SetX11Keyboard"_s);
-    call << layouts << QString() << QString() << options << true << false;
+    call << names << QString() << variants << options << true << false;
     ask(call);
     // The desktop keeps the person's own choice, and does not look at the device's.
     KConfigGroup own(KSharedConfig::openConfig(u"kxkbrc"_s, KConfig::NoGlobals), u"Layout"_s);
     // KWin listens for this and takes the new layout at once.
     own.writeEntry("Use", true, KConfig::Notify);
-    own.writeEntry("LayoutList", layouts, KConfig::Notify);
-    own.writeEntry("VariantList", QString(layouts.count(u','), u','), KConfig::Notify);
+    own.writeEntry("LayoutList", names, KConfig::Notify);
+    own.writeEntry("VariantList", variants, KConfig::Notify);
     own.writeEntry("Options", options, KConfig::Notify);
     own.writeEntry("ResetOldOptions", true, KConfig::Notify);
     own.syncNow();
@@ -371,5 +379,5 @@ void Setup::finish()
     if (!mark.open(QIODevice::WriteOnly))
         qWarning() << "Could not note that the setup was done:" << mark.errorString();
     mark.close();
-    QCoreApplication::quit();
+    Q_EMIT finishing();
 }

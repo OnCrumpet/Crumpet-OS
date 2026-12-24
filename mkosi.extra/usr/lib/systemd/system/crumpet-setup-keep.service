@@ -1,0 +1,19 @@
+[Unit]
+Description=Last Page of the First Setup, Until the Home Screen Starts
+After=crumpet-setup.service
+Before=display-manager.service
+ConditionPathExists=/run/crumpet-setup/leaving.png
+
+[Service]
+# Not oneshot: the home screen must not wait for this.
+Type=exec
+ExecStart=/usr/lib/crumpet-setup/keep /run/crumpet-setup/leaving.png
+DevicePolicy=closed
+DeviceAllow=/dev/fb0 rw
+DeviceAllow=/dev/tty0 r
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+PrivateNetwork=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

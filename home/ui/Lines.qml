@@ -1,8 +1,9 @@
 // A list to go through with a remote: settings, the quick menu, choices. Each line is
 //   { label, about, sign, icon, kind, value, danger, run, change }
 // kind: "" (run it), "go" (leads on), "switch" and "choice" (value: on or off), "slider"
-// (value: 0 to 100, changed with left and right by change(+-1)), "says" (only tells something),
-// "head" (a heading).
+// (value: 0 to 100, changed with left and right by change(+-1)), "media" (what plays: value, before
+// and after say what it can do), "says" (only tells something), "head" (a heading). tint: the sign
+// keeps this colour. With `heard`, a line that only tells something lights up.
 import QtQuick
 
 ListView {
@@ -23,6 +24,19 @@ ListView {
     property string stayLabel: ""
     onStayChanged: stayLabel = list[stay] ? list[stay].label : ""
 
+    /// For Reader.qml. What only tells something is never chosen, so the line next to it brings it along.
+    readonly property var spoken: {
+        const line = list[currentIndex]
+        if (!line || !stops(line)) return []
+        const tells = one => [one.label, one.about, one.kind === "head" ? "" : one.says]
+        const all = some => [].concat(...some.map(tells))
+        let from = currentIndex, to = currentIndex + 1
+        while (from > 0 && !stops(list[from - 1])) from--
+        if (!list.slice(to).some(stops)) to = list.length
+        const state = line.kind === "slider" ? line.says || Math.round(line.value) + "%"
+            : line.kind === "switch" ? line.value ? qsTr("Switched on") : qsTr("Switched off") : line.kind === "choice" && line.value ? qsTr("Chosen") : ""
+        return [line.label, state, ...(line.kind === "slider" ? [line.about] : tells(line).slice(1)), ...all(list.slice(from, currentIndex)), ...all(list.slice(currentIndex + 1, to))]
+    }
     function stops(line) { return line && line.kind !== "head" && line.kind !== "says" }
     function toFirst() {
         const first = list.findIndex(stops)
@@ -40,7 +54,7 @@ ListView {
     }
     function step(by) {
         for (let i = currentIndex + by; i >= 0 && i < list.length; i += by)
-            if (stops(list[i])) { currentIndex = stay = i; return true }
+            if (stops(list[i])) { currentIndex = stay = i; Look.click("move"); return true }
         if (by < 0) positionViewAtBeginning()
         return false
     }
@@ -64,14 +78,15 @@ ListView {
     Keys.onPressed: event => {
         const line = list[currentIndex]
         if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) event.accepted = step(event.key === Qt.Key_Down ? 1 : -1)
-        else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && line && line.kind === "slider") {
+        else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && line && (line.kind === "slider" || line.kind === "media")) {
             line.change(event.key === Qt.Key_Right ? 1 : -1)
             event.accepted = true
         } else if (press.isOk(event.key) && line && stops(line)) {
             event.accepted = true
-            if (!event.isAutoRepeat && line.run) line.run()
+            if (!event.isAutoRepeat && line.run) { Look.click("ok"); line.run() }
         } else if (press.isBack(event.key) && !event.isAutoRepeat) {
             event.accepted = true
+            Look.click("back")
             back()
         }
     }
@@ -90,7 +105,7 @@ ListView {
             anchors.fill: parent
             radius: 16 * Look.u
             visible: line.modelData.kind !== "head"
-            color: line.chosen ? Look.text : line.modelData.kind === "says" ? "transparent" : Look.plate
+            color: line.chosen ? Look.text : line.modelData.kind === "says" && !line.modelData.heard ? "transparent" : Look.plate
             border { width: Look.contrast && line.modelData.kind !== "says" ? 2 * Look.u : 0; color: Look.line }
             Behavior on color { ColorAnimation { duration: Look.quick } }
         }
@@ -100,7 +115,7 @@ ListView {
             width: line.modelData.sign || line.modelData.icon ? 36 * Look.u : 0
             height: 36 * Look.u
             anchors.verticalCenter: parent.verticalCenter
-            Sign { visible: !!line.modelData.sign; name: line.modelData.sign || ""; colour: line.ink; size: 36 * Look.u }
+            Sign { visible: !!line.modelData.sign; name: line.modelData.sign || ""; colour: line.modelData.heard ? Look.accent : line.modelData.tint || line.ink; size: 36 * Look.u }
             Image {
                 visible: !!line.modelData.icon
                 anchors.centerIn: parent
@@ -160,6 +175,16 @@ ListView {
                     height: parent.height; radius: height / 2; color: Look.deepAccent
                     Behavior on width { NumberAnimation { duration: Look.quick } }
                 }
+            }
+            Row { // what plays: the one before, stop or go on, and the next
+                visible: line.modelData.kind === "media"
+                LayoutMirroring.enabled: false      // Players are the same way round everywhere.
+                LayoutMirroring.childrenInherit: true
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 16 * Look.u
+                Sign { visible: !!line.modelData.before; name: "previous"; colour: line.ink; size: 30 * Look.u; anchors.verticalCenter: parent.verticalCenter }
+                Sign { name: line.modelData.value ? "pause" : "go"; colour: line.ink; size: 38 * Look.u; anchors.verticalCenter: parent.verticalCenter }
+                Sign { visible: !!line.modelData.after; name: "next"; colour: line.ink; size: 30 * Look.u; anchors.verticalCenter: parent.verticalCenter }
             }
             Words {
                 visible: text !== ""
