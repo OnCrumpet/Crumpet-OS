@@ -1,5 +1,6 @@
 """What crumpet-os-family's service decides, with a clock that can be moved and a PIN of 2580."""
-import datetime, importlib.machinery, importlib.util, json, os, stat, sys, tempfile, unittest
+import contextlib, datetime, errno, importlib.machinery, importlib.util, json, os, stat, sys, tempfile, unittest
+from unittest import mock
 
 place = tempfile.TemporaryDirectory()
 os.environ.update(CRUMPET_FAMILY=f"{place.name}/family", CRUMPET_PROTECTION=f"{place.name}/protection", CRUMPET_PROTECT=f"{place.name}/protect")
@@ -10,18 +11,21 @@ loader.exec_module(family)
 
 os.mkdir(family.PROTECTION)
 with open(family.PROTECT, "w") as f:
-    f.write('#!/bin/sh\nread pin; [ "$pin" = 2580 ] || { echo "That is not the PIN."; exit 1; }\n')
+    f.write('#!/bin/sh\n[ "$*" = check ] || exit 2\nread pin; [ "$pin" = 2580 ] || { echo "That is not the PIN."; exit 1; }\n')
 os.chmod(family.PROTECT, 0o755)
 
 FREE = {"minutes": None, "from": None, "until": None}
+NOTE = f"{family.PROTECTION}/needed-by/family"
 HOUR = {"minutes": 60, "from": "07:00", "until": "19:30"}
 
 
 class FamilyTest(unittest.TestCase):
     def setUp(self):
-        for name in ("children.json", "today.json"):
-            if os.path.exists(f"{family.HERE}/{name}"):
+        for name in ("children.json", "today.json", "children.json.broken", "today.json.broken"):
+            with contextlib.suppress(FileNotFoundError):
                 os.unlink(f"{family.HERE}/{name}")
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(NOTE)
         self.mono, self.sleep, self.wall, self.boot = 1000.0, 0.0, datetime.datetime(2026, 12, 23, 15, 0), "a"  # a Wednesday
         self.mode("ask")
         self.start()
@@ -60,6 +64,22 @@ class FamilyTest(unittest.TestCase):
     def left(self, who):
         return next(c for c in self.ok(do="status")["children"] if c["id"] == who)
 
+    def plug(self):
+        """Pulled and put back, a moment after what came before."""
+        self.boot += "+"
+        self.start()
+
+    @contextlib.contextmanager
+    def full(self):
+        """No room for anything new."""
+        real = os.open
+        def refuse(path, flags, *more):
+            if flags & os.O_CREAT:
+                raise OSError(errno.ENOSPC, "No space left on device")
+            return real(path, flags, *more)
+        with mock.patch.object(os, "open", refuse):
+            yield
+
     def grown(self):
         self.ok(do="unlock", pin="2580")
         return self.ok(do="be", who="grown")
@@ -75,10 +95,9 @@ class FamilyTest(unittest.TestCase):
     def test_the_first_one_leaves_the_grown_up_there_and_keeps_the_pin(self):
         lily = self.add()
         self.assertEqual(self.ok(do="status")["who"], "grown")
-        note = f"{family.PROTECTION}/needed-by/family"
-        self.assertTrue(os.path.exists(note))
+        self.assertTrue(os.path.exists(NOTE))
         self.ok(do="remove", who=lily)
-        self.assertFalse(os.path.exists(note))
+        self.assertFalse(os.path.exists(NOTE))
 
     def test_a_child_cannot_leave_or_change_anything(self):
         lily = self.add()
@@ -180,6 +199,101 @@ class FamilyTest(unittest.TestCase):
         self.wall += datetime.timedelta(days=2)
         self.assertEqual(self.left(lily)["left"], 3600)
 
+    def test_a_clock_that_was_wrong_for_a_while_gives_nothing(self):
+        for days in (-1, 1, -3, 40):
+            with self.subTest(days=days):
+                self.setUp()
+                lily = self.add()
+                self.ok(do="more", who=lily, minutes=10)
+                self.ok(do="be", who=lily)
+                self.go(3900)
+                self.assertEqual(self.left(lily)["left"], 300)
+                self.wall += datetime.timedelta(days=days)
+                self.ok(do="status")
+                self.wall -= datetime.timedelta(days=days)
+                self.assertEqual(self.left(lily)["left"], 300)
+                # And the next day is a new one.
+                self.wall += datetime.timedelta(days=1)
+                self.assertEqual(self.left(lily)["left"], 3600)
+
+    def test_time_used_while_the_clock_was_ahead_counts(self):
+        lily = self.add()
+        self.ok(do="be", who=lily)
+        self.wall += datetime.timedelta(days=1)
+        self.ok(do="status")
+        self.go(3000)
+        self.wall -= datetime.timedelta(days=1)
+        self.assertEqual(self.left(lily)["left"], 600)
+
+    def test_few_days_are_kept(self):
+        lily = self.add()
+        self.ok(do="be", who=lily)
+        for _ in range(30):
+            self.wall += datetime.timedelta(days=1)
+            self.go(60)
+        self.assertEqual(len(self.f.state["days"]), family.DAYS)
+
+    def test_what_changes_is_written_down_at_once(self):
+        lily, noah = self.add(), self.add("Noah")
+        self.ok(do="be", who=lily)
+        self.plug()
+        self.assertEqual(self.ok(do="status")["who"], lily)
+        self.ok(do="be", who=noah)
+        self.plug()
+        self.assertEqual(self.ok(do="status")["who"], noah)
+        self.ok(do="unlock", pin="2580")
+        self.ok(do="more", who=noah, minutes=20)
+        self.plug()
+        self.assertEqual(self.left(noah)["more"], 1200)
+
+    def test_a_pin_does_not_outlast_sleep(self):
+        lily = self.add()
+        self.ok(do="be", who=lily)
+        self.ok(do="unlock", pin="2580")
+        self.sleep += 3600
+        self.no(do="more", who=lily, minutes=30)
+
+    def test_the_pin_stays_needed_after_a_start(self):
+        self.add()
+        os.unlink(NOTE)
+        self.start()
+        self.assertTrue(os.path.exists(NOTE))
+
+    def test_a_full_disk_keeps_nobody_out(self):
+        with self.full():
+            self.plug()
+            self.assertEqual(self.ok(do="status")["who"], "grown")
+        lily = self.add()
+        with self.full():
+            self.plug()
+            self.assertIsNone(self.ok(do="status")["who"])
+            self.assertEqual(self.grown()["who"], "grown")
+            # As pulling the plug would bring back the grown-up.
+            self.no(do="be", who=lily)
+            self.assertEqual(self.ok(do="status")["who"], "grown")
+            self.no(do="remove", who=lily)
+            self.assertEqual(self.left(lily)["name"], "Lily")
+
+    def test_a_full_disk_while_a_child_is_there(self):
+        lily = self.add()
+        self.ok(do="be", who=lily)
+        self.go(4000)
+        with self.full():
+            self.go(600)
+            self.ok(do="unlock", pin="2580")
+            self.assertEqual(self.ok(do="more", who=lily, minutes=30)["children"][0]["left"], 1800)
+            self.go(600)
+        self.go(120)  # There is room again, and it is written down.
+        self.plug()
+        self.assertEqual(self.ok(do="status")["who"], lily)
+        self.assertEqual(self.left(lily)["left"], 1080)
+
+    def test_no_child_without_the_pin_being_kept(self):
+        with self.full(), mock.patch("builtins.open", side_effect=OSError(errno.ENOSPC, "No space left on device")):
+            with mock.patch.object(self.f, "mode", lambda: "ask"):
+                self.no(do="save", child={"name": "Lily", "picture": "fox", "limits": {"school": FREE, "free": FREE}})
+        self.assertEqual(self.ok(do="status")["children"], [])
+
     def test_pulling_the_plug_leads_nowhere(self):
         lily = self.add()
         self.ok(do="be", who=lily)
@@ -236,11 +350,33 @@ class FamilyTest(unittest.TestCase):
     def test_files(self):
         self.add()
         self.assertEqual(stat.S_IMODE(os.stat(f"{family.HERE}/children.json").st_mode), 0o600)
+
+    def test_children_that_cannot_be_read_let_nobody_in(self):
+        lily = self.add()
+        self.ok(do="be", who=lily)
         with open(f"{family.HERE}/children.json", "w") as f:
             f.write("{")
-        self.start()
-        self.assertEqual(self.ok(do="status")["children"], [])
-        self.assertTrue(os.path.exists(f"{family.HERE}/children.json.broken"))
+        for _ in range(2):  # Also when it starts again after that.
+            self.plug()
+            now = self.ok(do="status")
+            self.assertEqual((now["who"], now["children"], now["lost"]), (None, [], True))
+            self.assertTrue(os.path.exists(NOTE))
+            self.no(do="be", who="grown")
+        self.no(do="set")
+        # A grown-up gets in, is told, and it is over.
+        self.assertTrue(self.grown()["lost"])
+        self.assertFalse(self.ok(do="set")["lost"])
+        self.assertFalse(os.path.exists(NOTE))
+        self.plug()
+        now = self.ok(do="status")
+        self.assertEqual((now["who"], now["lost"]), ("grown", False))
+
+    def test_without_a_pin_nobody_is_shut_out(self):
+        self.mode("open")
+        with open(f"{family.HERE}/children.json", "w") as f:
+            f.write("{")
+        self.plug()
+        self.assertEqual(self.ok(do="status")["who"], "grown")
 
 
 unittest.main()

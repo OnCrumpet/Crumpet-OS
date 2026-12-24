@@ -303,5 +303,8 @@
  "It shows every photo and video on this device and on USB sticks.": "यह इस डिवाइस और USB स्टिक की सभी फ़ोटो और वीडियो दिखाता है।",
  "%1 is still open for somebody else": "%1 अब भी किसी और के लिए खुला है",
  "A grown-up can close it on their own home screen.": "कोई बड़ा इसे अपनी होम स्क्रीन से बंद कर सकता है।",
- "It is the browser you use yourself, with your sign-ins, and opens any website. The parental lock in its own settings can keep it to the sites on its first page.": "यह वही ब्राउज़र है जिसे आप ख़ुद इस्तेमाल करते हैं, आपके साइन-इन के साथ, और यह कोई भी वेबसाइट खोलता है। इसकी अपनी सेटिंग में मौजूद पैरेंटल लॉक इसे पहले पेज की साइटों तक सीमित रख सकता है।"
+ "It is the browser you use yourself, with your sign-ins, and opens any website. The parental lock in its own settings can keep it to the sites on its first page.": "यह वही ब्राउज़र है जिसे आप ख़ुद इस्तेमाल करते हैं, आपके साइन-इन के साथ, और यह कोई भी वेबसाइट खोलता है। इसकी अपनी सेटिंग में मौजूद पैरेंटल लॉक इसे पहले पेज की साइटों तक सीमित रख सकता है।",
+ "This could not be kept. The storage may be full.": "इसे सहेजा नहीं जा सका। शायद स्टोरेज भर गया है।",
+ "The children's profiles could not be read": "बच्चों की प्रोफ़ाइल पढ़ी नहीं जा सकीं",
+ "The storage may be damaged. The children have to be added again in Settings.": "शायद स्टोरेज ख़राब है। बच्चों को सेटिंग में फिर से जोड़ना होगा।"
 }

@@ -99,6 +99,7 @@ Window {
         visible: window.stage === "who"
         onGrown: window.withPin(qsTr("Grown-ups only"), qsTr("Enter the PIN of this device."), () => family.ask({ do: "be", who: "grown" }))
         onPower: window.power()
+        onTrouble: why => window.say(why)
     }
     SettingsPage {
         id: settings
@@ -333,6 +334,16 @@ Window {
     Connections {
         target: family
         function onSoonOver(minutes) { notes.say({ icon: "clock", title: minutes === 1 ? qsTr("One more minute") : qsTr("%1 more minutes").arg(minutes), text: minutes === 1 ? "" : qsTr("Then it is over for today.") }) }
+    }
+    // A grown-up hears it once, after the PIN. Until then nobody is let in.
+    Timer {
+        interval: 1000
+        running: window.stage === "grown" && !!family.rules.lost
+        onTriggered: {
+            sheet.from = window.front
+            sheet.ask({ title: qsTr("The children's profiles could not be read"), text: qsTr("The storage may be damaged. The children have to be added again in Settings."), choices: [
+                { label: qsTr("All right"), sign: "check", run: () => family.ask({ do: "set" }, trouble => window.say(trouble)) }] })
+        }
     }
     // Nobody is there: this is not a child's time.
     Binding { target: family; property: "away"; value: keys.resting && windows.atHome }

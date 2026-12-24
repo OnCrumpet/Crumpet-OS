@@ -66,6 +66,7 @@ target_link_libraries(crumpet-home PRIVATE choose decide KF6::ConfigCore Qt6::Qu
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_test(NAME family COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/family.py)
+add_test(NAME start COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/start.sh)
 
 add_subdirectory(photos)
 

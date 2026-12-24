@@ -303,5 +303,8 @@
  "It shows every photo and video on this device and on USB sticks.": "このデバイスとUSBメモリーにあるすべての写真と動画が表示されます。",
  "%1 is still open for somebody else": "%1はほかの人が開いたままです",
  "A grown-up can close it on their own home screen.": "大人が自分のホーム画面で閉じられます。",
- "It is the browser you use yourself, with your sign-ins, and opens any website. The parental lock in its own settings can keep it to the sites on its first page.": "あなた自身が使うブラウザーで、あなたのログイン状態のまま、どのウェブサイトも開きます。ブラウザーの設定にあるペアレンタルロックで、最初のページにあるサイトだけに制限できます。"
+ "It is the browser you use yourself, with your sign-ins, and opens any website. The parental lock in its own settings can keep it to the sites on its first page.": "あなた自身が使うブラウザーで、あなたのログイン状態のまま、どのウェブサイトも開きます。ブラウザーの設定にあるペアレンタルロックで、最初のページにあるサイトだけに制限できます。",
+ "This could not be kept. The storage may be full.": "保存できませんでした。ストレージがいっぱいかもしれません。",
+ "The children's profiles could not be read": "子どものプロフィールを読み込めませんでした",
+ "The storage may be damaged. The children have to be added again in Settings.": "ストレージが壊れているかもしれません。設定で子どもをもう一度追加してください。"
 }

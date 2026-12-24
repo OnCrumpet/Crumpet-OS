@@ -75,5 +75,6 @@ private:
     QString m_who;
     QStringList m_may;
     bool m_held = false;
+    bool m_grown = false; // A grown-up has the device. Not so while nobody has said who has it.
     bool m_closed = false; // What was in front, by itself, so home comes.
 };

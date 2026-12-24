@@ -12,12 +12,11 @@ ButtonsOnRight=X
 [ModifierOnlyShortcuts]
 Meta=
 
-[Effect-overview]
-BorderActivate=9
-
 [Plugins]
 hidecursorEnabled=true
 crumpet-tvEnabled=true
+# Its search starts programs, past the home screen. The quick menu shows what is open.
+overviewEnabled=false
 
 [Effect-hidecursor]
 InactivityDuration=2

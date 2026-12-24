@@ -303,5 +303,8 @@
  "It shows every photo and video on this device and on USB sticks.": "会显示此设备和 U 盘上的所有照片和视频。",
  "%1 is still open for somebody else": "%1 仍为其他人打开着",
  "A grown-up can close it on their own home screen.": "大人可以在自己的主屏幕上将其关闭。",
- "It is the browser you use yourself, with your sign-ins, and opens any website. The parental lock in its own settings can keep it to the sites on its first page.": "这就是您自己使用的浏览器，保留着您的登录状态，可以打开任何网站。在它自己的设置中，家长锁可以将其限制为首页上的网站。"
+ "It is the browser you use yourself, with your sign-ins, and opens any website. The parental lock in its own settings can keep it to the sites on its first page.": "这就是您自己使用的浏览器，保留着您的登录状态，可以打开任何网站。在它自己的设置中，家长锁可以将其限制为首页上的网站。",
+ "This could not be kept. The storage may be full.": "无法保存。存储空间可能已满。",
+ "The children's profiles could not be read": "无法读取儿童资料",
+ "The storage may be damaged. The children have to be added again in Settings.": "存储可能已损坏。需要在设置中重新添加儿童。"
 }

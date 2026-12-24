@@ -303,5 +303,8 @@
  "It shows every photo and video on this device and on USB sticks.": "Mostra tutte le foto e i video di questo dispositivo e delle chiavette USB.",
  "%1 is still open for somebody else": "%1 è ancora aperto per qualcun altro",
  "A grown-up can close it on their own home screen.": "Un adulto può chiuderlo dalla propria schermata iniziale.",
- "It is the browser you use yourself, with your sign-ins, and opens any website. The parental lock in its own settings can keep it to the sites on its first page.": "È il browser che usi anche tu, con i tuoi accessi, e apre qualsiasi sito. Il controllo parentale nelle sue impostazioni può limitarlo ai siti della sua prima pagina."
+ "It is the browser you use yourself, with your sign-ins, and opens any website. The parental lock in its own settings can keep it to the sites on its first page.": "È il browser che usi anche tu, con i tuoi accessi, e apre qualsiasi sito. Il controllo parentale nelle sue impostazioni può limitarlo ai siti della sua prima pagina.",
+ "This could not be kept. The storage may be full.": "Non è stato possibile salvarlo. Forse la memoria è piena.",
+ "The children's profiles could not be read": "Non è stato possibile leggere i profili dei bambini",
+ "The storage may be damaged. The children have to be added again in Settings.": "Forse la memoria è danneggiata. I bambini vanno aggiunti di nuovo nelle impostazioni."
 }

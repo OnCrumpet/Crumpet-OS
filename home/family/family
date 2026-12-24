@@ -14,6 +14,8 @@ PROTECT = os.environ.get("CRUMPET_PROTECT", "/usr/lib/crumpet-os/protect")
 MOST = 12                # children
 PASS = 180               # seconds that a right PIN lasts, unless it is ended before
 SAVE = 60                # seconds between two times that what was used is written down
+DAYS = 7                 # that are kept, for a clock that is put right
+NOT_KEPT = "This could not be kept. The storage may be full."
 PICTURES = ("fox", "cat", "bear", "rabbit", "owl", "frog", "penguin", "fish")
 LONGEST_LINE = 100_000
 
@@ -59,55 +61,95 @@ class Family:
         self.last = clock()
         self.slept = since_start() - clock()
         self.saved = clock()
-        os.makedirs(HERE, mode=0o700, exist_ok=True)
-        self.rules = {"children": [], "days_off": [6, 7], "ask_first": True, "ask_to_swap": False, "next": 1,
-                      **self.read("children.json")}
-        self.state = {"who": None, "boot": None, "day": None, "used": {}, "more": {}, **self.read("today.json")}
+        # A full disk must not keep anyone out: there may be something on it to delete.
+        with contextlib.suppress(OSError):
+            os.makedirs(HERE, mode=0o700, exist_ok=True)
+        rules = self.read("children.json")
+        # Children who cannot be read any more are not the same as none.
+        self.lost = rules is None
+        self.rules = {"children": [], "days_off": [6, 7], "ask_first": True, "ask_to_swap": False, "next": 1, **(rules or {})}
+        self.state = {"who": None, "boot": None, "day": None, "used": {}, "more": {}, "days": {}, **(self.read("today.json") or {})}
+        self.written = True             # today.json is as it is here
+        self.kept = self.state["who"]   # who has the device, says today.json
         if self.state["boot"] != self.boot:
             self.state["boot"] = self.boot
             self.come_back()
-        self.tell_protection()
+        if not self.lost:
+            try:
+                self.tell_protection(self.rules)
+            except OSError as error:
+                print(f"The PIN's page does not know of the children: {error}", file=sys.stderr)
 
     # --- Keeping it
 
     def read(self, name):
+        """{} is what was never written, None what cannot be read."""
         try:
             with open(f"{HERE}/{name}") as f:
                 found = json.load(f)
             if isinstance(found, dict):
                 return found
         except FileNotFoundError:
-            return {}
+            # Until something new is written, what broke once stays broken.
+            return None if os.path.exists(f"{HERE}/{name}.broken") else {}
         except (OSError, ValueError) as error:
             print(f"{name} cannot be read: {error}", file=sys.stderr)
         with contextlib.suppress(OSError):
             os.replace(f"{HERE}/{name}", f"{HERE}/{name}.broken")
-        return {}
+        return None
 
     def write(self, name, what):
         new = f"{HERE}/{name}.new"
-        with open(os.open(new, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
-            json.dump(what, f, ensure_ascii=False)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(new, f"{HERE}/{name}")
+        try:
+            with open(os.open(new, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+                json.dump(what, f, ensure_ascii=False)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(new, f"{HERE}/{name}")
+        except OSError:
+            with contextlib.suppress(OSError):
+                os.unlink(new)
+            raise
         folder = os.open(HERE, os.O_RDONLY)
         os.fsync(folder)
         os.close(folder)
 
     def save_state(self):
+        """Whether it worked. If not, for lack of room, it goes on from memory and is tried again
+        each minute: what is lost at a restart then is what was used since."""
         self.saved = self.clock()
-        self.write("today.json", self.state)
+        try:
+            self.write("today.json", self.state)
+        except OSError as error:
+            if self.written:
+                print(f"today.json cannot be written: {error}", file=sys.stderr)
+            self.written = False
+            return False
+        self.written, self.kept = True, self.state["who"]
+        return True
 
     def save_rules(self, rules):
-        self.write("children.json", rules)
-        self.rules = rules
-        self.tell_protection()
+        try:
+            if rules["children"]:
+                self.tell_protection(rules)  # First, so that there is never a child without a PIN.
+            self.write("children.json", rules)
+        except OSError:
+            if not self.lost:
+                with contextlib.suppress(OSError):
+                    self.tell_protection(self.rules)
+            raise
+        self.rules, self.lost = rules, False
+        with contextlib.suppress(OSError):
+            os.unlink(f"{HERE}/children.json.broken")
+        if not rules["children"]:
+            self.tell_protection(rules)
 
-    def tell_protection(self):
+    def tell_protection(self, rules):
         """Without the system's PIN a child could leave, so it stays while there are children."""
         note = f"{PROTECTION}/needed-by/family"
-        if self.rules["children"]:
+        if rules["children"]:
+            if os.path.exists(note):
+                return
             os.makedirs(os.path.dirname(note), exist_ok=True)
             with open(note, "w") as f:
                 f.write("Remove the children's profiles first.\n")
@@ -157,12 +199,30 @@ class Family:
         return 0, why, None
 
     def new_day(self):
-        today = self.now().date().isoformat()
-        if self.state["day"] == today:
+        """The clock may be wrong for a while, in either direction. So the last days are kept, and a
+        day that comes again goes on where it was."""
+        today, before, days = self.now().date().isoformat(), self.state["day"], self.state["days"]
+        if before == today:
             return
-        # A clock that was set back is no new day, or a wrong one would give the time twice.
-        if self.state["day"] is None or today > self.state["day"]:
+        used, more = self.state["used"], self.state["more"]
+        if before is not None:
+            days.pop(before, None)
+            days[before] = {"used": used, "more": more}
+            while len(days) > DAYS:
+                del days[next(iter(days))]
+        known = days.pop(today, None)
+        back = before is not None and today < before
+        if known:
+            self.state["used"], self.state["more"] = known["used"], known["more"]
+        elif not back:
             self.state["used"], self.state["more"] = {}, {}
+        else:
+            # Copies, as the day that was left keeps its own.
+            self.state["used"], self.state["more"] = dict(used), dict(more)
+        if back:
+            # A clock that was set back is no new day, or a wrong one would give the time twice.
+            for who, seconds in used.items():
+                self.state["used"][who] = max(seconds, self.state["used"].get(who, 0))
         self.state["day"] = today
         self.save_state()
 
@@ -180,8 +240,8 @@ class Family:
             usual = 0 if why or not self.in_hours(limits) else passed if allowed is None else min(passed, allowed)
             self.state["used"][who] = self.state["used"].get(who, 0) + usual
             self.state["more"][who] = max(0, self.state["more"].get(who, 0) - (passed - usual))
-            if now - self.saved >= SAVE:
-                self.save_state()
+        if (child and not away or not self.written) and now - self.saved >= SAVE:
+            self.save_state()
         self.new_day()
         slept = self.since_start() - now
         if slept - self.slept > 30:
@@ -214,10 +274,11 @@ class Family:
         return self.pass_until is not None and self.clock() < self.pass_until
 
     def who(self):
-        """Without children there is nobody to tell apart."""
-        if not self.rules["children"]:
-            return "grown"
+        """Without children there is nobody to tell apart. If they cannot be read, whoever has the
+        device may be one of them, and shows with the PIN that they are not."""
         who = self.state["who"]
+        if not self.rules["children"]:
+            return None if self.lost and self.mode() == "ask" and who != "grown" else "grown"
         return who if who == "grown" or self.child(who) else None
 
     def grown_only(self):
@@ -230,7 +291,7 @@ class Family:
             left, why, again = self.left(child)
             children.append({**child, "left": left, "why": why, "again": again,
                              "used": int(self.state["used"].get(child["id"], 0)), "more": int(self.state["more"].get(child["id"], 0))})
-        return {"who": self.who(), "children": children, "passed": self.passed(), "can": self.mode() == "ask",
+        return {"who": self.who(), "children": children, "passed": self.passed(), "can": self.mode() == "ask", "lost": self.lost,
                 **{name: self.rules[name] for name in ("days_off", "ask_first", "ask_to_swap")}}
 
     def unlock(self, pin):
@@ -253,9 +314,12 @@ class Family:
         elif self.child(now) and self.rules["ask_to_swap"]:
             # Or this would be the way round it: nobody first, then the other child.
             self.grown_only()
-        self.state["who"] = who
+        before, self.state["who"] = self.state["who"], who
         self.pass_until = None
-        self.save_state()
+        if not self.save_state() and self.child(who) and self.kept == "grown":
+            # Pulling the plug would hand the child a grown-up's device.
+            self.state["who"] = before
+            raise No(NOT_KEPT)
 
     def do(self, request):
         what = request["do"]
@@ -323,6 +387,9 @@ class Family:
             return self.do(json.loads(line))
         except No as no:
             return {**self.status(), "error": str(no)}
+        except OSError as error:
+            print(f"This could not be done: {error}", file=sys.stderr)
+            return {**self.status(), "error": NOT_KEPT}
         except (ValueError, KeyError, TypeError, AttributeError):
             return {**self.status(), "error": "This request makes no sense."}
 
@@ -333,7 +400,7 @@ def serve(listener):
     while True:
         # The home screen asks far more often while there are children.
         if not select.select([listener], [], [], SAVE)[0]:
-            if not family.rules["children"]:
+            if not family.rules["children"] and not family.lost:
                 return  # The socket starts this again.
             family.count(False)
             continue

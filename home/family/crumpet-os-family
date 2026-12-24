@@ -1,7 +1,7 @@
 #!/usr/bin/python3 -I
 """crumpet-os-family status   who is at the device, and the children with what is left of their time
 crumpet-os-family guards   ends with 0 while the device is not a grown-up's: a child has it, or
-                           nobody has said yet who has it
+                           nobody has said yet who has it. 1: a grown-up has it. 3: no answer
 
 For whoever is signed in at the device. Children are added on the TV, in Settings.
 """

@@ -47,7 +47,8 @@ If you forget the PIN, the device has to be erased.
 - Going back to an older version of the system, from the menu when it starts, can lead to one that
   knows nothing of children. That needs a keyboard.
 - Whoever watches a grown-up enter the PIN with the arrows can read it.
-- A clock that is set wrong moves "not before" and "not after". Setting it back gives no new day.
+- A clock that is set wrong moves "not before" and "not after". Setting it back gives no new
+  day, and neither does putting it right.
 - It counts for this device only.
 
 ## How it works
@@ -55,22 +56,30 @@ If you forget the PIN, the device has to be erased.
 `/usr/lib/crumpet-os/family` keeps the profiles and counts the time. It runs as root and starts
 with the first question on `/run/crumpet-os-family`, which only the signed-in user can open. Without
 children it ends again after a minute. The home screen shows what it says, and closes the windows of
-apps that a child may not open. It also ends KRunner, which a keyboard opens with Alt+F2 and which
-starts any program.
+apps that a child may not open. Unless a grown-up has the device, it also ends KRunner, which a
+keyboard opens and which starts any program. KWin's overview, which can do the same, is off.
 
 | In `/var/lib/crumpet-os/family/` | |
 |---|---|
 | `children.json` | Names, pictures, apps, limits, and the choices for all of them |
-| `today.json` | Who has the device, and what was used and given today |
+| `today.json` | Who has the device, and what was used and given today and on the seven days before |
 
-Nothing leaves the device. There is no history: what was used is forgotten the next day.
+Nothing leaves the device. The days before are only there for a clock that was wrong for a while, and
+no page shows them.
 
 The PIN is not kept here. The service hands it to `/usr/lib/crumpet-os/protect check`, which counts
 wrong ones. While there are children it leaves a line in `/var/lib/crumpet-os/protection/needed-by/`,
 so that the PIN cannot be turned off under them.
 
-If the service does not answer, nobody gets a home screen before it does, and an app that is open
-stays as it is.
+When something goes wrong, nobody is let in by it:
+
+- If the service does not answer, nobody gets a home screen before it does, and an app that is open
+  stays as it is. systemd starts the service again however often it stops.
+- If `children.json` cannot be read, a grown-up has to enter the PIN. They are told that the children
+  have to be added again. What was in the file stays beside it as `children.json.broken` until then.
+- If the storage is full, a grown-up can still get to their home screen as long as the PIN can be
+  checked. Time goes on being counted, but what was used since then is lost at a restart. The device
+  cannot be handed from a grown-up to a child, because pulling the plug would hand it back.
 
 ### Questions
 
@@ -89,6 +98,6 @@ One line of JSON for each connection, and one line back.
 
 A grown-up who has the device needs no PIN for these. Every answer is the whole state: `who`,
 `children` with `left` in seconds (`null` without a limit) and `why` it is over, and `error` with a
-sentence when something was refused.
+sentence when something was refused. `lost` says that the children could not be read.
 
 `crumpet-os-family status` shows the same in a terminal.

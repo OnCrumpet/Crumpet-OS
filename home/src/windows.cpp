@@ -51,7 +51,7 @@ Windows::Windows(Apps *apps, QObject *parent)
 /// draws is no window that could be closed here.
 void Windows::endRunner()
 {
-    if (m_held)
+    if (!m_grown)
         QDBusConnection::sessionBus().asyncCall(QDBusMessage::createMethodCall(u"org.kde.krunner"_s, u"/MainApplication"_s, u"org.qtproject.Qt.QCoreApplication"_s, u"quit"_s));
 }
 
@@ -183,12 +183,14 @@ void Windows::hold(const QString &who, bool on, const QStringList &apps)
 {
     // Until somebody has said who they are, it is still whoever had it: they may come back.
     const QString now = who.isEmpty() ? m_who : who;
-    if (on == m_held && apps == m_may && now == m_who)
+    const bool grown = who == "grown"_L1;
+    if (on == m_held && apps == m_may && now == m_who && grown == m_grown)
         return;
+    m_grown = grown;
     m_who = now;
     m_held = on;
     m_may = apps;
-    if (on && QDBusConnection::sessionBus().interface()->isServiceRegistered(u"org.kde.krunner"_s))
+    if (!grown && QDBusConnection::sessionBus().interface()->isServiceRegistered(u"org.kde.krunner"_s))
         endRunner();
     QStringList all;
     for (const Open &open : std::as_const(m_all))
