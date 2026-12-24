@@ -316,25 +316,25 @@ Window {
     Item {
         id: ears
         Keys.onPressed: event => event.accepted = remote.press(event.key, press_.isBack(event.key), event.isAutoRepeat) || practice.keyDown(event)
-        Keys.onReleased: event => event.accepted = remote.candidate !== "" || practice.keyUp(event)
+        Keys.onReleased: event => event.accepted = remote.locked || practice.keyUp(event)
     }
     // A mouse or a finger is someone there as well.
     HoverHandler {
         // Where the pointer is at the start tells nothing.
         property var from: null
-        onPointChanged: { if (!from) from = point.position; else if (Math.hypot(point.position.x - from.x, point.position.y - from.y) > 20 && !remote.candidate) remote.touched = true }
+        onPointChanged: { if (!from) from = point.position; else if (Math.hypot(point.position.x - from.x, point.position.y - from.y) > 20 && !remote.locked) remote.touched = true }
     }
-    TapHandler { onPressedChanged: if (!remote.candidate) remote.touched = true }
+    TapHandler { onPressedChanged: if (!remote.locked) remote.touched = true }
 
     Keyboard { id: keyboard }
-    // Over everything, so that a pointer reaches nothing either while a remote is not confirmed.
+    // Over everything, so that a pointer reaches nothing either while a stranger may be connected.
     MouseArea {
         anchors.fill: parent
-        visible: remote.candidate !== ""
+        visible: remote.locked
         hoverEnabled: true
         preventStealing: true
         onWheel: wheel => wheel.accepted = true
-        onPressed: remote.press(0, false, false)
+        onPressed: remote.point()
         Rectangle { anchors.fill: parent; color: Look.ground; visible: remote.asking }
         Column {
             visible: remote.asking

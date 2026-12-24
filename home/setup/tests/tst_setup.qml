@@ -98,8 +98,40 @@ Item {
             verify(!remote.touched)
             // With something that works, the same goes on.
             remote.touched = true
+            remote.grace.interval = 1
+            bluetooth.gone()
+            tryVerify(() => !remote.locked)
             click(1)
             compare(setup.language, "de")
+        }
+        function test_theArrowsAreShown() {
+            ask()
+            const signs = [], words = []
+            const look = item => {
+                if (item.visible && item.modelData !== undefined && remote.order.includes(item.modelData)) signs.push(item.children[0].rotation)
+                if (item.visible && item.text) words.push(item.text)
+                Array.from(item.children).forEach(look)
+            }
+            look(window.contentItem)
+            // The sign points down.
+            const turned = { [Qt.Key_Down]: 0, [Qt.Key_Left]: 90, [Qt.Key_Up]: 180, [Qt.Key_Right]: -90 }
+            compare(signs, remote.order.map(key => turned[key]))
+            verify(words.includes("A Remote") && words.includes("Press these"))
+        }
+        function test_backRefuses() {
+            ask()
+            send(Qt.Key_Escape)
+            compare(bluetooth.forgotten, ["r"])
+            compare(window.page, "language")
+        }
+        function test_onlyOnATvWithNothingPluggedIn() {
+            things.plugged = [{ kind: "mouse", name: "" }]
+            verify(remote.plugged)
+            things.plugged = []
+            verify(!remote.plugged && remote.on)
+            setup.edition = "desk"
+            verify(!remote.on)
+            setup.edition = "tv"
         }
         function test_theArrowsAreHeard() {
             ask()

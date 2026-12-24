@@ -68,7 +68,7 @@ Item {
         function init() { bluetooth.reset() }
         function begin(more) {
             const made = createTemporaryObject(first, top, more || {})
-            made.wait.interval = 10
+            made.wait.interval = made.slip.interval = 10
             made.on = true
             return made
         }
@@ -104,17 +104,19 @@ Item {
             wait(100)
             verify(!made.waited && !made.helping && !bluetooth.on)
         }
-        function test_whoeverHasSomethingPluggedInGetsMoreTime() {
-            const made = createTemporaryObject(first, top)
-            const usual = made.wait.interval
+        function test_notWhileSomethingIsPluggedIn() {
+            const made = helping()
+            bluetooth.see([remote])
+            compare(bluetooth.asked, ["r"])
             made.plugged = true
-            verify(made.wait.interval > usual)
+            verify(!made.helping && !made.candidate)
+            compare(bluetooth.forgotten, ["r"])
         }
         function test_itIsNotTrustedBeforeTheArrows() {
             const made = asking()
             compare(bluetooth.trusted, [])
             verify(!made.found)
-            verify(made.order.length >= 5)
+            verify(made.order.length >= 6)
             // Nothing that it sends goes further.
             verify(made.press(Qt.Key_Return, false, false))
             verify(made.press(Qt.Key_HomePage, false, false))
@@ -130,30 +132,115 @@ Item {
             compare(bluetooth.forgotten, [])
             verify(bluetooth.on)
         }
+        function test_afterTheRightOneNobodyElse() {
+            const made = asking()
+            arrows(made)
+            // The list can be late with saying that it is trusted.
+            bluetooth.see([connected(remote), other])
+            compare(bluetooth.forgotten, [])
+            compare(bluetooth.asked, ["r"])
+            verify(!bluetooth.looking && made.helping)
+        }
+        function test_itAsksOnlyWhenPairedAndConnected() {
+            for (const order of [["paired", "connected"], ["connected", "paired"]]) {
+                const made = helping()
+                bluetooth.see([remote])
+                const one = Object.assign({}, remote, { [order[0]]: true })
+                bluetooth.see([one])
+                verify(!made.asking)
+                bluetooth.see([Object.assign({}, one, { [order[1]]: true })])
+                verify(made.asking)
+                made.on = false
+                bluetooth.reset()
+            }
+        }
+        function test_nothingDisturbsWhoIsPressing() {
+            const made = helping()
+            made.early.interval = made.lost.interval = 50
+            bluetooth.see([remote])
+            // Just before it counts as connected.
+            verify(made.press(Qt.Key_Return, false, false))
+            bluetooth.busy = ""
+            bluetooth.see([connected(remote)])
+            const order = made.order
+            made.press(order[0], false, false)
+            bluetooth.see([connected(remote), other])
+            wait(200)
+            compare(made.order, order)
+            compare(made.right, 1)
+            verify(!made.touched)
+            // It falls asleep and comes back.
+            bluetooth.see([Object.assign({}, remote, { paired: true }), other])
+            bluetooth.see([connected(remote), other])
+            compare(made.right, 1)
+        }
+        function test_thereIsTimeToReadInEveryLanguage() {
+            const made = createTemporaryObject(first, top)
+            verify(made.patience.interval > made.next.interval * 12)
+        }
         function test_wrongArrowsAreForgotten() {
             const made = asking()
-            const before = made.order
-            made.press(before[0], false, false)
+            made.press(made.order[0], false, false)
             made.press(wrong(made), false, false)
             verify(made.asking && made.right === 0)
+            // Whoever is still at the old ones loses nothing.
+            made.press(wrong(made), false, false)
+            compare(made.wrong, 1)
+            tryVerify(() => !made.slip.running)
+            made.press(wrong(made), false, false)
+            tryVerify(() => !made.slip.running)
             made.press(wrong(made), false, false)
             verify(!made.asking)
             compare(bluetooth.forgotten, ["r"])
             compare(bluetooth.trusted, [])
         }
+        function test_aRefusedOneDoesNothingUntilItIsGone() {
+            const made = asking()
+            made.grace.interval = 50
+            made.press(Qt.Key_Escape, true, false)
+            wait(200)
+            // Bluetooth has not said yet that it is gone.
+            verify(made.locked)
+            verify(made.press(Qt.Key_Return, false, false))
+            verify(!made.touched)
+            bluetooth.gone()
+            // What it sent last may still be on its way.
+            verify(made.press(Qt.Key_Return, false, false))
+            tryVerify(() => !made.locked)
+            verify(!made.press(Qt.Key_Return, false, false))
+        }
         function test_whoGuessesGetsOnlySoMany() {
             const made = helping()
-            for (let at = 0; at < 20; at++) {
+            made.grace.interval = 1
+            made.rest.interval = 300
+            for (let at = 0; at < 5; at++) {
                 const one = Object.assign({}, remote, { id: "g" + at })
+                tryVerify(() => !made.locked)
                 bluetooth.see([one])
+                compare(bluetooth.asked.length, at + 1)
                 bluetooth.busy = ""
                 bluetooth.see([connected(one)])
-                if (!made.asking) break
-                made.press(wrong(made), false, false)
-                made.press(wrong(made), false, false)
+                made.press(Qt.Key_Escape, true, false)
+                bluetooth.gone()
             }
+            tryVerify(() => !made.locked)
+            bluetooth.see([remote])
             compare(bluetooth.asked.length, 5)
-            verify(!made.helping)
+            // The words stay, and after a pause it goes on.
+            verify(made.helping && !bluetooth.looking)
+            tryCompare(bluetooth, "asked", ["g0", "g1", "g2", "g3", "g4", "r"])
+        }
+        function test_whoCameFirstHasItsTurnFirst() {
+            const made = helping()
+            made.grace.interval = 1
+            bluetooth.see([other])
+            bluetooth.see([Object.assign({}, other, { id: "b" }), other, remote])
+            bluetooth.fail()
+            bluetooth.gone()
+            // New ones that push in by their name.
+            bluetooth.see([Object.assign({}, other, { id: "c" }), remote])
+            tryVerify(() => bluetooth.asked.length === 2)
+            verify(bluetooth.asked[1] !== "c")
         }
         function test_backAndSilenceForgetItToo() {
             let made = asking()
@@ -163,7 +250,7 @@ Item {
             bluetooth.reset()
             made = asking()
             made.patience.interval = 10
-            tryVerify(() => bluetooth.forgotten.length === 1)
+            tryCompare(bluetooth, "forgotten", ["r"])
             verify(!made.asking && made.helping)
         }
         function test_aNeighboursDoesNotKeepOthersOut() {
@@ -173,7 +260,10 @@ Item {
             bluetooth.busy = ""
             bluetooth.see([connected(other), remote])
             compare(bluetooth.asked, ["a"])
+            made.grace.interval = 1
             made.patience.interval = 10
+            tryVerify(() => !made.asking)
+            bluetooth.gone()
             tryCompare(bluetooth, "asked", ["a", "r"])
         }
         function test_aSlowOneDoesNotKeepOthersOut() {
@@ -182,8 +272,9 @@ Item {
             bluetooth.see([other, remote])
             wait(100)
             compare(bluetooth.asked, ["a"])
+            made.grace.interval = 1
             bluetooth.fail()
-            compare(bluetooth.asked, ["a", "r"])
+            tryCompare(bluetooth, "asked", ["a", "r"])
         }
         function test_oneThatRefusesIsAskedAgainLater() {
             const made = helping()
@@ -191,7 +282,8 @@ Item {
             bluetooth.fail()
             bluetooth.see([remote])
             compare(bluetooth.asked, ["r"])
-            verify(bluetooth.looking)
+            made.grace.interval = 1
+            tryVerify(() => bluetooth.looking)
             made.again.interval = 10
             tryCompare(bluetooth, "asked", ["r", "r"])
         }
@@ -205,10 +297,16 @@ Item {
             tryCompare(bluetooth, "forgotten", ["r"])
         }
         function test_leftUnconfirmedBeforeARestart() {
-            const made = helping()
-            bluetooth.see([connected(remote)])
-            compare(bluetooth.forgotten, ["r"])
-            verify(!made.found)
+            // It may call itself something else by now, and need not wait until the help starts.
+            const made = createTemporaryObject(first, top, { on: true })
+            made.grace.interval = 10
+            bluetooth.see([connected(keyboard)])
+            compare(bluetooth.forgotten, ["k"])
+            verify(made.press(Qt.Key_Return, false, false))
+            verify(!made.touched)
+            bluetooth.gone()
+            tryVerify(() => !made.locked)
+            verify(!made.press(Qt.Key_Return, false, false))
         }
         function test_confirmedBeforeARestart() {
             const made = helping()
@@ -241,6 +339,21 @@ Item {
             tryVerify(() => made.touched)
             compare(bluetooth.forgotten, ["r"])
             verify(!made.candidate)
+            // Turned off now, it would keep the one that has to go.
+            verify(bluetooth.on)
+            made.grace.interval = 1
+            bluetooth.gone()
+            tryVerify(() => !bluetooth.on)
+        }
+        function test_aFingerNeedNotWait() {
+            const made = asking()
+            made.point()
+            verify(!made.asking && !made.touched)
+            made.grace.interval = 1
+            bluetooth.gone()
+            tryVerify(() => !made.locked)
+            made.point()
+            verify(made.touched)
         }
         function test_bluetoothThatWasOnStaysOn() {
             bluetooth.on = true

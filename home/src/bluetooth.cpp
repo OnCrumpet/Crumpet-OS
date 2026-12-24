@@ -75,7 +75,7 @@ public:
     }
     void authorizeService(DevicePtr device, const QString &, const BluezQt::Request<> &request) override
     {
-        chosen(device) || (device->isPaired() && device->isTrusted()) ? request.accept() : request.reject();
+        chosen(device) || (device->isPaired() && (device->isTrusted() || m_of->m_proving == device->ubi())) ? request.accept() : request.reject();
     }
     void cancel() override { ask({}, {}, {}, {}); }
 
@@ -215,6 +215,7 @@ void Bluetooth::connectTo(const QString &id, bool trusted)
         return;
     m_busy = id;
     m_trust = trusted;
+    m_proving = trusted ? QString() : id;
     m_patience.start();
     settle();
     Q_EMIT changed();
@@ -247,6 +248,7 @@ void Bluetooth::trust(const QString &id)
 {
     if (const auto device = find(id))
         device->setTrusted(true);
+    m_proving.clear();
 }
 
 void Bluetooth::connectNow(const DevicePtr &device)
@@ -300,6 +302,8 @@ void Bluetooth::forget(const QString &id)
 {
     if (id == m_busy)
         giveUp();
+    if (id == m_proving)
+        m_proving.clear();
     if (const auto device = find(id))
         device->adapter()->removeDevice(device);
 }

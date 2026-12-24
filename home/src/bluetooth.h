@@ -24,8 +24,8 @@ public:
     Q_INVOKABLE void turn(bool on);
     /// Only while someone looks at the list: it slows down what is connected.
     Q_INVOKABLE void look(bool looking);
-    /// Pairs first where that is needed. One that nobody chose is not trusted yet: it does not come
-    /// back by itself, until `trust`.
+    /// Pairs first where that is needed. One that nobody chose is not trusted yet, until `trust`.
+    /// That alone stops nobody: small remotes come back by themselves all the same, until `forget`.
     Q_INVOKABLE void connectTo(const QString &id, bool trusted = true);
     Q_INVOKABLE void trust(const QString &id);
     Q_INVOKABLE void disconnectFrom(const QString &id);
@@ -52,6 +52,8 @@ private:
     BluezQt::Manager m_manager;
     Agent *m_agent;
     bool m_able = false, m_on = false, m_looking = false, m_pairing = false, m_trust = true;
+    /// Connected, not trusted yet, and it may come back if it falls asleep meanwhile.
+    QString m_proving;
     QVariantList m_devices;
     QString m_busy;
     QTimer m_soon, m_patience;
