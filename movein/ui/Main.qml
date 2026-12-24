@@ -60,7 +60,7 @@ Window {
         if (showsCode && door.link && !square.fits) list.push({ label: qsTr("Scan with a phone"), sign: "zoom", kind: "go", run: () => window.turn("square") })
         if (state === "waiting") {
             list.push(limits)
-            if (others.backup) list.push({ label: qsTr("The old device had Crumpet OS too"), about: qsTr("Then a backup of it brings everything, settings too."), sign: "restart", run: () => others.openBackup() })
+            if (others.backup) list.push({ label: qsTr("The old device had Crumpet OS too"), about: qsTr("Then a backup of it can bring files and contacts, too."), sign: "restart", run: () => others.openBackup() })
             list.push({ label: qsTr("Close"), sign: "close", run: () => Qt.quit() })
             return list
         }

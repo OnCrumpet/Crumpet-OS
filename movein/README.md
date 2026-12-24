@@ -16,7 +16,7 @@ install there, no account, no cable and no server in between: the two talk over 
 | iPhone, iPad | Photos and videos picked in Photos, and files. [Folders from iOS 18.4 on](https://caniuse.com/input-file-directory) |
 | Contacts of any of them | The address book saves them as a `.vcf` file. On an edition with an address book they appear there one by one; on the others the file goes to Documents |
 | Bookmarks | As the HTML file that every browser can save. It goes to Documents: Crumpet Browser cannot read it yet |
-| Another device with Crumpet OS | Its backup, once there is an app for that. The line for it shows only then |
+| Another device with Crumpet OS | The same ways. Once there is an app for backups, a line leads to it, for files and contacts |
 
 ## What cannot, and why
 
