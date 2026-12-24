@@ -15,6 +15,24 @@ Window {
     height: 780
     Size { wide: Math.min(window.screen.width, window.screen.height) }
 
+    // KWin 6.8 sometimes leaves this window as high as before the strip came, and the lowest row of icons
+    // is cut off. Asked once more it does it right. Not for ever, should that be of no use.
+    readonly property bool cut: height > screen.height - bar.height - strip.height + 1
+    onCutChanged: if (!cut) again.tries = 0
+    Timer {
+        id: again
+        property int tries: 0
+        interval: 1000
+        repeat: true
+        running: window.cut && tries < 5
+        onTriggered: {
+            ++tries
+            console.warn("The home screen is", window.height, "high, of", window.screen.height, "with", bar.height, "and", strip.height, "taken")
+            window.visibility = Window.Windowed
+            Qt.callLater(() => window.visibility = Window.Maximized)
+        }
+    }
+
     // Everything the parts have to know of each other.
     property var news: []              // notifications, newest first
     property bool quiet: false         // they are kept, but do not pop up

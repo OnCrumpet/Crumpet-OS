@@ -77,7 +77,7 @@ int main(int argc, char **argv)
     }
     Apps apps;
     QObject::connect(&place, &Setup::localeSaved, &apps, &Apps::readAgain, Qt::QueuedConnection);
-    Windows windows(&apps);
+    Windows windows(&apps, 700);
     Keys keys;
     Sound sound;
     Network network;
