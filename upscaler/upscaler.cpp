@@ -78,7 +78,7 @@ private:
     void watch(EffectWindow *w);
     void changed(EffectWindow *w);
     void leave();
-    bool wanted(EffectWindow *w) const;
+    const char *unwanted(EffectWindow *w) const;
     bool load(const std::string &filter, const QSize &screen);
     void unload();
     bool run(EffectWindow *w, double scale);
@@ -96,6 +96,7 @@ private:
 
     std::string m_filter, m_last;
     bool m_broken = false, m_tooSlow = false;
+    QString m_why; // Why the window in front is left alone, for state().
     QSize m_size;
     bool m_dirty = true, m_inside = false;
     QList<Step> m_steps;
@@ -175,6 +176,8 @@ QString Upscaler::state() const
         {QStringLiteral("pictureEvery"), m_pace.gap()},
         {QStringLiteral("tooSlow"), m_tooSlow},
         {QStringLiteral("broken"), m_broken},
+        {QStringLiteral("changesInASecond"), m_pace.count()},
+        {QStringLiteral("leftAloneBecause"), m_why},
     }).toJson(QJsonDocument::Compact));
 }
 
@@ -204,29 +207,43 @@ static void each(SurfaceInterface *s, const std::function<void(SurfaceInterface 
     }
 }
 
-bool Upscaler::wanted(EffectWindow *w) const
+// Why this window is to be left alone, or nothing.
+const char *Upscaler::unwanted(EffectWindow *w) const
 {
-    if (!w->isFullScreen() || !w->surface() || w->isDeleted() || w != effects->activeWindow() || m_broken) {
-        return false;
+    if (m_broken) {
+        return "the filters do not work";
+    }
+    if (!w->surface() || w->isDeleted() || w != effects->activeWindow()) {
+        return "it is not the window in use";
+    }
+    if (!w->isFullScreen()) {
+        return "it does not fill the screen";
     }
     if (!w->screen() || w->screen()->pixelSize().width() < m_smallest) {
-        return false;
+        return "the screen is too small";
     }
     const auto names = w->windowClass().split(QLatin1Char(' '));
     if (std::ranges::none_of(names, [this](const QString &n) { return m_apps.contains(n, Qt::CaseInsensitive); })) {
-        return false;
+        return "the app is not on the list";
     }
-    bool ok = true;
-    each(w->surface(), [&ok](SurfaceInterface *s) {
-        // HDR video is left as it is: the networks have only learned ordinary pictures.
-        ok = ok && s->contentType() != ContentType::Game && !(s->colorDescription() && highRange(s->colorDescription()));
+    const char *why = nullptr;
+    each(w->surface(), [&why](SurfaceInterface *s) {
+        if (s->contentType() == ContentType::Game) {
+            why = "it is a game";
+        } else if (s->colorDescription() && highRange(s->colorDescription())) {
+            why = "it is HDR"; // The networks have only learned ordinary pictures.
+        }
     });
-    return ok;
+    return why;
 }
 
 void Upscaler::changed(EffectWindow *w)
 {
-    if (!wanted(w)) {
+    const char *why = unwanted(w);
+    if (w == effects->activeWindow()) {
+        m_why = why ? QStringLiteral("%1: %2").arg(w->windowClass(), QLatin1String(why)) : QString();
+    }
+    if (why) {
         if (w == m_watched) {
             leave();
         }

@@ -39,6 +39,7 @@ public:
         }
     }
     bool playing() const { return m_playing; }
+    int count() const { return int(m_times.size()); }
     // From one picture to the next.
     double gap() const { return m_times.size() < 8 ? 1000. / 24 : double(m_times.back() - m_times.front()) / (m_times.size() - 1); }
     void forget() { *this = Pace(); }
