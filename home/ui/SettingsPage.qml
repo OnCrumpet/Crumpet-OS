@@ -7,7 +7,9 @@ FocusScope {
     signal type(var what)
     signal takeBack(string topic)     // what was asked about this has settled itself
     signal tell(string title, string text)
-    signal wantsPin(var then)
+    signal wantsPin(var then)          // a new one is chosen, then `then` is run, if there is one
+    signal changesPin()
+    signal endsPin()
     property bool typing: false
     readonly property string spokenTitle: qsTr("Settings")
     property string section: "network"
@@ -60,7 +62,7 @@ FocusScope {
     function opened() {
         if (section === "network") network.look()
         if (section === "picture") device.readPicture()
-        if (section === "system") device.readSystem()
+        if (section === "system") { device.readSystem(); if (systemPin.can) systemPin.look() }
         if (section === "tv") tv.ask()
     }
 
@@ -262,6 +264,10 @@ FocusScope {
             { label: qsTr("Install them"), kind: "choice", value: device.automatic === "install", about: qsTr("They start with the next restart. Not on a metered network, on a battery, or while something plays."), run: () => device.automatic = "install" },
             { label: qsTr("Only look for them"), kind: "choice", value: device.automatic === "look", about: qsTr("You decide here when to install one."), run: () => device.automatic = "look" },
             { label: qsTr("Neither"), kind: "choice", value: device.automatic === "off", about: qsTr("This device then gets no fixes unless you look for them."), run: () => device.automatic = "off" }] }) })
+        if (systemPin.can) lines.push({ kind: "switch", label: qsTr("Ask for a PIN before the system is changed"), sign: "lock", value: systemPin.on,
+            about: systemPin.on ? qsTr("Also before everything is erased.") : qsTr("Without one, whoever has the remote can change or erase the system, and so can a program."),
+            run: () => systemPin.on ? endsPin() : wantsPin(null) })
+        if (systemPin.can && systemPin.on) lines.push({ label: qsTr("Change the PIN of the system"), sign: "keyboard", run: () => changesPin() })
         const still = device.update === "busy" || device.update === "installing"
         const older = family.children.length ? " " + qsTr("An older version may not know children's profiles. Nothing would then hold the children back.") : ""
         if (device.previous && !still)

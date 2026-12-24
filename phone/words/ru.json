@@ -22,13 +22,10 @@
  "Larger": "Больше",
  "Very large": "Очень большой",
  "Without one, whoever has this phone can open it with a swipe.": "Без него любой, у кого в руках этот телефон, откроет его смахиванием.",
- "Your PIN, to turn it off": "Ваш PIN-код, чтобы отключить его",
  "Change the PIN": "Сменить PIN-код",
- "Your PIN as it is now": "Ваш нынешний PIN-код",
  "Choose a PIN": "Придумайте PIN-код",
  "At least 4 digits. If you forget it, only erasing the phone helps.": "Не меньше 4 цифр. Если вы его забудете, поможет только стирание телефона.",
  "The same PIN again": "Тот же PIN-код ещё раз",
- "Those were not the same.": "PIN-коды не совпали.",
  "Go back to Plasma Mobile": "Вернуться в Plasma Mobile",
  "KDE's interface for phones. You can return from there.": "Интерфейс KDE для телефонов. Оттуда можно вернуться сюда.",
  "Go back to Plasma Mobile?": "Вернуться в Plasma Mobile?",
@@ -64,5 +61,8 @@
  "Power button": "Кнопка питания",
  "Power button, held": "Кнопка питания, удержание",
  "The switch to Plasma Mobile is not installed.": "Программа для перехода в Plasma Mobile не установлена.",
- "That did not work.": "Не получилось."
+ "That did not work.": "Не получилось.",
+ "At least 4 digits, and not those of the lock screen. If you forget it, the phone may have to be erased.": "Не меньше 4 цифр, и не те, что для экрана блокировки. Если вы его забудете, телефон, возможно, придётся стереть.",
+ "Also before everything is erased. This is not the PIN of the lock screen.": "И перед тем, как всё стереть. Это не PIN-код экрана блокировки.",
+ "Without one, whoever has this phone open can change or erase the system, and so can a program.": "Без него любой, у кого в руках этот открытый телефон, может изменить или стереть систему, и любая программа тоже."
 }

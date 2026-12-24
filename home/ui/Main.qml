@@ -111,7 +111,9 @@ Window {
         onTell: (title, text) => notes.say({ icon: "dialog-warning", title: title, text: text })
         // To Crumpet Help, if that led here and is still open.
         onBack: { const from = window.cameFrom; window.showHome(); if (windows.open.some(app => app.window === from)) windows.goTo(from) }
-        onWantsPin: then => window.newPin("", "", then)
+        onWantsPin: then => pinTalk.first(then)
+        onChangesPin: pinTalk.change()
+        onEndsPin: pinTalk.takeAway()
         onAsk: what => { sheet.from = settings; sheet.ask(what) }
         onType: what => { keyboard.from = settings; keyboard.ask(what) }
         onTakeBack: topic => {
@@ -276,18 +278,7 @@ Window {
         }) })
     }
     function lock() { family.ask({ do: "lock" }) }
-    /// The system's first PIN, typed twice.
-    function newPin(first, trouble, then) {
-        if (pinPage.open && !asking) pinPage.leave()
-        asking = true
-        const over = () => { asking = false; pinPage.done() }
-        pinPage.ask({ title: first ? qsTr("The same PIN again") : qsTr("Choose a PIN"), text: first ? "" : qsTr("At least 4 digits that the children do not know."), trouble: trouble, leaves: () => asking = false,
-            does: pin => {
-                if (!first) newPin(pin, "", then)
-                else if (pin !== first) newPin("", qsTr("Those two were not the same."), then)
-                else family.choosePin(pin, why => { if (!asking) return; if (why) newPin("", why, then); else { over(); then() } })
-            } })
-    }
+    SystemPin { id: pinTalk; page: pinPage; onBusyChanged: window.asking = busy; onFailed: why => window.say(why) }
     function giveTime() {
         const child = family.child
         if (!child) return
@@ -316,6 +307,7 @@ Window {
         sheet.from = home
         sheet.ask({ title: news.title, text: news.text, choices: [
             { label: qsTr("All right"), sign: "check", run: () => device.seenNews(news.id) },
+            ...(news.kind === "pin_off" && systemPin.can ? [{ label: qsTr("Choose a new PIN"), sign: "lock", run: () => pinTalk.first() }] : []),
             ...(free && news.kind === "held_back" && device.knowsWhich ? [{ label: added.length > 1 ? qsTr("Remove them and update") : qsTr("Remove it and update"), sign: "update",
                 about: added.join(", "), run: () => { device.updateWithout(added); window.showSettings("system") } }] : []),
             ...(free && news.kind === "held_back" ? [{ label: qsTr("Go back to the tested system"), sign: "restart",
