@@ -7,6 +7,7 @@
 #include "bluetooth.h"
 #include "clicks.h"
 #include "device.h"
+#include "door.h"
 #include "family.h"
 #include "keys.h"
 #include "network.h"
@@ -97,6 +98,7 @@ int main(int argc, char **argv)
     QObject::connect(&place, &Setup::changed, &aloud, speak);
     speak();
     Family family;
+    Door door([&family] { return family.who() == "grown"_L1; });
     // Held here and not in the interface, which people may have changed.
     const auto hold = [&] {
         const QVariantMap child = family.child().toMap();
@@ -147,6 +149,7 @@ int main(int argc, char **argv)
         context->setContextProperty(u"batteries"_s, &batteries);
         context->setContextProperty(u"clicks"_s, &clicks);
         context->setContextProperty(u"aloud"_s, &aloud);
+        context->setContextProperty(u"door"_s, &door);
         engine->load(QUrl::fromLocalFile(files + u"/Main.qml"_s));
         return engine;
     };
@@ -163,5 +166,6 @@ int main(int argc, char **argv)
     auto *home = qobject_cast<QWindow *>(engine->rootObjects().constFirst());
     windows.setHome(home);
     keys.watch(home);
+    door.open();
     return app.exec();
 }

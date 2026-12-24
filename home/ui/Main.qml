@@ -108,7 +108,8 @@ Window {
         visible: shown && window.stage === "grown"
         typing: keyboard.visible
         onTell: (title, text) => notes.say({ icon: "dialog-warning", title: title, text: text })
-        onBack: window.showHome()
+        // To Crumpet Help, if that led here and is still open.
+        onBack: { const from = window.cameFrom; window.showHome(); if (windows.open.some(app => app.window === from)) windows.goTo(from) }
         onWantsPin: then => window.newPin("", "", then)
         onAsk: what => { sheet.from = settings; sheet.ask(what) }
         onType: what => { keyboard.from = settings; keyboard.ask(what) }
@@ -186,6 +187,7 @@ Window {
         screen: window.screen
         keysElsewhere: pinPage.open
         onOther: { windows.goHome(); window.other() }
+        onWantsHelp: window.goToApp("io.github.oncrumpet.help")
         onSettings: { windows.goHome(); window.closeAll(); window.showSettings("") }
     }
     PinPage { id: pinPage; screen: window.screen }
@@ -194,7 +196,31 @@ Window {
     Connections { target: apps; function onStartingChanged() { if (apps.starting.id) reader.tell([apps.starting.name]) } }
     Notes { id: notes; screen: window.screen; menuOpen: menu.open; onNoteChanged: if (note) reader.tell([note.title, note.text]) }
 
-    function showHome() { settings.shown = false; front.forceActiveFocus() }
+    property string cameFrom: ""       // the window that asked for a page of the settings
+    function goToApp(id) {
+        const open = windows.windowOf(id)
+        if (open) { windows.goTo(open); return }
+        // Where it says that the app is on its way.
+        windows.goHome()
+        apps.start(id)
+    }
+    // Crumpet Help (src/door.h) asks what there is, and to be led there.
+    Binding { target: door; property: "pages"; value: window.stage === "grown" ? settings.sections.map(section => section.name) : [] }
+    Binding { target: door; property: "now"; value: [...(network.kind === "none" ? ["offline"] : []), ...(sound.works && (sound.muted || sound.volume === 0) ? ["silent"] : [])] }
+    Connections {
+        target: door
+        function onAsked(what) {
+            const from = windows.front
+            pinPage.leave()
+            window.closeAll()
+            if (!settings.sections.some(section => section.name === what)) { window.goToApp(what); return }
+            windows.goHome()
+            window.showSettings(what)
+            window.cameFrom = from
+        }
+    }
+
+    function showHome() { cameFrom = ""; settings.shown = false; front.forceActiveFocus() }
 
     // Somebody else gets the remote. Between children it can need the PIN.
     function other() {
@@ -247,7 +273,7 @@ Window {
                 : [{ label: qsTr("All right"), run: lock }] })
     }
     function say(trouble) { if (trouble) notes.say({ icon: "dialog-warning", title: qsTr("That did not work"), text: trouble }) }
-    function showSettings(section) { if (stage !== "grown") return; settings.shown = true; settings.show(section) }
+    function showSettings(section) { if (stage !== "grown") return; cameFrom = ""; settings.shown = true; settings.show(section) }
     // Leaving it with Back is not "All right": it is still there then.
     function explain(news) {
         sheet.from = home

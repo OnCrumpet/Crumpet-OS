@@ -6,6 +6,7 @@ import org.kde.layershell as LayerShell
 Window {
     id: menu
     signal settings
+    signal wantsHelp
     signal other                       // somebody else wants to watch
     readonly property var child: family.child
     // Or KWin would bring the home screen up along with it.
@@ -70,6 +71,7 @@ Window {
         list.push({ kind: "head", label: qsTr("This device") })
         if (family.children.length) list.push({ label: child ? qsTr("Somebody else") : qsTr("Who is watching"), sign: "people", run: go(() => menu.other()) })
         if (!child) list.push({ label: qsTr("Settings"), sign: "settings", run: go(() => menu.settings()) })
+        if ([...apps.home, ...apps.others, ...apps.allowed].some(app => app.id === "io.github.oncrumpet.help")) list.push({ label: qsTr("Help"), sign: "question", run: go(() => menu.wantsHelp()) })
         list.push({ label: qsTr("Sleep"), sign: "sleep", run: go(() => device.sleep()) })
         const twice = (name, label, sign, does) => list.push({ label: sure === name ? qsTr("Press again: %1").arg(label) : label, sign: sign, danger: sure === name,
             run: () => { if (sure === name) does(); else sure = name } })

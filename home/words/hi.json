@@ -337,5 +337,6 @@
  "Later": "बाद में",
  "This can only be done by someone at the device.": "यह केवल डिवाइस के पास मौजूद कोई व्यक्ति कर सकता है।",
  "An older version may not know children's profiles. Nothing would then hold the children back.": "हो सकता है पुराना वर्शन बच्चों की प्रोफ़ाइल न जानता हो। तब बच्चों पर कोई रोक नहीं रहेगी।",
- "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "डिवाइस रीस्टार्ट नहीं हुआ, इसलिए शायद कुछ नहीं मिटा। इसे रीस्टार्ट करें और फिर कोशिश करें।"
+ "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "डिवाइस रीस्टार्ट नहीं हुआ, इसलिए शायद कुछ नहीं मिटा। इसे रीस्टार्ट करें और फिर कोशिश करें।",
+ "Help": "सहायता"
 }

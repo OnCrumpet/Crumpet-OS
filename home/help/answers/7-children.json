@@ -1,0 +1,46 @@
+{
+ "name": "Children", "sign": "people",
+ "answers": [
+  {
+   "id": "child", "ask": "Can a child have a home screen of their own?", "open": "children",
+   "do": [
+    "Open {Children} and choose {Add a child}. The first time you choose a PIN that the children do not know.",
+    "Choose the apps they may open, and how much time they have each day.",
+    "Press the two heads at the top of the home screen, and give the remote away."
+   ],
+   "then": "It does not look at what is shown inside an app. Websites are open too if you allow Crumpet Browser, unless you turn on the parental lock in its own settings.",
+   "rests": {
+    "home/ui/ChildrenSettings.qml": ["qsTr(\"Add a child\")", "It does not look at what is shown inside an app"],
+    "home/ui/TopBar.qml": ["what: \"who\", sign: \"people\""],
+    "home/ui/Child.qml": ["The parental lock in its own settings"]
+   }
+  },
+  {
+   "id": "more-time", "ask": "The time is over. Can there be more?", "child": true,
+   "do": [
+    "Press {More time} on the page that says that the time is over.",
+    "A grown-up enters the PIN and chooses how much."
+   ],
+   "then": "It is only for today. What was open is still there and goes on where it stopped.",
+   "rests": {
+    "home/ui/TimeUp.qml": ["qsTr(\"More time\")"],
+    "home/ui/Main.qml": ["A grown-up enters the PIN and says how much.", "visible: window.stage === \"over\""]
+   }
+  },
+  {
+   "id": "pin", "ask": "I forgot the PIN",
+   "say": "The PIN guards the system and the children's profiles. Nobody can look it up, and after some wrong ones you have to wait.",
+   "do": [
+    "Pull the plug while this device starts, three times in a row. The repair screen comes with the next start.",
+    "If {Forgot the PIN?} is there, choose it. After an hour the PIN is off, and your files stay.",
+    "If it is not there, there are children's profiles. Then only {Erase everything} ends the PIN, after the same hour. Copy your files somewhere else first."
+   ],
+   "then": "Leave this device plugged in for that hour. Anyone can cancel it on the screen, so that nobody does it behind your back.",
+   "rests": {
+    "repair/repair": ["$early || ! can_forget || item forgot \"Forgot the PIN?\"", "item erase \"Erase everything\"", "CRUMPET_FORGOT_WAIT:-3600"],
+    "mkosi.extra/usr/lib/crumpet-os/starts": ["[ \"$before\" -lt 3 ] || /usr/lib/crumpet-os/repair start"],
+    "mkosi.extra/usr/lib/crumpet-os/protect": ["wrong ones everybody waits"]
+   }
+  }
+ ]
+}

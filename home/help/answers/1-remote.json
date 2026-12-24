@@ -1,0 +1,83 @@
+{
+ "name": "Remote and buttons", "sign": "remote",
+ "answers": [
+  {
+   "id": "buttons", "ask": "What do the buttons do?", "child": true,
+   "do": [
+    "The arrows move, OK opens and Back leaves again.",
+    "Home always brings you to the home screen. The app you came from stays open.",
+    "Hold Home for a second for the quick menu, in any app. It has the volume, other open apps and the way to turn this device off.",
+    "Hold OK on an app on the home screen for more choices, such as closing or moving it."
+   ],
+   "then": "A game controller works the same way, with its middle button as Home. On a keyboard Home is the Windows key, and with the space bar it opens the quick menu.",
+   "rests": {
+    "home/src/keys.cpp": ["Qt::Key_HomePage", "QKeySequence(Qt::META)", "Qt::META | Qt::Key_Space"],
+    "home/src/pads.cpp": ["case BTN_MODE: pad->home = down"],
+    "home/ui/HomePage.qml": ["qsTr(\"Hold OK\")", "qsTr(\"quick menu, in any app\")"],
+    "home/ui/QuickMenu.qml": ["qsTr(\"Volume\")", "qsTr(\"Also open\")", "qsTr(\"Turn off\")"]
+   }
+  },
+  {
+   "id": "tv-remote", "ask": "The TV's own remote does nothing here", "open": "tv",
+   "say": "Many TVs can pass the keys of their remote on through the HDMI cable. It is often switched off at first.",
+   "do": [
+    "Look in the TV's own menu for HDMI-CEC. Makers call it Anynet+, Bravia Sync, Simplink or something else. Switch it on.",
+    "Open {TV and its remote} here. It says whether the TV answers.",
+    "If this device cannot talk to the TV, use a Bluetooth remote, a game controller or a phone instead."
+   ],
+   "then": "These remotes seldom have a Home button that works here. Hold Back instead. The blue button opens the quick menu.",
+   "deeper": ["Most PCs have no part for HDMI-CEC. A USB adapter from Pulse-Eight adds one and is started by itself."],
+   "rests": {
+    "home/src/cec.cpp": ["BlueKey ? Did::AskedMenu", "Did::HeldBack"],
+    "home/ui/SettingsPage.qml": ["if (!tv.able)", "The TV does not answer"],
+    "home/src/tv.cpp": ["!= \"2548\") // Pulse-Eight", "crumpet-cec-adapter@%1.service"]
+   }
+  },
+  {
+   "id": "lost-remote", "ask": "I cannot find my remote", "app": "io.github.oncrumpet.remote",
+   "say": "A phone can take its place. Nothing has to be installed on the phone. Setting it up once needs something that can press OK here: a keyboard, a mouse, a game controller or the TV's own remote.",
+   "do": [
+    "Connect the phone to the same Wi-Fi or network as this device.",
+    "Open {app:remote} on the home screen.",
+    "Point the phone's camera at the square and open the link.",
+    "The phone now has arrows, OK, Back and Home. It can also type and move a pointer."
+   ],
+   "then": "After that the phone works at any time. Bookmark the page on it, and you have a second remote.",
+   "deeper": ["The phone and this device talk directly over your own network, sealed, without any server. A code works once and for ten minutes at most."],
+   "rests": {
+    "remote/ui/Main.qml": ["Point the phone's camera at the square"],
+    "remote/src/server.cpp": ["m_renew.setInterval(10 * 60 * 1000)"],
+    "remote/src/phones.h": ["kept in the person's own folder. Each has a key of its"]
+   }
+  },
+  {
+   "id": "pair", "ask": "How do I connect a Bluetooth remote, controller or headphones?", "open": "bluetooth",
+   "do": [
+    "Make it ready to pair. Usually you hold a button until a light blinks. Its manual says which one.",
+    "Open {Bluetooth} here and switch it on.",
+    "Choose it under {Found nearby}.",
+    "If a code comes up, follow what the screen says."
+   ],
+   "then": "If it does not show up, move it closer and make it ready to pair again. A thing that is still connected to a phone often hides, so switch Bluetooth off on the phone.",
+   "rests": {
+    "home/ui/SettingsPage.qml": ["part(qsTr(\"Found nearby\")", "often a button that is held until a light blinks"]
+   }
+  },
+  {
+   "id": "typing", "ask": "How can I type more easily?", "app": "io.github.oncrumpet.remote",
+   "do": [
+    "Use a phone as the keyboard: open {app:remote} and scan the square with the phone.",
+    "Or plug in a keyboard, or connect one over Bluetooth.",
+    "On the keyboard on the screen, hold OK on a letter for others like it, such as é or ñ."
+   ],
+   "then": "If a real keyboard types other letters than those on its keys, choose the right one in {Settings}, {Language and country}, {Keyboard}.",
+   "rests": {
+    "home/ui/Keyboard.qml": ["Hold OK on a letter for others like it."],
+    "home/ui/letters.mjs": ["comes from holding a letter"],
+    "home/ui/SettingsPage.qml": ["qsTr(\"Language and country\")", "qsTr(\"Keyboard\")"],
+    "home/ui/QuickMenu.qml": ["qsTr(\"Settings\")"],
+    "remote/page/index.html": ["Choose a text field on the TV, then type here"]
+   }
+  }
+ ]
+}
