@@ -1,0 +1,73 @@
+// The time, and the ways to what is not an app.
+import QtQuick
+
+FocusScope {
+    id: bar
+    signal wanted(string what)
+    height: 72 * Look.u
+
+    Row {
+        x: Look.side
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 22 * Look.u
+        Words { id: clock; text: device.time; font { pixelSize: 44 * Look.u; weight: Font.DemiBold; features: { "tnum": 1 } } }
+        Words { text: device.date; color: Look.dim; anchors.baseline: clock.baseline; font.pixelSize: 26 * Look.u }
+    }
+
+    readonly property var buttons: [
+        ...(device.update === "restart" ? [{ what: "update", sign: "update", label: qsTr("Update ready") }]
+          : device.update === "installing" ? [{ what: "update", sign: "update", label: device.updateDone + "%" }] : []),
+        { what: "network", label: "", say: qsTr("Network"),
+          sign: network.kind === "cable" ? "cable" : network.kind === "none" ? "offline" : network.strength > 66 ? "wifi-3" : network.strength > 33 ? "wifi-2" : "wifi-1" },
+        { what: "sound", sign: sound.muted || !sound.works ? "silent" : "sound", label: "", say: qsTr("Sound") },
+        { what: "settings", sign: "settings", label: "", say: qsTr("Settings") },
+        { what: "power", sign: "power", label: "", say: qsTr("Power") }
+    ]
+    property string at: "settings"
+    ListView {
+        id: view
+        focus: true
+        anchors { right: parent.right; rightMargin: Look.side; verticalCenter: parent.verticalCenter }
+        width: contentWidth
+        height: 72 * Look.u
+        orientation: ListView.Horizontal
+        interactive: false
+        keyNavigationEnabled: true
+        spacing: 14 * Look.u
+        model: bar.buttons
+        onModelChanged: currentIndex = Math.max(0, bar.buttons.findIndex(b => b.what === bar.at))
+        Component.onCompleted: currentIndex = Math.max(0, bar.buttons.findIndex(b => b.what === bar.at))
+        delegate: Rectangle {
+            id: button
+            required property var modelData
+            required property int index
+            readonly property bool chosen: ListView.isCurrentItem && bar.activeFocus
+            focus: ListView.isCurrentItem
+            height: 72 * Look.u
+            width: inside.width + 40 * Look.u
+            radius: height / 2
+            color: chosen ? Look.text : modelData.label ? Look.deepAccent : "#14ffffff"
+            Behavior on color { ColorAnimation { duration: Look.quick } }
+            Accessible.role: Accessible.Button
+            Accessible.name: modelData.label || modelData.say
+            onChosenChanged: if (chosen) bar.at = modelData.what
+            Press { id: press; onPressed: bar.wanted(button.modelData.what) }
+            Keys.onPressed: event => press.keyDown(event)
+            TapHandler { onTapped: bar.wanted(button.modelData.what) }
+            Row {
+                id: inside
+                anchors.centerIn: parent
+                spacing: 12 * Look.u
+                Sign { name: button.modelData.sign; colour: button.chosen ? Look.onLight : Look.text; anchors.verticalCenter: parent.verticalCenter }
+                Words {
+                    // What a sign means is said once the remote is on it.
+                    visible: text !== ""
+                    text: button.modelData.label || (button.chosen ? button.modelData.say : "")
+                    color: button.chosen ? Look.onLight : Look.text
+                    font { pixelSize: 24 * Look.u; weight: Font.DemiBold }
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+        }
+    }
+}

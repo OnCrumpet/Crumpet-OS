@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: arm-try
+  group: arm-try-2
   cancel-in-progress: true
 jobs:
   phone:

@@ -1,0 +1,14 @@
+#!/bin/bash
+# crumpet-home-switch crumpet|bigscreen
+# Chooses the TV's home screen, and starts it at once: open apps are closed. With --only-set
+# before the name, it takes effect at the next sign-in.
+now=true
+[ "$1" != --only-set ] || { now=false; shift; }
+[[ ${1:-} =~ ^(crumpet|bigscreen)$ ]] || { sed -n '2,4s/^# //p' "$0" >&2; exit 2; }
+folder=${XDG_CONFIG_HOME:-$HOME/.config}/crumpet-home
+mkdir -p "$folder" && echo "$1" > "$folder/chosen.new" && mv "$folder/chosen.new" "$folder/chosen" || exit 1
+$now || exit 0
+# The device signs in again by itself, to what was chosen. Ours ends when its script does;
+# Plasma is asked to sign out.
+pkill -u "$UID" -f '^/bin/bash /usr/lib/crumpet-home/start' ||
+  exec busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown logout

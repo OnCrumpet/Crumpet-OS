@@ -1,0 +1,209 @@
+#include "windows.h"
+#include "apps.h"
+#include "pictures.h"
+#include <KWayland/Client/connection_thread.h>
+#include <KWayland/Client/plasmawindowmanagement.h>
+#include <KWayland/Client/registry.h>
+#include <QCoreApplication>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
+#include <QDBusUnixFileDescriptor>
+#include <QThreadPool>
+#include <QWindow>
+#include <fcntl.h>
+#include <unistd.h>
+
+using namespace Qt::StringLiterals;
+using namespace KWayland::Client;
+
+Windows::Windows(Apps *apps, QObject *parent)
+    : QObject(parent)
+    , m_apps(apps)
+{
+    connect(apps, &Apps::changed, this, &Windows::update);
+    auto *connection = ConnectionThread::fromApplication(this);
+    if (!connection)
+        return;
+    auto *registry = new Registry(this);
+    registry->create(connection);
+    // KWin gives this only to programs whose entry asks for it: io.github.oncrumpet.home.desktop.
+    connect(registry, &Registry::plasmaWindowManagementAnnounced, this, [this, registry](quint32 name, quint32 version) {
+        m_manager = registry->createPlasmaWindowManagement(name, version, this);
+        connect(m_manager, &PlasmaWindowManagement::windowCreated, this, &Windows::added);
+        connect(m_manager, &PlasmaWindowManagement::activeWindowChanged, this, &Windows::activated);
+        Q_EMIT changed();
+    });
+    registry->setup();
+    connection->roundtrip();
+}
+
+bool Windows::atHome() const
+{
+    return m_front.isEmpty();
+}
+
+Windows::Open *Windows::find(const QString &id)
+{
+    for (Open &open : m_all)
+        if (open.id == id)
+            return &open;
+    return nullptr;
+}
+
+void Windows::added(PlasmaWindow *window)
+{
+    if (window->pid() == quint32(QCoreApplication::applicationPid())) {
+        m_home = window;
+        return;
+    }
+    const QString id = QString::fromLatin1(window->uuid());
+    const auto meet = [this, window, id] {
+        Open *open = find(id);
+        if (!open || window->skipTaskbar())
+            return;
+        open->app = m_apps->entryFor(window->appId());
+        // Not only its own: some windows have a name that no app is known by.
+        m_apps->arrived();
+        update();
+    };
+    m_all.prepend({window, id, {}, 0});
+    connect(window, &PlasmaWindow::appIdChanged, this, meet);
+    connect(window, &PlasmaWindow::titleChanged, this, &Windows::update);
+    connect(window, &PlasmaWindow::skipTaskbarChanged, this, &Windows::update);
+    connect(window, &PlasmaWindow::unmapped, this, [this, id] { removed(id); });
+    connect(window, &QObject::destroyed, this, [this, id] { removed(id); });
+    meet();
+    activated();
+}
+
+void Windows::removed(const QString &id)
+{
+    const auto gone = m_all.removeIf([&](const Open &open) { return open.id == id; });
+    if (!gone)
+        return;
+    Pictures::forget(id);
+    // KWin would show whatever app was under it. Closing an app leads home.
+    if (m_front == id)
+        goHome();
+    update();
+}
+
+void Windows::activated()
+{
+    const auto *active = m_manager->activeWindow();
+    if (!active) // Between two windows, or this program's own menu.
+        return;
+    QString front;
+    if (active != m_home) {
+        front = QString::fromLatin1(active->uuid());
+        const Open *open = find(front);
+        if (!open || active->skipTaskbar())
+            return;
+        // The one last used goes first.
+        m_all.move(open - m_all.constData(), 0);
+        m_apps->arrived();
+    }
+    if (front == m_front)
+        return;
+    m_front = front;
+    update();
+    if (front.isEmpty())
+        Q_EMIT cameHome();
+}
+
+void Windows::update()
+{
+    m_open.clear();
+    for (const Open &open : std::as_const(m_all)) {
+        if (!open.window || open.window->skipTaskbar())
+            continue;
+        QVariantMap about = m_apps->about(open.app);
+        if (about.isEmpty())
+            about = {{u"id"_s, QString()}, {u"name"_s, open.window->title()}, {u"icon"_s, open.window->appId()}, {u"colour"_s, u"#2b3242"_s}};
+        about[u"window"_s] = open.id;
+        about[u"title"_s] = open.window->title();
+        about[u"picture"_s] = open.picture ? u"image://window/%1/%2"_s.arg(open.id).arg(open.picture) : QString();
+        m_open << about;
+    }
+    Q_EMIT changed();
+}
+
+QString Windows::windowOf(const QString &app) const
+{
+    for (const Open &open : m_all)
+        if (!app.isEmpty() && open.app == app && open.window && !open.window->skipTaskbar())
+            return open.id;
+    return {};
+}
+
+void Windows::goHome()
+{
+    if (!m_front.isEmpty() && find(m_front))
+        takePicture(m_front);
+    if (m_home)
+        m_home->requestActivate();
+    else if (m_homeWindow)
+        m_homeWindow->requestActivate();
+}
+
+void Windows::goTo(const QString &id)
+{
+    if (Open *open = find(id); open && open->window)
+        open->window->requestActivate();
+}
+
+void Windows::close(const QString &id)
+{
+    if (Open *open = find(id); open && open->window)
+        open->window->requestClose();
+}
+
+/// Asks KWin for a picture of the window, kept in memory only and thrown away with the window.
+void Windows::takePicture(const QString &id)
+{
+    int ends[2];
+    if (pipe2(ends, O_CLOEXEC) != 0)
+        return;
+    auto ask = QDBusMessage::createMethodCall(u"org.kde.KWin"_s, u"/org/kde/KWin/ScreenShot2"_s, u"org.kde.KWin.ScreenShot2"_s, u"CaptureWindow"_s);
+    ask << id << QVariantMap() << QVariant::fromValue(QDBusUnixFileDescriptor(ends[1]));
+    ::close(ends[1]);
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(ask), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher, id, from = ends[0]] {
+        watcher->deleteLater();
+        const QDBusPendingReply<QVariantMap> reply = *watcher;
+        if (reply.isError()) {
+            qWarning() << "No picture of the window:" << reply.error().message();
+            ::close(from);
+            return;
+        }
+        const QVariantMap how = reply.value();
+        const int width = how[u"width"_s].toInt(), height = how[u"height"_s].toInt(), stride = how[u"stride"_s].toInt();
+        const auto format = QImage::Format(how[u"format"_s].toInt());
+        QThreadPool::globalInstance()->start([this, from, id, width, height, stride, format] {
+            // An 8K screen is the largest there is a use for.
+            const qint64 size = qint64(stride) * height;
+            QByteArray data;
+            if (width > 0 && height > 0 && size > 0 && size <= 7680ll * 4320 * 8) {
+                data.resize(size);
+                qint64 got = 0, now = 0;
+                while (got < size && (now = ::read(from, data.data() + got, size - got)) > 0)
+                    got += now;
+                if (got < size)
+                    data.clear();
+            }
+            ::close(from);
+            if (data.isEmpty() || format <= QImage::Format_Invalid || format >= QImage::NImageFormats)
+                return;
+            const QImage small = Pictures::card(QImage(reinterpret_cast<const uchar *>(data.constData()), width, height, stride, format));
+            QMetaObject::invokeMethod(this, [this, id, small] {
+                if (Open *open = find(id)) {
+                    Pictures::keep(id, small);
+                    open->picture++;
+                    update();
+                }
+            });
+        });
+    });
+}

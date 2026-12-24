@@ -1,5 +1,7 @@
 #!/bin/bash
 # The steps of workflows/release.yml that are more than one line. "ready" needs gh, signed in.
+# release.sh tests          checks that release.yml names every test of updates, which every pull
+#                           request runs too
 # release.sh ready          says which version comes next, or why there cannot be a release
 # release.sh sign FOLDER    lists and signs what is in FOLDER with $UPDATE_SIGNING_KEY, and
 #                           checks it the way a device does
@@ -8,16 +10,19 @@ cd "$(dirname "$(readlink -f "$0")")/.."
 fail() { echo "::error::$*"; exit 1; }
 
 case ${1:-} in
+  tests)
+    # The tests are shared out by hand, so that they can run side by side. One that a release
+    # does not run is named there as well, so that none is left out by mistake.
+    for test in $(sed -n 's/^t_\([a-z]*\)().*/\1/p' tools/test-updates.sh); do
+      grep -qE "^ *(tests: \[|# Not run here: ).*\b$test\b" .github/workflows/release.yml ||
+        fail "The test \"$test\" of tools/test-updates.sh is not in release.yml."
+    done ;;
   ready)
     [ "${HAVE_KEY:-}" = true ] ||
       fail "There is no secret UPDATE_SIGNING_KEY in the environment \"release\". See docs/UPDATES.md."
     ls keys/*.pgp > /dev/null 2>&1 ||
       fail "keys/ holds no public key, so devices could not take any later update. See docs/UPDATES.md."
-    # The tests are shared out by hand, so that they can run side by side.
-    for test in $(sed -n 's/^t_\([a-z]*\)().*/\1/p' tools/test-updates.sh); do
-      grep -qE "^ *tests: \[.*\b$test\b" .github/workflows/release.yml ||
-        fail "The test \"$test\" of tools/test-updates.sh is not in release.yml."
-    done
+    "$PWD/ci/release.sh" tests
     day=$(sed -n 's/^Snapshot=//p' mkosi.conf)
     version=${day//\//}.$GITHUB_RUN_NUMBER
     # A device never takes a number twice, nor a lower one. Drafts count too. A run that is

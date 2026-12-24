@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs inside a started image, put there by check.py from outside. Reports on the
 # port check.py added: "CHECK ok|FAIL what" for each check, "CHECK shot NAME" when there is something
-# to take a picture of, and "CHECK end" last.
+# to take a picture of, and "CHECK end" last. It runs twice, with a restart between.
 edition=$1 version=$2 slower=$3
 exec > /dev/virtio-ports/crumpet.check 2>&1
 check() { local what=$1; shift; if "$@" > /tmp/check.out 2>&1; then echo "CHECK ok $what"; else echo "CHECK FAIL $what"; cat /tmp/check.out; fi; }
@@ -20,10 +20,48 @@ has_window() { bus call org.kde.KWin /WindowsRunner org.kde.krunner1 Match s "$1
 no_network_early() { journalctl -b --no-pager -o cat -t systemd-networkd | tee /dev/stderr | { ! grep -q .; }; }
 # A screen for X11 programs, Xwayland, is something else and keeps no such log.
 no_x11() { [ ! -e /var/log/Xorg.0.log ]; }
+# As the person at the screen would, so without a password.
+person() { as_user --pipe --wait "$@"; }
+# What the device was told before the restart, or a moment ago.
+told=/var/lib/crumpet-check-told
+set_all() {
+  local bad=0
+  person timedatectl set-timezone America/Toronto || bad=1
+  person localectl set-locale LANG=fr_CA.UTF-8 || bad=1
+  person localectl set-x11-keymap ca || bad=1
+  person hostnamectl set-hostname living-room || bad=1
+  person nmcli connection add type wifi con-name checked ifname '*' ssid checked wifi-sec.key-mgmt wpa-psk wifi-sec.psk not-a-secret || bad=1
+  return $bad
+}
+has_zone() { is "$(date -d @0 +%z)" -0500 && is "$(timedatectl show -P Timezone)" America/Toronto; }
+# Known to systemd, and to what it starts from now on: that is how the desktop gets it.
+has_language() { localectl | tee /dev/stderr | grep -q LANG=fr_CA.UTF-8 && is "$(systemd-run --quiet --pipe --wait locale decimal_point 2>&1)" ,; }
+has_keyboard() { localectl | tee /dev/stderr | grep -q 'X11 Layout: ca$'; }
+has_name() { is "$(cat /proc/sys/kernel/hostname)" living-room; }
+has_network() { is "$(nmcli -s -g 802-11-wireless-security.psk connection show checked)" not-a-secret; }
+check_settings() {
+  check "the time zone $1" has_zone
+  check "the language $1" has_language
+  check "the keyboard $1" has_keyboard
+  check "the device's name $1" has_name
+  check "the Wi-Fi password $1" has_network
+}
+speaks_french() { tr '\0' '\n' < "/proc/$(pgrep -u crumpet -x plasmashell | head -1)/environ" | grep ^LANG= | tee /dev/stderr | grep -qx LANG=fr_CA.UTF-8; }
 # Market asks for an update by itself, and that fails as long as no release is out.
 no_failures() { systemctl --failed --no-legend --plain | grep -v '^crumpet-os-check\.service ' | tee /dev/stderr | { ! grep -q .; }; }
 
 timeout $((300 * slower)) systemctl is-system-running --wait
+if [ -e $told ]; then
+  check_settings "is still there after a restart"
+  check "someone is signed in after a restart" wait_for 120 session
+  check "the shell is running after a restart" wait_for 120 shell_up
+  check "the shell uses the language" speaks_french
+  sleep $((20 * slower))
+  echo "CHECK shot after-restart"; sleep 8
+  check "nothing failed to start after a restart" no_failures
+  echo "CHECK end"
+  exit
+fi
 check "is the $edition edition" is "$(cat /usr/lib/crumpet-os/edition)" "$edition"
 check "is version $version" is "$(. /usr/lib/os-release; echo "$IMAGE_VERSION")" "$version"
 check "the system is read-only" refused /usr/check
@@ -43,10 +81,31 @@ for app in $(shell_up > /dev/null && echo market browser); do
   systemctl --machine=crumpet@.host --user stop try-$app
 done
 check "the shell is still running" shell_up
+if [ "$edition" = tv ]; then
+  # Our own home screen, which a person can choose, and the way back.
+  own_home() { pgrep -u crumpet -x crumpet-home && ! pgrep -u crumpet -x plasmashell; }
+  as_user --wait crumpet-home-switch crumpet
+  check "Crumpet's own home screen starts" wait_for 90 own_home
+  sleep 15
+  echo "CHECK shot own-home"; sleep 8
+  as_user --unit=try-own crumpet-market
+  check "Crumpet Market opens a window from it" wait_for 90 has_window market
+  sleep 12
+  echo "CHECK shot own-market"; sleep 8
+  check "Crumpet's own home screen is still running" own_home
+  as_user --wait crumpet-home-switch bigscreen
+  check "Plasma Bigscreen comes back" wait_for 90 shell_up
+  sleep 20
+  echo "CHECK shot home-again"; sleep 8
+fi
 check "nothing failed to start" no_failures
 check "X11 was not started" no_x11
 check "the early start leaves the network alone" no_network_early
 echo "CHECK log"
 systemd-analyze
 journalctl -b -p warning --no-pager | tail -150
-echo "CHECK end"
+# Last, because it changes the device, and what is above should see it as it comes.
+check "settings can be changed without a password" set_all
+check_settings "can be set"
+touch $told
+systemctl reboot
