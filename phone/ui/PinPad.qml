@@ -45,7 +45,7 @@ Window {
         id: words
         // What it is for has to be seen, however large the letters. The list below it gets what is left.
         readonly property real room: pad.wide ? pad.height * 0.8 - 20 * Look.u : keys.y - 40 * Look.u
-        readonly property real unused: room - what.height - (why.visible ? why.height + spacing : 0) - dots.height - 2 * spacing
+        readonly property real below: room - what.height - dots.height - 2 * spacing
         width: (pad.wide ? pad.width / 2 : pad.width) - 48 * Look.u
         x: 24 * Look.u
         y: pad.wide ? pad.height * 0.2 : keys.y - height - 30 * Look.u
@@ -53,7 +53,7 @@ Window {
         Words { id: what; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: pad.heading; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 5; font { pixelSize: (text.length > 40 ? 18 : 21) * Look.u; weight: Font.DemiBold } }
         Words {
             width: parent.width; horizontalAlignment: Text.AlignHCenter
-            readonly property int lines: Math.min(5, Math.floor((words.unused - words.spacing) / (21 * Look.u)))
+            readonly property int lines: Math.min(5, Math.floor((words.below - (why.visible ? why.height + words.spacing : 0)) / (21 * Look.u)))
             visible: lines > 0
             text: pad.text
             color: Look.dim
@@ -65,7 +65,7 @@ Window {
             visible: !!text
             text: pad.checking ? qsTr("Checking") : pad.trouble
             color: pad.checking ? Look.dim : Look.bad
-            wrapMode: Text.Wrap; maximumLineCount: 5; font.pixelSize: 15 * Look.u
+            wrapMode: Text.Wrap; maximumLineCount: Math.max(1, Math.min(5, Math.floor(words.below / (21 * Look.u)))); font.pixelSize: 15 * Look.u
         }
         Item {
             id: dots

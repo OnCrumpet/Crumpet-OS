@@ -321,5 +321,5 @@
  "Try the version with changes again?": "Riprovare la versione con modifiche?",
  "Something asked to change the system and did not say clearly what. It was refused.": "Qualcosa ha chiesto di modificare il sistema senza dire chiaramente che cosa. È stato rifiutato.",
  "%1 and %2 more": "%1 e altri %2",
- "Something else needed the PIN at the same time and was refused: %1": "Qualcos’altro richiedeva il PIN nello stesso momento ed è stato rifiutato: %1"
+ "Something else needed the PIN at the same time and was refused.": "Qualcos’altro richiedeva il PIN nello stesso momento ed è stato rifiutato."
 }

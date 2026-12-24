@@ -32,7 +32,7 @@ void Agent::initiateAuthentication(const QString &action, const QString &message
         else if (question.title.isEmpty())
             refuse(tr("Something asked to change the system and did not say clearly what. It was refused."));
         else
-            refuse(tr("Something else needed the PIN at the same time and was refused: %1").arg(question.title));
+            refuse(tr("Something else needed the PIN at the same time and was refused."));
         result->setError(u"Not asked"_s);
         result->setCompleted();
         return;

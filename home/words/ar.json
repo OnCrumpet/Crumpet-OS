@@ -321,5 +321,5 @@
  "Try the version with changes again?": "هل تريد تجربة النسخة المعدَّلة مرة أخرى؟",
  "Something asked to change the system and did not say clearly what. It was refused.": "طلب شيء ما تغيير النظام ولم يوضّح ما الذي سيتغيّر، فرُفض.",
  "%1 and %2 more": "%1 و%2 غيرها",
- "Something else needed the PIN at the same time and was refused: %1": "طلب شيء آخر رمز PIN في الوقت نفسه ورُفض: %1"
+ "Something else needed the PIN at the same time and was refused.": "طلب شيء آخر رمز PIN في الوقت نفسه ورُفض."
 }

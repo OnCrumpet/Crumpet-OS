@@ -139,7 +139,7 @@ Window {
         function onAsked(title, text, trouble) {
             pinPad.ask({ title: title, text: text, trouble: trouble, does: pin => agent.answer(pin), leaves: () => agent.cancel() })
         }
-        function onRefused(why) { if (pinPad.visible && !pinPad.checking) pinPad.trouble = why; else window.say(qsTr("That did not work"), why) }
+        function onRefused(why) { if (pinPad.visible && !pinPad.checking && !pinPad.late) pinPad.trouble = why; else window.say(qsTr("That did not work"), why) }
         function onEnded() { pinPad.over() }
         function onCouldNot(message) { window.say(qsTr("That needs a password, which this phone does not have"), message) }
     }

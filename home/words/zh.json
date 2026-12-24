@@ -321,5 +321,5 @@
  "Try the version with changes again?": "要再次尝试有更改的版本吗？",
  "Something asked to change the system and did not say clearly what. It was refused.": "有操作请求更改系统，但没有说明更改什么，已被拒绝。",
  "%1 and %2 more": "%1 等另外 %2 个",
- "Something else needed the PIN at the same time and was refused: %1": "同时有其他操作需要 PIN 码，已被拒绝：%1"
+ "Something else needed the PIN at the same time and was refused.": "同时有其他操作需要 PIN 码，已被拒绝。"
 }

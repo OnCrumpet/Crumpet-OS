@@ -321,5 +321,5 @@
  "Try the version with changes again?": "변경된 버전을 다시 시도할까요?",
  "Something asked to change the system and did not say clearly what. It was refused.": "무언가가 시스템 변경을 요청했지만 무엇을 바꾸는지 분명하지 않아 거부했습니다.",
  "%1 and %2 more": "%1 외 %2개",
- "Something else needed the PIN at the same time and was refused: %1": "동시에 다른 작업이 PIN을 요구하여 거부되었습니다: %1"
+ "Something else needed the PIN at the same time and was refused.": "동시에 다른 작업이 PIN을 요구하여 거부되었습니다."
 }

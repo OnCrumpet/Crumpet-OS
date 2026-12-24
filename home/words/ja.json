@@ -321,5 +321,5 @@
  "Try the version with changes again?": "変更を加えたバージョンをもう一度試しますか？",
  "Something asked to change the system and did not say clearly what. It was refused.": "何かがシステムの変更を求めましたが、内容がはっきりしないため拒否しました。",
  "%1 and %2 more": "%1 ほか %2 件",
- "Something else needed the PIN at the same time and was refused: %1": "同時に別の操作が PIN を必要としたため、拒否されました：%1"
+ "Something else needed the PIN at the same time and was refused.": "同時に別の操作が PIN を必要としたため、拒否されました。"
 }

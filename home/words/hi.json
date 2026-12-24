@@ -321,5 +321,5 @@
  "Try the version with changes again?": "बदलावों वाला संस्करण फिर आज़माएँ?",
  "Something asked to change the system and did not say clearly what. It was refused.": "किसी चीज़ ने सिस्टम बदलने को कहा, पर साफ़ नहीं बताया कि क्या। उसे मना कर दिया गया।",
  "%1 and %2 more": "%1 और %2 अन्य",
- "Something else needed the PIN at the same time and was refused: %1": "उसी समय किसी और चीज़ को PIN चाहिए था और उसे मना कर दिया गया: %1"
+ "Something else needed the PIN at the same time and was refused.": "उसी समय किसी और चीज़ को PIN चाहिए था और उसे मना कर दिया गया।"
 }
