@@ -61,6 +61,8 @@ that it treats like that of a Flatpak (`security-context-v1`).
 - Whoever was allowed can have the TV fetch from any address in the house, such as the router's. It shows
   what it got only on the TV.
 - The player's own sound service can still see what else plays, end it, and mute the TV.
+- A TV that changes to another network within half a minute, and gets the very same address there, takes it
+  for the old one. A yes then counts for whoever has the allowed address there.
 - Someone on the network can bring the question up again and again from new addresses.
 
 ## How it is made
@@ -94,6 +96,8 @@ build/crumpet-cast --data /tmp/cast --only 127.0.0.1    # answers only senders o
 
 ## Not there yet
 
+- With a cable and Wi-Fi at once, one of them coming or going ends the film, and everyone is asked about
+  again. That is the safe side, but a weak Wi-Fi would make it annoying.
 - **No real phone, Windows, Mac or TV yet.** It was tried in a container with KWin and no graphics card,
   where the live screen comes in 0.2 seconds late but is drawn too slowly to judge it.
 - The sound of a phone over Bluetooth, which would also bring music from an iPhone.
