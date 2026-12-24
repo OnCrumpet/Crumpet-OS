@@ -57,7 +57,6 @@ Window {
         no_code: qsTr("This drive is used without a code."),
         no_drive: qsTr("Choose a drive first."),
         no_room: qsTr("There is not enough room on this device. Delete something, or put back only some folders."),
-        unfinished: qsTr("The last putting back was cut off. Finish that first."),
         cut_off: qsTr("It was cut off before anything was changed. Start it again."),
         stopped: qsTr("Stopped.")
     })
@@ -145,7 +144,7 @@ Window {
         sheet.from = lines
         sheet.ask({
             title: only.length ? qsTr("Put these back?") : qsTr("Put everything back?"),
-            text: qsTr("Your own files are never replaced: where another one has the same name, you get both.") + "\n\n" + notYet,
+            text: qsTr("Everything comes into a new folder. Nothing that is on this device is changed.") + "\n\n" + notYet,
             choices: [{ sign: "check", label: qsTr("Put back"), run: () => begin(["fetch", chosen.id, one.id, ...[].concat(...only.map(name => ["--only", name]))]) },
                 { sign: "close", label: qsTr("Cancel") }]
         })
@@ -166,7 +165,7 @@ Window {
         type: () => ({ heading: qsTr("Type the code"), about: qsTr("The 20 digits that were shown when “%1” was set up.").arg(chosen.name || "") }),
         backups: () => ({ heading: qsTr("Which backup?"), about: qsTr("The newest is first.") }),
         what: () => ({ heading: qsTr("What do you want back?"), about: one.name ? qsTr("%1: %2").arg(one.name).arg(day(one.time)) : "" }),
-        busy: () => ({ heading: ({ backup: qsTr("Backing up"), check: qsTr("Checking the backup"), room: qsTr("Making room on the drive"), fetch: qsTr("Getting your things"), put: qsTr("Putting your things in their place") })[now.now ? now.now.doing : ""] || qsTr("One moment"),
+        busy: () => ({ heading: ({ backup: qsTr("Backing up"), check: qsTr("Checking the backup"), room: qsTr("Making room on the drive"), fetch: qsTr("Getting your things") })[now.now ? now.now.doing : ""] || qsTr("One moment"),
             about: qsTr("Leave the drive plugged in. You can use the device meanwhile, it goes on by itself.") }),
         drive: () => ({ heading: drive ? drive.name : "", about: drive && drive.open ? qsTr("Whoever has this drive can open the backup.") : qsTr("The backup opens only with its code.") })
     })
@@ -175,8 +174,7 @@ Window {
     readonly property var lines_: ({
         start: () => {
             const list = []
-            if (now.unfinished) list.push({ sign: "warning", label: qsTr("Finish putting your things back"), about: (now.failed ? explain(now.failed) + "\n" : "") + qsTr("It did not end yet. What is in its place stays there."), run: () => begin(["go-on"]) })
-            else if (now.failed && now.failed.command !== "now") list.push({ kind: "says", sign: "warning", label: qsTr("Putting back did not work"), about: explain(now.failed) })
+            if (now.failed && now.failed.command !== "now") list.push({ kind: "says", sign: "warning", label: qsTr("Putting back did not work"), about: explain(now.failed) })
             if (drive) {
                 list.push({ sign: "update", label: qsTr("Back up now"), about: drive.there ? "" : qsTr("Plug in “%1” first.").arg(drive.name), run: () => { if (drive.there) begin(["now"]); else trouble = errors.not_there } })
                 list.push({ kind: "switch", sign: "clock", label: qsTr("Every day by itself"), about: qsTr("While the drive is plugged in."), value: now.automatic, run: () => ask(["automatic", now.automatic ? "off" : "on"], "", () => {}) })
@@ -184,9 +182,8 @@ Window {
             list.push({ kind: "go", sign: "turn", label: qsTr("Put something back"), run: () => { aim = "back"; open("drives") } })
             if (drive) list.push({ kind: "go", sign: "settings", label: qsTr("The drive and its code"), says: drive.name, run: () => open("drive") })
             const last = now.result
-            if (last) list.push({ kind: "says", sign: "info", label: qsTr("Put back: %1").arg(day(last.at)), about: [
-                qsTr("New files: %1").arg(last.put), qsTr("Already here: %1").arg(last.same), last.kept_both ? qsTr("Kept twice, as they differ: %1").arg(last.kept_both) : "",
-                last.failed ? qsTr("Could not be put back: %1").arg(last.failed) + (last.lost && last.lost.length ? " (" + last.lost.join(", ") + (last.failed > last.lost.length ? ", …" : "") + ")" : "") : ""].filter(text => text).join("\n") })
+            if (last) list.push({ kind: "says", sign: "info", label: qsTr("Your things are in the folder “%1”").arg(last.folder), about: [qsTr("Move them from there to where you want them."),
+                last.failed ? qsTr("Not whole: %1").arg(last.failed) + " (" + last.lost.join(", ") + (last.failed > last.lost.length ? ", …" : "") + ")" : ""].filter(text => text).join("\n") })
             return list
         },
         drives: () => backup.places.length ? backup.places.map(place => ({ kind: "go", sign: "cable", label: place.name, about: place.known ? qsTr("In use for backups") : "", says: size(place.size), run: () => pickDrive(place) }))
@@ -209,7 +206,7 @@ Window {
                 { kind: "head", label: qsTr("Or only some of it") },
                 ...folders.map(name => ({ kind: "switch", sign: "open", label: name, value: !!picked[name], run: () => toggle(name) }))]
         },
-        busy: () => [{ sign: "close", label: qsTr("Stop"), about: now.now && now.now.doing === "put" ? qsTr("You can finish it later.") : "", run: () => backup.ask(["stop"], "", () => {}) }],
+        busy: () => [{ sign: "close", label: qsTr("Stop"), run: () => backup.ask(["stop"], "", () => {}) }],
         drive: () => [
             ...(drive && !drive.open ? [{ sign: "lock", label: qsTr("Get a new code"), about: qsTr("If the old one is lost. It stops working when you have kept the new one."), run: newCode }] : []),
             { kind: "go", sign: "cable", label: qsTr("Use another drive"), run: () => { aim = "use"; open("drives") } },

@@ -54,141 +54,17 @@ class RulesTest(unittest.TestCase):
         subprocess.run(["btrfs", "subvolume", "create", folder], capture_output=True)
         os.makedirs(f"{folder}/run")
         tv.HOME, tv.HERE, tv.KEPT, tv.RUNNING = folder, f"{folder}/crumpet-backup", f"{folder}/k", f"{folder}/run/r"
-        tv.INCOMING, tv.MOMENT, tv.FAILED, tv.CODES, tv.NOT_READ, tv.NOTES = (f"{tv.HERE}/{n}" for n in ("incoming", "moment", "failed.json", "codes.json", "not-read-back.json", "notes.json"))
+        tv.MOMENT, tv.CODES, tv.WHOLE, tv.NOTES = (f"{tv.HERE}/{n}" for n in ("moment", "codes.json", "read-back.json", "notes.json"))
+        tv.INCOMING = f"{folder}/.crumpet-backup-incoming"
         return folder
 
     # ---- 1, 3, 5: putting back -----------------------------------------------------------------
-
-    def put_back_with(self, name, at, error, for_good):
-        tv, folder = self.tv, self.another_home(name)
-        for path, text in (("Documents/a", "mine"), ("Documents/b", "both"), (".config/app/settings", "red")):
-            self.file(tv, path, text)
-        for path, text in (("Documents/a", "theirs"), ("Documents/b", "both"), ("Documents/c/d", "new"), (".local/share/fonts/f", "font"), (".config/app/settings", "blue")):
-            self.file(tv, f"box/files/{path}", text, 1_600_000_000)
-        why = (name, at, error, for_good)
-        answer = {}
-        with fault(at, error, for_good) as count, contextlib.suppress(Cut):
-            answer = tv.answer_to(["put-back", "--folder", f"{folder}/box"])
-
-        def arrived():
-            return os.path.exists(f"{folder}/Documents/c/d") and len(os.listdir(f"{folder}/Documents")) == 4 and os.path.exists(f"{folder}/.local/share/fonts/f")
-
-        def everything_is_there():
-            self.assertEqual((self.text(tv, "Documents/a"), self.text(tv, "Documents/b"), self.text(tv, ".config/app/settings")), ("mine", "both", "red"), why)
-            self.assertEqual(os.listdir(f"{folder}/.config/app"), ["settings"], why)
-            texts = {open(f"{at}/{n}").read() for at, _, names in os.walk(folder) for n in names if n in ("d", "f") or n.startswith("a")}
-            self.assertLessEqual({"theirs", "new", "font"}, texts, why)
-
-        def said():
-            now = tv.status()
-            return bool(now["failed"] or now["unfinished"] or (now["result"] or {}).get("failed"))
-        everything_is_there()
-        if not arrived() and "error" not in answer and error is not Cut:
-            self.assertTrue(said(), why)
-        # The next hour. The disk works again.
-        with unittest.mock.patch.object(tv, "back_up", lambda _: {"ok": True}):
-            self.assertEqual(tv.answer_to(["now"]), {"ok": True}, why)
-        everything_is_there()
-        if not arrived():
-            if tv.status()["result"]:
-                self.assertTrue(said(), why)
-            else:
-                self.assertTrue("error" in answer or error is Cut, why)
-                self.assertNotIn("error", tv.answer_to(["put-back", "--folder", f"{folder}/box"]), why)
-                self.assertTrue(arrived(), why)
-                everything_is_there()
-        return count[0]
 
     def each_step(self, does, error, for_good):
         at = 1
         while does(f"{'all' if for_good else 'one'}{at}", at, error, for_good) >= at:
             at += 1
         return at
-
-    def test_putting_back_with_a_full_disk(self):
-        self.assertGreater(self.each_step(self.put_back_with, errno.ENOSPC, True), 40)
-
-    def test_putting_back_when_one_step_fails(self):
-        self.assertGreater(self.each_step(self.put_back_with, errno.EIO, False), 40)
-
-    def test_putting_back_when_the_power_goes(self):
-        self.assertGreater(self.each_step(self.put_back_with, Cut, True), 40)
-
-    def test_a_putting_back_that_failed_is_tried_again(self):
-        """It is said, what was fetched stays, and nothing waits for it."""
-        tv = self.tv
-        self.file(tv, "Documents/a", "x")
-        tv.set_up(STICK, True)
-        tv.back_up()
-        backup = tv.backups(STICK)["backups"][0]["id"]
-        os.unlink(f"{tv.HOME}/Documents/a")
-        real, tv.sort_out = tv.sort_out, unittest.mock.Mock(side_effect=OSError(errno.EIO, "no"))
-        self.assertEqual(tv.answer_to(["fetch", STICK, backup])["error"], "failed")
-        for _ in range(2):
-            self.assertTrue(tv.answer_to(["now"])["ok"])
-            tv.tidy()
-            self.assertEqual((tv.status()["failed"]["command"], tv.status()["unfinished"]), ("go-on", True))
-            self.assertEqual(self.text(tv, ".local/share/crumpet-backup/incoming/files/Documents/a"), "x")
-        tv.sort_out = real
-        self.assertTrue(tv.answer_to(["now"])["ok"])
-        self.assertEqual(self.text(tv, "Documents/a"), "x")
-        self.assertEqual((tv.status()["failed"], tv.status()["unfinished"]), (None, False))
-        # Something else can be asked for instead. And it does not take room for ever.
-        for instead in (True, False):
-            tv.sort_out = unittest.mock.Mock(side_effect=OSError(errno.EIO, "no"))
-            tv.answer_to(["fetch", STICK, backup])
-            self.assertTrue(tv.status()["unfinished"])
-            tv.sort_out = real
-            if instead:
-                self.assertNotIn("error", tv.answer_to(["fetch", STICK, backup, "--only", "Documents"]))
-            else:
-                for day in range(1, 32):
-                    self.assertTrue(tv.status()["unfinished"], day)
-                    with unittest.mock.patch.object(tv.datetime, "date", unittest.mock.Mock(**{"today.return_value": datetime.date(2030, 1, day)})):
-                        tv.tidy()
-            self.assertFalse(tv.status()["unfinished"])
-            self.assertFalse(os.path.exists(tv.INCOMING))
-
-    def test_closed_folders(self):
-        """One that its owner may not write in, or not even read."""
-        tv = self.tv
-        for mode in (0o500, 0o000):
-            self.another_home(f"closed{mode}")
-            self.file(tv, "box/files/Documents/closed/a", "a")
-            self.file(tv, "box/files/.local/share/fonts/f", "font")
-            for path, how in (("Documents/closed", mode), (".local/share/fonts", 0o500), (".local", mode)):
-                os.chmod(f"{tv.HOME}/box/files/{path}", how)
-            self.assertEqual((tv.put_back(f"{tv.HOME}/box")["failed"], tv.status()["result"]["put"]), (0, 2))
-            self.assertEqual(self.text(tv, ".local/share/fonts/f"), "font")
-            self.assertEqual(os.stat(f"{tv.HOME}/Documents/closed").st_mode & 0o777, mode)
-
-    def test_a_file_never_leaves_its_own_place(self):
-        """When what was fetched turns out to be the home folder itself, "the same file is here
-        already" would delete it."""
-        tv = self.tv
-        self.file(tv, "Documents/a", "mine")
-        os.makedirs(f"{tv.HOME}/box")
-        os.symlink("..", f"{tv.HOME}/box/files")
-        self.assertIn("error", tv.answer_to(["put-back", "--folder", f"{tv.HOME}/box"]))
-        os.makedirs(tv.INCOMING)
-        os.symlink("../../../..", f"{tv.INCOMING}/files")
-        with self.assertRaises(tv.No):
-            tv.put(tv.INCOMING, {"phase": "put"})
-        self.assertEqual(self.text(tv, "Documents/a"), "mine")
-        with self.assertRaises(OSError):
-            tv.place(f"{tv.INCOMING}/files/Documents/a", f"{tv.HOME}/Documents/a", "x")
-        self.assertEqual(self.text(tv, "Documents/a"), "mine")
-
-    def test_what_is_fetched_is_safe_before_it_counts(self):
-        tv, order = self.tv, []
-        self.file(tv, "Documents/a", "x")
-        tv.set_up(STICK, True)
-        backup = tv.back_up()["backup"]
-        write, settle = tv.write, tv.settle
-        tv.write = lambda path, what, *more: (order.append(what["phase"]) if path.endswith("job.json") else None, write(path, what, *more))
-        tv.settle = lambda path: (order.append("settled") if path == tv.HERE else None, settle(path))
-        tv.fetch(STICK, backup)
-        self.assertEqual(order, ["fetch", "settled", "put"])
 
     # ---- 4, 5: backing up ----------------------------------------------------------------------
 
@@ -387,7 +263,7 @@ class RulesTest(unittest.TestCase):
                 self.assertEqual(new.answer_to(["peek", STICK])["known"], True)
                 backup = new.backups(STICK)["backups"][0]["id"]
                 self.assertEqual(new.look(STICK, backup)["folders"][0], "Documents")
-                self.assertEqual(new.fetch(STICK, backup, ["Documents"])["put"], 1)
+                self.assertEqual(new.fetch(STICK, backup, ["Documents"])["failed"], 0)
                 self.assertEqual(new.answer_to(["use", STICK])["error"], why)
             self.assertEqual({f"{at}/{n}" for at, _, names in os.walk(data) for n in names}, before)
             self.assertEqual(new.state()["drives"], {})
@@ -449,50 +325,207 @@ class RulesTest(unittest.TestCase):
                 self.assertEqual(seen(victim), before, (place, kind))
                 shutil.rmtree(self.drive.path)
 
-    def test_a_way_round_what_belongs_to_the_device(self):
-        """First a link to the settings comes back as a file of the person's, then a folder of that name."""
+    # ---- putting back, into a folder of its own --------------------------------------------------------
+
+    def everything(self, folder, but=""):
+        """What is in it: folders, links and files with their text."""
+        found = {}
+        for at, names, files in os.walk(folder):
+            names[:] = [n for n in names if not (at == folder and n in ("crumpet-backup", "k", "run", ".cache", ".crumpet-backup-incoming", but))]
+            for name in names + files:
+                path = f"{at}/{name}"
+                found[os.path.relpath(path, folder)] = os.readlink(path) if os.path.islink(path) else "" if os.path.isdir(path) else open(path, errors="replace").read()
+        return found
+
+    def fetch_with(self, name, at, error, for_good):
+        """The real restic made the backup once. Here a stand-in restores it, as only our own steps are tried."""
+        tv, folder = self.tv, self.another_home(name)
+        for path in ("Documents/a", ".config/app/settings"):
+            self.file(tv, path, "mine")
+        before, why = self.everything(folder), (name, at, error, for_good)
+        tree = {"Documents/a": "theirs", "Documents/c/d": "new"}
+
+        def run(store, *what, lines=None, **_):
+            store.wrong = []
+            if "restore" in what:
+                to = what[what.index("--target") + 1]
+                for path, text in ({"f": "font"} if what[2].endswith("fonts") else tree).items():
+                    os.makedirs(os.path.dirname(f"{to}/{path}"), exist_ok=True)
+                    with open(f"{to}/{path}", "w") as f:
+                        f.write(text)
+                lines({"message_type": "summary"})
+            if "tree" in what:
+                return 0, json.dumps({"nodes": [{"name": "Documents"}, {"name": ".local"}]})
+            if "ls" in what:
+                for path, kind in (("Documents", "dir"), (".local/share/fonts", "dir"), (".local/share/fonts/f", "file")):
+                    lines({"message_type": "node", "path": f"/h/{path}", "type": kind, "size": 1})
+            return 0, json.dumps([{"id": "a" * 64, "paths": ["/h"], "time": "2026-01-01T12:00:00Z"}]) if "snapshots" in what else ""
+        store = f"{self.place}/stick-f/Crumpet Backup/data"
+        if not os.path.exists(store):
+            os.makedirs(f"{store}/snapshots")
+            for one in ("config", f"snapshots/{'a' * 64}"):
+                open(f"{store}/{one}", "w").close()
+        self.drive.path = f"{self.place}/stick-f"
+        tv.change_drive(STICK, open=True, name="stick")
+        answer, came = {}, "From the backup of 2026-01-01"
+        with unittest.mock.patch.object(tv.Store, "run", run):
+            with fault(at, error, for_good) as count, contextlib.suppress(Cut):
+                answer = tv.answer_to(["fetch", STICK, "a" * 64])
+            now = self.everything(folder, came)
+            self.assertEqual(now, before, (why, "nothing that was there is touched"))
+            whole = {"Documents": "", "Documents/a": "theirs", "Documents/c": "", "Documents/c/d": "new", "Fonts": "", "Fonts/f": "font"}
+            if os.path.exists(f"{folder}/{came}"):
+                self.assertEqual(self.everything(f"{folder}/{came}"), whole, (why, "whole or not there"))
+                self.assertIsNone(tv.status()["failed"], why)
+                self.assertNotIn("error", answer, (why, "it is there, whatever happens afterwards"))
+            else:
+                self.assertTrue("error" in answer or error is Cut, why)
+            # And again. It works, and there is one more folder at most.
+            again = tv.answer_to(["fetch", STICK, "a" * 64])
+            self.assertEqual(again.get("failed"), 0, (why, again))
+            self.assertEqual(self.everything(f"{folder}/{again['folder']}"), whole, why)
+            tv.tidy()
+            self.assertEqual((os.path.exists(tv.INCOMING), os.path.exists(f"{tv.HERE}/job.json"), tv.status()["failed"]), (False, False, None), why)
+        return count[0]
+
+    def test_putting_back_with_a_full_disk(self):
+        self.assertGreater(self.each_step(self.fetch_with, errno.ENOSPC, True), 15)
+
+    def test_putting_back_when_one_step_fails(self):
+        self.assertGreater(self.each_step(self.fetch_with, errno.EIO, False), 15)
+
+    def test_putting_back_when_the_power_goes(self):
+        self.assertGreater(self.each_step(self.fetch_with, Cut, True), 15)
+
+    def test_what_comes_back_does_nothing_by_itself(self):
+        """Links to the settings, and to where programs start from, on both sides; closed folders, names that
+        no text can hold, and the fonts folder as a link."""
         tv = self.tv
-        os.mkdir(f"{self.place}/start")
-        for number, to in enumerate((".config", ".", "..", ".local/share/../../.config", f"{self.place}/start")):
-            os.makedirs(f"{tv.HOME}/.config", exist_ok=True)
-            os.makedirs(f"{tv.HOME}/box/files", exist_ok=True)
-            os.symlink(to, f"{tv.HOME}/box/files/way{number}")
-            tv.put_back(f"{tv.HOME}/box")
-            tv.OTHER_DISKS = (self.place,) if to.startswith(".") else ()
-            self.file(tv, f"box/files/way{number}/kscreenlockerrc", "no lock")
-            self.assertEqual(tv.put_back(f"{tv.HOME}/box")["put"], 1)
-            self.assertEqual([p for p in (f"{tv.HOME}/.config/kscreenlockerrc", f"{tv.HOME}/kscreenlockerrc", f"{self.place}/kscreenlockerrc", f"{self.place}/start/kscreenlockerrc") if os.path.exists(p)], [], to)
-        # One to another disk or folder of theirs is used, as before.
-        tv.OTHER_DISKS = (self.place,)
-        for name, to in (("Videos", f"{tv.HOME}/Films"), ("Music", f"{self.place}/disk")):
-            os.makedirs(to)
+        odd = os.fsdecode(b"caf\xe9.txt")
+        for path in (f"Documents/{odd}", "Documents/z", "Closed/a", ".local/share/fonts/f", ".config/autostart/x", "From the backup of x/a", "Fonts/mine"):
+            self.file(tv, path, "backup")
+        for name, to in (("way", ".config/autostart"), ("Videos", f"{self.place}/disk"), ("self", "self")):
             os.symlink(to, f"{tv.HOME}/{name}")
-            self.file(tv, f"box/files/{name}/film", "f")
-            tv.put_back(f"{tv.HOME}/box")
-            self.assertTrue(os.path.exists(f"{to}/film"))
+        os.chmod(f"{tv.HOME}/Closed", 0o500)
+        tv.set_up(STICK, True)
+        backup = tv.back_up()["backup"]
+        new = self.device("new")
+        # Everything there leads somewhere else.
+        os.makedirs(f"{new.HOME}/.config/autostart")
+        os.makedirs(f"{new.HOME}/.local/share")
+        for name in ("Documents", "Closed", "way", "Fonts", "Contacts", ".local/share/fonts"):
+            os.symlink(f"{new.HOME}/.config/autostart", f"{new.HOME}/{name}")
+        day = datetime.date.today().isoformat()
+        os.symlink(".config/autostart", f"{new.HOME}/From the backup of {day}")
+        new.unlock(STICK, "")
+        result = new.fetch(STICK, backup)
+        self.assertEqual((result["failed"], result["folder"]), (0, f"From the backup of {day} (2)"))
+        self.assertEqual(os.listdir(f"{new.HOME}/.config/autostart"), [])
+        came = f"{new.HOME}/{result['folder']}"
+        self.assertEqual({n for n in os.listdir(came) if n != "run"}, {"Documents", "Closed", "way", "Videos", "self", "From the backup of x", "Fonts", "Fonts (2)"})
+        self.assertEqual(set(os.listdir(f"{came}/Documents")), {odd, "z"})
+        self.assertEqual((os.listdir(f"{came}/Fonts"), os.listdir(f"{came}/Fonts (2)")), (["mine"], ["f"]))
+        self.assertEqual(os.stat(f"{came}/Closed").st_mode & 0o777, 0o500)
 
-    def test_odd_things_in_a_backup(self):
-        """Folders as deep as they can be, and times that no calendar has."""
+    def test_a_damaged_file_costs_no_other(self):
+        """With a name in an old encoding, which restic writes as marks. The good ones are there, and the
+        damaged one is named."""
+        tv, odd = self.tv, os.fsdecode("фото.jpg".encode("cp1251"))
+        for name in ("beach.jpg", "ann.jpg", "dog.jpg"):
+            self.file(tv, f"Pictures/{name}", name * 9)
+        self.file(tv, f"Pictures/{odd}", os.urandom(1_000_000).hex())
+        tv.set_up(STICK, True)
+        backup = tv.back_up()["backup"]
+        self.spoil(self.pack(), os.path.getsize(self.pack()) // 2)  # Small files can be at its start.
+        result = tv.fetch(STICK, backup)
+        self.assertEqual(result["failed"], 1)
+        came = f"{tv.HOME}/{result['folder']}"
+        for name in ("beach.jpg", "ann.jpg", "dog.jpg"):
+            self.assertEqual(open(f"{came}/Pictures/{name}").read(), name * 9)
+        self.assertRegex(open(f"{came}/Could not be read.txt").read(), "^Pictures/.*jpg\n$")
+
+    def test_what_comes_back_is_on_the_disk_before_it_is_seen(self):
+        tv, order = self.tv, []
+        self.file(tv, "Documents/a", "x")
+        tv.set_up(STICK, True)
+        backup = tv.back_up()["backup"]
+        settle, rename = tv.settle, os.rename
+        tv.settle = lambda path: order.append("written") if path == tv.HOME else settle(path)
+        with unittest.mock.patch.object(os, "rename", lambda a, b: (order.append("seen") if a == tv.INCOMING else None, rename(a, b))):
+            tv.fetch(STICK, backup)
+        self.assertEqual(order, ["written", "seen"])
+
+    def test_which_pieces_are_known_to_be_whole(self):
+        """It is written down on the way, as nothing tidies up in a power cut. And it is of one drive only."""
+        tv, seen, noted, clock = self.tv, [], [], [0]
+        self.file(tv, "Documents/a", os.urandom(300_000).hex())
+        tv.set_up(STICK, True)
+        real = tv.as_it_was
+
+        def look(path):
+            noted.append(len(tv.read(tv.WHOLE)["names"]))
+            seen.append(path)
+            clock[0] += 31
+            return real(path)
+        tv.as_it_was = look
+        with unittest.mock.patch.object(tv.time, "monotonic", lambda: clock[0]):
+            tv.back_up()
+        self.assertEqual(noted[:3], [0, 1, 2])
+        old = self.pack()
+        self.assertIn(old, seen)
+        seen.clear()
+        tv.write(tv.WHOLE, {"drive": "another", "names": []})
+        tv.back_up()
+        self.assertNotIn(old, seen)
+
+    def test_reading_back_goes_on_where_it_was(self):
+        tv, seen = self.tv, []
+        for number in range(3):
+            self.file(tv, f"Documents/{number}", os.urandom(10_000_000).hex())
+        tv.set_up(STICK, True)
+        real = tv.as_it_was
+
+        def cut_at_the_third(path):
+            if len(seen) == 3:
+                raise tv.Stopped
+            seen.append(path)
+            return real(path)
+        tv.as_it_was = cut_at_the_third
+        self.assertEqual(tv.answer_to(["now"])["error"], "stopped")
+        first, tv.as_it_was = list(seen), lambda path: seen.append(path) or real(path)
+        self.assertTrue(tv.answer_to(["now"])["ok"])
+        self.assertEqual(sorted(seen), sorted(set(seen)), "none twice")
+        self.assertTrue(set(first) < set(seen))
+        # Also a power cut, after which nothing tidies up, costs only half a minute.
+        self.assertEqual(set(tv.read(tv.WHOLE)["names"]), tv.names_on(f"{self.drive.path}/Crumpet Backup/data"))
+
+    def test_what_making_room_writes_is_read_back_too(self):
         tv = self.tv
-        at = os.open(tv.HOME, os.O_RDONLY)
-        for part in ["box", "files", "Deep"] + ["d"] * 1500:
-            os.mkdir(part, dir_fd=at)
-            new = os.open(part, os.O_RDONLY, dir_fd=at)
-            os.close(at)
-            at = new
-        os.close(at)
-        self.file(tv, "box/files/Later/a", "x")
-        done = subprocess.run([f"{others.HERE}/../engine", "put-back", "--folder", f"{tv.HOME}/box"], capture_output=True, text=True, env={**os.environ, "HOME": tv.HOME})
-        self.assertEqual(json.loads(done.stdout).get("failed"), 0, done.stderr[-500:])
-        self.assertEqual(self.text(tv, "Later/a"), "x")
-        for when in (-62_135_596_800, 253_402_300_799, float("inf"), float("nan"), 1e300, "x", None):
-            self.file(tv, "box/files/a", str(when))
-            self.assertEqual(tv.put(f"{tv.HOME}/box", {"phase": "put", "time": when})["failed"], 0)
-        os.makedirs(f"{self.drive.path}/Crumpet Backup")
-        with open(f"{self.drive.path}/Crumpet Backup/about.json", "w") as f:
-            f.write('{"devices": {"a": {"name": "a", "last": NaN}, "b": {"name": "b", "last": Infinity}, "c": {"name": "c", "last": 5}}}')
-        self.assertEqual(tv.peek(STICK)["devices"], [{"name": "c", "last": 5}])
+        self.file(tv, "Documents/a", os.urandom(300_000).hex())
+        tv.set_up(STICK, True)
+        real = tv.Store.run
 
+        def run(store, *what, **more):
+            if what[0] == "check":
+                return 0, ""
+            said = real(store, *what, **more)
+            if what[0] == "prune":
+                # As it does when some of a piece is not needed any more.
+                name = f"{store.at}/data/00/{'0' * 64}"
+                os.path.exists(name) and os.chmod(name, 0o600)
+                with open(name, "w") as f:
+                    f.write("lost by the drive")
+            return said
+        with unittest.mock.patch.object(tv.Store, "run", run):
+            self.assertEqual(tv.answer_to(["now"])["error"], "damaged")
+
+    def test_the_key_of_the_code_is_read_back(self):
+        tv = self.tv
+        self.file(tv, "Documents/a", "x")
+        tv.set_up(STICK)
+        keys, mine = f"{self.drive.path}/Crumpet Backup/data/keys", tv.state()["drives"][STICK]["hint"]
+        self.spoil(f"{keys}/{next(k for k in os.listdir(keys) if k != mine)}")
+        self.assertEqual(tv.answer_to(["now"])["error"], "damaged")
 
     # ---- what a review found that no test noticed ----------------------------------------------------
 
@@ -512,10 +545,10 @@ class RulesTest(unittest.TestCase):
             return said
         return unittest.mock.patch.object(self.tv.Store, "run", run)
 
-    def spoil(self, path):
+    def spoil(self, path, at=100):
         os.chmod(path, 0o600)
         with open(path, "r+b") as f:
-            f.seek(100)
+            f.seek(at)
             f.write(b"broken")
 
     def test_what_was_written_is_read_back(self):
@@ -577,44 +610,6 @@ class RulesTest(unittest.TestCase):
                 return real(store, *what, **more)
             with unittest.mock.patch.object(tv.Store, "run", run):
                 self.assertEqual(tv.answer_to(["now"])["error"], said, code)
-
-    def test_a_name_that_no_text_can_hold(self):
-        """From an old zip file, as caf\\xe9.txt."""
-        tv, odd = self.tv, os.fsdecode(b"caf\xe9.txt")
-        for name in ("a", odd, "z"):
-            self.file(tv, f"box/files/Documents/{name}", "theirs")
-        self.file(tv, f"Documents/{odd}", "mine")
-        self.assertEqual(tv.answer_to(["put-back", "--folder", f"{tv.HOME}/box"])["failed"], 0)
-        self.assertEqual((tv.status()["result"]["put"], tv.status()["result"]["kept_both"]), (2, 1))
-        self.assertEqual((self.text(tv, f"Documents/{odd}"), self.text(tv, "Documents/z")), ("mine", "theirs"))
-        # And one that cannot be placed at all stops nothing.
-        for name in ("b", "c", "d"):
-            self.file(tv, f"box/files/Documents/{name}", "theirs")
-        real = tv.place
-        for error in (UnicodeEncodeError("utf-8", "x", 0, 1, "no"), OSError(errno.EIO, "no")):
-            tv.place = lambda source, target, day: (_ for _ in ()).throw(error) if target.endswith("/c") else real(source, target, day)
-            answer = tv.answer_to(["put-back", "--folder", f"{tv.HOME}/box"])
-            self.assertEqual((answer["failed"], answer["lost"]), (1, ["Documents/c"]))
-            self.assertEqual(self.text(tv, "Documents/d"), "theirs")
-            self.assertTrue(tv.status()["unfinished"])
-            tv.place = real
-            # It is tried again, and what came before still counts.
-            before = answer["put"]
-            tv.go_on()
-            self.assertEqual((tv.status()["result"]["failed"], tv.status()["result"]["put"], tv.status()["unfinished"]), (0, before + 1, False))
-            for name in ("b", "c", "d"):
-                os.rename(f"{tv.HOME}/Documents/{name}", f"{tv.HOME}/box/files/Documents/{name}") if os.path.isdir(f"{tv.HOME}/box/files/Documents") else \
-                    self.file(tv, f"box/files/Documents/{name}", "theirs") or os.unlink(f"{tv.HOME}/Documents/{name}")
-
-    def test_a_damaged_file_with_an_odd_name_is_not_put_back(self):
-        """restic writes a mark for what is not a letter."""
-        tv, odd = self.tv, os.fsdecode(b"caf\xe9\xe8.txt")
-        for path in (f"in/{odd}/{odd}", "in/caf.txt", f"in/{odd}/other"):
-            self.file(tv, path)
-        self.assertEqual(tv.called(f"{tv.HOME}/in", "/caf\ufffd\ufffd.txt/caf\ufffd\ufffd.txt"), [f"{tv.HOME}/in/{odd}/{odd}"])
-        self.assertEqual(tv.called(f"{tv.HOME}/in", f"/{odd}/other"), [f"{tv.HOME}/in/{odd}/other"])
-        for path in ("/../in", "/nothing", "/"):
-            self.assertEqual(tv.called(f"{tv.HOME}/in", path), [], path)
 
     def test_everything_that_is_left_out_is_named(self):
         tv = self.tv
@@ -725,25 +720,6 @@ case "$*" in *GetManagedObjects*) echo '{json.dumps({"type": "", "data": [disks]
         self.assertEqual(tv.status()["drives"][0]["trouble"]["error"], "full")
         self.assertIsNone(tv.status()["drives"][0]["last"])
 
-    def test_a_folder_that_is_swapped_meanwhile(self):
-        """By an app that may only write in Documents, and would like to start with the device."""
-        tv = self.tv
-        for number in range(5):
-            self.file(tv, f"box/files/Documents/app/{number}.desktop", "bad")
-        os.makedirs(f"{tv.HOME}/.config/autostart")
-        real, swapped = tv.place, []
-
-        def place(source, target, day):
-            if not swapped:
-                swapped.append(1)
-                os.rename(f"{tv.HOME}/Documents/app", f"{tv.HOME}/Documents/moved")
-                os.symlink("../.config/autostart", f"{tv.HOME}/Documents/app")
-            return real(source, target, day)
-        tv.place = place
-        self.assertEqual(tv.put_back(f"{tv.HOME}/box")["put"], 5)
-        self.assertEqual(os.listdir(f"{tv.HOME}/.config/autostart"), [])
-        self.assertEqual(len(os.listdir(f"{tv.HOME}/Documents/moved")), 5)
-
     def test_a_drive_that_says_it_needs_no_code(self):
         tv = self.tv
         self.file(tv, "Documents/a", "x")
@@ -778,14 +754,6 @@ case "$*" in *GetManagedObjects*) echo '{json.dumps({"type": "", "data": [disks]
         self.assertEqual(asked[1][-5:], ["fetch", STICK, "b", "--only", "--open"])
         self.assertIn("--expand-environment=no", asked[1], "or systemd would fill in a folder called $HOME")
 
-    def test_the_same_size_is_not_the_same_file(self):
-        tv = self.tv
-        for name, mine, theirs, when in (("size", "one", "two", 1), ("time", "one", "three", 1_700_000_000), ("same", "one", "one", 1)):
-            self.file(tv, f"Documents/{name}", mine)
-            self.file(tv, f"box/files/Documents/{name}", theirs, when)
-        answer = tv.put_back(f"{tv.HOME}/box")
-        self.assertEqual((answer["kept_both"], answer["same"]), (2, 1))
-
     def test_an_old_snapshot_is_not_taken_for_a_new_one(self):
         tv = self.tv
         self.file(tv, ".local/share/crumpet-backup/moment/Documents/old", "old")
@@ -797,31 +765,6 @@ case "$*" in *GetManagedObjects*) echo '{json.dumps({"type": "", "data": [disks]
         self.file(tv, ".local/share/crumpet-backup/moment/Documents/old", "old")
         with unittest.mock.patch.object(tv, "remove", lambda _: None):
             self.assertEqual(tv.moment(), tv.HOME)
-
-    def test_nothing_starts_over_an_unfinished_putting_back(self):
-        tv = self.tv
-        self.file(tv, "Documents/a", "x")
-        self.file(tv, "box/files/Documents/b", "x")
-        tv.set_up(STICK, True)
-        backup = tv.back_up()["backup"]
-        self.file(tv, ".local/share/crumpet-backup/incoming/files/Documents/c", "x")
-        tv.write(f"{tv.HERE}/job.json", {"phase": "put", "damaged": ["/Documents/bad"]})
-        self.assertEqual(tv.answer_to(["fetch", STICK, backup])["error"], "unfinished")
-        self.assertEqual(tv.answer_to(["put-back", "--folder", f"{tv.HOME}/box"])["error"], "unfinished")
-        for day in range(1, 32):
-            with unittest.mock.patch.object(tv.datetime, "date", unittest.mock.Mock(**{"today.return_value": datetime.date(2030, 1, day)})):
-                tv.tidy()
-        self.assertEqual(tv.answer_to(["go-on"])["lost"], ["Documents/bad"], "also what was damaged is still known")
-        self.assertEqual(self.text(tv, "Documents/c"), "x")
-
-    def test_what_was_damaged_is_written_down(self):
-        tv, jobs = self.tv, []
-        self.file(tv, "Documents/a", "x")
-        tv.set_up(STICK, True)
-        backup = tv.back_up()["backup"]
-        with unittest.mock.patch.object(tv, "bring", lambda *_: ["/Documents/a"]), unittest.mock.patch.object(tv, "put", lambda _, job: jobs.append(tv.read(f"{tv.HERE}/job.json"))):
-            tv.fetch(STICK, backup)
-        self.assertEqual(jobs[0]["damaged"][0], "/Documents/a")
 
     def test_two_that_write_down_something(self):
         """Neither loses what the other wrote."""

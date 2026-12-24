@@ -9,9 +9,7 @@ crumpet-backup unlock DRIVE              opens one that has backups, with the co
 crumpet-backup now [--if-due]            backs up
 crumpet-backup list DRIVE                the backups on it
 crumpet-backup look DRIVE BACKUP         the folders in one
-crumpet-backup fetch DRIVE BACKUP [--only NAME]...    puts it back, or only these folders
-crumpet-backup put-back --folder FOLDER  the same with a folder that something else prepared
-crumpet-backup go-on                     finishes a putting back that was cut off
+crumpet-backup fetch DRIVE BACKUP [--only NAME]...    puts it, or only these folders, into a new folder
 crumpet-backup new-code DRIVE            another code; the old one still works too
 crumpet-backup only-code DRIVE           the code from standard input stays, and all others stop working
 crumpet-backup automatic on|off
@@ -22,7 +20,7 @@ crumpet-backup begin COMMAND...          the same in the background
 It runs as the person and needs no other rights. Every answer is one line of JSON, with "error" in it
 if something went wrong. DRIVE is the number of its file system, from "places".
 """
-import contextlib, datetime, errno, fcntl, hashlib, json, os, re, resource, secrets, shutil, signal, socket, stat, subprocess, sys, threading, time, traceback
+import contextlib, datetime, errno, fcntl, hashlib, json, os, re, secrets, shutil, signal, socket, stat, subprocess, sys, threading, time, traceback
 
 HOME = os.environ.get("HOME") or os.path.expanduser("~")
 OURS = ".local/share/crumpet-backup"
@@ -31,11 +29,10 @@ KEPT = f"{HOME}/.config/crumpet-backup"         # drives and their keys
 CODES = os.environ.get("XDG_RUNTIME_DIR") and f"{os.environ['XDG_RUNTIME_DIR']}/crumpet-backup-codes.json"  # in memory
 RUNNING = f"{os.environ.get('XDG_RUNTIME_DIR') or HERE}/crumpet-backup.json"
 NOTES = os.environ.get("XDG_RUNTIME_DIR") and f"{os.environ['XDG_RUNTIME_DIR']}/crumpet-backup-notes.json"  # in memory
-NOT_READ = f"{HERE}/not-read-back.json"  # what was on the drive before a backup that is not checked yet
+WHOLE = f"{HERE}/read-back.json"  # the pieces on the drive that need not be read back any more
 MOMENT = f"{HERE}/moment"       # all files as they were at one moment
-INCOMING = f"{HERE}/incoming"   # comes from a backup and is not in its place yet
-FAILED = f"{HERE}/failed.json"   # a putting back that did not work, to be tried again
-HIDDEN = (".local/share/fonts", ".local/share/kpeoplevcard")  # the person's own things, as contacts are, and not settings
+INCOMING = f"{HOME}/.crumpet-backup-incoming"  # comes from a backup and is not complete yet
+HIDDEN = {".local/share/fonts": "Fonts", ".local/share/kpeoplevcard": "Contacts"}  # the person's own things and not settings, and what they are called when they come back
 LEAVE_OUT = ("**/.Trash-*",)
 FOLDER = "Crumpet Backup"
 CLOCK = "/run/systemd/timesync/synchronized"  # is there once the clock was set
@@ -43,7 +40,6 @@ FREE = 1 << 30                  # stays free on the device
 DAY = 86400
 KEEP = (("%Y-%m-%d", 7), ("%G-%V", 5), ("%Y-%m", 12))  # the newest of each of the last days, weeks and months
 RESERVE = 64 << 20              # on the drive, given up when it is full: making room takes some room too
-OTHER_DISKS = ("/run/media/", "/media/", "/mnt/")
 SYSTEM = ("/usr/", "/etc/", "/dev/", "/proc/", "/sys/", "/bin/", "/sbin/", "/lib/", "/lib64/", "/opt/")
 
 
@@ -642,6 +638,7 @@ def set_up(drive, is_open=False):
         write(f"{store.folder}/README.txt", README)
         aside(reserve, store)
         label(store)
+        aside(write, WHOLE, {"drive": drive, "names": []})  # So its keys are read back with the first backup, too.
         change_drive(drive, name=name, key=store.key, hint=None if is_open else store.key_id(), open=is_open, last=None, trouble=None, since=time.time())
         change(drive=drive)
         return {"code": code}
@@ -830,13 +827,25 @@ def as_it_was(path):
         return False
 
 
-def read_back(store, before):
-    """Everything that came to the drive since BEFORE."""
-    names, bad = sorted(names_on(store.at) - before), []
-    for number, name in enumerate(names):
-        tell("check", number / len(names))
-        if not as_it_was(f"{store.at}/{name}"):
-            bad.append(name)
+def read_back(store, drive):
+    """Everything on the drive that was not read back yet. A cut costs half a minute of it."""
+    whole = set(read(WHOLE, {}).get("names") or [])
+    names, bad, saved = sorted(names_on(store.at) - whole), [], time.monotonic()
+
+    def save():
+        aside(write, WHOLE, {"drive": drive, "names": sorted(whole)})
+    try:
+        for number, name in enumerate(names):
+            tell("check", number / len(names))
+            if as_it_was(f"{store.at}/{name}"):
+                whole.add(name)
+            else:
+                bad.append(name)
+            if time.monotonic() - saved > 30:
+                save()
+                saved = time.monotonic()
+    finally:
+        save()
     if bad and store.exists():
         # A power cut can leave broken pieces that no backup uses. Those go here.
         with contextlib.suppress(No):
@@ -884,10 +893,8 @@ def write_backup(path, drive, device, newest):
     tag = f"device-{device}"
     store.unlock()
     # Also what one that was cut off wrote is still to be read back.
-    before = read(NOT_READ, {})
-    if before.get("drive") != drive:
-        before = {"drive": drive, "names": sorted(names_on(store.at))}
-        aside(write, NOT_READ, before)
+    if read(WHOLE, {}).get("drive") != drive:
+        aside(write, WHOLE, {"drive": drive, "names": sorted(names_on(store.at))})
     root = moment()
     summary = {}
 
@@ -927,7 +934,7 @@ def write_backup(path, drive, device, newest):
     if not summary.get("snapshot_id"):
         raise No("failed", why="restic did not say that it is done")
     tell("check")
-    read_back(store, set(before["names"]))
+    read_back(store, drive)
     # And some of what was there before, so that a drive that is dying is noticed before it is needed.
     try:
         store.run("check", "--read-data-subset", "128M")
@@ -937,8 +944,9 @@ def write_backup(path, drive, device, newest):
         # 1 is what it found. Anything else is that it could not look.
         raise No("damaged", why=no.answer.get("why")) if no.answer.get("code") == 1 else no from None
     # Only now, as this one is known to be good.
-    aside(remove, NOT_READ)
     aside(thin_out, store, tag, [summary["snapshot_id"], *newest][:3], KEEP)
+    tell("check")
+    read_back(store, drive)  # Making room writes some pieces anew.
     aside(reserve, store)
     aside(lambda: label(store, **{device: {"name": device_name(), "last": time.time()}}))
     return {"ok": True, "backup": summary["snapshot_id"], "bytes": summary.get("total_bytes_processed", 0),
@@ -1050,11 +1058,9 @@ def look(drive, backup):
 # ---- putting back --------------------------------------------------------------------------------
 
 def fetch(drive, backup, only=()):
-    """First everything comes to INCOMING. Only when it is complete is anything touched."""
+    """Everything comes to INCOMING, and when it is complete, that gets the name of a new folder in the
+    home. Nothing that is there already is touched, looked into or compared."""
     with alone():
-        job = read(f"{HERE}/job.json")
-        if job and job.get("phase") == "put":
-            raise No("unfinished")
         tell("fetch")
         with opened(drive, writing=False) as path:
             store = store_on(path, drive)
@@ -1065,16 +1071,16 @@ def fetch(drive, backup, only=()):
             if only and not chosen:
                 raise No("gone")
             extra = () if only else HIDDEN
-            need = sum(n.get("size", 0) for n in contents(store, backup, root)
+            all_of_it = contents(store, backup, root)
+            need = sum(n.get("size", 0) for n in all_of_it
                        if (inside := n["path"][len(root) + 1:]).split("/")[0] in chosen or any(f"{inside}/".startswith(f"{e}/") for e in extra))
             # What came before it was cut off is used again, if it was for the same.
-            wanted = {"phase": "fetch", "backup": backup, "only": sorted(only)}
-            if job != wanted:
+            wanted = {"backup": backup, "only": sorted(only)}
+            if read(f"{HERE}/job.json") != wanted:
                 change(waiting=None)
-                remove(FAILED)  # The person asks for this instead.
                 remove(INCOMING)
                 write(f"{HERE}/job.json", wanted)
-            os.makedirs(f"{INCOMING}/files", mode=0o700, exist_ok=True)
+            os.makedirs(INCOMING, mode=0o700, exist_ok=True)
             free = shutil.disk_usage(HERE).free + used(INCOMING)
             if need + FREE > free:
                 raise No("no_room", need=need + FREE, free=free)
@@ -1082,19 +1088,39 @@ def fetch(drive, backup, only=()):
             def hear(line):
                 if line.get("message_type") == "status":
                     tell("fetch", line.get("percent_done"), files=line.get("files_restored"), of=line.get("total_files"))
-            including = [part for name in [*chosen, *extra] for part in ("--include", "/" + re.sub(r"([\\*?\[])", r"\\\1", name))]
-            damaged = bring(store, f"{backup}:{root}", f"{INCOMING}/files", including, hear)
-            # Whatever the reason: that something did not come is never kept quiet.
-            damaged += [f"/{n}" for n in dict.fromkeys([*chosen, *only]) if f"/{n}" not in damaged and not there(f"{INCOMING}/files/{n}")]
-        settle(HERE)
-        job = {"phase": "put", "backup": backup, "time": wanted_one["time"], "damaged": damaged}
-        write(f"{HERE}/job.json", job)
-        return put(INCOMING, job)
+            including = [part for name in chosen for part in ("--include", "/" + re.sub(r"([\\*?\[])", r"\\\1", name))]
+            damaged = bring(store, f"{backup}:{root}", INCOMING, including, hear) if chosen else []
+            for path in extra:
+                if any(n["path"] == f"{root}/{path}" and n.get("type") == "dir" for n in all_of_it):
+                    damaged += bring(store, f"{backup}:{root}/{path}", f"{INCOMING}/{free_name(words(HIDDEN[path]), here)}", [], hear)
+        # Whatever the reason: that something did not come is never kept quiet.
+        damaged += [f"/{n}" for n in dict.fromkeys([*chosen, *only]) if f"/{n}" not in damaged and not there(f"{INCOMING}/{n}")]
+        lost = [p.lstrip("/") for p in damaged]
+        if lost:
+            write(f"{INCOMING}/{free_name(words('Could not be read'), here)}.txt", "\n".join(lost).encode(errors="replace").decode() + "\n")
+        settle(HOME)
+        # The one step that the person sees. It happens at once and whole, or not at all.
+        when = wanted_one["time"] or time.time()
+        name = free_name(words("From the backup of %1").replace("%1", datetime.date.fromtimestamp(when).isoformat()), os.listdir(HOME))
+        os.rename(INCOMING, f"{HOME}/{name}")
+        aside(flush, HOME)
+        aside(remove, f"{HERE}/job.json")
+        result = {"folder": name, "failed": len(lost), "lost": lost[:5], "time": wanted_one["time"], "at": time.time()}
+        aside(lambda: change(note=True, result=result, failed=None))
+        return result
+
+
+def free_name(name, taken):
+    number, one = 2, name
+    while one in taken:
+        one, number = f"{name} ({number})", number + 1
+    return one
 
 
 def bring(store, what, to, including, hear):
     """Everything that can still be read. A drive with one bad spot is no reason to give back nothing:
-    this can be the only copy. Answers which files and folders could not be read, and those files are not in TO."""
+    this can be the only copy. Answers which files and folders are not whole. Such a file is
+    missing, or there in full size with holes where nothing could be read."""
     ended = []
 
     def listen(line):
@@ -1110,27 +1136,7 @@ def bring(store, what, to, including, hear):
         raise No("gone")
     if not ended or not store.wrong:
         raise No("failed", why="restic could not finish")
-    bad = {os.path.normpath("/" + item.lstrip("/")) for item, _ in store.wrong}
-    for path in bad:
-        # They have their full size, and holes where nothing could be read.
-        for one in called(to, path):
-            if not real_folder(one):
-                remove(one)
-    return sorted(bad)
-
-
-def called(folder, path):
-    """The files in FOLDER that restic can mean with PATH. It writes a mark for each byte of a name that
-    is not a letter. Never outside of FOLDER, whatever a stranger's backup calls them."""
-    found = [folder]
-    for part in path.strip("/").split("/"):
-        if part in ("", ".", ".."):
-            return []
-        shape = b".+".join(re.escape(p.encode(errors="surrogateescape")) for p in re.split("\ufffd+", part))
-        ways = [at for at in found if real_folder(at)]
-        found = [f"{at}/{part}" for at in ways if there(f"{at}/{part}")] if "\ufffd" not in part else \
-            [f"{at}/{n}" for at in ways for n in os.listdir(at) if re.fullmatch(shape, os.fsencode(n), re.DOTALL)]
-    return found
+    return sorted({item for item, _ in store.wrong})
 
 
 def used(folder):
@@ -1142,267 +1148,22 @@ def used(folder):
     return total
 
 
-def sort_out(files):
-    """What goes back to its place: the person's own files, and the few hidden folders that hold
-    such as well. Never settings of apps, as some of them start programs."""
-    os.chmod(files, 0o700)
-    own = sorted(n for n in os.listdir(files) if not n.startswith("."))
-    for path in HIDDEN:
-        at, parts = files, path.split("/")
-        for part in parts:
-            at = f"{at}/{part}"
-            if not real_folder(at):
-                break
-            os.chmod(at, 0o700)
-        else:
-            own.append(path)
-    return own
-
-
-def same(a, b):
-    """Whether these are the same file. Like rsync, the same size and time are enough."""
-    one, two = os.lstat(a), os.lstat(b)
-    if one.st_ino == two.st_ino and one.st_dev == two.st_dev:
-        return True
-    if stat.S_IFMT(one.st_mode) != stat.S_IFMT(two.st_mode):
-        return False
-    if stat.S_ISLNK(one.st_mode):
-        return os.readlink(a) == os.readlink(b)
-    if not stat.S_ISREG(one.st_mode) or one.st_size != two.st_size:
-        return False
-    if one.st_mtime_ns == two.st_mtime_ns:
-        return True
-    with open(a, "rb") as x, open(b, "rb") as y:
-        while part := x.read(1 << 20):
-            if part != y.read(1 << 20):
-                return False
-    return True
-
-
-def beside(name, day, number):
-    """photo.jpg is called photo (2026-12-24).jpg, and then photo (2026-12-24, 2).jpg."""
-    start, end = os.path.splitext(name)
-    mark = f" ({day})" if number == 1 else f" ({day}, {number})"
-    while len(os.fsencode(start + mark + end)) > 255 and start:
-        start = start[:-1]
-    return start + mark + end
-
-
-def place(source, target, day):
-    """Moves one file to where it belongs, and never over another one. "put", "same" or "both".
-    A link to the file appears at once and whole, and fails when the name is taken."""
-    folder, name = os.path.split(target)
-    if os.path.samefile(os.path.dirname(source), folder):
-        raise OSError(errno.EINVAL, "this would take a file away from its own place", source)
-    number = 0
-    while True:
-        to = target if number == 0 else f"{folder}/{beside(name, day, number)}"
-        try:
-            os.link(source, to, follow_symlinks=False)
-        except FileExistsError:
-            if not same(source, to):
-                number += 1
-                continue
-            os.unlink(source)
-            return "same"
-        except OSError as error:
-            # The folder is a link to another disk, or its file system knows no such links.
-            if error.errno not in (errno.EXDEV, errno.EPERM, errno.EOPNOTSUPP):
-                raise
-            # Always the same name, so that after a power cut the next try takes this one away.
-            part = f"{folder}/.{hashlib.sha256(name.encode(errors='surrogateescape')).hexdigest()[:16]}.crumpet-part"
-            try:
-                with contextlib.suppress(FileNotFoundError):
-                    os.unlink(part)
-                shutil.copy2(source, part, follow_symlinks=False)
-                if not os.path.islink(part):
-                    with open(part, "rb") as f:
-                        os.fsync(f.fileno())
-                if there(to):
-                    raise
-                os.rename(part, to)
-                with contextlib.suppress(OSError):  # Not every file system can do this.
-                    flush(folder)
-            finally:
-                with contextlib.suppress(FileNotFoundError):
-                    os.unlink(part)
-        os.unlink(source)
-        return "both" if number else "put"
-
-
-def elsewhere(link):
-    """Whether a link leads out of the person's own files, and not to a disk that is plugged in. It can
-    have come from a backup, and be a way to the settings or to where programs start from."""
-    real, home = os.path.realpath(link) + "/", os.path.realpath(HOME) + "/"
-    return real.startswith(f"{home}.") or home.startswith(real) or not real.startswith((home, *OTHER_DISKS))
-
-
-def merge(files, own, day, progress):
-    """Another program can swap a folder for a link while this goes on. So each folder is opened once,
-    looked at, and from then on used by its number and not by its name."""
-    count, failed = {"put": 0, "same": 0, "both": 0}, []
-    home = os.path.realpath(HOME)
-    # Each folder on the way down is open.
-    most = resource.getrlimit(resource.RLIMIT_NOFILE)[1]
-    resource.setrlimit(resource.RLIMIT_NOFILE, (most, most))
-
-    def belongs(number, shown):
-        """A link to a folder of the person's, such as Videos on another disk, is used as one.
-        But one that leads to where settings are would be a way round what belongs to this device."""
-        for path in HIDDEN:
-            if f"{shown}/".startswith(f"{path}/"):
-                return f"{os.path.realpath(number)}/".startswith(f"{home}/{path}/")
-        return not elsewhere(number)
-
-    def folder(source, at, name, shown):
-        number, first = 1, name
-        while True:
-            new = False
-            if not there(f"{at}/{name}"):
-                os.mkdir(f"{at}/{name}", 0o700)
-                new = True
-            fd = None
-            with contextlib.suppress(NotADirectoryError, FileNotFoundError):
-                fd = os.open(f"{at}/{name}", os.O_PATH | os.O_DIRECTORY)
-            if fd is not None:
-                if belongs(f"/proc/self/fd/{fd}", shown):
-                    break
-                os.close(fd)
-            name = beside(first, day, number)
-            number += 1
-        try:
-            target = f"/proc/self/fd/{fd}"
-            about = os.lstat(source)
-            os.chmod(source, 0o700)
-            for entry in sorted(os.scandir(source), key=lambda e: e.name):
-                one(entry.path, target, entry.name, f"{shown}/{entry.name}")
-            if not os.listdir(source):
-                os.rmdir(source)
-            if new:
-                # Last, as every file that comes into a folder changes its time.
-                with contextlib.suppress(OSError):
-                    os.chmod(target, stat.S_IMODE(about.st_mode))
-                    os.utime(target, ns=(about.st_atime_ns, about.st_mtime_ns))
-        finally:
-            os.close(fd)
-
-    def one(source, at, name, shown):
-        try:
-            if real_folder(source):
-                folder(source, at, name, shown)
-            else:
-                count[place(source, f"{at}/{name}", day)] += 1
-                progress(sum(count.values()))
-        # A ValueError: there are names that no text can hold.
-        except (OSError, RecursionError, ValueError) as error:
-            print(f"{shown!a}: {error!a}", file=sys.stderr)
-            failed.append(shown)
-
-    for path in own:
-        at, name = os.path.split(f"{HOME}/{path}")
-        os.makedirs(at, mode=0o700, exist_ok=True)
-        one(f"{files}/{path}", at, name, path)
-    return count, failed
-
-
-def put(folder, job):
-    """Can be cut off at any moment and done again: what is in its place is no longer in FOLDER. What
-    fails is tried again each hour, but is in nobody's way: not of a backup, nor of putting back
-    something else."""
-    try:
-        return put_in_place(folder, job)
-    except (Stopped, No):
-        raise
-    except Exception as error:
-        traceback.print_exc()
-        with contextlib.suppress(FileNotFoundError):
-            os.rename(f"{HERE}/job.json", FAILED)
-        raise No(**said_of(error)) from None
-
-
-def put_in_place(folder, job):
-    files = f"{folder}/files"
-    tell("put")
-    if not real_folder(files):
-        raise OSError(errno.ENOTDIR, "no folder of files", files)
-    own = sort_out(files)
-    lost = job.get("damaged") or []
-    total = sum(len(names) for path in own for _, _, names in os.walk(f"{files}/{path}")) or 1
-    last = [0.0]
-
-    def progress(done):
-        if time.monotonic() - last[0] > 0.5:
-            last[0] = time.monotonic()
-            tell("put", min(1, done / total), files=done, of=total)
-    when = job["time"] if moment_fits(job.get("time")) else time.time()
-    count, failed = merge(files, own, datetime.date.fromtimestamp(when).isoformat(), progress)
-    # What failed is tried again, and what came before still counts.
-    before = job.get("count") or {}
-    count = {"put": count["put"] + before.get("put", 0), "same": count["same"] + before.get("same", 0), "both": count["both"] + before.get("both", 0)}
-    change(result={"put": count["put"], "same": count["same"], "kept_both": count["both"], "failed": len(lost) + len(failed), "lost": [p.lstrip("/") for p in [*lost, *failed][:5]],
-                   "time": job.get("time"), "at": time.time()}, failed=None)
-    if failed:
-        write(FAILED, {**job, "count": count})
-    with contextlib.suppress(FileNotFoundError):
-        os.unlink(f"{HERE}/job.json")
-    if not failed:
-        if there(FAILED):
-            aside(remove, FAILED)
-        if folder == INCOMING:
-            aside(remove, INCOMING)
-    return state()["result"]
-
-
-def go_on():
-    with alone():
-        job = f"{HERE}/job.json"
-        if there(FAILED) and (read(job) or {}).get("phase") != "put":
-            os.rename(FAILED, job)
-        job = read(job)
-        if not job or job.get("phase") != "put":
-            return {"skipped": True}
-        return put(job.get("folder", INCOMING), job)
-
-
-def finish():
-    """What was cut off or did not work. In the background, so what goes wrong is kept for the app."""
-    try:
-        go_on()
-    except No as no:
-        if no.answer["error"] != "busy":
-            aside(lambda: change(note=True, failed={**no.answer, "command": "go-on", "at": time.time()}))
-
-
-def put_back(folder):
-    folder = os.path.realpath(folder)
-    if not folder.startswith(os.path.realpath(HOME) + "/") or not real_folder(f"{folder}/files"):
-        raise No("gone")
-    with alone():
-        if (read(f"{HERE}/job.json") or {}).get("phase") == "put":
-            raise No("unfinished")
-        job = {"phase": "put", "folder": folder, "time": time.time()}
-        write(f"{HERE}/job.json", job)
-        return put(folder, job)
-
-
 def tidy():
     """What is only kept for a while, or left over from something that was cut off."""
     with contextlib.suppress(No), alone():
         job, known = f"{HERE}/job.json", state()
-        if (read(job) or {}).get("phase") == "put":
-            return
         aside(snapshot_away)
-        if not there(INCOMING) and not there(FAILED) and not there(job):
+        if not there(INCOMING) and not there(job):
             return
         # What was fetched before it was stopped is used again if it goes on soon. Later it only takes
-        # room. What did not work is tried again for longer. Counted in days on which the device was on,
+        # room. Counted in days on which the device was on,
         # as its clock can be wrong.
         today, (last, days) = datetime.date.today().isoformat(), known.get("waiting") or ("", 0)
         if last != today:
             days += 1
             change(waiting=[today, days])
-        if days > (30 if there(FAILED) else 2) or not there(FAILED) and not there(job):
-            for one in (INCOMING, FAILED, job):
+        if days > 2 or not there(job):
+            for one in (INCOMING, job):
                 aside(remove, one)
 
 
@@ -1413,12 +1174,12 @@ def status():
     plugged = {d["id"] for d in drives.list()}
     return {"automatic": known["automatic"], "drive": known.get("drive"),
             "drives": [{"id": i, "there": i in plugged, **{k: v for k, v in d.items() if k not in ("key", "hint")}} for i, d in known["drives"].items()],
-            "now": (now := going_on()), "result": known.get("result"), "unfinished": job.get("phase") == "put" or there(FAILED),
+            "now": (now := going_on()), "result": known.get("result"),
             # A fetch that was cut off could not say so itself.
-            "failed": known.get("failed") or ({"error": "cut_off", "command": "fetch"} if job.get("phase") == "fetch" and not now else None)}
+            "failed": known.get("failed") or ({"error": "cut_off", "command": "fetch"} if job and there(INCOMING) and not now else None)}
 
 
-LONG = ("now", "fetch", "go-on")
+LONG = ("now", "fetch")
 
 
 def begin(command):
@@ -1462,14 +1223,11 @@ def main(args):
             change(drive=drive)
             return {"ok": True}
         case "now", []:
-            aside(finish)
             return back_up("--if-due" in flags)
         case "list", [drive]: return backups(drive)
         case "look", [drive, backup]: return look(drive, backup)
         case "fetch", [drive, backup, *only] if only[::2] == ["--only"] * (len(only) // 2) and len(only) % 2 == 0:
             return fetch(drive, backup, only[1::2])
-        case "put-back", ["--folder", folder]: return put_back(folder)
-        case "go-on", []: return go_on()
         case "new-code", [drive]: return another_code(drive)
         case "only-code", [drive]: return only_code(drive, sys.stdin.readline())
         case "automatic", ["on" | "off" as which]:

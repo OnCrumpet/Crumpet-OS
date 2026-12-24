@@ -91,12 +91,14 @@ class EngineTest(unittest.TestCase):
         new = self.device("new")
         self.file(new, ".config/app/settings", "red")
         result = self.restore(new, " ".join(code[i:i + 4] for i in range(0, 20, 4)))
-        self.assertEqual((result["put"], result["failed"]), (5, 0))
-        self.assertEqual(self.text(new, "Pictures/2024/beach.jpg"), "sea")
-        self.assertEqual(os.stat(f"{new.HOME}/Pictures/2024/beach.jpg").st_mtime, 1_700_000_000)
-        self.assertEqual(os.readlink(f"{new.HOME}/Pictures/2024/best.jpg"), "beach.jpg")
-        self.assertEqual(self.text(new, ".local/share/kpeoplevcard/ann.vcf"), "ann")
-        self.assertEqual(self.text(new, ".local/share/fonts/hand.ttf"), "font")
+        came = result["folder"]
+        self.assertEqual((came, result["failed"]), (f"From the backup of {datetime.date.today().isoformat()}", 0))
+        self.assertEqual(set(os.listdir(f"{new.HOME}/{came}")), {"Pictures", "Letter [1].txt", "Contacts", "Fonts", "run"})
+        self.assertEqual(self.text(new, f"{came}/Pictures/2024/beach.jpg"), "sea")
+        self.assertEqual(os.stat(f"{new.HOME}/{came}/Pictures/2024/beach.jpg").st_mtime, 1_700_000_000)
+        self.assertEqual(os.readlink(f"{new.HOME}/{came}/Pictures/2024/best.jpg"), "beach.jpg")
+        self.assertEqual(self.text(new, f"{came}/Contacts/ann.vcf"), "ann")
+        self.assertEqual(self.text(new, f"{came}/Fonts/hand.ttf"), "font")
         self.assertEqual(self.text(new, ".config/app/settings"), "red")
         # And it goes on backing up to the same drive, beside the old device.
         new.change(drive="AAAA-1111")
@@ -131,14 +133,13 @@ class EngineTest(unittest.TestCase):
         backup = self.tv.backups("AAAA-1111")["backups"][0]["id"]
         self.file(self.tv, "Pictures/2024/beach.jpg", "painted over", 1_710_000_000)
         os.unlink(f"{self.tv.HOME}/Letter [1].txt")
-        result = self.tv.fetch("AAAA-1111", backup, ["Pictures", "Letter [1].txt"])
-        self.assertEqual((result["put"], result["same"], result["kept_both"]), (1, 1, 1))
+        folders = [self.tv.fetch("AAAA-1111", backup, ["Pictures", "Letter [1].txt"])["folder"] for _ in range(2)]
         self.assertEqual(self.text(self.tv, "Pictures/2024/beach.jpg"), "painted over")
-        day = datetime.date.today().isoformat()
-        self.assertEqual(self.text(self.tv, f"Pictures/2024/beach ({day}).jpg"), "sea")
-        # The same again changes nothing more.
-        self.tv.fetch("AAAA-1111", backup, ["Pictures"])
-        self.assertEqual(sorted(os.listdir(f"{self.tv.HOME}/Pictures/2024")), [f"beach ({day}).jpg", "beach.jpg", "best.jpg"])
+        self.assertFalse(os.path.exists(f"{self.tv.HOME}/Letter [1].txt"))
+        self.assertEqual(folders[1], f"{folders[0]} (2)")
+        for folder in folders:
+            self.assertEqual(self.text(self.tv, f"{folder}/Pictures/2024/beach.jpg"), "sea")
+            self.assertEqual(sorted(os.listdir(f"{self.tv.HOME}/{folder}")), ["Letter [1].txt", "Pictures"])
         self.assertFalse(os.path.exists(self.tv.INCOMING))
 
     def test_codes(self):
@@ -172,7 +173,7 @@ class EngineTest(unittest.TestCase):
         self.tv.back_up()
         self.assertTrue(self.tv.peek("AAAA-1111")["open"])
         new = self.device("new")
-        self.assertEqual(self.restore(new, "")["put"], 5)
+        self.assertEqual(self.restore(new, "")["failed"], 0)
 
     def test_a_backup_that_someone_prepared(self):
         """What it calls its folders is given to restic, and may not be an order to it."""
@@ -194,10 +195,7 @@ class EngineTest(unittest.TestCase):
     def test_nothing_stands_in_the_way(self):
         """Should something go wrong that nobody thought of: it is said, and stops no backup."""
         self.tv.set_up("AAAA-1111", True)
-        self.file(self.tv, "box/files/Documents/z", "x")
-        with unittest.mock.patch.object(self.tv, "sort_out", side_effect=TypeError("nobody thought of it")):
-            self.no("failed", self.tv.put_back, f"{self.tv.HOME}/box")
-        with unittest.mock.patch.object(self.tv, "tidy", side_effect=TypeError("nor of this")), unittest.mock.patch.object(self.tv, "go_on", side_effect=TypeError("nor this")):
+        with unittest.mock.patch.object(self.tv, "tidy", side_effect=TypeError("nor of this")):
             self.assertTrue(self.tv.main(["now", "--if-due"])["ok"])
 
     def test_every_answer_is_one(self):
@@ -222,13 +220,14 @@ class EngineTest(unittest.TestCase):
             f.write(b"broken")
         new = self.device("new")
         result = self.restore(new, code)
-        self.assertEqual((result["put"], result["failed"]), (3, 1))
+        self.assertEqual(result["failed"], 1)
         self.assertRegex(result["lost"][0], "^Documents/[abc]$")
-        back = [n for n in "abc" if os.path.exists(f"{new.HOME}/Documents/{n}")]
-        self.assertEqual(len(back), 2, "one with holes in it is not given back as if it were good")
-        for name in back:
-            self.assertEqual(self.text(new, f"Documents/{name}"), self.text(self.tv, f"Documents/{name}"))
-        self.assertEqual(self.text(new, "Letter.txt"), "dear")
+        came = result["folder"]
+        good = [n for n in "abc" if open(f"{new.HOME}/{came}/Documents/{n}", "rb").read() == open(f"{self.tv.HOME}/Documents/{n}", "rb").read()]
+        self.assertEqual(len(good), 2)
+        self.assertNotIn(result["lost"][0][-1], good, "the one with holes in it is the one that is named")
+        self.assertEqual(self.text(new, f"{came}/Could not be read.txt"), result["lost"][0] + "\n")
+        self.assertEqual(self.text(new, f"{came}/Letter.txt"), "dear")
         self.assertFalse(os.path.exists(new.INCOMING))
 
     NAMES = ("Plain", 'My "best"', "新しい\u3000フォルダー", "Fam\u200dily", "Back\\slash", "a\u00a0b", "tab\there", "x\\u3000", "🎂")
@@ -241,12 +240,12 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(set(self.tv.look("AAAA-1111", backup)["folders"]), {*self.NAMES, "run"})
         for name in self.NAMES:
             shutil.rmtree(f"{self.tv.HOME}/{name}")
-        self.assertEqual(self.tv.fetch("AAAA-1111", backup, list(self.NAMES))["put"], len(self.NAMES))
+        self.assertEqual(set(os.listdir(f"{self.tv.HOME}/{self.tv.fetch('AAAA-1111', backup, list(self.NAMES))['folder']}")), set(self.NAMES))
         self.no("gone", self.tv.fetch, "AAAA-1111", backup, ["Plane"])
         self.assertEqual(self.tv.fetch("AAAA-1111", backup, ["Plain", "Plane"])["lost"], ["Plane"])
         # Nor does a strange one bring more than was asked for.
-        shutil.rmtree(f"{self.tv.HOME}/tab\there")
-        self.assertEqual(self.tv.fetch("AAAA-1111", backup, ["Plain", "", "..", "tab\there/file"])["put"], 0)
+        came = self.tv.fetch("AAAA-1111", backup, ["Plain", "", "..", "tab\there/file"])
+        self.assertEqual(set(os.listdir(f"{self.tv.HOME}/{came['folder']}")), {"Plain", "Could not be read.txt"})
         store = unittest.mock.Mock()
         for name in ("\\ud800", "\\x", "\\U00110000"):
             store.run.return_value = (0, json.dumps({"nodes": [{"name": name}]}))
@@ -289,10 +288,9 @@ class EngineTest(unittest.TestCase):
         new.unlock("AAAA-1111", "")
         self.assertEqual(new.look("AAAA-1111", old)["folders"], ["Documents", "Music", "run", "Videos"])
         result = new.fetch("AAAA-1111", old)
-        self.assertEqual((self.text(new, "Documents/a"), self.text(new, "Videos/film")), ("x", "f"))
+        self.assertEqual((self.text(new, f"{result['folder']}/Documents/a"), self.text(new, f"{result['folder']}/Videos/film")), ("x", "f"))
         self.assertEqual((result["failed"], result["lost"]), (1, ["Music"]))
-        os.unlink(f"{new.HOME}/Videos/film")
-        self.assertEqual(new.fetch("AAAA-1111", old, ["Music", "Videos"])["put"], 1)
+        self.assertEqual(new.fetch("AAAA-1111", old, ["Music", "Videos"])["lost"], ["Music"])
         snapshots = f"{self.drive.path}/Crumpet Backup/data/snapshots"
         shutil.copy(f"{snapshots}/{old}", f"{snapshots}/{'a' * 64}")
         shutil.rmtree(f"{new.HOME}/.cache")
@@ -419,12 +417,11 @@ class EngineTest(unittest.TestCase):
         with self.assertRaises(self.tv.Stopped):
             self.tv.fetch("AAAA-1111", backup)
         self.tv.bring = real
-        self.assertTrue(os.path.exists(f"{self.tv.INCOMING}/files/Pictures"))
+        self.assertTrue(os.path.exists(f"{self.tv.INCOMING}/Pictures"))
         self.tv.tidy()
         self.assertTrue(os.path.exists(self.tv.INCOMING), "what was fetched is used when it goes on soon")
-        # Something else can be put back meanwhile.
-        self.file(self.tv, "box/files/Videos/film", "f")
-        self.assertEqual(self.tv.put_back(f"{self.tv.HOME}/box")["put"], 1)
+        # Something else is asked for instead, and nothing of the first comes with it.
+        self.assertEqual(os.listdir(f"{self.tv.HOME}/{self.tv.fetch('AAAA-1111', backup, ['Letter [1].txt'])['folder']}"), ["Letter [1].txt"])
         with self.assertRaises(self.tv.Stopped):
             self.tv.bring = cut
             self.tv.fetch("AAAA-1111", backup)
@@ -448,41 +445,6 @@ class EngineTest(unittest.TestCase):
                     self.tv.CLOCK = "/" if wanted else "/nowhere"
                 self.tv.remind({**self.tv.state(), "drive": "a", "drives": {"a": {"name": "A", "last": last}}})
                 self.assertEqual(len(said), wanted, last)
-
-    def test_another_disk(self):
-        """Videos can be a link to another disk, where a file is copied and not moved."""
-        self.file(self.tv, "box/files/Videos/film", "new")
-        os.mkdir(f"{self.place}/disk")
-        os.symlink(f"{self.place}/disk", f"{self.tv.HOME}/Videos")
-        self.tv.OTHER_DISKS = (self.place,)
-        import errno
-
-        def link(*_, **__):
-            raise OSError(errno.EXDEV, "another disk")
-        real = os.rename
-
-        def cut(source, target):
-            if source.endswith(".crumpet-part"):
-                raise KeyboardInterrupt
-            real(source, target)
-        # A power cut leaves the half file: nothing is there to take it away.
-        with unittest.mock.patch.object(os, "link", link):
-            with unittest.mock.patch.object(os, "rename", cut), unittest.mock.patch.object(os, "unlink", lambda _: None), self.assertRaises(KeyboardInterrupt):
-                self.tv.put_back(f"{self.tv.HOME}/box")
-            self.assertEqual(len(os.listdir(f"{self.place}/disk")), 1)
-            flushed = []
-
-            def flush(folder):
-                flushed.append((os.path.realpath(folder), os.path.exists(f"{self.tv.HOME}/box/files/Videos/film")))
-                raise OSError(errno.EINVAL, "it cannot do that")
-            real_flush, self.tv.flush, sync, synced = self.tv.flush, flush, os.fsync, []
-            with unittest.mock.patch.object(os, "fsync", lambda f: (synced.append(os.readlink(f"/proc/self/fd/{f}")), sync(f))):
-                self.assertEqual(self.tv.go_on()["failed"], 0)
-            self.tv.flush = real_flush
-            self.assertTrue([f for f in synced if f.endswith(".crumpet-part")])
-            self.assertIn((f"{self.place}/disk", True), flushed, "the copy is safe before the first one goes")
-        self.assertEqual(os.listdir(f"{self.place}/disk"), ["film"])
-        self.assertEqual(self.text(self.tv, "Videos/film"), "new")
 
     def test_a_backup_that_was_cut_off(self):
         self.fill(self.tv)
