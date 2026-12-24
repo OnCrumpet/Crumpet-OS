@@ -319,5 +319,20 @@
  "TV (HDMI)": "电视（HDMI）",
  "Headphones": "耳机",
  "Digital output": "数字输出",
- "Speakers": "扬声器"
+ "Speakers": "扬声器",
+ "Go back to the version before": "回到上一个版本",
+ "Version %1. Your files stay": "版本 %1。您的文件会保留",
+ "Erase everything": "清除全部内容",
+ "All files, apps, accounts and settings on this device are erased. This cannot be undone.": "这台设备上的所有文件、应用、帐户和设置都会被清除。此操作无法撤消。",
+ "Erase this device": "抹掉此设备",
+ "For a fresh start, or before you give it away.": "用于重新开始，或在转让之前。",
+ "The device restarts at once.": "设备会立即重新启动。",
+ "This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files.": "此磁盘无法自行彻底擦除。在被其他内容覆盖之前，有专门工具的人仍可能找到旧文件。",
+ "Version %1 starts with the next restart. Your files stay.": "下次重新启动后使用版本 %1。您的文件会保留。",
+ "This version is new here and still being checked. Try again in a few minutes.": "此版本刚刚安装，仍在检查中。请过几分钟再试。",
+ "Nothing was changed, because it needs the PIN.": "未做任何更改，因为需要 PIN 码。",
+ "Nothing was erased, because it needs the PIN.": "未清除任何内容，因为需要 PIN 码。",
+ "Restart now?": "现在重新启动？",
+ "The version before starts then.": "届时会使用上一个版本。",
+ "Later": "以后"
 }

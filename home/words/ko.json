@@ -319,5 +319,20 @@
  "TV (HDMI)": "TV(HDMI)",
  "Headphones": "헤드폰",
  "Digital output": "디지털 출력",
- "Speakers": "스피커"
+ "Speakers": "스피커",
+ "Go back to the version before": "이전 버전으로 돌아가기",
+ "Version %1. Your files stay": "버전 %1. 파일은 유지됩니다",
+ "Erase everything": "모두 지우기",
+ "All files, apps, accounts and settings on this device are erased. This cannot be undone.": "이 기기의 모든 파일, 앱, 계정, 설정이 지워집니다. 되돌릴 수 없습니다.",
+ "Erase this device": "이 기기 지우기",
+ "For a fresh start, or before you give it away.": "새로 시작하거나 다른 사람에게 주기 전에.",
+ "The device restarts at once.": "기기가 바로 다시 시작됩니다.",
+ "This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files.": "이 디스크는 스스로 완전히 지울 수 없습니다. 다른 내용으로 덮어쓰기 전에는 특수한 도구를 가진 사람이 옛 파일을 찾을 수도 있습니다.",
+ "Version %1 starts with the next restart. Your files stay.": "다음에 다시 시작하면 버전 %1이(가) 켜집니다. 파일은 유지됩니다.",
+ "This version is new here and still being checked. Try again in a few minutes.": "이 버전은 새로 설치되어 아직 확인 중입니다. 몇 분 뒤에 다시 시도하세요.",
+ "Nothing was changed, because it needs the PIN.": "PIN이 필요하므로 아무것도 바뀌지 않았습니다.",
+ "Nothing was erased, because it needs the PIN.": "PIN이 필요하므로 아무것도 지워지지 않았습니다.",
+ "Restart now?": "지금 다시 시작할까요?",
+ "The version before starts then.": "이전 버전으로 켜집니다.",
+ "Later": "나중에"
 }

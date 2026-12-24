@@ -319,5 +319,20 @@
  "TV (HDMI)": "TV (HDMI)",
  "Headphones": "Cuffie",
  "Digital output": "Uscita digitale",
- "Speakers": "Altoparlanti"
+ "Speakers": "Altoparlanti",
+ "Go back to the version before": "Torna alla versione precedente",
+ "Version %1. Your files stay": "Versione %1. I tuoi file restano",
+ "Erase everything": "Cancella tutto",
+ "All files, apps, accounts and settings on this device are erased. This cannot be undone.": "Tutti i file, le app, gli account e le impostazioni di questo dispositivo vengono cancellati. Non si può annullare.",
+ "Erase this device": "Cancella questo dispositivo",
+ "For a fresh start, or before you give it away.": "Per ricominciare da capo, o prima di darlo ad altri.",
+ "The device restarts at once.": "Il dispositivo si riavvia subito.",
+ "This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files.": "Questo disco non può cancellarsi da solo. Finché non ci viene scritto sopra altro, qualcuno con strumenti speciali potrebbe ancora trovare vecchi file.",
+ "Version %1 starts with the next restart. Your files stay.": "La versione %1 parte al prossimo riavvio. I tuoi file restano.",
+ "This version is new here and still being checked. Try again in a few minutes.": "Questa versione è nuova qui e la verifica è ancora in corso. Riprova tra qualche minuto.",
+ "Nothing was changed, because it needs the PIN.": "Non è stato cambiato nulla, perché serve il PIN.",
+ "Nothing was erased, because it needs the PIN.": "Non è stato cancellato nulla, perché serve il PIN.",
+ "Restart now?": "Riavviare ora?",
+ "The version before starts then.": "Parte allora la versione precedente.",
+ "Later": "Più tardi"
 }

@@ -2,6 +2,7 @@
 #include <QHash>
 #include <QMap>
 #include <algorithm>
+#include <algorithm>
 #include <memory>
 #include <unicode/locid.h>
 #include <unicode/tznames.h>
@@ -50,6 +51,12 @@ QString choose::cityOf(const QString &zone, const QString &language)
     return zone.section(u'/', -1).replace(u'_', u' ');
 }
 
+// What is typed here is mostly a name, so signs that many names have come first. Put together by
+// hand from well-known family names, then given names, simplified and traditional.
+static const auto inNames = QStringLiteral(
+    "王李张張刘劉陈陳杨楊赵趙黄黃周吴吳徐孙孫胡朱高林何郭马馬罗羅梁宋郑鄭谢謝韩韓唐冯馮于董萧蕭程曹袁邓鄧许許傅沈曾彭吕呂苏蘇卢盧蒋蔣蔡贾賈丁魏薛叶葉阎閻余潘杜戴夏钟鍾汪田任姜范方石姚谭譚廖邹鄒熊金陆陸郝孔白崔康毛邱秦江史顾顧侯邵孟龙龍万萬段雷钱錢汤湯尹黎易常武乔喬贺賀赖賴龚龔文欧歐施洪游詹翁柯"
+    "伟偉芳娜秀英敏静靜丽麗强強磊军軍洋勇艳艷杰傑娟涛濤明超兰蘭霞平刚剛桂玲华華红紅建国國辉輝力永健世广廣志义義兴興良海山仁波宁寧贵貴福生元全胜勝学學祥才发發成星光天达達安中美慧雅婷怡君雨欣梓涵浩宇轩軒佳思琪雪梅子晨诗詩嘉俊豪心悦悅晓曉春月云雲玉珍珠爱愛莉燕凤鳳琴素淑惠清新一小大家乐樂");
+
 /// Every sign by its sound, those in daily use first. ICU knows how each is read, also in family
 /// names, where some are read differently. Which ones are common comes from the order of two old
 /// standards, which put the common signs in their first half.
@@ -93,6 +100,9 @@ static QMap<QString, QStringList> bySound(bool traditional)
         }
     }
     found.remove({});
+    const auto place = [](const QString &sign) { const auto at = inNames.indexOf(sign); return at < 0 ? inNames.size() : at; };
+    for (QStringList &signs : found)
+        std::stable_sort(signs.begin(), signs.end(), [&](const QString &a, const QString &b) { return place(a) < place(b); });
     return found;
 }
 

@@ -79,6 +79,9 @@ private Q_SLOTS:
         // Read differently as a family name.
         QVERIFY(choose::signsFor("zeng", false).signs.contains(QStringLiteral("曾")));
         QCOMPARE(choose::signsFor("xi'an", false).letters, 3);
+        // What many names have comes first.
+        QCOMPARE(choose::signsFor("li", false).signs.first(), QStringLiteral("李"));
+        QCOMPARE(choose::signsFor("chen", true).signs.first(), QStringLiteral("陳"));
         // Common ones before rare ones, and something while a sound has only begun.
         QVERIFY(choose::signsFor("li", false).signs.indexOf(QStringLiteral("李")) < choose::signsFor("li", false).signs.indexOf(QStringLiteral("俪")));
         QVERIFY(!choose::signsFor("zh", false).signs.isEmpty());

@@ -319,5 +319,20 @@
  "TV (HDMI)": "Téléviseur (HDMI)",
  "Headphones": "Casque",
  "Digital output": "Sortie numérique",
- "Speakers": "Haut-parleurs"
+ "Speakers": "Haut-parleurs",
+ "Go back to the version before": "Revenir à la version précédente",
+ "Version %1. Your files stay": "Version %1. Vos fichiers restent",
+ "Erase everything": "Tout effacer",
+ "All files, apps, accounts and settings on this device are erased. This cannot be undone.": "Tous les fichiers, applications, comptes et réglages de cet appareil sont effacés. C’est irréversible.",
+ "Erase this device": "Effacer cet appareil",
+ "For a fresh start, or before you give it away.": "Pour repartir de zéro, ou avant de le donner.",
+ "The device restarts at once.": "L’appareil redémarre aussitôt.",
+ "This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files.": "Ce disque ne peut pas s’effacer lui-même. Tant que rien d’autre n’est écrit par-dessus, quelqu’un avec des outils spéciaux pourrait encore retrouver d’anciens fichiers.",
+ "Version %1 starts with the next restart. Your files stay.": "La version %1 démarre au prochain redémarrage. Vos fichiers restent.",
+ "This version is new here and still being checked. Try again in a few minutes.": "Cette version est nouvelle ici et encore en cours de vérification. Réessayez dans quelques minutes.",
+ "Nothing was changed, because it needs the PIN.": "Rien n’a été modifié, car il faut le code PIN.",
+ "Nothing was erased, because it needs the PIN.": "Rien n’a été effacé, car il faut le code PIN.",
+ "Restart now?": "Redémarrer maintenant ?",
+ "The version before starts then.": "La version précédente démarre alors.",
+ "Later": "Plus tard"
 }

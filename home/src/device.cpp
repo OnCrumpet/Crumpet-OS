@@ -229,6 +229,9 @@ void Device::readSystem()
             return;
         m_news = status[u"news"_s].toObject().toVariantMap();
         m_automatic = status[u"automatic"_s].toString();
+        m_previous = status[u"waiting"_s].toString().isEmpty() ? status[u"previous"_s].toString() : QString();
+        m_trial = status[u"trial"_s].toBool();
+        m_leavesTraces = status[u"leaves_traces"_s].toBool();
         m_heldBack = status[u"held_back"_s].toObject()[u"version"_s].toString();
         m_added = status[u"held_back"_s].toObject()[u"packages"_s].toVariant().toStringList();
         m_knowsWhich = !m_added.isEmpty();
@@ -285,6 +288,51 @@ void Device::updateWithout()
         return;
     m_updateVersion = m_heldBack;
     change(QStringList{u"install"_s, u"without"_s} + m_added);
+}
+
+/// The two commands say in English what is wrong. What can be expected gets the person's language.
+static QString inWords(const QString &why)
+{
+    const struct { QLatin1StringView starts; QString says; } known[] = {
+        {"Nothing was changed: this needs the PIN"_L1, Device::tr("Nothing was changed, because it needs the PIN.")},
+        {"Nothing was erased: this needs the PIN"_L1, Device::tr("Nothing was erased, because it needs the PIN.")},
+        {"This version was just installed and is still being checked"_L1, Device::tr("This version is new here and still being checked. Try again in a few minutes.")},
+    };
+    for (const auto &one : known)
+        if (why.startsWith(one.starts))
+            return one.says;
+    return why;
+}
+
+void Device::goBackAVersion()
+{
+    ask({u"rollback"_s}, [this](bool worked, const QByteArray &, const QString &why) {
+        if (worked)
+            Q_EMIT wentBack();
+        else
+            Q_EMIT couldNot(inWords(why));
+        readSystem();
+    });
+}
+
+void Device::eraseEverything()
+{
+    if (m_erasing)
+        return;
+    m_erasing = true;
+    Q_EMIT systemChanged();
+    auto *process = new QProcess(this);
+    const auto over = [this, process](const QString &why) {
+        m_erasing = false;
+        Q_EMIT systemChanged();
+        if (!why.isEmpty())
+            Q_EMIT couldNot(inWords(why));
+        process->deleteLater();
+    };
+    // The device restarts by itself when this worked.
+    connect(process, &QProcess::finished, this, [process, over](int code) { over(code ? QString::fromUtf8(process->readAllStandardError()).trimmed() : QString()); });
+    connect(process, &QProcess::errorOccurred, this, [process, over](QProcess::ProcessError error) { if (error == QProcess::FailedToStart) over(process->errorString()); });
+    process->start(u"crumpet-os-reset"_s, {u"--erase-everything"_s});
 }
 
 void Device::tryAgain()
