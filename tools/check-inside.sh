@@ -66,9 +66,12 @@ if [ ! -e $told ]; then
     page 3-zone ret               # The first of many
     [ "$edition" = phone ] || page 4-keyboard ret
     page 5-network ret            # The cable is in
-    page 6-ready ret
+    [ "$edition" != phone ] || page 6-lock down ret # No PIN, here and on the next one
+    page 7-protection down ret
+    page 8-ready ret
     check "the first setup ends" wait_for 30 setup_gone
     check "it set the language" has_language fr_CA.UTF-8
+    check "it kept that changes need no PIN" is "$(cat /var/lib/crumpet-os/protection/mode)" open
     check "it set the time zone" grep -E ^America/ <(timedatectl show -P Timezone)
     [ "$edition" = phone ] || check "it set the keyboard" has_keyboard ca
   fi
@@ -149,6 +152,8 @@ if [ "$edition" = tv ]; then
   sleep 20
   echo "CHECK shot home-again"; sleep 8
 fi
+# Here check.py puts the files of checks/all and checks/EDITION. New checks go there, not here.
+# PARTS
 check "nothing failed to start" no_failures
 check "X11 was not started" no_x11
 check "the early start leaves the network alone" no_network_early

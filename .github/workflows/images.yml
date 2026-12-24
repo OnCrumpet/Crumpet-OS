@@ -1,17 +1,20 @@
 # Builds the TV, phone and desk images from one day's Arch packages, starts each one in a
-# virtual machine and checks it. Runs on every change, for all three, so that a change made
-# for one edition cannot break another without anyone noticing. The phone image is also made for ARM.
+# virtual machine and checks it. A pull request builds the editions it can touch, unless it is a
+# draft. The merge queue builds all three out of main, the pull request and all that is ahead of it,
+# so that a change made for one edition cannot break another, nor two changes each other, without
+# anyone noticing. ci/editions.sh decides. The phone image is also made for ARM.
 #
 # The images are not kept: they are not for people yet (see "Known gaps" in the README).
 # What is kept is a picture of each screen, the package list and the logs.
 name: Images
 
 on:
+  # No "paths" here: "ready to merge" has to report on every change, or nothing could be merged.
   pull_request:
-    paths-ignore: ["**.md", LICENSE]
+    types: [opened, synchronize, reopened, ready_for_review]
+  merge_group:
   push:
     branches: [main]
-    paths-ignore: ["**.md", LICENSE]
   workflow_dispatch:
     inputs:
       snapshot:
@@ -25,28 +28,53 @@ on:
 permissions:
   contents: read
 
+# A newer push replaces the build of a pull request, but never that of a commit on main.
 concurrency:
-  group: images-${{ github.ref }}
+  group: images-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
 
 jobs:
+  editions:
+    name: what to build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      checks: read
+    outputs:
+      editions: ${{ steps.decide.outputs.editions }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: ci/editions.sh test
+      - id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+          BASE: ${{ github.event.merge_group.base_sha || github.event.before }}
+        run: ci/editions.sh decide
+
   release:
-    name: a release could start
+    name: a release could start, and updates know when to come
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: ci/release.sh tests
+      - run: sudo tools/test-quiet.sh
 
   image:
+    needs: editions
+    if: needs.editions.outputs.editions != '[]'
     name: ${{ matrix.edition }}
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        edition: [tv, phone, desk]
+        edition: ${{ fromJSON(needs.editions.outputs.editions) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,6 +88,8 @@ jobs:
   # GitHub's ARM machines have no KVM, so the image is started on an emulated processor. That takes
   # many times longer, which is why only the phone edition is built for ARM.
   phone-arm:
+    needs: editions
+    if: contains(fromJSON(needs.editions.outputs.editions), 'phone')
     name: phone (ARM)
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 150
@@ -83,3 +113,23 @@ jobs:
           name: phone-arm
           path: result
           retention-days: 14
+
+  # The one check that the merge queue waits for, so that jobs can come and go without anyone
+  # changing the repository's settings. A new job goes in "needs".
+  ready:
+    name: ready to merge
+    # Also after a failure, because GitHub takes a job that was left out for one that passed. Not in
+    # a pull request's build that a newer push replaced: that would hold up the new one until there
+    # is a machine for this. The queue builds everything again in any case.
+    if: always() && !(cancelled() && github.event_name == 'pull_request')
+    needs: [editions, release, image, phone-arm]
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          # Only the images may be left out, and only those that were not to be built.
+          jq -e '(.editions.outputs.editions | fromjson? // ["unknown"]) as $build | to_entries | all(
+            .value.result == "success" or (.value.result == "skipped" and
+              ((.key == "image" and $build == []) or (.key == "phone-arm" and ($build | index("phone") == null) and $build != ["unknown"]))))' <<< "$NEEDS"

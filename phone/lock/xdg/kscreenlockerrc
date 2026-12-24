@@ -1,0 +1,15 @@
+# When the phone locks. The person's own choices, in ~/.config/kscreenlockerrc, come before these.
+[Daemon]
+# After this many minutes without a touch,
+Autolock=true
+Timeout=5
+# and for this many seconds after that a touch still opens it without the PIN.
+LockGrace=5
+# Before it sleeps.
+LockOnResume=true
+# And as it starts: the phone signs in by itself, so without this a restart would get round the PIN.
+LockOnStart=true
+
+[Greeter]
+# No such wallpaper on purpose: the lock screen draws its own, and KDE's would be loaded behind it.
+WallpaperPlugin[$i]=none

@@ -14,7 +14,7 @@ goes back to the one before if the new one does not start.
 | Edition | Starts into |
 |---|---|
 | `tv` | Plasma Bigscreen, or [Crumpet's own home screen](home/README.md), an early version to try |
-| `phone` | Plasma Mobile (virtual machines only, also on ARM) |
+| `phone` | Plasma Mobile, or [Crumpet's own interface](phone/README.md), an early version to try (virtual machines only, also on ARM) |
 | `desk` | Plasma Desktop |
 
 Everything under `mkosi.conf`, `mkosi.extra` and `mkosi.postinst.chroot` is shared. An edition
@@ -52,15 +52,20 @@ tools/vm.py shot screen.png
 
 ## Automatic builds
 
-Every pull request, and every change to `main`, builds all three editions on GitHub, starts
-each in a virtual machine and checks it (`.github/workflows/images.yml`). A change made for one
-edition cannot break another without anyone noticing.
+Every pull request builds the editions it can touch on GitHub, starts each in a virtual machine
+and checks it (`.github/workflows/images.yml`). A draft builds nothing until it is marked ready.
+
+Pull requests are meant to go into `main` through GitHub's merge queue, which builds and checks
+all three editions out of `main`, the pull request and all that is ahead of it in line. So a
+change made for one edition cannot break another, nor two changes each other, without anyone
+noticing. [docs/MERGE-QUEUE.md](docs/MERGE-QUEUE.md) says how it is set up, and
+[CLAUDE.md](CLAUDE.md) how to work here.
 
 The image checked is the ordinary one, not a `test` one. `tools/check.py` hands the checks in
 from outside as [systemd credentials](https://systemd.io/CREDENTIALS), so nothing in the image
 is different. They look at whether the right shell starts, the system is read-only, `/var` is on
 its own partition, no service failed, and Market and Browser each open a window and stay open. On
-the TV they also change over to Crumpet's own home screen and back.
+the TV and the phone they also change over to Crumpet's own home screen and back.
 
 The phone edition is also built and checked for ARM. GitHub's ARM machines cannot run a virtual
 machine at full speed, so there everything is emulated and takes much longer.
@@ -72,6 +77,7 @@ keep the images, and nothing is published.
 |---|---|
 | Move to newer packages | Change `Snapshot` in `mkosi.conf` in a pull request, and see if it passes |
 | Try a day without changing anything | Run the workflow by hand and give it the day |
+| Try updates on a branch | Run the workflow "Updates" by hand and name the tests. It also runs each night on `main` |
 | Check that an image can be built without Arch's servers | Run it by hand with "from our own copy" ticked |
 
 `tools/package-copy.py` makes that copy. Each release keeps one, because Arch's archive drops
@@ -134,7 +140,6 @@ is undone the same way: see [docs/UPDATES.md](docs/UPDATES.md).
 ## Known gaps
 
 - There is no installer: an image is written over a whole disk from another computer.
-- Nothing looks for updates by itself: Crumpet Market or a person has to ask.
 - A version that was kept and later stops starting does not go back by itself.
 - A kernel that hangs before the first system service starts is not noticed by the watchdog.
   Pulling the plug counts as a try, so doing that twice goes back.

@@ -8,7 +8,7 @@ from outside, as systemd credentials that the virtual machine's firmware carries
 (https://systemd.io/CREDENTIALS). They run from memory and leave nothing in the image.
 RESULTS gets a picture of each screen and everything the machine said.
 """
-import base64, os, subprocess, sys, time
+import base64, glob, io, os, subprocess, sys, time
 
 from PIL import Image
 
@@ -31,8 +31,18 @@ After=basic.target
 ImportCredential=crumpet.check
 ExecStart=/bin/bash ${{CREDENTIALS_DIRECTORY}}/crumpet.check {edition} {version} {SLOWER}
 """
+
+def checks():
+    """The checks, with those that have a file of their own put in."""
+    parts = [p for folder in ("all", edition) for p in sorted(glob.glob(f"{HERE}/checks/{folder}/*.sh"))]
+    main, line = open(f"{HERE}/check-inside.sh").read(), "\n# PARTS\n"
+    if main.count(line) != 1:
+        sys.exit("check-inside.sh does not say where the files in checks/ go.")
+    return main.replace(line, "\n" + "\n".join(open(p).read() for p in parts) + "\n")
+
+
 credentials = {
-    "crumpet.check": open(f"{HERE}/check-inside.sh").read(),
+    "crumpet.check": checks(),
     "systemd.extra-unit.crumpet-check.service": UNIT,
     "systemd.unit-dropin.graphical.target": "[Unit]\nWants=crumpet-check.service\n",
 }
@@ -56,7 +66,13 @@ def picture(name):
     """Takes a picture, and says whether there is anything on it."""
     path = os.path.join(results, f"{name}.png")
     vm("shot", path)
-    colours = Image.open(path).convert("RGB").resize((320, 180)).getcolors(320 * 180)
+    image = Image.open(path).convert("RGB")
+    # Also in the log, small, as not everyone who reads that can get at the results.
+    small = io.BytesIO()
+    image.resize((image.width * 540 // image.height, 540)).save(small, "JPEG", quality=60)
+    text = base64.b64encode(small.getvalue()).decode()
+    print(f"::group::PICTURE {os.path.basename(path)}, small, in base64", *(text[i:i + 1000] for i in range(0, len(text), 1000)), "::endgroup::", sep="\n", flush=True)
+    colours = image.resize((320, 180)).getcolors(320 * 180)
     return len(colours) > 50
 
 

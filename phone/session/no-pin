@@ -1,0 +1,5 @@
+#!/bin/bash
+# For /etc/pam.d/kde: ends with 0 if nobody chose a PIN for the lock screen. Anything there that is
+# not understood counts as a PIN.
+mode=/var/lib/crumpet-os/lock-screen/mode
+[ ! -e $mode ] || [ "$(cat $mode)" = open ]

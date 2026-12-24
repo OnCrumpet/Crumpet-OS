@@ -1,7 +1,7 @@
 #!/bin/bash
 # ci/updates.sh EDITION [TEST...]
 # Builds two versions with "test" and has a virtual machine update from one to the other, go
-# back, lose power and so on (tools/test-updates.sh). All tests together take about two hours, so
+# back, lose power and so on (tools/test-updates.sh). All tests together take hours, so
 # only a release waits for them, and runs them side by side. Runs as root in an Arch container
 # that can be thrown away.
 set -euo pipefail

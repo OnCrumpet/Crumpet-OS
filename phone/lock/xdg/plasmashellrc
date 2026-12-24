@@ -1,0 +1,4 @@
+# Which package KDE's screen locker takes its lock screen from. [$i]: a choice made in a Plasma
+# session of the same person must not reach this one.
+[Shell]
+ShellPackage[$i]=io.github.oncrumpet.phone
