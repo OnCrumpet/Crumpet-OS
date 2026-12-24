@@ -260,7 +260,7 @@ t_newest() { # What Arch has today, which nobody here tested. So a release does 
 }
 erase() { # It takes longer than sh() waits.
   local before; before=$(sh "cat /proc/sys/kernel/random/boot_id")
-  sh "systemd-run --quiet --user -M crumpet@ --collect crumpet-os-reset --erase-everything"
+  sh "systemd-run --quiet --user -M crumpet@ --collect ${1:-} crumpet-os-reset --erase-everything"
   for _ in $(seq 200); do
     sleep 3; [[ $(sh "cat /proc/sys/kernel/random/boot_id") =~ ^[0-9a-f-]{36}$ && ${BASH_REMATCH[0]} != "$before" ]] && break
   done
@@ -315,6 +315,37 @@ t_erase() { # Erasing also takes away what was added to the system.
   installed "$v2"; restart; settled "$v2"
 }
 
-for t in "${@:-update menu signature key broken next freeze power name network full own newest settings reset erase}"; do for t in $t; do say "$t"; ("t_$t"; exit $failed) || failed=1; done; done
+protect() { # LINES WHAT...: LINES is what is typed, with \n between two.
+  sh "printf '$1\\n' | systemd-run --quiet --user -M crumpet@ --pipe --wait crumpet-os-protect ${*:2} 2>&1"
+  true # Only what it says is looked at.
+}
+chosen() { local now; now=$(protect "" status); [ "$now" = "{\"mode\": $1}" ] && ok "$2" || bad "$2: $now"; }
+t_pin() { # What asks for a PIN when the person chose that, and what never does.
+  local type=/home/crumpet/type
+  fresh; publish "$v2"
+  chosen null "nothing chosen yet"
+  protect 12 choose ask | grep -q "at least 4" && ok "refused a short PIN" || bad "took a short PIN"
+  protect 2580 choose ask; chosen '"ask"' "asks from now on"
+  protect 1111 choose open | grep -q "not the PIN" && ok "it takes the PIN to stop asking" || bad "no word about the PIN"
+  chosen '"ask"' "still asks"
+  sh "runuser -u crumpet -- cat /var/lib/crumpet-os/protection/pin" | grep -q . && bad "programs can read it" || ok "programs cannot read it"
+  installed "$v2"; restart; settled "$v2"
+  sh "echo $(base64 -w0 "$top/tools/type-pin.py") | base64 -d > $type; chmod 755 $type"
+  # The home screen's own window for passwords comes before a terminal, and nobody can type there.
+  sh "systemctl --user -M crumpet@ stop plasma-polkit-agent; pkill -f polkit-kde-auth"
+  person crumpet-os-update rollback; is waiting null
+  person $type 1111 crumpet-os-update rollback; is waiting null
+  person $type 2580 crumpet-os-update rollback; is waiting "$v1"
+  person crumpet-os-update again; is waiting null
+  refuses "someone at the device" add htop
+  protect 1379 lock-screen choose ask; protect 1379 lock-screen check | grep -q . && bad "the lock screen's PIN does not work" || ok "the lock screen has its own"
+  protect 2580 lock-screen check | grep -q "not the PIN" && ok "and takes no other" || bad "it took the other PIN"
+  for _ in $(seq 6); do protect 0000 lock-screen check; done | grep -q "Try again in" && ok "guessing takes ever longer" || bad "guessing is free"
+  person crumpet-os-reset --erase-everything; sleep 20
+  chosen '"ask"' "erasing asks too"
+  erase "$type 2580"; chosen null "erased with the PIN"
+}
+
+for t in "${@:-update menu signature key broken next freeze power name network full own newest settings reset erase pin}"; do for t in $t; do say "$t"; ("t_$t"; exit $failed) || failed=1; done; done
 [ $failed = 0 ] && say "All as it should be." || say "Something failed."
 exit $failed

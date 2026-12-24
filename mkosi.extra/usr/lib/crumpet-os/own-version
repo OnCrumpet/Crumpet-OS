@@ -63,7 +63,7 @@ SigLevel = Required DatabaseOptional
 DisableDownloadTimeout
 NoExtract = usr/lib/systemd/import-pubring.gpg
 NoUpgrade = usr/lib/systemd/import-pubring.pgp usr/lib/os-release
-NoUpgrade = etc/fstab etc/hostname etc/locale.conf etc/resolv.conf etc/passwd etc/group etc/shadow etc/gshadow
+NoUpgrade = etc/pam.d/polkit-1 etc/fstab etc/hostname etc/locale.conf etc/resolv.conf etc/passwd etc/group etc/shadow etc/gshadow
 [core]
 $servers
 [extra]

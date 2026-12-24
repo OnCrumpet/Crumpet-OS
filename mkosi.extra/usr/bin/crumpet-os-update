@@ -10,10 +10,10 @@
 # crumpet-os-update newest              move everything to what Arch has today, tested by nobody here
 # crumpet-os-update tested              undo all of that
 #
-# For whoever is at the device, without a password. Crumpet Market depends on what this prints.
+# For whoever is at the device. Crumpet Market depends on what this prints.
 run=/run/crumpet-os
 began=$EPOCHREALTIME
-start() { systemctl start --quiet --no-ask-password "$@" 2>/dev/null; }
+start() { SYSTEMD_BUS_TIMEOUT=180 systemctl start --quiet "$@" 2>/dev/null; }
 # The service says what went wrong, unless it was never allowed to start.
 fail() {
   if [ -n "$(find "$run/error" -newermt "@$began" 2>/dev/null)" ]; then cat "$run/error" >&2

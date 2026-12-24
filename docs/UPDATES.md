@@ -35,7 +35,7 @@ does not start.
 
 ## Commands
 
-Whoever is at the device can run these without a password. The work is done by system services,
+Whoever is at the device can run these. Some [ask for a PIN](#asking-for-a-pin) if the person chose that. The work is done by system services,
 so closing the app that asked does not stop it.
 
 | Command | Does |
@@ -77,7 +77,7 @@ partition: a device that was installed before this has ordinary folders until it
 ## Going beyond what we tested
 
 Everyone starts with the tested system. Whoever is at the device may change it, with packages from
-Arch Linux and without a password:
+Arch Linux:
 
 | Command | Does |
 |---|---|
@@ -113,6 +113,32 @@ What it cannot do:
 - A service that a package brings is not switched on, as `/etc` is read-only.
 - Packages for the tested system come from Arch's archive, which drops downloads. It is tried five
   times.
+
+## Asking for a PIN
+
+The first setup asks whether the device should want a PIN before it is changed or erased.
+`crumpet-os-protect choose ask` or `choose open` keeps the answer. Nothing is asked until then.
+
+| Asks for the PIN | Never asks |
+|---|---|
+| `add`, `remove`, `newest`, `rollback`, `crumpet-os-reset` | `status`, `check`, `install`, `again`, `tested` |
+
+What never asks keeps the system tested and up to date. The PIN is there against programs and against
+callers who talk somebody through a change, not against someone who has the device in their hands.
+
+- **polkit asks, not the program.** It wants the PIN of `crumpet-owner`, a user nobody signs in as,
+  through the password window of the session. Without such a window the change is refused. A program
+  can't pass on an answer, but one that knows the PIN can type it, so nobody should tell it to one.
+- **Only root can read what is kept**, in `/var/lib/crumpet-os/protection`: the choice, the PIN
+  scrambled with scrypt, and how often it was wrong. Erasing takes all of it away.
+- **After five wrong ones everybody waits**, 30 seconds and then twice as long each time, up to an hour.
+  So a program can keep the owner waiting, too.
+- **While something needs the PIN**, such as a child's profile, it has a file in `protection/needed-by`
+  with a sentence saying what to do first. `choose open` is refused with that sentence.
+- **systemd waits three minutes for the answer**, not 25 seconds, as a remote is slow
+  (`20-crumpet-pin.conf`).
+
+`crumpet-os-protect lock-screen` keeps the PIN of the lock screen the same way. The two are separate.
 
 ## The start menu
 
