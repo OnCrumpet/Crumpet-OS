@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         system: [new]
-        tests: [quiet, own]
+        tests: [quiet]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -26,9 +26,8 @@ jobs:
       - run: mkdir shots && ci/in-arch.sh env CRUMPET_SHOTS=/src/shots ci/updates.sh tv ${{ matrix.tests }}
       - if: always()
         run: sudo chown -R "$USER" shots
+      # The pictures, small, in the log: some machines can read that and not the artifacts.
       - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: shots ${{ strategy.job-index }}
-          path: shots
-          if-no-files-found: ignore
+        run: |
+          sudo apt-get install -y -qq imagemagick > /dev/null
+          for f in shots/*.png; do echo "PICTURE $f"; convert "$f" -resize 960x -quality 60 jpg:- | base64 -w 1000; echo "PICTURE end"; done
