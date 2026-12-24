@@ -4,7 +4,7 @@
 # VERSION1 and VERSION2 are the paths of two builds of one edition with "test", without the
 # ".raw", such as out/crumpet-os-tv_1-test. Every later version is VERSION2 with another number
 # put in, so VERSION2 has to be 2 and the others one digit.
-# Without TEST, all of them, in the order below: about two hours. Each starts from a fresh disk.
+# Without TEST, all of them, in the order below: about two and a half hours. Each starts from a fresh disk.
 #
 # Pulling the plug here loses what the device had not handed to its disk yet. A real disk can
 # also lose what it was handed last, and that is not tried.
@@ -41,18 +41,25 @@ settled() {
   done
   bad "version $1 did not come to run: $(status)"
 }
+# put WHAT IN_ITS_PLACE FILE: changes text of the same length inside a system.
+put() {
+  local at; at=$(LC_ALL=C grep -aobFm1 "$1" "$3" | head -1 | cut -d: -f1)
+  [ -n "$at" ] && [ ${#1} = ${#2} ] || { bad "$1 could not be changed in version ${3##*_}"; return; }
+  printf %s "$2" | dd of="$3" conv=notrunc bs=1 seek="$at" status=none
+}
 # publish VERSION [more kernel command line] [garbage]
+# With $day, such as 2026/01/31, the version says it was made of Arch's packages of that day.
 publish() {
-  local name=$srv/crumpet-os-${edition}_$1 parts=$work/parts s
+  local name=$srv/crumpet-os-${edition}_$1 parts=$work/parts s built
   rm -rf "$srv"/* "$parts"; mkdir "$parts"
   if [ "${3:-}" = garbage ]; then head -c 300M /dev/urandom > "$name.root.raw"
   elif [ "$1" = "$v2" ]; then ln "$work/system.zst" "$name.root.raw.zst"
   else
     # The system says which version it is too.
     cp --reflink=auto "$two.root.raw" "$work/system"
-    s=$(LC_ALL=C grep -aobm1 "IMAGE_VERSION=\"$v2\"" "$two.root.raw" | head -1 | cut -d: -f1)
-    [ -n "$s" ] && [ ${#1} = ${#v2} ] || bad "version $1 could not be made"
-    printf 'IMAGE_VERSION="%s"' "$1" | dd of="$work/system" conv=notrunc bs=1 seek="$s" status=none
+    put "IMAGE_VERSION=\"$v2\"" "IMAGE_VERSION=\"$1\"" "$work/system"
+    built=$(sed -n 's/^Snapshot=//p' "$top/mkosi.conf")
+    [ -z "${day:-}" ] || put "$built" "$day" "$work/system"
     zstd -q -T0 -1 "$work/system" -o "$name.root.raw.zst"; rm "$work/system"
   fi
   if [ "$1" = "$v2" ]; then cp "$two.efi" "$name.efi"; else
@@ -225,6 +232,33 @@ t_own() { # Packages that the person adds. They come from Arch's archive.
   changed "$v1.6" tested; restart; settled "$v1.6"; has_not htop
   publish 3; installed 3; restart; settled 3
 }
+t_held() { # A new tested version that added packages do not fit.
+  # On that day Arch did not have btdu yet, and pipewire-alsa goes only with the pipewire of then.
+  local older=2026/11/20 gone=btdu pinned=pipewire-alsa said
+  fresh; changed "$v1.1" add htop $pinned $gone; restart; settled "$v1.1"; has htop; is held null
+  day=$older publish 3
+  mv "$srv/SHA256SUMS.gpg" "$work/kept.gpg"; said=$(change install); is held null; say "  $said"
+  mv "$work/kept.gpg" "$srv/SHA256SUMS.gpg"
+  held 3
+  restart; settled "$v1.1"; is held.version 3
+  refuses "Only packages that were added" install without bash; is held.version 3
+  changed 3.3 install without $gone $pinned; is held null
+  restart; settled 3.3; has htop; is held null; is tested 3
+  [ "$(status | jq -c .packages)" = '["htop"]' ] && ok "kept the others" || bad "says $(status)"
+  person crumpet-os-update rollback; restart; settled "$v1.1"
+  day=$older publish 4; held 4
+  changed 4 install tested; is held null
+  restart; settled 4; has_not htop; is held null; is previous "$v1.1"
+  [ "$(status | jq -c '[.tested, .packages, .newest]')" = '["4",[],false]' ] && ok "the tested version as it is" || bad "says $(status)"
+  person crumpet-os-update rollback; restart; settled "$v1.1"
+  # What it was made from is still there.
+  changed "$v1.5" remove $gone; restart; settled "$v1.5"; has htop
+}
+held() { # VERSION: it is not installed, and says which packages are at fault.
+  refuses "Arch has no package called: $gone." install
+  [ "$(status | jq -c '.held | [.version, (.packages | sort)]')" = "[\"$1\",$(jq -nc '$ARGS.positional | sort' --args $gone $pinned)]" ] &&
+    ok "says what is at fault" || bad "says $(status)"
+}
 t_newest() { # What Arch has today, which nobody here tested. So a release does not wait for this one.
   fresh
   local key; key=$(sh "sha256sum < /usr/lib/systemd/import-pubring.pgp")
@@ -244,6 +278,6 @@ t_reset() {
   settled "$v1"; is waiting null; installed "$v2"; restart; settled "$v2"
 }
 
-for t in "${@:-update signature key broken next freeze power name network full own newest reset}"; do for t in $t; do say "$t"; "t_$t"; done; done
+for t in "${@:-update signature key broken next freeze power name network full own held newest reset}"; do for t in $t; do say "$t"; "t_$t"; done; done
 [ $failed = 0 ] && say "All as it should be." || say "Something failed."
 exit $failed
