@@ -1,0 +1,6 @@
+[Unit]
+Description=Notice When the System Was Changed
+PartOf=graphical-session.target
+
+[Path]
+PathChanged=/run/crumpet-os/changed

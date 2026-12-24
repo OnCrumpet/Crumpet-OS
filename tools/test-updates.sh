@@ -287,6 +287,30 @@ t_settings() { # What a person sets for the device outlives an update and going 
   erase
   settings "+0000 crumpet C.UTF-8" "gone after erasing everything"
 }
+quiet() { # What crumpet-os-quiet.timer does every hour. The timer itself is off in a test build.
+  sh "systemctl start --no-block crumpet-os-quiet"
+  while sleep 3; [[ $(sh "systemctl show -P ActiveState crumpet-os-quiet") != @(inactive|failed) ]]; do :; done
+  say "  $(sh "journalctl -b -o cat -n 1 _SYSTEMD_UNIT=crumpet-os-quiet.service")"
+}
+tells() { # Plasma shows it, and it stays until someone closes it.
+  local _
+  for _ in $(seq 20); do [ "$(sh "pgrep -xc notify-send")" = 1 ] && break; sleep 3; done
+  [ "$(sh "pgrep -xc notify-send")" = 1 ] && ok "a notification says so" || bad "no notification: $(sh "journalctl -b -o cat -n 5 _SYSTEMD_USER_UNIT=crumpet-os-tell.service")"
+  sleep 4; vm shot "${CRUMPET_SHOTS:-$work}/tells-$1.png"
+}
+t_quiet() { # An update comes by itself, and what the system did by itself is said once.
+  fresh; is news null; is automatic install
+  publish "$v2"; person crumpet-os-update automatic off; quiet; is waiting null; is looked null
+  person crumpet-os-update automatic install; quiet; is waiting "$v2"
+  restart; settled "$v2"; is news null
+  person crumpet-os-update rollback; is news null; restart; settled "$v1"
+  is news.kind went_back; tells "$edition-went-back"
+  quiet; is waiting null
+  person crumpet-os-update seen "went_back-$v2"; is news null
+  publish 3 "" garbage; quiet; is waiting null # It has asked already today.
+  sh "rm /var/lib/crumpet-os/looked"; quiet; is waiting 3; restart; settled "$v1"
+  is news.kind failed; is news.version 3; tells "$edition-failed"
+}
 t_reset() {
   fresh; publish "$v2"
   sh "echo mine > /home/crumpet/file"
@@ -338,6 +362,8 @@ t_pin() { # What asks for a PIN when the person chose that, and what never does.
   person $type 2580 crumpet-os-update rollback; is waiting "$v1"
   person crumpet-os-update again; is waiting null
   refuses "needs the PIN" add htop
+  person crumpet-os-update automatic off; is automatic install
+  person crumpet-os-update automatic look; is automatic look
   protect 1379 lock-screen choose ask; protect 1379 lock-screen check | grep -q . && bad "the lock screen's PIN does not work" || ok "the lock screen has its own"
   protect 2580 lock-screen check | grep -q "not the PIN" && ok "and takes no other" || bad "it took the other PIN"
   for _ in $(seq 6); do protect 0000 lock-screen check; done | grep -q "Try again in" && ok "guessing takes ever longer" || bad "guessing is free"
@@ -346,6 +372,6 @@ t_pin() { # What asks for a PIN when the person chose that, and what never does.
   erase "$type 2580"; chosen null "erased with the PIN"
 }
 
-for t in "${@:-update menu signature key broken next freeze power name network full own newest settings reset erase pin}"; do for t in $t; do say "$t"; ("t_$t"; exit $failed) || failed=1; done; done
+for t in "${@:-update menu signature key broken next freeze power name network full quiet own newest settings reset erase pin}"; do for t in $t; do say "$t"; ("t_$t"; exit $failed) || failed=1; done; done
 [ $failed = 0 ] && say "All as it should be." || say "Something failed."
 exit $failed

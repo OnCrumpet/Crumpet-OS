@@ -8,10 +8,12 @@ var crumpet = {
     },
     free: [
         "crumpet-os-status.service", "crumpet-os-check.service", "crumpet-os-install.service",
-        "crumpet-os-again.service", "crumpet-os-change@tested.service"
+        "crumpet-os-again.service", "crumpet-os-change@tested.service",
+        "crumpet-os-automatic@install.service", "crumpet-os-automatic@look.service"
     ],
     asks: function (unit) {
         return unit == "crumpet-os-rollback.service" || unit == "crumpet-os-reset.service" ||
+            unit == "crumpet-os-automatic@off.service" ||
             /^crumpet-os-change@[^\/]+\.service$/.test(unit);
     },
     // It ends with an error for any other mode, and when none was chosen.

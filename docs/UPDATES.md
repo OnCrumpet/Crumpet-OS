@@ -25,6 +25,42 @@ next start. If it does not work, the device goes back by itself.
 
 An update is refused during a trial, as it would replace the only version known to work.
 
+## By itself
+
+`crumpet-os-quiet.timer` runs `quiet` every hour that the device is on. Once a day that asks the
+server, and a newer tested version is installed for the next start. Nothing restarts and nobody is
+asked. It waits
+
+- on a metered network, or one that NetworkManager takes for one, such as a phone's hotspot
+- on battery
+- while sound is playing, but for three days at most, as some devices play whenever they are on. It
+  asks the sound card, so Bluetooth headphones are not noticed
+- while another version is on trial or waits for a restart
+- a week, when the version does not go together with added packages
+- a day, when the same version could not be installed
+
+A system on Arch's newest packages (`newest`) is only told that there is a version. Installing it
+would also move everything else to what Arch has that day.
+
+`crumpet-os-update automatic look` only asks the server, and `off` does not do that either. The choice is
+in `/var/lib/crumpet-os/settings/automatic`, so updates keep it and erasing everything does not.
+
+## What people are told
+
+`news` in `status` is `null`, or the one thing worth telling the person: `kind`, `version`, and a
+`title` and `text` in plain English.
+
+| `kind` | When |
+|---|---|
+| `failed` | A version did not work, and the device went back by itself |
+| `went_back` | A person went back, and the restart is done |
+| `held_back` | A tested version does not go together with what was added, so there are no fixes |
+
+Crumpet's TV home screen shows it above the apps, and on Plasma it is a notification. After
+`crumpet-os-update seen ID` it is not said again to that person, on any screen. Whoever shows it can use
+other words for the same `kind`, for another language. `/run/crumpet-os/changed` is written to
+whenever `status` may have changed.
+
 ## A full disk
 
 An update does not need space on the data partition. The home screen does: with none left it
@@ -35,8 +71,8 @@ does not start.
 
 ## Commands
 
-Whoever is at the device can run these. Some [ask for a PIN](#asking-for-a-pin) if the person chose that. The work is done by system services,
-so closing the app that asked does not stop it.
+Whoever is at the device can run these. Some [ask for a PIN](#asking-for-a-pin) if the person chose
+that. The work is done by system services, so closing the app that asked does not stop it.
 
 | Command | Does |
 |---|---|
@@ -46,12 +82,17 @@ so closing the app that asked does not stop it.
 | `crumpet-os-update rollback` | Makes the version before the next one to start |
 | `crumpet-os-update again` | Tries the version that was left once more. Before the restart, it undoes `rollback` |
 | `crumpet-os-update add`, `remove`, `newest`, `tested` | [Changes the system](#going-beyond-what-we-tested) |
+| `crumpet-os-update automatic install`, `look`, `off` | [Whether updates come by themselves](#by-itself) |
+| `crumpet-os-update seen ID` | Leaves this out of [`news`](#what-people-are-told) from now on |
 | `crumpet-os-reset --erase-everything` | [Erases everything](#starting-over) and restarts twice, without asking |
 
 In `status`, `failed` is a version that did not work and `went_back_from` one that a person left.
 Neither is offered again by itself, so a version number is never used twice. But a version that was
 left also has fixes in it, so whoever shows `went_back_from` should offer `again` beside it. It is
 still on the device: nothing is downloaded, and it has a trial like the first time.
+
+`looked` is when the server was last asked, in seconds since 1970, and `newest_seen` a version it had that
+could be installed.
 
 `held_back` is a tested version that the person's packages do not fit, with the reason as `why`. Until
 they are changed the device gets no fixes, so it should be shown, with a way to `remove` or `tested`.
@@ -121,7 +162,7 @@ The first setup asks whether the device should want a PIN before it is changed o
 
 | Asks for the PIN | Never asks |
 |---|---|
-| `add`, `remove`, `newest`, `rollback`, `crumpet-os-reset` | `status`, `check`, `install`, `again`, `tested` |
+| `add`, `remove`, `newest`, `rollback`, `automatic off`, `crumpet-os-reset` | `status`, `check`, `install`, `again`, `tested`, `automatic install`, `automatic look` |
 
 What never asks keeps the system tested and up to date. The PIN is there against programs and against
 callers who talk somebody through a change, not against someone who has the device in their hands.
@@ -163,4 +204,5 @@ Devices know the main key, and each signature carries its word for the key that 
 
 ## Trying it
 
-`tools/test-updates.sh` installs, breaks and cuts off updates in a virtual machine.
+`tools/test-updates.sh` installs, breaks and cuts off updates in a virtual machine. `tools/test-quiet.sh`
+checks in seconds, without one, when updates come by themselves and what people are told.

@@ -10,9 +10,13 @@
 # crumpet-os-update newest              move everything to what Arch has today, tested by nobody here
 # crumpet-os-update tested              undo all of that
 #
+# crumpet-os-update automatic install|look|off   whether tested updates come by themselves
+# crumpet-os-update seen ID     what "news" in the status has under this id was read, and is left out from now on
+#
 # For whoever is at the device. Crumpet Market depends on what this prints.
 run=/run/crumpet-os
 began=$EPOCHREALTIME
+seen=${XDG_STATE_HOME:-$HOME/.local/state}/crumpet-os/seen
 start() { SYSTEMD_BUS_TIMEOUT=180 systemctl start --quiet "$@" 2>/dev/null; }
 # The service says what went wrong, unless it was never allowed to start.
 fail() {
@@ -42,7 +46,8 @@ work() {
 show() {
   start crumpet-os-status.service || fail
   local busy=false; busy && busy=true
-  jq -c --argjson busy $busy "$@" '. + {busy: $busy} + $ARGS.named' "$run/status"
+  jq -c --argjson busy $busy "$@" --rawfile seen <(cat "$seen" 2>/dev/null) \
+    'if .news and (.news.id | IN($seen | splits("\n"))) then .news = null end | . + {busy: $busy} + ($ARGS.named | del(.seen))' "$run/status"
 }
 
 case ${1:-} in
@@ -58,7 +63,13 @@ case ${1:-} in
     refusal=
     [ "$1" = tested ] || refusal=$(no_pin)
     work "$unit" "$refusal" ;;
+  automatic)
+    [[ ${2:-} =~ ^(install|look|off)$ ]] || { echo "It can be install, look or off." >&2; exit 2; }
+    start "crumpet-os-automatic@$2.service" || fail "$([ "$2" != off ] || no_pin)" ;;
+  seen)
+    [ -n "${2:-}" ] || { echo "Which news?" >&2; exit 2; }
+    mkdir -p "${seen%/*}" && printf '%s\n' "$2" >> "$seen" ;;
   rollback) start crumpet-os-rollback.service || fail "$(no_pin)" ;;
   again) start crumpet-os-again.service || fail ;;
-  *) sed -n '2,11s/^# \?//p' "$0" >&2; exit 2 ;;
+  *) sed -n '2,14s/^# \?//p' "$0" >&2; exit 2 ;;
 esac

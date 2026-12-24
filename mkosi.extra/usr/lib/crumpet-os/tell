@@ -1,0 +1,12 @@
+#!/bin/bash
+# Tells the person once what the system did by itself: that it went back a version, or that an
+# added package holds an update back. As a notification, for Plasma. Crumpet's own home screens
+# show the same words in a place of their own.
+! systemctl --user is-active --quiet crumpet-home.target crumpet-phone.target || exit 0
+while news=$(crumpet-os-update status | jq -ce '.news // empty'); do
+  field() { jq -r ".$1" <<< "$news"; }
+  # It stays until someone closes it. If the device is turned off instead, it comes again.
+  notify-send --wait --expire-time=0 --app-name="Crumpet OS" --icon=system-software-update \
+    --action=default="All right" "$(field title)" "$(field text)" || exit
+  crumpet-os-update seen "$(field id)" || exit
+done

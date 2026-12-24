@@ -136,7 +136,6 @@ is undone the same way: see [docs/UPDATES.md](docs/UPDATES.md).
 ## Known gaps
 
 - There is no installer: an image is written over a whole disk from another computer.
-- Nothing looks for updates by itself: Crumpet Market or a person has to ask.
 - A version that was kept and later stops starting does not go back by itself.
 - A kernel that hangs before the first system service starts is not noticed by the watchdog.
   Pulling the plug counts as a try, so doing that twice goes back.

@@ -1,0 +1,12 @@
+[Unit]
+Description=Look for a Tested Update
+
+[Timer]
+# Long after the trial of a new version, which ends after 6 minutes. The time asleep does not count.
+OnBootSec=15min
+OnUnitInactiveSec=1h
+# So that not every device asks at once after a power cut in a town.
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target
