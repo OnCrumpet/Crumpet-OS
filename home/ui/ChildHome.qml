@@ -78,7 +78,8 @@ FocusScope {
         onModelChanged: currentIndex = Math.max(0, page.list.findIndex(app => app.id === stay))
         onCurrentIndexChanged: if (activeFocus && page.list[currentIndex]) stay = page.list[currentIndex].id
         Keys.onPressed: event => {
-            if (event.key === Qt.Key_Up && currentIndex < page.columns) { others.forceActiveFocus(); event.accepted = true }
+            if (apps.starting.id) { if (press.isBack(event.key) && !event.isAutoRepeat) apps.leave(); event.accepted = true }
+            else if (event.key === Qt.Key_Up && currentIndex < page.columns) { others.forceActiveFocus(); event.accepted = true }
             else if (event.key === Qt.Key_Down && currentIndex + page.columns >= count && Math.floor(currentIndex / page.columns) < Math.floor((count - 1) / page.columns)) {
                 currentIndex = count - 1  // the last row may be shorter
                 event.accepted = true

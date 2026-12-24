@@ -197,12 +197,19 @@ void Windows::activated()
             goHome();
             return;
         }
-        // Only over the home screen: an app that is in use may well lead to it.
         if (wasLeft(*open)) {
             if (front == m_going) {
                 m_apps->forgiveLeft();
-            } else if (m_front.isEmpty()) {
-                goHome();
+            } else if (const Open *before = find(m_front); m_front.isEmpty() || (!open->used && before && before->window)) {
+                // Back to the home screen, or to what was opened instead. An app that was in use
+                // before may be led to from there.
+                if (before)
+                    before->window->requestActivate();
+                else
+                    goHome();
+                // Nobody has used it, so Back does not lead to it.
+                m_all.move(open - m_all.constData(), m_all.size() - 1);
+                update();
                 return;
             }
         }
@@ -320,9 +327,12 @@ void Windows::refuse(const QString &id)
 
 bool Windows::wasLeft(const Open &open) const
 {
-    // Some windows have a name that no app is known by, and D-Bus gives no app a unit of its own.
     const QString app = open.app.isEmpty() ? appOf(open) : open.app;
-    return m_apps->wasLeft(m_apps->about(app).isEmpty() ? QString() : app);
+    if (!m_apps->about(app).isEmpty())
+        return m_apps->wasLeft(app);
+    // Some windows have a name that no app is known by, and D-Bus gives no app a unit of its own. It
+    // can also be what is starting now, and that is what somebody waits for.
+    return !m_apps->waits() && m_apps->wasLeft({});
 }
 
 /// Of the app, never the window's title: that can say what somebody else was reading.

@@ -334,7 +334,7 @@ bool Apps::mayComeBack()
 void Apps::leave()
 {
     // Once its window was in front there is nothing left to hold back.
-    if (!m_starting.isEmpty() && !m_arrives.isActive()) {
+    if (waits()) {
         const QString id = m_starting.value(u"id"_s).toString();
         m_left[decide::isWebApp(id) ? u"io.github.oncrumpet.browser"_s : id].start();
     }

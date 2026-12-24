@@ -25,6 +25,8 @@ public:
     QString entryFor(const QString &windowName) const;
     /// The app that was starting is there, or there is no use in waiting for it.
     Q_INVOKABLE void arrived();
+    /// An app is starting, and no window of it was in front yet.
+    bool waits() const { return !m_starting.isEmpty() && !m_arrives.isActive(); }
     /// The person does not want to wait for it. It opens behind the home screen then.
     Q_INVOKABLE void leave();
     /// Whether this app was left while it started, a short time ago. Without a name: whether any was.
