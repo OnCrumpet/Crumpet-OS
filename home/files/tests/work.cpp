@@ -1,5 +1,6 @@
 // The queue: what is said, what can be taken back, and what is left on another computer. That last
 // needs one: FILES_SHARE is a shared folder without a password, FILES_SHARE_DISK where it is here.
+#include "../src/names.h"
 #include "../src/network.h"
 #include "../src/work.h"
 #include <QDir>
@@ -136,6 +137,22 @@ private Q_SLOTS:
         QCOMPARE(kept(), QStringList({"anna", "carl"}));
         m_network->forget("smb://nas/films");
         QCOMPARE(kept(), QStringList({"", "carl"}));
+        // Nor does forgetting bring it back, when it could not be opened at the start,
+        m_network->signIn("smb://nas/films", "anna", "right", true);
+        m_network->remember("smb://nas/films");
+        make(at("broken"), "x");
+        QCOMPARE(kept(), QStringList({"", ""}));
+        QVERIFY(QFile::remove(at("broken")));
+        m_network->forget("smb://nas/films");
+        QCOMPARE(kept(), QStringList({"", "carl"}));
+        // or when the others cannot be sealed again.
+        m_network->signIn("smb://nas/films", "anna", "right", true);
+        m_network->remember("smb://nas/films");
+        QCOMPARE(kept(), QStringList({"anna", "carl"}));
+        make(at("broken"), "x");
+        m_network->forget("smb://nas/films");
+        QVERIFY(QFile::remove(at("broken")));
+        QCOMPARE(kept(), QStringList({"", ""}));
         qputenv("PATH", path);
     }
     void anotherComputerGetsItWholeOrNotAtAll()
@@ -165,6 +182,16 @@ private Q_SLOTS:
             ended();
         }
         QTRY_COMPARE(names(onDisk), QStringList({"Trip", "Trip (2)", "film (2).mkv", "film.mkv"}));
+        // A name that it does not take.
+        m_work->copy({make(at("a/Why?"), "x")}, share);
+        QCOMPARE(ended(), "“Why?” cannot be a name here.");
+        // Two names that are one over there.
+        make(at("a/Two/Readme"), "1");
+        make(at("a/Two/readme"), "2");
+        m_work->copy({at("a/Two")}, share);
+        QCOMPARE(ended(), "Copied to " + names::of(share));
+        QCOMPARE(names(onDisk + "/Two").size(), 2);
+        QVERIFY(QDir(onDisk + "/Two").removeRecursively());
         QCOMPARE(read(onDisk + "/Trip (2)/deep/x"), "x");
         QTRY_VERIFY(disk::remembered().isEmpty());
         for (const char *name : {"film.mkv", "film (2).mkv"})
@@ -187,6 +214,59 @@ private Q_SLOTS:
         QTRY_VERIFY(disk::remembered().isEmpty());
         QCOMPARE(names(onDisk), QStringList{"mine"});
         QVERIFY(QFile::remove(onDisk + "/mine"));
+    }
+    void fromThereNothingIsLedAstray()
+    {
+        if (share.isEmpty())
+            QSKIP("Needs FILES_SHARE and FILES_SHARE_DISK, a shared folder");
+        QFile large(onDisk + "/large");
+        QVERIFY(large.open(QIODevice::WriteOnly) && large.resize(qint64(1) << 30));
+        // Another app puts a link in place of the folder it is made in.
+        QVERIFY(QDir().mkpath(at("elsewhere")));
+        m_work->copy({share + "/large"}, at("b"));
+        QTRY_VERIFY_WITH_TIMEOUT(!names(at("b")).isEmpty() && !names(at("b/") + names(at("b")).first()).isEmpty(), 20000);
+        const QString shop = at("b/") + names(at("b")).first();
+        QVERIFY(QFile::rename(shop, at("moved")) && QFile::link(at("elsewhere"), shop));
+        ended();
+        QCOMPARE(names(at("elsewhere")), QStringList());
+        QCOMPARE(QFileInfo(at("b/large")).size(), qint64(1) << 30);
+        QVERIFY(large.remove());
+    }
+    void movingThereMakesRoom()
+    {
+        const QString small = qEnvironmentVariable("FILES_SMALL_DISK");
+        if (share.isEmpty() || small.isEmpty())
+            QSKIP("Needs FILES_SHARE and FILES_SHARE_DISK, a shared folder, and FILES_SMALL_DISK, 15 MB");
+        qputenv("HOME", QFile::encodeName(small));
+        const QString last = make(small + "/last", "last");
+        QFile full(small + "/full");
+        QVERIFY(full.open(QIODevice::WriteOnly | QIODevice::Unbuffered));
+        while (full.write(QByteArray(4096, 'x')) == 4096) { }
+        m_work->move({last}, share);
+        const QString said = ended();
+        QVERIFY(full.remove());
+        QCOMPARE(said, "Moved to " + names::of(share));
+        QVERIFY(!QFile::exists(last));
+        QCOMPARE(m_work->undo(), "");
+        QCOMPARE(read(onDisk + "/last"), "last");
+        QVERIFY(QFile::remove(onDisk + "/last"));
+    }
+    void stoppingAtAnyMomentLeavesNothingThere()
+    {
+        if (share.isEmpty())
+            QSKIP("Needs FILES_SHARE and FILES_SHARE_DISK, a shared folder");
+        make(at("a/f"), QByteArray(1 << 20, 'f'));
+        for (int i = 0; i < 40; ++i) {
+            m_work->copy({at("a/f")}, share);
+            QTest::qWait(i); // Not for something to happen, but to come at another moment each time.
+            m_work->stop();
+            ended();
+        }
+        QTRY_VERIFY_WITH_TIMEOUT(disk::remembered().isEmpty(), 30000);
+        for (const QString &name : names(onDisk)) {
+            QVERIFY2(!name.startsWith('.'), qPrintable(name));
+            QVERIFY(QFile::remove(onDisk + '/' + name)); // One that was done before the stop.
+        }
     }
     void stoppingLeavesNothingThere()
     {

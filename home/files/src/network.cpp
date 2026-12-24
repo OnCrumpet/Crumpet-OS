@@ -50,20 +50,17 @@ void Network::unseal()
     }
 }
 
-void Network::seal()
+void Network::seal(bool forgets)
 {
-    // Those that could not be read at the start would be lost now. What cannot be read this time
-    // either is from another device, or from before this one was erased.
-    if (!m_unsealed)
-        unseal();
     QJsonObject all;
     for (auto it = m_kept.cbegin(); it != m_kept.cend(); ++it)
         all[it.key()] = QJsonObject{{u"user"_s, it->user}, {u"password"_s, it->password}};
     const QByteArray sealed = all.isEmpty() ? QByteArray() : creds(u"encrypt"_s, QJsonDocument(all).toJson(QJsonDocument::Compact));
-    if (sealed.isEmpty() && !all.isEmpty()) {
+    if (sealed.isEmpty() && !all.isEmpty() && !forgets) {
         Q_EMIT cannotKeep();
         return;
     }
+    // When one is to be forgotten and the others cannot be sealed, none stays: they are asked for again.
     m_unsealed = true;
     m_settings.setValue("network/sealed", sealed);
     m_settings.sync();
@@ -150,6 +147,10 @@ void Network::remember(const QString &address)
     if (const auto who = m_who.find(hostOf(address)); who != m_who.end() && who->keep) {
         who->keep = false; // Done, or said that it cannot be.
         m_kept[hostOf(address)] = *who;
+        // Those that could not be read at the start would be lost now. What cannot be read this time
+        // either is from another device, or from before this one was erased.
+        if (!m_unsealed)
+            unseal();
         seal();
     }
     QStringList all = m_settings.value("network/folders").toStringList();
@@ -166,9 +167,11 @@ void Network::forget(const QString &address)
     m_settings.setValue("network/folders", all);
     const QString host = hostOf(address);
     if (std::none_of(all.cbegin(), all.cend(), [&](const QString &other) { return hostOf(other) == host; })) {
+        if (!m_unsealed) // Before it is taken out, or this would bring it back.
+            unseal();
         m_who.remove(host);
         if (m_kept.remove(host) || !m_unsealed)
-            seal();
+            seal(true);
     }
     Q_EMIT forgotten();
     m_settings.sync();

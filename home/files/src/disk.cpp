@@ -196,7 +196,8 @@ static bool removeAll(const QString &path)
     return !error;
 }
 
-QString Workshop::in() const { return u"/proc/self/fd/%1"_s.arg(file); }
+// Not "self", as for copies from the network another program goes there.
+QString Workshop::in() const { return u"/proc/%1/fd/%2"_s.arg(getpid()).arg(file); }
 
 Workshop::~Workshop()
 {
@@ -391,7 +392,7 @@ Result move(const QString &from, const QString &folder, Meter &meter)
     }
     Result result = copy(from, folder, meter);
     if (result)
-        if (const Result gone = toBin(from); !gone)
+        if (const Result gone = takeAway(from); !gone)
             return {gone.why, from, gone.detail};
     return result;
 }
@@ -460,6 +461,12 @@ Result toBin(const QString &path)
         return {file.error() == QFile::PermissionsError ? Why::NotAllowed : Why::Other, path, file.errorString()};
     }
     return {Why::Fine, file.fileName(), {}};
+}
+
+Result takeAway(const QString &path)
+{
+    const Result result = toBin(path);
+    return result.why == Why::Full ? destroy(path) : result;
 }
 
 Result fromBin(const QString &path)

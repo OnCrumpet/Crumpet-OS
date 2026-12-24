@@ -190,10 +190,12 @@ private Q_SLOTS:
         while (last.write(piece) > 0) { }
         last.close();
         const Why why = toBin(last.fileName()).why;
-        const Result gone = destroy(last.fileName());
+        // Nor when it is moved away, which is how people make room.
+        const Result gone = move(last.fileName(), at("b"), meter);
         qputenv("HOME", home);
         QCOMPARE(why, Why::Full);
         QVERIFY(gone);
+        QVERIFY(QFileInfo(at("b/last")).size() > 0);
         QVERIFY(!QFile::exists(last.fileName()));
     }
     void whatAPowerCutLeftIsRemoved()

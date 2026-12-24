@@ -50,7 +50,7 @@ private:
     struct Who { QString user, password; bool keep = false; };
     static QString hostOf(const QString &address);
     void unseal();
-    void seal();
+    void seal(bool forgets = false);
     QSettings m_settings;
     QHash<QString, Who> m_who;
     QHash<QString, Who> m_kept; // As they are in the file.

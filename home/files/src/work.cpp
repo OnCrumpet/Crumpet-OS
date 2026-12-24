@@ -218,6 +218,12 @@ void Work::one()
     }
 }
 
+/// Windows takes none of these in a name, and Samba neither.
+static bool namedForNet(const QString &name)
+{
+    return std::none_of(name.cbegin(), name.cend(), [](QChar c) { return u"\\:*?\"<>|"_s.contains(c); });
+}
+
 void Work::oneOnNet(const QString &item)
 {
     const QString folder = m_now->folder;
@@ -238,7 +244,7 @@ void Work::oneOnNet(const QString &item)
                 ended({Why::NotAllowed, folder, {}});
                 return;
             }
-            follow(KIO::copy(from, QUrl::fromLocalFile(m_shop->path + u'/'), KIO::HideProgressInfo), [this, folder] {
+            follow(KIO::copy(from, QUrl::fromLocalFile(m_shop->in() + u'/'), KIO::HideProgressInfo), [this, folder] {
                 here([shop = std::exchange(m_shop, nullptr), folder] {
                     const auto made = disk::list(shop->in(), true);
                     const Result result = made.isEmpty() ? Result{Why::Gone, folder, {}} : disk::land(made.first().path, folder);
@@ -246,6 +252,10 @@ void Work::oneOnNet(const QString &item)
                     return result;
                 });
             });
+            return;
+        }
+        if (!namedForNet(names::of(item))) {
+            ended({Why::BadName, item, {}});
             return;
         }
         toNet(item, from);
@@ -256,7 +266,7 @@ void Work::oneOnNet(const QString &item)
         return;
     case What::Rename:
     case What::MakeFolder: {
-        if (disk::nameFits(m_now->name, m_now->what == What::Rename ? names::of(item) : QString()) != Why::Fine) {
+        if (disk::nameFits(m_now->name, m_now->what == What::Rename ? names::of(item) : QString()) != Why::Fine || !namedForNet(m_now->name)) {
             ended({Why::BadName, m_now->name, {}});
             return;
         }
@@ -292,7 +302,8 @@ void Work::ended(const Result &result, const QString &said)
         else if ((m_now->what == What::Move || m_now->what == What::Rename) && result.path != item)
             m_now->steps << Step{result.path, item};
     } else if (m_now->what == What::Move) {
-        m_now->steps << Step{result.path, {}}; // The original, in the bin.
+        if (!result.path.isEmpty())
+            m_now->steps << Step{result.path, {}}; // The original, in the bin.
     }
     if (m_now->what == What::Rename || m_now->what == What::MakeFolder)
         m_now->name = result.path;
@@ -317,7 +328,7 @@ void Work::finish(const QString &trouble)
         const QString to = names::of(task.folder);
         switch (task.what) {
         case What::Copy: said = tr("Copied to %1").arg(to); break;
-        case What::Move: said = task.steps.isEmpty() ? tr("It is there already") : tr("Moved to %1").arg(to); break;
+        case What::Move: said = task.steps.isEmpty() && !names::isNet(task.folder) ? tr("It is there already") : tr("Moved to %1").arg(to); break;
         case What::Remove: said = task.steps.isEmpty() ? tr("Deleted") : tr("Deleted. You can undo it at the top."); break;
         case What::Destroy:
         case What::Erase: said = tr("Deleted"); break;
@@ -353,6 +364,8 @@ void Work::toNet(const QString &item, const QUrl &from)
     disk::remember(m_netShop);
     follow(KIO::mkdir(m_network->full(m_netShop)), [this, item, from] {
         auto *job = KIO::copy(from, m_network->full(m_netShop + u'/'), KIO::HideProgressInfo);
+        // "Readme" and "readme" in one folder are the same name over there: the second gets a number.
+        job->setAutoRename(true);
         const auto made = std::make_shared<std::pair<QString, bool>>();
         connect(job, &KIO::CopyJob::copyingDone, this, [made](KIO::Job *, const QUrl &, const QUrl &to, const QDateTime &, bool isFolder) {
             if (made->first.isEmpty())
@@ -374,7 +387,7 @@ void Work::landOnNet(const QString &item, const QString &name, bool isFolder, in
     follow(KIO::rename(m_network->full(in(m_netShop, name)), m_network->full(to), KIO::HideProgressInfo), [this, item, to] {
         clearAway(std::exchange(m_netShop, QString()));
         if (m_now->what == What::Move && !names::isNet(item))
-            here([item] { return disk::toBin(item); });
+            here([item] { return disk::takeAway(item); });
         else
             ended({Why::Fine, to, {}});
     }, [this, item, name, isFolder, number](int error) {
@@ -386,13 +399,15 @@ void Work::landOnNet(const QString &item, const QString &name, bool isFolder, in
 }
 
 /// A workshop on another computer. That may hold on to it for a moment after a copy was stopped, or
-/// not be there any more. Then it stays remembered, and is cleared away when the computer answers.
+/// not answer any more. Then it stays remembered, and is cleared away when the computer answers.
+/// "Not there" is believed only the third time: the order to make it may still be on its way, or the
+/// one file that is missing was given its name just then.
 void Work::clearAway(const QString &address, int again)
 {
     auto *job = KIO::del(m_network->full(address), KIO::HideProgressInfo);
     Network::quietly(job);
     connect(job, &KJob::result, this, [this, address, again](KJob *job) {
-        if (!job->error() || job->error() == KIO::ERR_DOES_NOT_EXIST)
+        if (!job->error() || (job->error() == KIO::ERR_DOES_NOT_EXIST && again <= 3))
             disk::forget(address);
         else if (again > 0) {
             QTimer::singleShot(1000, this, [this, address, again] { clearAway(address, again - 1); });
