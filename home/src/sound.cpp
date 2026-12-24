@@ -58,6 +58,15 @@ void Sound::step(int by)
     Q_EMIT turned();
 }
 
+void Sound::set(int percent)
+{
+    if (!m_sink)
+        return;
+    m_sink->setVolume(qRound64(qBound(0, percent, 100) / 100.0 * PulseAudioQt::normalVolume()));
+    if (percent > 0 && m_sink->isMuted())
+        m_sink->setMuted(false);
+}
+
 void Sound::mute()
 {
     if (m_sink)

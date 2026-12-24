@@ -4,8 +4,9 @@
 
 using namespace Qt::StringLiterals;
 
-Notices::Notices(QObject *parent)
+Notices::Notices(bool answers, QObject *parent)
     : QObject(parent)
+    , m_answers(answers)
 {
     auto bus = QDBusConnection::sessionBus();
     bus.registerObject(u"/org/freedesktop/Notifications"_s, this, QDBusConnection::ExportScriptableContents);
@@ -13,7 +14,7 @@ Notices::Notices(QObject *parent)
         qWarning("Something else shows notifications already");
 }
 
-uint Notices::Notify(const QString &app, uint replaces, const QString &icon, const QString &title, const QString &text, const QStringList &, const QVariantMap &hints, int)
+uint Notices::Notify(const QString &app, uint replaces, const QString &icon, const QString &title, const QString &text, const QStringList &answers, const QVariantMap &hints, int)
 {
     const uint id = replaces ? replaces : ++m_last;
     const QString entry = hints[u"desktop-entry"_s].toString();
@@ -21,7 +22,8 @@ uint Notices::Notify(const QString &app, uint replaces, const QString &icon, con
     // Apps may send markup. On a TV it is plain text, and a link could not be followed.
     // Cut before it is read, as an app can send any amount.
     Q_EMIT shown(id, picture.startsWith("file://"_L1) ? picture.mid(7) : picture, (title.isEmpty() ? app : title).left(150),
-                 QTextDocumentFragment::fromHtml(text.left(4000)).toPlainText().left(300), hints[u"urgency"_s].toInt() == 2);
+                 QTextDocumentFragment::fromHtml(text.left(4000)).toPlainText().left(300), hints[u"urgency"_s].toInt() == 2,
+                 m_answers ? answers.mid(0, 12) : QStringList(), entry);
     return id;
 }
 
@@ -34,6 +36,11 @@ void Notices::CloseNotification(uint id)
 void Notices::gone(uint id, bool closed)
 {
     Q_EMIT NotificationClosed(id, closed ? 2 : 1);
+}
+
+void Notices::answer(uint id, const QString &key)
+{
+    Q_EMIT ActionInvoked(id, key);
 }
 
 QString Notices::GetServerInformation(QString &vendor, QString &version, QString &spec) const
