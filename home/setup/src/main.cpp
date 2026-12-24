@@ -1,0 +1,48 @@
+// crumpet-setup: what a new device asks once, before its home screen or desktop starts for the
+// first time. crumpet-setup.service starts it in a KWin of its own, on every edition.
+#include "../../src/network.h"
+#include "../../src/pads.h"
+#include "../../src/pictures.h"
+#include "setup.h"
+#include <QCommandLineParser>
+#include <QFile>
+#include <QGuiApplication>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickWindow>
+
+using namespace Qt::StringLiterals;
+
+int main(int argc, char **argv)
+{
+    QGuiApplication app(argc, argv);
+    app.setApplicationName(u"crumpet-setup"_s);
+
+    QCommandLineParser line;
+    const QCommandLineOption from(u"from"_s, u"Take the interface from this folder, which has setup/ and ui/ in it."_s, u"folder"_s, QStringLiteral(SHARE_DIR));
+    line.addOption(from);
+    line.addHelpOption();
+    line.process(app);
+    const QString folder = line.value(from);
+
+    Setup setup(folder + u"/setup"_s);
+    Network network;
+    Pads pads;
+    QQmlApplicationEngine engine;
+    Pictures::provideTo(&engine, folder + u"/ui"_s);
+    engine.rootContext()->setContextProperty(u"setup"_s, &setup);
+    engine.rootContext()->setContextProperty(u"device"_s, &setup);
+    engine.rootContext()->setContextProperty(u"network"_s, &network);
+    QObject::connect(&setup, &Setup::spoken, &engine, &QQmlEngine::retranslate);
+    engine.load(QUrl::fromLocalFile(folder + u"/setup/Setup.qml"_s));
+    if (engine.rootObjects().isEmpty())
+        return 1;
+    // `start` gives up on a setup that never gets as far as showing something.
+    auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
+    QObject::connect(window, &QQuickWindow::frameSwapped, &app, [] {
+        QFile shown(qEnvironmentVariable("XDG_RUNTIME_DIR") + u"/crumpet-setup-shown"_s);
+        if (!shown.open(QIODevice::WriteOnly))
+            qWarning() << "Could not say that it is on the screen:" << shown.errorString();
+    }, Qt::ConnectionType(Qt::QueuedConnection | Qt::SingleShotConnection));
+    return app.exec();
+}

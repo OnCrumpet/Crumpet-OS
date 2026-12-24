@@ -1,0 +1,288 @@
+#include "setup.h"
+#include <KConfigGroup>
+#include <KSharedConfig>
+#include <QCollator>
+#include <QCoreApplication>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDateTime>
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QProcess>
+#include <QStandardPaths>
+#include <QTimeZone>
+#include <libintl.h>
+#include <locale.h>
+
+using namespace Qt::StringLiterals;
+
+static const auto done = u"/var/lib/crumpet-os/settings/setup/done"_s;
+
+static QString contents(const QString &path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
+}
+
+bool Words::read(const QString &file)
+{
+    m_words.clear();
+    const QJsonObject all = QJsonDocument::fromJson(contents(file).toUtf8()).object();
+    for (auto one = all.begin(); one != all.end(); ++one)
+        m_words.insert(one.key(), one.value().toString());
+    return !m_words.isEmpty();
+}
+
+QString Words::translate(const char *, const char *text, const char *, int) const
+{
+    return m_words.value(QString::fromUtf8(text));
+}
+
+Setup::Setup(const QString &folder, QObject *parent)
+    : QObject(parent)
+    , m_folder(folder)
+    , m_edition(contents(u"/usr/lib/crumpet-os/edition"_s).trimmed())
+    , m_layouts(choose::layoutsIn(contents(u"/usr/share/X11/xkb/rules/base.lst"_s)))
+{
+    // By how each language writes its own name, Latin letters first.
+    static const struct { const char *id, *name; } known[] = {
+        {"de", "Deutsch"}, {"en", "English"}, {"es", "Español"}, {"fr", "Français"}, {"it", "Italiano"}, {"pt", "Português"},
+        {"ru", "Русский"}, {"ar", "العربية"}, {"hi", "हिन्दी"}, {"ja", "日本語"}, {"ko", "한국어"}, {"zh", "中文"},
+    };
+    for (const auto &[id, name] : known) {
+        Words words;
+        words.read(folder + u"/words/"_s + QLatin1String(id) + u".json"_s);
+        const char *title = "Choose your language";
+        const QString said = words.translate(nullptr, title, nullptr, 0);
+        m_languages << QVariantMap{{u"id"_s, QLatin1String(id)}, {u"name"_s, QString::fromUtf8(name)}, {u"title"_s, said.isEmpty() ? QLatin1String(title) : said}};
+    }
+}
+
+void Setup::ask(QDBusMessage call)
+{
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(call), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher] {
+        if (watcher->isError())
+            Q_EMIT couldNot(watcher->error().message());
+        watcher->deleteLater();
+    });
+}
+
+/// Whether the C library has it. Programs given a language that it lacks fall back to English.
+static bool installed(const QString &locale)
+{
+    const auto found = newlocale(LC_ALL_MASK, locale.toLatin1().constData(), nullptr);
+    if (found)
+        freelocale(found);
+    return found;
+}
+
+void Setup::setLanguage(const QString &language)
+{
+    m_language = language;
+    m_country.clear();
+    QCoreApplication::removeTranslator(&m_words);
+    if (m_words.read(m_folder + u"/words/"_s + language + u".json"_s))
+        QCoreApplication::installTranslator(&m_words);
+    // For keyboardName(). It looks at these only when there is a locale, and again when that is set.
+    qputenv("LANGUAGE", language == "zh"_L1 ? "zh_CN" : language == "pt"_L1 ? "pt_BR" : language.toLatin1());
+    setlocale(LC_MESSAGES, "en_US.UTF-8");
+    bind_textdomain_codeset("xkeyboard-config", "UTF-8");
+    Q_EMIT changed();
+    Q_EMIT spoken();
+}
+
+/// As a person would look for them in this language, with `first` at the top.
+static void sortByName(QVariantList &list, const QString &language, const QString &first = {})
+{
+    const QCollator order{QLocale(language)};
+    std::sort(list.begin(), list.end(), [&](const QVariant &a, const QVariant &b) {
+        const auto x = a.toMap(), y = b.toMap();
+        if ((x[u"id"_s] == first) != (y[u"id"_s] == first))
+            return x[u"id"_s] == first;
+        return order.compare(x[u"name"_s].toString(), y[u"name"_s].toString()) < 0;
+    });
+}
+
+QVariantList Setup::countries(bool all) const
+{
+    const QLocale::Language language = QLocale(m_language).language();
+    const QString most = QLocale::territoryToCode(QLocale(m_language).territory());
+    QHash<QString, QString> names;
+    const auto speaking = QLocale::matchingLocales(language, QLocale::AnyScript, QLocale::AnyTerritory);
+    for (const QLocale &one : speaking)
+        if (const QString code = QLocale::territoryToCode(one.territory()); code.size() == 2 && installed(m_language + u'_' + code + u".UTF-8"_s))
+            names.insert(code, one.nativeTerritoryName());
+    if (all) {
+        // Named in their own language and in English, as Qt has no other names for them.
+        QHash<QString, QString> others;
+        const QString zones = contents(u"/usr/share/zoneinfo/zone.tab"_s);
+        for (int i = QLocale::AnyTerritory + 1; i <= QLocale::LastTerritory; ++i) {
+            const auto territory = QLocale::Territory(i);
+            const QString code = QLocale::territoryToCode(territory);
+            if (code.size() != 2 || names.contains(code) || choose::zonesOf(zones, code).isEmpty())
+                continue;
+            const QString own = QLocale(QLocale::AnyLanguage, territory).nativeTerritoryName(), english = QLocale::territoryToString(territory);
+            others.insert(code, own.isEmpty() || own == english ? english : u"%1 (%2)"_s.arg(english, own));
+        }
+        names = others;
+    }
+    QVariantList list;
+    for (auto one = names.begin(); one != names.end(); ++one)
+        list << QVariantMap{{u"id"_s, one.key()}, {u"name"_s, one.value()}};
+    sortByName(list, m_language, most);
+    return list;
+}
+
+void Setup::setCountry(const QString &country)
+{
+    m_country = country;
+    // Someone may live where their language has no formats of its own. Then those of the
+    // country where most people speak it.
+    QString locale = m_language + u'_' + country + u".UTF-8"_s;
+    if (!installed(locale))
+        locale = m_language + u'_' + QLocale::territoryToCode(QLocale(m_language).territory()) + u".UTF-8"_s;
+    auto call = QDBusMessage::createMethodCall(u"org.freedesktop.locale1"_s, u"/org/freedesktop/locale1"_s, u"org.freedesktop.locale1"_s, u"SetLocale"_s);
+    call << QStringList{u"LANG="_s + locale} << false;
+    ask(call);
+    const QVariantList all = zones();
+    if (all.size() == 1)
+        setZone(all.first().toMap()[u"id"_s].toString());
+    Q_EMIT changed();
+}
+
+QVariantList Setup::zones() const
+{
+    const auto ids = choose::zonesOf(contents(u"/usr/share/zoneinfo/zone.tab"_s), m_country);
+    const QDateTime now = QDateTime::currentDateTimeUtc();
+    const QLocale locale(m_language + u'_' + m_country);
+    // Now, and in each month of the year to come.
+    const auto clock = [&](const QTimeZone &zone) {
+        QList<int> offsets;
+        for (int month = 0; month <= 12; ++month)
+            offsets << zone.offsetFromUtc(now.addMonths(month));
+        return offsets;
+    };
+    QList<std::pair<QList<int>, QVariantMap>> found;
+    for (const QString &id : ids) {
+        const QTimeZone zone(id.toUtf8());
+        if (!zone.isValid())
+            continue;
+        const auto offsets = clock(zone);
+        const auto same = std::find_if(found.begin(), found.end(), [&](const auto &one) { return one.first == offsets; });
+        if (same == found.end())
+            found << std::pair(offsets, QVariantMap{{u"id"_s, id}, {u"name"_s, choose::cityOf(id)}, {u"time"_s, locale.toString(now.toTimeZone(zone).time(), QLocale::ShortFormat)}});
+        else if (QStringList others = same->second[u"others"_s].toStringList(); others.size() < 5)
+            same->second[u"others"_s] = others << choose::cityOf(id);
+    }
+    std::sort(found.begin(), found.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+    QVariantList list;
+    for (const auto &one : std::as_const(found))
+        list << one.second;
+    return list;
+}
+
+void Setup::setZone(const QString &zone)
+{
+    m_zone = zone;
+    auto call = QDBusMessage::createMethodCall(u"org.freedesktop.timedate1"_s, u"/org/freedesktop/timedate1"_s, u"org.freedesktop.timedate1"_s, u"SetTimezone"_s);
+    call << zone << false;
+    ask(call);
+    Q_EMIT changed();
+}
+
+/// The names of keyboards come with their list, translated by the people who make it.
+static QString keyboardName(const QString &name)
+{
+    return QString::fromUtf8(dgettext("xkeyboard-config", name.toUtf8().constData()));
+}
+
+QVariantList Setup::keyboards(bool all) const
+{
+    const auto fits = choose::keyboardFor(m_language, m_country);
+    QVariantList list;
+    const auto add = [&](const QString &layouts) {
+        QStringList names;
+        for (const QString &id : layouts.split(u','))
+            for (const auto &layout : m_layouts)
+                if (layout.id == id)
+                    names << keyboardName(layout.name);
+        list << QVariantMap{{u"id"_s, layouts}, {u"name"_s, names.join(u" + "_s)}};
+    };
+    add(fits.layouts);
+    if (!all) {
+        if (fits.layouts != "us"_L1)
+            add(u"us"_s);
+        return list;
+    }
+    list.clear();
+    for (const auto &layout : m_layouts)
+        list << QVariantMap{{u"id"_s, layout.id}, {u"name"_s, keyboardName(layout.name)}};
+    sortByName(list, m_language);
+    return list;
+}
+
+void Setup::setKeyboard(const QString &layouts)
+{
+    const auto fits = choose::keyboardFor(m_language, m_country);
+    const QString options = layouts == fits.layouts ? fits.options : QString();
+    auto call = QDBusMessage::createMethodCall(u"org.freedesktop.locale1"_s, u"/org/freedesktop/locale1"_s, u"org.freedesktop.locale1"_s, u"SetX11Keyboard"_s);
+    call << layouts << QString() << QString() << options << true << false;
+    ask(call);
+    // The desktop keeps the person's own choice, and does not look at the device's.
+    KConfigGroup own(KSharedConfig::openConfig(u"kxkbrc"_s, KConfig::NoGlobals), u"Layout"_s);
+    own.writeEntry("Use", true);
+    own.writeEntry("LayoutList", layouts);
+    own.writeEntry("VariantList", QString(layouts.count(u','), u','));
+    own.writeEntry("Options", options);
+    own.writeEntry("ResetOldOptions", true);
+    own.syncNow();
+}
+
+static const auto protector = u"crumpet-os-protect"_s;
+
+/// The PIN of the screen lock is another one than that of the system, with the same command.
+static QStringList about(const QString &page, const QStringList &what)
+{
+    return page == u"lock"_s ? QStringList{u"lock-screen"_s} + what : what;
+}
+
+bool Setup::canProtect(const QString &page) const
+{
+    QProcess process;
+    process.start(protector, about(page, {u"status"_s}));
+    if (!process.waitForFinished(3000) || process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0)
+        return false;
+    // Changing a choice needs the PIN of before, and is for the settings.
+    const auto status = QJsonDocument::fromJson(process.readAllStandardOutput()).object();
+    return status.contains("mode"_L1) && status["mode"_L1].isNull();
+}
+
+void Setup::protect(const QString &page, const QString &mode, const QString &pin)
+{
+    auto *process = new QProcess(this);
+    connect(process, &QProcess::finished, this, [this, process](int code, QProcess::ExitStatus how) {
+        if (code == 0 && how == QProcess::NormalExit)
+            Q_EMIT isProtected();
+        else
+            Q_EMIT couldNot(QString::fromUtf8(process->readAllStandardError()).trimmed());
+        process->deleteLater();
+    });
+    process->start(protector, about(page, {u"choose"_s, mode}));
+    // Not as an argument: every program can read those.
+    if (!pin.isEmpty())
+        process->write(pin.toUtf8() + '\n');
+    process->closeWriteChannel();
+}
+
+void Setup::finish()
+{
+    QFile mark(done);
+    // Without it this would come again at the next start, which is better than being stuck here.
+    if (!mark.open(QIODevice::WriteOnly))
+        qWarning() << "Could not note that the setup was done:" << mark.errorString();
+    mark.close();
+    QCoreApplication::quit();
+}
