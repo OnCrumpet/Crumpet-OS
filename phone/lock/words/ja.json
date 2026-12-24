@@ -1,0 +1,20 @@
+{
+ "The PIN cannot be checked now. Try again.": "今は PIN を確認できません。もう一度お試しください。",
+ "Too many wrong tries.\nTry again in a minute.": "間違いが多すぎます。\n1 分後にもう一度お試しください。",
+ "Too many wrong tries.\nTry again in %1 minutes.": "間違いが多すぎます。\n%1 分後にもう一度お試しください。",
+ "Wrong password": "パスワードが違います",
+ "Wrong PIN": "PIN が違います",
+ "Enter your password": "パスワードを入力",
+ "Enter your PIN": "PIN を入力",
+ "Typed: %1": "入力済み: %1",
+ "Password": "パスワード",
+ "Show the password": "パスワードを表示",
+ "Use digits": "数字を使う",
+ "Use letters": "文字を使う",
+ "Battery %1 percent, charging": "バッテリー %1 パーセント、充電中",
+ "Battery %1 percent": "バッテリー %1 パーセント",
+ "Swipe up to unlock": "上にスワイプしてロックを解除",
+ "Checking": "確認中",
+ "OK": "OK",
+ "Delete": "削除"
+}

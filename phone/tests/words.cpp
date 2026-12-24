@@ -1,0 +1,77 @@
+// A text without a translation shows up in English in the middle of another language.
+#include <QDir>
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QRegularExpression>
+#include <QTest>
+
+class WordsTest : public QObject
+{
+    Q_OBJECT
+private Q_SLOTS:
+    // Whoever is not in this list shows nothing on a phone, or only on the TV.
+    void theHomeScreenHasEveryText()
+    {
+        QStringList files{"home/setup/src/setup.cpp"};
+        for (const char *name : {"agent", "apps", "bluetooth", "device", "network", "notices", "sound", "windows"})
+            files << QString("home/src/%1.cpp").arg(name);
+        files << in("phone/ui") << in("phone/src");
+        haveAll(textsIn(files, "(?:\\btr|qsTr)"), {"home/setup/words", "home/words", "phone/words"});
+    }
+    // KDE's locker shows it, so it has none of the others' words.
+    void theLockScreenHasThemToo()
+    {
+        const QStringList files = in("phone/lock/contents/lockscreen");
+        haveAll(textsIn(files, "Say\\.it"), {"phone/lock/words"});
+        QCOMPARE(textsIn(files, "qsTr"), QStringList());
+    }
+
+private:
+    const QDir root{ROOT_DIR};
+    QStringList in(const QString &folder)
+    {
+        QStringList files;
+        for (const QString &name : QDir(root.filePath(folder)).entryList({"*.qml", "*.cpp"}))
+            files << folder + '/' + name;
+        return files;
+    }
+    QStringList textsIn(const QStringList &files, const char *call)
+    {
+        QStringList texts;
+        const QRegularExpression text(QString(call) + "\\(\"((?:[^\"\\\\]|\\\\.)*)\"\\)");
+        for (const QString &path : files) {
+            QFile file(root.filePath(path));
+            if (!file.open(QIODevice::ReadOnly))
+                qFatal() << "Cannot read" << path;
+            for (auto found = text.globalMatch(QString::fromUtf8(file.readAll())); found.hasNext();)
+                texts << found.next().captured(1).replace("\\n", "\n");
+        }
+        return texts;
+    }
+    void haveAll(const QStringList &texts, const QStringList &folders)
+    {
+        QVERIFY(texts.size() > 15);
+        const auto files = QDir(root.filePath(folders.last())).entryList({"*.json"});
+        QCOMPARE(files.size(), 11); // English needs none.
+        for (const QString &name : files) {
+            QJsonObject words;
+            for (const QString &folder : folders) {
+                QFile file(root.filePath(folder + '/' + name));
+                QVERIFY(file.open(QIODevice::ReadOnly));
+                const QJsonObject more = QJsonDocument::fromJson(file.readAll()).object();
+                QVERIFY2(!more.isEmpty(), qPrintable(folder + '/' + name + " cannot be read"));
+                for (auto one = more.begin(); one != more.end(); ++one)
+                    words.insert(one.key(), one.value());
+            }
+            for (const QString &text : texts) {
+                const QString said = words[text].toString();
+                QVERIFY2(!said.isEmpty(), qPrintable(name + " lacks: " + text));
+                for (const char *place : {"%1", "%2", "%3"})
+                    QVERIFY2(said.contains(place) == text.contains(place), qPrintable(name + " loses " + place + " in: " + text));
+            }
+        }
+    }
+};
+QTEST_GUILESS_MAIN(WordsTest)
+#include "words.moc"

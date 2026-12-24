@@ -1,6 +1,7 @@
 #include "keyboard.h"
 #include <QDir>
 #include <QFile>
+#include <QLocale>
 #include <QMouseEvent>
 #include <QScreen>
 #include <QStandardPaths>
@@ -24,8 +25,11 @@ Keyboard::Keyboard(const QString &ours, InputMethod *method)
     connect(&m_gone, &QTimer::timeout, this, [this] { setShown(false); });
     connect(method, &InputMethod::fieldChanged, this, &Keyboard::fieldChanged);
 
+    // The one of the phone's language, where there is one, and English beside it.
+    QStringList usual{QLocale::languageToCode(QLocale::system().language()), u"en"_s};
+    usual.removeDuplicates();
     QList<Layout> layouts;
-    for (const QString &name : m_settings.value("languages", QStringList{u"en"_s}).toStringList())
+    for (const QString &name : m_settings.value("languages", usual).toStringList())
         if (const Layout layout = read(name.trimmed()); !layout.isEmpty())
             layouts << layout;
     if (layouts.isEmpty())

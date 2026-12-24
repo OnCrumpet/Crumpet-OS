@@ -1,0 +1,26 @@
+// Spanish, with ñ. See en.keys for how to read and change this file.
+
+name Español
+short ES
+
+[letters]
+q w e r t y u i o p
+a s d f g h j k l ñ
+shift*1.5 z x c v b n m delete*1.5
+page:signs:?123*1.5 hide , globe space*3 . enter*1.5
+
+[more]
+q 1
+w 2
+e é 3 è ê ë €
+r 4
+t 5
+y 6 ý
+u ú 7 ü ù û
+i í 8 ï ì î
+o ó 9 ò ô ö õ º
+p 0
+a á à â ä ã ª
+c ç
+. ? ¿ ! ¡ … ' " : ;
+, ; : - « »

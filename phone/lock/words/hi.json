@@ -1,0 +1,20 @@
+{
+ "The PIN cannot be checked now. Try again.": "अभी PIN की जाँच नहीं हो सकती। फिर से कोशिश करें।",
+ "Too many wrong tries.\nTry again in a minute.": "बहुत बार गलत डाला गया।\nएक मिनट बाद फिर से कोशिश करें।",
+ "Too many wrong tries.\nTry again in %1 minutes.": "बहुत बार गलत डाला गया।\n%1 मिनट बाद फिर से कोशिश करें।",
+ "Wrong password": "गलत पासवर्ड",
+ "Wrong PIN": "गलत PIN",
+ "Enter your password": "अपना पासवर्ड डालें",
+ "Enter your PIN": "अपना PIN डालें",
+ "Typed: %1": "डाले गए: %1",
+ "Password": "पासवर्ड",
+ "Show the password": "पासवर्ड दिखाएँ",
+ "Use digits": "अंक इस्तेमाल करें",
+ "Use letters": "अक्षर इस्तेमाल करें",
+ "Battery %1 percent, charging": "बैटरी %1 प्रतिशत, चार्ज हो रही है",
+ "Battery %1 percent": "बैटरी %1 प्रतिशत",
+ "Swipe up to unlock": "अनलॉक करने के लिए ऊपर स्वाइप करें",
+ "Checking": "जाँच हो रही है",
+ "OK": "OK",
+ "Delete": "मिटाएँ"
+}

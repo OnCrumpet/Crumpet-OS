@@ -11,6 +11,7 @@
 #include "../../home/src/pictures.h"
 #include "../../home/src/sound.h"
 #include "../../home/src/windows.h"
+#include "../../home/setup/src/setup.h"
 #include "battery.h"
 #include "lights.h"
 #include "pin.h"
@@ -19,6 +20,7 @@
 #include <QCommandLineParser>
 #include <QGuiApplication>
 #include <QIcon>
+#include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QScreen>
@@ -47,6 +49,22 @@ int main(int argc, char **argv)
     const QString theirs = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/crumpet-home"_s;
 
     Device device;
+    // As on the TV: what the first setup asked for can be changed in the settings.
+    const QString share = QStringLiteral(UI_DIR);
+    Setup place(share + u"/setup"_s, {share + u"/words"_s, share + u"/phone/words"_s});
+    place.readDevice();
+    QLocale::setDefault(place.locale());
+    device.speakAgain();
+    QObject::connect(&place, &Setup::changed, &device, [&] {
+        QLocale::setDefault(place.locale());
+        device.speakAgain();
+    });
+    QObject::connect(&place, &Setup::couldNot, &device, &Device::couldNot);
+    // For apps started from now on. Those that are open keep theirs.
+    QObject::connect(&place, &Setup::localeSaved, &app, [](const QString &locale) {
+        qputenv("LANG", locale.toUtf8());
+        QProcess::startDetached(u"dbus-update-activation-environment"_s, {u"--systemd"_s, u"LANG"_s});
+    });
     if (qgetenv("TZ").isEmpty())
         qputenv("TZ", device.zone().toUtf8());
     // A card in the switcher is the whole app, sharp enough to start out as large as the screen.
@@ -58,6 +76,7 @@ int main(int argc, char **argv)
         Pictures::cardSize(size, size.width() / 18);
     }
     Apps apps;
+    QObject::connect(&place, &Setup::localeSaved, &apps, &Apps::readAgain, Qt::QueuedConnection);
     Windows windows(&apps);
     Keys keys;
     Sound sound;
@@ -79,9 +98,10 @@ int main(int argc, char **argv)
         Pictures::provideTo(engine, files + u"/phone"_s);
         const std::initializer_list<std::pair<const char *, QObject *>> known = {
             {"apps", &apps}, {"windows", &windows}, {"keys", &keys}, {"sound", &sound}, {"network", &network}, {"bluetooth", &bluetooth}, {"device", &device},
-            {"notices", &notices}, {"battery", &battery}, {"lights", &lights}, {"power", &power}, {"pin", &pin}, {"agent", &agent}, {"touch", &touch}};
+            {"notices", &notices}, {"battery", &battery}, {"lights", &lights}, {"power", &power}, {"pin", &pin}, {"agent", &agent}, {"touch", &touch}, {"place", &place}};
         for (const auto &[name, object] : known)
             engine->rootContext()->setContextProperty(QLatin1String(name), object);
+        QObject::connect(&place, &Setup::spoken, engine, &QQmlEngine::retranslate);
         engine->load(QUrl::fromLocalFile(files + u"/phone/Main.qml"_s));
         return engine;
     };
