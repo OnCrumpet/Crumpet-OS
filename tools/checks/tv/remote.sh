@@ -88,7 +88,13 @@ check "a phone that was paired before gets in" comes_back
 open_remote try-again
 check "its window opens again" wait_for 60 has_window "phone as remote"
 # Again and again, as a window that just opened may not have the keyboard yet.
-is_closed() { ! has_window "phone as remote"; }
+# KWin has to have answered: no answer is not a closed window.
+is_closed() {
+  local windows
+  windows=$(bus call org.kde.KWin /WindowsRunner org.kde.krunner1 Match s "phone as remote") || return 1
+  echo "$windows"
+  ! grep -qi "phone as remote" <<<"$windows"
+}
 back_closes() { press_back && wait_for 4 is_closed; }
 check "the phone presses Back, and the window closes" wait_for 40 back_closes
 person systemctl --user stop crumpet-remote.service
