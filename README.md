@@ -14,12 +14,13 @@ goes back to the one before if the new one does not start.
 | Edition | Starts into |
 |---|---|
 | `tv` | Plasma Bigscreen, or [Crumpet's own home screen](home/README.md), an early version to try |
-| `phone` | Plasma Mobile (virtual machines only: there is no ARM build) |
+| `phone` | Plasma Mobile (virtual machines only, also on ARM) |
 | `desk` | Plasma Desktop |
 
 Everything under `mkosi.conf`, `mkosi.extra` and `mkosi.postinst.chroot` is shared. An edition
 is a short list of packages and the session it starts, in `mkosi.profiles`. Which apps come with
-each is in [docs/APPS.md](docs/APPS.md).
+each is in [docs/APPS.md](docs/APPS.md). What only a PC or only an ARM device needs is in
+`mkosi.conf.d`.
 
 ## Building
 
@@ -33,6 +34,11 @@ On an Arch Linux system with `mkosi` (27 or newer), as root, with about 30 GB fr
 `fetch-apps.sh` gets the released Crumpet apps the first time and checks their sums. The
 Arch packages come from one day's archive, set by `Snapshot` in `mkosi.conf`. That archive
 sometimes drops a download: run the build again and it carries on.
+
+On an ARM machine the same command makes an ARM image, from the packages of
+[Arch Linux ARM](https://archlinuxarm.org), a project of its own. It keeps no earlier days, so an ARM
+image always has that day's newest packages. This is for virtual machines: a real phone needs a
+kernel, firmware and start files made for it.
 
 **Never publish an image built with `test`.** It has a known root password, a user without
 one, and takes updates signed with a throwaway key from a local address.
@@ -55,6 +61,9 @@ from outside as [systemd credentials](https://systemd.io/CREDENTIALS), so nothin
 is different. They look at whether the right shell starts, the system is read-only, `/var` is on
 its own partition, no service failed, and Market and Browser each open a window and stay open. On
 the TV they also change over to Crumpet's own home screen and back.
+
+The phone edition is also built and checked for ARM. GitHub's ARM machines cannot run a virtual
+machine at full speed, so there everything is emulated and takes much longer.
 
 Each run keeps pictures of the screens, the package list and the logs for 14 days. It does not
 keep the images, and nothing is published.
@@ -129,9 +138,9 @@ is undone the same way: see [docs/UPDATES.md](docs/UPDATES.md).
   ([docs/SETTINGS.md](docs/SETTINGS.md)), and nothing else that lives there can be changed.
 - The user has no password, so a locked screen cannot be opened except in a `test` image.
 - The machine ID comes from the firmware. Some boards share one or have none.
+- ARM images are not part of a release, and on ARM people cannot add packages of their own.
 - Nothing has been tried on a real device yet:
   see [docs/FIRMWARE.md](docs/FIRMWARE.md).
-- Crumpet Market takes this for an ordinary Arch system and offers to update it with pacman.
 
 ## Licence
 
