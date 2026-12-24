@@ -8,6 +8,8 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <sys/stat.h>
+#include <unistd.h>
 
 class WorkTest : public QObject
 {
@@ -215,6 +217,14 @@ private Q_SLOTS:
         make(at("a/Part/What?"), "x");
         m_work->copy({at("a/Part")}, share);
         QCOMPARE(ended(), "“What?” cannot be a name here.");
+        QVERIFY(QFile::remove(at("a/Part/What?")));
+        const QByteArray odd = QFile::encodeName(at("a/Part")) + "/caf\xe9";
+        QVERIFY(::mkdir(odd.constData(), 0700) == 0);
+        m_work->copy({at("a/Part")}, share);
+        QVERIFY(ended().endsWith("cannot be a name here."));
+        QVERIFY(::rmdir(odd.constData()) == 0 && ::mkfifo(QFile::encodeName(at("a/Part/pipe")).constData(), 0600) == 0);
+        m_work->copy({at("a/Part")}, share);
+        QCOMPARE(ended(), "“pipe” cannot be changed. It is not allowed there.");
         // The same from there.
         make(onDisk + "/Theirs/closed/x", "x");
         QVERIFY(QFile::setPermissions(onDisk + "/Theirs/closed", QFile::Permissions()));

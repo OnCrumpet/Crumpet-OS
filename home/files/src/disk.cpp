@@ -103,9 +103,12 @@ static Result canLeave(const QByteArray &path, const QString &never, const std::
     struct stat about;
     if (lstat(path.constData(), &about) != 0)
         return wrong(shown);
-    if (S_ISLNK(about.st_mode))
-        return {};
     const bool folder = S_ISDIR(about.st_mode);
+    // What a link leads to is copied, and that works with files only.
+    if (S_ISLNK(about.st_mode) && stat(path.constData(), &about) != 0)
+        return wrong(shown);
+    if (!folder && !S_ISREG(about.st_mode)) // KIO would wait for ever at a pipe.
+        return wrong(shown, EPERM);
     if (access(path.constData(), folder ? R_OK | X_OK : R_OK) != 0)
         return wrong(shown);
     if (!folder)
