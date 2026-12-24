@@ -45,11 +45,35 @@ so closing the app that asked does not stop it.
 | `crumpet-os-update install` | Installs it for the next start, printing how far it is |
 | `crumpet-os-update install without PACKAGE...`, `install tested` | Installs it [without changes that do not fit](#when-the-changes-do-not-fit) |
 | `crumpet-os-update rollback` | Makes the version before the next one to start |
+| `crumpet-os-update again` | Tries the version that was left once more. Before the restart, it undoes `rollback` |
 | `crumpet-os-update add`, `remove`, `newest`, `tested` | [Changes the system](#going-beyond-what-we-tested) |
-| `crumpet-os-reset --erase-everything` | Erases all data and restarts twice, without asking |
+| `crumpet-os-reset --erase-everything` | [Erases everything](#starting-over) and restarts twice, without asking |
 
 In `status`, `failed` is a version that did not work and `went_back_from` one that a person left.
-Neither is offered again, so a version number is never used twice.
+Neither is offered again by itself, so a version number is never used twice. But a version that was
+left also has fixes in it, so whoever shows `went_back_from` should offer `again` beside it. It is
+still on the device: nothing is downloaded, and it has a trial like the first time.
+
+`held_back` is a tested version that the person's packages do not fit. Until they are changed the device
+gets no fixes, so it should be shown, with [a way out](#when-the-changes-do-not-fit).
+
+## Starting over
+
+`crumpet-os-reset` makes the data partition anew at the next start. What comes back is the tested
+system, without anything that was added to it:
+
+1. If the version running has changes, the tested one it was made from starts next. It is either
+   still installed, or copied from `/var/lib/crumpet-os/tested`. This takes no network, and up to a few
+   minutes. If it fails, nothing is erased.
+2. The start that erases does not count as one of its tries. If it does not work after that, the
+   device goes back to the version with changes.
+3. Once it works, the version with changes is removed.
+
+If the kept copy is missing too, erasing goes on and the packages stay, as nobody should be unable
+to erase what is theirs. `status` then still lists them. The next `install` brings a copy again.
+
+The data partition has a subvolume for `/home` and one for each person in it. They are made with the
+partition: a device that was installed before this has ordinary folders until it is erased.
 
 ## Going beyond what we tested
 
@@ -84,7 +108,7 @@ goes back by itself.
 ### When the changes do not fit
 
 Then `install` prints the reason, and the device stays on its version, without our fixes. So that
-Crumpet Market can say this, `status` and `check` have it as `held`, also after a restart:
+Crumpet Market can say this, `status` and `check` have it as `held_back`, also after a restart:
 
 ```json
 {"version": "20270110.3", "why": "Arch has no package called: sl.", "packages": ["sl"]}
@@ -102,7 +126,7 @@ when they bring the same file, or when `newest` itself is what does not fit.
 
 Both take one restart. The version before still has all of the changes, to go back to.
 
-A lost download, a full data partition or no network does not set `held`, as another try may
+A lost download, a full data partition or no network does not set `held_back`, as another try may
 work. It is `null` again once that version or a newer one was installed, or the changes were changed.
 
 ### What it cannot do
@@ -112,9 +136,14 @@ work. It is `null` again once that version or a newer one was installed, or the 
   A newer app comes from Crumpet Market or Flatpak.
 - Only packages from Arch's `core` and `extra`, and no second kernel.
 - A service that a package brings is not switched on, as `/etc` is read-only.
-- Erasing everything (`crumpet-os-reset`) keeps the running version, with what was added to it.
 - Packages for the tested system come from Arch's archive, which drops downloads. It is tried five
   times.
+
+## The start menu
+
+Holding a key while the device starts shows it, and an older version can be picked there. Changing
+how a version starts (`e`) is switched off in `loader.conf`, as anyone with a keyboard could become
+root with it. This does not stop someone who opens the device, or starts it from a USB stick.
 
 ## Signing
 

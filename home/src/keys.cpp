@@ -1,0 +1,120 @@
+#include "keys.h"
+#include <KGlobalAccel>
+#include <QAction>
+#include <QEvent>
+
+using namespace Qt::StringLiterals;
+
+Keys::Keys(QObject *parent)
+    : QObject(parent)
+{
+    m_clock.start();
+    m_still.setInterval(30);
+    connect(&m_still, &QTimer::timeout, this, [this] { say(m_button.still(m_clock.elapsed())); });
+
+    // A remote's Home. On a keyboard the key with the logo does the same, but nothing can tell
+    // how long that one is held, as it also starts combinations: so the menu has its own there.
+    add(u"home"_s, tr("Home screen"), {QKeySequence(Qt::Key_HomePage)}, [this](bool down) { homeButton(down); });
+    add(u"home-keyboard"_s, tr("Home screen, from a keyboard"), {QKeySequence(Qt::META)}, [this](bool down) {
+        if (down)
+            say(decide::HomeButton::Pressed);
+    });
+    add(u"menu"_s, tr("Quick menu"), {QKeySequence(Qt::META | Qt::Key_Space), QKeySequence(Qt::Key_ApplicationLeft)}, [this](bool down) {
+        if (down)
+            say(decide::HomeButton::Held);
+    });
+    const auto step = [this](int by) { return [this, by](bool down) { if (down) Q_EMIT volume(by); }; };
+    add(u"louder"_s, tr("Louder"), {QKeySequence(Qt::Key_VolumeUp)}, step(5));
+    add(u"quieter"_s, tr("Quieter"), {QKeySequence(Qt::Key_VolumeDown)}, step(-5));
+    add(u"mute"_s, tr("Sound off and on"), {QKeySequence(Qt::Key_VolumeMute)}, [this](bool down) {
+        if (down)
+            Q_EMIT mute();
+    });
+    // Held only while the menu is open. The app under it keeps the keyboard and so does not know:
+    // many pause, or Crumpet Browser even leaves the screen, when another window gets the keys.
+    for (const auto &[name, key] : {std::pair{u"up"_s, Qt::Key_Up}, {u"down"_s, Qt::Key_Down}, {u"left"_s, Qt::Key_Left}, {u"right"_s, Qt::Key_Right},
+                                    {u"return"_s, Qt::Key_Return}, {u"enter"_s, Qt::Key_Enter}, {u"select"_s, Qt::Key_Select}, {u"escape"_s, Qt::Key_Escape},
+                                    {u"back"_s, Qt::Key_Back}, {u"backspace"_s, Qt::Key_Backspace}}) {
+        auto *action = new QAction(tr("In the quick menu: %1").arg(QKeySequence(key).toString()), this);
+        action->setObjectName(u"menu-"_s + name);
+        action->setProperty("key", key);
+        action->setProperty("does", QVariant::fromValue(std::function<void(bool)>([this, key](bool down) { Q_EMIT pressed(key, down); })));
+        m_takes << action;
+        // The last run may have stopped with the menu open. KWin would go on keeping these keys
+        // from every app, and only lets go of what was asked for in this run.
+        KGlobalAccel::self()->setShortcut(action, {}, KGlobalAccel::NoAutoloading);
+        KGlobalAccel::self()->removeAllShortcuts(action);
+    }
+    connect(KGlobalAccel::self(), &KGlobalAccel::globalShortcutActiveChanged, this, [](QAction *action, bool down) {
+        if (const auto does = action->property("does"); does.isValid())
+            does.value<std::function<void(bool)>>()(down);
+    });
+}
+
+void Keys::add(const QString &name, const QString &label, const QList<QKeySequence> &keys, const std::function<void(bool)> &does)
+{
+    auto *action = new QAction(label, this);
+    action->setObjectName(name);
+    action->setProperty("does", QVariant::fromValue(does));
+    // Bigscreen and KWin have some of these keys too, from the last time they ran.
+    for (const QKeySequence &key : keys)
+        KGlobalAccel::stealShortcutSystemwide(key);
+    KGlobalAccel::self()->setDefaultShortcut(action, keys, KGlobalAccel::NoAutoloading);
+    KGlobalAccel::self()->setShortcut(action, keys, KGlobalAccel::NoAutoloading);
+}
+
+void Keys::homeButton(bool down)
+{
+    if (down) {
+        m_button.down(m_clock.elapsed());
+        m_still.start();
+    } else {
+        say(m_button.up(m_clock.elapsed()));
+        m_still.stop();
+    }
+}
+
+void Keys::homeButtonGone()
+{
+    m_button.forget();
+    m_still.stop();
+}
+
+bool Keys::wake()
+{
+    Q_EMIT touched();
+    if (!m_resting)
+        return false;
+    m_resting = false;
+    Q_EMIT restingChanged();
+    return true;
+}
+
+void Keys::say(decide::HomeButton::Said said)
+{
+    if (said == decide::HomeButton::Nothing || wake())
+        return;
+    if (said == decide::HomeButton::Pressed)
+        Q_EMIT home();
+    else if (said == decide::HomeButton::Held)
+        Q_EMIT menu();
+}
+
+bool Keys::eventFilter(QObject *window, QEvent *event)
+{
+    const auto type = event->type();
+    if ((type == QEvent::KeyPress || type == QEvent::MouseMove || type == QEvent::MouseButtonPress || type == QEvent::TouchBegin) && wake())
+        return true;
+    return QObject::eventFilter(window, event);
+}
+
+void Keys::take(QWindow *menu)
+{
+    for (QAction *action : std::as_const(m_takes)) {
+        if (menu)
+            KGlobalAccel::self()->setShortcut(action, {QKeySequence(action->property("key").toInt())}, KGlobalAccel::NoAutoloading);
+        else
+            KGlobalAccel::self()->removeAllShortcuts(action);
+    }
+    Q_EMIT taken(menu);
+}

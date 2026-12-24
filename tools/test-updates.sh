@@ -29,7 +29,7 @@ sh() { timeout 60 "$top/tools/vm.py" sh "$1" 2>/dev/null; }
 # As the person at the device, not as root.
 person() { sh "systemd-run --quiet --user -M crumpet@ --pipe --wait $*"; }
 status() { local s; s=$(person crumpet-os-update status); echo "${s:-null}"; }
-is() { local now; now=$(status | jq -r ".$1"); [ "$now" = "$2" ] && ok "$1 is $2" || bad "$1 is ${now:-unknown}, not $2"; }
+is() { local now; now=$(status | jq -rc ".$1"); [ "$now" = "$2" ] && ok "$1 is $2" || bad "$1 is ${now:-unknown}, not $2"; }
 start() { sh true; for _ in $(seq 150); do sh "pgrep -x plasmashell" >/dev/null && return; sleep 2; done; bad "the home screen did not come up"; }
 fresh() { vm quit 2>/dev/null; sleep 1; vm start "$one" 1280 720; start; }
 # Waits until VERSION runs and is no longer on trial.
@@ -105,7 +105,21 @@ t_update() {
   person crumpet-os-update rollback; is waiting "$v1"; restart; settled "$v1"
   is went_back_from "$v2"; is failed null
   person crumpet-os-update check | jq -e ".available == null" >/dev/null && ok "not offered again" || bad "offered again"
+  say "  the version that was left gets another try"
+  person crumpet-os-update again; is waiting "$v2"; is went_back_from null; restart; settled "$v2"
+  person crumpet-os-update rollback; is waiting "$v1"
+  person crumpet-os-update again; is waiting null; is went_back_from null; restart; settled "$v2"
+  person crumpet-os-update again 2>/dev/null && bad "nothing to try again, but no error" || ok "nothing left to try again"
   publish 3; installed 3; restart; settled 3
+}
+t_menu() { # Nobody can change how the system starts from the start menu, and so become root.
+  fresh; sh "bootctl set-timeout-oneshot menu-force && systemctl reboot"
+  for _ in $(seq 60); do grep -aq "Reboot Into Firmware" "$work/vm/serial.log" && break; sleep 1; done
+  [ $_ -lt 60 ] && ok "the start menu is there" || bad "no start menu"
+  # In the editor this goes in front of the kernel's command line.
+  vm key e 7 7 7 spc; sleep 2; vm key ret; sleep 5; start
+  sh "cat /proc/cmdline" | grep -q root= && ok "it started" || bad "it did not start"
+  sh "cat /proc/cmdline" | grep -q 777 && bad "the start menu can be edited" || ok "the start menu cannot be edited"
 }
 t_key() {
   # The key that signs is replaced, and the device has never heard of the new one.
@@ -222,33 +236,40 @@ t_own() { # Packages that the person adds. They come from Arch's archive.
   [ "$(status | jq -c .packages)" = '["htop","sl"]' ] && ok "says what was added" || bad "says $(status)"
   refuses "Only packages that were added" remove bash
   say "  the plug is pulled while a version is being made"
-  sh "systemctl start --no-block 'crumpet-os-change@remove\\x20sl.service'"; sleep 45; vm quit; sleep 1; vm again 1280 720; start
+  sh "rm /run/crumpet-os/progress; systemctl start --no-block 'crumpet-os-change@remove\\x20sl.service'"
+  until [ "$(sh "cat /run/crumpet-os/progress")" -ge 33 ] 2>/dev/null; do sleep 0.5; done; vm quit; sleep 1; vm again 1280 720; start
   settled "$v1.2"; is waiting null
   changed "$v1.4" remove sl; restart; settled "$v1.4"; has htop; has_not sl
+  publish "$v2"
+  say "  a new tested version that what was added does not fit"
+  sh "echo no-such-package-at-all > /run/packages; mount --bind /run/packages /usr/lib/crumpet-os/own/packages"
+  is held_back null; [ "$(install)" = success ] && bad "installed it anyway" || ok "not installed"
+  is held_back.version "$v2"; say "  $(status | jq -r .held_back.why)"; is waiting null
+  sh "umount /usr/lib/crumpet-os/own/packages"
   say "  a new tested version keeps what was added"
-  publish "$v2"; installed "$v2.5"; restart; settled "$v2.5"; has htop; is tested "$v2"
+  installed "$v2.6"; restart; settled "$v2.6"; has htop; is tested "$v2"
   [ "$(sh "sha256sum < /usr/lib/systemd/import-pubring.pgp")" = "$key" ] && ok "takes updates from the same key" || bad "the key changed"
   person crumpet-os-update rollback; restart; settled "$v1.4"; has htop; is tested "$v1"
-  changed "$v1.6" tested; restart; settled "$v1.6"; has_not htop
+  changed "$v1.7" tested; restart; settled "$v1.7"; has_not htop
   publish 3; installed 3; restart; settled 3
 }
 t_held() { # A new tested version that added packages do not fit.
   # On that day Arch did not have btdu yet, and pipewire-alsa goes only with the pipewire of then.
   local older=2026/11/20 gone=btdu pinned=pipewire-alsa said
-  fresh; changed "$v1.1" add htop $pinned $gone; restart; settled "$v1.1"; has htop; is held null
+  fresh; changed "$v1.1" add htop $pinned $gone; restart; settled "$v1.1"; has htop; is held_back null
   day=$older publish 3
-  mv "$srv/SHA256SUMS.gpg" "$work/kept.gpg"; said=$(change install); is held null; say "  $said"
+  mv "$srv/SHA256SUMS.gpg" "$work/kept.gpg"; said=$(change install); is held_back null; say "  $said"
   mv "$work/kept.gpg" "$srv/SHA256SUMS.gpg"
   held 3
-  restart; settled "$v1.1"; is held.version 3
-  refuses "Only packages that were added" install without bash; is held.version 3
-  changed 3.3 install without $gone $pinned; is held null
-  restart; settled 3.3; has htop; is held null; is tested 3
+  restart; settled "$v1.1"; is held_back.version 3
+  refuses "Only packages that were added" install without bash; is held_back.version 3
+  changed 3.3 install without $gone $pinned; is held_back null
+  restart; settled 3.3; has htop; is held_back null; is tested 3
   [ "$(status | jq -c .packages)" = '["htop"]' ] && ok "kept the others" || bad "says $(status)"
   person crumpet-os-update rollback; restart; settled "$v1.1"
   day=$older publish 4; held 4
-  changed 4 install tested; is held null
-  restart; settled 4; has_not htop; is held null; is previous "$v1.1"
+  changed 4 install tested; is held_back null
+  restart; settled 4; has_not htop; is held_back null; is previous "$v1.1"
   [ "$(status | jq -c '[.tested, .packages, .newest]')" = '["4",[],false]' ] && ok "the tested version as it is" || bad "says $(status)"
   person crumpet-os-update rollback; restart; settled "$v1.1"
   # What it was made from is still there.
@@ -256,7 +277,7 @@ t_held() { # A new tested version that added packages do not fit.
 }
 held() { # VERSION: it is not installed, and says which packages are at fault.
   refuses "Arch has no package called: $gone." install
-  [ "$(status | jq -c '.held | [.version, (.packages | sort)]')" = "[\"$1\",$(jq -nc '$ARGS.positional | sort' --args $gone $pinned)]" ] &&
+  [ "$(status | jq -c '.held_back | [.version, (.packages | sort)]')" = "[\"$1\",$(jq -nc '$ARGS.positional | sort' --args $gone $pinned)]" ] &&
     ok "says what is at fault" || bad "says $(status)"
 }
 t_newest() { # What Arch has today, which nobody here tested. So a release does not wait for this one.
@@ -268,16 +289,63 @@ t_newest() { # What Arch has today, which nobody here tested. So a release does 
   [ "$(sh "sha256sum < /usr/lib/systemd/import-pubring.pgp")" = "$key" ] && ok "takes updates from the same key" || bad "the key changed"
   changed "$v1" tested; restart; settled "$v1"; is newest false
 }
+erase() { # It takes longer than sh() waits.
+  local before; before=$(sh "cat /proc/sys/kernel/random/boot_id")
+  sh "systemd-run --quiet --user -M crumpet@ --collect crumpet-os-reset --erase-everything"
+  for _ in $(seq 200); do
+    sleep 3; [[ $(sh "cat /proc/sys/kernel/random/boot_id") =~ ^[0-9a-f-]{36}$ && ${BASH_REMATCH[0]} != "$before" ]] && break
+  done
+  sleep 60; start
+  [ "$(sh "test -e /home/crumpet/file || echo gone")" = gone ] && ok "files erased" || bad "files still there"
+  sh "touch /home/crumpet/new && ls /home/crumpet/new" | grep -q new && ok "a new home folder" || bad "no home folder"
+  # The top of a subvolume always has this number.
+  [ "$(sh "stat -c '%i %U' /var/home /var/home/crumpet | xargs")" = "256 root 256 crumpet" ] && ok "home is a subvolume" || bad "home is an ordinary folder"
+}
+settings() { # Whether what t_settings set is there.
+  local now; now=$(sh "date -d @0 +%z; cat /proc/sys/kernel/hostname; localectl | sed -n 's/.*LANG=//p'; nmcli -s -g 802-11-wireless-security.psk connection show kept 2>/dev/null" | paste -sd' ')
+  [ "$now" = "$1" ] && ok "settings $2" || bad "settings $2: $now"
+}
+t_settings() { # What a person sets for the device outlives an update and going back.
+  fresh; publish "$v2"
+  settings "+0000 crumpet C.UTF-8" "as they come"
+  person timedatectl set-timezone America/Toronto; person hostnamectl set-hostname living-room
+  person localectl set-locale LANG=fr_CA.UTF-8
+  person nmcli connection add type wifi con-name kept ifname wlan0 ssid kept wifi-sec.key-mgmt wpa-psk wifi-sec.psk not-a-secret > /dev/null
+  local all="-0500 living-room fr_CA.UTF-8 not-a-secret"
+  settings "$all" "changed"
+  installed "$v2"; restart; settled "$v2"; settings "$all" "kept by an update"
+  person crumpet-os-update rollback; restart; settled "$v1"; settings "$all" "kept when going back"
+  erase
+  settings "+0000 crumpet C.UTF-8" "gone after erasing everything"
+}
 t_reset() {
   fresh; publish "$v2"
   sh "echo mine > /home/crumpet/file"
   sh "systemctl start --no-block crumpet-os-install"; sleep 8 # Cut an update off with it.
-  person crumpet-os-reset --erase-everything; sleep 60; start
-  [ "$(sh "test -e /home/crumpet/file || echo gone")" = gone ] && ok "files erased" || bad "files still there"
-  sh "touch /home/crumpet/new && ls /home/crumpet/new" | grep -q new && ok "a new home folder" || bad "no home folder"
-  settled "$v1"; is waiting null; installed "$v2"; restart; settled "$v2"
+  erase; settled "$v1"; is waiting null; installed "$v2"; restart; settled "$v2"
+}
+tested_only() { # Nothing is left of what was added, and updates still come.
+  settled "$v1"; has_not htop; has_not sl; is packages "[]"; is waiting null; is previous null; is went_back_from null
+}
+t_erase() { # Erasing also takes away what was added to the system.
+  fresh; publish "$v2"
+  sh "echo mine > /home/crumpet/file"
+  changed "$v1.1" add htop; restart; settled "$v1.1"; has htop
+  say "  with the tested version still installed"
+  erase; tested_only
+  sh "echo mine > /home/crumpet/file"
+  changed "$v1.1" add htop; restart; settled "$v1.1"; changed "$v1.2" add sl; restart; settled "$v1.2"; has sl
+  say "  with the tested version only kept as a file"
+  erase
+  # As it was named at this start. Without that, it would be the second try already.
+  sh "tail -c +5 /sys/firmware/efi/efivars/LoaderBootCountPath-* | tr -d '\\0'" | grep -qF "+1-1.efi" && ok "erasing used up no try" || bad "erasing used up a try"
+  tested_only
+  say "  with a version with changes waiting for a restart"
+  sh "echo mine > /home/crumpet/file"
+  changed "$v1.1" add htop; erase; tested_only
+  installed "$v2"; restart; settled "$v2"
 }
 
-for t in "${@:-update signature key broken next freeze power name network full own held newest reset}"; do for t in $t; do say "$t"; "t_$t"; done; done
+for t in "${@:-update menu signature key broken next freeze power name network full own held newest settings reset erase}"; do for t in $t; do say "$t"; "t_$t"; done; done
 [ $failed = 0 ] && say "All as it should be." || say "Something failed."
 exit $failed

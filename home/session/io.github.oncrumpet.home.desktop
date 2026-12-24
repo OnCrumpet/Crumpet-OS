@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Crumpet Home
+Exec=/usr/bin/crumpet-home
+Icon=io.github.oncrumpet.home
+NoDisplay=true
+# KWin lets only programs that say so here know about other windows and take their pictures.
+X-KDE-Wayland-Interfaces=org_kde_plasma_window_management
+X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2

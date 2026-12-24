@@ -1,0 +1,177 @@
+#include "pads.h"
+#include <QCoreApplication>
+#include <QDir>
+#include <QFileSystemWatcher>
+#include <QGuiApplication>
+#include <QKeyEvent>
+#include <QSocketNotifier>
+#include <QWindow>
+#include <cstdlib>
+#include <fcntl.h>
+#include <linux/input.h>
+#include <sys/ioctl.h>
+#include <unistd.h>
+
+using namespace Qt::StringLiterals;
+
+struct Pads::Pad {
+    int file = -1;
+    bool ours = false; // no other program hears it
+    QSocketNotifier *news = nullptr;
+    input_absinfo x{}, y{};
+    bool home = false; // its Home button is down
+    int across = 0, down = 0;       // the stick
+    int hatAcross = 0, hatDown = 0; // the cross
+    ~Pad()
+    {
+        delete news;
+        ::close(file);
+    }
+};
+
+Pads::Pads(QObject *parent)
+    : QObject(parent)
+{
+    // One that is plugged in shows up as a file, and becomes readable a moment later.
+    auto *watch = new QFileSystemWatcher({u"/dev/input"_s}, this);
+    auto *settle = new QTimer(this);
+    settle->setSingleShot(true);
+    settle->setInterval(700);
+    connect(watch, &QFileSystemWatcher::directoryChanged, settle, qOverload<>(&QTimer::start));
+    connect(settle, &QTimer::timeout, this, &Pads::look);
+    connect(&m_repeat, &QTimer::timeout, this, [this] {
+        m_repeat.setInterval(110);
+        send(m_held, true);
+    });
+    connect(qGuiApp, &QGuiApplication::focusWindowChanged, this, &Pads::settleAll);
+    look();
+}
+
+void Pads::look()
+{
+    const auto files = QDir(u"/dev/input"_s).entryList({u"event*"_s}, QDir::System);
+    for (const QString &name : files) {
+        const QString path = u"/dev/input/"_s + name;
+        if (m_pads.contains(path))
+            continue;
+        // Only controllers are open to the person signed in. Keyboards and remotes are not.
+        const int file = ::open(path.toLocal8Bit().constData(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+        if (file < 0)
+            continue;
+        unsigned char keys[KEY_MAX / 8 + 1] = {};
+        ioctl(file, EVIOCGBIT(EV_KEY, sizeof keys), keys);
+        if (!(keys[BTN_GAMEPAD / 8] & (1 << (BTN_GAMEPAD % 8)))) {
+            ::close(file);
+            continue;
+        }
+        auto *pad = new Pad;
+        pad->file = file;
+        ioctl(file, EVIOCGABS(ABS_X), &pad->x);
+        ioctl(file, EVIOCGABS(ABS_Y), &pad->y);
+        pad->news = new QSocketNotifier(file, QSocketNotifier::Read);
+        connect(pad->news, &QSocketNotifier::activated, this, [this, path] { read(path); });
+        m_pads.insert(path, pad);
+        settleWhose(pad);
+    }
+}
+
+void Pads::read(const QString &path)
+{
+    Pad *pad = m_pads.value(path);
+    input_event event;
+    ssize_t got;
+    const auto toward = [](const input_absinfo &range, int value, int was) {
+        const double half = (range.maximum - range.minimum) / 2.0;
+        if (half <= 0)
+            return 0;
+        const double far = (value - range.minimum - half) / half;
+        // It has to come well back before it counts as let go, or it flutters.
+        return std::abs(far) > (was ? 0.35 : 0.6) ? (far > 0 ? 1 : -1) : 0;
+    };
+    while ((got = ::read(pad->file, &event, sizeof event)) == sizeof event) {
+        if (event.type == EV_KEY && event.value != 2) {
+            const bool down = event.value;
+            switch (event.code) {
+            case BTN_MODE: pad->home = down; Q_EMIT homeButton(down); break;
+            case BTN_SOUTH: send(Qt::Key_Return, down); break;
+            case BTN_EAST: send(Qt::Key_Escape, down); break;
+            case BTN_NORTH: case BTN_START: send(Qt::Key_Menu, down); break;
+            case BTN_DPAD_UP: send(Qt::Key_Up, down); break;
+            case BTN_DPAD_DOWN: send(Qt::Key_Down, down); break;
+            case BTN_DPAD_LEFT: send(Qt::Key_Left, down); break;
+            case BTN_DPAD_RIGHT: send(Qt::Key_Right, down); break;
+            }
+        } else if (event.type == EV_ABS) {
+            switch (event.code) {
+            case ABS_X: lean(pad->across, toward(pad->x, event.value, pad->across), Qt::Key_Left, Qt::Key_Right); break;
+            case ABS_Y: lean(pad->down, toward(pad->y, event.value, pad->down), Qt::Key_Up, Qt::Key_Down); break;
+            case ABS_HAT0X: lean(pad->hatAcross, event.value, Qt::Key_Left, Qt::Key_Right); break;
+            case ABS_HAT0Y: lean(pad->hatDown, event.value, Qt::Key_Up, Qt::Key_Down); break;
+            }
+        }
+    }
+    settleWhose(pad);
+    if (got == 0 || (got < 0 && errno != EAGAIN)) { // Unplugged, maybe with something held.
+        m_repeat.stop();
+        if (pad->home) // Many are switched off by holding it.
+            Q_EMIT homeButtonGone();
+        delete m_pads.take(path);
+    }
+}
+
+void Pads::setMenu(QWindow *menu)
+{
+    m_menu = menu;
+    m_repeat.stop();
+    settleAll();
+}
+
+void Pads::settleAll()
+{
+    for (Pad *pad : std::as_const(m_pads))
+        settleWhose(pad);
+}
+
+/// Only between presses: a program that saw a button go down has to see it come up as well.
+void Pads::settleWhose(Pad *pad)
+{
+    const bool ours = m_menu || QGuiApplication::focusWindow();
+    if (pad->ours == ours)
+        return;
+    unsigned char down[KEY_MAX / 8 + 1] = {};
+    ioctl(pad->file, EVIOCGKEY(sizeof down), down);
+    if (std::any_of(std::begin(down), std::end(down), [](unsigned char some) { return some; }) || pad->across || pad->down || pad->hatAcross || pad->hatDown)
+        return;
+    pad->ours = ours;
+    ioctl(pad->file, EVIOCGRAB, pad->ours ? 1 : 0);
+}
+
+void Pads::lean(int &was, int now, Qt::Key less, Qt::Key more)
+{
+    if (was == now)
+        return;
+    if (was)
+        send(was < 0 ? less : more, false);
+    if (now)
+        send(now < 0 ? less : more, true);
+    was = now;
+}
+
+void Pads::send(Qt::Key key, bool down)
+{
+    // Held, a direction repeats as a held key does.
+    const bool direction = key == Qt::Key_Up || key == Qt::Key_Down || key == Qt::Key_Left || key == Qt::Key_Right;
+    const bool again = down && direction && m_repeat.isActive() && m_held == key;
+    if (direction && !again) {
+        if (down) {
+            m_held = key;
+            m_repeat.start(420);
+        } else if (m_held == key) {
+            m_repeat.stop();
+        }
+    }
+    if (QWindow *window = m_menu ? m_menu.data() : QGuiApplication::focusWindow())
+        QCoreApplication::postEvent(window, new QKeyEvent(down ? QEvent::KeyPress : QEvent::KeyRelease, key, Qt::NoModifier, QString(), again));
+    else
+        m_repeat.stop();
+}
