@@ -416,6 +416,11 @@ repair_shows() { # WHEN: waits for the repair screen, and a moment for the keys 
 gone() { # WHEN: the home screen is there, and the repair screen is not.
   start; sleep 5; vm shot "$work/screen.png"; "$top/tools/shows-repair.py" "$work/screen.png" && bad "still the repair screen $1" || ok "the home screen comes $1"
 }
+chooses() { # KEY...: goes there and presses OK, and waits for the page after that.
+  vm key "$@"; vm shot "$work/before.png"; vm key ret
+  for _ in $(seq 60); do vm shot "$work/screen.png"; cmp -s "$work/before.png" "$work/screen.png" || return; sleep 1; done
+  bad "nothing happened after $*"
+}
 t_repair() { # What someone sees who has no second computer, and that a few keys are enough.
   local env=/home/crumpet/.config/plasma-workspace/env
   fresh; sh "echo kept > /home/crumpet/file; sync"
@@ -426,7 +431,7 @@ t_repair() { # What someone sees who has no second computer, and that a few keys
 
   say "  a setting keeps the home screen from starting"
   sh "runuser -u crumpet -- sh -c 'mkdir -p $env; echo sleep infinity > $env/stuck.sh'; sync; systemctl reboot"
-  repair_shows "when there is no home screen"; vm key down ret; sleep 2; vm key down ret
+  repair_shows "when there is no home screen"; chooses down; vm key down ret
   gone "with fresh settings"
   sh "ls /home/crumpet/.before-repair/*/.config/plasma-workspace/env/stuck.sh" | grep -q stuck && ok "the old settings are kept" || bad "the old settings are lost"
 
@@ -435,7 +440,7 @@ t_repair() { # What someone sees who has no second computer, and that a few keys
   sh "mkdir /var/lib/crumpet-os/tested; echo x > \$(bootctl -x)/EFI/Linux/crumpet-os_$v1.1.efi"
   # The first of its superblocks. There are copies.
   sh "sync; dd if=/dev/zero of=/dev/disk/by-partlabel/crumpet-data bs=4K seek=16 count=1 oflag=direct; echo b > /proc/sysrq-trigger"
-  repair_shows "without the data"; vm key down ret; sleep 2; vm key down ret
+  repair_shows "without the data"; chooses down; vm key down ret
   gone "after repairing it"
   [ "$(sh "cat /home/crumpet/file")" = kept ] && ok "files kept" || bad "files lost"
   sh "rm \$(bootctl -x)/EFI/Linux/crumpet-os_$v1.1.efi && rmdir /var/lib/crumpet-os/tested && echo there" | grep -q there && ok "the version with changes is kept" || bad "the version with changes is gone"
@@ -448,8 +453,13 @@ t_repair() { # What someone sees who has no second computer, and that a few keys
   [ "$(sh "cat /home/crumpet/file")" = kept ] && ok "files kept" || bad "files lost"
 
   say "  erasing from there"
+  protect 2580 choose ask; chosen '"ask"' "a PIN is asked"
   sh "echo 3 > /var/lib/crumpet-os/starts; sync; echo b > /proc/sysrq-trigger"
-  repair_shows "again"; vm key down down down down down down down down down up up up ret; sleep 2; vm key down ret
+  # From the first digit it is three down and two to the right to OK.
+  local confirm="down down down right right"
+  repair_shows "again"; chooses down down down down down down down down down up up up; chooses down
+  chooses 1 1 1 1 $confirm; "$top/tools/shows-repair.py" "$work/screen.png" && ok "a wrong PIN is refused" || bad "it took a wrong PIN"
+  chooses 2 5 8 0 $confirm
   gone "after erasing"
   [ "$(sh "test -e /home/crumpet/file || echo gone")" = gone ] && ok "the files are gone" || bad "the files are still there"
 }
