@@ -26,7 +26,7 @@ Window {
 
     // After these comes "leaving", which stays on the screen until the home screen is there. See keep.cpp.
     readonly property var pages: ["language", "looks", "country", "zone", "devices", "keyboard", "network", "voice", "lock", "protection", "ready"].filter(one => !(
-        one === "lock" && setup.edition !== "phone" || one === "voice" && setup.edition !== "tv" || one === "looks" && setup.edition === "tv" && !device.ownHome || cannotAsk(one)))
+        one === "lock" && setup.edition !== "phone" || one === "voice" && setup.edition !== "tv" || one === "looks" && setup.edition === "tv" && !device.ownHome && page !== "looks" || cannotAsk(one)))
     property string page: "language"
     property bool all: false            // of the countries, or of the keyboards
     property string typed: ""           // to try the keyboard with
@@ -65,8 +65,14 @@ Window {
         // What was chosen may be in the long list only.
         const chosen = name === "country" ? setup.country : name === "keyboard" ? setup.keyboard : ""
         if (chosen && !lines.list.some(line => line.id === chosen)) all = true
-        start()
+        turn()
     }
+    /// The list has other lines now, which nobody has read yet.
+    function turn() { start(); turned.restart() }
+    property bool answering: false
+    property int unread: 500
+    readonly property bool deaf: turned.running || answering
+    function protect(mode, pin) { answering = true; setup.protect(page, mode, pin) }
     /// The remote starts on what was chosen before, or else on what most people will want.
     function start() {
         lines.toFirst()
@@ -77,6 +83,7 @@ Window {
         lines.forceActiveFocus()
     }
     function back() {
+        if (answering) return
         if (question) question.no()
         else if (all) { all = false; start() }
         else if (page !== "language") go(-1)
@@ -112,13 +119,13 @@ Window {
         if (page === "language") return setup.languages.map(one => ({ id: one.id, label: one.name, run: () => { setup.setLanguage(one.id); window.go(1) } }))
         if (page === "country") {
             const list = setup.countries(all).map(one => ({ id: one.id, label: one.name, run: () => { setup.setCountry(one.id); window.go(1) } }))
-            if (!all) list.push({ label: qsTr("Another country"), kind: "go", run: () => { all = true; window.start() } })
+            if (!all) list.push({ label: qsTr("Another country"), kind: "go", run: () => { all = true; window.turn() } })
             return list
         }
         if (page === "zone") return setup.zones().map(one => ({ id: one.id, likely: one.likely === true, label: one.name, about: (one.others || []).join(", "), says: one.time, run: () => { setup.setZone(one.id); window.go(1) } }))
         if (page === "keyboard") {
             const list = setup.keyboards(all).map(one => ({ id: one.id, label: one.name, run: () => { setup.setKeyboard(one.id); window.go(1) } }))
-            if (!all) list.push({ label: qsTr("Another keyboard"), kind: "go", run: () => { all = true; window.start() } })
+            if (!all) list.push({ label: qsTr("Another keyboard"), kind: "go", run: () => { all = true; window.turn() } })
             return list
         }
         if (page === "network") return networkLines()
@@ -126,11 +133,11 @@ Window {
         if (page === "voice") return [{ label: qsTr("Download it"), sign: "check", run: () => { aloud.natural = true; window.go(1) } }, { label: qsTr("Not now"), kind: "go", run: () => window.go(1) }]
         if (page === "lock") return [
             { label: qsTr("Ask for a PIN"), sign: "lock", about: qsTr("Each time the phone is woken up."), run: () => window.askPin("") },
-            { label: qsTr("Don't ask"), about: qsTr("Whoever picks up the phone can then use it."), run: () => setup.protect(page, "open", "") }]
+            { label: qsTr("Don't ask"), about: qsTr("Whoever picks up the phone can then use it."), run: () => window.protect("open", "") }]
         if (page === "protection") return [
             { label: qsTr("Ask for a PIN"), sign: "lock", about: qsTr("Before the system is changed, taken back a version or erased."), run: () => window.askPin("") },
             // Highlighted on a TV, where nobody expects to be asked for a PIN.
-            { label: qsTr("Don't ask"), likely: setup.edition === "tv", about: qsTr("Any program you run could then change or erase the system."), run: () => setup.protect(page, "open", "") }]
+            { label: qsTr("Don't ask"), likely: setup.edition === "tv", about: qsTr("Any program you run could then change or erase the system."), run: () => window.protect("open", "") }]
         const last = [{ label: qsTr("Start"), sign: "check", run: () => { window.page = "leaving"; setup.finish() } }]
         return !device.ownHome ? last : last.concat(
             { kind: "says", sign: practice.pressed ? "check" : "home", label: qsTr("Press Home"), heard: practice.pressed,
@@ -165,15 +172,15 @@ Window {
         list.push({ kind: "says", sign: "nearby", label: qsTr("Looking for more"), about: qsTr("Set the remote, controller or headphones to pair. It is often a button that is held until a light blinks.") })
         return list
     }
-    function pose(what) { question = what; start() }
+    function pose(what) { question = what; turn() }
     /// Twice, as nobody sees what they type.
     function askPin(first) {
         trouble = ""
         keyboard.from = lines
         keyboard.ask({ title: first ? qsTr("The same PIN once more") : qsTr("The new PIN, 4 digits or more"), secret: true, pad: true, least: 4, finish: qsTr("Done"), done: pin => {
             if (!first) window.askPin(pin)
-            else if (first !== pin) window.trouble = qsTr("Those were not the same. Try again.")
-            else setup.protect(page, "ask", pin)
+            else if (first !== pin) { window.trouble = qsTr("Those were not the same. Try again."); turned.restart() }
+            else protect("ask", pin)
         } })
     }
     function sign(strength) { return strength > 66 ? "wifi-3" : strength > 33 ? "wifi-2" : "wifi-1" }
@@ -214,11 +221,11 @@ Window {
             window.connection = now
         }
     }
-    Connections { target: setup; function onIsProtected() { window.go(1); turned.restart() } function onCouldNot(why) { window.trouble = qsTr("This could not be saved: %1").arg(why) } }
+    Connections { target: setup; function onIsProtected() { window.answering = false; window.go(1) } function onCouldNotProtect(why) { window.answering = false; turned.restart(); onCouldNot(why) } function onCouldNot(why) { window.trouble = qsTr("This could not be saved: %1").arg(why) } }
     Connections {
         target: bluetooth
         function onAsks(kind, name, code) {
-            if (window.question) { window.question = null; window.start() }
+            if (window.question) window.pose(null)
             if (keyboard.visible && window.page === "devices") keyboard.hide()
             const no = () => { window.pose(null); bluetooth.answer("") }
             const stop = () => { window.pose(null); bluetooth.giveUp() }
@@ -241,8 +248,9 @@ Window {
     // The list guesses how high its lines are, until they are laid out. Without this the chosen one
     // can be out of view, also when larger letters have pushed it there.
     Connections { target: device; function onChanged() { laidOut.restart() } }
-    // Asking what is chosen already takes a moment, and a tap in it would come down on the next page.
-    Timer { id: turned; interval: 500 }
+    // The second of two quick presses would answer a page that nobody has seen. Some pages also take
+    // a moment to come, and what is pressed in it arrives when they are there.
+    Timer { id: turned; interval: window.unread }
     Timer { id: laidOut; interval: 50; onTriggered: lines.positionViewAtIndex(lines.currentIndex, ListView.Contain) }
     Practice {
         id: practice
@@ -338,7 +346,7 @@ Window {
             height: (window.upright ? backButton.y - 32 * Look.u : parent.height - window.edge) - y
             width: window.upright ? parent.width - 2 * side : parent.width - words.width - 3 * window.edge
             list: window.linesNow()
-            deaf: turned.running
+            deaf: window.deaf
             onBack: window.back()
             // Before the list hears them.
             Keys.forwardTo: [ears]

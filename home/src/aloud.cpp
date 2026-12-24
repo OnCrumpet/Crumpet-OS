@@ -52,6 +52,7 @@ Aloud::~Aloud()
 void Aloud::setOn(bool on)
 {
     m_on = on;
+    m_missing.clear();
     m_settings.setValue("aloud", on);
     if (!on)
         hush();

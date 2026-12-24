@@ -21,6 +21,7 @@ Item {
         signal changed
         signal isProtected
         signal couldNot(string why)
+        signal couldNotProtect(string why)
         function setLanguage(id) { language = id }
         function countries(all) { return [{ id: "CA", name: "Canada" }] }
         function setCountry(id) { country = id }
@@ -28,7 +29,10 @@ Item {
         function setZone(id) { zone = id }
         function keyboards(all) { return [{ id: "us", name: "English" }] }
         function setKeyboard(id) { keyboard = id }
-        function canProtect(page) { return false }
+        property bool protects: false
+        property var answers: []
+        function canProtect(page) { return protects }
+        function protect(page, mode, pin) { answers = [...answers, page + " " + mode + pin] }
         function finish() { finished = true }
     }
     QtObject {
@@ -68,7 +72,9 @@ Item {
         function init() {
             bluetooth.reset()
             setup.language = "en"
-            setup.finished = false
+            setup.finished = setup.protects = false
+            setup.answers = []
+            network.kind = "cable"
             aloud.on = aloud.offered = false; aloud.able = true; aloud.heard = []
             window = createTemporaryObject(whole, top)
             remote = find("FirstRemote")
@@ -97,12 +103,28 @@ Item {
             send(Qt.Key_Down)
             tryVerify(() => aloud.heard.length === 2)
             verify(aloud.heard[1].startsWith("de: de"))
-            // A language without a voice: it still can be left, and switched off.
-            aloud.able = false
-            send(Qt.Key_Up)
+            // The same on the next page.
+            window.open("country")
             tryVerify(() => aloud.heard.length === 3)
+            aloud.able = false
+            window.open("zone")
+            tryVerify(() => aloud.heard.length === 4)
+            window.open("language")
+            tryVerify(() => aloud.heard.length === 5)
+            // A language without a voice: it still can be left, and switched off.
+            send(Qt.Key_Down)
+            tryVerify(() => aloud.heard.length === 6)
             for (let at = 0; at < 3; at++) send(Qt.Key_Escape)
             verify(!aloud.on)
+        }
+        function test_aPageStaysUnderWhoIsOnIt() {
+            window.open("looks")
+            // Switching the voice off takes back the home screen that this page is for.
+            device.ownHome = false
+            verify(window.pages.includes("looks"))
+            window.go(1)
+            verify(window.page !== "looks" && window.page !== "language")
+            device.ownHome = true
         }
         function test_itOffersToReadAfterAWhile() {
             const offer = find("Offer")
@@ -124,6 +146,108 @@ Item {
             bluetooth.able = false
             verify(!remote.on)
         }
+        // How long the page waits is not what is tested, so it is long or nothing.
+        function hears() { window.unread = 0; tryVerify(() => !window.deaf); window.unread = 60000 }
+        // OK twice where one would do: nobody has seen the page that the second one meets.
+        function test_twoQuickPressesAnswerOnePage() {
+            compare(window.unread, 500)
+            window.unread = 60000
+            setup.protects = true
+            network.kind = "none"
+            window.open("network")
+            hears()
+            send(Qt.Key_Return)
+            compare(window.page, "protection")
+            send(Qt.Key_Return)
+            compare(setup.answers, [])
+            // While the answer is being saved, another press would be a second one.
+            hears()
+            send(Qt.Key_Return)
+            send(Qt.Key_Return)
+            compare(setup.answers, ["protection open"])
+            setup.isProtected()
+            compare(window.page, "ready")
+            send(Qt.Key_Return)
+            verify(!setup.finished)
+            hears()
+            send(Qt.Key_Return)
+            verify(setup.finished)
+        }
+        function test_nobodyAnswersAQuestionThatJustCame() {
+            window.open("devices")
+            hears()
+            bluetooth.asks("same", "A phone", "123456")
+            verify(window.question)
+            send(Qt.Key_Return)
+            verify(window.question)
+            hears()
+            send(Qt.Key_Return)
+            compare(bluetooth.answers, ["yes"])
+            verify(!window.question)
+            // Nor goes on, with the one that is connecting.
+            send(Qt.Key_Return)
+            compare(window.page, "devices")
+        }
+        function test_aQuestionThatIsTakenBack() {
+            window.open("devices")
+            bluetooth.asks("same", "A phone", "123456")
+            hears()
+            bluetooth.asks("", "", "")
+            verify(!window.question)
+            // The press was for the question.
+            send(Qt.Key_Return)
+            compare(window.page, "devices")
+        }
+        function test_theLongListIsReadFirst() {
+            window.open("country")
+            hears()
+            send(Qt.Key_Down)
+            send(Qt.Key_Return)
+            verify(window.all)
+            send(Qt.Key_Return)
+            compare(window.page, "country")
+        }
+        function test_aPinIsTypedTwice() {
+            const pin = () => { for (let at = 0; at < 4; at++) send(Qt.Key_5); send(Qt.Key_Return) }
+            setup.protects = true
+            window.open("protection")
+            hears()
+            send(Qt.Key_Up)
+            send(Qt.Key_Return)
+            pin()
+            for (let at = 0; at < 4; at++) send(Qt.Key_6)
+            send(Qt.Key_Return)
+            verify(window.trouble !== "")
+            // What went wrong stays to be read.
+            send(Qt.Key_Return)
+            verify(window.trouble !== "")
+            hears()
+            send(Qt.Key_Return)
+            pin()
+            pin()
+            compare(setup.answers, ["protection ask5555"])
+            verify(window.answering)
+        }
+        function test_anAnswerThatWasNotSavedCanBeGivenAgain() {
+            setup.protects = true
+            window.open("protection")
+            hears()
+            send(Qt.Key_Return)
+            verify(window.deaf)
+            // This one is about something else, and saving goes on. So does the page.
+            setup.couldNot("no language")
+            send(Qt.Key_Escape)
+            verify(window.deaf)
+            compare(window.page, "protection")
+            setup.couldNotProtect("no")
+            // Which is read first.
+            verify(!window.answering && window.trouble !== "")
+            send(Qt.Key_Return)
+            compare(setup.answers.length, 1)
+            hears()
+            send(Qt.Key_Return)
+            compare(setup.answers.length, 2)
+        }
         function test_homeIsPractisedWithARemoteAndAController() {
             send(Qt.Key_Down)
             window.open("ready")
@@ -136,6 +260,7 @@ Item {
             pads.homeButton(true)
             pads.homeButtonGone()
             verify(!practice.home.running)
+            tryVerify(() => !window.deaf)
             send(Qt.Key_Return)
             verify(setup.finished)
         }
