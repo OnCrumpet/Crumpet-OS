@@ -1,0 +1,10 @@
+# A stick made with tools/try-stick.sh must leave the device as it was. So every disk but those on USB
+# can only be read, whatever a program tries.
+ACTION!="add", GOTO="crumpet_try_end"
+SUBSYSTEM!="block", GOTO="crumpet_try_end"
+ENV{DEVTYPE}!="disk", GOTO="crumpet_try_end"
+KERNEL=="loop*|zram*|ram*|dm-*", GOTO="crumpet_try_end"
+SUBSYSTEMS=="usb", GOTO="crumpet_try_end"
+IMPORT{cmdline}="crumpet.try"
+ENV{crumpet.try}=="1", RUN+="/usr/bin/blockdev --setro $devnode"
+LABEL="crumpet_try_end"
