@@ -1,0 +1,85 @@
+// The page "Sharper video" in the TV's settings. KWin does the work: this writes down what the
+// person wants and tells it. On the desk the switch is in System Settings, under Desktop Effects.
+// SPDX-License-Identifier: GPL-3.0-only
+#include <KConfigGroup>
+#include <KPluginFactory>
+#include <KQuickConfigModule>
+#include <KSharedConfig>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QTimer>
+
+static const QString effect = QStringLiteral("crumpet_upscaler");
+
+class UpscalerSettings : public KQuickConfigModule
+{
+    Q_OBJECT
+    Q_PROPERTY(bool on READ on WRITE setOn NOTIFY changed)
+    Q_PROPERTY(bool sideBySide READ sideBySide WRITE setSideBySide NOTIFY changed)
+    Q_PROPERTY(QVariantMap state READ state NOTIFY stateChanged)
+
+public:
+    UpscalerSettings(QObject *parent, const KPluginMetaData &data)
+        : KQuickConfigModule(parent, data)
+    {
+        setButtons(NoAdditionalButton);
+        auto timer = new QTimer(this);
+        connect(timer, &QTimer::timeout, this, &UpscalerSettings::ask);
+        timer->start(2000);
+        ask();
+    }
+    bool on() const { return m_config->group(QStringLiteral("Plugins")).readEntry(effect + QStringLiteral("Enabled"), false); }
+    void setOn(bool on)
+    {
+        write(QStringLiteral("Plugins"), effect + QStringLiteral("Enabled"), on);
+        call(on ? QStringLiteral("loadEffect") : QStringLiteral("unloadEffect"));
+        QTimer::singleShot(300, this, &UpscalerSettings::ask);
+    }
+    bool sideBySide() const { return m_config->group(QStringLiteral("Effect-crumpet_upscaler")).readEntry("SideBySide", false); }
+    void setSideBySide(bool on)
+    {
+        write(QStringLiteral("Effect-crumpet_upscaler"), QStringLiteral("SideBySide"), on);
+        call(QStringLiteral("reconfigureEffect"));
+    }
+    QVariantMap state() const { return m_state; }
+
+Q_SIGNALS:
+    void changed();
+    void stateChanged();
+
+private:
+    void write(const QString &group, const QString &key, bool value)
+    {
+        m_config->group(group).writeEntry(key, value);
+        m_config->sync();
+        Q_EMIT changed();
+    }
+    void call(const QString &what)
+    {
+        auto message = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/Effects"), QStringLiteral("org.kde.kwin.Effects"), what);
+        message << effect;
+        QDBusConnection::sessionBus().asyncCall(message);
+    }
+    void ask()
+    {
+        const auto message = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/Upscaler"), QStringLiteral("io.github.oncrumpet.Upscaler"), QStringLiteral("state"));
+        auto watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message), this);
+        connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher] {
+            const QDBusPendingReply<QString> reply = *watcher;
+            m_state = reply.isError() ? QVariantMap() : QJsonDocument::fromJson(reply.value().toUtf8()).object().toVariantMap();
+            watcher->deleteLater();
+            Q_EMIT stateChanged();
+        });
+    }
+
+    KSharedConfigPtr m_config = KSharedConfig::openConfig(QStringLiteral("kwinrc"));
+    QVariantMap m_state;
+};
+
+K_PLUGIN_CLASS_WITH_JSON(UpscalerSettings, "kcm_mediacenter_crumpet_upscaler.json")
+
+#include "settings.moc"

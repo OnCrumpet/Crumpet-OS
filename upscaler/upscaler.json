@@ -1,0 +1,10 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "Crumpet OS" }],
+        "Category": "Appearance",
+        "Description": "Makes full-screen 1080p video sharper on a 4K screen",
+        "EnabledByDefault": false,
+        "License": "GPL-3.0",
+        "Name": "Sharper video"
+    }
+}

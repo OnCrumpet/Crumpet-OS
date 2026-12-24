@@ -1,0 +1,10 @@
+{
+    "KPlugin": {
+        "Description": "Make 1080p video sharper on a 4K screen",
+        "FormFactors": ["mediacenter"],
+        "Icon": "video-display-symbolic",
+        "Name": "Sharper video"
+    },
+    "X-KDE-System-Settings-Parent-Category": "display",
+    "X-KDE-Weight": 45
+}
