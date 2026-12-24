@@ -33,6 +33,9 @@ set_all() {
   person nmcli connection add type wifi con-name checked ifname '*' ssid checked wifi-sec.key-mgmt wpa-psk wifi-sec.psk not-a-secret || bad=1
   return $bad
 }
+# A printer that is not there, added as a person would, is enough to see where it is kept.
+add_printer() { person lpadmin -p checked -E -v socket://127.0.0.1:9100 -m raw; }
+has_printer() { person lpstat -v checked; }
 has_zone() { is "$(date -d @0 +%z)" -0500 && is "$(timedatectl show -P Timezone)" America/Toronto; }
 # Known to systemd, and to what it starts from now on: that is how the desktop gets it.
 has_language() { localectl | tee /dev/stderr | grep -q LANG=fr_CA.UTF-8 && is "$(systemd-run --quiet --pipe --wait locale decimal_point 2>&1)" ,; }
@@ -57,6 +60,7 @@ if [ -e $told ]; then
   check "the shell uses the language" speaks_french
   sleep 20
   echo "CHECK shot after-restart"; sleep 8
+  [ $edition != desk ] || check "the printer is still there after a restart" has_printer
   check "nothing failed to start after a restart" no_failures
   echo "CHECK end"
   exit
@@ -65,6 +69,9 @@ check "is the $edition edition" is "$(cat /usr/lib/crumpet-os/edition)" "$editio
 check "is version $version" is "$(. /usr/lib/os-release; echo "$IMAGE_VERSION")" "$version"
 check "the system is read-only" refused /usr/check
 check "data is on its own partition" is "$(findmnt -no LABEL /var)" crumpet-data
+# The top of a subvolume always has this number.
+check "each home is a subvolume" is "$(stat -c '%i %U' /var/home /var/home/crumpet | xargs)" "256 root 256 crumpet"
+check "the start menu cannot be edited" grep -qx "editor no" "$(bootctl -x)/loader/loader.conf"
 check "someone is signed in on the screen" wait_for 120 session
 check "the shell is running" wait_for 120 shell_up
 check "it is the $edition shell" wait_for 60 own_shell "${plugin[$edition]}"
@@ -79,6 +86,16 @@ for app in $(shell_up > /dev/null && echo market browser); do
   echo "CHECK shot $app"; sleep 8
   systemctl --machine=crumpet@.host --user stop try-$app
 done
+# The apps of others that come with this edition, and a word in the name of their window.
+declare -A apps=(
+  [desk]="ark:ark elisa:elisa gwenview:gwenview haruna:haruna kate:kate kcalc:kcalc kdeconnect-app:connect okular:okular plasma-systemmonitor:monitor skanpage:skanpage"
+  [phone]="calindori:calindori elisa:elisa kalk:calculator kclock:clock koko:koko krecorder:recorder kweather:weather plasma-camera:camera"
+)
+for app in $(shell_up > /dev/null && echo ${apps[$edition]:-}); do
+  as_user --unit="try-${app%:*}" "${app%:*}"
+  check "${app%:*} opens a window" wait_for 60 has_window "${app#*:}"
+  systemctl --machine=crumpet@.host --user stop "try-${app%:*}"
+done
 check "the shell is still running" shell_up
 if [ "$edition" = tv ]; then
   # Our own home screen, which a person can choose, and the way back.
@@ -92,6 +109,16 @@ if [ "$edition" = tv ]; then
   sleep 12
   echo "CHECK shot own-market"; sleep 8
   check "Crumpet's own home screen is still running" own_home
+  # There is no TV or Bluetooth here, so only that what they need is there and allowed.
+  remote_keys() { systemd-hwdb query evdev:input:b001Ev0000p0000e0000 | tee /dev/stderr | grep -q "KEYBOARD_KEY_0d=esc"; }
+  check "the keys of a TV's own remote are known" remote_keys
+  check "Bluetooth starts with the TV" systemctl is-enabled bluetooth.service
+  check "the program for USB adapters is there" test -x /usr/bin/inputattach
+  adapter() { as_user --pipe --wait systemctl --system --no-ask-password "$@"; }
+  check "the home screen may start one" adapter start --no-block crumpet-cec-adapter@ttyACM9.service
+  check "and stop it" adapter stop crumpet-cec-adapter@ttyACM9.service
+  not_others() { ! adapter stop NetworkManager.service; }
+  check "but not stop anything else" not_others
   as_user --wait crumpet-home-switch bigscreen
   check "Plasma Bigscreen comes back" wait_for 90 shell_up
   sleep 20
@@ -106,5 +133,9 @@ journalctl -b -p warning --no-pager | tail -150
 # Last, because it changes the device, and what is above should see it as it comes.
 check "settings can be changed without a password" set_all
 check_settings "can be set"
+if [ $edition = desk ]; then
+  check "a printer can be added without a password" add_printer
+  check "the printer is there" has_printer
+fi
 touch $told
 systemctl reboot
