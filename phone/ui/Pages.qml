@@ -10,7 +10,8 @@ Rectangle {
     property var sheet                 // Ask.qml
     property bool shown: false
     property string section: ""
-    property string region: ""         // of the time zones being chosen from, or "?" for the regions
+    property string region: ""         // of the time zones being chosen from: "here" for this country's, "?" for the regions
+    property string choosing: ""       // a language, a country, or one of "allCountries"
     color: Look.ground
     visible: opacity > 0
     opacity: shown ? 1 : 0
@@ -22,22 +23,25 @@ Rectangle {
         { name: "sound", label: qsTr("Sound"), sign: "sound", about: sound.works ? sound.volume + "%" : qsTr("Nothing here can play sound") },
         { name: "screen", label: qsTr("Screen"), sign: "sun", about: qsTr("Brightness, size of words") },
         ...(pin.can ? [{ name: "lock", label: qsTr("Lock screen"), sign: "lock", about: pin.on ? qsTr("Asks for a PIN") : qsTr("Opens with a swipe") }] : []),
-        { name: "time", label: qsTr("Date and time"), sign: "clock", about: device.zone.split("/").pop().replace(/_/g, " ") },
+        { name: "time", label: qsTr("Date and time"), sign: "clock", about: zoneName },
+        { name: "place", label: qsTr("Language and country"), sign: "globe", about: [languageName, countryName].filter(n => n).join(" · ") },
         { name: "home", label: qsTr("Home screen"), sign: "home", about: qsTr("Make it yours, or go back to Plasma Mobile") },
         { name: "system", label: qsTr("Updates and system"), sign: "update", about: device.version }
     ]
-    function show(name) { region = ""; section = name || ""; shown = true; opened() }
+    function show(name) { region = choosing = ""; section = name || ""; shown = true; opened() }
     function hide() { shown = false }
     function opened() { if (section === "network") network.look(); list.positionViewAtBeginning() }
     function back() {
-        if (region === "?") region = ""
+        if (choosing) choosing = choosing === "allCountries" ? "countries" : ""
+        else if (region === "here") region = ""
+        else if (region === "?") region = place.country ? "here" : ""
         else if (region) region = "?"
         else if (section) section = ""
         else hide()
         list.positionViewAtBeginning()
     }
     readonly property var lines: section === "network" ? networkLines() : section === "bluetooth" ? bluetoothLines() : section === "sound" ? soundLines() : section === "screen" ? screenLines()
-        : section === "lock" ? lockLines() : section === "time" ? timeLines() : section === "home" ? homeLines() : section === "system" ? systemLines()
+        : section === "lock" ? lockLines() : section === "time" ? timeLines() : section === "place" ? placeLines() : section === "home" ? homeLines() : section === "system" ? systemLines()
         : sections.map(s => ({ kind: "go", label: s.label, about: s.about, sign: s.sign, run: () => { section = s.name; opened() } }))
 
     function strengthSign(strength) { return strength > 66 ? "wifi-3" : strength > 33 ? "wifi-2" : "wifi-1" }
@@ -128,12 +132,44 @@ Rectangle {
         }
     }
     function timeLines() {
-        if (region === "?") return device.regions().map(r => ({ kind: "go", label: r, run: () => { region = r; list.positionViewAtBeginning() } }))
+        if (region === "here") return [
+            ...place.zones().map(z => ({ kind: "choice", label: z.name, about: (z.others || []).join(", "), says: z.time, value: z.id === device.zone, run: () => { place.setZone(z.id); region = "" } })),
+            { kind: "go", label: qsTr("Somewhere else"), run: () => { region = "?"; list.positionViewAtBeginning() } }]
+        if (region === "?") return device.regions().map(r => ({ kind: "go", label: regionName(r), run: () => { region = r; list.positionViewAtBeginning() } }))
         if (region) return device.zonesIn(region).map(z => ({ kind: "choice", label: z.name, says: z.time, value: z.id === device.zone, run: () => { device.setZone(z.id); region = ""; list.positionViewAtBeginning() } }))
         return [
             { kind: "says", label: device.time, about: device.date, sign: "clock" },
-            { kind: "go", label: qsTr("Time zone"), says: device.zone.split("/").pop().replace(/_/g, " "), run: () => region = "?" },
+            { kind: "go", label: qsTr("Time zone"), says: zoneName, run: () => { region = place.country ? "here" : "?"; list.positionViewAtBeginning() } },
             { kind: "switch", label: qsTr("12-hour clock"), value: device.halfDays, run: () => device.halfDays = !device.halfDays }]
+    }
+    readonly property string zoneName: device.zone.split("/").pop().replace(/_/g, " ")
+    function regionName(region) {
+        return ({ America: qsTr("America"), Europe: qsTr("Europe"), Asia: qsTr("Asia"), Africa: qsTr("Africa"), Australia: qsTr("Australia"), Pacific: qsTr("Pacific"),
+            Atlantic: qsTr("Atlantic"), Indian: qsTr("Indian Ocean"), Antarctica: qsTr("Antarctica") })[region] || region
+    }
+    readonly property string languageName: (place.languages.find(l => l.id === place.language) || { name: "" }).name
+    readonly property string countryName: {
+        const named = list => (list.find(c => c.id === place.country) || {}).name
+        return !place.language || !place.country ? "" : named(place.countries(false)) || named(place.countries(true)) || place.country
+    }
+    function placeLines() {
+        const to = what => { choosing = what; list.positionViewAtBeginning() }
+        if (choosing === "languages") return place.languages.map(l => ({ kind: "choice", label: l.name, value: l.id === place.language, run: () => { place.changeLanguage(l.id); to("") } }))
+        if (choosing) {
+            const all = choosing === "allCountries"
+            const lines = place.countries(all).map(c => ({ kind: "choice", label: c.name, value: c.id === place.country, run: () => {
+                place.setCountry(c.id)
+                const zones = place.zones()
+                to("")
+                // One zone was set already. Of several, only the person knows theirs.
+                if (zones.length > 1 && !zones.some(z => z.id === device.zone)) { section = "time"; region = "here" }
+            } }))
+            return all ? lines : [...lines, { kind: "go", label: qsTr("Another country"), run: () => to("allCountries") }]
+        }
+        return [
+            { kind: "go", label: qsTr("Language"), sign: "globe", says: languageName, run: () => to("languages") },
+            { kind: "go", label: qsTr("Country"), sign: "home", about: qsTr("This decides how dates, times and prices look."), says: countryName, run: () => to("countries") },
+            { kind: "says", sign: "info", label: qsTr("Apps that are open follow when they are opened again.") }]
     }
     function homeLines() {
         return [
@@ -192,16 +228,16 @@ Rectangle {
         id: head
         width: parent.width; height: 76 * Look.u
         Rectangle {
-            x: 12 * Look.u; anchors.verticalCenter: parent.verticalCenter
+            anchors { left: parent.left; leftMargin: 12 * Look.u; verticalCenter: parent.verticalCenter }
             width: 44 * Look.u; height: width; radius: width / 2; color: back.pressed ? "#24ffffff" : "transparent"
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Back")
-            Sign { anchors.centerIn: parent; name: "left"; size: 24 * Look.u }
+            Sign { anchors.centerIn: parent; name: place.rightToLeft ? "right" : "left"; size: 24 * Look.u }
             TapHandler { id: back; onTapped: page.back() }
         }
         Words {
             anchors { left: parent.left; leftMargin: 64 * Look.u; right: parent.right; rightMargin: 20 * Look.u; verticalCenter: parent.verticalCenter }
-            text: page.region && page.region !== "?" ? page.region : page.region ? qsTr("Time zone") : page.section ? page.sections.find(s => s.name === page.section).label : qsTr("Settings")
+            text: page.region ? ["?", "here"].includes(page.region) ? qsTr("Time zone") : page.regionName(page.region) : page.choosing ? page.choosing === "languages" ? qsTr("Language") : qsTr("Country") : page.section ? page.sections.find(s => s.name === page.section).label : qsTr("Settings")
             font { pixelSize: 26 * Look.u; weight: Font.Bold; letterSpacing: -0.4 * Look.u }
         }
     }

@@ -52,7 +52,7 @@ Rectangle {
             inputMethodHints: Qt.ImhNoAutoUppercase
             Accessible.name: qsTr("Search apps")
             onAccepted: if (drawer.found.length) { drawer.opened(drawer.found[0]); drawer.hide() }
-            Words { visible: !word.text; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Search apps"); color: Look.dim; font.pixelSize: 16 * Look.u }
+            Words { visible: !word.text; anchors { left: parent.left; verticalCenter: parent.verticalCenter } text: qsTr("Search apps"); color: Look.dim; font.pixelSize: 16 * Look.u }
         }
         Sign {
             id: clear

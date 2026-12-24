@@ -21,7 +21,8 @@ capitals and show no large letter over the key. Nothing that is typed is stored,
 
 ## Making it yours
 
-`~/.config/crumpet-phone/keyboard.conf` says which languages there are:
+The keyboard has the language of the phone, if there is a file for it, and English.
+`~/.config/crumpet-phone/keyboard.conf` can say which ones instead:
 
 ```ini
 [General]

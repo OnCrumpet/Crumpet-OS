@@ -1,0 +1,20 @@
+{
+ "The PIN cannot be checked now. Try again.": "지금은 PIN을 확인할 수 없습니다. 다시 시도하세요.",
+ "Too many wrong tries.\nTry again in a minute.": "너무 많이 틀렸습니다.\n1분 후에 다시 시도하세요.",
+ "Too many wrong tries.\nTry again in %1 minutes.": "너무 많이 틀렸습니다.\n%1분 후에 다시 시도하세요.",
+ "Wrong password": "비밀번호가 틀렸습니다",
+ "Wrong PIN": "PIN이 틀렸습니다",
+ "Enter your password": "비밀번호를 입력하세요",
+ "Enter your PIN": "PIN을 입력하세요",
+ "Typed: %1": "입력됨: %1",
+ "Password": "비밀번호",
+ "Show the password": "비밀번호 표시",
+ "Use digits": "숫자 사용",
+ "Use letters": "문자 사용",
+ "Battery %1 percent, charging": "배터리 %1퍼센트, 충전 중",
+ "Battery %1 percent": "배터리 %1퍼센트",
+ "Swipe up to unlock": "위로 밀어서 잠금 해제",
+ "Checking": "확인 중",
+ "OK": "확인",
+ "Delete": "지우기"
+}

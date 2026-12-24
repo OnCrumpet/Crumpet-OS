@@ -31,6 +31,15 @@ Copy a file from `/usr/share/crumpet-home/phone` to `~/.local/share/crumpet-home
 sign in again. New files work as well. `~/.local/share/crumpet-home/ui/Look.qml` changes the colours.
 If a file does not work, all changes are left out and a message says so.
 
+## Languages
+
+The interface and the lock screen speak the twelve languages of the first setup, and Arabic from right
+to left. Another one chosen in Settings shows at once, on the lock screen from the next time on, and
+in an app when it is opened again. `words/` has the texts that only a phone has, one file for each
+language; the others are the TV's, in `home/words` and `home/setup/words`. The lock screen has files
+of its own in `lock/words`. A test fails when a text is missing. The translations were written by
+Claude, and nobody who speaks these languages has read them yet.
+
 ## If it breaks
 
 It is started again when it stops by itself, from the second time without the person's own files.
@@ -53,4 +62,6 @@ After four times within a minute, Plasma Mobile comes back.
   working in this interface.
 - Bluetooth was tried with a stand-in for it, not with real devices.
 - A locked phone goes dark after half a minute without a touch, or a minute and a half after a call, but it does not go to sleep by itself.
-- No mobile data, flight mode or turning with the phone. Only in English, but for the keyboard.
+- No mobile data, flight mode or turning with the phone.
+- The keyboard has only English and French. Another language is a file that someone has to write.
+- What the system itself says when a PIN is not taken is in English.

@@ -38,8 +38,9 @@ class Setup : public QObject
     Q_PROPERTY(qreal size MEMBER m_size CONSTANT)
     Q_PROPERTY(bool calm MEMBER m_calm CONSTANT)
 public:
-    /// The home screen's settings use this too, with words of its own in a second folder.
-    Setup(const QString &folder, const QString &moreWords = {}, QObject *parent = nullptr);
+    /// The home screens' settings use this too, with folders for words of their own. The last one
+    /// that has a text says how it is.
+    Setup(const QString &folder, const QStringList &moreWords = {}, QObject *parent = nullptr);
     /// Starts from what the device has now, and changes nothing. An empty country is one that is
     /// not known.
     void readDevice();
@@ -80,7 +81,8 @@ private:
     void saveLocale();
     /// Whether these are answers of this run, where one leads to the next, or what the device uses.
     bool m_asking = true;
-    QString m_folder, m_moreWords, m_keyboard, m_language = QStringLiteral("en"), m_country, m_zone, m_edition;
+    QString m_folder, m_keyboard, m_language = QStringLiteral("en"), m_country, m_zone, m_edition;
+    QStringList m_moreWords;
     QVariantList m_languages;
     QList<choose::Layout> m_layouts;
     Words m_words;

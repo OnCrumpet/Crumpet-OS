@@ -5,6 +5,8 @@ import "../ui"
 
 Window {
     id: glance
+    LayoutMirroring.enabled: place.rightToLeft
+    LayoutMirroring.childrenInherit: true
     property bool shadeOpen: false
     /// A call. It stays until someone takes it or it stops, also when all is quiet.
     property var ringing: null

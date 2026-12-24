@@ -50,7 +50,7 @@ int main(int argc, char **argv)
     Device device;
     // What the first setup asked for can be changed in the settings.
     const QString share = QFileInfo(QStringLiteral(UI_DIR)).path();
-    Setup place(share + u"/setup"_s, share + u"/words"_s);
+    Setup place(share + u"/setup"_s, {share + u"/words"_s});
     place.readDevice();
     QLocale::setDefault(place.locale());
     device.speakAgain();

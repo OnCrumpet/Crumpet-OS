@@ -29,7 +29,7 @@ ListView {
         TapHandler { id: press; enabled: line.stops; onTapped: line.it.run() }
         Item {
             id: mark
-            x: 14 * Look.u
+            anchors { left: parent.left; leftMargin: 14 * Look.u }
             width: line.it.sign || line.it.icon ? 24 * Look.u : 0
             height: 54 * Look.u
             Sign { visible: !!line.it.sign; anchors.verticalCenter: parent.verticalCenter; name: line.it.sign || ""; size: 24 * Look.u; colour: line.it.danger ? Look.bad : Look.text }
@@ -43,6 +43,7 @@ ListView {
             Words {
                 width: parent.width
                 text: line.it.label || ""
+                horizontalAlignment: Text.AlignLeft   // where lines begin, whatever the language of a name
                 color: line.it.kind === "head" ? Look.dim : line.it.danger ? Look.bad : Look.text
                 font { pixelSize: (line.it.kind === "head" ? 13.5 : 16) * Look.u; weight: line.it.kind === "head" ? Font.DemiBold : Font.Medium }
                 wrapMode: Text.Wrap
@@ -64,7 +65,7 @@ ListView {
                 Rectangle { width: 21 * Look.u; height: width; radius: width / 2; color: "white"; y: 3 * Look.u; x: line.it.value ? parent.width - width - y : y; Behavior on x { NumberAnimation { duration: Look.quick } } }
             }
             Sign { visible: line.it.kind === "choice" && !!line.it.value; anchors.verticalCenter: parent.verticalCenter; name: "check"; size: 22 * Look.u; colour: Look.accent }
-            Sign { visible: line.it.kind === "go"; anchors.verticalCenter: parent.verticalCenter; name: "right"; size: 18 * Look.u; colour: Look.dim }
+            Sign { visible: line.it.kind === "go"; anchors.verticalCenter: parent.verticalCenter; name: place.rightToLeft ? "left" : "right"; size: 18 * Look.u; colour: Look.dim }
         }
         Slide {
             visible: line.it.kind === "slider"

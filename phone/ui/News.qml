@@ -29,14 +29,14 @@ Item {
             yAxis.enabled: false
             onActiveChanged: if (!active) { if (Math.abs(card.x) > card.width * 0.35 || Math.abs(centroid.velocity.x) > 600) news.dropped(); else card.x = 0 }
         }
-        Image { id: picture; x: 14 * Look.u; y: 14 * Look.u; width: 34 * Look.u; height: width; sourceSize: Qt.size(104, 104); source: Look.icon(news.item.icon) }
+        Image { id: picture; anchors { left: parent.left; top: parent.top; margins: 14 * Look.u } width: 34 * Look.u; height: width; sourceSize: Qt.size(104, 104); source: Look.icon(news.item.icon) }
         Column {
             id: inside
             anchors { left: picture.right; leftMargin: 12 * Look.u; right: parent.right; rightMargin: 14 * Look.u; top: parent.top; topMargin: 12 * Look.u }
             spacing: 3 * Look.u
             Item {
                 width: parent.width; height: title.height
-                Words { id: title; width: parent.width - time.width - 8 * Look.u; text: news.item.title || ""; font { pixelSize: 15 * Look.u; weight: Font.DemiBold } }
+                Words { id: title; anchors.left: parent.left; width: parent.width - time.width - 8 * Look.u; text: news.item.title || ""; font { pixelSize: 15 * Look.u; weight: Font.DemiBold } }
                 Words { id: time; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: news.item.time || ""; color: Look.dim; font.pixelSize: 12 * Look.u }
             }
             Words { width: parent.width; visible: text !== ""; text: news.item.text || ""; color: Look.dim; wrapMode: Text.Wrap; maximumLineCount: news.pops ? 2 : 4; font.pixelSize: 14 * Look.u }

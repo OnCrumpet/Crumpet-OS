@@ -44,11 +44,11 @@ QString Words::translate(const char *, const char *text, const char *, int) cons
     return m_words.value(QString::fromUtf8(text));
 }
 
-Setup::Setup(const QString &folder, const QString &moreWords, QObject *parent)
+Setup::Setup(const QString &folder, const QStringList &moreWords, QObject *parent)
     : QObject(parent)
     , m_folder(folder)
-    , m_moreWords(moreWords)
     , m_edition(contents(u"/usr/lib/crumpet-os/edition"_s).trimmed())
+    , m_moreWords(moreWords)
     , m_layouts(choose::layoutsIn(contents(u"/usr/share/X11/xkb/rules/base.lst"_s)))
 {
     // Or Arabic words among others are drawn in a hand that is made for Urdu.
@@ -95,7 +95,10 @@ void Setup::setLanguage(const QString &language)
     }
     m_language = language;
     QCoreApplication::removeTranslator(&m_words);
-    if (m_words.read({m_folder + u"/words/"_s + language + u".json"_s, m_moreWords + u'/' + language + u".json"_s}))
+    QStringList files{m_folder + u"/words/"_s + language + u".json"_s};
+    for (const QString &folder : m_moreWords)
+        files << folder + u'/' + language + u".json"_s;
+    if (m_words.read(files))
         QCoreApplication::installTranslator(&m_words);
     Q_EMIT changed();
     Q_EMIT spoken();
