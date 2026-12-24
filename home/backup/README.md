@@ -16,7 +16,8 @@ them back, also on another device. It needs no account, no server and no interne
   two weeks without a backup it reminds, once in two weeks.
 - **Put back:** everything, or some folders. A file of the person's is never replaced: where another one
   has the same name, both stay, and the one from the backup gets a date in its name. Settings of apps are
-  swapped whole at the next start, before any app runs, and that can be undone for 30 days.
+  swapped whole at the next start, before any app runs, and that can be undone for 30 days on which
+  the device was on.
 
 | Kept | Not kept |
 |---|---|
@@ -57,14 +58,17 @@ the spaces: `restic -r "Crumpet Backup/data" restore latest --target FOLDER`. A 
   kept nowhere. Each device gets a key of its own, in `~/.config/crumpet-backup`, so the code is only needed on
   a new one. A new code ends the old one.
 - **A power cut** can come at any moment. Everything is fetched and checked first, then moved, and what is left
-  to do is written down before it is done. A test cuts it off after every single step.
-- **A dying drive** is noticed: after each backup 128 MB of it are read back and checked.
+  to do is written down before it is done. A test cuts the moving off after every single step.
+- **A dying drive** is noticed: after each backup 128 MB of it are read back and checked. From one with bad
+  spots everything that can still be read comes back, and the app says how many files did not.
 
 ## What it does not protect against
 
 - Apps run as the same person. A hostile one could read the device's key, or delete the backups while
   the drive is plugged in. A drive that is only plugged in for the backup is safer.
-- A backup without a code can be read, and also changed, by whoever has the drive.
+- A backup without a code can be read, and also changed, by whoever has the drive. They could also put an
+  imitation of the drive in, and the next backup would go there.
+- A new code shuts out the old one, not the devices that were already opened with it.
 - Who watches the TV sees the code when it is shown.
 - One drive beside the device is lost with it in a fire. Use a second one, and keep it elsewhere.
 

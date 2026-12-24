@@ -110,5 +110,7 @@
  "You get a code of 20 digits to write down. Best if the drive leaves the house or could be stolen.": "您会得到一个 20 位数字的恢复码，请抄下来。如果磁盘会带出家门或可能被偷，选这个最好。",
  "Your own files are never replaced: where another one has the same name, you get both. Apps' settings become as they were in the backup, after a restart, and that can be undone for 30 days.": "您自己的文件绝不会被替换：如果已有同名的不同文件，两份都会保留。应用的设置会在重新启动后变回备份时的样子，30 天内可以撤销。",
  "Your things are backed up": "您的内容已备份",
- "Your things have not been backed up for a while": "已经有一段时间没有备份了"
+ "Your things have not been backed up for a while": "已经有一段时间没有备份了",
+ "Could not be read, so it is not in the backup: %1": "无法读取，因此不在备份中：%1",
+ "Some settings could not be put back": "部分设置未能恢复"
 }

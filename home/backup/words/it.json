@@ -110,5 +110,7 @@
  "You get a code of 20 digits to write down. Best if the drive leaves the house or could be stolen.": "Ricevi un codice di 20 cifre da scrivere. Ideale se l’unità esce di casa o potrebbe essere rubata.",
  "Your own files are never replaced: where another one has the same name, you get both. Apps' settings become as they were in the backup, after a restart, and that can be undone for 30 days.": "I tuoi file non vengono mai sostituiti: se ce n’è già un altro con lo stesso nome, li avrai entrambi. Dopo un riavvio, le impostazioni delle app tornano com’erano nel backup, e per 30 giorni puoi annullare.",
  "Your things are backed up": "Le tue cose sono al sicuro",
- "Your things have not been backed up for a while": "È da un po’ che non fai un backup delle tue cose"
+ "Your things have not been backed up for a while": "È da un po’ che non fai un backup delle tue cose",
+ "Could not be read, so it is not in the backup: %1": "Non leggibile, quindi non è nella copia: %1",
+ "Some settings could not be put back": "Alcune impostazioni non sono state recuperate"
 }

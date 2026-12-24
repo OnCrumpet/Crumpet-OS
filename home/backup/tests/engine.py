@@ -176,6 +176,204 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(self.restore(new, "")["put"], 4)
         self.assertEqual(new.joined, [], "whoever finds the drive does not get the network's password")
 
+    def test_an_open_drive_after_one_with_a_code(self):
+        """What was written for the drive with a code must not reach the other one with the home folder."""
+        self.tv.set_up("AAAA-1111")
+        self.tv.back_up()
+        self.assertFalse(os.path.exists(self.tv.ABOUT), "the passwords do not stay behind either")
+        # As if that had been cut off.
+        self.file(self.tv, f"{self.tv.OURS}/about/about.json", "secret1234")
+        self.tv.set_up("AAAA-1111", True)
+        backup = self.tv.back_up()["backup"]
+        with self.tv.opened("AAAA-1111") as path:
+            store = self.tv.store_on(path, "AAAA-1111")
+            files = [n["path"] for n in self.tv.contents(store, backup, "/", "--recursive") if n["type"] == "file"]
+            abouts = [f for f in files if f.endswith("/about.json")]
+            self.assertEqual(len(abouts), 1, abouts)
+            self.assertNotIn("secret1234", store.run("dump", backup, abouts[0])[1])
+
+    def test_a_backup_that_someone_prepared(self):
+        """What it calls its folders is given to restic, and may not be an order to it."""
+        self.tv.set_up("AAAA-1111", True)
+        about = f"{self.tv.HOME}/{self.tv.OURS}/about"
+        for path, fine in ((self.tv.HOME, True), ("--password-command=touch x", False), ("/a/../b", False), ("/a//b", False), (3, False)):
+            self.assertEqual(bool(self.tv.roots({"paths": [path, about]})), fine, path)
+        self.assertIsNone(self.tv.roots({"paths": "/a"}))
+        sign = f"{self.place}/sign"
+        with self.tv.opened("AAAA-1111") as path, self.assertRaises(self.tv.No):
+            self.tv.contents(self.tv.store_on(path, "AAAA-1111"), "latest", f"--password-command=touch {sign}")
+        self.assertFalse(os.path.exists(sign))
+
+    def test_one_bad_spot_does_not_keep_everything_back(self):
+        for name in "abc":
+            self.file(self.tv, f"Documents/{name}", os.urandom(3_000_000).hex())
+        self.file(self.tv, "Letter.txt", "dear")
+        code = self.tv.set_up("AAAA-1111")["code"]
+        self.tv.back_up()
+        packs = [f"{at}/{n}" for at, _, names in os.walk(f"{self.drive.path}/Crumpet Backup/data/data") for n in names]
+        largest = max(packs, key=os.path.getsize)
+        os.chmod(largest, 0o600)
+        with open(largest, "r+b") as f:
+            f.seek(1000)
+            f.write(b"broken")
+        new = self.device("new")
+        result = self.restore(new, code)
+        self.assertEqual((result["put"], result["failed"]), (3, 1))
+        back = [n for n in "abc" if os.path.exists(f"{new.HOME}/Documents/{n}")]
+        self.assertEqual(len(back), 2, "one with holes in it is not given back as if it were good")
+        for name in back:
+            self.assertEqual(self.text(new, f"Documents/{name}"), self.text(self.tv, f"Documents/{name}"))
+        self.assertEqual(self.text(new, "Letter.txt"), "dear")
+        self.assertFalse(os.path.exists(new.INCOMING))
+
+    def test_a_folder_that_cannot_be_emptied(self):
+        """As after "sudo": the snapshot of it stays, and the next backups are made all the same."""
+        self.fill(self.tv)
+        self.file(self.tv, "Shut/away", "x")
+        self.file(self.tv, "Shut/in/here", "x")
+        os.chmod(f"{self.tv.HOME}/Shut", 0)
+        self.tv.set_up("AAAA-1111")
+        unread = self.tv.back_up()["unread"]
+        self.assertEqual(unread, [] if os.geteuid() == 0 else ["Shut"])
+        self.assertEqual(self.tv.status()["drives"][0]["unread"], unread)
+        self.assertFalse(os.path.exists(self.tv.MOMENT))
+        # Here nobody can make a folder of root's, so the emptying itself fails.
+        real, home = self.tv.remove, []
+
+        def fails(path):
+            if path == self.tv.MOMENT:
+                home.append(path)
+                raise PermissionError("not yours")
+            real(path)
+        self.tv.remove = fails
+        os.makedirs(self.tv.MOMENT, exist_ok=True)
+        for _ in range(2):
+            self.assertTrue(self.tv.back_up()["ok"])
+        self.assertTrue(home)
+        self.assertEqual(len(self.tv.backups("AAAA-1111")["backups"]), 3)
+
+        def broken(*_):
+            raise PermissionError("something else")
+        self.tv.write_backup = broken
+        with self.assertRaises(PermissionError):
+            self.tv.back_up()
+        self.assertEqual(self.tv.status()["drives"][0]["trouble"]["error"], "failed", "it is not silent about it")
+
+    def test_full(self):
+        """A full drive makes room by letting old backups go. A full device must not cost any."""
+        self.fill(self.tv)
+        self.tv.set_up("AAAA-1111")
+        for _ in range(4):
+            self.tv.back_up()
+        real, tries = self.tv.Store.run, []
+
+        def run(store, *what, **more):
+            if what[0] == "backup":
+                tries.append(what)
+                if len(tries) == 1:
+                    raise self.tv.No("full")
+            return real(store, *what, **more)
+        room = shutil.disk_usage(self.place)._replace(free=300_000_000)
+        with unittest.mock.patch.object(self.tv.Store, "run", run), unittest.mock.patch.object(shutil, "disk_usage", lambda _: room):
+            self.no("no_room", self.tv.back_up)
+            before = self.tv.backups("AAAA-1111")["backups"]
+            self.assertEqual(len(before), 4)
+            room = room._replace(free=1_000_000)
+            tries.clear()
+            self.assertTrue(self.tv.back_up()["ok"])
+        # Otherwise the oldest of all stays, too.
+        after = {b["id"] for b in self.tv.backups("AAAA-1111")["backups"]}
+        self.assertEqual([b["id"] in after for b in before], [True, True, True, False])
+
+    def test_a_fetch_that_was_stopped(self):
+        self.fill(self.tv)
+        self.tv.set_up("AAAA-1111")
+        self.tv.back_up()
+        backup = self.tv.backups("AAAA-1111")["backups"][0]["id"]
+        real = self.tv.bring
+
+        def cut(*what):
+            real(*what)
+            raise self.tv.Stopped
+        self.tv.bring = cut
+        with self.assertRaises(self.tv.Stopped):
+            self.tv.fetch("AAAA-1111", backup)
+        self.tv.bring = real
+        self.assertTrue(os.path.exists(f"{self.tv.INCOMING}/files/Pictures"))
+        self.tv.tidy()
+        self.assertTrue(os.path.exists(self.tv.INCOMING), "what was fetched is used when it goes on soon")
+        # Something else can be put back meanwhile.
+        self.file(self.tv, "box/files/Videos/film", "f")
+        self.assertEqual(self.tv.put_back(f"{self.tv.HOME}/box")["put"], 1)
+        with self.assertRaises(self.tv.Stopped):
+            self.tv.bring = cut
+            self.tv.fetch("AAAA-1111", backup)
+        os.utime(f"{self.tv.HERE}/job.json", (1, 1))
+        self.tv.tidy()
+        self.assertFalse(os.path.exists(self.tv.INCOMING), "and takes no room for ever")
+        self.tv.bring = real
+        self.assertEqual(self.tv.fetch("AAAA-1111", backup)["failed"], 0)
+
+    def test_undo_outlives_a_wrong_clock(self):
+        tv = self.tv
+        self.file(tv, "box/files/.config/app/settings", "blue")
+        self.file(tv, ".config/app/settings", "red")
+        tv.put_back(f"{tv.HOME}/box")
+        with unittest.mock.patch.object(tv.time, "time", lambda: 1_000_000_000.0):
+            tv.at_sign_in()
+        tv.tidy()
+        self.assertTrue(tv.status()["undo"])
+
+        class Day(datetime.date):
+            number = 0
+
+            @classmethod
+            def today(cls):
+                return cls(2030, 1, 1) + datetime.timedelta(cls.number)
+        with unittest.mock.patch.object(tv.datetime, "date", Day):
+            for Day.number in range(28):
+                tv.tidy()
+                tv.tidy()
+            self.assertTrue(tv.status()["undo"])
+            for Day.number in range(28, 31):
+                tv.tidy()
+        self.assertFalse(tv.status()["undo"])
+        self.assertEqual(os.listdir(tv.BEFORE), [])
+
+    def test_reminding(self):
+        said = []
+        with unittest.mock.patch.object(subprocess, "run", lambda what, **k: said.append(what)):
+            for last, wanted in ((time.time() - 86400, 0), (time.time() - 20 * 86400, 1), (time.time() - 20 * 86400, 1), (time.time() + 400 * 86400, 1)):
+                if last > time.time():
+                    self.tv.change(reminded=0)
+                    said.clear()
+                self.tv.remind({**self.tv.state(), "drive": "a", "drives": {"a": {"name": "A", "last": last}}})
+                self.assertEqual(len(said), wanted, last)
+
+    def test_another_disk(self):
+        """Videos can be a link to another disk, where a file is copied and not moved."""
+        self.file(self.tv, "box/files/Videos/film", "new")
+        os.mkdir(f"{self.place}/disk")
+        os.symlink(f"{self.place}/disk", f"{self.tv.HOME}/Videos")
+        import errno
+
+        def link(*_, **__):
+            raise OSError(errno.EXDEV, "another disk")
+        real = os.rename
+
+        def cut(source, target):
+            if source.endswith(".crumpet-part"):
+                raise KeyboardInterrupt
+            real(source, target)
+        # A power cut leaves the half file: nothing is there to take it away.
+        with unittest.mock.patch.object(os, "link", link):
+            with unittest.mock.patch.object(os, "rename", cut), unittest.mock.patch.object(os, "unlink", lambda _: None), self.assertRaises(KeyboardInterrupt):
+                self.tv.put_back(f"{self.tv.HOME}/box")
+            self.assertEqual(len(os.listdir(f"{self.place}/disk")), 1)
+            self.tv.go_on()
+        self.assertEqual(os.listdir(f"{self.place}/disk"), ["film"])
+        self.assertEqual(self.text(self.tv, "Videos/film"), "new")
+
     def test_a_power_cut_while_putting_back(self):
         """After every single step that changes something, the same again ends the same."""
         class Cut(BaseException):
@@ -310,6 +508,9 @@ class EngineTest(unittest.TestCase):
             with open(f"{folder}/about.json", "w") as f:
                 f.write(text)
             self.assertEqual(self.tv.peek("AAAA-1111")["devices"], [], text[:50])
+        os.unlink(f"{folder}/about.json")
+        os.mkfifo(f"{folder}/about.json")  # Whoever opens one waits until somebody writes.
+        self.assertFalse(self.tv.peek("AAAA-1111")["open"])
         os.unlink(f"{folder}/about.json")
         os.rmdir(folder)
         os.symlink(self.tv.HOME, folder)

@@ -4,8 +4,7 @@ Description=Put Settings from a Backup in Their Place Before Any App Starts
 DefaultDependencies=no
 Before=basic.target sockets.target timers.target paths.target shutdown.target
 Conflicts=shutdown.target
-ConditionPathExists=|%h/.local/share/crumpet-backup/pending.json
-ConditionPathExists=|%h/.local/share/crumpet-backup/moment
+ConditionPathExists=%h/.local/share/crumpet-backup/pending.json
 
 [Service]
 Type=oneshot

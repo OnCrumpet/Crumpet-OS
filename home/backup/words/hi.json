@@ -110,5 +110,7 @@
  "You get a code of 20 digits to write down. Best if the drive leaves the house or could be stolen.": "आपको 20 अंकों का कोड मिलेगा, जिसे लिखकर रखना है। अगर ड्राइव घर से बाहर जाती है या चोरी हो सकती है, तो यही सबसे अच्छा है।",
  "Your own files are never replaced: where another one has the same name, you get both. Apps' settings become as they were in the backup, after a restart, and that can be undone for 30 days.": "आपकी अपनी फ़ाइलें कभी बदली नहीं जातीं: अगर उसी नाम की दूसरी फ़ाइल हो, तो आपको दोनों मिलेंगी। रीस्टार्ट के बाद ऐप की सेटिंग वैसी हो जाएँगी जैसी बैकअप में थीं, और 30 दिनों तक इसे पहले जैसा किया जा सकता है।",
  "Your things are backed up": "आपकी चीज़ों का बैकअप हो चुका है",
- "Your things have not been backed up for a while": "काफ़ी समय से आपकी चीज़ों का बैकअप नहीं हुआ है"
+ "Your things have not been backed up for a while": "काफ़ी समय से आपकी चीज़ों का बैकअप नहीं हुआ है",
+ "Could not be read, so it is not in the backup: %1": "पढ़ा नहीं जा सका, इसलिए बैकअप में नहीं है: %1",
+ "Some settings could not be put back": "कुछ सेटिंग वापस नहीं लाई जा सकीं"
 }

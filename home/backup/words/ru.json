@@ -110,5 +110,7 @@
  "You get a code of 20 digits to write down. Best if the drive leaves the house or could be stolen.": "Вы получите код из 20 цифр, его нужно записать. Лучший выбор, если накопитель бывает вне дома или его могут украсть.",
  "Your own files are never replaced: where another one has the same name, you get both. Apps' settings become as they were in the backup, after a restart, and that can be undone for 30 days.": "Ваши файлы никогда не заменяются: если уже есть файл с таким же именем, останутся оба. Настройки приложений после перезагрузки станут такими, как в копии, и это можно отменить в течение 30 дней.",
  "Your things are backed up": "Копия ваших данных есть",
- "Your things have not been backed up for a while": "Копия ваших данных давно не обновлялась"
+ "Your things have not been backed up for a while": "Копия ваших данных давно не обновлялась",
+ "Could not be read, so it is not in the backup: %1": "Не удалось прочитать, поэтому этого нет в копии: %1",
+ "Some settings could not be put back": "Некоторые настройки не удалось вернуть"
 }

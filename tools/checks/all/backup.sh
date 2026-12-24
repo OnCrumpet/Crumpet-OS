@@ -1,7 +1,7 @@
 # Crumpet Backup. check.py put an empty stick in, called BACKUP. The device backs up to it, loses its
 # files and all that Backup knew, as a new device would, and gets them back with nothing but the code.
 # What belongs to apps comes with the restart: see after-restart/backup.sh.
-backup() { person --setenv=LC_ALL=C.UTF-8 /usr/lib/crumpet-home/backup-engine "$@" | tee /dev/stderr; }
+backup() ( set -o pipefail; person --setenv=LC_ALL=C.UTF-8 /usr/lib/crumpet-home/backup-engine "$@" | tee /dev/stderr )
 backup_home=/var/home/crumpet
 backup_stick() { backup places | jq -er '.places[] | select(.name == "BACKUP").id'; }
 as_mine() { person sh -c "mkdir -p ~/check-backup ~/.config/check-backup; echo '$1' > ~/check-backup/letter.txt; echo '$2' > ~/.config/check-backup/settings"; }
@@ -10,7 +10,8 @@ backup_code() { [[ $code =~ ^[0-9]{20}$ ]]; }
 backup_network() { is "$(nmcli -s -g 802-11-wireless-security.psk connection show 'check: backup')" not-a-secret; }
 backup_letters() { is "$(cat $backup_home/check-backup/*.txt | sort | xargs)" "dear new"; }
 backup_waits() { is "$(cat $backup_home/.config/check-backup/settings)" red && backup status | jq -e .restart; }
-backup_closed() { ! findmnt -S LABEL=BACKUP; }
+# 1 is "nothing found". Anything else is no answer.
+backup_closed() { local said=0; findmnt -S LABEL=BACKUP || said=$?; [ $said = 1 ]; }
 check "it is looked every hour whether it is time for a backup" systemctl --machine=crumpet@.host --user is-active crumpet-backup.timer
 as_user --unit=try-backup --setenv=LC_ALL=en_US.UTF-8 --setenv=LANGUAGE=en crumpet-backup
 check "Crumpet Backup opens a window" wait_for 60 has_window backup

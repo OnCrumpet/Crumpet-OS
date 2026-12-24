@@ -154,7 +154,8 @@ Window {
     readonly property var words_: ({
         start: () => !drive ? { heading: qsTr("Keep your things safe"), about: qsTr("Backup keeps a copy of your photos, files, apps' settings and Wi-Fi networks on a USB drive. If this device breaks, is erased or gets replaced, you put them back from there. Nothing goes over the internet.") }
             : { heading: drive.trouble ? qsTr("The last backup did not work") : drive.last ? qsTr("Your things are backed up") : qsTr("Nothing is backed up yet"),
-                about: (drive.trouble ? explain(drive.trouble) + "\n" : "") + (drive.last ? qsTr("Last time: %1, on “%2”.").arg(day(drive.last)).arg(drive.name) : drive.trouble ? "" : qsTr("The drive “%1” is ready.").arg(drive.name)) },
+                about: (drive.trouble ? explain(drive.trouble) + "\n" : "") + (drive.last ? qsTr("Last time: %1, on “%2”.").arg(day(drive.last)).arg(drive.name) : drive.trouble ? "" : qsTr("The drive “%1” is ready.").arg(drive.name))
+                    + (drive.unread && drive.unread.length ? "\n" + qsTr("Could not be read, so it is not in the backup: %1").arg(drive.unread.join(", ")) : "") },
         drives: () => ({ heading: aim === "back" ? qsTr("Where is your backup?") : qsTr("Choose a drive"),
             about: aim === "back" ? qsTr("Plug in the drive with your backup.") : qsTr("Plug in a USB stick or disk. What is on it stays, and the backup gets a folder of its own. One that is twice as large as what you keep on this device lasts for years.") }),
         "new": () => found.has ? { heading: qsTr("There are backups on it already"), about: (found.devices || []).map(one => qsTr("%1: %2").arg(one.name).arg(day(one.last))).join("\n") }
@@ -186,6 +187,7 @@ Window {
             if (last) list.push({ kind: "says", sign: "info", label: qsTr("Put back: %1").arg(day(last.at)), about: [
                 qsTr("New files: %1").arg(last.put), qsTr("Already here: %1").arg(last.same), last.kept_both ? qsTr("Kept twice, as they differ: %1").arg(last.kept_both) : "",
                 last.failed ? qsTr("Could not be put back: %1").arg(last.failed) : ""].filter(text => text).join("\n") })
+            if (now.swapped && now.swapped.failed.length) list.push({ kind: "says", sign: "warning", label: qsTr("Some settings could not be put back"), about: now.swapped.failed.join(", ") })
             return list
         },
         drives: () => backup.places.length ? backup.places.map(place => ({ kind: "go", sign: "cable", label: place.name, about: place.known ? qsTr("In use for backups") : "", says: size(place.size), run: () => pickDrive(place) }))

@@ -110,5 +110,7 @@
  "You get a code of 20 digits to write down. Best if the drive leaves the house or could be stolen.": "ستحصل على رمز من 20 رقمًا لتكتبه عندك. هذا أفضل إذا كان المحرك يخرج من المنزل أو قد يُسرق.",
  "Your own files are never replaced: where another one has the same name, you get both. Apps' settings become as they were in the backup, after a restart, and that can be undone for 30 days.": "لا تُستبدل ملفاتك أبدًا: إذا وُجد ملف آخر بالاسم نفسه، فستحصل على الاثنين. تعود إعدادات التطبيقات كما كانت في النسخة الاحتياطية بعد إعادة التشغيل، ويمكن التراجع عن ذلك خلال 30 يومًا.",
  "Your things are backed up": "بياناتك محفوظة في نسخة احتياطية",
- "Your things have not been backed up for a while": "لم تُنسخ بياناتك احتياطيًا منذ مدة"
+ "Your things have not been backed up for a while": "لم تُنسخ بياناتك احتياطيًا منذ مدة",
+ "Could not be read, so it is not in the backup: %1": "تعذّرت قراءته، فهو ليس في النسخة الاحتياطية: %1",
+ "Some settings could not be put back": "تعذّرت استعادة بعض الإعدادات"
 }

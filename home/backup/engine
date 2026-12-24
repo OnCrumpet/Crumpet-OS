@@ -23,7 +23,7 @@ crumpet-backup begin COMMAND...          the same in the background
 It runs as the person and needs no other rights. Every answer is one line of JSON, with "error" in it
 if something went wrong. DRIVE is the number of its file system, from "places".
 """
-import contextlib, datetime, errno, fcntl, fnmatch, glob, json, os, re, secrets, shutil, signal, socket, stat, subprocess, sys, threading, time
+import contextlib, datetime, errno, fcntl, fnmatch, glob, hashlib, json, os, re, secrets, shutil, signal, socket, stat, subprocess, sys, threading, time
 
 HOME = os.environ.get("HOME") or os.path.expanduser("~")
 OURS = ".local/share/crumpet-backup"
@@ -63,6 +63,17 @@ def read(path, otherwise=None):
         return otherwise
 
 
+def from_a_stick(path):
+    """What anyone could have written: an ordinary file of a sensible size, or nothing."""
+    try:
+        with os.fdopen(os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)) as f:
+            about = os.fstat(f.fileno())
+            said = json.load(f) if stat.S_ISREG(about.st_mode) and about.st_size <= 100_000 else {}
+    except (OSError, ValueError, RecursionError):
+        return {}
+    return said if isinstance(said, dict) else {}
+
+
 def flush(folder):
     fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY)
     try:
@@ -96,10 +107,15 @@ def real_folder(path):
 
 def remove(path):
     if real_folder(path):
-        # Folders that were read-only in the backup are here as well, and cannot be emptied.
+        # Folders that were read-only in the backup are here as well, and cannot be emptied. Each is
+        # opened before it is looked into.
+        with contextlib.suppress(OSError):
+            os.chmod(path, 0o700)
         for folder, names, _ in os.walk(path):
-            with contextlib.suppress(OSError):
-                os.chmod(folder, 0o700)
+            for one in names:
+                if real_folder(f"{folder}/{one}"):
+                    with contextlib.suppress(OSError):
+                        os.chmod(f"{folder}/{one}", 0o700)
         shutil.rmtree(path)
     elif there(path):
         os.unlink(path)
@@ -144,10 +160,15 @@ def alone():
     """One thing at a time: a timer, the app and whoever types a command."""
     os.makedirs(HERE, mode=0o700, exist_ok=True)
     with open(f"{HERE}/lock", "w") as f:
-        try:
-            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            raise No("busy") from None
+        # More than once, as the app looks each second whether something is going on, with this lock.
+        for again in range(10, -1, -1):
+            try:
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if not again:
+                    raise No("busy") from None
+                time.sleep(0.05)
         try:
             yield
         finally:
@@ -282,7 +303,7 @@ class Store:
     def run(self, *what, at=None, lines=None, fine=(0,), fds=()):
         """Runs restic and gives back what it says. Each line goes to LINES as it comes."""
         global child
-        command = ["restic", "--repo", at or self.at, "--cache-dir", f"{HOME}/.cache/crumpet-backup", "--json", *what]
+        command = ["restic", "--repo", at or self.at, "--cache-dir", f"{HOME}/.cache/crumpet-backup", "--json"]
         surroundings = {**os.environ, "LC_ALL": "C.UTF-8", "RESTIC_PROGRESS_FPS": "2", "GOMAXPROCS": "2"}
         for name in [n for n in surroundings if n.startswith("RESTIC_PASS") or n.startswith("RESTIC_REPO")]:
             del surroundings[name]
@@ -293,14 +314,21 @@ class Store:
             # Trying a key takes a second on purpose, so it should be the right one first.
             if self.hint:
                 command += ["--key-hint", self.hint]
+        # Last, as nothing after a "--" in it would count as an option.
+        command += what
         child = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                  env=surroundings, pass_fds=fds, start_new_session=True)
         said, troubles, this = [], [], child
+        self.wrong = []  # what it could not read or write, with the reason
 
         def listen():
             for line in this.stderr:
                 troubles.append(line.decode(errors="replace").strip())
                 del troubles[:-200]
+                with contextlib.suppress(ValueError, AttributeError, TypeError):
+                    one = json.loads(line)
+                    if one.get("message_type") == "error" and one.get("item") and len(self.wrong) < 100_000:
+                        self.wrong.append((str(one["item"]), str(one["error"].get("message"))))
         ear = threading.Thread(target=listen, daemon=True)
         ear.start()
         try:
@@ -419,13 +447,7 @@ def label(store, **new):
 
 def labels(folder):
     """From a drive that could be anyone's, so nothing in it is taken as it is."""
-    try:
-        if os.path.getsize(f"{folder}/about.json") > 100_000:
-            return {}
-    except OSError:
-        return {}
-    raw = read(f"{folder}/about.json", {})
-    devices = raw.get("devices") if isinstance(raw, dict) else None
+    devices = from_a_stick(f"{folder}/about.json").get("devices")
     good = {}
     for key, one in (devices if isinstance(devices, dict) else {}).items():
         if isinstance(one, dict) and isinstance(one.get("name"), str) and isinstance(one.get("last"), (int, float)) and len(key) <= 32:
@@ -437,9 +459,9 @@ def peek(drive):
     with opened(drive) as path:
         store = Store(path)
         room = shutil.disk_usage(path)
-        about = read(f"{store.folder}/about.json", {})
+        about = from_a_stick(f"{store.folder}/about.json")
         return {"has": store.exists(), "known": drive in state()["drives"] and store.exists(), "free": room.free, "size": room.total,
-                "open": isinstance(about, dict) and about.get("open") is True, "devices": sorted(labels(store.folder).values(), key=lambda d: -d["last"])}
+                "open": about.get("open") is True, "devices": sorted(labels(store.folder).values(), key=lambda d: -d["last"])}
 
 
 def set_up(drive, is_open=False):
@@ -479,8 +501,8 @@ def unlock(drive, typed):
         store = Store(path)
         if not store.exists():
             raise No("gone")
-        about = read(f"{store.folder}/about.json", {})
-        store.is_open = isinstance(about, dict) and about.get("open") is True
+        about = from_a_stick(f"{store.folder}/about.json")
+        store.is_open = about.get("open") is True
         if not store.is_open:
             store.key = clean_code(typed)
         store.unlock()
@@ -505,7 +527,7 @@ def another_code(drive):
         code = new_code()
         store.add_key(code, "code")
         for key in old:
-            store.run("key", "remove", key)
+            store.run("key", "remove", "--", key)
         return {"code": code}
 
 
@@ -542,22 +564,27 @@ def flatpaks():
 
 
 def snapshot_away():
-    """A snapshot can only be deleted by an administrator, but emptied by whom it belongs to."""
+    """A snapshot can only be deleted by an administrator, but emptied by whom it belongs to. Not of
+    folders in it that belong to someone else, as after "sudo": what is left then takes little room."""
     if there(MOMENT):
         subprocess.run(["btrfs", "property", "set", MOMENT, "ro", "false"], capture_output=True)
-        remove(MOMENT)
+        try:
+            remove(MOMENT)
+        except OSError as error:
+            print(f"The snapshot cannot be emptied: {error}", file=sys.stderr)
 
 
 def moment():
     """All files at one moment, while apps go on writing: a copy of a database that is half written
     can be worth nothing. Where that cannot be had, the files themselves."""
     snapshot_away()
+    if there(MOMENT):
+        return HOME
     done = subprocess.run(["btrfs", "subvolume", "snapshot", "-r", HOME, MOMENT], capture_output=True, text=True)
     if done.returncode == 0:
         return MOMENT
     print("No snapshot, the files are read as they are:", done.stderr.strip(), file=sys.stderr)
-    with contextlib.suppress(OSError):
-        snapshot_away()
+    snapshot_away()
     return HOME
 
 
@@ -569,8 +596,9 @@ def belongings():
 def left_out(root):
     listed = belongings()
     literal = re.sub(r"([\\*?\[])", r"\\\1", root)
-    # Not all of our own folder: "about" is in it, and restic would leave that out as well.
-    ours = [f"{OURS}/{n}" for n in ("before", "incoming", "lock", "moment", "*.json")]
+    # "about" in a snapshot is that of the last time, which can have passwords that this drive is not
+    # to get. Without one it is the very folder that is asked for, and restic would leave that out.
+    ours = [OURS] if root == MOMENT else [f"{OURS}/{n}" for n in ("before", "incoming", "lock", "moment", "*.json")]
     return [f"{literal}/{p}" for p in listed["leave_out"] + listed["of_this_device"] + ours]
 
 
@@ -605,11 +633,14 @@ def back_up(if_due=False):
                 result = write_backup(path, drive, this_device())
             change_drive(drive, last=began, trouble=None, unread=result["unread"], bytes=result["bytes"])
             return result
-        except No as no:
-            change_drive(drive, trouble={**no.answer, "at": began})
+        except (No, OSError) as error:
+            change_drive(drive, trouble={**(error.answer if isinstance(error, No) else {"error": "failed", "why": str(error)}), "at": began})
             raise
         finally:
             snapshot_away()
+            # It has the passwords of the networks.
+            with contextlib.suppress(OSError):
+                remove(ABOUT)
 
 
 def write_backup(path, drive, device):
@@ -634,19 +665,24 @@ def write_backup(path, drive, device):
     def once():
         os.lseek(out, 0, os.SEEK_SET)
         # 3: some files could not be read. The others are in the backup.
-        return store.run("backup", "--host", device_name(), "--tag", tag, "--exclude-file", f"/proc/self/fd/{out}", root, ABOUT,
+        return store.run("backup", "--host", device_name(), "--tag", tag, "--exclude-file", f"/proc/self/fd/{out}", "--", root, ABOUT,
                          lines=hear, fine=(0, 3), fds=(out,))[0]
     try:
         try:
-            code = once()
+            once()
         except No as no:
             if no.answer["error"] != "full":
                 raise
+            # restic also writes on the device, which can be full as well. What the attempt left on the
+            # drive is not cleared up yet, so a full one has nearly nothing.
+            if shutil.disk_usage(path).free > 200_000_000:
+                raise No("no_room") from None
             # What the attempt left behind goes, and older backups of this device make room, but the
             # newest three stay.
             tell("room")
             thin_out(store, tag, ["--keep-last", "3"])
-            code = once()
+            once()
+        unread = [os.path.relpath(p, root) for p in dict.fromkeys(item for item, _ in store.wrong)]
     finally:
         os.close(out)
     if not summary.get("snapshot_id"):
@@ -663,7 +699,7 @@ def write_backup(path, drive, device):
         raise No("damaged", why=no.answer.get("why")) if no.answer["error"] == "failed" else no from None
     label(store, **{device: {"name": device_name(), "last": time.time()}})
     return {"ok": True, "backup": summary["snapshot_id"], "bytes": summary.get("total_bytes_processed", 0),
-            "added": summary.get("data_added_packed", 0), "unread": 1 if code == 3 else 0}
+            "added": summary.get("data_added_packed", 0), "unread": unread[:5]}
 
 
 def moment_of(text):
@@ -683,7 +719,8 @@ def remind(known):
     if not known["automatic"] or not drive:
         return
     now, last = time.time(), drive.get("last") or drive.get("since") or 0
-    if now - last < 14 * DAY or now - known.get("reminded", 0) < 14 * DAY:
+    # A time that lies ahead comes from a clock that was wrong, and says nothing.
+    if any(-DAY < now - when < 14 * DAY for when in (last, known.get("reminded", 0))):
         return
     change(reminded=now)
     title, text = words("Your things have not been backed up for a while"), words("Plug in the drive “%1”, and it goes on by itself.").replace("%1", drive.get("name", ""))
@@ -704,6 +741,9 @@ def backups(drive):
 def roots(snapshot):
     """The home folder and the folder "about" in this backup, or None if something else made it."""
     paths = snapshot.get("paths") or []
+    # Also from a drive that could be anyone's. They become arguments, and must be nothing but paths.
+    if not isinstance(paths, list) or not all(isinstance(p, str) and p.startswith("/") and os.path.normpath(p) == p for p in paths):
+        return None
     about = [p for p in paths if p.endswith("/crumpet-backup/about")]
     files = [p for p in paths if not p.endswith("/crumpet-backup/about")]
     return (files[0], about[0]) if len(about) == len(files) == 1 else None
@@ -720,7 +760,7 @@ def find(store, backup):
 
 def contents(store, backup, root, *more):
     nodes = []
-    store.run("--no-lock", "ls", *more, backup, root, lines=lambda l: nodes.append(l) if l.get("message_type") == "node" else None)
+    store.run("--no-lock", "ls", *more, "--", backup, root, lines=lambda l: nodes.append(l) if l.get("message_type") == "node" else None)
     return nodes
 
 
@@ -771,13 +811,40 @@ def fetch(drive, backup, only=()):
                 if line.get("message_type") == "status":
                     tell("fetch", line.get("percent_done"), files=line.get("files_restored"), of=line.get("total_files"))
             including = [part for name in chosen or [] for part in ("--include", "/" + re.sub(r"([\\*?\[])", r"\\\1", name))]
-            store.run("restore", f"{backup}:{root}", "--target", f"{INCOMING}/files", *including, lines=hear)
+            damaged = bring(store, f"{backup}:{root}", f"{INCOMING}/files", including, hear)
             if chosen is None or "." in only:
-                store.run("restore", f"{backup}:{about}", "--target", INCOMING, lines=lambda _: None)
+                bring(store, f"{backup}:{about}", INCOMING, [], lambda _: None)
         subprocess.run(["sync", "-f", HERE])
-        job = {"phase": "put", "backup": backup, "name": snapshot.get("hostname"), "time": moment_of(snapshot["time"])}
+        job = {"phase": "put", "backup": backup, "name": snapshot.get("hostname"), "time": moment_of(snapshot["time"]), "damaged": damaged}
         write(f"{HERE}/job.json", job)
         return put(INCOMING, job)
+
+
+def bring(store, what, to, including, hear):
+    """Everything that can still be read. A drive with one bad spot is no reason to give back nothing:
+    this can be the only copy. Answers how many files could not be read, and those are not in TO."""
+    ended = []
+
+    def listen(line):
+        hear(line)
+        if line.get("message_type") == "summary":
+            ended.append(line)
+    code = store.run("restore", what, "--target", to, *including, lines=listen, fine=(0, 1))[0]
+    if code == 0:
+        return 0
+    if any("no space left" in why.lower() for _, why in store.wrong):
+        raise No("no_room")
+    if not store.exists():
+        raise No("gone")
+    if not ended or not store.wrong:
+        raise No("failed", why="restic could not finish")
+    bad = {os.path.normpath(f"/{item}") for item, _ in store.wrong}
+    for path in bad:
+        # They have their full size, and holes where nothing could be read.
+        # Never outside of TO, whatever a stranger's backup calls them.
+        if os.path.realpath(os.path.dirname(to + path)) == os.path.normpath(os.path.realpath(to) + os.path.dirname(path)) and not real_folder(to + path):
+            remove(to + path)
+    return len(bad)
 
 
 def used(folder):
@@ -864,12 +931,19 @@ def place(source, target, day):
             # The folder is a link to another disk, or its file system knows no such links.
             if error.errno not in (errno.EXDEV, errno.EPERM, errno.EOPNOTSUPP):
                 raise
-            part = f"{folder}/{secrets.token_hex(6)}.part"
+            # Always the same name, so that after a power cut the next try takes this one away.
+            part = f"{folder}/.{hashlib.sha256(name.encode(errors='surrogateescape')).hexdigest()[:16]}.crumpet-part"
             try:
+                with contextlib.suppress(FileNotFoundError):
+                    os.unlink(part)
                 shutil.copy2(source, part, follow_symlinks=False)
+                if not os.path.islink(part):
+                    with open(part, "rb") as f:
+                        os.fsync(f.fileno())
                 if there(to):
                     raise
                 os.rename(part, to)
+                flush(folder)
             finally:
                 with contextlib.suppress(FileNotFoundError):
                     os.unlink(part)
@@ -935,6 +1009,7 @@ def put(folder, job):
             last[0] = time.monotonic()
             tell("put", min(1, done / total), files=done, of=total)
     count = merge(files, own, datetime.date.fromtimestamp(job.get("time") or time.time()).isoformat(), progress)
+    count["failed"] += job.get("damaged", 0)
     about = read(f"{folder}/about.json", {})
     about = about if isinstance(about, dict) else {}
     join(about.get("networks"))
@@ -947,7 +1022,10 @@ def put(folder, job):
            apps=[{"id": a["id"], "from": a["from"]} for a in wanted if good_app(a)] or state().get("apps", []))
     with contextlib.suppress(FileNotFoundError):
         os.unlink(f"{HERE}/job.json")
-    if not whole and not count["failed"] and folder == INCOMING:
+    if folder == INCOMING:
+        with contextlib.suppress(FileNotFoundError):  # It has the passwords of the networks.
+            os.unlink(f"{INCOMING}/about.json")
+    if not whole and count["failed"] == job.get("damaged", 0) and folder == INCOMING:
         remove(INCOMING)
     return state()["result"]
 
@@ -967,7 +1045,7 @@ def put_back(folder):
     with alone():
         if there(f"{HERE}/pending.json"):
             raise No("restart_first")
-        if read(f"{HERE}/job.json"):
+        if (read(f"{HERE}/job.json") or {}).get("phase") == "put":
             raise No("unfinished")
         about = read(f"{folder}/about.json", {})
         job = {"phase": "put", "folder": folder, "name": about.get("from") if isinstance(about, dict) else None, "time": time.time()}
@@ -1052,7 +1130,6 @@ def at_sign_in():
         else:
             change(undo={"kept": kept, "whole": done, "at": time.time()}, swapped={"at": time.time(), "failed": failed})
         os.unlink(f"{HERE}/pending.json")
-    snapshot_away()
     return {"ok": True}
 
 
@@ -1072,15 +1149,27 @@ def undo():
 def tidy():
     """What is only kept for a while, or left over from something that was cut off."""
     with contextlib.suppress(No), alone():
-        if there(f"{HERE}/pending.json") or there(f"{HERE}/job.json"):
+        job = f"{HERE}/job.json"
+        if there(f"{HERE}/pending.json") or (read(job) or {}).get("phase") == "put":
             return
         snapshot_away()
-        remove(INCOMING)
+        # What was fetched before it was stopped is used again if it goes on soon. Later it only takes room.
+        if not there(job) or abs(time.time() - os.lstat(job).st_mtime) > DAY:
+            remove(INCOMING)
+            with contextlib.suppress(FileNotFoundError):
+                os.unlink(job)
+        # Counted in days on which the device was on, as its clock can have been wrong at the start.
+        today, known = datetime.date.today().isoformat(), state()
+        seen, now = known.get("before") or {}, {}
         for one in glob.glob(f"{glob.escape(BEFORE)}/*"):
-            made = os.path.basename(one).split("-")[0]
-            if not made.isdigit() or abs(time.time() - int(made)) > KEPT_DAYS * DAY:
+            name = os.path.basename(one)
+            last, days = seen.get(name) or ("", 0)
+            now[name] = [today, days + (last != today)]
+            if now[name][1] > KEPT_DAYS:
                 remove(one)
-        known = state()
+                del now[name]
+        if now != seen:
+            change(before=now)
         if known.get("undo") and not there(known["undo"]["kept"]):
             change(undo=None)
 
