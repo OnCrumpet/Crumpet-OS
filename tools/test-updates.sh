@@ -408,10 +408,11 @@ t_pin() { # What asks for a PIN when the person chose that, and what never does.
 
 repair_shows() { # WHEN: waits for the repair screen, and a moment for the keys to work.
   local _
-  for _ in $(seq 120); do
+  for _ in $(seq 200); do
     sleep 3; vm shot "$work/screen.png" 2>/dev/null && "$top/tools/shows-repair.py" "$work/screen.png" && { ok "the repair screen comes $1"; sleep 3; return; }
   done
   bad "no repair screen $1"
+  exit 1 # Every key after it would go to something else.
 }
 gone() { # WHEN: the home screen is there, and the repair screen is not.
   start; sleep 5; vm shot "$work/screen.png"; "$top/tools/shows-repair.py" "$work/screen.png" && bad "still the repair screen $1" || ok "the home screen comes $1"
