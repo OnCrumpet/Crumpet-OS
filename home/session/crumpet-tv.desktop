@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Crumpet OS for TV
+Comment=The home screen this person chose
+Exec=/usr/bin/crumpet-tv-session
+Type=Application
+DesktopNames=KDE

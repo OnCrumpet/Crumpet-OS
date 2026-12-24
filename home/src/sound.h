@@ -1,0 +1,33 @@
+// How loud it is, and where the sound comes out.
+#pragma once
+#include <QObject>
+#include <QPointer>
+#include <QVariantList>
+
+namespace PulseAudioQt { class Sink; }
+
+class Sound : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(bool works READ works NOTIFY changed)
+    Q_PROPERTY(int volume READ volume NOTIFY changed)
+    Q_PROPERTY(bool muted READ muted NOTIFY changed)
+    Q_PROPERTY(QVariantList outputs READ outputs NOTIFY changed)
+public:
+    explicit Sound(QObject *parent = nullptr);
+    bool works() const;
+    int volume() const;
+    bool muted() const;
+    QVariantList outputs() const;
+    Q_INVOKABLE void step(int by);
+    Q_INVOKABLE void mute();
+    Q_INVOKABLE void use(const QString &output);
+Q_SIGNALS:
+    void changed();
+    /// The person changed it, so it should be shown.
+    void turned();
+
+private:
+    void follow();
+    QPointer<PulseAudioQt::Sink> m_sink;
+};

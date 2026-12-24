@@ -1,0 +1,5 @@
+[Unit]
+Description=Crumpet's home screen is running
+BindsTo=graphical-session.target
+After=graphical-session.target
+Wants=graphical-session-pre.target plasma-polkit-agent.service
