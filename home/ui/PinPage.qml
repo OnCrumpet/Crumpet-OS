@@ -29,6 +29,8 @@ Window {
     property int at: 4                 // the key the remote is on: first the 5, in the middle
     readonly property var pad: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "delete", "0", "check"]
     readonly property int least: 4
+    // It names packages, and how many more there are must not be cut off, however large the letters.
+    readonly property bool longer: heading.length > 40
 
     /// { title, text, trouble, does(pin), leaves() }. It stays until done() or the next ask().
     function ask(what) {
@@ -67,6 +69,8 @@ Window {
     Timer { id: alone; interval: 120000; onTriggered: page.leave() }
     // The TV was unplugged, and KWin took this away with it.
     onVisibleChanged: if (!visible && open) leave()
+    // As in QuickMenu.qml.
+    onActiveChanged: if (!active) Qt.callLater(() => { if (open) body.forceActiveFocus() })
 
     Item {
         id: body
@@ -80,8 +84,9 @@ Window {
             event.accepted = true
             alone.restart()
             const column = page.at % 3
+            // Past the last column lies OK, once there is enough to check.
             if (event.key === Qt.Key_Left) { if (column > 0) page.at-- }
-            else if (event.key === Qt.Key_Right) { if (column < 2) page.at++ }
+            else if (event.key === Qt.Key_Right) { if (column < 2) page.at++; else if (page.typed.length >= page.least && !event.isAutoRepeat) page.at = page.pad.indexOf("check") }
             else if (event.key === Qt.Key_Up) { if (page.at > 2) page.at -= 3 }
             else if (event.key === Qt.Key_Down) { if (page.at < 9) page.at += 3 }
             else if (event.isAutoRepeat) return
@@ -101,13 +106,13 @@ Window {
             id: words
             anchors { left: parent.left; leftMargin: Look.side; right: pad.left; rightMargin: Look.side; verticalCenter: parent.verticalCenter }
             spacing: 24 * Look.u
-            Sign { name: "lock"; size: 64 * Look.u; colour: Look.accent }
-            Words { width: parent.width; text: page.heading; wrapMode: Text.Wrap; maximumLineCount: 3; font { pixelSize: 54 * Look.u; weight: Font.Bold } }
-            Words { width: parent.width; text: page.text; color: Look.dim; wrapMode: Text.Wrap; maximumLineCount: 5; font.pixelSize: 28 * Look.u }
+            Sign { anchors.left: parent.left; visible: !page.longer; name: "lock"; size: 64 * Look.u; colour: Look.accent }
+            Words { width: parent.width; text: page.heading; wrapMode: Text.Wrap; maximumLineCount: 7; font { pixelSize: (page.longer ? 36 : 54) * Look.u; weight: Font.Bold } }
+            Words { width: parent.width; text: page.text; color: Look.dim; wrapMode: Text.Wrap; maximumLineCount: page.longer ? 3 : 5; font.pixelSize: 28 * Look.u }
             Item {
                 width: parent.width; height: 40 * Look.u
                 Row {
-                    anchors.verticalCenter: parent.verticalCenter
+                    anchors { left: parent.left; verticalCenter: parent.verticalCenter }
                     spacing: 18 * Look.u
                     Repeater {
                         model: Math.max(page.least, Math.min(20, page.typed.length))
@@ -131,6 +136,8 @@ Window {
         }
         Grid {
             id: pad
+            // Numbers lie the same way round everywhere, and so do the arrows between them.
+            layoutDirection: page.LayoutMirroring.enabled ? Qt.RightToLeft : Qt.LeftToRight
             columns: 3
             spacing: 20 * Look.u
             anchors { right: parent.right; rightMargin: Look.side; verticalCenter: parent.verticalCenter }

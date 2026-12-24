@@ -42,6 +42,8 @@ Q_SIGNALS:
     void cameHome();
     /// It is of an app that a child may not open.
     void refused(const QString &name);
+    /// The person closed it, and it is still there a moment later.
+    void closing(const QString &name);
     /// Somebody else had it open, and it has not closed: it may be asking whether to save.
     void stillOpen(const QString &name);
 
@@ -54,6 +56,7 @@ private:
         bool refused = false;
         QString whose; // who used it last. Empty is nobody who has the device now
         bool used = false; // it was in front, so whose it is does not have to be guessed
+        QString from{}; // The window of another app that led to it, as Photos leads to Phone as remote.
     };
     void added(KWayland::Client::PlasmaWindow *window);
     void removed(const QString &id);
@@ -76,6 +79,7 @@ private:
     QVariantList m_open;
     QString m_front;
     QString m_who;
+    QString m_going; // Chosen here by the person, so what was in front did not lead there.
     QStringList m_may;
     QStringList m_begun; // what they started since they have it
     qint64 m_since = 0; // when that was, in the kernel's ticks

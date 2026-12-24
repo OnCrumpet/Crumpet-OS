@@ -51,15 +51,17 @@ in `/var/lib/crumpet-os/settings/automatic`, so updates keep it and erasing ever
 ## What people are told
 
 `news` in `status` is `null`, or the one thing worth telling the person: `kind`, `version`, and a
-`title` and `text` in plain English.
+`title` and `text` in plain English. Crumpet's home screens say the same in the language of the device
+(`home/src/news.cpp`), so change both: `home/tests/news.cpp` fails if they differ.
 
 | `kind` | When |
 |---|---|
+| `pin_off` | Someone switched the PIN off on the repair screen. It comes before the rest |
 | `failed` | A version did not work, and the device went back by itself |
 | `went_back` | A person went back, and the restart is done |
 | `held_back` | A tested version does not go together with what was added, so there are no fixes |
 
-Crumpet's TV home screen shows it above the apps. Plasma shows a notification, except
+Crumpet's TV home screen shows it above the apps, and the phone's under the date. Plasma shows a notification, except
 on the TV: Bigscreen takes notifications and shows none, so there it is a window with a button, and only
 after a start, as it would cover what somebody watches. After
 `crumpet-os-update seen ID` it is not said again to that person, on any screen. Whoever shows it can use
@@ -162,6 +164,7 @@ goes back by itself.
 - **Our own files stay ours.** An update of the systemd package would replace
   `import-pubring.pgp`, and the device would then take updates from others and not from us.
   Files like that are in `NoUpgrade` in `own-version`.
+  What the TV leaves out of Arch's packages, `tv-tiles` takes out again after every change.
 
 ### When the changes do not fit
 
@@ -212,6 +215,8 @@ callers who talk somebody through a change, not against someone who has the devi
 - **polkit asks, not the program.** It wants the PIN of `crumpet-owner`, a user nobody signs in as,
   through the password window of the session. Without such a window the change is refused. A program
   can't pass on an answer, but one that knows the PIN can type it, so nobody should tell it to one.
+- **The question names what would change**, on our own home screens. Something else that asks at the same
+  time is refused, and so is what cannot be shown. The person is told.
 - **Only root can read what is kept**, in `/var/lib/crumpet-os/protection`: the choice, the PIN
   scrambled with scrypt, and how often it was wrong. Erasing takes all of it away.
 - **After five wrong ones everybody waits**, 30 seconds and then twice as long each time, up to an hour.

@@ -48,8 +48,9 @@ the device has to be erased.
 - An app that goes on without a window, or that asks whether to save, is not ended when a child
   gets the device. Its windows stay out of the child's reach, also the one that asks.
 - Whoever can take the disk out, or start another system from USB, gets past it.
-- Going back to an older version of the system, from the menu when it starts, can lead to one that
-  knows nothing of children. That needs a keyboard.
+- Going back to an older version of the system can lead to one that knows nothing of children. In
+  Settings that takes the PIN, and the question says so. The menu when the system starts takes a
+  keyboard.
 - Whoever watches a grown-up enter the PIN with the arrows can read it.
 - A clock that is set wrong moves "not before" and "not after". When it is put right,
   what was used meanwhile counts, and nothing else changes. If the device restarts in

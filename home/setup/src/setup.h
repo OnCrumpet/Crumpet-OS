@@ -56,6 +56,8 @@ public:
     /// is marked `likely`.
     Q_INVOKABLE QVariantList zones() const;
     Q_INVOKABLE void setZone(const QString &zone);
+    /// { letters, signs } Chinese signs for what was typed by its sound, and how much of it they stand for.
+    Q_INVOKABLE QVariantMap signsFor(const QString &sound) const;
     /// { id, name } The one that fits first, then with `all` all others.
     Q_INVOKABLE QVariantList keyboards(bool all) const;
     Q_INVOKABLE void setKeyboard(const QString &layouts);

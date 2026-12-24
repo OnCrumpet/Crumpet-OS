@@ -103,6 +103,18 @@ bool mayShow(const QString &entry, const QString &unit, const QStringList &allow
     return allowed.contains(entry) || allowed.contains(unit);
 }
 
+QString cameFrom(const Shown &now, const Shown &before, bool fromHome, bool chosen)
+{
+    if (fromHome || chosen)
+        return {};
+    if (before.id.isEmpty()) // It closed, and led back here itself.
+        return now.from;
+    if (now.app != before.app || (now.app.isEmpty() && now.pid != before.pid))
+        return before.id;
+    // One app may change its window: a picture while it starts, a film.
+    return now.from.isEmpty() ? before.from : now.from;
+}
+
 int warnAt(int left, int &warned)
 {
     if (left < 0)
@@ -255,6 +267,22 @@ QString withoutYear(QString format)
 int volumeStep(int percent, int by)
 {
     return qBound(0, percent + by, 100);
+}
+
+QString soundFrom(const QString &output, const QString &plug, const QString &form)
+{
+    using namespace Qt::StringLiterals;
+    if (!output.startsWith("alsa_output."_L1) || output.startsWith("alsa_output.usb-"_L1))
+        return {};
+    const QString all = (output + u' ' + plug + u' ' + form).toLower();
+    const auto says = [&](QLatin1StringView word) { return all.contains(word); };
+    if (says("hdmi"_L1) || says("displayport"_L1))
+        return u"tv"_s;
+    if (says("iec958"_L1) || says("spdif"_L1))
+        return u"digital"_s;
+    if (says("headphone"_L1) || says("headset"_L1))
+        return u"headphones"_s;
+    return u"speakers"_s;
 }
 
 }
