@@ -39,14 +39,23 @@ Item {
             keyClick(Qt.Key_Right)
             compare(device.size, 1.1)
         }
-        // On any other line the arrow towards the sections goes back to them.
-        function test_leftLeavesTheOtherLines() {
-            page.show("sound")
-            keyClick(Qt.Key_Down)
-            keyClick(Qt.Key_Left)
+        // On any other line the arrow towards the sections goes back to them, and the other one stays.
+        function test_oneArrowLeavesTheOtherLines() {
+            for (const mirrored of [false, true]) {
+                place.rightToLeft = mirrored
+                const towards = mirrored ? Qt.Key_Right : Qt.Key_Left, away = mirrored ? Qt.Key_Left : Qt.Key_Right
+                page.show("sound")
+                keyClick(Qt.Key_Down)
+                keyClick(away)
+                // Up is still the volume's line.
+                keyClick(Qt.Key_Up)
+                compare(page.section, "sound")
+                keyClick(Qt.Key_Down)
+                keyClick(towards)
+                keyClick(Qt.Key_Up)
+                verify(page.section !== "sound")
+            }
             compare(sound.volume, 40)
-            keyClick(Qt.Key_Up)
-            verify(page.section !== "sound")
         }
         function init() { sound.volume = 40; device.size = 1 }
     }
