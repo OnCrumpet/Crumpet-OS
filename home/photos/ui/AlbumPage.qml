@@ -11,6 +11,10 @@ FocusScope {
     property int at: 0                  // the photo the remote is on
     property int knob: -1               // or the button above the grid, -1 for none
     property string stay: ""            // its path: the list can grow under the remote
+    LayoutMirroring.enabled: device.rightToLeft
+    LayoutMirroring.childrenInherit: true
+    readonly property int forward: device.rightToLeft ? Qt.Key_Left : Qt.Key_Right
+    readonly property int backward: device.rightToLeft ? Qt.Key_Right : Qt.Key_Left
     readonly property real gap: 14 * Look.u
     readonly property real cell: (width - 2 * Look.side - 4 * gap) / 5
     readonly property var knobs: [
@@ -66,12 +70,12 @@ FocusScope {
         if (press.isBack(key)) { if (!event.isAutoRepeat) page.leave() }
         else if (!library.count) return
         else if ([Qt.Key_MediaPlay, Qt.Key_MediaTogglePlayPause].includes(key)) page.opened(page.knob >= 0 ? 0 : page.at, true)
-        else if (page.knob >= 0 && key === Qt.Key_Left) page.knob = Math.max(0, page.knob - 1)
-        else if (page.knob >= 0 && key === Qt.Key_Right) page.knob = Math.min(page.knobs.length - 1, page.knob + 1)
+        else if (page.knob >= 0 && key === page.backward) page.knob = Math.max(0, page.knob - 1)
+        else if (page.knob >= 0 && key === page.forward) page.knob = Math.min(page.knobs.length - 1, page.knob + 1)
         else if (page.knob >= 0 && key === Qt.Key_Down) page.goTo(page.at)
         else if (page.knob >= 0 && key === Qt.Key_Up) return
-        else if (key === Qt.Key_Left) page.goTo(page.at - 1)
-        else if (key === Qt.Key_Right) page.goTo(page.at + 1)
+        else if (key === page.backward) page.goTo(page.at - 1)
+        else if (key === page.forward) page.goTo(page.at + 1)
         else if (key === Qt.Key_Up) page.step(-1)
         else if (key === Qt.Key_Down) page.step(1)
         else if (key === Qt.Key_PageUp) { for (let i = 0; i < 3 && page.knob < 0; i++) page.step(-1) }
@@ -108,14 +112,16 @@ FocusScope {
         NumberAnimation { id: move; target: grid; property: "contentY"; duration: page.held ? Look.quick / 2 : Look.smooth; easing.type: Easing.OutCubic }
 
         Column {
+            anchors.left: parent.left
             y: 62 * Look.u
             width: parent.width - buttons.width - 40 * Look.u
-            Words { width: parent.width; text: library.title; font { pixelSize: 54 * Look.u; weight: Font.Bold; letterSpacing: -1 * Look.u } }
-            Words { text: Number(library.count).toLocaleString(Qt.locale(), "f", 0); color: Look.dim; font.pixelSize: 26 * Look.u }
+            // Arabic letters are taller, and would come too close to the first month.
+            Words { width: parent.width; height: 66 * Look.u; verticalAlignment: Text.AlignVCenter; text: library.title; font { pixelSize: 54 * Look.u; weight: Font.Bold; letterSpacing: -1 * Look.u } }
+            Words { width: parent.width; height: 32 * Look.u; verticalAlignment: Text.AlignVCenter; text: Number(library.count).toLocaleString(Qt.locale(), "f", 0); color: Look.dim; font.pixelSize: 26 * Look.u }
         }
         Row {
             id: buttons
-            x: grid.width - width
+            anchors.right: parent.right
             y: 74 * Look.u
             spacing: 16 * Look.u
             Repeater {
@@ -144,7 +150,7 @@ FocusScope {
                 y: visible ? grid.topOf(number, content.heads) : 0
                 width: grid.width
                 height: head ? grid.headHeight : grid.rowHeight
-                Words { visible: row.head; anchors { bottom: parent.bottom; bottomMargin: 16 * Look.u } text: row.content.head || ""; color: Look.dim; font { pixelSize: 30 * Look.u; weight: Font.DemiBold } }
+                Words { visible: row.head; anchors { left: parent.left; bottom: parent.bottom; bottomMargin: 16 * Look.u } text: row.content.head || ""; color: Look.dim; font { pixelSize: 30 * Look.u; weight: Font.DemiBold } }
                 Repeater {
                     model: 5
                     Item {
@@ -154,7 +160,7 @@ FocusScope {
                         readonly property var photo: page.changes, row.version, visible ? library.at(number) : ({})
                         readonly property bool chosen: page.at === number && page.knob < 0 && page.activeFocus
                         visible: index < (row.content.count || 0)
-                        x: index * (page.cell + page.gap)
+                        x: (device.rightToLeft ? 4 - index : index) * (page.cell + page.gap)
                         width: page.cell
                         height: page.cell * 0.7
                         Accessible.role: Accessible.Graphic

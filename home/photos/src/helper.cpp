@@ -6,6 +6,7 @@
 #include "looks.h"
 #include "pictures.h"
 #include "player.h"
+#include "words.h"
 #include <QGuiApplication>
 #include <QImageReader>
 #include <QQmlApplicationEngine>
@@ -57,10 +58,11 @@ int main(int argc, char **argv)
         if (::read(STDIN_FILENO, some, sizeof some) <= 0)
             QCoreApplication::exit();
     });
-    const QStringList words = app.arguments();
+    const QStringList asked = app.arguments();
+    const Words words(QStringLiteral(SHARE_DIR "/photos/words"));
     Looks looks;
     Pads pads(false);
-    Player player(words[2], words[3], words[4].toInt());
+    Player player(asked[2], asked[3], asked[4].toInt());
     QQmlApplicationEngine engine;
     Pictures::provideTo(&engine, QStringLiteral(SHARE_DIR "/ui"));
     engine.rootContext()->setContextProperty(u"device"_s, &looks);
