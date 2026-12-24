@@ -15,6 +15,8 @@ from() {
   while IFS= read -r path; do
     case $path in
       *.md | docs/* | LICENSE) continue ;; # Not in any image.
+      # Move in, which every edition has, uses these too.
+      remote/src/decide.* | remote/src/picture.* | remote/src/seal.* | remote/src/words.h | remote/page/nacl.js) tv=1 phone=1 desk=1 ;;
       remote/* | mkosi.profiles/tv/* | tools/checks/tv/*) tv=1 ;;
       phone/* | mkosi.profiles/phone/* | tools/checks/phone/*) phone=1 ;;
       mkosi.profiles/desk/* | tools/checks/desk/*) desk=1 ;;
@@ -89,7 +91,7 @@ case ${1:-} in
     expect '["tv"]' mkosi.profiles/tv/mkosi.conf README.md
     expect '["phone"]' phone/ui/Main.qml tools/checks/phone/calls.sh
     expect '["tv","desk"]' mkosi.profiles/desk/mkosi.conf tools/checks/tv/remote.sh
-    for path in mkosi.conf mkosi.profiles/test/mkosi.conf home/ui/Main.qml tools/check.py tools/checks/all/x.sh \
+    for path in mkosi.conf mkosi.profiles/test/mkosi.conf home/ui/Main.qml tools/check.py tools/checks/all/x.sh remote/src/seal.cpp \
       ci/image.sh .github/workflows/images.yml keys/crumpet-os.pgp "a new/folder" mkosi.profiles/tvs/x; do
       expect "$all" mkosi.profiles/tv/mkosi.conf "$path"
     done ;;

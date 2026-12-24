@@ -25,9 +25,10 @@ Place placeOf(const App &app, const QStringList &home, const QStringList &remove
 
 QStringList forChildren(QStringList apps)
 {
-    // Market adds and removes apps, the remote lets other phones in, Files deletes for everyone, and
-    // everything can be done in Konsole.
-    for (const char *app : {"io.github.oncrumpet.market", "io.github.oncrumpet.remote", "io.github.oncrumpet.files", "org.kde.konsole"})
+    // Market adds and removes apps, the remote and Move in let other devices in, Files deletes for
+    // everyone, and everything can be done in Konsole.
+    for (const char *app : {"io.github.oncrumpet.market", "io.github.oncrumpet.remote", "io.github.oncrumpet.movein", "io.github.oncrumpet.files",
+                             "org.kde.konsole"})
         apps.removeAll(QLatin1String(app));
     return apps;
 }

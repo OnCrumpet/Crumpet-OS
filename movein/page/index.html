@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-app="Move in">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<title>Move in</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/movein.css">
+</head>
+<body>
+<noscript>This page needs JavaScript.</noscript>
+
+<main id="door" hidden>
+  <img src="/icon.svg" alt="" width="72" height="72">
+  <h1 id="door-title"></h1>
+  <p id="door-text" role="status"></p>
+  <form id="code-form" hidden>
+    <label for="code">Code on the new device</label>
+    <input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX">
+    <button class="main">Connect</button>
+  </form>
+  <button id="again" hidden>Try again</button>
+</main>
+
+<main id="room" hidden>
+  <header>
+    <h1>What would you like to bring?</h1>
+    <p>It is copied straight to the new device, over your own network. Nothing is changed or deleted here.</p>
+  </header>
+  <section id="state" hidden>
+    <p id="state-text" role="status"></p>
+    <progress id="bar" max="1" value="0" aria-labelledby="state-text"></progress>
+    <p id="state-more"></p>
+    <details id="left" hidden><summary></summary><ul></ul></details>
+  </section>
+  <div id="drop" hidden><strong>Drag folders here, as many as you like</strong><span>Or choose them one by one:</span></div>
+  <ul id="cards"></ul>
+  <section class="notes">
+    <h2>Good to know</h2>
+    <ul id="tips"></ul>
+    <h2>What can't come along</h2>
+    <ul>
+      <li><b>Passwords</b> <span>Sign in again on the new device. If you use a password manager, set it up there. A list of passwords that you saved as a file is left here on purpose.</span></li>
+      <li><b>Apps and programs</b> <span>They are made for this system. Crumpet Market has many of the same, or ones that do the same.</span></li>
+      <li><b>Chats, text messages and calls</b> <span>Their apps keep them to themselves. Some can move them, if you sign in there on another phone.</span></li>
+      <li><b>Settings, and what games and apps have saved</b> <span>Many games keep it online and bring it back when you sign in.</span></li>
+      <li><b>Films, books and music with copy protection</b> <span>Sign in where you bought them.</span></li>
+    </ul>
+  </section>
+</main>
+<script src="/nacl.js"></script>
+<script src="/sort.js"></script>
+<script src="/movein.js"></script>
+</body>
+</html>
