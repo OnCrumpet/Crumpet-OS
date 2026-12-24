@@ -150,7 +150,7 @@ if [ "$edition" = phone ]; then
   }
   close() { systemctl --machine=crumpet@.host --user stop "try-$1"; }
   # The log at the end holds only its last lines, so here is where it crashed.
-  never_crashed() { ! coredumpctl info --no-pager "$1" 2>/dev/null | sed '/^$/q;s/^ *//' | tee /dev/stderr | grep -q .; }
+  never_crashed() { ! coredumpctl info --no-pager "$1" 2>/dev/null | sed -n '1,60{s/^ *//;p}' | tee /dev/stderr | grep -q .; }
   # Someone the phone knows, kept the way Phonebook keeps them.
   person bash -c 'mkdir -p ~/.local/share/kpeoplevcard && printf "%s\r\n" BEGIN:VCARD VERSION:3.0 "N:Okafor;Mina;;;" \
     "FN:Mina Okafor" "TEL;TYPE=CELL:+16135550123" END:VCARD > ~/.local/share/kpeoplevcard/mina.vcf'
@@ -193,6 +193,8 @@ if [ "$edition" = phone ]; then
   echo "CHECK differ locked ringing-locked"
   check "the call can be taken" app CallUtils accept ss "$(modem)" "$(this_call "(ringing-in)")"
   echo "CHECK modem-did answers $someone"
+  # A locked phone that nobody touches turns its screen off, also in a call.
+  person kscreen-doctor --dpms on
   sleep $((4 * slower))
   echo "CHECK shot in-a-call-locked"; sleep 8
   echo "CHECK differ locked in-a-call-locked"

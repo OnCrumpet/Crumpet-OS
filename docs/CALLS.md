@@ -45,7 +45,9 @@ for emergencies.
 
 ## What only a real phone can show
 
-- Sound: whether both sides hear each other, and the change between earpiece, loudspeaker and headset
+- Sound: whether both sides hear each other, and the change between earpiece, loudspeaker and headset.
+  The virtual machine has no microphone, and there the Mute button shows as switched on
+- Whether the screen turns off at the ear. Nothing in these apps asks the phone's sensor for that
 - Calls over 4G and 5G (VoLTE). Many networks have switched off what calls used before, and without it
   a phone may not be able to call at all
 - **Calls to emergency numbers.** Nothing here was tried for them, and there is no button for them on
