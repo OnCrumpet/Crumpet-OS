@@ -9,7 +9,7 @@ the most important of what follows.
 | Updates | GitHub, where the releases are. With [packages of one's own](UPDATES.md) also `archive.archlinux.org`, or the two mirrors in `own-version` | Once a day while the device is on, every hour until GitHub has answered, and when somebody looks for one | `crumpet-os-update automatic off`, or Settings > Updates and system ([more](UPDATES.md)) |
 | Whether there is internet | `ping.archlinux.org`, a server of Arch Linux | Every five minutes ([NetworkManager's own pace](https://networkmanager.dev/docs/api/latest/NetworkManager.conf.html)) | Settings > Privacy on the TV |
 | The time | `*.arch.pool.ntp.org`, [servers that volunteers run](https://www.ntppool.org/) | When the network comes up, soon after that, then up to every 34 minutes ([systemd-timesyncd](https://www.freedesktop.org/software/systemd/man/latest/timesyncd.conf.html)) | `sudo systemctl mask --runtime --now systemd-timesyncd`, until the next restart |
-| The weather, on the TV | The Norwegian Meteorological Institute | Only after a place was chosen, while the app or the weather on the home screen is in front | Remove the place ([more](../home/weather/README.md#what-is-sent-and-to-whom)) |
+| The weather, on the TV and the phone | The Norwegian Meteorological Institute | Only after a place was chosen, while the app or the weather on the home screen is in front. On the phone's home screen only once it was switched on there | Remove the place ([more](../home/weather/README.md#what-is-sent-and-to-whom)) |
 
 Whoever is asked sees the internet address of the device, as with everything on the internet. GitHub also
 counts how often a file of a release was downloaded, and shows that number to everybody.
