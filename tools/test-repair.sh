@@ -13,7 +13,9 @@ stub lib/crumpet-repair-screen <<'S'
 exec 3< "$WORK/presses"
 while read -r line; do
   echo "$line" >> "$WORK/pages"
+  [ "$line" != busy ] || { busy=1; continue; }
   [ "$line" = show ] || continue
+  [ -z "${busy:-}" ] || { busy=; continue; } # There is nothing to press on it.
   read -r answer <&3 || exit 3
   echo "$answer"
 done
@@ -77,7 +79,7 @@ is "when they cannot be moved, it says so" "$(shown "could not be moved") $(kept
 
 device; repair no-home cancel; is "there is room" "$(shown "disk is full")" 0
 echo 50 > "$work/free"; repair no-home room cancel
-is "a full disk is told" "$(shown "disk is full") $(shown "too little room")" "1 1"
+is "a full disk is told, also after it" "$(shown "disk is full") $(shown "too little room")" "2 1"
 is "  what apps can get again goes, and nothing else" "$(cd "$work/home/one" && find . -type f -name x | sort | xargs)" "./.var/app/x/data/x ./Pictures/x"
 rm "$work"/{did,pages}; echo 5000 > "$work/free"; echo 50 > "$work/before"; repair no-home room; is "  and with room again it restarts" "$(did reboot) $(shown "too little room")" "1 0"; rm -f "$work/before"
 device; mkdir "$work/data/theirs"; echo x > "$work/data/theirs/x"; chown -R 1000 "$work/data/theirs"; rm -r "$work/home/one/.cache"; ln -s "$work/data/theirs" "$work/home/one/.cache"
