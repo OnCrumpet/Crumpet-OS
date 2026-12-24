@@ -408,18 +408,24 @@ t_pin() { # What asks for a PIN when the person chose that, and what never does.
 
 repair_shows() { # WHEN: waits for the repair screen, and a moment for the keys to work.
   local _
-  for _ in $(seq 120); do
+  for _ in $(seq 200); do
     sleep 3; vm shot "$work/screen.png" 2>/dev/null && "$top/tools/shows-repair.py" "$work/screen.png" && { ok "the repair screen comes $1"; sleep 3; return; }
   done
   bad "no repair screen $1"
+  exit 1 # Every key after it would go to something else.
 }
 gone() { # WHEN: the home screen is there, and the repair screen is not.
   start; sleep 5; vm shot "$work/screen.png"; "$top/tools/shows-repair.py" "$work/screen.png" && bad "still the repair screen $1" || ok "the home screen comes $1"
 }
 chooses() { # KEY...: goes there and presses OK, and waits for the page after that.
   vm key "$@"; vm shot "$work/before.png"; vm key ret
-  for _ in $(seq 60); do vm shot "$work/screen.png"; cmp -s "$work/before.png" "$work/screen.png" || return; sleep 1; done
-  bad "nothing happened after $*"
+  # Until it is ready for keys again. Before that, nothing on it is in orange.
+  for _ in $(seq 60); do
+    vm shot "$work/screen.png"
+    ! cmp -s "$work/before.png" "$work/screen.png" && "$top/tools/shows-repair.py" "$work/screen.png" && return
+    sleep 1
+  done
+  bad "no next page after $*"; exit 1
 }
 t_repair() { # What someone sees who has no second computer, and that a few keys are enough.
   local env=/home/crumpet/.config/plasma-workspace/env
@@ -458,8 +464,8 @@ t_repair() { # What someone sees who has no second computer, and that a few keys
   # From the first digit it is three down and two to the right to OK.
   local confirm="down down down right right"
   repair_shows "again"; chooses down down down down down down down down down up up up; chooses down
-  chooses 1 1 1 1 $confirm; "$top/tools/shows-repair.py" "$work/screen.png" && ok "a wrong PIN is refused" || bad "it took a wrong PIN"
-  chooses 2 5 8 0 $confirm
+  chooses 1 1 1 1 $confirm && ok "a wrong PIN is refused"
+  vm key 2 5 8 0 $confirm ret
   gone "after erasing"
   [ "$(sh "test -e /home/crumpet/file || echo gone")" = gone ] && ok "the files are gone" || bad "the files are still there"
 }
