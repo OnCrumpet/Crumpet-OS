@@ -3,14 +3,13 @@
 # Erases every file, account, setting and added app on this device, and restarts twice, at once.
 # Whatever offers this has to ask the person first. The system stays at the version it is.
 [ "${1:-}" = --erase-everything ] || { sed -n '2,4s/^# //p' "$0" >&2; exit 2; }
-# It is noted in the firmware, so on a stick for trying it would later erase the device's own disk.
-if grep -qw crumpet.try /proc/cmdline; then
-  echo "This was started from a stick for trying, which erases nothing." >&2
-  exit 3
-fi
 # Its restarts would use up the tries of a new version.
 if crumpet-os-update status | jq -e .trial > /dev/null; then
   echo "This version was just installed and is still being checked. Try again in a few minutes." >&2
   exit 1
+# It is noted in the firmware, so on a stick for trying it would later erase the device's own disk.
+elif grep -qw crumpet.try /proc/cmdline; then
+  echo "This was started from a stick for trying, which erases nothing." >&2
+  exit 3
 fi
 exec systemctl start --no-ask-password crumpet-os-reset.service

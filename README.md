@@ -124,17 +124,14 @@ is undone the same way: see [docs/UPDATES.md](docs/UPDATES.md).
 
 ## Known gaps
 
-- There is no installer to choose anything in: an install stick, or another computer, writes over a
-  whole disk.
+- There is no installer: an image is written over a whole disk from another computer.
 - Nothing looks for updates by itself: Crumpet Market or a person has to ask.
 - A version that was kept and later stops starting does not go back by itself.
 - A kernel that hangs before the first system service starts is not noticed by the watchdog.
   Pulling the plug counts as a try, so doing that twice goes back.
-- `/etc` is read-only, so settings that live there cannot be saved, other than
-  [the most used ones](docs/SETTINGS.md).
-- Only the TV edition has a welcome and a button to erase everything. On the others that is a
-  command.
-- The user has no password and there is no way to set one, so a locked screen cannot be
+- `/etc` is read-only, so settings that live there cannot be saved. Wi-Fi networks are kept
+  elsewhere.
+- The user has no password and there is no first-start setup, so a locked screen cannot be
   opened except in a `test` image.
 - The machine ID comes from the firmware. Some boards share one or have none.
 - Nothing has been tried on a real device yet:
