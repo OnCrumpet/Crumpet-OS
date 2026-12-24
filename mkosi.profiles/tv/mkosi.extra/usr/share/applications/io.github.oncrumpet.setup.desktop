@@ -12,7 +12,6 @@ Name[ko]=기기 설정
 Name[pt]=Configurar o aparelho
 Name[ru]=Настройка устройства
 Name[zh]=设备设置
-Comment=Language, Wi-Fi, time zone, sound, and erasing everything
 Exec=crumpet-setup
 Icon=preferences-system
 Categories=Settings;

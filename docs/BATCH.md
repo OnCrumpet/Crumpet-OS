@@ -45,7 +45,7 @@ for. It stops after writing when what is on the disk is not what was written. Do
 
 ## The list
 
-`boxes.csv`, in the first partition of the stick, which any computer can open: time, result, version,
+`boxes.csv`, in the first partition of the stick, which opens on Linux (Windows may keep that partition hidden): time, result, version,
 serial number, board ID, network addresses, memory, disk, Wi-Fi, Bluetooth, Secure Boot, seconds
 and a note. It holds serial numbers of boxes people will own, so keep it like other customer records, and
 delete it from the stick after the batch.

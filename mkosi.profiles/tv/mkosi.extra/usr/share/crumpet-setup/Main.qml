@@ -23,6 +23,7 @@ Window {
     property string language: "en"
     property string startedIn: ""           // the language of what is running now
     property string wanted: ""              // the one that was chosen, as systemd writes it
+    property bool trying: false             // from a stick that keeps nothing, see tools/try-stick.sh
     property var locales: []                // what the system has, such as fr_CA.UTF-8
     property var zones: []                  // { country, name, comment }
     property var countryNames: ({})
@@ -56,9 +57,10 @@ Window {
     Run { id: shell }
     Component.onCompleted: {
         shell.run("localectl list-locales; echo ---; localectl status | sed -n 's/.*LANG=//p'; echo ---; " +
-                  "timedatectl show -P Timezone; echo ---; cat /usr/share/zoneinfo/iso3166.tab; echo ---; cat /usr/share/zoneinfo/zone.tab", (code, out) => {
-            const [has, lang, now, names, places] = out.split("---\n")
+                  "timedatectl show -P Timezone; echo ---; cat /usr/share/zoneinfo/iso3166.tab; echo ---; cat /usr/share/zoneinfo/zone.tab; echo ---; cat /proc/cmdline", (code, out) => {
+            const [has, lang, now, names, places, startedWith] = out.split("---\n")
             locales = has.split("\n").filter(n => /^[a-z]{2}_[A-Z]{2}\.(UTF-8|utf8)$/.test(n)).map(n => n.replace("utf8", "UTF-8"))
+            trying = startedWith.split(" ").includes("crumpet.try")
             startedIn = wanted = lang.trim()
             if (Words.order.includes(spoken(startedIn))) language = spoken(startedIn)
             zone = now.trim()
@@ -169,7 +171,7 @@ Window {
     }
     // Without a language set, as on a new device, everything is in English.
     function spoken(name) { return /^[a-z]{2}_/.test(name) ? name.slice(0, 2) : "en" }
-    readonly property bool needsRestart: spoken(wanted) !== spoken(startedIn)
+    readonly property bool needsRestart: !trying && spoken(wanted) !== spoken(startedIn)
 
     Networks {
         id: networks
@@ -216,7 +218,7 @@ Window {
             { text: "Wi-Fi", note: networks.joined, act: () => page = "internet" },
             { text: say("zone"), note: zone.split("/").pop().replace(/_/g, " "), act: () => page = "country" },
             { text: say("sound"), act: () => { lookForSound(); page = "sound" } },
-            { text: say("erase"), act: () => { problem = ""; page = "erase" } },
+            ...(trying ? [] : [{ text: say("erase"), act: () => { problem = ""; page = "erase" } }]),
             needsRestart ? { text: say("restart"), act: finish } : { text: say("close"), act: Qt.quit }]
         case "language": return languages.map(l => ({ text: languageNames[l], first: l === language, act: () => {
             language = l
