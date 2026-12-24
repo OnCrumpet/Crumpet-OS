@@ -13,7 +13,7 @@
     "home/ui/ChildrenSettings.qml": ["qsTr(\"Add a child\")", "It does not look at what is shown inside an app", "an app is signed in to the same accounts for everyone here"],
     "home/ui/TopBar.qml": ["what: \"who\", sign: \"people\""],
     "home/ui/Child.qml": ["The parental lock in its own settings"],
-    "home/ui/WhoPage.qml": ["family.ask({ do: \"be\", who: child.id })"]
+    "home/ui/WhoPage.qml": ["family.ask({ do: \"be\", who: child.id }, why => page.trouble(why))"]
    }
   },
   {
@@ -40,7 +40,7 @@
    "then": "Leave this device plugged in for that hour. Anyone can cancel it on the screen, so that nobody does it behind your back.",
    "rests": {
     "repair/repair": ["$early || ! can_forget || item forgot \"Forgot the PIN?\"", "item erase \"Erase everything\"", "CRUMPET_FORGOT_WAIT:-3600", "item yes \"Start the hour\""],
-    "mkosi.extra/usr/lib/crumpet-os/starts": ["[ \"$before\" -lt 3 ] || /usr/lib/crumpet-os/repair start"],
+    "mkosi.extra/usr/lib/crumpet-os/starts": ["if [ \"$before\" -ge 3 ]; then\n      /usr/lib/crumpet-os/repair start"],
     "mkosi.extra/usr/lib/crumpet-os/protect": ["wait = min(FIRST_WAIT * 2 ** min(wrong - FREE_TRIES, 10), 3600)"],
     "home/family/family": ["self.who() != \"grown\" and not self.passed()"],
     "home/ui/ChildrenSettings.qml": ["qsTr(\"Remove this profile\")"]

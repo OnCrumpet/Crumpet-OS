@@ -106,8 +106,19 @@
  "USB stick, %1": "U 盘，%1",
  "Join": "加入",
  "space": "空格",
- "At least %1 characters. The Menu key shows what is typed.": "至少 %1 个字符。按菜单键可显示输入的内容。",
- "The Menu key shows what is typed.": "按菜单键可显示输入的内容。",
  "There is no room left to keep it for a while.": "没有空间可以再保留它一段时间。",
- "The copy is done and stays. There is no room left to keep the original for a while.": "副本已完成并会保留。没有空间可以再保留原件一段时间。"
+ "The copy is done and stays. There is no room left to keep the original for a while.": "副本已完成并会保留。没有空间可以再保留原件一段时间。",
+ "%1 typed": "已输入 %1 个",
+ "At least %1 characters": "至少 %1 个字符",
+ "At least %1 digits": "至少 %1 位数字",
+ "Capital letters": "大写字母",
+ "Hold OK on a letter for others like it.": "在字母上按住 OK 可显示相近的字母。",
+ "Letters": "字母",
+ "More": "更多",
+ "Other letters": "其他字母",
+ "Show what is typed": "显示输入的内容",
+ "Signs": "符号",
+ "Switched off": "关",
+ "Switched on": "开",
+ "Type a name the way it sounds, then choose its signs in the row at the top.": "输入拼音，然后在最上面一行选字。"
 }

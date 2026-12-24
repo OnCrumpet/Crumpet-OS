@@ -106,8 +106,19 @@
  "USB stick, %1": "Clé USB, %1",
  "Join": "Rejoindre",
  "space": "espace",
- "At least %1 characters. The Menu key shows what is typed.": "Au moins %1 caractères. La touche Menu montre ce qui est saisi.",
- "The Menu key shows what is typed.": "La touche Menu montre ce qui est saisi.",
  "There is no room left to keep it for a while.": "Il n’y a plus de place pour le garder un moment.",
- "The copy is done and stays. There is no room left to keep the original for a while.": "La copie est faite et reste. Il n’y a plus de place pour garder l’original un moment."
+ "The copy is done and stays. There is no room left to keep the original for a while.": "La copie est faite et reste. Il n’y a plus de place pour garder l’original un moment.",
+ "%1 typed": "%1 saisis",
+ "At least %1 characters": "Au moins %1 caractères",
+ "At least %1 digits": "Au moins %1 chiffres",
+ "Capital letters": "Majuscules",
+ "Hold OK on a letter for others like it.": "Maintenez OK sur une lettre pour en voir d’autres semblables.",
+ "Letters": "Lettres",
+ "More": "Plus",
+ "Other letters": "Autres lettres",
+ "Show what is typed": "Afficher la saisie",
+ "Signs": "Signes",
+ "Switched off": "Désactivé",
+ "Switched on": "Activé",
+ "Type a name the way it sounds, then choose its signs in the row at the top.": "Écrivez le nom comme il se prononce, puis choisissez ses caractères dans la rangée du haut."
 }

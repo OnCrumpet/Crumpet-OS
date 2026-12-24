@@ -106,8 +106,19 @@
  "USB stick, %1": "USB-накопитель, %1",
  "Join": "Войти",
  "space": "пробел",
- "At least %1 characters. The Menu key shows what is typed.": "Не меньше %1 символов. Кнопка «Меню» показывает введённое.",
- "The Menu key shows what is typed.": "Кнопка «Меню» показывает введённое.",
  "There is no room left to keep it for a while.": "Нет места, чтобы хранить это ещё некоторое время.",
- "The copy is done and stays. There is no room left to keep the original for a while.": "Копия готова и останется. Нет места, чтобы хранить оригинал ещё некоторое время."
+ "The copy is done and stays. There is no room left to keep the original for a while.": "Копия готова и останется. Нет места, чтобы хранить оригинал ещё некоторое время.",
+ "%1 typed": "Введено: %1",
+ "At least %1 characters": "Не меньше %1 символов",
+ "At least %1 digits": "Не меньше %1 цифр",
+ "Capital letters": "Заглавные буквы",
+ "Hold OK on a letter for others like it.": "Удерживайте OK на букве, чтобы увидеть похожие.",
+ "Letters": "Буквы",
+ "More": "Ещё",
+ "Other letters": "Другие буквы",
+ "Show what is typed": "Показать введённое",
+ "Signs": "Знаки",
+ "Switched off": "Выключено",
+ "Switched on": "Включено",
+ "Type a name the way it sounds, then choose its signs in the row at the top.": "Введите имя так, как оно звучит, затем выберите иероглифы в верхнем ряду."
 }

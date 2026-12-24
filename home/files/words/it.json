@@ -106,8 +106,19 @@
  "USB stick, %1": "Chiavetta USB, %1",
  "Join": "Connetti",
  "space": "spazio",
- "At least %1 characters. The Menu key shows what is typed.": "Almeno %1 caratteri. Il tasto Menu mostra ciò che hai scritto.",
- "The Menu key shows what is typed.": "Il tasto Menu mostra ciò che hai scritto.",
  "There is no room left to keep it for a while.": "Non c’è più spazio per conservarlo per un po’.",
- "The copy is done and stays. There is no room left to keep the original for a while.": "La copia è fatta e resta. Non c’è più spazio per conservare l’originale per un po’."
+ "The copy is done and stays. There is no room left to keep the original for a while.": "La copia è fatta e resta. Non c’è più spazio per conservare l’originale per un po’.",
+ "%1 typed": "%1 digitati",
+ "At least %1 characters": "Almeno %1 caratteri",
+ "At least %1 digits": "Almeno %1 cifre",
+ "Capital letters": "Maiuscole",
+ "Hold OK on a letter for others like it.": "Tieni premuto OK su una lettera per vederne altre simili.",
+ "Letters": "Lettere",
+ "More": "Altro",
+ "Other letters": "Altre lettere",
+ "Show what is typed": "Mostra ciò che è scritto",
+ "Signs": "Segni",
+ "Switched off": "Disattivato",
+ "Switched on": "Attivo",
+ "Type a name the way it sounds, then choose its signs in the row at the top.": "Scrivi il nome come si pronuncia, poi scegli i caratteri nella riga in alto."
 }

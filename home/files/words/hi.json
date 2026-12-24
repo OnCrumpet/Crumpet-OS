@@ -106,8 +106,19 @@
  "USB stick, %1": "USB स्टिक, %1",
  "Join": "जुड़ें",
  "space": "स्पेस",
- "At least %1 characters. The Menu key shows what is typed.": "कम से कम %1 अक्षर। मेन्यू बटन लिखा हुआ दिखाता है।",
- "The Menu key shows what is typed.": "मेन्यू बटन लिखा हुआ दिखाता है।",
  "There is no room left to keep it for a while.": "इसे कुछ समय तक रखने के लिए जगह नहीं बची है।",
- "The copy is done and stays. There is no room left to keep the original for a while.": "कॉपी बन चुकी है और बनी रहेगी। मूल को कुछ समय तक रखने के लिए जगह नहीं बची है।"
+ "The copy is done and stays. There is no room left to keep the original for a while.": "कॉपी बन चुकी है और बनी रहेगी। मूल को कुछ समय तक रखने के लिए जगह नहीं बची है।",
+ "%1 typed": "%1 टाइप किए",
+ "At least %1 characters": "कम से कम %1 अक्षर",
+ "At least %1 digits": "कम से कम %1 अंक",
+ "Capital letters": "बड़े अक्षर",
+ "Hold OK on a letter for others like it.": "मिलते-जुलते अक्षरों के लिए किसी अक्षर पर OK दबाए रखें।",
+ "Letters": "अक्षर",
+ "More": "और",
+ "Other letters": "दूसरे अक्षर",
+ "Show what is typed": "लिखा हुआ दिखाएँ",
+ "Signs": "चिह्न",
+ "Switched off": "बंद",
+ "Switched on": "चालू",
+ "Type a name the way it sounds, then choose its signs in the row at the top.": "नाम जैसा बोला जाता है वैसा लिखें, फिर ऊपर की पंक्ति से उसके अक्षर चुनें।"
 }

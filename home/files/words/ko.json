@@ -106,8 +106,19 @@
  "USB stick, %1": "USB 메모리, %1",
  "Join": "연결",
  "space": "스페이스",
- "At least %1 characters. The Menu key shows what is typed.": "%1자 이상. 메뉴 키를 누르면 입력한 내용이 보입니다.",
- "The Menu key shows what is typed.": "메뉴 키를 누르면 입력한 내용이 보입니다.",
  "There is no room left to keep it for a while.": "잠시 보관해 둘 공간이 없습니다.",
- "The copy is done and stays. There is no room left to keep the original for a while.": "복사가 끝났고 복사본은 그대로 남습니다. 원본을 잠시 보관해 둘 공간이 없습니다."
+ "The copy is done and stays. There is no room left to keep the original for a while.": "복사가 끝났고 복사본은 그대로 남습니다. 원본을 잠시 보관해 둘 공간이 없습니다.",
+ "%1 typed": "%1자 입력됨",
+ "At least %1 characters": "%1자 이상",
+ "At least %1 digits": "숫자 %1자리 이상",
+ "Capital letters": "대문자",
+ "Hold OK on a letter for others like it.": "글자에서 OK를 길게 누르면 비슷한 글자가 나옵니다.",
+ "Letters": "글자",
+ "More": "더 보기",
+ "Other letters": "다른 글자",
+ "Show what is typed": "입력한 내용 보기",
+ "Signs": "기호",
+ "Switched off": "꺼짐",
+ "Switched on": "켜짐",
+ "Type a name the way it sounds, then choose its signs in the row at the top.": "이름을 소리 나는 대로 입력한 뒤 맨 윗줄에서 한자를 고르세요."
 }

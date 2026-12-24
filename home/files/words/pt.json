@@ -106,8 +106,19 @@
  "USB stick, %1": "Pen drive, %1",
  "Join": "Conectar",
  "space": "espaço",
- "At least %1 characters. The Menu key shows what is typed.": "Pelo menos %1 caracteres. A tecla Menu mostra o que foi digitado.",
- "The Menu key shows what is typed.": "A tecla Menu mostra o que foi digitado.",
  "There is no room left to keep it for a while.": "Não há mais espaço para guardar por um tempo.",
- "The copy is done and stays. There is no room left to keep the original for a while.": "A cópia está pronta e fica. Não há mais espaço para guardar o original por um tempo."
+ "The copy is done and stays. There is no room left to keep the original for a while.": "A cópia está pronta e fica. Não há mais espaço para guardar o original por um tempo.",
+ "%1 typed": "%1 digitados",
+ "At least %1 characters": "Pelo menos %1 caracteres",
+ "At least %1 digits": "Pelo menos %1 números",
+ "Capital letters": "Maiúsculas",
+ "Hold OK on a letter for others like it.": "Segure OK em uma letra para ver outras parecidas.",
+ "Letters": "Letras",
+ "More": "Mais",
+ "Other letters": "Outras letras",
+ "Show what is typed": "Mostrar o que foi digitado",
+ "Signs": "Sinais",
+ "Switched off": "Desligado",
+ "Switched on": "Ligado",
+ "Type a name the way it sounds, then choose its signs in the row at the top.": "Escreva o nome como soa e escolha os caracteres na linha de cima."
 }

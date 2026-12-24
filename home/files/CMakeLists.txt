@@ -15,7 +15,7 @@ add_executable(crumpet-files src/main.cpp src/folder.cpp src/places.cpp src/open
     ../photos/src/drives.cpp ../photos/src/pictures.cpp ../photos/src/open.cpp ../photos/src/looks.h ../photos/src/single.h
     ../src/pads.cpp ../src/pictures.cpp)
 target_compile_definitions(crumpet-files PRIVATE HELPER="${helper}" SHARE_DIR="${share}")
-target_link_libraries(crumpet-files PRIVATE work Qt6::Quick Qt6::DBus Qt6::Svg KF6::KIOCore KF6::KIOGui KF6::Service)
+target_link_libraries(crumpet-files PRIVATE work decide Qt6::Quick Qt6::DBus Qt6::Svg KF6::KIOCore KF6::KIOGui KF6::Service)
 
 add_executable(files-test tests/files.cpp)
 target_compile_definitions(files-test PRIVATE FILES_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

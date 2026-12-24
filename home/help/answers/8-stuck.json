@@ -15,7 +15,7 @@
    ],
    "rests": {
     "repair/repair": ["Try these from top to bottom.", "item erase \"Erase everything\""],
-    "mkosi.extra/usr/lib/crumpet-os/starts": ["[ \"$before\" -lt 3 ] || /usr/lib/crumpet-os/repair start", "CRUMPET_HOME_WAIT:-230"],
+    "mkosi.extra/usr/lib/crumpet-os/starts": ["if [ \"$before\" -ge 3 ]; then\n      /usr/lib/crumpet-os/repair start", "CRUMPET_HOME_WAIT:-230"],
     "mkosi.conf": ["Bootloader=systemd-boot"],
     "mkosi.extra/usr/lib/systemd/system/crumpet-os-deadline.timer": ["OnBootSec=6min", "Unit=crumpet-os-give-up.service"]
    }
