@@ -50,10 +50,12 @@ private:
     QSettings m_settings;
     QVariantList m_home, m_others, m_tools;
     QVariantMap m_starting;
+    qint64 m_process = 0; // of the app that is starting
     bool m_otherLanguage = false;
     QStringList m_ids, m_row, m_removed;
     QHash<QString, QString> m_classes;
     QTimer m_waited, m_arrives, m_lookAgain, m_added;
     QSet<QString> m_iconless; // those whose icon was not there at first
     int m_looks = 0;
+    int m_waits = 0;
 };

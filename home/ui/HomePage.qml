@@ -50,9 +50,9 @@ FocusScope {
     // The app one came from, for the way back.
     readonly property var last: windows.open.length ? windows.open[0] : null
 
-    // With large words the screen holds less. The row with its names has to fit, and what is over
-    // it makes room.
-    readonly property real rowsAt: Math.min(548, height / Look.u - (item ? item.height / Look.u : 330) - 8)
+    // With large words the screen holds less. The row with its names has to fit, and so has a bit of
+    // the next one, or nobody would know that there is more. What is over it makes room.
+    readonly property real rowsAt: Math.min(548, height / Look.u - (item ? item.height / Look.u : 330) - 8, Math.max(335, height / Look.u - 400))
     readonly property real heroAt: Math.max(130, Math.min(212, rowsAt - 336))
 
     function rowOf(name) {
@@ -85,7 +85,10 @@ FocusScope {
     onActiveFocusChanged: Qt.callLater(mend)
 
     Keys.onPressed: event => {
-        if (moving) {
+        if (apps.starting.id) {
+            if (press.isBack(event.key)) apps.arrived()
+            event.accepted = true
+        } else if (moving) {
             if (event.key === Qt.Key_Left) apps.move(moving, place.rightToLeft ? 1 : -1)
             else if (event.key === Qt.Key_Right) apps.move(moving, place.rightToLeft ? -1 : 1)
             else if (press.isBack(event.key)) moving = ""
@@ -125,6 +128,8 @@ FocusScope {
         }
         // What the keys do here. Said small, and only what is not obvious.
         Row {
+            // The other two are only there when all fit.
+            readonly property bool roomy: [okHint, holdHint, backHint, homeHint].reduce((sum, one) => sum + (one.wanted ? one.width + spacing : 0), 0) <= page.width - 2 * Look.side
             anchors.left: parent.left
             readonly property bool few: page.rowsAt - page.heroAt < 300 // only what matters most
             id: hints
@@ -133,6 +138,7 @@ FocusScope {
             component Hint: Row {
                 property string key
                 property string does
+                property bool wanted: true
                 spacing: 12 * Look.u
                 Rectangle {
                     width: name.width + 28 * Look.u; height: 44 * Look.u; radius: height / 2; color: "#24ffffff"
@@ -143,10 +149,10 @@ FocusScope {
             }
             Hint { visible: page.moving !== ""; key: "◀ ▶"; does: qsTr("move it") }
             Hint { visible: page.moving !== ""; key: qsTr("OK"); does: qsTr("leave it here") }
-            Hint { visible: !hints.few && !page.moving && page.at === "start" && page.app !== null && page.app.web === undefined && !page.app.find && !page.app.setting; key: qsTr("OK"); does: qsTr("see it in Crumpet Market") }
-            Hint { visible: !page.moving; key: qsTr("Hold OK"); does: qsTr("more choices") }
-            Hint { visible: !hints.few && !page.moving && page.last !== null && page.at === "home"; key: qsTr("Back"); does: page.last ? qsTr("return to %1").arg(page.last.name) : "" }
-            Hint { visible: !page.moving; key: qsTr("Hold Home"); does: qsTr("quick menu, in any app") }
+            Hint { id: okHint; visible: wanted && hints.roomy; wanted: !hints.few && !page.moving && page.at === "start" && page.app !== null && page.app.web === undefined && !page.app.find && !page.app.setting; key: qsTr("OK"); does: qsTr("see it in Crumpet Market") }
+            Hint { id: holdHint; visible: wanted; wanted: !page.moving; key: qsTr("Hold OK"); does: qsTr("more choices") }
+            Hint { id: backHint; visible: wanted && hints.roomy; wanted: !page.moving && page.last !== null && page.at === "home"; key: qsTr("Back"); does: page.last ? qsTr("return to %1").arg(page.last.name) : "" }
+            Hint { id: homeHint; visible: wanted; wanted: !page.moving; key: qsTr("Hold Home"); does: qsTr("quick menu, in any app") }
         }
     }
 

@@ -68,11 +68,21 @@ Window {
         id: starting
         readonly property bool shown: !!apps.starting.id
         property var app: ({})
+        property bool slow: false
+        onShownChanged: slow = false
+        Timer { interval: 8000; running: starting.shown; onTriggered: starting.slow = true }
         Connections { target: apps; function onStartingChanged() { if (apps.starting.id) starting.app = apps.starting } }
         anchors.fill: parent
         opacity: shown ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Look.smooth } }
         visible: opacity > 0
+        // Nobody has to wait for it.
+        Words {
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 80 * Look.u }
+            visible: starting.slow
+            text: qsTr("Back") + ":  " + qsTr("Home screen")
+            color: Look.dim
+        }
         Column {
             anchors.centerIn: parent
             spacing: 36 * Look.u

@@ -7,6 +7,7 @@
 #include <KIO/ApplicationLauncherJob>
 #include <KSycoca>
 #include <QCollator>
+#include <QFile>
 #include <QLocale>
 #include <QStandardPaths>
 #include <QUrl>
@@ -35,8 +36,14 @@ Apps::Apps(QObject *parent)
     connect(&m_lookAgain, &QTimer::timeout, this, &Apps::read);
     // An app that never shows a window should not leave the screen waiting for it.
     m_waited.setSingleShot(true);
+    connect(&m_waited, &QTimer::timeout, this, [this] {
+        // The first start on a slow device takes longer. As long as it runs there is hope, for a while.
+        if (++m_waits < 5 && m_process && QFile::exists(u"/proc/%1"_s.arg(m_process)))
+            m_waited.start();
+        else
+            arrived();
+    });
     m_waited.setInterval(25000);
-    connect(&m_waited, &QTimer::timeout, this, [this] { arrived(); });
     m_arrives.setSingleShot(true);
     connect(&m_arrives, &QTimer::timeout, this, [this] { arrived(); });
     read();
@@ -126,8 +133,10 @@ void Apps::run(const KService::Ptr &app, const QList<QUrl> &urls)
     auto *job = new KIO::ApplicationLauncherJob(app);
     job->setUrls(urls);
     connect(job, &KJob::result, this, [this, job, name = app->name()] {
-        if (!job->error())
+        if (!job->error()) {
+            m_process = job->pid();
             return;
+        }
         arrived();
         Q_EMIT couldNotStart(name, job->errorString());
     });
@@ -140,6 +149,7 @@ void Apps::begin(const QString &id, const QList<QUrl> &urls)
     if (!app || !m_starting.isEmpty())
         return;
     m_starting = about(id);
+    m_process = m_waits = 0;
     m_waited.start();
     Q_EMIT startingChanged();
     run(app, urls);
