@@ -20,6 +20,7 @@ Window {
     LayoutMirroring.enabled: place.rightToLeft
     LayoutMirroring.childrenInherit: true
     property bool open: false
+    signal used                        // somebody pressed a button of it
     property bool pinFirst: false      // the page for the PIN has the keys as long as it is there
     readonly property bool hasKeys: open && !pinFirst
     onPinFirstChanged: if (open && !pinFirst) card.start()
@@ -41,6 +42,7 @@ Window {
         focus: true
         shows: ringing.open
         waits: ringing.pinFirst
+        onOver: ringing.used()
         silent: !sound.works || sound.muted || sound.volume === 0 ? qsTr("The sound is off") : ""
     }
 }

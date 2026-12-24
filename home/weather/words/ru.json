@@ -90,5 +90,6 @@
  "Cloudy": "Облачно",
  "km/h": "км/ч",
  "mph": "миль/ч",
- "m/s": "м/с"
+ "m/s": "м/с",
+ "The storage is full, so this is lost when the device is switched off.": "Хранилище заполнено, поэтому после выключения устройства это будет потеряно."
 }

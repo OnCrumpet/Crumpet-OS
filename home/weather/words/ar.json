@@ -90,5 +90,6 @@
  "Cloudy": "غائم",
  "km/h": "كم/س",
  "mph": "ميل/س",
- "m/s": "م/ث"
+ "m/s": "م/ث",
+ "The storage is full, so this is lost when the device is switched off.": "مساحة التخزين ممتلئة، لذلك سيضيع هذا عند إيقاف تشغيل الجهاز."
 }

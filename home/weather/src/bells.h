@@ -39,6 +39,19 @@ QDateTime nextOf(const Alarm &alarm, const QDateTime &after);
 /// In milliseconds, below 0 when it is over.
 qint64 leftOf(const Timer &timer, const Moment &now);
 
+/// What there is to do at a moment, once what is over was taken out of the lists.
+struct Due {
+    QList<Timer> timers; ///< ring now
+    QList<Alarm> alarms;
+    QList<Timer> missedTimers;
+    QList<Alarm> missedAlarms;
+    qint64 wait = 20000; ///< milliseconds until to look again
+    bool news = false;   ///< something changed
+};
+/// `clockSet`: the clock on the wall was set since the last look. An alarm that it jumped over by
+/// far was not slept through: it is due when its hour comes by the right clock.
+Due due(QList<Alarm> &alarms, QList<Timer> &timers, const Moment &now, bool clockSet);
+
 /// How late something may still ring. After that nobody waits for it, and it is only told.
 constexpr int late = 15 * 60;
 

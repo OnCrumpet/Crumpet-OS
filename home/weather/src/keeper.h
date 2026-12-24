@@ -9,6 +9,7 @@
 #include <QJsonArray>
 #include <QObject>
 #include <QTimer>
+#include <optional>
 
 class Keeper : public QObject
 {
@@ -19,7 +20,8 @@ public:
     bool serve();
 
 public Q_SLOTS:
-    /// Everything there is, as JSON: { alarms, timers, ringing, missed }.
+    /// Everything there is, as JSON: { alarms, timers, ringing, missed, unsaved }.
+    /// "unsaved" if the disk is full: they ring only as long as the device stays on.
     Q_SCRIPTABLE QString State() const;
     /// Starts a timer.
     Q_SCRIPTABLE void Time(int seconds);
@@ -42,6 +44,7 @@ Q_SIGNALS:
 
 private:
     struct Rings { QString kind; int id, seconds, minutes; QDateTime at; };
+    static QJsonObject missedOf(const Rings &one);
     void read();
     void save();
     void look();
@@ -56,9 +59,12 @@ private:
     QList<Rings> m_ringing;
     QJsonArray m_missed;
     int m_last = 0;
+    bool m_unsaved = false;
+    std::optional<qint64> m_apart; ///< between the clock on the wall and the one nobody can set
     QTimer m_next, m_open, m_enough;
     Chime m_chime;
     Choices m_choices;
     Source m_source;
+    Spot m_asked; ///< the place last asked for
     QString m_glance;
 };

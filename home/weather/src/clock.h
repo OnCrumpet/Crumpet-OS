@@ -18,6 +18,8 @@ class Clock : public QObject
     Q_PROPERTY(QVariantList ringing MEMBER m_ringing NOTIFY changed)
     /// What did not ring as the device was off: the same, and `rang` if it did and nobody came.
     Q_PROPERTY(QVariantList missed MEMBER m_missed NOTIFY changed)
+    /// The disk is full: they ring only as long as the device stays on.
+    Q_PROPERTY(bool unsaved MEMBER m_unsaved NOTIFY changed)
     /// { sign, warm, says, place } for the home screen, or empty.
     Q_PROPERTY(QVariantMap glance MEMBER m_glance NOTIFY glanceChanged)
 public:
@@ -52,5 +54,6 @@ private:
     static QDBusMessage call(const QString &method);
     const bool m_starts;
     QVariantList m_alarms, m_timers, m_ringing, m_missed;
+    bool m_unsaved = false;
     QVariantMap m_glance;
 };

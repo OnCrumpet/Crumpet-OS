@@ -90,5 +90,6 @@
  "Cloudy": "多云",
  "km/h": "公里/时",
  "mph": "英里/时",
- "m/s": "米/秒"
+ "m/s": "米/秒",
+ "The storage is full, so this is lost when the device is switched off.": "存储空间已满，设备关机后此内容会丢失。"
 }

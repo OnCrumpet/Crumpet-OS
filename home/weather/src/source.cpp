@@ -5,9 +5,11 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
 #include <QNetworkReply>
 #include <QSaveFile>
 #include <QStandardPaths>
+#include <QTimeZone>
 #include <QUrlQuery>
 
 using namespace Qt::StringLiterals;
@@ -31,6 +33,8 @@ QString Source::pathOf(const QString &name) const
 
 Source::File Source::read(const QString &name) const
 {
+    if (const auto held = m_held.constFind(name); held != m_held.constEnd())
+        return *held;
     QFile file(pathOf(name));
     if (!file.open(QIODevice::ReadOnly))
         return {};
@@ -40,16 +44,25 @@ Source::File Source::read(const QString &name) const
     return {when("fetched"_L1), when("expires"_L1), QFileInfo(file).lastModified(), head["modified"_L1].toString().toLatin1(), file.readAll()};
 }
 
-void Source::write(const QString &name, const File &file) const
+void Source::keep(const QString &name, File file)
+{
+    m_held.remove(name);
+    if (!write(name, file)) {
+        file.written = file.fetched;
+        m_held.insert(name, file);
+    }
+}
+
+bool Source::write(const QString &name, const File &file) const
 {
     QDir().mkpath(m_folder);
     QSaveFile out(pathOf(name));
     if (!out.open(QIODevice::WriteOnly))
-        return;
+        return false;
     out.write(QJsonDocument(QJsonObject{{u"fetched"_s, file.fetched.toString(Qt::ISODate)}, {u"expires"_s, file.expires.toString(Qt::ISODate)},
                                         {u"modified"_s, QString::fromLatin1(file.modified)}}).toJson(QJsonDocument::Compact) + '\n');
     out.write(file.body);
-    out.commit(); // If the disk is full, the old one stays.
+    return out.commit(); // If the disk is full, the old one stays.
 }
 
 Source::Kept Source::kept(double lat, double lon)
@@ -104,10 +117,12 @@ void Source::look(double lat, double lon)
                 file.modified = old.modified;
         }
         if (same || (reply->error() == QNetworkReply::NoError && !forecast::read(file.body).isEmpty())) {
-            const QDateTime until = QDateTime::fromString(QString::fromLatin1(reply->rawHeader("Expires")), Qt::RFC2822Date);
+            // Qt's own reader of such dates does not know "GMT", which is what HTTP writes.
+            QDateTime until = QLocale::c().toDateTime(QString::fromLatin1(reply->rawHeader("Expires")), u"ddd, dd MMM yyyy HH:mm:ss 'GMT'"_s);
+            until.setTimeZone(QTimeZone::UTC);
             // Never sooner than ten minutes, whatever it says, and never later than six hours.
-            file.expires = qBound(now.addSecs(600), until.isValid() ? until.toUTC() : now.addSecs(1800), now.addSecs(6 * 3600));
-            write(name, file);
+            file.expires = qBound(now.addSecs(600), until.isValid() ? until : now.addSecs(1800), now.addSecs(6 * 3600));
+            keep(name, file);
             m_failures.remove(name);
         } else {
             // Too many requests, or not wanted: an hour of quiet. Else a little longer each time.
@@ -126,5 +141,6 @@ void Source::forget(double lat, double lon)
     m_asking.remove(name);
     m_failures.remove(name);
     m_read.remove(name);
+    m_held.remove(name);
     QFile::remove(pathOf(name));
 }

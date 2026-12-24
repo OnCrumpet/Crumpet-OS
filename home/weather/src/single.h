@@ -12,7 +12,7 @@ class Single : public QObject
     Q_CLASSINFO("D-Bus Interface", "org.freedesktop.Application")
 public:
     /// True if one runs already and comes to the front.
-    bool handOver()
+    bool handOver(bool ringing)
     {
         auto bus = QDBusConnection::sessionBus();
         bus.registerObject(path, this, QDBusConnection::ExportScriptableSlots);
@@ -20,16 +20,20 @@ public:
             return false;
         auto call = QDBusMessage::createMethodCall(name, path, QStringLiteral("org.freedesktop.Application"), QStringLiteral("Activate"));
         // With this the window manager knows that a person wants it in front.
-        call << QVariantMap{{QStringLiteral("activation-token"), qEnvironmentVariable("XDG_ACTIVATION_TOKEN")}};
+        call << QVariantMap{{QStringLiteral("activation-token"), qEnvironmentVariable("XDG_ACTIVATION_TOKEN")}, {QStringLiteral("ringing"), ringing}};
         return bus.call(call, QDBus::Block, 5000).type() == QDBusMessage::ReplyMessage;
     }
 Q_SIGNALS:
     void asked();
+    /// Something rings, and nobody else shows it.
+    void rings();
 public Q_SLOTS:
     Q_SCRIPTABLE void Activate(const QVariantMap &how)
     {
         if (const QByteArray token = how.value(QStringLiteral("activation-token")).toString().toUtf8(); !token.isEmpty())
             qputenv("XDG_ACTIVATION_TOKEN", token);
+        if (how.value(QStringLiteral("ringing")).toBool())
+            Q_EMIT rings();
         Q_EMIT asked();
     }
 

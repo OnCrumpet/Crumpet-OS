@@ -30,7 +30,7 @@ int main(int argc, char **argv)
     const QString share = line.value(from);
 
     Single single;
-    if (single.handOver())
+    if (single.handOver(line.isSet(ringing)))
         return 0;
 
     // The device's language, country and keyboard. Typing a name needs them too.
@@ -57,6 +57,7 @@ int main(int argc, char **argv)
     if (engine.rootObjects().isEmpty())
         return 1;
     auto *window = qobject_cast<QWindow *>(engine.rootObjects().constFirst());
+    QObject::connect(&single, &Single::rings, window, [window] { QMetaObject::invokeMethod(window, "ring"); });
     QObject::connect(&single, &Single::asked, window, &QWindow::requestActivate);
     return app.exec();
 }

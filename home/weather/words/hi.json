@@ -90,5 +90,6 @@
  "Cloudy": "बादल",
  "km/h": "किमी/घं",
  "mph": "मील/घं",
- "m/s": "मी/से"
+ "m/s": "मी/से",
+ "The storage is full, so this is lost when the device is switched off.": "स्टोरेज भर गया है, इसलिए डिवाइस बंद होने पर यह मिट जाएगा।"
 }

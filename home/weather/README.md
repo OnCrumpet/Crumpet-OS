@@ -73,14 +73,19 @@ nothing of it, the app opens instead. The sound is made of a few notes in `src/c
 | `~/.local/share/crumpet-weather/bells.json` | Timers and alarms |
 | `~/.cache/crumpet-weather/` | The last forecast of each place |
 
+What rings is in `bells.json` too: after a power cut it rings again, or is told if that was more than a quarter
+of an hour ago. With a full disk everything goes on until the device is switched off, and the app says so. An
+alarm that a wrong clock jumps over when it is put right waits for its hour by the right one.
+
 It links Qt, KDE's KConfig and PulseAudio's client library, all under the LGPL. `words/` has the texts in the
 eleven languages besides English; a test fails when one is missing. `forecast.cpp`, `bells.cpp` and `towns.cpp`
 need no network, screen or clock, and `tests/sky.cpp` tests them. `tests/clock.py` talks to `crumpet-clock`
-as the home screen does. The phone and the desk have KDE's KClock and KWeather.
+as the home screen does, with `tests/sound.cpp` in place of the sound and a weather service of its own. The phone and the desk have KDE's KClock and KWeather.
 
 ## Not there yet
 
 - It does not wake a sleeping device.
+- The real weather service was not asked yet: the tests and the pictures have a stand-in.
 - No warnings of storms or floods, and no rain radar.
 - No clock for other places but the time beside their names.
 - The translations were not read by people who speak the languages.

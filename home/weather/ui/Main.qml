@@ -16,6 +16,7 @@ Window {
     LayoutMirroring.childrenInherit: true
 
     property string page: startsRinging ? "timers" : "weather"
+    property bool unsaved: false
     readonly property var pages: ({ weather: sky, timers: timers, alarms: alarms, settings: settings })
     readonly property bool choosing: towns.visible || time.visible || days.visible
 
@@ -26,6 +27,9 @@ Window {
     Image { anchors.fill: parent; visible: !Look.contrast; sourceSize.width: 640; source: "image://glow/" + window.light.toString().slice(-6) }
 
     function show(name) { page = name }
+    /// From crumpet-clock, while the app is open already.
+    function ring() { ringing.wanted = true }
+    function say(what) { note.text = what; note.opacity = 1; gone.restart() }
     Component.onCompleted: { if (page === "weather" && !weather.places.length) sky.enter(); else tabs.forceActiveFocus() }
 
     Item {
@@ -137,17 +141,25 @@ Window {
     // The home screen shows what rings over every app. Where there is another home screen, this does.
     Rectangle {
         id: ringing
-        readonly property bool open: startsRinging && bells.ringing.length > 0
+        property bool wanted: startsRinging
+        property Item before: null
+        readonly property bool open: wanted && bells.ringing.length > 0
         anchors.fill: parent
         visible: open
         color: "#cc05070b"
-        onOpenChanged: if (open) card.start()
-        RingCard { id: card; anchors.centerIn: parent; shows: ringing.open; onOver: Qt.quit() }
-        Component.onCompleted: if (open) card.start()
+        function begin() { before = window.activeFocusItem; card.start() }
+        onOpenChanged: {
+            if (open) return begin()
+            Qt.callLater(() => { if (!open) wanted = startsRinging })
+            if (before) before.forceActiveFocus()
+        }
+        RingCard { id: card; anchors.centerIn: parent; shows: ringing.open; onOver: if (startsRinging) Qt.quit() }
+        Component.onCompleted: if (open) begin()
     }
     Connections {
         target: bells
-        function onCouldNot() { note.text = qsTr("The timers and alarms do not answer. Try it again."); note.opacity = 1; gone.restart() }
+        function onCouldNot() { window.say(qsTr("The timers and alarms do not answer. Try it again.")) }
+        function onChanged() { if (bells.unsaved && !window.unsaved) window.say(qsTr("The storage is full, so this is lost when the device is switched off.")); window.unsaved = bells.unsaved }
     }
     Rectangle {
         id: note

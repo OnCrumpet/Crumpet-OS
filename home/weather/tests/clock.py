@@ -1,7 +1,7 @@
 """crumpet-clock over D-Bus, as the app and the home screen use it. Run inside dbus-run-session."""
 import datetime, http.server, json, os, pathlib, subprocess, sys, tempfile, threading, time, unittest
 
-PROGRAM = sys.argv.pop(1)
+PROGRAM, SOUND = sys.argv.pop(1), sys.argv.pop(1)
 NAME, PATH = "io.github.oncrumpet.clock", "/io/github/oncrumpet/clock"
 
 
@@ -22,14 +22,21 @@ def ago(minutes):
 class Forecasts(http.server.BaseHTTPRequestHandler):
     """Stands in for the weather service."""
     asked = []
+    status, head, body = 200, {}, None
 
     def do_GET(self):
         self.asked.append((self.path, dict(self.headers)))
         data = {"instant": {"details": {"air_temperature": -3.6}}, "next_1_hours": {"summary": {"symbol_code": "lightsnow"}, "details": {}}}
         body = json.dumps({"properties": {"timeseries": [{"time": ago(5), "data": data}, {"time": ago(-300), "data": data}]}}).encode()
-        self.send_response(200)
+        self.gate.wait(20)
+        self.send_response(self.status)
+        for name, value in self.head.items():
+            self.send_header(name, value)
         self.end_headers()
-        self.wfile.write(body)
+        if self.status != 304:
+            self.wfile.write(body if self.body is None else self.body)
+
+    gate = threading.Event()
 
     def log_message(self, *_):
         pass
@@ -51,6 +58,9 @@ class Clock(unittest.TestCase):
         self.server = http.server.HTTPServer(("127.0.0.1", 0), Forecasts)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         Forecasts.asked.clear()
+        Forecasts.status, Forecasts.head, Forecasts.body = 200, {}, None
+        Forecasts.gate.set()
+        self.sound = self.home / "sound"
         self.running = None
 
     def tearDown(self):
@@ -59,10 +69,11 @@ class Clock(unittest.TestCase):
         self.server.server_close()
         self.place.cleanup()
 
-    def start(self):
+    def start(self, **more):
         env = os.environ | {"PATH": f"{self.home}/bin:{os.environ['PATH']}", "XDG_DATA_HOME": f"{self.home}/data", "XDG_CONFIG_HOME": f"{self.home}/config",
                             "XDG_CACHE_HOME": f"{self.home}/cache", "XDG_RUNTIME_DIR": self.place.name, "LANG": "C.UTF-8", "no_proxy": "127.0.0.1",
-                            "CRUMPET_WEATHER_SOURCE": f"http://127.0.0.1:{self.server.server_port}/forecast"}
+                            "LD_PRELOAD": SOUND, "CRUMPET_SOUND": str(self.sound),
+                            "CRUMPET_WEATHER_SOURCE": f"http://127.0.0.1:{self.server.server_port}/forecast"} | more
         self.running = subprocess.Popen([PROGRAM], env=env)
         until(lambda: self.call("State", check=False) is not None)
 
@@ -93,8 +104,56 @@ class Clock(unittest.TestCase):
         ringing = until(lambda: self.state()["ringing"])
         self.assertEqual([(one["kind"], one["seconds"]) for one in ringing], [("timer", 1)])
         self.assertEqual(self.state()["timers"], [])
+        until(lambda: self.heard("on"))
         self.call("Stop")
         self.assertEqual(self.state()["ringing"], [])
+        until(lambda: self.heard("off"))
+
+    def heard(self, what):
+        return self.sound.exists() and self.sound.read_text() == what
+
+    def test_it_ends_by_itself_and_is_told(self):
+        self.start(CRUMPET_CLOCK_ENOUGH="1500")
+        self.call("Time", "i", 1)
+        until(lambda: self.state()["ringing"])
+        until(lambda: not self.state()["ringing"])
+        until(lambda: self.heard("off"))
+        self.assertEqual([(one["seconds"], one["rang"]) for one in self.state()["missed"]], [(1, True)])
+        self.end()
+        self.start()
+        self.assertEqual([one["rang"] for one in self.state()["missed"]], [True])
+
+    def test_it_rings_on_after_the_power_went(self):
+        self.start()
+        self.call("Time", "i", 1)
+        until(lambda: self.state()["ringing"])
+        self.end()
+        self.start()
+        self.assertEqual([one["seconds"] for one in self.state()["ringing"]], [1])
+        self.call("Stop")
+        self.end()
+        self.start()
+        self.assertEqual(self.state()["ringing"], [])
+        self.end()
+        self.file.write_text(json.dumps({"ringing": [{"id": 1, "kind": "timer", "seconds": 60, "minutes": 0, "at": ago(60)}]}))
+        self.start()
+        state = self.state()
+        self.assertEqual((state["ringing"], [one["rang"] for one in state["missed"]]), ([], [True]))
+
+    def test_an_alarm_is_changed_and_not_doubled(self):
+        self.start()
+        self.call("Wake", "s", json.dumps({"minutes": 420, "days": [1], "on": True}))
+        alarm = self.state()["alarms"][0]
+        self.call("Wake", "s", json.dumps(alarm | {"minutes": 430}))
+        self.assertEqual([(one["id"], one["minutes"]) for one in self.state()["alarms"]], [(alarm["id"], 430)])
+
+    def test_a_full_disk_is_said(self):
+        self.file.parent.rmdir()
+        self.file.parent.write_text("in the way")
+        self.start()
+        self.assertFalse(self.state()["unsaved"])
+        self.call("Time", "i", 60)
+        self.assertTrue(self.state()["unsaved"])
 
     def test_the_app_opens_only_if_nobody_shows_what_rings(self):
         self.start()
@@ -158,7 +217,7 @@ class Clock(unittest.TestCase):
         self.call("Wake", "s", '{"minutes": 5000}')
         self.call("Time", "i", -5)
         self.call("Time", "i", 10**9)
-        self.assertEqual(self.state(), {"alarms": [], "timers": [], "ringing": [], "missed": []})
+        self.assertEqual(self.state(), {"alarms": [], "timers": [], "ringing": [], "missed": [], "unsaved": False})
         self.call("Time", "i", 60)
         self.assertEqual(len(self.state()["timers"]), 1)
 
@@ -180,6 +239,83 @@ class Clock(unittest.TestCase):
         self.assertEqual([path for path, _ in Forecasts.asked], ["/forecast?lat=59.91&lon=10.75"])
         self.assertIn("Crumpet", Forecasts.asked[0][1]["User-Agent"])
         self.assertNotIn("Cookie", Forecasts.asked[0][1])
+
+    KEPT = "cache/crumpet-weather/59.91_10.75.json"
+
+    def oslo(self, fetched=None, expires=None, step=5):
+        """Oslo on the home screen, and maybe with a forecast from before."""
+        spot = json.dumps([{"name": "Oslo", "region": "", "country": "NO", "zone": "Europe/Oslo", "lat": 59.91, "lon": 10.75}])
+        self.choices.write_text(f"[General]\nplaces={json.dumps(spot)}\nhome=true\n")
+        if fetched is None:
+            return
+        data = {"instant": {"details": {"air_temperature": 7}}, "next_1_hours": {"summary": {"symbol_code": "fog"}, "details": {}}}
+        body = json.dumps({"properties": {"timeseries": [{"time": ago(step), "data": data}, {"time": ago(step - 60), "data": data}]}})
+        kept = self.home / self.KEPT
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        kept.write_text(json.dumps({"fetched": ago(fetched), "expires": ago(expires), "modified": "Thu, 24 Dec 2026 10:00:00 GMT"}) + "\n" + body)
+
+    def asked_once_more(self):
+        """What the home screen shows once the answer is here, and that it was asked for once."""
+        until(lambda: Forecasts.asked)
+        end = time.monotonic() + 1.5  # long enough for a second request, if one were made
+        while time.monotonic() < end:
+            glance = self.call("Glance")
+        self.assertEqual(len(Forecasts.asked), 1)
+        return json.loads(glance)["warm"] if glance else None
+
+    def test_refusals_and_nonsense_keep_the_old_forecast_and_are_not_repeated(self):
+        for status, body in ((429, b""), (403, b""), (500, b"no"), (200, b"<html>sign in here</html>")):
+            with self.subTest(status=status):
+                self.end()
+                self.oslo(fetched=50, expires=20)
+                before = (self.home / self.KEPT).read_text()
+                Forecasts.asked.clear()
+                Forecasts.status, Forecasts.body = status, body
+                self.start()
+                self.call("Glance")
+                self.assertEqual(self.asked_once_more(), 7)
+                self.assertEqual((self.home / self.KEPT).read_text(), before)
+                self.end()
+
+    def test_an_unchanged_forecast_is_kept_as_long_as_the_service_says(self):
+        self.oslo(fetched=50, expires=20)
+        Forecasts.status = 304
+        until_when = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=3)
+        Forecasts.head = {"Expires": until_when.strftime("%a, %d %b %Y %H:%M:%S GMT")}
+        self.start()
+        self.call("Glance")
+        self.assertEqual(self.asked_once_more(), 7)
+        self.assertEqual(Forecasts.asked[0][1]["If-Modified-Since"], "Thu, 24 Dec 2026 10:00:00 GMT")
+        head = json.loads((self.home / self.KEPT).read_text().splitlines()[0])
+        self.assertEqual(head["expires"], until_when.strftime("%Y-%m-%dT%H:%M:%SZ"))
+
+    def test_an_old_forecast_is_not_shown_as_the_weather_now(self):
+        self.oslo(fetched=600, expires=570, step=600)
+        Forecasts.status = 500
+        self.start()
+        self.call("Glance")
+        self.assertIsNone(self.asked_once_more())
+
+    def test_a_full_disk_does_not_ask_again_and_again(self):
+        self.oslo()
+        (self.home / "cache").mkdir()
+        (self.home / "cache/crumpet-weather").write_text("in the way")
+        self.start()
+        self.call("Glance")
+        self.assertEqual(self.asked_once_more(), -4)
+
+    def test_nothing_stays_of_a_place_that_was_removed_meanwhile(self):
+        self.oslo()
+        Forecasts.gate.clear()
+        self.start()
+        self.call("Glance")
+        until(lambda: Forecasts.asked)
+        self.choices.write_text("[General]\nhome=true\n")
+        folder = self.home / "cache/crumpet-weather"
+        self.assertFalse(folder.exists())
+        Forecasts.gate.set()
+        until(folder.exists)  # it was written, and then
+        until(lambda: not list(folder.iterdir()))
 
 
 unittest.main(verbosity=2)

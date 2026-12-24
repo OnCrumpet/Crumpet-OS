@@ -72,6 +72,7 @@ void Clock::hear(const QString &state)
     m_alarms = all["alarms"_L1].toArray().toVariantList();
     m_ringing = all["ringing"_L1].toArray().toVariantList();
     m_missed = all["missed"_L1].toArray().toVariantList();
+    m_unsaved = all["unsaved"_L1].toBool();
     m_timers.clear();
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     for (const auto &one : all["timers"_L1].toArray())

@@ -90,5 +90,6 @@
  "Cloudy": "Bewölkt",
  "km/h": "km/h",
  "mph": "mph",
- "m/s": "m/s"
+ "m/s": "m/s",
+ "The storage is full, so this is lost when the device is switched off.": "Der Speicher ist voll. Darum geht das verloren, wenn das Gerät ausgeschaltet wird."
 }

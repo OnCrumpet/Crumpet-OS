@@ -19,8 +19,11 @@ target_link_libraries(crumpet-clock PRIVATE sky Qt6::DBus Qt6::Network PkgConfig
 add_executable(sky-test tests/sky.cpp)
 target_compile_definitions(sky-test PRIVATE WEATHER_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(sky-test PRIVATE sky Qt6::Test)
+add_library(sound-stand-in MODULE tests/sound.cpp)
+set_target_properties(sound-stand-in PROPERTIES CXX_VISIBILITY_PRESET default AUTOMOC OFF)
+target_include_directories(sound-stand-in PRIVATE ${PULSE_SIMPLE_INCLUDE_DIRS})
 add_test(NAME sky COMMAND sky-test)
-add_test(NAME clock COMMAND dbus-run-session -- $<TARGET_FILE:Python3::Interpreter> ${CMAKE_CURRENT_SOURCE_DIR}/tests/clock.py $<TARGET_FILE:crumpet-clock>)
+add_test(NAME clock COMMAND dbus-run-session -- $<TARGET_FILE:Python3::Interpreter> ${CMAKE_CURRENT_SOURCE_DIR}/tests/clock.py $<TARGET_FILE:crumpet-clock> $<TARGET_FILE:sound-stand-in>)
 
 install(TARGETS crumpet-weather crumpet-clock RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY ui/ DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/weather)

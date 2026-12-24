@@ -8,7 +8,7 @@ FocusScope {
     property int at: 0
     property string silent: ""         // why nothing is heard, if that is so
     property bool waits: false         // something else has the remote's keys
-    signal over
+    signal over                        // somebody ended it here
     /// Somebody may be pressing OK for the film just when this comes.
     property bool ready: false
     readonly property var one: bells.ringing[0] || ({ kind: "timer", seconds: 60, minutes: 0 })

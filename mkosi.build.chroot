@@ -6,5 +6,7 @@ tv=OFF; [[ " $PROFILES " != *" tv "* ]] || tv=ON
 build=$(mktemp -d)
 cmake -S "$SRCDIR/home" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DTV_HOME=$tv
 cmake --build "$build"
-ctest --test-dir "$build" --output-on-failure
+# There is no network here, not even to itself. The TV's tests get one that leads nowhere else.
+alone=(); [ $tv = OFF ] || alone=(unshare --user --map-root-user --net sh -c 'ip link set lo up && exec "$@"' -)
+"${alone[@]}" ctest --test-dir "$build" --output-on-failure
 DESTDIR=$DESTDIR cmake --install "$build"

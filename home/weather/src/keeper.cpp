@@ -8,6 +8,7 @@
 #include <QProcess>
 #include <QSaveFile>
 #include <QStandardPaths>
+#include <algorithm>
 #include <ctime>
 
 using namespace Qt::StringLiterals;
@@ -20,7 +21,6 @@ static QString place()
 Keeper::Keeper(QObject *parent)
     : QObject(parent)
 {
-    read();
     m_next.setSingleShot(true);
     m_next.setTimerType(Qt::PreciseTimer);
     connect(&m_next, &QTimer::timeout, this, &Keeper::look);
@@ -28,19 +28,27 @@ Keeper::Keeper(QObject *parent)
     m_open.setInterval(1500);
     connect(&m_open, &QTimer::timeout, this, [] { QProcess::startDetached(u"crumpet-weather"_s, {u"--ringing"_s}); });
     m_enough.setSingleShot(true);
-    m_enough.setInterval(10 * 60 * 1000);
+    // For the tests: another time than ten minutes.
+    const int enough = qEnvironmentVariableIntValue("CRUMPET_CLOCK_ENOUGH");
+    m_enough.setInterval(enough > 0 ? enough : 10 * 60 * 1000);
     connect(&m_enough, &QTimer::timeout, this, [this] {
         for (const Rings &one : std::as_const(m_ringing))
-            m_missed << QJsonObject{{u"kind"_s, one.kind}, {u"seconds"_s, one.seconds}, {u"minutes"_s, one.minutes}, {u"rang"_s, true}};
+            m_missed << missedOf(one);
         quiet();
         save();
         tell();
     });
     connect(&m_source, &Source::changed, this, [this] {
+        // The app may have removed the place while the answer was on its way.
+        m_choices.readAgain();
+        const auto spots = m_choices.spots();
+        if (std::none_of(spots.begin(), spots.end(), [this](const Spot &one) { return one.lat == m_asked.lat && one.lon == m_asked.lon; }))
+            m_source.forget(m_asked.lat, m_asked.lon);
         const QString now = glance();
         if (now != std::exchange(m_glance, now))
             Q_EMIT GlanceChanged(now);
     });
+    read();
 }
 
 bool Keeper::serve()
@@ -78,28 +86,46 @@ void Keeper::read()
         if (bells::Timer timer; bells::fromJson(one.toObject(), timer))
             m_timers << timer;
     m_missed = all["missed"_L1].toArray();
+    // The device went off while it rang. If that was just now it rings again, else it is told.
+    for (const auto &one : all["ringing"_L1].toArray()) {
+        const Rings was{one["kind"_L1].toString(), one["id"_L1].toInt(), one["seconds"_L1].toInt(), one["minutes"_L1].toInt(), QDateTime::fromString(one["at"_L1].toString(), Qt::ISODate)};
+        m_last = qMax(m_last, was.id);
+        if (const qint64 ago = was.at.secsTo(QDateTime::currentDateTime()); was.at.isValid() && ago >= -60 && ago <= bells::late)
+            ring(was);
+        else
+            m_missed << missedOf(was);
+    }
     for (const auto &alarm : std::as_const(m_alarms))
         m_last = qMax(m_last, alarm.id);
     for (const auto &timer : std::as_const(m_timers))
         m_last = qMax(m_last, timer.id);
 }
 
+QJsonObject Keeper::missedOf(const Rings &one)
+{
+    return {{u"kind"_s, one.kind}, {u"seconds"_s, one.seconds}, {u"minutes"_s, one.minutes}, {u"rang"_s, true}};
+}
+
 void Keeper::save()
 {
     const QString path = place() + u"/bells.json"_s;
     // Without a file nothing has to start with the device.
-    if (m_alarms.isEmpty() && m_timers.isEmpty() && m_missed.isEmpty()) {
+    if (m_alarms.isEmpty() && m_timers.isEmpty() && m_missed.isEmpty() && m_ringing.isEmpty()) {
         QFile::remove(path);
+        m_unsaved = false;
         return;
     }
-    QJsonArray alarms, timers;
+    QJsonArray alarms, timers, ringing;
+    for (const Rings &one : std::as_const(m_ringing))
+        ringing << QJsonObject{{u"id"_s, one.id}, {u"kind"_s, one.kind}, {u"seconds"_s, one.seconds}, {u"minutes"_s, one.minutes}, {u"at"_s, one.at.toUTC().toString(Qt::ISODate)}};
     for (const auto &alarm : std::as_const(m_alarms))
         alarms << bells::toJson(alarm);
     for (const auto &timer : std::as_const(m_timers))
         timers << bells::toJson(timer);
     QDir().mkpath(place());
     QSaveFile file(path);
-    if (!file.open(QIODevice::WriteOnly) || file.write(QJsonDocument(QJsonObject{{u"alarms"_s, alarms}, {u"timers"_s, timers}, {u"missed"_s, m_missed}}).toJson()) < 0 || !file.commit())
+    m_unsaved = !file.open(QIODevice::WriteOnly) || file.write(QJsonDocument(QJsonObject{{u"alarms"_s, alarms}, {u"timers"_s, timers}, {u"ringing"_s, ringing}, {u"missed"_s, m_missed}}).toJson()) < 0 || !file.commit();
+    if (m_unsaved)
         qWarning("The alarms could not be saved: %s", qPrintable(file.errorString()));
 }
 
@@ -113,7 +139,7 @@ QString Keeper::State() const
         timers << QJsonObject{{u"id"_s, timer.id}, {u"seconds"_s, timer.seconds}, {u"left"_s, qMax(0, bells::leftOf(timer, moment))}};
     for (const Rings &one : m_ringing)
         ringing << QJsonObject{{u"id"_s, one.id}, {u"kind"_s, one.kind}, {u"seconds"_s, one.seconds}, {u"minutes"_s, one.minutes}};
-    return QString::fromUtf8(QJsonDocument(QJsonObject{{u"alarms"_s, alarms}, {u"timers"_s, timers}, {u"ringing"_s, ringing}, {u"missed"_s, m_missed}}).toJson(QJsonDocument::Compact));
+    return QString::fromUtf8(QJsonDocument(QJsonObject{{u"alarms"_s, alarms}, {u"timers"_s, timers}, {u"ringing"_s, ringing}, {u"missed"_s, m_missed}, {u"unsaved"_s, m_unsaved}}).toJson(QJsonDocument::Compact));
 }
 
 void Keeper::tell()
@@ -125,55 +151,24 @@ void Keeper::tell()
 void Keeper::look()
 {
     const auto moment = now();
-    qint64 soonest = 20000; // The clock may be set, or the device may sleep: so never wait for long.
-    bool news = false;
-    for (qsizetype i = m_timers.size() - 1; i >= 0; --i) {
-        const bells::Timer timer = m_timers[i];
-        const qint64 left = bells::leftOf(timer, moment);
-        if (left > 0) {
-            soonest = qMin(soonest, left);
-            continue;
-        }
-        news = true;
-        m_timers.removeAt(i);
-        if (left < -bells::late * 1000)
-            m_missed << QJsonObject{{u"kind"_s, u"timer"_s}, {u"seconds"_s, timer.seconds}};
-        else
-            ring({u"timer"_s, timer.id, timer.seconds, 0, moment.wall});
-    }
-    for (bells::Alarm &alarm : m_alarms) {
-        if (!alarm.on)
-            continue;
-        const QDateTime next = bells::nextOf(alarm, moment.wall);
-        if (!alarm.next.isValid()) {
-            alarm.next = next;
-            news = true;
-        }
-        const qint64 left = moment.wall.msecsTo(alarm.next);
-        if (left > 0) {
-            // The clock or the time zone was changed: it is the hour that counts, not the moment.
-            if (alarm.next != next) {
-                alarm.next = next;
-                news = true;
-            }
-            soonest = qMin(soonest, qMax(1, moment.wall.msecsTo(alarm.next)));
-            continue;
-        }
-        news = true;
-        if (left < -bells::late * 1000)
-            m_missed << QJsonObject{{u"kind"_s, u"alarm"_s}, {u"minutes"_s, alarm.minutes}};
-        else
-            ring({u"alarm"_s, alarm.id, 0, alarm.minutes, moment.wall});
-        alarm.on = !alarm.days.isEmpty();
-        alarm.next = alarm.on ? next : QDateTime();
-        if (alarm.on)
-            soonest = qMin(soonest, qMax(1, moment.wall.msecsTo(next)));
-    }
-    if (news) {
+    // Sleep does not count as setting the clock: the other one goes on meanwhile.
+    const qint64 apart = moment.wall.toMSecsSinceEpoch() - moment.up;
+    const bool clockSet = m_apart && qAbs(apart - *m_apart) > 60000;
+    m_apart = apart;
+    const auto due = bells::due(m_alarms, m_timers, moment, clockSet);
+    for (const auto &timer : due.missedTimers)
+        m_missed << QJsonObject{{u"kind"_s, u"timer"_s}, {u"seconds"_s, timer.seconds}};
+    for (const auto &alarm : due.missedAlarms)
+        m_missed << QJsonObject{{u"kind"_s, u"alarm"_s}, {u"minutes"_s, alarm.minutes}};
+    for (const auto &timer : due.timers)
+        ring({u"timer"_s, timer.id, timer.seconds, 0, moment.wall});
+    for (const auto &alarm : due.alarms)
+        ring({u"alarm"_s, alarm.id, 0, alarm.minutes, moment.wall});
+    if (due.news) {
         save();
         tell();
     }
-    m_next.start(int(soonest));
+    m_next.start(int(due.wait));
 }
 
 void Keeper::ring(const Rings &what)
@@ -234,6 +229,7 @@ void Keeper::Remove(int id)
 void Keeper::Stop()
 {
     quiet();
+    save();
     tell();
 }
 
@@ -242,6 +238,7 @@ void Keeper::Later()
     if (m_ringing.isEmpty())
         return;
     quiet();
+    save(); // Time() refuses the twenty-first.
     Time(300);
 }
 
@@ -272,7 +269,9 @@ QString Keeper::glance()
 QString Keeper::Glance()
 {
     m_choices.readAgain();
-    if (const auto spots = m_choices.spots(); m_choices.onHome() && !spots.isEmpty())
-        m_source.look(spots.first().lat, spots.first().lon);
+    if (const auto spots = m_choices.spots(); m_choices.onHome() && !spots.isEmpty()) {
+        m_asked = spots.first();
+        m_source.look(m_asked.lat, m_asked.lon);
+    }
     return m_glance = glance();
 }

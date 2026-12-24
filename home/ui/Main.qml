@@ -164,7 +164,13 @@ Window {
 
     // Nobody has touched it for ten minutes: a still picture can burn into a screen.
     Timer { id: idle; interval: 600000; running: windows.atHome; onTriggered: { clock.wander(); keys.resting = true } }
-    Connections { target: keys; function onTouched() { idle.restart() } }
+    // An alarm lights a dark screen, but it is no proof that somebody is there.
+    property bool lit: false
+    Connections {
+        target: keys
+        function onTouched() { idle.restart(); window.lit = false }
+        function onRestingChanged() { if (!keys.resting) idle.restart(); else window.lit = false }
+    }
     Rectangle {
         anchors.fill: parent
         color: "black"
@@ -190,7 +196,13 @@ Window {
     }
     PinPage { id: pinPage; screen: window.screen; after: ringing.open ? ringing : null }
     // Above the menu, which goes, and under the PIN, which keeps the keys.
-    Ringing { id: ringing; screen: window.screen; pinFirst: pinPage.open; onOpenChanged: if (open) { menu.hide(); keys.resting = false } }
+    Ringing { id: ringing; screen: window.screen; pinFirst: pinPage.open; 
+        onOpenChanged: {
+            if (open) { menu.hide(); if (keys.resting) { window.lit = true; keys.resting = false } }
+            else if (window.lit) keys.resting = true
+        }
+        onUsed: { window.lit = false; idle.restart() }
+    }
     Connections {
         target: bells
         // What did not ring, as the device was off. The app says it too, until somebody has read it there.
@@ -352,7 +364,7 @@ Window {
         function onSoonOver(minutes) { notes.say({ icon: "clock", title: minutes === 1 ? qsTr("One more minute") : qsTr("%1 more minutes").arg(minutes), text: minutes === 1 ? "" : qsTr("Then it is over for today.") }) }
     }
     // Nobody is there: this is not a child's time.
-    Binding { target: family; property: "away"; value: keys.resting && windows.atHome }
+    Binding { target: family; property: "away"; value: (keys.resting || window.lit) && windows.atHome }
     Connections {
         target: tv
         function onTurnedOff(shown) {

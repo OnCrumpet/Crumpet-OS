@@ -29,6 +29,42 @@ qint64 leftOf(const Timer &timer, const Moment &now)
     return timer.start == now.start ? timer.endsUp - now.up : now.wall.msecsTo(timer.ends);
 }
 
+Due due(QList<Alarm> &alarms, QList<Timer> &timers, const Moment &now, bool clockSet)
+{
+    Due is; // The clock may be set, or the device may sleep: so never wait for long.
+    for (qsizetype i = 0; i < timers.size();) {
+        const qint64 left = leftOf(timers[i], now);
+        if (left > 0) {
+            is.wait = qMin(is.wait, left);
+            ++i;
+            continue;
+        }
+        is.news = true;
+        (left < -late * 1000 ? is.missedTimers : is.timers) << timers.takeAt(i);
+    }
+    for (Alarm &alarm : alarms) {
+        if (!alarm.on)
+            continue;
+        const QDateTime next = nextOf(alarm, now.wall);
+        const qint64 left = alarm.next.isValid() ? now.wall.msecsTo(alarm.next) : 1;
+        if (left > 0 || (clockSet && left < -late * 1000)) {
+            // New, or the clock or the time zone was changed: it is the hour that counts.
+            if (alarm.next != next) {
+                alarm.next = next;
+                is.news = true;
+            }
+        } else {
+            is.news = true;
+            (left < -late * 1000 ? is.missedAlarms : is.alarms) << alarm;
+            alarm.on = !alarm.days.isEmpty();
+            alarm.next = alarm.on ? next : QDateTime();
+        }
+        if (alarm.on)
+            is.wait = qMin(is.wait, qMax(1, now.wall.msecsTo(alarm.next)));
+    }
+    return is;
+}
+
 QJsonObject toJson(const Alarm &alarm)
 {
     QJsonArray days;

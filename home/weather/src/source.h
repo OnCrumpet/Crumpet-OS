@@ -40,9 +40,12 @@ private:
     static QString nameOf(double lat, double lon);
     QString pathOf(const QString &name) const;
     File read(const QString &name) const;
-    void write(const QString &name, const File &file) const;
+    /// On a full disk it is kept here instead, or it would be asked for again and again.
+    void keep(const QString &name, File file);
+    bool write(const QString &name, const File &file) const;
     QNetworkAccessManager m_network;
     QString m_folder;
+    QHash<QString, File> m_held;
     QSet<QString> m_asking;
     QHash<QString, Failure> m_failures;
     QHash<QString, std::pair<QDateTime, QList<forecast::Step>>> m_read;

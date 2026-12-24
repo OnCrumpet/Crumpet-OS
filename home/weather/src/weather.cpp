@@ -156,8 +156,9 @@ void Weather::remove(int index)
     if (index < 0 || index >= spots.size())
         return;
     const Spot gone = spots.takeAt(index);
-    m_source.forget(gone.lat, gone.lon);
+    // In this order: crumpet-clock looks here before it keeps an answer that was on its way.
     m_choices.setSpots(spots);
+    m_source.forget(gone.lat, gone.lon);
 }
 
 void Weather::putFirst(int index)

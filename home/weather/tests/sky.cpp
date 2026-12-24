@@ -152,6 +152,53 @@ private Q_SLOTS:
         QCOMPARE(bells::leftOf(timer, {wall.addSecs(45), 3000, "b"}), 15000);
         QCOMPARE(bells::leftOf(timer, {wall.addSecs(75), 3000, "b"}), -15000);
     }
+    void eachIsDueInItsTime()
+    {
+        const QTimeZone toronto("America/Toronto");
+        const auto at = [&](int day, int hour, int minute = 0, int second = 0) { return QDateTime(QDate(2026, 12, day), QTime(hour, minute, second), toronto); };
+        const auto moment = [](const QDateTime &wall) { return bells::Moment{wall, 0, "a"}; };
+        QList<bells::Timer> timers;
+        // Set in the evening. It is looked at many times until it rings.
+        QList<bells::Alarm> alarms{{1, 7 * 60, {}, true, {}}, {2, 8 * 60, {5}, true, {}}};
+        auto due = bells::due(alarms, timers, moment(at(24, 22)), false);
+        QVERIFY(due.news && due.alarms.isEmpty());
+        QCOMPARE(alarms[0].next, at(25, 7));
+        due = bells::due(alarms, timers, moment(at(25, 6, 59, 50)), false);
+        QVERIFY(!due.news && due.alarms.isEmpty());
+        QCOMPARE(due.wait, 10000); // and not 20 seconds
+        due = bells::due(alarms, timers, moment(at(25, 7)), false);
+        QCOMPARE(due.alarms.size(), 1);
+        QVERIFY(!alarms[0].on);
+        // On Fridays: it stays on, for the next one.
+        due = bells::due(alarms, timers, moment(at(25, 8)), false);
+        QCOMPARE(due.alarms.size(), 1);
+        QVERIFY(alarms[1].on);
+        QCOMPARE(alarms[1].next, QDateTime(QDate(2027, 1, 1), QTime(8, 0), toronto));
+        // The device was off for long.
+        due = bells::due(alarms, timers, moment(QDateTime(QDate(2027, 1, 1), QTime(9, 0), toronto)), false);
+        QCOMPARE(due.missedAlarms.size(), 1);
+        QVERIFY(due.alarms.isEmpty());
+    }
+
+    void anAlarmFollowsAClockThatIsSet()
+    {
+        const QTimeZone toronto("America/Toronto");
+        const auto at = [&](int day, int hour, int minute = 0) { return bells::Moment{QDateTime(QDate(2026, 12, day), QTime(hour, minute), toronto), 0, "a"}; };
+        QList<bells::Timer> timers;
+        QList<bells::Alarm> alarms{{1, 14 * 60, {}, true, {}}};
+        // Without a battery the clock is three days behind, until the network is there.
+        bells::due(alarms, timers, at(21, 12), false);
+        auto due = bells::due(alarms, timers, at(24, 12, 1), true);
+        QVERIFY(due.missedAlarms.isEmpty() && due.alarms.isEmpty() && due.news);
+        QCOMPARE(alarms[0].next, at(24, 14).wall);
+        // Back by a day.
+        bells::due(alarms, timers, at(23, 12), true);
+        QCOMPARE(alarms[0].next, at(23, 14).wall);
+        // Put right by five minutes, over its hour: it still rings.
+        due = bells::due(alarms, timers, at(23, 14, 4), true);
+        QCOMPARE(due.alarms.size(), 1);
+    }
+
     void whatIsKeptComesBack()
     {
         const bells::Alarm alarm{4, 400, {1, 7}, false, utc("2026-12-24T12:00:00Z")};

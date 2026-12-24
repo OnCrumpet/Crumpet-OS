@@ -90,5 +90,6 @@
  "Cloudy": "흐림",
  "km/h": "km/h",
  "mph": "mph",
- "m/s": "m/s"
+ "m/s": "m/s",
+ "The storage is full, so this is lost when the device is switched off.": "저장 공간이 가득 차서 기기를 끄면 이 내용이 사라집니다."
 }
