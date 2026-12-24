@@ -1,0 +1,79 @@
+# Crumpet Backup
+
+Keeps a copy of a person's files, apps' settings and Wi-Fi networks on a USB stick or disk, and puts
+them back, also on another device. It needs no account, no server and no internet, and is on every edition.
+
+"Backup" is a working name.
+
+![The first page](../pictures/backup-start.jpg)
+![Choosing what to put back](../pictures/backup-what.jpg)
+
+## What it does
+
+- **Set up:** plug in a drive and choose who may open the backup: only who has its code of 20 digits,
+  or whoever has the drive. What is on the drive stays.
+- **Back up:** every day while the drive is plugged in, or when asked. Only what changed is written. After
+  two weeks without a backup it reminds, once in two weeks.
+- **Put back:** everything, or some folders. A file of the person's is never replaced: where another one
+  has the same name, both stay, and the one from the backup gets a date in its name. Settings of apps are
+  swapped whole at the next start, before any app runs, and that can be undone for 30 days.
+
+| Kept | Not kept |
+|---|---|
+| Files, contacts, settings of apps, sign-ins, saved games | What can be fetched again: caches, the files of games from Steam |
+| Wi-Fi networks and passwords, if the backup has a code | Networks that need a name too, as in offices |
+| Which apps from Flatpak there were. They are fetched again after a press on "Add your apps again" | Arch packages that a person added to the system |
+| | The PIN, the screen lock, children's profiles, the screen's resolution, which home screen is used: these stay as they are on the device |
+
+`belongings.json` has the exact list, installed as `/usr/share/crumpet-os/belongings.json`. What
+brings things over from other systems uses the same one.
+
+Older backups go by themselves. The last three stay, and one for each of 7 days, 5 weeks and 12 months.
+
+## Without Crumpet OS
+
+The backup is an ordinary [restic](https://restic.net) repository, in the folder "Crumpet Backup/data" on
+the drive. restic is free, for Windows, macOS and Linux, and opens it with the code as password, without
+the spaces: `restic -r "Crumpet Backup/data" restore latest --target FOLDER`. A drive without a code needs
+`--insecure-no-password` as well. A text file on the drive says so.
+
+## How it is made
+
+| File | What it does |
+|---|---|
+| `engine` | Everything but the screen, as `/usr/lib/crumpet-home/backup-engine`. Its first lines list the commands. Answers in JSON |
+| `src/`, `ui/` | The app. It asks the engine and shows the answer |
+| `session/` | The hourly look whether it is time, and what runs at the sign-in |
+| `words/` | The texts in eleven languages besides English |
+| `tests/` | Backs up and puts back with the real restic. A test fails when a text is missing |
+
+- **restic, unchanged.** It is BSD-licensed, so it does not tie Crumpet OS down, and it encrypts, checks and keeps
+  equal pieces once. A format of our own would have to earn the trust that this one has. The apps that exist on
+  top of such tools want a mouse, and are GPL.
+- **No administrator's rights.** It runs as the person. The home folder is a Btrfs subvolume of theirs, so they
+  may take a snapshot of it: all files as they were at one moment, while apps go on writing. Without
+  Btrfs the files are read one after the other.
+- **The code** is random, about 63 bits, with a last digit that finds typing mistakes. It is shown once and
+  kept nowhere. Each device gets a key of its own, in `~/.config/crumpet-backup`, so the code is only needed on
+  a new one. A new code ends the old one.
+- **A power cut** can come at any moment. Everything is fetched and checked first, then moved, and what is left
+  to do is written down before it is done. A test cuts it off after every single step.
+- **A dying drive** is noticed: after each backup 128 MB of it are read back and checked.
+
+## What it does not protect against
+
+- Apps run as the same person. A hostile one could read the device's key, or delete the backups while
+  the drive is plugged in. A drive that is only plugged in for the backup is safer.
+- A backup without a code can be read, and also changed, by whoever has the drive.
+- Who watches the TV sees the code when it is shown.
+- One drive beside the device is lost with it in a fire. Use a second one, and keep it elsewhere.
+
+## Not there yet
+
+- Tried in virtual machines only, with a pretend stick: no real drive, TV or phone.
+- Only drives. A place on the network or online would be a choice for later.
+- The first setup does not offer to put a backup back. Open Backup after it.
+- A drive that was formatted on Linux for another user cannot be written to.
+- Only the backup of a whole folder of the home can be put back, not a single file from the app.
+- The app is not read aloud yet.
+- The translations were written by Claude, and nobody who speaks these languages has read them yet.

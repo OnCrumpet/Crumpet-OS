@@ -1,0 +1,46 @@
+{
+  "about": "What belongs to a person on Crumpet OS, from their home folder. Read by crumpet-backup, and by whatever brings things over from another system. Everything that is not named here belongs to the person and is backed up. A * stands for one name, ** for any number of folders.",
+  "leave_out": [
+    ".cache",
+    "**/.Trash-*",
+    ".local/share/Trash",
+    ".local/share/baloo",
+    ".local/share/crumpet-movein",
+    ".local/share/flatpak",
+    ".local/share/Steam/steamapps/common",
+    ".local/share/Steam/steamapps/downloading",
+    ".local/share/Steam/steamapps/shadercache",
+    ".local/share/Steam/steamapps/temp",
+    ".var/app/*/cache",
+    ".var/app/*/.local/share/Steam/steamapps/common",
+    ".var/app/*/.local/share/Steam/steamapps/downloading",
+    ".var/app/*/.local/share/Steam/steamapps/shadercache",
+    ".var/app/*/.local/share/Steam/steamapps/temp",
+    ".config/**/Cache",
+    ".config/**/Code Cache",
+    ".config/**/GPUCache",
+    ".config/**/CacheStorage",
+    ".var/app/*/config/**/Cache",
+    ".var/app/*/config/**/Code Cache",
+    ".var/app/*/config/**/GPUCache",
+    ".var/app/*/config/**/CacheStorage"
+  ],
+  "of_this_device": [
+    ".config/crumpet-backup",
+    ".config/crumpet-home/chosen",
+    ".config/crumpet-phone/chosen",
+    ".config/kscreenlockerrc",
+    ".config/kwinoutputconfig.json",
+    ".config/pulse",
+    ".config/systemd",
+    ".local/share/kscreen",
+    ".local/state/wireplumber"
+  ],
+  "one_by_one": [
+    ".local/share/applications",
+    ".local/share/fonts",
+    ".local/share/icons",
+    ".local/share/kpeoplevcard"
+  ],
+  "containers": [".config", ".local", ".local/share", ".local/state", ".var", ".var/app"]
+}

@@ -127,6 +127,7 @@ void Apps::read()
     m_offered = m_row + others;
     m_offered.removeAll(market);
     m_offered.removeAll(u"io.github.oncrumpet.remote"_s); // It lets other phones in.
+    m_offered.removeAll(u"io.github.oncrumpet.backup"_s); // It changes every app's settings.
     fill(m_home, m_held ? QStringList() : m_row);
     fill(m_others, m_held ? QStringList() : others);
     fill(m_tools, m_held ? QStringList() : tools);

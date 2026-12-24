@@ -43,6 +43,8 @@ install(FILES setup/Setup.qml DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/
 install(DIRECTORY setup/words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/setup)
 install(PROGRAMS setup/start DESTINATION lib/crumpet-setup)
 
+add_subdirectory(backup)
+
 if(NOT TV_HOME)
     return()
 endif()

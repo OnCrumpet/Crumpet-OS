@@ -36,11 +36,13 @@ ExecStart=/bin/bash ${{CREDENTIALS_DIRECTORY}}/crumpet.check {edition} {version}
 
 def checks():
     """The checks, with those that have a file of their own put in."""
-    parts = [p for folder in ("all", edition) for p in sorted(glob.glob(f"{HERE}/checks/{folder}/*.sh"))]
-    main, line = open(f"{HERE}/check-inside.sh").read(), "\n# PARTS\n"
-    if main.count(line) != 1:
-        sys.exit("check-inside.sh does not say where the files in checks/ go.")
-    return main.replace(line, "\n" + "\n".join(open(p).read() for p in parts) + "\n")
+    main = open(f"{HERE}/check-inside.sh").read()
+    for line, folders in (("\n# PARTS\n", ("all", edition)), ("\n  # PARTS AFTER A RESTART\n", ("after-restart",))):
+        parts = [p for folder in folders for p in sorted(glob.glob(f"{HERE}/checks/{folder}/*.sh"))]
+        if main.count(line) != 1:
+            sys.exit("check-inside.sh does not say where the files in checks/ go.")
+        main = main.replace(line, "\n" + "\n".join(open(p).read() for p in parts) + "\n")
+    return main
 
 
 credentials = {
@@ -71,6 +73,12 @@ if edition == "tv":
         ImageOps.colorize(Image.linear_gradient("L").resize((1600, 1200)), *colours).save(photo)
         subprocess.check_call(["mcopy", "-i", stick, photo, "::"])
     extra += ["-drive", f"if=none,id=stick,format=raw,file={stick}", "-device", "usb-storage,drive=stick,removable=on"]
+# An empty one as large as a real one, for Crumpet Backup. It takes no room here until it is written to.
+empty = os.path.join(machine, "empty.img")
+subprocess.check_call(["rm", "-f", empty])
+subprocess.check_call(["truncate", "-s", "8G", empty])
+subprocess.check_call(["mkfs.fat", "-F", "32", "-n", "BACKUP", empty], stdout=subprocess.DEVNULL)
+extra += ["-drive", f"if=none,id=empty,format=raw,file={empty}", "-device", "usb-storage,drive=empty,removable=on"]
 modem = {name: os.path.join(machine, f"modem.{name}") for name in ("line", "control", "log")}
 if edition == "phone":
     extra += ["-chardev", f"socket,id=modem,path={modem['line']},server=on,wait=off", "-device", "usb-serial,chardev=modem"]

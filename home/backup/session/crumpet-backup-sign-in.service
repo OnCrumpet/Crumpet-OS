@@ -1,0 +1,16 @@
+[Unit]
+Description=Put Settings from a Backup in Their Place Before Any App Starts
+# Without this it would come after basic.target, which the sign-in waits for and apps follow.
+DefaultDependencies=no
+Before=basic.target sockets.target timers.target paths.target shutdown.target
+Conflicts=shutdown.target
+ConditionPathExists=|%h/.local/share/crumpet-backup/pending.json
+ConditionPathExists=|%h/.local/share/crumpet-backup/moment
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/crumpet-home/backup-engine at-sign-in
+TimeoutStartSec=60
+
+[Install]
+WantedBy=basic.target

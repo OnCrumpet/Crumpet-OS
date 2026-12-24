@@ -14,6 +14,14 @@ needs on the first day and those two do not do.
 
 What not everyone needs, or what is large, is left to Crumpet Market: office programs, mail, games.
 
+## Every edition
+
+| For | App |
+|---|---|
+| Backups to a USB drive, and getting them back | Backup, [written for Crumpet OS](../home/backup/README.md) on top of restic |
+
+Those that exist, such as Déjà Dup, Pika Backup and Kup, want a mouse, so rule 3 applies.
+
 ## Desk
 
 | For | App |

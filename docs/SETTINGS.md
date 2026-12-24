@@ -17,6 +17,9 @@ Whoever is at the device may change these without a password
 (`polkit-1/rules.d/51-crumpet-settings.rules`). What belongs to one person, such as the colours of
 their desktop, is in their home folder as on any Linux system.
 
+[Backup](../home/backup/README.md) keeps a person's files, the settings of their apps and the Wi-Fi networks. Of
+the table above it keeps nothing else, as a new device asks for the rest when it starts.
+
 ## How
 
 - `/etc/localtime` and the others are links to the files above. Programs read them there as always.
