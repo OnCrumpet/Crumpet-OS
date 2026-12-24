@@ -85,8 +85,12 @@ static bool installed(const QString &locale)
 
 void Setup::setLanguage(const QString &language)
 {
+    // Someone who only went back to look keeps their other answers.
+    if (m_asking && m_language != language) {
+        m_country.clear();
+        m_keyboard.clear();
+    }
     m_language = language;
-    m_country.clear();
     QCoreApplication::removeTranslator(&m_words);
     if (m_words.read({m_folder + u"/words/"_s + language + u".json"_s, m_moreWords + u'/' + language + u".json"_s}))
         QCoreApplication::installTranslator(&m_words);
@@ -113,8 +117,10 @@ QVariantList Setup::countries(bool all) const
     QHash<QString, QString> names;
     const auto speaking = QLocale::matchingLocales(language, QLocale::AnyScript, QLocale::AnyTerritory);
     for (const QLocale &one : speaking)
+        // Asked for again without a script: English is also written in Shavian and Deseret letters,
+        // and hardly anyone could read the United States in those.
         if (const QString code = QLocale::territoryToCode(one.territory()); code.size() == 2 && installed(m_language + u'_' + code + u".UTF-8"_s))
-            names.insert(code, one.nativeTerritoryName());
+            names.insert(code, QLocale(language, one.territory()).nativeTerritoryName());
     if (all) {
         // Named in their own language and in English, as Qt has no other names for them.
         QHash<QString, QString> others;
@@ -151,15 +157,16 @@ void Setup::saveLocale()
 
 void Setup::changeLanguage(const QString &language)
 {
-    const QString country = m_country;
     setLanguage(language);
-    m_country = country.isEmpty() ? QLocale::territoryToCode(QLocale(language).territory()) : country;
+    if (m_country.isEmpty())
+        m_country = QLocale::territoryToCode(QLocale(language).territory());
     saveLocale();
     Q_EMIT changed();
 }
 
 void Setup::readDevice()
 {
+    m_asking = false;
     const auto read = [](const QString &name) {
         auto call = QDBusMessage::createMethodCall(u"org.freedesktop.locale1"_s, u"/org/freedesktop/locale1"_s, u"org.freedesktop.DBus.Properties"_s, u"Get"_s);
         call << u"org.freedesktop.locale1"_s << name;
@@ -183,6 +190,8 @@ void Setup::readDevice()
 
 void Setup::setCountry(const QString &country)
 {
+    if (m_asking && m_country != country)
+        m_keyboard.clear();
     m_country = country;
     saveLocale();
     const QVariantList all = zones();
@@ -211,10 +220,12 @@ QVariantList Setup::zones() const
         const auto offsets = clock(zone);
         const auto same = std::find_if(found.begin(), found.end(), [&](const auto &one) { return one.first == offsets; });
         if (same == found.end())
-            found << std::pair(offsets, QVariantMap{{u"id"_s, id}, {u"name"_s, choose::cityOf(id)}, {u"time"_s, locale.toString(now.toTimeZone(zone).time(), QLocale::ShortFormat)}});
+            found << std::pair(offsets, QVariantMap{{u"id"_s, id}, {u"name"_s, choose::cityOf(id, m_language)}, {u"time"_s, locale.toString(now.toTimeZone(zone).time(), QLocale::ShortFormat)}});
         else if (QStringList others = same->second[u"others"_s].toStringList(); others.size() < 5)
-            same->second[u"others"_s] = others << choose::cityOf(id);
+            same->second[u"others"_s] = others << choose::cityOf(id, m_language);
     }
+    if (!found.isEmpty())
+        found.first().second[u"likely"_s] = true;
     std::sort(found.begin(), found.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
     QVariantList list;
     for (const auto &one : std::as_const(found))
