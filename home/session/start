@@ -20,8 +20,10 @@ while :; do
   failures=$((failures + 1))
   echo "The home screen stopped by itself ($failures)" >&2
   [ $failures -lt 2 ] || options=(--as-shipped)
-  # Bigscreen knows nothing of children: it would let one out of their home screen.
-  ! crumpet-os-family guards 2>/dev/null || { sleep $((failures < 10 ? failures : 10)); continue; }
+  # Bigscreen knows nothing of children: it would let one out of their home screen. Only 10 says
+  # that a grown-up has the device. Without an answer it may be a child too.
+  crumpet-os-family guards
+  [ $? = 10 ] || { sleep $((failures < 10 ? failures : 10)); continue; }
   [ $failures -lt 4 ] || { crumpet-home-switch --only-set bigscreen; exit 0; }
   sleep 1
 done
