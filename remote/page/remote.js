@@ -437,7 +437,8 @@
 
   // Shared texts often have words around the address. One inside another address is part of that.
   const linkIn = typed => {
-    const all = typed.trim(), found = all.match(/(?:^|[\s(<"“„«])(https?:\/\/[^\s<>"”»]+)/i);
+    const all = typed.trim(), alone = /^[\w.-]+\.[\w-]+(:\d+)?([/?#]\S*)?$/.test(all);
+    const found = !alone && all.match(/(https?:\/\/[^\s<>"”»。，、！？）」』】》]+)/i);
     let link = found ? found[1] : all;
     if (found && link !== all) {
       link = link.replace(/[.,;:!?]+$/, '');
@@ -448,21 +449,15 @@
     // Browsers take more than the rules for addresses allow, and the TV keeps to the rules.
     try { return new URL(link).href.replace(/%(?![0-9a-f]{2})/gi, '%25').replace(/[|^`{}\\]/g, encodeURIComponent); } catch { return ''; }
   };
-  let lastLink = '', lastAt = -5000, soon = 0;
+  let last = '', lastAt = 0;
   const openLink = typed => {
     if (!typed.trim()) return;
-    const link = linkIn(typed), wait = lastAt + 1200 - performance.now();
+    const link = linkIn(typed);
     $('link').value = typed.trim();
-    if (!link) { $('link-said').textContent = w('That is not a web address.'); return; }
-    if (wait > 0 && link === lastLink) return; // pressed twice
-    clearTimeout(soon);
-    $('link-said').textContent = '';
-    // The TV opens one a second.
-    soon = setTimeout(() => {
-      lastLink = link;
-      lastAt = performance.now();
-      $('link-said').textContent = say({ t: 'open', link }) ? '' : w('The TV does not answer');
-    }, Math.max(wait, 0));
+    if (link === last && performance.now() - lastAt < 1200) return; // pressed twice
+    $('link-said').textContent = !link ? w('That is not a web address.') : say({ t: 'open', link }) ? '' : w('The TV does not answer');
+    last = link;
+    lastAt = performance.now();
   };
   $('link-form').addEventListener('submit', event => { event.preventDefault(); openLink($('link').value); });
 

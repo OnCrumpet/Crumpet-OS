@@ -98,5 +98,7 @@ build/crumpet-remote --data . --only 127.0.0.1    # and open that address in a b
 - It cannot wake a TV that sleeps, and does not work on a guest network that keeps devices apart.
 - The phone's own "Share" menu does not list the TV: browsers offer that only to pages that come over
   `https`. A link has to be copied and put into the page.
+- If a grown-up's browser or photos stayed open behind a child's home screen, what a phone sends there can be
+  seen for a moment before the home screen puts it back, and heard after that.
 - Dragging was tried with Chromium on Linux only, not with Safari, Firefox, Windows or a Mac.
 - A phone does not see which app is open or what is playing.

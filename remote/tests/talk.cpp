@@ -496,6 +496,8 @@ private Q_SLOTS:
         qint64 most = 0;
         QTcpSocket *line = in ? phone->socket.findChild<QTcpSocket *>() : &raw;
         QVERIFY(line);
+        // It reads nothing any more. With half a message in hand it would hang up by itself after 5 s.
+        disconnect(line, &QIODevice::readyRead, nullptr, nullptr);
         line->setReadBufferSize(1);
         const QByteArray one = QByteArray::fromHex("89fd00000000") + QByteArray(125, 'x');
         QByteArray many;
@@ -562,10 +564,13 @@ private Q_SLOTS:
         QVERIFY(phone.heard.first()[u"ok"].toBool());
         QCOMPARE(open.size(), 1);
         QCOMPARE(open.first().first().toString(), u"https://example.org/a?b=c"_s);
-        // Not one after the other as fast as it can.
+        // Not one after the other as fast as it can: the last one, a little later.
         ask(phone, u"https://example.org/b"_s);
-        QTRY_COMPARE(phone.heard.size(), 1);
+        ask(phone, u"https://example.org/c"_s);
+        QTRY_VERIFY(phone.heard.size() >= 2);
         QCOMPARE(open.size(), 1);
+        QTRY_COMPARE(open.size(), 2);
+        QCOMPARE(open.last().first().toString(), u"https://example.org/c"_s);
     }
     void whatElseABrowserMayAsk()
     {
