@@ -33,6 +33,9 @@ set_all() {
   person nmcli connection add type wifi con-name checked ifname '*' ssid checked wifi-sec.key-mgmt wpa-psk wifi-sec.psk not-a-secret || bad=1
   return $bad
 }
+# A printer that is not there, added as a person would, is enough to see where it is kept.
+add_printer() { person lpadmin -p checked -E -v socket://127.0.0.1:9100 -m raw; }
+has_printer() { person lpstat -v checked; }
 has_zone() { is "$(date -d @0 +%z)" -0500 && is "$(timedatectl show -P Timezone)" America/Toronto; }
 # Known to systemd, and to what it starts from now on: that is how the desktop gets it.
 has_language() { localectl | tee /dev/stderr | grep -q LANG=fr_CA.UTF-8 && is "$(systemd-run --quiet --pipe --wait locale decimal_point 2>&1)" ,; }
@@ -57,6 +60,7 @@ if [ -e $told ]; then
   check "the shell uses the language" speaks_french
   sleep 20
   echo "CHECK shot after-restart"; sleep 8
+  [ $edition != desk ] || check "the printer is still there after a restart" has_printer
   check "nothing failed to start after a restart" no_failures
   echo "CHECK end"
   exit
@@ -78,6 +82,16 @@ for app in $(shell_up > /dev/null && echo market browser); do
   check "Crumpet ${app^} stays open" systemctl --machine=crumpet@.host --user is-active try-$app
   echo "CHECK shot $app"; sleep 8
   systemctl --machine=crumpet@.host --user stop try-$app
+done
+# The apps of others that come with this edition, and a word in the name of their window.
+declare -A apps=(
+  [desk]="ark:ark elisa:elisa gwenview:gwenview haruna:haruna kate:kate kcalc:kcalc kdeconnect-app:connect okular:okular plasma-systemmonitor:monitor skanpage:skanpage"
+  [phone]="calindori:calindori elisa:elisa kalk:calculator kclock:clock koko:koko krecorder:recorder kweather:weather plasma-camera:camera"
+)
+for app in $(shell_up > /dev/null && echo ${apps[$edition]:-}); do
+  as_user --unit="try-${app%:*}" "${app%:*}"
+  check "${app%:*} opens a window" wait_for 60 has_window "${app#*:}"
+  systemctl --machine=crumpet@.host --user stop "try-${app%:*}"
 done
 check "the shell is still running" shell_up
 if [ "$edition" = tv ]; then
@@ -116,5 +130,9 @@ journalctl -b -p warning --no-pager | tail -150
 # Last, because it changes the device, and what is above should see it as it comes.
 check "settings can be changed without a password" set_all
 check_settings "can be set"
+if [ $edition = desk ]; then
+  check "a printer can be added without a password" add_printer
+  check "the printer is there" has_printer
+fi
 touch $told
 systemctl reboot
