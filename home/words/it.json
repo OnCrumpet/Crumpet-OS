@@ -337,5 +337,16 @@
  "Later": "Più tardi",
  "This can only be done by someone at the device.": "Può farlo solo chi è davanti al dispositivo.",
  "An older version may not know children's profiles. Nothing would then hold the children back.": "Una versione più vecchia potrebbe non conoscere i profili dei bambini. Allora nulla limiterebbe più i bambini.",
- "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "Il dispositivo non si è riavviato, quindi forse non è stato cancellato nulla. Riavvialo e riprova."
+ "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "Il dispositivo non si è riavviato, quindi forse non è stato cancellato nulla. Riavvialo e riprova.",
+ "%1 to %2": "Da %1 a %2",
+ "Once": "Una volta",
+ "Every day": "Ogni giorno",
+ "The time is up": "Tempo scaduto",
+ "Alarm": "Sveglia",
+ "End it": "Ferma",
+ "5 more minutes": "Altri 5 minuti",
+ "The sound is off": "L’audio è disattivato",
+ "A timer did not ring": "Un timer non ha suonato",
+ "The alarm for %1 did not ring": "La sveglia delle %1 non ha suonato",
+ "This device was off or asleep.": "Questo dispositivo era spento o in standby."
 }

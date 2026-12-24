@@ -337,5 +337,16 @@
  "Later": "Позже",
  "This can only be done by someone at the device.": "Это может сделать только тот, кто находится у устройства.",
  "An older version may not know children's profiles. Nothing would then hold the children back.": "Более старая версия может не знать детских профилей. Тогда детей ничто не будет ограничивать.",
- "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "Устройство не перезагрузилось, поэтому, возможно, ничего не стёрто. Перезагрузите его и попробуйте снова."
+ "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "Устройство не перезагрузилось, поэтому, возможно, ничего не стёрто. Перезагрузите его и попробуйте снова.",
+ "%1 to %2": "От %1 до %2",
+ "Once": "Один раз",
+ "Every day": "Каждый день",
+ "The time is up": "Время вышло",
+ "Alarm": "Будильник",
+ "End it": "Завершить",
+ "5 more minutes": "Ещё 5 минут",
+ "The sound is off": "Звук выключен",
+ "A timer did not ring": "Таймер не прозвучал",
+ "The alarm for %1 did not ring": "Будильник на %1 не прозвучал",
+ "This device was off or asleep.": "Устройство было выключено или в режиме сна."
 }

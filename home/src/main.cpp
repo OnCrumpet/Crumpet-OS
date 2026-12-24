@@ -19,6 +19,7 @@
 #include "tv.h"
 #include "windows.h"
 #include "../setup/src/setup.h"
+#include "../weather/src/clock.h"
 #include <QCommandLineParser>
 #include <QDBusConnection>
 #include <QFile>
@@ -97,6 +98,7 @@ int main(int argc, char **argv)
     QObject::connect(&place, &Setup::changed, &aloud, speak);
     speak();
     Family family;
+    Clock bells(false);
     // Held here and not in the interface, which people may have changed.
     const auto hold = [&] {
         const QVariantMap child = family.child().toMap();
@@ -141,6 +143,7 @@ int main(int argc, char **argv)
         context->setContextProperty(u"tv"_s, &tv);
         context->setContextProperty(u"device"_s, &device);
         context->setContextProperty(u"family"_s, &family);
+        context->setContextProperty(u"bells"_s, &bells);
         context->setContextProperty(u"notices"_s, &notices);
         context->setContextProperty(u"pads"_s, &pads);
         context->setContextProperty(u"playing"_s, &playing);

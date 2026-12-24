@@ -1,0 +1,185 @@
+"""crumpet-clock over D-Bus, as the app and the home screen use it. Run inside dbus-run-session."""
+import datetime, http.server, json, os, pathlib, subprocess, sys, tempfile, threading, time, unittest
+
+PROGRAM = sys.argv.pop(1)
+NAME, PATH = "io.github.oncrumpet.clock", "/io/github/oncrumpet/clock"
+
+
+def until(what, seconds=20):
+    """Waits for something to be so, and says what it was."""
+    end = time.monotonic() + seconds
+    while not (found := what()):
+        if time.monotonic() > end:
+            raise AssertionError(f"still not so after {seconds} s")
+        time.sleep(0.05)
+    return found
+
+
+def ago(minutes):
+    return (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=minutes)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+class Forecasts(http.server.BaseHTTPRequestHandler):
+    """Stands in for the weather service."""
+    asked = []
+
+    def do_GET(self):
+        self.asked.append((self.path, dict(self.headers)))
+        data = {"instant": {"details": {"air_temperature": -3.6}}, "next_1_hours": {"summary": {"symbol_code": "lightsnow"}, "details": {}}}
+        body = json.dumps({"properties": {"timeseries": [{"time": ago(5), "data": data}, {"time": ago(-300), "data": data}]}}).encode()
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *_):
+        pass
+
+
+class Clock(unittest.TestCase):
+    def setUp(self):
+        self.place = tempfile.TemporaryDirectory()
+        self.home = pathlib.Path(self.place.name)
+        self.file = self.home / "data/crumpet-weather/bells.json"
+        self.choices = self.home / "config/crumpet-weather.conf"
+        self.opened = self.home / "opened"
+        for path in (self.file, self.choices, self.home / "bin/crumpet-weather"):
+            path.parent.mkdir(parents=True)
+        # Instead of the app: only says that it was opened.
+        app = self.home / "bin/crumpet-weather"
+        app.write_text(f'#!/bin/sh\necho "$@" > {self.opened}.new\nmv {self.opened}.new {self.opened}\n')
+        app.chmod(0o755)
+        self.server = http.server.HTTPServer(("127.0.0.1", 0), Forecasts)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        Forecasts.asked.clear()
+        self.running = None
+
+    def tearDown(self):
+        self.end()
+        self.server.shutdown()
+        self.server.server_close()
+        self.place.cleanup()
+
+    def start(self):
+        env = os.environ | {"PATH": f"{self.home}/bin:{os.environ['PATH']}", "XDG_DATA_HOME": f"{self.home}/data", "XDG_CONFIG_HOME": f"{self.home}/config",
+                            "XDG_CACHE_HOME": f"{self.home}/cache", "XDG_RUNTIME_DIR": self.place.name, "LANG": "C.UTF-8", "no_proxy": "127.0.0.1",
+                            "CRUMPET_WEATHER_SOURCE": f"http://127.0.0.1:{self.server.server_port}/forecast"}
+        self.running = subprocess.Popen([PROGRAM], env=env)
+        until(lambda: self.call("State", check=False) is not None)
+
+    def end(self):
+        if self.running:
+            self.running.kill()
+            self.running.wait()
+            # Its name on the bus goes a moment after it.
+            until(lambda: self.call("State", check=False) is None)
+        self.running = None
+
+    def call(self, method, *what, check=True):
+        done = subprocess.run(["busctl", f"--address={os.environ['DBUS_SESSION_BUS_ADDRESS']}", "--json=short", "--auto-start=no", "--", "call", NAME, PATH, NAME, method, *map(str, what)],
+                              capture_output=True, text=True)
+        if check:
+            self.assertEqual(done.returncode, 0, done.stderr)
+        elif done.returncode:
+            return None
+        return json.loads(done.stdout)["data"][0] if done.stdout.strip() else ""
+
+    def state(self):
+        return json.loads(self.call("State"))
+
+    def test_a_timer_rings_until_somebody_ends_it(self):
+        self.start()
+        self.call("Time", "i", 1)
+        self.assertEqual([one["seconds"] for one in self.state()["timers"]], [1])
+        ringing = until(lambda: self.state()["ringing"])
+        self.assertEqual([(one["kind"], one["seconds"]) for one in ringing], [("timer", 1)])
+        self.assertEqual(self.state()["timers"], [])
+        self.call("Stop")
+        self.assertEqual(self.state()["ringing"], [])
+
+    def test_the_app_opens_only_if_nobody_shows_what_rings(self):
+        self.start()
+        self.call("Time", "i", 1)
+        until(lambda: self.state()["ringing"])
+        self.assertEqual(until(lambda: self.opened.exists() and self.opened.read_text()), "--ringing\n")
+        self.call("Stop")
+        self.opened.unlink()
+        self.call("Time", "i", 1)
+        until(lambda: self.state()["ringing"])
+        self.call("Shown")
+        # A second one afterwards: had the first opened the app, it would have by the time this rings.
+        self.call("Time", "i", 3)
+        until(lambda: len(self.state()["ringing"]) == 2)
+        self.assertFalse(self.opened.exists())
+
+    def test_five_more_minutes(self):
+        self.start()
+        self.call("Time", "i", 1)
+        until(lambda: self.state()["ringing"])
+        self.call("Later")
+        state = self.state()
+        self.assertEqual(state["ringing"], [])
+        self.assertEqual([one["seconds"] for one in state["timers"]], [300])
+        self.assertGreater(state["timers"][0]["left"], 280_000)
+
+    def test_what_was_set_is_there_after_a_restart(self):
+        self.start()
+        self.call("Time", "i", 600)
+        self.end()
+        self.start()
+        self.assertEqual([one["seconds"] for one in self.state()["timers"]], [600])
+        self.call("Wake", "s", json.dumps({"minutes": 420, "days": [1, 2], "on": True}))
+        before = self.state()
+        self.end()
+        self.start()
+        after = self.state()
+        self.assertEqual(after["alarms"], before["alarms"])
+        self.assertLessEqual(after["timers"][0]["left"], before["timers"][0]["left"])
+        self.call("Remove", "i", after["timers"][0]["id"])
+        self.call("Remove", "i", after["alarms"][0]["id"])
+        self.assertEqual((self.state()["timers"], self.state()["alarms"]), ([], []))
+        self.assertFalse(self.file.exists())  # or it would start with the device for nothing
+
+    def test_a_little_late_rings_and_much_later_is_told(self):
+        alarm = {"minutes": 420, "days": [], "on": True}
+        self.file.write_text(json.dumps({"alarms": [{"id": 1, **alarm, "next": ago(5)}, {"id": 2, **alarm, "minutes": 430, "next": ago(60)}],
+                                         "timers": [{"id": 3, "seconds": 60, "ends": ago(90), "endsUp": 1, "start": "another"}]}))
+        self.start()
+        state = self.state()
+        self.assertEqual([one["id"] for one in state["ringing"]], [1])
+        self.assertEqual(sorted((one["kind"], one.get("minutes", 0)) for one in state["missed"]), [("alarm", 430), ("timer", 0)])
+        self.assertEqual([one["on"] for one in state["alarms"]], [False, False])  # they were for once
+        self.call("Told")
+        self.assertEqual(self.state()["missed"], [])
+
+    def test_a_broken_file_and_nonsense_stop_nothing(self):
+        self.file.write_text('{"alarms": [{"id": 1, "minu')
+        self.start()
+        self.call("Wake", "s", "nonsense")
+        self.call("Wake", "s", '{"minutes": 5000}')
+        self.call("Time", "i", -5)
+        self.call("Time", "i", 10**9)
+        self.assertEqual(self.state(), {"alarms": [], "timers": [], "ringing": [], "missed": []})
+        self.call("Time", "i", 60)
+        self.assertEqual(len(self.state()["timers"]), 1)
+
+    def test_no_weather_is_asked_for_unless_it_is_wanted_on_the_home_screen(self):
+        spot = json.dumps([{"name": "Oslo", "region": "", "country": "NO", "zone": "Europe/Oslo", "lat": 59.91273, "lon": 10.74609}])
+        value = json.dumps(spot)
+        self.choices.write_text(f"[General]\nplaces={value}\n")
+        self.start()
+        self.assertEqual(self.call("Glance"), "")
+        self.assertEqual(self.call("Glance"), "")
+        self.assertEqual(Forecasts.asked, [])
+        self.end()
+        self.choices.write_text(f"[General]\nplaces={value}\nhome=true\n")
+        self.start()
+        glance = json.loads(until(lambda: self.call("Glance")))
+        self.assertEqual(glance, {"sign": "weather-snow", "warm": -4, "says": "Light snow", "place": "Oslo"})
+        self.call("Glance")
+        # Once, and not where exactly.
+        self.assertEqual([path for path, _ in Forecasts.asked], ["/forecast?lat=59.91&lon=10.75"])
+        self.assertIn("Crumpet", Forecasts.asked[0][1]["User-Agent"])
+        self.assertNotIn("Cookie", Forecasts.asked[0][1])
+
+
+unittest.main(verbosity=2)

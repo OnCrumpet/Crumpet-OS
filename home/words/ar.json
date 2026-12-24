@@ -337,5 +337,16 @@
  "Later": "لاحقًا",
  "This can only be done by someone at the device.": "لا يمكن أن يفعل ذلك إلا شخص أمام الجهاز.",
  "An older version may not know children's profiles. Nothing would then hold the children back.": "قد لا يعرف إصدار أقدم ملفات تعريف الأطفال. عندها لن يقيّد الأطفالَ شيء.",
- "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "لم يُعَد تشغيل الجهاز، فربما لم يُمحَ شيء. أعد تشغيله وحاول مرة أخرى."
+ "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "لم يُعَد تشغيل الجهاز، فربما لم يُمحَ شيء. أعد تشغيله وحاول مرة أخرى.",
+ "%1 to %2": "من %1 إلى %2",
+ "Once": "مرة واحدة",
+ "Every day": "كل يوم",
+ "The time is up": "انتهى الوقت",
+ "Alarm": "منبّه",
+ "End it": "إيقافه",
+ "5 more minutes": "5 دقائق أخرى",
+ "The sound is off": "الصوت مغلق",
+ "A timer did not ring": "لم يرنّ أحد المؤقتات",
+ "The alarm for %1 did not ring": "لم يرنّ منبّه %1",
+ "This device was off or asleep.": "كان هذا الجهاز مطفأً أو في وضع السكون."
 }

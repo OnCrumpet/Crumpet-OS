@@ -18,6 +18,7 @@ Window {
     LayoutMirroring.enabled: place.rightToLeft
     LayoutMirroring.childrenInherit: true
     property bool open: false
+    property var after: null           // who gets the keys after this, if not the app
     property string heading
     property string text
     property string trouble
@@ -62,7 +63,7 @@ Window {
     }
     function hit(key) { if (key === "check") submit(); else if (key === "delete") typed = typed.slice(0, -1); else type(key) }
     // A little later, or the app would get the end of the press that closed this.
-    Timer { id: giving; interval: 300; onTriggered: keys.take(null) }
+    Timer { id: giving; interval: 300; onTriggered: keys.take(page.after) }
     // Nobody is there any more, and the film under it should not stay covered.
     Timer { id: alone; interval: 120000; onTriggered: page.leave() }
     // The TV was unplugged, and KWin took this away with it.

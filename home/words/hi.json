@@ -337,5 +337,16 @@
  "Later": "बाद में",
  "This can only be done by someone at the device.": "यह केवल डिवाइस के पास मौजूद कोई व्यक्ति कर सकता है।",
  "An older version may not know children's profiles. Nothing would then hold the children back.": "हो सकता है पुराना वर्शन बच्चों की प्रोफ़ाइल न जानता हो। तब बच्चों पर कोई रोक नहीं रहेगी।",
- "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "डिवाइस रीस्टार्ट नहीं हुआ, इसलिए शायद कुछ नहीं मिटा। इसे रीस्टार्ट करें और फिर कोशिश करें।"
+ "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "डिवाइस रीस्टार्ट नहीं हुआ, इसलिए शायद कुछ नहीं मिटा। इसे रीस्टार्ट करें और फिर कोशिश करें।",
+ "%1 to %2": "%1 से %2",
+ "Once": "एक बार",
+ "Every day": "हर दिन",
+ "The time is up": "समय पूरा हुआ",
+ "Alarm": "अलार्म",
+ "End it": "इसे रोकें",
+ "5 more minutes": "5 मिनट और",
+ "The sound is off": "आवाज़ बंद है",
+ "A timer did not ring": "एक टाइमर नहीं बजा",
+ "The alarm for %1 did not ring": "%1 का अलार्म नहीं बजा",
+ "This device was off or asleep.": "यह डिवाइस बंद था या स्लीप में था।"
 }
