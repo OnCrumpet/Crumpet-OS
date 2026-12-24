@@ -301,14 +301,13 @@ void Setup::setKeyboard(const QString &layouts)
     ask(call);
     // The desktop keeps the person's own choice, and does not look at the device's.
     KConfigGroup own(KSharedConfig::openConfig(u"kxkbrc"_s, KConfig::NoGlobals), u"Layout"_s);
-    own.writeEntry("Use", true);
-    own.writeEntry("LayoutList", layouts);
-    own.writeEntry("VariantList", QString(layouts.count(u','), u','));
-    own.writeEntry("Options", options);
-    own.writeEntry("ResetOldOptions", true);
+    // KWin listens for this and takes the new layout at once.
+    own.writeEntry("Use", true, KConfig::Notify);
+    own.writeEntry("LayoutList", layouts, KConfig::Notify);
+    own.writeEntry("VariantList", QString(layouts.count(u','), u','), KConfig::Notify);
+    own.writeEntry("Options", options, KConfig::Notify);
+    own.writeEntry("ResetOldOptions", true, KConfig::Notify);
     own.syncNow();
-    // KWin reads that again when it is told to.
-    QDBusConnection::sessionBus().send(QDBusMessage::createSignal(u"/Layouts"_s, u"org.kde.keyboard"_s, u"reloadConfig"_s));
     Q_EMIT changed();
 }
 
