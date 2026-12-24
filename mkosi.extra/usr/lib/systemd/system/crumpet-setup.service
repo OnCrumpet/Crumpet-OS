@@ -1,0 +1,33 @@
+[Unit]
+Description=First Setup
+# Once. Erasing everything erases this too.
+ConditionPathExists=!/var/lib/crumpet-os/settings/setup/done
+ConditionPathExists=!/usr/lib/crumpet-os/no-setup
+RequiresMountsFor=/var/lib/crumpet-os
+After=crumpet-os-settings.service crumpet-os-graphics.service systemd-tmpfiles-setup.service
+After=systemd-user-sessions.service systemd-logind.service NetworkManager.service plymouth-quit-wait.service
+# The home screen or desktop comes when this is over, whether or not it worked.
+Before=display-manager.service
+Conflicts=getty@tty1.service
+After=getty@tty1.service
+
+[Service]
+Type=oneshot
+# A new version has minutes to prove that its home screen works. It asks at the start after that.
+ExecCondition=+/bin/sh -c '! /usr/lib/crumpet-os/on-trial'
+ExecStart=/usr/lib/crumpet-setup/start
+User=crumpet
+WorkingDirectory=~
+PAMName=crumpet-setup
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty1
+UtmpMode=user
+
+[Install]
+WantedBy=graphical.target

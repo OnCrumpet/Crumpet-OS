@@ -136,10 +136,9 @@ is undone the same way: see [docs/UPDATES.md](docs/UPDATES.md).
 - A version that was kept and later stops starting does not go back by itself.
 - A kernel that hangs before the first system service starts is not noticed by the watchdog.
   Pulling the plug counts as a try, so doing that twice goes back.
-- `/etc` is read-only, so settings that live there cannot be saved. Wi-Fi networks are kept
-  elsewhere.
-- The user has no password and there is no first-start setup, so a locked screen cannot be
-  opened except in a `test` image.
+- `/etc` is read-only. Language, time zone, keyboard, name and networks are kept elsewhere
+  ([docs/SETTINGS.md](docs/SETTINGS.md)), and nothing else that lives there can be changed.
+- The user has no password, so a locked screen cannot be opened except in a `test` image.
 - The machine ID comes from the firmware. Some boards share one or have none.
 - ARM images are not part of a release, and on ARM people cannot add packages of their own.
 - Nothing has been tried on a real device yet:

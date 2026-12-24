@@ -16,7 +16,7 @@ from PIL import Image, ImageChops
 
 # How many times longer everything may take. Without KVM all of it is emulated.
 SLOWER = 1 if os.path.exists("/dev/kvm") else 6
-LONGEST = 10 * 60 * SLOWER
+LONGEST = 15 * 60 * SLOWER
 HERE = os.path.dirname(os.path.abspath(__file__))
 image, edition, version, results = sys.argv[1:]
 machine = os.path.abspath(os.environ.setdefault("CRUMPET_VM", "/var/tmp/crumpet-check"))
@@ -121,6 +121,8 @@ try:
                 name = line.removeprefix("CHECK shot ")
                 if not picture(name):
                     failed.append(f"the picture of {name} is empty")
+            elif line.startswith("CHECK key "):
+                vm("key", *line.removeprefix("CHECK key ").split())
             elif line.startswith("CHECK differ "):
                 one, other = line.split()[2:]
                 if not differ(one, other):

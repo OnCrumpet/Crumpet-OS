@@ -19,7 +19,5 @@ export XDG_SESSION_DESKTOP=crumpet-bigscreen
 # X11 as well, for programs that bring a Qt which knows nothing else.
 export QT_QPA_PLATFORM='wayland;xcb' QT_WAYLAND_DISABLE_WINDOWDECORATION=1
 export XDG_CONFIG_DIRS=/usr/share/crumpet-home/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}
-zone=$(sed -n 's/^zone=//p' "${XDG_CONFIG_HOME:-$HOME/.config}/crumpet-home/settings.conf" 2>/dev/null)
-[ -z "$zone" ] || export TZ=$zone
 systemctl --user reset-failed
 kwin_wayland --xwayland --no-lockscreen --exit-with-session=/usr/lib/crumpet-home/start
