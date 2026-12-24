@@ -185,7 +185,8 @@
     sending.next();
   }
   function hear(said) {
-    if (said.t === 'opened') $('link-said').textContent = said.ok ? w('The TV is opening it.') : w('That is not a web address.');
+    if (said.t === 'opened') $('link-said').textContent = said.ok ? w('The TV is opening it.') : said.why === 'child' ? w('The TV does not open this while a child has it.') : w('That is not a web address.');
+    else if (said.t === 'shown') sending.shown(said);
     else sending.hear(said);
   }
 
@@ -399,11 +400,16 @@
       if (show !== undefined) {
         const button = document.createElement('button');
         button.textContent = w('Show on the TV');
+        button.dataset.which = show;
         button.addEventListener('click', () => say({ t: 'show', which: show }));
         this.now.line.append(button);
       }
       this.now = null;
       this.next();
+    },
+    shown({ ok, which }) {
+      const button = document.querySelector(`#sending [data-which="${which}"]`);
+      if (button) button.parentElement.querySelector('span').textContent = ok ? w('On the TV') : w('The TV does not open this while a child has it.');
     },
     hear(said) {
       if (!this.now) return;
@@ -437,7 +443,7 @@
 
   // Shared texts often have words around the address. One inside another address is part of that.
   const linkIn = typed => {
-    const all = typed.trim(), alone = /^[\w.-]+\.[\w-]+(:\d+)?([/?#]\S*)?$/.test(all);
+    const all = typed.trim(), alone = /^(https?:\/\/\S+|([^\s/:?#]+\.[^\s/:?#]+|localhost|\[[\da-f:]+\])(:\d+)?([/?#]\S*)?)$/i.test(all);
     const found = !alone && all.match(/(https?:\/\/[^\s<>"”»。，、！？）」』】》]+)/i);
     let link = found ? found[1] : all;
     if (found && link !== all) {

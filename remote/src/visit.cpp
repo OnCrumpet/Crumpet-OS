@@ -1,6 +1,7 @@
 #include "visit.h"
 #include "decide.h"
 #include "disk.h"
+#include "family.h"
 #include "hands.h"
 #include "phones.h"
 #include <QFileInfo>
@@ -69,6 +70,7 @@ Visit::Visit(QWebSocket *socket, const QString &code, const QString &agent, cons
     m_held.setObjectName("held"); // for the test
     m_held.setParent(this);
     m_opened.setParent(this);
+    m_opened.setObjectName("opened"); // for the test
     m_opened.setSingleShot(true);
     m_opened.setInterval(1000);
     connect(&m_opened, &QTimer::timeout, this, &Visit::openNext);
@@ -265,7 +267,22 @@ void Visit::openNext()
     if (m_link.isEmpty())
         return;
     m_opened.start();
-    Q_EMIT open(std::exchange(m_link, {}));
+    unlessAChildIsThere({{u"t"_s, u"opened"_s}}, [this, link = std::exchange(m_link, {})] { Q_EMIT open(link); });
+}
+
+void Visit::unlessAChildIsThere(const QJsonObject &answer, const std::function<void()> &then)
+{
+    askForGrownUp(this, [this, answer, then](bool grown) {
+        if (m_ended)
+            return;
+        if (grown)
+            then();
+        QJsonObject said = answer;
+        said[u"ok"_s] = grown;
+        if (!grown)
+            said[u"why"_s] = u"child"_s;
+        say(said);
+    });
 }
 
 void Visit::take(const QByteArray &plain)
@@ -308,18 +325,17 @@ void Visit::take(const QByteArray &plain)
     } else if (what == "show"_L1) {
         const int which = said[u"which"].toInt(-1);
         if (which >= 0 && which < m_kept.size())
-            Q_EMIT show(m_kept[which]);
+            unlessAChildIsThere({{u"t"_s, u"shown"_s}, {u"which"_s, which}}, [this, place = m_kept[which]] { Q_EMIT show(place); });
     } else if (what == "open"_L1) {
         // Each starts a program, so not as fast as a phone can ask.
         if (!m_opens)
             return;
         const QString link = decide::webLink(said[u"link"].toString());
-        if (!link.isEmpty()) {
-            m_link = link;
-            if (!m_opened.isActive())
-                openNext();
-        }
-        say({{u"t"_s, u"opened"_s}, {u"ok"_s, !link.isEmpty()}});
+        if (link.isEmpty())
+            return say({{u"t"_s, u"opened"_s}, {u"ok"_s, false}});
+        m_link = link;
+        if (!m_opened.isActive())
+            openNext();
     } else if (what == "stop"_L1) {
         ++m_turn;
         m_waits.stop();

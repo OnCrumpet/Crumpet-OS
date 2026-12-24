@@ -52,6 +52,7 @@
  "Open a web address on the TV": "在电视上打开网址",
  "Open": "打开",
  "The TV is opening it.": "电视正在打开。",
+ "The TV does not open this while a child has it.": "孩子使用电视时，电视不会打开此内容。",
  "That is not a web address.": "这不是网址。",
  "They go straight to the TV, over your own network. Photos and videos land in a folder called “From phones”, anything else in Downloads.": "它们经由您自己的网络直接传到电视。照片和视频存入名为“From phones”的文件夹，其他文件存入“下载”。",
  "Remote": "遥控",

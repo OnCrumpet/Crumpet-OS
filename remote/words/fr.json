@@ -52,6 +52,7 @@
  "Open a web address on the TV": "Ouvrir une adresse web sur le téléviseur",
  "Open": "Ouvrir",
  "The TV is opening it.": "Le téléviseur l’ouvre.",
+ "The TV does not open this while a child has it.": "Le téléviseur n’ouvre pas cela tant qu’un enfant l’utilise.",
  "That is not a web address.": "Ce n’est pas une adresse web.",
  "They go straight to the TV, over your own network. Photos and videos land in a folder called “From phones”, anything else in Downloads.": "Ils vont directement au téléviseur, par votre propre réseau. Les photos et vidéos arrivent dans un dossier nommé « From phones », le reste dans Téléchargements.",
  "Remote": "Commande",
