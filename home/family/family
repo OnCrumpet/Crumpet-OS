@@ -200,42 +200,29 @@ class Family:
         return 0, why, None
 
     def new_day(self):
-        """The clock may be wrong for a while, in either direction. So the last days are kept, and a
-        day that comes again goes on where it was."""
+        """The clock may be wrong for a while, in either direction. Going back is never a new day, and
+        neither is going forward again to where it was. A day that was seen too early is a new one
+        when it really comes."""
         now, beat = self.now(), self.since_start()
         # Somebody set it, or the network did. A day that passes takes as long as it says.
-        jumped = self.wall is not None and abs((now - self.wall[0]).total_seconds() - (beat - self.wall[1])) > 7200
+        jumped = self.wall is not None and abs((now - self.wall[0]).total_seconds() - (beat - self.wall[1])) > 300
         self.wall = now, beat
-        today, before, days = now.date().isoformat(), self.state["day"], self.state["days"]
+        state, today = self.state, now.date().isoformat()
+        before, state["day"] = state["day"], today
         if before == today:
             return
-        used, more = self.state["used"], self.state["more"]
-        if before is not None:
-            days.pop(before, None)
-            days[before] = {"used": used, "more": more}
-            while len(days) > DAYS:
-                del days[next(iter(days))]
-        known = days.pop(today, None)
-        back = before is not None and today < before
-        if known:
-            self.state["used"], self.state["more"] = known["used"], known["more"]
-        elif not back:
-            self.state["used"], self.state["more"] = {}, {}
-        else:
-            # Copies, as the day that was left keeps its own.
-            self.state["used"], self.state["more"] = dict(used), dict(more)
-        if back:
-            # A clock that was set back is no new day, or a wrong one would give the time twice.
-            for who, seconds in used.items():
-                self.state["used"][who] = max(seconds, self.state["used"].get(who, 0))
-        elif known and jumped and self.state["back"]:
-            # It is put right again. What was used and given meanwhile was so on this day.
-            for part, now in (("used", used), ("more", more)):
-                for who in now:
-                    since = now[who] - self.state["back"][part].get(who, 0)
-                    self.state[part][who] = max(0, self.state[part].get(who, 0) + since)
-        self.state["back"] = {part: dict(self.state[part]) for part in ("used", "more")} if back else None
-        self.state["day"] = today
+        if before is not None and today < before:
+            # The clock was ahead, or it is behind now. What was used counts either way.
+            was = state["days"].pop(today, {"used": {}, "more": state["more"]})
+            state["used"] = {who: max(state["used"].get(who, 0), was["used"].get(who, 0)) for who in {**state["used"], **was["used"]}}
+            state["more"] = was["more"]
+            state["back"] = max(before, state["back"] or before)
+        elif not (jumped and state["back"] and today <= state["back"]):
+            if before is not None:
+                state["days"][before] = {"used": state["used"], "more": state["more"]}
+                while len(state["days"]) > DAYS:
+                    del state["days"][min(state["days"])]
+            state["used"], state["more"] = {}, {}
         self.save_state()
 
     def count(self, away):
@@ -413,7 +400,10 @@ def line_from(connection):
     """What it says within three seconds, however slowly it says it: nobody else is heard meanwhile."""
     line, end = b"", time.monotonic() + 3
     while not line.endswith(b"\n") and len(line) < LONGEST_LINE:
-        connection.settimeout(max(0.01, end - time.monotonic()))
+        left = end - time.monotonic()
+        if left <= 0:
+            raise TimeoutError
+        connection.settimeout(left)
         some = connection.recv(LONGEST_LINE)
         if not some:
             break

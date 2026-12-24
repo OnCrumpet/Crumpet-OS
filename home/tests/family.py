@@ -1,5 +1,5 @@
 """What crumpet-os-family's service decides, with a clock that can be moved and a PIN of 2580."""
-import contextlib, datetime, errno, importlib.machinery, importlib.util, json, os, socket, stat, sys, tempfile, threading, unittest
+import contextlib, datetime, errno, importlib.machinery, importlib.util, json, os, socket, stat, sys, tempfile, threading, time, unittest
 from unittest import mock
 
 place = tempfile.TemporaryDirectory()
@@ -212,8 +212,9 @@ class FamilyTest(unittest.TestCase):
                 self.ok(do="status")
                 self.wall -= datetime.timedelta(days=days)
                 self.assertEqual(self.left(lily)["left"], 300)
-                # And the next day is a new one.
+                # And the next day is a new one, when it takes as long as a day.
                 self.wall += datetime.timedelta(days=1)
+                self.sleep += 86400
                 self.assertEqual(self.left(lily)["left"], 3600)
 
     def test_time_used_while_the_clock_was_ahead_counts(self):
@@ -247,7 +248,30 @@ class FamilyTest(unittest.TestCase):
         self.assertEqual(self.left(lily)["left"], 0)
         self.go(12 * 3600, away=True)
         self.wall = self.wall.replace(hour=8)
-        self.assertGreaterEqual(self.left(lily)["left"], 3290)
+        self.assertEqual(self.left(lily)["left"], 3600)
+
+    def test_no_way_back_and_forth_gives_a_new_day(self):
+        day = datetime.timedelta(days=1)
+        for steps in ((-day, -day, 2 * day), (-5 * day, 3 * day, 2 * day), (-datetime.timedelta(hours=16), datetime.timedelta(hours=16))):
+            with self.subTest(steps=steps):
+                self.setUp()
+                lily = self.add(school={"minutes": 60, "from": None, "until": None}, free={"minutes": 60, "from": None, "until": None})
+                self.ok(do="more", who=lily, minutes=10)
+                self.ok(do="be", who=lily)
+                self.go(1000)
+                for step in steps:
+                    self.wall += step
+                    self.go(1000)
+                self.assertEqual(self.left(lily)["left"], 4200 - 1000 * (1 + len(steps)))
+
+    def test_midnight_is_a_new_day_also_after_sleep(self):
+        lily = self.add(school={"minutes": 60, "from": None, "until": None})
+        self.wall = self.wall.replace(hour=23)
+        self.ok(do="be", who=lily)
+        self.go(3000)
+        self.sleep += 1800
+        self.wall += datetime.timedelta(seconds=1800)
+        self.assertEqual(self.left(lily)["left"], 3600)
 
     def test_few_days_are_kept(self):
         lily = self.add()
@@ -297,6 +321,13 @@ class FamilyTest(unittest.TestCase):
             self.assertEqual(self.ok(do="status")["who"], "grown")
             self.no(do="remove", who=lily)
             self.assertEqual(self.left(lily)["name"], "Lily")
+
+    def test_children_can_still_swap_on_a_full_disk(self):
+        lily, noah = self.add(), self.add("Noah")
+        self.start()  # with a grown-up there, as today.json says
+        self.ok(do="be", who=lily)
+        with self.full():
+            self.assertEqual(self.ok(do="be", who=noah)["who"], noah)
 
     def test_a_full_disk_while_a_child_is_there(self):
         lily = self.add()
@@ -383,6 +414,11 @@ class FamilyTest(unittest.TestCase):
         self.ok(do="unlock", pin="2580")
         self.ok(do="be", who=lily)
 
+    def test_a_pin_check_that_hangs_gets_an_answer(self):
+        self.add()
+        with mock.patch.object(family.subprocess, "run", side_effect=family.subprocess.TimeoutExpired("protect", 20)):
+            self.no(do="unlock", pin="2580")
+
     def test_nonsense(self):
         self.add()
         for line in ("", "7", "[]", "{}", '{"do": "fly"}', '{"do": "be"}', '{"do": "more", "who": "c1", "minutes": -5}', '{"do": "save", "child": 3}'):
@@ -444,6 +480,20 @@ class FamilyTest(unittest.TestCase):
                         one.connect(path)
                         one.sendall(b'{"do": "status"}\n')
                         self.assertIn(b"Lily", one.makefile("rb").readline())
+                    # Who speaks slowly is heard, but not for long.
+                    with socket.socket(socket.AF_UNIX) as one:
+                        one.connect(path)
+                        one.sendall(b'{"do": ')
+                        time.sleep(0.2)
+                        one.sendall(b'"status"}\n')
+                        self.assertNotIn(b"error", one.makefile("rb").readline())
+                    with socket.socket(socket.AF_UNIX) as one:
+                        one.connect(path)
+                        began = time.monotonic()
+                        with self.assertRaises(OSError):
+                            while time.monotonic() < began + 30:
+                                one.sendall(b" ")
+                                time.sleep(0.005)
                     listener.shutdown(socket.SHUT_RDWR)
                     self.assertTrue(ended.wait(30))
 

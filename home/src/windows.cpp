@@ -95,7 +95,10 @@ void Windows::added(PlasmaWindow *window)
     m_all.prepend({window, id, {}, 0, window->pid(), false, {}, false});
     connect(window, &PlasmaWindow::appIdChanged, this, meet);
     connect(window, &PlasmaWindow::titleChanged, this, &Windows::update);
-    connect(window, &PlasmaWindow::skipTaskbarChanged, this, &Windows::update);
+    connect(window, &PlasmaWindow::skipTaskbarChanged, this, [this, meet] {
+        meet();
+        update();
+    });
     connect(window, &PlasmaWindow::unmapped, this, [this, id] { removed(id); });
     connect(window, &QObject::destroyed, this, [this, id] { removed(id); });
     meet();
@@ -126,8 +129,9 @@ void Windows::belong(Open &open)
         known = true;
         if (!theirs(other)) {
             open.whose = other.whose;
-            // A question about that one. Closing it would only make it come again.
-            open.refused = true;
+            // After that one was asked to close, this is a question about it. Closing it would only
+            // make it come again.
+            open.refused = other.refused;
             return;
         }
     }
@@ -175,8 +179,7 @@ void Windows::activated()
         if (!open || active->skipTaskbar())
             return;
         if (m_held && !may(*open)) {
-            // Without the window's title, which can say what somebody else was reading.
-            if (const QString name = m_apps->about(open->app).value(u"name"_s).toString(); !theirs(*open) && !name.isEmpty())
+            if (const QString name = nameOf(*open); !theirs(*open) && !name.isEmpty())
                 Q_EMIT stillOpen(name);
             refuse(front);
             goHome();
@@ -283,13 +286,15 @@ void Windows::refuse(const QString &id)
     if (!theirs(*open))
         return;
     m_apps->arrived(); // No use in waiting for it.
-    Q_EMIT refused(nameOf(*open));
+    if (const QString name = nameOf(*open); !name.isEmpty())
+        Q_EMIT refused(name);
 }
 
+/// Of the app, never the window's title: that can say what somebody else was reading.
 QString Windows::nameOf(const Open &open) const
 {
     const QString name = m_apps->about(open.app).value(u"name"_s).toString();
-    return name.isEmpty() && open.window ? open.window->title() : name;
+    return name.isEmpty() ? m_apps->about(appOf(open)).value(u"name"_s).toString() : name;
 }
 
 QString Windows::windowOf(const QString &app) const

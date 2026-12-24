@@ -48,7 +48,8 @@ If you forget the PIN, the device has to be erased.
   knows nothing of children. That needs a keyboard.
 - Whoever watches a grown-up enter the PIN with the arrows can read it.
 - A clock that is set wrong moves "not before" and "not after". Setting it back gives no new
-  day, and neither does putting it right.
+  day, and neither does putting it right,
+  as long as the device stays on in between.
 - It counts for this device only.
 
 ## How it works

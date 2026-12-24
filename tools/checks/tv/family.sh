@@ -10,7 +10,8 @@ check "and start with the device" systemctl is-enabled crumpet-os-family.socket
 # How the home screen knows that no answer is a fault, and not a system without children's profiles.
 check "which the home screen can see" test -L /etc/systemd/system/sockets.target.wants/crumpet-os-family.socket
 check "they take no child that could not be kept in" says "Children need a device with a PIN" "$(child "")"
-others_out() { ! runuser -u nobody -- crumpet-os-family status; }
+# 3 is no answer, which is not the same as a program that did not run.
+others_out() { runuser -u nobody -- crumpet-os-family status; is $? 3; }
 check "nobody but who is signed in gets there" others_out
 
 check "a PIN is chosen for them" pin '2580\n' choose ask
