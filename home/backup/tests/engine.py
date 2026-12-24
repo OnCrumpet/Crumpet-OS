@@ -411,9 +411,10 @@ class EngineTest(unittest.TestCase):
             for _ in range(2):
                 self.tv.change_drive("AAAA-1111", last=None)
                 self.assertTrue(self.tv.back_up(True)["ok"])
-            self.assertEqual(os.listdir(f"{self.tv.MOMENT}/Many"), ["roots"], "all that can go is gone")
-            with self.assertRaises(OSError):
-                self.tv.remove(self.tv.MOMENT)
+            if os.path.exists(self.tv.MOMENT):  # Only on Btrfs is there a snapshot.
+                self.assertEqual(os.listdir(f"{self.tv.MOMENT}/Many"), ["roots"], "all that can go is gone")
+                with self.assertRaises(OSError):
+                    self.tv.remove(self.tv.MOMENT)
         self.assertTrue(os.path.exists(old))
         self.assertFalse(self.tv.status()["undo"], "half of it is not offered")
         self.assertNotIn("1000", self.tv.state()["before"] if self.tv.state()["before"].get("1000", ["", 0])[1] > 2 else {})
