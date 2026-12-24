@@ -145,15 +145,10 @@ KWin only tells an installed program about other windows, so "Open now" stays em
 - Tried in virtual machines only: no real TV, remote, controller or graphics card. CEC and
   Bluetooth were tried with a simulated TV and simulated devices. The USB adapter was not tried.
 - A keyboard that wants a code typed on it gets half a minute, which is Bluetooth's own limit.
-- The PIN page needs `crumpet-os-protect`, which is not in the image yet. It was tried with a draft of
-  it. The whole question has to be answered within systemd's own limit, 25 seconds, unless that is
-  raised with it.
 - Whoever watches the TV sees which digits are chosen with the arrows.
-- Only in English.
 - The screen goes dark when nobody is there, but is not switched off.
 - No search, and nothing from inside apps on the home screen.
-- Children's profiles need the PIN, so Settings shows them once `crumpet-os-protect` is in the image.
-  They were tried in a session without a graphics card, with a draft of it. What they do not do is
-  in [docs/FAMILY.md](../docs/FAMILY.md).
+- Children's profiles were tried in a session without a graphics card, with a remote's keys. What they
+  do not do is in [docs/FAMILY.md](../docs/FAMILY.md).
 - Grown-ups all share one home screen.
 - Text fields in apps other than Crumpet's get no on-screen keyboard.

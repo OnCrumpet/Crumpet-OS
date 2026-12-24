@@ -13,7 +13,7 @@ them, so nothing holds a child there.
 
 | | |
 |---|---|
-| Apps | None until you choose some. New apps are never added by themselves. Crumpet Market is not offered, as it adds and removes apps |
+| Apps | None until you choose some. New apps are never added by themselves. Crumpet Market is not offered, as it adds and removes apps, nor is the page that lets phones in as remotes |
 | Time each day | Counts while the child has the device, also at the home screen. It does not count while the device sleeps, the TV is off or the screen went dark |
 | Not before, not after | The hours of the day. Midnight at either end is no limit |
 | Days off | Saturday and Sunday, or what is usual in your country. They have limits of their own |
