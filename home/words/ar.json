@@ -223,7 +223,7 @@
  "Fish": "سمكة",
  "That was not kept": "لم يُحفظ ذلك",
  "Children need a PIN": "يحتاج الأطفال إلى رمز PIN",
- "It keeps a child from leaving their home screen. This device then also asks for it before the system is changed or erased. If you forget it, only erasing the device allows a new one.": "يمنع الطفل من مغادرة شاشته الرئيسية. وسيطلبه الجهاز أيضًا قبل تغيير النظام أو محوه. إذا نسيته، فلا يمكن اختيار رمز جديد إلا بمحو الجهاز.",
+ "It keeps a child from leaving their home screen. This device then also asks for it before the system is changed or erased. If you forget it, the device may have to be erased.": "يمنع الطفل من مغادرة شاشته الرئيسية. وسيطلبه الجهاز أيضًا قبل تغيير النظام أو محوه. إذا نسيته، فقد يلزم محو الجهاز.",
  "Choose a PIN": "اختيار رمز PIN",
  "Not now": "ليس الآن",
  "Another name for %1": "اسم آخر بدلًا من %1",

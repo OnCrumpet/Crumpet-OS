@@ -223,7 +223,7 @@
  "Fish": "鱼",
  "That was not kept": "未能保存",
  "Children need a PIN": "儿童档案需要 PIN 码",
- "It keeps a child from leaving their home screen. This device then also asks for it before the system is changed or erased. If you forget it, only erasing the device allows a new one.": "它可以防止孩子离开自己的主屏幕。更改或清除系统之前，设备也会要求输入此码。如果忘记，只有清除设备才能设置新的。",
+ "It keeps a child from leaving their home screen. This device then also asks for it before the system is changed or erased. If you forget it, the device may have to be erased.": "它可以防止孩子离开自己的主屏幕。更改或清除系统之前，设备也会要求输入此码。如果忘记，可能需要清除设备。",
  "Choose a PIN": "设置 PIN 码",
  "Not now": "暂不",
  "Another name for %1": "%1 的新名字",

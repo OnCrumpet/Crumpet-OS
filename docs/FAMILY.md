@@ -32,8 +32,9 @@ grown-up's film. What the child had open stays, also while a grown-up uses the d
 
 ![The page that says the time is over](../home/pictures/time-up.jpg)
 
-If you forget the PIN, a new one needs the device to be erased. While a grown-up's own home screen is
-open, the children's profiles can still be removed there without it.
+If you forget the PIN while a grown-up's own home screen is open, remove the children's profiles there.
+The [repair screen](../repair/README.md) can then switch the PIN off, and your files stay. Otherwise
+the device has to be erased.
 
 ## What it does not do
 

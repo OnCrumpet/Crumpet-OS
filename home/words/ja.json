@@ -223,7 +223,7 @@
  "Fish": "さかな",
  "That was not kept": "保存できませんでした",
  "Children need a PIN": "お子さまの利用には PIN が必要です",
- "It keeps a child from leaving their home screen. This device then also asks for it before the system is changed or erased. If you forget it, only erasing the device allows a new one.": "お子さまが自分のホーム画面から出ないようにします。システムの変更や消去の前にも、この PIN が必要になります。忘れた場合、新しい PIN にするにはデバイスを消去するしかありません。",
+ "It keeps a child from leaving their home screen. This device then also asks for it before the system is changed or erased. If you forget it, the device may have to be erased.": "お子さまが自分のホーム画面から出ないようにします。システムの変更や消去の前にも、この PIN が必要になります。忘れた場合は、デバイスの消去が必要になることがあります。",
  "Choose a PIN": "PIN を決める",
  "Not now": "今はしない",
  "Another name for %1": "%1 の新しい名前",

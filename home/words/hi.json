@@ -223,7 +223,7 @@
  "Fish": "मछली",
  "That was not kept": "यह सहेजा नहीं गया",
  "Children need a PIN": "बच्चों के लिए PIN ज़रूरी है",
- "It keeps a child from leaving their home screen. This device then also asks for it before the system is changed or erased. If you forget it, only erasing the device allows a new one.": "यह बच्चे को अपनी होम स्क्रीन से बाहर जाने से रोकता है। सिस्टम बदलने या मिटाने से पहले भी डिवाइस यही PIN माँगेगा। अगर आप इसे भूल गए, तो नया PIN चुनने के लिए डिवाइस को मिटाना पड़ेगा।",
+ "It keeps a child from leaving their home screen. This device then also asks for it before the system is changed or erased. If you forget it, the device may have to be erased.": "यह बच्चे को अपनी होम स्क्रीन से बाहर जाने से रोकता है। सिस्टम बदलने या मिटाने से पहले भी डिवाइस यही PIN माँगेगा। अगर आप इसे भूल गए, तो हो सकता है कि डिवाइस को मिटाना पड़े।",
  "Choose a PIN": "PIN चुनें",
  "Not now": "अभी नहीं",
  "Another name for %1": "%1 के लिए दूसरा नाम",
