@@ -106,5 +106,8 @@
  "Other letters": "दूसरे अक्षर",
  "More": "और",
  "Hold OK on a letter for others like it.": "मिलते-जुलते अक्षरों के लिए किसी अक्षर पर OK दबाए रखें।",
- "Type a name the way it sounds, then choose its signs in the row at the top.": "नाम जैसा बोला जाता है वैसा लिखें, फिर ऊपर की पंक्ति से उसके अक्षर चुनें।"
+ "Type a name the way it sounds, then choose its signs in the row at the top.": "नाम जैसा बोला जाता है वैसा लिखें, फिर ऊपर की पंक्ति से उसके अक्षर चुनें।",
+ "Left and right go to the next letter.": "बाएँ और दाएँ अगले अक्षर पर ले जाते हैं।",
+ "What it sends by itself": "यह अपने आप क्या भेजता है",
+ "It asks for updates and the time, and whether the internet works. That says nothing about you.": "यह अपडेट और समय के बारे में पूछता है, और यह कि इंटरनेट चल रहा है या नहीं। इससे आपके बारे में कुछ पता नहीं चलता।"
 }

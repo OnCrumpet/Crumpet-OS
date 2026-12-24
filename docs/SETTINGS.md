@@ -38,6 +38,10 @@ The image has the twelve languages of Crumpet Market, for every country that has
 left out because the texts of a C library for all languages are large, not for another reason: the
 list is in `mkosi.postinst.chroot`.
 
+English in a country that has no English formats of its own gets those of a country with the same clock
+and date: Ireland, Australia or the United States. Nothing else keeps which country it was. The setup and
+the settings know it again from the time zone, so `en_IE` with the time of Berlin is Germany.
+
 ## The first setup
 
 A new device asks for its language, the size of its letters, country, time zone, keyboard and network,

@@ -23,7 +23,7 @@ Item {
         signal couldNot(string why)
         signal couldNotProtect(string why)
         function setLanguage(id) { language = id }
-        function countries(all) { return [{ id: "CA", name: "Canada" }] }
+        function countries(all) { return all ? [{ id: "CA", name: "Canada", letter: "C" }, { id: "DK", name: "Denmark", letter: "D" }] : [{ id: "CA", name: "Canada" }] }
         function setCountry(id) { country = id }
         function zones() { return [{ id: "America/Toronto", name: "Toronto", time: "7:10" }] }
         function setZone(id) { zone = id }
@@ -72,6 +72,8 @@ Item {
         function init() {
             bluetooth.reset()
             setup.language = "en"
+            setup.edition = "tv"
+            device.size = 1
             setup.finished = setup.protects = false
             setup.answers = []
             network.kind = "cable"
@@ -81,8 +83,12 @@ Item {
             practice = find("Practice")
             verify(remote && practice)
             // Keys go to whichever window is active.
-            tryVerify(() => window.active)
+            tryVerify(() => window.active && window.activeFocusItem)
         }
+        function within(item, fits) { return Array.from(item.children).map(one => fits(one) ? one : within(one, fits)).find(one => one) }
+        function lines() { return within(window.contentItem, one => one.lettered) }
+        function words() { return within(window.contentItem, one => one.objectName === "words") }
+        function button() { return within(window.contentItem, one => one.objectName === "back") }
         function send(key) { keyClick(key); wait(1) }
         function test_theHelpIsShownUntilTheFirstKey() {
             remote.wait.interval = 10
@@ -131,12 +137,46 @@ Item {
             verify(offer.wait.running && offer.wait.interval === 20000)
             offer.wait.interval = 10
             tryCompare(aloud, "heard", ["en: Offer"])
-            // The press that silences it does nothing else.
-            send(Qt.Key_Return)
-            compare(window.page, "language")
+            // The press that silences it is not lost.
+            send(Qt.Key_Down)
             verify(aloud.offered && !offer.talking)
             send(Qt.Key_Return)
+            compare(setup.language, "de")
             verify(window.page !== "language")
+        }
+        function test_whoCannotSeeGetsBackToTheVoice() {
+            const offer = find("Offer")
+            offer.wait.interval = 10
+            tryCompare(aloud, "heard", ["en: Offer"])
+            send(Qt.Key_Return)
+            verify(window.page !== "language" && !offer.talking)
+            // As it said. The first one leads to the page before.
+            for (let at = 0; at < 3; at++) send(Qt.Key_Escape)
+            compare(window.page, "language")
+            verify(aloud.on)
+        }
+        function test_goingBackFarIsNoCallForTheVoice() {
+            window.open("keyboard")
+            for (let at = 0; at < 12 && window.page !== "language"; at++) send(Qt.Key_Escape)
+            compare(window.page, "language")
+            send(Qt.Key_Escape)
+            verify(!aloud.on)
+        }
+        function test_aKeyLeadsToItsCountry() {
+            window.open("country")
+            window.all = true
+            send(Qt.Key_D)
+            compare(lines().list[lines().currentIndex].label, "Denmark")
+            verify(window.about.includes("next letter"))
+            setup.edition = "phone"
+            verify(!window.about.includes("next letter"))
+        }
+        function test_largeLettersStayOffTheButton() {
+            device.size = 1.6
+            window.open("protection")
+            window.trouble = "Something went wrong here, and this says at some length what it was."
+            wait(1)
+            verify(words().y + words().height < button().y)
         }
         function test_onlyWhereARemoteCanBePaired() {
             verify(remote.on)

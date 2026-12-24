@@ -4,6 +4,7 @@
 #include <QList>
 #include <QString>
 #include <QStringList>
+#include <functional>
 
 namespace choose {
 
@@ -22,8 +23,19 @@ struct Keyboard {
 /// What is printed on most keyboards sold there. Where the letters are not Latin, a second one
 /// with Latin letters comes first, or nobody could type an address or a password.
 Keyboard keyboardFor(const QString &language, const QString &country);
+/// Those to offer first, the most likely one at the top: what is sold in the country, also to who
+/// uses another language there, then what the language is mostly written on, then the American one.
+QStringList keyboardsFor(const QString &language, const QString &country);
 /// The same for one that was picked by its name.
 Keyboard withLatin(const QString &layout);
+/// The locale for a language in a country. Few pairs exist, so otherwise it is the nearest one that is installed.
+QString localeOf(const QString &language, const QString &country, const std::function<bool(const QString &)> &installed);
+/// The country behind it. "en_IE.UTF-8" with the time of Berlin was chosen for Germany.
+QString countryOf(const QString &locale, const QString &zone, const QString &zoneTab, const std::function<bool(const QString &)> &installed);
+/// The letter that each name is found under in a list that is sorted for this language.
+QStringList initials(const QStringList &names, const QString &language);
+/// "DE" as it is called in a language: "Alemania".
+QString countryName(const QString &country, const QString &language);
 /// "us,ch(fr)" as the two lists that XKB wants: "us,ch" and ",fr". And back.
 std::pair<QString, QString> apart(const QString &layouts);
 QString together(const QString &layouts, const QString &variants);
