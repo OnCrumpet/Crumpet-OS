@@ -12,6 +12,7 @@ HERE = os.environ.get("CRUMPET_FAMILY", "/var/lib/crumpet-os/family")
 PROTECTION = os.environ.get("CRUMPET_PROTECTION", "/var/lib/crumpet-os/protection")
 PROTECT = os.environ.get("CRUMPET_PROTECT", "/usr/lib/crumpet-os/protect")
 MOST = 12                # children
+WISHES = 12              # that a child can have at a time
 PASS = 180               # seconds that a right PIN lasts, unless it is ended before
 SAVE = 60                # seconds between two times that what was used is written down
 DAYS = 7                 # that are kept, for a clock that is put right
@@ -74,8 +75,11 @@ class Family:
         rules = self.read("children.json")
         # Children who cannot be read any more are not the same as none.
         self.lost = rules is None
-        self.rules = {"children": [], "days_off": [6, 7], "ask_first": True, "ask_to_swap": False, "next": 1, **(rules or {})}
+        self.rules = {"children": [], "days_off": [6, 7], "ask_first": True, "ask_to_swap": False, "swap_settled": False,
+                      "may_wish": True, "next": 1, **(rules or {})}
         self.state = {"who": None, "boot": None, "day": None, "used": {}, "more": {}, "days": {}, **(self.read("today.json") or {})}
+        # Not with the rules: a child writes these.
+        self.wishes = {who: list(apps) for who, apps in (self.read("wishes.json") or {}).items() if isinstance(apps, list)}
         self.written = True             # today.json is as it is here
         self.kept = self.state["who"]   # who has the device, says today.json
         if self.state["boot"] != self.boot:
@@ -163,6 +167,12 @@ class Family:
         else:
             with contextlib.suppress(FileNotFoundError):
                 os.unlink(note)
+
+    def keep_wishes(self, who, apps):
+        wishes = {one: wished for one, wished in {**self.wishes, who: apps}.items() if wished and self.child(one)}
+        if wishes != self.wishes:
+            self.write("wishes.json", wishes)
+            self.wishes = wishes
 
     # --- Time
 
@@ -332,10 +342,10 @@ class Family:
         children = []
         for child in self.rules["children"]:
             left, why, again = self.left(child)
-            children.append({**child, "left": left, "why": why, "again": again,
+            children.append({**child, "wishes": self.wishes.get(child["id"], []), "left": left, "why": why, "again": again,
                              "used": int(self.state["used"].get(child["id"], 0)), "more": int(self.state["more"].get(child["id"], 0))})
         return {"who": self.who(), "children": children, "passed": self.passed(), "can": self.mode() == "ask", "lost": self.lost,
-                **{name: self.rules[name] for name in ("days_off", "ask_first", "ask_to_swap")}}
+                **{name: self.rules[name] for name in ("days_off", "ask_first", "ask_to_swap", "swap_settled", "may_wish")}}
 
     def unlock(self, pin):
         if self.mode() != "ask":
@@ -367,6 +377,32 @@ class Family:
             self.state["who"] = before
             raise No(NOT_KEPT)
 
+    def wish(self, child, app, on):
+        """A child asks for an app, or thinks better of it. It opens nothing: a grown-up decides."""
+        if child["id"] != self.state["who"]:
+            self.grown_only()
+        if not isinstance(app, str) or not 0 < len(app) < 256:
+            raise ValueError
+        wished = [one for one in self.wishes.get(child["id"], []) if one != app]
+        if on:
+            if not self.rules["may_wish"] or app in child["apps"]:
+                raise ValueError
+            if len(wished) >= WISHES:
+                raise No("Those are enough wishes for now.")
+            wished.append(app)
+        self.keep_wishes(child["id"], wished)
+
+    def look(self, child, picture):
+        """A child chooses their own picture, but not that of another one, who finds their place by it."""
+        if child["id"] != self.state["who"]:
+            self.grown_only()
+        if picture not in PICTURES:
+            raise ValueError
+        children = self.rules["children"]
+        if any(other["picture"] == picture for other in children if other is not child):
+            raise No("Somebody else has this picture.")
+        self.save_rules({**self.rules, "children": [{**one, "picture": picture} if one is child else one for one in children]})
+
     def do(self, request):
         what = request["do"]
         self.count(request.get("away") is True)
@@ -394,7 +430,8 @@ class Family:
             child = clean_child(request["child"])
             children = list(self.rules["children"])
             rules = {**self.rules, "children": children}
-            if child["id"] is None:
+            new = child["id"] is None
+            if new:
                 if len(children) >= MOST:
                     raise No("There is no room for more children.")
                 child["id"] = f"c{rules['next']}"
@@ -404,6 +441,9 @@ class Family:
                 children[children.index(self.child(child["id"]))] = child
             first = not self.rules["children"]
             self.save_rules(rules)
+            # What they have now is no wish any more. If that cannot be written, it is only shown once more.
+            with contextlib.suppress(OSError):
+                self.keep_wishes(child["id"], [] if new else [app for app in self.wishes.get(child["id"], []) if app not in child["apps"]])
             if first:
                 # Whoever adds the first one is a grown-up, and not asked who they are.
                 self.state["who"] = "grown"
@@ -416,12 +456,20 @@ class Family:
             for part in ("used", "more"):
                 self.state[part].pop(who, None)
             self.save_state()
+            with contextlib.suppress(OSError):
+                self.keep_wishes(who, [])
+        elif what == "wish":
+            self.wish(self.child(request["who"]) or {}, request["app"], request["on"] is True)
+        elif what == "look":
+            self.look(self.child(request["who"]) or {}, request["picture"])
         elif what == "set":
             self.grown_only()
             new = {}
-            for name in ("ask_first", "ask_to_swap"):
+            for name in ("ask_first", "ask_to_swap", "may_wish"):
                 if name in request:
                     new[name] = request[name] is True
+            if "ask_to_swap" in new:
+                new["swap_settled"] = True  # Whatever they chose, they are not asked again.
             if "days_off" in request:
                 new["days_off"] = sorted(set(d for d in request["days_off"] if type(d) is int and 1 <= d <= 7))
             self.save_rules({**self.rules, **new})

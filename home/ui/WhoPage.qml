@@ -7,7 +7,8 @@ FocusScope {
     signal grown
     signal power
     signal trouble(string why)
-    readonly property string spokenTitle: qsTr("Who is watching?")
+    readonly property var spokenTitle: [qsTr("Who is watching?"), closes.text]
+    property string before: ""         // who had it last
     readonly property var children: family.children
     // Small enough that everyone fits, in two rows if there are many.
     readonly property int most: children.length + 1 > 6 ? Math.ceil((children.length + 1) / 2) : children.length + 1
@@ -21,7 +22,18 @@ FocusScope {
     Words {
         anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 130 * Look.u }
         text: qsTr("Who is watching?")
+        id: question
         font { pixelSize: 68 * Look.u; weight: Font.Bold; letterSpacing: -1 * Look.u }
+    }
+    Words {
+        id: closes
+        readonly property var child: page.children.find(c => c.id === page.before)
+        anchors { horizontalCenter: parent.horizontalCenter; top: question.bottom; topMargin: 10 * Look.u }
+        width: Math.min(implicitWidth, page.width - 2 * Look.side)
+        text: !windows.open.length ? "" : page.before === "grown" ? qsTr("What is open now closes when a child goes on.")
+            : child && page.children.length > 1 ? qsTr("What %1 had open closes when another child goes on.").arg(child.name) : ""
+        color: Look.dim
+        font.pixelSize: 30 * Look.u
     }
     Words { anchors { left: parent.left; leftMargin: Look.side } y: 48 * Look.u; text: device.time; font { pixelSize: 44 * Look.u; weight: Font.DemiBold } }
     Column {
