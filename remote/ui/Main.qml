@@ -58,9 +58,10 @@ Window {
             Words { width: parent.width; text: qsTr("Use a phone as remote"); font { pixelSize: 60 * window.u; weight: Font.Bold; letterSpacing: -1 * window.u } }
             Words {
                 width: parent.width
-                color: window.dim
+                color: server.blocked ? window.bad : window.dim
                 lineHeight: 1.25
                 text: server.address ? qsTr("Point the phone's camera at the square and open the link. The phone becomes remote, keyboard and touchpad, and can send photos and files. There is nothing to install.")
+                    : server.blocked ? qsTr("Another program on this device is in the way. Do not open the remote on a phone until this device was restarted.")
                                      : qsTr("This device is not on a network yet. Connect it to the Wi-Fi or cable that the phone uses, under Settings on the home screen.")
             }
             Column {
@@ -96,9 +97,10 @@ Window {
             id: heading
             anchors { top: square.bottom; topMargin: 36 * window.u }
             width: parent.width
-            color: window.news ? window.accent : window.dim
+            color: phones.unsaved ? window.bad : window.news ? window.accent : window.dim
             font { pixelSize: 26 * window.u; weight: Font.DemiBold }
-            text: window.news ? qsTr("%1 is paired and can be used now").arg(window.news)
+            text: phones.unsaved ? qsTr("This could not be written down, perhaps because the disk is full. After a restart the list of phones may be different.")
+                : window.news ? qsTr("%1 is paired and can be used now").arg(window.news)
                 : phones.list.length ? qsTr("Phones that can steer this device") : qsTr("No other phone or computer on your network can steer this device until it was paired here.")
         }
         ListView {

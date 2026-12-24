@@ -1,20 +1,28 @@
 // The server with phones that are paired, phones that are not, and pages from elsewhere. What
 // would be pressed is only written down here.
+#include "../src/arrivals.h"
+#include "../src/disk.h"
 #include "../src/hands.h"
 #include "../src/phones.h"
 #include "../src/seal.h"
 #include "../src/server.h"
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QScopeGuard>
+#include <QSemaphore>
 #include <QSignalSpy>
+#include <QDir>
 #include <QStandardPaths>
+#include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QThreadPool>
 #include <QWebSocket>
 #include <QtEndian>
 #include <linux/input-event-codes.h>
 #include <sodium.h>
+#include <sys/stat.h>
 using namespace Qt::StringLiterals;
 
 static QStringList did;
@@ -35,7 +43,7 @@ struct Handset {
     QByteArray mine = Seal::random(32), show = QByteArray(32, 0), in, out;
     quint64 sent = 0, got = 0;
     QList<QJsonObject> heard;
-    QString why;
+    QString why, was;
     bool closed = false;
 
     static unsigned char *raw(QByteArray &bytes) { return reinterpret_cast<unsigned char *>(bytes.data()); }
@@ -68,7 +76,7 @@ struct Handset {
             crypto_hash_sha512(raw(keys), raw(all), all.size());
             out = keys.first(32);
             in = keys.sliced(32);
-            say({{u"t"_s, u"hello"_s}});
+            say({{u"t"_s, u"hello"_s}, {u"was"_s, was}});
         });
         QObject::connect(&socket, &QWebSocket::binaryMessageReceived, &socket, [this](QByteArray sealed) {
             QByteArray plain(sealed.size() - 16, 0), nonce = count(got++);
@@ -110,7 +118,7 @@ private Q_SLOTS:
         m_phones = std::make_unique<Phones>(m_folder.filePath(u"phones.json"_s));
         m_hands = std::make_unique<Hands>();
         m_server = std::make_unique<Server>(QStringLiteral(PAGE_DIR), QStringLiteral(WORDS_DIR), m_phones.get(), m_hands.get());
-        m_server->useOnly(QHostAddress(QHostAddress::LocalHost));
+        m_server->useOnly(QHostAddress(QHostAddress::LocalHost), 0);
     }
     void cleanup()
     {
@@ -217,18 +225,26 @@ private Q_SLOTS:
         const QString down = u"key %1 1"_s.arg(KEY_DOWN), up = u"key %1 0"_s.arg(KEY_DOWN);
         Handset phone(m_server->address(), iphone.id, iphone.key);
         QTRY_VERIFY(phone.isIn());
+        // The clock itself is set here, so that a busy machine cannot let go too early.
+        auto *held = m_server->findChild<QTimer *>(u"held"_s);
+        QVERIFY(held && held->interval() < 1000);
+        held->setInterval(3600 * 1000);
         phone.say({{u"t"_s, u"key"_s}, {u"key"_s, u"down"_s}, {u"down"_s, true}});
-        for (int i = 0; i < 5; ++i) {
-            QTest::qWait(250);
-            phone.say({{u"t"_s, u"holding"_s}});
-        }
+        QTRY_COMPARE(did, QStringList({down}));
+        QVERIFY(held->isActive());
+        QTRY_VERIFY(held->remainingTime() < 3600 * 1000 - 20);
+        const int left = held->remainingTime();
+        phone.say({{u"t"_s, u"holding"_s}});
+        QTRY_VERIFY(held->remainingTime() > left || (phone.say({{u"t"_s, u"holding"_s}}), false));
         QCOMPARE(did, QStringList({down}));
-        QTRY_COMPARE_WITH_TIMEOUT(did, QStringList({down, up}), 1500);
+        held->start(0);
+        QTRY_COMPARE(did, QStringList({down, up}));
+        held->setInterval(3600 * 1000);
         // Or when it is gone.
         phone.say({{u"t"_s, u"key"_s}, {u"key"_s, u"down"_s}, {u"down"_s, true}});
         QTRY_COMPARE(did.size(), 3);
         phone.socket.abort();
-        QTRY_COMPARE_WITH_TIMEOUT(did.size(), 4, 500);
+        QTRY_COMPARE(did.size(), 4);
         // A key the remote does not have is not pressed.
         Handset other(m_server->address(), iphone.id, iphone.key);
         QTRY_VERIFY(other.isIn());
@@ -255,6 +271,148 @@ private Q_SLOTS:
         QCOMPARE(file.fileName(), QStandardPaths::writableLocation(QStandardPaths::DownloadLocation) + u"/from-test.bin"_s);
         QVERIFY(file.open(QFile::ReadOnly));
         QCOMPARE(file.readAll(), whole);
+    }
+    void whatCameIsAnnouncedAlsoWhenThePhoneLeaves()
+    {
+        const Phone iphone = m_phones->add(u"iPhone"_s);
+        QSignalSpy brought(m_server.get(), &Server::brought);
+        Handset phone(m_server->address(), iphone.id, iphone.key);
+        QTRY_VERIFY(phone.isIn());
+        phone.say({{u"t"_s, u"file"_s}, {u"name"_s, u"b.bin"_s}, {u"size"_s, 0}});
+        QTRY_COMPARE(phone.heard.last()[u"t"].toString(), u"saved"_s);
+        phone.say({{u"t"_s, u"file"_s}, {u"name"_s, u"half.bin"_s}, {u"size"_s, 9}});
+        QTRY_COMPARE(phone.heard.last()[u"t"].toString(), u"ready"_s);
+        phone.socket.abort();
+        QTRY_COMPARE(brought.size(), 1);
+        QCOMPARE(brought.first().first().toString(), u"iPhone"_s);
+        QCOMPARE(brought.first()[1].toInt(), 1);
+    }
+    void theTvAnswersWhenItIsAsked()
+    {
+        const Phone iphone = m_phones->add(u"iPhone"_s);
+        Handset phone(m_server->address(), iphone.id, iphone.key);
+        QTRY_VERIFY(phone.isIn());
+        phone.say({{u"t"_s, u"there"_s}});
+        QTRY_COMPARE(phone.heard.last()[u"t"].toString(), u"here"_s);
+    }
+    void scanningAgainReplacesTheOldPairingOnlyIfThatWorks()
+    {
+        const Phone old = m_phones->add(u"Phone"_s);
+        m_server->setShowing(true);
+        const QString file = m_folder.filePath(u"phones.json"_s);
+        // A folder in its place: nothing can be written there, and root cannot either.
+        QVERIFY(QFile::rename(file, file + u"-away"_s) && QDir().mkpath(file + u"/full"_s));
+        Handset full(m_server->address(), u"code"_s, secret());
+        full.was = old.id;
+        QTRY_COMPARE(full.why, u"full"_s);
+        QVERIFY(m_phones->find(old.id));
+        QVERIFY(QDir(file).removeRecursively());
+        Handset other(m_server->address(), old.id, old.key);
+        QTRY_VERIFY(other.isIn());
+        Handset phone(m_server->address(), u"code"_s, secret());
+        phone.was = old.id;
+        QTRY_VERIFY(phone.isIn());
+        QTRY_COMPARE(other.why, u"unknown"_s);
+        QVERIFY(!m_phones->find(old.id));
+        QCOMPARE(m_phones->list().size(), 1);
+        QCOMPARE(phone.heard.first()[u"name"].toString(), u"Phone"_s);
+    }
+    void noOtherPortIsTaken()
+    {
+        QTcpServer other;
+        QVERIFY(other.listen(QHostAddress::LocalHost));
+        const quint16 port = other.serverPort();
+        QSignalSpy taken(m_server.get(), &Server::taken);
+        // At the screen it is enough that it says so.
+        m_server->useOnly(QHostAddress(QHostAddress::LocalHost), port);
+        m_server->setShowing(true);
+        QVERIFY(m_server->isBlocked() && m_server->address().isEmpty() && m_server->link().isEmpty());
+        m_server->setShowing(false);
+        QVERIFY(!m_server->isBlocked());
+        QCoreApplication::processEvents();
+        QCOMPARE(taken.size(), 0);
+        // Once, not every time it looks.
+        m_phones->add(u"iPhone"_s);
+        auto *look = m_server->findChild<QTimer *>(u"look"_s);
+        QVERIFY(look && look->isActive());
+        look->setInterval(1);
+        QSignalSpy looked(look, &QTimer::timeout);
+        QTRY_VERIFY(looked.size() > 3);
+        QCOMPARE(taken.size(), 1);
+        QVERIFY(m_server->address().isEmpty());
+        other.close();
+        QTRY_VERIFY(m_server->address().endsWith(u':' + QString::number(port)));
+        QVERIFY(!m_server->isBlocked());
+    }
+    void aFileIsHereOnlyOnceItIsOnTheDisk()
+    {
+        const Phone iphone = m_phones->add(u"iPhone"_s);
+        Handset phone(m_server->address(), iphone.id, iphone.key);
+        QTRY_VERIFY(phone.isIn());
+        const auto send = [&](const QString &name) { phone.say({{u"t"_s, u"file"_s}, {u"name"_s, name}, {u"size"_s, 0}}); };
+        const QDir folder(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation));
+        // Only the files: that the folder waits for its names is tested in parts.cpp.
+        static const auto isFolder = [](int file) { struct stat what; return ::fstat(file, &what) == 0 && S_ISDIR(what.st_mode); };
+        static QSemaphore begun, first, second;
+        static QAtomicInt calls;
+        const auto put = qScopeGuard([] { first.release(); second.release(); syncFile = ::fsync; });
+        syncFile = [](int file) { return isFolder(file) ? 0 : -1; };
+        send(u"broken.bin"_s);
+        QTRY_COMPARE(phone.heard.last()[u"t"].toString(), u"refused"_s);
+        QVERIFY(!folder.exists(u"broken.bin"_s));
+
+        // The disk takes its time, and the phone wants something else in the meantime.
+        auto *pool = QThreadPool::globalInstance();
+        pool->setMaxThreadCount(4); // also where there is one processor
+        syncFile = [](int file) {
+            if (isFolder(file))
+                return 0;
+            begun.release();
+            (calls.fetchAndAddOrdered(1) ? second : first).acquire();
+            return 0;
+        };
+        send(u"given-up.bin"_s);
+        QVERIFY(QTest::qWaitFor([] { return begun.tryAcquire(); }));
+        send(u"slow.bin"_s);
+        QVERIFY(QTest::qWaitFor([] { return begun.tryAcquire(); }));
+        first.release();
+        QTRY_COMPARE(pool->activeThreadCount(), 1);
+        QCoreApplication::processEvents();
+        QVERIFY(folder.entryList({u"given-up*"_s, u"slow*"_s}).isEmpty());
+        second.release();
+        QTRY_COMPARE(phone.heard.last()[u"t"].toString(), u"saved"_s);
+        QCOMPARE(phone.heard.last()[u"name"].toString(), u"slow.bin"_s);
+        QVERIFY(folder.exists(u"slow.bin"_s) && !folder.exists(u"given-up.bin"_s));
+    }
+    void aFileThatDoesNotComeMakesRoom()
+    {
+        const Phone iphone = m_phones->add(u"iPhone"_s);
+        static qint64 room;
+        const auto put = qScopeGuard([really = Arrivals::room] { Arrivals::room = really; });
+        room = Arrivals::leaveFree + 10;
+        Arrivals::room = [](const QString &) { return room; };
+        const QJsonObject file{{u"t"_s, u"file"_s}, {u"name"_s, u"long.bin"_s}, {u"size"_s, 8}};
+        Handset before(m_server->address(), iphone.id, iphone.key);
+        QTRY_VERIFY(before.isIn());
+        before.say(file);
+        QTRY_COMPARE(before.heard.last()[u"t"].toString(), u"ready"_s);
+        auto *waits = m_server->findChild<QTimer *>(u"waits"_s);
+        QVERIFY(waits->isActive() && waits->interval() <= 60000);
+        // A second page of the same phone is refused, the first goes on.
+        Handset after(m_server->address(), iphone.id, iphone.key);
+        QTRY_VERIFY(after.isIn());
+        waits->start(3600 * 1000);
+        after.say(file);
+        QTRY_COMPARE(after.heard.last()[u"t"].toString(), u"refused"_s);
+        QVERIFY(!before.closed);
+        // One that has not been heard of for a while makes room for the next try.
+        QTRY_VERIFY(waits->interval() - waits->remainingTime() >= 3000);
+        after.say(file);
+        QTRY_COMPARE(after.heard.last()[u"t"].toString(), u"ready"_s);
+        QTRY_COMPARE(before.why, u"silent"_s);
+        for (QTimer *one : m_server->findChildren<QTimer *>(u"waits"_s))
+            one->start(0);
+        QTRY_COMPARE(after.why, u"silent"_s);
     }
     void onlyWhatThePhoneSentIsShown()
     {

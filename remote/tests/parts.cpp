@@ -1,5 +1,6 @@
 #include "../src/arrivals.h"
 #include "../src/decide.h"
+#include "../src/disk.h"
 #include "../src/phones.h"
 #include "../src/seal.h"
 #include <QDir>
@@ -9,7 +10,9 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
+#include <csignal>
 #include <linux/input-event-codes.h>
+#include <sys/resource.h>
 using namespace decide;
 using namespace Qt::StringLiterals;
 
@@ -48,6 +51,13 @@ private Q_SLOTS:
         QVERIFY(!isNear(QHostAddress(u"203.0.113.5"_s), {{QHostAddress(u"10.0.0.2"_s), 0}}));
         QCOMPARE(best(nets), QHostAddress(u"192.168.1.20"_s));
         QVERIFY(best({}).isNull());
+    }
+    void thisDeviceIsNoPhone()
+    {
+        const QList<QHostAddress> ours = {QHostAddress(u"192.168.1.20"_s), QHostAddress(u"192.168.1.21"_s)};
+        QVERIFY(isOwn(QHostAddress(u"::ffff:192.168.1.21"_s), ours));
+        QVERIFY(isOwn(QHostAddress(u"127.0.0.1"_s), ours));
+        QVERIFY(!isOwn(QHostAddress(u"192.168.1.77"_s), ours));
     }
     void anotherNameForThisDeviceIsNotOurs()
     {
@@ -138,6 +148,53 @@ private Q_SLOTS:
         again.forget(two.id);
         QVERIFY(!QFile::exists(file));
     }
+    void aForgottenPhoneStaysOutWhenNothingCanBeWritten()
+    {
+        // As on a full disk: files can be made and taken away, but nothing can be written into them.
+        QTemporaryDir folder;
+        const QString file = folder.filePath(u"phones.json"_s);
+        Phones phones(file);
+        const Phone lost = phones.add(u"iPhone"_s), kept = phones.add(u"iPad"_s);
+        rlimit before;
+        QCOMPARE(getrlimit(RLIMIT_FSIZE, &before), 0);
+        const rlimit none{0, before.rlim_max};
+        signal(SIGXFSZ, SIG_IGN);
+        QCOMPARE(setrlimit(RLIMIT_FSIZE, &none), 0);
+        QVERIFY(phones.add(u"Phone"_s, kept.id).id.isEmpty());
+        QVERIFY(phones.find(kept.id) && !phones.isUnsaved());
+        phones.forget(lost.id);
+        const bool unsaved = phones.isUnsaved();
+        const Phones started(file);
+        QCOMPARE(setrlimit(RLIMIT_FSIZE, &before), 0);
+        QVERIFY(unsaved);
+        QVERIFY(!started.find(lost.id));
+        // With room again everything is written down, without anyone asking.
+        auto *again = phones.findChild<QTimer *>(u"again"_s);
+        QVERIFY(again->interval() <= 60000);
+        again->start(0);
+        QTRY_VERIFY(!phones.isUnsaved());
+        QVERIFY(Phones(file).find(kept.id));
+    }
+    void phonesTogetherLeaveRoom()
+    {
+        static qint64 room;
+        const auto really = std::exchange(Arrivals::room, [](const QString &) { return room; });
+        room = Arrivals::leaveFree + 10;
+        Arrivals one, other;
+        QCOMPARE(one.begin(u"one"_s, 6), QString());
+        QVERIFY(!other.begin(u"other"_s, 6).isEmpty());
+        QCOMPARE(other.begin(u"other"_s, 4), QString());
+        // What was sent is not counted twice, and what will not come not at all.
+        QCOMPARE(one.take("abc"), QString());
+        room -= 3;
+        other.drop();
+        QCOMPARE(other.begin(u"other"_s, 4), QString());
+        // An app that is added meanwhile takes the rest.
+        room = Arrivals::leaveFree + 2;
+        const QString why = one.take("def");
+        Arrivals::room = really;
+        QVERIFY(!why.isEmpty() && !one.isComing());
+    }
     void filesArePutAwayAndNeverReplaced()
     {
         Arrivals files;
@@ -152,6 +209,12 @@ private Q_SLOTS:
             QCOMPARE(QFileInfo(files.place()).path(), QStandardPaths::writableLocation(QStandardPaths::DownloadLocation));
             QVERIFY(!QFileInfo(files.place()).isExecutable());
         }
+        // The name has to be on the disk as well.
+        QCOMPARE(files.begin(u"b.bin"_s, 0), QString());
+        syncFile = [](int) { return -1; };
+        const QString why = files.keep();
+        syncFile = ::fsync;
+        QVERIFY(!why.isEmpty() && !QFile::exists(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation) + u"/b.bin"_s));
         QVERIFY(!files.begin(u"a.bin"_s, -1).isEmpty());
         QVERIFY(!files.begin(u"a.bin"_s, 1LL << 60).isEmpty());
         QCOMPARE(files.begin(u"a.bin"_s, 1), QString());

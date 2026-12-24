@@ -79,8 +79,24 @@
     return true;
   };
 
+  // A TV without power or network cannot say that it is gone, and the phone finds out only after
+  // minutes. So it is asked, and one that says nothing at all counts as gone.
+  let quiet = 0;
+  const heard = () => { clearTimeout(quiet); quiet = 0; };
+  const ask = patience => {
+    if (quiet || !say({ t: 'there' })) return;
+    quiet = setTimeout(() => {
+      heard();
+      const end = socket.onclose;
+      socket.close(); // It says so itself only much later.
+      if (end) end({ reason: '' });
+    }, patience);
+  };
+  setInterval(() => { if (!document.hidden) ask(8000); }, 5000);
+
   function connect() {
     clearTimeout(retry);
+    heard();
     if (socket) { socket.onclose = null; socket.close(); }
     isIn = false;
     let byCode = !!code; // until it is in: from then on it has a key of its own
@@ -92,6 +108,7 @@
     const slow = setTimeout(() => here.close(), 8000);
     here.onopen = () => here.send(JSON.stringify({ who: byCode ? 'code' : own.id, key: to64(pair.publicKey) }));
     here.onmessage = ({ data }) => {
+      if (socket === here) heard();
       if (typeof data === 'string') {
         if (seal && seal.of === here) return here.close();
         seal = new Seal(secret, pair, from64(JSON.parse(data).key));
@@ -117,6 +134,8 @@
     here.onclose = ({ reason }) => {
       clearTimeout(slow);
       if (socket !== here) return;
+      here.onclose = null;
+      heard();
       const was = isIn;
       isIn = false;
       sending.lost();
@@ -174,8 +193,10 @@
   addEventListener('hashchange', () => { readCode(); connect(); });
   // Back from the pocket: the old connection may be dead without anyone having said so.
   document.addEventListener('visibilitychange', () => {
+    heard();
     if (document.hidden) letGo();
-    else if (!isIn || socket.readyState !== WebSocket.OPEN) { if (own || code) connect(); }
+    else if (isIn && socket.readyState === WebSocket.OPEN) ask(2500);
+    else if (own || code) connect();
   });
 
   // ---- Buttons. They go down and up as fingers do, so that holding one works.

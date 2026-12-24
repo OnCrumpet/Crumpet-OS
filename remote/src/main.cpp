@@ -86,7 +86,8 @@ int main(int argc, char **argv)
     Words words(line.value(from) + u"/words"_s);
     words.speak(lang);
 
-    Phones phones(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/crumpet-remote/phones.json"_s);
+    // Flatpak shows this folder to no other app, not even to one that may read all of the home folder.
+    Phones phones(QDir::homePath() + u"/.var/app/"_s + ownName + u"/phones.json"_s);
     if (line.isSet(quiet) && phones.isEmpty())
         return 0;
     Arrivals::tidy();
@@ -100,7 +101,7 @@ int main(int argc, char **argv)
     server.useViewer(QStandardPaths::findExecutable(u"crumpet-photos"_s));
     QObject::connect(&server, &Server::show, &app, [](const QString &place) {
         // Started as the session starts apps, so that it does not end together with this program.
-        QProcess::startDetached(u"systemd-run"_s, {u"--user"_s, u"--quiet"_s, u"--collect"_s, u"--slice=app.slice"_s,
+        QProcess::startDetached(u"systemd-run"_s, {u"--user"_s, u"--quiet"_s, u"--collect"_s, u"--expand-environment=no"_s, u"--slice=app.slice"_s,
             u"--unit=app-io.github.oncrumpet.photos-"_s + QString::fromLatin1(Seal::random(4).toHex()), u"crumpet-photos"_s, place});
     });
 
@@ -120,7 +121,7 @@ int main(int argc, char **argv)
             QObject::connect(window, &QWindow::activeChanged, &server, seen);
             QObject::connect(window, &QWindow::visibleChanged, &server, [&, seen] {
                 seen();
-                if (!window->isVisible() && phones.isEmpty())
+                if (!window->isVisible() && phones.isEmpty() && !phones.isUnsaved())
                     app.quit();
             });
         }
@@ -134,8 +135,11 @@ int main(int argc, char **argv)
         show();
     });
     QObject::connect(&phones, &Phones::changed, &app, [&] {
-        if (phones.isEmpty() && !(window && window->isVisible()))
+        if (phones.isEmpty() && !phones.isUnsaved() && !(window && window->isVisible()))
             app.quit();
+    });
+    QObject::connect(&server, &Server::taken, &app, [] {
+        tell(Server::tr("Phones cannot connect"), Server::tr("Another program on this device is in the way. Do not open the remote on a phone until this device was restarted."));
     });
     QObject::connect(&server, &Server::paired, &app, [](const QString &name) {
         tell(Server::tr("%1 is paired").arg(name), Server::tr("It can now steer this device and send it files."));
