@@ -143,10 +143,13 @@ int Weather::add(const QVariantMap &from)
     for (qsizetype i = 0; i < spots.size(); ++i)
         if (spots[i].lat == spot.lat && spots[i].lon == spot.lon)
             return int(i);
+    QList<Spot> gone;
     if (spots.size() >= 8)
-        spots.removeLast();
+        gone << spots.takeLast();
     spots << spot;
     m_choices.setSpots(spots);
+    for (const Spot &one : std::as_const(gone))
+        m_source.forget(one.lat, one.lon);
     return int(spots.size()) - 1;
 }
 

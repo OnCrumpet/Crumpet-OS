@@ -1,7 +1,7 @@
 """crumpet-clock over D-Bus, as the app and the home screen use it. Run inside dbus-run-session."""
 import datetime, http.server, json, os, pathlib, subprocess, sys, tempfile, threading, time, unittest
 
-PROGRAM, SOUND = sys.argv.pop(1), sys.argv.pop(1)
+PROGRAM, STAND_IN = sys.argv.pop(1), sys.argv.pop(1)
 NAME, PATH = "io.github.oncrumpet.clock", "/io/github/oncrumpet/clock"
 
 
@@ -22,19 +22,22 @@ def ago(minutes):
 class Forecasts(http.server.BaseHTTPRequestHandler):
     """Stands in for the weather service."""
     asked = []
-    status, head, body = 200, {}, None
+    status, head, body, done = 200, {}, None, 0
 
     def do_GET(self):
         self.asked.append((self.path, dict(self.headers)))
         data = {"instant": {"details": {"air_temperature": -3.6}}, "next_1_hours": {"summary": {"symbol_code": "lightsnow"}, "details": {}}}
         body = json.dumps({"properties": {"timeseries": [{"time": ago(5), "data": data}, {"time": ago(-300), "data": data}]}}).encode()
         self.gate.wait(20)
+        answer = b"" if self.status == 304 else body if self.body is None else self.body
         self.send_response(self.status)
+        # Without it Qt now and then asks a second time.
+        self.send_header("Content-Length", str(len(answer)))
         for name, value in self.head.items():
             self.send_header(name, value)
         self.end_headers()
-        if self.status != 304:
-            self.wfile.write(body if self.body is None else self.body)
+        self.wfile.write(answer)
+        Forecasts.done += 1
 
     gate = threading.Event()
 
@@ -55,10 +58,10 @@ class Clock(unittest.TestCase):
         app = self.home / "bin/crumpet-weather"
         app.write_text(f'#!/bin/sh\necho "$@" > {self.opened}.new\nmv {self.opened}.new {self.opened}\n')
         app.chmod(0o755)
-        self.server = http.server.HTTPServer(("127.0.0.1", 0), Forecasts)
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Forecasts)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         Forecasts.asked.clear()
-        Forecasts.status, Forecasts.head, Forecasts.body = 200, {}, None
+        Forecasts.status, Forecasts.head, Forecasts.body, Forecasts.done = 200, {}, None, 0
         Forecasts.gate.set()
         self.sound = self.home / "sound"
         self.running = None
@@ -72,7 +75,7 @@ class Clock(unittest.TestCase):
     def start(self, **more):
         env = os.environ | {"PATH": f"{self.home}/bin:{os.environ['PATH']}", "XDG_DATA_HOME": f"{self.home}/data", "XDG_CONFIG_HOME": f"{self.home}/config",
                             "XDG_CACHE_HOME": f"{self.home}/cache", "XDG_RUNTIME_DIR": self.place.name, "LANG": "C.UTF-8", "no_proxy": "127.0.0.1",
-                            "LD_PRELOAD": SOUND, "CRUMPET_SOUND": str(self.sound),
+                            "LD_PRELOAD": STAND_IN, "CRUMPET_SOUND": str(self.sound), "CRUMPET_SHIFT": f"{self.home}/shift",
                             "CRUMPET_WEATHER_SOURCE": f"http://127.0.0.1:{self.server.server_port}/forecast"} | more
         self.running = subprocess.Popen([PROGRAM], env=env)
         until(lambda: self.call("State", check=False) is not None)
@@ -154,6 +157,27 @@ class Clock(unittest.TestCase):
         self.assertFalse(self.state()["unsaved"])
         self.call("Time", "i", 60)
         self.assertTrue(self.state()["unsaved"])
+
+    def test_it_is_saved_as_soon_as_there_is_room(self):
+        self.file.parent.rmdir()
+        self.file.parent.write_text("in the way")
+        self.start()
+        self.call("Time", "i", 600)
+        self.file.parent.unlink()
+        until(lambda: not self.state()["unsaved"], 30)
+        self.assertTrue(self.file.exists())
+
+    def test_a_clock_that_is_put_right_makes_no_alarm_missed(self):
+        self.start()
+        later = datetime.datetime.now() + datetime.timedelta(hours=2)
+        alarm = {"minutes": later.hour * 60 + later.minute, "days": [], "on": True}
+        self.call("Wake", "s", json.dumps(alarm))
+        before = self.state()["alarms"][0]["next"]
+        (self.home / "shift").write_text(str(3 * 24 * 3600))
+        self.call("Time", "i", 600)  # makes it look
+        state = self.state()
+        self.assertEqual((state["missed"], state["alarms"][0]["on"]), ([], True))
+        self.assertGreater(state["alarms"][0]["next"], before)
 
     def test_the_app_opens_only_if_nobody_shows_what_rings(self):
         self.start()
@@ -316,6 +340,22 @@ class Clock(unittest.TestCase):
         Forecasts.gate.set()
         until(folder.exists)  # it was written, and then
         until(lambda: not list(folder.iterdir()))
+
+    def test_nor_if_another_place_was_asked_for_since(self):
+        self.oslo()
+        Forecasts.gate.clear()
+        self.start()
+        self.call("Glance")
+        until(lambda: Forecasts.asked)
+        self.choices.write_text(self.choices.read_text().replace("59.91", "60.39").replace("10.75", "5.32"))
+        self.call("Glance")
+        until(lambda: len(Forecasts.asked) == 2)
+        Forecasts.gate.set()
+        folder = self.home / "cache/crumpet-weather"
+        until((folder / "60.39_5.32.json").exists)
+        until(lambda: Forecasts.done == 2)
+        self.call("Glance")
+        self.assertEqual([one.name for one in folder.iterdir()], ["60.39_5.32.json"])
 
 
 unittest.main(verbosity=2)

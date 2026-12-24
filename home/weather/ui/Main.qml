@@ -28,7 +28,7 @@ Window {
 
     function show(name) { page = name }
     /// From crumpet-clock, while the app is open already.
-    function ring() { ringing.wanted = true }
+    function ring() { ringing.wanted = true; late.restart() }
     function say(what) { note.text = what; note.opacity = 1; gone.restart() }
     Component.onCompleted: { if (page === "weather" && !weather.places.length) sky.enter(); else tabs.forceActiveFocus() }
 
@@ -147,6 +147,8 @@ Window {
         anchors.fill: parent
         visible: open
         color: "#cc05070b"
+        // It may have been ended before this app heard of it: then the next is not for this one.
+        Timer { id: late; interval: 5000; onTriggered: if (!ringing.open) ringing.wanted = startsRinging }
         function begin() { before = window.activeFocusItem; card.start() }
         onOpenChanged: {
             if (open) return begin()

@@ -25,7 +25,6 @@ Keeper::Keeper(QObject *parent)
     m_next.setTimerType(Qt::PreciseTimer);
     connect(&m_next, &QTimer::timeout, this, &Keeper::look);
     m_open.setSingleShot(true);
-    m_open.setInterval(1500);
     connect(&m_open, &QTimer::timeout, this, [] { QProcess::startDetached(u"crumpet-weather"_s, {u"--ringing"_s}); });
     m_enough.setSingleShot(true);
     // For the tests: another time than ten minutes.
@@ -39,11 +38,7 @@ Keeper::Keeper(QObject *parent)
         tell();
     });
     connect(&m_source, &Source::changed, this, [this] {
-        // The app may have removed the place while the answer was on its way.
-        m_choices.readAgain();
-        const auto spots = m_choices.spots();
-        if (std::none_of(spots.begin(), spots.end(), [this](const Spot &one) { return one.lat == m_asked.lat && one.lon == m_asked.lon; }))
-            m_source.forget(m_asked.lat, m_asked.lon);
+        forgetRemoved();
         const QString now = glance();
         if (now != std::exchange(m_glance, now))
             Q_EMIT GlanceChanged(now);
@@ -58,6 +53,7 @@ bool Keeper::serve()
     if (!bus.registerService(u"io.github.oncrumpet.clock"_s))
         return false;
     look();
+    m_starting = false;
     return true;
 }
 
@@ -164,10 +160,11 @@ void Keeper::look()
         ring({u"timer"_s, timer.id, timer.seconds, 0, moment.wall});
     for (const auto &alarm : due.alarms)
         ring({u"alarm"_s, alarm.id, 0, alarm.minutes, moment.wall});
-    if (due.news) {
+    const bool again = m_unsaved; // There may be room by now.
+    if (due.news || again)
         save();
+    if (due.news || again != m_unsaved)
         tell();
-    }
     m_next.start(int(due.wait));
 }
 
@@ -176,7 +173,8 @@ void Keeper::ring(const Rings &what)
     m_ringing << what;
     m_chime.start();
     m_enough.start();
-    m_open.start();
+    // While the device starts, the home screen may need a while to say that it shows it.
+    m_open.start(m_starting ? 15000 : 1500);
 }
 
 void Keeper::quiet()
@@ -251,6 +249,18 @@ void Keeper::Told()
     tell();
 }
 
+void Keeper::forgetRemoved()
+{
+    m_choices.readAgain();
+    const auto spots = m_choices.spots();
+    m_asked.removeIf([&](const Spot &asked) {
+        if (std::any_of(spots.begin(), spots.end(), [&](const Spot &one) { return one.lat == asked.lat && one.lon == asked.lon; }))
+            return false;
+        m_source.forget(asked.lat, asked.lon);
+        return true;
+    });
+}
+
 QString Keeper::glance()
 {
     const auto spots = m_choices.spots();
@@ -268,10 +278,12 @@ QString Keeper::glance()
 
 QString Keeper::Glance()
 {
-    m_choices.readAgain();
+    forgetRemoved();
     if (const auto spots = m_choices.spots(); m_choices.onHome() && !spots.isEmpty()) {
-        m_asked = spots.first();
-        m_source.look(m_asked.lat, m_asked.lon);
+        const Spot &first = spots.first();
+        if (std::none_of(m_asked.begin(), m_asked.end(), [&](const Spot &one) { return one.lat == first.lat && one.lon == first.lon; }))
+            m_asked << first;
+        m_source.look(first.lat, first.lon);
     }
     return m_glance = glance();
 }

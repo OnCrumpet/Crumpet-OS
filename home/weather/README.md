@@ -80,7 +80,7 @@ alarm that a wrong clock jumps over when it is put right waits for its hour by t
 It links Qt, KDE's KConfig and PulseAudio's client library, all under the LGPL. `words/` has the texts in the
 eleven languages besides English; a test fails when one is missing. `forecast.cpp`, `bells.cpp` and `towns.cpp`
 need no network, screen or clock, and `tests/sky.cpp` tests them. `tests/clock.py` talks to `crumpet-clock`
-as the home screen does, with `tests/sound.cpp` in place of the sound and a weather service of its own. The phone and the desk have KDE's KClock and KWeather.
+as the home screen does, with `tests/stand-in.cpp` in place of the sound and the clock, and a weather service of its own. The phone and the desk have KDE's KClock and KWeather.
 
 ## Not there yet
 

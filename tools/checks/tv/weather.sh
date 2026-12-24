@@ -43,6 +43,8 @@ check "no timer is left" in_state '\"timers\":[]'
 # Crumpet's own home screen shows it by itself, over an app.
 as_user --wait crumpet-home-switch crumpet
 check "Crumpet's own home screen is there for the timer" wait_for 90 own_home
+as_user --unit=try-under crumpet-market
+check "an app is open on it" wait_for 90 has_window market
 sleep $((10 * slower))
 clock Time i 1
 check "it rings there" wait_for 20 in_state '\"ringing\":[{'
@@ -51,6 +53,7 @@ echo "CHECK shot timer-own-home"; sleep 8
 check "the app stays closed, as the home screen shows it" no_app
 echo "CHECK key ret"
 check "OK on the remote ends it there" wait_for 10 in_state '\"ringing\":[]'
+systemctl --machine=crumpet@.host --user stop try-under
 as_user --wait crumpet-home-switch bigscreen
 check "Bigscreen is back after the timer" wait_for 90 shell_up
 sleep 20

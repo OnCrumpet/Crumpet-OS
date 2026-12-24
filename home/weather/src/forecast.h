@@ -47,4 +47,11 @@ QList<Hour> hours(const QList<Step> &steps, const QDateTime &when, int most);
 /// By the days of the place's own clock, from today on. A last day that is only begun is left out.
 QList<Day> days(const QList<Step> &steps, const QDateTime &when, const QTimeZone &zone);
 
+/// When to ask the service again, by the Expires of its answer: never sooner than after ten
+/// minutes, whatever it says, and never later than after six hours.
+QDateTime until(const QByteArray &expires, const QDateTime &now);
+/// After an answer that was none, how many minutes to wait: longer each time, and an hour if there
+/// were too many requests or we are not wanted. `times`: how often it failed before.
+int pause(int status, int times);
+
 }

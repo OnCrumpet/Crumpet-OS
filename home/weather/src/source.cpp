@@ -5,11 +5,9 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QLocale>
 #include <QNetworkReply>
 #include <QSaveFile>
 #include <QStandardPaths>
-#include <QTimeZone>
 #include <QUrlQuery>
 
 using namespace Qt::StringLiterals;
@@ -117,18 +115,12 @@ void Source::look(double lat, double lon)
                 file.modified = old.modified;
         }
         if (same || (reply->error() == QNetworkReply::NoError && !forecast::read(file.body).isEmpty())) {
-            // Qt's own reader of such dates does not know "GMT", which is what HTTP writes.
-            QDateTime until = QLocale::c().toDateTime(QString::fromLatin1(reply->rawHeader("Expires")), u"ddd, dd MMM yyyy HH:mm:ss 'GMT'"_s);
-            until.setTimeZone(QTimeZone::UTC);
-            // Never sooner than ten minutes, whatever it says, and never later than six hours.
-            file.expires = qBound(now.addSecs(600), until.isValid() ? until : now.addSecs(1800), now.addSecs(6 * 3600));
+            file.expires = forecast::until(reply->rawHeader("Expires"), now);
             keep(name, file);
             m_failures.remove(name);
         } else {
-            // Too many requests, or not wanted: an hour of quiet. Else a little longer each time.
             auto &failure = m_failures[name];
-            const int minutes = status == 429 || status == 403 ? 60 : QList<int>{1, 5, 15, 30}[qMin(failure.times, 3)];
-            failure = {failure.times + 1, QDeadlineTimer(minutes * 60000).deadline()};
+            failure = {failure.times + 1, QDeadlineTimer(forecast::pause(status, failure.times) * 60000).deadline()};
             qWarning("No forecast: %d %s", status, qPrintable(reply->errorString().section(u"http"_s, 0, 0)));
         }
         Q_EMIT changed();

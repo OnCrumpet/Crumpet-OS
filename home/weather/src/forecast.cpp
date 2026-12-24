@@ -1,4 +1,6 @@
 #include "forecast.h"
+#include <QTimeZone>
+#include <QLocale>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -189,6 +191,19 @@ QList<Day> days(const QList<Step> &steps, const QDateTime &when, const QTimeZone
     if (days.size() > 1 && steps.last().at.toTimeZone(zone).time().hour() < 15)
         days.removeLast();
     return days;
+}
+
+QDateTime until(const QByteArray &expires, const QDateTime &now)
+{
+    // Qt's own reader of such dates does not know "GMT", which is what HTTP writes.
+    QDateTime said = QLocale::c().toDateTime(QString::fromLatin1(expires), u"ddd, dd MMM yyyy HH:mm:ss 'GMT'"_s);
+    said.setTimeZone(QTimeZone::UTC);
+    return qBound(now.addSecs(600), said.isValid() ? said : now.addSecs(1800), now.addSecs(6 * 3600));
+}
+
+int pause(int status, int times)
+{
+    return status == 429 || status == 403 ? 60 : QList<int>{1, 5, 15, 30}[qBound(0, times, 3)];
 }
 
 }

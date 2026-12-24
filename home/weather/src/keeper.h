@@ -53,18 +53,20 @@ private:
     void tell();
     int fresh() { return ++m_last; }
     static bells::Moment now();
+    /// The app may have removed a place while its answer was on its way.
+    void forgetRemoved();
     QString glance();
     QList<bells::Alarm> m_alarms;
     QList<bells::Timer> m_timers;
     QList<Rings> m_ringing;
     QJsonArray m_missed;
     int m_last = 0;
-    bool m_unsaved = false;
+    bool m_unsaved = false, m_starting = true;
     std::optional<qint64> m_apart; ///< between the clock on the wall and the one nobody can set
     QTimer m_next, m_open, m_enough;
     Chime m_chime;
     Choices m_choices;
     Source m_source;
-    Spot m_asked; ///< the place last asked for
+    QList<Spot> m_asked; ///< places asked for
     QString m_glance;
 };

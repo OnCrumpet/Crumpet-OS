@@ -152,6 +152,19 @@ private Q_SLOTS:
         QCOMPARE(bells::leftOf(timer, {wall.addSecs(45), 3000, "b"}), 15000);
         QCOMPARE(bells::leftOf(timer, {wall.addSecs(75), 3000, "b"}), -15000);
     }
+    void theServiceIsNotAskedTooOften()
+    {
+        const auto now = utc("2026-12-24T12:00:00Z");
+        QCOMPARE(forecast::until("Thu, 24 Dec 2026 14:30:00 GMT", now), utc("2026-12-24T14:30:00Z"));
+        QCOMPARE(forecast::until("Thu, 24 Dec 2026 11:00:00 GMT", now), utc("2026-12-24T12:10:00Z"));
+        QCOMPARE(forecast::until("Fri, 25 Dec 2026 12:00:00 GMT", now), utc("2026-12-24T18:00:00Z"));
+        QCOMPARE(forecast::until("soon", now), utc("2026-12-24T12:30:00Z"));
+        QCOMPARE(forecast::pause(429, 0), 60);
+        QCOMPARE(forecast::pause(403, 0), 60);
+        QCOMPARE(forecast::pause(500, 0), 1);
+        QCOMPARE(forecast::pause(0, 9), 30);
+    }
+
     void eachIsDueInItsTime()
     {
         const QTimeZone toronto("America/Toronto");
