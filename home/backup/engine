@@ -23,7 +23,7 @@ crumpet-backup begin COMMAND...          the same in the background
 It runs as the person and needs no other rights. Every answer is one line of JSON, with "error" in it
 if something went wrong. DRIVE is the number of its file system, from "places".
 """
-import contextlib, datetime, errno, fcntl, fnmatch, glob, hashlib, json, os, re, secrets, shutil, signal, socket, stat, subprocess, sys, threading, time
+import contextlib, datetime, errno, fcntl, fnmatch, glob, hashlib, json, os, re, secrets, shutil, signal, socket, stat, subprocess, sys, threading, time, traceback
 
 HOME = os.environ.get("HOME") or os.path.expanduser("~")
 OURS = ".local/share/crumpet-backup"
@@ -386,7 +386,10 @@ class Store:
         self.run("unlock", "--remove-all")
 
     def snapshots(self):
-        names, good = [n for n in os.listdir(f"{self.at}/snapshots") if re.fullmatch(r"[0-9a-f]{64}", n)], []
+        try:
+            names, good = [n for n in os.listdir(f"{self.at}/snapshots") if re.fullmatch(r"[0-9a-f]{64}", n)], []
+        except OSError:
+            raise No("damaged" if self.exists() else "gone") from None
         for name in names:
             # One that cannot be read must not hide the others. restic would stop at it.
             with contextlib.suppress(OSError), open(f"{self.at}/snapshots/{name}", "rb", opener=lambda p, _: os.open(p, os.O_RDONLY | os.O_NONBLOCK)) as f:
@@ -403,7 +406,7 @@ class Store:
             with contextlib.suppress(No, ValueError):
                 found.append({**json.loads(self.run("--no-lock", "cat", "snapshot", name, within=30)[1]), "id": name})
         if not found:
-            raise No("damaged")
+            raise No("damaged" if self.exists() else "gone")
         return found
 
     def add_key(self, new, who):
@@ -816,7 +819,10 @@ def spelled_out(name):
 def top(store, backup, root):
     """What is directly in ROOT. Read without looking into its folders: a damaged one says nothing about the others."""
     nodes = json.loads(store.run("--no-lock", "cat", "tree", "--", f"{backup}:{root}")[1]).get("nodes") or []
-    found = {spelled_out(n["name"]): n for n in nodes if isinstance(n.get("name"), str)}
+    try:
+        found = {spelled_out(n["name"]): n for n in nodes if isinstance(n.get("name"), str)}
+    except ValueError:
+        raise No("damaged", why="a name that restic does not write") from None
     return {name: n for name, n in found.items() if name and "/" not in name and "\0" not in name}
 
 
@@ -854,8 +860,9 @@ def fetch(drive, backup, only=()):
             here = top(store, backup, root)
             if only:
                 chosen = [n for n in here if n in only or (n.startswith(".") and "." in only)]
-                if not chosen or any(n != "." and n not in here for n in only):
+                if not chosen:
                     raise No("gone")
+                chosen += [n for n in only if n != "." and n not in here]  # told below, as nothing comes of it
                 need = sum(n.get("size", 0) for n in contents(store, backup, root)
                            if n["path"][len(root) + 1:].split("/")[0] in chosen)
             else:
@@ -1066,9 +1073,11 @@ def put(folder, job):
     files = f"{folder}/files"
     tell("put")
     own, whole = sort_out(files)
-    # Settings of which nothing could be read do not take the place of those that are here.
+    # Settings of which nothing could be read do not take the place of those that are here. Where only
+    # some are missing the rest is worth more, and it can be undone.
     lost = job.get("damaged") or []
-    whole = [path for path in whole if f"/{path}" not in lost]
+    nothing = lambda path: any(f"{l}/".startswith(f"/{path}/") for l in lost) and not any(names for _, _, names in os.walk(f"{files}/{path}"))
+    whole = [path for path in whole if not nothing(path)]
     total = sum(len(names) for path in own for _, _, names in os.walk(f"{files}/{path}")) or 1
     last = [0.0]
 
@@ -1369,6 +1378,9 @@ if __name__ == "__main__":
         answer = {"error": "stopped"}
     except OSError as error:
         answer = {"error": "full" if error.errno == errno.ENOSPC else "failed", "why": str(error)}
+    except Exception as error:  # A fault in here, or something nobody thought of on a stranger's drive.
+        traceback.print_exc()
+        answer = {"error": "failed", "why": repr(error)}
     # The app was not listening to what runs in the background.
     if "error" in answer and asked and asked[0] in LONG and answer["error"] != "stopped" and not (answer["error"] == "busy" and "--if-due" in asked):
         with contextlib.suppress(OSError):

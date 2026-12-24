@@ -242,28 +242,34 @@ class EngineTest(unittest.TestCase):
         for name in self.NAMES:
             shutil.rmtree(f"{self.tv.HOME}/{name}")
         self.assertEqual(self.tv.fetch("AAAA-1111", backup, list(self.NAMES))["put"], len(self.NAMES))
-        self.no("gone", self.tv.fetch, "AAAA-1111", backup, ["Plain", "Plane"])
+        self.no("gone", self.tv.fetch, "AAAA-1111", backup, ["Plane"])
+        self.assertEqual(self.tv.fetch("AAAA-1111", backup, ["Plain", "Plane"])["lost"], ["Plane"])
+        store = unittest.mock.Mock()
+        for name in ("\\ud800", "\\x", "\\U00110000"):
+            store.run.return_value = (0, json.dumps({"nodes": [{"name": name}]}))
+            self.no("damaged", self.tv.top, store, "x", "/")
         # Should one still be missed, it is told.
         real = self.tv.bring
         self.tv.bring = lambda *_: []
         self.assertEqual(self.tv.fetch("AAAA-1111", backup, ["Plain"])["lost"], ["Plain"])
         self.tv.bring = real
 
-    def spoil(self, engine, kind, holds):
-        """Breaks the piece of a backup that has this text in it."""
+    def spoil(self, engine, *wanted):
+        """Breaks the pieces of a backup that are of this kind and have this text in them."""
+        left = list(wanted)
         with engine.opened("AAAA-1111") as path:
             store = engine.store_on(path, "AAAA-1111")
-            for index in store.run("list", "index")[1].split():
-                for pack in json.loads(store.run("cat", "index", json.loads(index)["id"] if index.startswith("{") else index)[1])["packs"]:
-                    for blob in pack["blobs"]:
-                        if blob["type"] == kind and holds in store.run("cat", "blob", blob["id"])[1]:
-                            file = f"{store.at}/data/{pack['id'][:2]}/{pack['id']}"
-                            os.chmod(file, 0o600)
-                            with open(file, "r+b") as f:
-                                f.seek(blob["offset"] + 20)
-                                f.write(b"XXXX")
-                            return
-        self.fail("no such piece")
+            packs = [p for index in os.listdir(f"{store.at}/index") for p in json.loads(store.run("cat", "index", index)[1])["packs"]]
+            pieces = [(pack["id"], blob, store.run("cat", "blob", blob["id"])[1]) for pack in packs for blob in pack["blobs"]]
+            for pack, blob, text in pieces:
+                for one in [w for w in left if w[0] == blob["type"] and w[1] in text]:
+                    left.remove(one)
+                    file = f"{store.at}/data/{pack[:2]}/{pack}"
+                    os.chmod(file, 0o600)
+                    with open(file, "r+b") as f:
+                        f.seek(blob["offset"] + 20)
+                        f.write(b"XXXX")
+        self.assertEqual(left, [], "no such piece")
 
     def test_a_bad_spot_in_a_list(self):
         """In the list of one folder, and then in one of two backups."""
@@ -271,20 +277,28 @@ class EngineTest(unittest.TestCase):
         self.file(self.tv, "Music/song", "la")
         self.file(self.tv, "Videos/film", "f")
         self.file(self.tv, ".config/app/deep/settings", "blue")
-        code = self.tv.set_up("AAAA-1111")["code"]
+        self.file(self.tv, ".mozilla/firefox/profile", "blue")
+        self.file(self.tv, ".config/one/settings", "sound of one")
+        self.file(self.tv, ".config/two/half", "half of two")
+        self.file(self.tv, ".config/two/settings", "blue")
+        self.tv.set_up("AAAA-1111", True)
         old = self.tv.back_up()["backup"]
-        self.spoil(self.tv, "tree", '"name":"song"')
-        self.spoil(self.tv, "tree", '"name":"deep"')
-        self.spoil(self.tv, "data", '"networks"')
+        self.spoil(self.tv, ("tree", '"name":"song"'), ("tree", '"name":"deep"'), ("tree", '"name":"profile"'),
+                   ("data", '"networks"'), ("data", "sound of one"), ("data", "half of two"))
         new = self.device("new")
+        self.file(new, ".mozilla/firefox/profile", "red")
+        self.file(new, ".config/one/settings", "red")
+        self.file(new, ".config/two/settings", "red")
         self.file(new, ".config/app/settings", "red")
-        new.unlock("AAAA-1111", code)
+        new.unlock("AAAA-1111", "")
         self.assertEqual(new.look("AAAA-1111", old)["folders"], ["Documents", "Music", "run", "Videos"])
         result = new.fetch("AAAA-1111", old)
         self.assertEqual((self.text(new, "Documents/a"), self.text(new, "Videos/film")), ("x", "f"))
-        self.assertEqual((result["failed"], result["lost"], result["unknown"]), (2, [".config/app", "Music"], True))
+        self.assertEqual((result["failed"], result["lost"], result["unknown"]), (5, [".config/app", ".config/one/settings", ".config/two/half", ".mozilla/firefox", "Music"], True))
         new.at_sign_in()
-        self.assertEqual(self.text(new, ".config/app/settings"), "red", "nothing does not take the place of something")
+        for path in (".config/app/settings", ".config/one/settings", ".mozilla/firefox/profile"):
+            self.assertEqual(self.text(new, path), "red", "nothing does not take the place of something")
+        self.assertEqual(self.text(new, ".config/two/settings"), "blue", "but some of it does")
         os.unlink(f"{new.HOME}/Videos/film")
         self.assertEqual(new.fetch("AAAA-1111", old, ["Music", "Videos"])["put"], 1)
         snapshots = f"{self.drive.path}/Crumpet Backup/data/snapshots"
@@ -295,6 +309,33 @@ class EngineTest(unittest.TestCase):
         os.unlink(f"{snapshots}/{'a' * 64}")
         os.mkdir(f"{snapshots}/{'a' * 64}")
         self.assertEqual([b["id"] for b in new.backups("AAAA-1111")["backups"]], [old])
+
+    def test_a_drive_that_does_not_answer(self):
+        bad = f"{self.place}/bin"
+        os.mkdir(bad)
+        with open(f"{bad}/restic", "w") as f:
+            f.write("#!/bin/sh\nexec sleep 40\n")
+        os.chmod(f"{bad}/restic", 0o755)
+        os.makedirs(f"{self.place}/stick/Crumpet Backup/data/snapshots")
+        store, began = self.tv.Store(f"{self.place}/stick", "k"), time.monotonic()
+        with unittest.mock.patch.dict(os.environ, {"PATH": f"{bad}:{os.environ['PATH']}"}):
+            self.no("failed", lambda: store.run("snapshots", within=0.5))
+        self.assertLess(time.monotonic() - began, 20)
+        with open(f"{store.at}/snapshots/{'a' * 64}", "w"):
+            pass
+        limits = []
+
+        def run(*_, within=None):
+            limits.append(within)
+            raise self.tv.No("failed")
+        store.run = run
+        self.no("gone", store.snapshots)  # pulled out meanwhile
+        limits.clear()
+        with open(f"{store.at}/config", "w"):
+            pass
+        self.no("damaged", store.snapshots)
+        self.assertEqual(len(limits), 2)
+        self.assertNotIn(None, limits)
 
     def test_a_folder_that_cannot_be_emptied(self):
         """As after "sudo": the snapshot of it stays, and the next backups are made all the same."""
@@ -494,8 +535,15 @@ class EngineTest(unittest.TestCase):
             with unittest.mock.patch.object(os, "rename", cut), unittest.mock.patch.object(os, "unlink", lambda _: None), self.assertRaises(KeyboardInterrupt):
                 self.tv.put_back(f"{self.tv.HOME}/box")
             self.assertEqual(len(os.listdir(f"{self.place}/disk")), 1)
-            with unittest.mock.patch.object(self.tv, "flush", side_effect=OSError(errno.EINVAL, "it cannot do that")):
-                self.assertEqual(self.tv.go_on()["failed"], 0)
+            flushed = []
+
+            def flush(folder):
+                flushed.append((folder, os.path.exists(f"{self.tv.HOME}/box/files/Videos/film")))
+                raise OSError(errno.EINVAL, "it cannot do that")
+            real_flush, self.tv.flush = self.tv.flush, flush
+            self.assertEqual(self.tv.go_on()["failed"], 0)
+            self.tv.flush = real_flush
+            self.assertIn((f"{self.tv.HOME}/Videos", True), flushed, "the copy is safe before the first one goes")
         self.assertEqual(os.listdir(f"{self.place}/disk"), ["film"])
         self.assertEqual(self.text(self.tv, "Videos/film"), "new")
 
