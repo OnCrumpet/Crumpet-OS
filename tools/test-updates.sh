@@ -105,10 +105,11 @@ t_update() {
   person crumpet-os-update again 2>/dev/null && bad "nothing to try again, but no error" || ok "nothing left to try again"
   publish 3; installed 3; restart; settled 3
 }
+menu() { grep -aq "Reboot Into Firmware" "$work/vm/serial.log"; }
 t_menu() { # Nobody can change how the system starts from the start menu, and so become root.
   fresh; sh "bootctl set-timeout-oneshot menu-force && systemctl reboot"
-  for _ in $(seq 60); do grep -aq "Reboot Into Firmware" "$work/vm/serial.log" && break; sleep 1; done
-  [ $_ -lt 60 ] && ok "the start menu is there" || bad "no start menu"
+  for _ in $(seq 60); do menu && break; sleep 1; done
+  menu && ok "the start menu is there" || bad "no start menu"
   # In the editor this goes in front of the kernel's command line.
   vm key e 7 7 7 spc; sleep 2; vm key ret; sleep 5; start
   sh "cat /proc/cmdline" | grep -q root= && ok "it started" || bad "it did not start"
