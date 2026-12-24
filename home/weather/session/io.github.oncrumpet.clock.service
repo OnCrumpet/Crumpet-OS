@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=io.github.oncrumpet.clock
+Exec=/usr/bin/crumpet-clock
+SystemdService=crumpet-clock.service

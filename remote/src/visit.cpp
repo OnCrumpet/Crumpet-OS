@@ -1,6 +1,7 @@
 #include "visit.h"
 #include "decide.h"
 #include "disk.h"
+#include "family.h"
 #include "hands.h"
 #include "phones.h"
 #include <QFileInfo>
@@ -15,7 +16,7 @@
 
 using namespace Qt::StringLiterals;
 
-Visit::Visit(QWebSocket *socket, const QString &code, const QString &agent, const QString &viewer, Phones *phones, Hands *hands, QObject *parent)
+Visit::Visit(QWebSocket *socket, const QString &code, const QString &agent, const QString &viewer, bool opens, Phones *phones, Hands *hands, QObject *parent)
     : QObject(parent)
     , m_socket(socket)
     , m_phones(phones)
@@ -23,6 +24,7 @@ Visit::Visit(QWebSocket *socket, const QString &code, const QString &agent, cons
     , m_code(code)
     , m_agent(agent)
     , m_viewer(viewer)
+    , m_opens(opens)
 {
     socket->setParent(this);
     // Only a file needs more than a line of text.
@@ -67,6 +69,11 @@ Visit::Visit(QWebSocket *socket, const QString &code, const QString &agent, cons
     m_held.setInterval(700);
     m_held.setObjectName("held"); // for the test
     m_held.setParent(this);
+    m_opened.setParent(this);
+    m_opened.setObjectName("opened"); // for the test
+    m_opened.setSingleShot(true);
+    m_opened.setInterval(1000);
+    connect(&m_opened, &QTimer::timeout, this, &Visit::openNext);
     // Room is kept for a file, so nobody may only announce one.
     m_waits.setParent(this);
     m_waits.setObjectName("waits");
@@ -141,7 +148,7 @@ void Visit::sealed(const QByteArray &bytes)
 
 void Visit::welcome(const QByteArray &first)
 {
-    QJsonObject answer{{u"t"_s, u"in"_s}, {u"tv"_s, QSysInfo::machineHostName()}, {u"visit"_s, m_id}, {u"part"_s, partSize}, {u"steers"_s, m_hands->able()}};
+    QJsonObject answer{{u"t"_s, u"in"_s}, {u"tv"_s, QSysInfo::machineHostName()}, {u"visit"_s, m_id}, {u"part"_s, partSize}, {u"steers"_s, m_hands->able()}, {u"opens"_s, m_opens}};
     const QJsonObject said = QJsonDocument::fromJson(first).object();
     const QString before = said[u"before"].toString();
     if (m_asked == "code"_L1) {
@@ -255,6 +262,29 @@ void Visit::announce()
     m_brought = 0;
 }
 
+void Visit::openNext()
+{
+    if (m_link.isEmpty())
+        return;
+    m_opened.start();
+    unlessAChildIsThere({{u"t"_s, u"opened"_s}}, [this, link = std::exchange(m_link, {})] { Q_EMIT open(link); });
+}
+
+void Visit::unlessAChildIsThere(const QJsonObject &answer, const std::function<void()> &then)
+{
+    askForGrownUp(this, [this, answer, then](bool grown) {
+        if (m_ended)
+            return;
+        if (grown)
+            then();
+        QJsonObject said = answer;
+        said[u"ok"_s] = grown;
+        if (!grown)
+            said[u"why"_s] = u"child"_s;
+        say(said);
+    });
+}
+
 void Visit::take(const QByteArray &plain)
 {
     if (plain.startsWith('\x01')) {
@@ -295,7 +325,17 @@ void Visit::take(const QByteArray &plain)
     } else if (what == "show"_L1) {
         const int which = said[u"which"].toInt(-1);
         if (which >= 0 && which < m_kept.size())
-            Q_EMIT show(m_kept[which]);
+            unlessAChildIsThere({{u"t"_s, u"shown"_s}, {u"which"_s, which}}, [this, place = m_kept[which]] { Q_EMIT show(place); });
+    } else if (what == "open"_L1) {
+        // Each starts a program, so not as fast as a phone can ask.
+        if (!m_opens)
+            return;
+        const QString link = decide::webLink(said[u"link"].toString());
+        if (link.isEmpty())
+            return say({{u"t"_s, u"opened"_s}, {u"ok"_s, false}});
+        m_link = link;
+        if (!m_opened.isActive())
+            openNext();
     } else if (what == "stop"_L1) {
         ++m_turn;
         m_waits.stop();

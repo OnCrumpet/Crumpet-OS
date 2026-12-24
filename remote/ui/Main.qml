@@ -70,21 +70,21 @@ Window {
             anchors.left: parent.left // so that it changes sides in Arabic
             width: parent.width - square.width - 100 * window.u
             spacing: 26 * window.u
-            Words { width: parent.width; text: qsTr("Use a phone as remote"); font { pixelSize: 64 * window.u * Math.min(window.size, 1.2); weight: Font.Bold; letterSpacing: -1 * window.u } }
+            Words { width: parent.width; text: qsTr("Connect a phone"); font { pixelSize: 64 * window.u * Math.min(window.size, 1.2); weight: Font.Bold; letterSpacing: -1 * window.u } }
             Words {
                 width: parent.width
                 color: server.blocked ? window.bad : window.dim
                 lineHeight: 1.2
-                text: server.address ? qsTr("Point the phone's camera at the square and open the link. The phone becomes remote, keyboard and touchpad, and can send photos and files. There is nothing to install.")
+                text: !server.blocked && !server.offline ? qsTr("Point the phone's camera at the square and open the link. The phone becomes remote, keyboard and touchpad, and can send photos and files. There is nothing to install.")
                     : server.blocked ? qsTr("Another program on this device is in the way. Do not open the remote on a phone until this device was restarted.")
                                      : qsTr("This device is not on a network yet. Connect it to the Wi-Fi or cable that the phone uses, under Settings on the home screen.")
             }
             Column {
                 id: typed
-                visible: server.address !== ""
+                visible: !server.blocked && !server.offline
                 width: parent.width
                 spacing: 8 * window.u
-                Words { width: parent.width; color: window.dim; font.pixelSize: 32 * window.t; text: qsTr("If it cannot scan, open this address on it and type the code:") }
+                Words { width: parent.width; color: window.dim; font.pixelSize: 32 * window.t; text: qsTr("On a computer, or if it cannot scan, open this address and type the code:") }
                 Flow {
                     id: both
                     width: parent.width

@@ -92,9 +92,16 @@ void Windows::added(PlasmaWindow *window)
         refuse(id);
         update();
     };
-    m_all.prepend({window, id, {}, 0, window->pid(), false, {}, false});
+    m_all.prepend({window, id, {}, 0, window->pid(), false, {}, false, window->title(), {}, {}, {}, {}});
+    m_all.first().since.start();
     connect(window, &PlasmaWindow::appIdChanged, this, meet);
-    connect(window, &PlasmaWindow::titleChanged, this, &Windows::update);
+    connect(window, &PlasmaWindow::titleChanged, this, [this, window, id] {
+        if (Open *open = find(id); open && open->title != window->title()) {
+            open->titleBefore = std::exchange(open->title, window->title());
+            open->renamed.start();
+        }
+        update();
+    });
     connect(window, &PlasmaWindow::skipTaskbarChanged, this, [this, meet] {
         meet();
         update();
@@ -107,7 +114,7 @@ void Windows::added(PlasmaWindow *window)
     // Some come without asking to be in front, or before they have drawn anything. Not only the
     // app's own: some windows have a name that no app is known by.
     QTimer::singleShot(5000, window, [this, id] {
-        if (atHome() && !m_apps->starting().isEmpty())
+        if (const Open *open = find(id); open && !wasLeft(*open) && atHome() && !m_apps->starting().isEmpty())
             goTo(id);
     });
 }
@@ -162,6 +169,7 @@ void Windows::removed(const QString &id)
         if (next != m_all.end()) {
             if (next->from.isEmpty())
                 next->from = from;
+            m_next = next->id;
             next->window->requestActivate();
         } else if (const Open *before = find(from); before && before->window && !before->window->isMinimized() && !before->window->skipTaskbar() && (!m_held || may(*before)))
             before->window->requestActivate();
@@ -191,6 +199,27 @@ void Windows::activated()
             goHome();
             return;
         }
+        if (wasLeft(*open)) {
+            const Open *before = find(m_front);
+            const bool same = before && open->pid == before->pid && open->app == before->app;
+            if (front != m_going && front != m_next && (m_front.isEmpty() || (!open->used && (!before || (!same && open->since.elapsed() < 5000))))) {
+                // Back to the home screen, or to what was opened instead. Over that only while it is
+                // new: later, something there led to it. Without `before` the front one just closed.
+                if (before && before->window)
+                    before->window->requestActivate();
+                else
+                    goHome();
+                // Nobody has used it, so Back does not lead to it.
+                m_all.move(open - m_all.constData(), m_all.size() - 1);
+                update();
+                return;
+            }
+            // Somebody went to it, or was led to it. The one that is in front anyway says nothing about
+            // the others.
+            if (front != m_front)
+                m_apps->forgiveLeft();
+        }
+        m_next.clear();
         if (front != m_front) {
             const auto shown = [](const Open *one) { return one ? decide::Shown{one->id, one->app, one->pid, one->from} : decide::Shown(); };
             open->from = decide::cameFrom(shown(open), shown(find(m_front)), m_front.isEmpty(), front == m_going);
@@ -303,6 +332,16 @@ void Windows::refuse(const QString &id)
         Q_EMIT refused(name);
 }
 
+bool Windows::wasLeft(const Open &open) const
+{
+    const QString app = open.app.isEmpty() ? appOf(open) : open.app;
+    if (!m_apps->about(app).isEmpty())
+        return m_apps->wasLeft(app);
+    // Some windows have a name that no app is known by, and D-Bus gives no app a unit of its own. It
+    // can also be what is starting now, and that is what somebody waits for.
+    return !m_apps->waits() && m_apps->wasLeft({});
+}
+
 /// Of the app, never the window's title: that can say what somebody else was reading.
 QString Windows::nameOf(const Open &open) const
 {
@@ -339,6 +378,11 @@ void Windows::goTo(const QString &id)
 void Windows::close(const QString &id)
 {
     m_apps->arrived(); // Closed by the person, so it is not to come back.
+    askToClose(id);
+}
+
+void Windows::askToClose(const QString &id)
+{
     if (Open *open = find(id); open && open->window)
         open->window->requestClose();
     QTimer::singleShot(1500, this, [this, id] {
@@ -347,6 +391,24 @@ void Windows::close(const QString &id)
         if (const Open *open = find(id); open && open->window && (!m_held || may(*open)) && active && (active == open->window || active == m_home))
             Q_EMIT closing(m_apps->about(open->app).value(u"name"_s, open->window->title()).toString());
     });
+}
+
+void Windows::closeRemoved(const QString &app, const QString &name, bool asked)
+{
+    QStringList all;
+    for (const Open &open : std::as_const(m_all)) {
+        if (!open.window || open.window->skipTaskbar())
+            continue;
+        // The browser calls its window after the website in it, until that is no app any more. If it
+        // showed something else it stays, whichever website it was started with, and so it does while
+        // somebody uses it: they may have removed the website there. When it was removed from here, the
+        // browser comes to the front by itself.
+        const bool shows = open.title == name || (open.titleBefore == name && open.renamed.isValid() && open.renamed.elapsed() < 10000);
+        if (decide::isWebApp(app) ? open.app == "io.github.oncrumpet.browser"_L1 && shows && (asked || open.id != m_front) : open.app == app || appOf(open) == app)
+            all << open.id;
+    }
+    for (const QString &id : std::as_const(all))
+        askToClose(id);
 }
 
 /// Asks KWin for a picture of the window, kept in memory only and thrown away with the window.

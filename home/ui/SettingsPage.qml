@@ -7,7 +7,9 @@ FocusScope {
     signal type(var what)
     signal takeBack(string topic)     // what was asked about this has settled itself
     signal tell(string title, string text)
-    signal wantsPin(var then)
+    signal wantsPin(var then)          // a new one is chosen, then `then` is run, if there is one
+    signal changesPin()
+    signal endsPin()
     property bool typing: false
     readonly property string spokenTitle: qsTr("Settings")
     property string section: "network"
@@ -60,7 +62,7 @@ FocusScope {
     function opened() {
         if (section === "network") network.look()
         if (section === "picture") device.readPicture()
-        if (section === "system") device.readSystem()
+        if (section === "system") { device.readSystem(); if (systemPin.can) systemPin.look() }
         if (section === "tv") tv.ask()
     }
 
@@ -226,10 +228,10 @@ FocusScope {
             { kind: "says", label: qsTr("Every page is a plain file"), about: qsTr("Copy one from /usr/share/crumpet-home/ui to ~/.local/share/crumpet-home/ui and change it. If it does not work, the original is used.") }]
     }
     function eraseLine() {
-        return { label: qsTr("Erase this device"), sign: "delete", danger: true, about: qsTr("For a fresh start, or before you give it away."), says: device.erasing ? qsTr("One moment") : "",
+        return { label: qsTr("Erase this device"), sign: "bin", danger: true, about: qsTr("For a fresh start, or before you give it away."), says: device.erasing ? qsTr("One moment") : "",
         run: () => device.erasing || ask({ title: qsTr("Erase this device?"),
             text: qsTr("All files, apps, accounts and settings on this device are erased. This cannot be undone.") + (device.leavesTraces ? " " + qsTr("This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files.") : ""),
-            choices: [{ label: qsTr("Leave it as it is") }, { label: qsTr("Erase everything"), sign: "delete", danger: true, about: qsTr("The device restarts at once."), run: () => device.eraseEverything() }] }) }
+            choices: [{ label: qsTr("Leave it as it is") }, { label: qsTr("Erase everything"), sign: "bin", danger: true, about: qsTr("The device restarts at once."), run: () => device.eraseEverything() }] }) }
     }
     function systemLines() {
         const lines = [{ kind: "says", label: device.version, sign: "info" }]
@@ -262,6 +264,10 @@ FocusScope {
             { label: qsTr("Install them"), kind: "choice", value: device.automatic === "install", about: qsTr("They start with the next restart. Not on a metered network, on a battery, or while something plays."), run: () => device.automatic = "install" },
             { label: qsTr("Only look for them"), kind: "choice", value: device.automatic === "look", about: qsTr("You decide here when to install one."), run: () => device.automatic = "look" },
             { label: qsTr("Neither"), kind: "choice", value: device.automatic === "off", about: qsTr("This device then gets no fixes unless you look for them."), run: () => device.automatic = "off" }] }) })
+        if (systemPin.can) lines.push({ kind: "switch", label: qsTr("Ask for a PIN before the system is changed"), sign: "lock", value: systemPin.on,
+            about: systemPin.on ? qsTr("Also before everything is erased.") : qsTr("Without one, whoever has the remote can change or erase the system, and so can a program."),
+            run: () => systemPin.on ? endsPin() : wantsPin(null) })
+        if (systemPin.can && systemPin.on) lines.push({ label: qsTr("Change the PIN of the system"), sign: "keyboard", run: () => changesPin() })
         const still = device.update === "busy" || device.update === "installing"
         const older = family.children.length ? " " + qsTr("An older version may not know children's profiles. Nothing would then hold the children back.") : ""
         if (device.previous && !still)

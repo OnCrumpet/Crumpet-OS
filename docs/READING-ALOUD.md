@@ -4,7 +4,7 @@ For people who cannot see the screen, or cannot read what is on it.
 
 | Edition | In the first setup | After it |
 |---|---|---|
-| TV | A voice of our own | The same voice, on Crumpet's own home screen, in its settings and in the quick menu |
+| TV | A voice of our own | The same voice, on Crumpet's own home screen, in its settings, in the quick menu and in Crumpet Help |
 | Desk | The same | Plasma's screen reader Orca, also in apps |
 | Phone | Nothing yet | Nothing yet. An interface that is only touched needs gestures for it |
 

@@ -9,6 +9,7 @@ ip link set tophone up
 ip route add "$remote_phone/32" dev tophone
 ip -n phone addr add "$remote_phone/32" dev totv
 ip -n phone link set totv up
+ip -n phone link set lo up # for its web server, further down
 ip -n phone route add "$remote_tv/32" dev totv
 remote_log() { ip -4 -o addr; ss -ltnp; journalctl -b --no-pager _SYSTEMD_USER_UNIT="$1"; }
 # In English, since its window is found by its name, and the device speaks French by now.
@@ -30,8 +31,9 @@ echo '[{"id": "check", "name": "Phone", "key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3
 with_session() { person systemctl --user show -p Wants graphical-session.target | tee /dev/stderr | grep -q crumpet-remote.service; }
 check "the session is told to start it" with_session
 person systemctl --user start crumpet-remote.service
-press_back() {
-  ip netns exec phone python3 - "$remote_tv" <<'PY'
+# phone_says WHAT...: as JSON, one after the other
+phone_says() {
+  ip netns exec phone python3 - "$remote_tv" "$@" <<'PY'
 import base64, ctypes, glob, json, os, socket, struct, sys
 sodium = ctypes.CDLL(glob.glob("/usr/lib/libsodium.so.*")[0])
 secret, mine = b"0123456789abcdef" * 2, os.urandom(32)
@@ -77,12 +79,27 @@ sealed = hear()
 said = json.loads(made(len(sealed) - 16, sodium.crypto_secretbox_open_easy, sealed, ctypes.c_ulonglong(len(sealed)), bytes(24), keys[32:]))
 print(said)
 assert said["t"] == "in" and said["steers"]
-for down in True, False:
-    say({"t": "key", "key": "back", "down": down})
+heard = 1
+def answer(kind):
+    """Waits for one, which comes when the TV has done it, perhaps after others."""
+    global heard
+    while True:
+        sealed = hear()
+        got = json.loads(made(len(sealed) - 16, sodium.crypto_secretbox_open_easy, sealed, ctypes.c_ulonglong(len(sealed)), struct.pack("<Q16x", heard), keys[32:]))
+        heard += 1
+        print(got)
+        if got["t"] == kind:
+            return got
+for what in map(json.loads, sys.argv[2:]):
+    say(what)
+    # The TV first asks whether a child is there, and forgets the link if the phone goes meanwhile.
+    if what["t"] == "open":
+        assert answer("opened")["ok"]
 say({"t": "there"})
-hear()
+answer("here")
 PY
 }
+press_back() { phone_says '{"t": "key", "key": "back", "down": true}' '{"t": "key", "key": "back", "down": false}'; }
 comes_back() { wait_for 20 press_back || { remote_log crumpet-remote.service; false; }; }
 check "a phone that was paired before gets in" comes_back
 open_remote try-again
@@ -97,6 +114,19 @@ is_closed() {
 }
 back_closes() { press_back && wait_for 4 is_closed; }
 check "the phone presses Back, and the window closes" wait_for 40 back_closes
+# A web address from the phone, on a web server that only the TV can reach.
+remote_web=$(mktemp -d)
+echo "<title>From the phone</title>" > "$remote_web/from-the-phone.html"
+ip netns exec phone python3 -u -m http.server --bind "$remote_phone" --directory "$remote_web" 8080 > "$remote_web.log" 2>&1 &
+remote_server=$!
+check "the phone's web server answers" wait_for 20 ip netns exec phone curl -sf -m 5 -o /dev/null "http://$remote_phone:8080/"
+check "the TV says that it opens a web address" phone_says "{\"t\": \"open\", \"link\": \"http://$remote_phone:8080/from-the-phone.html?a=\$HOME&b=%25n\"}"
+was_opened() { grep -F 'GET /from-the-phone.html?a=$HOME&b=%25n ' "$remote_web.log"; }
+opens_links() { wait_for 60 was_opened || { cat "$remote_web.log"; remote_log crumpet-remote.service; journalctl -b --no-pager _SYSTEMD_USER_SLICE=app.slice | tail -40; false; }; }
+check "a web address from the phone opens in the browser" opens_links
+person systemctl --user stop 'app-io.github.oncrumpet.browser@*'
+kill "$remote_server"
+rm -rf "$remote_web" "$remote_web.log"
 person systemctl --user stop crumpet-remote.service
 rm -rf "${remote_file%/*}"
 ip netns del phone

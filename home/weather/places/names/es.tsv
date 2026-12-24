@@ -1,0 +1,4933 @@
+r4	Sant Julià de Lòria
+r9	Dubái
+r11	Ras al Jaima
+r13	Umm al Qaywayn
+r14	Badajshán
+r15	Badghís
+r17	Bamiyán
+r18	Farāh
+r19	Fāryāb
+r20	Gazni
+r21	Ġawr
+r23	Herāt
+r25	Kāpīsā
+r26	Lawgar
+r30	Qundūz
+r31	Tahār
+r32	Provincia de Maidan Wardak
+r33	Zābul
+r34	Paktīkā
+r35	Balj
+r36	Jawzjān
+r37	Samangān
+r38	Sar-e Pul
+r40	Laġmān
+r41	Provincia de Paktiyā
+r42	Jost
+r43	Nūristān
+r44	Urūzgān
+r46	Daikondi
+r47	Panjshīr
+r49	Parroquia de Saint George
+r50	St. John's
+r51	Parroquia de Saint Mary
+r52	Parroquia de Saint Paul
+r53	Parroquia de Saint Peter
+r54	Parroquia de Saint Philip
+r69	Condado de Berat
+r70	Condado de Díber
+r71	Condado de Durrës
+r72	Condado de Elbasan
+r73	Condado de Fier
+r74	Condado de Gjirokastër
+r75	Condado de Korçë
+r76	Condado de Kukes
+r77	Condado de Lezhë
+r78	Condado de Shkodër
+r80	Condado de Vlorë
+r84	Geghark'unik'
+r85	Kotayk'
+r88	Syunik'
+r91	Ereván
+r93	Bie
+r96	Cuanza Sur
+r98	Provincia de Huambo
+r99	Huila
+r103	Uige
+r104	Provincia de Zaire
+r105	Lunda Norte
+r108	Provincia de Luanda
+r113	Provincia de Catamarca
+r114	Provincia del Chaco
+r115	Provincia del Chubut
+r116	Provincia de Córdoba
+r117	Provincia de Corrientes
+r118	Ciudad Autónoma de Buenos Aires
+r119	Provincia de Entre Ríos
+r120	Provincia de Formosa
+r121	Provincia de Jujuy
+r122	Provincia de La Pampa
+r123	Provincia de La Rioja
+r124	Provincia de Mendoza
+r125	Provincia de Misiones
+r126	Provincia del Neuquén
+r127	Provincia de Río Negro
+r128	Provincia de Salta
+r129	Provincia de San Juan
+r130	Provincia de San Luis
+r131	Provincia de Santa Cruz
+r132	Provincia de Santa Fe
+r133	Provincia de Santiago del Estero
+r134	Provincia de Tierra del Fuego, Antártida e Islas del Atlántico Sur
+r135	Provincia de Tucumán
+r141	Carintia
+r142	Baja Austria
+r143	Alta Austria
+r144	Estado de Salzburgo
+r145	Estiria
+r146	Tirol
+r148	Estado de Viena
+r149	Territorio de la Capital Australiana
+r150	Nueva Gales del Sur
+r151	Territorio del Norte
+r153	Australia Meridional
+r156	Australia Occidental
+r165	Ağsu
+r166	Shirván
+r169	Balakən
+r170	Bərdə
+r172	Biləsuvar
+r173	Cəbrayıl
+r174	Cəlilabad
+r176	Şabran
+r177	Füzuli
+r178	Gədəbəy
+r180	Goranboy
+r184	İsmayıllı
+r185	Kəlbəcər
+r186	Kürdəmir
+r189	Lerik
+r190	Masallı
+r191	Ciudad de Mingacevir
+r193	República autónoma de Najicheván
+r196	Qəbələ
+r202	Qusar
+r204	Sabirabad
+r205	Ciudad de Shaki
+r206	Salyan
+r212	Shushá
+r213	Tərtər
+r214	Tovuz
+r220	Xocavənd
+r221	Yardımlı
+r223	Ciudad de Yevlax
+r224	Zəngilan
+r225	Zaqatala
+r227	Federacion de Bosnia-Herzegovina
+r228	República Serbia
+r229	Distrito de Brčko
+r230	Parroquia de Christ Church
+r232	Parroquia de Saint James
+r233	Parroquia de Saint John
+r234	Parroquia de Saint Joseph
+r235	Parroquia de Saint Lucy
+r236	Parroquia de Saint Michael
+r237	Parroquia de Saint Peter
+r238	Parroquia de Saint Philip
+r239	Parroquia de Saint Thomas
+r240	Daca
+r241	Khulna
+r242	Rajshahi
+r244	Barisal
+r245	Sylhet
+r246	Rangpur
+r248	Región de Bruselas-Capital
+r249	Flandes
+r250	Valonia
+r251	Región Boucle du Mouhoun
+r252	Región Cascades
+r253	Región Centro
+r254	Región Centro-Este
+r255	Región Centro-Norte
+r256	Región Centro-Oeste
+r257	Región Centro-Sur
+r258	Región Este
+r259	Región Hauts-Bassins
+r260	Región Norte
+r261	Región Plateau-Central
+r262	Región del Sahel
+r263	Región Suroeste
+r267	Provincia de Gabrovo
+r284	Provincia de Sofía
+r293	Capital
+r294	Sur
+r295	Norte
+r296	Provincia de Bubanza
+r297	Provincia de Bururi
+r298	Provincia de Cankuzo
+r299	Provincia de Cibitoke
+r300	Provincia de Gitega
+r301	Provincia de Kayanza
+r302	Provincia de Kirundo
+r303	Provincia de Makamba
+r304	Provincia de Muyinga
+r305	Provincia de Ngozi
+r306	Provincia de Rutana
+r307	Provincia de Ruyigi
+r308	Provincia de Buyumbura Mairie
+r309	Provincia de Buyumbura Rural
+r310	Provincia de Rumonge
+r325	Hamilton
+r333	Brunei y Muara
+r336	Departamento de Chuquisaca
+r337	Departamento de Cochabamba
+r338	Departamento del Beni
+r339	Departamento de La Paz
+r340	Departamento de Oruro
+r341	Departamento de Pando
+r342	Departamento de Potosí
+r343	Departamento de Santa Cruz
+r344	Departamento de Tarija
+r347	San Eustaquio
+r348	Estado de Acre
+r349	Estado de Alagoas
+r350	Estado de Amapá
+r351	Estado de Amazonas
+r353	Estado de Ceará
+r354	Distrito Federal
+r355	Estado de Espírito Santo
+r357	Estado de Maranhão
+r358	Estado de Mato Grosso
+r359	Estado de Minas Gerais
+r360	Estado de Pará
+r361	Estado de Paraíba
+r362	Estado de Paraná
+r363	Estado de Piauí
+r364	Estado de Río de Janeiro
+r365	Estado de Río Grande del Norte
+r366	Estado de Río Grande del Sur
+r367	Estado de Rondonia
+r368	Estado de Roraima
+r369	Estado de Santa Catarina
+r370	Estado de São Paulo
+r371	Estado de Sergipe
+r372	Estado de Goiás
+r373	Estado de Pernambuco
+r374	Estado de Tocantins
+r376	Isla Cat
+r379	Isla Long
+r381	Isla Ragged
+r382	Nueva Providencia
+r387	Ábaco Central
+r392	Ábaco Norte
+r393	Andros Norte
+r394	Isla Rum
+r397	Distrito de Bumthang
+r398	Distrito de Chukha
+r399	Distrito de Tsirang
+r400	Distrito de Dagana
+r401	Distrito de Sarpang
+r405	Distrito de Paro
+r408	Distrito de Samtse
+r409	Distrito de Samdrup Jongkhar
+r410	Distrito de Zhemgang
+r411	Distrito de Trashigang
+r412	Distrito de Thimphu
+r417	Distrito Central
+r418	Distrito Ghanzi
+r419	Distrito Kgalagadi
+r420	Distrito Kgatleng
+r421	Distrito Kweneng
+r422	Noreste
+r423	Sureste
+r424	Distrito Sur
+r425	Distrito Noroeste
+r433	Provincia de Homyel
+r434	Grodno
+r435	Minsk
+r436	Provincia de Minsk
+r437	Moguilev
+r438	Provincia de Vítebsk
+r439	Distrito de Belice
+r440	Distrito de Cayo
+r441	Distrito de Corozal
+r442	Distrito de Orange Walk
+r443	Distrito de Stann Creek
+r444	Distrito de Toledo
+r446	Columbia Británica
+r448	Nuevo Brunswick
+r449	New Foundland - Labrador
+r450	Nueva Escocia
+r452	Isla del Príncipe Eduardo
+r455	Yukón
+r456	Territorios del Noroeste
+r459	Kasai Oriental
+r461	Bajo Congo
+r463	Kivu del Norte
+r464	Kivu del Sur
+r465	Bajo Uele
+r466	Alto Katanga
+r468	Alto Uele
+r475	Lulua
+r481	Provincia de Tanganyika
+r497	Nana-Grebizi
+r510	Departamento de Sangha
+r511	Departamento de Pool
+r513	Departamento de Cuvette
+r514	Cuvette-Oeste
+r516	Argovia
+r517	Appenzell Rodas Interiores
+r518	Appenzell Rodas Exteriores
+r519	Berna
+r520	Basilea-Campiña
+r521	Cantón de Basilea-Ciudad
+r522	Friburgo
+r523	Ginebra
+r524	Cantón de Glaris
+r525	Cantón de los Grisones
+r527	Lucerna
+r531	Cantón de San Galo
+r532	Cantón de Schaffhausen
+r533	Soleura
+r535	Turgovia
+r536	Cantón del Tesino
+r540	Cantón de Zug
+r541	Cantón de Zúrich
+r542	Distrito de Bas-Sassandra
+r543	Denguélé
+r544	Montañas
+r545	Distrito de Lagos
+r546	Distrito de Lagunas
+r547	Savanes
+r548	Vallée du Bandama
+r549	Distrito de Zanzan
+r550	Distrito Autónomo de Abidján
+r551	Distrito de Comoé
+r557	Región de Valparaíso
+r558	Región Aysén del General Carlos Ibáñez del Campo
+r559	Región de Antofagasta
+r560	Región de la Araucanía
+r561	Región de Atacama
+r562	Región del Biobío
+r563	Región de Coquimbo
+r564	Región del Libertador General Bernardo O'Higgins
+r565	Región de Magallanes y de la Antártica Chilena
+r566	Región del Maule
+r567	Región Metropolitana de Santiago de Chile
+r568	Región de Los Lagos
+r569	Región de Tarapacá
+r570	Región de Arica y Parinacota
+r571	Región de Los Ríos
+r572	Región de Ñuble
+r573	Región del Este
+r574	Región del Litoral
+r575	Noroeste
+r576	Región del Oeste
+r577	Suroeste
+r578	Región Adamawa
+r579	Región del Centro
+r580	Región del Extremo Norte
+r581	Región del Norte
+r582	Región del Sur
+r595	Sinkiang
+r596	Tíbet
+r601	Mongolia Interior
+r603	Pekín
+r604	Shanghái
+r608	Tianjín
+r614	Departamento del Amazonas
+r616	Arauca
+r619	Cauca
+r620	Cesar
+r623	Guaviare
+r624	Guainía
+r625	Huila
+r626	La Guajira
+r627	Departamento del Meta
+r629	Norte de Santander
+r630	Putumayo
+r631	Departamento del Quindío
+r632	Risaralda
+r634	Santander
+r635	Sucre
+r636	Tolima
+r637	Valle del Cauca
+r639	Departamento del Vichada
+r640	Casanare
+r642	Bogotá D.C.
+r645	Caldas
+r646	Magdalena
+r647	Provincia de Alajuela
+r648	Provincia de Cartago
+r649	Provincia de Guanacaste
+r650	Provincia de Heredia
+r651	Provincia de Limón
+r652	Provincia de Puntarenas
+r655	Provincia de La Habana
+r656	provincia de Matanzas
+r659	Provincia de Ciego de Ávila
+r660	Provincia de Cienfuegos
+r661	provincia de Granma
+r662	provincia de Guantánamo
+r663	Provincia de Holguín
+r664	Provincia de Las Tunas
+r665	Provincia de Sancti Spíritus
+r666	Provincia de Santiago de Cuba
+r667	Provincia de Villa Clara
+r668	Provincia de Artemisa
+r669	Provincia de Mayabeque
+r675	San Vicente
+r680	San Domingo
+r681	San Felipe
+r682	San Miguel
+r687	Santa Catarina del Fuego
+r688	San Lorenzo de los Órganos
+r689	San Salvador del Mundo
+r690	Tarrafal de San Nicolás
+r691	Famagusta
+r692	Girne
+r693	Lárnaca
+r694	distrito de Nicosia
+r695	Limasol
+r697	Praga
+r698	Región de Moravia Meridional
+r699	Región de Bohemia Meridional
+r701	Región de Carlsbad
+r702	Región de Hradec Králové
+r703	Región de Liberec
+r704	Región de Olomouc
+r705	Región de Moravia-Silesia
+r706	Región de Pardubice
+r707	Región de Plzeň
+r708	Región de Bohemia Central
+r709	Región de Ústí nad Labem
+r711	Baden-Wurtemberg
+r712	Baviera
+r713	Ciudad libre hanseática de Bremen
+r714	Ciudad-estado de Hamburgo
+r715	Hessen
+r716	Baja Sajonia
+r717	Renania del Norte-Westfalia
+r719	Sarre
+r721	Brandenburgo
+r723	Sachsen
+r724	Sajonia-Anhalt
+r725	Thüringen
+r726	Estado de Berlín
+r727	Región de Ali Sabieh
+r728	Región de Obock
+r729	Tadjoura
+r732	Región de Arta
+r733	Región Capital
+r734	Jutlandia Central
+r735	Jutlandia Septentrional
+r736	Región de Selandia
+r737	Dinamarca Meridional
+r738	Parroquia de Saint Andrew
+r739	Parroquia de Saint David
+r740	Parroquia de Saint George
+r741	Parroquia de Saint John
+r742	Parroquia de Saint Joseph
+r743	Parroquia de Saint Luke
+r744	Parroquia de Saint Mark
+r745	Parroquia de Saint Patrick
+r746	Parroquia de Saint Paul
+r747	Parroquia de Saint Peter
+r748	Provincia de Azua
+r749	Bahoruco
+r750	Barahona
+r751	Provincia Dajabón
+r752	Duarte
+r753	Espaillat
+r755	La Altagracia
+r756	Provincia Elías Piña
+r759	Monte Cristi
+r760	Pedernales
+r763	Distrito de Samana
+r765	Provincia de San Juan
+r767	Provincia de Santiago
+r768	Provincia Santiago Rodríguez
+r769	Valverde
+r770	Provincia El Seibo
+r771	Hato Mayor
+r772	Provincia La Vega
+r773	Provincia Monseñor Nouel
+r774	Monte Plata
+r775	Provincia San Cristóbal
+r776	Distrito de Santo Domingo
+r777	Provincia Peravia
+r779	Provincia Santo Domingo
+r780	Argel
+r781	Provincia de Batna
+r782	Provincia de Constantina
+r784	Provincia de Mostaganem
+r785	Provincia de Orán
+r787	Provincia de Sétif
+r788	Provincia de Tiaret
+r789	Provincia de Tizi Ouzou
+r790	Provincia de Tlemecén
+r791	Bejaia
+r792	Provincia de Biskra
+r793	Provincia de Blida
+r794	Provincia de Bouira
+r795	Provincia de Djelfa
+r796	Provincia de Guelma
+r797	Provincia de Jijel
+r798	Provincia de Laghouat
+r799	Provincia de Muaskar
+r800	Provincia de M'Sila
+r801	Provincia de Oum el-Bouaghi
+r802	Provincia de Sidi Bel Abbes
+r803	Provincia de Skikda
+r804	Provincia de Tébessa
+r805	Provincia de Adrar
+r806	Provincia de Aïn Defla
+r808	Provincia de Annaba
+r809	Provincia de Béchar
+r810	Provincia de Bordj Bou Arréridj
+r812	Provincia de Chlef
+r813	Provincia de El Bayadh
+r814	Provincia de El Oued
+r815	Provincia de El Tarf
+r817	Provincia de Illizi
+r818	Provincia de Khenchela
+r819	Provincia de Mila
+r821	Provincia de Ouargla
+r822	Provincia de Relizan
+r823	Provincia de Souk Ahras
+r824	Provincia de Tamanghasset
+r825	Provincia de Tinduf
+r826	Tipasa
+r827	Provincia de Tissemsilt
+r828	Provincia de Béni Abbès
+r837	Archipiélago de Galápagos
+r840	Provincia de Cañar
+r842	Provincia de Chimborazo
+r849	Provincia de Los Ríos
+r851	Morona Santiago
+r852	Provincia de Pastaza
+r854	Provincia de Tungurahua
+r858	Provincia de Orellana
+r859	Provincia de Santa Elena
+r861	Condado de Harju
+r862	Condado de Hiiu
+r863	Condado de Ida-Viru
+r864	Condado de Järva
+r865	Condado de Jõgeva
+r866	Condado de Lääne
+r867	Condado de Lääne-Viru
+r868	Condado de Pärnu
+r869	Condado de Põlva
+r870	Condado de Rapla
+r871	Condado de Saare
+r872	Condado de Tartu
+r873	Condado de Valga
+r874	Condado de Viljandi
+r875	Condado de Võru
+r876	Dacalia
+r877	Mar Rojo
+r878	Behera
+r880	Occidental
+r881	Alejandría
+r883	Guiza
+r884	Menufia
+r885	Menia
+r886	Gobernación de El Cairo
+r887	Caliubia
+r888	Nuevo Valle
+r890	Gobernación de Suez
+r891	Asuán
+r892	Asiut
+r894	Puerto Saíd
+r895	Damieta
+r896	Kafr el Sheij
+r897	Gobernación de Matrú
+r898	Quena
+r899	Suhag
+r900	Sinaí del Sur
+r901	Sinaí del Norte
+r902	Lúxor
+r905	Debubawi Keyih Bahri
+r908	Semenawi Keyih Bahri
+r909	Comunidad Autónoma de las Islas Baleares
+r910	Comunidad Autónoma de La Rioja
+r911	Comunidad Autónoma de Madrid
+r912	Región de Murcia
+r913	Comunidad Foral de Navarra
+r914	Principado de Asturias
+r915	Comunidad Autónoma de Cantabria
+r916	Comunidad Autónoma de Andalucía
+r917	Comunidad Autónoma de Aragón
+r918	Comunidad Autónoma de Canarias
+r919	Comunidad Autónoma de Castilla-La Mancha
+r920	Comunidad Autónoma de Castilla y León
+r921	Comunidad Autónoma de Cataluña
+r922	Comunidad Autónoma de Extremadura
+r923	Comunidad Autónoma de Galicia
+r924	Comunidad Autónoma del País Vasco
+r925	Comunidad Valenciana
+r926	Ciudad Autónoma de Ceuta
+r927	Ciudad Autónoma de Melilla
+r928	Adís Abeba
+r929	región Afar
+r930	Región de Amhara
+r931	Benishangul-Gumaz
+r934	Región Harar
+r935	Región de Oromía
+r936	región Somalí
+r943	Finlandia Propia
+r945	Tavastia Propia
+r947	Päijät-Häme
+r949	Carelia del Sur
+r950	Savonia del Sur
+r951	Savonia del Norte
+r952	Carelia del Norte
+r953	Finlandia Central
+r954	Ostrobotnia del Sur
+r955	Ostrobotnia
+r956	Ostrobotnia Central
+r957	Ostrobotnia del Norte
+r959	Laponia
+r960	División Central
+r961	División Este
+r962	División Norte
+r964	División Oeste
+r966	Pohnpei
+r967	Estado de Chuuk
+r968	Estado de Yap
+r969	Nordoyar
+r973	Suduroy
+r974	Vagar
+r975	Isla de Francia
+r976	Centro-Valle de Loira
+r977	Borgoña-Franco Condado
+r978	Normandía
+r979	Alta Francia
+r980	Gran Este
+r981	Países del Loira
+r982	Bretaña
+r983	Nueva Aquitania
+r984	Occitania
+r985	Auvernia-Ródano-Alpes
+r986	Provenza-Alpes-Costa Azul
+r987	Córcega
+r988	Provincia de Estuaire
+r989	Provincia de Haut-Ogooué
+r990	Provincia de Moyen-Ogooué
+r991	Nguni
+r992	Provincia de Nyanga
+r993	Provincia de Ogooué-Ivindo
+r996	Provincia de Woleu-Ntem
+r997	Inglaterra
+r999	Escocia
+r1000	Gales
+r1001	Parroquia de Saint Andrew
+r1002	Parroquia de Saint David
+r1003	Parroquia de Saint George
+r1004	Parroquia de Saint John
+r1005	Parroquia de Saint Mark
+r1006	Parroquia de Saint Patrick
+r1008	Abjasia
+r1009	Ayaria
+r1010	Tiflis
+r1012	Imericia
+r1013	Región de Kajetia
+r1015	Mtsjeta-Mtianeti
+r1016	Racha-Lechkhumi y Kvemo Svaneti
+r1017	Samegrelo-Zemo Svaneti
+r1018	Región de Samtsje-Yavajeti
+r1020	Guayana Francesa
+r1054	División Central River
+r1055	División Upper River
+r1057	División North Bank
+r1059	Boké
+r1062	Kankan
+r1063	Labé
+r1064	Mamou
+r1065	Nzérékoré
+r1066	Guadalupe
+r1071	Kie-Ntem
+r1075	Monte Athos
+r1076	Macedonia Oriental y Tracia
+r1077	Macedonia Central
+r1078	Macedonia Occidental
+r1079	Tesalia
+r1080	Epiro
+r1081	Islas Jónicas
+r1082	Grecia Occidental
+r1083	Grecia Central
+r1084	Peloponeso
+r1085	Ática
+r1086	Egeo Septentrional
+r1087	Egeo Meridional
+r1088	Creta
+r1089	Departamento de Alta Verapaz
+r1090	Departamento de Baja Verapaz
+r1091	Departamento de Chimaltenango
+r1092	Departamento de Chiquimula
+r1093	Departamento de El Progreso
+r1095	Departamento de Guatemala
+r1097	Departamento de Izabal
+r1100	Departamento de Petén
+r1101	Departamento de Quetzaltenango
+r1102	Departamento de Quiché
+r1104	Departamento de Sacatepéquez
+r1105	Departamento de San Marcos
+r1106	Departamento de Santa Rosa
+r1107	Departamento de Sololá
+r1108	Suchitepéquez
+r1110	Departamento de Zacapa
+r1131	Región de Quinara
+r1133	Región de Bolama
+r1135	Región de Tombali
+r1137	Bisáu
+r1138	Región de Biombo
+r1143	Islas Esequibo-Demerara Occidental
+r1147	Alto Demerara-Berbice
+r1148	Alto Tacutu-Alto Esequibo
+r1149	Central y Occidental
+r1150	Oriental
+r1153	Ciudad de Kowloon
+r1154	Kwun Tong
+r1157	Yau Tsim Mong
+r1158	Islas
+r1159	Kwai Tsing
+r1160	Norte
+r1167	Departamento de Atlántida
+r1168	Departamento de Choluteca
+r1169	Departamento de Colón
+r1170	Departamento de Comayagua
+r1171	Departamento de Copán
+r1172	Departamento de Cortés
+r1173	Departamento de El Paraíso
+r1174	Departamento de Francisco Morazán
+r1175	Departamento de Gracias a Dios
+r1176	Departamento de Intibucá
+r1177	Islas de la Bahía
+r1178	Departamento de La Paz
+r1179	Departamento de Lempira
+r1180	Departamento de Ocotepeque
+r1181	Departamento de Olancho
+r1182	Santa Barbara
+r1183	Departamento de Valle
+r1184	Departamento de Yoro
+r1187	Dubrovnik - Neretva
+r1190	Koprivnica-Krizevci
+r1193	Medimurje
+r1195	Pozega-Eslavonia
+r1196	Primorje - Gorski Kotar
+r1197	Sibenik-Knin
+r1200	Varazdin
+r1204	Zagreb
+r1206	Noroeste
+r1207	Artibonito
+r1208	Centro
+r1209	Norte
+r1210	Noreste
+r1211	Oeste
+r1212	Sur
+r1213	Sureste
+r1214	Grand’Anse
+r1219	Borsod-Abauj-Zemplen
+r1222	Fejer
+r1223	Gyor-Moson-Sopron
+r1225	Heves
+r1226	Komarom-Esztergom
+r1228	Pest
+r1229	Somogy
+r1230	Szabolcs-Szatmar-Bereg
+r1232	Tolna
+r1233	Vas
+r1235	Zala
+r1239	Yakarta
+r1241	Java Central
+r1242	Java Oriental
+r1244	Kalimantan Occidental
+r1245	Kalimantan Meridional
+r1246	Kalimantan Central
+r1247	Kalimantan Oriental
+r1249	Nusa Tenggara Occidental
+r1250	Nusa Tenggara Oriental
+r1251	Célebes Central
+r1252	Sulawesi Suroriental
+r1253	Sumatra Occidental
+r1254	Sumatra Septentrional
+r1255	Molucas
+r1256	Provincia de Molucas Septentrionales
+r1257	Java Occidental
+r1258	Célebes Septentrional
+r1259	Sumatra Meridional
+r1260	Bantén
+r1262	Islas de Bangka-Belitung
+r1263	Papúa
+r1265	Sulawesi Meridional
+r1266	Papúa Occidental
+r1267	Islas de Riau
+r1268	Sulawesi Occidental
+r1269	Kalimantan Septentrional
+r1270	Papúa Sudoccidental
+r1271	Papúa de las Tierras Altas
+r1272	Papúa Meridional
+r1273	Papúa Central
+r1277	Úlster
+r1278	Distrito Meridional
+r1279	Distrito Central
+r1280	Distrito Norte
+r1281	Distrito de Haifa
+r1282	Distrito de Tel Aviv
+r1283	Distrito de Jerusalén
+r1284	Área de Judea y Samaria
+r1306	Islas Andamán y Nicobar
+r1314	Jammu y Cachemira
+r1316	Laccadivas
+r1317	Maharastra
+r1319	Megalaya
+r1324	Punyab
+r1325	Rajastán
+r1328	Bengala Occidental
+r1331	Mizorán
+r1334	Pradesh Central
+r1335	Pradesh Septentrional
+r1342	Gobernación de Ambar
+r1343	Gobernación de Basora
+r1344	Gobernación de Mutana
+r1345	Gobernación de Cadisia
+r1346	Gobernación de Solimania
+r1347	Gobernación de Babilonia
+r1348	Gobernación de Bagdad
+r1349	Gobernación de Duhok
+r1350	Gobernación de Di Car
+r1351	Gobernación de Diala
+r1352	Gobernación de Erbil
+r1353	Gobernación de Kerbala
+r1354	Gobernación de Kirkuk
+r1355	Gobernación de Mesena
+r1356	Gobernación de Nínive
+r1357	Gobernación de Wasit
+r1358	Nayaf
+r1359	Gobernación de Saladino
+r1360	Gobernación de Halabja
+r1361	Azerbaiyán Occidental
+r1362	Chahar y Bajtiari
+r1363	Sistán y Baluchistán
+r1364	Kohkiluyeh y Buyer Ahmad
+r1366	Gilán
+r1367	Hamadán
+r1368	Ilam
+r1370	Kermanshah
+r1371	Khuzestán
+r1372	Kurdistán
+r1374	Lorestán
+r1375	Semnán
+r1376	Teherán
+r1377	Isfahán
+r1378	Kermán
+r1379	Provincia de Ardebil
+r1380	Azerbaiyán Oriental
+r1382	Mazandarán
+r1383	Provincia de Zanjan
+r1384	Golestán
+r1385	Qazvin
+r1386	Provincia de Qom
+r1387	Yazd
+r1388	Jorasán del Sur
+r1389	Jorasán Razaví
+r1390	Jorasán del Norte
+r1391	Provincia de Elburz
+r1392	Oriental
+r1393	Región de la capital
+r1394	Nororiental
+r1395	Noroccidental
+r1396	Meridional
+r1397	Suroccidental
+r1398	Fiordos occidentales
+r1399	Occidental
+r1400	Región de Los Abruzos
+r1401	Región de Basilicata
+r1402	Región de Calabria
+r1403	Región de Campania
+r1404	Región de Emilia-Romaña
+r1405	Región de Friuli-Venecia Julia
+r1406	Región de Lacio
+r1407	Región de Liguria
+r1408	Región de Lombardía
+r1409	Región de Las Marcas
+r1410	Región de Molise
+r1411	Región de Piamonte
+r1412	Región de Apulia
+r1413	Región de Cerdeña
+r1414	Sicilia
+r1415	Región de Toscana
+r1416	Región de Trentino-Alto Adigio
+r1417	Región de Umbría
+r1418	Valle de Aosta
+r1419	Región de Véneto
+r1422	Parroquia de Clarendon
+r1423	Parroquia de Hanover
+r1424	Parroquia de Manchester
+r1425	Parroquia de Portland
+r1426	Parroquia de Saint Andrew
+r1427	Parroquia de Saint Ann
+r1428	Parroquia de Saint Catherine
+r1429	Parroquia de Saint Elizabeth
+r1430	Parroquia de Saint James
+r1431	Parroquia de Saint Mary
+r1432	Parroquia de Saint Thomas
+r1433	Parroquia de Trelawny
+r1434	Parroquia de Westmoreland
+r1435	Parroquia de Kingston
+r1436	Gobernación de Balqa'
+r1438	Gobernación de Tafila
+r1439	Gobernación de Mafraq
+r1440	Gobernación de Ammán
+r1442	Gobernación de Irbid
+r1443	Gobernación de Ma'an
+r1444	Gobernación de Ajlun
+r1446	Gobernación de Gerasa
+r1447	Gobernación de Madaba
+r1448	Prefectura de Aichi
+r1449	Prefectura de Akita
+r1450	Prefectura de Aomori
+r1451	Prefectura de Chiba
+r1452	Prefectura de Ehime
+r1453	Prefectura de Fukui
+r1454	Prefectura de Fukuoka
+r1455	Prefectura de Fukushima
+r1456	Prefectura de Gifu
+r1457	Prefectura de Gunma
+r1458	Prefectura de Hiroshima
+r1460	Prefectura de Hyogo
+r1461	Prefectura de Ibaraki
+r1462	Prefectura de Ishikawa
+r1463	Prefectura de Iwate
+r1464	Prefectura de Kagawa
+r1465	prefectura de Kagoshima
+r1466	prefectura de Kanagawa
+r1467	Prefectura de Kōchi
+r1468	prefectura de Kumamoto
+r1469	Prefectura de Kioto
+r1470	Prefectura de Mie
+r1471	Prefectura de Miyagi
+r1472	prefectura de Miyazaki
+r1473	Prefectura de Nagano
+r1474	prefectura de Nagasaki
+r1475	Prefectura de Nara
+r1476	Prefectura de Niigata
+r1477	prefectura de Oita
+r1478	Prefectura de Okayama
+r1479	Prefectura de Osaka
+r1480	prefectura de Saga
+r1481	prefectura de Saitama
+r1482	Prefectura de Shiga
+r1483	Prefectura de Shimane
+r1484	Prefectura de Shizuoka
+r1485	Prefectura de Tochigi
+r1486	Prefectura de Tokushima
+r1487	Tokio
+r1488	Prefectura de Tottori
+r1489	Prefectura de Toyama
+r1490	Prefectura de Wakayama
+r1491	Prefectura de Yamagata
+r1492	prefectura de Yamaguchi
+r1493	Prefectura de Yamanashi
+r1494	prefectura de Okinawa
+r1495	Nairobi
+r1496	Condado de Baringo
+r1497	Condado de Bomet
+r1498	Condado de Bungoma
+r1499	Condado de Busia
+r1501	Condado de Embu
+r1502	Condado de Garissa
+r1503	Condado de Homa Bay
+r1504	Condado de Isiolo
+r1505	Condado de Kajiado
+r1506	Condado de Kakamega
+r1507	Condado de Kericho
+r1508	Condado de Kiambu
+r1509	Distrito de Kilifi
+r1510	Condado de Kirinyaga
+r1511	Condado de Kisii
+r1512	Condado de Kisumu
+r1513	Condado de Kitui
+r1514	Condado de Kwale
+r1515	Condado de Laikipia
+r1517	Condado de Machakos
+r1518	Condado de Makueni
+r1519	Condado de Mandera
+r1520	Marsabit
+r1521	Condado de Meru
+r1522	Condado de Migori
+r1523	Condado de Mombasa
+r1525	Condado de Nakuru
+r1527	Condado de Narok
+r1528	Condado de Nyamira
+r1529	Condado de Nyandarua
+r1530	Condado de Nyeri
+r1531	Condado de Samburu
+r1532	Distrito de Siaya
+r1534	Condado del Río Tana
+r1537	Condado de Turkana
+r1538	Condado de Uasin Gishu
+r1539	Condado de Vihiga
+r1540	Condado de Wajir
+r1541	Condado de West Pokot
+r1543	Provincia de Chuy
+r1544	Provincia de Jalal-Abad
+r1545	Provincia de Naryn
+r1546	Provincia de Talas
+r1547	Provincia de Ysyk-Kol
+r1548	Provincia de Osh
+r1549	Provincia de Batken
+r1550	Provincia de Kompung Cham
+r1551	Provincia de Kompung Chinang
+r1552	Provincia de Kompung Speu
+r1553	Provincia de Kompung Thom
+r1554	Provincia de Kandal
+r1555	Provincia de Koh Kong
+r1558	Provincia de Pursat
+r1559	Provincia de Preah Wijía
+r1560	Provincia de Prey Veng
+r1561	Provincia de Stung Treng
+r1562	Provincia de Svay Rieng
+r1564	Provincia de Kampot
+r1566	Provincia de Ratanak Kirí
+r1568	Provincia de Banteay Mean Chey
+r1569	Provincia de Kep
+r1571	Ciudad de Sihanoukville
+r1572	Provincia de Battambang
+r1573	Provincia de Pailín
+r1575	Islas Gilbert
+r1577	Gran Comora
+r1591	Isla Central
+r1594	Hamgyong Meridional
+r1595	Hwanghae Meridional
+r1596	Hwanghae Septentrional
+r1597	Kangwon-do
+r1599	Pionyang
+r1602	Piongan Meridional
+r1603	Hamgyong Septentrional
+r1604	Rasŏn
+r1608	Chungcheong del Norte
+r1611	Seúl
+r1624	Ahmadí
+r1625	Yahra
+r1628	Mubarak al Kabir
+r1635	Almaty Oblysy
+r1637	Akmola
+r1638	Actobe
+r1641	Kazajistán Occidental
+r1644	Turkistán
+r1645	provincia de Pavlodar
+r1646	provincia de Karagandá
+r1648	Jetisu Region
+r1650	Kostanái
+r1651	Kizilorda
+r1652	Kazajistán Oriental
+r1654	Kazajistán Septentrional
+r1657	Provincia de Campāsak
+r1662	Provincia de Khammouan
+r1664	Provincia de Lūang Phabāng
+r1666	Provincia de Salavan
+r1667	Provincia de Savannakhet
+r1668	Provincia de Bokeo
+r1669	Bolikhamxai
+r1670	Vientián
+r1672	Provincia de Vientián
+r1674	Monte Libano
+r1675	Líbano-Sur
+r1676	Nabatiyá
+r1678	Líbano Norte
+r1680	Gobernación de Baalbek - Hermel
+r1683	Distrito de Choiseul
+r1701	Provincia Central
+r1702	Provincia Central del Norte
+r1703	Provincia Noroeste
+r1704	Sabaragamuwa
+r1705	Provincia Sur
+r1706	Provincia de Uva
+r1707	Provincia Oeste
+r1708	Provincia del Este
+r1709	Provincia Norte
+r1710	Bong
+r1712	Sinoe
+r1713	Grand Bassa
+r1714	Grand Cape Mount
+r1715	Condado de Maryland
+r1716	Condado de Montserrado
+r1717	Bomi
+r1718	Grand Kru
+r1719	Margibi
+r1720	Condado de Rivercess
+r1721	Grand Gedeh
+r1722	Lofa
+r1723	Gbarpolu
+r1724	River Gee
+r1725	Distrito de Berea
+r1726	Distrito de Butha-Buthe
+r1727	Distrito de Leribe
+r1728	Distrito de Mafeteng
+r1729	Distrito de Maseru
+r1730	Distrito de Mohale's Hoek
+r1731	Distrito de Mokhotlong
+r1732	Distrito de Qacha's Nek
+r1734	Distrito de Thaba-Tseka
+r1735	Provincia de Alytus
+r1736	Provincia de Kaunas
+r1737	Provincia de Klaipėda
+r1738	Marijampolė
+r1739	Provincia de Panevėžys
+r1740	Provincia de Šiauliai
+r1741	Provincia de Tauragė
+r1742	Provincia de Telšiai
+r1743	Provincia de Utena
+r1744	Provincia de Vilna
+r1751	Luxemburgo
+r1758	municipalidad de Alūksne
+r1761	Municipio de Cēsis
+r1764	municipalidad de Gulbene
+r1765	Municipio de Jēkabpils
+r1768	Kraslava Municipality
+r1769	Kuldiga Municipality
+r1771	Limbazi Municipality
+r1774	Municipio de Ogre
+r1777	Rezekne Municipality
+r1781	municipalidad de Tukums
+r1782	Municipalidad de Valka
+r1785	Adazi
+r1786	municipio de Ķekava
+r1787	municipalidad de Līvāni
+r1788	Marupe
+r1789	municipalidad de Olaine
+r1790	municipio de Augšdaugava
+r1791	Municipalidad de Ropaži
+r1792	municipalidad de Salaspils
+r1793	Municipio de Saulkrasti
+r1794	Municipio de Sigulda
+r1795	Municipio de Smiltene
+r1796	municipio de Curlandia del Sur
+r1797	municipalidad de Varakļāni
+r1804	Bengasi
+r1807	Misrata
+r1808	Murzuk
+r1810	Sabha
+r1812	Tarabulus
+r1815	Al Jabal al Gharbi
+r1820	Tanger-Tetuán-Al Hoceima
+r1822	Fez-Meknes
+r1824	Beni Mellal-Jhenifra
+r1826	Marrakech-Safí
+r1828	Sous-Massa
+r1832	Comuna de Mónaco
+r1833	Gagaúzia
+r1834	Municipio de Chisináu
+r1835	Unidad territorial autónoma con un estatus jurídico especial Transnistria
+r1836	Distrito de Anenii Noi
+r1838	Distrito de Basarabeasca
+r1839	Municipio de Bender
+r1840	Distrito de Briceni
+r1841	Distrito de Cahul
+r1842	Distrito de Cantemir
+r1845	Distrito de Cimișlia
+r1846	Distrito de Criuleni
+r1847	Distrito de Dondușeni
+r1849	Distrito de Dubăsari
+r1850	Distrito de Edinet
+r1851	Distrito de Fălești
+r1852	Distrito de Florești
+r1853	Distrito de Glodeni
+r1854	Distrito de Hîncești
+r1855	Distrito de Ialoveni
+r1856	Distrito de Leova
+r1857	Distrito de Nisporeni
+r1858	Distrito de Ocnita
+r1859	Distrito de Orhei
+r1860	Distrito de Rezina
+r1861	Distrito de Rîșcani
+r1862	Distrito de Sîngerei
+r1863	Distrito de Șoldănești
+r1864	Distrito de Soroca
+r1866	Distrito de Strășeni
+r1867	Distrito de Taraclia
+r1868	Distrito de Telenești
+r1869	Distrito de Ungheni
+r1886	Municipio de Rožaje
+r1891	Municipio de Gusinje
+r1892	Municipio de Petnjica
+r1893	Municipio de Tuzi
+r1899	Matsiatra Superior
+r1945	Municipalidad de Bogdanci
+r1946	Municipalidad de Bosilovo
+r1947	Municipio de Brvenica
+r1952	Municipalidad de Dolneni
+r1954	Municipalidad de Gradsko
+r1955	Municipalidad de Ilinden
+r1956	Municipalidad de Karbinci
+r1965	Municipalidad de Lozovo
+r1966	Municipalidad de Makedonska Kamenica
+r1971	Municipalidad de Plasnica
+r1975	Municipalidad de Resen
+r1976	Municipalidad de Rosoman
+r1981	Municipalidad de Sveti Nikole
+r1982	Municipalidad de Tearce
+r1989	Municipalidad de Zrnovci
+r1991	Municipalidad de Čaška
+r1995	Municipio de Jegunovce
+r2003	Municipalidad de Mavrovo y Rostuša
+r2008	Municipalidad de Valandovo
+r2010	Municipalidad de Debarca
+r2014	Región de Mopti
+r2015	Segú
+r2017	Kulikoró
+r2018	Tombuctú
+r2021	Taoudenit
+r2022	Menaka
+r2024	Chin
+r2026	Estado Kachin
+r2027	Kayin
+r2028	Kayah
+r2029	Región del Mandalay
+r2030	Región de Sagaing
+r2031	Shan
+r2032	Tanintharyi
+r2035	Bago
+r2036	Región de Yangon
+r2038	Arhangay
+r2039	Bayan Jóngol
+r2040	Aymag de Bayan-Ölgii
+r2041	Dornod
+r2042	Dornogovi
+r2043	Aymag de Govi Central
+r2045	Govi-Altay
+r2047	Jóvd
+r2048	Provincia de Jövsgöl
+r2049	Ömnögovi
+r2050	Aymag de Övorkhangay
+r2051	Selenge
+r2053	Aymak Central
+r2054	Uvs
+r2055	Ulán Bator
+r2060	Nuestra Señora del Carmo
+r2061	San Francisco Javier
+r2062	Saipán
+r2063	Tiniá
+r2064	Martinica
+r2065	Hod Oriental
+r2066	Hod Occidental
+r2072	Dajlet Nuadibú
+r2075	Tiris Zemmur
+r2077	Nuakchot Occidental
+r2078	Nuakchot Septentrional
+r2079	Nuakchot Meridional
+r2130	Saint Paul's Bay
+r2156	Islas Agalega
+r2161	Atolón Ari Meridional
+r2165	Atolón Gaafu Alif
+r2166	Atolón Gaafu Dhaalu
+r2170	Atolón Faadhippolhu
+r2172	Atolón Gnyaviyani
+r2173	Atolón Noonu
+r2174	Atolón Raa
+r2178	Región Central
+r2179	Región del Norte
+r2180	Región del Sur
+r2181	Estado de Aguascalientes
+r2182	Estado de Baja California
+r2183	Estado de Baja California Sur
+r2184	Estado de Campeche
+r2185	Estado de Chiapas
+r2186	Estado de Chihuahua
+r2187	Estado de Coahuila de Zaragoza
+r2188	Estado de Colima
+r2189	Ciudad de México
+r2190	Estado de Durango
+r2191	Estado de Guanajuato
+r2192	Estado de Guerrero
+r2193	Estado de Hidalgo
+r2194	Estado de Jalisco
+r2195	Estado de México
+r2196	Estado de Michoacán de Ocampo
+r2197	Estado de Morelos
+r2198	Estado de Nayarit
+r2199	Estado de Nuevo León
+r2200	Estado de Oaxaca
+r2201	Estado de Puebla
+r2202	Estado de Querétaro de Arteaga
+r2203	Estado de Quintana Roo
+r2204	Estado de San Luis Potosí
+r2205	Estado de Sinaloa
+r2206	Estado de Sonora
+r2207	Estado de Tabasco
+r2208	Estado de Tamaulipas
+r2209	Estado de Tlaxcala
+r2210	Estado de Veracruz-Llave
+r2211	Estado de Yucatán
+r2212	Estado de Zacatecas
+r2229	Cabo Delgado
+r2230	Provincia de Gaza
+r2231	Inhambane
+r2232	Provincia de Maputo
+r2234	Provincia de Nampula
+r2235	Niassa
+r2236	Provincia de Tete
+r2237	Zambezia
+r2240	Khomas
+r2241	Caprivi
+r2242	Erongo
+r2243	Hardap
+r2244	Karas
+r2245	Kunene
+r2246	Ohangwena
+r2247	Omaheke
+r2248	Omusati
+r2249	Oshana
+r2250	Oshikoto
+r2251	Otjozondjupa
+r2252	Kavango del Este
+r2253	Kavango del Oeste
+r2254	Provincia del Norte
+r2255	Provincia del Sur
+r2256	Islas de la Lealtad
+r2257	Región de Agadez
+r2258	Región de Diffa
+r2259	Región de Dosso
+r2260	Región de Maradi
+r2261	Región de Tahoua
+r2262	Región de Zinder
+r2264	Región de Tillabéri
+r2265	Estado de Lagos
+r2266	Territorio de la Capital Federal
+r2267	Ogun
+r2268	Akwa Ibom
+r2269	Cross River
+r2270	Kaduna
+r2271	Katsina
+r2273	Benue
+r2274	Borno
+r2275	Imo
+r2276	Estado de Kano
+r2277	Kwara
+r2278	Níger
+r2279	Oyo
+r2282	Edo
+r2283	Jigawa
+r2285	Kogi
+r2286	Osun
+r2287	Taraba
+r2288	Yobe
+r2289	Abia
+r2291	Enugu
+r2292	Ondo
+r2293	Plateau
+r2294	Rivers
+r2296	Bayelsa
+r2297	Ebonyi
+r2298	Ekiti
+r2299	Gombe
+r2300	Nasarawa
+r2301	Zamfara
+r2302	Departamento de Boaco
+r2303	Departamento de Carazo
+r2304	Departamento de Chinandega
+r2305	Departamento de Chontales
+r2306	Departamento de Estelí
+r2307	Departamento de Granada
+r2308	Departamento de Jinotega
+r2309	Departamento de León
+r2310	Departamento de Madriz
+r2312	Departamento de Masaya
+r2313	Departamento de Matagalpa
+r2314	Departamento de Nueva Segovia
+r2315	Departamento de Río San Juan
+r2316	Departamento de Rivas
+r2317	Región Autónoma de la Costa Caribe Norte
+r2318	Región Autónoma de la Costa Caribe Sur
+r2319	Drente
+r2320	Frisia
+r2321	Güeldres
+r2322	Provincia de Groninga
+r2323	Limburgo
+r2324	Brabante Septentrional
+r2325	Holanda Septentrional
+r2327	Zelanda
+r2328	Holanda Meridional
+r2330	Flevolanda
+r2334	More og Romsdal
+r2349	Province 4
+r2353	Aiwo
+r2354	Anabar
+r2355	Anibare
+r2356	Baiti
+r2357	Ijuw
+r2358	Uaboe
+r2359	Yaren
+r2360	Islas Chatham
+r2361	Región de Auckland
+r2365	Hawke's Bay
+r2368	Región de Nelson
+r2372	Taranaki
+r2373	Waikato
+r2374	Región de Wellington
+r2376	Tasman
+r2377	Interior
+r2378	Al Batinah Sur gobernación
+r2379	Central
+r2380	Gobernación Suroriental
+r2381	Gobernación Muscat
+r2382	Musandam
+r2385	Buraimi
+r2386	Al Batinah Norte gobernación
+r2387	Gobernación Norte del Ash Sharqiyah
+r2388	Provincia de Bocas del Toro
+r2389	Provincia de Chiriquí
+r2393	Provincia de Herrera
+r2394	Provincia de Los Santos
+r2397	Provincia de Veraguas
+r2399	Comarca Ngäbe-Buglé
+r2400	Panamá Oeste
+r2401	Departamento de Amazonas
+r2402	Departamento de Áncash
+r2403	Apurímac
+r2404	Departamento de Arequipa
+r2405	Departamento de Ayacucho
+r2406	Departamento de Cajamarca
+r2408	Departamento de Cusco
+r2409	Departamento de Huancavelica
+r2410	Departamento de Huánuco
+r2411	Departamento de Ica
+r2412	Departamento de Junín
+r2413	Departamento de La Libertad
+r2414	Departamento de Lambayeque
+r2415	Departamento de Lima
+r2416	Departamento de Loreto
+r2417	Departamento de Madre de Dios
+r2418	Departamento de Moquegua
+r2419	Departamento de Pasco
+r2420	Departamento de Piura
+r2422	Departamento de San Martín
+r2423	Departamento de Tacna
+r2424	Departamento de Tumbes
+r2426	Provincia de Lima
+r2428	Islas de Sotavento
+r2429	Islas Tuamotu-Gambier
+r2430	Islas Marquesas
+r2431	Islas Australes
+r2432	Provincia Central
+r2433	Provincia del Golfo
+r2434	Provincia de Milne Bay
+r2435	Provincia de Oro
+r2436	Tierras Altas del Sur
+r2437	Provincia Occidental
+r2439	Simbu
+r2440	Tierras Altas Orientales
+r2441	Nueva Bretaña Oriental
+r2442	Sepik Oriental
+r2443	Provincia de Madang
+r2444	Provincia de Manus
+r2445	Morobe
+r2446	Provincia de Nueva Irlanda
+r2447	Tierras Altas Occidentales
+r2448	Nueva Bretaña Occidental
+r2449	Sandaun
+r2450	Enga
+r2451	Capital Nacional
+r2452	Hela
+r2453	Jiwaka
+r2455	Valle del Cagayán
+r2456	Luzón Central
+r2457	Bicolandia
+r2458	Bisayas Occidentales
+r2459	Bisayas Centrales
+r2460	Bisayas Orientales
+r2461	Península de Zamboanga
+r2462	Mindanao del Norte
+r2463	Región de Dávao
+r2464	Mindanao Central
+r2466	Mindanao Musulmán
+r2468	Calabarzón
+r2469	Tagalas Sudoccidentales
+r2470	Metro Manila
+r2471	Baluchistán
+r2473	Punyab
+r2475	Azad Cachemira
+r2476	Gilgit-Baltistán
+r2478	Voivodato de Baja Silesia
+r2479	Voivodato de Cuyavia y Pomerania
+r2480	Voivodato de Łódź
+r2481	Voivodato de Lublin
+r2482	Voivodato de Lubusz
+r2483	Voivodato de Pequeña Polonia
+r2484	Voivodato de Mazovia
+r2485	Opole
+r2486	Voivodato de Subcarpacia
+r2487	Podlaquia
+r2490	Voivodato de Santa Cruz
+r2491	Voivodato de Varmia y Masuria
+r2492	Voivodato de Gran Polonia
+r2493	Voivodato de Pomerania Occidental
+r2570	Vieques Municipio
+r2574	Franja de Gaza
+r2575	Cisjordania
+r2579	Distrito de Braganza
+r2587	Distrito de Lisboa
+r2589	Oporto
+r2591	Distrito de Setúbal
+r2611	Sonsoral
+r2613	Amambay
+r2616	Departamento Central
+r2618	Cordillera
+r2621	Misiones
+r2625	San Pedro
+r2627	Asunción
+r2631	Jor
+r2638	Reunión
+r2639	Alba
+r2640	Arad
+r2641	Argeș
+r2642	Bacău
+r2643	Bihor
+r2644	Bistrița-Năsăud
+r2645	Botoșani
+r2646	Brăila
+r2647	Brașov
+r2648	Bucarest
+r2649	Buzău
+r2650	distrito de Caraș-Severin
+r2651	Cluj
+r2652	Constanța
+r2653	Covasna
+r2654	Dâmbovița
+r2656	Galați
+r2657	Gorj
+r2658	Condado de Harghita
+r2659	Hunedoara
+r2660	Ialomița
+r2661	Condado de Iași
+r2662	Maramureș
+r2663	Mehedinți
+r2664	Mureș
+r2665	Neamț
+r2668	Sălaj
+r2669	Satu Mare
+r2670	Sibiu
+r2672	Teleorman
+r2673	Timiș
+r2674	Tulcea
+r2675	Condado de Vaslui
+r2676	Vâlcea
+r2678	Călărași
+r2679	Giurgiu
+r2681	Serbia Central
+r2682	Voivodina
+r2683	Adigueya
+r2684	Altái
+r2685	Krai de Altái
+r2686	Amur
+r2687	Óblast de Arcángel
+r2688	Astracán
+r2689	Baskortostán
+r2690	Óblast de Bélgorod
+r2691	Óblast de Briansk
+r2692	Buriatia
+r2693	Chechenia
+r2694	Cheliábinsk
+r2696	Chuvasia
+r2697	Daguestán
+r2698	Ingusetia
+r2699	Óblast de Irkutsk
+r2700	Óblast de Ivánovo
+r2701	Kabardina-Balkaria
+r2702	Óblast de Kaliningrado
+r2703	Kalmukia
+r2704	Kaluga
+r2705	Karacháyevo-Cherkesia
+r2706	Carelia
+r2707	Kuzbás
+r2708	Krai de Khabarovsk
+r2709	Jakasia
+r2710	Janti-Mansí
+r2711	Óblast de Kírov
+r2713	Óblast de Kostromá
+r2714	Krasnodarskiy
+r2715	Kurgán
+r2716	óblast de Kursk
+r2717	Óblast de Leningrado
+r2718	Óblast de Lípetsk
+r2719	Magadán
+r2720	Mari-El
+r2721	Mordovia
+r2722	Óblast de Moscú
+r2723	Moscú
+r2724	Óblast de Múrmansk
+r2725	Nenetsia
+r2726	Óblast de Nizhni Nóvgorod
+r2727	Óblast de Nóvgorod
+r2728	Novosibirsk
+r2729	Omsk
+r2730	Oblast de Orenburg
+r2731	óblast de Oriol
+r2732	Óblast de Penza
+r2733	Krai De Primorsky
+r2734	Óblast de Pskov
+r2736	Óblast de Riazán
+r2737	Sajá Yakutia
+r2738	Sajalin
+r2739	Óblast de Samara
+r2740	San Petersburgo
+r2741	Óblast de Sarátov
+r2742	Osetia del Norte
+r2743	Óblast de Smolensk
+r2744	Krai de Stávropol
+r2745	Sverdlovsk
+r2746	Tambov
+r2747	Tartaristan
+r2748	Óblast de Tomsk
+r2749	Óblast de Tula
+r2750	Óblast de Tver
+r2751	Tiumen
+r2752	Tuvá
+r2753	Udmurtia
+r2754	Óblast de Uliánovsk
+r2755	Óblast de Vladímir
+r2756	Volgogrado
+r2757	Óblast de Vólogda
+r2758	Óblast de Vorónezh
+r2759	Yamalia-Nenetsia
+r2760	Óblast de Yaroslavl
+r2761	Óblast Autónomo Hebreo
+r2762	Krai de Perm
+r2763	Krai de Krasnojarsk
+r2765	Zabaikalie
+r2766	Provincia del Este
+r2768	Provincia Norte
+r2769	Provincia del Oeste
+r2770	Provincia Sur
+r2771	Región de Al Bahah
+r2772	Región de Medina
+r2773	Provincia Oriental
+r2774	Región de Al-Qasim
+r2775	Provincia de Riad
+r2776	Provincia de Asir
+r2777	Región de Hail
+r2778	Región de La Meca
+r2779	Región de Fronteras del Norte
+r2780	Provincia de Najrán
+r2781	Región de Jizán
+r2782	Provincia de Tabuk
+r2783	Región de Al Jawf
+r2784	Malaita
+r2785	Guadalcanal
+r2786	Isabel
+r2787	Makira
+r2788	Temotu
+r2789	Provincia Central
+r2790	Provincia Occidental
+r2791	Choiseul
+r2800	Islas La Digue e Inner
+r2801	La Riviere Anglaise
+r2803	Jartum
+r2804	Mar Rojo
+r2805	Gezira
+r2806	Gadarif
+r2807	Nilo Blanco
+r2808	Nilo Azul
+r2809	Norte
+r2810	Darfur del Oeste
+r2811	Darfur del Sur
+r2812	Kordofán del Sur
+r2813	Kasala
+r2814	Río Nilo
+r2815	Darfur del Norte
+r2816	Kordofán del Norte
+r2818	Darfur del Este
+r2819	Darfur Central
+r2820	Kordofán del Oeste
+r2821	Provincia de Blekinge
+r2822	Provincia de Gävleborg
+r2823	Provincia de Gotland
+r2824	Provincia de Halland
+r2825	Provincia de Jämtland
+r2826	Provincia de Jönköping
+r2827	Provincia de Kalmar
+r2828	Provincia de Dalarna
+r2829	Provincia de Kronoberg
+r2830	Provincia de Norrbotten
+r2831	Provincia de Örebro
+r2832	Provincia de Östergötland
+r2833	Provincia de Södermanland
+r2834	Provincia de Upsala
+r2835	Provincia de Värmland
+r2836	Provincia de Västerbotten
+r2837	Provincia de Västernorrland
+r2838	Provincia de Västmanland
+r2839	Estocolmo
+r2840	Provincia de Escania
+r2841	Provincia de Västra Götaland
+r2842	Ascensión
+r2843	Santa Elena
+r2844	Tristán da Cunha
+r2845	Municipio de Ajdovščina
+r2847	Bled
+r2848	Municipalidad del Cayo
+r2849	Borovnica
+r2855	Cerklje na Gorenjskem
+r2857	Cerkno
+r2859	Crna na Koroskem Municipio
+r2860	Črnomelj
+r2864	Municipalidad del Dornava
+r2867	Gorenja vas-Poljane
+r2873	Municipalidad del Hrastnik
+r2875	Idrija
+r2876	Municipalidad del Ig
+r2877	Ilirska Bistrica
+r2879	Izola-Isola
+r2881	Kanal ob Soci Municipio
+r2883	Kobarid
+r2886	Koper-Capodistria
+r2889	Kranjska Gora
+r2892	Laško
+r2893	Municipalidad de la Ciudad de Liubliana
+r2900	Metlika
+r2902	Mislinja
+r2904	Municipalidad del Moravske Toplice
+r2915	Municipalidad del Pivka
+r2917	Postoina
+r2920	Radece Municipio
+r2922	Radlje ob Dravi
+r2931	Municipalidad del Sevnica
+r2937	Konjice Eslovena
+r2946	Municipalidad del Trebnje
+r2956	Municipio de Zagorje ob Savi
+r2958	Železniki
+r2960	Municipalidad del Zreče
+r2967	Municipalidad del Destrnik
+r2972	Municipalidad Dolenjske Toplice
+r2975	Municipalidade del Hajdina
+r2988	Lendava-Lendva
+r2991	Loška Dolina
+r2995	Ciudad Maribor
+r2999	Mirna Peč
+r3001	Oplotnica
+r3002	Piran-Pirano
+r3004	Podvelka
+r3008	Prevalje
+r3009	Ptuj
+r3014	Ruše
+r3018	Šentjur
+r3019	Bistrica Eslovena
+r3022	Solcava Municipio
+r3023	Sveta Ana
+r3042	Log-Dragomer
+r3045	Mokronog-Trebelno
+r3048	Rence-Vogrsko
+r3049	Sentrupert
+r3056	Ankaran Municipality
+r3059	Región de Banská Bystrica
+r3060	Región de Bratislava
+r3061	Región de Košice
+r3062	Región de Nitra
+r3063	Región de Prešov
+r3064	Región de Trencsín
+r3065	Región de Trnava
+r3066	Región de Žilina
+r3067	Provincia del Este
+r3068	Provincia del Norte
+r3069	Provincia del Sur
+r3070	Área Occidental
+r3071	Provincia del Noroeste
+r3082	Diourbel
+r3088	región de Ziguinchor
+r3102	Juba Medio
+r3103	Juba Inferior
+r3106	Shabelle Medio
+r3107	Shabelle Inferior
+r3113	Brokopondo
+r3114	Commewijne
+r3115	Coronie
+r3116	Marowijne
+r3117	Nickerie
+r3118	Para
+r3119	Paramaribo
+r3120	Saramacca
+r3121	Wanica
+r3122	Ecuatoria Central
+r3123	Ecuatoria Oriental
+r3124	Junqali
+r3125	Lagos
+r3126	Bahr al-Gazal del Norte
+r3127	Unidad
+r3128	Alto Nilo
+r3129	Warab
+r3130	Bahr al-Gazal Occidental
+r3131	Ecuatoria Occidental
+r3132	Isla de Príncipe
+r3133	Isla de Santo Tomé
+r3134	Ahuachapán
+r3135	Cabañas
+r3136	Departamento de Chalatenango
+r3137	Cuscatlán
+r3138	Departamento de La Libertad
+r3139	Departamento de La Paz
+r3140	La Unión
+r3141	Morazán
+r3142	Departamento de San Miguel
+r3143	Departamento de San Salvador
+r3144	Departamento de Santa Ana
+r3145	Departamento de San Vicente
+r3146	Departamento de Sonsonate
+r3147	Usulután
+r3148	Gobernación de Hasaka
+r3149	Gobernación de Latakia
+r3150	Gobernación de Quneitra
+r3151	Gobernación de Al-Raqa
+r3152	Gobernación de Sueida
+r3153	Gobernación de Dar'a
+r3154	Gobernación de Deir ez-Zor
+r3155	Gobernación de la campiña de Damasco
+r3156	Gobernación de Alepo
+r3157	Gobernación de Hama
+r3158	Gobernación de Homs
+r3159	Gobernación de Idlib
+r3160	Gobernación de Damasco
+r3161	Gobernación de Tartus
+r3162	Hhohho
+r3163	Lubombo
+r3164	Distrito de Manzini
+r3166	Región de Batha
+r3167	Región de Wadi Fira
+r3168	Región de Guéra
+r3169	Región de Kanem
+r3170	Región de Lac
+r3171	Región de Logone Occidental
+r3172	Región de Logone Oriental
+r3173	Región de Ouaddaï
+r3174	Región de Salamat
+r3175	Región de Tandjilé
+r3176	Región de Chari-Baguirmi
+r3177	Región de Mayo-Kebbi Este
+r3178	Región de Moyen-Chari
+r3179	Región de Hadjer-Lamis
+r3180	Región de Mandoul
+r3181	Región de Mayo-Kebbi Oeste
+r3182	N'Djamena
+r3184	Región de Borkou
+r3185	Región de Sila
+r3186	Región de Tibesti
+r3187	Ennedi Est
+r3188	Ennedi Ouest
+r3190	Central
+r3192	Marítima
+r3193	Altiplano
+r3194	región de las Sabanas
+r3195	Provincia de Mae Hong Son
+r3196	Provincia de Chiang Mai
+r3197	Provincia de Chiang Rai
+r3199	Provincia de Lamphun
+r3200	Provincia de Lampang
+r3201	Provincia de Phrae
+r3202	Provincia de Tak
+r3203	Provincia de Sukhothai
+r3204	Provincia de Uttaradit
+r3205	Provincia de Kamphaeng Phet
+r3206	Provincia de Phitsanulok
+r3207	Provincia de Phichit
+r3208	Provincia de Phetchabun
+r3210	Provincia de Nakhon Sawan
+r3211	Provincia de Nǭngkhāi
+r3212	Provincia de Loei
+r3213	Provincia de Sakon Nakhon
+r3214	Provincia de Khǭnkǣn
+r3215	Provincia de Kalasin
+r3216	Provincia de Maha Sarakham
+r3217	Provincia de Roi Et
+r3218	Provincia de Chaiyaphum
+r3219	Provincia de Nakhon Ratchasima
+r3220	Provincia de Buri Ram
+r3222	Provincia de Sisaket
+r3223	Provincia de Narathiwat
+r3224	Provincia de Chainat
+r3225	Provincia de Sing Buri
+r3226	Provincia de Lopburi
+r3228	Provincia de Phra Nakhon Si Ayutthaya
+r3229	Provincia de Saraburi
+r3231	Provincia de Pathum Thani
+r3233	Provincia de Phayao
+r3234	Provincia de Samut Prakan
+r3235	Provincia de Nakhon Nayok
+r3236	Provincia de Chachoengsao
+r3237	Provincia de Chon Buri
+r3239	Provincia de Chanthaburi
+r3241	Provincia de Kanchanaburi
+r3242	Provincia de Suphanburi
+r3243	Provincia de Ratchaburi
+r3245	Provincia de Samut Songkhram
+r3246	Provincia de Samut Sakhon
+r3247	Provincia de Phetchaburi
+r3248	Provincia de Prachuap Khiri Khan
+r3249	Provincia de Chumphon
+r3250	Provincia de Ranong
+r3251	Provincia de Surat Thani
+r3252	Provincia de Phang Nga
+r3253	Provincia de Phuket
+r3254	Provincia de Krabi
+r3255	Provincia de Nakhon Si Thammarat
+r3257	Provincia de Phatthalung
+r3258	Provincia de Satun
+r3259	Provincia de Songkhla
+r3260	Provincia de Pattani
+r3261	Provincia de Yala
+r3262	Provincia de Yasothon
+r3263	Provincia de Nakhon Phanom
+r3264	Provincia de Prachinburi
+r3265	Provincia de Ubon Ratchathani
+r3266	Provincia de Udǭn Thānī
+r3267	Provincia de Amnat Charoen
+r3269	Provincia de Nǭngbūalamphū
+r3270	Provincia de Sa Kaeo
+r3273	Provincia de Khatlon
+r3284	Cova-Lima
+r3285	Dili
+r3287	Lautem
+r3293	Provincia de Ahal
+r3294	Provincia de Balkan
+r3296	Provincia de Lebap
+r3297	Provincia de Mary
+r3298	Asjabad
+r3299	Gobernación de Kasserine
+r3300	Gobernación de Cairuán
+r3301	Gobernación de Jendouba
+r3302	Gobernación de Al-Kāf
+r3303	Gobernación de Mahdia
+r3304	Gobernación de Monastir
+r3305	Gobernación de Beja
+r3306	Gobernación de Bizerta
+r3307	Gobernación de Nabeul
+r3308	Gobernación de Siliana
+r3309	Gobernación de Susa
+r3310	Gobernación de Ben Arous
+r3311	Gobernación de Medenine
+r3312	Gobernación de Gabès
+r3313	Gobernación de Gafsa
+r3314	Gobernación de Kebili
+r3315	Gobernación de Sfax
+r3316	Gobernación de Sidi Bouzid
+r3317	Gobernación de Tataouine
+r3318	Gobernación de Tozeur
+r3319	Gobernación de Túnez
+r3320	Gobernación de Zaghouan
+r3321	Gobernación de Ariana
+r3322	Gobernación de Manouba
+r3326	'Eua
+r3327	Grupo Niuas
+r3328	Provincia de Adıyaman
+r3329	Provincia de Afyonkarahisar
+r3330	Provincia de Agri
+r3331	Provincia de Amasya
+r3332	Provincia de Antalya
+r3333	Provincia de Artvin
+r3334	Provincia de Aydin
+r3335	Provincia de Balıkesir
+r3336	Provincia de Bilecik
+r3337	Provincia de Bingöl
+r3338	Provincia de Bitlis
+r3339	Provincia de Bolu
+r3340	Provincia de Burdur
+r3341	Provincia de Bursa
+r3342	Provincia de Çanakkale
+r3343	Provincia de Çorum
+r3344	Provincia de Denizli
+r3345	Provincia de Diyarbakır
+r3346	Provincia de Edirne
+r3347	Provincia de Elazığ
+r3348	Provincia de Erzincan
+r3349	Provincia de Erzurum
+r3350	Provincia de Eskişehir
+r3351	Provincia de Giresun
+r3352	Provincia de Hatay
+r3353	Provincia de Mersin
+r3354	Provincia de Isparta
+r3355	Provincia de Estambul
+r3356	Provincia de Esmirna
+r3357	Provincia de Kastamonu
+r3358	Provincia de Kayseri
+r3359	Provincia de Kırklareli
+r3360	Provincia de Kırşehir
+r3361	Provincia de Kocaeli
+r3362	Provincia de Kütahya
+r3363	Provincia de Malatya
+r3364	Provincia de Manisa
+r3365	Provincia de Kahramanmaraş
+r3366	Provincia de Muğla
+r3367	provincia de Muş
+r3368	Provincia de Nevşehir
+r3369	Provincia de Ordu
+r3370	Provincia de Rize
+r3371	Provincia de Sakarya
+r3372	Provincia de Samsun
+r3373	Provincia de Sinope
+r3374	Provincia de Sivas
+r3375	Provincia de Tekirdağ
+r3376	Provincia de Tokat
+r3377	Provincia de Trebisonda
+r3378	Provincia de Tunceli
+r3379	Provincia de Sanliurfa
+r3380	Provincia de Uşak
+r3381	Provincia de Van
+r3382	Provincia de Yozgat
+r3383	Provincia de Ankara
+r3384	Provincia de Gümüşhane
+r3385	Provincia de Hakkâri
+r3386	Provincia de Konya
+r3387	Provincia de Mardin
+r3388	Provincia de Niğde
+r3389	Provincia de Siirt
+r3390	Provincia de Aksaray
+r3391	Provincia de Batman
+r3392	Provincia de Bayburt
+r3393	Provincia de Karaman
+r3394	Provincia de Kırıkkale
+r3395	Provincia de Şırnak
+r3396	Provincia de Adana
+r3397	Provincia de Çankırı
+r3398	Provincia de Gaziantep
+r3399	Província de Kars
+r3400	Provincia de Zonguldak
+r3401	Provincia de Ardahan
+r3403	Provincia de Iğdır
+r3404	Provincia de Karabük
+r3405	Provincia de Kilis
+r3406	Provincia de Osmaniye
+r3407	Provincia de Yalova
+r3409	Arima
+r3411	Puerto de España
+r3416	Diego Martín
+r3420	Sangre Grande
+r3421	Siparia
+r3432	Taipéi
+r3433	Taiwán
+r3434	Región de Pwani
+r3435	Región de Dodoma
+r3436	Región de Iringa
+r3437	Región de Kigoma
+r3438	Región de Kilimanjaro
+r3439	Región de Lindi
+r3440	Región de Mara
+r3441	Región de Mbeya
+r3442	Región de Morogoro
+r3443	Región de Mtwara
+r3444	Región de Mwanza
+r3445	Pemba Norte
+r3446	Región de Ruvuma
+r3447	Región de Shinyanga
+r3448	Región de Singida
+r3449	Región de Tabora
+r3450	Región de Tanga
+r3451	Región de Kagera
+r3452	Pemba Sur
+r3453	Zanzíbar Central/Sur
+r3454	Zanzíbar Norte
+r3455	Región de Dar es-Salam
+r3456	Región de Rukwa
+r3457	Zanzíbar Urbano/Oeste
+r3458	Región de Arusha
+r3459	Región de Manyara
+r3460	Región Geita
+r3461	Región del Katavi
+r3462	Región del Njombe
+r3463	Región del Simiyu
+r3465	Óblast de Cherkasy
+r3466	Óblast de Chernígov
+r3469	Óblast de Donetsk
+r3470	Óblast de Ivano-Frankivsk
+r3471	Óblast de Járkov
+r3472	Óblast de Jersón
+r3473	Óblast de Jmelnitski
+r3474	Óblast de Kirovogrado
+r3475	República autónoma de Crimea
+r3476	Ciudad de Kyiv
+r3477	Oblast de Kyiv
+r3478	Oblast de Lugansk
+r3479	Óblast de Leópolis
+r3480	Óblast de Mikoláyiv
+r3481	Óblast de Odesa
+r3482	Óblast de Poltava
+r3483	Óblast de Rivne
+r3484	Ciudad de Sevastópol
+r3485	Óblast de Sumy
+r3486	Óblast de Ternópil
+r3487	Óblast de Vínnytsia
+r3488	Óblast de Volyn
+r3489	Óblast de Transcarpacia
+r3490	Óblast de Zaporiyia
+r3491	Zhytomyr
+r3492	Región Central
+r3493	Región Oriental
+r3494	Región Septentrional
+r3495	Región Occidental
+r3503	Distrito de Columbia
+r3507	Hawai
+r3523	Carolina del Norte
+r3524	Dakota del Norte
+r3526	Nueva Hampshire
+r3527	Nueva Jersey
+r3528	Nuevo México
+r3530	Nueva York
+r3533	Oregón
+r3534	Pensilvania
+r3536	Carolina del Sur
+r3537	Dakota del Sur
+r3545	Virginia Occidental
+r3547	Departamento de Artigas
+r3548	Departamento de Canelones
+r3550	Departamento de Colonia
+r3551	Departamento de Durazno
+r3552	Departamento de Flores
+r3553	departamento de Florida
+r3554	Departamento de Lavalleja
+r3555	Departamento de Maldonado
+r3556	Departamento de Montevideo
+r3557	Departamento de Paysandú
+r3558	Departamento de Río Negro
+r3559	Departamento de Rivera
+r3560	Departamento de Rocha
+r3561	Departamento de Salto
+r3562	Departamento de San José
+r3563	Departamento de Soriano
+r3564	Departamento de Tacuarembó
+r3565	Departamento de Treinta y Tres
+r3566	Provincia de Andillán
+r3567	Provincia de Bujara
+r3568	Provincia de Ferganá
+r3569	Provincia de Corasmia
+r3570	Provincia de Namangán
+r3571	Provincia de Navoi
+r3572	Provincia de Kashkadar
+r3573	Karakalpakistán
+r3574	Provincia de Samarcanda
+r3575	Provincia de Surjandarín
+r3577	Provincia de Taskent
+r3578	Provincia de Djizaks
+r3579	Provincia de Sir Daria
+r3580	Carlota
+r3581	San Andrés
+r3582	San David
+r3583	San Jorge
+r3584	San Patricio
+r3585	Granadinas
+r3586	Estado Amazonas
+r3588	Estado Apure
+r3589	Estado Aragua
+r3590	Estado Barinas
+r3591	Estado Bolívar
+r3592	Estado Carabobo
+r3593	Estado Cojedes
+r3594	Territorio Delta Amacuro
+r3595	Estado Falcón
+r3596	Estado Guárico
+r3597	Estado Lara
+r3598	Estado Mérida
+r3599	Estado Miranda
+r3600	Estado Monagas
+r3602	Estado Portuguesa
+r3603	Estado Sucre
+r3605	Estado Trujillo
+r3609	Estado La Guaira
+r3612	Isla de Santo Tomás
+r3613	Hanói
+r3614	Cao Bằng
+r3616	Provincia de GJien Bien
+r3617	Lai Châu
+r3618	Sơn La
+r3621	Lạng Sơn
+r3628	Thanh Hóa
+r3629	Provincia de Nghe An
+r3630	Hà Tĩnh
+r3632	Provincia de Thua Thien Hue
+r3670	Peć
+r3673	Gobernación de Abyan
+r3674	Adén
+r3675	Gobernación de Al Mahrah
+r3676	Gobernación de Hadramaut
+r3677	Gobernación de Shabwah
+r3678	Gobernación de Al Hudayda
+r3679	Gobernación de Al Mahwit
+r3680	Gobernación de Dhamar
+r3681	Gobernación de Mareb
+r3682	Gobernación de Sa'dah
+r3683	Gobernación de Saná
+r3684	Gobernación de Ad Dali'
+r3685	Gobernación de 'Amran
+r3686	Gobernación de Al Bayda'
+r3687	Gobernación de Yauf
+r3688	Gobernación de Hajjah
+r3689	Gobernación de Ibb
+r3690	Gobernación de Lahij
+r3691	Gobernación de Ta'izz
+r3693	Gobernación de Raymah
+r3694	Gobernación de Socotra
+r3713	Provincia del Estado Libre
+r3714	Provincia Oriental del Cabo
+r3717	Provincia Septentrional del Cabo
+r3718	Provincia de Limpopo
+r3719	Provincia del Noroeste
+r3720	Provincia Occidental del Cabo
+r3721	Provincia del Oeste
+r3722	Provincia Central
+r3723	Provincia del Este
+r3724	Provincia de Luapula
+r3725	Provincia del Norte
+r3727	Provincia del Sur
+r3728	Provincia de Copperbelt
+r3729	Provincia de Lusaka
+r3730	Provincia de Muchinga
+r3731	Manicalandia
+r3732	Midlands
+r3733	Mashonalandia Central
+r3734	Mashonalandia Oriental
+r3735	Mashonalandia Occidental
+r3736	Matabelelandia Septentrional
+r3737	Matabelelandia Meridional
+r3738	Provincia de Masvingo
+2	Chengdú
+3	Pekín
+4	Cantón
+6	Kinsasa
+7	Estambul
+9	Ciudad Ho Chi Minh
+10	Tianjín
+13	Xi'an
+16	Ciudad de México
+20	Moscú
+21	Daca
+22	Seúl
+24	Tokio
+26	El Cairo
+28	Johannesburgo
+30	Nankín
+33	Londres
+34	Nueva York
+35	Yakarta
+38	Hanói
+39	Taipéi
+44	Bagdad
+47	Teherán
+48	Yantái
+50	Río de Janeiro
+54	Abiyán
+60	Sídney
+61	Singapur
+63	Dar es-Salam
+64	San Petersburgo
+66	Alejandría
+69	Santiago de Chile
+70	Ciudad del Cabo
+75	Calcuta
+81	Rangún
+86	Guiza
+89	Riad
+92	Nueva Taipéi
+93	Chittagong
+94	Addis Abeba
+98	Los Ángeles
+100	Dubái
+102	Ningbó
+104	Ibadán
+109	Berlín
+116	Busán
+118	Pionyang
+123	Ciudad Quezon
+127	Inchon
+131	Esmirna
+144	Báoding
+160	Mogadiscio
+167	Uagadugú
+170	Santiago de Cali
+173	Argel
+175	Bakú
+177	Roma
+186	Manaos
+188	Brasilia
+193	La Habana
+196	París
+203	Alepo
+212	Taskent
+214	Almatý
+215	Jartum
+216	Hamburgo
+221	Sanaá
+228	Ciudad de Jilin
+230	Bucarest
+237	Omdurmán
+240	Delegación Iztapalapa
+246	Abu Dabi
+248	Sarja
+251	Ciudad de Benín
+254	Montreal
+266	Varsovia
+269	Puebla de Zaragoza
+270	Viena
+281	Ecatepec
+297	La Meca
+298	Filadelfia
+299	Nom Pen
+301	Damasco
+307	Isfahán
+309	Astaná
+316	Kōbe
+318	Estocolmo
+320	Can Tho
+321	Múnich
+324	Ekaterinburgo
+333	Adelaida
+337	Kioto
+344	Katmandú
+355	Jarkov
+369	Hué
+371	Milán
+374	Yamena
+383	Duala
+385	Basora
+393	Trípoli
+394	Medina
+395	Yaundé
+404	Ammán
+406	Belgrado
+407	Bien Hoa
+414	Nizhni Nóvgorod
+423	Kazán
+428	Puerto Príncipe
+432	El Callao
+445	Cheliábinsk
+451	Ghaziabad
+455	Fez
+457	Nuakchot
+466	Praga
+467	Benarés
+473	Copenhague
+474	Sofía
+476	Ereván
+482	Rostov del Don
+487	Ufá
+505	Adén
+507	Nezahualcóyotl
+509	Allahabad
+517	Puerto Elizabeth
+518	Tiflis
+524	Tánger
+533	Asjabad
+539	Colonia
+540	Dublín
+543	Bruselas
+548	Volgogrado
+549	Jartum Norte
+562	San José
+564	Marrakech
+565	Ciudad de Guatemala
+580	Jerusalén
+582	Dnipró
+584	Ciudad de Cebú
+599	Kitakyūshū
+607	Chengdé
+611	Cartagena de Indias
+618	Nápoles
+628	Abu Ghraib
+630	Biskek
+636	Indianápolis
+638	Bhubaneshwar
+642	Solimania
+643	Marsella
+668	Thanh Hoa
+669	Turín
+672	Sarátov
+673	Ulán Bator
+696	Cracovia
+705	Orán
+711	Mascate
+723	Puerto Saíd
+730	Buyumbura
+731	Tiumén
+732	Erzurúm
+741	Bengasi
+748	Andiján
+755	Ámsterdam
+756	Cagayán de Oro
+767	Al Hudaydah
+778	Muzaffarabad
+787	Leópolis
+788	Namangán
+789	Zaporiyia
+790	Zanzíbar
+795	Toliatti
+808	Túnez
+813	Taif
+831	Cotonú
+835	Breslavia
+848	Atenas
+856	Acapulco
+867	Tlanepantla de baz
+871	Fráncfort del Meno
+872	Macao
+887	Costa Dorada
+888	Lodz
+891	Al Ahmadi
+893	Chișinău
+900	Cochín
+903	Barnaúl
+909	Uliánovsk
+910	Yibuti
+916	El Mansura
+922	Jabárovsk
+935	Gotemburgo
+938	Jhang Sadar
+939	Hail
+943	Tuxtla Gutiérrez
+944	Kryvy Rig
+952	Boorama
+954	Majachkalá
+957	Samarkanda
+977	Génova
+980	Malaca
+981	Kermán
+982	Urmía
+987	Calambá
+988	Delegación Tlalpan
+998	Mánchester
+1005	Dresde
+1006	Oremburgo
+1007	Alburquerque
+1015	Hamhung
+1016	Kémerovo
+1017	Nasiriya
+1028	Zahedán
+1033	Priština
+1054	Vilna
+1063	Riazán
+1070	Posnania
+1071	Ciudad de Aksu
+1076	Astracán
+1080	Raqqa
+1081	Quebec
+1086	Amberes
+1102	Mazār-e Šarīf
+1103	Kandahar
+1108	Ciudad de Salta
+1113	El-Fayum
+1118	Lisboa
+1127	Hanóver
+1128	Edimburgo
+1143	Lípetsk
+1150	Kírov
+1151	Kasgar
+1153	Najrán
+1157	Duisburgo
+1159	Arak
+1161	Gómel
+1168	Mangalore
+1174	Karaganda
+1189	Ajmán
+1192	Puerto Sudán
+1193	Toluca de Lerdo
+1194	Adolfo López Mateos
+1196	Jeju
+1197	Gdansk
+1210	Nayaf
+1221	Brístol
+1225	Hargeisa
+1234	Kaliningrado
+1238	La Haya
+1261	Gondar
+1262	Mandalúyong
+1267	Vung Tau
+1275	Hama
+1280	Rach Gia
+1284	Tartús
+1291	Nampo
+1293	General Escobedo
+1294	Bacólod
+1316	Nam Dinh
+1317	Constantina
+1325	Delegación Xochimilco
+1338	Palma de Mallorca
+1349	Buon Ma Thuot
+1361	Ismailía
+1365	Cuzco
+1379	Xalapa
+1384	Hasaka
+1385	Lúxor
+1395	Thai Nguyen
+1397	Río Branco
+1413	Tetuán
+1414	Zúrich
+1416	Viet Tri
+1429	Mineápolis
+1440	Ciudad de Jotán
+1443	Panamá
+1446	Ivánovo
+1467	Antioquía
+1469	Costa de Sunshine
+1477	Villa Alhucemas
+1482	Bolonia
+1486	Tallin
+1495	Ciudad de Santa Fe
+1496	San Pedro
+1514	San Miguel Xico
+1524	Ciudad Mazatlán
+1528	Asuán
+1529	Iași
+1555	Thu Dau Mot
+1558	Delegación Miguel Hidalgo
+1566	Puerto de La Cruz
+1568	Usak
+1578	Nara
+1579	Florencia
+1601	Gadarif
+1602	Goradnia
+1605	Nueva Orleans
+1618	Ulán-Udé
+1624	Vítebsk
+1628	San José del Monte
+1634	Vladímir
+1642	Misrata
+1643	Cuito
+1654	Maguilov
+1655	Bandar Abbás
+1661	Tarso
+1669	Arcángel
+1675	Chitá
+1689	Ciudad de Corrientes
+1695	Bélgorod
+1697	Logan
+1707	Cabanatúan
+1711	Niza
+1719	Dahuk
+1730	Kaesong
+1733	Safí
+1734	Simferópol
+1740	Qazvín
+1745	Wad Madani
+1758	Gandja
+1759	Jorramchar
+1772	Wonsan
+1774	Chandrapur
+1781	Chŏngjin
+1804	Uige
+1806	Iztapaluca
+1821	Ninh Binh
+1837	Constanza
+1838	Nueva Delhi
+1839	Salónica
+1849	Cherepovéts
+1851	Kut
+1864	Vólogda
+1870	Puerto Mexico
+1872	Sariwon
+1878	Kurgán
+1881	Cabúyao
+1898	Vladicáucaso
+1900	Damieta
+1914	Ciudad Santa Catarina
+1930	Augsburgo
+1938	Newcastle-upon-Tyne
+1948	Patan
+1949	Ferganá
+1957	Foz de Iguazu
+1960	Grozni
+1971	Múrmansk
+1989	Hofuf
+2000	Uitenhage
+2001	Adiyaman
+2003	Ciudad de Resistencia
+2022	Bac Ninh
+2034	Long Xuyen
+2052	Puerto Moresby
+2062	Chernígov
+2081	Bujará
+2084	San Luis
+2094	Quang Ngai
+2100	Kostromá
+2108	Komsomolsk del Amur
+2112	Yamusukro
+2114	Estrasburgo
+2129	Turfán
+2137	Ar Rayyan
+2139	Liubliana
+2140	Jalalabad
+2141	Deyrez-Zor
+2148	My Tho
+2151	Dese
+2185	Ha Tinh
+2195	Burdeos
+2196	Aquisgrán
+2197	Gante
+2211	Porto Novo
+2259	Rishon LeZion
+2262	Búfalo
+2264	Da Lat
+2268	Vitoria
+2270	Gomez Palacio
+2272	Hospitalet de Llobregat
+2281	Pachuca
+2292	Sarí
+2295	Oaxaca de Juárez
+2304	Saint Louis
+2311	Petaj Tikva
+2322	Oporto
+2328	Ciudad de Santiago del Estero
+2329	Setif
+2333	Afyonkarahissar
+2334	Alejandreta
+2341	Jima
+2342	Timisoara
+2345	La Coruña
+2362	Gregorio de Laferrere
+2382	Ciudad del Ramadon 10
+2393	Nizhnevártovsk
+2395	Groninga
+2397	Brunswick
+2401	Magdeburgo
+2402	Nuestra Señora del Rosario de Baruta
+2404	Trebisonda
+2425	Bahawalpur
+2449	Jimki
+2450	Górlovka
+2460	Cabo Frío
+2465	Ngaundere
+2466	Balikesir
+2470	Halle
+2476	Friburgo de Brisgovia
+2478	Jubail
+2506	Thanh Pho Ba Ria
+2509	Kismaayo
+2528	Tágum
+2539	Abadán
+2542	Ciudad de Neuquén
+2562	Trípoli
+2571	Phan Thiet
+2578	Nasáu
+2587	Turkestán
+2593	Asdod
+2603	Ca Mau
+2616	Blagovéshchensk
+2642	Maguncia
+2643	Veliki Nóvgorod
+2650	Ciudad de Formosa
+2654	Tilburgo
+2659	Susa
+2662	Soc Trang
+2664	Shajty
+2667	Olóngapo
+2669	Bania Luka
+2670	Nishapur
+2694	Érfurt
+2704	Galați
+2713	Rýbinsk
+2720	Acuña
+2736	Tan An
+2753	Gorja
+2762	El-Yadida
+2774	Lubeca
+2779	Cao Lanh
+2799	Beni Melal
+2804	Kostanái
+2827	Phan Rang-Thap Cham
+2837	Hurgada
+2840	Dos Quebradas
+2851	Segú
+2869	Hsichih
+2891	Provincia de Bandundu
+2905	Al Jums
+2908	Ginebra
+2917	Dasoguz
+2937	Lang Son
+2946	Zawiyah
+2963	El Arish
+2967	Yuzhno-Sajalinsk
+2981	Tarento
+3009	Ahmedpur East
+3012	Izmit
+3018	El Aaiún
+3020	Jolón
+3029	Lázaro Cárdenas
+3042	Lieja
+3049	Butwal
+3055	Kuala Kubu Bharu
+3074	Bago
+3101	Khodjent
+3116	Faluya
+3119	Nueva Friburgo
+3159	Chilpancingo de los Bravo
+3163	Batum
+3169	Be'er Sheva
+3184	El Havre
+3186	San Sebastián
+3187	Poza Rica
+3194	Módena
+3202	Abakán
+3210	Castellón de la Plana
+3215	St. Helens
+3221	Sarrebruck
+3224	Termez
+3230	Regio de Calabria
+3250	Petropávlovsk-Kamchatski
+3259	Chandernagor
+3283	Djizaks
+3293	Ciudad de La Rioja
+3314	Basilea
+3317	Nimega
+3319	Upsala
+3329	Bielsko-Biała
+3338	Bugía
+3351	Cabo Coral
+3368	Pathankot
+3379	Tremecén
+3384	Jan Yunís
+3387	Mülheim an der Ruhr
+3390	San Vicente Chicoloapan
+3419	Dagupán
+3446	Uargla
+3459	Gurué
+3463	Tolón
+3472	Mahabad
+3480	Patrás
+3481	Gjong Xoai
+3482	Jamalpur
+3484	Bereznikí
+3485	Avka
+3516	Gran Sudbury
+3526	Tam Ky
+3544	Dong Ha
+3546	Hawalli
+3555	El Pireo
+3558	Sidón
+3567	Ludwigshafen
+3569	Salalá
+3572	Aydin
+3597	Qundūz
+3602	Badaun
+3620	San Juan de Los Morros
+3623	Bolduque
+3633	Cuajimalpa de Morelos
+3634	Hebrón
+3638	Thanh pho Tra Vinh
+3643	Damar
+3667	San Fernando del Valle de Catamarca
+3693	Salzburgo
+3700	Ciudad de Río Cuarto
+3701	Harar Jugol
+3702	Tiráspol
+3715	San Pablo
+3724	Ciudad de Malabo
+3726	Tuy Hoa
+3733	San Martin Texmelucan
+3746	Puerto Louis
+3758	Liúbertsy
+3771	Xai Xai
+3791	Suk Aharas
+3792	Ruhengeri
+3811	Baquba
+3831	Ratisbona
+3840	Erzincán
+3842	San Cristóbal de La Laguna
+3881	Rejovot
+3903	Rímini
+3913	Nimes
+3919	Delicias
+3950	Najodka
+3951	Debre Berhan
+3967	Nuadibú
+3968	San Felipe de Puerto Plata
+3969	Urdaneta de Pangasinán
+3979	Medea
+3993	Urgench
+4021	Navoi
+4022	Siracusa
+4051	Ghardaia
+4063	Saida
+4071	Puerto Cortés
+4111	Gazni
+4123	Coímbra
+4155	Koroliov
+4169	Ciudad de Siem Riep
+4177	Camboriú
+4178	Lausana
+4181	Kairuán
+4205	Bizerta
+4215	Yáquimo
+4219	Vinh Long
+4231	Bisho
+4236	Heraklion
+4238	Ciudad de Wuyishan
+4256	Phu Ly
+4283	Balíuag
+4296	Tay Ninh
+4297	Tiro
+4307	Cabo Haitiano
+4310	Rodríguez
+4314	Lagouat
+4340	Wurzburgo
+4342	Dong Hoi
+4346	Madinat Hamad
+4374	Schaarbeek
+4380	Ciudad de Langley
+4416	Adjdabía
+4422	Yiyel
+4445	Laos
+4457	Siquem
+4492	Provincia de Tokat
+4500	Al Bayda
+4543	Besanzón
+4549	Jenifra
+4596	Múrom
+4612	Este de Los Ángeles
+4639	Los Cayos
+4642	Menouf
+4674	Balti
+4677	Sultán Kudarat
+4696	Ben Tre
+4715	Higüey
+4727	Relizán
+4729	Jalal-Abad
+4735	Wolfsburgo
+4767	Gotinga
+4780	Berna
+4800	Bérgamo
+4843	Nabatiye et Tahta
+4845	Oréjovo-Zúyevo
+4882	Berkan
+4885	Ciudad de Battambang
+4889	Madavaram
+4893	Reikiavik
+4904	Hung Yen
+4913	Brujas
+4920	Zielona Gora
+4934	Maluko
+4950	Sokode
+4960	Áchinsk
+4981	Guaymas
+4998	Cádiz
+5028	Orleáns
+5029	Ruan
+5046	Noguinsk
+5073	Riffa
+5074	Úzhgorod
+5085	Vlore
+5091	José María Ezeiza
+5092	Jiva
+5095	Balj
+5117	Jenchela
+5240	Novokúibyshevsk
+5285	Perpiñán
+5297	San Juan de Terranova
+5314	Gabes
+5329	Royal Sutton Coldfield
+5357	Talísay
+5358	Ciudad de San Juan
+5364	Léninsk-Kuznetski
+5380	Muaskar
+5391	Baghlan
+5408	En Nahud
+5442	Óbninsk
+5443	Girardot
+5444	Coblenza
+5452	Mitrovica
+5455	Elistá
+5484	Dajla
+5490	Son La
+5491	Mingacevir
+5506	Yautepec de Zaragoza
+5537	Jizán
+5538	Texcoco
+5542	Santa María
+5568	Tuyen Quang
+5581	Tizi Uzú
+5600	Segu
+5617	Malé
+5618	El Cajón
+5619	Plasencia
+5666	Ciudad de Santa Rosa
+5668	Púshkino
+5676	Piatra Neamt
+5683	Derna
+5688	Concepción de La Vega
+5690	Tulancingo de Bravo
+5708	Ujtá
+5746	Janty-Mansisk
+5754	Ebolowa
+5779	Lovaina
+5780	Mezhduréchensk
+5782	Joló
+5787	Er-Rachidía
+5798	Glázov
+5801	Kallithea
+5818	Klagenfurt
+5833	Tréveris
+5848	Pyongsong
+5870	Depalpur
+5892	Manbiy
+5897	Kasganj
+5929	Kapurthala
+5938	Timbu
+5940	Vótkinsk
+5945	Punta Porá
+5980	Dara
+5996	Catarmán
+6024	Thalassery
+6025	Najchivén
+6069	Saligorsk
+6085	Khost
+6092	Rámenskoye
+6104	Jastrzębie-Zdrój
+6111	Shkoder
+6122	Bariloche
+6126	Amozoc
+6167	Parli
+6189	São João del-Rei
+6199	Ciudad de Yilan
+6201	Gjakove
+6234	Dipólog
+6238	Michúrinsk
+6258	Boca de Ratones
+6260	Santa Mónica
+6261	Pueblo de Calivo
+6266	Ramnicu Valcea
+6278	Numea
+6284	Kíneshma
+6298	Magadán
+6327	Tubinga
+6361	Santa Bárbara
+6373	Krasnovodsk
+6391	Surala
+6422	Thakhek
+6424	Amrán
+6448	Palmerston Norte
+6453	Gulistan
+6477	Nueva Plymouth
+6503	Aviñón
+6504	Gátchina
+6521	Muradnagar
+6541	Giessen
+6584	Hanau
+6610	Puerto de Santa María
+6641	Yingge Districto
+6673	Luisburgo
+6710	Hounde
+6740	Oduponkpehe
+6762	Al Farwaniyah
+6784	Dunkerque
+6817	Panevezys
+6821	Flensburgo
+6827	Tecoman
+6830	Adua
+6848	Versalles
+6853	Los Reyes La Paz
+6867	Esauira
+6871	Gia Nghia
+6902	Túxpam
+6953	Tombuctú
+6972	Cícero
+6977	Chiclana
+6999	Municipio La Piedad
+7031	Mar del Tuyu
+7048	Bahía Montego
+7053	Yacuíba
+7080	San Martin
+7101	Port Arthur
+7145	Ashok Nagar
+7152	Tamanrasset
+7161	Lucerna
+7167	Irgalem
+7177	Umán
+7195	Constanza
+7203	Resita
+7228	Rávena
+7250	Tepeji del Rio de Ocampo
+7261	Bajmut
+7270	Kairana
+7302	Vorkutá
+7317	Nueva Rochelle
+7358	Pólatsk
+7364	Ciberjaya
+7395	Marburgo
+7416	Víborg
+7428	Torrente
+7437	Daltonganj
+7442	Bandar Jomeiny
+7457	Valvettithurai
+7464	Zahle
+7478	Ciudad de Colón
+7500	Hakkari
+7523	Malinas
+7529	Nazaret
+7559	Susa
+7565	Mahikeng
+7581	Mawana
+7597	St. Joseph
+7606	Luxemburgo
+7624	Vatakara
+7652	Santana do Livramento
+7674	San Ramón
+7696	Maymanah
+7706	San Galo
+7722	Chéjov
+7725	Battaramulla
+7810	Bhalwai
+7851	Boosaaso
+7873	Al-Kaim
+7897	Courtrai
+7903	Gandía
+7920	Al Buraimi
+7924	Birobidzhán
+7928	Don Carlos de Maramag
+7936	Cao Bang
+7937	Targu Jiu
+7959	Stajánov
+7961	Ciudad de General Roca
+7984	Ciudad de Sihanoukville
+8014	Villa Alegre de Paine
+8071	Nizwa
+8080	Lárnaca
+8100	Santa Lucía de Tirajana
+8146	Tokmak
+8172	Luneburgo
+8173	Tolanaro
+8174	Corregidora
+8211	Panaji
+8227	Ain Temouchent
+8305	Sirvan
+8307	Distrito de Ádler
+8313	Alcalá de Guadaíra
+8315	Chapáyevsk
+8341	Izmaíl
+8385	Ciudad Frontera
+8412	Odate
+8427	Ostende
+8482	Bouira
+8499	Bisalpur
+8527	Nuevo Brandeburgo
+8609	Xacmaz
+8616	Rosales de Pangasinán
+8631	Zihuatanejo
+8656	Umm el Bawaqui
+8671	Xoxocotlan
+8686	Targoviste
+8722	Focsani
+8777	Rajín
+8812	Calapán
+8813	Jersón
+8846	St. Charles
+8851	Pavía
+8875	Ioánina
+8889	Municipio de Middletown
+8895	Sujumi
+8905	Glogovia
+8931	Capelle aan den Ijssel
+8936	Ciudad de Belice
+8937	Lála Musa
+8960	Bazarak
+9002	Municipio de West Bloomfield
+9019	Crotona
+9046	Tijoretsk
+9067	Tuapsé
+9090	Aleksándrov
+9158	Dedougou
+9199	Pávlovo
+9216	Kusadasi
+9224	Lushnja
+9231	Ciudad de Limón
+9232	Collado Villalba
+9266	Cananor
+9283	Santa Lucia
+9293	Belebéi
+9363	Tijvin
+9368	Kifa
+9384	Irún
+9405	Bamyan
+9424	San Andres Tuxtla
+9442	Viksa
+9444	Trikala
+9452	Dmítrov
+9458	Beja
+9462	Cayena
+9471	Kórosten
+9516	Galkayo
+9551	Stúpino
+9623	Dubná
+9651	Municipio de Bensalem
+9708	Laascanood
+9715	Ciudad de Kuwait
+9729	Nema
+9732	Santuchu
+9790	Nag Hammadi
+9793	San Cristóbal
+9821	Azrú
+9849	Veliko Tarnovo
+9856	Calcis
+9864	Umm Al Quwain
+9878	Suwayda
+9950	Hamelín
+9963	Nga Nam
+9977	Oulad Djellal
+10012	Korce
+10018	Colon
+10038	Nahariya
+10052	Chornomorsk
+10057	Kawthaung
+10068	Ivry sobre Sena
+10091	Saint Albert
+10103	Municipio El Hatillo
+10147	Halabdscha
+10172	Pérgamo
+10191	Fráncfort del Óder
+10204	Nuevo Brunswick
+10214	Hosakote
+10261	San Vicente del Raspeig
+10276	Borovichí
+10311	Pul-e Khumri
+10338	Kírishi
+10352	Rodas
+10389	Zviáhel
+10409	Tsevie
+10428	Shibirgán
+10466	Rîbnița
+10499	Municipio de Abington
+10512	Ain Defla
+10530	Zuérate
+10543	Biel-Bienne
+10577	Ciudad Sabinas
+10614	Odienne
+10635	Beloréchensk
+10637	San Bernandino Tlaxcalancingo
+10653	Agona Swedru
+10674	Az Za'ayin
+10723	Kavala
+10755	La Canea
+10770	Municipio de Lakewood
+10793	Teyahualco
+10826	Buguruslán
+10842	Arlés
+10844	La Pequeña Habana
+10871	Santo Tomé
+10908	Ríoverde
+10923	Huajuápam
+10934	Alejandrópolis
+10945	Enerjodar
+10977	Greifswald
+10990	San Francisco del Sur
+11034	Mollet del Vallés
+11050	Al Aziziyah
+11086	Kobriny
+11136	Jurmala
+11160	Sadah
+11188	Leo
+11189	Saint John's
+11229	Arganda del Rey
+11246	Nurafshon
+11250	Nuevo Ulm
+11265	Tulún
+11271	Venecia
+11302	Kruya
+11331	Palmira
+11368	Ayutthaya
+11377	Narbona
+11404	Santa Cruz
+11430	Hyerès
+11463	Ness Tziona
+11465	Espira
+11484	Chusovói
+11515	Sfantu Gheorghe
+11610	Perinthalmanna
+11624	El Carmen de Viboral
+11629	Carcasona
+11632	Bridgend County Borough
+11650	Ciudad de Apizaco
+11659	Angulema
+11684	Koupela
+11711	Salejard
+11722	Municipio de Copacabana
+11735	Cléveris
+11740	Puerto España
+11759	Peja
+11768	Dollard-Des-Ormeaux
+11800	San Pedro de Las Colonias
+11848	Nyaung U
+11856	Municipio de East Brunswick
+11880	Asadabad
+11882	Municipio Tovar
+11897	Kúibyshev
+11919	Vsévolozhsk
+11926	Palpala
+11931	Filí
+11957	Provincia de Bayburt
+11976	Echmiadzin
+12010	Aibak
+12035	Bilhorod-Dnistrovsky
+12046	Kurgáninsk
+12087	Bélaya Kalitvá
+12088	Florín
+12105	Shélejov
+12164	Ramat Hasharon
+12204	Jawahar
+12212	Arrás
+12232	Santurce
+12286	Xauen
+12465	Wenchi
+12504	La Goleta
+12511	Vóljov
+12522	Stade
+12526	Tinduf
+12553	Yefrémov
+12574	Centar Zupa
+12616	Flesinga
+12733	Tiberíades
+12824	Nova Kajovka
+12835	Bayona
+12837	Alcira
+12897	Tulkarem
+12923	Mieres del Camino
+12938	Rtíshchevo
+12942	Alapaevsk
+12968	Lashkar Gah
+12982	Ramala
+13037	México
+13058	Sértolovo
+13068	Farāh
+13077	Hajjah
+13087	Sámal
+13089	Pinamalayán
+13092	Hyvinkää
+13127	Cannet
+13224	Lai Chau
+13229	Ruinas de Palenque
+13236	San Feliú de Llobregat
+13250	Balikci
+13275	Šarypovo
+13284	Dunkwa-on-Offin
+13306	Cabo Bojador
+13331	Frisinga
+13346	Lomonósov
+13348	Goeycay
+13355	Tikrit
+13407	Santa Cruz de Juventino Rosas
+13478	Esmara
+13481	Zaínsk
+13485	Ocrida
+13494	Pingyao
+13520	Coburgo
+13617	Bərdə
+13636	Mankessim
+13656	Urús-Martán
+13666	Istalif
+13698	Shamkhor
+13721	Agdzhabedi
+13819	Bishop’s Stortford
+14010	Mirni
+14039	San Javier de Loncomilla
+14088	Corfú
+14141	Langreo
+14148	Chascomus
+14190	Villa Montes
+14246	Uman
+14294	Tavdá
+14313	Möron
+14317	Asayita
+14368	Pacífica
+14392	La Ventosa
+14398	Ghosi
+14409	El Meghaier
+14468	Saint Thomas
+14473	Juan Eulogio Estigarribia
+14475	Polichni
+14517	Rentería
+14526	Nizhneúdinsk
+14571	Altenburgo
+14593	Sharm el-Sheij
+14619	Fúrmanov
+14621	Friburgo
+14644	Sinjar
+14699	Martínez
+14719	Madinat 'Isa
+14751	Abukir
+14764	Cerrillos
+14830	Sansanné-Mango
+14838	Onteniente
+14855	Agdam
+14856	Bedessa
+14930	Muang Phonsavan
+14955	Los Baños
+14973	Bait Hanun
+14982	Dongragarh
+14986	Progreso de Castro
+15097	Calumet
+15102	Lagkadas
+15117	Iesi
+15120	Páez
+15209	Distrito de Andapa
+15255	Er Rahad
+15259	Pehuajo
+15265	Ulyanovo
+15274	Kozani
+15310	Curuzu Cuatia
+15374	Slántsy
+15383	Varazdin
+15393	Del Río
+15401	Cuneitre
+15405	Kukes
+15413	Garián
+15460	Ramsar
+15466	Kajovka
+15474	Pafos
+15490	Port Vila
+15523	Oregón City
+15550	Madippakkam
+15606	Beslán
+15668	Santa Ana del Táchira
+15675	Pleebo
+15694	Coira
+15706	Kasímov
+15710	Braganza
+15795	Vac
+15804	Ypres
+15825	Elsinor
+15830	Nueva Ámsterdam
+15859	Marijampole
+15895	Pskent
+15903	San Isidro de El General
+15942	Tărgovište
+15963	Gorcum
+15974	Sion
+15982	Azuqueca
+16068	Miercurea Ciuc
+16121	Agén
+16168	Bimbilla
+16169	Alguer
+16181	San Nicolás de Ilocos
+16224	Auschwitz
+16242	Slávgorod
+16251	Papenburgo
+16270	Bodo
+16288	Güeldres
+16289	Arcila
+16331	Reo
+16338	Zuara
+16368	Limburgo del Lahn
+16378	Santa Maria dos Olivais
+16509	Silver Hill
+16538	Moncada i Reixac
+16552	Yablonovski
+16604	Ziniare
+16647	Biarriz
+16655	Loyabad
+16679	Primorsko-Ajtarsk
+16723	Villefranche sobre Saona
+16735	Mónaco
+16774	Mira
+16817	Karditsa
+16829	Gudermés
+16879	Selibaby
+16889	Valparaíso
+16924	Baharak
+16965	Mažeikiai
+16966	Rétino
+16989	Awoshie
+16997	Tebas
+17007	Lujovitsy
+17125	Werle
+17162	Intá
+17176	San Pawl il-Bahar
+17231	Kímovsk
+17242	Známensk
+17286	Emmerich am Rhein
+17302	Hlújiv
+17303	Gorodéts
+17319	General Jose de San Martin
+17331	Radolfzell am Bodensee
+17342	Sajnin
+17351	Amecameca de Juárez
+17376	San Carlos de Bolivar
+17382	Kudímkar
+17427	Sedhiou
+17439	Aldaya
+17459	Pizote
+17508	Santa Eulalia del Río
+17528	Bani Suheila
+17571	Lejona
+17594	Pávlovskaya
+17598	Kicevo
+17604	Cabadbarán
+17627	Kuchova
+17647	Rostov
+17681	Tanis
+17691	Famailla
+17751	Peñarol
+17753	Nsuatre
+17760	Provincia de Macerata
+17774	Tillaberi
+17789	Alenzón
+17806	Nueva Iberia
+17902	General Villamil
+17938	Khorog
+18031	Yeji
+18099	Corintia
+18146	Shatúra
+18148	Nili
+18151	Kedougou
+18174	Kavaja
+18201	Municipio de Barnet
+18231	Baqa al-Gharbiyye
+18255	Hacı Zeynalabdin
+18358	Naumburgo
+18430	Kírovsk
+18432	Pinotepa
+18503	Dassa-Zoume
+18551	Játiva
+18569	Alacuás
+18606	Morózovsk
+18617	Shindand
+18632	San Sebastián sobre Loira
+18644	Galdácano
+18676	Kamatero
+18763	Belén
+18854	Playa del Aaiun
+18902	Gobernador Virasoro
+18956	Aenew
+18990	Ciudad Sahagun
+19056	Meißen
+19082	Nalut
+19110	Hosdurga
+19120	San Pedro de Ribas
+19131	Monterrey
+19147	Mitilene
+19158	Pójvistnevo
+19177	Vinaroz
+19212	Municipio de Metepec
+19271	Argún
+19285	Po
+19320	Tultitlá de Mariano Escobedo
+19322	Jávea
+19337	Pap
+19366	Acuautla
+19398	Campello
+19467	Kibray
+19543	Sederot
+19604	Leyva Solano
+19656	Bajchysarái
+19788	Ourossogui
+19801	Kundarki
+19822	El Paso de Robles
+19864	Villagran
+19868	Ndele
+19869	Lai
+19871	Labytnangui
+19883	Jerash
+19994	Puerto Libre
+20022	Piestany
+20040	Bulkiza
+20093	Kemri
+20137	Pineda
+20140	Cherburgo-Octeville
+20151	El Guabo
+20163	Gubaja
+20224	Ocho Ríos
+20275	Hamilton Square
+20286	San Andrés de la Barca
+20335	Aplahoue
+20370	Villa de Fray Bentos
+20509	Allende
+20674	Almazora
+20680	Neápolis
+20686	San Juan Acatzingo
+20715	Cayo Hueso
+20767	Krasnoarmeisk
+20768	Diebougou
+20782	Migdal HaEmek
+20787	Khajuraho
+20807	Rustaq
+20835	Khan Neshin
+20872	Aldea Nueva Zhongxing
+20902	Kiréyevsk
+20908	Mixquiahuala de Juarez
+20916	Cuart de Poblet
+20955	Kuthanallur
+20995	Qiryat Mal'aji
+21041	Cabagán
+21052	Villa Nanchital
+21062	Ibra
+21123	Galípoli
+21177	San Juan B. Cuautlancingo
+21179	Fizuli
+21216	Santa Perpetua de Moguda
+21236	Bousse
+21251	La Chona
+21266	Ruwais
+21268	Ciudad Carmel
+21271	Shalí
+21367	Naqoura
+21378	Yangiabod
+21382	Municipio de Whitehall
+21545	Kírovsk
+21579	Koderma
+21603	Casigua-El Cubo
+21691	Vi Thanh
+21711	Novo mesto
+21725	Hun
+21755	Kerteh
+21827	Unión Ferroviaria
+21834	Al Jahra
+21851	Hérouville Saint-Clair
+21874	Jiquílpan de Juárez
+21956	Ixtayopan
+22022	Mevaseret Sion
+22060	Sebastián
+22117	Quíos
+22121	Jashuri
+22154	Pompeya
+22262	Palayan
+22294	Puréparo de Echaíz
+22352	Bailey's Crossroads
+22419	Provincia de Nazca
+22422	Juan Jose Rios
+22450	Agdas
+22473	Kániv
+22492	Gobo
+22503	San Jose Iturbide
+22511	Megara
+22525	Gjirokastra
+22571	Lahij
+22620	Calpe
+22722	Sisofón
+22728	Culión
+22791	Loma el Rosario
+22810	Haciqabul
+22922	Liria
+22944	Picnic Point
+22980	Sipoo
+23020	Séverskaya
+23108	Sükhbaatar
+23206	Zarauz
+23218	Saranda
+23227	Nízhniaya Turá
+23298	Kiryat Shemona
+23395	Nuku'alofa
+23425	Nahrin
+23478	Agsu
+23530	Nicea
+23543	Argos
+23630	Timimún
+23633	Dhankuta
+23679	Riazhsk
+23696	Mondragón
+23698	Tibur
+23721	Carrizal de Ingenio
+23788	San Juan de Alicante
+23790	Mira Loma
+23820	Arta
+23847	Mbaiki
+23861	San Antonio
+23901	Kízel
+23912	Verdún
+23969	Carcagente
+24003	Căușeni
+24007	Jadyzhensk
+24052	Púshkar
+24155	Distrito de Punakha
+24199	Bogande
+24328	Telšiai
+24392	Tauragė
+24426	Volnovaja
+24556	Alfaz del Pi
+24761	Nandaimé
+24769	Qazax
+24785	Biblos
+24790	Jalach
+24804	Vilassar del Mar
+24814	Alibag
+24900	La Estrada
+24980	Chelmno
+25033	Barhalganj
+25114	Puebla de Vallbona
+25150	Terter
+25259	Saatli
+25295	Anatuya
+25394	Adh Dhaid
+25396	Dean Funes
+25408	Ukmergė
+25409	Kymore
+25431	Mau Aima
+25600	Portslade-by-Sea
+25611	Carlota Amalia
+25652	Kratie
+25662	Sulya
+25746	Zinyibar
+25800	Kullu
+25844	Picasent
+25848	Jericó
+25904	Gunzburgo
+25964	Pietarsaari
+25966	Alaguir
+26005	Bañolas
+26016	Zitlaltepec
+26054	Esmalcalda
+26123	Sint Katelijne Waver
+26199	Susa
+26252	Pueblo de Caña
+26280	Novopokróvskaya
+26284	Katav-Ivánovsk
+26304	Rosas
+26324	Ġandala
+26378	Álamo
+26521	Pirane
+26547	Marupe
+26554	Ciudad Cardel
+26575	Municipio de Maple Shade
+26621	Kafr Qara
+26622	Puzol
+26643	Likisa
+26650	La Zubia
+26715	Burlada
+26730	Municipio de Jor
+26847	Mánturovo
+26935	Dilinga
+26990	Lezhe
+27031	Neftcala
+27081	Agriz
+27083	Zeila
+27093	Gálich
+27101	Hincha
+27128	Tarko-Salé
+27196	Santa Rosa Jauregui
+27208	Corat
+27259	San Quirico de Tarrasa
+27320	San Jose de los Olvera
+27321	Kota
+27383	Weissenburg
+27413	Condado de Melguelh
+27426	Llodio
+27427	Ardón
+27510	Makakilo City
+27517	Al Hazm
+27544	Jarabali
+27549	Studenicani
+27554	San Francisco Altepexi
+27607	Capilla del Cerrito
+27643	Singampuneri
+27647	Piatyjatky
+27699	Abazá
+27736	Benicásim
+27741	La Eliana
+27788	Povórino
+27811	Batie
+27840	Kirsánov
+27866	Río Claro
+27938	El Escorial
+27979	Ciudad de Pailín
+27989	Amorebieta-Echano
+28014	Wahiawa
+28055	Lasarte-Oria
+28171	Florina
+28219	Gorazde
+28225	Huércal Overa
+28281	Qobu
+28382	Axochiapa
+28402	Jolmskaya
+28413	Progreso de Alvaro Obregon
+28429	Buale
+28437	Granada
+28458	Betania (Lázaro)
+28468	Ajaltsije
+28547	Chúdovo
+28577	Mehtar Lam
+28594	Egea de los Caballeros
+28630	Hökmali
+28657	Preveza
+28685	Tuy
+28751	Sangenjo
+28819	Playa del Inglés
+28844	Palásovka
+28934	Lutúgine
+29150	Hîncești
+29189	San Celoni
+29259	Ashmiany
+29265	Beit She'an
+29278	Marib
+29279	Moca
+29285	Saafelden
+29301	Soleura
+29320	Florești
+29493	Añisok
+29539	Sigmaringa
+29553	Pekin
+29594	Torre de Belém
+29618	Le Pecq-sur-Seine
+29644	Tlalcilalcalpan
+29646	Ciudad Guadalupe Victoria
+29689	Fuenterrabía
+29712	Jamán
+29753	Abenrá
+29760	St. Michael
+29767	Zvenígorod
+29865	Tamuin
+29918	Fiorano Modenese
+29966	Esparta
+30004	Munguía
+30145	Pávlovsk
+30160	Santiago Tulantepec de Lugo Guerrero
+30229	Canovellas
+30232	Juchitepec de Mariano Rivapalacio
+30263	Baucau
+30287	Pasajes
+30378	Armeria
+30407	Piguee
+30408	San Egreve
+30451	Bresanona
+30457	Petushkí
+30467	Escaldes-Engordany
+30475	Binyamina
+30650	Asmar
+30688	Santa Cruz de La Palma
+30725	Zabbar
+30794	Anádyr
+30795	Marbach de Neckar
+30988	Cardenas
+31018	San Pedro Madera
+31086	Huitzilzingo
+31126	Bah
+31178	Óvruch
+31184	Hatta
+31200	Romblón
+31284	Udachni
+31318	Tecamac de Felipe Villanueva
+31427	Nóvgorod-Síverski
+31436	Gayeri
+31438	Guiaguínskaya
+31445	Léninsk
+31483	Cetiña
+31539	Río Linda
+31595	Tangancícuaro
+31656	Cesis
+31663	Qarqin
+31684	Frankenstein
+31700	Fayroz Koh
+31725	Pueblo San Jose
+31847	Nueva Arraiján
+31873	Ládozhskaya
+31933	Coto de Caza
+32032	Pallini
+32046	Belokani
+32105	Ad Dali
+32139	Mrkonjic Grad
+32140	Tarascón
+32143	Sable sobre Sarthe
+32144	Santa Catarina Ixtaguacán
+32145	Belokúrija
+32158	San Gwann
+32178	Vergara
+32314	Foca
+32342	Singerei
+32391	Álamo
+32458	Haivoron
+32472	San Juan de Luz
+32491	Kyadabek
+32550	Korablinó
+32622	Hendaya
+32658	Bastoña
+32694	Dewa
+32764	Benbam
+32785	Mollerusa
+32835	San Cristobal
+32885	El Carmen Tequesquitla
+32888	Gorojovets
+32906	Estella
+32922	Villalba
+32988	Torópets
+33052	Murmashí
+33069	Llissá de Munt
+33166	Menaca
+33202	Calarasi
+33227	Ruíz
+33285	Halawa
+33388	San Pedro Piedra Gorda
+33420	Ozurgueti
+33476	Verjnedneprovski
+33559	Okúlovka
+33631	Drapetsona
+33646	San Jose de Jachal
+33682	San Julián
+33689	Federacion
+33713	Villa Juarez
+33791	Carpintería
+33843	Culfa
+34003	Ratzeburgo
+34085	Sangin
+34129	Beasáin
+34141	Nueva Odesa
+34209	Phongsali
+34252	Joyambaz
+34271	Panjab
+34332	Babadaijan
+34340	Jvalynsk
+34389	Santa Barbara
+34434	Belmopán
+34494	Gradiska
+34563	Kírensk
+34564	Capilla de Guadalupe. JAL
+34621	Súdogda
+34628	González
+34651	Bileca
+34676	Pul-e Alam
+34687	Zimapan
+34695	San EstebanTepetlixpa
+34734	San Lorenzo
+34755	Domzale
+34764	Isla de Fehmarn
+34879	Cuautzingo
+34882	Gravelinas
+34922	Táldom
+34934	Santiago Tianguistenco
+34980	Küssnacht am Rigi
+35037	Muri bei Bern
+35171	San Agustín
+35226	Álora
+35287	Esenguli
+35311	Bitburgo
+35319	Montroig
+35338	Rîșcani
+35402	Lach
+35449	Beitunia
+35459	Nueva Nicaría
+35486	Arachinovo
+35500	San Juan de Marcona
+35514	Puerto Augusta
+35661	San Jose
+35667	Temascalcingo de José María Velazco
+35730	Nanakuli
+35773	Paula
+35939	El Fuerte de Montes Claros
+36003	Hukumati Azrah
+36056	Huddur
+36105	Biliaivka
+36133	Cimișlia
+36202	Glaris
+36229	Qarah Bagh
+36233	Tecalitlan
+36345	Starotítarovskaya
+36410	Arcachón
+36456	Babáyevo
+36508	Penal
+36561	Santo Toribio Xicotzinco
+36564	SanJuan
+36571	Zakámensk
+36591	Sant Sadurni d'Anoia
+36648	Benifayó
+36655	Agstafa
+36676	Qalat
+36836	Vólosovo
+36837	Gadamés
+36850	Kuhsan
+36870	Úrsulo Galván
+36906	Juan de Ayolas
+36922	Tepalcingo de Hidalgo
+36941	Berwick-upon-Tweed
+36947	la Seu d'Urgell
+36965	Angel R. Cabadas
+36994	Tukzar
+36999	Los Álamos
+37023	Bet Jan
+37099	Castelbisbal
+37140	San Blas Atempa
+37147	Tepelena
+37189	Alcudia de Carlet
+37268	Bóljov
+37305	Pórjov
+37409	Westwood Lakes
+37419	Rocabruna
+37443	Porto Vecchio
+37522	Florencio Villarreal
+37541	Oliveira de Azeméis
+37555	Santa Rosalia
+37613	Santa Coloma de Farnés
+37732	Neuenburg del Rin
+37751	Jiyanpur
+37761	Gzira
+37780	Medina-Sidonia
+37830	Al Dabbah
+37846	Skofja Loka
+37857	Cefalú
+37935	Bórovsk
+38017	Zejtun
+38021	San Pedro de Ycuamandyyu
+38056	Santa Margarita
+38085	Ciudad Díaz Ordaz
+38123	Rédkino
+38248	Ciudad Melchor de Mencos
+38312	Aghios Nicolaos
+38333	Beni Abbes
+38379	Mellieha
+38460	Brentwood
+38543	Yol Cantonment
+38643	Xoxtla
+38650	Azcoitia
+38692	Bordshomi
+38712	Villa Cuauhtémoc Otzolotepec
+38723	Atlazalpan
+38767	Elgóibar
+38799	Barkhera
+38855	Súzdal
+38878	Alberique
+38917	Villa Tupac Amaru
+39052	Samux
+39077	San Andres Jaltenco
+39112	Ivángorod
+39165	Picaña
+39181	Base de la Fuerza Aérea McChord
+39261	Benaguacil
+39262	Jalpan
+39272	Kiryat Ekron
+39381	Zurrieq
+39415	Al Ghayzah
+39522	Oñate
+39568	Patos
+39662	San Miguel de Salcedo
+39694	Riviere du Rempart
+39846	Simijovel
+39903	Sipovo
+39922	Middlesborough
+39925	Chocaman
+39927	Galeana
+39934	Beiuș
+39974	Miconos
+39978	Ayotzingo
+39987	El Grove
+40125	Villa Tecolutilla
+40149	Jilok
+40190	Chamonix
+40205	Vérjniaya Turá
+40232	Yukhary-Dashkesan
+40243	Al Mahwit
+40313	Ustiuzhna
+40501	Alaminos de Pangasinán
+40520	Farkhar
+40628	Cayo Largo
+40634	Arjara
+40635	Alcora
+40640	Premiá de Dalt
+40649	Angel Albino Corzo
+40665	Zindah Jan
+40735	Ciudad del Maiz
+40738	Buena Vista Tomatlán
+40760	Tramore
+40763	Farsalia
+40770	Castillo de Aro
+40777	We
+40813	Shaqib al-Salam
+40836	Zhidáchiv
+40858	Villava
+40934	Gaspra
+40938	Cuatro Cienegas de Carranza
+40975	Yeruham
+41005	Nahuatzén
+41013	Cuajinicuilapa de Santa Maria
+41065	Verjívtseve
+41073	Boléjiv
+41228	El Arenal
+41405	Municipio de Colts Neck
+41483	Muang Phon-Hong
+41519	Qobustan
+41526	São Felipe
+41653	Pueblo Nuevo Solistahuacán
+41705	Anar Darah
+41731	Skovorodinó
+41753	Qana
+41754	Ajaltoun
+41756	Hierápolis
+41761	Polígiros
+41793	Kliuchí
+41832	Cantón Nuevo León
+41971	Viliúisk
+41986	Puerto Champerico
+42055	Cabo Cañaveral
+42135	Púchezh
+42138	Tlacoyalco
+42176	Kuldiga
+42266	Zumárraga
+42385	Portet sobre Garona
+42401	Boriguma
+42420	Ariano Irpino
+42509	Hamrun
+42515	Villa Cuauhtemoc
+42527	Niu York
+42563	Babagasag
+42639	San Mateo Mexicaltzingo
+42650	Chaplinka
+42720	Villa Parrilla
+42727	Imam Sahib
+42733	Barrio Alto de Lisboa
+42792	Darzab
+42832	Shiroke
+42875	LaSalle
+42883	Lovek
+42894	Jebrail
+42897	Ceyranbatan
+43009	Santa Catarina
+43028	Zimogiria
+43042	Huixquilucan
+43044	Preili
+43068	Ondárroa
+43210	Fuente Álamo
+43254	Quezón
+43315	Sopiste
+43325	Grigoriopol
+43404	Preslav
+43420	La Cuesta
+43448	Cantilán
+43472	Ciudad de Mutis
+43522	Orcómeno
+43542	Fernán Núñez
+43553	Siroki Brijeg
+43625	Alamos
+43645	Aiea
+43675	Ocnița
+43703	Volodýmyrets
+43760	Bezliúdivka
+43829	Hatzor HaGlilit
+44000	Tiburón
+44038	Karaulbazar
+44061	Alaqahdari Dishu
+44250	Stáritsa
+44253	Tecoh
+44290	Rozaje
+44340	Laviana
+44352	La Peñita de Jaltomba
+44353	Sophia Antípolis
+44381	Coatetelco Centro
+44460	Pueblo la Resurrección
+44538	Marco de Canaveses
+44550	Santa Silvina
+44575	Tabernes Blanques
+44648	Mburucuya
+44701	Puttaparti
+44821	San Sebastián de La Gomera
+44853	Jódoriv
+44883	Campoverde
+44936	Concepción
+44956	Tashkurgán
+45133	San Miguel Xaltepec
+45136	Tarécuato
+45149	Agordat
+45215	Swicht
+45233	Orpesa
+45249	Tamulte de las Sabanas
+45253	Dapa de Siargao
+45263	Villa la Venta
+45298	Ahuimanu
+45320	Belinski
+45425	Magás
+45494	Zumaya
+45505	Cape St. Claire
+45508	Verjni Baskunchak
+45524	Fernando de la Toba
+45534	Messkirch
+45569	Corón
+45578	Siggiewi
+45613	Sitía
+45627	Cárdenas
+45637	Municipio de Kennedy
+45670	Haiku
+45729	Alayor
+45786	Vrapciste
+45859	Santa Bárbara
+45970	Napoleón
+45982	Morelos
+46007	Ardátov
+46115	Bandol AOC
+46210	Demídov
+46440	Salliquelo
+46454	Sentilj v Slov. Goricah
+46502	Canóvanas
+46718	Ash Shihaniyah
+46819	Río Vista
+46868	St. Marys
+46951	Daburiyya
+46977	Petrovec
+47056	Makaha
+47258	Mlýniv
+47309	Milici
+47418	El Sauzal
+47442	Mitla
+47515	Binalonán
+47573	Parroquia de San Pablo
+47609	Kvasýliv
+47630	Kocevje
+47664	Reasi
+47682	San Vicente de Castellet
+47694	San Martín de Hidalgo
+47741	Ramstein
+47759	Londres
+47814	Echagüe
+47962	Unteruhldigen
+48027	Ciudad de Udong
+48099	Tafuna
+48111	Camargo
+48114	Muro de Alcoy
+48123	Permet
+48223	Vrádivka
+48313	Deanew
+48481	Erseke
+48499	Kushugum
+48537	Jesolo
+48588	Quezón
+48704	Huancane
+48737	Espinal
+48896	Clavería de Jamán
+48953	Santiago Tingambato
+49005	Cocorit
+49012	Vicente Guerrero
+49043	Alseseca
+49109	Malínivka
+49160	Villa Terrazas
+49212	Stefan Voda
+49225	Amealco
+49279	Valmaseda
+49417	Joni
+49429	Ollería
+49524	Yardimli
+49549	Union de San Antonio
+49572	Xadani
+49621	Acatlán
+49625	Oleksándrivka
+49718	Urruña
+49761	St. Johnsbury
+49767	Melaque
+49835	Míkulov
+49866	Gonzáles
+49910	Bokale
+50031	La Granja
+50038	Sharur
+50122	Miranda del Duero
+50130	Colonia Doctor Juan León Mallorquín
+50212	Cuauhtenco
+50214	Almusafes
+50256	Peñíscola
+50288	Tapanatepec
+50291	Villacarlos
+50336	Lénine
+50411	Huatulco
+50416	Sidkabad
+50419	Alsasua
+50447	El Alamein
+50459	El Entrego
+50510	Guisona
+50527	Municipio de Edgewater Park
+50535	Salto del Guaira
+50552	Miskheta
+50665	Baywood
+50716	Sadajlo
+50721	Lengnau bei Biel
+50722	Estación Chontalpa
+50828	Pueblo George
+50871	Ingenio San Carlos
+50880	Markaz-e Sayyidabad
+50917	Hopelchen
+50936	Divión
+50958	Estación Juárez
+50984	Véidelevka
+50985	Massandra
+51000	Santiago Xuchilquitongo
+51084	Santa Rosa Misiones
+51096	Lequeitio
+51206	Tonnay Charenta
+51281	La Massana
+51287	Concepcion del Oro
+51340	Dodoni
+51348	El Río
+51354	Ust-Barguzín
+51358	Dolzhánskaya
+51453	La Fayette
+51463	Maratón
+51494	Vicente y Camalote
+51554	Belén
+51567	Kantunilkin
+51610	Santa Catarina Cuapiaxtla
+51621	Pujiltic
+51814	Chichilapa
+51826	Márkivka
+51835	Colonia Repatriación
+52011	Potam
+52102	San Martín
+52120	Mezhová
+52130	Kandingilán
+52166	Sajnóvshchina
+52180	Elna
+52231	Playa de Baracoa
+52282	San Juan
+52329	Ravne na Koroskem
+52416	Shengjin
+52435	San Gregorio Zacapechpan
+52448	Wiwilí de Nueva Segovia
+52536	Concepcion de la Sierra
+52583	San Agustín de las Juntas
+52669	San Simón
+52698	Komishani
+52711	San Luis
+52721	Qubadli
+52745	Soligálich
+52841	Egina
+52852	Knezevo
+52855	Jijona
+52951	Brezice
+52952	Ajdovscina
+53016	San Yrieix sobre Charenta
+53018	Coacotzintla
+53030	El Barrio
+53111	Jemis del Sahel
+53121	Ziburu
+53205	Kraslava
+53210	Khandiga
+53234	Livani
+53330	Rreshen
+53352	Ciudad de Capri
+53424	Villa José Azueta
+53507	Adazi
+53510	Acuítzio del Canje
+53511	Estacion Bamoa
+53519	Villamarchante
+53539	Río Viejo
+53612	Litochoro
+53729	Calarasi
+53845	Jiménez de Misamis
+53875	Velika Oleksandrivka
+53951	Telenesti
+53961	Montblanch
+53966	Vélez-Rubio
+53981	Santa María
+54029	Alcala de Chivert
+54059	Dondukóvskaya
+54103	Oguz
+54116	Kfar Chabad
+54253	Grossschönau
+54267	El Saúz
+54387	Chervonoarmiis'ke
+54512	San Jeránimo Amanalco
+54519	Limbazi
+54547	Becal
+54589	Kivraq
+54639	Puka
+54681	Abadía de Corbie
+54723	Huayapan
+54782	Laktasi
+55055	Teslic
+55064	San Bartolo
+55084	Birzeit
+55160	Dobrótvir
+55173	Carapán
+55393	General Teran
+55411	Calheta
+55446	Fongafale (atolón de Funafuti)
+55455	Arechavaleta
+55477	Sekovici
+55577	Belleville sobre Saona
+55583	Tepecoa
+55627	Ojitlán
+55678	Moncofar
+55691	Krásnyye Barikady
+55732	Arbuzinka
+55823	Hazparne
+55837	Villa Chavínda
+55851	Ejido Francisco Javier Mina
+55969	Juquila
+56055	Zell en el Valle del Wiese
+56085	Jaltocan
+56122	Acapeteahua
+56147	Aluksne
+56159	Ratón
+56225	Polinyá
+56232	Jalapa de Díaz
+56273	Delvina
+56311	Soldanesti
+56340	San Salvador
+56530	Sarátovskaya
+56558	Menges
+56560	Temizhbékskaya
+56580	Ewa Villages
+56691	Visegrad
+56700	Amarinto
+56896	San Miguel Zapotitlan
+56911	Starobésheve
+56914	Pantelaria
+56947	Sezana
+56958	Foyos
+56975	Guisa
+57114	San Vicente de Mont-Alt
+57156	Tazakend
+57170	Hongsa
+57487	Torrellas de Llobregat
+57502	Spas-Klépiki
+57710	Bechi
+57718	Hiriburu
+57726	Benigánim
+57759	Shénkursk
+57769	Tanglewilde
+57912	Acutzilapan
+58200	St. Helena
+58219	Joyalí
+58270	Axdir
+58286	Murten
+58382	Veselinove
+58386	Ciudad de Cuetzalan
+58455	Angahuán
+58527	Iskušuban
+58892	Chornújine
+59027	Górliz
+59034	Villa San Agustin
+59057	Ruidoms
+59107	Villa y Puerto de Tazacorte
+59121	West Compton
+59156	Uztaritze
+59161	Madán
+59195	Goa Vieja
+59213	Bella Vista Norte
+59238	Mora de Ebro
+59372	Kegíchivka
+59571	Riaño
+59651	Nanawua
+59748	Jan Phyl Village
+59759	Reino de Voss
+59761	Acolman de Nezahualcóyotl
+59767	Ojotsk
+59777	Guadasuar
+59825	San Juan Colbrado
+59841	Usúrbil
+59867	Avanjard
+59958	Begas
+60019	Turán
+60066	Khandud
+60082	blessington
+60184	Huanimaro
+60245	Crnomelj
+60268	Macachin
+60507	Koreiz
+60549	Kekava
+60567	Turá
+60692	La Granja de San Ildefonso
+60755	Debdú
+60804	Ixhuatán
+60828	Mir Bachah Kot
+60962	Viella Mitg Arán
+61160	San Antonio Castillo Velasco
+61186	Rosales
+61190	Ésjar
+61224	Tecalco
+61257	Sumílao
+61299	Boueni
+61350	Savintsi
+61433	Puerto Marsh
+61441	Kádnikov
+61631	Purga
+61646	Dosríus
+61724	Guatrache
+61749	Madinat ash Shamal
+61845	Schaerding
+61846	Deva
+61897	Kirchberg
+61941	Plajtiyivka
+61948	Villa Aldama
+61959	Velika Novosilka
+62006	Chasse sobre Rodano
+62062	Pozos de Gamboa
+62072	Villa Carlos Fonseca
+62108	Villa de Tezoatepec
+62290	China
+62384	Mecatlan
+62393	Pachacute
+62394	Estación Delta
+62404	Troitske
+62409	Quintín Arau
+62547	Riazánskaya
+62569	Mojácar
+62636	Stansbury Park
+62658	Zajarivka
+62679	San José de Agua Azul
+62704	Caltzontzín
+62721	Alcarrás
+62862	Pechenigi
+62876	Rogaska Slatina
+62921	Horodnie
+63002	Ciudad Ocampo
+63053	Santa Cristina de Aro
+63156	San Pol de Mar
+63203	Benjamin Hill
+63232	Kotor Varos
+63236	Çäçe
+63239	Entrelagos
+63292	San Bernardino Chalchihuapan
+63305	Stará Výzhivka
+63343	Píndushi
+63468	Porreras
+63503	Kaláshnikovo
+63522	Sangüesa
+63523	San Francisco
+63549	Tamazulapan del Progreso
+63598	Lantapán
+63599	Bidarte
+63667	Itzincab Palomeque
+63728	Finisterre
+63901	Makalle
+63958	Zalec
+63960	Sentjur
+63968	Nueva Ámsterdam
+63974	San José de García
+64005	Pieta
+64019	San Agustín del Palmar
+64030	Ghaxaq
+64036	Kani-Keli
+64053	San Felipe
+64073	Krume
+64091	Concepcion
+64104	San Cristóbal Tepeojuma
+64144	Opichen
+64171	Sanctorum
+64217	Idri
+64257	El Santuario
+64270	Comerio
+64275	Mixtequilla
+64276	San Pedro
+64330	Sahbuz
+64369	Kone
+64429	Chicontepec de Tejeda
+64432	Carbo
+64439	Chochola
+64440	Tepezala
+64448	Ruse
+64462	Dujovshina
+64539	Jitotol de Zaragoza
+64615	San Gregório Atzompa
+64628	Tarrafal de San Nicolás
+64661	Mártir de Cuilapan
+64683	Moctezuma
+64687	Loncopue
+64741	Waverly City
+64769	El Oro
+64821	San Dionisio
+64873	Coxquíhui
+64914	Municipio Pore
+64930	Staro Nagorichane
+64966	Bardai
+65061	Jolm
+65142	Comitancillo
+65163	Paracuaro
+65182	Corovode
+65192	Cajnice
+65216	Heroica Ciudad de Ures
+65270	Miklavz na Dravskem Polju
+65303	Mixtequilla
+65326	Dragomán
+65337	Imgarr
+65427	Roca Alta
+65429	Catrilo
+65488	San Mauricio
+65489	Novyy Karanlug
+65496	Sempeter pri Gorici
+65513	Xaghra
+65528	Trzic
+65557	Huejucar
+65572	Mixtequilla
+65615	Orasje
+65636	Samac
+65651	Ziri
+65724	Tolmín
+65753	Animas Trujano
+65788	Konce
+65815	Srednekolimsk
+65817	Lasko
+65819	Seimchán
+65827	Santa María
+65910	Caxhuacan
+65927	Piedra del Aguila
+65947	Villa Atltzayanca de Hidalgo
+66012	Hukumati Dahanah-ye Ghori
+66052	Lenart v slovenskih Goricah
+66075	Cádiz
+66100	Mezica
+66143	San Francisco
+66144	Picun Leufu
+66154	Groninga
+66253	San Miguel Tilquiapam
+66257	Sencur
+66273	Chenalho
+66390	Zelezniki
+66466	Taoudeni
+66482	Nueva Madrid
+66527	Jotolchen
+66592	Bergi
+66617	Zrece
+66619	Tancanhuitz de Santos
+66623	Ghajnsielem
+66653	Soufriere
+66661	San Juan del Rio
+66668	Guanacevi
+66700	Polotitlán
+66704	Sostanj
+66710	Caska
+66716	San Agustin
+66733	Edimburgo de los Siete Mares
+66830	Belcista
+66959	Guessing
+66998	Race
+67135	Metapa de Domínguez
+67144	El Coxcatlán
+67237	Spodnje Hoce
+67256	Monte Cristo
+67284	Temascaltepec
+67287	San Juan
+67356	Birgu
+67404	Saint Paul's
+67432	Pehcevo
+67446	Vevcani
+67461	Osora
+67473	Finstroem
+67474	San Baltazar Chichicapam
+67479	Crna na Koroskem
+67498	San Martín
+67557	San Andrés
+67568	Municipio de Novaci
+67587	Pachalun
+67633	Anáhuac
+67663	Lacin
+67725	Trinidad García de la Cadena
+67740	Store
+67792	Hayredín
+67795	Las Ánimas
+67804	Pilar de Conchos
+67820	Puerto Argentino
+67830	Skofljica
+67836	Ivancna Gorica
+67850	Sharán
+67874	Cres (ciudad)
+67887	Ormoz
+67899	Radece
+67998	Bachiniva
+68015	San Marcos
+68031	Silacayoapan
+68074	San Francisco del Chanar
+68099	Topía
+68111	Mococha
+68127	El Valle
+68136	Municipio de San Luis de Palenque
+68144	Kopoma
+68169	Ta' Xbiex
+68203	Semic
+68211	Straza
+68251	Jambalo
+68271	Ocuílan de Arteaga
+68293	Raroña
+68309	Zabljak
+68314	Chinipas de Almada
+68395	Abala
+68418	San Raymundo Jalpam
+68427	San Juan Chiquihuitlán
+68491	San Pedro Sochiapan
+68498	Temosachi
+68504	Papaluta
+68510	Xghajra
+68541	Tampacan
+68619	Zebbug
+68648	Smarje pri Jelsah
+68652	Pueblo Clarence
+68671	San Martín Otzoloapan
+68729	Matachi
+68794	Aloapam
+68895	Kercem
+68915	Varaklani
+68951	Xizi
+68996	Ungoofaaru
+69034	Quitupán
+69060	Xochiatipan de Castillo
+69097	Turnisce
+69113	Pozos Españoles
+69189	San Juan de los Cues
+69193	Jayacatlán
+69233	Smartno pri Litiji
+69250	Sentjernej
+69290	Soufriere
+69303	San Bartolomé Loxícha
+69306	Signagi
+69316	El Huecu
+69333	Santa Cruz
+69397	San Agustín Tenango
+69400	Divaca
+69417	San Sebastián Nicanandula
+69499	Gharb
+69508	Hayma
+69529	Santiago Yogana
+69585	La Sabana
+69596	Kidricevo
+69636	Santiago Tetepac
+69725	Alpatlahua
+69729	Crensovci
+69739	Pueblo Arthur
+69777	Donji Zabar
+69781	Santo Antonio
+69788	Poljcane
+69805	Miquelón
+69853	Santa María Texcatitlan
+69911	San Juán Lachigalla
+69928	San Juan Evangelista Zacapala
+69936	Nopala de Villagran
+69956	San Pedro de La Cueva
+69961	Zuzemberk
+69970	Agaña
+69984	Xagacía
+70010	Panuco
+70060	Nejapam
+70073	Parun
+70095	Cacalotepec
+70098	Mirna Pec
+70109	Sredisce ob Dravi
+70114	Colonia Manuel Gonzalez
+70117	Nacori Chico
+70124	Mazatlán
+70133	Raymundo Sánchez
+70138	Santa Fé
+70144	Coxcatlán
+70153	Eckeroe
+70155	Presidio de Río Grande
+70159	Moravce
+70161	San Andrés Tlanehuayocan
+70170	Chiesanuova
+70172	Pueblo Alice
+70184	Pueblo Blowing Point
+70204	Susticacan
+70218	Santa Inés Tarzeche
+70237	Montegiardino
+70249	Verzej
+70309	Ta'u
+70317	San Francisco
+70398	Tepetitlan
+70404	Sodrazica
+70406	Pueblo Cockburn
+70409	Quiegolani
+70413	Vaticano
+70439	Divisadero
+70442	San Juan Yaee
+70458	Starse
+70466	Maguarichic
+70490	Gorisnica
+70534	San Lorenzo
+70543	Nuevo Santo Tomás
+70604	Santa María Guelaxé
+70623	Velike Lasce
+70639	Ilmatlán
+70659	Lototla
+70662	Pont Casse
+70685	Nieves Ixpantepec
+70715	Pueblo East End
+70757	Conchos
+70761	Smartno ob Paki
+70764	San Juan de Nicaragua
+70765	Hato Chami
+70792	Foegloe
+70797	Villa Pesquería
+70810	Groenlandia
+70838	Majsperk
+70874	Aldea Savave
+70890	Podcetrtek
+70919	San Luis
+70952	Apace
+70974	General Escobedo
+70996	Pueblo de Atafu
+70999	Yucuita
+71000	Recica ob Savinji
+71015	Honduras
+71024	San Juan Suyultepec
+71044	Krizevci pri Ljutomeru
+71075	San Miguel de Horcacitas
+71125	Pueblo Matthew
+71165	Salovci
+71167	Lukovica pri Domzalah
+71175	Punto Negro
+71177	Luce
+71179	Tisina
+71181	Vardoe
+71190	Aldea Tanrake
+71218	Zetale
+71232	Braslovce
+71240	Jursinci
+71244	San Lucas Zoquiapan
+71263	Hrib-Loski Potok
+71281	Ónavas
+71290	Koekar
+71318	San Vicente Nuñu
+71332	Sentrupert na Dolenjskem
+71333	San Francisco
+71337	Smarjeta
+71368	Aldea Ngchesar
+71392	Sveti Tomaz
+71399	Pueblo Sandy Ground
+71404	Pueblo de Melekeok
+71422	Rosario
+71426	Aldea Toga
+71432	Rogasovci
+71435	Razkrizje
+71440	Aldea Asau
+71444	Skocjan
+71453	Cerro del Coronel
+71467	Bahía de Abraham
+71477	Hodos
+71486	Aldea Kulia
+71497	Solcava
+71502	San Pedro Cántaros
+71514	Santa María Natiyitas
+71518	Mdina
+71526	Estado de Angaur
+71574	Aldea Imeong
+71579	Antiguo asentamiento de Fale
+71580	Isla oeste
+71588	San Martín Huamelulpan Tlaxiaco
+71611	Puerto Nelson
+71627	Zavrc
+71632	Pueblo Duncan
+71660	Pueblo de Tobi
+71667	Pueblo de Sonsorol
+71686	Pelagicevo
+72004	Umm Salal Ali
+72100	Al Jabín
+72291	Oneşti
+72372	Hattusas
+72417	Zor Kot
+72418	Wuleswali Bihsud
+72419	Lash
+72421	Miray
+72422	Aq Kupruk
+72424	Zaybak
+72425	Ziarat-e Shah Maqsud
+72426	Zamto Kelay
+72427	Yahya Khel
+72428	Washer
+72429	Tormay
+72430	Tulak
+72431	Titán
+72433	Bazar-e Tashkan
+72434	Markaz-e Hukumat-e Sultan-e Bakwah
+72435	Spin Boldak
+72436	Sperah
+72437	Sozmah Qal'ah
+72438	Siyahgird
+72439	Shewah
+72440	Shaykh Amir Kelay
+72441	Qashqal
+72442	Shwak
+72443	Shahr-e Safa
+72444	Shahran
+72445	'Alaqahdari Shah Joy
+72446	Wuleswali Sayyid Karam
+72447	Sayad
+72448	Sayagaz
+72449	Sar-e Tayghan
+72450	Sarobi
+72451	Sar Kani
+72452	Sarfiraz Kala
+72453	Sar Chakan
+72454	Sang-e Mashah
+72456	Sangar Saray
+72457	Ru-ye Sang
+72458	Rabat-e Sangi-ye Pa'in
+72459	Ramak
+72460	Qurghan
+72461	Quchanghi
+72462	Qaisar
+72463	Qarghah'i
+72464	Qarah Bagh
+72465	Qal'ah-ye Kuf
+72466	Qal'ah-ye Kuhnah
+72467	Qal'ah-ye Shahi
+72468	Qadis
+72470	Pashmul
+72471	Pasaband
+72472	Omnah
+72473	Obeh
+72475	Nusay
+72476	Nurgal
+72477	Now Zad
+72479	Nayak
+72480	Now Dahanak
+72481	Okak
+72482	Naray
+72484	Nikeh
+72485	Hukumat-e Nad 'Ali
+72486	Musa Qal'ah
+72488	Muqer
+72489	Muhammad Aghah Wuluswali
+72490	Mizan 'Alaqahdari
+72491	Miran
+72492	Maidan Khulah
+72494	Maymay
+72495	Muta Khan
+72497	Mardian
+72498	Mandol
+72499	Mama Khel
+72500	Lash-e Juwayn
+72501	La'l
+72502	Kotowal
+72505	Khoshi
+72506	Khoshamand
+72507	Khwajah Ghar
+72508	Khwajah Du Koh
+72509	Deh Khwahan
+72510	Khulbisat
+72511	Khugyani
+72512	Khudaydad Khel
+72513	Khinjan
+72515	Khanaqah
+72516	Chahar Bagh
+72517	Khanaqah
+72518	Khamyab
+72519	Khakiran
+72520	Kazhah
+72521	Kishk-e Nakhud
+72522	Kanday
+72523	Kalan Deh
+72524	Kalakan
+72525	Kalafgan
+72526	Kajran
+72527	Ka'i
+72529	Jani Khel
+72530	Jalrez
+72531	Hukumat-e Shinkai
+72532	Haji Khel
+72533	Hafiz Moghul
+72534	Hafizan
+72535	Guzarah
+72536	Goshtah
+72537	Gomal Kelay
+72538	'Alaqahdari Gelan
+72539	Ghoriyan
+72540	Ghurayd Gharame
+72541	Faizabad
+72542	Fayzabad
+72543	Qal'ah-ye Farsi
+72544	Injil
+72545	Doshi
+72546	Dowlatyar
+72547	Dowlat Shah
+72548	Dowlatabad
+72549	Dowlatabad
+72550	Du Qal'ah
+72551	Duab
+72552	De Narkhel Kelay
+72553	Dehi
+72554	Deh-e Salah
+72556	Dehdadi
+72557	Dwah Manday
+72558	Dasht-e Qal'ah
+72559	Dasht-e Qal'ah
+72561	Darayim
+72562	Dangam
+72563	Dandar
+72564	Tsowkey
+72565	Chisht-e Sharif
+72566	Chinar
+72567	Chimtal
+72569	Dowr-e Rabat
+72570	Tsaperai
+72571	Tsamkani
+72573	Chakaran
+72574	Chahar Qal'ah
+72575	Chah Ab
+72576	Bulolah
+72577	Bal Chiragh
+72578	Bazar-e Talah
+72579	Burkah
+72580	Barg-e Matal
+72581	Banu
+72582	Bagrami
+72583	'Alaqahdari Atghar
+72584	Aqchah
+72585	'Unabah
+72586	Amanzi
+72587	'Alaqahdari-ye Almar
+72588	'Ali Sher 'Alaqahdari
+72589	Wuluswali 'Alingar
+72590	'Ali Khel
+72591	Alaqahdari Yosuf Khel
+72592	Alah Say
+72593	Pachir wa Agam
+72594	Afaqi
+72596	Ab-e Kamari
+72793	Khadir
+72794	Ghulam Ali
+72795	Qarah Bagh Bazar
+72796	Zargaran
+72797	Surkh Bilandi
+72798	Pul-e Sangi
+72800	Bagh-e Maidan
+72801	Ibrahim Khan
+72802	Qaranghu Toghai
+72803	Sherwani-ye Bala
+72804	Kiraman
+72805	Alaqahdari Sarobi
+72806	Ziruk Alaqahdari
+72808	Khayr Kot
+72810	Chowney
+72811	Wutahpur
+72812	Karbori
+72813	Sultanpur-e Ulya
+72814	Baba Sahib
+72815	Chandal Bai
+72817	Du Lainah
+72818	Qaram Qol
+72819	Pul-e Hisar
+72820	Taqchah Khanah
+72822	Ziraki
+72823	Aliabad
+72825	Qal'ah-ye Na'im
+72826	Manogay
+72828	Ster Giyan
+74419	Puerto Talbot
+74518	Ostra Luka
+74521	Kopaci
+74523	Drinic
+74525	Celinac
+74527	Berkovici
+74702	Gómez Farías
+74704	San Antonio de Guerra
+74706	Tepeyahualco Cuauhtémoc
+74713	Teotihuacán de Arista
+74715	Mixtepec
+74716	San Antonio Nanahuatipam
+74733	Frank País
+74742	Bahía Masons
+74744	Puerto del Gobernador
+74745	Pueblo West End
+74746	El Barrio
+74748	Terreno Pedregoso
+74749	Pueblo South Hill
+74750	Lado Norte
+74751	Pueblo North Hill
+74752	Puerto de Isla
+74754	San Petersburgo
+74768	Villa Nueva
+74779	Mulukuku
+74840	Ortíz
+74902	Hacienda Tendales
+74933	Chontahuasi
+74946	Limón
+74962	Buena Fe
+74994	San José de Isnos
+75004	Medio Baudó
+75010	Paimadó
+75056	Cerro Iglesias
+75103	Sanogasta
+75105	San Blas de los Sauces
+75112	Patquia
+75117	Melincue
+75118	Malanzan
+75154	Adolfo Gonzales Chaves
+75160	Galeana
+75161	Octaviano López
+75163	Santa María de Otaez
+75167	Satupa`itea
+75239	Mubarak al Kabir
+75354	Samana
+75566	Ciudad de Cockburn
+75591	Salam Khel
+75762	Rayy
+75784	San José La Máquina
+75949	Rincón de los Sauces

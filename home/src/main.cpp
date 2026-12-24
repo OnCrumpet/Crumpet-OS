@@ -7,18 +7,21 @@
 #include "bluetooth.h"
 #include "clicks.h"
 #include "device.h"
+#include "door.h"
 #include "family.h"
 #include "keys.h"
 #include "network.h"
 #include "notices.h"
 #include "ownfiles.h"
 #include "pads.h"
+#include "pin.h"
 #include "pictures.h"
 #include "playing.h"
 #include "sound.h"
 #include "tv.h"
 #include "windows.h"
 #include "../setup/src/setup.h"
+#include "../weather/src/clock.h"
 #include <QCommandLineParser>
 #include <QDBusConnection>
 #include <QFile>
@@ -97,6 +100,9 @@ int main(int argc, char **argv)
     QObject::connect(&place, &Setup::changed, &aloud, speak);
     speak();
     Family family;
+    Door door([&family] { return family.who() == "grown"_L1; });
+    Clock bells(false);
+    Pin systemPin(Pin::System);
     // Held here and not in the interface, which people may have changed.
     const auto hold = [&] {
         const QVariantMap child = family.child().toMap();
@@ -130,6 +136,7 @@ int main(int argc, char **argv)
         Pictures::provideTo(engine, files);
         auto *context = engine->rootContext();
         context->setContextProperty(u"agent"_s, &agent);
+        context->setContextProperty(u"systemPin"_s, &systemPin);
         context->setContextProperty(u"place"_s, &place);
         QObject::connect(&place, &Setup::spoken, engine, &QQmlEngine::retranslate);
         context->setContextProperty(u"apps"_s, &apps);
@@ -141,12 +148,14 @@ int main(int argc, char **argv)
         context->setContextProperty(u"tv"_s, &tv);
         context->setContextProperty(u"device"_s, &device);
         context->setContextProperty(u"family"_s, &family);
+        context->setContextProperty(u"bells"_s, &bells);
         context->setContextProperty(u"notices"_s, &notices);
         context->setContextProperty(u"pads"_s, &pads);
         context->setContextProperty(u"playing"_s, &playing);
         context->setContextProperty(u"batteries"_s, &batteries);
         context->setContextProperty(u"clicks"_s, &clicks);
         context->setContextProperty(u"aloud"_s, &aloud);
+        context->setContextProperty(u"door"_s, &door);
         engine->load(QUrl::fromLocalFile(files + u"/Main.qml"_s));
         return engine;
     };
@@ -163,5 +172,6 @@ int main(int argc, char **argv)
     auto *home = qobject_cast<QWindow *>(engine->rootObjects().constFirst());
     windows.setHome(home);
     keys.watch(home);
+    door.open();
     return app.exec();
 }

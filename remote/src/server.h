@@ -20,6 +20,7 @@ class Server : public QObject
     Q_PROPERTY(QString link READ link NOTIFY changed)             ///< both, for the picture to scan
     Q_PROPERTY(QStringList here READ here NOTIFY changed)         ///< the phones that are connected
     Q_PROPERTY(bool blocked READ isBlocked NOTIFY changed)        ///< another program has the port
+    Q_PROPERTY(bool offline READ isOffline NOTIFY changed)        ///< it looked, and there is no network
     Q_PROPERTY(bool showing READ isShowing WRITE setShowing NOTIFY changed)
 public:
     Server(const QString &page, const QString &words, Phones *phones, Hands *hands, QObject *parent = nullptr);
@@ -30,6 +31,8 @@ public:
     void useOnly(const QHostAddress &address, quint16 port = usualPort);
     /// The program that shows a picture or a video, or nothing.
     void useViewer(const QString &program) { m_viewer = program; }
+    /// Whether there is a browser to open web addresses with.
+    void useBrowser(bool there) { m_opens = there; }
     QString address() const;
     QString shownCode() const { return decide::showCode(m_code); }
     QString link() const;
@@ -37,6 +40,8 @@ public:
     /// Connected, and did not ask for anything yet.
     int knocking() const { return m_waiting.size(); }
     bool isBlocked() const { return m_blocked; }
+    /// Before the page is in front nobody has looked yet, which is not the same.
+    bool isOffline() const { return m_showing && decide::best(m_nets).isNull(); }
     bool isShowing() const { return m_showing; }
     /// Someone is looking at the code, or is not any more: then it stops working.
     void setShowing(bool showing);
@@ -45,6 +50,7 @@ Q_SIGNALS:
     void paired(const QString &name);
     void brought(const QString &name, int files, const QString &place);
     void show(const QString &place);
+    void open(const QString &link);
     /// Another program has our port, and paired phones would open what that gives them.
     void taken();
 
@@ -71,6 +77,7 @@ private:
     QList<QTcpSocket *> m_waiting;
     QTimer m_look, m_renew;
     QString m_code, m_viewer;
+    bool m_opens = false;
     quint16 m_port = usualPort;
     bool m_showing = false, m_warned = false, m_blocked = false;
 };

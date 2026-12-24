@@ -202,7 +202,8 @@ work. It is `null` again once that version or a newer one was installed, or the 
 
 ## Asking for a PIN
 
-The first setup asks whether the device should want a PIN before it is changed or erased.
+The first setup asks whether the device should want a PIN before it is changed or erased. Later it is
+chosen, changed and switched off under "Updates and system" in the settings of Crumpet's home screens.
 `crumpet-os-protect choose ask` or `choose open` keeps the answer. Nothing is asked until then.
 
 | Asks for the PIN | Never asks |

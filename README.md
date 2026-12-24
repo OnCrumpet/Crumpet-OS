@@ -13,13 +13,14 @@ goes back to the one before if the new one does not start.
 
 | Edition | Starts into |
 |---|---|
-| `tv` | Plasma Bigscreen, or [Crumpet's own home screen](home/README.md), an early version to try. Both can be steered from [a phone](remote/README.md) |
+| `tv` | Plasma Bigscreen, or [Crumpet's own home screen](home/README.md), an early version to try. Both can be steered from [a phone](remote/README.md), and phones and computers can [cast](cast/README.md) to them |
 | `phone` | Plasma Mobile, or [Crumpet's own interface](phone/README.md), an early version to try (virtual machines only, also on ARM) |
 | `desk` | Plasma Desktop |
 
 Everything under `mkosi.conf`, `mkosi.extra` and `mkosi.postinst.chroot` is shared. An edition
 is a short list of packages and the session it starts, in `mkosi.profiles`. Which apps come with
-each is in [docs/APPS.md](docs/APPS.md). What only a PC or only an ARM device needs is in
+each is in [docs/APPS.md](docs/APPS.md). [Move in](movein/README.md) brings someone's things from their old
+device to any of them. What only a PC or only an ARM device needs is in
 `mkosi.conf.d`.
 
 ## Building

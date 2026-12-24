@@ -22,13 +22,10 @@
  "Larger": "大きめ",
  "Very large": "とても大きい",
  "Without one, whoever has this phone can open it with a swipe.": "PIN がないと、この電話を手にした人は誰でもスワイプで開けます。",
- "Your PIN, to turn it off": "オフにするには PIN を入力してください",
  "Change the PIN": "PIN を変更",
- "Your PIN as it is now": "現在の PIN",
  "Choose a PIN": "PIN を決めてください",
  "At least 4 digits. If you forget it, only erasing the phone helps.": "4 桁以上。忘れた場合は、電話を消去するしかありません。",
  "The same PIN again": "同じ PIN をもう一度",
- "Those were not the same.": "2 つの PIN が一致しませんでした。",
  "Go back to Plasma Mobile": "Plasma Mobile に戻す",
  "KDE's interface for phones. You can return from there.": "KDE の電話向け画面です。そこからこちらに戻れます。",
  "Go back to Plasma Mobile?": "Plasma Mobile に戻しますか？",
@@ -64,5 +61,8 @@
  "Power button": "電源ボタン",
  "Power button, held": "電源ボタンの長押し",
  "The switch to Plasma Mobile is not installed.": "Plasma Mobile に切り替えるツールがインストールされていません。",
- "That did not work.": "うまくいきませんでした。"
+ "That did not work.": "うまくいきませんでした。",
+ "At least 4 digits, and not those of the lock screen. If you forget it, the phone may have to be erased.": "4 桁以上で、ロック画面とは別の数字にしてください。忘れた場合は、電話の消去が必要になることがあります。",
+ "Also before everything is erased. This is not the PIN of the lock screen.": "すべてを消去する前にも求めます。ロック画面の PIN とは別のものです。",
+ "Without one, whoever has this phone open can change or erase the system, and so can a program.": "PIN がないと、ロックが解除されたこの電話を手にした人は誰でもシステムを変更したり消去したりでき、プログラムにもできます。"
 }

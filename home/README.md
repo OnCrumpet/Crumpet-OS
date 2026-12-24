@@ -52,6 +52,9 @@ system tools, which Settings > Home screen shows.
 
 Settings > Picture has a voice that reads the screen aloud: [how it works](../docs/READING-ALOUD.md).
 
+"Help" in the quick menu, and on the home screen, has [answers for who is stuck](help/README.md), and
+leads to the settings they speak of.
+
 A small script for KWin, `session/kwin-script`, makes the window of any app fill the screen and puts
 its questions in the middle. It is only used while Crumpet's own home screen is.
 
@@ -130,6 +133,9 @@ ordinary program beside it, so an app that crashes does not take it along.
 | `src/` | What knows the device: apps, windows, keys, controllers, sound, network, the TV, Bluetooth. `decide.cpp` has what can be decided without any of them, and the tests |
 | `ui/` | What is on the screen |
 | `photos/` | [Crumpet Photos](photos/README.md): photos and home videos, a program of its own |
+| `help/` | [Crumpet Help](help/README.md): answers when someone is stuck, a program of its own. The build stops when one is no longer true |
+| `weather/` | [Weather and clock](weather/README.md): the forecast, timers and alarms, and the program that rings |
+| `files/` | [Crumpet Files](files/README.md): files on the device and in shared folders at home, a program of its own |
 | `words/` | The texts in other languages |
 | `session/` | What the TV signs in to, and choosing between this and Bigscreen |
 | `family/` | The service of the system that keeps the children's profiles and counts their time |

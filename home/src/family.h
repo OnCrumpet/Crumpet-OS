@@ -38,8 +38,6 @@ public:
     /// Sends a request. `then` is called with an empty text, or with a sentence on why not, and
     /// what the service answered.
     Q_INVOKABLE void ask(const QVariantMap &request, const QJSValue &then = {});
-    /// Sets the system's PIN for the first time, which children need.
-    Q_INVOKABLE void choosePin(const QString &pin, const QJSValue &then);
     /// Asks what is so now.
     Q_INVOKABLE void look() { ask({{QStringLiteral("do"), QStringLiteral("status")}}); }
 Q_SIGNALS:

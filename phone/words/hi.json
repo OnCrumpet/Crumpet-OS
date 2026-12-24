@@ -22,13 +22,10 @@
  "Larger": "बड़ा",
  "Very large": "बहुत बड़ा",
  "Without one, whoever has this phone can open it with a swipe.": "इसके बिना, जिसके पास भी यह फ़ोन हो, वह इसे स्वाइप से खोल सकता है।",
- "Your PIN, to turn it off": "इसे बंद करने के लिए आपका PIN",
  "Change the PIN": "PIN बदलें",
- "Your PIN as it is now": "आपका अभी का PIN",
  "Choose a PIN": "एक PIN चुनें",
  "At least 4 digits. If you forget it, only erasing the phone helps.": "कम से कम 4 अंक। अगर आप इसे भूल जाएँ, तो फ़ोन को मिटाना ही एकमात्र उपाय है।",
  "The same PIN again": "वही PIN फिर से",
- "Those were not the same.": "दोनों PIN एक जैसे नहीं थे।",
  "Go back to Plasma Mobile": "Plasma Mobile पर लौटें",
  "KDE's interface for phones. You can return from there.": "फ़ोन के लिए KDE का इंटरफ़ेस। आप वहाँ से वापस आ सकते हैं।",
  "Go back to Plasma Mobile?": "Plasma Mobile पर लौटें?",
@@ -64,5 +61,8 @@
  "Power button": "पावर बटन",
  "Power button, held": "पावर बटन, दबाए रखने पर",
  "The switch to Plasma Mobile is not installed.": "Plasma Mobile पर जाने का टूल इंस्टॉल नहीं है।",
- "That did not work.": "यह काम नहीं किया।"
+ "That did not work.": "यह काम नहीं किया।",
+ "At least 4 digits, and not those of the lock screen. If you forget it, the phone may have to be erased.": "कम से कम 4 अंक, जो लॉक स्क्रीन वाले न हों। अगर आप इसे भूल गए, तो हो सकता है कि फ़ोन को मिटाना पड़े।",
+ "Also before everything is erased. This is not the PIN of the lock screen.": "सब कुछ मिटाने से पहले भी। यह लॉक स्क्रीन का PIN नहीं है।",
+ "Without one, whoever has this phone open can change or erase the system, and so can a program.": "इसके बिना, जिसके पास भी यह खुला फ़ोन हो, वह सिस्टम को बदल या मिटा सकता है, और कोई प्रोग्राम भी।"
 }

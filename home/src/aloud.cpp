@@ -46,6 +46,18 @@ void Aloud::setOn(bool on)
     Q_EMIT changed();
 }
 
+void Aloud::readAgain()
+{
+    m_settings.sync();
+    const bool on = m_settings.value("aloud", false).toBool();
+    if (on == m_on)
+        return;
+    m_on = on;
+    if (!on)
+        hush();
+    Q_EMIT changed();
+}
+
 void Aloud::setLanguage(const QString &language)
 {
     m_language = language;

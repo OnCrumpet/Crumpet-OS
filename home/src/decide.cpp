@@ -4,7 +4,10 @@
 namespace decide {
 
 static const QStringList own = {QStringLiteral("io.github.oncrumpet.market"), QStringLiteral("io.github.oncrumpet.browser"),
-                                 QStringLiteral("io.github.oncrumpet.photos"), QStringLiteral("io.github.oncrumpet.remote")};
+                                 QStringLiteral("io.github.oncrumpet.photos"), QStringLiteral("io.github.oncrumpet.remote"),
+                                 QStringLiteral("io.github.oncrumpet.help"), QStringLiteral("io.github.oncrumpet.weather"),
+                                 QStringLiteral("io.github.oncrumpet.files"), QStringLiteral("io.github.oncrumpet.cast"),
+                                 QStringLiteral("io.github.oncrumpet.movein")};
 
 Place placeOf(const App &app, const QStringList &home, const QStringList &removed)
 {
@@ -19,6 +22,40 @@ Place placeOf(const App &app, const QStringList &home, const QStringList &remove
     if (app.terminal || app.path.startsWith(QLatin1String("/usr/")))
         return Place::Tool;
     return removed.contains(app.id) ? Place::Other : Place::Home;
+}
+
+QStringList forChildren(QStringList apps)
+{
+    // Market adds and removes apps, the remote, casting and Move in let other devices in, Files deletes for
+    // everyone, and everything can be done in Konsole.
+    for (const char *app : {"io.github.oncrumpet.market", "io.github.oncrumpet.remote", "io.github.oncrumpet.cast", "io.github.oncrumpet.movein", "io.github.oncrumpet.files",
+                             "org.kde.konsole"})
+        apps.removeAll(QLatin1String(app));
+    return apps;
+}
+
+static const QLatin1String web("io.github.oncrumpet.browser.app-");
+
+bool isWebApp(const QString &id)
+{
+    return id.startsWith(web);
+}
+
+QStringList removalOf(const QString &id, const QString &path, const QString &flatpak, const QStringList &exec)
+{
+    if (isWebApp(id)) {
+        // The browser keeps the list of them, and takes its entry away itself.
+        const QString which = id.sliced(web.size());
+        const qsizetype at = exec.indexOf(QLatin1String("--app=") + which);
+        if (at < 1 || which.isEmpty())
+            return {};
+        return exec.first(at) + QStringList(QLatin1String("--remove-app=") + which);
+    }
+    const QString app = flatpak.isEmpty() ? id : flatpak;
+    if (!path.contains(QLatin1String("/flatpak/")) || app.startsWith(QLatin1Char('-')) || own.contains(id) || own.contains(app))
+        return {};
+    return {QStringLiteral("flatpak"), QStringLiteral("uninstall"), QStringLiteral("--noninteractive"), QStringLiteral("--assumeyes"),
+            path.startsWith(QLatin1String("/var/lib/flatpak/")) ? QStringLiteral("--system") : QStringLiteral("--user"), app};
 }
 
 QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed)
