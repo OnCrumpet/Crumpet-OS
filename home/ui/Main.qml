@@ -203,19 +203,21 @@ Window {
         value: windows.atHome && !starting.shown && !playing.plays && !keys.resting && !window.lit && !window.tvOff && sound.works && !sound.muted
     }
     // Which of its layers play. It gets thinner beside things to read, and when nobody is doing
-    // anything. Moving, pressing and the quick menu change nothing: it stays in the background.
+    // anything. While someone types, and after five minutes alone, only the ambience stays.
+    // Moving, pressing and the quick menu change nothing: it stays in the background.
     Binding {
         target: music
         property: "scene"
-        value: alone.passed || window.shut ? "alone" : window.stage === "child" ? "child" : settings.shown ? "settings" : "home"
+        value: keyboard.visible || pinPage.open ? "typing" : alone.minutes >= 5 ? "left" : alone.minutes >= 1 || window.shut ? "alone" : window.stage === "child" ? "child" : settings.shown ? "settings" : "home"
     }
     Timer {
         id: alone
-        property bool passed: false
+        property int minutes: 0
         interval: 60000
+        repeat: true
         running: windows.atHome
-        onTriggered: passed = true
-        function someone() { passed = false; if (windows.atHome) restart() }
+        onTriggered: ++minutes
+        function someone() { minutes = 0; if (windows.atHome) restart() }
     }
     Connections { target: keys; function onTouched() { alone.someone() } }
     // Soft bells, for whoever stays to watch the system being changed, and a chime when it is done.

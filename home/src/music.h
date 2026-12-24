@@ -29,7 +29,7 @@ class Music : public QObject
     /// Some app makes a sound, whether or not it says so over MPRIS. Two sounds at once are noise.
     Q_PROPERTY(bool others MEMBER m_others NOTIFY changed)
     Q_PROPERTY(bool plays READ plays NOTIFY changed)
-    /// Where someone is: "home", "settings", "child" or "alone".
+    /// Where someone is: "home", "settings", "child", "alone", "typing" or "left".
     Q_PROPERTY(QString scene MEMBER m_scene WRITE setScene NOTIFY changed)
     /// How far something is that someone watches being installed, 0 to 100, or -1.
     Q_PROPERTY(int percent MEMBER m_percent WRITE setPercent NOTIFY changed)
