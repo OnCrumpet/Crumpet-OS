@@ -98,6 +98,7 @@
   function connect() {
     clearTimeout(retry);
     heard();
+    sending.lost();
     if (socket) { socket.onclose = null; socket.close(); }
     isIn = false;
     let byCode = !!code; // until it is in: from then on it has a key of its own
@@ -197,7 +198,7 @@
   document.addEventListener('visibilitychange', () => {
     heard();
     if (document.hidden) letGo();
-    else if (isIn && socket.readyState === WebSocket.OPEN) ask(2500);
+    else if (isIn && socket.readyState === WebSocket.OPEN) ask(sending.now ? 8000 : 2500); // An answer waits behind a file.
     else if (own || code) connect();
   });
 

@@ -261,6 +261,8 @@ private Q_SLOTS:
         Handset phone(m_server->address(), iphone.id, iphone.key);
         QTRY_VERIFY(phone.isIn());
         const QByteArray whole = Seal::random(600 * 1000);
+        // At 20 kB/s a part has to arrive well within the 8 s after which the page gives up.
+        QVERIFY(Visit::partSize <= 64 * 1024);
         phone.say({{u"t"_s, u"file"_s}, {u"name"_s, u"../../from-test.bin"_s}, {u"size"_s, whole.size()}});
         QTRY_COMPARE(phone.heard.last()[u"t"].toString(), u"ready"_s);
         for (qsizetype at = 0; at < whole.size(); at += Visit::partSize)

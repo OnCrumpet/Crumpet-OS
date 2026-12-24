@@ -86,5 +86,7 @@ build/crumpet-remote --data . --only 127.0.0.1    # and open that address in a b
 - Tried with Chromium set to the size of a phone and with KWin in a container. **No real phone, iPhone
   or TV yet**, so how it feels, and what Safari does, is not known.
 - When the router gives the TV another address, the code has to be scanned again.
+- If the connection drops just after a file arrived and before the phone hears of it, the phone sends it
+  again, and there are two.
 - It cannot wake a TV that sleeps, and does not work on a guest network that keeps devices apart.
 - A phone does not see which app is open or what is playing.
