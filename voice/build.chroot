@@ -9,6 +9,10 @@ while read -r name _; do
   tar xzf "$SRCDIR/apps/sources/$name.tar.gz" -C "$work/$name" --strip-components=1
 done < <(grep -v '^#' "$here/sources")
 cd "$work"
+# What it reads comes from anywhere, such as the title of a film. As Arch builds its own packages.
+export CFLAGS="${CFLAGS:--O2} -D_FORTIFY_SOURCE=3 -fstack-protector-strong -fstack-clash-protection"
+[ "$(uname -m)" != x86_64 ] || CFLAGS+=" -fcf-protection"
+export CXXFLAGS="${CXXFLAGS:--O2} $CFLAGS" LDFLAGS="${LDFLAGS:-} -Wl,-z,relro,-z,now -pie"
 flags=(-G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON)
 # Arch's espeak-ng lacks something that Piper asks for. Its data, though, is the same.
 cmake -S espeak-ng -B espeak-ng/build "${flags[@]}" -DCMAKE_INSTALL_PREFIX="$work/in" -DENABLE_TESTS=OFF -DEXTRA_cmn=ON -DEXTRA_ru=ON \
@@ -23,7 +27,7 @@ piper=piper/libpiper to=$DESTDIR/usr/lib/crumpet-voice
 folders=(open_jtalk/src/{jpcommon,mecab/src,mecab2njd,njd,njd2jpcommon,njd_set_*,text2mecab}
   "$piper"/{include,src,src/main,src/main/utils} in/include /usr/include/onnxruntime /usr/include/onnxruntime/core/session)
 mkdir -p "$to"
-g++ -std=c++17 $CXXFLAGS -O2 -s -o "$to/piper" -DPIPER_VERSION='"1.9.0"' "${folders[@]/#/-I}" \
+g++ -std=c++17 $CXXFLAGS -fPIE -O2 -s -o "$to/piper" -DPIPER_VERSION='"1.9.0"' "${folders[@]/#/-I}" \
   "$piper"/src/*.cpp "$piper"/src/main/*.cpp "$piper"/src/main/utils/*.cpp \
   in/lib/libespeak-ng.a espeak-ng/build/src/ucd-tools/libucd.a open_jtalk/build/libopenjtalk.a $LDFLAGS -lonnxruntime
 install -Dm644 -t "$to" "$here/voices"

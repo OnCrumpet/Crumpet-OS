@@ -41,6 +41,8 @@ public:
     static QStringList pieces(const QString &text);
     /// Milliseconds after which a piece is given up. The first one has longer, as the voice is loaded then.
     int patience = 15000;
+    /// And between two tries to get a voice.
+    int waits = 60000;
 Q_SIGNALS:
     void changed();
     void arrived(const QString &language);
@@ -56,6 +58,8 @@ private:
     const QString m_folder, m_kept;
     QHash<QString, qint64> m_sizes, m_voices;
     QHash<QString, QStringList> m_sites;
+    /// The lines of the list for one language. The same ones lie beside a voice that was fetched.
+    QHash<QString, QByteArray> m_lists;
     QSettings m_settings;
     QString m_fetching, m_then, m_failed, m_running;
     QProcess m_get, m_speaker, m_player;

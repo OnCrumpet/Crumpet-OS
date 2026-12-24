@@ -19,11 +19,13 @@ Natural::Natural(const QString &folder, const QString &kept, QObject *parent)
     QFile list(folder + u"/voices"_s);
     if (QFile::exists(folder + u"/piper"_s) && list.open(QIODevice::ReadOnly))
         while (!list.atEnd()) {
-            const QList<QByteArray> parts = list.readLine().simplified().split(' ');
+            const QByteArray line = list.readLine().simplified();
+            const QList<QByteArray> parts = line.split(' ');
             if (parts.size() < 5 || parts[0].startsWith('#'))
                 continue;
             const QString language = QString::fromUtf8(parts[0]), site = QUrl(QString::fromUtf8(parts[4])).host();
             m_sizes[language] += parts[2].toLongLong();
+            m_lists[language] += line + '\n';
             if (parts[1] == "voice.onnx")
                 m_voices[language] = parts[2].toLongLong();
             if (!m_sites[language].contains(site))
@@ -31,8 +33,15 @@ Natural::Natural(const QString &folder, const QString &kept, QObject *parent)
         }
 
     m_again.setSingleShot(true);
-    m_again.setInterval(60000);
-    connect(&m_again, &QTimer::timeout, this, [this] { goOn(m_fetching); });
+    connect(&m_again, &QTimer::timeout, this, [this] {
+        const QString language = m_fetching;
+        goOn(language);
+        // Someone else got it meanwhile, such as the setup's own download.
+        if (here(language)) {
+            Q_EMIT arrived(language);
+            Q_EMIT changed();
+        }
+    });
     m_look.setInterval(1000);
     connect(&m_look, &QTimer::timeout, this, &Natural::changed);
     m_get.setProcessChannelMode(QProcess::ForwardedChannels);
@@ -45,7 +54,7 @@ Natural::Natural(const QString &folder, const QString &kept, QObject *parent)
             m_failed = language;
             m_settings.remove("natural/" + language);
         } else if (wanted(language)) {
-            m_again.start();
+            m_again.start(waits);
         }
         // Another language was chosen meanwhile.
         if (!m_then.isEmpty())
@@ -62,14 +71,16 @@ Natural::Natural(const QString &folder, const QString &kept, QObject *parent)
             const QString sound = QString::fromUtf8(m_speaker.readLine()).trimmed();
             m_waiting = m_fresh = false;
             m_late.stop();
-            if (m_stale)
+            const bool stale = std::exchange(m_stale, false);
+            if (stale)
                 QFile::remove(sound);
             else
                 m_ready << sound;
-            m_stale = false;
             m_asked.clear();
             ask();
-            play();
+            // The end of what was silenced is not the end of anything.
+            if (!stale)
+                play();
         }
     });
     connect(&m_speaker, &QProcess::finished, this, [this] {
@@ -117,7 +128,10 @@ Natural::~Natural()
 
 bool Natural::here(const QString &language) const
 {
-    return size(language) && QFileInfo(kept(language) + u"/voice.onnx"_s).size() == m_voices.value(language);
+    // Of another voice than the list has now, or not whole, it is not the one that is meant.
+    QFile list(kept(language) + u"/list"_s);
+    return size(language) && list.open(QIODevice::ReadOnly) && list.readAll() == m_lists.value(language)
+        && QFileInfo(kept(language) + u"/voice.onnx"_s).size() == m_voices.value(language);
 }
 
 bool Natural::wanted(const QString &language) const
@@ -226,7 +240,7 @@ void Natural::stop()
 
 QStringList Natural::pieces(const QString &text)
 {
-    constexpr int most = 200, listens = 1000;
+    constexpr int most = 199, listens = 1000;
     QStringList all;
     for (QString line : text.split(u'\n', Qt::SkipEmptyParts)) {
         // Nobody listens to more of one thing.
@@ -244,6 +258,11 @@ QStringList Natural::pieces(const QString &text)
         if (!line.isEmpty())
             all << line;
     }
+    // In Chinese a line with nothing but foreign words and no full stop ends the program.
+    static const QRegularExpression ends(u"[.!?:;,…。？！：；、，؟।]$"_s);
+    for (QString &one : all)
+        if (!one.contains(ends))
+            one += u'.';
     return all;
 }
 

@@ -49,6 +49,8 @@ while read -r of name size sum url only depth; do
     mkdir -p "$new/words" && bsdtar -xf "$new/$name" -C "$new/words" --strip-components "$depth" "$only" || give_up "$name could not be unpacked."
   fi
 done < "$list"
+# What it was made from, so that another voice in a newer list is noticed.
+grep "^$lang " "$list" | sed 's/  */ /g; s/ $//' > "$new/list"
 [ "$found" ] || give_up "There is no voice for $lang."
 while read -r of name _ _ _ only _; do
   [ "$of" != "$lang" ] || [ -z "$only" ] || rm -f "$new/$name"

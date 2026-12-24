@@ -30,7 +30,8 @@ class Aloud : public QObject
     /// What texts are in when nothing else is said about them, "de".
     Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY changed)
 public:
-    explicit Aloud(QObject *parent = nullptr);
+    /// `voices` and `kept` are Natural's.
+    explicit Aloud(QObject *parent = nullptr, const QString &voices = QStringLiteral("/usr/lib/crumpet-voice"), const QString &kept = {});
     ~Aloud() override;
     bool able() const { return !m_program.isEmpty() && (speaks(m_language) || naturalHere()); }
     bool on() const { return !m_program.isEmpty() && m_on; }
@@ -49,14 +50,18 @@ public:
     void setLanguage(const QString &language);
 
     /// Now, instead of what is being said.
-    Q_INVOKABLE void say(const QString &text, const QString &language = {});
+    Q_INVOKABLE void say(const QString &some, const QString &language = {});
     Q_INVOKABLE void hush();
 
     Q_INVOKABLE static bool speaks(const QString &language);
     /// For the voice: a sign that stands alone is called by its name, or nothing would be heard.
     static QString marked(const QString &text);
+    /// Without long runs of single letters or of one letter, which say nothing and upset a voice.
+    static QString tidy(const QString &text);
     /// What the voice calls a language.
     static QString voice(const QString &language);
+    /// Milliseconds that the natural voice is left alone after it stopped by itself.
+    int rest = 60000;
 Q_SIGNALS:
     void changed();
     /// It came to the end or was silenced, and has nothing more to say.
@@ -73,6 +78,6 @@ private:
     QString m_missing;
     QProcess m_voice;
     Natural m_natural;
-    /// It stopped by itself, so it is left alone for a minute.
+    /// It stopped by itself, so it is left alone for a while.
     QDeadlineTimer m_rest;
 };
