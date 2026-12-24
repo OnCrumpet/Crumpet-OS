@@ -32,5 +32,7 @@
  "This photo cannot be opened": "Не удаётся открыть это фото",
  "Looking for more…": "Поиск продолжается…",
  "Plug in a USB stick or a memory card with photos or videos. They show up here by themselves.": "Подключите USB-накопитель или карту памяти с фото или видео. Они появятся здесь сами.",
- "Or send them from a phone: open “%1” on the home screen.": "Или отправьте их с телефона: откройте «%1» на главном экране."
+ "Your phone can send photos and videos here. There is no app to install.": "С телефона можно отправить сюда фото и видео. Устанавливать приложение не нужно.",
+ "Send from a phone": "Отправить с телефона",
+ "%1 could not be opened": "Не удалось открыть: %1"
 }

@@ -75,6 +75,8 @@ FocusScope {
         moving = ""
         const first = rowOf("home")
         if (first && apps.home.length) first.goTo(apps.home[0].id)
+        const open = rowOf("open")
+        if (open) open.rewind()
         go(shown.length ? shown[0].name : "bar")
     }
     function step(by) {
@@ -87,7 +89,13 @@ FocusScope {
         if (at === "bar" && by > 0 && news.visible) go("news")
         else if (at === "bar" || at === "news") { if (by < 0) go("bar"); else if (shown.length) go(shown[row].name) }
         else if (next < 0) go(news.visible ? "news" : "bar")
-        else if (next < shown.length) go(shown[next].name)
+        else if (next < shown.length) {
+            // Straight up or down, to what is there on the screen.
+            const from = rowOf(at), to = rowOf(shown[next].name), middle = from ? from.middle() : 0
+            go(shown[next].name)
+            if (from && to) to.enter(middle)
+            if (from && from.window) from.rewind()
+        }
     }
     // A row that was on may be gone: the last open app closed. So may the news, once it was read.
     function mend() {

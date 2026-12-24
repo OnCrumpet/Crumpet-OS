@@ -161,7 +161,7 @@ Window {
         }
     }
     Sheet { id: sheet }
-    Keyboard { id: keyboard }
+    Keyboard { id: keyboard; knows: place }
 
     // Nobody has touched it for ten minutes: a still picture can burn into a screen.
     Timer { id: idle; interval: 600000; running: windows.atHome; onTriggered: { clock.wander(); keys.resting = true } }
@@ -250,16 +250,20 @@ Window {
     function say(trouble) { if (trouble) notes.say({ icon: "dialog-warning", title: qsTr("That did not work"), text: trouble }) }
     function showSettings(section) { if (stage !== "grown") return; settings.shown = true; settings.show(section) }
     // Leaving it with Back is not "All right": it is still there then.
+    // It acts on what it shows: something may have changed since it opened. The news
+    // stays until that worked: it may want a PIN that nobody knows.
     function explain(news) {
+        const added = [...device.added] // A copy, or it would change too.
+        const free = device.update !== "installing" && device.update !== "busy"
         sheet.from = home
         sheet.ask({ title: news.title, text: news.text, choices: [
-            { label: qsTr("All right"), sign: "check", run: () => device.seenNews() },
-            ...(news.kind === "held_back" && device.knowsWhich ? [{ label: device.added.length > 1 ? qsTr("Remove them and update") : qsTr("Remove it and update"), sign: "update",
-                about: device.added.join(", "), run: () => { device.seenNews(); device.updateWithout(); window.showSettings("system") } }] : []),
-            ...(news.kind === "held_back" ? [{ label: qsTr("Go back to the tested system"), sign: "restart",
-                about: qsTr("Takes away everything that was added. Your files stay."), run: () => { device.seenNews(); device.useTested(); window.showSettings("system") } }] : []),
-            ...(news.kind === "went_back" ? [{ label: qsTr("Try version %1 again").arg(news.version), sign: "update",
-                about: qsTr("At the next restart. If it does not work, this device goes back by itself."), run: () => { device.seenNews(); device.tryAgain() } }] : [])] })
+            { label: qsTr("All right"), sign: "check", run: () => device.seenNews(news.id) },
+            ...(free && news.kind === "held_back" && device.knowsWhich ? [{ label: added.length > 1 ? qsTr("Remove them and update") : qsTr("Remove it and update"), sign: "update",
+                about: added.join(", "), run: () => { device.updateWithout(added); window.showSettings("system") } }] : []),
+            ...(free && news.kind === "held_back" ? [{ label: qsTr("Go back to the tested system"), sign: "restart",
+                about: qsTr("Takes away everything that was added. Your files stay."), run: () => { device.useTested(); window.showSettings("system") } }] : []),
+            ...(free && news.kind === "went_back" ? [{ label: qsTr("Try version %1 again").arg(news.version), sign: "update",
+                about: qsTr("At the next restart. If it does not work, this device goes back by itself."), run: () => device.tryAgain() }] : [])] })
     }
     function closeAll() { sheet.from = null; sheet.hide(); keyboard.from = null; if (keyboard.visible) keyboard.hide(); menu.hide() }
     function power() {
@@ -311,25 +315,21 @@ Window {
     }
     Connections {
         target: agent
-        function onAsked(action, message, details, trouble) {
+        function onAsked(title, text, trouble) {
             // One question at a time. This one was not asked by who is typing.
-            if (window.asking) { Qt.callLater(agent.cancel); return }
-            const unit = details.unit || ""
+            if (window.asking) { Qt.callLater(agent.cancel); onRefused(qsTr("Refused: something else needed the PIN at the same time.")); return }
             menu.hide()
             keys.resting = false
-            pinPage.ask({
-                title: unit === "crumpet-os-reset.service" ? qsTr("Erase this device?") : unit === "crumpet-os-rollback.service" ? qsTr("Go back to the version before?")
-                    : unit.startsWith("crumpet-os-change@") ? qsTr("Change the system?") : message,
-                text: qsTr("This needs the PIN that guards the system."),
-                trouble: trouble, does: pin => agent.answer(pin), leaves: () => agent.cancel()
-            })
+            pinPage.ask({ title: title, text: text, trouble: trouble, does: pin => agent.answer(pin), leaves: () => agent.cancel() })
         }
+        function onRefused(why) { if (pinPage.open && !pinPage.checking && !pinPage.late) pinPage.trouble = why; else window.say(why) }
         function onEnded() { if (!window.asking) pinPage.over() }
         function onCouldNot(message) { notes.say({ icon: "dialog-warning", title: qsTr("That needs a password, which this device does not have"), text: message }) }
     }
     Connections {
         target: windows
         function onCameHome() { idle.restart() }
+        function onClosing(name) { notes.say({ icon: "clock", title: qsTr("Closing %1").arg(name), text: qsTr("This can take a moment, or it has a question for you.") }) }
         // An app that was still starting, or that a program brought up.
         function onChanged() { if (window.shut && !windows.atHome) windows.goHome() }
         function onStillOpen(name) { apps.arrived(); notes.say({ icon: "dialog-information", title: qsTr("%1 is still open for somebody else").arg(name), text: qsTr("A grown-up can close it on their own home screen.") }) }

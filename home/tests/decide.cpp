@@ -302,6 +302,23 @@ private Q_SLOTS:
         QVERIFY(mayShow({}, QStringLiteral("a"), {QStringLiteral("a")}));
         QVERIFY(!mayShow({}, {}, {QStringLiteral("a")}));
     }
+    void closingAnAppLeadsWhereItCameFrom()
+    {
+        const Shown a{"a", "photos", 1, {}}, b{"b", "remote", 2, "a"}, gone;
+        QCOMPARE(cameFrom({"b", "remote", 2, {}}, a, false, false), QString("a"));
+        // From the home screen or its menu, also when it was opened from an app before.
+        QCOMPARE(cameFrom(b, gone, true, false), QString());
+        QCOMPARE(cameFrom(b, {"c", "market", 3, {}}, false, true), QString());
+        // Three deep: when c closes, b keeps its own way back.
+        QCOMPARE(cameFrom({"c", "market", 3, {}}, b, false, false), QString("b"));
+        QCOMPARE(cameFrom(b, gone, false, false), QString("a"));
+        // The same app with another window.
+        QCOMPARE(cameFrom({"b2", "remote", 2, {}}, b, false, false), QString("a"));
+        QCOMPARE(cameFrom({"a2", "photos", 1, {}}, a, false, false), QString());
+        // Two programs without an entry are not one app.
+        QCOMPARE(cameFrom({"y", "", 5, {}}, {"x", "", 4, {}}, false, false), QString("x"));
+        QCOMPARE(cameFrom({"x2", "", 4, {}}, {"x", "", 4, "a"}, false, false), QString("a"));
+    }
     void aChildIsWarnedOnceEach()
     {
         int warned = 0;
@@ -321,6 +338,17 @@ private Q_SLOTS:
     {
         QCOMPARE(volumeStep(98, 5), 100);
         QCOMPARE(volumeStep(3, -5), 0);
+    }
+    void soundInPlainWords()
+    {
+        const auto built = QStringLiteral("alsa_output.pci-0000_00_1f.3.analog-stereo");
+        QCOMPARE(soundFrom(built, QStringLiteral("analog-output-speaker"), QStringLiteral("internal")), QStringLiteral("speakers"));
+        QCOMPARE(soundFrom(built, QStringLiteral("analog-output-headphones"), QStringLiteral("internal")), QStringLiteral("headphones"));
+        QCOMPARE(soundFrom(built, QString(), QString()), QStringLiteral("speakers"));
+        QCOMPARE(soundFrom(QStringLiteral("alsa_output.pci-0000_01_00.1.hdmi-stereo-extra1"), QStringLiteral("hdmi-output-1"), QString()), QStringLiteral("tv"));
+        QCOMPARE(soundFrom(QStringLiteral("alsa_output.pci-0000_00_1f.3.iec958-stereo"), QStringLiteral("iec958-stereo-output"), QString()), QStringLiteral("digital"));
+        QCOMPARE(soundFrom(QStringLiteral("alsa_output.usb-Jabra_Link-00.analog-stereo"), QStringLiteral("analog-output"), QString()), QString());
+        QCOMPARE(soundFrom(QStringLiteral("bluez_output.AA_BB.1"), QStringLiteral("headphone-output"), QStringLiteral("headphone")), QString());
     }
 };
 QTEST_GUILESS_MAIN(DecideTest)

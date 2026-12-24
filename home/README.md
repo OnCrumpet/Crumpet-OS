@@ -45,6 +45,11 @@ whole row in Settings > Home screen. The list is `starters` in `ui/HomePage.qml`
 is shown in Crumpet Market, and nothing is added without the person. It has its own picture where
 Flatpak already keeps one on this device, and a drawing where not. Nothing is fetched for that.
 
+The keyboard on the screen follows the chosen keyboard and language. Holding OK on a letter offers
+the ones like it. Which letters there are is in `ui/letters.mjs`; Chinese signs come by their sound
+from ICU (`signsFor` in `setup/src/choose.cpp`), and Japanese has kana only. A terminal is among the
+system tools, which Settings > Home screen shows.
+
 Settings > Picture has a voice that reads the screen aloud: [how it works](../docs/READING-ALOUD.md).
 
 A small script for KWin, `session/kwin-script`, makes the window of any app fill the screen and puts

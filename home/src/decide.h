@@ -41,6 +41,16 @@ qint64 startOf(const QByteArray &stat);
 /// of a name that nobody knows, so what the program belongs to counts too.
 bool mayShow(const QString &entry, const QString &unit, const QStringList &allowed);
 
+/// A window that comes to the front, or was there before it.
+struct Shown {
+    QString id, app; ///< `app` is "" for a program that has no entry
+    quint32 pid = 0;
+    QString from; ///< the window of another app that led to it, "" if it was the home screen
+};
+/// Which window leads back when `now` closes. `before` has no id if it is closed by now.
+/// `chosen`: the person picked `now` on the home screen or in its menu.
+QString cameFrom(const Shown &now, const Shown &before, bool fromHome, bool chosen);
+
 /// The minutes to warn a child of, or 0, with so many seconds left (below 0: no end). `warned` is
 /// kept between calls, and starts at 0.
 int warnAt(int left, int &warned);
@@ -104,5 +114,10 @@ QString withoutYear(QString format);
 
 /// What the volume becomes, in percent, kept between nothing and all.
 int volumeStep(int percent, int by);
+
+/// What sound comes out of, from the names PipeWire gives the output, its plug and its form:
+/// "tv", "headphones", "digital" or "speakers". Empty for what has a name of its own, such as
+/// headphones over Bluetooth or USB.
+QString soundFrom(const QString &output, const QString &plug, const QString &form);
 
 }
