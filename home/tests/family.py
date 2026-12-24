@@ -1,5 +1,5 @@
 """What crumpet-os-family's service decides, with a clock that can be moved and a PIN of 2580."""
-import contextlib, datetime, errno, importlib.machinery, importlib.util, json, os, stat, sys, tempfile, unittest
+import contextlib, datetime, errno, importlib.machinery, importlib.util, json, os, socket, stat, sys, tempfile, threading, unittest
 from unittest import mock
 
 place = tempfile.TemporaryDirectory()
@@ -225,6 +225,30 @@ class FamilyTest(unittest.TestCase):
         self.wall -= datetime.timedelta(days=1)
         self.assertEqual(self.left(lily)["left"], 600)
 
+    def test_time_used_while_the_clock_was_behind_counts(self):
+        lily = self.add()
+        self.ok(do="be", who=lily)
+        self.go(1000)
+        self.wall -= datetime.timedelta(days=1)
+        self.go(2000)
+        self.assertEqual(self.left(lily)["left"], 600)
+        self.wall += datetime.timedelta(days=1)
+        self.assertEqual(self.left(lily)["left"], 600)
+
+    def test_a_day_that_was_seen_too_early_is_a_new_one_when_it_comes(self):
+        lily = self.add()
+        self.ok(do="be", who=lily)
+        self.go(600)
+        self.wall += datetime.timedelta(days=1)
+        self.go(300)
+        self.wall -= datetime.timedelta(days=1)
+        self.wall = self.wall.replace(hour=18, minute=0)
+        self.go(4000)
+        self.assertEqual(self.left(lily)["left"], 0)
+        self.go(12 * 3600, away=True)
+        self.wall = self.wall.replace(hour=8)
+        self.assertGreaterEqual(self.left(lily)["left"], 3290)
+
     def test_few_days_are_kept(self):
         lily = self.add()
         self.ok(do="be", who=lily)
@@ -288,6 +312,27 @@ class FamilyTest(unittest.TestCase):
         self.assertEqual(self.ok(do="status")["who"], lily)
         self.assertEqual(self.left(lily)["left"], 1080)
 
+    def test_a_grown_up_who_is_back_is_written_down_once_there_is_room(self):
+        lily = self.add()
+        self.ok(do="be", who=lily)
+        with self.full():
+            self.ok(do="unlock", pin="2580")
+            self.ok(do="be", who=None)
+        self.go(120)
+        self.boot = self.f.boot
+        self.start()
+        self.assertIsNone(self.ok(do="status")["who"])
+
+    def test_a_disk_that_fills_up_while_writing(self):
+        lily = self.add()
+        with mock.patch.object(json, "dump", side_effect=OSError(errno.ENOSPC, "No space left on device")):
+            self.assertFalse(self.f.save_state())
+        self.assertFalse(os.path.exists(f"{family.HERE}/today.json.new"))
+        self.ok(do="remove", who=lily)
+        with mock.patch.object(self.f, "write", side_effect=OSError(errno.ENOSPC, "No space left on device")):
+            self.no(do="save", child={"name": "Lily", "picture": "fox", "limits": {"school": FREE, "free": FREE}})
+        self.assertFalse(os.path.exists(NOTE))  # No child was kept, so the PIN is free again.
+
     def test_no_child_without_the_pin_being_kept(self):
         with self.full(), mock.patch("builtins.open", side_effect=OSError(errno.ENOSPC, "No space left on device")):
             with mock.patch.object(self.f, "mode", lambda: "ask"):
@@ -342,6 +387,7 @@ class FamilyTest(unittest.TestCase):
         self.add()
         for line in ("", "7", "[]", "{}", '{"do": "fly"}', '{"do": "be"}', '{"do": "more", "who": "c1", "minutes": -5}', '{"do": "save", "child": 3}'):
             self.assertIn("error", self.f.answer(line))
+        self.assertIn("error", self.f.answer("[" * 90000))
         self.no(do="save", child={"name": "  ", "picture": "fox", "limits": {"school": FREE, "free": FREE}})
         self.no(do="save", child={"name": "Lily", "picture": "../fox", "limits": {"school": FREE, "free": FREE}})
         self.no(do="save", child={"name": "Lily", "picture": "fox", "limits": {"school": {"minutes": 5, "from": "19:00", "until": "07:00"}, "free": FREE}})
@@ -377,6 +423,29 @@ class FamilyTest(unittest.TestCase):
             f.write("{")
         self.plug()
         self.assertEqual(self.ok(do="status")["who"], "grown")
+
+    def test_it_ends_by_itself_only_without_children(self):
+        def serve(listener):
+            with contextlib.suppress(OSError):  # when the listener is closed below
+                family.serve(listener)
+            ended.set()
+        for children in (False, True):
+            if children:
+                self.add()
+            ended = threading.Event()
+            path = f"{place.name}/socket{children}"
+            with socket.socket(socket.AF_UNIX) as listener, mock.patch.object(family, "SAVE", 0.05):
+                listener.bind(path)
+                listener.listen()
+                threading.Thread(target=serve, args=(listener,), daemon=True).start()
+                self.assertEqual(ended.wait(1 if children else 30), not children)
+                if children:
+                    with socket.socket(socket.AF_UNIX) as one:
+                        one.connect(path)
+                        one.sendall(b'{"do": "status"}\n')
+                        self.assertIn(b"Lily", one.makefile("rb").readline())
+                    listener.shutdown(socket.SHUT_RDWR)
+                    self.assertTrue(ended.wait(30))
 
 
 unittest.main()

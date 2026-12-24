@@ -13,36 +13,48 @@ check "they take no child that could not be kept in" says "Children need a devic
 others_out() { ! runuser -u nobody -- crumpet-os-family status; }
 check "nobody but who is signed in gets there" others_out
 
-as_user --wait crumpet-home-switch crumpet
-check "the home screen for children starts" wait_for 90 own_home
 check "a PIN is chosen for them" pin '2580\n' choose ask
 photos=io.github.oncrumpet.photos
 check "a child is added" granted "$(child "\"$photos\"")"
 lily=$(crumpet-os-family status | python3 -c 'import json, sys; print(json.load(sys.stdin)["children"][0]["id"])')
 needed() { pin '2580\n' choose open 2>&1 | tee /dev/stderr | grep -q "children"; }
 check "the PIN cannot be switched off under them" needed
+# After the child was added, as the home screen only goes on asking who is there if there is one.
+as_user --wait crumpet-home-switch crumpet
+check "the home screen for children starts" wait_for 90 own_home
 
-# Photos closes when its window does. That it stays when it may is what makes the rest mean something.
-open_photos() { as_user --unit=try-held --setenv=LC_ALL=en_US.UTF-8 --setenv=LANGUAGE=en crumpet-photos; }
-photos_run() { systemctl --machine=crumpet@.host --user is-active try-held; }
-photos_gone() { ! photos_run; }
+# Photos ends when its window closes. That it stays when it may is what makes the rest mean something.
+open_photos() { as_user "$@" --setenv=LC_ALL=en_US.UTF-8 --setenv=LANGUAGE=en crumpet-photos; }
+photos_run() { systemctl --machine=crumpet@.host --user is-active "$1"; }
+photos_gone() { [ "$(photos_run "$1")" = inactive ]; }
+photos_stay() { local _; for _ in {1..8}; do sleep $((2 * slower)); photos_run "$1" || return 1; done; }
+photos_end() { timeout $((90 * slower)) systemd-run --machine=crumpet@.host --user --quiet --collect --wait crumpet-photos; }
+# The home screen asks every ten seconds who is there, and as it starts. A new one knows for sure.
+renew() {
+  local old; old=$(pgrep -u crumpet -x crumpet-home) && kill "$old" || return 1
+  other_home() { local new; new=$(pgrep -u crumpet -x crumpet-home) && [ "$new" != "$old" ]; }
+  wait_for 60 other_home
+}
+open_photos --unit=try-theirs
+check "a grown-up opens an app" wait_for 60 has_window photos
+check "it stays open" photos_stay try-theirs
 check "the child gets the device" granted "{\"do\": \"be\", \"who\": \"$lily\"}"
-open_photos
+check "what the grown-up had open is closed" wait_for 60 photos_gone try-theirs
+open_photos --unit=try-held
 check "an app that the child may open opens" wait_for 60 has_window photos
-sleep $((5 * slower))
-check "and stays open" photos_run
+check "and stays open" photos_stay try-held
 echo "CHECK shot child"; sleep 8
-systemctl --machine=crumpet@.host --user stop try-held
 check "the child cannot give the device back" says "This needs the PIN" '{"do": "be", "who": "grown"}'
 check "nor with a wrong PIN" says "That is not the PIN" '{"do": "unlock", "pin": "1111"}'
 check "a grown-up's PIN is taken" granted '{"do": "unlock", "pin": "2580"}'
 check "the app is taken off the child's list" granted "$(child "" "\"id\": \"$lily\", ")"
 check "the PIN is over" granted '{"do": "lock"}'
-open_photos
-check "an app that the child may not open is closed" wait_for 60 photos_gone
+check "the app is closed" wait_for 60 photos_gone try-held
+check "and closed again when it is opened" photos_end
 
-# What a keyboard could open beside the apps. They come to an end by themselves, or this waits in vain.
+# What a keyboard could open beside the apps. It comes to an end by itself, or this waits in vain.
 check "the child puts the remote down" granted '{"do": "be", "who": null}'
+check "the home screen starts again if it stops" renew
 runner_ends() { timeout $((60 * slower)) systemd-run --machine=crumpet@.host --user --quiet --collect --wait krunner; }
 check "nothing else opens while nobody has said who is there" runner_ends
 # Without a graphics card KWin has no effects at all, so what it was told counts too.

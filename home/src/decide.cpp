@@ -66,6 +66,12 @@ QString entryFor(const QString &windowName, const QStringList &ids, const QHash<
     return {};
 }
 
+qint64 startOf(const QByteArray &stat)
+{
+    // The second field is the program's name, which may hold anything, also spaces and brackets.
+    return stat.mid(stat.lastIndexOf(')') + 1).simplified().split(' ').value(19).toLongLong();
+}
+
 QString appOfUnit(const QString &cgroup)
 {
     QString unit;

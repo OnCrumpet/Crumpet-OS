@@ -42,7 +42,7 @@ If you forget the PIN, the device has to be erased.
 - Apps are signed in to the same accounts for everybody on the device, and an app may offer again
   what was open in it last, as Crumpet Browser does with its tabs.
 - An app that goes on without a window, or that asks whether to save, is not ended when a child
-  gets the device. Its window stays out of the child's reach.
+  gets the device. Its windows stay out of the child's reach, also the one that asks.
 - Whoever can take the disk out, or start another system from USB, gets past it.
 - Going back to an older version of the system, from the menu when it starts, can lead to one that
   knows nothing of children. That needs a keyboard.
@@ -57,7 +57,7 @@ If you forget the PIN, the device has to be erased.
 with the first question on `/run/crumpet-os-family`, which only the signed-in user can open. Without
 children it ends again after a minute. The home screen shows what it says, and closes the windows of
 apps that a child may not open. Unless a grown-up has the device, it also ends KRunner, which a
-keyboard opens and which starts any program. KWin's overview, which can do the same, is off.
+keyboard opens and which starts any program. KWin's overview is off.
 
 | In `/var/lib/crumpet-os/family/` | |
 |---|---|
@@ -77,6 +77,8 @@ When something goes wrong, nobody is let in by it:
   stays as it is. systemd starts the service again however often it stops.
 - If `children.json` cannot be read, a grown-up has to enter the PIN. They are told that the children
   have to be added again. What was in the file stays beside it as `children.json.broken` until then.
+- If the home screen itself starts again while a child has the device, it cannot tell whose the open
+  apps are, and closes them all.
 - If the storage is full, a grown-up can still get to their home screen as long as the PIN can be
   checked. Time goes on being counted, but what was used since then is lost at a restart. The device
   cannot be handed from a grown-up to a child, because pulling the plug would hand it back.

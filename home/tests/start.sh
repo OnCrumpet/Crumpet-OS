@@ -19,7 +19,8 @@ try() { # what crumpet-os-family says, how often home starts, how often Bigscree
   [ "$homes $switches" = "$2 $3" ] || { echo "$4: home $homes times and Bigscreen $switches, not $2 and $3"; bad=1; }
   grep -qx "home --as-shipped" "$place/did" || { echo "$4: the person's own changes were not left out"; bad=1; }
 }
-try 1 4 1 "a grown-up"
+try 10 4 1 "a grown-up"
+try 1 8 0 "a question that failed"
 try 0 8 0 "a child"
 try 3 8 0 "no answer"
 try 127 8 0 "no program to ask"

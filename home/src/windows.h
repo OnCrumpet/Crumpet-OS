@@ -52,7 +52,8 @@ private:
         int picture = 0;
         quint32 pid = 0;
         bool refused = false;
-        QString whose; // who had the device when it opened, or used it last
+        QString whose; // who used it last. Empty is nobody who has the device now
+        bool used = false; // it was in front, so whose it is does not have to be guessed
     };
     void added(KWayland::Client::PlasmaWindow *window);
     void removed(const QString &id);
@@ -62,6 +63,8 @@ private:
     bool may(const Open &open) const;
     bool theirs(const Open &open) const { return open.whose == m_who; }
     void refuse(const QString &id);
+    void belong(Open &open);
+    QString appOf(const Open &open) const;
     QString nameOf(const Open &open) const;
     void endRunner();
     Open *find(const QString &id);
@@ -74,7 +77,9 @@ private:
     QString m_front;
     QString m_who;
     QStringList m_may;
+    QStringList m_begun; // what they started since they have it
+    qint64 m_since = 0; // when that was, in the kernel's ticks
     bool m_held = false;
-    bool m_grown = false; // A grown-up has the device. Not so while nobody has said who has it.
+    bool m_grown = true; // A grown-up has the device. Not so while nobody has said who has it.
     bool m_closed = false; // What was in front, by itself, so home comes.
 };

@@ -59,6 +59,7 @@ class Family:
         self.boot = boot or open("/proc/sys/kernel/random/boot_id").read().strip()
         self.pass_until = None
         self.last = clock()
+        self.wall = None                # what the clock said last, and since_start then
         self.slept = since_start() - clock()
         self.saved = clock()
         # A full disk must not keep anyone out: there may be something on it to delete.
@@ -68,7 +69,7 @@ class Family:
         # Children who cannot be read any more are not the same as none.
         self.lost = rules is None
         self.rules = {"children": [], "days_off": [6, 7], "ask_first": True, "ask_to_swap": False, "next": 1, **(rules or {})}
-        self.state = {"who": None, "boot": None, "day": None, "used": {}, "more": {}, "days": {}, **(self.read("today.json") or {})}
+        self.state = {"who": None, "boot": None, "day": None, "used": {}, "more": {}, "days": {}, "back": None, **(self.read("today.json") or {})}
         self.written = True             # today.json is as it is here
         self.kept = self.state["who"]   # who has the device, says today.json
         if self.state["boot"] != self.boot:
@@ -201,7 +202,11 @@ class Family:
     def new_day(self):
         """The clock may be wrong for a while, in either direction. So the last days are kept, and a
         day that comes again goes on where it was."""
-        today, before, days = self.now().date().isoformat(), self.state["day"], self.state["days"]
+        now, beat = self.now(), self.since_start()
+        # Somebody set it, or the network did. A day that passes takes as long as it says.
+        jumped = self.wall is not None and abs((now - self.wall[0]).total_seconds() - (beat - self.wall[1])) > 7200
+        self.wall = now, beat
+        today, before, days = now.date().isoformat(), self.state["day"], self.state["days"]
         if before == today:
             return
         used, more = self.state["used"], self.state["more"]
@@ -223,6 +228,13 @@ class Family:
             # A clock that was set back is no new day, or a wrong one would give the time twice.
             for who, seconds in used.items():
                 self.state["used"][who] = max(seconds, self.state["used"].get(who, 0))
+        elif known and jumped and self.state["back"]:
+            # It is put right again. What was used and given meanwhile was so on this day.
+            for part, now in (("used", used), ("more", more)):
+                for who in now:
+                    since = now[who] - self.state["back"][part].get(who, 0)
+                    self.state[part][who] = max(0, self.state[part].get(who, 0) + since)
+        self.state["back"] = {part: dict(self.state[part]) for part in ("used", "more")} if back else None
         self.state["day"] = today
         self.save_state()
 
@@ -297,7 +309,10 @@ class Family:
     def unlock(self, pin):
         if self.mode() != "ask":
             raise No("This device has no PIN yet.")
-        done = subprocess.run([PROTECT, "check"], input=pin + "\n", text=True, stdout=subprocess.PIPE, timeout=20)
+        try:
+            done = subprocess.run([PROTECT, "check"], input=pin + "\n", text=True, stdout=subprocess.PIPE, timeout=20)
+        except subprocess.TimeoutExpired:
+            raise No("The PIN could not be checked.") from None
         if done.returncode:
             raise No(done.stdout.strip() or "The PIN could not be checked.")
         self.pass_until = self.clock() + PASS
@@ -390,8 +405,21 @@ class Family:
         except OSError as error:
             print(f"This could not be done: {error}", file=sys.stderr)
             return {**self.status(), "error": NOT_KEPT}
-        except (ValueError, KeyError, TypeError, AttributeError):
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             return {**self.status(), "error": "This request makes no sense."}
+
+
+def line_from(connection):
+    """What it says within three seconds, however slowly it says it: nobody else is heard meanwhile."""
+    line, end = b"", time.monotonic() + 3
+    while not line.endswith(b"\n") and len(line) < LONGEST_LINE:
+        connection.settimeout(max(0.01, end - time.monotonic()))
+        some = connection.recv(LONGEST_LINE)
+        if not some:
+            break
+        line += some
+    connection.settimeout(3)
+    return line
 
 
 def serve(listener):
@@ -406,11 +434,8 @@ def serve(listener):
             continue
         connection, _ = listener.accept()
         with connection:
-            connection.settimeout(3)
             try:
-                with connection.makefile("rb") as f:
-                    line = f.readline(LONGEST_LINE)
-                if line:
+                if line := line_from(connection):
                     # The clock of the C library keeps the zone it saw first.
                     time.tzset()
                     connection.sendall(json.dumps(family.answer(line)).encode() + b"\n")
