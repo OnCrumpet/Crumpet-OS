@@ -1,6 +1,7 @@
 // The device itself: the time, the version, updates, the picture, and turning it off.
 #pragma once
 #include <KScreen/Config>
+#include <QFileSystemWatcher>
 #include <QObject>
 #include <QSettings>
 #include <QTimer>
@@ -18,11 +19,25 @@ class Device : public QObject
     Q_PROPERTY(qreal size READ size WRITE setSize NOTIFY looksChanged)
     Q_PROPERTY(QString version MEMBER m_version CONSTANT)
     /// "none" (this is not Crumpet OS), "idle", "checking", "available", "installing",
-    /// "restart" or "failed".
+    /// "restart" or "failed". "busy" when something else is changing the system, such as an update
+    /// that comes by itself.
     Q_PROPERTY(QString update MEMBER m_update NOTIFY updateChanged)
     Q_PROPERTY(QString updateVersion MEMBER m_updateVersion NOTIFY updateChanged)
     Q_PROPERTY(QString updateSays MEMBER m_updateSays NOTIFY updateChanged)
     Q_PROPERTY(int updateDone MEMBER m_updateDone NOTIFY updateChanged)
+    /// One thing to tell the person once: { id, kind, version, title, text }, or empty. "kind" is
+    /// "failed", "went_back" or "held_back". The words are the system's, the same on every screen.
+    Q_PROPERTY(QVariantMap news MEMBER m_news NOTIFY systemChanged)
+    /// Whether updates come by themselves: "install", "look" or "off".
+    Q_PROPERTY(QString automatic MEMBER m_automatic WRITE setAutomatic NOTIFY systemChanged)
+    /// When the server was last asked, in words, or empty.
+    Q_PROPERTY(QString looked MEMBER m_looked NOTIFY systemChanged)
+    /// An update that does not go together with what was added, or empty, and the packages at fault:
+    /// all that were added, where the system does not know which.
+    Q_PROPERTY(QStringList added MEMBER m_added NOTIFY systemChanged)
+    Q_PROPERTY(QString heldBack MEMBER m_heldBack NOTIFY systemChanged)
+    /// The system knows which packages are at fault, so it can take only those away.
+    Q_PROPERTY(bool knowsWhich MEMBER m_knowsWhich NOTIFY systemChanged)
     Q_PROPERTY(QVariantList modes MEMBER m_modes NOTIFY pictureChanged)
     Q_PROPERTY(QString screen MEMBER m_screen NOTIFY pictureChanged)
     /// How many seconds are left to say that the new picture can be seen, or 0.
@@ -50,7 +65,16 @@ public:
     Q_INVOKABLE void useBigscreen();
 
     Q_INVOKABLE void checkForUpdate();
-    Q_INVOKABLE void installUpdate();
+    Q_INVOKABLE void installUpdate() { change({QStringLiteral("install")}); }
+    /// Takes away everything that was added, from the next restart on.
+    Q_INVOKABLE void useTested() { change({QStringLiteral("tested")}); }
+    /// Installs the update that is held back, without the packages at fault.
+    Q_INVOKABLE void updateWithout();
+    /// Gives the version that the person went back from another try, at the next restart.
+    Q_INVOKABLE void tryAgain();
+    Q_INVOKABLE void readSystem();
+    Q_INVOKABLE void seenNews();
+    void setAutomatic(const QString &mode);
 
     Q_INVOKABLE void readPicture();
     Q_INVOKABLE void setMode(const QString &mode);
@@ -60,6 +84,7 @@ Q_SIGNALS:
     void timeChanged();
     void looksChanged();
     void updateChanged();
+    void systemChanged();
     void pictureChanged();
     void couldNot(const QString &what);
 
@@ -67,6 +92,7 @@ private:
     void tick();
     void power(const QString &method);
     void ask(const QStringList &arguments, const std::function<void(bool, const QByteArray &, const QString &)> &then);
+    void change(const QStringList &what);
     void setUpdate(const QString &state, const QString &says = {});
     void showPicture();
     void applyMode(const QString &mode);
@@ -75,6 +101,11 @@ private:
     QString m_time, m_date, m_version, m_update = QStringLiteral("none"), m_updateVersion, m_updateSays, m_screen;
     int m_updateDone = 0, m_keepPicture = 0, m_backTries = 0;
     QVariantList m_modes;
-    QTimer m_tick, m_keep;
+    QVariantMap m_news;
+    QString m_automatic = QStringLiteral("install"), m_looked, m_heldBack;
+    QStringList m_added;
+    bool m_knowsWhich = false;
+    QFileSystemWatcher m_watcher;
+    QTimer m_tick, m_keep, m_soon;
     KScreen::ConfigPtr m_config;
 };

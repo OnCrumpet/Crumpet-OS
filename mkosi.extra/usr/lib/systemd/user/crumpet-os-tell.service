@@ -1,0 +1,9 @@
+[Unit]
+Description=Say What the System Did by Itself
+StartLimitIntervalSec=0
+PartOf=graphical-session.target
+# To know whether one of our own home screens is running, which says it itself.
+After=graphical-session.target crumpet-home.target crumpet-phone.target
+
+[Service]
+ExecStart=/usr/lib/crumpet-os/tell

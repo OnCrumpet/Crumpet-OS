@@ -44,8 +44,8 @@ After four times within a minute, Plasma Mobile comes back.
 ## What is not there yet
 
 - It was tried with pretend touches, in a container and in a virtual machine. On no real phone.
-- A PIN needs `crumpet-os-protect`, which is not in the image yet. Until it is, a swipe opens the lock
-  screen and Settings has no page for a PIN. It was tried in the container with a draft of it.
+- A swipe opens the lock screen until someone chose a PIN for it, in the first setup or in Settings.
+  `crumpet-os-protect` keeps that PIN. It was tried in the container with a draft of it.
 - Calls and messages come from KDE's apps, once the image has them. A call that rings stays at the
   top until someone takes it, which was tried with a made-up one. Whether it shows over the lock
   screen was not tried, and there is no button for emergency calls.

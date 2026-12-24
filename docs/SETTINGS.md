@@ -51,6 +51,6 @@ choose: the time zone in a country that has one, and the keyboard on a phone.
 - `/var/lib/crumpet-os/settings/setup/done` says that it was done. Remove that file to see it again.
 - The program is in `home/setup`. `Setup.qml` has the pages, and `words/` the texts, one file for each
   language. A test fails when a text is missing from one.
-- It asks whether changes to the system need a PIN, and on a phone whether the lock screen does, only
-  when `crumpet-os-protect` is there, which is not in the image yet, and nothing was chosen before.
+- It asks whether [changes to the system need a PIN](UPDATES.md#asking-for-a-pin), and on a phone
+  whether the lock screen does, only when nothing was chosen before.
 - The translations were written by Claude, and nobody who speaks these languages has read them yet.

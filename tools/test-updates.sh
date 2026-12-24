@@ -42,18 +42,25 @@ settled() {
   bad "version $1 did not come to run: $(status)"
   exit 1 # Everything after it would wait as long, and say nothing new.
 }
+# put WHAT IN_ITS_PLACE FILE: changes text of the same length inside a system.
+put() {
+  local at; at=$(LC_ALL=C grep -aobFm1 "$1" "$3" | head -1 | cut -d: -f1)
+  [ -n "$at" ] && [ ${#1} = ${#2} ] || { bad "$1 could not be changed in version ${3##*_}"; return; }
+  printf %s "$2" | dd of="$3" conv=notrunc bs=1 seek="$at" status=none
+}
 # publish VERSION [more kernel command line] [garbage]
+# With $day, such as 2026/01/31, the version says it was made of Arch's packages of that day.
 publish() {
-  local name=$srv/crumpet-os-${edition}_$1 parts=$work/parts s
+  local name=$srv/crumpet-os-${edition}_$1 parts=$work/parts s built
   rm -rf "$srv"/* "$parts"; mkdir "$parts"
   if [ "${3:-}" = garbage ]; then head -c 300M /dev/urandom > "$name.root.raw"
   elif [ "$1" = "$v2" ]; then ln "$work/system.zst" "$name.root.raw.zst"
   else
     # The system says which version it is too.
     cp --reflink=auto "$two.root.raw" "$work/system"
-    s=$(LC_ALL=C grep -aobm1 "IMAGE_VERSION=\"$v2\"" "$two.root.raw" | head -1 | cut -d: -f1)
-    [ -n "$s" ] && [ ${#1} = ${#v2} ] || bad "version $1 could not be made"
-    printf 'IMAGE_VERSION="%s"' "$1" | dd of="$work/system" conv=notrunc bs=1 seek="$s" status=none
+    put "IMAGE_VERSION=\"$v2\"" "IMAGE_VERSION=\"$1\"" "$work/system"
+    built=$(sed -n 's/^Snapshot=//p' "$top/mkosi.conf")
+    [ -z "${day:-}" ] || put "$built" "$day" "$work/system"
     zstd -q -T0 -1 "$work/system" -o "$name.root.raw.zst"; rm "$work/system"
   fi
   if [ "$1" = "$v2" ]; then cp "$two.efi" "$name.efi"; else
@@ -249,6 +256,33 @@ t_own() { # Packages that the person adds. They come from Arch's archive.
   changed "$v1.7" tested; restart; settled "$v1.7"; has_not htop
   publish 3; installed 3; restart; settled 3
 }
+t_held() { # A new tested version that added packages do not fit.
+  # On that day Arch did not have btdu yet, and pipewire-alsa goes only with the pipewire of then.
+  local older=2026/11/20 gone=btdu pinned=pipewire-alsa said
+  fresh; changed "$v1.1" add htop $pinned $gone; restart; settled "$v1.1"; has htop; is held_back null
+  day=$older publish 3
+  mv "$srv/SHA256SUMS.gpg" "$work/kept.gpg"; said=$(change install); is held_back null; say "  $said"
+  mv "$work/kept.gpg" "$srv/SHA256SUMS.gpg"
+  held 3
+  restart; settled "$v1.1"; is held_back.version 3
+  refuses "Only packages that were added" install without bash; is held_back.version 3
+  changed 3.3 install without $gone $pinned; is held_back null
+  restart; settled 3.3; has htop; is held_back null; is tested 3
+  [ "$(status | jq -c .packages)" = '["htop"]' ] && ok "kept the others" || bad "says $(status)"
+  person crumpet-os-update rollback; restart; settled "$v1.1"
+  day=$older publish 4; held 4
+  changed 4 install tested; is held_back null
+  restart; settled 4; has_not htop; is held_back null; is previous "$v1.1"
+  [ "$(status | jq -c '[.tested, .packages, .newest]')" = '["4",[],false]' ] && ok "the tested version as it is" || bad "says $(status)"
+  person crumpet-os-update rollback; restart; settled "$v1.1"
+  # What it was made from is still there.
+  changed "$v1.5" remove $gone; restart; settled "$v1.5"; has htop
+}
+held() { # VERSION: it is not installed, and says which packages are at fault.
+  refuses "Arch has no package called: $gone." install
+  [ "$(status | jq -c '.held_back | [.version, (.packages | sort)]')" = "[\"$1\",$(jq -nc '$ARGS.positional | sort' --args $gone $pinned)]" ] &&
+    ok "says what is at fault" || bad "says $(status)"
+}
 t_newest() { # What Arch has today, which nobody here tested. So a release does not wait for this one.
   fresh
   local key; key=$(sh "sha256sum < /usr/lib/systemd/import-pubring.pgp")
@@ -260,7 +294,7 @@ t_newest() { # What Arch has today, which nobody here tested. So a release does 
 }
 erase() { # It takes longer than sh() waits.
   local before; before=$(sh "cat /proc/sys/kernel/random/boot_id")
-  sh "systemd-run --quiet --user -M crumpet@ --collect crumpet-os-reset --erase-everything"
+  sh "systemd-run --quiet --user -M crumpet@ --collect ${1:-} crumpet-os-reset --erase-everything"
   for _ in $(seq 200); do
     sleep 3; [[ $(sh "cat /proc/sys/kernel/random/boot_id") =~ ^[0-9a-f-]{36}$ && ${BASH_REMATCH[0]} != "$before" ]] && break
   done
@@ -286,6 +320,29 @@ t_settings() { # What a person sets for the device outlives an update and going 
   person crumpet-os-update rollback; restart; settled "$v1"; settings "$all" "kept when going back"
   erase
   settings "+0000 crumpet C.UTF-8" "gone after erasing everything"
+}
+quiet() { # What crumpet-os-quiet.timer does every hour. The timer itself is off in a test build.
+  sh "systemctl start --no-block crumpet-os-quiet"
+  while sleep 3; [[ $(sh "systemctl show -P ActiveState crumpet-os-quiet") != @(inactive|failed) ]]; do :; done
+  say "  $(sh "journalctl -b -o cat -n 1 _SYSTEMD_UNIT=crumpet-os-quiet.service")"
+}
+tells() { # A window on Bigscreen, a notification elsewhere. It stays until someone answers.
+  local _ what=notify-send; [ "$edition" != tv ] || what="qml .*tell.qml"
+  for _ in $(seq 20); do sh "pgrep -u crumpet -f '$what'" >/dev/null && { ok "it is said on the screen"; return; }; sleep 3; done
+  bad "nothing says so: $(sh "journalctl -b -o cat -n 5 _SYSTEMD_USER_UNIT=crumpet-os-tell.service")"
+}
+t_quiet() { # An update comes by itself, and what the system did by itself is said once.
+  fresh; is news null; is automatic install
+  publish "$v2"; person crumpet-os-update automatic off; quiet; is waiting null; is looked null
+  person crumpet-os-update automatic install; quiet; is waiting "$v2"
+  restart; settled "$v2"; is news null
+  person crumpet-os-update rollback; is news null; restart; settled "$v1"
+  is news.kind went_back; tells
+  quiet; is waiting null
+  person crumpet-os-update seen "went_back-$v2"; is news null
+  publish 3 "" garbage; quiet; is waiting null # It has asked already today.
+  sh "rm /var/lib/crumpet-os/looked"; quiet; is waiting 3; restart; settled "$v1"
+  is news.kind failed; is news.version 3; tells
 }
 t_reset() {
   fresh; publish "$v2"
@@ -315,6 +372,40 @@ t_erase() { # Erasing also takes away what was added to the system.
   installed "$v2"; restart; settled "$v2"
 }
 
-for t in "${@:-update menu signature key broken next freeze power name network full own newest settings reset erase}"; do for t in $t; do say "$t"; ("t_$t"; exit $failed) || failed=1; done; done
+protect() { # LINES WHAT...: LINES is what is typed, with \n between two.
+  sh "printf '$1\\n' | systemd-run --quiet --user -M crumpet@ --pipe --wait crumpet-os-protect ${*:2} 2>&1"
+  true # Only what it says is looked at.
+}
+chosen() { local now; now=$(protect "" status); [ "$now" = "{\"mode\": $1}" ] && ok "$2" || bad "$2: $now"; }
+t_pin() { # What asks for a PIN when the person chose that, and what never does.
+  local type=/home/crumpet/type
+  fresh; publish "$v2"
+  chosen null "nothing chosen yet"
+  protect 12 choose ask | grep -q "at least 4" && ok "refused a short PIN" || bad "took a short PIN"
+  protect 2580 choose ask; chosen '"ask"' "asks from now on"
+  protect 1111 choose open | grep -q "not the PIN" && ok "it takes the PIN to stop asking" || bad "no word about the PIN"
+  chosen '"ask"' "still asks"
+  sh "runuser -u crumpet -- cat /var/lib/crumpet-os/protection/pin" | grep -q . && bad "programs can read it" || ok "programs cannot read it"
+  installed "$v2"; restart; settled "$v2"
+  sh "echo $(base64 -w0 "$top/tools/type-pin.py") | base64 -d > $type; chmod 755 $type"
+  # The home screen's own window for passwords comes before a terminal, and nobody can type there.
+  sh "systemctl --user -M crumpet@ stop plasma-polkit-agent; pkill -f polkit-kde-auth"
+  person crumpet-os-update rollback; is waiting null
+  person $type 1111 crumpet-os-update rollback; is waiting null
+  person $type 2580 crumpet-os-update rollback; is waiting "$v1"
+  person crumpet-os-update again; is waiting null
+  refuses "needs the PIN" add htop
+  refuses "needs the PIN" install without htop
+  person crumpet-os-update automatic off; is automatic install
+  person crumpet-os-update automatic look; is automatic look
+  protect 1379 lock-screen choose ask; protect 1379 lock-screen check | grep -q . && bad "the lock screen's PIN does not work" || ok "the lock screen has its own"
+  protect 2580 lock-screen check | grep -q "not the PIN" && ok "and takes no other" || bad "it took the other PIN"
+  for _ in $(seq 6); do protect 0000 lock-screen check; done | grep -q "Try again in" && ok "guessing takes ever longer" || bad "guessing is free"
+  person crumpet-os-reset --erase-everything; sleep 20
+  chosen '"ask"' "erasing asks too"
+  erase "$type 2580"; chosen null "erased with the PIN"
+}
+
+for t in "${@:-update menu signature key broken next freeze power name network full quiet own held newest settings reset erase pin}"; do for t in $t; do say "$t"; ("t_$t"; exit $failed) || failed=1; done; done
 [ $failed = 0 ] && say "All as it should be." || say "Something failed."
 exit $failed
