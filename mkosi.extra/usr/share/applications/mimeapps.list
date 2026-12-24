@@ -1,7 +1,5 @@
 # Without a name here KDE asks which program should open a link, in a window that a remote control
 # can neither use nor close. What a person chooses in ~/.config/mimeapps.list goes before this.
 [Default Applications]
-text/html=io.github.oncrumpet.browser.desktop
-application/xhtml+xml=io.github.oncrumpet.browser.desktop
 x-scheme-handler/http=io.github.oncrumpet.browser.desktop
 x-scheme-handler/https=io.github.oncrumpet.browser.desktop
