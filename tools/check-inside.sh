@@ -162,6 +162,8 @@ if [ "$edition" = phone ]; then
 
   loginctl lock-sessions
   sleep $((8 * slower))
+  # The picture below is black, and so fails, if a call does not turn the screen on again.
+  check "the screen can be turned off" person kscreen-doctor --dpms off
   echo "CHECK modem ring $someone"
   check "the phone rings while it is locked" wait_for 30 calls "(ringing-in)"
   sleep $((10 * slower))
