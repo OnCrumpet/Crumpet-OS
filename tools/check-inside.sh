@@ -2,10 +2,10 @@
 # Runs inside a started image, put there by check.py from outside. Reports on the
 # port check.py added: "CHECK ok|FAIL what" for each check, "CHECK shot NAME" when there is something
 # to take a picture of, "CHECK key KEY..." for keys to press, and "CHECK end" last. It runs twice, with a restart between.
-edition=$1 version=$2
+edition=$1 version=$2 slower=$3
 exec > /dev/virtio-ports/crumpet.check 2>&1
 check() { local what=$1; shift; if "$@" > /tmp/check.out 2>&1; then echo "CHECK ok $what"; else echo "CHECK FAIL $what"; cat /tmp/check.out; fi; }
-wait_for() { local end=$((SECONDS + $1)); shift; until "$@"; do [ $SECONDS -lt $end ] || return 1; sleep 2; done; }
+wait_for() { local end=$((SECONDS + $1 * slower)); shift; until "$@"; do [ $SECONDS -lt $end ] || return 1; sleep 2; done; }
 as_user() { systemd-run --machine=crumpet@.host --user --quiet --collect "$@"; }
 bus() { as_user --pipe --wait busctl --user "$@"; }
 is() { echo "$1"; [ "$1" = "$2" ]; }
@@ -53,16 +53,17 @@ shell_speaks() { tr '\0' '\n' < "/proc/$(pgrep -u crumpet -x plasmashell | head 
 # polkit is asked for something that needs a password. Nobody has one, so our program says no at
 # once. Without a program to ask, polkit answers something else, and Plasma's would wait.
 asks() { timeout 20 pkcheck -u --action-id org.freedesktop.policykit.exec --process "$(pgrep -u crumpet -x "$1")" 2>&1 | tee /dev/stderr | grep -q "^Not authorized"; }
-no_failures() { systemctl --failed --no-legend --plain | tee /dev/stderr | { ! grep -q .; }; }
+# Market asks for an update by itself, and that fails as long as no release is out.
+no_failures() { systemctl --failed --no-legend --plain | grep -v '^crumpet-os-check\.service ' | tee /dev/stderr | { ! grep -q .; }; }
 
 # The first setup, with nothing but arrows and OK, as with a remote.
 setup_up() { pgrep -u crumpet -x crumpet-setup; }
 setup_gone() { ! setup_up; }
-page() { echo "CHECK shot setup-$1"; sleep 5; echo "CHECK key ${*:2}"; sleep 4; }
+page() { echo "CHECK shot setup-$1"; sleep $((5 * slower)); echo "CHECK key ${*:2}"; sleep $((4 * slower)); }
 if [ ! -e $told ]; then
   check "the first setup comes before the shell" wait_for 150 test -e /run/user/1000/crumpet-setup-shown
   if setup_up; then
-    sleep 5
+    sleep $((5 * slower))
     page 1-language down down ret # Français
     page 2-country down down ret  # Canada, after France and Belgique
     page 3-zone ret               # The first of many
@@ -75,14 +76,14 @@ if [ ! -e $told ]; then
     [ "$edition" = phone ] || check "it set the keyboard" has_keyboard ca
   fi
 fi
-timeout 300 systemctl is-system-running --wait
+timeout $((300 * slower)) systemctl is-system-running --wait
 if [ -e $told ]; then
   check_settings "is still there after a restart"
   check "the first setup does not come again" test ! -e /run/user/1000/crumpet-setup-shown
   check "someone is signed in after a restart" wait_for 120 session
   check "the shell is running after a restart" wait_for 120 shell_up
   check "the shell uses the language" shell_speaks de_DE.UTF-8
-  sleep 20
+  sleep $((20 * slower))
   echo "CHECK shot after-restart"; sleep 8
   [ $edition != desk ] || check "the printer is still there after a restart" has_printer
   check "nothing failed to start after a restart" no_failures
@@ -100,24 +101,26 @@ check "someone is signed in on the screen" wait_for 120 session
 check "the shell is running" wait_for 120 shell_up
 check "the shell uses the language that was chosen" shell_speaks fr_CA.UTF-8
 check "it is the $edition shell" wait_for 60 own_shell "${plugin[$edition]}"
-sleep 20
+sleep $((20 * slower))
 echo "CHECK shot home"; sleep 8
 # Without a shell, looking for the apps only adds minutes and more red lines.
 for app in $(shell_up > /dev/null && echo market browser); do
   as_user --unit=try-$app crumpet-$app
   check "Crumpet ${app^} opens a window" wait_for 90 has_window "$app"
-  sleep 12
+  sleep $((12 * slower))
   check "Crumpet ${app^} stays open" systemctl --machine=crumpet@.host --user is-active try-$app
   echo "CHECK shot $app"; sleep 8
   systemctl --machine=crumpet@.host --user stop try-$app
 done
 # The apps of others that come with this edition, and a word in the name of their window.
+# They are started in English, as that name is another one in the language that was chosen: Kalk
+# is "Calculator" in one and "Calculatrice" in the other.
 declare -A apps=(
   [desk]="ark:ark elisa:elisa gwenview:gwenview haruna:haruna kate:kate kcalc:kcalc kdeconnect-app:connect okular:okular plasma-systemmonitor:monitor skanpage:skanpage"
   [phone]="calindori:calindori elisa:elisa kalk:calculator kclock:clock koko:koko krecorder:recorder kweather:weather plasma-camera:camera"
 )
 for app in $(shell_up > /dev/null && echo ${apps[$edition]:-}); do
-  as_user --unit="try-${app%:*}" "${app%:*}"
+  as_user --unit="try-${app%:*}" --setenv=LC_ALL=en_US.UTF-8 --setenv=LANGUAGE=en "${app%:*}"
   check "${app%:*} opens a window" wait_for 60 has_window "${app#*:}"
   systemctl --machine=crumpet@.host --user stop "try-${app%:*}"
 done
@@ -150,35 +153,8 @@ if [ "$edition" = tv ]; then
   sleep 20
   echo "CHECK shot home-again"; sleep 8
 fi
-if [ "$edition" = phone ]; then
-  # The same for the phone's.
-  own_phone() { pgrep -u crumpet -x crumpet-phone && pgrep -u crumpet -x crumpet-keyboar && ! pgrep -u crumpet -x plasmashell; }
-  locked() { bus call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver GetActive | tee /dev/stderr | grep -q "$1"; }
-  as_user --wait crumpet-phone-switch crumpet
-  check "Crumpet's own phone interface starts" wait_for 90 own_phone
-  check "Bluetooth starts with the phone" systemctl is-enabled bluetooth.service
-  check "it is what asks for a PIN" wait_for 30 asks crumpet-phone
-  check "it starts locked" wait_for 30 locked true
-  # Nobody touches it here, so it goes dark. KDE's telephone wakes it like this for a call.
-  dark() { as_user --pipe --wait kscreen-doctor --dpms show 2>&1 | tee /dev/stderr | grep -q "$1"; }
-  check "it goes dark when nobody uses it" wait_for 60 dark ": off"
-  check "a call can wake it" bus call org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement org.kde.Solid.PowerManagement wakeup
-  check "it is awake" wait_for 10 dark ": on"
-  echo "CHECK shot own-lock"; sleep 8
-  loginctl unlock-sessions
-  check "it can be unlocked" wait_for 30 locked false
-  sleep 5
-  echo "CHECK shot own-home"; sleep 8
-  as_user --unit=try-own crumpet-market
-  check "Crumpet Market opens a window from it" wait_for 90 has_window market
-  sleep 12
-  echo "CHECK shot own-market"; sleep 8
-  check "Crumpet's own phone interface is still running" own_phone
-  as_user --wait crumpet-phone-switch plasma
-  check "Plasma Mobile comes back" wait_for 90 shell_up
-  sleep 20
-  echo "CHECK shot home-again"; sleep 8
-fi
+# Here check.py puts the files of checks/all and checks/EDITION. New checks go there, not here.
+# PARTS
 check "nothing failed to start" no_failures
 check "X11 was not started" no_x11
 check "the early start leaves the network alone" no_network_early
