@@ -1,0 +1,3 @@
+#!/bin/bash
+# For /etc/pam.d/kde: ends with 0 if standard input is the PIN, and otherwise says why not.
+exec crumpet-os-protect lock-screen check 2>&1

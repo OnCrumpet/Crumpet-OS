@@ -1,0 +1,27 @@
+// French, AZERTY. See en.keys for how to read and change this file.
+
+name Français
+short FR
+
+[letters]
+a z e r t y u i o p
+q s d f g h j k l m
+shift*1.5 w x c v b n ' delete*1.5
+page:signs:?123*1.5 hide , globe space*3 . enter*1.5
+
+[more]
+a à 1 â æ ä á ã
+z 2
+e é 3 è ê ë €
+r 4
+t 5
+y 6 ÿ
+u ù 7 û ü ú
+i î 8 ï í
+o ô 9 œ ö ó ò
+p 0
+c ç
+n ñ
+' " « » ’ -
+. ? ! … ' " : ;
+, ; : - « »
