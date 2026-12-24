@@ -106,8 +106,9 @@ t_update() {
   publish 3; installed 3; restart; settled 3
 }
 t_menu() { # Nobody can change how the system starts from the start menu, and so become root.
-  fresh; sh "systemctl reboot"
-  for _ in $(seq 40); do vm key up; done
+  fresh; sh "bootctl set-timeout-oneshot menu-force && systemctl reboot"
+  for _ in $(seq 60); do grep -aq "Reboot Into Firmware" "$work/vm/serial.log" && break; sleep 1; done
+  [ $_ -lt 60 ] && ok "the start menu is there" || bad "no start menu"
   # In the editor this goes in front of the kernel's command line.
   vm key e 7 7 7 spc; sleep 2; vm key ret; sleep 5; start
   sh "cat /proc/cmdline" | grep -q root= && ok "it started" || bad "it did not start"
@@ -228,7 +229,8 @@ t_own() { # Packages that the person adds. They come from Arch's archive.
   [ "$(status | jq -c .packages)" = '["htop","sl"]' ] && ok "says what was added" || bad "says $(status)"
   refuses "Only packages that were added" remove bash
   say "  the plug is pulled while a version is being made"
-  sh "systemctl start --no-block 'crumpet-os-change@remove\\x20sl.service'"; sleep 45; vm quit; sleep 1; vm again 1280 720; start
+  sh "rm /run/crumpet-os/progress; systemctl start --no-block 'crumpet-os-change@remove\\x20sl.service'"
+  until [ "$(sh "cat /run/crumpet-os/progress")" -ge 33 ] 2>/dev/null; do sleep 0.5; done; vm quit; sleep 1; vm again 1280 720; start
   settled "$v1.2"; is waiting null
   changed "$v1.4" remove sl; restart; settled "$v1.4"; has htop; has_not sl
   publish "$v2"
@@ -253,6 +255,18 @@ t_newest() { # What Arch has today, which nobody here tested. So a release does 
   [ "$(sh "sha256sum < /usr/lib/systemd/import-pubring.pgp")" = "$key" ] && ok "takes updates from the same key" || bad "the key changed"
   changed "$v1" tested; restart; settled "$v1"; is newest false
 }
+erase() { # It takes longer than sh() waits.
+  local before; before=$(sh "cat /proc/sys/kernel/random/boot_id")
+  sh "systemd-run --quiet --user -M crumpet@ --collect crumpet-os-reset --erase-everything"
+  for _ in $(seq 200); do
+    sleep 3; [[ $(sh "cat /proc/sys/kernel/random/boot_id") =~ ^[0-9a-f-]{36}$ && ${BASH_REMATCH[0]} != "$before" ]] && break
+  done
+  sleep 60; start
+  [ "$(sh "test -e /home/crumpet/file || echo gone")" = gone ] && ok "files erased" || bad "files still there"
+  sh "touch /home/crumpet/new && ls /home/crumpet/new" | grep -q new && ok "a new home folder" || bad "no home folder"
+  # The top of a subvolume always has this number.
+  [ "$(sh "stat -c '%i %U' /var/home /var/home/crumpet | xargs")" = "256 root 256 crumpet" ] && ok "home is a subvolume" || bad "home is an ordinary folder"
+}
 settings() { # Whether what t_settings set is there.
   local now; now=$(sh "date -d @0 +%z; cat /proc/sys/kernel/hostname; localectl | sed -n 's/.*LANG=//p'; nmcli -s -g 802-11-wireless-security.psk connection show kept 2>/dev/null" | paste -sd' ')
   [ "$now" = "$1" ] && ok "settings $2" || bad "settings $2: $now"
@@ -267,20 +281,8 @@ t_settings() { # What a person sets for the device outlives an update and going 
   settings "$all" "changed"
   installed "$v2"; restart; settled "$v2"; settings "$all" "kept by an update"
   person crumpet-os-update rollback; restart; settled "$v1"; settings "$all" "kept when going back"
-  person crumpet-os-reset --erase-everything; sleep 60; start
+  erase
   settings "+0000 crumpet C.UTF-8" "gone after erasing everything"
-}
-erase() { # It takes longer than sh() waits.
-  local before; before=$(sh "cat /proc/sys/kernel/random/boot_id")
-  sh "systemd-run --quiet --user -M crumpet@ --collect crumpet-os-reset --erase-everything"
-  for _ in $(seq 200); do
-    sleep 3; [[ $(sh "cat /proc/sys/kernel/random/boot_id") =~ ^[0-9a-f-]{36}$ && ${BASH_REMATCH[0]} != "$before" ]] && break
-  done
-  sleep 60; start
-  [ "$(sh "test -e /home/crumpet/file || echo gone")" = gone ] && ok "files erased" || bad "files still there"
-  sh "touch /home/crumpet/new && ls /home/crumpet/new" | grep -q new && ok "a new home folder" || bad "no home folder"
-  # The top of a subvolume always has this number.
-  [ "$(sh "stat -c '%i %U' /var/home /var/home/crumpet | xargs")" = "256 root 256 crumpet" ] && ok "home is a subvolume" || bad "home is an ordinary folder"
 }
 quiet() { # What crumpet-os-quiet.timer does every hour. The timer itself is off in a test build.
   sh "systemctl start --no-block crumpet-os-quiet"
