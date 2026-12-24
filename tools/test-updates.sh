@@ -340,11 +340,14 @@ t_repair() { # What someone sees who has no second computer, and that a few keys
   sh "ls /home/crumpet/.before-repair/*/.config/plasma-workspace/env/stuck.sh" | grep -q stuck && ok "the old settings are kept" || bad "the old settings are lost"
 
   say "  the data partition cannot be opened"
+  # As if there were a version with changes, which is only right as long as this folder can be seen.
+  sh "mkdir /var/lib/crumpet-os/tested; echo x > \$(bootctl -x)/EFI/Linux/crumpet-os_$v1.1.efi"
   # The first of its superblocks. There are copies.
   sh "sync; dd if=/dev/zero of=/dev/disk/by-partlabel/crumpet-data bs=4K seek=16 count=1 oflag=direct; echo b > /proc/sysrq-trigger"
   repair_shows "without the data"; vm key down ret; sleep 2; vm key down ret; sleep 20
   gone "after repairing it"
   [ "$(sh "cat /home/crumpet/file")" = kept ] && ok "files kept" || bad "files lost"
+  sh "rm \$(bootctl -x)/EFI/Linux/crumpet-os_$v1.1.efi && rmdir /var/lib/crumpet-os/tested && echo there" | grep -q there && ok "the version with changes is kept" || bad "the version with changes is gone"
 
   say "  the system partition cannot be opened"
   publish "$v2"; installed "$v2"; restart; settled "$v2"
