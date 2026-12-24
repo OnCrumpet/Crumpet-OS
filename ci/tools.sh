@@ -15,11 +15,27 @@ again_if_download_lost() {
 }
 
 echo "::group::Tools, from the same day as the image"
-echo "Server = https://archive.archlinux.org/repos/$day/\$repo/os/\$arch" > /etc/pacman.d/mirrorlist
-again_if_download_lost pacman -Sy --noconfirm --disable-download-timeout archlinux-keyring
+machine=(mkosi qemu-system-x86 qemu-hw-display-virtio-vga edk2-ovmf)
+if [ "$(uname -m)" = aarch64 ]; then
+  # Arch Linux ARM keeps no earlier days: its container already asks for the newest.
+  pacman-key --init
+  pacman-key --populate archlinuxarm
+  machine=(qemu-system-aarch64 qemu-hw-display-virtio-gpu-pci)
+else
+  echo "Server = https://archive.archlinux.org/repos/$day/\$repo/os/\$arch" > /etc/pacman.d/mirrorlist
+fi
+again_if_download_lost pacman -Sy --noconfirm --disable-download-timeout $(pacman -Qq | grep '^archlinux.*-keyring$')
 again_if_download_lost pacman -Syyuu --noconfirm --needed --disable-download-timeout \
-  mkosi systemd-ukify erofs-utils dosfstools mtools btrfs-progs cpio iproute2 python-pillow binutils diffutils jq xz zstd \
-  qemu-system-x86 qemu-hw-display-virtio-vga qemu-hw-display-virtio-gpu edk2-ovmf
+  systemd-ukify erofs-utils dosfstools mtools btrfs-progs cpio iproute2 python-pillow binutils diffutils jq xz zstd \
+  qemu-hw-display-virtio-gpu "${machine[@]}"
+if [ "$(uname -m)" = aarch64 ]; then
+  # The mkosi in Arch Linux ARM is years old.
+  curl -fsSL --retry 5 https://codeload.github.com/systemd/mkosi/tar.gz/refs/tags/v27 -o /tmp/mkosi.tar.gz
+  echo "f85d81da7bea87f98eabd5753935fbf81501ca83d8c40f5f90dca2d29bbf2827  /tmp/mkosi.tar.gz" | sha256sum -c --quiet
+  mkdir /opt/mkosi
+  tar xzf /tmp/mkosi.tar.gz -C /opt/mkosi --strip-components=1
+  ln -s /opt/mkosi/bin/mkosi /usr/local/bin/mkosi
+fi
 mkosi --version
 echo "::endgroup::"
 

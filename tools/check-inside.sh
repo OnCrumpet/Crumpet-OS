@@ -2,10 +2,10 @@
 # Runs inside a started image, put there by check.py from outside. Reports on the
 # port check.py added: "CHECK ok|FAIL what" for each check, "CHECK shot NAME" when there is something
 # to take a picture of, and "CHECK end" last.
-edition=$1 version=$2
+edition=$1 version=$2 slower=$3
 exec > /dev/virtio-ports/crumpet.check 2>&1
 check() { local what=$1; shift; if "$@" > /tmp/check.out 2>&1; then echo "CHECK ok $what"; else echo "CHECK FAIL $what"; cat /tmp/check.out; fi; }
-wait_for() { local end=$((SECONDS + $1)); shift; until "$@"; do [ $SECONDS -lt $end ] || return 1; sleep 2; done; }
+wait_for() { local end=$((SECONDS + $1 * slower)); shift; until "$@"; do [ $SECONDS -lt $end ] || return 1; sleep 2; done; }
 as_user() { systemd-run --machine=crumpet@.host --user --quiet --collect "$@"; }
 bus() { as_user --pipe --wait busctl --user "$@"; }
 is() { echo "$1"; [ "$1" = "$2" ]; }
@@ -20,9 +20,10 @@ has_window() { bus call org.kde.KWin /WindowsRunner org.kde.krunner1 Match s "$1
 no_network_early() { journalctl -b --no-pager -o cat -t systemd-networkd | tee /dev/stderr | { ! grep -q .; }; }
 # A screen for X11 programs, Xwayland, is something else and keeps no such log.
 no_x11() { [ ! -e /var/log/Xorg.0.log ]; }
-no_failures() { systemctl --failed --no-legend --plain | tee /dev/stderr | { ! grep -q .; }; }
+# Market asks for an update by itself, and that fails as long as no release is out.
+no_failures() { systemctl --failed --no-legend --plain | grep -v '^crumpet-os-check\.service ' | tee /dev/stderr | { ! grep -q .; }; }
 
-timeout 300 systemctl is-system-running --wait
+timeout $((300 * slower)) systemctl is-system-running --wait
 check "is the $edition edition" is "$(cat /usr/lib/crumpet-os/edition)" "$edition"
 check "is version $version" is "$(. /usr/lib/os-release; echo "$IMAGE_VERSION")" "$version"
 check "the system is read-only" refused /usr/check
@@ -30,13 +31,13 @@ check "data is on its own partition" is "$(findmnt -no LABEL /var)" crumpet-data
 check "someone is signed in on the screen" wait_for 120 session
 check "the shell is running" wait_for 120 shell_up
 check "it is the $edition shell" wait_for 60 own_shell "${plugin[$edition]}"
-sleep 20
+sleep $((20 * slower))
 echo "CHECK shot home"; sleep 8
 # Without a shell, looking for the apps only adds minutes and more red lines.
 for app in $(shell_up > /dev/null && echo market browser); do
   as_user --unit=try-$app crumpet-$app
   check "Crumpet ${app^} opens a window" wait_for 90 has_window "$app"
-  sleep 12
+  sleep $((12 * slower))
   check "Crumpet ${app^} stays open" systemctl --machine=crumpet@.host --user is-active try-$app
   echo "CHECK shot $app"; sleep 8
   systemctl --machine=crumpet@.host --user stop try-$app

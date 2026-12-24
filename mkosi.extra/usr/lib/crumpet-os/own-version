@@ -25,6 +25,7 @@ trap clean EXIT
 trap 'echo "Stopped at line $LINENO: $BASH_COMMAND" >&2' ERR
 clean
 
+[ "$(uname -m)" = x86_64 ] || fail "Packages cannot be added on this kind of device yet. Nothing was changed."
 [ -s /etc/resolv.conf ] || [ "$from$#" = tested0 ] || fail "There is no network, and the packages have to be downloaded. Nothing was changed."
 
 mkdir -p "$work"/{tested,up,overlay,new,cache,keys,start}
@@ -181,8 +182,8 @@ progress $((${PROGRESS_FROM:-0} + (100 - ${PROGRESS_FROM:-0}) / 2))
 
 umount -R "$new"
 mount -t overlay overlay -o "lowerdir=$work/up:$work/tested" "$new"
-root=4f68bce3-e8cd-4db1-96e7-fbcaf984b709 # What systemd calls "root" on x86-64.
 here=$(findmnt -no SOURCE /)
+root=$(lsblk -dno PARTTYPE "$here") # What systemd calls "root", which differs per processor.
 disk=/dev/$(lsblk -no PKNAME "$here")
 spare=$(lsblk -nrpo NAME,PARTTYPE "$disk" | awk -v here="$here" -v root=$root '$2 == root && $1 != here {print $1; exit}')
 [ -b "$spare" ] || fail "There is no second system partition."

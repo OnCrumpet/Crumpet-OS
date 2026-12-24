@@ -19,8 +19,8 @@ rm -rf /home; ln -s var/home /home
 echo crumpet > /etc/hostname
 ln -sf /run/NetworkManager/resolv.conf /etc/resolv.conf
 echo LANG=C.UTF-8 > /etc/locale.conf
-tar xzf $SRCDIR/apps/Crumpet-Browser-x64.tar.gz -C /usr/lib
-mv /usr/lib/Crumpet-Browser-x64 /usr/lib/crumpet-browser
+mkdir /usr/lib/crumpet-browser
+tar xzf $SRCDIR/apps/crumpet-browser.tar.gz -C /usr/lib/crumpet-browser --strip-components=1
 chown -R root:root /usr/lib/crumpet-browser
 chmod 4755 /usr/lib/crumpet-browser/chrome-sandbox
 ln -s ../lib/crumpet-browser/crumpet-browser /usr/bin/crumpet-browser
@@ -37,5 +37,12 @@ rm -f /usr/lib/systemd/import-pubring.*
 keys=($SRCDIR/keys/*.pgp)
 [[ " $PROFILES " != *" test "* ]] || keys=($SRCDIR/test-key/public.pgp)
 [ ! -f "${keys[0]}" ] || cat "${keys[@]}" > /usr/lib/systemd/import-pubring.pgp
+# Arch Linux ARM leaves its kernel where no start file is made from it, with the descriptions of
+# hundreds of boards.
+if [ -f /boot/Image ]; then
+  modules=(/usr/lib/modules/*)
+  mv /boot/Image "${modules[0]}/vmlinuz"
+  rm -rf /boot/*
+fi
 systemctl preset-all
 systemctl set-default graphical.target

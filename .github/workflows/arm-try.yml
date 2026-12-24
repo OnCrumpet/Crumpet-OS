@@ -1,0 +1,31 @@
+name: ARM try
+on:
+  push:
+    branches: [claude/project-thread-d887xm]
+permissions:
+  contents: read
+concurrency:
+  group: arm-try
+  cancel-in-progress: true
+jobs:
+  phone:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          mkdir -p result pkgcache keep
+          ci/in-arch.sh ci/image.sh phone 20261224.${{ github.run_number }}
+      - if: always()
+        run: |
+          sudo chown -R "$USER" result
+          sudo apt-get install -y -q imagemagick > /dev/null
+          find result -type f | xargs ls -la
+          for f in $(find result -name '*.png'); do
+            convert "$f" -resize 540x -quality 60 s.jpg
+            echo "PICTURE $f"; base64 -w 4000 s.jpg; echo "END PICTURE"
+          done
+      - if: always()
+        run: tail -c 30000 result/serial.log || true

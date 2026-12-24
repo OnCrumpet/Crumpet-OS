@@ -1,6 +1,6 @@
 # Builds the TV, phone and desk images from one day's Arch packages, starts each one in a
 # virtual machine and checks it. Runs on every change, for all three, so that a change made
-# for one edition cannot break another without anyone noticing.
+# for one edition cannot break another without anyone noticing. The phone image is also made for ARM.
 #
 # The images are not kept: they are not for people yet (see "Known gaps" in the README).
 # What is kept is a picture of each screen, the package list and the logs.
@@ -47,3 +47,30 @@ jobs:
           edition: ${{ matrix.edition }}
           snapshot: ${{ inputs.snapshot }}
           from-copy: ${{ inputs.from-copy }}
+
+  # GitHub's ARM machines have no KVM, so the image is started on an emulated processor. That takes
+  # many times longer, which is why only the phone edition is built for ARM.
+  phone-arm:
+    name: phone (ARM)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Not from the packages of a day, so there is nothing to keep for the next run.
+      - name: Build it, start it and check it
+        shell: bash
+        run: |
+          mkdir -p result pkgcache keep
+          ci/in-arch.sh ci/image.sh phone "$(date -u +%Y%m%d).$GITHUB_RUN_NUMBER"
+      - name: Let the next step read what the container wrote
+        if: always()
+        shell: bash
+        run: sudo chown -R "$USER" result
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: phone-arm
+          path: result
+          retention-days: 14

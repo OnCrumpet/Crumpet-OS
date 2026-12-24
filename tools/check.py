@@ -12,7 +12,9 @@ import base64, os, subprocess, sys, time
 
 from PIL import Image
 
-LONGEST = 10 * 60
+# How many times longer everything may take. Without KVM all of it is emulated.
+SLOWER = 1 if os.path.exists("/dev/kvm") else 6
+LONGEST = 10 * 60 * SLOWER
 HERE = os.path.dirname(os.path.abspath(__file__))
 image, edition, version, results = sys.argv[1:]
 machine = os.path.abspath(os.environ.setdefault("CRUMPET_VM", "/var/tmp/crumpet-check"))
@@ -27,7 +29,7 @@ DefaultDependencies=no
 After=basic.target
 [Service]
 ImportCredential=crumpet.check
-ExecStart=/bin/bash ${{CREDENTIALS_DIRECTORY}}/crumpet.check {edition} {version}
+ExecStart=/bin/bash ${{CREDENTIALS_DIRECTORY}}/crumpet.check {edition} {version} {SLOWER}
 """
 credentials = {
     "crumpet.check": open(f"{HERE}/check-inside.sh").read(),
@@ -58,12 +60,17 @@ def picture(name):
     return len(colours) > 50
 
 
-vm("start", image)
+vm("start", image, *(("720", "1440") if edition == "phone" else ()))
 failed, seen, ended = [], 0, False
 stop = time.monotonic() + LONGEST
+touched = time.monotonic()
 try:
     while not ended and time.monotonic() < stop:
         time.sleep(1)
+        # As if someone were there: after five minutes a phone turns its screen off and locks it.
+        if time.monotonic() - touched > 60:
+            vm("key", "shift")
+            touched = time.monotonic()
         with open(report, errors="replace") as f:
             lines = f.read().split("\n")[:-1]  # The last one may be half written.
         for line in (line.strip() for line in lines[seen:]):
