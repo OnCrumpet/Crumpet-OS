@@ -1,0 +1,17 @@
+[Windows]
+# There is no mouse to move a window with: each one fills the screen, without a title.
+BorderlessMaximizedWindows=true
+Placement=Maximizing
+ElectricBorders=0
+
+[ModifierOnlyShortcuts]
+Meta=
+
+[Effect-overview]
+BorderActivate=9
+
+[Plugins]
+hidecursorEnabled=true
+
+[Effect-hidecursor]
+InactivityDuration=2

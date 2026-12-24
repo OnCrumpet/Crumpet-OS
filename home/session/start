@@ -1,0 +1,23 @@
+#!/bin/bash
+# Runs inside KWin for as long as someone is signed in. When it ends, the session ends, and the
+# device signs in again.
+dbus-update-activation-environment --systemd --all
+systemctl --user start crumpet-home.target
+# Bigscreen uses adapters that talk to the TV in its own way.
+trap 'systemctl --user stop crumpet-home.target; systemctl stop "crumpet-cec-adapter@*"' EXIT
+
+# A home screen that keeps stopping must not leave a black TV. First the person's own changes to
+# it are left out, then Bigscreen comes back.
+failures=0 options=() kwin=$PPID
+while :; do
+  began=$SECONDS
+  crumpet-home "${options[@]}" && exit
+  # If KWin stopped, that was not the home screen's fault, and it cannot run without it.
+  [ "$(ps -o ppid= -p $$ | tr -d ' ')" = "$kwin" ] || exit 0
+  [ $((SECONDS - began)) -lt 60 ] || failures=0
+  failures=$((failures + 1))
+  echo "The home screen stopped by itself ($failures)" >&2
+  [ $failures -lt 2 ] || options=(--as-shipped)
+  [ $failures -lt 4 ] || { crumpet-home-switch --only-set bigscreen; exit 0; }
+  sleep 1
+done

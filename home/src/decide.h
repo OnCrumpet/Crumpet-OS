@@ -1,0 +1,74 @@
+// What is decided without a screen, an app or a device to ask, so that it can be tested alone.
+#pragma once
+#include <QHash>
+#include <QStringList>
+
+namespace decide {
+
+/// Where an app is shown.
+enum class Place { Home, Other, Tool, Nowhere };
+
+struct App {
+    QString id;       ///< its entry's name, without ".desktop"
+    QString path;     ///< where the entry is
+    bool hidden = false;   ///< the entry asks not to be shown
+    bool terminal = false; ///< it needs a terminal, so a keyboard
+};
+
+/// What came with the system besides Crumpet's own apps are tools: a file manager's helper, a
+/// viewer of D-Bus. Nobody chose them, so they are kept apart from what people installed.
+Place placeOf(const App &app, const QStringList &home, const QStringList &removed);
+
+/// The order of the home row: what the person arranged, then what is new, as it came.
+QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed);
+
+/// Moves one app `by` places in the row. The same list when it is at the end already.
+QStringList moved(QStringList row, const QString &id, int by);
+
+/// Which entry a window belongs to. Programs are careless with this name: some give their
+/// class, some another case.
+QString entryFor(const QString &windowName, const QStringList &ids, const QHash<QString, QString> &classes);
+
+/// A press of Home is short or held. Told what happened and when, in milliseconds.
+class HomeButton
+{
+public:
+    enum Said { Nothing, Pressed, Held };
+    static constexpr int holdAfter = 500;
+    void down(qint64 now);
+    /// Called while it is down.
+    Said still(qint64 now);
+    Said up(qint64 now);
+    void forget() { m_since = -1; }
+    bool isDown() const { return m_since >= 0; }
+
+private:
+    qint64 m_since = -1;
+    bool m_told = false;
+};
+
+/// How a Wi-Fi network lets people in, from what it says about itself.
+enum class Join { Open, Encrypted, Password, NewPassword, Cannot };
+struct Wifi {
+    bool locked = false;  ///< it says that it is not open, in whatever way
+    bool psk = false;     ///< WPA2 with a password
+    bool sae = false;     ///< WPA3 with a password
+    bool owe = false;     ///< open, but nobody else can listen in
+    bool oweToo = false;  ///< open, with such a network beside it
+};
+/// `Cannot` is for what needs more than a password, as at many workplaces, and for WEP, which
+/// protects nothing.
+Join joinBy(const Wifi &wifi);
+
+/// What a Bluetooth device is, as far as a TV cares.
+enum class Kind { Remote, Controller, Keyboard, Mouse, Sound, Other };
+/// From BlueZ's name for a picture of it, the number for its looks that newer devices send, and
+/// what it says it can do.
+Kind bluetoothKind(const QString &icon, quint16 appearance, const QStringList &services);
+/// The drawing in ui/signs for it.
+QString signOf(Kind kind);
+
+/// What the volume becomes, in percent, kept between nothing and all.
+int volumeStep(int percent, int by);
+
+}

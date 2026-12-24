@@ -1,0 +1,97 @@
+// One app: a picture of its window where it is open and has one, else its icon on its colour.
+import QtQuick
+
+FocusScope {
+    id: tile
+    property var app: ({})
+    property bool chosen: false        // the remote is on it
+    property bool running: false
+    property bool moving: false
+    property bool window: false        // a card of an open window
+    signal opened
+    signal more
+    width: (window ? 400 : 320) * Look.u
+    height: (window ? 225 : 180) * Look.u
+    z: chosen ? 1 : 0
+
+    Press { id: press; holds: true; onPressed: tile.opened(); onHeld: tile.more() }
+    Keys.onPressed: event => press.keyDown(event)
+    Keys.onReleased: event => press.keyUp(event)
+    onActiveFocusChanged: if (!activeFocus) press.letGo()
+    Accessible.role: Accessible.Button
+    Accessible.name: app.name || ""
+    Accessible.focused: chosen
+
+    Item {
+        anchors.fill: parent
+        scale: tile.chosen ? (press.down ? 1.03 : 1.09) : 1
+        Behavior on scale { NumberAnimation { duration: Look.quick; easing.type: Easing.OutCubic } }
+
+        // The ring stands off the tile, so it is seen on any colour.
+        Rectangle {
+            anchors { fill: parent; margins: -7 * Look.u }
+            radius: Look.corner + 7 * Look.u
+            color: "transparent"
+            border { width: 4 * Look.u; color: tile.moving ? Look.accent : Look.text }
+            opacity: tile.chosen ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Look.quick } }
+        }
+        Rectangle {
+            anchors.fill: parent
+            radius: Look.corner
+            visible: !shot.visible
+            readonly property color base: tile.app.colour || Look.surface
+            gradient: Gradient {
+                GradientStop { position: 0; color: Qt.lighter(tileBase.base, 1.35) }
+                GradientStop { position: 1; color: tileBase.base }
+            }
+            id: tileBase
+            Image {
+                anchors.centerIn: parent
+                width: 96 * Look.u
+                height: width
+                sourceSize: Qt.size(Math.ceil(width * 1.1), Math.ceil(width * 1.1))
+                source: Look.icon(tile.app.icon)
+                asynchronous: true
+            }
+        }
+        Image {
+            id: shot
+            anchors.fill: parent
+            source: tile.window && tile.app.picture || ""
+            visible: status === Image.Ready
+            Image {
+                anchors { left: parent.left; bottom: parent.bottom; margins: 14 * Look.u }
+                width: 52 * Look.u
+                height: width
+                sourceSize: Qt.size(Math.ceil(width), Math.ceil(width))
+                source: Look.icon(tile.app.icon)
+            }
+        }
+        // It is open, and pressing it goes back to where one was.
+        Rectangle {
+            visible: tile.running && !tile.window
+            anchors { right: parent.right; top: parent.top; margins: 16 * Look.u }
+            width: 14 * Look.u
+            height: width
+            radius: width / 2
+            color: Look.accent
+            border { width: 2 * Look.u; color: Look.onLight }
+        }
+        Row {
+            visible: tile.moving
+            anchors.centerIn: parent
+            spacing: parent.width - 100 * Look.u
+            Sign { name: "left"; size: 40 * Look.u }
+            Sign { name: "right"; size: 40 * Look.u }
+        }
+    }
+    Words {
+        anchors { top: parent.bottom; topMargin: 20 * Look.u; horizontalCenter: parent.horizontalCenter }
+        width: Math.min(implicitWidth, parent.width)
+        text: tile.app.name || ""
+        font { pixelSize: 24 * Look.u; weight: tile.chosen ? Font.DemiBold : Font.Normal }
+        color: tile.chosen ? Look.text : Look.dim
+    }
+    TapHandler { onTapped: { tile.forceActiveFocus(); tile.opened() } onLongPressed: tile.more() }
+}
