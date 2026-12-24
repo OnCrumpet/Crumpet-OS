@@ -46,12 +46,14 @@ FocusScope {
                 GradientStop { position: 1; color: tileBase.base }
             }
             id: tileBase
+            Sign { visible: !!tile.app.sign; anchors.centerIn: parent; name: tile.app.sign || ""; size: 84 * Look.u }
             Image {
+                visible: !tile.app.sign
                 anchors.centerIn: parent
                 width: 96 * Look.u
                 height: width
                 sourceSize: Qt.size(Math.ceil(width * 1.1), Math.ceil(width * 1.1))
-                source: Look.icon(tile.app.icon)
+                source: tile.app.sign ? "" : Look.icon(tile.app.icon)
                 asynchronous: true
             }
         }
@@ -90,7 +92,10 @@ FocusScope {
         anchors { top: parent.bottom; topMargin: 20 * Look.u; horizontalCenter: parent.horizontalCenter }
         width: Math.min(implicitWidth, parent.width)
         text: tile.app.name || ""
-        font { pixelSize: 24 * Look.u; weight: tile.chosen ? Font.DemiBold : Font.Normal }
+        wrapMode: Text.Wrap
+        maximumLineCount: 2
+        horizontalAlignment: Text.AlignHCenter
+        font { pixelSize: 29 * Look.u; weight: tile.chosen ? Font.DemiBold : Font.Normal }
         color: tile.chosen ? Look.text : Look.dim
     }
     TapHandler { onTapped: { tile.forceActiveFocus(); tile.opened() } onLongPressed: tile.more() }

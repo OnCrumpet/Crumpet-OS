@@ -2,4 +2,5 @@
 Description=Crumpet's home screen is running
 BindsTo=graphical-session.target
 After=graphical-session.target
-Wants=graphical-session-pre.target plasma-polkit-agent.service
+# Not Plasma's polkit agent: crumpet-home asks for the PIN itself, and only one can.
+Wants=graphical-session-pre.target

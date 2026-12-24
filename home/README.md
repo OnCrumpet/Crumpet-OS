@@ -21,8 +21,30 @@ An early version, to try beside Plasma Bigscreen, which is still what a TV start
 A game controller does the same, with its middle button as Home. On a keyboard Home is the
 Windows key, and with the space bar it opens the quick menu.
 
-It has pages for Wi-Fi, Bluetooth, sound, resolution, the TV, time zone and updates, so a remote
-is enough for these.
+After the system went back a version, or when an added package holds an update back, a line above the
+apps says so until it was read. OK on it says more, and what can be done.
+
+It has pages for Wi-Fi, Bluetooth, sound, resolution, the TV, language, country, keyboard, time zone
+and updates, so a remote is enough for these.
+
+"Get started" is a row with a few things to add to a new device. Each goes when it is there, and the
+whole row in Settings > Home screen. The list is `starters` in `ui/HomePage.qml`. An app
+is shown in Crumpet Market, and nothing is added without the person.
+
+A small script for KWin, `session/kwin-script`, makes the window of any app fill the screen and puts
+its questions in the middle. It is only used while Crumpet's own home screen is.
+
+"Size of words and pictures" also goes to apps, when they are opened from here: `QT_SCALE_FACTOR` for
+those made with Qt, `GDK_DPI_SCALE` for GTK 3, and `CRUMPET_SIZE` (0.8 to 1.6, not set for 1) for
+Crumpet's own. An app that gives its sizes as a share of the screen has to read `CRUMPET_SIZE` itself.
+
+### Languages
+
+The home screen speaks the twelve languages of the first setup, and Arabic from right to left.
+Another one chosen in Settings shows at once. It is the device's, so apps follow when they are opened
+again. `words/` has the texts, one file for each language, with those of `setup/words` beside them. A
+test fails when a text is missing. A text in `qsTr()` that has no translation shows in English. The
+translations were written by Claude, and nobody who speaks these languages has read them yet.
 
 ### The TV's own remote
 
@@ -50,6 +72,15 @@ Settings > Bluetooth finds remotes, controllers, headphones and keyboards, and p
 code where they ask for one. Only the device that was chosen there can pair. Turning Bluetooth off,
 or forgetting the remote in use, asks first, since it can leave a TV without anything to steer it.
 
+### The PIN of the system
+
+![The page that asks for the PIN](pictures/pin.jpg)
+
+If a PIN guards the system, this page asks for it: with the arrows and OK, or the number keys of a
+remote. An app under it goes on playing and does not hear the keys. Back leaves everything as it
+is, and so does two minutes without a key. polkit decides what needs the PIN and checks it. This
+program only asks, in place of Plasma's window for passwords, which a remote cannot use.
+
 ## Making it yours
 
 How it looks and what a key does is in `ui/`, in plain files that the device reads when it
@@ -67,6 +98,7 @@ ordinary program beside it, so an app that crashes does not take it along.
 |---|---|
 | `src/` | What knows the device: apps, windows, keys, controllers, sound, network, the TV, Bluetooth. `decide.cpp` has what can be decided without any of them, and the tests |
 | `ui/` | What is on the screen |
+| `words/` | The texts in other languages |
 | `session/` | What the TV signs in to, and choosing between this and Bigscreen |
 
 It is written for Crumpet OS and holds no code from Plasma. The libraries it uses are Qt and KDE
@@ -100,6 +132,10 @@ KWin only tells an installed program about other windows, so "Open now" stays em
 - Tried in virtual machines only: no real TV, remote, controller or graphics card. CEC and
   Bluetooth were tried with a simulated TV and simulated devices. The USB adapter was not tried.
 - A keyboard that wants a code typed on it gets half a minute, which is Bluetooth's own limit.
+- The PIN page needs `crumpet-os-protect`, which is not in the image yet. It was tried with a draft of
+  it. The whole question has to be answered within systemd's own limit, 25 seconds, unless that is
+  raised with it.
+- Whoever watches the TV sees which digits are chosen with the arrows.
 - Only in English.
 - The screen goes dark when nobody is there, but is not switched off.
 - No search, and nothing from inside apps on the home screen.

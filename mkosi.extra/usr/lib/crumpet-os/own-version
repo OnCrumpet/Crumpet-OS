@@ -9,12 +9,15 @@
 # which keeps the tested version in /var/lib/crumpet-os/tested.
 set -euo pipefail
 base=$1 version=$1.$2 from=$3; shift 3
+added=("$@")
 run=/run/crumpet-os
 tested=/var/lib/crumpet-os/tested/crumpet-os_$base
 work=/var/lib/crumpet-os/work new=$work/new
 
 fail() { echo "$1" >&2; echo "$1" > "$run/error"; exit 1; }
-no_fit() { echo "$1" >&2; echo "$1" > "$run/error"; exit 3; } # The changes and this version. Trying again won't help.
+# The changes themselves do not fit this version, so another try would not help. PACKAGEs are the ones
+# known to be at fault.
+unfit() { printf '%s\n' "${@:2}" > "$run/unfit"; fail "$1"; }
 . /usr/lib/crumpet-os/spare
 progress() { echo "$1" > "$run/progress"; }
 clean() {
@@ -64,13 +67,42 @@ SigLevel = Required DatabaseOptional
 DisableDownloadTimeout
 NoExtract = usr/lib/systemd/import-pubring.gpg
 NoUpgrade = usr/lib/systemd/import-pubring.pgp usr/lib/os-release
-NoUpgrade = etc/fstab etc/hostname etc/locale.conf etc/resolv.conf etc/passwd etc/group etc/shadow etc/gshadow
+NoUpgrade = etc/pam.d/polkit-1 etc/fstab etc/hostname etc/locale.conf etc/resolv.conf etc/passwd etc/group etc/shadow etc/gshadow
 [core]
 $servers
 [extra]
 $servers
 C
 inside() { chroot "$new" "$@"; }
+unfit_words='failed to (prepare|commit) transaction \((could not satisfy dependencies|conflicting dependencies|conflicting files)\)'
+
+# fits [PACKAGE...]: asks pacman, without installing anything: here every download fails, and
+# pacman only starts to download what goes together. Its own --print does not look for conflicts.
+# 0 is yes, 1 no, 2 that Arch does not have it, 3 that pacman stopped for another reason.
+fits() {
+  local how=-S; [ "$from" = tested ] || how=-Su
+  sed 's|^CacheDir = .*|CacheDir = /run/crumpet-os/nothing/|; /^HookDir/a XferCommand = /usr/bin/false' \
+    "$new/run/crumpet-os/pacman.conf" > "$new/run/crumpet-os/ask.conf"
+  LC_ALL=C inside pacman --config /run/crumpet-os/ask.conf --noconfirm --needed $how "$@" > "$work/asked" 2>&1 && return
+  ! grep -q '^error: target not found: ' "$work/asked" || return 2
+  ! grep -qE "$unfit_words" "$work/asked" || return 1
+  grep -q 'failed to commit transaction' "$work/asked" || return 3
+}
+
+# Prints the added packages that are at fault. Only what is certain: when leaving them out would not
+# be enough, nothing but what Arch does not have.
+at_fault() {
+  local name answer gone=() wrong=() rest=()
+  # The tested version fits itself, so it can only be this one.
+  if [ "$from" = tested ] && [ ${#added[@]} = 1 ]; then echo "${added[0]}"; return; fi
+  for name in "${added[@]}"; do
+    fits "$name" && answer=0 || answer=$?
+    case $answer in 1) wrong+=("$name") ;; 2) gone+=("$name") ;; *) rest+=("$name") ;; esac
+  done
+  if { [ "$from" = tested ] && [ ${#rest[@]} = 0 ]; } || fits "${rest[@]}"; then gone+=("${wrong[@]}"); fi
+  [ ${#gone[@]} = 0 ] || printf '%s\n' "${gone[@]}"
+}
+
 get_packages() {
   local try
   # Arch's archive drops downloads. What did arrive is kept for the next try.
@@ -79,12 +111,16 @@ get_packages() {
     grep -qE "failed retrieving file|failed to retrieve|failed to synchronize|Could not resolve" "$work/log" || break
     sleep $((try * 5))
   done
-  local missing
+  local missing names
   missing=$(sed -n 's/^error: target not found: //p' "$work/log" | paste -sd' ')
-  [ -z "$missing" ] || no_fit "Arch has no package called: $missing."
+  if [ -n "$missing" ] || grep -qE "$unfit_words" "$work/log"; then
+    mapfile -t names < <(at_fault)
+    [ -z "$missing" ] || unfit "Arch has no package called: $missing." "${names[@]}"
+    unfit "The packages do not go together with this version of Crumpet OS. Nothing was changed." "${names[@]}"
+  fi
   grep -qE "failed retrieving file|failed to retrieve|failed to synchronize|Could not resolve" "$work/log" &&
     fail "The packages could not be downloaded. Nothing was changed. Try again later."
-  no_fit "The packages do not go together with this version of Crumpet OS. Nothing was changed."
+  fail "The packages could not be installed. Nothing was changed."
 }
 
 # A user that a package brought keeps its number, or it would lose its files in /var.
@@ -109,8 +145,19 @@ fi
 inside gpgconf --homedir /run/crumpet-os/keys --kill all || true
 progress $((${PROGRESS_FROM:-0} + (100 - ${PROGRESS_FROM:-0}) / 3))
 
+# Programs made for Crumpet OS and not by Arch, such as the phone's app for calls. Newer packages may
+# not fit them, and then a phone could not call.
+made=$new/usr/lib/crumpet-os/made-here
+if [ -s "$made" ]; then
+  mapfile -t programs < "$made"
+  # ldd also fails when one is missing, so only its words count.
+  if (inside ldd "${programs[@]}" 2>&1 || true) | grep "not found" >&2; then
+    fail "Calls and texts would stop working with these packages. Nothing was changed."
+  fi
+fi
+
 kernels=("$new"/usr/lib/modules/*/vmlinuz)
-[ ${#kernels[@]} = 1 ] || no_fit "A second kernel cannot be added yet. Nothing was changed."
+[ ${#kernels[@]} = 1 ] || unfit "A second kernel cannot be added yet. Nothing was changed."
 kernel=$(basename "$(dirname "${kernels[0]}")")
 rm -rf "$new"/var/lib/pacman/sync "$new/etc/sysusers.d/00-kept.conf"
 
@@ -165,7 +212,7 @@ PY
   # With what they need, which may not be the same any more. Some are gone from a newer kernel.
   xargs -a names modprobe -d "$new/usr" -S "$kernel" -a --show-depends 2>/dev/null |
     awk '$1 == "insmod" {print $2}' | sed "s|^$new/usr/||; s|^/*||" | sort -u > files || true
-  [ "$(wc -l < files)" -gt 20 ] || fail "The drivers of the new kernel cannot be found."
+  [ "$(wc -l < files)" -gt 20 ] || unfit "The drivers of the new kernel cannot be found."
   tar -cf - -C "$new/usr" -T files | tar -xf - -C drivers/usr
   cp "$new/usr/lib/modules/$kernel"/modules.{builtin,builtin.modinfo,order} "drivers/usr/lib/modules/$kernel/"
   depmod -b "$PWD/drivers/usr" "$kernel"
@@ -186,5 +233,8 @@ umount -R "$new"
 mount -t overlay overlay -o "lowerdir=$work/up:$work/tested" "$new"
 find_spare
 empty_spare
-mkfs.erofs --quiet -zlz4 "$spare" "$new" || no_fit "Your version does not fit on the system partition. Try it with fewer packages."
+mkfs.erofs --quiet -zlz4 "$spare" "$new" 2>&1 | tee "$work/log" || {
+  ! grep -qE "No space left|beyond the end of" "$work/log" || unfit "Your version does not fit on the system partition. Try it with fewer packages."
+  fail "Your version could not be written to the system partition."
+}
 start_spare "$version" "$work/start/new.efi"

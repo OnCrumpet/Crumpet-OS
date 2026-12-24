@@ -22,8 +22,9 @@ public:
     /// From a remote that has no key for it, by another way.
     void askHome() { say(decide::HomeButton::Pressed); }
     void askMenu() { say(decide::HomeButton::Held); }
-    /// Takes the few keys a remote has from whatever app is in front, or gives them back.
-    Q_INVOKABLE void take(QWindow *menu);
+    /// Takes the few keys a remote has from whatever app is in front, or gives them back. The
+    /// digits only where a PIN is asked for: anywhere else an app may use them.
+    Q_INVOKABLE void take(QWindow *menu, bool digits = false);
     void watch(QObject *window) { window->installEventFilter(this); }
     bool eventFilter(QObject *window, QEvent *event) override;
 Q_SIGNALS:

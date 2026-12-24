@@ -80,6 +80,8 @@ FocusScope {
     Rectangle { anchors.fill: parent; color: "#e605070b" }
     Column {
         anchors.centerIn: parent
+        // At the largest size it would be higher than the screen.
+        scale: Math.min(1, 0.94 * board.height / height, 0.94 * board.width / width)
         spacing: 30 * Look.u
         Words { width: grid.width; wrapMode: Text.Wrap; text: board.title; font { pixelSize: 40 * Look.u; weight: Font.Bold } }
         Rectangle {
@@ -95,6 +97,9 @@ FocusScope {
         }
         Column {
             id: grid
+            // The keys are the same in every language.
+            LayoutMirroring.enabled: false
+            LayoutMirroring.childrenInherit: true
             spacing: 12 * Look.u
             Repeater {
                 model: board.keys
@@ -133,7 +138,7 @@ FocusScope {
         Words {
             visible: board.secret
             color: Look.dim
-            font.pixelSize: 22 * Look.u
+            font.pixelSize: 25 * Look.u
             text: board.least > 1 && board.text.length < board.least ? qsTr("At least %1 characters. The Menu key shows what is typed.").arg(board.least) : qsTr("The Menu key shows what is typed.")
         }
     }

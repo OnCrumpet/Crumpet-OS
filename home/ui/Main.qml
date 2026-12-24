@@ -10,6 +10,8 @@ Window {
     color: Look.ground
     width: 1920
     height: 1080
+    LayoutMirroring.enabled: place.rightToLeft
+    LayoutMirroring.childrenInherit: true
     // As high as the screen, or as high as its width allows, on an ultrawide or a square one.
     Binding { target: Look; property: "lines"; value: Math.min(window.height, window.width * 9 / 16) }
 
@@ -29,8 +31,8 @@ Window {
                 parent.second = !parent.second
             }
         }
-        Image { id: one; anchors.fill: parent; sourceSize.width: 640 }
-        Image { id: two; anchors.fill: parent; sourceSize.width: 640; opacity: parent.second ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Look.slow } } }
+        Image { id: one; anchors.fill: parent; visible: !Look.contrast; sourceSize.width: 640 }
+        Image { id: two; anchors.fill: parent; visible: !Look.contrast; sourceSize.width: 640; opacity: parent.second ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Look.slow } } }
         Component.onCompleted: settle.triggered()
     }
     HomePage {
@@ -45,6 +47,7 @@ Window {
             else window.showSettings(what === "update" ? "system" : what === "settings" ? "" : what)
         }
         onOptions: (app, isWindow, group) => window.options(app, isWindow, group)
+        onExplain: news => window.explain(news)
     }
     SettingsPage {
         id: settings
@@ -66,11 +69,21 @@ Window {
         id: starting
         readonly property bool shown: !!apps.starting.id
         property var app: ({})
+        property bool slow: false
+        onShownChanged: slow = false
+        Timer { interval: 8000; running: starting.shown; onTriggered: starting.slow = true }
         Connections { target: apps; function onStartingChanged() { if (apps.starting.id) starting.app = apps.starting } }
         anchors.fill: parent
         opacity: shown ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Look.smooth } }
         visible: opacity > 0
+        // Nobody has to wait for it.
+        Words {
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 80 * Look.u }
+            visible: starting.slow
+            text: qsTr("Back") + ":  " + qsTr("Home screen")
+            color: Look.dim
+        }
         Column {
             anchors.centerIn: parent
             spacing: 36 * Look.u
@@ -97,7 +110,7 @@ Window {
     Keyboard { id: keyboard }
 
     // Nobody has touched it for ten minutes: a still picture can burn into a screen.
-    Timer { id: idle; interval: 600000; running: windows.atHome; onTriggered: { place.wander(); keys.resting = true } }
+    Timer { id: idle; interval: 600000; running: windows.atHome; onTriggered: { clock.wander(); keys.resting = true } }
     Connections { target: keys; function onTouched() { idle.restart() } }
     Rectangle {
         anchors.fill: parent
@@ -106,22 +119,36 @@ Window {
         opacity: keys.resting ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Look.slow } }
         Column {
-            id: place
+            id: clock
             function wander() { x = Look.side + Math.random() * (window.width - width - 2 * Look.side); y = Look.side + Math.random() * (window.height - height - 2 * Look.side) }
             opacity: 0.55
             Words { text: device.time; font { pixelSize: 120 * Look.u; weight: Font.Light } }
-            Words { text: device.date; font.pixelSize: 30 * Look.u }
-            Timer { interval: 30000; repeat: true; running: keys.resting; onTriggered: place.wander() }
+            Words { text: device.date; font.pixelSize: 32 * Look.u }
+            Timer { interval: 30000; repeat: true; running: keys.resting; onTriggered: clock.wander() }
         }
     }
 
     QuickMenu {
         id: menu
         screen: window.screen
+        keysElsewhere: pinPage.open
         onSettings: { windows.goHome(); window.closeAll(); window.showSettings("") }
     }
+    PinPage { id: pinPage; screen: window.screen }
     Notes { id: notes; screen: window.screen; menuOpen: menu.open }
 
+    // Leaving it with Back is not "All right": it is still there then.
+    function explain(news) {
+        sheet.from = home
+        sheet.ask({ title: news.title, text: news.text, choices: [
+            { label: qsTr("All right"), sign: "check", run: () => device.seenNews() },
+            ...(news.kind === "held_back" && device.knowsWhich ? [{ label: device.added.length > 1 ? qsTr("Remove them and update") : qsTr("Remove it and update"), sign: "update",
+                about: device.added.join(", "), run: () => { device.seenNews(); device.updateWithout(); window.showSettings("system") } }] : []),
+            ...(news.kind === "held_back" ? [{ label: qsTr("Go back to the tested system"), sign: "restart",
+                about: qsTr("Takes away everything that was added. Your files stay."), run: () => { device.seenNews(); device.useTested(); window.showSettings("system") } }] : []),
+            ...(news.kind === "went_back" ? [{ label: qsTr("Try version %1 again").arg(news.version), sign: "update",
+                about: qsTr("At the next restart. If it does not work, this device goes back by itself."), run: () => { device.seenNews(); device.tryAgain() } }] : [])] })
+    }
     function showHome() { settings.shown = false; home.forceActiveFocus() }
     function showSettings(section) { settings.shown = true; settings.show(section) }
     function closeAll() { sheet.from = null; sheet.hide(); keyboard.from = null; if (keyboard.visible) keyboard.hide(); menu.hide() }
@@ -133,6 +160,13 @@ Window {
             { label: qsTr("Turn off"), sign: "power", run: () => device.turnOff() }] })
     }
     function options(app, isWindow, group) {
+        if (group === "start") {
+            sheet.from = home
+            sheet.ask({ title: app.name, text: app.about, choices: [
+                { label: qsTr("Open"), sign: "open", run: () => home.begin(app) },
+                { label: qsTr("Take this row away"), sign: "minus", about: qsTr("It can come back under Settings, Home screen."), run: () => device.suggests = false }] })
+            return
+        }
         const open = app.window || windows.windowOf(app.id)
         const choices = [{ label: open ? qsTr("Go to it") : qsTr("Open"), sign: "open", run: () => open ? windows.goTo(open) : apps.start(app.id) }]
         if (open) choices.push({ label: qsTr("Close it"), sign: "close", run: () => windows.close(open) })
@@ -154,7 +188,8 @@ Window {
     Connections {
         target: keys
         function onHome() {
-            const wasHome = windows.atHome && !menu.open
+            const wasHome = windows.atHome && !menu.open && !pinPage.open
+            pinPage.leave()
             window.closeAll()
             window.showHome()
             apps.arrived()
@@ -162,7 +197,23 @@ Window {
             if (wasHome) home.toStart()
             windows.goHome()
         }
-        function onMenu() { if (menu.open) menu.hide(); else menu.show() }
+        function onMenu() { if (pinPage.open) return; if (menu.open) menu.hide(); else menu.show() }
+    }
+    Connections {
+        target: agent
+        function onAsked(action, message, details, trouble) {
+            const unit = details.unit || ""
+            menu.hide()
+            keys.resting = false
+            pinPage.ask({
+                title: unit === "crumpet-os-reset.service" ? qsTr("Erase this device?") : unit === "crumpet-os-rollback.service" ? qsTr("Go back to the version before?")
+                    : unit.startsWith("crumpet-os-change@") ? qsTr("Change the system?") : message,
+                text: qsTr("This needs the PIN that guards the system."),
+                trouble: trouble, does: pin => agent.answer(pin), leaves: () => agent.cancel()
+            })
+        }
+        function onEnded() { pinPage.over() }
+        function onCouldNot(message) { notes.say({ icon: "dialog-warning", title: qsTr("That needs a password, which this device does not have"), text: message }) }
     }
     Connections { target: windows; function onCameHome() { idle.restart() } }
     Connections { target: apps; function onCouldNotStart(name, why) { notes.say({ icon: "dialog-warning", title: qsTr("%1 did not open").arg(name), text: why }) } }

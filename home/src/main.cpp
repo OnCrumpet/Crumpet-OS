@@ -1,5 +1,6 @@
 // crumpet-home: the home screen of Crumpet OS on a TV. The parts here know the device; how it
 // looks and what a key does is in ui/, in files that people can change.
+#include "agent.h"
 #include "apps.h"
 #include "bluetooth.h"
 #include "device.h"
@@ -12,13 +13,16 @@
 #include "sound.h"
 #include "tv.h"
 #include "windows.h"
+#include "../setup/src/setup.h"
 #include <QCommandLineParser>
 #include <QDBusConnection>
 #include <QFile>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QProcess>
 #include <QStandardPaths>
 #include <QWindow>
 
@@ -44,7 +48,33 @@ int main(int argc, char **argv)
     const QString theirs = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/crumpet-home/ui"_s;
 
     Device device;
+    // What the first setup asked for can be changed in the settings.
+    const QString share = QFileInfo(QStringLiteral(UI_DIR)).path();
+    Setup place(share + u"/setup"_s, share + u"/words"_s);
+    place.readDevice();
+    QLocale::setDefault(place.locale());
+    device.speakAgain();
+    QObject::connect(&place, &Setup::changed, &device, [&] {
+        QLocale::setDefault(place.locale());
+        device.speakAgain();
+    });
+    QObject::connect(&place, &Setup::couldNot, &device, &Device::couldNot);
+    // For this program's next start and for apps started from now on. Those that are open keep theirs.
+    QObject::connect(&place, &Setup::localeSaved, &app, [](const QString &locale) {
+        qputenv("LANG", locale.toUtf8());
+        QProcess::startDetached(u"dbus-update-activation-environment"_s, {u"--systemd"_s, u"LANG"_s});
+    });
+    // The size that was chosen here, for apps started from now on: Qt's, GTK's and Crumpet's own.
+    // Only through this program, or it would also reach Plasma when someone changes to that.
+    const auto passSize = [&device] {
+        const QByteArray size = QByteArray::number(device.size(), 'f', 1);
+        for (const char *name : {"CRUMPET_SIZE", "QT_SCALE_FACTOR", "GDK_DPI_SCALE"})
+            device.size() == 1 ? qunsetenv(name) : qputenv(name, size);
+    };
+    QObject::connect(&device, &Device::looksChanged, &app, passSize);
+    passSize();
     Apps apps;
+    QObject::connect(&place, &Setup::localeSaved, &apps, &Apps::readAgain, Qt::QueuedConnection);
     Windows windows(&apps);
     Keys keys;
     Pads pads;
@@ -53,6 +83,7 @@ int main(int argc, char **argv)
     Bluetooth bluetooth;
     Tv tv;
     Notices notices;
+    Agent agent;
     QObject::connect(&pads, &Pads::homeButton, &keys, &Keys::homeButton);
     QObject::connect(&pads, &Pads::homeButtonGone, &keys, &Keys::homeButtonGone);
     QObject::connect(&keys, &Keys::pressed, &pads, &Pads::send);
@@ -74,6 +105,9 @@ int main(int argc, char **argv)
         const QString files = own ? withOwnFiles(ui, theirs) : ui;
         Pictures::provideTo(engine, files);
         auto *context = engine->rootContext();
+        context->setContextProperty(u"agent"_s, &agent);
+        context->setContextProperty(u"place"_s, &place);
+        QObject::connect(&place, &Setup::spoken, engine, &QQmlEngine::retranslate);
         context->setContextProperty(u"apps"_s, &apps);
         context->setContextProperty(u"windows"_s, &windows);
         context->setContextProperty(u"keys"_s, &keys);

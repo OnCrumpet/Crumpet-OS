@@ -12,18 +12,22 @@ Window {
     LayerShell.Window.layer: LayerShell.Window.LayerOverlay
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorBottom | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
     // The app under it keeps the keyboard, so that a film goes on. The keys are taken by keys.take().
-    LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
+    // Over the home screen it needs the keyboard: Qt gives the focus to one window of a program.
+    LayerShell.Window.keyboardInteractivity: windows.works && windows.atHome ? LayerShell.Window.KeyboardInteractivityExclusive : LayerShell.Window.KeyboardInteractivityNone
     LayerShell.Window.exclusionZone: -1
     color: "transparent"
     title: "Crumpet menu"
     visible: false
+    LayoutMirroring.enabled: place.rightToLeft
+    LayoutMirroring.childrenInherit: true
     property bool open: false
+    property bool keysElsewhere: false  // something else that covers the app has them by now
     readonly property var front: windows.atHome || !windows.open.length ? null : windows.open[0]
 
     function show() { sheetless(); giving.stop(); open = true; visible = true; keys.take(menu); lines.toFirst(); lines.forceActiveFocus() }
     function hide() { if (open) { open = false; giving.restart() } }
     // A little later, or the app would get the end of the press that closed the menu.
-    Timer { id: giving; interval: 300; onTriggered: keys.take(null) }
+    Timer { id: giving; interval: 300; onTriggered: if (!menu.keysElsewhere) keys.take(null) }
     // The TV was unplugged, and KWin took the menu away with it.
     onVisibleChanged: if (!visible) hide()
     function sheetless() { sure = "" }
@@ -34,7 +38,9 @@ Window {
         const go = then => () => { menu.hide(); then() }
         if (front) {
             list.push({ label: qsTr("Home screen"), sign: "home", run: go(() => windows.goHome()) })
-            list.push({ label: qsTr("Close %1").arg(front.name), sign: "close", run: go(() => windows.close(front.window)) })
+            // Which site is open in Browser is not known here, and to who came for that it is the app.
+            const close = front.id === "io.github.oncrumpet.browser" ? qsTr("Close this app") : qsTr("Close %1").arg(front.name)
+            list.push({ label: close, sign: "close", run: go(() => windows.close(front.window)) })
         }
         if (sound.works) {
             list.push({ kind: "slider", label: qsTr("Volume"), sign: sound.muted ? "silent" : "sound", value: sound.muted ? 0 : sound.volume,
@@ -70,11 +76,13 @@ Window {
         width: 640 * Look.u
         height: parent.height - 64 * Look.u
         y: 32 * Look.u
-        x: parent.width - (menu.open ? width + 32 * Look.u : 0)
+        // Held to the edge, so that it does not travel there when the menu gets its size.
+        anchors { right: parent.right; rightMargin: away }
+        property real away: menu.open ? 32 * Look.u : -width
         radius: 32 * Look.u
-        color: "#151a26"
+        color: Look.panel
         border { width: 1; color: Look.line }
-        Behavior on x {
+        Behavior on away {
             NumberAnimation {
                 duration: Look.smooth
                 easing.type: Easing.OutCubic
@@ -82,14 +90,14 @@ Window {
                 onRunningChanged: if (!running && !menu.open) menu.visible = false
             }
         }
-        onXChanged: if (device.calm && !menu.open) menu.visible = false
+        onAwayChanged: if (device.calm && !menu.open) menu.visible = false
         Column {
             id: head
             x: 44 * Look.u
             y: 40 * Look.u
             width: parent.width - 88 * Look.u
-            Words { text: device.time; font { pixelSize: 64 * Look.u; weight: Font.Bold; features: { "tnum": 1 } } }
-            Words { text: device.date; color: Look.dim; font.pixelSize: 24 * Look.u }
+            Words { anchors.left: parent.left; text: device.time; font { pixelSize: 64 * Look.u; weight: Font.Bold; features: { "tnum": 1 } } }
+            Words { anchors.left: parent.left; text: device.date; color: Look.dim; font.pixelSize: 26 * Look.u }
         }
         Lines {
             id: lines
