@@ -57,11 +57,11 @@
    }
   },
   {
-   "id": "sends", "ask": "What does this device send over the internet?", "open": "system",
+   "id": "sends", "ask": "What does this device send over the internet?", "open": "privacy",
    "say": "Crumpet OS has no account and counts nothing about you. By itself it does three things.",
    "do": [
     "Once a day it asks GitHub whether there is an update, and gets it. {Automatic updates} can stop that.",
-    "Every few minutes it asks a computer of Arch Linux whether the internet works.",
+    "Every few minutes it asks a computer of Arch Linux whether the internet works. {Is there internet?} can stop that.",
     "It asks time servers what time it is."
    ],
    "then": "This help sends nothing at all. Apps and websites follow their own rules. Crumpet Market asks the places that apps come from.",
@@ -71,6 +71,7 @@
    ],
    "rests": {
     "mkosi.conf": ["networkmanager"],
+    "home/src/network.cpp": ["ConnectivityCheckEnabled"],
     "mkosi.extra/usr/lib/crumpet-os/quiet": ["-gt \"$(hours 20)\"", "[ \"$mode\" != off ] || exit 0", "systemctl start crumpet-os-install.service"]
    }
   }

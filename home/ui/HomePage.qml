@@ -20,7 +20,7 @@ FocusScope {
     readonly property var starters: {
         const all = [
             // Its own page for TVs works with a remote. Most sites are made for a mouse.
-            { id: "youtube", web: "https://www.youtube.com/tv", name: "YouTube", about: qsTr("Videos of every kind. You do not have to sign in."), sign: "film", colour: "#7a3b52" },
+            { id: "youtube", web: "https://www.youtube.com/tv", name: "YouTube", about: qsTr("Without an account: more options there, then guest."), sign: "film", colour: "#7a3b52" },
             { id: "sites", web: "", name: qsTr("Other websites"), about: qsTr("Type an address or search, in Crumpet Browser."), sign: "globe", colour: "#2f5f73" },
             { id: "net.supertuxkart.SuperTuxKart", name: "SuperTuxKart", about: qsTr("A free racing game for one or more people."), sign: "flag", colour: "#3f7048" },
             { id: "com.valvesoftware.Steam", only: "x86_64", name: "Steam", about: qsTr("The PC games you have there. Best with a controller."), sign: "controller", colour: "#34466b" },
