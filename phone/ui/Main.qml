@@ -126,7 +126,7 @@ Window {
                 trouble: trouble, does: pin => agent.answer(pin), leaves: () => agent.cancel()
             })
         }
-        function onEnded() { pinPad.done() }
+        function onEnded() { pinPad.over() }
         function onCouldNot(message) { window.say(qsTr("That needs a password, which this phone does not have"), message) }
     }
     Connections { target: lights; function onCouldNot(why) { window.say(qsTr("That light could not be changed"), why) } }
