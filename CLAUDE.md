@@ -5,7 +5,9 @@ out of each other's way. What the system is and how it is built is in [README.md
 
 ## What needs the maintainer
 
-- Every merge into `main`, and publishing a release. A passing check is not a yes.
+- Every merge into `main`, unless the maintainer has said that changes go in without asking for now.
+  A passing check alone is not a yes.
+- Publishing a release, always.
 - Changing repository settings, secrets or the signing key.
 
 ## One change, from start to merge
@@ -15,7 +17,7 @@ out of each other's way. What the system is and how it is built is in [README.md
 3. Test what you can without GitHub first. Push when a piece is finished, not after every commit:
    each push to a pull request that is ready starts all of its builds again.
 4. Mark it ready when you would merge it yourself. That builds the editions it can touch.
-5. After the maintainer's yes it goes into the [merge queue](docs/MERGE-QUEUE.md). Do not merge
+5. Once it may be merged it goes into the [merge queue](docs/MERGE-QUEUE.md). Do not merge
    `main` into your branch just to be up to date: the queue tests the combination. Do it only when
    GitHub shows a conflict or the queue sent the change back.
 
