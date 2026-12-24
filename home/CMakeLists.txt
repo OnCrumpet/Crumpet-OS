@@ -11,7 +11,7 @@ include(GNUInstallDirs)
 # The first setup is on every edition, the home screen only on the TV.
 option(TV_HOME "Build the home screen for the TV too" ON)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Quick DBus Svg Test)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Quick DBus Svg Test QuickTest)
 find_package(ICU REQUIRED COMPONENTS i18n uc)
 find_package(KF6Config REQUIRED)
 find_package(KF6NetworkManagerQt REQUIRED)
@@ -35,11 +35,16 @@ add_executable(setup-test setup/src/test.cpp)
 target_compile_definitions(setup-test PRIVATE HOME_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(setup-test PRIVATE choose Qt6::Test)
 add_test(NAME setup COMMAND setup-test)
+add_executable(buttons-test setup/tests/main.cpp)
+target_compile_definitions(buttons-test PRIVATE QUICK_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/setup/tests")
+target_link_libraries(buttons-test PRIVATE Qt6::QuickTest)
+add_test(NAME buttons COMMAND buttons-test)
+set_tests_properties(buttons PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 install(TARGETS crumpet-setup RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 # Plain files on purpose, not built into the program: whoever wants to change them can.
 install(DIRECTORY ui DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)
-install(FILES setup/Setup.qml DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/setup)
+install(FILES setup/Setup.qml setup/Practice.qml setup/FirstRemote.qml DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/setup)
 install(DIRECTORY setup/words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/setup)
 install(PROGRAMS setup/start DESTINATION lib/crumpet-setup)
 

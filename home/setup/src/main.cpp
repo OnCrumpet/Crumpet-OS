@@ -41,6 +41,7 @@ int main(int argc, char **argv)
     engine.rootContext()->setContextProperty(u"network"_s, &network);
     engine.rootContext()->setContextProperty(u"bluetooth"_s, &bluetooth);
     engine.rootContext()->setContextProperty(u"things"_s, &things);
+    engine.rootContext()->setContextProperty(u"pads"_s, &pads);
     QObject::connect(&setup, &Setup::spoken, &engine, &QQmlEngine::retranslate);
     engine.load(QUrl::fromLocalFile(folder + u"/setup/Setup.qml"_s));
     if (engine.rootObjects().isEmpty())

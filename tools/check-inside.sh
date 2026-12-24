@@ -73,10 +73,10 @@ if [ ! -e $told ]; then
     page 2-country down down ret  # Canada, after France and Belgique
     page 3-zone ret               # The first of many
     page 4-keyboard ret           # The machine has one
-    page 5-network ret            # The cable is in
-    [ "$edition" != phone ] || page 6-lock down ret # No PIN, here and on the next one
-    page 7-protection down ret
-    page 8-ready ret
+    # No question about the network, as the cable is in.
+    [ "$edition" != phone ] || page 5-lock down ret # No PIN, here and on the next one
+    page 6-protection down ret
+    page 7-ready ret
     check "the first setup ends" wait_for 30 setup_gone
     check "it set the language" has_language fr_CA.UTF-8
     check "it kept that changes need no PIN" is "$(cat /var/lib/crumpet-os/protection/mode)" open

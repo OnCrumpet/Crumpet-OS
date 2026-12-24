@@ -82,5 +82,9 @@
  "For more that you can do with it.": "そのアプリでできることがさらに表示されます。",
  "High contrast": "ハイコントラスト",
  "White on black, with a line around what can be chosen.": "黒地に白で表示し、選べるものを線で囲みます。",
- "Hold Home": "ホーム長押し"
+ "Hold Home": "ホーム長押し",
+ "Is your remote not paired yet? Hold its pairing button until a light blinks.": "リモコンはまだペアリングされていませんか？ランプが点滅するまでペアリングボタンを長押ししてください。",
+ "Try these buttons now, or press OK to start.": "今すぐこれらのボタンを試すか、OKを押して始めてください。",
+ "That works": "使えます",
+ "On the TV’s own remote, hold Back instead.": "テレビ本体のリモコンでは、代わりに戻るを長押しします。"
 }

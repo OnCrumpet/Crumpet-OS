@@ -47,6 +47,11 @@ QList<things::Thing> things::in(const QString &list)
     return found;
 }
 
+bool things::hasTvRemote(const QString &list)
+{
+    return list.contains("I: Bus=001e"_L1);
+}
+
 Things::Things(QObject *parent)
     : QObject(parent)
 {
@@ -60,10 +65,13 @@ void Things::look()
     QFile list(u"/proc/bus/input/devices"_s);
     if (!list.open(QIODevice::ReadOnly))
         return;
-    const auto found = things::in(QString::fromUtf8(list.readAll()));
-    if (found == m_found)
+    const QString text = QString::fromUtf8(list.readAll());
+    const auto found = things::in(text);
+    const bool tvRemote = things::hasTvRemote(text);
+    if (found == m_found && tvRemote == m_tvRemote)
         return;
     m_found = found;
+    m_tvRemote = tvRemote;
     m_plugged.clear();
     m_keyboard = false;
     QSet<QString> kinds;

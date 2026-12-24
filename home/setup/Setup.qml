@@ -38,6 +38,8 @@ Window {
     function skips(name) {
         if (name === "zone") return setup.zones().length < 2
         if (name === "devices") return !bluetooth.able
+        // A cable needs no choice. The settings have the networks too.
+        if (name === "network") return network.kind === "cable"
         // A phone and a TV have one on the screen, so it matters only where another was found.
         if (name === "keyboard") return setup.edition !== "desk" && !things.keyboard
         return cannotAsk(name)
@@ -91,10 +93,11 @@ Window {
     readonly property string about: question ? question.about : ({
         looks: qsTr("Choose a larger size if not. This page changes at once."),
         devices: qsTr("Earbuds, a controller, a remote or a keyboard. You can also skip this."),
-        language: "", country: qsTr("This decides how dates, times and prices look."), zone: qsTr("Choose a city with the same time as yours."),
+        language: remote.helping ? remote.found ? qsTr("Connected to %1").arg(remote.found) : setup.languages[remote.turn % setup.languages.length].help : "",
+        country: qsTr("This decides how dates, times and prices look."), zone: qsTr("Choose a city with the same time as yours."),
         keyboard: typed ? qsTr("Try it: %1").arg(typed) : qsTr("If you have none, take the first one."),
         network: "", lock: "", protection: qsTr("It is for changes to the system itself. Apps and updates never need it."),
-        ready: qsTr("You can change all of this later in the settings.") })[page]
+        ready: (device.ownHome ? qsTr("Try these buttons now, or press OK to start.") + "\n\n" : "") + qsTr("You can change all of this later in the settings.") })[page]
 
     function linesNow() {
         if (question) return question.lines
@@ -121,8 +124,10 @@ Window {
             { label: qsTr("Don't ask"), about: qsTr("Any program you run could then change or erase the system."), run: () => setup.protect(page, "open", "") }]
         const last = [{ label: qsTr("Start"), sign: "check", run: () => setup.finish() }]
         return !device.ownHome ? last : last.concat(
-            { kind: "says", sign: "home", label: qsTr("Press Home"), about: qsTr("It brings you back to the home screen from everywhere.") },
-            { kind: "says", sign: "settings", label: qsTr("Hold Home"), about: qsTr("For sound, networks and turning off, also while something plays.") },
+            { kind: "says", sign: practice.pressed ? "check" : "home", label: qsTr("Press Home"), heard: practice.pressed,
+              about: practice.pressed ? qsTr("That works") : qsTr("It brings you back to the home screen from everywhere.") + (things.tvRemote ? "\n" + qsTr("On the TV’s own remote, hold Back instead.") : "") },
+            { kind: "says", sign: practice.held ? "check" : "settings", label: qsTr("Hold Home"), heard: practice.held,
+              about: practice.held ? qsTr("That works") : qsTr("For sound, networks and turning off, also while something plays.") },
             { kind: "says", sign: "info", label: qsTr("Hold OK on an app"), about: qsTr("For more that you can do with it.") })
     }
     /// The first line goes on, so whoever reads well presses OK once.
@@ -227,6 +232,18 @@ Window {
     // can be out of view, also when larger letters have pushed it there.
     Connections { target: device; function onChanged() { laidOut.restart() } }
     Timer { id: laidOut; interval: 50; onTriggered: lines.positionViewAtIndex(lines.currentIndex, ListView.Contain) }
+    Practice {
+        id: practice
+        on: window.page === "ready" && device.ownHome
+        tvRemote: things.tvRemote
+        onBack: window.back()
+    }
+    FirstRemote { id: remote; on: window.page === "language" && setup.edition === "tv" }
+    Connections {
+        target: pads
+        function onHomeButton(down) { remote.touched = true; practice.homeButton(down) }
+        function onHomeButtonGone() { practice.letGo() }
+    }
     // Networks come and go.
     Timer { interval: 15000; repeat: true; running: window.page === "network" && !network.joining && !keyboard.visible; onTriggered: network.look() }
 
@@ -288,6 +305,8 @@ Window {
             width: window.upright ? parent.width - 2 * side : parent.width - words.width - 3 * window.edge
             list: window.linesNow()
             onBack: window.back()
+            // Before the list hears them.
+            Keys.forwardTo: [ears]
             // Letters are for trying the keyboard. What the list has no use for comes here.
             Keys.onReleased: event => {
                 if (window.page === "keyboard" && event.text > " " && !press_.isOk(event.key) && !press_.isBack(event.key)) window.typed = (window.typed + event.text).slice(-24)
@@ -295,6 +314,19 @@ Window {
             Press { id: press_ }
         }
     }
+
+    Item {
+        id: ears
+        Keys.onPressed: event => { remote.touched = true; event.accepted = practice.keyDown(event, press_.isBack(event.key)) }
+        Keys.onReleased: event => event.accepted = practice.keyUp(event, press_.isBack(event.key))
+    }
+    // A mouse or a finger is someone there as well.
+    HoverHandler {
+        // Where the pointer is at the start tells nothing.
+        property var from: null
+        onPointChanged: { if (!from) from = point.position; else if (Math.hypot(point.position.x - from.x, point.position.y - from.y) > 20) remote.touched = true }
+    }
+    TapHandler { onPressedChanged: remote.touched = true }
 
     Keyboard { id: keyboard }
     // Its other ways out are keys of a remote.

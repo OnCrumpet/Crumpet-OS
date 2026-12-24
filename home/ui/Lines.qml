@@ -2,7 +2,7 @@
 //   { label, about, sign, icon, kind, value, danger, run, change }
 // kind: "" (run it), "go" (leads on), "switch" and "choice" (value: on or off), "slider"
 // (value: 0 to 100, changed with left and right by change(+-1)), "says" (only tells something),
-// "head" (a heading).
+// "head" (a heading). With `heard`, a line that only tells something lights up.
 import QtQuick
 
 ListView {
@@ -90,7 +90,7 @@ ListView {
             anchors.fill: parent
             radius: 16 * Look.u
             visible: line.modelData.kind !== "head"
-            color: line.chosen ? Look.text : line.modelData.kind === "says" ? "transparent" : Look.plate
+            color: line.chosen ? Look.text : line.modelData.kind === "says" && !line.modelData.heard ? "transparent" : Look.plate
             border { width: Look.contrast && line.modelData.kind !== "says" ? 2 * Look.u : 0; color: Look.line }
             Behavior on color { ColorAnimation { duration: Look.quick } }
         }
@@ -100,7 +100,7 @@ ListView {
             width: line.modelData.sign || line.modelData.icon ? 36 * Look.u : 0
             height: 36 * Look.u
             anchors.verticalCenter: parent.verticalCenter
-            Sign { visible: !!line.modelData.sign; name: line.modelData.sign || ""; colour: line.ink; size: 36 * Look.u }
+            Sign { visible: !!line.modelData.sign; name: line.modelData.sign || ""; colour: line.modelData.heard ? Look.accent : line.ink; size: 36 * Look.u }
             Image {
                 visible: !!line.modelData.icon
                 anchors.centerIn: parent

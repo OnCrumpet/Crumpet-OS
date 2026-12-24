@@ -63,7 +63,10 @@ Setup::Setup(const QString &folder, const QStringList &moreWords, QObject *paren
         words.read({folder + u"/words/"_s + QLatin1String(id) + u".json"_s});
         const char *title = "Choose your language";
         const QString said = words.translate(nullptr, title, nullptr, 0);
-        m_languages << QVariantMap{{u"id"_s, QLatin1String(id)}, {u"name"_s, QString::fromUtf8(name)}, {u"title"_s, said.isEmpty() ? QLatin1String(title) : said}};
+        const char *help = "Is your remote not paired yet? Hold its pairing button until a light blinks.";
+        const QString helps = words.translate(nullptr, help, nullptr, 0);
+        m_languages << QVariantMap{{u"id"_s, QLatin1String(id)}, {u"name"_s, QString::fromUtf8(name)}, {u"title"_s, said.isEmpty() ? QLatin1String(title) : said},
+                                   {u"help"_s, helps.isEmpty() ? QLatin1String(help) : helps}};
     }
 }
 
