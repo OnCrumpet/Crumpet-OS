@@ -7,7 +7,8 @@
 trap 'systemctl --user stop "app-*.service" "app-*.scope"; sleep 1; exit 0' EXIT
 choice=$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/crumpet-phone/chosen" 2>/dev/null)
 if [ "$choice" != crumpet ]; then
-  /usr/lib/plasma-dbus-run-session-if-needed /usr/bin/startplasmamobile
+  # The way it is started, from its own entry.
+  $(sed -n 's/^Exec=//p' /usr/share/wayland-sessions/plasma-mobile.desktop)
   exit
 fi
 

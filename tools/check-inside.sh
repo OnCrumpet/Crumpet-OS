@@ -59,6 +59,29 @@ if [ "$edition" = tv ]; then
   sleep 20
   echo "CHECK shot home-again"; sleep 8
 fi
+if [ "$edition" = phone ]; then
+  # The same for the phone's.
+  own_phone() { pgrep -u crumpet -x crumpet-phone && pgrep -u crumpet -x crumpet-keyboar && ! pgrep -u crumpet -x plasmashell; }
+  locked() { bus call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver GetActive | tee /dev/stderr | grep -q "$1"; }
+  as_user --wait crumpet-phone-switch crumpet
+  check "Crumpet's own phone interface starts" wait_for 90 own_phone
+  check "it starts locked" wait_for 30 locked true
+  sleep 10
+  echo "CHECK shot own-lock"; sleep 8
+  loginctl unlock-sessions
+  check "it can be unlocked" wait_for 30 locked false
+  sleep 5
+  echo "CHECK shot own-home"; sleep 8
+  as_user --unit=try-own crumpet-market
+  check "Crumpet Market opens a window from it" wait_for 90 has_window market
+  sleep 12
+  echo "CHECK shot own-market"; sleep 8
+  check "Crumpet's own phone interface is still running" own_phone
+  as_user --wait crumpet-phone-switch plasma
+  check "Plasma Mobile comes back" wait_for 90 shell_up
+  sleep 20
+  echo "CHECK shot home-again"; sleep 8
+fi
 check "nothing failed to start" no_failures
 check "X11 was not started" no_x11
 check "the early start leaves the network alone" no_network_early

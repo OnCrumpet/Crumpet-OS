@@ -14,7 +14,7 @@ goes back to the one before if the new one does not start.
 | Edition | Starts into |
 |---|---|
 | `tv` | Plasma Bigscreen, or [Crumpet's own home screen](home/README.md), an early version to try |
-| `phone` | Plasma Mobile (virtual machines only: there is no ARM build) |
+| `phone` | Plasma Mobile, or [Crumpet's own interface](phone/README.md), an early version to try |
 | `desk` | Plasma Desktop |
 
 Everything under `mkosi.conf`, `mkosi.extra` and `mkosi.postinst.chroot` is shared. An edition
@@ -53,7 +53,7 @@ The image checked is the ordinary one, not a `test` one. `tools/check.py` hands 
 from outside as [systemd credentials](https://systemd.io/CREDENTIALS), so nothing in the image
 is different. They look at whether the right shell starts, the system is read-only, `/var` is on
 its own partition, no service failed, and Market and Browser each open a window and stay open. On
-the TV they also change over to Crumpet's own home screen and back.
+the TV and the phone they also change over to Crumpet's own home screen and back.
 
 Each run keeps pictures of the screens, the package list and the logs for 14 days. It does not
 keep the images, and nothing is published.
