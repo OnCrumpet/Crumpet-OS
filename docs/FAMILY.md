@@ -1,7 +1,9 @@
 # Children's profiles
 
 For the TV, in [Crumpet's own home screen](../home/README.md). Plasma Bigscreen knows nothing of
-them, so nothing holds a child there.
+them, so nothing holds a child there. While there are children, a TV that uses Bigscreen starts with
+Crumpet's own home screen, unless a grown-up has the device: with "Ask who is watching" off, that is
+also so after a start.
 
 ![Who is watching?](../home/pictures/who.jpg)
 
@@ -47,9 +49,9 @@ If you forget the PIN, the device has to be erased.
 - Going back to an older version of the system, from the menu when it starts, can lead to one that
   knows nothing of children. That needs a keyboard.
 - Whoever watches a grown-up enter the PIN with the arrows can read it.
-- A clock that is set wrong moves "not before" and "not after". Setting it back gives no new
-  day, and neither does putting it right,
-  as long as the device stays on in between.
+- A clock that is set wrong moves "not before" and "not after". When it is put right,
+  what was used meanwhile counts, and nothing else changes. If the device restarts in between, a
+  child can get some of that day's time twice.
 - It counts for this device only.
 
 ## How it works
@@ -58,7 +60,8 @@ If you forget the PIN, the device has to be erased.
 with the first question on `/run/crumpet-os-family`, which only the signed-in user can open. Without
 children it ends again after a minute. The home screen shows what it says, and closes the windows of
 apps that a child may not open. Unless a grown-up has the device, it also ends KRunner, which a
-keyboard opens and which starts any program. KWin's overview is off.
+keyboard opens and which starts any program. KWin's overview is off, and no
+key opens KRunner on a TV.
 
 | In `/var/lib/crumpet-os/family/` | |
 |---|---|

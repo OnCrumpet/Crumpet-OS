@@ -98,6 +98,7 @@ void Windows::added(PlasmaWindow *window)
     connect(window, &PlasmaWindow::skipTaskbarChanged, this, [this, meet] {
         meet();
         update();
+        activated(); // It may be in front already.
     });
     connect(window, &PlasmaWindow::unmapped, this, [this, id] { removed(id); });
     connect(window, &QObject::destroyed, this, [this, id] { removed(id); });
@@ -129,9 +130,9 @@ void Windows::belong(Open &open)
         known = true;
         if (!theirs(other)) {
             open.whose = other.whose;
-            // After that one was asked to close, this is a question about it. Closing it would only
-            // make it come again.
-            open.refused = other.refused;
+            // A question about that one. Closing it would only make it come again. Any other window
+            // is asked to close like the first, which may have been a picture shown while starting.
+            open.refused = other.window == parent;
             return;
         }
     }

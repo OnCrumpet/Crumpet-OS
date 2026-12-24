@@ -24,4 +24,25 @@ try 1 8 0 "a question that failed"
 try 0 8 0 "a child"
 try 3 8 0 "no answer"
 try 127 8 0 "no program to ask"
+
+# Which home screen a sign-in leads to, while there are children. Both only
+# say here that they were asked for.
+printf '#!/bin/sh\necho own > "$place/did"\n' > "$place/kwin_wayland"
+printf '#!/bin/sh\necho bigscreen > "$place/did"\n' > "$place/bigscreen"
+chmod +x "$place/kwin_wayland" "$place/bigscreen"
+sed "s|/usr/lib/plasma-dbus-run-session-if-needed|$place/bigscreen|" "$(dirname "$0")/../session/crumpet-tv-session" > "$place/session"
+mkdir -p "$place/config/crumpet-home" "$place/protection/needed-by"
+export XDG_CONFIG_HOME=$place/config CRUMPET_PROTECTION=$place/protection
+sign_in() { # what was chosen, what crumpet-os-family says, what comes, for whom
+  : > "$place/did"; echo "$1" > "$place/config/crumpet-home/chosen"; guards=$2
+  timeout 60 bash "$place/session" 2>/dev/null
+  [ "$(cat "$place/did")" = "$3" ] || { echo "$4: not the home screen that should come"; bad=1; }
+}
+sign_in bigscreen 0 bigscreen "Bigscreen without children"
+touch "$place/protection/needed-by/family"
+sign_in bigscreen 10 bigscreen "Bigscreen for a grown-up"
+sign_in bigscreen 0 own "Bigscreen for a child"
+sign_in bigscreen 3 own "Bigscreen without an answer"
+sign_in "" 0 own "nothing chosen, for a child"
+sign_in crumpet 10 own "Crumpet's own for a grown-up"
 exit $bad

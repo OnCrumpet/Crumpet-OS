@@ -31,11 +31,8 @@ photos_gone() { [ "$(photos_run "$1")" = inactive ]; }
 photos_stay() { local _; for _ in {1..8}; do sleep $((2 * slower)); photos_run "$1" || return 1; done; }
 photos_end() { timeout $((90 * slower)) systemd-run --machine=crumpet@.host --user --quiet --collect --wait crumpet-photos; }
 # The home screen asks every ten seconds who is there, and as it starts. A new one knows for sure.
-renew() {
-  local old; old=$(pgrep -u crumpet -x crumpet-home) && kill "$old" || return 1
-  other_home() { local new; new=$(pgrep -u crumpet -x crumpet-home) && [ "$new" != "$old" ]; }
-  wait_for 60 other_home
-}
+other_home() { local new; new=$(pgrep -u crumpet -x crumpet-home) && [ "$new" != "$old" ]; }
+renew() { old=$(pgrep -u crumpet -x crumpet-home) && kill "$old" && wait_for 60 other_home; }
 open_photos --unit=try-theirs
 check "a grown-up opens an app" wait_for 60 has_window photos
 check "it stays open" photos_stay try-theirs
@@ -58,12 +55,19 @@ check "the child puts the remote down" granted '{"do": "be", "who": null}'
 check "the home screen starts again if it stops" renew
 runner_ends() { timeout $((60 * slower)) systemd-run --machine=crumpet@.host --user --quiet --collect --wait krunner; }
 check "nothing else opens while nobody has said who is there" runner_ends
+no_runner_keys() { [ -d /usr/share/kglobalaccel ] && [ ! -e /usr/share/kglobalaccel/org.kde.krunner.desktop ]; }
 # Without a graphics card KWin has no effects at all, so what it was told counts too.
 no_overview() {
   is "$(person kreadconfig6 --file kwinrc --group Plugins --key overviewEnabled)" false &&
     [ "$(bus call org.kde.KWin /Effects org.kde.kwin.Effects isEffectLoaded s overview)" != "b true" ]
 }
 check "nor by a key of the window system" no_overview
+check "no key starts programs past the home screen" no_runner_keys
+
+# Whoever has the device now may be a child, so a sign-in does not lead to Bigscreen.
+old=$(pgrep -u crumpet -x crumpet-home)
+as_user --wait crumpet-home-switch bigscreen
+check "Crumpet's own home screen comes, though Bigscreen was chosen" wait_for 90 other_home
 
 # Each time it is ended, more often than systemd usually puts up with.
 comes_back() {

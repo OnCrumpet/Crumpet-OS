@@ -243,11 +243,9 @@ class FamilyTest(unittest.TestCase):
         self.wall += datetime.timedelta(days=1)
         self.go(300)
         self.wall -= datetime.timedelta(days=1)
-        self.wall = self.wall.replace(hour=18, minute=0)
         self.go(4000)
         self.assertEqual(self.left(lily)["left"], 0)
-        self.go(12 * 3600, away=True)
-        self.wall = self.wall.replace(hour=8)
+        self.night(16)
         self.assertEqual(self.left(lily)["left"], 3600)
 
     def test_no_way_back_and_forth_gives_a_new_day(self):
@@ -264,6 +262,99 @@ class FamilyTest(unittest.TestCase):
                     self.go(1000)
                 self.assertEqual(self.left(lily)["left"], 4200 - 1000 * (1 + len(steps)))
 
+    def night(self, hours=24):
+        """As a night passes, asleep."""
+        self.sleep += hours * 3600
+        self.wall += datetime.timedelta(hours=hours)
+        self.ok(do="status")
+
+    def test_a_short_step_leaves_the_day_as_it_was(self):
+        day = datetime.timedelta(days=1)
+        all_day = {"minutes": 60, "from": None, "until": None}
+        for step in (-day, day):
+            for used, given, today, given_today, left in ((3700, 0, 600, 0, 3000), (100, 30, 3700, 0, 0), (100, 0, 3700, 30, 1800)):
+                with self.subTest(step=step, used=used):
+                    self.setUp()
+                    lily = self.add(school=all_day)
+                    self.ok(do="more", who=lily, minutes=given)
+                    self.ok(do="be", who=lily)
+                    self.go(used)
+                    self.night()
+                    self.go(today)
+                    self.ok(do="unlock", pin="2580")
+                    self.ok(do="more", who=lily, minutes=given_today)
+                    for by in (step, -step):
+                        self.wall += by
+                        self.ok(do="status")
+                    self.assertEqual(self.left(lily)["left"], left)
+
+    def test_what_happens_while_the_clock_is_wrong_counts(self):
+        all_day = {"minutes": 60, "from": None, "until": None}
+        day, hour, a_little = datetime.timedelta(days=1), datetime.timedelta(hours=1), datetime.timedelta(seconds=40)
+        for step in (-day, -hour, day, day + a_little):
+            with self.subTest(step=step):
+                self.setUp()
+                self.wall = self.wall.replace(hour=0, minute=10)
+                lily = self.add(school=all_day)
+                self.ok(do="be", who=lily)
+                self.go(600)
+                self.wall += step
+                self.go(600)
+                self.wall -= step - a_little * (step > day)
+                self.assertEqual(self.left(lily)["left"], 2400)
+                # Past the hour, on what was given.
+                self.ok(do="unlock", pin="2580")
+                self.ok(do="more", who=lily, minutes=30)
+                self.go(2400)
+                self.wall += step
+                self.ok(do="unlock", pin="2580")
+                self.ok(do="more", who=lily, minutes=30)
+                self.go(600)
+                self.wall -= step
+                self.assertEqual(self.left(lily)["left"], 3000)
+
+    def test_a_start_with_yesterdays_clock_gives_nothing(self):
+        lily = self.add()
+        self.ok(do="be", who=lily)
+        self.go(1000)
+        self.plug()
+        self.wall -= datetime.timedelta(days=1)
+        self.ok(do="status")
+        self.plug()
+        self.wall += datetime.timedelta(days=1)
+        self.assertLessEqual(self.left(lily)["left"], 2600 + family.SAVE)
+
+    def test_a_clock_that_was_far_ahead_takes_no_day_away(self):
+        lily = self.add(school={"minutes": 60, "from": None, "until": None}, free={"minutes": 60, "from": None, "until": None})
+        self.ok(do="be", who=lily)
+        years = datetime.timedelta(days=3650)
+        self.wall += years
+        self.go(100)
+        self.wall -= years
+        for _ in range(2):
+            self.go(3700)
+            self.assertEqual(self.left(lily)["left"], 0)
+            # Off for the night, on with last evening's time, and then the network sets it.
+            self.plug()
+            self.ok(do="status")
+            self.wall += datetime.timedelta(hours=16)
+            self.assertEqual(self.left(lily)["left"], 3600)
+        # Summer time begins while it sleeps.
+        self.go(3700)
+        self.sleep += 22 * 3600
+        self.wall += datetime.timedelta(hours=23)
+        self.assertEqual(self.left(lily)["left"], 3600)
+
+    def test_midnight_passes_also_while_the_clock_is_behind(self):
+        lily = self.add(school={"minutes": 60, "from": None, "until": None}, free={"minutes": 60, "from": None, "until": None})
+        self.ok(do="be", who=lily)
+        self.wall -= datetime.timedelta(days=1)
+        self.go(600)
+        self.night()
+        self.go(3700)
+        self.wall += datetime.timedelta(days=1)
+        self.assertLess(self.left(lily)["left"], 60)
+
     def test_midnight_is_a_new_day_also_after_sleep(self):
         lily = self.add(school={"minutes": 60, "from": None, "until": None})
         self.wall = self.wall.replace(hour=23)
@@ -277,9 +368,10 @@ class FamilyTest(unittest.TestCase):
         lily = self.add()
         self.ok(do="be", who=lily)
         for _ in range(30):
-            self.wall += datetime.timedelta(days=1)
+            self.night()
             self.go(60)
-        self.assertEqual(len(self.f.state["days"]), family.DAYS)
+        # The last ones.
+        self.assertEqual(sorted(self.f.state["days"]), [str(self.wall.date() - datetime.timedelta(days=d)) for d in range(family.DAYS, 0, -1)])
 
     def test_what_changes_is_written_down_at_once(self):
         lily, noah = self.add(), self.add("Noah")

@@ -31,6 +31,11 @@ def minute(text):
     return int(hours) * 60 + int(minutes)
 
 
+def same(one, other):
+    """A clock that the network keeps right is always off by a little."""
+    return abs((one - other).total_seconds()) < 300
+
+
 def clean_limits(raw):
     """None is no limit. An end at or before the start could never be met."""
     minutes, start, end = raw.get("minutes"), raw.get("from"), raw.get("until")
@@ -59,7 +64,8 @@ class Family:
         self.boot = boot or open("/proc/sys/kernel/random/boot_id").read().strip()
         self.pass_until = None
         self.last = clock()
-        self.wall = None                # what the clock said last, and since_start then
+        self.started = None             # when the device did, going by the clock
+        self.others = []                # see look_at_clock
         self.slept = since_start() - clock()
         self.saved = clock()
         # A full disk must not keep anyone out: there may be something on it to delete.
@@ -69,7 +75,7 @@ class Family:
         # Children who cannot be read any more are not the same as none.
         self.lost = rules is None
         self.rules = {"children": [], "days_off": [6, 7], "ask_first": True, "ask_to_swap": False, "next": 1, **(rules or {})}
-        self.state = {"who": None, "boot": None, "day": None, "used": {}, "more": {}, "days": {}, "back": None, **(self.read("today.json") or {})}
+        self.state = {"who": None, "boot": None, "day": None, "used": {}, "more": {}, "days": {}, **(self.read("today.json") or {})}
         self.written = True             # today.json is as it is here
         self.kept = self.state["who"]   # who has the device, says today.json
         if self.state["boot"] != self.boot:
@@ -199,30 +205,51 @@ class Family:
                 return 0, why, {"days": days, "from": then["from"]}
         return 0, why, None
 
-    def new_day(self):
-        """The clock may be wrong for a while, in either direction. Going back is never a new day, and
-        neither is going forward again to where it was. A day that was seen too early is a new one
-        when it really comes."""
+    def look_at_clock(self):
+        """Somebody may set the clock, or the network. Which time was the wrong one is only known if it
+        jumps back to where it was. So after a jump what was used is also kept as if there had been
+        none, and if it is undone, that is what counts."""
         now, beat = self.now(), self.since_start()
-        # Somebody set it, or the network did. A day that passes takes as long as it says.
-        jumped = self.wall is not None and abs((now - self.wall[0]).total_seconds() - (beat - self.wall[1])) > 300
-        self.wall = now, beat
-        state, today = self.state, now.date().isoformat()
-        before, state["day"] = state["day"], today
+        started = now - datetime.timedelta(seconds=beat)  # when the device did, says this clock
+        before, self.started = self.started, started
+        for other in self.others:
+            day = (other["started"] + datetime.timedelta(seconds=beat)).date().isoformat()
+            if day > other["day"]:
+                other.update(day=day, used={}, more={})
+        if before is None or same(before, started) or self.state["day"] is None:
+            return
+        undone = next((other for other in self.others if same(other["started"], started)), None)
+        if undone:
+            self.others.remove(undone)
+            self.state.update({part: undone[part] for part in ("day", "used", "more")})
+            self.save_state()
+        else:
+            self.others = [*self.others[-3:], {"started": before, **self.ledger()}]
+
+    def ledger(self):
+        return {"day": self.state["day"], "used": dict(self.state["used"]), "more": dict(self.state["more"])}
+
+    def new_day(self):
+        """A day that comes again, after a clock that was wrong when the device started, goes on
+        where it was."""
+        today, before, days = self.now().date().isoformat(), self.state["day"], self.state["days"]
         if before == today:
             return
-        if before is not None and today < before:
-            # The clock was ahead, or it is behind now. What was used counts either way.
-            was = state["days"].pop(today, {"used": {}, "more": state["more"]})
-            state["used"] = {who: max(state["used"].get(who, 0), was["used"].get(who, 0)) for who in {**state["used"], **was["used"]}}
-            state["more"] = was["more"]
-            state["back"] = max(before, state["back"] or before)
-        elif not (jumped and state["back"] and today <= state["back"]):
-            if before is not None:
-                state["days"][before] = {"used": state["used"], "more": state["more"]}
-                while len(state["days"]) > DAYS:
-                    del state["days"][min(state["days"])]
-            state["used"], state["more"] = {}, {}
+        now = self.ledger()
+        if before is not None:
+            days.pop(before, None)
+            days[before] = {"used": now["used"], "more": now["more"]}
+            while len(days) > DAYS:
+                del days[next(iter(days))]
+        known = days.pop(today, None)
+        back = before is not None and today < before
+        was = known or ({"used": {}, "more": now["more"]} if back else {"used": {}, "more": {}})
+        used = dict(was["used"])
+        if back:
+            # A clock that was set back is no new day, or a wrong one would give the time twice.
+            for who, seconds in now["used"].items():
+                used[who] = max(seconds, used.get(who, 0))
+        self.state.update(day=today, used=used, more=dict(was["more"]))
         self.save_state()
 
     def count(self, away):
@@ -233,14 +260,19 @@ class Family:
         child = self.child(self.state["who"])
         if child and not away:
             who = child["id"]
-            _, why, _ = self.left(child)
+            left, why, _ = self.left(child)
             limits = self.limits(child, self.now())
             allowed = None if limits["minutes"] is None else max(0, limits["minutes"] * 60 - self.state["used"].get(who, 0))
             usual = 0 if why or not self.in_hours(limits) else passed if allowed is None else min(passed, allowed)
             self.state["used"][who] = self.state["used"].get(who, 0) + usual
             self.state["more"][who] = max(0, self.state["more"].get(who, 0) - (passed - usual))
+            for other in self.others if left != 0 else ():
+                room = passed if limits["minutes"] is None else max(0, limits["minutes"] * 60 - other["used"].get(who, 0))
+                other["used"][who] = other["used"].get(who, 0) + min(passed, room)
+                other["more"][who] = max(0, other["more"].get(who, 0) - max(0, passed - room))
         if (child and not away or not self.written) and now - self.saved >= SAVE:
             self.save_state()
+        self.look_at_clock()
         self.new_day()
         slept = self.since_start() - now
         if slept - self.slept > 30:
@@ -340,7 +372,8 @@ class Family:
             if not child or type(minutes) is not int or not 0 <= minutes <= 1440:
                 raise ValueError
             # 0 takes back what was given.
-            self.state["more"][child["id"]] = self.state["more"].get(child["id"], 0) + minutes * 60 if minutes else 0
+            for one in (self.state, *self.others):
+                one["more"][child["id"]] = one["more"].get(child["id"], 0) + minutes * 60 if minutes else 0
             self.save_state()
         elif what == "save":
             self.grown_only()
