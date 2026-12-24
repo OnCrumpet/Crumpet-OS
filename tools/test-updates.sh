@@ -468,15 +468,20 @@ t_repair() { # What someone sees who has no second computer, and that a few keys
 
   say "  the PIN is forgotten"
   protect 2580 choose ask; chosen '"ask"' "a PIN is asked"
+  running() { sh "grep populated /sys/fs/cgroup/user.slice/cgroup.events"; }
+  [ "$(running)" = "populated 1" ] && ok "programs of the person run" || bad "no programs of the person: $(running)"
   sh "systemctl set-environment CRUMPET_FORGOT_WAIT=90; systemctl start --no-block crumpet-os-repair"
   # The last four are to erase, the details, turning off and the language.
   repair_shows "when asked for"
-  [ "$(sh "timeout 5 systemd-run --quiet --user -M crumpet@ --wait touch /home/crumpet/ran; test -e /home/crumpet/ran || echo none")" = none ] && ok "no program of the person runs meanwhile" || bad "programs of the person run meanwhile"
+  [ "$(running)" = "populated 0" ] && ok "no program of the person runs meanwhile" || bad "programs of the person run meanwhile: $(running)"
+  sh "timeout 20 systemctl start user@1000"; [ "$(running)" = "populated 0" ] && ok "and none can be started" || bad "one was started"
   chooses down down down down down down down down down down up up up up; chooses down
   local mode _; mode=$(sh "cat /var/lib/crumpet-os/protection/mode")
   [ "$mode" = ask ] && ok "the PIN is there until the wait is over" || bad "the PIN is $mode before the wait is over"
   for _ in $(seq 60); do sleep 3; mode=$(sh "cat /var/lib/crumpet-os/protection/mode"); [ "$mode" = open ] && break; done
   [ "$mode" = open ] && ok "it is switched off after it" || bad "it is still there after it"
+  # Until then nothing on the page takes a key.
+  for _ in $(seq 30); do sh "pgrep -f 'protect forget'" >/dev/null || break; sleep 1; done; repair_shows "with the news"
   chooses; vm key ret; gone "after that"; is news.kind pin_off
   [ "$(sh "cat /home/crumpet/file")" = kept ] && ok "files kept" || bad "files lost"
 

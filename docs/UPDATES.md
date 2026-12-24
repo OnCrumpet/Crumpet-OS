@@ -204,8 +204,8 @@ callers who talk somebody through a change, not against someone who has the devi
   scrambled with scrypt, and how often it was wrong. Erasing takes all of it away.
 - **After five wrong ones everybody waits**, 30 seconds and then twice as long each time, up to an hour.
   So a program can keep the owner waiting, too. The time is counted from the start of the device, as
-  programs may set the clock, and after a restart it begins again. A full disk gives up some of
-  the room that was set aside, to keep the number. When none is left, each start begins with an hour's wait.
+  programs may set the clock, and after a restart it begins again. A full disk gives up a piece of
+  the room that was set aside, to keep the number. If that does not help, each start begins with an hour's wait.
 - **A forgotten PIN is switched off on the [repair screen](../repair/README.md)**, after an hour in which
   anyone there can cancel it, and the files stay. No program of a person runs while that screen is
   there. The next start says that it was done, until that was read or a new PIN is chosen. While something needs the PIN (below), only erasing everything ends it that way. The lock

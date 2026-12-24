@@ -122,6 +122,16 @@ class Pins(unittest.TestCase):
         self.assertIn("Try again in", self.says("2580"))
         self.assertEqual(os.listdir(self.p.ROOM), ["2"])
 
+    def test_only_one_piece_of_room_in_each_start(self):
+        self.full = True
+        for name in "1234":
+            open(f"{self.p.ROOM}/{name}", "w").close()
+        for left in (3, 2):
+            for _ in range(5):
+                self.says("2580")
+            self.assertEqual(len(os.listdir(self.p.ROOM)), left)
+            self.restart()
+
     def test_a_full_disk_and_restarts(self):
         self.full, tried = True, 0
         for _ in range(20):
