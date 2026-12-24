@@ -243,8 +243,8 @@ FocusScope {
             available: { label: qsTr("Install version %1").arg(device.updateVersion), about: qsTr("You can go on watching. It starts with the next restart."), run: () => device.installUpdate() },
             installing: { label: device.updateVersion ? qsTr("Installing version %1").arg(device.updateVersion) : qsTr("Changing the system"), says: device.updateDone + "%" },
             restart: { label: qsTr("Restart into version %1").arg(device.updateVersion), about: qsTr("If it does not work, this device goes back by itself."),
-                // It comes to where the remote waits, so OK may have been meant for something else.
-                run: () => ask({ title: qsTr("Restart now?"), choices: [{ label: qsTr("Restart"), sign: "restart", run: () => device.restart() }, { label: qsTr("Later") }] }) },
+                // It comes to where the remote waits, so a second OK may have been meant for something else.
+                run: () => ask({ title: qsTr("Restart now?"), choices: [{ label: qsTr("Later") }, { label: qsTr("Restart"), sign: "restart", run: () => device.restart() }] }) },
             failed: { label: qsTr("Try again"), about: device.updateSays, run: () => device.checkForUpdate() }
         }
         if (states[device.update]) lines.push(Object.assign({ sign: "update" }, states[device.update]))
@@ -277,7 +277,7 @@ FocusScope {
         function onWentBack() {
             // Its line is gone, and the remote would be on the one that erases.
             if (page.section === "system") right.toFirst()
-            if (page.visible && !page.typing && windows.atHome) page.ask({ title: qsTr("Restart now?"), text: qsTr("The version before starts then."), choices: [{ label: qsTr("Restart"), sign: "restart", run: () => device.restart() }, { label: qsTr("Later") }] })
+            if (page.visible && !page.typing && windows.atHome) page.ask({ title: qsTr("Restart now?"), text: qsTr("The version before starts then."), choices: [{ label: qsTr("Later") }, { label: qsTr("Restart"), sign: "restart", run: () => device.restart() }] })
         }
     }
     Connections {

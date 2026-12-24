@@ -80,6 +80,17 @@ Item {
         }
         function test_moreChineseSigns() { ask("zh", "us"); press(..."zhang"); press("more", "账"); done("账") }
         function test_chineseLeftInLatin() { ask("zh", "us"); press("w", "e", "i", "delete", "delete"); done("w") }
+        /// What is read aloud: letters that wait for a sign count, a password is never said.
+        function test_whatIsSaid() {
+            ask("zh", "us"); press("w", "e")
+            compare(board.spokenState[0], "we")
+            ask("zh", "us", { secret: true, least: 4 }); press("w", "e")
+            verify(board.spokenState[0].includes("2") && !board.spokenState[0].includes("we"))
+            board.finish()
+            compare(board.spokenState[1], board.atLeast)
+            press("i")
+            compare(board.spokenState[1], "")
+        }
         function test_aPasswordStartsLatin() { ask("ru", "us,ru", { capital: false, secret: true, least: 8 }); press(..."abcdefgh"); done("abcdefgh") }
         function test_everySignIsThere() {
             const all = Letters.signs.join("")
