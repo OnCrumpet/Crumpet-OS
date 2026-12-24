@@ -283,7 +283,10 @@ t_erase() { # Erasing also takes away what was added to the system.
   sh "echo mine > /home/crumpet/file"
   changed "$v1.1" add htop; restart; settled "$v1.1"; changed "$v1.2" add sl; restart; settled "$v1.2"; has sl
   say "  with the tested version only kept as a file"
-  erase; tested_only
+  erase
+  # As it was named at this start. Without that, it would be the second try already.
+  sh "tail -c +5 /sys/firmware/efi/efivars/LoaderBootCountPath-* | tr -d '\\0'" | grep -qF "+1-1.efi" && ok "erasing used up no try" || bad "erasing used up a try"
+  tested_only
   say "  with a version with changes waiting for a restart"
   sh "echo mine > /home/crumpet/file"
   changed "$v1.1" add htop; erase; tested_only
