@@ -21,7 +21,7 @@ class Server : public QObject
     Q_PROPERTY(QStringList here READ here NOTIFY changed)         ///< the phones that are connected
     Q_PROPERTY(bool showing READ isShowing WRITE setShowing NOTIFY changed)
 public:
-    Server(const QString &page, Phones *phones, Hands *hands, QObject *parent = nullptr);
+    Server(const QString &page, const QString &words, Phones *phones, Hands *hands, QObject *parent = nullptr);
     ~Server() override;
     /// For tests: this address only, and also when it is not a network's.
     void useOnly(const QHostAddress &address);

@@ -11,6 +11,10 @@ FocusScope {
     signal ask(var what)
     signal tell(string text)
 
+    LayoutMirroring.enabled: device.rightToLeft
+    LayoutMirroring.childrenInherit: true
+    readonly property int forward: device.rightToLeft ? Qt.Key_Left : Qt.Key_Right
+    readonly property int backward: device.rightToLeft ? Qt.Key_Right : Qt.Key_Left
     property int index: 0
     property bool playing: false            // the slideshow
     property bool bar: false
@@ -232,12 +236,14 @@ FocusScope {
             width: parent.width - 2 * Look.side
             spacing: 22 * Look.u
             Row {
+                anchors.left: parent.left
                 spacing: 26 * Look.u
                 Words { id: when; text: page.front.photo.when || ""; font { pixelSize: 34 * Look.u; weight: Font.DemiBold } }
                 Words { anchors.baseline: when.baseline; color: Look.dim; text: [page.front.photo.folder, page.front.photo.name].filter(one => one).join(" · "); width: Math.min(implicitWidth, 900 * Look.u) }
-                Words { anchors.baseline: when.baseline; color: Look.dim; text: qsTr("%1 of %2").arg(page.index + 1).arg(library.count) }
+                Words { anchors.baseline: when.baseline; color: Look.dim; text: qsTr("%1 of %2").arg(count(page.index + 1)).arg(count(library.count)); function count(number) { return Number(number).toLocaleString(Qt.locale(), "f", 0) } }
             }
             Row {
+                anchors.left: parent.left
                 spacing: 16 * Look.u
                 Repeater {
                     model: page.knobs
@@ -276,10 +282,10 @@ FocusScope {
         } else if ([Qt.Key_MediaPlay, Qt.Key_MediaPause, Qt.Key_MediaTogglePlayPause].includes(key)) { if (page.playing) page.playing = false; else page.play() }
         else if (page.large && [Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].includes(key))
             page.move(key === Qt.Key_Right ? 1 : key === Qt.Key_Left ? -1 : 0, key === Qt.Key_Down ? 1 : key === Qt.Key_Up ? -1 : 0)
-        else if (page.bar && key === Qt.Key_Left) page.knob = Math.max(0, page.knob - 1)
-        else if (page.bar && key === Qt.Key_Right) page.knob = Math.min(page.knobs.length - 1, page.knob + 1)
-        else if (key === Qt.Key_Left || key === Qt.Key_MediaPrevious) page.go(page.playing ? page.after(page.index, -1) : page.index - 1)
-        else if (key === Qt.Key_Right || key === Qt.Key_MediaNext) page.go(page.playing ? page.after(page.index, 1) : page.index + 1)
+        else if (page.bar && key === page.backward) page.knob = Math.max(0, page.knob - 1)
+        else if (page.bar && key === page.forward) page.knob = Math.min(page.knobs.length - 1, page.knob + 1)
+        else if (key === page.backward || key === Qt.Key_MediaPrevious) page.go(page.playing ? page.after(page.index, -1) : page.index - 1)
+        else if (key === page.forward || key === Qt.Key_MediaNext) page.go(page.playing ? page.after(page.index, 1) : page.index + 1)
         else if (key === Qt.Key_Up || key === Qt.Key_Menu) { page.knob = 0; page.bar = true }
         else if (key === Qt.Key_Down) page.bar = false
         else { event.accepted = false; press.keyDown(event) }

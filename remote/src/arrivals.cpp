@@ -14,9 +14,10 @@ static QString say(const char *words) { return QCoreApplication::translate("Arri
 static QString folderFor(decide::Shelf shelf)
 {
     const auto place = [](QStandardPaths::StandardLocation where) { return QStandardPaths::writableLocation(where); };
+    // The same in every language: a folder must not change its name with the language.
     switch (shelf) {
-    case decide::Shelf::Pictures: return place(QStandardPaths::PicturesLocation) + u'/' + say("From phones");
-    case decide::Shelf::Videos: return place(QStandardPaths::MoviesLocation) + u'/' + say("From phones");
+    case decide::Shelf::Pictures: return place(QStandardPaths::PicturesLocation) + u"/From phones"_s;
+    case decide::Shelf::Videos: return place(QStandardPaths::MoviesLocation) + u"/From phones"_s;
     case decide::Shelf::Downloads: break;
     }
     return place(QStandardPaths::DownloadLocation);
