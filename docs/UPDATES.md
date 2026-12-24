@@ -201,6 +201,8 @@ callers who talk somebody through a change, not against someone who has the devi
 - **polkit asks, not the program.** It wants the PIN of `crumpet-owner`, a user nobody signs in as,
   through the password window of the session. Without such a window the change is refused. A program
   can't pass on an answer, but one that knows the PIN can type it, so nobody should tell it to one.
+- **The question names what would change**, on our own home screens. Something else that asks at the same
+  time is refused, and the person is told.
 - **Only root can read what is kept**, in `/var/lib/crumpet-os/protection`: the choice, the PIN
   scrambled with scrypt, and how often it was wrong. Erasing takes all of it away.
 - **After five wrong ones everybody waits**, 30 seconds and then twice as long each time, up to an hour.

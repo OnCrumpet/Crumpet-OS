@@ -312,5 +312,15 @@
  "This is the tested system again": "Vuelve a estar el sistema probado",
  "Version %1 is running, without what was added to it. Your files are as they were.": "Funciona la versión %1, sin lo que se le había añadido. Tus archivos están como estaban.",
  "This device is back on version %1": "Este dispositivo está de nuevo en la versión %1",
- "Your files are as they were. Fixes that came with version %1 are missing until a newer version comes, or you try it again.": "Tus archivos están como estaban. Faltarán las correcciones de la versión %1 hasta que haya una más nueva o vuelvas a probarla."
+ "Your files are as they were. Fixes that came with version %1 are missing until a newer version comes, or you try it again.": "Tus archivos están como estaban. Faltarán las correcciones de la versión %1 hasta que haya una más nueva o vuelvas a probarla.",
+ "Add %1 to the system?": "¿Añadir %1 al sistema?",
+ "Take %1 off the system?": "¿Quitar %1 del sistema?",
+ "Update without %1?": "¿Actualizar sin %1?",
+ "Use newer programs than the tested ones?": "¿Usar programas más nuevos que los probados?",
+ "Go back to the tested system?": "¿Volver al sistema probado?",
+ "Turn automatic updates off?": "¿Desactivar las actualizaciones automáticas?",
+ "Try the version with changes again?": "¿Probar otra vez la versión con cambios?",
+ "It cannot be shown what this would change. Only go on if you have just asked for it.": "No se puede mostrar qué cambiaría. Continúe solo si acaba de pedirlo.",
+ "%1 and %2 more": "%1 y %2 más",
+ "Something else needed the PIN at the same time and was refused: %1": "Otra cosa necesitaba el PIN al mismo tiempo y se rechazó: %1"
 }

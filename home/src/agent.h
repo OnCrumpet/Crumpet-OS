@@ -2,8 +2,8 @@
 // does, and checks the PIN. What is seen is up to the interface: it answers asked() with answer()
 // or cancel(), until ended().
 #pragma once
+#include "question.h"
 #include <QPointer>
-#include <QVariantMap>
 #include <polkitqt1-agent-listener.h>
 #include <polkitqt1-agent-session.h>
 
@@ -20,17 +20,18 @@ public:
     bool initiateAuthenticationFinish() override { return true; }
     void cancelAuthentication() override;
 Q_SIGNALS:
-    /// `details` is what polkit was told: "unit" and "verb" when it is about a service.
-    /// `trouble` says why it asks again.
-    void asked(const QString &action, const QString &message, const QVariantMap &details, const QString &trouble);
+    /// `title` and `text` say what for. `trouble` says why it asks again.
+    void asked(const QString &title, const QString &text, const QString &trouble);
+    /// Something else asked while there was a question already, and was refused.
+    void alsoAsked(const QString &title);
     void ended();
     /// It needs a password, which nobody has here.
     void couldNot(const QString &message);
 private:
     void begin();
     void end();
-    QString m_action, m_message, m_cookie, m_trouble;
-    QVariantMap m_details;
+    question::Question m_question;
+    QString m_cookie, m_trouble;
     PolkitQt1::Identity m_owner;
     PolkitQt1::Agent::AsyncResult *m_result = nullptr;
     QPointer<PolkitQt1::Agent::Session> m_session;

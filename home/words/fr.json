@@ -312,5 +312,15 @@
  "This is the tested system again": "Le système testé est de retour",
  "Version %1 is running, without what was added to it. Your files are as they were.": "La version %1 est active, sans ce qui y avait été ajouté. Vos fichiers n’ont pas changé.",
  "This device is back on version %1": "Cet appareil est de retour à la version %1",
- "Your files are as they were. Fixes that came with version %1 are missing until a newer version comes, or you try it again.": "Vos fichiers n’ont pas changé. Les correctifs de la version %1 manqueront jusqu’à une version plus récente, ou jusqu’à ce que vous la réessayiez."
+ "Your files are as they were. Fixes that came with version %1 are missing until a newer version comes, or you try it again.": "Vos fichiers n’ont pas changé. Les correctifs de la version %1 manqueront jusqu’à une version plus récente, ou jusqu’à ce que vous la réessayiez.",
+ "Add %1 to the system?": "Ajouter %1 au système ?",
+ "Take %1 off the system?": "Retirer %1 du système ?",
+ "Update without %1?": "Mettre à jour sans %1 ?",
+ "Use newer programs than the tested ones?": "Utiliser des programmes plus récents que ceux qui sont testés ?",
+ "Go back to the tested system?": "Revenir au système testé ?",
+ "Turn automatic updates off?": "Désactiver les mises à jour automatiques ?",
+ "Try the version with changes again?": "Réessayer la version modifiée ?",
+ "It cannot be shown what this would change. Only go on if you have just asked for it.": "Impossible d’afficher ce que cela changerait. Ne continuez que si vous venez de le demander.",
+ "%1 and %2 more": "%1 et %2 de plus",
+ "Something else needed the PIN at the same time and was refused: %1": "Autre chose demandait le code PIN en même temps et a été refusé : %1"
 }

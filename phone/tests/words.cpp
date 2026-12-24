@@ -14,7 +14,7 @@ private Q_SLOTS:
     void theHomeScreenHasEveryText()
     {
         QStringList files{"home/setup/src/setup.cpp"};
-        for (const char *name : {"agent", "apps", "bluetooth", "device", "network", "news", "notices", "sound", "windows"})
+        for (const char *name : {"agent", "apps", "bluetooth", "device", "network", "news", "notices", "question", "sound", "windows"})
             files << QString("home/src/%1.cpp").arg(name);
         files << in("phone/ui") << in("phone/src");
         haveAll(textsIn(files, "(?:\\btr|qsTr)"), {"home/setup/words", "home/words", "phone/words"});

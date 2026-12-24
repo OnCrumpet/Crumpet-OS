@@ -312,5 +312,15 @@
  "This is the tested system again": "已恢复为经过测试的系统",
  "Version %1 is running, without what was added to it. Your files are as they were.": "正在运行版本 %1，不含后来添加的内容。您的文件保持不变。",
  "This device is back on version %1": "此设备已回到版本 %1",
- "Your files are as they were. Fixes that came with version %1 are missing until a newer version comes, or you try it again.": "您的文件保持不变。在有更新的版本或您再次尝试之前，将缺少版本 %1 中的修复。"
+ "Your files are as they were. Fixes that came with version %1 are missing until a newer version comes, or you try it again.": "您的文件保持不变。在有更新的版本或您再次尝试之前，将缺少版本 %1 中的修复。",
+ "Add %1 to the system?": "要将 %1 添加到系统吗？",
+ "Take %1 off the system?": "要从系统中移除 %1 吗？",
+ "Update without %1?": "要在不含 %1 的情况下更新吗？",
+ "Use newer programs than the tested ones?": "要使用比经过测试的更新的程序吗？",
+ "Go back to the tested system?": "要恢复到经过测试的系统吗？",
+ "Turn automatic updates off?": "要关闭自动更新吗？",
+ "Try the version with changes again?": "要再次尝试有更改的版本吗？",
+ "It cannot be shown what this would change. Only go on if you have just asked for it.": "无法显示这会更改什么。只有在您刚刚提出此请求时才继续。",
+ "%1 and %2 more": "%1 等另外 %2 个",
+ "Something else needed the PIN at the same time and was refused: %1": "同时有其他操作需要 PIN 码，已被拒绝：%1"
 }

@@ -312,5 +312,15 @@
  "This is the tested system again": "テスト済みのシステムに戻りました",
  "Version %1 is running, without what was added to it. Your files are as they were.": "追加したものを除いたバージョン %1 が動いています。ファイルは元のままです。",
  "This device is back on version %1": "このデバイスは再びバージョン %1 です",
- "Your files are as they were. Fixes that came with version %1 are missing until a newer version comes, or you try it again.": "ファイルは元のままです。新しいバージョンが出るか、もう一度試すまで、バージョン %1 の修正は含まれません。"
+ "Your files are as they were. Fixes that came with version %1 are missing until a newer version comes, or you try it again.": "ファイルは元のままです。新しいバージョンが出るか、もう一度試すまで、バージョン %1 の修正は含まれません。",
+ "Add %1 to the system?": "%1 をシステムに追加しますか？",
+ "Take %1 off the system?": "%1 をシステムから取り除きますか？",
+ "Update without %1?": "%1 なしで更新しますか？",
+ "Use newer programs than the tested ones?": "テスト済みより新しいプログラムを使いますか？",
+ "Go back to the tested system?": "テスト済みのシステムに戻しますか？",
+ "Turn automatic updates off?": "自動更新をオフにしますか？",
+ "Try the version with changes again?": "変更を加えたバージョンをもう一度試しますか？",
+ "It cannot be shown what this would change. Only go on if you have just asked for it.": "何が変更されるかを表示できません。ご自分で今操作した場合だけ続けてください。",
+ "%1 and %2 more": "%1 ほか %2 件",
+ "Something else needed the PIN at the same time and was refused: %1": "同時に別の操作が PIN を必要としたため、拒否されました：%1"
 }

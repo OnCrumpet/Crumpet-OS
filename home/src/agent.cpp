@@ -20,27 +20,25 @@ void Agent::initiateAuthentication(const QString &action, const QString &message
     for (const auto &one : who)
         if (one.toString() == "unix-user:crumpet-owner"_L1)
             owner = one;
+    // polkit 127 keeps the service to itself. systemd's question has its name, in any language.
+    static const QRegularExpression service(u"[\\w@:.\\\\-]+\\.service"_s);
+    const QString unit = details.keys().contains(u"unit"_s) ? details.lookup(u"unit"_s) : service.match(message).captured();
+    const auto question = question::of(action, message, unit);
     // One question at a time, and only one that can be answered.
     if (m_result || !owner.isValid()) {
         if (!owner.isValid())
             Q_EMIT couldNot(message);
+        else
+            Q_EMIT alsoAsked(question.title);
         result->setError(u"Not asked"_s);
         result->setCompleted();
         return;
     }
-    m_action = action;
-    m_message = message;
+    m_question = question;
     m_cookie = cookie;
     m_owner = owner;
     m_result = result;
     m_trouble.clear();
-    m_details.clear();
-    for (const auto keys = details.keys(); const QString &key : keys)
-        m_details.insert(key, details.lookup(key));
-    // polkit 127 keeps the service to itself. systemd's question has its name, in any language.
-    static const QRegularExpression service(u"[\\w@:.\\\\-]+\\.service"_s);
-    if (const auto found = service.match(message); found.hasMatch() && !m_details.contains(u"unit"_s))
-        m_details.insert(u"unit"_s, found.captured());
     begin();
 }
 
@@ -48,7 +46,7 @@ void Agent::begin()
 {
     using PolkitQt1::Agent::Session;
     m_session = new Session(m_owner, m_cookie, nullptr, this);
-    connect(m_session, &Session::request, this, [this] { Q_EMIT asked(m_action, m_message, m_details, m_trouble); });
+    connect(m_session, &Session::request, this, [this] { Q_EMIT asked(m_question.title, m_question.text, m_trouble); });
     const auto says = [this](const QString &text) { m_trouble = text.trimmed(); };
     connect(m_session, &Session::showError, this, says);
     connect(m_session, &Session::showInfo, this, says);

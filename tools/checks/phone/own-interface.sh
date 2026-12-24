@@ -71,6 +71,16 @@ echo "CHECK key 2 5 8 0 ret"
 check "the PIN opens it" wait_for 30 locked false
 loginctl unlock-sessions # Or what follows would not be seen.
 check "the PIN can be taken away" pin '2580\n' lock-screen choose open
+# The other PIN, before the system is changed. Whoever asks waits for as long as the question is
+# there, but only the picture shows what it says. Nobody answers, so it stays until the end.
+check "a PIN for changes can be chosen" pin '2580\n' choose ask
+as_user --unit=try-change crumpet-os-update remove htop
+sleep $((6 * slower))
+echo "CHECK shot own-question"; sleep 8
+echo "CHECK differ own-market own-question"
+check "the question is there" systemctl --machine=crumpet@.host --user is-active try-change
+systemctl --machine=crumpet@.host --user stop try-change
+check "it can be switched off again" pin '2580\n' choose open
 echo "CHECK hands on"
 check "Crumpet's own phone interface is still running" own_phone
 as_user --wait crumpet-phone-switch plasma

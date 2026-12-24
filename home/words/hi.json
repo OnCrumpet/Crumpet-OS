@@ -312,5 +312,15 @@
  "This is the tested system again": "जाँचा हुआ सिस्टम वापस आ गया है",
  "Version %1 is running, without what was added to it. Your files are as they were.": "वर्शन %1 चल रहा है, जोड़ी गई चीज़ों के बिना। आपकी फ़ाइलें पहले जैसी हैं।",
  "This device is back on version %1": "यह डिवाइस फिर से वर्शन %1 पर है",
- "Your files are as they were. Fixes that came with version %1 are missing until a newer version comes, or you try it again.": "आपकी फ़ाइलें पहले जैसी हैं। वर्शन %1 के सुधार तब तक नहीं मिलेंगे, जब तक नया वर्शन न आए या आप इसे फिर से न आज़माएँ।"
+ "Your files are as they were. Fixes that came with version %1 are missing until a newer version comes, or you try it again.": "आपकी फ़ाइलें पहले जैसी हैं। वर्शन %1 के सुधार तब तक नहीं मिलेंगे, जब तक नया वर्शन न आए या आप इसे फिर से न आज़माएँ।",
+ "Add %1 to the system?": "सिस्टम में %1 जोड़ें?",
+ "Take %1 off the system?": "सिस्टम से %1 हटाएँ?",
+ "Update without %1?": "%1 के बिना अपडेट करें?",
+ "Use newer programs than the tested ones?": "जाँचे गए प्रोग्रामों से नए प्रोग्राम इस्तेमाल करें?",
+ "Go back to the tested system?": "जाँचे गए सिस्टम पर वापस जाएँ?",
+ "Turn automatic updates off?": "अपने-आप होने वाले अपडेट बंद करें?",
+ "Try the version with changes again?": "बदलावों वाला संस्करण फिर आज़माएँ?",
+ "It cannot be shown what this would change. Only go on if you have just asked for it.": "यह दिखाया नहीं जा सकता कि इससे क्या बदलेगा। तभी आगे बढ़ें जब आपने अभी-अभी इसके लिए कहा हो।",
+ "%1 and %2 more": "%1 और %2 अन्य",
+ "Something else needed the PIN at the same time and was refused: %1": "उसी समय किसी और चीज़ को PIN चाहिए था और उसे मना कर दिया गया: %1"
 }

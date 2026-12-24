@@ -312,5 +312,15 @@
  "This is the tested system again": "عاد النظام المُختبَر",
  "Version %1 is running, without what was added to it. Your files are as they were.": "يعمل الإصدار %1 من دون ما أُضيف إليه. ملفاتك كما كانت.",
  "This device is back on version %1": "عاد هذا الجهاز إلى استخدام الإصدار %1",
- "Your files are as they were. Fixes that came with version %1 are missing until a newer version comes, or you try it again.": "ملفاتك كما كانت. ستغيب إصلاحات الإصدار %1 حتى يصدر إصدار أحدث أو تجرّبه مرة أخرى."
+ "Your files are as they were. Fixes that came with version %1 are missing until a newer version comes, or you try it again.": "ملفاتك كما كانت. ستغيب إصلاحات الإصدار %1 حتى يصدر إصدار أحدث أو تجرّبه مرة أخرى.",
+ "Add %1 to the system?": "هل تريد إضافة %1 إلى النظام؟",
+ "Take %1 off the system?": "هل تريد إزالة %1 من النظام؟",
+ "Update without %1?": "هل تريد التحديث من دون %1؟",
+ "Use newer programs than the tested ones?": "هل تريد استخدام برامج أحدث من المختبَرة؟",
+ "Go back to the tested system?": "هل تريد العودة إلى النظام المختبَر؟",
+ "Turn automatic updates off?": "هل تريد إيقاف التحديثات التلقائية؟",
+ "Try the version with changes again?": "هل تريد تجربة النسخة المعدَّلة مرة أخرى؟",
+ "It cannot be shown what this would change. Only go on if you have just asked for it.": "لا يمكن عرض ما سيغيّره هذا. لا تتابع إلا إذا كنت قد طلبته للتو.",
+ "%1 and %2 more": "%1 و%2 غيرها",
+ "Something else needed the PIN at the same time and was refused: %1": "طلب شيء آخر رمز PIN في الوقت نفسه ورُفض: %1"
 }

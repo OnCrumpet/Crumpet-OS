@@ -46,7 +46,7 @@ Window {
         x: 24 * Look.u
         y: pad.wide ? pad.height * 0.2 : keys.y - height - 30 * Look.u
         spacing: 10 * Look.u
-        Words { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: pad.heading; wrapMode: Text.Wrap; maximumLineCount: 3; font { pixelSize: 21 * Look.u; weight: Font.DemiBold } }
+        Words { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: pad.heading; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 5; font { pixelSize: 21 * Look.u; weight: Font.DemiBold } }
         Words {
             width: parent.width; horizontalAlignment: Text.AlignHCenter
             text: pad.checking ? qsTr("Checking") : pad.trouble || pad.text

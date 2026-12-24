@@ -312,5 +312,15 @@
  "This is the tested system again": "Снова работает проверенная система",
  "Version %1 is running, without what was added to it. Your files are as they were.": "Работает версия %1 без того, что было добавлено. Ваши файлы остались прежними.",
  "This device is back on version %1": "На устройстве снова версия %1",
- "Your files are as they were. Fixes that came with version %1 are missing until a newer version comes, or you try it again.": "Ваши файлы остались прежними. Исправлений из версии %1 не будет, пока не выйдет более новая или вы не попробуете эту снова."
+ "Your files are as they were. Fixes that came with version %1 are missing until a newer version comes, or you try it again.": "Ваши файлы остались прежними. Исправлений из версии %1 не будет, пока не выйдет более новая или вы не попробуете эту снова.",
+ "Add %1 to the system?": "Добавить в систему: %1?",
+ "Take %1 off the system?": "Убрать из системы: %1?",
+ "Update without %1?": "Обновить без %1?",
+ "Use newer programs than the tested ones?": "Использовать программы новее проверенных?",
+ "Go back to the tested system?": "Вернуться к проверенной системе?",
+ "Turn automatic updates off?": "Отключить автоматические обновления?",
+ "Try the version with changes again?": "Попробовать изменённую версию ещё раз?",
+ "It cannot be shown what this would change. Only go on if you have just asked for it.": "Невозможно показать, что это изменит. Продолжайте, только если вы сами только что это запросили.",
+ "%1 and %2 more": "%1 и ещё %2",
+ "Something else needed the PIN at the same time and was refused: %1": "Что-то ещё одновременно запросило PIN-код и получило отказ: %1"
 }
