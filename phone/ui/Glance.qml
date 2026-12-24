@@ -6,8 +6,12 @@ import "../ui"
 Window {
     id: glance
     property bool shadeOpen: false
-    property var item: null
+    /// A call. It stays until someone takes it or it stops, also when all is quiet.
+    property var ringing: null
+    property var said: null
+    readonly property var item: shadeOpen ? null : ringing || said
     signal answered(var item, string key)
+    signal dropped(var item)
     transientParent: null
     LayerShell.Window.scope: "crumpet-glance"
     LayerShell.Window.layer: LayerShell.Window.LayerOverlay
@@ -21,10 +25,10 @@ Window {
     height: Math.max(1, Math.ceil(item ? card.height : loud.height))
     visible: item !== null || loud.shown
 
-    function say(what) { if (shadeOpen) return; loud.shown = false; item = what; reading.restart() }
-    function withdraw(id) { if (item && item.id === id) item = null }
-    onShadeOpenChanged: if (shadeOpen) { item = null; loud.shown = false }
-    Timer { id: reading; interval: glance.item && glance.item.urgent ? 12000 : 5000; onTriggered: glance.item = null }
+    function say(what) { if (shadeOpen) return; loud.shown = false; said = what; reading.restart() }
+    function withdraw(id) { if (said && said.id === id) said = null }
+    onShadeOpenChanged: if (shadeOpen) { said = null; loud.shown = false }
+    Timer { id: reading; interval: glance.said && glance.said.urgent ? 12000 : 5000; onTriggered: glance.said = null }
     Connections { target: sound; function onTurned() { if (glance.shadeOpen || glance.item) return; loud.shown = true; fades.restart() } }
     Timer { id: fades; interval: 1600; onTriggered: loud.shown = false }
 
@@ -34,8 +38,8 @@ Window {
         width: parent.width
         pops: true
         item: glance.item || ({ answers: [] })
-        onAnswered: key => { const it = glance.item; glance.item = null; if (it) glance.answered(it, key) }
-        onDropped: glance.item = null
+        onAnswered: key => { const it = glance.item; glance.said = null; if (it) glance.answered(it, key) }
+        onDropped: { if (glance.ringing) glance.dropped(glance.ringing); else glance.said = null }
     }
     Slide {
         id: loud

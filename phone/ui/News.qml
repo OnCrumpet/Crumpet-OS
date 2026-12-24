@@ -47,8 +47,10 @@ Item {
                 Repeater {
                     model: news.buttons
                     Rectangle {
+                        // Whoever takes a call may be in a hurry.
+                        readonly property bool big: !!news.item.rings
                         required property var modelData
-                        width: words.width + 28 * Look.u; height: 36 * Look.u; radius: height / 2; color: "#262d3b"
+                        width: big ? (inside.width - 8 * Look.u * (news.buttons.length - 1)) / news.buttons.length : words.width + 28 * Look.u; height: (big ? 52 : 36) * Look.u; radius: height / 2; color: "#262d3b"
                         Words { id: words; anchors.centerIn: parent; text: parent.modelData.label; font { pixelSize: 13.5 * Look.u; weight: Font.DemiBold } }
                         TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: news.answered(parent.modelData.key) }
                     }

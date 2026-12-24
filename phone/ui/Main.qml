@@ -64,7 +64,7 @@ Window {
         onDroppedAll: { for (const n of window.news) notices.gone(n.id, true); window.news = [] }
         onOff: powerMenu.open()
     }
-    Glance { id: glance; screen: window.screen; shadeOpen: shade.openness > 0; onAnswered: (item, key) => window.answer(item, key) }
+    Glance { id: glance; screen: window.screen; shadeOpen: shade.openness > 0; ringing: window.news.find(n => n.rings) || null; onAnswered: (item, key) => window.answer(item, key); onDropped: item => window.drop(item.id, true) }
     PinPad { id: pinPad; screen: window.screen }
     PowerMenu { id: powerMenu; screen: window.screen }
 
@@ -100,16 +100,17 @@ Window {
         // Without an answer of its own, touching it opens the app that said it.
         if (key !== "default" || item.answers.includes("default")) notices.answer(item.id, key)
         else if (item.entry) { const there = windows.windowOf(item.entry); if (there) windows.goTo(there); else apps.start(item.entry) }
-        drop(item.id, true)
+        // A finger beside "Accept" must not make the call go away.
+        if (key !== "default" || !item.rings) drop(item.id, true)
     }
 
     Connections {
         target: notices
-        function onShown(id, icon, title, text, urgent, answers, entry) {
-            const item = { id: id, icon: icon, title: title, text: text, urgent: urgent, answers: answers, entry: entry, time: device.time }
+        function onShown(id, icon, title, text, urgent, answers, entry, rings) {
+            const item = { id: id, icon: icon, title: title, text: text, urgent: urgent, answers: answers, entry: entry, rings: rings, time: device.time }
             const known = window.news.some(n => n.id === id)
             window.news = known ? window.news.map(n => n.id === id ? item : n) : [item, ...window.news].slice(0, 50)
-            if (!window.quiet || urgent) glance.say(item)
+            if (!rings && (!window.quiet || urgent)) glance.say(item)
         }
         function onWithdrawn(id) { window.news = window.news.filter(n => n.id !== id); glance.withdraw(id) }
     }

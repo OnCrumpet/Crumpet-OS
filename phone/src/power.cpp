@@ -1,5 +1,6 @@
 #include "power.h"
 #include <KGlobalAccel>
+#include <KIdleTime>
 #include <KScreenDpms/Dpms>
 #include <QAction>
 #include <QDBusConnection>
@@ -11,6 +12,9 @@
 #include <QProcess>
 
 using namespace Qt::StringLiterals;
+
+/// A locked phone that nobody touches for this long goes dark.
+static constexpr int patience = 30000;
 
 static const auto saver = u"org.freedesktop.ScreenSaver"_s, saverPath = u"/ScreenSaver"_s;
 
@@ -43,7 +47,30 @@ Power::Power(QObject *parent)
         watcher->deleteLater();
     });
 
+    // Plasma's power service would do this. KWin does not count the time while a film plays.
+    auto *idle = KIdleTime::instance();
+    m_dark.setSingleShot(true);
+    m_dark.setInterval(patience);
+    connect(&m_dark, &QTimer::timeout, this, [this] {
+        if (m_locked && m_unused)
+            screen(false);
+    });
+    connect(idle, &KIdleTime::timeoutReached, this, [this, idle] {
+        m_unused = true;
+        idle->catchNextResumeEvent();
+        if (m_locked)
+            screen(false);
+    });
+    connect(idle, &KIdleTime::resumingFromIdle, this, [this] {
+        m_unused = false;
+        m_dark.stop();
+    });
+    idle->addIdleTimeout(patience);
+
     auto bus = QDBusConnection::sessionBus();
+    bus.registerObject(u"/org/kde/Solid/PowerManagement"_s, this, QDBusConnection::ExportScriptableSlots);
+    if (!bus.registerService(u"org.kde.Solid.PowerManagement"_s))
+        qWarning("Something else wakes the screen already");
     bus.connect(saver, saverPath, saver, u"ActiveChanged"_s, this, SLOT(setLocked(bool)));
     // It starts locked, before this program does.
     auto *is = new QDBusPendingCallWatcher(bus.asyncCall(QDBusMessage::createMethodCall(saver, saverPath, saver, u"GetActive"_s)), this);
@@ -57,6 +84,11 @@ Power::Power(QObject *parent)
 
 void Power::setLocked(bool locked)
 {
+    // It may lock by itself long after the last touch, and open without one.
+    if (locked && !m_locked)
+        m_dark.start();
+    else if (!locked && m_locked)
+        screen(true);
     m_locked = locked;
     Q_EMIT changed();
 }
@@ -65,7 +97,7 @@ void Power::lock(bool dark)
 {
     if (m_locked) {
         if (dark)
-            screenOff();
+            screen(false);
         return;
     }
     // Asked twice in its first moments, the locker stops and starts again.
@@ -79,15 +111,21 @@ void Power::lock(bool dark)
             Q_EMIT couldNot(watcher->error().message());
         // Dark only once it is covered, or the app is seen for a moment when it wakes.
         if (dark)
-            screenOff();
+            screen(false);
         watcher->deleteLater();
     });
 }
 
-void Power::screenOff()
+void Power::wakeup()
+{
+    screen(true);
+    m_dark.start();   // Unless someone touches it.
+}
+
+void Power::screen(bool on)
 {
     auto *dpms = new KScreen::Dpms(this);
-    dpms->switchMode(KScreen::Dpms::Off);
+    dpms->switchMode(on ? KScreen::Dpms::On : KScreen::Dpms::Off);
     dpms->deleteLater();
 }
 
