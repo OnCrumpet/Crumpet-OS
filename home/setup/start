@@ -1,0 +1,16 @@
+#!/bin/bash
+# Runs the first setup in a KWin of its own. Whatever goes wrong, this ends, and the ordinary
+# sign-in follows: a device that cannot be used is worse than one that asked nothing.
+export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus QT_QPA_PLATFORM=wayland
+shown=$XDG_RUNTIME_DIR/crumpet-setup-shown
+rm -f "$shown"
+# --locale1: the keyboard changes as soon as one is chosen.
+kwin_wayland --drm --no-lockscreen --no-global-shortcuts --locale1 --exit-with-session=/usr/bin/crumpet-setup &
+kwin=$!
+for _ in $(seq 60); do
+  [ ! -e "$shown" ] || break
+  kill -0 $kwin 2>/dev/null || exit 1
+  sleep 1
+done
+[ -e "$shown" ] || { echo "The setup did not show anything within a minute."; kill $kwin; }
+wait $kwin
