@@ -171,6 +171,8 @@ name="Crumpet OS $base"
 if [ "$from" = newest ]; then touch "$own/newest"; fi
 if [ "$from" = newest ] || [ $# -gt 0 ]; then name+=" with your changes"; fi
 sed -i "s/^IMAGE_VERSION=.*/IMAGE_VERSION=$version/; s/^PRETTY_NAME=.*/PRETTY_NAME=\"$name\"/" "$new/usr/lib/os-release"
+# The start file gets a copy of that, where the updater reads it when this version is not running.
+if [ "$name" != "Crumpet OS $base" ]; then echo CRUMPET_CHANGED=yes >> "$new/usr/lib/os-release"; fi
 
 # --- The start file: the tested one, told to start this version
 
