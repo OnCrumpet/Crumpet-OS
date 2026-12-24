@@ -38,13 +38,21 @@ films() { pgrep -u crumpet -x mpv; }
 plays() { cast_log; python3 -c 'import json, sys
 now = [json.loads(line[2:]) for line in open("/tmp/cast/heard") if line.startswith("6 ")]
 sys.exit(not any(one.get("state") == 1 and one.get("time", 0) > 2 for one in now))'; }
+# Its own look at the disk: what it has to see is there, and none of the rest.
+locked_in() {
+  local root bad=0 path
+  root=/proc/$(films | head -1)/root
+  ls "$root/" && [ -e "$root/usr/bin/mpv" ] || return 1
+  for path in home var root run/dbus run/user/1000 etc/passwd; do [ ! -e "$root/$path" ] || { echo "it sees /$path"; bad=1; }; done
+  return $bad
+}
 unasked() { cast_log; kill -0 $sender && ! films; }
 sleep $((6 * slower))
 check "nothing plays before someone at the TV said yes" unasked
 echo "CHECK shot cast-question"; sleep 8
 echo "CHECK key ret"
 check "then the film plays" wait_for 60 plays
-check "what plays it sees nothing of the person's files" bash -c 'ls -l /proc/$(pgrep -u crumpet -x mpv | head -1)/root/ && ! ls -d /proc/$(pgrep -u crumpet -x mpv | head -1)/root/{home,var,run/dbus,run/user/1000}'
+check "what plays it sees nothing of the person's files" locked_in
 echo "CHECK shot cast-film"; sleep 8
 kill $sender
 systemctl --machine=crumpet@.host --user stop try-cast
