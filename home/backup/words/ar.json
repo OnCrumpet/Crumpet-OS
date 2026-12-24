@@ -112,5 +112,6 @@
  "Your things are backed up": "بياناتك محفوظة في نسخة احتياطية",
  "Your things have not been backed up for a while": "لم تُنسخ بياناتك احتياطيًا منذ مدة",
  "Could not be read, so it is not in the backup: %1": "تعذّرت قراءته، فهو ليس في النسخة الاحتياطية: %1",
- "Some settings could not be put back": "تعذّرت استعادة بعض الإعدادات"
+ "Some settings could not be put back": "تعذّرت استعادة بعض الإعدادات",
+ "The Wi-Fi networks and the list of apps could not be read.": "تعذّرت قراءة شبكات Wi-Fi وقائمة التطبيقات."
 }

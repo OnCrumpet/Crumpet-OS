@@ -112,5 +112,6 @@
  "Your things are backed up": "您的内容已备份",
  "Your things have not been backed up for a while": "已经有一段时间没有备份了",
  "Could not be read, so it is not in the backup: %1": "无法读取，因此不在备份中：%1",
- "Some settings could not be put back": "部分设置未能恢复"
+ "Some settings could not be put back": "部分设置未能恢复",
+ "The Wi-Fi networks and the list of apps could not be read.": "无法读取 Wi-Fi 网络和应用列表。"
 }

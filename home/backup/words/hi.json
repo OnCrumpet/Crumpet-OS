@@ -112,5 +112,6 @@
  "Your things are backed up": "आपकी चीज़ों का बैकअप हो चुका है",
  "Your things have not been backed up for a while": "काफ़ी समय से आपकी चीज़ों का बैकअप नहीं हुआ है",
  "Could not be read, so it is not in the backup: %1": "पढ़ा नहीं जा सका, इसलिए बैकअप में नहीं है: %1",
- "Some settings could not be put back": "कुछ सेटिंग वापस नहीं लाई जा सकीं"
+ "Some settings could not be put back": "कुछ सेटिंग वापस नहीं लाई जा सकीं",
+ "The Wi-Fi networks and the list of apps could not be read.": "Wi-Fi नेटवर्क और ऐप की सूची पढ़ी नहीं जा सकी।"
 }

@@ -112,5 +112,6 @@
  "Your things are backed up": "백업되어 있습니다",
  "Your things have not been backed up for a while": "한동안 백업하지 않았습니다",
  "Could not be read, so it is not in the backup: %1": "읽을 수 없어 백업에 없음: %1",
- "Some settings could not be put back": "일부 설정을 되돌리지 못했습니다"
+ "Some settings could not be put back": "일부 설정을 되돌리지 못했습니다",
+ "The Wi-Fi networks and the list of apps could not be read.": "Wi-Fi 네트워크와 앱 목록을 읽을 수 없었습니다."
 }

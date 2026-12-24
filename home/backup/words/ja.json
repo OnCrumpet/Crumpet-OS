@@ -112,5 +112,6 @@
  "Your things are backed up": "バックアップ済みです",
  "Your things have not been backed up for a while": "しばらくバックアップしていません",
  "Could not be read, so it is not in the backup: %1": "読み取れなかったため、バックアップに入っていません: %1",
- "Some settings could not be put back": "一部の設定を戻せませんでした"
+ "Some settings could not be put back": "一部の設定を戻せませんでした",
+ "The Wi-Fi networks and the list of apps could not be read.": "Wi-Fi ネットワークとアプリの一覧を読み取れませんでした。"
 }

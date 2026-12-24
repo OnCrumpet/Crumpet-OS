@@ -306,8 +306,9 @@ class Store:
         if os.path.islink(self.folder) or os.path.islink(self.at):
             raise No("cannot_open")
 
-    def run(self, *what, at=None, lines=None, fine=(0,), fds=()):
-        """Runs restic and gives back what it says. Each line goes to LINES as it comes."""
+    def run(self, *what, at=None, lines=None, fine=(0,), fds=(), within=None):
+        """Runs restic and gives back what it says. Each line goes to LINES as it comes. What it cannot
+        read it tries again for a quarter of an hour, so WITHIN is how many seconds it may take."""
         global child
         command = ["restic", "--repo", at or self.at, "--cache-dir", f"{HOME}/.cache/crumpet-backup", "--json"]
         surroundings = {**os.environ, "LC_ALL": "C.UTF-8", "RESTIC_PROGRESS_FPS": "2", "GOMAXPROCS": "2"}
@@ -337,6 +338,9 @@ class Store:
                         self.wrong.append((str(one["item"]), str(one["error"].get("message"))))
         ear = threading.Thread(target=listen, daemon=True)
         ear.start()
+        limit = threading.Timer(within, this.kill) if within else None
+        if limit:
+            limit.start()
         try:
             for line in child.stdout:
                 if lines:
@@ -355,6 +359,8 @@ class Store:
             raise
         finally:
             child = None
+            if limit:
+                limit.cancel()
         ear.join(5)
         this.stdout.close()
         this.stderr.close()
@@ -380,17 +386,22 @@ class Store:
         self.run("unlock", "--remove-all")
 
     def snapshots(self):
-        try:
-            return json.loads(self.run("--no-lock", "snapshots")[1] or "[]") or []
-        except No as no:
-            if no.answer["error"] != "damaged":
-                raise
-        # One that cannot be read must not hide the others.
+        names, good = [n for n in os.listdir(f"{self.at}/snapshots") if re.fullmatch(r"[0-9a-f]{64}", n)], []
+        for name in names:
+            # One that cannot be read must not hide the others. restic would stop at it.
+            with contextlib.suppress(OSError), open(f"{self.at}/snapshots/{name}", "rb", opener=lambda p, _: os.open(p, os.O_RDONLY | os.O_NONBLOCK)) as f:
+                f.read(1 << 20)
+                good.append(name)
+        if names == good:
+            try:
+                return json.loads(self.run("--no-lock", "snapshots", within=300)[1] or "[]") or []
+            except No as no:
+                if no.answer["error"] not in ("damaged", "failed"):
+                    raise
         found = []
-        for name in os.listdir(f"{self.at}/snapshots"):
-            if re.fullmatch(r"[0-9a-f]{64}", name):
-                with contextlib.suppress(No, ValueError):
-                    found.append({**json.loads(self.run("--no-lock", "cat", "snapshot", name)[1]), "id": name})
+        for name in good:
+            with contextlib.suppress(No, ValueError):
+                found.append({**json.loads(self.run("--no-lock", "cat", "snapshot", name, within=30)[1]), "id": name})
         if not found:
             raise No("damaged")
         return found
@@ -784,10 +795,29 @@ def find(store, backup):
     return snapshot
 
 
+def spelled_out(name):
+    """restic writes names as its language Go does, with \\" and \\u3000 for what is not a plain letter."""
+    plain = {"a": 7, "b": 8, "f": 12, "n": 10, "r": 13, "t": 9, "v": 11}
+
+    def one(match):
+        what = match[1]
+        if what[0] == "x":
+            return bytes([int(what[1:], 16)])
+        if what[0] in "uU":
+            return chr(int(what[1:], 16)).encode(errors="surrogateescape")
+        return bytes([plain[what]]) if what in plain else what.encode()
+    parts, at = [], 0
+    for match in re.finditer(r"\\(x[0-9a-f]{2}|u[0-9a-f]{4}|U[0-9a-f]{8}|.)", name):
+        parts += [name[at:match.start()].encode(errors="surrogateescape"), one(match)]
+        at = match.end()
+    return b"".join([*parts, name[at:].encode(errors="surrogateescape")]).decode(errors="surrogateescape")
+
+
 def top(store, backup, root):
     """What is directly in ROOT. Read without looking into its folders: a damaged one says nothing about the others."""
     nodes = json.loads(store.run("--no-lock", "cat", "tree", "--", f"{backup}:{root}")[1]).get("nodes") or []
-    return {n["name"]: n for n in nodes if isinstance(n.get("name"), str) and "/" not in n["name"]}
+    found = {spelled_out(n["name"]): n for n in nodes if isinstance(n.get("name"), str)}
+    return {name: n for name, n in found.items() if name and "/" not in name and "\0" not in name}
 
 
 def contents(store, backup, root):
@@ -824,7 +854,7 @@ def fetch(drive, backup, only=()):
             here = top(store, backup, root)
             if only:
                 chosen = [n for n in here if n in only or (n.startswith(".") and "." in only)]
-                if not chosen:
+                if not chosen or any(n != "." and n not in here for n in only):
                     raise No("gone")
                 need = sum(n.get("size", 0) for n in contents(store, backup, root)
                            if n["path"][len(root) + 1:].split("/")[0] in chosen)
@@ -845,10 +875,11 @@ def fetch(drive, backup, only=()):
                     tell("fetch", line.get("percent_done"), files=line.get("files_restored"), of=line.get("total_files"))
             including = [part for name in chosen or [] for part in ("--include", "/" + re.sub(r"([\\*?\[])", r"\\\1", name))]
             damaged = bring(store, f"{backup}:{root}", f"{INCOMING}/files", including, hear)
-            if chosen is None or "." in only:
-                bring(store, f"{backup}:{about}", INCOMING, [], lambda _: None)
+            # Whatever the reason: that something did not come is never kept quiet.
+            damaged += [f"/{n}" for n in chosen or [] if f"/{n}" not in damaged and not there(f"{INCOMING}/files/{n}")]
+            unknown = (chosen is None or "." in only) and bool(bring(store, f"{backup}:{about}", INCOMING, [], lambda _: None))
         subprocess.run(["sync", "-f", HERE])
-        job = {"phase": "put", "backup": backup, "name": snapshot.get("hostname"), "time": moment_of(snapshot["time"]), "damaged": damaged}
+        job = {"phase": "put", "backup": backup, "name": snapshot.get("hostname"), "time": moment_of(snapshot["time"]), "damaged": damaged, "unknown": unknown}
         write(f"{HERE}/job.json", job)
         return put(INCOMING, job)
 
@@ -871,7 +902,7 @@ def bring(store, what, to, including, hear):
         raise No("gone")
     if not ended or not store.wrong:
         raise No("failed", why="restic could not finish")
-    bad = {os.path.normpath(f"/{item}") for item, _ in store.wrong}
+    bad = {os.path.normpath("/" + item.lstrip("/")) for item, _ in store.wrong}
     for path in bad:
         # They have their full size, and holes where nothing could be read.
         # Never outside of TO, whatever a stranger's backup calls them.
@@ -1035,6 +1066,9 @@ def put(folder, job):
     files = f"{folder}/files"
     tell("put")
     own, whole = sort_out(files)
+    # Settings of which nothing could be read do not take the place of those that are here.
+    lost = job.get("damaged") or []
+    whole = [path for path in whole if f"/{path}" not in lost]
     total = sum(len(names) for path in own for _, _, names in os.walk(f"{files}/{path}")) or 1
     last = [0.0]
 
@@ -1043,7 +1077,6 @@ def put(folder, job):
             last[0] = time.monotonic()
             tell("put", min(1, done / total), files=done, of=total)
     count = merge(files, own, datetime.date.fromtimestamp(job.get("time") or time.time()).isoformat(), progress)
-    lost = job.get("damaged") or []
     count["failed"] += len(lost)
     about = read(f"{folder}/about.json", {})
     about = about if isinstance(about, dict) else {}
@@ -1052,7 +1085,7 @@ def put(folder, job):
     if whole:
         subprocess.run(["sync", "-f", HERE])
         write(f"{HERE}/pending.json", {"files": files, "whole": whole, "name": job.get("name"), "time": job.get("time")})
-    change(result={"put": count["put"], "same": count["same"], "kept_both": count["both"], "failed": count["failed"], "lost": [p.lstrip("/") for p in lost[:5]],
+    change(result={"put": count["put"], "same": count["same"], "kept_both": count["both"], "failed": count["failed"], "lost": [p.lstrip("/") for p in lost[:5]], "unknown": job.get("unknown", False),
                    "restart": bool(whole), "name": job.get("name"), "time": job.get("time"), "at": time.time()},
            apps=[{"id": a["id"], "from": a["from"]} for a in wanted if good_app(a)] or state().get("apps", []))
     with contextlib.suppress(FileNotFoundError):
@@ -1156,9 +1189,13 @@ def at_sign_in():
                 print(f"{path}: {error}", file=sys.stderr)
                 failed.append(path)
         for path in pending.get("take_away", []):
-            if there(f"{HOME}/{path}") and not there(f"{kept}/{path}"):
-                os.makedirs(os.path.dirname(f"{kept}/{path}"), mode=0o700, exist_ok=True)
-                os.rename(f"{HOME}/{path}", f"{kept}/{path}")
+            try:
+                if there(f"{HOME}/{path}") and not there(f"{kept}/{path}"):
+                    os.makedirs(os.path.dirname(f"{kept}/{path}"), mode=0o700, exist_ok=True)
+                    os.rename(f"{HOME}/{path}", f"{kept}/{path}")
+            except OSError as error:
+                print(f"{path}: {error}", file=sys.stderr)
+                failed.append(path)
         subprocess.run(["sync", "-f", HERE])
         if "undoing" in pending:
             # What did not work can be tried again.
@@ -1203,6 +1240,9 @@ def tidy():
             now[name] = [today, days + (last != today)]
             if now[name][1] > KEPT_DAYS:
                 del now[name]
+                # Before anything of it goes: an undo with half of it would take away settings.
+                if (known.get("undo") or {}).get("kept") == one:
+                    change(undo=None)
                 try:
                     remove(one)
                 except OSError as error:

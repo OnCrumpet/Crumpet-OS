@@ -112,5 +112,6 @@
  "Your things are backed up": "Tus cosas están a salvo",
  "Your things have not been backed up for a while": "Hace tiempo que no haces una copia de tus cosas",
  "Could not be read, so it is not in the backup: %1": "No se pudo leer, así que no está en la copia: %1",
- "Some settings could not be put back": "Algunos ajustes no se pudieron recuperar"
+ "Some settings could not be put back": "Algunos ajustes no se pudieron recuperar",
+ "The Wi-Fi networks and the list of apps could not be read.": "No se pudieron leer las redes Wi-Fi ni la lista de apps."
 }

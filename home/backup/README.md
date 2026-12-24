@@ -75,6 +75,8 @@ the spaces: `restic -r "Crumpet Backup/data" restore latest --target FOLDER`. A 
 ## Not there yet
 
 - Tried in virtual machines only, with a pretend stick: no real drive, TV or phone.
+- A drive with spots that the hardware cannot read: tried with damaged files only. restic tries again for up to
+  a quarter of an hour, so putting back can take long.
 - Only drives. A place on the network or online would be a choice for later.
 - The first setup does not offer to put a backup back. Open Backup after it.
 - A drive that was formatted on Linux for another user cannot be written to.

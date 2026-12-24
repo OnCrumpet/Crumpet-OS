@@ -231,6 +231,24 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(self.text(new, "Letter.txt"), "dear")
         self.assertFalse(os.path.exists(new.INCOMING))
 
+    NAMES = ("Plain", 'My "best"', "新しい\u3000フォルダー", "Fam\u200dily", "Back\\slash", "a\u00a0b", "tab\there", "x\\u3000", "🎂")
+
+    def test_every_name(self):
+        for name in self.NAMES:
+            self.file(self.tv, f"{name}/file")
+        self.tv.set_up("AAAA-1111")
+        backup = self.tv.back_up()["backup"]
+        self.assertEqual(set(self.tv.look("AAAA-1111", backup)["folders"]), {*self.NAMES, "run"})
+        for name in self.NAMES:
+            shutil.rmtree(f"{self.tv.HOME}/{name}")
+        self.assertEqual(self.tv.fetch("AAAA-1111", backup, list(self.NAMES))["put"], len(self.NAMES))
+        self.no("gone", self.tv.fetch, "AAAA-1111", backup, ["Plain", "Plane"])
+        # Should one still be missed, it is told.
+        real = self.tv.bring
+        self.tv.bring = lambda *_: []
+        self.assertEqual(self.tv.fetch("AAAA-1111", backup, ["Plain"])["lost"], ["Plain"])
+        self.tv.bring = real
+
     def spoil(self, engine, kind, holds):
         """Breaks the piece of a backup that has this text in it."""
         with engine.opened("AAAA-1111") as path:
@@ -252,18 +270,30 @@ class EngineTest(unittest.TestCase):
         self.file(self.tv, "Documents/a", "x")
         self.file(self.tv, "Music/song", "la")
         self.file(self.tv, "Videos/film", "f")
+        self.file(self.tv, ".config/app/deep/settings", "blue")
         code = self.tv.set_up("AAAA-1111")["code"]
         old = self.tv.back_up()["backup"]
         self.spoil(self.tv, "tree", '"name":"song"')
+        self.spoil(self.tv, "tree", '"name":"deep"')
+        self.spoil(self.tv, "data", '"networks"')
         new = self.device("new")
+        self.file(new, ".config/app/settings", "red")
         new.unlock("AAAA-1111", code)
         self.assertEqual(new.look("AAAA-1111", old)["folders"], ["Documents", "Music", "run", "Videos"])
         result = new.fetch("AAAA-1111", old)
         self.assertEqual((self.text(new, "Documents/a"), self.text(new, "Videos/film")), ("x", "f"))
-        self.assertEqual((result["failed"], result["lost"]), (1, ["Music"]))
+        self.assertEqual((result["failed"], result["lost"], result["unknown"]), (2, [".config/app", "Music"], True))
+        new.at_sign_in()
+        self.assertEqual(self.text(new, ".config/app/settings"), "red", "nothing does not take the place of something")
+        os.unlink(f"{new.HOME}/Videos/film")
+        self.assertEqual(new.fetch("AAAA-1111", old, ["Music", "Videos"])["put"], 1)
         snapshots = f"{self.drive.path}/Crumpet Backup/data/snapshots"
         shutil.copy(f"{snapshots}/{old}", f"{snapshots}/{'a' * 64}")
         shutil.rmtree(f"{new.HOME}/.cache")
+        self.assertEqual([b["id"] for b in new.backups("AAAA-1111")["backups"]], [old])
+        # And one that the drive does not even hand over.
+        os.unlink(f"{snapshots}/{'a' * 64}")
+        os.mkdir(f"{snapshots}/{'a' * 64}")
         self.assertEqual([b["id"] for b in new.backups("AAAA-1111")["backups"]], [old])
 
     def test_a_folder_that_cannot_be_emptied(self):
@@ -276,6 +306,10 @@ class EngineTest(unittest.TestCase):
         unread = self.tv.back_up()["unread"]
         self.assertEqual(unread, [] if os.geteuid() == 0 else ["Shut"])
         self.assertEqual(self.tv.status()["drives"][0]["unread"], unread)
+        for number in range(6 * bool(unread)):
+            self.file(self.tv, f"Shut{number}/x")
+            os.chmod(f"{self.tv.HOME}/Shut{number}", 0)
+        self.assertEqual(self.tv.back_up()["unread"][5:], ["+2"] if unread else [])
         self.assertFalse(os.path.exists(self.tv.MOMENT))
         # Here nobody can make a folder of root's, so taking that one away fails, and all else works.
         real = os.rmdir
@@ -288,14 +322,18 @@ class EngineTest(unittest.TestCase):
             self.file(self.tv, f"Many/{name}/x")
         old = f"{self.tv.BEFORE}/1000/.config/app/roots"
         os.makedirs(old)
-        self.tv.change(before={"1000": ["2026-01-01", 40]})
+        self.tv.change(before={"1000": ["2026-01-01", 40]}, undo={"kept": f"{self.tv.BEFORE}/1000", "whole": [".config/app"], "at": 1})
         with unittest.mock.patch.object(os, "rmdir", rmdir):
             for _ in range(2):
                 self.tv.change_drive("AAAA-1111", last=None)
                 self.assertTrue(self.tv.back_up(True)["ok"])
             self.assertEqual(os.listdir(f"{self.tv.MOMENT}/Many"), ["roots"], "all that can go is gone")
+            with self.assertRaises(OSError):
+                self.tv.remove(self.tv.MOMENT)
         self.assertTrue(os.path.exists(old))
-        self.assertEqual(len(self.tv.backups("AAAA-1111")["backups"]), 3)
+        self.assertFalse(self.tv.status()["undo"], "half of it is not offered")
+        self.assertNotIn("1000", self.tv.state()["before"] if self.tv.state()["before"].get("1000", ["", 0])[1] > 2 else {})
+        self.assertEqual(len(self.tv.backups("AAAA-1111")["backups"]), 4)
         self.tv.snapshot_away()
 
         def broken(*_):
@@ -407,6 +445,23 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(self.text(tv, ".config/app/settings"), "red")
         self.assertFalse(tv.status()["undo"])
         self.assertIsNone(tv.status()["swapped"])
+        # The same for what was not there before, and only has to go.
+        self.file(tv, "box/files/.config/fresh/settings", "f")
+        tv.put_back(f"{tv.HOME}/box")
+        tv.at_sign_in()
+        tv.undo()
+
+        def rename(source, target, real=os.rename):
+            if source.endswith(".config/fresh"):
+                raise PermissionError("no")
+            real(source, target)
+        with unittest.mock.patch.object(os, "rename", rename):
+            tv.at_sign_in()
+        self.assertEqual(tv.status()["swapped"]["failed"], [".config/fresh"])
+        self.assertFalse(tv.status()["restart"], "it does not stay in the way")
+        tv.undo()
+        tv.at_sign_in()
+        self.assertFalse(os.path.exists(f"{tv.HOME}/.config/fresh"))
 
     def test_reminding(self):
         said = []
@@ -439,7 +494,8 @@ class EngineTest(unittest.TestCase):
             with unittest.mock.patch.object(os, "rename", cut), unittest.mock.patch.object(os, "unlink", lambda _: None), self.assertRaises(KeyboardInterrupt):
                 self.tv.put_back(f"{self.tv.HOME}/box")
             self.assertEqual(len(os.listdir(f"{self.place}/disk")), 1)
-            self.tv.go_on()
+            with unittest.mock.patch.object(self.tv, "flush", side_effect=OSError(errno.EINVAL, "it cannot do that")):
+                self.assertEqual(self.tv.go_on()["failed"], 0)
         self.assertEqual(os.listdir(f"{self.place}/disk"), ["film"])
         self.assertEqual(self.text(self.tv, "Videos/film"), "new")
 
