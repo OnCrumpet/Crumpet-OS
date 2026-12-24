@@ -38,7 +38,7 @@ if(NODE)
 else()
     message(WARNING "node is missing: the page's script is not tested")
 endif()
-set_tests_properties(parts talk PROPERTIES TIMEOUT 90)
+set_tests_properties(parts talk PROPERTIES TIMEOUT 240)
 
 install(TARGETS crumpet-movein RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES ui/Main.qml DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/movein)

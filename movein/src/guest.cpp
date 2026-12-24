@@ -51,7 +51,7 @@ void Guest::end(const QString &why)
     Q_EMIT stop();
     m_socket->close(QWebSocketProtocol::CloseCodePolicyViolated, why);
     // One that does not answer would otherwise stay.
-    QTimer::singleShot(2000, m_socket, [this] { m_socket->abort(); });
+    QTimer::singleShot(goodbye, m_socket, [this] { m_socket->abort(); });
 }
 
 void Guest::codeGone()
@@ -145,8 +145,9 @@ void Guest::take(const QByteArray &plain)
 {
     if (!m_keeper)
         return;
-    // The keeper takes off again what it has looked at.
-    const auto weighs = [this](qint64 weight) {
+    // Even an empty message takes up some memory until the keeper looks at it. It takes this off again.
+    const qint64 weight = plain.size() + 256;
+    const auto fits = [&] {
         if (m_keeper->waiting.fetch_add(weight) <= mostWaiting)
             return true;
         m_keeper->waiting -= weight;
@@ -154,8 +155,8 @@ void Guest::take(const QByteArray &plain)
         return false;
     };
     if (plain.startsWith('\x01')) {
-        if (weighs(plain.size() - 1))
-            Q_EMIT part(plain.sliced(1));
+        if (fits())
+            Q_EMIT part(plain.sliced(1), weight);
         return;
     }
     const QJsonObject said = QJsonDocument::fromJson(plain).object();
@@ -164,13 +165,14 @@ void Guest::take(const QByteArray &plain)
         const QJsonArray files = said[u"files"].toArray();
         if (files.size() > mostInList)
             return end(u"odd"_s);
-        if (weighs(plain.size()))
-            Q_EMIT check(files, plain.size());
+        if (fits())
+            Q_EMIT check(files, weight);
     } else if (what == "file"_L1) {
-        if (weighs(plain.size()))
-            Q_EMIT begin(said[u"i"].toInt(), said[u"shelf"].toString(), said[u"path"].toString(), said[u"size"].toInteger(-1), said[u"when"].toInteger(), plain.size());
+        if (fits())
+            Q_EMIT begin(said[u"i"].toInt(), said[u"shelf"].toString(), said[u"path"].toString(), said[u"size"].toInteger(-1), said[u"when"].toInteger(), weight);
     } else if (what == "stop"_L1) {
-        Q_EMIT stop();
+        if (fits())
+            Q_EMIT stop(weight);
     } else if (what == "sum"_L1) {
         Q_EMIT announced(said[u"files"].toInteger(), said[u"bytes"].toInteger());
     } else if (what == "left"_L1) {

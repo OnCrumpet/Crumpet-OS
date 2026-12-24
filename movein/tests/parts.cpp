@@ -155,7 +155,8 @@ private Q_SLOTS:
         keeper.waiting = 30;
         keeper.check({}, 10);
         keeper.begin(1, u"root"_s, {}, 0, 0, 15);
-        keeper.take("abcde");
+        keeper.take("abcde", 3);
+        keeper.stop(2);
         QCOMPARE(keeper.waiting.load(), 0);
     }
     void nothingIsEverReplaced()

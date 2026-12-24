@@ -102,6 +102,12 @@ class TalkTest : public QObject
     std::unique_ptr<QTemporaryDir> m_home;
     std::unique_ptr<Door> m_door;
     static inline QSemaphore s_disk{1}; ///< Whoever takes it makes the disk wait.
+    static inline bool s_waits = false;
+    static void disk(bool works)
+    {
+        s_waits = !works;
+        works ? s_disk.release() : s_disk.acquire();
+    }
     static inline std::atomic<int> s_asked = 0; ///< how often something waited for the disk, or got through
     static QJsonArray one(int i, const QString &path) { return {QJsonObject{{u"i"_s, i}, {u"shelf"_s, u"documents"_s}, {u"path"_s, path}, {u"size"_s, 3}, {u"when"_s, 5}}}; }
     QByteArray secret() const { return Seal::secretOf(decide::readCode(m_door->shownCode())); }
@@ -138,6 +144,7 @@ private Q_SLOTS:
         Guest::mostWaiting = 64LL * 1024 * 1024;
         Guest::patience = 10'000;
         Guest::pulse = 20'000;
+        Guest::goodbye = 2000;
         Door::codeLasts = 600'000;
         Keeper::room = [](const QString &) { return 100 * Keeper::leaveFree; };
         m_door = std::make_unique<Door>(QStringLiteral(HERE "/page"), QStringLiteral(HERE "/words"));
@@ -147,8 +154,8 @@ private Q_SLOTS:
     void cleanup()
     {
         // A test that failed may have left the disk waiting, and the door with it.
-        if (!s_disk.available())
-            s_disk.release();
+        if (s_waits)
+            disk(true);
         m_door.reset();
     }
 
@@ -263,7 +270,7 @@ private Q_SLOTS:
         Old old(m_door->address(), u"code"_s, secret());
         QTRY_VERIFY(old.isIn());
         const QByteArray key = old.key();
-        s_disk.acquire();
+        disk(false);
         old.file(1, u"a"_s, "abc");
         QTRY_COMPARE(s_asked.load(), 1); // The keeper waits for the disk now.
         old.say({{u"t"_s, u"list"_s}, {u"files"_s, one(2, u"b"_s)}});
@@ -274,7 +281,7 @@ private Q_SLOTS:
         QTRY_VERIFY(m_door->isHere());
         QTRY_VERIFY(back.answered());
         QVERIFY(!back.isIn());
-        s_disk.release();
+        disk(true);
         QTRY_VERIFY(back.isIn());
         QCOMPARE(m_door->filesHere(), 1);
         back.say({{u"t"_s, u"list"_s}, {u"files"_s, one(3, u"c"_s)}});
@@ -295,12 +302,12 @@ private Q_SLOTS:
         QCOMPARE(next.heard.size(), 1);
         // One whose last file is not on the disk yet goes, and the next one comes. It is kept, and only
         // the one who brought it could have been told.
+        // Several others come and go while the disk makes everyone wait.
+        disk(false);
         next.file(0, u"d"_s, "abc");
         QTRY_COMPARE(next.all(u"got"_s).size(), 1);
         m_door->another();
         QTRY_VERIFY(!m_door->shownCode().isEmpty());
-        // Several come and go while the disk makes everyone wait.
-        s_disk.acquire();
         for (int i = 0; i < 2; ++i) {
             Old brief(m_door->address(), u"code"_s, secret());
             QTRY_VERIFY(m_door->isHere());
@@ -310,7 +317,7 @@ private Q_SLOTS:
         Old last(m_door->address(), u"code"_s, secret());
         QTRY_VERIFY(m_door->isHere());
         QTRY_VERIFY(last.answered());
-        s_disk.release();
+        disk(true);
         QTRY_VERIFY(last.isIn());
         last.say({{u"t"_s, u"list"_s}, {u"files"_s, one(5, u"e"_s)}});
         QTRY_COMPARE(last.all(u"want"_s).size(), 1);
@@ -333,6 +340,7 @@ private Q_SLOTS:
     {
         Guest::patience = 300;
         Guest::pulse = 500;
+        Guest::goodbye = 200;
         Old mute(m_door->address(), {}, {});
         QTRY_COMPARE(mute.why, u"slow"_s);
         // Between these two is a wire that can lose one direction: then it is not asked any more whether
@@ -353,9 +361,10 @@ private Q_SLOTS:
         Old old(wired, u"code"_s, secret());
         QTRY_VERIFY(old.isIn());
         lost = true;
-        // As long as something comes from it, it is there.
+        // As long as something comes from it, it is there. If not, it would be gone after two pulses and
+        // the time it gets to say goodbye.
         QElapsedTimer since;
-        for (since.start(); since.elapsed() < 6 * Guest::pulse;) {
+        for (since.start(); since.elapsed() < 2 * (2 * Guest::pulse + Guest::goodbye);) {
             old.say({{u"t"_s, u"nothing"_s}});
             QTest::qWait(20);
         }
@@ -425,7 +434,7 @@ private Q_SLOTS:
         Guest::mostWaiting = 5LL * 1024 * 1024;
         Old fast(m_door->address(), u"code"_s, secret());
         QTRY_VERIFY(fast.isIn());
-        s_disk.acquire();
+        disk(false);
         fast.file(1, u"a"_s, "abc");
         QTRY_COMPARE(s_asked.load(), 1);
         const QByteArray part(Guest::partSize, 'a');
@@ -434,25 +443,27 @@ private Q_SLOTS:
             QCoreApplication::processEvents();
         }
         QTRY_COMPARE_WITH_TIMEOUT(fast.why, u"odd"_s, 20000);
-        s_disk.release();
-        // Nor with lists, of which each may be long.
-        QTRY_VERIFY(!m_door->shownCode().isEmpty());
-        Old lister(m_door->address(), u"code"_s, secret());
-        QTRY_VERIFY(lister.isIn());
-        s_asked = 0;
-        s_disk.acquire();
-        lister.file(1, u"b"_s, "abc");
-        QTRY_COMPARE(s_asked.load(), 1);
+        disk(true);
+        // Nor with anything else, be it long or nothing at all.
         QJsonArray names;
         for (int i = 0; i < 500; ++i)
             names << QJsonObject{{u"i"_s, i}, {u"path"_s, QString(3500, u'a')}};
-        const QByteArray list = QJsonDocument(QJsonObject{{u"t"_s, u"list"_s}, {u"files"_s, names}}).toJson(QJsonDocument::Compact);
-        for (int i = 0; i < 6 && !lister.closed; ++i) {
-            lister.socket.sendBinaryMessage(lister.seal(list));
-            QCoreApplication::processEvents();
+        const auto json = [](const QJsonObject &what) { return QJsonDocument(what).toJson(QJsonDocument::Compact); };
+        for (const auto &[what, limit, often] : {std::tuple{json({{u"t"_s, u"list"_s}, {u"files"_s, names}}), 5'000'000, 6}, {json({{u"t"_s, u"file"_s}, {u"path"_s, QString(3500, u'a')}}), 100'000, 100},
+                                                 {json({{u"t"_s, u"stop"_s}}), 100'000, 1000}, {QByteArray("\x01"), 100'000, 1000}}) {
+            QTRY_VERIFY(!m_door->shownCode().isEmpty());
+            Guest::mostWaiting = limit;
+            Old other(m_door->address(), u"code"_s, secret());
+            QTRY_VERIFY(other.isIn());
+            s_asked = 0;
+            disk(false);
+            other.file(1, u"b"_s, "abc");
+            QTRY_COMPARE(s_asked.load(), 1);
+            for (int i = 0; i < often && !other.closed; ++i)
+                other.socket.sendBinaryMessage(other.seal(what));
+            QTRY_COMPARE_WITH_TIMEOUT(other.why, u"odd"_s, 20000);
+            disk(true);
         }
-        QTRY_COMPARE_WITH_TIMEOUT(lister.why, u"odd"_s, 20000);
-        s_disk.release();
         // Before it came in, a device has only a line to say.
         QTRY_VERIFY(!m_door->shownCode().isEmpty());
         QWebSocket stranger;

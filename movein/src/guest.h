@@ -38,8 +38,8 @@ public:
     /// How much may wait for the disk: more than the page ever sends ahead. Beyond it, someone only wants
     /// to fill the memory. A test has less of it.
     static inline qint64 mostWaiting = 64LL * 1024 * 1024;
-    /// How long it may take to come in, and to give a sign of life, in milliseconds. A test can't wait so long.
-    static inline int patience = 10'000, pulse = 20'000;
+    /// How long it may take to come in, to give a sign of life, and to hang up, in milliseconds. A test can't wait so long.
+    static inline int patience = 10'000, pulse = 20'000, goodbye = 2000;
 
 Q_SIGNALS:
     /// It has proved itself. Now it waits to be served.
@@ -55,8 +55,8 @@ Q_SIGNALS:
     // For the keeper, which is in another thread.
     void check(const QJsonArray &files, qint64 weight);
     void begin(int id, const QString &shelf, const QString &path, qint64 size, qint64 when, qint64 weight);
-    void part(const QByteArray &bytes);
-    void stop();
+    void part(const QByteArray &bytes, qint64 weight);
+    void stop(qint64 weight = 0);
 
 private:
     void hello(const QString &text);

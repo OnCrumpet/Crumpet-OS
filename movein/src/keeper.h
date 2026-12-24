@@ -40,9 +40,9 @@ public Q_SLOTS:
     void check(const QJsonArray &files, qint64 weight = 0);
     /// `when` it was last changed, in milliseconds since 1970, or 0.
     void begin(int id, const QString &shelf, const QString &path, qint64 size, qint64 when, qint64 weight = 0);
-    void take(const QByteArray &part);
+    void take(const QByteArray &part, qint64 weight = 0);
     /// The old device could not read on.
-    void stop();
+    void stop(qint64 weight = 0);
     /// Finishes what is whole, and drops the rest.
     void leave();
     /// The same, and says when that is done: until then there are answers for whoever was here before.

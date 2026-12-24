@@ -135,9 +135,9 @@ void Keeper::begin(int id, const QString &shelfWord, const QString &path, qint64
         whole();
 }
 
-void Keeper::take(const QByteArray &part)
+void Keeper::take(const QByteArray &part, qint64 weight)
 {
-    waiting -= part.size();
+    waiting -= weight;
     // The old device can be ahead of an answer that said no. It still has to hear that these came.
     Q_EMIT got(part.size());
     if (!m_file)
@@ -152,8 +152,9 @@ void Keeper::take(const QByteArray &part)
         whole();
 }
 
-void Keeper::stop()
+void Keeper::stop(qint64 weight)
 {
+    waiting -= weight;
     drop();
     clear();
 }
