@@ -46,16 +46,25 @@ fi
 
 tools/check.py "out/$name.raw" "$edition" "$version" result
 
+echo "::group::Make the download of an update"
+mkdir -p keep
+zstd -T0 -12 "out/$name.root.raw" -o "keep/$name.root.raw.zst"
+echo "::endgroup::"
+# GitHub takes no larger file into a release. Looked at for every change, since a release would
+# only find out after everything was built.
+size=$(stat -c %s "keep/$name.root.raw.zst") most=$((2 ** 31 - 1))
+echo "The download is $((size / 1000000)) MB, and can be $((most / 1000000)) MB."
+[ "$size" -le "$most" ] || { echo "::error::The $edition edition is too large for a release."; exit 1; }
+
 if [ "${KEEP:-}" = true ]; then
   echo "::group::Keep what a release needs"
-  mkdir -p keep
   cp "out/$name.efi" keep/
-  zstd -T0 -12 "out/$name.root.raw" -o "keep/$name.root.raw.zst"
   xz -T0 < "out/$name.raw" > "keep/install-$name.raw.xz"
   tools/package-copy.py pkgcache /var/tmp/release-copy
   # Their licences ask for the source of what is made here, with every change to it.
   [ "$edition" != phone ] || cp -r apps/sources mkosi.profiles/phone/calls /var/tmp/release-copy/
-  tar -cf "keep/packages-${edition}_$version.tar" -C /var/tmp/release-copy .
+  # In parts, as it can be larger than one file may be. "cat packages-*.tar.*" joins them.
+  tar -c -C /var/tmp/release-copy . | split -b 1500M -d - "keep/packages-${edition}_$version.tar."
   du -h --apparent-size keep/*
   echo "::endgroup::"
   # The very file people get, on the kind of disk a real device has.

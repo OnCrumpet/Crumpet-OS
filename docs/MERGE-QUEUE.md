@@ -4,6 +4,10 @@ GitHub tests each approved pull request together with `main` and with everything
 line, and merges it only if that passes. One that fails, or that conflicts, leaves the line and
 the rest goes on.
 
+Nothing is built twice: when a pull request already holds `main` and all that is ahead of it, and
+its own builds passed, the queue takes those results. So several that build on each other can go in
+as one, by putting only the last of them in the queue. GitHub then marks the others as merged too.
+
 ## Turning it on
 
 This takes someone with admin rights on the repository, once:
@@ -19,7 +23,7 @@ To turn it off, set the ruleset to "Disabled" on the same page.
 | Setting | Value | Why |
 |---|---|---|
 | Required check | `ready to merge` | It stands for all others, so jobs can change without anyone changing settings |
-| Merge method | Squash | One change is one commit on `main`, as so far |
+| Merge method | Merge | Squashing makes new commits, which gives every branch built on that one conflicts that are not real. `git log --first-parent` still shows one line for each change |
 | Build concurrency | 3 | GitHub gives [20 machines at once](https://docs.github.com/en/actions/reference/limits) on its free plan, and each build takes several |
 | Every pull request must pass | Yes | `main` works at every commit, so a fault can be traced to one |
 | Time limit | 180 minutes | Builds can wait for a machine on a busy day |

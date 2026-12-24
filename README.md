@@ -110,6 +110,10 @@ Each edition has three files in a release, and a copy of its packages:
 |---|---|
 | `install-crumpet-os-EDITION_VERSION.raw.xz` | People, to put Crumpet OS on a device |
 | `crumpet-os-EDITION_VERSION.root.raw.zst` and `.efi` | Devices, which get them as an update |
+| `packages-EDITION_VERSION.tar.00`, `.01` and so on | Us. `cat packages-EDITION_VERSION.tar.* \| tar -x` puts them together |
+
+GitHub takes no file of 2 GiB or more, and an edition with many apps comes near that. Every run
+says how large the update is, and fails when it is too large for a release.
 
 ## Installing
 
@@ -138,8 +142,8 @@ is undone the same way: see [docs/UPDATES.md](docs/UPDATES.md).
 ## Known gaps
 
 - There is no installer: an image is written over a whole disk from another computer.
-- Nothing looks for updates by itself: Crumpet Market or a person has to ask.
-- A version that was kept and later stops starting does not go back by itself.
+- A version that was kept and later stops starting brings the [repair screen](repair/README.md), which
+  can go back. With only one version on the device, a broken system has to be installed again.
 - A kernel that hangs before the first system service starts is not noticed by the watchdog.
   Pulling the plug counts as a try, so doing that twice goes back.
 - `/etc` is read-only. Language, time zone, keyboard, name and networks are kept elsewhere

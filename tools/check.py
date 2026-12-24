@@ -10,7 +10,7 @@ RESULTS gets a picture of each screen and everything the machine said.
 
 A phone gets a modem too, a pretend one (modem.py) on a USB serial adapter.
 """
-import base64, glob, os, socket, subprocess, sys, time
+import base64, glob, io, os, socket, subprocess, sys, time
 
 from PIL import Image, ImageChops
 
@@ -71,14 +71,21 @@ def vm(*what):
     subprocess.check_call([sys.executable, f"{HERE}/vm.py", *what])
 
 
-def small(name):
+def tiny(name):
     return Image.open(os.path.join(results, f"{name}.png")).convert("RGB").resize((320, 180))
 
 
 def picture(name):
     """Takes a picture, and says whether there is anything on it."""
-    vm("shot", os.path.join(results, f"{name}.png"))
-    colours = small(name).getcolors(320 * 180)
+    path = os.path.join(results, f"{name}.png")
+    vm("shot", path)
+    image = Image.open(path).convert("RGB")
+    # Also in the log, small, as not everyone who reads that can get at the results.
+    small = io.BytesIO()
+    image.resize((image.width * 540 // image.height, 540)).save(small, "JPEG", quality=60)
+    text = base64.b64encode(small.getvalue()).decode()
+    print(f"::group::PICTURE {os.path.basename(path)}, small, in base64", *(text[i:i + 1000] for i in range(0, len(text), 1000)), "::endgroup::", sep="\n", flush=True)
+    colours = tiny(name).getcolors(320 * 180)
     # QEMU writes on black that the screen is off, which has many greys but is nearly all black.
     black = sum(count for count, colour in colours if max(colour) < 8)
     return len(colours) > 50 and black < 0.95 * 320 * 180
@@ -86,7 +93,7 @@ def picture(name):
 
 def differ(one, other):
     """Whether two pictures show something else, not only another time on the clock."""
-    changed = ImageChops.difference(small(one), small(other)).convert("L").point(lambda grey: 255 * (grey > 12))
+    changed = ImageChops.difference(tiny(one), tiny(other)).convert("L").point(lambda grey: 255 * (grey > 12))
     return changed.histogram()[255] > 0.3 * 320 * 180
 
 
