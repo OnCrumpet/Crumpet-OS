@@ -334,5 +334,7 @@
  "Nothing was erased, because it needs the PIN.": "未清除任何内容，因为需要 PIN 码。",
  "Restart now?": "现在重新启动？",
  "The version before starts then.": "届时会使用上一个版本。",
- "Later": "以后"
+ "Later": "以后",
+ "This can only be done by someone at the device.": "只有在设备旁的人才能执行此操作。",
+ "An older version may not know children's profiles. Nothing would then hold the children back.": "旧版本可能不支持儿童个人资料。届时将不再对儿童有任何限制。"
 }

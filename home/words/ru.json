@@ -334,5 +334,7 @@
  "Nothing was erased, because it needs the PIN.": "Ничего не стёрто: для этого нужен PIN-код.",
  "Restart now?": "Перезагрузить сейчас?",
  "The version before starts then.": "Тогда запустится прежняя версия.",
- "Later": "Позже"
+ "Later": "Позже",
+ "This can only be done by someone at the device.": "Это может сделать только тот, кто находится у устройства.",
+ "An older version may not know children's profiles. Nothing would then hold the children back.": "Более старая версия может не знать детских профилей. Тогда детей ничто не будет ограничивать."
 }

@@ -334,5 +334,7 @@
  "Nothing was erased, because it needs the PIN.": "कुछ नहीं मिटाया गया, क्योंकि इसके लिए PIN चाहिए।",
  "Restart now?": "अभी रीस्टार्ट करें?",
  "The version before starts then.": "तब पिछला वर्शन शुरू होगा।",
- "Later": "बाद में"
+ "Later": "बाद में",
+ "This can only be done by someone at the device.": "यह केवल डिवाइस के पास मौजूद कोई व्यक्ति कर सकता है।",
+ "An older version may not know children's profiles. Nothing would then hold the children back.": "हो सकता है पुराना वर्शन बच्चों की प्रोफ़ाइल न जानता हो। तब बच्चों पर कोई रोक नहीं रहेगी।"
 }

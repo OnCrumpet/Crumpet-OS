@@ -105,6 +105,29 @@ private Q_SLOTS:
         QVERIFY(!choose::signsFor("zh", false).signs.isEmpty());
         QVERIFY(choose::signsFor(QString(), false).signs.isEmpty());
     }
+    // Device::inWords() knows what the commands say by how it begins.
+    void whatTheCommandsSayIsKnown()
+    {
+        const QDir system(home.filePath("../mkosi.extra/usr"));
+        if (!system.exists())
+            QSKIP("Only the home screen is here, not the system.");
+        QFile device(home.filePath("src/device.cpp"));
+        QVERIFY(device.open(QIODevice::ReadOnly));
+        const QString source = QString::fromUtf8(device.readAll());
+        QString said;
+        for (const char *name : {"bin/crumpet-os-update", "bin/crumpet-os-reset", "lib/crumpet-os/updater"}) {
+            QFile file(system.filePath(name));
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            said += QString::fromUtf8(file.readAll());
+        }
+        static const QRegularExpression known("\\{\"([^\"]+)\"_L1, Device::tr");
+        int count = 0;
+        for (auto found = known.globalMatch(source); found.hasNext(); ++count) {
+            const QString text = found.next().captured(1);
+            QVERIFY2(said.contains('"' + text), qPrintable("No command says: " + text));
+        }
+        QCOMPARE(count, 5);
+    }
     // A text without a translation shows up in English in the middle of another language.
     void everyLanguageHasEveryText()
     {

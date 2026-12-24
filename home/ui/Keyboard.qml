@@ -100,9 +100,14 @@ FocusScope {
         if (!choices.length || row !== 0) { cameFrom = column; cameFromRow = row }
         choices = some; choicesFrom = 0; held = isHeld
     }
+    // A row can get shorter under the remote.
+    onKeysChanged: {
+        if (row >= keys.length) row = keys.length - 1
+        if (column >= keys[row].length) column = keys[row].length - 1
+    }
     /// The Chinese signs for what is typed.
     function look() {
-        const found = sound && knows ? knows.signsFor(sound) : null
+        const found = sound && knows && letters.sounds && !marks ? knows.signsFor(sound) : null
         if (found && found.signs.length) { offer(found.signs, false); taken = found.letters }
         else forget()
     }
@@ -145,19 +150,23 @@ FocusScope {
         hide()
         then(typed)
     }
+    /// A letter, from a key on the screen or a real one.
+    function put(letter) {
+        if (held) forget()
+        if (!pad && letters.sounds && !marks && /^[a-z']$/.test(letter)) { sound += letter; look() }
+        else if (sound && letter === " " && choices.length) pick(choices[0])
+        else {
+            if (sound) { text += sound; sound = ""; forget() }
+            text = letters.joins && !marks ? Letters.join(text, letter) : text + letter
+        }
+    }
     function hit(key) {
         if (key.picks) { pick(key.picks); return }
         if (key.does === "more") { choicesFrom = choicesFrom + 9 < choices.length ? choicesFrom + 9 : 0; column = 0; return }
         if (key.types) {
-            if (held) forget()
             lastTyped = key.types
-            if (letters.sounds && !marks && /[a-z']/.test(key.types)) { sound += key.types; look() }
-            else if (sound && key.types === " " && choices.length) pick(choices[0])
-            else {
-                if (sound) { text += sound; sound = ""; forget() }
-                text = letters.joins && !marks ? Letters.join(text, key.types) : text + key.types
-                if (upper && !letters.sticks) upper = false
-            }
+            put(key.types)
+            if (upper && !letters.sticks) upper = false
             return
         }
         else if (key.does === "shift") upper = !upper
@@ -168,12 +177,14 @@ FocusScope {
             // Still on the same key, though the rows have changed.
             row = keys.length - 1
             column = Math.max(0, keys[row].findIndex(one => one.does === key.does))
+            look()
         }
         else if (key.does === "see") seen = !seen
         else if (key.does === "delete") rub()
         else finish()
     }
-    Keys.onPressed: event => {
+    Keys.onPressed: event => keyDown(event)
+    function keyDown(event) {
         event.accepted = true
         const last = keys[row].length - 1, ok = [Qt.Key_Return, Qt.Key_Enter, Qt.Key_Select].includes(event.key)
         if (event.key === Qt.Key_Left) column = column ? column - 1 : last
@@ -189,8 +200,7 @@ FocusScope {
             else if (key.does === "delete") rub()
         }
         else if (event.text && event.text >= " " && (!pad || /^[0-9]$/.test(event.text))) {
-            if (held) forget()
-            text += event.text
+            put(event.text)
             // With number keys nobody looks at the arrows, and OK is next.
             if (pad && text.length >= least) { row = 3; column = 2 }
         }

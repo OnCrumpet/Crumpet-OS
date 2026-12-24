@@ -224,8 +224,16 @@ FocusScope {
             { kind: "head", label: qsTr("Make it yours") },
             { kind: "says", label: qsTr("Every page is a plain file"), about: qsTr("Copy one from /usr/share/crumpet-home/ui to ~/.local/share/crumpet-home/ui and change it. If it does not work, the original is used.") }]
     }
+    function eraseLine() {
+        return { label: qsTr("Erase this device"), sign: "delete", danger: true, about: qsTr("For a fresh start, or before you give it away."), says: device.erasing ? qsTr("One moment") : "",
+        run: () => device.erasing || ask({ title: qsTr("Erase this device?"),
+            text: qsTr("All files, apps, accounts and settings on this device are erased. This cannot be undone.") + (device.leavesTraces ? " " + qsTr("This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files.") : ""),
+            choices: [{ label: qsTr("Leave it as it is") }, { label: qsTr("Erase everything"), sign: "delete", danger: true, about: qsTr("The device restarts at once."), run: () => device.eraseEverything() }] }) }
+    }
     function systemLines() {
         const lines = [{ kind: "says", label: device.version, sign: "info" }]
+        // An update that begins now would stop it.
+        if (device.erasing) return [...lines, eraseLine()]
         const states = {
             idle: { label: qsTr("Look for an update"), about: device.updateSays || device.looked, run: () => device.checkForUpdate() },
             busy: { kind: "says", label: qsTr("The system is being changed"), about: qsTr("This can be an update that comes by itself. Nothing restarts without you.") },
@@ -250,16 +258,13 @@ FocusScope {
             { label: qsTr("Only look for them"), kind: "choice", value: device.automatic === "look", about: qsTr("You decide here when to install one."), run: () => device.automatic = "look" },
             { label: qsTr("Neither"), kind: "choice", value: device.automatic === "off", about: qsTr("This device then gets no fixes unless you look for them."), run: () => device.automatic = "off" }] }) })
         const still = device.update === "busy" || device.update === "installing"
+        const older = family.children.length ? " " + qsTr("An older version may not know children's profiles. Nothing would then hold the children back.") : ""
         if (device.previous && !still)
             lines.push({ label: qsTr("Go back to the version before"), sign: "restart", about: qsTr("Version %1. Your files stay").arg(device.previous),
                 run: () => ask(device.trial ? { title: qsTr("Go back to the version before?"), text: qsTr("This version is new here and still being checked. Try again in a few minutes."), choices: [{ label: qsTr("All right") }] }
-                    : { title: qsTr("Go back to the version before?"), text: qsTr("Version %1 starts with the next restart. Your files stay.").arg(device.previous),
+                    : { title: qsTr("Go back to the version before?"), text: qsTr("Version %1 starts with the next restart. Your files stay.").arg(device.previous) + older,
                         choices: [{ label: qsTr("Leave it as it is") }, { label: qsTr("Go back"), sign: "restart", run: () => device.goBackAVersion() }] }) })
-        if (!still)
-            lines.push({ label: qsTr("Erase this device"), sign: "delete", danger: true, about: qsTr("For a fresh start, or before you give it away."), says: device.erasing ? qsTr("One moment") : "",
-                run: () => ask({ title: qsTr("Erase this device?"),
-                    text: qsTr("All files, apps, accounts and settings on this device are erased. This cannot be undone.") + (device.leavesTraces ? " " + qsTr("This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files.") : ""),
-                    choices: [{ label: qsTr("Leave it as it is") }, { label: qsTr("Erase everything"), sign: "delete", danger: true, about: qsTr("The device restarts at once."), run: () => device.eraseEverything() }] }) })
+        if (!still) lines.push(eraseLine())
         return lines
     }
 
@@ -301,6 +306,8 @@ FocusScope {
     readonly property bool searching: visible && section === "bluetooth" && windows.atHome
     onSearchingChanged: bluetooth.look(searching)
     onVisibleChanged: if (!visible) { bluetooth.answer(""); childrenPages.reset() }   // The question went with the page.
+    // Nothing says when a new version has been checked.
+    Timer { interval: 20000; repeat: true; running: page.visible && page.section === "system" && device.trial; onTriggered: device.readSystem() }
     // Networks come and go. While they are on the screen, look again now and then.
     Timer { interval: 15000; repeat: true; running: page.visible && page.section === "network"; onTriggered: network.look() }
 

@@ -296,6 +296,8 @@ static QString inWords(const QString &why)
     const struct { QLatin1StringView starts; QString says; } known[] = {
         {"Nothing was changed: this needs the PIN"_L1, Device::tr("Nothing was changed, because it needs the PIN.")},
         {"Nothing was erased: this needs the PIN"_L1, Device::tr("Nothing was erased, because it needs the PIN.")},
+        {"The system is already being changed"_L1, Device::tr("The system is being changed")},
+        {"This can only be done by someone at the device"_L1, Device::tr("This can only be done by someone at the device.")},
         {"This version was just installed and is still being checked"_L1, Device::tr("This version is new here and still being checked. Try again in a few minutes.")},
     };
     for (const auto &one : known)
@@ -325,12 +327,16 @@ void Device::eraseEverything()
     const auto over = [this, process](const QString &why) {
         m_erasing = false;
         Q_EMIT systemChanged();
-        if (!why.isEmpty())
-            Q_EMIT couldNot(inWords(why));
+        Q_EMIT couldNot(inWords(why));
         process->deleteLater();
     };
-    // The device restarts by itself when this worked.
-    connect(process, &QProcess::finished, this, [process, over](int code) { over(code ? QString::fromUtf8(process->readAllStandardError()).trimmed() : QString()); });
+    // When this worked, the device is about to restart. If it is still here long after, it did not.
+    connect(process, &QProcess::finished, this, [this, process, over](int code) {
+        if (code)
+            over(QString::fromUtf8(process->readAllStandardError()).trimmed());
+        else
+            QTimer::singleShot(120000, this, [over] { over({}); });
+    });
     connect(process, &QProcess::errorOccurred, this, [process, over](QProcess::ProcessError error) { if (error == QProcess::FailedToStart) over(process->errorString()); });
     process->start(u"crumpet-os-reset"_s, {u"--erase-everything"_s});
 }

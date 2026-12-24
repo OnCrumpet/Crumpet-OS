@@ -95,6 +95,45 @@ Item {
                     compare(new Set(row).size, row.length, keyboard + " " + row.join(""))
                 }
         }
-        function test_deletingStaysHeld() { ask("en", "us"); press("A", "b", "c"); go("delete"); keyPress(Qt.Key_Return); keyRelease(Qt.Key_Return); compare(board.whole, "Ab"); board.hide() }
+        // A key that stays down comes again and again, which the test's own keys do not.
+        function test_deletingGoesOnWhileHeld() {
+            ask("en", "us"); press("A", "b", "c"); go("delete")
+            const down = again => board.keyDown({ key: Qt.Key_Return, isAutoRepeat: again, accepted: false, text: "" })
+            down(false); down(true)
+            compare(board.whole, "A")
+            // It takes a letter once only.
+            go("b"); down(false); down(true)
+            compare(board.whole, "Ab")
+            board.hide()
+        }
+        function test_aShortPressOffersNothing() { ask("en", "us"); go("A"); keyClick(Qt.Key_Return); wait(700); compare(board.held, false); done("A") }
+        function test_downClosesTheLetters() { ask("es", "es"); hold("E"); keyClick(Qt.Key_Down); compare(board.held, false); compare(board.keys[board.row][board.column].types, "e"); done("E") }
+        function test_spaceTakesTheFirstSign() { ask("zh", "us"); press(..."wei", " "); compare(board.whole, "伟"); done("伟") }
+        function test_largeAgainAfterDeleting() { ask("de", "de"); press("K", "delete"); press("J"); done("J") }
+        function test_theRemoteStaysOnTheKeyOfAPage() {
+            ask("ru", "us,ru")
+            for (const does of ["page", "marks", "marks", "page"]) { press(does); compare(board.keys[board.row][board.column].does, does) }
+            board.hide()
+        }
+        function test_afterASignAtTheFirst() { ask("zh", "us"); press(..."zhangzhang"); press("彰"); compare(board.row, 0); compare(board.column, 0); board.hide() }
+        function test_aRowThatGetsShorter() {
+            ask("zh", "us"); press(..."weizhang")
+            board.sound = "zhang"; board.look(); press("张"); board.sound = "zhangw"; board.look()
+            go("帐"); board.sound = "weiz"; board.look()
+            compare(board.column, 0)
+            keyClick(Qt.Key_Down)
+            compare(board.row, 1)
+            board.hide()
+        }
+        function test_aRealKeyboardInTheMiddle() {
+            ask("zh", "us"); press("w", "e"); keyClick("i")
+            compare(board.whole, "wei"); compare(board.choices.length, 1)
+            keyClick(Qt.Key_Space, Qt.NoModifier); compare(board.whole, "伟"); done("伟")
+        }
+        function test_signsInTheMiddleOfASound() {
+            ask("zh", "us"); press(..."wei"); press("marks"); compare(board.choices.length, 0)
+            press("delete"); compare(board.choices.length, 0); press("marks", "i"); compare(board.choices.length, 1)
+            press("伟"); done("伟")
+        }
     }
 }

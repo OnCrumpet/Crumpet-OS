@@ -334,5 +334,7 @@
  "Nothing was erased, because it needs the PIN.": "Non è stato cancellato nulla, perché serve il PIN.",
  "Restart now?": "Riavviare ora?",
  "The version before starts then.": "Parte allora la versione precedente.",
- "Later": "Più tardi"
+ "Later": "Più tardi",
+ "This can only be done by someone at the device.": "Può farlo solo chi è davanti al dispositivo.",
+ "An older version may not know children's profiles. Nothing would then hold the children back.": "Una versione più vecchia potrebbe non conoscere i profili dei bambini. Allora nulla limiterebbe più i bambini."
 }

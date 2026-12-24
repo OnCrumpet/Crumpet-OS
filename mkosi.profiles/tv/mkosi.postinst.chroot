@@ -6,3 +6,7 @@ for app in assistant designer linguist qdbusviewer qv4l2 qvidcap lstopo org.kde.
     file=/usr/share/applications/$app.desktop
     [ ! -e "$file" ] || sed -i -e '/^NoDisplay=/d' -e '0,/^\[Desktop Entry\]/s//&\nNoDisplay=true/' "$file"
 done
+# KWin itself would open the terminal with Ctrl+Alt+T, also before the home screen is there to keep
+# children out of it. Either of the two is enough for KWin.
+sed -i '/^X-KDE-Shortcuts=/d' /usr/share/applications/org.kde.konsole.desktop
+rm -f /usr/share/kglobalaccel/org.kde.konsole.desktop

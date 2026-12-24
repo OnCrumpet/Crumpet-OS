@@ -334,5 +334,7 @@
  "Nothing was erased, because it needs the PIN.": "PIN이 필요하므로 아무것도 지워지지 않았습니다.",
  "Restart now?": "지금 다시 시작할까요?",
  "The version before starts then.": "이전 버전으로 켜집니다.",
- "Later": "나중에"
+ "Later": "나중에",
+ "This can only be done by someone at the device.": "기기 앞에 있는 사람만 할 수 있습니다.",
+ "An older version may not know children's profiles. Nothing would then hold the children back.": "이전 버전은 어린이 프로필을 모를 수 있습니다. 그러면 어린이를 제한하는 것이 없어집니다."
 }
