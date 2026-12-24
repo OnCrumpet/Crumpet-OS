@@ -1,0 +1,61 @@
+{
+ "name": "Children", "sign": "people",
+ "answers": [
+  {
+   "id": "child", "ask": "Can a child have a home screen of their own?", "open": "children",
+   "do": [
+    "Open {Children} and choose {Add a child}. The first time you choose a PIN that the children do not know.",
+    "Choose the apps they may open, and how much time they have each day.",
+    "Press the two heads at the top of the home screen, choose the child, and give the remote away."
+   ],
+   "then": "It does not look at what is shown inside an app. Websites are open too if you allow Crumpet Browser, unless you turn on the parental lock in its own settings. In the apps, everyone here is signed in to the same accounts.",
+   "rests": {
+    "home/ui/ChildrenSettings.qml": ["qsTr(\"Add a child\")", "It does not look at what is shown inside an app", "an app is signed in to the same accounts for everyone here"],
+    "home/ui/TopBar.qml": ["what: \"who\", sign: \"people\""],
+    "home/ui/Child.qml": ["The parental lock in its own settings"],
+    "home/ui/WhoPage.qml": ["family.ask({ do: \"be\", who: child.id })"]
+   }
+  },
+  {
+   "id": "more-time", "ask": "The time is over. Can there be more?", "child": true,
+   "do": [
+    "Press {More time} on the page that says that the time is over.",
+    "A grown-up enters the PIN and chooses how much."
+   ],
+   "then": "It is only for today. What was open is still there. Films were stopped, so press play again. A game may not have waited.",
+   "rests": {
+    "home/ui/TimeUp.qml": ["qsTr(\"More time\")"],
+    "home/ui/Main.qml": ["A grown-up enters the PIN and says how much.", "visible: window.stage === \"over\"", "sound.pauseAll()"]
+   }
+  },
+  {
+   "id": "pin", "ask": "I forgot the PIN", "open": "children",
+   "say": "The PIN guards the system and the children's profiles. Nobody can look it up, and after some wrong ones you have to wait.",
+   "do": [
+    "Is your own home screen still open? Then do not restart yet. If there are children's profiles, open each one in {Children} and choose {Remove this profile}. That needs no PIN now, and your files can stay later.",
+    "Turn this device off and on, and pull the plug as soon as you see the home screen or are asked who is watching. Do that three times in a row. The repair screen comes with the next start. If it does not, do it three more times.",
+    "If {Forgot the PIN?} is there, choose it, and then {Start the hour}. After that hour the PIN is off, and your files stay.",
+    "If it is not there, there are still children's profiles. Then only {Erase everything} ends the PIN, after the same hour. Everything on this device is gone after that."
+   ],
+   "then": "Leave this device plugged in for that hour. Anyone can cancel it on the screen, so that nobody does it behind your back.",
+   "rests": {
+    "repair/repair": ["$early || ! can_forget || item forgot \"Forgot the PIN?\"", "item erase \"Erase everything\"", "CRUMPET_FORGOT_WAIT:-3600", "item yes \"Start the hour\""],
+    "mkosi.extra/usr/lib/crumpet-os/starts": ["[ \"$before\" -lt 3 ] || /usr/lib/crumpet-os/repair start"],
+    "mkosi.extra/usr/lib/crumpet-os/protect": ["wait = min(FIRST_WAIT * 2 ** min(wrong - FREE_TRIES, 10), 3600)"],
+    "home/family/family": ["self.who() != \"grown\" and not self.passed()"],
+    "home/ui/ChildrenSettings.qml": ["qsTr(\"Remove this profile\")"]
+   }
+  },
+  {
+   "id": "another-app", "ask": "Can I have another app?", "child": true,
+   "do": [
+    "Press {Another app}, the plus after the last app on a child's home screen.",
+    "A grown-up enters the PIN and chooses one."
+   ],
+   "rests": {
+    "home/ui/ChildHome.qml": ["{ id: \"\", name: qsTr(\"Another app\"), sign: \"plus\" }"],
+    "home/ui/Main.qml": ["A grown-up enters the PIN and chooses one."]
+   }
+  }
+ ]
+}

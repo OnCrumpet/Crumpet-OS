@@ -366,5 +366,6 @@
  "An older version may not know children's profiles. Nothing would then hold the children back.": "旧版本可能不支持儿童个人资料。届时将不再对儿童有任何限制。",
  "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "设备没有重新启动，因此可能什么都没有清除。请重新启动后再试。",
  "The PIN of this device was switched off": "此设备的 PIN 码已关闭",
- "Somebody chose \"Forgot the PIN?\" on the repair screen, and nobody cancelled it for an hour. If you want a PIN, choose a new one. Your files are as they were.": "有人在修复界面选择了“忘记了 PIN？”，并且一小时内没有人取消。如果需要 PIN 码，请设置一个新的。您的文件保持不变。"
+ "Somebody chose \"Forgot the PIN?\" on the repair screen, and nobody cancelled it for an hour. If you want a PIN, choose a new one. Your files are as they were.": "有人在修复界面选择了“忘记了 PIN？”，并且一小时内没有人取消。如果需要 PIN 码，请设置一个新的。您的文件保持不变。",
+ "Help": "帮助"
 }

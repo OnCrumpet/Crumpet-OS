@@ -45,6 +45,7 @@ KDE makes the last three as well, but Arch has no packages of them, so the image
 | For | App |
 |---|---|
 | Photos and home videos, on the device, from a phone or a USB stick | Crumpet Photos, [written for Crumpet OS](../home/photos/README.md) |
+| Answers when someone is stuck, without internet | Crumpet Help, [written for Crumpet OS](../home/help/README.md) |
 
 The apps for this that exist want a mouse or a finger, so rule 3 applies.
 

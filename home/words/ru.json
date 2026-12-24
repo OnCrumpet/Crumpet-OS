@@ -366,5 +366,6 @@
  "An older version may not know children's profiles. Nothing would then hold the children back.": "Более старая версия может не знать детских профилей. Тогда детей ничто не будет ограничивать.",
  "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "Устройство не перезагрузилось, поэтому, возможно, ничего не стёрто. Перезагрузите его и попробуйте снова.",
  "The PIN of this device was switched off": "PIN-код этого устройства отключён",
- "Somebody chose \"Forgot the PIN?\" on the repair screen, and nobody cancelled it for an hour. If you want a PIN, choose a new one. Your files are as they were.": "Кто-то выбрал «Забыли PIN-код?» на экране восстановления, и в течение часа никто этого не отменил. Если вам нужен PIN-код, задайте новый. Ваши файлы остались прежними."
+ "Somebody chose \"Forgot the PIN?\" on the repair screen, and nobody cancelled it for an hour. If you want a PIN, choose a new one. Your files are as they were.": "Кто-то выбрал «Забыли PIN-код?» на экране восстановления, и в течение часа никто этого не отменил. Если вам нужен PIN-код, задайте новый. Ваши файлы остались прежними.",
+ "Help": "Справка"
 }

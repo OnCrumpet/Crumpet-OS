@@ -366,5 +366,6 @@
  "An older version may not know children's profiles. Nothing would then hold the children back.": "이전 버전은 어린이 프로필을 모를 수 있습니다. 그러면 어린이를 제한하는 것이 없어집니다.",
  "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "기기가 다시 시작되지 않아 아무것도 지워지지 않았을 수 있습니다. 다시 시작한 뒤 다시 시도하세요.",
  "The PIN of this device was switched off": "이 기기의 PIN이 꺼졌습니다",
- "Somebody chose \"Forgot the PIN?\" on the repair screen, and nobody cancelled it for an hour. If you want a PIN, choose a new one. Your files are as they were.": "누군가 복구 화면에서 'PIN을 잊으셨나요?'를 선택했고, 한 시간 동안 아무도 취소하지 않았습니다. PIN을 원하면 새로 정하세요. 파일은 그대로입니다."
+ "Somebody chose \"Forgot the PIN?\" on the repair screen, and nobody cancelled it for an hour. If you want a PIN, choose a new one. Your files are as they were.": "누군가 복구 화면에서 'PIN을 잊으셨나요?'를 선택했고, 한 시간 동안 아무도 취소하지 않았습니다. PIN을 원하면 새로 정하세요. 파일은 그대로입니다.",
+ "Help": "도움말"
 }

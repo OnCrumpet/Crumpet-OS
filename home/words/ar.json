@@ -366,5 +366,6 @@
  "An older version may not know children's profiles. Nothing would then hold the children back.": "قد لا يعرف إصدار أقدم ملفات تعريف الأطفال. عندها لن يقيّد الأطفالَ شيء.",
  "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "لم يُعَد تشغيل الجهاز، فربما لم يُمحَ شيء. أعد تشغيله وحاول مرة أخرى.",
  "The PIN of this device was switched off": "أُوقف رمز PIN لهذا الجهاز",
- "Somebody chose \"Forgot the PIN?\" on the repair screen, and nobody cancelled it for an hour. If you want a PIN, choose a new one. Your files are as they were.": "اختار أحدهم «نسيت رمز PIN؟» في شاشة الإصلاح، ولم يُلغِ أحد ذلك طوال ساعة. إذا أردت رمز PIN، فاختر رمزًا جديدًا. ملفاتك كما كانت."
+ "Somebody chose \"Forgot the PIN?\" on the repair screen, and nobody cancelled it for an hour. If you want a PIN, choose a new one. Your files are as they were.": "اختار أحدهم «نسيت رمز PIN؟» في شاشة الإصلاح، ولم يُلغِ أحد ذلك طوال ساعة. إذا أردت رمز PIN، فاختر رمزًا جديدًا. ملفاتك كما كانت.",
+ "Help": "المساعدة"
 }

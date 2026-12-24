@@ -1,0 +1,72 @@
+{
+ "name": "Picture", "sign": "screen",
+ "answers": [
+  {
+   "id": "letters", "ask": "The letters are too small, or too large", "open": "picture",
+   "do": [
+    "Open {Picture} and stay on {Size of words and pictures}.",
+    "Press right for larger and left for smaller. You see it at once."
+   ],
+   "then": "Close apps that are open and open them again, so that they change too. Some apps have a size of their own in their settings. White on black is easier to read: switch on {High contrast} on the same page.",
+   "deeper": [
+    "Apps get the size as QT_SCALE_FACTOR, GDK_DPI_SCALE and CRUMPET_SIZE when they are started from the home screen."
+   ],
+   "rests": {
+    "home/ui/SettingsPage.qml": ["Math.min(1.6"],
+    "home/src/main.cpp": ["{\"CRUMPET_SIZE\", \"QT_SCALE_FACTOR\", \"GDK_DPI_SCALE\"}"]
+   }
+  },
+  {
+   "id": "aloud", "ask": "Can the screen be read to me?", "open": "picture",
+   "do": [
+    "Open {Picture} and switch on {Read the screen aloud}.",
+    "Move with the arrows. The voice says what you are on."
+   ],
+   "then": "It reads the home screen, the settings, the quick menu and this help. Other apps have to do it themselves, and few do. If the line is missing, there is no voice for your language yet.",
+   "rests": {
+    "home/ui/SettingsPage.qml": ["aloud.able", "Apps have to do it themselves"],
+    "home/help/ui/Main.qml": ["Reader {"]
+   }
+  },
+  {
+   "id": "blurry", "ask": "The picture is blurry, or the wrong size", "open": "picture",
+   "do": [
+    "Open {Picture} and choose {Best for this TV} under {Resolution}.",
+    "The screen can go black for a moment. When you see the picture, choose {Keep it}."
+   ],
+   "then": "If you see nothing, wait. After 15 seconds the picture from before comes back by itself. If the edges are cut off, look in the TV's own menu for the picture size, and choose the one that shows everything.",
+   "rests": {
+    "home/src/device.cpp": ["m_keepPicture = 15;"],
+    "home/ui/Main.qml": ["qsTr(\"Keep it\")"]
+   }
+  },
+  {
+   "id": "dark", "ask": "The screen went dark by itself", "child": true,
+   "say": "After ten minutes without a press, the home screen goes dark and shows only the time. A picture that never moves can harm some TVs.",
+   "do": [
+    "Press OK or an arrow. The first press only wakes the screen."
+   ],
+   "then": "If it stays dark, check that the TV is on and shows the right HDMI input.",
+   "rests": {
+    "home/ui/Main.qml": ["id: idle; interval: 600000", "clock.wander()"],
+    "home/src/keys.cpp": ["bool Keys::wake()"]
+   }
+  },
+  {
+   "id": "looks", "ask": "Can I change how the home screen looks?", "open": "home",
+   "do": [
+    "Open {Home screen} in the settings. {Colour} changes the colour of what stands out.",
+    "{Sounds of the buttons} turns the small sounds off, and {Less movement} lets things change without sliding.",
+    "To move an app, hold OK on it on the home screen and choose {Move it}. Go left or right, and press OK to leave it there."
+   ],
+   "deeper": [
+    "Every page of the home screen is a plain file. Copy one from /usr/share/crumpet-home/ui to ~/.local/share/crumpet-home/ui, change it and restart this device. Look.qml has all colours and sizes.",
+    "If a changed file does not work, the shipped ones are used and a message says so. After an update your copy stays as it was, so compare it when something looks wrong."
+   ],
+   "rests": {
+    "home/ui/Main.qml": ["qsTr(\"Move it\")"],
+    "home/src/main.cpp": ["u\"/crumpet-home/ui\"_s", "Your changes to the home screen were left out"]
+   }
+  }
+ ]
+}

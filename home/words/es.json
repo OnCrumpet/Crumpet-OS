@@ -366,5 +366,6 @@
  "An older version may not know children's profiles. Nothing would then hold the children back.": "Una versión anterior quizá no conozca los perfiles infantiles. Entonces nada limitaría a los niños.",
  "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "El dispositivo no se reinició, así que quizá no se borró nada. Reinícialo e inténtalo otra vez.",
  "The PIN of this device was switched off": "Se ha desactivado el PIN de este dispositivo",
- "Somebody chose \"Forgot the PIN?\" on the repair screen, and nobody cancelled it for an hour. If you want a PIN, choose a new one. Your files are as they were.": "Alguien eligió «¿Has olvidado el PIN?» en la pantalla de reparación y nadie lo canceló durante una hora. Si quieres un PIN, elige uno nuevo. Tus archivos están como estaban."
+ "Somebody chose \"Forgot the PIN?\" on the repair screen, and nobody cancelled it for an hour. If you want a PIN, choose a new one. Your files are as they were.": "Alguien eligió «¿Has olvidado el PIN?» en la pantalla de reparación y nadie lo canceló durante una hora. Si quieres un PIN, elige uno nuevo. Tus archivos están como estaban.",
+ "Help": "Ayuda"
 }
