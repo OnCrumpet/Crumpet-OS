@@ -68,6 +68,7 @@ find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_test(NAME family COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/family.py)
 
 add_subdirectory(photos)
+add_subdirectory(files)
 
 install(TARGETS crumpet-home RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)

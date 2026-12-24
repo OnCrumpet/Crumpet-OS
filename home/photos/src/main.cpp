@@ -44,7 +44,7 @@ int main(int argc, char **argv)
     const QUrl asked = files.isEmpty() ? QUrl() : QUrl::fromUserInput(files.first(), QDir::currentPath(), QUrl::AssumeLocalFile);
 
     // One is enough: it gets what this one was asked for.
-    Single single;
+    Single single(u"photos"_s);
     if (single.handOver(asked))
         return 0;
 
