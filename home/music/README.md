@@ -1,8 +1,8 @@
 # The music of the home screen
 
 "Happy but thoughtful" is in B major, 90 beats a minute, 40 bars and 1:47 long, and joins its own
-beginning without a gap. It is quiet on purpose, about
--35 LUFS. In the middle of its slider it is played as it is.
+beginning without a gap. It is quiet on purpose, about -35 LUFS. In the middle of its slider it is
+played as it is.
 
 `layers/` has it in parts of the same length, to the sample. Which of them are heard follows what
 someone does. `src/mix.cpp` has the rules and the loudness, `ui/Main.qml` says which moment it is,
