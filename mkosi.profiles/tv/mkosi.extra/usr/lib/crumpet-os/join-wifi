@@ -1,0 +1,40 @@
+#!/bin/bash
+# join-wifi NAME: joins that Wi-Fi network, with the password from standard input, or with the one that
+# is kept if that is empty. Ends well only when the network is in use.
+#
+# Asked in the ordinary way, NetworkManager has Plasma open a window of its own after a wrong password,
+# with letters too small for a sofa. It asks nmcli instead when that did the asking, with --ask.
+# Being asked once more than there are answers means that the password is wrong.
+export LC_ALL=C.UTF-8
+name=$1
+IFS= read -r password
+profiles() {
+  nmcli -g UUID,TYPE connection show | sed -n 's/:802-11-wireless$//p' | while read -r id; do
+    [ "$(nmcli -e no -g 802-11-wireless.ssid connection show "$id")" != "$name" ] || echo "$id"
+  done
+}
+forget() { local id; for id in $(profiles); do nmcli connection delete "$id" > /dev/null; done; }
+
+if [ -n "$password" ]; then
+  forget # An earlier password would be tried again.
+  how=(device wifi connect "$name")
+else
+  kept=$(profiles | head -n 1)
+  how=(connection up "$kept")
+  [ -n "$kept" ] || how=(device wifi connect "$name")
+fi
+coproc nm { exec timeout 60 nmcli --ask "${how[@]}" 2>&1; }
+pid=$nm_PID
+exec 3<&"${nm[0]}" 4>&"${nm[1]}"
+[ -z "$password" ] || printf '%s\n' "$password" >&4
+said= asked=0
+while IFS= read -r -d '' -n 1 letter <&3; do
+  said+=$letter
+  [[ $said == *"(802-11-wireless-security."*"):" ]] || continue
+  said= asked=$((asked + 1))
+  [ $asked -le $([ -n "$password" ]; echo $((1 - $?))) ] || { kill "$pid"; break; }
+done
+if wait "$pid" && [ -n "$(profiles)" ]; then exit 0; fi
+# Kept, it would be tried on every start and ask in that window.
+[ -z "$password" ] || forget
+exit 1

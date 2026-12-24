@@ -102,6 +102,8 @@ Once there is a release. **This erases the whole disk it is written to.**
 3. Turn off Secure Boot in the device's firmware settings, as the start files are not signed
    for it, and start from that disk.
 
+To try it on a device without changing anything on it, make a stick with `tools/try-stick.sh`.
+
 To put it on the disk inside a device without taking that out, make an install stick from the same
 file: [docs/BATCH.md](docs/BATCH.md). That is also how to set up many boxes the same way.
 
@@ -128,8 +130,9 @@ is undone the same way: see [docs/UPDATES.md](docs/UPDATES.md).
 - A kernel that hangs before the first system service starts is not noticed by the watchdog.
   Pulling the plug counts as a try, so doing that twice goes back.
 - `/etc` is read-only, so settings that live there cannot be saved.
-- Erasing everything has no button: it is a command.
-- The user has no password and there is no first-start setup, so a locked screen cannot be
+- Only the TV edition has a welcome and a button to erase everything. On the others that is a
+  command.
+- The user has no password and there is no way to set one, so a locked screen cannot be
   opened except in a `test` image.
 - The machine ID comes from the firmware. Some boards share one or have none.
 - Nothing has been tried on a real device yet:

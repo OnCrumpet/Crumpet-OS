@@ -33,10 +33,11 @@ Use fast USB 3 sticks, all written from the same `stick.raw`. Two or three keep 
 1. In the firmware settings: **Secure Boot off**, USB before the disk (or use the key for its start menu), and
    **switch on when power comes back** to whatever the product should do.
 2. Put the stick in and switch on. Blue is at work, **green is done**, **red is stopped** and says why.
-3. When it has switched itself off, take out the stick and start the box once, up to the home screen.
-4. Check with the remote that comes with it: picture, sound over HDMI, Wi-Fi, sleep and wake.
-5. `crumpet-os-reset --erase-everything` if a network was joined or anything opened, and switch
-   off **after** the home screen is back.
+3. When it has switched itself off, take out the stick and start the box once, up to the welcome.
+4. Go through the welcome with the remote that comes with it, which tries the picture, Wi-Fi and sound over
+   HDMI. Then check sleep and wake.
+5. Device setup > Erase everything, and switch off **after** the welcome is back. The buyer
+   then starts with that.
 6. Write the serial number on the box's own line in the list.
 
 It stops, with nothing erased, when it finds no disk or more than one, or less than was asked

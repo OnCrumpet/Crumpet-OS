@@ -1,0 +1,11 @@
+[Unit]
+Description=Welcome Someone on the First Start
+# Erasing everything erases this file too, so the next owner is welcomed as well.
+ConditionPathExists=!%h/.config/crumpet-setup-done
+PartOf=graphical-session.target
+After=graphical-session.target crumpet-os-keyboard.service
+
+[Service]
+ExecStart=crumpet-setup --welcome
+# It must not leave someone with half of it because it stopped by itself.
+Restart=on-failure

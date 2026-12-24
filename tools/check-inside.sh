@@ -33,7 +33,16 @@ check "someone is signed in on the screen" wait_for 120 session
 check "the shell is running" wait_for 120 shell_up
 check "it is the $edition shell" wait_for 60 own_shell "${plugin[$edition]}"
 check "a link opens in Crumpet Browser" is "$(as_user --pipe --wait xdg-mime query default x-scheme-handler/https)" io.github.oncrumpet.browser.desktop
-[ "$edition" != tv ] || check "a keyboard is ready to come up on the screen" keyboard_ready
+[ "$edition" != tv ] || check "a keyboard is ready to come up on the screen" wait_for 60 keyboard_ready
+# A TV begins with the welcome, which is over everything else until someone has been through it.
+if [ "$edition" = tv ]; then
+  check "the welcome opens on the first start" wait_for 60 has_window "Device setup"
+  sleep 10
+  echo "CHECK shot welcome"; sleep 8
+  as_user --pipe --wait mkdir -p /home/crumpet/.config
+  as_user --pipe --wait touch /home/crumpet/.config/crumpet-setup-done
+  systemctl --machine=crumpet@.host --user stop crumpet-setup
+fi
 sleep 20
 echo "CHECK shot home"; sleep 8
 # Without a shell, looking for the apps only adds minutes and more red lines.
