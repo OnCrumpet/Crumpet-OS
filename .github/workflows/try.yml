@@ -1,0 +1,21 @@
+# Only for trying this branch. Removed before it is merged.
+name: Try
+on:
+  push:
+    branches: [claude/project-thread-qo58w2]
+permissions:
+  contents: read
+jobs:
+  updates:
+    name: updates (${{ matrix.tests }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        tests: [held, own, erase, update signature]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: ci/in-arch.sh ci/updates.sh tv ${{ matrix.tests }}
