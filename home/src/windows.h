@@ -1,5 +1,6 @@
 // The apps that are open: which they are, going to one, closing one, and a picture of each.
 #pragma once
+#include <QElapsedTimer>
 #include <QObject>
 #include <QPointer>
 #include <QVariantList>
@@ -58,6 +59,8 @@ private:
         bool refused = false;
         QString whose; // who used it last. Empty is nobody who has the device now
         bool used = false; // it was in front, so whose it is does not have to be guessed
+        QString title, titleBefore;
+        QElapsedTimer renamed; // when it got its title
     };
     void added(KWayland::Client::PlasmaWindow *window);
     void removed(const QString &id);
@@ -67,6 +70,7 @@ private:
     bool may(const Open &open) const;
     bool theirs(const Open &open) const { return open.whose == m_who; }
     void refuse(const QString &id);
+    void askToClose(const QString &id);
     void belong(Open &open);
     QString appOf(const Open &open) const;
     QString nameOf(const Open &open) const;

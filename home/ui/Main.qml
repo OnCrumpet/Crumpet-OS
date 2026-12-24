@@ -271,9 +271,10 @@ Window {
             { label: qsTr("Turn off"), sign: "power", run: () => device.turnOff() }] })
     }
     function remove(app) {
+        const along = apps.goesAlong(app.id)
         sheet.from = home
         sheet.ask({ title: qsTr("Remove %1 from this TV?").arg(app.name), icon: app.icon,
-            text: app.flatpak ? qsTr("You can add it again from Crumpet Market. What it saved stays on this device.") : qsTr("You can add it again from Crumpet Market."), choices: [
+            text: (along.length ? qsTr("This also removes %1.").arg(along.join(", ")) + " " : "") + (app.flatpak ? qsTr("You can add it again from Crumpet Market. What it saved stays on this device.") : qsTr("You can add it again from Crumpet Market. You may have to sign in again.")), choices: [
             { label: qsTr("Leave it as it is"), sign: "close" },
             { label: qsTr("Remove it"), sign: "bin", danger: true, run: () => {
                 notes.say({ topic: app.id, icon: app.icon, title: qsTr("Removing %1").arg(app.name) })

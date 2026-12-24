@@ -347,12 +347,13 @@
  "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "El dispositivo no se reinició, así que quizá no se borró nada. Reinícialo e inténtalo otra vez.",
  "Remove it from this TV": "Quitarla de este televisor",
  "Remove %1 from this TV?": "¿Quitar %1 de este televisor?",
- "You can add it again from Crumpet Market.": "Puedes volver a añadirla desde Crumpet Market.",
+ "You can add it again from Crumpet Market. You may have to sign in again.": "Puedes volver a añadirla desde Crumpet Market. Puede que tengas que volver a iniciar sesión.",
  "You can add it again from Crumpet Market. What it saved stays on this device.": "Puedes volver a añadirla desde Crumpet Market. Lo que guardó se queda en este dispositivo.",
  "Removing %1": "Quitando %1",
  "%1 was removed": "%1 ya no está",
  "%1 is still here": "%1 sigue aquí",
  "It could not be removed. Crumpet Market can try it too.": "No se pudo quitar. Crumpet Market también puede intentarlo.",
  "Still starting. The first time can take a few minutes.": "Todavía se está abriendo. La primera vez puede tardar unos minutos.",
- "It may still be starting, and then opens by itself. If not, try it once more.": "Puede que todavía se esté abriendo y aparezca sola. Si no, inténtalo otra vez."
+ "It may still be starting, and then opens by itself. If not, try it once more.": "Puede que todavía se esté abriendo y aparezca sola. Si no, inténtalo otra vez.",
+ "This also removes %1.": "También se quitará: %1."
 }

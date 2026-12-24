@@ -92,9 +92,15 @@ void Windows::added(PlasmaWindow *window)
         refuse(id);
         update();
     };
-    m_all.prepend({window, id, {}, 0, window->pid(), false, {}, false});
+    m_all.prepend({window, id, {}, 0, window->pid(), false, {}, false, window->title(), {}, {}});
     connect(window, &PlasmaWindow::appIdChanged, this, meet);
-    connect(window, &PlasmaWindow::titleChanged, this, &Windows::update);
+    connect(window, &PlasmaWindow::titleChanged, this, [this, window, id] {
+        if (Open *open = find(id); open && open->title != window->title()) {
+            open->titleBefore = std::exchange(open->title, window->title());
+            open->renamed.start();
+        }
+        update();
+    });
     connect(window, &PlasmaWindow::skipTaskbarChanged, this, [this, meet] {
         meet();
         update();
@@ -327,6 +333,11 @@ void Windows::goTo(const QString &id)
 void Windows::close(const QString &id)
 {
     m_apps->arrived(); // Closed by the person, so it is not to come back.
+    askToClose(id);
+}
+
+void Windows::askToClose(const QString &id)
+{
     if (Open *open = find(id); open && open->window)
         open->window->requestClose();
     QTimer::singleShot(1500, this, [this, id] {
@@ -343,13 +354,15 @@ void Windows::closeRemoved(const QString &app, const QString &name)
     for (const Open &open : std::as_const(m_all)) {
         if (!open.window || open.window->skipTaskbar())
             continue;
-        // The browser calls its window after the website in it, and keeps that one page open. If it
-        // shows anything else by now it stays, whichever website it was started with.
-        if (decide::isWebApp(app) ? open.app == "io.github.oncrumpet.browser"_L1 && open.window->title() == name : open.app == app || appOf(open) == app)
+        // The browser calls its window after the website in it, until that is no app any more. If it
+        // showed something else it stays, whichever website it was started with, and so it does while
+        // somebody uses it: they may have removed the website there.
+        const bool shows = open.title == name || (open.titleBefore == name && open.renamed.isValid() && open.renamed.elapsed() < 10000);
+        if (decide::isWebApp(app) ? open.app == "io.github.oncrumpet.browser"_L1 && shows && open.id != m_front : open.app == app || appOf(open) == app)
             all << open.id;
     }
     for (const QString &id : std::as_const(all))
-        close(id);
+        askToClose(id);
 }
 
 /// Asks KWin for a picture of the window, kept in memory only and thrown away with the window.

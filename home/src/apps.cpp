@@ -56,8 +56,11 @@ Apps::Apps(QObject *parent)
             return;
         }
         const QString name = m_starting.value(u"name"_s).toString();
+        // One that is open already hands over to that and ends. Its window came to the front then.
+        const bool there = m_arrives.isActive();
         arrived();
-        Q_EMIT couldNotStart(name, {});
+        if (!there)
+            Q_EMIT couldNotStart(name, {});
     });
     m_waited.setInterval(25000);
     m_arrives.setSingleShot(true);
@@ -167,8 +170,10 @@ void Apps::lookForGone(const QStringList &before)
     for (const QString &id : before) {
         if (m_ids.contains(id))
             continue;
-        if (const QString name = m_leaving.take(id); !name.isEmpty()) {
-            Q_EMIT gone(id, name, true);
+        if (m_leaving.contains(id)) {
+            Q_EMIT gone(id, m_leaving.take(id).name, true);
+        } else if (m_along.remove(id)) {
+            Q_EMIT gone(id, {}, false);
         } else if (decide::isWebApp(id)) {
             // Its page stays open in the browser. An entry that is written anew is back at once.
             QTimer::singleShot(3000, this, [this, id] {
@@ -179,6 +184,27 @@ void Apps::lookForGone(const QStringList &before)
     }
 }
 
+QStringList Apps::siblings(const QString &id) const
+{
+    const auto app = service(id);
+    const QString flatpak = app ? app->property<QString>(u"X-Flatpak"_s) : QString();
+    QStringList list;
+    if (!flatpak.isEmpty())
+        for (const QString &other : m_ids)
+            if (const auto one = service(other); other != id && one && one->property<QString>(u"X-Flatpak"_s) == flatpak)
+                list << other;
+    return list;
+}
+
+QStringList Apps::goesAlong(const QString &id) const
+{
+    QStringList names;
+    for (const QString &other : siblings(id))
+        if (!service(other)->noDisplay())
+            names << about(other).value(u"name"_s).toString();
+    return names;
+}
+
 void Apps::uninstall(const QString &id)
 {
     const auto app = service(id);
@@ -187,19 +213,22 @@ void Apps::uninstall(const QString &id)
     QStringList command = removalOf(app);
     if (command.isEmpty())
         return;
-    m_leaving.insert(id, about(id).value(u"name"_s).toString());
+    const int removal = ++m_removals;
+    m_leaving.insert(id, {about(id).value(u"name"_s).toString(), removal});
+    for (const QString &other : siblings(id))
+        m_along.insert(other, id);
     auto *process = new QProcess(this);
     process->setStandardInputFile(QProcess::nullDevice());
     process->setStandardOutputFile(QProcess::nullDevice());
-    const auto ended = [this, process, id](bool well) {
+    const auto ended = [this, process, id, removal](bool well) {
         if (const QByteArray said = process->readAllStandardError().trimmed(); !said.isEmpty())
             qWarning() << "Taking off" << id << "said:" << said;
         process->deleteLater();
         // Done is when its entry is gone. The browser, when it is open, is only told, and does it then.
         if (well)
-            QTimer::singleShot(20000, this, [this, id] { stays(id); });
+            QTimer::singleShot(20000, this, [this, id, removal] { stays(id, removal); });
         else
-            stays(id);
+            stays(id, removal);
     };
     connect(process, &QProcess::finished, this, [ended](int code, QProcess::ExitStatus status) { ended(status == QProcess::NormalExit && code == 0); });
     connect(process, &QProcess::errorOccurred, this, [ended](QProcess::ProcessError error) {
@@ -210,10 +239,12 @@ void Apps::uninstall(const QString &id)
     process->start(program, command);
 }
 
-void Apps::stays(const QString &id)
+void Apps::stays(const QString &id, int removal)
 {
-    if (const QString name = m_leaving.take(id); !name.isEmpty())
-        Q_EMIT couldNotRemove(id, name);
+    if (m_leaving.value(id).removal != removal)
+        return;
+    m_along.removeIf([&](const auto &one) { return one.value() == id; });
+    Q_EMIT couldNotRemove(id, m_leaving.take(id).name);
 }
 
 void Apps::hold(bool on, const QStringList &ids)

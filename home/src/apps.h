@@ -50,6 +50,8 @@ public:
     Q_INVOKABLE void removeFromHome(const QString &id);
     /// Takes the app off this device. gone() or couldNotRemove() says how it went.
     Q_INVOKABLE void uninstall(const QString &id);
+    /// The names of what goes along with it: an office suite is one app with an entry for each program.
+    Q_INVOKABLE QStringList goesAlong(const QString &id) const;
 Q_SIGNALS:
     void changed();
     void startingChanged();
@@ -64,8 +66,9 @@ private:
     void save(const QStringList &row);
     void begin(const QString &id, const QList<QUrl> &urls = {});
     void run(const KService::Ptr &service, const QList<QUrl> &urls = {});
+    QStringList siblings(const QString &id) const;
     void lookForGone(const QStringList &before);
-    void stays(const QString &id);
+    void stays(const QString &id, int removal);
     QSettings m_settings;
     QVariantList m_home, m_others, m_tools, m_allowed;
     QVariantMap m_starting;
@@ -80,6 +83,9 @@ private:
     int m_looks = 0;
     int m_waits = 0;
     int m_begins = 0; // counts them, so that a late answer is not taken for another app's
-    QHash<QString, QString> m_leaving; // those being taken off, and their names
+    struct Leaving { QString name; int removal = 0; };
+    QHash<QString, Leaving> m_leaving; // those being taken off
+    QHash<QString, QString> m_along;   // other entries of the same app, and which one was asked for
+    int m_removals = 0;
     QHash<QString, QString> m_webNames;
 };

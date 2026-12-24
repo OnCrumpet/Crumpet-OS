@@ -347,12 +347,13 @@
  "The device did not restart, so perhaps nothing was erased. Restart it and try again.": "Устройство не перезагрузилось, поэтому, возможно, ничего не стёрто. Перезагрузите его и попробуйте снова.",
  "Remove it from this TV": "Удалить с этого телевизора",
  "Remove %1 from this TV?": "Удалить %1 с этого телевизора?",
- "You can add it again from Crumpet Market.": "Его можно снова добавить из Crumpet Market.",
+ "You can add it again from Crumpet Market. You may have to sign in again.": "Его можно снова добавить из Crumpet Market. Возможно, придётся войти снова.",
  "You can add it again from Crumpet Market. What it saved stays on this device.": "Его можно снова добавить из Crumpet Market. То, что оно сохранило, останется на этом устройстве.",
  "Removing %1": "Удаление: %1",
  "%1 was removed": "Удалено: %1",
  "%1 is still here": "%1 всё ещё здесь",
  "It could not be removed. Crumpet Market can try it too.": "Удалить не удалось. Можно попробовать и в Crumpet Market.",
  "Still starting. The first time can take a few minutes.": "Всё ещё запускается. В первый раз это может занять несколько минут.",
- "It may still be starting, and then opens by itself. If not, try it once more.": "Возможно, оно ещё запускается и откроется само. Если нет, попробуйте ещё раз."
+ "It may still be starting, and then opens by itself. If not, try it once more.": "Возможно, оно ещё запускается и откроется само. Если нет, попробуйте ещё раз.",
+ "This also removes %1.": "Также будет удалено: %1."
 }
