@@ -71,6 +71,11 @@ case "${1:-} ${2:-}" in
   automatic\ off) start crumpet-os-automatic@off.service || fail "$(no_pin)" ;;
   seen\ ?*) mkdir -p "${seen%/*}" && printf '%s\n' "$2" >> "$seen" ;;
   rollback\ *) start crumpet-os-rollback.service || fail "$(no_pin)" ;;
-  again\ *) start crumpet-os-again.service || fail ;;
+  again\ *)
+    # Fixes that somebody left may come back without the PIN, but nothing that was added.
+    start crumpet-os-status.service || fail
+    if [ "$(jq .left_changed "$run/status")" = true ]; then
+      start crumpet-os-again@changes.service || fail "$(no_pin)"
+    else start crumpet-os-again.service || fail; fi ;;
   *) sed -n '2,18s/^# \?//p' "$0" >&2; exit 2 ;;
 esac

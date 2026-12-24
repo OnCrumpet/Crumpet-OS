@@ -192,7 +192,7 @@ The first setup asks whether the device should want a PIN before it is changed o
 
 | Asks for the PIN | Never asks |
 |---|---|
-| `add`, `remove`, `newest`, `install without`, `rollback`, `automatic off`, `crumpet-os-reset` | `status`, `check`, `install`, `again`, `tested`, `install tested`, `automatic install`, `automatic look` |
+| `add`, `remove`, `newest`, `install without`, `rollback`, `automatic off`, `again` for one with changes, `crumpet-os-reset` | `status`, `check`, `install`, `again` for a tested version, `tested`, `install tested`, `automatic install`, `automatic look` |
 
 What never asks keeps the system tested and up to date. The PIN is there against programs and against
 callers who talk somebody through a change, not against someone who has the device in their hands.
@@ -203,7 +203,14 @@ callers who talk somebody through a change, not against someone who has the devi
 - **Only root can read what is kept**, in `/var/lib/crumpet-os/protection`: the choice, the PIN
   scrambled with scrypt, and how often it was wrong. Erasing takes all of it away.
 - **After five wrong ones everybody waits**, 30 seconds and then twice as long each time, up to an hour.
-  So a program can keep the owner waiting, too.
+  So a program can keep the owner waiting, too. The time is counted from the start of the device, as
+  programs may set the clock, and after a restart it begins again. While the disk is full the number is
+  kept in memory, without free tries after a restart.
+- **A forgotten PIN is switched off on the [repair screen](../repair/README.md)**, after an hour in which
+  anyone there can cancel it, and the files stay. That is also the way out when a program or a caller
+  has chosen a PIN that the owner does not know, which nothing prevents. The next start says that it
+  was done. While something needs the PIN (below), only erasing everything ends it that way. The lock
+  screen's PIN has no such way.
 - **While something needs the PIN**, such as a child's profile, it has a file in `protection/needed-by`
   with a sentence saying what to do first. `choose open` is refused with that sentence.
 - **systemd waits three minutes for the answer**, not 25 seconds, as a remote is slow

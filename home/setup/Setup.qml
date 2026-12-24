@@ -123,8 +123,8 @@ Window {
             { label: qsTr("Ask for a PIN"), sign: "lock", about: qsTr("Each time the phone is woken up."), run: () => window.askPin("") },
             { label: qsTr("Don't ask"), about: qsTr("Whoever picks up the phone can then use it."), run: () => setup.protect(page, "open", "") }]
         if (page === "protection") return [
-            { label: qsTr("Ask for a PIN"), sign: "lock", about: qsTr("Before the system is changed, taken back a version or erased. If you forget the PIN, you can only erase the device."), run: () => window.askPin("") },
-            // Highlighted on a TV: nobody there expects a PIN, and one that is forgotten costs everything.
+            { label: qsTr("Ask for a PIN"), sign: "lock", about: qsTr("Before the system is changed, taken back a version or erased."), run: () => window.askPin("") },
+            // Highlighted on a TV, where nobody expects to be asked for a PIN.
             { label: qsTr("Don't ask"), likely: setup.edition === "tv", about: qsTr("Any program you run could then change or erase the system."), run: () => setup.protect(page, "open", "") }]
         const last = [{ label: qsTr("Start"), sign: "check", run: () => { window.page = "leaving"; setup.finish() } }]
         return !device.ownHome ? last : last.concat(

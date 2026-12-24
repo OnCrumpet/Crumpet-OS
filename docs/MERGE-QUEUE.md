@@ -7,6 +7,8 @@ the rest goes on.
 Nothing is built twice: when a pull request already holds `main` and all that is ahead of it, and
 its own builds passed, the queue takes those results. So several that build on each other can go in
 as one, by putting only the last of them in the queue. GitHub then marks the others as merged too.
+Documents that only `main` has don't count, as they are in no image. Don't queue the last one while
+another that it contains is still waiting there: GitHub throws it out (`INVALID_MERGE_COMMIT`).
 
 ## Turning it on
 

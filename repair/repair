@@ -121,13 +121,13 @@ restart() {
 }
 turn_off() { busy "Turning off"; sync; systemctl --no-block poweroff; sleep 60; systemctl poweroff --force --force; }
 
-go_back() { # rollback, or again: the version that somebody left before
+go_back() { # rollback, or again changes: the version that somebody left before, whatever is in it
   # When this version cannot even be opened, it is as with a new one that fails: going back is all
   # that is left, and the PIN is on the data partition.
   $early || pin "It is needed to change the version." || return
   busy "Going back"
   rm -f $run/error
-  updater "$1" && restart
+  updater "$@" && restart
   failed "Going back did not work"
 }
 
@@ -205,6 +205,27 @@ storage() {
   tell "The storage could not be repaired" "The disk may be broken. You can try again, or erase everything and start over."
 }
 
+# A program or a caller may have set a PIN that the owner does not know. Only here is it certain that
+# someone is at the device: nobody is signed in, and what is pressed comes from the kernel, where no
+# program of theirs can press anything. The hour is for the owner to notice, and for a child to lose interest. Pulling the plug ends
+# it too. At the next start the home screen says what happened.
+can_forget() { grep -qsx ask $data/protection/mode && [ -z "$(ls -A $data/protection/needed-by 2>/dev/null)" ]; }
+forgot() {
+  page "Switch the PIN off?" "The PIN is switched off after one hour, on its own. Your files stay. Until then anyone can cancel it here." \
+    "Leave the device plugged in and this page open."
+  item cancel "Cancel"
+  item yes "Start the hour"
+  ask
+  [ "$answer" = yes ] || return
+  page "The PIN will be switched off" "Leave the device plugged in. Unplugging it cancels too."
+  put "wait ${CRUMPET_FORGOT_WAIT:-3600} go"$'\t'"Switching it off in %1"
+  item cancel "Cancel"
+  ask
+  [ "$answer" = go ] || return
+  if /usr/lib/crumpet-os/protect forget >&2; then tell "The PIN is switched off" "You can choose a new one later."
+  else tell "That did not work." "Nothing was changed."; fi
+}
+
 erase() {
   page "Erase everything?" "All files, apps, accounts and settings on this device are erased. This cannot be undone."
   item cancel "Cancel"
@@ -213,8 +234,9 @@ erase() {
   [ "$answer" = yes ] || return
   if ! pin "It is needed to erase everything." forgot; then
     [ "$answer" = forgot ] || return
-    # Whoever is at the device could also write a new system to it. The hour is for the owner to
-    # notice, and for a child to lose interest. Pulling the plug ends it too.
+    ! can_forget || { forgot; return; }
+    # While the PIN also guards something else, such as a child's profile, it can't go quietly. Whoever
+    # is at the device could also write a new system to it.
     page "Erase without the PIN?" "Everything on this device is then erased after one hour, on its own. Until then anyone can cancel it here." \
       "Leave the device plugged in and this page open."
     item cancel "Cancel"
@@ -293,6 +315,7 @@ while :; do
   # Only one of the two can be there: a device has room for two versions.
   [ -z "$left" ] || item left "Use the other version" "Version %1, which was left before. Your files stay"$'\t'"$left"
   [ $why = emergency ] || item newer "Look for a newer version" "Needs the internet. Your files stay"
+  $early || ! can_forget || item forgot "Forgot the PIN?" "Your files stay"
   $early || item erase "Erase everything" "Your files, apps and settings are gone after this"
   item details "What went wrong"
   item off "Turn off"
@@ -304,7 +327,8 @@ while :; do
     on) exit 0 ;;
     again) restart ;;
     back) go_back rollback ;;
-    left) go_back again ;;
+    left) go_back again changes ;;
+    forgot) forgot ;;
     fresh) fresh_home ;;
     storage) storage ;;
     newer) newer ;;

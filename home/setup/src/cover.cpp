@@ -55,6 +55,6 @@ int main(int argc, char **argv)
     layer->setExclusiveZone(-1);
     cover.show();
     // By then something else is in front of it, or something is wrong that this should not hide.
-    QTimer::singleShot(60'000, &app, &QCoreApplication::quit);
+    QTimer::singleShot(180'000, &app, &QCoreApplication::quit);
     return app.exec();
 }
