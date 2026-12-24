@@ -90,7 +90,11 @@ FocusScope {
         else if (event.key === Qt.Key_Backspace) rub()
         else if (event.key === Qt.Key_Escape || event.key === Qt.Key_Back) leave()
         else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Select) { if (!event.isAutoRepeat) hit(keys[row][column]) }
-        else if (event.text && event.text >= " " && (!pad || /^[0-9]$/.test(event.text))) text += event.text
+        else if (event.text && event.text >= " " && (!pad || /^[0-9]$/.test(event.text))) {
+            text += event.text
+            // With number keys nobody looks at the arrows, and OK is next.
+            if (pad && text.length >= least) { row = 3; column = 2 }
+        }
     }
 
     Rectangle { anchors.fill: parent; color: "#e605070b" }
