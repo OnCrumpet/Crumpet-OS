@@ -65,7 +65,9 @@ if [ "$edition" = phone ]; then
   locked() { bus call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver GetActive | tee /dev/stderr | grep -q "$1"; }
   as_user --wait crumpet-phone-switch crumpet
   check "Crumpet's own phone interface starts" wait_for 90 own_phone
-  asks() { journalctl -b --no-pager -o cat _COMM=polkitd | tee /dev/stderr | grep -q "Registered Authentication Agent.*crumpet-phone"; }
+  # polkit is asked for something that needs a password. Nobody has one, so our program says no at
+  # once. Without a program to ask, polkit answers something else, and Plasma's would wait.
+  asks() { timeout 20 pkcheck -u --action-id org.freedesktop.policykit.exec --process "$(pgrep -u crumpet -x crumpet-phone)" 2>&1 | tee /dev/stderr | grep -q "^Not authorized"; }
   check "it is what asks for a PIN" wait_for 30 asks
   check "it starts locked" wait_for 30 locked true
   sleep 10
