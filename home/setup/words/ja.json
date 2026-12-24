@@ -19,7 +19,7 @@
  "Ask for a PIN": "PIN を求める",
  "Before the system is changed, taken back a version or erased.": "システムの変更、前のバージョンに戻す操作、消去の前に求めます。",
  "Don't ask": "求めない",
- "Any program you run could then change or erase the system.": "起動したどのプログラムでも、システムを変更または消去できるようになります。",
+ "Nothing to remember. You then trust every app you open with the whole system.": "覚えておくものはありません。その代わり、開くすべてのアプリにシステム全体を任せることになります。",
  "Start": "はじめる",
  "The same PIN once more": "同じ PIN をもう一度",
  "The new PIN, 4 digits or more": "新しい PIN（4 桁以上）",
