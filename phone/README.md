@@ -52,4 +52,5 @@ After four times within a minute, Plasma Mobile comes back.
 - Torch, brightness, battery and Wi-Fi depend on parts the test machine lacks, and were not seen
   working in this interface.
 - Bluetooth was tried with a stand-in for it, not with real devices.
+- A locked phone goes dark after half a minute without a touch, but it does not go to sleep by itself.
 - No mobile data, flight mode or turning with the phone. Only in English, but for the keyboard.

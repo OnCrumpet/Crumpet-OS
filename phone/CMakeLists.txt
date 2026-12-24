@@ -13,6 +13,7 @@ find_package(Qt6 6.8 REQUIRED COMPONENTS Quick DBus Svg Test)
 find_package(KF6Service REQUIRED)
 find_package(KF6KIO REQUIRED)
 find_package(KF6GlobalAccel REQUIRED)
+find_package(KF6IdleTime REQUIRED)
 find_package(KF6PulseAudioQt REQUIRED)
 find_package(KF6NetworkManagerQt REQUIRED)
 find_package(KF6BluezQt REQUIRED)
@@ -31,7 +32,7 @@ add_executable(crumpet-phone
 set(UI "${CMAKE_INSTALL_DATADIR}/crumpet-home")
 target_compile_definitions(crumpet-phone PRIVATE UI_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home")
 target_link_libraries(crumpet-phone PRIVATE Qt6::Quick Qt6::DBus Qt6::Svg KF6::Service KF6::KIOGui
-    KF6::GlobalAccel KF6::PulseAudioQt KF6::Screen KF6::ScreenDpms KF6::NetworkManagerQt KF6::BluezQt
+    KF6::GlobalAccel KF6::IdleTime KF6::PulseAudioQt KF6::Screen KF6::ScreenDpms KF6::NetworkManagerQt KF6::BluezQt
     Plasma::KWaylandClient LayerShellQt::Interface PolkitQt6-1::Agent)
 
 add_executable(swipe-test tests/swipe.cpp src/swipe.cpp)
