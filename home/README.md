@@ -109,6 +109,7 @@ ordinary program beside it, so an app that crashes does not take it along.
 | `src/` | What knows the device: apps, windows, keys, controllers, sound, network, the TV, Bluetooth. `decide.cpp` has what can be decided without any of them, and the tests |
 | `ui/` | What is on the screen |
 | `photos/` | [Crumpet Photos](photos/README.md): photos and home videos, a program of its own |
+| `files/` | [Crumpet Files](files/README.md): files on the device and in shared folders at home, a program of its own |
 | `words/` | The texts in other languages |
 | `session/` | What the TV signs in to, and choosing between this and Bigscreen |
 | `family/` | The service of the system that keeps the children's profiles and counts their time |

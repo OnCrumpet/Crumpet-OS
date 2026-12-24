@@ -149,6 +149,7 @@ private Q_SLOTS:
         Meter stopped;
         stopped.stop = true;
         QCOMPARE(copy(at("a/Trip"), at("b"), stopped).why, Why::Stopped);
+        QCOMPARE(stopped.bytes.load(), 0); // At once, and not when all of it was copied.
         QVERIFY(names("b").isEmpty());
         // Something in it that is no file and would be read for ever.
         QCOMPARE(mkfifo(QFile::encodeName(at("a/Trip/pipe")).constData(), 0600), 0);
@@ -237,6 +238,7 @@ private Q_SLOTS:
         make("a/Trip/one");
         QVERIFY(QFile::link(at("b/outside"), at("a/Trip/link")));
         QVERIFY(!erase({at("a/Trip/one"), {}, {}}));
+        QVERIFY(!erase({kept, {}, {}})); // The bin's own folder has that name too.
         QVERIFY(QFile::exists(kept));
         QVERIFY(toBin(folder));
         QVERIFY(toBin(make("a/other")));

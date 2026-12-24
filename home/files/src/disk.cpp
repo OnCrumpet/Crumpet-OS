@@ -237,11 +237,8 @@ static Result copyFile(const QString &from, const QString &to, Meter &meter)
         if (quick) {
             got = copy_file_range(in.file, nullptr, out.file, nullptr, piece, 0);
             // Some file systems say that there is nothing where there is something.
-            if (got < 0 || (got == 0 && lseek(in.file, 0, SEEK_CUR) == 0)) {
-                if (got < 0 && errno == ENOSPC)
-                    return wrong(from);
+            if (got < 0 || (got == 0 && lseek(in.file, 0, SEEK_CUR) == 0))
                 quick = false;
-            }
         }
         if (!quick) {
             if (!buffer)
@@ -446,7 +443,7 @@ QList<Binned> bin()
 Result erase(const Binned &binned)
 {
     // Only ever what is in a bin.
-    if (!infoOf(binned.path).contains("/info/"_L1) || QFileInfo(QFileInfo(binned.path).path()).fileName() != "files"_L1)
+    if (QFileInfo(binned.path).path() != homeBin() + u"/files"_s)
         return wrong(binned.path, EPERM);
     const QFileInfo item(binned.path);
     const bool gone = item.isDir() && !item.isSymLink() ? QDir(binned.path).removeRecursively() : QFile::remove(binned.path);
