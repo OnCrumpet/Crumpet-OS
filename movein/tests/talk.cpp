@@ -1,0 +1,277 @@
+// The door, with a device that knows the code, others that don't, and pages from elsewhere.
+#include "../src/door.h"
+#include "../src/guest.h"
+#include "../src/keeper.h"
+#include <QDir>
+#include <QJsonDocument>
+#include <QSignalSpy>
+#include <QTcpSocket>
+#include <QTemporaryDir>
+#include <QTest>
+#include <QWebSocket>
+#include <QtEndian>
+#include <sodium.h>
+using namespace Qt::StringLiterals;
+
+/// Does what page/movein.js does.
+struct Old {
+    QWebSocket socket;
+    QByteArray mine = Seal::random(32), show = QByteArray(32, 0), in, out;
+    quint64 sent = 0, got = 0;
+    QList<QJsonObject> heard;
+    QString why;
+    bool open = false, closed = false;
+
+    static unsigned char *raw(QByteArray &bytes) { return reinterpret_cast<unsigned char *>(bytes.data()); }
+    static QByteArray count(quint64 n)
+    {
+        QByteArray nonce(24, 0);
+        qToLittleEndian(n, nonce.data());
+        return nonce;
+    }
+    QByteArray seal(QByteArray plain)
+    {
+        QByteArray sealed(plain.size() + 16, 0), nonce = count(sent++);
+        crypto_secretbox_easy(raw(sealed), raw(plain), plain.size(), raw(nonce), raw(out));
+        return sealed;
+    }
+    void hello(const QString &who) { socket.sendTextMessage(QString::fromUtf8(QJsonDocument(QJsonObject{{u"who"_s, who}, {u"key"_s, QString::fromLatin1(show.toBase64())}}).toJson())); }
+    void say(const QJsonObject &what) { socket.sendBinaryMessage(seal(QJsonDocument(what).toJson())); }
+    void part(const QByteArray &bytes) { socket.sendBinaryMessage(seal('\x01' + bytes)); }
+    void file(int i, const QString &path, const QByteArray &what, const QString &shelf = u"documents"_s)
+    {
+        say({{u"t"_s, u"file"_s}, {u"i"_s, i}, {u"shelf"_s, shelf}, {u"path"_s, path}, {u"size"_s, what.size()}, {u"when"_s, 0}});
+        for (qsizetype at = 0; at < what.size(); at += Guest::partSize)
+            part(what.sliced(at, std::min<qsizetype>(Guest::partSize, what.size() - at)));
+    }
+
+    Old(const QString &address, const QString &who, const QByteArray &secret, const QByteArray &origin = {}, const QString &name = u"Windows computer"_s)
+    {
+        crypto_scalarmult_base(raw(show), raw(mine));
+        QObject::connect(&socket, &QWebSocket::disconnected, &socket, [this] { closed = true; why = socket.closeReason(); });
+        QObject::connect(&socket, &QWebSocket::errorOccurred, &socket, [this] { closed = true; });
+        QObject::connect(&socket, &QWebSocket::connected, &socket, [this, who] {
+            open = true;
+            if (!who.isEmpty())
+                hello(who);
+        });
+        QObject::connect(&socket, &QWebSocket::textMessageReceived, &socket, [this, secret, name](const QString &text) {
+            QByteArray theirs = QByteArray::fromBase64(QJsonDocument::fromJson(text.toUtf8())[u"key"].toString().toLatin1()), shared(32, 0), keys(64, 0);
+            QCOMPARE(crypto_scalarmult(raw(shared), raw(mine), raw(theirs)), 0);
+            QByteArray all = "crumpet-remote keys " + secret + shared + show + theirs;
+            crypto_hash_sha512(raw(keys), raw(all), all.size());
+            out = keys.first(32);
+            in = keys.sliced(32);
+            say({{u"t"_s, u"hello"_s}, {u"name"_s, name}});
+        });
+        QObject::connect(&socket, &QWebSocket::binaryMessageReceived, &socket, [this](QByteArray sealed) {
+            QByteArray plain(sealed.size() - 16, 0), nonce = count(got++);
+            QCOMPARE(crypto_secretbox_open_easy(raw(plain), raw(sealed), sealed.size(), raw(nonce), raw(in)), 0);
+            heard << QJsonDocument::fromJson(plain).object();
+        });
+        QNetworkRequest ask(QUrl(u"ws://%1/talk"_s.arg(address)));
+        ask.setRawHeader("Origin", origin.isEmpty() ? "http://" + address.toLatin1() : origin);
+        socket.open(ask);
+    }
+    bool isIn() const { return !heard.isEmpty() && heard.first()[u"t"] == u"in"_s; }
+    QByteArray key() const { return QByteArray::fromBase64(heard.first()[u"key"].toString().toLatin1()); }
+    QList<QJsonObject> all(const QString &what) const
+    {
+        QList<QJsonObject> some;
+        std::copy_if(heard.begin(), heard.end(), std::back_inserter(some), [&](const QJsonObject &one) { return one[u"t"] == what; });
+        return some;
+    }
+};
+
+class TalkTest : public QObject
+{
+    Q_OBJECT
+    std::unique_ptr<QTemporaryDir> m_home;
+    std::unique_ptr<Door> m_door;
+    QByteArray secret() const { return Seal::secretOf(decide::readCode(m_door->shownCode())); }
+    QByteArray read(const QString &path) const
+    {
+        QFile file(m_home->filePath(path));
+        return file.open(QFile::ReadOnly) ? file.readAll() : QByteArray("(not there)");
+    }
+    QByteArray ask(const QByteArray &what)
+    {
+        QTcpSocket socket;
+        const QString address = m_door->address();
+        socket.connectToHost(address.section(u':', 0, 0), address.section(u':', 1).toUShort());
+        QSignalSpy end(&socket, &QTcpSocket::disconnected);
+        socket.write(what);
+        end.wait(3000);
+        return socket.readAll();
+    }
+private Q_SLOTS:
+    void init()
+    {
+        m_home = std::make_unique<QTemporaryDir>();
+        qputenv("HOME", m_home->path().toUtf8()); // What arrives must not end up in anyone's own folders.
+        for (const char *name : {"XDG_CONFIG_HOME", "XDG_DATA_HOME"})
+            qunsetenv(name);
+        QVERIFY(Seal::begin());
+        Keeper::room = [](const QString &) { return 100 * Keeper::leaveFree; };
+        m_door = std::make_unique<Door>(QStringLiteral(HERE "/page"), QStringLiteral(HERE "/words"));
+        m_door->useOnly(QHostAddress(QHostAddress::LocalHost));
+        m_door->setShowing(true);
+    }
+    void cleanup() { m_door.reset(); }
+
+    void aCodeLetsInOneDeviceOnce()
+    {
+        const QByteArray code = secret();
+        Old old(m_door->address(), u"code"_s, code);
+        QTRY_VERIFY(old.isIn());
+        QCOMPARE(m_door->guest(), u"Windows computer"_s);
+        QVERIFY(m_door->shownCode().isEmpty() && m_door->link().isEmpty()); // One at a time.
+        Old late(m_door->address(), u"code"_s, code);
+        QTRY_COMPARE(late.why, u"code"_s);
+        QVERIFY(!late.isIn() && !old.closed);
+        // Let go on the screen, it can't come back with its key.
+        const QByteArray key = old.key();
+        m_door->another();
+        QTRY_COMPARE(old.why, u"another"_s);
+        QTRY_VERIFY(!m_door->shownCode().isEmpty());
+        QVERIFY(secret() != code);
+        Old back(m_door->address(), u"again"_s, key);
+        QTRY_COMPARE(back.why, u"unknown"_s);
+    }
+    void whoeverDoesNotKnowTheCodeCanDoNothing()
+    {
+        Old guess(m_door->address(), u"code"_s, Seal::secretOf(u"00000000"_s));
+        Old again(m_door->address(), u"again"_s, Seal::random(32));
+        Old empty(m_door->address(), u"again"_s, {});
+        Old page(m_door->address(), u"code"_s, secret(), "http://attacker.example");
+        // Even with the right words, but not sealed.
+        QWebSocket plain;
+        bool closed = false;
+        connect(&plain, &QWebSocket::connected, this, [&] { plain.sendBinaryMessage(R"({"t":"file","i":1,"shelf":"documents","path":"a","size":0,"when":0})"); });
+        connect(&plain, &QWebSocket::disconnected, this, [&] { closed = true; });
+        QNetworkRequest ask(QUrl(u"ws://%1/talk"_s.arg(m_door->address())));
+        ask.setRawHeader("Origin", "http://" + m_door->address().toLatin1());
+        plain.open(ask);
+        QTRY_COMPARE(guess.why, u"code"_s);
+        QTRY_COMPARE(again.why, u"unknown"_s);
+        QTRY_COMPARE(empty.why, u"unknown"_s);
+        QTRY_VERIFY(page.closed);
+        QTRY_VERIFY(closed);
+        for (const Old *one : {&guess, &again, &empty, &page})
+            QVERIFY(one->heard.isEmpty());
+        QVERIFY(m_door->guest().isEmpty());
+        QVERIFY(!QDir(m_home->filePath(u"Documents"_s)).exists());
+    }
+    void aCodeThatLeftTheScreenIsWorthNothing()
+    {
+        const QByteArray code = secret();
+        Old early(m_door->address(), {}, code); // Knocks while it is there, and says it only later.
+        QTRY_VERIFY(early.open);
+        QTest::qWait(50); // Until the door has seen it too. If not, this shows less, but nothing wrong.
+        m_door->setShowing(false);
+        QVERIFY(m_door->link().isEmpty());
+        early.hello(u"code"_s);
+        QTRY_COMPARE(early.why, u"code"_s);
+        QVERIFY(!early.isIn());
+        Old old(m_door->address(), u"code"_s, code);
+        QTRY_COMPARE(old.why, u"code"_s);
+        QVERIFY(!old.isIn());
+    }
+    void filesArriveAndGoOnAfterTheNetworkWasGone()
+    {
+        auto old = std::make_unique<Old>(m_door->address(), u"code"_s, secret());
+        QTRY_VERIFY(old->isIn());
+        const QByteArray film = Seal::random(600 * 1000);
+        old->say({{u"t"_s, u"list"_s}, {u"files"_s, QJsonArray{QJsonObject{{u"i"_s, 1}, {u"shelf"_s, u"documents"_s}, {u"path"_s, u"a"_s}, {u"size"_s, 3}, {u"when"_s, 5}}}}});
+        QTRY_COMPARE(old->all(u"want"_s).size(), 1);
+        QCOMPARE(old->all(u"want"_s)[0][u"want"].toArray(), QJsonArray({1}));
+        old->say({{u"t"_s, u"sum"_s}, {u"files"_s, 3}, {u"bytes"_s, 2 * film.size() + 3}});
+        old->file(1, u"a"_s, "abc");
+        old->file(2, u"../out"_s, "abc");
+        old->file(3, u"Films/film.mp4"_s, film, u"videos"_s);
+        QTRY_COMPARE(old->all(u"refused"_s).size(), 1);
+        QCOMPARE(old->all(u"refused"_s)[0][u"i"].toInt(), 2);
+        QTRY_COMPARE(m_door->filesHere(), 2);
+        QCOMPARE(read(u"Videos/Films/film.mp4"_s), film);
+        QCOMPARE(m_door->property("files").toInt(), 3);
+        QVERIFY(m_door->share() > 0.45 && m_door->share() < 0.55);
+        QVERIFY(!m_door->isResting());
+
+        // Half of the next one, then nothing.
+        const QByteArray key = old->key();
+        old->say({{u"t"_s, u"file"_s}, {u"i"_s, 4}, {u"shelf"_s, u"documents"_s}, {u"path"_s, u"half"_s}, {u"size"_s, 6}, {u"when"_s, 0}});
+        old->part("abc");
+        QTRY_COMPARE(old->all(u"got"_s).size(), 6);
+        old->socket.abort();
+        QTRY_VERIFY(!m_door->isHere());
+        QTRY_VERIFY(!QFile::exists(m_home->filePath(u"Documents/.crumpet-movein"_s))); // What was half there is gone.
+        QCOMPARE(m_door->guest(), u"Windows computer"_s);
+        QVERIFY(!m_door->shownCode().isEmpty());
+        Old back(m_door->address(), u"again"_s, key);
+        QTRY_VERIFY(back.isIn());
+        back.file(4, u"half"_s, "abcdef");
+        QTRY_COMPARE(m_door->filesHere(), 3); // and those of before
+        QCOMPARE(read(u"Documents/half"_s), "abcdef");
+        back.say({{u"t"_s, u"left"_s}, {u"count"_s, 7}, {u"first"_s, QJsonArray{QJsonObject{{u"name"_s, u"x"_s}, {u"why"_s, u"unread"_s}}}}});
+        QTRY_COMPARE(m_door->property("leftCount").toInt(), 7);
+        QCOMPARE(m_door->property("left").toList(), QVariantList({QVariantMap{{u"name"_s, u"x"_s}, {u"why"_s, u"unread"_s}}}));
+        back.say({{u"t"_s, u"rest"_s}});
+        QTRY_VERIFY(m_door->isResting());
+        QVERIFY(!QFile::exists(m_home->filePath(u"Documents/.crumpet-movein"_s)));
+    }
+    void whatWasHeardCannotBeSentAgain()
+    {
+        Old old(m_door->address(), u"code"_s, secret());
+        QTRY_VERIFY(old.isIn());
+        const QByteArray once = old.seal(R"({"t":"file","i":1,"shelf":"documents","path":"a","size":0,"when":0})");
+        old.socket.sendBinaryMessage(once);
+        old.socket.sendBinaryMessage(once);
+        QTRY_COMPARE(old.why, u"odd"_s);
+    }
+    void whatADeviceCallsItselfIsNotShown()
+    {
+        Old old(m_door->address(), u"code"_s, secret(), {}, u"<b>Call 555 to unlock</b>"_s);
+        QTRY_VERIFY(old.isIn());
+        QCOMPARE(m_door->guest(), u"Old device"_s);
+    }
+    void nobodyCanFillTheMemory()
+    {
+        Old old(m_door->address(), u"code"_s, secret());
+        QTRY_VERIFY(old.isIn());
+        QJsonArray many;
+        for (int i = 0; i < 501; ++i)
+            many << QJsonObject{{u"i"_s, i}};
+        old.say({{u"t"_s, u"list"_s}, {u"files"_s, many}});
+        QTRY_COMPARE(old.why, u"odd"_s);
+        // Before it came in, a device has only a line to say.
+        QTRY_VERIFY(!m_door->shownCode().isEmpty());
+        QWebSocket stranger;
+        bool closed = false;
+        // It would be right, but for its length.
+        const QString hello = uR"({"who":"code","key":"%1"})"_s.arg(QString::fromLatin1(QByteArray(32, 9).toBase64()));
+        connect(&stranger, &QWebSocket::connected, this, [&] { stranger.sendTextMessage(hello + QString(5000, u' ')); });
+        connect(&stranger, &QWebSocket::disconnected, this, [&] { closed = true; });
+        QNetworkRequest ask(QUrl(u"ws://%1/talk"_s.arg(m_door->address())));
+        ask.setRawHeader("Origin", "http://" + m_door->address().toLatin1());
+        stranger.open(ask);
+        QTRY_VERIFY(closed);
+    }
+    void whatElseABrowserMayAsk()
+    {
+        const QByteArray host = "\r\nHost: " + m_door->address().toLatin1() + "\r\n\r\n";
+        const QByteArray page = ask("GET / HTTP/1.1" + host);
+        QVERIFY(page.startsWith("HTTP/1.1 200 "));
+        QVERIFY(page.contains("default-src 'none'"));
+        // The page itself gives nothing away.
+        QVERIFY(!page.contains(decide::readCode(m_door->shownCode()).toLatin1()));
+        QVERIFY(ask("GET /sort.js HTTP/1.1" + host).contains("holdsPasswords"));
+        QVERIFY(ask("GET /words/de.json HTTP/1.1" + host).contains("Umzug"));
+        for (const QByteArray path : {"/../src/door.cpp", "/words/../../src/door.cpp", "/words/en.json", "/words"})
+            QVERIFY2(ask("GET " + path + " HTTP/1.1" + host).startsWith("HTTP/1.1 404 "), path);
+        QVERIFY(ask("POST / HTTP/1.1" + host).startsWith("HTTP/1.1 405 "));
+        QVERIFY(ask("GET / HTTP/1.1\r\nHost: tv.attacker.example\r\n\r\n").startsWith("HTTP/1.1 403 "));
+        QVERIFY(ask("nonsense\r\n\r\n").startsWith("HTTP/1.1 400 "));
+    }
+};
+QTEST_GUILESS_MAIN(TalkTest)
+#include "talk.moc"

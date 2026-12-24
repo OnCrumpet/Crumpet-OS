@@ -14,6 +14,15 @@ needs on the first day and those two do not do.
 
 What not everyone needs, or what is large, is left to Crumpet Market: office programs, mail, games.
 
+## Every edition
+
+| For | App |
+|---|---|
+| Photos, files and contacts from the computer or phone someone had before | Move in, [written for Crumpet OS](../movein/README.md) |
+
+The programs that do this elsewhere are made for one pair of systems, or need something installed on the
+old device. This one needs only a browser there.
+
 ## Desk
 
 | For | App |

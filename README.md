@@ -19,7 +19,8 @@ goes back to the one before if the new one does not start.
 
 Everything under `mkosi.conf`, `mkosi.extra` and `mkosi.postinst.chroot` is shared. An edition
 is a short list of packages and the session it starts, in `mkosi.profiles`. Which apps come with
-each is in [docs/APPS.md](docs/APPS.md). What only a PC or only an ARM device needs is in
+each is in [docs/APPS.md](docs/APPS.md). [Move in](movein/README.md) brings someone's things from their old
+device to any of them. What only a PC or only an ARM device needs is in
 `mkosi.conf.d`.
 
 ## Building
