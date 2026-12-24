@@ -42,7 +42,11 @@ Faults this project already had, or nearly had. Look at a line only where the ch
     say so?
 11. **Words read by programs:** does anything look for text that changes with the language, or that
     has colour codes in it?
-12. **Tests:** a fixed wait, or a check that passes when the step before it never ran.
+12. **Tests:** a fixed wait, or a check that passes when the step before it never ran or the command
+    it asks could not answer. You are told with which fault each new or changed test was seen to fail:
+    is it the fault the test is there for? "Could not be tried", with a reason, is allowed, and so is
+    "found and passed on" for a hole that `main` or a release really has. No word at all is a minor
+    finding.
 13. **Versions:** are tested ones and people's own compared rightly?
 14. **Every edition**, and devices that were updated from an older version, not only new ones.
 
