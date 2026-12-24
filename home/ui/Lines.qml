@@ -56,6 +56,14 @@ ListView {
         for (let i = currentIndex + by; i >= 0 && i < list.length; i += by)
             if (stops(list[i])) { currentIndex = stay = i; Look.click("move"); return true }
         if (by < 0) positionViewAtBeginning()
+        // What only tells something can come after the last line, and has to be seen too.
+        const end = originY + Math.max(0, contentHeight - height)
+        if (by > 0 && contentY < end - 1) {
+            onward.from = contentY
+            onward.to = Math.min(end, contentY + height * 0.6)
+            onward.restart()
+            return true
+        }
         return false
     }
     // The list is made anew whenever something in it changes. The remote stays on the same line,
@@ -74,6 +82,7 @@ ListView {
             if (currentItem) contentY = Math.max(originY, Math.min(originY + Math.max(0, contentHeight - height), currentItem.y - seat))
         }
     }
+    NumberAnimation { id: onward; target: view; property: "contentY"; duration: Look.smooth; easing.type: Easing.OutCubic }
     Press { id: press }
     Keys.onPressed: event => {
         const line = list[currentIndex]

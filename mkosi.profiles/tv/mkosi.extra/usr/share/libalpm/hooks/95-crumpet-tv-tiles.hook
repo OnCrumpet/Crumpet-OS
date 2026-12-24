@@ -1,0 +1,11 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/share/applications/*.desktop
+Target = usr/share/kglobalaccel/*.desktop
+
+[Action]
+Description = Keeping what is not for a TV out of the way...
+When = PostTransaction
+Exec = /usr/lib/crumpet-os/tv-tiles

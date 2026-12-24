@@ -102,5 +102,9 @@
  "To hear what is on the screen, press Back three times.": "لسماع ما على الشاشة، اضغط زر الرجوع ثلاث مرات.",
  "To hear what is on the screen, press Escape three times.": "لسماع ما على الشاشة، اضغط مفتاح Escape ثلاث مرات.",
  "Up and down move, OK or Enter chooses.": "للتنقل اضغط أعلى أو أسفل، وللاختيار اضغط موافق أو Enter.",
- "Press any button to silence the voice.": "اضغط أي زر لإسكات الصوت."
+ "Press any button to silence the voice.": "اضغط أي زر لإسكات الصوت.",
+ "Other letters": "حروف أخرى",
+ "More": "المزيد",
+ "Hold OK on a letter for others like it.": "اضغط مطولًا على OK فوق حرف لرؤية حروف تشبهه.",
+ "Type a name the way it sounds, then choose its signs in the row at the top.": "اكتب الاسم كما يُنطق، ثم اختر رموزه من الصف العلوي."
 }

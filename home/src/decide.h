@@ -99,4 +99,9 @@ QString withoutYear(QString format);
 /// What the volume becomes, in percent, kept between nothing and all.
 int volumeStep(int percent, int by);
 
+/// What sound comes out of, from the names PipeWire gives the output, its plug and its form:
+/// "tv", "headphones", "digital" or "speakers". Empty for what has a name of its own, such as
+/// headphones over Bluetooth or USB.
+QString soundFrom(const QString &output, const QString &plug, const QString &form);
+
 }

@@ -102,5 +102,9 @@
  "To hear what is on the screen, press Back three times.": "화면의 내용을 들으려면 뒤로 버튼을 세 번 누르세요.",
  "To hear what is on the screen, press Escape three times.": "화면의 내용을 들으려면 Esc 키를 세 번 누르세요.",
  "Up and down move, OK or Enter chooses.": "위아래 버튼으로 이동하고, OK 또는 Enter로 선택합니다.",
- "Press any button to silence the voice.": "아무 버튼이나 누르면 음성이 멈춥니다."
+ "Press any button to silence the voice.": "아무 버튼이나 누르면 음성이 멈춥니다.",
+ "Other letters": "다른 글자",
+ "More": "더 보기",
+ "Hold OK on a letter for others like it.": "글자에서 OK를 길게 누르면 비슷한 글자가 나옵니다.",
+ "Type a name the way it sounds, then choose its signs in the row at the top.": "이름을 소리 나는 대로 입력한 뒤 맨 윗줄에서 한자를 고르세요."
 }

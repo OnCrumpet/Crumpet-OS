@@ -38,8 +38,9 @@ If you forget the PIN, the device has to be erased.
   parental lock in its own settings is on.
 - Apps are signed in to the same accounts for everybody on the device.
 - Whoever can take the disk out, or start another system from USB, gets past it.
-- Going back to an older version of the system, from the menu when it starts, can lead to one that
-  knows nothing of children. That needs a keyboard.
+- Going back to an older version of the system can lead to one that knows nothing of children. In
+  Settings that takes the PIN, and the question says so. The menu when the system starts takes a
+  keyboard.
 - Whoever watches a grown-up enter the PIN with the arrows can read it.
 - A clock that is set wrong moves "not before" and "not after". Setting it back gives no new day.
 - It counts for this device only.

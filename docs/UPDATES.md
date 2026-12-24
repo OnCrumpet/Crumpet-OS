@@ -150,6 +150,7 @@ goes back by itself.
 - **Our own files stay ours.** An update of the systemd package would replace
   `import-pubring.pgp`, and the device would then take updates from others and not from us.
   Files like that are in `NoUpgrade` in `own-version`.
+  What the TV leaves out of Arch's packages, `tv-tiles` takes out again after every change.
 
 ### When the changes do not fit
 

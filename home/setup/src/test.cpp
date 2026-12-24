@@ -87,6 +87,52 @@ private Q_SLOTS:
         QCOMPARE(things::in(one.arg(1) + one.arg(2)).size(), 2);
         QCOMPARE(things::in(one.arg(1) + one.arg(1)).size(), 1);
     }
+    void chineseSignsByTheirSound()
+    {
+        const auto first = choose::signsFor("zhangwei", false);
+        QCOMPARE(first.letters, 5);
+        QVERIFY(first.signs.contains(QStringLiteral("张")) && !first.signs.contains(QStringLiteral("張")));
+        QVERIFY(choose::signsFor("zhang", true).signs.contains(QStringLiteral("張")));
+        QVERIFY(choose::signsFor("lv", false).signs.contains(QStringLiteral("吕")));
+        // Read differently as a family name.
+        QVERIFY(choose::signsFor("zeng", false).signs.contains(QStringLiteral("曾")));
+        QCOMPARE(choose::signsFor("xi'an", false).letters, 3);
+        // What many names have comes first.
+        QCOMPARE(choose::signsFor("li", false).signs.first(), QStringLiteral("李"));
+        QCOMPARE(choose::signsFor("chen", true).signs.first(), QStringLiteral("陳"));
+        // Common ones before rare ones, and something while a sound has only begun.
+        QVERIFY(choose::signsFor("li", false).signs.indexOf(QStringLiteral("李")) < choose::signsFor("li", false).signs.indexOf(QStringLiteral("俪")));
+        QVERIFY(!choose::signsFor("zh", false).signs.isEmpty());
+        QVERIFY(choose::signsFor(QString(), false).signs.isEmpty());
+    }
+    // Device::inWords() knows what the commands say by how it begins.
+    void whatTheCommandsSayIsKnown()
+    {
+        const QDir system(home.filePath("../mkosi.extra/usr"));
+        if (!system.exists())
+            QSKIP("Only the home screen is here, not the system.");
+        QFile device(home.filePath("src/device.cpp"));
+        QVERIFY(device.open(QIODevice::ReadOnly));
+        const QString source = QString::fromUtf8(device.readAll());
+        QMap<QString, QString> says;
+        for (const char *name : {"bin/crumpet-os-update", "bin/crumpet-os-reset", "lib/crumpet-os/updater"}) {
+            QFile file(system.filePath(name));
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            says[name] = QString::fromUtf8(file.readAll());
+        }
+        // Which of them say it. One that is worded anew in one place only would show in English.
+        const QMap<QString, int> places = {{"Nothing was changed: this needs the PIN", 1}, {"Nothing was erased: this needs the PIN", 1},
+            {"The system is already being changed", 2}, {"This can only be done by someone at the device", 2},
+            {"This version was just installed and is still being checked", 2}};
+        static const QRegularExpression known("\\{\"([^\"]+)\"_L1, Device::tr");
+        int count = 0;
+        for (auto found = known.globalMatch(source); found.hasNext(); ++count) {
+            const QString text = found.next().captured(1);
+            const auto in = std::count_if(says.cbegin(), says.cend(), [&](const QString &one) { return one.contains(text); });
+            QVERIFY2(in == places.value(text), qPrintable(QString("%1 commands say: %2").arg(in).arg(text)));
+        }
+        QCOMPARE(count, 5);
+    }
     // A text without a translation shows up in English in the middle of another language.
     void everyLanguageHasEveryText()
     {

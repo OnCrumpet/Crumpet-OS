@@ -237,4 +237,20 @@ int volumeStep(int percent, int by)
     return qBound(0, percent + by, 100);
 }
 
+QString soundFrom(const QString &output, const QString &plug, const QString &form)
+{
+    using namespace Qt::StringLiterals;
+    if (!output.startsWith("alsa_output."_L1) || output.startsWith("alsa_output.usb-"_L1))
+        return {};
+    const QString all = (output + u' ' + plug + u' ' + form).toLower();
+    const auto says = [&](QLatin1StringView word) { return all.contains(word); };
+    if (says("hdmi"_L1) || says("displayport"_L1))
+        return u"tv"_s;
+    if (says("iec958"_L1) || says("spdif"_L1))
+        return u"digital"_s;
+    if (says("headphone"_L1) || says("headset"_L1))
+        return u"headphones"_s;
+    return u"speakers"_s;
+}
+
 }

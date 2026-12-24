@@ -41,7 +41,7 @@ FocusScope {
         trail = []
         left.currentIndex = left.stay = sections.findIndex(s => s.name === section)
         opened()
-        if (name) { right.toFirst(); right.forceActiveFocus() } else left.forceActiveFocus()
+        if (name) { right.toFirst(); right.forceActiveFocus(); right.look() } else left.forceActiveFocus()
     }
     function go(to) {
         trail = [...trail, right.currentIndex]
@@ -143,7 +143,7 @@ FocusScope {
             { kind: "slider", label: qsTr("Volume"), sign: "sound", value: sound.volume, change: by => sound.step(by * 5) },
             { kind: "switch", label: qsTr("Sound off"), sign: "silent", value: sound.muted, run: () => sound.mute() },
             { kind: "head", label: qsTr("Where it plays") }]
-        for (const o of sound.outputs) lines.push({ kind: "choice", label: o.name, value: o.used, run: () => sound.use(o.id) })
+        for (const o of sound.outputs) lines.push({ kind: "choice", label: o.name, about: o.own || "", value: o.used, run: () => sound.use(o.id) })
         return lines
     }
     function pictureLines() {
@@ -224,8 +224,16 @@ FocusScope {
             { kind: "head", label: qsTr("Make it yours") },
             { kind: "says", label: qsTr("Every page is a plain file"), about: qsTr("Copy one from /usr/share/crumpet-home/ui to ~/.local/share/crumpet-home/ui and change it. If it does not work, the original is used.") }]
     }
+    function eraseLine() {
+        return { label: qsTr("Erase this device"), sign: "delete", danger: true, about: qsTr("For a fresh start, or before you give it away."), says: device.erasing ? qsTr("One moment") : "",
+        run: () => device.erasing || ask({ title: qsTr("Erase this device?"),
+            text: qsTr("All files, apps, accounts and settings on this device are erased. This cannot be undone.") + (device.leavesTraces ? " " + qsTr("This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files.") : ""),
+            choices: [{ label: qsTr("Leave it as it is") }, { label: qsTr("Erase everything"), sign: "delete", danger: true, about: qsTr("The device restarts at once."), run: () => device.eraseEverything() }] }) }
+    }
     function systemLines() {
         const lines = [{ kind: "says", label: device.version, sign: "info" }]
+        // An update that begins now would stop it.
+        if (device.erasing) return [...lines, eraseLine()]
         const states = {
             idle: { label: qsTr("Look for an update"), about: device.updateSays || device.looked, run: () => device.checkForUpdate() },
             busy: { kind: "says", label: qsTr("The system is being changed"), about: qsTr("This can be an update that comes by itself. Nothing restarts without you.") },
@@ -249,9 +257,25 @@ FocusScope {
             { label: qsTr("Install them"), kind: "choice", value: device.automatic === "install", about: qsTr("They start with the next restart. Not on a metered network, on a battery, or while something plays."), run: () => device.automatic = "install" },
             { label: qsTr("Only look for them"), kind: "choice", value: device.automatic === "look", about: qsTr("You decide here when to install one."), run: () => device.automatic = "look" },
             { label: qsTr("Neither"), kind: "choice", value: device.automatic === "off", about: qsTr("This device then gets no fixes unless you look for them."), run: () => device.automatic = "off" }] }) })
+        const still = device.update === "busy" || device.update === "installing"
+        const older = family.children.length ? " " + qsTr("An older version may not know children's profiles. Nothing would then hold the children back.") : ""
+        if (device.previous && !still)
+            lines.push({ label: qsTr("Go back to the version before"), sign: "restart", about: qsTr("Version %1. Your files stay").arg(device.previous),
+                run: () => ask(device.trial ? { title: qsTr("Go back to the version before?"), text: qsTr("This version is new here and still being checked. Try again in a few minutes."), choices: [{ label: qsTr("All right") }] }
+                    : { title: qsTr("Go back to the version before?"), text: qsTr("Version %1 starts with the next restart. Your files stay.").arg(device.previous) + older,
+                        choices: [{ label: qsTr("Leave it as it is") }, { label: qsTr("Go back"), sign: "restart", run: () => device.goBackAVersion() }] }) })
+        if (!still) lines.push(eraseLine())
         return lines
     }
 
+    Connections {
+        target: device
+        function onWentBack() {
+            // Its line is gone, and the remote would be on the one that erases.
+            if (page.section === "system") right.toFirst()
+            if (page.visible && !page.typing && windows.atHome) page.ask({ title: qsTr("Restart now?"), text: qsTr("The version before starts then."), choices: [{ label: qsTr("Restart"), sign: "restart", run: () => device.restart() }, { label: qsTr("Later") }] })
+        }
+    }
     Connections {
         target: network
         function onCouldNotJoin(name, why, wrongPassword) {
@@ -282,6 +306,8 @@ FocusScope {
     readonly property bool searching: visible && section === "bluetooth" && windows.atHome
     onSearchingChanged: bluetooth.look(searching)
     onVisibleChanged: if (!visible) { bluetooth.answer(""); childrenPages.reset() }   // The question went with the page.
+    // Nothing says when a new version has been checked.
+    Timer { interval: 20000; repeat: true; running: page.visible && page.section === "system" && device.trial; onTriggered: device.readSystem() }
     // Networks come and go. While they are on the screen, look again now and then.
     Timer { interval: 15000; repeat: true; running: page.visible && page.section === "network"; onTriggered: network.look() }
 
@@ -319,6 +345,9 @@ FocusScope {
         anchors { left: left.right; leftMargin: 56 * Look.u; right: parent.right; rightMargin: Look.side; top: left.top; bottom: left.bottom }
         list: page.lines
         function enter() { if (list.some(stops)) { toFirst(); forceActiveFocus() } }
+        /// Without anything to choose, nothing would show where the remote is.
+        function look() { if (activeFocus && !list.some(stops)) left.forceActiveFocus() }
+        onListChanged: Qt.callLater(look)
         onBack: {
             if (page.inside) page.up(false)
             else if (page.section === "children" && childrenPages.back()) return
