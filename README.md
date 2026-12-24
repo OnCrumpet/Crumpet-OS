@@ -18,7 +18,8 @@ goes back to the one before if the new one does not start.
 | `desk` | Plasma Desktop |
 
 Everything under `mkosi.conf`, `mkosi.extra` and `mkosi.postinst.chroot` is shared. An edition
-is a short list of packages and the session it starts, in `mkosi.profiles`.
+is a short list of packages and the session it starts, in `mkosi.profiles`. Which apps come with
+each is in [docs/APPS.md](docs/APPS.md).
 
 ## Building
 
