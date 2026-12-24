@@ -19,7 +19,8 @@ or a security chip could take that word's place later, without encrypting anythi
 
 - LUKS2, with a random key. AES-XTS with 512 bits, or Adiantum on processors that cannot do AES by
   themselves, such as the one of a Raspberry Pi 4. It is chosen when the partition is made.
-- The key is there twice, in two places, so that one bad spot on the disk does not cost everything.
+- The key is there twice, in two places, and so is what describes it. `data` goes through all of them, as
+  `cryptsetup` gives up at a spot that the disk cannot read. So one bad spot does not cost everything.
 - The disk is told which parts are empty (`allow-discards`), which SSDs need to stay fast. Someone with
   the disk can see how full it is.
 - An SSD or a memory card may keep an old copy of a spot that was written over, where only taking its

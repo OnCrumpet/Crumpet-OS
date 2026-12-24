@@ -41,6 +41,32 @@ make() { # PARTITION
   sfdisk --no-reread --no-tell-kernel --quiet --part-label "$disk" "$(cat "/sys/class/block/${1##*/}/partition")" $name && sync
 }
 
+open_with() { printf %s $lock | cryptsetup open --key-file - "$@" $name; }
+unlock() { # PARTITION
+  local slot header=/run/crumpet-os/header
+  open_with "$1" && return
+  # At a spot that the disk cannot read, cryptsetup gives up instead of trying the other copy.
+  log "Trying each copy of the key."
+  for slot in 0 1; do open_with --key-slot $slot "$1" && return; done
+  # What describes the keys is there twice as well, 16 KB apart. It only uses the second one when it can
+  # at least read the first, so it gets a file without that.
+  log "Trying the second copy of what comes before the keys."
+  mkdir -p "${header%/*}"
+  { head -c 16K /dev/zero; dd if="$1" bs=4K skip=4 count=4092 iflag=direct conv=noerror,sync status=none; } > $header
+  for slot in 0 1; do open_with --key-slot $slot --header $header "$1" && break; done
+  local ok=$?; rm $header; return $ok
+}
+
+wipe() { dd if=/dev/zero of="$1" iflag=fullblock oflag=direct conv=fsync,notrunc status=none "${@:2}"; }
+# All that LUKS keeps before the files themselves. Nobody can read those without it.
+destroy() { # PARTITION
+  wipe "$1" bs=1M count=16 && return
+  # It stops at a bad spot, so everything around that goes piece by piece.
+  local piece ok=0
+  for piece in {0..4095}; do wipe "$1" bs=4K seek=$piece count=1 2>/dev/null || ok=1; done
+  [ $ok = 0 ] || log "A part of the key could not be destroyed. The disk is broken there."
+}
+
 case ${1:-} in
   open)
     [ ! -e /dev/mapper/$name ] || exit 0
@@ -53,12 +79,10 @@ case ${1:-} in
     fi
     old=$(find_it $name)
     [ -b "$old" ] || { log "There is no partition for files."; exit 1; }
-    printf %s $lock | cryptsetup open --key-file - "$old" $name ;;
+    unlock "$old" ;;
   forget)
     for part in "$(find_it $name)" "$(find_it crumpet-new)"; do
-      # All that LUKS keeps before the files themselves. Nobody can read those without it.
-      [ ! -b "$part" ] || dd if=/dev/zero of="$part" bs=1M count=16 oflag=direct conv=fsync status=none ||
-        log "The key could not be destroyed. The disk may be broken."
+      [ ! -b "$part" ] || destroy "$part"
     done ;;
   *) sed -n '2,6s/^# //p' "$0" >&2; exit 2 ;;
 esac

@@ -368,6 +368,7 @@ erase() { # It takes longer than sh() waits.
   [ "$(sh "test -e /home/crumpet/file || echo gone")" = gone ] && ok "files erased" || bad "files still there"
   sh "touch /home/crumpet/new && ls /home/crumpet/new" | grep -q new && ok "a new home folder" || bad "no home folder"
   # The machine's disk keeps what it is told to forget, like a hard disk. Beside the key is this number.
+  # That "forget" does it, and not only the new key in the same place, is for tools/test-data.sh.
   [[ $key =~ ^[0-9a-f-]{36}$ ]] && ! LC_ALL=C grep -aqF "$key" "$work/vm/disk.raw" && ok "the key is gone from the disk" || bad "the key is still on the disk: $key"
   # The top of a subvolume always has this number.
   [ "$(sh "stat -c '%i %U' /var/home /var/home/crumpet | xargs")" = "256 root 256 crumpet" ] && ok "home is a subvolume" || bad "home is an ordinary folder"
@@ -543,6 +544,8 @@ t_repair() { # What someone sees who has no second computer, and that a few keys
   # The first copy of what locks it (cryptsetup luksDump).
   before=$(boot); unplug "sync; dd if=/dev/zero of=/dev/disk/by-partlabel/crumpet-data bs=4K seek=8 count=60 oflag=direct"
   restarted "$before" 60; start; [ "$(sh "cat /home/crumpet/file")" = kept ] && ok "files kept" || bad "files lost"
+  copy() { sh "printf crumpet | cryptsetup open --test-passphrase --key-slot $1 --key-file - /dev/disk/by-partlabel/crumpet-data; echo \$?"; }
+  [ "$(copy 0) $(copy 1)" = "2 0" ] && ok "with the second copy of the key" || bad "the first copy was not damaged, or the second is gone"
 
   say "  the system partition cannot be opened"
   publish "$v2"; installed "$v2"; restart; settled "$v2"

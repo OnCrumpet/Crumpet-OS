@@ -3,3 +3,4 @@ check "files, apps and settings are encrypted" is "$(findmnt -no SOURCE /var) $(
 check "the disk hears which parts are empty" grep -q allow-discards <(cryptsetup luksDump /dev/disk/by-partlabel/crumpet-data)
 keys() { [ "$(cryptsetup luksDump --dump-json-metadata /dev/disk/by-partlabel/crumpet-data | jq '.keyslots | length')" = 2 ]; }
 check "there are two copies of the key" keys
+check "processors without AES can encrypt too" modprobe -a adiantum

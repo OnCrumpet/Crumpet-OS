@@ -66,6 +66,7 @@ jobs:
       - run: sudo tools/test-quiet.sh
       - run: tools/test-protect.py
       - run: sudo tools/test-repair.sh
+      - run: tools/test-data.sh
 
   image:
     needs: editions
