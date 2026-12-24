@@ -1,0 +1,20 @@
+[Windows]
+# Each app fills the screen, without a title.
+BorderlessMaximizedWindows=true
+Placement=Maximizing
+ElectricBorders=0
+
+[ModifierOnlyShortcuts]
+Meta=
+
+[Effect-overview]
+BorderActivate=9
+
+[Plugins]
+hidecursorEnabled=true
+
+[Effect-hidecursor]
+InactivityDuration=2
+
+[Wayland]
+InputMethod=/usr/share/applications/io.github.oncrumpet.keyboard.desktop
