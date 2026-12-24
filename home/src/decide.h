@@ -60,6 +60,14 @@ struct Wifi {
 /// protects nothing.
 Join joinBy(const Wifi &wifi);
 
+/// What a Bluetooth device is, as far as a TV cares.
+enum class Kind { Remote, Controller, Keyboard, Mouse, Sound, Other };
+/// From BlueZ's name for a picture of it, the number for its looks that newer devices send, and
+/// what it says it can do.
+Kind bluetoothKind(const QString &icon, quint16 appearance, const QStringList &services);
+/// The drawing in ui/signs for it.
+QString signOf(Kind kind);
+
 /// What the volume becomes, in percent, kept between nothing and all.
 int volumeStep(int percent, int by);
 

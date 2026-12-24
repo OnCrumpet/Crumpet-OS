@@ -54,6 +54,16 @@ if [ "$edition" = tv ]; then
   sleep 12
   echo "CHECK shot own-market"; sleep 8
   check "Crumpet's own home screen is still running" own_home
+  # There is no TV or Bluetooth here, so only that what they need is there and allowed.
+  remote_keys() { systemd-hwdb query evdev:input:b001Ev0000p0000e0000 | tee /dev/stderr | grep -q "KEYBOARD_KEY_0d=esc"; }
+  check "the keys of a TV's own remote are known" remote_keys
+  check "Bluetooth starts with the TV" systemctl is-enabled bluetooth.service
+  check "the program for USB adapters is there" test -x /usr/bin/inputattach
+  adapter() { as_user --pipe --wait systemctl --system --no-ask-password "$@"; }
+  check "the home screen may start one" adapter start --no-block crumpet-cec-adapter@ttyACM9.service
+  check "and stop it" adapter stop crumpet-cec-adapter@ttyACM9.service
+  not_others() { ! adapter stop NetworkManager.service; }
+  check "but not stop anything else" not_others
   as_user --wait crumpet-home-switch bigscreen
   check "Plasma Bigscreen comes back" wait_for 90 shell_up
   sleep 20
