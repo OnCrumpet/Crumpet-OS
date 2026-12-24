@@ -110,10 +110,11 @@ t_menu() { # Nobody can change how the system starts from the start menu, and so
   fresh; sh "bootctl set-timeout-oneshot menu-force && systemctl reboot"
   for _ in $(seq 60); do menu && break; sleep 1; done
   menu && ok "the start menu is there" || bad "no start menu"
-  # In the editor this goes in front of the kernel's command line.
-  vm key e 7 7 7 spc; sleep 2; vm key ret; sleep 5; start
+  # In the editor this goes in front of the kernel's command line. The menu itself does
+  # nothing with a z, unlike with a number.
+  vm key e z z z spc; sleep 2; vm key ret; sleep 5; start
   sh "cat /proc/cmdline" | grep -q root= && ok "it started" || bad "it did not start"
-  sh "cat /proc/cmdline" | grep -q 777 && bad "the start menu can be edited" || ok "the start menu cannot be edited"
+  sh "cat /proc/cmdline" | grep -q zzz && bad "the start menu can be edited" || ok "the start menu cannot be edited"
 }
 t_key() {
   # The key that signs is replaced, and the device has never heard of the new one.
