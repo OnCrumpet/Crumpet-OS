@@ -10,7 +10,7 @@ include(GNUInstallDirs)
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Quick WaylandClient Test)
 find_package(PkgConfig REQUIRED)
-pkg_check_modules(WAYLAND_CLIENT REQUIRED IMPORTED_TARGET wayland-client)
+pkg_check_modules(WAYLAND_CLIENT REQUIRED IMPORTED_TARGET wayland-client xkbcommon)
 pkg_get_variable(PROTOCOLS wayland-protocols pkgdatadir)
 
 # What decides, without a screen: the tests use it alone.

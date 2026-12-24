@@ -6,7 +6,7 @@
 
 /// One thing for the application to be told.
 struct Act {
-    enum What { Type, Delete, Enter, Left, Right, Hide };
+    enum What { Type, Swap /* for the last character */, Delete, Enter, Left, Right, Hide };
     What what;
     QString text = {};
     bool operator==(const Act &) const = default;
@@ -92,8 +92,8 @@ private:
     Shift m_shift = Off;
     qint64 m_shiftTapped = -10000, m_spaced = -10000, m_typed = -10000;
     Before m_before;
-    struct Around { Before before; bool empty; int left, right; };
+    struct Around { Before before; int left, right; };
     std::optional<Around> m_around;  // told while typing was going on
     int m_left = -1, m_right = -1;   // characters on both sides of the cursor, -1 if nobody said
-    bool m_told = false;
+    bool m_told = false;               // the application does say what is there
 };

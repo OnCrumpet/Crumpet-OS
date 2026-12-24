@@ -23,7 +23,7 @@ class Keyboard : public QObject
     Q_PROPERTY(bool locked READ locked NOTIFY changed)
     Q_PROPERTY(bool sliding READ sliding NOTIFY changed)
     /// What Enter does here: "enter" for a new line, "go", or "done".
-    Q_PROPERTY(QString enter READ enter NOTIFY keysChanged)
+    Q_PROPERTY(QString enter READ enter NOTIFY changed)
     Q_PROPERTY(double head READ head CONSTANT)
 public:
     Keyboard(const QString &ours, InputMethod *method);

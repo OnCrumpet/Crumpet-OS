@@ -4,6 +4,14 @@
 #include <QScreen>
 #include <QWindow>
 
+void TextField::swap(const QString &text)
+{
+    // Not with the delete key: keys and text go different ways through an app, and in Qt the text
+    // overtakes the key.
+    delete_surrounding_text(-1, 1);
+    type(text);
+}
+
 void TextField::press(uint key)
 {
     keysym(m_serial, 0, key, WL_KEYBOARD_KEY_STATE_PRESSED, 0);

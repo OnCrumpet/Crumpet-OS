@@ -121,6 +121,7 @@ void Keyboard::after()
             continue;
         switch (act.what) {
         case Act::Type: field->type(act.text); break;
+        case Act::Swap: field->swap(act.text); break;
         case Act::Delete: field->press(XKB_KEY_BackSpace); break;
         case Act::Enter: field->press(XKB_KEY_Return); break;
         case Act::Left: field->press(XKB_KEY_Left); break;

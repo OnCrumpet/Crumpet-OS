@@ -70,7 +70,8 @@ void Board::setWants(const Wants &wants)
 
 void Board::setAround(const QString &before, const QString &after, qint64 now)
 {
-    m_around = {Before::of(before), before.isEmpty() && after.isEmpty(), length(before), length(after)};
+    m_around = {Before::of(before), length(before), length(after)};
+    m_told |= !before.isEmpty() || !after.isEmpty();
     if (now - m_typed > settles)
         tick(now);
 }
@@ -97,8 +98,8 @@ void Board::recase()
 
 void Board::type(const QString &text, qint64 now)
 {
-    if (text == " "_L1 && m_before.is() == Before::Gap && now - m_spaced < doubleSpace && m_wants.field == Field::Text && !m_wants.secret) {
-        m_acts << Act{Act::Delete} << Act{Act::Type, u". "_s};
+    if (text == " "_L1 && m_told && m_before.is() == Before::Gap && now - m_spaced < doubleSpace && m_wants.field == Field::Text && !m_wants.secret) {
+        m_acts << Act{Act::Swap, u". "_s};
         m_before = Before(Before::Between);
     } else {
         m_acts << Act{Act::Type, text};
@@ -304,10 +305,9 @@ void Board::tick(qint64 now)
     }
     if (m_around && now - m_typed > settles) {
         const Around around = *std::exchange(m_around, std::nullopt);
-        m_told |= !around.empty;
         // Nothing around the cursor is what an application says that never says anything. It is
         // believed before anything was typed, and from one that has said something.
-        if (around.empty && !m_told && m_typed >= 0)
+        if (!m_told && m_typed >= 0)
             return;
         m_left = m_told ? around.left : -1;
         m_right = m_told ? around.right : -1;

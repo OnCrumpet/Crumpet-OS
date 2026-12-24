@@ -13,31 +13,30 @@ page:letters:abc*1.5 hide , globe space*3 . enter*1.5
 page:signs:?123*1.5 \ © ® ™ < > ; delete*1.5
 page:letters:abc*1.5 hide , globe space*3 . enter*1.5
 
-// Only numbers. "gap" is an empty place.
+// For fields that only take numbers. "gap" is an empty place.
 [digits]
-1 2 3
-4 5 6
-7 8 9
-hide 0 delete
-gap*2 enter
+1 2 3 delete
+4 5 6 gap
+7 8 9 hide
+gap 0 gap enter
 
 [number]
 1 2 3 delete
 4 5 6 -
-7 8 9 +
-hide 0 . enter
+7 8 9 hide
+. 0 , enter
 
 [phone]
 1 2 3 delete
 4 5 6 +
-7 8 9 space
-hide * 0 # enter
+7 8 9 hide
+* 0 # enter
 
 [date]
-1 2 3 delete
-4 5 6 - /
-7 8 9 : .
-hide 0 space enter
+1 2 3 / delete
+4 5 6 - space
+7 8 9 : hide
+gap 0 gap . enter
 
 [more]
 1 ¹ ½ ¼ ⅓
@@ -45,7 +44,7 @@ hide 0 space enter
 3 ³ ¾
 0 ° ø
 $ € £ ¥ ¢
-- – — •
+- – — • +
 ( [ { <
 ) ] } >
 ' ‘ ’ ‚

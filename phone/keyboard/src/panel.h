@@ -16,6 +16,9 @@ public:
     explicit TextField(struct ::zwp_input_method_context_v1 *context) : zwp_input_method_context_v1(context) {}
     ~TextField() override { destroy(); }
     void type(const QString &text) { commit_string(m_serial, text); }
+    /// Puts this in the place of the last character. Only for an app that says what is
+    /// around its cursor.
+    void swap(const QString &text);
     /// A key by its X11 name, for what is not text.
     void press(uint key);
 Q_SIGNALS:
