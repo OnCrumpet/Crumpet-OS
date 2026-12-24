@@ -253,7 +253,7 @@ t_own() { # Packages that the person adds. They come from Arch's archive.
   installed "$v2.6"; restart; settled "$v2.6"; has htop; is tested "$v2"
   [ "$(sh "sha256sum < /usr/lib/systemd/import-pubring.pgp")" = "$key" ] && ok "takes updates from the same key" || bad "the key changed"
   person crumpet-os-update rollback; restart; settled "$v1.4"; has htop; is tested "$v1"
-  is left_changed true; sh "systemctl start crumpet-os-again || echo no" | grep -q no && ok "no changes come back unasked" || bad "changes come back unasked"
+  is left_changed true; sh "systemctl start crumpet-os-again || echo no" | grep -q no && ok "changes wait for whoever left them" || bad "changes came back"
   is waiting null
   changed "$v1.7" tested; restart; settled "$v1.7"; has_not htop
   publish 3; installed 3; restart; settled 3
@@ -405,7 +405,7 @@ t_pin() { # What asks for a PIN when the person chose that, and what never does.
   for _ in $(seq 6); do protect 0000 lock-screen check; done | grep -q "Try again in" && ok "guessing takes ever longer" || bad "guessing is free"
   local now; now=$(sh "date '+%F %T'")
   person timedatectl set-ntp false; person timedatectl set-time 2031-01-01
-  protect 0000 lock-screen check | grep -q "Try again in" && ok "another time of day does not change that" || bad "another time of day ends the wait"
+  protect 0000 lock-screen check | grep -q "Try again in" && ok "the wait stays as it is" || bad "the wait changed"
   person "timedatectl set-time '$now'"; sleep 31
   protect 1379 lock-screen check | grep -q . && bad "the right PIN does not work after the wait" || ok "after the wait the right one works"
   person crumpet-os-reset --erase-everything; sleep 20
