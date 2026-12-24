@@ -133,6 +133,10 @@ if [ "$edition" = tv ]; then
   own_home() { pgrep -u crumpet -x crumpet-home && ! pgrep -u crumpet -x plasmashell; }
   as_user --wait crumpet-home-switch crumpet
   check "Crumpet's own home screen starts" wait_for 90 own_home
+  # polkit is asked for something that needs a password. Nobody has one, so our program says no at
+  # once. Without a program to ask, polkit answers something else, and Plasma's would wait.
+  asks() { LC_ALL=C timeout $((20 * slower)) pkcheck -u --action-id org.freedesktop.policykit.exec --process "$(pgrep -u crumpet -x crumpet-home)" 2>&1 | tee /dev/stderr | grep -q "^Not authorized"; }
+  check "it is what asks for a PIN" wait_for 30 asks
   sleep 15
   echo "CHECK shot own-home"; sleep 8
   as_user --unit=try-own crumpet-market
