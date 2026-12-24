@@ -42,6 +42,23 @@ for app in $(shell_up > /dev/null && echo market browser); do
   systemctl --machine=crumpet@.host --user stop try-$app
 done
 check "the shell is still running" shell_up
+if [ "$edition" = tv ]; then
+  # Our own home screen, which a person can choose, and the way back.
+  own_home() { pgrep -u crumpet -x crumpet-home && ! pgrep -u crumpet -x plasmashell; }
+  as_user --wait crumpet-home-switch crumpet
+  check "Crumpet's own home screen starts" wait_for 90 own_home
+  sleep 15
+  echo "CHECK shot own-home"; sleep 8
+  as_user --unit=try-own crumpet-market
+  check "Crumpet Market opens a window from it" wait_for 90 has_window market
+  sleep 12
+  echo "CHECK shot own-market"; sleep 8
+  check "Crumpet's own home screen is still running" own_home
+  as_user --wait crumpet-home-switch bigscreen
+  check "Plasma Bigscreen comes back" wait_for 90 shell_up
+  sleep 20
+  echo "CHECK shot home-again"; sleep 8
+fi
 check "nothing failed to start" no_failures
 check "X11 was not started" no_x11
 check "the early start leaves the network alone" no_network_early

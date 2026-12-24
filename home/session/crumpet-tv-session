@@ -1,9 +1,15 @@
 #!/bin/bash
 # What a TV signs in to. It starts the home screen that was chosen with crumpet-home-switch:
 # Plasma Bigscreen, unless Crumpet's own was asked for.
+
+# SDDM signs in again only after a session that ended well, and leaves a black TV after any
+# other. So however a home screen ends, this ends well. Apps would outlive it, and so would
+# Bigscreen's own program for controllers. The pause is for a home screen that ends at once.
+trap 'systemctl --user stop "app-*.service"; sleep 1; exit 0' EXIT
 choice=$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/crumpet-home/chosen" 2>/dev/null)
 if [ "$choice" != crumpet ]; then
-  exec /usr/lib/plasma-dbus-run-session-if-needed /usr/bin/plasma-bigscreen-wayland
+  /usr/lib/plasma-dbus-run-session-if-needed /usr/bin/plasma-bigscreen-wayland
+  exit
 fi
 
 # KWin draws and arranges the windows. Of Plasma nothing else runs but what apps ask for.
@@ -15,4 +21,4 @@ export XDG_CONFIG_DIRS=/usr/share/crumpet-home/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}
 zone=$(sed -n 's/^zone=//p' "${XDG_CONFIG_HOME:-$HOME/.config}/crumpet-home/settings.conf" 2>/dev/null)
 [ -z "$zone" ] || export TZ=$zone
 systemctl --user reset-failed
-exec kwin_wayland --xwayland --no-lockscreen --exit-with-session=/usr/lib/crumpet-home/start
+kwin_wayland --xwayland --no-lockscreen --exit-with-session=/usr/lib/crumpet-home/start

@@ -3,7 +3,7 @@
 # person could not get past without a keyboard: no picture, no network, nowhere to keep
 # files, no way to get the next update. Other failed services are left alone, as a missing
 # Bluetooth chip is no reason to go back.
-shell() { pgrep -u crumpet -x plasmashell; }
+shell() { pgrep -u crumpet -x "plasmashell|crumpet-home"; }
 
 [ "$(findmnt -no FSTYPE /var)" = btrfs ] || { echo "The data partition is not there"; exit 1; }
 touch /var/lib/crumpet-os/.write && rm /var/lib/crumpet-os/.write || echo "The data partition cannot be written to, or is full"
