@@ -27,11 +27,11 @@ from() {
 # Prints the paths that differ between two commits. A renamed file counts at both places.
 changed() { git -c core.quotePath=false diff --name-only --no-renames "$1" "$2"; }
 
-# Whether all images were already built from exactly these files and passed. Besides this commit,
-# that can be the pull request it merges, when that held all of main and all ahead of it.
+# Whether all images were already built from exactly these files and passed, documents aside. Besides
+# this commit, that can be the pull request it merges, when that held all of main and all ahead of it.
 passed() {
   local commit commits=(HEAD) names='["tv","phone","desk","phone (ARM)","ready to merge"]'
-  if [ "$(git rev-parse -q --verify 'HEAD^2^{tree}')" = "$(git rev-parse 'HEAD^{tree}')" ]; then commits+=('HEAD^2'); fi
+  if git rev-parse -q --verify 'HEAD^2' > /dev/null && [ "$(changed 'HEAD^2' HEAD | from)" = '[]' ]; then commits+=('HEAD^2'); fi
   for commit in "${commits[@]}"; do
     gh api "repos/$GITHUB_REPOSITORY/commits/$(git rev-parse "$commit")/check-runs?filter=latest&per_page=100" |
       jq -e --argjson names "$names" '$names - [.check_runs[] |
