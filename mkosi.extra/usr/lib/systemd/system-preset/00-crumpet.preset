@@ -4,6 +4,7 @@ enable crumpet-os-healthy.service
 enable crumpet-os-deadline.timer
 enable crumpet-os-softdog.service
 enable crumpet-os-settings.service
+enable crumpet-setup.service
 enable crumpet-os-room.service
 enable crumpet-os-room.timer
 # It counts any failed service, however small. crumpet-os-healthy.service decides instead.
