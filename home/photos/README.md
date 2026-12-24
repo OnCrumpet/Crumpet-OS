@@ -52,6 +52,8 @@ There are two for two reasons:
 
 Pictures of videos in the grid are made by the `ffmpeg` command, for the same reasons.
 
+`words/` has the texts in the eleven languages besides English that the home screen speaks. A test fails when one is missing.
+
 `src/read.cpp` has what can be told without a screen or a stick, and `tests/` tests it. What is on
 the screen is in `ui/`, and uses the colours, letters and lists of the home screen in `../ui`.
 
@@ -64,4 +66,4 @@ the screen is in `ui/`, and uses the colours, letters and lists of the home scre
 - Encrypted sticks are not opened.
 - Moving pictures (GIF, WebP) stand still. HDR photos are shown as ordinary ones.
 - A slideshow has no music.
-- Only in English, while the home screen speaks twelve languages.
+- The translations were written by Claude, and nobody who speaks these languages has read them yet.

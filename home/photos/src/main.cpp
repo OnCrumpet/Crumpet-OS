@@ -6,6 +6,7 @@
 #include "looks.h"
 #include "pictures.h"
 #include "single.h"
+#include "words.h"
 #include <QCommandLineParser>
 #include <QDir>
 #include <QGuiApplication>
@@ -47,6 +48,7 @@ int main(int argc, char **argv)
     if (single.handOver(asked))
         return 0;
 
+    const Words words(line.value(from) + u"/photos/words"_s);
     Looks looks;
     Pads pads(false);
     Library library;

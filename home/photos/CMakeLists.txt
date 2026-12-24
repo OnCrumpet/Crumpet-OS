@@ -18,11 +18,13 @@ target_compile_definitions(crumpet-photos-open PRIVATE SHARE_DIR="${share}")
 target_link_libraries(crumpet-photos-open PRIVATE Qt6::Quick Qt6::DBus Qt6::Svg)
 
 add_executable(read-test tests/read.cpp)
+target_compile_definitions(read-test PRIVATE PHOTOS_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(read-test PRIVATE read Qt6::Test)
 add_test(NAME read COMMAND read-test)
 
 install(TARGETS crumpet-photos RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(TARGETS crumpet-photos-open RUNTIME DESTINATION lib/crumpet-home)
 install(DIRECTORY ui/ DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/photos)
+install(DIRECTORY words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/photos)
 install(FILES session/io.github.oncrumpet.photos.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES session/photos.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps RENAME io.github.oncrumpet.photos.svg)

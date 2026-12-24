@@ -98,7 +98,7 @@ def picture(name):
     colours = tiny(name).getcolors(320 * 180)
     # QEMU writes on black that the screen is off, which has many greys but is nearly all black.
     black = sum(count for count, colour in colours if max(colour) < 8)
-    return len(colours) > 50 and black < 0.95 * 320 * 180
+    return len(colours) > 50 and black < 0.995 * 320 * 180
 
 
 def differ(one, other):

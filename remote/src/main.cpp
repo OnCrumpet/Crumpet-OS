@@ -9,12 +9,14 @@
 #include "picture.h"
 #include "seal.h"
 #include "server.h"
+#include "words.h"
 #include <QCommandLineParser>
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
 #include <QDir>
 #include <QFileInfo>
+#include <QFontDatabase>
 #include <QGuiApplication>
 #include <QProcess>
 #include <QQmlApplicationEngine>
@@ -33,14 +35,15 @@ class Again : public QObject
     Q_CLASSINFO("D-Bus Interface", "io.github.oncrumpet.remote")
 public Q_SLOTS:
     /// `token` is what KWin gave the program that a person started: it may come to the front.
-    Q_SCRIPTABLE void Show(const QString &token)
+    /// `lang` is the language it was started in, which may have changed since this one was.
+    Q_SCRIPTABLE void Show(const QString &token, const QString &lang)
     {
         if (!token.isEmpty())
             qputenv("XDG_ACTIVATION_TOKEN", token.toUtf8());
-        Q_EMIT show();
+        Q_EMIT show(lang);
     }
 Q_SIGNALS:
-    void show();
+    void show(const QString &lang);
 };
 
 static void tell(const QString &title, const QString &text)
@@ -66,16 +69,22 @@ int main(int argc, char **argv)
     line.addHelpOption();
     line.process(app);
 
+    const QString lang = QLocale().name();
     QDBusConnection bus = QDBusConnection::sessionBus();
     Again again;
     bus.registerObject(u"/"_s, &again, QDBusConnection::ExportScriptableSlots);
     if (!bus.registerService(ownName)) {
         if (!line.isSet(quiet))
-            bus.call(QDBusMessage::createMethodCall(ownName, u"/"_s, ownName, u"Show"_s) << token);
+            bus.call(QDBusMessage::createMethodCall(ownName, u"/"_s, ownName, u"Show"_s) << token << lang);
         return 0;
     }
     if (!Seal::begin())
         qFatal("There is nothing here to make keys with");
+
+    // Or Arabic words among others are drawn in a hand that is made for Urdu.
+    QFontDatabase::addApplicationFallbackFontFamily(QChar::Script_Arabic, u"Noto Sans Arabic"_s);
+    Words words(line.value(from) + u"/words"_s);
+    words.speak(lang);
 
     Phones phones(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/crumpet-remote/phones.json"_s);
     if (line.isSet(quiet) && phones.isEmpty())
@@ -84,7 +93,7 @@ int main(int argc, char **argv)
     Hands hands;
     if (!hands.able())
         qWarning("KWin does not let this program press keys");
-    Server server(line.value(from) + u"/page"_s, &phones, &hands);
+    Server server(line.value(from) + u"/page"_s, line.value(from) + u"/words"_s, &phones, &hands);
     if (line.isSet(only))
         server.useOnly(QHostAddress(line.value(only)));
 
@@ -119,7 +128,11 @@ int main(int argc, char **argv)
         window->raise();
         window->requestActivate();
     };
-    QObject::connect(&again, &Again::show, &app, show);
+    QObject::connect(&again, &Again::show, &app, [&](const QString &lang) {
+        words.speak(lang);
+        engine.retranslate();
+        show();
+    });
     QObject::connect(&phones, &Phones::changed, &app, [&] {
         if (phones.isEmpty() && !(window && window->isVisible()))
             app.quit();
