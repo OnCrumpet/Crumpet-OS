@@ -169,6 +169,7 @@ void Windows::removed(const QString &id)
         if (next != m_all.end()) {
             if (next->from.isEmpty())
                 next->from = from;
+            m_next = next->id;
             next->window->requestActivate();
         } else if (const Open *before = find(from); before && before->window && !before->window->isMinimized() && !before->window->skipTaskbar() && (!m_held || may(*before)))
             before->window->requestActivate();
@@ -199,9 +200,9 @@ void Windows::activated()
             return;
         }
         if (wasLeft(*open)) {
-            if (front == m_going) {
-                m_apps->forgiveLeft();
-            } else if (const Open *before = find(m_front); m_front.isEmpty() || (!open->used && (!before || (open->pid != before->pid && open->since.elapsed() < 5000)))) {
+            const Open *before = find(m_front);
+            const bool same = before && open->pid == before->pid && open->app == before->app;
+            if (front != m_going && front != m_next && (m_front.isEmpty() || (!open->used && (!before || (!same && open->since.elapsed() < 5000))))) {
                 // Back to the home screen, or to what was opened instead. Over that only while it is
                 // new: later, something there led to it. Without `before` the front one just closed.
                 if (before && before->window)
@@ -213,7 +214,9 @@ void Windows::activated()
                 update();
                 return;
             }
+            m_apps->forgiveLeft(); // Somebody went to it, or was led to it.
         }
+        m_next.clear();
         if (front != m_front) {
             const auto shown = [](const Open *one) { return one ? decide::Shown{one->id, one->app, one->pid, one->from} : decide::Shown(); };
             open->from = decide::cameFrom(shown(open), shown(find(m_front)), m_front.isEmpty(), front == m_going);

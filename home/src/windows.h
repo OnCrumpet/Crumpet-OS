@@ -87,6 +87,7 @@ private:
     QVariantList m_open;
     QString m_front;
     QString m_who;
+    QString m_next; // Of the app whose window in front just closed, so it follows that.
     QString m_going; // Chosen here by the person, so what was in front did not lead there.
     QStringList m_may;
     QStringList m_begun; // what they started since they have it
