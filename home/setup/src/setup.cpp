@@ -63,7 +63,7 @@ Setup::Setup(const QString &folder, const QStringList &moreWords, QObject *paren
         words.read({folder + u"/words/"_s + QLatin1String(id) + u".json"_s});
         const char *title = "Choose your language";
         const QString said = words.translate(nullptr, title, nullptr, 0);
-        const char *help = "Is your remote not paired yet? Hold its pairing button until a light blinks.";
+        const char *help = "Is your remote not paired yet? For now, plug in a USB keyboard, mouse or controller. You can pair the remote a few steps later.";
         const QString helps = words.translate(nullptr, help, nullptr, 0);
         const char *offer = m_edition == "desk"_L1 ? "To hear what is on the screen, press Escape three times." : "To hear what is on the screen, press Back three times.";
         const QString offers = words.translate(nullptr, offer, nullptr, 0);

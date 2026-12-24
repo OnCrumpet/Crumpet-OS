@@ -72,9 +72,10 @@ Window {
         id: body
         anchors.fill: parent
         focus: true
-        // What is on it has to be said to be chosen without seeing. The digits typed are not said again.
+        // What the arrows are on has to be said to be chosen without seeing. What was typed is not.
         readonly property var spoken: { const key = page.pad[page.at]; return [key === "check" ? qsTr("OK") : key === "delete" ? qsTr("Delete") : key] }
-        readonly property var spokenTitle: [page.heading, page.text, tells.text, page.typed ? qsTr("%1 typed").arg(page.typed.length) : ""]
+        readonly property var spokenTitle: [page.heading, page.text]
+        readonly property var spokenState: [tells.text, page.typed ? qsTr("%1 typed").arg(page.typed.length) : ""]
         Keys.onPressed: event => {
             event.accepted = true
             alone.restart()
@@ -86,8 +87,9 @@ Window {
             else if (event.isAutoRepeat) return
             else if (event.key >= Qt.Key_0 && event.key <= Qt.Key_9) {
                 page.type(String(event.key - Qt.Key_0))
-                // With the number keys nobody looks at the arrows, and OK is next.
-                if (page.typed.length >= page.least) page.at = page.pad.indexOf("check")
+                // With the number keys nobody looks at the arrows, and OK is next. From the first one, or an
+                // early OK would type the digit that the arrows are on.
+                page.at = page.pad.indexOf("check")
             }
             else if (press.isOk(event.key)) page.hit(page.pad[page.at])
             else if (event.key === Qt.Key_Backspace && page.typed) page.hit("delete")

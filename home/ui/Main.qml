@@ -189,10 +189,10 @@ Window {
         onSettings: { windows.goHome(); window.closeAll(); window.showSettings("") }
     }
     PinPage { id: pinPage; screen: window.screen }
-    Reader { id: reader; window: keys.resting ? null : pinPage.open ? pinPage : menu.open ? menu : windows.atHome && !starting.shown ? window : null }
+    Reader { id: reader; busy: pinPage.open; window: keys.resting ? null : pinPage.open ? pinPage : menu.open ? menu : windows.atHome && !starting.shown ? window : null }
     // An app that opens speaks for itself, or not at all: at least its name is said.
     Connections { target: apps; function onStartingChanged() { if (apps.starting.id) reader.tell([apps.starting.name]) } }
-    Notes { id: notes; screen: window.screen; menuOpen: menu.open; onNoteChanged: if (note) reader.tell([note.title, note.text]) }
+    Notes { id: notes; screen: window.screen; menuOpen: menu.open; onNoteChanged: if (note) reader.tell([note.title, note.text], note.id) }
 
     function showHome() { settings.shown = false; front.forceActiveFocus() }
 

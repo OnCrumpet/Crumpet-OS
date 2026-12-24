@@ -68,7 +68,7 @@ private Q_SLOTS:
     {
         QStringList texts = textsIn({"setup/Setup.qml", "setup/src/setup.cpp", "ui/Keyboard.qml", "ui/Lines.qml", "src/network.cpp", "src/bluetooth.cpp"});
         // Setup() reads these from every file itself.
-        texts << "Choose your language" << "Is your remote not paired yet? Hold its pairing button until a light blinks."
+        texts << "Choose your language" << "Is your remote not paired yet? For now, plug in a USB keyboard, mouse or controller. You can pair the remote a few steps later."
               << "To hear what is on the screen, press Back three times." << "To hear what is on the screen, press Escape three times."
               << "Up and down move, OK or Enter chooses.";
         haveAll(texts, {"setup/words"});

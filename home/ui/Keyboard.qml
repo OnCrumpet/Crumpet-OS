@@ -33,7 +33,9 @@ FocusScope {
         const key = keys[row][column]
         return !key ? [] : [key.does === "shift" ? qsTr("Capital letters") : key.does === "marks" ? marks ? qsTr("Letters") : qsTr("Signs") : key.does === "delete" ? qsTr("Delete") : key.label || key.types, key.does === "shift" ? key.on ? qsTr("Switched on") : qsTr("Switched off") : ""]
     }
-    readonly property var spokenTitle: [title, !text ? "" : secret && !seen ? qsTr("%1 typed").arg(text.length) : text]
+    readonly property var spokenTitle: title
+    /// Also while a password can be seen: who is near may not see the screen, but would hear it.
+    readonly property var spokenState: !text ? "" : secret ? qsTr("%1 typed").arg(text.length) : text
     function ask(what) {
         title = what.title; secret = !!what.secret; least = what.least || 0; done = what.done
         no = what.no || null; topic = what.topic || ""; finishes = what.finish || qsTr("Join")
