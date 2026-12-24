@@ -61,9 +61,8 @@ int main(int argc, char **argv)
 
     const auto load = [&](bool own) {
         auto *engine = new QQmlApplicationEngine(&app);
-        Pictures::provideTo(engine, ui);
-        if (own)
-            engine->addUrlInterceptor(new OwnFiles(ui, theirs));
+        const QString files = own ? withOwnFiles(ui, theirs) : ui;
+        Pictures::provideTo(engine, files);
         auto *context = engine->rootContext();
         context->setContextProperty(u"apps"_s, &apps);
         context->setContextProperty(u"windows"_s, &windows);
@@ -72,7 +71,7 @@ int main(int argc, char **argv)
         context->setContextProperty(u"network"_s, &network);
         context->setContextProperty(u"device"_s, &device);
         context->setContextProperty(u"notices"_s, &notices);
-        engine->load(QUrl::fromLocalFile(ui + u"/Main.qml"_s));
+        engine->load(QUrl::fromLocalFile(files + u"/Main.qml"_s));
         return engine;
     };
     const bool changes = !line.isSet(asShipped) && QFile::exists(theirs);
