@@ -28,7 +28,10 @@ Item {
         function setZone(id) { zone = id }
         function keyboards(all) { return [{ id: "us", name: "English" }] }
         function setKeyboard(id) { keyboard = id }
-        function canProtect(page) { return false }
+        property bool protects: false
+        property var answers: []
+        function canProtect(page) { return protects }
+        function protect(page, mode, pin) { answers = [...answers, page + " " + mode] }
         function finish() { finished = true }
     }
     QtObject {
@@ -68,7 +71,9 @@ Item {
         function init() {
             bluetooth.reset()
             setup.language = "en"
-            setup.finished = false
+            setup.finished = setup.protects = false
+            setup.answers = []
+            network.kind = "cable"
             aloud.on = aloud.offered = false; aloud.able = true; aloud.heard = []
             window = createTemporaryObject(whole, top)
             remote = find("FirstRemote")
@@ -124,6 +129,40 @@ Item {
             bluetooth.able = false
             verify(!remote.on)
         }
+        // OK twice where one would do: nobody has seen the page that the second one meets.
+        function test_twoQuickPressesAnswerOnePage() {
+            setup.protects = true
+            network.kind = "none"
+            window.open("network")
+            tryVerify(() => !window.deaf)
+            send(Qt.Key_Return)
+            compare(window.page, "protection")
+            send(Qt.Key_Return)
+            compare(setup.answers, [])
+            // While the answer is being saved, another press would be a second one.
+            tryVerify(() => !window.deaf)
+            send(Qt.Key_Return)
+            send(Qt.Key_Return)
+            compare(setup.answers, ["protection open"])
+            setup.isProtected()
+            compare(window.page, "ready")
+            send(Qt.Key_Return)
+            verify(!setup.finished)
+            tryVerify(() => !window.deaf)
+            send(Qt.Key_Return)
+            verify(setup.finished)
+        }
+        function test_anAnswerThatWasNotSavedCanBeGivenAgain() {
+            setup.protects = true
+            window.open("protection")
+            tryVerify(() => !window.deaf)
+            send(Qt.Key_Return)
+            verify(window.deaf)
+            setup.couldNot("no")
+            verify(!window.deaf && window.trouble !== "")
+            send(Qt.Key_Return)
+            compare(setup.answers.length, 2)
+        }
         function test_homeIsPractisedWithARemoteAndAController() {
             send(Qt.Key_Down)
             window.open("ready")
@@ -136,6 +175,7 @@ Item {
             pads.homeButton(true)
             pads.homeButtonGone()
             verify(!practice.home.running)
+            tryVerify(() => !window.deaf)
             send(Qt.Key_Return)
             verify(setup.finished)
         }
