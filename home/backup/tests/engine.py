@@ -1,5 +1,5 @@
 """Backs up a made-up person and puts everything back on another device, with the real restic."""
-import concurrent.futures, datetime, io, importlib.machinery, importlib.util, json, os, shutil, subprocess, sys, tempfile, time, unittest, unittest.mock
+import concurrent.futures, contextlib, datetime, io, importlib.machinery, importlib.util, json, os, shutil, subprocess, sys, tempfile, time, unittest, unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.dont_write_bytecode = True
@@ -42,7 +42,7 @@ class EngineTest(unittest.TestCase):
         engine.drives = self.drive
         engine.device_name = lambda: name
         engine.RESERVE = 1 << 20
-        engine.change(choice={"without": [], "every": "day"})  # Without an answer it saves nothing.
+        engine.change(drive="AAAA-1111", choice={"without": [], "every": "day"})  # Without an answer it saves nothing.
         return engine
 
     def file(self, engine, path, text="x", when=1_700_000_000):
@@ -506,15 +506,105 @@ class EngineTest(unittest.TestCase):
             tv.change_drive("AAAA-1111", last=time.time() - ago * 86400)
             self.assertEqual("ok" in tv.back_up(True), due, (every, ago))
 
-    def choose(self, engine, line):
+    def choose(self, engine, line, drive="AAAA-1111"):
         with unittest.mock.patch.object(sys, "stdin", io.StringIO(line + "\n")):
-            return engine.answer_to(["choose"])
+            return engine.answer_to(["choose", drive])
+
+    def unasked(self, engine):
+        """As a device is before the person ever pressed "Back up"."""
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(f"{engine.KEPT}/state.json")
+
+    def saves_nothing(self, engine):
+        before = os.listdir(f"{self.drive.path}/Crumpet Backup/data/snapshots")
+        self.assertEqual(engine.answer_to(["now", "--if-due"]), {"skipped": True})
+        self.assertIn(engine.answer_to(["now"]).get("error"), ("no_drive", "ask_first"))
+        self.assertEqual(os.listdir(f"{self.drive.path}/Crumpet Backup/data/snapshots"), before)
+
+    def test_only_the_button_makes_a_drive_the_one_that_is_used(self):
+        """Each step before it, as when the app is closed while the code is on the screen."""
+        tv = self.tv
+        self.fill(tv)
+        self.unasked(tv)
+        code = tv.answer_to(["set-up", "AAAA-1111"])["code"]
+        self.saves_nothing(tv)
+        self.assertTrue(tv.status()["drives"][0]["code_shown"])
+        self.assertEqual(self.choose(tv, '{"without": ["Pictures"], "every": "day"}'), {"ok": True})
+        self.assertNotIn("code_shown", tv.status()["drives"][0])
+        self.assertNotIn("Pictures/2024/beach.jpg", self.inside(tv, tv.back_up()["backup"]))
+        new = self.device("new")
+        self.fill(new)
+        self.unasked(new)
+        new.unlock("AAAA-1111", code)
+        self.saves_nothing(new)
+        # And not again after "Stop backing up to this drive", whatever was chosen then.
+        tv.main(["forget", "AAAA-1111"])
+        tv.unlock("AAAA-1111", code)
+        self.saves_nothing(tv)
+        # Another drive: the one that is used stays until the button is pressed.
+        tv.change(drive="old")
+        tv.change_drive("old", open=True)
+        tv.set_up("AAAA-1111", True)
+        self.assertEqual(tv.state()["drive"], "old")
+        self.assertEqual(self.choose(tv, '{"without": [], "every": "day"}', "never seen")["error"], "needs_code")
+        self.assertEqual(tv.state()["drive"], "old")
+
+    def test_a_choice_counts_at_once(self):
+        """Also when it comes while a backup is about to start, or is going on."""
+        tv = self.tv
+        self.fill(tv)
+        tv.set_up("AAAA-1111", True)
+        tidy, off = tv.tidy, '{"without": ["Pictures"], "every": "day"}'
+        with unittest.mock.patch.object(tv, "tidy", lambda: (tidy(), self.choose(tv, off))):
+            self.assertNotIn("Pictures/2024/beach.jpg", self.inside(tv, tv.back_up(True)["backup"]))
+        tv.change_drive("AAAA-1111", last=None)
+        with unittest.mock.patch.object(tv, "tidy", lambda: (tidy(), self.choose(tv, '{"without": [], "every": "never"}'))):
+            self.assertEqual(tv.back_up(True), {"skipped": True})
+        for doing, stops in (("backup", True), ("room", True), ("check", False), ("fetch", False)):
+            tv.change(choice={"without": [], "every": "day"})
+            going = [{"doing": doing, "pid": 1}]
+            with unittest.mock.patch.object(tv, "going_on", lambda: going and going[0]), unittest.mock.patch.object(tv, "halt", side_effect=going.clear) as halted:
+                self.assertEqual(self.choose(tv, '{"without": [], "every": "day"}'), {"ok": True})
+                halted.assert_not_called()  # It is the answer that it has already.
+                self.assertEqual(self.choose(tv, off), {"ok": True})
+                self.assertEqual(halted.called, stops, doing)
+
+    def test_what_is_off_stays_off_when_the_drive_was_full(self):
+        tv, real, full = self.tv, self.tv.Store.run, [True]
+        self.fill(tv)
+        os.symlink(f"{self.place}/x", f"{tv.HOME}/Pictures/more")
+        tv.set_up("AAAA-1111", True)
+        tv.change(choice={"without": ["Pictures"], "every": "day"})
+
+        def run(store, *what, **more):
+            if what[0] == "backup" and full:
+                full.clear()
+                raise tv.No("full")
+            return real(store, *what, **more)
+        with unittest.mock.patch.object(tv.Store, "run", run), unittest.mock.patch.object(shutil, "disk_usage", lambda _: unittest.mock.Mock(free=0)):
+            done = tv.back_up()
+        self.assertFalse(full)
+        self.assertEqual({p for p in self.inside(tv, done["backup"]) if p.startswith("Pictures")}, set())
+        self.assertEqual(done["unread"], [], "what was turned off is not called missing")
+
+    def test_never_is_not_reminded_of(self):
+        for every, told in (("never", 0), ("week", 1)):
+            with unittest.mock.patch.object(self.tv, "quiet_run") as quiet:
+                self.tv.remind({"drives": {"x": {"since": 1}}, "drive": "x", "choice": {"without": [], "every": every}})
+            self.assertEqual(quiet.call_count, told, every)
+
+    def test_counting_ends(self):
+        self.fill(self.tv)
+        clock = iter(range(0, 10_000, 11))
+        with unittest.mock.patch.object(self.tv.time, "monotonic", lambda: next(clock)):
+            self.assertEqual(self.tv.sizes(), {})
 
     def test_nothing_is_saved_before_the_person_was_asked(self):
         tv = self.tv
         self.fill(tv)
-        os.unlink(f"{tv.KEPT}/state.json")
+        self.unasked(tv)
         tv.set_up("AAAA-1111", True)
+        tv.change(drive="AAAA-1111")
         for wrong in ("", '{"without": [""], "every": "day"}', '{"without": ["a/b"], "every": "day"}', "{}", "[" * 100_000, '{"without": [], "every": "hour"}', '{"without": [3], "every": "day"}', '{"without": "Music", "every": "day"}', '{"every": "day"}', '{"without": [], "every": []}'):
             self.assertEqual(self.choose(tv, wrong).get("error"), "usage", wrong[:40])
             tv.change(choice=wrong)  # Nor when that is what the file says.
@@ -579,7 +669,8 @@ class EngineTest(unittest.TestCase):
         os.symlink(f"{self.place}/elsewhere", f"{tv.HOME}/.local/share/fonts")
         fonts = ".local/share/fonts"
         self.assertEqual(sorted(tv.left_behind(tv.HOME)), sorted(["Music", "book", "Pictures/more", fonts]))
-        for off, said in ((tv.LOOSE, ["Pictures/more", fonts]), ("Pictures", ["Music", "book", fonts]), (fonts, ["Music", "book", "Pictures/more"])):
+        # The app lists no linked folder, so that it is missing is said even without the loose files.
+        for off, said in ((tv.LOOSE, ["Music", "Pictures/more", fonts]), ("Music", ["book", "Pictures/more", fonts]), ("Pictures", ["Music", "book", fonts]), (fonts, ["Music", "book", "Pictures/more"])):
             self.assertEqual(sorted(tv.left_behind(tv.HOME, [off])), sorted(said))
 
     def test_the_app_can_turn_off_any_name(self):
@@ -589,9 +680,11 @@ class EngineTest(unittest.TestCase):
             self.file(tv, f"{name}/x")
         ids = [one["id"] for one in json.loads(json.dumps(tv.answer_to(["offer"])))["items"] if one["name"] in names]
         self.assertTrue(all(one.isascii() for one in ids))
-        self.assertEqual(self.choose(tv, json.dumps({"without": ids, "every": "week"})), {"ok": True})
-        self.assertEqual(sorted(tv.state()["choice"]["without"]), sorted(names))
-        self.assertEqual(sorted(tv.answer_to(["offer"])["choice"]["without"]), sorted(ids))
+        tv.set_up("AAAA-1111", True)
+        # What is away for now stays turned off for when it comes back.
+        self.assertEqual(self.choose(tv, json.dumps({"without": [*ids, "gone"], "every": "week"})), {"ok": True})
+        self.assertEqual(sorted(tv.state()["choice"]["without"]), sorted([*names, "gone"]))
+        self.assertEqual(sorted(tv.answer_to(["offer"])["choice"]["without"]), sorted([*ids, "gone"]))
         self.assertLessEqual(set(ids), set(tv.answer_to(["sizes"])["sizes"]))
 
     def test_how_large_it_is(self):

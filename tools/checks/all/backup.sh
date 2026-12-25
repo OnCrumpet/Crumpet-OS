@@ -26,9 +26,9 @@ stick=$(backup_stick 2> /dev/null)
 code=$(backup set-up "$stick" 2> /dev/null | jq -r .code)
 check "it prepares it and gives a code" backup_code
 # As the app does it: in the background, and the device stays awake meanwhile.
-backup_waits() { backup now 2> /dev/null | jq -e '.error == "ask_first"'; }
+backup_waits() { backup now 2> /dev/null | jq -e '.error == "no_drive"'; }
 check "nothing is saved before the person was asked" backup_waits
-check "it keeps what the person chose" backup choose <<< '{"without": [], "every": "day"}'
+check "it keeps what the person chose" backup choose "$stick" <<< '{"without": [], "every": "day"}'
 check "a backup starts" backup begin now
 check "the backup ends well" wait_for 300 backup_done
 check "it lets go of the stick" wait_for 20 backup_closed

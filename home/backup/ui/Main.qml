@@ -58,7 +58,6 @@ Window {
         no_drive: qsTr("Plug in a USB stick or disk first."),
         ask_first: qsTr("Choose what is saved first."),
         nothing_chosen: qsTr("Everything is turned off. Turn on at least one thing."),
-        too_small: qsTr("What you chose does not fit on this drive. Turn something off, or use a larger one."),
         no_room: qsTr("There is not enough room on this device. Delete something, or put back only some folders."),
         cut_off: qsTr("It was cut off before anything was changed. Start it again."),
         stopped: qsTr("Stopped.")
@@ -117,26 +116,39 @@ Window {
 
     property var items: []          // what can be saved: { id, name }
     property var sizes: ({})
-    property var off: ({})          // the ids that are turned off
+    property var off: []            // the ids that are turned off
+    property var suggested: null    // the drive that is filled in, and stays so when another one is plugged in
+    property string codeOf: ""      // the drive whose code is shown
     property string every: "day"
     property bool coded: true
     property bool picked_: false    // the person chose the drive, and not we
-    readonly property var kept: items.filter(item => !off[item.id])
+    readonly property var kept: items.filter(item => off.indexOf(item.id) < 0)
     /// Known only when all of it was counted.
-    readonly property real total: kept.every(item => item.id in sizes) ? kept.reduce((sum, item) => sum + sizes[item.id], 0) : 0
+    readonly property real total: kept.every(item => counted(item.id)) ? kept.reduce((sum, item) => sum + sizes[item.id], 0) : 0
     readonly property var everies: ({ day: qsTr("Every day"), week: qsTr("Every week"), never: qsTr("Only when I press “Back up”") })
-    /// The drive that is on the page: what the person chose, else what is in use, else the largest that is plugged in.
-    readonly property var target: picked_ ? chosen : drive ? { id: drive.id, name: drive.name } : backup.places.reduce((best, one) => !best || one.size > best.size ? one : best, null)
+    // Not "in": a folder can be called "constructor".
+    function counted(id) { return Object.prototype.hasOwnProperty.call(sizes, id) }
+    /// The drive that is on the page: what the person chose, else what is in use, else the largest that was plugged in.
+    readonly property var target: picked_ ? chosen : drive ? { id: drive.id, name: drive.name } : suggested
+    function suggest() {
+        if (!suggested || !backup.places.some(one => one.id === suggested.id))
+            suggested = backup.places.reduce((best, one) => !best || one.size > best.size ? one : best, null)
+    }
+    Connections { target: backup; function onPlacesChanged() { window.suggest() } }
     readonly property bool sameDrive: !!drive && !!target && target.id === drive.id
 
-    function called(item) { return ({ ".": qsTr("Files outside of folders"), ".local/share/fonts": qsTr("Fonts you added"), ".local/share/kpeoplevcard": qsTr("Contacts") })[item.name] || item.name }
+    function called(item) {
+        return item.name === "." ? qsTr("Files outside of folders") : item.name === ".local/share/fonts" ? qsTr("Fonts you added")
+            : item.name === ".local/share/kpeoplevcard" ? qsTr("Contacts") : item.name
+    }
     function prepare() {
         aim = "use"
         picked_ = false
+        suggest()
         ask(["offer"], "", answer => {
             items = answer.items
             every = answer.choice ? answer.choice.every : "day"
-            off = (answer.choice ? answer.choice.without : []).reduce((all, id) => Object.assign(all, { [id]: true }), {})
+            off = answer.choice ? answer.choice.without : []
             sizes = {}
             open("setup")
             backup.ask(["sizes"], "", counted => sizes = counted.sizes || {})
@@ -144,7 +156,7 @@ Window {
     }
     /// Only this writes down what was chosen, and nothing is saved before it.
     function choose(done) {
-        ask(["choose"], JSON.stringify({ without: Object.keys(off).filter(id => off[id]), every: every }), done)
+        ask(["choose", target.id], JSON.stringify({ without: off, every: every }), done)
     }
     function start_() { choose(() => begin(["now"])) }
     function pressed() {
@@ -152,16 +164,28 @@ Window {
         if (!kept.length) trouble = errors.nothing_chosen
         else if (!target) trouble = errors.no_drive
         else if (!plugged) trouble = errors.not_there
-        else if (!sameDrive && total > plugged.size) trouble = errors.too_small
-        else {
-            chosen = plugged
-            ask(["peek", chosen.id], "", answer => {
-                found = answer
-                if (answer.known) ask(["use", chosen.id], "", start_)
-                else if (answer.has) open("new")
-                else setUp(!coded)
+        else if (!sameDrive && total > plugged.size) {
+            // Only a guess: equal files are stored once, and some take less room than they say.
+            sheet.from = lines
+            sheet.ask({
+                title: qsTr("This may not fit"),
+                text: qsTr("What you chose is larger than this drive. You can turn something off, use a larger drive, or try it."),
+                choices: [{ sign: "check", label: qsTr("Try it"), run: () => goOn(plugged) }, { sign: "close", label: qsTr("Cancel") }]
             })
-        }
+        } else goOn(plugged)
+    }
+    function goOn(plugged) {
+        chosen = plugged
+        picked_ = true
+        ask(["peek", chosen.id], "", answer => {
+            found = answer
+            const known = now.drives.find(one => one.id === chosen.id)
+            // The app was closed while the code was on the screen, so nobody may have it.
+            if (answer.known && known && known.code_shown) newCode(chosen.id)
+            else if (answer.known) start_()
+            else if (answer.has) open("new")
+            else setUp(!coded)
+        })
     }
 
     function pickDrive(place) {
@@ -183,11 +207,12 @@ Window {
         })
     }
     function entered(typed) {
-        ask(["unlock", chosen.id], typed, () => { if (aim === "back") showBackups(); else ask(["use", chosen.id], "", start_) })
+        ask(["unlock", chosen.id], typed, () => { if (aim === "back") showBackups(); else start_() })
     }
     function setUp(open_) {
         ask(["set-up", chosen.id, ...(open_ ? ["--open"] : [])], "", answer => {
             code = answer.code || ""
+            codeOf = chosen.id
             instead = false
             if (code) { trail = []; turn("code") } else start_()
         })
@@ -212,7 +237,7 @@ Window {
         drives: () => ({ heading: aim === "back" ? qsTr("Where is your backup?") : qsTr("Choose a drive"),
             about: aim === "back" ? qsTr("Plug in the drive with your backup.") : qsTr("Plug in a USB stick or disk. What is on it stays, and the backup gets a folder of its own. One that is twice as large as what you keep on this device lasts for years.") }),
         "new": () => ({ heading: qsTr("There are backups on it already"), about: (found.devices || []).map(one => qsTr("%1: %2").arg(one.name).arg(day(one.last))).join("\n") }),
-        setup: () => ({ heading: qsTr("Back up this device"), about: (now.choice ? qsTr("Changes count once you press one of the first two buttons.") : qsTr("Everything is filled in already. Change what you like, then press “Back up”. Nothing is saved before that.")) + "\n\n" + qsTr("New folders are saved too. What you turn off stays in older backups.") + "\n\n" + notYet }),
+        setup: () => ({ heading: qsTr("Back up this device"), about: (sameDrive && now.choice ? qsTr("Changes count once you press one of the first two buttons.") : qsTr("Everything is filled in already. Change what you like, then press “Back up”. Nothing is saved before that.")) + "\n\n" + qsTr("New folders are saved too. What you turn off stays in older backups.") + "\n\n" + notYet }),
         often: () => ({ heading: qsTr("How often?"), about: qsTr("By itself, while the drive is plugged in.") }),
         code: () => ({ heading: qsTr("Keep this code"), about: qsTr("Write it down or take a photo of it, and don't keep it only on this device. Without it nobody can open the backup on a new device, not even us.") }),
         type: () => ({ heading: qsTr("Type the code"), about: qsTr("The 20 digits that were shown when “%1” was set up.").arg(chosen.name || "") }),
@@ -251,12 +276,12 @@ Window {
             { kind: "go", sign: "clock", label: qsTr("How often"), about: everies[every], run: () => open("often") },
             ...(sameDrive ? [] : [{ kind: "switch", sign: "lock", label: qsTr("Lock it with a code"), about: coded ? qsTr("You get 20 digits to write down. Without them nobody can open it.") : qsTr("Whoever has the drive can open it."), value: coded, run: () => coded = !coded }]),
             { kind: "head", label: qsTr("What is saved") },
-            ...items.map(item => ({ kind: "switch", sign: "open", label: called(item), about: item.id in sizes ? size(sizes[item.id]) : "", value: !off[item.id], run: () => { off = Object.assign({}, off, { [item.id]: !off[item.id] }) } }))],
+            ...items.map(item => ({ kind: "switch", sign: "open", label: called(item), about: counted(item.id) ? size(sizes[item.id]) : "", value: off.indexOf(item.id) < 0, run: () => { off = off.indexOf(item.id) < 0 ? [...off, item.id] : off.filter(id => id !== item.id) } }))],
         often: () => [["day", qsTr("You lose a day's work at most.")], ["week", qsTr("For a drive that you plug in now and then.")], ["never", qsTr("Nothing happens by itself.")]]
             .map(one => ({ sign: every === one[0] ? "check" : "clock", label: everies[one[0]], about: one[1], run: () => { every = one[0]; back() } })),
         code: () => [{ sign: "check", label: qsTr("I have kept it"), run: () => {
-            const kept = () => { code = ""; if (instead) home(); else start_() }
-            if (instead) ask(["only-code", drive.id], code, kept); else kept()
+            const kept = () => { code = ""; if (instead && drive && drive.id === codeOf) home(); else start_() }
+            if (instead) ask(["only-code", codeOf], code, kept); else kept()
         } }],
         backups: () => backups.map(one_ => ({ kind: "go", sign: "clock", label: day(one_.time), about: one_.mine ? qsTr("This device") : one_.name, says: one_.bytes ? size(one_.bytes) : "",
             run: () => { one = one_; picked = {}; ask(["look", chosen.id, one_.id], "", answer => { folders = answer.folders; open("what") }) } })),
@@ -269,10 +294,10 @@ Window {
         },
         busy: () => [{ sign: "close", label: qsTr("Stop"), run: () => backup.ask(["stop"], "", () => {}) }],
         drive: () => [
-            ...(drive && !drive.open ? [{ sign: "lock", label: qsTr("Get a new code"), about: qsTr("If the old one is lost. It stops working when you have kept the new one."), run: newCode }] : []),
+            ...(drive && !drive.open ? [{ sign: "lock", label: qsTr("Get a new code"), about: qsTr("If the old one is lost. It stops working when you have kept the new one."), run: () => newCode(drive.id) }] : []),
             { sign: "delete", danger: true, label: qsTr("Stop backing up to this drive"), about: qsTr("What is on it stays, and still opens with its code."), run: () => ask(["forget", drive.id], "", home) }]
     })
-    function newCode() { ask(["new-code", drive.id], "", answer => { code = answer.code; instead = true; trail = []; turn("code") }) }
+    function newCode(id) { ask(["new-code", id], "", answer => { codeOf = id; code = answer.code; instead = true; trail = []; turn("code") }) }
 
     Component.onCompleted: { if (toPutBack) { aim = "back"; page = "drives"; trail = ["start"] } lines.forceActiveFocus(); lines.toFirst() }
 

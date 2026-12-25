@@ -265,7 +265,9 @@ class RulesTest(unittest.TestCase):
                 backup = new.backups(STICK)["backups"][0]["id"]
                 self.assertEqual(new.look(STICK, backup)["folders"][0], "Documents")
                 self.assertEqual(new.fetch(STICK, backup, ["Documents"])["failed"], 0)
-                self.assertEqual(new.answer_to(["use", STICK])["error"], why)
+                with self.assertRaises(new.No) as no:
+                    new.choose(STICK, '{"without": [], "every": "day"}')
+                self.assertEqual(no.exception.answer["error"], why)
             self.assertEqual({f"{at}/{n}" for at, _, names in os.walk(data) for n in names}, before)
             self.assertEqual(new.state()["drives"], {})
             # In memory only, and for nobody else.

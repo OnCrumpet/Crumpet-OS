@@ -14,7 +14,8 @@ crumpet-backup new-code DRIVE            another code; the old one still works t
 crumpet-backup only-code DRIVE           the code from standard input stays, and all others stop working
 crumpet-backup offer                     what can be saved, and what the person chose
 crumpet-backup sizes                     how large each of it is
-crumpet-backup choose                    what is not saved and how often, as JSON from standard input
+crumpet-backup choose DRIVE              from now on to this drive, with what is not saved and how often as JSON from
+                                         standard input. Nothing else makes a drive the one that is used
 crumpet-backup forget DRIVE              stops using it; what is on it stays
 crumpet-backup stop                      ends what is going on
 crumpet-backup begin COMMAND...          the same in the background
@@ -652,8 +653,7 @@ def set_up(drive, is_open=False):
         aside(reserve, store)
         label(store)
         aside(write, WHOLE, {"drive": drive, "names": []})  # So its keys are read back with the first backup, too.
-        change_drive(drive, name=name, key=store.key, hint=None if is_open else store.key_id(), open=is_open, last=None, trouble=None, since=time.time())
-        change(drive=drive)
+        change_drive(drive, name=name, key=store.key, hint=None if is_open else store.key_id(), open=is_open, last=None, trouble=None, since=time.time(), code_shown=not is_open)
         return {"code": code}
 
 
@@ -831,7 +831,7 @@ def left_behind(root, without=()):
                     names.remove(name)
     for folder, names, files in os.walk(HOME):
         if folder == HOME:
-            names[:] = [n for n in names if not n.startswith(".") and (LOOSE if os.path.islink(f"{HOME}/{n}") else n) not in without]
+            names[:] = [n for n in names if not n.startswith(".") and n not in without]  # Also a link to a folder: the app does not list those.
             files[:] = [n for n in files if not n.startswith(".") and LOOSE not in without]
         look(folder, names, files)
     for path in HIDDEN:
@@ -915,6 +915,33 @@ def read_back(store, drive):
         raise No("damaged", why=f"{len(bad)} of {len(names)} new files are not on the drive as they were written")
 
 
+def choose(drive, line):
+    """The person pressed "Back up". Where, what and how often are written in one step, so that no old
+    answer is ever used for a new drive."""
+    try:
+        asked = json.loads(line)
+        choice = isinstance(asked, dict) and isinstance(asked.get("without"), list) and good_choice(
+            {**asked, "without": [urllib.parse.unquote(n, errors="surrogateescape") if isinstance(n, str) else n for n in asked["without"]]})
+    except (ValueError, RecursionError):
+        choice = None
+    if not choice:
+        raise No("usage")
+    with changing() as known:
+        of_it = known["drives"].get(drive, {})
+        if not (of_it.get("open") or of_it.get("key")):
+            raise No(codes()[drive]["error"] if drive in codes() else "needs_code")
+        same = (known.get("drive"), known["choice"]) == (drive, choice)
+        known.update(drive=drive, choice=choice)
+        of_it.pop("code_shown", None)
+    # One that is going on has the old answer. What it wrote so far is used by the next one.
+    if not same and (going_on() or {}).get("doing") in ("backup", "room"):
+        halt()
+        until = time.monotonic() + 30
+        while going_on() and time.monotonic() < until:
+            time.sleep(0.1)
+    return {"ok": True}
+
+
 def back_up(if_due=False):
     known = state()
     if if_due:
@@ -929,8 +956,12 @@ def back_up(if_due=False):
         raise No("ask_first")
     with alone():
         began = time.time()
+        tell("backup")
+        # Again, and after saying what is going on: "choose" writes first and then stops what it sees.
+        known = state()
+        if known.get("drive") != drive or not known["choice"] or if_due and not is_due(known):
+            return {"skipped": True}
         try:
-            tell("backup")
             newest = known["drives"][drive].get("newest") or []
             with opened(drive) as path, with_its_key(drive):
                 result = write_backup(path, drive, this_device(), newest, known["choice"]["without"])
@@ -1272,11 +1303,6 @@ def main(args):
         case "peek", [drive]: return peek(drive)
         case "set-up", [drive]: return set_up(drive, "--open" in flags)
         case "unlock", [drive]: return unlock(drive, sys.stdin.readline())
-        case "use", [drive]:
-            if not (state()["drives"].get(drive, {}).get("open") or state()["drives"].get(drive, {}).get("key")):
-                raise No(codes()[drive]["error"] if drive in codes() else "needs_code")
-            change(drive=drive)
-            return {"ok": True}
         case "now", []:
             return back_up("--if-due" in flags)
         case "list", [drive]: return backups(drive)
@@ -1289,17 +1315,7 @@ def main(args):
             choice = state()["choice"]
             return {"items": [{"id": quoted(n), "name": n} for n in offered(HOME)], "choice": choice and {**choice, "without": [quoted(n) for n in choice["without"]]}}
         case "sizes", []: return {"sizes": {quoted(n): size for n, size in sizes().items()}}
-        case "choose", []:
-            try:
-                asked = json.loads(sys.stdin.readline())
-                choice = isinstance(asked, dict) and isinstance(asked.get("without"), list) and good_choice(
-                    {**asked, "without": [urllib.parse.unquote(n, errors="surrogateescape") if isinstance(n, str) else n for n in asked["without"]]})
-            except (ValueError, RecursionError):
-                choice = None
-            if not choice:
-                raise No("usage")
-            change(choice=choice)
-            return {"ok": True}
+        case "choose", [drive]: return choose(drive, sys.stdin.readline())
         case "forget", [drive]:
             with alone():
                 with changing() as known:
