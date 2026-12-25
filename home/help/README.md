@@ -27,7 +27,7 @@ They are in `answers/`, one file for each topic, in English:
 |---|---|
 | `id`, `ask` | A name for us, and the question as a person would say it |
 | `say`, `do`, `then`, `deeper` | What it is about, the steps, what else to know, and what "More detail" shows |
-| `open` or `app` | The page of the settings, or the app, that the button leads to. An app has to be the first one that the steps name |
+| `open` or `app` | The page of the settings, or the app, that the button leads to. An app of ours has to be the first that the steps name in `{}` |
 | `child` | Children see it too |
 | `now` | It comes first when this is so: `offline` or `silent` |
 | `shows` | `device`: with what a helper will ask about |
