@@ -70,6 +70,10 @@ the spaces: `restic -r "Crumpet Backup/data" restore latest --target FOLDER`. A 
   so Backup never sees the person's.
 - **Another computer** shows its key before the password goes there, and the person can compare it. From then on only
   the computer with that key gets anything. rclone tells the key only after signing in, so libssh (LGPL) asks for it.
+- **Whether a computer is full** only trying tells: OpenSSH says no more than "Failure", and part of what it calls free is
+  kept for its administrator. So Backup tries to write 128 MB there, only after something failed, and deletes them again.
+- **In rented storage nothing is renamed.** It would be copied file by file, and a cut would leave two halves. A new
+  backup gets a folder with the next number, and the old one stays where it is.
 - **Fetching from rented storage can cost money.** Each backup reads back what it sent and 32 MB more, so that it is
   known to have arrived. In Backblaze B2, what is deleted is really gone, and not only
   hidden and paid for: that is why it is reached in its own way and not in Amazon's. Only of the small file with the

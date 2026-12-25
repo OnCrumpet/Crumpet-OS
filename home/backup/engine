@@ -36,7 +36,7 @@ It runs as the person and needs no other rights. Every answer is one line of JSO
 if something went wrong. DRIVE is the number of its file system, from "places", or a connected place on
 the network, or a place and a folder on it ("PLACE/FOLDER"), which is only read from.
 """
-import base64, contextlib, ctypes, datetime, errno, fcntl, hashlib, json, os, re, secrets, shutil, signal, socket, stat, subprocess, sys, tempfile, threading, time, traceback, urllib.error, urllib.parse, urllib.request
+import base64, collections, contextlib, ctypes, datetime, errno, fcntl, hashlib, json, os, re, secrets, shutil, signal, socket, stat, subprocess, sys, tempfile, threading, time, traceback, urllib.error, urllib.parse, urllib.request
 
 HOME = os.environ.get("HOME") or os.path.expanduser("~")
 OURS = ".local/share/crumpet-backup"
@@ -58,6 +58,7 @@ EVERY = {"day": DAY - 4 * 3600, "week": 7 * DAY - 4 * 3600, "never": None}  # a 
 LOOSE = "."                     # stands for the files that are in no folder; no folder can be called that
 KEEP = (("%Y-%m-%d", 7), ("%G-%V", 5), ("%Y-%m", 12))  # the newest of each of the last days, weeks and months
 RESERVE = 64 << 20              # on the drive, given up when it is full: making room takes some room too
+PIECES = 128 << 20              # more than restic sends at once
 FAR_RESERVE = 16 << 20          # the same on a network place, where it has to be sent there
 FULL = re.compile(r"no space left|insufficient (space|storage)|not enough space|disk.full|quota.?exceeded|storage.?cap.?exceeded|minimum free drive", re.I)  # restic, Nextcloud, Windows, Samba, Backblaze and MinIO
 SPENT = re.compile(r"cap.?exceeded", re.I)  # Backblaze: what may be fetched in a day, or asked
@@ -479,6 +480,7 @@ class Far:
         self.top = f"PLACE:{place.get('share', '')}"
         self.root = f"{self.top}/{FOLDER}" if place.get("share") else f"{self.top}{FOLDER}"
         # In storage nothing can be renamed: a folder with a new backup gets the next number instead.
+        self.tried_full = False
         self.moves, self.round = place["kind"] != "storage", place.get("round", 1)
         self.folder = f"{self.root}/{other or self.own(self.round)}"
 
@@ -492,14 +494,21 @@ class Far:
         return None, None
 
     def why(self, trouble):
-        no = why_not(trouble)
+        """The same, for something that was to be written there. Whether it is full only trying tells:
+        what is called free can be kept for the administrator, and of what did not fit nothing is left."""
+        no, self.tried_full = why_not(trouble), False
         if no.answer["error"] == "failed" and VAGUE.search(trouble):
-            free = self.room()[0]
-            if free is not None and free < 2 * FAR_RESERVE:
+            test = f"{self.root}/test-{secrets.token_hex(4)}"
+            try:
+                self.do("rcat", test, send=bytes(PIECES), within=900, tries=("1", "1"), plain=True)
+            except No as other:
+                self.tried_full = bool(VAGUE.search(other.answer.get("why") or ""))
+            aside(lambda: self.do("deletefile", test, fine=(0, 3, 4), within=60, plain=True))
+            if self.tried_full:
                 return No("full", why=trouble[-600:])
         return no
 
-    def do(self, *what, fine=(0,), send=None, lines=None, within=None, tries=("2", "3")):
+    def do(self, *what, fine=(0,), send=None, lines=None, within=None, tries=("2", "3"), plain=False):
         """Runs rclone. Stops when this program is told to. TRIES: how often all of it, and each request."""
         global child
         child = this = subprocess.Popen(["rclone", "--retries", tries[0], "--low-level-retries", tries[1], *what], env={**ours(), **self.surroundings},
@@ -543,7 +552,7 @@ class Far:
         if code not in fine:
             trouble = "\n".join(troubles)
             print(trouble, file=sys.stderr)
-            raise No("no_way", why="it took too long") if code == -signal.SIGKILL else why_not(trouble) if what[0] == "about" else self.why(trouble)
+            raise No("no_way", why="it took too long") if code == -signal.SIGKILL else self.why(trouble) if what[0] in ("rcat", "moveto") and not plain else why_not(trouble)
         return code, said
 
     def reach(self):
@@ -576,6 +585,9 @@ child = None
 
 def stop(*_):
     raise Stopped
+
+
+WRITES = ("init", "backup", "forget", "prune", "key")
 
 
 class Store:
@@ -691,11 +703,19 @@ class Store:
         said, troubles, this = [], [], child
         self.wrong = []  # what it could not read or write, with the reason
 
+        writes, times = what[0] in WRITES, collections.deque(maxlen=12)
+
+        def again():
+            """Not at the first few: one piece that got lost is sent again and gives two lines. While
+            reading, the same word is a bad spot, and everything else is still to come."""
+            times.append(time.monotonic())
+            return len(times) == times.maxlen and times[-1] - times[0] < 180
+
         def listen():
             for line in this.stderr:
                 troubles.append(line.decode(errors="replace").strip())
                 del troubles[:-200]
-                if troubles[-1].startswith("rclone:") and (FULL.search(troubles[-1]) or SPENT.search(troubles[-1]) or sum(bool(VAGUE.search(t)) for t in troubles) > 2):
+                if troubles[-1].startswith("rclone:") and (FULL.search(troubles[-1]) or SPENT.search(troubles[-1]) or writes and VAGUE.search(troubles[-1]) and again()):
                     this.terminate()  # It would go on trying for a quarter of an hour.
                 with contextlib.suppress(ValueError, AttributeError, TypeError, KeyError, RecursionError):
                     one = json.loads(line)
@@ -740,15 +760,18 @@ class Store:
                 raise No("full")
             if "invalid data returned" in trouble or "verification failed" in trouble:
                 raise No("damaged", why=trouble[-600:])
-            self.reason(trouble)
+            self.reason(trouble, writes)
             raise No("failed", why=trouble[-600:], code=code)
         return code, b"".join(said).decode(errors="replace")
 
-    def reason(self, trouble):
+    def reason(self, trouble, writes=False):
         """Raises what is behind it, if there is more to say than that restic failed."""
 
     def exists(self):
         return os.path.isfile(f"{self.at}/config")
+
+    def half(self):
+        return False
 
     def unlock(self):
         # The drive is plugged in here and nothing else uses it: any lock is from a power cut.
@@ -828,11 +851,12 @@ class FarStore(Store):
             # rclone would copy each file and delete it, one by one. Cut off in the middle, the old
             # backups would lie in two halves. So they stay where they are.
             number = self.path.round
-            while self.path.names(f"{self.path.root}/{self.path.own(number)}"):
-                number += 1
+            while inside := self.path.names(f"{self.path.root}/{self.path.own(number)}"):
                 at = f"{self.path.root}/{self.path.own(number)}"
-                if self.path.names(at) and not self.path.names(f"{at}/data/snapshots"):
-                    self.path.do("purge", at, fine=(0, 3))  # Was cut off before anything was saved in it.
+                if "about.json" not in inside and not self.path.names(f"{at}/data/snapshots"):
+                    self.path.do("purge", at, fine=(0, 3))  # It was cut off while it was set up.
+                    break
+                number += 1
             self.path.round, self.folder = number, f"{self.path.root}/{self.path.own(number)}"
             self.at = self.fresh = f"{self.folder}/data"
             return
@@ -900,14 +924,18 @@ class FarStore(Store):
     def is_gone(self, at):
         return False  # restic says so itself, with 10.
 
-    def reason(self, trouble):
+    def reason(self, trouble, writes=False):
         self.path.reach()
-        no = self.path.why(trouble)
+        no = self.path.why(trouble) if writes else why_not(trouble)
         if no.answer["error"] != "failed":
             raise no
 
     def exists(self):
         return "config" in (self.path.names(self.at) or [])
+
+    def half(self):
+        """Whether it was cut off while it was set up. Elsewhere such a one has another name."""
+        return not self.path.moves and "about.json" not in (self.path.names(self.folder) or []) and not self.path.names(f"{self.at}/snapshots")
 
     def readable(self):
         names = [n for n in self.path.names(f"{self.at}/snapshots") or [] if re.fullmatch(r"[0-9a-f]{64}", n)]
@@ -1046,7 +1074,7 @@ def peek(drive):
     with opened(drive, writing=False) as path:
         store = Store(path)
         free, size = store.room()
-        has, known = store.exists(), bool(key_of(drive))
+        has, known = store.exists() and not store.half(), bool(key_of(drive))
         # One that was locked and is open now can be read, but it is not one that backups go on with.
         return {"has": has, "known": known and has, "changed": is_changed(drive), "free": free, "size": size,
                 "open": has and (bool(key_of(drive).get("open")) if known else opens_without(store)), "devices": sorted(labels(store).values(), key=lambda d: -d["last"])}
@@ -1473,6 +1501,8 @@ def back_up(if_due=False):
 
 def room_is_here(store):
     """Whether the place has room after all, so that it is the device that is full."""
+    if far_store(store.path) and store.path.tried_full:
+        return False
     free = store.room()[0]
     if free is not None:
         return free > 200_000_000
@@ -1608,10 +1638,15 @@ def connect(place, secret, about, to_read=False):
         if not same:
             raise No("damaged")
     if not far.moves:
-        # The newest that has a backup, also when this device had forgotten the place.
-        folders = far.names(far.root, "--dirs-only", within=120) or []
-        counted = [n for n in range(1, len(folders) + 50) if f"{far.own(n)}/" in folders]
-        place = {**place, "round": next((n for n in reversed(counted) if far.names(f"{far.root}/{far.own(n)}/data/snapshots")), counted[-1] if counted else 1)}
+        # Which of its folders this device goes on with. One that is in use stays, also before its first
+        # backup is complete. After the place was forgotten it is the newest that was set up to its end.
+        now = state()["far"].get(number)
+        if now and number in state()["drives"]:
+            place = {**place, "round": now.get("round", 1)}
+        else:
+            folders = far.names(far.root, "--dirs-only", within=120) or []
+            counted = [n for n in range(1, len(folders) + 50) if f"{far.own(n)}/" in folders]
+            place = {**place, "round": next((n for n in reversed(counted) if "about.json" in (far.names(f"{far.root}/{far.own(n)}") or [])), 1)}
     with changing() as known:
         known["far"][number] = {**place, "sealed": sealed("encrypt", secret)}
     return {"ok": True, "id": number, "name": place["name"]}
@@ -1683,7 +1718,7 @@ def connect_computer(line, to_read=False):
 
 
 # Who has to be told in which part of the world the bucket is, and what they are called in rclone.
-RENTED = ((r"s3[.-]([a-z0-9-]+)\.amazonaws\.com", "AWS"), (r"s3\.([a-z0-9-]+)\.wasabisys\.com", "Wasabi"), (r"s3\.([a-z0-9-]+)\.scw\.cloud", "Scaleway"),
+RENTED = ((r"([0-9a-f]{32})(?:\.[a-z]+)?\.r2\.cloudflarestorage\.com", "Cloudflare"), (r"s3[.-]([a-z0-9-]+)\.amazonaws\.com", "AWS"), (r"s3\.([a-z0-9-]+)\.wasabisys\.com", "Wasabi"), (r"s3\.([a-z0-9-]+)\.scw\.cloud", "Scaleway"),
           (r"s3\.([a-z0-9-]+)\.(?:io|perf)\.cloud\.ovh\.[a-z]+", "OVHcloud"), (r"([a-z0-9-]+)\.your-objectstorage\.com", "Hetzner"))
 
 
@@ -1850,7 +1885,7 @@ def devices(place):
             one = f"{place}/{folder.rstrip('/')}"
             try:
                 store = Store(Far(one))
-                if store.exists():
+                if store.exists() and not store.half():
                     of_it = max(labels(store).values(), key=lambda d: d["last"], default={"name": "", "last": 0})
                     own = store.folder == far.folder
                     found.append({"id": place if own else one, "name": of_it["name"], "last": of_it["last"], "mine": own})

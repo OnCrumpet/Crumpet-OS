@@ -97,18 +97,41 @@ class ComputerTest(MoreTest):
                          {"HOST": "[fd00::1]", "HOST_KEYS": "k", "SHELL_TYPE": "none", "DISABLE_HASHCHECK": "true"})
         self.assertEqual(tv.why_not("ssh: handshake failed: ssh: no common algorithm for host key; client offered: [ssh-ed25519]").answer["error"], "other_key")
 
-    def test_a_full_one_says_only_that_it_failed(self):
-        """OpenSSH does. restic would go on trying for a quarter of an hour, and nobody would make room."""
-        self.ready()
-        self.file(self.tv, "bin/restic", "#!/bin/sh\nfor i in 1 2 3; do echo 'rclone: ERROR : x: Post request put error: sftp: \"Failure\" (SSH_FX_FAILURE)' >&2; done\nexec sleep 60\n")
+    def speaking(self, lines, then="exec sleep 60"):
+        """A restic that says this and then goes on."""
+        self.file(self.tv, "bin/restic", f"#!/bin/sh\nfor i in $(seq {lines}); do echo 'rclone: ERROR : x: Post request put error: sftp: \"Failure\" (SSH_FX_FAILURE)' >&2; done\n{then}\n")
         os.chmod(f"{self.tv.HOME}/bin/restic", 0o755)
-        store = self.tv.store_on(self.tv.Far(self.tv.state()["drive"]), self.tv.state()["drive"])
-        began = time.monotonic()
-        with unittest.mock.patch.dict(os.environ, {"PATH": f"{self.tv.HOME}/bin:{os.environ['PATH']}"}):
-            for free, wanted in ((5_000_000, "full"), (5_000_000_000, "failed"), (None, "failed")):
-                with unittest.mock.patch.object(self.tv.Far, "room", lambda _: (free, None)):
-                    self.no(wanted, store.run, "backup")
+        return unittest.mock.patch.dict(os.environ, {"PATH": f"{self.tv.HOME}/bin:{os.environ['PATH']}"})
+
+    def test_a_full_one_says_only_that_it_failed(self):
+        """OpenSSH does. restic would go on trying for a quarter of an hour, and nobody would make room.
+        What it calls free is no answer: some of that is kept for the administrator."""
+        place, _ = self.ready()
+        path = self.tv.Far(place)
+        store, began, real, sent = self.tv.store_on(path, place), time.monotonic(), self.tv.Far.do, []
+        for says, wanted in (('sftp: "Failure" (SSH_FX_FAILURE)', "full"), ("connection reset", "failed"), (None, "failed")):
+            def do(far, *what, says=says, **more):
+                if what[0] == "rcat" and "/test-" in what[1]:
+                    sent.append(len(more["send"]))
+                    if says:
+                        raise self.tv.No("failed", why=says)
+                return real(far, *what, **more)
+            with self.speaking(12), unittest.mock.patch.object(self.tv.Far, "do", do), unittest.mock.patch.object(self.tv.Far, "room", lambda _: (5_000_000_000, None)):
+                self.no(wanted, store.run, "backup")
+                self.assertEqual(self.tv.room_is_here(store), wanted != "full", "or the device would be called full")
+        self.assertEqual(sent, [128 << 20] * 3)
         self.assertLess(time.monotonic() - began, 40)
+        self.assertEqual([f for f in self.files() if "/test-" in f], [])
+
+    def test_bad_spots_there_end_nothing(self):
+        """The same word, while reading: all that can still be read has to come."""
+        place, _ = self.ready()
+        store = self.tv.store_on(self.tv.Far(place), place)
+        with self.speaking(30, "sleep 1; echo came"):
+            for what in ("restore", "check", "--no-lock"):
+                self.assertEqual(store.run(what)[1], "came\n")
+        with self.speaking(4, "sleep 1; echo came"):
+            self.assertEqual(store.run("backup")[1], "came\n", "a piece that got lost is sent again")
 
     def test_a_folder_there(self):
         self.close()
@@ -138,7 +161,30 @@ class StorageTest(MoreTest):
         return engine
 
     def connect(self, engine, password="right", **more):
-        return engine.connect_storage(json.dumps({"service": "s3", "address": "s3.example.com", "bucket": "bucket", "user": "ann", "password": password, **more}))["id"]
+        return engine.connect_storage(self.asked(password=password, **more))["id"]
+
+    def asked(self, **more):
+        return json.dumps({"service": "s3", "address": "s3.example.com", "bucket": "bucket", "user": "ann", "password": "right", **more})
+
+    def test_what_was_cut_off_is_no_backup(self):
+        self.fill(self.tv)
+        place = self.connect(self.tv)
+        with unittest.mock.patch.object(self.tv.Store, "add_key", side_effect=self.tv.No("no_way")):
+            self.no("no_way", self.tv.set_up, place)
+        self.assertFalse(self.tv.peek(place)["has"])
+        self.assertEqual(self.tv.devices(place)["devices"], [])
+        self.tv.set_up(place)
+        self.assertEqual(len(self.tv.devices(place)["devices"]), 1)
+        self.assertEqual(self.tv.state()["far"][place]["round"], 1)
+
+    def test_a_new_one_without_a_backup_is_found_again(self):
+        """With its code, which is the one that the person was shown last."""
+        place, _ = self.ready()
+        self.tv.back_up()
+        newer = self.tv.set_up(place)["code"]
+        self.tv.main(["forget", place])
+        self.connect(self.tv)
+        self.assertTrue(self.tv.unlock(place, newer)["ok"])
 
     def test_what_is_wrong_is_said(self):
         for more, wanted in (({"password": "wrong"}, "login"), ({"user": "bob"}, "login"), ({"password": ""}, "login"), ({"bucket": "none"}, "no_folder"), ({"bucket": "a/b"}, "no_folder"),
@@ -150,12 +196,12 @@ class StorageTest(MoreTest):
         tv, seen = self.device("other"), []
         with unittest.mock.patch.object(tv, "connect", lambda place, *_: seen.append(place) or {"id": 1}):
             for address, wanted in (("s3.eu-central-1.amazonaws.com", ("AWS", "eu-central-1")), ("https://bucket.s3.eu-west-3.amazonaws.com/", ("AWS", "eu-west-3")),
-                                    ("s3.ca-central-1.wasabisys.com", ("Wasabi", "ca-central-1")), ("abc.r2.cloudflarestorage.com", ("Cloudflare", "auto")), ("https://abc.r2.cloudflarestorage.com/bucket", ("Cloudflare", "auto")),
+                                    ("s3.ca-central-1.wasabisys.com", ("Wasabi", "ca-central-1")), (f"{'ab' * 16}.r2.cloudflarestorage.com", ("Cloudflare", "auto")), (f"https://{'ab' * 16}.r2.cloudflarestorage.com/bucket", ("Cloudflare", "auto")), (f"bucket.{'ab' * 16}.eu.r2.cloudflarestorage.com", ("Cloudflare", "auto")),
                                     ("fsn1.your-objectstorage.com", ("Hetzner", "fsn1")), ("s3.gra.io.cloud.ovh.net", ("OVHcloud", "gra")), ("storage.example.com:9000", ("Other", ""))):
                 self.connect(tv, address=address)
                 self.assertEqual((seen[-1]["provider"], seen[-1]["region"]), wanted, address)
             self.assertEqual(seen[1]["url"], "https://s3.eu-west-3.amazonaws.com")
-            self.assertEqual(seen[4]["url"], "https://abc.r2.cloudflarestorage.com")
+            self.assertEqual([one["url"] for one in seen[4:6]], [f"https://{'ab' * 16}.r2.cloudflarestorage.com", f"https://{'ab' * 16}.eu.r2.cloudflarestorage.com"])
             # Another computer's address could be left if a part were taken off this one.
             self.connect(tv, address="bucket.example.com")
             self.assertEqual(seen[-1]["url"], "https://bucket.example.com")
@@ -186,6 +232,10 @@ class StorageTest(MoreTest):
         self.assertNotIn("moveto", seen)
         kept = {f for f in before if "/locks/" not in f and not f.endswith(("about.json", "reserve"))}
         self.assertLess(kept, self.files())
+        # A new key of the provider means connecting it again, also before the first backup is complete.
+        for to_read in (False, True):
+            self.tv.connect_storage(self.asked(), to_read)
+            self.assertEqual(self.tv.peek(place)["known"], True)
         self.file(self.tv, "Pictures/newer", "newer")
         self.tv.choose(place, '{"without": ["run"], "every": "day"}')
         self.tv.back_up()
