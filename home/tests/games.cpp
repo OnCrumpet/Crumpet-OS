@@ -2,6 +2,7 @@
 #include "../src/fetch.h"
 #include "../src/saves.h"
 #include <QDir>
+#include <QElapsedTimer>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -34,7 +35,7 @@ private Q_SLOTS:
     void initTestCase()
     {
         // It ends when the file "go" is there: with 1 if "fails" is there too. When it is stopped it says so.
-        write(at(u"bin/flatpak"_s), "#!/bin/bash\ncd \"${0%/*}/..\"\necho \"${!#}\" >> asked\ntrap 'touch stopped; exit 143' TERM\n"
+        write(at(u"bin/flatpak"_s), "#!/bin/bash\ncd \"${0%/*}/..\"\ntrap 'touch stopped; exit 143' TERM\necho \"${!#}\" >> asked\n"
                                     "while [ ! -e go ]; do read -rt 0.02 <> <(:); done\n[ ! -e fails ]\n");
         QVERIFY(QFile::setPermissions(at(u"bin/flatpak"_s), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
         qputenv("PATH", at(u"bin"_s).toUtf8() + ":" + qgetenv("PATH"));
@@ -97,6 +98,23 @@ private Q_SLOTS:
         fetch.add(maze);
         QTRY_COMPARE(couldNot.count(), 1);
         QCOMPARE(asked().size(), 1);
+    }
+    void givenAgainItHasItsWholeTimeAgain()
+    {
+        QSettings settings(at(u"kept"_s), QSettings::IniFormat);
+        Fetch fetch(&settings);
+        fetch.patience = 1000;
+        QSignalSpy couldNot(&fetch, &Fetch::couldNot);
+        write(at(u"go"_s));
+        fetch.add(maze);
+        QTRY_COMPARE(asked().size(), 1);
+        QTest::qWait(700);
+        fetch.giveUp(maze);
+        QElapsedTimer since;
+        since.start();
+        fetch.add(maze);
+        QTRY_COMPARE(couldNot.count(), 1);
+        QVERIFY2(since.elapsed() >= 900, qPrintable(QString::number(since.elapsed())));
     }
     void aNewStartFetchesNothingByItself()
     {

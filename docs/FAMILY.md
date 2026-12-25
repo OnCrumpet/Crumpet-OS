@@ -124,8 +124,10 @@ download again what the app keeps. What was saved in these games before stays wi
 - SuperTuxKart calls its first player "Player". It tells that name to everybody in a race over the network, so
   it does not get the child's own.
 - If there is no room for a child's folder, the game does not open, instead of opening the grown-ups' one.
-- Should the power go while a profile is being removed, the rest is deleted later, once a child who was added
-  after that one has a profile.
+- Should the power go while a profile is being removed, what it saved can stay. It is deleted at a later start,
+  once a child was added after that one, and otherwise not.
+- If the profiles are lost and the children added again, the first one added gets what the first one had saved
+  before, and so on. That is right only when they are added in the same order.
 
 This keeps saved games apart. It is no lock: all of them run as the same user.
 
