@@ -3,6 +3,9 @@
 #pragma once
 #include "steps.h"
 #include <QDBusAbstractAdaptor>
+#include <QElapsedTimer>
+#include <QGuiApplication>
+#include <QMediaMetaData>
 #include <QObject>
 #include <QStringList>
 #include <QUrl>
@@ -15,11 +18,13 @@ class Player : public QObject
     Q_PROPERTY(QUrl file READ file CONSTANT)
     Q_PROPERTY(QString title MEMBER m_title CONSTANT)
     Q_PROPERTY(int turn MEMBER m_turn CONSTANT)
+    /// Where it begins, in milliseconds.
+    Q_PROPERTY(qint64 start MEMBER m_start CONSTANT)
     /// Whether it can show one picture after another.
     Q_PROPERTY(bool steps READ steps NOTIFY stepsChanged)
     Q_PROPERTY(bool playing MEMBER m_playing WRITE setPlaying)
 public:
-    Player(const QString &file, const QString &title, int turn);
+    Player(const QString &file, const QString &title, int turn, qint64 start);
     QUrl file() const;
     bool playing() const { return m_playing; }
     bool steps() const { return m_canStep; }
@@ -27,6 +32,10 @@ public:
     void setPlaying(bool playing);
     /// One line for the app that started this.
     Q_INVOKABLE void say(const QString &what);
+    /// How far the film is. The app hears of it now and then, and before the film ends.
+    Q_INVOKABLE void at(qint64 place, qint64 duration);
+    /// What to call one of several kinds of sound or subtitles: its language, in that language.
+    Q_INVOKABLE QString called(const QMediaMetaData &track, int number) const;
     /// Where the pictures of the film go.
     Q_INVOKABLE void watch(QVideoSink *sink);
     /// The next picture of a stopped film, or with -1 the one before.
@@ -41,9 +50,12 @@ Q_SIGNALS:
     void go(qint64 place);
     void stepsChanged();
 private:
+    void tell();
     Steps m_steps;
     QString m_file, m_title;
     int m_turn;
+    qint64 m_start, m_place = -1, m_duration = 0, m_told = -1;
+    QElapsedTimer m_since;
     bool m_playing = false, m_canStep = true;
 };
 
@@ -62,8 +74,14 @@ public:
     explicit MprisApp(Player *player) : QDBusAbstractAdaptor(player), m_player(player) {}
     bool yes() const { return true; }
     bool no() const { return false; }
-    QString identity() const { return QStringLiteral("Crumpet Photos"); }
-    QString entry() const { return QStringLiteral("io.github.oncrumpet.photos"); }
+    QString identity() const
+    {
+        // "Crumpet Photos", from io.github.oncrumpet.photos
+        QString name = entry().section(u'.', -1);
+        name[0] = name[0].toUpper();
+        return QStringLiteral("Crumpet ") + name;
+    }
+    QString entry() const { return QGuiApplication::desktopFileName(); }
     QStringList none() const { return {}; }
 public Q_SLOTS:
     void Quit() { m_player->say(QStringLiteral("back")); }

@@ -14,7 +14,7 @@ Film::~Film()
         m_process->kill();
 }
 
-void Film::play(const QString &path, const QString &title, int turn)
+void Film::play(const QString &path, const QString &title, int turn, qint64 start, const QString &app)
 {
     if (m_process)
         return;
@@ -23,7 +23,11 @@ void Film::play(const QString &path, const QString &title, int turn)
     connect(m_process, &QProcess::readyReadStandardOutput, this, [this] {
         while (m_process && m_process->canReadLine()) {
             const QString said = QString::fromUtf8(m_process->readLine()).trimmed();
-            if (said == "closed"_L1)
+            if (said.startsWith("at "_L1)) {
+                const auto place = said.section(u' ', 1, 1).toLongLong(), duration = said.section(u' ', 2, 2).toLongLong();
+                if (duration > 0)
+                    Q_EMIT reached(place, duration);
+            } else if (said == "closed"_L1)
                 QCoreApplication::quit();
             else if (said != "shown"_L1)
                 done(said);
@@ -36,7 +40,7 @@ void Film::play(const QString &path, const QString &title, int turn)
         if (error == QProcess::FailedToStart)
             done(u"failed"_s);
     });
-    m_process->start(QStringLiteral(HELPER), {u"video"_s, path, title, QString::number(turn)});
+    m_process->start(QStringLiteral(HELPER), {u"video"_s, path, title, QString::number(turn), QString::number(start), app});
     Q_EMIT playingChanged();
 }
 

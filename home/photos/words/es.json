@@ -42,5 +42,9 @@
  "Arrows: move": "Flechas: mover",
  "OK: larger": "OK: ampliar",
  "Back: normal size": "Atrás: tamaño normal",
- "Down: hide this": "Abajo: ocultar"
+ "Down: hide this": "Abajo: ocultar",
+ "Sound": "Sonido",
+ "Subtitles": "Subtítulos",
+ "None": "Ninguno",
+ "Down: sound and subtitles": "Abajo: sonido y subtítulos"
 }
