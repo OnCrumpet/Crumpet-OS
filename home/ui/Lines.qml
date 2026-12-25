@@ -5,7 +5,7 @@
 // and after say what it can do), "says" (only tells something), "head" (a heading). tint: the sign
 // keeps this colour. With `heard`, a line that only tells something lights up. One without run() can
 // be stood on: it keeps the place of one that comes back. With `letter`, left and right go from one
-// letter to the next, see lettered().
+// letter to the next, see lettered(). `letters` is how much larger than usual its label is written.
 import QtQuick
 
 ListView {
@@ -192,7 +192,7 @@ ListView {
                 width: parent.width
                 text: line.modelData.label
                 color: line.modelData.kind === "head" ? Look.dim : line.ink
-                font { pixelSize: (line.modelData.kind === "head" ? 26 : 30) * Look.u; weight: line.modelData.kind === "head" ? Font.DemiBold : Font.Medium }
+                font { pixelSize: (line.modelData.kind === "head" ? 26 : 30) * (line.modelData.letters || 1) * Look.u; weight: line.modelData.kind === "head" ? Font.DemiBold : Font.Medium }
                 wrapMode: Text.Wrap
                 maximumLineCount: line.modelData.kind === "says" ? 6 : 2
             }

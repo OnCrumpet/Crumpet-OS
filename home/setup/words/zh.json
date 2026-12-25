@@ -19,7 +19,7 @@
  "Ask for a PIN": "要求输入 PIN 码",
  "Before the system is changed, taken back a version or erased.": "在更改系统、退回旧版本或抹掉系统之前要求输入。",
  "Don't ask": "不要求",
- "Nothing to remember. You then trust every app you open with the whole system.": "无需记住任何东西。但这样一来，您就把整个系统托付给了您打开的每个应用。",
+ "Nothing to remember. Fine as long as you only open apps you trust, as they can then change the system.": "无需记住任何东西。只要您只打开信任的应用就没问题，因为它们可以更改系统。",
  "Start": "开始",
  "The same PIN once more": "再输入一次相同的 PIN 码",
  "The new PIN, 4 digits or more": "新的 PIN 码，至少 4 位数字",
@@ -109,5 +109,8 @@
  "Type a name the way it sounds, then choose its signs in the row at the top.": "输入拼音，然后在最上面一行选字。",
  "Left and right go to the next letter.": "左右键跳到下一个字母。",
  "What it sends by itself": "设备自动发送的内容",
- "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "它会查询更新和时间，并检查网络是否可用。它不会发送姓名，也不会发送您所做的事情。与访问任何网站一样，服务器会看到您的网络地址。"
+ "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "它会查询更新和时间，并检查网络是否可用。它不会发送姓名，也不会发送您所做的事情。与访问任何网站一样，服务器会看到您的网络地址。",
+ "Children on this TV?": "有孩子使用这台电视吗？",
+ "Each can have a home screen of their own, with the apps and times you choose. You find that later in the settings.": "每个孩子都可以有自己的主屏幕，使用您选择的应用和时间。稍后可在设置中找到。",
+ "The first start takes a little longer.": "首次启动需要稍长时间。"
 }
