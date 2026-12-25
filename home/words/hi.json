@@ -551,5 +551,18 @@
  "To take one away again, hold OK on it.": "किसी ऐप को वापस लेने के लिए उस पर OK दबाए रखें।",
  "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "उनके अपने टैबलेट के लिए: तब %1 अपने तय समय में PIN के बिना इसका इस्तेमाल जारी रख सकते हैं। इसे सेटिंग में बंद किया जा सकता है। वाई-फ़ाई रिपीटर के पीछे के दूसरे फ़ोन भी यही डिवाइस माने जा सकते हैं।",
  "It came more than ten minutes after the PIN. To keep it as their own, choose it again with the PIN and stay until the film runs.": "यह PIN के दस मिनट से ज़्यादा बाद आया। इसे बच्चे के अपने डिवाइस के रूप में सहेजने के लिए PIN के साथ फिर से चुनें और फ़िल्म शुरू होने तक रुकें।",
- "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "यह टीवी इसे पहचान नहीं सकता, या इसकी स्टोरेज भरी है। इसलिए अगली बार फिर से PIN की ज़रूरत होगी।"
+ "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "यह टीवी इसे पहचान नहीं सकता, या इसकी स्टोरेज भरी है। इसलिए अगली बार फिर से PIN की ज़रूरत होगी।",
+ "From their own tablet, for example. You allow it for this time or for good, and stay until the film runs.": "जैसे, बच्चे के अपने टैबलेट से। आप इसे इस बार या हमेशा के लिए अनुमति देते हैं और फ़िल्म शुरू होने तक रुकते हैं।",
+ "You wished for this. A grown-up sees it after the PIN.": "आपने यह माँगा है। कोई बड़ा इसे PIN डालने के बाद देखेगा।",
+ "A grown-up enters the PIN for it. Is one with you now?": "इसके लिए कोई बड़ा PIN डालता है। क्या अभी कोई आपके साथ है?",
+ "Do not wish for it any more": "अब यह नहीं चाहिए",
+ "Ask later": "बाद में पूछें",
+ "They see it the next time they enter the PIN.": "अगली बार PIN डालने पर बड़े इसे देखेंगे।",
+ "What you put away": "जो आपने हटाकर रखा",
+ "Get it back": "वापस लाएँ",
+ "Give the TV to %1, press “A film from a phone” there and enter the PIN. “Always allow the same one” saves you the next time.": "टीवी %1 को दें, वहाँ “फ़ोन से फ़िल्म” दबाएँ और PIN डालें। “हमेशा इसी डिवाइस को अनुमति दें” चुनने पर अगली बार इसकी ज़रूरत नहीं होगी।",
+ "Put it away": "हटाकर रखें",
+ "You get it back with the plus.": "प्लस से यह वापस मिल जाता है।",
+ "You put everything away. Press the plus to get it back.": "आपने सब कुछ हटाकर रख दिया है। वापस लाने के लिए प्लस दबाएँ।",
+ "%1 put it away. The plus on their page brings it back.": "%1 ने इसे हटाकर रखा है। बच्चे के पेज पर प्लस से यह वापस आता है।"
 }

@@ -551,5 +551,18 @@
  "To take one away again, hold OK on it.": "アプリを外すには、そのアプリで OK を長押しします。",
  "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "自分のタブレット用です。%1 は決められた時間内なら PIN なしで続けられます。設定でいつでもやめられます。Wi-Fi 中継器を使っていると、その先にあるほかのスマホも同じ機器と見なされることがあります。",
  "It came more than ten minutes after the PIN. To keep it as their own, choose it again with the PIN and stay until the film runs.": "PIN の入力から 10 分以上たって接続しました。子ども自身の機器として保存するには、PIN を使ってもう一度選び、映画が始まるまでそばにいてください。",
- "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "このテレビでは機器を見分けられないか、ストレージがいっぱいです。次回も PIN が必要です。"
+ "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "このテレビでは機器を見分けられないか、ストレージがいっぱいです。次回も PIN が必要です。",
+ "From their own tablet, for example. You allow it for this time or for good, and stay until the film runs.": "たとえば、子ども自身のタブレットから。今回だけか、ずっとかを選んで許可し、動画が始まるまでそばにいてください。",
+ "You wished for this. A grown-up sees it after the PIN.": "ほしいものに入っています。大人の人が PIN を入力したあとに見ます。",
+ "A grown-up enters the PIN for it. Is one with you now?": "これには大人の人が PIN を入力します。いま、いっしょにいますか？",
+ "Do not wish for it any more": "ほしいものから外す",
+ "Ask later": "あとで聞く",
+ "They see it the next time they enter the PIN.": "大人の人が次に PIN を入力したときに見ます。",
+ "What you put away": "しまったもの",
+ "Get it back": "もどす",
+ "Give the TV to %1, press “A film from a phone” there and enter the PIN. “Always allow the same one” saves you the next time.": "テレビを %1 にかわり、「スマホの動画」を押して PIN を入力してください。「いつも同じ機器を許可」を選ぶと、次からは必要ありません。",
+ "Put it away": "しまう",
+ "You get it back with the plus.": "プラスでもどせます。",
+ "You put everything away. Press the plus to get it back.": "ぜんぶしまってあります。プラスを押すともどせます。",
+ "%1 put it away. The plus on their page brings it back.": "%1 がしまいました。子どものページのプラスでもどせます。"
 }

@@ -64,6 +64,11 @@ weather=io.github.oncrumpet.weather
 wished() { ask '{"do": "status"}' | python3 -c 'import json, sys; c = json.load(sys.stdin)["children"][0]; sys.exit(c["wishes"] != [sys.argv[1]] or c["apps"] != [sys.argv[2]])' "$1" "$2"; }
 check "the child wishes for an app" granted "{\"do\": \"wish\", \"who\": \"$lily\", \"app\": \"$weather\", \"on\": true}"
 check "which is kept, and is not among their apps" wished $weather $photos
+aside() { ask '{"do": "status"}' | python3 -c 'import json, sys; c = json.load(sys.stdin)["children"][0]; sys.exit(c["aside"] != sys.argv[2:] or c["apps"] != [sys.argv[1]])' "$@"; }
+check "the child puts an app away" granted "{\"do\": \"aside\", \"who\": \"$lily\", \"app\": \"$photos\", \"on\": true}"
+check "which is still theirs" aside $photos $photos
+check "and gets it back without the PIN" granted "{\"do\": \"aside\", \"who\": \"$lily\", \"app\": \"$photos\", \"on\": false}"
+check "so that it is there again" aside $photos
 check "the child chooses another picture" granted "{\"do\": \"look\", \"who\": \"$lily\", \"picture\": \"fox\"}"
 is_fox() { ask '{"do": "status"}' | grep -q '"picture": "fox"'; }
 check "and has it from then on" is_fox

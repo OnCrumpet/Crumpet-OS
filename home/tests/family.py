@@ -32,7 +32,7 @@ HOUR = {"minutes": 60, "from": "07:00", "until": "19:30"}
 
 class FamilyTest(unittest.TestCase):
     def setUp(self):
-        for name in ("children.json", "today.json", "wishes.json", "children.json.broken", "today.json.broken", "wishes.json.broken"):
+        for name in ("children.json", "today.json", "wishes.json", "aside.json", "aside.json.broken", "children.json.broken", "today.json.broken", "wishes.json.broken"):
             with contextlib.suppress(FileNotFoundError):
                 os.unlink(f"{family.HERE}/{name}")
         with contextlib.suppress(FileNotFoundError):
@@ -430,6 +430,49 @@ class FamilyTest(unittest.TestCase):
             self.ok(do="save", child={**self.left(lily), "apps": ["kart"]})
             self.assertEqual(self.left(lily)["apps"], ["kart"])
             self.assertEqual(self.ok(do="remove", who=lily)["children"], [])
+
+    def test_a_child_puts_an_app_away_and_gets_it_back(self):
+        app, lily, noah = "org.gcompris.GCompris", self.add(), self.add("Noah", picture="penguin")
+        put = lambda who=lily: (self.left(who)["aside"], self.left(who)["apps"])
+        self.ok(do="be", who=lily)
+        self.ok(do="aside", who=lily, app=app, on=True)
+        self.ok(do="aside", who=lily, app=app, on=True)  # once is enough
+        self.assertEqual(put(), ([app], [app]))  # it is still theirs
+        self.assertEqual(put(noah), ([], [app]))
+        self.plug()
+        self.assertEqual(put()[0], [app])
+        # It is no way to an app that nobody gave them, nor to another child's page.
+        self.no(do="aside", who=lily, app="kart", on=True)
+        self.ok(do="aside", who=lily, app="kart", on=False)
+        self.assertEqual(put(), ([app], [app]))
+        self.no(do="aside", who=noah, app=app, on=True)
+        self.no(do="aside", who="c9", app=app, on=True)
+        self.ok(do="aside", who=lily, app=app, on=False)
+        self.assertEqual(put(), ([], [app]))
+
+    def test_what_is_taken_away_and_given_again_is_there(self):
+        app, lily = "org.gcompris.GCompris", self.add()
+        self.ok(do="aside", who=lily, app=app, on=True)
+        self.ok(do="save", child={**self.left(lily), "apps": []})
+        self.assertEqual(self.left(lily)["aside"], [])
+        self.ok(do="save", child={**self.left(lily), "apps": [app]})
+        self.assertEqual(self.left(lily)["aside"], [])
+        self.ok(do="aside", who=lily, app=app, on=True)
+        self.ok(do="remove", who=lily)
+        self.assertEqual(self.f.aside, {})
+
+    def test_what_was_put_away_cannot_be_kept_or_read(self):
+        app, lily = "org.gcompris.GCompris", self.add()
+        self.ok(do="be", who=lily)
+        with self.full():
+            self.no(do="aside", who=lily, app=app, on=True)
+            self.assertEqual(self.left(lily)["aside"], [])
+        for broken in ("{", "[]", '{"c1": 7}'):
+            with open(f"{family.HERE}/aside.json", "w") as f:
+                f.write(broken)
+            self.plug()
+            now = self.ok(do="status")
+            self.assertEqual((now["who"], now["lost"], self.left(lily)["aside"]), (lily, False, []))
 
     def test_a_child_chooses_their_own_picture(self):
         lily, noah = self.add(), self.add("Noah", picture="penguin")

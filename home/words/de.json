@@ -455,7 +455,7 @@
  "%1 for %2?": "%1 für %2?",
  "Allow it": "Erlauben",
  "Not this one": "Diese nicht",
- "%1 wishes for this.": "%1 wünscht sich diese App.",
+ "%1 wishes for this.": "%1 wünscht sich das.",
  "Wishes from %1": "Wünsche von %1",
  "They are in Settings, under Children.": "Sie stehen in den Einstellungen unter „Kinder“.",
  "That is all": "Das ist alles",
@@ -551,5 +551,18 @@
  "To take one away again, hold OK on it.": "Um eine App wieder wegzunehmen, halte OK auf ihr gedrückt.",
  "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "Für das eigene Tablet: %1 kann damit dann ohne PIN weitermachen, innerhalb der erlaubten Zeit. In den Einstellungen kannst du das beenden. Hinter einem WLAN-Repeater können andere Handys dort als dasselbe gelten.",
  "It came more than ten minutes after the PIN. To keep it as their own, choose it again with the PIN and stay until the film runs.": "Es kam mehr als zehn Minuten nach der PIN. Damit es als eigenes Gerät des Kindes gemerkt wird, wähle es noch einmal mit der PIN und bleib da, bis der Film läuft.",
- "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "Dieser Fernseher kann es nicht wiedererkennen, oder sein Speicher ist voll. Beim nächsten Mal ist deshalb wieder die PIN nötig."
+ "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "Dieser Fernseher kann es nicht wiedererkennen, oder sein Speicher ist voll. Beim nächsten Mal ist deshalb wieder die PIN nötig.",
+ "From their own tablet, for example. You allow it for this time or for good, and stay until the film runs.": "Zum Beispiel vom eigenen Tablet. Du erlaubst es für dieses Mal oder dauerhaft und bleibst, bis der Film läuft.",
+ "You wished for this. A grown-up sees it after the PIN.": "Das hast du dir gewünscht. Ein Erwachsener sieht es nach der PIN.",
+ "A grown-up enters the PIN for it. Is one with you now?": "Dafür gibt ein Erwachsener die PIN ein. Ist gerade einer bei dir?",
+ "Do not wish for it any more": "Nicht mehr wünschen",
+ "Ask later": "Später fragen",
+ "They see it the next time they enter the PIN.": "Die Erwachsenen sehen es, wenn sie das nächste Mal die PIN eingeben.",
+ "What you put away": "Was du weggeräumt hast",
+ "Get it back": "Zurückholen",
+ "Give the TV to %1, press “A film from a phone” there and enter the PIN. “Always allow the same one” saves you the next time.": "Gib %1 den Fernseher, drücke dort auf „Ein Film vom Handy“ und gib die PIN ein. „Immer dasselbe Gerät erlauben“ erspart dir das beim nächsten Mal.",
+ "Put it away": "Wegräumen",
+ "You get it back with the plus.": "Mit dem Plus holst du es zurück.",
+ "You put everything away. Press the plus to get it back.": "Du hast alles weggeräumt. Drücke auf das Plus, um es zurückzuholen.",
+ "%1 put it away. The plus on their page brings it back.": "Von %1 weggeräumt. Das Plus auf der Seite des Kindes holt es zurück."
 }

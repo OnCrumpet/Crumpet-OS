@@ -109,6 +109,8 @@ class Family:
         self.state = {"who": None, "boot": None, "day": None, "used": {}, "more": {}, "days": {}, **(self.read("today.json") or {})}
         # Not with the rules: a child writes these.
         self.wishes = {who: list(apps) for who, apps in (self.read("wishes.json") or {}).items() if isinstance(apps, list)}
+        # Apps that a child put aside. They may still open them: this is only for their own page.
+        self.aside = {who: list(apps) for who, apps in (self.read("aside.json") or {}).items() if isinstance(apps, list)}
         self.written = True             # today.json is as it is here
         self.kept = self.state["who"]   # who has the device, says today.json
         if self.state["boot"] != self.boot:
@@ -202,6 +204,12 @@ class Family:
         if wishes != self.wishes:
             self.write("wishes.json", wishes)
             self.wishes = wishes
+
+    def keep_aside(self, who, apps):
+        aside = {one: put for one, put in {**self.aside, who: apps}.items() if put and self.child(one)}
+        if aside != self.aside:
+            self.write("aside.json", aside)
+            self.aside = aside
 
     # --- Time
 
@@ -435,7 +443,7 @@ class Family:
         children = []
         for child in self.rules["children"]:
             left, why, again = self.left(child)
-            children.append({**child, "wishes": self.wishes.get(child["id"], []), "own": self.rules["own"].get(child["id"], {}).get("day"), "left": left, "why": why, "again": again,
+            children.append({**child, "wishes": self.wishes.get(child["id"], []), "aside": [app for app in self.aside.get(child["id"], []) if app in child["apps"]], "own": self.rules["own"].get(child["id"], {}).get("day"), "left": left, "why": why, "again": again,
                              "used": int(self.state["used"].get(child["id"], 0)), "more": int(self.state["more"].get(child["id"], 0))})
         return {"who": self.who(), "children": children, "passed": self.passed(), "can": self.mode() == "ask", "lost": self.lost, "lent": self.lent_now(),
                 "phone": self.phone if self.lent else None, "only": bool(self.lent and self.only), "keeps": self.keeps(), "kept": self.own_kept if self.lent else None,
@@ -470,6 +478,17 @@ class Family:
             # Pulling the plug would hand the child a grown-up's device.
             self.state["who"] = before
             raise No(NOT_KEPT)
+
+    def put_aside(self, child, app, on):
+        """A child puts away what they do not like, or takes it back. Nothing is given or taken by it."""
+        if child["id"] != self.state["who"]:
+            self.grown_only()
+        put = [one for one in self.aside.get(child["id"], []) if one != app and one in child["apps"]]
+        if on:
+            if app not in child["apps"]:
+                raise ValueError
+            put.append(app)
+        self.keep_aside(child["id"], put)
 
     def wish(self, child, app, on):
         """A child asks for an app, or thinks better of it. It opens nothing: a grown-up decides."""
@@ -538,6 +557,9 @@ class Family:
             # What they have now is no wish any more. If that cannot be written, it is only shown once more.
             with contextlib.suppress(OSError):
                 self.keep_wishes(child["id"], [] if new else [app for app in self.wishes.get(child["id"], []) if app not in child["apps"]])
+            # And what is given again is there again.
+            with contextlib.suppress(OSError):
+                self.keep_aside(child["id"], [app for app in self.aside.get(child["id"], []) if app in child["apps"]])
             if first:
                 # Whoever adds the first one is a grown-up, and not asked who they are.
                 self.state["who"] = "grown"
@@ -553,8 +575,12 @@ class Family:
             self.save_state()
             with contextlib.suppress(OSError):
                 self.keep_wishes(who, [])
+            with contextlib.suppress(OSError):
+                self.keep_aside(who, [])
         elif what == "wish":
             self.wish(self.child(request["who"]) or {}, request["app"], request["on"] is True)
+        elif what == "aside":
+            self.put_aside(self.child(request["who"]) or {}, request["app"], request["on"] is True)
         elif what == "lend":
             self.lend(self.child(request["who"]) or {"id": ""}, request["on"] is True, request.get("always") is True)
         elif what == "disown":

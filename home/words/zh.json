@@ -455,7 +455,7 @@
  "%1 for %2?": "把 %1 给 %2 吗？",
  "Allow it": "允许",
  "Not this one": "不允许这个",
- "%1 wishes for this.": "%1 想要这个应用。",
+ "%1 wishes for this.": "%1 想要这个。",
  "Wishes from %1": "%1 的愿望",
  "They are in Settings, under Children.": "在“设置”的“孩子”中。",
  "That is all": "就这些",
@@ -551,5 +551,18 @@
  "To take one away again, hold OK on it.": "要收回应用，请在它上面长按 OK。",
  "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "适用于孩子自己的平板：%1 在规定时间内可以继续使用，无需 PIN。可以在“设置”中取消。在 Wi-Fi 中继器后面的其他手机可能会被当作同一台设备。",
  "It came more than ten minutes after the PIN. To keep it as their own, choose it again with the PIN and stay until the film runs.": "它在输入 PIN 十多分钟后才连接。要将它保存为孩子自己的设备，请用 PIN 重新选择，并等到影片开始播放。",
- "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "这台电视无法识别它，或者存储空间已满。因此下次仍需要 PIN。"
+ "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "这台电视无法识别它，或者存储空间已满。因此下次仍需要 PIN。",
+ "From their own tablet, for example. You allow it for this time or for good, and stay until the film runs.": "比如从孩子自己的平板。您可以只允许这一次，也可以始终允许，并请留到影片开始播放。",
+ "You wished for this. A grown-up sees it after the PIN.": "你想要这个。大人输入 PIN 码后会看到。",
+ "A grown-up enters the PIN for it. Is one with you now?": "这需要大人输入 PIN 码。现在有大人在你身边吗？",
+ "Do not wish for it any more": "不再想要",
+ "Ask later": "以后再问",
+ "They see it the next time they enter the PIN.": "大人下次输入 PIN 码时会看到。",
+ "What you put away": "你收起来的",
+ "Get it back": "拿回来",
+ "Give the TV to %1, press “A film from a phone” there and enter the PIN. “Always allow the same one” saves you the next time.": "把电视交给 %1，在那里按“手机里的电影”并输入 PIN 码。选择“始终允许同一台设备”，下次就不用再输入了。",
+ "Put it away": "收起来",
+ "You get it back with the plus.": "用加号可以拿回来。",
+ "You put everything away. Press the plus to get it back.": "你把全部都收起来了。按加号可以拿回来。",
+ "%1 put it away. The plus on their page brings it back.": "%1 把它收起来了。用孩子页面上的加号可以拿回来。"
 }

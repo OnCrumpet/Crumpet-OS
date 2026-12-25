@@ -551,5 +551,18 @@
  "To take one away again, hold OK on it.": "لسحب تطبيق، اضغط عليه مطوّلًا بزر OK.",
  "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "لجهازه اللوحي الخاص: يمكن لـ %1 عندها المتابعة به من دون رمز PIN ضمن الوقت المحدد. يمكنك إنهاء ذلك في الإعدادات. خلف مكرّر Wi-Fi قد تُعدّ هواتف أخرى هناك الجهاز نفسه.",
  "It came more than ten minutes after the PIN. To keep it as their own, choose it again with the PIN and stay until the film runs.": "وصل بعد أكثر من عشر دقائق من إدخال رمز PIN. لحفظه كجهاز الطفل الخاص، اختره مرة أخرى باستخدام رمز PIN وابقَ حتى يبدأ الفيلم.",
- "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "لا يستطيع هذا التلفاز التعرّف عليه، أو أن مساحة التخزين ممتلئة. لذلك سيُطلب رمز PIN مجددًا في المرة القادمة."
+ "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "لا يستطيع هذا التلفاز التعرّف عليه، أو أن مساحة التخزين ممتلئة. لذلك سيُطلب رمز PIN مجددًا في المرة القادمة.",
+ "From their own tablet, for example. You allow it for this time or for good, and stay until the film runs.": "من جهازه اللوحي مثلًا. تسمح به هذه المرة أو بشكل دائم، وتبقى حتى يبدأ الفيلم.",
+ "You wished for this. A grown-up sees it after the PIN.": "هذا من أمنياتك. سيراه شخص بالغ بعد إدخال رمز PIN.",
+ "A grown-up enters the PIN for it. Is one with you now?": "يُدخل شخص بالغ رمز PIN لذلك. هل يوجد أحد الكبار معك الآن؟",
+ "Do not wish for it any more": "إلغاء هذه الأمنية",
+ "Ask later": "السؤال لاحقًا",
+ "They see it the next time they enter the PIN.": "سيراه الكبار عند إدخال رمز PIN في المرة القادمة.",
+ "What you put away": "ما وضعته جانبًا",
+ "Get it back": "استعادة",
+ "Give the TV to %1, press “A film from a phone” there and enter the PIN. “Always allow the same one” saves you the next time.": "أعطِ التلفاز إلى %1، واضغط هناك على «فيلم من هاتف» وأدخل رمز PIN. خيار «السماح دائمًا للجهاز نفسه» يغنيك عن ذلك في المرة القادمة.",
+ "Put it away": "وضعه جانبًا",
+ "You get it back with the plus.": "يمكنك استعادته بزر الزائد.",
+ "You put everything away. Press the plus to get it back.": "لقد وضعت كل شيء جانبًا. اضغط على الزائد لاستعادته.",
+ "%1 put it away. The plus on their page brings it back.": "وضعه %1 جانبًا. يعيده زر الزائد في صفحته."
 }

@@ -455,7 +455,7 @@
  "%1 for %2?": "%1 — разрешить (%2)?",
  "Allow it": "Разрешить",
  "Not this one": "Не этот",
- "%1 wishes for this.": "%1 хочет это приложение.",
+ "%1 wishes for this.": "%1 хочет это.",
  "Wishes from %1": "Желания: %1",
  "They are in Settings, under Children.": "Они в настройках, в разделе «Дети».",
  "That is all": "Это всё",
@@ -551,5 +551,18 @@
  "To take one away again, hold OK on it.": "Чтобы убрать приложение, удерживайте на нём OK.",
  "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "Для собственного планшета: %1 сможет и дальше пользоваться им без PIN-кода в пределах своего времени. Отменить это можно в настройках. За повторителем Wi-Fi другие телефоны могут считаться тем же устройством.",
  "It came more than ten minutes after the PIN. To keep it as their own, choose it again with the PIN and stay until the film runs.": "Прошло больше десяти минут после PIN-кода. Чтобы запомнить его, выберите снова с PIN-кодом и дождитесь начала фильма.",
- "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "Телевизор не может его распознать, или память заполнена. Поэтому в следующий раз снова понадобится PIN-код."
+ "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "Телевизор не может его распознать, или память заполнена. Поэтому в следующий раз снова понадобится PIN-код.",
+ "From their own tablet, for example. You allow it for this time or for good, and stay until the film runs.": "Например, с собственного планшета. Вы разрешаете это на этот раз или навсегда и остаётесь рядом, пока фильм не начнётся.",
+ "You wished for this. A grown-up sees it after the PIN.": "Это твоё желание. Взрослый увидит его после ввода PIN-кода.",
+ "A grown-up enters the PIN for it. Is one with you now?": "Для этого взрослый вводит PIN-код. Сейчас рядом есть взрослый?",
+ "Do not wish for it any more": "Больше не хочу",
+ "Ask later": "Спросить позже",
+ "They see it the next time they enter the PIN.": "Взрослые увидят это, когда в следующий раз введут PIN-код.",
+ "What you put away": "То, что убрано",
+ "Get it back": "Вернуть",
+ "Give the TV to %1, press “A film from a phone” there and enter the PIN. “Always allow the same one” saves you the next time.": "Передайте телевизор: %1. Нажмите там «Фильм с телефона» и введите PIN-код. «Всегда разрешать это же устройство» избавит вас от этого в следующий раз.",
+ "Put it away": "Убрать с глаз",
+ "You get it back with the plus.": "Вернуть можно кнопкой с плюсом.",
+ "You put everything away. Press the plus to get it back.": "Всё убрано. Нажми на плюс, чтобы вернуть.",
+ "%1 put it away. The plus on their page brings it back.": "Убрано ребёнком (%1). Вернуть можно плюсом на его странице."
 }

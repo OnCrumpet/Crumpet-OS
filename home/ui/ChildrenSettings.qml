@@ -98,11 +98,18 @@ QtObject {
             run: () => family.ask({ do: "set", days_off: off.includes(d) ? off.filter(o => o !== d) : [...off, d] }, say) }))
     }
     /// The apps that this child asked for and could have.
-    function wishes(c) { return Child.offers().filter(app => c.wishes.includes(app.id) && !c.apps.includes(app.id)) }
+    function wishes(c) { return Child.wished(c) }
     function answer(c, app) {
+        const no = () => family.ask({ do: "wish", who: c.id, app: app.id, on: false }, say)
+        // It needs the phone, on the page of the child.
+        if (app.film) {
+            page.ask({ title: qsTr("%1 for %2?").arg(app.name).arg(c.name), text: qsTr("Give the TV to %1, press “A film from a phone” there and enter the PIN. “Always allow the same one” saves you the next time.").arg(c.name), choices: [
+                { label: qsTr("All right"), sign: "check" }, { label: qsTr("Not this one"), sign: "close", run: no }] })
+            return
+        }
         page.ask({ title: qsTr("%1 for %2?").arg(app.name).arg(c.name), icon: app.icon || "", text: Child.about(app, c), choices: [
             { label: qsTr("Allow it"), sign: "check", run: () => give(app) },
-            { label: qsTr("Not this one"), sign: "close", run: () => family.ask({ do: "wish", who: c.id, app: app.id, on: false }, say) }] })
+            { label: qsTr("Not this one"), sign: "close", run: no }] })
     }
     function childLines() {
         const c = child, lines = [
@@ -147,7 +154,7 @@ QtObject {
     }
     function appLines() {
         const line = app => ({ kind: "switch", label: app.name, icon: app.icon || "", sign: app.sign || "", value: child.apps.includes(app.id),
-            about: !app.game || !child.apps.includes(app.id) ? Child.about(app, child) : apps.coming[app.id] === "comes" || wanted[app.id] ? Child.onItsWay(app.id) : qsTr("It is not here. Turn this off and on to try again."),
+            about: (child.aside || []).includes(app.id) ? qsTr("%1 put it away. The plus on their page brings it back.").arg(child.name) : !app.game || !child.apps.includes(app.id) ? Child.about(app, child) : apps.coming[app.id] === "comes" || wanted[app.id] ? Child.onItsWay(app.id) : qsTr("It is not here. Turn this off and on to try again."),
             run: () => child.apps.includes(app.id) ? take(app) : give(app) })
         const lines = apps.forChildren().map(line), games = Games.missing(apps.coming)
         lines.unshift({ kind: "head", label: qsTr("What %1 may open").arg(child.name) })

@@ -551,5 +551,18 @@
  "To take one away again, hold OK on it.": "앱을 다시 빼려면 그 앱에서 확인을 길게 누르세요.",
  "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "아이의 태블릿을 위한 것입니다. %1 님은 정해진 시간 안에서 PIN 없이 계속 쓸 수 있습니다. 설정에서 끝낼 수 있습니다. Wi-Fi 중계기 뒤에 있는 다른 휴대폰도 같은 기기로 여겨질 수 있습니다.",
  "It came more than ten minutes after the PIN. To keep it as their own, choose it again with the PIN and stay until the film runs.": "PIN 입력 후 10분이 넘어서 연결되었습니다. 아이의 기기로 저장하려면 PIN으로 다시 선택하고 영화가 시작될 때까지 함께 있어 주세요.",
- "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "이 TV가 기기를 알아볼 수 없거나 저장 공간이 가득 찼습니다. 그래서 다음에도 PIN이 필요합니다."
+ "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "이 TV가 기기를 알아볼 수 없거나 저장 공간이 가득 찼습니다. 그래서 다음에도 PIN이 필요합니다.",
+ "From their own tablet, for example. You allow it for this time or for good, and stay until the film runs.": "예를 들어 아이의 태블릿에서요. 이번만 또는 계속 허용하고, 영화가 시작될 때까지 함께 있어 주세요.",
+ "You wished for this. A grown-up sees it after the PIN.": "갖고 싶다고 했어요. 어른이 PIN을 입력한 뒤에 봐요.",
+ "A grown-up enters the PIN for it. Is one with you now?": "어른이 PIN을 입력해야 해요. 지금 어른이 같이 있나요?",
+ "Do not wish for it any more": "이제 원하지 않아요",
+ "Ask later": "나중에 물어보기",
+ "They see it the next time they enter the PIN.": "어른이 다음에 PIN을 입력할 때 봐요.",
+ "What you put away": "치워 둔 것",
+ "Get it back": "다시 가져오기",
+ "Give the TV to %1, press “A film from a phone” there and enter the PIN. “Always allow the same one” saves you the next time.": "TV를 %1 님에게 넘기고 “휴대폰에 있는 영화”를 누른 다음 PIN을 입력하세요. “항상 같은 기기 허용”을 고르면 다음부터는 필요 없습니다.",
+ "Put it away": "치워 두기",
+ "You get it back with the plus.": "더하기로 다시 가져올 수 있어요.",
+ "You put everything away. Press the plus to get it back.": "모두 치워 두었어요. 더하기를 누르면 다시 가져올 수 있어요.",
+ "%1 put it away. The plus on their page brings it back.": "%1 님이 치워 두었습니다. 아이 페이지의 더하기로 다시 가져옵니다."
 }
