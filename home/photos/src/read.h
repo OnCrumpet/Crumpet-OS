@@ -46,6 +46,9 @@ QDateTime dateInVideo(QIODevice *file);
 /// Phones and messengers put the date into the name, and messengers take it out of the photo.
 QDateTime dateInName(const QString &name);
 
+/// What to call a video: its name, or the date if a camera, a phone or a messenger made up the name.
+QString titleOf(const QString &name, const QString &when);
+
 /// Everything first, then the folders, the one with the newest photo first.
 QList<Album> albumsOf(const QList<Item> &items, const QString &everything, const QString &loose, const QString &camera);
 QList<Row> rowsOf(const QList<Item> &items, int columns, const QLocale &locale);

@@ -34,5 +34,9 @@
  "Plug in a USB stick or a memory card with photos or videos. They show up here by themselves.": "Подключите USB-накопитель или карту памяти с фото или видео. Они появятся здесь сами.",
  "Your phone can send photos and videos here. There is no app to install.": "С телефона можно отправить сюда фото и видео. Устанавливать приложение не нужно.",
  "Send from a phone": "Отправить с телефона",
- "%1 could not be opened": "Не удалось открыть: %1"
+ "%1 could not be opened": "Не удалось открыть: %1",
+ "Opening the video…": "Видео открывается…",
+ "Left and right: one picture": "Влево и вправо: по одному кадру",
+ "Up: larger": "Вверх: крупнее",
+ "OK: go on": "OK: продолжить"
 }

@@ -271,8 +271,9 @@ QVariantMap Library::at(int index) const
         return {};
     const Item &item = m_open[index];
     const QDateTime when = QDateTime::fromMSecsSinceEpoch(item.date);
-    return {{u"path"_s, item.path}, {u"name"_s, QFileInfo(item.path).fileName()}, {u"video"_s, item.video},
-        {u"when"_s, QLocale().toString(when.date(), QLocale::LongFormat)}, {u"folder"_s, item.folder.section(u'/', -1)}, {u"turn"_s, m_settings.value(keyOf(item), 0)}};
+    const QString name = QFileInfo(item.path).fileName(), day = QLocale().toString(when.date(), QLocale::LongFormat);
+    return {{u"path"_s, item.path}, {u"name"_s, name}, {u"video"_s, item.video}, {u"title"_s, titleOf(name, day)},
+        {u"when"_s, day}, {u"folder"_s, item.folder.section(u'/', -1)}, {u"turn"_s, m_settings.value(keyOf(item), 0)}};
 }
 
 QVariantMap Library::row(int row) const

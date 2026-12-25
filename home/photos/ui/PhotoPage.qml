@@ -108,7 +108,7 @@ FocusScope {
         if (library.at(to).video && kept.videos && to === index) { watch(); return }
         if (to !== index) go(to)
     }
-    function watch() { film.play(front.photo.path, front.photo.when || front.photo.name, front.photo.turn || 0) }
+    function watch() { film.play(front.photo.path, front.photo.title, front.photo.turn || 0) }
     function larger() {
         if (front.photo.video || front.failed) return
         playing = bar = false
@@ -132,6 +132,7 @@ FocusScope {
     component Layer: Slide {
         width: page.width
         height: page.height
+        opening: film.playing && page.front === this
         opacity: page.front === this ? 1 : 0
         z: page.front === this ? 1 : 0
         visible: opacity > 0
