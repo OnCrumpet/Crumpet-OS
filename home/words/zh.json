@@ -580,5 +580,11 @@
  "Always without the PIN?": "以后都不用 PIN 码？",
  "With the PIN once more, a grown-up lets %1 show films from the same phone from now on.": "再输入一次 PIN 码，大人就允许 %1 从现在起用同一部手机放电影。",
  "Cartoons, songs and other videos for children, from Google, with some advertising. It leads to no other website but Google's sign-in. The first time, it asks a parent some questions. No account is needed: choose “Skip” there.": "来自 Google 的儿童动画、歌曲和其他视频，有少量广告。除了 Google 登录页面，不会通向其他网站。第一次会问家长几个问题。不需要账号：请在那里选择“跳过”。",
- "Asks for the PIN once more. For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "会再问一次 PIN 码。适用于孩子自己的平板：%1 在规定时间内可以继续使用，无需 PIN。可以在“设置”中取消。在 Wi-Fi 中继器后面的其他手机可能会被当作同一台设备。"
+ "Asks for the PIN once more. For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "会再问一次 PIN 码。适用于孩子自己的平板：%1 在规定时间内可以继续使用，无需 PIN。可以在“设置”中取消。在 Wi-Fi 中继器后面的其他手机可能会被当作同一台设备。",
+ "Open Help": "打开帮助",
+ "What to do when something does not work. The answers are on this device.": "出问题时该怎么办。答案就在这台设备上。",
+ "Ask a person": "向人求助",
+ "There is no number to call": "没有可以拨打的电话",
+ "You can write to github.com/OnCrumpet/Crumpet-OS/issues, from a phone or a computer. You need a free account there, and everyone can read what is written.": "您可以用手机或电脑在 github.com/OnCrumpet/Crumpet-OS/issues 上留言。需要一个免费账号，写的内容所有人都能看到。",
+ "They will want to know this.": "对方会问到这个。"
 }

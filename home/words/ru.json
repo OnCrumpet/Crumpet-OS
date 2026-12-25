@@ -580,5 +580,11 @@
  "Always without the PIN?": "Всегда без PIN-кода?",
  "With the PIN once more, a grown-up lets %1 show films from the same phone from now on.": "Введя PIN-код ещё раз, взрослый разрешает: %1 сможет и дальше показывать фильмы с этого же телефона.",
  "Cartoons, songs and other videos for children, from Google, with some advertising. It leads to no other website but Google's sign-in. The first time, it asks a parent some questions. No account is needed: choose “Skip” there.": "Мультфильмы, песни и другие видео для детей от Google, с небольшой рекламой. Не ведёт ни на какой другой сайт, кроме входа в Google. В первый раз родителям зададут несколько вопросов. Аккаунт не нужен: выберите там «Пропустить».",
- "Asks for the PIN once more. For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "Ещё раз спросит PIN-код. Для собственного планшета: %1 сможет и дальше пользоваться им без PIN-кода в пределах своего времени. Отменить это можно в настройках. За повторителем Wi-Fi другие телефоны могут считаться тем же устройством."
+ "Asks for the PIN once more. For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "Ещё раз спросит PIN-код. Для собственного планшета: %1 сможет и дальше пользоваться им без PIN-кода в пределах своего времени. Отменить это можно в настройках. За повторителем Wi-Fi другие телефоны могут считаться тем же устройством.",
+ "Open Help": "Открыть справку",
+ "What to do when something does not work. The answers are on this device.": "Что делать, если что-то не работает. Ответы есть на этом устройстве.",
+ "Ask a person": "Спросить человека",
+ "There is no number to call": "Номера, по которому можно позвонить, нет",
+ "You can write to github.com/OnCrumpet/Crumpet-OS/issues, from a phone or a computer. You need a free account there, and everyone can read what is written.": "Можно написать на github.com/OnCrumpet/Crumpet-OS/issues с телефона или компьютера. Нужна бесплатная учётная запись, и написанное могут прочитать все.",
+ "They will want to know this.": "Вас об этом спросят."
 }

@@ -580,5 +580,11 @@
  "Always without the PIN?": "دائمًا بدون رمز PIN؟",
  "With the PIN once more, a grown-up lets %1 show films from the same phone from now on.": "بإدخال رمز PIN مرة أخرى يسمح شخص بالغ لـ %1 بعرض أفلام من الهاتف نفسه من الآن فصاعدًا.",
  "Cartoons, songs and other videos for children, from Google, with some advertising. It leads to no other website but Google's sign-in. The first time, it asks a parent some questions. No account is needed: choose “Skip” there.": "رسوم متحركة وأغانٍ وفيديوهات أخرى للأطفال من Google، مع بعض الإعلانات. لا يؤدي إلى أي موقع آخر سوى صفحة تسجيل الدخول إلى Google. في المرة الأولى يطرح على أحد الوالدين بعض الأسئلة. لا حاجة إلى حساب: اختر «Skip» (تخطٍّ) هناك.",
- "Asks for the PIN once more. For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "يطلب رمز PIN مرة أخرى. لجهازه اللوحي الخاص: يمكن لـ %1 عندها المتابعة به من دون رمز PIN ضمن الوقت المحدد. يمكنك إنهاء ذلك في الإعدادات. خلف مكرّر Wi-Fi قد تُعدّ هواتف أخرى هناك الجهاز نفسه."
+ "Asks for the PIN once more. For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "يطلب رمز PIN مرة أخرى. لجهازه اللوحي الخاص: يمكن لـ %1 عندها المتابعة به من دون رمز PIN ضمن الوقت المحدد. يمكنك إنهاء ذلك في الإعدادات. خلف مكرّر Wi-Fi قد تُعدّ هواتف أخرى هناك الجهاز نفسه.",
+ "Open Help": "فتح المساعدة",
+ "What to do when something does not work. The answers are on this device.": "ماذا تفعل عندما لا يعمل شيء ما. الإجابات موجودة على هذا الجهاز.",
+ "Ask a person": "اسأل شخصًا",
+ "There is no number to call": "لا يوجد رقم للاتصال به",
+ "You can write to github.com/OnCrumpet/Crumpet-OS/issues, from a phone or a computer. You need a free account there, and everyone can read what is written.": "يمكنك الكتابة على github.com/OnCrumpet/Crumpet-OS/issues من هاتف أو حاسوب. تحتاج إلى حساب مجاني هناك، ويمكن للجميع قراءة ما يُكتب.",
+ "They will want to know this.": "سيسألونك عن هذا."
 }

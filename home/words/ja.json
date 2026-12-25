@@ -580,5 +580,11 @@
  "Always without the PIN?": "これからずっと PIN なしにしますか？",
  "With the PIN once more, a grown-up lets %1 show films from the same phone from now on.": "もう一度 PIN を入力すると、これからは %1 が同じスマートフォンから動画を映せるようになります。",
  "Cartoons, songs and other videos for children, from Google, with some advertising. It leads to no other website but Google's sign-in. The first time, it asks a parent some questions. No account is needed: choose “Skip” there.": "子ども向けのアニメ、歌などの動画です。Google のもので、広告が少しあります。Google のログイン以外のサイトには行けません。はじめに保護者がいくつかの質問に答えます。アカウントは要りません。そこで「スキップ」を選んでください。",
- "Asks for the PIN once more. For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "PIN をもう一度入力します。自分のタブレット用です。%1 は決められた時間内なら PIN なしで続けられます。設定でいつでもやめられます。Wi-Fi 中継器を使っていると、その先にあるほかのスマホも同じ機器と見なされることがあります。"
+ "Asks for the PIN once more. For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "PIN をもう一度入力します。自分のタブレット用です。%1 は決められた時間内なら PIN なしで続けられます。設定でいつでもやめられます。Wi-Fi 中継器を使っていると、その先にあるほかのスマホも同じ機器と見なされることがあります。",
+ "Open Help": "ヘルプを開く",
+ "What to do when something does not work. The answers are on this device.": "うまく動かないときの対処法です。答えはこのデバイスに入っています。",
+ "Ask a person": "人に聞く",
+ "There is no number to call": "電話の窓口はありません",
+ "You can write to github.com/OnCrumpet/Crumpet-OS/issues, from a phone or a computer. You need a free account there, and everyone can read what is written.": "スマートフォンやパソコンから github.com/OnCrumpet/Crumpet-OS/issues に書き込めます。無料のアカウントが必要で、書いた内容は誰でも読めます。",
+ "They will want to know this.": "質問するときに必要です。"
 }

@@ -580,5 +580,11 @@
  "Always without the PIN?": "¿Siempre sin el PIN?",
  "With the PIN once more, a grown-up lets %1 show films from the same phone from now on.": "Con el PIN una vez más, una persona adulta permite que %1 muestre películas desde el mismo teléfono a partir de ahora.",
  "Cartoons, songs and other videos for children, from Google, with some advertising. It leads to no other website but Google's sign-in. The first time, it asks a parent some questions. No account is needed: choose “Skip” there.": "Dibujos animados, canciones y otros vídeos para niños, de Google, con algo de publicidad. No lleva a ningún otro sitio web salvo al inicio de sesión de Google. La primera vez hace unas preguntas a los padres. No hace falta una cuenta: elige ahí «Omitir».",
- "Asks for the PIN once more. For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "Pide el PIN una vez más. Para su propia tableta: %1 podrá seguir usándola sin el PIN, dentro de su tiempo. Puedes ponerle fin en Ajustes. Detrás de un repetidor Wi-Fi, otros móviles pueden contar como el mismo."
+ "Asks for the PIN once more. For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "Pide el PIN una vez más. Para su propia tableta: %1 podrá seguir usándola sin el PIN, dentro de su tiempo. Puedes ponerle fin en Ajustes. Detrás de un repetidor Wi-Fi, otros móviles pueden contar como el mismo.",
+ "Open Help": "Abrir la ayuda",
+ "What to do when something does not work. The answers are on this device.": "Qué hacer cuando algo no funciona. Las respuestas están en este dispositivo.",
+ "Ask a person": "Preguntar a una persona",
+ "There is no number to call": "No hay un número al que llamar",
+ "You can write to github.com/OnCrumpet/Crumpet-OS/issues, from a phone or a computer. You need a free account there, and everyone can read what is written.": "Puedes escribir en github.com/OnCrumpet/Crumpet-OS/issues, desde un teléfono o un ordenador. Necesitas una cuenta gratuita, y todos pueden leer lo que se escribe.",
+ "They will want to know this.": "Te preguntarán por esto."
 }

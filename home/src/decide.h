@@ -66,6 +66,10 @@ bool isOnlyAnEntry(const QString &id);
 /// Whether children can wish for this game before it is on the device: those in ui/Games.qml.
 bool isWishedFor(const QString &id);
 
+/// The apps that somebody added, in the order in which they came: `known` from before, then those that are new. One
+/// that is gone keeps its place, since an update takes an app away for a moment.
+QStringList asTheyCame(QStringList known, const QStringList &present);
+
 /// The order of the home row: what the person arranged, then what is new. With `addedEarly`, what
 /// somebody added stands before most of what came with the system. The games that children can wish
 /// for are for them, and last. `wanted`: what something plugged in is for, such as Live TV for a tuner. Until the

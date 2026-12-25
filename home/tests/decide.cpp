@@ -229,6 +229,12 @@ private Q_SLOTS:
         // On a phone, whose dock shows the first four.
         QCOMPARE(arrange({}, {help, "films", browser, "game", market}, {}, false), QStringList({market, browser, help, "films", "game"}));
     }
+    void whatIsAddedLaterStandsBehind()
+    {
+        QCOMPARE(asTheyCame({}, {"a", market, "b"}), QStringList({"a", "b"}));
+        QCOMPARE(asTheyCame({"kodi", "gone"}, {"a", browser, "kodi"}), QStringList({"kodi", "gone", "a"}));
+        QCOMPARE(asTheyCame({"kodi"}, {}), QStringList({"kodi"}));
+    }
     void whatATunerIsForComesFirst()
     {
         const QString live = "io.github.oncrumpet.live", photos = "io.github.oncrumpet.photos";
