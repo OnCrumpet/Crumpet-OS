@@ -12,6 +12,7 @@ KDE's window system, KWin, is used unchanged. What is here is written for Crumpe
 | `src/` | What the files in `ui/` ask of the phone: swipes, battery, brightness and torch, power button |
 | `keyboard/` | The on-screen keyboard. It is KWin's input method, so it works in every app and session |
 | `lock/` | What KDE's screen locker shows |
+| `weather/` | The weather app, which works in Plasma Mobile too, and the weather under the time on the home screen |
 | `session/` | How it is started and chosen, and what KWin and KDE's apps are told |
 
 Apps, windows, sound, network and notifications are the TV's, in `../home/src`. Colours and texts
@@ -24,6 +25,14 @@ are in `../home/ui`.
 - Pull down from the top: quick settings and notifications.
 - Swipe up on the home screen: all apps, with a search field. Hold an icon for more, or to move it.
 - Press the power button to lock, hold it to turn off or restart.
+
+## The weather
+
+Choose a town in the app **Weather**. Its settings can put the weather of the first place on the home
+screen, under the date. The names of towns are on the phone, so what is typed is sent to nobody. Who is asked for
+the forecast, and what they are told, is in [the TV's README](../home/weather/README.md): the phone's app is
+made of the same parts, and shows them its own way. The clock that keeps timers on a TV only
+looks after the forecast here, as KDE's clock has the timers and alarms.
 
 ## Making it yours
 

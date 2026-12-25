@@ -91,5 +91,6 @@
  "km/h": "كم/س",
  "mph": "ميل/س",
  "m/s": "م/ث",
- "The storage is full, so this is lost when the device is switched off.": "مساحة التخزين ممتلئة، لذلك سيضيع هذا عند إيقاف تشغيل الجهاز."
+ "The storage is full, so this is lost when the device is switched off.": "مساحة التخزين ممتلئة، لذلك سيضيع هذا عند إيقاف تشغيل الجهاز.",
+ "OK shows the whole day.": "زر OK يعرض اليوم كاملاً."
 }

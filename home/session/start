@@ -2,7 +2,17 @@
 # Runs inside KWin for as long as someone is signed in. When it ends, the session ends, and the
 # device signs in again.
 # The screen is black until the home screen has drawn. This does nothing but after the first setup.
-/usr/lib/crumpet-setup/cover /run/crumpet-setup/leaving &
+leaving=/run/crumpet-setup/leaving
+if [ -e $leaving ]; then
+  shown=$XDG_RUNTIME_DIR/crumpet-cover-shown
+  rm -f "$shown"
+  /usr/lib/crumpet-setup/cover $leaving "$shown" &
+  # On a slow device the rest would take the processor from it, and the screen stay black for longer.
+  for _ in $(seq 40); do
+    [ ! -e "$shown" ] && kill -0 $! 2>/dev/null || break
+    sleep 0.1
+  done
+fi
 dbus-update-activation-environment --systemd --all
 # Whatever asked for the portal before this got one that does not know which desktop it is on. It then
 # has no file chooser and no dark mode, for as long as it runs. This does nothing when none runs.

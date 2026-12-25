@@ -16,12 +16,15 @@ also so after a start.
 | | |
 |---|---|
 | Apps | None until you choose some. New apps are never added by themselves. Crumpet Market is not offered, as it adds and removes apps, nor Crumpet Files, which deletes files for everybody, nor are the pages that let phones in as remotes, let them cast, or let an old device bring things. While a child has the TV, nothing can be cast to it |
+| Wishes | The plus on a child's home screen shows the names and pictures of the other apps you could give them. What they press gets a heart and opens nothing. You see it after the PIN and decide. Can be turned off, for all children |
 | Time each day | Counts while the child has the device, also at the home screen. It does not count while the device sleeps, the TV is off or the screen went dark |
 | Not before, not after | The hours of the day. Midnight at either end is no limit |
 | Days off | Saturday and Sunday, or what is usual in your country. They have limits of their own |
 | More time | With the PIN: from the page that says the time is over, or in Settings. It is for today only, and also counts after the evening hour |
 | Ask who is watching | When the device or the TV is turned on after a grown-up had it. After a child had it, it is still that child's |
-| Changing between children | Free, unless you ask for the PIN there |
+| Changing between children | Free, unless you ask for the PIN there. Settings asks once which you want, when there are two children and a limit |
+
+A child can choose another picture of their own, but not one that another child has.
 
 A child is told when ten, five and one minutes are left. Then the home screen comes back and what
 plays is paused. The app stays open, so nothing in it is lost, and it is there again when there is
@@ -43,7 +46,8 @@ the device has to be erased.
   terminal or a file manager.
 - It does not look at what is shown inside an app. Crumpet Browser opens any website, unless the
   parental lock in its own settings is on.
-- Apps are signed in to the same accounts for everybody on the device, and an app may offer again
+- Apps are signed in to the same accounts for everybody on the device, a game may keep one player for
+  all children, and an app may offer again
   what was open in it last, as Crumpet Browser does with its tabs.
 - An app that goes on without a window, or that asks whether to save, is not ended when a child
   gets the device. Its windows stay out of the child's reach, also the one that asks.
@@ -71,6 +75,7 @@ key opens KRunner on a TV.
 |---|---|
 | `children.json` | Names, pictures, apps, limits, and the choices for all of them |
 | `today.json` | Who has the device, and what was used and given today and on the seven days before |
+| `wishes.json` | The apps that each child wished for |
 
 Nothing leaves the device. The days before are only there for a clock that was wrong for a while, and
 no page shows them.
@@ -101,10 +106,12 @@ One line of JSON for each connection, and one line back.
 | `unlock` | `pin`. For three minutes, what needs the PIN is allowed | |
 | `lock` | | |
 | `be` | `who`: a child, `"grown"`, or `null` for nobody yet | For `"grown"`, and for leaving a child if `ask_to_swap` is on |
+| `wish` | `who`, `app`, `on`. Twelve are kept for each child: with more, the oldest goes, so the home screen says when it is enough. None is added while `may_wish` is off | For another child than the one who has the device |
+| `look` | `who`, `picture` | For another child than the one who has the device |
 | `more` | `who`, `minutes`: 0 takes back what was given | Yes |
 | `save` | `child`: without an `id` it is a new one | Yes |
 | `remove` | `who` | Yes |
-| `set` | `ask_first`, `ask_to_swap`, `days_off` (1 is Monday) | Yes |
+| `set` | `ask_first`, `ask_to_swap`, `may_wish`, `swap_settled`, `days_off` (1 is Monday) | Yes |
 
 A grown-up who has the device needs no PIN for these. Every answer is the whole state: `who`,
 `children` with `left` in seconds (`null` without a limit) and `why` it is over, and `error` with a

@@ -38,6 +38,8 @@ double windIn(double metresASecond, const Units &units);
 
 struct Hour { QDateTime at; double warm; QString symbol; double rain; };
 struct Day { QDate date; double low, high; QString symbol; double rain; };
+/// A part of a day: an hour, or six where the source no longer goes by the hour.
+struct Part { QDateTime at; int hours; double low, high; QString symbol; double rain; std::optional<double> wind; };
 struct Now { double warm; QString symbol; std::optional<double> wind, damp; };
 
 /// Empty when the forecast doesn't reach this moment, because it is too old.
@@ -46,6 +48,10 @@ std::optional<Now> now(const QList<Step> &steps, const QDateTime &when);
 QList<Hour> hours(const QList<Step> &steps, const QDateTime &when, int most);
 /// By the days of the place's own clock, from today on. A last day that is only begun is left out.
 QList<Day> days(const QList<Step> &steps, const QDateTime &when, const QTimeZone &zone);
+
+/// The parts of one of those days, from `when` on. The wind is the strongest at the beginning and
+/// the end of the part: the source says no more.
+QList<Part> parts(const QList<Step> &steps, const QDateTime &when, const QDate &date, const QTimeZone &zone);
 
 /// When to ask the service again, by the Expires of its answer: never sooner than after ten
 /// minutes, whatever it says, and never later than after six hours.

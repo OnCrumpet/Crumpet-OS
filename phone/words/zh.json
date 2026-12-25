@@ -64,5 +64,6 @@
  "That did not work.": "操作未成功。",
  "At least 4 digits, and not those of the lock screen. If you forget it, the phone may have to be erased.": "至少 4 位数字，不要与锁屏的相同。如果忘记，可能需要清除手机。",
  "Also before everything is erased. This is not the PIN of the lock screen.": "清除所有内容之前也会要求。这不是锁屏的 PIN 码。",
- "Without one, whoever has this phone open can change or erase the system, and so can a program.": "如果不设 PIN 码，任何拿到这部已解锁手机的人都可以更改或清除系统，程序也可以。"
+ "Without one, whoever has this phone open can change or erase the system, and so can a program.": "如果不设 PIN 码，任何拿到这部已解锁手机的人都可以更改或清除系统，程序也可以。",
+ "Places": "地点"
 }

@@ -91,5 +91,6 @@
  "km/h": "km/h",
  "mph": "mph",
  "m/s": "m/s",
- "The storage is full, so this is lost when the device is switched off.": "Lo spazio di archiviazione è pieno, quindi questo andrà perso quando il dispositivo verrà spento."
+ "The storage is full, so this is lost when the device is switched off.": "Lo spazio di archiviazione è pieno, quindi questo andrà perso quando il dispositivo verrà spento.",
+ "OK shows the whole day.": "OK mostra tutta la giornata."
 }

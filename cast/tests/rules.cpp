@@ -122,7 +122,7 @@ private Q_SLOTS:
         const QDir here(QStringLiteral(HERE));
         QStringList texts;
         static const QRegularExpression said(u"(?:qsTr|\\btr)\\(\"((?:[^\"\\\\]|\\\\.)*)\"\\)"_s), filled(u"%\\d"_s);
-        for (const QString &name : {u"ui/Main.qml"_s, u"src/main.cpp"_s, u"src/guests.cpp"_s, u"src/stage.cpp"_s, u"src/fcast.cpp"_s, u"src/dlna.cpp"_s}) {
+        for (const QString &name : {u"ui/Main.qml"_s, u"src/main.cpp"_s, u"src/guests.cpp"_s, u"src/stage.cpp"_s, u"src/fcast.cpp"_s, u"src/dlna.cpp"_s, u"src/player.cpp"_s}) {
             QFile file(here.filePath(name));
             QVERIFY(file.open(QFile::ReadOnly));
             for (auto all = said.globalMatch(QString::fromUtf8(file.readAll())); all.hasNext();)

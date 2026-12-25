@@ -1,14 +1,15 @@
 # What Crumpet OS sends by itself
 
 The makers of Crumpet OS run no server for it. There is no account, and nothing reports how a device
-is used or what goes wrong on it. On the TV, Settings > Privacy says this, and what follows.
+is used or what goes wrong on it. On the TV, Settings > Privacy says this, and
+the most important of what follows.
 
 | What | Whom it asks | When | How to stop it |
 |---|---|---|---|
 | Updates | GitHub, where the releases are. With [packages of one's own](UPDATES.md) also `archive.archlinux.org`, or the two mirrors in `own-version` | Once a day while the device is on, every hour until GitHub has answered, and when somebody looks for one | `crumpet-os-update automatic off`, or Settings > Updates and system ([more](UPDATES.md)) |
 | Whether there is internet | `ping.archlinux.org`, a server of Arch Linux | Every five minutes ([NetworkManager's own pace](https://networkmanager.dev/docs/api/latest/NetworkManager.conf.html)) | Settings > Privacy on the TV |
 | The time | `*.arch.pool.ntp.org`, [servers that volunteers run](https://www.ntppool.org/) | When the network comes up, soon after that, then up to every 34 minutes ([systemd-timesyncd](https://www.freedesktop.org/software/systemd/man/latest/timesyncd.conf.html)) | `sudo systemctl mask --runtime --now systemd-timesyncd`, until the next restart |
-| The weather, on the TV | The Norwegian Meteorological Institute | Only after a place was chosen, while the app or the weather on the home screen is in front | Remove the place ([more](../home/weather/README.md#what-is-sent-and-to-whom)) |
+| The weather, on the TV and the phone | The Norwegian Meteorological Institute | Only after a place was chosen, while the app or the weather on the home screen is in front. On the phone's home screen only once it was switched on there | Remove the place ([more](../home/weather/README.md#what-is-sent-and-to-whom)) |
 
 Whoever is asked sees the internet address of the device, as with everything on the internet. GitHub also
 counts how often a file of a release was downloaded, and shows that number to everybody.
@@ -20,8 +21,11 @@ counts how often a file of a release was downloaded, and shows that number to ev
   and [Crumpet Browser](https://github.com/OnCrumpet/Crumpet-Browser/blob/main/PRIVACY.md) say what they send.
 - **Plasma**, on the desk and in Plasma Bigscreen, can report how it is used to KDE. KDE leaves that
   [switched off](https://community.kde.org/Policies/Telemetry_Policy) until somebody wants it.
-- **Phones and computers at home** reach the TV only as [remote/](../remote/README.md) and
-  [cast/](../cast/README.md) say.
+- **Phones and computers at home** reach the TV as [remote/](../remote/README.md) and
+  [cast/](../cast/README.md) say. On the desk and in Plasma Bigscreen,
+  [KDE Connect](https://userbase.kde.org/KDEConnect) runs too. It is KDE's way to link a phone: it tells the
+  network at home that the device is there, and anyone on that network can ask to pair with it. Pairing needs a
+  yes on the device. Crumpet's own home screen does not start it.
 
 `tools/checks/tv/privacy.sh` looks in each TV image whether the two servers above are still the ones. Nothing
 notices by itself when a new part of the system starts to ask somebody: whoever adds one adds it here

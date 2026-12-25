@@ -26,8 +26,9 @@
 using namespace Qt::StringLiterals;
 using namespace KWayland::Client;
 
-Windows::Windows(Apps *apps, QObject *parent)
+Windows::Windows(Apps *apps, int settles, QObject *parent)
     : QObject(parent)
+    , m_settles(settles)
     , m_apps(apps)
 {
     connect(apps, &Apps::changed, this, &Windows::update);
@@ -231,9 +232,9 @@ void Windows::activated()
         }
         // The one last used goes first.
         m_all.move(open - m_all.constData(), 0);
-        // It may have drawn nothing yet, for many seconds without a graphics card. The opening page is
-        // under it meanwhile, instead of the home screen.
-        m_apps->arrives(30000);
+        // It may have drawn nothing yet, for many seconds without a graphics card. On the TV the opening
+        // page is under it meanwhile, instead of the home screen.
+        m_apps->arrives(m_settles);
     }
     if (front == m_front)
         return;
