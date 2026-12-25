@@ -653,7 +653,11 @@ def set_up(drive, is_open=False):
         aside(reserve, store)
         label(store)
         aside(write, WHOLE, {"drive": drive, "names": []})  # So its keys are read back with the first backup, too.
-        change_drive(drive, name=name, key=store.key, hint=None if is_open else store.key_id(), open=is_open, last=None, trouble=None, since=time.time(), code_shown=not is_open)
+        hint = None if is_open else store.key_id()
+        with changing() as known:
+            known["drives"][drive] = {"name": name, "key": store.key, "hint": hint, "open": is_open, "last": None, "trouble": None, "since": time.time(), "code_shown": not is_open}
+            if known.get("drive") == drive:
+                known["drive"] = None  # Also the one that was in use waits for "Back up", or old answers would count.
         return {"code": code}
 
 
@@ -804,12 +808,14 @@ def left_out(root, without=()):
     return [*dict.fromkeys(lines), *(exact(one) for one in without if one != LOOSE), *(f"{exact('')}{p}" for p in LEAVE_OUT)]
 
 
-def not_in_it(link):
+def not_in_it(link, without=()):
     """Whether a link leads to something of the person's that is not in a backup. What belongs to the
     system is there on every device, and a way to everything, as Wine makes one, is nobody's folder."""
     real, home = os.path.realpath(link).rstrip("/") + "/", os.path.realpath(HOME) + "/"
     if home.startswith(real) or real.startswith(SYSTEM):
         return False
+    if any(real.startswith(f"{home}{one}/") for one in without):
+        return True
     return not real.startswith(home) or real.startswith(f"{home}.") and not any(real.startswith(f"{home}{e}/") for e in HIDDEN)
 
 
@@ -822,7 +828,7 @@ def left_behind(root, without=()):
         for name in [*names, *files]:
             path = f"{folder}/{name}"
             try:
-                away = not_in_it(path) if os.path.islink(path) else name in names and root == MOMENT and os.lstat(path).st_dev != here
+                away = not_in_it(path, without) if os.path.islink(path) else name in names and root == MOMENT and os.lstat(path).st_dev != here
             except OSError:
                 continue  # restic says itself what cannot be read.
             if away:
@@ -930,6 +936,7 @@ def choose(drive, line):
         of_it = known["drives"].get(drive, {})
         if not (of_it.get("open") or of_it.get("key")):
             raise No(codes()[drive]["error"] if drive in codes() else "needs_code")
+        choice["without"] = sorted(set(choice["without"]))
         same = (known.get("drive"), known["choice"]) == (drive, choice)
         known.update(drive=drive, choice=choice)
         of_it.pop("code_shown", None)
@@ -1298,8 +1305,8 @@ def main(args):
     match command, names:
         case "status", []: return status()
         case "places", []:
-            mine = state()["drives"]
-            return {"places": [{**{k: d[k] for k in ("id", "name", "size")}, "known": d["id"] in mine} for d in drives.list()]}
+            used = state().get("drive")
+            return {"places": [{**{k: d[k] for k in ("id", "name", "size")}, "known": d["id"] == used} for d in drives.list()]}
         case "peek", [drive]: return peek(drive)
         case "set-up", [drive]: return set_up(drive, "--open" in flags)
         case "unlock", [drive]: return unlock(drive, sys.stdin.readline())

@@ -42,7 +42,16 @@ class EngineTest(unittest.TestCase):
         engine.drives = self.drive
         engine.device_name = lambda: name
         engine.RESERVE = 1 << 20
-        engine.change(drive="AAAA-1111", choice={"without": [], "every": "day"})  # Without an answer it saves nothing.
+        # Without "Back up" it saves nothing, so in most tests that is pressed right after setting up.
+        engine.change(drive="AAAA-1111", choice={"without": [], "every": "day"})
+        engine.pressed, set_up = True, engine.set_up
+
+        def set_up_and_press(drive, *more):
+            answer = set_up(drive, *more)
+            if engine.pressed:
+                engine.change(drive=drive)
+            return answer
+        engine.set_up = set_up_and_press
         return engine
 
     def file(self, engine, path, text="x", when=1_700_000_000):
@@ -512,6 +521,7 @@ class EngineTest(unittest.TestCase):
 
     def unasked(self, engine):
         """As a device is before the person ever pressed "Back up"."""
+        engine.pressed = False
         with contextlib.suppress(FileNotFoundError):
             os.unlink(f"{engine.KEPT}/state.json")
 
@@ -541,11 +551,18 @@ class EngineTest(unittest.TestCase):
         tv.main(["forget", "AAAA-1111"])
         tv.unlock("AAAA-1111", code)
         self.saves_nothing(tv)
+        # The one in use, set up anew: neither its schedule nor its old answers count.
+        tv.unlock("AAAA-1111", code)
+        self.assertEqual(self.choose(tv, '{"without": [], "every": "day"}'), {"ok": True})
+        tv.set_up("AAAA-1111")
+        self.assertTrue(tv.status()["drives"][0]["code_shown"])
+        self.saves_nothing(tv)
         # Another drive: the one that is used stays until the button is pressed.
         tv.change(drive="old")
         tv.change_drive("old", open=True)
         tv.set_up("AAAA-1111", True)
         self.assertEqual(tv.state()["drive"], "old")
+        self.assertFalse(tv.status()["drives"][0]["code_shown"], "there is none")
         self.assertEqual(self.choose(tv, '{"without": [], "every": "day"}', "never seen")["error"], "needs_code")
         self.assertEqual(tv.state()["drive"], "old")
 
@@ -568,6 +585,37 @@ class EngineTest(unittest.TestCase):
                 halted.assert_not_called()  # It is the answer that it has already.
                 self.assertEqual(self.choose(tv, off), {"ok": True})
                 self.assertEqual(halted.called, stops, doing)
+        # The same in another order is no new answer, but another drive is one.
+        tv.change(choice={"without": ["Music", "Pictures"], "every": "day"})
+        for drive, stops in (("AAAA-1111", False), ("other", True)):
+            tv.change_drive("other", open=True)
+            going, looks = [{"doing": "backup", "pid": 1}], []
+
+            def ends_later():
+                looks.append(1)
+                if len(looks) > 4:
+                    going.clear()
+                return going and going[0]
+            with unittest.mock.patch.object(tv, "going_on", ends_later), unittest.mock.patch.object(tv, "halt") as halted:
+                self.choose(tv, '{"without": ["Pictures", "Music"], "every": "day"}', drive)
+            self.assertEqual((halted.called, not going), (stops, stops), "it waits until the old one has ended")
+        written = []
+        with unittest.mock.patch.object(tv, "write", lambda path, what, *_: written.append(what)):
+            self.choose(tv, '{"without": ["x"], "every": "week"}')
+        self.assertEqual([(w["drive"], w["choice"]["without"]) for w in written], [("AAAA-1111", ["x"])], "in one step")
+
+    def test_what_is_going_on_is_said_before_the_answers_are_read(self):
+        """Or one that comes in between would be neither read nor stop anything."""
+        tv, said = self.tv, []
+        tv.set_up("AAAA-1111", True)
+        tell, state = tv.tell, tv.state
+
+        def write_backup(*_):
+            raise tv.No("failed")
+        with unittest.mock.patch.object(tv, "tell", lambda what, *a, **k: (said.append(what), tell(what, *a, **k))), \
+                unittest.mock.patch.object(tv, "state", lambda: (said.append("read"), state())[1]), unittest.mock.patch.object(tv, "write_backup", write_backup):
+            tv.answer_to(["now"])
+        self.assertEqual(said[said.index("short"):][:3], ["short", "backup", "read"])
 
     def test_what_is_off_stays_off_when_the_drive_was_full(self):
         tv, real, full = self.tv, self.tv.Store.run, [True]
@@ -670,6 +718,10 @@ class EngineTest(unittest.TestCase):
         fonts = ".local/share/fonts"
         self.assertEqual(sorted(tv.left_behind(tv.HOME)), sorted(["Music", "book", "Pictures/more", fonts]))
         # The app lists no linked folder, so that it is missing is said even without the loose files.
+        os.makedirs(f"{tv.HOME}/Films/new")
+        os.symlink("Films/new", f"{tv.HOME}/Premiere")
+        self.assertNotIn("Premiere", tv.left_behind(tv.HOME))
+        self.assertIn("Premiere", tv.left_behind(tv.HOME, ["Films"]), "it leads to what is turned off")
         for off, said in ((tv.LOOSE, ["Music", "Pictures/more", fonts]), ("Music", ["book", "Pictures/more", fonts]), ("Pictures", ["Music", "book", fonts]), (fonts, ["Music", "book", "Pictures/more"])):
             self.assertEqual(sorted(tv.left_behind(tv.HOME, [off])), sorted(said))
 

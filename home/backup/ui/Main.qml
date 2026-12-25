@@ -83,7 +83,7 @@ Window {
         page = name
         if (name === "type") { digits.start(); digits.forceActiveFocus() } else { lines.forceActiveFocus(); lines.toFirst() }
     }
-    function home() { trail = []; turn("start") }
+    function home() { code = ""; trail = []; turn("start") }
     function back() {
         if (waiting) return
         if (page === "busy") { if (toPutBack || !started) Qt.quit(); else home(); return }
@@ -102,7 +102,7 @@ Window {
         })
     }
     /// In the background: the page "busy" shows how far it is.
-    function begin(command) { ask(["begin", ...command], "", () => { started = true; trail = []; turn("busy") }) }
+    function begin(command) { ask(["begin", ...command], "", () => { code = ""; started = true; trail = []; turn("busy") }) }
     onNowChanged: {
         if (now.now && now.now.doing !== "short" && page === "start") { started = true; turn("busy") }
         else if (page === "busy" && !now.now && !waiting) ended.start()
@@ -131,7 +131,7 @@ Window {
     /// The drive that is on the page: what the person chose, else what is in use, else the largest that was plugged in.
     readonly property var target: picked_ ? chosen : drive ? { id: drive.id, name: drive.name } : suggested
     function suggest() {
-        if (!suggested || !backup.places.some(one => one.id === suggested.id))
+        if (!suggested)
             suggested = backup.places.reduce((best, one) => !best || one.size > best.size ? one : best, null)
     }
     Connections { target: backup; function onPlacesChanged() { window.suggest() } }
@@ -144,6 +144,7 @@ Window {
     function prepare() {
         aim = "use"
         picked_ = false
+        suggested = null
         suggest()
         ask(["offer"], "", answer => {
             items = answer.items
@@ -280,7 +281,7 @@ Window {
         often: () => [["day", qsTr("You lose a day's work at most.")], ["week", qsTr("For a drive that you plug in now and then.")], ["never", qsTr("Nothing happens by itself.")]]
             .map(one => ({ sign: every === one[0] ? "check" : "clock", label: everies[one[0]], about: one[1], run: () => { every = one[0]; back() } })),
         code: () => [{ sign: "check", label: qsTr("I have kept it"), run: () => {
-            const kept = () => { code = ""; if (instead && drive && drive.id === codeOf) home(); else start_() }
+            const kept = () => { if (instead && drive && drive.id === codeOf) home(); else start_() }
             if (instead) ask(["only-code", codeOf], code, kept); else kept()
         } }],
         backups: () => backups.map(one_ => ({ kind: "go", sign: "clock", label: day(one_.time), about: one_.mine ? qsTr("This device") : one_.name, says: one_.bytes ? size(one_.bytes) : "",
