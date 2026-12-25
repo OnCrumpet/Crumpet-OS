@@ -25,10 +25,8 @@ Guests::Guests(Kids *kids, QObject *parent)
         forget();
     });
     // Whom a grown-up let in for themselves is not let in for a child, nor the other way round.
-    connect(kids, &Kids::lentChanged, this, [this] {
-        m_oneIsIn = false;
-        forget();
-    });
+    connect(kids, &Kids::lentChanged, this, &Guests::forget);
+    connect(kids, &Kids::grownChanged, this, &Guests::changed);
 }
 
 bool Guests::isIn(const QHostAddress &address)
@@ -46,6 +44,8 @@ bool Guests::isIn(const QHostAddress &address)
 }
 
 bool Guests::lent() const { return !m_kids->lent().isEmpty(); }
+bool Guests::taken() const { return m_kids->taken(); }
+bool Guests::grown() const { return m_kids->grown(); }
 
 int Guests::allowed() const
 {
@@ -64,8 +64,12 @@ void Guests::ask(const Guest &guest, const Answer &answer)
         if (isIn(guest.address))
             return answer({});
         // The grown-up has gone by now, and the child would be the one to say yes.
-        if (lent() && m_oneIsIn)
-            return answer(tr("A child is using this TV now."));
+        if (taken()) {
+            if (m_kids->phone() != guest.address.toString())
+                return answer(tr("A child is using this TV now."));
+            letIn(guest.address);
+            return answer({});
+        }
         const auto no = m_out.constFind(guest.address);
         if (no != m_out.cend() && !no->hasExpired())
             return answer(tr("Someone at the TV said no."));
@@ -111,10 +115,22 @@ void Guests::answer(bool yes)
     m_kids->ask([this, who = m_asking.address](bool child) {
         if (child || m_asking.address != who)
             return;
-        m_in.insert(who, QDeadlineTimer(m_yes));
-        m_oneIsIn = lent();
-        settle({});
+        if (!lent())
+            return letIn(who);
+        m_kids->take(who.toString(), [this, who](bool kept) {
+            if (m_asking.address != who)
+                return;
+            kept ? letIn(who) : settle(tr("A child is using this TV now."));
+        });
     });
+}
+
+void Guests::letIn(const QHostAddress &address)
+{
+    m_in.insert(address, QDeadlineTimer(m_yes));
+    if (m_asking.address == address)
+        settle({});
+    Q_EMIT changed();
 }
 
 void Guests::withdraw(const QHostAddress &address)
@@ -133,6 +149,13 @@ void Guests::setTimes(std::chrono::milliseconds yes, std::chrono::milliseconds n
     m_yes = yes;
     m_no = no;
     m_waits.setInterval(question);
+}
+
+void Guests::moved()
+{
+    if (lent())
+        m_kids->take({}, [](bool) {});
+    forget();
 }
 
 void Guests::forget()

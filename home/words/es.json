@@ -495,5 +495,9 @@
  "Go on wishing": "Seguir pidiendo",
  "A grown-up is here": "Hay una persona adulta aquí",
  "A grown-up enters the PIN. Then a phone, tablet or computer can show it here.": "Una persona adulta introduce el PIN. Después, un móvil, una tableta o un ordenador puede mostrarla aquí.",
- "What was saved in it stays.": "Lo que se guardó allí se conserva."
+ "What was saved in it stays.": "Lo que se guardó allí se conserva.",
+ "A phone is allowed already": "Ya hay un móvil permitido",
+ "What it sends still shows here. For another phone, a grown-up enters the PIN again.": "Lo que envía se sigue viendo aquí. Para otro móvil, una persona adulta introduce de nuevo el PIN.",
+ "Go on with it": "Seguir con él",
+ "Another phone": "Otro móvil"
 }

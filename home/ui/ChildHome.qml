@@ -282,7 +282,7 @@ FocusScope {
                 id: state
                 anchors { bottom: tile.bottom; bottomMargin: 12 * Look.u; horizontalCenter: parent.horizontalCenter }
                 width: Math.min(implicitWidth, tile.width - 30 * Look.u)
-                text: cell.modelData.phone ? family.rules.lent ? qsTr("Allowed for now") : "" : cell.modelData.state === "failed" ? qsTr("Press to try again") : cell.modelData.state ? qsTr("On its way") : ""
+                text: cell.modelData.phone ? family.rules.lent && family.rules.phone !== "" ? qsTr("Allowed for now") : "" : cell.modelData.state === "failed" ? qsTr("Press to try again") : cell.modelData.state ? qsTr("On its way") : ""
                 font { pixelSize: 26 * Look.u; weight: Font.DemiBold }
             }
             Words {

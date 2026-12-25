@@ -135,6 +135,32 @@ class FamilyTest(unittest.TestCase):
         self.assertIsNone(self.ok(do="be", who=noah)["lent"])
         self.assertIsNone(self.ok(do="be", who=lily)["lent"])
 
+    def test_only_one_phone_each_time(self):
+        lily, one, other = self.add(), "192.0.2.7", "192.0.2.8"
+        self.no(do="take", lent=None, phone=one)
+        self.ok(do="be", who=lily)
+        self.no(do="take", lent=None, phone=one)
+        first = self.lend(lily)
+        self.assertIsNone(self.ok(do="status")["phone"])
+        self.no(do="take", lent="another time", phone=one)
+        # Nobody was let in yet, so nobody is gone.
+        self.assertIsNone(self.ok(do="take", lent=first, phone="")["phone"])
+        self.no(do="take", lent=first, phone=None)
+        self.no(do="take", lent=first, phone="1" * 65)
+        self.assertEqual(self.ok(do="take", lent=first, phone=one)["phone"], one)
+        self.ok(do="take", lent=first, phone=one)
+        self.no(do="take", lent=first, phone=other)
+        self.assertEqual(self.go(600)["phone"], one)
+        # On another network the address may be somebody else's, and still no other is let in.
+        self.assertEqual(self.ok(do="take", lent=first, phone="")["phone"], "")
+        self.no(do="take", lent=first, phone=other)
+        self.no(do="take", lent=first, phone=one)
+        second = self.lend(lily)
+        self.assertIsNone(self.ok(do="status")["phone"])
+        self.no(do="take", lent=first, phone=other)
+        self.assertEqual(self.ok(do="take", lent=second, phone=other)["phone"], other)
+        self.assertIsNone(self.ok(do="lend", who=lily, on=False)["phone"])
+
     def test_a_phone_may_not_show_something_for_ever(self):
         lily = self.add(school=FREE)
         self.ok(do="be", who=lily)

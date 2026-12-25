@@ -62,6 +62,15 @@ QtObject {
         ask({ title: qsTr("May a phone show something to %1?").arg(child.name), text: qsTr("The first phone, tablet or computer that you allow on the next page can show anything on it, and no other can. It ends when somebody else goes on, the time is over, or after four hours."), no: no,
             choices: [{ label: qsTr("Allow it"), sign: "check", run: () => all.ask({ do: "lend", who: child.id, on: true }, then) }, { label: qsTr("Not now"), sign: "close", run: no }] })
     }
+    /// "A film from a phone": one phone, for as long as this child stays. Casting is opened again meanwhile
+    /// without the PIN, which only another phone needs.
+    function film(child, rules, home) {
+        const allow = () => home.pin(() => lend(child, home.ask, trouble => { home.lock(); home.say(trouble); if (!trouble) home.open() }, home.lock))
+        if (rules.lent && rules.phone == null) home.open()
+        else if (rules.lent && rules.phone) home.ask({ title: qsTr("A phone is allowed already"), text: qsTr("What it sends still shows here. For another phone, a grown-up enters the PIN again."),
+            choices: [{ label: qsTr("Go on with it"), sign: "check", run: home.open }, { label: qsTr("Another phone"), sign: "phone", run: allow }] })
+        else allow()
+    }
     /// Asks about the websites first, wherever a child is given the browser, unless its lock settles that.
     /// `yes` gives it. `open` leads to the lock, where that can be opened.
     function careful(child, app, ask, yes, no, open) {

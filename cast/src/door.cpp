@@ -89,7 +89,7 @@ void Door::setNets(const QList<decide::Net> &nets)
     const bool tooLate = m_nets.isEmpty() && m_back.hasExpired();
     if (!m_lastNets.isEmpty() && (tooLate || (!nets.isEmpty() && !as(m_lastNets)))) {
         m_lastNets.clear();
-        m_stage->guests()->forget();
+        m_stage->guests()->moved();
     }
     if (!nets.isEmpty())
         m_lastNets = nets;

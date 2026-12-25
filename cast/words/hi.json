@@ -52,5 +52,6 @@
  "Android phone or tablet": "Android फ़ोन या टैबलेट",
  "Open an app that can cast to a TV, and choose this TV there. For films of your own that is CastLab or BubbleUPnP, for videos from the web Grayjay.": "ऐसा ऐप खोलें जो टीवी पर कास्ट कर सके, और उसमें यह टीवी चुनें। अपनी फ़िल्मों के लिए CastLab या BubbleUPnP, वेब के वीडियो के लिए Grayjay।",
  "They cannot do this here. A grown-up can send the film to the TV with “Phone as remote” on their own home screen.": "ये यहाँ ऐसा नहीं कर सकते। कोई बड़ा अपनी होम स्क्रीन पर “फ़ोन को रिमोट बनाएँ” से फ़िल्म टीवी पर भेज सकता है।",
- "After this one, no other is let in.": "इसके बाद किसी और को अनुमति नहीं मिलेगी।"
+ "One phone, tablet or computer is allowed already, and any other is refused. To allow another one, press “A film from a phone” again.": "एक फ़ोन, टैबलेट या कंप्यूटर को पहले ही अनुमति मिल चुकी है, और बाकी सभी को मना किया जाता है। किसी दूसरे को अनुमति देने के लिए “फ़ोन से फ़िल्म” फिर से दबाएँ।",
+ "Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.": "आपके नेटवर्क पर इसका पता %1 है। अनुमति देने पर यह चीज़ें दिखा सकता है और आवाज़ बदल सकता है, जब तक कोई और यह टीवी इस्तेमाल न करे, ज़्यादा से ज़्यादा चार घंटे। इसके बाद किसी और को अनुमति नहीं मिलेगी। अगर आपको इसकी उम्मीद नहीं थी तो मना करें।"
 }

@@ -34,6 +34,7 @@ struct Page {
     QTemporaryDir folder;
     QLocalServer family;
     QByteArray who = "grown", lent;
+    QJsonValue phone;
     Kids kids{folder.filePath(u"family"_s)};
     Guests guests{&kids};
     Pretend player;
@@ -48,7 +49,12 @@ struct Page {
         family.listen(folder.filePath(u"family"_s));
         QObject::connect(&family, &QLocalServer::newConnection, &family, [this] {
             QLocalSocket *line = family.nextPendingConnection();
-            QObject::connect(line, &QLocalSocket::readyRead, line, [this, line] { line->write("{\"who\":\"" + who + "\",\"lent\":\"" + lent + "\",\"children\":[]}\n"); });
+            QObject::connect(line, &QLocalSocket::readyRead, line, [this, line] {
+                const QJsonObject asked = QJsonDocument::fromJson(line->readLine()).object();
+                if (asked[u"do"] == u"take"_s)
+                    phone = asked[u"phone"];
+                line->write(QJsonDocument(QJsonObject{{u"who"_s, QString::fromLatin1(who)}, {u"lent"_s, QString::fromLatin1(lent)}, {u"phone"_s, phone}}).toJson(QJsonDocument::Compact) + '\n');
+            });
         });
         for (const auto &[name, what] : {std::pair<QString, QObject *>{u"door"_s, &door}, {u"guests"_s, &guests}, {u"stage"_s, &stage}, {u"always"_s, &always}})
             engine.rootContext()->setContextProperty(name, what);
@@ -256,6 +262,15 @@ private Q_SLOTS:
         page.press(Qt::Key_Down);
         page.press(Qt::Key_Return);
         QCOMPARE(page.guests.allowed(), 1);
+        QVERIFY(page.shows(u"allowed already"_s));
+        // The time is over. Until the home screen closes the page, it is still not a grown-up's.
+        page.lent = "";
+        page.kids.ask([](bool) {});
+        QTRY_VERIFY(!page.guests.lent());
+        page.read();
+        QVERIFY(!page.shows(ready));
+        page.press(Qt::Key_Return);
+        QVERIFY(!page.always.on());
         // Leaving it does not ask whether phones should always find this TV.
         page.press(Qt::Key_Escape);
         QVERIFY(!page.window->isVisible());

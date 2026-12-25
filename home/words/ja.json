@@ -495,5 +495,9 @@
  "Go on wishing": "ほかも選ぶ",
  "A grown-up is here": "おとなの人がいる",
  "A grown-up enters the PIN. Then a phone, tablet or computer can show it here.": "おとなの人がPINを入力します。そのあと、スマホ、タブレット、パソコンからここに表示できます。",
- "What was saved in it stays.": "その中で保存したものは残ります。"
+ "What was saved in it stays.": "その中で保存したものは残ります。",
+ "A phone is allowed already": "スマホはもう許可されています",
+ "What it sends still shows here. For another phone, a grown-up enters the PIN again.": "そのスマホから送ったものは、まだここに表示されます。別のスマホを使うには、おとなの人がもう一度PINを入力します。",
+ "Go on with it": "このまま続ける",
+ "Another phone": "別のスマホ"
 }

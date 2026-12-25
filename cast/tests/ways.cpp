@@ -44,12 +44,34 @@ struct Home {
     QLocalServer family;
     QByteArray who = "grown", lent;
     bool answers = true;
+    QJsonValue phone; // as the service remembers it, see family.py
+    QByteArray named; // the time it was let in
     Kids kids;
     Guests guests;
     Pretend player;
     Stage stage;
     Door door;
     QString trouble;
+
+    QByteArray answerTo(const QByteArray &line)
+    {
+        const QJsonObject asked = QJsonDocument::fromJson(line).object();
+        QJsonObject now{{u"who"_s, who == "null" ? QJsonValue() : QJsonValue(QString::fromLatin1(who))}, {u"children"_s, QJsonArray()}};
+        if (std::exchange(named, lent) != lent)
+            phone = {};
+        if (asked[u"do"] == u"take"_s) {
+            const QString one = asked[u"phone"].toString();
+            if (asked[u"lent"].toString().toLatin1() != lent || lent.isEmpty() || (!one.isEmpty() && phone.isString() && phone != one))
+                now[u"error"] = u"No"_s;
+            else if (!one.isEmpty() || phone.isString())
+                phone = one;
+        }
+        if (!lent.isEmpty()) {
+            now[u"lent"] = QString::fromLatin1(lent);
+            now[u"phone"] = phone;
+        }
+        return QJsonDocument(now).toJson(QJsonDocument::Compact) + '\n';
+    }
 
     explicit Home(bool children = false)
         : kids(folder.filePath(u"family"_s)), guests(&kids), stage(&guests, &player, &kids), door(&stage, u"Den"_s, u"12345678-aaaa"_s)
@@ -60,7 +82,7 @@ struct Home {
                 QLocalSocket *line = family.nextPendingConnection();
                 QObject::connect(line, &QLocalSocket::readyRead, line, [this, line] {
                     if (answers)
-                        line->write("{\"who\":" + (who == "null" ? who : '"' + who + '"') + (lent.isEmpty() ? QByteArray() : ",\"lent\":\"" + lent + '"') + ",\"children\":[]}\n");
+                        line->write(answerTo(line->readLine()));
                     else
                         line->abort();
                 });
@@ -379,6 +401,34 @@ private Q_SLOTS:
         home.guests.forget();
         const auto third = ask(home, "192.0.2.8");
         QTRY_VERIFY(third->contains(u"child"_s));
+        // Casting was closed and opened again meanwhile, and the child is alone with it.
+        {
+            Kids kids(home.folder.filePath(u"family"_s));
+            Guests later(&kids);
+            QSignalSpy asks(&later, &Guests::asks);
+            QString other = u"-"_s, same = u"-"_s;
+            later.ask({QHostAddress(u"192.0.2.8"_s), u"A phone"_s}, [&](const QString &why) { other = why; });
+            QTRY_VERIFY(other.contains(u"child"_s));
+            later.ask({QHostAddress(u"192.0.2.7"_s), u"A phone"_s}, [&](const QString &why) { same = why; });
+            QTRY_COMPARE(same, QString());
+            QCOMPARE(asks.size(), 0);
+        }
+        // Nor does it help to keep the service from answering for a moment.
+        home.answers = false;
+        const auto silent = ask(home, "192.0.2.7");
+        QTRY_VERIFY(silent->contains(u"child"_s));
+        QVERIFY(!home.guests.lent());
+        home.answers = true;
+        const auto after = ask(home, "192.0.2.8");
+        QTRY_VERIFY(after->contains(u"child"_s));
+        const auto still = ask(home, "192.0.2.7");
+        QTRY_COMPARE(*still, QString());
+        // On another network that address is somebody else's.
+        home.guests.moved();
+        QTRY_VERIFY(home.phone.toString(u"-"_s).isEmpty());
+        const auto elsewhere = ask(home, "192.0.2.7");
+        QTRY_VERIFY(elsewhere->contains(u"child"_s));
+        QCOMPARE(asked.size(), 0);
         // Another time, another phone.
         home.lent = "two";
         const auto fourth = ask(home, "192.0.2.8");
@@ -391,6 +441,14 @@ private Q_SLOTS:
         QTRY_VERIFY_WITH_TIMEOUT(!home.stage.busy(), 8000);
         QCOMPARE(home.guests.allowed(), 0);
         QVERIFY(!home.guests.lent());
+        // The yes counts only once it is remembered.
+        home.lent = "last";
+        const auto fifth = ask(home, "192.0.2.8");
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        home.phone = u"192.0.2.9"_s;
+        home.guests.answer(true);
+        QTRY_VERIFY(fifth->contains(u"child"_s));
+        QCOMPARE(home.guests.allowed(), 0);
         // Nobody has said who is there: that is no child to whom something is lent.
         home.who = "null";
         home.lent = "three";

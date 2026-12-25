@@ -73,17 +73,19 @@ Window {
     // A grown-up lets one phone show something while a child has the TV. The page is the child's then:
     // it says how, and changes nothing.
     readonly property bool lent: guests.lent
-    readonly property int rows: lent ? 0 : guests.allowed > 0 ? 2 : 1
+    // Until it is known who is there, and once a child's time is over, there is nothing to change either.
+    readonly property bool grown: guests.grown
+    readonly property int rows: !grown ? 0 : guests.allowed > 0 ? 2 : 1
     onRowsChanged: row = Math.max(0, Math.min(row, rows - 1))
     onVisibleChanged: { row = 0; closing = false; if (visible) { always.look(); stage.readTrouble() } if (asked) comesUp() }
 
     function pick() {
         // Never put off: who sends again and again brings up something new every moment.
-        if (!asked && !offers && row === 1) return guests.forget()
+        if (!asked && !offers && grown && row === 1) return guests.forget()
         if (early) return
         if (asked) guests.answer(yes)
         else if (offers) { always.on = yes; close() }
-        else if (!loading && !lent) always.on = !always.on
+        else if (!loading && grown) always.on = !always.on
     }
 
     Item {
@@ -130,7 +132,7 @@ Window {
             }
             Repeater {
                 model: window.lent ? [
-                    { who: qsTr("For a grown-up"), how: qsTr("Stay until the film runs. The first phone, tablet or computer that you allow here can show anything on it. Any other is refused.") },
+                    { who: qsTr("For a grown-up"), how: guests.taken ? qsTr("One phone, tablet or computer is allowed already, and any other is refused. To allow another one, press “A film from a phone” again.") : qsTr("Stay until the film runs. The first phone, tablet or computer that you allow here can show anything on it. Any other is refused.") },
                     { who: qsTr("Android phone or tablet"), how: qsTr("Open an app that can cast to a TV, and choose this TV there. For films of your own that is CastLab or BubbleUPnP, for videos from the web Grayjay.") },
                     { who: qsTr("Windows"), how: qsTr("Click a film, song or photo with the right mouse button and choose “Cast to Device”.") },
                     { who: qsTr("iPhone and iPad"), how: qsTr("They cannot do this here. A grown-up can send the film to the TV with “Phone as remote” on their own home screen.") }
@@ -153,7 +155,7 @@ Window {
             }
         }
         Column {
-            visible: page.visible && !window.lent
+            visible: page.visible && window.grown
             anchors.bottom: parent.bottom
             width: parent.width
             spacing: 12 * window.u
@@ -184,7 +186,7 @@ Window {
             // chosen at first: people press OK to hurry the film.
             Choice {
                 width: parent.width
-                visible: !window.lent
+                visible: window.grown
                 text: qsTr("Ask again about everyone who was allowed")
                 chosen: window.row === 1
                 onPicked: { window.row = 1; window.pick() }
@@ -207,8 +209,8 @@ Window {
                 width: parent.width
                 color: window.dim
                 lineHeight: 1.25
-                text: window.asked ? qsTr("Its address on your network is %1. If you allow it, it can show things and change the volume until it was not used for two hours. Say no if you did not expect this.").arg(guests.askingFrom)
-                    + (window.lent ? " " + qsTr("After this one, no other is let in.") : "")
+                text: window.asked && window.lent ? qsTr("Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.").arg(guests.askingFrom)
+                    : window.asked ? qsTr("Its address on your network is %1. If you allow it, it can show things and change the volume until it was not used for two hours. Say no if you did not expect this.").arg(guests.askingFrom)
                     : qsTr("If not, they only find it while “Cast to this TV” is open. Either way you are asked here before anything is shown, and you can change this on that page.")
             }
             Row {

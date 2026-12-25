@@ -284,6 +284,40 @@ Item {
             compare(said.join(), "Not now")
             compare(family.asked[0].do + family.asked[0].who + family.asked[0].on, "lendc1true")
         }
+        function test_theFilmTakesThePinAndEndsIt() {
+            let sheet = null, then = null, done = []
+            const home = { open: () => done.push("open"), pin: next => { done.push("pin"); then = next }, ask: what => { done.push("ask"); sheet = what },
+                lock: () => done.push("lock"), say: trouble => { if (trouble) done.push(trouble) } }
+            const film = rules => { done = []; sheet = then = null; Child.film(family.child, rules, home) }
+            film({ lent: null, phone: null })
+            compare(done.join(), "pin")
+            compare(family.asked.length, 0)
+            then()
+            sheet.choices[0].run()
+            compare(done.join(), "pin,ask,lock,open")
+            film({ lent: null, phone: null })
+            then()
+            sheet.no()
+            compare(done.join(), "pin,ask,lock")
+            family.refuses = true
+            film({ lent: null, phone: null })
+            then()
+            sheet.choices[0].run()
+            compare(done.join(), "pin,ask,lock,Not now")
+            family.refuses = false
+            // Nobody was let in yet: the grown-up may still be on the way to the phone.
+            film({ lent: "one", phone: null })
+            compare(done.join(), "open")
+            film({ lent: "one", phone: "192.0.2.7" })
+            sheet.choices[0].run()
+            compare(done.join(), "ask,open")
+            film({ lent: "one", phone: "192.0.2.7" })
+            sheet.choices[1].run()
+            compare(done.join(), "ask,pin")
+            // The network changed, and nobody is let in any more.
+            film({ lent: "one", phone: "" })
+            compare(done.join(), "pin")
+        }
         function test_aWishIsAnsweredOnce() {
             keys(Qt.Key_Right, Qt.Key_Right, Qt.Key_Return)
             family.refuses = true

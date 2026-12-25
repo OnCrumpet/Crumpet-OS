@@ -98,7 +98,7 @@ Window {
         onOther: window.other()
         onPower: window.power()
         onMore: app => window.options(app, false, "child")
-        onWantsPhone: window.phoneShows()
+        onWantsPhone: Child.film(family.child, family.rules, window.cast)
         onWantsSound: menu.show()
         onWished: app => {
             sheet.from = childHome
@@ -420,16 +420,10 @@ Window {
                     run: () => Child.careful(child, app, what => sheet.ask(what), () => Child.grant(child, app, given), lock) }))]
                 : [{ label: qsTr("All right"), run: lock }] })
     }
-    // One phone, for as long as this child stays. Asked for again meanwhile, it needs no PIN.
-    function phoneShows() {
-        const open = () => { const there = windows.windowOf(Child.casting); if (there) windows.goTo(there); else apps.start(Child.casting) }
-        if (family.rules.lent) { open(); return }
-        const child = family.child
-        withPin(qsTr("A film from a phone"), qsTr("A grown-up enters the PIN. Then a phone, tablet or computer can show it here."), () => {
-            sheet.from = front
-            Child.lend(child, what => sheet.ask(what), trouble => { lock(); say(trouble); if (!trouble) open() }, lock)
-        })
-    }
+    readonly property var cast: ({
+        open: () => { const there = windows.windowOf(Child.casting); if (there) windows.goTo(there); else apps.start(Child.casting) },
+        pin: then => withPin(qsTr("A film from a phone"), qsTr("A grown-up enters the PIN. Then a phone, tablet or computer can show it here."), then),
+        ask: what => { sheet.from = front; sheet.ask(what) }, lock: lock, say: say })
     function say(trouble) { if (trouble) notes.say({ icon: "dialog-warning", title: qsTr("That did not work"), text: trouble }) }
     function showSettings(section) { if (stage !== "grown") return; cameFrom = ""; settings.shown = true; settings.show(section) }
     // Leaving it with Back is not "All right": it is still there then.

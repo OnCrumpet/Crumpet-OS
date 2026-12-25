@@ -66,6 +66,7 @@ class Family:
         self.boot = boot or open("/proc/sys/kernel/random/boot_id").read().strip()
         self.pass_until = None
         self.lent = None                # until when, and a name for this one time. Not kept: a restart ends it
+        self.phone = None               # the address let in this time, or "" once it may be somebody else's
         self.last = clock()
         self.started = None             # when the device did, going by the clock
         self.others = []                # see look_at_clock
@@ -348,9 +349,21 @@ class Family:
             raise No("This child does not have the device.")
         if on:
             self.grown_only()
-            self.lent = self.clock() + LENT, secrets.token_hex(8)
+            self.lent, self.phone = (self.clock() + LENT, secrets.token_hex(8)), None
         else:
             self.lent = None
+
+    def take(self, lent, phone):
+        """Casting let in this phone. It is remembered here, as casting itself comes and goes: the child
+        who opens it again would be the one to allow the next. Without a phone: nobody is in any more."""
+        if not isinstance(phone, str) or len(phone) > 64:
+            raise ValueError
+        if not lent or lent != self.lent_now():
+            raise No("Nothing may be shown to this child now.")
+        if self.phone is None if phone else self.phone:
+            self.phone = phone
+        elif phone and phone != self.phone:
+            raise No("Another phone was allowed already.")
 
     def lent_now(self):
         child = self.child(self.state["who"])
@@ -365,6 +378,7 @@ class Family:
             children.append({**child, "wishes": self.wishes.get(child["id"], []), "left": left, "why": why, "again": again,
                              "used": int(self.state["used"].get(child["id"], 0)), "more": int(self.state["more"].get(child["id"], 0))})
         return {"who": self.who(), "children": children, "passed": self.passed(), "can": self.mode() == "ask", "lost": self.lost, "lent": self.lent_now(),
+                "phone": self.phone if self.lent else None,
                 **{name: self.rules[name] for name in ("days_off", "ask_first", "ask_to_swap", "swap_settled", "may_wish")}}
 
     def unlock(self, pin):
@@ -482,6 +496,8 @@ class Family:
             self.wish(self.child(request["who"]) or {}, request["app"], request["on"] is True)
         elif what == "lend":
             self.lend(self.child(request["who"]) or {"id": ""}, request["on"] is True)
+        elif what == "take":
+            self.take(request["lent"], request["phone"])
         elif what == "look":
             self.look(self.child(request["who"]) or {}, request["picture"])
         elif what == "set":

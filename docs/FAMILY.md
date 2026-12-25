@@ -16,7 +16,7 @@ also so after a start.
 | | |
 |---|---|
 | Apps | None until you choose some. New apps are never added by themselves. Crumpet Market is not offered, as it adds and removes apps, nor Crumpet Files, which deletes files for everybody, nor are the pages that let phones in as remotes, let them cast, or let an old device bring things. |
-| A film from a phone | While a child has the TV, nothing can be cast to it. "A film from a phone" on the child's home screen asks for the PIN. Then the first phone, tablet or computer that is allowed on the page that opens can show anything on it, and no other. That ends when somebody else goes on, the time is over, the device sleeps or restarts, or after four hours |
+| A film from a phone | While a child has the TV, nothing can be cast to it. "A film from a phone" on the child's home screen, beside the apps you gave them, asks for the PIN. Then the first phone, tablet or computer that is allowed on the page that opens can show anything on it, and no other, also when casting was closed meanwhile. Another one needs the PIN again. That ends when somebody else goes on, the time is over, the device sleeps or restarts, or after four hours |
 | Wishes | The plus on a child's home screen shows the names and pictures of the other apps you could give them. What they press gets a heart and opens nothing. The child is told that you see it the next time you use the TV, and can fetch you at once. You see it after the PIN and decide. Can be turned off, for all children |
 | Free games | Five that work with a TV remote are among the wishes, and in Settings, before they are on the device. Your yes downloads the game from Flathub, for everybody here. The child sees "On its way", and can press to try again if it did not come. Taking it back stops a download, but does not remove a game that is here |
 | The browser | It is your own, with your sign-ins. When you allow it and its parental lock does not keep it to the sites on its first page, you are asked which websites the child may open |
@@ -147,6 +147,7 @@ One line of JSON for each connection, and one line back.
 | `wish` | `who`, `app`, `on`. Twelve are kept for each child: with more, the oldest goes, so the home screen says when it is enough. None is added while `may_wish` is off | For another child than the one who has the device |
 | `look` | `who`, `picture` | For another child than the one who has the device |
 | `lend` | `who`: the child who has the device, `on`. Casting is let through, for one phone or computer each time | To turn it on |
+| `take` | `lent`: the time it is about, `phone`: the address that casting lets in. A second one is refused. Empty: the device is on another network, and nobody is let in any more | |
 | `more` | `who`, `minutes`: 0 takes back what was given | Yes |
 | `save` | `child`: without an `id` it is a new one | Yes |
 | `remove` | `who` | Yes |
@@ -154,6 +155,6 @@ One line of JSON for each connection, and one line back.
 
 A grown-up who has the device needs no PIN for these. Every answer is the whole state: `who`,
 `children` with `left` in seconds (`null` without a limit) and `why` it is over, and `error` with a
-sentence when something was refused. `lent` is `null`, or another text each time that a phone may show something. `lost` says that the children could not be read.
+sentence when something was refused. `lent` is `null`, or another text each time that a phone may show something, and `phone` the address that was let in this time: `null` if none was yet, and empty if it may be somebody else's by now. `lost` says that the children could not be read.
 
 `crumpet-os-family status` shows the same in a terminal.

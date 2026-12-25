@@ -495,5 +495,9 @@
  "Go on wishing": "Желать дальше",
  "A grown-up is here": "Взрослый здесь",
  "A grown-up enters the PIN. Then a phone, tablet or computer can show it here.": "Взрослый вводит PIN-код. После этого телефон, планшет или компьютер сможет показать фильм здесь.",
- "What was saved in it stays.": "То, что там сохранено, останется."
+ "What was saved in it stays.": "То, что там сохранено, останется.",
+ "A phone is allowed already": "Один телефон уже допущен",
+ "What it sends still shows here. For another phone, a grown-up enters the PIN again.": "То, что он отправляет, по-прежнему видно здесь. Чтобы допустить другой телефон, взрослый снова вводит PIN-код.",
+ "Go on with it": "Продолжить с ним",
+ "Another phone": "Другой телефон"
 }
