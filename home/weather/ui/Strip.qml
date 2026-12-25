@@ -25,12 +25,14 @@ ListView {
     highlightMoveVelocity: -1
     model: list.length
     readonly property var spoken: list[currentIndex] ? says(list[currentIndex]) : []
-    /// The chosen one, by its day or its time: at the full hour the first is gone, and the row is
-    /// made anew.
+    /// The chosen one, by its day or its time: at the full hour the first is gone, and where
+    /// that makes the row shorter it is made anew.
     property string held
     function choose(index) { currentIndex = index; held = nameOf(list[index]) }
     function nameOf(one) { return one ? one.date || one.time || "" : "" }
-    onCountChanged: if (activeFocus && held) currentIndex = Math.max(0, list.findIndex(one => nameOf(one) === held))
+    function keep() { if (activeFocus && held) currentIndex = Math.max(0, list.findIndex(one => nameOf(one) === held)) }
+    onListChanged: keep()
+    onCountChanged: keep()
     onActiveFocusChanged: if (!activeFocus) { currentIndex = 0; held = "" }
     Keys.onPressed: event => {
         const by = event.key === Qt.Key_Left ? -1 : event.key === Qt.Key_Right ? 1 : 0
