@@ -596,5 +596,7 @@
  "Back again leads to the home screen": "फिर से वापस दबाने पर होम स्क्रीन खुलती है",
  "Remove it and close Crumpet Browser": "हटाएँ और Crumpet Browser बंद करें",
  "Its page may still be open there.": "इसका पेज वहाँ अब भी खुला हो सकता है।",
- "Crumpet Browser stays open.": "Crumpet Browser खुला रहता है।"
+ "Crumpet Browser stays open.": "Crumpet Browser खुला रहता है।",
+ "Packages of your own": "आपके अपने पैकेज",
+ "In the terminal, crumpet-os-update add PACKAGE adds one from Arch Linux, which is there after the next restart. “%1” under “%2” brings the terminal.": "टर्मिनल में crumpet-os-update add PACKAGE, Arch Linux से एक पैकेज जोड़ता है, जो अगली बार रीस्टार्ट करने के बाद मिलता है। “%2” में “%1” चालू करने पर टर्मिनल दिखता है।"
 }

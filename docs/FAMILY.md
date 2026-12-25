@@ -30,7 +30,7 @@ also so after a start.
 | Not before, not after | The hours of the day. Midnight at either end is no limit |
 | Days off | Saturday and Sunday, or what is usual in your country. They have limits of their own |
 | More time | With the PIN: from the page that says the time is over, or in Settings. It is for today only, and also counts after the evening hour |
-| Ask who is watching | When the device or the TV is turned on after a grown-up had it. After a child had it, it is still that child's |
+| Ask who is watching | When the device or the TV is turned on after a grown-up had it. After a child had it, it is still that child's. If the service that keeps the profiles does not answer when the remote is given away, the question stays until it does, for grown-ups too |
 | Giving it back | When you take over from a child, a note reminds you to press the two heads before you give the remote back. Nothing locks by itself |
 | Changing between children | Free, unless you ask for the PIN there. Settings asks once which you want, when there are two children and a limit |
 

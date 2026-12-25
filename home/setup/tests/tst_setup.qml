@@ -25,7 +25,9 @@ Item {
         function setLanguage(id) { language = id }
         // Twelve under each letter, more than there is room for.
         function many(names) { return [].concat(...names.map(name => Array.from({ length: 12 }, (_, i) => ({ id: name + i, name: i ? name + i : name, letter: name[0] })))) }
-        function countries(all) { return all ? many(["Canada", "Denmark"]) : [{ id: "CA", name: "Canada" }] }
+        property int spokenIn: 1
+        property int largest: 5
+        function countries(all) { return all ? many(["Canada", "Denmark"]) : spokenIn > 1 ? many(["Canada"]).map((one, i) => Object.assign(one, { large: i < largest })) : [{ id: "CA", name: "Canada" }] }
         function setCountry(id) { country = id }
         function zones() { return [{ id: "America/Toronto", name: "Toronto", time: "7:10" }] }
         function setZone(id) { zone = id }
@@ -126,6 +128,20 @@ Item {
             tryVerify(() => aloud.heard.length === 6)
             for (let at = 0; at < 3; at++) send(Qt.Key_Escape)
             verify(!aloud.on)
+        }
+        function test_anotherCountryIsNotBehindThirty() {
+            const at = () => window.linesNow().findIndex(one => one.label === "Another country")
+            window.open("country")
+            compare(at(), 1)
+            setup.spokenIn = 12
+            window.open("country")
+            compare(at(), 5)
+            compare(window.linesNow().length, 13)
+            // In Arabic none is put first, and in the middle of the alphabet nobody would look for it.
+            setup.largest = 0
+            compare(at(), 12)
+            setup.largest = 5
+            setup.spokenIn = 1
         }
         function test_aPageStaysUnderWhoIsOnIt() {
             window.open("looks")

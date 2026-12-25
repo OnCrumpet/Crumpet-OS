@@ -596,5 +596,7 @@
  "Back again leads to the home screen": "Retour encore une fois mène à l’écran d’accueil",
  "Remove it and close Crumpet Browser": "Supprimer et fermer Crumpet Browser",
  "Its page may still be open there.": "Sa page y est peut-être encore ouverte.",
- "Crumpet Browser stays open.": "Crumpet Browser reste ouvert."
+ "Crumpet Browser stays open.": "Crumpet Browser reste ouvert.",
+ "Packages of your own": "Vos propres paquets",
+ "In the terminal, crumpet-os-update add PACKAGE adds one from Arch Linux, which is there after the next restart. “%1” under “%2” brings the terminal.": "Dans le terminal, crumpet-os-update add PAQUET en ajoute un d’Arch Linux, disponible après le prochain redémarrage. « %1 », dans « %2 », affiche le terminal."
 }
