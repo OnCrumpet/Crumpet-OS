@@ -234,9 +234,60 @@ private Q_SLOTS:
     void thePointerStartsSlowly()
     {
         QVERIFY(pointerSpeed(100) * 1080 * 0.1 < 20); // a short press
-        QVERIFY(pointerSpeed(0) > 0);
+        QVERIFY(pointerSpeed(0) * 1080 * 0.1 > 5); // and yet it is seen to move
         QVERIFY(pointerSpeed(1200) > 0.6);
         QCOMPARE(pointerSpeed(1200), pointerSpeed(60000));
+    }
+    void nothingStaysHeldInAnApp()
+    {
+        struct Seen : Hand::Mouse {
+            QPointF at;
+            QList<int> did; // 1 and -1 the button, 2 and -2 Back
+            void move(QPointF by) override { at += by; }
+            void button(bool down) override { did << (down ? 1 : -1); }
+            void back(bool down) override { did << (down ? 2 : -2); }
+        } seen;
+        Hand hand(seen);
+        // The shortest press moves it, and two arrows move it at a slant.
+        hand.key(Hand::Right, true, 1000);
+        QVERIFY(seen.at.x() > 0);
+        hand.key(Hand::Right, false, 1005);
+        QVERIFY(!hand.moves());
+        seen.at = {};
+        hand.key(Hand::Left, true, 2000);
+        hand.key(Hand::Down, true, 2000);
+        hand.step(2500);
+        QVERIFY(seen.at.x() < 0 && seen.at.y() > 0);
+        // The quick menu comes, or the controller is empty: a line, the button and Back all end.
+        hand.key(Hand::Ok, true, 2500);
+        hand.key(Hand::Back, true, 2500);
+        QCOMPARE(seen.did, (QList{1, 2}));
+        hand.letGo();
+        QCOMPARE(seen.did, (QList{1, 2, -1, -2}));
+        QVERIFY(!hand.moves());
+        // What comes up only then is no second time, and the other way starts at once.
+        seen.at = {};
+        hand.key(Hand::Back, false, 2600);
+        hand.key(Hand::Ok, false, 2600);
+        hand.key(Hand::Left, false, 2600);
+        hand.key(Hand::Right, true, 2700);
+        QVERIFY(seen.at.x() > 0);
+        QCOMPARE(seen.did.size(), 4);
+        // A button that stays down ends too, and the next press clicks.
+        hand.key(Hand::Right, false, 2800);
+        hand.key(Hand::Ok, true, 3000);
+        hand.key(Hand::Ok, false, 4000);
+        QVERIFY(hand.stays());
+        hand.letGo();
+        QVERIFY(!hand.stays());
+        hand.key(Hand::Ok, true, 5000);
+        hand.key(Hand::Ok, false, 5100);
+        QCOMPARE(seen.did, (QList{1, 2, -1, -2, 1, -1, 1, -1}));
+        // Held while it moves, OK draws and lets go by itself.
+        hand.key(Hand::Ok, true, 6000);
+        hand.key(Hand::Up, true, 6100);
+        hand.key(Hand::Ok, false, 7000);
+        QVERIFY(!hand.stays());
     }
     void onlyWhatNeedsAMouseGetsAPointer()
     {

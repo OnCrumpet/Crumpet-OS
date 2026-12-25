@@ -9,7 +9,7 @@
 
 using namespace Qt::StringLiterals;
 
-class Pointer::Kwin : public QWaylandClientExtensionTemplate<Pointer::Kwin>, public QtWayland::org_kde_kwin_fake_input
+class Pointer::Kwin : public QWaylandClientExtensionTemplate<Pointer::Kwin>, public QtWayland::org_kde_kwin_fake_input, public decide::Hand::Mouse
 {
 public:
     Kwin()
@@ -24,12 +24,30 @@ public:
         if (isActive())
             destroy();
     }
+    void move(QPointF by) override
+    {
+        const int height = QGuiApplication::primaryScreen()->geometry().height();
+        if (isActive())
+            pointer_motion(wl_fixed_from_double(by.x() * height), wl_fixed_from_double(by.y() * height));
+    }
+    void button(bool down) override
+    {
+        if (isActive())
+            org_kde_kwin_fake_input::button(BTN_LEFT, down);
+    }
+    void back(bool down) override
+    {
+        if (isActive())
+            keyboard_key(KEY_ESC, down);
+    }
 
 private:
     void introduce()
     {
-        if (isActive())
-            authenticate(u"Crumpet Home"_s, u"The arrows of a remote move the pointer"_s);
+        if (!isActive())
+            return;
+        authenticate(u"Crumpet Home"_s, u"The arrows of a remote move the pointer"_s);
+        qInfo("KWin lets the arrows move a pointer"); // tools/checks/tv/pointer.sh looks for this.
     }
 };
 
@@ -37,12 +55,13 @@ Pointer::Pointer(Keys *keys, QObject *parent)
     : QObject(parent)
     , m_kwin(std::make_unique<Kwin>())
     , m_keys(keys)
+    , m_held(*m_kwin)
     , m_choices(u"crumpet-home"_s, u"pointer"_s)
 {
     m_clock.start();
     m_moves.setInterval(16);
     m_moves.setTimerType(Qt::PreciseTimer);
-    connect(&m_moves, &QTimer::timeout, this, &Pointer::step);
+    connect(&m_moves, &QTimer::timeout, this, [this] { m_held.step(m_clock.elapsed()); });
     // A little later than whatever was over the app gives the keys back, or its last press would click.
     m_takes.setInterval(400);
     m_takes.setSingleShot(true);
@@ -51,9 +70,7 @@ Pointer::Pointer(Keys *keys, QObject *parent)
         if (whose == &m_hand)
             return;
         // Something else has them now, so nothing here may still be held.
-        m_down.clear();
-        m_moves.stop();
-        press(m_grip.letGo());
+        letGo();
         if (m_on && !whose)
             m_takes.start();
         else
@@ -68,7 +85,14 @@ Pointer::Pointer(Keys *keys, QObject *parent)
 
 Pointer::~Pointer()
 {
-    press(m_grip.letGo());
+    m_held.letGo();
+}
+
+void Pointer::letGo()
+{
+    m_moves.stop();
+    m_held.letGo();
+    Q_EMIT changed();
 }
 
 bool Pointer::able() const
@@ -105,6 +129,14 @@ void Pointer::setApp(const QString &app)
     Q_EMIT changed();
 }
 
+void Pointer::setWindow(const QString &window)
+{
+    if (m_window == window)
+        return;
+    m_window = window;
+    letGo();
+}
+
 void Pointer::decideAgain()
 {
     const bool on = able() && !m_app.isEmpty() && fits(m_app);
@@ -126,58 +158,25 @@ bool Pointer::eventFilter(QObject *hand, QEvent *event)
 {
     if (event->type() != QEvent::KeyPress && event->type() != QEvent::KeyRelease)
         return QObject::eventFilter(hand, event);
-    const bool down = event->type() == QEvent::KeyPress;
     // One that was sent before something else got the keys may still arrive here.
-    if (!m_on || m_keys->whose() != &m_hand)
-        return true;
     const auto *press = static_cast<QKeyEvent *>(event);
-    switch (press->key()) {
-    case Qt::Key_Up: case Qt::Key_Down: case Qt::Key_Left: case Qt::Key_Right:
-        if (press->isAutoRepeat())
-            break;
-        if (!down) {
-            m_down.remove(press->key());
-        } else {
-            if (m_down.isEmpty())
-                m_since = m_last = m_clock.elapsed();
-            m_down.insert(press->key());
-        }
-        if (m_down.isEmpty())
-            m_moves.stop();
-        else if (!m_moves.isActive())
-            m_moves.start();
-        break;
-    case Qt::Key_Return: case Qt::Key_Enter: case Qt::Key_Select:
-        if (!press->isAutoRepeat())
-            this->press(down ? m_grip.down(m_clock.elapsed()) : m_grip.up(m_clock.elapsed()));
-        break;
-    case Qt::Key_Escape:
-        // Of a controller. A remote's goes to the app by itself.
-        if (!press->isAutoRepeat())
-            m_kwin->keyboard_key(KEY_ESC, down);
-        break;
-    }
+    if (!m_on || m_keys->whose() != &m_hand || press->isAutoRepeat())
+        return true;
+    using decide::Hand;
+    static const QHash<int, Hand::Key> keys{{Qt::Key_Up, Hand::Up}, {Qt::Key_Down, Hand::Down}, {Qt::Key_Left, Hand::Left}, {Qt::Key_Right, Hand::Right},
+                                            {Qt::Key_Return, Hand::Ok}, {Qt::Key_Enter, Hand::Ok}, {Qt::Key_Select, Hand::Ok},
+                                            // Of a controller. A remote's goes to the app by itself.
+                                            {Qt::Key_Escape, Hand::Back}};
+    const auto key = keys.constFind(press->key());
+    if (key == keys.cend())
+        return true;
+    const bool stayed = holds();
+    m_held.key(*key, event->type() == QEvent::KeyPress, m_clock.elapsed());
+    if (!m_held.moves())
+        m_moves.stop();
+    else if (!m_moves.isActive())
+        m_moves.start();
+    if (stayed != holds())
+        Q_EMIT changed();
     return true;
-}
-
-void Pointer::press(decide::Grip::Does does)
-{
-    if (does == decide::Grip::Nothing)
-        return;
-    if (does != decide::Grip::Stays && able())
-        m_kwin->button(BTN_LEFT, does == decide::Grip::Press);
-    Q_EMIT changed();
-}
-
-void Pointer::step()
-{
-    const qint64 now = m_clock.elapsed();
-    const auto way = [this](Qt::Key less, Qt::Key more) { return int(m_down.contains(more)) - int(m_down.contains(less)); };
-    const QPointF by = QPointF(way(Qt::Key_Left, Qt::Key_Right), way(Qt::Key_Up, Qt::Key_Down))
-        * decide::pointerSpeed(now - m_since) * QGuiApplication::primaryScreen()->geometry().height() * (now - m_last) / 1000;
-    m_last = now;
-    if (by.isNull() || !able())
-        return;
-    m_grip.moved();
-    m_kwin->pointer_motion(wl_fixed_from_double(by.x()), wl_fixed_from_double(by.y()));
 }

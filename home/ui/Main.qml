@@ -261,6 +261,7 @@ Window {
             return app ? app.id : ""
         }
     }
+    Binding { target: pointer; property: "window"; value: windows.front }
     property var pointed: []           // the open apps that began with it already
     Connections { target: windows; function onChanged() { window.pointed = window.pointed.filter(id => windows.open.some(one => one.id === id)) } }
     Connections {

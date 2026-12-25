@@ -221,7 +221,7 @@ HomeButton::Said HomeButton::up(qint64 now)
 
 bool onlyKnowsMouse(const QString &app)
 {
-    // [From knowing them, not tried: Tux Paint is the only one that was.] The quick menu has a switch
+    // [From knowing them, not tried: only KolourPaint was, and Tux Paint up to its title.] The quick menu has a switch
     // for every app, and what was chosen there counts more.
     using namespace Qt::StringLiterals;
     static const QSet<QString> known{
@@ -268,6 +268,52 @@ double pointerSpeed(qint64 held)
 {
     const double far = std::clamp(held / 1200.0, 0.0, 1.0);
     return 0.08 + 0.72 * far * far;
+}
+
+void Hand::key(Key key, bool down, qint64 now)
+{
+    if (key == Ok) {
+        press(down ? m_grip.down(now) : m_grip.up(now));
+    } else if (key == Back) {
+        if (m_back != down)
+            m_mouse.back(m_back = down);
+    } else if (!down) {
+        m_arrows.remove(key);
+    } else {
+        const bool first = m_arrows.isEmpty();
+        m_arrows.insert(key);
+        if (first) {
+            // The shortest press moves it too.
+            m_since = now;
+            m_last = now - 16;
+            step(now);
+        }
+    }
+}
+
+void Hand::step(qint64 now)
+{
+    const auto way = [this](Key less, Key more) { return int(m_arrows.contains(more)) - int(m_arrows.contains(less)); };
+    const QPointF by = QPointF(way(Left, Right), way(Up, Down)) * pointerSpeed(now - m_since) * (now - m_last) / 1000;
+    m_last = now;
+    if (by.isNull())
+        return;
+    m_grip.moved();
+    m_mouse.move(by);
+}
+
+void Hand::letGo()
+{
+    m_arrows.clear();
+    press(m_grip.letGo());
+    if (m_back)
+        m_mouse.back(m_back = false);
+}
+
+void Hand::press(Grip::Does does)
+{
+    if (does == Grip::Press || does == Grip::Release)
+        m_mouse.button(does == Grip::Press);
 }
 
 Join joinBy(const Wifi &wifi)

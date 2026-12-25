@@ -1,6 +1,8 @@
 // What is decided without a screen, an app or a device to ask, so that it can be tested alone.
 #pragma once
 #include <QHash>
+#include <QPointF>
+#include <QSet>
 #include <QStringList>
 
 namespace decide {
@@ -117,6 +119,36 @@ private:
 /// How fast an arrow that is held for so long moves the pointer, in heights of the screen in a second:
 /// slowly at first, or nobody would meet a small button.
 double pointerSpeed(qint64 held);
+
+/// The arrows, OK and a controller's Back while they are a mouse. Whatever it pressed it also lets go,
+/// or it would go on in an app that nobody holds a key for.
+class Hand
+{
+public:
+    enum Key { Up, Down, Left, Right, Ok, Back };
+    struct Mouse {
+        virtual ~Mouse() = default;
+        virtual void move(QPointF by) = 0; ///< in heights of the screen
+        virtual void button(bool down) = 0;
+        virtual void back(bool down) = 0;
+    };
+    explicit Hand(Mouse &mouse) : m_mouse(mouse) {}
+    void key(Key key, bool down, qint64 now);
+    /// As long as `moves`, many times in a second.
+    void step(qint64 now);
+    bool moves() const { return !m_arrows.isEmpty(); }
+    bool stays() const { return m_grip.stays(); }
+    /// Something else gets the keys, another window comes, or a controller is gone.
+    void letGo();
+
+private:
+    void press(Grip::Does does);
+    Mouse &m_mouse;
+    Grip m_grip;
+    QSet<Key> m_arrows;
+    qint64 m_since = 0, m_last = 0;
+    bool m_back = false;
+};
 
 /// How a Wi-Fi network lets people in, from what it says about itself.
 enum class Join { Open, Encrypted, Password, NewPassword, Cannot };
