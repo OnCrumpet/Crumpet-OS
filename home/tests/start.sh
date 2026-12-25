@@ -48,21 +48,34 @@ sign_in crumpet 10 own "Crumpet's own for a grown-up"
 
 # KWin remembers which button is whose, and Bigscreen has to find its own again.
 rm -r "$place/config" "$place/protection/needed-by/family"; mkdir -p "$place/config/crumpet-home"
-printf '#!/bin/sh\necho own > "$place/did"; echo home=ours > "$place/config/kglobalshortcutsrc"\n' > "$place/kwin_wayland"
-has() { # the buttons that KWin should remember, when
-  local found; found=$(cat "$place/config/kglobalshortcutsrc" 2>&1)
+list=$place/config/kglobalshortcutsrc
+printf '#!/bin/sh\necho own > "$place/did"; printf "[crumpet-home]\\nhome=ours\\n" > "$place/config/kglobalshortcutsrc"\n' > "$place/kwin_wayland"
+has() { # the button that KWin should remember, or "no list", when
+  local found; found=$(grep ^home= "$list" 2>/dev/null || { [ -e "$list" ] && echo "empty list" || echo "no list"; })
   [ "$found" = "$1" ] || { echo "$2: the buttons are '$found' and not '$1'"; bad=1; }
 }
-echo home=bigscreen > "$place/config/kglobalshortcutsrc"
+echo home=bigscreen > "$list"
 sign_in crumpet 10 own "Crumpet's own, the first time"; has home=ours "in Crumpet's own"
 sign_in crumpet 10 own "Crumpet's own, after a restart"
 sign_in bigscreen 10 bigscreen "back to Bigscreen"; has home=bigscreen "back in Bigscreen"
-echo home=changed > "$place/config/kglobalshortcutsrc"
+echo home=changed > "$list"
 sign_in bigscreen 10 bigscreen "Bigscreen once more"; has home=changed "a button changed in Bigscreen"
 sign_in crumpet 10 own "Crumpet's own, the second time"
 sign_in bigscreen 10 bigscreen "back again"; has home=changed "back in Bigscreen again"
-# Where nobody has seen Bigscreen yet, it starts with nothing, and makes its own.
-rm "$place/config/kglobalshortcutsrc"
+# Where nobody has seen Bigscreen yet, it makes its own.
+rm "$list"
 sign_in crumpet 10 own "Crumpet's own from the start"
-sign_in bigscreen 10 bigscreen "Bigscreen after that"; has "" "Bigscreen for the first time"
+sign_in bigscreen 10 bigscreen "Bigscreen after that"; has "empty list" "Bigscreen for the first time"
+# A device where Crumpet's own had them before they were ever put away.
+printf '[crumpet-home]\nhome=ours\n' > "$list"
+sign_in bigscreen 10 bigscreen "Bigscreen after an update"; has "no list" "after an update, in Bigscreen"
+printf '[crumpet-home]\nhome=ours\n' > "$list"
+sign_in crumpet 10 own "Crumpet's own after an update"
+sign_in bigscreen 10 bigscreen "Bigscreen after that update"; has "no list" "after an update, back in Bigscreen"
+# A full disk: half a list is not put away as a whole one.
+echo home=bigscreen > "$list"; rm -f "$place/config/crumpet-home/bigscreen-buttons"
+printf '#!/bin/bash\n[ "$1" != "$place/config/kglobalshortcutsrc" ] || { echo ho; exit 1; }\nexec "%s" "$@"\n' "$(command -v cat)" > "$place/cat"; chmod +x "$place/cat"
+sign_in crumpet 10 own "Crumpet's own on a full disk"
+rm "$place/cat"; hash -r
+sign_in bigscreen 10 bigscreen "Bigscreen after a full disk"; has "no list" "after a full disk, back in Bigscreen"
 exit $bad
