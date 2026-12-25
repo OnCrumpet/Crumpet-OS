@@ -1,6 +1,7 @@
 #include "decide.h"
 #include <QRegularExpression>
 #include <algorithm>
+#include <QSet>
 #include <QtMath>
 
 namespace decide {
@@ -216,6 +217,57 @@ HomeButton::Said HomeButton::up(qint64 now)
     const Said said = m_told ? Nothing : now - m_since >= holdAfter ? Held : Pressed;
     m_since = -1;
     return said;
+}
+
+bool onlyKnowsMouse(const QString &app)
+{
+    // [From knowing them, not tried: Tux Paint is the only one that was.] The quick menu has a switch
+    // for every app, and what was chosen there counts more.
+    using namespace Qt::StringLiterals;
+    static const QSet<QString> known{
+        // For children, and for drawing
+        u"org.tuxpaint.Tuxpaint"_s, u"org.kde.ktuberling"_s, u"org.kde.gcompris"_s, u"org.kde.blinken"_s,
+        u"org.kde.kolourpaint"_s, u"com.github.maoschanz.drawing"_s, u"org.kde.krita"_s, u"org.gimp.GIMP"_s, u"org.inkscape.Inkscape"_s,
+        // Cards and tiles
+        u"io.sourceforge.pysolfc.PySolFC"_s, u"org.gnome.Aisleriot"_s, u"org.gnome.Mahjongg"_s, u"org.kde.kpat"_s,
+        u"org.kde.kmahjongg"_s, u"org.kde.kshisen"_s};
+    return known.contains(app);
+}
+
+Grip::Does Grip::down(qint64 now)
+{
+    if (m_since >= 0) // Two keys for OK, or a held one that repeats.
+        return Nothing;
+    if (m_stays) {
+        m_stays = false;
+        return Release;
+    }
+    m_since = now;
+    m_moved = false;
+    return Press;
+}
+
+Grip::Does Grip::up(qint64 now)
+{
+    if (m_since < 0)
+        return Nothing;
+    m_stays = !m_moved && now - m_since >= staysAfter;
+    m_since = -1;
+    return m_stays ? Stays : Release;
+}
+
+Grip::Does Grip::letGo()
+{
+    const bool held = m_since >= 0 || m_stays;
+    m_since = -1;
+    m_stays = false;
+    return held ? Release : Nothing;
+}
+
+double pointerSpeed(qint64 held)
+{
+    const double far = std::clamp(held / 1200.0, 0.0, 1.0);
+    return 0.08 + 0.72 * far * far;
 }
 
 Join joinBy(const Wifi &wifi)

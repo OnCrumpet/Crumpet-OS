@@ -450,5 +450,10 @@
  "That is all": "이제 됐어요",
  "What is open now closes when a child goes on.": "지금 열려 있는 것은 어린이가 이어서 쓰면 닫힙니다.",
  "What %1 had open closes when another child goes on.": "%1 님이 열어 둔 것은 다른 어린이가 이어서 쓰면 닫힙니다.",
- "Those are enough wishes for now.": "지금은 이만하면 충분해요."
+ "Those are enough wishes for now.": "지금은 이만하면 충분해요.",
+ "The arrows move a pointer": "화살표로 포인터를 움직입니다",
+ "For apps that need a mouse.": "마우스가 필요한 앱을 위한 기능입니다.",
+ "The button stays down": "버튼이 눌린 상태입니다",
+ "Move the arrows to draw or drag. %1 lets go.": "화살표로 그리거나 끌 수 있습니다. %1 버튼을 누르면 놓습니다.",
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1 버튼으로 클릭하고, 길게 누르면 그릴 수 있습니다. 빠른 메뉴에서 끌 수 있습니다."
 }

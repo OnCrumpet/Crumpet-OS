@@ -450,5 +450,10 @@
  "That is all": "هذا كل شيء",
  "What is open now closes when a child goes on.": "ما هو مفتوح الآن سيُغلق عندما يتابع طفل.",
  "What %1 had open closes when another child goes on.": "ما كان مفتوحًا لدى %1 سيُغلق عندما يتابع طفل آخر.",
- "Those are enough wishes for now.": "هذه أمنيات كافية الآن."
+ "Those are enough wishes for now.": "هذه أمنيات كافية الآن.",
+ "The arrows move a pointer": "الأسهم تحرّك مؤشرًا",
+ "For apps that need a mouse.": "للتطبيقات التي تحتاج إلى فأرة.",
+ "The button stays down": "يبقى الزر مضغوطًا",
+ "Move the arrows to draw or drag. %1 lets go.": "استخدم الأسهم للرسم أو السحب. اضغط %1 للإفلات.",
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "اضغط %1 للنقر، واستمر بالضغط للرسم. يمكن إيقاف ذلك من القائمة السريعة."
 }

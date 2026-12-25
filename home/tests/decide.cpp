@@ -199,6 +199,51 @@ private Q_SLOTS:
         b.down(9000);
         QCOMPARE(b.up(9100), HomeButton::Pressed);
     }
+    void okIsTheButtonOfAMouse()
+    {
+        Grip g;
+        // A click.
+        QCOMPARE(g.down(0), Grip::Press);
+        QCOMPARE(g.down(50), Grip::Nothing);
+        QCOMPARE(g.up(100), Grip::Release);
+        QCOMPARE(g.up(110), Grip::Nothing);
+        // Held while it moves: it draws until it is let go.
+        QCOMPARE(g.down(1000), Grip::Press);
+        g.moved();
+        QCOMPARE(g.up(5000), Grip::Release);
+        QVERIFY(!g.stays());
+        // Held alone: it stays down, whatever moves, until the next press, which does nothing else.
+        QCOMPARE(g.down(6000), Grip::Press);
+        QCOMPARE(g.up(6000 + Grip::staysAfter), Grip::Stays);
+        g.moved();
+        QVERIFY(g.stays());
+        QCOMPARE(g.down(9000), Grip::Release);
+        QCOMPARE(g.up(9900), Grip::Nothing);
+        QVERIFY(!g.stays());
+        QCOMPARE(g.letGo(), Grip::Nothing);
+        // The quick menu comes, or a PIN is asked for: nothing may stay down under it.
+        QCOMPARE(g.down(10000), Grip::Press);
+        QCOMPARE(g.letGo(), Grip::Release);
+        QCOMPARE(g.up(10100), Grip::Nothing);
+        g.down(11000);
+        g.up(12000);
+        QVERIFY(g.stays());
+        QCOMPARE(g.letGo(), Grip::Release);
+        QVERIFY(!g.stays());
+    }
+    void thePointerStartsSlowly()
+    {
+        QVERIFY(pointerSpeed(100) * 1080 * 0.1 < 20); // a short press
+        QVERIFY(pointerSpeed(0) > 0);
+        QVERIFY(pointerSpeed(1200) > 0.6);
+        QCOMPARE(pointerSpeed(1200), pointerSpeed(60000));
+    }
+    void onlyWhatNeedsAMouseGetsAPointer()
+    {
+        QVERIFY(onlyKnowsMouse(QStringLiteral("org.tuxpaint.Tuxpaint")));
+        QVERIFY(!onlyKnowsMouse(QStringLiteral("io.github.oncrumpet.browser")));
+        QVERIFY(!onlyKnowsMouse(QString()));
+    }
     void aNetworkAsksOnlyForWhatItNeeds()
     {
         QCOMPARE(joinBy({}), Join::Open);

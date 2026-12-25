@@ -450,5 +450,10 @@
  "That is all": "Eso es todo",
  "What is open now closes when a child goes on.": "Lo que está abierto ahora se cierra cuando sigue un niño o una niña.",
  "What %1 had open closes when another child goes on.": "Lo que %1 tenía abierto se cierra cuando sigue otro niño u otra niña.",
- "Those are enough wishes for now.": "Son suficientes deseos por ahora."
+ "Those are enough wishes for now.": "Son suficientes deseos por ahora.",
+ "The arrows move a pointer": "Las flechas mueven un puntero",
+ "For apps that need a mouse.": "Para apps que necesitan un ratón.",
+ "The button stays down": "El botón sigue pulsado",
+ "Move the arrows to draw or drag. %1 lets go.": "Mueve las flechas para dibujar o arrastrar. %1 lo suelta.",
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1 hace clic. Mantenlo pulsado para dibujar. Se desactiva en el menú rápido."
 }

@@ -91,6 +91,33 @@ private:
     bool m_told = false;
 };
 
+/// Whether an app is known to need a mouse. Hardly any says so itself: of the 4901 on Flathub on
+/// 25 December 2026, five name a pointer and neither keys nor a controller.
+bool onlyKnowsMouse(const QString &app);
+
+/// OK as a mouse's button. A short press clicks. Held while the arrows move, it draws until it is let
+/// go. Held without them it stays down, until the next press.
+class Grip
+{
+public:
+    enum Does { Nothing, Press, Release, Stays };
+    static constexpr int staysAfter = 600;
+    Does down(qint64 now);
+    Does up(qint64 now);
+    void moved() { m_moved = true; }
+    /// Something else gets the keys.
+    Does letGo();
+    bool stays() const { return m_stays; }
+
+private:
+    qint64 m_since = -1;
+    bool m_moved = false, m_stays = false;
+};
+
+/// How fast an arrow that is held for so long moves the pointer, in heights of the screen in a second:
+/// slowly at first, or nobody would meet a small button.
+double pointerSpeed(qint64 held);
+
 /// How a Wi-Fi network lets people in, from what it says about itself.
 enum class Join { Open, Encrypted, Password, NewPassword, Cannot };
 struct Wifi {

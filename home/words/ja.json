@@ -450,5 +450,10 @@
  "That is all": "これで終わり",
  "What is open now closes when a child goes on.": "今開いているものは、子どもが続けると閉じます。",
  "What %1 had open closes when another child goes on.": "%1 が開いていたものは、別の子どもが続けると閉じます。",
- "Those are enough wishes for now.": "今はこれだけで十分です。"
+ "Those are enough wishes for now.": "今はこれだけで十分です。",
+ "The arrows move a pointer": "矢印でポインターを動かせます",
+ "For apps that need a mouse.": "マウスが必要なアプリ用です。",
+ "The button stays down": "ボタンは押したままです",
+ "Move the arrows to draw or drag. %1 lets go.": "矢印で描いたりドラッグしたりできます。%1で離します。",
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1でクリック、長押しで描けます。クイックメニューでオフにできます。"
 }

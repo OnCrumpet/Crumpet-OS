@@ -450,5 +450,10 @@
  "That is all": "就这些",
  "What is open now closes when a child goes on.": "孩子接着用时，现在打开的内容会关闭。",
  "What %1 had open closes when another child goes on.": "其他孩子接着用时，%1 打开的内容会关闭。",
- "Those are enough wishes for now.": "现在这些愿望已经够多了。"
+ "Those are enough wishes for now.": "现在这些愿望已经够多了。",
+ "The arrows move a pointer": "方向键可移动指针",
+ "For apps that need a mouse.": "适用于需要鼠标的应用。",
+ "The button stays down": "按键保持按下",
+ "Move the arrows to draw or drag. %1 lets go.": "用方向键绘画或拖动。按 %1 松开。",
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "按 %1 点击，按住可绘画。可在快捷菜单中关闭。"
 }

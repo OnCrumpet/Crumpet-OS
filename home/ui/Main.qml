@@ -251,6 +251,29 @@ Window {
         onWantsHelp: window.goToApp("io.github.oncrumpet.help")
         onSettings: window.settingsFrom(windows.front, "")
     }
+    // For apps that only know a mouse. With anything of ours over the app, or a PIN to enter, there is none.
+    Binding {
+        target: pointer
+        property: "app"
+        value: {
+            const free = !windows.atHome && !menu.open && !pinPage.open && !ringing.open && !window.shut
+            const app = free ? windows.open.find(one => one.window === windows.front) : null
+            return app ? app.id : ""
+        }
+    }
+    property var pointed: []           // the open apps that began with it already
+    Connections { target: windows; function onChanged() { window.pointed = window.pointed.filter(id => windows.open.some(one => one.id === id)) } }
+    Connections {
+        target: pointer
+        function onChanged() {
+            const ok = pads.buttons.ok || qsTr("OK")
+            if (pointer.holds) notes.say({ topic: "pointer", icon: "input-mouse", title: qsTr("The button stays down"), text: qsTr("Move the arrows to draw or drag. %1 lets go.").arg(ok) })
+            if (!pointer.on || window.pointed.includes(pointer.app)) return
+            window.pointed = [...window.pointed, pointer.app]
+            pointer.toMiddle()
+            notes.say({ topic: "pointer", icon: "input-mouse", title: qsTr("The arrows move a pointer"), text: qsTr("%1 presses. Hold it to draw. The quick menu can switch this off.").arg(ok) })
+        }
+    }
     PinPage { id: pinPage; screen: window.screen; after: ringing.open ? ringing : null }
     // Above the menu, which goes, and under the PIN, which keeps the keys.
     Ringing { id: ringing; screen: window.screen; pinFirst: pinPage.open; 

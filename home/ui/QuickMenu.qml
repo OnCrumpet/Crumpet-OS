@@ -66,6 +66,9 @@ Window {
             const close = front.id === "io.github.oncrumpet.browser" ? qsTr("Close this app") : qsTr("Close %1").arg(front.name)
             list.push({ label: close, sign: "close", run: go(() => windows.close(front.window)) })
         }
+        // Crumpet's own apps are made for the arrows, and Crumpet Browser has a pointer of its own.
+        if (front && pointer.able && !front.id.startsWith("io.github.oncrumpet."))
+            list.push({ kind: "switch", label: qsTr("The arrows move a pointer"), about: qsTr("For apps that need a mouse."), sign: "mouse", value: pointer.fits(front.id), run: go(() => pointer.choose(front.id, !pointer.fits(front.id))) })
         const now = playing.now
         if (canPlay && plays) list.push({ kind: "media", label: now.title || now.app, about: now.by || (now.title ? now.app : ""), sign: "film", value: now.plays,
             before: now.previous, after: now.next, change: by => by > 0 ? now.next && playing.next() : now.previous && playing.previous(), run: () => playing.toggle() })
