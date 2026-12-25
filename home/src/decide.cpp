@@ -59,6 +59,13 @@ bool isWebApp(const QString &id)
     return id.startsWith(web) || id.startsWith(webOfMarket);
 }
 
+bool opensOurBrowser(const QStringList &exec)
+{
+    return std::any_of(exec.begin(), exec.end(), [](const QString &one) {
+        return one == QLatin1String("io.github.oncrumpet.browser") || one.section(QLatin1Char('/'), -1) == QLatin1String("crumpet-browser");
+    });
+}
+
 bool isOnlyAnEntry(const QString &id)
 {
     return id.startsWith(webOfMarket);
@@ -166,6 +173,15 @@ QString entryFor(const QString &windowName, const QStringList &ids, const QHash<
         if (id.endsWith(QLatin1Char('.') + name, Qt::CaseInsensitive))
             return id;
     return {};
+}
+
+QString entryOf(const QString &windowName, const QString &cgroup, const QStringList &ids, const QHash<QString, QString> &classes)
+{
+    const QString named = entryFor(windowName, ids, classes);
+    if (!named.isEmpty())
+        return named;
+    const QString unit = appOfUnit(cgroup);
+    return ids.contains(unit) ? unit : QString();
 }
 
 qint64 startOf(const QByteArray &stat)

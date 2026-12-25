@@ -503,5 +503,6 @@
  "A website that opens in Crumpet Browser. Its parental lock is on: other sites than those on its first page need the PIN you set there.": "在 Crumpet Browser 中打开的网站。它的家长锁已开启：不在其首页上的网站需要输入您在那里设置的 PIN。",
  "A website that opens in Crumpet Browser, which leads to other websites too.": "在 Crumpet Browser 中打开的网站，从那里也能进入其他网站。",
  "Add a website with a tile of its own": "添加一个有专属图块的网站",
- "Open the website in Crumpet Browser, and choose “Add this site as an app” in its menu. Then it is in this list.": "在 Crumpet Browser 中打开该网站，然后在菜单中选择“Add this site as an app”。之后它就会出现在此列表中。"
+ "Open the website in Crumpet Browser, and choose “Add this site as an app” in its menu. Then it is in this list.": "在 Crumpet Browser 中打开该网站，然后在菜单中选择“Add this site as an app”。之后它就会出现在此列表中。",
+ "A website. Its browser leads to other websites too.": "一个网站。从它的浏览器也能进入其他网站。"
 }

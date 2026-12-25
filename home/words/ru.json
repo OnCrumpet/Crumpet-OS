@@ -503,5 +503,6 @@
  "A website that opens in Crumpet Browser. Its parental lock is on: other sites than those on its first page need the PIN you set there.": "Сайт, который открывается в Crumpet Browser. Родительская блокировка включена: для сайтов, которых нет на его первой странице, нужен заданный там PIN-код.",
  "A website that opens in Crumpet Browser, which leads to other websites too.": "Сайт, который открывается в Crumpet Browser, откуда можно попасть и на другие сайты.",
  "Add a website with a tile of its own": "Добавить сайт с собственной плиткой",
- "Open the website in Crumpet Browser, and choose “Add this site as an app” in its menu. Then it is in this list.": "Откройте сайт в Crumpet Browser и выберите в его меню «Add this site as an app». После этого он появится в этом списке."
+ "Open the website in Crumpet Browser, and choose “Add this site as an app” in its menu. Then it is in this list.": "Откройте сайт в Crumpet Browser и выберите в его меню «Add this site as an app». После этого он появится в этом списке.",
+ "A website. Its browser leads to other websites too.": "Сайт. Из его браузера можно попасть и на другие сайты."
 }

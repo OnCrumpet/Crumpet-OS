@@ -503,5 +503,6 @@
  "A website that opens in Crumpet Browser. Its parental lock is on: other sites than those on its first page need the PIN you set there.": "موقع ويب يُفتح في Crumpet Browser. قفل الوالدين فيه مفعّل: المواقع غير الموجودة في صفحته الأولى تحتاج إلى رقم PIN الذي حددته هناك.",
  "A website that opens in Crumpet Browser, which leads to other websites too.": "موقع ويب يُفتح في Crumpet Browser، ومنه يمكن الوصول إلى مواقع أخرى أيضًا.",
  "Add a website with a tile of its own": "إضافة موقع ويب بمربع خاص به",
- "Open the website in Crumpet Browser, and choose “Add this site as an app” in its menu. Then it is in this list.": "افتح الموقع في Crumpet Browser، ثم اختر «Add this site as an app» من قائمته. بعد ذلك يظهر في هذه القائمة."
+ "Open the website in Crumpet Browser, and choose “Add this site as an app” in its menu. Then it is in this list.": "افتح الموقع في Crumpet Browser، ثم اختر «Add this site as an app» من قائمته. بعد ذلك يظهر في هذه القائمة.",
+ "A website. Its browser leads to other websites too.": "موقع ويب. من متصفحه يمكن الوصول إلى مواقع أخرى أيضًا."
 }

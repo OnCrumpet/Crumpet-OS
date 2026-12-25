@@ -46,6 +46,8 @@ QStringList namesOf(const QList<std::pair<QString, QString>> &windows);
 
 /// A website that Crumpet Browser or Crumpet Market put among the apps. They all show in the browser's own window.
 bool isWebApp(const QString &id);
+/// Whether it starts Crumpet Browser, whose parental lock then counts. Crumpet Market also makes entries for others.
+bool opensOurBrowser(const QStringList &exec);
 /// One that Crumpet Market put there. The browser knows nothing of it, so what is open or signed in
 /// stays, and Market lists it until it is removed there too.
 bool isOnlyAnEntry(const QString &id);
@@ -64,6 +66,9 @@ QStringList moved(QStringList row, const QString &id, int by);
 /// Which entry a window belongs to. Programs are careless with this name: some give their
 /// class, some another case.
 QString entryFor(const QString &windowName, const QStringList &ids, const QHash<QString, QString> &classes);
+/// The same, and when the window has a name of its own, the app whose program it belongs to: Extreme Tux
+/// Racer and ROTA name neither their entry nor themselves in a way that leads there.
+QString entryOf(const QString &windowName, const QString &cgroup, const QStringList &ids, const QHash<QString, QString> &classes);
 
 /// The app a program belongs to, from its line in /proc/PID/cgroup: KDE, Flatpak and systemd each
 /// give an app a unit of its own, with the app's name in it. Empty if it is no app's.

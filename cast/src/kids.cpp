@@ -32,11 +32,11 @@ void Kids::send(const QJsonObject &what, const std::function<void(const QJsonObj
     const auto once = std::make_shared<std::function<void(const QJsonObject &)>>([this, line, then, turn = ++m_asked](const QJsonObject &now) {
         line->disconnect(this);
         line->deleteLater();
-        // It gave up on this one, and has answered a later one since.
-        if (now.isEmpty() && turn < m_heard)
+        // It has answered a later one since: this answer, or that it gave up on this one, is no news.
+        if (turn < m_heard)
             return then(now);
         if (!now.isEmpty())
-            m_heard = qMax(m_heard, turn);
+            m_heard = turn;
         const QString who = now[u"who"].toString();
         const bool grown = who == "grown"_L1;
         const QString lent = grown || who.isEmpty() ? QString() : now[u"lent"].toString();

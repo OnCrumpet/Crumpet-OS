@@ -62,6 +62,12 @@ void Windows::endRunner()
         QDBusConnection::sessionBus().asyncCall(QDBusMessage::createMethodCall(u"org.kde.krunner"_s, u"/MainApplication"_s, u"org.qtproject.Qt.QCoreApplication"_s, u"quit"_s));
 }
 
+static QString cgroupOf(quint32 pid)
+{
+    QFile where(u"/proc/%1/cgroup"_s.arg(pid));
+    return where.open(QIODevice::ReadOnly) ? QString::fromUtf8(where.readAll()) : QString();
+}
+
 bool Windows::atHome() const
 {
     return m_front.isEmpty();
@@ -87,7 +93,7 @@ void Windows::added(PlasmaWindow *window)
         if (!open || window->skipTaskbar())
             return;
         const bool named = !open->app.isEmpty();
-        open->app = m_apps->entryFor(window->appId());
+        open->app = m_apps->entryFor(window->appId(), cgroupOf(open->pid));
         if (!named)
             belong(*open);
         refuse(id);
@@ -322,8 +328,7 @@ bool Windows::may(const Open &open) const
 /// Which app its program belongs to, whatever the window calls itself.
 QString Windows::appOf(const Open &open) const
 {
-    QFile where(u"/proc/%1/cgroup"_s.arg(open.pid));
-    return where.open(QIODevice::ReadOnly) ? decide::appOfUnit(QString::fromUtf8(where.readAll())) : QString();
+    return decide::appOfUnit(cgroupOf(open.pid));
 }
 
 /// Asked to close, not stopped: something in it may not be saved. If it stays open, nothing here

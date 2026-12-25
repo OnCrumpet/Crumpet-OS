@@ -121,7 +121,7 @@ QVariantMap Apps::about(const QString &id) const
         {u"flatpak"_s, path.contains("/flatpak/"_L1)},
         {u"removable"_s, !removalOf(app).isEmpty()},
         {u"entryOnly"_s, decide::isOnlyAnEntry(id)},
-        {u"web"_s, decide::isWebApp(id)},
+        {u"web"_s, !decide::isWebApp(id) ? QString() : decide::opensOurBrowser(KShell::splitArgs(app->exec())) ? u"own"_s : u"other"_s},
         {u"ownPlayer"_s, decide::keepsOneForEach(id, path)},
     };
 }
@@ -319,9 +319,9 @@ QVariantList Apps::forChildren() const
     return list;
 }
 
-QString Apps::entryFor(const QString &windowName) const
+QString Apps::entryFor(const QString &windowName, const QString &cgroup) const
 {
-    return decide::entryFor(windowName, m_ids, m_classes);
+    return decide::entryOf(windowName, cgroup, m_ids, m_classes);
 }
 
 void Apps::run(const KService::Ptr &app, const QList<QUrl> &urls)

@@ -60,5 +60,5 @@ private:
     decide::HomeButton m_button;
     QElapsedTimer m_clock;
     QTimer m_still;
-    bool m_resting = false, m_backLeaves = false;
+    bool m_resting = false, m_backLeaves = false, m_backLent = false;
 };

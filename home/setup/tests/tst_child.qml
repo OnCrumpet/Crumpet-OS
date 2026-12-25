@@ -256,7 +256,7 @@ Item {
             compare(yes, 2)
         }
         function test_aWebsiteWithATileIsTheWholeBrowser() {
-            const site = { id: Child.browser + ".app-dogs", name: "Dogs", web: true }
+            const site = { id: Child.browser + ".app-dogs", name: "Dogs", web: "own" }
             const give = () => { settings.page.asked = null; settings.lines().find(one => one.label === "Dogs").run() }
             top.all = [site]
             settings.open("c1", "apps")
@@ -268,18 +268,26 @@ Item {
             compare(apps.started, Child.browser) // That is where the lock is.
             asked.choices[1].run()
             verify(settings.child.apps.includes(site.id))
-            // Who may open the browser anyway is given nothing more by it.
+            // Also who may open the browser: that may be taken back later, and the tile stays.
             settings.reset()
             family.change({ apps: [Child.browser] })
             settings.open("c1", "apps")
             give()
-            verify(!settings.page.asked && settings.child.apps.includes(site.id))
+            verify(settings.page.asked && !settings.child.apps.includes(site.id))
             settings.reset()
             family.change({ apps: [] })
             settings.open("c1", "apps")
             apps.lock = "home"
             give()
             verify(!settings.page.asked && settings.child.apps.includes(site.id))
+            // One that Crumpet Market made for another browser: the lock is not in there.
+            settings.reset()
+            family.change({ apps: [] })
+            settings.open("c1", "apps")
+            top.all = [{ id: "crumpet-web-dogs", name: "Dogs", web: "other" }]
+            give()
+            compare(settings.page.asked.choices.length, 2)
+            verify(!settings.page.asked.text.includes("lock") && !settings.child.apps.includes("crumpet-web-dogs"))
         }
         function test_settingsSayHowAWebsiteGetsATile() {
             const how = () => settings.lines().find(one => one.label === "Add a website with a tile of its own")

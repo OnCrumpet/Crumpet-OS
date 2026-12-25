@@ -503,5 +503,6 @@
  "A website that opens in Crumpet Browser. Its parental lock is on: other sites than those on its first page need the PIN you set there.": "Un site web qui s'ouvre dans Crumpet Browser. Son contrôle parental est activé : les sites absents de sa première page demandent le code que vous y avez choisi.",
  "A website that opens in Crumpet Browser, which leads to other websites too.": "Un site web qui s'ouvre dans Crumpet Browser, d'où l'on accède aussi à d'autres sites.",
  "Add a website with a tile of its own": "Ajouter un site web avec sa propre tuile",
- "Open the website in Crumpet Browser, and choose “Add this site as an app” in its menu. Then it is in this list.": "Ouvrez le site dans Crumpet Browser et choisissez « Add this site as an app » dans son menu. Il figure ensuite dans cette liste."
+ "Open the website in Crumpet Browser, and choose “Add this site as an app” in its menu. Then it is in this list.": "Ouvrez le site dans Crumpet Browser et choisissez « Add this site as an app » dans son menu. Il figure ensuite dans cette liste.",
+ "A website. Its browser leads to other websites too.": "Un site web. Son navigateur donne aussi accès à d'autres sites."
 }

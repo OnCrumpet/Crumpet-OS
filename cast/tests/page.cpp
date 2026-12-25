@@ -296,7 +296,7 @@ private Q_SLOTS:
         QTRY_VERIFY_WITH_TIMEOUT(page.shows(ready), 15000);
         // The first question gives up after eight seconds. That is no news by now.
         QSignalSpy emptied(&page.guests, &Guests::emptied);
-        QTest::qWait(4000);
+        QTRY_VERIFY_WITH_TIMEOUT(page.kids.findChildren<QLocalSocket *>().isEmpty(), 15000);
         QVERIFY(page.shows(ready));
         QCOMPARE(emptied.size(), 0);
     }
