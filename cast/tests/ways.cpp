@@ -579,10 +579,22 @@ private Q_SLOTS:
             player.event(QByteArray("{\"event\":\"property-change\",\"name\":\"time-pos\",\"data\":" + QByteArray::number(at) + '}'));
             player.press(Player::repeatWord);
         };
+        const auto plays = [&player](double at) { player.event(QByteArray("{\"event\":\"property-change\",\"name\":\"time-pos\",\"data\":" + QByteArray::number(at) + '}')); };
         up(12);
         QVERIFY(player.wasTold(u"\"ab-loop-a\",12]"_s) && player.wasTold(u"begins here"_s));
         up(20);
         QVERIFY(player.wasTold(u"\"ab-loop-b\",20]"_s) && player.wasTold(u"is repeated now"_s));
+        // An arrow right before it does not count any more.
+        up(20);
+        up(12);
+        player.press(Player::onWord);
+        up(20);
+        plays(12);
+        player.press(Player::backWord);
+        QVERIFY(player.wasTold(u"\"seek\",2,"_s));
+        up(12);
+        up(12);
+        up(20);
         // By then mpv is past the end, and would never turn back by itself.
         QVERIFY(player.wasTold(u"\"seek\",12,\"absolute+exact\"]"_s));
         up(15);
@@ -595,7 +607,6 @@ private Q_SLOTS:
         up(40);
         up(50);
         player.told.clear();
-        const auto plays = [&player](double at) { player.event(QByteArray("{\"event\":\"property-change\",\"name\":\"time-pos\",\"data\":" + QByteArray::number(at) + '}')); };
         plays(52.5); // Said before mpv turned back.
         QVERIFY(player.told.isEmpty());
         plays(50.4);
@@ -648,6 +659,7 @@ private Q_SLOTS:
         player.event(R"({"event":"property-change","name":"time-pos","data":30})");
         player.press(Player::onWord);
         QVERIFY(player.wasTold(u"\"seek\",40,"_s));
+        QVERIFY(player.told.last().contains(u"show-progress"_s) && !player.wasTold(u"10 seconds"_s));
         player.press(Player::backWord);
         QVERIFY(player.wasTold(u"\"seek\",20,"_s)); // Not 30: nobody knows whether it got to 40.
         player.press(Player::repeatWord);

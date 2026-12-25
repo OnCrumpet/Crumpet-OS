@@ -323,8 +323,12 @@ void Player::move(const QString &key, double by, const QString &text)
     m_goal = std::max(0.0, from + by);
     if (by > 0 && m_length > 0)
         m_goal = std::max(from, std::min(m_goal, m_length - 3));
-    note(text, 2000);
+    if (m_seekable)
+        note(text, 2000);
     say({u"osd-bar"_s, u"seek"_s, m_goal, u"absolute+exact"_s});
+    // Nobody knows whether it moved: mpv only does within what it has loaded. So just show where it is.
+    if (!m_seekable)
+        say({u"show-progress"_s});
 }
 
 /// What the keys of the remote mean (session/keys.conf).

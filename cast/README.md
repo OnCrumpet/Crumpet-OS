@@ -94,6 +94,9 @@ message speaks of apps for paid films only when it came from the web, not from a
 | Down | Changes the subtitles |
 | Back | Ends it |
 
+Known gap: on a live channel, a part so long that its beginning is gone from the channel and from what the
+player keeps stands still at its end, until Up ends the repeating.
+
 ## How it is made
 
 | File | What it does |
