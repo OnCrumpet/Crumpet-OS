@@ -92,14 +92,11 @@ QString startedBy(const QStringList &command)
 
 bool startOneProgram(const QStringList &one, const QStringList &other)
 {
-    // What a launcher put there hands it an address. Two with one are two games.
-    const auto handed = [](const QStringList &command) { return std::any_of(command.begin(), command.end(), [](const QString &word) { return word.contains(QLatin1String("://")); }); };
-    if (handed(one) && handed(other))
-        return false;
     if (const QString app = startedBy(one); !app.isEmpty())
         return app == startedBy(other);
-    // Elsewhere one name can stand for many: wine, python.
-    if (!handed(one) && !handed(other))
+    // Elsewhere one name can stand for many: wine, python. What a launcher put there hands it an address.
+    const auto handed = [](const QString &word) { return word.contains(QLatin1String("://")); };
+    if (std::none_of(one.begin(), one.end(), handed) && std::none_of(other.begin(), other.end(), handed))
         return false;
     const auto program = [](const QStringList &command) {
         const auto name = std::find_if(command.begin(), command.end(), [](const QString &word) { return word != QLatin1String("env") && !word.contains(QLatin1Char('=')); });

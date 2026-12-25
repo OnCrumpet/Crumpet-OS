@@ -212,7 +212,6 @@ private Q_SLOTS:
         QVERIFY(startOneProgram(steam, {"steam", "steam://rungameid/620"}) && startOneProgram({"env", "LANG=de", "steam", "steam://rungameid/620"}, steam));
         QVERIFY(startOneProgram(boxed, {"flatpak", "run", "org.example.Launcher", "launcher://game"}));
         QVERIFY(!startOneProgram(boxed, {"flatpak", "run", "tv.kodi.Kodi"}) && !startOneProgram(steam, {"kodi", "steam://a"}) && !startOneProgram(boxed, steam));
-        QVERIFY(!startOneProgram({"xdg-open", "steam://a"}, {"xdg-open", "steam://b"}) && !startOneProgram({"flatpak", "run", "org.example.Launcher", "launcher://a"}, {"flatpak", "run", "org.example.Launcher", "launcher://b"}));
         QVERIFY(!startOneProgram({"wine", "/a.exe"}, {"wine", "/b.exe"}) && !startOneProgram({"flatpak", "install"}, {"flatpak", "install"}) && !startOneProgram({}, {}));
     }
     void theRowKeepsItsOrder()
