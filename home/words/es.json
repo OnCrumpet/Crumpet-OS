@@ -397,7 +397,7 @@
  "Meanwhile the PIN was changed elsewhere. Nothing was done here.": "Mientras tanto, el PIN se cambió en otro lugar. Aquí no se ha hecho nada.",
  "Remove it from this TV": "Quitarla de este televisor",
  "Remove %1 from this TV?": "¿Quitar %1 de este televisor?",
- "You stay signed in there. To have it back later, remove it in Crumpet Market too, then add it again.": "Tu sesión allí sigue iniciada. Para recuperarlo más tarde, quítalo también en Crumpet Market y vuelve a añadirlo.",
+ "You stay signed in there. Crumpet Market lists it until you remove it there too.": "Tu sesión allí sigue abierta. Crumpet Market lo seguirá mostrando hasta que lo quites también allí.",
  "You can add it again from Crumpet Market. You may have to sign in again.": "Puedes volver a añadirla desde Crumpet Market. Puede que tengas que volver a iniciar sesión.",
  "You can add it again from Crumpet Market. What it saved stays on this device.": "Puedes volver a añadirla desde Crumpet Market. Lo que guardó se queda en este dispositivo.",
  "Removing %1": "Quitando %1",

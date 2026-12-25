@@ -162,7 +162,9 @@ FocusScope {
         }
         Words {
             width: parent.width
-            visible: text !== ""
+            // The pictures of "Open now" are higher. With the largest words this would push the keys under
+            // it into the title of that row.
+            visible: text !== "" && page.rowsAt - page.heroAt >= 190
             text: !page.app ? "" : page.lastRow === "open" && page.app.title && page.app.title !== page.app.name ? page.app.title : page.app.about || ""
             color: Look.dim
             font.pixelSize: 32 * Look.u
