@@ -16,6 +16,19 @@ Item {
         property string started
         function forChildren() { return top.all }
         function start(id) { started = id }
+        // Games that are not here yet.
+        property bool canAdd: false
+        property var coming: ({})
+        property var added: []
+        property var givenUp: []
+        property string lock: ""
+        property var here: []
+        function has(id) { return here.includes(id) }
+        function add(id) { added = [...added, id]; coming = Object.assign({}, coming, { [id]: "comes" }) }
+        function giveUp(id) { givenUp = [...givenUp, id]; const left = Object.assign({}, coming); delete left[id]; coming = left }
+        property var forgotten: []
+        function forget(child) { forgotten = [...forgotten, child] }
+        function browserLock() { return lock }
         function leave() {}
     }
     QtObject {
@@ -28,6 +41,7 @@ Item {
             asked = [...asked, what]
             if (what.do === "look") change({ picture: what.picture })
             if (what.do === "wish") change({ wishes: what.on ? [...child.wishes, what.app] : child.wishes.filter(id => id !== what.app) })
+            if (what.do === "save") change({ apps: what.child.apps })
             if (then) then("")
         }
         function change(what) { children = [Object.assign({}, child, what), ...children.slice(1)] }
@@ -40,20 +54,28 @@ Item {
     Sheet { id: sheet }
     SignalSpy { id: grown; target: page; signalName: "wantsApp" }
     SignalSpy { id: trouble; target: page; signalName: "trouble" }
+    SignalSpy { id: tells; target: page; signalName: "tells" }
     SignalSpy { id: more; target: page; signalName: "more" }
 
     TestCase {
         name: "Child"
         when: windowShown
+        function initTestCase() { Child.here = Games.here = apps; Child.all = family }
+        function cleanupTestCase() { Child.here = Games.here = Child.all = null }
         function init() {
             top.all = top.few
             family.rules = { may_wish: true }
-            family.children = [{ id: "c1", name: "Lily", picture: "rabbit", wishes: [], left: null }, { id: "c2", name: "Noah", picture: "owl", wishes: [], left: null }]
+            family.children = [{ id: "c1", name: "Lily", picture: "rabbit", apps: ["a", "b"], wishes: [], left: null }, { id: "c2", name: "Noah", picture: "owl", apps: [], wishes: [], left: null }]
             family.asked = []
             apps.allowed = top.all.slice(0, 2)
             apps.started = ""
+            apps.canAdd = false
+            apps.coming = {}
+            apps.added = []; apps.givenUp = []; apps.forgotten = []; apps.here = []
+            apps.lock = ""
+            settings.reset()
             page.toStart()
-            grown.clear(); more.clear(); trouble.clear()
+            grown.clear(); more.clear(); trouble.clear(); tells.clear()
         }
         /// What the remote is on. It has to be something that is seen.
         function at() {
@@ -86,6 +108,91 @@ Item {
                 end()
                 compare(at(), page.list[2].name)
             }
+        }
+        function test_aGameThatIsNotHereCanBeWishedFor() {
+            apps.canAdd = true
+            apps.here = ["net.hhoney.rota"]
+            keys(Qt.Key_Right, Qt.Key_Right, Qt.Key_Return)
+            const ids = page.list.map(one => one.id)
+            verify(ids.includes("org.gottcode.CuteMaze"))
+            verify(!ids.includes("net.hhoney.rota"))
+            page.wish(Games.find("org.gottcode.CuteMaze"))
+            compare(family.child.wishes.join(), "org.gottcode.CuteMaze")
+            compare(apps.added.length, 0) // A child adds nothing.
+            apps.canAdd = false
+            verify(!page.list.some(one => one.game))
+        }
+        function test_aGameOnItsWayIsSeenButDoesNotOpen() {
+            const maze = "org.gottcode.CuteMaze"
+            apps.canAdd = true
+            family.change({ apps: ["a", "b", maze] })
+            verify(!page.list.some(one => one.id === maze)) // Taken off this device by a grown-up: it does not come back.
+            apps.coming = { [maze]: "comes" }
+            page.toStart()
+            keys(Qt.Key_Right, Qt.Key_Right, Qt.Key_Return)
+            compare(at(), "CuteMaze")
+            compare([apps.started, apps.added.length].join(), ",0")
+            apps.coming = { [maze]: "failed" }
+            keys(Qt.Key_Return)
+            compare(apps.added.join(), maze)
+            // It is not wished for a second time, and nobody else sees it.
+            verify(!page.wishable(apps.allowed).some(one => one.id === maze))
+            family.change({ apps: ["a", "b"] })
+            verify(!page.list.some(one => one.id === maze))
+        }
+        function test_aGrownUpGivesAGameAndTakesItAway() {
+            const maze = Games.find("org.gottcode.CuteMaze"), line = () => settings.lines().find(one => one.label === "CuteMaze")
+            apps.canAdd = true
+            settings.open("c1", "apps")
+            line().run()
+            compare(apps.added.join(), maze.id)
+            verify(settings.child.apps.includes(maze.id))
+            settings.send()
+            line().run()
+            compare(apps.givenUp.join(), maze.id)
+            verify(!settings.child.apps.includes(maze.id))
+            settings.send()
+            // Not while another child waits for it.
+            family.children = family.children.map(c => Object.assign({}, c, { apps: [maze.id] }))
+            line().run()
+            compare(apps.givenUp.length, 1)
+        }
+        function test_whatARemovedChildLeavesBehindGoesToo() {
+            const maze = "org.gottcode.CuteMaze"
+            family.children = family.children.map(c => Object.assign({}, c, { apps: c.id === "c1" ? ["a", maze, "both"] : ["both"], limits: { school: {}, free: {} } }))
+            settings.open("c1", "")
+            const row = settings.lines().find(one => one.label === "Remove this profile")
+            row.run()
+            settings.page.asked.choices[1].run()
+            compare(apps.forgotten.join(), "c1")
+            compare(apps.givenUp.join(), ["a", maze].join())
+        }
+        function test_theBrowserIsGivenWithAQuestion() {
+            top.all = [{ id: Child.browser, name: "Crumpet Browser" }]
+            const press = () => { settings.page.asked = null; settings.lines().find(one => one.kind === "switch").run() }
+            settings.open("c1", "apps")
+            press()
+            verify(settings.page.asked)
+            verify(!settings.child.apps.includes(Child.browser))
+            settings.page.asked.choices[1].run()
+            verify(settings.child.apps.includes(Child.browser))
+            press() // off again
+            verify(!settings.page.asked && !settings.child.apps.includes(Child.browser))
+            apps.lock = "settings"
+            press()
+            verify(settings.page.asked) // This lock still opens every website.
+            apps.lock = "home"
+            press()
+            verify(!settings.page.asked && settings.child.apps.includes(Child.browser))
+        }
+        function test_aFilmFromAPhoneIsExplained() {
+            apps.here = ["io.github.oncrumpet.cast"]
+            keys(Qt.Key_Right, Qt.Key_Right, Qt.Key_Return)
+            keys(Qt.Key_Down, Qt.Key_Right)
+            compare(at(), "A film from a phone")
+            keys(Qt.Key_Return)
+            compare(tells.count, 1)
+            compare(family.child.wishes.length, 0)
         }
         function test_twelveWishesAreEnough() {
             const many = Array.from({ length: 14 }, (_, i) => "w" + i)

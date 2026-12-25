@@ -26,6 +26,14 @@ QStringList forChildren(QStringList apps);
 /// screen: for what came with the system, and for Crumpet Market and Crumpet Browser, without which
 /// nothing could be added again. `flatpak` is the app's name there, `exec` how its entry starts it.
 QStringList removalOf(const QString &id, const QString &path, const QString &flatpak, const QStringList &exec);
+/// The command that adds an app from Flathub, or nothing if this can be no name of one.
+QStringList addingOf(const QString &id);
+/// The first of those that are to come and that nothing was done for yet, or nothing.
+QString nextToAdd(const QStringList &coming, const QStringList &done);
+/// Whether each child has a player of their own in this game, instead of one for everybody.
+bool keepsOneForEach(const QString &id, const QString &path);
+/// Whether this is how the service names a child: it becomes the name of a folder.
+bool isChild(const QString &id);
 
 /// What to call the windows that are open: by their app, and those of one app by their own titles,
 /// where they have one. Each is {name of the app, title}.

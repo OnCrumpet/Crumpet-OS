@@ -108,7 +108,7 @@ int main(int argc, char **argv)
     const auto hold = [&] {
         const QVariantMap child = family.child().toMap();
         const bool grown = family.who() == "grown"_L1;
-        apps.hold(!grown, child.value(u"apps"_s).toStringList());
+        apps.hold(!grown, child.value(u"apps"_s).toStringList(), child.value(u"id"_s).toString(), child.value(u"name"_s).toString());
         // While nobody has said who they are, what the grown-ups left open stays open, covered.
         windows.hold(family.who(), !child.isEmpty(), child.value(u"apps"_s).toStringList());
     };

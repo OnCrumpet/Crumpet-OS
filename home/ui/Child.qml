@@ -3,6 +3,9 @@ pragma Singleton
 import QtQuick
 
 QtObject {
+    // A test puts others in their place.
+    property var here: typeof apps === "undefined" ? null : apps
+    property var all: typeof family === "undefined" ? null : family
     readonly property var pictures: [["fox", qsTr("Fox")], ["cat", qsTr("Cat")], ["bear", qsTr("Bear")], ["rabbit", qsTr("Rabbit")],
                                      ["owl", qsTr("Owl")], ["frog", qsTr("Frog")], ["penguin", qsTr("Penguin")], ["fish", qsTr("Fish")]]
     /// Of seconds that are left, or null.
@@ -37,12 +40,19 @@ QtObject {
     }
     /// What a grown-up should know of an app before this child gets it, or keeps it.
     function about(app, child) {
-        const others = family.children.filter(c => c.id !== child.id && c.apps.includes(app.id)).map(c => c.name)
-        const shared = others.length ? qsTr("%1 can open it too. A game may keep one player for all of them.").arg(Qt.locale().createSeparatedList(others)) : ""
+        const others = all.children.filter(c => c.id !== child.id && c.apps.includes(app.id)).map(c => c.name)
+        const shared = others.length && !app.game && !app.ownPlayer && !app.id.startsWith("io.github.oncrumpet.") ? qsTr("%1 can open it too. A game may keep one player for all of them.").arg(Qt.locale().createSeparatedList(others)) : ""
         return [known(app), shared].filter(text => text).map(text => /[.!?。।؟]$/.test(text) || !shared ? text : text + ".").join(" ")
     }
+    readonly property string browser: "io.github.oncrumpet.browser"
+    /// Every app and game that a child could be given.
+    function offers() { return [...here.forChildren(), ...Games.missing()] }
+    /// To be called once a child has it: what is not here yet is fetched.
+    function fetch(app) { if (app.game) here.add(app.id) }
     function known(app) {
-        if (app.id === "io.github.oncrumpet.browser") return qsTr("It is the browser you use yourself, with your sign-ins, and opens any website. The parental lock in its own settings can keep it to the sites on its first page.")
+        if (app.game) return app.about + " " + qsTr("It is free, and is downloaded from Flathub.")
+        if (app.id === browser) return here.browserLock() === "home" ? qsTr("It is the browser you use yourself, with your sign-ins. Its parental lock is on: other sites than those on its first page need the PIN you set there.")
+            : qsTr("It is the browser you use yourself, with your sign-ins. Every website opens, and YouTube also without an account. The parental lock in its own settings can keep it to the sites on its first page.")
         if (app.id === "io.github.oncrumpet.photos") return qsTr("It shows every photo and video on this device and on USB sticks.")
         return app.about || ""
     }

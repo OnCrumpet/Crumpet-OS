@@ -6,16 +6,21 @@
 #include <KShell>
 #include <KDirWatch>
 #include <KIO/ApplicationLauncherJob>
+#include <KIO/CommandLauncherJob>
+#include <KIO/DesktopExecParser>
 #include <KSycoca>
 #include <QCollator>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QLocale>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QProcess>
 #include <QStandardPaths>
 #include <QUrl>
 #include <QDir>
 #include <QSysInfo>
+#include <functional>
 
 using namespace Qt::StringLiterals;
 
@@ -63,6 +68,8 @@ Apps::Apps(QObject *parent)
     m_waited.setInterval(25000);
     m_arrives.setSingleShot(true);
     connect(&m_arrives, &QTimer::timeout, this, [this] { arrived(); });
+    // What did not come before this program ended is tried again when somebody asks for it.
+    m_coming = m_failed = m_settings.value(u"coming"_s).toStringList();
     m_ends.setInterval(500);
     connect(&m_ends, &QTimer::timeout, this, [this] {
         if (!runs())
@@ -105,6 +112,7 @@ QVariantMap Apps::about(const QString &id) const
         {u"flatpak"_s, path.contains("/flatpak/"_L1)},
         {u"removable"_s, !removalOf(app).isEmpty()},
         {u"entryOnly"_s, decide::isOnlyAnEntry(id)},
+        {u"ownPlayer"_s, decide::keepsOneForEach(id, path)},
     };
 }
 
@@ -158,6 +166,13 @@ void Apps::read()
         m_lookAgain.start();
     }
     Q_EMIT changed();
+    const QStringList waited = m_coming;
+    for (const QString &id : waited) {
+        if (!m_ids.contains(id))
+            continue;
+        giveUp(id);
+        Q_EMIT came(id);
+    }
     lookForGone(before);
 }
 
@@ -243,8 +258,130 @@ void Apps::stays(const QString &id, int removal)
     Q_EMIT couldNotRemove(id, m_leaving.take(id).name);
 }
 
-void Apps::hold(bool on, const QStringList &ids)
+QVariantMap Apps::coming() const
 {
+    QVariantMap all;
+    for (const QString &id : m_coming)
+        all.insert(id, m_failed.contains(id) ? u"failed"_s : u"comes"_s);
+    return all;
+}
+
+bool Apps::canAdd() const
+{
+    static const bool can = !QStandardPaths::findExecutable(u"flatpak"_s).isEmpty();
+    return can;
+}
+
+void Apps::add(const QString &id)
+{
+    if (!canAdd() || m_ids.contains(id) || (m_held && !m_may.contains(id)) || decide::addingOf(id).isEmpty())
+        return;
+    if (m_coming.contains(id) && !m_failed.contains(id))
+        return;
+    m_failed.removeAll(id);
+    m_coming.removeAll(id);
+    m_coming << id;
+    m_settings.setValue(u"coming"_s, m_coming);
+    Q_EMIT comingChanged();
+    addNext();
+}
+
+// One after the other: Flatpak would let the second wait for the first anyway, and its time would run.
+void Apps::addNext()
+{
+    if (m_adds)
+        return;
+    const QString id = m_adding = decide::nextToAdd(m_coming, m_failed + m_arriving);
+    if (id.isEmpty())
+        return;
+    QStringList command = decide::addingOf(id);
+    auto *process = m_adds = new QProcess(this);
+    process->setStandardInputFile(QProcess::nullDevice());
+    process->setStandardOutputFile(QProcess::nullDevice());
+    const auto ended = [this, process, id](bool well) {
+        if (const QByteArray said = process->readAllStandardError().trimmed(); !said.isEmpty())
+            qWarning() << "Adding" << id << "said:" << said;
+        process->deleteLater();
+        if (m_adds != process)
+            return;
+        m_adds = nullptr;
+        m_adding.clear();
+        // It is here when its entry is, and is not fetched a second time until then.
+        if (well) {
+            m_arriving << id;
+            QTimer::singleShot(20000, this, [this, id] {
+                if (m_arriving.removeAll(id))
+                    notAdded(id);
+            });
+        } else {
+            notAdded(id);
+        }
+        QTimer::singleShot(0, this, &Apps::addNext);
+    };
+    connect(process, &QProcess::finished, this, [ended](int code, QProcess::ExitStatus status) { ended(status == QProcess::NormalExit && code == 0); });
+    connect(process, &QProcess::errorOccurred, this, [ended](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart)
+            ended(false);
+    });
+    const QString program = command.takeFirst();
+    process->start(program, command);
+}
+
+void Apps::notAdded(const QString &id)
+{
+    if (!m_coming.contains(id) || m_failed.contains(id) || m_adding == id)
+        return;
+    m_failed << id;
+    Q_EMIT comingChanged();
+    Q_EMIT couldNotAdd(id);
+}
+
+void Apps::giveUp(const QString &id)
+{
+    if (!m_coming.removeAll(id))
+        return;
+    m_failed.removeAll(id);
+    m_arriving.removeAll(id);
+    m_settings.setValue(u"coming"_s, m_coming);
+    if (m_adding == id) {
+        QProcess *process = std::exchange(m_adds, nullptr);
+        m_adding.clear();
+        // Its end is of no interest any more. Flatpak leaves nothing half done.
+        process->disconnect(this);
+        connect(process, &QProcess::finished, process, &QObject::deleteLater);
+        if (!m_ids.contains(id))
+            process->terminate();
+        QTimer::singleShot(0, this, &Apps::addNext);
+    }
+    Q_EMIT comingChanged();
+}
+
+QString Apps::browserLock() const
+{
+    QFile file(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/crumpet-browser/lock.json"_s);
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    const QJsonObject lock = QJsonDocument::fromJson(file.read(4096)).object();
+    if (lock.value("hash"_L1).toString().isEmpty())
+        return {};
+    return lock.value("homeOnly"_L1).toBool() ? u"home"_s : u"settings"_s;
+}
+
+static QString homeOf(const QString &child)
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/crumpet-home/children/"_s + child;
+}
+
+void Apps::forget(const QString &child)
+{
+    if (!m_held && decide::isChild(child))
+        QDir(homeOf(child)).removeRecursively();
+}
+
+void Apps::hold(bool on, const QStringList &ids, const QString &child, const QString &name)
+{
+    m_child = child;
+    m_childName = name;
     if (on == m_held && ids == m_may)
         return;
     m_held = on;
@@ -267,15 +404,38 @@ QString Apps::entryFor(const QString &windowName) const
 
 void Apps::run(const KService::Ptr &app, const QList<QUrl> &urls)
 {
-    auto *job = new KIO::ApplicationLauncherJob(app);
-    job->setUrls(urls);
+    KJob *job;
+    std::function<qint64()> pid;
+    const QString home = homeOf(m_child);
+    // A game of a child's own: Flatpak keeps what an app saves in the home folder it is told of.
+    if (decide::isChild(m_child) && decide::keepsOneForEach(app->desktopEntryName(), app->entryPath()) && QDir().mkpath(home)) {
+        QStringList command = KIO::DesktopExecParser(*app, urls).resultingArguments();
+        const QString program = command.takeFirst();
+        auto *own = new KIO::CommandLauncherJob(program, command);
+        auto environment = QProcessEnvironment::systemEnvironment();
+        environment.insert(u"HOME"_s, home);
+        // It takes this for the name of its first player, who was called "crumpet" for everybody.
+        // It reads the letters of English only, and shows question marks for others.
+        if (app->desktopEntryName() == "net.supertuxkart.SuperTuxKart"_L1)
+            environment.insert(u"USER"_s, m_childName.toUtf8().size() == m_childName.size() ? m_childName : u"Player"_s);
+        own->setProcessEnvironment(environment);
+        own->setDesktopName(app->desktopEntryName());
+        own->setWorkingDirectory(home);
+        job = own;
+        pid = [own] { return own->pid(); };
+    } else {
+        auto *shared = new KIO::ApplicationLauncherJob(app);
+        shared->setUrls(urls);
+        job = shared;
+        pid = [shared] { return shared->pid(); };
+    }
     QElapsedTimer since;
     since.start();
-    connect(job, &KJob::result, this, [this, job, since, begin = ++m_begins, name = app->name()] {
+    connect(job, &KJob::result, this, [this, job, pid, since, begin = ++m_begins, name = app->name()] {
         const bool waited = begin == m_begins && !m_starting.isEmpty();
         if (!job->error()) {
             if (waited)
-                m_process = job->pid();
+                m_process = pid();
             return;
         }
         // D-Bus gives an app 25 seconds to answer. A slow one opens later all the same, so this

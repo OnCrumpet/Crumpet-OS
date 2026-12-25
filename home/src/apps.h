@@ -2,6 +2,7 @@
 #pragma once
 #include <QElapsedTimer>
 #include <QObject>
+#include <QProcess>
 #include <QSettings>
 #include <QTimer>
 #include <QVariantList>
@@ -15,11 +16,27 @@ class Apps : public QObject
     Q_PROPERTY(QVariantList tools MEMBER m_tools NOTIFY changed)
     /// What a child may open, while one is there. The other lists are empty then.
     Q_PROPERTY(QVariantList allowed MEMBER m_allowed NOTIFY changed)
+    /// Apps that a grown-up said yes to and that are not here yet: "comes", or "failed".
+    Q_PROPERTY(QVariantMap coming READ coming NOTIFY comingChanged)
+    /// Whether this device can add apps from Flathub.
+    Q_PROPERTY(bool canAdd READ canAdd CONSTANT)
     /// The app being started, until it has a window.
     Q_PROPERTY(QVariantMap starting READ starting NOTIFY startingChanged)
 public:
     explicit Apps(QObject *parent = nullptr);
     QVariantMap starting() const { return m_starting; }
+    QVariantMap coming() const;
+    bool canAdd() const;
+    Q_INVOKABLE bool has(const QString &id) const { return m_ids.contains(id); }
+    /// Adds the app from Flathub, for everyone on this device. came() or couldNotAdd() says how it went.
+    /// While a child is there, only what a grown-up gave that child.
+    Q_INVOKABLE void add(const QString &id);
+    /// Nobody wants it any more.
+    Q_INVOKABLE void giveUp(const QString &id);
+    /// How Crumpet Browser's parental lock is set: "", "settings", or "home" when only the sites on its first page open.
+    Q_INVOKABLE QString browserLock() const;
+    /// Takes away what the games kept for this child.
+    Q_INVOKABLE void forget(const QString &child);
     QVariantMap about(const QString &id) const;
     /// The entry a window belongs to, or an empty text.
     QString entryFor(const QString &windowName) const;
@@ -33,8 +50,8 @@ public:
     bool wasLeft(const QString &id) const;
     /// The person went to it after all.
     void forgiveLeft() { m_left.clear(); }
-    /// Only `ids` can be started from now on, or everything again.
-    void hold(bool on, const QStringList &ids);
+    /// Only `ids` can be started from now on, or everything again. `child` and `name` are of the child who is there.
+    void hold(bool on, const QStringList &ids, const QString &child = {}, const QString &name = {});
     /// Every app that a child could be given: not Crumpet Market, which adds others, nor what lets phones in.
     Q_INVOKABLE QVariantList forChildren() const;
     /// It is about to be there. The page that says so stays under it for a moment, since a slow
@@ -64,6 +81,9 @@ public:
 Q_SIGNALS:
     void changed();
     void startingChanged();
+    void comingChanged();
+    void came(const QString &id);
+    void couldNotAdd(const QString &id);
     /// Without a reason: it may still be on its way.
     void couldNotStart(const QString &name, const QString &why);
     /// It was taken off this device. `asked`: from here, and not in Crumpet Market or the browser.
@@ -75,6 +95,8 @@ private:
     void save(const QStringList &row);
     void begin(const QString &id, const QList<QUrl> &urls = {});
     void run(const KService::Ptr &service, const QList<QUrl> &urls = {});
+    void addNext();
+    void notAdded(const QString &id);
     QStringList siblings(const QString &id) const;
     void lookForGone(const QStringList &before);
     void stays(const QString &id, int removal);
@@ -89,6 +111,10 @@ private:
     QHash<QString, QString> m_classes;
     QTimer m_waited, m_arrives, m_ends, m_lookAgain, m_added;
     QSet<QString> m_iconless; // those whose icon was not there at first
+    // To be added, in this order; of those the ones that could not be, and the ones whose entry is awaited.
+    QStringList m_coming, m_failed, m_arriving;
+    QProcess *m_adds = nullptr;
+    QString m_adding, m_child, m_childName;
     int m_looks = 0;
     int m_waits = 0;
     int m_begins = 0; // counts them, so that a late answer is not taken for another app's
