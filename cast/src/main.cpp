@@ -99,11 +99,11 @@ int main(int argc, char **argv)
     words.speak(lang);
 
     const QString folder = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/crumpet-cast"_s;
-    Always always(folder);
+    Kids kids(qEnvironmentVariable("CRUMPET_FAMILY_SOCKET", u"/run/crumpet-os-family"_s), u"/usr/lib/systemd/system/crumpet-os-family.socket"_s);
+    Always always(folder, &kids);
     if (line.isSet(quiet) && !always.on())
         return 0;
     const QString host = QSysInfo::machineHostName();
-    Kids kids(qEnvironmentVariable("CRUMPET_FAMILY_SOCKET", u"/run/crumpet-os-family"_s), u"/usr/lib/systemd/system/crumpet-os-family.socket"_s);
     Guests guests(&kids);
     Player player(QFileInfo(line.value(from) + u"/keys.conf"_s).absoluteFilePath(), QFileInfo(line.value(from) + u"/sound.conf"_s).absoluteFilePath());
     Stage stage(&guests, &player, &kids);
@@ -134,7 +134,6 @@ int main(int argc, char **argv)
                 return app.exit(1);
             QObject::connect(window, &QWindow::visibleChanged, &app, settle, Qt::QueuedConnection);
         }
-        kids.ask([&always](bool child) { always.setChild(child); });
         window->showMaximized();
         window->raise();
         window->requestActivate();

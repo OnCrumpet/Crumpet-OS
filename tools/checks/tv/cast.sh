@@ -65,6 +65,12 @@ check "then the film plays" wait_for 60 plays
 check "what plays it sees nothing of the person's files" locked_in
 check "it can play sound, and load nothing into the sound service" only_sound
 echo "CHECK shot cast-film"; sleep 8
+# OK pauses it, and goes on with it. The sender hears of both. What it is now is in the last such line.
+now() { cast_log; grep '^6 ' /tmp/cast/heard | tail -1 | grep "\"state\":$1[,}]"; }
+echo "CHECK key ret"
+check "OK pauses the film" wait_for 10 now 2
+echo "CHECK key ret"
+check "and lets it go on" wait_for 10 now 1
 # Back closes the film and not the page. What is locked in has to go with it.
 still_there() { person systemctl --user is-active try-cast.service; }
 # It has to be in the middle of it, or it would end without Back too.

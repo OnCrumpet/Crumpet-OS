@@ -44,8 +44,9 @@ What does not work, and why:
   when a child takes over. No answer from the service that knows ([more](../docs/FAMILY.md)) counts as a
   child.
 - It listens only while its page is open or something is shown, unless someone turns on "Also be ready
-  when this page is closed". The first time that someone closes the page, it asks whether to. A child is
-  not asked. Only addresses on the device's own networks are answered.
+  when this page is closed". The first time that someone closes the page, it asks whether to, with
+  "Yes" chosen at first: nearly everyone who tried it expected the phone to find the TV, and nothing is shown without a
+  second yes. A child is not asked. Only addresses on the device's own networks are answered.
 - Others on the network learn that the TV is there and its name, but not what is shown.
 - News about the film goes only to the address that asked for it, so nobody can use the TV to knock on
   other doors (a [known fault](https://nvd.nist.gov/vuln/detail/CVE-2020-12695) of many such devices).
@@ -74,7 +75,8 @@ that it treats like that of a Flatpak (`security-context-v1`).
 
 It can take seconds until there is a picture. The page then says that it is loading what was sent, and so
 does the player's window, which is black until then. Back stops it. OK does nothing yet, or whoever presses
-it again to hurry the film would pause it.
+it again to hurry the film would pause it. "Ask again about everyone who was allowed" is there too, since
+someone who was let in could keep the TV loading.
 
 ## How it is made
 

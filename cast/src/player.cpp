@@ -19,14 +19,17 @@ using namespace std::chrono_literals;
 
 // The live screen of a computer comes as WebRTC, which mpv does not know. GStreamer unpacks it. The
 // sound goes over silence, or a computer that sends none would leave the picture waiting for it.
+// The player is the one that everything in there ends with, also while nothing has come yet.
 // Both are in one house, so no server out on the web is asked for the way (the empty stun-server).
-static const auto fromScreen = uR"(gst-launch-1.0 -q whepclientsrc name=s 'stun-server=""' "signaller::whep-endpoint=$1" 'video-codecs=<VP8>' \
+static const auto fromScreen = uR"(mkfifo /tmp/screen
+gst-launch-1.0 -q whepclientsrc name=s 'stun-server=""' "signaller::whep-endpoint=$1" 'video-codecs=<VP8>' \
   matroskamux name=m streamable=true ! fdsink fd=1 \
   audiotestsrc is-live=true wave=silence ! audio/x-raw,rate=48000,channels=2 ! audiomixer name=a force-live=true ignore-inactive-pads=true \
   ! audio/x-raw,channels=2 ! opusenc ! queue ! m. \
   s.video_0 ! video/x-vp8 ! queue ! m. \
-  s.audio_0 ! audio/x-raw ! audioconvert ! audioresample ! queue ! a. \
-  | { shift; exec "$@"; })"_s;
+  s.audio_0 ! audio/x-raw ! audioconvert ! audioresample ! queue ! a. > /tmp/screen &
+shift
+exec "$@" < /tmp/screen)"_s;
 
 // Where the player's own sound service listens (session/sound.conf).
 static const auto soundFolder = u"/crumpet-cast-sound"_s;
@@ -193,14 +196,10 @@ bool Player::begin(const Item &item)
         else
             ::dup2(end, 3);
     });
-    connect(m_process, &QProcess::finished, this, [this](int code) {
-        // What Back on the remote gives (session/keys.conf). Nothing went wrong then.
-        static constexpr int byHand = 7;
-        gone(code == byHand);
-    });
+    connect(m_process, &QProcess::finished, this, &Player::ended);
     connect(m_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart)
-            gone(false);
+            ended(-1);
     });
     QStringList line = command(item, m_keys, m_cell->place());
     const QString program = line.takeFirst();
@@ -273,7 +272,7 @@ void Player::hear(const QJsonObject &said)
     } else if (event == "client-message"_L1) {
         // OK on the remote (session/keys.conf). Pressed again while nothing is there to see yet, it is
         // meant to hurry the film, and must not have it start as a still picture.
-        if (said[u"args"].toArray().at(0).toString() == "ok"_L1 && (m_state == Playing || m_state == Paused)) {
+        if (said[u"args"].toArray().at(0).toString() == QLatin1StringView(okWord) && (m_state == Playing || m_state == Paused)) {
             say({u"cycle"_s, u"pause"_s});
             say({u"show-progress"_s});
         }
@@ -366,11 +365,11 @@ void Player::close()
         Q_EMIT changed();
 }
 
-void Player::gone(bool byHand)
+void Player::ended(int code)
 {
     const State was = m_state;
     close();
-    if (was == Loading && !byHand)
+    if (was == Loading && code != endedByHand)
         Q_EMIT failed();
     else
         Q_EMIT closed();

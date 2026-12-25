@@ -58,22 +58,27 @@ Window {
     onAskedChanged: if (asked) comesUp()
     // Let in, and on its way.
     readonly property bool loading: !asked && stage.loading
+    onLoadingChanged: { row = 0; if (loading) closing = false }
     // The first time that someone closes the page: phones find the TV only while it is open, and
     // people expect them to find it always.
     property bool closing: false
     readonly property bool offers: closing && !asked && !loading
     onOffersChanged: if (offers) comesUp()
     function comesUp() { yes = true; early = true; thinks.restart() }
+    // Back on the page itself. The OK that was meant for what was there before must not turn the switch.
+    readonly property bool plain: !asked && !offers && !stage.busy
+    onPlainChanged: if (plain) { early = true; thinks.restart() }
     Timer { id: thinks; interval: 1200; onTriggered: window.early = false }
     property int row: 0
     readonly property int rows: guests.allowed > 0 ? 2 : 1
     onRowsChanged: row = Math.min(row, rows - 1)
-    onVisibleChanged: { row = 0; closing = false; if (visible) stage.readTrouble(); if (asked) comesUp() }
+    onVisibleChanged: { row = 0; closing = false; if (visible) { always.look(); stage.readTrouble() } if (asked) comesUp() }
 
     function pick() {
-        if (asked) { if (!early) guests.answer(yes) }
-        else if (loading) return
-        else if (offers) { if (!early) { always.on = yes; close() } }
+        if (early) return
+        if (asked) guests.answer(yes)
+        else if (offers) { always.on = yes; close() }
+        else if (loading && row === 0) return
         else if (row === 0) always.on = !always.on
         else guests.forget()
     }
@@ -167,6 +172,14 @@ Window {
             spacing: 32 * window.u
             Words { width: parent.width; text: qsTr("Loading what %1 sent…").arg(stage.whose); font { pixelSize: 60 * window.u; weight: Font.Bold; letterSpacing: -1 * window.u } Accessible.role: Accessible.AlertMessage; Accessible.name: text }
             Words { width: parent.width; color: window.dim; text: qsTr("This can take a moment. Back stops it.") }
+            // One who was let in can send again and again, and must not keep this out of reach. It is not
+            // chosen at first: people press OK to hurry the film.
+            Choice {
+                width: parent.width
+                text: qsTr("Ask again about everyone who was allowed")
+                chosen: window.row === 1
+                onPicked: { window.row = 1; window.pick() }
+            }
         }
         // Two questions that look alike: whether someone may, and whether the TV is always ready.
         Column {

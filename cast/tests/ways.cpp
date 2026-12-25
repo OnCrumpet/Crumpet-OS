@@ -25,7 +25,7 @@ struct Pretend : Player {
     void say(const QJsonArray &what) override { told << QString::fromUtf8(QJsonDocument(what).toJson(QJsonDocument::Compact)); }
     void event(const char *json) { hear(QJsonDocument::fromJson(json).object()); }
     void seen() { event(R"({"event":"start-file"})"); event(R"({"event":"playback-restart"})"); }
-    using Player::gone;
+    using Player::ended;
     bool wasTold(const QString &part) const { return told.filter(part).size() > 0; }
     QStringList told;
     int started = 0;
@@ -453,9 +453,65 @@ private Q_SLOTS:
         QVERIFY(home.player.wasTold(u"\"osd-msg1\",\"\""_s));
         home.player.event(ok);
         QVERIFY(home.player.wasTold(u"[\"cycle\",\"pause\"]"_s));
+        home.player.event(R"({"event":"property-change","name":"pause","data":true})");
+        QCOMPARE(home.player.state(), Player::Paused);
+        home.player.told.clear();
+        home.player.event(ok);
+        QVERIFY(home.player.wasTold(u"[\"cycle\",\"pause\"]"_s));
     }
 
-    /// Back while it loads is no failure. That the program ends by itself is one.
+    /// A song has only its name to show, which takes the place of "Loading…".
+    void nameOfASong()
+    {
+        Pretend player;
+        Item song;
+        song.url = QUrl(u"http://192.0.2.7/a.flac"_s);
+        song.mime = u"audio/flac"_s;
+        song.title = u"Sea"_s;
+        player.play(song);
+        QVERIFY(player.wasTold(u"$>Loading"_s) && !player.wasTold(u"$>Sea"_s));
+        player.told.clear();
+        player.seen();
+        QVERIFY(player.wasTold(u"\"osd-msg1\",\"$>Sea\""_s));
+    }
+
+    /// The remote's keys go to mpv, and what they say there has to be what the player listens for.
+    void keysOfTheRemote()
+    {
+        QFile file(QStringLiteral(HERE "/session/keys.conf"));
+        QVERIFY(file.open(QFile::ReadOnly));
+        QHash<QByteArray, QByteArray> keys;
+        for (const QByteArray &line : file.readAll().split('\n'))
+            if (!line.startsWith('#') && line.contains(' '))
+                keys.insert(line.left(line.indexOf(' ')), line.mid(line.indexOf(' ') + 1));
+        for (const char *key : {"ENTER", "KP_ENTER", "SPACE", "PLAYPAUSE"})
+            QCOMPARE(keys.value(key), QByteArray("script-message ") + Player::okWord);
+        for (const char *key : {"ESC", "BS", "GO_BACK", "STOP", "CLOSE_WIN"})
+            QCOMPARE(keys.value(key), "quit " + QByteArray::number(Player::endedByHand));
+    }
+
+    /// How the program ends says whether someone at the TV ended it.
+    void endOfTheProgram_data()
+    {
+        QTest::addColumn<int>("code");
+        QTest::addColumn<bool>("failure");
+        QTest::newRow("back") << Player::endedByHand << false;
+        QTest::newRow("by itself") << 0 << true;
+        QTest::newRow("mpv could not") << 2 << true;
+    }
+    void endOfTheProgram()
+    {
+        QFETCH(int, code);
+        QFETCH(bool, failure);
+        Pretend player;
+        player.play({});
+        QSignalSpy failed(&player, &Player::failed), closed(&player, &Player::closed);
+        player.ended(code);
+        QCOMPARE(failed.size(), failure ? 1 : 0);
+        QCOMPARE(closed.size(), failure ? 0 : 1);
+    }
+
+    /// Back while it loads is nothing to complain about on the page.
     void backWhileLoading()
     {
         for (const bool byHand : {true, false}) {
@@ -465,7 +521,7 @@ private Q_SLOTS:
             QTRY_VERIFY(!home.guests.asking().isEmpty());
             home.guests.answer(true);
             QSignalSpy failed(&home.stage, &Stage::failed);
-            home.player.gone(byHand);
+            home.player.ended(byHand ? Player::endedByHand : 1);
             QCOMPARE(failed.size(), byHand ? 0 : 1);
             QCOMPARE(home.stage.property("trouble").toString().isEmpty(), byHand);
             QVERIFY(!home.stage.busy());
