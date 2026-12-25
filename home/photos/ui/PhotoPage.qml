@@ -261,7 +261,7 @@ FocusScope {
         }
     }
 
-    Hint { zoom: page.front.zoom; z: 2 }
+    Hint { zoom: page.front.zoom; covered: page.bar; z: 2 }
 
     Press {
         id: press

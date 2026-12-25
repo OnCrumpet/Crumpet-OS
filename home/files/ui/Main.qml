@@ -131,7 +131,7 @@ Window {
         function say(text) { said = text; opens = false; gone.interval = 7000; gone.restart() }
         /// Until the app is there: a slow one, or one that gets its file over the network, takes a while.
         property bool opens: false
-        function sayOpening(name) { say(qsTr("Opening “%1”…").arg(name)); opens = true; gone.interval = 30000; gone.restart() }
+        function sayOpening(name) { say(qsTr("Opening “%1”…").arg(name)); opens = true; gone.interval = 90000; gone.restart() }
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 44 * Look.u }
         width: Math.min(words.implicitWidth, window.width * 0.7) + 72 * Look.u
         height: 84 * Look.u

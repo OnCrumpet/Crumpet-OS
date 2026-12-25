@@ -180,7 +180,7 @@ Window {
             }
         }
     }
-    Hint { zoom: window.zoom }
+    Hint { zoom: window.zoom; covered: window.bar }
     Words {
         visible: !window.seen
         anchors.centerIn: parent
