@@ -139,7 +139,7 @@ int main(int argc, char **argv)
     QObject::connect(&pads, &Pads::homeButtonGone, &keys, &Keys::homeButtonGone);
     // After what was already sent of its keys.
     QObject::connect(&pads, &Pads::unplugged, &pointer, &Pointer::letGo, Qt::QueuedConnection);
-    QObject::connect(&keys, &Keys::pressed, &pads, &Pads::send);
+    QObject::connect(&keys, &Keys::pressed, &pads, [&pads](Qt::Key key, bool down) { pads.send(key, down); });
     QObject::connect(&keys, &Keys::taken, &pads, &Pads::setMenu);
     QObject::connect(&keys, &Keys::typed, &pads, &Pads::putDown);
     QObject::connect(&keys, &Keys::volume, &sound, &Sound::step);

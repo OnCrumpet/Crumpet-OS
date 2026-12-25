@@ -443,6 +443,8 @@ void Apps::leave()
 
 void Apps::callOff()
 {
+    // Its window may have come in the same moment. Who pressed Back still saw the page that waits for it.
+    m_arrives.stop();
     if (waits() && decide::endsWhenLeft(m_starting.value(u"id"_s).toString())) {
         if (runs())
             end(m_process);

@@ -34,6 +34,9 @@ public:
     /// Who has them, or nobody.
     QWindow *whose() const { return m_whose; }
     void watch(QObject *window) { window->installEventFilter(this); }
+    /// For how long the key that just came up was down, by the clock of what sent it and not by when
+    /// this program got to read it. -1 where nothing tells.
+    Q_INVOKABLE int wasDownFor(int key) const { return key == m_downKey ? m_downFor : -1; }
     bool eventFilter(QObject *window, QEvent *event) override;
 Q_SIGNALS:
     void restingChanged();
@@ -60,5 +63,7 @@ private:
     decide::HomeButton m_button;
     QElapsedTimer m_clock;
     QTimer m_still;
+    quint64 m_downAt = 0;
+    int m_downKey = 0, m_downFor = -1;
     bool m_resting = false, m_backLeaves = false, m_backLent = false;
 };

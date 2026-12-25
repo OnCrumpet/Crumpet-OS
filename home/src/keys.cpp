@@ -2,6 +2,7 @@
 #include <KGlobalAccel>
 #include <QAction>
 #include <QEvent>
+#include <QKeyEvent>
 
 using namespace Qt::StringLiterals;
 
@@ -116,6 +117,16 @@ bool Keys::eventFilter(QObject *window, QEvent *event)
     const auto type = event->type();
     if (type == QEvent::KeyPress && event->spontaneous())
         Q_EMIT typed();
+    if (type == QEvent::KeyPress || type == QEvent::KeyRelease) {
+        const auto *key = static_cast<QKeyEvent *>(event);
+        if (!key->isAutoRepeat() && type == QEvent::KeyPress) {
+            m_downKey = key->key();
+            m_downAt = key->timestamp();
+            m_downFor = -1;
+        } else if (!key->isAutoRepeat() && key->key() == m_downKey && m_downAt && key->timestamp() >= m_downAt) {
+            m_downFor = int(std::min<quint64>(key->timestamp() - m_downAt, 60000));
+        }
+    }
     if ((type == QEvent::KeyPress || type == QEvent::MouseMove || type == QEvent::MouseButtonPress || type == QEvent::TouchBegin) && wake())
         return true;
     return QObject::eventFilter(window, event);

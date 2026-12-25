@@ -48,7 +48,7 @@ Item {
         }
         function change(what) { children = [Object.assign({}, child, what), ...children.slice(1)] }
     }
-    QtObject { id: windows; property var open: []; function windowOf(id) { return "" } function goTo(window) {} }
+    QtObject { id: windows; property bool atHome: true; function goHome() {} property var open: []; function windowOf(id) { return "" } function goTo(window) {} }
     QtObject { id: sound; property bool works: true; property bool muted: false }
     QtObject { id: device; property string time: "7:00" }
     QtObject { id: place; property bool rightToLeft: false }

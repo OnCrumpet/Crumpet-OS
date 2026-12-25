@@ -12,6 +12,7 @@
 #include <linux/input.h>
 #include <sys/ioctl.h>
 #include <unistd.h>
+#include <utility>
 
 using namespace Qt::StringLiterals;
 
@@ -42,6 +43,12 @@ Pads::Pads(bool takes, QObject *parent)
     connect(watch, &QFileSystemWatcher::directoryChanged, settle, qOverload<>(&QTimer::start));
     connect(settle, &QTimer::timeout, this, &Pads::look);
     connect(&m_repeat, &QTimer::timeout, this, [this] {
+        // When this program was busy, the release may be waiting to be read, and one short press would
+        // move two lines. So what is waiting is read first.
+        if (!std::exchange(m_sure, true)) {
+            m_repeat.start(30);
+            return;
+        }
         m_repeat.setInterval(110);
         send(m_held, true);
     });
@@ -94,6 +101,7 @@ void Pads::read(const QString &path)
         return std::abs(far) > (was ? 0.35 : 0.6) ? (far > 0 ? 1 : -1) : 0;
     };
     while ((got = ::read(pad->file, &event, sizeof event)) == sizeof event) {
+        const quint64 at = quint64(event.input_event_sec) * 1000 + event.input_event_usec / 1000;
         if (event.type == EV_KEY && event.value != 2) {
             const bool down = event.value;
             const bool east = pad->buttons.okIsEast;
@@ -101,21 +109,21 @@ void Pads::read(const QString &path)
                 takeUp(*pad);
             switch (event.code) {
             case BTN_MODE: pad->home = down; Q_EMIT homeButton(down); break;
-            case BTN_SOUTH: send(east ? Qt::Key_Escape : Qt::Key_Return, down); break;
-            case BTN_EAST: send(east ? Qt::Key_Return : Qt::Key_Escape, down); break;
-            case BTN_NORTH: case BTN_START: send(Qt::Key_Menu, down); break;
-            case BTN_DPAD_UP: send(Qt::Key_Up, down); break;
-            case BTN_DPAD_DOWN: send(Qt::Key_Down, down); break;
-            case BTN_DPAD_LEFT: send(Qt::Key_Left, down); break;
-            case BTN_DPAD_RIGHT: send(Qt::Key_Right, down); break;
+            case BTN_SOUTH: send(east ? Qt::Key_Escape : Qt::Key_Return, down, at); break;
+            case BTN_EAST: send(east ? Qt::Key_Return : Qt::Key_Escape, down, at); break;
+            case BTN_NORTH: case BTN_START: send(Qt::Key_Menu, down, at); break;
+            case BTN_DPAD_UP: send(Qt::Key_Up, down, at); break;
+            case BTN_DPAD_DOWN: send(Qt::Key_Down, down, at); break;
+            case BTN_DPAD_LEFT: send(Qt::Key_Left, down, at); break;
+            case BTN_DPAD_RIGHT: send(Qt::Key_Right, down, at); break;
             }
         } else if (event.type == EV_ABS) {
             const int wasAcross = pad->across | pad->hatAcross, wasDown = pad->down | pad->hatDown;
             switch (event.code) {
-            case ABS_X: lean(pad->across, toward(pad->x, event.value, pad->across), Qt::Key_Left, Qt::Key_Right); break;
-            case ABS_Y: lean(pad->down, toward(pad->y, event.value, pad->down), Qt::Key_Up, Qt::Key_Down); break;
-            case ABS_HAT0X: lean(pad->hatAcross, event.value, Qt::Key_Left, Qt::Key_Right); break;
-            case ABS_HAT0Y: lean(pad->hatDown, event.value, Qt::Key_Up, Qt::Key_Down); break;
+            case ABS_X: lean(pad->across, toward(pad->x, event.value, pad->across), Qt::Key_Left, Qt::Key_Right, at); break;
+            case ABS_Y: lean(pad->down, toward(pad->y, event.value, pad->down), Qt::Key_Up, Qt::Key_Down, at); break;
+            case ABS_HAT0X: lean(pad->hatAcross, event.value, Qt::Key_Left, Qt::Key_Right, at); break;
+            case ABS_HAT0Y: lean(pad->hatDown, event.value, Qt::Key_Up, Qt::Key_Down, at); break;
             }
             // Not when it only trembles on the table.
             if ((pad->across | pad->hatAcross) != wasAcross || (pad->down | pad->hatDown) != wasDown)
@@ -180,18 +188,18 @@ void Pads::settleWhose(Pad *pad)
     ioctl(pad->file, EVIOCGRAB, pad->ours ? 1 : 0);
 }
 
-void Pads::lean(int &was, int now, Qt::Key less, Qt::Key more)
+void Pads::lean(int &was, int now, Qt::Key less, Qt::Key more, quint64 at)
 {
     if (was == now)
         return;
     if (was)
-        send(was < 0 ? less : more, false);
+        send(was < 0 ? less : more, false, at);
     if (now)
-        send(now < 0 ? less : more, true);
+        send(now < 0 ? less : more, true, at);
     was = now;
 }
 
-void Pads::send(Qt::Key key, bool down)
+void Pads::send(Qt::Key key, bool down, quint64 at)
 {
     // Held, a direction repeats as a held key does.
     const bool direction = key == Qt::Key_Up || key == Qt::Key_Down || key == Qt::Key_Left || key == Qt::Key_Right;
@@ -199,13 +207,16 @@ void Pads::send(Qt::Key key, bool down)
     if (direction && !again) {
         if (down) {
             m_held = key;
-            m_repeat.start(420);
+            m_sure = false;
+            m_repeat.start(570); // With the wait for what is not read yet, as long as KDE's own.
         } else if (m_held == key) {
             m_repeat.stop();
         }
     }
-    if (QWindow *window = m_menu ? m_menu.data() : QGuiApplication::focusWindow())
-        QCoreApplication::postEvent(window, new QKeyEvent(down ? QEvent::KeyPress : QEvent::KeyRelease, key, Qt::NoModifier, QString(), again));
-    else
+    if (QWindow *window = m_menu ? m_menu.data() : QGuiApplication::focusWindow()) {
+        auto *event = new QKeyEvent(down ? QEvent::KeyPress : QEvent::KeyRelease, key, Qt::NoModifier, QString(), again);
+        event->setTimestamp(at);
+        QCoreApplication::postEvent(window, event);
+    } else
         m_repeat.stop();
 }

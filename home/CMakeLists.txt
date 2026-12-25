@@ -107,6 +107,10 @@ target_link_libraries(crumpet-home PRIVATE choose decide KF6::ConfigCore Qt6::Qu
 add_executable(sharper-test tests/sharper.cpp src/sharper.cpp)
 target_link_libraries(sharper-test PRIVATE decide KF6::ConfigCore Qt6::DBus Qt6::Test)
 add_test(NAME sharper COMMAND dbus-run-session -- $<TARGET_FILE:sharper-test>)
+add_executable(pads-test tests/pads.cpp src/pads.cpp)
+target_link_libraries(pads-test PRIVATE decide Qt6::Gui Qt6::Test)
+add_test(NAME pads COMMAND pads-test)
+set_tests_properties(pads PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 # KWin's way for programs that press keys and move the pointer.
 find_package(Qt6 6.8 REQUIRED COMPONENTS WaylandClient)

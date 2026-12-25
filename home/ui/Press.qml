@@ -8,6 +8,9 @@ QtObject {
     signal pressed
     signal held
     property bool down: false
+    /// How long the key was really down, in milliseconds, or -1. When this program was busy, it reads the
+    /// press late and the release right after it, and a held one would look short.
+    property var wasDownFor: key => typeof keys === "undefined" ? -1 : keys.wasDownFor(key)
     readonly property Timer waiting: Timer {
         interval: 500
         onTriggered: press.sure.start()
@@ -41,7 +44,7 @@ QtObject {
         waiting.stop()
         sure.stop()
         // Only if it also went down here: the press that opened this page ends on it.
-        if (down) { down = false; pressed() }
+        if (down) { down = false; if (holds && wasDownFor(event.key) >= waiting.interval) held(); else pressed() }
     }
     function letGo() { down = false; waiting.stop(); sure.stop() }
 }
