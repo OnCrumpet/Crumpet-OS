@@ -14,6 +14,8 @@ class FarTest(base.EngineTest):
 
     def setUp(self):
         super().setUp()
+        # mkosi hands on the proxy of the machine that builds. Python would ask it for the servers here, too.
+        os.environ["no_proxy"] = "127.0.0.1"
         self.there = f"{self.place}/server"
         os.mkdir(self.there)
         with socket.socket() as free:
