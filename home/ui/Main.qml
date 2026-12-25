@@ -289,7 +289,6 @@ Window {
         screen: window.screen
         keysElsewhere: pinPage.open || ringing.open
         onOther: { windows.goHome(); window.other() }
-        onOpenChanged: if (open) notes.drop("way") // Which leads here.
         onWantsHelp: window.goToApp("io.github.oncrumpet.help")
         onSettings: window.settingsFrom(windows.front, "")
     }
@@ -331,6 +330,9 @@ Window {
     }
     // Back does nothing in some apps, and whoever only knows Back is stuck there.
     property string inFront: windows.front
+    // The menu is where it leads. An alarm and the PIN stand in the same place.
+    readonly property bool wayCovered: menu.open || pinPage.open || ringing.open
+    onWayCoveredChanged: if (wayCovered) notes.drop("way")
     property string wayOutOf: ""       // the app that the note is about, which may open more windows
     onInFrontChanged: {
         onlyOnce()
@@ -345,7 +347,7 @@ Window {
         interval: 4000
         onTriggered: {
             // Not over a question, an alarm or something else that is being said: once those are gone.
-            if (menu.open || pinPage.open || ringing.open || (notes.note && !notes.note.stays)) { restart(); return }
+            if (window.wayCovered || (notes.note && !notes.note.stays)) { restart(); return }
             const app = windows.atHome || window.shut ? null : windows.open.find(one => one.window === windows.front)
             if (app && app.id && pointer.tellsOfIt(app.id)) {
                 window.wayOutOf = app.id
@@ -386,7 +388,7 @@ Window {
     Connections { target: apps; function onStartingChanged() { if (apps.starting.id && !apps.starting.again) reader.tell([apps.starting.name]) } }
     // Somebody with a controller in their hands would think that the game is broken.
     Connections { target: apps; function onStartingChanged() { const game = Games.find(apps.starting.id); if (game && !apps.starting.again && game.pad && pads.buttons.ok) notes.say({ topic: "pad", icon: "input-gaming", title: game.name, text: game.pad }) } }
-    Notes { id: notes; screen: window.screen; menuOpen: menu.open; onNoteChanged: if (note) reader.tell([note.title, note.text], note.id) }
+    Notes { id: notes; screen: window.screen; menuOpen: menu.open; onNoteChanged: if (note && !note.again) reader.tell([note.title, note.text], note.id) }
 
     property string cameFrom: ""       // the window that asked for a page of the settings
     function goToApp(id) {
