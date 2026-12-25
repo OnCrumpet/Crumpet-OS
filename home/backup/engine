@@ -43,7 +43,7 @@ NOTES = os.environ.get("XDG_RUNTIME_DIR") and f"{os.environ['XDG_RUNTIME_DIR']}/
 WHOLE = f"{HERE}/read-back.json"  # the pieces on the drive that need not be read back any more
 MOMENT = f"{HERE}/moment"       # all files as they were at one moment
 INCOMING = f"{HOME}/.crumpet-backup-incoming"  # comes from a backup and is not complete yet
-HIDDEN = {".local/share/fonts": "Fonts", ".local/share/kpeoplevcard": "Contacts"}  # the person's own things and not settings, and what they are called when they come back
+HIDDEN = (".local/share/fonts", ".local/share/kpeoplevcard")  # the person's own things and not settings
 LEAVE_OUT = ("**/.Trash-*",)
 FOLDER = "Crumpet Backup"
 CLOCK = "/run/systemd/timesync/synchronized"  # is there once the clock was set
@@ -443,10 +443,10 @@ class Far:
         self.root = f"{self.top}/{FOLDER}" if place.get("share") else f"{self.top}{FOLDER}"
         self.folder = f"{self.root}/{other or f'device-{this_device()}'}"
 
-    def do(self, *what, fine=(0,), send=None, lines=None, within=None):
-        """Runs rclone. Stops when this program is told to."""
+    def do(self, *what, fine=(0,), send=None, lines=None, within=None, tries=("2", "3")):
+        """Runs rclone. Stops when this program is told to. TRIES: how often all of it, and each request."""
         global child
-        child = this = subprocess.Popen(["rclone", "--retries", "2", "--low-level-retries", "3", *what], env={**os.environ, **self.surroundings},
+        child = this = subprocess.Popen(["rclone", "--retries", tries[0], "--low-level-retries", tries[1], *what], env={**os.environ, **self.surroundings},
                                         stdin=subprocess.PIPE if send is not None else subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
         said, troubles = [], []
 
@@ -797,7 +797,8 @@ class FarStore(Store):
         return {n for n in found if re.fullmatch(r"(data/[0-9a-f]{2}|index|keys|snapshots)/[0-9a-f]{64}", n)}
 
     def whole(self, names):
-        """They come back from there: a new connection has nothing of them in memory."""
+        """They come back from there: a new connection has nothing of them in memory. None for one that
+        never came, though the place gives out others."""
         for at in range(0, len(names), 64):
             some, came = names[at:at + 64], {}
 
@@ -805,20 +806,18 @@ class FarStore(Store):
                 number, _, name = line.partition("  ")
                 if re.fullmatch(r"[0-9a-f]{64}", number):
                     came[name] = number
-            for wait in (1, 5, 0):
+            for wait, tries in ((1, ("2", "3")), (5, ("1", "1")), (0, ("1", "1"))):
                 left = [n for n in some if n not in came]
                 try:
                     if left:
-                        self.path.do("hashsum", "sha256", "--download", "--files-from-raw", "-", self.at, send="".join(f"{n}\n" for n in left).encode(), lines=hear)
+                        self.path.do("hashsum", "sha256", "--download", "--files-from-raw", "-", self.at, send="".join(f"{n}\n" for n in left).encode(), lines=hear, tries=tries)
                 except No:
                     self.path.reach()  # A connection that was cut says nothing about the files.
                     time.sleep(wait)
-            # The place answers, so one that never comes while others do is as good as lost. If no backup
-            # needs it, it goes, and nothing stands in the way of the next one.
-            if not came and len(some) > 1 and self.still_there(some):
-                raise No("no_way", why="nothing could be fetched")
+            if not came:
+                self.path.do("cat", f"{self.at}/config", within=60)  # Raises when it gives out nothing at all.
             for name in some:
-                yield name, came.get(name) == os.path.basename(name)
+                yield name, came[name] == os.path.basename(name) if name in came else None
 
     def still_there(self, names):
         there_now = self.names()
@@ -1249,14 +1248,15 @@ def as_it_was(path):
 
 def read_back(store, drive, backup=None):
     """Everything on the drive that was not read back yet. A cut costs half a minute of it."""
-    whole = set(read(WHOLE, {}).get("names") or [])
+    known = read(WHOLE, {})
+    whole, late = set(known.get("names") or []), set(known.get("late") or [])
     listed = store.names()
     if backup and f"snapshots/{backup}" not in listed:
         raise No("damaged" if store.exists() else "gone", why="the new backup is not in the list")
-    names, bad, saved = sorted(listed - whole), [], time.monotonic()
+    names, bad, never, saved = sorted(listed - whole), [], set(), time.monotonic()
 
     def save():
-        aside(write, WHOLE, {"drive": drive, "names": sorted(whole)})
+        aside(write, WHOLE, {"drive": drive, "names": sorted(whole), "late": sorted(late)})
     try:
         tell("check", 0)
         for number, (name, good) in enumerate(store.whole(names)):
@@ -1265,6 +1265,8 @@ def read_back(store, drive, backup=None):
                 whole.add(name)
             else:
                 bad.append(name)
+                if good is None:
+                    never.add(name)
             if time.monotonic() - saved > 30:
                 save()
                 saved = time.monotonic()
@@ -1277,6 +1279,11 @@ def read_back(store, drive, backup=None):
         bad = store.still_there(bad)
     if not store.exists():
         raise No("gone")
+    # What did not come this time can come the next time. If not, it is as good as lost.
+    before, late = late, never & set(bad)
+    save()
+    if bad and set(bad) <= late - before:
+        raise No("no_way", why=f"{len(bad)} files are there but could not be fetched")
     if bad:
         raise No("damaged", why=f"{len(bad)} of {len(names)} new files are not on the drive as they were written")
 
@@ -1460,7 +1467,7 @@ def remind(known):
     if any(-DAY < now - when < 14 * DAY for when in (last, known.get("reminded", 0))):
         return
     change(note=True, reminded=now)
-    title, text = words("Your things have not been backed up for a while"), words("“%1” could not be reached. Open Backup to see why." if known["drive"] in known.get("far", {}) else "Plug in the drive “%1”, and it goes on by itself.").replace("%1", drive.get("name", ""))
+    title, text = words("Your things have not been backed up for a while"), (words("“%1” could not be reached. Open Backup to see why.") if known["drive"] in known.get("far", {}) else words("Plug in the drive “%1”, and it goes on by itself.")).replace("%1", drive.get("name", ""))
     quiet_run("busctl", "--user", "call", "org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications", "Notify",
                     "susssasa{sv}i", words("Backup"), "0", "io.github.oncrumpet.backup", title, text, "0", "0", "-1")
 
@@ -1772,14 +1779,16 @@ def fetch(drive, backup, only=()):
                     tell("fetch", line.get("percent_done"), files=line.get("files_restored"), of=line.get("total_files"))
             including = [part for name in chosen for part in ("--include", "/" + re.sub(r"([\\*?\[])", r"\\\1", name))]
             damaged = bring(store, f"{backup}:{root}", INCOMING, including, hear) if chosen else []
+            called = dict(zip(HIDDEN, (words("Fonts"), words("Contacts"))))
             for path in extra:
                 if any(n["path"] == f"{root}/{path}" and n.get("type") == "dir" for n in all_of_it):
-                    damaged += bring(store, f"{backup}:{root}/{path}", f"{INCOMING}/{free_name(words(HIDDEN[path]), here)}", [], hear)
+                    damaged += bring(store, f"{backup}:{root}/{path}", f"{INCOMING}/{free_name(called[path], here)}", [], hear)
         # Whatever the reason: that something did not come is never kept quiet.
         damaged += [f"/{n}" for n in dict.fromkeys([*chosen, *only]) if f"/{n}" not in damaged and not there(f"{INCOMING}/{n}")]
         lost = [p.lstrip("/") for p in damaged]
         if lost:
-            write(f"{INCOMING}/{free_name(words('Could not be read'), here)}.txt", "\n".join(lost).encode(errors="replace").decode() + "\n")
+            named = free_name(words("Could not be read"), here)
+            write(f"{INCOMING}/{named}.txt", "\n".join(lost).encode(errors="replace").decode() + "\n")
         settle(HOME)
         # The one step that the person sees. It happens at once and whole, or not at all.
         when = wanted_one["time"] or time.time()
@@ -1873,7 +1882,7 @@ def begin(command):
     change(failed=None)
     me = os.path.abspath(__file__)
     done = subprocess.run(["systemd-run", "--user", "--collect", "--expand-environment=no", "--quiet", "--unit=crumpet-backup-job", "--property=Nice=10", "--property=IOSchedulingClass=idle",
-                           "systemd-inhibit", "--what=sleep:idle", f"--who={words('Backup')}", "--why=" + words("Backing up"), me, *command], capture_output=True, text=True)
+                           "systemd-inhibit", "--what=sleep:idle", "--who=" + words("Backup"), "--why=" + words("Backing up"), me, *command], capture_output=True, text=True)
     if done.returncode:
         raise No("cannot", why=done.stderr.strip())
     return {"ok": True}

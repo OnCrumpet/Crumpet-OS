@@ -288,7 +288,7 @@ class FarTest(base.EngineTest):
             self.assertTrue(names)
 
             def do(far, *what, **more):
-                if what[0] == "hashsum" and fails:
+                if what[0] in ("hashsum", "cat") and fails:
                     fails.pop()
                     raise self.tv.No("no_way")
                 return real(far, *what, **more)
@@ -327,15 +327,29 @@ class FarTest(base.EngineTest):
             answer = self.tv.devices(place)
         self.assertEqual(([d["mine"] for d in answer["devices"]], answer["closed"]), ([True], 1))
 
-    def test_one_piece_that_never_comes_blocks_nothing(self):
-        """No backup uses it, so it goes, and the next backup works."""
+    def test_what_never_comes_is_damaged_only_the_second_time(self):
+        place, _ = self.ready()
+        with self.tv.opened(place) as path, unittest.mock.patch.object(self.tv.Store, "run", lambda *_, **__: (0, "")):
+            store = self.tv.store_on(path, place)
+            lost = min(store.names())
+            real = store.whole
+            store.whole = lambda names: ((n, None if n == lost else good) for n, good in real(names))
+            self.no("no_way", self.tv.read_back, store, place)
+            self.no("damaged", self.tv.read_back, store, place)
+            store.whole = real
+            self.tv.read_back(store, place)
+            self.assertEqual(self.tv.read(self.tv.WHOLE)["late"], [])
+
+    def test_pieces_that_never_come_block_nothing(self):
+        """No backup uses them, so they go, and the next backup works."""
         self.ready()
         self.tv.back_up()
         data = next(f for f, _, _ in os.walk(self.there) if f.endswith("/data/data"))
-        stray = f"{data}/ab/{'ab' * 32}"
-        os.makedirs(os.path.dirname(stray), exist_ok=True)
-        with open(stray, "w") as f:
-            f.write("x")
+        os.makedirs(f"{data}/ab", exist_ok=True)
+        strays = [f"{data}/ab/{'ab' * 30}{number:04}" for number in range(130)]  # more than are fetched at once
+        for stray in strays:
+            with open(stray, "w") as f:
+                f.write("x")
         time.sleep(0.2)
         real = self.tv.Far.do
 
@@ -348,7 +362,7 @@ class FarTest(base.EngineTest):
         self.file(self.tv, "Pictures/more", "more")
         with unittest.mock.patch.object(self.tv.Far, "do", do), unittest.mock.patch.object(self.tv.time, "sleep"):
             self.assertTrue(self.tv.back_up()["ok"])
-        self.assertFalse(os.path.exists(stray))
+        self.assertEqual([stray for stray in strays if os.path.exists(stray)], [])
 
     def test_putting_back_asks_for_no_room(self):
         def put(*_, **__):

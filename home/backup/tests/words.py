@@ -13,7 +13,8 @@ def read(path):
 
 def texts():
     found = set()
-    for path, call in [(f"ui/{n}", "qsTr") for n in sorted(os.listdir(f"{HERE}/ui"))] + [("engine", r"\bwords")]:
+    shared = [f"../ui/{n}.qml" for n in ("Keyboard", "Lines", "Sheet")]
+    for path, call in [(p, "qsTr") for p in [f"ui/{n}" for n in sorted(os.listdir(f"{HERE}/ui"))] + shared] + [("engine", r"\bwords")]:
         found |= {json.loads(f'"{t}"') for t in re.findall(call + r'\("((?:[^"\\]|\\.)*)"', read(path))}
     return found
 
@@ -22,6 +23,9 @@ def wrong():
     wanted, tile = texts(), read("session/io.github.oncrumpet.backup.desktop")
     if len(wanted) < 60:
         yield "The texts were not found."
+    for path in ("engine", *(f"ui/{n}" for n in sorted(os.listdir(f"{HERE}/ui")))):
+        for call in re.findall(r'(?<!def )\b(?:words|qsTr)\((?!"(?:[^"\\]|\\.)*"\)).{0,60}', read(path)):
+            yield f"{path}: this test does not see all of its texts: {call}"
     for language in LANGUAGES:
         try:
             words = json.loads(read(f"words/{language}.json"))

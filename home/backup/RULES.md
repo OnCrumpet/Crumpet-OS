@@ -10,10 +10,10 @@ breaks the steps below on purpose and checks them.
    when a newer one is complete, or when the drive is full. The newest three always stay, by their time and by
    the order in which they were made, as a clock can be wrong.
 2. **Nothing outside is touched.** On the drive, Backup writes and deletes only inside "Crumpet Backup", and follows
-   no link there. What it puts back lands among the person's own files, contacts and fonts, never among settings,
-   where a program or a way round the PIN could hide.
-3. **Whatever failed, is unfinished or is not in the backup is said,** in the app, until it is finished or the
-   person does something else. When the device is too full to write that down, it is remembered until a restart.
+   no link there. What it puts back lands in one new folder that is not hidden, never among settings, where a program
+   or a way round the PIN could hide.
+3. **Whatever failed, is unfinished or is not in the backup is said,** in the app, until the person
+   has seen it or does something else. When the device is too full to write that down, it is remembered until a restart.
 4. **A complete backup is never called failed, and an incomplete one never complete.** All that a backup
    wrote is read back from the drive itself, not from the device's memory, before it counts. A drive on which
    that or the check finds damage is said to be damaged, and one that could not be checked is not.
@@ -48,7 +48,7 @@ administrator's rights.
 | 1. Snapshot of the home folder | Emptied by the next one | The files are read as they are |
 | 2. restic writes the backup | The next one uses what is there | Said; older backups stay. Full: older ones make room, once. For that 64 MB on the drive are kept free by a file, as making room takes some, too |
 | 3. What is not in it is listed: unreadable files, what is on another disk or in a subvolume, links to hidden folders | The next one | Unreadable files are still named |
-| 4. All that is new on the drive is read back, and 128 MB of the rest | Not called complete. The next one reads it back too | Said: the drive is damaged |
+| 4. All that is new on the drive is read back, and 128 MB of the rest | Not called complete. The next one reads it back too | Said: the drive is damaged. On the network, what never came while the rest did is first "no answer", and damaged only if it does not come the next time either |
 | 5. Older backups go | Goes on next time | Noted; goes on next time. The backup counts |
 | 6. Names of the devices, on the drive | Written next time | Noted. The backup counts |
 | 7. "Last backup" is noted | The next one comes sooner | The same |
@@ -56,7 +56,6 @@ administrator's rights.
 
 | Putting back | Cut off | Fails |
 |---|---|---|
-| 1. Everything is fetched beside the home folder | Said. Used again if the same is asked for on that day or the next | Said; nothing was touched |
-| 2. `job.json` says: from here on, finish | As in 1 | As in 1 |
-| 3. Files move to their place, one by one | Goes on within the hour, or in the app | A single file is counted and named, and the others go on. What did not work is said, what was fetched stays for 30 days on which the device is on, and it is tried again each hour. Backups go on, and the person can put back something else instead |
-| 4. The result is noted, `job.json` goes | Again. Files that are in their place already then count as "already here" | As in 3 |
+| 1. Everything is fetched into a hidden folder beside the others | Said. Used again if the same is asked for within two days on which the device is on, then deleted | Said; nothing was touched. What cannot be read is named in a text file, and the rest goes on |
+| 2. That folder gets its name, "From the backup of" and the day | It is there whole or not at all | Said; as in 1 |
+| 3. The result is noted | The folder is there, the app does not say so | The same |

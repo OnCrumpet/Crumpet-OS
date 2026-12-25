@@ -1,22 +1,25 @@
 # Crumpet Backup
 
 Keeps a copy of a person's photos, files and contacts on a USB stick or disk, in a Nextcloud or on a network
-drive, and puts them back, also on
-another device. It needs no account, no server and no internet, and is on every edition.
+drive, and puts them back, also on another device. With a USB drive it needs no account, no server and no
+internet. It is on every edition.
 
 "Backup" is a working name.
 
-![The first page](../pictures/backup-start.jpg)
+![Setting it up](../pictures/backup-setup.jpg)
 ![Choosing what to put back](../pictures/backup-what.jpg)
 
 ## What it does
 
-- **Set up:** plug in a drive and choose who may open the backup: only who has its code of 20 digits,
-  or whoever has the drive. What is on the drive stays.
-- **Back up:** every day while the drive is plugged in, or when asked. Only what changed is written. After
-  two weeks without a backup it reminds, once in two weeks.
-- **Put back:** everything, or some folders. A file of the person's is never replaced: where another one
-  has the same name, both stay, and the one from the backup gets a date in its name.
+- **Set up:** one page with everything filled in: what is saved, where, how often, and who can open it. The person
+  changes what they like and presses "Back up". Nothing is saved before that. What is on the drive stays.
+- **Where:** a USB drive; a Nextcloud, which the person allows on their phone by scanning a code; or a network drive
+  (NAS), with its address, name and password.
+- **Back up:** every day or every week while the drive is plugged in or the place can be reached, or only when asked.
+  Only what changed is written. Not over a connection where data is limited. After two weeks without a backup it
+  reminds, once in two weeks.
+- **Put back:** everything, or some folders, into one new folder called "From the backup of" and the day. Nothing that
+  is on the device is changed. From there the person moves things where they want them.
 
 | Kept | Not kept |
 |---|---|
@@ -58,14 +61,19 @@ the spaces: `restic -r "Crumpet Backup/data" restore latest --target FOLDER`. A 
   kept nowhere. Each device gets a key of its own, in `~/.config/crumpet-backup`, so the code is only needed on
   a new one. A new code ends the old one as soon as the person says that they have kept it. If a drive cannot be written to, not even such a key, the typed code
   stays in memory until the restart.
-- **A power cut** can come at any moment. Everything is fetched and checked first, then moved, and what is left
-  to do is written down before it is done.
+- **A power cut** can come at any moment. What is put back is fetched beside the home folder first. Giving the
+  finished folder its name is one step, so it is there whole or not at all.
+- **Places on the network** are reached with [rclone](https://rclone.org) (MIT), through restic's own way to use it.
+  A mounted Nextcloud lost restic's data when it was tried. A place always gets a code, as others can read what lies
+  there. Its password is encrypted by systemd with a key of this device. Nextcloud gives the app a password of its own,
+  so Backup never sees the person's.
 - **[RULES.md](RULES.md)** says what must always hold, and what happens where each step is cut off or fails.
   `tests/rules.py` makes every single step fail, or be the last one, and checks them.
 - **A drive can be anyone's.** What is written on one comes in through three functions of `engine` and nowhere else:
   `described`, `labels` and `top`. What leaves them has the shape that the rest relies on. A drive
   with a link or a pipe where the backups are is not used at all.
-- **Side steps never end the main one.** Tidying up, reminding and emptying a snapshot go through `aside`. A putting back that fails is said, and tried again each hour. It keeps no backup from being made.
+- **Side steps never end the main one.** Tidying up, reminding and emptying a snapshot go through `aside`. A putting
+  back that fails is said, and keeps no backup from being made.
 - **A dying drive, or one that pretends to be larger,** is noticed: all that a backup wrote is read back from the
   drive itself, and 128 MB of what was there before. That makes a first backup take longer. It was tried with a disk
   that lost a part below the file system: the device's memory still called the file whole. From a drive with bad
