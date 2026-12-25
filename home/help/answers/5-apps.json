@@ -80,6 +80,24 @@
    }
   },
   {
+   "id": "aerial", "ask": "How do I watch television from an aerial?", "app": "io.github.oncrumpet.live",
+   "say": "You need a USB TV tuner and an aerial. Then the free channels of your area work without internet.",
+   "do": [
+    "Plug the tuner into the device and the aerial into the tuner. Then open {app:live}.",
+    "Choose {Find channels}. This takes a few minutes, and you only do it once.",
+    "While you watch, up and down change the channel, left goes back ten seconds, and OK brings up {Guide} and {Pause}."
+   ],
+   "then": "If a channel is missing or the picture breaks up, move the aerial nearer to a window or higher up. Then look again: OK, {Channels}, {Find channels}.",
+   "deeper": [
+    "It receives ATSC 1.0 (United States, Canada, Mexico, South Korea), DVB-T and DVB-T2 (Europe and many other countries). It does not receive cable, satellite, ISDB-T or ATSC 3.0, and it cannot show encrypted channels."
+   ],
+   "rests": {
+    "home/live/ui/FindPage.qml": ["qsTr(\"Find channels\")"],
+    "home/live/ui/WatchPage.qml": ["text: qsTr(\"Guide\")", "text: qsTr(\"Channels\")", "qsTr(\"Pause\")", "page.step(1)", "live.jump(-10)"],
+    "home/live/src/tuner.cpp": ["case SYS_ATSC:", "case SYS_DVBT:", "case SYS_DVBT2:"]
+   }
+  },
+  {
    "id": "photos", "ask": "How do I see my photos here?", "app": "io.github.oncrumpet.photos",
    "do": [
     "Put a USB stick or memory card with photos in, and open {app:photos}.",

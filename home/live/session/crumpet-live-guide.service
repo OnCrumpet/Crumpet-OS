@@ -1,0 +1,12 @@
+# The guide of a channel only comes while the tuner is on its frequency. So that it is there when somebody
+# opens Live TV, this goes through all of them now and then. The app stops it if it needs the tuner.
+[Unit]
+Description=Fetch the TV Guide from the Aerial
+ConditionPathExistsGlob=/dev/dvb/adapter*
+ConditionPathExists=%h/.local/share/crumpet-live/channels.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/crumpet-live --guide
+TimeoutStartSec=30min
+Nice=10

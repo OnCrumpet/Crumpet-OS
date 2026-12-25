@@ -63,6 +63,7 @@ KDE makes the last three as well, but Arch has no packages of them, so the image
 | Weather, timers, alarms | Weather and clock, [written for Crumpet OS](../home/weather/README.md) |
 | Your own files, on the device and in shared folders at home | Crumpet Files, [written for Crumpet OS](../home/files/README.md) |
 | Films, music, photos and a computer's screen from other devices | Cast to this TV, [written for Crumpet OS](../cast/README.md) |
+| Television from an aerial, with a USB tuner | Live TV, [written for Crumpet OS](../home/live/README.md) |
 
 The apps for this that exist want a mouse or a finger, so rule 3 applies.
 
