@@ -1,0 +1,23 @@
+{
+    "KPlugin": {
+        "Description": "Make 1080p video sharper on a 4K screen",
+        "FormFactors": [
+            "mediacenter"
+        ],
+        "Icon": "video-display-symbolic",
+        "Name": "Sharper video",
+        "Name[de]": "Schärferes Video",
+        "Name[es]": "Vídeo más nítido",
+        "Name[fr]": "Vidéo plus nette",
+        "Name[it]": "Video più nitido",
+        "Name[pt_BR]": "Vídeo mais nítido",
+        "Name[ru]": "Более чёткое видео",
+        "Name[ar]": "فيديو أوضح",
+        "Name[hi]": "अधिक स्पष्ट वीडियो",
+        "Name[ja]": "動画をくっきり",
+        "Name[ko]": "더 선명한 동영상",
+        "Name[zh_CN]": "更清晰的视频"
+    },
+    "X-KDE-System-Settings-Parent-Category": "display",
+    "X-KDE-Weight": 45
+}

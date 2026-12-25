@@ -516,4 +516,16 @@ QString soundFrom(const QString &output, const QString &plug, const QString &for
     return u"speakers"_s;
 }
 
+QString howVideoDid(const QVariantMap &state)
+{
+    using namespace Qt::StringLiterals;
+    if (!state.contains(u"video"_s) || state[u"broken"_s].toBool())
+        return u"broken"_s;
+    // It still names the filter it tried last.
+    if (state[u"tooSlow"_s].toBool())
+        return u"slow"_s;
+    const QString filter = state[u"filter"_s].toString();
+    return filter.isEmpty() ? u"waiting"_s : filter;
+}
+
 }

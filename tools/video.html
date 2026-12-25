@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<!-- Looks to the screen like a video with half as many pixels, enlarged by the browser, with a
+     menu over it. For check.py: made up here, so there is no film to keep in this repository. -->
+<title>Test video</title>
+<style>body{margin:0;background:#000;overflow:hidden}canvas{position:absolute;inset:0;width:100vw;height:100vh}
+p{position:absolute;left:5vw;top:5vh;font:3vh sans-serif;color:#fff}</style>
+<canvas id="c"></canvas><p>A menu over the video</p>
+<script>
+const c = document.getElementById('c'), g = c.getContext('2d');
+let n = 0;
+const run = setInterval(draw, 1000 / 30);
+// Once it is told to, it stands still, at the same place every time, so that pictures of it can be
+// compared. Each time it is asked again, it says when that same picture has got to the screen.
+let still = 0;
+const said = async word => (await fetch('/said/' + word)).ok, frame = () => new Promise(requestAnimationFrame);
+async function listen() {
+  try {
+    if (await said('draw-' + still)) {
+      clearInterval(run);
+      for (let i = 0; i < 3; i++) { n = 99; draw(); await frame(); }
+      await fetch('/say/drawn-' + still);
+      still++;
+    }
+  } finally { setTimeout(listen, 300); } // Also after a request that got lost.
+}
+listen();
+function draw() {
+  n++;
+  // Every time, as the window may only fill the screen after this has begun.
+  c.width = innerWidth * devicePixelRatio / 2; c.height = innerHeight * devicePixelRatio / 2;
+  g.fillStyle = '#246'; g.fillRect(0, 0, c.width, c.height);
+  for (let i = 0; i < 40; i++) {
+    g.strokeStyle = `hsl(${i * 9} 70% 60%)`; g.lineWidth = 1 + i % 4;
+    g.beginPath(); g.arc(c.width / 2, c.height / 2, 5 + (i * 12 + n) % 480, i, i + 4); g.stroke();
+  }
+}
+</script>

@@ -1,6 +1,8 @@
 #include "../src/aloud.h"
 #include "../src/cec.h"
 #include "../src/decide.h"
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -528,6 +530,15 @@ private Q_SLOTS:
         QCOMPARE(warnAt(50, warned), 1); // Not all three at once.
         QCOMPARE(warnAt(40, warned), 0);
         QCOMPARE(warnAt(-1, warned), 0);
+    }
+    void howAVideoDid()
+    {
+        const auto did = [](const char *state) { return howVideoDid(QJsonDocument::fromJson(state).object().toVariantMap()); };
+        QCOMPARE(did(R"({"broken":false,"filter":"","tooSlow":false,"video":false})"), "waiting");
+        QCOMPARE(did(R"({"broken":false,"filter":"fsrcnnx","tooSlow":false,"video":true})"), "fsrcnnx");
+        QCOMPARE(did(R"({"broken":false,"filter":"lanczos","tooSlow":true,"video":true})"), "slow");
+        QCOMPARE(did(R"({"broken":true,"filter":"fsrcnnx","tooSlow":false,"video":true})"), "broken");
+        QCOMPARE(did(""), "broken");
     }
     void everyGameOnTheListCanCome()
     {

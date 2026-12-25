@@ -19,6 +19,7 @@
 #include "pin.h"
 #include "pictures.h"
 #include "playing.h"
+#include "sharper.h"
 #include "sound.h"
 #include "tv.h"
 #include "saves.h"
@@ -99,6 +100,7 @@ int main(int argc, char **argv)
     Playing playing;
     Batteries batteries;
     Clicks clicks(share + u"/clicks"_s);
+    Sharper sharper;
     Aloud aloud;
     const auto speak = [&] { aloud.setProperty("language", place.property("language")); };
     QObject::connect(&place, &Setup::changed, &aloud, speak);
@@ -174,6 +176,7 @@ int main(int argc, char **argv)
         context->setContextProperty(u"batteries"_s, &batteries);
         context->setContextProperty(u"clicks"_s, &clicks);
         context->setContextProperty(u"music"_s, &music);
+        context->setContextProperty(u"sharper"_s, &sharper);
         context->setContextProperty(u"aloud"_s, &aloud);
         context->setContextProperty(u"door"_s, &door);
         engine->load(QUrl::fromLocalFile(files + u"/Main.qml"_s));
