@@ -47,7 +47,7 @@ private:
         if (!isActive())
             return;
         authenticate(u"Crumpet Home"_s, u"The arrows of a remote move the pointer"_s);
-        qInfo("KWin lets the arrows move a pointer"); // tools/checks/tv/pointer.sh looks for this.
+        qInfo("KWin lets the arrows move a pointer"); // tools/checks/tv/the-pointer.sh looks for this.
     }
 };
 
