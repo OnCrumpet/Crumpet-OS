@@ -10,12 +10,15 @@
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QNetworkInterface>
+#include <QProcess>
 #include <QSignalSpy>
 #include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QtEndian>
+#include <csignal>
 #include <ranges>
+#include <unistd.h>
 using namespace Qt::StringLiterals;
 
 /// In place of mpv: writes down what it is told.
@@ -25,6 +28,7 @@ struct Pretend : Player {
     void say(const QJsonArray &what) override { told << QString::fromUtf8(QJsonDocument(what).toJson(QJsonDocument::Compact)); }
     void event(const char *json) { hear(QJsonDocument::fromJson(json).object()); }
     void seen() { event(R"({"event":"start-file"})"); event(R"({"event":"playback-restart"})"); }
+    using Player::ended;
     bool wasTold(const QString &part) const { return told.filter(part).size() > 0; }
     QStringList told;
     int started = 0;
@@ -431,6 +435,103 @@ private Q_SLOTS:
         QVERIFY(!home.stage.busy());
     }
 
+    /// Between a yes and the first picture there is a while in which nothing can be seen.
+    void onItsWay()
+    {
+        Home home;
+        Fsender phone(home.door.fcastPort());
+        QVERIFY(!home.stage.loading());
+        phone.film();
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        home.guests.answer(true);
+        QVERIFY(home.stage.loading());
+        QCOMPARE(home.stage.whose(), u"Priya's phone"_s);
+        QVERIFY(home.player.wasTold(u"\"osd-msg1\",\"$>Loading"_s));
+        // Pressing OK once more must not have it start as a still picture.
+        const char *ok = R"({"event":"client-message","args":["ok"]})";
+        home.player.event(ok);
+        QVERIFY(!home.player.wasTold(u"cycle"_s));
+        home.player.told.clear();
+        home.player.seen();
+        QVERIFY(!home.stage.loading());
+        QVERIFY(home.player.wasTold(u"\"osd-msg1\",\"\""_s));
+        home.player.event(ok);
+        QVERIFY(home.player.wasTold(u"[\"cycle\",\"pause\"]"_s));
+        home.player.event(R"({"event":"property-change","name":"pause","data":true})");
+        QCOMPARE(home.player.state(), Player::Paused);
+        home.player.told.clear();
+        home.player.event(ok);
+        QVERIFY(home.player.wasTold(u"[\"cycle\",\"pause\"]"_s));
+    }
+
+    /// A song has only its name to show, which takes the place of "Loading…".
+    void nameOfASong()
+    {
+        Pretend player;
+        Item song;
+        song.url = QUrl(u"http://192.0.2.7/a.flac"_s);
+        song.mime = u"audio/flac"_s;
+        song.title = u"Sea"_s;
+        player.play(song);
+        QVERIFY(player.wasTold(u"$>Loading"_s) && !player.wasTold(u"\"osd-msg1\",\"$>Sea"_s));
+        player.told.clear();
+        player.seen();
+        QVERIFY(player.wasTold(u"\"osd-msg1\",\"$>Sea\""_s));
+    }
+
+    /// The remote's keys go to mpv, and what they say there has to be what the player listens for.
+    void keysOfTheRemote()
+    {
+        QFile file(QStringLiteral(HERE "/session/keys.conf"));
+        QVERIFY(file.open(QFile::ReadOnly));
+        QHash<QByteArray, QByteArray> keys;
+        for (const QByteArray &line : file.readAll().split('\n'))
+            if (!line.startsWith('#') && line.contains(' '))
+                keys.insert(line.left(line.indexOf(' ')), line.mid(line.indexOf(' ') + 1));
+        for (const char *key : {"ENTER", "KP_ENTER", "SPACE", "PLAYPAUSE"})
+            QCOMPARE(keys.value(key), QByteArray("script-message ") + Player::okWord);
+        for (const char *key : {"ESC", "BS", "GO_BACK", "STOP", "CLOSE_WIN"})
+            QCOMPARE(keys.value(key), "quit " + QByteArray::number(Player::endedByHand));
+    }
+
+    /// How the program ends says whether someone at the TV ended it.
+    void endOfTheProgram_data()
+    {
+        QTest::addColumn<int>("code");
+        QTest::addColumn<bool>("failure");
+        QTest::newRow("back") << Player::endedByHand << false;
+        QTest::newRow("by itself") << 0 << true;
+        QTest::newRow("mpv could not") << 2 << true;
+    }
+    void endOfTheProgram()
+    {
+        QFETCH(int, code);
+        QFETCH(bool, failure);
+        Pretend player;
+        player.play({});
+        QSignalSpy failed(&player, &Player::failed), closed(&player, &Player::closed);
+        player.ended(code);
+        QCOMPARE(failed.size(), failure ? 1 : 0);
+        QCOMPARE(closed.size(), failure ? 0 : 1);
+    }
+
+    /// Back while it loads is nothing to complain about on the page.
+    void backWhileLoading()
+    {
+        for (const bool byHand : {true, false}) {
+            Home home;
+            Fsender phone(home.door.fcastPort());
+            phone.film();
+            QTRY_VERIFY(!home.guests.asking().isEmpty());
+            home.guests.answer(true);
+            QSignalSpy failed(&home.stage, &Stage::failed);
+            home.player.ended(byHand ? Player::endedByHand : 1);
+            QCOMPARE(failed.size(), byHand ? 0 : 1);
+            QCOMPARE(home.stage.property("trouble").toString().isEmpty(), byHand);
+            QVERIFY(!home.stage.busy());
+        }
+    }
+
     void pausedEarly()
     {
         Pretend player;
@@ -767,6 +868,40 @@ private Q_SLOTS:
         at(5.9, 6);
         QVERIFY(player.told.last().contains(u"\"speed\",1]"_s));
         QCOMPARE(player.speed(), 1.0);
+    }
+
+    /// Back ends a computer's screen also while nothing has come from it, and what waits for that does
+    /// not hold it up. Two short scripts stand in for GStreamer and mpv.
+    void backBeforeTheScreen()
+    {
+        QTemporaryDir folder;
+        for (const auto &[name, does] : {std::pair{u"gst-launch-1.0"_s, "exec sleep 40"}, {u"mpv"_s, "exit 7"}}) {
+            QFile file(folder.filePath(name));
+            QVERIFY(file.open(QFile::WriteOnly));
+            file.write(QByteArray("#!/bin/sh\n") + does + '\n');
+            file.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+        }
+        Item item;
+        item.url = QUrl(u"http://192.0.2.7:9/whep"_s);
+        item.mime = u"application/x-whep"_s;
+        // What runs in the cell, without the cell, and with a folder of its own for /tmp.
+        QStringList line = Player::command(item, u"keys"_s, u"screen"_s);
+        line = line.sliced(line.indexOf(u"--"_s) + 1);
+        line.replaceInStrings(u"/tmp/screen"_s, folder.filePath(u"screen"_s));
+        QProcess run;
+        auto with = QProcessEnvironment::systemEnvironment();
+        with.insert(u"PATH"_s, folder.path() + u':' + qEnvironmentVariable("PATH"));
+        run.setProcessEnvironment(with);
+        run.setProcessChannelMode(QProcess::ForwardedChannels);
+        // They end together there. Here nobody else ends the one that waits.
+        run.setChildProcessModifier([] { ::setpgid(0, 0); });
+        run.start(line.takeFirst(), line);
+        QVERIFY(run.waitForStarted());
+        const auto group = pid_t(run.processId());
+        const bool ended = run.waitForFinished(20000);
+        ::kill(-group, SIGKILL);
+        QVERIFY(ended);
+        QCOMPARE(run.exitCode(), Player::endedByHand);
     }
 
     void lockedIn()
