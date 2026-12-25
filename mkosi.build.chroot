@@ -6,10 +6,10 @@ tv=OFF; [[ " $PROFILES " != *" tv "* ]] || tv=ON
 build=$(mktemp -d)
 cmake -S "$SRCDIR/home" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DTV_HOME=$tv
 cmake --build "$build"
-# There is no network here, not even to itself. The TV's tests get one that leads nowhere else.
-# Crumpet Files also wants a disk of its own that is too small.
-alone=(); [ $tv = OFF ] || alone=(unshare --user --map-root-user --net --mount sh -ec 'ip link set lo up
+# There is no network here, not even to itself, which the tests of Crumpet Backup and of the TV need.
+# They get one that leads nowhere else. Crumpet Files also wants a disk of its own that is too small.
+unshare --user --map-root-user --net --mount sh -ec 'ip link set lo up
   mount -t tmpfs -o size=15m tmpfs /mnt
-  export FILES_SMALL_DISK=/mnt; exec "$@"' -)
-"${alone[@]}" ctest --test-dir "$build" --output-on-failure
+  export FILES_SMALL_DISK=/mnt; exec "$@"' - \
+  ctest --test-dir "$build" --output-on-failure
 DESTDIR=$DESTDIR cmake --install "$build"
