@@ -84,15 +84,17 @@ QString startedBy(const QStringList &command)
     return app == command.end() ? QString() : *app;
 }
 
-bool startOneProgram(const QStringList &one, const QStringList &other)
+static bool handed(const QStringList &command)
 {
-    // What a launcher put there hands it an address. Two with one are two games.
-    const auto handed = [](const QStringList &command) { return std::any_of(command.begin(), command.end(), [](const QString &word) { return word.contains(QLatin1String("://")); }); };
-    if (handed(one) && handed(other))
-        return false;
+    return std::any_of(command.begin(), command.end(), [](const QString &word) { return word.contains(QLatin1String("://")); });
+}
+
+/// Also two games of one launcher.
+static bool shareLauncher(const QStringList &one, const QStringList &other)
+{
     if (const QString app = startedBy(one); !app.isEmpty())
         return app == startedBy(other);
-    // Elsewhere one name can stand for many: wine, python.
+    // Elsewhere one name can stand for many: wine, python. What a launcher put there hands it an address.
     if (!handed(one) && !handed(other))
         return false;
     const auto program = [](const QStringList &command) {
@@ -100,7 +102,17 @@ bool startOneProgram(const QStringList &one, const QStringList &other)
         return name == command.end() ? QString() : name->section(QLatin1Char('/'), -1);
     };
     const QString first = program(one);
-    return !first.isEmpty() && first == program(other);
+    return !first.isEmpty() && first != QLatin1String("xdg-open") && first == program(other);
+}
+
+bool startOneProgram(const QStringList &one, const QStringList &other)
+{
+    return !(handed(one) && handed(other)) && shareLauncher(one, other);
+}
+
+bool mayBeFrom(const QStringList &awaited, const QString &name, const QStringList &unit)
+{
+    return name.isEmpty() && shareLauncher(awaited, unit);
 }
 
 bool isOnlyAnEntry(const QString &id)

@@ -502,9 +502,9 @@ void Windows::refuse(const QString &id)
 
 bool Windows::wasLeft(const Open &open) const
 {
-    const QString app = open.app.isEmpty() ? appOf(open) : open.app;
+    const QString app = knownAs(open);
     if (!m_apps->about(app).isEmpty())
-        return m_apps->wasLeft(app);
+        return m_apps->wasLeft(app) && !m_apps->awaits(open.app, app);
     // Some windows have a name that no app is known by, and D-Bus gives no app a unit of its own. It
     // can also be what is starting now, and that is what somebody waits for.
     return !m_apps->waits() && m_apps->wasLeft({});
@@ -521,6 +521,8 @@ qint64 Windows::leftAgo(const Open &open) const
 {
     if (open.left.isValid())
         return open.left.elapsed();
+    if (m_apps->awaits(open.app, knownAs(open)))
+        return -1;
     const auto app = m_leftApps.constFind(knownAs(open));
     // Only what came after that. What was open before is not loading.
     return app != m_leftApps.cend() && open.since.isValid() && open.since.elapsed() <= app->elapsed() ? app->elapsed() : -1;

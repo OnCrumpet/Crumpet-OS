@@ -57,7 +57,12 @@ bool opensOurBrowser(const QStringList &exec);
 /// Which app a program with this command line opens, or an empty text: of Flatpak and of our browser.
 QString startedBy(const QStringList &command);
 /// Whether both command lines start one program, as a games launcher and a game that it put among the apps.
+/// Not two games of one launcher.
 bool startOneProgram(const QStringList &one, const QStringList &other);
+/// Whether a new window may be what somebody waits for, although it runs under another app: a launcher and
+/// all its games run in the unit of the one that was started first. `name`: the app that the window names
+/// itself, or empty. `awaited` and `unit`: the command lines of the awaited app and of the one with the unit.
+bool mayBeFrom(const QStringList &awaited, const QString &name, const QStringList &unit);
 /// One that Crumpet Market put there. The browser knows nothing of it, so what is open or signed in
 /// stays, and Market lists it until it is removed there too.
 bool isOnlyAnEntry(const QString &id);
