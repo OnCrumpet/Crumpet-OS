@@ -75,6 +75,24 @@
     "home/src/network.cpp": ["ConnectivityCheckEnabled"],
     "mkosi.extra/usr/lib/crumpet-os/quiet": ["-gt \"$(hours 20)\"", "[ \"$mode\" != off ] || exit 0", "systemctl start crumpet-os-install.service"]
    }
+  },
+  {
+   "id": "without", "ask": "What still works without the internet, or if nobody makes Crumpet OS any more?",
+   "say": "What is on this device goes on working. Crumpet OS has no account, and no server that it has to reach first.",
+   "do": [
+    "Without the internet you still have the home screen, this help, children's profiles, and your own photos and films. Games and apps that need no internet work too.",
+    "Websites, streaming, the weather, new apps and updates wait until it is back.",
+    "A phone as the remote still works while your router is on and the phone stays on its Wi-Fi.",
+    "If nobody made Crumpet OS any more, this device would stay as it is, but get no more updates. After some time it would no longer be safe on the internet."
+   ],
+   "then": "Crumpet OS is open, so others may carry it on.",
+   "deeper": [
+    "The code is at github.com/OnCrumpet/Crumpet-OS, with a description of how to build it."
+   ],
+   "rests": {
+    "mkosi.extra/usr/lib/sysupdate.d/10-root.transfer": ["Path=https://github.com/OnCrumpet/Crumpet-OS/releases/latest/download"],
+    "remote/src/decide.cpp": ["isNear"]
+   }
   }
  ]
 }

@@ -249,5 +249,13 @@
  "Choose {Find channels}. This takes a few minutes, and you only do it once.": "选择{Find channels}。需要几分钟，只需做一次。",
  "While you watch, up and down change the channel, left goes back ten seconds, and OK brings up {Guide} and {Pause}.": "观看时，按上下键换台，按左键后退十秒，按 OK 会出现{Guide}和{Pause}。",
  "If a channel is missing or the picture breaks up, move the aerial nearer to a window or higher up. Then look again: OK, {Channels}, {Find channels}.": "如果缺少频道或画面破碎，请将天线移近窗户或放高一些。然后重新查找：OK、{Channels}、{Find channels}。",
- "It receives ATSC 1.0 (United States, Canada, Mexico, South Korea), DVB-T and DVB-T2 (Europe and many other countries). It does not receive cable, satellite, ISDB-T or ATSC 3.0, and it cannot show encrypted channels.": "可接收 ATSC 1.0（美国、加拿大、墨西哥、韩国）、DVB-T 和 DVB-T2（欧洲及许多其他国家）。不能接收有线、卫星、ISDB-T 或 ATSC 3.0，也无法显示加密频道。"
+ "It receives ATSC 1.0 (United States, Canada, Mexico, South Korea), DVB-T and DVB-T2 (Europe and many other countries). It does not receive cable, satellite, ISDB-T or ATSC 3.0, and it cannot show encrypted channels.": "可接收 ATSC 1.0（美国、加拿大、墨西哥、韩国）、DVB-T 和 DVB-T2（欧洲及许多其他国家）。不能接收有线、卫星、ISDB-T 或 ATSC 3.0，也无法显示加密频道。",
+ "What still works without the internet, or if nobody makes Crumpet OS any more?": "没有网络，或者没人再开发 Crumpet OS，还有什么能用？",
+ "What is on this device goes on working. Crumpet OS has no account, and no server that it has to reach first.": "这台设备上已有的东西会继续工作。Crumpet OS 没有账户，也没有必须先连接的服务器。",
+ "Without the internet you still have the home screen, this help, children's profiles, and your own photos and films. Games and apps that need no internet work too.": "没有网络时，主屏幕、这份帮助、儿童档案，以及您自己的照片和影片都还能用。不需要网络的游戏和应用也能用。",
+ "Websites, streaming, the weather, new apps and updates wait until it is back.": "网站、流媒体、天气、新应用和更新要等网络恢复。",
+ "A phone as the remote still works while your router is on and the phone stays on its Wi-Fi.": "只要路由器开着，手机也连着它的 Wi-Fi，手机仍可当遥控器用。",
+ "If nobody made Crumpet OS any more, this device would stay as it is, but get no more updates. After some time it would no longer be safe on the internet.": "如果没人再开发 Crumpet OS，这台设备会保持现状，但不会再有新的更新。过一段时间，用它上网就不再安全。",
+ "Crumpet OS is open, so others may carry it on.": "Crumpet OS 是开放的，所以别人可以继续开发。",
+ "The code is at github.com/OnCrumpet/Crumpet-OS, with a description of how to build it.": "代码在 github.com/OnCrumpet/Crumpet-OS，并附有构建说明。"
 }
