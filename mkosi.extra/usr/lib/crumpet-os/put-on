@@ -78,11 +78,20 @@ bootctl status 2>/dev/null | grep -q 'Secure Boot: enabled' && secure_boot=yes
 # lsblk has no name for flash memory that is soldered on, nor does it tell that from a card in a slot.
 is_card() { grep -qsx SD "/sys/block/${1##*/}/device/type"; }
 # Only disks that are built in. Small ones are the start areas of flash chips.
-disks=()
-while read -r candidate; do
-  [ "$candidate" != "$stick" ] && [ "$(name TRAN "$candidate")" != usb ] && ! is_card "$candidate" && [ "$(name RM "$candidate")" = 0 ] &&
-    [ "$(name RO "$candidate")" = 0 ] && [ "$(lsblk -bdnro SIZE "$candidate")" -gt $((20 << 30)) ] && disks+=("$candidate")
-done < <(lsblk -dnrpo NAME,TYPE | awk '$2 == "disk" && $1 !~ /zram|loop|ram/ {print $1}')
+built_in() {
+  while read -r candidate; do
+    [ "$candidate" != "$stick" ] && [ "$(name TRAN "$candidate")" != usb ] && ! is_card "$candidate" && [ "$(name RM "$candidate")" = 0 ] &&
+      [ "$(name RO "$candidate")" = 0 ] && [ "$(lsblk -bdnro SIZE "$candidate")" -gt $((20 << 30)) ] && echo "$candidate"
+  done < <(lsblk -dnrpo NAME,TYPE | awk '$2 == "disk" && $1 !~ /zram|loop|ram/ {print $1}' | sort)
+}
+# A slow one can show up seconds after the others, and with it there would be two: only go on once
+# the list stayed the same for ten seconds.
+found=$(built_in)
+for ((same = 0; same < 10; same++)); do
+  sleep 1; now=$(built_in)
+  [ "$now" = "$found" ] || { found=$now same=-1; }
+done
+mapfile -t disks < <(printf '%s' "${found:+$found$'\n'}")
 [ ${#disks[@]} -ne 0 ] || stop "No disk was found in this device." "It needs one of 20 GB or more."
 [ ${#disks[@]} -eq 1 ] || stop "There is more than one disk: ${disks[*]}" "Nothing was erased. Take out the ones that must be kept."
 disk=${disks[0]} size=$(($(lsblk -bdnro SIZE "${disks[0]}") / 1000000000)) model=$(name MODEL "${disks[0]}")

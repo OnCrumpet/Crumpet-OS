@@ -70,6 +70,7 @@ install() { # WHAT IT IS CALLED
   check "$1: the list says that it is done" says boxes.csv ",done,"
   on_stick boxes.csv | tail -n 1
   check "$1: only the system is on the disk" [ "$(names "$work/box" | wc -w)" = 2 ]
+  is_off || pull # Never two machines on one disk.
   from_disk "$work/box"
   check "$1: it starts by itself, and makes a place for files" wait_for 300 has_files "$work/box"
   if [ $inside = yes ]; then
@@ -99,6 +100,7 @@ for test; do
       half() { [ "$(du -m "$work/box" | cut -f1)" -gt 1500 ]; }
       check "cut: it writes" wait_for 600 half
       pull
+      check "cut: the stick can be read" says crumpet-install.conf ask=no # Or the next line proves nothing.
       check "cut: it was not done yet" eval '! says boxes.csv ,done,'
       install cut ;;
     refuse)
@@ -110,7 +112,7 @@ for test; do
       check "too little memory: nothing is written" empty "$work/box"
       truncate -s 32G "$work/one" "$work/two"
       from_stick "$work/install.raw" "$work/one" "$work/two"
-      check "two disks: it stops" wait_for 300 says boxes.csv ",stopped,"
+      check "two disks: it stops" wait_for 300 says boxes.csv ",stopped,.*more than one disk"
       on_stick boxes.csv | tail -n 1
       vm shot "$work/refuse.png"; pull
       check "two disks: nothing is written to the first" empty "$work/one"
@@ -127,7 +129,7 @@ for test; do
         check "try: the system is that of the stick" vm sh '[[ "$(findmnt -no SOURCE /)" == /dev/sd* ]]'
         vm sh "crumpet-os-reset --erase-everything; echo 3 > /proc/sys/vm/drop_caches; dd if=/dev/zero of=/dev/nvme0n1 bs=1M count=1"
         check "try: it can be written to by nobody" [ "$(vm sh 'blockdev --getro /dev/nvme0n1')" = 1 ]
-        check "try: nothing asks the firmware to erase" vm sh '! ls /sys/firmware/efi/efivars | grep -qi FactoryReset'
+        check "try: nothing asks the firmware to erase" vm sh 'list=$(ls /sys/firmware/efi/efivars) && grep -q ^Boot <<< "$list" && ! grep -qi FactoryReset <<< "$list"'
         vm sh "systemctl --failed --no-legend --plain; systemctl list-jobs --no-legend"
       else
         echo "      Not tried to write to the disk, as that needs an image built with \"test\"."
