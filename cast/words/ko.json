@@ -36,5 +36,15 @@
  "Should phones and computers always find this TV?": "휴대폰과 컴퓨터가 이 TV를 항상 찾을 수 있게 할까요?",
  "If not, they only find it while “Cast to this TV” is open. Either way you are asked here before anything is shown, and you can change this on that page.": "아니요를 선택하면 “이 TV로 캐스트”가 열려 있을 때만 찾을 수 있습니다. 어느 쪽이든 무언가를 표시하기 전에 여기서 먼저 묻고, 이 설정은 그 페이지에서 바꿀 수 있습니다.",
  "Yes, always": "예, 항상",
- "No, only then": "아니요, 그때만"
+ "No, only then": "아니요, 그때만",
+ "This could not be shown. Try sending it once more.": "표시할 수 없습니다. 다시 한번 보내 보세요.",
+ "OK goes on. Left and right move ten seconds. Up repeats a part.": "OK는 계속 재생, 왼쪽과 오른쪽은 10초 이동, 위쪽은 구간 반복입니다.",
+ "10 seconds back": "10초 뒤로",
+ "10 seconds on": "10초 앞으로",
+ "The part to repeat begins here. Press Up again where it ends.": "반복할 구간이 여기서 시작됩니다. 끝나는 곳에서 위쪽을 다시 누르세요.",
+ "This part is repeated now. Up ends that.": "이 구간을 반복합니다. 위쪽을 누르면 끝납니다.",
+ "Nothing is repeated any more.": "반복을 끝냈습니다.",
+ "That part is too short. Press Up where it should begin.": "구간이 너무 짧습니다. 시작할 곳에서 위쪽을 누르세요.",
+ "30 seconds back": "30초 뒤로",
+ "30 seconds on": "30초 앞으로"
 }
