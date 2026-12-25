@@ -21,12 +21,13 @@ sudo dd if=stick.raw of=/dev/STICK bs=4M conv=fsync status=progress
 |---|---|
 | `--batch` | Doesn't ask before it erases the disk. **Label that stick**: whatever starts from it is erased |
 | `--memory`, `--disk` | Stops when the box has fewer GB than ordered |
-| `--needs` | Stops when no Wi-Fi or Bluetooth chip is found working |
+| `--needs` | Stops when no Wi-Fi or Bluetooth chip is found. Whether it works shows in step 4 |
 
 Without `--batch` it names the disk and waits for Enter. That one is also for starting over a box
 that no longer starts.
 
 Use fast USB 3 sticks, all written from the same `stick.raw`. Two or three keep one person busy.
+Each has a list of its own: put them together at the end, and look for board IDs that are there twice.
 
 ## Each box
 
@@ -47,7 +48,7 @@ for. It stops after writing when what is on the disk is not what was written. Do
 
 `boxes.csv`, in the first partition of the stick, which opens on Linux (Windows may keep that partition hidden): time, result, version,
 serial number, board ID, network addresses, memory, disk, Wi-Fi, Bluetooth, Secure Boot, seconds
-and a note. It holds serial numbers of boxes people will own, so keep it like other customer records, and
+and a note. The time is that of the box, which nobody has set yet. It holds serial numbers of boxes people will own, so keep it like other customer records, and
 delete it from the stick after the batch.
 
 Look at the notes:
@@ -69,6 +70,7 @@ is on the stick or left behind by it.
 `tools/try-stick.sh IMAGE stick.raw` makes a stick that starts Crumpet OS and leaves the device as it is: the
 disks inside can only be read, nothing is kept, and erasing and updates are off. What the device has
 and what works of it is in `crumpet-report.txt`, in the first partition of the stick, without
-serial numbers, addresses or names of networks.
+serial numbers, addresses, or names of networks and of what is connected by Bluetooth. The time in the
+device's clock stays as it is, so with a wrong one, websites may not open.
 
 `tools/test-sticks.sh IMAGE` tries both kinds in a virtual machine.

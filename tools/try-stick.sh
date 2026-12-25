@@ -12,10 +12,14 @@ image=$1 stick=$2
 . "$(dirname "$0")/stick.sh"
 
 options+=" crumpet.try"
-# What makes no sense on a stick, or would reach the device by its firmware: erasing asks for that there,
-# and so would the starter's random seed. The repair screen would take a slow stick for a broken system.
-for unit in crumpet-os-reset.service factory-reset.target systemd-boot-random-seed.service \
-  crumpet-os-starts.service crumpet-os-home.service crumpet-os-quiet.timer; do
+# What would leave something behind in the device: erasing and the random seed in its firmware, keys in its
+# security chip, and the time in its clock, which Windows keeps in another way.
+off="crumpet-os-reset.service factory-reset.target systemd-boot-random-seed.service systemd-timesyncd.service
+  systemd-tpm2-setup-early.service systemd-tpm2-setup.service"
+# What makes no sense on a stick. The repair screen would take a slow one for a broken system.
+off+=" crumpet-os-starts.service crumpet-os-home.service crumpet-os-quiet.timer
+  crumpet-os-room.service crumpet-os-room.timer"
+for unit in $off; do
   options+=" systemd.mask=$unit"
 done
 # Moved to where it is not found by itself. Started in the ordinary way, it would make a data

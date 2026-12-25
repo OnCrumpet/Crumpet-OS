@@ -19,7 +19,8 @@ report() {
   part Chips and their drivers
   lspci -k | grep -EA3 'VGA|Display|3D|Audio|Network|Ethernet'
   part Screen
-  as_person kscreen-doctor -o | grep -vi serial
+  # Its long number is made from the serial number.
+  as_person kscreen-doctor -o | grep -vi serial | sed -E 's/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}//Ig'
   part Graphics
   ls /dev/dri /usr/share/vulkan/icd.d
   part Sound
@@ -36,7 +37,10 @@ report() {
   nmcli -t -f IN-USE,FREQ,RATE,SIGNAL device wifi list --rescan no | grep '^\*'
   ls /sys/class/bluetooth
   part Remotes, keyboards and controllers
-  sed -n 's/^N: Name=//p' /proc/bus/input/devices
+  # Not those that come by Bluetooth or are made by a program: they have the names that people gave them.
+  awk 'BEGIN { RS = "" } !/Bus=0005/ && !/Phys=([0-9a-fA-F][0-9a-fA-F]:)+/ && !/Sysfs=\/devices\/virtual\//' /proc/bus/input/devices |
+    sed -n 's/^N: Name=//p'
+  echo "$(grep -c Bus=0005 /proc/bus/input/devices) by Bluetooth"
   part Sleep
   cat /sys/power/mem_sleep
   grep -E '^(success|fail|last_failed_dev|last_failed_step)' /sys/kernel/debug/suspend_stats 2>/dev/null
@@ -49,4 +53,5 @@ mkdir -p $on
 report > /run/crumpet-report.txt 2>&1
 # An address of a device can turn up in what the kernel says.
 sed -i -E 's/([0-9a-f]{2}:){5}[0-9a-f]{2}/(address)/Ig' /run/crumpet-report.txt
-mount "$start" $on && { cp /run/crumpet-report.txt $on/; sync $on/crumpet-report.txt; umount $on; }
+mount "$start" $on && { # Under another name first: the stick may be pulled out at any moment.
+  cp /run/crumpet-report.txt $on/report.new && sync $on/report.new && mv $on/report.new $on/crumpet-report.txt; umount $on; }

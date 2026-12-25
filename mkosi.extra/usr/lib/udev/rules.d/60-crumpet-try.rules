@@ -6,5 +6,9 @@ ENV{DEVTYPE}!="disk", GOTO="crumpet_try_end"
 KERNEL=="loop*|zram*|ram*|dm-*", GOTO="crumpet_try_end"
 SUBSYSTEMS=="usb", GOTO="crumpet_try_end"
 IMPORT{cmdline}="crumpet.try"
-ENV{crumpet.try}=="1", RUN+="/usr/bin/blockdev --setro $devnode"
+ENV{crumpet.try}!="1", GOTO="crumpet_try_end"
+# Nor are disks put together to a RAID, which would write to them before this counts. 64-md-raid-assembly.rules
+# leaves them alone for Fedora's installer, which goes by this name.
+ENV{ANACONDA}="1"
+RUN+="/usr/bin/blockdev --setro $devnode"
 LABEL="crumpet_try_end"

@@ -21,16 +21,20 @@ big() { # COLOUR TEXT...: a bar across the screen that can be told from the next
 write_down() {
   local list=$work/stick/boxes.csv clean
   mount -o remount,rw "$work/stick" 2>/dev/null || return
-  [ -e "$list" ] || echo "time,result,version,serial,board id,network addresses,memory GB,disk,disk GB,wifi,bluetooth,secure boot,seconds,note" > "$list"
+  [ -s "$list" ] || echo "time,result,version,serial,board id,network addresses,memory GB,disk,disk GB,wifi,bluetooth,secure boot,seconds,note" > "$list"
   clean() { printf '%s' "$*" | tr ',\n"' ';; '; }
   echo "$(date -u +%FT%TZ),$1,$IMAGE_VERSION,$(clean "$serial"),$board_id,$(clean "$macs"),$memory,$(clean "$model"),${size:-},$wifi,$bluetooth,$secure_boot,$((SECONDS - began)),$(clean "$note")" >> "$list"
-  sync "$list"
+  local ok=$?
+  sync "$list" || ok=1
   mount -o remount,ro "$work/stick"
+  return $ok
 }
+unlisted="It could not be added to the list on the stick. Write this one down yourself."
 stop() {
   note="$*"
-  write_down stopped
+  local listed=yes; write_down stopped || listed=no
   big 41 "STOPPED: $1"
+  [ $listed = yes ] || say "$unlisted"
   shift; for line; do say "$line"; done
   say "Press Enter to switch off."
   read -r
@@ -38,6 +42,8 @@ stop() {
   sleep infinity
 }
 name() { lsblk -dno "$1" "$2" | xargs; }
+# A key that was pressed before the question was there is no answer to it.
+enter() { while read -rt 0.1 -n 1000; do :; done; read -r; }
 
 udevadm settle
 clear
@@ -55,22 +61,31 @@ mount -o ro "$start" "$work/stick" || stop "The stick cannot be read."
 # --- This box
 
 dmi() { cat "/sys/class/dmi/id/$1" 2>/dev/null; }
+# They come a while after the start, when their firmware is loaded.
+for ((tries = 30; tries > 0; tries--)); do
+  compgen -G '/sys/class/net/*/wireless' > /dev/null && wifi=yes
+  compgen -G '/sys/class/bluetooth/hci*' > /dev/null && bluetooth=yes
+  missing=no; for part in $needs; do [ "${!part:-no}" = yes ] || missing=yes; done
+  [ $missing = yes ] || break
+  sleep 1
+done
 serial=$(dmi product_serial) board_id=$(dmi product_uuid)
 macs=$(cat /sys/class/net/*/address | grep -v '^00:00:00:00:00:00$' | sort -u | xargs)
 memory=$((($(awk '/^MemTotal/ {print $2}' /proc/meminfo) + (1 << 20) - 1) >> 20))
-compgen -G '/sys/class/net/*/wireless' > /dev/null && wifi=yes
-compgen -G '/sys/class/bluetooth/hci*' > /dev/null && bluetooth=yes
 bootctl status 2>/dev/null | grep -q 'Secure Boot: enabled' && secure_boot=yes
 
+# lsblk has no name for flash memory that is soldered on, nor does it tell that from a card in a slot.
+is_card() { grep -qsx SD "/sys/block/${1##*/}/device/type"; }
 # Only disks that are built in. Small ones are the start areas of flash chips.
 disks=()
 while read -r candidate; do
-  [ "$candidate" != "$stick" ] && [ "$(name TRAN "$candidate")" != usb ] && [ "$(name RM "$candidate")" = 0 ] &&
+  [ "$candidate" != "$stick" ] && [ "$(name TRAN "$candidate")" != usb ] && ! is_card "$candidate" && [ "$(name RM "$candidate")" = 0 ] &&
     [ "$(name RO "$candidate")" = 0 ] && [ "$(lsblk -bdnro SIZE "$candidate")" -gt $((20 << 30)) ] && disks+=("$candidate")
 done < <(lsblk -dnrpo NAME,TYPE | awk '$2 == "disk" && $1 !~ /zram|loop|ram/ {print $1}')
 [ ${#disks[@]} -ne 0 ] || stop "No disk was found in this device." "It needs one of 20 GB or more."
 [ ${#disks[@]} -eq 1 ] || stop "There is more than one disk: ${disks[*]}" "Nothing was erased. Take out the ones that must be kept."
 disk=${disks[0]} size=$(($(lsblk -bdnro SIZE "${disks[0]}") / 1000000000)) model=$(name MODEL "${disks[0]}")
+model=${model:-$(cat "/sys/block/${disk##*/}/device/name" 2>/dev/null)}
 
 say "Device   $(dmi sys_vendor) $(dmi product_name), serial ${serial:-none}"
 say "Memory   $memory GB"
@@ -81,7 +96,7 @@ echo
 [ "$memory" -ge "$min_memory_gb" ] || stop "Not enough memory: $memory GB, and it should be $min_memory_gb GB."
 [ "$size" -ge "$min_disk_gb" ] || stop "The disk is too small: $size GB, and it should be $min_disk_gb GB."
 for part in $needs; do
-  [ "${!part:-no}" = yes ] || stop "This device has no working $part."
+  [ "${!part:-no}" = yes ] || stop "This device has no $part."
 done
 # Crumpet OS tells devices apart by this. Cheap boards all have the same one, or none.
 case ${board_id,,} in
@@ -91,9 +106,9 @@ case ${board_id,,} in
 esac
 
 if [ "$ask" != no ]; then
-  say "EVERYTHING on $model ($size GB) will be erased."
+  say "EVERYTHING on $disk, ${model:-a disk without a name} ($size GB), will be erased."
   say "Press Enter to go on, or pull the plug to leave it as it is."
-  read -r
+  enter || stop "Nobody can answer here." "Nothing was erased."
 fi
 
 # --- Install
@@ -123,8 +138,9 @@ mount "$new_start" "$work/target" && [ "$(sums "$work/start")" = "$(sums "$work/
 bootctl --esp-path="$work/target" --make-entry-directory=no --random-seed=no --entry-token=machine-id install > "$work/log" 2>&1 || note="${note:+$note; }the firmware did not take the start entry: $(tail -n 1 "$work/log")"
 umount "$work/target"
 
-write_down done
+listed=yes; write_down done || listed=no
 big 42 "DONE in $((SECONDS - began)) seconds. Pull out the stick when the device is off."
+[ $listed = yes ] || say "$unlisted"
 [ -z "$note" ] || say "Note: $note"
 [ "$secure_boot" = no ] || say "Secure Boot is on. It has to be switched off in the firmware settings, or nothing will start."
 [ "$ask" = no ] || { say "Press Enter to switch off."; read -r; }
