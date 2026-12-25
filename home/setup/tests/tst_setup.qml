@@ -53,6 +53,23 @@ Item {
     QtObject { id: things; property var plugged: []; property bool keyboard: false; property bool tvRemote: false }
     QtObject { id: pads; signal homeButton(bool down); signal homeButtonGone }
     QtObject {
+        id: speakers
+        property var outputs: []
+        property string asked: ""
+        signal moved(string output)
+        function has(...names) { outputs = names.map((name, at) => ({ id: name, name: name, used: at === 0 })) }
+        function use(id) { asked = id }
+        // As the sound server says it, some time after it was asked.
+        function done() { outputs = outputs.map(one => Object.assign({}, one, { used: one.id === asked })); moved("server's " + asked) }
+    }
+    QtObject {
+        id: trialSound
+        property var played: []
+        property int stopped: 0
+        function play(output) { played = [...played, output] }
+        function stop() { stopped++ }
+    }
+    QtObject {
         id: aloud
         property bool on: false
         property bool able: true
@@ -81,6 +98,8 @@ Item {
             setup.finished = setup.protects = false
             setup.answers = []
             network.kind = "cable"
+            speakers.outputs = []; speakers.asked = ""
+            trialSound.played = []; trialSound.stopped = 0
             aloud.on = aloud.offered = false; aloud.able = true; aloud.heard = []
             window = createTemporaryObject(whole, top)
             remote = find("FirstRemote")
@@ -409,6 +428,69 @@ Item {
             hears()
             send(Qt.Key_Return)
             compare(setup.answers.length, 2)
+        }
+        function test_theSoundIsHeardWhereItWasChosen() {
+            speakers.has("Speakers", "TV")
+            window.open("sound")
+            hears()
+            // Between two ways to go on, the first of which has the remote.
+            compare(lines().list.map(line => line.label), ["Continue", "Speakers", "TV", "Continue"])
+            send(Qt.Key_Down)
+            send(Qt.Key_Down)
+            send(Qt.Key_Return)
+            compare(speakers.asked, "TV")
+            // Not before it is there: it would come out of the other one.
+            wait(50)
+            compare(trialSound.played, [])
+            speakers.done()
+            tryCompare(trialSound, "played", ["server's TV"])
+            compare(window.page, "sound")
+            compare(lines().list[lines().currentIndex].label, "TV")
+            verify(lines().list[lines().currentIndex].value)
+            // And as often as wanted.
+            send(Qt.Key_Return)
+            speakers.done()
+            tryVerify(() => trialSound.played.length === 2)
+            send(Qt.Key_Down)
+            send(Qt.Key_Return)
+            verify(window.page !== "sound")
+            verify(trialSound.stopped > 0)
+            // One that comes too late for the page stays silent.
+            speakers.done()
+            wait(50)
+            compare(trialSound.played.length, 2)
+        }
+        function test_theNotesWaitForTheVoice() {
+            const reader = find("Reader")
+            speakers.has("Speakers", "TV")
+            aloud.on = true
+            window.open("sound")
+            tryVerify(() => reader.talking)
+            speakers.use("TV")
+            speakers.done()
+            const until = Date.now() + 600
+            tryVerify(() => Date.now() > until)
+            compare(trialSound.played, [])
+            verify(reader.talking)
+            aloud.said()
+            tryCompare(trialSound, "played", ["server's TV"])
+            // Whoever goes on hears what comes next, and not the rest of the notes.
+            const before = trialSound.stopped
+            send(Qt.Key_Down)
+            tryVerify(() => trialSound.stopped > before)
+        }
+        function test_oneWayOutIsNoQuestion() {
+            const next = () => { window.open("devices"); window.go(1); return window.page }
+            speakers.has("TV")
+            verify(next() !== "sound")
+            speakers.has("TV", "Headphones")
+            compare(next(), "sound")
+            // It stays under whoever is on it when a plug is pulled.
+            speakers.has("TV")
+            compare(window.page, "sound")
+            window.open("keyboard")
+            window.go(-1)
+            verify(window.page !== "sound")
         }
         function test_homeIsPractisedWithARemoteAndAController() {
             send(Qt.Key_Down)

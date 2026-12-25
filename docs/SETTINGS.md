@@ -67,6 +67,12 @@ remote paired before it is sold, or a safe way to pair it here.
 
 It can [read itself aloud](READING-ALOUD.md), and says so when nobody presses anything.
 
+On a TV with more than one way out for sound, it asks where the sound should come out. Each one that is chosen plays three
+notes, so nobody has to know what the plugs are called. A sound card often has a plug for the TV and
+one for headphones and uses only one at a time, and PipeWire may start with the wrong one. So the page, and
+Settings > Sound, also list the ways out that the card has switched off, except where it says that nothing is
+plugged in, and choosing one switches the card over. WirePlumber keeps the choice.
+
 The last page is also a place to practise: Home and holding Home can be tried there, and each says
 that it was heard. OK goes on at any time.
 
