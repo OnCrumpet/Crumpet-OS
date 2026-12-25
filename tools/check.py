@@ -125,20 +125,28 @@ def modem_did(what):
     return False
 
 
+def contrast(picture):
+    """How much each pixel differs from the one beside it. Blurring lowers this, sharpening raises it."""
+    beside = ImageChops.difference(picture.crop((1, 0, *picture.size)), picture.crop((0, 0, picture.width - 1, picture.height)))
+    grey = beside.convert("L").histogram()
+    return sum(value * value * count for value, count in enumerate(grey)) / sum(grey)
+
+
 def sharpened(one, plain):
-    """Whether one is the same picture as plain, only sharper: a little different, never a lot."""
-    pictures = [Image.open(os.path.join(results, f"{name}.png")).convert("RGB") for name in (one, plain)]
-    grey = ImageChops.difference(*pictures).convert("L").histogram()
+    """Whether one is the same picture as plain, only sharper: a little different, and not blurred."""
+    one_picture, plain_picture = (Image.open(os.path.join(results, f"{name}.png")).convert("RGB") for name in (one, plain))
+    grey = ImageChops.difference(one_picture, plain_picture).convert("L").histogram()
     mean = sum(value * count for value, count in enumerate(grey)) / sum(grey)
-    print(f"{one} and {plain} differ by {mean:.2f} of 255")
-    return 0.05 < mean < 6
+    sharper = contrast(one_picture) / contrast(plain_picture)
+    print(f"{one} and {plain} differ by {mean:.2f} of 255, and it has {sharper:.2f} times the contrast")
+    return mean < 3 and sharper > 1.05
 
 
 class Page(http.server.SimpleHTTPRequestHandler):
     """Gives video.html to the virtual machine, which sees this one as 10.0.2.2. It is also how the
     page, the machine and this program wait for each other: /say/WORD keeps a word, /said/WORD answers
     200 once it was said, and /taken/NAME once there is a picture of that name."""
-    words = set()
+    words, began = set(), time.time()
 
     def do_GET(self):
         what, _, name = self.path[1:].partition("/")
@@ -149,8 +157,9 @@ class Page(http.server.SimpleHTTPRequestHandler):
         there = name in self.words
         if what == "taken":
             try:
-                Image.open(os.path.join(results, os.path.basename(name) + ".png")).load()
-                there = True
+                path = os.path.join(results, os.path.basename(name) + ".png")
+                Image.open(path).load()
+                there = os.path.getmtime(path) >= self.began  # Not one of an earlier run.
             except OSError:
                 pass  # Not there yet, or half written.
         self.send_response(200 if there else 404)

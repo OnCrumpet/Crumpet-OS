@@ -29,7 +29,7 @@ Q_SIGNALS:
     void changed();
     /// It was asked for, and KWin could not start it. It is off again.
     void couldNot();
-    /// What was chosen could not be written down, so nothing changed.
+    /// What was chosen could not be written down, so at the next start it is as before.
     void couldNotKeep();
 
 private:

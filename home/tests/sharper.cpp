@@ -145,6 +145,19 @@ private Q_SLOTS:
         QCOMPARE(full.count(), 2);
         QVERIFY(!sharper.on());
         QVERIFY(!m_effects.runs);
+        // Switching off has to work all the same: the device may be hot. ($i makes KConfig keep what is there.)
+        QFile kept(m_place.filePath(QStringLiteral("kwinrc")));
+        QVERIFY(kept.open(QIODevice::WriteOnly));
+        kept.write("[Plugins][$i]\ncrumpet_upscalerEnabled=true\n");
+        kept.close();
+        sharper.look();
+        QVERIFY(sharper.on());
+        m_effects.runs = true;
+        sharper.setOn(false);
+        QCOMPARE(full.count(), 3);
+        QVERIFY(sharper.on());
+        QTRY_VERIFY(!m_effects.runs);
+        QVERIFY(kept.remove());
     }
     void withoutAnAnswerItIsNotOffered()
     {

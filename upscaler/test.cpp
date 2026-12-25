@@ -80,8 +80,11 @@ int main()
         check("and then the lightest", c.pick(16.7) == "plain");
         run("plain", 12, 16);
         check("or none", c.pick(16.7).empty());
+        check("too slow is not broken", !c.broken());
         check("a film still gets the best", c.pick(41.7) == "best");
-        run("best", 30, 14);
+        run("best", 30, 9);
+        check("a few slow pictures later on change nothing", c.pick(41.7) == "best");
+        run("best", 30, 5);
         check("it steps down when the chip gets slower", c.pick(41.7) == "light");
         c.anotherVideo(now + 9 * 60 * 1000);
         check("and does not try again at once", c.pick(41.7) == "light");
@@ -108,6 +111,8 @@ int main()
         Choice c({"best", "light"});
         c.cannot("best", now);
         check("one that cannot be drawn makes room for the next", c.pick(41.7) == "light" && !c.broken() && !c.cost("best"));
+        c.anotherVideo(now + 9 * 60 * 1000);
+        check("and is not tried again at once", c.pick(41.7) == "light");
         c.cannot("light", now);
         check("without any it is broken", c.pick(41.7).empty() && c.broken());
         c.anotherVideo(now + 11 * 60 * 1000);
@@ -115,12 +120,23 @@ int main()
     }
     {
         Choice c({"best"});
+        for (int i = 0; i < 10; ++i) {
+            c.unanswered();
+        }
+        check("a chip may take a while to say how long it took", c.pick(41.7) == "best");
         for (int i = 0; i < 200; ++i) {
             c.unanswered();
         }
         check("a chip that never says how long it took is left alone", c.pick(41.7).empty() && !c.broken());
         c.took("best", 5, now);
         check("unless it does so after all", c.pick(41.7) == "best");
+    }
+    {
+        Choice c({"best"}, 10);
+        for (int i = 0; i < 10; ++i) {
+            c.took("best", 200, now);
+        }
+        check("it may be given more of the time", c.pick(41.7) == "best");
     }
     return failed != 0;
 }

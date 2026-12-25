@@ -15,12 +15,14 @@ const run = setInterval(draw, 1000 / 30);
 let still = 0;
 const said = async word => (await fetch('/said/' + word)).ok, frame = () => new Promise(requestAnimationFrame);
 async function listen() {
-  if (await said('draw-' + still)) {
-    clearInterval(run);
-    for (let i = 0; i < 3; i++) { n = 99; draw(); await frame(); }
-    await fetch('/say/drawn-' + still++);
-  }
-  setTimeout(listen, 300);
+  try {
+    if (await said('draw-' + still)) {
+      clearInterval(run);
+      for (let i = 0; i < 3; i++) { n = 99; draw(); await frame(); }
+      await fetch('/say/drawn-' + still);
+      still++;
+    }
+  } finally { setTimeout(listen, 300); } // Also after a request that got lost.
 }
 listen();
 function draw() {

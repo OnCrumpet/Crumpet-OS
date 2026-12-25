@@ -20,12 +20,13 @@ if [ "$edition" != phone ] && shell_up > /dev/null; then
   # not quite. Here they may take as long as they like, or a slow machine would never draw them.
   host() { curl -sf "http://10.0.2.2:8001/$1"; }
   setting() { as_user --wait kwriteconfig6 --file kwinrc --group Effect-crumpet_upscaler --key "$1" "$2"; }
-  drawn() { host "say/draw-$1"; wait_for 60 host "said/drawn-$1"; }
+  asked() { host "say/draw-$1"; host "said/drawn-$1"; }
+  drawn() { wait_for 60 asked "$1"; }
   check "the video stands still" drawn 0
   setting SideBySide false; setting Share 1000000
   times=0
   for filter in fsrcnnx anime4k lanczos; do
-    setting Filters $filter
+    setting Filters no-such-filter,$filter # One that cannot start makes room for the next.
     upscaler reconfigureEffect
     check "the upscaler draws with $filter" wait_for 60 upscaler_says "enlarging\\\\\":true.*filter\\\\\":\\\\\"$filter"
     check "it is on the screen" drawn $((++times))

@@ -43,7 +43,8 @@ public:
     bool on() const { return m_config->group(QStringLiteral("Plugins")).readEntry(effect + QStringLiteral("Enabled"), false); }
     void setOn(bool on)
     {
-        if (!write(QStringLiteral("Plugins"), effect + QStringLiteral("Enabled"), on)) {
+        // Switching off works at least until the next start, also when that cannot be written down.
+        if (!write(QStringLiteral("Plugins"), effect + QStringLiteral("Enabled"), on) && on) {
             return;
         }
         call(on ? QStringLiteral("loadEffect") : QStringLiteral("unloadEffect"));

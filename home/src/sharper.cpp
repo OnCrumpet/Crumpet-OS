@@ -63,15 +63,17 @@ static bool yes(const QDBusMessage &reply)
 void Sharper::setOn(bool on)
 {
     write(u"Plugins"_s, u"crumpet_upscalerEnabled"_s, on);
-    if (m_on != on) {
+    const bool kept = m_on == on;
+    if (!kept)
         Q_EMIT couldNotKeep();
-        return;
-    }
     setDid({});
+    // Switching off works at least until the next start, also when that cannot be written down.
     if (!on) {
         tell(u"unloadEffect"_s, [](const QDBusMessage &) {});
         return;
     }
+    if (!kept)
+        return;
     // KWin also says no when it runs already, so what counts is whether it runs then.
     tell(u"loadEffect"_s, [](const QDBusMessage &) {});
     tell(u"isEffectLoaded"_s, [this](const QDBusMessage &reply) {
@@ -107,8 +109,13 @@ void Sharper::look()
     }
     const auto call = QDBusMessage::createMethodCall(u"org.kde.KWin"_s, u"/Upscaler"_s, u"io.github.oncrumpet.Upscaler"_s, u"state"_s);
     ask(call, [this](const QDBusMessage &reply) {
+        // Without an answer it does not run, and nothing is known.
+        if (!m_on || reply.type() != QDBusMessage::ReplyMessage) {
+            setDid({});
+            return;
+        }
         const auto state = QJsonDocument::fromJson(reply.arguments().value(0).toString().toUtf8()).object();
-        setDid(m_on ? decide::howVideoDid(reply.type() == QDBusMessage::ReplyMessage ? state.toVariantMap() : QVariantMap()) : QString());
+        setDid(decide::howVideoDid(state.toVariantMap()));
     });
 }
 
