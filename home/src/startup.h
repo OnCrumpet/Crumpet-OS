@@ -69,6 +69,7 @@ Q_SIGNALS:
 protected:
     /// The way to the loudspeakers. The tests have their own, as they have no sound server.
     virtual void openLoop();
+    void ends();
     void over();
     std::unique_ptr<Once> m_once;
     /// How long it may wait, and then how long it may take.
@@ -84,6 +85,7 @@ private:
     QDeadlineTimer m_tooLate;
     State m_state = Over;
     bool m_able = false, m_fits = false;
+    int m_try = 0; // Changes only while the sound has no thread.
     pa_threaded_mainloop *m_loop = nullptr;
     pa_context *m_context = nullptr;
     pa_stream *m_stream = nullptr;

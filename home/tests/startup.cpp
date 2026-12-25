@@ -6,6 +6,8 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
+#include <csignal>
+#include <sys/resource.h>
 
 using namespace std::chrono_literals;
 
@@ -13,7 +15,7 @@ using namespace std::chrono_literals;
 class Heard : public Startup
 {
 public:
-    using Startup::Startup, Startup::over, Startup::m_patience;
+    using Startup::Startup, Startup::over, Startup::ends, Startup::m_patience;
     int opened = 0;
     /// Whether anything was to be heard in the next frames.
     bool hears(int frames)
@@ -108,11 +110,14 @@ private Q_SLOTS:
     }
     void whatCannotBeWrittenDownIsNotPlayed()
     {
-        // A file where the folder belongs, as a full disk is hard to have here.
-        QFile inTheWay(m_settings.filePath(QStringLiteral("state")));
-        QVERIFY(inTheWay.open(QFile::WriteOnly));
+        // No file may grow, which is as good as a full disk: the folder can be made, the file stays empty.
+        std::signal(SIGXFSZ, SIG_IGN);
+        rlimit before;
+        QCOMPARE(getrlimit(RLIMIT_FSIZE, &before), 0);
+        const rlimit none{0, before.rlim_max};
+        QCOMPARE(setrlimit(RLIMIT_FSIZE, &none), 0);
         const bool plays = Startup(m_file, "one").ringing();
-        QVERIFY(inTheWay.remove());
+        QCOMPARE(setrlimit(RLIMIT_FSIZE, &before), 0);
         QVERIFY(!plays);
         QVERIFY(Startup(m_file, "one").ringing());
     }
@@ -167,6 +172,27 @@ private Q_SLOTS:
         QVERIFY(!heard.hears(Once::before));
         QVERIFY(heard.hears(Once::rate));
         QVERIFY(heard.more);
+    }
+    void waitingAgainIsNotLonger()
+    {
+        Heard heard(m_file, "one", 300ms);
+        heard.setFits(true);
+        heard.setFits(false);
+        // Timers may be a little off, but playing would take over ten seconds.
+        QVERIFY(heard.m_patience.remainingTime() < 5000);
+        QTRY_VERIFY(!heard.ringing());
+    }
+    void anEarlierTryDoesNotEndTheNext()
+    {
+        Heard heard(m_file, "one", 1h);
+        heard.setFits(true);
+        heard.ends();
+        heard.setFits(false);
+        QCoreApplication::processEvents();
+        QVERIFY(heard.ringing());
+        heard.setFits(true);
+        heard.ends();
+        QTRY_VERIFY(!heard.ringing());
     }
     void itWaitsForItsMoment()
     {

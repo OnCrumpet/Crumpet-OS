@@ -32,7 +32,8 @@ std::vector<qint16> readAll(const QString &path)
 /// Writes down that this start of the device had its sound. False if it had it already, or if that
 /// can't be written, as on a full disk. In a file of its own: the settings can be locked by another
 /// program, and the home screen would wait for that before it draws anything. Not in
-/// XDG_RUNTIME_DIR, which goes when one signs out.
+/// XDG_RUNTIME_DIR, which goes when one signs out. After a full disk, the first start of this program
+/// with room again has the sound, even if the device has been on for long.
 bool firstTime(const QByteArray &boot)
 {
     const QString path = QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + u"/crumpet-home/startup-heard"_s;
@@ -125,6 +126,7 @@ void Startup::leave()
     if (begun || !on())
         return;
     letGo();
+    ++m_try;
     m_once->rewind();
     m_state = Waits;
     m_patience.start(int(m_tooLate.remainingTime()));
@@ -149,12 +151,12 @@ void Startup::openLoop()
         if (state == PA_CONTEXT_READY)
             startup->openStream();
         else if (state == PA_CONTEXT_FAILED || state == PA_CONTEXT_TERMINATED)
-            QMetaObject::invokeMethod(startup, &Startup::over, Qt::QueuedConnection);
+            startup->ends();
     }, this);
     pa_threaded_mainloop_start(m_loop);
     pa_threaded_mainloop_lock(m_loop);
     if (pa_context_connect(m_context, nullptr, PA_CONTEXT_NOAUTOSPAWN, nullptr) < 0)
-        QMetaObject::invokeMethod(this, &Startup::over, Qt::QueuedConnection);
+        ends();
     pa_threaded_mainloop_unlock(m_loop);
 }
 
@@ -166,13 +168,13 @@ void Startup::openStream()
     m_stream = pa_stream_new_with_proplist(m_context, "Start of the device", &spec, nullptr, about);
     pa_proplist_free(about);
     if (!m_stream) {
-        QMetaObject::invokeMethod(this, &Startup::over, Qt::QueuedConnection);
+        ends();
         return;
     }
     pa_stream_set_state_callback(m_stream, [](pa_stream *stream, void *self) {
         const auto state = pa_stream_get_state(stream);
         if (state == PA_STREAM_FAILED || state == PA_STREAM_TERMINATED)
-            QMetaObject::invokeMethod(static_cast<Startup *>(self), &Startup::over, Qt::QueuedConnection);
+            static_cast<Startup *>(self)->ends();
     }, this);
     pa_stream_set_write_callback(m_stream, [](pa_stream *stream, size_t bytes, void *self) {
         auto *startup = static_cast<Startup *>(self);
@@ -185,7 +187,7 @@ void Startup::openStream()
             return;
         // Not over yet: the last of it is still on its way to the loudspeakers.
         startup->m_drains = true;
-        const auto ended = [](pa_stream *, int, void *self) { QMetaObject::invokeMethod(static_cast<Startup *>(self), &Startup::over, Qt::QueuedConnection); };
+        const auto ended = [](pa_stream *, int, void *self) { static_cast<Startup *>(self)->ends(); };
         if (auto *asked = pa_stream_drain(stream, ended, self))
             pa_operation_unref(asked);
     }, this);
@@ -193,6 +195,15 @@ void Startup::openStream()
     constexpr uint32_t any = uint32_t(-1);
     const pa_buffer_attr buffer{any, uint32_t(pa_usec_to_bytes(200000, &spec)), any, any, any};
     pa_stream_connect_playback(m_stream, nullptr, &buffer, PA_STREAM_ADJUST_LATENCY, nullptr, nullptr);
+}
+
+/// From the sound's own thread. What is said of an earlier try, before it waited again, counts no more.
+void Startup::ends()
+{
+    QMetaObject::invokeMethod(this, [this, which = m_try] {
+        if (which == m_try)
+            over();
+    }, Qt::QueuedConnection);
 }
 
 void Startup::over()
