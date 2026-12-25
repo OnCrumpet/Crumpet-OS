@@ -43,7 +43,10 @@ Item {
         property var rules: ({ may_wish: true })
         property var asked: []
         property bool refuses: false
-        function ask(what, then) {
+        property bool slow: false          // `late` holds the answers then
+        property var late: []
+        function ask(what, said) {
+            const then = slow && said ? (...answer) => { late = [...late, () => said(...answer)] } : said
             asked = [...asked, what]
             if (refuses) { if (then) then("Not now"); return }
             if (what.do === "look") change({ picture: what.picture })
@@ -64,7 +67,7 @@ Item {
     QtObject { id: device; property string time: "7:00" }
     QtObject { id: place; property bool rightToLeft: false }
     ChildHome { id: page; anchors.fill: parent }
-    ChildrenSettings { id: settings; page: QtObject { property var asked: null; property var type: null; function ask(what) { asked = what } function tell(title, text) {} } }
+    ChildrenSettings { id: settings; page: QtObject { property string section: "children"; property bool activeFocus: true; property var asked: null; property var type: null; function ask(what) { asked = what } function tell(title, text) {} } }
     Sheet { id: sheet }
     SignalSpy { id: grown; target: page; signalName: "wantsApp" }
     SignalSpy { id: trouble; target: page; signalName: "trouble" }
@@ -83,7 +86,8 @@ Item {
             family.rules = { may_wish: true }
             family.children = [{ id: "c1", name: "Lily", picture: "rabbit", apps: ["a", "b"], wishes: [], left: null }, { id: "c2", name: "Noah", picture: "owl", apps: [], wishes: [], left: null }]
             family.asked = []
-            family.refuses = false
+            family.refuses = family.slow = false; family.late = []
+            settings.page.section = "children"; settings.page.activeFocus = true
             settings.wanted = {}; settings.draft = null
             apps.allowed = top.all.slice(0, 2)
             apps.started = ""
@@ -649,18 +653,30 @@ Item {
             const v = visit()
             Child.offer(v.home, true)
             v.press("Crumpet Browser")
-            compare(v.names(), "Only YouTube Kids instead,Not the browser,Every website")
+            compare(v.names(), "Not the browser,Only YouTube Kids instead,Every website")
             v.press("Only YouTube Kids instead")
             compare(v.sheet.title, "Open YouTube Kids together now?")
             compare(family.child.apps.join(), "a,b," + site)
-            family.change({ apps: ["a"] })
+            compare(family.child.wishes.length, 0) // That was the answer to it.
+            family.change({ apps: ["a"], wishes: [Child.browser] })
             settings.open("c1", "apps")
             settings.lines().find(one => one.label === "Crumpet Browser").run()
             settings.page.asked.choices.find(one => one.label === "Only YouTube Kids instead").run()
             compare(settings.child.apps.join(), "a," + site)
+            settings.send()
+            compare(family.child.wishes.length, 0)
             // Not for who has it already.
             settings.lines().find(one => one.label === "Crumpet Browser").run()
             verify(!settings.page.asked.choices.some(one => one.label.includes("instead")))
+            // Nor for who has the whole web already, as it would not be "only". Such a tile comes last too.
+            const tile = { id: "w", name: "W", web: "own" }
+            top.all = [tile, ...top.all, { id: "z", name: "Z" }]
+            family.change({ apps: ["w"] })
+            settings.open("c1", "apps")
+            settings.lines().find(one => one.label === "Crumpet Browser").run()
+            verify(!settings.page.asked.choices.some(one => one.label.includes("instead")))
+            compare(settings.lines().slice(1, 5).map(one => one.label).join(), "YouTube Kids,Z,W,Crumpet Browser")
+            compare(Child.offers().slice(-2).map(app => app.id).join(), "w," + Child.browser)
         }
         function test_theRemoteIsOnWhatWasGiven() {
             apps.allowed = top.few.slice(0, 1)
@@ -677,6 +693,18 @@ Item {
             compare(at(), "A")
             apps.allowed = top.few
             compare(at(), "A")
+            // A game is there twice: on its way, and then for good. The second time nobody just gave it.
+            const maze = Games.all[2]
+            page.toStart()
+            for (let i = 0; i < 9 && at() !== "Another app"; i++) keys(Qt.Key_Right)
+            family.change({ apps: [maze.id] })
+            apps.add(maze.id)
+            compare(at(), "CuteMaze")
+            for (let i = 0; i < 9 && at() !== "Another app"; i++) keys(Qt.Key_Right)
+            compare(at(), "Another app")
+            apps.allowed = [...top.few, { id: maze.id, name: maze.name }]
+            apps.coming = {}
+            compare(at(), "Another app")
         }
         function test_aNewChildHasSomethingToStartWith() {
             const site = Games.sites[0].id, add = () => {
@@ -694,7 +722,9 @@ Item {
             compare(asked.title, "Something to start with for Mia?")
             compare(settings.child.apps.length, 0)
             compare(asked.signs.length, 4)
+            for (const name of ["YouTube Kids", "Extreme Tux Racer", "whoever opens it first"]) verify(asked.text.includes(name), name)
             asked.choices[0].run()
+            compare(apps.added.length, 0) // Only once it was kept.
             settings.send()
             compare(family.child.apps.length, 4)
             verify(family.child.apps.includes(site) && !family.child.apps.includes("a"))
@@ -702,6 +732,46 @@ Item {
             add()
             settings.page.asked.choices[1].run()
             compare([settings.part, family.child.apps.length].join(), "apps,0")
+            // Not kept, nothing is fetched. Nor is anything given to a child whose page was left.
+            apps.added = []
+            add()
+            family.refuses = true
+            settings.page.asked.choices[0].run()
+            settings.send()
+            compare(apps.added.length, 0)
+            family.refuses = false
+            add()
+            settings.reset()
+            settings.page.asked.choices[0].run()
+            compare(settings.draft, null)
+            // Three are enough, also when all five are here.
+            apps.here = Games.all.map(game => game.id)
+            compare(Child.starters().length, 4)
+            apps.here = []
+            // An answer that comes late does not call anybody back from where they went.
+            const late = away => {
+                family.slow = true
+                add()
+                settings.page.asked = null
+                away()
+                family.late.forEach(say => say())
+                family.slow = false; family.late = []
+                return settings.page.asked
+            }
+            verify(late(() => {}))
+            compare(settings.who, "new")
+            verify(!late(() => settings.page.activeFocus = false)) // Typing, or at home.
+            settings.page.activeFocus = true
+            verify(!late(() => settings.page.section = "sound"))
+            compare(settings.who, "")
+            settings.page.section = "children"
+            verify(!late(() => settings.part = "days"))
+            compare(settings.part, "days")
+            // Refused, there is no child to give anything to.
+            family.refuses = true
+            add()
+            compare(settings.page.asked.title, "A picture for Mia")
+            family.refuses = false
             // Where there is nothing of the kind, nothing is asked.
             top.all = []
             apps.canAdd = false

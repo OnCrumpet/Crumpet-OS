@@ -66,6 +66,8 @@ QtObject {
                 family.ask({ do: "save", child: { name: text, picture: p[0], apps: [], limits: { school: free, free: free } } }, (trouble, answer) => {
                     if (trouble) { say(trouble); return }
                     if (first) family.ask({ do: "set", days_off: weekend })
+                    // The answer can take seconds. Whoever went on meanwhile, to another page or to type, is not called back.
+                    if (who || part || !page.activeFocus || page.section !== "children") return
                     open(answer.saved, "")
                     begin(answer.saved)
                 })
@@ -77,7 +79,7 @@ QtObject {
         const some = Child.starters(), games = some.filter(app => app.game && !apps.has(app.id))
         if (!some.length || !child) return
         page.ask({ title: qsTr("Something to start with for %1?").arg(child.name), signs: some.map(app => app.sign),
-            text: Qt.locale().createSeparatedList(some.map(app => app.name)) + ". " + (games.length ? qsTr("The games are free, and are downloaded from Flathub.") + " " : "") + some.filter(app => app.site).map(app => qsTr("%1 asks a parent some questions when it is first opened.").arg(app.name)).join(" "), choices: [
+            text: Qt.locale().createSeparatedList(some.map(app => app.name)) + ". " + (games.length ? qsTr("The games are free, and are downloaded from Flathub.") + " " : "") + some.filter(app => app.site).map(app => qsTr("%1 has some advertising. Open it together the first time: whoever opens it first answers the questions for parents.").arg(app.name)).join(" "), choices: [
             { label: qsTr("Yes, these"), sign: "check", run: () => {
                 if (who !== id || !child) return
                 change({ apps: [...child.apps, ...some.map(app => app.id).filter(app => !child.apps.includes(app))] })
@@ -150,7 +152,7 @@ QtObject {
             ...(c.own ? [{ label: qsTr("Their own phone or tablet"), sign: "phone", about: qsTr("Allowed on %1. It can show films here without the PIN, within the time above.").arg(new Date(c.own + "T12:00").toLocaleDateString(Qt.locale(), Locale.ShortFormat)), run: () => page.ask({ title: qsTr("Ask for the PIN again before it shows something?"), text: qsTr("You can allow it again from the home screen of %1.").arg(c.name),
                 choices: [{ label: qsTr("Leave it as it is"), sign: "close" }, { label: qsTr("Ask for the PIN again"), sign: "lock", run: () => family.ask({ do: "disown", who: c.id }, say) }] }) }] : []),
             { label: qsTr("Remove this profile"), sign: "bin", danger: true, run: () => page.ask({ title: qsTr("Remove the profile of %1?").arg(c.name), text: qsTr("Their apps stay on this device. The choices you made here are gone, and what they saved in games."),
-                choices: [{ label: qsTr("Leave it as it is") }, { label: qsTr("Remove it"), danger: true, run: () => { sending.stop(); draft = null; who = ""; moved(); family.ask({ do: "remove", who: c.id }, trouble => { if (!trouble) { apps.forget(c.id); c.apps.forEach(id => noMore(c.id, id)) } say(trouble) }) } }] }) })
+                choices: [{ label: qsTr("Leave it as it is") }, { label: qsTr("Remove it"), danger: true, run: () => { sending.stop(); draft = null; wanted = {}; who = ""; moved(); family.ask({ do: "remove", who: c.id }, trouble => { if (!trouble) { apps.forget(c.id); c.apps.forEach(id => noMore(c.id, id)) } say(trouble) }) } }] }) })
         return lines
     }
     function half(clock) { const [h, m] = clock.split(":").map(Number); return h * 2 + (m >= 30 ? 1 : 0) }
@@ -171,7 +173,7 @@ QtObject {
         const line = app => ({ kind: "switch", label: app.name, icon: app.icon || "", sign: app.sign || "", value: child.apps.includes(app.id),
             about: there(app) && child.apps.includes(app.id) && (child.aside || []).includes(app.id) ? qsTr("%1 put it away. The plus on their page brings it back.").arg(child.name) : !app.game || !child.apps.includes(app.id) ? Child.about(app, child) : apps.coming[app.id] === "comes" || wanted[app.id] ? Child.onItsWay(app.id) : qsTr("It is not here. Turn this off and on to try again."),
             run: () => child.apps.includes(app.id) ? take(app) : give(app) })
-        const lines = apps.forChildren().map(Games.site).map(line), games = Games.missing(apps.coming)
+        const lines = Child.widestLast(apps.forChildren().map(Games.site)).map(line), games = Games.missing(apps.coming)
         lines.unshift({ kind: "head", label: qsTr("What %1 may open").arg(child.name) })
         lines.push({ kind: "says", sign: "market", label: lines.length > 1 ? qsTr("Others come from Crumpet Market") : qsTr("There are no apps yet"), about: qsTr("Crumpet Market itself is for grown-ups, as it adds and removes apps.") })
         // One that a child finds by its picture, without having to spell it.
@@ -185,7 +187,7 @@ QtObject {
             if (app.game) wanted = Object.assign({}, wanted, { [app.id]: true })
             // Turned off and on again at once, the service hears of no change.
             if ((child.aside || []).includes(app.id)) family.ask({ do: "aside", who: child.id, app: app.id, on: false }, say)
-        }, null, () => apps.start(app.web ? Child.browser : app.id), give)
+        }, null, () => apps.start(app.web ? Child.browser : app.id), site => { give(site); Child.settle(child, app, () => {}) })
     }
     function take(app) {
         change({ apps: child.apps.filter(a => a !== app.id) })
