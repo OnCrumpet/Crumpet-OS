@@ -53,9 +53,14 @@ bool isWebApp(const QString &id)
     return id.startsWith(web) || id.startsWith(webOfMarket);
 }
 
+bool isOnlyAnEntry(const QString &id)
+{
+    return id.startsWith(webOfMarket);
+}
+
 QStringList removalOf(const QString &id, const QString &path, const QString &flatpak, const QStringList &exec)
 {
-    if (id.startsWith(webOfMarket)) {
+    if (isOnlyAnEntry(id)) {
         // Crumpet Market has no command for it. The entry is all there is on the device, and Market goes
         // on without it: its page for the website can still open and remove it.
         const bool opens = std::any_of(exec.begin(), exec.end(), [](const QString &one) { return one.startsWith(QLatin1String("--url=https://")); });

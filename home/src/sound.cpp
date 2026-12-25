@@ -37,7 +37,8 @@ Sound::Sound(QObject *parent)
     });
     m_again.setSingleShot(true);
     connect(&m_again, &QTimer::timeout, this, [this, context] {
-        m_patience = qMin(2 * m_patience, 300000);
+        if (context->state() == Context::State::Ready)
+            m_patience = qMin(2 * m_patience, 300000);
         context->reconnectDaemon();
     });
     connect(context, &Context::stateChanged, this, &Sound::lookAgain);

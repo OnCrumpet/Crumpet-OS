@@ -33,6 +33,9 @@ QStringList namesOf(const QList<std::pair<QString, QString>> &windows);
 
 /// A website that Crumpet Browser or Crumpet Market put among the apps. They all show in the browser's own window.
 bool isWebApp(const QString &id);
+/// One that Crumpet Market put there. The browser knows nothing of it, so what is open or signed in
+/// stays, and Market lists it until it is removed there too.
+bool isOnlyAnEntry(const QString &id);
 
 /// The order of the home row: what the person arranged, then what is new, as it came.
 QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed);
