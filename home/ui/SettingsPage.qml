@@ -13,6 +13,8 @@ FocusScope {
     property bool typing: false
     readonly property string spokenTitle: qsTr("Settings")
     property string section: "network"
+    /// The page that says how far an update is, is on the screen.
+    readonly property bool watching: visible && section === "system"
     // The list one has gone into from a section, or an empty text: "languages", "countries",
     // "allCountries", "keyboards", "allKeyboards", "zones", "modes", "?" for the regions of the
     // world, or such a region.
@@ -147,6 +149,12 @@ FocusScope {
             { kind: "switch", label: qsTr("Sound off"), sign: "silent", value: sound.muted, run: () => sound.mute() },
             { kind: "head", label: qsTr("Where it plays") }]
         for (const o of sound.outputs) lines.push({ kind: "choice", label: o.name, about: o.own || "", value: o.used, run: () => sound.use(o.id) })
+        lines.push({ kind: "head", label: qsTr("Home screen") })
+        if (music.able) {
+            lines.push({ kind: "switch", label: qsTr("Music"), about: qsTr("Soft, and never while something else plays."), value: music.on, run: () => music.on = !music.on })
+            if (music.on) lines.push({ kind: "slider", label: qsTr("Volume of the music"), sign: "sound", value: music.volume, change: by => music.volume += by * 5 })
+        }
+        lines.push({ kind: "switch", label: qsTr("Sounds of the buttons"), about: qsTr("Only here, and never while something plays."), value: device.clicks, run: () => device.clicks = !device.clicks })
         return lines
     }
     function pictureLines() {
@@ -219,7 +227,6 @@ FocusScope {
         return [
             { label: qsTr("Colour"), about: qsTr("Of what stands out, here and on the home screen."), sign: "dot", tint: Look.deepAccent, says: colours[device.colour] || colours.orange,
               run: () => ask({ title: qsTr("Colour"), choices: Object.keys(colours).map(name => ({ kind: "choice", label: colours[name], sign: "dot", tint: Look.colours[name][1], value: name === device.colour, run: () => device.colour = name })) }) },
-            { kind: "switch", label: qsTr("Sounds of the buttons"), about: qsTr("Only here, and never while something plays."), value: device.clicks, run: () => device.clicks = !device.clicks },
             { kind: "switch", label: qsTr("Less movement"), about: qsTr("Things change at once instead of sliding."), value: device.calm, run: () => device.calm = !device.calm },
             { kind: "switch", label: qsTr("Show “Get started”"), about: qsTr("A row with a few things to add to a new device."), value: device.suggests, run: () => device.suggests = !device.suggests },
             { kind: "switch", label: qsTr("Show system tools"), about: qsTr("A last row with the programs that came with the system, such as a terminal. Most need a mouse."), value: device.showTools, run: () => device.showTools = !device.showTools },
@@ -246,7 +253,7 @@ FocusScope {
     function eraseLine() {
         return { label: qsTr("Erase this device"), sign: "bin", danger: true, about: qsTr("For a fresh start, or before you give it away."), says: device.erasing ? qsTr("One moment") : "",
         run: () => device.erasing || ask({ title: qsTr("Erase this device?"),
-            text: qsTr("All files, apps, accounts and settings on this device are erased. This cannot be undone.") + (device.leavesTraces ? " " + qsTr("This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files.") : ""),
+            text: qsTr("All files, apps, accounts and settings on this device are erased. This cannot be undone."),
             choices: [{ label: qsTr("Leave it as it is") }, { label: qsTr("Erase everything"), sign: "bin", danger: true, about: qsTr("The device restarts at once."), run: () => device.eraseEverything() }] }) }
     }
     readonly property var ways: ({ install: qsTr("Installed"), look: qsTr("Only looked for"), off: qsTr("Off") })

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs systemd-repart, with two things done for it that it does not do by itself here.
+# Runs systemd-repart, with three things done for it that it does not do by itself here.
 #
 # An update that was cut off leaves a partition that systemd-repart does not know: it looks for a
 # second system partition, finds no room to make one, and gives up, and a factory reset then erases
@@ -13,5 +13,9 @@ mend_spare "$disk" "$root_type"
 
 # Outside the initrd it leaves a requested factory reset alone, unless it is told.
 options=(--dry-run=no)
-[ "$(/usr/lib/systemd/systemd-factory-reset status)" != on ] || options+=(--factory-reset=yes)
+if [ "$(/usr/lib/systemd/systemd-factory-reset status)" = on ]; then
+  options+=(--factory-reset=yes)
+  # It only takes the partition out of the list. If the power goes now, the next start comes here again.
+  /usr/lib/crumpet-os/data forget
+fi
 exec systemd-repart "${options[@]}"

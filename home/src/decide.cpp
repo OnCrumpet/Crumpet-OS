@@ -1,6 +1,7 @@
 #include "decide.h"
 #include <QRegularExpression>
 #include <algorithm>
+#include <QtMath>
 
 namespace decide {
 
@@ -315,6 +316,14 @@ QString withoutYear(QString format)
 int volumeStep(int percent, int by)
 {
     return qBound(0, percent + by, 100);
+}
+
+float musicLevel(int percent)
+{
+    if (percent <= 0)
+        return 0;
+    const double decibels = percent < 50 ? (percent - 50) * 0.5 : qMin(percent, 100) * 0.2 - 10;
+    return float(qPow(10, decibels / 20));
 }
 
 QString soundFrom(const QString &output, const QString &plug, const QString &form)

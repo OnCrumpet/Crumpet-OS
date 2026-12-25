@@ -1,5 +1,6 @@
 #include "player.h"
 #include "cell.h"
+#include "stage.h"
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>

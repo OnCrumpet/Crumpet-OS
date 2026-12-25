@@ -246,12 +246,12 @@ storage() {
   ask
   [ "$answer" = yes ] || return
   busy "Repairing the storage" "This can take a few minutes. Leave the device plugged in."
-  local disk=/dev/disk/by-partlabel/crumpet-data try=$run/try
+  local disk=/dev/mapper/crumpet-data try=$run/try
   systemctl stop var.mount 2>/dev/null
   mkdir -p $try
   opens() { mount -t btrfs -o "${1:-defaults}" $disk $try && touch $try/.repair && rm $try/.repair && sync -f $try; local ok=$?; umount $try 2>/dev/null; return $ok; }
-  if [ ! -e $disk ]; then
-    log "There is no data partition."
+  if ! /usr/lib/crumpet-os/data open; then
+    log "The data partition cannot be unlocked."
   elif opens ||
     { btrfs rescue super-recover -y $disk >&2; opens; } ||
     opens rescue=usebackuproot ||
@@ -284,7 +284,6 @@ forgot() {
 
 erase() {
   page "Erase everything?" "All files, apps, accounts and settings on this device are erased. This cannot be undone."
-  ! /usr/lib/crumpet-os/leaves-traces || text "This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files."
   item cancel "Cancel"
   item yes "Erase everything"
   ask

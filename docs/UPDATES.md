@@ -123,10 +123,8 @@ system, without anything that was added to it:
 If the version running has none, another one with changes that is waiting, or that one could go back to, is
 removed before anything is erased.
 
-It also tells the disk that nothing on the partition is needed any more, which most SSDs then wipe by
-themselves. A hard disk, and some USB sticks and memory cards, cannot be told. What was there can then be
-found with special tools until something else is written over it. `leaves_traces` in `status` is `true` on
-such a disk, and whoever offers to erase has to say so, as the repair screen does.
+What is erased is the key of the data partition, which is encrypted, and then the partition itself. So it
+takes seconds and also works on a hard disk ([ENCRYPTION.md](ENCRYPTION.md)).
 
 If the kept copy is missing too, erasing goes on and the packages stay, as nobody should be unable
 to erase what is theirs. `status` then still lists them. The next `install` brings a copy again.
@@ -261,4 +259,5 @@ Devices know the main key, and each signature carries its word for the key that 
 
 `tools/test-updates.sh` installs, breaks and cuts off updates in a virtual machine. In seconds, and
 without one, `tools/test-quiet.sh` checks when updates come by themselves and what people are told,
-`tools/test-protect.py` how the PINs are kept, and `tools/test-repair.sh` what the repair screen does.
+`tools/test-protect.py` how the PINs are kept, `tools/test-repair.sh` what the repair screen does, and `tools/test-data.sh` how the encrypted partition is
+made, opened and erased.
