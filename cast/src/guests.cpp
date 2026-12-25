@@ -65,7 +65,9 @@ void Guests::ask(const Guest &guest, const Answer &answer)
             return answer({});
         // The grown-up has gone by now, and the child would be the one to say yes.
         if (taken()) {
-            if (m_kids->phone() != guest.address.toString())
+            if (m_moved)
+                moved();
+            if (m_moved || m_kids->phone() != guest.address.toString())
                 return answer(tr("A child is using this TV now."));
             letIn(guest.address);
             return answer({});
@@ -128,6 +130,7 @@ void Guests::answer(bool yes)
 void Guests::letIn(const QHostAddress &address)
 {
     m_in.insert(address, QDeadlineTimer(m_yes));
+    m_moved = false;
     if (m_asking.address == address)
         settle({});
     Q_EMIT changed();
@@ -153,8 +156,9 @@ void Guests::setTimes(std::chrono::milliseconds yes, std::chrono::milliseconds n
 
 void Guests::moved()
 {
-    if (lent())
-        m_kids->take({}, [](bool) {});
+    // Until the service has heard of it. It may not answer just now, and then lent() is not known either.
+    m_moved = true;
+    m_kids->take({}, [this](bool kept) { m_moved = m_moved && !kept; });
     forget();
 }
 

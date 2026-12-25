@@ -76,6 +76,8 @@ void Kids::ask(const std::function<void(bool)> &then)
 
 void Kids::take(const QString &phone, const std::function<void(bool)> &then)
 {
+    if (!known())
+        return then(false);
     const QString lent = m_lent;
     send({{u"do"_s, u"take"_s}, {u"lent"_s, lent}, {u"phone"_s, phone}}, [this, lent, phone, then](const QJsonObject &now) {
         then(!now.contains(u"error") && !lent.isEmpty() && m_lent == lent && m_phone == phone);

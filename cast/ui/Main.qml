@@ -74,7 +74,9 @@ Window {
     // it says how, and changes nothing.
     readonly property bool lent: guests.lent
     // Until it is known who is there, and once a child's time is over, there is nothing to change either.
-    readonly property bool grown: guests.grown
+    readonly property bool grown: guests.grown && always.looked
+    // The service may have been busy.
+    Timer { running: window.visible && !window.grown && !window.lent; interval: 5000; repeat: true; onTriggered: always.look() }
     readonly property int rows: !grown ? 0 : guests.allowed > 0 ? 2 : 1
     onRowsChanged: row = Math.max(0, Math.min(row, rows - 1))
     onVisibleChanged: { row = 0; closing = false; if (visible) { always.look(); stage.readTrouble() } if (asked) comesUp() }
@@ -132,7 +134,7 @@ Window {
             }
             Repeater {
                 model: window.lent ? [
-                    { who: qsTr("For a grown-up"), how: guests.taken ? qsTr("One phone, tablet or computer is allowed already, and any other is refused. To allow another one, press “A film from a phone” again.") : qsTr("Stay until the film runs. The first phone, tablet or computer that you allow here can show anything on it. Any other is refused.") },
+                    { who: qsTr("For a grown-up"), how: guests.taken ? qsTr("One phone, tablet or computer was allowed already, and any other is refused. To allow another one, press “A film from a phone” again.") : qsTr("Stay until the film runs. The first phone, tablet or computer that you allow here can show anything on it. Any other is refused.") },
                     { who: qsTr("Android phone or tablet"), how: qsTr("Open an app that can cast to a TV, and choose this TV there. For films of your own that is CastLab or BubbleUPnP, for videos from the web Grayjay.") },
                     { who: qsTr("Windows"), how: qsTr("Click a film, song or photo with the right mouse button and choose “Cast to Device”.") },
                     { who: qsTr("iPhone and iPad"), how: qsTr("They cannot do this here. A grown-up can send the film to the TV with “Phone as remote” on their own home screen.") }

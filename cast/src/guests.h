@@ -76,4 +76,5 @@ private:
     QTimer m_waits, m_fades;
     QHostAddress m_withdrawn;
     int m_withdrawals = 0;
+    bool m_moved = false; // and the service does not know yet
 };

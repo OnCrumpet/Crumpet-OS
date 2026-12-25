@@ -424,7 +424,16 @@ private Q_SLOTS:
         const auto still = ask(home, "192.0.2.7");
         QTRY_COMPARE(*still, QString());
         // On another network that address is somebody else's.
-        home.guests.moved();
+        const QList<decide::Net> flat{{QHostAddress(u"192.0.2.1"_s), 24}}, cafe{{QHostAddress(u"198.51.100.1"_s), 24}};
+        home.door.setNets(flat);
+        home.answers = false;
+        home.door.setNets(cafe);
+        const auto unheard = ask(home, "192.0.2.7");
+        QTRY_VERIFY(unheard->contains(u"child"_s));
+        QCOMPARE(home.phone.toString(), u"192.0.2.7"_s);
+        home.answers = true;
+        const auto heard = ask(home, "192.0.2.7");
+        QTRY_VERIFY(heard->contains(u"child"_s));
         QTRY_VERIFY(home.phone.toString(u"-"_s).isEmpty());
         const auto elsewhere = ask(home, "192.0.2.7");
         QTRY_VERIFY(elsewhere->contains(u"child"_s));

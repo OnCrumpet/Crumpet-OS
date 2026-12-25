@@ -35,6 +35,7 @@ struct Page {
     QLocalServer family;
     QByteArray who = "grown", lent;
     QJsonValue phone;
+    bool answers = true;
     Kids kids{folder.filePath(u"family"_s)};
     Guests guests{&kids};
     Pretend player;
@@ -51,6 +52,8 @@ struct Page {
             QLocalSocket *line = family.nextPendingConnection();
             QObject::connect(line, &QLocalSocket::readyRead, line, [this, line] {
                 const QJsonObject asked = QJsonDocument::fromJson(line->readLine()).object();
+                if (!answers)
+                    return;
                 if (asked[u"do"] == u"take"_s)
                     phone = asked[u"phone"];
                 line->write(QJsonDocument(QJsonObject{{u"who"_s, QString::fromLatin1(who)}, {u"lent"_s, QString::fromLatin1(lent)}, {u"phone"_s, phone}}).toJson(QJsonDocument::Compact) + '\n');
@@ -133,9 +136,8 @@ class Pages : public QObject
     /// Whatever the family's service was asked before this has its answer too.
     static void answered(Page &page)
     {
-        QSignalSpy known(&page.always, &Always::changed);
         page.always.look();
-        QTRY_VERIFY(!known.isEmpty());
+        QTRY_VERIFY(page.always.looked());
     }
     static void allowed(Page &page)
     {
@@ -181,9 +183,9 @@ private Q_SLOTS:
         QCOMPARE(page.always.on(), on);
         // Never again.
         page.open();
-        sees(page, howTo, ready);
         // Until it is known who is there, nobody is asked. So that must not be the reason.
         answered(page);
+        sees(page, howTo, ready);
         page.press(Qt::Key_Escape);
         QVERIFY(!page.window->isVisible());
         QCOMPARE(page.always.on(), on);
@@ -218,9 +220,8 @@ private Q_SLOTS:
         Page page;
         page.who = who;
         QVERIFY(!page.always.open()); // Not known yet.
-        QSignalSpy known(&page.always, &Always::changed);
         page.open();
-        QTRY_VERIFY(!known.isEmpty());
+        QTRY_VERIFY(page.always.looked());
         if (who == "grown") {
             page.read();
             page.press(Qt::Key_Return);
@@ -275,6 +276,24 @@ private Q_SLOTS:
         page.press(Qt::Key_Escape);
         QVERIFY(!page.window->isVisible());
         QVERIFY(!page.always.on());
+    }
+
+    /// The last one here was a grown-up, and the service has not said yet who it is now.
+    void nobodyKnowsWhoItIs()
+    {
+        Page page;
+        opened(page);
+        QVERIFY(page.shows(ready));
+        page.window->hide();
+        page.answers = false;
+        page.open();
+        page.read();
+        QVERIFY(!page.shows(ready));
+        page.press(Qt::Key_Return);
+        QVERIFY(!page.always.on());
+        // It asks again by itself.
+        page.answers = true;
+        QTRY_VERIFY_WITH_TIMEOUT(page.shows(ready), 15000);
     }
 
     /// Someone who wants to show something goes first, and OK then answers only that.
