@@ -242,6 +242,17 @@ Item {
             compare(lines().currentIndex, 11)
             send(Qt.Key_Down)
             compare(lines().currentIndex, 0)
+            // Whoever holds the key comes to rest at the end.
+            verify(!lines().step(-1, true))
+            compare(lines().currentIndex, 0)
+            // Also for someone who comes back with the largest letters.
+            device.size = 1.6
+            tryVerify(() => lines().contentHeight <= lines().height + 1)
+            device.size = 1
+            // A finger would touch the line beside it.
+            setup.edition = "phone"
+            tryVerify(() => lines().itemAtIndex(0).height > label("Deutsch").height * 2)
+            setup.edition = "tv"
             // Other lists end where they end.
             window.open("looks")
             hears()
