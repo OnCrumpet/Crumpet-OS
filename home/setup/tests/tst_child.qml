@@ -353,9 +353,9 @@ Item {
         }
         function test_aPhoneIsLentOnlyWithAYes() {
             let asked = null, no = 0
-            const said = []
-            const lend = () => Child.lend(family.child, what => asked = what, trouble => said.push(trouble), () => ++no)
-            lend()
+            const said = [], more = []
+            const home = { ask: what => asked = what, lock: () => ++no, always: (child, next) => more.push(next) }
+            Child.lend(family.child, home, trouble => said.push(trouble))
             compare(family.asked.length, 0)
             asked.no()
             asked.choices[2].run()
@@ -365,7 +365,11 @@ Item {
             compare(said.join(), "Not now")
             compare(family.asked[0].do + family.asked[0].who + family.asked[0].on + family.asked[0].always, "lendc1trueundefined")
             verify(family.asked[0].other)
+            // By now the child may have the remote: for good it takes the PIN again, and what it opened is over.
+            no = 0
             asked.choices[1].run()
+            compare([no, family.asked.length, more.length].join(), "1,1,1")
+            more[0]()
             compare(family.asked[1].do + family.asked[1].who + family.asked[1].on + family.asked[1].always, "lendc1truetrue")
             verify(family.asked[1].other)
         }
@@ -402,7 +406,7 @@ Item {
         }
         function test_aFilmCanWaitForTheNextVisit() {
             let sheet = null, done = []
-            const home = { open: () => done.push("open"), pin: next => { done.push("pin"); next() }, ask: what => { sheet = what }, lock: () => done.push("lock"), say: trouble => { if (trouble) done.push(trouble) }, visit: () => 0 }
+            const home = { open: () => done.push("open"), pin: next => { done.push("pin"); next() }, always: (child, next) => { done.push("again"); next() }, ask: what => { sheet = what }, lock: () => done.push("lock"), say: trouble => { if (trouble) done.push(trouble) }, visit: () => 0 }
             const film = () => Child.film(family.child, Object.assign({ lent: null, phone: null, only: false }, family.rules), home)
             film()
             compare(done.length, 0) // no PIN yet
@@ -421,12 +425,13 @@ Item {
                 compare(done.join(), "pin")
                 family.refuses = true
                 sheet.choices[choice].run()
-                compare([done.join(), family.child.wishes.length].join(), "pin,lock,Not now,1")
+                const again = choice ? "lock,again," : ""
+                compare([done.join(), family.child.wishes.length].join(), "pin," + again + "lock,Not now,1")
                 compare(family.asked[family.asked.length - 1].do, "lend") // and nothing after it
                 family.refuses = false
                 sheet.choices[choice].run()
                 compare(family.child.wishes.length, 0)
-                compare(done.join(), "pin,lock,Not now,lock,open")
+                compare(done.join(), "pin," + again + "lock,Not now," + again + "lock,open")
             }
             // The service would let go of the oldest wish without a word.
             const many = Array.from({ length: 12 }, (_, i) => "w" + i)
@@ -512,7 +517,7 @@ Item {
         /// A grown-up on the page of the child. `log` has what became of the PIN.
         function visit() {
             const v = { sheet: null, log: [], left: 0 }
-            v.home = { open: () => v.log.push("open"), pin: next => { v.log.push("pin"); next() }, ask: what => { v.sheet = what; v.waits = what.patience || 0 }, lock: () => v.log.push("lock"), say: trouble => { if (trouble) v.log.push(trouble) }, visit: () => v.left }
+            v.home = { open: () => v.log.push("open"), start: id => v.log.push(id), always: (child, next) => { v.log.push("again"); next() }, pin: next => { v.log.push("pin"); next() }, ask: what => { v.sheet = what; v.waits = what.patience || 0 }, lock: () => v.log.push("lock"), say: trouble => { if (trouble) v.log.push(trouble) }, visit: () => v.left }
             v.names = () => v.sheet.choices.map(one => one.label).join()
             v.press = label => { const s = v.sheet; v.sheet = null; s.choices.find(one => one.label === label).run() }
             return v
@@ -552,8 +557,90 @@ Item {
             film()
             v.press("Go on to the film")
             v.press("Always allow the same one")
-            compare(v.log.join(), "pin,lock,pin,lock,open")
+            compare(v.log.join(), "pin,lock,pin,lock,again,lock,open")
             compare(family.child.wishes.join(), "f")
+        }
+        function test_cartoonsHaveAPictureAndNoOtherWebsite() {
+            const site = Games.sites[0]
+            // Its entry says only the name, and the browser's picture.
+            const entry = { id: site.id, name: "YouTube Kids", icon: "browser", ownPlayer: true, web: "" }
+            top.all = [entry, ...top.few]
+            page.open("wishes")
+            compare([page.list[0].name, page.list[0].sign, page.list[0].icon].join(), "YouTube Kids," + site.sign + ",browser")
+            keys(Qt.Key_Return)
+            compare(family.child.wishes.join(), site.id)
+            family.change({ wishes: [site.id, "d"] })
+            const v = visit()
+            Child.offer(v.home, false)
+            verify(v.sheet.choices[0].about.includes("no other website") && v.sheet.choices[0].sign === site.sign)
+            v.press("YouTube Kids")
+            // Nothing is asked about websites, and nothing is fetched.
+            compare([v.names(), v.waits, family.child.apps.includes(site.id), apps.added.length].join("|"), "Open it now,Later|120000|true|0")
+            verify(!v.log.length)
+            const together = v.sheet
+            v.press("Later")
+            compare(v.names(), "That is all,D")
+            // Back, or two minutes without a press.
+            together.no()
+            compare(v.log.join(), "lock")
+            v.log = []
+            // A film that they came for is still there after it, and a refusal leads to no website.
+            family.change({ apps: ["a"], wishes: [site.id] })
+            Child.offer(v.home, false, true)
+            v.press("YouTube Kids")
+            v.press("Later")
+            compare(v.sheet.title, "May a phone show something to Lily?")
+            family.change({ apps: ["a"], wishes: [site.id] })
+            Child.offer(v.home, false)
+            family.refuses = true
+            v.press("YouTube Kids")
+            family.refuses = false
+            compare([v.log.join(), v.sheet].join("|"), "lock,Not now|")
+            v.log = []
+            family.change({ apps: ["a"], wishes: [site.id] })
+            Child.offer(v.home, true)
+            v.press("YouTube Kids")
+            v.press("Open it now")
+            compare(v.log.join(), "lock," + site.id)
+            // Somebody else may be there by now.
+            family.change({ apps: ["a"], wishes: [site.id] })
+            Child.offer(v.home, true)
+            v.log = []
+            const give = v.sheet.choices.find(one => one.label === "YouTube Kids")
+            v.sheet = null
+            v.left = 1
+            give.run()
+            compare([v.log.join(), v.sheet].join("|"), "lock|")
+            apps.allowed = [entry]
+            page.toStart()
+            compare(page.list[0].sign, site.sign)
+            settings.open("c1", "apps")
+            const line = settings.lines().find(one => one.label === "YouTube Kids")
+            compare(line.sign, site.sign)
+            verify(line.about.includes("no other website"))
+        }
+        function test_downFromTheirPictureIsTheFirstTile() {
+            apps.allowed = top.few
+            page.toStart()
+            keys(Qt.Key_Right, Qt.Key_Right)
+            compare(at(), "C")
+            keys(Qt.Key_Up)
+            keys(Qt.Key_Left, Qt.Key_Left, Qt.Key_Down)
+            compare(at(), "A")
+            keys(Qt.Key_Right, Qt.Key_Up, Qt.Key_Down)
+            compare(at(), "B") // back to where they were
+        }
+        function test_theyComeBackToWhatWasOpened() {
+            apps.allowed = top.few
+            page.toStart()
+            keys(Qt.Key_Right)
+            compare(at(), "B")
+            apps.starting = { id: "c" }
+            apps.starting = {}
+            compare(at(), "C")
+            apps.starting = { id: "elsewhere" }
+            apps.starting = {}
+            compare(at(), "C")
         }
         function test_onlyWhatFollowsThePinClosesByItself() {
             const v = visit()

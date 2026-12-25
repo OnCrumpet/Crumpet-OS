@@ -548,7 +548,6 @@
  "No other child here has it. What was saved in it stays.": "Nenhuma outra criança aqui tem este app. O que foi salvo nele continua guardado.",
  "This phone is allowed only this time": "Este celular está permitido só desta vez",
  "To take one away again, hold OK on it.": "Para tirar um deles, segure OK sobre ele.",
- "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "Para o próprio tablet: %1 poderá continuar com ele sem o PIN, dentro do seu tempo. Você pode encerrar isso em Configurações. Atrás de um repetidor Wi-Fi, outros celulares podem contar como o mesmo.",
  "It came more than ten minutes after the PIN. To keep it as their own, choose it again with the PIN and stay until the film runs.": "Ele chegou mais de dez minutos depois do PIN. Para guardá-lo como o da criança, escolha-o de novo com o PIN e fique até o filme começar.",
  "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "Esta TV não consegue reconhecê-lo, ou o armazenamento dela está cheio. Por isso, vai precisar do PIN de novo da próxima vez.",
  "From their own tablet, for example. You allow it for this time or for good, and stay until the film runs.": "Do próprio tablet, por exemplo. Você permite desta vez ou para sempre, e fica até o filme começar.",
@@ -573,5 +572,13 @@
  "The TV names it itself.": "É a própria TV que indica.",
  "%1 was made for a mouse": "%1 foi feito para um mouse",
  "If the arrows do nothing, hold Home. The quick menu has a pointer that they can move.": "Se as setas não fizerem nada, segure Início. O menu rápido tem um ponteiro que elas podem mover.",
- "Every free channel of the aerial, at any hour. Nothing is held back by age.": "Todos os canais gratuitos da antena, a qualquer hora. Nada é bloqueado por idade."
+ "Every free channel of the aerial, at any hour. Nothing is held back by age.": "Todos os canais gratuitos da antena, a qualquer hora. Nada é bloqueado por idade.",
+ "Open %1 together now?": "Abrir %1 juntos agora?",
+ "The first time, it asks a parent a few questions, such as your year of birth and how old %1 is. After that it opens by itself. No account is needed: choose “Skip” there.": "Na primeira vez, faz algumas perguntas aos pais, como o seu ano de nascimento e a idade de %1. Depois abre direto. Não precisa de conta: escolha “Pular” ali.",
+ "Whoever opens it first gives the answers.": "Quem abrir primeiro dá as respostas.",
+ "Open it now": "Abrir agora",
+ "Always without the PIN?": "Sempre sem o PIN?",
+ "With the PIN once more, a grown-up lets %1 show films from the same phone from now on.": "Com o PIN mais uma vez, um adulto permite que %1 mostre filmes do mesmo celular de agora em diante.",
+ "Cartoons, songs and other videos for children, from Google, with some advertising. It leads to no other website but Google's sign-in. The first time, it asks a parent some questions. No account is needed: choose “Skip” there.": "Desenhos, músicas e outros vídeos para crianças, do Google, com alguma publicidade. Não leva a nenhum outro site além do login do Google. Na primeira vez, faz algumas perguntas aos pais. Não precisa de conta: escolha “Pular” ali.",
+ "Asks for the PIN once more. For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "Pede o PIN mais uma vez. Para o próprio tablet: %1 poderá continuar com ele sem o PIN, dentro do seu tempo. Você pode encerrar isso em Configurações. Atrás de um repetidor Wi-Fi, outros celulares podem contar como o mesmo."
 }

@@ -17,10 +17,21 @@ QtObject {
         { id: "net.hhoney.rota", name: "ROTA", about: qsTr("Puzzles in small worlds that one can walk all around."), sign: "game-turn", colour: "#6a4fb0", deaf: true },
         { id: "org.gnome.TwentyFortyEight", name: "2048", about: qsTr("Push tiles together until they make 2048."), sign: "game-tiles", colour: "#9a5a2a", deaf: true }
     ]
+    // Websites that open alone, see session/one-site. Each was gone through with only the arrows, OK and Back,
+    // from a parent's questions to a video. The entry there says the name and the address.
+    readonly property var sites: [
+        { id: "io.github.oncrumpet.home.only.youtubekids", sign: "only-cartoons", colour: "#8a3f6b", site: true,
+          about: qsTr("Cartoons, songs and other videos for children, from Google, with some advertising. It leads to no other website but Google's sign-in. The first time, it asks a parent some questions. No account is needed: choose “Skip” there.") }
+    ]
     /// Those that could still come. `held` only says when to look again.
     function missing(held) { return here.canAdd ? all.filter(game => !here.has(game.id)).map(game => Object.assign({ game: true }, game)) : [] }
     function deaf(id) { const game = find(id); return !!game && game.deaf === true }
     /// Drawn as in the list of wishes also once it is here: a child knows it by that picture.
-    function drawn(app) { const game = find(app.id); return game ? Object.assign({}, app, { game: true, sign: game.sign, colour: game.colour }) : app }
+    function drawn(app) {
+        const game = find(app.id)
+        return game ? Object.assign({}, app, { game: true, sign: game.sign, colour: game.colour }) : site(app)
+    }
+    /// With the words and the picture of a website for children, if it is one.
+    function site(app) { return Object.assign({}, app, sites.find(one => one.id === app.id)) }
     function find(id) { return all.find(game => game.id === id) || null }
 }

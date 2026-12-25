@@ -43,7 +43,7 @@ public:
     Q_INVOKABLE void forget(const QString &child);
     Q_INVOKABLE QVariantMap about(const QString &id) const;
     /// The entry a window belongs to, or an empty text.
-    QString entryFor(const QString &windowName, const QString &cgroup) const;
+    QString entryFor(const QString &windowName, const QString &cgroup, const QByteArray &command) const;
     /// The app that was starting is there, or there is no use in waiting for it.
     Q_INVOKABLE void arrived();
     /// An app is starting, and no window of it was in front yet.

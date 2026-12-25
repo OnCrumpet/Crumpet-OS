@@ -48,9 +48,34 @@ private Q_SLOTS:
         QVERIFY(keepsOneForEach(kart, there));
         QVERIFY(!keepsOneForEach(kart, "/var/home/crumpet/.local/share/flatpak/exports/share/applications/net.supertuxkart.SuperTuxKart.desktop"));
         QVERIFY(!keepsOneForEach("com.valvesoftware.Steam", there));
+        // Nor one answer for all on what a parent chose there by age.
+        QVERIFY(keepsOneForEach("io.github.oncrumpet.home.only.youtubekids", "/usr/share/applications/io.github.oncrumpet.home.only.youtubekids.desktop"));
         QVERIFY(isChild("c1") && isChild("c12"));
         for (const char *no : {"", "c", "grown", "..", "c1/..", "c1\n", "/c1", "C1"})
             QVERIFY2(!isChild(no), no);
+    }
+    void aWebsiteForChildrenIsNotTheBrowser()
+    {
+        const QString site = "io.github.oncrumpet.home.only.youtubekids", entry = "/usr/share/applications/" + site + ".desktop", browser = "io.github.oncrumpet.browser";
+        QVERIFY(isOnlySite(site, entry));
+        // Only ours open nothing else. Somebody can write an entry with such a name.
+        QVERIFY(!isOnlySite(site, "/var/home/crumpet/.local/share/applications/" + site + ".desktop"));
+        QVERIFY(!isOnlySite(browser, "/usr/share/applications/io.github.oncrumpet.browser.desktop"));
+        QCOMPARE(placeOf({site, entry, true, false}, {}, {}), Place::Nowhere);
+        QCOMPARE(removalOf(site, entry, {}, {"/usr/lib/crumpet-home/one-site"}), QStringList());
+        // Its window has the browser's name, and would be refused.
+        const auto command = [](const QByteArray &folder) { return QByteArrayList{"/usr/bin/crumpet-browser", "--user-data-dir=" + folder, "--app=youtubekids", {}}.join('\0'); };
+        const QByteArray theirs = command("/var/home/crumpet/.local/share/crumpet-children/c2/.config/crumpet-only-youtubekids");
+        QCOMPARE(siteOf(browser, theirs, {browser, site}), site);
+        // As the browser leaves it once it runs.
+        QCOMPARE(siteOf(browser, QByteArray(theirs).replace('\0', ' ').trimmed() + '\0', {browser, site}), site);
+        QCOMPARE(siteOf(browser, theirs, {browser}), browser);
+        QCOMPARE(siteOf(browser, command("/var/home/crumpet/.config/crumpet-browser"), {browser, site}), browser);
+        QCOMPARE(siteOf(browser, QByteArrayList({"/usr/bin/crumpet-browser", "https://example.org/crumpet-only-youtubekids"}).join('\0'), {browser, site}), browser);
+        QCOMPARE(siteOf(browser, {}, {browser, site}), browser);
+        // Another program that is told of that folder is still that one.
+        QCOMPARE(siteOf("org.kde.konsole", theirs, {browser, site}), QString("org.kde.konsole"));
+        QCOMPARE(siteOf({}, theirs, {browser, site}), QString());
     }
     void theVoiceHasNamesOfItsOwn()
     {
@@ -194,7 +219,7 @@ private Q_SLOTS:
         QCOMPARE(arrange({}, {maze, help, "films", market}, {}, true), QStringList({market, "films", help, maze}));
         QFile games(QStringLiteral(HOME_DIR "/ui/Games.qml"));
         QVERIFY(games.open(QIODevice::ReadOnly));
-        static const QRegularExpression ids(QStringLiteral("\\{ id: \"([^\"]+)\""));
+        static const QRegularExpression ids(QStringLiteral("\\{ id: \"((?!io[.]github[.]oncrumpet)[^\"]+)\""));
         int found = 0;
         for (const auto &match : ids.globalMatch(QString::fromUtf8(games.readAll()))) {
             ++found;
@@ -652,7 +677,7 @@ private Q_SLOTS:
     {
         QFile file(QFINDTESTDATA("../ui/Games.qml"));
         QVERIFY(file.open(QIODevice::ReadOnly));
-        static const QRegularExpression id(QStringLiteral("\\{ id: \"([^\"]+)\""));
+        static const QRegularExpression id(QStringLiteral("\\{ id: \"((?!io[.]github[.]oncrumpet)[^\"]+)\""));
         int games = 0;
         for (const auto &found : id.globalMatch(QString::fromUtf8(file.readAll()))) {
             const QString name = found.captured(1);

@@ -51,9 +51,6 @@
  "Up repeats a part.": "上で一部分を繰り返します。",
  "For a grown-up": "おとなの方へ",
  "Stay until the film runs. The first phone, tablet or computer that you allow here can show anything on it. Any other is refused.": "映画が始まるまでそばにいてください。ここで最初に許可したスマートフォン、タブレット、パソコンは、中にあるものを何でも表示できます。ほかの機器は拒否されます。",
- "Android phone or tablet": "Androidのスマートフォン・タブレット",
- "Open an app that can cast to a TV, and choose this TV there. For films of your own that is CastLab or BubbleUPnP, for videos from the web Grayjay.": "テレビにキャストできるアプリを開き、このテレビを選んでください。自分の動画なら CastLab か BubbleUPnP、ウェブの動画なら Grayjay です。",
- "They cannot do this here. A grown-up can send the film to the TV with “Phone as remote” on their own home screen.": "ここではできません。おとなの方が自分のホーム画面の「スマホをリモコンに」で映画をテレビに送れます。",
  "One phone, tablet or computer was allowed already, and any other is refused. To allow another one, press “A film from a phone” again.": "すでに 1 台のスマホ、タブレット、またはパソコンが許可されたため、ほかの機器は拒否されます。別の機器を許可するには、もう一度「スマホの動画」を押してください。",
  "Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.": "ネットワーク上のアドレスは %1 です。許可すると、ほかの人がこのテレビを使うまで、最長 4 時間、表示と音量の変更ができます。このあと、ほかの機器は許可されません。心当たりがなければ許可しないでください。",
  "Paused": "一時停止中",
@@ -63,7 +60,11 @@
  "Loading what was sent…": "送られたものを読み込んでいます…",
  "Sent as %1": "%1 で受信",
  "%1 bit": "%1 ビット",
- "Ready. This TV is called “%1”. Only the phone or tablet that a grown-up allowed for good can show something.": "準備ができました。このテレビの名前は「%1」です。大人がずっと許可したスマホまたはタブレットだけが表示できます。",
  "If their own is refused now, it can have joined the network anew. Press “A film from a phone” again: with the PIN, you can allow it once more, or another one.": "子どもの機器が拒否される場合は、ネットワークに新しく接続し直した可能性があります。もう一度「スマホの動画」を押すと、PIN を使ってその機器か別の機器を許可できます。",
- "Its address on your network is %1. If you allow it, it can show things and change the volume whenever this child has the TV, without the PIN and also on other days. Say no if it is not the child’s own.": "ネットワーク上のアドレスは %1 です。許可すると、この子どもがテレビを使うときはいつでも、別の日でも PIN なしで、表示と音量の変更ができます。子ども自身の機器でなければ許可しないでください。"
+ "Its address on your network is %1. If you allow it, it can show things and change the volume whenever this child has the TV, without the PIN and also on other days. Say no if it is not the child’s own.": "ネットワーク上のアドレスは %1 です。許可すると、この子どもがテレビを使うときはいつでも、別の日でも PIN なしで、表示と音量の変更ができます。子ども自身の機器でなければ許可しないでください。",
+ "Open the film on the phone or tablet, press the sign for casting there and choose “%1”.": "スマートフォンかタブレットで動画を開き、そこでキャストのマークを押して「%1」を選んでね。",
+ "What can do it": "使えるもの",
+ "On Android, the apps CastLab or BubbleUPnP for films of your own, and Grayjay for videos from the web. On Windows, the right mouse button and “Cast to Device”. An iPhone or iPad cannot do this here.": "Android では、自分の動画には CastLab か BubbleUPnP、ウェブの動画には Grayjay のアプリ。Windows では、マウスの右ボタンから「デバイスでキャスト」。iPhone と iPad ではここではできません。",
+ "What it sends comes by itself.": "送ったものはそのまま映ります。",
+ "The first time, a grown-up is asked here whether it may.": "はじめの 1 回は、映してよいかここで大人の人に聞きます。"
 }

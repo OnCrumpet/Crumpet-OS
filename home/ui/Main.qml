@@ -443,6 +443,8 @@ Window {
     readonly property var grownUp: ({
         open: () => { const there = windows.windowOf(Child.casting); if (there) windows.goTo(there); else apps.start(Child.casting) },
         pin: then => withPin(qsTr("A film from a phone"), qsTr("A grown-up enters the PIN. Then a phone, tablet or computer can show it here."), then),
+        always: (child, then) => withPin(qsTr("Always without the PIN?"), qsTr("With the PIN once more, a grown-up lets %1 show films from the same phone from now on.").arg(child.name), then),
+        start: id => apps.start(id),
         ask: what => { sheet.from = front; sheet.ask(what) }, lock: lock, say: say, visit: () => leavings })
     function say(trouble) { if (trouble) notes.say({ icon: "dialog-warning", title: qsTr("That did not work"), text: trouble }) }
     function showSettings(section) { if (stage !== "grown") return; cameFrom = ""; settings.shown = true; settings.show(section) }
@@ -499,7 +501,7 @@ Window {
         if (group === "child") {
             sheet.from = childHome
             const drawing = Games.drawn(app).sign   // the picture they know it by
-            choices.push({ label: qsTr("Put it away"), sign: "minus", about: qsTr("You get it back with the plus."), run: () => { if (open) windows.closeApp(open); childHome.putAside(app, true) } })
+            choices.push({ label: qsTr("Put it away"), sign: "away", about: qsTr("You get it back with the plus."), run: () => { if (open) windows.closeApp(open); childHome.putAside(app, true) } })
             // A child who opens it by mistake, or does not like it, is told whom to fetch.
             choices.push({ label: qsTr("Take it away"), sign: "grownup", about: qsTr("A grown-up does that, with the PIN."), run: () => withPin(qsTr("Take %1 away from %2?").arg(app.name).arg(family.child.name), qsTr("A grown-up enters the PIN first."), () => takeApp(app)) })
             sheet.ask({ title: app.name, text: [app.about, (Games.find(app.id) || {}).pad].filter(text => text).join(". ").replace("..", "."), icon: drawing ? "" : app.icon, signs: drawing ? [drawing] : [], choices: choices })

@@ -51,9 +51,6 @@
  "Up repeats a part.": "أعلى لتكرار جزء.",
  "For a grown-up": "للكبار",
  "Stay until the film runs. The first phone, tablet or computer that you allow here can show anything on it. Any other is refused.": "ابقَ حتى يبدأ الفيلم. أول هاتف أو جهاز لوحي أو حاسوب تسمح له هنا يمكنه عرض أي شيء عليه، ويُرفض أي جهاز آخر.",
- "Android phone or tablet": "هاتف أو تابلت Android",
- "Open an app that can cast to a TV, and choose this TV there. For films of your own that is CastLab or BubbleUPnP, for videos from the web Grayjay.": "افتح تطبيقًا يمكنه البث إلى التلفاز واختر هذا التلفاز فيه. لأفلامك الخاصة: CastLab أو BubbleUPnP. ولفيديوهات الويب: Grayjay.",
- "They cannot do this here. A grown-up can send the film to the TV with “Phone as remote” on their own home screen.": "لا يمكنها فعل ذلك هنا. يمكن لأحد الكبار إرسال الفيلم إلى التلفاز عبر «الهاتف كجهاز تحكم» في شاشته الرئيسية.",
  "One phone, tablet or computer was allowed already, and any other is refused. To allow another one, press “A film from a phone” again.": "سُمح بالفعل لهاتف أو جهاز لوحي أو حاسوب واحد، ويُرفض أي جهاز آخر. للسماح بجهاز آخر، اضغط على «فيلم من هاتف» مرة أخرى.",
  "Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.": "عنوانه على شبكتك هو %1. إذا سمحت له، يمكنه عرض المحتوى وتغيير مستوى الصوت إلى أن يستخدم شخص آخر هذا التلفاز، ولمدة أربع ساعات على الأكثر. بعد هذا الجهاز لن يُسمح لأي جهاز آخر. ارفض إذا لم تكن تتوقع ذلك.",
  "Paused": "متوقف مؤقتًا",
@@ -63,7 +60,11 @@
  "Loading what was sent…": "جارٍ تحميل ما أُرسل…",
  "Sent as %1": "أُرسل بصيغة %1",
  "%1 bit": "%1 بت",
- "Ready. This TV is called “%1”. Only the phone or tablet that a grown-up allowed for good can show something.": "جاهز. اسم هذا التلفاز «%1». لا يمكن عرض شيء إلا من الهاتف أو الجهاز اللوحي الذي سمح به شخص بالغ بشكل دائم.",
  "If their own is refused now, it can have joined the network anew. Press “A film from a phone” again: with the PIN, you can allow it once more, or another one.": "إذا رُفض جهاز الطفل الآن، فربما انضم إلى الشبكة من جديد. اضغط على «فيلم من هاتف» مرة أخرى: باستخدام رمز PIN يمكنك السماح به من جديد أو السماح بجهاز آخر.",
- "Its address on your network is %1. If you allow it, it can show things and change the volume whenever this child has the TV, without the PIN and also on other days. Say no if it is not the child’s own.": "عنوانه على شبكتك هو %1. إذا سمحت له، يمكنه عرض المحتوى وتغيير مستوى الصوت كلما استخدم هذا الطفل التلفاز، من دون رمز PIN وفي الأيام الأخرى أيضًا. ارفض إذا لم يكن جهاز الطفل."
+ "Its address on your network is %1. If you allow it, it can show things and change the volume whenever this child has the TV, without the PIN and also on other days. Say no if it is not the child’s own.": "عنوانه على شبكتك هو %1. إذا سمحت له، يمكنه عرض المحتوى وتغيير مستوى الصوت كلما استخدم هذا الطفل التلفاز، من دون رمز PIN وفي الأيام الأخرى أيضًا. ارفض إذا لم يكن جهاز الطفل.",
+ "Open the film on the phone or tablet, press the sign for casting there and choose “%1”.": "افتح الفيلم على الهاتف أو الجهاز اللوحي، واضغط هناك على علامة البث واختر «%1».",
+ "What can do it": "ما الذي يستطيع ذلك",
+ "On Android, the apps CastLab or BubbleUPnP for films of your own, and Grayjay for videos from the web. On Windows, the right mouse button and “Cast to Device”. An iPhone or iPad cannot do this here.": "على Android: التطبيقان CastLab أو BubbleUPnP لأفلامك الخاصة، وGrayjay لفيديوهات الويب. على Windows: زر الماوس الأيمن ثم «إرسال إلى الجهاز». لا يستطيع iPhone أو iPad ذلك هنا.",
+ "What it sends comes by itself.": "ما يرسله يظهر من تلقاء نفسه.",
+ "The first time, a grown-up is asked here whether it may.": "في المرة الأولى يُسأل شخص بالغ هنا إن كان مسموحًا."
 }

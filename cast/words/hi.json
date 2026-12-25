@@ -51,9 +51,6 @@
  "Up repeats a part.": "ऊपर से एक हिस्सा दोहराया जाएगा।",
  "For a grown-up": "किसी बड़े के लिए",
  "Stay until the film runs. The first phone, tablet or computer that you allow here can show anything on it. Any other is refused.": "फ़िल्म शुरू होने तक रुकें। यहाँ आप जिस पहले फ़ोन, टैबलेट या कंप्यूटर को अनुमति देंगे, वह अपनी कोई भी चीज़ दिखा सकता है। बाकी सभी को मना कर दिया जाता है।",
- "Android phone or tablet": "Android फ़ोन या टैबलेट",
- "Open an app that can cast to a TV, and choose this TV there. For films of your own that is CastLab or BubbleUPnP, for videos from the web Grayjay.": "ऐसा ऐप खोलें जो टीवी पर कास्ट कर सके, और उसमें यह टीवी चुनें। अपनी फ़िल्मों के लिए CastLab या BubbleUPnP, वेब के वीडियो के लिए Grayjay।",
- "They cannot do this here. A grown-up can send the film to the TV with “Phone as remote” on their own home screen.": "ये यहाँ ऐसा नहीं कर सकते। कोई बड़ा अपनी होम स्क्रीन पर “फ़ोन को रिमोट बनाएँ” से फ़िल्म टीवी पर भेज सकता है।",
  "One phone, tablet or computer was allowed already, and any other is refused. To allow another one, press “A film from a phone” again.": "एक फ़ोन, टैबलेट या कंप्यूटर को पहले ही अनुमति मिल चुकी है, और बाकी सभी को मना किया जाता है। किसी दूसरे को अनुमति देने के लिए “फ़ोन से फ़िल्म” फिर से दबाएँ।",
  "Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.": "आपके नेटवर्क पर इसका पता %1 है। अनुमति देने पर यह चीज़ें दिखा सकता है और आवाज़ बदल सकता है, जब तक कोई और यह टीवी इस्तेमाल न करे, ज़्यादा से ज़्यादा चार घंटे। इसके बाद किसी और को अनुमति नहीं मिलेगी। अगर आपको इसकी उम्मीद नहीं थी तो मना करें।",
  "Paused": "रुका हुआ",
@@ -63,7 +60,11 @@
  "Loading what was sent…": "जो भेजा गया, वह लोड हो रहा है…",
  "Sent as %1": "%1 के रूप में भेजा गया",
  "%1 bit": "%1 बिट",
- "Ready. This TV is called “%1”. Only the phone or tablet that a grown-up allowed for good can show something.": "तैयार। इस टीवी का नाम “%1” है। सिर्फ़ वही फ़ोन या टैबलेट कुछ दिखा सकता है जिसे किसी बड़े ने हमेशा के लिए अनुमति दी है।",
  "If their own is refused now, it can have joined the network anew. Press “A film from a phone” again: with the PIN, you can allow it once more, or another one.": "अगर बच्चे के अपने डिवाइस को अब मना किया जाता है, तो हो सकता है कि वह नेटवर्क से नए सिरे से जुड़ा हो। “फ़ोन से फ़िल्म” फिर से दबाएँ: PIN से आप उसे दोबारा या किसी दूसरे को अनुमति दे सकते हैं।",
- "Its address on your network is %1. If you allow it, it can show things and change the volume whenever this child has the TV, without the PIN and also on other days. Say no if it is not the child’s own.": "आपके नेटवर्क पर इसका पता %1 है। अनुमति देने पर जब भी यह बच्चा टीवी इस्तेमाल करे, यह PIN के बिना और दूसरे दिनों में भी चीज़ें दिखा सकता है और आवाज़ बदल सकता है। अगर यह बच्चे का अपना नहीं है तो मना करें।"
+ "Its address on your network is %1. If you allow it, it can show things and change the volume whenever this child has the TV, without the PIN and also on other days. Say no if it is not the child’s own.": "आपके नेटवर्क पर इसका पता %1 है। अनुमति देने पर जब भी यह बच्चा टीवी इस्तेमाल करे, यह PIN के बिना और दूसरे दिनों में भी चीज़ें दिखा सकता है और आवाज़ बदल सकता है। अगर यह बच्चे का अपना नहीं है तो मना करें।",
+ "Open the film on the phone or tablet, press the sign for casting there and choose “%1”.": "फ़ोन या टैबलेट पर फ़िल्म खोलो, वहाँ कास्ट का निशान दबाओ और “%1” चुनो।",
+ "What can do it": "किससे हो सकता है",
+ "On Android, the apps CastLab or BubbleUPnP for films of your own, and Grayjay for videos from the web. On Windows, the right mouse button and “Cast to Device”. An iPhone or iPad cannot do this here.": "Android पर अपनी फ़िल्मों के लिए CastLab या BubbleUPnP ऐप, और वेब के वीडियो के लिए Grayjay। Windows पर माउस का दायाँ बटन और “डिवाइस पर कास्ट करें”। iPhone या iPad यहाँ यह नहीं कर सकते।",
+ "What it sends comes by itself.": "वह जो भेजता है, अपने आप आ जाता है।",
+ "The first time, a grown-up is asked here whether it may.": "पहली बार यहाँ किसी बड़े से पूछा जाता है कि क्या अनुमति है।"
 }

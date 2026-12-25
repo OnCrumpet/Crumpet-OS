@@ -51,9 +51,6 @@
  "Up repeats a part.": "Su ripete una parte.",
  "For a grown-up": "Per un adulto",
  "Stay until the film runs. The first phone, tablet or computer that you allow here can show anything on it. Any other is refused.": "Resta finché il film non parte. Il primo telefono, tablet o computer che consenti qui può mostrare tutto ciò che contiene. Ogni altro viene rifiutato.",
- "Android phone or tablet": "Telefono o tablet Android",
- "Open an app that can cast to a TV, and choose this TV there. For films of your own that is CastLab or BubbleUPnP, for videos from the web Grayjay.": "Apri un'app che può trasmettere a una TV e scegli lì questa TV. Per i tuoi film CastLab o BubbleUPnP, per i video dal web Grayjay.",
- "They cannot do this here. A grown-up can send the film to the TV with “Phone as remote” on their own home screen.": "Qui non possono farlo. Un adulto può inviare il film alla TV con “Telefono come telecomando” nella propria schermata iniziale.",
  "One phone, tablet or computer was allowed already, and any other is refused. To allow another one, press “A film from a phone” again.": "Un telefono, un tablet o un computer è già stato ammesso, e ogni altro viene rifiutato. Per ammetterne un altro, premi di nuovo “Un film da un telefono”.",
  "Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.": "Il suo indirizzo nella tua rete è %1. Se lo consenti, può mostrare contenuti e cambiare il volume finché qualcun altro non usa questa TV, per quattro ore al massimo. Dopo questo non ne viene ammesso nessun altro. Rispondi di no se non te lo aspettavi.",
  "Paused": "In pausa",
@@ -63,7 +60,11 @@
  "Loading what was sent…": "Caricamento di ciò che è stato inviato…",
  "Sent as %1": "Inviato come %1",
  "%1 bit": "%1 bit",
- "Ready. This TV is called “%1”. Only the phone or tablet that a grown-up allowed for good can show something.": "Pronta. Questa TV si chiama “%1”. Solo il telefono o il tablet che un adulto ha consentito per sempre può mostrare qualcosa.",
  "If their own is refused now, it can have joined the network anew. Press “A film from a phone” again: with the PIN, you can allow it once more, or another one.": "Se ora il suo viene rifiutato, può essersi collegato di nuovo alla rete. Premi ancora “Un film da un telefono”: con il PIN puoi consentirlo di nuovo, o consentirne un altro.",
- "Its address on your network is %1. If you allow it, it can show things and change the volume whenever this child has the TV, without the PIN and also on other days. Say no if it is not the child’s own.": "Il suo indirizzo nella tua rete è %1. Se lo consenti, può mostrare contenuti e cambiare il volume ogni volta che questo bambino usa la TV, senza il PIN e anche in altri giorni. Rispondi di no se non è quello del bambino."
+ "Its address on your network is %1. If you allow it, it can show things and change the volume whenever this child has the TV, without the PIN and also on other days. Say no if it is not the child’s own.": "Il suo indirizzo nella tua rete è %1. Se lo consenti, può mostrare contenuti e cambiare il volume ogni volta che questo bambino usa la TV, senza il PIN e anche in altri giorni. Rispondi di no se non è quello del bambino.",
+ "Open the film on the phone or tablet, press the sign for casting there and choose “%1”.": "Apri il film sul telefono o sul tablet, premi lì il simbolo per trasmettere e scegli «%1».",
+ "What can do it": "Con che cosa funziona",
+ "On Android, the apps CastLab or BubbleUPnP for films of your own, and Grayjay for videos from the web. On Windows, the right mouse button and “Cast to Device”. An iPhone or iPad cannot do this here.": "Su Android, le app CastLab o BubbleUPnP per i tuoi film e Grayjay per i video dal web. Su Windows, il tasto destro del mouse e «Trasmetti a dispositivo». Un iPhone o iPad qui non può farlo.",
+ "What it sends comes by itself.": "Quello che invia arriva da solo.",
+ "The first time, a grown-up is asked here whether it may.": "La prima volta qui si chiede a un adulto se può."
 }

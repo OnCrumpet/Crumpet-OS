@@ -548,7 +548,6 @@
  "No other child here has it. What was saved in it stays.": "ここではほかの子どもは使っていません。保存したデータは残ります。",
  "This phone is allowed only this time": "このスマホは今回だけ許可されています",
  "To take one away again, hold OK on it.": "アプリを外すには、そのアプリで OK を長押しします。",
- "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "自分のタブレット用です。%1 は決められた時間内なら PIN なしで続けられます。設定でいつでもやめられます。Wi-Fi 中継器を使っていると、その先にあるほかのスマホも同じ機器と見なされることがあります。",
  "It came more than ten minutes after the PIN. To keep it as their own, choose it again with the PIN and stay until the film runs.": "PIN の入力から 10 分以上たって接続しました。子ども自身の機器として保存するには、PIN を使ってもう一度選び、映画が始まるまでそばにいてください。",
  "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "このテレビでは機器を見分けられないか、ストレージがいっぱいです。次回も PIN が必要です。",
  "From their own tablet, for example. You allow it for this time or for good, and stay until the film runs.": "たとえば、子ども自身のタブレットから。今回だけか、ずっとかを選んで許可し、動画が始まるまでそばにいてください。",
@@ -573,5 +572,13 @@
  "The TV names it itself.": "テレビ自身が示しているものです。",
  "%1 was made for a mouse": "%1はマウス用に作られています",
  "If the arrows do nothing, hold Home. The quick menu has a pointer that they can move.": "矢印が効かないときは、ホームボタンを長押ししてください。クイックメニューに、矢印で動かせるポインターがあります。",
- "Every free channel of the aerial, at any hour. Nothing is held back by age.": "アンテナで入る無料チャンネルを、いつでもすべて見られます。年齢による制限はありません。"
+ "Every free channel of the aerial, at any hour. Nothing is held back by age.": "アンテナで入る無料チャンネルを、いつでもすべて見られます。年齢による制限はありません。",
+ "Open %1 together now?": "いま一緒に %1 を開きますか？",
+ "The first time, it asks a parent a few questions, such as your year of birth and how old %1 is. After that it opens by itself. No account is needed: choose “Skip” there.": "はじめに、保護者の生まれた年や %1 の年齢などをいくつか聞かれます。その後はそのまま開きます。アカウントは要りません。そこで「スキップ」を選んでください。",
+ "Whoever opens it first gives the answers.": "最初に開いた人が質問に答えます。",
+ "Open it now": "いま開く",
+ "Always without the PIN?": "これからずっと PIN なしにしますか？",
+ "With the PIN once more, a grown-up lets %1 show films from the same phone from now on.": "もう一度 PIN を入力すると、これからは %1 が同じスマートフォンから動画を映せるようになります。",
+ "Cartoons, songs and other videos for children, from Google, with some advertising. It leads to no other website but Google's sign-in. The first time, it asks a parent some questions. No account is needed: choose “Skip” there.": "子ども向けのアニメ、歌などの動画です。Google のもので、広告が少しあります。Google のログイン以外のサイトには行けません。はじめに保護者がいくつかの質問に答えます。アカウントは要りません。そこで「スキップ」を選んでください。",
+ "Asks for the PIN once more. For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "PIN をもう一度入力します。自分のタブレット用です。%1 は決められた時間内なら PIN なしで続けられます。設定でいつでもやめられます。Wi-Fi 中継器を使っていると、その先にあるほかのスマホも同じ機器と見なされることがあります。"
 }

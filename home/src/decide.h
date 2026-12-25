@@ -38,7 +38,8 @@ QStringList removalOf(const QString &id, const QString &path, const QString &fla
 QStringList addingOf(const QString &id);
 /// How much of it is here, in percent, by a line that Flatpak says in English. -1 if it says something else.
 int howFar(const QString &line);
-/// Whether each child has a player of their own in this game, instead of one for everybody.
+/// Whether each child has a player of their own in this game, or their own answers on this website, instead
+/// of one for everybody.
 bool keepsOneForEach(const QString &id, const QString &path);
 /// Whether this app can be removed from the device while a child who may open `allowed` has it: only one of
 /// those games, once it is not theirs any more.
@@ -50,6 +51,8 @@ bool isChild(const QString &id);
 /// where they have one. Each is {name of the app, title}.
 QStringList namesOf(const QList<std::pair<QString, QString>> &windows);
 
+/// Whether this is one of our entries for children that open one website and nothing else (session/one-site).
+bool isOnlySite(const QString &id, const QString &path);
 /// A website that Crumpet Browser or Crumpet Market put among the apps. They all show in the browser's own window.
 bool isWebApp(const QString &id);
 /// Whether it starts Crumpet Browser, whose parental lock then counts. Crumpet Market also makes entries for others.
@@ -83,6 +86,9 @@ QString entryFor(const QString &windowName, const QStringList &ids, const QHash<
 /// The same, and for a window with a name of its own the free game whose program it belongs to: Extreme Tux
 /// Racer and ROTA name neither their entry nor themselves in a way that leads there.
 QString entryOf(const QString &windowName, const QString &cgroup, const QStringList &ids, const QHash<QString, QString> &classes);
+/// The website for children (isOnlySite) that a window of Crumpet Browser belongs to, which calls itself like
+/// any other, or `entry` as it is. `command` is /proc/<number>/cmdline.
+QString siteOf(const QString &entry, const QByteArray &command, const QStringList &ids);
 
 /// The app a program belongs to, from its line in /proc/PID/cgroup: KDE, Flatpak and systemd each
 /// give an app a unit of its own, with the app's name in it. Empty if it is no app's.

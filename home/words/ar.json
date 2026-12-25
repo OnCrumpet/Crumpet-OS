@@ -548,7 +548,6 @@
  "No other child here has it. What was saved in it stays.": "لا يوجد لدى أي طفل آخر هنا. ما حُفظ فيه يبقى.",
  "This phone is allowed only this time": "هذا الهاتف مسموح به هذه المرة فقط",
  "To take one away again, hold OK on it.": "لسحب تطبيق، اضغط عليه مطوّلًا بزر OK.",
- "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "لجهازه اللوحي الخاص: يمكن لـ %1 عندها المتابعة به من دون رمز PIN ضمن الوقت المحدد. يمكنك إنهاء ذلك في الإعدادات. خلف مكرّر Wi-Fi قد تُعدّ هواتف أخرى هناك الجهاز نفسه.",
  "It came more than ten minutes after the PIN. To keep it as their own, choose it again with the PIN and stay until the film runs.": "وصل بعد أكثر من عشر دقائق من إدخال رمز PIN. لحفظه كجهاز الطفل الخاص، اختره مرة أخرى باستخدام رمز PIN وابقَ حتى يبدأ الفيلم.",
  "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "لا يستطيع هذا التلفاز التعرّف عليه، أو أن مساحة التخزين ممتلئة. لذلك سيُطلب رمز PIN مجددًا في المرة القادمة.",
  "From their own tablet, for example. You allow it for this time or for good, and stay until the film runs.": "من جهازه اللوحي مثلًا. تسمح به هذه المرة أو بشكل دائم، وتبقى حتى يبدأ الفيلم.",
@@ -573,5 +572,13 @@
  "The TV names it itself.": "التلفزيون نفسه يحددها.",
  "%1 was made for a mouse": "صُمم %1 للفأرة",
  "If the arrows do nothing, hold Home. The quick menu has a pointer that they can move.": "إذا لم تفعل الأسهم شيئًا، فاضغط مطولًا على زر الرئيسية. في القائمة السريعة مؤشر يمكنها تحريكه.",
- "Every free channel of the aerial, at any hour. Nothing is held back by age.": "كل قناة مجانية يلتقطها الهوائي، في أي ساعة. لا يُحجب شيء بحسب العمر."
+ "Every free channel of the aerial, at any hour. Nothing is held back by age.": "كل قناة مجانية يلتقطها الهوائي، في أي ساعة. لا يُحجب شيء بحسب العمر.",
+ "Open %1 together now?": "هل تفتحان %1 معًا الآن؟",
+ "The first time, it asks a parent a few questions, such as your year of birth and how old %1 is. After that it opens by itself. No account is needed: choose “Skip” there.": "في المرة الأولى يطرح على أحد الوالدين بضعة أسئلة، مثل سنة ميلادك وعمر %1. بعد ذلك يُفتح مباشرةً. لا حاجة إلى حساب: اختر «Skip» (تخطٍّ) هناك.",
+ "Whoever opens it first gives the answers.": "من يفتحه أولًا هو من يجيب.",
+ "Open it now": "فتحه الآن",
+ "Always without the PIN?": "دائمًا بدون رمز PIN؟",
+ "With the PIN once more, a grown-up lets %1 show films from the same phone from now on.": "بإدخال رمز PIN مرة أخرى يسمح شخص بالغ لـ %1 بعرض أفلام من الهاتف نفسه من الآن فصاعدًا.",
+ "Cartoons, songs and other videos for children, from Google, with some advertising. It leads to no other website but Google's sign-in. The first time, it asks a parent some questions. No account is needed: choose “Skip” there.": "رسوم متحركة وأغانٍ وفيديوهات أخرى للأطفال من Google، مع بعض الإعلانات. لا يؤدي إلى أي موقع آخر سوى صفحة تسجيل الدخول إلى Google. في المرة الأولى يطرح على أحد الوالدين بعض الأسئلة. لا حاجة إلى حساب: اختر «Skip» (تخطٍّ) هناك.",
+ "Asks for the PIN once more. For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "يطلب رمز PIN مرة أخرى. لجهازه اللوحي الخاص: يمكن لـ %1 عندها المتابعة به من دون رمز PIN ضمن الوقت المحدد. يمكنك إنهاء ذلك في الإعدادات. خلف مكرّر Wi-Fi قد تُعدّ هواتف أخرى هناك الجهاز نفسه."
 }
