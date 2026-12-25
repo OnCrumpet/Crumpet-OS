@@ -121,6 +121,7 @@ QVariantMap Apps::about(const QString &id) const
         {u"flatpak"_s, path.contains("/flatpak/"_L1)},
         {u"removable"_s, !removalOf(app).isEmpty()},
         {u"entryOnly"_s, decide::isOnlyAnEntry(id)},
+        {u"web"_s, !decide::isWebApp(id) ? QString() : decide::opensOurBrowser(KShell::splitArgs(app->exec())) ? u"own"_s : u"other"_s},
         {u"ownPlayer"_s, decide::keepsOneForEach(id, path)},
     };
 }
@@ -299,9 +300,10 @@ void Apps::forget(const QString &child)
         saves::forget(child);
 }
 
-void Apps::hold(bool on, const QStringList &ids, const QString &child)
+void Apps::hold(bool on, const QStringList &ids, const QString &child, bool lent)
 {
     m_child = child;
+    m_lent = lent;
     if (on == m_held && ids == m_may)
         return;
     m_held = on;
@@ -317,9 +319,9 @@ QVariantList Apps::forChildren() const
     return list;
 }
 
-QString Apps::entryFor(const QString &windowName) const
+QString Apps::entryFor(const QString &windowName, const QString &cgroup) const
 {
-    return decide::entryFor(windowName, m_ids, m_classes);
+    return decide::entryOf(windowName, cgroup, m_ids, m_classes);
 }
 
 void Apps::run(const KService::Ptr &app, const QList<QUrl> &urls)
@@ -371,7 +373,7 @@ void Apps::run(const KService::Ptr &app, const QList<QUrl> &urls)
 void Apps::begin(const QString &id, const QList<QUrl> &urls)
 {
     const auto app = service(id);
-    if (!app || !m_starting.isEmpty() || (m_held && !(m_may.contains(id) && m_offered.contains(id))))
+    if (!app || !m_starting.isEmpty() || (m_held && !decide::mayStart(id, m_may, m_offered, m_lent)))
         return;
     m_starting = about(id);
     m_process = m_waits = 0;

@@ -47,5 +47,12 @@
  "That part is too short. Press Up where it should begin.": "这一段太短。请在开始处按上键。",
  "30 seconds back": "后退 30 秒",
  "30 seconds on": "前进 30 秒",
- "Up repeats a part.": "上键重复一段。"
+ "Up repeats a part.": "上键重复一段。",
+ "For a grown-up": "给大人",
+ "Stay until the film runs. The first phone, tablet or computer that you allow here can show anything on it. Any other is refused.": "请留到影片开始播放。您在这里允许的第一部手机、平板或电脑可以显示其中的任何内容，其他设备都会被拒绝。",
+ "Android phone or tablet": "安卓手机或平板",
+ "Open an app that can cast to a TV, and choose this TV there. For films of your own that is CastLab or BubbleUPnP, for videos from the web Grayjay.": "打开可以投屏到电视的应用，并在其中选择这台电视。自己的影片用 CastLab 或 BubbleUPnP，网络视频用 Grayjay。",
+ "They cannot do this here. A grown-up can send the film to the TV with “Phone as remote” on their own home screen.": "它们在这里做不到。大人可以在自己的主屏幕上用“手机当遥控器”把影片发送到电视。",
+ "One phone, tablet or computer was allowed already, and any other is refused. To allow another one, press “A film from a phone” again.": "已经允许了一部手机、平板或电脑，其他设备都会被拒绝。要允许另一台设备，请再次按“手机里的电影”。",
+ "Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.": "它在您网络中的地址是 %1。允许后，它可以显示内容和调节音量，直到其他人使用这台电视为止，最长四小时。在这之后，不再允许其他设备。如果您没有预料到此请求，请拒绝。"
 }

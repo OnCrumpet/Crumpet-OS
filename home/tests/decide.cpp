@@ -150,6 +150,9 @@ private Q_SLOTS:
         QCOMPARE(of("crumpet-web-youtube-com", "/home/crumpet/.local/share/applications/other.desktop", "", opens), QString());
         QCOMPARE(of("crumpet-web-youtube-com", "/home/crumpet/.local/share/applications/crumpet-web-youtube-com.desktop", "", {QStringLiteral("/opt/browser")}), QString());
         QVERIFY(isWebApp(QStringLiteral("crumpet-web-youtube-com")) && isWebApp(QString::fromLatin1(site)) && !isWebApp(QStringLiteral("crumpet-files")));
+        QVERIFY(opensOurBrowser({"/usr/bin/crumpet-browser", "--url=https://example.org"}) && opensOurBrowser({"flatpak", "run", "io.github.oncrumpet.browser", "--app=x"}));
+        QVERIFY(!opensOurBrowser({"firefox", "--url=https://example.org/crumpet-browser-news"}));
+        QVERIFY(!opensOurBrowser({"firefox", "https://example.org/crumpet-browser"}));
         QCOMPARE(of(site, there, "", {QStringLiteral("--app=netflix-1")}), QString());
     }
     void theRowKeepsItsOrder()
@@ -174,6 +177,16 @@ private Q_SLOTS:
     {
         const QString photos = "io.github.oncrumpet.photos";
         QCOMPARE(forChildren({photos, market, "io.github.oncrumpet.files", "films", "org.kde.konsole", "io.github.oncrumpet.movein", "io.github.oncrumpet.cast", "io.github.oncrumpet.remote", "io.github.oncrumpet.backup"}), QStringList({photos, "films"}));
+    }
+    void aChildStartsWhatWasGiven()
+    {
+        // Market is offered to no child, whatever the list says. Casting never comes from the list.
+        const QStringList given{"films", market, casting}, offered{"films", "chess"};
+        QVERIFY(mayStart("films", given, offered, false));
+        QVERIFY(!mayStart("chess", given, offered, true));
+        QVERIFY(!mayStart(market, given, offered, true));
+        QVERIFY(!mayStart(casting, given, offered, false));
+        QVERIFY(mayStart(casting, {}, offered, true));
     }
     void musicStaysBehind()
     {
@@ -209,6 +222,18 @@ private Q_SLOTS:
         QCOMPARE(entryFor("SteamWebHelper", ids, classes), QString("steam"));
         QCOMPARE(entryFor("lc", ids, classes), QString());
         QCOMPARE(entryFor("", ids, classes), QString());
+        // What the games themselves say, seen with xprop.
+        const QStringList games = {"net.sourceforge.ExtremeTuxRacer", "net.hhoney.rota", "org.gottcode.CuteMaze"};
+        const auto scope = [](const QString &app) { return QStringLiteral("0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-flatpak-%1-412.scope\n").arg(app); };
+        QCOMPARE(entryOf("Extreme Tux Racer 0.8.4", scope(games[0]), games, {}), games[0]);
+        QCOMPARE(entryOf("ROTA: Bend Gravity", scope(games[1]), games, {}), games[1]);
+        QCOMPARE(entryOf("cutemaze", scope(games[1]), games, {}), games[2]);
+        QCOMPARE(entryOf("Something", scope("org.other.app"), games, {}), QString());
+        QCOMPARE(entryOf("ROTA: Bend Gravity", scope(games[1]), {}, {}), QString());
+        // A game that Crumpet Market started, and Market's tile has to go on opening Market.
+        const QString market = "io.github.oncrumpet.market";
+        QCOMPARE(entryOf("Something", scope(market), {market}, {}), QString());
+        QCOMPARE(entryOf("Something", "0::/user.slice/session-2.scope\n", games, {}), QString());
     }
     void homeIsShortOrHeldAndNeverBoth()
     {

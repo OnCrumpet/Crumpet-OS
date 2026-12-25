@@ -47,5 +47,12 @@
  "That part is too short. Press Up where it should begin.": "Este trecho é curto demais. Aperte para cima onde ele deve começar.",
  "30 seconds back": "30 segundos para trás",
  "30 seconds on": "30 segundos para a frente",
- "Up repeats a part.": "Para cima repete um trecho."
+ "Up repeats a part.": "Para cima repete um trecho.",
+ "For a grown-up": "Para um adulto",
+ "Stay until the film runs. The first phone, tablet or computer that you allow here can show anything on it. Any other is refused.": "Fique até o filme começar. O primeiro celular, tablet ou computador que você permitir aqui pode mostrar tudo o que há nele. Qualquer outro é recusado.",
+ "Android phone or tablet": "Celular ou tablet Android",
+ "Open an app that can cast to a TV, and choose this TV there. For films of your own that is CastLab or BubbleUPnP, for videos from the web Grayjay.": "Abra um app que possa transmitir para uma TV e escolha esta TV nele. Para seus próprios filmes, CastLab ou BubbleUPnP; para vídeos da web, Grayjay.",
+ "They cannot do this here. A grown-up can send the film to the TV with “Phone as remote” on their own home screen.": "Eles não podem fazer isso aqui. Um adulto pode enviar o filme para a TV com “Celular como controle remoto” na própria tela inicial.",
+ "One phone, tablet or computer was allowed already, and any other is refused. To allow another one, press “A film from a phone” again.": "Um celular, tablet ou computador já foi permitido, e qualquer outro é recusado. Para permitir outro, pressione “Um filme de um celular” de novo.",
+ "Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.": "O endereço dele na sua rede é %1. Se você permitir, ele poderá mostrar conteúdo e mudar o volume até outra pessoa usar esta TV, por no máximo quatro horas. Depois deste, nenhum outro é aceito. Diga não se você não esperava por isso."
 }

@@ -33,7 +33,9 @@ struct Pretend : Player {
 struct Page {
     QTemporaryDir folder;
     QLocalServer family;
-    QByteArray who = "grown";
+    QByteArray who = "grown", lent;
+    QJsonValue phone;
+    bool answers = true;
     Kids kids{folder.filePath(u"family"_s)};
     Guests guests{&kids};
     Pretend player;
@@ -48,7 +50,14 @@ struct Page {
         family.listen(folder.filePath(u"family"_s));
         QObject::connect(&family, &QLocalServer::newConnection, &family, [this] {
             QLocalSocket *line = family.nextPendingConnection();
-            QObject::connect(line, &QLocalSocket::readyRead, line, [this, line] { line->write("{\"who\":\"" + who + "\",\"children\":[]}\n"); });
+            QObject::connect(line, &QLocalSocket::readyRead, line, [this, line] {
+                const QJsonObject asked = QJsonDocument::fromJson(line->readLine()).object();
+                if (!answers)
+                    return;
+                if (asked[u"do"] == u"take"_s)
+                    phone = asked[u"phone"];
+                line->write(QJsonDocument(QJsonObject{{u"who"_s, QString::fromLatin1(who)}, {u"lent"_s, QString::fromLatin1(lent)}, {u"phone"_s, phone}}).toJson(QJsonDocument::Compact) + '\n');
+            });
         });
         for (const auto &[name, what] : {std::pair<QString, QObject *>{u"door"_s, &door}, {u"guests"_s, &guests}, {u"stage"_s, &stage}, {u"always"_s, &always}})
             engine.rootContext()->setContextProperty(name, what);
@@ -127,9 +136,8 @@ class Pages : public QObject
     /// Whatever the family's service was asked before this has its answer too.
     static void answered(Page &page)
     {
-        QSignalSpy known(&page.always, &Always::changed);
         page.always.look();
-        QTRY_VERIFY(!known.isEmpty());
+        QTRY_VERIFY(page.always.looked());
     }
     static void allowed(Page &page)
     {
@@ -182,9 +190,9 @@ private Q_SLOTS:
         QCOMPARE(page.always.on(), on);
         // Never again.
         page.open();
-        sees(page, howTo, ready);
         // Until it is known who is there, nobody is asked. So that must not be the reason.
         answered(page);
+        sees(page, howTo, ready);
         page.press(Qt::Key_Escape);
         QVERIFY(!page.window->isVisible());
         QCOMPARE(page.always.on(), on);
@@ -219,9 +227,8 @@ private Q_SLOTS:
         Page page;
         page.who = who;
         QVERIFY(!page.always.open()); // Not known yet.
-        QSignalSpy known(&page.always, &Always::changed);
         page.open();
-        QTRY_VERIFY(!known.isEmpty());
+        QTRY_VERIFY(page.always.looked());
         if (who == "grown") {
             page.read();
             page.press(Qt::Key_Return);
@@ -232,6 +239,111 @@ private Q_SLOTS:
         page.press(Qt::Key_Escape);
         QVERIFY(!page.window->isVisible());
         QVERIFY(!page.always.on());
+    }
+
+    /// While a grown-up lets a phone show something to a child, the page says how and changes nothing.
+    void aChildsPage()
+    {
+        Page page;
+        page.who = "Mia";
+        page.lent = "one";
+        page.open();
+        QTRY_VERIFY(page.shows(u"For a grown-up"_s));
+        page.read();
+        QVERIFY(!page.shows(ready));
+        QCOMPARE(page.chosen(), QString());
+        page.press(Qt::Key_Return);
+        QVERIFY(!page.always.on());
+        page.ask();
+        QTRY_VERIFY(page.is("asked"));
+        QVERIFY(page.shows(u"no other is let in"_s));
+        page.read();
+        page.press(Qt::Key_Return);
+        QTRY_VERIFY(page.is("loading"));
+        // The child cannot take back what was allowed, to allow another one.
+        for (const Qt::Key key : {Qt::Key_Down, Qt::Key_Return})
+            page.press(key);
+        QVERIFY(page.is("loading"));
+        QCOMPARE(page.guests.allowed(), 1);
+        page.press(Qt::Key_Escape);
+        QTRY_VERIFY(!page.is("loading"));
+        page.press(Qt::Key_Down);
+        page.press(Qt::Key_Return);
+        QCOMPARE(page.guests.allowed(), 1);
+        QVERIFY(page.shows(u"allowed already"_s));
+        // The time is over. Until the home screen closes the page, it is still not a grown-up's.
+        page.lent = "";
+        page.kids.ask([](bool) {});
+        QTRY_VERIFY(!page.guests.lent());
+        page.read();
+        QVERIFY(!page.shows(ready));
+        page.press(Qt::Key_Return);
+        QVERIFY(!page.always.on());
+        // Leaving it does not ask whether phones should always find this TV.
+        page.press(Qt::Key_Escape);
+        QVERIFY(!page.window->isVisible());
+        QVERIFY(!page.always.on());
+    }
+
+    /// The question whether phones may always find the TV was up when a child got it, together with a phone
+    /// that may show something. The service then says that no child is in the way, but it is one who presses.
+    void aChildCameToTheQuestion()
+    {
+        Page page;
+        opened(page);
+        page.press(Qt::Key_Escape);
+        sees(page, offer, u"Yes, always"_s);
+        page.read();
+        page.who = "Mia";
+        page.lent = "one";
+        page.press(Qt::Key_Return);
+        QTRY_COMPARE(page.kids.lent(), u"one"_s);
+        answered(page);
+        QVERIFY(!page.always.on());
+    }
+
+    /// The last one here was a grown-up, and the service has not said yet who it is now.
+    void nobodyKnowsWhoItIs()
+    {
+        Page page;
+        opened(page);
+        QVERIFY(page.shows(ready));
+        page.window->hide();
+        page.answers = false;
+        page.open();
+        page.read();
+        QVERIFY(!page.shows(ready));
+        page.press(Qt::Key_Return);
+        QVERIFY(!page.always.on());
+        // It asks again by itself.
+        page.answers = true;
+        QTRY_VERIFY_WITH_TIMEOUT(page.shows(ready), 15000);
+        // The first question gives up after eight seconds. That is no news by now.
+        QSignalSpy emptied(&page.guests, &Guests::emptied);
+        QTRY_VERIFY_WITH_TIMEOUT(page.kids.findChildren<QLocalSocket *>().isEmpty(), 15000);
+        QVERIFY(page.shows(ready));
+        QCOMPARE(emptied.size(), 0);
+    }
+
+    /// Two questions, and the answer to the first is read last: it says how things were.
+    void anOlderAnswerIsNoNews()
+    {
+        QTemporaryDir folder;
+        QLocalServer family;
+        QVERIFY(family.listen(folder.filePath(u"family"_s)));
+        Kids kids(folder.filePath(u"family"_s));
+        QList<QLocalSocket *> lines;
+        for (int i = 0; i < 2; i++) {
+            kids.ask([](bool) {});
+            QTRY_VERIFY(family.hasPendingConnections());
+            lines << family.nextPendingConnection();
+        }
+        lines[1]->write("{\"who\": \"c1\", \"lent\": \"now\"}\n");
+        QTRY_COMPARE(kids.lent(), u"now"_s);
+        lines[0]->write("{\"who\": \"grown\"}\n");
+        QTRY_VERIFY(kids.findChildren<QLocalSocket *>().isEmpty());
+        QCOMPARE(kids.lent(), u"now"_s);
+        QVERIFY(!kids.grown());
     }
 
     /// Someone who wants to show something goes first, and OK then answers only that.

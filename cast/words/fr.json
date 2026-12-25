@@ -47,5 +47,12 @@
  "That part is too short. Press Up where it should begin.": "Ce passage est trop court. Appuyez sur haut là où il doit commencer.",
  "30 seconds back": "30 secondes en arrière",
  "30 seconds on": "30 secondes en avant",
- "Up repeats a part.": "Haut répète un passage."
+ "Up repeats a part.": "Haut répète un passage.",
+ "For a grown-up": "Pour un adulte",
+ "Stay until the film runs. The first phone, tablet or computer that you allow here can show anything on it. Any other is refused.": "Restez jusqu'à ce que le film démarre. Le premier téléphone, tablette ou ordinateur que vous autorisez ici peut montrer tout ce qu'il contient. Tout autre est refusé.",
+ "Android phone or tablet": "Téléphone ou tablette Android",
+ "Open an app that can cast to a TV, and choose this TV there. For films of your own that is CastLab or BubbleUPnP, for videos from the web Grayjay.": "Ouvrez une appli qui peut diffuser sur une TV et choisissez-y cette TV. Pour vos propres films : CastLab ou BubbleUPnP ; pour les vidéos du web : Grayjay.",
+ "They cannot do this here. A grown-up can send the film to the TV with “Phone as remote” on their own home screen.": "Ils ne peuvent pas le faire ici. Un adulte peut envoyer le film à la TV avec « Téléphone comme télécommande » sur son propre écran d'accueil.",
+ "One phone, tablet or computer was allowed already, and any other is refused. To allow another one, press “A film from a phone” again.": "Un téléphone, une tablette ou un ordinateur a déjà été autorisé, et tout autre est refusé. Pour en autoriser un autre, appuyez de nouveau sur « Film d'un téléphone ».",
+ "Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.": "Son adresse sur votre réseau est %1. Si vous l'autorisez, il pourra afficher des contenus et changer le volume jusqu'à ce que quelqu'un d'autre utilise cette TV, pendant quatre heures au plus. Après celui-ci, aucun autre n'est admis. Refusez si vous ne vous y attendiez pas."
 }

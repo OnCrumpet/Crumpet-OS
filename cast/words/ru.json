@@ -47,5 +47,12 @@
  "That part is too short. Press Up where it should begin.": "Этот фрагмент слишком короткий. Нажмите вверх там, где он должен начаться.",
  "30 seconds back": "На 30 секунд назад",
  "30 seconds on": "На 30 секунд вперёд",
- "Up repeats a part.": "Вверх — повторять фрагмент."
+ "Up repeats a part.": "Вверх — повторять фрагмент.",
+ "For a grown-up": "Для взрослого",
+ "Stay until the film runs. The first phone, tablet or computer that you allow here can show anything on it. Any other is refused.": "Останьтесь, пока фильм не начнётся. Первый телефон, планшет или компьютер, которому вы здесь разрешите, сможет показать всё, что на нём есть. Остальным будет отказано.",
+ "Android phone or tablet": "Телефон или планшет Android",
+ "Open an app that can cast to a TV, and choose this TV there. For films of your own that is CastLab or BubbleUPnP, for videos from the web Grayjay.": "Откройте приложение, которое умеет транслировать на телевизор, и выберите в нём этот телевизор. Для своих фильмов это CastLab или BubbleUPnP, для видео из интернета — Grayjay.",
+ "They cannot do this here. A grown-up can send the film to the TV with “Phone as remote” on their own home screen.": "Здесь они этого не могут. Взрослый может отправить фильм на телевизор через «Телефон как пульт» на своём главном экране.",
+ "One phone, tablet or computer was allowed already, and any other is refused. To allow another one, press “A film from a phone” again.": "Один телефон, планшет или компьютер уже был допущен, любому другому будет отказано. Чтобы допустить другое устройство, снова нажмите «Фильм с телефона».",
+ "Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.": "Адрес устройства в вашей сети: %1. Если вы разрешите, оно сможет показывать содержимое и менять громкость, пока этим телевизором не начнёт пользоваться кто-то другой, но не дольше четырёх часов. После этого устройства другие не допускаются. Откажите, если вы этого не ждали."
 }

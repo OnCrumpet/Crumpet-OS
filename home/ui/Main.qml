@@ -98,8 +98,13 @@ Window {
         onOther: window.other()
         onPower: window.power()
         onMore: app => window.options(app, false, "child")
-        // About one thing, or pressing again and again would fill the next minute with it.
-        onTells: (title, text) => notes.say({ topic: "child", icon: "dialog-information", title: title, text: text })
+        onWantsPhone: Child.film(family.child, family.rules, window.cast)
+        onWantsSound: menu.show()
+        onWished: app => {
+            sheet.from = childHome
+            sheet.ask({ signs: ["heart", "go", "grownup"], title: qsTr("You wish for %1").arg(app.name), text: qsTr("A grown-up sees it the next time they use this TV. Is one with you now?"), choices: [
+                { label: qsTr("Go on wishing"), sign: "heart" }, { label: qsTr("A grown-up is here"), sign: "grownup", run: () => childHome.wantsApp() }] })
+        }
         onTrouble: why => notes.say({ topic: "child", icon: "dialog-warning", title: qsTr("That did not work"), text: why })
         onWantsApp: window.withPin(qsTr("Another app for %1?").arg(child.name), qsTr("A grown-up enters the PIN and chooses one."), () => window.giveApp())
     }
@@ -253,16 +258,15 @@ Window {
         onWantsHelp: window.goToApp("io.github.oncrumpet.help")
         onSettings: window.settingsFrom(windows.front, "")
     }
-    // For apps that only know a mouse. With anything of ours over the app, or a PIN to enter, there is none.
-    Binding {
-        target: pointer
-        property: "app"
-        value: {
-            const free = !windows.atHome && !menu.open && !pinPage.open && !ringing.open && !window.shut
-            const app = free ? windows.open.find(one => one.window === windows.front) : null
-            return app ? app.id : ""
-        }
+    /// The app that hears the keys: none with anything of ours over it, or a PIN to enter.
+    readonly property string hears: {
+        const free = !windows.atHome && !menu.open && !pinPage.open && !ringing.open && !window.shut
+        const app = free ? windows.open.find(one => one.window === windows.front) : null
+        return app ? app.id : ""
     }
+    // For apps that only know a mouse.
+    Binding { target: pointer; property: "app"; value: window.hears }
+    Binding { target: keys; property: "backLeaves"; value: Games.deaf(window.hears) }
     Binding { target: pointer; property: "window"; value: windows.front }
     property var pointed: []           // the open apps that began with it already
     Connections { target: windows; function onChanged() { window.pointed = window.pointed.filter(id => windows.open.some(one => one.id === id)) } }
@@ -293,7 +297,7 @@ Window {
             if (menu.open || pinPage.open || ringing.open || notes.note) { restart(); return }
             const app = windows.atHome || window.shut ? null : windows.open.find(one => one.window === windows.front)
             // A window that no app is known by has its own name there.
-            if (app && apps.tellsTheWay(app.id || app.icon)) {
+            if (app && !Games.deaf(app.id) && apps.tellsTheWay(app.id || app.icon)) {
                 window.wayOutOf = app.id || app.icon
                 notes.say({ topic: "way", icon: "go-home", title: pads.buttons.ok && !pads.buttons.home ? qsTr("The middle button leads to the home screen") : qsTr("Home leads to the home screen"), text: tv.found && !pads.buttons.ok ? qsTr("Back may do nothing in this app. On the TV's own remote, hold Back.") : qsTr("Back may do nothing in this app. What you leave stays open.") })
             }
@@ -415,6 +419,10 @@ Window {
                     run: () => Child.careful(child, app, what => sheet.ask(what), () => Child.grant(child, app, given), lock) }))]
                 : [{ label: qsTr("All right"), run: lock }] })
     }
+    readonly property var cast: ({
+        open: () => { const there = windows.windowOf(Child.casting); if (there) windows.goTo(there); else apps.start(Child.casting) },
+        pin: then => withPin(qsTr("A film from a phone"), qsTr("A grown-up enters the PIN. Then a phone, tablet or computer can show it here."), then),
+        ask: what => { sheet.from = front; sheet.ask(what) }, lock: lock, say: say })
     function say(trouble) { if (trouble) notes.say({ icon: "dialog-warning", title: qsTr("That did not work"), text: trouble }) }
     function showSettings(section) { if (stage !== "grown") return; cameFrom = ""; settings.shown = true; settings.show(section) }
     // Leaving it with Back is not "All right": it is still there then.

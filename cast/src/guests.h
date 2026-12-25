@@ -22,6 +22,12 @@ class Guests : public QObject
     Q_PROPERTY(QString askingFrom READ askingFrom NOTIFY changed)
     /// How many may show something without being asked about.
     Q_PROPERTY(int allowed READ allowed NOTIFY changed)
+    /// A child has the TV, and a grown-up lets one phone show something: no second one is let in.
+    Q_PROPERTY(bool lent READ lent NOTIFY changed)
+    /// That one was let in already.
+    Q_PROPERTY(bool taken READ taken NOTIFY changed)
+    /// It is known that a grown-up has the TV, so its settings may be changed.
+    Q_PROPERTY(bool grown READ grown NOTIFY changed)
 public:
     explicit Guests(Kids *kids, QObject *parent = nullptr);
     /// Empty if it may, or else why not, for the person who sends it.
@@ -43,6 +49,9 @@ public:
     QString asking() const { return m_asking.name; }
     QString askingFrom() const { return m_asking.address.isNull() ? QString() : m_asking.address.toString(); }
     int allowed() const;
+    bool lent() const;
+    bool taken() const;
+    bool grown() const;
 
     Q_INVOKABLE void answer(bool yes);
     /// Someone at the TV is about to answer, so it does not go away under their hands,
@@ -50,6 +59,8 @@ public:
     Q_INVOKABLE void stay(bool on);
     /// Everyone has to ask again.
     Q_INVOKABLE void forget();
+    /// The TV is on another network, where an address is somebody else's.
+    void moved();
 Q_SIGNALS:
     void changed();
     /// Someone new asks, and has to be shown.
@@ -59,6 +70,7 @@ Q_SIGNALS:
 
 private:
     void settle(const QString &why);
+    void letIn(const QHostAddress &address);
     Kids *m_kids;
     std::chrono::milliseconds m_yes, m_no;
     QHash<QHostAddress, QDeadlineTimer> m_in, m_out;
@@ -68,4 +80,5 @@ private:
     bool m_stays = false;
     QHostAddress m_withdrawn;
     int m_withdrawals = 0;
+    bool m_moved = false; // and the service does not know yet
 };

@@ -37,7 +37,7 @@ FocusScope {
         maximumLineCount: 3
         lineHeight: 0.9
         text: !windows.open.length ? "" : page.before === "grown" ? qsTr("What is open now closes when a child goes on.")
-            : child && page.children.length > 1 ? qsTr("What %1 had open closes when another child goes on.").arg(child.name) : ""
+            : child && page.children.length > 1 ? qsTr("What %1 had open closes when another child goes on.").arg(child.name) + " " + qsTr("What was saved in it stays.") : ""
         color: Look.dim
         font.pixelSize: 30 * Look.u
     }

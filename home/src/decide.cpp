@@ -38,6 +38,11 @@ QStringList forChildren(QStringList apps)
     return apps;
 }
 
+bool mayStart(const QString &id, const QStringList &given, const QStringList &offered, bool lent)
+{
+    return id == casting ? lent : given.contains(id) && offered.contains(id);
+}
+
 static const QLatin1String web("io.github.oncrumpet.browser.app-"), webOfMarket("crumpet-web-");
 
 QStringList namesOf(const QList<std::pair<QString, QString>> &windows)
@@ -53,6 +58,14 @@ QStringList namesOf(const QList<std::pair<QString, QString>> &windows)
 bool isWebApp(const QString &id)
 {
     return id.startsWith(web) || id.startsWith(webOfMarket);
+}
+
+bool opensOurBrowser(const QStringList &exec)
+{
+    return std::any_of(exec.begin(), exec.end(), [](const QString &one) {
+        // An address can end in the same word.
+        return one == QLatin1String("io.github.oncrumpet.browser") || (!one.contains(QLatin1String("://")) && one.section(QLatin1Char('/'), -1) == QLatin1String("crumpet-browser"));
+    });
 }
 
 bool isOnlyAnEntry(const QString &id)
@@ -95,14 +108,19 @@ QStringList addingOf(const QString &id)
             QStringLiteral("--system"), QStringLiteral("flathub"), id};
 }
 
-bool keepsOneForEach(const QString &id, const QString &path)
+// Not every game: Steam and others like it would want an account, and all their games again.
+static bool isKnownGame(const QString &id)
 {
-    // Not every game: Steam and others like it would want an account, and all their games again.
     static const QStringList games = {QStringLiteral("net.sourceforge.ExtremeTuxRacer"), QStringLiteral("net.hhoney.rota"), QStringLiteral("de.informationsanarchistik.teapot.megamichi.duckrun"),
                                       QStringLiteral("org.gottcode.CuteMaze"), QStringLiteral("org.gnome.TwentyFortyEight"), QStringLiteral("net.supertuxkart.SuperTuxKart"),
                                       QStringLiteral("org.supertuxproject.SuperTux"), QStringLiteral("com.agateau.PixelWheels"), QStringLiteral("org.kde.gcompris")};
+    return games.contains(id);
+}
+
+bool keepsOneForEach(const QString &id, const QString &path)
+{
     // What one person added for themselves is only found from that person's own folder.
-    return path.startsWith(QLatin1String("/var/lib/flatpak/")) && games.contains(id);
+    return path.startsWith(QLatin1String("/var/lib/flatpak/")) && isKnownGame(id);
 }
 
 bool isChild(const QString &id)
@@ -162,6 +180,16 @@ QString entryFor(const QString &windowName, const QStringList &ids, const QHash<
         if (id.endsWith(QLatin1Char('.') + name, Qt::CaseInsensitive))
             return id;
     return {};
+}
+
+QString entryOf(const QString &windowName, const QString &cgroup, const QStringList &ids, const QHash<QString, QString> &classes)
+{
+    const QString named = entryFor(windowName, ids, classes);
+    if (!named.isEmpty())
+        return named;
+    // Only for these: what Crumpet Market or Steam starts is in their unit and is not them.
+    const QString unit = appOfUnit(cgroup);
+    return isKnownGame(unit) && ids.contains(unit) ? unit : QString();
 }
 
 qint64 startOf(const QByteArray &stat)

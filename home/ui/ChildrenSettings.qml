@@ -150,6 +150,8 @@ QtObject {
         const lines = apps.forChildren().map(line), games = Games.missing(apps.coming)
         lines.unshift({ kind: "head", label: qsTr("What %1 may open").arg(child.name) })
         lines.push({ kind: "says", sign: "market", label: lines.length > 1 ? qsTr("Others come from Crumpet Market") : qsTr("There are no apps yet"), about: qsTr("Crumpet Market itself is for grown-ups, as it adds and removes apps.") })
+        // One that a child finds by its picture, without having to spell it.
+        if (apps.has(Child.browser)) lines.push({ sign: "globe", label: qsTr("Add a website with a tile of its own"), about: qsTr("Open the website in Crumpet Browser, and choose “Add this site as an app” in its menu. Then it is in this list."), run: () => apps.start(Child.browser) })
         if (games.length) lines.push({ kind: "head", label: qsTr("Free games that work with a remote") }, ...games.map(line))
         return lines
     }
@@ -157,7 +159,7 @@ QtObject {
         Child.careful(child, app, what => page.ask(what), () => {
             change({ apps: [...child.apps.filter(a => a !== app.id), app.id] })
             if (app.game) wanted = Object.assign({}, wanted, { [app.id]: true })
-        }, null, () => apps.start(app.id))
+        }, null, () => apps.start(app.web ? Child.browser : app.id))
     }
     function take(app) {
         change({ apps: child.apps.filter(a => a !== app.id) })

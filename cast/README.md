@@ -45,6 +45,10 @@ What does not work, and why:
 - While a child has the TV, everything is refused, and what is shown ends within some seconds
   when a child takes over. No answer from the service that knows ([more](../docs/FAMILY.md)) counts as a
   child.
+- The exception: with the PIN, a grown-up can let a phone show something to the child who has the TV
+  ([more](../docs/FAMILY.md)). Nobody who was allowed before is allowed then. The first yes on this page is
+  the only one, since the child may be the one who presses OK later, and the page changes no settings.
+  Whoever is allowed can show anything. It ends by itself, and what is shown ends with it.
 - It listens only while its page is open or something is shown, unless someone turns on "Also be ready
   when this page is closed". The first time that someone allows a device, or closes the page, it asks whether to, with
   "Yes" chosen at first, and what was allowed starts after the answer: nearly everyone who tried it expected the phone to find the TV, and nothing is shown without a

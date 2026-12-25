@@ -6,6 +6,7 @@ FocusScope {
     property string title
     property string text
     property string icon
+    property var signs: []             // drawings that say the same, for who hardly reads
     property string topic              // what it is about, to take it back
     property var no: null              // when it is left without a choice
     property var choices: []
@@ -21,6 +22,7 @@ FocusScope {
         title = what.title || ""
         text = what.text || ""
         icon = what.icon || ""
+        signs = what.signs || []
         topic = what.topic || ""
         no = what.no || null
         // Whatever is chosen, the sheet goes first: the choice may open the next one.
@@ -54,6 +56,23 @@ FocusScope {
             anchors { top: parent.top; topMargin: 40 * Look.u; left: parent.left; right: parent.right; margins: 40 * Look.u }
             spacing: 24 * Look.u
             Row {
+                id: drawn
+                objectName: "drawn"
+                visible: sheet.signs.length > 0
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 32 * Look.u
+                Repeater {
+                    model: sheet.signs
+                    Sign {
+                        required property string modelData
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: modelData
+                        size: (modelData === "go" ? 56 : 128) * Look.u
+                        colour: modelData === "go" ? Look.dim : Look.text
+                    }
+                }
+            }
+            Row {
                 id: head
                 spacing: 24 * Look.u
                 width: parent.width
@@ -78,7 +97,7 @@ FocusScope {
                     id: lines
                     width: parent.width
                     // With large letters the list is what gets shorter, so that the question stays on the screen.
-                    height: Math.min(contentHeight, 620 * Look.u, Math.max(200 * Look.u, sheet.height - head.height - 152 * Look.u))
+                    height: Math.min(contentHeight, 620 * Look.u, Math.max(200 * Look.u, sheet.height - head.height - (drawn.visible ? drawn.height + drawn.parent.spacing : 0) - 152 * Look.u))
                     list: sheet.choices
                     onBack: sheet.leave()
                 }

@@ -111,6 +111,79 @@ class FamilyTest(unittest.TestCase):
         self.no(do="be", who="grown")
         self.assertEqual(self.grown()["who"], "grown")
 
+    def lend(self, who):
+        self.ok(do="unlock", pin="2580")
+        lent = self.ok(do="lend", who=who, on=True)["lent"]
+        self.ok(do="lock")
+        self.assertTrue(lent)
+        return lent
+
+    def test_a_phone_may_show_something_only_while_that_child_is_there(self):
+        lily, noah = self.add(), self.add(name="Noah", picture="fox")
+        self.no(do="lend", who=lily, on=True)  # a grown-up has it, and needs none
+        self.ok(do="be", who=lily)
+        self.no(do="lend", who=lily, on=True)
+        self.assertIsNone(self.ok(do="status")["lent"])
+        first = self.lend(lily)
+        self.assertEqual(self.go(600)["lent"], first)
+        self.no(do="lend", who=noah, on=False)
+        self.no(do="lend", who=noah, on=True)
+        self.assertEqual(self.ok(do="status")["lent"], first)
+        self.assertIsNone(self.ok(do="lend", who=lily, on=False)["lent"])
+        # Each time has a name of its own, so that whom the last one let in is not let in again.
+        self.assertNotEqual(self.lend(lily), first)
+        self.assertIsNone(self.ok(do="be", who=noah)["lent"])
+        self.assertIsNone(self.ok(do="be", who=lily)["lent"])
+
+    def test_only_one_phone_each_time(self):
+        lily, one, other = self.add(), "192.0.2.7", "192.0.2.8"
+        self.no(do="take", lent=None, phone=one)
+        self.ok(do="be", who=lily)
+        self.no(do="take", lent=None, phone=one)
+        first = self.lend(lily)
+        self.assertIsNone(self.ok(do="status")["phone"])
+        self.no(do="take", lent="another time", phone=one)
+        # Nobody was let in yet, so nobody is gone.
+        self.assertIsNone(self.ok(do="take", lent=first, phone="")["phone"])
+        self.no(do="take", lent=first, phone=None)
+        self.no(do="take", lent=first, phone="1" * 65)
+        self.assertEqual(self.ok(do="take", lent=first, phone=one)["phone"], one)
+        self.ok(do="take", lent=first, phone=one)
+        self.no(do="take", lent=first, phone=other)
+        self.assertEqual(self.go(600)["phone"], one)
+        # On another network the address may be somebody else's, and still no other is let in.
+        self.assertEqual(self.ok(do="take", lent=first, phone="")["phone"], "")
+        self.no(do="take", lent=first, phone=other)
+        self.no(do="take", lent=first, phone=one)
+        second = self.lend(lily)
+        self.assertIsNone(self.ok(do="status")["phone"])
+        self.no(do="take", lent=first, phone=other)
+        self.assertEqual(self.ok(do="take", lent=second, phone=other)["phone"], other)
+        self.assertIsNone(self.ok(do="lend", who=lily, on=False)["phone"])
+
+    def test_a_phone_may_not_show_something_for_ever(self):
+        lily = self.add(school=FREE)
+        self.ok(do="be", who=lily)
+        self.lend(lily)
+        self.assertTrue(self.go(family.LENT - 10)["lent"])
+        self.assertIsNone(self.go(10)["lent"])
+        self.lend(lily)
+        self.sleep += 3600
+        self.assertIsNone(self.ok(do="status")["lent"])
+        self.lend(lily)
+        self.start()
+        self.assertIsNone(self.ok(do="status")["lent"])
+
+    def test_a_phone_shows_nothing_once_the_time_is_over(self):
+        lily = self.add(school={**FREE, "minutes": 10})
+        self.ok(do="be", who=lily)
+        self.lend(lily)
+        self.assertTrue(self.go(590)["lent"])
+        self.assertIsNone(self.go(20)["lent"])
+        # More time does not bring it back.
+        self.ok(do="unlock", pin="2580")
+        self.assertIsNone(self.ok(do="more", who=lily, minutes=30)["lent"])
+
     def test_a_wish_waits_for_a_grown_up(self):
         lily = self.add()
         self.ok(do="be", who=lily)
