@@ -15,7 +15,7 @@ try() { # what crumpet-os-family says, how often home starts, how often Bigscree
   # As a child of a process that stays, as KWin does. exec would make that the script itself.
   timeout 60 bash -c '"$0"; exit' "$(dirname "$0")/../session/start" 2>/dev/null
   local homes switches
-  homes=$(grep -c ^home "$place/did") switches=$(grep -c '^switch --only-set bigscreen' "$place/did")
+  homes=$(grep -c ^home "$place/did") switches=$(grep -c '^switch --stopped' "$place/did")
   [ "$homes $switches" = "$2 $3" ] || { echo "$4: home $homes times and Bigscreen $switches, not $2 and $3"; bad=1; }
   grep -qx "home --as-shipped" "$place/did" || { echo "$4: the person's own changes were not left out"; bad=1; }
 }
@@ -58,18 +58,50 @@ printf '#!/bin/sh\necho bigscreen > "$place/did"\n' > "$place/bigscreen"
 chmod +x "$place/kwin_wayland" "$place/bigscreen"
 sed "s|/usr/lib/plasma-dbus-run-session-if-needed|$place/bigscreen|" "$(dirname "$0")/../session/crumpet-tv-session" > "$place/session"
 mkdir -p "$place/config/crumpet-home" "$place/protection/needed-by"
-export XDG_CONFIG_HOME=$place/config CRUMPET_PROTECTION=$place/protection
+export XDG_CONFIG_HOME=$place/config CRUMPET_PROTECTION=$place/protection CRUMPET_RELEASE=$place/os-release
+echo "IMAGE_VERSION=7" > "$place/os-release"
 sign_in() { # what was chosen, what crumpet-os-family says, what comes, for whom
   : > "$place/did"; echo "$1" > "$place/config/crumpet-home/chosen"; guards=$2
   timeout 60 bash "$place/session" 2>/dev/null
   [ "$(cat "$place/did")" = "$3" ] || { echo "$4: not the home screen that should come"; bad=1; }
 }
 sign_in bigscreen 0 bigscreen "Bigscreen without children"
+sign_in "" 0 own "nothing chosen"
+printf '#!/bin/sh\n' > "$place/pkill"; chmod +x "$place/pkill"
+switch=$(dirname "$0")/../session/crumpet-home-switch
+kept=$place/config/crumpet-home/stopped-in memory=$place/crumpet-home-stopped-in
+"$switch" --stopped
+sign_in "" 0 bigscreen "Crumpet's own, which keeps stopping"
+sign_in crumpet 0 bigscreen "Crumpet's own, chosen, which keeps stopping"
+rm "$memory"
+sign_in "" 0 bigscreen "Crumpet's own, which kept stopping before a restart"
+echo "IMAGE_VERSION=70" > "$place/os-release"
+sign_in "" 0 own "Crumpet's own, which kept stopping in another version"
+echo "IMAGE_VERSION=7" > "$place/os-release"
+# As with a full disk: the file is there, and empty.
+"$switch" --stopped; : > "$kept"
+sign_in "" 0 bigscreen "Crumpet's own, which keeps stopping, with a full disk"
+"$switch" --stopped; "$switch" crumpet
+sign_in "" 0 own "Crumpet's own, asked for again"
+# KWin that stops at once, and once in between did not.
+for code in 1 1 1 0 1 1 1; do
+  printf '#!/bin/sh\necho own > "$place/did"; exit %s\n' $code > "$place/kwin_wayland"
+  sign_in "" 0 own "KWin that stopped less than four times in a row"
+done
+cp "$switch" "$place/crumpet-home-switch"
+sign_in "" 0 own "KWin that stops for the fourth time"
+sign_in "" 0 bigscreen "KWin that stopped four times"
+printf '#!/bin/sh\necho own > "$place/did"\n' > "$place/kwin_wayland"
 touch "$place/protection/needed-by/family"
 sign_in bigscreen 10 bigscreen "Bigscreen for a grown-up"
 sign_in bigscreen 0 own "Bigscreen for a child"
 sign_in bigscreen 3 own "Bigscreen without an answer"
 sign_in "" 0 own "nothing chosen, for a child"
+"$switch" crumpet
+printf '#!/bin/sh\necho own > "$place/did"; exit 1\n' > "$place/kwin_wayland"
+for _ in 1 2 3 4; do sign_in "" 0 own "KWin that stops while a child has the device"; done
+sign_in "" 10 own "a grown-up after that"
+"$switch" crumpet
 sign_in crumpet 10 own "Crumpet's own for a grown-up"
 
 # KWin remembers which button is whose, and Bigscreen has to find its own again.

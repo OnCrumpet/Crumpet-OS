@@ -230,9 +230,9 @@ FocusScope {
             { kind: "switch", label: qsTr("Less movement"), about: qsTr("Things change at once instead of sliding."), value: device.calm, run: () => device.calm = !device.calm },
             { kind: "switch", label: qsTr("Show “Get started”"), about: qsTr("A row with a few things to add to a new device."), value: device.suggests, run: () => device.suggests = !device.suggests },
             { kind: "switch", label: qsTr("Show system tools"), about: qsTr("A last row with the programs that came with the system, such as a terminal. Most need a mouse."), value: device.showTools, run: () => device.showTools = !device.showTools },
-            { kind: "go", label: qsTr("Go back to Plasma Bigscreen"), about: qsTr("KDE's home screen for TVs. You can return from there."), sign: "restart",
-              run: () => ask({ title: qsTr("Go back to Plasma Bigscreen?"), text: qsTr("Open apps are closed. To return, open “Crumpet's own home screen” there.") + (family.children.length ? " " + qsTr("The children have no home screens of their own there, and nothing keeps them in one.") : ""), choices: [
-                  { label: qsTr("Go back"), run: () => device.useBigscreen() }, { label: qsTr("Stay here") }] }) },
+            { kind: "go", label: qsTr("Use Plasma Bigscreen instead"), about: qsTr("KDE's home screen for TVs. You can return from there."), sign: "restart",
+              run: () => ask({ title: qsTr("Use Plasma Bigscreen instead?"), text: qsTr("Open apps are closed. To return, open “Crumpet's own home screen” there.") + (family.children.length ? " " + qsTr("The children have no home screens of their own there, and nothing keeps them in one.") : ""), choices: [
+                  { label: qsTr("Use Bigscreen"), run: () => device.useBigscreen() }, { label: qsTr("Stay here") }] }) },
             { kind: "head", label: qsTr("Make it yours") },
             { kind: "says", label: qsTr("Every page is a plain file"), about: qsTr("Copy one from /usr/share/crumpet-home/ui to ~/.local/share/crumpet-home/ui and change it. If it does not work, the original is used.") }]
     }

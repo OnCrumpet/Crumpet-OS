@@ -1,7 +1,7 @@
 # Crumpet's own home screen for the TV
 
-An early version, to try beside Plasma Bigscreen, which is still what a TV starts into. Open
-"Crumpet's own home screen" there to change over. Settings > Home screen leads back.
+What a TV starts into. It is still young. Plasma Bigscreen is there as well: Settings > Home screen
+leads to it, and "Crumpet's own home screen" there leads back.
 
 ![The home screen](pictures/home.jpg)
 
@@ -165,7 +165,8 @@ It is written for Crumpet OS and holds no code from Plasma. The libraries it use
 Frameworks, under the LGPL. opusfile, which reads the music, is under the BSD licence.
 
 If it stops by itself it is started again, the second time without the person's own files. After
-four times in a short while, Bigscreen comes back, but not while a child has the device.
+four times in a short while, Bigscreen comes instead, but not while a child has the device. After the
+next update, or going back a version, this one is tried again. Who chose Bigscreen keeps it.
 
 Two things in KWin decided how it is built:
 

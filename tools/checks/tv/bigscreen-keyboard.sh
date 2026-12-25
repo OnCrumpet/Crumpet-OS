@@ -1,4 +1,6 @@
 # Bigscreen's own buttons and keyboard, after somebody tried Crumpet's own home screen.
+as_user --wait crumpet-home-switch bigscreen
+check "Plasma Bigscreen comes for its keyboard" wait_for 90 bigscreen_up
 # In KWin's list each has the button that it has now first.
 bigscreens_buttons() { cat /home/crumpet/.config/kglobalshortcutsrc | tee /dev/stderr | grep -q "^increase_volume=Volume Up,"; }
 check "the volume buttons are Bigscreen's again" wait_for 30 bigscreens_buttons
@@ -26,3 +28,4 @@ no_keyboard() { is "$(bus get-property org.kde.KWin /VirtualKeyboard org.kde.kwi
 stays_away() { wait_for 60 field_chosen true && ! wait_for 5 keyboard_shown && no_keyboard; }
 check "it stays away when it is switched off" stays_away
 systemctl --machine=crumpet@.host --user stop try-field; keyboard 2
+check "Crumpet's own home screen comes after Bigscreen's keyboard" to_own

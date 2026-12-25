@@ -22,7 +22,7 @@ systemctl --user start crumpet-home.target
 trap 'systemctl --user stop crumpet-home.target; systemctl stop "crumpet-cec-adapter@*"' EXIT
 
 # A home screen that keeps stopping must not leave a black TV. First the person's own changes to
-# it are left out, then Bigscreen comes back.
+# it are left out, then Bigscreen comes, until the system has another version.
 failures=0 options=() kwin=$PPID
 while :; do
   began=$SECONDS
@@ -37,6 +37,6 @@ while :; do
   # that a grown-up has the device. Without an answer it may be a child too.
   crumpet-os-family guards
   [ $? = 10 ] || { sleep $((failures < 10 ? failures : 10)); continue; }
-  [ $failures -lt 4 ] || { crumpet-home-switch --only-set bigscreen; exit 0; }
+  [ $failures -lt 4 ] || { crumpet-home-switch --stopped; exit 0; }
   sleep 1
 done

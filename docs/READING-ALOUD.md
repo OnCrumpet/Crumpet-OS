@@ -18,7 +18,7 @@ For people who cannot see the screen, or cannot read what is on it.
   and the voice does not speak up by itself again, not after a restart either.
 - **Later:** Settings > Picture on the TV. On the desk Plasma's settings, or Meta+Alt+S.
 
-On the TV this chooses Crumpet's own home screen, because Plasma Bigscreen would be silent. Apps on the
+On a TV that uses Plasma Bigscreen this chooses Crumpet's own home screen, as Bigscreen would be silent. Apps on the
 TV have to read themselves aloud, and few do.
 
 ## How it works

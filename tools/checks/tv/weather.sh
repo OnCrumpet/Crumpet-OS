@@ -1,4 +1,6 @@
-# Weather and clock, while Bigscreen is there. No place is chosen, so nothing asks for a forecast.
+# Weather and clock, first with Bigscreen. No place is chosen, so nothing asks for a forecast.
+as_user --wait crumpet-home-switch bigscreen
+check "Bigscreen is there for the timer" wait_for 90 bigscreen_up
 clock() { person busctl --user call io.github.oncrumpet.clock /io/github/oncrumpet/clock io.github.oncrumpet.clock "$@"; }
 in_state() { clock State | tee /dev/stderr | grep -qF "$1"; }
 clock_runs() { person systemctl --user is-active crumpet-clock.service; }
@@ -42,8 +44,7 @@ check "without anybody asking" starts_early
 for id in $(clock State | grep -oE '\\"id\\":[0-9]+' | grep -oE '[0-9]+'); do clock Remove i "$id"; done
 check "no timer is left" in_state '\"timers\":[]'
 # Crumpet's own home screen shows it by itself, over an app.
-as_user --wait crumpet-home-switch crumpet
-check "Crumpet's own home screen is there for the timer" wait_for 90 own_home
+check "Crumpet's own home screen is there for the timer" to_own
 as_user --unit=try-under crumpet-market
 check "an app is open on it" wait_for 90 has_window market
 sleep $((10 * slower))
@@ -55,6 +56,3 @@ check "the app stays closed, as the home screen shows it" no_app
 echo "CHECK key ret"
 check "OK on the remote ends it there" wait_for 10 in_state '\"ringing\":[]'
 systemctl --machine=crumpet@.host --user stop try-under
-as_user --wait crumpet-home-switch bigscreen
-check "Bigscreen is back after the timer" wait_for 90 shell_up
-sleep 20
