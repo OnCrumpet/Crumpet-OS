@@ -89,6 +89,13 @@ private Q_SLOTS:
         aloud.setOn(true);
         aloud.say("c", "ja");
         QTRY_COMPARE(heard().count("no voice"), 2);
+        // Taking away the only voice of a language is turning it off.
+        aloud.setLanguage("de");
+        aloud.setNatural(false);
+        QVERIFY(aloud.on());
+        aloud.setLanguage("ja");
+        aloud.setNatural(false);
+        QVERIFY(!aloud.on());
         qputenv("PATH", path);
     }
     void whatCameWithTheSystemIsATool()

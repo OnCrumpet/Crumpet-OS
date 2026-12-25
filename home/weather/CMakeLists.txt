@@ -9,7 +9,7 @@ add_library(sky STATIC src/forecast.cpp src/bells.cpp src/towns.cpp)
 target_link_libraries(sky PUBLIC Qt6::Core)
 
 add_executable(crumpet-weather src/main.cpp src/weather.cpp src/clock.cpp src/choices.cpp src/source.cpp src/looks.h src/single.h
-    ../setup/src/setup.cpp ../src/aloud.cpp ../src/pads.cpp ../src/pictures.cpp)
+    ../setup/src/setup.cpp ../src/aloud.cpp ../src/natural.cpp ../src/pads.cpp ../src/pictures.cpp)
 target_compile_definitions(crumpet-weather PRIVATE SHARE_DIR="${share}")
 target_link_libraries(crumpet-weather PRIVATE sky choose decide Qt6::Quick Qt6::DBus Qt6::Network Qt6::Svg KF6::ConfigCore)
 

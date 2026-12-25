@@ -1,0 +1,63 @@
+#!/bin/bash
+# Gets the natural voice of one language, checks it against its known sums, and puts it in place whole.
+# What is there already is not fetched again. Ends with 1 when it is worth trying again later, such as
+# without internet, and with 2 when it is not.
+set -u
+list=${CRUMPET_VOICES:-$(dirname "$(readlink -f "$0")")/voices} lang=$1
+[ -r "$list" ] || { echo "There is no list of voices." >&2; exit 3; }
+home=${XDG_DATA_HOME:-$HOME/.local/share}/crumpet-voices
+new=$home/new-$lang found=
+mkdir -p "$new" || exit 2
+# Two at once would write into the same file.
+exec 9> "$home/lock-$lang"; flock -n 9 || exit 1
+pid=; trap '[ -z "$pid" ] || kill "$pid"; exit 1' TERM
+good() { [ -f "$new/$1" ] && echo "$2  $new/$1" | sha256sum -c --status 2>/dev/null; }
+have() { stat -c %s "$new/$1" 2>/dev/null || echo 0; }
+# What is no use any more must not fill the disk.
+give_up() { echo "$1" >&2; rm -rf "$new" "$home/lock-$lang"; exit 2; }
+fetch() { # name size url
+  curl -fsSL --proto '=https' --max-filesize "$2" --speed-limit 500 --speed-time 60 -w '%{http_code}' -C - \
+    -o "$new/$1" "$3" > "$home/lock-$lang" & pid=$!
+  wait "$pid"
+  case $? in
+    0) ;;
+    # The site says that it is not there, or not for us. Anything else may pass.
+    22) grep -qE '^(401|403|404|410|451)$' "$home/lock-$lang" && give_up "$3 is gone."; exit 1 ;;
+    23) give_up "There is no room for $3." ;;
+    33) rm -f "$new/$1"; exit 1 ;;
+    63) give_up "$3 is not what it was." ;;
+    *) exit 1 ;;
+  esac
+}
+while read -r of name size sum url only depth; do
+  [ "$of" = "$lang" ] || continue
+  found=yes
+  if ! good "$name" "$sum"; then
+    # A finished one that is wrong would be asked to go on from its end for ever.
+    [ "$(have "$name")" -lt "$size" ] || rm -f "$new/$name"
+    begun=$(have "$name")
+    fetch "$name" "$size" "$url"
+    # The part from last time may have been damaged, as by a power cut.
+    if [ "$begun" -gt 0 ] && ! good "$name" "$sum"; then
+      rm -f "$new/$name"
+      fetch "$name" "$size" "$url"
+    fi
+    good "$name" "$sum" || give_up "$url is not what it was."
+  fi
+  # Of an archive only a few files are of use.
+  if [ -n "$only" ]; then
+    mkdir -p "$new/words" && bsdtar -xf "$new/$name" -C "$new/words" --strip-components "$depth" "$only" || give_up "$name could not be unpacked."
+  fi
+done < "$list"
+# What it was made from, so that another voice in a newer list is noticed.
+grep "^$lang " "$list" | sed 's/  */ /g; s/ $//' > "$new/list"
+[ "$found" ] || give_up "There is no voice for $lang."
+while read -r of name _ _ _ only _; do
+  [ "$of" != "$lang" ] || [ -z "$only" ] || rm -f "$new/$name"
+done < "$list"
+# Written for good before it gets its name. After a power cut it would be there, but empty.
+find "$new" -exec sync {} + || exit 1
+rm -rf "${home:?}/$lang"
+mv "$new" "$home/$lang" || exit 2
+sync "$home"
+rm -f "$home/lock-$lang"

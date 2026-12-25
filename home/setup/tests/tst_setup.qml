@@ -54,6 +54,10 @@ Item {
         property bool on: false
         property bool able: true
         property bool offered: false
+        property bool weak: false
+        property bool natural: false
+        property int naturalSize: 0
+        property string naturalFrom: "example.org"
         property var heard: []
         signal said
         function speaks(language) { return true }
@@ -76,6 +80,7 @@ Item {
             setup.answers = []
             network.kind = "cable"
             aloud.on = aloud.offered = false; aloud.able = true; aloud.heard = []
+            aloud.natural = false; aloud.naturalSize = 0
             window = createTemporaryObject(whole, top)
             remote = find("FirstRemote")
             practice = find("Practice")
@@ -137,6 +142,21 @@ Item {
             verify(aloud.offered && !offer.talking)
             send(Qt.Key_Return)
             verify(window.page !== "language")
+        }
+        function test_aBetterVoiceIsForWhoHeardTheSmallOne() {
+            aloud.on = true; aloud.naturalSize = 63; network.kind = "wifi"
+            verify(!window.skips("voice"))
+            aloud.on = false; verify(window.skips("voice")); aloud.on = true
+            aloud.naturalSize = 0; verify(window.skips("voice")); aloud.naturalSize = 63
+            network.kind = "none"; verify(window.skips("voice")); network.kind = "wifi"
+            window.open("voice")
+            verify(window.about.includes("63 MB") && window.about.includes("example.org"))
+            window.linesNow()[1].run()
+            verify(!aloud.natural && window.page !== "voice")
+            window.open("voice")
+            window.linesNow()[0].run()
+            verify(aloud.natural && window.page !== "voice")
+            verify(window.skips("voice"))
         }
         function test_onlyWhereARemoteCanBePaired() {
             verify(remote.on)

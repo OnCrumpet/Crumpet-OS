@@ -24,4 +24,8 @@ mkdir "$new/sources"
 while read -r name what sum; do
   get "codeload.github.com/KDE/$name/tar.gz/$what" "sources/$name.tar.gz" "$sum"
 done < <(grep -v '^#' mkosi.profiles/phone/calls/sources)
+# What the TV edition makes its natural voice from.
+while read -r name what sum; do
+  get "codeload.github.com/$what" "sources/$name.tar.gz" "$sum"
+done < <(grep -v '^#' voice/sources)
 chmod 755 "$new"; rm -rf apps; mv "$new" apps; trap - EXIT

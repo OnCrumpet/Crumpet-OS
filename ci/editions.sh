@@ -17,7 +17,7 @@ from() {
       *.md | docs/* | LICENSE) continue ;; # Not in any image.
       # Move in, which every edition has, uses these too.
       remote/src/decide.* | remote/src/picture.* | remote/src/seal.* | remote/src/words.h | remote/page/nacl.js) tv=1 phone=1 desk=1 ;;
-      remote/* | cast/* | mkosi.profiles/tv/* | tools/checks/tv/*) tv=1 ;;
+      remote/* | cast/* | voice/* | mkosi.profiles/tv/* | tools/checks/tv/*) tv=1 ;;
       phone/* | mkosi.profiles/phone/* | tools/checks/phone/*) phone=1 ;;
       mkosi.profiles/desk/* | tools/checks/desk/*) desk=1 ;;
       *) tv=1 phone=1 desk=1 ;;

@@ -11,3 +11,4 @@ for part in remote cast; do
   unshare --user --map-root-user --net sh -c 'ip link set lo up && ip addr add 192.0.2.1/32 dev lo && ctest --test-dir "$1" --output-on-failure' - "$build"
   DESTDIR=$DESTDIR cmake --install "$build"
 done
+"$SRCDIR/voice/build.chroot"

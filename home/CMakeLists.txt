@@ -24,7 +24,7 @@ target_link_libraries(decide PUBLIC Qt6::Core)
 add_library(choose STATIC setup/src/choose.cpp setup/src/things.cpp)
 target_link_libraries(choose PUBLIC Qt6::Core PRIVATE ICU::i18n ICU::uc)
 
-add_executable(crumpet-setup setup/src/main.cpp setup/src/looks.cpp setup/src/setup.cpp src/aloud.cpp src/network.cpp src/bluetooth.cpp src/pads.cpp src/pictures.cpp)
+add_executable(crumpet-setup setup/src/main.cpp setup/src/looks.cpp setup/src/setup.cpp src/aloud.cpp src/natural.cpp src/network.cpp src/bluetooth.cpp src/pads.cpp src/pictures.cpp)
 target_compile_definitions(crumpet-setup PRIVATE SHARE_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home")
 target_link_libraries(crumpet-setup PRIVATE choose decide Qt6::Quick Qt6::DBus Qt6::Svg KF6::ConfigCore KF6::NetworkManagerQt KF6::BluezQt)
 
@@ -34,9 +34,13 @@ add_executable(cover setup/src/cover.cpp)
 target_link_libraries(cover PRIVATE Qt6::Gui LayerShellQt::Interface)
 
 enable_testing()
-add_executable(decide-test tests/decide.cpp src/aloud.cpp)
+add_executable(decide-test tests/decide.cpp src/aloud.cpp src/natural.cpp)
 target_link_libraries(decide-test PRIVATE decide Qt6::Test)
 add_test(NAME decide COMMAND decide-test)
+add_executable(voices-test tests/voices.cpp src/aloud.cpp src/natural.cpp)
+target_link_libraries(voices-test PRIVATE Qt6::Test)
+add_test(NAME voices COMMAND voices-test)
+add_test(NAME voice COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/../voice/test.sh)
 add_executable(mix-test tests/mix.cpp)
 target_compile_definitions(mix-test PRIVATE HOME_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(mix-test PRIVATE decide Qt6::Test)
@@ -90,7 +94,7 @@ pkg_check_modules(PULSE REQUIRED IMPORTED_TARGET libpulse libpulse-mainloop-glib
 pkg_check_modules(OPUS REQUIRED IMPORTED_TARGET opusfile)
 
 add_executable(crumpet-home
-    src/main.cpp src/agent.cpp src/aloud.cpp src/door.cpp src/apps.cpp src/windows.cpp src/keys.cpp src/pads.cpp src/sound.cpp
+    src/main.cpp src/agent.cpp src/aloud.cpp src/natural.cpp src/door.cpp src/apps.cpp src/windows.cpp src/keys.cpp src/pads.cpp src/sound.cpp
     src/network.cpp src/device.cpp src/notices.cpp src/pictures.cpp src/tv.cpp src/bluetooth.cpp src/family.cpp
     src/playing.cpp src/batteries.cpp src/clicks.cpp src/music.cpp setup/src/setup.cpp weather/src/clock.cpp)
 target_compile_definitions(crumpet-home PRIVATE UI_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home/ui")

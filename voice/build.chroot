@@ -1,0 +1,40 @@
+#!/bin/bash
+# Makes Piper, the program that speaks with a natural voice, from the archives fetch-apps.sh got.
+# Its own build gets things from the internet, and there is none here.
+set -ex
+here=$SRCDIR/voice
+work=$(mktemp -d)
+while read -r name _; do
+  mkdir "$work/$name"
+  tar xzf "$SRCDIR/apps/sources/$name.tar.gz" -C "$work/$name" --strip-components=1
+done < <(grep -v '^#' "$here/sources")
+cd "$work"
+# What it reads comes from anywhere, such as the title of a film. As Arch builds its own packages.
+export CFLAGS="${CFLAGS:--O2} -D_FORTIFY_SOURCE=3 -fstack-protector-strong -fstack-clash-protection"
+[ "$(uname -m)" != x86_64 ] || CFLAGS+=" -fcf-protection"
+export CXXFLAGS="${CXXFLAGS:--O2} $CFLAGS" LDFLAGS="${LDFLAGS:-} -Wl,-z,relro,-z,now -pie"
+flags=(-G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON)
+# Arch's espeak-ng lacks something that Piper asks for. Its data, though, is the same.
+cmake -S espeak-ng -B espeak-ng/build "${flags[@]}" -DCMAKE_INSTALL_PREFIX="$work/in" -DENABLE_TESTS=OFF -DEXTRA_cmn=ON -DEXTRA_ru=ON \
+  -DUSE_ASYNC=OFF -DUSE_MBROLA=OFF -DUSE_LIBSONIC=OFF -DUSE_LIBPCAUDIO=OFF -DUSE_KLATT=OFF -DUSE_SPEECHPLAYER=OFF
+cmake --build espeak-ng/build
+# Only for the next steps, not for the image.
+DESTDIR= cmake --install espeak-ng/build
+# Reads Japanese writing.
+cmake -S open_jtalk/src -B open_jtalk/build "${flags[@]}" -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+cmake --build open_jtalk/build
+piper=piper/libpiper to=$DESTDIR/usr/lib/crumpet-voice
+folders=(open_jtalk/src/{jpcommon,mecab/src,mecab2njd,njd,njd2jpcommon,njd_set_*,text2mecab}
+  "$piper"/{include,src,src/main,src/main/utils} in/include /usr/include/onnxruntime /usr/include/onnxruntime/core/session)
+mkdir -p "$to"
+g++ -std=c++17 $CXXFLAGS -fPIE -O2 -s -o "$to/piper" -DPIPER_VERSION='"1.9.0"' "${folders[@]/#/-I}" \
+  "$piper"/src/*.cpp "$piper"/src/main/*.cpp "$piper"/src/main/utils/*.cpp \
+  in/lib/libespeak-ng.a espeak-ng/build/src/ucd-tools/libucd.a open_jtalk/build/libopenjtalk.a $LDFLAGS -lonnxruntime
+install -Dm644 -t "$to" "$here/voices"
+install -Dm755 -t "$to" "$here/get"
+for name in piper espeak-ng open_jtalk; do
+  install -Dm644 "$(ls "$name"/COPYING "$name"/src/COPYING 2>/dev/null | head -1)" "$DESTDIR/usr/share/licenses/crumpet-voice/$name"
+done
+# Arch's packages do not know of it. own-version asks this list whether it still fits.
+mkdir -p "$DESTDIR/usr/lib/crumpet-os"
+echo /usr/lib/crumpet-voice/piper >> "$DESTDIR/usr/lib/crumpet-os/made-here"

@@ -2,7 +2,7 @@
 find_package(Qt6 6.8 REQUIRED COMPONENTS Quick DBus Svg Test)
 set(help_share "${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home" CACHE STRING "Where Crumpet Help finds ui/ and help/")
 
-add_executable(crumpet-help src/main.cpp src/help.cpp src/looks.h ../src/aloud.cpp ../src/pads.cpp ../src/decide.cpp ../src/pictures.cpp)
+add_executable(crumpet-help src/main.cpp src/help.cpp src/looks.h ../src/aloud.cpp ../src/natural.cpp ../src/pads.cpp ../src/decide.cpp ../src/pictures.cpp)
 target_compile_definitions(crumpet-help PRIVATE SHARE_DIR="${help_share}")
 target_link_libraries(crumpet-help PRIVATE Qt6::Quick Qt6::DBus Qt6::Svg)
 
