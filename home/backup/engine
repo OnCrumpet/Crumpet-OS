@@ -36,7 +36,7 @@ It runs as the person and needs no other rights. Every answer is one line of JSO
 if something went wrong. DRIVE is the number of its file system, from "places", or a connected place on
 the network, or a place and a folder on it ("PLACE/FOLDER"), which is only read from.
 """
-import base64, contextlib, ctypes, datetime, errno, fcntl, hashlib, json, os, re, secrets, shutil, signal, socket, stat, subprocess, sys, threading, time, traceback, urllib.error, urllib.parse, urllib.request
+import base64, contextlib, ctypes, datetime, errno, fcntl, hashlib, json, os, re, secrets, shutil, signal, socket, stat, subprocess, sys, tempfile, threading, time, traceback, urllib.error, urllib.parse, urllib.request
 
 HOME = os.environ.get("HOME") or os.path.expanduser("~")
 OURS = ".local/share/crumpet-backup"
@@ -59,7 +59,9 @@ LOOSE = "."                     # stands for the files that are in no folder; no
 KEEP = (("%Y-%m-%d", 7), ("%G-%V", 5), ("%Y-%m", 12))  # the newest of each of the last days, weeks and months
 RESERVE = 64 << 20              # on the drive, given up when it is full: making room takes some room too
 FAR_RESERVE = 16 << 20          # the same on a network place, where it has to be sent there
-FULL = re.compile(r"no space left|insufficient (space|storage)|not enough space|disk.full|quota.?exceeded|cap.?exceeded", re.I)  # restic, Nextcloud, Windows, Samba and Backblaze
+FULL = re.compile(r"no space left|insufficient (space|storage)|not enough space|disk.full|quota.?exceeded|storage.?cap.?exceeded|minimum free drive", re.I)  # restic, Nextcloud, Windows, Samba, Backblaze and MinIO
+SPENT = re.compile(r"cap.?exceeded", re.I)  # Backblaze: what may be fetched in a day, or asked
+VAGUE = re.compile(r"SSH_FX_FAILURE", re.I)  # all that OpenSSH says when its disk is full, and about other things
 SYSTEM = ("/usr/", "/etc/", "/dev/", "/proc/", "/sys/", "/bin/", "/sbin/", "/lib/", "/lib64/", "/opt/")
 
 
@@ -401,6 +403,12 @@ def number_of(host, port):
     raise No("no_way", why=f"nothing is called {host}")
 
 
+def ours():
+    """What is around this program, without anything that would change how rclone works: a single setting
+    of the person's own rclone could switch off that another computer has to show its key."""
+    return {k: v for k, v in os.environ.items() if not k.startswith("RCLONE_")}
+
+
 def spoken(place, secret):
     """How rclone is told about a place: only in its surroundings, as others can read command lines."""
     if place["kind"] == "storage":
@@ -411,16 +419,17 @@ def spoken(place, secret):
             said = {"TYPE": "s3", "PROVIDER": place["provider"], "ENDPOINT": place["url"], "REGION": place["region"], "ACCESS_KEY_ID": place["user"], "SECRET_ACCESS_KEY": secret,
                     "NO_CHECK_BUCKET": "true"}
         return told(said)
-    hidden = subprocess.run(["rclone", "obscure", "-"], input=secret, capture_output=True, text=True, env={**os.environ, "RCLONE_CONFIG": "/dev/null"})
+    hidden = subprocess.run(["rclone", "obscure", "-"], input=secret, capture_output=True, text=True, env={**ours(), "RCLONE_CONFIG": "/dev/null"})
     if hidden.returncode:
         raise No("cannot", why=hidden.stderr.strip())
     said = {"PASS": hidden.stdout.strip()}
     if place["kind"] == "nas":
         said |= {"TYPE": "smb", "HOST": number_of(place["host"], place["port"]), "PORT": str(place["port"]), "USER": place["user"], "DOMAIN": place["domain"]}
     elif place["kind"] == "computer":
+        number = number_of(place["host"], place["port"])
         # Without its key anybody on the way could answer in its place and be given the password.
         # rclone would run commands there to compare files, which a mere place for files does not allow.
-        said |= {"TYPE": "sftp", "HOST": number_of(place["host"], place["port"]), "PORT": str(place["port"]), "USER": place["user"], "HOST_KEYS": place["key"], "SHELL_TYPE": "none", "DISABLE_HASHCHECK": "true"}
+        said |= {"TYPE": "sftp", "HOST": f"[{number}]" if ":" in number else number, "PORT": str(place["port"]), "USER": place["user"], "HOST_KEYS": place["key"], "SHELL_TYPE": "none", "DISABLE_HASHCHECK": "true"}
     else:
         # What is deleted there to make room must not fill the bin of the same account instead.
         said |= {"TYPE": "webdav", "VENDOR": "nextcloud", "URL": place["url"], "USER": place["user"], "HEADERS": "X-NC-Skip-Trashbin,true"}
@@ -435,12 +444,16 @@ def why_not(trouble):
     """What rclone's words mean for the person."""
     # restic says how long it waits and which bytes it wants. 503 milliseconds are no answer of a server.
     low = re.sub(r"retrying after \S+|load\([^)]*\)", "", trouble.lower())
-    if re.search(r"host key mismatch|no pinned host.?key", low):
+    if re.search(r"host key mismatch|no pinned host.?key|no common algorithm for host key", low):
         return No("other_key", why=trouble[-600:])
     if re.search(r"logon is invalid|logon failure|wrong password|account (has been|is) (locked|disabled)|password (has )?expired|\b401\b|unauthorized|username or password|no public access|unable to authenticate|invalidaccesskeyid|signaturedoesnotmatch|bad_auth_token", low):
         return No("login", why=trouble[-600:])
     if FULL.search(trouble):
         return No("full", why=trouble[-600:])
+    if SPENT.search(trouble):
+        return No("limit", why=trouble[-600:])
+    if "requesttimetooskewed" in low:
+        return No("clock", why=trouble[-600:])
     if re.search(r"access is denied|access denied|permission denied|\b403\b|forbidden", low):
         return No("not_allowed", why=trouble[-600:])
     if re.search(r"(share|network) name (cannot|can't) be found|bad network name", low):
@@ -458,19 +471,38 @@ class Far:
     shown as folders of this device: with that, restic's files got lost on the way to a Nextcloud."""
     def __init__(self, wanted, place=None, secret=None):
         self.id, _, other = wanted.partition("/")
-        if other and not re.fullmatch(r"device-[0-9a-f]{16}( \(old [0-9]+\))?", other):
+        if other and not re.fullmatch(r"device-[0-9a-f]{16}( \((old )?[0-9]+\))?", other):
             raise No("usage")
         self.others = bool(other)
         place = place or state()["far"][self.id]
         self.surroundings = spoken(place, secret if secret is not None else sealed("decrypt", place["sealed"]))
         self.top = f"PLACE:{place.get('share', '')}"
         self.root = f"{self.top}/{FOLDER}" if place.get("share") else f"{self.top}{FOLDER}"
-        self.folder = f"{self.root}/{other or f'device-{this_device()}'}"
+        # In storage nothing can be renamed: a folder with a new backup gets the next number instead.
+        self.moves, self.round = place["kind"] != "storage", place.get("round", 1)
+        self.folder = f"{self.root}/{other or self.own(self.round)}"
+
+    def own(self, number):
+        return f"device-{this_device()}" + (f" ({number})" if number > 1 else "")
+
+    def room(self):
+        with contextlib.suppress(No, ValueError, AttributeError):
+            said = json.loads("".join(self.do("about", "--json", self.top, within=60)[1]))
+            return said.get("free"), said.get("total")
+        return None, None
+
+    def why(self, trouble):
+        no = why_not(trouble)
+        if no.answer["error"] == "failed" and VAGUE.search(trouble):
+            free = self.room()[0]
+            if free is not None and free < 2 * FAR_RESERVE:
+                return No("full", why=trouble[-600:])
+        return no
 
     def do(self, *what, fine=(0,), send=None, lines=None, within=None, tries=("2", "3")):
         """Runs rclone. Stops when this program is told to. TRIES: how often all of it, and each request."""
         global child
-        child = this = subprocess.Popen(["rclone", "--retries", tries[0], "--low-level-retries", tries[1], *what], env={**os.environ, **self.surroundings},
+        child = this = subprocess.Popen(["rclone", "--retries", tries[0], "--low-level-retries", tries[1], *what], env={**ours(), **self.surroundings},
                                         stdin=subprocess.PIPE if send is not None else subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
         said, troubles = [], []
 
@@ -511,7 +543,7 @@ class Far:
         if code not in fine:
             trouble = "\n".join(troubles)
             print(trouble, file=sys.stderr)
-            raise No("no_way", why="it took too long") if code == -signal.SIGKILL else why_not(trouble)
+            raise No("no_way", why="it took too long") if code == -signal.SIGKILL else why_not(trouble) if what[0] == "about" else self.why(trouble)
         return code, said
 
     def reach(self):
@@ -560,7 +592,7 @@ class Store:
 
     def begin(self):
         self.folder, self.at = f"{self.path}/{FOLDER}", f"{self.path}/{FOLDER}/data"
-        self.surroundings = {}
+        self.fresh, self.surroundings = f"{self.folder}/data.new", {}
         self.look_at_it()
 
     def look_at_it(self):
@@ -605,7 +637,7 @@ class Store:
         shutil.rmtree(f"{self.folder}/data.new", ignore_errors=True)
 
     def complete(self):
-        os.rename(f"{self.folder}/data.new", self.at)
+        os.rename(self.fresh, self.at)
 
     def reserve(self):
         """Takes room on the drive that a full one can give back, if there is plenty."""
@@ -642,7 +674,7 @@ class Store:
         read it tries again for a quarter of an hour, so WITHIN is how many seconds it may take."""
         global child
         command = ["restic", "--repo", self.repo(at or self.at), "--cache-dir", f"{HOME}/.cache/crumpet-backup", "--json"]
-        surroundings = {**os.environ, **self.surroundings, "LC_ALL": "C.UTF-8", "RESTIC_PROGRESS_FPS": "2", "GOMAXPROCS": "2"}
+        surroundings = {**ours(), **self.surroundings, "LC_ALL": "C.UTF-8", "RESTIC_PROGRESS_FPS": "2", "GOMAXPROCS": "2"}
         for name in [n for n in surroundings if n.startswith("RESTIC_PASS") or n.startswith("RESTIC_REPO")]:
             del surroundings[name]
         if self.is_open:
@@ -663,7 +695,7 @@ class Store:
             for line in this.stderr:
                 troubles.append(line.decode(errors="replace").strip())
                 del troubles[:-200]
-                if troubles[-1].startswith("rclone:") and FULL.search(troubles[-1]):
+                if troubles[-1].startswith("rclone:") and (FULL.search(troubles[-1]) or SPENT.search(troubles[-1]) or sum(bool(VAGUE.search(t)) for t in troubles) > 2):
                     this.terminate()  # It would go on trying for a quarter of an hour.
                 with contextlib.suppress(ValueError, AttributeError, TypeError, KeyError, RecursionError):
                     one = json.loads(line)
@@ -773,16 +805,14 @@ class FarStore(Store):
 
     def begin(self):
         self.folder, self.at, self.surroundings = self.path.folder, f"{self.path.folder}/data", self.path.surroundings
+        self.fresh = f"{self.folder}/data.new"
         self.path.reach()
 
     def repo(self, at):
         return f"rclone:{at}"
 
     def room(self):
-        with contextlib.suppress(No, ValueError, AttributeError):
-            said = json.loads("".join(self.path.do("about", "--json", self.path.top, within=60)[1]))
-            return said.get("free"), said.get("total")
-        return None, None
+        return self.path.room()
 
     def about(self):
         with contextlib.suppress(ValueError, RecursionError):
@@ -794,6 +824,18 @@ class FarStore(Store):
         self.path.put(f"{self.folder}/{name}", what if isinstance(what, str) else json.dumps(what))
 
     def make_way(self):
+        if not self.path.moves:
+            # rclone would copy each file and delete it, one by one. Cut off in the middle, the old
+            # backups would lie in two halves. So they stay where they are.
+            number = self.path.round
+            while self.path.names(f"{self.path.root}/{self.path.own(number)}"):
+                number += 1
+                at = f"{self.path.root}/{self.path.own(number)}"
+                if self.path.names(at) and not self.path.names(f"{at}/data/snapshots"):
+                    self.path.do("purge", at, fine=(0, 3))  # Was cut off before anything was saved in it.
+            self.path.round, self.folder = number, f"{self.path.root}/{self.path.own(number)}"
+            self.at = self.fresh = f"{self.folder}/data"
+            return
         inside = self.path.names(self.folder)
         if set(inside or ()) - {"data.new/"}:
             taken, number = self.path.names(self.path.root) or [], 1
@@ -804,7 +846,8 @@ class FarStore(Store):
             self.path.do("purge", f"{self.folder}/data.new", fine=(0, 3))
 
     def complete(self):
-        self.path.do("moveto", f"{self.folder}/data.new", self.at)
+        if self.path.moves:
+            self.path.do("moveto", self.fresh, self.at)
 
     def reserve(self):
         free = self.room()[0]
@@ -836,7 +879,9 @@ class FarStore(Store):
                 try:
                     if left:
                         self.path.do("hashsum", "sha256", "--download", "--files-from-raw", "-", self.at, send="".join(f"{n}\n" for n in left).encode(), lines=hear, tries=tries)
-                except No:
+                except No as no:
+                    if no.answer["error"] == "limit":
+                        raise  # Or what comes tomorrow would count as lost.
                     self.path.reach()  # A connection that was cut says nothing about the files.
                     time.sleep(wait)
             if not came:
@@ -857,7 +902,7 @@ class FarStore(Store):
 
     def reason(self, trouble):
         self.path.reach()
-        no = why_not(trouble)
+        no = self.path.why(trouble)
         if no.answer["error"] != "failed":
             raise no
 
@@ -1020,8 +1065,8 @@ def set_up(drive, is_open=False):
         store.make_way()
         # Under another name until it is complete, or a power cut would leave one that opens for nobody.
         code = None if is_open else new_code()
-        store.run("init", at=f"{store.folder}/data.new")
-        store.at = f"{store.folder}/data.new"
+        store.run("init", at=store.fresh)
+        store.at = store.fresh
         if code:
             store.add_key(code, "code")
         store.at = f"{store.folder}/data"
@@ -1032,6 +1077,9 @@ def set_up(drive, is_open=False):
         aside(note_whole, drive, ())  # So its keys are read back with the first backup, too.
         hint = None if is_open else store.key_id()
         with changing() as known:
+            # With its key, so that there is no moment with the new folder and the old key.
+            if far_store(path) and not path.moves:
+                known["far"][drive]["round"] = path.round
             known["drives"][drive] = {"name": name_of(drive), "key": store.key, "hint": hint, "open": is_open, "last": None, "trouble": None, "since": time.time(), "code_shown": not is_open}
             if known.get("drive") == drive:
                 known["drive"] = None  # Also the one that was in use waits for "Back up", or old answers would count.
@@ -1379,7 +1427,8 @@ def at_hand(drive):
     try:
         Far(drive).reach()
     except No as no:
-        return no.answer["error"] != "no_way"
+        # Some have no clock that goes on while they are off, and get the time a moment later.
+        return no.answer["error"] not in ("no_way", "clock")
     return True
 
 
@@ -1425,7 +1474,10 @@ def back_up(if_due=False):
 def room_is_here(store):
     """Whether the place has room after all, so that it is the device that is full."""
     free = store.room()[0]
-    return free is not None and free > 200_000_000
+    if free is not None:
+        return free > 200_000_000
+    # Storage never says. Then it is the device if there is little left where restic writes on it.
+    return any(shutil.disk_usage(at).free < 200_000_000 for at in (HOME, tempfile.gettempdir()))
 
 
 def write_backup(path, drive, device, newest, without):
@@ -1555,6 +1607,11 @@ def connect(place, secret, about, to_read=False):
             aside(lambda: far.do("deletefile", test, fine=(0, 3, 4), within=60))
         if not same:
             raise No("damaged")
+    if not far.moves:
+        # The newest that has a backup, also when this device had forgotten the place.
+        folders = far.names(far.root, "--dirs-only", within=120) or []
+        counted = [n for n in range(1, len(folders) + 50) if f"{far.own(n)}/" in folders]
+        place = {**place, "round": next((n for n in reversed(counted) if far.names(f"{far.root}/{far.own(n)}/data/snapshots")), counted[-1] if counted else 1)}
     with changing() as known:
         known["far"][number] = {**place, "sealed": sealed("encrypt", secret)}
     return {"ok": True, "id": number, "name": place["name"]}
@@ -1585,7 +1642,9 @@ def shown_key(host, port):
         raise No("cannot", why=str(error)) from None
     ssh.ssh_new.restype = ctypes.c_void_p
     talk, key, text = ctypes.c_void_p(ssh.ssh_new()), ctypes.c_void_p(), ctypes.c_char_p()
-    # The numbers of these in libssh.h, which never change: HOST, PORT and TIMEOUT.
+    # The numbers of these in libssh.h, which never change: PROCESS_CONFIG, HOST, PORT and TIMEOUT. The
+    # person's own ~/.ssh/config could lead to another computer than rclone's, which does not read it.
+    ssh.ssh_options_set(talk, 38, ctypes.byref(ctypes.c_bool(False)))
     ssh.ssh_options_set(talk, 0, number_of(host, port).encode())
     ssh.ssh_options_set(talk, 1, ctypes.byref(ctypes.c_uint(port)))
     ssh.ssh_options_set(talk, 9, ctypes.byref(ctypes.c_long(15)))
@@ -1633,7 +1692,8 @@ def connect_storage(line, to_read=False):
     typed, bucket, user = said.get("address", "").strip(), said.get("bucket", "").strip(), said.get("user", "").strip()
     if re.match(r"http://", typed, re.I):
         raise No("not_safe", why="only https")
-    host = re.sub(r"^https://", "", typed, flags=re.I).rstrip("/").lower()
+    # Some show it with the bucket behind it.
+    host = re.sub(r"^https://", "", typed, flags=re.I).rstrip("/").removesuffix(f"/{bucket}").lower()
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{1,62}", bucket):
         raise No("no_folder")
     if not user or not said.get("password"):
@@ -1646,11 +1706,11 @@ def connect_storage(line, to_read=False):
     elif not re.fullmatch(r"([^\s/:@\\\[\]?#]+|\[[0-9a-f:.]+\])(:[0-9]{1,5})?", host):
         raise No("address")
     else:
-        host = host.removeprefix(f"{bucket.lower()}.")
-        provider, region = "Cloudflare" if host.endswith(".r2.cloudflarestorage.com") else "Other", ""
+        provider, region, short = "Cloudflare" if host.endswith(".r2.cloudflarestorage.com") else "Other", "", host.removeprefix(f"{bucket.lower()}.")
         for pattern, name in RENTED:
-            if found := re.fullmatch(pattern, host):
-                provider, region = name, found[1]
+            # Or before it. Of an address that nobody knows no part is taken off: it could be another computer's.
+            if found := re.fullmatch(pattern, short):
+                host, provider, region = short, name, found[1]
         place |= {"service": "s3", "name": f"{bucket} ({host})", "url": f"https://{host}", "provider": provider, "region": "auto" if provider == "Cloudflare" else region}
     return connect(place, said["password"].strip(), ["storage", host, bucket], to_read)
 

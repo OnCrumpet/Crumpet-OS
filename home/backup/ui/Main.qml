@@ -48,6 +48,8 @@ Window {
         no_way: qsTr("There is no answer. Is it on, is the address right, and is this device in the same network or online?"),
         address: qsTr("This is no address. Compare it with what the other device shows."),
         no_nextcloud: qsTr("There is no Nextcloud at this address."),
+        limit: qsTr("What this provider allows in a day is used up. Try again tomorrow, or raise the limit with the provider."),
+        clock: qsTr("The clock of this device is wrong, so the place turns it away. Connect to the internet and try again in a moment."),
         no_folder: qsTr("There is no folder or bucket with this name there."),
         other_key: qsTr("Another computer answers at this address than the one you connected, so nothing was sent. If it was set up anew, connect it again."),
         cannot_keep: qsTr("This device cannot keep the password safely, so the place was not connected."),
@@ -326,7 +328,7 @@ Window {
         next(0, {})
     }
     function connectComputer() {
-        askFor([{ name: "computer", title: () => qsTr("The name or address of the computer") }, { name: "account", title: said => qsTr("Your name on “%1”").arg(said.computer) }],
+        askFor([{ name: "computer", title: () => qsTr("The computer's name or address. A folder can follow, as in “nas/backups”.") }, { name: "account", title: said => qsTr("Your name on “%1”").arg(said.computer) }],
             said => ask(["computer"], JSON.stringify({ address: said.computer, user: said.account }), answer => {
                 login = { address: said.computer, user: said.account, key: answer.key, print: answer.print }
                 open("key")

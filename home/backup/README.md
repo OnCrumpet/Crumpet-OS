@@ -72,7 +72,8 @@ the spaces: `restic -r "Crumpet Backup/data" restore latest --target FOLDER`. A 
   the computer with that key gets anything. rclone tells the key only after signing in, so libssh (LGPL) asks for it.
 - **Fetching from rented storage can cost money.** Each backup reads back what it sent and 32 MB more, so that it is
   known to have arrived. In Backblaze B2, what is deleted is really gone, and not only
-  hidden and paid for: that is why it is reached in its own way and not in Amazon's.
+  hidden and paid for: that is why it is reached in its own way and not in Amazon's. Only of the small file with the
+  names of the devices, which is written anew each time, B2 keeps the older ones.
 - **[RULES.md](RULES.md)** says what must always hold, and what happens where each step is cut off or fails.
   `tests/rules.py` makes every single step fail, or be the last one, and checks them.
 - **A drive can be anyone's.** What is written on one comes in through three functions of `engine` and nowhere else:
