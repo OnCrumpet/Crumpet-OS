@@ -19,6 +19,7 @@
 #include "pin.h"
 #include "pictures.h"
 #include "playing.h"
+#include "progress.h"
 #include "sound.h"
 #include "tv.h"
 #include "saves.h"
@@ -97,6 +98,7 @@ int main(int argc, char **argv)
     Notices notices;
     Agent agent;
     Playing playing;
+    Progress progress;
     Batteries batteries;
     Clicks clicks(share + u"/clicks"_s);
     Aloud aloud;
@@ -170,6 +172,7 @@ int main(int argc, char **argv)
         context->setContextProperty(u"pads"_s, &pads);
         context->setContextProperty(u"pointer"_s, &pointer);
         context->setContextProperty(u"playing"_s, &playing);
+        context->setContextProperty(u"progress"_s, &progress);
         context->setContextProperty(u"batteries"_s, &batteries);
         context->setContextProperty(u"clicks"_s, &clicks);
         context->setContextProperty(u"music"_s, &music);

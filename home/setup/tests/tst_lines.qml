@@ -64,6 +64,20 @@ Item {
             compare(at(), "Canada")
             compare(top.ran, 0)
         }
+        // A new line lights up slowly, so with a new one for each press its words are dark on dark.
+        function test_aLineThatSaysAnotherValueStaysTheSame() {
+            const at = value => [{ label: "Home" }, { kind: "slider", label: "Volume", value: value, change: () => {} }]
+            lines.list = at(40)
+            lines.toFirst(); lines.step(1); lines.forceActiveFocus()
+            const before = lines.currentItem
+            lines.list = at(35)
+            verify(lines.currentItem === before)
+            compare(lines.currentItem.modelData.value, 35)
+            lines.list = [...at(30), { label: "Settings" }]
+            compare(lines.count, 3)
+            compare(lines.currentIndex, 1)
+            compare(lines.currentItem.modelData.value, 30)
+        }
         function test_aLineWithNewWordsKeepsThePlaceToo() {
             const last = { label: "Off" }
             lines.list = [{ label: "Sleep" }, { label: "Restart" }, last]

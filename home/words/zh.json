@@ -488,5 +488,12 @@
  "Back may do nothing in this app. What you leave stays open.": "在此应用中，返回键可能没有作用。离开后应用仍保持打开。",
  "The button stays down": "按键保持按下",
  "Move the arrows to draw or drag. %1 lets go.": "用方向键绘画或拖动。按 %1 松开。",
- "%1 presses. Hold it to draw. The quick menu can switch this off.": "按 %1 点击，按住可绘画。可在快捷菜单中关闭。"
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "按 %1 点击，按住可绘画。可在快捷菜单中关闭。",
+ "Films and games": "电影和游戏",
+ "No HDR": "没有 HDR",
+ "No changing refresh rate (VRR)": "没有可变刷新率（VRR）",
+ "Changing refresh rate (VRR)": "可变刷新率（VRR）",
+ "The TV and this device cannot do it together here. Another socket of the TV, or a setting in it, may help.": "电视和此设备在这里无法一起实现。换电视的另一个接口，或更改电视的设置，也许有帮助。",
+ "Brighter lights and more colours, in apps that can do it.": "在支持的应用中，亮部更亮，色彩更丰富。",
+ "Smoother games. Used only by what fills the screen.": "游戏更流畅。只用于占满屏幕的内容。"
 }

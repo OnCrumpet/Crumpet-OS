@@ -4,12 +4,17 @@
 
 function near(a, b) { return Math.abs(a - b) < 2 }
 
+function fills(window) {
+    const area = workspace.clientArea(KWin.MaximizeArea, window), is = window.frameGeometry
+    return window.fullScreen || (near(is.width, area.width) && near(is.height, area.height))
+}
+
 function arrange(window) {
     if (window.deleted || window.fullScreen || window.minimized) return
     const area = workspace.clientArea(KWin.MaximizeArea, window), is = window.frameGeometry
     if (!window.transient && !window.dialog && window.maximizable) {
         // One that asks for the whole screen by itself still has a title bar.
-        if (near(is.width, area.width) && near(is.height, area.height) && window.noBorder) return
+        if (fills(window) && window.noBorder) return
         window.noBorder = true
         window.setMaximize(true, true)
         return
@@ -30,6 +35,18 @@ function added(window) {
     window.frameGeometryChanged.connect(() => { if (times < 30) { times++; arrange(window) } })
     window.fullScreenChanged.connect(() => { times = 0; arrange(window) })
     arrange(window)
+    // A program that is busy loading takes its size only when it is done, and is a small black window with
+    // a title bar until then. The opening page is under it, and says more. Not for ever, in case it insists.
+    if (window.transient || window.dialog || !window.maximizable || fills(window)) return
+    window.opacity = 0
+    const wait = new QTimer()
+    const show = () => { wait.stop(); if (!window.deleted) window.opacity = 1 }
+    wait.singleShot = true
+    wait.interval = 15000
+    wait.timeout.connect(show)
+    wait.start()
+    window.frameGeometryChanged.connect(() => { if (wait.active && fills(window)) show() })
+    window.closed.connect(() => wait.stop())
 }
 
 workspace.windowAdded.connect(added)

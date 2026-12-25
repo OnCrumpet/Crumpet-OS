@@ -488,5 +488,12 @@
  "Back may do nothing in this app. What you leave stays open.": "قد لا يفعل زر الرجوع شيئًا في هذا التطبيق. ما تتركه يبقى مفتوحًا.",
  "The button stays down": "يبقى الزر مضغوطًا",
  "Move the arrows to draw or drag. %1 lets go.": "استخدم الأسهم للرسم أو السحب. اضغط %1 للإفلات.",
- "%1 presses. Hold it to draw. The quick menu can switch this off.": "اضغط %1 للنقر، واستمر بالضغط للرسم. يمكن إيقاف ذلك من القائمة السريعة."
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "اضغط %1 للنقر، واستمر بالضغط للرسم. يمكن إيقاف ذلك من القائمة السريعة.",
+ "Films and games": "الأفلام والألعاب",
+ "No HDR": "لا يوجد HDR",
+ "No changing refresh rate (VRR)": "لا يوجد معدل تحديث متغير (VRR)",
+ "Changing refresh rate (VRR)": "معدل تحديث متغير (VRR)",
+ "The TV and this device cannot do it together here. Another socket of the TV, or a setting in it, may help.": "لا يستطيع التلفزيون وهذا الجهاز ذلك معًا هنا. قد يفيد منفذ آخر في التلفزيون أو إعداد فيه.",
+ "Brighter lights and more colours, in apps that can do it.": "إضاءة أسطع وألوان أكثر، في التطبيقات التي تدعم ذلك.",
+ "Smoother games. Used only by what fills the screen.": "ألعاب أكثر سلاسة. يُستخدم فقط لما يملأ الشاشة."
 }

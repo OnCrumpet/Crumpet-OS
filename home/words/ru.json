@@ -488,5 +488,12 @@
  "Back may do nothing in this app. What you leave stays open.": "Кнопка «Назад» в этом приложении может не работать. То, что вы оставите, останется открытым.",
  "The button stays down": "Кнопка остаётся нажатой",
  "Move the arrows to draw or drag. %1 lets go.": "Рисуйте или перетаскивайте стрелками. %1 отпускает.",
- "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1 — щелчок. Удерживайте, чтобы рисовать. Выключить можно в быстром меню."
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1 — щелчок. Удерживайте, чтобы рисовать. Выключить можно в быстром меню.",
+ "Films and games": "Фильмы и игры",
+ "No HDR": "Нет HDR",
+ "No changing refresh rate (VRR)": "Нет переменной частоты обновления (VRR)",
+ "Changing refresh rate (VRR)": "Переменная частота обновления (VRR)",
+ "The TV and this device cannot do it together here. Another socket of the TV, or a setting in it, may help.": "Здесь телевизор и это устройство вместе этого не могут. Может помочь другой разъём телевизора или его настройка.",
+ "Brighter lights and more colours, in apps that can do it.": "Более яркий свет и больше цветов в приложениях, которые это умеют.",
+ "Smoother games. Used only by what fills the screen.": "Более плавные игры. Только для того, что занимает весь экран."
 }

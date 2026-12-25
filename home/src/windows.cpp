@@ -394,10 +394,12 @@ void Windows::close(const QString &id)
     askToClose(id);
 }
 
-void Windows::askToClose(const QString &id)
+void Windows::askToClose(const QString &id, bool say)
 {
     if (Open *open = find(id); open && open->window)
         open->window->requestClose();
+    if (!say)
+        return;
     QTimer::singleShot(1500, this, [this, id] {
         // It may have a question instead, about something that is not saved.
         const auto *active = m_manager->activeWindow();
@@ -424,8 +426,9 @@ void Windows::closeRemoved(const QString &app, const QString &name, bool asked)
         if (decide::isWebApp(app) ? open.app == "io.github.oncrumpet.browser"_L1 && shows && (asked || open.id != m_front) : open.app == app || appOf(open) == app)
             all << open.id;
     }
+    // Without a word about it: a note already says that the app was removed.
     for (const QString &id : std::as_const(all))
-        askToClose(id);
+        askToClose(id, false);
 }
 
 /// Asks KWin for a picture of the window, kept in memory only and thrown away with the window.

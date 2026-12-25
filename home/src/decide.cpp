@@ -7,9 +7,9 @@
 namespace decide {
 
 static const QStringList own = {QStringLiteral("io.github.oncrumpet.market"), QStringLiteral("io.github.oncrumpet.browser"),
-                                 QStringLiteral("io.github.oncrumpet.photos"), QStringLiteral("io.github.oncrumpet.remote"),
-                                 QStringLiteral("io.github.oncrumpet.help"), QStringLiteral("io.github.oncrumpet.weather"),
-                                 QStringLiteral("io.github.oncrumpet.files"), QStringLiteral("io.github.oncrumpet.cast"),
+                                 QStringLiteral("io.github.oncrumpet.cast"), QStringLiteral("io.github.oncrumpet.photos"),
+                                 QStringLiteral("io.github.oncrumpet.remote"), QStringLiteral("io.github.oncrumpet.help"),
+                                 QStringLiteral("io.github.oncrumpet.weather"), QStringLiteral("io.github.oncrumpet.files"),
                                  QStringLiteral("io.github.oncrumpet.movein")};
 
 Place placeOf(const App &app, const QStringList &home, const QStringList &removed)
@@ -468,6 +468,17 @@ QString withoutYear(QString format)
 int volumeStep(int percent, int by)
 {
     return qBound(0, percent + by, 100);
+}
+
+bool volumeSettled(int wanted, int said, int seconds)
+{
+    return wanted == said || seconds >= 10; // By then it has been refused, or somebody else has changed it.
+}
+
+int percentDone(const QVariantMap &says)
+{
+    const double done = says.value(QStringLiteral("progress")).toDouble();
+    return says.value(QStringLiteral("progress-visible")).toBool() && done >= 0 && done <= 1 ? int(done * 100) : -1;
 }
 
 float musicLevel(int percent)

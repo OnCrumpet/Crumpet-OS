@@ -488,5 +488,12 @@
  "Back may do nothing in this app. What you leave stays open.": "हो सकता है कि इस ऐप में वापस बटन कुछ न करे। जो आप छोड़ते हैं, वह खुला रहता है।",
  "The button stays down": "बटन दबा हुआ है",
  "Move the arrows to draw or drag. %1 lets go.": "बनाने या खींचने के लिए तीर वाले बटन इस्तेमाल करें। %1 से छूटेगा।",
- "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1 से क्लिक होता है। बनाने के लिए दबाए रखें। इसे क्विक मेन्यू में बंद कर सकते हैं।"
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1 से क्लिक होता है। बनाने के लिए दबाए रखें। इसे क्विक मेन्यू में बंद कर सकते हैं।",
+ "Films and games": "फ़िल्में और गेम",
+ "No HDR": "HDR नहीं है",
+ "No changing refresh rate (VRR)": "बदलती रिफ़्रेश दर (VRR) नहीं है",
+ "Changing refresh rate (VRR)": "बदलती रिफ़्रेश दर (VRR)",
+ "The TV and this device cannot do it together here. Another socket of the TV, or a setting in it, may help.": "टीवी और यह डिवाइस यहाँ साथ मिलकर यह नहीं कर सकते। टीवी का कोई दूसरा सॉकेट या उसकी कोई सेटिंग मदद कर सकती है।",
+ "Brighter lights and more colours, in apps that can do it.": "ज़्यादा चमकदार रोशनी और ज़्यादा रंग, उन ऐप में जो यह कर सकते हैं।",
+ "Smoother games. Used only by what fills the screen.": "ज़्यादा सहज गेम। केवल उसके लिए जो पूरी स्क्रीन भरता है।"
 }

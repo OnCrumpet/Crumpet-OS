@@ -95,6 +95,7 @@ FocusScope {
             app: modelData
             window: row.window
             running: windows.open.length > 0 && windows.windowOf(modelData.id) !== ""
+            done: progress.of[modelData.id] ?? -1
             focus: ListView.isCurrentItem
             chosen: ListView.isCurrentItem && row.activeFocus
             moving: row.moving !== "" && row.moving === modelData.id

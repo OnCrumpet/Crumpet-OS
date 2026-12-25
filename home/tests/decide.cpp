@@ -537,6 +537,22 @@ private Q_SLOTS:
         QCOMPARE(volumeStep(98, 5), 100);
         QCOMPARE(volumeStep(3, -5), 0);
     }
+    void whatAnAppSaysAboutItsWork()
+    {
+        QCOMPARE(percentDone({{"progress", 0.456}, {"progress-visible", true}}), 45);
+        QCOMPARE(percentDone({{"progress", 0.999}, {"progress-visible", true}}), 99);
+        QCOMPARE(percentDone({{"progress", 0.5}, {"progress-visible", false}}), -1);
+        QCOMPARE(percentDone({{"progress", 0.5}}), -1);
+        QCOMPARE(percentDone({{"progress", 7.0}, {"progress-visible", true}}), -1);
+        QCOMPARE(percentDone({{"progress", qQNaN()}, {"progress-visible", true}}), -1);
+    }
+    void aSlowAnswerDoesNotUndoAPress()
+    {
+        QVERIFY(volumeSettled(35, 35, 1));
+        QVERIFY(!volumeSettled(35, 40, 1));
+        QVERIFY(!volumeSettled(35, 40, 9));
+        QVERIFY(volumeSettled(35, 40, 10));
+    }
     void soundInPlainWords()
     {
         const auto built = QStringLiteral("alsa_output.pci-0000_00_1f.3.analog-stereo");

@@ -36,10 +36,11 @@ private:
     void follow();
     void lookAgain();
     void want(int percent);
+    int said() const;
     QPointer<PulseAudioQt::Sink> m_sink;
     // What was asked for last, until the sound server had time to do it. It answers later than
     // somebody presses twice, and the second press has to go on from the first.
-    int m_wanted = -1;
+    int m_wanted = -1, m_waits = 0;
     QTimer m_settles, m_again;
     int m_patience = 35000;
 };

@@ -76,7 +76,7 @@ private:
     bool may(const Open &open) const;
     bool theirs(const Open &open) const { return open.whose == m_who; }
     void refuse(const QString &id);
-    void askToClose(const QString &id);
+    void askToClose(const QString &id, bool say = true);
     void belong(Open &open);
     bool wasLeft(const Open &open) const;
     QString appOf(const Open &open) const;

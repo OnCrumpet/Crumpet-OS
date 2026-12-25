@@ -488,5 +488,12 @@
  "Back may do nothing in this app. What you leave stays open.": "Puede que Atrás no haga nada en esta app. Lo que dejas sigue abierto.",
  "The button stays down": "El botón sigue pulsado",
  "Move the arrows to draw or drag. %1 lets go.": "Mueve las flechas para dibujar o arrastrar. %1 lo suelta.",
- "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1 hace clic. Mantenlo pulsado para dibujar. Se desactiva en el menú rápido."
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1 hace clic. Mantenlo pulsado para dibujar. Se desactiva en el menú rápido.",
+ "Films and games": "Películas y juegos",
+ "No HDR": "Sin HDR",
+ "No changing refresh rate (VRR)": "Sin frecuencia de actualización variable (VRR)",
+ "Changing refresh rate (VRR)": "Frecuencia de actualización variable (VRR)",
+ "The TV and this device cannot do it together here. Another socket of the TV, or a setting in it, may help.": "El televisor y este dispositivo no pueden hacerlo juntos aquí. Puede ayudar otra toma del televisor o un ajuste en él.",
+ "Brighter lights and more colours, in apps that can do it.": "Luces más brillantes y más colores, en las aplicaciones que lo admiten.",
+ "Smoother games. Used only by what fills the screen.": "Juegos más fluidos. Solo se usa con lo que llena la pantalla."
 }

@@ -170,6 +170,12 @@ FocusScope {
         if (best) lines.push({ kind: "choice", label: qsTr("Best for this TV"), about: qsTr("%1. The TV names it itself.").arg(best.name), value: best.used, run: () => device.setMode(best.id) })
         if (used && !used.best) lines.push({ kind: "choice", label: used.name, value: true })
         if (device.modes.length > 1) lines.push({ kind: "go", label: qsTr("More resolutions"), run: () => go("modes") })
+        const cannot = qsTr("The TV and this device cannot do it together here. Another socket of the TV, or a setting in it, may help.")
+        lines.push({ kind: "head", label: qsTr("Films and games") })
+        lines.push(device.hdr === "no" ? { kind: "says", heard: true, sign: "info", label: qsTr("No HDR"), about: cannot }
+            : { kind: "switch", label: "HDR", about: qsTr("Brighter lights and more colours, in apps that can do it."), value: device.hdr === "on", run: () => device.setHdr(device.hdr !== "on") })
+        lines.push(device.vrr === "no" ? { kind: "says", heard: true, sign: "info", label: qsTr("No changing refresh rate (VRR)"), about: cannot }
+            : { kind: "switch", label: qsTr("Changing refresh rate (VRR)"), about: qsTr("Smoother games. Used only by what fills the screen."), value: device.vrr === "on", run: () => device.setVrr(device.vrr !== "on") })
         lines.push({ kind: "says", label: qsTr("Is a resolution or rate missing?"), about: qsTr("This is all that the TV and this device can do together here. A different cable, or another socket of the TV, may offer more.") })
         return lines
     }
