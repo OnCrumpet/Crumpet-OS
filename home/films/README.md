@@ -4,7 +4,7 @@ Your own films and series on the TV, with their covers, from this device, a USB 
 that computers and network drives at home share. It is made for a remote and needs neither an account nor
 the internet.
 
-"Crumpet Films" is a working name.
+It fills in until the Movies/TV app that is planned for Crumpet exists. "Crumpet Films" is a working name.
 
 ![All films](../pictures/films.jpg)
 ![One series](../pictures/films-series.jpg)
