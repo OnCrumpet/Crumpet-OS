@@ -199,7 +199,12 @@ FocusScope {
                 currentIndex = count - 1  // the last row may be shorter
                 event.accepted = true
             } else if (press.isBack(event.key) && page.part !== "") { if (!event.isAutoRepeat) page.leave(); event.accepted = true }
-            else if (press.isBack(event.key)) { if (!event.isAutoRepeat && windows.open.length) windows.goTo(windows.open[0].window); event.accepted = true }
+            else if (press.isBack(event.key)) {
+                // An app came up while the key was on its way here: Back leads out of it.
+                if (!event.isAutoRepeat && !windows.atHome) windows.goHome()
+                else if (!event.isAutoRepeat && windows.open.length) windows.goTo(windows.open[0].window)
+                event.accepted = true
+            }
         }
         Press { id: press }
         delegate: Item {

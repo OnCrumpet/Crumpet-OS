@@ -8,6 +8,7 @@
 #include <QSocketNotifier>
 #include <QWindow>
 #include <cstdlib>
+#include <ctime>
 #include <fcntl.h>
 #include <linux/input.h>
 #include <sys/ioctl.h>
@@ -73,6 +74,9 @@ void Pads::look()
             ::close(file);
             continue;
         }
+        // How long a button was down must not depend on the network setting the time meanwhile.
+        int clock = CLOCK_MONOTONIC;
+        ioctl(file, EVIOCSCLOCKID, &clock);
         auto *pad = new Pad;
         pad->file = file;
         input_id id{};

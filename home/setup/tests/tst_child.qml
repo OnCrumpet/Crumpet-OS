@@ -30,6 +30,8 @@ Item {
         function forget(child) { forgotten = [...forgotten, child] }
         function browserLock() { return lock }
         function leave() {}
+        property int calledOff: 0
+        function callOff() { calledOff++; starting = {} }
     }
     QtObject {
         id: family
@@ -48,7 +50,7 @@ Item {
         }
         function change(what) { children = [Object.assign({}, child, what), ...children.slice(1)] }
     }
-    QtObject { id: windows; property bool atHome: true; function goHome() {} property var open: []; function windowOf(id) { return "" } function goTo(window) {} }
+    QtObject { id: windows; property bool atHome: true; property string went; function goHome() { went = "home" } property var open: []; function windowOf(id) { return "" } function goTo(window) { went = window } }
     QtObject { id: sound; property bool works: true; property bool muted: false }
     QtObject { id: device; property string time: "7:00" }
     QtObject { id: place; property bool rightToLeft: false }
@@ -80,6 +82,8 @@ Item {
             apps.coming = {}
             apps.added = []; apps.givenUp = []; apps.forgotten = []; apps.here = []
             apps.lock = ""
+            windows.atHome = true; windows.open = []; windows.went = ""
+            apps.starting = {}; apps.calledOff = 0
             settings.reset()
             page.toStart()
             grown.clear(); more.clear(); trouble.clear(); phone.clear(); loud.clear(); wished.clear()
@@ -91,6 +95,19 @@ Item {
             return one.spoken[0]
         }
         function keys(...all) { for (const key of all) keyClick(key) }
+        function test_backLeadsOutOfAnAppThatJustCame() {
+            windows.open = [{ id: "a", window: "first", name: "A" }]
+            keys(Qt.Key_Escape)
+            compare(windows.went, "first")
+            windows.atHome = false
+            keys(Qt.Key_Escape)
+            compare(windows.went, "home")
+            windows.went = ""
+            apps.starting = { id: "b", name: "B" }
+            keys(Qt.Key_Escape)
+            compare(apps.calledOff, 1)
+            compare(windows.went, "home")
+        }
         function test_aWishIsAPicturePressed() {
             keys(Qt.Key_Right, Qt.Key_Right, Qt.Key_Return)
             compare(page.part, "wishes")
