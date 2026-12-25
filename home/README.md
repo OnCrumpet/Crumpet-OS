@@ -161,6 +161,7 @@ ordinary program beside it, so an app that crashes does not take it along.
 | `weather/` | [Weather and clock](weather/README.md): the forecast, timers and alarms, and the program that rings |
 | `files/` | [Crumpet Files](files/README.md): files on the device and in shared folders at home, a program of its own |
 | `live/` | [Live TV](live/README.md): television from an aerial, with a USB tuner, a program of its own |
+| `films/` | [Crumpet Films](films/README.md): films and series with their covers, a program of its own |
 | `words/` | The texts in other languages |
 | `music/` | What plays on the home screen |
 | `session/` | What the TV signs in to, and choosing between this and Bigscreen |

@@ -249,5 +249,10 @@
  "Choose {Find channels}. This takes a few minutes, and you only do it once.": "{Find channels}를 선택하세요. 몇 분 걸리며 한 번만 하면 됩니다.",
  "While you watch, up and down change the channel, left goes back ten seconds, and OK brings up {Guide} and {Pause}.": "보는 동안 위아래로 채널을 바꾸고, 왼쪽으로 10초 뒤로 가며, OK를 누르면 {Guide}, {Pause} 버튼이 나옵니다.",
  "If a channel is missing or the picture breaks up, move the aerial nearer to a window or higher up. Then look again: OK, {Channels}, {Find channels}.": "채널이 없거나 화면이 깨지면 안테나를 창가나 더 높은 곳으로 옮기세요. 그런 다음 OK, {Channels}, {Find channels} 순서로 다시 찾으세요.",
- "It receives ATSC 1.0 (United States, Canada, Mexico, South Korea), DVB-T and DVB-T2 (Europe and many other countries). It does not receive cable, satellite, ISDB-T or ATSC 3.0, and it cannot show encrypted channels.": "ATSC 1.0(미국, 캐나다, 멕시코, 한국), DVB-T와 DVB-T2(유럽과 그 밖의 많은 나라)를 수신합니다. 케이블, 위성, ISDB-T, ATSC 3.0은 수신하지 못하며 암호화된 채널은 볼 수 없습니다."
+ "It receives ATSC 1.0 (United States, Canada, Mexico, South Korea), DVB-T and DVB-T2 (Europe and many other countries). It does not receive cable, satellite, ISDB-T or ATSC 3.0, and it cannot show encrypted channels.": "ATSC 1.0(미국, 캐나다, 멕시코, 한국), DVB-T와 DVB-T2(유럽과 그 밖의 많은 나라)를 수신합니다. 케이블, 위성, ISDB-T, ATSC 3.0은 수신하지 못하며 암호화된 채널은 볼 수 없습니다.",
+ "How do I see my own films with their covers?": "내 영화를 표지와 함께 보려면 어떻게 하나요?",
+ "Open {app:films}. It shows the films in Videos and Downloads on this device and on a USB stick.": "{app:films}을 여세요. 이 기기의 비디오와 다운로드 폴더, 그리고 USB 스틱에 있는 영화가 나옵니다.",
+ "For films on a computer or network drive, open {app:files}, choose it under {Home network} and open the folder with the films. {app:films} finds them there from then on.": "컴퓨터나 네트워크 드라이브에 있는 영화는 {app:files}을 열고 {Home network}에서 그 기기를 고른 다음 영화가 있는 폴더를 여세요. 그 뒤로는 {app:films}이 그곳의 영화를 찾습니다.",
+ "A film without a cover gets a picture out of the film. To give it one, put it in a folder of its own, with a picture beside it that is called “poster.jpg”.": "표지가 없는 영화에는 영화 속 한 장면이 쓰입니다. 표지를 주려면 영화를 따로 폴더에 넣고 “poster.jpg”라는 이름의 그림을 함께 두세요.",
+ "It reads the covers and the .nfo files that Kodi and Jellyfin leave beside films, and looks nothing up on the internet.": "Kodi와 Jellyfin이 영화 옆에 남기는 표지와 .nfo 파일을 읽으며, 인터넷에서는 아무것도 찾지 않습니다."
 }

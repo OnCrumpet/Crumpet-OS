@@ -42,5 +42,9 @@
  "Arrows: move": "方向键：移动",
  "OK: larger": "OK：放大",
  "Back: normal size": "返回：恢复原大小",
- "Down: hide this": "下键：隐藏"
+ "Down: hide this": "下键：隐藏",
+ "Sound": "声音",
+ "Subtitles": "字幕",
+ "None": "无",
+ "Down: sound and subtitles": "下：声音和字幕"
 }

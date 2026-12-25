@@ -42,5 +42,9 @@
  "Arrows: move": "矢印：移動",
  "OK: larger": "OK：拡大",
  "Back: normal size": "戻る：元のサイズ",
- "Down: hide this": "下：隠す"
+ "Down: hide this": "下：隠す",
+ "Sound": "音声",
+ "Subtitles": "字幕",
+ "None": "なし",
+ "Down: sound and subtitles": "下：音声と字幕"
 }

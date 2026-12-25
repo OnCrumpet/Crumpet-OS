@@ -164,6 +164,7 @@ private Q_SLOTS:
         QCOMPARE(place({"io.github.oncrumpet.photos", "/usr/share/applications/p.desktop"}), Place::Home);
         QCOMPARE(place({"io.github.oncrumpet.live", "/usr/share/applications/l.desktop"}), Place::Home);
         QCOMPARE(place({"io.github.oncrumpet.files", "/usr/share/applications/f.desktop"}), Place::Home);
+        QCOMPARE(place({"io.github.oncrumpet.films", "/usr/share/applications/i.desktop"}), Place::Home);
         QCOMPARE(place({"io.github.oncrumpet.movein", "/usr/share/applications/m.desktop"}), Place::Home);
         QCOMPARE(place({"org.example.Films", "/var/lib/flatpak/exports/share/applications/f.desktop"}), Place::Home);
         QCOMPARE(place({"org.example.Films", "/var/lib/flatpak/f.desktop"}, {}, {"org.example.Films"}), Place::Other);
@@ -260,7 +261,7 @@ private Q_SLOTS:
     void someAppsAreNotForChildren()
     {
         const QString photos = "io.github.oncrumpet.photos";
-        QCOMPARE(forChildren({photos, market, "io.github.oncrumpet.files", "films", "org.kde.konsole", "io.github.oncrumpet.movein", "io.github.oncrumpet.cast", "io.github.oncrumpet.remote", "io.github.oncrumpet.backup"}), QStringList({photos, "films"}));
+        QCOMPARE(forChildren({photos, market, "io.github.oncrumpet.files", "films", "org.kde.konsole", "io.github.oncrumpet.movein", "io.github.oncrumpet.cast", "io.github.oncrumpet.remote", "io.github.oncrumpet.backup", "io.github.oncrumpet.films"}), QStringList({photos, "films"}));
     }
     void aChildStartsWhatWasGiven()
     {

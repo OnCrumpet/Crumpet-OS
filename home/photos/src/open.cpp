@@ -11,7 +11,7 @@ static QByteArray plainFormat(const QString &path)
         return {};
     const QByteArray start = file.read(16);
     return start.startsWith("\xff\xd8\xff") ? "jpeg" : start.startsWith("\x89PNG") ? "png" : start.startsWith("GIF8") ? "gif"
-        : start.startsWith("RIFF") && start.sliced(8).startsWith("WEBP") ? "webp" : "";
+        : start.startsWith("RIFF") && start.mid(8, 4) == "WEBP" ? "webp" : "";
 }
 
 QImage photo::open(const QString &path, QSize bound, bool cover, bool every)

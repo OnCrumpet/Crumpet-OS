@@ -98,6 +98,23 @@
    }
   },
   {
+   "id": "films", "ask": "How do I see my own films with their covers?", "app": "io.github.oncrumpet.films",
+   "do": [
+    "Open {app:films}. It shows the films in Videos and Downloads on this device and on a USB stick.",
+    "For films on a computer or network drive, open {app:files}, choose it under {Home network} and open the folder with the films. {app:films} finds them there from then on."
+   ],
+   "then": "A film without a cover gets a picture out of the film. To give it one, put it in a folder of its own, with a picture beside it that is called “poster.jpg”.",
+   "deeper": [
+    "It reads the covers and the .nfo files that Kodi and Jellyfin leave beside films, and looks nothing up on the internet."
+   ],
+   "rests": {
+    "home/films/src/library.cpp": ["QStandardPaths::MoviesLocation", "QStandardPaths::DownloadLocation"],
+    "home/films/src/shelf.cpp": ["{u\"poster\"_s, u\"folder\"_s, u\"cover\"_s, u\"default\"_s, u\"movie\"_s}", "in.notes.insert(stem, &file)"],
+    "home/films/src/covers.cpp": ["u\"/usr/bin/ffmpeg\"_s"],
+    "home/files/src/places.cpp": ["tr(\"Home network\")"]
+   }
+  },
+  {
    "id": "photos", "ask": "How do I see my photos here?", "app": "io.github.oncrumpet.photos",
    "do": [
     "Put a USB stick or memory card with photos in, and open {app:photos}.",

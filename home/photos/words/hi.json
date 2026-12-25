@@ -42,5 +42,9 @@
  "Arrows: move": "तीर: खिसकाएँ",
  "OK: larger": "OK: बड़ा करें",
  "Back: normal size": "वापस: सामान्य आकार",
- "Down: hide this": "नीचे: छिपाएँ"
+ "Down: hide this": "नीचे: छिपाएँ",
+ "Sound": "आवाज़",
+ "Subtitles": "सबटाइटल",
+ "None": "कोई नहीं",
+ "Down: sound and subtitles": "नीचे: आवाज़ और सबटाइटल"
 }
