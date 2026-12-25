@@ -90,7 +90,7 @@ FocusScope {
             onAbleChanged: if (!able && activeFocus && page.part === "") grid.forceActiveFocus()
             Press { id: facePress; onPressed: page.open("faces") }
             Keys.onPressed: event => { if (facePress.isBack(event.key)) { grid.forceActiveFocus(); event.accepted = true } else facePress.keyDown(event) }
-            Keys.onDownPressed: grid.forceActiveFocus()
+            Keys.onDownPressed: { grid.currentIndex = 0; grid.forceActiveFocus() } // what is under it, wherever they were before
             Keys.onRightPressed: if (!place.rightToLeft) (loud.visible ? loud : others).forceActiveFocus()
             Keys.onLeftPressed: if (place.rightToLeft) (loud.visible ? loud : others).forceActiveFocus()
             TapHandler { enabled: face.able; onTapped: page.open("faces") }
@@ -199,6 +199,8 @@ FocusScope {
         }
         Component.onCompleted: fill()
         Connections { target: page; function onListChanged() { grid.fill() } }
+        // Also when it was opened from a question: they come back to it, and not to the plus.
+        Connections { target: apps; function onStartingChanged() { if (!page.part && page.list.some(app => app.id === apps.starting.id)) { grid.stay = apps.starting.id; grid.fill() } } }
         onCurrentIndexChanged: if (activeFocus && !filling && page.list[currentIndex]) stay = page.list[currentIndex].id
         Keys.onPressed: event => {
             if (apps.starting.id) { if (press.isBack(event.key) && !event.isAutoRepeat) { apps.callOff(); if (!windows.atHome) windows.goHome() } event.accepted = true }
@@ -280,7 +282,7 @@ FocusScope {
                     source: cell.modelData.icon ? Look.icon(cell.modelData.icon) : ""
                     asynchronous: true
                 }
-                Sign { visible: !!cell.modelData.sign; anchors.centerIn: parent; name: cell.modelData.sign || ""; size: (cell.modelData.face || cell.modelData.game ? 210 : 110) * Look.u; colour: Look.dim; opacity: cell.modelData.state ? 0.45 : 1 }
+                Sign { visible: !!cell.modelData.sign; anchors.centerIn: parent; name: cell.modelData.sign || ""; size: (cell.modelData.face || cell.modelData.game || cell.modelData.site ? 210 : 110) * Look.u; colour: Look.dim; opacity: cell.modelData.state ? 0.45 : 1 }
                 Sign { visible: cell.modelData.state === "comes"; anchors.centerIn: parent; name: "down"; size: 110 * Look.u }
                 Rectangle {
                     visible: cell.wished
@@ -295,10 +297,16 @@ FocusScope {
                     border { width: 3 * Look.u; color: Look.onLight }
                 }
             }
+            Rectangle { // Some pictures are white there.
+                visible: state.text !== ""
+                anchors { fill: state; leftMargin: -16 * Look.u; rightMargin: -16 * Look.u; topMargin: -4 * Look.u; bottomMargin: -4 * Look.u }
+                radius: height / 2
+                color: "#d0101319"
+            }
             Words {
                 id: state
-                anchors { bottom: tile.bottom; bottomMargin: 12 * Look.u; horizontalCenter: parent.horizontalCenter }
-                width: Math.min(implicitWidth, tile.width - 30 * Look.u)
+                anchors { bottom: tile.bottom; bottomMargin: 14 * Look.u; horizontalCenter: parent.horizontalCenter }
+                width: Math.min(implicitWidth, tile.width - 56 * Look.u)
                 text: cell.modelData.aside ? qsTr("Get it back") : cell.modelData.phone ? page.child.own ? qsTr("Your own is allowed") : family.rules.lent && family.rules.phone !== "" ? qsTr("Allowed for now") : family.rules.may_wish && page.child.wishes && page.child.wishes.includes(Child.casting) ? qsTr("You wished for this") : "" : cell.modelData.state === "failed" ? qsTr("Press to try again") : cell.modelData.state ? Child.onItsWay(cell.modelData.id) : ""
                 font { pixelSize: 26 * Look.u; weight: Font.DemiBold }
             }

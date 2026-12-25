@@ -1,0 +1,19 @@
+{
+ "Switched on": "开",
+ "Switched off": "关",
+ "Chosen": "已选择",
+ "Show me the setting": "打开这项设置",
+ "Open the app": "打开应用",
+ "Less detail": "收起详情",
+ "More detail": "更多详情",
+ "Back to the questions": "返回问题列表",
+ "Help": "帮助",
+ "That cannot be opened from here at the moment.": "目前无法从这里打开。",
+ "These answers are about Crumpet's own home screen": "这些回答针对的是 Crumpet 自己的主屏幕",
+ "You are using another one, where some things are different.": "您正在使用另一个主屏幕，有些地方会不一样。",
+ "System": "系统",
+ "Device": "设备",
+ "Processor": "处理器",
+ "Memory": "内存",
+ "Right now": "当前情况"
+}

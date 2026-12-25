@@ -48,9 +48,34 @@ private Q_SLOTS:
         QVERIFY(keepsOneForEach(kart, there));
         QVERIFY(!keepsOneForEach(kart, "/var/home/crumpet/.local/share/flatpak/exports/share/applications/net.supertuxkart.SuperTuxKart.desktop"));
         QVERIFY(!keepsOneForEach("com.valvesoftware.Steam", there));
+        // Nor one answer for all on what a parent chose there by age.
+        QVERIFY(keepsOneForEach("io.github.oncrumpet.home.only.youtubekids", "/usr/share/applications/io.github.oncrumpet.home.only.youtubekids.desktop"));
         QVERIFY(isChild("c1") && isChild("c12"));
         for (const char *no : {"", "c", "grown", "..", "c1/..", "c1\n", "/c1", "C1"})
             QVERIFY2(!isChild(no), no);
+    }
+    void aWebsiteForChildrenIsNotTheBrowser()
+    {
+        const QString site = "io.github.oncrumpet.home.only.youtubekids", entry = "/usr/share/applications/" + site + ".desktop", browser = "io.github.oncrumpet.browser";
+        QVERIFY(isOnlySite(site, entry));
+        // Only ours open nothing else. Somebody can write an entry with such a name.
+        QVERIFY(!isOnlySite(site, "/var/home/crumpet/.local/share/applications/" + site + ".desktop"));
+        QVERIFY(!isOnlySite(browser, "/usr/share/applications/io.github.oncrumpet.browser.desktop"));
+        QCOMPARE(placeOf({site, entry, true, false}, {}, {}), Place::Nowhere);
+        QCOMPARE(removalOf(site, entry, {}, {"/usr/lib/crumpet-home/one-site"}), QStringList());
+        // Its window has the browser's name, and would be refused.
+        const auto command = [](const QByteArray &folder) { return QByteArrayList{"/usr/bin/crumpet-browser", "--user-data-dir=" + folder, "--app=youtubekids", {}}.join('\0'); };
+        const QByteArray theirs = command("/var/home/crumpet/.local/share/crumpet-children/c2/.config/crumpet-only-youtubekids");
+        QCOMPARE(siteOf(browser, theirs, {browser, site}), site);
+        // As the browser leaves it once it runs.
+        QCOMPARE(siteOf(browser, QByteArray(theirs).replace('\0', ' ').trimmed() + '\0', {browser, site}), site);
+        QCOMPARE(siteOf(browser, theirs, {browser}), browser);
+        QCOMPARE(siteOf(browser, command("/var/home/crumpet/.config/crumpet-browser"), {browser, site}), browser);
+        QCOMPARE(siteOf(browser, QByteArrayList({"/usr/bin/crumpet-browser", "https://example.org/crumpet-only-youtubekids"}).join('\0'), {browser, site}), browser);
+        QCOMPARE(siteOf(browser, {}, {browser, site}), browser);
+        // Another program that is told of that folder is still that one.
+        QCOMPARE(siteOf("org.kde.konsole", theirs, {browser, site}), QString("org.kde.konsole"));
+        QCOMPARE(siteOf({}, theirs, {browser, site}), QString());
     }
     void theVoiceHasNamesOfItsOwn()
     {
@@ -139,6 +164,7 @@ private Q_SLOTS:
         QCOMPARE(place({"io.github.oncrumpet.photos", "/usr/share/applications/p.desktop"}), Place::Home);
         QCOMPARE(place({"io.github.oncrumpet.live", "/usr/share/applications/l.desktop"}), Place::Home);
         QCOMPARE(place({"io.github.oncrumpet.files", "/usr/share/applications/f.desktop"}), Place::Home);
+        QCOMPARE(place({"io.github.oncrumpet.films", "/usr/share/applications/i.desktop"}), Place::Home);
         QCOMPARE(place({"io.github.oncrumpet.radio", "/usr/share/applications/r.desktop"}), Place::Home);
         QCOMPARE(place({"io.github.oncrumpet.movein", "/usr/share/applications/m.desktop"}), Place::Home);
         QCOMPARE(place({"org.example.Films", "/var/lib/flatpak/exports/share/applications/f.desktop"}), Place::Home);
@@ -195,7 +221,7 @@ private Q_SLOTS:
         QCOMPARE(arrange({}, {maze, help, "films", market}, {}, true), QStringList({market, "films", help, maze}));
         QFile games(QStringLiteral(HOME_DIR "/ui/Games.qml"));
         QVERIFY(games.open(QIODevice::ReadOnly));
-        static const QRegularExpression ids(QStringLiteral("\\{ id: \"([^\"]+)\""));
+        static const QRegularExpression ids(QStringLiteral("\\{ id: \"((?!io[.]github[.]oncrumpet)[^\"]+)\""));
         int found = 0;
         for (const auto &match : ids.globalMatch(QString::fromUtf8(games.readAll()))) {
             ++found;
@@ -204,6 +230,12 @@ private Q_SLOTS:
         QVERIFY(found >= 5);
         // On a phone, whose dock shows the first four.
         QCOMPARE(arrange({}, {help, "films", browser, "game", market}, {}, false), QStringList({market, browser, help, "films", "game"}));
+    }
+    void whatIsAddedLaterStandsBehind()
+    {
+        QCOMPARE(asTheyCame({}, {"a", market, "b"}), QStringList({"a", "b"}));
+        QCOMPARE(asTheyCame({"kodi", "gone"}, {"a", browser, "kodi"}), QStringList({"kodi", "gone", "a"}));
+        QCOMPARE(asTheyCame({"kodi"}, {}), QStringList({"kodi"}));
     }
     void whatATunerIsForComesFirst()
     {
@@ -230,7 +262,7 @@ private Q_SLOTS:
     void someAppsAreNotForChildren()
     {
         const QString photos = "io.github.oncrumpet.photos";
-        QCOMPARE(forChildren({photos, market, "io.github.oncrumpet.files", "films", "org.kde.konsole", "io.github.oncrumpet.movein", "io.github.oncrumpet.cast", "io.github.oncrumpet.remote", "io.github.oncrumpet.backup"}), QStringList({photos, "films"}));
+        QCOMPARE(forChildren({photos, market, "io.github.oncrumpet.files", "films", "org.kde.konsole", "io.github.oncrumpet.movein", "io.github.oncrumpet.cast", "io.github.oncrumpet.remote", "io.github.oncrumpet.backup", "io.github.oncrumpet.films"}), QStringList({photos, "films"}));
     }
     void aChildStartsWhatWasGiven()
     {
@@ -369,21 +401,25 @@ private Q_SLOTS:
             return std::abs(seen.at.x());
         };
         const double first = press(Hand::Right);
+        QVERIFY(first * 1080 > 40); // From across the room it is seen to move.
         for (int i = 0; i < 6; ++i)
             press(Hand::Right);
-        QVERIFY(press(Hand::Right) > 5 * first);
-        // The other way it starts slowly, to come back to what was passed, and so it does after a pause.
-        QCOMPARE(press(Hand::Left), first);
-        press(Hand::Left);
+        QVERIFY(press(Hand::Right) > 1.5 * first);
+        // The other way it moves little, to come back to what was passed, and so it goes on until a pause.
+        const double small = press(Hand::Left);
+        QVERIFY(small * 1080 < 20);
+        QCOMPARE(press(Hand::Right), small);
         now += 1000;
-        QCOMPARE(press(Hand::Left), first);
+        QCOMPARE(press(Hand::Right), small);
+        now += 2000;
+        QCOMPARE(press(Hand::Right), first);
         // A small correction after it was held does not leap over what was aimed at.
         now += 1000;
         hand.key(Hand::Left, true, now);
         hand.step(now += 1000);
         hand.key(Hand::Left, false, now);
         now += 200;
-        QCOMPARE(press(Hand::Left), first);
+        QCOMPARE(press(Hand::Right), small);
     }
     void nothingStaysHeldInAnApp()
     {
@@ -653,7 +689,7 @@ private Q_SLOTS:
     {
         QFile file(QFINDTESTDATA("../ui/Games.qml"));
         QVERIFY(file.open(QIODevice::ReadOnly));
-        static const QRegularExpression id(QStringLiteral("\\{ id: \"([^\"]+)\""));
+        static const QRegularExpression id(QStringLiteral("\\{ id: \"((?!io[.]github[.]oncrumpet)[^\"]+)\""));
         int games = 0;
         for (const auto &found : id.globalMatch(QString::fromUtf8(file.readAll()))) {
             const QString name = found.captured(1);

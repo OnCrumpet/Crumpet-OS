@@ -42,5 +42,9 @@
  "Arrows: move": "Setas: mover",
  "OK: larger": "OK: ampliar",
  "Back: normal size": "Voltar: tamanho normal",
- "Down: hide this": "Para baixo: ocultar"
+ "Down: hide this": "Para baixo: ocultar",
+ "Sound": "Som",
+ "Subtitles": "Legendas",
+ "None": "Nenhuma",
+ "Down: sound and subtitles": "Para baixo: som e legendas"
 }

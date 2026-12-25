@@ -3,7 +3,17 @@
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 new=$(mktemp -d ./apps.XXXXXX); trap 'rm -rf "$new"' EXIT
-get() { curl -fsSL "https://$1" -o "$new/$2"; echo "$3  $new/$2" | sha256sum -c --quiet; }
+# GitHub sometimes answers nothing but errors for minutes. What came once stays in fetched/ under its sum, so that
+# the next try, or the next build, asks only for what is still missing.
+mkdir -p fetched
+get() {
+  if ! echo "$3  fetched/$3" | sha256sum -c --status 2> /dev/null; then
+    curl -fsSL --retry 3 "https://$1" -o "$new/$2" || { echo "This did not come: https://$1" >&2; return 1; }
+    echo "$3  $new/$2" | sha256sum -c --quiet
+    mv "$new/$2" "fetched/$3"
+  fi
+  cp "fetched/$3" "$new/$2"
+}
 BROWSER=0.6.0 MARKET=0.11.0
 case $(uname -m) in
   aarch64)

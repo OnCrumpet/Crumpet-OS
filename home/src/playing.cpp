@@ -38,10 +38,11 @@ Playing::Playing(QObject *parent)
             const QDBusPendingReply<QStringList> names = *watcher;
             watcher->deleteLater();
             for (const QString &name : names.value())
-                if (name.startsWith(prefix))
+                if (name.startsWith(prefix) && name != prefix + "playerctld"_L1) // It only repeats another one.
                     ask(name);
         });
     });
+    m_since.start();
     look();
 }
 
@@ -66,11 +67,22 @@ void Playing::ask(const QString &name)
         });
     get(player, [this, name](const QVariantMap &says) {
         Player &one = m_players[name];
-        one.says = says;
+        const bool before = std::exchange(one.says, says).value(u"PlaybackStatus"_s) == u"Playing"_s;
         if (says.value(u"PlaybackStatus"_s) == u"Playing"_s)
             one.last = QDateTime::currentMSecsSinceEpoch();
+        // What played before this program was there says nothing about which came last.
+        if (!before && says.value(u"PlaybackStatus"_s) == u"Playing"_s && m_since.elapsed() > 3000)
+            quieten(name);
         settle();
     });
+}
+
+/// Somebody began to play something else.
+void Playing::quieten(const QString &other)
+{
+    for (auto one = m_players.cbegin(); one != m_players.cend(); ++one)
+        if (one.key() != other && one->says.value(u"PlaybackStatus"_s) == u"Playing"_s)
+            QDBusConnection::sessionBus().asyncCall(QDBusMessage::createMethodCall(one.key(), path, player, u"Pause"_s));
 }
 
 void Playing::settle()

@@ -80,6 +80,7 @@ private:
         QElapsedTimer renamed; // when it got its title
         QString from{}; // The window of another app that led to it, as Photos leads to Phone as remote.
         QElapsedTimer since{}; // when the window came
+        QElapsedTimer left{}; // when the person went home from it, soon after it came
         QElapsedTimer gone{}; // when its app was removed and it was asked to close
     };
     const int m_settles;

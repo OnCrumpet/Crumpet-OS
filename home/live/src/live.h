@@ -20,8 +20,10 @@ class Live : public QObject
     Q_PROPERTY(int news MEMBER m_news NOTIFY newsChanged)
     /// Paused for so long that it let go of the tuner. `pause(false)` shows what is on then.
     Q_PROPERTY(bool resting READ resting NOTIFY pausedChanged)
-    /// "", "tuner" (none is plugged in), "busy", "other", "signal" or "encrypted"
+    /// "", "tuner" (none is plugged in), "busy", "other", "signal", "encrypted" or "unplayable"
     Q_PROPERTY(QString trouble MEMBER m_trouble NOTIFY troubleChanged)
+    /// It could not be played, and is tried again and again.
+    Q_PROPERTY(bool failing READ failing NOTIFY changed)
     Q_PROPERTY(bool paused MEMBER m_paused NOTIFY pausedChanged)
     /// How many seconds the picture is behind what is sent now. 0 when it is live.
     Q_PROPERTY(int behind MEMBER m_behind NOTIFY behindChanged)
@@ -69,6 +71,7 @@ public:
     int found() const { return m_channels.foundSoFar(); }
     bool playing() const { return started() && !m_paused; }
     /// Something of the channel was already seen, or heard.
+    bool failing() const { return m_failed > 0; }
     bool started() const { return m_store && m_picture && m_picture->seen(); }
     QString title() const;
     bool resting() const { return m_resting; }
@@ -98,6 +101,7 @@ private:
     void refill();
     void look();
     void say(Receiver::Trouble what);
+    void setTrouble(const QString &what);
     bool forgotten() const;
     void forget();
     void setAwake(bool is);
@@ -106,9 +110,9 @@ private:
     QPointer<Picture> m_picture;
     std::shared_ptr<Store> m_store;
     QVariantList m_shown;
-    QTimer m_looks, m_minute, m_plug, m_busy;
+    QTimer m_looks, m_minute, m_plug, m_busy, m_retry;
     QString m_trouble;
-    int m_at = -1, m_news = 0, m_behind = 0;
+    int m_at = -1, m_news = 0, m_behind = 0, m_failed = 0;
     double m_progress = 0;
     bool m_plugged = false, m_paused = false, m_searching = false, m_isLive = true, m_left = false, m_wasPaused = false, m_awake = false, m_atsc = false;
     /// m_on: a channel is to be on, though maybe not at this moment. m_hold: nor once the search has ended.

@@ -22,6 +22,7 @@
 #include <QUrl>
 #include <QDir>
 #include <QSysInfo>
+#include <algorithm>
 #include <functional>
 #include <signal.h>
 
@@ -165,7 +166,7 @@ void Apps::read()
     m_removed = text(u"removed"_s);
     const QStringList before = std::exchange(m_ids, {});
     m_classes.clear();
-    QStringList home, others, tools;
+    QStringList home, others, tools, onlySites;
     auto all = KService::allServices();
     QCollator names;
     std::sort(all.begin(), all.end(), [&](const auto &a, const auto &b) { return names.compare(a->name(), b->name()) < 0; });
@@ -180,6 +181,8 @@ void Apps::read()
             m_iconless.insert(id);
         if (const auto name = app->property<QString>(u"StartupWMClass"_s); !name.isEmpty())
             m_classes.insert(name.toLower(), id);
+        if (decide::isOnlySite(id, app->entryPath()))
+            onlySites << id;
         switch (decide::placeOf({id, app->entryPath(), app->noDisplay() || !app->showOnCurrentPlatform(), app->terminal()}, saved, m_removed)) {
         case decide::Place::Home: home << id; break;
         case decide::Place::Other: others << id; break;
@@ -187,6 +190,11 @@ void Apps::read()
         case decide::Place::Nowhere: break;
         }
     }
+    // By name, a new one would push the others along.
+    const QStringList came = text(u"came"_s), after = decide::asTheyCame(came, home);
+    if (after != came)
+        m_settings.setValue(u"came"_s, after);
+    std::ranges::stable_sort(home, {}, [&](const QString &id) { return after.indexOf(id); });
     m_row = decide::arrange(saved, home, m_removed, m_addedEarly, m_aerial ? u"io.github.oncrumpet.live"_s : QString());
     const auto fill = [this](QVariantList &list, const QStringList &ids) {
         list.clear();
@@ -195,7 +203,8 @@ void Apps::read()
             if (!m_leaving.contains(id) && !m_along.contains(id))
                 list << about(id);
     };
-    m_offered = decide::forChildren(m_row + others);
+    // First what is made for children.
+    m_offered = onlySites + decide::forChildren(m_row + others);
     fill(m_home, m_held ? QStringList() : m_row);
     fill(m_others, m_held ? QStringList() : others);
     fill(m_tools, m_held ? QStringList() : tools);
@@ -358,9 +367,9 @@ QVariantList Apps::forChildren() const
     return list;
 }
 
-QString Apps::entryFor(const QString &windowName, const QString &cgroup) const
+QString Apps::entryFor(const QString &windowName, const QString &cgroup, const QByteArray &command) const
 {
-    return decide::entryOf(windowName, cgroup, m_ids, m_classes);
+    return decide::siteOf(decide::entryOf(windowName, cgroup, m_ids, m_classes), command, m_ids);
 }
 
 void Apps::run(const KService::Ptr &app, const QList<QUrl> &urls)

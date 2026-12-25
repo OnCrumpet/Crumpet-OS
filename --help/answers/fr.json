@@ -1,0 +1,595 @@
+[
+ {
+  "name": "Télécommande et touches",
+  "sign": "remote",
+  "answers": [
+   {
+    "id": "buttons",
+    "child": true,
+    "ask": "À quoi servent les touches ?",
+    "do": [
+     "Les flèches déplacent la sélection, OK ouvre et Retour fait sortir.",
+     "Accueil vous ramène toujours à l’écran d’accueil. L’appli que vous quittez reste ouverte.",
+     "Maintenez Accueil une seconde pour ouvrir le menu rapide, dans n’importe quelle appli. Vous y trouverez le volume, les autres applis ouvertes et de quoi éteindre cet appareil."
+    ],
+    "then": "Une manette de jeu fonctionne de la même façon : son bouton central sert de touche Accueil. Sur un clavier, Accueil est la touche Windows ; avec la barre d’espace en plus, elle ouvre le menu rapide."
+   },
+   {
+    "id": "tv-remote",
+    "open": "tv",
+    "ask": "La télécommande du téléviseur ne fait rien ici",
+    "say": "Beaucoup de téléviseurs peuvent transmettre les touches de leur télécommande par le câble HDMI. Souvent, cette fonction est désactivée au départ.",
+    "do": [
+     "Cherchez HDMI-CEC dans le menu du téléviseur lui-même. Selon la marque, cela s’appelle Anynet+, Bravia Sync, Simplink ou encore autrement. Activez cette fonction.",
+     "Ouvrez « Téléviseur et télécommande » ici. Cette page indique si le téléviseur répond.",
+     "Si cet appareil ne peut pas communiquer avec le téléviseur, utilisez plutôt une télécommande Bluetooth, une manette de jeu ou un téléphone."
+    ],
+    "then": "Ces télécommandes ont rarement une touche Accueil qui fonctionne ici. Maintenez plutôt Retour. La touche bleue ouvre le menu rapide.",
+    "deeper": [
+     "La plupart des PC n’ont pas le composant nécessaire pour HDMI-CEC. Un adaptateur USB de Pulse-Eight l’ajoute, et il est mis en marche automatiquement."
+    ]
+   },
+   {
+    "id": "lost-remote",
+    "app": "io.github.oncrumpet.remote",
+    "ask": "Je ne trouve plus ma télécommande",
+    "say": "Un téléphone peut la remplacer. Il n’y a rien à installer sur le téléphone. Pour le configurer, une seule fois, il faut de quoi appuyer sur OK ici : un clavier, une souris, une manette de jeu ou la télécommande du téléviseur.",
+    "do": [
+     "Connectez le téléphone au même Wi-Fi ou au même réseau que cet appareil.",
+     "Ouvrez « Téléphone comme télécommande » sur l’écran d’accueil.",
+     "Pointez l’appareil photo du téléphone vers le carré et ouvrez le lien.",
+     "Le téléphone affiche maintenant des flèches, OK, Retour et Accueil. Il permet aussi d’écrire et de déplacer un pointeur."
+    ],
+    "then": "Ensuite, le téléphone fonctionne dès que cet appareil est allumé. Ajoutez la page à ses favoris. Si un jour le favori ne marche plus, c’est que cet appareil a une nouvelle adresse dans votre réseau : il faut alors scanner le carré à nouveau. Gardez donc un autre moyen d’appuyer sur OK. Cela ne fonctionne pas sur un Wi-Fi invité.",
+    "deeper": [
+     "Le téléphone et cet appareil communiquent directement par votre propre réseau, de façon chiffrée, sans aucun serveur. Un code sert une seule fois et reste valable dix minutes au plus."
+    ]
+   },
+   {
+    "id": "pair",
+    "open": "bluetooth",
+    "ask": "Comment connecter une télécommande, une manette ou un casque Bluetooth ?",
+    "do": [
+     "Mettez l’accessoire en mode association. En général, il faut maintenir un bouton jusqu’à ce qu’un voyant clignote. Son manuel indique lequel.",
+     "Ouvrez « Bluetooth » ici. S’il est désactivé, activez-le.",
+     "Choisissez votre accessoire sous « Trouvés à proximité », ou plus bas, sous « Téléphones, ordinateurs et autres ».",
+     "Si un code apparaît, suivez les indications à l’écran."
+    ],
+    "then": "S’il n’apparaît pas dans la liste, rapprochez-le et remettez-le en mode association. Un accessoire encore connecté à un téléphone reste souvent invisible : désactivez alors le Bluetooth du téléphone."
+   },
+   {
+    "id": "typing",
+    "app": "io.github.oncrumpet.remote",
+    "ask": "Comment écrire plus facilement ?",
+    "do": [
+     "Utilisez un téléphone comme clavier : ouvrez « Téléphone comme télécommande » et scannez le carré avec le téléphone.",
+     "Ou branchez un clavier, ou connectez-en un en Bluetooth.",
+     "Sur le clavier à l’écran, maintenez OK sur une lettre pour en voir d’autres semblables, comme é ou ñ. Ce clavier ne s’ouvre que dans les écrans de Crumpet : pour les autres applis, il faut le téléphone ou un vrai clavier."
+    ],
+    "then": "Si un vrai clavier n’écrit pas les lettres imprimées sur ses touches, choisissez le bon dans « Réglages », « Langue et pays », « Clavier »."
+   }
+  ]
+ },
+ {
+  "name": "Image",
+  "sign": "screen",
+  "answers": [
+   {
+    "id": "letters",
+    "open": "picture",
+    "ask": "Les lettres sont trop petites ou trop grandes",
+    "do": [
+     "Ouvrez « Image » et placez-vous sur « Taille du texte et des images ».",
+     "Appuyez à droite pour agrandir et à gauche pour réduire. Vous voyez le résultat tout de suite."
+    ],
+    "then": "Fermez les applis ouvertes et rouvrez-les pour qu’elles changent aussi. Certaines applis ont leur propre taille dans leurs réglages. Le blanc sur noir est plus facile à lire : activez « Contraste élevé » sur la même page.",
+    "deeper": [
+     "Les applis reçoivent la taille par QT_SCALE_FACTOR, GDK_DPI_SCALE et CRUMPET_SIZE quand elles sont lancées depuis l’écran d’accueil."
+    ]
+   },
+   {
+    "id": "aloud",
+    "open": "picture",
+    "ask": "Peut-on me lire l’écran à voix haute ?",
+    "do": [
+     "Ouvrez « Image » et activez « Lire l’écran à voix haute ».",
+     "Déplacez-vous avec les flèches. La voix dit où vous êtes."
+    ],
+    "then": "Elle lit l’écran d’accueil, les réglages, le menu rapide et cette aide. Les autres applis doivent le faire elles-mêmes, et peu le font. Si la ligne n’est pas là, il n’y a pas encore de voix pour votre langue."
+   },
+   {
+    "id": "blurry",
+    "open": "picture",
+    "ask": "L’image est floue ou n’a pas la bonne taille",
+    "do": [
+     "Ouvrez « Image » et choisissez « La meilleure pour ce téléviseur » sous « Résolution ».",
+     "L’écran peut devenir noir un instant. Quand vous voyez l’image, choisissez « Garder »."
+    ],
+    "then": "Si vous ne voyez rien, attendez. Après 15 secondes, l’image d’avant revient toute seule. Si les bords sont coupés, cherchez la taille de l’image dans le menu du téléviseur lui-même, et choisissez celle qui montre tout."
+   },
+   {
+    "id": "dark",
+    "child": true,
+    "ask": "L’écran s’est assombri tout seul",
+    "say": "Après dix minutes sans appui sur une touche, l’écran d’accueil s’assombrit et n’affiche plus que l’heure. Une image qui ne bouge jamais peut abîmer certains téléviseurs.",
+    "do": [
+     "Appuyez sur OK ou sur une flèche. Le premier appui ne fait que rallumer l’écran."
+    ],
+    "then": "S’il reste noir, vérifiez que le téléviseur est allumé et qu’il affiche la bonne entrée HDMI."
+   },
+   {
+    "id": "looks",
+    "open": "home",
+    "ask": "Puis-je changer l’apparence de l’écran d’accueil ?",
+    "do": [
+     "Ouvrez « Écran d’accueil » dans les réglages. « Couleur » change la couleur de ce qui ressort.",
+     "Avec « Moins d’animations », tout change sans glisser.",
+     "Pour déplacer une appli, maintenez OK dessus sur l’écran d’accueil et choisissez « Déplacer ». Allez à gauche ou à droite, puis appuyez sur OK pour la laisser là."
+    ],
+    "deeper": [
+     "Chaque page de l’écran d’accueil est un simple fichier. Copiez-en un de /usr/share/crumpet-home/ui vers ~/.local/share/crumpet-home/ui, modifiez-le et redémarrez cet appareil. Look.qml contient toutes les couleurs et les tailles.",
+     "Si un fichier modifié ne fonctionne pas, les fichiers d’origine sont utilisés et un message le signale. Après une mise à jour, votre copie reste telle quelle : comparez-la si quelque chose semble anormal."
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Son",
+  "sign": "sound",
+  "answers": [
+   {
+    "id": "silent",
+    "open": "sound",
+    "child": true,
+    "now": "silent",
+    "ask": "Je n’entends rien",
+    "do": [
+     "Maintenez Accueil pour ouvrir le menu rapide. Allez sur « Volume » et appuyez à droite.",
+     "S’il y a une ligne « Sortie du son » en dessous, appuyez sur OK dessus pour essayer la sortie suivante, par exemple le téléviseur au lieu du casque.",
+     "Montez le volume du téléviseur lui-même, et vérifiez que le son n’est pas coupé.",
+     "Essayez un autre film ou une autre appli. Certains démarrent sans son."
+    ],
+    "then": "Si un casque ou une barre de son est connecté, allumez-le ou déconnectez-le."
+   },
+   {
+    "id": "wrong-place",
+    "open": "sound",
+    "ask": "Le son ne sort pas au bon endroit",
+    "do": [
+     "Ouvrez « Son ». Sous « Où sort le son » se trouve ce qui peut diffuser du son en ce moment.",
+     "Choisissez le téléviseur, la barre de son ou le casque."
+    ],
+    "then": "Si le téléviseur n’y est pas, vérifiez qu’il est allumé, et débranchez le casque ou les enceintes reliés à cet appareil. S’il manque autre chose, vérifiez que c’est allumé et connecté. Un casque Bluetooth se connecte sous « Bluetooth »."
+   },
+   {
+    "id": "music",
+    "open": "sound",
+    "ask": "Comment couper la musique de l’écran d’accueil ?",
+    "do": [
+     "Ouvrez « Son » dans les réglages et désactivez « Musique ». Pour seulement la baisser, utilisez « Volume de la musique »."
+    ],
+    "then": "Elle s’arrête d’elle-même quand une appli s’ouvre ou qu’autre chose est en lecture."
+   },
+   {
+    "id": "clicks",
+    "open": "sound",
+    "ask": "Comment couper les sons des touches ?",
+    "do": [
+     "Ouvrez « Son » dans les réglages et désactivez « Sons des touches »."
+    ],
+    "then": "On ne les entend jamais dans une appli ni pendant une lecture."
+   }
+  ]
+ },
+ {
+  "name": "Internet",
+  "sign": "wifi-3",
+  "answers": [
+   {
+    "id": "connect",
+    "open": "network",
+    "now": "offline",
+    "ask": "Comment me connecter à Internet ?",
+    "do": [
+     "Ouvrez « Réseau ». Si « Wi-Fi » est désactivé, activez-le.",
+     "Choisissez votre réseau dans la liste. Les plus puissants sont en haut.",
+     "Saisissez son mot de passe. Il est souvent sur une étiquette collée sur votre box Internet, aussi appelée routeur."
+    ],
+    "then": "Avec un câble entre la box et cet appareil, il n’y a rien à choisir. C’est aussi la connexion la plus stable pour les films."
+   },
+   {
+    "id": "password",
+    "open": "network",
+    "ask": "Le mot de passe du Wi-Fi ne marche pas",
+    "do": [
+     "Les majuscules et les minuscules comptent. Regardez encore l’étiquette de la box, ou les réglages Wi-Fi d’un téléphone déjà connecté.",
+     "Appuyez sur l’œil du clavier pour voir ce que vous écrivez.",
+     "Si le mot de passe a été changé, choisissez le réseau, puis « Oublier ». Choisissez-le encore une fois et saisissez le nouveau mot de passe."
+    ]
+   },
+   {
+    "id": "missing",
+    "open": "network",
+    "ask": "Mon réseau n’est pas dans la liste",
+    "do": [
+     "Vérifiez que « Wi-Fi » est activé, et attendez un instant. Cet appareil relance sa recherche quatre fois par minute.",
+     "Rapprochez cet appareil de la box, ou éloignez-le de l’arrière du téléviseur.",
+     "Éteignez la box, attendez une demi-minute et rallumez-la. Il lui faut quelques minutes pour redémarrer."
+    ],
+    "then": "Il n’est pas encore possible de rejoindre ici les réseaux qui cachent leur nom, ni ceux qui demandent un nom en plus d’un mot de passe. En attendant, un câble ou le partage de connexion d’un téléphone peut dépanner. Si la page dit que cet appareil n’a pas de Wi-Fi, un petit adaptateur USB l’ajoute.",
+    "deeper": [
+     "On peut rejoindre un réseau caché depuis un terminal, qui demande alors le mot de passe : nmcli --ask device wifi connect NOM hidden yes"
+    ]
+   },
+   {
+    "id": "nothing-loads",
+    "open": "network",
+    "ask": "C’est connecté, mais rien ne s’ouvre",
+    "do": [
+     "Essayez un site web sur un téléphone qui utilise le même Wi-Fi. Si cela ne marche pas non plus, le problème ne vient pas de cet appareil.",
+     "Regardez l’heure en haut de l’écran d’accueil. Si elle est fausse, les sites web refusent de s’ouvrir. Allez alors dans « Date et heure », dans les réglages.",
+     "Éteignez la box, attendez une demi-minute et rallumez-la.",
+     "Redémarrez cet appareil : maintenez Accueil, puis appuyez deux fois sur « Redémarrer »."
+    ],
+    "then": "Dans les hôtels et les écoles, il faut souvent d’abord remplir une page. Tapez http://neverssl.com dans Crumpet Browser : elle s’affichera peut-être."
+   },
+   {
+    "id": "sends",
+    "open": "privacy",
+    "ask": "Qu’est-ce que cet appareil envoie sur Internet ?",
+    "say": "Crumpet OS n’a pas de compte et ne recueille aucune statistique sur vous. De lui-même, il fait quatre choses.",
+    "do": [
+     "Une fois par jour, il demande à GitHub s’il y a une mise à jour, et la télécharge. Vous pouvez l’en empêcher avec « Mises à jour automatiques ».",
+     "À quelques minutes d’intervalle, il demande à un ordinateur d’Arch Linux si Internet fonctionne. Vous pouvez l’en empêcher avec « Y a-t-il internet ? ».",
+     "Il demande l’heure à des serveurs de temps.",
+     "Une fois que vous avez choisi un lieu, il demande au service météo norvégien le temps qu’il y fait."
+    ],
+    "then": "Cette aide n’envoie rien du tout. Les applis et les sites web suivent leurs propres règles. Crumpet Market interroge les sources d’où viennent les applis.",
+    "deeper": [
+     "La vérification d’Internet s’adresse à http://ping.archlinux.org/nm-check.txt et vient de NetworkManager. L’horloge est réglée par systemd-timesyncd.",
+     "Si vous avez ajouté vos propres paquets, une mise à jour les télécharge aussi, depuis Arch Linux."
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Applis",
+  "sign": "open",
+  "answers": [
+   {
+    "id": "add",
+    "app": "io.github.oncrumpet.market",
+    "ask": "Comment avoir plus d’applis ?",
+    "do": [
+     "Ouvrez Crumpet Market sur l’écran d’accueil. Il montre ce qui fonctionne sur cet appareil.",
+     "Parcourez les applis ou faites une recherche, choisissez-en une et installez-la.",
+     "Elle apparaît ensuite toute seule sur l’écran d’accueil."
+    ],
+    "then": "Une appli que vous connaissez sur téléphone n’existe pas forcément ici. Son site web marche souvent dans Crumpet Browser."
+   },
+   {
+    "id": "remove",
+    "ask": "Comment supprimer une appli ?",
+    "do": [
+     "Maintenez OK sur l’appli, sur l’écran d’accueil.",
+     "Choisissez « La retirer de cette télé », puis « Supprimer ».",
+     "Si vous voulez seulement qu’elle ne gêne plus, choisissez « Retirer de cette rangée ». Elle se trouve alors plus bas, sous « Autres applis »."
+    ],
+    "then": "Si cette ligne n’est pas là, cherchez l’appli directement dans Crumpet Market. Si vous ne pouvez pas la supprimer là non plus, c’est qu’elle est fournie avec le système, et elle reste."
+   },
+   {
+    "id": "hold-ok",
+    "ask": "Puis-je déplacer ou fermer une appli sur l’écran d’accueil ?",
+    "do": [
+     "Maintenez OK sur l’appli. Quelques options s’affichent.",
+     "« Fermer » est proposé quand l’appli est ouverte.",
+     "Choisissez « Déplacer », allez à gauche ou à droite avec les flèches, puis appuyez sur OK pour la laisser là."
+    ]
+   },
+   {
+    "id": "stuck",
+    "child": true,
+    "ask": "Une appli est bloquée",
+    "do": [
+     "Maintenez Accueil pour ouvrir le menu rapide, et choisissez la ligne qui ferme l’appli. Ensuite, rouvrez-la.",
+     "Si elle reste ouverte, maintenez de nouveau Accueil et appuyez deux fois sur « Redémarrer ».",
+     "Si le menu rapide ne s’ouvre pas non plus, attendez une minute. Un adulte peut ensuite débrancher la prise, compter jusqu’à dix et la rebrancher."
+    ],
+    "then": "Si cela se répète avec la même appli, cherchez une mise à jour de celle-ci dans Crumpet Market."
+   },
+   {
+    "id": "mouse",
+    "app": "io.github.oncrumpet.remote",
+    "ask": "Une appli a besoin d’une souris",
+    "do": [
+     "Dans cette application, maintenez Accueil et activez « Les flèches déplacent un pointeur ». OK sert alors à cliquer. Pour dessiner ou faire glisser, maintenez OK jusqu’à ce que le téléviseur dise que le bouton reste enfoncé, déplacez le pointeur, puis appuyez de nouveau sur OK.",
+     "Utilisez un téléphone comme pavé tactile : ouvrez « Téléphone comme télécommande » et scannez le carré avec le téléphone.",
+     "Ou branchez une souris. Un petit clavier avec pavé tactile convient aussi.",
+     "Dans Crumpet Browser, appuyez deux fois sur Haut quand vous êtes en haut d’une page. Le menu qui s’ouvre propose un pointeur que les flèches déplacent."
+    ]
+   },
+   {
+    "id": "watch",
+    "app": "io.github.oncrumpet.browser",
+    "ask": "Comment regarder quelque chose ?",
+    "do": [
+     "Ouvrez Crumpet Browser et allez sur le site web du service que vous utilisez. Connectez-vous-y comme sur un ordinateur.",
+     "Si la rangée « Pour commencer » est sur l’écran d’accueil, YouTube s’ouvre de là d’un seul appui. Il demande de se connecter. Pour regarder sans compte, choisissez là-bas plus d’options, puis invité.",
+     "Vos propres vidéos, venues d’un téléphone ou d’une clé USB, sont dans « Photos »."
+    ],
+    "then": "Certains services offrent une moins bonne qualité d’image sur les ordinateurs que sur leurs propres boîtiers. C’est leur choix, et rien ne peut le changer ici."
+   },
+   {
+    "id": "aerial",
+    "app": "io.github.oncrumpet.live",
+    "ask": "Comment regarder la télévision avec une antenne ?",
+    "say": "Il vous faut un tuner TV USB et une antenne. Les chaînes gratuites de votre région marchent alors sans internet.",
+    "do": [
+     "Branchez le tuner sur l’appareil et l’antenne sur le tuner. Ouvrez ensuite « TV en direct ».",
+     "Choisissez « Rechercher les chaînes ». Cela prend quelques minutes, et une seule fois suffit.",
+     "Pendant que vous regardez, haut et bas changent de chaîne, gauche recule de dix secondes et OK affiche « Guide » et « Pause »."
+    ],
+    "then": "S’il manque une chaîne ou si l’image se brouille, rapprochez l’antenne d’une fenêtre ou placez-la plus haut. Puis cherchez à nouveau : OK, « Chaînes », « Rechercher les chaînes ».",
+    "deeper": [
+     "L’app reçoit l’ATSC 1.0 (États-Unis, Canada, Mexique, Corée du Sud), le DVB-T et le DVB-T2 (Europe et beaucoup d’autres pays). Elle ne reçoit ni le câble, ni le satellite, ni l’ISDB-T, ni l’ATSC 3.0, et ne peut pas afficher les chaînes chiffrées."
+    ]
+   },
+   {
+    "id": "radio",
+    "app": "io.github.oncrumpet.radio",
+    "ask": "Comment écouter la radio ou ma propre musique ?",
+    "do": [
+     "Ouvre « Radio et musique ». « Radio » contient les stations de ton pays, et « Rechercher » trouve celles du monde entier.",
+     "Pour ta propre musique, choisis « Votre musique ». On y trouve ce qui est dans Musique et Téléchargements sur cet appareil et sur une clé USB.",
+     "Pour la musique d’un ordinateur ou d’un disque réseau, ouvre « Fichiers », choisis-le sous « Réseau de la maison » et ouvre le dossier de la musique. « Radio et musique » l’y trouve ensuite."
+    ],
+    "then": "La lecture continue quand tu appuies sur Accueil. Maintiens OK sur une station pour la garder sur la première page."
+   },
+   {
+    "id": "films",
+    "app": "io.github.oncrumpet.films",
+    "ask": "Comment voir mes propres films avec leurs affiches ?",
+    "do": [
+     "Ouvre « Films ». On y trouve les films des dossiers Vidéos et Téléchargements de cet appareil et ceux d’une clé USB.",
+     "Pour les films d’un ordinateur ou d’un disque réseau, ouvre « Fichiers », choisis-le sous « Réseau de la maison » et ouvre le dossier des films. « Films » les y trouve ensuite."
+    ],
+    "then": "Un film sans affiche reçoit une image tirée du film. Pour lui en donner une, mets-le dans son propre dossier, avec une image nommée « poster.jpg ».",
+    "deeper": [
+     "Il lit les affiches et les fichiers .nfo que Kodi et Jellyfin laissent à côté des films, et ne cherche rien sur internet."
+    ]
+   },
+   {
+    "id": "photos",
+    "app": "io.github.oncrumpet.photos",
+    "ask": "Comment voir mes photos ici ?",
+    "do": [
+     "Insérez une clé USB ou une carte mémoire qui contient des photos, et ouvrez « Photos ».",
+     "Ou envoyez-les depuis un téléphone : ouvrez « Téléphone comme télécommande », scannez le carré et choisissez « Envoyer » sur le téléphone."
+    ],
+    "then": "Les photos d’une clé sont seulement affichées, jamais modifiées. Vous pouvez retirer la clé à tout moment.",
+    "deeper": [
+     "Sur cet appareil, la recherche se fait dans Images, Vidéos, Téléchargements et DCIM. Ce qu’un téléphone envoie arrive dans « From phones », dans Images et Vidéos, et tout le reste dans Téléchargements."
+    ]
+   },
+   {
+    "id": "cast",
+    "app": "io.github.oncrumpet.cast",
+    "ask": "Puis-je envoyer une vidéo de mon téléphone vers le téléviseur ?",
+    "say": "Le bouton de diffusion de YouTube, de Netflix et de la plupart des autres applis ne trouve pas cet appareil. Voici ce qui marche :",
+    "do": [
+     "Ouvrez « Diffuser sur cette TV ». Sur un téléphone Android, installez l’application Grayjay et appuyez sur le bouton de diffusion d’une de ses vidéos.",
+     "Films et photos enregistrés sur le téléphone : ouvrez « Téléphone comme télécommande », scannez le carré et choisissez « Envoyer » sur le téléphone. Vous les trouverez ensuite dans « Photos ».",
+     "Vidéo d’un site web : ouvrez le même site ici, dans Crumpet Browser."
+    ],
+    "then": "Le bouton du téléphone qui sert à montrer tout son écran ne trouve pas cet appareil. L’écran d’un ordinateur peut être affiché : « Diffuser sur cette TV » explique comment."
+   },
+   {
+    "id": "airplay",
+    "app": "io.github.oncrumpet.remote",
+    "ask": "Puis-je utiliser AirPlay depuis mon iPhone, mon iPad ou mon Mac ?",
+    "say": "Non, cet appareil n’apparaît pas dans AirPlay. Voici ce qui fonctionne :",
+    "do": [
+     "Films et photos enregistrés sur le téléphone : ouvrez « Téléphone comme télécommande », scannez le carré et choisissez « Envoyer » sur le téléphone. Vous les trouverez ensuite dans « Photos ».",
+     "Vidéo d’un site web : ouvrez le même site ici, dans Crumpet Browser."
+    ],
+    "then": "Le bouton du téléphone qui sert à montrer tout son écran ne trouve pas cet appareil. L’écran d’un ordinateur peut être affiché : « Diffuser sur cette TV » explique comment."
+   }
+  ]
+ },
+ {
+  "name": "Cet appareil",
+  "sign": "settings",
+  "answers": [
+   {
+    "id": "off",
+    "child": true,
+    "ask": "Comment l’éteindre ?",
+    "do": [
+     "Maintenez Accueil pour ouvrir le menu rapide.",
+     "Choisissez « Mettre en veille » pour reprendre vite plus tard, ou appuyez deux fois sur « Éteindre »."
+    ],
+    "then": "Après « Mettre en veille », le bouton de l’appareil lui-même le réveille ; avec certaines télécommandes et certains claviers, n’importe quelle touche suffit. Après « Éteindre », utilisez le bouton de l’appareil."
+   },
+   {
+    "id": "tv-together",
+    "open": "tv",
+    "ask": "Peut-il s’allumer et s’éteindre en même temps que le téléviseur ?",
+    "do": [
+     "Ouvrez « Téléviseur et télécommande ». Sous « Allumage et extinction », vous trouverez trois réglages pour cela."
+    ],
+    "then": "Cela passe par le câble HDMI, et ne marche que si le téléviseur et cet appareil en sont tous deux capables. Sinon, la page le dit."
+   },
+   {
+    "id": "language",
+    "open": "place",
+    "ask": "Comment changer la langue ?",
+    "do": [
+     "Ouvrez « Langue et pays », la ligne avec le globe, et choisissez « Langue ».",
+     "Choisissez la vôtre. Chacune est affichée dans sa propre écriture."
+    ],
+    "then": "Les applis ouvertes changeront quand vous les rouvrirez."
+   },
+   {
+    "id": "time",
+    "open": "time",
+    "ask": "L’heure est fausse",
+    "do": [
+     "Vérifiez que cet appareil est connecté à Internet. C’est de là que vient l’heure.",
+     "Ouvrez « Date et heure » et choisissez « Fuseau horaire ». Choisissez votre ville, ou la grande ville la plus proche dans votre pays.",
+     "« Format 12 heures » se trouve sur la même page."
+    ]
+   },
+   {
+    "id": "update",
+    "open": "system",
+    "ask": "Est-il à jour ?",
+    "say": "Les mises à jour arrivent toutes seules. Elles sont actives la prochaine fois que vous redémarrez cet appareil, ou que vous l’éteignez et le rallumez. La mise en veille ne suffit pas. Rien ne redémarre sans vous.",
+    "do": [
+     "Ouvrez « Mises à jour et système ». « Rechercher une mise à jour » lance la recherche tout de suite.",
+     "Si une mise à jour est prête, redémarrez quand cela vous convient."
+    ],
+    "then": "Si une nouvelle version ne fonctionne pas, cet appareil revient tout seul à la précédente. Une ligne sur l’écran d’accueil vous le signale alors. Vos fichiers restent.",
+    "deeper": [
+     "Deux versions sont conservées côte à côte. crumpet-os-update status montre ce qui est installé, et avec crumpet-os-update automatic look, les mises à jour sont seulement recherchées.",
+     "Elles attendent si le réseau est à données limitées, si l’appareil est sur batterie ou tant que du son est diffusé."
+    ]
+   },
+   {
+    "id": "worse",
+    "open": "system",
+    "ask": "Quelque chose va moins bien depuis la dernière mise à jour",
+    "do": [
+     "Redémarrez d’abord cet appareil. Cela suffit étonnamment souvent.",
+     "Ouvrez « Mises à jour et système » et choisissez « Revenir à la version précédente ».",
+     "Redémarrez quand on vous le demande."
+    ],
+    "then": "Vos fichiers et vos applis restent. Si la ligne n’est pas là, une mise à jour est peut-être en attente ou en cours d’installation : redémarrez, attendez quelques minutes et regardez à nouveau. Si elle n’est toujours pas là, il n’y a pas de version à laquelle revenir.",
+    "deeper": [
+     "crumpet-os-update rollback fait la même chose, et crumpet-os-update again revient à la plus récente. Si vous avez choisi un code PIN pour le système, cette page et la commande peuvent toutes deux le demander."
+    ]
+   },
+   {
+    "id": "erase",
+    "open": "system",
+    "ask": "Je veux le donner, ou repartir de zéro",
+    "say": "Tout ce qui est sur cet appareil disparaît : fichiers, applis, comptes et réglages. Vous ne pourrez pas revenir en arrière.",
+    "do": [
+     "Y a-t-il ici des fichiers qui ne sont nulle part ailleurs ? Demandez d’abord à quelqu’un qui s’y connaît en informatique de les copier. Une télécommande ne suffit pas encore pour cela.",
+     "Ouvrez « Mises à jour et système » et choisissez « Effacer cet appareil ».",
+     "Lisez la question, puis choisissez « Tout effacer ». L’appareil redémarre deux fois, et la première configuration revient."
+    ],
+    "then": "Le code PIN du système est demandé, s’il y en a un. Les applis que vous utilisez avec un compte peuvent encore afficher cet appareil dans votre compte, sur leur site web. Retirez-le là-bas."
+   },
+   {
+    "id": "tinker",
+    "open": "home",
+    "ask": "Puis-je changer plus que ce que proposent les réglages ?",
+    "say": "Oui. Le système est à vous, et vous pouvez toujours revenir à celui qui a été testé. Vos propres fichiers ne sont pas gardés en double : faites donc attention à eux.",
+    "do": [
+     "Activez « Afficher les outils système » dans « Écran d’accueil ». Une dernière rangée apparaît alors, avec un terminal et d’autres programmes. La plupart demandent un clavier et une souris.",
+     "Vous pouvez ajouter des paquets d’Arch Linux dans le terminal. Ils sont actifs au prochain redémarrage, comme une mise à jour."
+    ],
+    "then": "Si quelque chose ne marche plus, revenez à la version précédente dans « Mises à jour et système ».",
+    "deeper": [
+     "crumpet-os-update add PAQUET ajoute un paquet, crumpet-os-update remove PAQUET le retire, et crumpet-os-update tested annule tous ces changements.",
+     "On ne peut pas écrire directement dans /usr et /etc, car chaque version est remplacée en entier. Ce que vous ajoutez est intégré à la version suivante.",
+     "crumpet-os-update newest fait tout passer à ce qu’Arch propose aujourd’hui. Personne ici ne l’a testé, et les mises à jour n’arrivent alors plus toutes seules."
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Enfants",
+  "sign": "people",
+  "answers": [
+   {
+    "id": "child",
+    "open": "children",
+    "ask": "Un enfant peut-il avoir son propre écran d’accueil ?",
+    "do": [
+     "Ouvrez « Enfants » et choisissez « Ajouter un enfant ». La première fois, vous choisissez un code PIN que les enfants ne connaissent pas.",
+     "Choisissez les applis qu’ils peuvent ouvrir, et le temps dont ils disposent chaque jour.",
+     "Appuyez sur les deux têtes en haut de l’écran d’accueil, choisissez l’enfant, puis donnez-lui la télécommande."
+    ],
+    "then": "Ce qui s’affiche dans une appli n’est pas surveillé. Les sites web sont accessibles aussi si vous autorisez Crumpet Browser, sauf si vous activez le contrôle parental dans ses propres réglages. Dans les applis, tout le monde ici utilise les mêmes comptes."
+   },
+   {
+    "id": "more-time",
+    "child": true,
+    "ask": "Le temps est écoulé. Peut-on en avoir plus ?",
+    "do": [
+     "Appuyez sur « Plus de temps » sur la page qui dit que c’est fini.",
+     "Un adulte saisit le code PIN et choisit combien de temps ajouter."
+    ],
+    "then": "C’est seulement pour aujourd’hui. Ce qui était ouvert est toujours là. Les films ont été arrêtés : relancez la lecture. Un jeu n’a peut-être pas attendu."
+   },
+   {
+    "id": "pin",
+    "open": "children",
+    "ask": "J’ai oublié le code PIN",
+    "say": "Le code PIN protège le système et les profils des enfants. Personne ne peut le retrouver, et après plusieurs codes erronés, il faut attendre.",
+    "do": [
+     "Votre propre écran d’accueil est-il encore ouvert ? Alors ne redémarrez pas tout de suite. S’il y a des profils d’enfants, ouvrez chacun d’eux dans « Enfants » et choisissez « Supprimer ce profil ». Pour l’instant, cela ne demande pas de code PIN, et vos fichiers pourront rester par la suite.",
+     "Éteignez cet appareil et rallumez-le, puis débranchez la prise dès que vous voyez l’écran d’accueil ou qu’on vous demande qui regarde. Faites cela trois fois de suite. L’écran de réparation s’affiche au démarrage suivant. Si l’écran de réparation n’apparaît pas, recommencez trois fois de plus.",
+     "Si « Code PIN oublié ? » est affiché, choisissez-le, puis « Lancer l’heure d’attente ». Au bout de cette heure, le code PIN est désactivé, et vos fichiers restent.",
+     "S’il n’est pas affiché, c’est qu’il y a encore des profils d’enfants. Seul « Tout effacer » supprime alors le code PIN, là aussi après une heure d’attente. Ensuite, tout ce qui était sur cet appareil a disparu."
+    ],
+    "then": "Laissez cet appareil branché pendant cette heure. Tout le monde peut annuler à l’écran : ainsi, personne ne peut lancer cela dans votre dos."
+   },
+   {
+    "id": "another-app",
+    "child": true,
+    "ask": "Puis-je avoir une autre appli ?",
+    "do": [
+     "Appuyez sur « Une autre appli », le signe plus après la dernière appli sur l’écran d’accueil d’un enfant.",
+     "Choisissez les images des applis qui vous plairaient. Elles reçoivent un cœur, et un adulte les voit après le code PIN.",
+     "Un adulte est là ? Il peut choisir le cadenas en haut, saisir le code PIN et choisir une appli.",
+     "Vous ne voyez pas d’images, mais le code PIN est demandé ? Alors un adulte doit choisir avec vous."
+    ],
+    "then": "Certains des jeux affichés ne sont pas encore sur cet appareil. Ils arrivent quand un adulte dit oui."
+   }
+  ]
+ },
+ {
+  "name": "Toujours un problème ?",
+  "sign": "flag",
+  "answers": [
+   {
+    "id": "does-not-start",
+    "ask": "Et s’il ne démarre plus un jour ?",
+    "say": "Crumpet OS garde deux versions de lui-même. Si une nouvelle version ne démarre pas, il revient à la précédente.",
+    "do": [
+     "Laissez-lui un quart d’heure. Il peut redémarrer tout seul plusieurs fois.",
+     "Si l’écran de réparation s’affiche, essayez ses choix un par un, en commençant par le haut. Vos fichiers restent avec tous, sauf avec « Tout effacer ».",
+     "Si l’écran reste noir, vérifiez le câble et l’entrée HDMI qu’affiche le téléviseur."
+    ],
+    "then": "Vous pouvez aussi faire apparaître l’écran de réparation vous-même : allumez cet appareil, et débranchez la prise dès que vous voyez l’écran d’accueil. Faites cela trois fois de suite, et il s’affiche au démarrage suivant. Prenez cette page en photo, car vous ne pourrez pas la lire à ce moment-là. Si l’écran de réparation n’apparaît pas, recommencez trois fois de plus.",
+    "deeper": [
+     "Maintenir la barre d’espace d’un clavier pendant le démarrage affiche un menu avec les deux versions."
+    ]
+   },
+   {
+    "id": "other-home",
+    "ask": "L’écran d’accueil n’est plus comme avant",
+    "say": "Cet appareil a deux écrans d’accueil, celui de Crumpet et Plasma Bigscreen. Si celui de Crumpet s’arrête plusieurs fois de suite, l’autre prend le relais.",
+    "do": [
+     "Dans Plasma Bigscreen, ouvrez « Crumpet's own home screen »."
+    ],
+    "then": "Vos applis et vos fichiers sont les mêmes dans les deux. Pour changer volontairement, utilisez « Utiliser plutôt Plasma Bigscreen » sur la page « Écran d’accueil » des réglages."
+   },
+   {
+    "id": "person",
+    "shows": "device",
+    "ask": "Je veux demander à quelqu’un",
+    "say": "La personne qui vous aide voudra connaître les informations ci-dessous. Lisez-les-lui, ou prenez une photo. Elles sont seulement affichées ici et ne sont envoyées nulle part.",
+    "do": [
+     "Dites ce que vous vouliez faire, sur quoi vous avez appuyé et ce qui s’est passé à la place.",
+     "Si personne autour de vous ne sait, posez la question sur github.com/OnCrumpet/Crumpet-OS/issues, depuis un téléphone ou un ordinateur. Il vous faut un compte gratuit sur ce site. Tout le monde peut lire ce qui y est écrit : n’indiquez donc ni noms, ni adresses, ni mots de passe."
+    ],
+    "deeper": [
+     "Dans un terminal, crumpet-os-update status affiche les versions, et journalctl -b ce que les programmes de cet écran d’accueil ont signalé depuis le démarrage. Ce qui a mal tourné dans le système lui-même se trouve sur l’écran de réparation, sous « Ce qui s’est passé ». Relisez le tout avant de le donner à quelqu’un, car il peut contenir des noms de réseaux et de fichiers."
+    ]
+   }
+  ]
+ }
+]

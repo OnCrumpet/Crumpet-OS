@@ -1,0 +1,19 @@
+{
+ "Switched on": "켜짐",
+ "Switched off": "꺼짐",
+ "Chosen": "선택됨",
+ "Show me the setting": "이 설정 열기",
+ "Open the app": "앱 열기",
+ "Less detail": "간단히 보기",
+ "More detail": "자세히 보기",
+ "Back to the questions": "질문 목록으로 돌아가기",
+ "Help": "도움말",
+ "That cannot be opened from here at the moment.": "지금은 여기에서 열 수 없습니다.",
+ "These answers are about Crumpet's own home screen": "이 도움말은 Crumpet 자체 홈 화면에 관한 내용입니다",
+ "You are using another one, where some things are different.": "지금은 다른 홈 화면을 사용 중이라 몇 가지가 다릅니다.",
+ "System": "시스템",
+ "Device": "기기",
+ "Processor": "프로세서",
+ "Memory": "메모리",
+ "Right now": "지금 상황"
+}

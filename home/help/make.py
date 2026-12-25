@@ -13,7 +13,7 @@ QUOTES = {"en": "“”", "de": "„“", "es": "«»", "fr": ("«\u00a0", "\u00
 SETTINGS = "home/ui/SettingsPage.qml"
 CHILDREN = "home/ui/ChildrenSettings.qml"
 # Where the words on the screens are kept, by their English text.
-WORDS = ["home/words", "home/setup/words", "repair/words", "remote/words", "home/live/words", "home/radio/words", "home/files/words"]
+WORDS = ["home/words", "home/setup/words", "repair/words", "remote/words", "home/live/words", "home/films/words", "home/radio/words", "home/files/words"]
 NAME = re.compile(r"\{([^{}]+)\}")
 SPOKEN = ("ask", "say", "do", "then", "deeper")
 KNOWN = {"id", "open", "app", "child", "now", "shows", "rests", *SPOKEN}
@@ -118,7 +118,8 @@ class Answers:
                 led.add(answer.get("open"))
                 self.check_answer(answer, where)
         for page in self.pages:
-            if page not in led:
+            # The page “help” only leads here.
+            if page not in led and page != "help":
                 self.wrong.append(f"Settings has a page “{page}” that no answer leads to. Add one to home/help/answers with \"open\": \"{page}\".")
         self.check_words()
         return self.wrong

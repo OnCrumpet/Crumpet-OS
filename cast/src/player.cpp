@@ -284,7 +284,7 @@ void Player::hear(const QJsonObject &said)
             m_paused = now.toBool();
             if (m_state == Playing || m_state == Paused) {
                 set(m_paused ? Paused : Playing);
-                say({u"set_property"_s, u"osd-msg1"_s, words()});
+                speak();
                 sayPart(); // It stood there while the film was paused.
                 return;
             }
@@ -322,14 +322,14 @@ void Player::hear(const QJsonObject &said)
             came += u", "_s + Stage::tr("%1 bit").arg(QLocale().toString(bits.toInt()));
         if (rate > 0 && !name.isEmpty())
             m_came = Stage::tr("Sent as %1").arg(came);
-        say({u"set_property"_s, u"osd-msg1"_s, words()});
+        speak();
     } else if (event == "start-file"_L1) {
         // What was said before was about the one before.
         m_loaded = true;
     } else if (event == "playback-restart"_L1 && m_state == Loading && (m_loaded || m_screen)) {
         // Before "start-file" it is the one before that began, just as the next was sent.
         // Now it can be seen.
-        say({u"set_property"_s, u"osd-msg1"_s, words()});
+        speak();
         if (!m_screen && !rules::isSound(m_item) && !rules::isPicture(m_item) && !m_item.title.isEmpty())
             say({u"expand-properties"_s, u"show-text"_s, u"$>"_s + m_item.title, 4000});
         // Asked each time: watching it says nothing about a song that came the same way as the one before.
@@ -481,6 +481,15 @@ QString Player::words() const
 QString Player::part() const
 {
     return m_from < 0 ? QString() : m_to < 0 ? Stage::tr("The part to repeat begins here. Press Up again where it ends.") : Stage::tr("This part is repeated now. Up ends that.");
+}
+
+/// The words that stay. mpv only takes new ones up when something else happens, and while the film is paused
+/// that can be never (seen with 0.42). A note makes it look at once, also an empty one.
+void Player::speak()
+{
+    say({u"set_property"_s, u"osd-msg1"_s, words()});
+    if (m_paused)
+        note({}, 1);
 }
 
 /// While the film is paused, words() says it for as long as that lasts.

@@ -1,0 +1,595 @@
+[
+ {
+  "name": "Telecomando e tasti",
+  "sign": "remote",
+  "answers": [
+   {
+    "id": "buttons",
+    "child": true,
+    "ask": "A cosa servono i tasti?",
+    "do": [
+     "Le frecce spostano la selezione, OK apre e Indietro esce.",
+     "Home ti riporta sempre alla schermata Home. L’app in cui eri resta aperta.",
+     "Tieni premuto Home per un secondo e si apre il menu rapido, in qualsiasi app. Lì trovi il volume, le altre app aperte e le opzioni per spegnere questo dispositivo."
+    ],
+    "then": "Un controller per videogiochi funziona allo stesso modo: il tasto centrale fa da Home. Su una tastiera, Home è il tasto Windows. Premuto insieme alla barra spaziatrice, apre il menu rapido."
+   },
+   {
+    "id": "tv-remote",
+    "open": "tv",
+    "ask": "Il telecomando della TV qui non fa niente",
+    "say": "Molte TV possono trasmettere i tasti del loro telecomando attraverso il cavo HDMI. Spesso all’inizio questa funzione è disattivata.",
+    "do": [
+     "Cerca HDMI-CEC nel menu della TV. Le marche la chiamano Anynet+, Bravia Sync, Simplink o in altri modi. Attivala.",
+     "Qui apri «TV e telecomando». La pagina dice se la TV risponde.",
+     "Se questo dispositivo non può comunicare con la TV, usa un telecomando Bluetooth, un controller per videogiochi o un telefono."
+    ],
+    "then": "Questi telecomandi hanno di rado un tasto Home che funzioni qui. Tieni premuto Indietro al suo posto. Il tasto blu apre il menu rapido.",
+    "deeper": [
+     "La maggior parte dei PC non ha il componente per HDMI-CEC. Lo aggiunge un adattatore USB di Pulse-Eight, che si attiva da solo."
+    ]
+   },
+   {
+    "id": "lost-remote",
+    "app": "io.github.oncrumpet.remote",
+    "ask": "Non trovo il telecomando",
+    "say": "Un telefono può prendere il suo posto. Sul telefono non c’è nulla da installare. Solo la prima volta serve qualcosa con cui premere OK qui: una tastiera, un mouse, un controller per videogiochi o il telecomando della TV.",
+    "do": [
+     "Collega il telefono allo stesso Wi-Fi o alla stessa rete di questo dispositivo.",
+     "Apri «Telefono come telecomando» nella schermata Home.",
+     "Punta la fotocamera del telefono sul quadrato e apri il link.",
+     "Ora sul telefono ci sono le frecce, OK, Indietro e Home. Puoi anche scrivere e muovere un puntatore."
+    ],
+    "then": "Da quel momento il telefono funziona ogni volta che questo dispositivo è acceso. Aggiungi la pagina ai preferiti del telefono. Se un giorno il preferito non funziona più, questo dispositivo ha un nuovo indirizzo nella tua rete e bisogna scansionare di nuovo il quadrato. Tieni quindi a portata di mano un altro modo per premere OK. Non funziona con un Wi-Fi per ospiti.",
+    "deeper": [
+     "Il telefono e questo dispositivo comunicano direttamente attraverso la tua rete, in modo cifrato e senza alcun server. Un codice vale una volta sola e per dieci minuti al massimo."
+    ]
+   },
+   {
+    "id": "pair",
+    "open": "bluetooth",
+    "ask": "Come collego un telecomando, un controller o delle cuffie Bluetooth?",
+    "do": [
+     "Metti il dispositivo in modalità di abbinamento. Di solito si tiene premuto un pulsante finché una luce lampeggia. Il suo manuale dice quale.",
+     "Apri qui «Bluetooth». Se è disattivato, attivalo.",
+     "Sceglilo sotto «Trovati nelle vicinanze», o più in basso sotto «Telefoni, computer e altro».",
+     "Se compare un codice, segui le indicazioni sullo schermo."
+    ],
+    "then": "Se non compare, avvicinalo e rimettilo in modalità di abbinamento. Un dispositivo ancora connesso a un telefono spesso resta nascosto: disattiva il Bluetooth sul telefono."
+   },
+   {
+    "id": "typing",
+    "app": "io.github.oncrumpet.remote",
+    "ask": "Come posso scrivere più facilmente?",
+    "do": [
+     "Usa un telefono come tastiera: apri «Telefono come telecomando» e scansiona il quadrato con il telefono.",
+     "Oppure collega una tastiera, con il cavo o tramite Bluetooth.",
+     "Sulla tastiera a schermo, tieni premuto OK su una lettera per vederne altre simili, come é o ñ. Questa tastiera compare solo nelle schermate di Crumpet: per le altre app serve il telefono o una tastiera vera."
+    ],
+    "then": "Se una tastiera vera scrive lettere diverse da quelle sui tasti, scegli quella giusta in «Impostazioni», «Lingua e paese», «Tastiera»."
+   }
+  ]
+ },
+ {
+  "name": "Immagine",
+  "sign": "screen",
+  "answers": [
+   {
+    "id": "letters",
+    "open": "picture",
+    "ask": "Le lettere sono troppo piccole o troppo grandi",
+    "do": [
+     "Apri «Immagine» e fermati su «Dimensione di testo e immagini».",
+     "Premi destra per ingrandire e sinistra per rimpicciolire. Vedi subito il risultato."
+    ],
+    "then": "Chiudi le app aperte e riaprile, così cambiano anche loro. Alcune app hanno una dimensione propria nelle loro impostazioni. Il bianco su nero si legge meglio: attiva «Contrasto elevato» nella stessa pagina.",
+    "deeper": [
+     "Le app ricevono la dimensione tramite QT_SCALE_FACTOR, GDK_DPI_SCALE e CRUMPET_SIZE quando vengono aperte dalla schermata Home."
+    ]
+   },
+   {
+    "id": "aloud",
+    "open": "picture",
+    "ask": "Il dispositivo può leggermi lo schermo?",
+    "do": [
+     "Apri «Immagine» e attiva «Leggi lo schermo ad alta voce».",
+     "Spostati con le frecce. La voce dice dove ti trovi."
+    ],
+    "then": "Legge la schermata Home, le impostazioni, il menu rapido e queste pagine di aiuto. Le altre app devono farlo da sole, e poche lo fanno. Se l’opzione non compare, non c’è ancora una voce per la tua lingua."
+   },
+   {
+    "id": "blurry",
+    "open": "picture",
+    "ask": "L’immagine è sfocata o ha le dimensioni sbagliate",
+    "do": [
+     "Apri «Immagine» e scegli «Ideale per questa TV» sotto «Risoluzione».",
+     "Lo schermo può diventare nero per un momento. Quando vedi l’immagine, scegli «Mantieni»."
+    ],
+    "then": "Se non vedi niente, aspetta. Dopo 15 secondi l’immagine di prima torna da sola. Se i bordi sono tagliati, cerca nel menu della TV il formato dell’immagine e scegli quello che mostra tutto."
+   },
+   {
+    "id": "dark",
+    "child": true,
+    "ask": "Lo schermo si è oscurato da solo",
+    "say": "Dopo dieci minuti senza premere tasti, la schermata Home si oscura e mostra solo l’ora. Un’immagine sempre ferma può danneggiare alcune TV.",
+    "do": [
+     "Premi OK o una freccia. La prima pressione riattiva soltanto lo schermo."
+    ],
+    "then": "Se resta scuro, controlla che la TV sia accesa e che mostri l’ingresso HDMI giusto."
+   },
+   {
+    "id": "looks",
+    "open": "home",
+    "ask": "Posso cambiare l’aspetto della schermata Home?",
+    "do": [
+     "Apri «Schermata Home» nelle impostazioni. Con «Colore» cambi il colore di ciò che risalta.",
+     "Con «Meno animazioni» le cose cambiano senza scorrere.",
+     "Per spostare un’app, tieni premuto OK sull’app nella schermata Home e scegli «Sposta». Vai a sinistra o a destra e premi OK per lasciarla lì."
+    ],
+    "deeper": [
+     "Ogni pagina della schermata Home è un semplice file. Copiane uno da /usr/share/crumpet-home/ui a ~/.local/share/crumpet-home/ui, modificalo e riavvia questo dispositivo. Look.qml contiene tutti i colori e le dimensioni.",
+     "Se un file modificato non funziona, si usano quelli originali e un messaggio te lo dice. Dopo un aggiornamento la tua copia resta com’era: se qualcosa ha un aspetto strano, confrontala con l’originale."
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Audio",
+  "sign": "sound",
+  "answers": [
+   {
+    "id": "silent",
+    "open": "sound",
+    "child": true,
+    "now": "silent",
+    "ask": "Non sento niente",
+    "do": [
+     "Tieni premuto Home per aprire il menu rapido. Vai su «Volume» e premi destra.",
+     "Se sotto c’è la voce «Uscita audio», premi OK per provare l’uscita successiva, per esempio la TV invece delle cuffie.",
+     "Alza il volume sulla TV stessa e controlla che l’audio non sia disattivato.",
+     "Prova un altro film o un’altra app. Alcuni partono senza audio."
+    ],
+    "then": "Se hai collegato delle cuffie o una soundbar, accendile o scollegale."
+   },
+   {
+    "id": "wrong-place",
+    "open": "sound",
+    "ask": "L’audio esce dal posto sbagliato",
+    "do": [
+     "Apri «Audio». Sotto «Dove si sente» c’è ciò che in questo momento può riprodurre l’audio.",
+     "Scegli la TV, la soundbar o le cuffie."
+    ],
+    "then": "Se lì manca la TV, controlla che sia accesa e scollega le cuffie o le casse collegate a questo dispositivo. Se manca qualcos’altro, controlla che sia acceso e collegato. Le cuffie Bluetooth si collegano in «Bluetooth»."
+   },
+   {
+    "id": "music",
+    "open": "sound",
+    "ask": "Come disattivo la musica della schermata Home?",
+    "do": [
+     "Apri «Audio» nelle impostazioni e disattiva «Musica». Per abbassarla soltanto, usa «Volume della musica»."
+    ],
+    "then": "Si ferma da sola quando si apre un’app o è in riproduzione altro."
+   },
+   {
+    "id": "clicks",
+    "open": "sound",
+    "ask": "Come disattivo i suoni dei tasti?",
+    "do": [
+     "Apri «Audio» nelle impostazioni e disattiva «Suoni dei tasti»."
+    ],
+    "then": "Non si sentono mai dentro un’app o durante la riproduzione."
+   }
+  ]
+ },
+ {
+  "name": "Internet",
+  "sign": "wifi-3",
+  "answers": [
+   {
+    "id": "connect",
+    "open": "network",
+    "now": "offline",
+    "ask": "Come mi connetto a internet?",
+    "do": [
+     "Apri «Rete». Se «Wi-Fi» è disattivato, attivalo.",
+     "Scegli la tua rete dall’elenco. Le più forti sono in alto.",
+     "Scrivi la password. Spesso è su un’etichetta sul router, l’apparecchio che ti porta internet in casa."
+    ],
+    "then": "Con un cavo dal router a questo dispositivo non devi scegliere niente. È anche la connessione più stabile per i film."
+   },
+   {
+    "id": "password",
+    "open": "network",
+    "ask": "La password del Wi-Fi non funziona",
+    "do": [
+     "Maiuscole e minuscole contano. Guarda di nuovo l’etichetta sul router, o le impostazioni Wi-Fi di un telefono già connesso.",
+     "Premi l’occhio sulla tastiera per vedere quello che scrivi.",
+     "Se la password è cambiata, scegli la rete e poi «Dimentica». Sceglila di nuovo e scrivi la nuova password."
+    ]
+   },
+   {
+    "id": "missing",
+    "open": "network",
+    "ask": "La mia rete non è nell’elenco",
+    "do": [
+     "Controlla che «Wi-Fi» sia attivato e aspetta un momento. Questo dispositivo ripete la ricerca quattro volte al minuto.",
+     "Avvicina questo dispositivo al router, o allontanalo dal retro della TV.",
+     "Spegni il router, aspetta mezzo minuto e riaccendilo. Ci mette qualche minuto a ripartire."
+    ],
+    "then": "Qui non è ancora possibile connettersi alle reti che nascondono il loro nome, né a quelle che oltre alla password chiedono un nome utente. Nel frattempo puoi usare un cavo o l’hotspot di un telefono. Se la pagina dice che questo dispositivo non ha il Wi-Fi, lo aggiunge un piccolo adattatore USB.",
+    "deeper": [
+     "Alle reti nascoste ci si può connettere da un terminale, che chiede la password: nmcli --ask device wifi connect NOME hidden yes"
+    ]
+   },
+   {
+    "id": "nothing-loads",
+    "open": "network",
+    "ask": "Risulta connesso, ma non si apre niente",
+    "do": [
+     "Prova un sito web su un telefono che usa lo stesso Wi-Fi. Se non funziona neanche lì, il problema è fuori da questo dispositivo.",
+     "Controlla l’ora in alto nella schermata Home. Se è sbagliata, i siti web non si aprono. In questo caso vai in «Data e ora» nelle impostazioni.",
+     "Spegni il router, aspetta mezzo minuto e riaccendilo.",
+     "Riavvia questo dispositivo: tieni premuto Home, poi premi due volte «Riavvia»."
+    ],
+    "then": "Negli hotel e nelle scuole spesso bisogna prima compilare una pagina. Scrivi http://neverssl.com in Crumpet Browser: potrebbe comparire."
+   },
+   {
+    "id": "sends",
+    "open": "privacy",
+    "ask": "Che cosa invia questo dispositivo su internet?",
+    "say": "Crumpet OS non ha account e non raccoglie statistiche su di te. Da solo fa quattro cose.",
+    "do": [
+     "Una volta al giorno chiede a GitHub se c’è un aggiornamento e lo scarica. Puoi impedirlo in «Aggiornamenti automatici».",
+     "Ogni pochi minuti chiede a un computer di Arch Linux se internet funziona. Puoi impedirlo in «C’è internet?».",
+     "Chiede l’ora ai server che la forniscono.",
+     "Dopo che hai scelto un luogo, chiede al servizio meteo norvegese che tempo fa lì."
+    ],
+    "then": "Questa app di aiuto non invia proprio nulla. App e siti web seguono le proprie regole. Crumpet Market interroga i posti da cui provengono le app.",
+    "deeper": [
+     "La verifica di internet va a http://ping.archlinux.org/nm-check.txt ed è opera di NetworkManager. L’orologio è regolato da systemd-timesyncd.",
+     "Se hai aggiunto pacchetti tuoi, un aggiornamento scarica anche quelli, da Arch Linux."
+    ]
+   }
+  ]
+ },
+ {
+  "name": "App",
+  "sign": "open",
+  "answers": [
+   {
+    "id": "add",
+    "app": "io.github.oncrumpet.market",
+    "ask": "Come trovo altre app?",
+    "do": [
+     "Apri Crumpet Market nella schermata Home. Mostra ciò che funziona su questo dispositivo.",
+     "Dai un’occhiata o fai una ricerca, scegli un’app e installala.",
+     "Poi compare da sola nella schermata Home."
+    ],
+    "then": "Un’app che conosci dal telefono qui potrebbe non esistere. Spesso il suo sito funziona in Crumpet Browser."
+   },
+   {
+    "id": "remove",
+    "ask": "Come rimuovo un’app?",
+    "do": [
+     "Tieni premuto OK sull’app nella schermata Home.",
+     "Scegli «Rimuovila da questa TV» e poi «Rimuovi».",
+     "Se vuoi solo toglierla di mezzo, scegli «Togli da questa riga». La trovi poi più in basso, in «Altre app»."
+    ],
+    "then": "Se quella voce manca, cerca l’app direttamente in Crumpet Market. Se non si può rimuovere neanche lì, fa parte del sistema e resta."
+   },
+   {
+    "id": "hold-ok",
+    "ask": "Posso spostare o chiudere un’app nella schermata Home?",
+    "do": [
+     "Tieni premuto OK sull’app. Compaiono alcune opzioni.",
+     "«Chiudi» c’è quando l’app è aperta.",
+     "Scegli «Sposta», vai a sinistra o a destra con le frecce e premi OK per lasciarla lì."
+    ]
+   },
+   {
+    "id": "stuck",
+    "child": true,
+    "ask": "Un’app si è bloccata",
+    "do": [
+     "Tieni premuto Home per aprire il menu rapido e scegli la voce che chiude l’app. Poi riaprila.",
+     "Se resta aperta, tieni di nuovo premuto Home e premi due volte «Riavvia».",
+     "Se non compare neanche il menu rapido, aspetta un minuto. Poi un adulto può staccare la spina, contare fino a dieci e riattaccarla."
+    ],
+    "then": "Se continua a succedere con la stessa app, cerca un suo aggiornamento in Crumpet Market."
+   },
+   {
+    "id": "mouse",
+    "app": "io.github.oncrumpet.remote",
+    "ask": "Un’app richiede il mouse",
+    "do": [
+     "In quell'app tieni premuto Home e attiva «Le frecce muovono un puntatore». OK fa clic. Per disegnare o trascinare, tieni premuto OK finché la TV dice che il pulsante resta premuto, sposta il puntatore e premi di nuovo OK.",
+     "Usa un telefono come touchpad: apri «Telefono come telecomando» e scansiona il quadrato con il telefono.",
+     "Oppure collega un mouse. Va bene anche una piccola tastiera con touchpad.",
+     "In Crumpet Browser, premi due volte Su quando sei in cima a una pagina. Nel menu che compare trovi un puntatore: lo muovi con le frecce."
+    ]
+   },
+   {
+    "id": "watch",
+    "app": "io.github.oncrumpet.browser",
+    "ask": "Come guardo qualcosa?",
+    "do": [
+     "Apri Crumpet Browser e vai al sito del servizio che usi. Accedi come faresti su un computer.",
+     "Se nella schermata Home c’è la riga «Per iniziare», da lì YouTube si apre premendo una sola volta. Chiede di accedere. Per guardare senza account, scegli lì altre opzioni e poi ospite.",
+     "I tuoi video, da un telefono o da una chiavetta USB, sono in «Foto»."
+    ],
+    "then": "Alcuni servizi mostrano sui computer una qualità d’immagine più bassa che sui propri apparecchi. È una loro scelta e qui non si può cambiare."
+   },
+   {
+    "id": "aerial",
+    "app": "io.github.oncrumpet.live",
+    "ask": "Come guardo la televisione con un’antenna?",
+    "say": "Ti servono un sintonizzatore TV USB e un’antenna. Così i canali gratuiti della tua zona funzionano senza internet.",
+    "do": [
+     "Collega il sintonizzatore al dispositivo e l’antenna al sintonizzatore. Poi apri «TV in diretta».",
+     "Scegli «Cerca canali». Ci vuole qualche minuto e si fa una volta sola.",
+     "Mentre guardi, su e giù cambiano canale, sinistra torna indietro di dieci secondi e OK mostra «Guida» e «Pausa»."
+    ],
+    "then": "Se manca un canale o l’immagine si rompe, avvicina l’antenna a una finestra o mettila più in alto. Poi cerca di nuovo: OK, «Canali», «Cerca canali».",
+    "deeper": [
+     "Riceve ATSC 1.0 (Stati Uniti, Canada, Messico, Corea del Sud), DVB-T e DVB-T2 (Europa e molti altri paesi). Non riceve cavo, satellite, ISDB-T o ATSC 3.0, e non può mostrare i canali criptati."
+    ]
+   },
+   {
+    "id": "radio",
+    "app": "io.github.oncrumpet.radio",
+    "ask": "Come ascolto la radio o la mia musica?",
+    "do": [
+     "Apri «Radio e musica». In «Radio» ci sono le stazioni del tuo paese, e con «Cerca» quelle di tutto il mondo.",
+     "Per la tua musica, scegli «La tua musica». Mostra ciò che è nelle cartelle Musica e Download di questo dispositivo e su una chiavetta USB.",
+     "Per la musica su un computer o un disco di rete, apri «File», sceglilo sotto «Rete di casa» e apri la cartella con la musica. Da quel momento «Radio e musica» la trova lì."
+    ],
+    "then": "Continua a suonare quando premi Home. Tieni premuto OK su una stazione per tenerla nella prima pagina."
+   },
+   {
+    "id": "films",
+    "app": "io.github.oncrumpet.films",
+    "ask": "Come vedo i miei film con le loro locandine?",
+    "do": [
+     "Apri «Film». Mostra i film nelle cartelle Video e Download di questo dispositivo e su una chiavetta USB.",
+     "Per i film su un computer o un disco di rete, apri «File», sceglilo sotto «Rete di casa» e apri la cartella con i film. Da quel momento «Film» li trova lì."
+    ],
+    "then": "Un film senza locandina riceve un’immagine presa dal film. Per dargliene una, mettilo in una cartella tutta sua, insieme a un’immagine chiamata «poster.jpg».",
+    "deeper": [
+     "Legge le locandine e i file .nfo che Kodi e Jellyfin lasciano accanto ai film, e non cerca nulla su internet."
+    ]
+   },
+   {
+    "id": "photos",
+    "app": "io.github.oncrumpet.photos",
+    "ask": "Come vedo qui le mie foto?",
+    "do": [
+     "Inserisci una chiavetta USB o una scheda di memoria con le foto e apri «Foto».",
+     "Oppure inviale da un telefono: apri «Telefono come telecomando», scansiona il quadrato e scegli «Invia» sul telefono."
+    ],
+    "then": "Le foto su una chiavetta vengono solo lette, mai modificate. Puoi togliere la chiavetta in qualsiasi momento.",
+    "deeper": [
+     "Su questo dispositivo cerca in Immagini, Video, Scaricati e DCIM. Le foto e i video inviati da un telefono finiscono in «From phones», dentro Immagini e Video, e tutto il resto in Scaricati."
+    ]
+   },
+   {
+    "id": "cast",
+    "app": "io.github.oncrumpet.cast",
+    "ask": "Posso inviare un video dal telefono alla TV?",
+    "say": "Il pulsante per trasmettere di YouTube, Netflix e della maggior parte delle altre app non trova questo dispositivo. Questi modi funzionano:",
+    "do": [
+     "Apri «Trasmetti a questa TV». Su un telefono Android, installa l’app Grayjay e premi il pulsante di trasmissione in uno dei suoi video.",
+     "Film e foto che sono sul telefono: apri «Telefono come telecomando», scansiona il quadrato e scegli «Invia» sul telefono. Poi li trovi in «Foto».",
+     "Un video da un sito web: apri lo stesso sito qui, in Crumpet Browser."
+    ],
+    "then": "Il pulsante del telefono per mostrare tutto il suo schermo non trova questo dispositivo. Lo schermo di un computer invece si può mostrare: «Trasmetti a questa TV» spiega come."
+   },
+   {
+    "id": "airplay",
+    "app": "io.github.oncrumpet.remote",
+    "ask": "Posso usare AirPlay da iPhone, iPad o Mac?",
+    "say": "No, questo dispositivo non compare in AirPlay. Questi modi funzionano:",
+    "do": [
+     "Film e foto che sono sul telefono: apri «Telefono come telecomando», scansiona il quadrato e scegli «Invia» sul telefono. Poi li trovi in «Foto».",
+     "Un video da un sito web: apri lo stesso sito qui, in Crumpet Browser."
+    ],
+    "then": "Il pulsante del telefono per mostrare tutto il suo schermo non trova questo dispositivo. Lo schermo di un computer invece si può mostrare: «Trasmetti a questa TV» spiega come."
+   }
+  ]
+ },
+ {
+  "name": "Questo dispositivo",
+  "sign": "settings",
+  "answers": [
+   {
+    "id": "off",
+    "child": true,
+    "ask": "Come lo spengo?",
+    "do": [
+     "Tieni premuto Home per aprire il menu rapido.",
+     "Scegli «Sospendi» per riprendere in fretta più tardi, oppure premi due volte «Spegni»."
+    ],
+    "then": "Dopo «Sospendi», lo riattiva il pulsante sul dispositivo stesso, e con alcuni telecomandi e tastiere basta un tasto qualsiasi. Dopo «Spegni», usa il pulsante sul dispositivo."
+   },
+   {
+    "id": "tv-together",
+    "open": "tv",
+    "ask": "Può accendersi e spegnersi insieme alla TV?",
+    "do": [
+     "Apri «TV e telecomando». Sotto «Accensione e spegnimento» ci sono tre interruttori per questo."
+    ],
+    "then": "Funziona attraverso il cavo HDMI, e solo se sia la TV sia questo dispositivo lo permettono. Se non è così, la pagina lo dice."
+   },
+   {
+    "id": "language",
+    "open": "place",
+    "ask": "Come cambio la lingua?",
+    "do": [
+     "Apri «Lingua e paese», la voce con il globo, e scegli «Lingua».",
+     "Scegli la tua. Ogni lingua è scritta con le proprie lettere."
+    ],
+    "then": "Le app aperte cambiano quando vengono riaperte."
+   },
+   {
+    "id": "time",
+    "open": "time",
+    "ask": "L’ora è sbagliata",
+    "do": [
+     "Controlla che questo dispositivo sia connesso a internet. L’ora arriva da lì.",
+     "Apri «Data e ora» e scegli «Fuso orario». Scegli la tua città, o la grande città più vicina nel tuo Paese.",
+     "«Orologio a 12 ore» è nella stessa pagina."
+    ]
+   },
+   {
+    "id": "update",
+    "open": "system",
+    "ask": "È aggiornato?",
+    "say": "Gli aggiornamenti arrivano da soli. Sono attivi la prossima volta che riavvii questo dispositivo, o che lo spegni e lo riaccendi. La sospensione non basta. Nulla si riavvia senza di te.",
+    "do": [
+     "Apri «Aggiornamenti e sistema». Con «Cerca un aggiornamento» la ricerca parte subito.",
+     "Se ce n’è uno pronto, riavvia quando ti è comodo."
+    ],
+    "then": "Se una nuova versione non funziona, questo dispositivo torna da solo a quella precedente. Una riga nella schermata Home te lo dice. I tuoi file restano.",
+    "deeper": [
+     "Il sistema conserva due versioni, una accanto all’altra. crumpet-os-update status mostra che cosa è installato, e con crumpet-os-update automatic look gli aggiornamenti vengono solo cercati.",
+     "Aspettano se la rete è a consumo, se il dispositivo va a batteria e mentre si sente dell’audio."
+    ]
+   },
+   {
+    "id": "worse",
+    "open": "system",
+    "ask": "Dall’ultimo aggiornamento qualcosa va peggio",
+    "do": [
+     "Prima riavvia questo dispositivo. Risolve più spesso di quanto si pensi.",
+     "Apri «Aggiornamenti e sistema» e scegli «Torna alla versione precedente».",
+     "Riavvia quando ti viene chiesto."
+    ],
+    "then": "I tuoi file e le tue app restano. Se la voce manca, forse c’è un aggiornamento in attesa o in corso di installazione: riavvia, aspetta qualche minuto e guarda di nuovo. Se manca ancora, non c’è una versione a cui tornare.",
+    "deeper": [
+     "crumpet-os-update rollback fa la stessa cosa, e crumpet-os-update again riporta alla versione più recente. Se hai scelto un PIN per il sistema, possono chiederlo sia questa pagina sia il comando."
+    ]
+   },
+   {
+    "id": "erase",
+    "open": "system",
+    "ask": "Voglio darlo ad altri o ricominciare da capo",
+    "say": "Da questo dispositivo sparisce tutto: file, app, account e impostazioni. Non si può annullare.",
+    "do": [
+     "Ci sono file che hai solo qui? Prima chiedi a qualcuno che se ne intende di computer di copiarli. Per questo un telecomando non basta ancora.",
+     "Apri «Aggiornamenti e sistema» e scegli «Cancella questo dispositivo».",
+     "Leggi la domanda, poi scegli «Cancella tutto». Il dispositivo si riavvia due volte e ricomincia dalla prima configurazione."
+    ],
+    "then": "Se c’è un PIN del sistema, viene chiesto. Le app a cui hai fatto l’accesso potrebbero elencare ancora questo dispositivo nel tuo account, sul loro sito. Rimuovilo da lì."
+   },
+   {
+    "id": "tinker",
+    "open": "home",
+    "ask": "Posso cambiare più di quanto offrono le impostazioni?",
+    "say": "Sì. Il sistema è tuo, e puoi sempre tornare a quello testato. I tuoi file invece non sono conservati in doppia copia, quindi fai attenzione a quelli.",
+    "do": [
+     "Attiva «Mostra gli strumenti di sistema» in «Schermata Home». Compare un’ultima riga con un terminale e altri programmi. Quasi tutti richiedono una tastiera e un mouse.",
+     "Dal terminale si possono aggiungere pacchetti di Arch Linux. Sono attivi dal prossimo riavvio, come un aggiornamento."
+    ],
+    "then": "Se qualcosa si rompe, torna alla versione precedente in «Aggiornamenti e sistema».",
+    "deeper": [
+     "crumpet-os-update add PACCHETTO aggiunge, crumpet-os-update remove PACCHETTO rimuove, e crumpet-os-update tested annulla tutte queste modifiche.",
+     "Non si può scrivere direttamente in /usr e /etc, perché ogni versione viene sostituita per intero. Ciò che aggiungi viene inserito nella versione successiva.",
+     "crumpet-os-update newest porta tutto a ciò che Arch offre oggi. Qui nessuno l’ha testato, e da quel momento gli aggiornamenti non arrivano più da soli."
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Bambini",
+  "sign": "people",
+  "answers": [
+   {
+    "id": "child",
+    "open": "children",
+    "ask": "Un bambino può avere una schermata Home tutta sua?",
+    "do": [
+     "Apri «Bambini» e scegli «Aggiungi un bambino o una bambina». La prima volta scegli un PIN che i bambini non conoscono.",
+     "Scegli le app che può aprire e quanto tempo ha ogni giorno.",
+     "Premi le due teste in alto nella schermata Home, scegli il bambino e dagli il telecomando."
+    ],
+    "then": "Non controlla che cosa viene mostrato dentro un’app. Se consenti Crumpet Browser, sono aperti anche i siti web, a meno che tu non attivi il controllo parentale nelle sue impostazioni. Nelle app, tutti qui usano gli stessi account."
+   },
+   {
+    "id": "more-time",
+    "child": true,
+    "ask": "Il tempo è finito. Se ne può avere ancora?",
+    "do": [
+     "Premi «Più tempo» nella pagina che dice che il tempo è finito.",
+     "Un adulto inserisce il PIN e sceglie quanto."
+    ],
+    "then": "Vale solo per oggi. Quello che era aperto è ancora lì. I film sono stati fermati, quindi premi di nuovo Play. Un gioco potrebbe non aver aspettato."
+   },
+   {
+    "id": "pin",
+    "open": "children",
+    "ask": "Ho dimenticato il PIN",
+    "say": "Il PIN protegge il sistema e i profili dei bambini. Nessuno può risalire al PIN, e dopo alcuni tentativi sbagliati bisogna aspettare.",
+    "do": [
+     "La tua schermata Home è ancora aperta? Allora per adesso non riavviare. Se ci sono profili dei bambini, aprili uno per uno in «Bambini» e scegli «Rimuovi questo profilo». Ora non serve il PIN, e così poi i tuoi file potranno restare.",
+     "Spegni e riaccendi questo dispositivo, e stacca la spina appena vedi la schermata Home o ti viene chiesto chi guarda. Fallo per tre volte di fila. All’avvio successivo compare la schermata di riparazione. Se la schermata di riparazione non compare, fallo altre tre volte.",
+     "Se c’è «PIN dimenticato?», sceglilo, e poi scegli «Avvia l’ora di attesa». Dopo quell’ora il PIN è disattivato, e i tuoi file restano.",
+     "Se non c’è, esistono ancora profili dei bambini. Allora solo «Cancella tutto» elimina il PIN, dopo la stessa ora di attesa. A quel punto tutto ciò che era su questo dispositivo è sparito."
+    ],
+    "then": "Per quell’ora lascia questo dispositivo collegato alla corrente. Chiunque può annullare dallo schermo, così nessuno può farlo a tua insaputa."
+   },
+   {
+    "id": "another-app",
+    "child": true,
+    "ask": "Posso avere un’altra app?",
+    "do": [
+     "Premi «Un’altra app», il segno più dopo l’ultima app nella schermata Home di un bambino.",
+     "Scegli le immagini delle app che ti piacerebbero. Ricevono un cuore, e un adulto le vede dopo il PIN.",
+     "C’è un adulto con te? Può scegliere il lucchetto in alto, inserire il PIN e scegliere un’app.",
+     "Non vedi immagini, ma ti viene chiesto il PIN? Allora un adulto deve scegliere con te."
+    ],
+    "then": "Alcuni dei giochi lì non sono ancora su questo dispositivo. Arrivano quando un adulto dice di sì."
+   }
+  ]
+ },
+ {
+  "name": "Ancora problemi?",
+  "sign": "flag",
+  "answers": [
+   {
+    "id": "does-not-start",
+    "ask": "E se un giorno non si avvia?",
+    "say": "Crumpet OS conserva due versioni di sé. Se una nuova non si avvia, torna a quella precedente.",
+    "do": [
+     "Aspetta un quarto d’ora. Può riavviarsi da solo alcune volte.",
+     "Se compare la schermata di riparazione, prova le sue scelte una alla volta, partendo dall’alto. I tuoi file restano con tutte, tranne che con «Cancella tutto».",
+     "Se lo schermo resta nero, controlla il cavo e l’ingresso HDMI che la TV mostra."
+    ],
+    "then": "Puoi anche far comparire tu la schermata di riparazione: accendi questo dispositivo e stacca la spina appena vedi la schermata Home. Fallo per tre volte di fila, e compare all’avvio successivo. Fai una foto di questa pagina, perché in quel momento non potrai leggerla. Se la schermata di riparazione non compare, fallo altre tre volte.",
+    "deeper": [
+     "Se tieni premuta la barra spaziatrice di una tastiera durante l’avvio, compare un menu con entrambe le versioni."
+    ]
+   },
+   {
+    "id": "other-home",
+    "ask": "La schermata Home è diversa da prima",
+    "say": "Questo dispositivo ha due schermate Home, quella di Crumpet e Plasma Bigscreen. Se quella di Crumpet si blocca più volte di fila, subentra l’altra.",
+    "do": [
+     "In Plasma Bigscreen, apri «Crumpet's own home screen»."
+    ],
+    "then": "Le tue app e i tuoi file sono gli stessi in entrambe. Per cambiare di proposito, usa «Usa invece Plasma Bigscreen» nella pagina «Schermata Home» delle impostazioni."
+   },
+   {
+    "id": "person",
+    "shows": "device",
+    "ask": "Voglio chiedere a una persona",
+    "say": "Chi ti aiuta vorrà sapere quello che c’è qui sotto. Leggiglielo o fai una foto. Si vede solo qui e non viene inviato da nessuna parte.",
+    "do": [
+     "Racconta che cosa volevi fare, che cosa hai premuto e che cosa è successo invece.",
+     "Se nessuno vicino a te lo sa, chiedi su github.com/OnCrumpet/Crumpet-OS/issues, da un telefono o da un computer. Lì ti serve un account gratuito. Tutti possono leggere quello che si scrive lì, quindi non mettere nomi, indirizzi e password."
+    ],
+    "deeper": [
+     "In un terminale, crumpet-os-update status mostra le versioni, e journalctl -b che cosa hanno segnalato i programmi di questa schermata Home dall’avvio. Che cosa è andato storto nel sistema stesso si trova nella schermata di riparazione, sotto «Che cosa è andato storto». Controlla il testo prima di darlo a qualcuno, perché può contenere nomi di reti e di file."
+    ]
+   }
+  ]
+ }
+]

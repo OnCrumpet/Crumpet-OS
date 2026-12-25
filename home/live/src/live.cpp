@@ -66,6 +66,14 @@ Live::Live(QObject *parent) : QObject(parent), m_channels(folder(QStandardPaths:
     m_busy.setSingleShot(true);
     m_busy.setInterval(4s);
     connect(&m_busy, &QTimer::timeout, this, [this] { say(Receiver::Busy); });
+    m_retry.setSingleShot(true);
+    connect(&m_retry, &QTimer::timeout, this, [this] {
+        // Coming back begins anew then, or stays paused.
+        if (m_left)
+            m_wasPaused ? beResting() : rest();
+        else if (!m_paused || !failing())
+            toLive();
+    });
     m_looks.setInterval(500);
     connect(&m_looks, &QTimer::timeout, this, [this] {
         forget();
@@ -100,14 +108,23 @@ Live::~Live()
 void Live::setPicture(Picture *picture)
 {
     m_picture = picture;
-    connect(picture, &Picture::seenChanged, this, &Live::changed);
+    connect(picture, &Picture::seenChanged, this, [this] {
+        if (m_picture->seen()) {
+            m_failed = 0;
+            if (m_trouble == "unplayable"_L1)
+                setTrouble({});
+        }
+        Q_EMIT changed();
+    });
     // The stream had a hole, or a file could not be read. What is live goes on.
     connect(picture, &Picture::ended, this, [this] {
-        if (m_store && !m_left)
-            QTimer::singleShot(500, this, [this, store = m_store] {
-                if (store == m_store)
-                    toLive();
-            });
+        if (!m_store)
+            return;
+        // Nothing came of it three times: that is no hole. It may still be better later, so it goes on trying.
+        const bool hopeless = !m_picture->seen() && ++m_failed >= 3;
+        if (hopeless && m_trouble.isEmpty())
+            setTrouble(u"unplayable"_s);
+        m_retry.start(hopeless ? 3000 : 500);
     });
 }
 
@@ -145,8 +162,13 @@ void Live::refill()
 void Live::say(Receiver::Trouble what)
 {
     static const char *const names[] = {"", "tuner", "busy", "other", "signal", "encrypted"};
-    m_trouble = QLatin1StringView(names[what]);
-    Q_EMIT troubleChanged();
+    setTrouble(QLatin1StringView(names[what]));
+}
+
+void Live::setTrouble(const QString &what)
+{
+    if (std::exchange(m_trouble, what) != what)
+        Q_EMIT troubleChanged();
 }
 
 /// Also when the TV was only turned off, which pauses, or when the device slept meanwhile.
@@ -232,10 +254,8 @@ void Live::start()
         m_receiver.watch(one.place, one.service.program, m_store);
         break;
     }
-    if (!m_trouble.isEmpty()) {
-        m_trouble.clear();
-        Q_EMIT troubleChanged();
-    }
+    m_failed = 0;
+    setTrouble({});
     m_isLive = true;
     show(0);
     if (before)
@@ -246,6 +266,7 @@ void Live::start()
 /// The picture goes on from here.
 void Live::show(qint64 place)
 {
+    m_retry.stop();
     m_picture->show(m_store, place, m_atsc);
     if (m_paused || m_resting) {
         m_paused = m_resting = false;
@@ -263,6 +284,7 @@ void Live::stop()
 
 void Live::rest()
 {
+    m_retry.stop();
     m_receiver.rest();
     if (m_picture)
         m_picture->clear();
@@ -297,6 +319,8 @@ void Live::pause(bool is)
     }
     if (!m_store || !m_picture || is == m_paused)
         return;
+    if (!is && failing())
+        return toLive(); // There is nothing that could go on, and it was not tried meanwhile.
     m_paused = is;
     if (is) {
         m_pausedAt = passed();
@@ -400,6 +424,7 @@ void Live::search(bool everywhere)
 {
     stop();
     m_channels.begin();
+    setTrouble({}); // Whoever tries again is told again, also of the same.
     m_searching = true;
     m_progress = 0;
     Q_EMIT searchChanged();

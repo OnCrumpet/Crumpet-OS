@@ -19,7 +19,6 @@
  "Ask for a PIN": "اطلب رمز PIN",
  "Before the system is changed, taken back a version or erased.": "قبل تغيير النظام أو الرجوع إلى إصدار سابق أو محوه.",
  "Don't ask": "لا تطلب",
- "Nothing to remember. Add only apps you trust: without a PIN, an app could change the system.": "لا شيء عليك تذكّره. أضف فقط التطبيقات التي تثق بها: من دون رمز PIN قد يغيّر تطبيقٌ ما النظام.",
  "You can choose a PIN later in the settings.": "يمكنك اختيار رمز PIN لاحقًا في الإعدادات.",
  "Start": "ابدأ",
  "The same PIN once more": "رمز PIN نفسه مرة أخرى",
@@ -115,5 +114,8 @@
  "Each can have a home screen of their own, with the apps and times you choose. The last page leads you there.": "يمكن أن تكون لكل طفل شاشة رئيسية خاصة به، بالتطبيقات والأوقات التي تختارها. الصفحة الأخيرة تأخذك إلى هناك.",
  "The first start takes a little longer.": "يستغرق التشغيل الأول وقتًا أطول قليلًا.",
  "Opens the settings where you add each child.": "يفتح الإعدادات التي تضيف فيها كل طفل.",
- "Start with the children’s screens": "ابدأ بشاشات الأطفال"
+ "Start with the children’s screens": "ابدأ بشاشات الأطفال",
+ "Also when an app wants to do that.": "وأيضًا عندما يريد تطبيق فعل ذلك.",
+ "The screen may go dark for a moment.": "قد تصبح الشاشة مظلمة للحظة.",
+ "Nothing to remember. Add only apps that you trust: they are not asked either.": "لا شيء عليك تذكّره. أضف فقط التطبيقات التي تثق بها: فهي أيضًا لا يُطلب منها رقم PIN."
 }

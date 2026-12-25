@@ -68,6 +68,7 @@ private:
     void asked(const QJsonObject &kept);
     QString words() const;
     QString part() const;
+    void speak();
     void sayPart();
     void rest();
     /// It has a length to move in. A live screen and a picture have none.

@@ -10,6 +10,7 @@ FocusScope {
     signal wantsPin(var then)          // a new one is chosen, then `then` is run, if there is one
     signal changesPin()
     signal endsPin()
+    signal wantsHelp()
     property bool typing: false
     readonly property string spokenTitle: qsTr("Settings")
     property string section: "network"
@@ -32,10 +33,11 @@ FocusScope {
         { name: "time", label: qsTr("Date and time"), sign: "clock" },
         { name: "home", label: qsTr("Home screen"), sign: "home" },
         { name: "privacy", label: qsTr("Privacy"), sign: "eye" },
-        { name: "system", label: qsTr("Updates and system"), sign: "update" }
+        { name: "system", label: qsTr("Updates and system"), sign: "update" },
+        { name: "help", label: qsTr("Help"), sign: "question" }
     ]
     readonly property var lines: inside ? linesInside() : section === "place" ? placeLines() : section === "network" ? networkLines() : section === "bluetooth" ? bluetoothLines() : section === "tv" ? tvLines() : section === "sound" ? soundLines() : section === "picture" ? pictureLines()
-        : section === "time" ? timeLines() : section === "home" ? homeLines() : section === "privacy" ? privacyLines() : section === "children" ? childrenPages.lines() : systemLines()
+        : section === "time" ? timeLines() : section === "home" ? homeLines() : section === "privacy" ? privacyLines() : section === "children" ? childrenPages.lines() : section === "help" ? helpLines() : systemLines()
 
     ChildrenSettings { id: childrenPages; page: page; onMoved: right.toFirst(); onWantsPin: then => page.wantsPin(then) }
 
@@ -275,6 +277,14 @@ FocusScope {
             choices: [{ label: qsTr("Leave it as it is") }, { label: qsTr("Erase everything"), sign: "bin", danger: true, about: qsTr("The device restarts at once."), run: () => device.eraseEverything() }] }) }
     }
     readonly property var ways: ({ install: qsTr("Installed"), look: qsTr("Only looked for"), off: qsTr("Off") })
+    // Somebody looked here for whom to ask, and gave up before seeing the app.
+    function helpLines() {
+        return [
+            { kind: "go", label: qsTr("Open Help"), about: qsTr("What to do when something does not work. The answers are on this device."), sign: "question", run: () => wantsHelp() },
+            { kind: "head", label: qsTr("Ask a person") },
+            { kind: "says", label: qsTr("There is no number to call"), about: qsTr("You can write to github.com/OnCrumpet/Crumpet-OS/issues, from a phone or a computer. You need a free account there, and everyone can read what is written."), sign: "people" },
+            { kind: "says", label: device.version, about: qsTr("They will want to know this."), sign: "info" }]
+    }
     function systemLines() {
         const lines = [{ kind: "says", label: device.version, sign: "info" }]
         // An update that begins now would stop it.

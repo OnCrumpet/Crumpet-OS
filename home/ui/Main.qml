@@ -148,6 +148,7 @@ Window {
         property bool shown: false
         anchors.fill: parent
         visible: shown && window.stage === "grown"
+        opacity: starting.shown ? 0 : 1
         typing: keyboard.visible
         onTell: (title, text) => notes.say({ icon: "dialog-warning", title: title, text: text })
         // To the app from which one came here, if it is still open.
@@ -155,6 +156,7 @@ Window {
         onWantsPin: then => pinTalk.first(then)
         onChangesPin: pinTalk.change()
         onEndsPin: pinTalk.takeAway()
+        onWantsHelp: window.goToApp("io.github.oncrumpet.help")
         onAsk: what => { sheet.from = settings; sheet.ask(what) }
         onType: what => { keyboard.from = settings; keyboard.ask(what) }
         onTakeBack: topic => {
@@ -166,9 +168,18 @@ Window {
     Item {
         id: starting
         readonly property bool shown: !!apps.starting.id
+        // The home screens end the waiting themselves. The settings, from which some apps open, do not.
+        onShownChanged: {
+            slow = false
+            if (settings.visible && !sheet.focus && !keyboard.visible) (shown ? starting : settings).forceActiveFocus()
+        }
+        Keys.onPressed: event => {
+            if (stops.isBack(event.key) && !event.isAutoRepeat) { apps.callOff(); if (!windows.atHome) windows.goHome() }
+            event.accepted = true
+        }
+        Press { id: stops }
         property var app: ({})
         property bool slow: false
-        onShownChanged: slow = false
         Timer { interval: 8000; running: starting.shown; onTriggered: starting.slow = true }
         Connections { target: apps; function onStartingChanged() { if (apps.starting.id) starting.app = apps.starting } }
         anchors.fill: parent
@@ -183,7 +194,7 @@ Window {
             visible: starting.slow
             // After its first window has gone it may as well be ending.
             Words { visible: !starting.app.again; anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Still starting. The first time can take a few minutes.") }
-            Words { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Back") + ":  " + qsTr("Home screen"); color: Look.dim }
+            Words { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Back") + ":  " + (settings.visible ? qsTr("Settings") : qsTr("Home screen")); color: Look.dim }
         }
         Column {
             anchors { centerIn: parent; verticalCenterOffset: starting.slow ? Math.min(0, starting.height / 2 - 120 * Look.u - patience.height - height / 2) : 0 }
@@ -287,11 +298,22 @@ Window {
     // For apps that only know a mouse.
     Binding { target: pointer; property: "app"; value: window.hears }
     Binding { target: keys; property: "backLeaves"; value: Games.deaf(window.hears) }
+    // The app gets it as Escape. Pressed again it leads home, or Back would do nothing at all in many.
+    Binding { target: keys; property: "backAsks"; value: pointer.backUnknown }
+    Timer { id: backAgain; interval: 6000 }
+    onHearsChanged: backAgain.stop() // The quick menu came over it, for example.
+    function backOnce() {
+        if (backAgain.running) { backAgain.stop(); notes.drop("back"); keys.askHome(); return }
+        backAgain.restart()
+        pointer.escape()
+        notes.say({ topic: "back", icon: "go-home", title: qsTr("Back again leads to the home screen") })
+    }
     Binding { target: pointer; property: "window"; value: windows.front }
     property var pointed: []           // the open apps that began with it already
     Connections { target: windows; function onChanged() { window.pointed = window.pointed.filter(id => windows.open.some(one => one.id === id)) } }
     Connections {
         target: pointer
+        function onBack() { window.backOnce() }
         function onChanged() {
             const ok = pads.buttons.ok || qsTr("OK")
             if (pointer.holds) notes.say({ topic: "pointer", icon: "input-mouse", title: qsTr("The button stays down"), text: qsTr("Move the arrows to draw or drag. %1 lets go.").arg(ok) })
@@ -305,6 +327,8 @@ Window {
     property string inFront: windows.front
     property string wayOutOf: ""       // the app that the note is about, which may open more windows
     onInFrontChanged: {
+        backAgain.stop()
+        notes.drop("back")
         const app = windows.open.find(one => one.window === inFront)
         if (!app || (app.id || app.icon) !== wayOutOf) notes.drop("way")
         // Later, once the rows know of a new window.
@@ -323,8 +347,8 @@ Window {
                 notes.say({ topic: "way", icon: "input-mouse", title: qsTr("%1 was made for a mouse").arg(apps.about(app.id).name || app.name), text: qsTr("If the arrows do nothing, hold Home. The quick menu has a pointer that they can move.") })
                 return
             }
-            // A window that no app is known by has its own name there.
-            if (app && !Games.deaf(app.id) && apps.tellsTheWay(app.id || app.icon, family.who)) {
+            // A window that no app is known by has its own name there. With the pointer Back says so itself.
+            if (app && !Games.deaf(app.id) && !pointer.backUnknown && apps.tellsTheWay(app.id || app.icon, family.who)) {
                 window.wayOutOf = app.id || app.icon
                 const mouse = app.id && pointer.able && !pointer.on ? "\n" + qsTr("If the arrows do nothing, the quick menu has a pointer.") : ""
                 notes.say({ topic: "way", icon: "go-home", title: pads.buttons.ok && !pads.buttons.home ? qsTr("The middle button leads to the home screen") : qsTr("Home leads to the home screen"), text: (tv.found && !pads.buttons.ok ? qsTr("Back may do nothing in this app. On the TV's own remote, hold Back.") : qsTr("Back may do nothing in this app. What you leave stays open.")) + mouse })
@@ -361,6 +385,9 @@ Window {
 
     property string cameFrom: ""       // the window that asked for a page of the settings
     function goToApp(id) {
+        closeAll()
+        const page = !settings.visible ? front : starting.shown ? starting : settings
+        page.forceActiveFocus() // What was closed had the keys, and they go to nobody by themselves.
         const open = windows.windowOf(id)
         if (open) { windows.goTo(open); return }
         if (apps.starting.id === id) return
@@ -390,6 +417,8 @@ Window {
     function settingsFrom(from, section) {
         const before = from || (settings.shown ? cameFrom : "") // The settings, once more from the menu over them.
         closeAll()
+        comingHome.then = ""
+        apps.leave() // An app on its way would hide the settings.
         windows.goHome()
         showSettings(section)
         cameFrom = before
@@ -443,6 +472,8 @@ Window {
     readonly property var grownUp: ({
         open: () => { const there = windows.windowOf(Child.casting); if (there) windows.goTo(there); else apps.start(Child.casting) },
         pin: then => withPin(qsTr("A film from a phone"), qsTr("A grown-up enters the PIN. Then a phone, tablet or computer can show it here."), then),
+        always: (child, then) => withPin(qsTr("Always without the PIN?"), qsTr("With the PIN once more, a grown-up lets %1 show films from the same phone from now on.").arg(child.name), then),
+        start: id => apps.start(id),
         ask: what => { sheet.from = front; sheet.ask(what) }, lock: lock, say: say, visit: () => leavings })
     function say(trouble) { if (trouble) notes.say({ icon: "dialog-warning", title: qsTr("That did not work"), text: trouble }) }
     function showSettings(section) { if (stage !== "grown") return; cameFrom = ""; settings.shown = true; settings.show(section) }
@@ -475,15 +506,20 @@ Window {
     }
     function remove(app) {
         const along = apps.goesAlong(app.id)
+        // Nobody knows which website it shows by now.
+        const browser = app.entryOnly && app.web === "own" ? windows.windowOf(home.browser) : ""
+        const away = () => {
+            if (!apps.has(app.id)) return false // Crumpet Market was faster.
+            notes.say({ topic: app.id, icon: app.icon, title: qsTr("Removing %1").arg(app.name), stays: true })
+            apps.uninstall(app.id)
+            return true
+        }
         sheet.from = home
         sheet.ask({ title: qsTr("Remove %1 from this TV?").arg(app.name), icon: app.icon,
             text: (along.length ? qsTr("This also removes %1.").arg(along.join(", ")) + " " : "") + (app.entryOnly ? qsTr("If you signed in there, you still are. Crumpet Market lists it until you remove it there too.") : app.flatpak ? qsTr("You can add it again from Crumpet Market. What it saved stays on this device.") : qsTr("You can add it again from Crumpet Market. You may have to sign in again.")), choices: [
             { label: qsTr("Leave it as it is"), sign: "close" },
-            { label: qsTr("Remove it"), sign: "bin", danger: true, run: () => {
-                if (!apps.has(app.id)) return // Crumpet Market was faster.
-                notes.say({ topic: app.id, icon: app.icon, title: qsTr("Removing %1").arg(app.name), stays: true })
-                apps.uninstall(app.id)
-            } }] })
+            ...(browser ? [{ label: qsTr("Remove it and close Crumpet Browser"), sign: "bin", danger: true, about: qsTr("Its page may still be open there."), run: () => { if (away()) windows.closeApp(browser) } }] : []),
+            { label: qsTr("Remove it"), sign: "bin", danger: true, about: browser ? qsTr("Crumpet Browser stays open.") : "", run: away }] })
     }
     function options(app, isWindow, group) {
         if (group === "start") {
@@ -499,7 +535,7 @@ Window {
         if (group === "child") {
             sheet.from = childHome
             const drawing = Games.drawn(app).sign   // the picture they know it by
-            choices.push({ label: qsTr("Put it away"), sign: "minus", about: qsTr("You get it back with the plus."), run: () => { if (open) windows.closeApp(open); childHome.putAside(app, true) } })
+            choices.push({ label: qsTr("Put it away"), sign: "away", about: qsTr("You get it back with the plus."), run: () => { if (open) windows.closeApp(open); childHome.putAside(app, true) } })
             // A child who opens it by mistake, or does not like it, is told whom to fetch.
             choices.push({ label: qsTr("Take it away"), sign: "grownup", about: qsTr("A grown-up does that, with the PIN."), run: () => withPin(qsTr("Take %1 away from %2?").arg(app.name).arg(family.child.name), qsTr("A grown-up enters the PIN first."), () => takeApp(app)) })
             sheet.ask({ title: app.name, text: [app.about, (Games.find(app.id) || {}).pad].filter(text => text).join(". ").replace("..", "."), icon: drawing ? "" : app.icon, signs: drawing ? [drawing] : [], choices: choices })
@@ -533,6 +569,7 @@ Window {
             if (wasHome) front.toStart()
             windows.goHome()
         }
+        function onBack() { window.backOnce() }
         function onMenu() { if (pinPage.open || ringing.open || window.shut) return; if (menu.open) menu.hide(); else menu.show() }
     }
     Connections {
@@ -607,8 +644,7 @@ Window {
         function onCouldNotStart(name, why, runs) { notes.say(runs ? { icon: "clock", title: qsTr("%1 is still starting").arg(name), text: qsTr("It opens by itself when it is ready.") } : { icon: "dialog-warning", title: qsTr("%1 did not open").arg(name), text: why || qsTr("It may still be starting, and then opens by itself. If not, try it once more.") }) }
         function onGone(id, name, asked) {
             windows.closeRemoved(id, name, asked)
-            if (asked) notes.say({ topic: id, icon: "dialog-ok", title: qsTr("%1 was removed").arg(name),
-                text: id.startsWith("crumpet-web-") && windows.windowOf(home.browser) ? qsTr("If its page is still open, it is in Crumpet Browser, under “Open now”.") : "" })
+            if (asked) notes.say({ topic: id, icon: "dialog-ok", title: qsTr("%1 was removed").arg(name) })
         }
         function onCouldNotRemove(id, name) { notes.say({ topic: id, icon: "dialog-warning", title: qsTr("%1 is still here").arg(name), text: qsTr("It could not be removed. Crumpet Market can try it too.") }) }
     }

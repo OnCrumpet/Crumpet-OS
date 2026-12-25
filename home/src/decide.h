@@ -38,7 +38,8 @@ QStringList removalOf(const QString &id, const QString &path, const QString &fla
 QStringList addingOf(const QString &id);
 /// How much of it is here, in percent, by a line that Flatpak says in English. -1 if it says something else.
 int howFar(const QString &line);
-/// Whether each child has a player of their own in this game, instead of one for everybody.
+/// Whether each child has a player of their own in this game, or their own answers on this website, instead
+/// of one for everybody.
 bool keepsOneForEach(const QString &id, const QString &path);
 /// Whether this app can be removed from the device while a child who may open `allowed` has it: only one of
 /// those games, once it is not theirs any more.
@@ -50,6 +51,8 @@ bool isChild(const QString &id);
 /// where they have one. Each is {name of the app, title}.
 QStringList namesOf(const QList<std::pair<QString, QString>> &windows);
 
+/// Whether this is one of our entries for children that open one website and nothing else (session/one-site).
+bool isOnlySite(const QString &id, const QString &path);
 /// A website that Crumpet Browser or Crumpet Market put among the apps. They all show in the browser's own window.
 bool isWebApp(const QString &id);
 /// Whether it starts Crumpet Browser, whose parental lock then counts. Crumpet Market also makes entries for others.
@@ -62,6 +65,10 @@ bool isOnlyAnEntry(const QString &id);
 
 /// Whether children can wish for this game before it is on the device: those in ui/Games.qml.
 bool isWishedFor(const QString &id);
+
+/// The apps that somebody added, in the order in which they came: `known` from before, then those that are new. One
+/// that is gone keeps its place, since an update takes an app away for a moment.
+QStringList asTheyCame(QStringList known, const QStringList &present);
 
 /// The order of the home row: what the person arranged, then what is new. With `addedEarly`, what
 /// somebody added stands before most of what came with the system. The games that children can wish
@@ -83,6 +90,9 @@ QString entryFor(const QString &windowName, const QStringList &ids, const QHash<
 /// The same, and for a window with a name of its own the free game whose program it belongs to: Extreme Tux
 /// Racer and ROTA name neither their entry nor themselves in a way that leads there.
 QString entryOf(const QString &windowName, const QString &cgroup, const QStringList &ids, const QHash<QString, QString> &classes);
+/// The website for children (isOnlySite) that a window of Crumpet Browser belongs to, which calls itself like
+/// any other, or `entry` as it is. `command` is /proc/<number>/cmdline.
+QString siteOf(const QString &entry, const QByteArray &command, const QStringList &ids);
 
 /// The app a program belongs to, from its line in /proc/PID/cgroup: KDE, Flatpak and systemd each
 /// give an app a unit of its own, with the app's name in it. Empty if it is no app's.
@@ -134,6 +144,8 @@ bool onlyKnowsMouse(const QString &app);
 /// Whether an app was most likely made for a desk, by the categories in its entry: offices, drawing, other
 /// browsers.
 bool madeForDesk(const QString &app, const QStringList &categories);
+/// Whether it goes back a page or a folder with the key Back, which others made for a mouse do not know.
+bool knowsBack(const QStringList &categories);
 /// Whether the arrows move a pointer in it before anybody chose. `plugged`: the kinds of things::Thing here.
 /// In an app made for a desk not where a mouse or a keyboard is: its Enter would click instead of ending a line.
 bool beginsWithPointer(const QString &app, const QStringList &categories, const QStringList &plugged);
@@ -179,6 +191,10 @@ public:
         virtual void button(bool down) = 0;
         virtual void back(bool down) = 0;
     };
+    /// How far one press moves it at once. A hair at a time looks as if it did not move at all.
+    static constexpr double leap = 0.035;
+    /// Whoever turns back within this time has passed what they were after, and gets small steps.
+    static constexpr qint64 aims = 1500;
     explicit Hand(Mouse &mouse) : m_mouse(mouse) {}
     void key(Key key, bool down, qint64 now);
     /// As long as `moves`, many times in a second.
@@ -190,13 +206,14 @@ public:
 
 private:
     void press(Grip::Does does);
+    QPointF way() const;
     Mouse &m_mouse;
     Grip m_grip;
     QSet<Key> m_arrows;
     qint64 m_since = 0, m_last = 0;
     Key m_before = Ok; // the arrow that was let go last
     qint64 m_ran = 0, m_pressed = 0, m_held = 0, m_ended = 0;
-    bool m_back = false;
+    bool m_back = false, m_small = false;
 };
 
 /// How a Wi-Fi network lets people in, from what it says about itself.

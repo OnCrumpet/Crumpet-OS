@@ -157,7 +157,7 @@ QtObject {
         const line = app => ({ kind: "switch", label: app.name, icon: app.icon || "", sign: app.sign || "", value: child.apps.includes(app.id),
             about: there(app) && child.apps.includes(app.id) && (child.aside || []).includes(app.id) ? qsTr("%1 put it away. The plus on their page brings it back.").arg(child.name) : !app.game || !child.apps.includes(app.id) ? Child.about(app, child) : apps.coming[app.id] === "comes" || wanted[app.id] ? Child.onItsWay(app.id) : qsTr("It is not here. Turn this off and on to try again."),
             run: () => child.apps.includes(app.id) ? take(app) : give(app) })
-        const lines = apps.forChildren().map(line), games = Games.missing(apps.coming)
+        const lines = apps.forChildren().map(Games.site).map(line), games = Games.missing(apps.coming)
         lines.unshift({ kind: "head", label: qsTr("What %1 may open").arg(child.name) })
         lines.push({ kind: "says", sign: "market", label: lines.length > 1 ? qsTr("Others come from Crumpet Market") : qsTr("There are no apps yet"), about: qsTr("Crumpet Market itself is for grown-ups, as it adds and removes apps.") })
         // One that a child finds by its picture, without having to spell it.

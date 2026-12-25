@@ -21,6 +21,7 @@ copied or sent anywhere.
 
 A game controller does the same. Made larger, a photo or a stopped video is moved with the arrows,
 OK makes it larger still, and Back shows all of it again. The fast keys of a remote always go ten seconds.
+In a video with several kinds of sound, or with subtitles, Down and Down again, or Menu, lets one choose.
 
 - **From a phone:** with no photos there yet, one press opens [Phone as remote](../../remote/README.md),
   which takes them from a phone. A child does not get that button, as that app lets phones in.
@@ -39,6 +40,9 @@ What was seen of a stick is only kept in memory, and gone when the app closes. F
 code made from its name and size is kept in `~/.config/crumpet-photos.conf`.
 
 Other programs can open a photo, a video or a folder with it: `crumpet-photos FILE`.
+
+An app of ours can play a video in its own name with `src/film.h`: from any moment, and it hears how
+far the video got. The home screen then shows that app as the one that plays.
 
 ## How it is made
 
@@ -76,5 +80,8 @@ the screen is in `ui/`, and uses the colours, letters and lists of the home scre
   pictures. There the left and right keys go ten seconds, stopped too.
 - In some other films a step leaves out the one or two pictures before a whole one.
 - With sound that goes on after the last picture, the screen is black for a moment when one steps past it.
+- Subtitles in a file of their own beside the video (`.srt`) are not shown. A video begins with its first sound and
+  without subtitles, whatever was chosen last time. Subtitles that are pictures, as on DVDs and Blu-rays, were not tried
+  and probably stay empty.
 - Of a video that is made larger, only the picture it stopped at can be seen.
 - The translations were written by Claude, and nobody who speaks these languages has read them yet.

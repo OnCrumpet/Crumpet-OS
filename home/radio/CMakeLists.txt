@@ -31,7 +31,9 @@ add_executable(play-test tests/play.cpp src/remote.h ${player})
 target_compile_definitions(play-test PRIVATE HELPER="$<TARGET_FILE:crumpet-radio-look>")
 target_link_libraries(play-test PRIVATE tune work Qt6::Quick Qt6::DBus Qt6::Test KF6::KIOCore)
 add_dependencies(play-test crumpet-radio-look)
-add_test(NAME play COMMAND dbus-run-session -- $<TARGET_FILE:play-test>)
+# A build may be told of a proxy (mkosi hands it in). mpv would ask it for the stations on this machine.
+add_test(NAME play COMMAND env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u all_proxy -u ALL_PROXY
+         dbus-run-session -- $<TARGET_FILE:play-test>)
 set_tests_properties(play PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen TIMEOUT 240)
 
 install(TARGETS crumpet-radio RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

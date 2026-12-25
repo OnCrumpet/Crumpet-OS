@@ -41,6 +41,13 @@ runs:
         path: pkgcache
         key: ${{ steps.day.outputs.key }}-${{ hashFiles('mkosi.conf', 'mkosi.conf.d/**', 'mkosi.profiles/*/mkosi.conf') }}
         restore-keys: ${{ steps.day.outputs.key }}-
+    # What fetch-apps.sh got. It checks the sums each time.
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      id: apps
+      with:
+        path: fetched
+        key: apps-${{ runner.arch }}-${{ hashFiles('fetch-apps.sh', 'mkosi.profiles/phone/calls/sources') }}
+        restore-keys: apps-${{ runner.arch }}-
     - name: Build it, start it and check it
       env:
         EDITION: ${{ inputs.edition }}
@@ -49,18 +56,24 @@ runs:
         KEEP: ${{ inputs.keep }}
       shell: bash
       run: |
-        mkdir -p result pkgcache keep
+        mkdir -p result pkgcache fetched keep
         ci/in-arch.sh ci/image.sh "$EDITION" "$VERSION"
     - name: Let the next steps read what the container wrote
       if: always()
       shell: bash
-      run: sudo chown -R "$USER" result pkgcache keep
+      run: sudo chown -R "$USER" result pkgcache fetched keep
     # Kept even when a check failed, which has nothing to do with the packages.
     - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       if: always() && steps.packages.outputs.cache-hit != 'true' && hashFiles('result/packages.json') != ''
       with:
         path: pkgcache
         key: ${{ steps.packages.outputs.cache-primary-key }}
+    # Only once everything came, as the same key is never written twice.
+    - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: always() && steps.apps.outputs.cache-hit != 'true' && hashFiles('result/packages.json') != ''
+      with:
+        path: fetched
+        key: ${{ steps.apps.outputs.cache-primary-key }}
     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       if: always()
       with:

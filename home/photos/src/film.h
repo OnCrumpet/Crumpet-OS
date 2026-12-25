@@ -18,9 +18,14 @@ public:
     bool playing() const { return m_process; }
     /// Ends it, if one plays.
     Q_INVOKABLE void stop() { done(QStringLiteral("back")); }
-    Q_INVOKABLE void play(const QString &path, const QString &title, int turn);
+    /// START is where it begins, in milliseconds. APP is the desktop id of the program that plays it,
+    /// for the home screen, when that is not Crumpet Photos.
+    Q_INVOKABLE void play(const QString &path, const QString &title, int turn, qint64 start = 0, const QString &app = {});
 Q_SIGNALS:
     void playingChanged();
+    /// How far it is, in milliseconds: every ten seconds, and once more before it ends by itself or
+    /// by a key. Not after stop().
+    void reached(qint64 place, qint64 duration);
     /// How it ended: "end", "back", "next", "previous" or "failed".
     void ended(const QString &how);
 private:
