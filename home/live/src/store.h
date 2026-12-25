@@ -50,5 +50,5 @@ private:
     QList<int> m_free;
     int m_slots = 0, m_file = -1, m_begun = 0;
     qint64 m_end = 0, m_inMemory = 0;
-    bool m_long = false, m_closed = false, m_full = false, m_broken = false;
+    bool m_long = false, m_closed = false, m_full = false, m_broken = false, m_stuck = false;
 };

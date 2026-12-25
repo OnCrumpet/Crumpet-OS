@@ -480,6 +480,27 @@ private slots:
             QCOMPARE(store.read(place, &byte, 1, false), 1);
             QCOMPARE(int(byte), i);
         }
+
+        // Then not even what is there can be written anew. It stays, and so does the newest.
+        const qint64 oldest = store.begin();
+        tight.rlim_cur = 0;
+        QCOMPARE(::setrlimit(RLIMIT_FSIZE, &tight), 0);
+        for (int i = 100; i < 200; ++i)
+            store.add(QByteArray(100'000, char(i)), i * 100);
+        QVERIFY2(store.begin() - oldest < 1'000'000, qPrintable(QString::number(store.begin())));
+        qint64 place = store.begin();
+        QList<int> seen;
+        while (place < store.end()) {
+            QByteArray some(100'000 - place % 100'000, 0);
+            const qint64 from = place;
+            const qint64 got = store.read(place, some.data(), some.size(), false);
+            QVERIFY(got > 0 && place > from);
+            const int which = int((place - 1) / 100'000);
+            QCOMPARE(int(uchar(some[got - 1])), which);
+            if (seen.isEmpty() || seen.last() != which)
+                seen << which;
+        }
+        QVERIFY(seen.contains(70) && !seen.contains(150) && seen.contains(195) && seen.contains(199));
     }
     void waitsForMore()
     {
@@ -551,6 +572,10 @@ private slots:
         QCOMPARE(all.shown()[0].name(), u"HARBOR HD"_s);
         QCOMPARE(all.shown()[0].number(), u"5.1"_s);
         QVERIFY(!all.learn({there, {renamed}, {}}));
+        // Encrypted for a while: whoever watches is told so, and is not to lose the channel.
+        renamed.encrypted = renamed.hidden = true;
+        QVERIFY(!all.learn({there, {renamed}, {}}));
+        QCOMPARE(all.shown().size(), 1);
     }
     void aDamagedFile()
     {

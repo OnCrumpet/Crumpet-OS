@@ -79,6 +79,7 @@ private Q_SLOTS:
         const qint64 now = QDateTime::currentSecsSinceEpoch();
         const auto write = [&](const QString &title) {
             QVERIFY(QDir().mkpath(QFileInfo(guideFile()).path()));
+            QTest::qSleep(20); // Files know their time to a few milliseconds.
             QFile file(guideFile());
             QVERIFY(file.open(QIODevice::WriteOnly));
             QJsonArray list;
@@ -92,10 +93,10 @@ private Q_SLOTS:
         // Nor is it lost when this app writes its own.
         write(u"Rain"_s);
         m_live->stop();
+        QVERIFY(!m_live->started());
         QCOMPARE(on(), u"Rain"_s);
         QFile file(guideFile());
         QVERIFY(file.open(QIODevice::ReadOnly) && file.readAll().contains("Rain"));
-        m_live->pause(false);
     }
     void aPauseThatSomebodyForgot()
     {
@@ -120,10 +121,15 @@ private Q_SLOTS:
     void elsewhereForLong()
     {
         m_live->leave();
+        m_live->pause(false); // from the home screen
+        QVERIFY(staysSilent());
+        m_live->comeBack();
+        QTRY_VERIFY_WITH_TIMEOUT(m_live->playing(), 20000);
+        m_live->leave();
         m_live->patience = 0;
         QTRY_VERIFY_WITH_TIMEOUT(m_live->resting(), 20000);
         m_live->patience = 1800;
-        m_live->pause(false); // from the home screen
+        m_live->pause(false);
         QVERIFY(staysSilent());
         m_live->comeBack();
         QTRY_VERIFY_WITH_TIMEOUT(m_live->playing(), 20000);
@@ -135,6 +141,35 @@ private Q_SLOTS:
         QVERIFY(!m_live->started());
         m_live->pause(true); // The TV is being turned off.
         QVERIFY(staysSilent());
+        m_live->pause(false);
+        QTRY_VERIFY_WITH_TIMEOUT(m_live->playing(), 20000);
+        // The same, and then to the home screen and back.
+        m_live->watch(0);
+        m_live->pause(true);
+        m_live->leave();
+        m_live->comeBack();
+        QVERIFY(staysSilent());
+        QVERIFY(m_live->resting());
+    }
+    void theHomeScreenAndBackWhileFindingChannels()
+    {
+        m_live->pause(false);
+        QTRY_VERIFY_WITH_TIMEOUT(m_live->playing(), 20000);
+        m_live->stop(); // as the screen for finding channels does
+        m_live->leave();
+        m_live->comeBack();
+        QVERIFY(staysSilent());
+    }
+    void turnedOffWhileFindingChannels()
+    {
+        QSignalSpy searched(m_live.get(), &Live::searched);
+        m_live->search(false);
+        m_live->step(1); // Somebody presses "next" elsewhere, which must not end the search.
+        m_live->pause(true);
+        QTRY_VERIFY_WITH_TIMEOUT(!searched.isEmpty(), 60000);
+        m_live->begin();
+        QVERIFY(staysSilent());
+        QVERIFY(m_live->resting());
         m_live->pause(false);
         QTRY_VERIFY_WITH_TIMEOUT(m_live->playing(), 20000);
     }

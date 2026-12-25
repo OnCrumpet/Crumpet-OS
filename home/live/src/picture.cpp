@@ -66,10 +66,10 @@ Picture::Picture(QQuickItem *parent) : MpvAbstractItem(parent), m_source(std::ma
              {"demuxer-lavf-format", u"mpegts"_s}, {"demuxer-lavf-probesize", 1'000'000}, {"demuxer-lavf-analyzeduration", 1}, {"demuxer-max-bytes", 24 << 20},
              {"demuxer-max-back-bytes", 0}, {"demuxer-readahead-secs", 3}, {"cache", u"yes"_s}, {"cache-pause-initial", u"yes"_s}, {"cache-pause-wait", 0.6},
              // Without a sound card the picture still comes.
-             {"ao", u"pipewire,pulse,null"_s}, {"sid", u"no"_s}, {"sub-font", u"Inter"_s}, {"subs-fallback", u"yes"_s}, {"subs-with-matching-audio", u"yes"_s}, {"slang", ownLanguage()}})
+             {"ao", u"pipewire,pulse,null"_s}, {"sid", u"no"_s}, {"sub-font", u"Inter"_s}, })
         setProperty(QString::fromLatin1(name), value);
     // What television uses, and nothing else: FFmpeg can open hundreds of other kinds, and anybody can send them.
-    const QVariantMap known{{u"codec_whitelist"_s, u"mpeg1video,mpeg2video,mpegvideo,mpeg4,h264,hevc,mp2,mp2float,mp3,mp3float,ac3,ac3_fixed,eac3,aac,aac_fixed,aac_latm,dvbsub,cc_dec"_s}};
+    const QVariantMap known{{u"codec_whitelist"_s, u"mpeg1video,mpeg2video,mpegvideo,mpeg4,h264,hevc,mp2,mp2float,mp3,mp3float,ac3,ac3_fixed,eac3,aac,aac_fixed,aac_latm"_s}};
     for (const auto &where : {u"demuxer-lavf-o"_s, u"vd-lavc-o"_s, u"ad-lavc-o"_s})
         setProperty(where, known);
     const QSettings settings(u"crumpet-live"_s);
@@ -125,9 +125,11 @@ void Picture::show(const std::shared_ptr<Store> &store, qint64 place, bool capti
     if (other) {
         setProperty(u"alang"_s, m_sound.isEmpty() ? ownLanguage() : m_sound + u',' + ownLanguage());
         setProperty(u"aid"_s, u"auto"_s);
-        setProperty(u"sid"_s, m_captions ? u"auto"_s : u"no"_s);
         m_fresh = m_described;
+        m_sub = 0;
     }
+    setProperty(u"sid"_s, u"no"_s);
+    m_subFresh = m_captions;
     // Another name each time, or mpv takes it for the same.
     command({u"loadfile"_s, u"live://%1"_s.arg(++m_shows)});
 }
@@ -166,6 +168,8 @@ void Picture::choose(const QString &kind, int id)
     QSettings settings(u"crumpet-live"_s);
     if (!audio) {
         m_captions = id != 0;
+        m_subFresh = false;
+        m_sub = id;
         settings.setValue("captions", m_captions);
         return;
     }
@@ -181,9 +185,27 @@ void Picture::choose(const QString &kind, int id)
     }
 }
 
-/// mpv chooses by language. Which sound is for people who cannot see the picture is known here.
+/// mpv chooses the sound by language. Which is for people who cannot see the picture is known here, and which
+/// captions are of a kind that television has.
 void Picture::prefer()
 {
+    if (m_subFresh) {
+        const QStringList own = ownLanguage().split(u',');
+        int best = 0, how = 0;
+        for (const QVariant &value : std::as_const(m_tracks)) {
+            const QVariantMap one = value.toMap();
+            const int id = one[u"id"_s].toInt(), good = id == m_sub ? 3 : own.contains(one[u"code"_s].toString()) ? 2 : 1;
+            if (one[u"kind"_s] == "sub"_L1 && good > how) {
+                best = id;
+                how = good;
+            }
+        }
+        if (best) {
+            m_subFresh = false;
+            m_sub = best;
+            setProperty(u"sid"_s, best);
+        }
+    }
     if (!m_fresh)
         return;
     for (const QVariant &value : std::as_const(m_tracks)) {
@@ -218,6 +240,9 @@ void Picture::readTracks(const QVariant &list)
         const QVariantMap one = value.toMap();
         const QString kind = one[u"type"_s].toString();
         if (kind != "audio"_L1 && kind != "sub"_L1)
+            continue;
+        // The list for FFmpeg does not reach these.
+        if (const QString codec = one[u"codec"_s].toString(); kind == "sub"_L1 && codec != "dvb_subtitle"_L1 && codec != "eia_608"_L1)
             continue;
         const QString code = one[u"lang"_s].toString();
         tracks << QVariantMap{{u"id"_s, one[u"id"_s]}, {u"kind"_s, kind}, {u"chosen"_s, one[u"selected"_s]},

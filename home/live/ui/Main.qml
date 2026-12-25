@@ -49,8 +49,8 @@ Window {
         Behavior on inset { NumberAnimation { duration: Look.smooth; easing.type: Easing.OutCubic } }
         readonly property real smallWidth: 480 * Look.u
         visible: window.page === "watch" || (window.small && live.channels.length > 0)
-        // The last picture of the channel before would stay while a radio station plays.
-        opacity: seen && (live.channels[live.at] || {}).radio ? 0 : 1
+        // The last picture would stay while a radio station plays, or all night after a pause.
+        opacity: live.resting || (seen && (live.channels[live.at] || {}).radio) ? 0 : 1
         covered: window.small || watch.bar !== ""
         width: window.width + (smallWidth - window.width) * inset
         height: window.height + (smallWidth * 9 / 16 - window.height) * inset

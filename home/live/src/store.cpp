@@ -3,6 +3,8 @@
 #include <QFile>
 #include <algorithm>
 #include <fcntl.h>
+#include <linux/fs.h>
+#include <sys/ioctl.h>
 #include <unistd.h>
 
 Store::Store(qint64 memory, const QString &folder, qint64 most) : m_memory(qMax<qint64>(memory, 4 * pieceSize)), m_most(most), m_room(most), m_folder(folder) {}
@@ -38,6 +40,11 @@ void Store::add(QByteArrayView bytes, qint64 now)
         const auto next = std::find_if(m_pieces.begin(), m_pieces.end(), [](const Piece &piece) { return piece.slot < 0; });
         if (next == m_pieces.end() || next + 1 == m_pieces.end())
             break;
+        if (m_stuck) { // What is on the disk stays, and of what came later only the newest: a gap between them.
+            m_inMemory -= next->size;
+            m_pieces.erase(next);
+            continue;
+        }
         if (m_free.isEmpty() && (m_slots + 1) * qint64(pieceSize) > m_room) {
             m_full = true;
             if (next == m_pieces.begin()) {
@@ -53,6 +60,9 @@ void Store::add(QByteArrayView bytes, qint64 now)
         if (m_file < 0) {
             QDir().mkpath(m_folder);
             m_file = ::open(QFile::encodeName(m_folder).constData(), O_TMPFILE | O_RDWR | O_CLOEXEC, 0600);
+            // Btrfs writes what is changed to a new place, and has none when the disk is full. Others don't know this.
+            if (int flags = FS_NOCOW_FL; m_file >= 0)
+                ::ioctl(m_file, FS_IOC_SETFLAGS, &flags);
         }
         // A slow disk is not to hold up the picture. Only this thread takes pieces away.
         const int file = m_file, since = m_begun;
@@ -62,12 +72,14 @@ void Store::add(QByteArrayView bytes, qint64 now)
         if (since != m_begun)
             continue; // Somebody is back at what is live, and the file was emptied meanwhile.
         if (!good) {
-            // The disk is full, or there is none. What it has already stays, and from now on the newest takes
-            // the place of the oldest. With nothing there memory has to do. This place is not tried again.
+            // The disk is full, or there is none, and then memory has to do. What it has already stays, and from
+            // now on the newest takes the place of the oldest, if at least that works. This one is not tried again.
             if (m_pieces.front().slot < 0)
                 m_broken = true;
-            else
+            else if (m_room)
                 m_room = 0;
+            else
+                m_stuck = true;
             continue;
         }
         const auto there = std::find_if(m_pieces.begin(), m_pieces.end(), [which](const Piece &piece) { return piece.place == which; });
@@ -99,6 +111,8 @@ qint64 Store::read(qint64 &place, char *to, qint64 size, const std::atomic<bool>
         return 0;
     place = qMax(place, m_pieces.front().place);
     auto piece = std::upper_bound(m_pieces.begin(), m_pieces.end(), place, [](qint64 at, const Piece &one) { return at < one.place; }) - 1;
+    if (place >= piece->place + piece->size) // It was in a gap.
+        place = (++piece)->place;
     const qint64 in = place - piece->place, much = qMin<qint64>(size, piece->size - in);
     if (piece->slot < 0)
         std::copy_n(piece->bytes.constData() + in, much, to);
@@ -129,7 +143,7 @@ void Store::setLong(bool is)
     m_free.clear();
     m_slots = 0;
     ++m_begun;
-    m_broken = false;
+    m_broken = m_stuck = false;
     m_room = m_most;
     if (m_file >= 0 && ::ftruncate(m_file, 0) != 0)
         m_broken = true;

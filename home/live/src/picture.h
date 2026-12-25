@@ -42,7 +42,8 @@ private:
     std::shared_ptr<Source> m_source;
     /// What somebody chose, by language and for whom, since numbers are of one channel only.
     QString m_sound;
-    bool m_seen = false, m_captions = false, m_described = false, m_fresh = false, m_covered = false;
+    int m_sub = 0;
+    bool m_seen = false, m_captions = false, m_described = false, m_fresh = false, m_subFresh = false, m_covered = false;
     double m_ahead = 0;
     int m_shows = 0;
     QVariantList m_tracks;

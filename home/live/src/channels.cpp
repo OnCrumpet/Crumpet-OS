@@ -161,6 +161,9 @@ bool Channels::learn(const News &news)
                     now.major = one.service.major;
                     now.minor = one.service.minor;
                 }
+                // One that is encrypted for a while says so when it is on. Only a search takes it off the list.
+                now.encrypted &= one.service.encrypted;
+                now.hidden &= one.service.hidden;
                 changed |= !(now == one.service);
                 one.service = now;
             }
@@ -199,6 +202,13 @@ void Channels::add(const QHash<QString, Guide> &guides)
             place.about = about;
         }
     }
+    // A real one has a hundredth of that. Should it be a hostile one, what comes next is as good.
+    qint64 size = 0;
+    for (const Guide &guide : std::as_const(m_guides))
+        for (const Programme &one : guide)
+            size += 200 + (one.title.size() + one.about.size()) * 2;
+    if (size > 64 << 20)
+        m_guides.clear();
 }
 
 void Channels::sort(QList<Channel> &list) const

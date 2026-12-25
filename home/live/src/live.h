@@ -92,6 +92,8 @@ Q_SIGNALS:
     void changed();
 private:
     void start();
+    void rest();
+    void beResting();
     void show(qint64 place);
     void refill();
     void look();
@@ -109,7 +111,8 @@ private:
     int m_at = -1, m_news = 0, m_behind = 0;
     double m_progress = 0;
     bool m_plugged = false, m_paused = false, m_searching = false, m_isLive = true, m_left = false, m_wasPaused = false, m_awake = false, m_atsc = false;
-    bool m_resting = false;
+    /// m_on: a channel is to be on, though maybe not at this moment. m_hold: nor once the search has ended.
+    bool m_resting = false, m_on = false, m_hold = false;
     qint64 m_pausedAt = 0;
     uint m_ticket = 0;
 };

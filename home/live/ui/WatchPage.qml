@@ -123,7 +123,7 @@ FocusScope {
                 busy: qsTr("Another program uses the TV tuner"),
                 other: qsTr("This TV tuner is for another kind of television"),
                 signal: qsTr("No signal"),
-                resting: qsTr("The pause has ended"),
+                resting: qsTr("Paused"),
                 encrypted: qsTr("This channel is encrypted")
             })[page.trouble] || qsTr("One moment…")
         }
@@ -135,7 +135,7 @@ FocusScope {
             text: ({
                 tuner: qsTr("It goes on by itself when you plug it in again."),
                 signal: qsTr("Is the aerial plugged in? A place near a window, or higher up, often helps."),
-                resting: qsTr("It was paused for half an hour. Press OK to watch what is on now."),
+                resting: qsTr("Press OK to watch what is on now."),
                 encrypted: qsTr("Only its broadcaster can open it, with a box or card of its own.")
             })[page.trouble] || ""
         }

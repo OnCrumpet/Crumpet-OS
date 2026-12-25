@@ -156,7 +156,12 @@ void Live::forget()
 {
     if (!forgotten())
         return;
-    stop();
+    beResting();
+}
+
+void Live::beResting()
+{
+    rest();
     m_resting = true;
     Q_EMIT pausedChanged();
 }
@@ -181,9 +186,10 @@ void Live::watchId(const QString &id)
 
 void Live::watch(int at)
 {
-    if (at < 0 || at >= m_shown.size() || (at == m_at && m_store && m_isLive && !m_paused))
+    if (m_searching || at < 0 || at >= m_shown.size() || (at == m_at && m_store && m_isLive && !m_paused))
         return;
     m_at = at;
+    m_on = true;
     Q_EMIT atChanged();
     QSettings(u"crumpet-live"_s).setValue("last", m_shown[at].toMap()[u"id"_s]);
     start();
@@ -209,7 +215,9 @@ void Live::start()
         return;
     // Someone is elsewhere, and is not to hear it from there. It begins when they are back.
     if (m_left)
-        return stop();
+        return rest();
+    if (std::exchange(m_hold, false))
+        return beResting(); // The TV was turned off while it looked for channels.
     if (m_store)
         m_store->close();
     const QString id = m_shown[m_at].toMap()[u"id"_s].toString();
@@ -248,6 +256,12 @@ void Live::show(qint64 place)
 
 void Live::stop()
 {
+    m_on = m_hold = false;
+    rest();
+}
+
+void Live::rest()
+{
     m_receiver.rest();
     if (m_store)
         m_store->close();
@@ -269,10 +283,13 @@ void Live::stop()
 void Live::pause(bool is)
 {
     if (m_left && !is) {
-        m_wasPaused = false; // when they are back
+        m_wasPaused = m_hold = false; // when they are back
         return;
     }
+    if (m_searching)
+        m_hold = is;
     if (!is) {
+        m_hold = false;
         forget();
         if (m_resting)
             return start();
@@ -323,10 +340,12 @@ void Live::leave()
         return;
     m_left = true;
     m_wasPaused = m_paused || m_resting;
-    if (m_store && !m_picture->seen())
-        stop(); // There is nothing to go on with.
-    else
+    if (m_store && m_picture->seen())
         pause(true);
+    else if (m_store && m_wasPaused)
+        beResting(); // There is nothing to go on with.
+    else if (m_store)
+        rest();
 }
 
 void Live::comeBack()
@@ -338,10 +357,10 @@ void Live::comeBack()
         ++m_news;
         Q_EMIT newsChanged();
     }
-    if (m_searching || (m_resting && m_wasPaused))
+    if (!m_on || (m_resting && m_wasPaused))
         return;
     forget();
-    if (!m_store && m_at >= 0)
+    if (!m_store)
         start();
     else if (!m_wasPaused)
         pause(false);
