@@ -161,9 +161,9 @@ bool Channels::learn(const News &news)
                     now.major = one.service.major;
                     now.minor = one.service.minor;
                 }
-                // One that is encrypted for a while says so when it is on. Only a search takes it off the list.
-                now.encrypted &= one.service.encrypted;
-                now.hidden &= one.service.hidden;
+                // One that is encrypted for a while says so when it is on. Only a search changes who is on the list.
+                now.encrypted = one.service.encrypted;
+                now.hidden = one.service.hidden;
                 changed |= !(now == one.service);
                 one.service = now;
             }

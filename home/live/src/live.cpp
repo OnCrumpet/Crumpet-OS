@@ -198,7 +198,7 @@ void Live::watch(int at)
 void Live::step(int by)
 {
     const int count = int(m_shown.size());
-    if (count > 1)
+    if (count > 1 && m_on)
         watch((m_at + by + count) % count);
 }
 
@@ -218,8 +218,7 @@ void Live::start()
         return rest();
     if (std::exchange(m_hold, false))
         return beResting(); // The TV was turned off while it looked for channels.
-    if (m_store)
-        m_store->close();
+    const auto before = m_store;
     const QString id = m_shown[m_at].toMap()[u"id"_s].toString();
     for (const Channel &one : m_channels.all()) {
         if (one.id() != id)
@@ -239,6 +238,9 @@ void Live::start()
     }
     m_isLive = true;
     show(0);
+    // Only now, or mpv takes it for the end of what it is to play next.
+    if (before)
+        before->close();
     m_looks.start();
 }
 
@@ -263,11 +265,11 @@ void Live::stop()
 void Live::rest()
 {
     m_receiver.rest();
+    if (m_picture)
+        m_picture->clear();
     if (m_store)
         m_store->close();
     m_store.reset();
-    if (m_picture)
-        m_picture->clear();
     m_looks.stop();
     m_busy.stop();
     m_paused = m_resting = false;
@@ -413,7 +415,7 @@ void Live::stopSearch()
 {
     if (!m_searching)
         return;
-    m_searching = false;
+    m_searching = m_hold = false;
     m_receiver.rest();
     Q_EMIT searchChanged();
 }

@@ -84,15 +84,18 @@ Picture::Picture(QQuickItem *parent) : MpvAbstractItem(parent), m_source(std::ma
         else if (name == "demuxer-cache-duration"_L1)
             m_ahead = value.toDouble();
     }, Qt::QueuedConnection);
+    // What mpv says comes a little later, and can still be about the channel before.
+    connect(mpvController(), &MpvController::fileStarted, this, [this] { m_current = true; }, Qt::QueuedConnection);
     connect(mpvController(), &MpvController::playbackRestart, this, [this] {
-        if (!m_seen) {
+        if (!m_seen && m_current) {
             m_seen = true;
             Q_EMIT seenChanged();
+            prefer();
         }
     }, Qt::QueuedConnection);
     connect(mpvController(), &MpvController::endFile, this, [this](const QString &why) {
         // "stop" is one that another took the place of.
-        if (why == "eof"_L1 || why == "error"_L1)
+        if (std::exchange(m_current, false) && (why == "eof"_L1 || why == "error"_L1))
             Q_EMIT ended();
     }, Qt::QueuedConnection);
 }
@@ -115,7 +118,7 @@ void Picture::show(const std::shared_ptr<Store> &store, qint64 place, bool capti
         m_source->place = std::make_shared<std::atomic<qint64>>(place);
         m_source->begin = place;
     }
-    m_seen = false;
+    m_seen = m_current = false;
     m_ahead = 0;
     Q_EMIT seenChanged();
     setProperty(u"pause"_s, false);
@@ -125,11 +128,10 @@ void Picture::show(const std::shared_ptr<Store> &store, qint64 place, bool capti
     if (other) {
         setProperty(u"alang"_s, m_sound.isEmpty() ? ownLanguage() : m_sound + u',' + ownLanguage());
         setProperty(u"aid"_s, u"auto"_s);
-        m_fresh = m_described;
         m_sub = 0;
     }
     setProperty(u"sid"_s, u"no"_s);
-    m_subFresh = m_captions;
+    m_tries = 0;
     // Another name each time, or mpv takes it for the same.
     command({u"loadfile"_s, u"live://%1"_s.arg(++m_shows)});
 }
@@ -168,12 +170,10 @@ void Picture::choose(const QString &kind, int id)
     QSettings settings(u"crumpet-live"_s);
     if (!audio) {
         m_captions = id != 0;
-        m_subFresh = false;
         m_sub = id;
         settings.setValue("captions", m_captions);
         return;
     }
-    m_fresh = false;
     for (const QVariant &value : std::as_const(m_tracks)) {
         const QVariantMap one = value.toMap();
         if (one[u"kind"_s] == kind && one[u"id"_s].toInt() == id) {
@@ -186,36 +186,42 @@ void Picture::choose(const QString &kind, int id)
 }
 
 /// mpv chooses the sound by language. Which is for people who cannot see the picture is known here, and which
-/// captions are of a kind that television has.
+/// captions are of a kind that television has. Called for each new list of tracks: only that says whether a
+/// choice was taken. Before something is to be seen it can still be the list of the channel before.
 void Picture::prefer()
 {
-    if (m_subFresh) {
-        const QStringList own = ownLanguage().split(u',');
-        int best = 0, how = 0;
-        for (const QVariant &value : std::as_const(m_tracks)) {
-            const QVariantMap one = value.toMap();
-            const int id = one[u"id"_s].toInt(), good = id == m_sub ? 3 : own.contains(one[u"code"_s].toString()) ? 2 : 1;
-            if (one[u"kind"_s] == "sub"_L1 && good > how) {
-                best = id;
-                how = good;
-            }
-        }
-        if (best) {
-            m_subFresh = false;
-            m_sub = best;
-            setProperty(u"sid"_s, best);
-        }
-    }
-    if (!m_fresh)
+    // A track that FFmpeg cannot open is let go of again, and is not to be tried for ever.
+    if (!m_seen || m_tries >= 6)
         return;
+    const QStringList own = ownLanguage().split(u',');
+    int described = 0, best = 0, how = 0;
+    bool heard = false, read = false;
     for (const QVariant &value : std::as_const(m_tracks)) {
         const QVariantMap one = value.toMap();
-        if (one[u"kind"_s] == "audio"_L1 && one[u"described"_s].toBool()) {
-            m_fresh = false;
-            setProperty(u"aid"_s, one[u"id"_s]);
-            return;
+        const int id = one[u"id"_s].toInt();
+        const bool chosen = one[u"chosen"_s].toBool();
+        if (one[u"kind"_s] == "audio"_L1) {
+            if (one[u"described"_s].toBool()) {
+                heard |= chosen;
+                described = described ? described : id;
+            }
+            continue;
+        }
+        if (chosen) {
+            read = true;
+            m_sub = id;
+        }
+        if (const int good = id == m_sub ? 3 : own.contains(one[u"code"_s].toString()) ? 2 : 1; good > how) {
+            best = id;
+            how = good;
         }
     }
+    const bool sound = m_described && !heard && described, captions = m_captions && !read && best;
+    if (sound)
+        setProperty(u"aid"_s, described);
+    if (captions)
+        setProperty(u"sid"_s, best);
+    m_tries += sound || captions;
 }
 
 /// As the language calls itself, without the country that Qt adds to some.

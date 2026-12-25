@@ -576,6 +576,10 @@ private slots:
         renamed.encrypted = renamed.hidden = true;
         QVERIFY(!all.learn({there, {renamed}, {}}));
         QCOMPARE(all.shown().size(), 1);
+        Service open = vault; // And one that is not for a day does not come for good.
+        open.encrypted = false;
+        QVERIFY(!all.learn({there, {open}, {}}));
+        QCOMPARE(all.shown().size(), 1);
     }
     void aDamagedFile()
     {

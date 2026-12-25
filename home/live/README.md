@@ -91,7 +91,7 @@ The code tables for ATSC's packed texts were compared with those in MythTV, and 
 
 `words/` has the texts in the eleven languages besides English that the home screen speaks. A test
 fails when one is missing. `tests/live.cpp` tries the tables, the store and the search, `tests/watch.cpp` the app with
-mpv but without its screens. `tests/air.py` makes the recordings, with invented channels. To see the app with them:
+mpv but without its screens. With `LIVE_OFTEN=20` it changes channels more often, for what only goes wrong now and then. `tests/air.py` makes the recordings, with invented channels. To see the app with them:
 
 ```sh
 python3 home/live/tests/air.py FOLDER
