@@ -324,20 +324,32 @@ class FarTest(base.EngineTest):
         self.no("no_way", lambda: far.do("lsf", far.top, within=1))
         self.assertLess(time.monotonic() - began, 5)
 
-    def test_nothing_is_deleted_by_a_list_without_our_backups(self):
+    def test_nothing_is_deleted_by_a_list_without_our_backups_or_keys(self):
         place, _ = self.ready()
         for number in range(2):
             self.file(self.tv, "Pictures/new", str(number) * 5000)
             self.tv.back_up()
-        before, listed = self.data(), self.tv.FarStore.names
-        with unittest.mock.patch.object(self.tv.FarStore, "names", lambda store, *_: {n for n in listed(store) if not n.startswith(("snapshots/", "data/"))}):
-            run = self.tv.Store.run
-            with unittest.mock.patch.object(self.tv.Store, "run", lambda store, *what, **more: self.fail_full() if what[0] == "backup" else run(store, *what, **more)), \
+        listed, run, dropped = self.tv.FarStore.names, self.tv.Store.run, []
+        for lacks in (("snapshots/", "data/"), ("keys/", "data/")):
+            lists = [lambda store: {n for n in listed(store) if not n.startswith(lacks)}, listed]  # before and after
+            with unittest.mock.patch.object(self.tv.FarStore, "names", lambda store, whole=False: (lists.pop(0) if whole and lists else listed)(store)), \
+                    unittest.mock.patch.object(self.tv.Store, "run", lambda store, *what, **more: self.fail_full() if what[0] == "backup" else run(store, *what, **more)), \
                     unittest.mock.patch.object(self.tv.FarStore, "drop", lambda _, names: dropped.append(names)), unittest.mock.patch.object(self.tv.FarStore, "room", lambda _: (0, 1)):
-                dropped = []
                 self.no("full", self.tv.back_up)
-        self.assertEqual(dropped, [])
-        self.assertLessEqual({f for f in before if "/snapshots/" in f}, self.data())
+            self.assertEqual(dropped, [], lacks)
+
+    def test_a_place_that_goes_away_is_not_a_damaged_backup(self):
+        """Nor is a folder shown as whole without the contacts."""
+        place, _ = self.ready()
+        backup, top = self.tv.back_up()["backup"], self.tv.top
+
+        def gone(store, which, at):
+            if at.endswith("/share"):
+                self.close()
+            return top(store, which, at)
+        with unittest.mock.patch.object(self.tv, "top", gone):
+            self.no("no_way", self.tv.fetch, place, backup)
+        self.assertEqual([n for n in os.listdir(self.tv.HOME) if n.startswith("From")], [])
 
     def test_what_was_there_is_put_aside(self):
         place, code = self.ready()

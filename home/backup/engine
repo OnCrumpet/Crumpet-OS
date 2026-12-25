@@ -5,7 +5,7 @@ crumpet-backup status                    what is set up, what is going on, how t
 crumpet-backup places                    the drives that are plugged in
 crumpet-backup peek DRIVE                whether there are backups on it, and whose
 crumpet-backup set-up DRIVE [--open]     prepares a drive, and answers with its new code
-crumpet-backup unlock DRIVE              opens one that has backups, with the code from standard input
+crumpet-backup unlock DRIVE [--to-read]  opens one that has backups, with the code from standard input
 crumpet-backup now [--if-due]            backs up
 crumpet-backup list DRIVE                the backups on it
 crumpet-backup look DRIVE BACKUP         the folders in one
@@ -882,6 +882,11 @@ def with_its_key(drive):
         raise
 
 
+def is_changed(drive):
+    """Whether it was locked with a code of ours and is open now. Then it is only read from."""
+    return codes().get(drive, {}).get("error") == "now_open" and not any(map((state()["drives"].get(drive) or {}).get, ("key", "open")))
+
+
 def store_on(path, drive):
     known = key_of(drive)
     if not known:
@@ -968,7 +973,8 @@ def peek(drive):
         store = Store(path)
         free, size = store.room()
         has, known = store.exists(), bool(key_of(drive))
-        return {"has": has, "known": known and has, "free": free, "size": size,
+        # One that was locked and is open now can be read, but it is not one that backups go on with.
+        return {"has": has, "known": known and has, "changed": is_changed(drive), "free": free, "size": size,
                 "open": has and (bool(key_of(drive).get("open")) if known else opens_without(store)), "devices": sorted(labels(store).values(), key=lambda d: -d["last"])}
 
 
@@ -1003,7 +1009,7 @@ def set_up(drive, is_open=False):
         return {"code": code}
 
 
-def unlock(drive, typed):
+def unlock(drive, typed, to_read=False):
     with alone(), opened(drive, writing=False) as path:
         store = Store(path)
         if not store.exists():
@@ -1011,7 +1017,12 @@ def unlock(drive, typed):
         store.is_open = opens_without(store)
         before = state()["drives"].get(drive)
         if store.is_open and before and not before.get("open"):
-            raise No("now_open")  # Whoever had the drive can have put another one's backup there.
+            # Whoever had the drive can have changed it, so nothing of ours goes there. What is on it can
+            # still be put back: it may be from another device of the family.
+            if not to_read or not CODES:
+                raise No("now_open")
+            write(CODES, {**codes(), drive: {"key": None, "open": True, "error": "now_open"}})
+            return {"ok": True}
         if not store.is_open:
             store.key = clean_code(typed)
             store.run("--no-lock", "cat", "config", within=300)
@@ -1362,6 +1373,8 @@ def back_up(if_due=False):
         if known.get("drive") != drive or not known["choice"] or if_due and not is_due(known):
             return {"skipped": True}
         try:
+            if is_changed(drive):
+                raise No("now_open")
             newest = known["drives"][drive].get("newest") or []
             with opened(drive) as path, with_its_key(drive):
                 result = write_backup(path, drive, this_device(), newest, known["choice"]["without"])
@@ -1392,7 +1405,7 @@ def write_backup(path, drive, device, newest, without):
     # Also what one that was cut off wrote is still to be read back.
     if drive not in read(WHOLE, {}):
         # Backups that others made there. If one of ours went wrong, nothing there is taken for whole.
-        aside(note_whole, drive, () if state()["drives"][drive].get("trouble") else store.names())
+        aside(note_whole, drive, () if (state()["drives"][drive].get("trouble") or {}).get("error") == "damaged" else store.names())
     root = moment()
     if set(offered(root)) <= set(without):
         raise No("nothing_chosen")
@@ -1930,7 +1943,7 @@ def main(args):
     command, rest = (args[0], args[1:]) if args else ("", [])
     # Only where they mean something: a folder can be called anything.
     flags = [a for a in rest if a in ("--open", "--if-due")] if command in ("set-up", "now") else []
-    if command in ("nas", "nextcloud-wait"):
+    if command in ("nas", "nextcloud-wait", "unlock"):
         flags = [a for a in rest if a == "--to-read"]
     names = [a for a in rest if a not in flags]
     match command, names:
@@ -1940,7 +1953,7 @@ def main(args):
             return {"places": [{**d, "known": d["id"] == used} for d in places()]}
         case "peek", [drive]: return peek(drive)
         case "set-up", [drive]: return set_up(drive, "--open" in flags)
-        case "unlock", [drive]: return unlock(drive, sys.stdin.readline())
+        case "unlock", [drive]: return unlock(drive, sys.stdin.readline(), bool(flags))
         case "now", []:
             return back_up("--if-due" in flags)
         case "list", [drive]: return backups(drive)
@@ -1957,6 +1970,8 @@ def main(args):
         case "forget", [drive]:
             with alone():
                 aside(give_up, drive)
+                if drive in codes():
+                    aside(write, CODES, {d: c for d, c in codes().items() if d != drive})
                 with changing() as known:
                     known["drives"].pop(drive, None)
                     known["far"].pop(drive, None)

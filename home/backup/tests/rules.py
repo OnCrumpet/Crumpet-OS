@@ -358,7 +358,8 @@ class RulesTest(unittest.TestCase):
                         f.write(text)
                 lines({"message_type": "summary"})
             if "tree" in what:
-                return 0, json.dumps({"nodes": [{"name": "Documents"}, {"name": ".local"}]})
+                inside = {"/h": ["Documents", ".local"], "/h/.local": ["share"], "/h/.local/share": ["fonts"]}
+                return 0, json.dumps({"nodes": [{"name": n, "type": "dir"} for n in inside.get(what[-1].partition(":")[2], [])]})
             if "ls" in what:
                 for path, kind in (("Documents", "dir"), (".local/share/fonts", "dir"), (".local/share/fonts/f", "file")):
                     lines({"message_type": "node", "path": f"/h/{path}", "type": kind, "size": 1})
@@ -484,6 +485,10 @@ class RulesTest(unittest.TestCase):
         os.unlink(tv.WHOLE)
         tv.back_up()
         self.assertNotIn(old, seen)
+        os.unlink(tv.WHOLE)
+        tv.change_drive(STICK, trouble={"error": "in_use"})
+        tv.back_up()
+        self.assertNotIn(old, seen, "that one says nothing about it")
         os.unlink(tv.WHOLE)
         tv.change_drive(STICK, trouble={"error": "damaged"})
         tv.back_up()

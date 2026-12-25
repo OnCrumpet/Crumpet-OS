@@ -337,6 +337,27 @@ class EngineTest(unittest.TestCase):
         self.no("wrong_code", self.tv.back_up)
         self.no("now_open", self.tv.unlock, "AAAA-1111", "")
         self.no("needs_code", self.tv.back_up)
+        # What is on it now can be put back: the drive may be the family's. Nothing goes on it.
+        self.file(self.tv, "Documents/b", "theirs")
+        other = self.device("third")
+        other.unlock("AAAA-1111", "")
+        self.file(other, "Documents/b", "theirs")
+        backup = other.back_up()["backup"]
+        os.environ.update(HOME=self.tv.HOME)
+        self.tv.unlock("AAAA-1111", "", True)
+        came = self.tv.fetch("AAAA-1111", backup)
+        self.assertEqual(self.text(self.tv, f"{came['folder']}/Documents/b"), "theirs")
+        self.assertTrue(self.tv.peek("AAAA-1111")["changed"])
+        self.no("now_open", self.tv.choose, "AAAA-1111", '{"without": [], "every": "day"}')
+        self.no("now_open", self.tv.back_up)
+        # Forgotten, it is a drive like any other that opens without a code.
+        self.tv.main(["forget", "AAAA-1111"])
+        self.tv.unlock("AAAA-1111", "")
+        self.assertFalse(self.tv.peek("AAAA-1111")["changed"])
+        # A new backup on it is the way on.
+        self.tv.set_up("AAAA-1111")
+        self.assertFalse(self.tv.peek("AAAA-1111")["changed"])
+        self.assertTrue(self.tv.back_up()["ok"])
 
     def test_a_drive_that_does_not_answer(self):
         bad = f"{self.place}/bin"

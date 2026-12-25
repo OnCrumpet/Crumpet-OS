@@ -221,7 +221,7 @@ Window {
             const known = now.drives.find(one => one.id === chosen.id)
             // The app was closed while the code was on the screen, so nobody may have it.
             if (answer.known && known && known.code_shown) newCode(chosen.id)
-            else if (answer.known) start_()
+            else if (answer.known && !answer.changed) start_()
             else if (answer.has) open("new")
             else if (far && typeof answer.free === "number" && total > answer.free)
                 mayNotFit(qsTr("What you chose is larger than what is free there. You can turn something off, choose another place, or try it."), () => setUp(false))
@@ -245,7 +245,7 @@ Window {
             found = answer
             if (!answer.has) trouble = none
             else if (answer.known) showBackups()
-            else if (answer.open) ask(["unlock", place.id], "", showBackups)
+            else if (answer.open) ask(["unlock", place.id, "--to-read"], "", showBackups)
             else open("type")
         })
     }
@@ -335,7 +335,7 @@ Window {
         })
     }
     function entered(typed) {
-        ask(["unlock", chosen.id], typed, () => { if (aim === "back") showBackups(); else start_() })
+        ask(["unlock", chosen.id, ...toRead], typed, () => { if (aim === "back") showBackups(); else start_() })
     }
     function setUp(open_) {
         ask(["set-up", chosen.id, ...(open_ ? ["--open"] : [])], "", answer => {
