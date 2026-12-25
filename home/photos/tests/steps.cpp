@@ -95,6 +95,7 @@ private Q_SLOTS:
         packets[4] = packets[196] = 0x47;
         QVERIFY(!Steps::finds(packets));
         QVERIFY(!Steps::finds(QByteArrayView("\0\0\1\xba and more", 13)));
+        QVERIFY(!Steps::finds(QByteArrayView("\0\0\1\xb3 and more", 13)));
         QVERIFY(Steps::finds(QByteArrayView("\0\0\0\x20" "ftypisom", 12)));
         QVERIFY(Steps::finds(QByteArrayView("G", 1)));
         QVERIFY(Steps::finds({}));

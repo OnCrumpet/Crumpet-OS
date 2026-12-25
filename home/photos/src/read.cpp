@@ -184,7 +184,7 @@ QString titleOf(const QString &name, const QString &when)
     // What is left without the words that programs use says whether a person wrote something.
     static const QRegularExpression made(uR"((?<!\p{L})(?:IMG_E|C?IMG|VID|MVI|MOV|_?DSC[NF]?|PXL|GOPR|G[HXPL]|DJI|SAM|HPIM|PICT|MAH|WA|P|C|TS|MP|AT|VIDEO|WHATSAPP|SIGNAL|TELEGRAM|SCREEN[ _-]?RECORD(?:ING|ER)?|RPREPLAY[_ ]?FINAL)(?!\p{L}))"_s, QRegularExpression::CaseInsensitiveOption);
     static const QRegularExpression code(u"^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$"_s, QRegularExpression::CaseInsensitiveOption);
-    static const QRegularExpression letter(u"\\p{L}"_s), digit(u"\\d"_s), number(u"\\d{5}"_s);
+    static const QRegularExpression letter(u"\\p{L}"_s), digit(u"\\d"_s), number(u"\\d{5}|^\\d{3}[-_]\\d{4}$"_s);
     if (code.match(title).hasMatch())
         return when;
     QString rest = title;

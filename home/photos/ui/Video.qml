@@ -23,6 +23,7 @@ Window {
     property bool over: false
     property bool seen: false           // the film has begun
     readonly property bool plays: video.playbackState === MediaPlayer.PlayingState
+    property bool stepping: false       // by the key that is down
     property real zoom: 1
     property real acrossBy: 0
     property real downBy: 0
@@ -40,6 +41,7 @@ Window {
     // The buttons do not come back for it: one looks at the picture.
     function step(by) {
         if (!seen) return
+        stepping = true
         seek.stop()
         target = -1
         player.step(by, video.duration)
@@ -117,11 +119,14 @@ Window {
         Keys.onPressed: event => {
             event.accepted = true
             const key = event.key
+            if (!event.isAutoRepeat) window.stepping = false
             if (window.large && press.isBack(key)) { if (!event.isAutoRepeat) window.normal() }
             else if (window.large && press.isOk(key)) { if (!event.isAutoRepeat) window.larger() }
             else if (window.large && [Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].includes(key))
                 window.move(key === Qt.Key_Right ? 1 : key === Qt.Key_Left ? -1 : 0, key === Qt.Key_Down ? 1 : key === Qt.Key_Up ? -1 : 0)
             else if (press.isBack(key) || key === Qt.Key_MediaStop) { if (!event.isAutoRepeat) window.say("back") }
+            // A key that is still held from a step does not jump, if the film turns out not to have any.
+            else if (event.isAutoRepeat && !window.steps && window.stepping && (key === Qt.Key_Left || key === Qt.Key_Right)) return
             else if (window.steps && (key === Qt.Key_Left || key === Qt.Key_Right)) window.step(key === Qt.Key_Right ? 1 : -1)
             else if (!window.plays && key === Qt.Key_Up) window.larger()
             else if (key === Qt.Key_Left || key === Qt.Key_AudioRewind) window.jump(-1, event.isAutoRepeat)
