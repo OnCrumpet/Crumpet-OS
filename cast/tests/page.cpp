@@ -395,16 +395,22 @@ private Q_SLOTS:
         opened(page);
         page.ask();
         QTRY_VERIFY(page.is("asked"));
+        auto *fades = page.guests.findChild<QTimer *>(u"fades"_s);
+        // It still waits, and someone goes to the second question and back.
+        page.read();
+        page.press(Qt::Key_Return);
+        page.press(Qt::Key_Escape);
+        sees(page, question, u"Allow"_s);
+        QVERIFY(!fades->isActive());
         page.guests.withdraw(QHostAddress(u"192.0.2.7"_s));
-        QVERIFY(page.guests.findChild<QTimer *>(u"fades"_s)->isActive());
+        QVERIFY(fades->isActive());
         auto *waits = page.guests.findChild<QTimer *>(u"waits"_s);
         page.read();
         const int left = waits->remainingTime();
         page.press(Qt::Key_Return);
-        QVERIFY(!page.guests.findChild<QTimer *>(u"fades"_s)->isActive());
+        QVERIFY(!fades->isActive());
         QVERIFY(waits->remainingTime() > left);
         // It gives up once more, now that they said yes.
-        auto *fades = page.guests.findChild<QTimer *>(u"fades"_s);
         page.guests.withdraw(QHostAddress(u"192.0.2.7"_s));
         QVERIFY(!fades->isActive());
         // Back to the first question, which nobody has said yes to: it must not keep others waiting.
