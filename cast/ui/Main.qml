@@ -233,7 +233,7 @@ Window {
                 width: parent.width
                 color: window.dim
                 lineHeight: 1.25
-                text: window.asked && window.lent && guests.keeps ? qsTr("Its address on your network is %1. If you allow it, it can show things and change the volume whenever this child has the TV, without the PIN and also on other days. After this one, no other is let in. Say no if it is not the child’s own.").arg(guests.askingFrom)
+                text: window.asked && window.lent && guests.keeps ? qsTr("Its address on your network is %1. If you allow it, it can show things and change the volume whenever this child has the TV, without the PIN and also on other days. Say no if it is not the child’s own.").arg(guests.askingFrom)
                     : window.asked && window.lent ? qsTr("Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.").arg(guests.askingFrom)
                     : window.asked ? qsTr("Its address on your network is %1. If you allow it, it can show things and change the volume until it was not used for two hours. Say no if you did not expect this.").arg(guests.askingFrom)
                     : qsTr("If not, they only find it while “Cast to this TV” is open. Either way you are asked here before anything is shown, and you can change this on that page.")
