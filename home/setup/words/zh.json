@@ -112,6 +112,8 @@
  "What it sends by itself": "设备自动发送的内容",
  "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "它会查询更新和时间，并检查网络是否可用。它不会发送姓名，也不会发送您所做的事情。与访问任何网站一样，服务器会看到您的网络地址。",
  "Children on this TV?": "有孩子使用这台电视吗？",
- "Each can have a home screen of their own, with the apps and times you choose. You find that later in the settings.": "每个孩子都可以有自己的主屏幕，使用您选择的应用和时间。稍后可在设置中找到。",
- "The first start takes a little longer.": "首次启动需要稍长时间。"
+ "Each can have a home screen of their own, with the apps and times you choose. The last page leads you there.": "每个孩子都可以有自己的主屏幕，使用您选择的应用和时间。最后一页会带您前往设置。",
+ "The first start takes a little longer.": "首次启动需要稍长时间。",
+ "Opens the settings where you add each child.": "打开可以添加每个孩子的设置。",
+ "Start with the children’s screens": "先设置孩子的主屏幕"
 }

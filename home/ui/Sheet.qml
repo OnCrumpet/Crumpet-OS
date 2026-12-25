@@ -10,6 +10,7 @@ FocusScope {
     property string topic              // what it is about, to take it back
     property var no: null              // when it is left without a choice
     property var choices: []
+    property int patience: 0           // after so many milliseconds without a press it is left, if any
     property Item from: null
     readonly property var spokenTitle: [title, text]
     anchors.fill: parent
@@ -18,6 +19,9 @@ FocusScope {
     Behavior on opacity { NumberAnimation { duration: Look.quick } }
     readonly property bool shown: opacity === 1 || activeFocus
 
+    // Also a press that leads nowhere shows that somebody is there.
+    Keys.onPressed: event => { if (waiting.running) waiting.restart(); event.accepted = false }
+
     function ask(what) {
         title = what.title || ""
         text = what.text || ""
@@ -25,21 +29,25 @@ FocusScope {
         signs = what.signs || []
         topic = what.topic || ""
         no = what.no || null
+        patience = what.patience || 0
         // Whatever is chosen, the sheet goes first: the choice may open the next one.
         choices = what.choices.map(choice => Object.assign({}, choice, { run: () => { hide(); if (choice.run) choice.run() } }))
         lines.toFirst()
         opacity = 1
+        if (patience) waiting.restart(); else waiting.stop()
         lines.forceActiveFocus()
     }
     function leave() { const then = no; hide(); if (then) then() }
     function hide() {
         no = null
+        waiting.stop()
         if (!opacity) return
         opacity = 0
         lines.focus = false
         if (from) from.forceActiveFocus()
     }
 
+    Timer { id: waiting; interval: sheet.patience; onTriggered: sheet.leave() }
     Rectangle { anchors.fill: parent; color: "#cc05070b" }
     TapHandler { onTapped: sheet.leave() }
     Rectangle {
@@ -99,6 +107,8 @@ FocusScope {
                     // With large letters the list is what gets shorter, so that the question stays on the screen.
                     height: Math.min(contentHeight, 620 * Look.u, Math.max(200 * Look.u, sheet.height - head.height - (drawn.visible ? drawn.height + drawn.parent.spacing : 0) - 152 * Look.u))
                     list: sheet.choices
+                    round: contentHeight <= height + 1
+                    onCurrentIndexChanged: if (waiting.running) waiting.restart()
                     onBack: sheet.leave()
                 }
             }

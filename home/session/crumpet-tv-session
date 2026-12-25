@@ -47,6 +47,9 @@ export XDG_SESSION_DESKTOP=crumpet-bigscreen
 export QT_QPA_PLATFORM='wayland;xcb' QT_WAYLAND_DISABLE_WINDOWDECORATION=1
 export XDG_CONFIG_DIRS=/usr/share/crumpet-home/xdg:/usr/share/crumpet-home/colours:${XDG_CONFIG_DIRS:-/etc/xdg}
 systemctl --user reset-failed
+# Without a mouse in use KWin's arrow stands in the middle of a black TV until something is drawn. So KWin
+# begins with an empty one, and is given the usual one once the home screen is there (start, src/main.cpp).
+XCURSOR_THEME=crumpet-nothing XCURSOR_SIZE=24 \
 kwin_wayland --xwayland --no-lockscreen --exit-with-session=/usr/lib/crumpet-home/start
 code=$? times=$XDG_RUNTIME_DIR/crumpet-kwin-stopped
 # When KWin itself stops soon after it began, start could not count that. Bigscreen brings its own

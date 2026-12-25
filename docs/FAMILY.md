@@ -16,9 +16,12 @@ also so after a start.
 | | |
 |---|---|
 | Apps | None until you choose some. New apps are never added by themselves. Crumpet Market is not offered, as it adds and removes apps, nor Crumpet Files, which deletes files for everybody, nor Crumpet Films, which shows every film and knows no age limits, nor are the pages that let phones in as remotes, let them cast, or let an old device bring things. |
-| A film from a phone | While a child has the TV, nothing can be cast to it. "A film from a phone" on the child's home screen, beside the apps you gave them, asks for the PIN. Then the first phone, tablet or computer that is allowed on the page that opens can show anything on it, and no other, also when casting was closed meanwhile. Another one needs the PIN again. So stay until the film runs: before a phone was allowed, the child could allow one. That ends when somebody else goes on, the time is over, the device sleeps or restarts, or after four hours |
-| Wishes | The plus on a child's home screen shows the names and pictures of the other apps you could give them. What they press gets a heart and opens nothing. The child is told that you see it the next time you use the TV, and can fetch you at once. You see it after the PIN and decide. Can be turned off, for all children |
-| Free games | Five that work with a TV remote are among the wishes, and in Settings, before they are on the device. Your yes downloads the game from Flathub, for everybody here. The child sees "On its way", and can press to try again if it did not come. Taking it back stops a download, but does not remove a game that is here |
+| A film from a phone | While a child has the TV, nothing can be cast to it. "A film from a phone" on the child's home screen, beside the apps you gave them, asks for the PIN. If no grown-up is there, it can wait as a wish. Then the first phone, tablet or computer that is allowed on the page that opens can show anything on it, and no other, also when casting was closed meanwhile. Another one needs the PIN again. So stay until the film runs: before a phone was allowed, the child could allow one. That ends when somebody else goes on, the time is over, the device sleeps or restarts, or after four hours |
+| Their own tablet | Choose "Always allow the same one" there, and the child goes on with that phone or tablet without the PIN, within their time, also on other days. That phone has to be allowed within ten minutes, else it is for this time only and a note says so. No other one is let in that way, except that phones [behind one repeater](#what-it-does-not-do) can look the same. Settings > Children shows it, and can end it |
+| Putting an app away | Hold OK on it and choose "Put it away". A child does that alone, and gets it back with the plus. It stays theirs, so it still counts among their apps in Settings, which says that it was put away |
+| Taking an app away | Hold OK on it, on the child's home screen, and choose "Take it away". It needs the PIN. Or switch it off in Settings > Children |
+| Wishes | The plus on a child's home screen shows the names and pictures of the other apps you could give them. What they press gets a heart and opens nothing. The child is told that you see it the next time you use the TV, and can fetch you at once. You see it after the PIN and decide. When you gave or took an app on their page, or came for a film, the other wishes are shown before the PIN is over. That list closes by itself after two minutes without a press, but put the remote down only when it is gone. Can be turned off, for all children |
+| Free games | Five that work with a TV remote are among the wishes, and in Settings, before they are on the device. Your yes downloads the game from Flathub, for everybody here. The child sees "On its way" and how much of it is here, and can press to try again if it did not come. Taking it back stops a download. If the game is here already and no other child has it, you are asked whether to remove it from the device too |
 | The browser | It is your own, with your sign-ins. When you allow it and its parental lock does not keep it to the sites on its first page, you are asked which websites the child may open |
 | One website | Add it to the home screen in Crumpet Browser ("Add this site as an app" in its menu). Then you can give it to a child like an app, and it is found by its picture. Its tile opens the whole browser, so you are asked the same, also when the child has the browser already. Crumpet Browser keeps one such tile for each website |
 | Saved games | In the games [listed below](#a-saved-game-for-each-child), each child has a player of their own. Removing a profile deletes what it saved in them |
@@ -27,6 +30,7 @@ also so after a start.
 | Days off | Saturday and Sunday, or what is usual in your country. They have limits of their own |
 | More time | With the PIN: from the page that says the time is over, or in Settings. It is for today only, and also counts after the evening hour |
 | Ask who is watching | When the device or the TV is turned on after a grown-up had it. After a child had it, it is still that child's |
+| Giving it back | When you take over from a child, a note reminds you to press the two heads before you give the remote back. Nothing locks by itself |
 | Changing between children | Free, unless you ask for the PIN there. Settings asks once which you want, when there are two children and a limit |
 
 A child can choose another picture of their own, but not one that another child has.
@@ -68,6 +72,10 @@ the device has to be erased.
   between, a child can get that day's time twice. If it starts again later, even the next morning, the
   child can have less that day.
 - It counts for this device only.
+- "Always allow the same one" knows a phone by the number of its network card. Somebody who knows that number can give
+  it to another phone. A phone that makes up a new one, as some do when a network is forgotten and joined again,
+  needs the PIN again. Phones behind a second router, and behind some Wi-Fi
+  repeaters, look like one and the same from here: do not choose it for one of them.
 
 ## How it works
 
@@ -80,9 +88,10 @@ key opens KRunner on a TV.
 
 | In `/var/lib/crumpet-os/family/` | |
 |---|---|
-| `children.json` | Names, pictures, apps, limits, and the choices for all of them |
+| `children.json` | Names, pictures, apps, limits, the choices for all of them, and the network card of a child's own phone and the day it was allowed |
 | `today.json` | Who has the device, and what was used and given today and on the seven days before |
 | `wishes.json` | The apps that each child wished for |
+| `aside.json` | The apps that each child put away on their own page |
 
 Nothing leaves the device. The days before are only there for a clock that was wrong for a while, and
 no page shows them.
@@ -146,9 +155,11 @@ One line of JSON for each connection, and one line back.
 | `lock` | | |
 | `be` | `who`: a child, `"grown"`, or `null` for nobody yet | For `"grown"`, and for leaving a child if `ask_to_swap` is on |
 | `wish` | `who`, `app`, `on`. Twelve are kept for each child: with more, the oldest goes, so the home screen says when it is enough. None is added while `may_wish` is off | For another child than the one who has the device |
+| `aside` | `who`, `app`, `on`: a child puts one of their own apps away, or takes it back. Only the home screen hides it: it is no lock | For another child than the one who has the device |
 | `look` | `who`, `picture` | For another child than the one who has the device |
-| `lend` | `who`: the child who has the device, `on`. Casting is let through, for one phone or computer each time | To turn it on |
-| `take` | `lent`: the time it is about, `phone`: the address that casting lets in. A second one is refused. Empty: the device is on another network, and nobody is let in any more | |
+| `lend` | `who`: the child who has the device, `on`, `always`, `other`. Casting is let through, for one phone or computer each time. With `always`, the one that comes within ten minutes is kept as the child's own | To turn it on, unless the child has one of their own and `other` is not set: without the PIN, only that one is let in |
+| `disown` | `who`: their own phone needs the PIN again | Yes |
+| `take` | `lent`: the time it is about, `phone`: the address that casting lets in. A second one is refused, and so is any but their own while `only` is set. Empty: the device is on another network, and nobody is let in any more | |
 | `more` | `who`, `minutes`: 0 takes back what was given | Yes |
 | `save` | `child`: without an `id` it is a new one | Yes |
 | `remove` | `who` | Yes |
@@ -156,6 +167,6 @@ One line of JSON for each connection, and one line back.
 
 A grown-up who has the device needs no PIN for these. Every answer is the whole state: `who`,
 `children` with `left` in seconds (`null` without a limit) and `why` it is over, and `error` with a
-sentence when something was refused. `lent` is `null`, or another text each time that a phone may show something, and `phone` the address that was let in this time: `null` if none was yet, and empty if it may be somebody else's by now. `lost` says that the children could not be read.
+sentence when something was refused. `lent` is `null`, or another text each time that a phone may show something, and `phone` the address that was let in this time: `null` if none was yet, and empty if it may be somebody else's by now. `only` says that nobody but the child's own phone is let in this time, `own`, for each child, the day that it was allowed, or `null`. Its number is not told. `keeps` says that the next one is kept as their own, and `kept` is `true` once that worked, `"late"` if it came after the ten minutes, and `"no"` if it could not be kept. `lost` says that the children could not be read.
 
 `crumpet-os-family status` shows the same in a terminal.

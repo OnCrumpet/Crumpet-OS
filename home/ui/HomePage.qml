@@ -139,7 +139,7 @@ FocusScope {
 
     Keys.onPressed: event => {
         if (apps.starting.id) {
-            if (press.isBack(event.key)) apps.leave()
+            if (press.isBack(event.key)) { apps.callOff(); if (!windows.atHome) windows.goHome() }
             event.accepted = true
         } else if (moving) {
             if (event.key === Qt.Key_Left) apps.move(moving, place.rightToLeft ? 1 : -1)
@@ -155,7 +155,9 @@ FocusScope {
         else if (event.key === Qt.Key_Up) { step(-1); event.accepted = true }
         else if (press.isBack(event.key) && !event.isAutoRepeat) {
             Look.click("back")
-            if (at === "home" && page.last) windows.goTo(page.last.window)
+            // An app came up while the key was on its way here. Back leads out of that, not into the one before.
+            if (!windows.atHome) windows.goHome()
+            else if (at === "home" && page.last) windows.goTo(page.last.window)
             else toStart()
             event.accepted = true
         }

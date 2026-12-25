@@ -12,11 +12,19 @@ screen on the TV. There is no account and no server.
 |---|---|---|
 | Windows | Right click on a file, "Cast to Device" (DLNA) | A program that asks in the same way. Not Windows itself |
 | Android | The cast button of an app that knows DLNA or FCast: Grayjay for videos from the web, BubbleUPnP or [CastLab](https://f-droid.org/packages/app.fedilab.castlab/) for one's own | The same. Not the apps |
+| Mac, Linux | [Go2TV](https://github.com/alexballas/go2tv) (DLNA), on Flathub too. It finds this TV by itself | Its command line program 2.10.1 on Linux, with FLAC and WAV. Not its window, and not on a Mac |
 | Windows, Mac, Linux | FCast Sender, also for the whole screen with sound | GStreamer's own sender for the screen. Not FCast Sender |
 | iPhone, iPad, any phone | "Phone as remote" sends photos, films and files, without an app ([more](../remote/README.md)) | See there |
 
 The page on the TV names one way for each device, and none of the protocols: invented people of our AI
 audience did not know what to do with "DLNA" and "FCast".
+
+A song arrives as it was sent: nothing is packed again on the way, and the TV shows under its name what came,
+such as "Sent as FLAC, 44.1 kHz, 16 bit". At full volume the player hands it to PipeWire with all its bits and samples. PipeWire then
+converts it to the rate of the output, which is 48 kHz. It
+could follow the song (`default.clock.allowed-rates`), but PipeWire's own manual, pipewire.conf(5), leaves that off
+"because of various kernel and Bluetooth issues", and so do we. Seen with Go2TV, FLAC of
+96 kHz and 24 bits and WAV of 44.1 kHz, and an output that is not a real device.
 
 What does not work, and why:
 
@@ -48,9 +56,10 @@ What does not work, and why:
 - The exception: with the PIN, a grown-up can let a phone show something to the child who has the TV
   ([more](../docs/FAMILY.md)). Nobody who was allowed before is allowed then. The first yes on this page is
   the only one, since the child may be the one who presses OK later, and the page changes no settings.
+  A tablet that a grown-up allowed for good comes in without a question, and no other can ask then.
   Whoever is allowed can show anything. It ends by itself, and what is shown ends with it.
 - It listens only while its page is open or something is shown, unless someone turns on "Also be ready
-  when this page is closed". The first time that someone allows a device, or closes the page, it asks whether to, with
+  when this page is closed". The first time that someone allows a device, or closes the page after that, it asks whether to, with
   "Yes" chosen at first, and what was allowed starts after the answer: nearly everyone who tried it expected the phone to find the TV, and nothing is shown without a
   second yes. A child is not asked. Only addresses on the device's own networks are answered.
 - Others on the network learn that the TV is there and its name, but not what is shown.

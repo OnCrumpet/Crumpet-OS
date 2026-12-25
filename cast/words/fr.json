@@ -39,6 +39,7 @@
  "No, only then": "Non, seulement là",
  "This could not be shown. Try sending it once more.": "Impossible d'afficher ce contenu. Essayez de l'envoyer encore une fois.",
  "OK goes on. Left and right move ten seconds. Up repeats a part.": "OK reprend. Gauche et droite avancent ou reculent de dix secondes. Haut répète un passage.",
+ "OK goes on. Left and right move ten seconds.": "OK reprend. Gauche et droite avancent ou reculent de dix secondes.",
  "10 seconds back": "10 secondes en arrière",
  "10 seconds on": "10 secondes en avant",
  "The part to repeat begins here. Press Up again where it ends.": "Le passage à répéter commence ici. Appuyez encore sur haut là où il finit.",
@@ -56,5 +57,13 @@
  "One phone, tablet or computer was allowed already, and any other is refused. To allow another one, press “A film from a phone” again.": "Un téléphone, une tablette ou un ordinateur a déjà été autorisé, et tout autre est refusé. Pour en autoriser un autre, appuyez de nouveau sur « Film d'un téléphone ».",
  "Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.": "Son adresse sur votre réseau est %1. Si vous l'autorisez, il pourra afficher des contenus et changer le volume jusqu'à ce que quelqu'un d'autre utilise cette TV, pendant quatre heures au plus. Après celui-ci, aucun autre n'est admis. Refusez si vous ne vous y attendiez pas.",
  "Paused": "En pause",
- "That part is too long to repeat. Choose a shorter one.": "Ce passage est trop long pour être répété. Choisissez-en un plus court."
+ "That part is too long to repeat. Choose a shorter one.": "Ce passage est trop long pour être répété. Choisissez-en un plus court.",
+ "Mac and Linux": "Mac et Linux",
+ "Get Go2TV, a free program. Open a film, song or photo in it and choose this TV there.": "Installez Go2TV, un programme gratuit. Ouvrez-y un film, une chanson ou une photo et choisissez-y ce téléviseur.",
+ "Loading what was sent…": "Chargement de ce qui a été envoyé…",
+ "Sent as %1": "Envoyé en %1",
+ "%1 bit": "%1 bits",
+ "Ready. This TV is called “%1”. Only the phone or tablet that a grown-up allowed for good can show something.": "Prête. Cette TV s'appelle « %1 ». Seul le téléphone ou la tablette qu'un adulte a autorisé pour de bon peut montrer quelque chose.",
+ "If their own is refused now, it can have joined the network anew. Press “A film from a phone” again: with the PIN, you can allow it once more, or another one.": "Si le sien est refusé, il a peut-être rejoint le réseau à nouveau. Appuyez encore sur « Film d'un téléphone » : avec le code, vous pouvez l'autoriser de nouveau, ou en autoriser un autre.",
+ "Its address on your network is %1. If you allow it, it can show things and change the volume whenever this child has the TV, without the PIN and also on other days. Say no if it is not the child’s own.": "Son adresse sur votre réseau est %1. Si vous l'autorisez, il pourra afficher des contenus et changer le volume chaque fois que cet enfant a la TV, sans le code et aussi les autres jours. Refusez si ce n'est pas celui de l'enfant."
 }

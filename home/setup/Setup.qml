@@ -141,9 +141,11 @@ Window {
             { label: qsTr("Ask for a PIN"), sign: "lock", about: qsTr("Before the system is changed, taken back a version or erased."), run: () => window.askPin("") },
             // Highlighted on a TV, where nobody expects to be asked for a PIN.
             { label: qsTr("Don't ask"), likely: setup.edition === "tv", about: qsTr("Nothing to remember. Add only apps you trust: without a PIN, an app could change the system.") + (device.ownHome ? " " + qsTr("You can choose a PIN later in the settings.") : ""), run: () => window.protect("open", "") },
-            ...(setup.edition === "tv" && device.ownHome ? [{ kind: "says", sign: "people", label: qsTr("Children on this TV?"), about: qsTr("Each can have a home screen of their own, with the apps and times you choose. You find that later in the settings.") }] : [])]
-        const last = [{ label: qsTr("Start"), sign: "check", run: () => { window.page = "leaving"; setup.finish() } }]
+            ...(setup.edition === "tv" && device.ownHome ? [{ kind: "says", sign: "people", label: qsTr("Children on this TV?"), about: qsTr("Each can have a home screen of their own, with the apps and times you choose. The last page leads you there.") }] : [])]
+        const start = next => { window.page = "leaving"; setup.finish(next) }
+        const last = [{ label: qsTr("Start"), sign: "check", run: () => start("") }]
         return !device.ownHome ? last : last.concat(
+            setup.edition === "tv" ? { label: qsTr("Start with the children’s screens"), sign: "people", about: qsTr("Opens the settings where you add each child."), run: () => start("children") } : [],
             { kind: "says", sign: practice.pressed ? "check" : "home", label: qsTr("Press Home"), heard: practice.pressed,
               about: practice.pressed ? qsTr("That works") : qsTr("It brings you back to the home screen from everywhere.") + (things.tvRemote ? "\n" + qsTr("On the TV’s own remote, hold Back instead.") : "") },
             { kind: "says", sign: practice.held ? "check" : "settings", label: qsTr("Hold Home"), heard: practice.held,

@@ -1,0 +1,10 @@
+[Unit]
+Description=Fetch the TV Guide Every Few Hours
+
+[Timer]
+OnStartupSec=5min
+OnUnitInactiveSec=4h
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

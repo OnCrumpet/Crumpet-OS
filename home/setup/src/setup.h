@@ -66,7 +66,10 @@ public:
     /// "ask", with the PIN, or "open".
     Q_INVOKABLE void protect(const QString &page, const QString &mode, const QString &pin);
     /// Notes that it was done. What ends the program is in main.cpp.
-    Q_INVOKABLE void finish();
+    /// `next`: a section of the home screen's settings that it should begin with.
+    Q_INVOKABLE void finish(const QString &next = {});
+    /// What was given to finish() last. Only once.
+    Q_INVOKABLE QString takeNext();
     Q_SIGNAL void finishing();
 Q_SIGNALS:
     void changed();

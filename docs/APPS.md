@@ -18,7 +18,7 @@ What not everyone needs, or what is large, is left to Crumpet Market: office pro
 
 | For | App |
 |---|---|
-| Backups to a USB drive, a Nextcloud or a network drive, and getting them back | Backup, [written for Crumpet OS](../home/backup/README.md) on top of restic and rclone |
+| Backups to a USB drive, a Nextcloud, a network drive, another computer or rented storage, and getting them back | Backup, [written for Crumpet OS](../home/backup/README.md) on top of restic and rclone |
 | Photos, files and contacts from the computer or phone someone had before | Move in, [written for Crumpet OS](../movein/README.md) |
 
 Those that move things from an old device elsewhere are made for one pair of systems, or need something installed on the
@@ -64,6 +64,7 @@ KDE makes the last three as well, but Arch has no packages of them, so the image
 | Films and series of your own with their covers, on the device, a USB stick and in shared folders at home | Crumpet Films, [written for Crumpet OS](../home/films/README.md) |
 | Your own files, on the device and in shared folders at home | Crumpet Files, [written for Crumpet OS](../home/files/README.md) |
 | Films, music, photos and a computer's screen from other devices | Cast to this TV, [written for Crumpet OS](../cast/README.md) |
+| Television from an aerial, with a USB tuner | Live TV, [written for Crumpet OS](../home/live/README.md) |
 
 The apps for this that exist want a mouse or a finger, so rule 3 applies.
 

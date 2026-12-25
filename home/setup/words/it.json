@@ -112,6 +112,8 @@
  "What it sends by itself": "Che cosa invia da solo",
  "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "Chiede gli aggiornamenti e l’ora, e se internet funziona. Non invia nessun nome né nulla di ciò che fai. I server vedono il tuo indirizzo internet, come ogni sito web.",
  "Children on this TV?": "Ci sono bambini che usano questa TV?",
- "Each can have a home screen of their own, with the apps and times you choose. You find that later in the settings.": "Ognuno può avere una propria schermata iniziale, con le app e gli orari che scegli tu. Lo trovi più tardi nelle impostazioni.",
- "The first start takes a little longer.": "Il primo avvio richiede un po’ più di tempo."
+ "Each can have a home screen of their own, with the apps and times you choose. The last page leads you there.": "Ognuno può avere una propria schermata iniziale, con le app e gli orari che scegli tu. L’ultima pagina ti ci porta.",
+ "The first start takes a little longer.": "Il primo avvio richiede un po’ più di tempo.",
+ "Opens the settings where you add each child.": "Apre le impostazioni dove aggiungi ogni bambino.",
+ "Start with the children’s screens": "Inizia con le schermate dei bambini"
 }
