@@ -15,60 +15,50 @@ Window {
     height: 780
     Size { wide: Math.min(window.screen.width, window.screen.height) }
 
-    // KWin 6.8 sometimes leaves this window as high as before the strip came, and the lowest row of icons
-    // is cut off. Asked once more it does it right. Not for ever, should that be of no use.
-    readonly property bool cut: height > screen.height - bar.height - strip.height + 1
-    Timer {
-        id: again
-        property int tries: 0
-        interval: 1000
-        repeat: true
-        running: window.cut && tries < 5
-        onTriggered: {
-            ++tries
-            console.warn("The home screen is", window.height, "high, of", window.screen.height, "with", bar.height, "and", strip.height, "taken")
-            window.visibility = Window.Windowed
-            Qt.callLater(() => window.visibility = Window.Maximized)
-        }
-    }
-    Timer { interval: 60000; running: !window.cut; onTriggered: again.tries = 0 }
-
     // Everything the parts have to know of each other.
     property var news: []              // notifications, newest first
     property bool quiet: false         // they are kept, but do not pop up
     readonly property bool covered: starting.shown || sheet.shown || page.shown || drawer.openness > 0.9
 
     Backdrop { from: bar.height; whole: window.screen.height }
-    Home {
-        id: home
-        anchors.fill: parent
-        opacity: page.shown ? 0 : 1 - drawer.openness
-        visible: opacity > 0
-        scale: 1 - 0.06 * drawer.openness
-        onOpened: (app, item) => window.open(app)
-        onMore: (app, group) => window.options(app, group)
-        onPulled: way => drawer.pull(way)
-        onReleased: (way, speed) => drawer.settle(way, speed)
-        onSearch: { drawer.show(); drawer.type() }
-        onDown: shade.show()
-        onExplain: news => window.explain(news)
+    // While the screen is locked, KWin 6.8 makes this window as high as if there were no bar and no
+    // strip, and may leave it so. It then reaches under the strip, and the lowest icons were cut off.
+    // Asking KWin again made it worse: a window that is changed while locked stays small.
+    Item {
+        id: room
+        width: parent.width
+        height: Math.min(parent.height, window.screen.height - bar.height - strip.height)
+        Home {
+            id: home
+            anchors.fill: parent
+            opacity: page.shown ? 0 : 1 - drawer.openness
+            visible: opacity > 0
+            scale: 1 - 0.06 * drawer.openness
+            onOpened: (app, item) => window.open(app)
+            onMore: (app, group) => window.options(app, group)
+            onPulled: way => drawer.pull(way)
+            onReleased: (way, speed) => drawer.settle(way, speed)
+            onSearch: { drawer.show(); drawer.type() }
+            onDown: shade.show()
+            onExplain: news => window.explain(news)
+        }
+        Drawer {
+            id: drawer
+            anchors { left: parent.left; right: parent.right }
+            height: parent.height
+            onOpened: app => window.open(app)
+            onMore: app => window.options(app, "drawer")
+        }
+        Pages {
+            id: page
+            anchors.fill: parent
+            onAsk: what => sheet.ask(what)
+            pad: pinPad
+            sheet: sheet
+            onTell: (title, text) => window.say(title, text)
+        }
+        Ask { id: sheet; anchors.fill: parent }
     }
-    Drawer {
-        id: drawer
-        anchors { left: parent.left; right: parent.right }
-        height: parent.height
-        onOpened: app => window.open(app)
-        onMore: app => window.options(app, "drawer")
-    }
-    Pages {
-        id: page
-        anchors.fill: parent
-        onAsk: what => sheet.ask(what)
-        pad: pinPad
-        sheet: sheet
-        onTell: (title, text) => window.say(title, text)
-    }
-    Ask { id: sheet; anchors.fill: parent }
 
     Bar { id: bar; screen: window.screen; news: window.news; quiet: window.quiet; shade: shade; covered: window.covered }
     Strip { id: strip; screen: window.screen; switcher: switcher; covered: window.covered; onHome: window.goHome() }

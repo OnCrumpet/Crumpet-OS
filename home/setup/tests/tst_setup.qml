@@ -227,6 +227,39 @@ Item {
             window.open("language")
             verify(size() > plain * 1.2 && size() < plain * 1.4)
         }
+        // Someone who reads only 中文 does not look for it below the edge.
+        function test_everyLanguageIsInView() {
+            const two = setup.languages
+            setup.languages = ["Deutsch", "English", "Español", "Français", "Italiano", "Português", "Русский", "العربية", "हिन्दी", "日本語", "한국어", "中文"]
+                .map(name => Object.assign({}, two[0], { id: name, name: name }))
+            window.open("language")
+            tryCompare(lines(), "count", 12)
+            tryVerify(() => lines().contentHeight <= lines().height + 1)
+            verify(lines().itemAtIndex(8).height >= label("हिन्दी").height)
+            hears()
+            compare(lines().currentIndex, 0)
+            send(Qt.Key_Up)
+            compare(lines().currentIndex, 11)
+            send(Qt.Key_Down)
+            compare(lines().currentIndex, 0)
+            // Whoever holds the key comes to rest at the end.
+            verify(!lines().step(-1, true))
+            compare(lines().currentIndex, 0)
+            // Also for someone who comes back with the largest letters.
+            device.size = 1.6
+            tryVerify(() => lines().contentHeight <= lines().height + 1)
+            device.size = 1
+            // A finger would touch the line beside it.
+            setup.edition = "phone"
+            tryVerify(() => lines().itemAtIndex(0).height > label("Deutsch").height * 2)
+            setup.edition = "tv"
+            // Other lists end where they end.
+            window.open("looks")
+            hears()
+            send(Qt.Key_Up)
+            compare(lines().currentIndex, 0)
+            setup.languages = two
+        }
         function test_whoChoseAtTheEndGoesOnFromThere() {
             window.open("looks")
             hears()

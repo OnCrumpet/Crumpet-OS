@@ -35,6 +35,9 @@ public:
     double speed() const { return m_speed; }
     bool muted() const { return m_muted; }
 
+    /// What the keys of a remote say (session/keys.conf): OK, and that Back ended it.
+    static constexpr auto okWord = "ok";
+    static constexpr int endedByHand = 7;
     /// The program and what it is given. The test looks at it.
     static QStringList command(const Item &item, const QString &keys, const QString &screen);
 Q_SIGNALS:
@@ -51,11 +54,12 @@ protected:
     virtual bool begin(const Item &item);
     virtual void say(const QJsonArray &what);
     void hear(const QJsonObject &said);
+    /// The program ended, with this code.
+    void ended(int code);
 
 private:
     void load(const Item &item);
     void set(State state);
-    void gone();
     bool openSound();
     void catchUp();
 

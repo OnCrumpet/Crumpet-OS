@@ -358,6 +358,14 @@ Window {
             y: window.upright ? words.y + words.height + 48 * Look.u : window.edge
             height: (window.upright ? backButton.y - 32 * Look.u : parent.height - window.edge) - y
             width: window.upright ? parent.width - 2 * side : parent.width - words.width - 3 * window.edge
+            // Nobody looks further down for a language that they do not see, least of all one who
+            // cannot read the others. So all of them are in view if they fit, and the last is one press
+            // up. On a phone a finger needs higher lines, and moves the list as easily.
+            readonly property bool first: window.page === "language" && setup.edition !== "phone"
+            readonly property real fits: (height - spacing * (count - 1)) / Math.max(1, count)
+            lineHeight: first ? Math.max(36 * Look.u, Math.min(84 * Look.u, fits)) : 84 * Look.u
+            snug: first
+            round: first && contentHeight <= height + 1
             list: window.linesNow()
             deaf: window.deaf
             onBack: window.back()

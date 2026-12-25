@@ -17,7 +17,7 @@ pkg_get_variable(PROTOCOLS wayland-protocols pkgdatadir)
 set(REMOTE ${CMAKE_CURRENT_SOURCE_DIR}/../remote/src)
 
 # What works without a screen: the tests use it alone.
-add_library(parts STATIC src/rules.cpp src/xml.cpp src/kids.cpp src/guests.cpp src/stage.cpp src/player.cpp src/cell.cpp src/dlna.cpp src/fcast.cpp src/door.cpp
+add_library(parts STATIC src/always.h src/rules.cpp src/xml.cpp src/kids.cpp src/guests.cpp src/stage.cpp src/player.cpp src/cell.cpp src/dlna.cpp src/fcast.cpp src/door.cpp
     ${REMOTE}/decide.cpp)
 qt6_generate_wayland_protocol_client_sources(parts PRIVATE_CODE FILES ${PROTOCOLS}/staging/security-context/security-context-v1.xml)
 target_include_directories(parts PUBLIC src ${REMOTE})
@@ -28,13 +28,16 @@ target_compile_definitions(crumpet-cast PRIVATE DATA_DIR="${CMAKE_INSTALL_FULL_D
 target_link_libraries(crumpet-cast PRIVATE parts Qt6::Quick Qt6::DBus)
 
 enable_testing()
-foreach(name rules ways)
+foreach(name rules ways page)
     add_executable(${name}-test tests/${name}.cpp)
     target_compile_definitions(${name}-test PRIVATE HERE="${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(${name}-test PRIVATE parts Qt6::Test)
     add_test(NAME ${name} COMMAND ${name}-test)
     set_tests_properties(${name} PROPERTIES TIMEOUT 120 ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 endforeach()
+
+target_link_libraries(page-test PRIVATE Qt6::Quick)
+set_tests_properties(page PROPERTIES TIMEOUT 300 ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 
 install(TARGETS crumpet-cast RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY ui words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-cast)
