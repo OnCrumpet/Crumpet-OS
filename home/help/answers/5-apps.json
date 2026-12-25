@@ -18,12 +18,12 @@
    "id": "remove", "ask": "How do I remove an app?",
    "do": [
     "Hold OK on the app on the home screen.",
-    "Choose {See it in Crumpet Market}, and remove it there.",
+    "Choose {Remove it from this TV}, and then {Remove it}.",
     "If you only want it out of the way, choose {Take it off this row}. It is then further down, under {More apps}."
    ],
    "then": "If that line is missing, look for the app in Crumpet Market itself. If it cannot be removed there either, it came with the system and stays.",
    "rests": {
-    "home/ui/Main.qml": ["if (app.flatpak) choices.push({ label: qsTr(\"See it in Crumpet Market\")", "qsTr(\"Take it off this row\")"],
+    "home/ui/Main.qml": ["if (app.removable) choices.push({ label: qsTr(\"Remove it from this TV\")", "label: qsTr(\"Remove it\")", "qsTr(\"Take it off this row\")"],
     "home/ui/HomePage.qml": ["qsTr(\"More apps\")"]
    }
   },
@@ -68,7 +68,7 @@
    "id": "watch", "ask": "How do I watch something?", "app": "io.github.oncrumpet.browser",
    "do": [
     "Open Crumpet Browser and go to the website of the service you use. Sign in there as on a computer.",
-    "If the row {Get started} is on the home screen, YouTube opens from there with one press. You do not have to sign in.",
+    "If the row {Get started} is on the home screen, YouTube opens from there with one press. It asks you to sign in. To watch without an account, choose “More options” there, then “Watch as guest”.",
     "Your own videos, from a phone or a USB stick, are in {app:photos}."
    ],
    "then": "Some services show a lower picture quality on computers than on their own boxes. That is their choice and cannot be changed here.",
@@ -95,17 +95,32 @@
    }
   },
   {
-   "id": "cast", "ask": "Can I send a video from my phone to the TV?", "app": "io.github.oncrumpet.remote",
+   "id": "cast", "ask": "Can I send a video from my phone to the TV?", "app": "io.github.oncrumpet.cast",
    "say": "The cast button of YouTube, Netflix and most other apps does not find this device. These ways work:",
    "do": [
-    "Open {app:cast}. Apps that know DLNA or FCast, such as BubbleUPnP or Grayjay, find this device then.",
+    "Open {app:cast}. On an Android phone, install the app Grayjay and press the cast button on one of its videos.",
     "Films and photos that are on the phone: open {app:remote}, scan the square, and choose {Send} on the phone. They are then in {app:photos}.",
     "A video from a website: open the same website here, in Crumpet Browser."
    ],
+   "then": "The phone's own button for showing its whole screen does not find this device. The screen of a computer can be shown: {app:cast} says how.",
    "rests": {
     "remote/page/index.html": [">Send</button>"],
     "remote/src/arrivals.cpp": ["u\"/From phones\"_s"],
-    "cast/ui/Main.qml": ["an app that knows DLNA or FCast, such as BubbleUPnP or Grayjay", "They only cast to devices that they or Google have approved"]
+    "cast/ui/Main.qml": ["install the app Grayjay on the phone and press its cast button", "They only cast to devices that they or Google have approved", "Get FCast Sender, a free program for Windows, Mac and Linux. A Mac needs it too: AirPlay does not work here."]
+   }
+  },
+  {
+   "id": "airplay", "ask": "Can I use AirPlay from my iPhone, iPad or Mac?", "app": "io.github.oncrumpet.remote",
+   "say": "No, this device does not show up under AirPlay. These ways work:",
+   "do": [
+    "Films and photos that are on the phone: open {app:remote}, scan the square, and choose {Send} on the phone. They are then in {app:photos}.",
+    "A video from a website: open the same website here, in Crumpet Browser."
+   ],
+   "then": "The phone's own button for showing its whole screen does not find this device. The screen of a computer can be shown: {app:cast} says how.",
+   "rests": {
+    "remote/page/index.html": [">Send</button>"],
+    "remote/src/arrivals.cpp": ["u\"/From phones\"_s"],
+    "cast/ui/Main.qml": ["It sends photos and films from any phone, without an app. AirPlay does not work with this TV.", "Get FCast Sender, a free program for Windows, Mac and Linux. A Mac needs it too: AirPlay does not work here."]
    }
   }
  ]

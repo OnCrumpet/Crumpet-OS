@@ -37,6 +37,7 @@ static QString inTheirWords(const QString &why)
         {u"This needs the PIN."_s, Family::tr("This needs the PIN.")},
         {u"That is not the PIN."_s, Family::tr("That is not the PIN.")},
         {u"There is no room for more children."_s, Family::tr("There is no room for more children.")},
+        {u"Somebody else has this picture."_s, Family::tr("Somebody else has this picture.")},
         {u"This could not be kept. The storage may be full."_s, Family::tr("This could not be kept. The storage may be full.")},
     };
     return known.value(why, why);

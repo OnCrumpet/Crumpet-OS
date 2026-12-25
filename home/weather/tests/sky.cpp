@@ -85,6 +85,48 @@ private Q_SLOTS:
         QCOMPARE(west.first().high, 7.0);
         QCOMPARE(west[1].date, QDate(2026, 12, 24));
     }
+    void aDayHasItsHoursAndThenItsQuarters()
+    {
+        auto steps = forecast::read(sample());
+        const auto when = utc("2026-12-24T10:30:00Z");
+        const auto of = [&](int day) { return forecast::parts(steps, when, QDate(2026, 12, day), QTimeZone::UTC); };
+        QCOMPARE(of(24).size(), 14); // what is left of today, with the hour we are in
+        QCOMPARE(of(24).first().at, utc("2026-12-24T10:00:00Z"));
+        QCOMPARE(of(25).size(), 24);
+        QCOMPARE(of(25)[9].hours, 1);
+        QCOMPARE(of(25)[9].high, 9.0);
+        QCOMPARE(of(25)[9].rain, 0.5);
+        const auto quarters = of(26);
+        QCOMPARE(quarters.size(), 4);
+        QCOMPARE(quarters[2].at, utc("2026-12-26T12:00:00Z"));
+        QCOMPARE(quarters[2].hours, 6);
+        QCOMPARE(quarters[2].low, 10.0);
+        QCOMPARE(quarters[2].high, 14.0);
+        QCOMPARE(quarters[2].rain, 3.0);
+        // A gale that begins at noon is in the six hours before it too, as it comes at their end.
+        for (auto &step : steps)
+            if (step.at == utc("2026-12-26T12:00:00Z"))
+                step.wind = 20;
+        QCOMPARE(of(26)[0].wind, 5.0);
+        QCOMPARE(of(26)[1].wind, 20.0);
+        QCOMPARE(of(26)[2].wind, 20.0);
+        // They add up to the day, and none begins before the last is over, also where the last hours
+        // already speak of six.
+        for (const int hourly : {48, 45}) {
+            steps = forecast::read(sample(hourly));
+            for (const auto &zone : {QTimeZone(QTimeZone::UTC), QTimeZone("Asia/Tokyo"), QTimeZone("America/Los_Angeles")})
+                for (const auto &day : forecast::days(steps, when, zone)) {
+                    double rain = 0;
+                    QDateTime last;
+                    for (const auto &part : forecast::parts(steps, when, day.date, zone)) {
+                        rain += part.rain;
+                        QVERIFY(!last.isValid() || (hourly == 48 ? part.at == last : part.at >= last));
+                        last = part.at.addSecs(part.hours * 3600);
+                    }
+                    QCOMPARE(rain, day.rain);
+                }
+        }
+    }
     void everySymbolHasADrawingAndAName()
     {
         QStringList all{"clearsky_day", "clearsky_night", "clearsky_polartwilight", "fair_day", "fair_night", "partlycloudy_day", "partlycloudy_night", "cloudy", "fog"};

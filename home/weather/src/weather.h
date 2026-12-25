@@ -11,7 +11,8 @@
 class Weather : public QObject
 {
     Q_OBJECT
-    /// { name, about, time, known, looking, failed, fetched, now, hours, days } for each place.
+    /// { name, about, time, known, looking, failed, fetched, now, hours, days } for each place. Each
+    /// day has its parts, by the hour or by six hours.
     Q_PROPERTY(QVariantList places MEMBER m_places NOTIFY changed)
     Q_PROPERTY(bool fahrenheit READ fahrenheit WRITE setFahrenheit NOTIFY changed)
     /// "km/h", "mph" or "m/s"
@@ -39,6 +40,8 @@ public:
     Q_INVOKABLE void putFirst(int index);
     /// Asks again for what is too old. `now`: also what just failed.
     Q_INVOKABLE void look(bool now = false);
+    /// Nobody sees it, so nothing is asked for until somebody does again.
+    Q_INVOKABLE void rest(bool on);
 Q_SIGNALS:
     void changed();
 

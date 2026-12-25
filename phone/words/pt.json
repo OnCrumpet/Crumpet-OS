@@ -64,5 +64,6 @@
  "That did not work.": "Não funcionou.",
  "At least 4 digits, and not those of the lock screen. If you forget it, the phone may have to be erased.": "Pelo menos 4 números, e não os da tela de bloqueio. Se você o esquecer, talvez seja preciso apagar o telefone.",
  "Also before everything is erased. This is not the PIN of the lock screen.": "Também antes de apagar tudo. Este não é o PIN da tela de bloqueio.",
- "Without one, whoever has this phone open can change or erase the system, and so can a program.": "Sem um PIN, quem estiver com este telefone aberto pode alterar ou apagar o sistema, e um programa também."
+ "Without one, whoever has this phone open can change or erase the system, and so can a program.": "Sem um PIN, quem estiver com este telefone aberto pode alterar ou apagar o sistema, e um programa também.",
+ "Places": "Locais"
 }

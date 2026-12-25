@@ -4,13 +4,18 @@
 // (value: 0 to 100, changed with left and right by change(+-1)), "media" (what plays: value, before
 // and after say what it can do), "says" (only tells something), "head" (a heading). tint: the sign
 // keeps this colour. With `heard`, a line that only tells something lights up. One without run() can
-// be stood on: it keeps the place of one that comes back.
+// be stood on: it keeps the place of one that comes back. With `letter`, left and right go from one
+// letter to the next, see lettered(). `letters` is how much larger than usual its label is written.
 import QtQuick
 
 ListView {
     id: view
     property var list: []
     property real lineHeight: 84 * Look.u
+    /// Lines of one short word each, which are never higher than lineHeight.
+    property bool snug: false
+    /// Up on the first line leads to the last one, and Down back. For a list that is in view as a whole.
+    property bool round: false
     /// While true a press does nothing. For a page that has just come by itself, under a second tap.
     property bool deaf: false
     signal back
@@ -55,9 +60,13 @@ ListView {
         stayLabel = list[stay].label
         positionViewAtIndex(used, ListView.Center)
     }
-    function step(by) {
+    function step(by, held) {
         for (let i = currentIndex + by; i >= 0 && i < list.length; i += by)
             if (stops(list[i])) { currentIndex = stay = i; Look.click("move"); return true }
+        // Held, it would never come to rest.
+        if (round && !held)
+            for (let i = by < 0 ? list.length - 1 : 0; i !== currentIndex; i += by)
+                if (stops(list[i])) { currentIndex = stay = i; Look.click("move"); return true }
         if (by < 0) positionViewAtBeginning()
         // What only tells something can come after the last line, and has to be seen too.
         const end = originY + Math.max(0, contentHeight - height)
@@ -68,6 +77,35 @@ ListView {
             return true
         }
         return false
+    }
+    /// A long list with a title over each letter.
+    function lettered(lines) {
+        const all = []
+        let last = ""
+        for (const line of lines) {
+            if (line.letter && line.letter !== last) all.push({ kind: "head", label: last = line.letter })
+            all.push(line)
+        }
+        return all
+    }
+    /// To the first line under the next letter, or under this one and then the one before it.
+    function leap(by) {
+        const first = i => i >= 0 && i < list.length && stops(list[i]) && (!list[i - 1] || list[i - 1].letter !== list[i].letter)
+        for (let i = currentIndex + by; i >= 0 && i < list.length; i += by)
+            if (first(i)) return leapTo(i)
+    }
+    /// What is typed on a real keyboard: "g" for Germany.
+    function leapToLetter(typed) {
+        const at = list.findIndex(line => line.letter && line.letter.toLowerCase() === typed.toLowerCase() && stops(line))
+        if (at >= 0) leapTo(at)
+        return at >= 0
+    }
+    function leapTo(at) {
+        currentIndex = stay = at
+        stayLabel = list[at].label
+        // With its letter over it.
+        positionViewAtIndex(Math.max(0, at - 1), ListView.Beginning)
+        Look.click("move")
     }
     /// Held, it would go through a whole list of songs.
     function changeLine(line, by, held) { if (line.kind !== "media" || !held) line.change(by) }
@@ -100,9 +138,12 @@ ListView {
     Press { id: press }
     Keys.onPressed: event => {
         const line = list[currentIndex]
-        if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) event.accepted = step(event.key === Qt.Key_Down ? 1 : -1)
+        if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) event.accepted = step(event.key === Qt.Key_Down ? 1 : -1, event.isAutoRepeat)
         else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && line && (line.kind === "slider" || line.kind === "media")) {
             changeLine(line, event.key === Qt.Key_Right ? 1 : -1, event.isAutoRepeat)
+            event.accepted = true
+        } else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && line && line.letter) {
+            leap(event.key === Qt.Key_Right ? 1 : -1)
             event.accepted = true
         } else if (press.isOk(event.key) && line && stops(line)) {
             event.accepted = true
@@ -120,7 +161,7 @@ ListView {
         readonly property bool chosen: ListView.isCurrentItem && view.activeFocus && view.stops(modelData)
         readonly property color ink: chosen ? Look.onLight : modelData.danger ? Look.bad : Look.text
         width: ListView.view.width
-        height: modelData.kind === "head" ? 64 * Look.u : Math.max(view.lineHeight, words.height + 34 * Look.u)
+        height: modelData.kind === "head" ? 64 * Look.u : view.snug ? view.lineHeight : Math.max(view.lineHeight, words.height + 34 * Look.u)
         Accessible.role: Accessible.ListItem
         Accessible.name: modelData.label
         TapHandler { enabled: view.stops(line.modelData); onTapped: { if (view.deaf) return; view.currentIndex = view.stay = line.index; view.forceActiveFocus(); if (line.modelData.run) line.modelData.run() } }
@@ -159,7 +200,7 @@ ListView {
                 width: parent.width
                 text: line.modelData.label
                 color: line.modelData.kind === "head" ? Look.dim : line.ink
-                font { pixelSize: (line.modelData.kind === "head" ? 26 : 30) * Look.u; weight: line.modelData.kind === "head" ? Font.DemiBold : Font.Medium }
+                font { pixelSize: (line.modelData.kind === "head" ? 26 : 30) * (line.modelData.letters || 1) * Look.u; weight: line.modelData.kind === "head" ? Font.DemiBold : Font.Medium }
                 wrapMode: Text.Wrap
                 maximumLineCount: line.modelData.kind === "says" ? 6 : 2
             }

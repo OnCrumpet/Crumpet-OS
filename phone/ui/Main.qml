@@ -21,36 +21,44 @@ Window {
     readonly property bool covered: starting.shown || sheet.shown || page.shown || drawer.openness > 0.9
 
     Backdrop { from: bar.height; whole: window.screen.height }
-    Home {
-        id: home
-        anchors.fill: parent
-        opacity: page.shown ? 0 : 1 - drawer.openness
-        visible: opacity > 0
-        scale: 1 - 0.06 * drawer.openness
-        onOpened: (app, item) => window.open(app)
-        onMore: (app, group) => window.options(app, group)
-        onPulled: way => drawer.pull(way)
-        onReleased: (way, speed) => drawer.settle(way, speed)
-        onSearch: { drawer.show(); drawer.type() }
-        onDown: shade.show()
-        onExplain: news => window.explain(news)
+    // While the screen is locked, KWin 6.8 makes this window as high as if there were no bar and no
+    // strip, and may leave it so. It then reaches under the strip, and the lowest icons were cut off.
+    // Asking KWin again made it worse: a window that is changed while locked stays small.
+    Item {
+        id: room
+        width: parent.width
+        height: Math.min(parent.height, window.screen.height - bar.height - strip.height)
+        Home {
+            id: home
+            anchors.fill: parent
+            opacity: page.shown ? 0 : 1 - drawer.openness
+            visible: opacity > 0
+            scale: 1 - 0.06 * drawer.openness
+            onOpened: (app, item) => window.open(app)
+            onMore: (app, group) => window.options(app, group)
+            onPulled: way => drawer.pull(way)
+            onReleased: (way, speed) => drawer.settle(way, speed)
+            onSearch: { drawer.show(); drawer.type() }
+            onDown: shade.show()
+            onExplain: news => window.explain(news)
+        }
+        Drawer {
+            id: drawer
+            anchors { left: parent.left; right: parent.right }
+            height: parent.height
+            onOpened: app => window.open(app)
+            onMore: app => window.options(app, "drawer")
+        }
+        Pages {
+            id: page
+            anchors.fill: parent
+            onAsk: what => sheet.ask(what)
+            pad: pinPad
+            sheet: sheet
+            onTell: (title, text) => window.say(title, text)
+        }
+        Ask { id: sheet; anchors.fill: parent }
     }
-    Drawer {
-        id: drawer
-        anchors { left: parent.left; right: parent.right }
-        height: parent.height
-        onOpened: app => window.open(app)
-        onMore: app => window.options(app, "drawer")
-    }
-    Pages {
-        id: page
-        anchors.fill: parent
-        onAsk: what => sheet.ask(what)
-        pad: pinPad
-        sheet: sheet
-        onTell: (title, text) => window.say(title, text)
-    }
-    Ask { id: sheet; anchors.fill: parent }
 
     Bar { id: bar; screen: window.screen; news: window.news; quiet: window.quiet; shade: shade; covered: window.covered }
     Strip { id: strip; screen: window.screen; switcher: switcher; covered: window.covered; onHome: window.goHome() }
@@ -70,6 +78,8 @@ Window {
     Glance { id: glance; screen: window.screen; shadeOpen: shade.openness > 0; ringing: window.news.find(n => n.rings) || null; onAnswered: (item, key) => window.answer(item, key); onDropped: item => window.drop(item.id, true) }
     PinPad { id: pinPad; screen: window.screen }
     PowerMenu { id: powerMenu; screen: window.screen }
+    // The forecast is only asked for while somebody can see it.
+    Timer { interval: 60000; repeat: true; triggeredOnStart: true; running: windows.atHome && !power.locked; onTriggered: bells.lookOut() }
 
     function goHome() {
         // From an app it leads home as one left it. At home it closes what is open there.

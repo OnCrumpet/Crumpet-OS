@@ -31,10 +31,11 @@ FocusScope {
         { name: "place", label: qsTr("Language and country"), sign: "globe" },
         { name: "time", label: qsTr("Date and time"), sign: "clock" },
         { name: "home", label: qsTr("Home screen"), sign: "home" },
+        { name: "privacy", label: qsTr("Privacy"), sign: "eye" },
         { name: "system", label: qsTr("Updates and system"), sign: "update" }
     ]
     readonly property var lines: inside ? linesInside() : section === "place" ? placeLines() : section === "network" ? networkLines() : section === "bluetooth" ? bluetoothLines() : section === "tv" ? tvLines() : section === "sound" ? soundLines() : section === "picture" ? pictureLines()
-        : section === "time" ? timeLines() : section === "home" ? homeLines() : section === "children" ? childrenPages.lines() : systemLines()
+        : section === "time" ? timeLines() : section === "home" ? homeLines() : section === "privacy" ? privacyLines() : section === "children" ? childrenPages.lines() : systemLines()
 
     ChildrenSettings { id: childrenPages; page: page; onMoved: right.toFirst(); onWantsPin: then => page.wantsPin(then) }
 
@@ -166,9 +167,10 @@ FocusScope {
         const best = device.modes.find(m => m.best), used = device.modes.find(m => m.used)
         if (!device.modes.length) return lines
         lines.push({ kind: "head", label: qsTr("Resolution") })
-        if (best) lines.push({ kind: "choice", label: qsTr("Best for this TV"), about: best.name, value: best.used, run: () => device.setMode(best.id) })
+        if (best) lines.push({ kind: "choice", label: qsTr("Best for this TV"), about: qsTr("%1. The TV names it itself.").arg(best.name), value: best.used, run: () => device.setMode(best.id) })
         if (used && !used.best) lines.push({ kind: "choice", label: used.name, value: true })
         if (device.modes.length > 1) lines.push({ kind: "go", label: qsTr("More resolutions"), run: () => go("modes") })
+        lines.push({ kind: "says", label: qsTr("Is a resolution or rate missing?"), about: qsTr("This is all that the TV and this device can do together here. A different cable, or another socket of the TV, may offer more.") })
         return lines
     }
     readonly property string countryName: {
@@ -227,12 +229,26 @@ FocusScope {
               run: () => ask({ title: qsTr("Colour"), choices: Object.keys(colours).map(name => ({ kind: "choice", label: colours[name], sign: "dot", tint: Look.colours[name][1], value: name === device.colour, run: () => device.colour = name })) }) },
             { kind: "switch", label: qsTr("Less movement"), about: qsTr("Things change at once instead of sliding."), value: device.calm, run: () => device.calm = !device.calm },
             { kind: "switch", label: qsTr("Show “Get started”"), about: qsTr("A row with a few things to add to a new device."), value: device.suggests, run: () => device.suggests = !device.suggests },
-            { kind: "switch", label: qsTr("Show system tools"), about: qsTr("A last row with the programs that came with the system. Most need a mouse."), value: device.showTools, run: () => device.showTools = !device.showTools },
+            { kind: "switch", label: qsTr("Show system tools"), about: qsTr("A last row with the programs that came with the system, such as a terminal. Most need a mouse."), value: device.showTools, run: () => device.showTools = !device.showTools },
             { kind: "go", label: qsTr("Go back to Plasma Bigscreen"), about: qsTr("KDE's home screen for TVs. You can return from there."), sign: "restart",
               run: () => ask({ title: qsTr("Go back to Plasma Bigscreen?"), text: qsTr("Open apps are closed. To return, open “Crumpet's own home screen” there.") + (family.children.length ? " " + qsTr("The children have no home screens of their own there, and nothing keeps them in one.") : ""), choices: [
                   { label: qsTr("Go back"), run: () => device.useBigscreen() }, { label: qsTr("Stay here") }] }) },
             { kind: "head", label: qsTr("Make it yours") },
             { kind: "says", label: qsTr("Every page is a plain file"), about: qsTr("Copy one from /usr/share/crumpet-home/ui to ~/.local/share/crumpet-home/ui and change it. If it does not work, the original is used.") }]
+    }
+    // docs/PRIVACY.md has more on each, and where it is written in the system.
+    function privacyLines() {
+        const asks = (label, sign, about) => ({ kind: "says", label: label, sign: sign, about: about })
+        return [
+            { kind: "says", sign: "check", label: qsTr("The makers of Crumpet OS learn nothing about you"), about: qsTr("There is no account, and nothing is reported about how you use this device or what goes wrong on it.") },
+            { kind: "head", label: qsTr("What it asks for by itself") },
+            { label: qsTr("Automatic updates"), sign: "update", says: device.automatic ? ways[device.automatic] : "", about: device.automatic === "off" ? "" : device.added.length ? qsTr("Once a day, from GitHub, and what you added from Arch Linux.") : qsTr("Once a day, from GitHub."), run: () => show("system") },
+            ...(network.canAsk ? [{ kind: "switch", label: qsTr("Is there internet?"), sign: "wifi-3", about: qsTr("Every few minutes, from Arch Linux, which this system is made from."), value: network.asks, run: () => network.asks = !network.asks }] : []),
+            asks(qsTr("What time is it?"), "clock", qsTr("About every half hour, from time servers that volunteers run.")),
+            asks(qsTr("The weather"), "globe", qsTr("Only after you chose a place. The Norwegian weather service learns the place to about a kilometre.")),
+            { kind: "says", sign: "info", label: qsTr("Whoever is asked sees your internet address"), about: qsTr("That is so with everything on the internet.") },
+            { kind: "head", label: qsTr("Apps") },
+            { kind: "says", label: qsTr("Every app decides itself what it sends"), about: qsTr("Crumpet Market and Crumpet Browser each have a page about it in their own settings.") }]
     }
     function eraseLine() {
         return { label: qsTr("Erase this device"), sign: "bin", danger: true, about: qsTr("For a fresh start, or before you give it away."), says: device.erasing ? qsTr("One moment") : "",
@@ -240,6 +256,7 @@ FocusScope {
             text: qsTr("All files, apps, accounts and settings on this device are erased. This cannot be undone."),
             choices: [{ label: qsTr("Leave it as it is") }, { label: qsTr("Erase everything"), sign: "bin", danger: true, about: qsTr("The device restarts at once."), run: () => device.eraseEverything() }] }) }
     }
+    readonly property var ways: ({ install: qsTr("Installed"), look: qsTr("Only looked for"), off: qsTr("Off") })
     function systemLines() {
         const lines = [{ kind: "says", label: device.version, sign: "info" }]
         // An update that begins now would stop it.
@@ -266,7 +283,6 @@ FocusScope {
                     choices: [{ label: qsTr("Leave it as it is") },
                         ...(device.knowsWhich ? [{ label: added.length > 1 ? qsTr("Remove them and update") : qsTr("Remove it and update"), sign: "update", about: added.join(", "), run: () => device.updateWithout(added) }] : []),
                         { label: qsTr("Go back to the tested system"), about: qsTr("Takes away everything that was added."), sign: "restart", run: () => device.useTested() }] }) })
-        const ways = { install: qsTr("Installed"), look: qsTr("Only looked for"), off: qsTr("Off") }
         lines.push({ label: qsTr("Automatic updates"), sign: "clock", says: ways[device.automatic] || "", run: () => ask({ title: qsTr("Automatic updates"), choices: [
             { label: qsTr("Install them"), kind: "choice", value: device.automatic === "install", about: qsTr("They start with the next restart. Not on a metered network, on a battery, or while something plays."), run: () => device.automatic = "install" },
             { label: qsTr("Only look for them"), kind: "choice", value: device.automatic === "look", about: qsTr("You decide here when to install one."), run: () => device.automatic = "look" },

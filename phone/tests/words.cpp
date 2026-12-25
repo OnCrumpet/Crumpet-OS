@@ -19,6 +19,10 @@ private Q_SLOTS:
         files << in("phone/ui") << in("phone/src");
         haveAll(textsIn(files, "(?:\\btr|qsTr)"), {"home/setup/words", "home/words", "phone/words"});
     }
+    void theWeatherHasEveryText()
+    {
+        haveAll(textsIn(in("phone/weather/ui"), "qsTr"), {"home/setup/words", "home/words", "home/weather/words", "phone/words"});
+    }
     // KDE's locker shows it, so it has none of the others' words.
     void theLockScreenHasThemToo()
     {

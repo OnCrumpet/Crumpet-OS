@@ -76,7 +76,7 @@ class Clock(unittest.TestCase):
 
     def start(self, **more):
         env = os.environ | {"PATH": f"{self.home}/bin:{os.environ['PATH']}", "XDG_DATA_HOME": f"{self.home}/data", "XDG_CONFIG_HOME": f"{self.home}/config",
-                            "XDG_CACHE_HOME": f"{self.home}/cache", "XDG_RUNTIME_DIR": self.place.name, "LANG": "C.UTF-8", "no_proxy": "127.0.0.1",
+                            "XDG_CACHE_HOME": f"{self.home}/cache", "XDG_RUNTIME_DIR": self.place.name, "LANG": "C.UTF-8", "CRUMPET_SETTINGS": f"{self.home}/settings", "no_proxy": "127.0.0.1",
                             "QT_FORCE_STDERR_LOGGING": "1", "LD_PRELOAD": STAND_IN, "CRUMPET_SOUND": str(self.sound), "CRUMPET_SHIFT": f"{self.home}/shift",
                             "CRUMPET_WEATHER_SOURCE": f"http://127.0.0.1:{self.server.server_port}/forecast"} | more
         self.running = subprocess.Popen([PROGRAM], env=env, stderr=self.said)
@@ -271,6 +271,15 @@ class Clock(unittest.TestCase):
         self.assertEqual([path for path, _ in Forecasts.asked], ["/forecast?lat=59.91&lon=10.75"])
         self.assertIn("Crumpet", Forecasts.asked[0][1]["User-Agent"])
         self.assertNotIn("Cookie", Forecasts.asked[0][1])
+
+    def test_degrees_are_those_of_the_country_that_was_chosen(self):
+        settings = self.home / "settings/setup"
+        settings.mkdir(parents=True)
+        (self.home / "settings/locale.conf").write_text("LANG=de_DE.UTF-8\n")
+        (settings / "country").write_text("US de_DE.UTF-8\n")
+        self.oslo()
+        self.start()
+        self.assertEqual(json.loads(until(lambda: self.call("Glance")))["warm"], 26)
 
     KEPT = "cache/crumpet-weather/59.91_10.75.json"
 

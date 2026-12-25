@@ -91,5 +91,6 @@
  "km/h": "किमी/घं",
  "mph": "मील/घं",
  "m/s": "मी/से",
- "The storage is full, so this is lost when the device is switched off.": "स्टोरेज भर गया है, इसलिए डिवाइस बंद होने पर यह मिट जाएगा।"
+ "The storage is full, so this is lost when the device is switched off.": "स्टोरेज भर गया है, इसलिए डिवाइस बंद होने पर यह मिट जाएगा।",
+ "OK shows the whole day.": "OK दबाने पर पूरा दिन दिखता है।"
 }

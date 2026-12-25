@@ -23,11 +23,13 @@ Item {
         signal couldNot(string why)
         signal couldNotProtect(string why)
         function setLanguage(id) { language = id }
-        function countries(all) { return [{ id: "CA", name: "Canada" }] }
+        // Twelve under each letter, more than there is room for.
+        function many(names) { return [].concat(...names.map(name => Array.from({ length: 12 }, (_, i) => ({ id: name + i, name: i ? name + i : name, letter: name[0] })))) }
+        function countries(all) { return all ? many(["Canada", "Denmark"]) : [{ id: "CA", name: "Canada" }] }
         function setCountry(id) { country = id }
         function zones() { return [{ id: "America/Toronto", name: "Toronto", time: "7:10" }] }
         function setZone(id) { zone = id }
-        function keyboards(all) { return [{ id: "us", name: "English" }] }
+        function keyboards(all) { return all ? many(["English", "French"]) : [{ id: "us", name: "English" }] }
         function setKeyboard(id) { keyboard = id }
         property bool protects: false
         property var answers: []
@@ -72,6 +74,9 @@ Item {
         function init() {
             bluetooth.reset()
             setup.language = "en"
+            setup.edition = "tv"
+            device.size = 1
+            device.ownHome = true
             setup.finished = setup.protects = false
             setup.answers = []
             network.kind = "cable"
@@ -81,8 +86,12 @@ Item {
             practice = find("Practice")
             verify(remote && practice)
             // Keys go to whichever window is active.
-            tryVerify(() => window.active)
+            tryVerify(() => window.active && window.activeFocusItem)
         }
+        function within(item, fits) { return Array.from(item.children).map(one => fits(one) ? one : within(one, fits)).find(one => one) }
+        function lines() { return within(window.contentItem, one => one.lettered) }
+        function words() { return within(window.contentItem, one => one.objectName === "words") }
+        function button() { return within(window.contentItem, one => one.objectName === "back") }
         function send(key) { keyClick(key); wait(1) }
         function test_theHelpIsShownUntilTheFirstKey() {
             remote.wait.interval = 10
@@ -131,12 +140,149 @@ Item {
             verify(offer.wait.running && offer.wait.interval === 20000)
             offer.wait.interval = 10
             tryCompare(aloud, "heard", ["en: Offer"])
-            // The press that silences it does nothing else.
-            send(Qt.Key_Return)
-            compare(window.page, "language")
+            // The press that silences it is not lost.
+            send(Qt.Key_Down)
             verify(aloud.offered && !offer.talking)
             send(Qt.Key_Return)
+            compare(setup.language, "de")
             verify(window.page !== "language")
+        }
+        function test_whoCannotSeeGetsBackToTheVoice() {
+            const offer = find("Offer")
+            offer.wait.interval = 10
+            tryCompare(aloud, "heard", ["en: Offer"])
+            send(Qt.Key_Return)
+            verify(window.page !== "language" && !offer.talking)
+            // As it said. The first one leads to the page before.
+            for (let at = 0; at < 3; at++) send(Qt.Key_Escape)
+            compare(window.page, "language")
+            verify(aloud.on)
+        }
+        function test_goingBackFarIsNoCallForTheVoice() {
+            window.open("keyboard")
+            for (let at = 0; at < 12 && window.page !== "language"; at++) send(Qt.Key_Escape)
+            compare(window.page, "language")
+            send(Qt.Key_Escape)
+            verify(!aloud.on)
+        }
+        function test_aKeyLeadsToItsCountry() {
+            window.open("country")
+            window.all = true
+            window.turn()
+            tryCompare(lines(), "contentY", lines().originY)
+            compare(lines().currentIndex, 1)
+            send(Qt.Key_D)
+            // With the letter over it.
+            const above = lines().itemAtIndex(lines().currentIndex - 1)
+            compare(above.modelData.label, "D")
+            verify(above.y >= lines().contentY && lines().currentItem.y + lines().currentItem.height <= lines().contentY + lines().height)
+            compare(lines().list[lines().currentIndex].label, "Denmark")
+            verify(window.about.includes("next letter"))
+            setup.edition = "phone"
+            verify(!window.about.includes("next letter"))
+        }
+        function test_theKeyboardsHaveLettersToo() {
+            window.open("keyboard")
+            window.all = true
+            window.turn()
+            send(Qt.Key_Right)
+            compare(lines().list[lines().currentIndex].label, "French")
+        }
+        function test_goingBackLeavesTheVoiceAsItIs() {
+            // Closing the long list is one of the three.
+            window.open(window.pages[1])
+            window.all = true
+            for (let at = 0; at < 3; at++) send(Qt.Key_Escape)
+            verify(!aloud.on)
+            find("Offer").backs = 0
+            aloud.on = true
+            window.open(window.pages[1])
+            for (let at = 0; at < 3; at++) send(Qt.Key_Escape)
+            verify(aloud.on)
+        }
+        function test_largeLettersStayOffTheButton() {
+            device.size = 1.6
+            window.open("protection")
+            window.trouble = "Something went wrong here, and this says at some length what it was."
+            wait(1)
+            verify(words().y + words().height < button().y)
+        }
+        function label(text) { return within(lines(), one => one.text === text && one.font) }
+        function test_theSizeCanBeReadBeforeItIsChosen() {
+            const first = words().children[1].font.pixelSize
+            window.open("looks")
+            tryVerify(() => label("Largest"))
+            // The page for the languages is larger than what comes after it.
+            fuzzyCompare(first / words().children[1].font.pixelSize, 1.3, 0.05)
+            const normal = label("Normal").font.pixelSize
+            fuzzyCompare(label("Largest").font.pixelSize / normal, 1.6, 0.05)
+            // And as large as they say also after one was chosen.
+            const size = () => words().children[1].font.pixelSize, plain = size()
+            device.size = 1.6
+            tryVerify(() => label("Largest"))
+            fuzzyCompare(label("Largest").font.pixelSize / normal, 1.6, 0.05)
+            // The heading grows less, or in some languages it needs the room of the button "Back".
+            verify(size() > plain && size() < plain * 1.4)
+            // The first page is neither larger still nor smaller than was chosen.
+            window.open("language")
+            verify(size() > plain * 1.2 && size() < plain * 1.4)
+        }
+        // Someone who reads only 中文 does not look for it below the edge.
+        function test_everyLanguageIsInView() {
+            const two = setup.languages
+            setup.languages = ["Deutsch", "English", "Español", "Français", "Italiano", "Português", "Русский", "العربية", "हिन्दी", "日本語", "한국어", "中文"]
+                .map(name => Object.assign({}, two[0], { id: name, name: name }))
+            window.open("language")
+            tryCompare(lines(), "count", 12)
+            tryVerify(() => lines().contentHeight <= lines().height + 1)
+            verify(lines().itemAtIndex(8).height >= label("हिन्दी").height)
+            hears()
+            compare(lines().currentIndex, 0)
+            send(Qt.Key_Up)
+            compare(lines().currentIndex, 11)
+            send(Qt.Key_Down)
+            compare(lines().currentIndex, 0)
+            // Whoever holds the key comes to rest at the end.
+            verify(!lines().step(-1, true))
+            compare(lines().currentIndex, 0)
+            // Also for someone who comes back with the largest letters.
+            device.size = 1.6
+            tryVerify(() => lines().contentHeight <= lines().height + 1)
+            device.size = 1
+            // A finger would touch the line beside it.
+            setup.edition = "phone"
+            tryVerify(() => lines().itemAtIndex(0).height > label("Deutsch").height * 2)
+            setup.edition = "tv"
+            // Other lists end where they end.
+            window.open("looks")
+            hears()
+            send(Qt.Key_Up)
+            compare(lines().currentIndex, 0)
+            setup.languages = two
+        }
+        function test_whoChoseAtTheEndGoesOnFromThere() {
+            window.open("looks")
+            hears()
+            for (let at = 0; at < 20; at++) send(Qt.Key_Down)
+            send(Qt.Key_Return)
+            verify(window.page !== "looks")
+        }
+        function test_aParentReadsOfTheChildren() {
+            setup.protects = true
+            window.open("protection")
+            const told = () => lines().list.some(line => line.kind === "says" && line.label.includes("Children"))
+            verify(told())
+            // It changes nothing of what is chosen.
+            hears()
+            send(Qt.Key_Down)
+            send(Qt.Key_Return)
+            compare(setup.answers, ["protection open"])
+            setup.edition = "phone"
+            verify(!told())
+            setup.edition = "tv"
+            // Bigscreen has no home screens for children.
+            device.ownHome = false
+            verify(!told())
         }
         function test_onlyWhereARemoteCanBePaired() {
             verify(remote.on)
