@@ -77,7 +77,7 @@ int main(int argc, char **argv)
     engine.addImageProvider(u"cover"_s, covers); // It is the engine's now.
     auto library = std::make_unique<Library>(covers, QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/crumpet-films"_s, cache);
     auto film = std::make_unique<Film>();
-    QObject::connect(library.get(), &Library::start, film.get(), [&](const QString &path, const QString &title, qint64 at) { film->play(path, title, 0, at, app.desktopFileName()); });
+    QObject::connect(library.get(), &Library::start, film.get(), [&](const QString &path, const QString &title, qint64 at, const QString &around) { film->play(path, title, 0, at, app.desktopFileName(), around); });
     QObject::connect(film.get(), &Film::reached, library.get(), &Library::reached);
     // Not at once: the film is only over for the player when this returns, and the next part may start.
     QObject::connect(film.get(), &Film::ended, library.get(), &Library::ended, Qt::QueuedConnection);
@@ -106,6 +106,7 @@ int main(int argc, char **argv)
     const int how = app.exec();
     single.leave();
     film.reset(); // Before the shared folder that it plays from is let go.
+    delete window; // It would stay on the screen, asking a library that is gone.
     // A drive that stopped answering can hold a thread for minutes. All that matters is written down.
     if (!library->leave())
         std::_Exit(how);
