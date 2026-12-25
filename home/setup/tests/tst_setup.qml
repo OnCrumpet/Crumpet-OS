@@ -223,9 +223,9 @@ Item {
             fuzzyCompare(label("Largest").font.pixelSize / normal, 1.6, 0.05)
             // The heading grows less, or in some languages it needs the room of the button "Back".
             verify(size() > plain && size() < plain * 1.4)
-            // Nor is the first page larger still.
+            // The first page is neither larger still nor smaller than was chosen.
             window.open("language")
-            verify(size() < plain * 1.4)
+            verify(size() > plain * 1.2 && size() < plain * 1.4)
         }
         function test_whoChoseAtTheEndGoesOnFromThere() {
             window.open("looks")
