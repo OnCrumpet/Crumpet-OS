@@ -25,6 +25,7 @@ struct Pretend : Player {
     void say(const QJsonArray &what) override { told << QString::fromUtf8(QJsonDocument(what).toJson(QJsonDocument::Compact)); }
     void event(const char *json) { hear(QJsonDocument::fromJson(json).object()); }
     void seen() { event(R"({"event":"start-file"})"); event(R"({"event":"playback-restart"})"); }
+    using Player::gone;
     bool wasTold(const QString &part) const { return told.filter(part).size() > 0; }
     QStringList told;
     int started = 0;
@@ -428,6 +429,47 @@ private Q_SLOTS:
         starts->start(1);
         QTRY_VERIFY(phone.last(9)[u"message"].toString().contains(u"could not be shown"_s));
         QVERIFY(!home.stage.busy());
+    }
+
+    /// Between a yes and the first picture there is a while in which nothing can be seen.
+    void onItsWay()
+    {
+        Home home;
+        Fsender phone(home.door.fcastPort());
+        QVERIFY(!home.stage.loading());
+        phone.film();
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        home.guests.answer(true);
+        QVERIFY(home.stage.loading());
+        QCOMPARE(home.stage.whose(), u"Priya's phone"_s);
+        QVERIFY(home.player.wasTold(u"\"osd-msg1\",\"$>Loading"_s));
+        // Pressing OK once more must not have it start as a still picture.
+        const char *ok = R"({"event":"client-message","args":["ok"]})";
+        home.player.event(ok);
+        QVERIFY(!home.player.wasTold(u"cycle"_s));
+        home.player.told.clear();
+        home.player.seen();
+        QVERIFY(!home.stage.loading());
+        QVERIFY(home.player.wasTold(u"\"osd-msg1\",\"\""_s));
+        home.player.event(ok);
+        QVERIFY(home.player.wasTold(u"[\"cycle\",\"pause\"]"_s));
+    }
+
+    /// Back while it loads is no failure. That the program ends by itself is one.
+    void backWhileLoading()
+    {
+        for (const bool byHand : {true, false}) {
+            Home home;
+            Fsender phone(home.door.fcastPort());
+            phone.film();
+            QTRY_VERIFY(!home.guests.asking().isEmpty());
+            home.guests.answer(true);
+            QSignalSpy failed(&home.stage, &Stage::failed);
+            home.player.gone(byHand);
+            QCOMPARE(failed.size(), byHand ? 0 : 1);
+            QCOMPARE(home.stage.property("trouble").toString().isEmpty(), byHand);
+            QVERIFY(!home.stage.busy());
+        }
     }
 
     void pausedEarly()

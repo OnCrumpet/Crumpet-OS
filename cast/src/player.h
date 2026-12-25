@@ -51,11 +51,12 @@ protected:
     virtual bool begin(const Item &item);
     virtual void say(const QJsonArray &what);
     void hear(const QJsonObject &said);
+    /// The program ended. `byHand` is when someone at the TV pressed Back.
+    void gone(bool byHand);
 
 private:
     void load(const Item &item);
     void set(State state);
-    void gone();
     bool openSound();
     void catchUp();
 

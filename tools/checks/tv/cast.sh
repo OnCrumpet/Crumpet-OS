@@ -79,7 +79,7 @@ check "and only the film" still_there
 kill $sender
 systemctl --machine=crumpet@.host --user stop try-cast
 # Should OK have come at the wrong moment, it turned this on.
-rm -rf /tmp/cast /var/home/crumpet/.config/crumpet-cast/always
+rm -rf /tmp/cast /var/home/crumpet/.config/crumpet-cast/{always,chosen}
 # All that player.cpp names, and what whepclientsrc itself looks for.
 screen_parts() {
   local part bad=0

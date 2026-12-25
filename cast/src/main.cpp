@@ -3,6 +3,7 @@
 //
 // It listens while its page is open and while something is shown. If the person wants it, it also
 // starts with the session and is always ready.
+#include "always.h"
 #include "door.h"
 #include "guests.h"
 #include "kids.h"
@@ -43,33 +44,6 @@ public Q_SLOTS:
     }
 Q_SIGNALS:
     void show(const QString &lang);
-};
-
-/// Whether it is ready all the time. The session looks at the same file (session/crumpet-cast.service).
-class Always : public QObject
-{
-    Q_OBJECT
-    Q_PROPERTY(bool on READ on WRITE setOn NOTIFY changed)
-public:
-    explicit Always(const QString &folder) : m_file(folder + u"/always"_s) { }
-    bool on() const { return QFile::exists(m_file); }
-    void setOn(bool on)
-    {
-        if (on) {
-            QDir().mkpath(QFileInfo(m_file).path());
-            QFile file(m_file);
-            if (!file.open(QFile::WriteOnly))
-                qWarning("%s: %s", qPrintable(m_file), qPrintable(file.errorString()));
-        } else {
-            QFile::remove(m_file);
-        }
-        Q_EMIT changed();
-    }
-Q_SIGNALS:
-    void changed();
-
-private:
-    const QString m_file;
 };
 
 static void tell(const QString &title, const QString &text)
@@ -160,6 +134,7 @@ int main(int argc, char **argv)
                 return app.exit(1);
             QObject::connect(window, &QWindow::visibleChanged, &app, settle, Qt::QueuedConnection);
         }
+        kids.ask([&always](bool child) { always.setChild(child); });
         window->showMaximized();
         window->raise();
         window->requestActivate();

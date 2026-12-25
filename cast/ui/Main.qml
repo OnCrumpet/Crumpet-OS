@@ -55,15 +55,25 @@ Window {
     property bool yes: true
     // Someone may be pressing OK just as the question comes up.
     property bool early: false
-    onAskedChanged: if (asked) { yes = true; early = true; thinks.restart() }
+    onAskedChanged: if (asked) comesUp()
+    // Let in, and on its way.
+    readonly property bool loading: !asked && stage.loading
+    // The first time that someone closes the page: phones find the TV only while it is open, and
+    // people expect them to find it always.
+    property bool closing: false
+    readonly property bool offers: closing && !asked && !loading
+    onOffersChanged: if (offers) comesUp()
+    function comesUp() { yes = true; early = true; thinks.restart() }
     Timer { id: thinks; interval: 1200; onTriggered: window.early = false }
     property int row: 0
     readonly property int rows: guests.allowed > 0 ? 2 : 1
     onRowsChanged: row = Math.min(row, rows - 1)
-    onVisibleChanged: { row = 0; if (visible) stage.readTrouble(); if (asked) { early = true; thinks.restart() } }
+    onVisibleChanged: { row = 0; closing = false; if (visible) stage.readTrouble(); if (asked) comesUp() }
 
     function pick() {
         if (asked) { if (!early) guests.answer(yes) }
+        else if (loading) return
+        else if (offers) { if (!early) { always.on = yes; close() } }
         else if (row === 0) always.on = !always.on
         else guests.forget()
     }
@@ -77,10 +87,16 @@ Window {
                 event.accepted = true
                 if (event.isAutoRepeat) return
                 if (window.asked) guests.answer(false)
+                else if (window.loading) stage.end()
+                else if (window.offers) {
+                    // Whoever presses Back twice at once has not read it, and is asked another time.
+                    if (!window.early) always.on = false
+                    window.close()
+                } else if (always.open) window.closing = true
                 else window.close()
             } else if ([Qt.Key_Up, Qt.Key_Down, Qt.Key_Left, Qt.Key_Right].includes(key)) {
                 event.accepted = true
-                if (!window.asked) window.row = Math.max(0, Math.min(window.rows - 1, window.row + (key === Qt.Key_Down ? 1 : key === Qt.Key_Up ? -1 : 0)))
+                if (!window.asked && !window.offers) window.row = Math.max(0, Math.min(window.rows - 1, window.row + (key === Qt.Key_Down ? 1 : key === Qt.Key_Up ? -1 : 0)))
                 else if (key === Qt.Key_Left || key === Qt.Key_Right) window.yes = (key === Qt.Key_Left) !== window.LayoutMirroring.enabled
             } else if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Select, Qt.Key_Space].includes(key)) {
                 event.accepted = true
@@ -90,7 +106,7 @@ Window {
 
         Column {
             id: page
-            visible: !window.asked
+            visible: !window.asked && !window.loading && !window.offers
             width: parent.width
             spacing: 22 * window.u
             Words { width: parent.width; text: qsTr("Cast to this TV"); font { pixelSize: 60 * window.u; weight: Font.Bold; letterSpacing: -1 * window.u } }
@@ -106,10 +122,10 @@ Window {
             }
             Repeater {
                 model: [
+                    { who: qsTr("iPhone and iPad"), how: qsTr("Open “Phone as remote” on the home screen. It sends photos and films from any phone, without an app. AirPlay does not work with this TV.") },
+                    { who: qsTr("Android phone"), how: qsTr("For your own photos and films, open “Phone as remote” too. For videos from the web, install the app Grayjay on the phone and press its cast button.") },
                     { who: qsTr("Windows"), how: qsTr("Click a film, song or photo with the right mouse button and choose “Cast to Device”.") },
-                    { who: qsTr("Android"), how: qsTr("Use the cast button of an app that knows DLNA or FCast, such as BubbleUPnP or Grayjay.") },
-                    { who: qsTr("The whole screen of a computer"), how: qsTr("Get FCast Sender, a free program for Windows, Mac and Linux.") },
-                    { who: qsTr("iPhone, and everything else"), how: qsTr("Open “Phone as remote” on the home screen. It sends photos, films and files from any phone or computer.") },
+                    { who: qsTr("The whole screen of a computer"), how: qsTr("Get FCast Sender, a free program for Windows, Mac and Linux. A Mac needs it too: AirPlay does not work here.") },
                     { who: qsTr("Netflix, Disney+ and the like"), how: qsTr("They only cast to devices that they or Google have approved. Open them on this TV instead.") }
                 ]
                 Row {
@@ -124,7 +140,7 @@ Window {
             }
         }
         Column {
-            visible: !window.asked
+            visible: page.visible
             anchors.bottom: parent.bottom
             width: parent.width
             spacing: 12 * window.u
@@ -145,23 +161,39 @@ Window {
         }
 
         Column {
-            visible: window.asked
+            visible: window.loading
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width
             spacing: 32 * window.u
-            Words { width: parent.width; text: qsTr("%1 wants to show something on this TV").arg(guests.asking); font { pixelSize: 60 * window.u; weight: Font.Bold; letterSpacing: -1 * window.u } Accessible.role: Accessible.AlertMessage; Accessible.name: text }
+            Words { width: parent.width; text: qsTr("Loading what %1 sent…").arg(stage.whose); font { pixelSize: 60 * window.u; weight: Font.Bold; letterSpacing: -1 * window.u } Accessible.role: Accessible.AlertMessage; Accessible.name: text }
+            Words { width: parent.width; color: window.dim; text: qsTr("This can take a moment. Back stops it.") }
+        }
+        // Two questions that look alike: whether someone may, and whether the TV is always ready.
+        Column {
+            visible: window.asked || window.offers
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width
+            spacing: 32 * window.u
+            Words {
+                width: parent.width
+                text: window.asked ? qsTr("%1 wants to show something on this TV").arg(guests.asking) : qsTr("Should phones and computers always find this TV?")
+                font { pixelSize: 60 * window.u; weight: Font.Bold; letterSpacing: -1 * window.u }
+                Accessible.role: Accessible.AlertMessage
+                Accessible.name: text
+            }
             Words {
                 width: parent.width
                 color: window.dim
                 lineHeight: 1.25
-                text: qsTr("Its address on your network is %1. If you allow it, it can show things and change the volume until it was not used for two hours. Say no if you did not expect this.").arg(guests.askingFrom)
+                text: window.asked ? qsTr("Its address on your network is %1. If you allow it, it can show things and change the volume until it was not used for two hours. Say no if you did not expect this.").arg(guests.askingFrom)
+                    : qsTr("If not, they only find it while “Cast to this TV” is open. Either way you are asked here before anything is shown, and you can change this on that page.")
             }
             Row {
                 anchors.left: parent.left
                 spacing: 24 * window.u
                 opacity: window.early ? 0.5 : 1
-                Choice { width: 480 * window.u; text: qsTr("Allow"); chosen: window.yes; onPicked: { window.yes = true; window.pick() } }
-                Choice { width: 480 * window.u; text: qsTr("Do not allow"); chosen: !window.yes; onPicked: { window.yes = false; window.pick() } }
+                Choice { width: 480 * window.u; text: window.asked ? qsTr("Allow") : qsTr("Yes, always"); chosen: window.yes; onPicked: { window.yes = true; window.pick() } }
+                Choice { width: 480 * window.u; text: window.asked ? qsTr("Do not allow") : qsTr("No, only then"); chosen: !window.yes; onPicked: { window.yes = false; window.pick() } }
             }
         }
     }
