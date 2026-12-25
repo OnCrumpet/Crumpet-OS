@@ -1,6 +1,8 @@
 // The app without its screens: real folders, and films that ffmpeg makes.
 #include "../src/covers.h"
 #include "../src/library.h"
+#include "../src/share.h"
+#include "../../files/src/network.h"
 #include <QDBusConnection>
 #include <QDBusContext>
 #include <QDBusMessage>
@@ -371,11 +373,20 @@ private Q_SLOTS:
         if (!open)
             m_library.reset();
         else
-            QVERIFY(make("busy")); // As when a film plays from there. It is asked again.
+            QVERIFY(make("busy")); // As when something in there is still in use. It is asked again.
+        if (open) {
+            QSignalSpy plays(m_library.get(), &Library::start);
+            m_library->play(idOf("B"), 0, false);
+            QTRY_COMPARE_WITH_TIMEOUT(plays.size(), 1, 20000);
+        }
         QVERIFY(share({}));
         if (!open)
             begin();
         QTRY_COMPARE_WITH_TIMEOUT(m_library->count(), 0, 20000);
+        if (open) { // The film plays on, so nobody is asked to close the folder yet.
+            QVERIFY(!QTest::qWaitFor([this] { return !QFile::exists(at("busy")); }, 2500));
+            m_library->ended("back");
+        }
         QCOMPARE(keptLists(), 0);
         QCOMPARE(keptPictures(), 0);
         // Or KDE would go on showing it to every program, with the password.
@@ -383,6 +394,21 @@ private Q_SLOTS:
         QTRY_VERIFY_WITH_TIMEOUT(letGo.exists() && letGo.size() > 0, 20000);
         QVERIFY(letGo.open(QIODevice::ReadOnly));
         QCOMPARE(QString::fromUtf8(letGo.readLine().trimmed()), "-u " + at("fuse"));
+    }
+    void oneThatWasTakenOffIsNotOpenedAnyMore()
+    {
+        QVERIFY(QDir().mkpath(at("nas/films")));
+        const auto network = std::make_unique<Network>();
+        auto *share = new Share(network, QUrl::fromLocalFile(at("nas/films")).toString(), nullptr);
+        QSignalSpy gone(share, &QObject::destroyed);
+        const int asked = m_fuse.asked;
+        QStringList trouble;
+        share->open([&](const QString &, const QString &why) { trouble << why; });
+        share->retire(); // Before it is known whether the folder answers
+        QTRY_COMPARE_WITH_TIMEOUT(gone.size(), 1, 20000);
+        QCOMPARE(m_fuse.asked, asked);
+        // Whoever pressed Play is told something.
+        QVERIFY(trouble.size() == 1 && !trouble[0].isEmpty());
     }
     void oneThatOpensWhileTheAppClosesIsLetGoToo()
     {

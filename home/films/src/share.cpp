@@ -38,7 +38,7 @@ void Share::ask()
 void Share::mount()
 {
     if (m_retired) { // Nobody wants it any more, so it is not opened for others either.
-        answer({}, {});
+        answer({}, tr("It is not there any more."));
         return;
     }
     m_mounts = true;

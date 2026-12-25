@@ -48,6 +48,8 @@ int main(int argc, char **argv)
     app.setDesktopFileName(u"io.github.oncrumpet.films"_s);
     // While a film plays, its own window is the only one.
     app.setQuitOnLastWindowClosed(false);
+    // KDE's jobs would end the app when they are done, such as looking at a shared folder again.
+    app.setQuitLockEnabled(false);
 
     QCommandLineParser line;
     const QCommandLineOption from(u"from"_s, u"The folder with ui/, setup/, photos/ and films/ in it."_s, u"folder"_s, QStringLiteral(SHARE_DIR));
