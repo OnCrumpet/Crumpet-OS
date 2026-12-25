@@ -30,6 +30,7 @@ FocusScope {
         target: library
         enabled: page.visible
         function onChanged() { page.renew() }
+        function onPlacesChanged() { page.renew() }
     }
     // It may have gone while another page was in front.
     onVisibleChanged: if (visible && album) Qt.callLater(renew)

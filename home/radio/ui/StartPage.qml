@@ -27,6 +27,8 @@ FocusScope {
         ...(radio.lately.length ? [{ id: "lately", title: qsTr("Played lately"), list: radio.lately }] : [])
     ]
     property string row: "doors"
+    // Whoever has listened before goes on with one press.
+    Component.onCompleted: row = radio.own.length ? "own" : radio.lately.length ? "lately" : "doors"
     property var places: ({})           // in each row, where the remote was last
     readonly property int line: Math.max(0, rows.findIndex(one => one.id === row))
     readonly property int at: Math.max(0, Math.min((places[rows[line].id] || 0), rows[line].list.length - 1))

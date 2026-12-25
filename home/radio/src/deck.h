@@ -83,7 +83,7 @@ private:
     QString m_said;
     QProcess *m_process = nullptr;
     QLocalSocket *m_line = nullptr;
-    bool m_net = false, m_mute = false;
+    bool m_net = false, m_mute = false, m_toldMute = false;
     QStringList m_open; // The folders that mpv sees
     QHash<int, std::function<void(const QJsonObject &)>> m_answers;
     QHash<int, int> m_entries; // mpv's number of what is to come, and which of the list it is

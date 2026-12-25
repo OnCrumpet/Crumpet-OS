@@ -21,6 +21,7 @@ void Deck::play(const QList<Track> &tracks, int from, const QStringList &folders
     m_tracks = tracks;
     m_folders = folders;
     m_bad = 0;
+    m_toldMute = false;
     turn(from);
 }
 
@@ -248,7 +249,10 @@ void Deck::hear(const QJsonObject &said)
         if (name == "current-ao"_L1 && now == "null"_L1) {
             // mpv goes on without a sound when it finds no way to make one, and says that it plays.
             m_mute = true;
-            Q_EMIT silent();
+            if (!std::exchange(m_toldMute, true))
+                Q_EMIT silent();
+        } else if (name == "current-ao"_L1 && now.isString()) {
+            m_toldMute = false;
         }
         if (m_state != Playing && m_state != Paused)
             return; // Still about the one before.
