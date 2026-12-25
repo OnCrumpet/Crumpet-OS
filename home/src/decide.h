@@ -126,8 +126,11 @@ private:
 /// 25 December 2026, five name a pointer and neither keys nor a controller.
 bool onlyKnowsMouse(const QString &app);
 /// Whether an app was most likely made for a desk, by the categories in its entry: offices, drawing, other
-/// browsers. With a mouse beside the TV that is used, and a keyboard's Enter should not click then.
+/// browsers.
 bool madeForDesk(const QString &app, const QStringList &categories);
+/// Whether the arrows move a pointer in it before anybody chose. `plugged`: the kinds of things::Thing here.
+/// In an app made for a desk not where a mouse or a keyboard is: its Enter would click instead of ending a line.
+bool beginsWithPointer(const QString &app, const QStringList &categories, const QStringList &plugged);
 /// Whether a start that was called off can simply be ended: our small apps have nothing to lose yet. The
 /// browser and Crumpet Market take long to start, and may be wanted again.
 bool endsWhenLeft(const QString &app);

@@ -333,6 +333,12 @@ bool madeForDesk(const QString &app, const QStringList &categories)
     return among(desk) && !among(sofa);
 }
 
+bool beginsWithPointer(const QString &app, const QStringList &categories, const QStringList &plugged)
+{
+    return onlyKnowsMouse(app)
+        || (madeForDesk(app, categories) && !plugged.contains(QLatin1String("mouse")) && !plugged.contains(QLatin1String("keyboard")));
+}
+
 bool endsWhenLeft(const QString &app)
 {
     using namespace Qt::StringLiterals;

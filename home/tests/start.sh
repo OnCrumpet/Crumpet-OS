@@ -7,6 +7,7 @@ for name in dbus-update-activation-environment systemctl sleep; do printf '#!/bi
 printf '#!/bin/bash\necho "home $*" >> "$place/did"; [ "$(grep -c ^home "$place/did")" -ge 8 ]\n' > "$place/crumpet-home"
 printf '#!/bin/bash\nexit $guards\n' > "$place/crumpet-os-family"
 printf '#!/bin/bash\necho "switch $*" >> "$place/did"\n' > "$place/crumpet-home-switch"
+printf '#!/bin/sh\necho "$*" >> "$place/told"\n' > "$place/busctl"
 chmod +x "$place"/*
 export place guards PATH=$place:$PATH
 bad=0
@@ -55,6 +56,8 @@ cover 'exit 1' "target rest " "a last page that cannot be shown"
 cover 'exec /bin/sleep 30 > /dev/null 2>&1' "target rest " "a last page that never comes"
 
 unset XCURSOR_THEME XCURSOR_SIZE
+# A home screen that never came gave KWin no arrow back.
+grep -q "KGlobalSettings notifyChange ii 5 0" "$place/told" || { echo "KWin was not told to show its arrow again"; bad=1; }
 
 # Which home screen a sign-in leads to, while there are children. Both only
 # say here that they were asked for.

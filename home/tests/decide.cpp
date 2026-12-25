@@ -414,6 +414,13 @@ private Q_SLOTS:
         QVERIFY(!madeForDesk(QStringLiteral("tv.kodi.Kodi"), {QStringLiteral("AudioVideo"), QStringLiteral("Player"), QStringLiteral("TV")}));
         QVERIFY(!madeForDesk(QStringLiteral("org.example.Draw"), {QStringLiteral("Graphics"), QStringLiteral("Game")}));
         QVERIFY(!madeForDesk(QString(), {QStringLiteral("Office")}));
+        const QStringList office{QStringLiteral("Office")};
+        QVERIFY(beginsWithPointer(QStringLiteral("org.example.Letter"), office, {}));
+        QVERIFY(beginsWithPointer(QStringLiteral("org.example.Letter"), office, {QStringLiteral("controller")}));
+        QVERIFY(!beginsWithPointer(QStringLiteral("org.example.Letter"), office, {QStringLiteral("mouse")}));
+        QVERIFY(!beginsWithPointer(QStringLiteral("org.example.Letter"), office, {QStringLiteral("controller"), QStringLiteral("keyboard")}));
+        QVERIFY(beginsWithPointer(QStringLiteral("org.tuxpaint.Tuxpaint"), {}, {QStringLiteral("keyboard")}));
+        QVERIFY(!beginsWithPointer(QStringLiteral("tv.kodi.Kodi"), {QStringLiteral("AudioVideo")}, {}));
         QVERIFY(endsWhenLeft(QStringLiteral("io.github.oncrumpet.photos")));
         QVERIFY(!endsWhenLeft(QStringLiteral("io.github.oncrumpet.browser")));
         QVERIFY(!endsWhenLeft(QStringLiteral("io.github.oncrumpet.market")));

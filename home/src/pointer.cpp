@@ -107,33 +107,34 @@ bool Pointer::able() const
     return m_kwin->isActive();
 }
 
-static bool madeForDesk(const QString &app)
+static QStringList categoriesOf(const QString &app)
 {
     const auto entry = KService::serviceByStorageId(app + u".desktop"_s);
-    return entry && decide::madeForDesk(app, entry->categories());
+    return entry ? entry->categories() : QStringList();
 }
 
-static bool hasMouse()
+static QStringList plugged()
 {
+    QStringList kinds;
     QFile list(u"/proc/bus/input/devices"_s);
     if (!list.open(QIODevice::ReadOnly))
-        return false;
+        return kinds;
     const auto all = things::in(QString::fromUtf8(list.readAll()));
-    return std::any_of(all.cbegin(), all.cend(), [](const things::Thing &one) { return one.kind == "mouse"_L1; });
+    for (const things::Thing &one : all)
+        kinds << one.kind;
+    return kinds;
 }
 
 bool Pointer::fits(const QString &app) const
 {
-    if (m_choices.contains(app))
-        return m_choices.value(app).toBool();
-    return decide::onlyKnowsMouse(app) || (madeForDesk(app) && !hasMouse());
+    return m_choices.contains(app) ? m_choices.value(app).toBool() : decide::beginsWithPointer(app, categoriesOf(app), plugged());
 }
 
 bool Pointer::tellsOfIt(const QString &app)
 {
     // Not among the choices, which have the names of the apps.
     const QString key = u"told/"_s + app;
-    if (!able() || m_on || m_choices.contains(app) || m_choices.contains(key) || !madeForDesk(app))
+    if (!able() || m_on || m_choices.contains(app) || m_choices.contains(key) || !decide::madeForDesk(app, categoriesOf(app)))
         return false;
     m_choices.setValue(key, true);
     return true;
