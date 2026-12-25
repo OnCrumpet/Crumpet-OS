@@ -27,6 +27,8 @@ needs a TV tuner in a USB port. Nothing of this uses the internet, and there is 
   first in the guide, or put it away. If all that a search finds were put away, they come back.
 - **Encrypted channels** are counted, and left out. The app has nothing that could open them.
 - **Pausing** works for half an hour. Then the app lets go of the tuner and the disk, and OK shows what is on now.
+- **Its place:** while a tuner is plugged in, it stands third on the home screen, after Crumpet Market and Browser.
+  Without one it is among the last. Once somebody has moved, added or removed a tile there, it keeps its place.
 - **The home screen** pauses too, and coming back goes on at the same place, or live after half an hour.
   Turning the TV off is a pause as well. A search goes on meanwhile, and nothing plays until one is back.
 - **The guide** only comes from the channel that is on, and those that share its frequency. So

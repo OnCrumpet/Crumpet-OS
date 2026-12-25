@@ -13,6 +13,7 @@
 #include <QCollator>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileSystemWatcher>
 #include <QLocale>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -38,6 +39,14 @@ static void end(qint64 process)
         kill(pid_t(process), SIGTERM);
 }
 
+/// As Live TV itself looks for one, see home/live/src/tuner.cpp.
+static bool hasAerial()
+{
+    if (const QString folder = qEnvironmentVariable("CRUMPET_LIVE_AIR"); !folder.isEmpty())
+        return QDir(folder).exists();
+    return !QDir(u"/dev/dvb"_s).entryList({u"adapter*"_s}, QDir::Dirs).isEmpty();
+}
+
 Apps::Apps(bool addedEarly, QObject *parent)
     : QObject(parent)
     , m_settings(u"crumpet-home"_s, u"apps"_s)
@@ -57,6 +66,20 @@ Apps::Apps(bool addedEarly, QObject *parent)
         folders->addDir(data + u"/applications"_s); // also one that is not there yet
     for (const auto change : {&KDirWatch::dirty, &KDirWatch::created, &KDirWatch::deleted})
         connect(folders, change, &m_added, qOverload<>(&QTimer::start));
+    // The stick with the aerial. KDirWatch does not look into /dev.
+    auto *plugs = new QFileSystemWatcher({u"/dev"_s}, this);
+    const auto look = [this, plugs] {
+        // This one is only there with a tuner. Looked at after it is watched, so that nothing is missed.
+        if (const QString tuners = u"/dev/dvb"_s; QFile::exists(tuners) && !plugs->directories().contains(tuners))
+            plugs->addPath(tuners);
+        const bool before = std::exchange(m_aerial, hasAerial());
+        return m_aerial != before;
+    };
+    look();
+    connect(plugs, &QFileSystemWatcher::directoryChanged, this, [this, look] {
+        if (look())
+            read();
+    });
     m_lookAgain.setSingleShot(true);
     m_lookAgain.setInterval(3000);
     connect(&m_lookAgain, &QTimer::timeout, this, &Apps::read);
@@ -164,7 +187,7 @@ void Apps::read()
         case decide::Place::Nowhere: break;
         }
     }
-    m_row = decide::arrange(saved, home, m_removed, m_addedEarly);
+    m_row = decide::arrange(saved, home, m_removed, m_addedEarly, m_aerial ? u"io.github.oncrumpet.live"_s : QString());
     const auto fill = [this](QVariantList &list, const QStringList &ids) {
         list.clear();
         // One that is being removed is gone from here at once. If that fails it comes back, with a note.

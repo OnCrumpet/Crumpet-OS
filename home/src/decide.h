@@ -65,8 +65,9 @@ bool isWishedFor(const QString &id);
 
 /// The order of the home row: what the person arranged, then what is new. With `addedEarly`, what
 /// somebody added stands before most of what came with the system. The games that children can wish
-/// for are for them, and last.
-QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed, bool addedEarly);
+/// for are for them, and last. `wanted`: what something plugged in is for, such as Live TV for a tuner. Until the
+/// person arranged it, it stands third, after Crumpet Market and Browser.
+QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed, bool addedEarly, const QString &wanted = {});
 
 /// Whether to say how to leave an app that has just opened. Back does nothing in many that were not
 /// made for a TV, and nothing here can see that. After three apps it is known.
