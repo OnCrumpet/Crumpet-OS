@@ -1,0 +1,4 @@
+# Bigscreen talks to Pulse-Eight's USB adapter by itself, without the kernel, so whoever is signed
+# in at the TV may use that too. Our own home screen has crumpet-cec-adapter@.service for it.
+# The number has to be lower than 73, where systemd gives out the permission.
+SUBSYSTEM=="tty", KERNEL=="ttyACM[0-9]*", ATTRS{idVendor}=="2548", ATTRS{idProduct}=="1001|1002", TAG+="uaccess"
