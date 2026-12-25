@@ -359,7 +359,7 @@ bool beginsWithPointer(const QString &app, const QStringList &categories, const 
 bool endsWhenLeft(const QString &app)
 {
     using namespace Qt::StringLiterals;
-    return app.startsWith("io.github.oncrumpet."_L1) && app != "io.github.oncrumpet.browser"_L1 && app != "io.github.oncrumpet.market"_L1;
+    return app.startsWith("io.github.oncrumpet."_L1) && app != "io.github.oncrumpet.browser"_L1 && app != "io.github.oncrumpet.market"_L1 && !isWebApp(app);
 }
 
 Grip::Does Grip::down(qint64 now)

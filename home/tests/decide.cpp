@@ -444,6 +444,7 @@ private Q_SLOTS:
         QVERIFY(endsWhenLeft(QStringLiteral("io.github.oncrumpet.photos")));
         QVERIFY(!endsWhenLeft(QStringLiteral("io.github.oncrumpet.browser")));
         QVERIFY(!endsWhenLeft(QStringLiteral("io.github.oncrumpet.market")));
+        QVERIFY(!endsWhenLeft(QStringLiteral("io.github.oncrumpet.browser.app-0123")));
         QVERIFY(!endsWhenLeft(QStringLiteral("tv.kodi.Kodi")));
     }
     void aNetworkAsksOnlyForWhatItNeeds()

@@ -37,6 +37,23 @@ Item {
             keyClick(Qt.Key_Return)
             compare(top.ran, 1)
         }
+        function test_upLeadsRoundButNotToALineInRed() {
+            const three = ["Rename", "Move", "Take it away"].map(label => ({ label: label, run: () => top.ran++ }))
+            lines.round = true
+            lines.list = three
+            lines.toFirst(); lines.forceActiveFocus()
+            keyClick(Qt.Key_Up)
+            compare(lines.currentIndex, 2)
+            keyClick(Qt.Key_Down)
+            compare(lines.currentIndex, 0)
+            lines.list = [three[0], three[1], Object.assign({ danger: true }, three[2])]
+            lines.toFirst()
+            keyClick(Qt.Key_Up)
+            compare(lines.currentIndex, 0)
+            keyClick(Qt.Key_Down); keyClick(Qt.Key_Down)
+            compare(lines.currentIndex, 2)
+            lines.round = false
+        }
         function test_leftAndRightGoFromLetterToLetter() {
             const names = ["Albania", "Austria", "Belgium", "Canada", "Chile", "Cuba"]
             lines.list = lines.lettered(names.map(name => ({ label: name, letter: name[0], run: () => top.ran++ })))
