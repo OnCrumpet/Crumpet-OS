@@ -143,7 +143,7 @@ Window {
 
     Item {
         anchors.fill: parent
-        id: keys
+        id: remote
         focus: true
         Press { id: press; onPressed: window.toggle() }
         Keys.onPressed: event => {
@@ -222,7 +222,7 @@ Window {
     }
     Sheet {
         id: sheet
-        from: keys
+        from: remote
         onVisibleChanged: if (visible) window.taps = false; else Qt.callLater(() => { window.taps = true })
         LayoutMirroring.enabled: device.rightToLeft
         LayoutMirroring.childrenInherit: true
