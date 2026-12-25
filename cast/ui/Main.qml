@@ -143,23 +143,52 @@ Window {
             width: parent.width
             spacing: 22 * window.u
             Words { width: parent.width; text: qsTr("Cast to this TV"); font { pixelSize: 60 * window.u; weight: Font.Bold; letterSpacing: -1 * window.u } }
+            // From the small screen to the large one, for a child who hardly reads.
+            Row {
+                visible: window.lent
+                anchors.left: parent.left
+                height: 260 * window.u
+                spacing: 36 * window.u
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 116 * window.u; height: 204 * window.u; radius: 20 * window.u
+                    color: window.ink
+                    Rectangle { anchors { fill: parent; margins: 12 * window.u; bottomMargin: 26 * window.u } radius: 8 * window.u; color: window.accent }
+                }
+                Repeater {
+                    model: 3
+                    Rectangle { required property int index; anchors.verticalCenter: parent.verticalCenter; width: (14 + 8 * index) * window.u; height: width; radius: width / 2; color: window.accent }
+                }
+                Item {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 380 * window.u; height: 240 * window.u
+                    Rectangle {
+                        width: parent.width; height: 214 * window.u; radius: 18 * window.u; color: window.ink
+                        Rectangle { anchors { fill: parent; margins: 12 * window.u } radius: 8 * window.u; color: window.accent }
+                    }
+                    Rectangle { anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter } width: 170 * window.u; height: 14 * window.u; radius: height / 2; color: window.ink }
+                }
+            }
             Words {
                 width: parent.width
                 color: door.address ? window.accent : window.dim
-                font { pixelSize: 32 * window.u; weight: Font.DemiBold }
+                font { pixelSize: (window.lent ? 44 : 32) * window.u; weight: Font.DemiBold }
                 lineHeightMode: Text.FixedHeight
-                lineHeight: 42 * window.u
+                lineHeight: (window.lent ? 58 : 42) * window.u
                 text: stage.trouble ? stage.trouble
                     : !door.address ? qsTr("This device is not on a network yet. Connect it to the Wi-Fi or cable that your phone or computer uses, under Settings on the home screen.")
-                    : guests.only ? qsTr("Ready. This TV is called “%1”. Only the phone or tablet that a grown-up allowed for good can show something.").arg(door.name)
+                    : window.lent ? qsTr("Open the film on the phone or tablet, press the sign for casting there and choose “%1”.").arg(door.name)
                     : qsTr("Ready. This TV is called “%1”. You will be asked here before anything is shown.").arg(door.name)
+            }
+            Words {
+                width: parent.width
+                visible: window.lent && !stage.trouble && door.address !== ""
+                text: guests.only || guests.taken ? qsTr("What it sends comes by itself.") : qsTr("The first time, a grown-up is asked here whether it may.")
             }
             Repeater {
                 model: window.lent ? [
                     { who: qsTr("For a grown-up"), how: guests.only ? qsTr("If their own is refused now, it can have joined the network anew. Press “A film from a phone” again: with the PIN, you can allow it once more, or another one.") : guests.taken ? qsTr("One phone, tablet or computer was allowed already, and any other is refused. To allow another one, press “A film from a phone” again.") : qsTr("Stay until the film runs. The first phone, tablet or computer that you allow here can show anything on it. Any other is refused.") },
-                    { who: qsTr("Android phone or tablet"), how: qsTr("Open an app that can cast to a TV, and choose this TV there. For films of your own that is CastLab or BubbleUPnP, for videos from the web Grayjay.") },
-                    { who: qsTr("Windows"), how: qsTr("Click a film, song or photo with the right mouse button and choose “Cast to Device”.") },
-                    { who: qsTr("iPhone and iPad"), how: qsTr("They cannot do this here. A grown-up can send the film to the TV with “Phone as remote” on their own home screen.") }
+                    { who: qsTr("What can do it"), how: qsTr("On Android, the apps CastLab or BubbleUPnP for films of your own, and Grayjay for videos from the web. On Windows, the right mouse button and “Cast to Device”. An iPhone or iPad cannot do this here.") }
                 ] : [
                     { who: qsTr("iPhone and iPad"), how: qsTr("Open “Phone as remote” on the home screen. It sends photos, films and sound recordings from any phone, without an app. AirPlay does not work with this TV.") },
                     { who: qsTr("Android phone"), how: qsTr("For your own photos, films and sound recordings, open “Phone as remote” too. For videos from the web, install the app Grayjay on the phone and press its cast button.") },

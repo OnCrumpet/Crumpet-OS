@@ -248,10 +248,15 @@ private Q_SLOTS:
         Page page;
         page.who = "Mia";
         page.lent = "one";
+        page.door.useOnly(QHostAddress::LocalHost);
+        page.door.setOpen(true);
         page.open();
         QTRY_VERIFY(page.shows(u"For a grown-up"_s));
         page.read();
         QVERIFY(!page.shows(ready));
+        // What to do, with the name to look for, and what comes then.
+        QCOMPARE(page.texts().filter(u"Open the film"_s).filter(u"“"_s + page.door.name() + u"”"_s).size(), 1);
+        QVERIFY(page.shows(u"a grown-up is asked here"_s) && !page.shows(u"comes by itself"_s));
         QCOMPARE(page.chosen(), QString());
         page.press(Qt::Key_Return);
         QVERIFY(!page.always.on());
@@ -272,6 +277,7 @@ private Q_SLOTS:
         page.press(Qt::Key_Return);
         QCOMPARE(page.guests.allowed(), 1);
         QVERIFY(page.shows(u"allowed already"_s));
+        QVERIFY(page.shows(u"comes by itself"_s) && !page.shows(u"is asked here"_s));
         // The time is over. Until the home screen closes the page, it is still not a grown-up's.
         page.lent = "";
         page.kids.ask([](bool) {});
@@ -328,8 +334,11 @@ private Q_SLOTS:
     void nobodyKnowsWhoItIs()
     {
         Page page;
+        page.door.useOnly(QHostAddress::LocalHost);
+        page.door.setOpen(true);
         opened(page);
         QVERIFY(page.shows(ready));
+        QVERIFY(!page.shows(u"a grown-up is asked here"_s) && !page.shows(u"comes by itself"_s));
         page.window->hide();
         page.answers = false;
         page.open();

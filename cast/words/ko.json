@@ -50,14 +50,15 @@
  "Up repeats a part.": "위쪽은 구간 반복입니다.",
  "For a grown-up": "어른에게",
  "Stay until the film runs. The first phone, tablet or computer that you allow here can show anything on it. Any other is refused.": "영화가 시작될 때까지 함께 있어 주세요. 여기서 처음 허용한 휴대폰, 태블릿 또는 컴퓨터는 그 안의 무엇이든 보여 줄 수 있습니다. 다른 기기는 거부됩니다.",
- "Android phone or tablet": "Android 휴대폰 또는 태블릿",
- "Open an app that can cast to a TV, and choose this TV there. For films of your own that is CastLab or BubbleUPnP, for videos from the web Grayjay.": "TV로 캐스트할 수 있는 앱을 열고 이 TV를 선택하세요. 직접 만든 영상은 CastLab 또는 BubbleUPnP, 웹 동영상은 Grayjay입니다.",
- "They cannot do this here. A grown-up can send the film to the TV with “Phone as remote” on their own home screen.": "여기서는 할 수 없습니다. 어른이 자신의 홈 화면에 있는 ‘휴대폰을 리모컨으로’(으)로 영화를 TV로 보낼 수 있습니다.",
  "One phone, tablet or computer was allowed already, and any other is refused. To allow another one, press “A film from a phone” again.": "휴대폰, 태블릿 또는 컴퓨터 한 대가 이미 허용되었고 다른 기기는 거절됩니다. 다른 기기를 허용하려면 “휴대폰에 있는 영화”를 다시 누르세요.",
  "Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.": "네트워크 주소는 %1입니다. 허용하면 다른 사람이 이 TV를 사용할 때까지, 길어도 네 시간 동안 콘텐츠를 표시하고 음량을 바꿀 수 있습니다. 이 기기 다음에는 다른 기기가 허용되지 않습니다. 예상하지 못한 요청이면 거절하세요.",
  "Paused": "일시 정지",
  "That part is too long to repeat. Choose a shorter one.": "구간이 너무 길어 반복할 수 없습니다. 더 짧게 고르세요.",
- "Ready. This TV is called “%1”. Only the phone or tablet that a grown-up allowed for good can show something.": "준비되었습니다. 이 TV의 이름은 “%1”입니다. 어른이 계속 허용한 휴대폰이나 태블릿만 표시할 수 있습니다.",
  "If their own is refused now, it can have joined the network anew. Press “A film from a phone” again: with the PIN, you can allow it once more, or another one.": "아이의 기기가 지금 거절되면 네트워크에 새로 연결되었을 수 있습니다. “휴대폰에 있는 영화”를 다시 누르세요. PIN으로 그 기기나 다른 기기를 허용할 수 있습니다.",
- "Its address on your network is %1. If you allow it, it can show things and change the volume whenever this child has the TV, without the PIN and also on other days. Say no if it is not the child’s own.": "네트워크 주소는 %1입니다. 허용하면 이 아이가 TV를 사용할 때마다, 다른 날에도 PIN 없이 콘텐츠를 표시하고 음량을 바꿀 수 있습니다. 아이의 기기가 아니면 거절하세요."
+ "Its address on your network is %1. If you allow it, it can show things and change the volume whenever this child has the TV, without the PIN and also on other days. Say no if it is not the child’s own.": "네트워크 주소는 %1입니다. 허용하면 이 아이가 TV를 사용할 때마다, 다른 날에도 PIN 없이 콘텐츠를 표시하고 음량을 바꿀 수 있습니다. 아이의 기기가 아니면 거절하세요.",
+ "Open the film on the phone or tablet, press the sign for casting there and choose “%1”.": "휴대전화나 태블릿에서 영화를 열고, 거기서 전송 표시를 누른 다음 ‘%1’을(를) 고르세요.",
+ "What can do it": "사용할 수 있는 것",
+ "On Android, the apps CastLab or BubbleUPnP for films of your own, and Grayjay for videos from the web. On Windows, the right mouse button and “Cast to Device”. An iPhone or iPad cannot do this here.": "Android에서는 내 영화에 CastLab이나 BubbleUPnP 앱, 웹 동영상에 Grayjay. Windows에서는 마우스 오른쪽 버튼과 ‘디바이스로 캐스트’. iPhone과 iPad는 여기서 할 수 없습니다.",
+ "What it sends comes by itself.": "보낸 것은 저절로 나와요.",
+ "The first time, a grown-up is asked here whether it may.": "처음에는 해도 되는지 여기서 어른에게 물어봐요."
 }
