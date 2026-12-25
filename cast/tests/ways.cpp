@@ -703,7 +703,9 @@ private Q_SLOTS:
         QVERIFY(player.wasTold(place + u"$>Sea\""_s));
         // Its name may hold what mpv would work out, so nothing of ours comes after it.
         player.event(R"({"event":"property-change","name":"pause","data":true})");
-        QVERIFY(player.wasTold(u"\"osd-msg1\",\"Paused  "_s) && player.told.last().endsWith(u"\\n$>Sea\"]"_s));
+        QVERIFY(player.wasTold(u"\"osd-msg1\",\"Paused  "_s) && player.told.filter(u"osd-msg1"_s).last().endsWith(u"\\n$>Sea\"]"_s));
+        // Without a note right after them mpv may never draw them (Player::speak).
+        QCOMPARE(player.told.last(), u"[\"show-text\",\"\",1]"_s);
         player.event(R"({"event":"property-change","name":"pause","data":false})");
         // What was sent stands below it. It is asked for with every song: mpv does not say it by itself
         // when two came the same way.

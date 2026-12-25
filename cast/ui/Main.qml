@@ -198,7 +198,7 @@ Window {
                     { who: qsTr("Windows"), how: qsTr("Click a film, song or photo with the right mouse button and choose “Cast to Device”.") },
                     { who: qsTr("Mac and Linux"), how: qsTr("Get Go2TV, a free program. Open a film, song or photo in it and choose this TV there.") },
                     { who: qsTr("The whole screen of a computer"), how: qsTr("Get FCast Sender, a free program for Windows, Mac and Linux. A Mac needs it too: AirPlay does not work here.") },
-                    { who: qsTr("Netflix, Disney+ and the like"), how: qsTr("They only cast to devices that they or Google have approved. Open them on this TV instead.") }
+                    { who: qsTr("Other apps, such as Netflix or the weather"), how: qsTr("They only cast to devices that they or Google have approved. Open them on this TV instead, or their website in Crumpet Browser.") }
                 ]
                 Row {
                     id: way
