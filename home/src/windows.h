@@ -93,6 +93,7 @@ private:
     void askToClose(const QString &id, bool say = true);
     void sayWhatStays(const QStringList &asked);
     void belong(Open &open);
+    void forgetOpening();
     bool wasLeft(const Open &open) const;
     QString appOf(const Open &open) const;
     QString nameOf(const Open &open) const;

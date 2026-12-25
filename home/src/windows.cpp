@@ -86,10 +86,22 @@ void Windows::unitCame(const QString &name)
 
 void Windows::unitWent(const QString &name)
 {
-    if (const QString app = m_opening.key(name); !app.isEmpty()) {
-        m_opening.remove(app);
-        Q_EMIT openedNothing(app);
-    }
+    // One that runs already without a window takes it from here, and shows one a moment later.
+    if (m_opening.key(name).isEmpty())
+        return;
+    QTimer::singleShot(5000, this, [this, name] {
+        if (const QString app = m_opening.key(name); !app.isEmpty()) {
+            m_opening.remove(app);
+            Q_EMIT openedNothing(app);
+        }
+    });
+}
+
+void Windows::forgetOpening()
+{
+    const auto all = std::exchange(m_opening, {});
+    for (auto one = all.keyBegin(); one != all.keyEnd(); ++one)
+        Q_EMIT opened(*one);
 }
 
 static QString cgroupOf(quint32 pid)
@@ -126,11 +138,13 @@ void Windows::added(PlasmaWindow *window)
         open->app = m_apps->entryFor(window->appId(), cgroupOf(open->pid));
         if (!named)
             belong(*open);
-        if (const QString app = open->app.isEmpty() ? appOf(*open) : open->app; m_opening.remove(app))
-            Q_EMIT opened(app);
+        const QString unit = appOf(*open);
+        for (const QString &app : {open->app, unit})
+            if (m_opening.remove(app))
+                Q_EMIT opened(app);
         // It may be a question about something that is not saved, so the app is not gone yet.
         for (Open &other : m_all)
-            if (other.id != id && other.gone.isValid() && other.window && ofOneApp(*open, other))
+            if (other.id != id && other.gone.isValid() && other.window && (ofOneApp(*open, other) || (!unit.isEmpty() && unit == other.app)))
                 other.gone.invalidate();
         refuse(id);
         update();
@@ -284,7 +298,11 @@ void Windows::activated()
         // It may have drawn nothing yet, for many seconds without a graphics card. On the TV the opening
         // page is under it meanwhile, instead of the home screen.
         m_apps->arrives(m_settles);
-        m_apps->inFrontIs(open->app.isEmpty() ? appOf(*open) : open->app);
+        const QString app = open->app.isEmpty() ? appOf(*open) : open->app;
+        m_apps->inFrontIs(app);
+        // Some windows have a name that no app is known by, and another number than their unit's.
+        if (app != "io.github.oncrumpet.market"_L1)
+            forgetOpening();
     }
     if (front == m_front)
         return;
@@ -342,6 +360,7 @@ void Windows::hold(const QString &who, bool on, const QStringList &apps)
         const qint64 second = sysconf(_SC_CLK_TCK);
         m_since = time.tv_sec * second + time.tv_nsec * second / 1000000000;
         m_begun.clear();
+        forgetOpening(); // The note about it was for who left.
         // Whatever stayed open is asked once more.
         for (Open &open : m_all)
             open.refused = false;
