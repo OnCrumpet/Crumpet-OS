@@ -54,6 +54,8 @@ QStringList namesOf(const QList<std::pair<QString, QString>> &windows);
 bool isWebApp(const QString &id);
 /// Whether it starts Crumpet Browser, whose parental lock then counts. Crumpet Market also makes entries for others.
 bool opensOurBrowser(const QStringList &exec);
+/// Which app a program with this command line opens, or an empty text: of Flatpak and of our browser.
+QString startedBy(const QStringList &command);
 /// One that Crumpet Market put there. The browser knows nothing of it, so what is open or signed in
 /// stays, and Market lists it until it is removed there too.
 bool isOnlyAnEntry(const QString &id);
@@ -128,6 +130,15 @@ private:
 /// Whether an app is known to need a mouse. Hardly any says so itself: of the 4901 on Flathub on
 /// 25 December 2026, five name a pointer and neither keys nor a controller.
 bool onlyKnowsMouse(const QString &app);
+/// Whether an app was most likely made for a desk, by the categories in its entry: offices, drawing, other
+/// browsers.
+bool madeForDesk(const QString &app, const QStringList &categories);
+/// Whether the arrows move a pointer in it before anybody chose. `plugged`: the kinds of things::Thing here.
+/// In an app made for a desk not where a mouse or a keyboard is: its Enter would click instead of ending a line.
+bool beginsWithPointer(const QString &app, const QStringList &categories, const QStringList &plugged);
+/// Whether a start that was called off can simply be ended: our small apps have nothing to lose yet. The
+/// browser and Crumpet Market take long to start, and may be wanted again.
+bool endsWhenLeft(const QString &app);
 
 /// OK as a mouse's button. A short press clicks. Held while the arrows move, it draws until it is let
 /// go. Held without them it stays down, until the next press.

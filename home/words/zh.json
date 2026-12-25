@@ -406,7 +406,6 @@
  "Meanwhile the PIN was changed elsewhere. Nothing was done here.": "与此同时，PIN 码已在别处更改。此处未执行任何操作。",
  "Remove it from this TV": "从这台电视上删除",
  "Remove %1 from this TV?": "要从这台电视上删除 %1 吗？",
- "You stay signed in there. Crumpet Market lists it until you remove it there too.": "您在那里仍保持登录。在 Crumpet Market 中也移除之前，它仍会列在那里。",
  "You can add it again from Crumpet Market. You may have to sign in again.": "可以从 Crumpet Market 重新添加。可能需要重新登录。",
  "You can add it again from Crumpet Market. What it saved stays on this device.": "可以从 Crumpet Market 重新添加。它保存的内容会留在这台设备上。",
  "Removing %1": "正在删除 %1",
@@ -567,5 +566,11 @@
  "They see it the next time they use this TV.": "大人下次使用这台电视时会看到。",
  "What %1 also wishes for": "%1 还想要的",
  "Go on to the film": "继续看电影",
- "For another app, a grown-up presses the lock.": "想要别的应用，请大人按那把锁。"
+ "For another app, a grown-up presses the lock.": "想要别的应用，请大人按那把锁。",
+ "If you signed in there, you still are. Crumpet Market lists it until you remove it there too.": "如果您在那里登录过，仍会保持登录。在 Crumpet Market 中也移除之前，它仍会列在那里。",
+ "Opening %1": "正在打开 %1",
+ "The first time can take a few minutes.": "第一次可能需要几分钟。",
+ "The TV names it itself.": "这是电视自己给出的。",
+ "%1 was made for a mouse": "%1 是为鼠标设计的",
+ "If the arrows do nothing, hold Home. The quick menu has a pointer that they can move.": "如果方向键没有反应，请按住主页键。快捷菜单里有一个可以用方向键移动的指针。"
 }

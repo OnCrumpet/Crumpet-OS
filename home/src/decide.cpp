@@ -68,6 +68,21 @@ bool opensOurBrowser(const QStringList &exec)
     });
 }
 
+QString startedBy(const QStringList &command)
+{
+    if (command.isEmpty())
+        return {};
+    if (opensOurBrowser({command.first()})) {
+        // Its own helpers have the same name.
+        const bool helps = std::any_of(command.begin(), command.end(), [](const QString &one) { return one.startsWith(QLatin1String("--type=")); });
+        return helps ? QString() : QStringLiteral("io.github.oncrumpet.browser");
+    }
+    if (command.first().section(QLatin1Char('/'), -1) != QLatin1String("flatpak") || command.value(1) != QLatin1String("run"))
+        return {};
+    const auto app = std::find_if(command.begin() + 2, command.end(), [](const QString &one) { return !one.startsWith(QLatin1Char('-')); });
+    return app == command.end() ? QString() : *app;
+}
+
 bool isOnlyAnEntry(const QString &id)
 {
     return id.startsWith(webOfMarket);
@@ -321,6 +336,29 @@ bool onlyKnowsMouse(const QString &app)
         u"io.sourceforge.pysolfc.PySolFC"_s, u"org.gnome.Aisleriot"_s, u"org.gnome.Mahjongg"_s, u"org.kde.kpat"_s,
         u"org.kde.kmahjongg"_s, u"org.kde.kshisen"_s};
     return known.contains(app);
+}
+
+bool madeForDesk(const QString &app, const QStringList &categories)
+{
+    using namespace Qt::StringLiterals;
+    if (app.isEmpty() || app.startsWith("io.github.oncrumpet."_L1) || isWebApp(app))
+        return false;
+    static const QSet<QString> desk{u"Office"_s, u"Graphics"_s, u"Development"_s, u"WebBrowser"_s, u"Email"_s, u"Chat"_s, u"InstantMessaging"_s};
+    static const QSet<QString> sofa{u"Game"_s, u"TV"_s};
+    const auto among = [&](const QSet<QString> &some) { return std::any_of(categories.cbegin(), categories.cend(), [&](const QString &one) { return some.contains(one); }); };
+    return among(desk) && !among(sofa);
+}
+
+bool beginsWithPointer(const QString &app, const QStringList &categories, const QStringList &plugged)
+{
+    return onlyKnowsMouse(app)
+        || (madeForDesk(app, categories) && !plugged.contains(QLatin1String("mouse")) && !plugged.contains(QLatin1String("keyboard")));
+}
+
+bool endsWhenLeft(const QString &app)
+{
+    using namespace Qt::StringLiterals;
+    return app.startsWith("io.github.oncrumpet."_L1) && app != "io.github.oncrumpet.browser"_L1 && app != "io.github.oncrumpet.market"_L1;
 }
 
 Grip::Does Grip::down(qint64 now)

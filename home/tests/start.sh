@@ -7,6 +7,7 @@ for name in dbus-update-activation-environment systemctl sleep; do printf '#!/bi
 printf '#!/bin/bash\necho "home $*" >> "$place/did"; [ "$(grep -c ^home "$place/did")" -ge 8 ]\n' > "$place/crumpet-home"
 printf '#!/bin/bash\nexit $guards\n' > "$place/crumpet-os-family"
 printf '#!/bin/bash\necho "switch $*" >> "$place/did"\n' > "$place/crumpet-home-switch"
+printf '#!/bin/sh\necho "$*" >> "$place/told"\n' > "$place/busctl"
 chmod +x "$place"/*
 export place guards PATH=$place:$PATH
 bad=0
@@ -47,9 +48,16 @@ cover() { # what the program does, what must have happened, for whom
   [ "$(tr '\n' ' ' < "$place/did")" = "$2" ] || { echo "$3: $(tr '\n' ' ' < "$place/did")"; bad=1; }
 }
 cover '/bin/sleep 0.5; echo page >> "$place/did"; touch "$2"; /bin/sleep 5' "page target rest " "the last page comes first"
+# KWin begins without an arrow, and no app may.
+printf '#!/bin/sh\n[ -z "$XCURSOR_THEME$XCURSOR_SIZE" ] || echo "no arrow" >> "$place/did"; echo rest >> "$place/did"; exit 0\n' > "$place/crumpet-home"
+export XCURSOR_THEME=crumpet-nothing XCURSOR_SIZE=24
 cover 'exit 1' "target rest " "a last page that cannot be shown"
 [ "$(wc -l < "$place/slept")" -lt 10 ] || { echo "Nothing comes, and it waited for it"; bad=1; }
 cover 'exec /bin/sleep 30 > /dev/null 2>&1' "target rest " "a last page that never comes"
+
+unset XCURSOR_THEME XCURSOR_SIZE
+# A home screen that never came gave KWin no arrow back.
+grep -q "KGlobalSettings notifyChange ii 5 0" "$place/told" || { echo "KWin was not told to show its arrow again"; bad=1; }
 
 # Which home screen a sign-in leads to, while there are children. Both only
 # say here that they were asked for.

@@ -406,7 +406,6 @@
  "Meanwhile the PIN was changed elsewhere. Nothing was done here.": "इस बीच PIN कहीं और बदल दिया गया। यहाँ कुछ नहीं किया गया।",
  "Remove it from this TV": "इसे इस टीवी से हटाएँ",
  "Remove %1 from this TV?": "%1 को इस टीवी से हटाएँ?",
- "You stay signed in there. Crumpet Market lists it until you remove it there too.": "आप वहाँ साइन इन रहेंगे। Crumpet Market इसे तब तक दिखाएगा जब तक आप इसे वहाँ से भी न हटाएँ।",
  "You can add it again from Crumpet Market. You may have to sign in again.": "आप इसे Crumpet Market से फिर जोड़ सकते हैं। हो सकता है आपको फिर से साइन इन करना पड़े।",
  "You can add it again from Crumpet Market. What it saved stays on this device.": "आप इसे Crumpet Market से फिर जोड़ सकते हैं। इसका सहेजा हुआ इस डिवाइस पर रहेगा।",
  "Removing %1": "%1 हटाया जा रहा है",
@@ -567,5 +566,11 @@
  "They see it the next time they use this TV.": "बड़े इसे तब देखेंगे जब वे अगली बार यह टीवी इस्तेमाल करेंगे।",
  "What %1 also wishes for": "%1 को और क्या चाहिए",
  "Go on to the film": "फ़िल्म पर आगे बढ़ें",
- "For another app, a grown-up presses the lock.": "किसी और ऐप के लिए कोई बड़ा ताले को दबाता है।"
+ "For another app, a grown-up presses the lock.": "किसी और ऐप के लिए कोई बड़ा ताले को दबाता है।",
+ "If you signed in there, you still are. Crumpet Market lists it until you remove it there too.": "अगर आपने वहाँ साइन इन किया था, तो आप साइन इन रहेंगे। Crumpet Market इसे तब तक दिखाएगा जब तक आप इसे वहाँ से भी न हटाएँ।",
+ "Opening %1": "%1 खुल रहा है",
+ "The first time can take a few minutes.": "पहली बार में कुछ मिनट लग सकते हैं।",
+ "The TV names it itself.": "टीवी इसे खुद बताता है।",
+ "%1 was made for a mouse": "%1 माउस के लिए बना है",
+ "If the arrows do nothing, hold Home. The quick menu has a pointer that they can move.": "अगर तीर कुछ न करें, तो होम बटन दबाए रखें। क्विक मेन्यू में एक पॉइंटर है जिसे वे चला सकते हैं।"
 }

@@ -201,7 +201,7 @@ FocusScope {
         Connections { target: page; function onListChanged() { grid.fill() } }
         onCurrentIndexChanged: if (activeFocus && !filling && page.list[currentIndex]) stay = page.list[currentIndex].id
         Keys.onPressed: event => {
-            if (apps.starting.id) { if (press.isBack(event.key) && !event.isAutoRepeat) apps.leave(); event.accepted = true }
+            if (apps.starting.id) { if (press.isBack(event.key) && !event.isAutoRepeat) apps.callOff(); event.accepted = true }
             else if (event.key === Qt.Key_Up && currentIndex < page.columns) {
                 if (page.part === "wishes") grown.forceActiveFocus()
                 else if (page.part === "") (currentIndex === 0 && face.able ? face : others).forceActiveFocus()

@@ -406,7 +406,6 @@
  "Meanwhile the PIN was changed elsewhere. Nothing was done here.": "Nel frattempo il PIN è stato cambiato altrove. Qui non è stato fatto nulla.",
  "Remove it from this TV": "Rimuovila da questa TV",
  "Remove %1 from this TV?": "Rimuovere %1 da questa TV?",
- "You stay signed in there. Crumpet Market lists it until you remove it there too.": "Lì resti connesso. Crumpet Market continua a elencarlo finché non lo rimuovi anche da lì.",
  "You can add it again from Crumpet Market. You may have to sign in again.": "Puoi aggiungerla di nuovo da Crumpet Market. Potresti dover accedere di nuovo.",
  "You can add it again from Crumpet Market. What it saved stays on this device.": "Puoi aggiungerla di nuovo da Crumpet Market. Ciò che ha salvato resta su questo dispositivo.",
  "Removing %1": "Rimozione di %1",
@@ -567,5 +566,11 @@
  "They see it the next time they use this TV.": "Gli adulti lo vedono la prossima volta che usano questa TV.",
  "What %1 also wishes for": "Cos'altro vorrebbe %1",
  "Go on to the film": "Vai al film",
- "For another app, a grown-up presses the lock.": "Per un'altra app, un adulto preme il lucchetto."
+ "For another app, a grown-up presses the lock.": "Per un'altra app, un adulto preme il lucchetto.",
+ "If you signed in there, you still are. Crumpet Market lists it until you remove it there too.": "Se avevi effettuato l’accesso lì, resti connesso. Crumpet Market continua a elencarlo finché non lo rimuovi anche da lì.",
+ "Opening %1": "Apertura di %1",
+ "The first time can take a few minutes.": "La prima volta può richiedere qualche minuto.",
+ "The TV names it itself.": "È la TV stessa a indicarla.",
+ "%1 was made for a mouse": "%1 è pensata per un mouse",
+ "If the arrows do nothing, hold Home. The quick menu has a pointer that they can move.": "Se le frecce non fanno nulla, tieni premuto Home. Nel menu rapido c’è un puntatore che possono muovere."
 }

@@ -112,6 +112,8 @@
  "What it sends by itself": "ما يرسله الجهاز من تلقاء نفسه",
  "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "يسأل عن التحديثات والوقت، وعمّا إذا كان الإنترنت يعمل. ولا يرسل أي اسم ولا أي شيء عمّا تفعله. وترى الخوادم عنوان الإنترنت الخاص بك، كما يراه كل موقع.",
  "Children on this TV?": "هل يستخدم أطفال هذا التلفاز؟",
- "Each can have a home screen of their own, with the apps and times you choose. You find that later in the settings.": "يمكن أن تكون لكل طفل شاشة رئيسية خاصة به، بالتطبيقات والأوقات التي تختارها. تجد ذلك لاحقًا في الإعدادات.",
- "The first start takes a little longer.": "يستغرق التشغيل الأول وقتًا أطول قليلًا."
+ "Each can have a home screen of their own, with the apps and times you choose. The last page leads you there.": "يمكن أن تكون لكل طفل شاشة رئيسية خاصة به، بالتطبيقات والأوقات التي تختارها. الصفحة الأخيرة تأخذك إلى هناك.",
+ "The first start takes a little longer.": "يستغرق التشغيل الأول وقتًا أطول قليلًا.",
+ "Opens the settings where you add each child.": "يفتح الإعدادات التي تضيف فيها كل طفل.",
+ "Start with the children’s screens": "ابدأ بشاشات الأطفال"
 }

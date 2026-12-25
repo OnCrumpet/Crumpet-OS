@@ -29,6 +29,7 @@
 #include "../weather/src/clock.h"
 #include <QCommandLineParser>
 #include <QDBusConnection>
+#include <QDBusMessage>
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -36,6 +37,7 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QProcess>
+#include <QQuickWindow>
 #include <QStandardPaths>
 #include <QWindow>
 
@@ -198,6 +200,12 @@ int main(int argc, char **argv)
     auto *home = qobject_cast<QWindow *>(engine->rootObjects().constFirst());
     windows.setHome(home);
     keys.watch(home);
+    // The first picture of the home screen is there: KWin takes its usual arrow. See session/crumpet-tv-session.
+    QObject::connect(qobject_cast<QQuickWindow *>(home), &QQuickWindow::frameSwapped, &app, [] {
+        auto change = QDBusMessage::createSignal(u"/KGlobalSettings"_s, u"org.kde.KGlobalSettings"_s, u"notifyChange"_s);
+        change << 5 << 0; // the arrow, as Plasma's settings say it
+        QDBusConnection::sessionBus().send(change);
+    }, Qt::ConnectionType(Qt::QueuedConnection | Qt::SingleShotConnection));
     door.open();
     return app.exec();
 }

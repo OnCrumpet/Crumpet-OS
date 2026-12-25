@@ -406,7 +406,6 @@
  "Meanwhile the PIN was changed elsewhere. Nothing was done here.": "その間に PIN が別の場所で変更されました。ここでは何も行われていません。",
  "Remove it from this TV": "このテレビから削除",
  "Remove %1 from this TV?": "%1 をこのテレビから削除しますか？",
- "You stay signed in there. Crumpet Market lists it until you remove it there too.": "そのサイトにはサインインしたままです。Crumpet Marketでも削除するまで、そこの一覧には残ります。",
  "You can add it again from Crumpet Market. You may have to sign in again.": "Crumpet Market からもう一度追加できます。もう一度サインインが必要になることがあります。",
  "You can add it again from Crumpet Market. What it saved stays on this device.": "Crumpet Market からもう一度追加できます。保存されたデータはこのデバイスに残ります。",
  "Removing %1": "%1 を削除しています",
@@ -567,5 +566,11 @@
  "They see it the next time they use this TV.": "大人の人が次にこのテレビを使うときに見ます。",
  "What %1 also wishes for": "%1 がほかにほしがっているもの",
  "Go on to the film": "動画に進む",
- "For another app, a grown-up presses the lock.": "ほかのアプリは、大人の人が鍵のマークを押します。"
+ "For another app, a grown-up presses the lock.": "ほかのアプリは、大人の人が鍵のマークを押します。",
+ "If you signed in there, you still are. Crumpet Market lists it until you remove it there too.": "そのサイトにサインインしていた場合は、サインインしたままになります。Crumpet Marketでも削除するまで、そこの一覧には残ります。",
+ "Opening %1": "%1 を開いています",
+ "The first time can take a few minutes.": "初回は数分かかることがあります。",
+ "The TV names it itself.": "テレビ自身が示しているものです。",
+ "%1 was made for a mouse": "%1はマウス用に作られています",
+ "If the arrows do nothing, hold Home. The quick menu has a pointer that they can move.": "矢印が効かないときは、ホームボタンを長押ししてください。クイックメニューに、矢印で動かせるポインターがあります。"
 }

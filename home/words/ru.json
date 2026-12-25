@@ -406,7 +406,6 @@
  "Meanwhile the PIN was changed elsewhere. Nothing was done here.": "Тем временем PIN-код изменили в другом месте. Здесь ничего не сделано.",
  "Remove it from this TV": "Удалить с этого телевизора",
  "Remove %1 from this TV?": "Удалить %1 с этого телевизора?",
- "You stay signed in there. Crumpet Market lists it until you remove it there too.": "Вы останетесь там в своей учётной записи. Crumpet Market будет показывать его, пока вы не удалите его и там.",
  "You can add it again from Crumpet Market. You may have to sign in again.": "Его можно снова добавить из Crumpet Market. Возможно, придётся войти снова.",
  "You can add it again from Crumpet Market. What it saved stays on this device.": "Его можно снова добавить из Crumpet Market. То, что оно сохранило, останется на этом устройстве.",
  "Removing %1": "Удаление: %1",
@@ -567,5 +566,11 @@
  "They see it the next time they use this TV.": "Взрослые увидят это, когда в следующий раз включат этот телевизор.",
  "What %1 also wishes for": "Чего ещё хочет %1",
  "Go on to the film": "Перейти к фильму",
- "For another app, a grown-up presses the lock.": "За другим приложением — взрослый нажимает на замок."
+ "For another app, a grown-up presses the lock.": "За другим приложением — взрослый нажимает на замок.",
+ "If you signed in there, you still are. Crumpet Market lists it until you remove it there too.": "Если вы входили там в учётную запись, вход сохранится. Crumpet Market будет показывать его, пока вы не удалите его и там.",
+ "Opening %1": "«%1» открывается",
+ "The first time can take a few minutes.": "В первый раз это может занять несколько минут.",
+ "The TV names it itself.": "Его называет сам телевизор.",
+ "%1 was made for a mouse": "%1 рассчитано на мышь",
+ "If the arrows do nothing, hold Home. The quick menu has a pointer that they can move.": "Если стрелки ничего не делают, удерживайте кнопку «Домой». В быстром меню есть указатель, который они могут двигать."
 }
