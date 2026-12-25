@@ -5,7 +5,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-Store::Store(qint64 memory, const QString &folder, qint64 most) : m_memory(qMax<qint64>(memory, 4 * pieceSize)), m_most(most), m_folder(folder) {}
+Store::Store(qint64 memory, const QString &folder, qint64 most) : m_memory(qMax<qint64>(memory, 4 * pieceSize)), m_most(most), m_room(most), m_folder(folder) {}
 
 Store::~Store()
 {
@@ -38,7 +38,7 @@ void Store::add(QByteArrayView bytes, qint64 now)
         const auto next = std::find_if(m_pieces.begin(), m_pieces.end(), [](const Piece &piece) { return piece.slot < 0; });
         if (next == m_pieces.end() || next + 1 == m_pieces.end())
             break;
-        if (m_free.isEmpty() && (m_slots + 1) * qint64(pieceSize) > m_most) {
+        if (m_free.isEmpty() && (m_slots + 1) * qint64(pieceSize) > m_room) {
             m_full = true;
             if (next == m_pieces.begin()) {
                 drop();
@@ -61,9 +61,13 @@ void Store::add(QByteArrayView bytes, qint64 now)
         lock.lock();
         if (since != m_begun)
             continue; // Somebody is back at what is live, and the file was emptied meanwhile.
-        if (!good) { // The disk is full, or there is none: then memory has to do.
-            m_broken = true;
-            m_free << slot;
+        if (!good) {
+            // The disk is full, or there is none. What it has already stays, and from now on the newest takes
+            // the place of the oldest. With nothing there memory has to do. This place is not tried again.
+            if (m_pieces.front().slot < 0)
+                m_broken = true;
+            else
+                m_room = 0;
             continue;
         }
         const auto there = std::find_if(m_pieces.begin(), m_pieces.end(), [which](const Piece &piece) { return piece.place == which; });
@@ -126,6 +130,7 @@ void Store::setLong(bool is)
     m_slots = 0;
     ++m_begun;
     m_broken = false;
+    m_room = m_most;
     if (m_file >= 0 && ::ftruncate(m_file, 0) != 0)
         m_broken = true;
 }

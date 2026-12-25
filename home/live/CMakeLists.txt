@@ -21,6 +21,12 @@ target_link_libraries(live-test PRIVATE Qt6::Test)
 add_test(NAME live COMMAND live-test)
 set_tests_properties(live PROPERTIES TIMEOUT 120)
 
+# The app without its screens: with mpv, and a radio station that the test makes with ffmpeg.
+add_executable(watch-test tests/watch.cpp src/live.cpp src/picture.cpp)
+target_link_libraries(watch-test PRIVATE air Qt6::Quick Qt6::DBus Qt6::Test MpvQt::MpvQt PkgConfig::MPV)
+add_test(NAME watch COMMAND watch-test)
+set_tests_properties(watch PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+
 install(TARGETS crumpet-live RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY ui/ DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/live)
 install(DIRECTORY words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/live)

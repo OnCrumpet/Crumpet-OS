@@ -82,7 +82,7 @@ void Receiver::run()
         }
         done = order.number;
         // Said again for each order, as whoever gave it starts without knowing.
-        m_said = Trouble(-1);
+        m_said.reset();
         if (order.what == Watch) {
             watching(order);
         } else if (order.what == Search) {
@@ -125,8 +125,13 @@ void Receiver::watching(const Order &order)
             m_mux = std::make_unique<Mux>(isAtsc(order.place), nameOf(order.place));
             m_place = order.place;
             left = 0;
-            if (!m_tuner->tune(order.place))
+            if (!m_tuner->tune(order.place)) {
                 m_place = {};
+                if (!m_tuner->there()) {
+                    m_tuner.reset();
+                    continue;
+                }
+            }
         }
         if (!since.isValid()) {
             since.start();
@@ -180,6 +185,12 @@ void Receiver::look(const Order &order)
     const QList<Place> places = order.known.isEmpty() ? plan::places(order.country, m_tuner->systems(), order.everywhere) : order.known;
     QByteArray bytes(188 * 1024, 0);
     qint64 foundAt = 0;
+    // Whoever looks for channels is to hear of it, or the few that were found by then would become the list.
+    const auto pulledOut = [this] {
+        m_tuner.reset();
+        m_said.reset();
+        say(NoTuner);
+    };
     for (int i = 0; i < places.size(); ++i) {
         Q_EMIT searching(i, int(places.size()));
         const Place &place = places[i];
@@ -188,15 +199,20 @@ void Receiver::look(const Order &order)
             continue;
         m_mux = std::make_unique<Mux>(isAtsc(place), nameOf(place));
         m_place = {};
-        if (!m_tuner->tune(place))
+        if (!m_tuner->tune(place)) {
+            if (!m_tuner->there())
+                return pulledOut();
             continue;
+        }
         QElapsedTimer since;
         since.start();
         bool locked = false;
-        while (!locked && since.elapsed() < 2500) {
+        while (!locked && since.elapsed() < patience.signal) {
             if (!pause(order.number, 50))
                 return;
             locked = m_tuner->locked();
+            if (!m_tuner->there())
+                return pulledOut();
         }
         if (!locked)
             continue;
@@ -207,18 +223,14 @@ void Receiver::look(const Order &order)
         // about as long. What comes later is read while someone watches, and by the search for the guide.
         const auto enough = [&] {
             const qint64 time = since.elapsed();
-            return order.known.isEmpty() ? time > 12000 || (m_mux->knowsNumbers() && time > 6000) : time > 25000;
+            return order.known.isEmpty() ? time > patience.numbers || (m_mux->knowsNumbers() && time > patience.names) : time > patience.guide;
         };
         while (!enough()) {
             if (!current(order.number))
                 return;
             const qint64 got = m_tuner->read(bytes.data() + left, bytes.size() - left, 100);
-            if (got < 0) {
-                m_tuner.reset();
-                m_said = Trouble(-1);
-                say(NoTuner);
-                return;
-            }
+            if (got < 0)
+                return pulledOut();
             const qsizetype have = left + got;
             qsizetype from = 0;
             while (from + packetSize <= have && bytes[from] != 0x47)

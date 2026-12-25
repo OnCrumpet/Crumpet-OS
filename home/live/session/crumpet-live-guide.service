@@ -10,3 +10,5 @@ Type=oneshot
 ExecStart=/usr/bin/crumpet-live --guide
 TimeoutStartSec=30min
 Nice=10
+# It takes a tenth of that. Whoever has a transmitter could send anything.
+MemoryMax=512M

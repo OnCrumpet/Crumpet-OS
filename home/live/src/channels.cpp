@@ -1,5 +1,4 @@
 #include "channels.h"
-#include <QDateTime>
 #include <QDir>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -49,15 +48,28 @@ Channels::Channels(const QString &folder, const QString &cache) : m_file(folder 
         if (one.place.frequency > 0 && !one.id().isEmpty())
             m_all << one;
     }
-    const auto guides = readFile(m_guideFile);
+    readGuide();
+}
+
+bool Channels::readGuide()
+{
+    const QDateTime of = QFileInfo(m_guideFile).lastModified();
+    if (!of.isValid() || of == m_guideOf)
+        return false;
+    m_guideOf = of;
+    const auto file = readFile(m_guideFile);
     const qint64 now = QDateTime::currentSecsSinceEpoch();
-    for (auto of = guides.begin(); of != guides.end(); ++of)
+    QHash<QString, Guide> guides;
+    for (auto of = file.begin(); of != file.end(); ++of)
         for (const auto &value : of->toArray()) {
             const auto o = value.toArray();
             const Programme one{o[0].toInteger(), o[1].toInt(), o[2].toString(), o[3].toString(), 0};
-            if (one.end() > now - 7200)
-                m_guides[of.key()][one.start] = one;
+            if (one.length > 0 && one.end() > now - 7200)
+                guides[of.key()][one.start] = one;
         }
+    // The search only runs while nobody watches, so what it wrote is newer than what is known here.
+    add(guides);
+    return true;
 }
 
 void Channels::save() const
@@ -70,8 +82,9 @@ void Channels::save() const
     writeFile(m_file, {{u"channels"_s, list}});
 }
 
-void Channels::saveGuide() const
+void Channels::saveGuide()
 {
+    readGuide();
     QJsonObject all;
     const qint64 now = QDateTime::currentSecsSinceEpoch();
     for (const Channel &channel : m_all) {
@@ -83,6 +96,7 @@ void Channels::saveGuide() const
             all[channel.id()] = list;
     }
     writeFile(m_guideFile, all);
+    m_guideOf = QFileInfo(m_guideFile).lastModified();
 }
 
 QList<Channel> Channels::shown() const
@@ -108,7 +122,7 @@ void Channels::found(const News &news)
 {
     for (const Service &service : news.services)
         // One that two masts send counts once: the first is as good.
-        if (std::none_of(m_found.begin(), m_found.end(), [&](const Channel &one) { return one.id() == service.guide; }))
+        if (m_found.size() < 2000 && std::none_of(m_found.begin(), m_found.end(), [&](const Channel &one) { return one.id() == service.guide; }))
             m_found << Channel{news.place, service, false, false};
     add(news.guides);
 }
@@ -124,6 +138,10 @@ bool Channels::finish()
                 one.away = old.away;
             }
     m_all = std::exchange(m_found, {});
+    // Who looks for channels wants to see some.
+    if (shown().isEmpty())
+        for (Channel &one : m_all)
+            one.away = false;
     sort(m_all);
     save();
     saveGuide();
@@ -153,12 +171,25 @@ bool Channels::learn(const News &news)
     return changed;
 }
 
+bool Channels::knows(const QString &id) const
+{
+    const auto is = [&](const Channel &one) { return one.id() == id; };
+    return std::any_of(m_all.begin(), m_all.end(), is) || std::any_of(m_found.begin(), m_found.end(), is);
+}
+
 void Channels::add(const QHash<QString, Guide> &guides)
 {
+    const qint64 past = QDateTime::currentSecsSinceEpoch() - 86400;
     // Only what is new takes the place of the old: a fresh start of the tuner knows little at first.
     for (const auto &[name, guide] : guides.asKeyValueRange()) {
+        if (!knows(name))
+            continue; // A frequency can tell of any others, and of any number of them.
         Guide &here = m_guides[name];
+        while (!here.isEmpty() && here.first().end() < past)
+            here.erase(here.begin());
         for (const Programme &one : guide) {
+            if (here.size() >= 2000 && !here.contains(one.start))
+                continue;
             // What was moved: it lies across the new one, and began at another time.
             for (auto old = here.lowerBound(one.start - 86400); old != here.end() && old->start < one.end();)
                 old = old->end() > one.start && old->start != one.start ? here.erase(old) : ++old;

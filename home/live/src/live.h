@@ -18,6 +18,8 @@ class Live : public QObject
     Q_PROPERTY(int at MEMBER m_at NOTIFY atChanged)
     /// Goes up when the guide has something new, and each minute.
     Q_PROPERTY(int news MEMBER m_news NOTIFY newsChanged)
+    /// Paused for so long that it let go of the tuner. `pause(false)` shows what is on then.
+    Q_PROPERTY(bool resting READ resting NOTIFY pausedChanged)
     /// "", "tuner" (none is plugged in), "busy", "other", "signal" or "encrypted"
     Q_PROPERTY(QString trouble MEMBER m_trouble NOTIFY troubleChanged)
     Q_PROPERTY(bool paused MEMBER m_paused NOTIFY pausedChanged)
@@ -45,6 +47,8 @@ public:
     /// Goes back or on by so many seconds, as far as it is kept.
     Q_INVOKABLE void jump(int seconds);
     Q_INVOKABLE void toLive();
+    /// Shows and receives nothing until something is asked for.
+    Q_INVOKABLE void stop();
     /// Someone went to the home screen, or came back.
     Q_INVOKABLE void leave();
     Q_INVOKABLE void comeBack();
@@ -67,6 +71,10 @@ public:
     /// Something of the channel was already seen, or heard.
     bool started() const { return m_store && m_picture && m_picture->seen(); }
     QString title() const;
+    bool resting() const { return m_resting; }
+    /// In seconds. Whoever does not come back by then wants to see what is on then. The tests are quicker.
+    qint64 patience = 30 * 60;
+    Receiver &receiver() { return m_receiver; }
     /// Goes through all known frequencies for the guide, without a screen, and then calls `then`.
     void fetchGuide(const std::function<void()> &then);
 Q_SIGNALS:
@@ -84,20 +92,24 @@ Q_SIGNALS:
     void changed();
 private:
     void start();
-    void stop();
     void show(qint64 place);
     void refill();
     void look();
+    void say(Receiver::Trouble what);
+    bool forgotten() const;
+    void forget();
     void setAwake(bool is);
     Channels m_channels;
     Receiver m_receiver;
     QPointer<Picture> m_picture;
     std::shared_ptr<Store> m_store;
     QVariantList m_shown;
-    QTimer m_looks, m_minute, m_forget, m_plug;
+    QTimer m_looks, m_minute, m_plug, m_busy;
     QString m_trouble;
     int m_at = -1, m_news = 0, m_behind = 0;
     double m_progress = 0;
     bool m_plugged = false, m_paused = false, m_searching = false, m_isLive = true, m_left = false, m_wasPaused = false, m_awake = false, m_atsc = false;
+    bool m_resting = false;
+    qint64 m_pausedAt = 0;
     uint m_ticket = 0;
 };

@@ -7,6 +7,7 @@
 #include <QStandardPaths>
 #include <QStorageInfo>
 #include <QTimeZone>
+#include <ctime>
 #include <unistd.h>
 
 using namespace Qt::StringLiterals;
@@ -14,17 +15,25 @@ using namespace std::chrono_literals;
 
 static QString folder(QStandardPaths::StandardLocation where) { return QStandardPaths::writableLocation(where) + u"/crumpet-live"_s; }
 static QString cache() { return folder(QStandardPaths::GenericCacheLocation); }
+/// Seconds that also count while the device sleeps, and that no setting of the clock changes.
+static qint64 passed()
+{
+    timespec now{};
+    ::clock_gettime(CLOCK_BOOTTIME, &now);
+    return now.tv_sec;
+}
 static qint64 clockNow() { return QDateTime::currentMSecsSinceEpoch(); }
 
 Live::Live(QObject *parent) : QObject(parent), m_channels(folder(QStandardPaths::GenericDataLocation), cache())
 {
     refill();
     connect(&m_receiver, &Receiver::trouble, this, [this](Receiver::Trouble what) {
-        static const char *const names[] = {"", "tuner", "busy", "other", "signal", "encrypted"};
-        m_trouble = QLatin1StringView(names[what]);
-        Q_EMIT troubleChanged();
-        // There is one tuner, and the guide can wait.
-        if (what == Receiver::Busy) {
+        m_busy.stop();
+        // There is one tuner, and the guide can wait. Until it has let go there is nothing to complain of.
+        if (what != Receiver::Busy) {
+            say(what);
+        } else {
+            m_busy.start();
             auto call = QDBusMessage::createMethodCall(u"org.freedesktop.systemd1"_s, u"/org/freedesktop/systemd1"_s, u"org.freedesktop.systemd1.Manager"_s, u"StopUnit"_s);
             QDBusConnection::sessionBus().asyncCall(call << u"crumpet-live-guide.service"_s << u"replace"_s);
         }
@@ -54,18 +63,20 @@ Live::Live(QObject *parent) : QObject(parent), m_channels(folder(QStandardPaths:
             Q_EMIT searchChanged();
         }
     });
+    m_busy.setSingleShot(true);
+    m_busy.setInterval(4s);
+    connect(&m_busy, &QTimer::timeout, this, [this] { say(Receiver::Busy); });
     m_looks.setInterval(500);
-    connect(&m_looks, &QTimer::timeout, this, &Live::look);
+    connect(&m_looks, &QTimer::timeout, this, [this] {
+        forget();
+        look();
+    });
     m_minute.setInterval(60s);
     connect(&m_minute, &QTimer::timeout, this, [this] {
         ++m_news;
         Q_EMIT newsChanged();
     });
     m_minute.start();
-    // Whoever does not come back within half an hour wants to see what is on then.
-    m_forget.setSingleShot(true);
-    m_forget.setInterval(30min);
-    connect(&m_forget, &QTimer::timeout, this, &Live::stop);
     const auto plug = [this] {
         if (const bool is = m_shown.isEmpty() && Tuner::plugged(); is != m_plugged) {
             m_plugged = is;
@@ -119,9 +130,35 @@ void Live::refill()
             at = int(m_shown.size());
         m_shown << QVariantMap{{u"id"_s, one.id()}, {u"number"_s, one.number()}, {u"name"_s, one.name()}, {u"radio"_s, one.service.radio}, {u"favourite"_s, one.favourite}};
     }
-    m_at = at;
+    const int before = std::exchange(m_at, at);
     Q_EMIT channelsChanged();
     Q_EMIT atChanged();
+    // The one that is on was put away: the next one takes its place.
+    if (at < 0 && m_store) {
+        if (m_shown.isEmpty())
+            stop();
+        else
+            watch(qBound(0, before, int(m_shown.size()) - 1));
+    }
+}
+
+void Live::say(Receiver::Trouble what)
+{
+    static const char *const names[] = {"", "tuner", "busy", "other", "signal", "encrypted"};
+    m_trouble = QLatin1StringView(names[what]);
+    Q_EMIT troubleChanged();
+}
+
+/// Also when the TV was only turned off, which pauses, or when the device slept meanwhile.
+bool Live::forgotten() const { return m_paused && passed() - m_pausedAt >= patience; }
+
+void Live::forget()
+{
+    if (!forgotten())
+        return;
+    stop();
+    m_resting = true;
+    Q_EMIT pausedChanged();
 }
 
 void Live::begin()
@@ -170,6 +207,9 @@ void Live::start()
 {
     if (!m_picture || m_at < 0)
         return;
+    // Someone is elsewhere, and is not to hear it from there. It begins when they are back.
+    if (m_left)
+        return stop();
     if (m_store)
         m_store->close();
     const QString id = m_shown[m_at].toMap()[u"id"_s].toString();
@@ -198,8 +238,8 @@ void Live::start()
 void Live::show(qint64 place)
 {
     m_picture->show(m_store, place, m_atsc);
-    if (m_paused) {
-        m_paused = false;
+    if (m_paused || m_resting) {
+        m_paused = m_resting = false;
         Q_EMIT pausedChanged();
     }
     look();
@@ -215,7 +255,8 @@ void Live::stop()
     if (m_picture)
         m_picture->clear();
     m_looks.stop();
-    m_paused = false;
+    m_busy.stop();
+    m_paused = m_resting = false;
     m_isLive = true;
     m_behind = 0;
     setAwake(false);
@@ -227,10 +268,20 @@ void Live::stop()
 
 void Live::pause(bool is)
 {
-    if (!m_store || !m_picture || is == m_paused || (is && !m_picture->seen()))
+    if (m_left && !is) {
+        m_wasPaused = false; // when they are back
+        return;
+    }
+    if (!is) {
+        forget();
+        if (m_resting)
+            return start();
+    }
+    if (!m_store || !m_picture || is == m_paused)
         return;
     m_paused = is;
     if (is) {
+        m_pausedAt = passed();
         m_isLive = false;
         m_store->setLong(true);
     }
@@ -268,16 +319,14 @@ void Live::toLive()
 
 void Live::leave()
 {
-    if (m_left || m_searching)
+    if (m_left)
         return;
     m_left = true;
-    m_wasPaused = m_paused;
-    if (m_store) {
+    m_wasPaused = m_paused || m_resting;
+    if (m_store && !m_picture->seen())
+        stop(); // There is nothing to go on with.
+    else
         pause(true);
-        if (!m_paused)
-            stop(); // Nothing was to be seen yet.
-        m_forget.start();
-    }
 }
 
 void Live::comeBack()
@@ -285,7 +334,13 @@ void Live::comeBack()
     if (!m_left)
         return;
     m_left = false;
-    m_forget.stop();
+    if (m_channels.readGuide()) {
+        ++m_news;
+        Q_EMIT newsChanged();
+    }
+    if (m_searching || (m_resting && m_wasPaused))
+        return;
+    forget();
     if (!m_store && m_at >= 0)
         start();
     else if (!m_wasPaused)

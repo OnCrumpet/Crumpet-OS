@@ -125,11 +125,13 @@ private:
     void channels(QByteArrayView body);
     void atscEvents(QByteArrayView body, int source, quint64 key);
     void atscText(QByteArrayView body);
+    bool hold(qint64 size);
     void put(const QString &guide, quint64 key, QList<Programme> found);
     QString guideOf(int source) const { return m_place + u':' + QString::number(source); }
 
     const bool m_atsc;
     const QString m_place;
+    qint64 m_held = 0;
     int m_changes = 0, m_leap = 18, m_stream = -1;
     bool m_numbered = false;
     QHash<int, Sections> m_sections;

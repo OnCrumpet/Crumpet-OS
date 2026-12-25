@@ -7,6 +7,7 @@
 #include <condition_variable>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <thread>
 
 /// What was learned about one frequency.
@@ -31,6 +32,9 @@ public:
     void rest();
     enum Trouble { None, NoTuner, Busy, OtherKind, NoSignal, Encrypted };
     Q_ENUM(Trouble)
+    /// In milliseconds: how long to wait for a signal, and to listen where there is one: at least, until the
+    /// numbers are known, at most, and for the guide. The tests have less patience.
+    struct Patience { int signal = 2500, names = 6000, numbers = 12000, guide = 25000; } patience;
 Q_SIGNALS:
     void trouble(Receiver::Trouble what);
     void news(const News &news);
@@ -67,6 +71,6 @@ private:
     std::unique_ptr<Tuner> m_tuner;
     std::unique_ptr<Mux> m_mux;
     Place m_place;
-    Trouble m_said = None;
+    std::optional<Trouble> m_said;
     std::thread m_thread;
 };

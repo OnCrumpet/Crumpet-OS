@@ -68,6 +68,10 @@ Picture::Picture(QQuickItem *parent) : MpvAbstractItem(parent), m_source(std::ma
              // Without a sound card the picture still comes.
              {"ao", u"pipewire,pulse,null"_s}, {"sid", u"no"_s}, {"sub-font", u"Inter"_s}, {"subs-fallback", u"yes"_s}, {"subs-with-matching-audio", u"yes"_s}, {"slang", ownLanguage()}})
         setProperty(QString::fromLatin1(name), value);
+    // What television uses, and nothing else: FFmpeg can open hundreds of other kinds, and anybody can send them.
+    const QVariantMap known{{u"codec_whitelist"_s, u"mpeg1video,mpeg2video,mpegvideo,mpeg4,h264,hevc,mp2,mp2float,mp3,mp3float,ac3,ac3_fixed,eac3,aac,aac_fixed,aac_latm,dvbsub,cc_dec"_s}};
+    for (const auto &where : {u"demuxer-lavf-o"_s, u"vd-lavc-o"_s, u"ad-lavc-o"_s})
+        setProperty(where, known);
     const QSettings settings(u"crumpet-live"_s);
     m_captions = settings.value("captions").toBool();
     m_described = settings.value("described").toBool();

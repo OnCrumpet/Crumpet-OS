@@ -1,0 +1,159 @@
+// What somebody does with the app, without its screens: search, pause, go away and come back. The stations
+// are made here with ffmpeg, and a folder takes the place of the tuner.
+#include "../src/live.h"
+#include <QDir>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QProcess>
+#include <QSettings>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QTest>
+#include <clocale>
+
+using namespace Qt::StringLiterals;
+
+class WatchTest : public QObject
+{
+    Q_OBJECT
+    QTemporaryDir m_home;
+    std::unique_ptr<Live> m_live;
+    std::unique_ptr<Picture> m_picture;
+    QString air() const { return m_home.filePath(u"air"_s); }
+    QString guideFile() const { return m_home.filePath(u"cache/crumpet-live/guide.json"_s); }
+    QString id(int at) const { return m_live->everyChannel().value(at).toMap()[u"id"_s].toString(); }
+    /// For what is not to happen. A slow machine can only make it less strict.
+    bool staysSilent() const { return !QTest::qWaitFor([this] { return m_live->playing(); }, 2000); }
+    void open()
+    {
+        m_picture = std::make_unique<Picture>();
+        m_picture->setProperty(u"ao"_s, u"null"_s);
+        m_live = std::make_unique<Live>();
+        m_live->setPicture(m_picture.get());
+        m_live->receiver().patience = {250, 1000, 1500, 1500};
+    }
+private Q_SLOTS:
+    void initTestCase()
+    {
+        std::setlocale(LC_NUMERIC, "C"); // for mpv
+        for (const auto &[name, folder] : {std::pair("XDG_CONFIG_HOME", "config"), {"XDG_CACHE_HOME", "cache"}, {"XDG_DATA_HOME", "data"}, {"CRUMPET_LIVE_AIR", "air"}})
+            qputenv(name, QFile::encodeName(m_home.filePath(QString::fromLatin1(folder))));
+        qputenv("TZ", "Europe/Berlin");
+        QVERIFY(QDir().mkpath(air()));
+        const auto station = [&](int number, const QString &name, int frequency) {
+            QProcess make;
+            make.start(u"ffmpeg"_s, {u"-v"_s, u"error"_s, u"-f"_s, u"lavfi"_s, u"-i"_s, u"sine=%1"_s.arg(200 * number), u"-t"_s, u"40"_s, u"-c:a"_s, u"mp2"_s, u"-f"_s, u"mpegts"_s,
+                u"-mpegts_service_id"_s, QString::number(number), u"-mpegts_transport_stream_id"_s, QString::number(number), u"-mpegts_service_type"_s, u"digital_radio"_s,
+                u"-metadata"_s, u"service_name="_s + name, air() + u"/DVBT-%1.ts"_s.arg(frequency * 1000000)});
+            QVERIFY2(make.waitForFinished() && make.exitCode() == 0, make.readAllStandardError().constData());
+        };
+        station(1, u"Harbour"_s, 474);
+        station(2, u"North"_s, 482);
+        open();
+    }
+    void cleanupTestCase()
+    {
+        m_live.reset();
+        m_picture.reset();
+    }
+
+    void aSearchThatEndsWhileSomebodyIsElsewhere()
+    {
+        QSignalSpy searched(m_live.get(), &Live::searched);
+        m_live->search(false);
+        m_live->leave();
+        QTRY_VERIFY_WITH_TIMEOUT(!searched.isEmpty(), 60000);
+        QVERIFY(searched[0][0].toBool());
+        QCOMPARE(m_live->everyChannel().size(), 2);
+        m_live->begin(); // as the screen does then
+        QVERIFY(staysSilent());
+        m_live->comeBack();
+        QTRY_VERIFY_WITH_TIMEOUT(m_live->playing(), 20000);
+        QCOMPARE(m_live->title(), u"Harbour"_s);
+    }
+    void theGuideThatWasFetchedMeanwhile()
+    {
+        m_live->leave();
+        QVERIFY(!m_live->playing());
+        const qint64 now = QDateTime::currentSecsSinceEpoch();
+        const auto write = [&](const QString &title) {
+            QVERIFY(QDir().mkpath(QFileInfo(guideFile()).path()));
+            QFile file(guideFile());
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            QJsonArray list;
+            list.append(QJsonArray{now - 60, 3600, title, QString()});
+            file.write(QJsonDocument(QJsonObject{{id(1), list}}).toJson());
+        };
+        write(u"Snow"_s);
+        const auto on = [&] { return m_live->nowAndNext(id(1)).value(0).toMap()[u"title"_s].toString(); };
+        m_live->comeBack();
+        QCOMPARE(on(), u"Snow"_s);
+        // Nor is it lost when this app writes its own.
+        write(u"Rain"_s);
+        m_live->stop();
+        QCOMPARE(on(), u"Rain"_s);
+        QFile file(guideFile());
+        QVERIFY(file.open(QIODevice::ReadOnly) && file.readAll().contains("Rain"));
+        m_live->pause(false);
+    }
+    void aPauseThatSomebodyForgot()
+    {
+        m_live->watch(0);
+        QTRY_VERIFY_WITH_TIMEOUT(m_live->playing(), 20000);
+        m_live->pause(true);
+        QTRY_VERIFY_WITH_TIMEOUT(m_live->property("behind").toInt() > 1, 20000); // It goes on being received.
+        QVERIFY(m_live->property("paused").toBool() && !m_live->resting());
+        m_live->patience = 0;
+        QTRY_VERIFY_WITH_TIMEOUT(m_live->resting(), 20000);
+        QVERIFY(!m_live->started());
+        m_live->patience = 1800;
+        // Coming back from elsewhere does not end a pause that somebody wanted. Asking for it does.
+        m_live->leave();
+        m_live->comeBack();
+        QVERIFY(m_live->resting());
+        m_live->pause(false);
+        QVERIFY(!m_live->resting());
+        QTRY_VERIFY_WITH_TIMEOUT(m_live->playing(), 20000);
+        QCOMPARE(m_live->property("behind").toInt(), 0);
+    }
+    void elsewhereForLong()
+    {
+        m_live->leave();
+        m_live->patience = 0;
+        QTRY_VERIFY_WITH_TIMEOUT(m_live->resting(), 20000);
+        m_live->patience = 1800;
+        m_live->pause(false); // from the home screen
+        QVERIFY(staysSilent());
+        m_live->comeBack();
+        QTRY_VERIFY_WITH_TIMEOUT(m_live->playing(), 20000);
+        QCOMPARE(m_live->property("behind").toInt(), 0);
+    }
+    void pausedBeforeAnythingWasThere()
+    {
+        m_live->watch(1);
+        QVERIFY(!m_live->started());
+        m_live->pause(true); // The TV is being turned off.
+        QVERIFY(staysSilent());
+        m_live->pause(false);
+        QTRY_VERIFY_WITH_TIMEOUT(m_live->playing(), 20000);
+    }
+    void puttingAwayWhatIsOn()
+    {
+        m_live->watch(0);
+        QTRY_VERIFY_WITH_TIMEOUT(m_live->playing(), 20000);
+        const QString first = id(0), second = id(1);
+        m_live->setAway(first, true);
+        QTRY_COMPARE_WITH_TIMEOUT(m_live->title().section(u' ', 0, 0), u"North"_s, 20000);
+        QTRY_VERIFY_WITH_TIMEOUT(m_live->playing(), 20000);
+        m_live->setAway(second, true);
+        QVERIFY(!m_live->started());
+        QCOMPARE(m_live->property("channels").toList().size(), 0);
+        QCOMPARE(m_live->everyChannel().size(), 2);
+        m_live->setAway(first, false);
+        m_live->begin();
+        QTRY_VERIFY_WITH_TIMEOUT(m_live->playing(), 20000);
+    }
+};
+QTEST_MAIN(WatchTest)
+#include "watch.moc"

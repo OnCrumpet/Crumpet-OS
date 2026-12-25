@@ -22,11 +22,13 @@ needs a TV tuner in a USB port. Nothing of this uses the internet, and there is 
 | Back | Leave the app | Back to the picture |
 
 - **Finding channels** happens once, and takes some minutes. The app takes the frequencies from the time
-  zone of the device. When it finds nothing, it can look on all of them. "Channels" can do it
-  again, make a channel a favourite, which puts it first in the guide, or take it away.
+  zone of the device. When it finds nothing, it can look on all of them.
+- **"Channels"** is the list of all. There one can look for them again, make one a favourite, which puts it
+  first in the guide, or put it away. If all that a search finds were put away, they come back.
 - **Encrypted channels** are counted, and left out. The app has nothing that could open them.
-- **Pausing** works for about half an hour. After half an hour the app lets go, and is live again.
-- **The home screen** pauses too, and coming back goes on at the same place.
+- **Pausing** works for half an hour. Then the app lets go of the tuner and the disk, and OK shows what is on now.
+- **The home screen** pauses too, and coming back goes on at the same place, or live after half an hour.
+  Turning the TV off is a pause as well. A search goes on meanwhile, and nothing plays until one is back.
 - **The guide** only comes from the channel that is on, and those that share its frequency. So
   `crumpet-live-guide.timer` goes through all of them every four hours, if a tuner is there and nobody watches.
 - **Captions and sound** in the language that was chosen stay chosen on the other channels.
@@ -53,7 +55,7 @@ need firmware too. The wiki of LinuxTV has lists of them.
 | The channels | `~/.local/share/crumpet-live/channels.json` | Until the next search |
 | The guide | `~/.cache/crumpet-live/guide.json` | Until it is over |
 | What was sent in the last minutes | In memory, 32 to 160 MB | While watching |
-| The same, once somebody paused or went back | A file without a name in `~/.cache/crumpet-live`, at most 4.5 GB and a quarter of what is free | Until it is live again. It is gone too when the app ends in any way |
+| The same, once somebody paused or went back | A file without a name in `~/.cache/crumpet-live`, at most 4.5 GB and a quarter of what is free. If the disk gets full, what is there stays | Until it is live again. It is gone too when the app ends in any way |
 | The last channel, captions, sound | `~/.config/crumpet-live.conf` | |
 
 ## How it is made
@@ -79,7 +81,8 @@ Choices, and why:
   FFmpeg under the GPL, which fits as all of this is GPL-3.0-only.
 - **What is broadcast is opened in the app itself**, without a wall around it. Somebody who sends their own
   signal to an aerial could try to use a fault in FFmpeg. mpv in a process of its own could not
-  draw into our window as simply.
+  draw into our window as simply. So FFmpeg may only use the few kinds of picture and sound that
+  television has, and the tables have limits for how much is kept of them.
 
 The standards: [ATSC A/65](https://www.atsc.org/atsc-documents/a652013-program-and-system-information-protocol-for-terrestrial-broadcast-and-cable/)
 for channels and guide in North America, [ETSI EN 300 468](https://www.etsi.org/deliver/etsi_en/300400_300499/300468/)
@@ -87,7 +90,8 @@ for DVB, and [Linux's interface to tuners](https://docs.kernel.org/userspace-api
 The code tables for ATSC's packed texts were compared with those in MythTV, and are the same.
 
 `words/` has the texts in the eleven languages besides English that the home screen speaks. A test
-fails when one is missing. `tests/air.py` makes the recordings, with invented channels. To see the app with them:
+fails when one is missing. `tests/live.cpp` tries the tables, the store and the search, `tests/watch.cpp` the app with
+mpv but without its screens. `tests/air.py` makes the recordings, with invented channels. To see the app with them:
 
 ```sh
 python3 home/live/tests/air.py FOLDER
@@ -96,6 +100,7 @@ CRUMPET_LIVE_AIR=FOLDER crumpet-live
 
 ## Not there yet
 
+- It does not [read itself aloud](../../docs/READING-ALOUD.md), as Help and Weather do.
 - A real tuner, a real aerial, a real TV and its remote.
 - ATSC 3.0. Users of another app reported in January 2026 that copy-protected channels do not work
   there, and we will not try to get round that.

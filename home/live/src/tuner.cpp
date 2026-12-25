@@ -87,6 +87,11 @@ public:
         fe_status_t status{};
         return retry(m_front, FE_READ_STATUS, &status) == 0 && status & FE_HAS_LOCK;
     }
+    bool there() override
+    {
+        fe_status_t status{};
+        return retry(m_front, FE_READ_STATUS, &status) == 0 || errno != ENODEV;
+    }
     qint64 read(char *to, qint64 size, int wait) override
     {
         pollfd one{m_bytes, POLLIN, 0};
@@ -130,9 +135,10 @@ public:
         return true;
     }
     bool locked() override { return m_file.isOpen() && m_file.exists() && m_since.elapsed() > 200; }
+    bool there() override { return QDir(m_folder).exists(); }
     qint64 read(char *to, qint64 size, int wait) override
     {
-        if (!QDir(m_folder).exists())
+        if (!there())
             return -1;
         const auto due = [&] { return m_file.isOpen() ? qint64((m_since.elapsed() - 200) * m_rate / 1000) / 188 * 188 - m_sent : 0; };
         if (due() < 188 || !m_file.exists())

@@ -27,8 +27,10 @@ QByteArrayView part(QByteArrayView bytes, qsizetype at, qsizetype size)
     return at >= bytes.size() ? QByteArrayView() : bytes.sliced(at, qMin(size, bytes.size() - at));
 }
 constexpr int programsAt = 0, numbersAt = 0x10, namesAt = 0x11, eventsAt = 0x12, atscAt = 0x1ffb;
-/// A guide holds at most two weeks for each channel, whatever is sent.
-constexpr int most = 2000;
+/// Whoever has a transmitter can send anything. This is far more than a real frequency has: programmes of one
+/// channel, how far ahead they are, channels, and bytes of guide in all.
+constexpr int most = 2000, mostAhead = 15 * 86400, mostServices = 500, mostNumbers = 20000;
+constexpr qint64 mostHeld = 48 << 20;
 }
 
 quint32 crcOf(QByteArrayView bytes)
@@ -118,7 +120,7 @@ void Mux::programs(QByteArrayView body, int stream)
 {
     m_stream = stream;
     for (; body.size() >= 4; body = body.sliced(4))
-        if (const int program = two(body, 0), pid = two(body, 2) & 0x1fff; program && pid >= 0x20 && pid != 0x1fff) {
+        if (const int program = two(body, 0), pid = two(body, 2) & 0x1fff; program && pid >= 0x20 && pid != 0x1fff && (m_programs.size() < mostServices || m_programs.contains(program))) {
             m_programs[program] = pid;
             m_sections[pid];
         }
@@ -164,7 +166,7 @@ void Mux::names(QByteArrayView body, int stream)
             shown = one.radio || type == 0x01 || type == 0x11 || (type >= 0x16 && type <= 0x20);
             one.name = text::dvb(part(about, 3 + maker, about.size() > 2 + maker ? uchar(about[2 + maker]) : 0));
         });
-        if (shown)
+        if (shown && (m_named.size() < mostServices || m_named.contains(one.program)))
             m_named[one.program] = one;
         else
             m_named.remove(one.program);
@@ -185,7 +187,7 @@ void Mux::numbers(QByteArrayView body)
                 return;
             // Another frequency can have a program of the same number. Which frequency this is may only be known later.
             for (; list.size() >= 4; list = list.sliced(4))
-                if (const int number = two(list, 2) & 0x3ff)
+                if (const int number = two(list, 2) & 0x3ff; number && m_number.size() < mostNumbers)
                     m_number[quint32(stream) << 16 | quint32(two(list, 0))] = m_number[quint32(two(list, 0))] = number;
         });
         at += 6 + size;
@@ -266,7 +268,8 @@ void Mux::channels(QByteArrayView body)
         one.radio = type == 3;
         one.guide = guideOf(two(body, at + 28));
         // 0 and 0xffff: not on the air, or an old analogue one. Type 2 is TV, 7 and 9 are later kinds of it.
-        if (one.program && one.program != 0xffff && (type == 2 || type == 3 || type == 7 || type == 9))
+        if (one.program && one.program != 0xffff && (type == 2 || type == 3 || type == 7 || type == 9)
+            && (m_named.size() < mostServices || m_named.contains(one.program)))
             m_named[one.program] = one;
         at += 32 + (two(body, at + 30) & 0x3ff);
     }
@@ -300,7 +303,7 @@ void Mux::atscText(QByteArrayView body)
     const quint32 what = four(body, 1);
     const int source = what >> 16, id = (what & 0xffff) >> 2;
     const QString about = text::atsc(body.sliced(5));
-    if (m_texts.size() < 50000)
+    if (hold(about.size() * 2 + 64))
         m_texts[quint32(source) << 16 | quint32(id)] = about;
     if (const auto guide = m_guides.find(guideOf(source)); guide != m_guides.end())
         for (Programme &one : *guide)
@@ -308,8 +311,28 @@ void Mux::atscText(QByteArrayView body)
                 one.about = about;
 }
 
+/// Before SIZE more bytes are kept. Real ones never get there. Should one, it starts anew: whoever uses this
+/// has the guide already, and it is sent again and again.
+bool Mux::hold(qint64 size)
+{
+    m_held += size;
+    if (m_held < mostHeld)
+        return true;
+    m_held = 0;
+    m_guides.clear();
+    m_texts.clear();
+    m_brought.clear();
+    m_known.clear();
+    return false;
+}
+
 void Mux::put(const QString &name, quint64 key, QList<Programme> found)
 {
+    qint64 size = 200;
+    for (const Programme &one : std::as_const(found))
+        size += 200 + (one.title.size() + one.about.size()) * 2;
+    if (!hold(size))
+        return;
     const qint64 now = QDateTime::currentSecsSinceEpoch();
     Guide &guide = m_guides[name];
     QList<qint64> starts;
@@ -322,7 +345,7 @@ void Mux::put(const QString &name, quint64 key, QList<Programme> found)
             guide.remove(old);
     m_brought[key] = starts;
     for (const Programme &one : std::as_const(found)) {
-        if (one.start <= 0 || one.length <= 0 || one.end() < now - 86400 || (guide.size() >= most && !guide.contains(one.start)))
+        if (one.start <= 0 || one.length <= 0 || one.end() < now - 86400 || one.start > now + mostAhead || (guide.size() >= most && !guide.contains(one.start)))
             continue;
         Programme &here = guide[one.start];
         // The table for "now and next" often has less to say.

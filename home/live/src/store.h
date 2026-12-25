@@ -42,6 +42,7 @@ private:
     void drop();
     static constexpr qsizetype pieceSize = 256 * 1024;
     const qint64 m_memory, m_most;
+    qint64 m_room; // m_most, or less where the disk was full before that
     const QString m_folder;
     mutable std::mutex m_lock;
     std::condition_variable m_more;

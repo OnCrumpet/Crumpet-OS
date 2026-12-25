@@ -11,6 +11,8 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QThread>
+#include <csignal>
+#include <sys/resource.h>
 
 using namespace Qt::StringLiterals;
 
@@ -314,6 +316,47 @@ private slots:
     }
 
     // --- One channel of it
+    /// Whoever has a transmitter can send as many channels and programmes as fit.
+    void moreThanThereCanBe()
+    {
+        QByteArray programs, names;
+        Mux mux;
+        for (int i = 1; i <= 2000; ++i) {
+            programs += number(quint32(i), 2) + number(0xe100, 2);
+            names += number(quint32(i), 2) + hex("ff80054803190000");
+            if (i % 100 == 0) {
+                mux.add(packets(0, section(0, 9, programs, i / 100)));
+                mux.add(packets(0x11, section(0x42, 9, hex("233aff") + names, i / 100)));
+                programs.clear();
+                names.clear();
+            }
+        }
+        QVERIFY(mux.knowsServices());
+        QCOMPARE(mux.services().size(), 500);
+
+        // 60 MB of guide, for channels that nobody has heard of.
+        const QByteArray text = '\x4d' + sized("eng" + sized("A") + sized(QByteArray(240, 'x')));
+        const auto show = [&](int id, qint64 start) { return number(quint32(id), 2) + dvbTime(start, 60) + number(quint32(0x8000 | text.size()), 2) + text; };
+        const qint64 start = now() / 60 * 60;
+        qsizetype largest = 0, last = 0;
+        bool startedAnew = false;
+        for (int i = 0; i < 6000; ++i) {
+            QByteArray some;
+            for (int j = 0; j < 14; ++j)
+                some += show(j, start + j * 60);
+            mux.add(dvbGuide(i, some));
+            startedAnew |= mux.guides().size() < last;
+            last = mux.guides().size();
+            largest = qMax(largest, last);
+        }
+        QVERIFY(startedAnew);
+        QVERIFY2(largest > 1000 && largest < 6000, qPrintable(QString::number(largest)));
+
+        // What is years ahead would take the place of what is real.
+        Mux other;
+        other.add(dvbGuide(3, show(1, start) + show(2, start + 14 * 86400) + show(3, start + 400 * 86400)));
+        QCOMPARE(other.guides().value(u"9018.9.3"_s).size(), 2);
+    }
     void onlyItsOwnParts()
     {
         Mux mux(true, u"here"_s);
@@ -410,6 +453,34 @@ private slots:
         QCOMPARE(store.read(place, &byte, 1, false), 1);
         QCOMPARE(int(byte), 59);
     }
+    void theDiskGetsFull()
+    {
+        // Nothing can be written behind this many bytes, as if there was no more room.
+        rlimit before{};
+        QCOMPARE(::getrlimit(RLIMIT_FSIZE, &before), 0);
+        const auto handler = std::signal(SIGXFSZ, SIG_IGN);
+        rlimit tight = before;
+        tight.rlim_cur = 5 << 20;
+        QCOMPARE(::setrlimit(RLIMIT_FSIZE, &tight), 0);
+        const auto undo = qScopeGuard([&] {
+            ::setrlimit(RLIMIT_FSIZE, &before);
+            std::signal(SIGXFSZ, handler);
+        });
+        QTemporaryDir folder;
+        Store store(1 << 20, folder.path(), 1 << 30);
+        store.setLong(true);
+        for (int i = 0; i < 100; ++i)
+            store.add(QByteArray(100'000, char(i)), i * 100);
+        QVERIFY(store.full());
+        // What fitted is still there, and right.
+        QVERIFY2(store.end() - store.begin() > 4'500'000, qPrintable(QString::number(store.begin())));
+        for (int i = int(store.begin() / 100'000) + 1; i < 100; ++i) {
+            qint64 place = i * 100'000LL;
+            char byte = -1;
+            QCOMPARE(store.read(place, &byte, 1, false), 1);
+            QCOMPARE(int(byte), i);
+        }
+    }
     void waitsForMore()
     {
         QTemporaryDir folder;
@@ -463,6 +534,15 @@ private slots:
         all.begin();
         QVERIFY(!all.finish());
         QCOMPARE(all.all().size(), 3);
+        // Who has put away all that there is, and looks again, wants to see something.
+        all.setAway(u"a:7"_s, true);
+        QVERIFY(all.shown().isEmpty());
+        all.begin();
+        all.found(first);
+        all.found(second);
+        QVERIFY(all.finish());
+        QCOMPARE(all.shown().size(), 2);
+        all.setAway(u"b:1"_s, true);
         // A channel gets another name, and the numbers are not known yet.
         Service renamed = harbor;
         renamed.name = u"HARBOR HD"_s;
@@ -480,22 +560,43 @@ private slots:
         const Channels all(folder.path(), folder.path());
         QVERIFY(all.all().isEmpty());
     }
+    void twoWriteTheGuide()
+    {
+        QTemporaryDir folder;
+        const qint64 start = now() / 60 * 60;
+        const auto guide = [&](const QString &title) { return QHash<QString, Guide>{{u"a:7"_s, {{start, {start, 3600, title, {}, 1}}}}, {u"nobody"_s, {{start, {start, 3600, title, {}, 1}}}}}; };
+        Channels app(folder.path(), folder.path());
+        app.found({there, {{3, 5, 1, u"HARBOR"_s, u"a:7"_s}}, guide(u"Old"_s)});
+        QVERIFY(app.finish());
+        QVERIFY(app.guide(u"nobody"_s, start, start + 1).isEmpty()); // of a channel that is not in the list
+        Channels timer(folder.path(), folder.path());
+        QTest::qSleep(20); // Files know their time to a few milliseconds.
+        timer.learn({there, {}, guide(u"New"_s)});
+        timer.saveGuide();
+        app.saveGuide();
+        QCOMPARE(app.guide(u"a:7"_s, start, start + 1).value(0).title, u"New"_s);
+        QCOMPARE(Channels(folder.path(), folder.path()).guide(u"a:7"_s, start, start + 1).value(0).title, u"New"_s);
+        QVERIFY(!app.readGuide());
+    }
     void theGuideHasNoOverlaps()
     {
         QTemporaryDir folder;
         Channels all(folder.path(), folder.path());
-        const auto one = [](qint64 start, int length, const QString &title) { return std::pair(start, Programme{start, length, title, {}, 0}); };
+        all.found({there, {{3, 5, 1, u"A"_s, u"a"_s}}, {}});
+        QVERIFY(all.finish());
+        const qint64 zero = now() - 1000;
+        const auto one = [zero](qint64 start, int length, const QString &title) { return std::pair(zero + start, Programme{zero + start, length, title, {}, 0}); };
         all.learn({there, {}, {{u"a"_s, Guide({one(1000, 600, u"A"_s), one(1600, 600, u"B"_s), one(2200, 600, u"C"_s)})}}});
         // B was put off by five minutes.
         all.learn({there, {}, {{u"a"_s, Guide({one(1900, 600, u"B"_s)})}}});
-        const auto some = all.guide(u"a"_s, 1100, 5000);
+        const auto some = all.guide(u"a"_s, zero + 1100, zero + 5000);
         QStringList titles;
         for (qsizetype i = 0; i < some.size(); ++i) {
             titles << some[i].title;
             QVERIFY(i == 0 || some[i - 1].end() <= some[i].start);
         }
         QCOMPARE(titles, (QStringList{u"A"_s, u"B"_s}));
-        QCOMPARE(all.guide(u"a"_s, 1600, 5000).size(), 1);
+        QCOMPARE(all.guide(u"a"_s, zero + 1600, zero + 5000).size(), 1);
         QVERIFY(all.guide(u"other"_s, 0, 5000).isEmpty());
     }
     void typedNumbers()
@@ -591,6 +692,56 @@ private slots:
         }
         QVERIFY2(best < 2000, qPrintable(QString::number(best)));
         qunsetenv("CRUMPET_LIVE_AIR");
+    }
+    void looksForChannels()
+    {
+        QTemporaryDir air;
+        const qint64 start = now() / 60 * 60;
+        QByteArray named, nameless, dvb;
+        for (int i = 0; i < 30; ++i) {
+            named += atsc() + atscGuide(7, {{1, start, 1800, "News"}}) + stream(0x31, 50);
+            nameless += lists() + stream(0x31, 50);
+            dvb += lists() + dvbNames() + stream(0x31, 50);
+        }
+        write(air.filePath(u"ATSC-473000000.ts"_s), named);
+        write(air.filePath(u"ATSC-533000000.ts"_s), nameless);
+        write(air.filePath(u"DVBT-474000000.ts"_s), dvb);
+        write(air.filePath(u"DVBT2-474000000.ts"_s), dvb);
+        qputenv("CRUMPET_LIVE_AIR", air.path().toLocal8Bit());
+        const auto undo = qScopeGuard([] { qunsetenv("CRUMPET_LIVE_AIR"); });
+        Receiver receiver;
+        receiver.patience = {250, 1000, 1500, 2500};
+        QSignalSpy trouble(&receiver, &Receiver::trouble), news(&receiver, &Receiver::news), searching(&receiver, &Receiver::searching);
+        const auto ended = [&] { return !searching.isEmpty() && searching.last()[0] == searching.last()[1]; };
+        const auto learned = [&](int at) { return news.value(at).value(0).value<News>(); };
+
+        const Place unnamed{u"ATSC"_s, 533000000, 6000000}, nothing{u"ATSC"_s, 57000000, 6000000}, old{u"DVBT"_s, 474000000, 8000000}, later{u"DVBT2"_s, 474000000, 8000000};
+        QElapsedTimer since;
+        since.start();
+        receiver.search(QLocale::AnyTerritory, false, {nothing, there, unnamed, old, later});
+        QTRY_VERIFY_WITH_TIMEOUT(ended(), 40000);
+        QVERIFY(since.elapsed() > 3 * 2500); // It listened for the guide.
+        QCOMPARE(news.size(), 3); // The frequency that both kinds have counts once.
+        QCOMPARE(learned(0).place, there);
+        QCOMPARE(learned(0).services.size(), 2);
+        QCOMPARE(learned(0).guides.value(learned(0).services[0].guide).value(start).title, u"News"_s);
+        QCOMPARE(learned(1).place, unnamed);
+        QVERIFY(!learned(1).services.isEmpty());
+        QCOMPARE(learned(2).place, old);
+        QCOMPARE(learned(2).services.value(0).name, u"Hafen"_s);
+
+        // Pulled out where there is no signal, which is most of the time.
+        receiver.patience.signal = 60000;
+        searching.clear();
+        trouble.clear();
+        receiver.search(QLocale::AnyTerritory, false, {nothing, there});
+        QTRY_VERIFY_WITH_TIMEOUT(!searching.isEmpty() && !trouble.isEmpty(), 20000);
+        const QString away = air.path() + u"-away"_s;
+        QVERIFY(QDir().rename(air.path(), away));
+        const bool heard = QTest::qWaitFor([&] { return trouble.last()[0].value<Receiver::Trouble>() == Receiver::NoTuner; }, 20000);
+        QVERIFY(QDir().rename(away, air.path()));
+        QVERIFY(heard);
+        QVERIFY(!ended());
     }
 
     void everyLanguageHasEveryText()

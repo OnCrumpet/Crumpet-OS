@@ -12,6 +12,8 @@ public:
     /// Goes to a frequency, and does not wait until something is there.
     virtual bool tune(const Place &place) = 0;
     virtual bool locked() = 0;
+    /// False once it was pulled out.
+    virtual bool there() = 0;
     /// Up to SIZE bytes, 0 when none came within WAIT milliseconds, and -1 when it was pulled out.
     virtual qint64 read(char *to, qint64 size, int wait) = 0;
 

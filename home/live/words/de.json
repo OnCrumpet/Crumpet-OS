@@ -41,6 +41,8 @@
  "Sound": "Ton",
  "Stop": "Anhalten",
  "Television from an aerial works here in countries that use ATSC 1.0, DVB-T or DVB-T2. Satellite, cable and ATSC 3.0 do not yet.": "Antennenfernsehen geht hier in Ländern mit ATSC 1.0, DVB-T oder DVB-T2. Satellit, Kabel und ATSC 3.0 gehen noch nicht.",
+ "The pause has ended": "Die Pause ist vorbei",
+ "It was paused for half an hour. Press OK to watch what is on now.": "Es stand eine halbe Stunde still. Drücke OK, um zu sehen, was gerade läuft.",
  "The TV tuner is not plugged in": "Der TV-Empfänger ist nicht eingesteckt",
  "There is no such channel": "Diesen Sender gibt es nicht",
  "This TV tuner is for another kind of television": "Dieser TV-Empfänger ist für eine andere Art Fernsehen",

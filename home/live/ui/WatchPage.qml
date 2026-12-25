@@ -17,7 +17,7 @@ FocusScope {
     property int knob: 0
     property string typed: ""
     // Behind what is live there is still something to watch when the signal goes.
-    readonly property string trouble: live.behind > 2 ? "" : live.trouble
+    readonly property string trouble: live.resting ? "resting" : live.behind > 2 ? "" : live.trouble
     readonly property var channel: live.channels[live.at] || ({})
     readonly property var on: { live.news; live.behind; return channel.id ? live.nowAndNext(channel.id) : [] }
     readonly property var now: on[0] || ({})
@@ -77,7 +77,7 @@ FocusScope {
     Rectangle { anchors.fill: parent; color: "black"; opacity: longPaused.passed ? 0.75 : 0; Behavior on opacity { NumberAnimation { duration: Look.slow } } }
     Timer { id: longPaused; property bool passed: false; interval: 600000; running: live.paused; onRunningChanged: if (!running) passed = false; onTriggered: passed = true }
 
-    Press { id: press; onPressed: { if (page.bar === "knobs") page.knobs[page.knob].run(); else { page.to(0); page.bar = "knobs" } hide.restart() } }
+    Press { id: press; onPressed: { if (live.resting) { live.pause(false); page.tell() } else if (page.bar === "knobs") page.knobs[page.knob].run(); else { page.to(0); page.bar = "knobs" } hide.restart() } }
     Keys.onPressed: event => {
         const key = event.key, forward = device.rightToLeft ? Qt.Key_Left : Qt.Key_Right, backward = device.rightToLeft ? Qt.Key_Right : Qt.Key_Left
         event.accepted = true
@@ -97,7 +97,7 @@ FocusScope {
         // Time runs the same way everywhere, as on every player.
         else if (key === Qt.Key_Left || key === Qt.Key_AudioRewind) { live.jump(-10); page.tell() }
         else if (key === Qt.Key_Right || key === Qt.Key_AudioForward) { live.jump(10); page.tell() }
-        else if ([Qt.Key_MediaPlay, Qt.Key_MediaPause, Qt.Key_MediaTogglePlayPause].includes(key)) { live.pause(!live.paused); page.tell() }
+        else if ([Qt.Key_MediaPlay, Qt.Key_MediaPause, Qt.Key_MediaTogglePlayPause].includes(key)) { live.pause(!live.paused && !live.resting); page.tell() }
         else if (key === Qt.Key_Guide) { page.bar = ""; page.guide() }
         else if (key === Qt.Key_Info) page.tell()
         else if (key === Qt.Key_Subtitle && page.captions.length) page.chooseCaptions()
@@ -113,7 +113,7 @@ FocusScope {
         width: 1100 * Look.u
         spacing: 22 * Look.u
         visible: page.trouble !== "" || (!page.picture.seen && !slow.running)
-        Sign { anchors.horizontalCenter: parent.horizontalCenter; visible: page.trouble !== ""; name: page.trouble === "encrypted" ? "lock" : "aerial"; size: 110 * Look.u; colour: Look.dim }
+        Sign { anchors.horizontalCenter: parent.horizontalCenter; visible: page.trouble !== ""; name: ({ encrypted: "lock", resting: "pause" })[page.trouble] || "aerial"; size: 110 * Look.u; colour: Look.dim }
         Words {
             width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
             font { pixelSize: 42 * Look.u; weight: Font.DemiBold }
@@ -123,6 +123,7 @@ FocusScope {
                 busy: qsTr("Another program uses the TV tuner"),
                 other: qsTr("This TV tuner is for another kind of television"),
                 signal: qsTr("No signal"),
+                resting: qsTr("The pause has ended"),
                 encrypted: qsTr("This channel is encrypted")
             })[page.trouble] || qsTr("One moment…")
         }
@@ -134,6 +135,7 @@ FocusScope {
             text: ({
                 tuner: qsTr("It goes on by itself when you plug it in again."),
                 signal: qsTr("Is the aerial plugged in? A place near a window, or higher up, often helps."),
+                resting: qsTr("It was paused for half an hour. Press OK to watch what is on now."),
                 encrypted: qsTr("Only its broadcaster can open it, with a box or card of its own.")
             })[page.trouble] || ""
         }

@@ -19,6 +19,8 @@ Window {
         page = name
         ;({ watch: watch, guide: guide, list: list, find: find })[name].forceActiveFocus()
     }
+    /// No channel to watch: all were put away, which only the list can undo, or none was found yet.
+    function showNone() { if (live.everyChannel.length && page !== "list") { list.open(); show("list") } else if (page === "find") Qt.quit(); else show("find") }
     // Someone went to the home screen. The quick menu is something else: it leaves this window active.
     onActiveChanged: if (active) live.comeBack(); else live.leave()
 
@@ -35,10 +37,10 @@ Window {
         id: list
         anchors.fill: parent
         visible: window.page === "list"
-        onLeave: window.show(live.channels.length ? "watch" : "find")
+        onLeave: if (live.channels.length) { if (live.at < 0) live.begin(); window.show("watch") } else Qt.quit()
         onAsk: what => { sheet.from = list; sheet.ask(what) }
         onWatch: id => { live.watchId(id); window.show("watch"); watch.tell() }
-        onFind: window.show("find")
+        onFind: { live.stop(); window.show("find") }
     }
     // It goes on in a corner while one looks what else there is.
     Picture {
@@ -46,7 +48,7 @@ Window {
         property real inset: window.small ? 1 : 0
         Behavior on inset { NumberAnimation { duration: Look.smooth; easing.type: Easing.OutCubic } }
         readonly property real smallWidth: 480 * Look.u
-        visible: window.page === "watch" || window.small
+        visible: window.page === "watch" || (window.small && live.channels.length > 0)
         // The last picture of the channel before would stay while a radio station plays.
         opacity: seen && (live.channels[live.at] || {}).radio ? 0 : 1
         covered: window.small || watch.bar !== ""
@@ -69,7 +71,7 @@ Window {
         id: find
         anchors.fill: parent
         visible: window.page === "find"
-        onLeave: if (live.channels.length) { live.begin(); window.show("watch") } else Qt.quit()
+        onLeave: if (live.channels.length) { live.begin(); window.show("watch") } else window.showNone()
         onDone: { live.begin(); window.show("watch"); watch.tell() }
     }
     Sheet { id: sheet; LayoutMirroring.enabled: device.rightToLeft; LayoutMirroring.childrenInherit: true }
@@ -77,10 +79,10 @@ Window {
     Connections {
         target: live
         // The last one was taken away.
-        function onChannelsChanged() { if (!live.channels.length && window.page === "watch") window.show("find") }
+        function onChannelsChanged() { if (!live.channels.length && window.page === "watch") window.showNone() }
     }
     Component.onCompleted: {
         live.setPicture(picture)
-        if (live.channels.length) { live.begin(); show("watch"); watch.tell() } else show("find")
+        if (live.channels.length) { live.begin(); show("watch"); watch.tell() } else showNone()
     }
 }
