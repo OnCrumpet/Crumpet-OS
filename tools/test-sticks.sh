@@ -40,11 +40,11 @@ from_disk() {
 }
 is_off() { ! pgrep -f "$CRUMPET_VM/disk.raw" > /dev/null; }
 pull() { vm quit; wait_for 10 is_off; }
-starts_at() { sfdisk --json "$1" | jq -r --arg t "$2" 'first(.partitiontable.partitions[] | select(.type == $t or .name == $t) | .start) * 512'; }
+starts_at() { sfdisk --json "$1" 2>/dev/null | jq -r --arg t "$2" 'first(.partitiontable.partitions[] | select(.type == $t or .name == $t) | .start) * 512'; }
 esp=C12A7328-F81F-11D2-BA4B-00A0C93EC93B
 on_stick() { mtype -i "$CRUMPET_VM/disk.raw@@$(starts_at "$CRUMPET_VM/disk.raw" $esp)" "::/$1" 2>/dev/null; }
 says() { on_stick "$1" | grep -q -- "$2"; }
-names() { sfdisk --json "$1" | jq -r '[.partitiontable.partitions[] | .name] | join(" ")'; }
+names() { sfdisk --json "$1" 2>/dev/null | jq -r '[.partitiontable.partitions[] | .name] | join(" ")'; }
 has_files() { [[ " $(names "$1") " == *" crumpet-data "* ]]; }
 # What LUKS calls this one encrypted partition. A new one has a new key.
 place() { local at; at=$(starts_at "$1" crumpet-data) && dd if="$1" iflag=skip_bytes,count_bytes skip="$at" count=4096 status=none | tail -c +169 | head -c 36; }
