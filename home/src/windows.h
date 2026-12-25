@@ -54,6 +54,16 @@ Q_SIGNALS:
     void closing(const QString &name);
     /// Somebody else had it open, and it has not closed: it may be asking whether to save.
     void stillOpen(const QString &name);
+    /// Crumpet Market opened an app, which has no window yet.
+    void opening(const QString &app);
+    /// Its window is there.
+    void opened(const QString &app);
+    /// It ended before it had one.
+    void openedNothing(const QString &app);
+
+private Q_SLOTS:
+    void unitCame(const QString &name);
+    void unitWent(const QString &name);
 
 private:
     struct Open {
@@ -68,6 +78,7 @@ private:
         QElapsedTimer renamed; // when it got its title
         QString from{}; // The window of another app that led to it, as Photos leads to Phone as remote.
         QElapsedTimer since{}; // when the window came
+        QElapsedTimer gone{}; // when its app was removed and it was asked to close
     };
     const int m_settles;
     void added(KWayland::Client::PlasmaWindow *window);
@@ -101,6 +112,7 @@ private:
     QStringList m_begun; // what they started since they have it
     QHash<QString, QString> m_behind; // For the boxes of an app that is being closed: what each is in front of.
     QElapsedTimer m_closingSince;
+    QHash<QString, QString> m_opening; // From Market: the unit of each app that has no window yet.
     qint64 m_since = 0; // when that was, in the kernel's ticks
     bool m_held = false;
     bool m_grown = true; // A grown-up has the device. Not so while nobody has said who has it.

@@ -38,7 +38,7 @@ public:
     Q_INVOKABLE QString browserLock() const;
     /// Takes away what the games kept for this child.
     Q_INVOKABLE void forget(const QString &child);
-    QVariantMap about(const QString &id) const;
+    Q_INVOKABLE QVariantMap about(const QString &id) const;
     /// The entry a window belongs to, or an empty text.
     QString entryFor(const QString &windowName, const QString &cgroup) const;
     /// The app that was starting is there, or there is no use in waiting for it.
