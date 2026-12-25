@@ -506,8 +506,14 @@ class Far:
                 self.do("rcat", self.trial, send=os.urandom(PIECES), within=900, tries=("1", "1"), plain=True)
             except No as other:
                 said = other.answer.get("why") or ""
-                # Where not even an empty file can be made, nothing may be written at all.
-                self.tried_full = bool(VAGUE.search(said)) and not re.search(r"mkdir|mkparentdir|create failed", said, re.I)
+                self.tried_full = bool(VAGUE.search(said))
+                if self.tried_full and re.search(r"mkdir|mkparentdir|create failed", said, re.I):
+                    # Not even an empty file: a used-up quota, or a disk that can only be read. That
+                    # one does not let go of anything either. The reserve would go now anyway.
+                    try:
+                        self.do("deletefile", f"{self.folder}/reserve", fine=(0, 3, 4), within=60, plain=True)
+                    except No:
+                        self.tried_full = False
             finally:
                 self.no_trial()
             if self.tried_full:
@@ -938,7 +944,7 @@ class FarStore(Store):
     def reason(self, trouble, writes=False):
         self.path.reach()
         if writes and VAGUE.search(trouble):
-            tell("room")  # Trying whether it is full can take minutes.
+            tell("check")  # Trying whether it is full can take minutes.
         no = self.path.why(trouble) if writes else why_not(trouble)
         if no.answer["error"] != "failed":
             raise no
@@ -2186,6 +2192,8 @@ def main(args):
         case "choose", [drive]: return choose(drive, sys.stdin.readline())
         case "forget", [drive]:
             with alone():
+                if (state()["far"].get(drive) or {}).get("kind") == "computer":
+                    aside(lambda: Far(drive).no_trial())
                 aside(give_up, drive)
                 aside(drop_code, drive)
                 with changing() as known:

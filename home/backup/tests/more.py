@@ -110,8 +110,11 @@ class ComputerTest(MoreTest):
         path = self.tv.Far(place)
         store, began, real, sent = self.tv.store_on(path, place), time.monotonic(), self.tv.Far.do, []
         failure = 'sftp: "Failure" (SSH_FX_FAILURE)'
-        for says, wanted in ((f"Update ReadFrom failed: {failure}", "full"), (f"Update Create failed: {failure}", "failed"), ("connection reset", "failed"), (None, "failed")):
-            def do(far, *what, says=says, **more):
+        for says, deletes, wanted in ((f"Update ReadFrom failed: {failure}", True, "full"), (f"Update Create failed: {failure}", True, "full"), (f"Update Create failed: {failure}", False, "failed"),
+                                      ("connection reset", True, "failed"), (None, True, "failed")):
+            def do(far, *what, says=says, deletes=deletes, **more):
+                if what[0] == "deletefile" and not deletes:
+                    raise self.tv.No("failed", why=failure)  # It can only be read.
                 if what[0] == "rcat" and "/test-" in what[1]:
                     sent.append((len(more["send"]), len(zlib.compress(more["send"][:1_000_000])) > 990_000))
                     if says:
@@ -120,8 +123,8 @@ class ComputerTest(MoreTest):
             with self.speaking(12), unittest.mock.patch.object(self.tv.Far, "do", do), unittest.mock.patch.object(self.tv.Far, "room", lambda _: (5_000_000_000, None)):
                 self.no(wanted, store.run, "backup")
                 self.assertEqual(self.tv.room_is_here(store), wanted != "full", "or the device would be called full")
-        self.assertEqual(sent, [(128 << 20, True)] * 4)
-        self.assertLess(time.monotonic() - began, 40)
+        self.assertEqual(sent, [(128 << 20, True)] * 5)
+        self.assertLess(time.monotonic() - began, 50)
         self.assertEqual([f for f in self.files() if "/test-" in f], [])
 
     def test_no_trial_is_left_behind(self):
