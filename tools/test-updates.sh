@@ -406,8 +406,17 @@ quiet() { # What crumpet-os-quiet.timer does every hour. The timer itself is off
   say "  $(sh "journalctl -b -o cat -n 1 _SYSTEMD_UNIT=crumpet-os-quiet.service")"
 }
 own_tells() { # Crumpet's own home screen for the TV says it by itself, so nothing else may.
-  sh "systemctl --user -M crumpet@ is-active crumpet-home.target" | grep -qx active || { bad "Crumpet's own home screen is not there to say it"; return; }
-  if sh "pgrep -u crumpet -f 'qml .*tell.qml' || echo none" | grep -qx none; then ok "nothing covers the home screen, which says it"; else bad "a window says it as well"; fi
+  # An older version that runs again is no longer on trial from its first second, so the home screen may still be coming.
+  start
+  local _ ended
+  [ "$(sh "systemctl --user -M crumpet@ is-active crumpet-home.target")" = active ] || { bad "Crumpet's own home screen is not there to say it"; return; }
+  # What would show the window has run, and did not stay to show it.
+  for _ in $(seq 20); do
+    ended=$(sh "systemctl --user -M crumpet@ show -P ExecMainExitTimestampMonotonic crumpet-os-tell")
+    [[ $ended =~ ^[1-9] ]] && { ok "nothing covers the home screen, which says it"; return; }
+    sleep 3
+  done
+  bad "a window says it as well, or nothing has looked: $(sh "systemctl --user -M crumpet@ show -P ActiveState crumpet-os-tell")"
 }
 tells() { # A window on Bigscreen, a notification elsewhere. It stays until someone answers.
   local _ what=notify-send; [ "$edition" != tv ] || what="qml .*tell.qml"
