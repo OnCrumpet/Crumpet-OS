@@ -111,7 +111,7 @@ QtObject {
         held(home.ask)({ title: qsTr("Open %1 together now?").arg(app.name), signs: [app.sign], no: home.lock,
             text: qsTr("The first time, it asks a parent a few questions, such as your year of birth and how old %1 is. After that it opens by itself. No account is needed: choose “Skip” there.").arg(child.name), choices: [
             { label: qsTr("Open it now"), sign: "open", run: () => { home.lock(); home.start(app.id) } },
-            { label: qsTr("Later"), sign: "clock", run: later }] })
+            { label: qsTr("Later"), sign: "clock", about: qsTr("Whoever opens it first gives the answers."), run: later }] })
     }
     /// One PIN is enough for all that they wished for, unless somebody left meanwhile.
     function goOn(home, id, since, trouble, film) {

@@ -17,23 +17,31 @@ shut() {
   python3 - "$own" <<'END'
 import json, re, sys
 lock, apps = (json.load(open(f"{sys.argv[1]}/{name}.json")) for name in ("lock", "apps"))
-digits = re.compile("[0-9a-f]{32,128}")
+digits = re.compile("[0-9a-f]{32}")
 assert lock["homeOnly"] is True, "every website opens"
-assert digits.fullmatch(lock["salt"]) and digits.fullmatch(lock["hash"]), "the browser takes this for no lock at all"
-assert len(lock["hash"]) != 64, "there is a PIN that opens it"
+# As long as the browser's own. Without a lock that it can read, it has none.
+assert digits.fullmatch(lock["salt"]) and re.fullmatch("[0-9a-f]{64}", lock["hash"]), "the browser may take this for no lock at all"
+config = json.load(open(f"{sys.argv[1]}/config.json"))
+assert {"camera", "microphone", "location"} <= set(config["neverAsk"]) and config["passwords"] is False, config
 assert [(app["id"], app["url"], app["name"]) for app in apps["apps"]] == [("cartoons", "https://example.org/", "Cartoons here")], apps
 END
 }
 shut || bad "it does not stay on its website"
+hash() { grep -o '"hash":"[^"]*"' "$own/lock.json"; }
+first=$(hash)
 
 # What somebody changed there is over with the next start, and what the website itself keeps stays.
 echo '{"saved":[{"url":"https://elsewhere.example/"}]}' > "$own/home.json"
+echo '{}' > "$own/tabs.json"
 echo '{"apps":[]}' > "$own/apps.json"
 rm "$own/lock.json"
+echo "{}" > "$own/config.json"
 echo answers > "$own/Cookies"
 open c1
 shut || bad "what was changed there lasts"
+[ "$(hash)" != "$first" ] || bad "somebody could find out the PIN"
 [ ! -e "$own/home.json" ] || bad "another website is still on its first page"
+[ ! -e "$own/tabs.json" ] || bad "a tab from before is still open"
 [ "$(cat "$own/Cookies")" = answers ] || bad "a parent has to answer again"
 open c2
 # With a website that this one needs, that one and no more.
@@ -58,4 +66,6 @@ for entry in "$here"/session/io.github.oncrumpet.home.only.*.desktop; do
   # The same one where only an icon is shown.
   grep -qx "Icon=$id" "$entry" && grep -A1 "FILES ui/signs/$sign.svg " "$here/CMakeLists.txt" | grep -q "RENAME $id.svg" || bad "$id has no icon"
 done
+# Without the second one it stays black at the first visit.
+grep -q ' https://www.youtubekids.com/ "YouTube Kids" https://accounts.google.com/ ' "$here/session/io.github.oncrumpet.home.only.youtubekids.desktop" || bad "YouTube Kids is not where it was tried"
 exit $bad

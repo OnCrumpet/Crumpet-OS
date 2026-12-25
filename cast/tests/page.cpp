@@ -320,14 +320,21 @@ private Q_SLOTS:
         page.ask();
         QTRY_VERIFY(page.is("asked"));
         QVERIFY(page.shows(u"also on other days"_s) && !page.shows(u"for four hours"_s));
+        // Without a network there is nothing to say about what comes.
+        page.press(Qt::Key_Escape);
+        QTRY_VERIFY(page.shows(u"not on a network"_s));
+        QVERIFY(!page.shows(u"is asked here"_s) && !page.shows(u"comes by itself"_s));
 
         Page other;
+        other.door.useOnly(QHostAddress::LocalHost);
+        other.door.setOpen(true);
         other.who = "Mia";
         other.lent = "one";
         other.only = true;
         other.open();
         QTRY_VERIFY(other.shows(u"joined the network anew"_s));
         QVERIFY(!other.shows(u"that you allow here"_s));
+        QVERIFY(other.shows(u"comes by itself"_s) && !other.shows(u"is asked here"_s));
     }
 
     /// The last one here was a grown-up, and the service has not said yet who it is now.

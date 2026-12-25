@@ -560,8 +560,26 @@ Item {
             // Nothing is asked about websites, and nothing is fetched.
             compare([v.names(), v.waits, family.child.apps.includes(site.id), apps.added.length].join("|"), "Open it now,Later|120000|true|0")
             verify(!v.log.length)
+            const together = v.sheet
             v.press("Later")
             compare(v.names(), "That is all,D")
+            // Back, or two minutes without a press.
+            together.no()
+            compare(v.log.join(), "lock")
+            v.log = []
+            // A film that they came for is still there after it, and a refusal leads to no website.
+            family.change({ apps: ["a"], wishes: [site.id] })
+            Child.offer(v.home, false, true)
+            v.press("YouTube Kids")
+            v.press("Later")
+            compare(v.sheet.title, "May a phone show something to Lily?")
+            family.change({ apps: ["a"], wishes: [site.id] })
+            Child.offer(v.home, false)
+            family.refuses = true
+            v.press("YouTube Kids")
+            family.refuses = false
+            compare([v.log.join(), v.sheet].join("|"), "lock,Not now|")
+            v.log = []
             family.change({ apps: ["a"], wishes: [site.id] })
             Child.offer(v.home, true)
             v.press("YouTube Kids")

@@ -16,11 +16,19 @@ also=
 put apps.json <<END
 {"apps":[{"id":"$1","url":"$2","name":"$3","ownSession":false,"launcher":false}$also]}
 END
-# The browser's parental lock: only what is among its apps opens. Its PIN would be a hash of 32 bytes.
-# This is one of 16, so no PIN is the right one, and nobody has to think of one.
-put lock.json <<END
-{"salt":"00000000000000000000000000000000","hash":"00000000000000000000000000000000","homeOnly":true}
+# Nobody can change its settings, so they are made for a child: no question about the camera and the like, no
+# parent's password kept, and nothing fetched that a browser with one website has no use for.
+put config.json <<END
+{"neverAsk":["camera","microphone","location","notifications"],"passwords":false,"history":false,
+"catalogue":false,"harmfulSites":false,"updates":"off","siteSuggestions":false,"keepTabs":false}
 END
-rm -f "$place/home.json"
+# The browser's parental lock: only what is among its apps opens. In place of the hash of a PIN are
+# random numbers, so no PIN is the right one, and nobody has to think of one.
+hash=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')
+[ ${#hash} = 64 ]
+put lock.json <<END
+{"salt":"00000000000000000000000000000000","hash":"$hash","homeOnly":true}
+END
+rm -f "$place/home.json" "$place/tabs.json"
 
 exec "${BROWSER_HERE:-crumpet-browser}" --user-data-dir="$place" --app="$1"

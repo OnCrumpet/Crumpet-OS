@@ -155,11 +155,16 @@ Crumpet Browser for the child that knows one website.
   answers that a parent gave for them, and none of the grown-ups' sign-ins. They go when the profile is removed.
 - Its window calls itself Crumpet Browser. The home screen knows it by the folder in its command line, as the browser
   moves into a unit of its own.
-- It uses the browser's own parental lock, "only the sites on Home". No PIN opens it: what is written down as the PIN's
-  hash is too short to be one. The rules are written anew at each start.
+- It uses the browser's own parental lock, "only the sites on Home". No PIN opens it: in place of
+  the PIN's hash are random numbers. This and its settings are written anew at each start. No website there may ask
+  for the camera, the microphone or the place, no password is kept, there is no
+  history, and it opens with one tab.
 - YouTube Kids looks for a Google account at the first visit, before it shows anything. Without
   `accounts.google.com` it stayed black (tried 25 December 2026), so that website opens too. Signing in with an account
   there was not tried.
+- The website's own levels are no lock of ours. Whoever opens YouTube Kids first gives the parent's answers. A child who
+  can read may also find "New private tab" in the browser's menu, and type the website's address there: then it
+  knows none of the answers (tried with a page of our own). It takes a way to turn that off in Crumpet Browser.
 - Back on the first page of the website leads to the browser's first page, with a tile for each of the two.
 - Like everything here, it holds a child with a remote, not somebody with a keyboard and a terminal.
 

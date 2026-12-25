@@ -569,6 +569,7 @@
  "For another app, a grown-up presses the lock.": "ほかのアプリは、大人の人が鍵のマークを押します。",
  "Open %1 together now?": "いま一緒に %1 を開きますか？",
  "The first time, it asks a parent a few questions, such as your year of birth and how old %1 is. After that it opens by itself. No account is needed: choose “Skip” there.": "はじめに、保護者の生まれた年や %1 の年齢などをいくつか聞かれます。その後はそのまま開きます。アカウントは要りません。そこで「スキップ」を選んでください。",
+ "Whoever opens it first gives the answers.": "最初に開いた人が質問に答えます。",
  "Open it now": "いま開く",
  "Always without the PIN?": "これからずっと PIN なしにしますか？",
  "With the PIN once more, a grown-up lets %1 show films from the same phone from now on.": "もう一度 PIN を入力すると、これからは %1 が同じスマートフォンから動画を映せるようになります。",
