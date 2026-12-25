@@ -289,6 +289,7 @@ Window {
         screen: window.screen
         keysElsewhere: pinPage.open || ringing.open
         onOther: { windows.goHome(); window.other() }
+        onOpenChanged: if (open) notes.drop("way") // Which leads here.
         onWantsHelp: window.goToApp("io.github.oncrumpet.help")
         onSettings: window.settingsFrom(windows.front, "")
     }
@@ -348,7 +349,7 @@ Window {
             const app = windows.atHome || window.shut ? null : windows.open.find(one => one.window === windows.front)
             if (app && app.id && pointer.tellsOfIt(app.id)) {
                 window.wayOutOf = app.id
-                notes.say({ topic: "way", icon: "input-mouse", title: qsTr("%1 was made for a mouse").arg(apps.about(app.id).name || app.name), text: qsTr("If the arrows do nothing, hold Home. The quick menu has a pointer that they can move.") })
+                notes.say({ topic: "way", icon: "input-mouse", title: qsTr("%1 was made for a mouse").arg(apps.about(app.id).name || app.name), text: qsTr("If the arrows do nothing, hold Home. The quick menu has a pointer that they can move."), waits: true })
                 return
             }
             // A window that no app is known by has its own name there. With the pointer Back says so itself.
