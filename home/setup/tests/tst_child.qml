@@ -396,11 +396,12 @@ Item {
         function test_aLongNameLeavesTheTimeReadable() {
             const time = findChild(page, "time"), under = findChild(page, "under")
             family.change({ left: 4500 })
-            verify(time.visible && !under.visible)
+            // How wide the row of buttons and the time are is known only once they are drawn.
+            tryVerify(() => time.visible && !under.visible)
             family.change({ name: "Marie-Antoinette Wilhelmina Eleo" })
-            verify(!time.visible && under.visible)
+            tryVerify(() => !time.visible && under.visible)
             family.change({ left: null })
-            verify(!time.visible && !under.visible)
+            tryVerify(() => !time.visible && !under.visible)
         }
         function test_soundIsWithinReach() {
             for (const mirrored of [false, true]) {
