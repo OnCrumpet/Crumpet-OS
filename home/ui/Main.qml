@@ -153,6 +153,7 @@ Window {
         visible: opacity > 0
         // Nobody has to wait for it.
         Column {
+            id: patience
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 80 * Look.u }
             spacing: 14 * Look.u
             visible: starting.slow
@@ -160,7 +161,7 @@ Window {
             Words { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Back") + ":  " + qsTr("Home screen"); color: Look.dim }
         }
         Column {
-            anchors.centerIn: parent
+            anchors { centerIn: parent; verticalCenterOffset: starting.slow ? Math.min(0, starting.height / 2 - 120 * Look.u - patience.height - height / 2) : 0 }
             spacing: 36 * Look.u
             Image {
                 anchors.horizontalCenter: parent.horizontalCenter
