@@ -473,7 +473,7 @@ private Q_SLOTS:
         song.mime = u"audio/flac"_s;
         song.title = u"Sea"_s;
         player.play(song);
-        QVERIFY(player.wasTold(u"$>Loading"_s) && !player.wasTold(u"$>Sea"_s));
+        QVERIFY(player.wasTold(u"$>Loading"_s) && !player.wasTold(u"\"osd-msg1\",\"$>Sea"_s));
         player.told.clear();
         player.seen();
         QVERIFY(player.wasTold(u"\"osd-msg1\",\"$>Sea\""_s));

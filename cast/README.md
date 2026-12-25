@@ -26,10 +26,12 @@ What does not work, and why:
 - **The screen of an iPhone, iPad or Mac over AirPlay.** The free program for it, UxPlay, says that the
   legal status of the part for Apple's FairPlay
   [is unclear](https://github.com/FDH2/UxPlay#disclaimer). The maintainer decided on 24 December 2026 to
-  leave it out for now. A Mac can use FCast Sender.
+  leave it out for now. A Mac can use FCast Sender. Whoever adds it also changes the answer `airplay` in
+  [Help](../home/help/answers/5-apps.json), which says no: its check cannot notice.
 - **The screen of an Android phone, with what is built into it.** That is Google Cast, or Miracast, which
   needs a Wi-Fi card that can do Wi-Fi Direct. The free receivers for it that we found are not maintained.
-  The free app CastLab sends the screen as a film over FCast or DLNA. By its source that should work here. Nobody has tried it yet.
+  The free app CastLab sends the screen as a film over FCast or DLNA. By its source that should
+  work here. Nobody has tried it yet.
 
 ## Who can show something
 
