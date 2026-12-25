@@ -242,5 +242,10 @@
  "Processor": "प्रोसेसर",
  "Memory": "मेमोरी",
  "Right now": "इस समय",
- "Some of the games there are not on this device yet. They come when a grown-up says yes.": "वहाँ के कुछ गेम अभी इस डिवाइस पर नहीं हैं। किसी बड़े के हाँ कहने पर वे आते हैं।"
+ "Some of the games there are not on this device yet. They come when a grown-up says yes.": "वहाँ के कुछ गेम अभी इस डिवाइस पर नहीं हैं। किसी बड़े के हाँ कहने पर वे आते हैं।",
+ "How do I see my own films with their covers?": "मैं अपनी फ़िल्में उनके कवर के साथ कैसे देखूँ?",
+ "Open {app:films}. It shows the films in Videos and Downloads on this device and on a USB stick.": "{app:films} खोलें। इसमें इस डिवाइस के वीडियो और डाउनलोड फ़ोल्डर की और USB स्टिक की फ़िल्में दिखती हैं।",
+ "For films on a computer or network drive, open {app:files}, choose it under {Home network} and open the folder with the films. {app:films} finds them there from then on.": "कंप्यूटर या नेटवर्क ड्राइव की फ़िल्मों के लिए {app:files} खोलें, उसे {Home network} में चुनें और फ़िल्मों वाला फ़ोल्डर खोलें। उसके बाद {app:films} उन्हें वहाँ ढूँढ लेता है।",
+ "A film without a cover gets a picture out of the film. To give it one, put it in a folder of its own, with a picture beside it that is called “poster.jpg”.": "जिस फ़िल्म का कवर नहीं होता, उसे फ़िल्म में से एक तस्वीर मिलती है। कवर देने के लिए फ़िल्म को उसके अपने फ़ोल्डर में रखें और साथ में “poster.jpg” नाम की तस्वीर रखें।",
+ "It reads the covers and the .nfo files that Kodi and Jellyfin leave beside films, and looks nothing up on the internet.": "यह वे कवर और .nfo फ़ाइलें पढ़ता है जो Kodi और Jellyfin फ़िल्मों के पास छोड़ते हैं, और इंटरनेट पर कुछ नहीं खोजता।"
 }

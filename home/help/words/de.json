@@ -242,5 +242,10 @@
  "Processor": "Prozessor",
  "Memory": "Arbeitsspeicher",
  "Right now": "Gerade jetzt",
- "Some of the games there are not on this device yet. They come when a grown-up says yes.": "Einige der Spiele dort sind noch nicht auf diesem Gerät. Sie kommen, wenn ein Erwachsener Ja sagt."
+ "Some of the games there are not on this device yet. They come when a grown-up says yes.": "Einige der Spiele dort sind noch nicht auf diesem Gerät. Sie kommen, wenn ein Erwachsener Ja sagt.",
+ "How do I see my own films with their covers?": "Wie sehe ich meine eigenen Filme mit ihren Covern?",
+ "Open {app:films}. It shows the films in Videos and Downloads on this device and on a USB stick.": "Öffne {app:films}. Dort sind die Filme aus Videos und Downloads auf diesem Gerät und von einem USB-Stick.",
+ "For films on a computer or network drive, open {app:files}, choose it under {Home network} and open the folder with the films. {app:films} finds them there from then on.": "Für Filme auf einem Computer oder Netzlaufwerk: Öffne {app:files}, wähle das Gerät unter {Home network} und öffne den Ordner mit den Filmen. {app:films} findet sie dort von da an.",
+ "A film without a cover gets a picture out of the film. To give it one, put it in a folder of its own, with a picture beside it that is called “poster.jpg”.": "Ein Film ohne Cover bekommt ein Bild aus dem Film. Um ihm eines zu geben, leg ihn in einen eigenen Ordner, zusammen mit einem Bild, das „poster.jpg“ heißt.",
+ "It reads the covers and the .nfo files that Kodi and Jellyfin leave beside films, and looks nothing up on the internet.": "Es liest die Cover und die .nfo-Dateien, die Kodi und Jellyfin neben Filme legen, und schlägt nichts im Internet nach."
 }

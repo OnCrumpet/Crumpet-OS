@@ -242,5 +242,10 @@
  "Processor": "프로세서",
  "Memory": "메모리",
  "Right now": "지금 상황",
- "Some of the games there are not on this device yet. They come when a grown-up says yes.": "거기 있는 게임 중 일부는 아직 이 기기에 없어요. 어른이 허락하면 와요."
+ "Some of the games there are not on this device yet. They come when a grown-up says yes.": "거기 있는 게임 중 일부는 아직 이 기기에 없어요. 어른이 허락하면 와요.",
+ "How do I see my own films with their covers?": "내 영화를 표지와 함께 보려면 어떻게 하나요?",
+ "Open {app:films}. It shows the films in Videos and Downloads on this device and on a USB stick.": "{app:films}을 여세요. 이 기기의 비디오와 다운로드 폴더, 그리고 USB 스틱에 있는 영화가 나옵니다.",
+ "For films on a computer or network drive, open {app:files}, choose it under {Home network} and open the folder with the films. {app:films} finds them there from then on.": "컴퓨터나 네트워크 드라이브에 있는 영화는 {app:files}을 열고 {Home network}에서 그 기기를 고른 다음 영화가 있는 폴더를 여세요. 그 뒤로는 {app:films}이 그곳의 영화를 찾습니다.",
+ "A film without a cover gets a picture out of the film. To give it one, put it in a folder of its own, with a picture beside it that is called “poster.jpg”.": "표지가 없는 영화에는 영화 속 한 장면이 쓰입니다. 표지를 주려면 영화를 따로 폴더에 넣고 “poster.jpg”라는 이름의 그림을 함께 두세요.",
+ "It reads the covers and the .nfo files that Kodi and Jellyfin leave beside films, and looks nothing up on the internet.": "Kodi와 Jellyfin이 영화 옆에 남기는 표지와 .nfo 파일을 읽으며, 인터넷에서는 아무것도 찾지 않습니다."
 }

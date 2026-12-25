@@ -10,7 +10,8 @@ static const QStringList own = {QStringLiteral("io.github.oncrumpet.market"), QS
                                  QStringLiteral("io.github.oncrumpet.cast"), QStringLiteral("io.github.oncrumpet.photos"),
                                  QStringLiteral("io.github.oncrumpet.remote"), QStringLiteral("io.github.oncrumpet.help"),
                                  QStringLiteral("io.github.oncrumpet.weather"), QStringLiteral("io.github.oncrumpet.files"),
-                                 QStringLiteral("io.github.oncrumpet.movein"), QStringLiteral("io.github.oncrumpet.backup")};
+                                 QStringLiteral("io.github.oncrumpet.movein"), QStringLiteral("io.github.oncrumpet.backup"),
+                                 QStringLiteral("io.github.oncrumpet.films")};
 
 Place placeOf(const App &app, const QStringList &home, const QStringList &removed)
 {
@@ -31,8 +32,9 @@ QStringList forChildren(QStringList apps)
 {
     // Market adds and removes apps, the remote, casting and Move in let other devices in, Files deletes for
     // everyone, Backup can bring back what a grown-up deleted, and everything can be done in Konsole.
+    // Films shows every film in the house, and knows no age limits.
     for (const char *app : {"io.github.oncrumpet.market", "io.github.oncrumpet.remote", "io.github.oncrumpet.cast", "io.github.oncrumpet.movein", "io.github.oncrumpet.files",
-                             "io.github.oncrumpet.backup",
+                             "io.github.oncrumpet.backup", "io.github.oncrumpet.films",
                              "org.kde.konsole"})
         apps.removeAll(QLatin1String(app));
     return apps;

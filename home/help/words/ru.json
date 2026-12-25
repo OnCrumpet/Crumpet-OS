@@ -242,5 +242,10 @@
  "Processor": "Процессор",
  "Memory": "Память",
  "Right now": "Прямо сейчас",
- "Some of the games there are not on this device yet. They come when a grown-up says yes.": "Некоторых игр оттуда ещё нет на этом устройстве. Они появятся, когда взрослый скажет «да»."
+ "Some of the games there are not on this device yet. They come when a grown-up says yes.": "Некоторых игр оттуда ещё нет на этом устройстве. Они появятся, когда взрослый скажет «да».",
+ "How do I see my own films with their covers?": "Как увидеть свои фильмы с обложками?",
+ "Open {app:films}. It shows the films in Videos and Downloads on this device and on a USB stick.": "Откройте {app:films}. Там фильмы из папок «Видео» и «Загрузки» на этом устройстве и с USB-накопителя.",
+ "For films on a computer or network drive, open {app:files}, choose it under {Home network} and open the folder with the films. {app:films} finds them there from then on.": "Если фильмы на компьютере или сетевом диске, откройте {app:files}, выберите его в разделе {Home network} и откройте папку с фильмами. С этого момента {app:films} находит их там.",
+ "A film without a cover gets a picture out of the film. To give it one, put it in a folder of its own, with a picture beside it that is called “poster.jpg”.": "Фильм без обложки получает кадр из самого фильма. Чтобы дать ему обложку, положите его в отдельную папку вместе с картинкой по имени «poster.jpg».",
+ "It reads the covers and the .nfo files that Kodi and Jellyfin leave beside films, and looks nothing up on the internet.": "Приложение читает обложки и файлы .nfo, которые Kodi и Jellyfin оставляют рядом с фильмами, и ничего не ищет в интернете."
 }

@@ -123,6 +123,7 @@ add_subdirectory(photos)
 add_subdirectory(help)
 add_subdirectory(weather)
 add_subdirectory(files)
+add_subdirectory(films)
 
 install(TARGETS crumpet-home RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)
