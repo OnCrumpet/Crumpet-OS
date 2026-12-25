@@ -7,8 +7,8 @@ the chord of that bar and on the next one, and the 40 bars have 24 such pairs.
 
 ENDINGS   for each pair two bars, then room to ring: the tune's last sentence, which comes to rest on the second chord, and what the band does
           under it: the brushes put their hands down, the bass and the guitar play one long note each, and the harp says goodbye last.
-          end-tune (vibraphone), end-kalimba (the same on the thumb piano), end-guitar (guitar and harp), end-low (bass and brushes): separate,
-          because in Settings only the tune leaves, and after a minute alone the guitar stays.
+          end-tune (vibraphone), end-kalimba (the same on the thumb piano), end-guitar (guitar and harp), end-bass, end-brushes (end-low has both, for the page):
+          separate, because in Settings the bass plays on, and after a minute alone the guitar stays.
 RISE      for each bar eight eighths of the harp that climb to where the tune comes in with the next bar. The player starts it at the next eighth,
           wherever that is in the bar: so the answer to a key press comes within a third of a second, and it is a pickup from any place.
           It is played from single notes (harp-notes), because it may start anywhere.
@@ -239,7 +239,8 @@ if __name__ == "__main__":
     keys = sorted({k for r in lines for k in r} | {k for f in falls for two in f for k in two})
     p, (sound, _, _) = endings(names)
     done = {k: desk(x, k, home[k], gain) for k, x in sound.items()}
-    files = {"end-tune": done["vibraphone"], "end-kalimba": done["kalimba"], "end-guitar": done["guitar"] + done["harp"], "end-low": done["bass"] + done["brushes"] + done["sweeps"]}
+    files = {"end-tune": done["vibraphone"], "end-kalimba": done["kalimba"], "end-guitar": done["guitar"] + done["harp"], "end-low": done["bass"] + done["brushes"] + done["sweeps"],
+             "end-bass": done["bass"], "end-brushes": done["brushes"] + done["sweeps"]}
     size, bar = int((PRE + RINGS) * SR), 4 * song.BEAT
     out = np.ones(size)
     m = int(2.2 * SR)

@@ -18,14 +18,15 @@ constexpr double ambience = -1.7;
 // The opening is written over the last bars of the piece, so that bar one follows by itself.
 constexpr int openingBars = 8;
 constexpr double openingRings = 2.3;
-bool isEnding(Mix::Sound sound) { return sound >= Mix::EndTune && sound <= Mix::EndLow; }
+bool isEnding(Mix::Sound sound) { return sound >= Mix::EndTune && sound <= Mix::EndBrushes; }
 /// Who is heard in something that is played once. It makes room for the bells as they do.
 Mix::Layer who(Mix::Sound sound)
 {
     switch (sound) {
     case Mix::EndTune: return Mix::Vibraphone;
     case Mix::EndKalimba: return Mix::Kalimba;
-    case Mix::EndLow: return Mix::Bass;
+    case Mix::EndBass: return Mix::Bass;
+    case Mix::EndBrushes: return Mix::Brushes;
     case Mix::HarpNotes: return Mix::Harp;
     default: return Mix::Guitar;
     }
@@ -248,7 +249,7 @@ void Mix::bells()
 void Mix::change()
 {
     const qint64 length = m_beats.length / m_beats.bars(), half = length / (2 * m_beats.inBar);
-    std::erase_if(m_once, [this](const Once &one) { return one.start > m_now; });
+    std::erase_if(m_once, [this](const Once &one) { return one.start >= m_now && one.sound != Opening; });
     Once *open = opening();
     if (open && (m_scene == Home || m_scene == Child)) {
         // It leads to both. Who plays then is only settled at its end.
@@ -345,8 +346,10 @@ void Mix::change()
         goodbye(EndKalimba);
     if (leaves[Guitar] || leaves[Solo])
         goodbye(EndGuitar);
-    if (leaves[Bass] || leaves[Brushes])
-        goodbye(EndLow);
+    if (leaves[Bass])
+        goodbye(EndBass);
+    if (leaves[Brushes])
+        goodbye(EndBrushes);
 }
 
 void Mix::over(bool well)

@@ -225,7 +225,7 @@ private Q_SLOTS:
                 for (const auto layer : {Mix::Guitar, Mix::Bass, Mix::Brushes, Mix::Vibraphone, Mix::Harp})
                     QCOMPARE(mix.gain(layer, ahead + int(m_changes.before)), 0.f);
             }
-            QCOMPARE(ends, QList<Mix::Sound>({Mix::EndTune, Mix::EndGuitar, Mix::EndLow}));
+            QCOMPARE(ends, QList<Mix::Sound>({Mix::EndTune, Mix::EndGuitar, Mix::EndBass, Mix::EndBrushes}));
         }
     }
     void theHarpAnswersAtOnce()
@@ -256,13 +256,15 @@ private Q_SLOTS:
     {
         Mix mix = going(Mix::Home);
         mix.moment(Mix::Settings, -1);
+        // The double bass plays on in the settings: nobody plays an ending beside themselves.
+        QVERIFY(played(mix).contains(Mix::EndBrushes) && !played(mix).contains(Mix::EndBass));
         const double bar = double(m_beats.length) / m_beats.bars() / Mix::rate;
         pass(mix, 3 * bar + 0.7);
         QVERIFY(mix.once().empty());
         // With nobody left it rings to its end.
         mix.moment(Mix::Typing, -1);
         pass(mix, 2 * bar + 1);
-        QCOMPARE(played(mix).count(Mix::EndLow), 1);
+        QCOMPARE(played(mix).count(Mix::EndBass), 1);
     }
     /// One guitarist: the part changes, and nobody says goodbye.
     void theGuitaristStays()
@@ -282,6 +284,13 @@ private Q_SLOTS:
     /// Somebody who goes in and out quickly does not leave the harp or an ending behind.
     void aHurryLeavesNothingBehind()
     {
+        for (int wait = 0; wait < 400; ++wait) { // Twice in one go, also where an ending begins.
+            Mix mix = going(Mix::Home);
+            pass(mix, wait * 0.02);
+            for (const auto scene : {Mix::Typing, Mix::Home, Mix::Typing})
+                mix.moment(scene, -1);
+            QCOMPARE(played(mix).count(Mix::EndTune), 1);
+        }
         for (double pause = 0.02; pause < 4; pause += 0.13) {
             Mix mix = going(Mix::Home);
             for (int i = 0; i < 40; ++i) {

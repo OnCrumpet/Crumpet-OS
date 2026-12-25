@@ -44,7 +44,7 @@ Between two moments nobody is only turned down. `changes/` has what is played in
   [Shinyguitar](https://github.com/sfzinstruments/karoryfer.shinyguitar), and the brushes [Swirly
   Drums](https://github.com/sfzinstruments/karoryfer.swirly-drums).
   The synthesiser of the settings is made of sine and saw waves by `workshop.py`, without a recording.
-- **Format:** Opus, 48 kHz, 64 kbit/s for each file, 19.6 MB in all.
+- **Format:** Opus, 48 kHz, 64 kbit/s for each file, 20.6 MB in all.
 
 The two chimes and the sounds of the buttons ([`../clicks`](../clicks/README.md)) are meant for all of
 Crumpet. The chimes are low and warm, with F#4 on top, and as loud as the higher ones that were here

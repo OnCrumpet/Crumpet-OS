@@ -70,8 +70,8 @@ public:
     /// The names of their files.
     static constexpr std::array<const char *, Layers> names{"bass", "guitar", "vibraphone", "harp", "brushes", "kalimba", "solo", "workshop", "ambience", "ambience-alone", "pulse-beats", "pulse-offbeats", "pulse-high"};
     /// What is played once, between two moments.
-    enum Sound { Opening, EndTune, EndKalimba, EndGuitar, EndLow, HarpNotes, Sounds };
-    static constexpr std::array<const char *, Sounds> soundNames{"opening", "end-tune", "end-kalimba", "end-guitar", "end-low", "harp-notes"};
+    enum Sound { Opening, EndTune, EndKalimba, EndGuitar, EndBass, EndBrushes, HarpNotes, Sounds };
+    static constexpr std::array<const char *, Sounds> soundNames{"opening", "end-tune", "end-kalimba", "end-guitar", "end-bass", "end-brushes", "harp-notes"};
     /// In the last two the players are gone, and only the ambience stays.
     enum Scene { Home, Settings, Child, Alone, Typing, Left };
     enum Chime { None, Finished, Failed };

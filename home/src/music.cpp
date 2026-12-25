@@ -297,6 +297,8 @@ void Music::openStream()
     if (!m_stream)
         return;
     m_loud = 0;
+    if (m_going)
+        m_silent = now();
     m_going = false;
     pa_stream_set_state_callback(m_stream, [](pa_stream *stream, void *self) {
         // It may have been asked for before it was there.
