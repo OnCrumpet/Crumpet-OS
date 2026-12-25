@@ -115,7 +115,7 @@ void Windows::added(PlasmaWindow *window)
     // Some come without asking to be in front, or before they have drawn anything. Not only the
     // app's own: some windows have a name that no app is known by.
     QTimer::singleShot(5000, window, [this, id] {
-        if (const Open *open = find(id); open && !wasLeft(*open) && atHome() && !m_apps->starting().isEmpty())
+        if (const Open *open = find(id); open && !wasLeft(*open) && atHome() && (!m_apps->starting().isEmpty() || m_apps->isLate(open->app)))
             goTo(id);
     });
 }
@@ -203,7 +203,9 @@ void Windows::activated()
         if (wasLeft(*open)) {
             const Open *before = find(m_front);
             const bool same = before && open->pid == before->pid && open->app == before->app;
-            if (front != m_going && front != m_next && (m_front.isEmpty() || (!open->used && (!before || (!same && open->since.elapsed() < 5000))))) {
+            // An app that no link opens may only have finished loading, and ask for the front by itself.
+            const int fresh = m_apps->canBeLedTo(open->app.isEmpty() ? appOf(*open) : open->app) ? 5000 : 60000;
+            if (front != m_going && front != m_next && (m_front.isEmpty() || (!open->used && (!before || (!same && open->since.elapsed() < fresh))))) {
                 // Back to the home screen, or to what was opened instead. Over that only while it is
                 // new: later, something there led to it. Without `before` the front one just closed.
                 if (before && before->window)

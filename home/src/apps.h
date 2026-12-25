@@ -32,6 +32,10 @@ public:
     Q_INVOKABLE void leave();
     /// Whether this app was left while it started, a short time ago. Without a name: whether any was.
     bool wasLeft(const QString &id) const;
+    /// A link or a file in another app can open this one: its entry says what it opens. Yes for a window that no app is known by.
+    bool canBeLedTo(const QString &id) const;
+    /// It took longer than the home screen waits, and nothing else was started since.
+    bool isLate(const QString &id) const { return !id.isEmpty() && id == m_late; }
     /// The person went to it after all.
     void forgiveLeft() { m_left.clear(); }
     /// Only `ids` can be started from now on, or everything again.
@@ -85,6 +89,7 @@ private:
     const bool m_addedEarly;
     QVariantList m_home, m_others, m_tools, m_allowed;
     QVariantMap m_starting;
+    QString m_late;
     QStringList m_ids, m_row, m_removed, m_may, m_offered;
     bool m_held = false;
     bool runs() const;

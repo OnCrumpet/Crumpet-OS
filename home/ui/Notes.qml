@@ -26,7 +26,7 @@ Window {
     /// With a topic it takes the place of what was said about that before.
     function say(what) { if (note && (!what.topic || note.topic !== what.topic)) waiting = [...waiting, what].slice(-5); else { note = what; reading.restart() } }
     function drop(topic) { waiting = waiting.filter(n => n.topic !== topic); if (note && note.topic === topic) next() }
-    function next() { note = waiting.length ? waiting[0] : null; waiting = waiting.slice(1); if (note) reading.restart() }
+    function next() { note = waiting.length ? waiting[0] : null; waiting = waiting.slice(1); if (note) reading.restart(); else reading.stop() }
     Timer { id: reading; interval: notes.note && notes.note.urgent ? 12000 : notes.note && notes.note.text ? 9000 : 6000; onTriggered: { if (notes.note.id) notices.gone(notes.note.id, false); notes.next() } }
     Connections {
         target: notices

@@ -58,6 +58,8 @@ Apps::Apps(bool addedEarly, QObject *parent)
         const QString name = m_starting.value(u"name"_s).toString();
         // One that is open already hands over to that and ends. Its window came to the front then.
         const bool there = m_arrives.isActive();
+        if (still && !there)
+            m_late = m_starting.value(u"id"_s).toString();
         arrived();
         if (!there)
             Q_EMIT couldNotStart(name, {}, still);
@@ -307,6 +309,9 @@ void Apps::begin(const QString &id, const QList<QUrl> &urls)
         return;
     m_starting = about(id);
     m_process = m_waits = 0;
+    // What was waited for in vain stays behind this one, if it still comes.
+    if (const QString late = std::exchange(m_late, {}); !late.isEmpty())
+        m_left[decide::isWebApp(late) ? u"io.github.oncrumpet.browser"_s : late].start();
     m_left.remove(decide::isWebApp(id) ? u"io.github.oncrumpet.browser"_s : id);
     m_waited.start();
     Q_EMIT startingChanged();
@@ -350,11 +355,16 @@ void Apps::leave()
 
 bool Apps::wasLeft(const QString &id) const
 {
-    // Ten minutes, as a slow device takes several for a large app.
     for (auto left = m_left.cbegin(); left != m_left.cend(); ++left)
-        if ((id.isEmpty() || left.key() == id) && left->elapsed() < 600000)
+        if ((id.isEmpty() || left.key() == id) && left->elapsed() < 180000)
             return true;
     return false;
+}
+
+bool Apps::canBeLedTo(const QString &id) const
+{
+    const auto app = service(id);
+    return !app || !app->mimeTypes().isEmpty();
 }
 
 void Apps::arrived()
