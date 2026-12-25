@@ -64,5 +64,6 @@
  "That did not work.": "작업을 완료하지 못했습니다.",
  "At least 4 digits, and not those of the lock screen. If you forget it, the phone may have to be erased.": "숫자 4자리 이상이며 잠금 화면과 다른 번호여야 합니다. 잊으면 휴대전화를 지워야 할 수도 있습니다.",
  "Also before everything is erased. This is not the PIN of the lock screen.": "모든 것을 지우기 전에도 묻습니다. 잠금 화면의 PIN이 아닙니다.",
- "Without one, whoever has this phone open can change or erase the system, and so can a program.": "PIN이 없으면 잠금이 풀린 이 휴대전화를 가진 누구나 시스템을 변경하거나 지울 수 있고, 프로그램도 그렇게 할 수 있습니다."
+ "Without one, whoever has this phone open can change or erase the system, and so can a program.": "PIN이 없으면 잠금이 풀린 이 휴대전화를 가진 누구나 시스템을 변경하거나 지울 수 있고, 프로그램도 그렇게 할 수 있습니다.",
+ "Places": "장소"
 }

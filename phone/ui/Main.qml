@@ -15,6 +15,24 @@ Window {
     height: 780
     Size { wide: Math.min(window.screen.width, window.screen.height) }
 
+    // KWin 6.8 sometimes leaves this window as high as before the strip came, and the lowest row of icons
+    // is cut off. Asked once more it does it right. Not for ever, should that be of no use.
+    readonly property bool cut: height > screen.height - bar.height - strip.height + 1
+    Timer {
+        id: again
+        property int tries: 0
+        interval: 1000
+        repeat: true
+        running: window.cut && tries < 5
+        onTriggered: {
+            ++tries
+            console.warn("The home screen is", window.height, "high, of", window.screen.height, "with", bar.height, "and", strip.height, "taken")
+            window.visibility = Window.Windowed
+            Qt.callLater(() => window.visibility = Window.Maximized)
+        }
+    }
+    Timer { interval: 60000; running: !window.cut; onTriggered: again.tries = 0 }
+
     // Everything the parts have to know of each other.
     property var news: []              // notifications, newest first
     property bool quiet: false         // they are kept, but do not pop up
@@ -70,6 +88,8 @@ Window {
     Glance { id: glance; screen: window.screen; shadeOpen: shade.openness > 0; ringing: window.news.find(n => n.rings) || null; onAnswered: (item, key) => window.answer(item, key); onDropped: item => window.drop(item.id, true) }
     PinPad { id: pinPad; screen: window.screen }
     PowerMenu { id: powerMenu; screen: window.screen }
+    // The forecast is only asked for while somebody can see it.
+    Timer { interval: 60000; repeat: true; triggeredOnStart: true; running: windows.atHome && !power.locked; onTriggered: bells.lookOut() }
 
     function goHome() {
         // From an app it leads home as one left it. At home it closes what is open there.

@@ -19,7 +19,7 @@
  "Ask for a PIN": "PIN 묻기",
  "Before the system is changed, taken back a version or erased.": "시스템을 바꾸거나 이전 버전으로 되돌리거나 지우기 전에 묻습니다.",
  "Don't ask": "묻지 않기",
- "Nothing to remember. You then trust every app you open with the whole system.": "기억할 것이 없습니다. 대신 여는 모든 앱에 시스템 전체를 맡기게 됩니다.",
+ "Nothing to remember. Fine as long as you only open apps you trust, as they can then change the system.": "기억할 것이 없습니다. 앱이 시스템을 바꿀 수 있게 되므로, 믿을 수 있는 앱만 연다면 괜찮습니다.",
  "Start": "시작",
  "The same PIN once more": "같은 PIN을 한 번 더",
  "The new PIN, 4 digits or more": "새 PIN, 4자리 이상",
@@ -106,5 +106,11 @@
  "Other letters": "다른 글자",
  "More": "더 보기",
  "Hold OK on a letter for others like it.": "글자에서 OK를 길게 누르면 비슷한 글자가 나옵니다.",
- "Type a name the way it sounds, then choose its signs in the row at the top.": "이름을 소리 나는 대로 입력한 뒤 맨 윗줄에서 한자를 고르세요."
+ "Type a name the way it sounds, then choose its signs in the row at the top.": "이름을 소리 나는 대로 입력한 뒤 맨 윗줄에서 한자를 고르세요.",
+ "Left and right go to the next letter.": "왼쪽과 오른쪽으로 다음 글자로 이동합니다.",
+ "What it sends by itself": "기기가 스스로 보내는 것",
+ "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "업데이트와 시간, 인터넷이 되는지를 확인합니다. 이름이나 사용 내용은 보내지 않습니다. 모든 웹사이트와 마찬가지로 서버는 인터넷 주소를 볼 수 있습니다.",
+ "Children on this TV?": "아이들도 이 TV를 사용하나요?",
+ "Each can have a home screen of their own, with the apps and times you choose. You find that later in the settings.": "아이마다 직접 고른 앱과 시간으로 자기만의 홈 화면을 가질 수 있습니다. 나중에 설정에서 찾을 수 있습니다.",
+ "The first start takes a little longer.": "처음 시작할 때는 시간이 조금 더 걸립니다."
 }

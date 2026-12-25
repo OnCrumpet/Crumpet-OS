@@ -64,5 +64,6 @@
  "That did not work.": "うまくいきませんでした。",
  "At least 4 digits, and not those of the lock screen. If you forget it, the phone may have to be erased.": "4 桁以上で、ロック画面とは別の数字にしてください。忘れた場合は、電話の消去が必要になることがあります。",
  "Also before everything is erased. This is not the PIN of the lock screen.": "すべてを消去する前にも求めます。ロック画面の PIN とは別のものです。",
- "Without one, whoever has this phone open can change or erase the system, and so can a program.": "PIN がないと、ロックが解除されたこの電話を手にした人は誰でもシステムを変更したり消去したりでき、プログラムにもできます。"
+ "Without one, whoever has this phone open can change or erase the system, and so can a program.": "PIN がないと、ロックが解除されたこの電話を手にした人は誰でもシステムを変更したり消去したりでき、プログラムにもできます。",
+ "Places": "場所"
 }

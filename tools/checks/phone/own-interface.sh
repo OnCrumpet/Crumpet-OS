@@ -21,11 +21,22 @@ loginctl unlock-sessions
 check "it can be unlocked" wait_for 30 locked false
 sleep $((5 * slower))
 echo "CHECK shot own-home"; sleep 8
+# Opened as a person does it, by touching the last one of the lowest row near its upper edge. That row
+# was too low once, and cut off, so that nothing was there. And the page that is shown while an app opens once stayed over it.
+journalctl -b --no-pager -o cat | grep "The home screen is .* high" # Only to know whether it had to ask KWin again.
+echo "CHECK tap 84 89"
+check "an app opens when it is touched" wait_for 90 has_window market
+sleep $((12 * slower))
+echo "CHECK shot own-touched"; sleep 8
+pkill -u crumpet -x crumpet-market
+no_market() { ! pgrep -u crumpet -x crumpet-market; }
+check "it can be closed" wait_for 20 no_market
 in_shapes own-home
 as_user --unit=try-own crumpet-market
 check "Crumpet Market opens a window from it" wait_for 90 has_window market
 sleep $((12 * slower))
 echo "CHECK shot own-market"; sleep 8
+echo "CHECK alike own-touched own-market"
 # KDE's telephone in our interface, with what calls.sh has for it. First over an open app, where KDE
 # only says it and our card shows it. Then locked with the screen dark: nothing of Plasma is here to
 # light it. Not calls.sh's number, as the modem's list would hold it already.

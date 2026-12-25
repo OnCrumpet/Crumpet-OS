@@ -26,8 +26,9 @@
 using namespace Qt::StringLiterals;
 using namespace KWayland::Client;
 
-Windows::Windows(Apps *apps, QObject *parent)
+Windows::Windows(Apps *apps, int settles, QObject *parent)
     : QObject(parent)
+    , m_settles(settles)
     , m_apps(apps)
 {
     connect(apps, &Apps::changed, this, &Windows::update);
@@ -231,9 +232,9 @@ void Windows::activated()
         }
         // The one last used goes first.
         m_all.move(open - m_all.constData(), 0);
-        // It may have drawn nothing yet, for many seconds without a graphics card. The opening page is
-        // under it meanwhile, instead of the home screen.
-        m_apps->arrives(30000);
+        // It may have drawn nothing yet, for many seconds without a graphics card. On the TV the opening
+        // page is under it meanwhile, instead of the home screen.
+        m_apps->arrives(m_settles);
     }
     if (front == m_front)
         return;
@@ -250,6 +251,7 @@ void Windows::activated()
 void Windows::update()
 {
     m_open.clear();
+    QList<std::pair<QString, QString>> called;
     for (const Open &open : std::as_const(m_all)) {
         if (!open.window || open.window->skipTaskbar() || (m_held && !may(open)))
             continue;
@@ -260,6 +262,13 @@ void Windows::update()
         about[u"title"_s] = open.window->title();
         about[u"picture"_s] = open.picture ? u"image://window/%1/%2"_s.arg(open.id).arg(open.picture) : QString();
         m_open << about;
+        called.append({about[u"name"_s].toString(), open.window->title()});
+    }
+    const QStringList names = decide::namesOf(called);
+    for (int i = 0; i < names.size(); i++) {
+        QVariantMap one = m_open[i].toMap();
+        one[u"name"_s] = names[i];
+        m_open[i] = one;
     }
     Q_EMIT changed();
 }

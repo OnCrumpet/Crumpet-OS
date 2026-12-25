@@ -19,7 +19,7 @@
  "Ask for a PIN": "Pedir un PIN",
  "Before the system is changed, taken back a version or erased.": "Antes de cambiar el sistema, volver a una versión anterior o borrarlo.",
  "Don't ask": "No pedirlo",
- "Nothing to remember. You then trust every app you open with the whole system.": "No tienes que recordar nada. A cambio, confías todo el sistema a cada app que abras.",
+ "Nothing to remember. Fine as long as you only open apps you trust, as they can then change the system.": "No tienes que recordar nada. Está bien si solo abres apps en las que confías, porque entonces pueden cambiar el sistema.",
  "Start": "Empezar",
  "The same PIN once more": "El mismo PIN otra vez",
  "The new PIN, 4 digits or more": "El nuevo PIN, de 4 cifras o más",
@@ -106,5 +106,11 @@
  "Other letters": "Otras letras",
  "More": "Más",
  "Hold OK on a letter for others like it.": "Mantén OK en una letra para ver otras parecidas.",
- "Type a name the way it sounds, then choose its signs in the row at the top.": "Escribe el nombre como suena y elige sus caracteres en la fila de arriba."
+ "Type a name the way it sounds, then choose its signs in the row at the top.": "Escribe el nombre como suena y elige sus caracteres en la fila de arriba.",
+ "Left and right go to the next letter.": "Izquierda y derecha saltan a la letra siguiente.",
+ "What it sends by itself": "Lo que envía por sí solo",
+ "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "Pregunta si hay actualizaciones, qué hora es y si internet funciona. No envía ningún nombre ni nada sobre lo que haces. Los servidores ven tu dirección de internet, como cualquier sitio web.",
+ "Children on this TV?": "¿Hay niños que usan este televisor?",
+ "Each can have a home screen of their own, with the apps and times you choose. You find that later in the settings.": "Cada uno puede tener su propia pantalla de inicio, con las apps y los horarios que elijas. Lo encontrarás después en los ajustes.",
+ "The first start takes a little longer.": "El primer inicio tarda un poco más."
 }

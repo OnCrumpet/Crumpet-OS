@@ -57,7 +57,7 @@ QStringList Player::command(const Item &item, const QString &keys, const QString
         u"--load-select=no"_s, u"--load-positioning=no"_s, u"--load-commands=no"_s, u"--load-context-menu=no"_s,
         u"--input-default-bindings=no"_s, u"--input-conf=/tmp/keys.conf"_s, u"--input-ipc-client=fd://3"_s, u"--input-media-keys=no"_s, u"--input-terminal=no"_s, u"--msg-level=all=warn"_s,
         u"--fullscreen=no"_s, u"--border=no"_s, u"--window-maximized=yes"_s, u"--force-window=immediate"_s, u"--background-color=#000000"_s,
-        u"--wayland-app-id=io.github.oncrumpet.cast"_s, u"--title=Crumpet Cast"_s, u"--stop-screensaver=always"_s, u"--cursor-autohide=always"_s,
+        u"--wayland-app-id=io.github.oncrumpet.cast"_s, u"--title=$>"_s + Stage::tr("Cast to this TV"), u"--stop-screensaver=always"_s, u"--cursor-autohide=always"_s,
         u"--gpu-context=waylandvk,wayland"_s, u"--hwdec=auto-safe"_s, u"--ao=pulse,null"_s, u"--image-display-duration=inf"_s, u"--osd-font=Inter"_s, u"--osd-font-size=30"_s,
         u"--autoload-files=no"_s, u"--network-timeout=20"_s, u"--volume-max=100"_s,
         // A list of parts may name more of them on the web, and nothing on the device. So it does not
@@ -215,6 +215,8 @@ void Player::load(const Item &item)
     say({u"set_property"_s, u"speed"_s, item.speed});
     say({u"set_property"_s, u"volume"_s, m_volume * 100});
     say({u"set_property"_s, u"http-header-fields"_s, QJsonArray::fromStringList(item.headers)});
+    // The home screen shows it for the open window.
+    say({u"set_property"_s, u"title"_s, u"$>"_s + (item.title.isEmpty() ? Stage::tr("Cast to this TV") : item.title)});
     QString what = item.url.toString(QUrl::FullyEncoded);
     if (!item.content.isEmpty())
         what = u"hex://"_s + QString::fromLatin1(item.content.toHex());

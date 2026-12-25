@@ -35,14 +35,45 @@ Sound::Sound(QObject *parent)
         m_wanted = -1;
         Q_EMIT changed();
     });
+    m_again.setSingleShot(true);
+    connect(&m_again, &QTimer::timeout, this, [this, context] {
+        if (context->state() == Context::State::Ready)
+            m_patience = qMin(2 * m_patience, 300000);
+        context->reconnectDaemon();
+    });
+    connect(context, &Context::stateChanged, this, &Sound::lookAgain);
+    connect(context, &Context::autoConnectingChanged, this, &Sound::lookAgain);
     follow();
+}
+
+/// PulseAudioQt stops asking for the sound server after five tries, and when an answer takes longer
+/// than half a minute, as on a slow device that has just started, it never asks that question again.
+/// Without this the TV then said until its next start that nothing here can play sound.
+void Sound::lookAgain()
+{
+    const auto *context = Context::instance();
+    const auto state = context->state();
+    const bool lost = state == Context::State::Failed || state == Context::State::Terminated || state == Context::State::Unconnected;
+    // PipeWire always names an output, if only its stand-in.
+    const bool answered = context->server()->defaultSink();
+    if (answered)
+        m_patience = 35000;
+    m_again.stop();
+    if (context->isAutoConnecting())
+        return;
+    if (lost)
+        m_again.start(10000);
+    else if (state == Context::State::Ready && !answered)
+        m_again.start(m_patience);
 }
 
 void Sound::follow()
 {
     Sink *sink = Context::instance()->server()->defaultSink();
-    if (m_sink)
-        disconnect(m_sink, nullptr, this, nullptr);
+    if (m_sink) {
+        disconnect(m_sink, &Sink::volumeChanged, this, nullptr);
+        disconnect(m_sink, &Sink::mutedChanged, this, nullptr);
+    }
     // Without anything to play on, PipeWire has a stand-in that nobody hears.
     if (sink && sink->name() == "auto_null"_L1)
         sink = nullptr;
@@ -53,6 +84,7 @@ void Sound::follow()
         connect(sink, &Sink::volumeChanged, this, &Sound::changed);
         connect(sink, &Sink::mutedChanged, this, &Sound::changed);
     }
+    lookAgain();
     Q_EMIT changed();
 }
 

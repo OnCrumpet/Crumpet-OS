@@ -29,6 +29,16 @@ void Weather::look(bool now)
     draw();
 }
 
+void Weather::rest(bool on)
+{
+    if (on) {
+        m_tick.stop();
+    } else if (!m_tick.isActive()) {
+        m_tick.start();
+        look();
+    }
+}
+
 void Weather::draw()
 {
     m_places.clear();

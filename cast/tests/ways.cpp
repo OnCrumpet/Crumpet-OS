@@ -151,6 +151,7 @@ private Q_SLOTS:
         home.guests.answer(true);
         QCOMPARE(home.player.started, 1);
         QVERIFY(home.player.wasTold(u"http://192.0.2.7/film.mp4"_s));
+        QVERIFY(home.player.wasTold(u"[\"set_property\",\"title\",\"$>Sea\"]"_s)); // For the home screen.
         home.player.seen();
         QTRY_COMPARE(phone.last(6)[u"state"].toInt(), 1);
         phone.say(8, {{u"volume"_s, 0.25}});

@@ -1,7 +1,9 @@
 // Someone who cannot see the first page hears nothing of it either. So when nobody has pressed
 // anything for a while, a voice says once, in every language, how to have the screen read aloud:
 // Back three times, as on an Apple TV, or Escape on a computer. That works at any time on this page.
-// Who can see it silences the voice with any press, and it does not speak up by itself again.
+// Any press silences the voice, and does what it does otherwise: who sees the page has chosen
+// something, and pressed twice when the first one was only for the voice. Who does not see it can
+// still press Back three times, also from the page after this one.
 import QtQuick
 
 QtObject {
@@ -19,25 +21,13 @@ QtObject {
     property int backs: 0
     readonly property Timer forget: Timer { interval: 2500; onTriggered: offer.backs = 0 }
     function back() {
-        if (!on) return
         forget.restart()
-        if (++backs < 3) return
+        if (++backs < 3 || !on) return
         backs = 0
         wanted()
     }
 
     readonly property bool talking: turn >= 0
-    /// A press that only silences the voice, until it is let go: it must not choose something as well.
-    property int silencing: 0
-    function pressed(key) {
-        if (talking) { silencing = key; aloud.offered = true }
-        return silencing === key && key !== 0
-    }
-    function released(key) {
-        if (silencing !== key || key === 0) return false
-        silencing = 0
-        return true
-    }
 
     onTouchedChanged: { if (talking && touched) aloud.offered = true; stop() }
     onOnChanged: if (!on) stop()

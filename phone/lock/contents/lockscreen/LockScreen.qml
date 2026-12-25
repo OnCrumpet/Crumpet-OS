@@ -109,7 +109,7 @@ Item {
                     NumberAnimation { target: hint; property: "y"; to: 0; duration: 420; easing.type: Easing.OutBounce }
                 }
             }
-            Words { text: Say.it("Swipe up to unlock"); color: Look.dim; font.pixelSize: 15 * Look.u }
+            Words { width: Math.min(implicitWidth, lock.width - 32 * Look.u); wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; text: Say.it("Swipe up to unlock"); color: Look.dim; font.pixelSize: 15 * Look.u }
         }
         Pad {
             id: pad

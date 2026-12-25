@@ -42,6 +42,14 @@ open_photos --unit=try-held
 check "an app that the child may open opens" wait_for 60 has_window photos
 check "and stays open" photos_stay try-held
 echo "CHECK shot child"; sleep 8
+# A wish for an app is no way to get it.
+weather=io.github.oncrumpet.weather
+wished() { ask '{"do": "status"}' | python3 -c 'import json, sys; c = json.load(sys.stdin)["children"][0]; sys.exit(c["wishes"] != [sys.argv[1]] or c["apps"] != [sys.argv[2]])' "$1" "$2"; }
+check "the child wishes for an app" granted "{\"do\": \"wish\", \"who\": \"$lily\", \"app\": \"$weather\", \"on\": true}"
+check "which is kept, and is not among their apps" wished $weather $photos
+check "the child chooses another picture" granted "{\"do\": \"look\", \"who\": \"$lily\", \"picture\": \"fox\"}"
+is_fox() { ask '{"do": "status"}' | grep -q '"picture": "fox"'; }
+check "and has it from then on" is_fox
 check "the child cannot give the device back" says "This needs the PIN" '{"do": "be", "who": "grown"}'
 check "nor with a wrong PIN" says "That is not the PIN" '{"do": "unlock", "pin": "1111"}'
 check "a grown-up's PIN is taken" granted '{"do": "unlock", "pin": "2580"}'

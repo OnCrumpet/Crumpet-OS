@@ -1,9 +1,13 @@
 #include "choose.h"
+#include <QFile>
 #include <QHash>
 #include <QMap>
+#include <QSaveFile>
 #include <QSet>
 #include <algorithm>
 #include <memory>
+#include <QLocale>
+#include <unicode/alphaindex.h>
 #include <unicode/locid.h>
 #include <unicode/tznames.h>
 #include <unicode/translit.h>
@@ -149,6 +153,136 @@ choose::Keyboard choose::keyboardFor(const QString &language, const QString &cou
         return {u"us"_s, {}};
     static const QHash<QString, QString> others = {{u"de"_s, u"de"_s}, {u"fr"_s, u"fr"_s}, {u"it"_s, u"it"_s}, {u"ja"_s, u"jp"_s}, {u"ko"_s, u"kr"_s}};
     return {others.value(language, u"us"_s), {}};
+}
+
+QStringList choose::keyboardsFor(const QString &language, const QString &country, const QString &used)
+{
+    // Where the keyboards in the shops have a print of their own. Elsewhere it is mostly the American one.
+    static const QHash<QString, QString> sold = [] {
+        QHash<QString, QString> all = {{u"AT"_s, u"de"_s}, {u"CA"_s, u"us"_s}, {u"CZ"_s, u"cz"_s}, {u"GB"_s, u"gb"_s}, {u"IE"_s, u"gb"_s}, {u"JP"_s, u"jp"_s},
+            {u"KR"_s, u"kr"_s}, {u"LI"_s, u"ch"_s}, {u"US"_s, u"us"_s}};
+        for (const auto &same : {u"al"_s, u"am"_s, u"az"_s, u"ba"_s, u"be"_s, u"bg"_s, u"br"_s, u"by"_s, u"ch"_s, u"cn"_s, u"de"_s, u"dk"_s, u"ee"_s, u"es"_s,
+                 u"fi"_s, u"fo"_s, u"fr"_s, u"ge"_s, u"gr"_s, u"hr"_s, u"hu"_s, u"il"_s, u"ir"_s, u"is"_s, u"it"_s, u"kz"_s, u"lt"_s, u"lv"_s, u"me"_s,
+                 u"mk"_s, u"no"_s, u"pl"_s, u"pt"_s, u"ro"_s, u"rs"_s, u"ru"_s, u"se"_s, u"si"_s, u"sk"_s, u"th"_s, u"tr"_s, u"tw"_s, u"ua"_s})
+            all.insert(same.toUpper(), same);
+        for (const auto &arabic : {u"AE"_s, u"BH"_s, u"EG"_s, u"IQ"_s, u"JO"_s, u"KW"_s, u"LB"_s, u"LY"_s, u"OM"_s, u"PS"_s, u"QA"_s, u"SA"_s, u"SD"_s, u"SY"_s, u"YE"_s})
+            all.insert(arabic, u"ara"_s);
+        for (const auto &spanish : {u"AR"_s, u"BO"_s, u"CL"_s, u"CO"_s, u"CR"_s, u"CU"_s, u"DO"_s, u"EC"_s, u"GT"_s, u"HN"_s, u"MX"_s, u"NI"_s, u"PA"_s, u"PE"_s,
+                 u"PY"_s, u"SV"_s, u"UY"_s, u"VE"_s})
+            all.insert(spanish, u"latam"_s);
+        return all;
+    }();
+    const QString own = keyboardFor(language, country).layouts;
+    // Two languages, two prints.
+    const bool french = language == "fr"_L1 && (country == "CA"_L1 || country == "CH"_L1);
+    QString first = french ? own : withLatin(sold.value(country, own)).layouts;
+    // Bought there, and also for the letters of the person's own language.
+    if (own.startsWith("us,"_L1) && !first.contains(u',') && first != "us"_L1)
+        first += own.mid(2);
+    else if (own.startsWith("us,"_L1) && first == "us"_L1)
+        first = own;
+    QStringList all{first};
+    for (const QString &one : {own, u"us"_s})
+        if (!all.contains(one))
+            all << one;
+    // The long list has no pairs but those with the American one.
+    if (used.contains(u',') && !all.contains(used))
+        all << used;
+    return all;
+}
+
+QString choose::localeOf(const QString &language, const QString &country, const std::function<bool(const QString &)> &installed)
+{
+    const auto of = [&](const QString &land) { return language + u'_' + land + u".UTF-8"_s; };
+    if (installed(of(country)))
+        return of(country);
+    const QLocale usual(language);
+    // English is written nearly alike everywhere, so it can be that of a country where the clock
+    // and the date are as here. In other languages that would change words, or even the letters.
+    if (usual.language() == QLocale::English) {
+        QLocale here(language + u'_' + country);
+        if (QLocale::territoryToCode(here.territory()) != country)
+            here = QLocale(QLocale::AnyLanguage, QLocale::codeToTerritory(country));
+        const QString like = !here.timeFormat(QLocale::ShortFormat).contains(u"AP"_s, Qt::CaseInsensitive) ? u"IE"_s
+            : here.dateFormat(QLocale::ShortFormat).startsWith(u'M') ? u"US"_s : u"AU"_s;
+        if (installed(of(like)))
+            return of(like);
+    }
+    // Where most people speak it.
+    return of(QLocale::territoryToCode(usual.territory()));
+}
+
+QLocale choose::formatsOf(const QString &language, const QString &country, const std::function<bool(const QString &)> &installed)
+{
+    // Qt has more pairs than the C library, and gives another country's for those that it lacks.
+    const QLocale own(language + u'_' + country);
+    return QLocale::territoryToCode(own.territory()) == country ? own : QLocale(localeOf(language, country, installed).section(u'.', 0, 0));
+}
+
+QString choose::countryOf(const QString &locale, const QString &kept)
+{
+    if (const QStringList parts = kept.trimmed().split(u' '); parts.size() == 2 && parts[0].size() == 2 && parts[1] == locale)
+        return parts[0];
+    return locale.section(u'.', 0, 0).section(u'_', 1);
+}
+
+/// Where the device keeps what a person has set. Another one is for tests.
+static QString settings()
+{
+    return qEnvironmentVariable("CRUMPET_SETTINGS", u"/var/lib/crumpet-os/settings"_s);
+}
+
+static QString contents(const QString &path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
+}
+
+QString choose::countryKept(const QString &locale)
+{
+    return countryOf(locale, contents(settings() + u"/setup/country"_s));
+}
+
+QString choose::keepCountry(const QString &country, const QString &locale)
+{
+    QSaveFile file(settings() + u"/setup/country"_s);
+    if (file.open(QIODevice::WriteOnly) && file.write(u"%1 %2\n"_s.arg(country, locale).toUtf8()) > 0 && file.commit())
+        return {};
+    return file.errorString();
+}
+
+QString choose::countryHere()
+{
+    // This is what /etc/locale.conf leads to.
+    for (const QString &line : contents(settings() + u"/locale.conf"_s).split(u'\n'))
+        if (line.startsWith("LANG="_L1))
+            return countryKept(line.mid(5).remove(u'"').trimmed());
+    return {};
+}
+
+QStringList choose::initials(const QStringList &names, const QString &language)
+{
+    UErrorCode error = U_ZERO_ERROR;
+    icu::AlphabeticIndex letters(icu::Locale(language.toLatin1().constData()), error);
+    // Countries keep names of their own among the others.
+    letters.addLabels(icu::Locale::getEnglish(), error);
+    const std::unique_ptr<icu::AlphabeticIndex::ImmutableIndex> index(U_SUCCESS(error) ? letters.buildImmutableIndex(error) : nullptr);
+    QStringList all;
+    for (const QString &name : names) {
+        const auto *bucket = index && U_SUCCESS(error) ? index->getBucket(index->getBucketIndex(icu::UnicodeString(name.utf16(), int32_t(name.size())), error)) : nullptr;
+        if (!bucket || U_FAILURE(error))
+            return {};
+        const auto &label = bucket->getLabel();
+        all << QString::fromUtf16(label.getBuffer(), label.length());
+    }
+    return all;
+}
+
+QString choose::countryName(const QString &country, const QString &language)
+{
+    icu::UnicodeString name;
+    icu::Locale("", country.toLatin1().constData()).getDisplayCountry(icu::Locale(language.toLatin1().constData()), name);
+    return QString::fromUtf16(name.getBuffer(), name.length());
 }
 
 choose::Keyboard choose::withLatin(const QString &layout)

@@ -18,12 +18,12 @@
    "id": "remove", "ask": "How do I remove an app?",
    "do": [
     "Hold OK on the app on the home screen.",
-    "Choose {See it in Crumpet Market}, and remove it there.",
+    "Choose {Remove it from this TV}, and then {Remove it}.",
     "If you only want it out of the way, choose {Take it off this row}. It is then further down, under {More apps}."
    ],
    "then": "If that line is missing, look for the app in Crumpet Market itself. If it cannot be removed there either, it came with the system and stays.",
    "rests": {
-    "home/ui/Main.qml": ["if (app.flatpak) choices.push({ label: qsTr(\"See it in Crumpet Market\")", "qsTr(\"Take it off this row\")"],
+    "home/ui/Main.qml": ["if (app.removable) choices.push({ label: qsTr(\"Remove it from this TV\")", "label: qsTr(\"Remove it\")", "qsTr(\"Take it off this row\")"],
     "home/ui/HomePage.qml": ["qsTr(\"More apps\")"]
    }
   },
@@ -68,7 +68,7 @@
    "id": "watch", "ask": "How do I watch something?", "app": "io.github.oncrumpet.browser",
    "do": [
     "Open Crumpet Browser and go to the website of the service you use. Sign in there as on a computer.",
-    "If the row {Get started} is on the home screen, YouTube opens from there with one press. You do not have to sign in.",
+    "If the row {Get started} is on the home screen, YouTube opens from there with one press. It asks you to sign in. To watch without an account, choose “More options” there, then “Watch as guest”.",
     "Your own videos, from a phone or a USB stick, are in {app:photos}."
    ],
    "then": "Some services show a lower picture quality on computers than on their own boxes. That is their choice and cannot be changed here.",

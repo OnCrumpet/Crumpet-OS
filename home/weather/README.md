@@ -33,7 +33,7 @@ the whole world, free and without an account.
   kilometre. It sees the device's internet address, and says that
   [both are kept in its logs](https://docs.api.met.no/doc/TermsOfService). It is told that Crumpet OS asks, as its
   terms demand, and nothing about the device or the person.
-- **It is asked while the app is open**, and with the weather on the home screen also while that is in
+- **It is asked while the app is open**, on the phone only while it is in front, and with the weather on the home screen also while that is in
   front. Never again before the time it names itself, which is about once an hour or half an hour.
 - **The names of towns are on the device.** What is typed to find one is sent to nobody.
 
@@ -80,7 +80,8 @@ alarm that a wrong clock jumps over when it is put right waits for its hour by t
 It links Qt, KDE's KConfig and PulseAudio's client library, all under the LGPL. `words/` has the texts in the
 eleven languages besides English; a test fails when one is missing. `forecast.cpp`, `bells.cpp` and `towns.cpp`
 need no network, screen or clock, and `tests/sky.cpp` tests them. `tests/clock.py` talks to `crumpet-clock`
-as the home screen does, with `tests/stand-in.cpp` in place of the sound and the clock, and a weather service of its own. The phone and the desk have KDE's KClock and KWeather.
+as the home screen does, with `tests/stand-in.cpp` in place of the sound and the clock, and a weather service of its own. The desk has KDE's KClock and KWeather. The phone has KClock,
+and a weather app of its own in `../../phone/weather`, made of the same `src/`.
 
 ## Not there yet
 
