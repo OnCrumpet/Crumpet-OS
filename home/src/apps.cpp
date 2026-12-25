@@ -24,9 +24,10 @@ static QStringList removalOf(const KService::Ptr &app)
     return decide::removalOf(app->desktopEntryName(), app->entryPath(), app->property<QString>(u"X-Flatpak"_s), KShell::splitArgs(app->exec()));
 }
 
-Apps::Apps(QObject *parent)
+Apps::Apps(bool addedEarly, QObject *parent)
     : QObject(parent)
     , m_settings(u"crumpet-home"_s, u"apps"_s)
+    , m_addedEarly(addedEarly)
 {
     connect(KSycoca::self(), &KSycoca::databaseChanged, this, [this] {
         m_looks = 0;
@@ -137,7 +138,7 @@ void Apps::read()
         case decide::Place::Nowhere: break;
         }
     }
-    m_row = decide::arrange(saved, home, m_removed);
+    m_row = decide::arrange(saved, home, m_removed, m_addedEarly);
     const auto fill = [this](QVariantList &list, const QStringList &ids) {
         list.clear();
         for (const QString &id : ids)

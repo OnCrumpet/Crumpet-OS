@@ -39,8 +39,9 @@ bool isWebApp(const QString &id);
 /// stays, and Market lists it until it is removed there too.
 bool isOnlyAnEntry(const QString &id);
 
-/// The order of the home row: what the person arranged, then what is new.
-QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed);
+/// The order of the home row: what the person arranged, then what is new. With `addedEarly`, what
+/// somebody added stands before most of what came with the system.
+QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed, bool addedEarly);
 
 /// Whether to say how to leave an app that has just opened. Back does nothing in many that were not
 /// made for a TV, and nothing here can see that. After three apps it is known.

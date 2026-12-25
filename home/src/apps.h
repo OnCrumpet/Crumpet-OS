@@ -18,7 +18,8 @@ class Apps : public QObject
     /// The app being started, until it has a window.
     Q_PROPERTY(QVariantMap starting READ starting NOTIFY startingChanged)
 public:
-    explicit Apps(QObject *parent = nullptr);
+    /// `addedEarly`: see decide::arrange. A phone's dock shows the first four, which had better stay the same.
+    explicit Apps(bool addedEarly = false, QObject *parent = nullptr);
     QVariantMap starting() const { return m_starting; }
     QVariantMap about(const QString &id) const;
     /// The entry a window belongs to, or an empty text.
@@ -81,6 +82,7 @@ private:
     void lookForGone(const QStringList &before);
     void stays(const QString &id, int removal);
     QSettings m_settings;
+    const bool m_addedEarly;
     QVariantList m_home, m_others, m_tools, m_allowed;
     QVariantMap m_starting;
     QStringList m_ids, m_row, m_removed, m_may, m_offered;

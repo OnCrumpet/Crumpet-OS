@@ -83,7 +83,7 @@ int main(int argc, char **argv)
     };
     QObject::connect(&device, &Device::looksChanged, &app, passSize);
     passSize();
-    Apps apps;
+    Apps apps(true);
     QObject::connect(&place, &Setup::localeSaved, &apps, &Apps::readAgain, Qt::QueuedConnection);
     Windows windows(&apps);
     Keys keys;

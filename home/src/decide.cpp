@@ -84,18 +84,17 @@ QStringList removalOf(const QString &id, const QString &path, const QString &fla
             path.startsWith(QLatin1String("/var/lib/flatpak/")) ? QStringLiteral("--system") : QStringLiteral("--user"), app};
 }
 
-QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed)
+QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed, bool addedEarly)
 {
     QStringList row;
     for (const QString &id : saved)
         if (present.contains(id) && !removed.contains(id) && !row.contains(id))
             row << id;
-    // Where nothing was arranged yet, what somebody added comes right after Crumpet Market and Browser,
-    // and what came with the system behind it.
+    // Crumpet Market and Browser are first either way.
     QStringList fresh, came;
     for (const QString &id : own)
         if (present.contains(id))
-            (own.indexOf(id) < 2 ? fresh : came) << id;
+            (addedEarly && own.indexOf(id) >= 2 ? came : fresh) << id;
     for (const QString &id : present)
         if (!own.contains(id))
             fresh << id;

@@ -277,15 +277,17 @@ Window {
     }
     // Back does nothing in some apps, and whoever only knows Back is stuck there.
     property string inFront: windows.front
-    onInFrontChanged: theWay.restart()
+    onInFrontChanged: { notes.drop("way"); theWay.restart() }
     Timer {
         id: theWay
         interval: 4000
         onTriggered: {
+            // Not over a question, an alarm or something else that is being said: once those are gone.
+            if (menu.open || pinPage.open || ringing.open || notes.note) { restart(); return }
             const app = windows.atHome || window.shut ? null : windows.open.find(one => one.window === windows.front)
             // A window that no app is known by has its own name there.
             if (app && apps.tellsTheWay(app.id || app.icon))
-                notes.say({ topic: "way", icon: "go-home", title: pads.buttons.ok && !pads.buttons.home ? qsTr("The middle button leads to the home screen") : qsTr("Home leads to the home screen"), text: qsTr("Back may do nothing in this app. What you leave stays open.") })
+                notes.say({ topic: "way", icon: "go-home", title: pads.buttons.ok && !pads.buttons.home ? qsTr("The middle button leads to the home screen") : qsTr("Home leads to the home screen"), text: tv.found && !pads.buttons.ok ? qsTr("Back may do nothing in this app. On the TV's own remote, hold Back.") : qsTr("Back may do nothing in this app. What you leave stays open.") })
         }
     }
     PinPage { id: pinPage; screen: window.screen; after: ringing.open ? ringing : null }
