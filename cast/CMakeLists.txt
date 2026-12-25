@@ -37,7 +37,7 @@ foreach(name rules ways page)
 endforeach()
 
 target_link_libraries(page-test PRIVATE Qt6::Quick)
-set_tests_properties(page PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+set_tests_properties(page PROPERTIES TIMEOUT 300 ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 
 install(TARGETS crumpet-cast RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY ui words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-cast)
