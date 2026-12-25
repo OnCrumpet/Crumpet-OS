@@ -19,8 +19,9 @@ class FarTest(base.EngineTest):
         with socket.socket() as free:
             free.bind(("127.0.0.1", 0))
             self.port = free.getsockname()[1]
-        self.serve()
+        # Also one that nobody could reach: it would go on, and whoever reads what the tests say would wait for it.
         self.addCleanup(self.close)
+        self.serve()
 
     def serve(self, password="right"):
         self.server = subprocess.Popen(["rclone", "serve", "webdav", self.there, "--addr", f"127.0.0.1:{self.port}", "--user", "ann", "--pass", password, "--dir-cache-time", "50ms", "--baseurl", "/remote.php/dav/files/ann"],
