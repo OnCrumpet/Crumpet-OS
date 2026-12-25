@@ -582,5 +582,7 @@
  "Back again leads to the home screen": "もう一度「戻る」を押すとホーム画面に戻ります",
  "Remove it and close Crumpet Browser": "削除して Crumpet Browser を閉じる",
  "Its page may still be open there.": "ページがまだ開いている可能性があります。",
- "Crumpet Browser stays open.": "Crumpet Browser は開いたままです。"
+ "Crumpet Browser stays open.": "Crumpet Browser は開いたままです。",
+ "Packages of your own": "自分で選ぶパッケージ",
+ "In the terminal, crumpet-os-update add PACKAGE adds one from Arch Linux, which is there after the next restart. “%1” under “%2” brings the terminal.": "ターミナルで crumpet-os-update add パッケージ名 と入力すると、Arch Linux から追加でき、次の再起動後に使えます。「%2」の「%1」をオンにすると、ターミナルが表示されます。"
 }
