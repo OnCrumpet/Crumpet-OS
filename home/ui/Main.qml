@@ -283,6 +283,8 @@ Window {
     onInFrontChanged: {
         const app = windows.open.find(one => one.window === inFront)
         if (!app || (app.id || app.icon) !== wayOutOf) notes.drop("way")
+        // Later, once the rows know of a new window.
+        if (app && front === home) Qt.callLater(() => { if (app.window === windows.front) home.leftFor(app) })
         theWay.restart()
     }
     Timer {
@@ -452,7 +454,7 @@ Window {
             text: (along.length ? qsTr("This also removes %1.").arg(along.join(", ")) + " " : "") + (app.entryOnly ? qsTr("You stay signed in there. Crumpet Market lists it until you remove it there too.") : app.flatpak ? qsTr("You can add it again from Crumpet Market. What it saved stays on this device.") : qsTr("You can add it again from Crumpet Market. You may have to sign in again.")), choices: [
             { label: qsTr("Leave it as it is"), sign: "close" },
             { label: qsTr("Remove it"), sign: "bin", danger: true, run: () => {
-                notes.say({ topic: app.id, icon: app.icon, title: qsTr("Removing %1").arg(app.name) })
+                notes.say({ topic: app.id, icon: app.icon, title: qsTr("Removing %1").arg(app.name), stays: true })
                 apps.uninstall(app.id)
             } }] })
     }
@@ -496,7 +498,7 @@ Window {
             window.closeAll()
             window.showHome()
             apps.leave()
-            // From an app it leads home as one left it, or to that app: see cameBack(). At home it leads to the first app.
+            // From an app it leads home as one left it, or to that app: see leftFor(). At home it leads to the first app.
             if (wasHome) front.toStart()
             windows.goHome()
         }
@@ -522,8 +524,8 @@ Window {
             alone.someone()
             const next = comingHome.then
             comingHome.then = ""
+            home.arrived(closed)
             if (next) apps.start(next)
-            else if (!closed && window.front === home && !settings.shown && !sheet.shown && !keyboard.visible) home.cameBack()
         }
         function onClosing(name) { notes.say({ icon: "clock", title: qsTr("Closing %1").arg(name), text: qsTr("This can take a moment, or it has a question for you.") }) }
         // An app that was still starting, or that a program brought up.
