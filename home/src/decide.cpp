@@ -143,9 +143,12 @@ bool tellsTheWay(const QString &app, const QStringList &told)
     return !app.isEmpty() && !app.startsWith(QLatin1String("io.github.oncrumpet.")) && told.size() < 3 && !told.contains(app);
 }
 
-QStringList moved(QStringList row, const QString &id, int by)
+QStringList moved(QStringList row, const QString &id, int by, const QStringList &unseen)
 {
-    const qsizetype from = row.indexOf(id), to = from + by;
+    const qsizetype from = row.indexOf(id);
+    qsizetype to = from + by;
+    while (by && to >= 0 && to < row.size() && unseen.contains(row[to]))
+        to += by;
     if (from >= 0 && to >= 0 && to < row.size())
         row.move(from, to);
     return row;
@@ -311,10 +314,11 @@ double pointerSpeed(qint64 held)
     return 0.08 + 0.72 * far * far;
 }
 
-qint64 heldBefore(qint64 before, qint64 pause)
+qint64 heldBefore(qint64 before, qint64 press, qint64 pause)
 {
-    // Whoever stops for longer looks where it is, and wants the slow start again.
-    return pause < 600 ? std::min<qint64>(before + 150, 1200) : 0;
+    // Whoever stops for longer looks where it is, and wants the slow start again. So does who held the
+    // arrow and is almost there: only short presses add up, and never to the full speed.
+    return press < 400 && pause < 600 ? std::min<qint64>(before + 200, 900) : 0;
 }
 
 void Hand::key(Key key, bool down, qint64 now)
@@ -328,14 +332,16 @@ void Hand::key(Key key, bool down, qint64 now)
         if (m_arrows.remove(key) && m_arrows.isEmpty()) {
             m_before = key;
             m_ran = now - m_since;
+            m_held = now - m_pressed;
             m_ended = now;
         }
     } else {
         const bool first = m_arrows.isEmpty();
         m_arrows.insert(key);
         if (first) {
+            m_pressed = now;
             // The shortest press moves it too.
-            m_since = now - (key == m_before ? heldBefore(m_ran, now - m_ended) : 0);
+            m_since = now - (key == m_before ? heldBefore(m_ran, m_held, now - m_ended) : 0);
             m_last = now - 16;
             step(now);
         }

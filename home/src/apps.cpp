@@ -490,7 +490,7 @@ void Apps::save(const QStringList &row)
 
 void Apps::move(const QString &id, int by)
 {
-    save(decide::moved(m_row, id, by));
+    save(decide::moved(m_row, id, by, m_leaving.keys() + m_along.keys()));
 }
 
 void Apps::addToHome(const QString &id)

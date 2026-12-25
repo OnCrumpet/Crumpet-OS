@@ -295,7 +295,7 @@ Window {
             // A window that no app is known by has its own name there.
             if (app && apps.tellsTheWay(app.id || app.icon, family.who)) {
                 window.wayOutOf = app.id || app.icon
-                const mouse = pointer.able && !pointer.on ? "\n" + qsTr("If the arrows do nothing, the quick menu has a pointer.") : ""
+                const mouse = app.id && pointer.able && !pointer.on ? "\n" + qsTr("If the arrows do nothing, the quick menu has a pointer.") : ""
                 notes.say({ topic: "way", icon: "go-home", title: pads.buttons.ok && !pads.buttons.home ? qsTr("The middle button leads to the home screen") : qsTr("Home leads to the home screen"), text: (tv.found && !pads.buttons.ok ? qsTr("Back may do nothing in this app. On the TV's own remote, hold Back.") : qsTr("Back may do nothing in this app. What you leave stays open.")) + mouse })
             }
         }

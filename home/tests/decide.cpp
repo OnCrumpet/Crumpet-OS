@@ -213,6 +213,9 @@ private Q_SLOTS:
         QCOMPARE(moved({"a", "b", "c"}, "b", 1), QStringList({"a", "c", "b"}));
         QCOMPARE(moved({"a", "b"}, "a", -1), QStringList({"a", "b"}));
         QCOMPARE(moved({"a", "b"}, "other", 1), QStringList({"a", "b"}));
+        // One that is just being removed is not seen.
+        QCOMPARE(moved({"a", "x", "y", "b"}, "a", 1, {"x", "y"}), QStringList({"x", "y", "b", "a"}));
+        QCOMPARE(moved({"x", "a"}, "a", -1, {"x"}), QStringList({"x", "a"}));
     }
     void aWindowFindsItsApp()
     {
@@ -308,6 +311,13 @@ private Q_SLOTS:
         QCOMPARE(press(Hand::Left), first);
         press(Hand::Left);
         now += 1000;
+        QCOMPARE(press(Hand::Left), first);
+        // A small correction after it was held does not leap over what was aimed at.
+        now += 1000;
+        hand.key(Hand::Left, true, now);
+        hand.step(now += 1000);
+        hand.key(Hand::Left, false, now);
+        now += 200;
         QCOMPARE(press(Hand::Left), first);
     }
     void nothingStaysHeldInAnApp()

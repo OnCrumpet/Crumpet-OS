@@ -95,6 +95,8 @@ void Windows::added(PlasmaWindow *window)
     };
     m_all.prepend({window, id, {}, 0, window->pid(), false, {}, false, window->title(), {}, {}, {}, {}});
     m_all.first().since.start();
+    // It may be a question about something that is not saved. Nothing is asked again after that.
+    m_behind.clear();
     connect(window, &PlasmaWindow::appIdChanged, this, meet);
     connect(window, &PlasmaWindow::titleChanged, this, [this, window, id] {
         if (Open *open = find(id); open && open->title != window->title()) {
@@ -158,15 +160,16 @@ void Windows::removed(const QString &id)
     const QString app = open->app, from = open->from;
     const quint32 pid = open->pid;
     m_all.remove(open - m_all.constData());
-    m_closing.removeOne(id);
-    if (m_closingSince.isValid() && m_closingSince.elapsed() > 10000)
-        m_closing.clear();
+    // It does not listen while a box of its own is open in front of it, as in LibreOffice.
+    const QString behind = m_behind.take(id);
+    if (Open *one = find(behind); one && one->window && m_closingSince.elapsed() < 10000)
+        one->window->requestClose();
     Pictures::forget(id);
     if (m_front == id) {
         // A program may ask something before its own window was ever in front, as VLC does the first
         // time. Once answered, that window comes. In a Flatpak many have the same number.
         const auto next = std::ranges::find_if(m_all, [&](const Open &one) {
-            return one.window && !one.window->isMinimized() && !one.window->skipTaskbar() && (!m_held || may(one)) && (m_closing.contains(one.id) || (one.app == app && (!app.isEmpty() || one.pid == pid)));
+            return one.window && !one.window->isMinimized() && !one.window->skipTaskbar() && (!m_held || may(one)) && (one.id == behind || (one.app == app && (!app.isEmpty() || one.pid == pid)));
         });
         // KWin would show whatever app was under it. Closing an app leads to the one it was opened
         // from, else home.
@@ -175,10 +178,6 @@ void Windows::removed(const QString &id)
                 next->from = from;
             m_next = next->id;
             next->window->requestActivate();
-            // It does not listen while a box of the same app is open in front of it, as in LibreOffice.
-            // Asked once more only, since by now it may have a question about something that is not saved.
-            if (m_closing.removeOne(next->id))
-                next->window->requestClose();
         } else if (const Open *before = find(from); before && before->window && !before->window->isMinimized() && !before->window->skipTaskbar() && (!m_held || may(*before)))
             before->window->requestActivate();
         else {
@@ -271,6 +270,7 @@ void Windows::update()
             about = {{u"id"_s, QString()}, {u"name"_s, open.window->title()}, {u"icon"_s, open.window->appId()}, {u"colour"_s, u"#2b3242"_s}};
         about[u"window"_s] = open.id;
         about[u"title"_s] = open.window->title();
+        about[u"app"_s] = m_apps->about(open.app).value(u"name"_s).toString();
         about[u"picture"_s] = open.picture ? u"image://window/%1/%2"_s.arg(open.id).arg(open.picture) : QString();
         m_open << about;
         called.append({about[u"name"_s].toString(), open.window->title()});
@@ -411,29 +411,44 @@ bool Windows::ofOneApp(const Open &one, const Open &other) const
 
 void Windows::closeApp(const QString &id)
 {
-    m_closing.clear();
-    if (const Open *open = find(id); open && open->window)
-        for (const Open &other : std::as_const(m_all))
-            if (other.id != id && other.window && !other.window->skipTaskbar() && (!m_held || may(other)) && ofOneApp(*open, other))
-                m_closing << other.id;
+    const Open *open = find(id);
+    if (!open || !open->window)
+        return;
+    QStringList all{id};
+    for (const Open &other : std::as_const(m_all))
+        if (other.id != id && other.window && !other.window->skipTaskbar() && (!m_held || may(other)) && ofOneApp(*open, other))
+            all << other.id;
+    m_apps->arrived(); // Closed by the person, so it is not to come back.
+    m_behind.clear();
     m_closingSince.start();
-    close(id);
-    for (const QString &other : std::as_const(m_closing))
-        if (const Open *open = find(other))
-            open->window->requestClose();
+    for (const QString &one : std::as_const(all)) {
+        const auto *window = find(one)->window.data();
+        if (const auto *parent = window->parentWindow().data(); parent && all.contains(QString::fromLatin1(parent->uuid())))
+            m_behind.insert(one, QString::fromLatin1(parent->uuid()));
+    }
+    for (const QString &one : std::as_const(all))
+        askToClose(one, false);
+    sayWhatStays(all);
 }
 
 void Windows::askToClose(const QString &id, bool say)
 {
     if (Open *open = find(id); open && open->window)
         open->window->requestClose();
-    if (!say)
-        return;
-    QTimer::singleShot(1500, this, [this, id] {
+    if (say)
+        sayWhatStays({id});
+}
+
+void Windows::sayWhatStays(const QStringList &asked)
+{
+    QTimer::singleShot(1500, this, [this, asked] {
         // It may have a question instead, about something that is not saved.
         const auto *active = m_manager->activeWindow();
-        if (const Open *open = find(id); open && open->window && (!m_held || may(*open)) && active && (active == open->window || active == m_home))
-            Q_EMIT closing(m_apps->about(open->app).value(u"name"_s, open->window->title()).toString());
+        for (const QString &id : asked)
+            if (const Open *open = find(id); open && open->window && (!m_held || may(*open)) && active && (active == open->window || active == m_home)) {
+                Q_EMIT closing(m_apps->about(open->app).value(u"name"_s, open->window->title()).toString());
+                return;
+            }
     });
 }
 

@@ -80,6 +80,7 @@ private:
     bool theirs(const Open &open) const { return open.whose == m_who; }
     void refuse(const QString &id);
     void askToClose(const QString &id, bool say = true);
+    void sayWhatStays(const QStringList &asked);
     void belong(Open &open);
     bool wasLeft(const Open &open) const;
     QString appOf(const Open &open) const;
@@ -98,7 +99,7 @@ private:
     QString m_going; // Chosen here by the person, so what was in front did not lead there.
     QStringList m_may;
     QStringList m_begun; // what they started since they have it
-    QStringList m_closing; // The other windows of an app that the person closes.
+    QHash<QString, QString> m_behind; // For the boxes of an app that is being closed: what each is in front of.
     QElapsedTimer m_closingSince;
     qint64 m_since = 0; // when that was, in the kernel's ticks
     bool m_held = false;
