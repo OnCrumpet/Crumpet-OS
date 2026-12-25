@@ -280,7 +280,7 @@ Window {
     }
     Connections { target: backup; function onPlacesChanged() { window.goOnWithFresh() } }
     function connectNextcloud() {
-        type({ title: qsTr("The address of your Nextcloud, as in a browser"), finish: qsTr("Next"), least: 3, text: typed_.cloud || "", done: typed => {
+        type({ title: qsTr("The address of your Nextcloud, as in a browser"), finish: qsTr("Next"), least: 3, address: true, text: typed_.cloud || "", done: typed => {
             typed_ = Object.assign({}, typed_, { cloud: typed })
             ask(["nextcloud"], typed, answer => { login = Object.assign({ since: Date.now() }, answer); open("allow") }) } })
     }
@@ -315,12 +315,12 @@ Window {
             }) }]
         })
     }
-    /// Asks for one thing after the other. QUESTIONS: { name, title: function, least, secret }
+    /// Asks for one thing after the other. QUESTIONS: { name, title: function, least, secret, digits, address }
     function askFor(questions, done) {
         const next = (at, said) => {
             if (at === questions.length) { done(said); return }
             const one = questions[at]
-            type({ title: one.title(said), finish: qsTr("Next"), least: one.least || 1, secret: !!one.secret, text: one.secret ? "" : typed_[one.name] || "", done: typed => {
+            type({ title: one.title(said), finish: qsTr("Next"), least: one.least || 1, secret: !!one.secret, digits: !!one.digits, address: !!one.address, text: one.secret ? "" : typed_[one.name] || "", done: typed => {
                 if (!one.secret) typed_ = Object.assign({}, typed_, { [one.name]: typed })
                 Qt.callLater(next, at + 1, Object.assign({}, said, { [one.name]: typed }))
             } })
@@ -328,7 +328,7 @@ Window {
         next(0, {})
     }
     function connectComputer() {
-        askFor([{ name: "computer", title: () => qsTr("The computer's name or address. A folder can follow, as in “nas/backups”.") }, { name: "account", title: said => qsTr("Your name on “%1”").arg(said.computer) }],
+        askFor([{ name: "computer", title: () => qsTr("The computer's name or address. A folder can follow, as in “nas/backups”."), digits: true, address: true }, { name: "account", title: said => qsTr("Your name on “%1”").arg(said.computer) }],
             said => ask(["computer"], JSON.stringify({ address: said.computer, user: said.account }), answer => {
                 login = { address: said.computer, user: said.account, key: answer.key, print: answer.print }
                 open("key")
@@ -339,14 +339,14 @@ Window {
             ask(["computer", ...toRead], JSON.stringify({ address: login.address, user: login.user, key: login.key, password: password }), connected) })
     }
     function connectStorage(service) {
-        askFor([...(service === "b2" ? [] : [{ name: "endpoint", title: () => qsTr("The address of the storage, called “endpoint” there"), least: 3 }]),
+        askFor([...(service === "b2" ? [] : [{ name: "endpoint", title: () => qsTr("The address of the storage, called “endpoint” there"), least: 3, address: true }]),
             { name: "bucket", title: () => qsTr("The name of the bucket"), least: 3 },
             { name: "keyId", title: () => service === "b2" ? qsTr("The keyID") : qsTr("The access key") },
             { name: "secret", title: () => service === "b2" ? qsTr("The application key") : qsTr("The secret key"), secret: true }],
             said => ask(["storage", ...toRead], JSON.stringify({ service: service, address: said.endpoint || "", bucket: said.bucket, user: said.keyId, password: said.secret }), connected))
     }
     function connectNas() {
-        type({ title: qsTr("The name or address of the network drive"), finish: qsTr("Next"), least: 1, text: typed_.nas || "", done: address =>
+        type({ title: qsTr("The name or address of the network drive"), finish: qsTr("Next"), least: 1, digits: true, address: true, text: typed_.nas || "", done: address =>
             Qt.callLater(type, { title: qsTr("Your name on “%1”").arg(address), finish: qsTr("Next"), least: 1, text: typed_.user || "", done: user =>
                 Qt.callLater(type, { title: qsTr("Password of %1").arg(user), finish: qsTr("Next"), secret: true, done: password => {
                     typed_ = Object.assign({}, typed_, { nas: address, user: user })
