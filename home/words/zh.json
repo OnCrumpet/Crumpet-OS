@@ -524,7 +524,6 @@
  "Remove it from this TV too": "也从这台电视上删除",
  "Allow it this time": "仅允许这一次",
  "Always allow the same one": "始终允许同一台设备",
- "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings.": "适用于孩子自己的平板：%1 在规定时间内可以继续使用，无需 PIN。可以在“设置”中取消。",
  "On its way: %1%": "马上就来：%1%",
  "Your own is allowed": "你自己的设备已允许",
  "Their own phone or tablet": "孩子自己的手机或平板",
@@ -541,6 +540,8 @@
  "Allowed on %1. It can show films here without the PIN, within the time above.": "于 %1 允许。在上面规定的时间内，无需 PIN 即可在这里播放影片。",
  "No other child here has it. What was saved in it stays.": "这里没有其他孩子在用它。其中保存的内容会保留。",
  "This phone is allowed only this time": "这部手机仅这次被允许",
- "It could not be kept as their own. For that, choose it again with the PIN, and allow it within ten minutes.": "未能将它保存为孩子自己的设备。如需保存，请用 PIN 重新选择，并在十分钟内允许。",
- "To take one away again, hold OK on it.": "要收回应用，请在它上面长按 OK。"
+ "To take one away again, hold OK on it.": "要收回应用，请在它上面长按 OK。",
+ "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "适用于孩子自己的平板：%1 在规定时间内可以继续使用，无需 PIN。可以在“设置”中取消。在 Wi-Fi 中继器后面的其他手机可能会被当作同一台设备。",
+ "It came more than ten minutes after the PIN. To keep it as their own, choose it again with the PIN and stay until the film runs.": "它在输入 PIN 十多分钟后才连接。要将它保存为孩子自己的设备，请用 PIN 重新选择，并等到影片开始播放。",
+ "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "这台电视无法识别它，或者存储空间已满。因此下次仍需要 PIN。"
 }

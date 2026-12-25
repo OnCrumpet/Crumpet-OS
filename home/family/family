@@ -87,7 +87,7 @@ class Family:
         self.lent = None                # until when, and a name for this one time. Not kept: a restart ends it
         self.phone = None               # the address let in this time, or "" once it may be somebody else's
         self.keep = None                # until when the first one is to be let in always
-        self.kept = None                # whether that could be kept
+        self.own_kept = None            # True once it was, or why not: "late" or "no"
         self.only = None                # the card of the only one that may be let in this time
         self.last = clock()
         self.started = None             # when the device did, going by the clock
@@ -377,7 +377,7 @@ class Family:
             if not own:
                 self.grown_only()
             self.lent, self.phone = (self.clock() + LENT, secrets.token_hex(8)), None
-            self.keep, self.kept, self.only = self.clock() + KEEP if always and not own else None, None, own
+            self.keep, self.own_kept, self.only = self.clock() + KEEP if always and not own else None, None, own
         else:
             self.lent = None
 
@@ -395,7 +395,7 @@ class Family:
             self.phone = phone
         elif self.phone is None if phone else self.phone:
             if phone and self.keep:
-                self.kept = self.keeps() and self.keep_own(phone)
+                self.own_kept = "late" if not self.keeps() else self.keep_own(phone) or "no"
                 self.keep = None
             self.phone = phone
         elif phone and phone != self.phone:
@@ -438,7 +438,7 @@ class Family:
             children.append({**child, "wishes": self.wishes.get(child["id"], []), "own": self.rules["own"].get(child["id"], {}).get("day"), "left": left, "why": why, "again": again,
                              "used": int(self.state["used"].get(child["id"], 0)), "more": int(self.state["more"].get(child["id"], 0))})
         return {"who": self.who(), "children": children, "passed": self.passed(), "can": self.mode() == "ask", "lost": self.lost, "lent": self.lent_now(),
-                "phone": self.phone if self.lent else None, "only": bool(self.lent and self.only), "keeps": self.keeps(), "kept": self.kept if self.lent else None,
+                "phone": self.phone if self.lent else None, "only": bool(self.lent and self.only), "keeps": self.keeps(), "kept": self.own_kept if self.lent else None,
                 **{name: self.rules[name] for name in ("days_off", "ask_first", "ask_to_swap", "swap_settled", "may_wish")}}
 
     def unlock(self, pin):

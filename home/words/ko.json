@@ -524,7 +524,6 @@
  "Remove it from this TV too": "이 TV에서도 제거",
  "Allow it this time": "이번만 허용",
  "Always allow the same one": "항상 같은 기기 허용",
- "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings.": "아이의 태블릿을 위한 것입니다. %1 님은 정해진 시간 안에서 PIN 없이 계속 쓸 수 있습니다. 설정에서 끝낼 수 있습니다.",
  "On its way: %1%": "오는 중: %1%",
  "Your own is allowed": "내 기기가 허용됨",
  "Their own phone or tablet": "아이의 휴대폰이나 태블릿",
@@ -541,6 +540,8 @@
  "Allowed on %1. It can show films here without the PIN, within the time above.": "%1에 허용됨. 위의 시간 안에서 PIN 없이 여기에 영화를 보여 줄 수 있습니다.",
  "No other child here has it. What was saved in it stays.": "여기서 이 앱을 가진 다른 아이가 없습니다. 저장된 내용은 남습니다.",
  "This phone is allowed only this time": "이 휴대폰은 이번에만 허용됩니다",
- "It could not be kept as their own. For that, choose it again with the PIN, and allow it within ten minutes.": "아이의 기기로 저장하지 못했습니다. 저장하려면 PIN으로 다시 선택하고 10분 안에 허용하세요.",
- "To take one away again, hold OK on it.": "앱을 다시 빼려면 그 앱에서 확인을 길게 누르세요."
+ "To take one away again, hold OK on it.": "앱을 다시 빼려면 그 앱에서 확인을 길게 누르세요.",
+ "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "아이의 태블릿을 위한 것입니다. %1 님은 정해진 시간 안에서 PIN 없이 계속 쓸 수 있습니다. 설정에서 끝낼 수 있습니다. Wi-Fi 중계기 뒤에 있는 다른 휴대폰도 같은 기기로 여겨질 수 있습니다.",
+ "It came more than ten minutes after the PIN. To keep it as their own, choose it again with the PIN and stay until the film runs.": "PIN 입력 후 10분이 넘어서 연결되었습니다. 아이의 기기로 저장하려면 PIN으로 다시 선택하고 영화가 시작될 때까지 함께 있어 주세요.",
+ "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "이 TV가 기기를 알아볼 수 없거나 저장 공간이 가득 찼습니다. 그래서 다음에도 PIN이 필요합니다."
 }

@@ -524,7 +524,6 @@
  "Remove it from this TV too": "إزالته من هذا التلفزيون أيضًا",
  "Allow it this time": "السماح هذه المرة",
  "Always allow the same one": "السماح دائمًا للجهاز نفسه",
- "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings.": "لجهازه اللوحي الخاص: يمكن لـ %1 عندها المتابعة به من دون رمز PIN ضمن الوقت المحدد. يمكنك إنهاء ذلك في الإعدادات.",
  "On its way: %1%": "في الطريق: %1%",
  "Your own is allowed": "جهازك الخاص مسموح به",
  "Their own phone or tablet": "هاتفه أو جهازه اللوحي الخاص",
@@ -541,6 +540,8 @@
  "Allowed on %1. It can show films here without the PIN, within the time above.": "سُمح به في %1. يمكنه عرض الأفلام هنا من دون رمز PIN ضمن الوقت المحدد أعلاه.",
  "No other child here has it. What was saved in it stays.": "لا يوجد لدى أي طفل آخر هنا. ما حُفظ فيه يبقى.",
  "This phone is allowed only this time": "هذا الهاتف مسموح به هذه المرة فقط",
- "It could not be kept as their own. For that, choose it again with the PIN, and allow it within ten minutes.": "تعذّر حفظه كجهاز الطفل الخاص. لحفظه، اختره مرة أخرى باستخدام رمز PIN واسمح به خلال عشر دقائق.",
- "To take one away again, hold OK on it.": "لسحب تطبيق، اضغط عليه مطوّلًا بزر OK."
+ "To take one away again, hold OK on it.": "لسحب تطبيق، اضغط عليه مطوّلًا بزر OK.",
+ "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "لجهازه اللوحي الخاص: يمكن لـ %1 عندها المتابعة به من دون رمز PIN ضمن الوقت المحدد. يمكنك إنهاء ذلك في الإعدادات. خلف مكرّر Wi-Fi قد تُعدّ هواتف أخرى هناك الجهاز نفسه.",
+ "It came more than ten minutes after the PIN. To keep it as their own, choose it again with the PIN and stay until the film runs.": "وصل بعد أكثر من عشر دقائق من إدخال رمز PIN. لحفظه كجهاز الطفل الخاص، اختره مرة أخرى باستخدام رمز PIN وابقَ حتى يبدأ الفيلم.",
+ "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "لا يستطيع هذا التلفاز التعرّف عليه، أو أن مساحة التخزين ممتلئة. لذلك سيُطلب رمز PIN مجددًا في المرة القادمة."
 }

@@ -524,7 +524,6 @@
  "Remove it from this TV too": "このテレビからも削除",
  "Allow it this time": "今回だけ許可",
  "Always allow the same one": "いつも同じ機器を許可",
- "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings.": "自分のタブレット用です。%1 は決められた時間内なら PIN なしで続けられます。設定でいつでもやめられます。",
  "On its way: %1%": "もうすぐ来ます：%1%",
  "Your own is allowed": "自分の機器は許可されています",
  "Their own phone or tablet": "自分のスマホやタブレット",
@@ -541,6 +540,8 @@
  "Allowed on %1. It can show films here without the PIN, within the time above.": "%1 に許可しました。上の時間内なら、PIN なしでここに映画を表示できます。",
  "No other child here has it. What was saved in it stays.": "ここではほかの子どもは使っていません。保存したデータは残ります。",
  "This phone is allowed only this time": "このスマホは今回だけ許可されています",
- "It could not be kept as their own. For that, choose it again with the PIN, and allow it within ten minutes.": "子ども自身の機器として保存できませんでした。保存するには、PIN を使ってもう一度選び、10 分以内に許可してください。",
- "To take one away again, hold OK on it.": "アプリを外すには、そのアプリで OK を長押しします。"
+ "To take one away again, hold OK on it.": "アプリを外すには、そのアプリで OK を長押しします。",
+ "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "自分のタブレット用です。%1 は決められた時間内なら PIN なしで続けられます。設定でいつでもやめられます。Wi-Fi 中継器を使っていると、その先にあるほかのスマホも同じ機器と見なされることがあります。",
+ "It came more than ten minutes after the PIN. To keep it as their own, choose it again with the PIN and stay until the film runs.": "PIN の入力から 10 分以上たって接続しました。子ども自身の機器として保存するには、PIN を使ってもう一度選び、映画が始まるまでそばにいてください。",
+ "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "このテレビでは機器を見分けられないか、ストレージがいっぱいです。次回も PIN が必要です。"
 }

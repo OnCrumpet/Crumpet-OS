@@ -524,7 +524,6 @@
  "Remove it from this TV too": "La retirer aussi de cette télé",
  "Allow it this time": "Autoriser cette fois",
  "Always allow the same one": "Toujours autoriser le même",
- "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings.": "Pour sa propre tablette : %1 pourra continuer avec elle sans le code, dans la limite de son temps. Vous pouvez y mettre fin dans les réglages.",
  "On its way: %1%": "En route : %1 %",
  "Your own is allowed": "Le tien est autorisé",
  "Their own phone or tablet": "Son propre téléphone ou sa tablette",
@@ -541,6 +540,8 @@
  "Allowed on %1. It can show films here without the PIN, within the time above.": "Autorisé le %1. Il peut montrer des films ici sans le code, dans la limite du temps ci-dessus.",
  "No other child here has it. What was saved in it stays.": "Aucun autre enfant ne l’a ici. Ce qui y a été enregistré est conservé.",
  "This phone is allowed only this time": "Ce téléphone n’est autorisé que cette fois",
- "It could not be kept as their own. For that, choose it again with the PIN, and allow it within ten minutes.": "Il n’a pas pu être retenu comme l’appareil de l’enfant. Pour cela, choisissez-le de nouveau avec le code et autorisez-le dans les dix minutes.",
- "To take one away again, hold OK on it.": "Pour en retirer une, maintenez OK dessus."
+ "To take one away again, hold OK on it.": "Pour en retirer une, maintenez OK dessus.",
+ "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "Pour sa propre tablette : %1 pourra continuer avec elle sans le code, dans la limite de son temps. Vous pouvez y mettre fin dans les réglages. Derrière un répéteur Wi-Fi, d’autres téléphones peuvent passer pour le même.",
+ "It came more than ten minutes after the PIN. To keep it as their own, choose it again with the PIN and stay until the film runs.": "Il est arrivé plus de dix minutes après le code. Pour le retenir comme l’appareil de l’enfant, choisissez-le de nouveau avec le code et restez jusqu’à ce que le film démarre.",
+ "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "Cette TV ne peut pas le reconnaître, ou son stockage est plein. Il faudra donc de nouveau le code la prochaine fois."
 }

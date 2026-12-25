@@ -55,6 +55,7 @@ check "it shows something" granted "{\"do\": \"take\", \"lent\": \"$(lent)\", \"
 check "and is known from then on" kept_own
 check "the PIN is over again" granted '{"do": "lock"}'
 check "the child goes on with it without the PIN" granted "{\"do\": \"lend\", \"who\": \"$lily\", \"on\": true}"
+check "and the TV knows it" granted "{\"do\": \"take\", \"lent\": \"$(lent)\", \"phone\": \"192.0.2.7\"}"
 check "but not with another" says "Only their own" "{\"do\": \"take\", \"lent\": \"$(lent)\", \"phone\": \"192.0.2.8\"}"
 check "that is over" granted "{\"do\": \"lend\", \"who\": \"$lily\", \"on\": false}"
 ip link delete try-own

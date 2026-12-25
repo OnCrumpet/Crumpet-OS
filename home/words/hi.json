@@ -524,7 +524,6 @@
  "Remove it from this TV too": "इसे इस टीवी से भी हटाएँ",
  "Allow it this time": "इस बार अनुमति दें",
  "Always allow the same one": "हमेशा इसी डिवाइस को अनुमति दें",
- "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings.": "उनके अपने टैबलेट के लिए: तब %1 अपने तय समय में PIN के बिना इसका इस्तेमाल जारी रख सकते हैं। इसे सेटिंग में बंद किया जा सकता है।",
  "On its way: %1%": "आ रहा है: %1%",
  "Your own is allowed": "आपके अपने डिवाइस को अनुमति है",
  "Their own phone or tablet": "उनका अपना फ़ोन या टैबलेट",
@@ -541,6 +540,8 @@
  "Allowed on %1. It can show films here without the PIN, within the time above.": "%1 को अनुमति दी गई। यह ऊपर दिए समय में PIN के बिना यहाँ फ़िल्में दिखा सकता है।",
  "No other child here has it. What was saved in it stays.": "यहाँ किसी और बच्चे के पास यह नहीं है। इसमें सहेजी गई चीज़ें बनी रहती हैं।",
  "This phone is allowed only this time": "इस फ़ोन को सिर्फ़ इस बार अनुमति है",
- "It could not be kept as their own. For that, choose it again with the PIN, and allow it within ten minutes.": "इसे बच्चे के अपने डिवाइस के रूप में सहेजा नहीं जा सका। इसके लिए PIN के साथ इसे फिर से चुनें और दस मिनट के अंदर अनुमति दें।",
- "To take one away again, hold OK on it.": "किसी ऐप को वापस लेने के लिए उस पर OK दबाए रखें।"
+ "To take one away again, hold OK on it.": "किसी ऐप को वापस लेने के लिए उस पर OK दबाए रखें।",
+ "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "उनके अपने टैबलेट के लिए: तब %1 अपने तय समय में PIN के बिना इसका इस्तेमाल जारी रख सकते हैं। इसे सेटिंग में बंद किया जा सकता है। वाई-फ़ाई रिपीटर के पीछे के दूसरे फ़ोन भी यही डिवाइस माने जा सकते हैं।",
+ "It came more than ten minutes after the PIN. To keep it as their own, choose it again with the PIN and stay until the film runs.": "यह PIN के दस मिनट से ज़्यादा बाद आया। इसे बच्चे के अपने डिवाइस के रूप में सहेजने के लिए PIN के साथ फिर से चुनें और फ़िल्म शुरू होने तक रुकें।",
+ "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "यह टीवी इसे पहचान नहीं सकता, या इसकी स्टोरेज भरी है। इसलिए अगली बार फिर से PIN की ज़रूरत होगी।"
 }

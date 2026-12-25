@@ -51,9 +51,9 @@ Window {
         target: family
         function onChanged() {
             const { lent, kept } = family.rules
-            if (kept !== false || !lent || lent === notKept) return
+            if (!kept || kept === true || !lent || lent === notKept) return
             notKept = lent
-            notes.say({ topic: "own", icon: "dialog-warning", title: qsTr("This phone is allowed only this time"), text: qsTr("It could not be kept as their own. For that, choose it again with the PIN, and allow it within ten minutes.") })
+            notes.say({ topic: "own", icon: "dialog-warning", title: qsTr("This phone is allowed only this time"), text: kept === "late" ? qsTr("It came more than ten minutes after the PIN. To keep it as their own, choose it again with the PIN and stay until the film runs.") : qsTr("This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.") })
         }
     }
     // Once for each wish, when a grown-up is there.

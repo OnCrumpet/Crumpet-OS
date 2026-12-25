@@ -267,7 +267,9 @@ class FamilyTest(unittest.TestCase):
         self.assertFalse(self.go(20)["keeps"])
         # As if "this time" had been chosen.
         said = self.ok(do="take", lent=now, phone="192.0.2.7")
-        self.assertEqual((said["phone"], said["kept"]), ("192.0.2.7", False))
+        self.assertEqual((said["phone"], said["kept"]), ("192.0.2.7", "late"))
+        # Also after today.json was written, which happens each minute.
+        self.assertEqual(self.go(130)["kept"], "late")
         self.assertIsNone(self.left(lily)["own"])
         self.no(do="lend", who=lily, on=True)
 
@@ -293,7 +295,7 @@ class FamilyTest(unittest.TestCase):
         now = self.ok(do="lend", who=lily, on=True, always=True)["lent"]
         with mock.patch.object(self.f, "save_rules", side_effect=OSError(28, "No space left on device")), contextlib.redirect_stderr(None):
             said = self.ok(do="take", lent=now, phone="192.0.2.7")
-        self.assertEqual((said["phone"], said["kept"]), ("192.0.2.7", False))
+        self.assertEqual((said["phone"], said["kept"]), ("192.0.2.7", "no"))
         self.assertIsNone(self.left(lily)["own"])
 
     def test_a_phone_that_cannot_be_known_again_is_let_in_once(self):
@@ -302,7 +304,7 @@ class FamilyTest(unittest.TestCase):
         for state in ("FAILED", "INCOMPLETE"):
             self.cards(**{"192.0.2.7": (None if state == "INCOMPLETE" else "02:00:00:00:00:0a", state)})
             self.assertFalse(self.own(lily))
-            self.assertEqual(self.ok(do="status")["phone"], "192.0.2.7")
+            self.assertEqual([self.go(130)[one] for one in ("phone", "kept")], ["192.0.2.7", "no"])
         for address in ("192.0.2.8", "--help", "fe80::1%wlan1"):
             self.assertFalse(self.own(lily, address))
         with mock.patch.object(family, "IP", "/nowhere"), contextlib.redirect_stderr(None):

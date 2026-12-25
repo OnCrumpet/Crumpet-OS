@@ -76,7 +76,7 @@ QtObject {
     function lend(child, ask, then, no) {
         ask({ title: qsTr("May a phone show something to %1?").arg(child.name), text: qsTr("The first phone, tablet or computer that you allow on the next page can show anything on it, and no other can. It ends when somebody else goes on, the time is over, or after four hours."), no: no,
             choices: [{ label: qsTr("Allow it this time"), sign: "check", run: () => all.ask({ do: "lend", who: child.id, on: true }, then) },
-                { label: qsTr("Always allow the same one"), sign: "phone", about: qsTr("For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings.").arg(child.name), run: () => all.ask({ do: "lend", who: child.id, on: true, always: true }, then) },
+                { label: qsTr("Always allow the same one"), sign: "phone", about: qsTr("For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.").arg(child.name), run: () => all.ask({ do: "lend", who: child.id, on: true, always: true }, then) },
                 { label: qsTr("Not now"), sign: "close", run: no }] })
     }
     /// "A film from a phone": one phone, for as long as this child stays. Casting is opened again meanwhile

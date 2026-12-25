@@ -524,7 +524,6 @@
  "Remove it from this TV too": "Remover também desta TV",
  "Allow it this time": "Permitir desta vez",
  "Always allow the same one": "Permitir sempre o mesmo",
- "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings.": "Para o próprio tablet: %1 poderá continuar com ele sem o PIN, dentro do seu tempo. Você pode encerrar isso em Configurações.",
  "On its way: %1%": "A caminho: %1%",
  "Your own is allowed": "O seu está permitido",
  "Their own phone or tablet": "Celular ou tablet próprio",
@@ -541,6 +540,8 @@
  "Allowed on %1. It can show films here without the PIN, within the time above.": "Permitido em %1. Pode mostrar filmes aqui sem o PIN, dentro do tempo acima.",
  "No other child here has it. What was saved in it stays.": "Nenhuma outra criança aqui tem este app. O que foi salvo nele continua guardado.",
  "This phone is allowed only this time": "Este celular está permitido só desta vez",
- "It could not be kept as their own. For that, choose it again with the PIN, and allow it within ten minutes.": "Não foi possível guardá-lo como o da criança. Para isso, escolha-o de novo com o PIN e permita-o em até dez minutos.",
- "To take one away again, hold OK on it.": "Para tirar um deles, segure OK sobre ele."
+ "To take one away again, hold OK on it.": "Para tirar um deles, segure OK sobre ele.",
+ "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "Para o próprio tablet: %1 poderá continuar com ele sem o PIN, dentro do seu tempo. Você pode encerrar isso em Configurações. Atrás de um repetidor Wi-Fi, outros celulares podem contar como o mesmo.",
+ "It came more than ten minutes after the PIN. To keep it as their own, choose it again with the PIN and stay until the film runs.": "Ele chegou mais de dez minutos depois do PIN. Para guardá-lo como o da criança, escolha-o de novo com o PIN e fique até o filme começar.",
+ "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "Esta TV não consegue reconhecê-lo, ou o armazenamento dela está cheio. Por isso, vai precisar do PIN de novo da próxima vez."
 }

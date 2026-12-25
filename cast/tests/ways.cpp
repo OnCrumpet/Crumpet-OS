@@ -389,6 +389,7 @@ private Q_SLOTS:
         home.only = u"192.0.2.9"_s;
         const auto moved = ask(u"192.0.2.9"_s);
         QTRY_COMPARE(*moved, QString());
+        QVERIFY(!home.guests.knows(QHostAddress(u"192.0.2.7"_s)));
         // It stopped before the service had answered.
         home.guests.forget();
         const auto stopped = ask(u"192.0.2.9"_s);

@@ -524,7 +524,6 @@
  "Remove it from this TV too": "Удалить и с этого телевизора",
  "Allow it this time": "Разрешить в этот раз",
  "Always allow the same one": "Всегда разрешать это же устройство",
- "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings.": "Для собственного планшета: %1 сможет и дальше пользоваться им без PIN-кода в пределах своего времени. Отменить это можно в настройках.",
  "On its way: %1%": "Скоро будет: %1 %",
  "Your own is allowed": "Твоё устройство разрешено",
  "Their own phone or tablet": "Собственный телефон или планшет",
@@ -541,6 +540,8 @@
  "Allowed on %1. It can show films here without the PIN, within the time above.": "Разрешено %1. Может показывать здесь фильмы без PIN-кода в пределах указанного выше времени.",
  "No other child here has it. What was saved in it stays.": "Больше ни у кого из детей здесь его нет. Всё, что в нём сохранено, останется.",
  "This phone is allowed only this time": "Этот телефон разрешён только на этот раз",
- "It could not be kept as their own. For that, choose it again with the PIN, and allow it within ten minutes.": "Не удалось запомнить его как устройство ребёнка. Для этого выберите его снова с PIN-кодом и разрешите в течение десяти минут.",
- "To take one away again, hold OK on it.": "Чтобы убрать приложение, удерживайте на нём OK."
+ "To take one away again, hold OK on it.": "Чтобы убрать приложение, удерживайте на нём OK.",
+ "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "Для собственного планшета: %1 сможет и дальше пользоваться им без PIN-кода в пределах своего времени. Отменить это можно в настройках. За повторителем Wi-Fi другие телефоны могут считаться тем же устройством.",
+ "It came more than ten minutes after the PIN. To keep it as their own, choose it again with the PIN and stay until the film runs.": "Он подключился позже чем через десять минут после PIN-кода. Чтобы запомнить его как устройство ребёнка, выберите его снова с PIN-кодом и подождите, пока начнётся фильм.",
+ "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "Телевизор не может его распознать, или память заполнена. Поэтому в следующий раз снова понадобится PIN-код."
 }
