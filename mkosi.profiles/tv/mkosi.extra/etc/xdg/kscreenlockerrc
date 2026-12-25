@@ -1,0 +1,6 @@
+# A television has nobody to keep out and no password to type. Without this, five minutes without
+# a press, or waking from sleep, locks the screen for good: a remote cannot open it.
+[Daemon]
+Autolock=false
+LockOnResume=false
+RequirePassword=false

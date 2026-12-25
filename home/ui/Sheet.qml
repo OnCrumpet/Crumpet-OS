@@ -54,6 +54,7 @@ FocusScope {
             anchors { top: parent.top; topMargin: 40 * Look.u; left: parent.left; right: parent.right; margins: 40 * Look.u }
             spacing: 24 * Look.u
             Row {
+                id: head
                 spacing: 24 * Look.u
                 width: parent.width
                 Image {
@@ -76,7 +77,8 @@ FocusScope {
                 Lines {
                     id: lines
                     width: parent.width
-                    height: Math.min(contentHeight, 620 * Look.u)
+                    // With large letters the list is what gets shorter, so that the question stays on the screen.
+                    height: Math.min(contentHeight, 620 * Look.u, Math.max(200 * Look.u, sheet.height - head.height - 152 * Look.u))
                     list: sheet.choices
                     onBack: sheet.leave()
                 }

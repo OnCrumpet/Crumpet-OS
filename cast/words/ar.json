@@ -36,5 +36,15 @@
  "Should phones and computers always find this TV?": "هل تريد أن تجد الهواتف والحواسيب هذا التلفاز دائمًا؟",
  "If not, they only find it while “Cast to this TV” is open. Either way you are asked here before anything is shown, and you can change this on that page.": "إن لم ترد ذلك، فلن تجده إلا أثناء فتح «البث إلى هذا التلفاز». وفي كل الأحوال ستُسأل هنا قبل عرض أي شيء، ويمكنك تغيير ذلك في تلك الصفحة.",
  "Yes, always": "نعم، دائمًا",
- "No, only then": "لا، حينها فقط"
+ "No, only then": "لا، حينها فقط",
+ "This could not be shown. Try sending it once more.": "تعذّر عرض هذا. جرّب إرساله مرة أخرى.",
+ "OK goes on. Left and right move ten seconds. Up repeats a part.": "زر OK للمتابعة. يمين ويسار للانتقال عشر ثوانٍ. أعلى لتكرار جزء.",
+ "10 seconds back": "10 ثوانٍ إلى الوراء",
+ "10 seconds on": "10 ثوانٍ إلى الأمام",
+ "The part to repeat begins here. Press Up again where it ends.": "يبدأ الجزء المراد تكراره هنا. اضغط أعلى مرة أخرى حيث ينتهي.",
+ "This part is repeated now. Up ends that.": "يتكرر هذا الجزء الآن. أعلى لإيقاف ذلك.",
+ "Nothing is repeated any more.": "لم يعد شيء يتكرر.",
+ "That part is too short. Press Up where it should begin.": "هذا الجزء قصير جدًا. اضغط أعلى حيث يجب أن يبدأ.",
+ "30 seconds back": "30 ثانية إلى الوراء",
+ "30 seconds on": "30 ثانية إلى الأمام"
 }

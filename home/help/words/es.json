@@ -124,6 +124,7 @@
  "If the quick menu does not come either, wait a minute. Then a grown-up can pull the plug, count to ten and plug it in again.": "Si tampoco aparece el menú rápido, espera un minuto. Después, una persona adulta puede desenchufar el dispositivo, contar hasta diez y volver a enchufarlo.",
  "If it happens again and again with the same app, look for an update of it in Crumpet Market.": "Si pasa una y otra vez con la misma app, busca una actualización para ella en Crumpet Market.",
  "An app needs a mouse": "Una app necesita un ratón",
+ "Hold Home in that app and switch on {The arrows move a pointer}. OK then clicks. To draw or drag, hold OK until the TV says that the button stays down, move, and press OK again.": "Mantén pulsado Inicio en esa app y activa {The arrows move a pointer}. OK hace clic. Para dibujar o arrastrar, mantén pulsado OK hasta que el televisor diga que el botón sigue pulsado, mueve el puntero y vuelve a pulsar OK.",
  "Use a phone as a touchpad: open {app:remote} and scan the square with the phone.": "Usa un teléfono como panel táctil: abre {app:remote} y escanea el cuadrado con el teléfono.",
  "Or plug in a mouse. A small keyboard with a touchpad also works.": "O enchufa un ratón. También sirve un teclado pequeño con panel táctil.",
  "In Crumpet Browser, press Up twice at the top of a page. The menu that comes has a pointer that the arrows move.": "En Crumpet Browser, pulsa Arriba dos veces en la parte superior de una página. El menú que aparece tiene un puntero que se mueve con las flechas.",
@@ -240,5 +241,6 @@
  "Device": "Dispositivo",
  "Processor": "Procesador",
  "Memory": "Memoria",
- "Right now": "Ahora mismo"
+ "Right now": "Ahora mismo",
+ "Some of the games there are not on this device yet. They come when a grown-up says yes.": "Algunos de los juegos de allí aún no están en este dispositivo. Llegan cuando un adulto dice que sí."
 }

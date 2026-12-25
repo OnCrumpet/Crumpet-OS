@@ -24,6 +24,8 @@ bool isSelf(const QHostAddress &address, const QList<QHostAddress> &own);
 /// A name or title from outside, made fit to be shown: one line, no tricks with the writing direction.
 QString plain(const QString &text, int most);
 
+/// Whether it comes from a device in the house, such as the phone that sent it.
+bool isFromHome(const Item &item);
 bool isScreen(const Item &item);
 bool isPicture(const Item &item);
 bool isSound(const Item &item);

@@ -31,6 +31,7 @@ public:
 Q_SIGNALS:
     void homeButton(bool down);
     void homeButtonGone();
+    void unplugged();
     void buttonsChanged();
 
 private:

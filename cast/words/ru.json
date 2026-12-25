@@ -36,5 +36,15 @@
  "Should phones and computers always find this TV?": "Телефоны и компьютеры должны всегда находить этот телевизор?",
  "If not, they only find it while “Cast to this TV” is open. Either way you are asked here before anything is shown, and you can change this on that page.": "Если нет, они найдут его, только пока открыто «Трансляция на этот телевизор». В любом случае здесь сначала спросят вас, прежде чем что-то показать, а изменить это можно на той же странице.",
  "Yes, always": "Да, всегда",
- "No, only then": "Нет, только тогда"
+ "No, only then": "Нет, только тогда",
+ "This could not be shown. Try sending it once more.": "Не удалось показать. Попробуйте отправить ещё раз.",
+ "OK goes on. Left and right move ten seconds. Up repeats a part.": "OK — продолжить. Влево и вправо — на десять секунд. Вверх — повторять фрагмент.",
+ "10 seconds back": "На 10 секунд назад",
+ "10 seconds on": "На 10 секунд вперёд",
+ "The part to repeat begins here. Press Up again where it ends.": "Здесь начинается фрагмент для повтора. Нажмите вверх ещё раз там, где он кончается.",
+ "This part is repeated now. Up ends that.": "Этот фрагмент теперь повторяется. Вверх — прекратить.",
+ "Nothing is repeated any more.": "Повтор выключен.",
+ "That part is too short. Press Up where it should begin.": "Этот фрагмент слишком короткий. Нажмите вверх там, где он должен начаться.",
+ "30 seconds back": "На 30 секунд назад",
+ "30 seconds on": "На 30 секунд вперёд"
 }
