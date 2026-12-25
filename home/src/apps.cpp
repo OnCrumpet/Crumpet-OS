@@ -1,21 +1,27 @@
 #include "apps.h"
 #include "decide.h"
+#include "saves.h"
 #include "pictures.h"
 #include <KConfig>
 #include <KConfigGroup>
 #include <KShell>
 #include <KDirWatch>
 #include <KIO/ApplicationLauncherJob>
+#include <KIO/CommandLauncherJob>
+#include <KIO/DesktopExecParser>
 #include <KSycoca>
 #include <QCollator>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QLocale>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QProcess>
 #include <QStandardPaths>
 #include <QUrl>
 #include <QDir>
 #include <QSysInfo>
+#include <functional>
 
 using namespace Qt::StringLiterals;
 
@@ -24,9 +30,11 @@ static QStringList removalOf(const KService::Ptr &app)
     return decide::removalOf(app->desktopEntryName(), app->entryPath(), app->property<QString>(u"X-Flatpak"_s), KShell::splitArgs(app->exec()));
 }
 
-Apps::Apps(QObject *parent)
+Apps::Apps(bool addedEarly, QObject *parent)
     : QObject(parent)
     , m_settings(u"crumpet-home"_s, u"apps"_s)
+    , m_fetch(&m_settings)
+    , m_addedEarly(addedEarly)
 {
     connect(KSycoca::self(), &KSycoca::databaseChanged, this, [this] {
         m_looks = 0;
@@ -47,22 +55,30 @@ Apps::Apps(QObject *parent)
     // An app that never shows a window should not leave the screen waiting for it.
     m_waited.setSingleShot(true);
     connect(&m_waited, &QTimer::timeout, this, [this] {
-        // The first start on a slow device takes longer. As long as it runs there is hope, for a while.
-        // Not every app says which program it is: those that D-Bus starts do not.
-        if (++m_waits < 5 && (!m_process || runs())) {
+        // The first start on a slow device takes longer. As long as it runs there is hope, for five
+        // minutes. Not every app says which program it is: those that D-Bus starts do not, and get two.
+        const bool still = runs();
+        if (++m_waits < (still ? 12 : m_process ? 0 : 5)) {
             m_waited.start();
             return;
         }
         const QString name = m_starting.value(u"name"_s).toString();
         // One that is open already hands over to that and ends. Its window came to the front then.
         const bool there = m_arrives.isActive();
+        if (still && !there)
+            m_late = m_starting.value(u"id"_s).toString();
+        if (decide::isWebApp(m_late))
+            m_late = u"io.github.oncrumpet.browser"_s;
         arrived();
         if (!there)
-            Q_EMIT couldNotStart(name, {});
+            Q_EMIT couldNotStart(name, {}, still);
     });
     m_waited.setInterval(25000);
     m_arrives.setSingleShot(true);
     connect(&m_arrives, &QTimer::timeout, this, [this] { arrived(); });
+    connect(&m_fetch, &Fetch::changed, this, &Apps::comingChanged);
+    connect(&m_fetch, &Fetch::came, this, &Apps::came);
+    connect(&m_fetch, &Fetch::couldNot, this, &Apps::couldNotAdd);
     m_ends.setInterval(500);
     connect(&m_ends, &QTimer::timeout, this, [this] {
         if (!runs())
@@ -104,6 +120,8 @@ QVariantMap Apps::about(const QString &id) const
         {u"colour"_s, Pictures::colourOf(app->icon())},
         {u"flatpak"_s, path.contains("/flatpak/"_L1)},
         {u"removable"_s, !removalOf(app).isEmpty()},
+        {u"entryOnly"_s, decide::isOnlyAnEntry(id)},
+        {u"ownPlayer"_s, decide::keepsOneForEach(id, path)},
     };
 }
 
@@ -136,7 +154,7 @@ void Apps::read()
         case decide::Place::Nowhere: break;
         }
     }
-    m_row = decide::arrange(saved, home, m_removed);
+    m_row = decide::arrange(saved, home, m_removed, m_addedEarly);
     const auto fill = [this](QVariantList &list, const QStringList &ids) {
         list.clear();
         for (const QString &id : ids)
@@ -157,6 +175,7 @@ void Apps::read()
         m_lookAgain.start();
     }
     Q_EMIT changed();
+    m_fetch.see(m_ids);
     lookForGone(before);
 }
 
@@ -177,6 +196,15 @@ void Apps::lookForGone(const QStringList &before)
             });
         }
     }
+}
+
+bool Apps::tellsTheWay(const QString &id)
+{
+    QStringList told = m_settings.value(u"told"_s).toStringList();
+    if (!decide::tellsTheWay(id, told))
+        return false;
+    m_settings.setValue(u"told"_s, told << id);
+    return true;
 }
 
 QStringList Apps::siblings(const QString &id) const
@@ -242,8 +270,38 @@ void Apps::stays(const QString &id, int removal)
     Q_EMIT couldNotRemove(id, m_leaving.take(id).name);
 }
 
-void Apps::hold(bool on, const QStringList &ids)
+bool Apps::canAdd() const
 {
+    static const bool can = !QStandardPaths::findExecutable(u"flatpak"_s).isEmpty();
+    return can;
+}
+
+void Apps::add(const QString &id)
+{
+    if (canAdd() && (!m_held || m_may.contains(id)))
+        m_fetch.add(id);
+}
+
+QString Apps::browserLock() const
+{
+    QFile file(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/crumpet-browser/lock.json"_s);
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    const QJsonObject lock = QJsonDocument::fromJson(file.read(4096)).object();
+    if (lock.value("hash"_L1).toString().isEmpty())
+        return {};
+    return lock.value("homeOnly"_L1).toBool() ? u"home"_s : u"settings"_s;
+}
+
+void Apps::forget(const QString &child)
+{
+    if (!m_held)
+        saves::forget(child);
+}
+
+void Apps::hold(bool on, const QStringList &ids, const QString &child)
+{
+    m_child = child;
     if (on == m_held && ids == m_may)
         return;
     m_held = on;
@@ -266,15 +324,37 @@ QString Apps::entryFor(const QString &windowName) const
 
 void Apps::run(const KService::Ptr &app, const QList<QUrl> &urls)
 {
-    auto *job = new KIO::ApplicationLauncherJob(app);
-    job->setUrls(urls);
+    KJob *job;
+    std::function<qint64()> pid;
+    const QString home = saves::homeOf(m_child);
+    if (!home.isEmpty() && decide::keepsOneForEach(app->desktopEntryName(), app->entryPath())) {
+        // Not with the grown-ups' saved game instead.
+        if (!QDir().mkpath(home)) {
+            arrived();
+            Q_EMIT couldNotStart(app->name(), tr("There is no room for what it saves."), false);
+            return;
+        }
+        QStringList command = KIO::DesktopExecParser(*app, urls).resultingArguments();
+        const QString program = command.takeFirst();
+        auto *own = new KIO::CommandLauncherJob(program, command);
+        own->setProcessEnvironment(saves::environmentOf(m_child, app->desktopEntryName()));
+        own->setDesktopName(app->desktopEntryName());
+        own->setWorkingDirectory(home);
+        job = own;
+        pid = [own] { return own->pid(); };
+    } else {
+        auto *shared = new KIO::ApplicationLauncherJob(app);
+        shared->setUrls(urls);
+        job = shared;
+        pid = [shared] { return shared->pid(); };
+    }
     QElapsedTimer since;
     since.start();
-    connect(job, &KJob::result, this, [this, job, since, begin = ++m_begins, name = app->name()] {
+    connect(job, &KJob::result, this, [this, job, pid, since, begin = ++m_begins, name = app->name()] {
         const bool waited = begin == m_begins && !m_starting.isEmpty();
         if (!job->error()) {
             if (waited)
-                m_process = job->pid();
+                m_process = pid();
             return;
         }
         // D-Bus gives an app 25 seconds to answer. A slow one opens later all the same, so this
@@ -283,7 +363,7 @@ void Apps::run(const KService::Ptr &app, const QList<QUrl> &urls)
             return;
         if (waited)
             arrived();
-        Q_EMIT couldNotStart(name, job->errorString());
+        Q_EMIT couldNotStart(name, job->errorString(), false);
     });
     job->start();
 }
@@ -295,6 +375,7 @@ void Apps::begin(const QString &id, const QList<QUrl> &urls)
         return;
     m_starting = about(id);
     m_process = m_waits = 0;
+    inFrontIs(id);
     m_left.remove(decide::isWebApp(id) ? u"io.github.oncrumpet.browser"_s : id);
     m_waited.start();
     Q_EMIT startingChanged();
@@ -342,6 +423,20 @@ bool Apps::wasLeft(const QString &id) const
         if ((id.isEmpty() || left.key() == id) && left->elapsed() < 180000)
             return true;
     return false;
+}
+
+void Apps::inFrontIs(const QString &id)
+{
+    // What was waited for in vain stays behind this one, if it still comes. A window that no app is
+    // known by can be the late one itself.
+    if (const QString late = std::exchange(m_late, {}); !late.isEmpty() && late != id && service(id))
+        m_left[late].start();
+}
+
+bool Apps::canBeLedTo(const QString &id) const
+{
+    const auto app = service(id);
+    return !app || !app->mimeTypes().isEmpty();
 }
 
 void Apps::arrived()

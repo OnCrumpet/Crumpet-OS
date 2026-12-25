@@ -25,9 +25,14 @@ Window {
     LayoutMirroring.childrenInherit: true
     property bool open: false
     property bool keysElsewhere: false  // something else that covers the app has them by now
-    readonly property var front: windows.atHome || !windows.open.length ? null : windows.open[0]
+    // As it was when the menu came. A window that opens behind it would add lines while somebody
+    // counts their way down, and three presses would end on "Turn off" instead of "Settings".
+    property bool atHome: true
+    property var opened: []
+    property bool plays: false
+    readonly property var front: atHome || !opened.length ? null : opened[0]
 
-    function show() { batteries.look(); sheetless(); giving.stop(); open = true; visible = true; keys.take(menu); lines.toFirst(); lines.forceActiveFocus() }
+    function show() { atHome = windows.atHome; opened = [...windows.open]; plays = canPlay; batteries.look(); sheetless(); giving.stop(); open = true; visible = true; keys.take(menu); lines.toFirst(); lines.forceActiveFocus() }
     function hide() { if (open) { open = false; giving.restart() } }
     // A little later, or the app would get the end of the press that closed the menu.
     Timer { id: giving; interval: 300; onTriggered: if (!menu.keysElsewhere) keys.take(null) }
@@ -46,6 +51,12 @@ Window {
         const others = batteries.list.filter(b => !told.some(address => b.id.toLowerCase().includes(address)))
         return [...others.map(b => Object.assign({}, b, { name: b.name || qsTr("Controller") })), ...known]
     }
+    // A child goes on with their own apps only, not with what a grown-up left paused. An app that is
+    // still open for somebody else has no window here.
+    readonly property bool canPlay: {
+        const now = playing.now
+        return !!(now.title || now.app) && (family.who === "grown" || child !== null && child.apps.includes(now.id) && !!windows.windowOf(now.id))
+    }
     readonly property var list: {
         const list = []
         const go = then => () => { menu.hide(); then() }
@@ -55,10 +66,11 @@ Window {
             const close = front.id === "io.github.oncrumpet.browser" ? qsTr("Close this app") : qsTr("Close %1").arg(front.name)
             list.push({ label: close, sign: "close", run: go(() => windows.close(front.window)) })
         }
+        // Crumpet's own apps are made for the arrows, and Crumpet Browser has a pointer of its own.
+        if (front?.id && pointer.able && !front.id.startsWith("io.github.oncrumpet."))
+            list.push({ kind: "switch", label: qsTr("The arrows move a pointer"), about: qsTr("For apps that need a mouse."), sign: "mouse", value: pointer.fits(front.id), run: go(() => pointer.choose(front.id, !pointer.fits(front.id))) })
         const now = playing.now
-        // A child goes on with their own apps only, not with what a grown-up left paused. An app that is
-        // still open for somebody else has no window here.
-        if ((now.title || now.app) && (family.who === "grown" || child && child.apps.includes(now.id) && windows.windowOf(now.id))) list.push({ kind: "media", label: now.title || now.app, about: now.by || (now.title ? now.app : ""), sign: "film", value: now.plays,
+        if (canPlay && plays) list.push({ kind: "media", label: now.title || now.app, about: now.by || (now.title ? now.app : ""), sign: "film", value: now.plays,
             before: now.previous, after: now.next, change: by => by > 0 ? now.next && playing.next() : now.previous && playing.previous(), run: () => playing.toggle() })
         if (sound.works) {
             list.push({ kind: "slider", label: qsTr("Volume"), sign: sound.muted ? "silent" : "sound", value: sound.muted ? 0 : sound.volume,
@@ -69,7 +81,7 @@ Window {
                 list.push({ label: qsTr("Sound from"), about: at >= 0 ? [outputs[at].name, outputs[at].own].filter(name => name).join(" · ") : "", sign: "sound", run: () => sound.use(outputs[(at + 1) % outputs.length].id) })
             }
         }
-        const others = windows.open.slice(front ? 1 : 0)
+        const others = opened.slice(front ? 1 : 0)
         if (others.length) list.push({ kind: "head", label: qsTr("Also open") })
         for (const app of others) list.push({ label: app.name, icon: app.icon, run: go(() => windows.goTo(app.window)) })
         list.push({ kind: "head", label: qsTr("This device") })
@@ -77,7 +89,7 @@ Window {
         if (!child) list.push({ label: qsTr("Settings"), sign: "settings", run: go(() => menu.settings()) })
         // While it is open it has a line already.
         const isHelp = app => app.id === "io.github.oncrumpet.help"
-        if ([...apps.home, ...apps.others, ...apps.allowed].some(isHelp) && !windows.open.some(isHelp)) list.push({ label: qsTr("Help"), sign: "question", run: go(() => menu.wantsHelp()) })
+        if ([...apps.home, ...apps.others, ...apps.allowed].some(isHelp) && !opened.some(isHelp)) list.push({ label: qsTr("Help"), sign: "question", run: go(() => menu.wantsHelp()) })
         list.push({ label: qsTr("Sleep"), sign: "sleep", run: go(() => device.sleep()) })
         const twice = (name, label, sign, does) => list.push({ label: sure === name ? qsTr("Press again: %1").arg(label) : label, sign: sign, danger: sure === name,
             run: () => { if (sure === name) does(); else sure = name } })

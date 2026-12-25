@@ -1,6 +1,8 @@
 // What is decided without a screen, an app or a device to ask, so that it can be tested alone.
 #pragma once
 #include <QHash>
+#include <QPointF>
+#include <QSet>
 #include <QStringList>
 #include <QVariantMap>
 
@@ -27,12 +29,30 @@ QStringList forChildren(QStringList apps);
 /// screen: for what came with the system, and for Crumpet Market and Crumpet Browser, without which
 /// nothing could be added again. `flatpak` is the app's name there, `exec` how its entry starts it.
 QStringList removalOf(const QString &id, const QString &path, const QString &flatpak, const QStringList &exec);
+/// The command that adds an app from Flathub, or nothing if this can be no name of one.
+QStringList addingOf(const QString &id);
+/// Whether each child has a player of their own in this game, instead of one for everybody.
+bool keepsOneForEach(const QString &id, const QString &path);
+/// Whether this is how the service names a child: it becomes the name of a folder.
+bool isChild(const QString &id);
 
-/// A website that Crumpet Browser put among the apps. They all show in the browser's own window.
+/// What to call the windows that are open: by their app, and those of one app by their own titles,
+/// where they have one. Each is {name of the app, title}.
+QStringList namesOf(const QList<std::pair<QString, QString>> &windows);
+
+/// A website that Crumpet Browser or Crumpet Market put among the apps. They all show in the browser's own window.
 bool isWebApp(const QString &id);
+/// One that Crumpet Market put there. The browser knows nothing of it, so what is open or signed in
+/// stays, and Market lists it until it is removed there too.
+bool isOnlyAnEntry(const QString &id);
 
-/// The order of the home row: what the person arranged, then what is new, as it came.
-QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed);
+/// The order of the home row: what the person arranged, then what is new. With `addedEarly`, what
+/// somebody added stands before most of what came with the system.
+QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed, bool addedEarly);
+
+/// Whether to say how to leave an app that has just opened. Back does nothing in many that were not
+/// made for a TV, and nothing here can see that. After three apps it is known.
+bool tellsTheWay(const QString &app, const QStringList &told);
 
 /// Moves one app `by` places in the row. The same list when it is at the end already.
 QStringList moved(QStringList row, const QString &id, int by);
@@ -83,6 +103,63 @@ public:
 private:
     qint64 m_since = -1;
     bool m_told = false;
+};
+
+/// Whether an app is known to need a mouse. Hardly any says so itself: of the 4901 on Flathub on
+/// 25 December 2026, five name a pointer and neither keys nor a controller.
+bool onlyKnowsMouse(const QString &app);
+
+/// OK as a mouse's button. A short press clicks. Held while the arrows move, it draws until it is let
+/// go. Held without them it stays down, until the next press.
+class Grip
+{
+public:
+    enum Does { Nothing, Press, Release, Stays };
+    static constexpr int staysAfter = 600;
+    Does down(qint64 now);
+    Does up(qint64 now);
+    void moved() { m_moved = true; }
+    /// Something else gets the keys.
+    Does letGo();
+    bool stays() const { return m_stays; }
+
+private:
+    qint64 m_since = -1;
+    bool m_moved = false, m_stays = false;
+};
+
+/// How fast an arrow that is held for so long moves the pointer, in heights of the screen in a second:
+/// slowly at first, or nobody would meet a small button.
+double pointerSpeed(qint64 held);
+
+/// The arrows, OK and a controller's Back while they are a mouse. Whatever it pressed it also lets go,
+/// or it would go on in an app that nobody holds a key for.
+class Hand
+{
+public:
+    enum Key { Up, Down, Left, Right, Ok, Back };
+    struct Mouse {
+        virtual ~Mouse() = default;
+        virtual void move(QPointF by) = 0; ///< in heights of the screen
+        virtual void button(bool down) = 0;
+        virtual void back(bool down) = 0;
+    };
+    explicit Hand(Mouse &mouse) : m_mouse(mouse) {}
+    void key(Key key, bool down, qint64 now);
+    /// As long as `moves`, many times in a second.
+    void step(qint64 now);
+    bool moves() const { return !m_arrows.isEmpty(); }
+    bool stays() const { return m_grip.stays(); }
+    /// Something else gets the keys, another window comes, or a controller is gone.
+    void letGo();
+
+private:
+    void press(Grip::Does does);
+    Mouse &m_mouse;
+    Grip m_grip;
+    QSet<Key> m_arrows;
+    qint64 m_since = 0, m_last = 0;
+    bool m_back = false;
 };
 
 /// How a Wi-Fi network lets people in, from what it says about itself.

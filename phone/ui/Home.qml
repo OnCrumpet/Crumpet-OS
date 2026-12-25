@@ -40,6 +40,19 @@ Item {
         spacing: 2 * Look.u
         Words { anchors.horizontalCenter: parent.horizontalCenter; width: page.width - 32 * Look.u; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; text: device.time; font { pixelSize: 76 * Look.u; weight: Font.Light; letterSpacing: -2 * Look.u; features: { "tnum": 1 } } }
         Words { anchors.horizontalCenter: parent.horizontalCenter; text: device.date; color: Look.dim; font { pixelSize: 17 * Look.u; weight: Font.Medium } }
+        // The weather, once it is switched on in its app.
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: bells.glance.sign !== undefined
+            topPadding: 6 * Look.u
+            spacing: 7 * Look.u
+            Accessible.role: Accessible.Button
+            Accessible.name: visible ? town.text : ""
+            Accessible.onPressAction: page.opened({ id: "io.github.oncrumpet.weather" }, null)
+            TapHandler { margin: 10 * Look.u; onTapped: page.opened({ id: "io.github.oncrumpet.weather" }, null) }
+            Sign { anchors.verticalCenter: town.verticalCenter; name: bells.glance.sign || ""; size: 21 * Look.u; colour: Look.text }
+            Words { id: town; width: Math.min(implicitWidth, page.width - 80 * Look.u); text: parent.visible ? bells.glance.warm + "°  " + bells.glance.place : ""; font { pixelSize: 16 * Look.u; weight: Font.Medium } }
+        }
     }
     // Says once what an update did. It is gone once it was touched and answered.
     Rectangle {

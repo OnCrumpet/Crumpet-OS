@@ -10,10 +10,12 @@ and `beats.json` has the beats, so that every change falls on one.
 
 | Moment | What plays |
 |---|---|
-| At home | double bass, guitar, vibraphone with the tune, harp, and very soft brushes that keep time |
-| In the settings | double bass, guitar and brushes, a little softer |
+| At home | double bass, guitar, vibraphone with the tune, harp, and very soft brushes that keep time. Behind them the ambience: strings and a bowed vibraphone that hold notes of each chord |
+| In the settings | double bass, guitar, brushes and the ambience, a little softer |
 | In a child's profile | a thumb piano has the tune instead of the vibraphone |
-| Nobody pressed a key for a minute, or a child's time is over | guitar and harp |
+| Nobody pressed a key for a minute, or a child's time is over | guitar, harp and the ambience |
+| Someone types, or is asked for the PIN | only the ambience, which comes forward a little. Low cellos give it a ground, and the bowed vibraphone recalls the tune |
+| Nobody pressed a key for five minutes | the same, until the screen goes dark after ten |
 | Someone watches an update in Settings > System | soft bells on every half beat, from 65% on also an octave higher. The others step back. Then a chime says how it went |
 | Moving, pressing, the quick menu | no change |
 | Anything else makes a sound, also the voice that reads the screen | nothing, until it has been quiet for three seconds |
@@ -21,22 +23,36 @@ and `beats.json` has the beats, so that every change falls on one.
 - **Who made it:** Claude wrote it for Crumpet as a score. Recorded instruments play it, and it was
   mixed with its own scripts. No melody was taken from another piece, and no music generator was used.
 - **What is in it that others made:** single recorded notes, all CC0 1.0. Vibraphone, harp, marimba
-  (the bells) and thumb piano are from the [Versilian Community Sample
-  Library](https://github.com/sgossner/VCSL). The others are by Karoryfer: the double bass is
+  (the bells, and the low notes of the chimes) and thumb piano are from the [Versilian Community Sample
+  Library](https://github.com/sgossner/VCSL), and so is the bowed vibraphone of the ambience. Its
+  violas and cellos are from [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE). The
+  others are by Karoryfer: the double bass is
   [Sneakybass](https://github.com/sfzinstruments/karoryfer.sneakybass), the guitar
   [Shinyguitar](https://github.com/sfzinstruments/karoryfer.shinyguitar), and the brushes [Swirly
   Drums](https://github.com/sfzinstruments/karoryfer.swirly-drums).
-- **Format:** Opus, 48 kHz, 64 kbit/s for each layer, 8.4 MB in all.
+- **Format:** Opus, 48 kHz, 64 kbit/s for each layer, 10.3 MB in all.
 
-`score/` has every note (`score.py`), how each player ends a note and the mix (`song.py`), the two
-chimes, and how a hand plays (`hands.py`). They are here to be read and changed. To play them they
-need our music studio, a folder of recordings and tools that is not public yet.
+The two chimes and the sounds of the buttons ([`../clicks`](../clicks/README.md)) are meant for all of
+Crumpet. The chimes are low and warm, with F#4 on top, and as loud as the higher ones that were here
+before.
+
+`score/` has every note (`score.py`), how each player ends a note and the mix (`song.py`), the ambience
+(`ambience.py`), and how a hand plays (`hands.py`). They are here to be read and changed. To play them
+they need our music studio, a folder of recordings and tools that is not public yet. `chimes.py` is no
+program, only the notes of the chimes and how they are played.
 
 ## What to keep when it changes
 
 This is the sixth version, and what the five before it did wrong is the reason for most of these.
 
-- **Background.** Few players, small rooms, no wind, rain or washes of sound.
+- **Background.** Few players, in small rooms.
+- **Ambience, clearly there but behind the players.** In the first version it was 4 dB louder than
+  the tune, which was too strong, and 16 dB softer was too faint. Now it is 7 dB softer, holds notes
+  of each chord and marks no beat. `ambience` in `src/mix.cpp` makes it stronger or fainter without
+  a new recording.
+- **Moments without players.** Then the ambience has to be music by itself, which is what the layer
+  `ambience-alone` is for. Reading Help would be such a moment too, but Help is an app of its own,
+  and the music ends with every app.
 - **A clear beat.** Bass and guitar play on the first beat of every bar, the tempo never bends, and
   the chord changes once a bar, seldom twice.
 - **Notes end by themselves.** They ring until the chord changes or the string is played again. An

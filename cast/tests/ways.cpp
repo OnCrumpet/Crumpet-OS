@@ -10,12 +10,15 @@
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QNetworkInterface>
+#include <QProcess>
 #include <QSignalSpy>
 #include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QtEndian>
+#include <csignal>
 #include <ranges>
+#include <unistd.h>
 using namespace Qt::StringLiterals;
 
 /// In place of mpv: writes down what it is told.
@@ -24,7 +27,13 @@ struct Pretend : Player {
     bool begin(const Item &) override { ++started; return true; }
     void say(const QJsonArray &what) override { told << QString::fromUtf8(QJsonDocument(what).toJson(QJsonDocument::Compact)); }
     void event(const char *json) { hear(QJsonDocument::fromJson(json).object()); }
+    void press(const char *word)
+    {
+        told.clear();
+        hear({{u"event"_s, u"client-message"_s}, {u"args"_s, QJsonArray{QString::fromLatin1(word)}}});
+    }
     void seen() { event(R"({"event":"start-file"})"); event(R"({"event":"playback-restart"})"); }
+    using Player::ended;
     bool wasTold(const QString &part) const { return told.filter(part).size() > 0; }
     QStringList told;
     int started = 0;
@@ -147,6 +156,7 @@ private Q_SLOTS:
         home.guests.answer(true);
         QCOMPARE(home.player.started, 1);
         QVERIFY(home.player.wasTold(u"http://192.0.2.7/film.mp4"_s));
+        QVERIFY(home.player.wasTold(u"[\"set_property\",\"title\",\"$>Sea\"]"_s)); // For the home screen.
         home.player.seen();
         QTRY_COMPARE(phone.last(6)[u"state"].toInt(), 1);
         phone.say(8, {{u"volume"_s, 0.25}});
@@ -425,9 +435,304 @@ private Q_SLOTS:
         home.guests.answer(true);
         auto *starts = home.player.findChild<QTimer *>(u"starts"_s);
         QVERIFY(starts->isActive());
+        // Long enough for a slow device whose player starts for the first time.
+        QVERIFY(starts->interval() >= 120000);
         starts->start(1);
         QTRY_VERIFY(phone.last(9)[u"message"].toString().contains(u"could not be shown"_s));
         QVERIFY(!home.stage.busy());
+    }
+
+    /// Between a yes and the first picture there is a while in which nothing can be seen.
+    void onItsWay()
+    {
+        Home home;
+        Fsender phone(home.door.fcastPort());
+        QVERIFY(!home.stage.loading());
+        phone.film();
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        home.guests.answer(true);
+        QVERIFY(home.stage.loading());
+        QCOMPARE(home.stage.whose(), u"Priya's phone"_s);
+        QVERIFY(home.player.wasTold(u"\"osd-msg1\",\"$>Loading"_s));
+        // Pressing OK once more must not have it start as a still picture.
+        const char *ok = R"({"event":"client-message","args":["ok"]})";
+        home.player.event(ok);
+        QVERIFY(!home.player.wasTold(u"cycle"_s));
+        home.player.told.clear();
+        home.player.seen();
+        QVERIFY(!home.stage.loading());
+        QVERIFY(home.player.wasTold(u"\"osd-msg1\",\"\""_s));
+        home.player.event(ok);
+        QVERIFY(home.player.wasTold(u"[\"cycle\",\"pause\"]"_s));
+        home.player.event(R"({"event":"property-change","name":"pause","data":true})");
+        QCOMPARE(home.player.state(), Player::Paused);
+        home.player.told.clear();
+        home.player.event(ok);
+        QVERIFY(home.player.wasTold(u"[\"cycle\",\"pause\"]"_s));
+    }
+
+    /// A song has only its name to show, which takes the place of "Loading…".
+    void nameOfASong()
+    {
+        Pretend player;
+        Item song;
+        song.url = QUrl(u"http://192.0.2.7/a.flac"_s);
+        song.mime = u"audio/flac"_s;
+        song.title = u"Sea"_s;
+        player.play(song);
+        QVERIFY(player.wasTold(u"$>Loading"_s) && !player.wasTold(u"\"osd-msg1\",\"$>Sea"_s));
+        player.told.clear();
+        player.seen();
+        QVERIFY(player.wasTold(u"\"osd-msg1\",\"$>Sea\""_s));
+    }
+
+    /// The remote's keys go to mpv, and what they say there has to be what the player listens for.
+    void keysOfTheRemote()
+    {
+        QFile file(QStringLiteral(HERE "/session/keys.conf"));
+        QVERIFY(file.open(QFile::ReadOnly));
+        QHash<QByteArray, QByteArray> keys;
+        for (const QByteArray &line : file.readAll().split('\n'))
+            if (!line.startsWith('#') && line.contains(' '))
+                keys.insert(line.left(line.indexOf(' ')), line.mid(line.indexOf(' ') + 1));
+        for (const char *key : {"ENTER", "KP_ENTER", "SPACE", "PLAYPAUSE"})
+            QCOMPARE(keys.value(key), QByteArray("script-message ") + Player::okWord);
+        for (const auto &[key, word] : {std::pair{"LEFT", Player::backWord}, {"RIGHT", Player::onWord}, {"REWIND", Player::farBackWord}, {"FORWARD", Player::farOnWord}})
+            QCOMPARE(keys.value(key), QByteArray("repeatable script-message ") + word); // Held down, it moves on.
+        QCOMPARE(keys.value("UP"), QByteArray("script-message ") + Player::repeatWord);
+        for (const char *key : {"ESC", "BS", "GO_BACK", "STOP", "CLOSE_WIN"})
+            QCOMPARE(keys.value(key), "quit " + QByteArray::number(Player::endedByHand));
+        // Otherwise a press of a third of a second counts twice.
+        QVERIFY(Player::command({}, u"keys"_s, u"screen"_s).contains(u"--input-ar-delay=500"_s));
+    }
+
+    /// What the arrows do is said at once, before the picture follows.
+    void movesTenSeconds()
+    {
+        Pretend player;
+        Item item;
+        item.url = QUrl(u"http://192.0.2.7/a.mp4"_s);
+        player.play(item);
+        const auto press = [&player](const char *word) { player.press(word); };
+        const auto says = [&player](const char *name, double value) {
+            player.event(QByteArray("{\"event\":\"property-change\",\"name\":\"") + name + "\",\"data\":" + QByteArray::number(value) + '}');
+        };
+        press(Player::backWord);
+        QVERIFY(player.told.isEmpty()); // Nothing is there yet.
+        player.seen();
+        says("duration", 60);
+        says("time-pos", 30);
+        press(Player::backWord);
+        QCOMPARE(player.told.size(), 2);
+        QVERIFY(player.told[0].contains(u"[\"show-text\",\"10 seconds back\""_s));
+        QVERIFY(player.told[1].contains(u"\"seek\",20,\"absolute+exact\"]"_s));
+        press(Player::onWord);
+        QVERIFY(player.told[0].contains(u"\"10 seconds on\""_s));
+        QVERIFY(player.told[1].contains(u"\"seek\",30,\"absolute+exact\"]"_s));
+        // Held down it comes again and again, but not faster than a slow device can follow.
+        press(Player::onWord);
+        QVERIFY(player.told.isEmpty());
+        QTest::qWait(200);
+        press(Player::onWord);
+        // The second goes on from the first, also where the picture has not followed yet.
+        QVERIFY(player.wasTold(u"\"seek\",40,"_s));
+        // Never over the end, which would close the film.
+        says("time-pos", 55);
+        QTest::qWait(1100);
+        press(Player::onWord);
+        QVERIFY(player.wasTold(u"\"seek\",57,"_s));
+        says("time-pos", 59);
+        QTest::qWait(1100);
+        press(Player::onWord);
+        QVERIFY(player.wasTold(u"\"seek\",59,"_s));
+        press(Player::farBackWord);
+        QVERIFY(player.wasTold(u"\"seek\",29,"_s) && player.wasTold(u"30 seconds back"_s));
+        press(Player::farOnWord);
+        QVERIFY(player.wasTold(u"\"seek\",57,"_s) && player.wasTold(u"30 seconds on"_s));
+        // The sender moved it in between: the next press counts from there.
+        player.seek(20);
+        says("time-pos", 20);
+        press(Player::onWord);
+        QVERIFY(player.wasTold(u"\"seek\",30,"_s));
+        says("time-pos", 4);
+        QTest::qWait(1100);
+        press(Player::backWord);
+        QVERIFY(player.wasTold(u"\"seek\",0,"_s));
+        press("something");
+        QVERIFY(player.told.isEmpty());
+        // Pausing says what the arrows are for. Going on doesn't.
+        press(Player::okWord);
+        QVERIFY(player.wasTold(u"Up repeats a part"_s));
+        player.event(R"({"event":"property-change","name":"pause","data":true})");
+        press(Player::okWord);
+        QVERIFY(player.wasTold(u"cycle"_s) && !player.wasTold(u"Up repeats a part"_s));
+    }
+
+    void repeatsAPart()
+    {
+        Pretend player;
+        Item item;
+        item.url = QUrl(u"http://192.0.2.7/a.mp4"_s);
+        player.play(item);
+        player.seen();
+        const auto up = [&player](double at) {
+            player.event(QByteArray("{\"event\":\"property-change\",\"name\":\"time-pos\",\"data\":" + QByteArray::number(at) + '}'));
+            player.press(Player::repeatWord);
+        };
+        const auto plays = [&player](double at) { player.event(QByteArray("{\"event\":\"property-change\",\"name\":\"time-pos\",\"data\":" + QByteArray::number(at) + '}')); };
+        up(12);
+        QVERIFY(player.wasTold(u"\"ab-loop-a\",12]"_s) && player.wasTold(u"begins here"_s));
+        up(20);
+        QVERIFY(player.wasTold(u"\"ab-loop-b\",20]"_s) && player.wasTold(u"is repeated now"_s));
+        // An arrow right before it does not count any more.
+        up(20);
+        up(12);
+        player.press(Player::onWord);
+        up(20);
+        plays(12);
+        player.press(Player::backWord);
+        QVERIFY(player.wasTold(u"\"seek\",2,"_s));
+        up(12);
+        up(12);
+        up(20);
+        // By then mpv is past the end, and would never turn back by itself.
+        QVERIFY(player.wasTold(u"\"seek\",12,\"absolute+exact\"]"_s));
+        up(15);
+        QVERIFY(player.wasTold(u"\"ab-loop-a\",\"no\"]"_s) && player.wasTold(u"\"ab-loop-b\",\"no\"]"_s) && player.wasTold(u"any more"_s));
+        // Someone who went back before the beginning, or pressed twice, has chosen no part.
+        up(30);
+        up(30.5);
+        QVERIFY(player.wasTold(u"\"ab-loop-a\",\"no\"]"_s) && player.wasTold(u"too short"_s));
+        // Whoever moves on past the part has left it, and the next press begins a new one.
+        up(40);
+        up(50);
+        player.told.clear();
+        plays(52.5); // Said before mpv turned back.
+        QVERIFY(player.told.isEmpty());
+        plays(50.4);
+        plays(40);
+        plays(50.4);
+        plays(35);
+        QVERIFY(player.told.isEmpty());
+        plays(60);
+        QVERIFY(player.wasTold(u"\"ab-loop-b\",\"no\"]"_s) && player.wasTold(u"any more"_s));
+        up(61);
+        QVERIFY(player.wasTold(u"\"ab-loop-a\",61]"_s));
+        up(61);
+        // Nor has whoever sends the next film.
+        up(12);
+        player.told.clear();
+        player.play(item);
+        QVERIFY(player.wasTold(u"\"ab-loop-a\",\"no\"]"_s) && player.wasTold(u"\"ab-loop-b\",\"no\"]"_s));
+        player.seen();
+        up(5);
+        QVERIFY(player.wasTold(u"\"ab-loop-a\",5]"_s));
+    }
+
+    /// Neither has a length to move in.
+    void nothingToMoveIn()
+    {
+        for (const auto &[mime, url] : {std::pair{u"image/png"_s, u"http://192.0.2.7/a.png"_s}, {u"application/x-whep"_s, u"http://192.0.2.7:9/whep"_s}}) {
+            Pretend player;
+            Item item;
+            item.url = QUrl(url);
+            item.mime = mime;
+            player.play(item);
+            player.seen();
+            for (const char *word : {Player::backWord, Player::onWord, Player::repeatWord}) {
+                player.press(word);
+                QVERIFY(player.told.isEmpty());
+            }
+        }
+    }
+
+    /// A simple sender can only send a film from start to end. mpv moves in what it has loaded, may
+    /// refuse the rest, and must not be told to repeat what may be gone.
+    void onlyFromStartToEnd()
+    {
+        Pretend player;
+        Item item;
+        item.url = QUrl(u"http://192.0.2.7/a.mp4"_s);
+        player.play(item);
+        player.event(R"({"event":"property-change","name":"seekable","data":false})");
+        player.seen();
+        player.event(R"({"event":"property-change","name":"time-pos","data":30})");
+        player.press(Player::onWord);
+        QVERIFY(player.wasTold(u"\"seek\",40,"_s));
+        QVERIFY(player.told.last().contains(u"show-progress"_s) && !player.wasTold(u"10 seconds"_s));
+        player.press(Player::backWord);
+        QVERIFY(player.wasTold(u"\"seek\",20,"_s)); // Not 30: nobody knows whether it got to 40.
+        player.press(Player::repeatWord);
+        QVERIFY(player.wasTold(u"show-progress"_s) && !player.wasTold(u"ab-loop"_s));
+        player.press(Player::okWord);
+        QVERIFY(player.wasTold(u"cycle"_s) && !player.wasTold(u"Up repeats a part"_s));
+        // The next one may come from a better sender.
+        player.event(R"({"event":"property-change","name":"seekable"})");
+        player.press(Player::repeatWord);
+        QVERIFY(player.wasTold(u"ab-loop-a"_s));
+    }
+
+    /// A film that a phone in the house sent has nothing to do with paid films.
+    void whyNot_data()
+    {
+        QTest::addColumn<QString>("url");
+        QTest::addColumn<bool>("paid");
+        QTest::newRow("from the phone") << u"http://192.168.1.7:8080/choir.mp4"_s << false;
+        QTest::newRow("by its name") << u"http://Pixel.local/choir.mp4"_s << false;
+        QTest::newRow("from the web") << u"https://films.example/a.mpd"_s << true;
+    }
+    void whyNot()
+    {
+        QFETCH(QString, url);
+        QFETCH(bool, paid);
+        Home home;
+        Fsender phone(home.door.fcastPort());
+        phone.film(url);
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        home.guests.answer(true);
+        QVERIFY(home.stage.busy());
+        home.player.ended(1);
+        const QString why = home.stage.property("trouble").toString();
+        QVERIFY(why.startsWith(u"This could not be shown."_s));
+        QCOMPARE(why.contains(u"paid films"_s), paid);
+    }
+
+    /// How the program ends says whether someone at the TV ended it.
+    void endOfTheProgram_data()
+    {
+        QTest::addColumn<int>("code");
+        QTest::addColumn<bool>("failure");
+        QTest::newRow("back") << Player::endedByHand << false;
+        QTest::newRow("by itself") << 0 << true;
+        QTest::newRow("mpv could not") << 2 << true;
+    }
+    void endOfTheProgram()
+    {
+        QFETCH(int, code);
+        QFETCH(bool, failure);
+        Pretend player;
+        player.play({});
+        QSignalSpy failed(&player, &Player::failed), closed(&player, &Player::closed);
+        player.ended(code);
+        QCOMPARE(failed.size(), failure ? 1 : 0);
+        QCOMPARE(closed.size(), failure ? 0 : 1);
+    }
+
+    /// Back while it loads is nothing to complain about on the page.
+    void backWhileLoading()
+    {
+        for (const bool byHand : {true, false}) {
+            Home home;
+            Fsender phone(home.door.fcastPort());
+            phone.film();
+            QTRY_VERIFY(!home.guests.asking().isEmpty());
+            home.guests.answer(true);
+            QSignalSpy failed(&home.stage, &Stage::failed);
+            home.player.ended(byHand ? Player::endedByHand : 1);
+            QCOMPARE(failed.size(), byHand ? 0 : 1);
+            QCOMPARE(home.stage.property("trouble").toString().isEmpty(), byHand);
+            QVERIFY(!home.stage.busy());
+        }
     }
 
     void pausedEarly()
@@ -766,6 +1071,40 @@ private Q_SLOTS:
         at(5.9, 6);
         QVERIFY(player.told.last().contains(u"\"speed\",1]"_s));
         QCOMPARE(player.speed(), 1.0);
+    }
+
+    /// Back ends a computer's screen also while nothing has come from it, and what waits for that does
+    /// not hold it up. Two short scripts stand in for GStreamer and mpv.
+    void backBeforeTheScreen()
+    {
+        QTemporaryDir folder;
+        for (const auto &[name, does] : {std::pair{u"gst-launch-1.0"_s, "exec sleep 40"}, {u"mpv"_s, "exit 7"}}) {
+            QFile file(folder.filePath(name));
+            QVERIFY(file.open(QFile::WriteOnly));
+            file.write(QByteArray("#!/bin/sh\n") + does + '\n');
+            file.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+        }
+        Item item;
+        item.url = QUrl(u"http://192.0.2.7:9/whep"_s);
+        item.mime = u"application/x-whep"_s;
+        // What runs in the cell, without the cell, and with a folder of its own for /tmp.
+        QStringList line = Player::command(item, u"keys"_s, u"screen"_s);
+        line = line.sliced(line.indexOf(u"--"_s) + 1);
+        line.replaceInStrings(u"/tmp/screen"_s, folder.filePath(u"screen"_s));
+        QProcess run;
+        auto with = QProcessEnvironment::systemEnvironment();
+        with.insert(u"PATH"_s, folder.path() + u':' + qEnvironmentVariable("PATH"));
+        run.setProcessEnvironment(with);
+        run.setProcessChannelMode(QProcess::ForwardedChannels);
+        // They end together there. Here nobody else ends the one that waits.
+        run.setChildProcessModifier([] { ::setpgid(0, 0); });
+        run.start(line.takeFirst(), line);
+        QVERIFY(run.waitForStarted());
+        const auto group = pid_t(run.processId());
+        const bool ended = run.waitForFinished(20000);
+        ::kill(-group, SIGKILL);
+        QVERIFY(ended);
+        QCOMPARE(run.exitCode(), Player::endedByHand);
     }
 
     void lockedIn()

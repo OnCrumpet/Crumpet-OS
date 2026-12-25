@@ -20,10 +20,36 @@ try() { # what crumpet-os-family says, how often home starts, how often Bigscree
   grep -qx "home --as-shipped" "$place/did" || { echo "$4: the person's own changes were not left out"; bad=1; }
 }
 try 10 4 1 "a grown-up"
+
+# A portal that came before the session's surroundings were known is started anew, after they are.
+printf '#!/bin/sh\necho "${0##*/} $*" >> "$place/did"\n' | tee "$place/systemctl" > "$place/dbus-update-activation-environment"
+try 10 4 1 "a portal"
+portal=$(grep -E "^dbus-update|portal|start crumpet-home.target" "$place/did" | grep -v " stop " | tr '\n' ',')
+[ "$portal" = "dbus-update-activation-environment --systemd --all,systemctl --user --no-block try-restart xdg-desktop-portal.service,systemctl --user start crumpet-home.target," ] ||
+  { echo "The portal is not started anew at the right time: $portal"; bad=1; }
+printf '#!/bin/sh\n' | tee "$place/systemctl" > "$place/dbus-update-activation-environment"
 try 1 8 0 "a question that failed"
 try 0 8 0 "a child"
 try 3 8 0 "no answer"
 try 127 8 0 "no program to ask"
+
+# After the first setup its last page is on the screen before anything else starts, and one that
+# cannot be shown keeps nobody waiting for good.
+start=$place/start; export XDG_RUNTIME_DIR=$place
+sed "s|/usr/lib/crumpet-setup/cover|$place/cover|; s|/run/crumpet-setup/leaving|$place/leaving|" "$(dirname "$0")/../session/start" > "$start"
+printf '#!/bin/sh\necho rest >> "$place/did"; exit 0\n' > "$place/crumpet-home"
+printf '#!/bin/sh\necho >> "$place/slept"; /bin/sleep 0.05\n' > "$place/sleep"
+printf '#!/bin/sh\n[ "$2" != start ] || echo target >> "$place/did"\n' > "$place/systemctl"
+cover() { # what the program does, what must have happened, for whom
+  rm -f "$place/did" "$place/crumpet-cover-shown"; : > "$place/slept"; touch "$place/leaving"
+  printf '#!/bin/bash\n%s\n' "$1" > "$place/cover"; chmod +x "$place/cover" "$start"
+  timeout 20 bash -c '"$0"; exit' "$start" 2>/dev/null
+  [ "$(tr '\n' ' ' < "$place/did")" = "$2" ] || { echo "$3: $(tr '\n' ' ' < "$place/did")"; bad=1; }
+}
+cover '/bin/sleep 0.5; echo page >> "$place/did"; touch "$2"; /bin/sleep 5' "page target rest " "the last page comes first"
+cover 'exit 1' "target rest " "a last page that cannot be shown"
+[ "$(wc -l < "$place/slept")" -lt 10 ] || { echo "Nothing comes, and it waited for it"; bad=1; }
+cover 'exec /bin/sleep 30 > /dev/null 2>&1' "target rest " "a last page that never comes"
 
 # Which home screen a sign-in leads to, while there are children. Both only
 # say here that they were asked for.
@@ -45,4 +71,38 @@ sign_in bigscreen 0 own "Bigscreen for a child"
 sign_in bigscreen 3 own "Bigscreen without an answer"
 sign_in "" 0 own "nothing chosen, for a child"
 sign_in crumpet 10 own "Crumpet's own for a grown-up"
+
+# KWin remembers which button is whose, and Bigscreen has to find its own again.
+rm -r "$place/config" "$place/protection/needed-by/family"; mkdir -p "$place/config/crumpet-home"
+list=$place/config/kglobalshortcutsrc
+printf '#!/bin/sh\necho own > "$place/did"; printf "[crumpet-home]\\nhome=ours\\n" > "$place/config/kglobalshortcutsrc"\n' > "$place/kwin_wayland"
+has() { # the button that KWin should remember, or "no list", when
+  local found; found=$(grep ^home= "$list" 2>/dev/null || { [ -e "$list" ] && echo "empty list" || echo "no list"; })
+  [ "$found" = "$1" ] || { echo "$2: the buttons are '$found' and not '$1'"; bad=1; }
+}
+echo home=bigscreen > "$list"
+sign_in crumpet 10 own "Crumpet's own, the first time"; has home=ours "in Crumpet's own"
+sign_in crumpet 10 own "Crumpet's own, after a restart"
+sign_in bigscreen 10 bigscreen "back to Bigscreen"; has home=bigscreen "back in Bigscreen"
+echo home=changed > "$list"
+sign_in bigscreen 10 bigscreen "Bigscreen once more"; has home=changed "a button changed in Bigscreen"
+sign_in crumpet 10 own "Crumpet's own, the second time"
+sign_in bigscreen 10 bigscreen "back again"; has home=changed "back in Bigscreen again"
+# Where nobody has seen Bigscreen yet, it makes its own.
+rm "$list"
+sign_in crumpet 10 own "Crumpet's own from the start"
+sign_in bigscreen 10 bigscreen "Bigscreen after that"; has "empty list" "Bigscreen for the first time"
+# A device where Crumpet's own had them before they were ever put away.
+printf '[crumpet-home]\nhome=ours\n' > "$list"
+sign_in bigscreen 10 bigscreen "Bigscreen after an update"; has "no list" "after an update, in Bigscreen"
+grep -qsx home=ours "$list.before" || { echo "after an update: the list that was given up is gone for good"; bad=1; }
+printf '[crumpet-home]\nhome=ours\n' > "$list"
+sign_in crumpet 10 own "Crumpet's own after an update"
+sign_in bigscreen 10 bigscreen "Bigscreen after that update"; has "no list" "after an update, back in Bigscreen"
+# A full disk: half a list is not put away as a whole one.
+echo home=bigscreen > "$list"; rm -f "$place/config/crumpet-home/bigscreen-buttons"
+printf '#!/bin/bash\n[ "$1" != "$place/config/kglobalshortcutsrc" ] || { echo ho; exit 1; }\nexec "%s" "$@"\n' "$(command -v cat)" > "$place/cat"; chmod +x "$place/cat"
+sign_in crumpet 10 own "Crumpet's own on a full disk"
+rm "$place/cat"; hash -r
+sign_in bigscreen 10 bigscreen "Bigscreen after a full disk"; has "no list" "after a full disk, back in Bigscreen"
 exit $bad

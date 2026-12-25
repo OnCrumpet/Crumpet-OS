@@ -91,5 +91,6 @@
  "km/h": "km/h",
  "mph": "mph",
  "m/s": "m/s",
- "The storage is full, so this is lost when the device is switched off.": "저장 공간이 가득 차서 기기를 끄면 이 내용이 사라집니다."
+ "The storage is full, so this is lost when the device is switched off.": "저장 공간이 가득 차서 기기를 끄면 이 내용이 사라집니다.",
+ "OK shows the whole day.": "OK를 누르면 하루 전체를 볼 수 있습니다."
 }

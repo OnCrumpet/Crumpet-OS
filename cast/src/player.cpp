@@ -1,5 +1,6 @@
 #include "player.h"
 #include "cell.h"
+#include "stage.h"
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -18,14 +19,17 @@ using namespace std::chrono_literals;
 
 // The live screen of a computer comes as WebRTC, which mpv does not know. GStreamer unpacks it. The
 // sound goes over silence, or a computer that sends none would leave the picture waiting for it.
+// The player is the one that everything in there ends with, also while nothing has come yet.
 // Both are in one house, so no server out on the web is asked for the way (the empty stun-server).
-static const auto fromScreen = uR"(gst-launch-1.0 -q whepclientsrc name=s 'stun-server=""' "signaller::whep-endpoint=$1" 'video-codecs=<VP8>' \
+static const auto fromScreen = uR"(mkfifo /tmp/screen
+gst-launch-1.0 -q whepclientsrc name=s 'stun-server=""' "signaller::whep-endpoint=$1" 'video-codecs=<VP8>' \
   matroskamux name=m streamable=true ! fdsink fd=1 \
   audiotestsrc is-live=true wave=silence ! audio/x-raw,rate=48000,channels=2 ! audiomixer name=a force-live=true ignore-inactive-pads=true \
   ! audio/x-raw,channels=2 ! opusenc ! queue ! m. \
   s.video_0 ! video/x-vp8 ! queue ! m. \
-  s.audio_0 ! audio/x-raw ! audioconvert ! audioresample ! queue ! a. \
-  | { shift; exec "$@"; })"_s;
+  s.audio_0 ! audio/x-raw ! audioconvert ! audioresample ! queue ! a. > /tmp/screen &
+shift
+exec "$@" < /tmp/screen)"_s;
 
 // Where the player's own sound service listens (session/sound.conf).
 static const auto soundFolder = u"/crumpet-cast-sound"_s;
@@ -51,9 +55,11 @@ QStringList Player::command(const Item &item, const QString &keys, const QString
 
     QStringList mpv{u"mpv"_s, u"--no-config"_s, u"--load-scripts=no"_s, u"--ytdl=no"_s, u"--osc=no"_s, u"--load-console=no"_s, u"--load-stats-overlay=no"_s,
         u"--load-select=no"_s, u"--load-positioning=no"_s, u"--load-commands=no"_s, u"--load-context-menu=no"_s,
-        u"--input-default-bindings=no"_s, u"--input-conf=/tmp/keys.conf"_s, u"--input-ipc-client=fd://3"_s, u"--input-media-keys=no"_s, u"--input-terminal=no"_s, u"--msg-level=all=warn"_s,
+        u"--input-default-bindings=no"_s, u"--input-conf=/tmp/keys.conf"_s, u"--input-ipc-client=fd://3"_s, u"--input-media-keys=no"_s, u"--input-terminal=no"_s,
+        u"--input-ar-delay=500"_s, // An unhurried press of Left is still one press.
+        u"--msg-level=all=warn"_s,
         u"--fullscreen=no"_s, u"--border=no"_s, u"--window-maximized=yes"_s, u"--force-window=immediate"_s, u"--background-color=#000000"_s,
-        u"--wayland-app-id=io.github.oncrumpet.cast"_s, u"--title=Crumpet Cast"_s, u"--stop-screensaver=always"_s, u"--cursor-autohide=always"_s,
+        u"--wayland-app-id=io.github.oncrumpet.cast"_s, u"--title=$>"_s + Stage::tr("Cast to this TV"), u"--stop-screensaver=always"_s, u"--cursor-autohide=always"_s,
         u"--gpu-context=waylandvk,wayland"_s, u"--hwdec=auto-safe"_s, u"--ao=pulse,null"_s, u"--image-display-duration=inf"_s, u"--osd-font=Inter"_s, u"--osd-font-size=30"_s,
         u"--autoload-files=no"_s, u"--network-timeout=20"_s, u"--volume-max=100"_s,
         // A list of parts may name more of them on the web, and nothing on the device. So it does not
@@ -82,8 +88,8 @@ Player::Player(const QString &keys, const QString &sound, QObject *parent)
     m_starts.setObjectName("starts"); // for the test
     m_starts.setParent(this);
     m_starts.setSingleShot(true);
-    m_starts.setInterval(40s);
     connect(&m_starts, &QTimer::timeout, this, [this] {
+        qWarning("Nothing could be seen after %lld seconds", (long long)m_starts.interval() / 1000);
         close();
         Q_EMIT failed();
     });
@@ -126,12 +132,16 @@ void Player::play(const Item &item)
             return;
         }
         int id = 0;
-        for (const auto *what : {"time-pos", "duration", "pause", "volume", "mute"})
+        for (const auto *what : {"time-pos", "duration", "pause", "volume", "mute", "seekable"})
             say({u"observe_property"_s, ++id, QLatin1StringView(what)});
         say({u"set_property"_s, u"volume"_s, m_volume * 100});
         say({u"set_property"_s, u"mute"_s, m_muted});
     }
-    m_starts.start();
+    // mpv itself gives up on a server that says nothing for 20 seconds. A slow device may need longer
+    // than a computer's screen should take until the first picture is there.
+    m_starts.start(m_screen ? 40s : 180s);
+    // It can take a while, and a black screen looks as if nothing had come.
+    say({u"set_property"_s, u"osd-msg1"_s, u"$>"_s + Stage::tr("Loading…")});
     if (!m_screen)
         load(item);
     set(Loading);
@@ -190,10 +200,10 @@ bool Player::begin(const Item &item)
         else
             ::dup2(end, 3);
     });
-    connect(m_process, &QProcess::finished, this, &Player::gone);
+    connect(m_process, &QProcess::finished, this, &Player::ended);
     connect(m_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart)
-            gone();
+            ended(-1);
     });
     QStringList line = command(item, m_keys, m_cell->place());
     const QString program = line.takeFirst();
@@ -205,12 +215,15 @@ bool Player::begin(const Item &item)
 void Player::load(const Item &item)
 {
     m_loaded = false;
+    m_sinceKey.invalidate();
+    // A part of the film before says nothing about this one.
+    mark(-1, -1);
     say({u"set_property"_s, u"pause"_s, false});
     say({u"set_property"_s, u"speed"_s, item.speed});
     say({u"set_property"_s, u"volume"_s, m_volume * 100});
     say({u"set_property"_s, u"http-header-fields"_s, QJsonArray::fromStringList(item.headers)});
-    // "$>" says that what follows is a name, and nothing for mpv to work out.
-    say({u"set_property"_s, u"osd-msg1"_s, rules::isSound(item) && !item.title.isEmpty() ? u"$>"_s + item.title : QString()});
+    // The home screen shows it for the open window.
+    say({u"set_property"_s, u"title"_s, u"$>"_s + (item.title.isEmpty() ? Stage::tr("Cast to this TV") : item.title)});
     QString what = item.url.toString(QUrl::FullyEncoded);
     if (!item.content.isEmpty())
         what = u"hex://"_s + QString::fromLatin1(item.content.toHex());
@@ -236,8 +249,16 @@ void Player::hear(const QJsonObject &said)
     if (event == "property-change"_L1) {
         const QString name = said[u"name"].toString();
         const QJsonValue now = said[u"data"];
-        if (name == "time-pos"_L1 && now.isDouble() && m_loaded)
+        if (name == "time-pos"_L1 && now.isDouble() && m_loaded) {
             m_at = std::max(0.0, now.toDouble());
+            // Someone moved on past the part: mpv does not go back to it from there.
+            m_inPart |= m_at <= m_to;
+            if (m_inPart && m_at > m_to + 2) {
+                mark(-1, -1);
+                note(Stage::tr("Nothing is repeated any more."), 3000);
+            }
+        } else if (name == "seekable"_L1)
+            m_seekable = now.toBool(true);
         else if (name == "duration"_L1 && m_loaded)
             m_length = now.toDouble();
         else if (name == "volume"_L1 && now.isDouble())
@@ -259,10 +280,17 @@ void Player::hear(const QJsonObject &said)
         // What was said before was about the one before.
         m_loaded = true;
     } else if (event == "playback-restart"_L1 && m_state == Loading) {
-        // Now it can be seen.
+        // Now it can be seen. A song has only its name to show. "$>" says that what follows is a name,
+        // and nothing for mpv to work out.
+        say({u"set_property"_s, u"osd-msg1"_s, rules::isSound(m_item) && !m_item.title.isEmpty() ? u"$>"_s + m_item.title : QString()});
         if (!m_screen && !rules::isSound(m_item) && !rules::isPicture(m_item) && !m_item.title.isEmpty())
             say({u"expand-properties"_s, u"show-text"_s, u"$>"_s + m_item.title, 4000});
         set(m_paused ? Paused : Playing);
+    } else if (event == "client-message"_L1) {
+        // OK on the remote (session/keys.conf). Pressed again while nothing is there to see yet, it is
+        // meant to hurry the film, and must not have it start as a still picture.
+        if (m_state == Playing || m_state == Paused)
+            press(said[u"args"].toArray().at(0).toString());
     } else if (event == "end-file"_L1) {
         const QString why = said[u"reason"].toString();
         // "stop" is what we asked for, "redirect" a list that leads to the film. Before it began, it is
@@ -281,6 +309,84 @@ void Player::hear(const QJsonObject &said)
     }
 }
 
+/// Said first: on a slow device the picture takes a moment to follow.
+void Player::move(const QString &key, double by, const QString &text)
+{
+    // A key held down comes many times a second, faster than a slow device finds the places.
+    const qint64 since = m_sinceKey.isValid() ? m_sinceKey.elapsed() : 1000;
+    if (key == m_lastKey && since < 150)
+        return;
+    m_lastKey = key;
+    m_sinceKey.start();
+    // From where the press before leads to, if it surely leads there, and never so far that the film ends by it.
+    const double from = since < 1000 && m_seekable ? m_goal : m_at;
+    m_goal = std::max(0.0, from + by);
+    if (by > 0 && m_length > 0)
+        m_goal = std::max(from, std::min(m_goal, m_length - 3));
+    if (m_seekable)
+        note(text, 2000);
+    say({u"osd-bar"_s, u"seek"_s, m_goal, u"absolute+exact"_s});
+    // Nobody knows whether it moved: mpv only does within what it has loaded. So just show where it is.
+    if (!m_seekable)
+        say({u"show-progress"_s});
+}
+
+/// What the keys of the remote mean (session/keys.conf).
+void Player::press(const QString &key)
+{
+    if (key == QLatin1StringView(okWord)) {
+        say({u"cycle"_s, u"pause"_s});
+        say({u"show-progress"_s});
+        // Pausing is the moment to say what else the remote can do. The bar stays under it.
+        if (m_state == Playing && canSeek() && m_seekable)
+            note(Stage::tr("OK goes on. Left and right move ten seconds. Up repeats a part."), 6000);
+    } else if (!canSeek()) {
+        return;
+    } else if (key == QLatin1StringView(backWord)) {
+        move(key, -10, Stage::tr("10 seconds back"));
+    } else if (key == QLatin1StringView(onWord)) {
+        move(key, 10, Stage::tr("10 seconds on"));
+    } else if (key == QLatin1StringView(farBackWord)) {
+        move(key, -30, Stage::tr("30 seconds back"));
+    } else if (key == QLatin1StringView(farOnWord)) {
+        move(key, 30, Stage::tr("30 seconds on"));
+    } else if (key == QLatin1StringView(repeatWord) && !m_seekable) {
+        // The beginning may be gone when the end comes. mpv would stand still there, and then end the film.
+        say({u"show-progress"_s});
+    } else if (key == QLatin1StringView(repeatWord)) {
+        if (m_from < 0) {
+            mark(m_at, -1);
+            note(Stage::tr("The part to repeat begins here. Press Up again where it ends."), 5000);
+        } else if (m_to < 0 && m_at > m_from + 1) {
+            mark(m_from, m_at);
+            // mpv is already a little past the end, and from there it would just play on.
+            m_sinceKey.invalidate(); // The next arrow counts from there.
+            say({u"seek"_s, m_from, u"absolute+exact"_s});
+            note(Stage::tr("This part is repeated now. Up ends that."), 5000);
+        } else if (m_to < 0) {
+            mark(-1, -1);
+            note(Stage::tr("That part is too short. Press Up where it should begin."), 5000);
+        } else {
+            mark(-1, -1);
+            note(Stage::tr("Nothing is repeated any more."), 3000);
+        }
+    }
+}
+
+/// The part to repeat. Less than nothing means that no place was chosen.
+void Player::mark(double from, double to)
+{
+    m_from = from;
+    m_to = to;
+    m_inPart = false; // What mpv said until now may be from a little behind the end.
+    say({u"set_property"_s, u"ab-loop-a"_s, from < 0 ? QJsonValue(u"no"_s) : QJsonValue(from)});
+    say({u"set_property"_s, u"ab-loop-b"_s, to < 0 ? QJsonValue(u"no"_s) : QJsonValue(to)});
+}
+
+bool Player::canSeek() const { return !m_screen && !rules::isPicture(m_item); }
+
+void Player::note(const QString &text, int milliseconds) { say({u"show-text"_s, text, milliseconds}); }
+
 /// What came while the window opened, or while it was paused, would keep a live screen late for good.
 void Player::catchUp()
 {
@@ -293,7 +399,11 @@ void Player::catchUp()
 }
 
 void Player::pause(bool on) { say({u"set_property"_s, u"pause"_s, on}); }
-void Player::seek(double to) { say({u"seek"_s, std::max(0.0, to), u"absolute"_s}); }
+void Player::seek(double to)
+{
+    m_sinceKey.invalidate(); // The next arrow counts from here.
+    say({u"seek"_s, std::max(0.0, to), u"absolute"_s});
+}
 void Player::setSpeed(double speed)
 {
     // What is live has only one.
@@ -352,11 +462,11 @@ void Player::close()
         Q_EMIT changed();
 }
 
-void Player::gone()
+void Player::ended(int code)
 {
     const State was = m_state;
     close();
-    if (was == Loading)
+    if (was == Loading && code != endedByHand)
         Q_EMIT failed();
     else
         Q_EMIT closed();

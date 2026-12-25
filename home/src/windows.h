@@ -20,7 +20,9 @@ class Windows : public QObject
     Q_PROPERTY(QString front MEMBER m_front NOTIFY changed)
     Q_PROPERTY(bool works READ works NOTIFY changed)
 public:
-    explicit Windows(Apps *apps, QObject *parent = nullptr);
+    /// `settles`: how long the opening page stays once the window of an app is in front, in
+    /// milliseconds. The TV's is under that window and can wait, the phone's covers it.
+    explicit Windows(Apps *apps, int settles = 30000, QObject *parent = nullptr);
     void setHome(QWindow *home) { m_homeWindow = home; }
     bool atHome() const;
     bool works() const { return m_manager; }
@@ -42,7 +44,8 @@ public:
 Q_SIGNALS:
     void changed();
     /// Home came back in front, because an app closed or the person asked.
-    void cameHome();
+    /// `closed` when that was because the app in front closed.
+    void cameHome(bool closed);
     /// It is of an app that a child may not open.
     void refused(const QString &name);
     /// The person closed it, and it is still there a moment later.
@@ -64,6 +67,7 @@ private:
         QString from{}; // The window of another app that led to it, as Photos leads to Phone as remote.
         QElapsedTimer since{}; // when the window came
     };
+    const int m_settles;
     void added(KWayland::Client::PlasmaWindow *window);
     void removed(const QString &id);
     void activated();

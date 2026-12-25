@@ -19,7 +19,7 @@
  "Ask for a PIN": "Спрашивать PIN-код",
  "Before the system is changed, taken back a version or erased.": "Перед изменением системы, возвратом к прежней версии или стиранием.",
  "Don't ask": "Не спрашивать",
- "Nothing to remember. You then trust every app you open with the whole system.": "Ничего не нужно помнить. Но тогда вы доверяете всю систему каждому приложению, которое открываете.",
+ "Nothing to remember. Fine as long as you only open apps you trust, as they can then change the system.": "Ничего не нужно помнить. Это подходит, если вы открываете только приложения, которым доверяете: они смогут менять систему.",
  "Start": "Начать",
  "The same PIN once more": "Тот же PIN-код ещё раз",
  "The new PIN, 4 digits or more": "Новый PIN-код, не меньше 4 цифр",
@@ -106,5 +106,11 @@
  "Other letters": "Другие буквы",
  "More": "Ещё",
  "Hold OK on a letter for others like it.": "Удерживайте OK на букве, чтобы увидеть похожие.",
- "Type a name the way it sounds, then choose its signs in the row at the top.": "Введите имя так, как оно звучит, затем выберите иероглифы в верхнем ряду."
+ "Type a name the way it sounds, then choose its signs in the row at the top.": "Введите имя так, как оно звучит, затем выберите иероглифы в верхнем ряду.",
+ "Left and right go to the next letter.": "Влево и вправо — к следующей букве.",
+ "What it sends by itself": "Что устройство отправляет само",
+ "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "Оно спрашивает об обновлениях, о времени и о том, работает ли интернет. Оно не отправляет ни имени, ни сведений о том, что вы делаете. Серверы видят ваш интернет-адрес, как и любой сайт.",
+ "Children on this TV?": "Этим телевизором пользуются дети?",
+ "Each can have a home screen of their own, with the apps and times you choose. You find that later in the settings.": "У каждого может быть свой главный экран с приложениями и временем, которые выберете вы. Это можно найти позже в настройках.",
+ "The first start takes a little longer.": "Первый запуск занимает чуть больше времени."
 }

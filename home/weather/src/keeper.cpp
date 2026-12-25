@@ -1,4 +1,5 @@
 #include "keeper.h"
+#include "../../setup/src/choose.h"
 #include <QDBusConnection>
 #include <QDir>
 #include <QFile>
@@ -273,7 +274,7 @@ QString Keeper::glance()
     if (!is)
         return {};
     // The home screen has the names in the person's language, by the English ones.
-    const auto country = QLocale::territoryToCode(QLocale::system().territory());
+    const auto country = choose::countryHere();
     return QString::fromUtf8(QJsonDocument(QJsonObject{{u"sign"_s, forecast::signOf(is->symbol)}, {u"warm"_s, forecast::degrees(is->warm, m_choices.units(country))},
         {u"says"_s, forecast::nameOf(is->symbol)}, {u"place"_s, spot.name}}).toJson(QJsonDocument::Compact));
 }

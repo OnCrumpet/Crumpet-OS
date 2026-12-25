@@ -32,8 +32,21 @@ Window {
         windows.goHome()
         // Later, since a page that is not shown yet cannot have the remote.
         Qt.callLater(arrive)
+        if (stage === "grown") Qt.callLater(tellWishes)
     }
     function arrive() { showHome(); front.toStart() }
+    property string lastWho: ""
+    Connections { target: family; function onChanged() { if (family.who) window.lastWho = family.who } }
+    Component.onCompleted: lastWho = family.who
+    // Once for each wish, when a grown-up is there.
+    property var wishesTold: []
+    function tellWishes() {
+        const here = Child.offers().map(app => app.id)
+        const all = family.children, key = c => c.wishes.filter(app => here.includes(app)).map(app => c.id + " " + app)
+        const names = all.filter(c => key(c).some(one => !wishesTold.includes(one))).map(c => c.name)
+        wishesTold = [].concat(...all.map(key))
+        if (names.length) notes.say({ icon: "dialog-information", title: qsTr("Wishes from %1").arg(Qt.locale().createSeparatedList(names)), text: qsTr("They are in Settings, under Children.") })
+    }
     // What the grown-ups left open is closed for a child, which needs no telling.
     Timer { id: settling; interval: 6000 }
 
@@ -84,6 +97,10 @@ Window {
         Behavior on opacity { NumberAnimation { duration: Look.quick } }
         onOther: window.other()
         onPower: window.power()
+        onMore: app => window.options(app, false, "child")
+        // About one thing, or pressing again and again would fill the next minute with it.
+        onTells: (title, text) => notes.say({ topic: "child", icon: "dialog-information", title: title, text: text })
+        onTrouble: why => notes.say({ topic: "child", icon: "dialog-warning", title: qsTr("That did not work"), text: why })
         onWantsApp: window.withPin(qsTr("Another app for %1?").arg(child.name), qsTr("A grown-up enters the PIN and chooses one."), () => window.giveApp())
     }
     TimeUp {
@@ -96,6 +113,7 @@ Window {
     }
     WhoPage {
         id: whoPage
+        before: window.lastWho
         anchors.fill: parent
         visible: window.stage === "who"
         onGrown: window.withPin(qsTr("Grown-ups only"), qsTr("Enter the PIN of this device."), () => family.ask({ do: "be", who: "grown" }))
@@ -109,7 +127,7 @@ Window {
         visible: shown && window.stage === "grown"
         typing: keyboard.visible
         onTell: (title, text) => notes.say({ icon: "dialog-warning", title: title, text: text })
-        // To Crumpet Help, if that led here and is still open.
+        // To the app from which one came here, if it is still open.
         onBack: { const from = window.cameFrom; window.showHome(); if (windows.open.some(app => app.window === from)) windows.goTo(from) }
         onWantsPin: then => pinTalk.first(then)
         onChangesPin: pinTalk.change()
@@ -136,6 +154,7 @@ Window {
         visible: opacity > 0
         // Nobody has to wait for it.
         Column {
+            id: patience
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 80 * Look.u }
             spacing: 14 * Look.u
             visible: starting.slow
@@ -143,7 +162,7 @@ Window {
             Words { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Back") + ":  " + qsTr("Home screen"); color: Look.dim }
         }
         Column {
-            anchors.centerIn: parent
+            anchors { centerIn: parent; verticalCenterOffset: starting.slow ? Math.min(0, starting.height / 2 - 120 * Look.u - patience.height - height / 2) : 0 }
             spacing: 36 * Look.u
             Image {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -203,19 +222,21 @@ Window {
         value: windows.atHome && !starting.shown && !playing.plays && !keys.resting && !window.lit && !window.tvOff && sound.works && !sound.muted
     }
     // Which of its layers play. It gets thinner beside things to read, and when nobody is doing
-    // anything. Moving, pressing and the quick menu change nothing: it stays in the background.
+    // anything. While someone types, and after five minutes alone, only the ambience stays.
+    // Moving, pressing and the quick menu change nothing: it stays in the background.
     Binding {
         target: music
         property: "scene"
-        value: alone.passed || window.shut ? "alone" : window.stage === "child" ? "child" : settings.shown ? "settings" : "home"
+        value: keyboard.visible || pinPage.open ? "typing" : alone.minutes >= 5 ? "left" : alone.minutes >= 1 || window.shut ? "alone" : window.stage === "child" ? "child" : settings.shown ? "settings" : "home"
     }
     Timer {
         id: alone
-        property bool passed: false
+        property int minutes: 0
         interval: 60000
+        repeat: true
         running: windows.atHome
-        onTriggered: passed = true
-        function someone() { passed = false; if (windows.atHome) restart() }
+        onTriggered: ++minutes
+        function someone() { minutes = 0; if (windows.atHome) restart() }
     }
     Connections { target: keys; function onTouched() { alone.someone() } }
     // Soft bells, for whoever stays to watch the system being changed, and a chime when it is done.
@@ -230,7 +251,53 @@ Window {
         keysElsewhere: pinPage.open || ringing.open
         onOther: { windows.goHome(); window.other() }
         onWantsHelp: window.goToApp("io.github.oncrumpet.help")
-        onSettings: { windows.goHome(); window.closeAll(); window.showSettings("") }
+        onSettings: window.settingsFrom(windows.front, "")
+    }
+    // For apps that only know a mouse. With anything of ours over the app, or a PIN to enter, there is none.
+    Binding {
+        target: pointer
+        property: "app"
+        value: {
+            const free = !windows.atHome && !menu.open && !pinPage.open && !ringing.open && !window.shut
+            const app = free ? windows.open.find(one => one.window === windows.front) : null
+            return app ? app.id : ""
+        }
+    }
+    Binding { target: pointer; property: "window"; value: windows.front }
+    property var pointed: []           // the open apps that began with it already
+    Connections { target: windows; function onChanged() { window.pointed = window.pointed.filter(id => windows.open.some(one => one.id === id)) } }
+    Connections {
+        target: pointer
+        function onChanged() {
+            const ok = pads.buttons.ok || qsTr("OK")
+            if (pointer.holds) notes.say({ topic: "pointer", icon: "input-mouse", title: qsTr("The button stays down"), text: qsTr("Move the arrows to draw or drag. %1 lets go.").arg(ok) })
+            if (!pointer.on || window.pointed.includes(pointer.app)) return
+            window.pointed = [...window.pointed, pointer.app]
+            pointer.toMiddle()
+            notes.say({ topic: "pointer", icon: "input-mouse", title: qsTr("The arrows move a pointer"), text: qsTr("%1 presses. Hold it to draw. The quick menu can switch this off.").arg(ok) })
+        }
+    }
+    // Back does nothing in some apps, and whoever only knows Back is stuck there.
+    property string inFront: windows.front
+    property string wayOutOf: ""       // the app that the note is about, which may open more windows
+    onInFrontChanged: {
+        const app = windows.open.find(one => one.window === inFront)
+        if (!app || (app.id || app.icon) !== wayOutOf) notes.drop("way")
+        theWay.restart()
+    }
+    Timer {
+        id: theWay
+        interval: 4000
+        onTriggered: {
+            // Not over a question, an alarm or something else that is being said: once those are gone.
+            if (menu.open || pinPage.open || ringing.open || notes.note) { restart(); return }
+            const app = windows.atHome || window.shut ? null : windows.open.find(one => one.window === windows.front)
+            // A window that no app is known by has its own name there.
+            if (app && apps.tellsTheWay(app.id || app.icon)) {
+                window.wayOutOf = app.id || app.icon
+                notes.say({ topic: "way", icon: "go-home", title: pads.buttons.ok && !pads.buttons.home ? qsTr("The middle button leads to the home screen") : qsTr("Home leads to the home screen"), text: tv.found && !pads.buttons.ok ? qsTr("Back may do nothing in this app. On the TV's own remote, hold Back.") : qsTr("Back may do nothing in this app. What you leave stays open.") })
+            }
+        }
     }
     PinPage { id: pinPage; screen: window.screen; after: ringing.open ? ringing : null }
     // Above the menu, which goes, and under the PIN, which keeps the keys.
@@ -282,13 +349,21 @@ Window {
             const from = windows.front
             window.closeAll()
             if (!settings.sections.some(section => section.name === what)) { window.goToApp(what); return }
-            windows.goHome()
-            window.showSettings(what)
-            window.cameFrom = from
+            window.settingsFrom(from, what)
         }
     }
 
-    function showHome() { cameFrom = ""; settings.shown = false; front.forceActiveFocus() }
+    function settingsFrom(from, section) {
+        const before = from || (settings.shown ? cameFrom : "") // The settings, once more from the menu over them.
+        closeAll()
+        windows.goHome()
+        showSettings(section)
+        cameFrom = before
+    }
+    // From the settings to another app: Back in them no longer leads to the one before.
+    readonly property bool away: !windows.atHome
+    onAwayChanged: if (away) cameFrom = ""
+    function showHome() { cameFrom = ""; settings.shown = false; childHome.leave(); front.forceActiveFocus() }
 
     // Somebody else gets the remote. Between children it can need the PIN.
     function other() {
@@ -319,14 +394,25 @@ Window {
         const give = minutes => () => family.ask({ do: "more", who: child.id, minutes: minutes }, trouble => { lock(); say(trouble) })
         sheet.ask({ title: qsTr("More time for %1").arg(child.name), text: qsTr("Only today."), no: lock, choices: [15, 30, 60, 1440].map(m => ({ label: m === 1440 ? qsTr("The rest of the day") : Child.minutes(m), sign: "clock", run: give(m) })) })
     }
-    function giveApp() {
+    function giveApp(again) {
         const child = family.child
         if (!child) return
+        childHome.leave()
         sheet.from = front
-        const { id, name, picture, limits } = child
-        const more = apps.forChildren().filter(app => !child.apps.includes(app.id))
+        const { id, name } = child
+        const all = Child.offers().filter(app => !child.apps.includes(app.id)), wished = app => child.wishes.includes(app.id)
+        // After the first one only the other wishes: whoever has the remote by then may be the child.
+        const more = [...all.filter(wished), ...(again ? [] : all.filter(app => !wished(app)))]
+        const since = leavings
+        const given = trouble => {
+            // One PIN is enough for all that they wished for.
+            const next = family.child
+            if (!trouble && since === leavings && next && next.id === id && Child.offers().some(app => next.wishes.includes(app.id) && !next.apps.includes(app.id))) giveApp(true)
+            else { lock(); say(trouble) }
+        }
         sheet.ask({ title: qsTr("Another app for %1").arg(name), text: more.length ? qsTr("To take one away again, use Settings on your own home screen.") : qsTr("Every app on this device is here already. Others come from Crumpet Market, on your own home screen."), no: lock,
-            choices: more.length ? more.map(app => ({ label: app.name, icon: app.icon, about: Child.about(app), run: () => family.ask({ do: "save", child: { id, name, picture, limits, apps: [...child.apps, app.id] } }, trouble => { lock(); say(trouble) }) }))
+            choices: more.length ? [...(again ? [{ label: qsTr("That is all"), sign: "check", run: lock }] : []), ...more.map(app => ({ label: app.name, icon: app.icon || "", sign: app.sign || "", about: (wished(app) ? qsTr("%1 wishes for this.").arg(name) + " " : "") + Child.about(app, child),
+                    run: () => Child.careful(child, app, what => sheet.ask(what), () => Child.grant(child, app, given), lock) }))]
                 : [{ label: qsTr("All right"), run: lock }] })
     }
     function say(trouble) { if (trouble) notes.say({ icon: "dialog-warning", title: qsTr("That did not work"), text: trouble }) }
@@ -348,7 +434,9 @@ Window {
             ...(free && news.kind === "went_back" ? [{ label: qsTr("Try version %1 again").arg(news.version), sign: "update",
                 about: qsTr("At the next restart. If it does not work, this device goes back by itself."), run: () => device.tryAgain() }] : [])] })
     }
-    function closeAll() { sheet.from = null; sheet.hide(); keyboard.from = null; if (keyboard.visible) keyboard.hide(); menu.hide() }
+    // Left without a choice, so that no PIN goes on counting.
+    property int leavings: 0
+    function closeAll() { leavings++; sheet.from = null; sheet.leave(); keyboard.from = null; if (keyboard.visible) keyboard.hide(); menu.hide() }
     function power() {
         sheet.from = front
         sheet.ask({ title: qsTr("Power"), choices: [
@@ -360,7 +448,7 @@ Window {
         const along = apps.goesAlong(app.id)
         sheet.from = home
         sheet.ask({ title: qsTr("Remove %1 from this TV?").arg(app.name), icon: app.icon,
-            text: (along.length ? qsTr("This also removes %1.").arg(along.join(", ")) + " " : "") + (app.flatpak ? qsTr("You can add it again from Crumpet Market. What it saved stays on this device.") : qsTr("You can add it again from Crumpet Market. You may have to sign in again.")), choices: [
+            text: (along.length ? qsTr("This also removes %1.").arg(along.join(", ")) + " " : "") + (app.entryOnly ? qsTr("You stay signed in there. To have it back later, remove it in Crumpet Market too, then add it again.") : app.flatpak ? qsTr("You can add it again from Crumpet Market. What it saved stays on this device.") : qsTr("You can add it again from Crumpet Market. You may have to sign in again.")), choices: [
             { label: qsTr("Leave it as it is"), sign: "close" },
             { label: qsTr("Remove it"), sign: "bin", danger: true, run: () => {
                 notes.say({ topic: app.id, icon: app.icon, title: qsTr("Removing %1").arg(app.name) })
@@ -378,6 +466,11 @@ Window {
         const open = app.window || windows.windowOf(app.id)
         const choices = [{ label: open ? qsTr("Go to it") : qsTr("Open"), sign: "open", run: () => open ? windows.goTo(open) : apps.start(app.id) }]
         if (open) choices.push({ label: qsTr("Close it"), sign: "close", run: () => windows.close(open) })
+        if (group === "child") {
+            sheet.from = childHome
+            sheet.ask({ title: app.name, text: app.about || "", icon: app.icon, choices: choices })
+            return
+        }
         if (group === "home") {
             if (apps.home.length > 1) choices.push({ label: qsTr("Move it"), sign: "right", run: () => home.moving = app.id })
             choices.push({ label: qsTr("Take it off this row"), sign: "minus", about: qsTr("It stays installed, under More apps."), run: () => apps.removeFromHome(app.id) })
@@ -402,7 +495,7 @@ Window {
             window.closeAll()
             window.showHome()
             apps.leave()
-            // From an app it leads home as one left it. At home it leads to the first app.
+            // From an app it leads home as one left it, or to that app: see cameBack(). At home it leads to the first app.
             if (wasHome) front.toStart()
             windows.goHome()
         }
@@ -423,12 +516,13 @@ Window {
     }
     Connections {
         target: windows
-        function onCameHome() {
+        function onCameHome(closed) {
             idle.restart()
             alone.someone()
             const next = comingHome.then
             comingHome.then = ""
             if (next) apps.start(next)
+            else if (!closed && window.front === home && !settings.shown && !sheet.shown && !keyboard.visible) home.cameBack()
         }
         function onClosing(name) { notes.say({ icon: "clock", title: qsTr("Closing %1").arg(name), text: qsTr("This can take a moment, or it has a question for you.") }) }
         // An app that was still starting, or that a program brought up.
@@ -464,10 +558,13 @@ Window {
     }
     Connections {
         target: apps
-        function onCouldNotStart(name, why) { notes.say({ icon: "dialog-warning", title: qsTr("%1 did not open").arg(name), text: why || qsTr("It may still be starting, and then opens by itself. If not, try it once more.") }) }
+        function onCame(id) { notes.say({ topic: id, icon: "dialog-ok", title: qsTr("%1 is here").arg((Games.find(id) || { name: id }).name) }) }
+        function onCouldNotAdd(id) { notes.say({ topic: id, icon: "dialog-warning", title: qsTr("%1 did not come").arg((Games.find(id) || { name: id }).name), text: qsTr("Is this device online, and is there room on it? Try it again where it was allowed.") }) }
+        function onCouldNotStart(name, why, runs) { notes.say(runs ? { icon: "clock", title: qsTr("%1 is still starting").arg(name), text: qsTr("It opens by itself when it is ready.") } : { icon: "dialog-warning", title: qsTr("%1 did not open").arg(name), text: why || qsTr("It may still be starting, and then opens by itself. If not, try it once more.") }) }
         function onGone(id, name, asked) {
             windows.closeRemoved(id, name, asked)
-            if (asked) notes.say({ topic: id, icon: "dialog-ok", title: qsTr("%1 was removed").arg(name) })
+            if (asked) notes.say({ topic: id, icon: "dialog-ok", title: qsTr("%1 was removed").arg(name),
+                text: id.startsWith("crumpet-web-") && windows.windowOf(home.browser) ? qsTr("If its page is still open, it is in Crumpet Browser, under “Open now”.") : "" })
         }
         function onCouldNotRemove(id, name) { notes.say({ topic: id, icon: "dialog-warning", title: qsTr("%1 is still here").arg(name), text: qsTr("It could not be removed. Crumpet Market can try it too.") }) }
     }

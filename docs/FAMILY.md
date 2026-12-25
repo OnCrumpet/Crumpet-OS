@@ -15,13 +15,19 @@ also so after a start.
 
 | | |
 |---|---|
-| Apps | None until you choose some. New apps are never added by themselves. Crumpet Market is not offered, as it adds and removes apps, nor Crumpet Files, which deletes files for everybody, nor are the pages that let phones in as remotes, let them cast, or let an old device bring things. While a child has the TV, nothing can be cast to it |
+| Apps | None until you choose some. New apps are never added by themselves. Crumpet Market is not offered, as it adds and removes apps, nor Crumpet Files, which deletes files for everybody, nor are the pages that let phones in as remotes, let them cast, or let an old device bring things. While a child has the TV, nothing can be cast to it, and "A film from a phone" at the end of the wishes tells the child so |
+| Wishes | The plus on a child's home screen shows the names and pictures of the other apps you could give them. What they press gets a heart and opens nothing. You see it after the PIN and decide. Can be turned off, for all children |
+| Free games | Five that work with a TV remote are among the wishes, and in Settings, before they are on the device. Your yes downloads the game from Flathub, for everybody here. The child sees "On its way", and can press to try again if it did not come. Taking it back stops a download, but does not remove a game that is here |
+| The browser | It is your own, with your sign-ins. When you allow it and its parental lock does not keep it to the sites on its first page, you are asked which websites the child may open |
+| Saved games | In the games [listed below](#a-saved-game-for-each-child), each child has a player of their own. Removing a profile deletes what it saved in them |
 | Time each day | Counts while the child has the device, also at the home screen. It does not count while the device sleeps, the TV is off or the screen went dark |
 | Not before, not after | The hours of the day. Midnight at either end is no limit |
 | Days off | Saturday and Sunday, or what is usual in your country. They have limits of their own |
 | More time | With the PIN: from the page that says the time is over, or in Settings. It is for today only, and also counts after the evening hour |
 | Ask who is watching | When the device or the TV is turned on after a grown-up had it. After a child had it, it is still that child's |
-| Changing between children | Free, unless you ask for the PIN there |
+| Changing between children | Free, unless you ask for the PIN there. Settings asks once which you want, when there are two children and a limit |
+
+A child can choose another picture of their own, but not one that another child has.
 
 A child is told when ten, five and one minutes are left. Then the home screen comes back and what
 plays is paused. The app stays open, so nothing in it is lost, and it is there again when there is
@@ -41,10 +47,13 @@ the device has to be erased.
 - **It holds a child, not a program.** Every app runs as the same user as the home screen, and an
   app made for it could change the home screen's files or start another. Do not give a child a
   terminal or a file manager.
+- In an app that only knows a mouse, the arrows of the remote move a pointer. So a child reaches all of
+  its menus without a mouse too, also the windows with which it opens and saves files.
 - It does not look at what is shown inside an app. Crumpet Browser opens any website, unless the
-  parental lock in its own settings is on.
-- Apps are signed in to the same accounts for everybody on the device, and an app may offer again
-  what was open in it last, as Crumpet Browser does with its tabs.
+  parental lock in its own settings keeps it to the sites on its first page.
+- Apps are signed in to the same accounts for everybody on the device, a game that is not
+  [listed below](#a-saved-game-for-each-child) may keep one player for all children, and an app may
+  offer again what was open in it last, as Crumpet Browser does with its tabs.
 - An app that goes on without a window, or that asks whether to save, is not ended when a child
   gets the device. Its windows stay out of the child's reach, also the one that asks.
 - Whoever can take the disk out, or start another system from USB, gets past it.
@@ -71,6 +80,7 @@ key opens KRunner on a TV.
 |---|---|
 | `children.json` | Names, pictures, apps, limits, and the choices for all of them |
 | `today.json` | Who has the device, and what was used and given today and on the seven days before |
+| `wishes.json` | The apps that each child wished for |
 
 Nothing leaves the device. The days before are only there for a clock that was wrong for a while, and
 no page shows them.
@@ -91,6 +101,38 @@ When something goes wrong, nobody is let in by it:
   checked. Time goes on being counted, but what was used since then is lost at a restart. The device
   cannot be handed from a grown-up to a child, because pulling the plug would hand it back.
 
+### Games that are not here yet
+
+`home/ui/Games.qml` lists them. A game gets there when somebody has started it, played it and left it with
+only the arrows and OK, it asks for no name, fills a TV, is free and has no violence by its own
+[rating](https://hughsie.github.io/oars/). The five were tried in the versions that Flathub had on 25 December 2026. Twenty-two
+others were left out: some need a key that a remote does not have, some ask for a name, and some stay a small
+window. The list is fixed in the system, so nothing is asked over the internet to show it.
+
+The home screen (`home/src/fetch.cpp`) runs `flatpak install` for the whole device, one game after the other,
+once the choice was kept. After a restart nothing goes on by itself: the child sees "Press to try again". While a child has
+the device it only does so for a game that a grown-up gave that child.
+
+### A saved game for each child
+
+Flatpak keeps what an app saves in `.var/app` of the home folder. The home screen starts some games with
+another home folder, `~/.local/share/crumpet-children/<child>`, so each child begins with an empty game
+that nobody else plays on. `keepsOneForEach()` in `home/src/decide.cpp` lists them: the five above, SuperTuxKart,
+SuperTux, Pixel Wheels and GCompris. It is not done for every app, as each child would have to sign in again and
+download again what the app keeps. What was saved in these games before stays with the grown-ups.
+
+- The repair screen's "Use a fresh home screen" leaves these folders alone.
+- What a grown-up forbade a game with `flatpak override --user` holds for the children too.
+- SuperTuxKart calls its first player "Player". It tells that name to everybody in a race over the network, so
+  it does not get the child's own.
+- If there is no room for a child's folder, the game does not open, instead of opening the grown-ups' one.
+- Should the power go while a profile is being removed, what it saved can stay. It is deleted at a later start,
+  once a child was added after that one, and otherwise not.
+- If the profiles are lost and the children added again, the first one added gets what the very first child had
+  saved, and so on. That is right only when they are added in the same order and none had been removed before.
+
+This keeps saved games apart. It is no lock: all of them run as the same user.
+
 ### Questions
 
 One line of JSON for each connection, and one line back.
@@ -101,10 +143,12 @@ One line of JSON for each connection, and one line back.
 | `unlock` | `pin`. For three minutes, what needs the PIN is allowed | |
 | `lock` | | |
 | `be` | `who`: a child, `"grown"`, or `null` for nobody yet | For `"grown"`, and for leaving a child if `ask_to_swap` is on |
+| `wish` | `who`, `app`, `on`. Twelve are kept for each child: with more, the oldest goes, so the home screen says when it is enough. None is added while `may_wish` is off | For another child than the one who has the device |
+| `look` | `who`, `picture` | For another child than the one who has the device |
 | `more` | `who`, `minutes`: 0 takes back what was given | Yes |
 | `save` | `child`: without an `id` it is a new one | Yes |
 | `remove` | `who` | Yes |
-| `set` | `ask_first`, `ask_to_swap`, `days_off` (1 is Monday) | Yes |
+| `set` | `ask_first`, `ask_to_swap`, `may_wish`, `swap_settled`, `days_off` (1 is Monday) | Yes |
 
 A grown-up who has the device needs no PIN for these. Every answer is the whole state: `who`,
 `children` with `left` in seconds (`null` without a limit) and `why` it is over, and `error` with a

@@ -44,6 +44,12 @@ class Faults(unittest.TestCase):
         wrong = answers.check()
         self.told(wrong, "The time is wrong", "“12-hour clock”, which is not on the page")
 
+    def test_the_button_opens_another_app_than_the_first_step(self):
+        """It did: “Phone as remote” came up where the answer said “Cast to this TV”."""
+        cast = '"ask": "Can I send a video from my phone to the TV?", "app": "io.github.oncrumpet.'
+        wrong = self.check("home/help/answers/5-apps.json", cast + "cast", cast + "remote")[0]
+        self.told(wrong, "Can I send a video", "begins with the app cast", "opens io.github.oncrumpet.remote")
+
     def test_a_page_goes(self):
         wrong = self.check(SETTINGS, '{ name: "sound", label', '{ name: "noise", label')[0]
         self.assertTrue(any("leads to the page “sound”" in one for one in wrong), wrong)

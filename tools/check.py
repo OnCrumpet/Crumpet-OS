@@ -10,7 +10,7 @@ RESULTS gets a picture of each screen and everything the machine said.
 
 A phone gets a modem too, a pretend one (modem.py) on a USB serial adapter.
 """
-import base64, glob, io, os, socket, subprocess, sys, time
+import base64, glob, gzip, io, os, socket, subprocess, sys, time
 
 from PIL import Image, ImageChops, ImageOps
 import functools, http.server, threading
@@ -32,7 +32,7 @@ DefaultDependencies=no
 After=basic.target
 [Service]
 ImportCredential=crumpet.check
-ExecStart=/bin/bash ${{CREDENTIALS_DIRECTORY}}/crumpet.check {edition} {version} {SLOWER}
+ExecStart=/bin/bash -c 'zcat "$$CREDENTIALS_DIRECTORY/crumpet.check" > /run/check && exec bash /run/check "$$@"' check {edition} {version} {SLOWER}
 """
 
 def checks():
@@ -45,19 +45,23 @@ def checks():
 
 
 credentials = {
-    "crumpet.check": checks(),
-    "systemd.extra-unit.crumpet-check.service": UNIT,
-    "systemd.unit-dropin.graphical.target": "[Unit]\nWants=crumpet-check.service\n",
+    # Packed, as all of these together have to fit into 64 kB: with more, the machine starts but never
+    # hears of them, and is only "stuck".
+    "crumpet.check": gzip.compress(checks().encode()),
+    "systemd.extra-unit.crumpet-check.service": UNIT.encode(),
+    "systemd.unit-dropin.graphical.target": "[Unit]\nWants=crumpet-check.service\n".encode(),
 }
 if edition == "phone":
     # ModemManager leaves such adapters alone unless it is told that there is a modem behind one.
     credentials["udev.rules.70-pretend-modem"] = (
-        'ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6001", ENV{ID_MM_DEVICE_PROCESS}="1"\n')
+        'ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6001", ENV{ID_MM_DEVICE_PROCESS}="1"\n'.encode())
 extra = []
-for name, text in credentials.items():
+if (size := sum(len(name) + len(base64.b64encode(value)) for name, value in credentials.items())) > 60000:
+    sys.exit(f"The checks are too large for the machine to receive: {size} of 60000 bytes.")
+for name, value in credentials.items():
     path = os.path.join(machine, name)
     with open(path, "w") as f:
-        f.write(f"io.systemd.credential.binary:{name}={base64.b64encode(text.encode()).decode()}")
+        f.write(f"io.systemd.credential.binary:{name}={base64.b64encode(value).decode()}")
     extra += ["-smbios", f"type=11,path={path}"]
 # A line of its own to report on: the ordinary serial port gets a sign-in prompt.
 report = os.path.join(machine, "report.log")
@@ -209,12 +213,18 @@ try:
                     failed.append(f"the picture of {name} is empty")
             elif line.startswith("CHECK key "):
                 vm("key", *line.removeprefix("CHECK key ").split())
+            elif line.startswith("CHECK tap "):
+                vm("tap", *line.removeprefix("CHECK tap ").split())
             elif line in ("CHECK hands off", "CHECK hands on"):
                 hands_on, touched = line.endswith("on"), time.monotonic()
             elif line.startswith("CHECK differ "):
                 one, other = line.split()[2:]
                 if not differ(one, other):
                     failed.append(f"the pictures of {one} and {other} show the same")
+            elif line.startswith("CHECK alike "):
+                one, other = line.split()[2:]
+                if differ(one, other):
+                    failed.append(f"the pictures of {one} and {other} do not show the same")
             elif line.startswith("CHECK modem "):
                 ask_modem(line.removeprefix("CHECK modem "))
             elif line.startswith("CHECK modem-did "):
