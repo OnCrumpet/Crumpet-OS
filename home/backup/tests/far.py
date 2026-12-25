@@ -260,8 +260,8 @@ class FarTest(base.EngineTest):
         self.tv.back_up()
         real, before = self.tv.Far.names, self.data()
 
-        def names(far, folder, *how):
-            return None if "-R" in how else real(far, folder, *how)
+        def names(far, folder, *how, **more):
+            return None if "-R" in how else real(far, folder, *how, **more)
         self.file(self.tv, "Pictures/more", "more")
         with unittest.mock.patch.object(self.tv.Far, "names", names):
             self.no("no_way", self.tv.back_up)
@@ -272,7 +272,7 @@ class FarTest(base.EngineTest):
         self.tv.change_drive(place, last=None)
         # One that is not in the list was not made, whatever restic says.
         listed = self.tv.FarStore.names
-        with unittest.mock.patch.object(self.tv.FarStore, "names", lambda store: {n for n in listed(store) if not n.startswith("snapshots/")}):
+        with unittest.mock.patch.object(self.tv.FarStore, "names", lambda store, *_: {n for n in listed(store) if not n.startswith("snapshots/")}):
             self.no("damaged", self.tv.back_up)
         self.assertIsNone(self.tv.state()["drives"][place]["last"])
 
@@ -305,14 +305,50 @@ class FarTest(base.EngineTest):
         place, _ = self.ready()
         real = self.tv.Far.names
 
-        def names(far, folder, *how):
-            found = real(far, folder, *how)
+        def names(far, folder, *how, **more):
+            found = real(far, folder, *how, **more)
             self.close()
             return found
         os.makedirs(f"{self.there}/{FOLDER}/My own things")
         self.assertEqual(len(self.tv.devices(place)["devices"]), 1)
         with unittest.mock.patch.object(self.tv.Far, "names", names):
             self.no("no_way", self.tv.devices, place)
+
+    def test_one_folder_of_somebody_else_hides_no_others(self):
+        place, _ = self.ready()
+        os.makedirs(f"{self.there}/{FOLDER}/device-{'0' * 16}/data")
+        real = self.tv.Far.names
+
+        def names(far, folder, *how, **more):
+            if "0" * 16 in folder:
+                raise self.tv.No("not_allowed")
+            return real(far, folder, *how, **more)
+        with unittest.mock.patch.object(self.tv.Far, "names", names):
+            answer = self.tv.devices(place)
+        self.assertEqual(([d["mine"] for d in answer["devices"]], answer["closed"]), ([True], 1))
+
+    def test_one_piece_that_never_comes_blocks_nothing(self):
+        """No backup uses it, so it goes, and the next backup works."""
+        self.ready()
+        self.tv.back_up()
+        data = next(f for f, _, _ in os.walk(self.there) if f.endswith("/data/data"))
+        stray = f"{data}/ab/{'ab' * 32}"
+        os.makedirs(os.path.dirname(stray), exist_ok=True)
+        with open(stray, "w") as f:
+            f.write("x")
+        time.sleep(0.2)
+        real = self.tv.Far.do
+
+        def do(far, *what, **more):
+            """Whoever asks for it gets an error, and all the others."""
+            if what[0] == "hashsum" and b"abab" in more["send"]:
+                real(far, *what, **{**more, "send": b"".join(n for n in more["send"].splitlines(True) if b"abab" not in n)})
+                raise self.tv.No("failed")
+            return real(far, *what, **more)
+        self.file(self.tv, "Pictures/more", "more")
+        with unittest.mock.patch.object(self.tv.Far, "do", do), unittest.mock.patch.object(self.tv.time, "sleep"):
+            self.assertTrue(self.tv.back_up()["ok"])
+        self.assertFalse(os.path.exists(stray))
 
     def test_putting_back_asks_for_no_room(self):
         def put(*_, **__):

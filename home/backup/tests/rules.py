@@ -687,6 +687,23 @@ class RulesTest(unittest.TestCase):
         self.assertTrue(tv.answer_to(["now"])["ok"])
         self.assertTrue(os.path.exists(kept))
 
+    def test_a_folder_that_cannot_be_listed_is_not_taken_for_empty(self):
+        tv = self.tv
+        tv.set_up(STICK, True)
+        at = f"{self.drive.path}/Crumpet Backup/data"
+        self.assertTrue(tv.names_on(at))
+        for where, error in ((at, "damaged"), (f"{self.place}/nothing", "gone")):
+            with unittest.mock.patch.object(tv.os, "scandir", side_effect=PermissionError(13, "no")), self.assertRaises(tv.No) as raised:
+                tv.names_on(where, True)
+            self.assertEqual(raised.exception.answer["error"], error)
+
+    def test_backups_that_are_not_on_the_drive_are_forgotten_with_its_key(self):
+        tv = self.tv
+        code = tv.set_up(STICK)["code"]
+        tv.change_drive(STICK, newest=["f" * 64])
+        tv.unlock(STICK, code)
+        self.assertEqual(tv.state()["drives"][STICK]["newest"], [])
+
     def test_stop_finds_everything(self):
         with self.tv.alone():
             self.assertEqual(self.tv.going_on()["pid"], os.getpid())

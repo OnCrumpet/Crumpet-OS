@@ -3,6 +3,8 @@
 #pragma once
 #include <QJSValue>
 #include <QObject>
+#include <QPointer>
+#include <QProcess>
 #include <QTimer>
 #include <QVariantMap>
 #include <functional>
@@ -25,13 +27,16 @@ public:
     /// Runs one command, hands it INPUT, and then calls DONE with its answer.
     Q_INVOKABLE void ask(const QStringList &command, const QString &input, const QJSValue &done);
     Q_INVOKABLE void look();
+    /// Ends the command that was asked last, when nobody waits for its answer any more.
+    Q_INVOKABLE void leave();
 Q_SIGNALS:
     void changed();
     void placesChanged();
     void lookingChanged();
 
 private:
-    void run(const QStringList &command, const QString &input, const std::function<void(const QVariantMap &)> &done);
+    QProcess *run(const QStringList &command, const QString &input, const std::function<void(const QVariantMap &)> &done);
+    QPointer<QProcess> m_asked;
     const QString m_program;
     QString m_edition;
     QVariantMap m_state;

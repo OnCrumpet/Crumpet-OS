@@ -108,9 +108,10 @@ Window {
     function back() {
         if (waiting) {
             if (!leavable) return
-            asked += 1  // What it answers later is of no interest any more.
+            asked += 1
+            backup.leave()
             waiting = false
-            login = {}
+            if (page !== "shares") login = {}
             return
         }
         if (page === "allow" || page === "shares") login = {}
@@ -128,10 +129,12 @@ Window {
         waiting = true
         leavable = ["nextcloud", "nas", "devices"].includes(command[0])
         trouble = ""
+        if (leavable) patience.forceActiveFocus()
+        const network = ["nextcloud", "nas"].includes(command[0])
         backup.ask(command, input, answer => {
             if (number !== asked) return
             waiting = digits.checking = false
-            if (answer.error) { trouble = explain(answer, chosen.id || now.drive); if (answer.error === "mistyped" || answer.error === "wrong_code") return; digits.typed = "" }
+            if (answer.error) { trouble = network && farErrors[answer.error] || explain(answer, chosen.id || now.drive); if (answer.error === "mistyped" || answer.error === "wrong_code") return; digits.typed = "" }
             else done(answer)
         })
     }
@@ -231,7 +234,9 @@ Window {
         if (isFar(place.id) && place.id.indexOf("/") < 0 && !place.device) {
             ask(["devices", place.id], "", answer => {
                 devices = answer.devices.map(one => Object.assign({ device: true }, one))
-                if (devices.length) open("whose"); else trouble = none
+                if (devices.length) open("whose")
+                if (answer.closed) trouble = qsTr("Some folders there could not be looked at, as this account may not open them or they are damaged.")
+                else if (!devices.length) trouble = none
             })
             return
         }
@@ -292,6 +297,18 @@ Window {
                 else if (Date.now() - window.login.since > 19 * 60000) { window.login = {}; window.trouble = qsTr("Nobody allowed it in time. Go back and start again.") }
             })
         }
+    }
+    function forgetPlace(place) {
+        sheet.from = lines
+        sheet.ask({
+            title: qsTr("Forget “%1”?").arg(place.name),
+            text: qsTr("The backups there stay. This device can open them afterwards only when you connect the place again and type their code of 20 digits."),
+            choices: [{ sign: "close", label: qsTr("Cancel") }, { sign: "delete", danger: true, label: qsTr("Forget it"), run: () => ask(["forget", place.id], "", () => {
+                if (picked_ && chosen.id === place.id) picked_ = false
+                if (suggested && suggested.id === place.id) suggested = null
+                backup.look()
+            }) }]
+        })
     }
     function connectNas() {
         type({ title: qsTr("The name or address of the network drive"), finish: qsTr("Next"), least: 1, text: typed_.nas || "", done: address =>
@@ -386,7 +403,7 @@ Window {
             // One that is in use is left on its own page.
             ...(backup.places.some(place => place.kind !== "usb" && !place.known) ? [{ kind: "head", label: qsTr("Forget a place") }] : []),
             ...backup.places.filter(place => place.kind !== "usb" && !place.known).map(place => ({ sign: "delete", danger: true, label: place.name, about: qsTr("What is there stays. This device forgets how to sign in."),
-                run: () => ask(["forget", place.id], "", () => { if (picked_ && chosen.id === place.id) picked_ = false; if (suggested && suggested.id === place.id) suggested = null; backup.look() }) }))],
+                run: () => forgetPlace(place) }))],
         allow: () => login.login ? [{ kind: "go", sign: "globe", label: qsTr("Open the page on this device"), run: () => Qt.openUrlExternally(login.login) }] : [],
         shares: () => shares.map(name => ({ kind: "go", sign: "open", label: name, run: () => askNas(name) })),
         whose: () => devices.map(one_ => ({ kind: "go", sign: "backup", label: one_.name || qsTr("A device"), about: one_.last ? day(one_.last) : "", says: one_.mine ? qsTr("This device") : "", run: () => pickDrive(one_) })),
@@ -431,6 +448,8 @@ Window {
         LayoutMirroring.enabled: device.rightToLeft
         LayoutMirroring.childrenInherit: true
         readonly property real edge: window.upright ? 48 * Look.u : Look.side / device.size
+        // The list takes no keys while something is waited for, but a remote's Back has to work.
+        Item { id: patience; Keys.onPressed: event => { if (event.key === Qt.Key_Escape || event.key === Qt.Key_Back) { event.accepted = true; window.back() } } }
         Image { anchors.fill: parent; visible: !Look.contrast; source: "image://glow/7a56a8"; sourceSize.width: 640 }
 
         Column {

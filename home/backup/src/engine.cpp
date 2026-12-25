@@ -20,7 +20,7 @@ Engine::Engine(const QString &program, QObject *parent)
     look();
 }
 
-void Engine::run(const QStringList &command, const QString &input, const std::function<void(const QVariantMap &)> &done)
+QProcess *Engine::run(const QStringList &command, const QString &input, const std::function<void(const QVariantMap &)> &done)
 {
     auto *process = new QProcess(this);
     process->setProcessChannelMode(QProcess::ForwardedErrorChannel);
@@ -41,11 +41,18 @@ void Engine::run(const QStringList &command, const QString &input, const std::fu
     process->start(m_program, command);
     process->write(input.toUtf8() + '\n');
     process->closeWriteChannel();
+    return process;
+}
+
+void Engine::leave()
+{
+    if (m_asked)
+        m_asked->terminate();
 }
 
 void Engine::ask(const QStringList &command, const QString &input, const QJSValue &done)
 {
-    run(command, input, [this, done](const QVariantMap &answer) {
+    m_asked = run(command, input, [this, done](const QVariantMap &answer) {
         look();
         if (QJSEngine *js = qjsEngine(this); js && done.isCallable())
             done.call({js->toScriptValue(answer)});
