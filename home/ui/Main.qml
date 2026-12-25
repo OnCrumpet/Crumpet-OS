@@ -493,7 +493,7 @@ Window {
             window.closeAll()
             window.showHome()
             apps.leave()
-            // From an app it leads home as one left it. At home it leads to the first app.
+            // From an app it leads home as one left it, or to that app: see cameBack(). At home it leads to the first app.
             if (wasHome) front.toStart()
             windows.goHome()
         }
@@ -514,12 +514,13 @@ Window {
     }
     Connections {
         target: windows
-        function onCameHome() {
+        function onCameHome(closed) {
             idle.restart()
             alone.someone()
             const next = comingHome.then
             comingHome.then = ""
             if (next) apps.start(next)
+            else if (!closed && window.front === home && !settings.shown && !sheet.shown && !keyboard.visible) home.cameBack()
         }
         function onClosing(name) { notes.say({ icon: "clock", title: qsTr("Closing %1").arg(name), text: qsTr("This can take a moment, or it has a question for you.") }) }
         // An app that was still starting, or that a program brought up.
@@ -558,7 +559,8 @@ Window {
         function onCouldNotStart(name, why, runs) { notes.say(runs ? { icon: "clock", title: qsTr("%1 is still starting").arg(name), text: qsTr("It opens by itself when it is ready.") } : { icon: "dialog-warning", title: qsTr("%1 did not open").arg(name), text: why || qsTr("It may still be starting, and then opens by itself. If not, try it once more.") }) }
         function onGone(id, name, asked) {
             windows.closeRemoved(id, name, asked)
-            if (asked) notes.say({ topic: id, icon: "dialog-ok", title: qsTr("%1 was removed").arg(name) })
+            if (asked) notes.say({ topic: id, icon: "dialog-ok", title: qsTr("%1 was removed").arg(name),
+                text: id.startsWith("crumpet-web-") && windows.windowOf(home.browser) ? qsTr("If its page is still open, it is in Crumpet Browser, under “Open now”.") : "" })
         }
         function onCouldNotRemove(id, name) { notes.say({ topic: id, icon: "dialog-warning", title: qsTr("%1 is still here").arg(name), text: qsTr("It could not be removed. Crumpet Market can try it too.") }) }
     }

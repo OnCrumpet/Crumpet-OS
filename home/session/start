@@ -14,6 +14,9 @@ if [ -e $leaving ]; then
   done
 fi
 dbus-update-activation-environment --systemd --all
+# Whatever asked for the portal before this got one that does not know which desktop it is on. It then
+# has no file chooser and no dark mode, for as long as it runs. This does nothing when none runs.
+systemctl --user --no-block try-restart xdg-desktop-portal.service
 systemctl --user start crumpet-home.target
 # Bigscreen uses adapters that talk to the TV in its own way.
 trap 'systemctl --user stop crumpet-home.target; systemctl stop "crumpet-cec-adapter@*"' EXIT

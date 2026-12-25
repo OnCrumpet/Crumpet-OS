@@ -44,7 +44,8 @@ public:
 Q_SIGNALS:
     void changed();
     /// Home came back in front, because an app closed or the person asked.
-    void cameHome();
+    /// `closed` when that was because the app in front closed.
+    void cameHome(bool closed);
     /// It is of an app that a child may not open.
     void refused(const QString &name);
     /// The person closed it, and it is still there a moment later.

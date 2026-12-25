@@ -244,10 +244,11 @@ void Windows::activated()
     m_front = front;
     update();
     if (front.isEmpty()) {
+        const bool closed = m_closed;
         if (!m_closed || !m_apps->mayComeBack())
             m_apps->arrived();
         m_closed = false;
-        Q_EMIT cameHome();
+        Q_EMIT cameHome(closed);
     }
 }
 
@@ -407,6 +408,10 @@ void Windows::askToClose(const QString &id)
 
 void Windows::closeRemoved(const QString &app, const QString &name, bool asked)
 {
+    // The browser does not say when it shows one of these. By now it may be another website, with
+    // something half written.
+    if (decide::isOnlyAnEntry(app))
+        return;
     QStringList all;
     for (const Open &open : std::as_const(m_all)) {
         if (!open.window || open.window->skipTaskbar())
