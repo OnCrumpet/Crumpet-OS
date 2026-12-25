@@ -410,7 +410,7 @@ Window {
             window.closeAll()
             window.showHome()
             apps.leave()
-            // From an app it leads home as one left it. At home it leads to the first app.
+            // From an app it leads home as one left it, or to that app: see cameBack(). At home it leads to the first app.
             if (wasHome) front.toStart()
             windows.goHome()
         }
@@ -431,12 +431,13 @@ Window {
     }
     Connections {
         target: windows
-        function onCameHome() {
+        function onCameHome(closed) {
             idle.restart()
             alone.someone()
             const next = comingHome.then
             comingHome.then = ""
             if (next) apps.start(next)
+            else if (!closed && window.front === home) home.cameBack()
         }
         function onClosing(name) { notes.say({ icon: "clock", title: qsTr("Closing %1").arg(name), text: qsTr("This can take a moment, or it has a question for you.") }) }
         // An app that was still starting, or that a program brought up.

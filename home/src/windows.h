@@ -42,7 +42,8 @@ public:
 Q_SIGNALS:
     void changed();
     /// Home came back in front, because an app closed or the person asked.
-    void cameHome();
+    /// `closed` when that was because the app in front closed.
+    void cameHome(bool closed);
     /// It is of an app that a child may not open.
     void refused(const QString &name);
     /// The person closed it, and it is still there a moment later.
@@ -63,6 +64,7 @@ private:
         QElapsedTimer renamed; // when it got its title
         QString from{}; // The window of another app that led to it, as Photos leads to Phone as remote.
         QElapsedTimer since{}; // when the window came
+        QString site{}; // The browser's: which website of Crumpet Market it was opened with last.
     };
     void added(KWayland::Client::PlasmaWindow *window);
     void removed(const QString &id);
