@@ -58,7 +58,7 @@ Window {
     onAskedChanged: if (asked) comesUp()
     // Let in, and on its way.
     readonly property bool loading: !asked && stage.loading
-    onLoadingChanged: { row = 0; if (loading) closing = false }
+    onLoadingChanged: if (loading) closing = false
     // The first time that someone closes the page: phones find the TV only while it is open, and
     // people expect them to find it always.
     property bool closing: false
@@ -75,12 +75,12 @@ Window {
     onVisibleChanged: { row = 0; closing = false; if (visible) { always.look(); stage.readTrouble() } if (asked) comesUp() }
 
     function pick() {
+        // Never put off: who sends again and again brings up something new every moment.
+        if (!asked && !offers && row === 1) return guests.forget()
         if (early) return
         if (asked) guests.answer(yes)
         else if (offers) { always.on = yes; close() }
-        else if (loading && row === 0) return
-        else if (row === 0) always.on = !always.on
-        else guests.forget()
+        else if (!loading) always.on = !always.on
     }
 
     Item {

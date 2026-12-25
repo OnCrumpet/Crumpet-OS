@@ -94,11 +94,11 @@ struct Page {
     bool is(const char *what) const { return window->property(what).toBool(); }
     /// A question takes no answer until someone can have seen it.
     void read() { QTRY_VERIFY(!is("early")); }
-    void ask()
+    void ask(const QString &from = u"192.0.2.7"_s)
     {
         Item film;
         film.url = QUrl(u"http://192.0.2.7/film.mp4"_s);
-        stage.show({QHostAddress(u"192.0.2.7"_s), u"Priya's phone"_s}, {film}, 0, [](const QString &) { });
+        stage.show({QHostAddress(from), u"Priya's phone"_s}, {film}, 0, [](const QString &) { });
     }
 };
 
@@ -279,7 +279,7 @@ private Q_SLOTS:
         page.press(Qt::Key_Escape);
         QVERIFY(!page.stage.busy());
         QVERIFY(page.window->isVisible());
-        sees(page, howTo, ready);
+        sees(page, howTo, askAgain);
         QVERIFY(!page.shows(u"could not be shown"_s));
         QCOMPARE(page.guests.allowed(), 1);
     }
@@ -292,12 +292,44 @@ private Q_SLOTS:
         allowed(page);
         page.press(Qt::Key_Down);
         sees(page, loading, askAgain);
-        page.read();
         page.press(Qt::Key_Return);
         QCOMPARE(page.guests.allowed(), 0);
         QVERIFY(!page.stage.busy());
         page.ask();
         QTRY_VERIFY(page.is("asked"));
+    }
+    /// The answer to a question is only that, whatever was chosen on the page below.
+    void questionOverTheButton()
+    {
+        Page page;
+        opened(page);
+        allowed(page);
+        page.press(Qt::Key_Down);
+        page.ask(u"192.0.2.8"_s);
+        QTRY_VERIFY(page.is("asked"));
+        page.read();
+        page.press(Qt::Key_Return);
+        QTRY_COMPARE(page.guests.allowed(), 2);
+    }
+    /// Its film ends or fails at once, and the next is there before anyone can press anything.
+    void shownOutBetween()
+    {
+        Page page;
+        opened(page);
+        allowed(page);
+        page.press(Qt::Key_Down);
+        for (const int code : {1, Player::endedByHand}) {
+            page.player.ended(code);
+            sees(page, howTo, askAgain);
+            page.ask();
+            QTRY_VERIFY(page.is("loading"));
+            sees(page, loading, askAgain);
+        }
+        page.player.ended(1);
+        QVERIFY(page.is("early"));
+        page.press(Qt::Key_Return);
+        QCOMPARE(page.guests.allowed(), 0);
+        QVERIFY(!page.always.on());
     }
 };
 QTEST_MAIN(Pages)

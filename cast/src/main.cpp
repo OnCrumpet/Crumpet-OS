@@ -134,6 +134,9 @@ int main(int argc, char **argv)
                 return app.exit(1);
             QObject::connect(window, &QWindow::visibleChanged, &app, settle, Qt::QueuedConnection);
         }
+        // It may have been open since before a child took over.
+        if (window->isVisible())
+            always.look();
         window->showMaximized();
         window->raise();
         window->requestActivate();

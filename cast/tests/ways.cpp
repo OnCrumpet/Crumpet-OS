@@ -10,12 +10,15 @@
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QNetworkInterface>
+#include <QProcess>
 #include <QSignalSpy>
 #include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QtEndian>
+#include <csignal>
 #include <ranges>
+#include <unistd.h>
 using namespace Qt::StringLiterals;
 
 /// In place of mpv: writes down what it is told.
@@ -864,6 +867,40 @@ private Q_SLOTS:
         at(5.9, 6);
         QVERIFY(player.told.last().contains(u"\"speed\",1]"_s));
         QCOMPARE(player.speed(), 1.0);
+    }
+
+    /// Back ends a computer's screen also while nothing has come from it, and what waits for that does
+    /// not hold it up. Two short scripts stand in for GStreamer and mpv.
+    void backBeforeTheScreen()
+    {
+        QTemporaryDir folder;
+        for (const auto &[name, does] : {std::pair{u"gst-launch-1.0"_s, "exec sleep 40"}, {u"mpv"_s, "exit 7"}}) {
+            QFile file(folder.filePath(name));
+            QVERIFY(file.open(QFile::WriteOnly));
+            file.write(QByteArray("#!/bin/sh\n") + does + '\n');
+            file.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+        }
+        Item item;
+        item.url = QUrl(u"http://192.0.2.7:9/whep"_s);
+        item.mime = u"application/x-whep"_s;
+        // What runs in the cell, without the cell, and with a folder of its own for /tmp.
+        QStringList line = Player::command(item, u"keys"_s, u"screen"_s);
+        line = line.sliced(line.indexOf(u"--"_s) + 1);
+        line.replaceInStrings(u"/tmp/screen"_s, folder.filePath(u"screen"_s));
+        QProcess run;
+        auto with = QProcessEnvironment::systemEnvironment();
+        with.insert(u"PATH"_s, folder.path() + u':' + qEnvironmentVariable("PATH"));
+        run.setProcessEnvironment(with);
+        run.setProcessChannelMode(QProcess::ForwardedChannels);
+        // They end together there. Here nobody else ends the one that waits.
+        run.setChildProcessModifier([] { ::setpgid(0, 0); });
+        run.start(line.takeFirst(), line);
+        QVERIFY(run.waitForStarted());
+        const auto group = pid_t(run.processId());
+        const bool ended = run.waitForFinished(20000);
+        ::kill(-group, SIGKILL);
+        QVERIFY(ended);
+        QCOMPARE(run.exitCode(), Player::endedByHand);
     }
 
     void lockedIn()
