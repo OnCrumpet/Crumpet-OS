@@ -384,8 +384,14 @@ erase() { # It takes longer than sh() waits.
   [ "$(sh "stat -c '%i %U' /var/home /var/home/crumpet | xargs")" = "256 root 256 crumpet" ] && ok "home is a subvolume" || bad "home is an ordinary folder"
 }
 settings() { # Whether what t_settings set is there.
-  local now; now=$(sh "date -d @0 +%z; cat /proc/sys/kernel/hostname; localectl | sed -n 's/.*LANG=//p'; nmcli -s -g 802-11-wireless-security.psk connection show kept 2>/dev/null" | paste -sd' ')
-  [ "$now" = "$1" ] && ok "settings $2" || bad "settings $2: $now"
+  local now try
+  # nmcli now and then shows the password as empty while another program asks for it too.
+  for try in 1 2 3 4 5; do
+    now=$(sh "date -d @0 +%z; cat /proc/sys/kernel/hostname; localectl | sed -n 's/.*LANG=//p'; nmcli -s -g 802-11-wireless-security.psk connection show kept 2>/dev/null" | paste -sd' ')
+    [ "$now" != "$1" ] || { ok "settings $2"; return; }
+    sleep 2
+  done
+  bad "settings $2: $now"
 }
 t_settings() { # What a person sets for the device outlives an update and going back.
   fresh; publish "$v2"

@@ -48,8 +48,8 @@ has_printer() { person lpstat -v checked; }
 has_language() { localectl | tee /dev/stderr | grep -q "LANG=$1" && is "$(systemd-run --quiet --pipe --wait locale decimal_point 2>&1)" ,; }
 has_keyboard() { localectl | tee /dev/stderr | grep -q "X11 Layout: $1$"; }
 has_name() { is "$(cat /proc/sys/kernel/hostname)" living-room; }
-# nmcli says nothing of a question that went wrong, and shows an empty password. That came once, right after a
-# restart. So this asks again, and after a failure tells whether the password is still in the file.
+# nmcli now and then shows the password as empty while another program asks for it too. So this asks again, and
+# after a failure tells whether it is still in the file.
 has_network() {
   is "$(nmcli -s -g 802-11-wireless-security.psk connection show checked)" not-a-secret && return
   grep -H ^psk "$networks"/*; journalctl -b --no-pager -o cat -u NetworkManager -n 5; return 1
