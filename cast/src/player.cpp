@@ -150,10 +150,11 @@ void Player::play(const Item &item)
     // mpv itself gives up on a server that says nothing for 20 seconds. A slow device may need longer
     // than a computer's screen should take until the first picture is there.
     m_starts.start(m_screen ? 40s : 180s);
-    // It can take a while, and a black screen looks as if nothing had come.
-    say({u"set_property"_s, u"osd-msg1"_s, u"$>"_s + Stage::tr("Loading…")});
     if (!m_screen)
         load(item);
+    // It can take a while, and a black screen looks as if nothing had come.
+    // Last, because load() still speaks for the film before, which may be paused.
+    say({u"set_property"_s, u"osd-msg1"_s, u"$>"_s + Stage::tr("Loading…")});
     set(Loading);
 }
 
@@ -476,8 +477,11 @@ void Player::mark(double from, double to)
     m_inPart = false; // What mpv said until now may be from a little behind the end.
     say({u"set_property"_s, u"ab-loop-a"_s, from < 0 ? QJsonValue(u"no"_s) : QJsonValue(from)});
     say({u"set_property"_s, u"ab-loop-b"_s, to < 0 ? QJsonValue(u"no"_s) : QJsonValue(to)});
-    if (m_state == Paused)
+    if (m_state == Paused) {
         say({u"set_property"_s, u"osd-msg1"_s, words()});
+        // What was said about the key before would stand below it, and may say something else.
+        note({}, 1);
+    }
 }
 
 bool Player::canSeek() const { return !m_screen && !rules::isPicture(m_item); }

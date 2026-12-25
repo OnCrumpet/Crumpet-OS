@@ -830,7 +830,7 @@ private Q_SLOTS:
         };
         const auto stands = [&player](const QString &part) {
             const QStringList words = player.told.filter(u"osd-msg1"_s);
-            return !words.isEmpty() && words.last().contains(u"Paused"_s) && words.last().contains(part) && !player.wasTold(u"show-text"_s);
+            return !words.isEmpty() && words.last().contains(u"Paused"_s) && words.last().contains(part) && player.told.filter(u"show-text"_s).join(QString()).remove(u"[\"show-text\",\"\",1]"_s).isEmpty();
         };
         at(12);
         pause(true);
@@ -846,9 +846,22 @@ private Q_SLOTS:
         pause(true);
         QVERIFY(stands(u"is repeated now"_s));
         player.press(Player::repeatWord);
-        QVERIFY(player.told.filter(u"osd-msg1"_s).last().contains(u"Up repeats a part."_s) && player.wasTold(u"any more"_s));
+        QVERIFY(player.told.filter(u"osd-msg1"_s).last().contains(u"Up repeats a part."_s) && player.told.last().contains(u"any more"_s));
+        // The next press takes back what the one before said.
+        player.press(Player::repeatWord);
+        QVERIFY(stands(u"begins here"_s) && player.told.last() == u"[\"show-text\",\"\",1]"_s);
+        player.press(Player::repeatWord);
+        QVERIFY(player.told.last().contains(u"too short"_s));
         pause(false);
         QVERIFY(!player.wasTold(u"show-text"_s));
+        // The next film comes while this one is paused, and may take long.
+        pause(true);
+        player.press(Player::repeatWord);
+        player.told.clear();
+        player.play(item);
+        QVERIFY(player.told.filter(u"osd-msg1"_s).last().contains(u"Loading"_s));
+        pause(false);
+        QVERIFY(!player.wasTold(u"osd-msg1"_s));
     }
 
     void repeatsAPart()
@@ -1363,8 +1376,10 @@ private Q_SLOTS:
         item.mime = u"application/vnd.apple.mpegurl"_s;
         item.content = "#EXTM3U\n";
         player.play(item);
-        QVERIFY(player.told.last().contains(u"hex://234558544d33550a"_s));
-        QVERIFY(player.told.last().contains(u"\"demuxer-lavf-format\":\"hls\""_s));
+        const QStringList loads = player.told.filter(u"loadfile"_s);
+        QCOMPARE(loads.size(), 1);
+        QVERIFY(loads[0].contains(u"hex://234558544d33550a"_s));
+        QVERIFY(loads[0].contains(u"\"demuxer-lavf-format\":\"hls\""_s));
     }
 
     /// A live screen that is late catches up, and nothing sent can set its speed.
