@@ -6,7 +6,8 @@
 # other. So however a home screen ends, this ends well. Apps would outlive it, and so would
 # Bigscreen's own program for controllers. The pause is for a home screen that ends at once.
 trap 'systemctl --user stop "app-*.service" "app-*.scope"; sleep 1; exit 0' EXIT
-folder=${XDG_CONFIG_HOME:-$HOME/.config}/crumpet-home
+config=${XDG_CONFIG_HOME:-$HOME/.config}
+folder=$config/crumpet-home
 choice=$(cat "$folder/chosen" 2>/dev/null)
 # Another version of the system may have repaired what stopped it.
 version=$(. "${CRUMPET_RELEASE:-/usr/lib/os-release}"; echo "$IMAGE_VERSION")
@@ -19,9 +20,23 @@ grown_up() {
   [ $? = 10 ]
 }
 [ "$choice" != bigscreen ] || grown_up || choice=crumpet
+# Our own home screen takes the Home and volume buttons from Bigscreen for good: KWin remembers which
+# button is whose. So Bigscreen's are put away before that, and brought back.
+buttons=$config/kglobalshortcutsrc put_away=$config/crumpet-home/bigscreen-buttons
+# KWin's list has a part for our own home screen from then on.
+taken() { grep -qsxF '[crumpet-home]' "$buttons"; }
 if [ "$choice" = bigscreen ]; then
+  if [ -e "$put_away" ]; then mv "$put_away" "$buttons"
+  # They could not be put away, or this version was not there yet. Without a list, Bigscreen makes its own.
+  # The old one stays beside it, for whoever had set other keys.
+  elif taken; then mv "$buttons" "$buttons.before"; fi
   /usr/lib/plasma-dbus-run-session-if-needed /usr/bin/plasma-bigscreen-wayland
   exit
+fi
+if [ ! -e "$put_away" ] && ! taken; then
+  mkdir -p "$config/crumpet-home"
+  # Under another name until all of it is there. No list yet is put away as an empty one.
+  { [ ! -e "$buttons" ] || cat "$buttons"; } > "$put_away.new" && sync "$put_away.new" && mv "$put_away.new" "$put_away" || rm -f "$put_away.new"
 fi
 
 # KWin draws and arranges the windows. Of Plasma nothing else runs but what apps ask for.

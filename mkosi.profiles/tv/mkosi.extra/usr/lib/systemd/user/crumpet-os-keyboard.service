@@ -1,0 +1,11 @@
+[Unit]
+Description=Bring Up the Keyboard on the Screen
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=/usr/lib/crumpet-os/show-keyboard
+StandardOutput=null
+Restart=always
+RestartSec=2
+Slice=background.slice
