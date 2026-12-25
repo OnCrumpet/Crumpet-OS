@@ -22,8 +22,8 @@ FocusScope {
             // Its own page for TVs works with a remote. Most sites are made for a mouse.
             { id: "youtube", web: "https://www.youtube.com/tv", name: "YouTube", about: qsTr("No account? Choose “More options”, then “Watch as guest”."), sign: "film", colour: "#7a3b52" },
             { id: "sites", web: "", name: qsTr("Other websites"), about: qsTr("Type an address or search, in Crumpet Browser."), sign: "globe", colour: "#2f5f73" },
-            { id: "net.supertuxkart.SuperTuxKart", name: "SuperTuxKart", about: qsTr("A free racing game for one or more people."), sign: "flag", colour: "#3f7048" },
-            { id: "com.valvesoftware.Steam", only: "x86_64", name: "Steam", about: qsTr("The PC games you have there. Best with a controller."), sign: "controller", colour: "#34466b" },
+            { id: "net.supertuxkart.SuperTuxKart", offered: true, name: "SuperTuxKart", about: qsTr("A free racing game for one or more people."), sign: "flag", colour: "#3f7048" },
+            { id: "com.valvesoftware.Steam", only: "x86_64", offered: true, name: "Steam", about: qsTr("The PC games you have there. Best with a controller."), sign: "controller", colour: "#34466b" },
             { id: "bluetooth", setting: true, name: qsTr("Headphones and controllers"), about: qsTr("Connect them over Bluetooth."), sign: "headphones", colour: "#584a86" },
             { id: "children", setting: true, name: qsTr("Children on this TV?"), about: qsTr("Their own home screen, apps and time limit."), sign: "people", colour: "#2f6b5e" },
             { id: "io.github.oncrumpet.market", find: true, name: qsTr("More to find"), about: qsTr("Crumpet Market shows what runs on this device."), sign: "market", colour: "#8a4a2c" }
@@ -80,6 +80,13 @@ FocusScope {
         const open = rowOf("open")
         if (open) open.rewind()
         go(shown.length ? shown[0].name : "bar")
+    }
+    /// From an app that is still open. Its row is above these, where nobody would see it.
+    function cameBack() {
+        const open = rowOf("open")
+        if (!["start", "others", "tools"].includes(at) || !open || !windows.open.length) return
+        open.rewind()
+        go("open")
     }
     function step(by) {
         const was = at
@@ -167,7 +174,8 @@ FocusScope {
         // What the keys do here. Said small, and only what is not obvious.
         Row {
             // The other two are only there when all fit.
-            readonly property bool roomy: [okHint, holdHint, backHint, homeHint].reduce((sum, one) => sum + (one.wanted ? one.width + spacing : 0), 0) <= room
+            readonly property bool roomy: wide <= room
+            readonly property real wide: [okHint, holdHint, backHint, homeHint].reduce((sum, one) => sum + (one.wanted ? one.width + spacing : 0), 0)
             readonly property real room: glance.visible ? hero.width : page.width - 2 * Look.side
             anchors.left: parent.left
             readonly property bool few: page.rowsAt - page.heroAt < 300 // only what matters most
@@ -191,6 +199,7 @@ FocusScope {
             Hint { visible: page.moving !== ""; key: "◀ ▶"; does: qsTr("move it") }
             Hint { visible: page.moving !== ""; key: pads.buttons.ok || qsTr("OK"); does: qsTr("leave it here") }
             Hint { id: okHint; visible: wanted && hints.roomy; wanted: !hints.few && !page.moving && page.at === "start" && page.app !== null && page.app.web === undefined && !page.app.find && !page.app.setting; key: pads.buttons.ok || qsTr("OK"); does: qsTr("see it in Crumpet Market") }
+            Hint { id: upHint; visible: wanted && hints.wide + width <= hints.room; wanted: !hints.few && !page.moving && page.at !== "bar" && page.at !== "news" && page.row > 0 && page.shown[page.row - 1].name === "open"; key: "▲"; does: qsTr("Open now") }
             Hint { id: holdHint; visible: wanted; wanted: !page.moving; key: pads.buttons.more || qsTr("Hold OK"); does: qsTr("more choices") }
             Hint { id: backHint; room: 620 * Look.u; visible: wanted && hints.roomy; wanted: !page.moving && page.last !== null && page.at === "home"; key: pads.buttons.back || qsTr("Back"); does: page.last ? qsTr("return to %1").arg(page.last.name) : "" }
             Hint { id: homeHint; room: hints.roomy ? 10000 : hints.room - holdHint.width - hints.spacing; visible: wanted; wanted: !page.moving; key: pads.buttons.ok && !pads.buttons.home ? qsTr("Hold the middle button") : qsTr("Hold Home"); does: qsTr("quick menu, in any app") }

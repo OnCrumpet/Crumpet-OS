@@ -31,4 +31,4 @@ overviewEnabled=false
 windowviewEnabled=false
 
 [Effect-hidecursor]
-InactivityDuration=2
+InactivityDuration=5

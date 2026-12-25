@@ -1,6 +1,7 @@
 #include "decide.h"
 #include <QRegularExpression>
 #include <algorithm>
+#include <QSet>
 #include <QtMath>
 
 namespace decide {
@@ -83,22 +84,56 @@ QStringList removalOf(const QString &id, const QString &path, const QString &fla
             path.startsWith(QLatin1String("/var/lib/flatpak/")) ? QStringLiteral("--system") : QStringLiteral("--user"), app};
 }
 
-QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed)
+QStringList addingOf(const QString &id)
+{
+    // As Flatpak wants a name to be. It goes to a command.
+    static const QRegularExpression name(QStringLiteral("^[A-Za-z_][A-Za-z0-9_]*([.][A-Za-z0-9_][A-Za-z0-9_-]*){2,}\\z"));
+    if (!name.match(id).hasMatch() || id.size() > 255)
+        return {};
+    return {QStringLiteral("flatpak"), QStringLiteral("install"), QStringLiteral("--noninteractive"), QStringLiteral("--assumeyes"),
+            QStringLiteral("--system"), QStringLiteral("flathub"), id};
+}
+
+bool keepsOneForEach(const QString &id, const QString &path)
+{
+    // Not every game: Steam and others like it would want an account, and all their games again.
+    static const QStringList games = {QStringLiteral("net.sourceforge.ExtremeTuxRacer"), QStringLiteral("net.hhoney.rota"), QStringLiteral("de.informationsanarchistik.teapot.megamichi.duckrun"),
+                                      QStringLiteral("org.gottcode.CuteMaze"), QStringLiteral("org.gnome.TwentyFortyEight"), QStringLiteral("net.supertuxkart.SuperTuxKart"),
+                                      QStringLiteral("org.supertuxproject.SuperTux"), QStringLiteral("com.agateau.PixelWheels"), QStringLiteral("org.kde.gcompris")};
+    // What one person added for themselves is only found from that person's own folder.
+    return path.startsWith(QLatin1String("/var/lib/flatpak/")) && games.contains(id);
+}
+
+bool isChild(const QString &id)
+{
+    static const QRegularExpression child(QStringLiteral("^c[0-9]{1,9}\\z"));
+    return child.match(id).hasMatch();
+}
+
+QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed, bool addedEarly)
 {
     QStringList row;
     for (const QString &id : saved)
         if (present.contains(id) && !removed.contains(id) && !row.contains(id))
             row << id;
-    // Crumpet's own go first where nothing was arranged yet.
-    QStringList fresh;
+    // Crumpet Market and Browser are first either way.
+    QStringList fresh, came;
     for (const QString &id : own)
         if (present.contains(id))
+            (addedEarly && own.indexOf(id) >= 2 ? came : fresh) << id;
+    for (const QString &id : present)
+        if (!own.contains(id))
             fresh << id;
-    fresh << present;
+    fresh << came;
     for (const QString &id : std::as_const(fresh))
         if (!removed.contains(id) && !row.contains(id))
             row << id;
     return row;
+}
+
+bool tellsTheWay(const QString &app, const QStringList &told)
+{
+    return !app.isEmpty() && !app.startsWith(QLatin1String("io.github.oncrumpet.")) && told.size() < 3 && !told.contains(app);
 }
 
 QStringList moved(QStringList row, const QString &id, int by)
@@ -216,6 +251,103 @@ HomeButton::Said HomeButton::up(qint64 now)
     const Said said = m_told ? Nothing : now - m_since >= holdAfter ? Held : Pressed;
     m_since = -1;
     return said;
+}
+
+bool onlyKnowsMouse(const QString &app)
+{
+    // [From knowing them, not tried: only KolourPaint was, and Tux Paint up to its title.] The quick menu has a switch
+    // for every app, and what was chosen there counts more.
+    using namespace Qt::StringLiterals;
+    static const QSet<QString> known{
+        // For children, and for drawing
+        u"org.tuxpaint.Tuxpaint"_s, u"org.kde.ktuberling"_s, u"org.kde.gcompris"_s, u"org.kde.blinken"_s,
+        u"org.kde.kolourpaint"_s, u"com.github.maoschanz.drawing"_s, u"org.kde.krita"_s, u"org.gimp.GIMP"_s, u"org.inkscape.Inkscape"_s,
+        // Cards and tiles
+        u"io.sourceforge.pysolfc.PySolFC"_s, u"org.gnome.Aisleriot"_s, u"org.gnome.Mahjongg"_s, u"org.kde.kpat"_s,
+        u"org.kde.kmahjongg"_s, u"org.kde.kshisen"_s};
+    return known.contains(app);
+}
+
+Grip::Does Grip::down(qint64 now)
+{
+    if (m_since >= 0) // Two keys for OK, or a held one that repeats.
+        return Nothing;
+    if (m_stays) {
+        m_stays = false;
+        return Release;
+    }
+    m_since = now;
+    m_moved = false;
+    return Press;
+}
+
+Grip::Does Grip::up(qint64 now)
+{
+    if (m_since < 0)
+        return Nothing;
+    m_stays = !m_moved && now - m_since >= staysAfter;
+    m_since = -1;
+    return m_stays ? Stays : Release;
+}
+
+Grip::Does Grip::letGo()
+{
+    const bool held = m_since >= 0 || m_stays;
+    m_since = -1;
+    m_stays = false;
+    return held ? Release : Nothing;
+}
+
+double pointerSpeed(qint64 held)
+{
+    const double far = std::clamp(held / 1200.0, 0.0, 1.0);
+    return 0.08 + 0.72 * far * far;
+}
+
+void Hand::key(Key key, bool down, qint64 now)
+{
+    if (key == Ok) {
+        press(down ? m_grip.down(now) : m_grip.up(now));
+    } else if (key == Back) {
+        if (m_back != down)
+            m_mouse.back(m_back = down);
+    } else if (!down) {
+        m_arrows.remove(key);
+    } else {
+        const bool first = m_arrows.isEmpty();
+        m_arrows.insert(key);
+        if (first) {
+            // The shortest press moves it too.
+            m_since = now;
+            m_last = now - 16;
+            step(now);
+        }
+    }
+}
+
+void Hand::step(qint64 now)
+{
+    const auto way = [this](Key less, Key more) { return int(m_arrows.contains(more)) - int(m_arrows.contains(less)); };
+    const QPointF by = QPointF(way(Left, Right), way(Up, Down)) * pointerSpeed(now - m_since) * (now - m_last) / 1000;
+    m_last = now;
+    if (by.isNull())
+        return;
+    m_grip.moved();
+    m_mouse.move(by);
+}
+
+void Hand::letGo()
+{
+    m_arrows.clear();
+    press(m_grip.letGo());
+    if (m_back)
+        m_mouse.back(m_back = false);
+}
+
+void Hand::press(Grip::Does does)
+{
+    if (does == Grip::Press || does == Grip::Release)
+        m_mouse.button(does == Grip::Press);
 }
 
 Join joinBy(const Wifi &wifi)

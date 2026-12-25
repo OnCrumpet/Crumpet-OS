@@ -62,6 +62,8 @@ device() { # a home with settings of its own, and everything works
   echo crumpet > "$home/.config/crumpet-home/chosen"; echo crumpet > "$home/.config/crumpet-phone/chosen"
   echo mine | tee "$home/.config/crumpet-home/tiles" > "$home/.config/crumpet-phone/tiles"; echo lock > "$home/.config/kscreenlockerrc"
   echo x > "$home/.config/kwinrc"; echo x > "$home/.cache/shaders/x"; echo x > "$home/.var/app/x/cache/x"; echo x > "$home/.var/app/x/data/x"; echo x > "$home/Pictures/x"
+  local child=$home/.local/share/crumpet-children/c1; mkdir -p "$child"/{.cache/flatpak,.var/app/x/{cache,data}} "$home/.local/share/crumpet-home"
+  echo saved | tee "$child/.var/app/x/data/x" "$child/.var/app/x/cache/x" "$child/.cache/flatpak/x" > "$home/.local/share/crumpet-home/x"
   chown -R 1000:1000 "$home"
   echo "populated 0" > "$work/cgroup/user.slice/cgroup.events"
   echo '{"running":"1","previous":null,"went_back_from":null}' > "$work/status"; echo 5000 > "$work/free"
@@ -79,6 +81,7 @@ device; repair no-home fresh yes
 is "fresh settings" "$(restarts) $(ls "$work"/home/one/.config/kwinrc "$work"/home/one/.config/crumpet-{home,phone}/tiles 2>/dev/null | wc -l)" "1 0 0"
 is "  the old ones are kept" "$(kept "$work"/home/one/.before-repair/*/.config/{kwinrc,crumpet-home/tiles,crumpet-phone/tiles})" "x mine mine"
 is "  it is the same home screen, and it locks as before" "$(kept .config/{crumpet-home/chosen,crumpet-phone/chosen,kscreenlockerrc})" "crumpet crumpet lock"
+is "  what the children saved in games stays" "$(kept .local/share/crumpet-children/c1/.var/app/x/data/x .local/share/crumpet-home/x)" saved
 is "  as the person" "$(stat -c %u "$work/home/one/.config/crumpet-home/chosen")" 1000
 device; rm -r "$work/home/one/.config/crumpet-home"; ln -s "$work/data" "$work/home/one/.config/crumpet-home"; echo root > "$work/data/chosen"
 repair no-home fresh yes; is "  also when it is a link, and what that leads to stays" "$(restarts) $(kept .config/crumpet-home/chosen) $(cat "$work/data/chosen") $([ -L "$work/home/one/.config/crumpet-home" ] || echo moved)" "1 0 root root moved"
@@ -91,7 +94,7 @@ is "when they cannot be moved, it says so" "$(shown "could not be moved") $(kept
 device; repair no-home; is "there is room" "$(shown "disk is full")" 0
 echo 50 > "$work/free"; repair no-home room cancel
 is "a full disk is told, also after it" "$(shown "disk is full") $(shown "too little room")" "2 1"
-is "  what apps can get again goes, and nothing else" "$(cd "$work/home/one" && find . -type f -name x | sort | xargs)" "./.var/app/x/data/x ./Pictures/x"
+is "  what apps can get again goes, and nothing else" "$(cd "$work/home/one" && find . -type f -name x | sort | xargs)" "./.local/share/crumpet-children/c1/.var/app/x/data/x ./.local/share/crumpet-home/x ./.var/app/x/data/x ./Pictures/x"
 rm "$work"/{did,pages}; echo 5000 > "$work/free"; echo 50 > "$work/before"; repair no-home room; is "  and with room again it restarts" "$(restarts) $(shown "too little room")" "1 0 0"; rm -f "$work/before"
 device; mkdir "$work/data/theirs"; echo x > "$work/data/theirs/x"; chown -R 1000 "$work/data/theirs"; rm -r "$work/home/one/.cache"; ln -s "$work/data/theirs" "$work/home/one/.cache"
 echo 50 > "$work/free"; repair no-home room cancel; is "  not through a link" "$(ls "$work/data/theirs")" x

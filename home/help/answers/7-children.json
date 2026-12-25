@@ -54,7 +54,9 @@
     "Is a grown-up with you? They choose the lock at the top, enter the PIN and choose an app.",
     "Do you see no pictures, but a question for the PIN? Then a grown-up has to choose with you."
    ],
+   "then": "Some of the games there are not on this device yet. They come when a grown-up says yes.",
    "rests": {
+    "home/ui/Child.qml": ["return [...here.forChildren(), ...Games.missing()]"],
     "home/ui/ChildHome.qml": ["{ id: \"\", name: qsTr(\"Another app\"), sign: \"plus\" }", "Press what you like. A grown-up sees it after the PIN and decides.", "id: grown; visible: page.part === \"wishes\"; sign: \"lock\""],
     "home/ui/Main.qml": ["A grown-up enters the PIN and chooses one."]
    }

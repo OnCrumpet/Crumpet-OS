@@ -4,6 +4,8 @@
 #include <QTest>
 #include <QtEndian>
 
+using namespace Qt::StringLiterals;
+
 class MixTest : public QObject
 {
     Q_OBJECT
@@ -29,6 +31,19 @@ class MixTest : public QObject
         for (size_t i = 0; i < m_beats.at.size(); i += bar ? size_t(m_beats.inBar) : 1)
             least = qMin(least, qAbs(m_beats.at[i] - place));
         return least;
+    }
+    /// How many samples a file of ours has. None when it isn't there, or isn't Opus.
+    static qint64 samples(const QString &name)
+    {
+        QFile file(QStringLiteral(HOME_DIR "/") + name);
+        if (!file.open(QFile::ReadOnly))
+            return 0;
+        const QByteArray all = file.readAll();
+        // Opus says how many samples to skip at the start, and Ogg where the last page ends.
+        const auto head = all.indexOf("OpusHead"), last = all.lastIndexOf("OggS");
+        if (head <= 0 || last <= head || all.size() <= last + 14)
+            return 0;
+        return qFromLittleEndian<qint64>(all.constData() + last + 6) - qFromLittleEndian<quint16>(all.constData() + head + 10);
     }
 private Q_SLOTS:
     void initTestCase()
@@ -150,14 +165,19 @@ private Q_SLOTS:
     void theLayersAreAsLongAsTheBeatsSay()
     {
         for (const char *name : Mix::names) {
-            QFile file(QStringLiteral(HOME_DIR "/music/layers/%1.ogg").arg(QLatin1String(name)));
-            QVERIFY2(file.open(QFile::ReadOnly), name);
-            const QByteArray all = file.readAll();
-            // Opus says how many samples to skip at the start, and Ogg where the last page ends.
-            const auto head = all.indexOf("OpusHead"), last = all.lastIndexOf("OggS");
-            QVERIFY2(head > 0 && last > head && all.size() > last + 14, name);
-            const auto skipped = qFromLittleEndian<quint16>(all.constData() + head + 10);
-            QCOMPARE(qFromLittleEndian<qint64>(all.constData() + last + 6) - skipped, m_beats.length);
+            QCOMPARE(samples(u"music/layers/%1.ogg"_s.arg(QLatin1String(name))), m_beats.length);
+        }
+    }
+    /// The program leaves out one that is missing, or longer than this, and the button is silent.
+    void theSmallSoundsAreThere()
+    {
+        for (const char *name : {"move-1", "move-2", "move-3", "ok", "back", "edge"}) {
+            const qint64 length = samples(u"clicks/%1.ogg"_s.arg(QLatin1String(name)));
+            QVERIFY2(length > 0 && length <= 2 * Mix::rate, name);
+        }
+        for (const char *name : {"finished", "failed"}) {
+            const qint64 length = samples(u"music/layers/chime-%1.ogg"_s.arg(QLatin1String(name)));
+            QVERIFY2(length > 0 && length <= 10 * Mix::rate, name);
         }
     }
     void bellsMakeRoomForTheChime()

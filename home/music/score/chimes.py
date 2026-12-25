@@ -1,24 +1,18 @@
-"""The two chimes that end an update, played like round 6: chords rolled, everything rings out by itself."""
-import sys, os, numpy as np, soundfile as sf
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.dirname(os.path.dirname(HERE))]
-import score as S, song
-from studio import hands, mix
-# (beat, note, strength, thousandths of a second late). Finished: the idea climbs home to a high B. Failed: two soft steps down, E to B.
+"""The two chimes that end an update, low and warm. The pair is meant for all of Crumpet, so that "done" and "not this time"
+sound the same everywhere. They were written for Crumpet Market, for soft vibraphone, a marimba for the low note, and a quiet synthesised
+swell under the chord. This is their score, and how it is played."""
+# (player, note, thousandths of a second from the start, dB)
 CHIMES = {
-    "finished": dict(vibraphone=[(0, "D#5", 60, 0), (.5, "F#5", 66, 0), (1, "B5", 84, 6)], bass=[(1, "B2", 72, 0)],
-                     guitar=[(1, "D#3", 48, -60), (1, "G#3", 50, -40), (1, "C#4", 54, -20), (1, "F#4", 60, 0)], harp=[(1.5, "F#5", 40, 0), (2, "D#6", 52, 8)]),
-    "failed": dict(vibraphone=[(0, "C#5", 58, 0), (1, "B4", 64, 10)], bass=[(0, "E2", 60, 0), (1, "B2", 54, 0)],
-                   guitar=[(0, "E3", 44, -36), (0, "G#3", 46, -18), (0, "B3", 50, 0), (1, "D#3", 44, -60), (1, "F#3", 46, -30), (1, "B3", 52, 0)])}
-if __name__ == "__main__":
-    for name, parts in CHIMES.items():
-        p = song.Hands(); p.bars, p.seconds = 2, 8 * song.BEAT; p._at = np.arange(9) * song.BEAT
-        for part, notes in parts.items():
-            inst = {"bass": "bass-soft", "guitar": "guitar-archtop"}.get(part, part)
-            out = []
-            for b, n, v, ms in notes:
-                stop = 1 if name == "failed" and b == 0 and part in ("guitar", "bass") else 7
-                out.append((b * song.BEAT + ms / 1000, (stop - b) * song.BEAT, S.key(n), v, {"release": .5}))
-            p.part(part, inst, hands.struck(sorted(out, key=lambda n: n[:4]), 70), [dict(at=b, key=S.key(n), long=1, late=ms / 1000) for b, n, v, ms in notes])
-        y = mix.mix(p, song.TRACKS, None, None, False, song.dry(p), **{**song.MASTER, "loudness": -20})[0][int(mix.LEAD * mix.SR):][:int(5.2 * mix.SR)]
-        n = int(2.6 * mix.SR); y[-n:] *= (np.cos(np.linspace(0, np.pi, n))[:, None] + 1) / 2
-        sf.write(os.path.join(HERE, "out", f"chime-{name}.wav"), y, mix.SR, subtype="FLOAT"); print(name, len(y) / mix.SR, np.abs(y).max())
+    # The home chord, climbed: its fifth, its root, its third, then all of it.
+    "finished": [("vibraphone", "F#3", 0, -3), ("vibraphone", "B3", 150, -2), ("vibraphone", "D#4", 300, -1),
+                 ("marimba", "B2", 470, -4), ("vibraphone", "B3", 470, -3), ("vibraphone", "D#4", 478, -3), ("vibraphone", "F#4", 485, 0),
+                 ("swell", "B3", 470, -13), ("swell", "D#4", 470, -14), ("swell", "F#4", 470, -14)],
+    # Two chords, E and then home. Nothing falls hard: no harm was done.
+    "failed": [("marimba", "E3", 0, -4), ("vibraphone", "B3", 0, -3), ("vibraphone", "E4", 8, -2), ("vibraphone", "G#4", 16, -1),
+               ("swell", "E4", 0, -14), ("swell", "G#4", 0, -15),
+               ("marimba", "B2", 760, -3), ("vibraphone", "B3", 760, -3), ("vibraphone", "D#4", 768, -2), ("vibraphone", "F#4", 776, 0),
+               ("swell", "B3", 760, -13), ("swell", "D#4", 760, -14), ("swell", "F#4", 760, -14)]}
+FADE_IN = {"vibraphone": .012, "marimba": .022, "swell": .4}       # seconds: a soft mallet, not a strike
+DARKER = 2400                                                      # Hz: above this it gets quieter quickly
+ROOM = dict(seconds=1.1, db=-15)
+LOUD = -33.3                                                       # LUFS over the loudest .4 seconds: 1 dB over the loud places of the music

@@ -36,6 +36,13 @@ bool mayFetch(const QUrl &url, const QList<QHostAddress> &own)
     return std::any_of(host.begin(), host.end(), [](QChar c) { return c.isLetter(); }) && !host.startsWith("0x"_L1);
 }
 
+bool isFromHome(const Item &item)
+{
+    const QString host = item.url.host();
+    QHostAddress address;
+    return address.setAddress(host) ? address.isPrivateUse() || address.isLinkLocal() : host.endsWith(".local"_L1, Qt::CaseInsensitive);
+}
+
 QString plain(const QString &text, int most)
 {
     QString line;

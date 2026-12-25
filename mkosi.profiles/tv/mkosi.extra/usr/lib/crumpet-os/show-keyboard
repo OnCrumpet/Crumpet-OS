@@ -1,0 +1,19 @@
+#!/bin/bash
+# Brings up the keyboard on the screen when a text field is chosen. KWin should do that by itself,
+# and does from the second time on, but the first time it only does so when it is told to:
+# https://bugs.kde.org/show_bug.cgi?id=528575
+# Without a keyboard plugged in, that first time is the password of the Wi-Fi.
+kwin() { busctl --user "$1" org.kde.KWin /VirtualKeyboard org.kde.kwin.VirtualKeyboard "${@:2}"; }
+# Not where the person switched it off in Bigscreen's quick settings.
+show() {
+  [ "$(kwin get-property active)" = "b true" ] && [ "$(kwin get-property visible)" = "b false" ] &&
+    [ "$(kwin call willShowOnActive)" = "b true" ] && kwin call forceActivate
+}
+# It listens all the time, so that nothing is missed while something is being shown. The first line that
+# counts says that KWin is there: a field may have been chosen before that.
+gdbus monitor --session --dest org.kde.KWin --object-path /VirtualKeyboard | while read -r line; do
+  [[ $line == *.activeChanged* || $line == *" is owned by "* ]] || continue
+  sleep .3 # Long enough for KWin to have done it.
+  show
+done
+# If this ended, systemd starts it again.
