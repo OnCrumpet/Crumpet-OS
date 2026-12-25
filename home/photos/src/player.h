@@ -30,7 +30,8 @@ public:
     /// Where the pictures of the film go.
     Q_INVOKABLE void watch(QVideoSink *sink);
     /// The next picture of a stopped film, or with -1 the one before.
-    Q_INVOKABLE void step(int by, qint64 duration) { m_steps.step(by, duration); }
+    Q_INVOKABLE void step(int by, qint64 duration, bool held) { m_steps.step(by, duration, held); }
+    Q_INVOKABLE void endSteps() { m_steps.stop(); }
 Q_SIGNALS:
     void play();
     void pause();
