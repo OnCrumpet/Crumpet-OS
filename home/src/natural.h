@@ -51,7 +51,8 @@ Q_SIGNALS:
     void arrived(const QString &language, bool first);
     void said();
     /// The program ended or did not start. This is what was still to be said.
-    /// `worked`: it had said something before, so it may have been the text.
+    /// `worked`: it had said something before and stopped by itself, so it may have been the text. One that
+    /// took too long may be too much for this device, and would be so with the next text as well.
     void broke(const QString &text, const QString &language, bool worked);
 
 private:
@@ -71,5 +72,5 @@ private:
     QTemporaryDir m_sounds;
     QStringList m_lines, m_ready;
     QString m_asked, m_left, m_leftLanguage;
-    bool m_waiting = false, m_stale = false, m_fresh = false, m_first = false, m_worked = false;
+    bool m_waiting = false, m_stale = false, m_fresh = false, m_first = false, m_slow = false, m_worked = false;
 };

@@ -64,7 +64,10 @@ Natural::Natural(const QString &folder, const QString &kept, QObject *parent)
 
     m_late.setSingleShot(true);
     // What it has not said by then goes the way of a voice that stopped.
-    connect(&m_late, &QTimer::timeout, &m_speaker, &QProcess::kill);
+    connect(&m_late, &QTimer::timeout, this, [this] {
+        m_slow = true;
+        m_speaker.kill();
+    });
     m_speaker.setProcessChannelMode(QProcess::ForwardedErrorChannel);
     connect(&m_speaker, &QProcess::readyReadStandardOutput, this, [this] {
         while (m_speaker.canReadLine()) {
@@ -90,7 +93,7 @@ Natural::Natural(const QString &folder, const QString &kept, QObject *parent)
         if (m_waiting && !stale)
             left.prepend(m_asked);
         const QString language = m_running;
-        m_worked = !m_fresh;
+        m_worked = !m_fresh && !m_slow;
         m_running.clear();
         m_lines.clear();
         m_waiting = m_stale = false;
@@ -221,6 +224,7 @@ void Natural::say(const QString &text, const QString &language)
         stop();
         m_running = language;
         m_fresh = true;
+        m_slow = false;
         const QString from = kept(language);
         m_speaker.start(m_folder + u"/piper"_s, {u"-m"_s, from + u"/voice.onnx"_s, u"--espeak-data"_s, u"/usr/share/espeak-ng-data"_s, u"--data-dir"_s, from + u"/words"_s, u"-d"_s, m_sounds.path()});
     }

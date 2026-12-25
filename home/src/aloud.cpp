@@ -207,7 +207,11 @@ QString Aloud::tidy(const QString &text)
 {
     constexpr int listens = 1000, most = 7, alike = 4;
     QList<uint> all;
-    for (const QString &line : text.normalized(QString::NormalizationForm_C).split(u'\n')) {
+    for (QString line : text.normalized(QString::NormalizationForm_C).split(u'\n')) {
+        // A voice can take these for orders.
+        for (QChar &one : line)
+            if (one.category() == QChar::Other_Control)
+                one = u' ';
         if (!all.isEmpty())
             all << u'\n';
         // Only signs: the first says enough, and it may be a key of the keyboard.
@@ -218,9 +222,6 @@ QString Aloud::tidy(const QString &text)
         char32_t last = 0;
         int same = 0;
         for (char32_t one : line.left(listens).toUcs4()) {
-            // A voice can take these for orders.
-            if (QChar::category(one) == QChar::Other_Control)
-                one = u' ';
             same = one == last ? same + 1 : 1;
             last = one;
             if (same <= alike || !QChar::isLetter(one))

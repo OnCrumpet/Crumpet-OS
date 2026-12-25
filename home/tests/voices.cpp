@@ -244,12 +244,15 @@ done
     void whatItCannotSayIsHandedOn_data()
     {
         QTest::addColumn<QString>("text");
-        QTest::newRow("stops") << "stop.\nFour.";
-        QTest::newRow("hangs") << "hang.\nFour.";
+        QTest::addColumn<bool>("worked");
+        QTest::newRow("stops") << "stop.\nFour." << true;
+        // Too slow is no matter of one text. The next would be as slow.
+        QTest::newRow("hangs") << "hang.\nFour." << false;
     }
     void whatItCannotSayIsHandedOn()
     {
         QFETCH(QString, text);
+        QFETCH(bool, worked);
         bring("de");
         Natural natural(m_at->path(), kept());
         QSignalSpy broke(&natural, &Natural::broke), said(&natural, &Natural::said);
@@ -259,9 +262,16 @@ done
         natural.say(text, "de");
         QTRY_COMPARE(broke.size(), 1);
         QCOMPARE(broke[0][0].toString(), text);
+        QCOMPARE(broke[0][2].toBool(), worked);
         natural.patience = 15000;
         natural.say("Five.", "de");
         QTRY_VERIFY(read("played").endsWith("Five.\n"));
+        // Nor does it count against the voice when nobody wants the text any more.
+        natural.say("stop.", "de");
+        QVERIFY(natural.hush());
+        QTRY_COMPARE(broke.size(), 2);
+        QCOMPARE(broke[1][0].toString(), "");
+        QVERIFY(broke[1][2].toBool());
     }
     void withoutItsProgramNothingIsLost()
     {
@@ -319,6 +329,21 @@ done
         aloud.say("Four.");
         QTRY_COMPARE(said.size(), 6);
         QVERIFY(read("small").endsWith("Four.\n"));
+    }
+    void aVoiceThatIsTooSlowRests()
+    {
+        bring("de");
+        Aloud aloud(nullptr, m_at->path(), kept());
+        QSignalSpy said(&aloud, &Aloud::said);
+        aloud.say("One.", "de");
+        QTRY_COMPARE(said.size(), 1);
+        aloud.setPatience(100);
+        aloud.say("hang.", "de");
+        QTRY_COMPARE(said.size(), 2);
+        aloud.say("Two.", "de");
+        QTRY_COMPARE(said.size(), 3);
+        QCOMPARE(read("played"), "One.\n");
+        QCOMPARE(read("small"), "hang.\nTwo.\n");
     }
     void andThenItIsAskedAgain()
     {
@@ -405,6 +430,8 @@ done
         QCOMPARE(Aloud::tidy(QString("A.").repeated(9) + " Yes. No."), "A,A,A,A,A,A,A,A,A, Yes. No.");
         QCOMPARE(Aloud::tidy(QString("ab").repeated(2000)).size(), 1000);
         QCOMPARE(Aloud::tidy("é\u00015S."), "é 5S.");
+        QCOMPARE(Aloud::tidy("\u0001+"), "+");
+        QCOMPARE(Aloud::tidy("..........A"), " , , , , ,A");
         QCOMPARE(Aloud::tidy("**********\n★★★★★★★★.\n-."), "*\n★\n-");
         QCOMPARE(Aloud::tidy("月・火・水・木・金・土・日・祝・休"), "月,火,水,木,金,土,日,祝,休");
         // Signs that only a voice takes for letters are no way round it. tidy() can't know them all.

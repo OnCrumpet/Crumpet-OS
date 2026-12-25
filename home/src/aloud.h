@@ -60,8 +60,9 @@ public:
     static QString tidy(const QString &text);
     /// What the voice calls a language.
     static QString voice(const QString &language);
-    /// Milliseconds that the natural voice is left alone after it could not even start.
+    /// Milliseconds that the natural voice is left alone after it could not even start, or was too slow.
     int rest = 60000;
+    void setPatience(int milliseconds) { m_natural.patience = milliseconds; }
 Q_SIGNALS:
     void changed();
     /// It came to the end or was silenced, and has nothing more to say.
