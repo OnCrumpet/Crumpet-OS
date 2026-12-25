@@ -3,13 +3,15 @@
 The weather, timers and alarms on the TV, with a remote. "Weather and clock" is a working name.
 
 ![The weather in a town](../pictures/weather.jpg)
+![One day, by the hour](../pictures/weather-day.jpg)
 ![Timers](../pictures/weather-timers.jpg)
 
-The weather in the picture is made up.
+The weather in the pictures is made up.
 
 ## What it does
 
-- **Weather:** now, by the hour for a day, and by the day for ten days. Up to eight places.
+- **Weather:** now, by the hour for a day, and by the day for ten days. OK on a day shows its hours, with
+  the wind and the rain. After about two days the source goes by six hours. Up to eight places.
 - **Timers:** one press starts one, and several can run at once.
 - **Alarms:** once, or on some days of the week.
 - **What rings** is shown over whatever is open, with "End it" and "5 more minutes". A film goes on under

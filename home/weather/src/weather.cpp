@@ -66,6 +66,7 @@ QVariantMap Weather::drawn(const Spot &spot)
         const int digits = units.fahrenheit ? 2 : much < 10 ? 1 : 0;
         return (units.fahrenheit ? tr("%1 in") : tr("%1 mm")).arg(here.toString(units.fahrenheit ? qMax(0.01, much) : much, 'f', digits));
     };
+    const auto wind = [&](std::optional<double> metres) { return metres ? here.toString(forecast::windIn(*metres, units), 'f', 0) + u' ' + inWords(units.wind) : QString(); };
     const auto warm = [&](double celsius) { return here.toString(forecast::degrees(celsius, units)) + u'°'; };
 
     QVariantMap place{{u"name"_s, spot.name}, {u"about"_s, spot.region.isEmpty() || spot.region == spot.name ? landOf(spot.country) : spot.region}};
@@ -97,13 +98,23 @@ QVariantMap Weather::drawn(const Spot &spot)
         const bool today = days.isEmpty();
         if (today)
             low = qMin(low, day.low), high = qMax(high, day.high);
-        days << QVariantMap{{u"name"_s, today ? tr("Today") : here.standaloneDayName(day.date.dayOfWeek(), QLocale::ShortFormat)}, {u"whole"_s, today ? tr("Today") : here.standaloneDayName(day.date.dayOfWeek())},
+        QVariantList parts;
+        std::optional<double> strongest;
+        for (const auto &part : forecast::parts(kept.steps, moment, day.date, there.timeZone())) {
+            const auto time = [&](const QDateTime &at) { return Clock::written(at.toTimeZone(there.timeZone()).time(), true); };
+            if (part.wind)
+                strongest = qMax(strongest.value_or(0), *part.wind);
+            parts << QVariantMap{{u"time"_s, part.hours == 1 ? time(part.at) : tr("%1 to %2").arg(time(part.at), time(part.at.addSecs(part.hours * 3600)))}, {u"hour"_s, part.hours == 1},
+                                 {u"sign"_s, forecast::signOf(part.symbol)}, {u"says"_s, inWords(forecast::nameOf(part.symbol))}, {u"high"_s, warm(part.high)},
+                                 {u"low"_s, part.hours == 1 ? QString() : warm(part.low)}, {u"rain"_s, rain(part.rain)}, {u"wind"_s, wind(part.wind)}};
+        }
+        days << QVariantMap{{u"date"_s, day.date.toString(Qt::ISODate)}, {u"parts"_s, parts}, {u"wind"_s, wind(strongest)}, {u"name"_s, today ? tr("Today") : here.standaloneDayName(day.date.dayOfWeek(), QLocale::ShortFormat)}, {u"whole"_s, today ? tr("Today") : here.standaloneDayName(day.date.dayOfWeek())},
                             {u"sign"_s, forecast::signOf(day.symbol)}, {u"says"_s, inWords(forecast::nameOf(day.symbol))},
                             {u"low"_s, warm(today ? low : day.low)}, {u"high"_s, warm(today ? high : day.high)}, {u"rain"_s, rain(day.rain)}};
     }
     place[u"now"_s] = QVariantMap{{u"warm"_s, warm(now->warm)}, {u"sign"_s, forecast::signOf(now->symbol)}, {u"says"_s, inWords(forecast::nameOf(now->symbol))},
         {u"low"_s, warm(low)}, {u"high"_s, warm(high)},
-        {u"wind"_s, now->wind ? here.toString(forecast::windIn(*now->wind, units), 'f', 0) + u' ' + inWords(units.wind) : QString()},
+        {u"wind"_s, wind(now->wind)},
         {u"damp"_s, now->damp ? here.toString(qRound(*now->damp)) + u'%' : QString()}, {u"rain"_s, next.isEmpty() ? QString() : rain(next.first().rain)}};
     place[u"hours"_s] = hours;
     place[u"days"_s] = days;

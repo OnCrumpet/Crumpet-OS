@@ -11,7 +11,8 @@
 class Weather : public QObject
 {
     Q_OBJECT
-    /// { name, about, time, known, looking, failed, fetched, now, hours, days } for each place.
+    /// { name, about, time, known, looking, failed, fetched, now, hours, days } for each place. Each
+    /// day has its parts, by the hour or by six hours.
     Q_PROPERTY(QVariantList places MEMBER m_places NOTIFY changed)
     Q_PROPERTY(bool fahrenheit READ fahrenheit WRITE setFahrenheit NOTIFY changed)
     /// "km/h", "mph" or "m/s"

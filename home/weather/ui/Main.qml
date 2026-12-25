@@ -18,7 +18,7 @@ Window {
     property string page: startsRinging ? "timers" : "weather"
     property bool unsaved: false
     readonly property var pages: ({ weather: sky, timers: timers, alarms: alarms, settings: settings })
-    readonly property bool choosing: towns.visible || time.visible || days.visible
+    readonly property bool choosing: towns.visible || time.visible || days.visible || day.visible
 
     // The light behind the page is that of the sky.
     readonly property string sign: page === "weather" && sky.here && sky.here.known ? sky.here.now.sign : ""
@@ -100,6 +100,7 @@ Window {
                 visible: window.page === "weather"
                 onLeave: tabs.forceActiveFocus()
                 onChoose: towns.open()
+                onOpen: date => day.open(sky.at, date)
                 onAsk: what => { sheet.from = sky; sheet.ask(what) }
             }
             TimersPage {
@@ -135,6 +136,7 @@ Window {
     }
     TimePage { id: time; anchors.fill: parent }
     DaysPage { id: days; anchors.fill: parent }
+    DayPage { id: day; anchors.fill: parent; onDone: date => { sky.toDay(date) } }
     Sheet { id: sheet }
     Keyboard { id: keyboard; knows: place }
 

@@ -7,12 +7,20 @@ FocusScope {
     signal leave
     signal choose
     signal ask(var what)
+    signal open(string date)
     property int at: 0
     property string part: "places"     // or "hours" or "days"
     readonly property var here: weather.places[Math.min(at, weather.places.length - 1)] || null
     readonly property var now: here && here.known ? here.now : null
     readonly property var parts: here && here.known ? ["places", ...(here.hours.length ? ["hours"] : []), "days"] : ["places"]
     function enter() { if (!here) { first.forceActiveFocus(); return } go("places") }
+    /// Back from the page of a day.
+    function toDay(date) {
+        const which = here && here.known ? here.days.findIndex(one => one.date === date) : -1
+        if (which < 0) return enter()
+        go("days")
+        days.currentIndex = which
+    }
     function go(name) { part = name; ({ places: places, hours: hours, days: days })[name].forceActiveFocus() }
     onHereChanged: if (activeFocus && !parts.includes(part)) go("places")
 
@@ -192,7 +200,11 @@ FocusScope {
                 wide: Math.max(154 * Look.u, (page.width - 2 * Look.side - (list.length - 1) * 14 * Look.u) / Math.max(1, list.length))
                 high: 264 * Look.u
                 says: one => [one.whole, one.says, qsTr("%1 to %2").arg(one.low).arg(one.high), one.rain]
-                onKey: event => page.moved(event)
+                onKey: event => {
+                    if (!press.isOk(event.key)) return page.moved(event)
+                    event.accepted = true
+                    if (!event.isAutoRepeat && list[currentIndex]) page.open(list[currentIndex].date)
+                }
                 delegateInside: Column {
                     property var one: ({})
                     property bool chosen: false
@@ -209,7 +221,13 @@ FocusScope {
                 }
             }
             // Its licence asks for the name of who made it, where it is shown.
-            Words { anchors { left: parent.left; leftMargin: Look.side } visible: !!page.now; text: qsTr("Forecast: %1").arg("MET Norway"); color: Look.dim; font.pixelSize: 22 * Look.u }
+            Item {
+                width: parent.width
+                height: maker.height
+                visible: !!page.now
+                Words { id: maker; anchors { left: parent.left; leftMargin: Look.side } text: qsTr("Forecast: %1").arg("MET Norway"); color: Look.dim; font.pixelSize: 22 * Look.u }
+                Words { anchors { right: parent.right; rightMargin: Look.side } visible: days.activeFocus; text: qsTr("OK shows the whole day."); color: Look.dim; font.pixelSize: 22 * Look.u }
+            }
         }
     }
 
