@@ -48,13 +48,19 @@ has_printer() { person lpstat -v checked; }
 has_language() { localectl | tee /dev/stderr | grep -q "LANG=$1" && is "$(systemd-run --quiet --pipe --wait locale decimal_point 2>&1)" ,; }
 has_keyboard() { localectl | tee /dev/stderr | grep -q "X11 Layout: $1$"; }
 has_name() { is "$(cat /proc/sys/kernel/hostname)" living-room; }
-has_network() { is "$(nmcli -s -g 802-11-wireless-security.psk connection show checked)" not-a-secret; }
+# nmcli says nothing of a question that went wrong, and shows an empty password. That came once, right after a
+# restart. So this asks again, and after a failure tells whether the password is still in the file.
+has_network() {
+  is "$(nmcli -s -g 802-11-wireless-security.psk connection show checked)" not-a-secret && return
+  grep -H ^psk "$networks"/*; journalctl -b --no-pager -o cat -u NetworkManager -n 5; return 1
+}
+networks=/var/lib/NetworkManager/system-connections
 check_settings() {
   check "the time zone $1" has_zone
   check "the language $1" has_language de_DE.UTF-8
   check "the keyboard $1" has_keyboard de
   check "the device's name $1" has_name
-  check "the Wi-Fi password $1" has_network
+  check "the Wi-Fi password $1" wait_for 30 has_network
 }
 shell_speaks() { tr '\0' '\n' < "/proc/$(pgrep -u crumpet -x $shell | head -1)/environ" | grep ^LANG= | tee /dev/stderr | grep -qx "LANG=$1"; }
 # Market asks for an update by itself, and that fails as long as no release is out.
