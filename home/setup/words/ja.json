@@ -117,5 +117,5 @@
  "Start with the children’s screens": "お子さまのホーム画面から始める",
  "Also when an app wants to do that.": "アプリが行おうとするときも同じです。",
  "The screen may go dark for a moment.": "画面が少しの間暗くなることがあります。",
- "Nothing to remember. Add only apps that you trust.": "何も覚える必要はありません。信頼できるアプリだけを追加してください。"
+ "Nothing to remember. Add only apps that you trust: they are not asked either.": "何も覚える必要はありません。信頼できるアプリだけを追加してください。アプリにもPINは求められません。"
 }

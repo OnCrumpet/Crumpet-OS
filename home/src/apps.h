@@ -50,8 +50,6 @@ public:
     bool waits() const { return !m_starting.isEmpty() && !m_arrives.isActive(); }
     /// The person does not want to wait for it. It opens behind the home screen then.
     Q_INVOKABLE void leave();
-    /// The person went home from this one soon after it came.
-    void leaveBehind(const QString &id) { m_left[id].start(); }
     /// The same with Back on the page that waits for it. One of our own small apps is ended then.
     Q_INVOKABLE void callOff();
     /// Whether this app was left while it started, a short time ago. Without a name: whether any was.

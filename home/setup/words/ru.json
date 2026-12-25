@@ -117,5 +117,5 @@
  "Start with the children’s screens": "Начать с экранов для детей",
  "Also when an app wants to do that.": "И когда это хочет сделать приложение.",
  "The screen may go dark for a moment.": "Экран может ненадолго погаснуть.",
- "Nothing to remember. Add only apps that you trust.": "Ничего не нужно запоминать. Добавляйте только приложения, которым доверяете."
+ "Nothing to remember. Add only apps that you trust: they are not asked either.": "Ничего не нужно запоминать. Добавляйте только приложения, которым доверяете: у них PIN-код тоже не спросят."
 }

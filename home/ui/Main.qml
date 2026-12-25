@@ -301,6 +301,7 @@ Window {
     // The app gets it as Escape. Pressed again it leads home, or Back would do nothing at all in many.
     Binding { target: keys; property: "backAsks"; value: pointer.backUnknown }
     Timer { id: backAgain; interval: 6000 }
+    onHearsChanged: backAgain.stop() // The quick menu came over it, for example.
     function backOnce() {
         if (backAgain.running) { backAgain.stop(); notes.drop("back"); keys.askHome(); return }
         backAgain.restart()
@@ -312,6 +313,7 @@ Window {
     Connections { target: windows; function onChanged() { window.pointed = window.pointed.filter(id => windows.open.some(one => one.id === id)) } }
     Connections {
         target: pointer
+        function onBack() { window.backOnce() }
         function onChanged() {
             const ok = pads.buttons.ok || qsTr("OK")
             if (pointer.holds) notes.say({ topic: "pointer", icon: "input-mouse", title: qsTr("The button stays down"), text: qsTr("Move the arrows to draw or drag. %1 lets go.").arg(ok) })

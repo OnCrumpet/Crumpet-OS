@@ -52,6 +52,8 @@ public:
     void letGo();
     bool eventFilter(QObject *hand, QEvent *event) override;
 Q_SIGNALS:
+    /// Back of a controller, in an app that does not know it.
+    void back();
     void changed();
 
 private:

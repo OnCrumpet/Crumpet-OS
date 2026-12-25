@@ -117,5 +117,5 @@
  "Start with the children’s screens": "先设置孩子的主屏幕",
  "Also when an app wants to do that.": "应用想这样做时也会询问。",
  "The screen may go dark for a moment.": "屏幕可能会暂时变黑。",
- "Nothing to remember. Add only apps that you trust.": "无需记住任何内容。请只添加您信任的应用。"
+ "Nothing to remember. Add only apps that you trust: they are not asked either.": "无需记住任何内容。请只添加您信任的应用：系统也不会向它们询问。"
 }
