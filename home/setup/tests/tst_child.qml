@@ -88,7 +88,7 @@ Item {
             family.asked = []
             family.refuses = family.slow = false; family.late = []
             settings.page.section = "children"; settings.page.activeFocus = true
-            settings.wanted = {}; settings.draft = null
+            settings.wanted = {}; settings.draft = settings.refused = null
             apps.allowed = top.all.slice(0, 2)
             apps.started = ""
             apps.canAdd = false
@@ -663,6 +663,21 @@ Item {
             settings.lines().find(one => one.label === "Crumpet Browser").run()
             settings.page.asked.choices.find(one => one.label === "Only YouTube Kids instead").run()
             compare(settings.child.apps.join(), "a," + site)
+            // The wish is answered once that was kept.
+            family.refuses = true
+            settings.send()
+            compare(family.child.wishes.length, 1)
+            family.refuses = false
+            // Nor if they thought better of it at once.
+            settings.lines().find(one => one.label === "Crumpet Browser").run()
+            settings.page.asked.choices.find(one => one.label === "Only YouTube Kids instead").run()
+            settings.lines().find(one => one.label === "YouTube Kids").run()
+            settings.send()
+            compare(family.child.wishes.length, 1)
+            settings.lines().find(one => one.label === "Crumpet Browser").run()
+            const instead = settings.page.asked.choices.find(one => one.label === "Only YouTube Kids instead")
+            verify(instead.about.includes("advertising") && instead.about.includes("together"))
+            instead.run()
             settings.send()
             compare(family.child.wishes.length, 0)
             // Not for who has it already.
@@ -722,7 +737,7 @@ Item {
             compare(asked.title, "Something to start with for Mia?")
             compare(settings.child.apps.length, 0)
             compare(asked.signs.length, 4)
-            for (const name of ["YouTube Kids", "Extreme Tux Racer", "whoever opens it first"]) verify(asked.text.includes(name), name)
+            for (const name of ["YouTube Kids", "Extreme Tux Racer", "advertising", "whoever opens it first"]) verify(asked.text.includes(name), name)
             asked.choices[0].run()
             compare(apps.added.length, 0) // Only once it was kept.
             settings.send()
@@ -744,6 +759,15 @@ Item {
             settings.reset()
             settings.page.asked.choices[0].run()
             compare(settings.draft, null)
+            // What was to come for a child who is removed at once does not come with the next one's changes.
+            add()
+            settings.page.asked.choices[0].run()
+            settings.refused = { app: top.few[0], by: site }
+            verify(Object.keys(settings.wanted).length)
+            settings.lines().find(one => one.label === "Remove this profile").run()
+            settings.page.asked.choices[1].run()
+            compare(Object.keys(settings.wanted).length, 0)
+            compare(settings.refused, null)
             // Three are enough, also when all five are here.
             apps.here = Games.all.map(game => game.id)
             compare(Child.starters().length, 4)
@@ -767,6 +791,8 @@ Item {
             settings.page.section = "children"
             verify(!late(() => settings.part = "days"))
             compare(settings.part, "days")
+            verify(!late(() => settings.who = "c2"))
+            compare(settings.who, "c2")
             // Refused, there is no child to give anything to.
             family.refuses = true
             add()

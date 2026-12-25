@@ -12,6 +12,7 @@ QtObject {
     // What was just changed is here first. It is sent a moment later, as a slider changes often.
     property var draft: null
     property var wanted: ({})          // games that were switched on or off with it: fetched or given up once it is kept
+    property var refused: null         // the `app` of a wish that something else was given for, `by`: answered once that is kept
     readonly property var child: draft && draft.id === who ? draft : family.children.find(c => c.id === who) || null
     readonly property var steps: [0, 15, 30, 45, 60, 75, 90, 105, 120, 150, 180, 240, 300, 360, null]
     readonly property var weekend: { const l = Qt.locale().weekDays.map(d => d || 7); return [1, 2, 3, 4, 5, 6, 7].filter(d => !l.includes(d)) }
@@ -19,12 +20,13 @@ QtObject {
     property Timer sending: Timer { interval: 400; onTriggered: pages.send() }
     function send() {
         sending.stop()
-        const now = draft, games = wanted
-        wanted = {}
+        const now = draft, games = wanted, answered = refused
+        wanted = {}; refused = null
         if (now) family.ask({ do: "save", child: bare(now) }, trouble => {
             if (draft === now) draft = null
             if (trouble) { page.tell(qsTr("That was not kept"), trouble); return }
             for (const id in games) games[id] ? apps.add(id) : noMore(now.id, id)
+            if (answered && now.apps.includes(answered.by)) Child.settle(now, answered.app, () => {})
         })
     }
     function bare(child) { return { id: child.id, name: child.name, picture: child.picture, apps: child.apps, limits: child.limits } }
@@ -152,7 +154,7 @@ QtObject {
             ...(c.own ? [{ label: qsTr("Their own phone or tablet"), sign: "phone", about: qsTr("Allowed on %1. It can show films here without the PIN, within the time above.").arg(new Date(c.own + "T12:00").toLocaleDateString(Qt.locale(), Locale.ShortFormat)), run: () => page.ask({ title: qsTr("Ask for the PIN again before it shows something?"), text: qsTr("You can allow it again from the home screen of %1.").arg(c.name),
                 choices: [{ label: qsTr("Leave it as it is"), sign: "close" }, { label: qsTr("Ask for the PIN again"), sign: "lock", run: () => family.ask({ do: "disown", who: c.id }, say) }] }) }] : []),
             { label: qsTr("Remove this profile"), sign: "bin", danger: true, run: () => page.ask({ title: qsTr("Remove the profile of %1?").arg(c.name), text: qsTr("Their apps stay on this device. The choices you made here are gone, and what they saved in games."),
-                choices: [{ label: qsTr("Leave it as it is") }, { label: qsTr("Remove it"), danger: true, run: () => { sending.stop(); draft = null; wanted = {}; who = ""; moved(); family.ask({ do: "remove", who: c.id }, trouble => { if (!trouble) { apps.forget(c.id); c.apps.forEach(id => noMore(c.id, id)) } say(trouble) }) } }] }) })
+                choices: [{ label: qsTr("Leave it as it is") }, { label: qsTr("Remove it"), danger: true, run: () => { sending.stop(); draft = null; wanted = {}; refused = null; who = ""; moved(); family.ask({ do: "remove", who: c.id }, trouble => { if (!trouble) { apps.forget(c.id); c.apps.forEach(id => noMore(c.id, id)) } say(trouble) }) } }] }) })
         return lines
     }
     function half(clock) { const [h, m] = clock.split(":").map(Number); return h * 2 + (m >= 30 ? 1 : 0) }
@@ -187,7 +189,7 @@ QtObject {
             if (app.game) wanted = Object.assign({}, wanted, { [app.id]: true })
             // Turned off and on again at once, the service hears of no change.
             if ((child.aside || []).includes(app.id)) family.ask({ do: "aside", who: child.id, app: app.id, on: false }, say)
-        }, null, () => apps.start(app.web ? Child.browser : app.id), site => { give(site); Child.settle(child, app, () => {}) })
+        }, null, () => apps.start(app.web ? Child.browser : app.id), site => { give(site); refused = { app: app, by: site.id } })
     }
     function take(app) {
         change({ apps: child.apps.filter(a => a !== app.id) })
