@@ -331,7 +331,7 @@ void Apps::run(const KService::Ptr &app, const QList<QUrl> &urls)
         // Not with the grown-ups' saved game instead.
         if (!QDir().mkpath(home)) {
             arrived();
-            Q_EMIT couldNotStart(app->name(), tr("There is no room for what it saves."));
+            Q_EMIT couldNotStart(app->name(), tr("There is no room for what it saves."), false);
             return;
         }
         QStringList command = KIO::DesktopExecParser(*app, urls).resultingArguments();
