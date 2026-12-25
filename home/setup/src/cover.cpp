@@ -42,8 +42,9 @@ protected:
             painter.drawEllipse(QRectF(dots.x() + i * dots.height() * 2, dots.y(), dots.height(), dots.height()));
         }
         // For the checks of the whole system.
-        if (!std::exchange(m_said, true))
-            qInfo("The last page is under the windows.");
+        if (std::exchange(m_said, true))
+            return;
+        qInfo("The last page is under the windows.");
         if (QFile file(m_shown); !m_shown.isEmpty() && !file.open(QIODevice::WriteOnly))
             qWarning("Could not say that the page is shown.");
     }

@@ -76,6 +76,7 @@ Item {
             setup.language = "en"
             setup.edition = "tv"
             device.size = 1
+            device.ownHome = true
             setup.finished = setup.protects = false
             setup.answers = []
             network.kind = "cable"
@@ -216,9 +217,15 @@ Item {
             const normal = label("Normal").font.pixelSize
             fuzzyCompare(label("Largest").font.pixelSize / normal, 1.6, 0.05)
             // And as large as they say also after one was chosen.
+            const size = () => words().children[1].font.pixelSize, plain = size()
             device.size = 1.6
             tryVerify(() => label("Largest"))
             fuzzyCompare(label("Largest").font.pixelSize / normal, 1.6, 0.05)
+            // The heading grows less, or in some languages it needs the room of the button "Back".
+            verify(size() > plain && size() < plain * 1.4)
+            // Nor is the first page larger still.
+            window.open("language")
+            verify(size() < plain * 1.4)
         }
         function test_whoChoseAtTheEndGoesOnFromThere() {
             window.open("looks")
@@ -238,6 +245,10 @@ Item {
             send(Qt.Key_Return)
             compare(setup.answers, ["protection open"])
             setup.edition = "phone"
+            verify(!told())
+            setup.edition = "tv"
+            // Bigscreen has no home screens for children.
+            device.ownHome = false
             verify(!told())
         }
         function test_onlyWhereARemoteCanBePaired() {
