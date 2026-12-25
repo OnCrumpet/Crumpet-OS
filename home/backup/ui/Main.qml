@@ -48,6 +48,8 @@ Window {
         no_way: qsTr("There is no answer. Is it on, is the address right, and is this device in the same network or online?"),
         address: qsTr("This is no address. Compare it with what the other device shows."),
         no_nextcloud: qsTr("There is no Nextcloud at this address."),
+        no_folder: qsTr("There is no folder or bucket with this name there."),
+        other_key: qsTr("Another computer answers at this address than the one you connected, so nothing was sent. If it was set up anew, connect it again."),
         cannot_keep: qsTr("This device cannot keep the password safely, so the place was not connected."),
         usage: qsTr("That did not work. Try again, and restart the device if it goes on."),
         busy: qsTr("Something else is still going on. Try again when it is done."),
@@ -112,10 +114,10 @@ Window {
             asked += 1
             backup.leave()
             waiting = false
-            if (page !== "shares") login = {}
+            if (page !== "shares" && page !== "key") login = {}
             return
         }
-        if (page === "allow" || page === "shares") login = {}
+        if (page === "allow" || page === "shares" || page === "key") login = {}
         if (page === "busy") { if (toPutBack || !started) Qt.quit(); else home(); return }
         if (!trail.length) { Qt.quit(); return }
         const last = trail[trail.length - 1]
@@ -128,10 +130,10 @@ Window {
     function ask(command, input, done) {
         const number = ++asked
         waiting = true
-        leavable = ["nextcloud", "nas", "devices"].includes(command[0])
+        leavable = ["nextcloud", "nas", "computer", "storage", "devices"].includes(command[0])
         trouble = ""
         if (leavable) patience.forceActiveFocus()
-        const network = ["nextcloud", "nas"].includes(command[0])
+        const network = ["nextcloud", "nas", "computer", "storage"].includes(command[0])
         backup.ask(command, input, answer => {
             if (number !== asked) return
             waiting = digits.checking = false
@@ -148,7 +150,7 @@ Window {
     }
     // Between being asked for and starting there is a moment in which nothing is going on.
     Timer { id: ended; interval: 2500; onTriggered: { if (window.now.now) return; window.home(); } }
-    Binding { target: backup; property: "looking"; value: ["drives", "setup", "allow", "shares"].includes(window.page) }
+    Binding { target: backup; property: "looking"; value: ["drives", "setup", "allow", "shares", "more", "key", "storage"].includes(window.page) }
 
     // ---- setting up ------------------------------------------------------------------------------
 
@@ -311,6 +313,36 @@ Window {
             }) }]
         })
     }
+    /// Asks for one thing after the other. QUESTIONS: { name, title: function, least, secret }
+    function askFor(questions, done) {
+        const next = (at, said) => {
+            if (at === questions.length) { done(said); return }
+            const one = questions[at]
+            type({ title: one.title(said), finish: qsTr("Next"), least: one.least || 1, secret: !!one.secret, text: one.secret ? "" : typed_[one.name] || "", done: typed => {
+                if (!one.secret) typed_ = Object.assign({}, typed_, { [one.name]: typed })
+                Qt.callLater(next, at + 1, Object.assign({}, said, { [one.name]: typed }))
+            } })
+        }
+        next(0, {})
+    }
+    function connectComputer() {
+        askFor([{ name: "computer", title: () => qsTr("The name or address of the computer") }, { name: "account", title: said => qsTr("Your name on “%1”").arg(said.computer) }],
+            said => ask(["computer"], JSON.stringify({ address: said.computer, user: said.account }), answer => {
+                login = { address: said.computer, user: said.account, key: answer.key, print: answer.print }
+                open("key")
+            }))
+    }
+    function trustComputer() {
+        type({ title: qsTr("Password of %1").arg(login.user), finish: qsTr("Next"), least: 1, secret: true, done: password =>
+            ask(["computer", ...toRead], JSON.stringify({ address: login.address, user: login.user, key: login.key, password: password }), connected) })
+    }
+    function connectStorage(service) {
+        askFor([...(service === "b2" ? [] : [{ name: "endpoint", title: () => qsTr("The address of the storage, called “endpoint” there"), least: 3 }]),
+            { name: "bucket", title: () => qsTr("The name of the bucket"), least: 3 },
+            { name: "keyId", title: () => service === "b2" ? qsTr("The keyID") : qsTr("The access key") },
+            { name: "secret", title: () => service === "b2" ? qsTr("The application key") : qsTr("The secret key"), secret: true }],
+            said => ask(["storage", ...toRead], JSON.stringify({ service: service, address: said.endpoint || "", bucket: said.bucket, user: said.keyId, password: said.secret }), connected))
+    }
     function connectNas() {
         type({ title: qsTr("The name or address of the network drive"), finish: qsTr("Next"), least: 1, text: typed_.nas || "", done: address =>
             Qt.callLater(type, { title: qsTr("Your name on “%1”").arg(address), finish: qsTr("Next"), least: 1, text: typed_.user || "", done: user =>
@@ -366,6 +398,9 @@ Window {
             about: aim === "back" ? qsTr("Plug in the drive with your backup, or connect the place where it is.") : qsTr("Plug in a USB stick or disk, or connect a place. What is there stays, and the backup gets a folder of its own. Twice as much room as what you keep on this device lasts for years.") }),
         allow: () => ({ heading: qsTr("Allow it in your Nextcloud"), about: login.ticket ? qsTr("Scan this with your phone, sign in to your Nextcloud there and press “Grant access”. This page goes on by itself.") + "\n\n" + qsTr("Backup never sees your password. You can take its access away in your Nextcloud's settings at any time.") : "" }),
         shares: () => ({ heading: qsTr("Which folder?"), about: qsTr("These are the shared folders on “%1”. The backup gets a folder of its own in the one you choose.").arg(login.address || "") }),
+        more: () => ({ heading: qsTr("More places"), about: qsTr("For people who know their way around. The simplest are a USB drive, a Nextcloud or a network drive.") }),
+        key: () => ({ heading: qsTr("Is this the right computer?"), about: qsTr("“%1” shows this key. If you can, compare it with the one on the computer itself. From now on, nothing is sent there if the key is another one.").arg(login.address || "") }),
+        storage: () => ({ heading: qsTr("Storage with keys"), about: qsTr("You pay the provider for each gigabyte. Create a bucket there that is not public, and a pair of keys that may read, write and delete in it.") }),
         whose: () => ({ heading: qsTr("Whose backup?"), about: qsTr("Each device has its own there, with its own code.") }),
         "new": () => ({ heading: qsTr("There are backups on it already"), about: (found.devices || []).map(one => qsTr("%1: %2").arg(one.name).arg(day(one.last))).join("\n") }),
         setup: () => ({ heading: qsTr("Back up this device"), about: (sameDrive && now.choice ? qsTr("Changes count once you press one of the first two buttons.") : qsTr("Everything is filled in already. Change what you like, then press “Back up”. Nothing is saved before that.")) + "\n\n" + qsTr("New folders are saved too. What you turn off stays in older backups.") + "\n\n" + notYet }),
@@ -401,12 +436,20 @@ Window {
             { kind: "head", label: qsTr("Connect a place") },
             { kind: "go", sign: "globe", label: qsTr("Nextcloud"), about: qsTr("Your own, or one that somebody runs for you."), run: () => connectNextcloud() },
             { kind: "go", sign: "nearby", label: qsTr("Network drive (NAS)"), about: qsTr("Or a shared folder of another computer."), run: connectNas },
+            { kind: "go", sign: "plus", label: qsTr("More places"), about: qsTr("Another computer, or storage such as Backblaze B2 and Amazon S3."), run: () => open("more") },
             // One that is in use is left on its own page.
             ...(backup.places.some(place => place.kind !== "usb" && !place.known) ? [{ kind: "head", label: qsTr("Forget a place") }] : []),
             ...backup.places.filter(place => place.kind !== "usb" && !place.known).map(place => ({ sign: "delete", danger: true, label: place.name, about: qsTr("What is there stays. This device forgets how to sign in."),
                 run: () => forgetPlace(place) }))],
         allow: () => login.login ? [{ kind: "go", sign: "globe", label: qsTr("Open the page on this device"), run: () => Qt.openUrlExternally(login.login) }] : [],
         shares: () => shares.map(name => ({ kind: "go", sign: "open", label: name, run: () => askNas(name) })),
+        more: () => [
+            { kind: "go", sign: "nearby", label: qsTr("Another computer (SFTP)"), about: qsTr("A Linux computer, a Mac, a NAS or a rented server that lets you in with SSH and a password."), run: connectComputer },
+            { kind: "go", sign: "globe", label: qsTr("Storage with keys"), about: qsTr("Backblaze B2, Amazon S3, Wasabi, Cloudflare R2 and others."), run: () => open("storage") }],
+        key: () => [{ kind: "says", sign: "lock", label: login.print || "" }, { sign: "check", label: qsTr("Yes, go on"), run: trustComputer }, { sign: "close", label: qsTr("Cancel"), run: back }],
+        storage: () => [
+            { kind: "go", sign: "globe", label: "Backblaze B2", run: () => connectStorage("b2") },
+            { kind: "go", sign: "globe", label: qsTr("Any other with S3"), about: qsTr("Amazon S3, Wasabi, Cloudflare R2, Hetzner and others."), run: () => connectStorage("s3") }],
         whose: () => devices.map(one_ => ({ kind: "go", sign: "backup", label: one_.name || qsTr("A device"), about: one_.last ? day(one_.last) : "", says: one_.mine ? qsTr("This device") : "", run: () => pickDrive(one_) })),
         "new": () => [
                 { kind: "go", sign: "plus", label: far ? qsTr("Go on with them") : qsTr("Add this device to them"), about: found.open ? "" : far ? qsTr("With their code.") : qsTr("With the code of the drive."), run: () => { if (found.open) entered(""); else open("type") } },

@@ -27,14 +27,14 @@ breaks the steps below on purpose and checks them.
 8. **Every wait for another program ends by itself or with Stop.**
 9. **Reading needs no writing.** A drive that is full or can only be read still gives everything back.
 
-On a place on the network (a Nextcloud, a network drive) these hold as well:
+On a place on the network (a Nextcloud, a network drive, another computer, rented storage) these hold as well:
 
 10. **Each device has a folder of its own there** and writes, locks and tidies up only in that. Another device's
     folder is only read.
-11. **What leaves the device is always locked with a code,** and the way there is encrypted (https) or a network
-    drive that the person typed in.
+11. **What leaves the device is always locked with a code,** and the way there is encrypted (https, or SSH with
+    the key that the person saw) or a network drive that the person typed in.
 12. **The password for the place** is encrypted with a key of this device, is on no command line, and goes only to
-    the address that the person typed. If it cannot be encrypted, the place is not connected.
+    the address that the person typed, and to another computer only if it shows the key it had before. If it cannot be encrypted, the place is not connected.
 13. **A place that does not answer is like a drive that is not plugged in.** One that no longer lets us in is said.
 14. **What was sent is fetched again over a new connection** before the backup counts as complete.
 

@@ -25,13 +25,18 @@ crumpet-backup nas [--to-read]           connects a network drive: address, name
 crumpet-backup nextcloud                 asks the Nextcloud whose address is on standard input for a page where the
                                          person can allow it, and answers with that and a ticket
 crumpet-backup nextcloud-wait [--to-read]    with that ticket on standard input: whether it was allowed. Then it is connected
+crumpet-backup computer [--to-read]      connects another computer that lets people in with SSH (SFTP): address, name and
+                                         password as JSON. Without a "key" it answers with the one that the computer shows,
+                                         and the password is not sent there yet
+crumpet-backup storage [--to-read]       connects storage that is rented by the gigabyte: service ("b2" or "s3"), address, bucket,
+                                         and its two keys as "user" and "password"
 crumpet-backup devices PLACE             which devices have backups on a connected place, each with a DRIVE of its own
 
 It runs as the person and needs no other rights. Every answer is one line of JSON, with "error" in it
 if something went wrong. DRIVE is the number of its file system, from "places", or a connected place on
 the network, or a place and a folder on it ("PLACE/FOLDER"), which is only read from.
 """
-import base64, contextlib, datetime, errno, fcntl, hashlib, json, os, re, secrets, shutil, signal, socket, stat, subprocess, sys, threading, time, traceback, urllib.error, urllib.parse, urllib.request
+import base64, contextlib, ctypes, datetime, errno, fcntl, hashlib, json, os, re, secrets, shutil, signal, socket, stat, subprocess, sys, threading, time, traceback, urllib.error, urllib.parse, urllib.request
 
 HOME = os.environ.get("HOME") or os.path.expanduser("~")
 OURS = ".local/share/crumpet-backup"
@@ -54,7 +59,7 @@ LOOSE = "."                     # stands for the files that are in no folder; no
 KEEP = (("%Y-%m-%d", 7), ("%G-%V", 5), ("%Y-%m", 12))  # the newest of each of the last days, weeks and months
 RESERVE = 64 << 20              # on the drive, given up when it is full: making room takes some room too
 FAR_RESERVE = 16 << 20          # the same on a network place, where it has to be sent there
-FULL = re.compile(r"no space left|insufficient (space|storage)|not enough space|disk.full|quota exceeded", re.I)  # restic, Nextcloud, Windows and Samba
+FULL = re.compile(r"no space left|insufficient (space|storage)|not enough space|disk.full|quota.?exceeded|cap.?exceeded", re.I)  # restic, Nextcloud, Windows, Samba and Backblaze
 SYSTEM = ("/usr/", "/etc/", "/dev/", "/proc/", "/sys/", "/bin/", "/sbin/", "/lib/", "/lib64/", "/opt/")
 
 
@@ -398,15 +403,31 @@ def number_of(host, port):
 
 def spoken(place, secret):
     """How rclone is told about a place: only in its surroundings, as others can read command lines."""
+    if place["kind"] == "storage":
+        if place["service"] == "b2":
+            # What is deleted would stay there hidden, and be paid for.
+            said = {"TYPE": "b2", "ACCOUNT": place["user"], "KEY": secret, "HARD_DELETE": "true"}
+        else:
+            said = {"TYPE": "s3", "PROVIDER": place["provider"], "ENDPOINT": place["url"], "REGION": place["region"], "ACCESS_KEY_ID": place["user"], "SECRET_ACCESS_KEY": secret,
+                    "NO_CHECK_BUCKET": "true"}
+        return told(said)
     hidden = subprocess.run(["rclone", "obscure", "-"], input=secret, capture_output=True, text=True, env={**os.environ, "RCLONE_CONFIG": "/dev/null"})
     if hidden.returncode:
         raise No("cannot", why=hidden.stderr.strip())
     said = {"PASS": hidden.stdout.strip()}
     if place["kind"] == "nas":
         said |= {"TYPE": "smb", "HOST": number_of(place["host"], place["port"]), "PORT": str(place["port"]), "USER": place["user"], "DOMAIN": place["domain"]}
+    elif place["kind"] == "computer":
+        # Without its key anybody on the way could answer in its place and be given the password.
+        # rclone would run commands there to compare files, which a mere place for files does not allow.
+        said |= {"TYPE": "sftp", "HOST": number_of(place["host"], place["port"]), "PORT": str(place["port"]), "USER": place["user"], "HOST_KEYS": place["key"], "SHELL_TYPE": "none", "DISABLE_HASHCHECK": "true"}
     else:
         # What is deleted there to make room must not fill the bin of the same account instead.
         said |= {"TYPE": "webdav", "VENDOR": "nextcloud", "URL": place["url"], "USER": place["user"], "HEADERS": "X-NC-Skip-Trashbin,true"}
+    return told(said)
+
+
+def told(said):
     return {"RCLONE_CONFIG": "/dev/null", "RCLONE_CONTIMEOUT": "15s", "RCLONE_TIMEOUT": "2m", **{f"RCLONE_CONFIG_PLACE_{k}": v for k, v in said.items()}}
 
 
@@ -414,7 +435,9 @@ def why_not(trouble):
     """What rclone's words mean for the person."""
     # restic says how long it waits and which bytes it wants. 503 milliseconds are no answer of a server.
     low = re.sub(r"retrying after \S+|load\([^)]*\)", "", trouble.lower())
-    if re.search(r"logon is invalid|logon failure|wrong password|account (has been|is) (locked|disabled)|password (has )?expired|\b401\b|unauthorized|username or password|no public access", low):
+    if re.search(r"host key mismatch|no pinned host.?key", low):
+        return No("other_key", why=trouble[-600:])
+    if re.search(r"logon is invalid|logon failure|wrong password|account (has been|is) (locked|disabled)|password (has )?expired|\b401\b|unauthorized|username or password|no public access|unable to authenticate|invalidaccesskeyid|signaturedoesnotmatch|bad_auth_token", low):
         return No("login", why=trouble[-600:])
     if FULL.search(trouble):
         return No("full", why=trouble[-600:])
@@ -493,7 +516,8 @@ class Far:
 
     def reach(self):
         """Whether it is there and lets us in. restic would try for a quarter of an hour."""
-        self.do("lsf", "--max-depth", "1", self.top, within=60)
+        if self.do("lsf", "--max-depth", "1", self.top, fine=(0, 3), within=60)[0]:
+            raise No("no_folder")
 
     def names(self, folder, *how, within=900):
         """What is in a folder, or None if there is no such folder."""
@@ -1552,6 +1576,85 @@ def connect_nas(line, to_read=False):
     return connect({**place, "name": f"{place['share']} ({host})"}, secret, ["nas", host.lower(), port, place["user"].lower(), place["share"].lower()], to_read)
 
 
+def shown_key(host, port):
+    """The key by which a computer can be known again, before anything secret is sent there. rclone would
+    tell it only after signing in."""
+    try:
+        ssh = ctypes.CDLL("libssh.so.4")
+    except OSError as error:
+        raise No("cannot", why=str(error)) from None
+    ssh.ssh_new.restype = ctypes.c_void_p
+    talk, key, text = ctypes.c_void_p(ssh.ssh_new()), ctypes.c_void_p(), ctypes.c_char_p()
+    # The numbers of these in libssh.h, which never change: HOST, PORT and TIMEOUT.
+    ssh.ssh_options_set(talk, 0, number_of(host, port).encode())
+    ssh.ssh_options_set(talk, 1, ctypes.byref(ctypes.c_uint(port)))
+    ssh.ssh_options_set(talk, 9, ctypes.byref(ctypes.c_long(15)))
+    try:
+        if ssh.ssh_connect(talk) or ssh.ssh_get_server_publickey(talk, ctypes.byref(key)):
+            ssh.ssh_get_error.restype = ctypes.c_char_p
+            raise No("no_way", why=(ssh.ssh_get_error(talk) or b"").decode(errors="replace")[-300:])
+        if ssh.ssh_pki_export_pubkey_base64(key, ctypes.byref(text)):
+            raise No("cannot")
+        said = text.value.decode()
+    finally:
+        # Not freed: this program answers and ends. A computer that keeps talking is left either way.
+        ssh.ssh_silent_disconnect(talk)
+    raw = base64.b64decode(said)
+    return f"{raw[4:4 + int.from_bytes(raw[:4], 'big')].decode()} {said}"
+
+
+def connect_computer(line, to_read=False):
+    said = answers(line)
+    address = re.sub(r"^(sftp|ssh)://", "", said.get("address", "").strip(), flags=re.I)
+    found = re.fullmatch(r"(?:([^\s@/]+)@)?(\[[0-9a-fA-F:.]+\]|[^\s:/\[\]@]+)(?::([0-9]{1,5}))?(/.*)?", address)
+    if not found or not 0 < int(found[3] or 22) < 65536:
+        raise No("address")
+    host, port, folder, user = found[2].strip("[]"), int(found[3] or 22), (found[4] or "").rstrip("/"), said.get("user", "").strip() or found[1]
+    if not user:
+        raise No("usage")
+    key = said.get("key")
+    if not key:
+        key = in_time(lambda: shown_key(host, port), 30)
+        number = base64.b64encode(hashlib.sha256(base64.b64decode(key.split()[1])).digest()).decode().rstrip("=")
+        return {"key": key, "print": f"SHA256:{number}"}
+    if not re.fullmatch(r"[a-z0-9@.-]{3,60} [A-Za-z0-9+/]{20,4000}={0,2}", key):
+        raise No("usage")
+    place = {"kind": "computer", "name": f"{folder} ({host})" if folder else host, "host": host, "port": port, "user": user, "key": key, "share": folder}
+    return connect(place, said.get("password", ""), ["computer", host.lower(), port, user, folder], to_read)
+
+
+# Who has to be told in which part of the world the bucket is, and what they are called in rclone.
+RENTED = ((r"s3[.-]([a-z0-9-]+)\.amazonaws\.com", "AWS"), (r"s3\.([a-z0-9-]+)\.wasabisys\.com", "Wasabi"), (r"s3\.([a-z0-9-]+)\.scw\.cloud", "Scaleway"),
+          (r"s3\.([a-z0-9-]+)\.(?:io|perf)\.cloud\.ovh\.[a-z]+", "OVHcloud"), (r"([a-z0-9-]+)\.your-objectstorage\.com", "Hetzner"))
+
+
+def connect_storage(line, to_read=False):
+    said = answers(line)
+    typed, bucket, user = said.get("address", "").strip(), said.get("bucket", "").strip(), said.get("user", "").strip()
+    if re.match(r"http://", typed, re.I):
+        raise No("not_safe", why="only https")
+    host = re.sub(r"^https://", "", typed, flags=re.I).rstrip("/").lower()
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{1,62}", bucket):
+        raise No("no_folder")
+    if not user or not said.get("password"):
+        raise No("login")
+    place = {"kind": "storage", "user": user, "share": bucket}
+    if said.get("service") == "b2" or re.fullmatch(r"(.*\.)?backblazeb2\.com", host):
+        # Its other way in, the one of Amazon, keeps all that is deleted.
+        place |= {"service": "b2", "name": f"{bucket} (Backblaze B2)"}
+        host = "b2"
+    elif not re.fullmatch(r"([^\s/:@\\\[\]?#]+|\[[0-9a-f:.]+\])(:[0-9]{1,5})?", host):
+        raise No("address")
+    else:
+        host = host.removeprefix(f"{bucket.lower()}.")
+        provider, region = "Cloudflare" if host.endswith(".r2.cloudflarestorage.com") else "Other", ""
+        for pattern, name in RENTED:
+            if found := re.fullmatch(pattern, host):
+                provider, region = name, found[1]
+        place |= {"service": "s3", "name": f"{bucket} ({host})", "url": f"https://{host}", "provider": provider, "region": "auto" if provider == "Cloudflare" else region}
+    return connect(place, said["password"].strip(), ["storage", host, bucket], to_read)
+
+
 class SameSafe(urllib.request.HTTPRedirectHandler):
     """Another address is fine as long as it is encrypted."""
     def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -1949,7 +2052,7 @@ def main(args):
     command, rest = (args[0], args[1:]) if args else ("", [])
     # Only where they mean something: a folder can be called anything.
     flags = [a for a in rest if a in ("--open", "--if-due")] if command in ("set-up", "now") else []
-    if command in ("nas", "nextcloud-wait", "unlock"):
+    if command in ("nas", "computer", "storage", "nextcloud-wait", "unlock"):
         flags = [a for a in rest if a == "--to-read"]
     names = [a for a in rest if a not in flags]
     match command, names:
@@ -1984,6 +2087,8 @@ def main(args):
                         known["drive"] = None  # Never another one: it may be somebody else's.
                 return {"ok": True}
         case "nas", []: return connect_nas(sys.stdin.readline(), bool(flags))
+        case "computer", []: return connect_computer(sys.stdin.readline(), bool(flags))
+        case "storage", []: return connect_storage(sys.stdin.readline(), bool(flags))
         case "nextcloud", []: return ask_nextcloud(sys.stdin.readline())
         case "nextcloud-wait", []: return wait_for_nextcloud(sys.stdin.readline(), bool(flags))
         case "devices", [place]: return devices(place)

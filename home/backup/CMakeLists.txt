@@ -7,6 +7,7 @@ find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_test(NAME backup COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/engine.py)
 add_test(NAME backup-rules COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/rules.py)
 add_test(NAME backup-far COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/far.py)
+add_test(NAME backup-more COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/more.py)
 add_test(NAME backup-words COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/words.py)
 
 install(TARGETS crumpet-backup RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

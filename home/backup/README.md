@@ -1,8 +1,8 @@
 # Crumpet Backup
 
-Keeps a copy of a person's photos, files and contacts on a USB stick or disk, in a Nextcloud or on a network
-drive, and puts them back, also on another device. With a USB drive it needs no account, no server and no
-internet. It is on every edition.
+Keeps a copy of a person's photos, files and contacts on a USB stick or disk, in a Nextcloud, on a network
+drive, on another computer or in rented storage, and puts them back, also on another device. With a USB drive it needs
+no account, no server and no internet. It is on every edition.
 
 "Backup" is a working name.
 
@@ -14,7 +14,8 @@ internet. It is on every edition.
 - **Set up:** one page with everything filled in: what is saved, where, how often, and who can open it. The person
   changes what they like and presses "Back up". Nothing is saved before that. What is on the drive stays.
 - **Where:** a USB drive; a Nextcloud, which the person allows on their phone by scanning a code; or a network drive
-  (NAS), with its address, name and password.
+  (NAS), with its address, name and password. Under "More places", for people who know their way around: another
+  computer with SSH (SFTP), and storage that is paid by the gigabyte, such as Backblaze B2, Amazon S3 or Wasabi.
 - **Back up:** every day or every week while the drive is plugged in or the place can be reached, or only when asked.
   Only what changed is written. Not over a connection where data is limited. After two weeks without a backup it
   reminds, once in two weeks.
@@ -67,6 +68,11 @@ the spaces: `restic -r "Crumpet Backup/data" restore latest --target FOLDER`. A 
   A mounted Nextcloud lost restic's data when it was tried. A place always gets a code, as others can read what lies
   there. Its password is encrypted by systemd with a key of this device. Nextcloud gives the app a password of its own,
   so Backup never sees the person's.
+- **Another computer** shows its key before the password goes there, and the person can compare it. From then on only
+  the computer with that key gets anything. rclone tells the key only after signing in, so libssh (LGPL) asks for it.
+- **Fetching from rented storage can cost money.** Each backup reads back what it sent and 32 MB more, so that it is
+  known to have arrived. In Backblaze B2, what is deleted is really gone, and not only
+  hidden and paid for: that is why it is reached in its own way and not in Amazon's.
 - **[RULES.md](RULES.md)** says what must always hold, and what happens where each step is cut off or fails.
   `tests/rules.py` makes every single step fail, or be the last one, and checks them.
 - **A drive can be anyone's.** What is written on one comes in through three functions of `engine` and nowhere else:
@@ -94,10 +100,13 @@ the spaces: `restic -r "Crumpet Backup/data" restore latest --target FOLDER`. A 
 ## Not there yet
 
 - Settings of apps, Wi-Fi networks and the list of apps: see above.
+- Storage and another computer were tried with rclone in their place, never with a real provider. Backblaze B2 was not
+  tried at all, as nothing can stand in for it. Storage at home without https is not accepted.
 - Tried in virtual machines only, with a pretend stick: no real drive, TV or phone.
 - A drive with spots that the hardware cannot read: tried with damaged files only. restic tries again for up to
   a quarter of an hour, so putting back can take long.
-- Of places online only a Nextcloud, and of network drives only those that speak SMB, as Windows does. A new
+- Google Drive, OneDrive and Dropbox: we have to register with each of them first. Of network drives only those that
+  speak SMB, as Windows does, or SFTP, and no signing in to another computer with a key file. A new
   password there means connecting the place again. A device that was erased starts a new folder beside its old
   one, which stays until somebody deletes it.
 - The first setup does not offer to put a backup back. Open Backup after it.

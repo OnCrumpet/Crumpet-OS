@@ -56,5 +56,6 @@ print("locked and opened")'
 }
 check "the password of a network drive can be kept" backup_locks
 check "rclone reaches places on the network" rclone version
+check "another computer can be asked for its key" person python3 -Ic 'import ctypes; ctypes.CDLL("libssh.so.4").ssh_new'
 check "a QR code can be drawn" qrencode -t SVG -o /dev/null check
 rm -rf $backup_home/check-backup $backup_home/.config/check-backup $backup_cards/check-backup.vcf "$backup_home"/From\ the\ backup\ of\ *
