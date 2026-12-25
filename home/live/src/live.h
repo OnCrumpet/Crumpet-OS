@@ -110,7 +110,7 @@ private:
     QPointer<Picture> m_picture;
     std::shared_ptr<Store> m_store;
     QVariantList m_shown;
-    QTimer m_looks, m_minute, m_plug, m_busy;
+    QTimer m_looks, m_minute, m_plug, m_busy, m_retry;
     QString m_trouble;
     int m_at = -1, m_news = 0, m_behind = 0, m_failed = 0;
     double m_progress = 0;

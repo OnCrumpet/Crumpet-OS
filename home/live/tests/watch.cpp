@@ -343,6 +343,15 @@ private Q_SLOTS:
         m_live->pause(false);
         QVERIFY(!m_live->property("paused").toBool());
         QVERIFY(staysSilent());
+        // One try follows another, however often somebody presses.
+        QSignalSpy ended(m_picture.get(), &Picture::ended);
+        for (int i = 0; i < 8; ++i)
+            m_live->pause(i % 2 == 0);
+        QTRY_VERIFY_WITH_TIMEOUT(!ended.isEmpty(), 20000);
+        QTest::qWait(500);
+        ended.clear();
+        QTest::qWait(7000);
+        QVERIFY2(ended.size() <= 3, qPrintable(QString::number(ended.size())));
         // It goes on by itself once there is something that can be played.
         knows(all);
         QTRY_VERIFY_WITH_TIMEOUT(m_live->playing(), 20000);
