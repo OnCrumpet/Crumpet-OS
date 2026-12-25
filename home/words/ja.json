@@ -499,5 +499,9 @@
  "A phone is allowed already": "スマホはもう許可されています",
  "What it sends still shows here. For another phone, a grown-up enters the PIN again.": "そのスマホから送ったものは、まだここに表示されます。別のスマホを使うには、おとなの人がもう一度PINを入力します。",
  "Go on with it": "このまま続ける",
- "Another phone": "別のスマホ"
+ "Another phone": "別のスマホ",
+ "A website that opens in Crumpet Browser. Its parental lock is on: other sites than those on its first page need the PIN you set there.": "Crumpet Browserで開くウェブサイトです。ペアレンタルロックがオンなので、最初のページにないサイトを開くには、そこで設定したPINが必要です。",
+ "A website that opens in Crumpet Browser, which leads to other websites too.": "Crumpet Browserで開くウェブサイトです。そこからほかのウェブサイトにも行けます。",
+ "Add a website with a tile of its own": "専用のタイルがあるウェブサイトを追加",
+ "Open the website in Crumpet Browser, and choose “Add this site as an app” in its menu. Then it is in this list.": "Crumpet Browserでウェブサイトを開き、メニューで「Add this site as an app」を選んでください。すると、この一覧に表示されます。"
 }

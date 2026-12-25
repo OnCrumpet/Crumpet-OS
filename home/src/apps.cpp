@@ -121,6 +121,7 @@ QVariantMap Apps::about(const QString &id) const
         {u"flatpak"_s, path.contains("/flatpak/"_L1)},
         {u"removable"_s, !removalOf(app).isEmpty()},
         {u"entryOnly"_s, decide::isOnlyAnEntry(id)},
+        {u"web"_s, decide::isWebApp(id)},
         {u"ownPlayer"_s, decide::keepsOneForEach(id, path)},
     };
 }

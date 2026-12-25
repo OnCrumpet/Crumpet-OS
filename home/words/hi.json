@@ -499,5 +499,9 @@
  "A phone is allowed already": "एक फ़ोन को पहले ही अनुमति है",
  "What it sends still shows here. For another phone, a grown-up enters the PIN again.": "वह जो भेजता है, वह यहाँ अब भी दिखता है। दूसरे फ़ोन के लिए कोई बड़ा फिर से PIN डालता है।",
  "Go on with it": "इसी के साथ जारी रखें",
- "Another phone": "दूसरा फ़ोन"
+ "Another phone": "दूसरा फ़ोन",
+ "A website that opens in Crumpet Browser. Its parental lock is on: other sites than those on its first page need the PIN you set there.": "एक वेबसाइट जो Crumpet Browser में खुलती है। उसका पैरेंटल लॉक चालू है: उसके पहले पेज पर जो साइटें नहीं हैं, उनके लिए वहाँ तय किया गया PIN चाहिए।",
+ "A website that opens in Crumpet Browser, which leads to other websites too.": "एक वेबसाइट जो Crumpet Browser में खुलती है, जहाँ से दूसरी वेबसाइटों पर भी जाया जा सकता है।",
+ "Add a website with a tile of its own": "अपनी अलग टाइल वाली वेबसाइट जोड़ें",
+ "Open the website in Crumpet Browser, and choose “Add this site as an app” in its menu. Then it is in this list.": "वेबसाइट को Crumpet Browser में खोलें और उसके मेन्यू में “Add this site as an app” चुनें। फिर वह इस सूची में दिखेगी।"
 }

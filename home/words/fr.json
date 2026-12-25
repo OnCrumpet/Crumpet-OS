@@ -443,7 +443,7 @@
  "Children can wish for apps": "Les enfants peuvent souhaiter des applis",
  "%1 for %2?": "%1 pour %2 ?",
  "Allow it": "L’autoriser",
- "Not this one": "Pas celle-ci",
+ "Not this one": "Pas celui-ci",
  "%1 wishes for this.": "%1 souhaite cette appli.",
  "Wishes from %1": "Souhaits de %1",
  "They are in Settings, under Children.": "Ils sont dans les réglages, sous Enfants.",
@@ -499,5 +499,9 @@
  "A phone is allowed already": "Un téléphone est déjà autorisé",
  "What it sends still shows here. For another phone, a grown-up enters the PIN again.": "Ce qu'il envoie s'affiche toujours ici. Pour un autre téléphone, un adulte saisit de nouveau le code.",
  "Go on with it": "Continuer avec lui",
- "Another phone": "Un autre téléphone"
+ "Another phone": "Un autre téléphone",
+ "A website that opens in Crumpet Browser. Its parental lock is on: other sites than those on its first page need the PIN you set there.": "Un site web qui s'ouvre dans Crumpet Browser. Son contrôle parental est activé : les sites absents de sa première page demandent le code que vous y avez choisi.",
+ "A website that opens in Crumpet Browser, which leads to other websites too.": "Un site web qui s'ouvre dans Crumpet Browser, d'où l'on accède aussi à d'autres sites.",
+ "Add a website with a tile of its own": "Ajouter un site web avec sa propre tuile",
+ "Open the website in Crumpet Browser, and choose “Add this site as an app” in its menu. Then it is in this list.": "Ouvrez le site dans Crumpet Browser et choisissez « Add this site as an app » dans son menu. Il figure ensuite dans cette liste."
 }

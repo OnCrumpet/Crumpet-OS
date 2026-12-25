@@ -499,5 +499,9 @@
  "A phone is allowed already": "Um celular já foi permitido",
  "What it sends still shows here. For another phone, a grown-up enters the PIN again.": "O que ele envia continua aparecendo aqui. Para outro celular, um adulto digita o PIN de novo.",
  "Go on with it": "Continuar com ele",
- "Another phone": "Outro celular"
+ "Another phone": "Outro celular",
+ "A website that opens in Crumpet Browser. Its parental lock is on: other sites than those on its first page need the PIN you set there.": "Um site que abre no Crumpet Browser. O controle dos pais dele está ligado: sites que não estão na primeira página dele pedem o PIN que você definiu lá.",
+ "A website that opens in Crumpet Browser, which leads to other websites too.": "Um site que abre no Crumpet Browser, de onde também se chega a outros sites.",
+ "Add a website with a tile of its own": "Adicionar um site com um bloco próprio",
+ "Open the website in Crumpet Browser, and choose “Add this site as an app” in its menu. Then it is in this list.": "Abra o site no Crumpet Browser e escolha “Add this site as an app” no menu dele. Depois ele aparece nesta lista."
 }

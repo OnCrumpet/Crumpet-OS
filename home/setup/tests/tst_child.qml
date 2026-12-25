@@ -255,6 +255,58 @@ Item {
             careful()
             compare(yes, 2)
         }
+        function test_aWebsiteWithATileIsTheWholeBrowser() {
+            const site = { id: Child.browser + ".app-dogs", name: "Dogs", web: true }
+            const give = () => { settings.page.asked = null; settings.lines().find(one => one.label === "Dogs").run() }
+            top.all = [site]
+            settings.open("c1", "apps")
+            give()
+            const asked = settings.page.asked
+            verify(asked && asked.text.includes("other websites too"))
+            verify(!settings.child.apps.includes(site.id))
+            asked.choices[0].run()
+            compare(apps.started, Child.browser) // That is where the lock is.
+            asked.choices[1].run()
+            verify(settings.child.apps.includes(site.id))
+            // Who may open the browser anyway is given nothing more by it.
+            settings.reset()
+            family.change({ apps: [Child.browser] })
+            settings.open("c1", "apps")
+            give()
+            verify(!settings.page.asked && settings.child.apps.includes(site.id))
+            settings.reset()
+            family.change({ apps: [] })
+            settings.open("c1", "apps")
+            apps.lock = "home"
+            give()
+            verify(!settings.page.asked && settings.child.apps.includes(site.id))
+        }
+        function test_settingsSayHowAWebsiteGetsATile() {
+            const how = () => settings.lines().find(one => one.label === "Add a website with a tile of its own")
+            settings.open("c1", "apps")
+            verify(!how())
+            apps.here = [Child.browser]
+            how().run()
+            compare(apps.started, Child.browser)
+        }
+        function test_aSheetSaysItWithDrawings() {
+            const drawn = findChild(sheet, "drawn")
+            sheet.ask({ title: "a", choices: [{ label: "b" }] })
+            const without = drawn.parent.height
+            verify(!drawn.visible)
+            sheet.ask({ title: "a", signs: ["heart", "go", "grownup"], choices: [{ label: "b" }] })
+            tryVerify(() => drawn.visible && drawn.width > 0)
+            verify(drawn.parent.height > without)
+            sheet.leave()
+            // The next question is about something else.
+            sheet.ask({ title: "a", choices: [{ label: "b" }] })
+            tryVerify(() => !drawn.visible)
+            sheet.leave()
+        }
+        function test_backLeadsHomeOnlyWhereAGameHasNoUseForIt() {
+            compare(Games.all.filter(game => !Games.deaf(game.id)).map(game => game.name).join(), "DuckRun")
+            compare([Games.deaf(""), Games.deaf(Child.browser)].join(), "false,false")
+        }
         function test_aFilmFromAPhoneIsForAGrownUpToAllow() {
             apps.here = [Child.casting]
             compare(page.list.map(one => one.id).join(), ["a", "b", Child.casting, ""].join())

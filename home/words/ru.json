@@ -443,7 +443,7 @@
  "Children can wish for apps": "Дети могут просить приложения",
  "%1 for %2?": "%1 — разрешить (%2)?",
  "Allow it": "Разрешить",
- "Not this one": "Не это",
+ "Not this one": "Не этот",
  "%1 wishes for this.": "%1 хочет это приложение.",
  "Wishes from %1": "Желания: %1",
  "They are in Settings, under Children.": "Они в настройках, в разделе «Дети».",
@@ -499,5 +499,9 @@
  "A phone is allowed already": "Один телефон уже допущен",
  "What it sends still shows here. For another phone, a grown-up enters the PIN again.": "То, что он отправляет, по-прежнему видно здесь. Чтобы допустить другой телефон, взрослый снова вводит PIN-код.",
  "Go on with it": "Продолжить с ним",
- "Another phone": "Другой телефон"
+ "Another phone": "Другой телефон",
+ "A website that opens in Crumpet Browser. Its parental lock is on: other sites than those on its first page need the PIN you set there.": "Сайт, который открывается в Crumpet Browser. Родительская блокировка включена: для сайтов, которых нет на его первой странице, нужен заданный там PIN-код.",
+ "A website that opens in Crumpet Browser, which leads to other websites too.": "Сайт, который открывается в Crumpet Browser, откуда можно попасть и на другие сайты.",
+ "Add a website with a tile of its own": "Добавить сайт с собственной плиткой",
+ "Open the website in Crumpet Browser, and choose “Add this site as an app” in its menu. Then it is in this list.": "Откройте сайт в Crumpet Browser и выберите в его меню «Add this site as an app». После этого он появится в этом списке."
 }

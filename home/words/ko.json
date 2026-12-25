@@ -443,7 +443,7 @@
  "Children can wish for apps": "어린이가 앱을 부탁할 수 있음",
  "%1 for %2?": "%2에게 %1 앱을 줄까요?",
  "Allow it": "허용",
- "Not this one": "이건 안 됨",
+ "Not this one": "이것은 안 함",
  "%1 wishes for this.": "%1 님이 갖고 싶어 합니다.",
  "Wishes from %1": "%1 님이 갖고 싶은 앱",
  "They are in Settings, under Children.": "설정의 어린이에 있습니다.",
@@ -499,5 +499,9 @@
  "A phone is allowed already": "휴대폰이 이미 허용되었습니다",
  "What it sends still shows here. For another phone, a grown-up enters the PIN again.": "그 휴대폰이 보내는 것은 계속 여기에 나옵니다. 다른 휴대폰을 쓰려면 어른이 PIN을 다시 입력합니다.",
  "Go on with it": "계속하기",
- "Another phone": "다른 휴대폰"
+ "Another phone": "다른 휴대폰",
+ "A website that opens in Crumpet Browser. Its parental lock is on: other sites than those on its first page need the PIN you set there.": "Crumpet Browser에서 열리는 웹사이트입니다. 자녀 보호 잠금이 켜져 있어, 첫 페이지에 없는 사이트는 거기서 정한 PIN이 필요합니다.",
+ "A website that opens in Crumpet Browser, which leads to other websites too.": "Crumpet Browser에서 열리는 웹사이트입니다. 거기서 다른 웹사이트로도 갈 수 있습니다.",
+ "Add a website with a tile of its own": "전용 타일이 있는 웹사이트 추가",
+ "Open the website in Crumpet Browser, and choose “Add this site as an app” in its menu. Then it is in this list.": "Crumpet Browser에서 웹사이트를 열고 메뉴에서 “Add this site as an app”을 선택하세요. 그러면 이 목록에 나타납니다."
 }
