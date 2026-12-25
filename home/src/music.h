@@ -1,6 +1,6 @@
 // Soft music while the home screen is what one sees. When it may play is said in ui/Main.qml. Here
-// is how: a piece in layers, over and over without a gap, eased in and out. Which layers are heard
-// follows the moment (mix.h).
+// is how: a piece in layers, over and over without a gap. Which layers are heard follows the moment,
+// and between two moments something is played (mix.h).
 #pragma once
 #include "mix.h"
 #include <QObject>
@@ -34,7 +34,8 @@ class Music : public QObject
     /// How far something is that someone watches being installed, 0 to 100, or -1.
     Q_PROPERTY(int percent MEMBER m_percent WRITE setPercent NOTIFY changed)
 public:
-    /// The person's own file, which is played as it is, or else the layers in this folder.
+    /// The person's own file, which is played as it is, or else the layers in this folder. What is
+    /// played between them is in its folder "changes".
     Music(const QString &own, const QString &layers, QObject *parent = nullptr);
     ~Music() override;
     bool able() const { return !m_tracks.empty(); }
@@ -66,10 +67,19 @@ private:
     void openStream();
     void give(size_t bytes);
     void mix(float *sound, int frames);
+    void once(float *sound, int frames);
+    void wall(float *ambience, int frames);
     QSettings m_settings;
     /// The layers in the order of Mix, or one file of the person's own. From when the stream is
     /// there these and the mix are used under the lock of the loop only.
     std::vector<Track> m_tracks;
+    /// Files for what is played once. Notes of the harp ring into each other, so its file is open
+    /// several times.
+    struct Voice {
+        Track track;
+        int number = 0;
+    };
+    std::array<std::vector<Voice>, Mix::Sounds> m_voices;
     std::array<std::vector<float>, 3> m_chimes;
     std::unique_ptr<Mix> m_mix;
     const std::vector<float> *m_ringing = nullptr;
@@ -85,4 +95,9 @@ private:
     std::atomic<bool> m_wanted = false;
     std::atomic<float> m_level = 1;
     float m_loud = 0, m_near = 1;
+    /// Whether the mix is going, and since when it was not, in seconds. Under the lock of the loop.
+    bool m_going = false;
+    double m_silent = -1;
+    /// What the filter in front of the ambience remembers, for each side.
+    std::array<double, 4> m_wall{};
 };

@@ -4,6 +4,7 @@
 #include <QPointF>
 #include <QSet>
 #include <QStringList>
+#include <QVariantMap>
 
 namespace decide {
 
@@ -24,6 +25,11 @@ Place placeOf(const App &app, const QStringList &home, const QStringList &remove
 /// The apps that a parent can choose for a child at all.
 QStringList forChildren(QStringList apps);
 
+/// Whether a child can start the app: what was `given` to them and is `offered` to children at all, or
+/// casting for as long as a grown-up lets a phone show something (`lent`).
+bool mayStart(const QString &id, const QStringList &given, const QStringList &offered, bool lent);
+inline constexpr QLatin1String casting("io.github.oncrumpet.cast");
+
 /// The command that takes an app off this device, or nothing if that is not to be done from the home
 /// screen: for what came with the system, and for Crumpet Market and Crumpet Browser, without which
 /// nothing could be added again. `flatpak` is the app's name there, `exec` how its entry starts it.
@@ -41,6 +47,8 @@ QStringList namesOf(const QList<std::pair<QString, QString>> &windows);
 
 /// A website that Crumpet Browser or Crumpet Market put among the apps. They all show in the browser's own window.
 bool isWebApp(const QString &id);
+/// Whether it starts Crumpet Browser, whose parental lock then counts. Crumpet Market also makes entries for others.
+bool opensOurBrowser(const QStringList &exec);
 /// One that Crumpet Market put there. The browser knows nothing of it, so what is open or signed in
 /// stays, and Market lists it until it is removed there too.
 bool isOnlyAnEntry(const QString &id);
@@ -64,6 +72,9 @@ QStringList moved(QStringList row, const QString &id, int by, const QStringList 
 /// Which entry a window belongs to. Programs are careless with this name: some give their
 /// class, some another case.
 QString entryFor(const QString &windowName, const QStringList &ids, const QHash<QString, QString> &classes);
+/// The same, and for a window with a name of its own the free game whose program it belongs to: Extreme Tux
+/// Racer and ROTA name neither their entry nor themselves in a way that leads there.
+QString entryOf(const QString &windowName, const QString &cgroup, const QStringList &ids, const QHash<QString, QString> &classes);
 
 /// The app a program belongs to, from its line in /proc/PID/cgroup: KDE, Flatpak and systemd each
 /// give an app a unit of its own, with the app's name in it. Empty if it is no app's.
@@ -230,5 +241,10 @@ float musicLevel(int percent);
 /// "tv", "headphones", "digital" or "speakers". Empty for what has a name of its own, such as
 /// headphones over Bluetooth or USB.
 QString soundFrom(const QString &output, const QString &plug, const QString &form);
+
+/// How the last video did with "Sharper video", from what KWin's effect says about itself: the name
+/// of its filter, "slow" when the graphics chip was too slow for all of them, "broken" when it can't
+/// draw them, or "waiting" when there was no video yet.
+QString howVideoDid(const QVariantMap &state);
 
 }

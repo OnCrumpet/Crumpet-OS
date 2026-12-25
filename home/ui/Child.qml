@@ -55,18 +55,39 @@ QtObject {
             then(trouble)
         })
     }
+    readonly property string casting: "io.github.oncrumpet.cast"
+    /// Lets one phone show something to this child, once a grown-up who has entered the PIN says yes.
+    /// `then` hears what was in the way, or nothing.
+    function lend(child, ask, then, no) {
+        ask({ title: qsTr("May a phone show something to %1?").arg(child.name), text: qsTr("The first phone, tablet or computer that you allow on the next page can show anything on it, and no other can. It ends when somebody else goes on, the time is over, or after four hours."), no: no,
+            choices: [{ label: qsTr("Allow it"), sign: "check", run: () => all.ask({ do: "lend", who: child.id, on: true }, then) }, { label: qsTr("Not now"), sign: "close", run: no }] })
+    }
+    /// "A film from a phone": one phone, for as long as this child stays. Casting is opened again meanwhile
+    /// without the PIN, which only another phone needs.
+    function film(child, rules, home) {
+        const allow = () => home.pin(() => lend(child, home.ask, trouble => { home.lock(); home.say(trouble); if (!trouble) home.open() }, home.lock))
+        if (rules.lent && rules.phone == null) home.open()
+        else if (rules.lent && rules.phone) home.ask({ title: qsTr("A phone is allowed already"), text: qsTr("What it sends still shows here. For another phone, a grown-up enters the PIN again."),
+            choices: [{ label: qsTr("Go on with it"), sign: "check", run: home.open }, { label: qsTr("Another phone"), sign: "phone", run: allow }] })
+        else allow()
+    }
     /// Asks about the websites first, wherever a child is given the browser, unless its lock settles that.
     /// `yes` gives it. `open` leads to the lock, where that can be opened.
     function careful(child, app, ask, yes, no, open) {
-        if (app.id !== browser || here.browserLock() === "home") { yes(); return }
-        const every = { label: qsTr("Every website"), sign: "globe", run: yes }, none = { label: qsTr("Not the browser"), sign: "close", run: no }
-        ask({ title: qsTr("Which websites may %1 open?").arg(child.name), text: qsTr("Without the parental lock of Crumpet Browser: all of them, and YouTube without an account. You find it there in the settings. It asks for a PIN of its own."), icon: app.icon, no: no,
-            choices: open ? [{ label: qsTr("Set up the lock first"), sign: "lock", about: qsTr("Opens Crumpet Browser. Come back here afterwards."), run: open }, every, none] : [none, every] })
+        // One website on a tile of its own is the whole browser too.
+        const other = app.web === "other" // The lock is not there.
+        if (app.id !== browser && !app.web || !other && here.browserLock() === "home") { yes(); return }
+        const every = { label: qsTr("Every website"), sign: "globe", run: yes }, none = { label: app.web ? qsTr("Not this one") : qsTr("Not the browser"), sign: "close", run: no }
+        ask({ title: qsTr("Which websites may %1 open?").arg(child.name), text: other ? known(app) : (app.web ? known(app) + " " : "") + qsTr("Without the parental lock of Crumpet Browser: all of them, and YouTube without an account. You find it there in the settings. It asks for a PIN of its own.") + " " + qsTr("On YouTube, videos for older people are then one press away."), icon: app.icon, no: no,
+            choices: open && !other ? [{ label: qsTr("Set up the lock first"), sign: "lock", about: qsTr("Opens Crumpet Browser. Come back here afterwards."), run: open }, every, none] : [none, every] })
     }
     function known(app) {
         if (app.game) return app.about + " " + qsTr("It is free, and is downloaded from Flathub.")
         if (app.id === browser) return here.browserLock() === "home" ? qsTr("It is the browser you use yourself, with your sign-ins. Its parental lock is on: other sites than those on its first page need the PIN you set there.")
             : qsTr("It is the browser you use yourself, with your sign-ins. Every website opens, and YouTube also without an account. The parental lock in its own settings can keep it to the sites on its first page.")
+        if (app.web === "other") return qsTr("A website. Its browser leads to other websites too.")
+        if (app.web) return here.browserLock() === "home" ? qsTr("A website that opens in Crumpet Browser. Its parental lock is on: other sites than those on its first page need the PIN you set there.")
+            : qsTr("A website that opens in Crumpet Browser, which leads to other websites too.")
         if (app.id === "io.github.oncrumpet.photos") return qsTr("It shows every photo and video on this device and on USB sticks.")
         return app.about || ""
     }

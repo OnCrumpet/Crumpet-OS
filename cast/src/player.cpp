@@ -1,6 +1,7 @@
 #include "player.h"
 #include "cell.h"
 #include "stage.h"
+#include <QStandardPaths>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -44,6 +45,9 @@ QStringList Player::command(const Item &item, const QString &keys, const QString
     // Names on the network, certificates and fonts. Nothing else in /etc is for it to know.
     for (const auto *known : {"/etc/resolv.conf", "/etc/hosts", "/etc/nsswitch.conf", "/etc/ssl", "/etc/ca-certificates", "/etc/fonts", "/etc/ld.so.cache", "/etc/vulkan", "/etc/egl"})
         line << u"--ro-bind-try"_s << QLatin1StringView(known) << QLatin1StringView(known);
+    // The list of the fonts, which this program needs too and so has made by now. Without it the player reads
+    // every font at each start before it can write "Loading", and its window stays black meanwhile.
+    line << u"--ro-bind-try"_s << QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + u"/fontconfig"_s << u"/tmp/.cache/fontconfig"_s;
     // The graphics card, which decodes and draws.
     for (const auto *card : {"/dev/dri", "/dev/nvidia0", "/dev/nvidiactl", "/dev/nvidia-modeset", "/dev/nvidia-uvm"})
         line << u"--dev-bind-try"_s << QLatin1StringView(card) << QLatin1StringView(card);
@@ -58,7 +62,7 @@ QStringList Player::command(const Item &item, const QString &keys, const QString
         u"--input-default-bindings=no"_s, u"--input-conf=/tmp/keys.conf"_s, u"--input-ipc-client=fd://3"_s, u"--input-media-keys=no"_s, u"--input-terminal=no"_s,
         u"--input-ar-delay=500"_s, // An unhurried press of Left is still one press.
         u"--msg-level=all=warn"_s,
-        u"--fullscreen=no"_s, u"--border=no"_s, u"--window-maximized=yes"_s, u"--force-window=immediate"_s, u"--background-color=#000000"_s,
+        u"--fullscreen=no"_s, u"--border=no"_s, u"--window-maximized=yes"_s, u"--force-window=immediate"_s, u"--osd-msg1=$>"_s + Stage::tr("Loading…"), u"--background-color=#000000"_s,
         u"--wayland-app-id=io.github.oncrumpet.cast"_s, u"--title=$>"_s + Stage::tr("Cast to this TV"), u"--stop-screensaver=always"_s, u"--cursor-autohide=always"_s,
         u"--gpu-context=waylandvk,wayland"_s, u"--hwdec=auto-safe"_s, u"--ao=pulse,null"_s, u"--image-display-duration=inf"_s, u"--osd-font=Inter"_s, u"--osd-font-size=30"_s,
         u"--autoload-files=no"_s, u"--network-timeout=20"_s, u"--volume-max=100"_s,
@@ -324,7 +328,8 @@ void Player::move(const QString &key, double by, const QString &text)
     if (by > 0 && m_length > 0)
         m_goal = std::max(from, std::min(m_goal, m_length - 3));
     if (m_seekable)
-        note(text, 2000);
+        // Who goes back is often after one part.
+        note(by < 0 && !m_knowsUp ? text + u'\n' + Stage::tr("Up repeats a part.") : text, by < 0 && !m_knowsUp ? 4000 : 2000);
     say({u"osd-bar"_s, u"seek"_s, m_goal, u"absolute+exact"_s});
     // Nobody knows whether it moved: mpv only does within what it has loaded. So just show where it is.
     if (!m_seekable)
@@ -354,6 +359,7 @@ void Player::press(const QString &key)
         // The beginning may be gone when the end comes. mpv would stand still there, and then end the film.
         say({u"show-progress"_s});
     } else if (key == QLatin1StringView(repeatWord)) {
+        m_knowsUp = true;
         if (m_from < 0) {
             mark(m_at, -1);
             note(Stage::tr("The part to repeat begins here. Press Up again where it ends."), 5000);

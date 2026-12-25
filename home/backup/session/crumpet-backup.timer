@@ -1,0 +1,10 @@
+[Unit]
+Description=Look Every Hour Whether It Is Time for a Backup
+
+[Timer]
+OnStartupSec=10min
+OnUnitInactiveSec=1h
+RandomizedDelaySec=2min
+
+[Install]
+WantedBy=timers.target

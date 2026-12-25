@@ -20,6 +20,7 @@
 #include "pictures.h"
 #include "playing.h"
 #include "progress.h"
+#include "sharper.h"
 #include "sound.h"
 #include "tv.h"
 #include "saves.h"
@@ -101,6 +102,7 @@ int main(int argc, char **argv)
     Progress progress;
     Batteries batteries;
     Clicks clicks(share + u"/clicks"_s);
+    Sharper sharper;
     Aloud aloud;
     const auto speak = [&] { aloud.setProperty("language", place.property("language")); };
     QObject::connect(&place, &Setup::changed, &aloud, speak);
@@ -113,9 +115,10 @@ int main(int argc, char **argv)
     const auto hold = [&] {
         const QVariantMap child = family.child().toMap();
         const bool grown = family.who() == "grown"_L1;
-        apps.hold(!grown, child.value(u"apps"_s).toStringList(), child.value(u"id"_s).toString());
+        const QStringList may = child.value(u"apps"_s).toStringList();
+        apps.hold(!grown, may, child.value(u"id"_s).toString(), family.lent());
         // While nobody has said who they are, what the grown-ups left open stays open, covered.
-        windows.hold(family.who(), !child.isEmpty(), child.value(u"apps"_s).toStringList());
+        windows.hold(family.who(), !child.isEmpty(), family.lent() ? may + QStringList{decide::casting} : may);
     };
     QObject::connect(&family, &Family::changed, &apps, hold);
     QObject::connect(&family, &Family::changed, &apps, [&, tidied = false]() mutable {
@@ -176,6 +179,7 @@ int main(int argc, char **argv)
         context->setContextProperty(u"batteries"_s, &batteries);
         context->setContextProperty(u"clicks"_s, &clicks);
         context->setContextProperty(u"music"_s, &music);
+        context->setContextProperty(u"sharper"_s, &sharper);
         context->setContextProperty(u"aloud"_s, &aloud);
         context->setContextProperty(u"door"_s, &door);
         engine->load(QUrl::fromLocalFile(files + u"/Main.qml"_s));

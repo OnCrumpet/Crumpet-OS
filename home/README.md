@@ -152,6 +152,7 @@ ordinary program beside it, so an app that crashes does not take it along.
 | `src/` | What knows the device: apps, windows, keys, controllers, sound, network, the TV, Bluetooth. `decide.cpp` has what can be decided without any of them, and the tests |
 | `ui/` | What is on the screen |
 | `photos/` | [Crumpet Photos](photos/README.md): photos and home videos, a program of its own |
+| `backup/` | [Backup](backup/README.md): a program of its own, on every edition |
 | `help/` | [Crumpet Help](help/README.md): answers when someone is stuck, a program of its own. The build stops when one is no longer true |
 | `weather/` | [Weather and clock](weather/README.md): the forecast, timers and alarms, and the program that rings |
 | `files/` | [Crumpet Files](files/README.md): files on the device and in shared folders at home, a program of its own |

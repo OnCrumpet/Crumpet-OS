@@ -46,5 +46,13 @@
  "Nothing is repeated any more.": "繰り返しを終わりました。",
  "That part is too short. Press Up where it should begin.": "短すぎます。始めたい位置で上を押してください。",
  "30 seconds back": "30 秒戻る",
- "30 seconds on": "30 秒進む"
+ "30 seconds on": "30 秒進む",
+ "Up repeats a part.": "上で一部分を繰り返します。",
+ "For a grown-up": "おとなの方へ",
+ "Stay until the film runs. The first phone, tablet or computer that you allow here can show anything on it. Any other is refused.": "映画が始まるまでそばにいてください。ここで最初に許可したスマートフォン、タブレット、パソコンは、中にあるものを何でも表示できます。ほかの機器は拒否されます。",
+ "Android phone or tablet": "Androidのスマートフォン・タブレット",
+ "Open an app that can cast to a TV, and choose this TV there. For films of your own that is CastLab or BubbleUPnP, for videos from the web Grayjay.": "テレビにキャストできるアプリを開き、このテレビを選んでください。自分の動画なら CastLab か BubbleUPnP、ウェブの動画なら Grayjay です。",
+ "They cannot do this here. A grown-up can send the film to the TV with “Phone as remote” on their own home screen.": "ここではできません。おとなの方が自分のホーム画面の「スマホをリモコンに」で映画をテレビに送れます。",
+ "One phone, tablet or computer was allowed already, and any other is refused. To allow another one, press “A film from a phone” again.": "すでに 1 台のスマホ、タブレット、またはパソコンが許可されたため、ほかの機器は拒否されます。別の機器を許可するには、もう一度「スマホの動画」を押してください。",
+ "Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.": "ネットワーク上のアドレスは %1 です。許可すると、ほかの人がこのテレビを使うまで、最長 4 時間、表示と音量の変更ができます。このあと、ほかの機器は許可されません。心当たりがなければ許可しないでください。"
 }

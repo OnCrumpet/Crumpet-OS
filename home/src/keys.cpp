@@ -48,6 +48,14 @@ Keys::Keys(QObject *parent)
         KGlobalAccel::self()->setShortcut(action, {}, KGlobalAccel::NoAutoloading);
         KGlobalAccel::self()->removeAllShortcuts(action);
     }
+    m_back = new QAction(tr("Home screen, from a game that has no use for Back"), this);
+    m_back->setObjectName(u"back-leaves"_s);
+    m_back->setProperty("does", QVariant::fromValue(std::function<void(bool)>([this](bool down) {
+        if (down)
+            say(decide::HomeButton::Pressed);
+    })));
+    KGlobalAccel::self()->setShortcut(m_back, {}, KGlobalAccel::NoAutoloading);
+    KGlobalAccel::self()->removeAllShortcuts(m_back);
     connect(KGlobalAccel::self(), &KGlobalAccel::globalShortcutActiveChanged, this, [](QAction *action, bool down) {
         if (const auto does = action->property("does"); does.isValid())
             does.value<std::function<void(bool)>>()(down);
@@ -126,9 +134,25 @@ void Keys::steer(QWindow *hand)
     });
 }
 
+void Keys::setBackLeaves(bool on)
+{
+    if (std::exchange(m_backLeaves, on) == on)
+        return;
+    // While Back is lent, lend() takes it once that is over.
+    if (on && !m_backLent)
+        KGlobalAccel::self()->setShortcut(m_back, {QKeySequence(Qt::Key_Back)}, KGlobalAccel::NoAutoloading);
+    else if (!on)
+        KGlobalAccel::self()->removeAllShortcuts(m_back);
+    Q_EMIT backLeavesChanged();
+}
+
 void Keys::lend(QWindow *whose, const std::function<bool(int)> &which)
 {
     m_whose = whose;
+    // A key has one owner. The menu wants Back for itself.
+    m_backLent = whose && which(Qt::Key_Back);
+    if (m_backLeaves && m_backLent)
+        KGlobalAccel::self()->removeAllShortcuts(m_back);
     for (QAction *action : std::as_const(m_takes)) {
         const int key = action->property("key").toInt();
         if (whose && which(key))
@@ -136,5 +160,7 @@ void Keys::lend(QWindow *whose, const std::function<bool(int)> &which)
         else
             KGlobalAccel::self()->removeAllShortcuts(action);
     }
+    if (m_backLeaves && !m_backLent)
+        KGlobalAccel::self()->setShortcut(m_back, {QKeySequence(Qt::Key_Back)}, KGlobalAccel::NoAutoloading);
     Q_EMIT taken(whose);
 }

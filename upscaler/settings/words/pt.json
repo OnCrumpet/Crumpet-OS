@@ -1,0 +1,13 @@
+{
+ "Sharper video": "Vídeo mais nítido",
+ "Improves 1080p video in the browser on a 4K screen. The graphics chip works harder, so the device can get warmer.": "Melhora vídeos de 1080p no navegador em uma tela 4K. O chip gráfico trabalha mais, então o aparelho pode esquentar mais.",
+ "Show before and after": "Mostrar antes e depois",
+ "Left half as it was, right half sharper.": "Metade esquerda como era, metade direita mais nítida.",
+ "This does not work with the graphics chip in this device. Video plays as it always did.": "Isso não funciona com o chip gráfico deste aparelho. Os vídeos são exibidos como sempre.",
+ "The graphics chip was too slow for the last video, so it played as it always did.": "O chip gráfico foi lento demais para o último vídeo, que foi exibido como sempre.",
+ "Play a video full screen in Crumpet Browser, then come back here to see how it did.": "Reproduza um vídeo em tela cheia no Crumpet Browser e volte aqui para ver como foi.",
+ "Last video: the best filter (AI).": "Último vídeo: o melhor filtro (IA).",
+ "Last video: a lighter filter (AI).": "Último vídeo: um filtro mais leve (IA).",
+ "Last video: the lightest filter (no AI).": "Último vídeo: o filtro mais leve (sem IA).",
+ "This could not be kept. The storage may be full.": "Não foi possível salvar. O armazenamento pode estar cheio."
+}

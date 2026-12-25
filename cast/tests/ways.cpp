@@ -5,6 +5,7 @@
 #include "fcast.h"
 #include "kids.h"
 #include "stage.h"
+#include <QStandardPaths>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLocalServer>
@@ -42,14 +43,36 @@ struct Pretend : Player {
 struct Home {
     QTemporaryDir folder;
     QLocalServer family;
-    QByteArray who = "grown";
+    QByteArray who = "grown", lent;
     bool answers = true;
+    QJsonValue phone; // as the service remembers it, see family.py
+    QByteArray named; // the time it was let in
     Kids kids;
     Guests guests;
     Pretend player;
     Stage stage;
     Door door;
     QString trouble;
+
+    QByteArray answerTo(const QByteArray &line)
+    {
+        const QJsonObject asked = QJsonDocument::fromJson(line).object();
+        QJsonObject now{{u"who"_s, who == "null" ? QJsonValue() : QJsonValue(QString::fromLatin1(who))}, {u"children"_s, QJsonArray()}};
+        if (std::exchange(named, lent) != lent)
+            phone = {};
+        if (asked[u"do"] == u"take"_s) {
+            const QString one = asked[u"phone"].toString();
+            if (asked[u"lent"].toString().toLatin1() != lent || lent.isEmpty() || (!one.isEmpty() && phone.isString() && phone != one))
+                now[u"error"] = u"No"_s;
+            else if (!one.isEmpty() || phone.isString())
+                phone = one;
+        }
+        if (!lent.isEmpty()) {
+            now[u"lent"] = QString::fromLatin1(lent);
+            now[u"phone"] = phone;
+        }
+        return QJsonDocument(now).toJson(QJsonDocument::Compact) + '\n';
+    }
 
     explicit Home(bool children = false)
         : kids(folder.filePath(u"family"_s)), guests(&kids), stage(&guests, &player, &kids), door(&stage, u"Den"_s, u"12345678-aaaa"_s)
@@ -60,7 +83,7 @@ struct Home {
                 QLocalSocket *line = family.nextPendingConnection();
                 QObject::connect(line, &QLocalSocket::readyRead, line, [this, line] {
                     if (answers)
-                        line->write("{\"who\":" + (who == "null" ? who : '"' + who + '"') + ",\"children\":[]}\n");
+                        line->write(answerTo(line->readLine()));
                     else
                         line->abort();
                 });
@@ -336,6 +359,157 @@ private Q_SLOTS:
         QVERIFY(home.guests.asking().isEmpty());
     }
 
+    /// A grown-up lets one phone show something to a child, and leaves.
+    void lentToAChild()
+    {
+        const auto ask = [](Home &home, const char *from) {
+            auto why = std::make_shared<QString>(u"-"_s);
+            Item item;
+            item.url = QUrl(u"http://192.0.2.7/film.mp4"_s);
+            item.mime = u"video/mp4"_s;
+            home.stage.show({QHostAddress(QString::fromLatin1(from)), u"A phone"_s}, {item}, 0, [why](const QString &said) { *why = said; });
+            return why;
+        };
+        Home home(true);
+        const auto before = ask(home, "192.0.2.5");
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        home.guests.answer(true);
+        QTRY_COMPARE(*before, QString());
+        // Whom the grown-up let in for themselves has to ask again.
+        home.who = "c1";
+        home.lent = "one";
+        const auto again = ask(home, "192.0.2.5");
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        QVERIFY(home.guests.lent());
+        QCOMPARE(home.guests.allowed(), 0);
+        home.guests.answer(false);
+        QTRY_VERIFY(again->contains(u"said no"_s));
+        // A no is none that was let in.
+        const auto theirs = ask(home, "192.0.2.7");
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        home.guests.answer(true);
+        QTRY_COMPARE(*theirs, QString());
+        home.player.seen();
+        // By now the child would be the one who says yes.
+        QSignalSpy asked(&home.guests, &Guests::asks);
+        const auto second = ask(home, "192.0.2.8");
+        QTRY_VERIFY(second->contains(u"child"_s));
+        QCOMPARE(asked.size(), 0);
+        QVERIFY(home.stage.busy());
+        const auto next = ask(home, "192.0.2.7");
+        QTRY_COMPARE(*next, QString());
+        // Nor does it help to take back the yes.
+        home.guests.forget();
+        const auto third = ask(home, "192.0.2.8");
+        QTRY_VERIFY(third->contains(u"child"_s));
+        // Casting was closed and opened again meanwhile, and the child is alone with it.
+        {
+            Kids kids(home.folder.filePath(u"family"_s));
+            Guests later(&kids);
+            QSignalSpy asks(&later, &Guests::asks);
+            QString other = u"-"_s, same = u"-"_s;
+            later.ask({QHostAddress(u"192.0.2.8"_s), u"A phone"_s}, [&](const QString &why) { other = why; });
+            QTRY_VERIFY(other.contains(u"child"_s));
+            later.ask({QHostAddress(u"192.0.2.7"_s), u"A phone"_s}, [&](const QString &why) { same = why; });
+            QTRY_COMPARE(same, QString());
+            QCOMPARE(asks.size(), 0);
+        }
+        // Nor does it help to keep the service from answering for a moment.
+        home.answers = false;
+        const auto silent = ask(home, "192.0.2.7");
+        QTRY_VERIFY(silent->contains(u"child"_s));
+        QVERIFY(!home.guests.lent());
+        home.answers = true;
+        const auto after = ask(home, "192.0.2.8");
+        QTRY_VERIFY(after->contains(u"child"_s));
+        const auto still = ask(home, "192.0.2.7");
+        QTRY_COMPARE(*still, QString());
+        // On another network that address is somebody else's.
+        const QList<decide::Net> flat{{QHostAddress(u"192.0.2.1"_s), 24}}, cafe{{QHostAddress(u"198.51.100.1"_s), 24}};
+        home.answers = false;
+        {
+            // One of its own, since a door looks at the real networks every few seconds and ends the film.
+            Door street(&home.stage, u"Den"_s, u"12345678-aaaa"_s);
+            street.setNets(flat);
+            street.setNets(cafe);
+        }
+        const auto unheard = ask(home, "192.0.2.7");
+        QTRY_VERIFY(unheard->contains(u"child"_s));
+        QCOMPARE(home.phone.toString(), u"192.0.2.7"_s);
+        home.answers = true;
+        const auto heard = ask(home, "192.0.2.7");
+        QTRY_VERIFY(heard->contains(u"child"_s));
+        QTRY_VERIFY(home.phone.toString(u"-"_s).isEmpty());
+        const auto elsewhere = ask(home, "192.0.2.7");
+        QTRY_VERIFY(elsewhere->contains(u"child"_s));
+        QCOMPARE(asked.size(), 0);
+        // Another time, another phone.
+        home.lent = "two";
+        const auto fourth = ask(home, "192.0.2.8");
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        home.guests.answer(true);
+        QTRY_COMPARE(*fourth, QString());
+        home.player.seen();
+        // It ends by itself, also in the middle of a film.
+        home.lent = "";
+        QTRY_VERIFY_WITH_TIMEOUT(!home.stage.busy(), 8000);
+        QCOMPARE(home.guests.allowed(), 0);
+        QVERIFY(!home.guests.lent());
+        // The yes counts only once it is remembered.
+        home.lent = "last";
+        const auto fifth = ask(home, "192.0.2.8");
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        home.phone = u"192.0.2.9"_s;
+        home.guests.answer(true);
+        QTRY_VERIFY(fifth->contains(u"child"_s));
+        QCOMPARE(home.guests.allowed(), 0);
+        // Nobody has said who is there: that is no child to whom something is lent.
+        home.who = "null";
+        home.lent = "three";
+        const auto nobody = ask(home, "192.0.2.9");
+        QTRY_VERIFY(nobody->contains(u"child"_s));
+    }
+
+    /// The TV went to another network, and the service was told late or not at all.
+    void movedAndLent()
+    {
+        Home home(true);
+        const QHostAddress who(u"192.0.2.7"_s);
+        const auto ask = [&] {
+            auto why = std::make_shared<QString>(u"-"_s);
+            home.guests.ask({who, u"A phone"_s}, [why](const QString &said) { *why = said; });
+            return why;
+        };
+        // While a grown-up had it. That says nothing about who is let in for a child afterwards.
+        const auto grown = ask();
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        home.guests.moved();
+        QTRY_VERIFY(grown->contains(u"Nobody"_s));
+        home.who = "c1";
+        home.lent = "one";
+        const auto first = ask();
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        home.guests.answer(true);
+        QTRY_COMPARE(*first, QString());
+        home.guests.forget();
+        const auto again = ask();
+        QTRY_COMPARE(*again, QString());
+        // While the service was silent. It hears of it as soon as it answers, whoever asks.
+        home.answers = false;
+        home.guests.moved();
+        QTRY_VERIFY(!home.guests.lent());
+        QCOMPARE(home.phone.toString(), u"192.0.2.7"_s);
+        home.answers = true;
+        home.kids.ask([](bool) {});
+        QTRY_COMPARE(home.phone.toString(u"-"_s), QString());
+        // Where no children are known, no child has come.
+        Home alone;
+        QSignalSpy came(&alone.kids, &Kids::came);
+        alone.guests.moved();
+        QTest::qWait(100);
+        QCOMPARE(came.size(), 0);
+    }
+
     /// The question came while a grown-up had the TV. The OK is a child's.
     void childAnswers()
     {
@@ -524,7 +698,7 @@ private Q_SLOTS:
         says("time-pos", 30);
         press(Player::backWord);
         QCOMPARE(player.told.size(), 2);
-        QVERIFY(player.told[0].contains(u"[\"show-text\",\"10 seconds back\""_s));
+        QVERIFY(player.told[0].contains(u"[\"show-text\",\"10 seconds back\\nUp repeats a part.\""_s));
         QVERIFY(player.told[1].contains(u"\"seek\",20,\"absolute+exact\"]"_s));
         press(Player::onWord);
         QVERIFY(player.told[0].contains(u"\"10 seconds on\""_s));
@@ -568,6 +742,21 @@ private Q_SLOTS:
         QVERIFY(player.wasTold(u"cycle"_s) && !player.wasTold(u"Up repeats a part"_s));
     }
 
+    /// The player's window is over the page at once, and black until it can write. So it knows its first words
+    /// from the start, and which fonts there are.
+    void noBlackWindow()
+    {
+        const QStringList line = Player::command({}, u"keys"_s, u"screen"_s);
+        QVERIFY(line.contains(u"--osd-msg1=$>Loading…"_s));
+        const auto at = line.indexOf(u"/tmp/.cache/fontconfig"_s);
+        QVERIFY(at > line.indexOf(u"--tmpfs"_s) && at < line.indexOf(u"--"_s));
+        QCOMPARE(line[at - 2], u"--ro-bind-try"_s);
+        // Not the system's, which is empty on the TV.
+        QCOMPARE(line[at - 1], QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + u"/fontconfig"_s);
+        // Opened only with the film, it would come over whatever someone went on to.
+        QVERIFY(line.contains(u"--force-window=immediate"_s));
+    }
+
     void repeatsAPart()
     {
         Pretend player;
@@ -592,6 +781,7 @@ private Q_SLOTS:
         plays(12);
         player.press(Player::backWord);
         QVERIFY(player.wasTold(u"\"seek\",2,"_s));
+        QVERIFY(player.wasTold(u"10 seconds back"_s) && !player.wasTold(u"Up repeats"_s)); // They know by now.
         up(12);
         up(12);
         up(20);

@@ -49,6 +49,15 @@ private Q_SLOTS:
         QVERIFY(skipFolder("data", "Android/data"));
         QVERIFY(!skipFolder("data", "Trips/data"));
     }
+    void aVideoIsCalledWhatAPersonCalledIt()
+    {
+        for (const char *name : {"Tape 1", "1994", "Christmas 2019-12-25", "Mum at the lake 003", "Свадьба 2008", "video", "Party.at.ours", "Pia 1234", "24.12.1994", "1994-1996", "1994-12 (2)", "300"})
+            QCOMPARE(titleOf(QString::fromUtf8(name) + ".mp4", "a day"), QString::fromUtf8(name));
+        for (const char *name : {"IMG_1234.MOV", "IMG_E1234.MOV", "VID_20190704_183005.mp4", "VID-20190704-WA0003.mp4", "20190704_183005(1).mp4", "PXL_20230101_120000123.TS.mp4",
+                 "MVI_0042.AVI", "GX010123.MP4", "DSC_0007.MOV", "C0001.MP4", "100_0042.MOV", "RPReplay_Final1577836800.mp4", "WhatsApp Video 2024-01-02 at 12.30.00.mp4", "6F9619FF-8B86-D011-B42D-00CF4FC964FF.mov"})
+            QCOMPARE(titleOf(name, "a day"), "a day");
+        QCOMPARE(titleOf("IMG_1234.MOV", ""), "IMG_1234");
+    }
     void aPhotoSaysWhenItWasTaken()
     {
         const QDateTime taken(QDate(2019, 7, 4), QTime(18, 30, 5));

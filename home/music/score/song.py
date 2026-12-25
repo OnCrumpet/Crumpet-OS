@@ -102,6 +102,12 @@ def sounded(job):
     return play.play(inst, notes, seconds, (), bends)
 
 
+def gently(notes):
+    """The thumb piano, pressed and not flicked. The harder one was too aggressive for a menu. Its tick is rounded over 25 thousandths of a second,
+    and all notes are about equally soft. It only colours the vibraphone, which has the tune in a child's profile too."""
+    return [(s, l, k, 40 + (v - 60) * .35, {**how, "attack": .025}) for s, l, k, v, how in notes]
+
+
 def dry(p, only=None):
     """All parts at once, each string by itself. The form mix.mix() wants."""
     from concurrent.futures import ProcessPoolExecutor
@@ -159,7 +165,7 @@ def piece():
     p.part("guitar-hand", "guitar-archtop", thumps, [], [("dead strokes", thumps, ())])
     tune = S.read(S.TUNE)
     p.part("vibraphone", "vibraphone", hands.play("mallets", played(tune, "pedal")), tune)
-    p.part("kalimba", "kalimba", hands.play("thumbs", played(tune, "ring")), tune)
+    p.part("kalimba", "kalimba", gently(hands.play("thumbs", played(tune, "ring"))), tune)
     harp = S.read(S.HARP) + rolled()
     p.part("harp", "harp", hands.play("harp", played(harp, "ring")), harp)
     taps, sweeps = S.brushes()
@@ -180,7 +186,7 @@ TRACKS = {
     "harp": dict(level=-29, pan=.35, eq=[("cut", 140)], sends={"studio": -8}, width=.6),
     "brushes": dict(level=-40, pan=-.08, eq=[("cut", 180), ("high", 7000, -3)], sends={"room": -11}, width=.7),
     "sweeps": dict(level=-41, pan=-.08, eq=[("cut", 300), ("high", 7000, -4)], sends={"room": -13}, width=.8),
-    "kalimba": dict(level=-24.5, pan=.1, eq=[("cut", 160)], squeeze=dict(over=6, ratio=1.6), sends={"studio": -10}, width=.6),
+    "kalimba": dict(level=-33, pan=.1, eq=[("cut", 160), ("high", 2200, -9)], squeeze=dict(over=2, ratio=3), sends={"studio": -8}, width=.6),
     "pulse-beats": dict(level=-29, pan=.2, eq=[("cut", 180), ("high", 5000, -2)], sends={"studio": -9}, width=.6),
     "pulse-offbeats": dict(level=-31, pan=-.2, eq=[("cut", 180), ("high", 5000, -2)], sends={"studio": -9}, width=.6),
     "pulse-high": dict(level=-33, pan=.3, eq=[("cut", 300)], sends={"studio": -8}, width=.6),
