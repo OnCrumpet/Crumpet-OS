@@ -145,6 +145,10 @@ class Answers:
             self.wrong.append(f"{where}: nobody says “{answer['now']}”.")
         if "app" in answer and not self.entry(answer["app"]) and not self.outside(answer["app"]):
             self.wrong.append(f"{where} opens {answer['app']}, which does not come with the system.")
+        # The button opens what the steps begin with. Nothing here can say which app from outside they mean.
+        begins = [name[4:] for step in answer.get("do", []) for name in NAME.findall(step) if name.startswith("app:")]
+        if "app" in answer and begins and not self.outside(answer["app"]) and answer["app"] != f"io.github.oncrumpet.{begins[0]}":
+            self.wrong.append(f"{where} begins with the app {begins[0]}, but its button opens {answer['app']}.")
         # With the settings open at this page, its own buttons and the names of the other pages can be found.
         titles = "".join(made.split(")")[0] for made in self.pages.values())
         seen = self.pages.get(page, "") + titles + "".join(self.text(path) for path in answer.get("rests", {}) if path != SETTINGS or not page)
