@@ -7,7 +7,6 @@ p{position:absolute;left:5vw;top:5vh;font:3vh sans-serif;color:#fff}</style>
 <canvas id="c"></canvas><p>A menu over the video</p>
 <script>
 const c = document.getElementById('c'), g = c.getContext('2d');
-c.width = innerWidth * devicePixelRatio / 2; c.height = innerHeight * devicePixelRatio / 2;
 let n = 0;
 const run = setInterval(draw, 1000 / 30);
 // Once it is told to, it stands still, at the same place every time, so that pictures of it can be
@@ -27,6 +26,8 @@ async function listen() {
 listen();
 function draw() {
   n++;
+  // Every time, as the window may only fill the screen after this has begun.
+  c.width = innerWidth * devicePixelRatio / 2; c.height = innerHeight * devicePixelRatio / 2;
   g.fillStyle = '#246'; g.fillRect(0, 0, c.width, c.height);
   for (let i = 0; i < 40; i++) {
     g.strokeStyle = `hsl(${i * 9} 70% 60%)`; g.lineWidth = 1 + i % 4;

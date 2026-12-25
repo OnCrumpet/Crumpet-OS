@@ -136,19 +136,26 @@ def contrast(picture):
     return sum(value * value * count for value, count in enumerate(grey)) / sum(grey)
 
 
+def apart(one, other):
+    """How far two pictures are from each other, on average, of 255."""
+    grey = ImageChops.difference(one, other).convert("L").histogram()
+    return sum(value * count for value, count in enumerate(grey)) / sum(grey)
+
+
 def sharpened(one, plain):
     """Whether one is the same picture as plain, only sharper: a little different, and not blurred. Each
-    quarter for itself, or half a picture would do."""
+    quarter for itself, or half a picture would do. Seen from afar, at a fourth of the size, sharper lines
+    hardly show, but a picture that is moved, darker or of other colours does. The limits lie between
+    what the filters give (3.2 and 1.2) and what faults put in on purpose gave (4.5 or 1.7)."""
     one_picture, plain_picture = (Image.open(os.path.join(results, f"{name}.png")).convert("RGB") for name in (one, plain))
     w, h = plain_picture.width // 2, plain_picture.height // 2
     good = one_picture.size == plain_picture.size
     for x, y in ((0, 0), (w, 0), (0, h), (w, h)):
         ours, theirs = (whole.crop((x, y, x + w, y + h)) for whole in (one_picture, plain_picture))
-        grey = ImageChops.difference(ours, theirs).convert("L").histogram()
-        mean = sum(value * count for value, count in enumerate(grey)) / sum(grey)
+        near, afar = apart(ours, theirs), apart(ours.reduce(4), theirs.reduce(4))
         sharper = contrast(ours) / max(contrast(theirs), 0.01)
-        print(f"{one} from {x},{y} differs from {plain} by {mean:.2f} of 255, and has {sharper:.2f} times the contrast")
-        good = good and mean < 2 and sharper > 1.05
+        print(f"{one} from {x},{y} differs from {plain} by {near:.2f} of 255, from afar by {afar:.2f}, and has {sharper:.2f} times the contrast")
+        good = good and near < 4 and afar < 1.5 and sharper > 1.05
     return good
 
 
