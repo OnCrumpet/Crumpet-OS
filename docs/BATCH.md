@@ -42,7 +42,8 @@ Each has a list of its own: put them together at the end, and look for board IDs
 6. Write the serial number on the box's own line in the list.
 
 It stops, with nothing erased, when it finds no disk or more than one, or less than was asked
-for. It stops after writing when what is on the disk is not what was written. Don't sell that box.
+for. A second disk that needs more than ten seconds to show up can still be missed. It stops after
+writing when what is on the disk is not what was written. Don't sell that box.
 
 ## The list
 

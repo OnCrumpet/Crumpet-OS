@@ -9,9 +9,10 @@
 #   refuse    nothing is erased with two disks, or less memory than asked for
 #   try       nothing changes on the disk inside, and there is a report
 # Not tried here: the question that a stick without --batch asks, --needs, a disk that keeps something else
-# than was written, disks in a RAID, the security chip, the clock, and a device that was about to erase itself.
+# than was written, a second disk that shows up late, disks in a RAID, the security chip, the clock, and
+# a device that was about to erase itself.
 set -uo pipefail
-[ $# -ge 1 ] || { sed -n '2,13s/^# \?//p' "$0"; exit 2; }
+[ $# -ge 1 ] || { sed -n '2,14s/^# \?//p' "$0"; exit 2; }
 tools=$(dirname "$(readlink -f "$0")") image=$(readlink -f "$1"); shift
 [[ $image != *.xz ]] || { echo "Unpack it first." >&2; exit 2; }
 [ $# -gt 0 ] || set -- install again copied cut refuse try

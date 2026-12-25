@@ -87,7 +87,8 @@ built_in() {
 # A slow one can show up seconds after the others, and with it there would be two: only go on once
 # the list stayed the same for ten seconds.
 found=$(built_in)
-for ((same = 0; same < 10; same++)); do
+for ((same = 0, tries = 0; same < 10; same++, tries++)); do
+  [ $tries -lt 120 ] || stop "The disks in this device come and go." "Nothing was erased. One may be bad, or not plugged in well."
   sleep 1; now=$(built_in)
   [ "$now" = "$found" ] || { found=$now same=-1; }
 done
