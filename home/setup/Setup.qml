@@ -21,7 +21,8 @@ Window {
     Binding {
         target: Look
         property: "lines"
-        value: !window.upright ? Math.min(window.height, window.width * 9 / 16) / (keyboard.visible ? Math.max(1, device.size / 1.25) : 1) : keyboard.visible ? window.width / device.size : window.width * 1.5
+        // On the page before the one that asks for the size they are large for everybody.
+        value: !window.upright ? Math.min(window.height, window.width * 9 / 16) * (window.page === "language" ? Math.max(1, 1.3 / device.size) : 1) / (keyboard.visible ? Math.max(1, device.size / 1.25) : 1) : keyboard.visible ? window.width / device.size : window.width * 1.5
     }
 
     // After these comes "leaving", which stays on the screen until the home screen is there. See keep.cpp.
@@ -110,7 +111,7 @@ Window {
         looks: qsTr("Choose a larger size if not. This page changes at once."),
         devices: qsTr("Earbuds, a controller, a remote or a keyboard. You can also skip this."),
         language: remote.helping ? setup.languages[remote.turn % setup.languages.length].help : "",
-        leaving: "", country: qsTr("This decides how dates, times and prices look.") + leaps, zone: qsTr("Choose a city with the same time as yours."),
+        leaving: qsTr("The first start takes a little longer."), country: qsTr("This decides how dates, times and prices look.") + leaps, zone: qsTr("Choose a city with the same time as yours."),
         keyboard: typed ? qsTr("Try it: %1").arg(typed) : qsTr("If you have none, take the first one.") + leaps,
         network: "", lock: "", protection: qsTr("It is for changes to the system itself. Apps and updates never need it."),
         ready: (device.ownHome ? qsTr("Try these buttons now, or press OK to start.") + "\n\n" : "") + qsTr("You can change all of this later in the settings.") })[page]
@@ -139,7 +140,8 @@ Window {
         if (page === "protection") return [
             { label: qsTr("Ask for a PIN"), sign: "lock", about: qsTr("Before the system is changed, taken back a version or erased."), run: () => window.askPin("") },
             // Highlighted on a TV, where nobody expects to be asked for a PIN.
-            { label: qsTr("Don't ask"), likely: setup.edition === "tv", about: qsTr("Nothing to remember. You then trust every app you open with the whole system."), run: () => window.protect("open", "") }]
+            { label: qsTr("Don't ask"), likely: setup.edition === "tv", about: qsTr("Nothing to remember. Fine as long as you only open apps you trust, as they can then change the system."), run: () => window.protect("open", "") },
+            ...(setup.edition === "tv" && device.ownHome ? [{ kind: "says", sign: "people", label: qsTr("Children on this TV?"), about: qsTr("Each can have a home screen of their own, with the apps and times you choose. You find that later in the settings.") }] : [])]
         const last = [{ label: qsTr("Start"), sign: "check", run: () => { window.page = "leaving"; setup.finish() } }]
         return !device.ownHome ? last : last.concat(
             { kind: "says", sign: practice.pressed ? "check" : "home", label: qsTr("Press Home"), heard: practice.pressed,
@@ -153,13 +155,14 @@ Window {
     function lookLines() {
         const list = [{ label: qsTr("Continue"), sign: "check", run: () => window.go(1) }]
         for (const [size, name] of [[1, qsTr("Normal")], [1.2, qsTr("Large")], [1.4, qsTr("Larger")], [1.6, qsTr("Largest")]])
-            list.push({ kind: "choice", label: name, value: device.size === size, run: () => device.size = size })
+            list.push({ kind: "choice", label: name, letters: size / device.size, value: device.size === size, run: () => device.size = size })
         // Plasma has colours of its own, and sets them in its settings.
         if (setup.edition === "tv")
             list.push({ kind: "switch", label: qsTr("High contrast"), sign: "contrast", about: qsTr("White on black, with a line around what can be chosen."), value: device.contrast, run: () => device.contrast = !device.contrast })
         if (window.canRead)
             list.push({ kind: "switch", label: qsTr("Read the screen aloud"), sign: "sound", about: setup.edition === "tv" ? qsTr("Here and in the quick menu. Apps have to do it themselves.") : qsTr("With the screen reader Orca, also in apps."), value: aloud.on, run: () => aloud.on = !aloud.on })
-        return list
+        // Who has changed something down here is not sent all the way up.
+        return [...list, { label: qsTr("Continue"), sign: "check", run: () => window.go(1) }]
     }
     function deviceLines() {
         const kinds = ({ keyboard: qsTr("Keyboard"), mouse: qsTr("Mouse"), controller: qsTr("Controller"), touch: qsTr("Touch screen") })
@@ -325,7 +328,7 @@ Window {
                     }
                 }
             }
-            Words { width: parent.width; text: window.heading; wrapMode: Text.Wrap; font { pixelSize: 56 * Look.u / (window.upright ? Math.sqrt(device.size) : 1); weight: Font.Bold } }
+            Words { width: parent.width; text: window.heading; wrapMode: Text.Wrap; font { pixelSize: 56 * Look.u / Math.sqrt(device.size); weight: Font.Bold } }
             Words { width: parent.width; visible: text !== ""; text: window.about; color: Look.dim; wrapMode: Text.Wrap; font.pixelSize: 28 * Look.u }
             Words { width: parent.width; visible: text !== ""; text: window.trouble; color: Look.bad; wrapMode: Text.Wrap; font.pixelSize: 26 * Look.u }
             Words { width: parent.width; visible: offer.talking; text: qsTr("Press any button to silence the voice."); color: Look.accent; wrapMode: Text.Wrap; font.pixelSize: 28 * Look.u }

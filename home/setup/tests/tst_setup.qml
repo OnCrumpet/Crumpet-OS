@@ -76,6 +76,7 @@ Item {
             setup.language = "en"
             setup.edition = "tv"
             device.size = 1
+            device.ownHome = true
             setup.finished = setup.protects = false
             setup.answers = []
             network.kind = "cable"
@@ -205,6 +206,50 @@ Item {
             window.trouble = "Something went wrong here, and this says at some length what it was."
             wait(1)
             verify(words().y + words().height < button().y)
+        }
+        function label(text) { return within(lines(), one => one.text === text && one.font) }
+        function test_theSizeCanBeReadBeforeItIsChosen() {
+            const first = words().children[1].font.pixelSize
+            window.open("looks")
+            tryVerify(() => label("Largest"))
+            // The page for the languages is larger than what comes after it.
+            fuzzyCompare(first / words().children[1].font.pixelSize, 1.3, 0.05)
+            const normal = label("Normal").font.pixelSize
+            fuzzyCompare(label("Largest").font.pixelSize / normal, 1.6, 0.05)
+            // And as large as they say also after one was chosen.
+            const size = () => words().children[1].font.pixelSize, plain = size()
+            device.size = 1.6
+            tryVerify(() => label("Largest"))
+            fuzzyCompare(label("Largest").font.pixelSize / normal, 1.6, 0.05)
+            // The heading grows less, or in some languages it needs the room of the button "Back".
+            verify(size() > plain && size() < plain * 1.4)
+            // The first page is neither larger still nor smaller than was chosen.
+            window.open("language")
+            verify(size() > plain * 1.2 && size() < plain * 1.4)
+        }
+        function test_whoChoseAtTheEndGoesOnFromThere() {
+            window.open("looks")
+            hears()
+            for (let at = 0; at < 20; at++) send(Qt.Key_Down)
+            send(Qt.Key_Return)
+            verify(window.page !== "looks")
+        }
+        function test_aParentReadsOfTheChildren() {
+            setup.protects = true
+            window.open("protection")
+            const told = () => lines().list.some(line => line.kind === "says" && line.label.includes("Children"))
+            verify(told())
+            // It changes nothing of what is chosen.
+            hears()
+            send(Qt.Key_Down)
+            send(Qt.Key_Return)
+            compare(setup.answers, ["protection open"])
+            setup.edition = "phone"
+            verify(!told())
+            setup.edition = "tv"
+            // Bigscreen has no home screens for children.
+            device.ownHome = false
+            verify(!told())
         }
         function test_onlyWhereARemoteCanBePaired() {
             verify(remote.on)
