@@ -300,6 +300,7 @@ void Sound::arrived()
             return;
         }
         m_asked.clear();
+        m_askedCard.clear();
         m_forgets.stop();
         Q_EMIT moved(sink->name());
         return;
