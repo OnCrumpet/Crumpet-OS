@@ -369,9 +369,37 @@ Item {
             // The network changed: it is looked for anew.
             film({ lent: "one", phone: "", only: true })
             compare([done.join(), family.asked.length].join(), "open,2")
+            // A grown-up let in somebody else's phone since.
+            film({ lent: "one", phone: "192.0.2.8", only: false })
+            compare(sheet.choices.length, 3)
+            sheet.choices[1].run()
+            compare([done.join(), family.asked.length].join(), "ask,open,3")
+            compare(family.asked[2].do + family.asked[2].always, "lendundefined")
             family.refuses = true
             film({ lent: null, phone: null, only: false })
             compare(done.join(), "Not now")
+        }
+        function test_settingsEndWhatWasAllowedForGood() {
+            const own = () => settings.lines().find(one => one.label === "Their own phone or tablet")
+            family.change({ limits: { school: {}, free: {} } })
+            settings.open("c1", "")
+            verify(!own())
+            family.change({ own: "2026-12-05" })
+            verify(own().about.includes(new Date(2026, 11, 5).toLocaleDateString(Qt.locale(), Locale.ShortFormat)))
+            own().run()
+            verify(!settings.page.asked.choices[0].run)
+            settings.page.asked.choices[1].run()
+            compare(family.asked.length, 1)
+            compare(family.asked[0].do + family.asked[0].who, "disownc1")
+        }
+        function test_theTileSaysThatTheirOwnIsAllowed() {
+            const says = () => { const all = []; const look = item => { if (item.text) all.push(item.text); for (const one of item.children) look(one) }; look(page); return all.join() }
+            apps.allowed = top.few.slice()
+            apps.here = [Child.casting]
+            wait(0)
+            verify(!says().includes("Your own is allowed"))
+            family.change({ own: "2026-12-05" })
+            tryVerify(() => says().includes("Your own is allowed"))
         }
         function test_aGrownUpTakesAnAppAwayWhereTheChildIs() {
             let asked = null, no = 0
@@ -419,6 +447,12 @@ Item {
         function test_aGameKeepsItsPicture() {
             apps.allowed = [{ id: "net.sourceforge.ExtremeTuxRacer", name: "Extreme Tux Racer", icon: "etr", colour: "#ff0000" }, top.few[0]]
             compare([page.list[0].sign, page.list[0].colour, page.list[1].sign].join(), "game-slide,#2f5f93,")
+            // Also among the wishes, when it is on the device for somebody else.
+            top.all = [...top.all, apps.allowed[0]]
+            apps.allowed = [top.few[0]]
+            page.open("wishes")
+            compare(page.list.find(one => one.id === "net.sourceforge.ExtremeTuxRacer").sign, "game-slide")
+            page.leave()
             verify(Child.known(Games.missing(0).concat(Object.assign({ game: true }, Games.all[0])).pop()).includes("remote"))
         }
         function test_theFilmTakesThePinAndEndsIt() {

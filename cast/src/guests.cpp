@@ -45,6 +45,8 @@ bool Guests::isIn(const QHostAddress &address)
 
 bool Guests::lent() const { return !m_kids->lent().isEmpty(); }
 bool Guests::taken() const { return m_kids->taken(); }
+bool Guests::only() const { return m_kids->only(); }
+bool Guests::keeps() const { return m_kids->keeps(); }
 bool Guests::grown() const { return m_kids->grown(); }
 
 int Guests::allowed() const
@@ -63,6 +65,15 @@ void Guests::ask(const Guest &guest, const Answer &answer)
             return answer(tr("Something else was chosen."));
         if (isIn(guest.address))
             return answer({});
+        // The service knows it by more than its address, which may be another one today.
+        if (m_kids->only()) {
+            m_kids->take(guest.address.toString(), [this, guest, answer, before](bool kept) {
+                if (kept)
+                    letIn(guest.address);
+                answer(!kept ? tr("A child is using this TV now.") : m_withdrawals != before && m_withdrawn == guest.address ? tr("Something else was chosen.") : QString());
+            });
+            return;
+        }
         // The grown-up has gone by now, and the child would be the one to say yes.
         if (taken()) {
             if (m_moved)
@@ -71,14 +82,6 @@ void Guests::ask(const Guest &guest, const Answer &answer)
                 return answer(tr("A child is using this TV now."));
             letIn(guest.address);
             return answer({});
-        }
-        if (m_kids->only()) {
-            m_kids->take(guest.address.toString(), [this, guest, answer](bool kept) {
-                if (kept)
-                    letIn(guest.address);
-                answer(kept ? QString() : tr("A child is using this TV now."));
-            });
-            return;
         }
         const auto no = m_out.constFind(guest.address);
         if (no != m_out.cend() && !no->hasExpired())

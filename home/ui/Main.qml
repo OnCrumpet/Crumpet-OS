@@ -42,7 +42,19 @@ Window {
     // Whoever only did something for a child may walk away from it, and leaves them all of this.
     function handBack() {
         const child = family.children.find(c => c.id === whoBefore)
+        whoBefore = "" // Later it is this grown-up who had it.
         if (stage === "grown" && child) notes.say({ topic: "hand", icon: "dialog-information", title: qsTr("%1 had the TV before you").arg(child.name), text: qsTr("Before you give the remote back, press the two heads at the top. Settings and every app are open here.") })
+    }
+    // Or a grown-up would think it settled, and the child asks for the PIN again tomorrow.
+    property string notKept: ""
+    Connections {
+        target: family
+        function onChanged() {
+            const { lent, kept } = family.rules
+            if (kept !== false || !lent || lent === notKept) return
+            notKept = lent
+            notes.say({ topic: "own", icon: "dialog-warning", title: qsTr("This phone is allowed only this time"), text: qsTr("It could not be kept as their own. For that, choose it again with the PIN, and allow it within ten minutes.") })
+        }
     }
     // Once for each wish, when a grown-up is there.
     property var wishesTold: []
@@ -429,7 +441,7 @@ Window {
             if (!trouble && since === leavings && next && next.id === id && Child.offers().some(app => next.wishes.includes(app.id) && !next.apps.includes(app.id))) giveApp(true)
             else { lock(); say(trouble) }
         }
-        sheet.ask({ title: qsTr("Another app for %1").arg(name), text: more.length ? qsTr("To take one away again, use Settings on your own home screen.") : qsTr("Every app on this device is here already. Others come from Crumpet Market, on your own home screen."), no: lock,
+        sheet.ask({ title: qsTr("Another app for %1").arg(name), text: more.length ? qsTr("To take one away again, hold OK on it.") : qsTr("Every app on this device is here already. Others come from Crumpet Market, on your own home screen."), no: lock,
             choices: more.length ? [...(again ? [{ label: qsTr("That is all"), sign: "check", run: lock }] : []), ...more.map(app => ({ label: app.name, icon: app.icon || "", sign: app.sign || "", about: (wished(app) ? qsTr("%1 wishes for this.").arg(name) + " " : "") + Child.about(app, child),
                     run: () => Child.careful(child, app, what => sheet.ask(what), () => Child.grant(child, app, given), lock) }))]
                 : [{ label: qsTr("All right"), run: lock }] })

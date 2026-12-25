@@ -26,6 +26,10 @@ class Guests : public QObject
     Q_PROPERTY(bool lent READ lent NOTIFY changed)
     /// That one was let in already.
     Q_PROPERTY(bool taken READ taken NOTIFY changed)
+    /// Only the child's own phone is let in, and nobody is asked.
+    Q_PROPERTY(bool only READ only NOTIFY changed)
+    /// The one that is let in now is let in from then on.
+    Q_PROPERTY(bool keeps READ keeps NOTIFY changed)
     /// It is known that a grown-up has the TV, so its settings may be changed.
     Q_PROPERTY(bool grown READ grown NOTIFY changed)
 public:
@@ -51,6 +55,8 @@ public:
     int allowed() const;
     bool lent() const;
     bool taken() const;
+    bool only() const;
+    bool keeps() const;
     bool grown() const;
 
     Q_INVOKABLE void answer(bool yes);

@@ -63,7 +63,7 @@ struct Home {
             phone = {};
         if (asked[u"do"] == u"take"_s) {
             const QString one = asked[u"phone"].toString();
-            if (asked[u"lent"].toString().toLatin1() != lent || lent.isEmpty() || (!one.isEmpty() && ((phone.isString() && phone != one) || (!only.isEmpty() && only != one))))
+            if (asked[u"lent"].toString().toLatin1() != lent || lent.isEmpty() || (!one.isEmpty() && (only.isEmpty() ? phone.isString() && phone != one : only != one)))
                 now[u"error"] = u"No"_s;
             else if (!one.isEmpty() || phone.isString())
                 phone = one;
@@ -385,6 +385,16 @@ private Q_SLOTS:
         QTRY_VERIFY(after->contains(u"child"_s));
         QVERIFY(!home.guests.knows(QHostAddress(u"192.0.2.8"_s)));
         QCOMPARE(asked.size(), 0);
+        // It is known by more than its address, so it may come with another one.
+        home.only = u"192.0.2.9"_s;
+        const auto moved = ask(u"192.0.2.9"_s);
+        QTRY_COMPARE(*moved, QString());
+        // It stopped before the service had answered.
+        home.guests.forget();
+        const auto stopped = ask(u"192.0.2.9"_s);
+        QObject once;
+        connect(&home.guests, &Guests::changed, &once, [&] { home.guests.withdraw(QHostAddress(u"192.0.2.9"_s)); });
+        QTRY_VERIFY(stopped->contains(u"Something else"_s));
         // Another one, with the PIN: that is asked about as ever.
         home.only.clear();
         home.lent = "two";

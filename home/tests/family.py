@@ -187,10 +187,13 @@ class FamilyTest(unittest.TestCase):
         self.ok(do="unlock", pin="2580")
         now = self.ok(do="lend", who=lily, on=True, always=True)
         self.assertFalse(now["only"] or self.left(lily)["own"])
+        self.assertTrue(now["keeps"])
         self.ok(do="lock")
         self.ok(do="take", lent=now["lent"], phone="192.0.2.7")
-        self.assertTrue(self.left(lily)["own"])
-        self.assertNotIn("02:00", json.dumps(self.ok(do="status")))
+        self.assertEqual(self.left(lily)["own"], "2026-12-23")
+        now = self.ok(do="status")
+        self.assertEqual((now["keeps"], now["kept"]), (False, True))
+        self.assertNotIn("02:00", json.dumps(now))
         # The next day it has another address, and its own is that of somebody else.
         self.start()
         self.cards(**{"192.0.2.7": brothers, "192.0.2.9": mine})
@@ -234,7 +237,64 @@ class FamilyTest(unittest.TestCase):
         # Only this time.
         now = self.ok(do="lend", who=lily, on=True)
         self.no(do="take", lent=now["lent"], phone="192.0.2.8")
+        now = self.lend(lily)
+        self.ok(do="take", lent=now, phone="192.0.2.8")
+        self.assertIsNone(self.ok(do="status")["kept"])
+        now = self.ok(do="lend", who=lily, on=True)
         self.ok(do="take", lent=now["lent"], phone="192.0.2.7")
+
+    def test_their_own_may_change_its_address_meanwhile(self):
+        mine = ("02:00:00:00:00:0a", "REACHABLE")
+        self.cards(**{"192.0.2.7": mine, "192.0.2.9": mine, "192.0.2.8": ("02:00:00:00:00:0b", "REACHABLE")})
+        lily = self.add()
+        self.ok(do="be", who=lily)
+        self.assertTrue(self.own(lily))
+        now = self.ok(do="lend", who=lily, on=True)["lent"]
+        for address in ("192.0.2.7", "192.0.2.9"):
+            self.assertEqual(self.ok(do="take", lent=now, phone=address)["phone"], address)
+        self.no(do="take", lent=now, phone="192.0.2.8")
+        # What was theirs a moment ago is somebody else's.
+        self.cards(**{"192.0.2.7": mine, "192.0.2.9": ("02:00:00:00:00:0b", "REACHABLE")})
+        self.no(do="take", lent=now, phone="192.0.2.9")
+
+    def test_nobody_is_kept_once_the_grown_up_is_gone(self):
+        self.cards(**{"192.0.2.7": ("02:00:00:00:00:0a", "REACHABLE")})
+        lily = self.add()
+        self.ok(do="be", who=lily)
+        self.ok(do="unlock", pin="2580")
+        now = self.ok(do="lend", who=lily, on=True, always=True)["lent"]
+        self.assertTrue(self.go(590)["keeps"])
+        self.assertFalse(self.go(20)["keeps"])
+        # As if "this time" had been chosen.
+        said = self.ok(do="take", lent=now, phone="192.0.2.7")
+        self.assertEqual((said["phone"], said["kept"]), ("192.0.2.7", False))
+        self.assertIsNone(self.left(lily)["own"])
+        self.no(do="lend", who=lily, on=True)
+
+    def test_a_spoilt_own_phone_keeps_nobody_out(self):
+        self.cards(**{"192.0.2.7": ("02:00:00:00:00:0a", "REACHABLE")})
+        lily = self.add()
+        self.ok(do="be", who=lily)
+        for spoilt in ("x", None, {lily: "02:00:00:00:00:0a"}, {lily: {"card": 5, "day": "2026-12-23"}}, {lily: {"card": "02:00:00:00:00:0a"}}):
+            self.assertTrue(self.own(lily))
+            with open(f"{family.HERE}/children.json") as f:
+                rules = json.load(f)
+            with open(f"{family.HERE}/children.json", "w") as f:
+                json.dump({**rules, "own": spoilt}, f)
+            self.start()
+            self.assertIsNone(self.left(lily)["own"])
+            self.no(do="lend", who=lily, on=True)
+
+    def test_no_room_for_their_own_phone_is_said(self):
+        self.cards(**{"192.0.2.7": ("02:00:00:00:00:0a", "REACHABLE")})
+        lily = self.add()
+        self.ok(do="be", who=lily)
+        self.ok(do="unlock", pin="2580")
+        now = self.ok(do="lend", who=lily, on=True, always=True)["lent"]
+        with mock.patch.object(self.f, "save_rules", side_effect=OSError(28, "No space left on device")), contextlib.redirect_stderr(None):
+            said = self.ok(do="take", lent=now, phone="192.0.2.7")
+        self.assertEqual((said["phone"], said["kept"]), ("192.0.2.7", False))
+        self.assertIsNone(self.left(lily)["own"])
 
     def test_a_phone_that_cannot_be_known_again_is_let_in_once(self):
         lily = self.add()

@@ -83,11 +83,12 @@ QtObject {
     /// without the PIN, which only another phone needs.
     function film(child, rules, home) {
         const allow = () => home.pin(() => lend(child, home.ask, trouble => { home.lock(); home.say(trouble); if (!trouble) home.open() }, home.lock))
+        const own = () => all.ask({ do: "lend", who: child.id, on: true }, trouble => { home.say(trouble); if (!trouble) home.open() })
         if (rules.lent && rules.phone == null && !rules.only) home.open()
         // The one that is always allowed. Pressed once more, it may be another that they want.
-        else if (child.own && (!rules.lent || rules.phone === "")) all.ask({ do: "lend", who: child.id, on: true }, trouble => { home.say(trouble); if (!trouble) home.open() })
+        else if (child.own && (!rules.lent || rules.phone === "")) own()
         else if (rules.lent && (rules.phone || rules.only)) home.ask({ title: qsTr("A phone is allowed already"), text: qsTr("What it sends still shows here. For another phone, a grown-up enters the PIN again."),
-            choices: [{ label: qsTr("Go on with it"), sign: "check", run: home.open }, { label: qsTr("Another phone"), sign: "phone", run: allow }] })
+            choices: [{ label: qsTr("Go on with it"), sign: "check", run: home.open }, ...(child.own && !rules.only ? [{ label: qsTr("My own phone or tablet"), sign: "phone", run: own }] : []), { label: qsTr("Another phone"), sign: "phone", run: allow }] })
         else allow()
     }
     /// Asks about the websites first, wherever a child is given the browser, unless its lock settles that.

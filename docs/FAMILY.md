@@ -17,7 +17,7 @@ also so after a start.
 |---|---|
 | Apps | None until you choose some. New apps are never added by themselves. Crumpet Market is not offered, as it adds and removes apps, nor Crumpet Files, which deletes files for everybody, nor are the pages that let phones in as remotes, let them cast, or let an old device bring things. |
 | A film from a phone | While a child has the TV, nothing can be cast to it. "A film from a phone" on the child's home screen, beside the apps you gave them, asks for the PIN. Then the first phone, tablet or computer that is allowed on the page that opens can show anything on it, and no other, also when casting was closed meanwhile. Another one needs the PIN again. So stay until the film runs: before a phone was allowed, the child could allow one. That ends when somebody else goes on, the time is over, the device sleeps or restarts, or after four hours |
-| Their own tablet | Choose "Always allow the same one" there, and the child goes on with that phone or tablet without the PIN, within their time, also on other days. No other one is let in that way. Settings > Children shows it, and can end it |
+| Their own tablet | Choose "Always allow the same one" there, and the child goes on with that phone or tablet without the PIN, within their time, also on other days. That phone has to be allowed within ten minutes, else it is for this time only and a note says so. No other one is let in that way. Settings > Children shows it, and can end it |
 | Taking an app away | Hold OK on it, on the child's home screen, and choose "Take it away". It needs the PIN. Or switch it off in Settings > Children |
 | Wishes | The plus on a child's home screen shows the names and pictures of the other apps you could give them. What they press gets a heart and opens nothing. The child is told that you see it the next time you use the TV, and can fetch you at once. You see it after the PIN and decide. Can be turned off, for all children |
 | Free games | Five that work with a TV remote are among the wishes, and in Settings, before they are on the device. Your yes downloads the game from Flathub, for everybody here. The child sees "On its way" and how much of it is here, and can press to try again if it did not come. Taking it back stops a download. If the game is here already and no other child has it, you are asked whether to remove it from the device too |
@@ -73,7 +73,8 @@ the device has to be erased.
 - It counts for this device only.
 - "Always allow the same one" knows a phone by the number of its network card. Somebody who knows that number can give
   it to another phone. A phone that makes up a new one, as some do when a network is forgotten and joined again,
-  needs the PIN again. A phone behind a second router cannot be told from others there, so do not choose it for one.
+  needs the PIN again. Phones behind a second router, and behind some Wi-Fi
+  repeaters, look like one and the same from here: do not choose it for one of them.
 
 ## How it works
 
@@ -86,7 +87,7 @@ key opens KRunner on a TV.
 
 | In `/var/lib/crumpet-os/family/` | |
 |---|---|
-| `children.json` | Names, pictures, apps, limits, the choices for all of them, and the network card of a child's own phone |
+| `children.json` | Names, pictures, apps, limits, the choices for all of them, and the network card of a child's own phone and the day it was allowed |
 | `today.json` | Who has the device, and what was used and given today and on the seven days before |
 | `wishes.json` | The apps that each child wished for |
 
@@ -153,7 +154,7 @@ One line of JSON for each connection, and one line back.
 | `be` | `who`: a child, `"grown"`, or `null` for nobody yet | For `"grown"`, and for leaving a child if `ask_to_swap` is on |
 | `wish` | `who`, `app`, `on`. Twelve are kept for each child: with more, the oldest goes, so the home screen says when it is enough. None is added while `may_wish` is off | For another child than the one who has the device |
 | `look` | `who`, `picture` | For another child than the one who has the device |
-| `lend` | `who`: the child who has the device, `on`, `always`. Casting is let through, for one phone or computer each time. With `always`, the one that comes is kept as the child's own | To turn it on, unless the child has one of their own: without the PIN, only that one is let in |
+| `lend` | `who`: the child who has the device, `on`, `always`. Casting is let through, for one phone or computer each time. With `always`, the one that comes within ten minutes is kept as the child's own | To turn it on, unless the child has one of their own: without the PIN, only that one is let in |
 | `disown` | `who`: their own phone needs the PIN again | Yes |
 | `take` | `lent`: the time it is about, `phone`: the address that casting lets in. A second one is refused, and so is any but their own while `only` is set. Empty: the device is on another network, and nobody is let in any more | |
 | `more` | `who`, `minutes`: 0 takes back what was given | Yes |
@@ -163,6 +164,6 @@ One line of JSON for each connection, and one line back.
 
 A grown-up who has the device needs no PIN for these. Every answer is the whole state: `who`,
 `children` with `left` in seconds (`null` without a limit) and `why` it is over, and `error` with a
-sentence when something was refused. `lent` is `null`, or another text each time that a phone may show something, and `phone` the address that was let in this time: `null` if none was yet, and empty if it may be somebody else's by now. `only` says that nobody but the child's own phone is let in this time, and `own`, for each child, whether there is one. Its number is not told. `lost` says that the children could not be read.
+sentence when something was refused. `lent` is `null`, or another text each time that a phone may show something, and `phone` the address that was let in this time: `null` if none was yet, and empty if it may be somebody else's by now. `only` says that nobody but the child's own phone is let in this time, `own`, for each child, the day that it was allowed, or `null`. Its number is not told. `keeps` says that the next one is kept as their own, and `kept` whether that worked. `lost` says that the children could not be read.
 
 `crumpet-os-family status` shows the same in a terminal.
