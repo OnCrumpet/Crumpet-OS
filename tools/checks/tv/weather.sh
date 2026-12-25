@@ -44,8 +44,7 @@ check "without anybody asking" starts_early
 for id in $(clock State | grep -oE '\\"id\\":[0-9]+' | grep -oE '[0-9]+'); do clock Remove i "$id"; done
 check "no timer is left" in_state '\"timers\":[]'
 # Crumpet's own home screen shows it by itself, over an app.
-as_user --wait crumpet-home-switch crumpet
-check "Crumpet's own home screen is there for the timer" wait_for 90 own_home
+check "Crumpet's own home screen is there for the timer" to_own
 as_user --unit=try-under crumpet-market
 check "an app is open on it" wait_for 90 has_window market
 sleep $((10 * slower))

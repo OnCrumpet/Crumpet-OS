@@ -90,5 +90,9 @@ sign_in bigscreen 0 own "Bigscreen for a child"
 sign_in bigscreen 3 own "Bigscreen without an answer"
 sign_in "" 0 own "nothing chosen, for a child"
 "$switch" crumpet
+printf '#!/bin/sh\necho own > "$place/did"; exit 1\n' > "$place/kwin_wayland"
+for _ in 1 2 3 4; do sign_in "" 0 own "KWin that stops while a child has the device"; done
+sign_in "" 10 own "a grown-up after that"
+"$switch" crumpet
 sign_in crumpet 10 own "Crumpet's own for a grown-up"
 exit $bad

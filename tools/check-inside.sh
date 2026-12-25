@@ -178,15 +178,15 @@ if [ "$edition" = tv ]; then
   check "it is Bigscreen" wait_for 60 own_shell bigscreen
   sleep 20
   echo "CHECK shot bigscreen"; sleep 8
-  as_user --wait crumpet-home-switch crumpet
-  check "Crumpet's own home screen comes back" wait_for 90 own_home
+  # Plasma may not take the first try if it has only just come.
+  to_own() { local _; for _ in 1 2 3; do as_user --wait crumpet-home-switch crumpet; wait_for 45 own_home && return; done; return 1; }
+  check "Crumpet's own home screen comes back" to_own
   # Killed as often as makes it give up. The PIN of children would keep Bigscreen away, and there are none yet.
   stops() { local old; for _ in {1..4}; do wait_for 60 own_home || return 1; old=$(pgrep -u crumpet -x crumpet-home); kill -s KILL "$old" || return 1; wait_for 30 gone "$old" || return 1; done; }
   gone() { [ ! -e "/proc/$1" ]; }
   check "Crumpet's own home screen can be made to stop" stops
   check "Plasma Bigscreen comes when it keeps stopping" wait_for 90 bigscreen_up
-  as_user --wait crumpet-home-switch crumpet
-  check "Crumpet's own home screen comes when it is asked for again" wait_for 90 own_home
+  check "Crumpet's own home screen comes when it is asked for again" to_own
   sleep 20
 fi
 # Here check.py puts the files of checks/all and checks/EDITION. New checks go there, not here.

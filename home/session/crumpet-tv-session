@@ -13,10 +13,12 @@ version=$(. "${CRUMPET_RELEASE:-/usr/lib/os-release}"; echo "$IMAGE_VERSION")
 ! grep -qsxF "version $version" "$folder/stopped-in" "$XDG_RUNTIME_DIR/crumpet-home-stopped-in" || choice=bigscreen
 # Bigscreen knows nothing of children. While there are any, only a grown-up who has the device gets
 # it (10). The file is there as long as there are children, also if nothing answers.
-if [ "$choice" = bigscreen ] && [ -e "${CRUMPET_PROTECTION:-/var/lib/crumpet-os/protection}/needed-by/family" ]; then
+grown_up() {
+  [ -e "${CRUMPET_PROTECTION:-/var/lib/crumpet-os/protection}/needed-by/family" ] || return 0
   crumpet-os-family guards
-  [ $? = 10 ] || choice=crumpet
-fi
+  [ $? = 10 ]
+}
+[ "$choice" != bigscreen ] || grown_up || choice=crumpet
 if [ "$choice" = bigscreen ]; then
   /usr/lib/plasma-dbus-run-session-if-needed /usr/bin/plasma-bigscreen-wayland
   exit
@@ -38,5 +40,5 @@ if [ $code = 0 ] || [ $SECONDS -ge 60 ]; then
   rm -f "$times"
 else
   echo $code >> "$times"
-  [ "$(wc -l < "$times")" -lt 4 ] || { rm "$times"; crumpet-home-switch --stopped; }
+  [ "$(wc -l < "$times")" -lt 4 ] || { rm "$times"; ! grown_up || crumpet-home-switch --stopped; }
 fi

@@ -102,5 +102,4 @@ check "the child is removed" granted "{\"do\": \"remove\", \"who\": \"$lily\"}"
 check "the PIN can be switched off again" pin '2580\n' choose open
 as_user --wait crumpet-home-switch bigscreen
 check "Plasma Bigscreen comes again after that" wait_for 90 bigscreen_up
-as_user --wait crumpet-home-switch crumpet
-check "and Crumpet's own home screen, as before" wait_for 90 own_home
+check "and Crumpet's own home screen, as before" to_own
