@@ -481,7 +481,15 @@ QString Live::title() const
     return on.isEmpty() ? channel[u"name"_s].toString() : channel[u"name"_s].toString() + u" · "_s + on;
 }
 
-QString Live::clock(double seconds) const { return QLocale().toString(QDateTime::fromSecsSinceEpoch(qint64(seconds)).time(), QLocale::ShortFormat); }
+QString Live::clock(double seconds) const
+{
+    const QString usual = QLocale().timeFormat(QLocale::ShortFormat);
+    const bool halves = usual.contains(u"AP"_s, Qt::CaseInsensitive);
+    // The home screen's own choice, in its settings. The app for the weather reads it the same way.
+    const QSettings home(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/crumpet-home/settings.conf"_s, QSettings::IniFormat);
+    const bool half = home.value("half-days", halves).toBool();
+    return QLocale().toString(QDateTime::fromSecsSinceEpoch(qint64(seconds)).time(), half == halves ? usual : half ? u"h:mm AP"_s : u"HH:mm"_s);
+}
 
 QString Live::day(double seconds) const
 {

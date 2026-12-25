@@ -98,6 +98,28 @@ private Q_SLOTS:
         m_picture.reset();
     }
 
+    void timesAreWrittenAsOnTheHomeScreen()
+    {
+        const double evening = QDateTime(QDate(2026, 12, 25), QTime(18, 5)).toSecsSinceEpoch();
+        const QString file = m_home.filePath(u"config/crumpet-home/settings.conf"_s);
+        const auto back = qScopeGuard([&] {
+            QLocale::setDefault(QLocale(QLocale::English));
+            QFile::remove(file);
+        });
+        const auto said = [&](QLocale::Language language, QLocale::Territory country) {
+            QLocale::setDefault(QLocale(language, country));
+            return m_live->clock(evening).replace(QChar(0x202f), u' '); // the narrow space of some languages
+        };
+        // Nothing was chosen: as the language has it.
+        QCOMPARE(said(QLocale::English, QLocale::UnitedStates), u"6:05 PM"_s);
+        QCOMPARE(said(QLocale::German, QLocale::Germany), u"18:05"_s);
+        for (const bool half : {true, false}) {
+            QSettings(file, QSettings::IniFormat).setValue("half-days", half);
+            QCOMPARE(said(QLocale::English, QLocale::UnitedStates), half ? u"6:05 PM"_s : u"18:05"_s);
+            QCOMPARE(said(QLocale::German, QLocale::Germany), half ? u"6:05 PM"_s : u"18:05"_s);
+        }
+    }
+
     void aSearchThatEndsWhileSomebodyIsElsewhere()
     {
         QSignalSpy searched(m_live.get(), &Live::searched);
