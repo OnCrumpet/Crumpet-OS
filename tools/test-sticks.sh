@@ -50,8 +50,15 @@ has_files() { [[ " $(names "$1") " == *" crumpet-data "* ]]; }
 place() { local at; at=$(starts_at "$1" crumpet-data) && dd if="$1" iflag=skip_bytes,count_bytes skip="$at" count=4096 status=none | tail -c +169 | head -c 36; }
 empty() { [ "$(tr -d '\0' < "$1" | head -c 1 | wc -c)" = 0 ]; }
 
+# With the same numbers or names as a disk inside, it is chance which of the two is started.
+own_numbers() { # STICK
+  local ids; ids() { sfdisk --json "$1" 2>/dev/null | jq -r '.partitiontable | .id, (.partitions[] | .uuid, select(.name | startswith("crumpet-os_")).name)'; }
+  [ "$(ids "$1" | wc -l)" = 3 ] && [ -z "$(comm -12 <(ids "$image" | sort) <(ids "$1" | sort))" ]
+}
 sticks() { # The kinds that are needed.
-  [ -e "$work/install.raw" ] || "$tools/install-stick.sh" "$image" "$work/install.raw" --batch --memory 2 --disk 30 > /dev/null || exit 1
+  [ ! -e "$work/install.raw" ] || return 0
+  "$tools/install-stick.sh" "$image" "$work/install.raw" --batch --memory 2 --disk 30 > /dev/null || exit 1
+  check "the install stick has numbers and a name of its own" own_numbers "$work/install.raw"
 }
 box() { rm -f "$work/box"; truncate -s 32G "$work/box"; }
 copied() { rm -f "$work/box"; cp --sparse=always "$image" "$work/box"; truncate -s 32G "$work/box"; }
@@ -109,6 +116,7 @@ for test; do
       check "two disks: nor to the second" empty "$work/two" ;;
     try)
       "$tools/try-stick.sh" "$image" "$work/try.raw" > /dev/null || exit 1
+      check "try: the stick has numbers and a name of its own" own_numbers "$work/try.raw"
       # The same system again, which it could take for its own.
       copied
       before=$(sha256sum < "$work/box")
