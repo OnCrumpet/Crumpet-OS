@@ -154,6 +154,7 @@ FocusScope {
             lines.push({ kind: "switch", label: qsTr("Music"), about: qsTr("Soft, and never while something else plays."), value: music.on, run: () => music.on = !music.on })
             if (music.on) lines.push({ kind: "slider", label: qsTr("Volume of the music"), sign: "sound", value: music.volume, change: by => music.volume += by * 5 })
         }
+        if (startup.able) lines.push({ kind: "switch", label: qsTr("Sound when it starts"), about: qsTr("Short and soft, each time the device is switched on."), value: startup.on, run: () => startup.on = !startup.on })
         lines.push({ kind: "switch", label: qsTr("Sounds of the buttons"), about: qsTr("Only here, and never while something plays."), value: device.clicks, run: () => device.clicks = !device.clicks })
         return lines
     }

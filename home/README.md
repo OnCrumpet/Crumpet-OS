@@ -90,6 +90,12 @@ how to put your own in its place.
 While it plays, the sound card is in use, so an update that comes by itself waits, as it does for a
 film. Ten minutes later it can go on.
 
+### The sound when it starts
+
+A short, soft sound is heard once when the device was switched on and its home screen is there, not
+after sleep. Settings > Sound turns it off. [startup/README.md](startup/README.md) says when it is
+left out, and where it is from.
+
 ### The TV's own remote
 
 HDMI can carry the keys of the TV's remote (CEC). Makers call it Anynet+, Bravia Sync, Simplink and
@@ -160,6 +166,7 @@ ordinary program beside it, so an app that crashes does not take it along.
 | `live/` | [Live TV](live/README.md): television from an aerial, with a USB tuner, a program of its own |
 | `words/` | The texts in other languages |
 | `music/` | What plays on the home screen |
+| `startup/` | The sound when the device starts |
 | `session/` | What the TV signs in to, and choosing between this and Bigscreen |
 | `family/` | The service of the system that keeps the children's profiles and counts their time |
 
@@ -205,7 +212,8 @@ KWin only tells an installed program about other windows, so "Open now" stays em
 - While an app is being installed, the home screen does not show it yet.
 - The pointer was tried with KolourPaint, a keyboard and a simulated controller. The other apps in its
   list are there because they are known to need a mouse.
-- A sound output that sleeps can swallow the first small sound.
+- A sound output that sleeps can swallow the first small sound. The sound when it starts has a second
+  and a half of silence in front for that, which has not been tried on a real TV.
 - Whoever watches the TV sees which digits are chosen with the arrows.
 - The screen goes dark when nobody is there, but is not switched off.
 - No search, and nothing from inside apps on the home screen.

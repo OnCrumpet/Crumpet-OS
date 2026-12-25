@@ -22,6 +22,7 @@
 #include "progress.h"
 #include "sharper.h"
 #include "sound.h"
+#include "startup.h"
 #include "tv.h"
 #include "saves.h"
 #include "windows.h"
@@ -135,6 +136,7 @@ int main(int argc, char **argv)
     hold();
     // The person's own file, where there is one.
     Music music(QFileInfo(theirs).path() + u"/music/home.ogg"_s, share + u"/music"_s);
+    Startup startup(share + u"/startup/startup.ogg"_s);
     QObject::connect(&pads, &Pads::homeButton, &keys, &Keys::homeButton);
     QObject::connect(&pads, &Pads::homeButtonGone, &keys, &Keys::homeButtonGone);
     // After what was already sent of its keys.
@@ -181,6 +183,7 @@ int main(int argc, char **argv)
         context->setContextProperty(u"batteries"_s, &batteries);
         context->setContextProperty(u"clicks"_s, &clicks);
         context->setContextProperty(u"music"_s, &music);
+        context->setContextProperty(u"startup"_s, &startup);
         context->setContextProperty(u"sharper"_s, &sharper);
         context->setContextProperty(u"aloud"_s, &aloud);
         context->setContextProperty(u"door"_s, &door);
