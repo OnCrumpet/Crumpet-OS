@@ -56,5 +56,7 @@
  "One phone, tablet or computer was allowed already, and any other is refused. To allow another one, press “A film from a phone” again.": "すでに 1 台のスマホ、タブレット、またはパソコンが許可されたため、ほかの機器は拒否されます。別の機器を許可するには、もう一度「スマホの動画」を押してください。",
  "Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.": "ネットワーク上のアドレスは %1 です。許可すると、ほかの人がこのテレビを使うまで、最長 4 時間、表示と音量の変更ができます。このあと、ほかの機器は許可されません。心当たりがなければ許可しないでください。",
  "Paused": "一時停止中",
- "That part is too long to repeat. Choose a shorter one.": "長すぎて繰り返せません。もっと短い部分を選んでください。"
+ "That part is too long to repeat. Choose a shorter one.": "長すぎて繰り返せません。もっと短い部分を選んでください。",
+  "Mac and Linux": "MacとLinux",
+  "Get Go2TV, a free program. Open a film, song or photo in it and choose this TV there.": "無料のソフトGo2TVを入れ、映画、曲、写真を開いて、そこでこのテレビを選びます。"
 }

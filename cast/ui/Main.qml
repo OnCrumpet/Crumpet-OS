@@ -28,7 +28,7 @@ Window {
         property string state
         property bool chosen
         signal picked()
-        height: Math.max(84 * window.u, label.height + 36 * window.u)
+        height: Math.max(76 * window.u, label.height + 30 * window.u)
         radius: 16 * window.u
         color: chosen ? window.ink : "#14ffffff"
         Accessible.role: Accessible.Button
@@ -141,7 +141,8 @@ Window {
             id: page
             visible: !window.asked && !window.loading && !window.offers
             width: parent.width
-            spacing: 22 * window.u
+            // Tight, so that the longest languages end above the switches: page.cpp measures it.
+            spacing: 16 * window.u
             Words { width: parent.width; text: qsTr("Cast to this TV"); font { pixelSize: 60 * window.u; weight: Font.Bold; letterSpacing: -1 * window.u } }
             Words {
                 width: parent.width
@@ -163,6 +164,7 @@ Window {
                     { who: qsTr("iPhone and iPad"), how: qsTr("Open “Phone as remote” on the home screen. It sends photos, films and sound recordings from any phone, without an app. AirPlay does not work with this TV.") },
                     { who: qsTr("Android phone"), how: qsTr("For your own photos, films and sound recordings, open “Phone as remote” too. For videos from the web, install the app Grayjay on the phone and press its cast button.") },
                     { who: qsTr("Windows"), how: qsTr("Click a film, song or photo with the right mouse button and choose “Cast to Device”.") },
+                    { who: qsTr("Mac and Linux"), how: qsTr("Get Go2TV, a free program. Open a film, song or photo in it and choose this TV there.") },
                     { who: qsTr("The whole screen of a computer"), how: qsTr("Get FCast Sender, a free program for Windows, Mac and Linux. A Mac needs it too: AirPlay does not work here.") },
                     { who: qsTr("Netflix, Disney+ and the like"), how: qsTr("They only cast to devices that they or Google have approved. Open them on this TV instead.") }
                 ]
@@ -172,8 +174,8 @@ Window {
                     width: page.width
                     anchors.left: parent.left
                     spacing: 32 * window.u
-                    Words { width: 540 * window.u; text: way.modelData.who; font.weight: Font.DemiBold; lineHeightMode: Text.FixedHeight; lineHeight: 40 * window.u }
-                    Words { width: parent.width - 572 * window.u; text: way.modelData.how; color: window.dim; lineHeightMode: Text.FixedHeight; lineHeight: 40 * window.u }
+                    Words { width: 400 * window.u; text: way.modelData.who; font.weight: Font.DemiBold; lineHeightMode: Text.FixedHeight; lineHeight: 38 * window.u }
+                    Words { width: parent.width - 432 * window.u; text: way.modelData.how; color: window.dim; lineHeightMode: Text.FixedHeight; lineHeight: 38 * window.u }
                 }
             }
         }

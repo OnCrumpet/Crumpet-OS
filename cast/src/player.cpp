@@ -5,6 +5,7 @@
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QLocale>
 #include <cmath>
 #include <QFile>
 #include <QProcessEnvironment>
@@ -132,13 +133,16 @@ void Player::play(const Item &item)
         close();
     if (!m_open) {
         m_screen = rules::isScreen(item);
+        // Only for a new mpv. One that runs tells every change itself, but not a song that came the same way.
+        m_codec.clear();
+        m_rate = 0;
         m_open = begin(item);
         if (!m_open) {
             QMetaObject::invokeMethod(this, &Player::failed, Qt::QueuedConnection);
             return;
         }
         int id = 0;
-        for (const auto *what : {"time-pos", "duration", "pause", "volume", "mute", "seekable"})
+        for (const auto *what : {"time-pos", "duration", "pause", "volume", "mute", "seekable", "audio-codec-name", "audio-params"})
             say({u"observe_property"_s, ++id, QLatin1StringView(what)});
         say({u"set_property"_s, u"volume"_s, m_volume * 100});
         say({u"set_property"_s, u"mute"_s, m_muted});
@@ -271,7 +275,15 @@ void Player::hear(const QJsonObject &said)
             m_volume = std::clamp(now.toDouble() / 100, 0.0, 1.0);
         else if (name == "mute"_L1)
             m_muted = now.toBool();
-        else if (name == "pause"_L1) {
+        else if (name == "audio-codec-name"_L1 || name == "audio-params"_L1) {
+            if (name == "audio-params"_L1)
+                m_rate = now[u"samplerate"].toInt();
+            else
+                m_codec = now.toString();
+            if (rules::isSound(m_item) && (m_state == Playing || m_state == Paused))
+                say({u"set_property"_s, u"osd-msg1"_s, words()});
+            return;
+        } else if (name == "pause"_L1) {
             // Also while it still loads.
             m_paused = now.toBool();
             if (m_state == Playing || m_state == Paused) {
@@ -414,7 +426,15 @@ void Player::asked(const QJsonObject &kept)
 QString Player::words() const
 {
     // "$>" says that what follows is a name, and nothing for mpv to work out.
-    const QString song = rules::isSound(m_item) && !m_item.title.isEmpty() ? u"$>"_s + m_item.title : QString();
+    QStringList about;
+    if (rules::isSound(m_item)) {
+        // For those who care how it sounds: what the sender really sent, which can be less than what it has.
+        if (!m_item.title.isEmpty())
+            about += m_item.title;
+        if (!m_codec.isEmpty() && m_rate > 0)
+            about += u"%1, %2 kHz"_s.arg(m_codec.startsWith("pcm"_L1) ? u"PCM"_s : m_codec.toUpper(), QLocale().toString(m_rate / 1000., 'g', 6));
+    }
+    const QString song = about.isEmpty() ? QString() : u"$>"_s + about.join(u'\n');
     // A single photo stands still anyway, and the word would only be in its way.
     if (!m_paused || (rules::isPicture(m_item) && m_item.showFor <= 0))
         return song;

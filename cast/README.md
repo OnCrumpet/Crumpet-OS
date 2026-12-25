@@ -12,11 +12,19 @@ screen on the TV. There is no account and no server.
 |---|---|---|
 | Windows | Right click on a file, "Cast to Device" (DLNA) | A program that asks in the same way. Not Windows itself |
 | Android | The cast button of an app that knows DLNA or FCast: Grayjay for videos from the web, BubbleUPnP or [CastLab](https://f-droid.org/packages/app.fedilab.castlab/) for one's own | The same. Not the apps |
+| Mac, Linux | [Go2TV](https://github.com/alexballas/go2tv) (DLNA), on Flathub too. It finds this TV by itself | Its command line program 2.10.1 on Linux, with FLAC and WAV. Not its window, and not on a Mac |
 | Windows, Mac, Linux | FCast Sender, also for the whole screen with sound | GStreamer's own sender for the screen. Not FCast Sender |
 | iPhone, iPad, any phone | "Phone as remote" sends photos, films and files, without an app ([more](../remote/README.md)) | See there |
 
 The page on the TV names one way for each device, and none of the protocols: invented people of our AI
 audience did not know what to do with "DLNA" and "FCast".
+
+A song arrives as it was sent: nothing is packed again on the way, and the TV shows under its name what came,
+such as "FLAC, 44.1 kHz". The player hands it to PipeWire with all its bits and samples. PipeWire then
+converts it to the rate of the output, which is 48 kHz. It
+could follow the song (`default.clock.allowed-rates`), but PipeWire's own manual, pipewire.conf(5), leaves that off
+"because of various kernel and Bluetooth issues", and so do we. Seen with Go2TV, FLAC of
+96 kHz and 24 bits and WAV of 44.1 kHz, and an output that is not a real device.
 
 What does not work, and why:
 

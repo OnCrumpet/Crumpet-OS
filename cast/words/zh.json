@@ -56,5 +56,7 @@
  "One phone, tablet or computer was allowed already, and any other is refused. To allow another one, press “A film from a phone” again.": "已经允许了一部手机、平板或电脑，其他设备都会被拒绝。要允许另一台设备，请再次按“手机里的电影”。",
  "Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.": "它在您网络中的地址是 %1。允许后，它可以显示内容和调节音量，直到其他人使用这台电视为止，最长四小时。在这之后，不再允许其他设备。如果您没有预料到此请求，请拒绝。",
  "Paused": "已暂停",
- "That part is too long to repeat. Choose a shorter one.": "这一段太长，无法重复。请选短一些的。"
+ "That part is too long to repeat. Choose a shorter one.": "这一段太长，无法重复。请选短一些的。",
+  "Mac and Linux": "Mac 和 Linux",
+  "Get Go2TV, a free program. Open a film, song or photo in it and choose this TV there.": "安装免费程序 Go2TV，在其中打开影片、歌曲或照片，然后在那里选择这台电视。"
 }

@@ -56,5 +56,7 @@
  "One phone, tablet or computer was allowed already, and any other is refused. To allow another one, press “A film from a phone” again.": "Один телефон, планшет или компьютер уже был допущен, любому другому будет отказано. Чтобы допустить другое устройство, снова нажмите «Фильм с телефона».",
  "Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.": "Адрес устройства в вашей сети: %1. Если вы разрешите, оно сможет показывать содержимое и менять громкость, пока этим телевизором не начнёт пользоваться кто-то другой, но не дольше четырёх часов. После этого устройства другие не допускаются. Откажите, если вы этого не ждали.",
  "Paused": "Пауза",
- "That part is too long to repeat. Choose a shorter one.": "Этот фрагмент слишком длинный для повтора. Выберите покороче."
+ "That part is too long to repeat. Choose a shorter one.": "Этот фрагмент слишком длинный для повтора. Выберите покороче.",
+  "Mac and Linux": "Mac и Linux",
+  "Get Go2TV, a free program. Open a film, song or photo in it and choose this TV there.": "Установите бесплатную программу Go2TV. Откройте в ней фильм, песню или фото и выберите там этот телевизор."
 }

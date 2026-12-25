@@ -4,6 +4,9 @@
 #include "guests.h"
 #include "kids.h"
 #include "stage.h"
+#include "words.h"
+#include <QDir>
+#include <QFontDatabase>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocalServer>
@@ -687,6 +690,38 @@ private Q_SLOTS:
         page.press(Qt::Key_Return);
         QCOMPARE(page.guests.allowed(), 0);
         QVERIFY(!page.always.on());
+    }
+    /// The ways and the switches below them share one screen, and what is too long runs into the other.
+    void fitsInEveryLanguage()
+    {
+        Page page;
+        opened(page);
+        allowed(page);
+        page.press(Qt::Key_Down);
+        page.press(Qt::Key_Escape);
+        sees(page, howTo, askAgain);
+        QFontDatabase::addApplicationFallbackFontFamily(QChar::Script_Arabic, u"Noto Sans Arabic"_s); // As in main.cpp.
+        Words words(QStringLiteral(HERE "/words"));
+        const auto back = qScopeGuard([&words] { words.speak(u"en"_s); });
+        const QStringList files = QDir(QStringLiteral(HERE "/words")).entryList({u"*.json"_s});
+        QVERIFY(files.size() >= 11);
+        for (const QString &file : files) {
+            words.speak(file.chopped(5));
+            page.engine.retranslate();
+            QVERIFY2(!page.shows(howTo), qPrintable(file));
+            double below = 0, above = 1e9;
+            QTRY_VERIFY(!page.window->grabWindow().isNull()); // Things move with the next picture.
+            Page::look(page.window->contentItem(), [&](const QQuickItem *item) {
+                if (item->metaObject()->indexOfProperty("chosen") >= 0)
+                    above = std::min(above, item->mapToScene({0, 0}).y());
+                else if (!item->property("text").toString().isEmpty() && item->parentItem()->metaObject()->indexOfProperty("chosen") < 0)
+                    below = std::max(below, item->mapToScene({0, item->height()}).y());
+            });
+            // To look at them: PICTURES=/some/folder
+            if (qEnvironmentVariableIsSet("PICTURES"))
+                page.window->grabWindow().save(qEnvironmentVariable("PICTURES") + u'/' + file.chopped(5) + u".png"_s);
+            QVERIFY2(below > 500 && above < 1080 && below + 15 <= above, qPrintable(u"%1: the ways end at %2, the switches begin at %3"_s.arg(file).arg(below).arg(above)));
+        }
     }
 };
 QTEST_MAIN(Pages)
