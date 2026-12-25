@@ -14,6 +14,8 @@ class Single : public QObject
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "org.freedesktop.Application")
 public:
+    /// APP is the last part of its name: "photos".
+    explicit Single(const QString &app) : name(QStringLiteral("io.github.oncrumpet.") + app), path(QStringLiteral("/io/github/oncrumpet/") + app) {}
     /// True if one runs already and has taken over.
     bool handOver(const QUrl &file)
     {
@@ -28,6 +30,13 @@ public:
         call << QVariantMap{{QStringLiteral("activation-token"), qEnvironmentVariable("XDG_ACTIVATION_TOKEN")}};
         return bus.call(call, QDBus::Block, 5000).type() == QDBusMessage::ReplyMessage;
     }
+    /// Before it ends, which can take a moment: one that is started meanwhile runs by itself.
+    void leave()
+    {
+        auto bus = QDBusConnection::sessionBus();
+        bus.unregisterService(name);
+        bus.unregisterObject(path);
+    }
 Q_SIGNALS:
     void asked(const QUrl &file);
 public Q_SLOTS:
@@ -39,5 +48,5 @@ public Q_SLOTS:
         Q_EMIT asked(files.isEmpty() ? QUrl() : QUrl(files.first()));
     }
 private:
-    const QString name = QStringLiteral("io.github.oncrumpet.photos"), path = QStringLiteral("/io/github/oncrumpet/photos");
+    const QString name, path;
 };

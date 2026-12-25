@@ -1,9 +1,17 @@
 #include "choose.h"
+#include <QFile>
 #include <QHash>
+#include <QMap>
+#include <QSaveFile>
+#include <QSet>
 #include <algorithm>
 #include <memory>
+#include <QLocale>
+#include <unicode/alphaindex.h>
 #include <unicode/locid.h>
 #include <unicode/tznames.h>
+#include <unicode/translit.h>
+#include <unicode/ucnv.h>
 
 using namespace Qt::StringLiterals;
 
@@ -47,12 +55,87 @@ QString choose::cityOf(const QString &zone, const QString &language)
     return zone.section(u'/', -1).replace(u'_', u' ');
 }
 
+// What is typed here is mostly a name, so signs that many names have come first. Put together by
+// hand from well-known family names, then given names, simplified and traditional.
+static const auto inNames = QStringLiteral(
+    "王李张張刘劉陈陳杨楊赵趙黄黃周吴吳徐孙孫胡朱高林何郭马馬罗羅梁宋郑鄭谢謝韩韓唐冯馮于董萧蕭程曹袁邓鄧许許傅沈曾彭吕呂苏蘇卢盧蒋蔣蔡贾賈丁魏薛叶葉阎閻余潘杜戴夏钟鍾汪田任姜范方石姚谭譚廖邹鄒熊金陆陸郝孔白崔康毛邱秦江史顾顧侯邵孟龙龍万萬段雷钱錢汤湯尹黎易常武乔喬贺賀赖賴龚龔文欧歐施洪游詹翁柯"
+    "伟偉芳娜秀英敏静靜丽麗强強磊军軍洋勇艳艷杰傑娟涛濤明超兰蘭霞平刚剛桂玲华華红紅建国國辉輝力永健世广廣志义義兴興良海山仁波宁寧贵貴福生元全胜勝学學祥才发發成星光天达達安中美慧雅婷怡君雨欣梓涵浩宇轩軒佳思琪雪梅子晨诗詩嘉俊豪心悦悅晓曉春月云雲玉珍珠爱愛莉燕凤鳳琴素淑惠清新一小大家乐樂");
+
+/// Every sign by its sound, those in daily use first. ICU knows how each is read, also in family
+/// names, where some are read differently. Which ones are common comes from the order of two old
+/// standards, which put the common signs in their first half.
+static QMap<QString, QStringList> bySound(bool traditional)
+{
+    UErrorCode error = U_ZERO_ERROR;
+    UConverter *standard = ucnv_open(traditional ? "Big5" : "GB2312", &error);
+    if (U_FAILURE(error))
+        return {};
+    QString all;
+    for (int one = traditional ? 0xa4 : 0xb0; one <= (traditional ? 0xf9 : 0xf7); ++one)
+        for (int two = traditional ? 0x40 : 0xa1; two <= 0xfe; ++two) {
+            const char bytes[] = {char(one), char(two)};
+            UChar sign[2];
+            error = U_ZERO_ERROR;
+            const int length = ucnv_toUChars(standard, sign, 2, bytes, 2, &error);
+            if (U_SUCCESS(error) && length == 1 && sign[0] >= 0x4e00 && sign[0] <= 0x9fff)
+                all += QChar(sign[0]) + u'\n';
+        }
+    ucnv_close(standard);
+    QMap<QString, QStringList> found;
+    for (const char *way : {"Han-Latin", "Han-Latin/Names"}) {
+        error = U_ZERO_ERROR;
+        const std::unique_ptr<icu::Transliterator> reads(icu::Transliterator::createInstance(way, UTRANS_FORWARD, error));
+        if (U_FAILURE(error) || !reads)
+            continue;
+        icu::UnicodeString text(all.utf16(), int32_t(all.size()));
+        reads->transliterate(text);
+        const QStringList sounds = QString::fromUtf16(text.getBuffer(), text.length()).split(u'\n');
+        for (qsizetype i = 0; i < sounds.size() && i * 2 < all.size(); ++i) {
+            QString plain;
+            for (const QChar c : sounds[i].normalized(QString::NormalizationForm_D)) {
+                if (c == QChar(0x308) && plain.endsWith(u'u'))
+                    plain.back() = u'v';
+                else if (c >= u'a' && c <= u'z')
+                    plain += c;
+            }
+            QStringList &signs = found[plain];
+            if (!plain.isEmpty() && !signs.contains(all[i * 2]))
+                signs << all[i * 2];
+        }
+    }
+    found.remove({});
+    const auto place = [](const QString &sign) { const auto at = inNames.indexOf(sign); return at < 0 ? inNames.size() : at; };
+    for (QStringList &signs : found)
+        std::stable_sort(signs.begin(), signs.end(), [&](const QString &a, const QString &b) { return place(a) < place(b); });
+    return found;
+}
+
+choose::Signs choose::signsFor(const QString &sound, bool traditional)
+{
+    // Made when first asked for, as it takes a moment.
+    static QMap<QString, QStringList> both[2];
+    auto &known = both[traditional];
+    if (known.isEmpty())
+        known = bySound(traditional);
+    const QString typed = sound.toLower();
+    // An apostrophe parts what could be read as one: "xi'an".
+    const QString now = typed.section(u'\'', 0, 0);
+    // The longest sound there is: "zhangwei" begins with "zhang".
+    for (int length = qMin(6, int(now.size())); length > 0; --length)
+        if (const auto signs = known.value(now.first(length)); !signs.isEmpty())
+            return {length + (length == now.size() && typed.size() > length), signs};
+    // The beginning of one.
+    Signs begun{int(now.size()), {}};
+    for (auto one = known.lowerBound(now); !now.isEmpty() && one != known.end() && one.key().startsWith(now) && begun.signs.size() < 60; ++one)
+        begun.signs << one->first(qMin(6, one->size()));
+    return begun;
+}
+
 choose::Keyboard choose::keyboardFor(const QString &language, const QString &country)
 {
-    static const auto both = u"grp:alt_shift_toggle"_s;
     static const QHash<QString, QString> notLatin = {{u"ar"_s, u"ara"_s}, {u"hi"_s, u"in"_s}, {u"ru"_s, u"ru"_s}};
     if (const auto second = notLatin.value(language); !second.isEmpty())
-        return {u"us,"_s + second, both};
+        return withLatin(second);
     if (language == "en"_L1)
         return {country == "GB"_L1 || country == "IE"_L1 ? u"gb"_s : u"us"_s, {}};
     if (language == "es"_L1)
@@ -62,7 +145,7 @@ choose::Keyboard choose::keyboardFor(const QString &language, const QString &cou
     if (country == "BE"_L1 && (language == "fr"_L1 || language == "de"_L1))
         return {u"be"_s, {}};
     if (country == "CH"_L1)
-        return {u"ch"_s, {}};
+        return {language == "fr"_L1 ? u"ch(fr)"_s : u"ch"_s, {}};
     if (language == "pt"_L1)
         return {country == "BR"_L1 ? u"br"_s : u"pt"_s, {}};
     // The letters come from an input method, on a keyboard with Latin ones.
@@ -70,6 +153,168 @@ choose::Keyboard choose::keyboardFor(const QString &language, const QString &cou
         return {u"us"_s, {}};
     static const QHash<QString, QString> others = {{u"de"_s, u"de"_s}, {u"fr"_s, u"fr"_s}, {u"it"_s, u"it"_s}, {u"ja"_s, u"jp"_s}, {u"ko"_s, u"kr"_s}};
     return {others.value(language, u"us"_s), {}};
+}
+
+QStringList choose::keyboardsFor(const QString &language, const QString &country, const QString &used)
+{
+    // Where the keyboards in the shops have a print of their own. Elsewhere it is mostly the American one.
+    static const QHash<QString, QString> sold = [] {
+        QHash<QString, QString> all = {{u"AT"_s, u"de"_s}, {u"CA"_s, u"us"_s}, {u"CZ"_s, u"cz"_s}, {u"GB"_s, u"gb"_s}, {u"IE"_s, u"gb"_s}, {u"JP"_s, u"jp"_s},
+            {u"KR"_s, u"kr"_s}, {u"LI"_s, u"ch"_s}, {u"US"_s, u"us"_s}};
+        for (const auto &same : {u"al"_s, u"am"_s, u"az"_s, u"ba"_s, u"be"_s, u"bg"_s, u"br"_s, u"by"_s, u"ch"_s, u"cn"_s, u"de"_s, u"dk"_s, u"ee"_s, u"es"_s,
+                 u"fi"_s, u"fo"_s, u"fr"_s, u"ge"_s, u"gr"_s, u"hr"_s, u"hu"_s, u"il"_s, u"ir"_s, u"is"_s, u"it"_s, u"kz"_s, u"lt"_s, u"lv"_s, u"me"_s,
+                 u"mk"_s, u"no"_s, u"pl"_s, u"pt"_s, u"ro"_s, u"rs"_s, u"ru"_s, u"se"_s, u"si"_s, u"sk"_s, u"th"_s, u"tr"_s, u"tw"_s, u"ua"_s})
+            all.insert(same.toUpper(), same);
+        for (const auto &arabic : {u"AE"_s, u"BH"_s, u"EG"_s, u"IQ"_s, u"JO"_s, u"KW"_s, u"LB"_s, u"LY"_s, u"OM"_s, u"PS"_s, u"QA"_s, u"SA"_s, u"SD"_s, u"SY"_s, u"YE"_s})
+            all.insert(arabic, u"ara"_s);
+        for (const auto &spanish : {u"AR"_s, u"BO"_s, u"CL"_s, u"CO"_s, u"CR"_s, u"CU"_s, u"DO"_s, u"EC"_s, u"GT"_s, u"HN"_s, u"MX"_s, u"NI"_s, u"PA"_s, u"PE"_s,
+                 u"PY"_s, u"SV"_s, u"UY"_s, u"VE"_s})
+            all.insert(spanish, u"latam"_s);
+        return all;
+    }();
+    const QString own = keyboardFor(language, country).layouts;
+    // Two languages, two prints.
+    const bool french = language == "fr"_L1 && (country == "CA"_L1 || country == "CH"_L1);
+    QString first = french ? own : withLatin(sold.value(country, own)).layouts;
+    // Bought there, and also for the letters of the person's own language.
+    if (own.startsWith("us,"_L1) && !first.contains(u',') && first != "us"_L1)
+        first += own.mid(2);
+    else if (own.startsWith("us,"_L1) && first == "us"_L1)
+        first = own;
+    QStringList all{first};
+    for (const QString &one : {own, u"us"_s})
+        if (!all.contains(one))
+            all << one;
+    // The long list has no pairs but those with the American one.
+    if (used.contains(u',') && !all.contains(used))
+        all << used;
+    return all;
+}
+
+QString choose::localeOf(const QString &language, const QString &country, const std::function<bool(const QString &)> &installed)
+{
+    const auto of = [&](const QString &land) { return language + u'_' + land + u".UTF-8"_s; };
+    if (installed(of(country)))
+        return of(country);
+    const QLocale usual(language);
+    // English is written nearly alike everywhere, so it can be that of a country where the clock
+    // and the date are as here. In other languages that would change words, or even the letters.
+    if (usual.language() == QLocale::English) {
+        QLocale here(language + u'_' + country);
+        if (QLocale::territoryToCode(here.territory()) != country)
+            here = QLocale(QLocale::AnyLanguage, QLocale::codeToTerritory(country));
+        const QString like = !here.timeFormat(QLocale::ShortFormat).contains(u"AP"_s, Qt::CaseInsensitive) ? u"IE"_s
+            : here.dateFormat(QLocale::ShortFormat).startsWith(u'M') ? u"US"_s : u"AU"_s;
+        if (installed(of(like)))
+            return of(like);
+    }
+    // Where most people speak it.
+    return of(QLocale::territoryToCode(usual.territory()));
+}
+
+QLocale choose::formatsOf(const QString &language, const QString &country, const std::function<bool(const QString &)> &installed)
+{
+    // Qt has more pairs than the C library, and gives another country's for those that it lacks.
+    const QLocale own(language + u'_' + country);
+    return QLocale::territoryToCode(own.territory()) == country ? own : QLocale(localeOf(language, country, installed).section(u'.', 0, 0));
+}
+
+QString choose::countryOf(const QString &locale, const QString &kept)
+{
+    if (const QStringList parts = kept.trimmed().split(u' '); parts.size() == 2 && parts[0].size() == 2 && parts[1] == locale)
+        return parts[0];
+    return locale.section(u'.', 0, 0).section(u'_', 1);
+}
+
+/// Where the device keeps what a person has set. Another one is for tests.
+static QString settings()
+{
+    return qEnvironmentVariable("CRUMPET_SETTINGS", u"/var/lib/crumpet-os/settings"_s);
+}
+
+static QString contents(const QString &path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
+}
+
+QString choose::countryKept(const QString &locale)
+{
+    return countryOf(locale, contents(settings() + u"/setup/country"_s));
+}
+
+QString choose::keepCountry(const QString &country, const QString &locale)
+{
+    QSaveFile file(settings() + u"/setup/country"_s);
+    if (file.open(QIODevice::WriteOnly) && file.write(u"%1 %2\n"_s.arg(country, locale).toUtf8()) > 0 && file.commit())
+        return {};
+    return file.errorString();
+}
+
+QString choose::countryHere()
+{
+    // This is what /etc/locale.conf leads to.
+    for (const QString &line : contents(settings() + u"/locale.conf"_s).split(u'\n'))
+        if (line.startsWith("LANG="_L1))
+            return countryKept(line.mid(5).remove(u'"').trimmed());
+    return {};
+}
+
+QStringList choose::initials(const QStringList &names, const QString &language)
+{
+    UErrorCode error = U_ZERO_ERROR;
+    icu::AlphabeticIndex letters(icu::Locale(language.toLatin1().constData()), error);
+    // Countries keep names of their own among the others.
+    letters.addLabels(icu::Locale::getEnglish(), error);
+    const std::unique_ptr<icu::AlphabeticIndex::ImmutableIndex> index(U_SUCCESS(error) ? letters.buildImmutableIndex(error) : nullptr);
+    QStringList all;
+    for (const QString &name : names) {
+        const auto *bucket = index && U_SUCCESS(error) ? index->getBucket(index->getBucketIndex(icu::UnicodeString(name.utf16(), int32_t(name.size())), error)) : nullptr;
+        if (!bucket || U_FAILURE(error))
+            return {};
+        const auto &label = bucket->getLabel();
+        all << QString::fromUtf16(label.getBuffer(), label.length());
+    }
+    return all;
+}
+
+QString choose::countryName(const QString &country, const QString &language)
+{
+    icu::UnicodeString name;
+    icu::Locale("", country.toLatin1().constData()).getDisplayCountry(icu::Locale(language.toLatin1().constData()), name);
+    return QString::fromUtf16(name.getBuffer(), name.length());
+}
+
+choose::Keyboard choose::withLatin(const QString &layout)
+{
+    // Those whose letters are others. Their Latin ones, if any, are under other names in XKB.
+    static const QSet<QString> notLatin = {
+        u"af"_s, u"am"_s, u"ara"_s, u"bd"_s, u"bg"_s, u"bt"_s, u"by"_s, u"eg"_s, u"et"_s, u"ge"_s, u"gn"_s, u"gr"_s, u"il"_s,
+        u"in"_s, u"iq"_s, u"ir"_s, u"kg"_s, u"kh"_s, u"kz"_s, u"la"_s, u"lk"_s, u"ma"_s, u"mk"_s, u"mm"_s, u"mn"_s, u"mv"_s,
+        u"my"_s, u"np"_s, u"pk"_s, u"rs"_s, u"ru"_s, u"sy"_s, u"th"_s, u"tj"_s, u"ua"_s, u"uz"_s};
+    if (!notLatin.contains(layout))
+        return {layout, {}};
+    return {u"us,"_s + layout, u"grp:alt_shift_toggle"_s};
+}
+
+std::pair<QString, QString> choose::apart(const QString &layouts)
+{
+    QStringList names, variants;
+    for (const QString &one : layouts.split(u',')) {
+        names << one.section(u'(', 0, 0);
+        variants << one.section(u'(', 1).chopped(one.contains(u'(') ? 1 : 0);
+    }
+    return {names.join(u','), variants.join(u',')};
+}
+
+QString choose::together(const QString &layouts, const QString &variants)
+{
+    const QStringList with = variants.split(u',');
+    QStringList all = layouts.split(u',');
+    for (int i = 0; i < all.size(); ++i)
+        if (!with.value(i).isEmpty())
+            all[i] += u'(' + with[i] + u')';
+    return all.join(u',');
 }
 
 QList<choose::Layout> choose::layoutsIn(const QString &baseList)
@@ -82,6 +327,9 @@ QList<choose::Layout> choose::layoutsIn(const QString &baseList)
             continue;
         }
         const QString id = line.trimmed().section(u' ', 0, 0);
+        // The one variant that is what is printed on the keyboards of a million people.
+        if (id == "fr"_L1 && line.trimmed().section(u' ', 1).trimmed().startsWith("ch: "_L1))
+            layouts << Layout{u"ch(fr)"_s, line.section(u"ch: "_s, 1).trimmed()};
         if (here && !id.isEmpty() && id != "custom"_L1)
             layouts << Layout{id, line.trimmed().section(u' ', 1).trimmed()};
     }

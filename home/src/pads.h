@@ -7,11 +7,15 @@
 #include <QObject>
 #include <QPointer>
 #include <QTimer>
+#include <QVariantMap>
 #include <QWindow>
 
 class Pads : public QObject
 {
     Q_OBJECT
+    /// What is printed on the buttons of the controller that was used last: { ok, back, more,
+    /// home }. Empty when it was a remote or a keyboard, or a controller nobody here knows.
+    Q_PROPERTY(QVariantMap buttons MEMBER m_buttons NOTIFY buttonsChanged)
 public:
     /// An app only listens along. If it TAKES the controller away from others as the home screen
     /// does, that would not hear its Home button any more.
@@ -22,9 +26,12 @@ public:
     /// The menu is open over an app, which goes on running: until it closes, the app is not to
     /// hear the controller.
     void setMenu(QWindow *menu);
+    /// Something else was used, so the words are a remote's again.
+    void putDown();
 Q_SIGNALS:
     void homeButton(bool down);
     void homeButtonGone();
+    void buttonsChanged();
 
 private:
     struct Pad;
@@ -32,10 +39,12 @@ private:
     void read(const QString &path);
     void settleWhose(Pad *pad);
     void settleAll();
+    void takeUp(const Pad &pad);
     void lean(int &was, int now, Qt::Key less, Qt::Key more);
     bool m_takes;
     QHash<QString, Pad *> m_pads;
     QTimer m_repeat;
     QPointer<QWindow> m_menu;
+    QVariantMap m_buttons;
     Qt::Key m_held = Qt::Key_unknown;
 };

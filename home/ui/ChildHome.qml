@@ -1,4 +1,5 @@
-// The home screen of a child: the apps a grown-up chose, as large pictures, and nothing else.
+// The home screen of a child: the apps a grown-up chose, as large pictures, and nothing else. In the
+// same way it shows what they can wish for, and the pictures they can have for themselves.
 import QtQuick
 
 FocusScope {
@@ -6,25 +7,86 @@ FocusScope {
     signal other                       // somebody else wants to watch
     signal power
     signal wantsApp
+    signal more(var app)
+    signal trouble(string why)
+    property string part: ""           // "wishes" or "faces"
     readonly property var child: family.child || ({})
-    readonly property var list: [...apps.allowed, { id: "", name: qsTr("Another app"), sign: "plus" }]
+    // As one text, since the children are said anew all the time and a list must stay as it is.
+    readonly property string free: Child.pictures.map(p => p[0]).filter(p => p === child.picture || !family.children.some(c => c.picture === p)).join()
+    readonly property var list: part === "wishes" ? wishable(apps.allowed) : part === "faces" ? free.split(",").map(p => ({ id: p, name: Child.pictures.find(q => q[0] === p)[1], face: true, sign: "face-" + p }))
+        : [...apps.allowed, { id: "", name: qsTr("Another app"), sign: "plus" }]
     property color light: Look.surface
+    readonly property var spokenTitle: [title.text, how.text]
     readonly property int columns: Math.max(2, Math.floor((width - 2 * Look.side + 48 * Look.u) / (420 * Look.u)))
 
-    function toStart() { grid.currentIndex = 0; grid.positionViewAtBeginning(); grid.forceActiveFocus() }
+    function wishable(has) { return apps.forChildren().filter(app => !has.some(one => one.id === app.id)) }
+    function toStart() { part = ""; grid.currentIndex = 0; grid.stay = list[0].id; grid.positionViewAtBeginning(); grid.forceActiveFocus() }
+    property string came: ""           // the app the remote was on before
+    function open(what) { came = grid.stay; grid.stay = what === "faces" ? child.picture : ""; part = what; grid.forceActiveFocus() }
+    function leave() {
+        if (!part) return
+        const faces = part === "faces"
+        grid.stay = faces ? came : "" // "Another app", from where the wishes were opened
+        part = ""
+        if (faces && face.able) face.forceActiveFocus(); else grid.forceActiveFocus()
+    }
+    // Not in the tile, which is gone before the answer is there.
+    function look(picture) {
+        family.ask({ do: "look", who: child.id, picture: picture }, why => { if (why) page.trouble(why) })
+        leave()
+    }
+    function wish(app) {
+        const who = child.id, on = !child.wishes.includes(app.id)
+        const tell = why => { if (why) page.trouble(why) }
+        const send = () => family.ask({ do: "wish", who: who, app: app.id, on: on }, tell)
+        if (!on || child.wishes.length < 12) { send(); return }
+        // The service would let go of the oldest: rather of one for an app that is gone.
+        const gone = child.wishes.find(id => !page.list.some(one => one.id === id))
+        if (gone) family.ask({ do: "wish", who: who, app: gone, on: false }, why => { if (why) tell(why); else send() })
+        else trouble(qsTr("Those are enough wishes for now."))
+    }
 
     Row {
         id: head
         anchors { left: parent.left; leftMargin: Look.side }
         y: 56 * Look.u
         spacing: 28 * Look.u
-        Sign { name: page.child.picture ? "face-" + page.child.picture : ""; size: 120 * Look.u }
-        Words { anchors.verticalCenter: parent.verticalCenter; text: page.child.name || ""; font { pixelSize: 60 * Look.u; weight: Font.Bold; letterSpacing: -1 * Look.u } }
+        Sign {
+            id: face
+            readonly property bool able: page.part === "" && page.free.includes(",")
+            name: page.part === "wishes" ? "heart" : page.child.picture ? "face-" + page.child.picture : ""
+            size: 120 * Look.u
+            colour: Look.accent
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTr("Another picture")
+            readonly property var spoken: [qsTr("Another picture")]
+            onAbleChanged: if (!able && activeFocus && page.part === "") grid.forceActiveFocus()
+            Press { id: facePress; onPressed: page.open("faces") }
+            Keys.onPressed: event => { if (facePress.isBack(event.key)) { grid.forceActiveFocus(); event.accepted = true } else facePress.keyDown(event) }
+            Keys.onDownPressed: grid.forceActiveFocus()
+            Keys.onRightPressed: if (!place.rightToLeft) others.forceActiveFocus()
+            Keys.onLeftPressed: if (place.rightToLeft) others.forceActiveFocus()
+            TapHandler { enabled: face.able; onTapped: page.open("faces") }
+            Rectangle {
+                anchors { fill: parent; margins: -9 * Look.u }
+                radius: width / 2
+                color: "transparent"
+                border { width: 6 * Look.u; color: Look.text }
+                visible: face.activeFocus
+            }
+        }
+        Column {
+            id: words
+            anchors.verticalCenter: parent.verticalCenter
+            readonly property real room: page.width - 2 * Look.side - 280 * Look.u // beside the picture and the lock
+            Words { id: title; width: page.part ? words.room : implicitWidth; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 34 * Look.u; text: page.part === "wishes" ? qsTr("What do you wish for?") : page.part === "faces" ? qsTr("Which picture is yours?") : page.child.name || ""; font { pixelSize: 60 * Look.u; weight: Font.Bold; letterSpacing: -1 * Look.u } }
+            Words { id: how; width: words.room; wrapMode: Text.Wrap; maximumLineCount: 2; visible: text !== ""; text: page.part === "wishes" ? qsTr("Press what you like. A grown-up sees it after the PIN and decides.") : ""; color: Look.dim; font.pixelSize: 30 * Look.u }
+        }
     }
     Row {
         anchors { right: buttons.left; rightMargin: 56 * Look.u; verticalCenter: head.verticalCenter }
         spacing: 22 * Look.u
-        visible: page.child.left !== null && page.child.left !== undefined
+        visible: page.part === "" && page.child.left !== null && page.child.left !== undefined
         TimeLeft { seconds: page.child.left === undefined ? null : page.child.left; anchors.verticalCenter: parent.verticalCenter }
         Words { anchors.verticalCenter: parent.verticalCenter; text: Child.lasts(page.child.left); font { pixelSize: 36 * Look.u; weight: Font.DemiBold; features: { "tnum": 1 } } }
     }
@@ -42,19 +104,28 @@ FocusScope {
             border { width: Look.contrast ? 2 * Look.u : 0; color: Look.line }
             Accessible.role: Accessible.Button
             Accessible.name: label
+            readonly property var spoken: [label]
             Press { id: press; onPressed: round.pressed() }
-            Keys.onPressed: event => press.keyDown(event)
+            Keys.onPressed: event => { if (page.part !== "" && press.isBack(event.key)) { page.leave(); event.accepted = true } else press.keyDown(event) }
             Keys.onDownPressed: grid.forceActiveFocus()
             TapHandler { onTapped: round.pressed() }
             Sign { anchors.centerIn: parent; name: round.sign; size: 42 * Look.u; colour: round.activeFocus ? Look.onLight : Look.text }
             Words { visible: round.activeFocus; anchors { top: parent.bottom; topMargin: 10 * Look.u; right: parent.right } text: round.label; font { pixelSize: 24 * Look.u; weight: Font.DemiBold } }
         }
-        Round { id: others; sign: "people"; label: qsTr("Somebody else"); onPressed: page.other(); Keys.onRightPressed: if (!place.rightToLeft) off.forceActiveFocus(); Keys.onLeftPressed: if (place.rightToLeft) off.forceActiveFocus() }
-        Round { id: off; sign: "power"; label: qsTr("Power"); onPressed: page.power(); Keys.onLeftPressed: if (!place.rightToLeft) others.forceActiveFocus(); Keys.onRightPressed: if (place.rightToLeft) others.forceActiveFocus() }
+        Round { id: grown; visible: page.part === "wishes"; sign: "lock"; label: qsTr("Grown-ups"); onPressed: page.wantsApp() }
+        Round {
+            id: others
+            visible: page.part === ""
+            sign: "people"; label: qsTr("Somebody else"); onPressed: page.other()
+            function side(right) { if (right !== place.rightToLeft) off.forceActiveFocus(); else if (face.able) face.forceActiveFocus() }
+            Keys.onRightPressed: side(true)
+            Keys.onLeftPressed: side(false)
+        }
+        Round { id: off; visible: page.part === ""; sign: "power"; label: qsTr("Power"); onPressed: page.power(); Keys.onLeftPressed: if (!place.rightToLeft) others.forceActiveFocus(); Keys.onRightPressed: if (place.rightToLeft) others.forceActiveFocus() }
     }
 
     Words {
-        visible: !apps.allowed.length
+        visible: !apps.allowed.length && page.part === ""
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 200 * Look.u }
         text: qsTr("There is nothing here yet. A grown-up can press the plus.")
         color: Look.dim
@@ -69,18 +140,31 @@ FocusScope {
         cellHeight: 400 * Look.u
         bottomMargin: 40 * Look.u
         clip: true
-        model: page.list
         highlightMoveDuration: Look.smooth
-        // The list is made anew when an app comes or goes.
+        // The list is made anew when an app comes or goes. A new model goes to its first by itself.
         property string stay: ""
-        onModelChanged: currentIndex = Math.max(0, page.list.findIndex(app => app.id === stay))
-        onCurrentIndexChanged: if (activeFocus && page.list[currentIndex]) stay = page.list[currentIndex].id
+        property bool filling: false
+        function fill() {
+            filling = true
+            model = page.list
+            currentIndex = Math.max(0, page.list.findIndex(app => app.id === stay))
+            filling = false
+        }
+        Component.onCompleted: fill()
+        Connections { target: page; function onListChanged() { grid.fill() } }
+        onCurrentIndexChanged: if (activeFocus && !filling && page.list[currentIndex]) stay = page.list[currentIndex].id
         Keys.onPressed: event => {
-            if (event.key === Qt.Key_Up && currentIndex < page.columns) { others.forceActiveFocus(); event.accepted = true }
+            if (apps.starting.id) { if (press.isBack(event.key) && !event.isAutoRepeat) apps.leave(); event.accepted = true }
+            else if (event.key === Qt.Key_Up && currentIndex < page.columns) {
+                if (page.part === "wishes") grown.forceActiveFocus()
+                else if (page.part === "") (currentIndex === 0 && face.able ? face : others).forceActiveFocus()
+                event.accepted = true
+            }
             else if (event.key === Qt.Key_Down && currentIndex + page.columns >= count && Math.floor(currentIndex / page.columns) < Math.floor((count - 1) / page.columns)) {
                 currentIndex = count - 1  // the last row may be shorter
                 event.accepted = true
-            } else if (press.isBack(event.key)) { if (!event.isAutoRepeat && windows.open.length) windows.goTo(windows.open[0].window); event.accepted = true }
+            } else if (press.isBack(event.key) && page.part !== "") { if (!event.isAutoRepeat) page.leave(); event.accepted = true }
+            else if (press.isBack(event.key)) { if (!event.isAutoRepeat && windows.open.length) windows.goTo(windows.open[0].window); event.accepted = true }
         }
         Press { id: press }
         delegate: Item {
@@ -88,20 +172,31 @@ FocusScope {
             required property var modelData
             required property int index
             readonly property bool chosen: GridView.isCurrentItem && grid.activeFocus
-            readonly property bool open: modelData.id !== "" && windows.open.length > 0 && windows.windowOf(modelData.id) !== ""
+            readonly property bool plain: page.part === "" && modelData.id !== ""
+            readonly property bool wished: page.part === "wishes" && !!page.child.wishes && page.child.wishes.includes(modelData.id)
+            readonly property bool open: plain && modelData.id !== "" && windows.open.length > 0 && windows.windowOf(modelData.id) !== ""
             focus: GridView.isCurrentItem
             width: grid.cellWidth; height: grid.cellHeight
             z: chosen ? 1 : 0
             Accessible.role: Accessible.Button
             Accessible.name: modelData.name
+            readonly property var spoken: [modelData.name, wished ? qsTr("You wished for this") : ""]
             function go() {
                 grid.currentIndex = index
-                if (!modelData.id) { page.wantsApp(); return }
+                if (page.part === "wishes") { page.wish(modelData); return }
+                if (page.part === "faces") {
+                    page.look(modelData.id)
+                    return
+                }
+                // With nothing to choose from, it is for a grown-up at once.
+                if (!modelData.id) { if (family.rules.may_wish && page.wishable(apps.allowed).length) page.open("wishes"); else page.wantsApp(); return }
                 const there = windows.windowOf(modelData.id)
                 if (there) windows.goTo(there); else apps.start(modelData.id)
             }
-            Press { id: pressed; onPressed: cell.go() }
+            Press { id: pressed; holds: cell.plain; onPressed: cell.go(); onHeld: page.more(cell.modelData) }
             Keys.onPressed: event => pressed.keyDown(event)
+            Keys.onReleased: event => pressed.keyUp(event)
+            onActiveFocusChanged: if (!activeFocus) pressed.letGo()
             TapHandler { onTapped: cell.go() }
             Rectangle {
                 id: tile
@@ -131,7 +226,13 @@ FocusScope {
                     source: cell.modelData.icon ? Look.icon(cell.modelData.icon) : ""
                     asynchronous: true
                 }
-                Sign { visible: !!cell.modelData.sign; anchors.centerIn: parent; name: cell.modelData.sign || ""; size: 110 * Look.u; colour: Look.dim }
+                Sign { visible: !!cell.modelData.sign; anchors.centerIn: parent; name: cell.modelData.sign || ""; size: (cell.modelData.face ? 210 : 110) * Look.u; colour: Look.dim }
+                Rectangle {
+                    visible: cell.wished
+                    anchors { right: parent.right; top: parent.top; margins: 20 * Look.u }
+                    width: 84 * Look.u; height: width; radius: width / 2; color: Look.text
+                    Sign { anchors.centerIn: parent; name: "heart"; size: 56 * Look.u; colour: "#c2334d" }
+                }
                 Rectangle {
                     visible: cell.open
                     anchors { right: parent.right; top: parent.top; margins: 26 * Look.u }

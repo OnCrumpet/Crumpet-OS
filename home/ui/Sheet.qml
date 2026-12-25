@@ -10,6 +10,7 @@ FocusScope {
     property var no: null              // when it is left without a choice
     property var choices: []
     property Item from: null
+    readonly property var spokenTitle: [title, text]
     anchors.fill: parent
     visible: opacity > 0
     opacity: 0
@@ -30,6 +31,7 @@ FocusScope {
     }
     function leave() { const then = no; hide(); if (then) then() }
     function hide() {
+        no = null
         if (!opacity) return
         opacity = 0
         lines.focus = false
@@ -68,12 +70,16 @@ FocusScope {
                     Words { width: parent.width; visible: text !== ""; text: sheet.text; color: Look.dim; wrapMode: Text.Wrap; font.pixelSize: 26 * Look.u }
                 }
             }
-            Lines {
-                id: lines
+            Item { // What the list puts below itself is no part of the column.
                 width: parent.width
-                height: Math.min(contentHeight, 620 * Look.u)
-                list: sheet.choices
-                onBack: sheet.leave()
+                height: lines.height
+                Lines {
+                    id: lines
+                    width: parent.width
+                    height: Math.min(contentHeight, 620 * Look.u)
+                    list: sheet.choices
+                    onBack: sheet.leave()
+                }
             }
         }
     }

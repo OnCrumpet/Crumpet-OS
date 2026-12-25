@@ -1,0 +1,52 @@
+{
+ "name": "Still stuck?", "sign": "flag",
+ "answers": [
+  {
+   "id": "does-not-start", "ask": "What if it does not start one day?",
+   "say": "Crumpet OS keeps two versions of itself. If a new one does not start, it goes back to the one before.",
+   "do": [
+    "Give it a quarter of an hour. It may restart by itself a few times.",
+    "If the repair screen comes, try its choices from the top, one at a time. Your files stay with all of them but {Erase everything}.",
+    "If the screen stays black, check the cable, and the HDMI input that the TV shows."
+   ],
+   "then": "You can also bring up the repair screen yourself: turn this device on, and pull the plug as soon as you see the home screen. Do that three times in a row, and it comes with the next start. If it does not, do it three more times. Take a photo of this page, since you cannot read it then.",
+   "deeper": [
+    "Holding the space bar of a keyboard while it starts shows a menu with both versions."
+   ],
+   "rests": {
+    "repair/repair": ["Try these from top to bottom.", "item erase \"Erase everything\""],
+    "mkosi.extra/usr/lib/crumpet-os/starts": ["if [ \"$before\" -ge 3 ]; then\n      /usr/lib/crumpet-os/repair start", "CRUMPET_HOME_WAIT:-230"],
+    "mkosi.conf": ["Bootloader=systemd-boot"],
+    "mkosi.extra/usr/lib/systemd/system/crumpet-os-deadline.timer": ["OnBootSec=6min", "Unit=crumpet-os-give-up.service"]
+   }
+  },
+  {
+   "id": "other-home", "ask": "The home screen looks different than before",
+   "say": "This device has two home screens, Crumpet's own and Plasma Bigscreen. If Crumpet's own stops several times in a row, the other one takes over.",
+   "do": [
+    "In Plasma Bigscreen, open “Crumpet's own home screen”."
+   ],
+   "then": "Your apps and files are the same in both. To change on purpose, use {Go back to Plasma Bigscreen} on the page {Home screen} of the settings.",
+   "rests": {
+    "home/session/start": ["[ $failures -lt 4 ] || { crumpet-home-switch --only-set bigscreen"],
+    "home/session/io.github.oncrumpet.home.try.desktop": ["Name=Crumpet's own home screen"],
+    "home/ui/SettingsPage.qml": ["qsTr(\"Go back to Plasma Bigscreen\")"]
+   }
+  },
+  {
+   "id": "person", "ask": "I want to ask a person", "shows": "device",
+   "say": "Somebody who helps you will want to know what is below. Read it to them, or take a photo. It is only shown here and sent nowhere.",
+   "do": [
+    "Say what you wanted to do, what you pressed and what happened instead.",
+    "If nobody near you knows, ask on github.com/OnCrumpet/Crumpet-OS/issues, from a phone or a computer. You need a free account there. Everyone can read what is written there, so leave out names, addresses and passwords."
+   ],
+   "deeper": [
+    "In a terminal, crumpet-os-update status prints the versions, and journalctl -b what the programs of this home screen said since the start. What went wrong in the system itself is on the repair screen, under {What went wrong}. Look through it before you give it to someone, as it can hold names of networks and files."
+   ],
+   "rests": {
+    "mkosi.extra/usr/bin/crumpet-os-update": ["status"],
+    "repair/repair": ["item details \"What went wrong\""]
+   }
+  }
+ ]
+}

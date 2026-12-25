@@ -1,5 +1,6 @@
 // The apps that are open: which they are, going to one, closing one, and a picture of each.
 #pragma once
+#include <QElapsedTimer>
 #include <QObject>
 #include <QPointer>
 #include <QVariantList>
@@ -19,13 +20,17 @@ class Windows : public QObject
     Q_PROPERTY(QString front MEMBER m_front NOTIFY changed)
     Q_PROPERTY(bool works READ works NOTIFY changed)
 public:
-    explicit Windows(Apps *apps, QObject *parent = nullptr);
+    /// `settles`: how long the opening page stays once the window of an app is in front, in
+    /// milliseconds. The TV's is under that window and can wait, the phone's covers it.
+    explicit Windows(Apps *apps, int settles = 30000, QObject *parent = nullptr);
     void setHome(QWindow *home) { m_homeWindow = home; }
     bool atHome() const;
     bool works() const { return m_manager; }
 
-    /// Closes every window of another app than these, now and when one opens. Or no longer.
-    void hold(bool on, const QStringList &apps);
+    /// `who` has the device now, or nobody has said yet. For a child, closes every window of
+    /// another app than these, now and when one opens, and what somebody else had open: a film or
+    /// a page of a grown-up's is not where a child starts.
+    void hold(const QString &who, bool child, const QStringList &apps);
 
     Q_INVOKABLE void goHome();
     Q_INVOKABLE void goTo(const QString &window);
@@ -34,12 +39,18 @@ public:
     Q_INVOKABLE void look(const QString &window) { takePicture(window); }
     /// The window of an app, or an empty text.
     Q_INVOKABLE QString windowOf(const QString &app) const;
+    /// What an app that is no longer on this device left open. `asked`: it was removed from here.
+    Q_INVOKABLE void closeRemoved(const QString &app, const QString &name, bool asked);
 Q_SIGNALS:
     void changed();
     /// Home came back in front, because an app closed or the person asked.
     void cameHome();
     /// It is of an app that a child may not open.
     void refused(const QString &name);
+    /// The person closed it, and it is still there a moment later.
+    void closing(const QString &name);
+    /// Somebody else had it open, and it has not closed: it may be asking whether to save.
+    void stillOpen(const QString &name);
 
 private:
     struct Open {
@@ -48,14 +59,27 @@ private:
         int picture = 0;
         quint32 pid = 0;
         bool refused = false;
+        QString whose; // who used it last. Empty is nobody who has the device now
+        bool used = false; // it was in front, so whose it is does not have to be guessed
+        QString title, titleBefore;
+        QElapsedTimer renamed; // when it got its title
+        QString from{}; // The window of another app that led to it, as Photos leads to Phone as remote.
+        QElapsedTimer since{}; // when the window came
     };
+    const int m_settles;
     void added(KWayland::Client::PlasmaWindow *window);
     void removed(const QString &id);
     void activated();
     void update();
     void takePicture(const QString &id);
     bool may(const Open &open) const;
+    bool theirs(const Open &open) const { return open.whose == m_who; }
     void refuse(const QString &id);
+    void askToClose(const QString &id);
+    void belong(Open &open);
+    bool wasLeft(const Open &open) const;
+    QString appOf(const Open &open) const;
+    QString nameOf(const Open &open) const;
     void endRunner();
     Open *find(const QString &id);
     Apps *m_apps;
@@ -65,7 +89,13 @@ private:
     QList<Open> m_all;
     QVariantList m_open;
     QString m_front;
+    QString m_who;
+    QString m_next; // Of the app whose window in front just closed, so it follows that.
+    QString m_going; // Chosen here by the person, so what was in front did not lead there.
     QStringList m_may;
+    QStringList m_begun; // what they started since they have it
+    qint64 m_since = 0; // when that was, in the kernel's ticks
     bool m_held = false;
+    bool m_grown = true; // A grown-up has the device. Not so while nobody has said who has it.
     bool m_closed = false; // What was in front, by itself, so home comes.
 };

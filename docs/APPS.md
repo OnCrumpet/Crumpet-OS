@@ -18,9 +18,13 @@ What not everyone needs, or what is large, is left to Crumpet Market: office pro
 
 | For | App |
 |---|---|
-| Backups to a USB drive, and getting them back | Backup, [written for Crumpet OS](../home/backup/README.md) on top of restic |
+| Backups to a USB drive, a Nextcloud or a network drive, and getting them back | Backup, [written for Crumpet OS](../home/backup/README.md) on top of restic and rclone |
+| Photos, files and contacts from the computer or phone someone had before | Move in, [written for Crumpet OS](../movein/README.md) |
 
-Those that exist, such as Déjà Dup, Pika Backup and Kup, want a mouse, so rule 3 applies.
+Those that move things from an old device elsewhere are made for one pair of systems, or need something installed on the
+old device. This one needs only a browser there.
+
+For backups there are Déjà Dup, Pika Backup and Kup. They want a mouse, so rule 3 applies.
 
 ## Desk
 
@@ -30,6 +34,7 @@ Those that exist, such as Déjà Dup, Pika Backup and Kup, want a mouse, so rule
 | Zip files, text, sums, screenshots | Ark, Kate, KCalc, Spectacle |
 | What the computer is busy with | System Monitor |
 | Bluetooth, and a phone | Bluedevil, KDE Connect |
+| Time, weather | KClock, KWeather |
 | Printing | CUPS, with Plasma's page for printers |
 | Scanning | Skanpage |
 
@@ -41,7 +46,8 @@ older ones a person adds the maker's package.
 | For | App |
 |---|---|
 | Pictures, camera, music | Koko, Plasma Camera, Elisa |
-| Time, weather, sums, dates | KClock, KWeather, Kalk, Calindori |
+| Time, sums, dates | KClock, Kalk, Calindori |
+| Weather | Our own, in `phone/weather` |
 | Recording sound | KRecorder |
 | Calls, texts, contacts | Plasma Dialer, Spacebar, Phonebook |
 
@@ -52,7 +58,11 @@ KDE makes the last three as well, but Arch has no packages of them, so the image
 
 | For | App |
 |---|---|
-| Photos and home videos, on the device or a USB stick | Crumpet Photos, [written for Crumpet OS](../home/photos/README.md) |
+| Photos and home videos, on the device, from a phone or a USB stick | Crumpet Photos, [written for Crumpet OS](../home/photos/README.md) |
+| Answers when someone is stuck, without internet | Crumpet Help, [written for Crumpet OS](../home/help/README.md) |
+| Weather, timers, alarms | Weather and clock, [written for Crumpet OS](../home/weather/README.md) |
+| Your own files, on the device and in shared folders at home | Crumpet Files, [written for Crumpet OS](../home/files/README.md) |
+| Films, music, photos and a computer's screen from other devices | Cast to this TV, [written for Crumpet OS](../cast/README.md) |
 
 The apps for this that exist want a mouse or a finger, so rule 3 applies.
 

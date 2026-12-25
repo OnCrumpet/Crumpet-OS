@@ -1,0 +1,213 @@
+// What the TV shows: how to cast to it, and the question whether someone may. It is steered with a
+// remote.
+import QtQuick
+
+Window {
+    id: window
+    title: qsTr("Cast to this TV")
+    LayoutMirroring.enabled: Application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.childrenInherit: true
+    // Not full screen: KWin would raise that over the film.
+    flags: Qt.FramelessWindowHint
+    color: ground
+    width: 1920
+    height: 1080
+
+    // The colours and sizes of the home screen: home/ui/Look.qml.
+    readonly property color ground: "#0b0d12"
+    readonly property color surface: "#1a1f2b"
+    readonly property color ink: "#f3f4f8"
+    readonly property color dim: "#aab2c3"
+    readonly property color accent: "#f0a070"
+    readonly property color onLight: "#0e1014"
+    readonly property real u: Math.min(height, width * 9 / 16) / 1080
+    component Words: Text { color: window.ink; font.family: "Inter"; font.pixelSize: 30 * window.u; textFormat: Text.PlainText; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignLeft }
+    component Choice: Rectangle {
+        id: choice
+        property string text
+        property string state
+        property bool chosen
+        signal picked()
+        height: Math.max(84 * window.u, label.height + 36 * window.u)
+        radius: 16 * window.u
+        color: chosen ? window.ink : "#14ffffff"
+        Accessible.role: Accessible.Button
+        Accessible.name: state ? text + ", " + state : text
+        Accessible.focused: chosen
+        TapHandler { onTapped: choice.picked() }
+        Words {
+            id: label
+            anchors { left: parent.left; leftMargin: 28 * window.u; right: on.left; rightMargin: 20 * window.u; verticalCenter: parent.verticalCenter }
+            text: choice.text
+            color: choice.chosen ? window.onLight : window.ink
+            font.weight: Font.Medium
+        }
+        Words {
+            id: on
+            anchors { right: parent.right; rightMargin: 28 * window.u; verticalCenter: parent.verticalCenter }
+            text: choice.state
+            color: choice.chosen ? "#474e5e" : window.dim
+            font.weight: Font.DemiBold
+        }
+    }
+
+    readonly property bool asked: guests.asking !== ""
+    property bool yes: true
+    // Someone may be pressing OK just as the question comes up.
+    property bool early: false
+    onAskedChanged: if (asked) comesUp()
+    // Let in, and on its way.
+    readonly property bool loading: !asked && stage.loading
+    onLoadingChanged: if (loading) closing = false
+    // The first time that someone closes the page: phones find the TV only while it is open, and
+    // people expect them to find it always.
+    property bool closing: false
+    readonly property bool offers: closing && !asked && !loading
+    onOffersChanged: if (offers) comesUp()
+    function comesUp() { row = 0; yes = true; early = true; thinks.restart() }
+    // Back on the page itself. The OK that was meant for what was there before must not turn the switch.
+    readonly property bool plain: !asked && !offers && !stage.busy
+    onPlainChanged: if (plain) { early = true; thinks.restart() }
+    Timer { id: thinks; interval: 1200; onTriggered: window.early = false }
+    property int row: 0
+    readonly property int rows: guests.allowed > 0 ? 2 : 1
+    onRowsChanged: row = Math.min(row, rows - 1)
+    onVisibleChanged: { row = 0; closing = false; if (visible) { always.look(); stage.readTrouble() } if (asked) comesUp() }
+
+    function pick() {
+        // Never put off: who sends again and again brings up something new every moment.
+        if (!asked && !offers && row === 1) return guests.forget()
+        if (early) return
+        if (asked) guests.answer(yes)
+        else if (offers) { always.on = yes; close() }
+        else if (!loading) always.on = !always.on
+    }
+
+    Item {
+        anchors { fill: parent; leftMargin: 96 * window.u; rightMargin: 96 * window.u; topMargin: 72 * window.u; bottomMargin: 60 * window.u }
+        focus: true
+        Keys.onPressed: event => {
+            const key = event.key
+            if ([Qt.Key_Escape, Qt.Key_Back, Qt.Key_Backspace].includes(key)) {
+                event.accepted = true
+                if (event.isAutoRepeat) return
+                if (window.asked) guests.answer(false)
+                else if (window.loading) stage.end()
+                else if (window.offers) {
+                    // Whoever presses Back twice at once has not read it, and is asked another time.
+                    if (!window.early) always.on = false
+                    window.close()
+                } else if (always.open) window.closing = true
+                else window.close()
+            } else if ([Qt.Key_Up, Qt.Key_Down, Qt.Key_Left, Qt.Key_Right].includes(key)) {
+                event.accepted = true
+                if (!window.asked && !window.offers) window.row = Math.max(0, Math.min(window.rows - 1, window.row + (key === Qt.Key_Down ? 1 : key === Qt.Key_Up ? -1 : 0)))
+                else if (key === Qt.Key_Left || key === Qt.Key_Right) window.yes = (key === Qt.Key_Left) !== window.LayoutMirroring.enabled
+            } else if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Select, Qt.Key_Space].includes(key)) {
+                event.accepted = true
+                if (!event.isAutoRepeat) window.pick()
+            }
+        }
+
+        Column {
+            id: page
+            visible: !window.asked && !window.loading && !window.offers
+            width: parent.width
+            spacing: 22 * window.u
+            Words { width: parent.width; text: qsTr("Cast to this TV"); font { pixelSize: 60 * window.u; weight: Font.Bold; letterSpacing: -1 * window.u } }
+            Words {
+                width: parent.width
+                color: door.address ? window.accent : window.dim
+                font { pixelSize: 32 * window.u; weight: Font.DemiBold }
+                lineHeightMode: Text.FixedHeight
+                lineHeight: 42 * window.u
+                text: stage.trouble ? stage.trouble
+                    : !door.address ? qsTr("This device is not on a network yet. Connect it to the Wi-Fi or cable that your phone or computer uses, under Settings on the home screen.")
+                    : qsTr("Ready. This TV is called “%1”. You will be asked here before anything is shown.").arg(door.name)
+            }
+            Repeater {
+                model: [
+                    { who: qsTr("iPhone and iPad"), how: qsTr("Open “Phone as remote” on the home screen. It sends photos and films from any phone, without an app. AirPlay does not work with this TV.") },
+                    { who: qsTr("Android phone"), how: qsTr("For your own photos and films, open “Phone as remote” too. For videos from the web, install the app Grayjay on the phone and press its cast button.") },
+                    { who: qsTr("Windows"), how: qsTr("Click a film, song or photo with the right mouse button and choose “Cast to Device”.") },
+                    { who: qsTr("The whole screen of a computer"), how: qsTr("Get FCast Sender, a free program for Windows, Mac and Linux. A Mac needs it too: AirPlay does not work here.") },
+                    { who: qsTr("Netflix, Disney+ and the like"), how: qsTr("They only cast to devices that they or Google have approved. Open them on this TV instead.") }
+                ]
+                Row {
+                    id: way
+                    required property var modelData
+                    width: page.width
+                    anchors.left: parent.left
+                    spacing: 32 * window.u
+                    Words { width: 540 * window.u; text: way.modelData.who; font.weight: Font.DemiBold; lineHeightMode: Text.FixedHeight; lineHeight: 40 * window.u }
+                    Words { width: parent.width - 572 * window.u; text: way.modelData.how; color: window.dim; lineHeightMode: Text.FixedHeight; lineHeight: 40 * window.u }
+                }
+            }
+        }
+        Column {
+            visible: page.visible
+            anchors.bottom: parent.bottom
+            width: parent.width
+            spacing: 12 * window.u
+            Choice {
+                width: parent.width
+                text: qsTr("Also be ready when this page is closed")
+                state: always.on ? qsTr("On") : qsTr("Off")
+                chosen: window.row === 0
+                onPicked: { window.row = 0; window.pick() }
+            }
+            Choice {
+                width: parent.width
+                visible: guests.allowed > 0
+                text: qsTr("Ask again about everyone who was allowed")
+                chosen: window.row === 1
+                onPicked: { window.row = 1; window.pick() }
+            }
+        }
+
+        Column {
+            visible: window.loading
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width
+            spacing: 32 * window.u
+            Words { width: parent.width; text: qsTr("Loading what %1 sent…").arg(stage.whose); font { pixelSize: 60 * window.u; weight: Font.Bold; letterSpacing: -1 * window.u } Accessible.role: Accessible.AlertMessage; Accessible.name: text }
+            Words { width: parent.width; color: window.dim; text: qsTr("This can take a moment. Back stops it.") }
+            // One who was let in can send again and again, and must not keep this out of reach. It is not
+            // chosen at first: people press OK to hurry the film.
+            Choice {
+                width: parent.width
+                text: qsTr("Ask again about everyone who was allowed")
+                chosen: window.row === 1
+                onPicked: { window.row = 1; window.pick() }
+            }
+        }
+        // Two questions that look alike: whether someone may, and whether the TV is always ready.
+        Column {
+            visible: window.asked || window.offers
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width
+            spacing: 32 * window.u
+            Words {
+                width: parent.width
+                text: window.asked ? qsTr("%1 wants to show something on this TV").arg(guests.asking) : qsTr("Should phones and computers always find this TV?")
+                font { pixelSize: 60 * window.u; weight: Font.Bold; letterSpacing: -1 * window.u }
+                Accessible.role: Accessible.AlertMessage
+                Accessible.name: text
+            }
+            Words {
+                width: parent.width
+                color: window.dim
+                lineHeight: 1.25
+                text: window.asked ? qsTr("Its address on your network is %1. If you allow it, it can show things and change the volume until it was not used for two hours. Say no if you did not expect this.").arg(guests.askingFrom)
+                    : qsTr("If not, they only find it while “Cast to this TV” is open. Either way you are asked here before anything is shown, and you can change this on that page.")
+            }
+            Row {
+                anchors.left: parent.left
+                spacing: 24 * window.u
+                opacity: window.early ? 0.5 : 1
+                Choice { width: 480 * window.u; text: window.asked ? qsTr("Allow") : qsTr("Yes, always"); chosen: window.yes; onPicked: { window.yes = true; window.pick() } }
+                Choice { width: 480 * window.u; text: window.asked ? qsTr("Do not allow") : qsTr("No, only then"); chosen: !window.yes; onPicked: { window.yes = false; window.pick() } }
+            }
+        }
+    }
+}

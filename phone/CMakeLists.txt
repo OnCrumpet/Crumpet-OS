@@ -9,7 +9,8 @@ add_compile_options(-Wall -Wextra)
 include(GNUInstallDirs)
 enable_testing()
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Quick DBus Svg Test)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Quick DBus Network Svg Test)
+find_package(PkgConfig REQUIRED)
 find_package(ICU REQUIRED COMPONENTS i18n uc)
 find_package(KF6Config REQUIRED)
 find_package(KF6Service REQUIRED)
@@ -27,10 +28,10 @@ find_package(PolkitQt6-1 REQUIRED)
 # What knows the device is the TV's.
 set(shared ${CMAKE_CURRENT_SOURCE_DIR}/../home)
 add_executable(crumpet-phone
-    src/main.cpp src/swipe.cpp src/touch.h src/battery.cpp src/lights.cpp src/power.cpp src/pin.cpp
-    ${shared}/src/agent.cpp ${shared}/src/apps.cpp ${shared}/src/bluetooth.cpp ${shared}/src/decide.cpp ${shared}/src/device.cpp ${shared}/src/keys.cpp
-    ${shared}/src/network.cpp ${shared}/src/notices.cpp ${shared}/src/pictures.cpp
-    ${shared}/src/sound.cpp ${shared}/src/windows.cpp
+    src/main.cpp src/swipe.cpp src/touch.h src/battery.cpp src/lights.cpp src/power.cpp
+    ${shared}/src/agent.cpp ${shared}/src/apps.cpp ${shared}/src/bluetooth.cpp ${shared}/src/decide.cpp ${shared}/src/device.cpp ${shared}/src/keys.cpp ${shared}/src/news.cpp ${shared}/src/question.cpp
+    ${shared}/src/network.cpp ${shared}/src/notices.cpp ${shared}/src/pictures.cpp ${shared}/src/pin.cpp
+    ${shared}/src/sound.cpp ${shared}/src/windows.cpp ${shared}/weather/src/clock.cpp
     ${shared}/setup/src/setup.cpp ${shared}/setup/src/choose.cpp)
 set(UI "${CMAKE_INSTALL_DATADIR}/crumpet-home")
 target_compile_definitions(crumpet-phone PRIVATE UI_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home")
@@ -64,3 +65,4 @@ install(FILES ${shared}/session/home.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/ic
 
 add_subdirectory(keyboard)
 add_subdirectory(lock)
+add_subdirectory(weather)

@@ -6,6 +6,7 @@ vm.py again [WIDTH HEIGHT]         start the same disk again, with what was save
 vm.py sh COMMAND                   run a command inside (an image built with "test" only)
 vm.py shot FILE.png                a picture of the screen
 vm.py key KEY...                   press keys, by QEMU's names: ret, right, esc, ctrl+c
+vm.py tap X Y                      touch the screen there, in percent of its width and height
 vm.py reset | quit                 press the reset button | pull the plug
 
 A test image takes its updates from port 8000 on this machine:
@@ -38,7 +39,9 @@ def connect(name):
     s = socket.socket(socket.AF_UNIX)
     s.settimeout(35)
     s.connect(at(name))
-    return s.makefile("rw")
+    f = s.makefile("rw")
+    f.patience = s.settimeout
+    return f
 
 
 def ask(f, command, arguments=None):
@@ -89,8 +92,26 @@ def start(size):
     ])
 
 
+def someone_inside():
+    """What is asked before the machine has started is lost, so this asks until there is an answer."""
+    for patience in (3, 3, 3, 5, 10, 15):
+        mine = int.from_bytes(os.urandom(4), "big")
+        f = connect("qga.sock")
+        f.patience(patience)
+        try:
+            f.write(json.dumps({"execute": "guest-sync", "arguments": {"id": mine}}) + "\n")
+            f.flush()
+            while json.loads(f.readline()).get("return") != mine:
+                pass  # It is for somebody who gave up waiting.
+            f.patience(35)
+            return f
+        except (TimeoutError, ValueError):
+            pass  # Also a line that was cut off.
+    sys.exit("Nobody answers inside.")
+
+
 def run_inside(command):
-    f = connect("qga.sock")
+    f = someone_inside()
     pid = ask(f, "guest-exec", {"path": "/bin/bash", "arg": ["-c", command], "capture-output": True})["pid"]
     while not (status := ask(f, "guest-exec-status", {"pid": pid}))["exited"]:
         time.sleep(0.4)
@@ -117,6 +138,12 @@ def main():
         for keys in rest:
             machine("send-key", {"keys": [{"type": "qcode", "data": key} for key in keys.split("+")]})
             time.sleep(0.5)
+    elif what == "tap" and len(rest) == 2:
+        # It is the left button of a tablet, which programs for fingers take as well.
+        place = [{"type": "abs", "data": {"axis": axis, "value": round(float(at) / 100 * 0x7fff)}} for axis, at in zip("xy", rest)]
+        for events in (place, *([{"type": "btn", "data": {"button": "left", "down": down}}] for down in (True, False))):
+            machine("input-send-event", {"events": events})
+            time.sleep(0.1)
     elif what == "reset":
         machine("system_reset")
     elif what == "quit":

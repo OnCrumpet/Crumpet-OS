@@ -21,35 +21,44 @@ Window {
     readonly property bool covered: starting.shown || sheet.shown || page.shown || drawer.openness > 0.9
 
     Backdrop { from: bar.height; whole: window.screen.height }
-    Home {
-        id: home
-        anchors.fill: parent
-        opacity: page.shown ? 0 : 1 - drawer.openness
-        visible: opacity > 0
-        scale: 1 - 0.06 * drawer.openness
-        onOpened: (app, item) => window.open(app)
-        onMore: (app, group) => window.options(app, group)
-        onPulled: way => drawer.pull(way)
-        onReleased: (way, speed) => drawer.settle(way, speed)
-        onSearch: { drawer.show(); drawer.type() }
-        onDown: shade.show()
+    // While the screen is locked, KWin 6.8 makes this window as high as if there were no bar and no
+    // strip, and may leave it so. It then reaches under the strip, and the lowest icons were cut off.
+    // Asking KWin again made it worse: a window that is changed while locked stays small.
+    Item {
+        id: room
+        width: parent.width
+        height: Math.min(parent.height, window.screen.height - bar.height - strip.height)
+        Home {
+            id: home
+            anchors.fill: parent
+            opacity: page.shown ? 0 : 1 - drawer.openness
+            visible: opacity > 0
+            scale: 1 - 0.06 * drawer.openness
+            onOpened: (app, item) => window.open(app)
+            onMore: (app, group) => window.options(app, group)
+            onPulled: way => drawer.pull(way)
+            onReleased: (way, speed) => drawer.settle(way, speed)
+            onSearch: { drawer.show(); drawer.type() }
+            onDown: shade.show()
+            onExplain: news => window.explain(news)
+        }
+        Drawer {
+            id: drawer
+            anchors { left: parent.left; right: parent.right }
+            height: parent.height
+            onOpened: app => window.open(app)
+            onMore: app => window.options(app, "drawer")
+        }
+        Pages {
+            id: page
+            anchors.fill: parent
+            onAsk: what => sheet.ask(what)
+            pad: pinPad
+            sheet: sheet
+            onTell: (title, text) => window.say(title, text)
+        }
+        Ask { id: sheet; anchors.fill: parent }
     }
-    Drawer {
-        id: drawer
-        anchors { left: parent.left; right: parent.right }
-        height: parent.height
-        onOpened: app => window.open(app)
-        onMore: app => window.options(app, "drawer")
-    }
-    Pages {
-        id: page
-        anchors.fill: parent
-        onAsk: what => sheet.ask(what)
-        pad: pinPad
-        sheet: sheet
-        onTell: (title, text) => window.say(title, text)
-    }
-    Ask { id: sheet; anchors.fill: parent }
 
     Bar { id: bar; screen: window.screen; news: window.news; quiet: window.quiet; shade: shade; covered: window.covered }
     Strip { id: strip; screen: window.screen; switcher: switcher; covered: window.covered; onHome: window.goHome() }
@@ -69,6 +78,8 @@ Window {
     Glance { id: glance; screen: window.screen; shadeOpen: shade.openness > 0; ringing: window.news.find(n => n.rings) || null; onAnswered: (item, key) => window.answer(item, key); onDropped: item => window.drop(item.id, true) }
     PinPad { id: pinPad; screen: window.screen }
     PowerMenu { id: powerMenu; screen: window.screen }
+    // The forecast is only asked for while somebody can see it.
+    Timer { interval: 60000; repeat: true; triggeredOnStart: true; running: windows.atHome && !power.locked; onTriggered: bells.lookOut() }
 
     function goHome() {
         // From an app it leads home as one left it. At home it closes what is open there.
@@ -90,6 +101,22 @@ Window {
         else choices.push({ label: qsTr("Put it on the home screen"), sign: "plus", run: () => apps.addToHome(app.id) })
         if (app.flatpak) choices.push({ label: qsTr("See it in Crumpet Market"), sign: "market", about: qsTr("To update it or take it off this phone."), run: () => apps.showInMarket(app.id) })
         sheet.ask({ title: app.name, text: app.about || "", icon: app.icon, choices: choices })
+    }
+    /// What the last update did, and what can be done about it.
+    // It acts on what it shows: something may have changed since it opened. The news
+    // stays until that worked: it may want a PIN that nobody knows.
+    function explain(news) {
+        const added = [...device.added] // A copy, or it would change too.
+        const free = device.update !== "installing" && device.update !== "busy"
+        sheet.ask({ title: news.title, text: news.text || "", choices: [
+            { label: qsTr("All right"), sign: "check", run: () => device.seenNews(news.id) },
+            ...(news.kind === "pin_off" && systemPin.can ? [{ label: qsTr("Choose a new PIN"), sign: "lock", run: () => page.systemTalk.set() }] : []),
+            ...(free && news.kind === "held_back" && device.knowsWhich ? [{ label: added.length > 1 ? qsTr("Remove them and update") : qsTr("Remove it and update"), sign: "update",
+                about: added.join(", "), run: () => { device.updateWithout(added); page.show("system") } }] : []),
+            ...(free && news.kind === "held_back" ? [{ label: qsTr("Go back to the tested system"), sign: "restart",
+                about: qsTr("Takes away everything that was added. Your files stay."), run: () => { device.useTested(); page.show("system") } }] : []),
+            ...(free && news.kind === "went_back" ? [{ label: qsTr("Try version %1 again").arg(news.version), sign: "update",
+                about: qsTr("At the next restart. If it does not work, this device goes back by itself."), run: () => device.tryAgain() }] : [])] })
     }
     function say(title, text) { glance.say({ id: 0, icon: "dialog-information", title: title, text: text, urgent: false, answers: [], entry: "" }) }
     function drop(id, byPerson) {
@@ -116,20 +143,17 @@ Window {
         }
         function onWithdrawn(id) { window.news = window.news.filter(n => n.id !== id); glance.withdraw(id) }
     }
-    Connections { target: keys; function onHome() { window.goHome() } function onMenu() { shade.openness ? shade.hide() : shade.show() } }
-    Connections { target: power; function onMenu() { powerMenu.open() } function onCouldNot(why) { window.say(qsTr("The phone could not be locked"), why) } function onChanged() { if (power.locked) { shade.hide(); powerMenu.close() } } }
+    Connections { target: keys; function onHome() { pinPad.leave(); window.goHome() } function onMenu() { shade.openness ? shade.hide() : shade.show() } }
+    Connections { target: power; function onMenu() { powerMenu.open() } function onCouldNot(why) { window.say(qsTr("The phone could not be locked"), why) } function onChanged() { if (power.locked) { shade.hide(); powerMenu.close(); pinPad.leave() } } }
     Connections {
         target: agent
-        function onAsked(action, message, details, trouble) {
-            const unit = details.unit || ""
-            pinPad.ask({
-                title: unit === "crumpet-os-reset.service" ? qsTr("Erase this phone?") : unit === "crumpet-os-rollback.service" ? qsTr("Go back to the version before?")
-                    : unit.startsWith("crumpet-os-change@") ? qsTr("Change the system?") : message,
-                text: qsTr("An app asks for this. It needs the PIN that guards the system."),
-                trouble: trouble, does: pin => agent.answer(pin), leaves: () => agent.cancel()
-            })
+        function onAsked(title, text, trouble) {
+            // One question at a time. This one was not asked by who is typing.
+            if (page.typing) { Qt.callLater(agent.cancel); onRefused(qsTr("Refused: something else needed the PIN at the same time.")); return }
+            pinPad.ask({ title: title, text: text, trouble: trouble, does: pin => agent.answer(pin), leaves: () => agent.cancel() })
         }
-        function onEnded() { pinPad.over() }
+        function onRefused(why) { if (pinPad.visible && !pinPad.checking && !pinPad.late) pinPad.trouble = why; else window.say(qsTr("That did not work"), why) }
+        function onEnded() { if (!page.typing) pinPad.over() }
         function onCouldNot(message) { window.say(qsTr("That needs a password, which this phone does not have"), message) }
     }
     Connections { target: lights; function onCouldNot(why) { window.say(qsTr("That light could not be changed"), why) } }

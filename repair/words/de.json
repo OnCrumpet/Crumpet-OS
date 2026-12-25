@@ -71,6 +71,12 @@
  "Too many wrong PINs. Try again in 1 minute.": "Zu viele falsche PINs. Versuche es in einer Minute wieder.",
  "Too many wrong PINs. Try again in %1 minutes.": "Zu viele falsche PINs. Versuche es in %1 Minuten wieder.",
  "Forgot the PIN?": "PIN vergessen?",
+ "Switch the PIN off?": "PIN ausschalten?",
+ "The PIN is switched off after one hour, on its own. Your files stay. Until then anyone can cancel it here.": "Die PIN wird nach einer Stunde von selbst ausgeschaltet. Deine Dateien bleiben. Bis dahin kann es hier jeder abbrechen.",
+ "The PIN will be switched off": "Die PIN wird bald ausgeschaltet",
+ "Switching it off in %1": "Ausschalten in %1",
+ "The PIN is switched off": "Die PIN ist ausgeschaltet",
+ "You can choose a new one later.": "Du kannst später eine neue wählen.",
  "Erase without the PIN?": "Ohne PIN löschen?",
  "Everything on this device is then erased after one hour, on its own. Until then anyone can cancel it here.": "Alles auf diesem Gerät wird dann nach einer Stunde von selbst gelöscht. Bis dahin kann es hier jeder abbrechen.",
  "Leave the device plugged in and this page open.": "Lass das Gerät eingesteckt und diese Seite offen.",
@@ -79,5 +85,14 @@
  "Leave the device plugged in. Unplugging it cancels too.": "Lass das Gerät eingesteckt. Ausstecken bricht es auch ab.",
  "Erasing in %1": "Löschen in %1",
  "The earlier version is not complete.": "Die vorige Version ist nicht vollständig.",
- "The start files could not be changed.": "Die Startdateien konnten nicht geändert werden."
+ "The start files could not be changed.": "Die Startdateien konnten nicht geändert werden.",
+ "Using the other version in %1": "Die andere Version startet in %1",
+ "The disk is full. That can keep the home screen from starting.": "Der Speicher ist voll. Das kann den Startbildschirm am Starten hindern.",
+ "Make room": "Platz schaffen",
+ "Only what apps can get again is removed. Your files stay": "Nur was Apps wieder holen können, wird entfernt. Deine Dateien bleiben",
+ "Making room": "Platz wird geschaffen",
+ "There is still too little room": "Es ist immer noch zu wenig Platz",
+ "What apps can get again is gone now. The rest are your own files.": "Was Apps wieder holen können, ist jetzt weg. Der Rest sind deine eigenen Dateien.",
+ "The old settings could not be moved. The disk may be full or broken.": "Die alten Einstellungen konnten nicht verschoben werden. Der Datenträger ist vielleicht voll oder defekt.",
+ "The update server could not be reached, or its answer was not signed by Crumpet OS.": "Der Update-Server war nicht erreichbar, oder seine Antwort war nicht von Crumpet OS signiert."
 }

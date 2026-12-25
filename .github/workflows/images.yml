@@ -1,8 +1,9 @@
 # Builds the TV, phone and desk images from one day's Arch packages, starts each one in a
-# virtual machine and checks it. A pull request builds the editions it can touch, unless it is a
-# draft. The merge queue builds all three out of main, the pull request and all that is ahead of it,
-# so that a change made for one edition cannot break another, nor two changes each other, without
-# anyone noticing. ci/editions.sh decides. The phone image is also made for ARM.
+# virtual machine and checks it. A pull request builds the editions it can touch. A draft starts
+# nothing at all: even small jobs wait for a machine, and all our repositories share twenty. The
+# merge queue builds all three out of main, the pull request and all that is ahead of it, so that a
+# change made for one edition cannot break another, nor two changes each other, without anyone
+# noticing. ci/editions.sh decides. The phone image is also made for ARM.
 #
 # The images are not kept: they are not for people yet (see "Known gaps" in the README).
 # What is kept is a picture of each screen, the package list and the logs.
@@ -36,10 +37,11 @@ concurrency:
 jobs:
   editions:
     name: what to build
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      checks: read
+      actions: read
     outputs:
       editions: ${{ steps.decide.outputs.editions }}
     steps:
@@ -51,12 +53,12 @@ jobs:
       - id: decide
         env:
           GH_TOKEN: ${{ github.token }}
-          DRAFT: ${{ github.event.pull_request.draft }}
           BASE: ${{ github.event.merge_group.base_sha || github.event.before }}
         run: ci/editions.sh decide
 
   release:
     name: a release could start, and updates know when to come
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -64,6 +66,10 @@ jobs:
           persist-credentials: false
       - run: ci/release.sh tests
       - run: sudo tools/test-quiet.sh
+      - run: tools/test-protect.py
+      - run: sudo tools/test-repair.sh
+      - run: command -v cryptsetup || { sudo apt-get update && sudo apt-get install --yes cryptsetup-bin; }
+      - run: tools/test-data.sh
 
   image:
     needs: editions
@@ -86,10 +92,12 @@ jobs:
           from-copy: ${{ inputs.from-copy }}
 
   # GitHub's ARM machines have no KVM, so the image is started on an emulated processor. That takes
-  # many times longer, which is why only the phone edition is built for ARM.
+  # many times longer, which is why only the phone edition is built for ARM. And not again on main:
+  # the queue already did, and this job keeps no downloads for others. Whoever pushes to main past
+  # the queue starts this workflow by hand, to have it built.
   phone-arm:
     needs: editions
-    if: contains(fromJSON(needs.editions.outputs.editions), 'phone')
+    if: github.event_name != 'push' && contains(fromJSON(needs.editions.outputs.editions), 'phone')
     name: phone (ARM)
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 150
@@ -120,8 +128,9 @@ jobs:
     name: ready to merge
     # Also after a failure, because GitHub takes a job that was left out for one that passed. Not in
     # a pull request's build that a newer push replaced: that would hold up the new one until there
-    # is a machine for this. The queue builds everything again in any case.
-    if: always() && !(cancelled() && github.event_name == 'pull_request')
+    # is a machine for this. The queue builds everything again in any case. Nor for a draft, which
+    # GitHub doesn't merge.
+    if: always() && !(cancelled() && github.event_name == 'pull_request') && !github.event.pull_request.draft
     needs: [editions, release, image, phone-arm]
     runs-on: ubuntu-24.04
     steps:
@@ -130,6 +139,6 @@ jobs:
         run: |
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
           # Only the images may be left out, and only those that were not to be built.
-          jq -e '(.editions.outputs.editions | fromjson? // ["unknown"]) as $build | to_entries | all(
+          jq -e --arg event "$GITHUB_EVENT_NAME" '(.editions.outputs.editions | fromjson? // ["unknown"]) as $build | to_entries | all(
             .value.result == "success" or (.value.result == "skipped" and
-              ((.key == "image" and $build == []) or (.key == "phone-arm" and ($build | index("phone") == null) and $build != ["unknown"]))))' <<< "$NEEDS"
+              ((.key == "image" and $build == []) or (.key == "phone-arm" and ($event == "push" or ($build | index("phone") == null)) and $build != ["unknown"]))))' <<< "$NEEDS"

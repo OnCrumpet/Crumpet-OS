@@ -19,6 +19,24 @@ struct App {
 /// viewer of D-Bus. Nobody chose them, so they are kept apart from what people installed.
 Place placeOf(const App &app, const QStringList &home, const QStringList &removed);
 
+/// The apps that a parent can choose for a child at all.
+QStringList forChildren(QStringList apps);
+
+/// The command that takes an app off this device, or nothing if that is not to be done from the home
+/// screen: for what came with the system, and for Crumpet Market and Crumpet Browser, without which
+/// nothing could be added again. `flatpak` is the app's name there, `exec` how its entry starts it.
+QStringList removalOf(const QString &id, const QString &path, const QString &flatpak, const QStringList &exec);
+
+/// What to call the windows that are open: by their app, and those of one app by their own titles,
+/// where they have one. Each is {name of the app, title}.
+QStringList namesOf(const QList<std::pair<QString, QString>> &windows);
+
+/// A website that Crumpet Browser or Crumpet Market put among the apps. They all show in the browser's own window.
+bool isWebApp(const QString &id);
+/// One that Crumpet Market put there. The browser knows nothing of it, so what is open or signed in
+/// stays, and Market lists it until it is removed there too.
+bool isOnlyAnEntry(const QString &id);
+
 /// The order of the home row: what the person arranged, then what is new, as it came.
 QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed);
 
@@ -33,9 +51,23 @@ QString entryFor(const QString &windowName, const QStringList &ids, const QHash<
 /// give an app a unit of its own, with the app's name in it. Empty if it is no app's.
 QString appOfUnit(const QString &cgroup);
 
+/// When a program started, in ticks since the device did, from /proc/PID/stat. 0 if that cannot be
+/// told, as if it had always been there.
+qint64 startOf(const QByteArray &stat);
+
 /// Whether a window may be seen while a child is there. A game that Steam started has a window
 /// of a name that nobody knows, so what the program belongs to counts too.
 bool mayShow(const QString &entry, const QString &unit, const QStringList &allowed);
+
+/// A window that comes to the front, or was there before it.
+struct Shown {
+    QString id, app; ///< `app` is "" for a program that has no entry
+    quint32 pid = 0;
+    QString from; ///< the window of another app that led to it, "" if it was the home screen
+};
+/// Which window leads back when `now` closes. `before` has no id if it is closed by now.
+/// `chosen`: the person picked `now` on the home screen or in its menu.
+QString cameFrom(const Shown &now, const Shown &before, bool fromHome, bool chosen);
 
 /// The minutes to warn a child of, or 0, with so many seconds left (below 0: no end). `warned` is
 /// kept between calls, and starts at 0.
@@ -80,11 +112,35 @@ Kind bluetoothKind(const QString &icon, quint16 appearance, const QStringList &s
 /// The drawing in ui/signs for it.
 QString signOf(Kind kind);
 
+/// What is printed on the buttons of a controller, by its maker and model as USB knows them.
+struct Buttons {
+    QString ok, back, more; ///< empty when it is not known: then a remote's words are used
+    bool okIsEast = false;  ///< OK is on the right and Back at the bottom, as Nintendo's owners expect
+    bool saysHome = false;  ///< the button for Home has that word or drawing on it
+};
+Buttons buttonsOf(quint16 maker, quint16 model);
+
+/// How full a battery is, from the kernel's files on it: 0 to 100, or -1 when it does not say.
+/// Some controllers only know a word, which is made a number here.
+int batteryOf(const QString &capacity, const QString &level);
+/// What has that battery, from the kernel's name for the battery and for the model, which controllers often lack.
+Kind batteryKind(const QString &id, const QString &model);
+
 /// How a language writes a date in full, without the year: "dddd, MMMM d, yyyy" becomes
 /// "dddd, MMMM d". The words between the parts are the language's own.
 QString withoutYear(QString format);
 
 /// What the volume becomes, in percent, kept between nothing and all.
 int volumeStep(int percent, int by);
+
+/// What the home screen's music is multiplied with, from its own volume in percent. At 50 it is as
+/// loud as it was made. From there it can be turned down a lot, and up only a little (10 dB), so
+/// that it stays behind everything else.
+float musicLevel(int percent);
+
+/// What sound comes out of, from the names PipeWire gives the output, its plug and its form:
+/// "tv", "headphones", "digital" or "speakers". Empty for what has a name of its own, such as
+/// headphones over Bluetooth or USB.
+QString soundFrom(const QString &output, const QString &plug, const QString &form);
 
 }

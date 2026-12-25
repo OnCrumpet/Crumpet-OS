@@ -14,10 +14,14 @@ private Q_SLOTS:
     void theHomeScreenHasEveryText()
     {
         QStringList files{"home/setup/src/setup.cpp"};
-        for (const char *name : {"agent", "apps", "bluetooth", "device", "network", "notices", "sound", "windows"})
+        for (const char *name : {"agent", "apps", "bluetooth", "device", "network", "news", "notices", "question", "sound", "windows"})
             files << QString("home/src/%1.cpp").arg(name);
         files << in("phone/ui") << in("phone/src");
         haveAll(textsIn(files, "(?:\\btr|qsTr)"), {"home/setup/words", "home/words", "phone/words"});
+    }
+    void theWeatherHasEveryText()
+    {
+        haveAll(textsIn(in("phone/weather/ui"), "qsTr"), {"home/setup/words", "home/words", "home/weather/words", "phone/words"});
     }
     // KDE's locker shows it, so it has none of the others' words.
     void theLockScreenHasThemToo()
@@ -45,7 +49,7 @@ private:
             if (!file.open(QIODevice::ReadOnly))
                 qFatal() << "Cannot read" << path;
             for (auto found = text.globalMatch(QString::fromUtf8(file.readAll())); found.hasNext();)
-                texts << found.next().captured(1).replace("\\n", "\n");
+                texts << found.next().captured(1).replace("\\n", "\n").replace("\\\"", "\"");
         }
         return texts;
     }

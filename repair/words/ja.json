@@ -71,6 +71,12 @@
  "Too many wrong PINs. Try again in 1 minute.": "PINの間違いが多すぎます。1分後にもう一度お試しください。",
  "Too many wrong PINs. Try again in %1 minutes.": "PINの間違いが多すぎます。%1分後にもう一度お試しください。",
  "Forgot the PIN?": "PINを忘れた場合",
+ "Switch the PIN off?": "PINをオフにしますか？",
+ "The PIN is switched off after one hour, on its own. Your files stay. Until then anyone can cancel it here.": "1時間後にPINが自動的にオフになります。ファイルはそのまま残ります。それまでは誰でもここでキャンセルできます。",
+ "The PIN will be switched off": "PINがオフになります",
+ "Switching it off in %1": "%1後にオフにします",
+ "The PIN is switched off": "PINはオフになりました",
+ "You can choose a new one later.": "新しいPINは後で設定できます。",
  "Erase without the PIN?": "PINなしで消去しますか？",
  "Everything on this device is then erased after one hour, on its own. Until then anyone can cancel it here.": "1時間後に、このデバイスの内容がすべて自動的に消去されます。それまでは誰でもここでキャンセルできます。",
  "Leave the device plugged in and this page open.": "電源につないだまま、このページを開いておいてください。",
@@ -79,5 +85,14 @@
  "Leave the device plugged in. Unplugging it cancels too.": "電源につないだままにしてください。電源を抜いてもキャンセルされます。",
  "Erasing in %1": "%1後に消去します",
  "The earlier version is not complete.": "前のバージョンは完全ではありません。",
- "The start files could not be changed.": "起動ファイルを変更できませんでした。"
+ "The start files could not be changed.": "起動ファイルを変更できませんでした。",
+ "Using the other version in %1": "%1後に別のバージョンを使います",
+ "The disk is full. That can keep the home screen from starting.": "ディスクがいっぱいです。そのためホーム画面が起動できないことがあります。",
+ "Make room": "空きを作る",
+ "Only what apps can get again is removed. Your files stay": "アプリが再取得できるものだけを削除します。ファイルは残ります",
+ "Making room": "空きを作っています",
+ "There is still too little room": "まだ空きが足りません",
+ "What apps can get again is gone now. The rest are your own files.": "アプリが再取得できるものは削除しました。残りはあなた自身のファイルです。",
+ "The old settings could not be moved. The disk may be full or broken.": "古い設定を移動できませんでした。ディスクがいっぱいか、壊れている可能性があります。",
+ "The update server could not be reached, or its answer was not signed by Crumpet OS.": "更新サーバーに接続できないか、応答に Crumpet OS の署名がありませんでした。"
 }

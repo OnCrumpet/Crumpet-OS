@@ -1,0 +1,127 @@
+{
+ "name": "Apps", "sign": "open",
+ "answers": [
+  {
+   "id": "add", "ask": "How do I get more apps?", "app": "io.github.oncrumpet.market",
+   "do": [
+    "Open Crumpet Market on the home screen. It shows what runs on this device.",
+    "Look around or search, choose an app and install it.",
+    "It is then on the home screen by itself."
+   ],
+   "then": "An app you know from a phone may not exist here. Its website often works in Crumpet Browser.",
+   "rests": {
+    "home/ui/HomePage.qml": ["Crumpet Market shows what runs on this device."],
+    "home/src/decide.cpp": ["return removed.contains(app.id) ? Place::Other : Place::Home;"]
+   }
+  },
+  {
+   "id": "remove", "ask": "How do I remove an app?",
+   "do": [
+    "Hold OK on the app on the home screen.",
+    "Choose {Remove it from this TV}, and then {Remove it}.",
+    "If you only want it out of the way, choose {Take it off this row}. It is then further down, under {More apps}."
+   ],
+   "then": "If that line is missing, look for the app in Crumpet Market itself. If it cannot be removed there either, it came with the system and stays.",
+   "rests": {
+    "home/ui/Main.qml": ["if (app.removable) choices.push({ label: qsTr(\"Remove it from this TV\")", "label: qsTr(\"Remove it\")", "qsTr(\"Take it off this row\")"],
+    "home/ui/HomePage.qml": ["qsTr(\"More apps\")"]
+   }
+  },
+  {
+   "id": "hold-ok", "ask": "Can I move or close an app on the home screen?",
+   "do": [
+    "Hold OK on the app. Some choices come up.",
+    "{Close it} is there while the app is open.",
+    "Choose {Move it}, go left or right with the arrows, and press OK to leave it there."
+   ],
+   "rests": {
+    "home/ui/Main.qml": ["if (open) choices.push({ label: qsTr(\"Close it\")", "home.moving = app.id"],
+    "home/ui/Tile.qml": ["holds: true"]
+   }
+  },
+  {
+   "id": "stuck", "ask": "An app is stuck", "child": true,
+   "do": [
+    "Hold Home for the quick menu, and choose the line that closes the app. Then open it again.",
+    "If it stays open, hold Home again and press {Restart} twice.",
+    "If the quick menu does not come either, wait a minute. Then a grown-up can pull the plug, count to ten and plug it in again."
+   ],
+   "then": "If it happens again and again with the same app, look for an update of it in Crumpet Market.",
+   "rests": {
+    "home/ui/QuickMenu.qml": ["qsTr(\"Home screen\"), sign: \"home\"", "qsTr(\"Close this app\")", "twice(\"restart\", qsTr(\"Restart\")"],
+    "home/src/windows.cpp": ["open->window->requestClose()"]
+   }
+  },
+  {
+   "id": "mouse", "ask": "An app needs a mouse", "app": "io.github.oncrumpet.remote",
+   "do": [
+    "Use a phone as a touchpad: open {app:remote} and scan the square with the phone.",
+    "Or plug in a mouse. A small keyboard with a touchpad also works.",
+    "In Crumpet Browser, press Up twice at the top of a page. The menu that comes has a pointer that the arrows move."
+   ],
+   "rests": {
+    "fetch-apps.sh": ["BROWSER=0.5.3"],
+    "remote/page/index.html": ["Slide to move the pointer. Tap to click."]
+   }
+  },
+  {
+   "id": "watch", "ask": "How do I watch something?", "app": "io.github.oncrumpet.browser",
+   "do": [
+    "Open Crumpet Browser and go to the website of the service you use. Sign in there as on a computer.",
+    "If the row {Get started} is on the home screen, YouTube opens from there with one press. It asks you to sign in. To watch without an account, choose “More options” there, then “Watch as guest”.",
+    "Your own videos, from a phone or a USB stick, are in {app:photos}."
+   ],
+   "then": "Some services show a lower picture quality on computers than on their own boxes. That is their choice and cannot be changed here.",
+   "rests": {
+    "home/ui/HomePage.qml": ["https://www.youtube.com/tv", "qsTr(\"Get started\")", "device.suggests"],
+    "home/photos/src/library.cpp": ["QStandardPaths::MoviesLocation"]
+   }
+  },
+  {
+   "id": "photos", "ask": "How do I see my photos here?", "app": "io.github.oncrumpet.photos",
+   "do": [
+    "Put a USB stick or memory card with photos in, and open {app:photos}.",
+    "Or send them from a phone: open {app:remote}, scan the square, and choose {Send} on the phone."
+   ],
+   "then": "Photos on a stick are only looked at, never changed. You can pull the stick out at any time.",
+   "deeper": [
+    "On this device it looks in Pictures, Videos, Downloads and DCIM. What a phone sends lands in “From phones” in Pictures and Videos, and anything else in Downloads."
+   ],
+   "rests": {
+    "remote/page/index.html": [">Send</button>"],
+    "home/photos/src/drives.cpp": ["{u\"options\"_s, u\"ro\"_s}"],
+    "home/photos/src/library.cpp": ["QStandardPaths::PicturesLocation, QStandardPaths::MoviesLocation, QStandardPaths::DownloadLocation", "u\"/DCIM\"_s"],
+    "remote/src/arrivals.cpp": ["u\"/From phones\"_s", "QStandardPaths::DownloadLocation"]
+   }
+  },
+  {
+   "id": "cast", "ask": "Can I send a video from my phone to the TV?", "app": "io.github.oncrumpet.cast",
+   "say": "The cast button of YouTube, Netflix and most other apps does not find this device. These ways work:",
+   "do": [
+    "Open {app:cast}. On an Android phone, install the app Grayjay and press the cast button on one of its videos.",
+    "Films and photos that are on the phone: open {app:remote}, scan the square, and choose {Send} on the phone. They are then in {app:photos}.",
+    "A video from a website: open the same website here, in Crumpet Browser."
+   ],
+   "then": "The phone's own button for showing its whole screen does not find this device. The screen of a computer can be shown: {app:cast} says how.",
+   "rests": {
+    "remote/page/index.html": [">Send</button>"],
+    "remote/src/arrivals.cpp": ["u\"/From phones\"_s"],
+    "cast/ui/Main.qml": ["install the app Grayjay on the phone and press its cast button", "They only cast to devices that they or Google have approved", "Get FCast Sender, a free program for Windows, Mac and Linux. A Mac needs it too: AirPlay does not work here."]
+   }
+  },
+  {
+   "id": "airplay", "ask": "Can I use AirPlay from my iPhone, iPad or Mac?", "app": "io.github.oncrumpet.remote",
+   "say": "No, this device does not show up under AirPlay. These ways work:",
+   "do": [
+    "Films and photos that are on the phone: open {app:remote}, scan the square, and choose {Send} on the phone. They are then in {app:photos}.",
+    "A video from a website: open the same website here, in Crumpet Browser."
+   ],
+   "then": "The phone's own button for showing its whole screen does not find this device. The screen of a computer can be shown: {app:cast} says how.",
+   "rests": {
+    "remote/page/index.html": [">Send</button>"],
+    "remote/src/arrivals.cpp": ["u\"/From phones\"_s"],
+    "cast/ui/Main.qml": ["It sends photos and films from any phone, without an app. AirPlay does not work with this TV.", "Get FCast Sender, a free program for Windows, Mac and Linux. A Mac needs it too: AirPlay does not work here."]
+   }
+  }
+ ]
+}

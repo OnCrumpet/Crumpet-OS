@@ -1,0 +1,10 @@
+[Unit]
+Description=Phones and computers can cast to this device
+PartOf=graphical-session.target
+After=graphical-session.target
+# Only if the person wants it to be ready all the time.
+ConditionPathExists=%E/crumpet-cast/always
+
+[Service]
+ExecStart=/usr/bin/crumpet-cast --background
+Restart=on-failure

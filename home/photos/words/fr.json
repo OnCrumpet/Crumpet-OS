@@ -32,5 +32,7 @@
  "This photo cannot be opened": "Impossible d’ouvrir cette photo",
  "Looking for more…": "Recherche en cours…",
  "Plug in a USB stick or a memory card with photos or videos. They show up here by themselves.": "Branchez une clé USB ou une carte mémoire contenant des photos ou des vidéos. Elles apparaîtront ici d’elles-mêmes.",
- "Or send them from a phone: open “%1” on the home screen.": "Ou envoyez-les depuis un téléphone : ouvrez « %1 » sur l’écran d’accueil."
+ "Your phone can send photos and videos here. There is no app to install.": "Votre téléphone peut envoyer des photos et des vidéos ici, sans application à installer.",
+ "Send from a phone": "Envoyer depuis un téléphone",
+ "%1 could not be opened": "Impossible d’ouvrir %1"
 }

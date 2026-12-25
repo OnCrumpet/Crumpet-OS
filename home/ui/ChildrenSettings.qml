@@ -12,8 +12,6 @@ QtObject {
     // What was just changed is here first. It is sent a moment later, as a slider changes often.
     property var draft: null
     readonly property var child: draft && draft.id === who ? draft : family.children.find(c => c.id === who) || null
-    readonly property var pictures: [["fox", qsTr("Fox")], ["cat", qsTr("Cat")], ["bear", qsTr("Bear")], ["rabbit", qsTr("Rabbit")],
-                                     ["owl", qsTr("Owl")], ["frog", qsTr("Frog")], ["penguin", qsTr("Penguin")], ["fish", qsTr("Fish")]]
     readonly property var steps: [0, 15, 30, 45, 60, 75, 90, 105, 120, 150, 180, 240, 300, 360, null]
     readonly property var weekend: { const l = Qt.locale().weekDays.map(d => d || 7); return [1, 2, 3, 4, 5, 6, 7].filter(d => !l.includes(d)) }
 
@@ -28,9 +26,19 @@ QtObject {
     function limit(kind, what) { change({ limits: Object.assign({}, child.limits, { [kind]: Object.assign({}, child.limits[kind], what) }) }) }
     function reset() { if (draft) send(); who = part = "" }
     function back() {
-        if (part) part = ""; else if (who) { if (draft) send(); who = "" } else return false
+        if (!part && !who) return false
+        const limited = family.children.some(c => [c.id === who ? child : c].some(c => [c.limits.school, c.limits.free].some(l => l.minutes !== null || l.from || l.until)))
+        const all = !part
+        if (part) part = ""; else { if (draft) send(); who = "" }
         moved()
+        if (all && limited && family.children.length > 1 && !family.rules.swap_settled) askToSwap()
         return true
+    }
+    /// Once, when it begins to matter.
+    function askToSwap() {
+        const set = on => () => family.ask({ do: "set", ask_to_swap: on }, say)
+        page.ask({ title: qsTr("Ask for the PIN when children change places?"), text: qsTr("Otherwise one child could use the time of another."), no: () => family.ask({ do: "set", swap_settled: true }), // Refused, it only comes again.
+            choices: [{ label: qsTr("Ask for the PIN"), sign: "lock", run: set(true) }, { label: qsTr("Let them change freely"), sign: "people", run: set(false) }] })
     }
     function open(child, what) { who = child; part = what || ""; moved() }
     function say(trouble) { if (trouble) page.tell(qsTr("That did not work"), trouble) }
@@ -39,14 +47,14 @@ QtObject {
 
     function add() {
         if (!family.hasPin) {
-            page.ask({ title: qsTr("Children need a PIN"), text: qsTr("It keeps a child from leaving their home screen. This device then also asks for it before the system is changed or erased. If you forget it, the device has to be erased."),
+            page.ask({ title: qsTr("Children need a PIN"), text: qsTr("It keeps a child from leaving their home screen. This device then also asks for it before the system is changed or erased. If you forget it, the device may have to be erased."),
                 choices: [{ label: qsTr("Choose a PIN"), sign: "lock", run: () => pages.wantsPin(() => name(null)) }, { label: qsTr("Not now"), sign: "close" }] })
         } else name(null)
     }
     function name(child) {
         page.type({ title: child ? qsTr("Another name for %1").arg(child.name) : qsTr("What is the child called?"), least: 1, finish: qsTr("Done"), capital: true, done: text => {
             if (child) { change({ name: text }); return }
-            page.ask({ title: qsTr("A picture for %1").arg(text), text: qsTr("Children find themselves by it."), choices: pictures.map(p => ({ label: p[1], sign: "face-" + p[0], run: () => {
+            page.ask({ title: qsTr("A picture for %1").arg(text), text: qsTr("Children find themselves by it."), choices: Child.pictures.map(p => ({ label: p[1], sign: "face-" + p[0], run: () => {
                 const free = { minutes: null, from: null, until: null }
                 const first = !family.children.length
                 family.ask({ do: "save", child: { name: text, picture: p[0], apps: [], limits: { school: free, free: free } } }, (trouble, answer) => {
@@ -58,7 +66,7 @@ QtObject {
         } })
     }
     function allLines() {
-        const lines = family.children.map(c => ({ kind: "go", label: c.name, sign: "face-" + c.picture,
+        const lines = family.children.map(c => ({ kind: "go", label: c.name, sign: "face-" + c.picture, says: wishes(c).length ? qsTr("Wishes: %1").arg(wishes(c).length) : "",
             about: c.limits.school.minutes === null && c.limits.free.minutes === null ? qsTr("%1 today").arg(Child.minutes(Math.round(c.used / 60))) : qsTr("%1 today, %2 left").arg(Child.minutes(Math.round(c.used / 60))).arg(Child.lasts(c.left)),
             run: () => open(c.id) }))
         if (!lines.length) lines.push({ kind: "says", sign: "people", label: qsTr("A home screen of their own"), about: qsTr("With large pictures, only the apps you choose, and as much time as you allow. It all stays on this device.") })
@@ -70,8 +78,9 @@ QtObject {
             { kind: "go", label: qsTr("Days off"), says: days(), run: () => { part = "days"; moved() } },
             { kind: "switch", label: qsTr("Ask who is watching"), about: qsTr("When this device or the TV is turned on. Otherwise your own home screen comes first."), value: rules.ask_first, run: () => family.ask({ do: "set", ask_first: !rules.ask_first }, say) },
             { kind: "switch", label: qsTr("Changing between children needs the PIN"), about: qsTr("Otherwise one child could use the time of another."), value: rules.ask_to_swap, run: () => family.ask({ do: "set", ask_to_swap: !rules.ask_to_swap }, say) },
+            { kind: "switch", label: qsTr("Children can wish for apps"), about: qsTr("They see the name and picture of every app here that you could give them. You decide."), value: rules.may_wish, run: () => family.ask({ do: "set", may_wish: !rules.may_wish }, say) },
             { kind: "head", label: qsTr("Good to know") },
-            { kind: "says", label: qsTr("What this does not do"), about: qsTr("It does not look at what is shown inside an app, and an app is signed in to the same accounts for everyone here. Apps for children often have a lock of their own.") })
+            { kind: "says", label: qsTr("What this does not do"), about: qsTr("It does not look at what is shown inside an app, and an app is signed in to the same accounts for everyone here. A game may keep one player for all of them. Apps for children often have a lock of their own.") })
         return lines
     }
     function days() { return Qt.locale().createSeparatedList((family.rules.days_off || []).map(d => Qt.locale().standaloneDayName(d % 7, Locale.ShortFormat))) || qsTr("None") }
@@ -82,9 +91,17 @@ QtObject {
         return [0, 1, 2, 3, 4, 5, 6].map(i => (first - 1 + i) % 7 + 1).map(d => ({ kind: "switch", label: Child.day(d), value: off.includes(d),
             run: () => family.ask({ do: "set", days_off: off.includes(d) ? off.filter(o => o !== d) : [...off, d] }, say) }))
     }
+    /// The apps that this child asked for and could have.
+    function wishes(c) { return apps.forChildren().filter(app => c.wishes.includes(app.id) && !c.apps.includes(app.id)) }
+    function answer(c, app) {
+        page.ask({ title: qsTr("%1 for %2?").arg(app.name).arg(c.name), icon: app.icon, text: Child.about(app, c), choices: [
+            { label: qsTr("Allow it"), sign: "check", run: () => change({ apps: [...child.apps, app.id] }) },
+            { label: qsTr("Not this one"), sign: "close", run: () => family.ask({ do: "wish", who: c.id, app: app.id, on: false }, say) }] })
+    }
     function childLines() {
         const c = child, lines = [
             { kind: "says", label: c.name, sign: "face-" + c.picture, about: c.left === null ? qsTr("%1 today").arg(Child.minutes(Math.round(c.used / 60))) : qsTr("%1 today, %2 left").arg(Child.minutes(Math.round(c.used / 60))).arg(Child.lasts(c.left)) },
+            ...wishes(c).map(app => ({ kind: "go", label: app.name, icon: app.icon, about: qsTr("%1 wishes for this.").arg(c.name), run: () => answer(c, app) })),
             { kind: "go", label: qsTr("Apps"), sign: "open", about: c.apps.length ? "" : qsTr("None yet, so there is nothing to do."), says: String(c.apps.length), run: () => { part = "apps"; moved() } },
             { label: qsTr("More time today"), sign: "clock", about: c.more > 0 ? qsTr("%1 given").arg(Child.lasts(c.more)) : "", run: () => more(c) }]
         const times = (kind, title) => {
@@ -102,8 +119,8 @@ QtObject {
         times("free", qsTr("Days off (%1)").arg(days()))
         lines.push({ kind: "head", label: qsTr("This child") },
             { kind: "go", label: qsTr("Name"), says: c.name, run: () => name(c) },
-            { kind: "go", label: qsTr("Picture"), says: (pictures.find(p => p[0] === c.picture) || ["", ""])[1], run: () => { part = "picture"; moved() } },
-            { label: qsTr("Remove this profile"), sign: "delete", danger: true, run: () => page.ask({ title: qsTr("Remove the profile of %1?").arg(c.name), text: qsTr("Their apps stay on this device. The choices you made here are gone."),
+            { kind: "go", label: qsTr("Picture"), says: (Child.pictures.find(p => p[0] === c.picture) || ["", ""])[1], run: () => { part = "picture"; moved() } },
+            { label: qsTr("Remove this profile"), sign: "bin", danger: true, run: () => page.ask({ title: qsTr("Remove the profile of %1?").arg(c.name), text: qsTr("Their apps stay on this device. The choices you made here are gone."),
                 choices: [{ label: qsTr("Leave it as it is") }, { label: qsTr("Remove it"), danger: true, run: () => { sending.stop(); draft = null; who = ""; moved(); family.ask({ do: "remove", who: c.id }, say) } }] }) })
         return lines
     }
@@ -122,13 +139,13 @@ QtObject {
     }
     function appLines() {
         const lines = apps.forChildren().map(app => ({ kind: "switch", label: app.name, icon: app.icon, value: child.apps.includes(app.id),
-            about: Child.about(app),
+            about: Child.about(app, child),
             run: () => change({ apps: child.apps.includes(app.id) ? child.apps.filter(a => a !== app.id) : [...child.apps, app.id] }) }))
         lines.unshift({ kind: "head", label: qsTr("What %1 may open").arg(child.name) })
         lines.push({ kind: "says", sign: "market", label: lines.length > 1 ? qsTr("Others come from Crumpet Market") : qsTr("There are no apps yet"), about: qsTr("Crumpet Market itself is for grown-ups, as it adds and removes apps.") })
         return lines
     }
     function pictureLines() {
-        return pictures.map(p => ({ kind: "choice", label: p[1], sign: "face-" + p[0], value: child.picture === p[0], run: () => { change({ picture: p[0] }); back() } }))
+        return Child.pictures.map(p => ({ kind: "choice", label: p[1], sign: "face-" + p[0], value: child.picture === p[0], run: () => { change({ picture: p[0] }); back() } }))
     }
 }

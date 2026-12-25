@@ -1,10 +1,13 @@
 #include "choose.h"
+#include "leaving.h"
 #include "things.h"
 #include <QDir>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
 #include <QRegularExpression>
+#include <QTemporaryDir>
 #include <QTest>
 using namespace choose;
 
@@ -12,6 +15,38 @@ class SetupTest : public QObject
 {
     Q_OBJECT
 private Q_SLOTS:
+    void theLastPageIsReadOnlyWhenItAddsUp()
+    {
+        const QTemporaryDir folder;
+        const QString path = folder.filePath("leaving");
+        QImage page(7, 3, QImage::Format_ARGB32_Premultiplied);
+        page.fill(Qt::darkCyan);
+        page.setPixelColor(6, 2, Qt::yellow);
+        QVERIFY(leaving::save(page, path));
+        QCOMPARE(leaving::load(path), page.convertToFormat(QImage::Format_RGB32));
+
+        const auto holds = [&path](const QByteArray &bytes) {
+            QFile file(path);
+            return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size();
+        };
+        const auto size = [](qint32 width, qint32 height) {
+            const leaving::Size both{width, height};
+            return QByteArray(reinterpret_cast<const char *>(both.data()), sizeof both);
+        };
+        for (const QByteArray &wrong : {QByteArray(), QByteArray("abc"), size(1, 1), size(1, 1) + "12345", size(-1, -1) + "1234", size(0, 0), size(65536, 65536), size(9000, 1) + QByteArray(36000, 'x')}) {
+            QVERIFY(holds(wrong));
+            QVERIFY(leaving::load(path).isNull());
+        }
+        QVERIFY(leaving::load(folder.path()).isNull());
+        QVERIFY(leaving::load(folder.filePath("nothing")).isNull());
+        const QString link = folder.filePath("link");
+        QVERIFY(leaving::save(page, path) && QFile::link(path, link));
+        QVERIFY(leaving::load(link).isNull());
+        // Nobody writes into this one, which must not keep it waiting.
+        const QString pipe = folder.filePath("pipe");
+        QCOMPARE(mkfifo(QFile::encodeName(pipe).constData(), 0600), 0);
+        QVERIFY(leaving::load(pipe).isNull());
+    }
     void aCountryHasItsZones()
     {
         const QString tab = "# comment\nCA\t+4744-05243\tAmerica/St_Johns\tNewfoundland\nCA\t+4339-07923\tAmerica/Toronto\tEastern - ON, QC (most areas)\nDE\t+5230+01322\tEurope/Berlin\n";
@@ -33,10 +68,102 @@ private Q_SLOTS:
         QCOMPARE(keyboardFor("fr", "FR").layouts, QString("fr"));
         QCOMPARE(keyboardFor("en", "CA").layouts, QString("us"));
         QCOMPARE(keyboardFor("de", "CH").layouts, QString("ch"));
+        QCOMPARE(keyboardFor("fr", "CH").layouts, QString("ch(fr)"));
         QCOMPARE(keyboardFor("es", "MX").layouts, QString("latam"));
         // Latin letters first, or a password could not be typed.
         QVERIFY(keyboardFor("ru", "RU").layouts.startsWith("us,"));
         QVERIFY(!keyboardFor("ar", "EG").options.isEmpty());
+    }
+    void theKeyboardSoldInTheCountryComesFirst()
+    {
+        QCOMPARE(keyboardsFor("en", "DE"), (QStringList{"de", "us"}));
+        QCOMPARE(keyboardsFor("en", "US"), (QStringList{"us"}));
+        QCOMPARE(keyboardsFor("de", "DE"), (QStringList{"de", "us"}));
+        QCOMPARE(keyboardsFor("de", "FR"), (QStringList{"fr", "de", "us"}));
+        QCOMPARE(keyboardsFor("zh", "CN"), (QStringList{"cn", "us"}));
+        QCOMPARE(keyboardsFor("zh", "HK"), (QStringList{"us"}));
+        QCOMPARE(keyboardsFor("fr", "CA"), (QStringList{"ca", "us"}));
+        QCOMPARE(keyboardsFor("fr", "CH"), (QStringList{"ch(fr)", "us"}));
+        QCOMPARE(keyboardsFor("en", "GR"), (QStringList{"us,gr", "us"}));
+        // The keys of the country, and one's own letters.
+        QCOMPARE(keyboardsFor("ar", "DE"), (QStringList{"de,ara", "us,ara", "us"}));
+        QCOMPARE(keyboardsFor("hi", "US"), (QStringList{"us,in", "us"}));
+        // Or the settings could not say what is in use after another language was chosen.
+        QCOMPARE(keyboardsFor("de", "DE", "de,ara"), (QStringList{"de", "us", "de,ara"}));
+        QCOMPARE(keyboardsFor("de", "DE", "dk"), (QStringList{"de", "us"}));
+        // The list has each of them, or the page would show a line without a name.
+        QFile file("/usr/share/X11/xkb/rules/base.lst");
+        if (!file.open(QIODevice::ReadOnly))
+            QSKIP("There is no list of keyboards here.");
+        QStringList known;
+        for (const auto &one : layoutsIn(QString::fromUtf8(file.readAll())))
+            known << one.id;
+        for (int i = QLocale::AnyTerritory + 1; i <= QLocale::LastTerritory; ++i)
+            for (const char *language : {"en", "ar", "de", "es", "fr", "hi", "it", "ja", "ko", "pt", "ru", "zh"})
+                for (const QString &all : keyboardsFor(language, QLocale::territoryToCode(QLocale::Territory(i))))
+                    for (const QString &one : all.split(','))
+                        QVERIFY2(known.contains(one), qPrintable(one));
+    }
+    void theClockIsThatOfTheCountry()
+    {
+        const auto installed = [](const QString &locale) {
+            return QStringList{"en_US.UTF-8", "en_GB.UTF-8", "en_IE.UTF-8", "en_AU.UTF-8", "de_DE.UTF-8", "zh_CN.UTF-8", "zh_TW.UTF-8", "es_ES.UTF-8", "es_IE.UTF-8"}.contains(locale);
+        };
+        QCOMPARE(localeOf("en", "GB", installed), QString("en_GB.UTF-8"));
+        const auto halves = [&](const char *country) { return QLocale(localeOf("en", country, installed).section('.', 0, 0)).timeFormat(QLocale::ShortFormat).contains("AP", Qt::CaseInsensitive); };
+        for (const char *country : {"DE", "FR", "SE", "JP", "BR"})
+            QVERIFY2(!halves(country), country);
+        for (const char *country : {"EG", "CO", "PR"})
+            QVERIFY2(halves(country), country);
+        QCOMPARE(localeOf("en", "PR", installed), QString("en_US.UTF-8"));
+        QCOMPARE(localeOf("en", "CO", installed), QString("en_AU.UTF-8"));
+        // Qt knows English in Germany, and would write that of China as in America.
+        QCOMPARE(formatsOf("en", "DE", installed).territory(), QLocale::Germany);
+        QCOMPARE(formatsOf("en", "CN", installed).territory(), QLocale::Ireland);
+        // Others keep their own words and letters.
+        QCOMPARE(localeOf("zh", "DE", installed), QString("zh_CN.UTF-8"));
+        QCOMPARE(localeOf("es", "DE", installed), QString("es_ES.UTF-8"));
+
+        QCOMPARE(countryOf("en_IE.UTF-8", "DE en_IE.UTF-8\n"), QString("DE"));
+        // Changed since by something else, or never kept.
+        QCOMPARE(countryOf("fr_FR.UTF-8", "DE en_IE.UTF-8\n"), QString("FR"));
+        QCOMPARE(countryOf("en_IE.UTF-8", ""), QString("IE"));
+        QCOMPARE(countryOf("en_IE.UTF-8", "nonsense"), QString("IE"));
+
+        const QTemporaryDir device;
+        qputenv("CRUMPET_SETTINGS", device.path().toUtf8());
+        QVERIFY(!keepCountry("DE", "en_IE.UTF-8").isEmpty()); // no such folder
+        QVERIFY(QDir(device.path()).mkdir("setup"));
+        QCOMPARE(countryHere(), QString());
+        QFile locale(device.filePath("locale.conf"));
+        QVERIFY(locale.open(QIODevice::WriteOnly) && locale.write("LANG=en_IE.UTF-8\n") > 0);
+        locale.close();
+        QCOMPARE(countryHere(), QString("IE"));
+        QCOMPARE(keepCountry("DE", "en_IE.UTF-8"), QString());
+        QCOMPARE(countryHere(), QString("DE"));
+        QCOMPARE(countryKept("fr_FR.UTF-8"), QString("FR"));
+        qunsetenv("CRUMPET_SETTINGS");
+    }
+    void longListsHaveLetters()
+    {
+        QCOMPARE(initials({"Åland Islands", "Germany (Deutschland)", "Österreich"}, "en"), (QStringList{"A", "G", "O"}));
+        // By their sound, as they are sorted.
+        QCOMPARE(initials({QStringLiteral("德国")}, "zh"), (QStringList{"D"}));
+        QCOMPARE(initials({QStringLiteral("Германия"), "Germany"}, "ru"), (QStringList{QStringLiteral("Г"), "G"}));
+        QCOMPARE(countryName("DE", "es"), QString("Alemania"));
+    }
+    void aPickedKeyboardCanTypeAnAddress()
+    {
+        QCOMPARE(withLatin("ua").layouts, QString("us,ua"));
+        QVERIFY(!withLatin("gr").options.isEmpty());
+        QCOMPARE(withLatin("de"), (Keyboard{"de", {}}));
+    }
+    void variantsHaveAListOfTheirOwn()
+    {
+        QCOMPARE(apart("us,ch(fr)"), (std::pair<QString, QString>{"us,ch", ",fr"}));
+        QCOMPARE(apart("de"), (std::pair<QString, QString>{"de", ""}));
+        QCOMPARE(together("us,ch", ",fr"), QString("us,ch(fr)"));
+        QCOMPARE(together("de", ""), QString("de"));
     }
     void layoutsAreReadFromTheList()
     {
@@ -44,6 +171,10 @@ private Q_SLOTS:
         QCOMPARE(found.size(), 2);
         QCOMPARE(found[1].id, QString("de"));
         QCOMPARE(found[0].name, QString("English (US)"));
+        const auto swiss = layoutsIn("! layout\n  ch  German (Switzerland)\n! variant\n  fr              ch: French (Switzerland)\n  fr  ca: Another\n");
+        QCOMPARE(swiss.size(), 2);
+        QCOMPARE(swiss[0].id, QString("ch(fr)"));
+        QCOMPARE(swiss[0].name, QString("French (Switzerland)"));
     }
     void whatIsPluggedInIsKnown()
     {
@@ -60,12 +191,69 @@ private Q_SLOTS:
         QCOMPARE(found[2].kind, QString("controller"));
         QVERIFY(found[2].wireless && !found[3].wireless);
         QCOMPARE(found[3].kind, QString("touch"));
+        QVERIFY(things::hasTvRemote("I: Bus=001e Vendor=0000 Product=0000 Version=0001\nN: Name=\"vc4-hdmi-0\"\n"));
+        QVERIFY(!things::hasTvRemote("I: Bus=0003 Vendor=001e Product=0001 Version=0001\nN: Name=\"A Mouse\"\n"));
+    }
+    void twoOfTheSameControllerAreTwo()
+    {
+        const QString one = "I: Bus=0003 Vendor=054c Product=0ce6 Version=0111\nN: Name=\"A Controller\"\nP: Phys=usb-0000:00:14.0-%1/input3\nB: PROP=0\nB: KEY=7fdb000000000000 0 0 0 0\n\n";
+        QCOMPARE(things::in(one.arg(1) + one.arg(2)).size(), 2);
+        QCOMPARE(things::in(one.arg(1) + one.arg(1)).size(), 1);
+    }
+    void chineseSignsByTheirSound()
+    {
+        const auto first = choose::signsFor("zhangwei", false);
+        QCOMPARE(first.letters, 5);
+        QVERIFY(first.signs.contains(QStringLiteral("张")) && !first.signs.contains(QStringLiteral("張")));
+        QVERIFY(choose::signsFor("zhang", true).signs.contains(QStringLiteral("張")));
+        QVERIFY(choose::signsFor("lv", false).signs.contains(QStringLiteral("吕")));
+        // Read differently as a family name.
+        QVERIFY(choose::signsFor("zeng", false).signs.contains(QStringLiteral("曾")));
+        QCOMPARE(choose::signsFor("xi'an", false).letters, 3);
+        // What many names have comes first.
+        QCOMPARE(choose::signsFor("li", false).signs.first(), QStringLiteral("李"));
+        QCOMPARE(choose::signsFor("chen", true).signs.first(), QStringLiteral("陳"));
+        // Common ones before rare ones, and something while a sound has only begun.
+        QVERIFY(choose::signsFor("li", false).signs.indexOf(QStringLiteral("李")) < choose::signsFor("li", false).signs.indexOf(QStringLiteral("俪")));
+        QVERIFY(!choose::signsFor("zh", false).signs.isEmpty());
+        QVERIFY(choose::signsFor(QString(), false).signs.isEmpty());
+    }
+    // Device::inWords() knows what the commands say by how it begins.
+    void whatTheCommandsSayIsKnown()
+    {
+        const QDir system(home.filePath("../mkosi.extra/usr"));
+        if (!system.exists())
+            QSKIP("Only the home screen is here, not the system.");
+        QFile device(home.filePath("src/device.cpp"));
+        QVERIFY(device.open(QIODevice::ReadOnly));
+        const QString source = QString::fromUtf8(device.readAll());
+        QMap<QString, QString> says;
+        for (const char *name : {"bin/crumpet-os-update", "bin/crumpet-os-reset", "lib/crumpet-os/updater"}) {
+            QFile file(system.filePath(name));
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            says[name] = QString::fromUtf8(file.readAll());
+        }
+        // Which of them say it. One that is worded anew in one place only would show in English.
+        const QMap<QString, int> places = {{"Nothing was changed: this needs the PIN", 1}, {"Nothing was erased: this needs the PIN", 1},
+            {"The system is already being changed", 2}, {"This can only be done by someone at the device", 2},
+            {"This version was just installed and is still being checked", 2}};
+        static const QRegularExpression known("\\{\"([^\"]+)\"_L1, Device::tr");
+        int count = 0;
+        for (auto found = known.globalMatch(source); found.hasNext(); ++count) {
+            const QString text = found.next().captured(1);
+            const auto in = std::count_if(says.cbegin(), says.cend(), [&](const QString &one) { return one.contains('"' + text) || one.contains(":-" + text); });
+            QVERIFY2(in == places.value(text), qPrintable(QString("%1 commands say: %2").arg(in).arg(text)));
+        }
+        QCOMPARE(count, 5);
     }
     // A text without a translation shows up in English in the middle of another language.
     void everyLanguageHasEveryText()
     {
-        QStringList texts = textsIn({"setup/Setup.qml", "setup/src/setup.cpp", "ui/Keyboard.qml", "src/network.cpp", "src/bluetooth.cpp"});
-        texts << "Choose your language"; // Setup() reads this one from every file itself.
+        QStringList texts = textsIn({"setup/Setup.qml", "setup/src/setup.cpp", "ui/Keyboard.qml", "ui/Lines.qml", "src/network.cpp", "src/bluetooth.cpp"});
+        // Setup() reads these from every file itself.
+        texts << "Choose your language" << "Is your remote not paired yet? For now, plug in a USB keyboard, mouse or controller. You can pair the remote a few steps later."
+              << "To hear what is on the screen, press Back three times." << "To hear what is on the screen, press Escape three times."
+              << "Up and down move, OK or Enter chooses.";
         haveAll(texts, {"setup/words"});
     }
     // The home screen reads the setup's words as well, and has files for the rest.
@@ -91,7 +279,7 @@ private:
                 qFatal() << "Cannot read" << path;
             static const QRegularExpression text("(?:\\btr|qsTr)\\(\"((?:[^\"\\\\]|\\\\.)*)\"\\)");
             for (auto found = text.globalMatch(QString::fromUtf8(file.readAll())); found.hasNext();)
-                texts << found.next().captured(1);
+                texts << found.next().captured(1).replace("\\\"", "\"");
         }
         return texts;
     }

@@ -32,5 +32,7 @@
  "This photo cannot be opened": "يتعذّر فتح هذه الصورة",
  "Looking for more…": "جارٍ البحث عن المزيد…",
  "Plug in a USB stick or a memory card with photos or videos. They show up here by themselves.": "وصّل وحدة USB أو بطاقة ذاكرة عليها صور أو فيديوهات. ستظهر هنا تلقائيًا.",
- "Or send them from a phone: open “%1” on the home screen.": "أو أرسلها من هاتف: افتح «%1» على الشاشة الرئيسية."
+ "Your phone can send photos and videos here. There is no app to install.": "يمكن لهاتفك إرسال الصور والفيديوهات إلى هنا، دون تثبيت أي تطبيق.",
+ "Send from a phone": "الإرسال من الهاتف",
+ "%1 could not be opened": "تعذّر فتح %1"
 }

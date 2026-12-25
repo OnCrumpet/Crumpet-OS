@@ -20,16 +20,20 @@ FocusScope {
     readonly property var starters: {
         const all = [
             // Its own page for TVs works with a remote. Most sites are made for a mouse.
-            { id: "youtube", web: "https://www.youtube.com/tv", name: "YouTube", about: qsTr("Videos of every kind. You do not have to sign in."), sign: "film", colour: "#7a3b52" },
+            { id: "youtube", web: "https://www.youtube.com/tv", name: "YouTube", about: qsTr("No account? Choose “More options”, then “Watch as guest”."), sign: "film", colour: "#7a3b52" },
             { id: "sites", web: "", name: qsTr("Other websites"), about: qsTr("Type an address or search, in Crumpet Browser."), sign: "globe", colour: "#2f5f73" },
             { id: "net.supertuxkart.SuperTuxKart", name: "SuperTuxKart", about: qsTr("A free racing game for one or more people."), sign: "flag", colour: "#3f7048" },
             { id: "com.valvesoftware.Steam", only: "x86_64", name: "Steam", about: qsTr("The PC games you have there. Best with a controller."), sign: "controller", colour: "#34466b" },
             { id: "bluetooth", setting: true, name: qsTr("Headphones and controllers"), about: qsTr("Connect them over Bluetooth."), sign: "headphones", colour: "#584a86" },
+            { id: "children", setting: true, name: qsTr("Children on this TV?"), about: qsTr("Their own home screen, apps and time limit."), sign: "people", colour: "#2f6b5e" },
             { id: "io.github.oncrumpet.market", find: true, name: qsTr("More to find"), about: qsTr("Crumpet Market shows what runs on this device."), sign: "market", colour: "#8a4a2c" }
         ]
         const has = id => apps.home.some(a => a.id === id) || apps.others.some(a => a.id === id)
-        return !device.suggests ? [] : all.filter(one => one.setting ? bluetooth.able && !bluetooth.devices.some(d => d.paired)
+        return !device.suggests ? [] : all.filter(one => one.id === "children" ? family.works && family.canPin && !family.children.length
+            : one.setting ? bluetooth.able && !bluetooth.devices.some(d => d.paired)
             : one.web !== undefined ? has(browser) : one.find ? has(one.id) : has("io.github.oncrumpet.market") && !has(one.id) && (!one.only || one.only === device.machine))
+            // Its own picture says more than a drawing, where this device has one.
+            .map(one => { const icon = one.id.includes(".") ? apps.pictureOf(one.id) : ""; return icon ? Object.assign({}, one, { icon: icon, sign: "" }) : one })
     }
     function begin(one) {
         if (one.setting) { wanted(one.id); return }
@@ -73,14 +77,27 @@ FocusScope {
         moving = ""
         const first = rowOf("home")
         if (first && apps.home.length) first.goTo(apps.home[0].id)
+        const open = rowOf("open")
+        if (open) open.rewind()
         go(shown.length ? shown[0].name : "bar")
     }
     function step(by) {
+        const was = at
+        stepBy(by)
+        if (at !== was) Look.click("move")
+    }
+    function stepBy(by) {
         const next = row + by
         if (at === "bar" && by > 0 && news.visible) go("news")
         else if (at === "bar" || at === "news") { if (by < 0) go("bar"); else if (shown.length) go(shown[row].name) }
         else if (next < 0) go(news.visible ? "news" : "bar")
-        else if (next < shown.length) go(shown[next].name)
+        else if (next < shown.length) {
+            // Straight up or down, to what is there on the screen.
+            const from = rowOf(at), to = rowOf(shown[next].name), middle = from ? from.middle() : 0
+            go(shown[next].name)
+            if (from && to) to.enter(middle)
+            if (from && from.window) from.rewind()
+        }
     }
     // A row that was on may be gone: the last open app closed. So may the news, once it was read.
     function mend() {
@@ -92,17 +109,23 @@ FocusScope {
 
     Keys.onPressed: event => {
         if (apps.starting.id) {
-            if (press.isBack(event.key)) apps.arrived()
+            if (press.isBack(event.key)) apps.leave()
             event.accepted = true
         } else if (moving) {
             if (event.key === Qt.Key_Left) apps.move(moving, place.rightToLeft ? 1 : -1)
             else if (event.key === Qt.Key_Right) apps.move(moving, place.rightToLeft ? -1 : 1)
             else if (press.isBack(event.key)) moving = ""
             event.accepted = true
+        } else if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) {
+            // The row would have taken it if there were more that way.
+            const line = at === "bar" || at === "news" ? null : rowOf(at)
+            if (line && !event.isAutoRepeat) line.bump(event.key === Qt.Key_Right)
+            event.accepted = true
         } else if (event.key === Qt.Key_Down) { step(1); event.accepted = true }
         else if (event.key === Qt.Key_Up) { step(-1); event.accepted = true }
         else if (press.isBack(event.key) && !event.isAutoRepeat) {
-            if (at === "home" && last) windows.goTo(last.window)
+            Look.click("back")
+            if (at === "home" && page.last) windows.goTo(page.last.window)
             else toStart()
             event.accepted = true
         }
@@ -112,9 +135,11 @@ FocusScope {
     // What the remote is on, in large.
     Column {
         id: hero
+        // With large words there is room for one line of them, so it is a long one.
+        readonly property bool brief: page.rowsAt - page.heroAt < 260
         anchors { left: parent.left; leftMargin: Look.side }
         y: page.heroAt * Look.u
-        width: parent.width * 0.7
+        width: glance.visible ? parent.width - 2 * Look.side - glance.width - 60 * Look.u : brief ? parent.width - 2 * Look.side : parent.width * 0.7
         spacing: 14 * Look.u
         opacity: page.at === "bar" || page.at === "news" ? 0.35 : 1
         Behavior on opacity { NumberAnimation { duration: Look.quick } }
@@ -124,6 +149,9 @@ FocusScope {
             // With large words there is no room for both, and the name is under its tile too.
             opacity: news.visible && page.heroAt < 206 ? 0 : 1
             font { pixelSize: (hints.few ? 56 : 76) * Look.u; weight: Font.Bold; letterSpacing: -1.5 * Look.u }
+            // Arabic letters take taller lines, and the last one would lie over the title of the row.
+            lineHeightMode: hero.brief ? Text.FixedHeight : Text.ProportionalHeight
+            lineHeight: hero.brief ? font.pixelSize * 1.25 : 1
         }
         Words {
             width: parent.width
@@ -132,12 +160,15 @@ FocusScope {
             color: Look.dim
             font.pixelSize: 32 * Look.u
             wrapMode: Text.Wrap
-            maximumLineCount: page.rowsAt - page.heroAt < 260 ? 1 : 2
+            maximumLineCount: hero.brief ? 1 : 2
+            lineHeightMode: hero.brief ? Text.FixedHeight : Text.ProportionalHeight
+            lineHeight: hero.brief ? font.pixelSize * 1.25 : 1
         }
         // What the keys do here. Said small, and only what is not obvious.
         Row {
             // The other two are only there when all fit.
-            readonly property bool roomy: [okHint, holdHint, backHint, homeHint].reduce((sum, one) => sum + (one.wanted ? one.width + spacing : 0), 0) <= page.width - 2 * Look.side
+            readonly property bool roomy: [okHint, holdHint, backHint, homeHint].reduce((sum, one) => sum + (one.wanted ? one.width + spacing : 0), 0) <= room
+            readonly property real room: glance.visible ? hero.width : page.width - 2 * Look.side
             anchors.left: parent.left
             readonly property bool few: page.rowsAt - page.heroAt < 300 // only what matters most
             id: hints
@@ -147,21 +178,44 @@ FocusScope {
                 property string key
                 property string does
                 property bool wanted: true
+                property real room: 10000
                 spacing: 12 * Look.u
                 Rectangle {
+                    id: pill
                     width: name.width + 28 * Look.u; height: 44 * Look.u; radius: height / 2; color: "#24ffffff"
                     anchors.verticalCenter: parent.verticalCenter
                     Words { id: name; anchors.centerIn: parent; text: parent.parent.key; font { pixelSize: 25 * Look.u; weight: Font.DemiBold } }
                 }
-                Words { text: parent.does; color: Look.dim; font.pixelSize: 27 * Look.u; anchors.verticalCenter: parent.verticalCenter }
+                Words { text: parent.does; width: Math.min(implicitWidth, parent.room - pill.width - parent.spacing); color: Look.dim; font.pixelSize: 27 * Look.u; anchors.verticalCenter: parent.verticalCenter }
             }
             Hint { visible: page.moving !== ""; key: "◀ ▶"; does: qsTr("move it") }
-            Hint { visible: page.moving !== ""; key: qsTr("OK"); does: qsTr("leave it here") }
-            Hint { id: okHint; visible: wanted && hints.roomy; wanted: !hints.few && !page.moving && page.at === "start" && page.app !== null && page.app.web === undefined && !page.app.find && !page.app.setting; key: qsTr("OK"); does: qsTr("see it in Crumpet Market") }
-            Hint { id: holdHint; visible: wanted; wanted: !page.moving; key: qsTr("Hold OK"); does: qsTr("more choices") }
-            Hint { id: backHint; visible: wanted && hints.roomy; wanted: !page.moving && page.last !== null && page.at === "home"; key: qsTr("Back"); does: page.last ? qsTr("return to %1").arg(page.last.name) : "" }
-            Hint { id: homeHint; visible: wanted; wanted: !page.moving; key: qsTr("Hold Home"); does: qsTr("quick menu, in any app") }
+            Hint { visible: page.moving !== ""; key: pads.buttons.ok || qsTr("OK"); does: qsTr("leave it here") }
+            Hint { id: okHint; visible: wanted && hints.roomy; wanted: !hints.few && !page.moving && page.at === "start" && page.app !== null && page.app.web === undefined && !page.app.find && !page.app.setting; key: pads.buttons.ok || qsTr("OK"); does: qsTr("see it in Crumpet Market") }
+            Hint { id: holdHint; visible: wanted; wanted: !page.moving; key: pads.buttons.more || qsTr("Hold OK"); does: qsTr("more choices") }
+            Hint { id: backHint; room: 620 * Look.u; visible: wanted && hints.roomy; wanted: !page.moving && page.last !== null && page.at === "home"; key: pads.buttons.back || qsTr("Back"); does: page.last ? qsTr("return to %1").arg(page.last.name) : "" }
+            Hint { id: homeHint; room: hints.roomy ? 10000 : hints.room - holdHint.width - hints.spacing; visible: wanted; wanted: !page.moving; key: pads.buttons.ok && !pads.buttons.home ? qsTr("Hold the middle button") : qsTr("Hold Home"); does: qsTr("quick menu, in any app") }
         }
+    }
+
+    // An app that is open shows where one was in it, before one goes back. Not while "Open now", in
+    // the row below, shows the same picture: the audience found it twice on one screen.
+    Rectangle {
+        id: glance
+        readonly property var open: page.app && page.at !== "bar" && page.lastRow !== "open" && page.lastRow !== "start" ? windows.open.find(w => w.id === page.app.id) : null
+        readonly property real room: page.rowsAt - 150 - 36
+        readonly property bool twice: page.row + 1 < page.shown.length && page.shown[page.row + 1].name === "open"
+        visible: !!open && !twice && before.status === Image.Ready && room >= 200 && !news.visible
+        anchors { right: parent.right; rightMargin: Look.side }
+        y: 150 * Look.u
+        height: Math.min(340, room) * Look.u
+        width: height * 16 / 9
+        color: "transparent" // without round corners: the picture has none, as in "Open now"
+        Image {
+            id: before
+            anchors.fill: parent
+            source: glance.open ? glance.open.picture || "" : ""
+        }
+        Rectangle { anchors.fill: parent; color: "transparent"; border { width: 2 * Look.u; color: Look.line } }
     }
 
     Item {
@@ -225,6 +279,7 @@ FocusScope {
         Behavior on color { ColorAnimation { duration: Look.quick } }
         Accessible.role: Accessible.Button
         Accessible.name: device.news.title || ""
+        readonly property var spoken: [device.news.title]
         onActiveFocusChanged: if (activeFocus) page.at = "news"
         Press { id: read; onPressed: page.explain(device.news) }
         Keys.onPressed: event => read.keyDown(event)

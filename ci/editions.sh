@@ -15,7 +15,9 @@ from() {
   while IFS= read -r path; do
     case $path in
       *.md | docs/* | LICENSE) continue ;; # Not in any image.
-      remote/* | mkosi.profiles/tv/* | tools/checks/tv/*) tv=1 ;;
+      # Move in, which every edition has, uses these too.
+      remote/src/decide.* | remote/src/picture.* | remote/src/seal.* | remote/src/words.h | remote/page/nacl.js) tv=1 phone=1 desk=1 ;;
+      remote/* | cast/* | mkosi.profiles/tv/* | tools/checks/tv/*) tv=1 ;;
       phone/* | mkosi.profiles/phone/* | tools/checks/phone/*) phone=1 ;;
       mkosi.profiles/desk/* | tools/checks/desk/*) desk=1 ;;
       *) tv=1 phone=1 desk=1 ;;
@@ -27,15 +29,20 @@ from() {
 # Prints the paths that differ between two commits. A renamed file counts at both places.
 changed() { git -c core.quotePath=false diff --name-only --no-renames "$1" "$2"; }
 
-# Whether all images were already built from exactly these files and passed. Besides this commit,
-# that can be the pull request it merges, when that held all of main and all ahead of it.
+# Whether all images were already built from exactly these files and passed, documents aside. Besides
+# this commit, that can be the pull request it merges, when that held all of main and all ahead of it.
+# All in one run, and not in one started by hand: that may have tried another day's packages.
 passed() {
-  local commit commits=(HEAD) names='["tv","phone","desk","phone (ARM)","ready to merge"]'
-  if [ "$(git rev-parse -q --verify 'HEAD^2^{tree}')" = "$(git rev-parse 'HEAD^{tree}')" ]; then commits+=('HEAD^2'); fi
+  local commit run runs commits=(HEAD) names='["tv","phone","desk","phone (ARM)","ready to merge"]'
+  local actions="repos/$GITHUB_REPOSITORY/actions"
+  if git rev-parse -q --verify 'HEAD^2' > /dev/null && [ "$(changed 'HEAD^2' HEAD | from)" = '[]' ]; then commits+=('HEAD^2'); fi
   for commit in "${commits[@]}"; do
-    gh api "repos/$GITHUB_REPOSITORY/commits/$(git rev-parse "$commit")/check-runs?filter=latest&per_page=100" |
-      jq -e --argjson names "$names" '$names - [.check_runs[] |
-        select(.app.slug == "github-actions" and .conclusion == "success").name] == []' > /dev/null && return
+    runs=$(gh api "$actions/workflows/images.yml/runs?head_sha=$(git rev-parse "$commit")&per_page=100" --jq '.workflow_runs[] |
+      select(.event == "pull_request" or .event == "merge_group") | .id') || continue
+    for run in $runs; do
+      gh api "$actions/runs/$run/jobs?filter=latest&per_page=100" |
+        jq -e --argjson names "$names" '$names - [.jobs[] | select(.conclusion == "success").name] == []' > /dev/null && return
+    done
   done
   return 1
 }
@@ -44,14 +51,12 @@ decide() {
   local editions=$all why="everything, to be sure"
   case $GITHUB_EVENT_NAME in
     pull_request)
-      if [ "$DRAFT" = true ]; then
-        editions='[]' why="nothing: this is a draft. Marking it ready for review builds it"
-      else
-        # What is checked out is the pull request merged into its base, which is the first parent.
-        editions=$(changed HEAD^1 HEAD | from) why="what this change can touch"
-      fi ;;
+      # What is checked out is the pull request merged into its base, which is the first parent.
+      editions=$(changed HEAD^1 HEAD | from) why="what this change can touch" ;;
     merge_group)
-      if [ "$(changed "$BASE" HEAD | from)" = '[]' ]; then
+      if ! git cat-file -e "$BASE^{commit}" 2> /dev/null; then
+        : # Without knowing what main was, nothing can be told apart.
+      elif [ "$(changed "$BASE" HEAD | from)" = '[]' ]; then
         editions='[]' why="nothing: only documents changed"
       elif passed; then
         editions='[]' why="nothing: these very files already passed"
@@ -83,10 +88,10 @@ case ${1:-} in
       [ "$got" = "$want" ] || { echo "::error::$*: $got instead of $want"; exit 1; }
     }
     expect '[]' README.md docs/UPDATES.md docs/merge-queue.json LICENSE
-    expect '["tv"]' mkosi.profiles/tv/mkosi.conf README.md
+    expect '["tv"]' mkosi.profiles/tv/mkosi.conf cast/src/main.cpp README.md
     expect '["phone"]' phone/ui/Main.qml tools/checks/phone/calls.sh
     expect '["tv","desk"]' mkosi.profiles/desk/mkosi.conf tools/checks/tv/remote.sh
-    for path in mkosi.conf mkosi.profiles/test/mkosi.conf home/ui/Main.qml tools/check.py tools/checks/all/x.sh \
+    for path in mkosi.conf mkosi.profiles/test/mkosi.conf home/ui/Main.qml tools/check.py tools/checks/all/x.sh remote/src/seal.cpp \
       ci/image.sh .github/workflows/images.yml keys/crumpet-os.pgp "a new/folder" mkosi.profiles/tvs/x; do
       expect "$all" mkosi.profiles/tv/mkosi.conf "$path"
     done ;;

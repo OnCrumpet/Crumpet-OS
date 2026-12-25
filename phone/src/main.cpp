@@ -9,12 +9,13 @@
 #include "../../home/src/notices.h"
 #include "../../home/src/ownfiles.h"
 #include "../../home/src/pictures.h"
+#include "../../home/src/pin.h"
 #include "../../home/src/sound.h"
 #include "../../home/src/windows.h"
 #include "../../home/setup/src/setup.h"
+#include "../../home/weather/src/clock.h"
 #include "battery.h"
 #include "lights.h"
-#include "pin.h"
 #include "power.h"
 #include "touch.h"
 #include <QCommandLineParser>
@@ -77,7 +78,7 @@ int main(int argc, char **argv)
     }
     Apps apps;
     QObject::connect(&place, &Setup::localeSaved, &apps, &Apps::readAgain, Qt::QueuedConnection);
-    Windows windows(&apps);
+    Windows windows(&apps, 700);
     Keys keys;
     Sound sound;
     Network network;
@@ -85,10 +86,12 @@ int main(int argc, char **argv)
     Notices notices(true);
     Battery battery;
     Lights lights;
-    Pin pin;
+    Pin pin(Pin::LockScreen), systemPin(Pin::System);
     Agent agent;
     Power power;
     Touch touch;
+    // Of what it knows only the weather is shown here: KDE's clock has the timers and alarms.
+    Clock bells(false);
     QObject::connect(&keys, &Keys::volume, &sound, &Sound::step);
     QObject::connect(&keys, &Keys::mute, &sound, &Sound::mute);
 
@@ -98,7 +101,7 @@ int main(int argc, char **argv)
         Pictures::provideTo(engine, files + u"/phone"_s);
         const std::initializer_list<std::pair<const char *, QObject *>> known = {
             {"apps", &apps}, {"windows", &windows}, {"keys", &keys}, {"sound", &sound}, {"network", &network}, {"bluetooth", &bluetooth}, {"device", &device},
-            {"notices", &notices}, {"battery", &battery}, {"lights", &lights}, {"power", &power}, {"pin", &pin}, {"agent", &agent}, {"touch", &touch}, {"place", &place}};
+            {"notices", &notices}, {"battery", &battery}, {"lights", &lights}, {"power", &power}, {"pin", &pin}, {"systemPin", &systemPin}, {"agent", &agent}, {"touch", &touch}, {"place", &place}, {"bells", &bells}};
         for (const auto &[name, object] : known)
             engine->rootContext()->setContextProperty(QLatin1String(name), object);
         QObject::connect(&place, &Setup::spoken, engine, &QQmlEngine::retranslate);

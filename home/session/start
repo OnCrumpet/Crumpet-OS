@@ -1,6 +1,18 @@
 #!/bin/bash
 # Runs inside KWin for as long as someone is signed in. When it ends, the session ends, and the
 # device signs in again.
+# The screen is black until the home screen has drawn. This does nothing but after the first setup.
+leaving=/run/crumpet-setup/leaving
+if [ -e $leaving ]; then
+  shown=$XDG_RUNTIME_DIR/crumpet-cover-shown
+  rm -f "$shown"
+  /usr/lib/crumpet-setup/cover $leaving "$shown" &
+  # On a slow device the rest would take the processor from it, and the screen stay black for longer.
+  for _ in $(seq 40); do
+    [ ! -e "$shown" ] && kill -0 $! 2>/dev/null || break
+    sleep 0.1
+  done
+fi
 dbus-update-activation-environment --systemd --all
 systemctl --user start crumpet-home.target
 # Bigscreen uses adapters that talk to the TV in its own way.
@@ -18,8 +30,10 @@ while :; do
   failures=$((failures + 1))
   echo "The home screen stopped by itself ($failures)" >&2
   [ $failures -lt 2 ] || options=(--as-shipped)
-  # Bigscreen knows nothing of children: it would let one out of their home screen.
-  ! crumpet-os-family guards 2>/dev/null || { sleep $((failures < 10 ? failures : 10)); continue; }
+  # Bigscreen knows nothing of children: it would let one out of their home screen. Only 10 says
+  # that a grown-up has the device. Without an answer it may be a child too.
+  crumpet-os-family guards
+  [ $? = 10 ] || { sleep $((failures < 10 ? failures : 10)); continue; }
   [ $failures -lt 4 ] || { crumpet-home-switch --only-set bigscreen; exit 0; }
   sleep 1
 done
