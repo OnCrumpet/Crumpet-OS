@@ -11,9 +11,12 @@ screen on the TV. There is no account and no server.
 | From | How | Tried with |
 |---|---|---|
 | Windows | Right click on a file, "Cast to Device" (DLNA) | A program that asks in the same way. Not Windows itself |
-| Android | The cast button of an app that knows DLNA or FCast, such as BubbleUPnP or Grayjay | The same. Not the apps |
+| Android | The cast button of an app that knows DLNA or FCast: Grayjay for videos from the web, BubbleUPnP or [CastLab](https://f-droid.org/packages/app.fedilab.castlab/) for one's own | The same. Not the apps |
 | Windows, Mac, Linux | FCast Sender, also for the whole screen with sound | GStreamer's own sender for the screen. Not FCast Sender |
-| iPhone, iPad, anything else | "Phone as remote" sends photos, films and files ([more](../remote/README.md)) | See there |
+| iPhone, iPad, any phone | "Phone as remote" sends photos, films and files, without an app ([more](../remote/README.md)) | See there |
+
+The page on the TV names one way for each device, and none of the protocols: invented people of our AI
+audience did not know what to do with "DLNA" and "FCast".
 
 What does not work, and why:
 
@@ -25,8 +28,10 @@ What does not work, and why:
   [is unclear](https://github.com/FDH2/UxPlay#disclaimer). The maintainer decided on 24 December 2026 to
   leave it out for now. A Mac can use FCast Sender. Whoever adds it also changes the answer `airplay` in
   [Help](../home/help/answers/5-apps.json), which says no: its check cannot notice.
-- **The screen of an Android phone.** That is Google Cast, or Miracast, which needs a Wi-Fi
-  card that can do Wi-Fi Direct. The free receivers for it that we found are not maintained.
+- **The screen of an Android phone, with what is built into it.** That is Google Cast, or Miracast, which
+  needs a Wi-Fi card that can do Wi-Fi Direct. The free receivers for it that we found are not maintained.
+  The free app CastLab sends the screen as a film over FCast or DLNA. By its source that should
+  work here. Nobody has tried it yet.
 
 ## Who can show something
 
@@ -41,7 +46,9 @@ What does not work, and why:
   when a child takes over. No answer from the service that knows ([more](../docs/FAMILY.md)) counts as a
   child.
 - It listens only while its page is open or something is shown, unless someone turns on "Also be ready
-  when this page is closed". Only addresses on the device's own networks are answered.
+  when this page is closed". The first time that someone closes the page, it asks whether to, with
+  "Yes" chosen at first: nearly everyone who tried it expected the phone to find the TV, and nothing is shown without a
+  second yes. A child is not asked. Only addresses on the device's own networks are answered.
 - Others on the network learn that the TV is there and its name, but not what is shown.
 - News about the film goes only to the address that asked for it, so nobody can use the TV to knock on
   other doors (a [known fault](https://nvd.nist.gov/vuln/detail/CVE-2020-12695) of many such devices).
@@ -65,6 +72,13 @@ that it treats like that of a Flatpak (`security-context-v1`).
 - A TV that changes to another network within half a minute, and gets the very same address there, takes it
   for the old one. A yes then counts for whoever has the allowed address there.
 - Someone on the network can bring the question up again and again from new addresses.
+
+## Between the yes and the film
+
+It can take seconds until there is a picture. The page then says that it is loading what was sent, and so
+does the player's window, which is black until then. Back stops it. OK does nothing yet, or whoever presses
+it again to hurry the film would pause it. "Ask again about everyone who was allowed" is there too, since
+someone who was let in could keep the TV loading.
 
 ## How it is made
 
