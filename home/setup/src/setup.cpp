@@ -167,11 +167,11 @@ QVariantList Setup::countries(bool all) const
         }
         names = others;
     }
-    QVariantList list;
-    for (auto one = names.begin(); one != names.end(); ++one)
-        list << QVariantMap{{u"id"_s, one.key()}, {u"name"_s, one.value()}};
     // Most people find theirs without going down the list.
     static const QHash<QString, QStringList> large = {{u"en"_s, {u"US"_s, u"GB"_s, u"CA"_s, u"AU"_s, u"IN"_s}}, {u"es"_s, {u"ES"_s, u"MX"_s, u"CO"_s, u"AR"_s, u"US"_s}}};
+    QVariantList list;
+    for (auto one = names.begin(); one != names.end(); ++one)
+        list << QVariantMap{{u"id"_s, one.key()}, {u"name"_s, one.value()}, {u"large"_s, large.value(m_language).contains(one.key())}};
     sortByName(list, m_language, large.value(m_language, {most}));
     if (all)
         addLetters(list, m_language);
