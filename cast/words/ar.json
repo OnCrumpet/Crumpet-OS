@@ -44,5 +44,7 @@
  "The part to repeat begins here. Press Up again where it ends.": "يبدأ الجزء المراد تكراره هنا. اضغط أعلى مرة أخرى حيث ينتهي.",
  "This part is repeated now. Up ends that.": "يتكرر هذا الجزء الآن. أعلى لإيقاف ذلك.",
  "Nothing is repeated any more.": "لم يعد شيء يتكرر.",
- "That part is too short. Press Up where it should begin.": "هذا الجزء قصير جدًا. اضغط أعلى حيث يجب أن يبدأ."
+ "That part is too short. Press Up where it should begin.": "هذا الجزء قصير جدًا. اضغط أعلى حيث يجب أن يبدأ.",
+ "30 seconds back": "30 ثانية إلى الوراء",
+ "30 seconds on": "30 ثانية إلى الأمام"
 }

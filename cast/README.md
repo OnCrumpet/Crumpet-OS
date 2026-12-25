@@ -89,7 +89,8 @@ message speaks of apps for paid films only when it came from the web, not from a
 |---|---|
 | OK | Pauses and goes on. When it pauses, the TV says what the other keys do |
 | Left, Right | Ten seconds back or on, and further while held down. The TV says so at once, before the picture follows |
-| Up | Repeats a part: once where it begins, once where it ends, and a third time to stop that |
+| Rewind, Forward | The same with thirty seconds |
+| Up | Repeats a part: once where it begins, once where it ends, and a third time to stop that. Not for a film whose sender can only send it from start to end |
 | Down | Changes the subtitles |
 | Back | Ends it |
 

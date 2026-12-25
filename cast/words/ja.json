@@ -44,5 +44,7 @@
  "The part to repeat begins here. Press Up again where it ends.": "ここから繰り返します。終わりの位置でもう一度上を押してください。",
  "This part is repeated now. Up ends that.": "この部分を繰り返しています。上を押すと終わります。",
  "Nothing is repeated any more.": "繰り返しを終わりました。",
- "That part is too short. Press Up where it should begin.": "短すぎます。始めたい位置で上を押してください。"
+ "That part is too short. Press Up where it should begin.": "短すぎます。始めたい位置で上を押してください。",
+ "30 seconds back": "30 秒戻る",
+ "30 seconds on": "30 秒進む"
 }

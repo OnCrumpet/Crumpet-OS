@@ -497,7 +497,7 @@ private Q_SLOTS:
                 keys.insert(line.left(line.indexOf(' ')), line.mid(line.indexOf(' ') + 1));
         for (const char *key : {"ENTER", "KP_ENTER", "SPACE", "PLAYPAUSE"})
             QCOMPARE(keys.value(key), QByteArray("script-message ") + Player::okWord);
-        for (const auto &[key, word] : {std::pair{"LEFT", Player::backWord}, {"RIGHT", Player::onWord}})
+        for (const auto &[key, word] : {std::pair{"LEFT", Player::backWord}, {"RIGHT", Player::onWord}, {"REWIND", Player::farBackWord}, {"FORWARD", Player::farOnWord}})
             QCOMPARE(keys.value(key), QByteArray("repeatable script-message ") + word); // Held down, it moves on.
         QCOMPARE(keys.value("UP"), QByteArray("script-message ") + Player::repeatWord);
         for (const char *key : {"ESC", "BS", "GO_BACK", "STOP", "CLOSE_WIN"})
@@ -545,6 +545,15 @@ private Q_SLOTS:
         QTest::qWait(1100);
         press(Player::onWord);
         QVERIFY(player.wasTold(u"\"seek\",59,"_s));
+        press(Player::farBackWord);
+        QVERIFY(player.wasTold(u"\"seek\",29,"_s) && player.wasTold(u"30 seconds back"_s));
+        press(Player::farOnWord);
+        QVERIFY(player.wasTold(u"\"seek\",57,"_s) && player.wasTold(u"30 seconds on"_s));
+        // The sender moved it in between: the next press counts from there.
+        player.seek(20);
+        says("time-pos", 20);
+        press(Player::onWord);
+        QVERIFY(player.wasTold(u"\"seek\",30,"_s));
         says("time-pos", 4);
         QTest::qWait(1100);
         press(Player::backWord);
@@ -624,6 +633,31 @@ private Q_SLOTS:
                 QVERIFY(player.told.isEmpty());
             }
         }
+    }
+
+    /// A simple sender can only send a film from start to end. mpv moves in what it has loaded, may
+    /// refuse the rest, and must not be told to repeat what may be gone.
+    void onlyFromStartToEnd()
+    {
+        Pretend player;
+        Item item;
+        item.url = QUrl(u"http://192.0.2.7/a.mp4"_s);
+        player.play(item);
+        player.event(R"({"event":"property-change","name":"seekable","data":false})");
+        player.seen();
+        player.event(R"({"event":"property-change","name":"time-pos","data":30})");
+        player.press(Player::onWord);
+        QVERIFY(player.wasTold(u"\"seek\",40,"_s));
+        player.press(Player::backWord);
+        QVERIFY(player.wasTold(u"\"seek\",20,"_s)); // Not 30: nobody knows whether it got to 40.
+        player.press(Player::repeatWord);
+        QVERIFY(player.wasTold(u"show-progress"_s) && !player.wasTold(u"ab-loop"_s));
+        player.press(Player::okWord);
+        QVERIFY(player.wasTold(u"cycle"_s) && !player.wasTold(u"Up repeats a part"_s));
+        // The next one may come from a better sender.
+        player.event(R"({"event":"property-change","name":"seekable"})");
+        player.press(Player::repeatWord);
+        QVERIFY(player.wasTold(u"ab-loop-a"_s));
     }
 
     /// A film that a phone in the house sent has nothing to do with paid films.

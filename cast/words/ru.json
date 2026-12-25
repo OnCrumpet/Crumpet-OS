@@ -44,5 +44,7 @@
  "The part to repeat begins here. Press Up again where it ends.": "Здесь начинается фрагмент для повтора. Нажмите вверх ещё раз там, где он кончается.",
  "This part is repeated now. Up ends that.": "Этот фрагмент теперь повторяется. Вверх — прекратить.",
  "Nothing is repeated any more.": "Повтор выключен.",
- "That part is too short. Press Up where it should begin.": "Этот фрагмент слишком короткий. Нажмите вверх там, где он должен начаться."
+ "That part is too short. Press Up where it should begin.": "Этот фрагмент слишком короткий. Нажмите вверх там, где он должен начаться.",
+ "30 seconds back": "На 30 секунд назад",
+ "30 seconds on": "На 30 секунд вперёд"
 }

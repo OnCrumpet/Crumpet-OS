@@ -44,5 +44,7 @@
  "The part to repeat begins here. Press Up again where it ends.": "要重复的部分从这里开始。在结束处再按一次上键。",
  "This part is repeated now. Up ends that.": "正在重复这一段。按上键结束。",
  "Nothing is repeated any more.": "已不再重复。",
- "That part is too short. Press Up where it should begin.": "这一段太短。请在开始处按上键。"
+ "That part is too short. Press Up where it should begin.": "这一段太短。请在开始处按上键。",
+ "30 seconds back": "后退 30 秒",
+ "30 seconds on": "前进 30 秒"
 }

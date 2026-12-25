@@ -132,7 +132,7 @@ void Player::play(const Item &item)
             return;
         }
         int id = 0;
-        for (const auto *what : {"time-pos", "duration", "pause", "volume", "mute"})
+        for (const auto *what : {"time-pos", "duration", "pause", "volume", "mute", "seekable"})
             say({u"observe_property"_s, ++id, QLatin1StringView(what)});
         say({u"set_property"_s, u"volume"_s, m_volume * 100});
         say({u"set_property"_s, u"mute"_s, m_muted});
@@ -257,7 +257,8 @@ void Player::hear(const QJsonObject &said)
                 mark(-1, -1);
                 note(Stage::tr("Nothing is repeated any more."), 3000);
             }
-        }
+        } else if (name == "seekable"_L1)
+            m_seekable = now.toBool(true);
         else if (name == "duration"_L1 && m_loaded)
             m_length = now.toDouble();
         else if (name == "volume"_L1 && now.isDouble())
@@ -308,6 +309,24 @@ void Player::hear(const QJsonObject &said)
     }
 }
 
+/// Said first: on a slow device the picture takes a moment to follow.
+void Player::move(const QString &key, double by, const QString &text)
+{
+    // A key held down comes many times a second, faster than a slow device finds the places.
+    const qint64 since = m_sinceKey.isValid() ? m_sinceKey.elapsed() : 1000;
+    if (key == m_lastKey && since < 150)
+        return;
+    m_lastKey = key;
+    m_sinceKey.start();
+    // From where the press before leads to, if it surely leads there, and never so far that the film ends by it.
+    const double from = since < 1000 && m_seekable ? m_goal : m_at;
+    m_goal = std::max(0.0, from + by);
+    if (by > 0 && m_length > 0)
+        m_goal = std::max(from, std::min(m_goal, m_length - 3));
+    note(text, 2000);
+    say({u"osd-bar"_s, u"seek"_s, m_goal, u"absolute+exact"_s});
+}
+
 /// What the keys of the remote mean (session/keys.conf).
 void Player::press(const QString &key)
 {
@@ -315,24 +334,21 @@ void Player::press(const QString &key)
         say({u"cycle"_s, u"pause"_s});
         say({u"show-progress"_s});
         // Pausing is the moment to say what else the remote can do. The bar stays under it.
-        if (m_state == Playing && canSeek())
+        if (m_state == Playing && canSeek() && m_seekable)
             note(Stage::tr("OK goes on. Left and right move ten seconds. Up repeats a part."), 6000);
     } else if (!canSeek()) {
         return;
-    } else if (key == QLatin1StringView(backWord) || key == QLatin1StringView(onWord)) {
-        // A key held down comes many times a second, faster than a slow device finds the places.
-        const qint64 since = m_sinceKey.isValid() ? m_sinceKey.elapsed() : 1000;
-        if (key == m_lastKey && since < 150)
-            return;
-        m_lastKey = key;
-        m_sinceKey.start();
-        const bool back = key == QLatin1StringView(backWord);
-        // Said first: on a slow device the picture takes a moment to follow.
-        note(back ? Stage::tr("10 seconds back") : Stage::tr("10 seconds on"), 2000);
-        // From where the press before leads to, and never so far that the film ends by it.
-        const double from = since < 1000 ? m_goal : m_at;
-        m_goal = back ? std::max(0.0, from - 10) : m_length > 0 ? std::max(from, std::min(from + 10, m_length - 3)) : from + 10;
-        say({u"osd-bar"_s, u"seek"_s, m_goal, u"absolute+exact"_s});
+    } else if (key == QLatin1StringView(backWord)) {
+        move(key, -10, Stage::tr("10 seconds back"));
+    } else if (key == QLatin1StringView(onWord)) {
+        move(key, 10, Stage::tr("10 seconds on"));
+    } else if (key == QLatin1StringView(farBackWord)) {
+        move(key, -30, Stage::tr("30 seconds back"));
+    } else if (key == QLatin1StringView(farOnWord)) {
+        move(key, 30, Stage::tr("30 seconds on"));
+    } else if (key == QLatin1StringView(repeatWord) && !m_seekable) {
+        // The beginning may be gone when the end comes. mpv would stand still there, and then end the film.
+        say({u"show-progress"_s});
     } else if (key == QLatin1StringView(repeatWord)) {
         if (m_from < 0) {
             mark(m_at, -1);
@@ -340,6 +356,7 @@ void Player::press(const QString &key)
         } else if (m_to < 0 && m_at > m_from + 1) {
             mark(m_from, m_at);
             // mpv is already a little past the end, and from there it would just play on.
+            m_sinceKey.invalidate(); // The next arrow counts from there.
             say({u"seek"_s, m_from, u"absolute+exact"_s});
             note(Stage::tr("This part is repeated now. Up ends that."), 5000);
         } else if (m_to < 0) {
@@ -378,7 +395,11 @@ void Player::catchUp()
 }
 
 void Player::pause(bool on) { say({u"set_property"_s, u"pause"_s, on}); }
-void Player::seek(double to) { say({u"seek"_s, std::max(0.0, to), u"absolute"_s}); }
+void Player::seek(double to)
+{
+    m_sinceKey.invalidate(); // The next arrow counts from here.
+    say({u"seek"_s, std::max(0.0, to), u"absolute"_s});
+}
 void Player::setSpeed(double speed)
 {
     // What is live has only one.

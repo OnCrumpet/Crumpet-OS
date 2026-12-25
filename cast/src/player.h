@@ -37,7 +37,7 @@ public:
     bool muted() const { return m_muted; }
 
     /// What the keys of a remote say (session/keys.conf), and that Back ended it.
-    static constexpr auto okWord = "ok", backWord = "back", onWord = "on", repeatWord = "repeat";
+    static constexpr auto okWord = "ok", backWord = "back", onWord = "on", farBackWord = "back-far", farOnWord = "on-far", repeatWord = "repeat";
     static constexpr int endedByHand = 7;
     /// The program and what it is given. The test looks at it.
     static QStringList command(const Item &item, const QString &keys, const QString &screen);
@@ -61,6 +61,7 @@ protected:
 private:
     void load(const Item &item);
     void press(const QString &key);
+    void move(const QString &key, double by, const QString &text);
     void note(const QString &text, int milliseconds);
     void mark(double from, double to);
     /// It has a length to move in. A live screen and a picture have none.
@@ -80,6 +81,7 @@ private:
     double m_from = -1; ///< where the part to repeat begins, if one was chosen
     double m_to = -1; ///< where it ends, while it is repeated
     bool m_inPart = false;
+    bool m_seekable = true; ///< its sender can send it from any place, not only from start to end
     double m_goal = 0; ///< where the arrows lead, which m_at reaches a little later
     QString m_lastKey;
     QElapsedTimer m_sinceKey;
