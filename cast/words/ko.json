@@ -27,9 +27,9 @@
  "This could not be shown. Many apps with paid films only let their own app or a certified device show them. Open that app or its website on the TV instead.": "표시할 수 없습니다. 유료 영화를 제공하는 많은 앱은 자체 앱이나 인증된 기기에서만 표시할 수 있게 합니다. TV에서 그 앱이나 웹사이트를 여세요.",
  "Loading…": "불러오는 중…",
  "iPhone and iPad": "iPhone 및 iPad",
- "Open “Phone as remote” on the home screen. It sends photos and films from any phone, without an app. AirPlay does not work with this TV.": "홈 화면에서 “휴대폰을 리모컨으로”를 여세요. 어떤 휴대폰에서든 앱 없이 사진과 영화를 보낼 수 있습니다. 이 TV에서는 AirPlay를 쓸 수 없습니다.",
+ "Open “Phone as remote” on the home screen. It sends photos, films and sound recordings from any phone, without an app. AirPlay does not work with this TV.": "홈 화면에서 “휴대폰을 리모컨으로”를 여세요. 어떤 휴대폰에서든 앱 없이 사진, 영화, 녹음을 보낼 수 있습니다. 이 TV에서는 AirPlay를 쓸 수 없습니다.",
  "Android phone": "Android 휴대폰",
- "For your own photos and films, open “Phone as remote” too. For videos from the web, install the app Grayjay on the phone and press its cast button.": "내 사진과 영화도 “휴대폰을 리모컨으로”로 보내세요. 웹 동영상은 휴대폰에 Grayjay 앱을 설치하고 그 앱의 캐스트 버튼을 누르세요.",
+ "For your own photos, films and sound recordings, open “Phone as remote” too. For videos from the web, install the app Grayjay on the phone and press its cast button.": "내 사진, 영화, 녹음도 “휴대폰을 리모컨으로”로 보내세요. 웹 동영상은 휴대폰에 Grayjay 앱을 설치하고 그 앱의 캐스트 버튼을 누르세요.",
  "Get FCast Sender, a free program for Windows, Mac and Linux. A Mac needs it too: AirPlay does not work here.": "Windows, Mac, Linux용 무료 프로그램인 FCast Sender를 설치하세요. 여기서는 AirPlay를 쓸 수 없으므로 Mac에도 필요합니다.",
  "Loading what %1 sent…": "%1에서 보낸 것을 불러오는 중…",
  "This can take a moment. Back stops it.": "잠시 걸릴 수 있습니다. 뒤로를 누르면 중단됩니다.",
@@ -54,5 +54,7 @@
  "Open an app that can cast to a TV, and choose this TV there. For films of your own that is CastLab or BubbleUPnP, for videos from the web Grayjay.": "TV로 캐스트할 수 있는 앱을 열고 이 TV를 선택하세요. 직접 만든 영상은 CastLab 또는 BubbleUPnP, 웹 동영상은 Grayjay입니다.",
  "They cannot do this here. A grown-up can send the film to the TV with “Phone as remote” on their own home screen.": "여기서는 할 수 없습니다. 어른이 자신의 홈 화면에 있는 ‘휴대폰을 리모컨으로’(으)로 영화를 TV로 보낼 수 있습니다.",
  "One phone, tablet or computer was allowed already, and any other is refused. To allow another one, press “A film from a phone” again.": "휴대폰, 태블릿 또는 컴퓨터 한 대가 이미 허용되었고 다른 기기는 거절됩니다. 다른 기기를 허용하려면 “휴대폰에 있는 영화”를 다시 누르세요.",
- "Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.": "네트워크 주소는 %1입니다. 허용하면 다른 사람이 이 TV를 사용할 때까지, 길어도 네 시간 동안 콘텐츠를 표시하고 음량을 바꿀 수 있습니다. 이 기기 다음에는 다른 기기가 허용되지 않습니다. 예상하지 못한 요청이면 거절하세요."
+ "Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.": "네트워크 주소는 %1입니다. 허용하면 다른 사람이 이 TV를 사용할 때까지, 길어도 네 시간 동안 콘텐츠를 표시하고 음량을 바꿀 수 있습니다. 이 기기 다음에는 다른 기기가 허용되지 않습니다. 예상하지 못한 요청이면 거절하세요.",
+ "Paused": "일시 정지",
+ "That part is too long to repeat. Choose a shorter one.": "구간이 너무 길어 반복할 수 없습니다. 더 짧게 고르세요."
 }

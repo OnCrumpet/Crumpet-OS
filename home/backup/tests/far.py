@@ -1,5 +1,5 @@
 """Places on the network, with the real restic and rclone. rclone also plays the server."""
-import base64, http.client, http.server, json, os, socket, subprocess, threading, time, unittest, unittest.mock, urllib.parse
+import base64, contextlib, http.client, http.server, json, os, random, socket, subprocess, threading, time, unittest, unittest.mock, urllib.parse
 
 import engine as base
 
@@ -14,11 +14,16 @@ class FarTest(base.EngineTest):
 
     def setUp(self):
         super().setUp()
+        # mkosi hands on the proxy of the machine that builds. Python would ask it for the servers here, too.
+        os.environ["no_proxy"] = "127.0.0.1"
         self.there = f"{self.place}/server"
         os.mkdir(self.there)
-        with socket.socket() as free:
-            free.bind(("127.0.0.1", 0))
-            self.port = free.getsockname()[1]
+        # Below those that the system gives out by itself, or a test beside this one could get it meanwhile.
+        while True:
+            self.port = random.randrange(10_000, 30_000)
+            with contextlib.suppress(OSError), socket.socket() as free:
+                free.bind(("127.0.0.1", self.port))
+                break
         # Also one that nobody could reach: it would go on, and whoever reads what the tests say would wait for it.
         self.addCleanup(self.close)
         self.serve()
@@ -593,4 +598,4 @@ class FarTest(base.EngineTest):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    base.side_by_side(FarTest, __file__)

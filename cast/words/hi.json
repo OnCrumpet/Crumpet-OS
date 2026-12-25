@@ -27,9 +27,9 @@
  "This could not be shown. Many apps with paid films only let their own app or a certified device show them. Open that app or its website on the TV instead.": "यह दिखाया नहीं जा सका। पैसे वाली फ़िल्मों के कई ऐप उन्हें सिर्फ़ अपने ऐप या प्रमाणित डिवाइस पर दिखाने देते हैं। टीवी पर वही ऐप या उसकी वेबसाइट खोलें।",
  "Loading…": "लोड हो रहा है…",
  "iPhone and iPad": "iPhone और iPad",
- "Open “Phone as remote” on the home screen. It sends photos and films from any phone, without an app. AirPlay does not work with this TV.": "होम स्क्रीन पर “फ़ोन को रिमोट बनाएँ” खोलें। यह किसी भी फ़ोन से बिना ऐप के फ़ोटो और फ़िल्में भेजता है। इस टीवी के साथ AirPlay काम नहीं करता।",
+ "Open “Phone as remote” on the home screen. It sends photos, films and sound recordings from any phone, without an app. AirPlay does not work with this TV.": "होम स्क्रीन पर “फ़ोन को रिमोट बनाएँ” खोलें। यह किसी भी फ़ोन से बिना ऐप के फ़ोटो, फ़िल्में और रिकॉर्डिंग भेजता है। इस टीवी के साथ AirPlay काम नहीं करता।",
  "Android phone": "Android फ़ोन",
- "For your own photos and films, open “Phone as remote” too. For videos from the web, install the app Grayjay on the phone and press its cast button.": "अपनी फ़ोटो और फ़िल्मों के लिए भी “फ़ोन को रिमोट बनाएँ” खोलें। वेब के वीडियो के लिए फ़ोन पर Grayjay ऐप इंस्टॉल करें और उसका कास्ट बटन दबाएँ।",
+ "For your own photos, films and sound recordings, open “Phone as remote” too. For videos from the web, install the app Grayjay on the phone and press its cast button.": "अपनी फ़ोटो, फ़िल्मों और रिकॉर्डिंग के लिए भी “फ़ोन को रिमोट बनाएँ” खोलें। वेब के वीडियो के लिए फ़ोन पर Grayjay ऐप इंस्टॉल करें और उसका कास्ट बटन दबाएँ।",
  "Get FCast Sender, a free program for Windows, Mac and Linux. A Mac needs it too: AirPlay does not work here.": "FCast Sender लें, जो Windows, Mac और Linux के लिए मुफ़्त प्रोग्राम है। Mac को भी इसकी ज़रूरत है: AirPlay यहाँ काम नहीं करता।",
  "Loading what %1 sent…": "%1 ने जो भेजा, वह लोड हो रहा है…",
  "This can take a moment. Back stops it.": "इसमें थोड़ा समय लग सकता है। “वापस” इसे रोक देता है।",
@@ -54,5 +54,7 @@
  "Open an app that can cast to a TV, and choose this TV there. For films of your own that is CastLab or BubbleUPnP, for videos from the web Grayjay.": "ऐसा ऐप खोलें जो टीवी पर कास्ट कर सके, और उसमें यह टीवी चुनें। अपनी फ़िल्मों के लिए CastLab या BubbleUPnP, वेब के वीडियो के लिए Grayjay।",
  "They cannot do this here. A grown-up can send the film to the TV with “Phone as remote” on their own home screen.": "ये यहाँ ऐसा नहीं कर सकते। कोई बड़ा अपनी होम स्क्रीन पर “फ़ोन को रिमोट बनाएँ” से फ़िल्म टीवी पर भेज सकता है।",
  "One phone, tablet or computer was allowed already, and any other is refused. To allow another one, press “A film from a phone” again.": "एक फ़ोन, टैबलेट या कंप्यूटर को पहले ही अनुमति मिल चुकी है, और बाकी सभी को मना किया जाता है। किसी दूसरे को अनुमति देने के लिए “फ़ोन से फ़िल्म” फिर से दबाएँ।",
- "Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.": "आपके नेटवर्क पर इसका पता %1 है। अनुमति देने पर यह चीज़ें दिखा सकता है और आवाज़ बदल सकता है, जब तक कोई और यह टीवी इस्तेमाल न करे, ज़्यादा से ज़्यादा चार घंटे। इसके बाद किसी और को अनुमति नहीं मिलेगी। अगर आपको इसकी उम्मीद नहीं थी तो मना करें।"
+ "Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.": "आपके नेटवर्क पर इसका पता %1 है। अनुमति देने पर यह चीज़ें दिखा सकता है और आवाज़ बदल सकता है, जब तक कोई और यह टीवी इस्तेमाल न करे, ज़्यादा से ज़्यादा चार घंटे। इसके बाद किसी और को अनुमति नहीं मिलेगी। अगर आपको इसकी उम्मीद नहीं थी तो मना करें।",
+ "Paused": "रुका हुआ",
+ "That part is too long to repeat. Choose a shorter one.": "यह हिस्सा दोहराने के लिए बहुत लंबा है। छोटा हिस्सा चुनें।"
 }

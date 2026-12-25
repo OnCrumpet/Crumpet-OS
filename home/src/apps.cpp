@@ -158,8 +158,10 @@ void Apps::read()
     m_row = decide::arrange(saved, home, m_removed, m_addedEarly);
     const auto fill = [this](QVariantList &list, const QStringList &ids) {
         list.clear();
+        // One that is being removed is gone from here at once. If that fails it comes back, with a note.
         for (const QString &id : ids)
-            list << about(id);
+            if (!m_leaving.contains(id) && !m_along.contains(id))
+                list << about(id);
     };
     m_offered = decide::forChildren(m_row + others);
     fill(m_home, m_held ? QStringList() : m_row);
@@ -199,12 +201,13 @@ void Apps::lookForGone(const QStringList &before)
     }
 }
 
-bool Apps::tellsTheWay(const QString &id)
+bool Apps::tellsTheWay(const QString &id, const QString &who)
 {
-    QStringList told = m_settings.value(u"told"_s).toStringList();
+    const QString key = decide::isChild(who) ? u"told-%1"_s.arg(who) : u"told"_s;
+    QStringList told = m_settings.value(key).toStringList();
     if (!decide::tellsTheWay(id, told))
         return false;
-    m_settings.setValue(u"told"_s, told << id);
+    m_settings.setValue(key, told << id);
     return true;
 }
 
@@ -261,6 +264,7 @@ void Apps::uninstall(const QString &id)
     });
     const QString program = command.takeFirst();
     process->start(program, command);
+    read();
 }
 
 void Apps::stays(const QString &id, int removal)
@@ -268,7 +272,9 @@ void Apps::stays(const QString &id, int removal)
     if (m_leaving.value(id).removal != removal)
         return;
     m_along.removeIf([&](const auto &one) { return one.value() == id; });
-    Q_EMIT couldNotRemove(id, m_leaving.take(id).name);
+    const QString name = m_leaving.take(id).name;
+    read();
+    Q_EMIT couldNotRemove(id, name);
 }
 
 bool Apps::canAdd() const
@@ -486,7 +492,7 @@ void Apps::save(const QStringList &row)
 
 void Apps::move(const QString &id, int by)
 {
-    save(decide::moved(m_row, id, by));
+    save(decide::moved(m_row, id, by, m_leaving.keys() + m_along.keys()));
 }
 
 void Apps::addToHome(const QString &id)

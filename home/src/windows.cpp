@@ -101,6 +101,8 @@ void Windows::added(PlasmaWindow *window)
     };
     m_all.prepend({window, id, {}, 0, window->pid(), false, {}, false, window->title(), {}, {}, {}, {}});
     m_all.first().since.start();
+    // It may be a question about something that is not saved. Nothing is asked again after that.
+    m_behind.clear();
     connect(window, &PlasmaWindow::appIdChanged, this, meet);
     connect(window, &PlasmaWindow::titleChanged, this, [this, window, id] {
         if (Open *open = find(id); open && open->title != window->title()) {
@@ -164,12 +166,15 @@ void Windows::removed(const QString &id)
     const QString app = open->app, from = open->from;
     const quint32 pid = open->pid;
     m_all.remove(open - m_all.constData());
+    const QString behind = m_behind.take(id);
+    if (Open *one = find(behind); one && !m_behind.values().contains(behind) && one->window && m_closingSince.elapsed() < 10000)
+        one->window->requestClose();
     Pictures::forget(id);
     if (m_front == id) {
         // A program may ask something before its own window was ever in front, as VLC does the first
         // time. Once answered, that window comes. In a Flatpak many have the same number.
         const auto next = std::ranges::find_if(m_all, [&](const Open &one) {
-            return one.window && !one.window->isMinimized() && !one.window->skipTaskbar() && (!m_held || may(one)) && one.app == app && (!app.isEmpty() || one.pid == pid);
+            return one.window && !one.window->isMinimized() && !one.window->skipTaskbar() && (!m_held || may(one)) && (one.id == behind || (one.app == app && (!app.isEmpty() || one.pid == pid)));
         });
         // KWin would show whatever app was under it. Closing an app leads to the one it was opened
         // from, else home.
@@ -270,6 +275,7 @@ void Windows::update()
             about = {{u"id"_s, QString()}, {u"name"_s, open.window->title()}, {u"icon"_s, open.window->appId()}, {u"colour"_s, u"#2b3242"_s}};
         about[u"window"_s] = open.id;
         about[u"title"_s] = open.window->title();
+        about[u"app"_s] = m_apps->about(open.app).value(u"name"_s).toString();
         about[u"picture"_s] = open.picture ? u"image://window/%1/%2"_s.arg(open.id).arg(open.picture) : QString();
         m_open << about;
         called.append({about[u"name"_s].toString(), open.window->title()});
@@ -399,15 +405,61 @@ void Windows::close(const QString &id)
     askToClose(id);
 }
 
-void Windows::askToClose(const QString &id)
+/// A box may have another name than what it belongs to, or one that no app is known by.
+bool Windows::ofOneApp(const Open &one, const Open &other) const
+{
+    // In a Flatpak many have the same number.
+    return (one.app == other.app && (!one.app.isEmpty() || one.pid == other.pid))
+        || one.window->parentWindow() == other.window || other.window->parentWindow() == one.window;
+}
+
+void Windows::closeApp(const QString &id)
+{
+    const Open *open = find(id);
+    if (!open || !open->window)
+        return;
+    QStringList all{id};
+    for (const Open &other : std::as_const(m_all))
+        if (other.id != id && other.window && !other.window->skipTaskbar() && (!m_held || may(other)) && ofOneApp(*open, other))
+            all << other.id;
+    m_apps->arrived(); // Closed by the person, so it is not to come back.
+    const auto before = std::exchange(m_behind, {});
+    m_closingSince.start();
+    for (const QString &one : std::as_const(all)) {
+        const auto *window = find(one)->window.data();
+        if (const auto *parent = window->parentWindow().data(); parent && all.contains(QString::fromLatin1(parent->uuid())))
+            m_behind.insert(one, QString::fromLatin1(parent->uuid()));
+    }
+    // What has a box of its own in front does not listen, as in LibreOffice. It is asked once that is gone.
+    // A box that was asked before and is still there may never go: then it is not waited for.
+    QStringList later;
+    for (const auto &[box, behind] : m_behind.asKeyValueRange())
+        if (!before.contains(box))
+            later << behind;
+    for (const QString &one : std::as_const(all))
+        if (!later.contains(one))
+            askToClose(one, false);
+    sayWhatStays(all);
+}
+
+void Windows::askToClose(const QString &id, bool say)
 {
     if (Open *open = find(id); open && open->window)
         open->window->requestClose();
-    QTimer::singleShot(1500, this, [this, id] {
+    if (say)
+        sayWhatStays({id});
+}
+
+void Windows::sayWhatStays(const QStringList &asked)
+{
+    QTimer::singleShot(1500, this, [this, asked] {
         // It may have a question instead, about something that is not saved.
         const auto *active = m_manager->activeWindow();
-        if (const Open *open = find(id); open && open->window && (!m_held || may(*open)) && active && (active == open->window || active == m_home))
-            Q_EMIT closing(m_apps->about(open->app).value(u"name"_s, open->window->title()).toString());
+        for (const QString &id : asked)
+            if (const Open *open = find(id); open && open->window && (!m_held || may(*open)) && active && (active == open->window || active == m_home)) {
+                Q_EMIT closing(m_apps->about(open->app).value(u"name"_s, open->window->title()).toString());
+                return;
+            }
     });
 }
 
@@ -429,8 +481,9 @@ void Windows::closeRemoved(const QString &app, const QString &name, bool asked)
         if (decide::isWebApp(app) ? open.app == "io.github.oncrumpet.browser"_L1 && shows && (asked || open.id != m_front) : open.app == app || appOf(open) == app)
             all << open.id;
     }
+    // Without a word about it: a note already says that the app was removed.
     for (const QString &id : std::as_const(all))
-        askToClose(id);
+        askToClose(id, false);
 }
 
 /// Asks KWin for a picture of the window, kept in memory only and thrown away with the window.

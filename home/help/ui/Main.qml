@@ -45,7 +45,7 @@ Window {
             height: parent.height - y - 60 * Look.u
             focus: true
             list: help.topics.map(topic => ({ label: topic.name, sign: topic.sign }))
-            onCurrentIndexChanged: if (activeFocus) { pages.at = currentIndex; questions.toFirst() }
+            onCurrentIndexChanged: if (activeFocus && currentIndex >= 0) { pages.at = currentIndex; questions.toFirst() }
             onListChanged: pages.at = currentIndex
             onBack: Qt.quit()
             Keys.onRightPressed: if (!device.rightToLeft) questions.enter()
