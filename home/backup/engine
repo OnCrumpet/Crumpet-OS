@@ -412,7 +412,8 @@ def spoken(place, secret):
 
 def why_not(trouble):
     """What rclone's words mean for the person."""
-    low = trouble.lower()
+    # restic says how long it waits and which bytes it wants. 503 milliseconds are no answer of a server.
+    low = re.sub(r"retrying after \S+|load\([^)]*\)", "", trouble.lower())
     if re.search(r"logon is invalid|logon failure|wrong password|account (has been|is) (locked|disabled)|password (has )?expired|\b401\b|unauthorized|username or password|no public access", low):
         return No("login", why=trouble[-600:])
     if FULL.search(trouble):
