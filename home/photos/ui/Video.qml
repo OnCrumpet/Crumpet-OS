@@ -142,9 +142,11 @@ Window {
 
     Rectangle {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: (hint.visible ? 320 : 260) * Look.u
+        height: (hint.visible ? 340 : 260) * Look.u
         gradient: Gradient {
             GradientStop { position: 0; color: "transparent" }
+            // Old tapes have the date in this corner, in bright letters.
+            GradientStop { position: 0.35; color: hint.visible ? "#d9000000" : "#50000000" }
             GradientStop { position: 1; color: "#e6000000" }
         }
         opacity: window.bar ? 1 : 0
@@ -173,11 +175,12 @@ Window {
                 visible: window.seen && !window.plays
                 horizontalAlignment: Text.AlignLeft   // as the lines above, in Arabic too
                 width: parent.width
-                color: Look.dim
+                font.pixelSize: 30 * Look.u
                 text: (window.steps ? [qsTr("Left and right: one picture")] : []).concat(qsTr("Up: larger"), qsTr("OK: go on")).join("   ·   ")
             }
         }
     }
+    Hint { zoom: window.zoom }
     Words {
         visible: !window.seen
         anchors.centerIn: parent

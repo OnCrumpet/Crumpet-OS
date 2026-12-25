@@ -38,5 +38,8 @@
  "Opening the video…": "正在打开视频…",
  "Left and right: one picture": "左右键：逐帧查看",
  "Up: larger": "上键：放大",
- "OK: go on": "OK：继续播放"
+ "OK: go on": "OK：继续播放",
+ "Arrows: move": "方向键：移动",
+ "OK: larger": "OK：放大",
+ "Back: normal size": "返回：恢复原大小"
 }

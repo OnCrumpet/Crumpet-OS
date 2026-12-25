@@ -9,6 +9,7 @@ FocusScope {
     property bool secret: false
     property bool seen: false
     property bool pad: false          // only digits, as on a phone
+    property bool address: false      // of a computer: often numbers with dots between them
     property int least: 0
     property var done: null
     property var no: null
@@ -44,6 +45,7 @@ FocusScope {
     ] : board.rows()
     function rows() {
         const lines = marks ? Letters.signs.map(line => [...line]) : Letters.rowsOf(letters, upper, knows ? knows.keyboard : "")
+        if (address && !marks && letters.latin) lines[0] = [...lines[0], "."]
         const wide = lines.some(line => line.length > 10) ? 11 : 10
         const all = lines.map(line => line.map(c => ({ types: c, label: Letters.shown(c), wide: wide / line.length })))
         if (choices.length) {
@@ -72,7 +74,7 @@ FocusScope {
     property bool early: false
     onWholeChanged: early = false
     function ask(what) {
-        title = what.title; secret = !!what.secret; pad = !!what.pad; least = what.least || 0; done = what.done
+        title = what.title; secret = !!what.secret; pad = !!what.pad; address = !!what.address; least = what.least || 0; done = what.done
         no = what.no || null; topic = what.topic || ""; finishes = what.finish || qsTr("Join")
         text = sound = ""; seen = early = false; capital = !!what.capital; marks = false
         // A name is written in one's own letters, a password hardly ever.
