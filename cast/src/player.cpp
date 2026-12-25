@@ -304,7 +304,8 @@ void Player::hear(const QJsonObject &said)
     } else if (event == "start-file"_L1) {
         // What was said before was about the one before.
         m_loaded = true;
-    } else if (event == "playback-restart"_L1 && m_state == Loading) {
+    } else if (event == "playback-restart"_L1 && m_state == Loading && (m_loaded || m_screen)) {
+        // Before "start-file" it is the one before that began, just as the next was sent.
         // Now it can be seen.
         say({u"set_property"_s, u"osd-msg1"_s, words()});
         if (!m_screen && !rules::isSound(m_item) && !rules::isPicture(m_item) && !m_item.title.isEmpty())

@@ -680,6 +680,13 @@ private Q_SLOTS:
         }
         came("pcm_s24le", 96000);
         QVERIFY(player.told.last().endsWith(u"\"$>Sea\\nPCM, 96 kHz\"]"_s));
+        // The song before begins just as the next is sent: it is not the next that began.
+        player.play(song);
+        player.told.clear();
+        player.event(R"({"event":"playback-restart"})");
+        QVERIFY(player.told.isEmpty() && player.state() == Player::Loading);
+        player.seen();
+        QVERIFY(player.wasTold(asks));
         // A name that nobody knows, one that is not what it seems, and no rate.
         player.told.clear();
         came("wmav2", 44100);
@@ -691,6 +698,19 @@ private Q_SLOTS:
         player.play(song);
         player.seen();
         QVERIFY(!player.wasTold(asks));
+    }
+
+    /// A computer's screen comes in with mpv itself, and nothing is loaded later.
+    void screenBegins()
+    {
+        Pretend player;
+        Item screen;
+        screen.url = QUrl(u"http://192.0.2.7/whep"_s);
+        screen.mime = u"application/x-whep"_s;
+        QVERIFY(rules::isScreen(screen));
+        player.play(screen);
+        player.event(R"({"event":"playback-restart"})");
+        QCOMPARE(player.state(), Player::Playing);
     }
 
     /// The remote's keys go to mpv, and what they say there has to be what the player listens for.
