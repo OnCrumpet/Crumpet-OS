@@ -62,7 +62,7 @@
    ],
    "rests": {
     "home/ui/QuickMenu.qml": ["pointer.choose(front.id, !pointer.fits(front.id))"],
-    "fetch-apps.sh": ["BROWSER=0.5.3"],
+    "fetch-apps.sh": ["BROWSER=0.6.0"],
     "remote/page/index.html": ["Slide to move the pointer. Tap to click."]
    }
   },
