@@ -51,7 +51,13 @@ Window {
         }
     }
 
-    readonly property bool asked: guests.asking !== ""
+    // Someone said yes to this address, and is asked whether phones may always find the TV before the film
+    // comes. Afterwards most leave with Home, and would never see that question.
+    property string allowing: ""
+    readonly property string askingFrom: guests.askingFrom
+    onAskingFromChanged: allowing = ""
+    onAllowingChanged: guests.stay(allowing !== "")
+    readonly property bool asked: guests.asking !== "" && allowing === ""
     property bool yes: true
     // Someone may be pressing OK just as the question comes up.
     property bool early: false
@@ -59,10 +65,13 @@ Window {
     // Let in, and on its way.
     readonly property bool loading: !asked && stage.loading
     onLoadingChanged: if (loading) closing = false
-    // The first time that someone closes the page: phones find the TV only while it is open, and
-    // people expect them to find it always.
+    // One who may already was faster. Then the question about the other starts again.
+    readonly property bool comes: stage.loading
+    onComesChanged: if (comes) allowing = ""
+    // Or the first time that someone closes the page: phones find the TV only while it is open, and people
+    // expect them to find it always.
     property bool closing: false
-    readonly property bool offers: closing && !asked && !loading
+    readonly property bool offers: (closing || allowing !== "") && !asked && !loading
     onOffersChanged: if (offers) comesUp()
     function comesUp() { row = 0; yes = true; early = true; thinks.restart() }
     // Back on the page itself. The OK that was meant for what was there before must not turn the switch.
@@ -70,17 +79,35 @@ Window {
     onPlainChanged: if (plain) { early = true; thinks.restart() }
     Timer { id: thinks; interval: 1200; onTriggered: window.early = false }
     property int row: 0
-    readonly property int rows: guests.allowed > 0 ? 2 : 1
-    onRowsChanged: row = Math.min(row, rows - 1)
-    onVisibleChanged: { row = 0; closing = false; if (visible) { always.look(); stage.readTrouble() } if (asked) comesUp() }
+    // A grown-up lets one phone show something while a child has the TV. The page is the child's then:
+    // it says how, and changes nothing.
+    readonly property bool lent: guests.lent
+    // Until it is known who is there, and once a child's time is over, there is nothing to change either.
+    readonly property bool grown: guests.grown && always.looked
+    // The service may have been busy.
+    Timer { running: window.visible && !window.grown && !window.lent; interval: 5000; repeat: true; onTriggered: always.look() }
+    readonly property int rows: !grown ? 0 : guests.allowed > 0 ? 2 : 1
+    onRowsChanged: row = Math.max(0, Math.min(row, rows - 1))
+    onVisibleChanged: { row = 0; closing = false; allowing = ""; if (visible) { always.look(); stage.readTrouble() } if (asked) comesUp() }
 
     function pick() {
         // Never put off: who sends again and again brings up something new every moment.
-        if (!asked && !offers && row === 1) return guests.forget()
+        if (!asked && !offers && grown && row === 1) return guests.forget()
         if (early) return
-        if (asked) guests.answer(yes)
+        if (asked) {
+            // While something else is on its way, a question of ours would be hidden by it.
+            if (!yes || !always.open || stage.busy) return guests.answer(yes)
+            allowing = askingFrom
+        } else if (offers && allowing !== "") {
+            closing = false
+            always.on = yes
+            // It stays until the yes has reached the film. Another OK meanwhile means nothing.
+            early = true
+            thinks.restart()
+            guests.answer(true)
+        }
         else if (offers) { always.on = yes; close() }
-        else if (!loading) always.on = !always.on
+        else if (!loading && grown) always.on = !always.on
     }
 
     Item {
@@ -93,6 +120,7 @@ Window {
                 if (event.isAutoRepeat) return
                 if (window.asked) guests.answer(false)
                 else if (window.loading) stage.end()
+                else if (window.allowing !== "") window.allowing = "" // To the question before.
                 else if (window.offers) {
                     // Whoever presses Back twice at once has not read it, and is asked another time.
                     if (!window.early) always.on = false
@@ -126,7 +154,12 @@ Window {
                     : qsTr("Ready. This TV is called “%1”. You will be asked here before anything is shown.").arg(door.name)
             }
             Repeater {
-                model: [
+                model: window.lent ? [
+                    { who: qsTr("For a grown-up"), how: guests.taken ? qsTr("One phone, tablet or computer was allowed already, and any other is refused. To allow another one, press “A film from a phone” again.") : qsTr("Stay until the film runs. The first phone, tablet or computer that you allow here can show anything on it. Any other is refused.") },
+                    { who: qsTr("Android phone or tablet"), how: qsTr("Open an app that can cast to a TV, and choose this TV there. For films of your own that is CastLab or BubbleUPnP, for videos from the web Grayjay.") },
+                    { who: qsTr("Windows"), how: qsTr("Click a film, song or photo with the right mouse button and choose “Cast to Device”.") },
+                    { who: qsTr("iPhone and iPad"), how: qsTr("They cannot do this here. A grown-up can send the film to the TV with “Phone as remote” on their own home screen.") }
+                ] : [
                     { who: qsTr("iPhone and iPad"), how: qsTr("Open “Phone as remote” on the home screen. It sends photos and films from any phone, without an app. AirPlay does not work with this TV.") },
                     { who: qsTr("Android phone"), how: qsTr("For your own photos and films, open “Phone as remote” too. For videos from the web, install the app Grayjay on the phone and press its cast button.") },
                     { who: qsTr("Windows"), how: qsTr("Click a film, song or photo with the right mouse button and choose “Cast to Device”.") },
@@ -145,7 +178,7 @@ Window {
             }
         }
         Column {
-            visible: page.visible
+            visible: page.visible && window.grown
             anchors.bottom: parent.bottom
             width: parent.width
             spacing: 12 * window.u
@@ -176,6 +209,7 @@ Window {
             // chosen at first: people press OK to hurry the film.
             Choice {
                 width: parent.width
+                visible: window.grown
                 text: qsTr("Ask again about everyone who was allowed")
                 chosen: window.row === 1
                 onPicked: { window.row = 1; window.pick() }
@@ -198,7 +232,8 @@ Window {
                 width: parent.width
                 color: window.dim
                 lineHeight: 1.25
-                text: window.asked ? qsTr("Its address on your network is %1. If you allow it, it can show things and change the volume until it was not used for two hours. Say no if you did not expect this.").arg(guests.askingFrom)
+                text: window.asked && window.lent ? qsTr("Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.").arg(guests.askingFrom)
+                    : window.asked ? qsTr("Its address on your network is %1. If you allow it, it can show things and change the volume until it was not used for two hours. Say no if you did not expect this.").arg(guests.askingFrom)
                     : qsTr("If not, they only find it while “Cast to this TV” is open. Either way you are asked here before anything is shown, and you can change this on that page.")
             }
             Row {

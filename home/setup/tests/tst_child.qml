@@ -49,6 +49,7 @@ Item {
         function change(what) { children = [Object.assign({}, child, what), ...children.slice(1)] }
     }
     QtObject { id: windows; property var open: []; function windowOf(id) { return "" } function goTo(window) {} }
+    QtObject { id: sound; property bool works: true; property bool muted: false }
     QtObject { id: device; property string time: "7:00" }
     QtObject { id: place; property bool rightToLeft: false }
     ChildHome { id: page; anchors.fill: parent }
@@ -56,7 +57,9 @@ Item {
     Sheet { id: sheet }
     SignalSpy { id: grown; target: page; signalName: "wantsApp" }
     SignalSpy { id: trouble; target: page; signalName: "trouble" }
-    SignalSpy { id: tells; target: page; signalName: "tells" }
+    SignalSpy { id: phone; target: page; signalName: "wantsPhone" }
+    SignalSpy { id: loud; target: page; signalName: "wantsSound" }
+    SignalSpy { id: wished; target: page; signalName: "wished" }
     SignalSpy { id: more; target: page; signalName: "more" }
 
     TestCase {
@@ -79,7 +82,7 @@ Item {
             apps.lock = ""
             settings.reset()
             page.toStart()
-            grown.clear(); more.clear(); trouble.clear(); tells.clear()
+            grown.clear(); more.clear(); trouble.clear(); phone.clear(); loud.clear(); wished.clear()
         }
         /// What the remote is on. It has to be something that is seen.
         function at() {
@@ -252,14 +255,176 @@ Item {
             careful()
             compare(yes, 2)
         }
-        function test_aFilmFromAPhoneIsExplained() {
-            apps.here = ["io.github.oncrumpet.cast"]
+        function test_aWebsiteWithATileIsTheWholeBrowser() {
+            const site = { id: Child.browser + ".app-dogs", name: "Dogs", web: "own" }
+            const give = () => { settings.page.asked = null; settings.lines().find(one => one.label === "Dogs").run() }
+            top.all = [site]
+            settings.open("c1", "apps")
+            give()
+            const asked = settings.page.asked
+            verify(asked && asked.text.includes("other websites too"))
+            verify(!settings.child.apps.includes(site.id))
+            asked.choices[0].run()
+            compare(apps.started, Child.browser) // That is where the lock is.
+            asked.choices[1].run()
+            verify(settings.child.apps.includes(site.id))
+            // Also who may open the browser: that may be taken back later, and the tile stays.
+            settings.reset()
+            family.change({ apps: [Child.browser] })
+            settings.open("c1", "apps")
+            give()
+            verify(settings.page.asked && !settings.child.apps.includes(site.id))
+            settings.reset()
+            family.change({ apps: [] })
+            settings.open("c1", "apps")
+            apps.lock = "home"
+            give()
+            verify(!settings.page.asked && settings.child.apps.includes(site.id))
+            // One that Crumpet Market made for another browser: the lock is not in there.
+            settings.reset()
+            family.change({ apps: [] })
+            settings.open("c1", "apps")
+            top.all = [{ id: "crumpet-web-dogs", name: "Dogs", web: "other" }]
+            give()
+            compare(settings.page.asked.choices.length, 2)
+            verify(!settings.page.asked.text.includes("lock") && !settings.child.apps.includes("crumpet-web-dogs"))
+        }
+        function test_settingsSayHowAWebsiteGetsATile() {
+            const how = () => settings.lines().find(one => one.label === "Add a website with a tile of its own")
+            settings.open("c1", "apps")
+            verify(!how())
+            apps.here = [Child.browser]
+            how().run()
+            compare(apps.started, Child.browser)
+        }
+        function test_aSheetSaysItWithDrawings() {
+            const drawn = findChild(sheet, "drawn")
+            sheet.ask({ title: "a", choices: [{ label: "b" }] })
+            const without = drawn.parent.height
+            verify(!drawn.visible)
+            sheet.ask({ title: "a", signs: ["heart", "go", "grownup"], choices: [{ label: "b" }] })
+            tryVerify(() => drawn.visible && drawn.width > 0)
+            verify(drawn.parent.height > without)
+            sheet.leave()
+            // The next question is about something else.
+            sheet.ask({ title: "a", choices: [{ label: "b" }] })
+            tryVerify(() => !drawn.visible)
+            sheet.leave()
+        }
+        function test_backLeadsHomeOnlyWhereAGameHasNoUseForIt() {
+            compare(Games.all.filter(game => !Games.deaf(game.id)).map(game => game.name).join(), "DuckRun")
+            compare([Games.deaf(""), Games.deaf(Child.browser)].join(), "false,false")
+        }
+        function test_aFilmFromAPhoneIsForAGrownUpToAllow() {
+            apps.here = [Child.casting]
+            compare(page.list.map(one => one.id).join(), ["a", "b", Child.casting, ""].join())
             keys(Qt.Key_Right, Qt.Key_Right, Qt.Key_Return)
-            keys(Qt.Key_Down, Qt.Key_Right)
             compare(at(), "A film from a phone")
+            compare(phone.count, 1)
+            compare([apps.started, family.asked.length, more.count].join(), ",0,0")
+            keys(Qt.Key_Right, Qt.Key_Return)
+            compare(page.part, "wishes")
+            verify(!page.list.some(one => one.id === Child.casting)) // It is nothing to wish for.
+            // On a page that is still empty there is only the plus.
+            page.leave()
+            apps.allowed = []
+            compare(page.list.length, 1)
+        }
+        function test_aPhoneIsLentOnlyWithAYes() {
+            let asked = null, no = 0
+            const said = []
+            const lend = () => Child.lend(family.child, what => asked = what, trouble => said.push(trouble), () => ++no)
+            lend()
+            compare(family.asked.length, 0)
+            asked.no()
+            asked.choices[1].run()
+            compare([no, family.asked.length].join(), "2,0")
+            family.refuses = true
+            asked.choices[0].run()
+            compare(said.join(), "Not now")
+            compare(family.asked[0].do + family.asked[0].who + family.asked[0].on, "lendc1true")
+        }
+        function test_theFilmTakesThePinAndEndsIt() {
+            let sheet = null, then = null, done = []
+            const home = { open: () => done.push("open"), pin: next => { done.push("pin"); then = next }, ask: what => { done.push("ask"); sheet = what },
+                lock: () => done.push("lock"), say: trouble => { if (trouble) done.push(trouble) } }
+            const film = rules => { done = []; sheet = then = null; Child.film(family.child, rules, home) }
+            film({ lent: null, phone: null })
+            compare(done.join(), "pin")
+            compare(family.asked.length, 0)
+            then()
+            sheet.choices[0].run()
+            compare(done.join(), "pin,ask,lock,open")
+            film({ lent: null, phone: null })
+            then()
+            sheet.no()
+            compare(done.join(), "pin,ask,lock")
+            family.refuses = true
+            film({ lent: null, phone: null })
+            then()
+            sheet.choices[0].run()
+            compare(done.join(), "pin,ask,lock,Not now")
+            family.refuses = false
+            // Nobody was let in yet: the grown-up may still be on the way to the phone.
+            film({ lent: "one", phone: null })
+            compare(done.join(), "open")
+            film({ lent: "one", phone: "192.0.2.7" })
+            sheet.choices[0].run()
+            compare(done.join(), "ask,open")
+            film({ lent: "one", phone: "192.0.2.7" })
+            sheet.choices[1].run()
+            compare(done.join(), "ask,pin")
+            // The network changed, and nobody is let in any more.
+            film({ lent: "one", phone: "" })
+            compare(done.join(), "pin")
+        }
+        function test_aWishIsAnsweredOnce() {
+            keys(Qt.Key_Right, Qt.Key_Right, Qt.Key_Return)
+            family.refuses = true
             keys(Qt.Key_Return)
-            compare(tells.count, 1)
-            compare(family.child.wishes.length, 0)
+            compare([wished.count, trouble.count].join(), "0,1")
+            family.refuses = false
+            keys(Qt.Key_Return)
+            compare(wished.count, 1)
+            compare(wished.signalArguments[0][0].id, "c")
+            // Not for every heart, nor for one that is taken back.
+            keys(Qt.Key_Return, Qt.Key_Right, Qt.Key_Return)
+            compare(wished.count, 1)
+            keys(Qt.Key_Escape, Qt.Key_Return, Qt.Key_Right, Qt.Key_Right, Qt.Key_Return)
+            compare(wished.count, 2)
+        }
+        function test_aLongNameLeavesTheTimeReadable() {
+            const time = findChild(page, "time"), under = findChild(page, "under")
+            family.change({ left: 4500 })
+            // How wide the row of buttons and the time are is known only once they are drawn.
+            tryVerify(() => time.visible && !under.visible)
+            family.change({ name: "Marie-Antoinette Wilhelmina Eleo" })
+            tryVerify(() => !time.visible && under.visible)
+            family.change({ left: null })
+            tryVerify(() => !time.visible && !under.visible)
+        }
+        function test_soundIsWithinReach() {
+            for (const mirrored of [false, true]) {
+                place.rightToLeft = mirrored
+                const [on, back] = mirrored ? [Qt.Key_Left, Qt.Key_Right] : [Qt.Key_Right, Qt.Key_Left]
+                page.toStart()
+                keys(Qt.Key_Up, on)
+                compare(at(), "Sound")
+                keys(on)
+                compare(at(), "Somebody else")
+                keys(back, Qt.Key_Return)
+                compare(loud.count, mirrored ? 2 : 1)
+                keys(back)
+                compare(at(), "Another picture")
+            }
+            place.rightToLeft = false
+            // A device without sound has no such button.
+            sound.works = false
+            keys(Qt.Key_Right)
+            compare(at(), "Somebody else")
+            keys(Qt.Key_Left)
+            compare(at(), "Another picture")
+            sound.works = true
         }
         function test_twelveWishesAreEnough() {
             const many = Array.from({ length: 14 }, (_, i) => "w" + i)

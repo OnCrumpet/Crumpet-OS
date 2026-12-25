@@ -157,6 +157,11 @@ FocusScope {
         lines.push({ kind: "switch", label: qsTr("Sounds of the buttons"), about: qsTr("Only here, and never while something plays."), value: device.clicks, run: () => device.clicks = !device.clicks })
         return lines
     }
+    readonly property var videoDid: ({
+        fsrcnnx: qsTr("Last video: the best filter (AI)."), anime4k: qsTr("Last video: a lighter filter (AI)."), lanczos: qsTr("Last video: the lightest filter (no AI)."),
+        slow: qsTr("The graphics chip was too slow for the last video, so it played as it always did."),
+        broken: qsTr("This does not work with the graphics chip in this device. Video plays as it always did."),
+        waiting: qsTr("Play a video full screen in Crumpet Browser, then come back here to see how it did.") })
     function pictureLines() {
         const lines = [
             { kind: "slider", label: qsTr("Size of words and pictures"), sign: "screen", about: qsTr("Here, and in many apps when they are opened again"), value: (device.size - 0.8) / 0.8 * 100, says: Math.round(device.size * 100) + "%",
@@ -164,6 +169,11 @@ FocusScope {
             { kind: "switch", label: qsTr("High contrast"), sign: "contrast", about: qsTr("White on black, with a line around what can be chosen."), value: device.contrast, run: () => device.contrast = !device.contrast }]
         // Also where the voice does not know the language, or nobody could switch it off.
         if (aloud.able || aloud.on) lines.push({ kind: "switch", label: qsTr("Read the screen aloud"), sign: "sound", about: qsTr("Here and in the quick menu. Apps have to do it themselves."), value: aloud.on, run: () => aloud.on = !aloud.on })
+        if (sharper.able) {
+            lines.push({ kind: "switch", label: qsTr("Sharper video"), sign: "film", about: qsTr("Improves 1080p video in the browser on a 4K screen. The graphics chip works harder, so the device can get warmer."), value: sharper.on, run: () => sharper.on = !sharper.on })
+            if (sharper.on) lines.push({ kind: "switch", label: qsTr("Show before and after"), about: qsTr("Left half as it was, right half sharper."), value: sharper.compares, run: () => sharper.compares = !sharper.compares })
+            if (sharper.on && videoDid[sharper.did]) lines.push({ kind: "says", sign: "info", label: videoDid[sharper.did] })
+        }
         const best = device.modes.find(m => m.best), used = device.modes.find(m => m.used)
         if (!device.modes.length) return lines
         lines.push({ kind: "head", label: qsTr("Resolution") })
@@ -230,9 +240,9 @@ FocusScope {
             { kind: "switch", label: qsTr("Less movement"), about: qsTr("Things change at once instead of sliding."), value: device.calm, run: () => device.calm = !device.calm },
             { kind: "switch", label: qsTr("Show “Get started”"), about: qsTr("A row with a few things to add to a new device."), value: device.suggests, run: () => device.suggests = !device.suggests },
             { kind: "switch", label: qsTr("Show system tools"), about: qsTr("A last row with the programs that came with the system, such as a terminal. Most need a mouse."), value: device.showTools, run: () => device.showTools = !device.showTools },
-            { kind: "go", label: qsTr("Go back to Plasma Bigscreen"), about: qsTr("KDE's home screen for TVs. You can return from there."), sign: "restart",
-              run: () => ask({ title: qsTr("Go back to Plasma Bigscreen?"), text: qsTr("Open apps are closed. To return, open “Crumpet's own home screen” there.") + (family.children.length ? " " + qsTr("The children have no home screens of their own there, and nothing keeps them in one.") : ""), choices: [
-                  { label: qsTr("Go back"), run: () => device.useBigscreen() }, { label: qsTr("Stay here") }] }) },
+            { kind: "go", label: qsTr("Use Plasma Bigscreen instead"), about: qsTr("KDE's home screen for TVs. You can return from there."), sign: "restart",
+              run: () => ask({ title: qsTr("Use Plasma Bigscreen instead?"), text: qsTr("Open apps are closed. To return, open “Crumpet's own home screen” there.") + (family.children.length ? " " + qsTr("The children have no home screens of their own there, and nothing keeps them in one.") : ""), choices: [
+                  { label: qsTr("Use Bigscreen"), run: () => device.useBigscreen() }, { label: qsTr("Stay here") }] }) },
             { kind: "head", label: qsTr("Make it yours") },
             { kind: "says", label: qsTr("Every page is a plain file"), about: qsTr("Copy one from /usr/share/crumpet-home/ui to ~/.local/share/crumpet-home/ui and change it. If it does not work, the original is used.") }]
     }
@@ -246,6 +256,7 @@ FocusScope {
             ...(network.canAsk ? [{ kind: "switch", label: qsTr("Is there internet?"), sign: "wifi-3", about: qsTr("Every few minutes, from Arch Linux, which this system is made from."), value: network.asks, run: () => network.asks = !network.asks }] : []),
             asks(qsTr("What time is it?"), "clock", qsTr("About every half hour, from time servers that volunteers run.")),
             asks(qsTr("The weather"), "globe", qsTr("Only after you chose a place. The Norwegian weather service learns the place to about a kilometre.")),
+            asks(qsTr("Your backups"), "backup", qsTr("Only to a Nextcloud or network drive that you connected. They are locked with your code before they leave.")),
             { kind: "says", sign: "info", label: qsTr("Whoever is asked sees your internet address"), about: qsTr("That is so with everything on the internet.") },
             { kind: "head", label: qsTr("Apps") },
             { kind: "says", label: qsTr("Every app decides itself what it sends"), about: qsTr("Crumpet Market and Crumpet Browser each have a page about it in their own settings.") }]
@@ -311,6 +322,11 @@ FocusScope {
         }
     }
     Connections {
+        target: sharper
+        function onCouldNot() { page.tell(qsTr("Sharper video"), page.videoDid.broken) }
+        function onCouldNotKeep() { page.tell(qsTr("That did not work"), qsTr("This could not be kept. The storage may be full.")) }
+    }
+    Connections {
         target: network
         function onCouldNotJoin(name, why, wrongPassword) {
             // In the middle of typing something else, or in an app.
@@ -342,6 +358,8 @@ FocusScope {
     onVisibleChanged: if (!visible) { bluetooth.answer(""); childrenPages.reset() }   // The question went with the page.
     // Nothing says when a new version has been checked.
     Timer { interval: 20000; repeat: true; running: page.visible && page.section === "system" && device.trial; onTriggered: device.readSystem() }
+    // How the last video did, also right after coming back from it.
+    Timer { interval: 5000; repeat: true; triggeredOnStart: true; running: page.visible && page.section === "picture" && windows.atHome; onTriggered: sharper.look() }
     // Networks come and go. While they are on the screen, look again now and then.
     Timer { interval: 15000; repeat: true; running: page.visible && page.section === "network"; onTriggered: network.look() }
 

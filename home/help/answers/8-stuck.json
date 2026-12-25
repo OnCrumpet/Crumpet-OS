@@ -26,11 +26,11 @@
    "do": [
     "In Plasma Bigscreen, open “Crumpet's own home screen”."
    ],
-   "then": "Your apps and files are the same in both. To change on purpose, use {Go back to Plasma Bigscreen} on the page {Home screen} of the settings.",
+   "then": "Your apps and files are the same in both. To change on purpose, use {Use Plasma Bigscreen instead} on the page {Home screen} of the settings.",
    "rests": {
-    "home/session/start": ["[ $failures -lt 4 ] || { crumpet-home-switch --only-set bigscreen"],
+    "home/session/start": ["[ $failures -lt 4 ] || { crumpet-home-switch --stopped"],
     "home/session/io.github.oncrumpet.home.try.desktop": ["Name=Crumpet's own home screen"],
-    "home/ui/SettingsPage.qml": ["qsTr(\"Go back to Plasma Bigscreen\")"]
+    "home/ui/SettingsPage.qml": ["qsTr(\"Use Plasma Bigscreen instead\")"]
    }
   },
   {

@@ -34,5 +34,9 @@
  "Plug in a USB stick or a memory card with photos or videos. They show up here by themselves.": "사진이나 동영상이 담긴 USB 메모리나 메모리 카드를 꽂으세요. 여기에 자동으로 나타납니다.",
  "Your phone can send photos and videos here. There is no app to install.": "휴대폰에서 사진과 동영상을 여기로 보낼 수 있습니다. 앱을 설치할 필요가 없습니다.",
  "Send from a phone": "휴대폰에서 보내기",
- "%1 could not be opened": "%1 앱을 열 수 없습니다"
+ "%1 could not be opened": "%1 앱을 열 수 없습니다",
+ "Opening the video…": "동영상을 여는 중…",
+ "Left and right: one picture": "왼쪽, 오른쪽: 한 장면씩",
+ "Up: larger": "위: 확대",
+ "OK: go on": "OK: 계속 재생"
 }

@@ -1,0 +1,5 @@
+kcmutils_add_qml_kcm(kcm_mediacenter_crumpet_upscaler SOURCES settings.cpp)
+target_link_libraries(kcm_mediacenter_crumpet_upscaler Qt6::DBus Qt6::Quick KF6::KCMUtilsQuick KF6::ConfigCore)
+target_compile_definitions(kcm_mediacenter_crumpet_upscaler PRIVATE WORDS="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-os/upscaler/words")
+install(DIRECTORY words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-os/upscaler)
+add_test(NAME words COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/check-words.py)

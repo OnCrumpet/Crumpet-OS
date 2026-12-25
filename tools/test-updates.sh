@@ -42,7 +42,9 @@ is() {
   local now; now=$(status | jq -rc "if type == \"object\" and has(\"${1%%.*}\") then .$1 else \"not told\" end")
   [ "$now" = "$2" ] && ok "$1 is $2" || bad "$1 is ${now:-not told}, not $2"
 }
-start() { sh true; for _ in $(seq 150); do sh "pgrep -x plasmashell" >/dev/null && return; sleep 2; done; bad "the home screen did not come up"; exit 1; }
+# What the edition starts into.
+screen=plasmashell; [ "$edition" != tv ] || screen=crumpet-home
+start() { sh true; for _ in $(seq 150); do sh "pgrep -x $screen" >/dev/null && return; sleep 2; done; bad "the home screen did not come up"; exit 1; }
 fresh() { vm quit 2>/dev/null; sleep 1; vm start "$one" 1280 720; start; }
 # Waits until VERSION runs and is no longer on trial.
 settled() {
@@ -292,8 +294,8 @@ fill() {
 back() { # The home screen came up, stays up, and can be used.
   local first _
   for _ in $(seq 12); do
-    first=$(sh "pgrep -x plasmashell"); sleep 20
-    [ -n "$first" ] && [ "$(sh "pgrep -x plasmashell")" = "$first" ] && [ "$(status)" != null ] && { ok "the home screen works $1"; return; }
+    first=$(sh "pgrep -x $screen"); sleep 20
+    [ -n "$first" ] && [ "$(sh "pgrep -x $screen")" = "$first" ] && [ "$(status)" != null ] && { ok "the home screen works $1"; return; }
   done
   bad "no home screen $1"
 }
@@ -403,6 +405,19 @@ quiet() { # What crumpet-os-quiet.timer does every hour. The timer itself is off
   while sleep 3; [[ $(sh "systemctl show -P ActiveState crumpet-os-quiet") != @(inactive|failed) ]]; do :; done
   say "  $(sh "journalctl -b -o cat -n 1 _SYSTEMD_UNIT=crumpet-os-quiet.service")"
 }
+own_tells() { # Crumpet's own home screen for the TV says it by itself, so nothing else may.
+  # An older version that runs again is no longer on trial from its first second, so the home screen may still be coming.
+  start
+  local _ ended
+  [ "$(sh "systemctl --user -M crumpet@ is-active crumpet-home.target")" = active ] || { bad "Crumpet's own home screen is not there to say it"; return; }
+  # What would show the window has run, and did not stay to show it.
+  for _ in $(seq 20); do
+    ended=$(sh "systemctl --user -M crumpet@ show -P ExecMainExitTimestampMonotonic crumpet-os-tell")
+    [[ $ended =~ ^[1-9] ]] && { ok "nothing covers the home screen, which says it"; return; }
+    sleep 3
+  done
+  bad "a window says it as well, or nothing has looked: $(sh "systemctl --user -M crumpet@ show -P ActiveState crumpet-os-tell")"
+}
 tells() { # A window on Bigscreen, a notification elsewhere. It stays until someone answers.
   local _ what=notify-send; [ "$edition" != tv ] || what="qml .*tell.qml"
   for _ in $(seq 20); do sh "pgrep -u crumpet -f '$what'" >/dev/null && { ok "it is said on the screen"; return; }; sleep 3; done
@@ -414,12 +429,16 @@ t_quiet() { # An update comes by itself, and what the system did by itself is sa
   person crumpet-os-update automatic install; quiet; is waiting "$v2"
   restart; settled "$v2"; is news null
   person crumpet-os-update rollback; is news null; restart; settled "$v1"
-  is news.kind went_back; tells
+  is news.kind went_back; if [ "$edition" = tv ]; then own_tells; else tells; fi
   quiet; is waiting null
   person crumpet-os-update seen "went_back-$v2"; is news null
   publish 3 "" garbage; quiet; is waiting null # It has asked already today.
-  sh "rm /var/lib/crumpet-os/looked"; quiet; is waiting 3; restart; settled "$v1"
+  sh "rm /var/lib/crumpet-os/looked"; quiet; is waiting 3
+  # On a TV also with Bigscreen, which somebody can have chosen.
+  if [ "$edition" = tv ]; then person crumpet-home-switch --only-set bigscreen; screen=plasmashell; fi
+  restart; settled "$v1"
   is news.kind failed; is news.version 3; tells
+  [ "$edition" != tv ] || screen=crumpet-home
 }
 t_reset() {
   fresh; publish "$v2"
@@ -471,6 +490,11 @@ t_pin() { # What asks for a PIN when the person chose that, and what never does.
   installed "$v2"; restart; settled "$v2"
   sh "echo $(base64 -w0 "$top/tools/type-pin.py") | base64 -d > $type; chmod 755 $type"
   # The home screen's own window for passwords comes before a terminal, and nobody can type there.
+  # Crumpet's own is one program with that window, so a TV takes Bigscreen for this.
+  if [ "$edition" = tv ]; then
+    screen=plasmashell; person crumpet-home-switch bigscreen; start
+    for _ in $(seq 30); do sh "pgrep -u crumpet -f polkit-kde-auth" >/dev/null && break; sleep 2; done
+  fi
   sh "systemctl --user -M crumpet@ stop plasma-polkit-agent; pkill -f polkit-kde-auth"
   person crumpet-os-update rollback; is waiting null
   person $type 1111 crumpet-os-update rollback; is waiting null
@@ -493,6 +517,7 @@ t_pin() { # What asks for a PIN when the person chose that, and what never does.
   right 1379 lock-screen && ok "after the wait the right one works" || bad "the right PIN does not work after the wait"
   person crumpet-os-reset --erase-everything; sleep 20
   chosen '"ask"' "erasing asks too"
+  [ "$edition" != tv ] || screen=crumpet-home # After erasing, nobody has chosen anything.
   erase "$type 2580"; chosen null "erased with the PIN"
 }
 
@@ -518,7 +543,13 @@ chooses() { # KEY...: goes there and presses OK, and waits for the page after th
   bad "no next page after $*"; exit 1
 }
 t_repair() { # What someone sees who has no second computer, and that a few keys are enough.
-  local env=/home/crumpet/.config/plasma-workspace/env
+  # What keeps Plasma waiting. Crumpet's own home screen for the TV comes after a unit instead.
+  local file=.config/plasma-workspace/env/stuck.sh stuck='mkdir -p .config/plasma-workspace/env; echo sleep infinity > .config/plasma-workspace/env/stuck.sh'
+  if [ "$edition" = tv ]; then
+    file=.config/systemd/user/stuck.service stuck='mkdir -p .config/systemd/user/crumpet-home.target.d
+      printf "[Service]\nType=oneshot\nExecStart=sleep infinity\n" > .config/systemd/user/stuck.service
+      printf "[Unit]\nRequires=stuck.service\nAfter=stuck.service\n" > .config/systemd/user/crumpet-home.target.d/stuck.conf'
+  fi
   fresh; sh "echo kept > /home/crumpet/file; sync"
   say "  the plug is pulled during three starts"
   local before n since
@@ -535,10 +566,10 @@ t_repair() { # What someone sees who has no second computer, and that a few keys
   [ "$(sh "for _ in \$(seq 50); do test -e /var/lib/crumpet-os/starts || break; sleep 1; done; test -e /var/lib/crumpet-os/starts || echo gone")" = gone ] && ok "it counts from the beginning" || bad "it still counts"
 
   say "  a setting keeps the home screen from starting"
-  sh "runuser -u crumpet -- sh -c 'mkdir -p $env; echo sleep infinity > $env/stuck.sh'; sync; systemctl reboot"
+  sh "cd /home/crumpet && echo $(base64 -w0 <<< "$stuck") | base64 -d | runuser -u crumpet -- sh; sync; systemctl reboot"
   repair_shows "when there is no home screen"; chooses down; vm key down ret
   gone "with fresh settings"
-  sh "ls /home/crumpet/.before-repair/*/.config/plasma-workspace/env/stuck.sh" | grep -q stuck && ok "the old settings are kept" || bad "the old settings are lost"
+  sh "ls /home/crumpet/.before-repair/*/$file" | grep -q stuck && ok "the old settings are kept" || bad "the old settings are lost"
 
   say "  the data partition cannot be opened"
   # As if there were a version with changes, which is only right as long as this folder can be seen.

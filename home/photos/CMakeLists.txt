@@ -1,5 +1,5 @@
 # Crumpet Photos. See README.md.
-find_package(Qt6 6.8 REQUIRED COMPONENTS Quick DBus Network Svg Test)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Quick DBus Multimedia Network Svg Test)
 find_package(KF6WindowSystem 6.19 REQUIRED)
 set(helper "${CMAKE_INSTALL_PREFIX}/lib/crumpet-home/crumpet-photos-open" CACHE STRING "Where Crumpet Photos finds its second program")
 set(share "${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home" CACHE STRING "Where Crumpet Photos finds ui/ and photos/")
@@ -14,14 +14,18 @@ target_compile_definitions(crumpet-photos PRIVATE HELPER="${helper}" SHARE_DIR="
 target_link_libraries(crumpet-photos PRIVATE read Qt6::Quick Qt6::DBus Qt6::Network Qt6::Svg KF6::WindowSystem)
 
 # This one loads FFmpeg and the libraries for an iPhone's photos, through Qt.
-add_executable(crumpet-photos-open src/helper.cpp src/player.cpp src/open.cpp src/looks.h ../src/pads.cpp ../src/decide.cpp ../src/pictures.cpp)
+add_executable(crumpet-photos-open src/helper.cpp src/player.cpp src/steps.cpp src/open.cpp src/looks.h ../src/pads.cpp ../src/decide.cpp ../src/pictures.cpp)
 target_compile_definitions(crumpet-photos-open PRIVATE SHARE_DIR="${share}")
-target_link_libraries(crumpet-photos-open PRIVATE Qt6::Quick Qt6::DBus Qt6::Svg)
+target_link_libraries(crumpet-photos-open PRIVATE Qt6::Quick Qt6::DBus Qt6::Multimedia Qt6::Svg)
 
 add_executable(read-test tests/read.cpp)
 target_compile_definitions(read-test PRIVATE PHOTOS_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(read-test PRIVATE read Qt6::Test)
 add_test(NAME read COMMAND read-test)
+
+add_executable(steps-test tests/steps.cpp src/steps.cpp)
+target_link_libraries(steps-test PRIVATE Qt6::Test)
+add_test(NAME steps COMMAND steps-test)
 
 add_executable(phone-test tests/phone.cpp src/phone.cpp)
 target_link_libraries(phone-test PRIVATE Qt6::Gui Qt6::Network Qt6::Test KF6::WindowSystem)

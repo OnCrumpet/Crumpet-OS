@@ -1,0 +1,12 @@
+[Unit]
+Description=Back Up to the Drive That Was Chosen, If It Is Time
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/crumpet-home/backup-engine now --if-due
+# Behind everything that a person is doing.
+Nice=15
+IOSchedulingClass=idle
+CPUWeight=20
+# A full first backup of a large disk takes many hours.
+TimeoutStartSec=infinity

@@ -1,11 +1,21 @@
 #!/bin/bash
 # crumpet-home-switch crumpet|bigscreen
 # Chooses the TV's home screen, and starts it at once: open apps are closed. With --only-set
-# before the name, it takes effect at the next sign-in.
+# before the name, it takes effect at the next sign-in. With --stopped alone it writes down that
+# Crumpet's own keeps stopping, so Bigscreen comes until the system has another version.
+folder=${XDG_CONFIG_HOME:-$HOME/.config}/crumpet-home
+if [ "$1" = --stopped ]; then
+  mkdir -p "$folder"
+  # Also in memory, for a disk that is full.
+  (. "${CRUMPET_RELEASE:-/usr/lib/os-release}"; echo "version $IMAGE_VERSION") |
+    tee "$folder/stopped-in" > "$XDG_RUNTIME_DIR/crumpet-home-stopped-in"
+  exit
+fi
 now=true
 [ "$1" != --only-set ] || { now=false; shift; }
-[[ ${1:-} =~ ^(crumpet|bigscreen)$ ]] || { sed -n '2,4s/^# //p' "$0" >&2; exit 2; }
-folder=${XDG_CONFIG_HOME:-$HOME/.config}/crumpet-home
+[[ ${1:-} =~ ^(crumpet|bigscreen)$ ]] || { sed -n '2,5s/^# //p' "$0" >&2; exit 2; }
+# Who asks for one gets it, also if it kept stopping before.
+rm -f "$folder/stopped-in" "$XDG_RUNTIME_DIR"/crumpet-{home-stopped-in,kwin-stopped}
 mkdir -p "$folder" && echo "$1" > "$folder/chosen.new" && mv "$folder/chosen.new" "$folder/chosen" || exit 1
 $now || exit 0
 # The device signs in again by itself, to what was chosen. Ours ends when its script does;

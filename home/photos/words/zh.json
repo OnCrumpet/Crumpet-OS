@@ -34,5 +34,9 @@
  "Plug in a USB stick or a memory card with photos or videos. They show up here by themselves.": "插入存有照片或视频的 U 盘或存储卡，内容会自动显示在这里。",
  "Your phone can send photos and videos here. There is no app to install.": "手机可以把照片和视频发送到这里，无需安装应用。",
  "Send from a phone": "从手机发送",
- "%1 could not be opened": "无法打开“%1”"
+ "%1 could not be opened": "无法打开“%1”",
+ "Opening the video…": "正在打开视频…",
+ "Left and right: one picture": "左右键：逐帧查看",
+ "Up: larger": "上键：放大",
+ "OK: go on": "OK：继续播放"
 }
