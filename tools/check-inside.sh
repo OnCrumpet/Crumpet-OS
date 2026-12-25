@@ -179,7 +179,16 @@ if [ "$edition" = tv ]; then
   sleep 20
   echo "CHECK shot bigscreen"; sleep 8
   # Plasma may not take the first try if it has only just come.
-  to_own() { local _; for _ in 1 2 3; do as_user --wait crumpet-home-switch crumpet; wait_for 45 own_home && return; done; return 1; }
+  to_own() {
+    local _
+    for _ in 1 2 3; do
+      as_user --wait crumpet-home-switch crumpet
+      wait_for 30 own_home && return
+      # Ours may only be slow. Asked again, it would start anew.
+      pgrep -u crumpet -x plasmashell || break
+    done
+    wait_for 60 own_home
+  }
   check "Crumpet's own home screen comes back" to_own
   # Killed as often as makes it give up. The PIN of children would keep Bigscreen away, and there are none yet.
   stops() { local old; for _ in {1..4}; do wait_for 60 own_home || return 1; old=$(pgrep -u crumpet -x crumpet-home); kill -s KILL "$old" || return 1; wait_for 30 gone "$old" || return 1; done; }

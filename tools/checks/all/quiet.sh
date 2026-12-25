@@ -8,6 +8,7 @@ echo broken > "$broken"
 if [ "$edition" = tv ]; then
   as_user --wait crumpet-home-switch bigscreen
   check "Bigscreen is there for what is told" wait_for 90 bigscreen_up
+  check "and has drawn" wait_for 60 own_shell bigscreen
 fi
 systemctl --machine=crumpet@.host --user restart crumpet-os-tell.service
 case $edition in
