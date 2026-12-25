@@ -214,11 +214,10 @@ Window {
     // Music is for the home screen alone. An app that is on its way already ends it, so that it is
     // gone before a film begins. Apps that play without saying so are noticed by the program itself.
     property bool tvOff: false
-    Binding {
-        target: music
-        property: "fits"
-        value: windows.atHome && !starting.shown && !playing.plays && !keys.resting && !window.lit && !window.tvOff && sound.works && !sound.muted
-    }
+    readonly property bool quiet: windows.atHome && !starting.shown && !playing.plays && !keys.resting && !window.lit && !window.tvOff && sound.works && !sound.muted
+    Binding { target: music; property: "fits"; value: window.quiet && !startup.ringing }
+    // Once when the device was switched on. Not over the voice that reads the screen, which begins then too.
+    Binding { target: startup; property: "fits"; value: window.quiet && !aloud.on && !ringing.open }
     // Which of its layers play. It gets thinner beside things to read, and when nobody is doing
     // anything. While someone types, and after five minutes alone, only the ambience stays.
     // Moving, pressing and the quick menu change nothing: it stays in the background.

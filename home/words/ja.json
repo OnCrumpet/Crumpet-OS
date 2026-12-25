@@ -340,6 +340,8 @@
  "Blue": "青",
  "Violet": "紫",
  "Pink": "ピンク",
+ "Sound when it starts": "起動時の音",
+ "Short and soft, each time the device is switched on.": "デバイスの電源を入れるたびに、短く静かに鳴ります。",
  "Sounds of the buttons": "ボタンの音",
  "Only here, and never while something plays.": "この画面だけで鳴り、何かの再生中は鳴りません。",
  "Music": "音楽",

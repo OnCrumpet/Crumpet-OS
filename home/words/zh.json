@@ -340,6 +340,8 @@
  "Blue": "蓝色",
  "Violet": "紫色",
  "Pink": "粉色",
+ "Sound when it starts": "开机声音",
+ "Short and soft, each time the device is switched on.": "每次打开设备时，短促而轻柔。",
  "Sounds of the buttons": "按键音",
  "Only here, and never while something plays.": "仅在此处，播放内容时不会响。",
  "Music": "音乐",

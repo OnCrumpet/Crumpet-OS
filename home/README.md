@@ -82,6 +82,12 @@ how to put your own in its place.
 While it plays, the sound card is in use, so an update that comes by itself waits, as it does for a
 film. Ten minutes later it can go on.
 
+### The sound when it starts
+
+A short, soft sound is heard once when the device was switched on and its home screen is there, not
+after sleep. Settings > Sound turns it off. [startup/README.md](startup/README.md) says when it is
+left out, and where it is from.
+
 ### The TV's own remote
 
 HDMI can carry the keys of the TV's remote (CEC). Makers call it Anynet+, Bravia Sync, Simplink and
@@ -150,6 +156,7 @@ ordinary program beside it, so an app that crashes does not take it along.
 | `files/` | [Crumpet Files](files/README.md): files on the device and in shared folders at home, a program of its own |
 | `words/` | The texts in other languages |
 | `music/` | What plays on the home screen |
+| `startup/` | The sound when the device starts |
 | `session/` | What the TV signs in to, and choosing between this and Bigscreen |
 | `family/` | The service of the system that keeps the children's profiles and counts their time |
 
@@ -187,7 +194,8 @@ KWin only tells an installed program about other windows, so "Open now" stays em
 - A keyboard that wants a code typed on it gets half a minute, which is Bluetooth's own limit.
 - The names on controllers come from Linux's own drivers and were tried with simulated ones.
 - While an app is being installed, the home screen does not show it yet.
-- A sound output that sleeps can swallow the first small sound.
+- A sound output that sleeps can swallow the first small sound. The sound when it starts has a second
+  and a half of silence in front for that, which has not been tried on a real TV.
 - Whoever watches the TV sees which digits are chosen with the arrows.
 - The screen goes dark when nobody is there, but is not switched off.
 - No search, and nothing from inside apps on the home screen.

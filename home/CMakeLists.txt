@@ -86,13 +86,13 @@ find_package(KF6Screen REQUIRED)
 find_package(PkgConfig REQUIRED)
 # The small sounds are handed to the sound server by its own library, which PulseAudioQt uses too.
 pkg_check_modules(PULSE REQUIRED IMPORTED_TARGET libpulse libpulse-mainloop-glib)
-# Reads the music of the home screen.
+# Reads the music of the home screen, and the sound when it starts.
 pkg_check_modules(OPUS REQUIRED IMPORTED_TARGET opusfile)
 
 add_executable(crumpet-home
     src/main.cpp src/agent.cpp src/aloud.cpp src/door.cpp src/apps.cpp src/windows.cpp src/keys.cpp src/pads.cpp src/sound.cpp
     src/network.cpp src/device.cpp src/notices.cpp src/pictures.cpp src/tv.cpp src/bluetooth.cpp src/family.cpp
-    src/playing.cpp src/batteries.cpp src/clicks.cpp src/music.cpp setup/src/setup.cpp weather/src/clock.cpp)
+    src/playing.cpp src/batteries.cpp src/clicks.cpp src/music.cpp src/startup.cpp setup/src/setup.cpp weather/src/clock.cpp)
 target_compile_definitions(crumpet-home PRIVATE UI_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home/ui")
 target_link_libraries(crumpet-home PRIVATE choose decide KF6::ConfigCore Qt6::Quick Qt6::DBus Qt6::Svg KF6::Service
     KF6::KIOGui KF6::GlobalAccel KF6::PulseAudioQt KF6::Screen KF6::NetworkManagerQt KF6::BluezQt Plasma::KWaylandClient
@@ -100,6 +100,10 @@ target_link_libraries(crumpet-home PRIVATE choose decide KF6::ConfigCore Qt6::Qu
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_test(NAME family COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/family.py)
+add_executable(startup-test tests/startup.cpp src/startup.cpp)
+target_compile_definitions(startup-test PRIVATE HOME_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(startup-test PRIVATE Qt6::Test PkgConfig::PULSE PkgConfig::OPUS)
+add_test(NAME startup COMMAND startup-test)
 add_test(NAME start COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/start.sh)
 
 add_subdirectory(photos)
@@ -109,6 +113,7 @@ add_subdirectory(files)
 
 install(TARGETS crumpet-home RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)
+install(FILES startup/startup.ogg DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/startup)
 install(DIRECTORY music/layers/ DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/music)
 install(PROGRAMS session/crumpet-tv-session session/crumpet-home-switch DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(PROGRAMS session/start DESTINATION lib/crumpet-home)

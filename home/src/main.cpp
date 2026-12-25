@@ -19,6 +19,7 @@
 #include "pictures.h"
 #include "playing.h"
 #include "sound.h"
+#include "startup.h"
 #include "tv.h"
 #include "windows.h"
 #include "../setup/src/setup.h"
@@ -116,6 +117,7 @@ int main(int argc, char **argv)
     hold();
     // The person's own file, where there is one.
     Music music(QFileInfo(theirs).path() + u"/music/home.ogg"_s, share + u"/music"_s);
+    Startup startup(share + u"/startup/startup.ogg"_s);
     QObject::connect(&pads, &Pads::homeButton, &keys, &Keys::homeButton);
     QObject::connect(&pads, &Pads::homeButtonGone, &keys, &Keys::homeButtonGone);
     QObject::connect(&keys, &Keys::pressed, &pads, &Pads::send);
@@ -158,6 +160,7 @@ int main(int argc, char **argv)
         context->setContextProperty(u"batteries"_s, &batteries);
         context->setContextProperty(u"clicks"_s, &clicks);
         context->setContextProperty(u"music"_s, &music);
+        context->setContextProperty(u"startup"_s, &startup);
         context->setContextProperty(u"aloud"_s, &aloud);
         context->setContextProperty(u"door"_s, &door);
         engine->load(QUrl::fromLocalFile(files + u"/Main.qml"_s));
