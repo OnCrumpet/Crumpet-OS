@@ -47,9 +47,14 @@ cover() { # what the program does, what must have happened, for whom
   [ "$(tr '\n' ' ' < "$place/did")" = "$2" ] || { echo "$3: $(tr '\n' ' ' < "$place/did")"; bad=1; }
 }
 cover '/bin/sleep 0.5; echo page >> "$place/did"; touch "$2"; /bin/sleep 5' "page target rest " "the last page comes first"
+# KWin begins without an arrow, and no app may.
+printf '#!/bin/sh\n[ -z "$XCURSOR_THEME$XCURSOR_SIZE" ] || echo "no arrow" >> "$place/did"; echo rest >> "$place/did"; exit 0\n' > "$place/crumpet-home"
+export XCURSOR_THEME=crumpet-nothing XCURSOR_SIZE=24
 cover 'exit 1' "target rest " "a last page that cannot be shown"
 [ "$(wc -l < "$place/slept")" -lt 10 ] || { echo "Nothing comes, and it waited for it"; bad=1; }
 cover 'exec /bin/sleep 30 > /dev/null 2>&1' "target rest " "a last page that never comes"
+
+unset XCURSOR_THEME XCURSOR_SIZE
 
 # Which home screen a sign-in leads to, while there are children. Both only
 # say here that they were asked for.

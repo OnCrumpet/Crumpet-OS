@@ -1,9 +1,12 @@
 #include "pointer.h"
 #include "keys.h"
+#include "../setup/src/things.h"
+#include <KService>
 #include "qwayland-fake-input.h"
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCall>
+#include <QFile>
 #include <QGuiApplication>
 #include <QKeyEvent>
 #include <QScreen>
@@ -104,9 +107,36 @@ bool Pointer::able() const
     return m_kwin->isActive();
 }
 
+static bool madeForDesk(const QString &app)
+{
+    const auto entry = KService::serviceByStorageId(app + u".desktop"_s);
+    return entry && decide::madeForDesk(app, entry->categories());
+}
+
+static bool hasMouse()
+{
+    QFile list(u"/proc/bus/input/devices"_s);
+    if (!list.open(QIODevice::ReadOnly))
+        return false;
+    const auto all = things::in(QString::fromUtf8(list.readAll()));
+    return std::any_of(all.cbegin(), all.cend(), [](const things::Thing &one) { return one.kind == "mouse"_L1; });
+}
+
 bool Pointer::fits(const QString &app) const
 {
-    return m_choices.value(app, decide::onlyKnowsMouse(app)).toBool();
+    if (m_choices.contains(app))
+        return m_choices.value(app).toBool();
+    return decide::onlyKnowsMouse(app) || (madeForDesk(app) && !hasMouse());
+}
+
+bool Pointer::tellsOfIt(const QString &app)
+{
+    // Not among the choices, which have the names of the apps.
+    const QString key = u"told/"_s + app;
+    if (!able() || m_on || m_choices.contains(app) || m_choices.contains(key) || !madeForDesk(app))
+        return false;
+    m_choices.setValue(key, true);
+    return true;
 }
 
 void Pointer::choose(const QString &app, bool on)

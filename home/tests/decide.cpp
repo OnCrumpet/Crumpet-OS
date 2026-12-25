@@ -407,6 +407,17 @@ private Q_SLOTS:
         QVERIFY(onlyKnowsMouse(QStringLiteral("org.tuxpaint.Tuxpaint")));
         QVERIFY(!onlyKnowsMouse(QStringLiteral("io.github.oncrumpet.browser")));
         QVERIFY(!onlyKnowsMouse(QString()));
+        QVERIFY(madeForDesk(QStringLiteral("org.libreoffice.LibreOffice.writer"), {QStringLiteral("Office"), QStringLiteral("WordProcessor")}));
+        QVERIFY(madeForDesk(QStringLiteral("org.mozilla.firefox"), {QStringLiteral("Network"), QStringLiteral("WebBrowser")}));
+        QVERIFY(!madeForDesk(QStringLiteral("io.github.oncrumpet.browser"), {QStringLiteral("Network"), QStringLiteral("WebBrowser")}));
+        QVERIFY(!madeForDesk(QStringLiteral("crumpet-web-1"), {QStringLiteral("Network"), QStringLiteral("WebBrowser")}));
+        QVERIFY(!madeForDesk(QStringLiteral("tv.kodi.Kodi"), {QStringLiteral("AudioVideo"), QStringLiteral("Player"), QStringLiteral("TV")}));
+        QVERIFY(!madeForDesk(QStringLiteral("org.example.Draw"), {QStringLiteral("Graphics"), QStringLiteral("Game")}));
+        QVERIFY(!madeForDesk(QString(), {QStringLiteral("Office")}));
+        QVERIFY(endsWhenLeft(QStringLiteral("io.github.oncrumpet.photos")));
+        QVERIFY(!endsWhenLeft(QStringLiteral("io.github.oncrumpet.browser")));
+        QVERIFY(!endsWhenLeft(QStringLiteral("io.github.oncrumpet.market")));
+        QVERIFY(!endsWhenLeft(QStringLiteral("tv.kodi.Kodi")));
     }
     void aNetworkAsksOnlyForWhatItNeeds()
     {

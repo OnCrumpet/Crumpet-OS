@@ -299,6 +299,11 @@ Window {
             // Not over a question, an alarm or something else that is being said: once those are gone.
             if (menu.open || pinPage.open || ringing.open || (notes.note && !notes.note.stays)) { restart(); return }
             const app = windows.atHome || window.shut ? null : windows.open.find(one => one.window === windows.front)
+            if (app && app.id && pointer.tellsOfIt(app.id)) {
+                window.wayOutOf = app.id
+                notes.say({ topic: "way", icon: "input-mouse", title: qsTr("%1 was made for a mouse").arg(apps.about(app.id).name || app.name), text: qsTr("If the arrows do nothing, hold Home. The quick menu has a pointer that they can move.") })
+                return
+            }
             // A window that no app is known by has its own name there.
             if (app && !Games.deaf(app.id) && apps.tellsTheWay(app.id || app.icon, family.who)) {
                 window.wayOutOf = app.id || app.icon
@@ -559,6 +564,13 @@ Window {
             sheet.ask({ title: qsTr("The children's profiles could not be read"), text: qsTr("The storage may be damaged. The children have to be added again in Settings."), choices: [
                 { label: qsTr("All right"), sign: "check", run: () => family.ask({ do: "set" }, trouble => window.say(trouble)) }] })
         }
+    }
+    // Whoever chose that on the setup's last page. The family's service takes a moment.
+    property string next: place.takeNext()
+    Timer {
+        interval: 100
+        running: window.next !== "" && window.stage === "grown" && settings.sections.some(one => one.name === window.next)
+        onTriggered: { const next = window.next; window.next = ""; if (windows.atHome) window.showSettings(next) }
     }
     // Nobody is there: this is not a child's time.
     Binding { target: family; property: "away"; value: (keys.resting || window.lit) && windows.atHome }

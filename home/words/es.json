@@ -528,5 +528,7 @@
  "A website that opens in Crumpet Browser, which leads to other websites too.": "Un sitio web que se abre en Crumpet Browser, desde donde se llega también a otros sitios.",
  "Add a website with a tile of its own": "Añadir un sitio web con su propio icono",
  "Open the website in Crumpet Browser, and choose “Add this site as an app” in its menu. Then it is in this list.": "Abre el sitio web en Crumpet Browser y elige «Add this site as an app» en su menú. Después aparece en esta lista.",
- "A website. Its browser leads to other websites too.": "Un sitio web. Desde su navegador se llega también a otros sitios."
+ "A website. Its browser leads to other websites too.": "Un sitio web. Desde su navegador se llega también a otros sitios.",
+ "%1 was made for a mouse": "%1 está pensada para un ratón",
+ "If the arrows do nothing, hold Home. The quick menu has a pointer that they can move.": "Si las flechas no hacen nada, mantén pulsado Inicio. En el menú rápido hay un puntero que pueden mover."
 }

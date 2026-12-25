@@ -528,5 +528,7 @@
  "A website that opens in Crumpet Browser, which leads to other websites too.": "Сайт, который открывается в Crumpet Browser, откуда можно попасть и на другие сайты.",
  "Add a website with a tile of its own": "Добавить сайт с собственной плиткой",
  "Open the website in Crumpet Browser, and choose “Add this site as an app” in its menu. Then it is in this list.": "Откройте сайт в Crumpet Browser и выберите в его меню «Add this site as an app». После этого он появится в этом списке.",
- "A website. Its browser leads to other websites too.": "Сайт. Из его браузера можно попасть и на другие сайты."
+ "A website. Its browser leads to other websites too.": "Сайт. Из его браузера можно попасть и на другие сайты.",
+ "%1 was made for a mouse": "%1 рассчитано на мышь",
+ "If the arrows do nothing, hold Home. The quick menu has a pointer that they can move.": "Если стрелки ничего не делают, удерживайте кнопку «Домой». В быстром меню есть указатель, который они могут двигать."
 }

@@ -47,6 +47,8 @@ public:
     bool waits() const { return !m_starting.isEmpty() && !m_arrives.isActive(); }
     /// The person does not want to wait for it. It opens behind the home screen then.
     Q_INVOKABLE void leave();
+    /// The same with Back on the page that waits for it. One of our own small apps is ended then.
+    Q_INVOKABLE void callOff();
     /// Whether this app was left while it started, a short time ago. Without a name: whether any was.
     bool wasLeft(const QString &id) const;
     /// A link or a file in another app can open this one: its entry says what it opens. Yes for a window that no app is known by.
@@ -125,6 +127,7 @@ private:
     QString m_child;
     int m_looks = 0;
     int m_waits = 0;
+    int m_calledOff = -1; // the one of m_begins that is ended as soon as it says which program it is
     int m_begins = 0; // counts them, so that a late answer is not taken for another app's
     struct Leaving { QString name; int removal = 0; };
     QHash<QString, Leaving> m_leaving; // those being taken off

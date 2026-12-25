@@ -22,12 +22,20 @@
 #include <QDir>
 #include <QSysInfo>
 #include <functional>
+#include <signal.h>
 
 using namespace Qt::StringLiterals;
 
 static QStringList removalOf(const KService::Ptr &app)
 {
     return decide::removalOf(app->desktopEntryName(), app->entryPath(), app->property<QString>(u"X-Flatpak"_s), KShell::splitArgs(app->exec()));
+}
+
+/// Asked to end, as by the system when it turns off.
+static void end(qint64 process)
+{
+    if (process > 1)
+        kill(pid_t(process), SIGTERM);
 }
 
 Apps::Apps(bool addedEarly, QObject *parent)
@@ -361,7 +369,9 @@ void Apps::run(const KService::Ptr &app, const QList<QUrl> &urls)
     connect(job, &KJob::result, this, [this, job, pid, since, begin = ++m_begins, name = app->name()] {
         const bool waited = begin == m_begins && !m_starting.isEmpty();
         if (!job->error()) {
-            if (waited)
+            if (begin == m_calledOff)
+                end(pid());
+            else if (waited)
                 m_process = pid();
             return;
         }
@@ -429,6 +439,17 @@ void Apps::leave()
         m_left[decide::isWebApp(id) ? u"io.github.oncrumpet.browser"_s : id].start();
     }
     arrived();
+}
+
+void Apps::callOff()
+{
+    if (waits() && decide::endsWhenLeft(m_starting.value(u"id"_s).toString())) {
+        if (runs())
+            end(m_process);
+        else if (!m_process)
+            m_calledOff = m_begins;
+    }
+    leave();
 }
 
 bool Apps::wasLeft(const QString &id) const

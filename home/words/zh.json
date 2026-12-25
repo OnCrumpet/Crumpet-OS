@@ -528,5 +528,7 @@
  "A website that opens in Crumpet Browser, which leads to other websites too.": "在 Crumpet Browser 中打开的网站，从那里也能进入其他网站。",
  "Add a website with a tile of its own": "添加一个有专属图块的网站",
  "Open the website in Crumpet Browser, and choose “Add this site as an app” in its menu. Then it is in this list.": "在 Crumpet Browser 中打开该网站，然后在菜单中选择“Add this site as an app”。之后它就会出现在此列表中。",
- "A website. Its browser leads to other websites too.": "一个网站。从它的浏览器也能进入其他网站。"
+ "A website. Its browser leads to other websites too.": "一个网站。从它的浏览器也能进入其他网站。",
+ "%1 was made for a mouse": "%1 是为鼠标设计的",
+ "If the arrows do nothing, hold Home. The quick menu has a pointer that they can move.": "如果方向键没有反应，请按住主页键。快捷菜单里有一个可以用方向键移动的指针。"
 }

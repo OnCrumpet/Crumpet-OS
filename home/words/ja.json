@@ -528,5 +528,7 @@
  "A website that opens in Crumpet Browser, which leads to other websites too.": "Crumpet Browserで開くウェブサイトです。そこからほかのウェブサイトにも行けます。",
  "Add a website with a tile of its own": "専用のタイルがあるウェブサイトを追加",
  "Open the website in Crumpet Browser, and choose “Add this site as an app” in its menu. Then it is in this list.": "Crumpet Browserでウェブサイトを開き、メニューで「Add this site as an app」を選んでください。すると、この一覧に表示されます。",
- "A website. Its browser leads to other websites too.": "ウェブサイトです。そのブラウザからほかのウェブサイトにも行けます。"
+ "A website. Its browser leads to other websites too.": "ウェブサイトです。そのブラウザからほかのウェブサイトにも行けます。",
+ "%1 was made for a mouse": "%1はマウス用に作られています",
+ "If the arrows do nothing, hold Home. The quick menu has a pointer that they can move.": "矢印が効かないときは、ホームボタンを長押ししてください。クイックメニューに、矢印で動かせるポインターがあります。"
 }

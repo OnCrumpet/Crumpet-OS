@@ -528,5 +528,7 @@
  "A website that opens in Crumpet Browser, which leads to other websites too.": "موقع ويب يُفتح في Crumpet Browser، ومنه يمكن الوصول إلى مواقع أخرى أيضًا.",
  "Add a website with a tile of its own": "إضافة موقع ويب بمربع خاص به",
  "Open the website in Crumpet Browser, and choose “Add this site as an app” in its menu. Then it is in this list.": "افتح الموقع في Crumpet Browser، ثم اختر «Add this site as an app» من قائمته. بعد ذلك يظهر في هذه القائمة.",
- "A website. Its browser leads to other websites too.": "موقع ويب. من متصفحه يمكن الوصول إلى مواقع أخرى أيضًا."
+ "A website. Its browser leads to other websites too.": "موقع ويب. من متصفحه يمكن الوصول إلى مواقع أخرى أيضًا.",
+ "%1 was made for a mouse": "صُمم %1 للفأرة",
+ "If the arrows do nothing, hold Home. The quick menu has a pointer that they can move.": "إذا لم تفعل الأسهم شيئًا، فاضغط مطولًا على زر الرئيسية. في القائمة السريعة مؤشر يمكنها تحريكه."
 }

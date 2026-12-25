@@ -125,6 +125,12 @@ private:
 /// Whether an app is known to need a mouse. Hardly any says so itself: of the 4901 on Flathub on
 /// 25 December 2026, five name a pointer and neither keys nor a controller.
 bool onlyKnowsMouse(const QString &app);
+/// Whether an app was most likely made for a desk, by the categories in its entry: offices, drawing, other
+/// browsers. With a mouse beside the TV that is used, and a keyboard's Enter should not click then.
+bool madeForDesk(const QString &app, const QStringList &categories);
+/// Whether a start that was called off can simply be ended: our small apps have nothing to lose yet. The
+/// browser and Crumpet Market take long to start, and may be wanted again.
+bool endsWhenLeft(const QString &app);
 
 /// OK as a mouse's button. A short press clicks. Held while the arrows move, it draws until it is let
 /// go. Held without them it stays down, until the next press.
