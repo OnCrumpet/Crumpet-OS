@@ -275,6 +275,19 @@ Window {
             notes.say({ topic: "pointer", icon: "input-mouse", title: qsTr("The arrows move a pointer"), text: qsTr("%1 presses. Hold it to draw. The quick menu can switch this off.").arg(ok) })
         }
     }
+    // Back does nothing in some apps, and whoever only knows Back is stuck there.
+    property string inFront: windows.front
+    onInFrontChanged: theWay.restart()
+    Timer {
+        id: theWay
+        interval: 4000
+        onTriggered: {
+            const app = windows.atHome || window.shut ? null : windows.open.find(one => one.window === windows.front)
+            // A window that no app is known by has its own name there.
+            if (app && apps.tellsTheWay(app.id || app.icon))
+                notes.say({ topic: "way", icon: "go-home", title: pads.buttons.ok && !pads.buttons.home ? qsTr("The middle button leads to the home screen") : qsTr("Home leads to the home screen"), text: qsTr("Back may do nothing in this app. What you leave stays open.") })
+        }
+    }
     PinPage { id: pinPage; screen: window.screen; after: ringing.open ? ringing : null }
     // Above the menu, which goes, and under the PIN, which keeps the keys.
     Ringing { id: ringing; screen: window.screen; pinFirst: pinPage.open; 

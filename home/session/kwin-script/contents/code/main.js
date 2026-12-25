@@ -13,6 +13,8 @@ function arrange(window) {
         window.setMaximize(true, true)
         return
     }
+    // A game may start with a small picture of a fixed size. Nobody has a mouse for its title bar.
+    if (!window.transient && !window.dialog && !window.noBorder) window.noBorder = true
     const x = Math.round(area.x + (area.width - is.width) / 2), y = Math.round(Math.max(area.y, area.y + (area.height - is.height) / 2))
     if (!near(is.x, x) || !near(is.y, y)) window.frameGeometry = { x: x, y: y, width: is.width, height: is.height }
 }

@@ -139,6 +139,17 @@ private Q_SLOTS:
     {
         QCOMPARE(arrange({}, {"films", browser, market}, {}), QStringList({market, browser, "films"}));
         QCOMPARE(arrange({"films", market, "gone", "films"}, {"new", "films", market, browser}, {browser}), QStringList({"films", market, "new"}));
+        const QString help = "io.github.oncrumpet.help";
+        QCOMPARE(arrange({}, {help, "films", browser, "game", market}, {}), QStringList({market, browser, "films", "game", help}));
+    }
+    void theWayOutIsSaidThreeTimes()
+    {
+        QVERIFY(tellsTheWay("game", {}));
+        QVERIFY(tellsTheWay("game", {"films", "cards"}));
+        QVERIFY(!tellsTheWay("game", {"films", "game"}));
+        QVERIFY(!tellsTheWay("game", {"films", "cards", "radio"}));
+        QVERIFY(!tellsTheWay(browser, {}));
+        QVERIFY(!tellsTheWay({}, {}));
     }
     void someAppsAreNotForChildren()
     {

@@ -180,6 +180,15 @@ void Apps::lookForGone(const QStringList &before)
     }
 }
 
+bool Apps::tellsTheWay(const QString &id)
+{
+    QStringList told = m_settings.value(u"told"_s).toStringList();
+    if (!decide::tellsTheWay(id, told))
+        return false;
+    m_settings.setValue(u"told"_s, told << id);
+    return true;
+}
+
 QStringList Apps::siblings(const QString &id) const
 {
     const auto app = service(id);

@@ -90,16 +90,25 @@ QStringList arrange(const QStringList &saved, const QStringList &present, const 
     for (const QString &id : saved)
         if (present.contains(id) && !removed.contains(id) && !row.contains(id))
             row << id;
-    // Crumpet's own go first where nothing was arranged yet.
-    QStringList fresh;
+    // Where nothing was arranged yet, what somebody added comes right after Crumpet Market and Browser,
+    // and what came with the system behind it.
+    QStringList fresh, came;
     for (const QString &id : own)
         if (present.contains(id))
+            (own.indexOf(id) < 2 ? fresh : came) << id;
+    for (const QString &id : present)
+        if (!own.contains(id))
             fresh << id;
-    fresh << present;
+    fresh << came;
     for (const QString &id : std::as_const(fresh))
         if (!removed.contains(id) && !row.contains(id))
             row << id;
     return row;
+}
+
+bool tellsTheWay(const QString &app, const QStringList &told)
+{
+    return !app.isEmpty() && !app.startsWith(QLatin1String("io.github.oncrumpet.")) && told.size() < 3 && !told.contains(app);
 }
 
 QStringList moved(QStringList row, const QString &id, int by)

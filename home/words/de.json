@@ -453,6 +453,9 @@
  "Those are enough wishes for now.": "Das sind erst einmal genug Wünsche.",
  "The arrows move a pointer": "Die Pfeile bewegen einen Zeiger",
  "For apps that need a mouse.": "Für Apps, die eine Maus brauchen.",
+ "The middle button leads to the home screen": "Die mittlere Taste führt zum Startbildschirm",
+ "Home leads to the home screen": "Home führt zum Startbildschirm",
+ "Back may do nothing in this app. What you leave stays open.": "Zurück bewirkt in dieser App vielleicht nichts. Was du verlässt, bleibt offen.",
  "The button stays down": "Die Taste bleibt gedrückt",
  "Move the arrows to draw or drag. %1 lets go.": "Mit den Pfeilen zeichnest oder ziehst du. %1 lässt los.",
  "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1 klickt. Gedrückt halten zum Zeichnen. Im Schnellmenü lässt es sich ausschalten."

@@ -55,6 +55,8 @@ public:
     /// for its own use, or an empty text. Nothing is fetched for it.
     Q_INVOKABLE QString pictureOf(const QString &id) const;
     Q_INVOKABLE void move(const QString &id, int by);
+    /// True the first time that somebody has to hear how to leave it.
+    Q_INVOKABLE bool tellsTheWay(const QString &id);
     Q_INVOKABLE void addToHome(const QString &id);
     Q_INVOKABLE void removeFromHome(const QString &id);
     /// Takes the app off this device. gone() or couldNotRemove() says how it went.
