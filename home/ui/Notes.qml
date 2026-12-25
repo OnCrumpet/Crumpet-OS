@@ -52,7 +52,7 @@ Window {
     Connections { target: sound; function onTurned() { if (notes.menuOpen) return; if (!volume.shown) volume.unseen = true; volume.shown = true; fades.restart() } }
     // From when it can be seen: over a film a slow device takes its time to draw it.
     onFrameSwapped: if (volume.shown && volume.unseen) { volume.unseen = false; fades.restart() }
-    Timer { id: fades; interval: volume.unseen ? 6000 : 1800; onTriggered: volume.shown = false }
+    Timer { id: fades; interval: volume.unseen ? 6000 : 3000; onTriggered: volume.shown = false }
 
     Column {
         anchors { top: parent.top; topMargin: 48 * Look.u; horizontalCenter: parent.horizontalCenter }

@@ -374,6 +374,27 @@ private Q_SLOTS:
         QCOMPARE(g.letGo(), Grip::Release);
         QVERIFY(!g.stays());
     }
+    void aLoadingAppStaysBehind()
+    {
+        const auto app = QStringLiteral("org.example.Stars"), other = QStringLiteral("org.example.Paint");
+        QVERIFY(staysBehind({true, false, 5000, app, {}}));
+        QVERIFY(staysBehind({true, false, 5000, app, other})); // Another one is awaited.
+        QVERIFY(!staysBehind({false, false, 5000, app, {}})); // Files or Market may have led to it.
+        QVERIFY(!staysBehind({true, true, 5000, app, {}}));
+        QVERIFY(!staysBehind({true, false, -1, app, {}}));
+        QVERIFY(!staysBehind({true, false, 180000, app, {}}));
+        QVERIFY(!staysBehind({true, false, 5000, app, app})); // Started once more.
+        QVERIFY(!staysBehind({true, false, 5000, {}, other})); // It can be the awaited one.
+        const auto browser = QStringLiteral("io.github.oncrumpet.browser");
+        QVERIFY(!staysBehind({true, false, 5000, browser, browser + QStringLiteral(".app-film")}));
+    }
+    void someAppsKnowBack()
+    {
+        QVERIFY(knowsBack({QStringLiteral("Network"), QStringLiteral("WebBrowser")}));
+        QVERIFY(knowsBack({QStringLiteral("FileManager")}));
+        QVERIFY(!knowsBack({QStringLiteral("Game"), QStringLiteral("CardGame")}));
+        QVERIFY(!knowsBack({}));
+    }
     void thePointerStartsSlowly()
     {
         QVERIFY(pointerSpeed(100) * 1080 * 0.1 < 20); // a short press

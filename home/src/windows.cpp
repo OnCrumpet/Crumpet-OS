@@ -35,8 +35,10 @@ Windows::Windows(Apps *apps, int settles, QObject *parent)
 {
     connect(apps, &Apps::changed, this, &Windows::update);
     connect(apps, &Apps::startingChanged, this, [this] {
-        if (const QString id = m_apps->starting().value(u"id"_s).toString(); !id.isEmpty())
+        if (const QString id = m_apps->starting().value(u"id"_s).toString(); !id.isEmpty()) {
             m_begun << id;
+            m_leftApps.remove(decide::isWebApp(id) ? u"io.github.oncrumpet.browser"_s : id); // Somebody wants it again.
+        }
     });
     auto *connection = ConnectionThread::fromApplication(this);
     if (!connection)
@@ -239,7 +241,7 @@ void Windows::added(PlasmaWindow *window)
     // Some come without asking to be in front, or before they have drawn anything. Not only the
     // app's own: some windows have a name that no app is known by.
     QTimer::singleShot(5000, window, [this, id] {
-        if (const Open *open = find(id); open && !open->left.isValid() && !wasLeft(*open) && atHome() && (!m_apps->starting().isEmpty() || m_apps->isLate(open->app.isEmpty() ? appOf(*open) : open->app)))
+        if (const Open *open = find(id); open && leftAgo(*open) < 0 && !wasLeft(*open) && atHome() && (!m_apps->starting().isEmpty() || m_apps->isLate(open->app.isEmpty() ? appOf(*open) : open->app)))
             goTo(id);
     });
 }
@@ -328,9 +330,7 @@ void Windows::activated()
             return;
         }
         // Nobody asked for it, neither here nor by opening its app once more.
-        const QString name = open->app.isEmpty() ? appOf(*open) : open->app, starts = m_apps->starting().value(u"id"_s).toString();
-        const bool again = !starts.isEmpty() && (name.isEmpty() || name == starts || (decide::isWebApp(starts) && name == "io.github.oncrumpet.browser"_L1));
-        if (m_front.isEmpty() && front != m_going && front != m_next && open->left.isValid() && open->left.elapsed() < 180000 && !again) {
+        if (decide::staysBehind({m_front.isEmpty(), front == m_going || front == m_next, leftAgo(*open), knownAs(*open), m_apps->starting().value(u"id"_s).toString()})) {
             goHome();
             return;
         }
@@ -517,6 +517,23 @@ QString Windows::nameOf(const Open &open) const
     return name.isEmpty() ? m_apps->about(appOf(open)).value(u"name"_s).toString() : name;
 }
 
+qint64 Windows::leftAgo(const Open &open) const
+{
+    if (open.left.isValid())
+        return open.left.elapsed();
+    const auto app = m_leftApps.constFind(knownAs(open));
+    // Only what came after that. What was open before is not loading.
+    return app != m_leftApps.cend() && open.since.isValid() && open.since.elapsed() <= app->elapsed() ? app->elapsed() : -1;
+}
+
+void Windows::forgetLeft(const Open &open)
+{
+    m_leftApps.remove(knownAs(open));
+    for (Open &one : m_all)
+        if (one.window && (one.id == open.id || ofOneApp(open, one)))
+            one.left.invalidate();
+}
+
 QString Windows::windowOf(const QString &app) const
 {
     for (const Open &open : m_all)
@@ -531,10 +548,13 @@ void Windows::goHome()
         takePicture(m_front);
     // A big one that has just come may still be loading, and asks for the front once more when it is done.
     // Ours do not, and Cast to this TV comes to the front when a phone sends something.
-    // Only this window: another one of the same app may be what somebody opened from Files or Crumpet Market.
-    if (Open *front = find(m_front); front && front->since.isValid() && front->since.elapsed() < 120000
-        && !(front->app.isEmpty() ? appOf(*front) : front->app).startsWith("io.github.oncrumpet."_L1))
-        front->left.start();
+    // From Files or Crumpet Market it comes all the same, since those are in front then.
+    if (Open *front = find(m_front); front && front->since.isValid() && front->since.elapsed() < 120000)
+        if (const QString app = knownAs(*front); !app.startsWith("io.github.oncrumpet."_L1)) {
+            front->left.start();
+            if (!app.isEmpty())
+                m_leftApps[app].start();
+        }
     if (m_home)
         m_home->requestActivate();
     else if (m_homeWindow)
@@ -546,9 +566,7 @@ void Windows::goTo(const QString &id)
     if (Open *open = find(id); open && open->window && (!m_held || may(*open))) {
         m_going = id;
         // KWin may show a question of the app instead.
-        for (Open &one : m_all)
-            if (one.window && ofOneApp(*open, one))
-                one.left.invalidate();
+        forgetLeft(*open);
         open->window->requestActivate();
     }
 }
@@ -598,8 +616,10 @@ void Windows::closeApp(const QString &id)
 
 void Windows::askToClose(const QString &id, bool say)
 {
-    if (Open *open = find(id); open && open->window)
+    if (Open *open = find(id); open && open->window) {
+        forgetLeft(*open);
         open->window->requestClose();
+    }
     if (say)
         sayWhatStays({id});
 }

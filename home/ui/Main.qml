@@ -17,9 +17,29 @@ Window {
     // As high as the screen, or as high as its width allows, on an ultrawide or a square one.
     Binding { target: Look; property: "lines"; value: Math.min(window.height, window.width * 9 / 16) }
 
+    // Somebody gives the remote away, and the service has not written it down yet. The question "Who is
+    // watching?" does not wait for that: on a slow device it is seconds, with nothing marked and no word.
+    property bool handingOver: false
+    function handOver() { handingOver = true; unanswered = false; giveAway() }
+    // Only an answer ends it. Without one the last thing known is still "a grown-up", and a child who has the
+    // remote by now would get their home screen. So the question stays, and the service is asked again.
+    property bool unanswered: false
+    function giveAway() {
+        family.ask({ do: "be", who: null }, (trouble, answer) => {
+            if (!handingOver) return
+            if (answer && answer.who !== undefined) handingOver = false
+            else { asksAgain.restart(); if (unanswered) return; unanswered = true }
+            say(trouble)
+        })
+    }
+    Timer { id: asksAgain; interval: 3000; onTriggered: {
+        if (!window.handingOver) return
+        // Asked behind a PIN or a child's picture, it would take back what they were just given.
+        if (window.asking || whoPage.choosing) restart(); else window.giveAway()
+    } }
     // Whose home screen it is: "grown", "child", "over" when a child's time is, or "who" when
     // nobody has said yet who is there.
-    readonly property string stage: family.who === "grown" ? "grown" : !family.child ? "who" : family.child.left === 0 ? "over" : "child"
+    readonly property string stage: handingOver ? "who" : family.who === "grown" ? "grown" : !family.child ? "who" : family.child.left === 0 ? "over" : "child"
     readonly property Item front: stage === "who" ? whoPage : stage === "over" ? timeUp : stage === "child" ? childHome : home
     readonly property bool shut: stage === "who" || stage === "over"
     onStageChanged: {
@@ -139,7 +159,8 @@ Window {
         before: window.lastWho
         anchors.fill: parent
         visible: window.stage === "who"
-        onGrown: window.withPin(qsTr("Grown-ups only"), qsTr("Enter the PIN of this device."), () => family.ask({ do: "be", who: "grown" }))
+        onGrown: window.withPin(qsTr("Grown-ups only"), qsTr("Enter the PIN of this device."), () => whoPage.choose("grown"))
+        onChosen: window.handingOver = false
         onPower: window.power()
         onTrouble: why => window.say(why)
     }
@@ -156,6 +177,7 @@ Window {
         onWantsPin: then => pinTalk.first(then)
         onChangesPin: pinTalk.change()
         onEndsPin: pinTalk.takeAway()
+        onGivesAway: window.handOver()
         onWantsHelp: window.goToApp("io.github.oncrumpet.help")
         onAsk: what => { sheet.from = settings; sheet.ask(what) }
         onType: what => { keyboard.from = settings; keyboard.ask(what) }
@@ -300,12 +322,14 @@ Window {
     Binding { target: keys; property: "backLeaves"; value: Games.deaf(window.hears) }
     // The app gets it as Escape. Pressed again it leads home, or Back would do nothing at all in many.
     Binding { target: keys; property: "backAsks"; value: pointer.backUnknown }
-    Timer { id: backAgain; interval: 6000 }
-    onHearsChanged: backAgain.stop() // The quick menu came over it, for example.
+    Timer { id: backAgain; interval: 6000; onTriggered: notes.drop("back") }
+    function onlyOnce() { backAgain.stop(); notes.drop("back") }
+    onHearsChanged: onlyOnce() // The quick menu came over it, for example.
     function backOnce() {
-        if (backAgain.running) { backAgain.stop(); notes.drop("back"); keys.askHome(); return }
+        if (backAgain.running) { onlyOnce(); keys.askHome(); return }
         backAgain.restart()
         pointer.escape()
+        notes.drop("pointer") // It would wait behind that, and be too late.
         notes.say({ topic: "back", icon: "go-home", title: qsTr("Back again leads to the home screen") })
     }
     Binding { target: pointer; property: "window"; value: windows.front }
@@ -327,8 +351,7 @@ Window {
     property string inFront: windows.front
     property string wayOutOf: ""       // the app that the note is about, which may open more windows
     onInFrontChanged: {
-        backAgain.stop()
-        notes.drop("back")
+        onlyOnce()
         const app = windows.open.find(one => one.window === inFront)
         if (!app || (app.id || app.icon) !== wayOutOf) notes.drop("way")
         // Later, once the rows know of a new window.
@@ -430,9 +453,8 @@ Window {
 
     // Somebody else gets the remote. Between children it can need the PIN.
     function other() {
-        const swap = () => family.ask({ do: "be", who: null })
-        if (family.child && family.rules.ask_to_swap) withPin(qsTr("Who is next?"), qsTr("A grown-up enters the PIN first."), swap)
-        else swap()
+        if (family.child && family.rules.ask_to_swap) withPin(qsTr("Who is next?"), qsTr("A grown-up enters the PIN first."), handOver)
+        else handOver()
     }
     property bool asking: false        // the PIN page asks for one of these, not for polkit
     /// Runs `then` once a grown-up has entered the PIN. What that allows ends with family.lock.
@@ -634,7 +656,7 @@ Window {
             windows.goHome()
             keys.resting = true
             // Whoever turns the TV on next may be somebody else, as after a start.
-            if (window.stage === "grown" && family.rules.ask_first) family.ask({ do: "be", who: null })
+            if (window.stage === "grown" && family.rules.ask_first) handOver()
         }
     }
     Connections {
