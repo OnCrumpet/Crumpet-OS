@@ -406,6 +406,8 @@
  "%1 is still here": "%1 अभी भी यहाँ है",
  "It could not be removed. Crumpet Market can try it too.": "इसे हटाया नहीं जा सका। Crumpet Market से भी कोशिश की जा सकती है।",
  "Still starting. The first time can take a few minutes.": "अभी शुरू हो रहा है। पहली बार में कुछ मिनट लग सकते हैं।",
+ "%1 is still starting": "%1 अभी शुरू हो रहा है",
+ "It opens by itself when it is ready.": "तैयार होने पर यह अपने आप खुल जाएगा।",
  "It may still be starting, and then opens by itself. If not, try it once more.": "हो सकता है यह अभी शुरू हो रहा हो और अपने आप खुल जाए। नहीं तो एक बार फिर कोशिश करें।",
  "This also removes %1.": "इससे ये भी हटेंगे: %1।",
  "%1. The TV names it itself.": "%1। टीवी इसे खुद बताता है।",

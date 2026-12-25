@@ -548,7 +548,7 @@ Window {
     }
     Connections {
         target: apps
-        function onCouldNotStart(name, why) { notes.say({ icon: "dialog-warning", title: qsTr("%1 did not open").arg(name), text: why || qsTr("It may still be starting, and then opens by itself. If not, try it once more.") }) }
+        function onCouldNotStart(name, why, runs) { notes.say(runs ? { icon: "clock", title: qsTr("%1 is still starting").arg(name), text: qsTr("It opens by itself when it is ready.") } : { icon: "dialog-warning", title: qsTr("%1 did not open").arg(name), text: why || qsTr("It may still be starting, and then opens by itself. If not, try it once more.") }) }
         function onGone(id, name, asked) {
             windows.closeRemoved(id, name, asked)
             if (asked) notes.say({ topic: id, icon: "dialog-ok", title: qsTr("%1 was removed").arg(name) })

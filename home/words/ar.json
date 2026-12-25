@@ -406,6 +406,8 @@
  "%1 is still here": "%1 ما زال هنا",
  "It could not be removed. Crumpet Market can try it too.": "تعذرت إزالته. يمكن لـ Crumpet Market أن يحاول أيضًا.",
  "Still starting. The first time can take a few minutes.": "ما زال قيد التشغيل. قد تستغرق المرة الأولى بضع دقائق.",
+ "%1 is still starting": "ما زال %1 قيد التشغيل",
+ "It opens by itself when it is ready.": "سيُفتح من تلقاء نفسه عندما يصبح جاهزًا.",
  "It may still be starting, and then opens by itself. If not, try it once more.": "ربما ما زال قيد التشغيل، وسيُفتح حينها من تلقاء نفسه. إن لم يُفتح، فحاول مرة أخرى.",
  "This also removes %1.": "سيؤدي هذا أيضًا إلى إزالة %1.",
  "%1. The TV names it itself.": "%1. التلفزيون نفسه يحددها.",

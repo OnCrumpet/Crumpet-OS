@@ -67,8 +67,8 @@ public:
 Q_SIGNALS:
     void changed();
     void startingChanged();
-    /// Without a reason: it may still be on its way.
-    void couldNotStart(const QString &name, const QString &why);
+    /// Without a reason: it may still be on its way. `runs`: it surely is, as its program runs.
+    void couldNotStart(const QString &name, const QString &why, bool runs);
     /// It was taken off this device. `asked`: from here, and not in Crumpet Market or the browser.
     void gone(const QString &id, const QString &name, bool asked);
     void couldNotRemove(const QString &id, const QString &name);

@@ -48,9 +48,10 @@ Apps::Apps(bool addedEarly, QObject *parent)
     // An app that never shows a window should not leave the screen waiting for it.
     m_waited.setSingleShot(true);
     connect(&m_waited, &QTimer::timeout, this, [this] {
-        // The first start on a slow device takes longer. As long as it runs there is hope, for a while.
-        // Not every app says which program it is: those that D-Bus starts do not.
-        if (++m_waits < 5 && (!m_process || runs())) {
+        // The first start on a slow device takes longer. As long as it runs there is hope, for five
+        // minutes. Not every app says which program it is: those that D-Bus starts do not, and get two.
+        const bool still = runs();
+        if (++m_waits < (still ? 12 : m_process ? 0 : 5)) {
             m_waited.start();
             return;
         }
@@ -59,7 +60,7 @@ Apps::Apps(bool addedEarly, QObject *parent)
         const bool there = m_arrives.isActive();
         arrived();
         if (!there)
-            Q_EMIT couldNotStart(name, {});
+            Q_EMIT couldNotStart(name, {}, still);
     });
     m_waited.setInterval(25000);
     m_arrives.setSingleShot(true);
@@ -294,7 +295,7 @@ void Apps::run(const KService::Ptr &app, const QList<QUrl> &urls)
             return;
         if (waited)
             arrived();
-        Q_EMIT couldNotStart(name, job->errorString());
+        Q_EMIT couldNotStart(name, job->errorString(), false);
     });
     job->start();
 }
@@ -349,8 +350,9 @@ void Apps::leave()
 
 bool Apps::wasLeft(const QString &id) const
 {
+    // Ten minutes, as a slow device takes several for a large app.
     for (auto left = m_left.cbegin(); left != m_left.cend(); ++left)
-        if ((id.isEmpty() || left.key() == id) && left->elapsed() < 180000)
+        if ((id.isEmpty() || left.key() == id) && left->elapsed() < 600000)
             return true;
     return false;
 }

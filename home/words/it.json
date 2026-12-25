@@ -406,6 +406,8 @@
  "%1 is still here": "%1 è ancora qui",
  "It could not be removed. Crumpet Market can try it too.": "Non è stato possibile rimuoverla. Può provarci anche Crumpet Market.",
  "Still starting. The first time can take a few minutes.": "Si sta ancora avviando. La prima volta può richiedere qualche minuto.",
+ "%1 is still starting": "%1 si sta ancora avviando",
+ "It opens by itself when it is ready.": "Si aprirà da sola quando sarà pronta.",
  "It may still be starting, and then opens by itself. If not, try it once more.": "Forse si sta ancora avviando e si aprirà da sola. Altrimenti riprova.",
  "This also removes %1.": "Verranno rimosse anche: %1.",
  "%1. The TV names it itself.": "%1. È la TV stessa a indicarla.",

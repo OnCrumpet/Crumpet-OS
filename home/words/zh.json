@@ -406,6 +406,8 @@
  "%1 is still here": "%1 仍在这里",
  "It could not be removed. Crumpet Market can try it too.": "无法删除。也可以在 Crumpet Market 中再试。",
  "Still starting. The first time can take a few minutes.": "仍在启动。第一次可能需要几分钟。",
+ "%1 is still starting": "%1 仍在启动",
+ "It opens by itself when it is ready.": "准备好后会自动打开。",
  "It may still be starting, and then opens by itself. If not, try it once more.": "它可能仍在启动，稍后会自动打开。如果没有，请再试一次。",
  "This also removes %1.": "还会一并删除：%1。",
  "%1. The TV names it itself.": "%1。这是电视自己给出的。",

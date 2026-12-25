@@ -406,6 +406,8 @@
  "%1 is still here": "%1이(가) 아직 있습니다",
  "It could not be removed. Crumpet Market can try it too.": "제거하지 못했습니다. Crumpet Market에서도 시도할 수 있습니다.",
  "Still starting. The first time can take a few minutes.": "아직 시작하는 중입니다. 처음에는 몇 분 걸릴 수 있습니다.",
+ "%1 is still starting": "%1 앱이 아직 시작하는 중입니다",
+ "It opens by itself when it is ready.": "준비되면 저절로 열립니다.",
  "It may still be starting, and then opens by itself. If not, try it once more.": "아직 시작하는 중일 수 있으며, 그러면 저절로 열립니다. 열리지 않으면 다시 시도해 보세요.",
  "This also removes %1.": "다음도 함께 제거됩니다: %1.",
  "%1. The TV names it itself.": "%1. TV가 직접 알려 준 값입니다.",

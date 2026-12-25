@@ -406,6 +406,8 @@
  "%1 is still here": "%1 はまだあります",
  "It could not be removed. Crumpet Market can try it too.": "削除できませんでした。Crumpet Market からも試せます。",
  "Still starting. The first time can take a few minutes.": "まだ起動中です。初回は数分かかることがあります。",
+ "%1 is still starting": "%1 はまだ起動中です",
+ "It opens by itself when it is ready.": "準備ができると自動で開きます。",
  "It may still be starting, and then opens by itself. If not, try it once more.": "まだ起動中かもしれません。その場合は自動で開きます。開かないときは、もう一度お試しください。",
  "This also removes %1.": "次のものも削除されます：%1。",
  "%1. The TV names it itself.": "%1。テレビ自身が示しているものです。",
