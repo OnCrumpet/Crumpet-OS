@@ -133,6 +133,7 @@ int main(int argc, char **argv)
             if (!window)
                 return app.exit(1);
             QObject::connect(window, &QWindow::visibleChanged, &app, settle, Qt::QueuedConnection);
+            QObject::connect(window, &QWindow::activeChanged, &app, [&] { player.setTold(window->isActive()); });
         }
         // It may have been open since before a child took over.
         if (window->isVisible())

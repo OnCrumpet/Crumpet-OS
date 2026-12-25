@@ -51,7 +51,12 @@ Window {
         }
     }
 
-    readonly property bool asked: guests.asking !== ""
+    // Someone said yes to this address, and is asked whether phones may always find the TV before the film
+    // comes. Afterwards most leave with Home, and would never see that question.
+    property string allowing: ""
+    readonly property string askingFrom: guests.askingFrom
+    onAskingFromChanged: allowing = ""
+    readonly property bool asked: guests.asking !== "" && allowing === ""
     property bool yes: true
     // Someone may be pressing OK just as the question comes up.
     property bool early: false
@@ -59,10 +64,13 @@ Window {
     // Let in, and on its way.
     readonly property bool loading: !asked && stage.loading
     onLoadingChanged: if (loading) closing = false
-    // The first time that someone closes the page: phones find the TV only while it is open, and
-    // people expect them to find it always.
+    // One who may already was faster. Then the question about the other starts again.
+    readonly property bool comes: stage.loading
+    onComesChanged: if (comes) allowing = ""
+    // Or the first time that someone closes the page: phones find the TV only while it is open, and people
+    // expect them to find it always.
     property bool closing: false
-    readonly property bool offers: closing && !asked && !loading
+    readonly property bool offers: (closing || allowing !== "") && !asked && !loading
     onOffersChanged: if (offers) comesUp()
     function comesUp() { row = 0; yes = true; early = true; thinks.restart() }
     // Back on the page itself. The OK that was meant for what was there before must not turn the switch.
@@ -72,13 +80,22 @@ Window {
     property int row: 0
     readonly property int rows: guests.allowed > 0 ? 2 : 1
     onRowsChanged: row = Math.min(row, rows - 1)
-    onVisibleChanged: { row = 0; closing = false; if (visible) { always.look(); stage.readTrouble() } if (asked) comesUp() }
+    onVisibleChanged: { row = 0; closing = false; allowing = ""; if (visible) { always.look(); stage.readTrouble() } if (asked) comesUp() }
 
     function pick() {
         // Never put off: who sends again and again brings up something new every moment.
         if (!asked && !offers && row === 1) return guests.forget()
         if (early) return
-        if (asked) guests.answer(yes)
+        if (asked) {
+            if (!yes || !always.open) return guests.answer(yes)
+            allowing = askingFrom
+        } else if (offers && allowing !== "") {
+            always.on = yes
+            // It stays until the yes has reached the film. Another OK meanwhile means nothing.
+            early = true
+            thinks.restart()
+            guests.answer(true)
+        }
         else if (offers) { always.on = yes; close() }
         else if (!loading) always.on = !always.on
     }
@@ -93,6 +110,7 @@ Window {
                 if (event.isAutoRepeat) return
                 if (window.asked) guests.answer(false)
                 else if (window.loading) stage.end()
+                else if (window.allowing !== "") window.allowing = "" // To the question before.
                 else if (window.offers) {
                     // Whoever presses Back twice at once has not read it, and is asked another time.
                     if (!window.early) always.on = false

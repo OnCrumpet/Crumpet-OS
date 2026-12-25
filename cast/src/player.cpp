@@ -34,7 +34,7 @@ exec "$@" < /tmp/screen)"_s;
 // Where the player's own sound service listens (session/sound.conf).
 static const auto soundFolder = u"/crumpet-cast-sound"_s;
 
-QStringList Player::command(const Item &item, const QString &keys, const QString &screen)
+QStringList Player::command(const Item &item, const QString &keys, const QString &screen, bool told)
 {
     const QString run = qEnvironmentVariable("XDG_RUNTIME_DIR");
     QStringList line{u"bwrap"_s, u"--unshare-all"_s, u"--share-net"_s, u"--die-with-parent"_s, u"--new-session"_s, u"--clearenv"_s,
@@ -58,7 +58,9 @@ QStringList Player::command(const Item &item, const QString &keys, const QString
         u"--input-default-bindings=no"_s, u"--input-conf=/tmp/keys.conf"_s, u"--input-ipc-client=fd://3"_s, u"--input-media-keys=no"_s, u"--input-terminal=no"_s,
         u"--input-ar-delay=500"_s, // An unhurried press of Left is still one press.
         u"--msg-level=all=warn"_s,
-        u"--fullscreen=no"_s, u"--border=no"_s, u"--window-maximized=yes"_s, u"--force-window=immediate"_s, u"--background-color=#000000"_s,
+        u"--fullscreen=no"_s, u"--border=no"_s, u"--window-maximized=yes"_s, 
+        // The page stays until there is something to see. A black window over it looks broken.
+        told ? u"--force-window=no"_s : u"--force-window=immediate"_s, u"--background-color=#000000"_s,
         u"--wayland-app-id=io.github.oncrumpet.cast"_s, u"--title=$>"_s + Stage::tr("Cast to this TV"), u"--stop-screensaver=always"_s, u"--cursor-autohide=always"_s,
         u"--gpu-context=waylandvk,wayland"_s, u"--hwdec=auto-safe"_s, u"--ao=pulse,null"_s, u"--image-display-duration=inf"_s, u"--osd-font=Inter"_s, u"--osd-font-size=30"_s,
         u"--autoload-files=no"_s, u"--network-timeout=20"_s, u"--volume-max=100"_s,
@@ -205,7 +207,7 @@ bool Player::begin(const Item &item)
         if (error == QProcess::FailedToStart)
             ended(-1);
     });
-    QStringList line = command(item, m_keys, m_cell->place());
+    QStringList line = command(item, m_keys, m_cell->place(), m_told);
     const QString program = line.takeFirst();
     m_process->start(program, line);
     ::close(ends[1]);
@@ -279,7 +281,12 @@ void Player::hear(const QJsonObject &said)
     } else if (event == "start-file"_L1) {
         // What was said before was about the one before.
         m_loaded = true;
+    } else if (event == "file-loaded"_L1 && rules::isSound(m_item)) {
+        // A song would play without a window.
+        say({u"set_property"_s, u"force-window"_s, u"yes"_s});
     } else if (event == "playback-restart"_L1 && m_state == Loading) {
+        // It stays between two films.
+        say({u"set_property"_s, u"force-window"_s, u"yes"_s});
         // Now it can be seen. A song has only its name to show. "$>" says that what follows is a name,
         // and nothing for mpv to work out.
         say({u"set_property"_s, u"osd-msg1"_s, rules::isSound(m_item) && !m_item.title.isEmpty() ? u"$>"_s + m_item.title : QString()});
@@ -324,7 +331,8 @@ void Player::move(const QString &key, double by, const QString &text)
     if (by > 0 && m_length > 0)
         m_goal = std::max(from, std::min(m_goal, m_length - 3));
     if (m_seekable)
-        note(text, 2000);
+        // Who goes back is often after one part.
+        note(by < 0 && !m_knowsUp ? text + u'\n' + Stage::tr("Up repeats a part.") : text, by < 0 && !m_knowsUp ? 4000 : 2000);
     say({u"osd-bar"_s, u"seek"_s, m_goal, u"absolute+exact"_s});
     // Nobody knows whether it moved: mpv only does within what it has loaded. So just show where it is.
     if (!m_seekable)
@@ -354,6 +362,7 @@ void Player::press(const QString &key)
         // The beginning may be gone when the end comes. mpv would stand still there, and then end the film.
         say({u"show-progress"_s});
     } else if (key == QLatin1StringView(repeatWord)) {
+        m_knowsUp = true;
         if (m_from < 0) {
             mark(m_at, -1);
             note(Stage::tr("The part to repeat begins here. Press Up again where it ends."), 5000);

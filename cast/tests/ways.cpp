@@ -524,7 +524,7 @@ private Q_SLOTS:
         says("time-pos", 30);
         press(Player::backWord);
         QCOMPARE(player.told.size(), 2);
-        QVERIFY(player.told[0].contains(u"[\"show-text\",\"10 seconds back\""_s));
+        QVERIFY(player.told[0].contains(u"[\"show-text\",\"10 seconds back\\nUp repeats a part.\""_s));
         QVERIFY(player.told[1].contains(u"\"seek\",20,\"absolute+exact\"]"_s));
         press(Player::onWord);
         QVERIFY(player.told[0].contains(u"\"10 seconds on\""_s));
@@ -568,6 +568,27 @@ private Q_SLOTS:
         QVERIFY(player.wasTold(u"cycle"_s) && !player.wasTold(u"Up repeats a part"_s));
     }
 
+    /// While the page says that something is loading, a black window over it looks broken.
+    void noBlackWindow()
+    {
+        Item item;
+        item.url = QUrl(u"http://192.0.2.7/a.mp4"_s);
+        QVERIFY(Player::command(item, u"keys"_s, u"screen"_s, true).contains(u"--force-window=no"_s));
+        QVERIFY(Player::command(item, u"keys"_s, u"screen"_s, false).contains(u"--force-window=immediate"_s));
+        const auto stays = u"\"force-window\",\"yes\"]"_s;
+        for (const bool song : {false, true}) {
+            Pretend player;
+            item.mime = song ? u"audio/mpeg"_s : u"video/mp4"_s;
+            player.play(item);
+            player.event(R"({"event":"start-file"})");
+            player.event(R"({"event":"file-loaded"})");
+            QCOMPARE(player.wasTold(stays), song); // A song has no picture that would open one.
+            player.told.clear();
+            player.event(R"({"event":"playback-restart"})");
+            QVERIFY(player.wasTold(stays)); // For the time between two pictures of a list.
+        }
+    }
+
     void repeatsAPart()
     {
         Pretend player;
@@ -592,6 +613,7 @@ private Q_SLOTS:
         plays(12);
         player.press(Player::backWord);
         QVERIFY(player.wasTold(u"\"seek\",2,"_s));
+        QVERIFY(player.wasTold(u"10 seconds back"_s) && !player.wasTold(u"Up repeats"_s)); // They know by now.
         up(12);
         up(12);
         up(20);

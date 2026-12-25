@@ -31,6 +31,8 @@ public:
 
     State state() const { return m_state; }
     double at() const { return m_at; }
+    /// Whether the page is in front, which says that something is loading. Otherwise the player's own window does.
+    void setTold(bool told) { m_told = told; }
     double length() const { return m_length; }
     double volume() const { return m_volume; }
     double speed() const { return m_speed; }
@@ -40,7 +42,7 @@ public:
     static constexpr auto okWord = "ok", backWord = "back", onWord = "on", farBackWord = "back-far", farOnWord = "on-far", repeatWord = "repeat";
     static constexpr int endedByHand = 7;
     /// The program and what it is given. The test looks at it.
-    static QStringList command(const Item &item, const QString &keys, const QString &screen);
+    static QStringList command(const Item &item, const QString &keys, const QString &screen, bool told = false);
 Q_SIGNALS:
     void changed();
     /// It played to its end.
@@ -78,6 +80,8 @@ private:
     QTimer m_lingers, m_starts;
     State m_state = Idle;
     Item m_item;
+    bool m_told = false; ///< the page in front says that it is loading
+    bool m_knowsUp = false; ///< someone used it since the player started
     double m_from = -1; ///< where the part to repeat begins, if one was chosen
     double m_to = -1; ///< where it ends, while it is repeated
     bool m_inPart = false;

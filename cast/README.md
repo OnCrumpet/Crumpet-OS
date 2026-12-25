@@ -46,8 +46,8 @@ What does not work, and why:
   when a child takes over. No answer from the service that knows ([more](../docs/FAMILY.md)) counts as a
   child.
 - It listens only while its page is open or something is shown, unless someone turns on "Also be ready
-  when this page is closed". The first time that someone closes the page, it asks whether to, with
-  "Yes" chosen at first: nearly everyone who tried it expected the phone to find the TV, and nothing is shown without a
+  when this page is closed". The first time that someone allows a device, or closes the page, it asks whether to, with
+  "Yes" chosen at first, and what was allowed starts after the answer: nearly everyone who tried it expected the phone to find the TV, and nothing is shown without a
   second yes. A child is not asked. Only addresses on the device's own networks are answered.
 - Others on the network learn that the TV is there and its name, but not what is shown.
 - News about the film goes only to the address that asked for it, so nobody can use the TV to knock on
@@ -88,7 +88,7 @@ message speaks of apps for paid films only when it came from the web, not from a
 | Key | What it does |
 |---|---|
 | OK | Pauses and goes on. When it pauses, the TV says what the other keys do |
-| Left, Right | Ten seconds back or on, and further while held down. The TV says so at once, before the picture follows. Where the sender can only send a film from start to end, it shows just the place |
+| Left, Right | Ten seconds back or on, and further while held down. Left also says that Up repeats a part, until someone has used that. The TV says so at once, before the picture follows. Where the sender can only send a film from start to end, it shows just the place |
 | Rewind, Forward | The same with thirty seconds |
 | Up | Repeats a part: once where it begins, once where it ends, and a third time to stop that. Not for a film whose sender can only send it from start to end |
 | Down | Changes the subtitles |
