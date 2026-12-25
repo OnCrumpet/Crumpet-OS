@@ -2,7 +2,8 @@
 # In KWin's list each has the button that it has now first.
 bigscreens_buttons() { cat /home/crumpet/.config/kglobalshortcutsrc | tee /dev/stderr | grep -q "^increase_volume=Volume Up,"; }
 check "the volume buttons are Bigscreen's again" wait_for 30 bigscreens_buttons
-# The first text field that anybody chooses, with no more than a remote.
+# The first text field that anybody chooses, with no more than a remote. It has to be the first since KWin
+# started: from the second on, the keyboard comes without show-keyboard too.
 cat > /tmp/field.qml <<'END'
 import QtQuick
 import QtQuick.Controls

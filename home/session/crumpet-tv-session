@@ -22,7 +22,8 @@ taken() { grep -qsxF '[crumpet-home]' "$buttons"; }
 if [ "$choice" != crumpet ]; then
   if [ -e "$put_away" ]; then mv "$put_away" "$buttons"
   # They could not be put away, or this version was not there yet. Without a list, Bigscreen makes its own.
-  elif taken; then rm "$buttons"; fi
+  # The old one stays beside it, for whoever had set other keys.
+  elif taken; then mv "$buttons" "$buttons.before"; fi
   /usr/lib/plasma-dbus-run-session-if-needed /usr/bin/plasma-bigscreen-wayland
   exit
 fi
