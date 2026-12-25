@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 780" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#151a26"/><stop offset="1" stop-color="#0b0d12"/></linearGradient>
+    <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="330" cy="-20" r="420">
+      <stop offset="0" stop-color="#d9773e" stop-opacity=".5"/><stop offset=".35" stop-color="#d9773e" stop-opacity=".22"/>
+      <stop offset=".7" stop-color="#d9773e" stop-opacity=".05"/><stop offset="1" stop-color="#d9773e" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="360" height="780" fill="url(#night)"/><rect width="360" height="780" fill="url(#glow)"/>
+</svg>

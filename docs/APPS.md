@@ -1,0 +1,69 @@
+# Apps that come with Crumpet OS
+
+Crumpet Market and Crumpet Browser come with every edition. This is about the rest: what a person
+needs on the first day and those two do not do.
+
+## How one is chosen
+
+1. **A good free app exists, and needs no changes.** It is used as its maker ships it. A separate
+   program on the same disk keeps its own licence and does not change ours
+   ([GNU's explanation](https://www.gnu.org/licenses/gpl-faq.html#MereAggregation)).
+2. **It would need large changes.** Then it is written new, for Crumpet OS. A changed copy of a
+   GPL program stays under the GPL, and has to be kept up with the original for ever.
+3. **It has to work with a remote.** Written new as well. Apps for a mouse or a finger are not put on the TV.
+
+What not everyone needs, or what is large, is left to Crumpet Market: office programs, mail, games.
+
+## Every edition
+
+| For | App |
+|---|---|
+| Photos, files and contacts from the computer or phone someone had before | Move in, [written for Crumpet OS](../movein/README.md) |
+
+The programs that do this elsewhere are made for one pair of systems, or need something installed on the
+old device. This one needs only a browser there.
+
+## Desk
+
+| For | App |
+|---|---|
+| Pictures, documents, films, music | Gwenview, Okular, Haruna, Elisa |
+| Zip files, text, sums, screenshots | Ark, Kate, KCalc, Spectacle |
+| What the computer is busy with | System Monitor |
+| Bluetooth, and a phone | Bluedevil, KDE Connect |
+| Time, weather | KClock, KWeather |
+| Printing | CUPS, with Plasma's page for printers |
+| Scanning | Skanpage |
+
+Most printers and scanners of the last years need no driver, by cable or over the network. For
+older ones a person adds the maker's package.
+
+## Phone
+
+| For | App |
+|---|---|
+| Pictures, camera, music | Koko, Plasma Camera, Elisa |
+| Time, weather, sums, dates | KClock, KWeather, Kalk, Calindori |
+| Recording sound | KRecorder |
+| Calls, texts, contacts | Plasma Dialer, Spacebar, Phonebook |
+
+KDE makes the last three as well, but Arch has no packages of them, so the image build makes them.
+[CALLS.md](CALLS.md) says how, and what was not tried without a real phone.
+
+## TV
+
+| For | App |
+|---|---|
+| Photos and home videos, on the device, from a phone or a USB stick | Crumpet Photos, [written for Crumpet OS](../home/photos/README.md) |
+| Answers when someone is stuck, without internet | Crumpet Help, [written for Crumpet OS](../home/help/README.md) |
+| Weather, timers, alarms | Weather and clock, [written for Crumpet OS](../home/weather/README.md) |
+| Your own files, on the device and in shared folders at home | Crumpet Files, [written for Crumpet OS](../home/files/README.md) |
+| Films, music, photos and a computer's screen from other devices | Cast to this TV, [written for Crumpet OS](../cast/README.md) |
+
+The apps for this that exist want a mouse or a finger, so rule 3 applies.
+
+## Changing the list
+
+Each edition has a file `mkosi.profiles/EDITION/mkosi.conf.d/apps.conf`. Add the package there, and
+to the list in `tools/check-inside.sh`, which opens every app once. Look at two limits: the
+system has 6 GB on a device, and a release file can be 2 GiB on GitHub.

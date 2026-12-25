@@ -1,4 +1,5 @@
 #include "pads.h"
+#include "decide.h"
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileSystemWatcher>
@@ -18,6 +19,7 @@ struct Pads::Pad {
     int file = -1;
     bool ours = false; // no other program hears it
     QSocketNotifier *news = nullptr;
+    decide::Buttons buttons;
     input_absinfo x{}, y{};
     bool home = false; // its Home button is down
     int across = 0, down = 0;       // the stick
@@ -29,8 +31,8 @@ struct Pads::Pad {
     }
 };
 
-Pads::Pads(QObject *parent)
-    : QObject(parent)
+Pads::Pads(bool takes, QObject *parent)
+    : QObject(parent), m_takes(takes)
 {
     // One that is plugged in shows up as a file, and becomes readable a moment later.
     auto *watch = new QFileSystemWatcher({u"/dev/input"_s}, this);
@@ -66,6 +68,9 @@ void Pads::look()
         }
         auto *pad = new Pad;
         pad->file = file;
+        input_id id{};
+        if (ioctl(file, EVIOCGID, &id) == 0)
+            pad->buttons = decide::buttonsOf(id.vendor, id.product);
         ioctl(file, EVIOCGABS(ABS_X), &pad->x);
         ioctl(file, EVIOCGABS(ABS_Y), &pad->y);
         pad->news = new QSocketNotifier(file, QSocketNotifier::Read);
@@ -91,10 +96,13 @@ void Pads::read(const QString &path)
     while ((got = ::read(pad->file, &event, sizeof event)) == sizeof event) {
         if (event.type == EV_KEY && event.value != 2) {
             const bool down = event.value;
+            const bool east = pad->buttons.okIsEast;
+            if (down)
+                takeUp(*pad);
             switch (event.code) {
             case BTN_MODE: pad->home = down; Q_EMIT homeButton(down); break;
-            case BTN_SOUTH: send(Qt::Key_Return, down); break;
-            case BTN_EAST: send(Qt::Key_Escape, down); break;
+            case BTN_SOUTH: send(east ? Qt::Key_Escape : Qt::Key_Return, down); break;
+            case BTN_EAST: send(east ? Qt::Key_Return : Qt::Key_Escape, down); break;
             case BTN_NORTH: case BTN_START: send(Qt::Key_Menu, down); break;
             case BTN_DPAD_UP: send(Qt::Key_Up, down); break;
             case BTN_DPAD_DOWN: send(Qt::Key_Down, down); break;
@@ -102,12 +110,16 @@ void Pads::read(const QString &path)
             case BTN_DPAD_RIGHT: send(Qt::Key_Right, down); break;
             }
         } else if (event.type == EV_ABS) {
+            const int wasAcross = pad->across | pad->hatAcross, wasDown = pad->down | pad->hatDown;
             switch (event.code) {
             case ABS_X: lean(pad->across, toward(pad->x, event.value, pad->across), Qt::Key_Left, Qt::Key_Right); break;
             case ABS_Y: lean(pad->down, toward(pad->y, event.value, pad->down), Qt::Key_Up, Qt::Key_Down); break;
             case ABS_HAT0X: lean(pad->hatAcross, event.value, Qt::Key_Left, Qt::Key_Right); break;
             case ABS_HAT0Y: lean(pad->hatDown, event.value, Qt::Key_Up, Qt::Key_Down); break;
             }
+            // Not when it only trembles on the table.
+            if ((pad->across | pad->hatAcross) != wasAcross || (pad->down | pad->hatDown) != wasDown)
+                takeUp(*pad);
         }
     }
     settleWhose(pad);
@@ -116,7 +128,28 @@ void Pads::read(const QString &path)
         if (pad->home) // Many are switched off by holding it.
             Q_EMIT homeButtonGone();
         delete m_pads.take(path);
+        if (m_pads.isEmpty())
+            putDown();
     }
+}
+
+void Pads::takeUp(const Pad &pad)
+{
+    QVariantMap now;
+    if (!pad.buttons.ok.isEmpty())
+        now = {{u"ok"_s, pad.buttons.ok}, {u"back"_s, pad.buttons.back}, {u"more"_s, pad.buttons.more}, {u"home"_s, pad.buttons.saysHome}};
+    if (now == m_buttons)
+        return;
+    m_buttons = now;
+    Q_EMIT buttonsChanged();
+}
+
+void Pads::putDown()
+{
+    if (m_buttons.isEmpty())
+        return;
+    m_buttons.clear();
+    Q_EMIT buttonsChanged();
 }
 
 void Pads::setMenu(QWindow *menu)
@@ -136,7 +169,7 @@ void Pads::settleAll()
 void Pads::settleWhose(Pad *pad)
 {
     const bool ours = m_menu || QGuiApplication::focusWindow();
-    if (pad->ours == ours)
+    if (!m_takes || pad->ours == ours)
         return;
     unsigned char down[KEY_MAX / 8 + 1] = {};
     ioctl(pad->file, EVIOCGKEY(sizeof down), down);

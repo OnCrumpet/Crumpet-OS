@@ -15,12 +15,19 @@ The disk, the sockets and serial.log are kept in $CRUMPET_VM (./vm when that is 
 $CRUMPET_MEMORY is its memory in MB, and $CRUMPET_QEMU can hold more arguments for QEMU.
 $CRUMPET_DISK is the kind of disk, as QEMU names it: nvme,serial=1 or usb-storage or ide-hd.
 Needs QEMU with virtio-vga (Arch's qemu-hw-display-virtio-vga crashes QEMU without
-qemu-hw-display-virtio-gpu beside it), and OVMF from the edk2-ovmf package.
+qemu-hw-display-virtio-gpu beside it), and OVMF from the edk2-ovmf package. On an ARM machine it
+starts ARM images. Arch Linux ARM has no firmware for that, so it takes the one of Debian and
+Ubuntu's package qemu-efi-aarch64.
+
+Without /dev/kvm everything is emulated, which works but is many times slower.
 """
-import base64, json, os, shutil, socket, subprocess, sys, time
+import base64, json, os, platform, shutil, socket, subprocess, sys, time
 
 HERE = os.path.abspath(os.environ.get("CRUMPET_VM", "vm"))
-FIRMWARE = "/usr/share/edk2/x64"
+ARM = platform.machine() == "aarch64"
+FIRMWARE = "/usr/share/AAVMF" if ARM else "/usr/share/edk2/x64"
+CODE, VARS = ("AAVMF_CODE.fd", "AAVMF_VARS.fd") if ARM else ("OVMF_CODE.4m.fd", "OVMF_VARS.4m.fd")
+KVM = os.path.exists("/dev/kvm")
 
 
 def at(name):
@@ -31,7 +38,9 @@ def connect(name):
     s = socket.socket(socket.AF_UNIX)
     s.settimeout(35)
     s.connect(at(name))
-    return s.makefile("rw")
+    f = s.makefile("rw")
+    f.patience = s.settimeout
+    return f
 
 
 def ask(f, command, arguments=None):
@@ -54,16 +63,24 @@ def machine(command, arguments=None):
 
 def start(size):
     width, height = size or ("1920", "1080")
-    subprocess.check_call([
-        "qemu-system-x86_64", "-machine", "q35,accel=kvm", "-cpu", "host", "-smp", "4", "-m", os.environ.get("CRUMPET_MEMORY", "3500"),
+    accel = "kvm" if KVM else "tcg,thread=multi"
+    if ARM:
+        # A newer one than this makes emulation slower: it signs pointers.
+        board = ["qemu-system-aarch64", "-machine", "virt", "-accel", accel, "-cpu", "host" if KVM else "cortex-a76"]
+        screen = "virtio-gpu-pci"
+    else:
         # The machine's own watchdog really restarts it, as on a real board.
-        "-global", "ICH9-LPC.noreboot=off",
+        board = ["qemu-system-x86_64", "-machine", "q35", "-accel", accel, "-cpu", "host" if KVM else "max",
+                 "-global", "ICH9-LPC.noreboot=off"]
+        screen = "virtio-vga"
+    subprocess.check_call([
+        *board, "-smp", "4", "-m", os.environ.get("CRUMPET_MEMORY", "3500"),
         # Crumpet OS takes its machine ID from this, so it has to stay the same between starts.
         "-uuid", "6f0c2f1e-5a1b-4c2d-9e3f-0123456789ab",
-        "-drive", f"if=pflash,format=raw,readonly=on,file={FIRMWARE}/OVMF_CODE.4m.fd",
+        "-drive", f"if=pflash,format=raw,readonly=on,file={FIRMWARE}/{CODE}",
         "-drive", f"if=pflash,format=raw,file={at('vars.fd')}",
         "-drive", f"if=none,id=disk,format=raw,file={at('disk.raw')},cache=unsafe",
-        "-vga", "none", "-device", f"virtio-vga,xres={width},yres={height}",
+        "-vga", "none", "-device", f"{screen},xres={width},yres={height}",
         "-device", "qemu-xhci", "-device", "usb-tablet", "-device", "usb-kbd",
         "-device", os.environ.get("CRUMPET_DISK", "virtio-blk-pci") + ",drive=disk",
         "-nic", "user,model=virtio", "-serial", f"file:{at('serial.log')}", "-display", "none",
@@ -74,8 +91,26 @@ def start(size):
     ])
 
 
+def someone_inside():
+    """What is asked before the machine has started is lost, so this asks until there is an answer."""
+    for patience in (3, 3, 3, 5, 10, 15):
+        mine = int.from_bytes(os.urandom(4), "big")
+        f = connect("qga.sock")
+        f.patience(patience)
+        try:
+            f.write(json.dumps({"execute": "guest-sync", "arguments": {"id": mine}}) + "\n")
+            f.flush()
+            while json.loads(f.readline()).get("return") != mine:
+                pass  # It is for somebody who gave up waiting.
+            f.patience(35)
+            return f
+        except (TimeoutError, ValueError):
+            pass  # Also a line that was cut off.
+    sys.exit("Nobody answers inside.")
+
+
 def run_inside(command):
-    f = connect("qga.sock")
+    f = someone_inside()
     pid = ask(f, "guest-exec", {"path": "/bin/bash", "arg": ["-c", command], "capture-output": True})["pid"]
     while not (status := ask(f, "guest-exec-status", {"pid": pid}))["exited"]:
         time.sleep(0.4)
@@ -90,7 +125,7 @@ def main():
         os.makedirs(HERE, exist_ok=True)
         subprocess.check_call(["cp", "--sparse=always", rest[0], at("disk.raw")])
         os.truncate(at("disk.raw"), 32 << 30)
-        shutil.copy(f"{FIRMWARE}/OVMF_VARS.4m.fd", at("vars.fd"))
+        shutil.copy(f"{FIRMWARE}/{VARS}", at("vars.fd"))
         start(rest[1:3])
     elif what == "again":
         start(rest[:2])

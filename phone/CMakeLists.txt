@@ -1,0 +1,66 @@
+# Crumpet's own interface for phones: home screen, lock screen and keyboard. See README.md.
+cmake_minimum_required(VERSION 3.25)
+project(crumpet-phone LANGUAGES C CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+add_compile_options(-Wall -Wextra)
+
+include(GNUInstallDirs)
+enable_testing()
+
+find_package(Qt6 6.8 REQUIRED COMPONENTS Quick DBus Svg Test)
+find_package(ICU REQUIRED COMPONENTS i18n uc)
+find_package(KF6Config REQUIRED)
+find_package(KF6Service REQUIRED)
+find_package(KF6KIO REQUIRED)
+find_package(KF6GlobalAccel REQUIRED)
+find_package(KF6IdleTime REQUIRED)
+find_package(KF6PulseAudioQt REQUIRED)
+find_package(KF6NetworkManagerQt REQUIRED)
+find_package(KF6BluezQt REQUIRED)
+find_package(KWayland REQUIRED)
+find_package(KF6Screen REQUIRED)
+find_package(LayerShellQt REQUIRED)
+find_package(PolkitQt6-1 REQUIRED)
+
+# What knows the device is the TV's.
+set(shared ${CMAKE_CURRENT_SOURCE_DIR}/../home)
+add_executable(crumpet-phone
+    src/main.cpp src/swipe.cpp src/touch.h src/battery.cpp src/lights.cpp src/power.cpp
+    ${shared}/src/agent.cpp ${shared}/src/apps.cpp ${shared}/src/bluetooth.cpp ${shared}/src/decide.cpp ${shared}/src/device.cpp ${shared}/src/keys.cpp ${shared}/src/news.cpp ${shared}/src/question.cpp
+    ${shared}/src/network.cpp ${shared}/src/notices.cpp ${shared}/src/pictures.cpp ${shared}/src/pin.cpp
+    ${shared}/src/sound.cpp ${shared}/src/windows.cpp
+    ${shared}/setup/src/setup.cpp ${shared}/setup/src/choose.cpp)
+set(UI "${CMAKE_INSTALL_DATADIR}/crumpet-home")
+target_compile_definitions(crumpet-phone PRIVATE UI_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home")
+target_link_libraries(crumpet-phone PRIVATE Qt6::Quick Qt6::DBus Qt6::Svg ICU::i18n ICU::uc KF6::ConfigCore KF6::Service KF6::KIOGui
+    KF6::GlobalAccel KF6::IdleTime KF6::PulseAudioQt KF6::Screen KF6::ScreenDpms KF6::NetworkManagerQt KF6::BluezQt
+    Plasma::KWaylandClient LayerShellQt::Interface PolkitQt6-1::Agent)
+
+add_executable(swipe-test tests/swipe.cpp src/swipe.cpp)
+target_link_libraries(swipe-test PRIVATE Qt6::Test)
+add_test(NAME swipe COMMAND swipe-test)
+add_executable(words-test tests/words.cpp)
+target_compile_definitions(words-test PRIVATE ROOT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/..")
+target_link_libraries(words-test PRIVATE Qt6::Test)
+add_test(NAME words COMMAND words-test)
+
+install(TARGETS crumpet-phone RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+# Plain files on purpose, not built into the program: whoever wants to change them can.
+install(DIRECTORY ui/ DESTINATION ${UI}/phone)
+install(DIRECTORY words DESTINATION ${UI}/phone)
+install(DIRECTORY ${shared}/ui ${shared}/words DESTINATION ${UI})
+install(PROGRAMS session/crumpet-phone-session session/crumpet-phone-switch DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(PROGRAMS session/start session/no-pin session/check-pin DESTINATION lib/crumpet-phone)
+install(FILES session/kwinrc session/kdeglobals DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-phone/xdg)
+install(FILES session/crumpet-home/apps.conf DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-phone/xdg/crumpet-home)
+install(FILES session/crumpet-phone.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/wayland-sessions)
+install(FILES session/io.github.oncrumpet.phone.desktop session/io.github.oncrumpet.phone.try.desktop
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES session/crumpet-phone.target DESTINATION lib/systemd/user)
+install(FILES ${shared}/session/home.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
+    RENAME io.github.oncrumpet.phone.svg)
+
+add_subdirectory(keyboard)
+add_subdirectory(lock)

@@ -7,16 +7,27 @@ FocusScope {
     height: 72 * Look.u
 
     Row {
-        x: Look.side
-        anchors.verticalCenter: parent.verticalCenter
+        anchors { left: parent.left; leftMargin: Look.side; verticalCenter: parent.verticalCenter }
         spacing: 22 * Look.u
         Words { id: clock; text: device.time; font { pixelSize: 44 * Look.u; weight: Font.DemiBold; features: { "tnum": 1 } } }
-        Words { text: device.date; color: Look.dim; anchors.baseline: clock.baseline; font.pixelSize: 26 * Look.u }
+        Words { id: date; text: device.date; color: Look.dim; anchors.baseline: clock.baseline; font.pixelSize: 28 * Look.u }
+        // Only where Weather and clock was told to show it here, and only where there is room.
+        Row {
+            id: sky
+            anchors.verticalCenter: date.verticalCenter
+            visible: bells.glance.sign !== undefined && clock.width + date.width + width + 3 * parent.spacing + Look.side < view.x
+            spacing: 10 * Look.u
+            Accessible.role: Accessible.StaticText
+            Accessible.name: bells.glance.sign === undefined ? "" : bells.glance.warm + "°, " + bells.glance.place
+            Sign { name: bells.glance.sign || ""; size: 36 * Look.u; colour: Look.dim; anchors.verticalCenter: parent.verticalCenter }
+            Words { text: bells.glance.sign === undefined ? "" : bells.glance.warm + "°"; color: Look.dim; font.pixelSize: 28 * Look.u; anchors.verticalCenter: parent.verticalCenter }
+        }
     }
 
     readonly property var buttons: [
         ...(device.update === "restart" ? [{ what: "update", sign: "update", label: qsTr("Update ready") }]
           : device.update === "installing" ? [{ what: "update", sign: "update", label: device.updateDone + "%" }] : []),
+        ...(family.children.length ? [{ what: "who", sign: "people", label: "", say: qsTr("Who is watching") }] : []),
         { what: "network", label: "", say: qsTr("Network"),
           sign: network.kind === "cable" ? "cable" : network.kind === "none" ? "offline" : network.strength > 66 ? "wifi-3" : network.strength > 33 ? "wifi-2" : "wifi-1" },
         { what: "sound", sign: sound.muted || !sound.works ? "silent" : "sound", label: "", say: qsTr("Sound") },
@@ -37,6 +48,12 @@ FocusScope {
         model: bar.buttons
         onModelChanged: currentIndex = Math.max(0, bar.buttons.findIndex(b => b.what === bar.at))
         Component.onCompleted: currentIndex = Math.max(0, bar.buttons.findIndex(b => b.what === bar.at))
+        Keys.onPressed: event => {
+            const by = event.key === Qt.Key_Left ? -1 : event.key === Qt.Key_Right ? 1 : 0
+            const next = currentIndex + (bar.LayoutMirroring.enabled ? -by : by)
+            if (by) Look.click(next < 0 || next >= count ? "edge" : "move")
+            event.accepted = false
+        }
         delegate: Rectangle {
             id: button
             required property var modelData
@@ -46,12 +63,14 @@ FocusScope {
             height: 72 * Look.u
             width: inside.width + 40 * Look.u
             radius: height / 2
-            color: chosen ? Look.text : modelData.label ? Look.deepAccent : "#14ffffff"
+            color: chosen ? Look.text : modelData.label ? Look.deepAccent : Look.contrast ? Look.panel : "#14ffffff"
+            border { width: Look.contrast ? 2 * Look.u : 0; color: Look.line }
             Behavior on color { ColorAnimation { duration: Look.quick } }
             Accessible.role: Accessible.Button
             Accessible.name: modelData.label || modelData.say
+            readonly property var spoken: [modelData.say, modelData.label]
             onChosenChanged: if (chosen) bar.at = modelData.what
-            Press { id: press; onPressed: bar.wanted(button.modelData.what) }
+            Press { id: press; onPressed: { Look.click("ok"); bar.wanted(button.modelData.what) } }
             Keys.onPressed: event => press.keyDown(event)
             TapHandler { onTapped: bar.wanted(button.modelData.what) }
             Row {
@@ -64,7 +83,7 @@ FocusScope {
                     visible: text !== ""
                     text: button.modelData.label || (button.chosen ? button.modelData.say : "")
                     color: button.chosen ? Look.onLight : Look.text
-                    font { pixelSize: 24 * Look.u; weight: Font.DemiBold }
+                    font { pixelSize: 26 * Look.u; weight: Font.DemiBold }
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }

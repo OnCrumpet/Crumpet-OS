@@ -2,6 +2,7 @@
 #pragma once
 #include <QObject>
 #include <QPointer>
+#include <QTimer>
 #include <QVariantList>
 
 namespace PulseAudioQt { class Sink; }
@@ -20,10 +21,12 @@ public:
     bool muted() const;
     QVariantList outputs() const;
     Q_INVOKABLE void step(int by);
+    /// How loud, 0 to 100: for a slider under a finger, so nothing says that it changed.
+    Q_INVOKABLE void set(int percent);
     Q_INVOKABLE void mute();
     Q_INVOKABLE void use(const QString &output);
     /// Whatever plays stops where it is, in every app that lets others do that.
-    void pauseAll();
+    Q_INVOKABLE void pauseAll();
 Q_SIGNALS:
     void changed();
     /// The person changed it, so it should be shown.
@@ -31,5 +34,10 @@ Q_SIGNALS:
 
 private:
     void follow();
+    void want(int percent);
     QPointer<PulseAudioQt::Sink> m_sink;
+    // What was asked for last, until the sound server had time to do it. It answers later than
+    // somebody presses twice, and the second press has to go on from the first.
+    int m_wanted = -1;
+    QTimer m_settles;
 };

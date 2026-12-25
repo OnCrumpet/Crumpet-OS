@@ -1,0 +1,44 @@
+// What the first setup offers for a language and a country, without a device to ask, so that it
+// can be tested alone.
+#pragma once
+#include <QList>
+#include <QString>
+#include <QStringList>
+
+namespace choose {
+
+/// The time zones of a country ("CA"), as /usr/share/zoneinfo/zone.tab lists them. Those that it
+/// says hold for most of a region come first, and before them the largest cities, the one where most people live at the top.
+QStringList zonesOf(const QString &zoneTab, const QString &country);
+
+/// "America/Argentina/Buenos_Aires" as people write it in a language: "Buenos Aires".
+QString cityOf(const QString &zone, const QString &language);
+
+struct Keyboard {
+    QString layouts; ///< by their XKB names, "us,ru" when there are two, "ch(fr)" with a variant
+    QString options;
+    bool operator==(const Keyboard &) const = default;
+};
+/// What is printed on most keyboards sold there. Where the letters are not Latin, a second one
+/// with Latin letters comes first, or nobody could type an address or a password.
+Keyboard keyboardFor(const QString &language, const QString &country);
+/// The same for one that was picked by its name.
+Keyboard withLatin(const QString &layout);
+/// "us,ch(fr)" as the two lists that XKB wants: "us,ch" and ",fr". And back.
+std::pair<QString, QString> apart(const QString &layouts);
+QString together(const QString &layouts, const QString &variants);
+
+/// Chinese signs for what was typed the way it sounds, in Latin letters without tones ("v" for "ü").
+struct Signs {
+    int letters = 0; ///< how many of the letters they stand for, from the start
+    QStringList signs; ///< those used most first
+};
+Signs signsFor(const QString &sound, bool traditional);
+
+struct Layout {
+    QString id, name;
+};
+/// Every layout in /usr/share/X11/xkb/rules/base.lst, by name.
+QList<Layout> layoutsIn(const QString &baseList);
+
+}

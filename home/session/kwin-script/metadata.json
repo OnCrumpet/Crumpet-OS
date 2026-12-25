@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [{ "Name": "Crumpet OS" }],
+        "Description": "An app fills the TV, and its questions are in the middle",
+        "EnabledByDefault": false,
+        "Id": "crumpet-tv",
+        "License": "GPL-3.0-only",
+        "Name": "Crumpet TV"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

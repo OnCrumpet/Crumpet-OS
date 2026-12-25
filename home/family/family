@@ -1,0 +1,484 @@
+#!/usr/bin/python3 -I
+"""Keeps the children's profiles: who may open which apps, for how long, and who is at the device now.
+
+family serve    answers crumpet-os-family and the home screen. The socket is standard input
+
+A request is one line of JSON with "do" in it, and so is the answer, see docs/FAMILY.md. Time is
+counted here, because an app of a child runs as the same user as the home screen.
+"""
+import contextlib, datetime, json, os, select, socket, subprocess, sys, time
+
+HERE = os.environ.get("CRUMPET_FAMILY", "/var/lib/crumpet-os/family")
+PROTECTION = os.environ.get("CRUMPET_PROTECTION", "/var/lib/crumpet-os/protection")
+PROTECT = os.environ.get("CRUMPET_PROTECT", "/usr/lib/crumpet-os/protect")
+MOST = 12                # children
+PASS = 180               # seconds that a right PIN lasts, unless it is ended before
+SAVE = 60                # seconds between two times that what was used is written down
+DAYS = 7                 # that are kept, for a clock that is put right
+NOT_KEPT = "This could not be kept. The storage may be full."
+PICTURES = ("fox", "cat", "bear", "rabbit", "owl", "frog", "penguin", "fish")
+LONGEST_LINE = 100_000
+
+
+class No(Exception):
+    pass
+
+
+def minute(text):
+    hours, minutes = text.split(":")
+    if not (len(hours) == len(minutes) == 2 and 0 <= int(hours) < 24 and 0 <= int(minutes) < 60):
+        raise ValueError
+    return int(hours) * 60 + int(minutes)
+
+
+def same(one, other):
+    """A clock that the network keeps right is always off by a little."""
+    return abs((one - other).total_seconds()) < 300
+
+
+def clean_limits(raw):
+    """None is no limit. An end at or before the start could never be met."""
+    minutes, start, end = raw.get("minutes"), raw.get("from"), raw.get("until")
+    if minutes is not None and not (type(minutes) is int and 0 <= minutes <= 1440):
+        raise ValueError
+    if (minute(end) if end else 1440) <= (minute(start) if start else 0):
+        raise No("The end has to be later than the start.")
+    return {"minutes": minutes, "from": start or None, "until": end or None}
+
+
+def clean_child(raw):
+    name = " ".join(raw["name"].split())[:30]
+    if not name:
+        raise No("A name is needed.")
+    apps = raw.get("apps", [])
+    if raw["picture"] not in PICTURES or len(apps) > 500 or not all(isinstance(a, str) and 0 < len(a) < 256 for a in apps):
+        raise ValueError
+    return {"id": raw.get("id"), "name": name, "picture": raw["picture"], "apps": list(dict.fromkeys(apps)),
+            "limits": {kind: clean_limits(raw["limits"][kind]) for kind in ("school", "free")}}
+
+
+class Family:
+    def __init__(self, clock=time.monotonic, since_start=lambda: time.clock_gettime(time.CLOCK_BOOTTIME),
+                 now=datetime.datetime.now, boot=None):
+        self.clock, self.since_start, self.now = clock, since_start, now
+        self.boot = boot or open("/proc/sys/kernel/random/boot_id").read().strip()
+        self.pass_until = None
+        self.last = clock()
+        self.started = None             # when the device did, going by the clock
+        self.others = []                # see look_at_clock
+        self.slept = since_start() - clock()
+        self.saved = clock()
+        # A full disk must not keep anyone out: there may be something on it to delete.
+        with contextlib.suppress(OSError):
+            os.makedirs(HERE, mode=0o700, exist_ok=True)
+        rules = self.read("children.json")
+        # Children who cannot be read any more are not the same as none.
+        self.lost = rules is None
+        self.rules = {"children": [], "days_off": [6, 7], "ask_first": True, "ask_to_swap": False, "next": 1, **(rules or {})}
+        self.state = {"who": None, "boot": None, "day": None, "used": {}, "more": {}, "days": {}, **(self.read("today.json") or {})}
+        self.written = True             # today.json is as it is here
+        self.kept = self.state["who"]   # who has the device, says today.json
+        if self.state["boot"] != self.boot:
+            self.state["boot"] = self.boot
+            self.come_back()
+        if not self.lost:
+            try:
+                self.tell_protection(self.rules)
+            except OSError as error:
+                print(f"The PIN's page does not know of the children: {error}", file=sys.stderr)
+
+    # --- Keeping it
+
+    def read(self, name):
+        """{} is what was never written, None what cannot be read."""
+        try:
+            with open(f"{HERE}/{name}") as f:
+                found = json.load(f)
+            if isinstance(found, dict):
+                return found
+        except FileNotFoundError:
+            # Until something new is written, what broke once stays broken.
+            return None if os.path.exists(f"{HERE}/{name}.broken") else {}
+        except (OSError, ValueError) as error:
+            print(f"{name} cannot be read: {error}", file=sys.stderr)
+        with contextlib.suppress(OSError):
+            os.replace(f"{HERE}/{name}", f"{HERE}/{name}.broken")
+        return None
+
+    def write(self, name, what):
+        new = f"{HERE}/{name}.new"
+        try:
+            with open(os.open(new, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+                json.dump(what, f, ensure_ascii=False)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(new, f"{HERE}/{name}")
+        except OSError:
+            with contextlib.suppress(OSError):
+                os.unlink(new)
+            raise
+        folder = os.open(HERE, os.O_RDONLY)
+        os.fsync(folder)
+        os.close(folder)
+
+    def save_state(self):
+        """Whether it worked. If not, for lack of room, it goes on from memory and is tried again
+        each minute: what is lost at a restart then is what was used since."""
+        self.saved = self.clock()
+        try:
+            self.write("today.json", self.state)
+        except OSError as error:
+            if self.written:
+                print(f"today.json cannot be written: {error}", file=sys.stderr)
+            self.written = False
+            return False
+        self.written, self.kept = True, self.state["who"]
+        return True
+
+    def save_rules(self, rules):
+        try:
+            if rules["children"]:
+                self.tell_protection(rules)  # First, so that there is never a child without a PIN.
+            self.write("children.json", rules)
+        except OSError:
+            if not self.lost:
+                with contextlib.suppress(OSError):
+                    self.tell_protection(self.rules)
+            raise
+        self.rules, self.lost = rules, False
+        with contextlib.suppress(OSError):
+            os.unlink(f"{HERE}/children.json.broken")
+        if not rules["children"]:
+            self.tell_protection(rules)
+
+    def tell_protection(self, rules):
+        """Without the system's PIN a child could leave, so it stays while there are children."""
+        note = f"{PROTECTION}/needed-by/family"
+        if rules["children"]:
+            if os.path.exists(note):
+                return
+            os.makedirs(os.path.dirname(note), exist_ok=True)
+            with open(note, "w") as f:
+                f.write("Remove the children's profiles first.\n")
+        else:
+            with contextlib.suppress(FileNotFoundError):
+                os.unlink(note)
+
+    # --- Time
+
+    def child(self, who):
+        return next((c for c in self.rules["children"] if c["id"] == who), None)
+
+    def limits(self, child, day):
+        return child["limits"]["free" if day.isoweekday() in self.rules["days_off"] else "school"]
+
+    def left(self, child):
+        """(seconds that are left, or None without a limit; why there are none; when it goes on, in
+        how many days and from what time)"""
+        now = self.now()
+        limits = self.limits(child, now)
+        at = now.hour * 3600 + now.minute * 60 + now.second
+        start = minute(limits["from"]) * 60 if limits["from"] else 0
+        end = minute(limits["until"]) * 60 if limits["until"] else None
+        ends = []
+        why = None
+        if limits["minutes"] is not None:
+            ends.append(limits["minutes"] * 60 - int(self.state["used"].get(child["id"], 0)))
+            if ends[-1] <= 0:
+                why = "used"
+        if end is not None:
+            ends.append(end - at)
+            if at >= end:
+                why = "late"
+        if at < start:
+            why = "early"
+        more = int(self.state["more"].get(child["id"], 0))
+        if why is None:
+            return (min(ends) + more if ends else None), None, None
+        if more > 0:
+            return more, None, None
+        if why == "early":
+            return 0, why, {"days": 0, "from": limits["from"]}
+        for days in range(1, 8):
+            then = self.limits(child, now + datetime.timedelta(days=days))
+            if then["minutes"] != 0:
+                return 0, why, {"days": days, "from": then["from"]}
+        return 0, why, None
+
+    def look_at_clock(self):
+        """Somebody may set the clock, or the network. Which time was the wrong one is only known if it
+        jumps back to where it was. So after a jump what was used is also kept as if there had been
+        none, and if it is undone, that is what counts. Says whether it jumped, None if nobody knows,
+        as when this has just started."""
+        now, beat = self.now(), self.since_start()
+        started = now - datetime.timedelta(seconds=beat)  # when the device did, says this clock
+        before, self.started = self.started, started
+        for other in self.others:
+            day = (other["started"] + datetime.timedelta(seconds=beat)).date().isoformat()
+            if day > other["day"]:
+                other.update(day=day, used={}, more={})
+        if before is None or self.state["day"] is None:
+            return None
+        if same(before, started):
+            return False
+        undone = next((other for other in self.others if same(other["started"], started)), None)
+        now = {"started": before, **self.ledger()}
+        if undone:
+            self.others.remove(undone)
+            self.state.update({part: undone[part] for part in ("day", "used", "more")})
+        # Also then: the clock may be wrong in the same way once more.
+        self.others = [*self.others[-3:], now]
+        return True
+
+    def ledger(self):
+        return {"day": self.state["day"], "used": dict(self.state["used"]), "more": dict(self.state["more"])}
+
+    def new_day(self, jumped):
+        """A day that comes again, after a clock that was wrong when the device started, goes on
+        where it was. One that was only seen too early is a new one when it really comes."""
+        today, before, days = self.now().date().isoformat(), self.state["day"], self.state["days"]
+        if before == today:
+            return
+        now = self.ledger()
+        if before is not None:
+            days.pop(before, None)
+            days[before] = {"used": now["used"], "more": now["more"]}
+            while len(days) > DAYS:
+                del days[next(iter(days))]
+        known = days.pop(today, None)
+        if known and known.get("early") and jumped is False:
+            known = None
+        back = before is not None and today < before
+        was = known or ({"used": {}, "more": now["more"]} if back else {"used": {}, "more": {}})
+        used = dict(was["used"])
+        if back:
+            # A clock that was set back is no new day, or a wrong one would give the time twice.
+            for who, seconds in now["used"].items():
+                used[who] = max(seconds, used.get(who, 0))
+        self.state.update(day=today, used=used, more=dict(was["more"]))
+        self.save_state()
+
+    def count(self, away):
+        """What passed since the last time. If the home screen says nothing, that is no way to save
+        time: it counts until it says that nobody was there."""
+        now = self.clock()
+        passed, self.last = max(0, now - self.last), now
+        child = self.child(self.state["who"])
+        if child and not away:
+            who = child["id"]
+            left, why, _ = self.left(child)
+            limits = self.limits(child, self.now())
+            allowed = None if limits["minutes"] is None else max(0, limits["minutes"] * 60 - self.state["used"].get(who, 0))
+            usual = 0 if why or not self.in_hours(limits) else passed if allowed is None else min(passed, allowed)
+            self.state["used"][who] = self.state["used"].get(who, 0) + usual
+            self.state["more"][who] = max(0, self.state["more"].get(who, 0) - (passed - usual))
+            for other in self.others if left != 0 else ():
+                room = passed if limits["minutes"] is None else max(0, limits["minutes"] * 60 - other["used"].get(who, 0))
+                other["used"][who] = other["used"].get(who, 0) + min(passed, room)
+                other["more"][who] = max(0, other["more"].get(who, 0) - max(0, passed - room))
+        if (child and not away or not self.written) and now - self.saved >= SAVE:
+            self.save_state()
+        jumped = self.look_at_clock()
+        self.new_day(jumped)
+        if jumped:
+            # Which of the two clocks was wrong is not known yet, so later days are kept.
+            for day, was in self.state["days"].items():
+                if day > self.state["day"]:
+                    was["early"] = True
+            self.save_state()
+        slept = self.since_start() - now
+        if slept - self.slept > 30:
+            self.come_back()
+        self.slept = slept
+
+    def in_hours(self, limits):
+        now = self.now()
+        at = now.hour * 60 + now.minute
+        return (minute(limits["from"]) if limits["from"] else 0) <= at < (minute(limits["until"]) if limits["until"] else 1440)
+
+    def come_back(self):
+        """The device started or woke up, and whoever has the remote may be somebody else. A child
+        stays, as pulling the plug must not lead anywhere."""
+        self.pass_until = None
+        if self.state["who"] == "grown" and self.rules["ask_first"]:
+            self.state["who"] = None
+        self.save_state()
+
+    # --- Requests
+
+    def mode(self):
+        try:
+            with open(f"{PROTECTION}/mode") as f:
+                return f.read().strip()
+        except OSError:
+            return None
+
+    def passed(self):
+        return self.pass_until is not None and self.clock() < self.pass_until
+
+    def who(self):
+        """Without children there is nobody to tell apart. If they cannot be read, whoever has the
+        device may be one of them, and shows with the PIN that they are not."""
+        who = self.state["who"]
+        if not self.rules["children"]:
+            return None if self.lost and self.mode() == "ask" and who != "grown" else "grown"
+        return who if who == "grown" or self.child(who) else None
+
+    def grown_only(self):
+        if self.who() != "grown" and not self.passed():
+            raise No("This needs the PIN.")
+
+    def status(self):
+        children = []
+        for child in self.rules["children"]:
+            left, why, again = self.left(child)
+            children.append({**child, "left": left, "why": why, "again": again,
+                             "used": int(self.state["used"].get(child["id"], 0)), "more": int(self.state["more"].get(child["id"], 0))})
+        return {"who": self.who(), "children": children, "passed": self.passed(), "can": self.mode() == "ask", "lost": self.lost,
+                **{name: self.rules[name] for name in ("days_off", "ask_first", "ask_to_swap")}}
+
+    def unlock(self, pin):
+        if self.mode() != "ask":
+            raise No("This device has no PIN yet.")
+        try:
+            done = subprocess.run([PROTECT, "check"], input=pin + "\n", text=True, stdout=subprocess.PIPE, timeout=20)
+        except subprocess.TimeoutExpired:
+            raise No("The PIN could not be checked.") from None
+        if done.returncode:
+            raise No(done.stdout.strip() or "The PIN could not be checked.")
+        self.pass_until = self.clock() + PASS
+
+    def be(self, who):
+        now = self.who()
+        if who == "grown":
+            self.grown_only()
+        elif who is not None:
+            if not self.child(who):
+                raise No("There is no such child.")
+            if self.child(now) and who != now and self.rules["ask_to_swap"]:
+                self.grown_only()
+        elif self.child(now) and self.rules["ask_to_swap"]:
+            # Or this would be the way round it: nobody first, then the other child.
+            self.grown_only()
+        before, self.state["who"] = self.state["who"], who
+        self.pass_until = None
+        if not self.save_state() and self.child(who) and self.kept == "grown":
+            # Pulling the plug would hand the child a grown-up's device.
+            self.state["who"] = before
+            raise No(NOT_KEPT)
+
+    def do(self, request):
+        what = request["do"]
+        self.count(request.get("away") is True)
+        if what == "status":
+            pass
+        elif what == "unlock":
+            self.unlock(str(request["pin"]))
+        elif what == "lock":
+            self.pass_until = None
+        elif what == "be":
+            self.be(request["who"])
+        elif what == "more":
+            self.grown_only()
+            child, minutes = self.child(request["who"]), request["minutes"]
+            if not child or type(minutes) is not int or not 0 <= minutes <= 1440:
+                raise ValueError
+            # 0 takes back what was given.
+            for one in (self.state, *self.others):
+                one["more"][child["id"]] = one["more"].get(child["id"], 0) + minutes * 60 if minutes else 0
+            self.save_state()
+        elif what == "save":
+            self.grown_only()
+            if self.mode() != "ask":
+                raise No("Children need a device with a PIN.")
+            child = clean_child(request["child"])
+            children = list(self.rules["children"])
+            rules = {**self.rules, "children": children}
+            if child["id"] is None:
+                if len(children) >= MOST:
+                    raise No("There is no room for more children.")
+                child["id"] = f"c{rules['next']}"
+                rules["next"] += 1
+                children.append(child)
+            else:
+                children[children.index(self.child(child["id"]))] = child
+            first = not self.rules["children"]
+            self.save_rules(rules)
+            if first:
+                # Whoever adds the first one is a grown-up, and not asked who they are.
+                self.state["who"] = "grown"
+                self.save_state()
+            return {**self.status(), "saved": child["id"]}
+        elif what == "remove":
+            self.grown_only()
+            who = request["who"]
+            self.save_rules({**self.rules, "children": [c for c in self.rules["children"] if c["id"] != who]})
+            for part in ("used", "more"):
+                self.state[part].pop(who, None)
+            self.save_state()
+        elif what == "set":
+            self.grown_only()
+            new = {}
+            for name in ("ask_first", "ask_to_swap"):
+                if name in request:
+                    new[name] = request[name] is True
+            if "days_off" in request:
+                new["days_off"] = sorted(set(d for d in request["days_off"] if type(d) is int and 1 <= d <= 7))
+            self.save_rules({**self.rules, **new})
+        else:
+            raise ValueError
+        return self.status()
+
+    def answer(self, line):
+        try:
+            return self.do(json.loads(line))
+        except No as no:
+            return {**self.status(), "error": str(no)}
+        except OSError as error:
+            print(f"This could not be done: {error}", file=sys.stderr)
+            return {**self.status(), "error": NOT_KEPT}
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return {**self.status(), "error": "This request makes no sense."}
+
+
+def line_from(connection):
+    """What it says within three seconds, however slowly it says it: nobody else is heard meanwhile."""
+    line, end = b"", time.monotonic() + 3
+    while not line.endswith(b"\n") and len(line) < LONGEST_LINE:
+        left = end - time.monotonic()
+        if left <= 0:
+            raise TimeoutError
+        connection.settimeout(left)
+        some = connection.recv(LONGEST_LINE)
+        if not some:
+            break
+        line += some
+    connection.settimeout(3)
+    return line
+
+
+def serve(listener):
+    family = Family()
+    listener.setblocking(True)
+    while True:
+        # The home screen asks far more often while there are children.
+        if not select.select([listener], [], [], SAVE)[0]:
+            if not family.rules["children"] and not family.lost:
+                return  # The socket starts this again.
+            family.count(False)
+            continue
+        connection, _ = listener.accept()
+        with connection:
+            try:
+                if line := line_from(connection):
+                    # The clock of the C library keeps the zone it saw first.
+                    time.tzset()
+                    connection.sendall(json.dumps(family.answer(line)).encode() + b"\n")
+            except OSError:
+                pass  # Whoever asked has left.
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] != ["serve"]:
+        sys.exit(__doc__)
+    serve(socket.socket(fileno=int(os.environ.get("CRUMPET_FAMILY_FD", 0))))

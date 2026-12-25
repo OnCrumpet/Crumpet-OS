@@ -1,0 +1,33 @@
+#!/bin/bash
+# starts begin|end|watch
+# Notices when Crumpet OS does not get as far as the home screen, and shows the repair screen (repair).
+# A television has no key to hold for that. So pulling the plug during three starts in a row also
+# opens it, for whoever wants it.
+#   begin   counts this start. After three that were cut off, the repair screen comes first
+#   end     this start came to a proper end
+#   watch   waits for the home screen
+count=/var/lib/crumpet-os/starts
+case $1 in
+  begin)
+    before=$(cat $count 2>/dev/null)
+    [[ $before =~ ^[0-9]+$ ]] || before=0
+    # The power may go at any moment, so not only in memory.
+    echo $((before + 1)) > $count && sync $count
+    if [ "$before" -ge 3 ]; then
+      /usr/lib/crumpet-os/repair start
+      # It does this itself, unless it was killed. Nobody could sign in then.
+      systemctl unmask --quiet --runtime user@.service
+    fi
+    # Whatever went wrong there, the home screen is still tried.
+    exit 0 ;;
+  end) rm -f $count ;;
+  watch)
+    # A little less than a new version has. That one goes back by itself.
+    if timeout "${CRUMPET_HOME_WAIT:-230}" /usr/lib/crumpet-os/home-is-up; then
+      rm -f $count
+    elif ! /usr/lib/crumpet-os/on-trial; then
+      echo "The home screen did not come up."
+      systemctl start --no-block crumpet-os-repair.service
+    fi ;;
+  *) exit 2 ;;
+esac

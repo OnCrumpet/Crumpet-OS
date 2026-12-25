@@ -1,0 +1,14 @@
+[Unit]
+Description=Keep Whether Crumpet OS Asks for a PIN
+RequiresMountsFor=/var/lib/crumpet-os
+CollectMode=inactive-or-failed
+
+[Service]
+# Wrong PINs are counted there while the disk is full.
+RuntimeDirectory=crumpet-os
+RuntimeDirectoryPreserve=yes
+ExecStart=/usr/lib/crumpet-os/protect serve
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+RuntimeMaxSec=30

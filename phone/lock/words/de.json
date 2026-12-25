@@ -1,0 +1,20 @@
+{
+ "The PIN cannot be checked now. Try again.": "Die PIN kann gerade nicht geprüft werden. Versuche es noch einmal.",
+ "Too many wrong tries.\nTry again in a minute.": "Zu viele falsche Versuche.\nVersuche es in einer Minute wieder.",
+ "Too many wrong tries.\nTry again in %1 minutes.": "Zu viele falsche Versuche.\nVersuche es in %1 Minuten wieder.",
+ "Wrong password": "Falsches Passwort",
+ "Wrong PIN": "Falsche PIN",
+ "Enter your password": "Gib dein Passwort ein",
+ "Enter your PIN": "Gib deine PIN ein",
+ "Typed: %1": "Eingegeben: %1",
+ "Password": "Passwort",
+ "Show the password": "Passwort anzeigen",
+ "Use digits": "Ziffern verwenden",
+ "Use letters": "Buchstaben verwenden",
+ "Battery %1 percent, charging": "Akku %1 Prozent, wird geladen",
+ "Battery %1 percent": "Akku %1 Prozent",
+ "Swipe up to unlock": "Zum Entsperren nach oben wischen",
+ "Checking": "Wird geprüft",
+ "OK": "OK",
+ "Delete": "Löschen"
+}

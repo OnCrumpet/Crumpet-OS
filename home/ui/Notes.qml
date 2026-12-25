@@ -18,12 +18,15 @@ Window {
     height: 420 * Look.u
     visible: volume.shown || note !== null
     property var note: null
+    LayoutMirroring.enabled: place.rightToLeft
+    LayoutMirroring.childrenInherit: true
     property var waiting: []
     property bool menuOpen: false      // it shows the volume itself
 
-    function say(what) { if (note) waiting = [...waiting, what].slice(-5); else { note = what; reading.restart() } }
+    /// With a topic it takes the place of what was said about that before.
+    function say(what) { if (note && (!what.topic || note.topic !== what.topic)) waiting = [...waiting, what].slice(-5); else { note = what; reading.restart() } }
     function next() { note = waiting.length ? waiting[0] : null; waiting = waiting.slice(1); if (note) reading.restart() }
-    Timer { id: reading; interval: notes.note && notes.note.urgent ? 12000 : 6000; onTriggered: { if (notes.note.id) notices.gone(notes.note.id, false); notes.next() } }
+    Timer { id: reading; interval: notes.note && notes.note.urgent ? 12000 : notes.note && notes.note.text ? 9000 : 6000; onTriggered: { if (notes.note.id) notices.gone(notes.note.id, false); notes.next() } }
     Connections {
         target: notices
         function onShown(id, icon, title, text, urgent) {
@@ -37,8 +40,10 @@ Window {
             if (notes.note && notes.note.id === id) notes.next()
         }
     }
-    Connections { target: sound; function onTurned() { if (notes.menuOpen) return; volume.shown = true; fades.restart() } }
-    Timer { id: fades; interval: 1800; onTriggered: volume.shown = false }
+    Connections { target: sound; function onTurned() { if (notes.menuOpen) return; if (!volume.shown) volume.unseen = true; volume.shown = true; fades.restart() } }
+    // From when it can be seen: over a film a slow device takes its time to draw it.
+    onFrameSwapped: if (volume.shown && volume.unseen) { volume.unseen = false; fades.restart() }
+    Timer { id: fades; interval: volume.unseen ? 6000 : 1800; onTriggered: volume.shown = false }
 
     Column {
         anchors { top: parent.top; topMargin: 48 * Look.u; horizontalCenter: parent.horizontalCenter }
@@ -46,12 +51,13 @@ Window {
         Rectangle {
             id: volume
             property bool shown: false
+            property bool unseen: false
             visible: shown
             anchors.horizontalCenter: parent.horizontalCenter
             width: 520 * Look.u; height: 84 * Look.u; radius: height / 2
-            color: "#f0151a26"
+            color: Look.contrast ? Look.panel : "#f0151a26"
             border { width: 1; color: Look.line }
-            Sign { id: ear; x: 32 * Look.u; anchors.verticalCenter: parent.verticalCenter; name: sound.muted || !sound.works ? "silent" : "sound" }
+            Sign { id: ear; anchors { left: parent.left; leftMargin: 32 * Look.u; verticalCenter: parent.verticalCenter } name: sound.muted || !sound.works ? "silent" : "sound" }
             Rectangle {
                 anchors { left: ear.right; leftMargin: 24 * Look.u; right: level.left; rightMargin: 24 * Look.u; verticalCenter: parent.verticalCenter }
                 height: 12 * Look.u; radius: height / 2; color: "#454c5c"
@@ -66,12 +72,11 @@ Window {
             visible: notes.note !== null
             anchors.horizontalCenter: parent.horizontalCenter
             width: 860 * Look.u; height: Math.max(112 * Look.u, said.height + 48 * Look.u); radius: 28 * Look.u
-            color: "#f0151a26"
+            color: Look.contrast ? Look.panel : "#f0151a26"
             border { width: 1; color: notes.note && notes.note.urgent ? Look.bad : Look.line }
             Image {
                 id: who
-                x: 28 * Look.u
-                anchors.verticalCenter: parent.verticalCenter
+                anchors { left: parent.left; leftMargin: 28 * Look.u; verticalCenter: parent.verticalCenter }
                 width: 60 * Look.u; height: width
                 sourceSize: Qt.size(Math.ceil(width), Math.ceil(width))
                 source: notes.note ? Look.icon(notes.note.icon || "dialog-information") : ""
@@ -81,7 +86,7 @@ Window {
                 anchors { left: who.right; leftMargin: 26 * Look.u; right: parent.right; rightMargin: 32 * Look.u; verticalCenter: parent.verticalCenter }
                 spacing: 4 * Look.u
                 Words { width: parent.width; text: notes.note ? notes.note.title : ""; font { pixelSize: 28 * Look.u; weight: Font.DemiBold } }
-                Words { width: parent.width; visible: text !== ""; text: notes.note ? notes.note.text : ""; color: Look.dim; wrapMode: Text.Wrap; maximumLineCount: 3; font.pixelSize: 23 * Look.u }
+                Words { width: parent.width; visible: text !== ""; text: notes.note && notes.note.text || ""; color: Look.dim; wrapMode: Text.Wrap; maximumLineCount: 3; font.pixelSize: 25 * Look.u }
             }
         }
     }

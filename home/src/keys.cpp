@@ -32,10 +32,13 @@ Keys::Keys(QObject *parent)
     });
     // Held only while the menu is open. The app under it keeps the keyboard and so does not know:
     // many pause, or Crumpet Browser even leaves the screen, when another window gets the keys.
-    for (const auto &[name, key] : {std::pair{u"up"_s, Qt::Key_Up}, {u"down"_s, Qt::Key_Down}, {u"left"_s, Qt::Key_Left}, {u"right"_s, Qt::Key_Right},
-                                    {u"return"_s, Qt::Key_Return}, {u"enter"_s, Qt::Key_Enter}, {u"select"_s, Qt::Key_Select}, {u"escape"_s, Qt::Key_Escape},
-                                    {u"back"_s, Qt::Key_Back}, {u"backspace"_s, Qt::Key_Backspace}}) {
-        auto *action = new QAction(tr("In the quick menu: %1").arg(QKeySequence(key).toString()), this);
+    QList<std::pair<QString, Qt::Key>> borrowed{{u"up"_s, Qt::Key_Up}, {u"down"_s, Qt::Key_Down}, {u"left"_s, Qt::Key_Left}, {u"right"_s, Qt::Key_Right},
+                                                {u"return"_s, Qt::Key_Return}, {u"enter"_s, Qt::Key_Enter}, {u"select"_s, Qt::Key_Select}, {u"escape"_s, Qt::Key_Escape},
+                                                {u"back"_s, Qt::Key_Back}, {u"backspace"_s, Qt::Key_Backspace}};
+    for (int digit = 0; digit < 10; digit++)
+        borrowed.append({QString::number(digit), Qt::Key(Qt::Key_0 + digit)});
+    for (const auto &[name, key] : std::as_const(borrowed)) {
+        auto *action = new QAction(tr("Over an app: %1").arg(QKeySequence(key).toString()), this);
         action->setObjectName(u"menu-"_s + name);
         action->setProperty("key", key);
         action->setProperty("does", QVariant::fromValue(std::function<void(bool)>([this, key](bool down) { Q_EMIT pressed(key, down); })));
@@ -103,16 +106,19 @@ void Keys::say(decide::HomeButton::Said said)
 bool Keys::eventFilter(QObject *window, QEvent *event)
 {
     const auto type = event->type();
+    if (type == QEvent::KeyPress && event->spontaneous())
+        Q_EMIT typed();
     if ((type == QEvent::KeyPress || type == QEvent::MouseMove || type == QEvent::MouseButtonPress || type == QEvent::TouchBegin) && wake())
         return true;
     return QObject::eventFilter(window, event);
 }
 
-void Keys::take(QWindow *menu)
+void Keys::take(QWindow *menu, bool digits)
 {
     for (QAction *action : std::as_const(m_takes)) {
-        if (menu)
-            KGlobalAccel::self()->setShortcut(action, {QKeySequence(action->property("key").toInt())}, KGlobalAccel::NoAutoloading);
+        const int key = action->property("key").toInt();
+        if (menu && (digits || key < Qt::Key_0 || key > Qt::Key_9))
+            KGlobalAccel::self()->setShortcut(action, {QKeySequence(key)}, KGlobalAccel::NoAutoloading);
         else
             KGlobalAccel::self()->removeAllShortcuts(action);
     }

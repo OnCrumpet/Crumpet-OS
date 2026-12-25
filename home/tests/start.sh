@@ -1,0 +1,68 @@
+#!/bin/bash
+# A home screen that keeps stopping, with stand-ins for everything that session/start calls: what
+# comes instead depends on who has the device.
+place=$(mktemp -d) && trap 'rm -rf "$place"' EXIT
+for name in dbus-update-activation-environment systemctl sleep; do printf '#!/bin/sh\n' > "$place/$name"; done
+# Ends well at the eighth time, or this would never end.
+printf '#!/bin/bash\necho "home $*" >> "$place/did"; [ "$(grep -c ^home "$place/did")" -ge 8 ]\n' > "$place/crumpet-home"
+printf '#!/bin/bash\nexit $guards\n' > "$place/crumpet-os-family"
+printf '#!/bin/bash\necho "switch $*" >> "$place/did"\n' > "$place/crumpet-home-switch"
+chmod +x "$place"/*
+export place guards PATH=$place:$PATH
+bad=0
+try() { # what crumpet-os-family says, how often home starts, how often Bigscreen comes, for whom
+  rm -f "$place/did"; guards=$1
+  # As a child of a process that stays, as KWin does. exec would make that the script itself.
+  timeout 60 bash -c '"$0"; exit' "$(dirname "$0")/../session/start" 2>/dev/null
+  local homes switches
+  homes=$(grep -c ^home "$place/did") switches=$(grep -c '^switch --only-set bigscreen' "$place/did")
+  [ "$homes $switches" = "$2 $3" ] || { echo "$4: home $homes times and Bigscreen $switches, not $2 and $3"; bad=1; }
+  grep -qx "home --as-shipped" "$place/did" || { echo "$4: the person's own changes were not left out"; bad=1; }
+}
+try 10 4 1 "a grown-up"
+try 1 8 0 "a question that failed"
+try 0 8 0 "a child"
+try 3 8 0 "no answer"
+try 127 8 0 "no program to ask"
+
+# Which home screen a sign-in leads to, while there are children. Both only
+# say here that they were asked for.
+printf '#!/bin/sh\necho own > "$place/did"\n' > "$place/kwin_wayland"
+printf '#!/bin/sh\necho bigscreen > "$place/did"\n' > "$place/bigscreen"
+chmod +x "$place/kwin_wayland" "$place/bigscreen"
+sed "s|/usr/lib/plasma-dbus-run-session-if-needed|$place/bigscreen|" "$(dirname "$0")/../session/crumpet-tv-session" > "$place/session"
+mkdir -p "$place/config/crumpet-home" "$place/protection/needed-by"
+export XDG_CONFIG_HOME=$place/config CRUMPET_PROTECTION=$place/protection
+sign_in() { # what was chosen, what crumpet-os-family says, what comes, for whom
+  : > "$place/did"; echo "$1" > "$place/config/crumpet-home/chosen"; guards=$2
+  timeout 60 bash "$place/session" 2>/dev/null
+  [ "$(cat "$place/did")" = "$3" ] || { echo "$4: not the home screen that should come"; bad=1; }
+}
+sign_in bigscreen 0 bigscreen "Bigscreen without children"
+touch "$place/protection/needed-by/family"
+sign_in bigscreen 10 bigscreen "Bigscreen for a grown-up"
+sign_in bigscreen 0 own "Bigscreen for a child"
+sign_in bigscreen 3 own "Bigscreen without an answer"
+sign_in "" 0 own "nothing chosen, for a child"
+sign_in crumpet 10 own "Crumpet's own for a grown-up"
+
+# KWin remembers which button is whose, and Bigscreen has to find its own again.
+rm -r "$place/config" "$place/protection/needed-by/family"; mkdir -p "$place/config/crumpet-home"
+printf '#!/bin/sh\necho own > "$place/did"; echo home=ours > "$place/config/kglobalshortcutsrc"\n' > "$place/kwin_wayland"
+has() { # the buttons that KWin should remember, when
+  local found; found=$(cat "$place/config/kglobalshortcutsrc" 2>&1)
+  [ "$found" = "$1" ] || { echo "$2: the buttons are '$found' and not '$1'"; bad=1; }
+}
+echo home=bigscreen > "$place/config/kglobalshortcutsrc"
+sign_in crumpet 10 own "Crumpet's own, the first time"; has home=ours "in Crumpet's own"
+sign_in crumpet 10 own "Crumpet's own, after a restart"
+sign_in bigscreen 10 bigscreen "back to Bigscreen"; has home=bigscreen "back in Bigscreen"
+echo home=changed > "$place/config/kglobalshortcutsrc"
+sign_in bigscreen 10 bigscreen "Bigscreen once more"; has home=changed "a button changed in Bigscreen"
+sign_in crumpet 10 own "Crumpet's own, the second time"
+sign_in bigscreen 10 bigscreen "back again"; has home=changed "back in Bigscreen again"
+# Where nobody has seen Bigscreen yet, it starts with nothing, and makes its own.
+rm "$place/config/kglobalshortcutsrc"
+sign_in crumpet 10 own "Crumpet's own from the start"
+sign_in bigscreen 10 bigscreen "Bigscreen after that"; has "" "Bigscreen for the first time"
+exit $bad

@@ -1,5 +1,0 @@
-# Without this, a link in Crumpet Market brings up a list of every program in the system to choose from.
-[Default Applications]
-x-scheme-handler/http=io.github.oncrumpet.browser.desktop
-x-scheme-handler/https=io.github.oncrumpet.browser.desktop
-text/html=io.github.oncrumpet.browser.desktop

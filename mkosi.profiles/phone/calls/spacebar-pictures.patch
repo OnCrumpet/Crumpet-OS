@@ -1,0 +1,20 @@
+A contact's picture is found on the window's own thread: contact-pictures.h says why.
+
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -12,6 +12,7 @@
+ #include <QApplication>
+ #include <QCommandLineParser>
+ #include <QQmlApplicationEngine>
++#include <contact-pictures.h>
+ #include <QQuickStyle>
+ #include <QQuickWindow>
+ #include <QUrl>
+@@ -104,6 +105,7 @@
+ 
+     engine.rootContext()->setContextObject(new KLocalizedContext(&engine));
+     engine.addImageProvider(SL("avatar"), new AvatarImageProvider());
++    ContactPictures pictures(&engine);
+     engine.load(QUrl(SL("qrc:///main.qml")));
+ 
+     if (engine.rootObjects().isEmpty()) {

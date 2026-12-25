@@ -1,0 +1,113 @@
+# Children's profiles
+
+For the TV, in [Crumpet's own home screen](../home/README.md). Plasma Bigscreen knows nothing of
+them, so nothing holds a child there. While there are children, a TV that uses Bigscreen starts with
+Crumpet's own home screen, unless a grown-up has the device: with "Ask who is watching" off, that is
+also so after a start.
+
+![Who is watching?](../home/pictures/who.jpg)
+
+## For grown-ups
+
+1. Settings > Children > Add a child. The first time, you choose the PIN that also guards the system.
+2. Give the child a name and a picture, then the apps they may open, and the limits.
+3. Press the two heads at the top of the home screen and give the remote away.
+
+| | |
+|---|---|
+| Apps | None until you choose some. New apps are never added by themselves. Crumpet Market is not offered, as it adds and removes apps, nor Crumpet Files, which deletes files for everybody, nor are the pages that let phones in as remotes, let them cast, or let an old device bring things. While a child has the TV, nothing can be cast to it |
+| Time each day | Counts while the child has the device, also at the home screen. It does not count while the device sleeps, the TV is off or the screen went dark |
+| Not before, not after | The hours of the day. Midnight at either end is no limit |
+| Days off | Saturday and Sunday, or what is usual in your country. They have limits of their own |
+| More time | With the PIN: from the page that says the time is over, or in Settings. It is for today only, and also counts after the evening hour |
+| Ask who is watching | When the device or the TV is turned on after a grown-up had it. After a child had it, it is still that child's |
+| Changing between children | Free, unless you ask for the PIN there |
+
+A child is told when ten, five and one minutes are left. Then the home screen comes back and what
+plays is paused. The app stays open, so nothing in it is lost, and it is there again when there is
+more time.
+
+What somebody else had open is closed when a child gets the device, so a child never lands in a
+grown-up's film. What the child had open stays, also while a grown-up uses the device in between.
+
+![The page that says the time is over](../home/pictures/time-up.jpg)
+
+If you forget the PIN while a grown-up's own home screen is open, remove the children's profiles there.
+The [repair screen](../repair/README.md) can then switch the PIN off, and your files stay. Otherwise
+the device has to be erased.
+
+## What it does not do
+
+- **It holds a child, not a program.** Every app runs as the same user as the home screen, and an
+  app made for it could change the home screen's files or start another. Do not give a child a
+  terminal or a file manager.
+- It does not look at what is shown inside an app. Crumpet Browser opens any website, unless the
+  parental lock in its own settings is on.
+- Apps are signed in to the same accounts for everybody on the device, and an app may offer again
+  what was open in it last, as Crumpet Browser does with its tabs.
+- An app that goes on without a window, or that asks whether to save, is not ended when a child
+  gets the device. Its windows stay out of the child's reach, also the one that asks.
+- Whoever can take the disk out, or start another system from USB, gets past it.
+- Going back to an older version of the system can lead to one that knows nothing of children. In
+  Settings that takes the PIN, and the question says so. The menu when the system starts takes a
+  keyboard.
+- Whoever watches a grown-up enter the PIN with the arrows can read it.
+- A clock that is set wrong moves "not before" and "not after". When it is put right,
+  what was used meanwhile counts, and nothing else changes. If the device restarts in
+  between, a child can get that day's time twice. If it starts again later, even the next morning, the
+  child can have less that day.
+- It counts for this device only.
+
+## How it works
+
+`/usr/lib/crumpet-os/family` keeps the profiles and counts the time. It runs as root and starts
+with the first question on `/run/crumpet-os-family`, which only the signed-in user can open. Without
+children it ends again after a minute. The home screen shows what it says, and closes the windows of
+apps that a child may not open. Unless a grown-up has the device, it also ends KRunner, which a
+keyboard opens and which starts any program. KWin's overview is off, and no
+key opens KRunner on a TV.
+
+| In `/var/lib/crumpet-os/family/` | |
+|---|---|
+| `children.json` | Names, pictures, apps, limits, and the choices for all of them |
+| `today.json` | Who has the device, and what was used and given today and on the seven days before |
+
+Nothing leaves the device. The days before are only there for a clock that was wrong for a while, and
+no page shows them.
+
+The PIN is not kept here. The service hands it to `/usr/lib/crumpet-os/protect check`, which counts
+wrong ones. While there are children it leaves a line in `/var/lib/crumpet-os/protection/needed-by/`,
+so that the PIN cannot be turned off under them.
+
+When something goes wrong, nobody is let in by it:
+
+- If the service does not answer, nobody gets a home screen before it does, and an app that is open
+  stays as it is. systemd starts the service again however often it stops.
+- If `children.json` cannot be read, a grown-up has to enter the PIN. They are told that the children
+  have to be added again. What was in the file stays beside it as `children.json.broken` until then.
+- If the home screen itself starts again while a child has the device, it cannot tell whose the open
+  apps are, and closes them all.
+- If the storage is full, a grown-up can still get to their home screen as long as the PIN can be
+  checked. Time goes on being counted, but what was used since then is lost at a restart. The device
+  cannot be handed from a grown-up to a child, because pulling the plug would hand it back.
+
+### Questions
+
+One line of JSON for each connection, and one line back.
+
+| `do` | With | Needs the PIN |
+|---|---|---|
+| `status` | `away`: nobody was there since the last question | |
+| `unlock` | `pin`. For three minutes, what needs the PIN is allowed | |
+| `lock` | | |
+| `be` | `who`: a child, `"grown"`, or `null` for nobody yet | For `"grown"`, and for leaving a child if `ask_to_swap` is on |
+| `more` | `who`, `minutes`: 0 takes back what was given | Yes |
+| `save` | `child`: without an `id` it is a new one | Yes |
+| `remove` | `who` | Yes |
+| `set` | `ask_first`, `ask_to_swap`, `days_off` (1 is Monday) | Yes |
+
+A grown-up who has the device needs no PIN for these. Every answer is the whole state: `who`,
+`children` with `left` in seconds (`null` without a limit) and `why` it is over, and `error` with a
+sentence when something was refused. `lost` says that the children could not be read.
+
+`crumpet-os-family status` shows the same in a terminal.

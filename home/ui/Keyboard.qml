@@ -1,5 +1,6 @@
 // Typing with a remote. A real keyboard works too, at any time.
 import QtQuick
+import "letters.mjs" as Letters
 
 FocusScope {
     id: board
@@ -7,6 +8,7 @@ FocusScope {
     property string text
     property bool secret: false
     property bool seen: false
+    property bool pad: false          // only digits, as on a phone
     property int least: 0
     property var done: null
     property var no: null
@@ -14,27 +16,125 @@ FocusScope {
     property string finishes: qsTr("Join")
     property Item from: null
     property bool upper: false
+    property bool capital: false
     property bool marks: false
     property int row: 0
     property int column: 0
     anchors.fill: parent
     visible: false
 
-    readonly property var letters: ["1234567890", "qwertyuiop", "asdfghjkl-", "zxcvbnm._@"]
-    readonly property var signs: ["1234567890", "!\"#$%&'()*", "+,/:;<=>?[", "\\]^`{|}~€£"]
-    readonly property var keys: [
-        ...(marks ? signs : letters).map(line => [...line].map(c => ({ types: upper && !marks ? c.toUpperCase() : c, wide: 1 }))),
-        [{ does: "shift", sign: "shift", wide: 1.5, on: upper }, { does: "marks", label: marks ? "abc" : "#+=", wide: 1.5 },
-         { types: " ", label: qsTr("space"), wide: 4 }, { does: "delete", sign: "delete", wide: 1.5 }, { does: "done", label: finishes, wide: 1.5 }]
-    ]
+    /// The Setup object: it knows the language and the keyboard, and Chinese signs.
+    property var knows: null
+    readonly property var pages: Letters.pages(knows ? knows.language : "en", knows ? knows.keyboard : "")
+    property int page: 0
+    readonly property var letters: pages[Math.min(page, pages.length - 1)]
+    /// What takes the place of the first row for a moment: letters like the one that was held, or
+    /// Chinese signs for what was typed.
+    property var choices: []
+    property int choicesFrom: 0
+    property bool held: false
+    property int cameFrom: 0          // the column of the letter
+    property int cameFromRow: 0
+    /// Typed by its sound, and not yet a Chinese sign.
+    property string sound
+    readonly property string whole: text + sound
+    readonly property real step: (pad ? 176 : 104) * Look.u
+    readonly property var keys: pad ? [...["123", "456", "789"].map(line => [...line].map(c => ({ types: c, wide: 1 }))),
+        [{ does: "delete", sign: "delete", wide: 1 }, { types: "0", wide: 1 }, { does: "done", label: finishes, wide: 1 }]
+    ] : board.rows()
+    function rows() {
+        const lines = marks ? Letters.signs.map(line => [...line]) : Letters.rowsOf(letters, upper, knows ? knows.keyboard : "")
+        const wide = lines.some(line => line.length > 10) ? 11 : 10
+        const all = lines.map(line => line.map(c => ({ types: c, label: Letters.shown(c), wide: wide / line.length })))
+        if (choices.length) {
+            const some = choices.slice(choicesFrom, choicesFrom + 9)
+            all[0] = [...some.map(c => ({ picks: c, label: Letters.shown(c), wide: wide / 10 })), ...(choices.length > 9 ? [{ does: "more", sign: "right", wide: wide / 10 }] : [])]
+        }
+        const last = [...(marks || !letters.shift ? [] : [{ does: "shift", sign: letters.upName ? "" : "shift", label: letters.upName || "", on: upper }]),
+            ...(pages.length > 1 && !marks ? [{ does: "page", label: pages[(page + 1) % pages.length].name }] : []),
+            { does: "marks", label: marks ? letters.name : "#+=" }, ...(secret ? [{ does: "see", sign: "eye", on: seen }] : []),
+            { does: "delete", sign: "delete" }, { does: "done", label: finishes }]
+        const each = last.length > 5 ? 1.35 : 1.5
+        last.forEach(key => key.wide = each)
+        last.splice(-2, 0, { types: " ", label: qsTr("space"), wide: wide - each * last.length })
+        return [...all, last]
+    }
+    /// Each key when one comes to it, and what was typed, but of a password only how much.
+    readonly property var spoken: {
+        const key = (keys[row] || [])[column]
+        return !key ? [] : [key.does === "shift" ? key.label || qsTr("Capital letters") : key.does === "page" ? qsTr("Other letters") : key.does === "more" ? qsTr("More") : key.does === "marks" ? marks ? qsTr("Letters") : qsTr("Signs") : key.does === "delete" ? qsTr("Delete") : key.does === "see" ? qsTr("Show what is typed") : key.label || key.types || key.picks, key.does === "shift" || key.does === "see" ? key.on ? qsTr("Switched on") : qsTr("Switched off") : ""]
+    }
+    readonly property var spokenTitle: title
+    /// Also while a password can be seen: who is near may not see the screen, but would hear it.
+    readonly property var spokenState: [!whole ? "" : secret ? qsTr("%1 typed").arg(whole.length) : whole, early ? atLeast : ""]
+    readonly property string atLeast: (pad ? qsTr("At least %1 digits") : qsTr("At least %1 characters")).arg(least)
+    /// Done was pressed too early. It is on the screen anyway, but has to be said.
+    property bool early: false
+    onWholeChanged: early = false
     function ask(what) {
-        title = what.title; secret = !!what.secret; least = what.least || 0; done = what.done
+        title = what.title; secret = !!what.secret; pad = !!what.pad; least = what.least || 0; done = what.done
         no = what.no || null; topic = what.topic || ""; finishes = what.finish || qsTr("Join")
-        text = ""; seen = false; upper = marks = false; row = what.digits ? 0 : 1; column = 0
+        text = sound = ""; seen = early = false; capital = !!what.capital; marks = false
+        // A name is written in one's own letters, a password hardly ever.
+        const latin = pages.findIndex(one => one.latin)
+        page = capital || latin < 0 ? 0 : latin
+        upper = startsLarge()
+        forget()
+        // The 5 in the middle, or the first letter or digit.
+        row = pad ? 1 : what.digits || !letters.rows[0].startsWith("1") ? 0 : 1; column = pad ? 1 : 0
         visible = true
         forceActiveFocus()
+        // Finding the signs takes a moment the first time, so not at the first letter.
+        if (letters.sounds && knows) Qt.callLater(() => knows.signsFor("a"))
     }
-    function hide() { visible = false; text = ""; if (from) from.forceActiveFocus() }
+    /// The first letter of a name is a capital, also after a wrong one was taken away.
+    function rub() {
+        if (sound) { sound = sound.slice(0, -1); look(); return }
+        forget()
+        text = Letters.rub(text)
+        if (startsLarge()) upper = true
+    }
+    /// Where the letters have capitals at all.
+    function startsLarge() { return capital && !whole && !!letters.shift && !letters.up && !letters.sticks }
+    /// Puts the first row back.
+    function forget() {
+        const here = row === 0 && choices.length
+        choices = []; choicesFrom = 0; held = false
+        if (here) { row = cameFromRow; column = cameFrom }
+    }
+    function offer(some, isHeld) {
+        if (!choices.length || row !== 0) { cameFrom = column; cameFromRow = row }
+        choices = some; choicesFrom = 0; held = isHeld
+    }
+    // A row can get shorter under the remote.
+    onKeysChanged: {
+        if (row >= keys.length) row = keys.length - 1
+        if (column >= keys[row].length) column = keys[row].length - 1
+    }
+    /// The Chinese signs for what is typed.
+    function look() {
+        const found = sound && knows && letters.sounds && !marks ? knows.signsFor(sound) : null
+        if (found && found.signs.length) { offer(found.signs, false); taken = found.letters }
+        else forget()
+    }
+    property int taken: 0
+    function pick(sign) {
+        if (held) { text = text.slice(0, -1) + sign; forget(); return }
+        text += sign
+        sound = sound.slice(taken)
+        look()
+        if (row === 0) column = 0
+    }
+    /// OK stays down on a letter that was just typed.
+    function hold() {
+        const some = Letters.like(lastTyped, knows ? knows.keyboard : "")
+        if (pad || !some.length || sound || !text.endsWith(lastTyped)) return
+        offer(some, true)
+        row = column = 0
+    }
+    property string lastTyped
+    Timer { id: holding; interval: 500; onTriggered: board.hold() }
+    function hide() { visible = false; text = sound = ""; holding.stop(); forget(); if (from) from.forceActiveFocus() }
     function leave() { const then = no; hide(); if (then) then() }
     function middle(r, c) {
         let x = 0
@@ -51,50 +151,95 @@ FocusScope {
         row = next; column = best
     }
     function finish() {
-        if (text.length < least) return
-        const typed = text, then = done
+        early = whole.length < least
+        if (early) return
+        const typed = whole, then = done
         hide()
         then(typed)
     }
+    /// A letter, from a key on the screen or a real one.
+    function put(letter) {
+        if (held) forget()
+        if (!pad && letters.sounds && !marks && /^[a-z']$/.test(letter)) { sound += letter; look() }
+        else if (sound && letter === " " && choices.length) pick(choices[0])
+        else {
+            if (sound) { text += sound; sound = ""; forget() }
+            text = letters.joins && !marks ? Letters.join(text, letter) : text + letter
+        }
+    }
     function hit(key) {
-        if (key.types) { text += key.types; if (upper) upper = false }
+        if (key.picks) { pick(key.picks); return }
+        if (key.does === "more") { choicesFrom = choicesFrom + 9 < choices.length ? choicesFrom + 9 : 0; column = 0; return }
+        if (key.types) {
+            lastTyped = key.types
+            put(key.types)
+            if (upper && !letters.sticks) upper = false
+            return
+        }
         else if (key.does === "shift") upper = !upper
-        else if (key.does === "marks") marks = !marks
-        else if (key.does === "delete") text = text.slice(0, -1)
+        else if (key.does === "marks" || key.does === "page") {
+            forget()
+            if (key.does === "marks") marks = !marks
+            else { page = (page + 1) % pages.length; upper = startsLarge() }
+            // Still on the same key, though the rows have changed.
+            row = keys.length - 1
+            column = Math.max(0, keys[row].findIndex(one => one.does === key.does))
+            look()
+        }
+        else if (key.does === "see") seen = !seen
+        else if (key.does === "delete") rub()
         else finish()
     }
-    Keys.onPressed: event => {
+    Keys.onPressed: event => keyDown(event)
+    function keyDown(event) {
         event.accepted = true
-        const last = keys[row].length - 1
+        const last = keys[row].length - 1, ok = [Qt.Key_Return, Qt.Key_Enter, Qt.Key_Select].includes(event.key)
         if (event.key === Qt.Key_Left) column = column ? column - 1 : last
         else if (event.key === Qt.Key_Right) column = column < last ? column + 1 : 0
         else if (event.key === Qt.Key_Up) vertical(-1)
-        else if (event.key === Qt.Key_Down) vertical(1)
+        else if (event.key === Qt.Key_Down) { if (held) forget(); else vertical(1) }
         else if (event.key === Qt.Key_Menu) seen = !seen
-        else if (event.key === Qt.Key_Backspace) text = text.slice(0, -1)
-        else if (event.key === Qt.Key_Escape || event.key === Qt.Key_Back) leave()
-        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Select) { if (!event.isAutoRepeat) hit(keys[row][column]) }
-        else if (event.text && event.text >= " ") text += event.text
+        else if (event.key === Qt.Key_Backspace) rub()
+        else if (event.key === Qt.Key_Escape || event.key === Qt.Key_Back) { if (held) forget(); else leave() }
+        else if (ok) {
+            const key = keys[row][column]
+            if (!event.isAutoRepeat) { hit(key); if (key.types && key.types !== " ") holding.restart() }
+            else if (key.does === "delete") rub()
+        }
+        else if (event.text && event.text >= " " && (!pad || /^[0-9]$/.test(event.text))) {
+            put(event.text)
+            // With number keys nobody looks at the arrows, and OK is next. Pressed too early, it does nothing.
+            if (pad) { row = 3; column = 2 }
+        }
     }
+
+    Keys.onReleased: event => { if (!event.isAutoRepeat) holding.stop() }
 
     Rectangle { anchors.fill: parent; color: "#e605070b" }
     Column {
         anchors.centerIn: parent
+        // At the largest size it would be higher than the screen.
+        scale: Math.min(1, 0.94 * board.height / height, 0.94 * board.width / width)
         spacing: 30 * Look.u
-        Words { width: grid.width; wrapMode: Text.Wrap; text: board.title; font { pixelSize: 40 * Look.u; weight: Font.Bold } }
+        Words { width: field.width; wrapMode: Text.Wrap; text: board.title; font { pixelSize: 40 * Look.u; weight: Font.Bold } }
         Rectangle {
-            width: grid.width; height: 84 * Look.u; radius: 16 * Look.u
+            id: field
+            width: Math.max(grid.width, 760 * Look.u); height: 84 * Look.u; radius: 16 * Look.u
             color: Look.surface
             border { width: 2 * Look.u; color: Look.accent }
             Words {
                 anchors { verticalCenter: parent.verticalCenter; left: parent.left; right: parent.right; margins: 28 * Look.u }
-                text: (board.secret && !board.seen ? "•".repeat(board.text.length) : board.text) + "▏"
+                text: (board.secret && !board.seen ? "•".repeat(board.whole.length) : board.whole) + "▏"
                 font.pixelSize: 34 * Look.u
                 elide: Text.ElideLeft
             }
         }
         Column {
             id: grid
+            anchors.horizontalCenter: parent.horizontalCenter
+            // The keys are the same in every language.
+            LayoutMirroring.enabled: false
+            LayoutMirroring.childrenInherit: true
             spacing: 12 * Look.u
             Repeater {
                 model: board.keys
@@ -110,19 +255,23 @@ FocusScope {
                             required property var modelData
                             required property int index
                             readonly property bool chosen: board.row === line.index && board.column === index
-                            readonly property bool off: modelData.does === "done" && board.text.length < board.least
-                            width: (modelData.wide * 104 - 12) * Look.u
-                            height: 80 * Look.u
+                            readonly property bool off: modelData.does === "done" && board.whole.length < board.least
+                            width: modelData.wide * board.step - 12 * Look.u
+                            height: (board.pad ? 104 : 80) * Look.u
                             radius: 14 * Look.u
                             color: chosen ? Look.text : modelData.on ? Look.deepAccent : modelData.does === "done" && !off ? Look.deepAccent : "#262d3b"
                             opacity: off && !chosen ? 0.5 : 1
-                            TapHandler { onTapped: { board.row = line.index; board.column = key.index; board.hit(key.modelData) } }
+                            TapHandler {
+                                function press() { board.row = line.index; board.column = key.index; board.hit(key.modelData) }
+                                onTapped: press()
+                                onLongPressed: { const types = !!key.modelData.types; press(); if (types) board.hold() }
+                            }
                             Words {
                                 visible: !key.modelData.sign
                                 anchors.centerIn: parent
                                 text: key.modelData.label || key.modelData.types || ""
                                 color: key.chosen ? (key.off ? "#7a8090" : Look.onLight) : Look.text
-                                font { pixelSize: (key.modelData.label ? 26 : 32) * Look.u; weight: Font.Medium }
+                                font { pixelSize: (key.modelData.does || key.modelData.types === " " ? 26 : 32) * Look.u; weight: Font.Medium }
                             }
                             Sign { visible: !!key.modelData.sign; name: key.modelData.sign || ""; anchors.centerIn: parent; colour: key.chosen ? Look.onLight : Look.text }
                         }
@@ -131,10 +280,17 @@ FocusScope {
             }
         }
         Words {
-            visible: board.secret
+            visible: !board.pad || board.secret
+            width: field.width
             color: Look.dim
-            font.pixelSize: 22 * Look.u
-            text: board.least > 1 && board.text.length < board.least ? qsTr("At least %1 characters. The Menu key shows what is typed.").arg(board.least) : qsTr("The Menu key shows what is typed.")
+            font.pixelSize: 25 * Look.u
+            wrapMode: Text.Wrap
+            // Always there, so that nothing moves once enough is typed.
+            readonly property bool few: board.least > 1 && board.whole.length < board.least
+            opacity: few || !board.pad ? 1 : 0
+            text: few ? board.atLeast
+                : board.letters.sounds ? qsTr("Type a name the way it sounds, then choose its signs in the row at the top.")
+                : board.letters.joins ? "" : qsTr("Hold OK on a letter for others like it.")
         }
     }
 }

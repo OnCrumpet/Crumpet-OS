@@ -3,27 +3,41 @@
 # crumpet-os-update check      the same, with the version the server has for this device
 # crumpet-os-update install    get it and install it, for the next start
 # crumpet-os-update rollback   go back to the version before, at the next start
+# crumpet-os-update again      try the version you went back from once more, at the next start
 #
 # crumpet-os-update add PACKAGE...      add packages from Arch Linux to the tested system
 # crumpet-os-update remove PACKAGE...   take away packages that were added
 # crumpet-os-update newest              move everything to what Arch has today, tested by nobody here
 # crumpet-os-update tested              undo all of that
 #
-# For whoever is at the device, without a password. Crumpet Market depends on what this prints.
+# When those changes do not fit a new version, "status" says so as "held_back". Then:
+# crumpet-os-update install without PACKAGE...   install it without these of the added packages
+# crumpet-os-update install tested               install it with none of the changes
+#
+# crumpet-os-update automatic install|look|off   whether tested updates come by themselves
+# crumpet-os-update seen ID     what "news" in the status has under this id was read, and is left out from now on
+#
+# For whoever is at the device. Crumpet Market depends on what this prints.
 run=/run/crumpet-os
 began=$EPOCHREALTIME
-start() { systemctl start --quiet --no-ask-password "$@" 2>/dev/null; }
+seen=${XDG_STATE_HOME:-$HOME/.local/state}/crumpet-os/seen
+start() { SYSTEMD_BUS_TIMEOUT=180 systemctl start --quiet "$@" 2>/dev/null; }
 # The service says what went wrong, unless it was never allowed to start.
 fail() {
   if [ -n "$(find "$run/error" -newermt "@$began" 2>/dev/null)" ]; then cat "$run/error" >&2
   else echo "${1:-This can only be done by someone at the device.}" >&2; fi
   exit 1
 }
-busy() { [ -n "$(systemctl list-units --plain --no-legend --state=activating crumpet-os-install.service 'crumpet-os-change@*.service')" ]; }
+# Where a PIN may be asked for, a closed window or a wrong PIN ends here too.
+no_pin() {
+  grep -qsx ask /var/lib/crumpet-os/protection/mode &&
+    echo "Nothing was changed: this needs the PIN, from someone at the device."
+}
+busy() { [ -n "$(systemctl list-units --plain --no-legend --state=activating crumpet-os-install.service crumpet-os-reset.service 'crumpet-os-change@*.service')" ]; }
 # work UNIT: starts it, and prints how far it is until it is done.
 work() {
   ! busy || { echo "The system is already being changed." >&2; exit 1; }
-  start --no-block "$1" || fail
+  start --no-block "$1" || fail "${2:-}"
   local last= now
   while sleep 1; busy; do
     now=$(cat "$run/progress" 2>/dev/null)
@@ -36,19 +50,33 @@ work() {
 show() {
   start crumpet-os-status.service || fail
   local busy=false; busy && busy=true
-  jq -c --argjson busy $busy "$@" '. + {busy: $busy} + $ARGS.named' "$run/status"
+  jq -c --argjson busy $busy "$@" --rawfile seen <(cat "$seen" 2>/dev/null) \
+    'def unread: if . and (.id | IN($seen | splits("\n"))) then null end;
+    .news = ((.news | unread) // (.news_after | unread)) | del(.news_after) | . + {busy: $busy} + ($ARGS.named | del(.seen))' "$run/status"
 }
 
-case ${1:-} in
-  status) show ;;
-  check)
+case "${1:-} ${2:-}" in
+  status\ *) show ;;
+  check\ *)
     start crumpet-os-check.service || fail
     show --argjson available "$(cat "$run/available")" ;;
-  install) work crumpet-os-install.service ;;
-  add | remove | newest | tested)
-    unit=$(systemd-escape --template=crumpet-os-change@.service -- "$*")
-    [ ${#unit} -le 255 ] || { echo "That is too much at once. Add a few packages at a time." >&2; exit 1; }
-    work "$unit" ;;
-  rollback) start crumpet-os-rollback.service || fail ;;
-  *) sed -n '2,10s/^# \?//p' "$0" >&2; exit 2 ;;
+  install\ ) work crumpet-os-install.service ;;
+  add\ * | remove\ * | newest\ * | tested\ * | install\ without | install\ tested)
+    unit=$(systemd-escape --template=crumpet-os-change@.service -- "$*" 2>/dev/null) && [ ${#unit} -le 255 ] ||
+      { echo "That is too much at once. Name a few packages at a time." >&2; exit 1; }
+    # Going back to the tested system never asks.
+    refusal=
+    [[ "$*" =~ ^(install )?tested$ ]] || refusal=$(no_pin)
+    work "$unit" "$refusal" ;;
+  automatic\ install | automatic\ look) start "crumpet-os-automatic@$2.service" || fail ;;
+  automatic\ off) start crumpet-os-automatic@off.service || fail "$(no_pin)" ;;
+  seen\ ?*) mkdir -p "${seen%/*}" && printf '%s\n' "$2" >> "$seen" ;;
+  rollback\ *) start crumpet-os-rollback.service || fail "$(no_pin)" ;;
+  again\ *)
+    # Fixes that somebody left may come back without the PIN, but nothing that was added.
+    start crumpet-os-status.service || fail
+    if [ "$(jq .left_changed "$run/status")" = true ]; then
+      start crumpet-os-again@changes.service || fail "$(no_pin)"
+    else start crumpet-os-again.service || fail; fi ;;
+  *) sed -n '2,18s/^# \?//p' "$0" >&2; exit 2 ;;
 esac

@@ -1,0 +1,9 @@
+# The owner of the device has a PIN instead of a password (crumpet-os-protect). Everyone else is
+# as Arch has it.
+auth     [success=1 default=ignore]  pam_succeed_if.so quiet user != crumpet-owner
+auth     [success=done default=die]  pam_exec.so quiet stdout expose_authtok /usr/lib/crumpet-os/protect check
+auth     include                     system-auth
+account  [success=done default=ignore] pam_succeed_if.so quiet user = crumpet-owner
+account  include                     system-auth
+password include                     system-auth
+session  include                     system-auth

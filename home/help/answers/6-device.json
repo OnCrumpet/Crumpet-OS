@@ -1,0 +1,116 @@
+{
+ "name": "This device", "sign": "settings",
+ "answers": [
+  {
+   "id": "off", "ask": "How do I turn it off?", "child": true,
+   "do": [
+    "Hold Home for the quick menu.",
+    "Choose {Sleep} to go on quickly later, or press {Turn off} twice."
+   ],
+   "then": "After {Sleep}, the button on the device itself wakes it, and with some remotes and keyboards any key does. After {Turn off}, use the button on the device.",
+   "rests": {
+    "home/ui/QuickMenu.qml": ["label: qsTr(\"Sleep\")", "twice(\"off\", qsTr(\"Turn off\")"]
+   }
+  },
+  {
+   "id": "tv-together", "ask": "Can it turn on and off together with the TV?", "open": "tv",
+   "do": [
+    "Open {TV and its remote}. Under {Turning on and off} are three switches for it."
+   ],
+   "then": "This works through the HDMI cable, and only if both the TV and this device can do it. The page says so if not.",
+   "rests": {
+    "home/ui/SettingsPage.qml": ["tv.wakes = !tv.wakes", "tv.rests = !tv.rests", "tv.follows = !tv.follows", "This device cannot talk to the TV"]
+   }
+  },
+  {
+   "id": "language", "ask": "How do I change the language?", "open": "place",
+   "do": [
+    "Open {Language and country}, the line with the globe, and choose {Language}.",
+    "Choose yours. Each is written in its own letters."
+   ],
+   "then": "Apps that are open change when they are opened again.",
+   "rests": {
+    "home/ui/SettingsPage.qml": ["name: \"place\", label: qsTr(\"Language and country\"), sign: \"globe\"", "place.changeLanguage(l.id)", "follow when they are opened again"]
+   }
+  },
+  {
+   "id": "time", "ask": "The time is wrong", "open": "time",
+   "do": [
+    "Check that this device is on the internet. It gets the time from there.",
+    "Open {Date and time} and choose {Time zone}. Choose your city, or the nearest large one in your country.",
+    "{12-hour clock} is on the same page."
+   ],
+   "rests": {
+    "home/ui/SettingsPage.qml": ["run: () => go(\"zones\")", "device.halfDays = !device.halfDays"]
+   }
+  },
+  {
+   "id": "update", "ask": "Is it up to date?", "open": "system",
+   "say": "Updates come by themselves. They start when you next restart this device, or turn it off and on. Sleep is not enough. Nothing restarts without you.",
+   "do": [
+    "Open {Updates and system}. {Look for an update} asks right away.",
+    "If one is ready, restart when it suits you."
+   ],
+   "then": "If a new version does not work, this device goes back to the one before by itself. A line on the home screen then says so. Your files stay.",
+   "deeper": [
+    "Two versions are kept side by side. crumpet-os-update status shows what is installed. After crumpet-os-update automatic look, updates are only looked for, not installed.",
+    "They wait on a metered network, on a battery and while sound plays."
+   ],
+   "rests": {
+    "home/ui/SettingsPage.qml": ["Nothing restarts without you.", "If it does not work, this device goes back by itself."],
+    "mkosi.extra/usr/lib/crumpet-os/quiet": ["later \"this network is metered\"", "later \"this device runs on its battery\"", "later \"something is playing\""]
+   }
+  },
+  {
+   "id": "worse", "ask": "Something is worse since the last update", "open": "system",
+   "do": [
+    "Restart this device first. That helps surprisingly often.",
+    "Open {Updates and system} and choose {Go back to the version before}.",
+    "Restart when you are asked."
+   ],
+   "then": "Your files and apps stay. If the line is missing, an update may be waiting or being installed: restart, wait a few minutes and look again. If it is still missing, there is no version to go back to.",
+   "deeper": [
+    "The command crumpet-os-update rollback does the same, and crumpet-os-update again returns to the newer one. If you chose a PIN for the system, both the settings and the command can ask for it."
+   ],
+   "rests": {
+    "home/ui/SettingsPage.qml": ["if (device.previous && !still)", "device.goBackAVersion()", "Restart now?"],
+    "home/src/device.cpp": ["status[u\"waiting\"_s].toString().isEmpty() ? status[u\"previous\"_s]"]
+   }
+  },
+  {
+   "id": "erase", "ask": "I want to give it away, or start over", "open": "system",
+   "say": "Everything on this device goes: files, apps, accounts and settings. You cannot undo that.",
+   "do": [
+    "Are there files here and nowhere else? Ask somebody who knows computers to copy them first. A remote is not enough for that yet.",
+    "Open {Updates and system} and choose {Erase this device}.",
+    "Read the question, then choose {Erase everything}. It restarts twice, and the first setup comes again."
+   ],
+   "then": "The PIN of the system is asked for, if there is one. Apps you signed in to may still list this device in your account on their website. Remove it there.",
+   "rests": {
+    "home/ui/SettingsPage.qml": ["function eraseLine()", "device.eraseEverything()"],
+    "home/src/device.cpp": ["crumpet-os-reset"],
+    "mkosi.extra/usr/bin/crumpet-os-reset": ["--erase-everything"]
+   }
+  },
+  {
+   "id": "tinker", "ask": "Can I change more than the settings offer?", "open": "home",
+   "say": "Yes. The system is yours, and you can always go back to the tested one. Your own files are not kept twice, so take care with those.",
+   "do": [
+    "Switch on {Show system tools} in {Home screen}. A last row then has a terminal and other programs. Most need a keyboard and a mouse.",
+    "Packages from Arch Linux can be added in the terminal. They start with the next restart, like an update."
+   ],
+   "then": "If something breaks, go back to the version before in {Updates and system}.",
+   "deeper": [
+    "crumpet-os-update add PACKAGE adds, crumpet-os-update remove PACKAGE takes away, and crumpet-os-update tested undoes all of it.",
+    "/usr and /etc cannot be written to directly, as every version is replaced whole. What you add is built into the next version.",
+    "crumpet-os-update newest moves everything to what Arch has today. Nobody here has tested that, and updates then no longer come by themselves."
+   ],
+   "rests": {
+    "home/ui/SettingsPage.qml": ["device.showTools = !device.showTools", "label: qsTr(\"Updates and system\")"],
+    "mkosi.profiles/tv/mkosi.conf.d/terminal.conf": ["konsole"],
+    "mkosi.extra/usr/bin/crumpet-os-update": ["add\\ * | remove\\ * | newest\\ * | tested\\ *"],
+    "mkosi.extra/usr/lib/crumpet-os/quiet": ["\"this system is on Arch's newest packages\""]
+   }
+  }
+ ]
+}

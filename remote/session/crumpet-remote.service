@@ -1,0 +1,10 @@
+[Unit]
+Description=Phones that were paired can steer this device
+PartOf=graphical-session.target
+After=graphical-session.target
+# Without a paired phone there is nothing to listen for.
+ConditionPathExists=%h/.var/app/io.github.oncrumpet.remote/phones.json
+
+[Service]
+ExecStart=/usr/bin/crumpet-remote --background
+Restart=on-failure

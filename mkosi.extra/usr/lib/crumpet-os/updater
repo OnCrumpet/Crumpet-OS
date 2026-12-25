@@ -4,7 +4,8 @@
 set -uo pipefail
 run=/run/crumpet-os
 . /usr/lib/os-release
-running=$IMAGE_VERSION
+# The start file's small system says so itself: there os-release may be of another version.
+running=${CRUMPET_RUNNING:-$IMAGE_VERSION}
 # A version of the person's own says here what it is made of (own-version). It says so itself, so
 # that going back a version also goes back to the packages of that version.
 own=/usr/lib/crumpet-os/own
@@ -12,8 +13,12 @@ base=$(cat $own/base 2>/dev/null || echo "$running")
 mapfile -t packages < <(cat $own/packages 2>/dev/null)
 from=tested; [ ! -e $own/newest ] || from=newest
 tested=/var/lib/crumpet-os/tested
+held_back=/var/lib/crumpet-os/held-back
+automatic=/var/lib/crumpet-os/settings/automatic
 
 fail() { echo "$1" >&2; echo "$1" > "$run/error"; exit 1; }
+. /usr/lib/crumpet-os/spare
+. /usr/lib/crumpet-os/keep # "looked" is when the server was last asked, and what it had.
 json() { if [ -n "$1" ]; then printf '"%s"' "$1"; else printf null; fi; }
 changed() { [ "$from" = newest ] || [ ${#packages[@]} -gt 0 ]; }
 newer() { [ "$(systemd-analyze compare-versions "$1" "$2" | awk '{print $2}')" = ">" ]; }
@@ -30,10 +35,39 @@ start_files() {
   rm -f "$boot"/FSCK*.REC
 }
 
+# says FILE: what the version that this start file starts says about itself, its os-release. Its name
+# does not tell whether it is a person's own: a tested version can have a dot in its number too.
+says() {
+  local at sections section size text= name=2e6f7372656c0000 # ".osrel", where ukify puts os-release
+  number() { od -An -v -tu"$3" -j "$2" -N "$3" "$1" 2>/dev/null | tr -d ' \n'; }
+  at=$(number "$1" 60 4); [ -n "$at" ] || return
+  sections=$(number "$1" $((at + 6)) 2) size=$(number "$1" $((at + 20)) 2)
+  [ -n "$sections" ] && [ -n "$size" ] || return
+  while read -r section; do
+    section=${section// /}
+    [ "${section:0:16}" = $name ] || continue
+    # Its length and its place in the file, with the last byte first.
+    little() { local part=${section:$1:8}; echo $((16#${part:6:2}${part:4:2}${part:2:2}${part:0:2})); }
+    text=$(tail -c +$(($(little 40) + 1)) "$1" 2>/dev/null | head -c "$(little 16)" | tr -d '\0')
+  done < <(od -An -v -tx1 -w40 -j $((at + 24 + size)) -N $((sections * 40)) "$1" 2>/dev/null)
+  printf '%s\n' "$text"
+}
+# Whether it has changes of a person's own, or says nothing about that.
+with_changes() {
+  local text; text=$(says "$1")
+  # Those made before there was that line only have another name.
+  ! grep -q '^IMAGE_VERSION=' <<< "$text" || grep -qE '^CRUMPET_CHANGED=|^PRETTY_NAME=.* with your changes' <<< "$text"
+}
+# made_from VERSION FILE: the tested version it was made from, or itself.
+made_from() {
+  local base; base=$(says "$2" | sed -n 's/^CRUMPET_BASE=//p')
+  echo "${base:-$1}"
+}
+
 # What is installed is read from the names of the start files, where systemd-boot keeps count:
 # crumpet-os_VERSION[+TRIES LEFT[-TRIES DONE]].efi
 look() {
-  waiting= previous= failed= went_back_from= current_file= previous_file=
+  waiting= previous= failed= went_back_from= current_file= previous_file= left_file= waiting_file= failed_file=
   local file name version left done
   start_files
   for file in "$files"/crumpet-os_*.efi; do
@@ -43,39 +77,160 @@ look() {
     [ "$version" = "$running" ] && current_file=$file
     if [ "$left" = 0 ] && [ "$done" = 0 ]; then
       # No try left and none made is only ever written by "rollback" below.
-      went_back_from=$version
+      went_back_from=$version left_file=$file
     elif [ "$version" = "$running" ]; then
       :
     elif [ "$left" = 0 ]; then
-      failed=$version
+      failed=$version failed_file=$file
     elif newer "$version" "$running"; then
-      waiting=$version
+      waiting=$version waiting_file=$file
     else
       previous=$version previous_file=$file
     fi
   done
   # The running version was given up, so the one before is what starts next.
-  if [ "$went_back_from" = "$running" ]; then waiting=$previous previous=; fi
+  if [ "$went_back_from" = "$running" ]; then waiting=$previous waiting_file=$previous_file previous= previous_file=; fi
+}
+
+# The new tested version that the person's changes do not fit, so that whatever shows updates can say
+# so and offer a way out. It is about the version that was running then: any other has other
+# changes, or is newer.
+held() {
+  local version
+  version=$(jq -r --arg running "$running" 'select(.running == $running).version' "$held_back" 2>/dev/null)
+  if [ -n "$version" ] && newer "$version" "$base"; then jq -c 'del(.running)' "$held_back"; else echo null; fi
+}
+
+# own-version leaves the names of the packages at fault in "unfit", or nothing when it cannot tell.
+# After "install without", the ones left out for the same reason are still at fault: without
+# them in the list, the next try would bring them back.
+hold() {
+  jq -nc --arg running "$running" --arg version "$base" --arg why "$(cat "$run/error")" \
+    --arg names "$(cat "$run/unfit")" --arg before "$(cat "$held_back" 2>/dev/null)" '
+    ($names | split("\n") - [""]) as $names | ($before | fromjson? // {}) as $before |
+    {$running, $version, $why, packages: (if $names != [] and $before.running == $running and $before.version == $version
+      then $before.packages - $ARGS.positional + $names else $names end)}' --args "${packages[@]}" > "$held_back.new" &&
+    sync "$held_back.new" && mv "$held_back.new" "$held_back"
+}
+
+# Versions with changes, while the tested one they were made from is gone: they are from before
+# everything was erased. They stay until the tested version has shown that it works.
+from_before() {
+  local file name
+  # On the repair screen the data may not be there. The folder is missing then too, and what would go
+  # may be the only version that still starts.
+  mountpoint -q /var || return 1
+  ! changed && [ ! -d "$tested" ] && ! /usr/lib/crumpet-os/on-trial || return 1
+  for file in "$files/crumpet-os_$base".*.efi; do
+    name=${file##*/crumpet-os_} name=${name%.efi} name=${name%%+*}
+    [ -e "$file" ] && [ "$name" != "$running" ] && return
+  done
+  return 1
+}
+forget_before() {
+  start_files
+  # Something may be writing there just now.
+  if from_before && exec 9> "$run/lock" && flock -n 9 && from_before; then
+    echo "Removing a version from before everything was erased."
+    find_spare
+    empty_spare
+  fi
+  exec 9>&-
+}
+
+# The one thing that is worth telling whoever is at the device, or nothing. Every screen shows these
+# words, or its own for the same "kind" in another language.
+one_news() { # KIND VERSION TITLE TEXT
+  jq -nc --arg id "$1-$2" --arg kind "$1" --arg version "$2" --arg title "$3" --arg text "$4" '$ARGS.named'
+}
+# This comes before the rest, until it was read or someone chooses again. Not only for some days: the
+# clock may be wrong, or the device off for weeks.
+pin_news() {
+  local off=/var/lib/crumpet-os/protection/switched-off
+  if [ -e $off ] && ! grep -qsx ask ${off%/*}/mode; then
+    one_news pin_off "$(stat -c %Y $off)" "The PIN of this device was switched off" \
+      "Somebody chose \"Forgot the PIN?\" on the repair screen, and nobody cancelled it for an hour. If you want a PIN, choose a new one. Your files are as they were."
+  else echo null; fi
+}
+news() {
+  local kind version title text added
+  if [ "$held" != null ]; then
+    # Those at fault, where that is known, or else all that were added.
+    added=$(jq -r '(.packages // []) | join(", ")' <<< "$held")
+    [ -n "$added" ] || { added=${packages[*]}; added=${added// /, }; }
+    kind=held_back version=$(jq -r .version <<< "$held")
+    title="What you added holds back an update"
+    text="Version $version does not go together with ${added:-the changes to this system}. Until that is taken away, this device gets no fixes."
+  elif [ -n "$failed" ]; then
+    kind=failed version=$failed
+    title="This device went back to version $running"
+    if [[ $failed == "$base".* ]]; then text="The last change to the system did not work here."
+    else text="Version $failed did not work here."; fi
+    text+=" Your files and settings are as they were, and there is nothing you need to do."
+  elif [ -n "$went_back_from" ] && [ "$went_back_from" != "$running" ]; then
+    kind=went_back version=$went_back_from
+    if [ "$running" = "$base" ] && [[ $version == "$base".* ]]; then
+      title="This is the tested system again"
+      text="Version $running is running, without what was added to it. Your files are as they were."
+    else
+      title="This device is back on version $running"
+      text="Your files are as they were. Fixes that came with version $version are missing until a newer version comes, or you try it again."
+    fi
+  else
+    echo null; return
+  fi
+  one_news "$kind" "$version" "$title" "$text"
 }
 
 status() {
+  forget_before
   look
   local trial=false
   /usr/lib/crumpet-os/on-trial && trial=true
   local newest=false; [ "$from" = tested ] || newest=true
-  printf '{"running":%s,"waiting":%s,"previous":%s,"failed":%s,"went_back_from":%s,"trial":%s,"tested":%s,"packages":%s,"newest":%s}\n' \
+  local held; held=$(held)
+  local left=false; [ -z "$left_file" ] || ! with_changes "$left_file" || left=true
+  # While a version is on trial, nothing is settled yet.
+  local news=null; [ $trial = true ] || news=$(news)
+  # "crumpet-os-update" knows what this person has read, and then takes what comes after it.
+  local after=null pin; pin=$(pin_news)
+  [ "$pin" = null ] || { after=$news; news=$pin; }
+  local at seen; read -r at seen < <(jq -r '"\(.at) \(.version // "")"' "$(kept looked)" 2>/dev/null)
+  # Only what could still be installed. With changes, the version that failed or was left has a number
+  # of its own, and making it again from the same tested one would only do the same again.
+  if [ -n "${seen:-}" ]; then
+    local known=" $waiting $failed $went_back_from "
+    [ -z "$waiting" ] || known+="$(made_from "$waiting" "$waiting_file") "
+    [ -z "$failed" ] || known+="$(made_from "$failed" "$failed_file") "
+    [ -z "$went_back_from" ] || known+="$(made_from "$went_back_from" "$left_file") "
+    newer "$seen" "$running" && [[ $known != *" $seen "* ]] || seen=
+  fi
+  printf '{"running":%s,"waiting":%s,"previous":%s,"failed":%s,"went_back_from":%s,"left_changed":%s,"trial":%s,"tested":%s,"packages":%s,"newest":%s,"held_back":%s,"news":%s,"news_after":%s,"automatic":"%s","looked":%s,"newest_seen":%s}\n' \
     "$(json "$running")" "$(json "$waiting")" "$(json "$previous")" "$(json "$failed")" \
-    "$(json "$went_back_from")" "$trial" "$(json "$base")" \
-    "$(printf '%s\n' "${packages[@]}" | jq -Rnc '[inputs | select(. != "")]')" "$newest" > "$run/status.new"
+    "$(json "$went_back_from")" "$left" "$trial" "$(json "$base")" \
+    "$(printf '%s\n' "${packages[@]}" | jq -Rnc '[inputs | select(. != "")]')" "$newest" "$held" \
+    "$news" "$after" "$(mode)" "${at:-null}" "$(json "$seen")" > "$run/status.new"
   mv "$run/status.new" "$run/status"
 }
 
 check() {
   local answer
   start_files
-  answer=$(/usr/lib/systemd/systemd-sysupdate --json=short check-new) || [ -n "$answer" ] ||
+  # Before systemd ends this service (TimeoutStartSec=), and nothing would say why.
+  answer=$(timeout 50 /usr/lib/systemd/systemd-sysupdate --json=short check-new) || [ -n "$answer" ] ||
     fail "The update server could not be reached, or its answer was not signed by Crumpet OS."
   jq -c .available <<< "$answer" > "$run/available" || fail "The update server gave an answer that makes no sense."
+  # "since" is when this version was first seen.
+  answer=$(jq -c --argjson new "$(cat "$run/available")" --argjson now "$(date +%s)" -n \
+    '(try input catch {}) as $old | {at: $now, version: $new, since: (if $old.version == $new then $old.since // $now else $now end)}' \
+    < <(cat "$(kept looked)" 2>/dev/null)) && keep looked "$answer"
+}
+
+# Whether updates come by themselves: "install", "look" (only say that there is one) or "off".
+mode() { grep -xsm1 -E 'install|look|off' $automatic || echo install; }
+automatic() {
+  [[ $1 =~ ^(install|look|off)$ ]] || fail "It can be install, look or off."
+  echo "$1" > $automatic || fail "The choice could not be kept."
 }
 
 # Until this version has proved itself, the other one is the only one known to work.
@@ -104,15 +259,25 @@ sysupdate() {
 install() {
   settled
   echo 0 > "$run/progress"
-  if changed; then install_own; return; fi
-  start_files
+  look
+  # A newer tested version may take the place of one that waits. But not of the one that somebody goes
+  # back to, which may be the only one known to work, or of changes that would be lost.
+  if [ -n "$waiting" ]; then
+    [ "$went_back_from" != "$running" ] && ! with_changes "$waiting_file" || nothing_waiting
+  fi
+  # A version of the person's own that failed counts as newer than the tested one it was made from, so
+  # systemd-sysupdate would not get that one.
+  local tried=${failed:-$went_back_from}
+  if changed || { [ -s "$tested/crumpet-os_${tried%.*}.efi" ] && newer "${tried%.*}" "$base"; }; then install_own; return; fi
   # What is left of an update that was cut off would stop this one.
   /usr/lib/systemd/systemd-sysupdate vacuum || fail "What is left of an earlier update could not be removed."
   sysupdate 100
   look
   [ -n "$waiting" ] || fail "There is no newer version."
-  # Only needed to make a version of the person's own from, and this device has none any more.
-  rm -rf /var/lib/crumpet-os/tested
+  rm -f "$held_back"
+  # Only needed to make a version of the person's own from, and this device has none any more,
+  # unless it is the one running now, to which it may go back.
+  [ "$base" != "$running" ] || rm -rf /var/lib/crumpet-os/tested
   echo 100 > "$run/progress"
 }
 
@@ -122,12 +287,20 @@ install() {
 install_own() {
   local rules=/run/crumpet-os/sysupdate.d file version newest=$base
   nothing_waiting
-  keep_tested
+  keep_tested update
   rm -rf /run/crumpet-os/sysupdate.d; cp -r /usr/lib/sysupdate.d "$rules"
-  sed -i '/^\[Target\]/,$d' "$rules"/*.transfer
+  # Two tested versions are kept, and what the running one was made from has to be one of them.
+  sed -i "s/^ProtectVersion=.*/ProtectVersion=$base/; /^\[Target\]/,\$d" "$rules"/*.transfer
   printf '[Target]\nType=regular-file\nPath=%s\nMatchPattern=crumpet-os_@v.root\nMode=0600\nInstancesMax=2\n' "$tested" >> "$rules/10-root.transfer"
   printf '[Target]\nType=regular-file\nPath=%s\nMatchPattern=crumpet-os_@v.efi\nMode=0600\nInstancesMax=2\n' "$tested" >> "$rules/20-uki.transfer"
   /usr/lib/systemd/systemd-sysupdate --definitions="$rules" vacuum || fail "What is left of an earlier update could not be removed."
+  # The new one is about as large as this one, and takes the place of any third.
+  local size=0 other=0
+  for file in "$tested"/crumpet-os_*.root; do
+    if [ "$file" = "$tested/crumpet-os_$base.root" ]; then size=$(stat -c %s "$file"); elif [ -e "$file" ]; then other=$(stat -c %s "$file"); fi
+  done
+  [ "$size" -gt 0 ] || size=$((6 << 30)) other=0
+  room $((3 + (size - other > 0 ? (size - other + (1 << 30) - 1) >> 30 : 0)))
   sysupdate 50 --definitions="$rules"
   for file in "$tested"/crumpet-os_*.efi; do
     version=${file##*/crumpet-os_} version=${version%.efi}
@@ -135,7 +308,7 @@ install_own() {
   done
   [ "$newest" != "$base" ] || fail "There is no newer version."
   base=$newest
-  PROGRESS_FROM=50 make_own
+  PROGRESS_FROM=50 make_own new
 }
 
 nothing_waiting() {
@@ -144,12 +317,19 @@ nothing_waiting() {
 }
 
 # Every version of the person's own is made from the tested one, so that is kept as a file.
-keep_tested() {
+tested_folder() {
+  leftovers
   mkdir -p -m 700 "$tested"
-  rm -f /var/lib/crumpet-os/tested/{root,efi}.new
+  rm -f "$tested"/{root,efi}.new
   # It is stored smaller without anything else having to know.
   btrfs property set "$tested" compression zstd || true
+}
+
+# For an "update" it is only to go back to, so that goes on without one that is missing.
+keep_tested() {
+  tested_folder
   [ ! -s "$tested/crumpet-os_$base.efi" ] || return 0
+  [ "$base" = "$running" ] || [ "${1:-}" != update ] || return 0
   [ "$base" = "$running" ] || fail "The tested version this one was made from is missing. Install the next update first."
   room 6
   local size
@@ -160,12 +340,15 @@ keep_tested() {
     fail "The tested version could not be kept."
 }
 
+# A version that was being made when the power went left gigabytes behind. Nobody else works there now.
+leftovers() { rm -rf --one-file-system /var/lib/crumpet-os/work; }
+
 room() { # In GB, on the data partition.
   [ $(($(stat -fc '%a * %S' /var))) -gt $(($1 << 30)) ] || fail "There is not enough space. This needs $1 GB free."
 }
 
 # From $base, $from and $packages. A number is never used twice, or a version that failed would
-# be taken for this one.
+# be taken for this one. "new" says that this is for a new tested version.
 make_own() {
   local file version last=0 count=/var/lib/crumpet-os/own-number
   room 3
@@ -174,10 +357,13 @@ make_own() {
   done
   [[ $(cat $count 2>/dev/null) =~ ^([0-9]+)$ ]] && [ "${BASH_REMATCH[1]}" -gt $last ] && last=${BASH_REMATCH[1]}
   echo $((last + 1)) > $count
+  rm -f "$run/unfit"
   /usr/lib/crumpet-os/own-version "$base" $((last + 1)) "$from" "${packages[@]}" || {
     [ -s "$run/error" ] || echo "Your version could not be made. Nothing was changed." > "$run/error"
+    if [ "${1:-}" = new ] && [ -e "$run/unfit" ] && changed; then hold; fi
     exit 1
   }
+  rm -f "$held_back"
   # The one the running version was made from stays too, for when the person goes back to it.
   for file in "$tested"/crumpet-os_*; do
     version=${file##*/crumpet-os_} version=${version%.*}
@@ -186,10 +372,22 @@ make_own() {
   echo 100 > "$run/progress"
 }
 
-# change "add PACKAGE...", "remove PACKAGE...", "newest" or "tested"
+# leave_out NAME...: takes packages that were added out of the list.
+leave_out() {
+  local name kept=()
+  [ $# -gt 0 ] || fail "Which package?"
+  for name in "$@"; do
+    [[ " ${packages[*]} " == *" $name "* ]] || fail "Only packages that were added can be removed: ${packages[*]:-there are none}."
+  done
+  for name in "${packages[@]}"; do [[ " $* " == *" $name "* ]] || kept+=("$name"); done
+  packages=("${kept[@]}")
+}
+
+# change "add PACKAGE...", "remove PACKAGE...", "newest", "tested", "install without PACKAGE..." or
+# "install tested"
 change() {
   local what name kept
-  read -ra what <<< "$1"
+  read -rd '' -a what <<< "$1"
   settled
   nothing_waiting
   echo 0 > "$run/progress"
@@ -198,23 +396,28 @@ change() {
     [[ $name =~ ^[a-z0-9@_][a-z0-9@._+-]*$ ]] || fail "This is not the name of a package: $name"
   done
   case ${what[0]:-} in
-    add | remove)
+    install)
+      case ${what[1]:-} in
+        without) leave_out "${what[@]:2}" ;;
+        tested)
+          [ ${#what[@]} = 2 ] || fail "install tested takes nothing more."
+          from=tested packages=() ;;
+        *) exit 2 ;;
+      esac
+      install; return ;;
+    remove) leave_out "${what[@]:1}" ;;
+    add)
       [ ${#what[@]} -gt 1 ] || fail "Which package?"
       kept=()
       for name in "${packages[@]}"; do
         [[ " ${what[*]:1} " == *" $name "* ]] || kept+=("$name")
       done
-      if [ "${what[0]}" = add ]; then
-        kept+=("${what[@]:1}")
-      elif [ ${#kept[@]} -ne $((${#packages[@]} - ${#what[@]} + 1)) ]; then
-        fail "Only packages that were added can be removed: ${packages[*]:-there are none}."
-      fi
-      packages=("${kept[@]}") ;;
+      packages=("${kept[@]}" "${what[@]:1}") ;;
     newest) from=newest ;;
     tested)
       changed || fail "This is the tested version already."
       # It may still be there as it was.
-      if [ "$previous" = "$base" ]; then rollback; echo 100 > "$run/progress"; return; fi
+      if [ "$previous" = "$base" ]; then rollback; rm -f "$held_back"; echo 100 > "$run/progress"; return; fi
       from=tested packages=() ;;
     *) exit 2 ;;
   esac
@@ -228,19 +431,90 @@ rollback() {
   [ "$went_back_from" != "$running" ] || exit 0
   [ -n "$previous" ] || fail "There is no earlier version to go back to."
   [ -e "/dev/disk/by-partlabel/crumpet-os_$previous" ] || fail "The earlier version is not complete."
+  leave_running
+}
+leave_running() {
   mv "$current_file" "$files/crumpet-os_$running+0-0.efi" || fail "The start files could not be changed."
+  sync
+}
+
+stay() { mv "$left_file" "$files/crumpet-os_$running.efi" || fail "The start files could not be changed."; }
+
+# The version a person left is still there. It gets two new tries, as when it was installed. One with
+# changes takes "again changes", which asks for the PIN: going back may have been what took them away.
+again() {
+  settled
+  look
+  [ -n "$went_back_from" ] || fail "There is no version that you went back from."
+  [ "$1" = changes ] || ! with_changes "$left_file" || fail "That version has changes that nobody here tested."
+  if [ "$went_back_from" = "$running" ]; then
+    # Nothing was restarted yet, so there is nothing to try.
+    stay
+  else
+    [ -e "/dev/disk/by-partlabel/crumpet-os_$went_back_from" ] || fail "That version is not complete any more."
+    mv "$left_file" "$files/crumpet-os_$went_back_from+2-0.efi" || fail "The start files could not be changed."
+  fi
+  sync
+}
+
+# Before everything is erased: what starts next is a version we tested, without anybody's changes.
+# Whoever erases a device after a scam, or to sell it, expects that. It needs no network. Erasing
+# also takes the folder this copies from, so it can't be done afterwards.
+to_tested() {
+  settled
+  look
+  if ! changed; then
+    # A version with changes may be waiting, or be the one before, which someone could go back to. It
+    # does not matter which tested version it was made from.
+    local file others=()
+    for file in "$files"/crumpet-os_*.efi; do
+      [ "$file" = "$current_file" ] || ! with_changes "$file" || others+=("$file")
+    done
+    [ ${#others[@]} -gt 0 ] || return 0
+    [ "$went_back_from" != "$running" ] || stay
+    find_spare
+    empty_spare
+    rm -f "${others[@]}"; sync
+    return
+  fi
+  if [[ " $previous $waiting " != *" $base "* ]] || [ ! -e "/dev/disk/by-partlabel/crumpet-os_$base" ]; then
+    # Never leave someone unable to erase what is theirs.
+    [ -s "$tested/crumpet-os_$base.root" ] && [ -s "$tested/crumpet-os_$base.efi" ] ||
+      { echo "<4>The tested version is missing. Erasing keeps the version with changes."; return; }
+    find_spare
+    empty_spare
+    cat "$tested/crumpet-os_$base.root" > "$spare" || fail "The tested version could not be put back. Nothing was erased."
+    start_spare "$base" "$tested/crumpet-os_$base.efi"
+  fi
+  # Last, as from here on the tested version is what starts. "look" removes this one later.
+  [ "$went_back_from" = "$running" ] || leave_running
+}
+
+# The start that erased everything is over in seconds and shows nothing about this version, so it
+# does not count as one of its tries.
+erased() {
+  local file
+  start_files
+  for file in "$files/crumpet-os_$running"+*.efi; do
+    [ ! -e "$file" ] || mv "$file" "$files/crumpet-os_$running+2-0.efi"
+  done
   sync
 }
 
 # Two at once would write to the same partition.
 case ${1:-} in
-  install | rollback | change)
+  install | rollback | again | change | to_tested)
     exec 9> "$run/lock"
     flock -n 9 || fail "The system is already being changed." ;;
 esac
-rm -f "$run/error"
+# Whoever shows any of this looks at "changed" to know when to ask again. They ask at once, so
+# "status" leaves the error alone: whoever asked for the change may not have read it yet.
+if [ "${1:-}" != status ]; then
+  rm -f "$run/error"
+  trap 'date +%s%N > "$run/changed"' EXIT
+fi
 case ${1:-} in
-  status | check | install | rollback) "$1" ;;
-  change) change "${2:-}" ;;
+  status | check | install | rollback | to_tested | erased) "$1" ;;
+  change | automatic | again) "$1" "${2:-}" ;;
   *) exit 2 ;;
 esac

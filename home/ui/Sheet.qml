@@ -10,6 +10,7 @@ FocusScope {
     property var no: null              // when it is left without a choice
     property var choices: []
     property Item from: null
+    readonly property var spokenTitle: [title, text]
     anchors.fill: parent
     visible: opacity > 0
     opacity: 0
@@ -64,16 +65,20 @@ FocusScope {
                     width: parent.width - (sheet.icon ? 96 * Look.u : 0)
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 8 * Look.u
-                    Words { width: parent.width; text: sheet.title; font { pixelSize: 38 * Look.u; weight: Font.Bold } }
-                    Words { width: parent.width; visible: text !== ""; text: sheet.text; color: Look.dim; wrapMode: Text.Wrap; font.pixelSize: 24 * Look.u }
+                    Words { width: parent.width; text: sheet.title; wrapMode: Text.Wrap; font { pixelSize: 38 * Look.u; weight: Font.Bold } }
+                    Words { width: parent.width; visible: text !== ""; text: sheet.text; color: Look.dim; wrapMode: Text.Wrap; font.pixelSize: 26 * Look.u }
                 }
             }
-            Lines {
-                id: lines
+            Item { // What the list puts below itself is no part of the column.
                 width: parent.width
-                height: Math.min(contentHeight, 620 * Look.u)
-                list: sheet.choices
-                onBack: sheet.leave()
+                height: lines.height
+                Lines {
+                    id: lines
+                    width: parent.width
+                    height: Math.min(contentHeight, 620 * Look.u)
+                    list: sheet.choices
+                    onBack: sheet.leave()
+                }
             }
         }
     }

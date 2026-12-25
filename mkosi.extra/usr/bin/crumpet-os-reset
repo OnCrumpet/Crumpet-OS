@@ -1,15 +1,17 @@
 #!/bin/bash
 # crumpet-os-reset --erase-everything
 # Erases every file, account, setting and added app on this device, and restarts twice, at once.
-# Whatever offers this has to ask the person first. The system stays at the version it is.
-[ "${1:-}" = --erase-everything ] || { sed -n '2,4s/^# //p' "$0" >&2; exit 2; }
+# It comes back with the tested system, without packages that were added to it.
+# Whatever offers this has to ask the person first.
+[ "${1:-}" = --erase-everything ] || { sed -n '2,5s/^# //p' "$0" >&2; exit 2; }
 # Its restarts would use up the tries of a new version.
 if crumpet-os-update status | jq -e .trial > /dev/null; then
   echo "This version was just installed and is still being checked. Try again in a few minutes." >&2
   exit 1
-# It is noted in the firmware, so on a stick for trying it would later erase the device's own disk.
-elif grep -qw crumpet.try /proc/cmdline; then
-  echo "This was started from a stick for trying, which erases nothing." >&2
-  exit 3
 fi
-exec systemctl start --no-ask-password crumpet-os-reset.service
+began=$EPOCHREALTIME error=/run/crumpet-os/error
+SYSTEMD_BUS_TIMEOUT=180 systemctl start crumpet-os-reset.service && exit
+if [ -n "$(find $error -newermt "@$began" 2>/dev/null)" ]; then cat $error >&2
+elif grep -qsx ask /var/lib/crumpet-os/protection/mode; then echo "Nothing was erased: this needs the PIN, from someone at the device." >&2
+else echo "This can only be done by someone at the device." >&2; fi
+exit 1

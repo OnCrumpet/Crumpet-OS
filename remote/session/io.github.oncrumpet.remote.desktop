@@ -1,0 +1,33 @@
+[Desktop Entry]
+Type=Application
+Name=Phone as remote
+Name[ar]=الهاتف كجهاز تحكم
+Name[de]=Handy als Fernbedienung
+Name[es]=Teléfono como mando
+Name[fr]=Téléphone comme télécommande
+Name[hi]=फ़ोन को रिमोट बनाएँ
+Name[it]=Telefono come telecomando
+Name[ja]=スマホをリモコンに
+Name[ko]=휴대폰을 리모컨으로
+Name[pt]=Celular como controle remoto
+Name[ru]=Телефон как пульт
+Name[zh]=手机当遥控器
+Comment=Steer, type and send files with a phone
+Comment[ar]=تحكّم واكتب وأرسل الملفات بالهاتف
+Comment[de]=Mit dem Handy steuern, tippen, Dateien senden
+Comment[es]=Controla, escribe y envía archivos con el teléfono
+Comment[fr]=Contrôler, écrire et envoyer des fichiers avec un téléphone
+Comment[hi]=फ़ोन से चलाएँ, लिखें और फ़ाइलें भेजें
+Comment[it]=Controlla, scrivi e invia file con il telefono
+Comment[ja]=スマホで操作、入力、ファイル送信
+Comment[ko]=휴대폰으로 조작, 입력, 파일 전송
+Comment[pt]=Controle, escreva e envie arquivos com o celular
+Comment[ru]=Управляйте, печатайте и отправляйте файлы с телефона
+Comment[zh]=用手机操控、打字、传文件
+Exec=/usr/bin/crumpet-remote
+Icon=io.github.oncrumpet.remote
+Categories=Utility;
+Keywords=phone;remote;keyboard;mouse;photos;files;
+# KWin up to 6.7 lets only programs that say so here press keys. From 6.8 on it asks only whether a
+# program runs in a sandbox.
+X-KDE-Wayland-Interfaces=org_kde_kwin_fake_input

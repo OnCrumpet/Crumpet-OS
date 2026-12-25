@@ -1,45 +1,41 @@
 // crumpet-home: the home screen of Crumpet OS on a TV. The parts here know the device; how it
 // looks and what a key does is in ui/, in files that people can change.
+#include "agent.h"
+#include "aloud.h"
 #include "apps.h"
+#include "batteries.h"
 #include "bluetooth.h"
+#include "clicks.h"
 #include "device.h"
+#include "door.h"
+#include "family.h"
 #include "keys.h"
+#include "music.h"
 #include "network.h"
 #include "notices.h"
+#include "ownfiles.h"
 #include "pads.h"
+#include "pin.h"
 #include "pictures.h"
+#include "playing.h"
 #include "sound.h"
 #include "tv.h"
 #include "windows.h"
+#include "../setup/src/setup.h"
+#include "../weather/src/clock.h"
 #include <QCommandLineParser>
 #include <QDBusConnection>
 #include <QFile>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QIcon>
-#include <QQmlAbstractUrlInterceptor>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QProcess>
 #include <QStandardPaths>
 #include <QWindow>
 
 using namespace Qt::StringLiterals;
-
-/// A file with the same name in the person's own folder takes the place of ours.
-class OwnFiles : public QObject, public QQmlAbstractUrlInterceptor
-{
-public:
-    OwnFiles(const QString &ours, const QString &theirs) : m_ours(ours + u'/'), m_theirs(theirs + u'/') {}
-    QUrl intercept(const QUrl &url, DataType) override
-    {
-        const QString path = url.toLocalFile();
-        if (path.startsWith(m_ours))
-            if (const QString own = m_theirs + path.mid(m_ours.size()); QFile::exists(own) && !own.endsWith(u"qmldir"_s))
-                return QUrl::fromLocalFile(own);
-        return url;
-    }
-private:
-    QString m_ours, m_theirs;
-};
 
 int main(int argc, char **argv)
 {
@@ -60,11 +56,34 @@ int main(int argc, char **argv)
     const QString ui = line.value(from);
     const QString theirs = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/crumpet-home/ui"_s;
 
-    // The zone the person chose, for this program and what it starts.
     Device device;
-    if (qgetenv("TZ").isEmpty())
-        qputenv("TZ", device.zone().toUtf8());
+    // What the first setup asked for can be changed in the settings.
+    const QString share = QFileInfo(QStringLiteral(UI_DIR)).path();
+    Setup place(share + u"/setup"_s, {share + u"/words"_s});
+    place.readDevice();
+    QLocale::setDefault(place.locale());
+    device.speakAgain();
+    QObject::connect(&place, &Setup::changed, &device, [&] {
+        QLocale::setDefault(place.locale());
+        device.speakAgain();
+    });
+    QObject::connect(&place, &Setup::couldNot, &device, &Device::couldNot);
+    // For this program's next start and for apps started from now on. Those that are open keep theirs.
+    QObject::connect(&place, &Setup::localeSaved, &app, [](const QString &locale) {
+        qputenv("LANG", locale.toUtf8());
+        QProcess::startDetached(u"dbus-update-activation-environment"_s, {u"--systemd"_s, u"LANG"_s});
+    });
+    // The size that was chosen here, for apps started from now on: Qt's, GTK's and Crumpet's own.
+    // Only through this program, or it would also reach Plasma when someone changes to that.
+    const auto passSize = [&device] {
+        const QByteArray size = QByteArray::number(device.size(), 'f', 1);
+        for (const char *name : {"CRUMPET_SIZE", "QT_SCALE_FACTOR", "GDK_DPI_SCALE"})
+            device.size() == 1 ? qunsetenv(name) : qputenv(name, size);
+    };
+    QObject::connect(&device, &Device::looksChanged, &app, passSize);
+    passSize();
     Apps apps;
+    QObject::connect(&place, &Setup::localeSaved, &apps, &Apps::readAgain, Qt::QueuedConnection);
     Windows windows(&apps);
     Keys keys;
     Pads pads;
@@ -73,10 +92,35 @@ int main(int argc, char **argv)
     Bluetooth bluetooth;
     Tv tv;
     Notices notices;
+    Agent agent;
+    Playing playing;
+    Batteries batteries;
+    Clicks clicks;
+    Aloud aloud;
+    const auto speak = [&] { aloud.setProperty("language", place.property("language")); };
+    QObject::connect(&place, &Setup::changed, &aloud, speak);
+    speak();
+    Family family;
+    Door door([&family] { return family.who() == "grown"_L1; });
+    Clock bells(false);
+    Pin systemPin(Pin::System);
+    // Held here and not in the interface, which people may have changed.
+    const auto hold = [&] {
+        const QVariantMap child = family.child().toMap();
+        const bool grown = family.who() == "grown"_L1;
+        apps.hold(!grown, child.value(u"apps"_s).toStringList());
+        // While nobody has said who they are, what the grown-ups left open stays open, covered.
+        windows.hold(family.who(), !child.isEmpty(), child.value(u"apps"_s).toStringList());
+    };
+    QObject::connect(&family, &Family::changed, &apps, hold);
+    hold();
+    // The person's own file, where there is one.
+    Music music(QFileInfo(theirs).path() + u"/music/home.ogg"_s, share + u"/music"_s);
     QObject::connect(&pads, &Pads::homeButton, &keys, &Keys::homeButton);
     QObject::connect(&pads, &Pads::homeButtonGone, &keys, &Keys::homeButtonGone);
     QObject::connect(&keys, &Keys::pressed, &pads, &Pads::send);
     QObject::connect(&keys, &Keys::taken, &pads, &Pads::setMenu);
+    QObject::connect(&keys, &Keys::typed, &pads, &Pads::putDown);
     QObject::connect(&keys, &Keys::volume, &sound, &Sound::step);
     QObject::connect(&keys, &Keys::mute, &sound, &Sound::mute);
 
@@ -91,10 +135,13 @@ int main(int argc, char **argv)
 
     const auto load = [&](bool own) {
         auto *engine = new QQmlApplicationEngine(&app);
-        Pictures::provideTo(engine, ui);
-        if (own)
-            engine->addUrlInterceptor(new OwnFiles(ui, theirs));
+        const QString files = own ? withOwnFiles(ui, theirs) : ui;
+        Pictures::provideTo(engine, files);
         auto *context = engine->rootContext();
+        context->setContextProperty(u"agent"_s, &agent);
+        context->setContextProperty(u"systemPin"_s, &systemPin);
+        context->setContextProperty(u"place"_s, &place);
+        QObject::connect(&place, &Setup::spoken, engine, &QQmlEngine::retranslate);
         context->setContextProperty(u"apps"_s, &apps);
         context->setContextProperty(u"windows"_s, &windows);
         context->setContextProperty(u"keys"_s, &keys);
@@ -103,8 +150,17 @@ int main(int argc, char **argv)
         context->setContextProperty(u"bluetooth"_s, &bluetooth);
         context->setContextProperty(u"tv"_s, &tv);
         context->setContextProperty(u"device"_s, &device);
+        context->setContextProperty(u"family"_s, &family);
+        context->setContextProperty(u"bells"_s, &bells);
         context->setContextProperty(u"notices"_s, &notices);
-        engine->load(QUrl::fromLocalFile(ui + u"/Main.qml"_s));
+        context->setContextProperty(u"pads"_s, &pads);
+        context->setContextProperty(u"playing"_s, &playing);
+        context->setContextProperty(u"batteries"_s, &batteries);
+        context->setContextProperty(u"clicks"_s, &clicks);
+        context->setContextProperty(u"music"_s, &music);
+        context->setContextProperty(u"aloud"_s, &aloud);
+        context->setContextProperty(u"door"_s, &door);
+        engine->load(QUrl::fromLocalFile(files + u"/Main.qml"_s));
         return engine;
     };
     const bool changes = !line.isSet(asShipped) && QFile::exists(theirs);
@@ -120,5 +176,6 @@ int main(int argc, char **argv)
     auto *home = qobject_cast<QWindow *>(engine->rootObjects().constFirst());
     windows.setHome(home);
     keys.watch(home);
+    door.open();
     return app.exec();
 }

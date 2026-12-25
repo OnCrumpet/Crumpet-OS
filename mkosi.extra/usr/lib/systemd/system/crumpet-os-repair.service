@@ -1,0 +1,14 @@
+[Unit]
+Description=Repair Screen
+# Only one can have the screen.
+Conflicts=sddm.service
+After=sddm.service crumpet-os-graphics.service
+# If this has no screen either, the home screen gets another try.
+OnFailure=sddm.service
+
+[Service]
+Type=exec
+ExecStartPre=-loginctl terminate-user crumpet
+ExecStart=/usr/lib/crumpet-os/repair no-home
+# If it was killed, nobody could sign in any more.
+ExecStopPost=-systemctl unmask --quiet --runtime user@.service
