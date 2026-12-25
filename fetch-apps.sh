@@ -4,13 +4,13 @@ set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 new=$(mktemp -d ./apps.XXXXXX); trap 'rm -rf "$new"' EXIT
 get() { curl -fsSL "https://$1" -o "$new/$2"; echo "$3  $new/$2" | sha256sum -c --quiet; }
-BROWSER=0.5.3 MARKET=0.10.4
+BROWSER=0.6.0 MARKET=0.10.4
 case $(uname -m) in
   aarch64)
-    browser=arm64 browser_sum=a410c2edcb99e8fbcb1384a6a4a59233ac0bba92136bb37edd81b12e880f3d36
+    browser=arm64 browser_sum=39d0572e62ad14f0f5a466288ae7115d72ef8aa8a71021ff3bb8c3e52581ed0a
     market=aarch64 market_sum=f76528345596a72c29b584bf88878b5e979700786fc7e7b2cfd801adc8c6963a ;;
   x86_64)
-    browser=x64 browser_sum=3cbad4e497af08127992ad9f74425c6d4704f02f1282e109db946c72b988e644
+    browser=x64 browser_sum=b8259f11999552f07ccce6e8352ca7bb7ebc7ad5825d81c613523f5f3043aed0
     market=x86_64 market_sum=a94132735b2e6ecaa9aefd2999db17cc8f2f8dad9f27966575585d34138f1dea ;;
   *) echo "There are no Crumpet apps for this kind of processor."; exit 1 ;;
 esac

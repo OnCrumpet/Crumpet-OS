@@ -60,7 +60,7 @@
     "In Crumpet Browser, press Up twice at the top of a page. The menu that comes has a pointer that the arrows move."
    ],
    "rests": {
-    "fetch-apps.sh": ["BROWSER=0.5.3"],
+    "fetch-apps.sh": ["BROWSER=0.6.0"],
     "remote/page/index.html": ["Slide to move the pointer. Tap to click."]
    }
   },
