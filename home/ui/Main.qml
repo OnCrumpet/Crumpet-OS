@@ -531,7 +531,7 @@ Window {
         }
         const open = app.window || windows.windowOf(app.id)
         const choices = [{ label: open ? qsTr("Go to it") : qsTr("Open"), sign: "open", run: () => open ? windows.goTo(open) : apps.start(app.id) }]
-        if (open) choices.push({ label: qsTr("Close it"), sign: "close", run: () => isWindow ? windows.close(open) : windows.closeApp(open) })
+        if (open) choices.push({ label: qsTr("Close it"), sign: group === "child" ? "stop" : "close", run: () => isWindow ? windows.close(open) : windows.closeApp(open) })
         if (group === "child") {
             sheet.from = childHome
             const drawing = Games.drawn(app).sign   // the picture they know it by
