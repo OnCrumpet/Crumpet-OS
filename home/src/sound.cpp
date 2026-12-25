@@ -29,9 +29,11 @@ Sound::Sound(QObject *parent)
     for (Sink *sink : sinks)
         watch(sink);
     connect(context, &Context::sinkRemoved, this, &Sound::changed);
-    m_settles.setSingleShot(true);
     m_settles.setInterval(1000);
     connect(&m_settles, &QTimer::timeout, this, [this] {
+        if (m_wanted >= 0 && !decide::volumeSettled(m_wanted, said(), ++m_waits))
+            return;
+        m_settles.stop();
         m_wanted = -1;
         Q_EMIT changed();
     });
@@ -89,7 +91,8 @@ void Sound::follow()
 }
 
 bool Sound::works() const { return m_sink; }
-int Sound::volume() const { return !m_sink ? 0 : m_wanted >= 0 ? m_wanted : qRound(100.0 * m_sink->volume() / PulseAudioQt::normalVolume()); }
+int Sound::said() const { return m_sink ? qRound(100.0 * m_sink->volume() / PulseAudioQt::normalVolume()) : 0; }
+int Sound::volume() const { return m_sink && m_wanted >= 0 ? m_wanted : said(); }
 bool Sound::muted() const { return m_sink && m_sink->isMuted(); }
 
 QVariantList Sound::outputs() const
@@ -124,6 +127,7 @@ QVariantList Sound::outputs() const
 void Sound::want(int percent)
 {
     m_wanted = percent;
+    m_waits = 0;
     m_settles.start();
     m_sink->setVolume(qRound64(percent / 100.0 * PulseAudioQt::normalVolume()));
     Q_EMIT changed();

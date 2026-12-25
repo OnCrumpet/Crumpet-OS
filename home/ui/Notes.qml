@@ -23,11 +23,19 @@ Window {
     property var waiting: []
     property bool menuOpen: false      // it shows the volume itself
 
-    /// With a topic it takes the place of what was said about that before.
-    function say(what) { if (note && (!what.topic || note.topic !== what.topic)) waiting = [...waiting, what].slice(-5); else { note = what; reading.restart() } }
+    /// With a topic it takes the place of what was said about that before. One that `stays` is about
+    /// something that is still going on. It makes room for others and comes back after them.
+    function say(what) {
+        const others = waiting.filter(n => !what.topic || n.topic !== what.topic)
+        if (!note || note.stays || (what.topic && note.topic === what.topic)) {
+            waiting = note && note.stays && note.topic !== what.topic ? [...others, note] : others
+            note = what
+            reading.restart()
+        } else waiting = [...others.filter(n => !n.stays), what].slice(-5).concat(others.filter(n => n.stays))
+    }
     function drop(topic) { waiting = waiting.filter(n => n.topic !== topic); if (note && note.topic === topic) next() }
     function next() { note = waiting.length ? waiting[0] : null; waiting = waiting.slice(1); if (note) reading.restart(); else reading.stop() }
-    Timer { id: reading; interval: notes.note && notes.note.urgent ? 12000 : notes.note && notes.note.text ? 9000 : 6000; onTriggered: { if (notes.note.id) notices.gone(notes.note.id, false); notes.next() } }
+    Timer { id: reading; interval: notes.note && notes.note.stays ? 60000 : notes.note && notes.note.urgent ? 12000 : notes.note && notes.note.text ? 9000 : 6000; onTriggered: { if (notes.note.id) notices.gone(notes.note.id, false); notes.next() } }
     Connections {
         target: notices
         function onShown(id, icon, title, text, urgent) {
@@ -87,7 +95,7 @@ Window {
                 anchors { left: who.right; leftMargin: 26 * Look.u; right: parent.right; rightMargin: 32 * Look.u; verticalCenter: parent.verticalCenter }
                 spacing: 4 * Look.u
                 Words { width: parent.width; text: notes.note ? notes.note.title : ""; font { pixelSize: 28 * Look.u; weight: Font.DemiBold } }
-                Words { width: parent.width; visible: text !== ""; text: notes.note && notes.note.text || ""; color: Look.dim; wrapMode: Text.Wrap; maximumLineCount: 3; font.pixelSize: 25 * Look.u }
+                Words { width: parent.width; visible: text !== ""; text: notes.note && notes.note.text || ""; color: Look.dim; wrapMode: Text.Wrap; maximumLineCount: 5; font.pixelSize: 25 * Look.u }
             }
         }
     }

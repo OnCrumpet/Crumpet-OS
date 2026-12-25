@@ -22,7 +22,7 @@ FocusScope {
     function key(app) { return app ? (app.window || app.id) : "" }
     function goTo(which) {
         const at = list.findIndex(app => key(app) === which)
-        if (at >= 0) view.currentIndex = at
+        if (at >= 0) { view.currentIndex = at; row.stay = which }
     }
 
     /// Where the chosen one is on the screen, and the one that is nearest to such a place.
@@ -95,6 +95,7 @@ FocusScope {
             app: modelData
             window: row.window
             running: windows.open.length > 0 && windows.windowOf(modelData.id) !== ""
+            done: progress.of[modelData.id] ?? -1
             focus: ListView.isCurrentItem
             chosen: ListView.isCurrentItem && row.activeFocus
             moving: row.moving !== "" && row.moving === modelData.id
