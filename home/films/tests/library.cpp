@@ -408,7 +408,7 @@ private Q_SLOTS:
         QTRY_COMPARE_WITH_TIMEOUT(gone.size(), 1, 20000);
         QCOMPARE(m_fuse.asked, asked);
         // Whoever pressed Play is told something.
-        QVERIFY(trouble.size() == 1 && !trouble[0].isEmpty());
+        QCOMPARE(trouble, QStringList{"It is not there any more."});
     }
     void oneThatOpensWhileTheAppClosesIsLetGoToo()
     {
