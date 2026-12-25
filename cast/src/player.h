@@ -2,6 +2,7 @@
 // from anyone who was let in, and a broken or evil one must not reach people's files.
 #pragma once
 #include "rules.h"
+#include <QElapsedTimer>
 #include <QLocalSocket>
 #include <QObject>
 #include <QProcess>
@@ -35,8 +36,8 @@ public:
     double speed() const { return m_speed; }
     bool muted() const { return m_muted; }
 
-    /// What the keys of a remote say (session/keys.conf): OK, and that Back ended it.
-    static constexpr auto okWord = "ok";
+    /// What the keys of a remote say (session/keys.conf), and that Back ended it.
+    static constexpr auto okWord = "ok", backWord = "back", onWord = "on", farBackWord = "back-far", farOnWord = "on-far", repeatWord = "repeat";
     static constexpr int endedByHand = 7;
     /// The program and what it is given. The test looks at it.
     static QStringList command(const Item &item, const QString &keys, const QString &screen);
@@ -59,6 +60,12 @@ protected:
 
 private:
     void load(const Item &item);
+    void press(const QString &key);
+    void move(const QString &key, double by, const QString &text);
+    void note(const QString &text, int milliseconds);
+    void mark(double from, double to);
+    /// It has a length to move in. A live screen and a picture have none.
+    bool canSeek() const;
     void set(State state);
     bool openSound();
     void catchUp();
@@ -71,6 +78,13 @@ private:
     QTimer m_lingers, m_starts;
     State m_state = Idle;
     Item m_item;
+    double m_from = -1; ///< where the part to repeat begins, if one was chosen
+    double m_to = -1; ///< where it ends, while it is repeated
+    bool m_inPart = false;
+    bool m_seekable = true; ///< its sender can send it from any place, not only from start to end
+    double m_goal = 0; ///< where the arrows lead, which m_at reaches a little later
+    QString m_lastKey;
+    QElapsedTimer m_sinceKey;
     double m_at = 0, m_length = 0, m_volume = 1, m_speed = 1;
     bool m_muted = false, m_screen = false, m_loaded = false, m_open = false, m_hurries = false, m_paused = false;
 };

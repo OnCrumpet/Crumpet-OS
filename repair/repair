@@ -228,7 +228,7 @@ make_room() {
       cd "$1" || exit
       shopt -s nullglob dotglob
       # A link instead of a folder may lead to files of theirs.
-      for path in .cache .var/app/*/cache .before-repair/*/.cache; do
+      for path in .cache .var/app/*/cache .local/share/crumpet-children/*/{.cache,.var/app/*/cache} .before-repair/*/.cache; do
         [ "$(realpath "$path")" = "$(realpath .)/$path" ] && rm -rf --one-file-system "$path"/*
       done' - "$home"
   done

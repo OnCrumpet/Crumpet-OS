@@ -23,7 +23,7 @@ and `beats.json` has the beats, so that every change falls on one.
 - **Who made it:** Claude wrote it for Crumpet as a score. Recorded instruments play it, and it was
   mixed with its own scripts. No melody was taken from another piece, and no music generator was used.
 - **What is in it that others made:** single recorded notes, all CC0 1.0. Vibraphone, harp, marimba
-  (the bells) and thumb piano are from the [Versilian Community Sample
+  (the bells, and the low notes of the chimes) and thumb piano are from the [Versilian Community Sample
   Library](https://github.com/sgossner/VCSL), and so is the bowed vibraphone of the ambience. Its
   violas and cellos are from [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE). The
   others are by Karoryfer: the double bass is
@@ -32,9 +32,14 @@ and `beats.json` has the beats, so that every change falls on one.
   Drums](https://github.com/sfzinstruments/karoryfer.swirly-drums).
 - **Format:** Opus, 48 kHz, 64 kbit/s for each layer, 10.3 MB in all.
 
-`score/` has every note (`score.py`), how each player ends a note and the mix (`song.py`), the two
-chimes, the ambience (`ambience.py`), and how a hand plays (`hands.py`). They are here to be read
-and changed. To play them they need our music studio, a folder of recordings and tools that is not public yet.
+The two chimes and the sounds of the buttons ([`../clicks`](../clicks/README.md)) are meant for all of
+Crumpet. The chimes are low and warm, with F#4 on top, and as loud as the higher ones that were here
+before.
+
+`score/` has every note (`score.py`), how each player ends a note and the mix (`song.py`), the ambience
+(`ambience.py`), and how a hand plays (`hands.py`). They are here to be read and changed. To play them
+they need our music studio, a folder of recordings and tools that is not public yet. `chimes.py` is no
+program, only the notes of the chimes and how they are played.
 
 ## What to keep when it changes
 

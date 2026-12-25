@@ -1,0 +1,182 @@
+#include "pointer.h"
+#include "keys.h"
+#include "qwayland-fake-input.h"
+#include <QGuiApplication>
+#include <QKeyEvent>
+#include <QScreen>
+#include <QWaylandClientExtension>
+#include <linux/input-event-codes.h>
+
+using namespace Qt::StringLiterals;
+
+class Pointer::Kwin : public QWaylandClientExtensionTemplate<Pointer::Kwin>, public QtWayland::org_kde_kwin_fake_input, public decide::Hand::Mouse
+{
+public:
+    Kwin()
+        : QWaylandClientExtensionTemplate(4)
+    {
+        connect(this, &QWaylandClientExtension::activeChanged, this, [this] { introduce(); });
+        initialize();
+        introduce();
+    }
+    ~Kwin() override
+    {
+        if (isActive())
+            destroy();
+    }
+    void move(QPointF by) override
+    {
+        const int height = QGuiApplication::primaryScreen()->geometry().height();
+        if (isActive())
+            pointer_motion(wl_fixed_from_double(by.x() * height), wl_fixed_from_double(by.y() * height));
+    }
+    void button(bool down) override
+    {
+        if (isActive())
+            org_kde_kwin_fake_input::button(BTN_LEFT, down);
+    }
+    void back(bool down) override
+    {
+        if (isActive())
+            keyboard_key(KEY_ESC, down);
+    }
+
+private:
+    void introduce()
+    {
+        if (!isActive())
+            return;
+        authenticate(u"Crumpet Home"_s, u"The arrows of a remote move the pointer"_s);
+        qInfo("KWin lets the arrows move a pointer"); // tools/checks/tv/the-pointer.sh looks for this.
+    }
+};
+
+Pointer::Pointer(Keys *keys, QObject *parent)
+    : QObject(parent)
+    , m_kwin(std::make_unique<Kwin>())
+    , m_keys(keys)
+    , m_held(*m_kwin)
+    , m_choices(u"crumpet-home"_s, u"pointer"_s)
+{
+    m_clock.start();
+    m_moves.setInterval(16);
+    m_moves.setTimerType(Qt::PreciseTimer);
+    connect(&m_moves, &QTimer::timeout, this, [this] { m_held.step(m_clock.elapsed()); });
+    // A little later than whatever was over the app gives the keys back, or its last press would click.
+    m_takes.setInterval(400);
+    m_takes.setSingleShot(true);
+    connect(&m_takes, &QTimer::timeout, this, [this] { m_keys->steer(&m_hand); });
+    connect(m_keys, &Keys::taken, this, [this](QWindow *whose) {
+        if (whose == &m_hand)
+            return;
+        // Something else has them now, so nothing here may still be held.
+        letGo();
+        if (m_on && !whose)
+            m_takes.start();
+        else
+            m_takes.stop();
+    });
+    connect(m_kwin.get(), &QWaylandClientExtension::activeChanged, this, [this] {
+        decideAgain();
+        Q_EMIT changed();
+    });
+    m_hand.installEventFilter(this);
+}
+
+Pointer::~Pointer()
+{
+    m_held.letGo();
+}
+
+void Pointer::letGo()
+{
+    m_moves.stop();
+    m_held.letGo();
+    Q_EMIT changed();
+}
+
+bool Pointer::able() const
+{
+    return m_kwin->isActive();
+}
+
+bool Pointer::fits(const QString &app) const
+{
+    return m_choices.value(app, decide::onlyKnowsMouse(app)).toBool();
+}
+
+void Pointer::choose(const QString &app, bool on)
+{
+    m_choices.setValue(app, on);
+    decideAgain();
+    Q_EMIT changed();
+}
+
+void Pointer::toMiddle()
+{
+    if (!able())
+        return;
+    const QRectF screen = QGuiApplication::primaryScreen()->geometry();
+    m_kwin->pointer_motion_absolute(wl_fixed_from_double(screen.center().x()), wl_fixed_from_double(screen.center().y()));
+}
+
+void Pointer::setApp(const QString &app)
+{
+    if (m_app == app)
+        return;
+    m_app = app;
+    decideAgain();
+    Q_EMIT changed();
+}
+
+void Pointer::setWindow(const QString &window)
+{
+    if (m_window == window)
+        return;
+    m_window = window;
+    letGo();
+}
+
+void Pointer::decideAgain()
+{
+    const bool on = able() && !m_app.isEmpty() && fits(m_app);
+    if (m_on == on)
+        return;
+    m_on = on;
+    if (on) {
+        m_takes.start();
+    } else {
+        m_takes.stop();
+        // Not when something over the app has them by now.
+        if (m_keys->whose() == &m_hand)
+            m_keys->take(nullptr);
+    }
+    Q_EMIT changed();
+}
+
+bool Pointer::eventFilter(QObject *hand, QEvent *event)
+{
+    if (event->type() != QEvent::KeyPress && event->type() != QEvent::KeyRelease)
+        return QObject::eventFilter(hand, event);
+    // One that was sent before something else got the keys may still arrive here.
+    const auto *press = static_cast<QKeyEvent *>(event);
+    if (!m_on || m_keys->whose() != &m_hand || press->isAutoRepeat())
+        return true;
+    using decide::Hand;
+    static const QHash<int, Hand::Key> keys{{Qt::Key_Up, Hand::Up}, {Qt::Key_Down, Hand::Down}, {Qt::Key_Left, Hand::Left}, {Qt::Key_Right, Hand::Right},
+                                            {Qt::Key_Return, Hand::Ok}, {Qt::Key_Enter, Hand::Ok}, {Qt::Key_Select, Hand::Ok},
+                                            // Of a controller. A remote's goes to the app by itself.
+                                            {Qt::Key_Escape, Hand::Back}};
+    const auto key = keys.constFind(press->key());
+    if (key == keys.cend())
+        return true;
+    const bool stayed = holds();
+    m_held.key(*key, event->type() == QEvent::KeyPress, m_clock.elapsed());
+    if (!m_held.moves())
+        m_moves.stop();
+    else if (!m_moves.isActive())
+        m_moves.start();
+    if (stayed != holds())
+        Q_EMIT changed();
+    return true;
+}

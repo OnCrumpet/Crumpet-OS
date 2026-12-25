@@ -36,5 +36,15 @@
  "Should phones and computers always find this TV?": "スマホやパソコンからいつでもこのテレビが見つかるようにしますか？",
  "If not, they only find it while “Cast to this TV” is open. Either way you are asked here before anything is shown, and you can change this on that page.": "「いいえ」にすると、「このテレビにキャスト」を開いている間だけ見つかります。どちらの場合も、何かを表示する前にここで確認します。この設定は同じページで変更できます。",
  "Yes, always": "はい、いつでも",
- "No, only then": "いいえ、開いている間だけ"
+ "No, only then": "いいえ、開いている間だけ",
+ "This could not be shown. Try sending it once more.": "表示できませんでした。もう一度送ってみてください。",
+ "OK goes on. Left and right move ten seconds. Up repeats a part.": "OK で再開、左右で 10 秒移動、上で一部分を繰り返します。",
+ "10 seconds back": "10 秒戻る",
+ "10 seconds on": "10 秒進む",
+ "The part to repeat begins here. Press Up again where it ends.": "ここから繰り返します。終わりの位置でもう一度上を押してください。",
+ "This part is repeated now. Up ends that.": "この部分を繰り返しています。上を押すと終わります。",
+ "Nothing is repeated any more.": "繰り返しを終わりました。",
+ "That part is too short. Press Up where it should begin.": "短すぎます。始めたい位置で上を押してください。",
+ "30 seconds back": "30 秒戻る",
+ "30 seconds on": "30 秒進む"
 }

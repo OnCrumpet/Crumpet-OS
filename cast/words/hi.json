@@ -36,5 +36,15 @@
  "Should phones and computers always find this TV?": "क्या फ़ोन और कंप्यूटर को यह टीवी हमेशा मिलना चाहिए?",
  "If not, they only find it while “Cast to this TV” is open. Either way you are asked here before anything is shown, and you can change this on that page.": "अगर नहीं, तो यह उन्हें तभी मिलेगा जब “इस टीवी पर कास्ट करें” खुला हो। दोनों ही हाल में कुछ दिखाने से पहले आपसे यहाँ पूछा जाएगा, और आप इसे उसी पेज पर बदल सकते हैं।",
  "Yes, always": "हाँ, हमेशा",
- "No, only then": "नहीं, सिर्फ़ तब"
+ "No, only then": "नहीं, सिर्फ़ तब",
+ "This could not be shown. Try sending it once more.": "यह दिखाया नहीं जा सका। इसे एक बार फिर भेजकर देखें।",
+ "OK goes on. Left and right move ten seconds. Up repeats a part.": "OK से फिर चलेगा। बाएँ और दाएँ से दस सेकंड आगे-पीछे। ऊपर से एक हिस्सा दोहराया जाएगा।",
+ "10 seconds back": "10 सेकंड पीछे",
+ "10 seconds on": "10 सेकंड आगे",
+ "The part to repeat begins here. Press Up again where it ends.": "दोहराने वाला हिस्सा यहाँ से शुरू है। जहाँ खत्म हो, वहाँ फिर ऊपर दबाएँ।",
+ "This part is repeated now. Up ends that.": "अब यह हिस्सा दोहराया जा रहा है। ऊपर दबाने से बंद होगा।",
+ "Nothing is repeated any more.": "अब कुछ नहीं दोहराया जा रहा।",
+ "That part is too short. Press Up where it should begin.": "यह हिस्सा बहुत छोटा है। जहाँ से शुरू होना चाहिए, वहाँ ऊपर दबाएँ।",
+ "30 seconds back": "30 सेकंड पीछे",
+ "30 seconds on": "30 सेकंड आगे"
 }

@@ -41,7 +41,7 @@ Window {
     // Once for each wish, when a grown-up is there.
     property var wishesTold: []
     function tellWishes() {
-        const here = apps.forChildren().map(app => app.id)
+        const here = Child.offers().map(app => app.id)
         const all = family.children, key = c => c.wishes.filter(app => here.includes(app)).map(app => c.id + " " + app)
         const names = all.filter(c => key(c).some(one => !wishesTold.includes(one))).map(c => c.name)
         wishesTold = [].concat(...all.map(key))
@@ -99,6 +99,7 @@ Window {
         onPower: window.power()
         onMore: app => window.options(app, false, "child")
         // About one thing, or pressing again and again would fill the next minute with it.
+        onTells: (title, text) => notes.say({ topic: "child", icon: "dialog-information", title: title, text: text })
         onTrouble: why => notes.say({ topic: "child", icon: "dialog-warning", title: qsTr("That did not work"), text: why })
         onWantsApp: window.withPin(qsTr("Another app for %1?").arg(child.name), qsTr("A grown-up enters the PIN and chooses one."), () => window.giveApp())
     }
@@ -153,6 +154,7 @@ Window {
         visible: opacity > 0
         // Nobody has to wait for it.
         Column {
+            id: patience
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 80 * Look.u }
             spacing: 14 * Look.u
             visible: starting.slow
@@ -160,7 +162,7 @@ Window {
             Words { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Back") + ":  " + qsTr("Home screen"); color: Look.dim }
         }
         Column {
-            anchors.centerIn: parent
+            anchors { centerIn: parent; verticalCenterOffset: starting.slow ? Math.min(0, starting.height / 2 - 120 * Look.u - patience.height - height / 2) : 0 }
             spacing: 36 * Look.u
             Image {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -250,6 +252,52 @@ Window {
         onOther: { windows.goHome(); window.other() }
         onWantsHelp: window.goToApp("io.github.oncrumpet.help")
         onSettings: window.settingsFrom(windows.front, "")
+    }
+    // For apps that only know a mouse. With anything of ours over the app, or a PIN to enter, there is none.
+    Binding {
+        target: pointer
+        property: "app"
+        value: {
+            const free = !windows.atHome && !menu.open && !pinPage.open && !ringing.open && !window.shut
+            const app = free ? windows.open.find(one => one.window === windows.front) : null
+            return app ? app.id : ""
+        }
+    }
+    Binding { target: pointer; property: "window"; value: windows.front }
+    property var pointed: []           // the open apps that began with it already
+    Connections { target: windows; function onChanged() { window.pointed = window.pointed.filter(id => windows.open.some(one => one.id === id)) } }
+    Connections {
+        target: pointer
+        function onChanged() {
+            const ok = pads.buttons.ok || qsTr("OK")
+            if (pointer.holds) notes.say({ topic: "pointer", icon: "input-mouse", title: qsTr("The button stays down"), text: qsTr("Move the arrows to draw or drag. %1 lets go.").arg(ok) })
+            if (!pointer.on || window.pointed.includes(pointer.app)) return
+            window.pointed = [...window.pointed, pointer.app]
+            pointer.toMiddle()
+            notes.say({ topic: "pointer", icon: "input-mouse", title: qsTr("The arrows move a pointer"), text: qsTr("%1 presses. Hold it to draw. The quick menu can switch this off.").arg(ok) })
+        }
+    }
+    // Back does nothing in some apps, and whoever only knows Back is stuck there.
+    property string inFront: windows.front
+    property string wayOutOf: ""       // the app that the note is about, which may open more windows
+    onInFrontChanged: {
+        const app = windows.open.find(one => one.window === inFront)
+        if (!app || (app.id || app.icon) !== wayOutOf) notes.drop("way")
+        theWay.restart()
+    }
+    Timer {
+        id: theWay
+        interval: 4000
+        onTriggered: {
+            // Not over a question, an alarm or something else that is being said: once those are gone.
+            if (menu.open || pinPage.open || ringing.open || notes.note) { restart(); return }
+            const app = windows.atHome || window.shut ? null : windows.open.find(one => one.window === windows.front)
+            // A window that no app is known by has its own name there.
+            if (app && apps.tellsTheWay(app.id || app.icon)) {
+                window.wayOutOf = app.id || app.icon
+                notes.say({ topic: "way", icon: "go-home", title: pads.buttons.ok && !pads.buttons.home ? qsTr("The middle button leads to the home screen") : qsTr("Home leads to the home screen"), text: tv.found && !pads.buttons.ok ? qsTr("Back may do nothing in this app. On the TV's own remote, hold Back.") : qsTr("Back may do nothing in this app. What you leave stays open.") })
+            }
+        }
     }
     PinPage { id: pinPage; screen: window.screen; after: ringing.open ? ringing : null }
     // Above the menu, which goes, and under the PIN, which keeps the keys.
@@ -351,20 +399,20 @@ Window {
         if (!child) return
         childHome.leave()
         sheet.from = front
-        const { id, name, picture, limits } = child
-        const all = apps.forChildren().filter(app => !child.apps.includes(app.id)), wished = app => child.wishes.includes(app.id)
+        const { id, name } = child
+        const all = Child.offers().filter(app => !child.apps.includes(app.id)), wished = app => child.wishes.includes(app.id)
         // After the first one only the other wishes: whoever has the remote by then may be the child.
         const more = [...all.filter(wished), ...(again ? [] : all.filter(app => !wished(app)))]
         const since = leavings
         const given = trouble => {
             // One PIN is enough for all that they wished for.
             const next = family.child
-            if (!trouble && since === leavings && next && next.id === id && apps.forChildren().some(app => next.wishes.includes(app.id) && !next.apps.includes(app.id))) giveApp(true)
+            if (!trouble && since === leavings && next && next.id === id && Child.offers().some(app => next.wishes.includes(app.id) && !next.apps.includes(app.id))) giveApp(true)
             else { lock(); say(trouble) }
         }
         sheet.ask({ title: qsTr("Another app for %1").arg(name), text: more.length ? qsTr("To take one away again, use Settings on your own home screen.") : qsTr("Every app on this device is here already. Others come from Crumpet Market, on your own home screen."), no: lock,
-            choices: more.length ? [...(again ? [{ label: qsTr("That is all"), sign: "check", run: lock }] : []), ...more.map(app => ({ label: app.name, icon: app.icon, about: (wished(app) ? qsTr("%1 wishes for this.").arg(name) + " " : "") + Child.about(app, child),
-                    run: () => family.ask({ do: "save", child: { id, name, picture, limits, apps: [...child.apps, app.id] } }, given) }))]
+            choices: more.length ? [...(again ? [{ label: qsTr("That is all"), sign: "check", run: lock }] : []), ...more.map(app => ({ label: app.name, icon: app.icon || "", sign: app.sign || "", about: (wished(app) ? qsTr("%1 wishes for this.").arg(name) + " " : "") + Child.about(app, child),
+                    run: () => Child.careful(child, app, what => sheet.ask(what), () => Child.grant(child, app, given), lock) }))]
                 : [{ label: qsTr("All right"), run: lock }] })
     }
     function say(trouble) { if (trouble) notes.say({ icon: "dialog-warning", title: qsTr("That did not work"), text: trouble }) }
@@ -510,7 +558,9 @@ Window {
     }
     Connections {
         target: apps
-        function onCouldNotStart(name, why) { notes.say({ icon: "dialog-warning", title: qsTr("%1 did not open").arg(name), text: why || qsTr("It may still be starting, and then opens by itself. If not, try it once more.") }) }
+        function onCame(id) { notes.say({ topic: id, icon: "dialog-ok", title: qsTr("%1 is here").arg((Games.find(id) || { name: id }).name) }) }
+        function onCouldNotAdd(id) { notes.say({ topic: id, icon: "dialog-warning", title: qsTr("%1 did not come").arg((Games.find(id) || { name: id }).name), text: qsTr("Is this device online, and is there room on it? Try it again where it was allowed.") }) }
+        function onCouldNotStart(name, why, runs) { notes.say(runs ? { icon: "clock", title: qsTr("%1 is still starting").arg(name), text: qsTr("It opens by itself when it is ready.") } : { icon: "dialog-warning", title: qsTr("%1 did not open").arg(name), text: why || qsTr("It may still be starting, and then opens by itself. If not, try it once more.") }) }
         function onGone(id, name, asked) {
             windows.closeRemoved(id, name, asked)
             if (asked) notes.say({ topic: id, icon: "dialog-ok", title: qsTr("%1 was removed").arg(name),
