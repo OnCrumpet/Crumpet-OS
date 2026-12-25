@@ -487,5 +487,7 @@
  "Back may do nothing in this app. What you leave stays open.": "Retour ne fait peut-être rien dans cette application. Ce que vous quittez reste ouvert.",
  "The button stays down": "Le bouton reste enfoncé",
  "Move the arrows to draw or drag. %1 lets go.": "Utilisez les flèches pour dessiner ou faire glisser. %1 relâche.",
- "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1 clique. Maintenez pour dessiner. Le menu rapide permet de désactiver le pointeur."
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1 clique. Maintenez pour dessiner. Le menu rapide permet de désactiver le pointeur.",
+ "Your backups": "Vos sauvegardes",
+ "Only to a Nextcloud or network drive that you connected. They are locked with your code before they leave.": "Seulement vers un Nextcloud ou un disque réseau que vous avez connecté. Elles sont protégées par votre code avant de partir."
 }

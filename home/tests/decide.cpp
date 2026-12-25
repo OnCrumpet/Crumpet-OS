@@ -173,7 +173,7 @@ private Q_SLOTS:
     void someAppsAreNotForChildren()
     {
         const QString photos = "io.github.oncrumpet.photos";
-        QCOMPARE(forChildren({photos, market, "io.github.oncrumpet.files", "films", "org.kde.konsole", "io.github.oncrumpet.movein", "io.github.oncrumpet.cast", "io.github.oncrumpet.remote"}), QStringList({photos, "films"}));
+        QCOMPARE(forChildren({photos, market, "io.github.oncrumpet.files", "films", "org.kde.konsole", "io.github.oncrumpet.movein", "io.github.oncrumpet.cast", "io.github.oncrumpet.remote", "io.github.oncrumpet.backup"}), QStringList({photos, "films"}));
     }
     void musicStaysBehind()
     {

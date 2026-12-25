@@ -487,5 +487,7 @@
  "Back may do nothing in this app. What you leave stays open.": "このアプリでは「戻る」が効かないことがあります。離れてもアプリは開いたままです。",
  "The button stays down": "ボタンは押したままです",
  "Move the arrows to draw or drag. %1 lets go.": "矢印で描いたりドラッグしたりできます。%1で離します。",
- "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1でクリック、長押しで描けます。クイックメニューでオフにできます。"
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1でクリック、長押しで描けます。クイックメニューでオフにできます。",
+ "Your backups": "バックアップ",
+ "Only to a Nextcloud or network drive that you connected. They are locked with your code before they leave.": "自分で接続した Nextcloud またはネットワークドライブにだけ送ります。送る前にコードで保護されます。"
 }

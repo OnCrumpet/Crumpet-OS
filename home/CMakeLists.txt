@@ -75,6 +75,8 @@ install(DIRECTORY setup/words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/
 install(PROGRAMS setup/start DESTINATION lib/crumpet-setup)
 install(FILES setup/kwinrc DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-setup/xdg)
 
+add_subdirectory(backup)
+
 if(NOT TV_HOME)
     return()
 endif()

@@ -487,5 +487,7 @@
  "Back may do nothing in this app. What you leave stays open.": "Кнопка «Назад» в этом приложении может не работать. То, что вы оставите, останется открытым.",
  "The button stays down": "Кнопка остаётся нажатой",
  "Move the arrows to draw or drag. %1 lets go.": "Рисуйте или перетаскивайте стрелками. %1 отпускает.",
- "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1 — щелчок. Удерживайте, чтобы рисовать. Выключить можно в быстром меню."
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1 — щелчок. Удерживайте, чтобы рисовать. Выключить можно в быстром меню.",
+ "Your backups": "Ваши резервные копии",
+ "Only to a Nextcloud or network drive that you connected. They are locked with your code before they leave.": "Только в Nextcloud или на сетевой диск, которые вы подключили. Перед отправкой они защищаются вашим кодом."
 }

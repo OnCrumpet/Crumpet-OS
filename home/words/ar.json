@@ -487,5 +487,7 @@
  "Back may do nothing in this app. What you leave stays open.": "قد لا يفعل زر الرجوع شيئًا في هذا التطبيق. ما تتركه يبقى مفتوحًا.",
  "The button stays down": "يبقى الزر مضغوطًا",
  "Move the arrows to draw or drag. %1 lets go.": "استخدم الأسهم للرسم أو السحب. اضغط %1 للإفلات.",
- "%1 presses. Hold it to draw. The quick menu can switch this off.": "اضغط %1 للنقر، واستمر بالضغط للرسم. يمكن إيقاف ذلك من القائمة السريعة."
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "اضغط %1 للنقر، واستمر بالضغط للرسم. يمكن إيقاف ذلك من القائمة السريعة.",
+ "Your backups": "نسخك الاحتياطية",
+ "Only to a Nextcloud or network drive that you connected. They are locked with your code before they leave.": "فقط إلى Nextcloud أو قرص شبكة ربطته أنت. تُقفل برمزك قبل أن تغادر الجهاز."
 }

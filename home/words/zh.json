@@ -487,5 +487,7 @@
  "Back may do nothing in this app. What you leave stays open.": "在此应用中，返回键可能没有作用。离开后应用仍保持打开。",
  "The button stays down": "按键保持按下",
  "Move the arrows to draw or drag. %1 lets go.": "用方向键绘画或拖动。按 %1 松开。",
- "%1 presses. Hold it to draw. The quick menu can switch this off.": "按 %1 点击，按住可绘画。可在快捷菜单中关闭。"
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "按 %1 点击，按住可绘画。可在快捷菜单中关闭。",
+ "Your backups": "您的备份",
+ "Only to a Nextcloud or network drive that you connected. They are locked with your code before they leave.": "只发送到您连接的 Nextcloud 或网络硬盘。发送前会用您的恢复码加密。"
 }
