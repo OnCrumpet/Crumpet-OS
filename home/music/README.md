@@ -1,0 +1,57 @@
+# The music of the home screen
+
+"Happy but thoughtful" is in B major, 90 beats a minute, 40 bars and 1:47 long, and joins its own
+beginning without a gap. It is quiet on purpose, about -35 LUFS. In the middle of its slider it is
+played as it is.
+
+`layers/` has it in parts of the same length, to the sample. Which of them are heard follows what
+someone does. `src/mix.cpp` has the rules and the loudness, `ui/Main.qml` says which moment it is,
+and `beats.json` has the beats, so that every change falls on one.
+
+| Moment | What plays |
+|---|---|
+| At home | double bass, guitar, vibraphone with the tune, harp, and very soft brushes that keep time |
+| In the settings | double bass, guitar and brushes, a little softer |
+| In a child's profile | a thumb piano has the tune instead of the vibraphone |
+| Nobody pressed a key for a minute, or a child's time is over | guitar and harp |
+| Someone watches an update in Settings > System | soft bells on every half beat, from 65% on also an octave higher. The others step back. Then a chime says how it went |
+| Moving, pressing, the quick menu | no change |
+| Anything else makes a sound, also the voice that reads the screen | nothing, until it has been quiet for three seconds |
+
+- **Who made it:** Claude wrote it for Crumpet as a score. Recorded instruments play it, and it was
+  mixed with its own scripts. No melody was taken from another piece, and no music generator was used.
+- **What is in it that others made:** single recorded notes, all CC0 1.0. Vibraphone, harp, marimba
+  (the bells) and thumb piano are from the [Versilian Community Sample
+  Library](https://github.com/sgossner/VCSL). The others are by Karoryfer: the double bass is
+  [Sneakybass](https://github.com/sfzinstruments/karoryfer.sneakybass), the guitar
+  [Shinyguitar](https://github.com/sfzinstruments/karoryfer.shinyguitar), and the brushes [Swirly
+  Drums](https://github.com/sfzinstruments/karoryfer.swirly-drums).
+- **Format:** Opus, 48 kHz, 64 kbit/s for each layer, 8.4 MB in all.
+
+`score/` has every note (`score.py`), how each player ends a note and the mix (`song.py`), the two
+chimes, and how a hand plays (`hands.py`). They are here to be read and changed. To play them they
+need our music studio, a folder of recordings and tools that is not public yet.
+
+## What to keep when it changes
+
+This is the sixth version, and what the five before it did wrong is the reason for most of these.
+
+- **Background.** Few players, small rooms, no wind, rain or washes of sound.
+- **A clear beat.** Bass and guitar play on the first beat of every bar, the tempo never bends, and
+  the chord changes once a bar, seldom twice.
+- **Notes end by themselves.** They ring until the chord changes or the string is played again. An
+  earlier version cut 56 of them off.
+- **No bar comes back exactly as it was,** but it is always clearly the same player.
+- **Hands, not dice.** Strings of one strum differ in strength and arrive unevenly, each finger has
+  its habits, and a hand comes a little late after a rest. How much was measured in 60 recordings of
+  six guitarists: [GuitarSet](https://zenodo.org/records/3371780) (Xi and others, 2018, CC BY 4.0).
+  How much drummers change from bar to bar comes from 214 performances in the [Groove MIDI
+  Dataset](https://magenta.withgoogle.com/datasets/groove) (Google, CC BY 4.0). Only numbers were
+  taken from them, no notes and no sounds. Around the beat our players stray half as far as people.
+- **Only CC0 recordings,** because each layer is close to being one bare instrument.
+- **Written by hand,** without a model that generates music and without anybody else's melody.
+
+A file of your own takes its place: put it at `~/.local/share/crumpet-home/music/home.ogg` and sign
+in again. It plays as it is, whatever you do. It has to be Ogg Opus:
+`ffmpeg -i song.flac -c:a libopus -b:a 96k home.ogg` makes one. Most songs are much louder than this
+one, so turn them down there or in Settings > Sound.

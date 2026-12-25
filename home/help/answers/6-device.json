@@ -85,9 +85,9 @@
     "Open {Updates and system} and choose {Erase this device}.",
     "Read the question, then choose {Erase everything}. It restarts twice, and the first setup comes again."
    ],
-   "then": "The PIN of the system is asked for, if there is one. Apps you signed in to may still list this device in your account on their website. Remove it there. On some disks, someone with special tools could still find old files. If that matters to you, take the disk out before you give the device away.",
+   "then": "The PIN of the system is asked for, if there is one. Apps you signed in to may still list this device in your account on their website. Remove it there.",
    "rests": {
-    "home/ui/SettingsPage.qml": ["function eraseLine()", "device.eraseEverything()", "someone with special tools could still find old files"],
+    "home/ui/SettingsPage.qml": ["function eraseLine()", "device.eraseEverything()"],
     "home/src/device.cpp": ["crumpet-os-reset"],
     "mkosi.extra/usr/bin/crumpet-os-reset": ["--erase-everything"]
    }

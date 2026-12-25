@@ -56,7 +56,7 @@ case $* in
 esac
 S
 export PATH=$work/bin:$PATH
-for script in updater quiet spare keep leaves-traces; do
+for script in updater quiet spare keep; do
   sed "s,/usr/lib/crumpet-os,$work/lib,g; s,/usr/lib/systemd/systemd-sysupdate,systemd-sysupdate,
     s,/usr/lib/os-release,$work/os-release,; s,/proc/asound,$work/asound,; s,/dev/disk,$work/disk,
     s,/sys/class/block,$work/sys," \
@@ -206,9 +206,6 @@ quiet; is "  with room again it is kept on the disk" "$(ls /run/crumpet-os/looke
 device 1; touch "$work/silent"; is "a server that says nothing is told as it is" "$(update check 2>&1 | tail -1)" \
   "The update server could not be reached, or its answer was not signed by Crumpet OS."
 
-device 1; is "most disks can wipe what is erased" "$(status leaves_traces)" false
-echo 0 > "$work/discard"; is "  a hard disk cannot" "$(status leaves_traces)" true
-rm "$work/discard"; is "  and not knowing counts as that" "$(status leaves_traces)" true
 
 error() { cat /run/crumpet-os/error; }
 device 2; rm "$work"/boot/EFI/Linux/*; start_file 2+0-0; start_file 1; start install

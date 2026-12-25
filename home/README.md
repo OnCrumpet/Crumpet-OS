@@ -24,9 +24,9 @@ controller A is OK, although it sits where others have B. With a remote or a key
 change back. A controller of an unknown maker gets a remote's words. On a keyboard Home is the
 Windows key, and with the space bar it opens the quick menu.
 
-Moving and pressing make small sounds, never over an app or while something plays. Settings > Home
-screen turns them off, and has the colour of what stands out. The sounds are made from a few notes in
-`src/clicks.cpp`, the colours are in `ui/Look.qml`.
+Moving and pressing make small sounds, never over an app or while something plays. Settings > Sound
+turns them off. They are made from a few notes in `src/clicks.cpp`, all in the key of the music.
+Settings > Home screen has the colour of what stands out. The colours are in `ui/Look.qml`.
 
 The quick menu shows what plays, in any app that tells the system (MPRIS): OK stops it or goes on,
 left and right go to the one before and the next. Beside the time it has the batteries of controllers,
@@ -69,6 +69,18 @@ Another one chosen in Settings shows at once. It is the device's, so apps follow
 again. `words/` has the texts, one file for each language, with those of `setup/words` beside them. A
 test fails when a text is missing. A text in `qsTr()` that has no translation shows in English. The
 translations were written by Claude, and nobody who speaks these languages has read them yet.
+
+### Music
+
+Soft music plays on the home screen and in its settings, and nowhere else. It ends when an app is
+opened, when anything else makes a sound, when the sound is off or the TV is turned off, and when
+nobody has touched the remote for ten minutes. It goes on where it was. It is in layers, and a few
+moments change which of them are heard: the tune leaves in the settings, for example. Settings > Sound turns it
+off and has a volume for it alone. [music/README.md](music/README.md) says where it is from, and
+how to put your own in its place.
+
+While it plays, the sound card is in use, so an update that comes by itself waits, as it does for a
+film. Ten minutes later it can go on.
 
 ### The TV's own remote
 
@@ -137,11 +149,12 @@ ordinary program beside it, so an app that crashes does not take it along.
 | `weather/` | [Weather and clock](weather/README.md): the forecast, timers and alarms, and the program that rings |
 | `files/` | [Crumpet Files](files/README.md): files on the device and in shared folders at home, a program of its own |
 | `words/` | The texts in other languages |
+| `music/` | What plays on the home screen |
 | `session/` | What the TV signs in to, and choosing between this and Bigscreen |
 | `family/` | The service of the system that keeps the children's profiles and counts their time |
 
 It is written for Crumpet OS and holds no code from Plasma. The libraries it uses are Qt and KDE
-Frameworks, under the LGPL.
+Frameworks, under the LGPL. opusfile, which reads the music, is under the BSD licence.
 
 If it stops by itself it is started again, the second time without the person's own files. After
 four times in a short while, Bigscreen comes back, but not while a child has the device.

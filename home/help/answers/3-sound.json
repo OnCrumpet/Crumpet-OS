@@ -28,9 +28,20 @@
    }
   },
   {
-   "id": "clicks", "ask": "How do I turn off the sounds of the buttons?", "open": "home",
+   "id": "music", "ask": "How do I turn off the music on the home screen?", "open": "sound",
    "do": [
-    "Open {Home screen} in the settings and switch off {Sounds of the buttons}."
+    "Open {Sound} in the settings and switch off {Music}. To only make it softer, use {Volume of the music}."
+   ],
+   "then": "It stops by itself when an app opens or something else plays.",
+   "rests": {
+    "home/ui/SettingsPage.qml": ["music.on = !music.on", "music.volume += by * 5"],
+    "home/ui/Main.qml": ["windows.atHome && !starting.shown && !playing.plays"]
+   }
+  },
+  {
+   "id": "clicks", "ask": "How do I turn off the sounds of the buttons?", "open": "sound",
+   "do": [
+    "Open {Sound} in the settings and switch off {Sounds of the buttons}."
    ],
    "then": "They are never made in an app or while something plays.",
    "rests": {

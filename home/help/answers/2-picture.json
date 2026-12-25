@@ -56,7 +56,7 @@
    "id": "looks", "ask": "Can I change how the home screen looks?", "open": "home",
    "do": [
     "Open {Home screen} in the settings. {Colour} changes the colour of what stands out.",
-    "{Sounds of the buttons} turns the small sounds off, and {Less movement} lets things change without sliding.",
+    "{Less movement} lets things change without sliding.",
     "To move an app, hold OK on it on the home screen and choose {Move it}. Go left or right, and press OK to leave it there."
    ],
    "deeper": [
