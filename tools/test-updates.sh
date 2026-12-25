@@ -114,7 +114,7 @@ retried() { # change, and again when the downloads were lost, as it tells a pers
     say "  $*: $said Waiting for $((try * 2)) minutes." >&2
     sleep $((try * 120)); sh "echo $count > /var/lib/crumpet-os/own-number"
   done
-  [ $try = 1 ] || echo "::warning::$*: came only with try $try, as downloads were lost" >&2
+  [ $try = 1 ] || echo "::warning::$*: $try tries, as downloads were lost" >&2
   echo "$said"
 }
 changed() { local said; said=$(retried "${@:2}"); [[ $said == 100% ]] && ok "${*:2}" || bad "${*:2}: $said"; is waiting "$1"; }
