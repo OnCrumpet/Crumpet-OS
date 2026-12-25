@@ -242,5 +242,12 @@
  "Processor": "Procesador",
  "Memory": "Memoria",
  "Right now": "Ahora mismo",
- "Some of the games there are not on this device yet. They come when a grown-up says yes.": "Algunos de los juegos de allí aún no están en este dispositivo. Llegan cuando un adulto dice que sí."
+ "Some of the games there are not on this device yet. They come when a grown-up says yes.": "Algunos de los juegos de allí aún no están en este dispositivo. Llegan cuando un adulto dice que sí.",
+ "How do I watch television from an aerial?": "¿Cómo veo la televisión con una antena?",
+ "You need a USB TV tuner and an aerial. Then the free channels of your area work without internet.": "Necesitas un sintonizador de TV USB y una antena. Así funcionan sin internet los canales gratuitos de tu zona.",
+ "Plug the tuner into the device and the aerial into the tuner. Then open {app:live}.": "Conecta el sintonizador al dispositivo y la antena al sintonizador. Luego abre {app:live}.",
+ "Choose {Find channels}. This takes a few minutes, and you only do it once.": "Elige {Find channels}. Tarda unos minutos y solo hay que hacerlo una vez.",
+ "While you watch, up and down change the channel, left goes back ten seconds, and OK brings up {Guide} and {Pause}.": "Mientras ves la tele, arriba y abajo cambian de canal, izquierda retrocede diez segundos y OK muestra {Guide} y {Pause}.",
+ "If a channel is missing or the picture breaks up, move the aerial nearer to a window or higher up. Then look again: OK, {Channels}, {Find channels}.": "Si falta un canal o la imagen se corta, acerca la antena a una ventana o ponla más alta. Luego busca otra vez: OK, {Channels}, {Find channels}.",
+ "It receives ATSC 1.0 (United States, Canada, Mexico, South Korea), DVB-T and DVB-T2 (Europe and many other countries). It does not receive cable, satellite, ISDB-T or ATSC 3.0, and it cannot show encrypted channels.": "Recibe ATSC 1.0 (Estados Unidos, Canadá, México, Corea del Sur), DVB-T y DVB-T2 (Europa y muchos otros países). No recibe cable, satélite, ISDB-T ni ATSC 3.0, y no puede mostrar canales cifrados."
 }

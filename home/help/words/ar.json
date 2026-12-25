@@ -242,5 +242,12 @@
  "Processor": "المعالج",
  "Memory": "الذاكرة",
  "Right now": "الآن",
- "Some of the games there are not on this device yet. They come when a grown-up says yes.": "بعض الألعاب هناك ليست على هذا الجهاز بعد. تأتي عندما يوافق أحد الكبار."
+ "Some of the games there are not on this device yet. They come when a grown-up says yes.": "بعض الألعاب هناك ليست على هذا الجهاز بعد. تأتي عندما يوافق أحد الكبار.",
+ "How do I watch television from an aerial?": "كيف أشاهد التلفزيون عبر هوائي؟",
+ "You need a USB TV tuner and an aerial. Then the free channels of your area work without internet.": "تحتاج إلى موالف تلفزيون USB وهوائي. عندها تعمل القنوات المجانية في منطقتك بلا إنترنت.",
+ "Plug the tuner into the device and the aerial into the tuner. Then open {app:live}.": "وصّل الموالف بالجهاز والهوائي بالموالف. ثم افتح {app:live}.",
+ "Choose {Find channels}. This takes a few minutes, and you only do it once.": "اختر {Find channels}. يستغرق هذا بضع دقائق، ولن تحتاج إليه إلا مرة واحدة.",
+ "While you watch, up and down change the channel, left goes back ten seconds, and OK brings up {Guide} and {Pause}.": "أثناء المشاهدة يغيّر السهمان الأعلى والأسفل القناة، ويرجع الأيسر عشر ثوانٍ، ويُظهر OK ‏{Guide} و{Pause}.",
+ "If a channel is missing or the picture breaks up, move the aerial nearer to a window or higher up. Then look again: OK, {Channels}, {Find channels}.": "إذا غابت قناة أو تقطعت الصورة، فقرّب الهوائي من نافذة أو ارفعه. ثم ابحث من جديد: OK، ثم {Channels}، ثم {Find channels}.",
+ "It receives ATSC 1.0 (United States, Canada, Mexico, South Korea), DVB-T and DVB-T2 (Europe and many other countries). It does not receive cable, satellite, ISDB-T or ATSC 3.0, and it cannot show encrypted channels.": "يستقبل ATSC 1.0 (الولايات المتحدة وكندا والمكسيك وكوريا الجنوبية) وDVB-T وDVB-T2 (أوروبا وبلدان كثيرة أخرى). ولا يستقبل الكابل أو الأقمار الصناعية أو ISDB-T أو ATSC 3.0، ولا يمكنه عرض القنوات المشفرة."
 }

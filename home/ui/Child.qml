@@ -161,6 +161,7 @@ QtObject {
         if (app.web) return here.browserLock() === "home" ? qsTr("A website that opens in Crumpet Browser. Its parental lock is on: other sites than those on its first page need the PIN you set there.")
             : qsTr("A website that opens in Crumpet Browser, which leads to other websites too.")
         if (app.id === "io.github.oncrumpet.photos") return qsTr("It shows every photo and video on this device and on USB sticks.")
+        if (app.id === "io.github.oncrumpet.live") return qsTr("Every free channel of the aerial, at any hour. Nothing is held back by age.")
         return app.about || ""
     }
 }
