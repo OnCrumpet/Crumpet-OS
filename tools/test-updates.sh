@@ -19,7 +19,7 @@ vm() { "$top/tools/vm.py" "$@"; }
 python3 -m http.server 8000 --directory "$srv" 2> "$work/http.log" & server=$!
 trap 'vm quit 2>/dev/null; kill -CONT $server; kill $server; rm -rf "$work"' EXIT
 
-zstd -q -T0 -1 "$two.root.raw" -o "$work/system.zst" # As a release has it.
+zstd -q -T0 -1 --long=27 "$two.root.raw" -o "$work/system.zst" # As a release has it.
 
 failed=0
 say() { printf '%s  %s\n' "$(date +%T)" "$*"; }
@@ -75,7 +75,7 @@ publish() {
     put "IMAGE_VERSION=\"$v2\"" "IMAGE_VERSION=\"$1\"" "$work/system"
     built=$(sed -n 's/^Snapshot=//p' "$top/mkosi.conf")
     [ -z "${day:-}" ] || put "$built" "$day" "$work/system"
-    zstd -q -T0 -1 "$work/system" -o "$name.root.raw.zst"; rm "$work/system"
+    zstd -q -T0 -1 --long=27 "$work/system" -o "$name.root.raw.zst"; rm "$work/system"
   fi
   if [ "$1" = "$v2" ]; then cp "$two.efi" "$name.efi"; else
     for s in linux initrd cmdline osrel uname; do

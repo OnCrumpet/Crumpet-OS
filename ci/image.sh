@@ -48,7 +48,9 @@ tools/check.py "out/$name.raw" "$edition" "$version" result
 
 echo "::group::Make the download of an update"
 mkdir -p keep
-zstd -T0 -12 "out/$name.root.raw" -o "keep/$name.root.raw.zst"
+# --long=27 finds what repeats within 128 MB instead of 4: 5% smaller, and hardly slower to make. It is
+# the most that the updater unpacks, and takes it 140 MB of memory. -15 and up save little for their time.
+zstd -T0 -12 --long=27 "out/$name.root.raw" -o "keep/$name.root.raw.zst"
 echo "::endgroup::"
 # GitHub takes no larger file into a release. Looked at for every change, since a release would
 # only find out after everything was built.
