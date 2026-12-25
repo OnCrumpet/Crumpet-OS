@@ -12,6 +12,23 @@ class DecideTest : public QObject
     Q_OBJECT
     const QString market = "io.github.oncrumpet.market", browser = "io.github.oncrumpet.browser";
 private Q_SLOTS:
+    void whatIsAddedIsTheNameOfAnApp()
+    {
+        QCOMPARE(addingOf("net.hhoney.rota").last(), "net.hhoney.rota");
+        QVERIFY(addingOf("org.gnome.Four-in-a-row").contains("flathub"));
+        for (const char *no : {"", "rota", "net.rota", "--user", "-y.a.b", "net.hhoney.rota extra", "net.hhoney.rota\n", "net..rota", "net/hhoney.rota.x", "https://a.b.c"})
+            QVERIFY2(addingOf(no).isEmpty(), no);
+    }
+    void eachChildHasAPlayerOfTheirOwn()
+    {
+        const QString kart = "net.supertuxkart.SuperTuxKart", there = "/var/lib/flatpak/exports/share/applications/net.supertuxkart.SuperTuxKart.desktop";
+        QVERIFY(keepsOneForEach(kart, there));
+        QVERIFY(!keepsOneForEach(kart, "/var/home/crumpet/.local/share/flatpak/exports/share/applications/net.supertuxkart.SuperTuxKart.desktop"));
+        QVERIFY(!keepsOneForEach("com.valvesoftware.Steam", there));
+        QVERIFY(isChild("c1") && isChild("c12"));
+        for (const char *no : {"", "c", "grown", "..", "c1/..", "c1\n", "/c1", "C1"})
+            QVERIFY2(!isChild(no), no);
+    }
     void theVoiceHasNamesOfItsOwn()
     {
         QCOMPARE(Aloud::voice("de_AT"), "de");
@@ -377,6 +394,20 @@ private Q_SLOTS:
         QCOMPARE(warnAt(50, warned), 1); // Not all three at once.
         QCOMPARE(warnAt(40, warned), 0);
         QCOMPARE(warnAt(-1, warned), 0);
+    }
+    void everyGameOnTheListCanCome()
+    {
+        QFile file(QFINDTESTDATA("../ui/Games.qml"));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        static const QRegularExpression id(QStringLiteral("\\{ id: \"([^\"]+)\""));
+        int games = 0;
+        for (const auto &found : id.globalMatch(QString::fromUtf8(file.readAll()))) {
+            const QString name = found.captured(1);
+            QVERIFY2(!addingOf(name).isEmpty(), qPrintable(name));
+            QVERIFY2(keepsOneForEach(name, QStringLiteral("/var/lib/flatpak/exports/share/applications/") + name + QStringLiteral(".desktop")), qPrintable(name));
+            ++games;
+        }
+        QCOMPARE(games, 5);
     }
     void volumeStaysInItsRange()
     {

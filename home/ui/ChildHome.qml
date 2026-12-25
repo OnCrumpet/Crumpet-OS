@@ -9,17 +9,25 @@ FocusScope {
     signal wantsApp
     signal more(var app)
     signal trouble(string why)
+    signal tells(string title, string text)
     property string part: ""           // "wishes" or "faces"
     readonly property var child: family.child || ({})
     // As one text, since the children are said anew all the time and a list must stay as it is.
     readonly property string free: Child.pictures.map(p => p[0]).filter(p => p === child.picture || !family.children.some(c => c.picture === p)).join()
-    readonly property var list: part === "wishes" ? wishable(apps.allowed) : part === "faces" ? free.split(",").map(p => ({ id: p, name: Child.pictures.find(q => q[0] === p)[1], face: true, sign: "face-" + p }))
-        : [...apps.allowed, { id: "", name: qsTr("Another app"), sign: "plus" }]
+    readonly property var list: part === "wishes" ? [...wishable(apps.allowed), ...fromPhones] : part === "faces" ? free.split(",").map(p => ({ id: p, name: Child.pictures.find(q => q[0] === p)[1], face: true, sign: "face-" + p }))
+        : [...apps.allowed, ...onTheirWay, { id: "", name: qsTr("Another app"), sign: "plus" }]
     property color light: Look.surface
     readonly property var spokenTitle: [title.text, how.text]
     readonly property int columns: Math.max(2, Math.floor((width - 2 * Look.side + 48 * Look.u) / (420 * Look.u)))
 
-    function wishable(has) { return apps.forChildren().filter(app => !has.some(one => one.id === app.id)) }
+    // What a grown-up said yes to and is not here yet. A child sees that something is happening.
+    readonly property var onTheirWay: Games.all.filter(game => apps.coming[game.id] && (child.apps || []).includes(game.id)).map(game => Object.assign({ state: apps.coming[game.id] }, game))
+    // Casting is off while a child has the TV, and only the phone would say so.
+    readonly property var fromPhones: apps.has("io.github.oncrumpet.cast") ? [{ id: "phone", name: qsTr("A film from a phone"), sign: "phone", phone: true }] : []
+    function wishable(has) {
+        const here = apps.forChildren().filter(app => !has.some(one => one.id === app.id))
+        return [...here, ...Games.missing(has).filter(game => !(child.apps || []).includes(game.id))]
+    }
     function toStart() { part = ""; grid.currentIndex = 0; grid.stay = list[0].id; grid.positionViewAtBeginning(); grid.forceActiveFocus() }
     property string came: ""           // the app the remote was on before
     function open(what) { came = grid.stay; grid.stay = what === "faces" ? child.picture : ""; part = what; grid.forceActiveFocus() }
@@ -125,8 +133,12 @@ FocusScope {
     }
 
     Words {
-        visible: !apps.allowed.length && page.part === ""
-        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 200 * Look.u }
+        visible: page.list.length === 1 && page.part === ""
+        // Beside the only tile, where there is room at every size of letters.
+        anchors { left: grid.left; leftMargin: grid.cellWidth + 24 * Look.u; right: parent.right; rightMargin: Look.side; top: grid.top; topMargin: 24 * Look.u }
+        height: 280 * Look.u
+        verticalAlignment: Text.AlignVCenter
+        wrapMode: Text.Wrap
         text: qsTr("There is nothing here yet. A grown-up can press the plus.")
         color: Look.dim
         font.pixelSize: 34 * Look.u
@@ -172,7 +184,7 @@ FocusScope {
             required property var modelData
             required property int index
             readonly property bool chosen: GridView.isCurrentItem && grid.activeFocus
-            readonly property bool plain: page.part === "" && modelData.id !== ""
+            readonly property bool plain: page.part === "" && modelData.id !== "" && !modelData.state
             readonly property bool wished: page.part === "wishes" && !!page.child.wishes && page.child.wishes.includes(modelData.id)
             readonly property bool open: plain && modelData.id !== "" && windows.open.length > 0 && windows.windowOf(modelData.id) !== ""
             focus: GridView.isCurrentItem
@@ -180,9 +192,10 @@ FocusScope {
             z: chosen ? 1 : 0
             Accessible.role: Accessible.Button
             Accessible.name: modelData.name
-            readonly property var spoken: [modelData.name, wished ? qsTr("You wished for this") : ""]
+            readonly property var spoken: [modelData.name, wished ? qsTr("You wished for this") : state.text]
             function go() {
                 grid.currentIndex = index
+                if (modelData.phone) { page.tells(qsTr("Only a grown-up can do that"), qsTr("Phones cannot show anything here while you have the TV. Give a grown-up the remote for it.")); return }
                 if (page.part === "wishes") { page.wish(modelData); return }
                 if (page.part === "faces") {
                     page.look(modelData.id)
@@ -190,6 +203,7 @@ FocusScope {
                 }
                 // With nothing to choose from, it is for a grown-up at once.
                 if (!modelData.id) { if (family.rules.may_wish && page.wishable(apps.allowed).length) page.open("wishes"); else page.wantsApp(); return }
+                if (modelData.state) { if (modelData.state === "failed") apps.add(modelData.id); return }
                 const there = windows.windowOf(modelData.id)
                 if (there) windows.goTo(there); else apps.start(modelData.id)
             }
@@ -226,7 +240,8 @@ FocusScope {
                     source: cell.modelData.icon ? Look.icon(cell.modelData.icon) : ""
                     asynchronous: true
                 }
-                Sign { visible: !!cell.modelData.sign; anchors.centerIn: parent; name: cell.modelData.sign || ""; size: (cell.modelData.face ? 210 : 110) * Look.u; colour: Look.dim }
+                Sign { visible: !!cell.modelData.sign; anchors.centerIn: parent; name: cell.modelData.sign || ""; size: (cell.modelData.face || cell.modelData.game ? 210 : 110) * Look.u; colour: Look.dim; opacity: cell.modelData.state ? 0.45 : 1 }
+                Sign { visible: cell.modelData.state === "comes"; anchors.centerIn: parent; name: "down"; size: 110 * Look.u }
                 Rectangle {
                     visible: cell.wished
                     anchors { right: parent.right; top: parent.top; margins: 20 * Look.u }
@@ -239,6 +254,13 @@ FocusScope {
                     width: 24 * Look.u; height: width; radius: width / 2; color: Look.accent
                     border { width: 3 * Look.u; color: Look.onLight }
                 }
+            }
+            Words {
+                id: state
+                anchors { bottom: tile.bottom; bottomMargin: 12 * Look.u; horizontalCenter: parent.horizontalCenter }
+                width: Math.min(implicitWidth, tile.width - 30 * Look.u)
+                text: cell.modelData.state === "failed" ? qsTr("Press to try again") : cell.modelData.state ? qsTr("On its way") : ""
+                font { pixelSize: 26 * Look.u; weight: Font.DemiBold }
             }
             Words {
                 anchors { top: tile.bottom; topMargin: 22 * Look.u; horizontalCenter: parent.horizontalCenter }
