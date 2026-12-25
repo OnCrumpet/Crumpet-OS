@@ -841,7 +841,15 @@ private Q_SLOTS:
                 QVERIFY(player.told.isEmpty());
             }
             player.event(R"({"event":"property-change","name":"pause","data":true})");
-            QVERIFY(player.wasTold(u"\"osd-msg1\",\"Paused\""_s));
+            const auto paused = u"\"osd-msg1\",\"Paused\""_s;
+            QCOMPARE(player.wasTold(paused), mime != "image/png"_L1);
+            // One of a list would have made room for the next.
+            item.showFor = 5;
+            player.play(item);
+            player.seen();
+            player.told.clear();
+            player.event(R"({"event":"property-change","name":"pause","data":true})");
+            QVERIFY(player.wasTold(paused));
         }
     }
 
@@ -873,14 +881,15 @@ private Q_SLOTS:
             player.event(QByteArray(R"({"request_id":0,"error":"success","data":{)") + kept + "}}");
         };
         // The part and 10 seconds before it are 20 seconds. Of 60 MB in 40 seconds that is 30 MB.
-        for (const char *good : {R"("total-bytes":90000000,"fw-bytes":50000000,"seekable-ranges":[{"start":3,"end":9},{"start":29,"end":60}])", R"("total-bytes":110000000,"fw-bytes":50000000,"seekable-ranges":[{"start":0,"end":60}])"}) {
+        for (const char *good : {R"("total-bytes":90000000,"fw-bytes":50000000,"seekable-ranges":[{"start":3,"end":9},{"start":29,"end":60}])", R"("total-bytes":110000000,"fw-bytes":50000000,"seekable-ranges":[{"start":0,"end":60}])",
+                 R"("total-bytes":9,"fw-bytes":1,"seekable-ranges":[{"start":20,"end":36}])"}) {
             part(good);
             QVERIFY(player.wasTold(u"\"ab-loop-b\",40]"_s) && player.wasTold(u"\"seek\",30,"_s) && player.wasTold(u"is repeated now"_s));
             player.press(Player::repeatWord);
             QVERIFY(player.wasTold(u"any more"_s));
         }
         for (const char *bad : {R"("total-bytes":100000000,"fw-bytes":50000000,"seekable-ranges":[{"start":29,"end":60}])", R"("total-bytes":9,"fw-bytes":1,"seekable-ranges":[{"start":31,"end":60}])",
-                 R"("total-bytes":9,"fw-bytes":1,"seekable-ranges":[{"start":0,"end":35}])", R"("seekable-ranges":[])"}) {
+                 R"("total-bytes":9,"fw-bytes":1,"seekable-ranges":[{"start":0,"end":29}])", R"("seekable-ranges":[])"}) {
             part(bad);
             QVERIFY(player.wasTold(u"too long"_s) && player.wasTold(u"\"ab-loop-a\",\"no\""_s) && !player.wasTold(u"seek\",30"_s));
         }

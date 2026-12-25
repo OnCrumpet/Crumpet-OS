@@ -399,8 +399,9 @@ void Player::asked(const QJsonObject &kept)
     // needs from before the part.
     const double shown = kept[u"total-bytes"].toDouble() - kept[u"fw-bytes"].toDouble(), most = 45. * 1024 * 1024;
     for (const QJsonValue &one : kept[u"seekable-ranges"].toArray()) {
+        // It ends with the last piece that is whole, which can be a little before this place.
         const double first = one[u"start"].toDouble(), last = one[u"end"].toDouble();
-        if (first <= m_from && last >= until - 1 && std::min(1., (until - m_from + 10) / (until - first)) * shown <= most) {
+        if (first <= m_from && last >= m_from && std::min(1., (until - m_from + 10) / (until - first)) * shown <= most) {
             m_until = until;
             return repeat();
         }
@@ -414,7 +415,8 @@ QString Player::words() const
 {
     // "$>" says that what follows is a name, and nothing for mpv to work out.
     const QString song = rules::isSound(m_item) && !m_item.title.isEmpty() ? u"$>"_s + m_item.title : QString();
-    if (!m_paused)
+    // A single photo stands still anyway, and the word would only be in its way.
+    if (!m_paused || (rules::isPicture(m_item) && m_item.showFor <= 0))
         return song;
     QString all = Stage::tr("Paused");
     if (canSeek())
