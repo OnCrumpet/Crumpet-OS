@@ -190,7 +190,7 @@
  "You decide here when to install one.": "いつインストールするかは、ここで決められます。",
  "Neither": "どちらもしない",
  "This device then gets no fixes unless you look for them.": "自分で更新を確認しない限り、このデバイスに修正が届かなくなります。",
- "Without an account: more options there, then guest.": "アカウントなしなら、その他のオプションからゲストへ。",
+ "No account? Choose “More options”, then “Watch as guest”.": "アカウントがなければ、その他のオプションからゲストで見られます。",
  "Other websites": "ほかのウェブサイト",
  "Type an address or search, in Crumpet Browser.": "Crumpet Browser でアドレスを入力するか、検索します。",
  "Here, and in many apps when they are opened again": "ここと、開き直したときの多くのアプリで",

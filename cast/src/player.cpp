@@ -211,6 +211,8 @@ void Player::load(const Item &item)
     say({u"set_property"_s, u"http-header-fields"_s, QJsonArray::fromStringList(item.headers)});
     // "$>" says that what follows is a name, and nothing for mpv to work out.
     say({u"set_property"_s, u"osd-msg1"_s, rules::isSound(item) && !item.title.isEmpty() ? u"$>"_s + item.title : QString()});
+    // The home screen shows it for the open window.
+    say({u"set_property"_s, u"title"_s, item.title.isEmpty() ? u"Crumpet Cast"_s : u"$>"_s + item.title});
     QString what = item.url.toString(QUrl::FullyEncoded);
     if (!item.content.isEmpty())
         what = u"hex://"_s + QString::fromLatin1(item.content.toHex());

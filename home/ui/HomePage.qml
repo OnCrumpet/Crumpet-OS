@@ -20,7 +20,7 @@ FocusScope {
     readonly property var starters: {
         const all = [
             // Its own page for TVs works with a remote. Most sites are made for a mouse.
-            { id: "youtube", web: "https://www.youtube.com/tv", name: "YouTube", about: qsTr("Without an account: more options there, then guest."), sign: "film", colour: "#7a3b52" },
+            { id: "youtube", web: "https://www.youtube.com/tv", name: "YouTube", about: qsTr("No account? Choose “More options”, then “Watch as guest”."), sign: "film", colour: "#7a3b52" },
             { id: "sites", web: "", name: qsTr("Other websites"), about: qsTr("Type an address or search, in Crumpet Browser."), sign: "globe", colour: "#2f5f73" },
             { id: "net.supertuxkart.SuperTuxKart", name: "SuperTuxKart", about: qsTr("A free racing game for one or more people."), sign: "flag", colour: "#3f7048" },
             { id: "com.valvesoftware.Steam", only: "x86_64", name: "Steam", about: qsTr("The PC games you have there. Best with a controller."), sign: "controller", colour: "#34466b" },
@@ -133,9 +133,11 @@ FocusScope {
     // What the remote is on, in large.
     Column {
         id: hero
+        // With large words there is room for one line of them, so it is a long one.
+        readonly property bool brief: page.rowsAt - page.heroAt < 260
         anchors { left: parent.left; leftMargin: Look.side }
         y: page.heroAt * Look.u
-        width: glance.visible ? parent.width - 2 * Look.side - glance.width - 60 * Look.u : parent.width * 0.7
+        width: glance.visible ? parent.width - 2 * Look.side - glance.width - 60 * Look.u : brief ? parent.width - 2 * Look.side : parent.width * 0.7
         spacing: 14 * Look.u
         opacity: page.at === "bar" || page.at === "news" ? 0.35 : 1
         Behavior on opacity { NumberAnimation { duration: Look.quick } }
@@ -145,6 +147,9 @@ FocusScope {
             // With large words there is no room for both, and the name is under its tile too.
             opacity: news.visible && page.heroAt < 206 ? 0 : 1
             font { pixelSize: (hints.few ? 56 : 76) * Look.u; weight: Font.Bold; letterSpacing: -1.5 * Look.u }
+            // Arabic letters take taller lines, and the last one would lie over the title of the row.
+            lineHeightMode: hero.brief ? Text.FixedHeight : Text.ProportionalHeight
+            lineHeight: hero.brief ? font.pixelSize * 1.25 : 1
         }
         Words {
             width: parent.width
@@ -153,12 +158,15 @@ FocusScope {
             color: Look.dim
             font.pixelSize: 32 * Look.u
             wrapMode: Text.Wrap
-            maximumLineCount: page.rowsAt - page.heroAt < 260 ? 1 : 2
+            maximumLineCount: hero.brief ? 1 : 2
+            lineHeightMode: hero.brief ? Text.FixedHeight : Text.ProportionalHeight
+            lineHeight: hero.brief ? font.pixelSize * 1.25 : 1
         }
         // What the keys do here. Said small, and only what is not obvious.
         Row {
             // The other two are only there when all fit.
-            readonly property bool roomy: [okHint, holdHint, backHint, homeHint].reduce((sum, one) => sum + (one.wanted ? one.width + spacing : 0), 0) <= (glance.visible ? hero.width : page.width - 2 * Look.side)
+            readonly property bool roomy: [okHint, holdHint, backHint, homeHint].reduce((sum, one) => sum + (one.wanted ? one.width + spacing : 0), 0) <= room
+            readonly property real room: glance.visible ? hero.width : page.width - 2 * Look.side
             anchors.left: parent.left
             readonly property bool few: page.rowsAt - page.heroAt < 300 // only what matters most
             id: hints
@@ -168,20 +176,22 @@ FocusScope {
                 property string key
                 property string does
                 property bool wanted: true
+                property real room: 10000
                 spacing: 12 * Look.u
                 Rectangle {
+                    id: pill
                     width: name.width + 28 * Look.u; height: 44 * Look.u; radius: height / 2; color: "#24ffffff"
                     anchors.verticalCenter: parent.verticalCenter
                     Words { id: name; anchors.centerIn: parent; text: parent.parent.key; font { pixelSize: 25 * Look.u; weight: Font.DemiBold } }
                 }
-                Words { text: parent.does; color: Look.dim; font.pixelSize: 27 * Look.u; anchors.verticalCenter: parent.verticalCenter }
+                Words { text: parent.does; width: Math.min(implicitWidth, parent.room - pill.width - parent.spacing); color: Look.dim; font.pixelSize: 27 * Look.u; anchors.verticalCenter: parent.verticalCenter }
             }
             Hint { visible: page.moving !== ""; key: "◀ ▶"; does: qsTr("move it") }
             Hint { visible: page.moving !== ""; key: pads.buttons.ok || qsTr("OK"); does: qsTr("leave it here") }
             Hint { id: okHint; visible: wanted && hints.roomy; wanted: !hints.few && !page.moving && page.at === "start" && page.app !== null && page.app.web === undefined && !page.app.find && !page.app.setting; key: pads.buttons.ok || qsTr("OK"); does: qsTr("see it in Crumpet Market") }
             Hint { id: holdHint; visible: wanted; wanted: !page.moving; key: pads.buttons.more || qsTr("Hold OK"); does: qsTr("more choices") }
             Hint { id: backHint; visible: wanted && hints.roomy; wanted: !page.moving && page.last !== null && page.at === "home"; key: pads.buttons.back || qsTr("Back"); does: page.last ? qsTr("return to %1").arg(page.last.name) : "" }
-            Hint { id: homeHint; visible: wanted; wanted: !page.moving; key: pads.buttons.ok && !pads.buttons.home ? qsTr("Hold the middle button") : qsTr("Hold Home"); does: qsTr("quick menu, in any app") }
+            Hint { id: homeHint; room: hints.roomy ? 10000 : hints.room - holdHint.width - hints.spacing; visible: wanted; wanted: !page.moving; key: pads.buttons.ok && !pads.buttons.home ? qsTr("Hold the middle button") : qsTr("Hold Home"); does: qsTr("quick menu, in any app") }
         }
     }
 

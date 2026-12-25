@@ -378,6 +378,13 @@ private Q_SLOTS:
         QCOMPARE(soundFrom(QStringLiteral("alsa_output.usb-Jabra_Link-00.analog-stereo"), QStringLiteral("analog-output"), QString()), QString());
         QCOMPARE(soundFrom(QStringLiteral("bluez_output.AA_BB.1"), QStringLiteral("headphone-output"), QStringLiteral("headphone")), QString());
     }
+    void windowsOfOneAppAreToldApart()
+    {
+        const QString cast = QStringLiteral("Cast to this TV"), film = QStringLiteral("Sea"), browser = QStringLiteral("Browser");
+        QCOMPARE(namesOf({{cast, film}, {browser, QStringLiteral("News")}, {cast, cast}}), QStringList({film, browser, cast}));
+        QCOMPARE(namesOf({{cast, film}}), QStringList({cast})); // Alone, it is the app.
+        QCOMPARE(namesOf({{cast, QStringLiteral(" ")}, {cast, QString()}}), QStringList({cast, cast}));
+    }
 };
 QTEST_GUILESS_MAIN(DecideTest)
 #include "decide.moc"

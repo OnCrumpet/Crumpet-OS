@@ -27,6 +27,10 @@ QStringList forChildren(QStringList apps);
 /// nothing could be added again. `flatpak` is the app's name there, `exec` how its entry starts it.
 QStringList removalOf(const QString &id, const QString &path, const QString &flatpak, const QStringList &exec);
 
+/// What to call the windows that are open: by their app, and those of one app by their own titles,
+/// where they have one. Each is {name of the app, title}.
+QStringList namesOf(const QList<std::pair<QString, QString>> &windows);
+
 /// A website that Crumpet Browser put among the apps. They all show in the browser's own window.
 bool isWebApp(const QString &id);
 

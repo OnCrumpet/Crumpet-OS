@@ -1,5 +1,6 @@
 #include "decide.h"
 #include <QRegularExpression>
+#include <algorithm>
 
 namespace decide {
 
@@ -35,6 +36,16 @@ QStringList forChildren(QStringList apps)
 }
 
 static const QLatin1String web("io.github.oncrumpet.browser.app-");
+
+QStringList namesOf(const QList<std::pair<QString, QString>> &windows)
+{
+    QStringList names;
+    for (const auto &[app, title] : windows) {
+        const auto same = std::count_if(windows.begin(), windows.end(), [&app = app](const auto &one) { return one.first == app; });
+        names << (same > 1 && !title.trimmed().isEmpty() ? title : app);
+    }
+    return names;
+}
 
 bool isWebApp(const QString &id)
 {
