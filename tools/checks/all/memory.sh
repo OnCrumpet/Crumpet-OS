@@ -6,6 +6,8 @@ compressed() {
   [ "${size:-0}" -gt "$(awk '$1 == "MemTotal:" { print int($2 * 1024 * 0.45) }' /proc/meminfo)" ] || [ "${size:-0}" -ge 4000000000 ]
 }
 check "half as much memory again, compressed" compressed
+# The kernel may not know it, and then takes another one that saves less.
+check "the memory is compressed with zstd" grep -F "[zstd]" /sys/block/zram0/comp_algorithm
 # A kernel without zswap has nothing to turn off.
 zswap=/sys/module/zswap/parameters/enabled
 [ ! -e $zswap ] || check "only one of the kernel's compressors runs" is "$(cat $zswap)" N

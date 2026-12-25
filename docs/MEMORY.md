@@ -27,4 +27,3 @@ glycin counts free swap as free memory, so with zram the limit was 1.4 GB, and t
 
 - An app that needs more than there is still ends, or never opens.
 - Not measured: a real device, a phone, and what compressing costs in time or battery there.
-- To try without it: `sudo swapoff /dev/zram0`, until the next start.
