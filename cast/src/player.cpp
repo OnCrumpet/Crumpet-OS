@@ -477,11 +477,10 @@ void Player::mark(double from, double to)
     m_inPart = false; // What mpv said until now may be from a little behind the end.
     say({u"set_property"_s, u"ab-loop-a"_s, from < 0 ? QJsonValue(u"no"_s) : QJsonValue(from)});
     say({u"set_property"_s, u"ab-loop-b"_s, to < 0 ? QJsonValue(u"no"_s) : QJsonValue(to)});
-    if (m_state == Paused) {
+    if (m_state == Paused)
         say({u"set_property"_s, u"osd-msg1"_s, words()});
-        // What was said about the key before would stand below it, and may say something else.
-        note({}, 1);
-    }
+    // What was said about the key before may no longer be true, also when the next film was sent.
+    note({}, 1);
 }
 
 bool Player::canSeek() const { return !m_screen && !rules::isPicture(m_item); }

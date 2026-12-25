@@ -862,6 +862,14 @@ private Q_SLOTS:
         QVERIFY(player.told.filter(u"osd-msg1"_s).last().contains(u"Loading"_s));
         pause(false);
         QVERIFY(!player.wasTold(u"osd-msg1"_s));
+        // Or while it plays, and what is said about a part in it is still there.
+        player.seen();
+        at(12);
+        player.press(Player::repeatWord);
+        QVERIFY(player.told.last().contains(u"begins here"_s));
+        player.told.clear();
+        player.play(item);
+        QVERIFY(player.wasTold(u"[\"show-text\",\"\",1]"_s));
     }
 
     void repeatsAPart()
