@@ -171,7 +171,7 @@ Window {
         // The home screens end the waiting themselves. The settings, from which some apps open, do not.
         onShownChanged: {
             slow = false
-            if (settings.visible) (shown ? starting : settings).forceActiveFocus()
+            if (settings.visible && !sheet.focus) (shown ? starting : settings).forceActiveFocus()
         }
         Keys.onPressed: event => {
             if (stops.isBack(event.key) && !event.isAutoRepeat) { apps.callOff(); if (!windows.atHome) windows.goHome() }
@@ -373,6 +373,8 @@ Window {
     property string cameFrom: ""       // the window that asked for a page of the settings
     function goToApp(id) {
         closeAll()
+        const page = !settings.visible ? front : starting.shown ? starting : settings
+        page.forceActiveFocus() // What was closed had the keys, and they go to nobody by themselves.
         const open = windows.windowOf(id)
         if (open) { windows.goTo(open); return }
         if (apps.starting.id === id) return
@@ -402,6 +404,8 @@ Window {
     function settingsFrom(from, section) {
         const before = from || (settings.shown ? cameFrom : "") // The settings, once more from the menu over them.
         closeAll()
+        comingHome.then = ""
+        apps.leave() // An app on its way would hide the settings.
         windows.goHome()
         showSettings(section)
         cameFrom = before
