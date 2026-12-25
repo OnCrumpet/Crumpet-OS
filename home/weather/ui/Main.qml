@@ -151,7 +151,12 @@ Window {
         color: "#cc05070b"
         // It may have been ended before this app heard of it: then the next is not for this one.
         Timer { id: late; interval: 5000; onTriggered: if (!ringing.open) ringing.wanted = startsRinging }
-        function begin() { before = window.activeFocusItem; card.start() }
+        function begin() {
+            before = window.activeFocusItem
+            // A card of a row is made anew at the full hour, the row stays.
+            if (before && before.ListView.view) before = before.ListView.view
+            card.start()
+        }
         onOpenChanged: {
             if (open) return begin()
             Qt.callLater(() => { if (!open) wanted = startsRinging })

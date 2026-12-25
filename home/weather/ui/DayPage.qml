@@ -14,8 +14,11 @@ FocusScope {
     readonly property var spokenTitle: day ? [day.whole, here.name, day.says, qsTr("%1 to %2").arg(day.low).arg(day.high), day.wind, day.rain] : []
     function open(which, what) { at = which; date = what; visible = true; parts.forceActiveFocus() }
     function close() { visible = false; done(date) }
-    // At midnight the day that was today is gone.
-    onDayChanged: if (visible && !day) close()
+    // At midnight the day that was today is gone. Not while something rings over it, though: that
+    // has the remote, and closing would take it away.
+    function look() { if (visible && !day && activeFocus) close() }
+    onDayChanged: look()
+    onActiveFocusChanged: Qt.callLater(look)
     Press { id: press }
 
     Column {
@@ -28,9 +31,9 @@ FocusScope {
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 width: page.width - 2 * Look.side - 170 * Look.u
-                spacing: 8 * Look.u
-                Words { width: parent.width; text: page.day ? page.day.whole : ""; font { pixelSize: 64 * Look.u; weight: Font.Bold } }
-                Words { width: parent.width; text: page.day ? page.day.says + " · " + page.here.name : ""; color: Look.dim; font.pixelSize: 32 * Look.u }
+                spacing: 16 * Look.u
+                Line { width: parent.width; text: page.day ? page.day.whole : ""; font { pixelSize: 64 * Look.u; weight: Font.Bold } }
+                Line { width: parent.width; text: page.day ? page.day.says + " · " + page.here.name : ""; color: Look.dim; font.pixelSize: 32 * Look.u }
             }
         }
         Row {

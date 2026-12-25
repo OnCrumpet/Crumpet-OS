@@ -19,7 +19,7 @@ FocusScope {
         const which = here && here.known ? here.days.findIndex(one => one.date === date) : -1
         if (which < 0) return enter()
         go("days")
-        days.currentIndex = which
+        days.choose(which)
     }
     function go(name) { part = name; ({ places: places, hours: hours, days: days })[name].forceActiveFocus() }
     onHereChanged: if (activeFocus && !parts.includes(part)) go("places")
@@ -197,6 +197,7 @@ FocusScope {
                 width: parent.width
                 visible: list.length > 0
                 list: page.now ? page.here.days : []
+                readonly property var spokenTitle: qsTr("OK shows the whole day.")
                 wide: Math.max(154 * Look.u, (page.width - 2 * Look.side - (list.length - 1) * 14 * Look.u) / Math.max(1, list.length))
                 high: 264 * Look.u
                 says: one => [one.whole, one.says, qsTr("%1 to %2").arg(one.low).arg(one.high), one.rain]
