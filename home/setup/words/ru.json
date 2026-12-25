@@ -112,6 +112,8 @@
  "What it sends by itself": "Что устройство отправляет само",
  "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "Оно спрашивает об обновлениях, о времени и о том, работает ли интернет. Оно не отправляет ни имени, ни сведений о том, что вы делаете. Серверы видят ваш интернет-адрес, как и любой сайт.",
  "Children on this TV?": "Этим телевизором пользуются дети?",
- "Each can have a home screen of their own, with the apps and times you choose. You find that later in the settings.": "У каждого может быть свой главный экран с приложениями и временем, которые выберете вы. Это можно найти позже в настройках.",
- "The first start takes a little longer.": "Первый запуск занимает чуть больше времени."
+ "Each can have a home screen of their own, with the apps and times you choose. The last page leads you there.": "У каждого может быть свой главный экран с приложениями и временем, которые выберете вы. Туда ведёт последняя страница.",
+ "The first start takes a little longer.": "Первый запуск занимает чуть больше времени.",
+ "Opens the settings where you add each child.": "Откроет настройки, где можно добавить каждого ребёнка.",
+ "Start with the children’s screens": "Начать с экранов для детей"
 }

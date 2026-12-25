@@ -13,6 +13,7 @@
 #include <QCollator>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileSystemWatcher>
 #include <QLocale>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -22,12 +23,28 @@
 #include <QDir>
 #include <QSysInfo>
 #include <functional>
+#include <signal.h>
 
 using namespace Qt::StringLiterals;
 
 static QStringList removalOf(const KService::Ptr &app)
 {
     return decide::removalOf(app->desktopEntryName(), app->entryPath(), app->property<QString>(u"X-Flatpak"_s), KShell::splitArgs(app->exec()));
+}
+
+/// Asked to end, as by the system when it turns off.
+static void end(qint64 process)
+{
+    if (process > 1)
+        kill(pid_t(process), SIGTERM);
+}
+
+/// As Live TV itself looks for one, see home/live/src/tuner.cpp.
+static bool hasAerial()
+{
+    if (const QString folder = qEnvironmentVariable("CRUMPET_LIVE_AIR"); !folder.isEmpty())
+        return QDir(folder).exists();
+    return !QDir(u"/dev/dvb"_s).entryList({u"adapter*"_s}, QDir::Dirs).isEmpty();
 }
 
 Apps::Apps(bool addedEarly, QObject *parent)
@@ -49,6 +66,20 @@ Apps::Apps(bool addedEarly, QObject *parent)
         folders->addDir(data + u"/applications"_s); // also one that is not there yet
     for (const auto change : {&KDirWatch::dirty, &KDirWatch::created, &KDirWatch::deleted})
         connect(folders, change, &m_added, qOverload<>(&QTimer::start));
+    // The stick with the aerial. KDirWatch does not look into /dev.
+    auto *plugs = new QFileSystemWatcher({u"/dev"_s}, this);
+    const auto look = [this, plugs] {
+        // This one is only there with a tuner. Looked at after it is watched, so that nothing is missed.
+        if (const QString tuners = u"/dev/dvb"_s; QFile::exists(tuners) && !plugs->directories().contains(tuners))
+            plugs->addPath(tuners);
+        const bool before = std::exchange(m_aerial, hasAerial());
+        return m_aerial != before;
+    };
+    look();
+    connect(plugs, &QFileSystemWatcher::directoryChanged, this, [this, look] {
+        if (look())
+            read();
+    });
     m_lookAgain.setSingleShot(true);
     m_lookAgain.setInterval(3000);
     connect(&m_lookAgain, &QTimer::timeout, this, &Apps::read);
@@ -77,6 +108,7 @@ Apps::Apps(bool addedEarly, QObject *parent)
     m_arrives.setSingleShot(true);
     connect(&m_arrives, &QTimer::timeout, this, [this] { arrived(); });
     connect(&m_fetch, &Fetch::changed, this, &Apps::comingChanged);
+    connect(&m_fetch, &Fetch::further, this, &Apps::further);
     connect(&m_fetch, &Fetch::came, this, &Apps::came);
     connect(&m_fetch, &Fetch::couldNot, this, &Apps::couldNotAdd);
     m_ends.setInterval(500);
@@ -155,7 +187,7 @@ void Apps::read()
         case decide::Place::Nowhere: break;
         }
     }
-    m_row = decide::arrange(saved, home, m_removed, m_addedEarly);
+    m_row = decide::arrange(saved, home, m_removed, m_addedEarly, m_aerial ? u"io.github.oncrumpet.live"_s : QString());
     const auto fill = [this](QVariantList &list, const QStringList &ids) {
         list.clear();
         // One that is being removed is gone from here at once. If that fails it comes back, with a note.
@@ -235,7 +267,8 @@ QStringList Apps::goesAlong(const QString &id) const
 void Apps::uninstall(const QString &id)
 {
     const auto app = service(id);
-    if (!app || m_held || m_leaving.contains(id))
+    // While a child is here, only a game that was just taken away from them: see takeApp() in Main.qml.
+    if (!app || (m_held && !decide::mayLeave(id, app->entryPath(), m_may)) || m_leaving.contains(id))
         return;
     QStringList command = removalOf(app);
     if (command.isEmpty())
@@ -361,7 +394,9 @@ void Apps::run(const KService::Ptr &app, const QList<QUrl> &urls)
     connect(job, &KJob::result, this, [this, job, pid, since, begin = ++m_begins, name = app->name()] {
         const bool waited = begin == m_begins && !m_starting.isEmpty();
         if (!job->error()) {
-            if (waited)
+            if (begin == m_calledOff)
+                end(pid());
+            else if (waited)
                 m_process = pid();
             return;
         }
@@ -408,10 +443,16 @@ void Apps::arrives(int milliseconds)
 
 bool Apps::mayComeBack()
 {
-    if (m_starting.isEmpty() || !runs())
+    // Ours show nothing of their own first, so when their window goes, somebody closed it. Only the
+    // browser may ask for the password of the keyring before.
+    const QString id = m_starting.value(u"id"_s).toString();
+    const bool one = id.startsWith("io.github.oncrumpet."_L1) && id != "io.github.oncrumpet.browser"_L1 && !decide::isWebApp(id);
+    if (m_starting.isEmpty() || !runs() || one)
         return false;
     m_arrives.stop();
     m_ends.start();
+    m_starting[u"again"_s] = true;
+    Q_EMIT startingChanged();
     return true;
 }
 
@@ -423,6 +464,19 @@ void Apps::leave()
         m_left[decide::isWebApp(id) ? u"io.github.oncrumpet.browser"_s : id].start();
     }
     arrived();
+}
+
+void Apps::callOff()
+{
+    // Its window may have come in the same moment. Who pressed Back still saw the page that waits for it.
+    m_arrives.stop();
+    if (waits() && decide::endsWhenLeft(m_starting.value(u"id"_s).toString())) {
+        if (runs())
+            end(m_process);
+        else if (!m_process)
+            m_calledOff = m_begins;
+    }
+    leave();
 }
 
 bool Apps::wasLeft(const QString &id) const

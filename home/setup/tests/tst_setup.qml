@@ -35,7 +35,8 @@ Item {
         property var answers: []
         function canProtect(page) { return protects }
         function protect(page, mode, pin) { answers = [...answers, page + " " + mode + pin] }
-        function finish() { finished = true }
+        property string next: ""
+        function finish(what) { finished = true; next = what }
     }
     QtObject {
         id: network
@@ -283,6 +284,21 @@ Item {
             // Bigscreen has no home screens for children.
             device.ownHome = false
             verify(!told())
+        }
+        function test_aParentCanGoOnWithTheChildren() {
+            window.open("ready")
+            hears()
+            send(Qt.Key_Down)
+            send(Qt.Key_Return)
+            verify(setup.finished)
+            compare(setup.next, "children")
+            window.open("ready")
+            hears()
+            send(Qt.Key_Return)
+            compare(setup.next, "")
+            // Bigscreen has no such settings.
+            device.ownHome = false
+            verify(!lines().list.some(line => line.sign === "people"))
         }
         function test_onlyWhereARemoteCanBePaired() {
             verify(remote.on)

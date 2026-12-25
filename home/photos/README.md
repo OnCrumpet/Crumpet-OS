@@ -14,7 +14,7 @@ copied or sent anywhere.
 | Press | Albums | One album | One photo | A video |
 |---|---|---|---|---|
 | Arrows | Move | Move | The one before, the next | Left and right: ten seconds, more when held |
-| OK | Open | Open, or play the video | Slideshow, larger, turn, settings | Stop, go on. Stopped: left and right show one picture after another, up makes it larger |
+| OK | Open | Open, or play the video | Slideshow, larger, turn, settings | Stop, go on. Stopped: left and right show one picture after another, up makes it larger, down hides the buttons |
 | Hold OK, or Menu | | Slideshow from here, turn, go to a month | The same buttons | |
 | Play | | Slideshow from here | Slideshow | Stop, go on |
 | Back | Leave the app | Albums | The album | Where it was started |

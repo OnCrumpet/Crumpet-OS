@@ -107,6 +107,10 @@ target_link_libraries(crumpet-home PRIVATE choose decide KF6::ConfigCore Qt6::Qu
 add_executable(sharper-test tests/sharper.cpp src/sharper.cpp)
 target_link_libraries(sharper-test PRIVATE decide KF6::ConfigCore Qt6::DBus Qt6::Test)
 add_test(NAME sharper COMMAND dbus-run-session -- $<TARGET_FILE:sharper-test>)
+add_executable(pads-test tests/pads.cpp src/pads.cpp)
+target_link_libraries(pads-test PRIVATE decide Qt6::Gui Qt6::Test)
+add_test(NAME pads COMMAND pads-test)
+set_tests_properties(pads PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 # KWin's way for programs that press keys and move the pointer.
 find_package(Qt6 6.8 REQUIRED COMPONENTS WaylandClient)
@@ -123,6 +127,7 @@ add_subdirectory(photos)
 add_subdirectory(help)
 add_subdirectory(weather)
 add_subdirectory(files)
+add_subdirectory(live)
 
 install(TARGETS crumpet-home RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)
@@ -138,6 +143,7 @@ install(FILES session/kwinrc session/kwinrulesrc session/kdeglobals session/kcmi
 # KDE's apps read each colour from kdeglobals. With only a scheme's name there, their buttons are
 # black on dark grey.
 install(DIRECTORY session/colours DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)
+install(DIRECTORY session/nothing/ DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/crumpet-nothing)
 install(DIRECTORY session/kwin-script/ DESTINATION ${CMAKE_INSTALL_DATADIR}/kwin/scripts/crumpet-tv)
 install(FILES session/crumpet-tv.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/wayland-sessions)
 install(FILES session/crumpet-home.target DESTINATION lib/systemd/user)

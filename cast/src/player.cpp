@@ -5,6 +5,8 @@
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QLocale>
+#include <QRegularExpression>
 #include <cmath>
 #include <QFile>
 #include <QProcessEnvironment>
@@ -65,6 +67,8 @@ QStringList Player::command(const Item &item, const QString &keys, const QString
         u"--fullscreen=no"_s, u"--border=no"_s, u"--window-maximized=yes"_s, u"--force-window=immediate"_s, u"--osd-msg1=$>"_s + Stage::tr("Loading…"), u"--background-color=#000000"_s,
         u"--wayland-app-id=io.github.oncrumpet.cast"_s, u"--title=$>"_s + Stage::tr("Cast to this TV"), u"--stop-screensaver=always"_s, u"--cursor-autohide=always"_s,
         u"--gpu-context=waylandvk,wayland"_s, u"--hwdec=auto-safe"_s, u"--ao=pulse,null"_s, u"--image-display-duration=inf"_s, u"--osd-font=Inter"_s, u"--osd-font-size=30"_s,
+        // Files' player has a dark ground behind its words too. Without it they are lost over a bright film.
+        u"--osd-border-style=background-box"_s, u"--osd-back-color=#C00B0D12"_s, u"--osd-shadow-offset=8"_s, u"--osd-margin-x=40"_s, u"--osd-margin-y=34"_s,
         u"--autoload-files=no"_s, u"--network-timeout=20"_s, u"--volume-max=100"_s,
         // What it keeps of the film behind this place is always the same amount, which asked() counts on.
         u"--demuxer-max-back-bytes=50MiB"_s, u"--demuxer-donate-buffer=no"_s,
@@ -122,6 +126,9 @@ void Player::play(const Item &item)
 {
     m_lingers.stop();
     m_item = item;
+    m_came.clear();
+    m_format.clear();
+    m_lasts = false;
     m_at = item.start;
     m_length = 0;
     m_speed = item.speed;
@@ -146,10 +153,11 @@ void Player::play(const Item &item)
     // mpv itself gives up on a server that says nothing for 20 seconds. A slow device may need longer
     // than a computer's screen should take until the first picture is there.
     m_starts.start(m_screen ? 40s : 180s);
-    // It can take a while, and a black screen looks as if nothing had come.
-    say({u"set_property"_s, u"osd-msg1"_s, u"$>"_s + Stage::tr("Loading…")});
     if (!m_screen)
         load(item);
+    // It can take a while, and a black screen looks as if nothing had come.
+    // Last, because load() still speaks for the film before, which may be paused.
+    say({u"set_property"_s, u"osd-msg1"_s, u"$>"_s + Stage::tr("Loading…")});
     set(Loading);
 }
 
@@ -277,6 +285,7 @@ void Player::hear(const QJsonObject &said)
             if (m_state == Playing || m_state == Paused) {
                 set(m_paused ? Paused : Playing);
                 say({u"set_property"_s, u"osd-msg1"_s, words()});
+                sayPart(); // It stood there while the film was paused.
                 return;
             }
         }
@@ -287,14 +296,47 @@ void Player::hear(const QJsonObject &said)
         Q_EMIT changed();
     } else if (said.contains(u"request_id") && said[u"data"].toObject().contains(u"seekable-ranges")) {
         asked(said[u"data"].toObject());
+    } else if (said.contains(u"request_id") && said[u"data"].toObject().contains(u"samplerate")) {
+        if (m_state == Playing || m_state == Paused)
+            m_format = said[u"data"][u"format"].toString();
+    } else if (said.contains(u"request_id") && said[u"data"].toObject().contains(u"codec")) {
+        if (m_state != Playing && m_state != Paused)
+            return; // About the song before.
+        const QJsonObject sound = said[u"data"].toObject();
+        const double rate = sound[u"demux-samplerate"].toDouble();
+        // mpv's names for the rest are not what people call them.
+        static const QHash<QString, QString> names{{u"flac"_s, u"FLAC"_s}, {u"alac"_s, u"ALAC"_s}, {u"mp3"_s, u"MP3"_s}, {u"aac"_s, u"AAC"_s}, {u"opus"_s, u"Opus"_s}, {u"vorbis"_s, u"Vorbis"_s}};
+        const QString codec = sound[u"codec"].toString(), name = codec.startsWith("pcm_s"_L1) || codec.startsWith("pcm_f"_L1) ? u"PCM"_s : names.value(codec);
+        // Of a radio station mpv takes what it has loaded for the length, and that grows and grows.
+        // Of WebM it does not say this number, but there one can move to any place.
+        m_lasts = sound[u"demux-duration"].toDouble() > 0 || m_seekable;
+        m_came.clear();
+        QString came = u"%1, %2 kHz"_s.arg(name, QLocale().toString(rate / 1000, 'g', 6));
+        // PCM says it in its name. Of what was packed without loss mpv only tells whether it needs more than
+        // 16 bits, and then it is 24: files with any other number are hardly ever made. For the rest it
+        // means nothing.
+        static const QRegularExpression number(u"^pcm_[sf](\\d+)"_s);
+        const QString bits = name == "PCM"_L1 ? number.match(codec).captured(1) : name != "FLAC"_L1 && name != "ALAC"_L1 ? QString()
+            : m_format.startsWith("s16"_L1) ? u"16"_s : m_format.startsWith("s32"_L1) ? u"24"_s : QString();
+        if (!bits.isEmpty())
+            came += u", "_s + Stage::tr("%1 bit").arg(QLocale().toString(bits.toInt()));
+        if (rate > 0 && !name.isEmpty())
+            m_came = Stage::tr("Sent as %1").arg(came);
+        say({u"set_property"_s, u"osd-msg1"_s, words()});
     } else if (event == "start-file"_L1) {
         // What was said before was about the one before.
         m_loaded = true;
-    } else if (event == "playback-restart"_L1 && m_state == Loading) {
+    } else if (event == "playback-restart"_L1 && m_state == Loading && (m_loaded || m_screen)) {
+        // Before "start-file" it is the one before that began, just as the next was sent.
         // Now it can be seen.
         say({u"set_property"_s, u"osd-msg1"_s, words()});
         if (!m_screen && !rules::isSound(m_item) && !rules::isPicture(m_item) && !m_item.title.isEmpty())
             say({u"expand-properties"_s, u"show-text"_s, u"$>"_s + m_item.title, 4000});
+        // Asked each time: watching it says nothing about a song that came the same way as the one before.
+        if (rules::isSound(m_item)) {
+            say({u"get_property"_s, u"audio-params"_s});
+            say({u"get_property"_s, u"current-tracks/audio"_s});
+        }
         set(m_paused ? Paused : Playing);
     } else if (event == "client-message"_L1) {
         // OK on the remote (session/keys.conf). Pressed again while nothing is there to see yet, it is
@@ -308,12 +350,10 @@ void Player::hear(const QJsonObject &said)
         if (!m_loaded)
             return;
         if (why == "error"_L1 || (why == "eof"_L1 && m_state == Loading)) {
-            set(Idle);
-            m_lingers.start();
+            rest();
             Q_EMIT failed();
         } else if (why == "eof"_L1) {
-            set(Idle);
-            m_lingers.start();
+            rest();
             Q_EMIT finished();
         }
     }
@@ -363,7 +403,7 @@ void Player::press(const QString &key)
         m_knowsUp = true;
         if (m_from < 0) {
             mark(m_at, -1);
-            note(Stage::tr("The part to repeat begins here. Press Up again where it ends."), 5000);
+            sayPart();
         } else if (m_to < 0 && m_at > m_from + 1) {
             // A sender that cannot send the beginning again: mpv has to have it still, or it would stand still at
             // the end and then end the film. asked() goes on.
@@ -385,7 +425,7 @@ void Player::repeat()
     // mpv is already a little past the end, and from there it would just play on.
     m_sinceKey.invalidate(); // The next arrow counts from there.
     say({u"seek"_s, m_from, u"absolute+exact"_s});
-    note(Stage::tr("This part is repeated now. Up ends that."), 5000);
+    sayPart();
 }
 
 /// What mpv still has of a film that can only be sent from start to end.
@@ -414,14 +454,40 @@ void Player::asked(const QJsonObject &kept)
 QString Player::words() const
 {
     // "$>" says that what follows is a name, and nothing for mpv to work out.
-    const QString song = rules::isSound(m_item) && !m_item.title.isEmpty() ? u"$>"_s + m_item.title : QString();
+    QStringList about;
+    if (rules::isSound(m_item)) {
+        // For those who care how it sounds: what the sender really sent, which can be less than what it has.
+        if (!m_item.title.isEmpty())
+            about += m_item.title;
+        if (!m_came.isEmpty())
+            about += m_came;
+    }
+    const QString song = about.isEmpty() ? QString() : u"$>"_s + about.join(u'\n');
     // A single photo stands still anyway, and the word would only be in its way.
-    if (!m_paused || (rules::isPicture(m_item) && m_item.showFor <= 0))
+    if (rules::isPicture(m_item) && m_item.showFor <= 0)
         return song;
+    const QString time = !canSeek() ? QString() : rules::isSound(m_item) && !m_lasts ? u"${time-pos}"_s : u"${time-pos}${?duration: / ${duration}}"_s;
+    // A song has no picture that would show that it goes on.
+    if (!m_paused)
+        return rules::isSound(m_item) ? time + (song.isEmpty() ? song : u'\n' + song) : song;
     QString all = Stage::tr("Paused");
     if (canSeek())
-        all += u"  ${time-pos}${?duration: / ${duration}}\n"_s + Stage::tr("OK goes on. Left and right move ten seconds. Up repeats a part.");
+        all += u"  "_s + time + u'\n'
+            + (m_from < 0 ? Stage::tr("OK goes on. Left and right move ten seconds. Up repeats a part.")
+                          : part() + u'\n' + Stage::tr("OK goes on. Left and right move ten seconds."));
     return song.isEmpty() ? all : all + u'\n' + song;
+}
+
+QString Player::part() const
+{
+    return m_from < 0 ? QString() : m_to < 0 ? Stage::tr("The part to repeat begins here. Press Up again where it ends.") : Stage::tr("This part is repeated now. Up ends that.");
+}
+
+/// While the film is paused, words() says it for as long as that lasts.
+void Player::sayPart()
+{
+    if (m_state == Playing && m_from >= 0)
+        note(part(), 5000);
 }
 
 /// The part to repeat. Less than nothing means that no place was chosen.
@@ -433,6 +499,10 @@ void Player::mark(double from, double to)
     m_inPart = false; // What mpv said until now may be from a little behind the end.
     say({u"set_property"_s, u"ab-loop-a"_s, from < 0 ? QJsonValue(u"no"_s) : QJsonValue(from)});
     say({u"set_property"_s, u"ab-loop-b"_s, to < 0 ? QJsonValue(u"no"_s) : QJsonValue(to)});
+    if (m_state == Paused)
+        say({u"set_property"_s, u"osd-msg1"_s, words()});
+    // What was said about the key before may no longer be true, also when the next film was sent.
+    note({}, 1);
 }
 
 bool Player::canSeek() const { return !m_screen && !rules::isPicture(m_item); }
@@ -486,6 +556,14 @@ void Player::stop()
     if (m_screen)
         return close();
     say({u"stop"_s});
+    rest();
+}
+
+/// Nothing is shown any more, and for a moment it waits for the next.
+void Player::rest()
+{
+    // The words would now say "(unavailable)" where the time was.
+    say({u"set_property"_s, u"osd-msg1"_s, QString()});
     m_lingers.start();
     set(Idle);
 }

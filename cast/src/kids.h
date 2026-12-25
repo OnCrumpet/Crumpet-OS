@@ -23,6 +23,11 @@ public:
     /// meanwhile. Empty if there is none any more: then nobody may this time, see taken().
     QString phone() const { return m_phone; }
     bool taken() const { return m_taken; }
+    /// Only the child's own phone may be let in this time, which a grown-up allowed for good. The service
+    /// knows which that is, so take() is the question, and nobody at the TV is asked.
+    bool only() const { return m_only; }
+    /// The first one that is let in now stays the child's own, on other days too.
+    bool keeps() const { return m_keeps; }
     /// Lets in this one, or, if it is empty, nobody any more. `then` hears whether that was kept.
     void take(const QString &phone, const std::function<void(bool kept)> &then);
     /// The service last said that a grown-up has the TV. False until it said anything.
@@ -39,7 +44,7 @@ private:
     void setGrown(bool grown);
     const QString m_socket, m_unit;
     QString m_lent, m_phone;
-    bool m_taken = false, m_grown = false;
+    bool m_taken = false, m_only = false, m_keeps = false, m_grown = false;
     quint64 m_asked = 0, m_heard = 0; ///< counts what was asked, and the last that had an answer
     QTimer m_again;
 };

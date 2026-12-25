@@ -34,8 +34,12 @@ public:
     void setWindow(const QString &window);
     bool holds() const { return m_held.stays(); }
     bool able() const;
-    /// Whether an app gets it: what was chosen for it last, or else whether it is known to need a mouse.
+    /// Whether an app gets it: what was chosen for it last, or else whether it needs a mouse. One that
+    /// was made for a desk gets it only where neither a mouse nor a keyboard is.
     Q_INVOKABLE bool fits(const QString &app) const;
+    /// True once for an app that was made for a desk and does not get it: there is a mouse or a keyboard, or
+    /// something that says it is one, as many small remotes do.
+    Q_INVOKABLE bool tellsOfIt(const QString &app);
     Q_INVOKABLE void choose(const QString &app, bool on);
     /// To the middle of the screen, where a new app is looked at first.
     Q_INVOKABLE void toMiddle();

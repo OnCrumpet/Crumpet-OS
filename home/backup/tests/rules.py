@@ -880,4 +880,4 @@ case "$*" in *GetManagedObjects*) echo '{json.dumps({"type": "", "data": [disks]
 
 
 if __name__ == "__main__":
-    others.side_by_side(RulesTest, __file__)
+    others.side_by_side((RulesTest,), __file__)

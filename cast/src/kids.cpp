@@ -42,6 +42,8 @@ void Kids::send(const QJsonObject &what, const std::function<void(const QJsonObj
         const QString lent = grown || who.isEmpty() ? QString() : now[u"lent"].toString();
         m_phone = lent.isEmpty() ? QString() : now[u"phone"].toString();
         m_taken = !lent.isEmpty() && now[u"phone"].isString();
+        m_only = !lent.isEmpty() && now[u"only"].toBool();
+        m_keeps = !lent.isEmpty() && now[u"keeps"].toBool();
         setGrown(grown);
         if (std::exchange(m_lent, lent) != lent)
             Q_EMIT lentChanged();
