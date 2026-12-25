@@ -221,8 +221,8 @@ Window {
         property: "fits"
         value: windows.atHome && !starting.shown && !playing.plays && !keys.resting && !window.lit && !window.tvOff && sound.works && !sound.muted
     }
-    // Which of its layers play. It gets thinner beside things to read, and when nobody is doing
-    // anything. While someone types, and after five minutes alone, only the ambience stays.
+    // Which of its layers play. Each of these has a feeling of its own (music/README.md). While
+    // someone types, and after five minutes alone, only the ambience stays.
     // Moving, pressing and the quick menu change nothing: it stays in the background.
     Binding {
         target: music

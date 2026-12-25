@@ -121,7 +121,7 @@ add_subdirectory(files)
 
 install(TARGETS crumpet-home RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)
-install(DIRECTORY music/layers/ DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/music)
+install(DIRECTORY music/layers/ music/changes DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/music)
 install(DIRECTORY clicks DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home FILES_MATCHING PATTERN "*.ogg")
 install(PROGRAMS session/crumpet-tv-session session/crumpet-home-switch DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(PROGRAMS session/start DESTINATION lib/crumpet-home)
