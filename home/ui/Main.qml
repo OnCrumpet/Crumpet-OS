@@ -296,7 +296,7 @@ Window {
         interval: 4000
         onTriggered: {
             // Not over a question, an alarm or something else that is being said: once those are gone.
-            if (menu.open || pinPage.open || ringing.open || notes.note) { restart(); return }
+            if (menu.open || pinPage.open || ringing.open || (notes.note && !notes.note.stays)) { restart(); return }
             const app = windows.atHome || window.shut ? null : windows.open.find(one => one.window === windows.front)
             // A window that no app is known by has its own name there.
             if (app && !Games.deaf(app.id) && apps.tellsTheWay(app.id || app.icon, family.who)) {
