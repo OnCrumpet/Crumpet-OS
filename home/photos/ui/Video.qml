@@ -2,6 +2,7 @@
 //   OK stops and goes on    Left, right   ten seconds, and more when held    Back leaves
 //   Stopped: left, right    one picture    Up   larger, and then as with a photo: arrows move
 //   about, OK makes it larger still, Back leaves
+//   Menu, or down while the buttons are there: which sound and subtitles, if there are several
 import QtMultimedia
 import QtQuick
 import "../ui"
@@ -23,6 +24,7 @@ Window {
     property bool over: false
     property bool seen: false           // the film has begun
     readonly property bool plays: video.playbackState === MediaPlayer.PlayingState
+    property bool taps: true            // not the one that ends the choice of sound
     property bool stepping: false       // by the key that is down
     property real zoom: 1
     // Where one looked last, in parts of the whole picture: what is worth it is often there again.
@@ -48,6 +50,17 @@ Window {
         seek.stop()
         target = -1
         player.step(by, video.duration, again)
+    }
+    // Which sound and which subtitles, when there is something to choose.
+    readonly property bool several: video.audioTracks.length > 1 || video.subtitleTracks.length > 0
+    function choose() {
+        const one = (tracks, used, set) => tracks.map((track, i) => player.called(track, i + 1)).map((name, i, all) => ({
+            label: all.filter(other => other === name).length > 1 ? name + " " + (i + 1) : name, kind: "choice", value: used === i, run: () => set(i) }))
+        const sound = video.audioTracks.length > 1 ? [{ kind: "head", label: qsTr("Sound") }].concat(one(video.audioTracks, video.activeAudioTrack, i => { video.activeAudioTrack = i })) : []
+        const words = video.subtitleTracks.length ? [{ kind: "head", label: qsTr("Subtitles") }, { label: qsTr("None"), kind: "choice", value: video.activeSubtitleTrack < 0, run: () => { video.activeSubtitleTrack = -1 } }]
+            .concat(one(video.subtitleTracks, video.activeSubtitleTrack, i => { video.activeSubtitleTrack = i })) : []
+        bar = false
+        sheet.ask({ title: player.title, choices: sound.concat(words) })
     }
     function normal() { zoom = 1; acrossBy = downBy = 0 }
     function larger() {
@@ -89,14 +102,23 @@ Window {
         videoOutput: screen
         audioOutput: AudioOutput {}
         autoPlay: true
-        onMediaStatusChanged: if (mediaStatus === MediaPlayer.EndOfMedia) window.say("end"); else if (mediaStatus === MediaPlayer.InvalidMedia) window.say("failed")
+        property bool begun: false
+        onMediaStatusChanged: if (!begun && [MediaPlayer.LoadedMedia, MediaPlayer.BufferedMedia].includes(mediaStatus)) {
+            begun = true
+            // One that was seen to its end begins anew.
+            if (player.start > 0 && seekable && player.start < duration - 1000) position = player.start
+        } else if (mediaStatus === MediaPlayer.EndOfMedia) window.say("end"); else if (mediaStatus === MediaPlayer.InvalidMedia) window.say("failed")
         onErrorOccurred: (error, text) => { console.warn(text); window.say("failed") }
         onPlaybackStateChanged: {
             const plays = playbackState === MediaPlayer.PlayingState    // window.plays follows only after this
             player.playing = device.awake = plays
             if (plays) { window.normal(); player.endSteps() }
         }
-        onPositionChanged: place => { if (place > 0) window.seen = true }   // also one without a picture
+        onPositionChanged: place => {
+            if (place <= 0) return
+            if (place !== player.start) window.seen = true  // The jump there comes before all pictures. A film without any has begun too.
+            player.at(place, duration)
+        }
     }
     VideoOutput {
         id: screen
@@ -121,6 +143,7 @@ Window {
 
     Item {
         anchors.fill: parent
+        id: remote
         focus: true
         Press { id: press; onPressed: window.toggle() }
         Keys.onPressed: event => {
@@ -142,10 +165,11 @@ Window {
             else if (key === Qt.Key_MediaNext) window.say("next")
             else if (key === Qt.Key_MediaPrevious) window.say("previous")
             else if ([Qt.Key_MediaPlay, Qt.Key_MediaPause, Qt.Key_MediaTogglePlayPause].includes(key)) window.toggle()
+            else if (window.several && !event.isAutoRepeat && (key === Qt.Key_Menu || (key === Qt.Key_Down && window.bar))) window.choose()
             else if ([Qt.Key_Up, Qt.Key_Down, Qt.Key_Menu].includes(key)) window.wake()
             else { event.accepted = false; press.keyDown(event) }
         }
-        TapHandler { onTapped: window.toggle() }
+        TapHandler { enabled: window.taps; onTapped: window.toggle() }
     }
 
     Rectangle {
@@ -180,12 +204,12 @@ Window {
             }
             Words {
                 id: hint
-                visible: window.seen && !window.plays
+                visible: window.seen && (!window.plays || window.several)
                 horizontalAlignment: Text.AlignLeft   // as the lines above, in Arabic too
                 width: parent.width
                 wrapMode: Text.WordWrap               // with large letters, in German
                 font.pixelSize: 30 * Look.u
-                text: (window.steps ? [qsTr("Left and right: one picture")] : []).concat(qsTr("Up: larger"), qsTr("Down: hide this"), qsTr("OK: go on")).join("   ·   ")
+                text: window.plays ? qsTr("Down: sound and subtitles") : (window.steps ? [qsTr("Left and right: one picture")] : []).concat(qsTr("Up: larger"), qsTr("Down: hide this"), qsTr("OK: go on")).join("   ·   ")
             }
         }
     }
@@ -195,5 +219,12 @@ Window {
         anchors.centerIn: parent
         text: qsTr("Opening the video…")
         font.pixelSize: 32 * Look.u
+    }
+    Sheet {
+        id: sheet
+        from: remote
+        onVisibleChanged: if (visible) window.taps = false; else Qt.callLater(() => { window.taps = true })
+        LayoutMirroring.enabled: device.rightToLeft
+        LayoutMirroring.childrenInherit: true
     }
 }

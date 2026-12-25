@@ -1,0 +1,34 @@
+#!/bin/sh
+# A child's website: Crumpet Browser with nothing else in it. It has a folder of its own beside the
+# games that the child saves, so it knows neither the grown-ups' sign-ins nor another child's answers.
+#   one-site NAME ADDRESS TITLE [ADDRESS TITLE]
+# The second one is a website that the first cannot do without. The browser shows it on its first page too.
+# These come from an entry of ours, not from a person: nothing is escaped here.
+set -eu
+umask 077
+place=$HOME/.config/crumpet-only-$1
+mkdir -p "$place"
+
+# Written anew each time: whatever was changed there does not last.
+put() { cat > "$place/$1.new" && mv -f "$place/$1.new" "$place/$1"; }
+also=
+[ $# -lt 5 ] || also=",{\"id\":\"also\",\"url\":\"$4\",\"name\":\"$5\",\"ownSession\":false,\"launcher\":false}"
+put apps.json <<END
+{"apps":[{"id":"$1","url":"$2","name":"$3","ownSession":false,"launcher":false}$also]}
+END
+# Nobody can change its settings, so they are made for a child: no question about the camera and the like, no
+# parent's password kept, and nothing fetched that a browser with one website has no use for.
+put config.json <<END
+{"neverAsk":["camera","microphone","location","notifications"],"passwords":false,"history":false,
+"catalogue":false,"harmfulSites":false,"updates":"off","siteSuggestions":false,"keepTabs":false}
+END
+# The browser's parental lock: only what is among its apps opens. In place of the hash of a PIN are
+# random numbers, so no PIN is the right one, and nobody has to think of one.
+hash=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')
+[ ${#hash} = 64 ]
+put lock.json <<END
+{"salt":"00000000000000000000000000000000","hash":"$hash","homeOnly":true}
+END
+rm -f "$place/home.json" "$place/tabs.json"
+
+exec "${BROWSER_HERE:-crumpet-browser}" --user-data-dir="$place" --app="$1"

@@ -19,7 +19,6 @@
  "Ask for a PIN": "PIN 묻기",
  "Before the system is changed, taken back a version or erased.": "시스템을 바꾸거나 이전 버전으로 되돌리거나 지우기 전에 묻습니다.",
  "Don't ask": "묻지 않기",
- "Nothing to remember. Add only apps you trust: without a PIN, an app could change the system.": "기억할 것이 없습니다. 믿을 수 있는 앱만 추가하세요. PIN이 없으면 앱이 시스템을 바꿀 수 있습니다.",
  "You can choose a PIN later in the settings.": "나중에 설정에서 PIN을 정할 수 있습니다.",
  "Start": "시작",
  "The same PIN once more": "같은 PIN을 한 번 더",
@@ -115,5 +114,8 @@
  "Each can have a home screen of their own, with the apps and times you choose. The last page leads you there.": "아이마다 직접 고른 앱과 시간으로 자기만의 홈 화면을 가질 수 있습니다. 마지막 페이지에서 바로 갈 수 있습니다.",
  "The first start takes a little longer.": "처음 시작할 때는 시간이 조금 더 걸립니다.",
  "Opens the settings where you add each child.": "아이를 한 명씩 추가하는 설정이 열립니다.",
- "Start with the children’s screens": "아이들의 화면부터 설정하기"
+ "Start with the children’s screens": "아이들의 화면부터 설정하기",
+ "Also when an app wants to do that.": "앱이 하려고 할 때도 묻습니다.",
+ "The screen may go dark for a moment.": "화면이 잠시 어두워질 수 있습니다.",
+ "Nothing to remember. Add only apps that you trust: they are not asked either.": "기억할 것이 없습니다. 신뢰하는 앱만 추가하세요. 앱에도 묻지 않습니다."
 }

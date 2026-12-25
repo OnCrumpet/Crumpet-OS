@@ -280,10 +280,15 @@ private Q_SLOTS:
         Page page;
         page.who = "Mia";
         page.lent = "one";
+        page.door.useOnly(QHostAddress::LocalHost);
+        page.door.setOpen(true);
         page.open();
         QTRY_VERIFY(page.shows(u"For a grown-up"_s));
         page.read();
         QVERIFY(!page.shows(ready));
+        // What to do, with the name to look for, and what comes then.
+        QCOMPARE(page.texts().filter(u"Open the film"_s).filter(u"“"_s + page.door.name() + u"”"_s).size(), 1);
+        QVERIFY(page.shows(u"a grown-up is asked here"_s) && !page.shows(u"comes by itself"_s));
         QCOMPARE(page.chosen(), QString());
         page.press(Qt::Key_Return);
         QVERIFY(!page.always.on());
@@ -304,6 +309,7 @@ private Q_SLOTS:
         page.press(Qt::Key_Return);
         QCOMPARE(page.guests.allowed(), 1);
         QVERIFY(page.shows(u"allowed already"_s));
+        QVERIFY(page.shows(u"comes by itself"_s) && !page.shows(u"is asked here"_s));
         // The time is over. Until the home screen closes the page, it is still not a grown-up's.
         page.lent = "";
         page.kids.ask([](bool) {});
@@ -347,22 +353,32 @@ private Q_SLOTS:
         page.ask();
         QTRY_VERIFY(page.is("asked"));
         QVERIFY(page.shows(u"also on other days"_s) && !page.shows(u"for four hours"_s));
+        // Without a network there is nothing to say about what comes.
+        page.press(Qt::Key_Escape);
+        QTRY_VERIFY(page.shows(u"not on a network"_s));
+        QVERIFY(!page.shows(u"is asked here"_s) && !page.shows(u"comes by itself"_s));
 
         Page other;
+        other.door.useOnly(QHostAddress::LocalHost);
+        other.door.setOpen(true);
         other.who = "Mia";
         other.lent = "one";
         other.only = true;
         other.open();
         QTRY_VERIFY(other.shows(u"joined the network anew"_s));
         QVERIFY(!other.shows(u"that you allow here"_s));
+        QVERIFY(other.shows(u"comes by itself"_s) && !other.shows(u"is asked here"_s));
     }
 
     /// The last one here was a grown-up, and the service has not said yet who it is now.
     void nobodyKnowsWhoItIs()
     {
         Page page;
+        page.door.useOnly(QHostAddress::LocalHost);
+        page.door.setOpen(true);
         opened(page);
         QVERIFY(page.shows(ready));
+        QVERIFY(!page.shows(u"a grown-up is asked here"_s) && !page.shows(u"comes by itself"_s));
         page.window->hide();
         page.answers = false;
         page.open();

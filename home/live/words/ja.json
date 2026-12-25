@@ -47,6 +47,8 @@
  "There is no such channel": "そのチャンネルはありません",
  "This TV tuner is for another kind of television": "このチューナーは別の放送方式用です",
  "This channel is encrypted": "このチャンネルは暗号化されています",
+ "This channel cannot be played": "このチャンネルは再生できません",
+ "Its signal may be too weak, or it sends picture or sound of a kind that this app does not know.": "信号が弱すぎるか、このアプリが対応していない種類の映像や音声が送られている可能性があります。",
  "This takes a few minutes. You only do it once.": "数分かかります。行うのは一度だけです。",
  "Today": "今日",
  "Tomorrow": "明日",

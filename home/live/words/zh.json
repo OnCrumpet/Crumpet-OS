@@ -47,6 +47,8 @@
  "There is no such channel": "没有这个频道",
  "This TV tuner is for another kind of television": "此调谐器适用于其他类型的电视",
  "This channel is encrypted": "此频道已加密",
+ "This channel cannot be played": "无法播放此频道",
+ "Its signal may be too weak, or it sends picture or sound of a kind that this app does not know.": "信号可能太弱，或者它发送的画面或声音属于本应用不支持的类型。",
  "This takes a few minutes. You only do it once.": "需要几分钟，只需做一次。",
  "Today": "今天",
  "Tomorrow": "明天",

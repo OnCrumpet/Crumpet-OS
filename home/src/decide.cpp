@@ -11,7 +11,7 @@ static const QStringList own = {QStringLiteral("io.github.oncrumpet.market"), QS
                                  QStringLiteral("io.github.oncrumpet.remote"), QStringLiteral("io.github.oncrumpet.help"),
                                  QStringLiteral("io.github.oncrumpet.weather"), QStringLiteral("io.github.oncrumpet.files"),
                                  QStringLiteral("io.github.oncrumpet.movein"), QStringLiteral("io.github.oncrumpet.backup"),
-                                 QStringLiteral("io.github.oncrumpet.live")};
+                                 QStringLiteral("io.github.oncrumpet.live"), QStringLiteral("io.github.oncrumpet.films")};
 
 Place placeOf(const App &app, const QStringList &home, const QStringList &removed)
 {
@@ -32,8 +32,9 @@ QStringList forChildren(QStringList apps)
 {
     // Market adds and removes apps, the remote, casting and Move in let other devices in, Files deletes for
     // everyone, Backup can bring back what a grown-up deleted, and everything can be done in Konsole.
+    // Films shows every film in the house, and knows no age limits.
     for (const char *app : {"io.github.oncrumpet.market", "io.github.oncrumpet.remote", "io.github.oncrumpet.cast", "io.github.oncrumpet.movein", "io.github.oncrumpet.files",
-                             "io.github.oncrumpet.backup",
+                             "io.github.oncrumpet.backup", "io.github.oncrumpet.films",
                              "org.kde.konsole"})
         apps.removeAll(QLatin1String(app));
     return apps;
@@ -44,7 +45,12 @@ bool mayStart(const QString &id, const QStringList &given, const QStringList &of
     return id == casting ? lent : given.contains(id) && offered.contains(id);
 }
 
-static const QLatin1String web("io.github.oncrumpet.browser.app-"), webOfMarket("crumpet-web-");
+static const QLatin1String web("io.github.oncrumpet.browser.app-"), webOfMarket("crumpet-web-"), only("io.github.oncrumpet.home.only.");
+
+bool isOnlySite(const QString &id, const QString &path)
+{
+    return id.startsWith(only) && path.startsWith(QLatin1String("/usr/"));
+}
 
 QStringList namesOf(const QList<std::pair<QString, QString>> &windows)
 {
@@ -147,7 +153,8 @@ static bool isKnownGame(const QString &id)
 bool keepsOneForEach(const QString &id, const QString &path)
 {
     // What one person added for themselves is only found from that person's own folder.
-    return path.startsWith(QLatin1String("/var/lib/flatpak/")) && isKnownGame(id);
+    // Each child also has their own answers on a website: a parent chose there for how old they are.
+    return isOnlySite(id, path) || (path.startsWith(QLatin1String("/var/lib/flatpak/")) && isKnownGame(id));
 }
 
 bool mayLeave(const QString &id, const QString &path, const QStringList &allowed)
@@ -166,6 +173,14 @@ bool isWishedFor(const QString &id)
     static const QStringList games = {QStringLiteral("net.sourceforge.ExtremeTuxRacer"), QStringLiteral("de.informationsanarchistik.teapot.megamichi.duckrun"),
                                       QStringLiteral("org.gottcode.CuteMaze"), QStringLiteral("net.hhoney.rota"), QStringLiteral("org.gnome.TwentyFortyEight")};
     return games.contains(id);
+}
+
+QStringList asTheyCame(QStringList known, const QStringList &present)
+{
+    for (const QString &id : present)
+        if (!own.contains(id) && !known.contains(id))
+            known << id;
+    return known;
 }
 
 QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed, bool addedEarly, const QString &wanted)
@@ -236,6 +251,18 @@ QString entryOf(const QString &windowName, const QString &cgroup, const QStringL
     // Only for these: what Crumpet Market or Steam starts is in their unit and is not them.
     const QString unit = appOfUnit(cgroup);
     return isKnownGame(unit) && ids.contains(unit) ? unit : QString();
+}
+
+QString siteOf(const QString &entry, const QByteArray &command, const QStringList &ids)
+{
+    if (entry != QLatin1String("io.github.oncrumpet.browser"))
+        return entry;
+    // What one-site gives it. The unit is no help: the browser moves into one of its own. It also writes its
+    // command anew, with spaces between the words.
+    static const QRegularExpression folder(QStringLiteral("(?:^|[ \\x{0}])--user-data-dir=/[^ \\x{0}]*/crumpet-only-([a-z0-9]+)(?:[ \\x{0}]|$)"));
+    if (const auto match = folder.match(QString::fromUtf8(command)); match.hasMatch() && ids.contains(only + match.captured(1)))
+        return only + match.captured(1);
+    return entry;
 }
 
 qint64 startOf(const QByteArray &stat)
@@ -354,6 +381,11 @@ bool madeForDesk(const QString &app, const QStringList &categories)
     return among(desk) && !among(sofa);
 }
 
+bool knowsBack(const QStringList &categories)
+{
+    return categories.contains(QLatin1String("WebBrowser")) || categories.contains(QLatin1String("FileManager"));
+}
+
 bool beginsWithPointer(const QString &app, const QStringList &categories, const QStringList &plugged)
 {
     return onlyKnowsMouse(app)
@@ -409,6 +441,22 @@ qint64 heldBefore(qint64 before, qint64 press, qint64 pause)
     return press < 400 && pause < 600 ? std::min<qint64>(before + 200, 900) : 0;
 }
 
+static Hand::Key opposite(Hand::Key arrow)
+{
+    switch (arrow) {
+    case Hand::Up:
+        return Hand::Down;
+    case Hand::Down:
+        return Hand::Up;
+    case Hand::Left:
+        return Hand::Right;
+    case Hand::Right:
+        return Hand::Left;
+    default:
+        return Hand::Ok;
+    }
+}
+
 void Hand::key(Key key, bool down, qint64 now)
 {
     if (key == Ok) {
@@ -428,18 +476,27 @@ void Hand::key(Key key, bool down, qint64 now)
         m_arrows.insert(key);
         if (first) {
             m_pressed = now;
+            const bool soon = now - m_ended < aims;
+            m_small = soon && (m_small || key == opposite(m_before));
             // The shortest press moves it too.
             m_since = now - (key == m_before ? heldBefore(m_ran, m_held, now - m_ended) : 0);
             m_last = now - 16;
             step(now);
+            if (!m_small)
+                m_mouse.move(way() * leap);
         }
     }
 }
 
+QPointF Hand::way() const
+{
+    const auto along = [this](Key less, Key more) { return int(m_arrows.contains(more)) - int(m_arrows.contains(less)); };
+    return QPointF(along(Left, Right), along(Up, Down));
+}
+
 void Hand::step(qint64 now)
 {
-    const auto way = [this](Key less, Key more) { return int(m_arrows.contains(more)) - int(m_arrows.contains(less)); };
-    const QPointF by = QPointF(way(Left, Right), way(Up, Down)) * pointerSpeed(now - m_since) * (now - m_last) / 1000;
+    const QPointF by = way() * pointerSpeed(now - m_since) * (now - m_last) / 1000;
     m_last = now;
     if (by.isNull())
         return;

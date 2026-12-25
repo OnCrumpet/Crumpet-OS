@@ -42,5 +42,9 @@
  "Arrows: move": "الأسهم: تحريك",
  "OK: larger": "OK: تكبير",
  "Back: normal size": "رجوع: الحجم العادي",
- "Down: hide this": "أسفل: إخفاء"
+ "Down: hide this": "أسفل: إخفاء",
+ "Sound": "الصوت",
+ "Subtitles": "الترجمة",
+ "None": "بدون",
+ "Down: sound and subtitles": "أسفل: الصوت والترجمة"
 }

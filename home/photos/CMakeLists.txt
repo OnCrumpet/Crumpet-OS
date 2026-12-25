@@ -27,6 +27,12 @@ add_executable(steps-test tests/steps.cpp src/steps.cpp)
 target_link_libraries(steps-test PRIVATE Qt6::Test)
 add_test(NAME steps COMMAND steps-test)
 
+add_executable(film-test tests/film.cpp src/film.cpp)
+target_compile_definitions(film-test PRIVATE HELPER="${CMAKE_CURRENT_SOURCE_DIR}/tests/player-stand-in.sh")
+target_link_libraries(film-test PRIVATE Qt6::Quick Qt6::Test)
+add_test(NAME film COMMAND film-test)
+set_tests_properties(film PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
 add_executable(phone-test tests/phone.cpp src/phone.cpp)
 target_link_libraries(phone-test PRIVATE Qt6::Gui Qt6::Network Qt6::Test KF6::WindowSystem)
 add_test(NAME phone COMMAND phone-test)

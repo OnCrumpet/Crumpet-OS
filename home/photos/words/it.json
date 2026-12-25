@@ -42,5 +42,9 @@
  "Arrows: move": "Frecce: sposta",
  "OK: larger": "OK: ingrandisci",
  "Back: normal size": "Indietro: dimensioni normali",
- "Down: hide this": "Giù: nascondi"
+ "Down: hide this": "Giù: nascondi",
+ "Sound": "Audio",
+ "Subtitles": "Sottotitoli",
+ "None": "Nessuno",
+ "Down: sound and subtitles": "Giù: audio e sottotitoli"
 }

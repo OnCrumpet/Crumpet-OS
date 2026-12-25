@@ -42,5 +42,9 @@
  "Arrows: move": "Стрелки: двигать",
  "OK: larger": "OK: крупнее",
  "Back: normal size": "Назад: обычный размер",
- "Down: hide this": "Вниз: скрыть"
+ "Down: hide this": "Вниз: скрыть",
+ "Sound": "Звук",
+ "Subtitles": "Субтитры",
+ "None": "Нет",
+ "Down: sound and subtitles": "Вниз: звук и субтитры"
 }

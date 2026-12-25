@@ -17,7 +17,7 @@ FocusScope {
     property int knob: 0
     property string typed: ""
     // Behind what is live there is still something to watch when the signal goes.
-    readonly property string trouble: live.resting ? "resting" : live.behind > 2 ? "" : live.trouble
+    readonly property string trouble: live.resting ? "resting" : live.behind > 2 && live.trouble !== "unplayable" ? "" : live.trouble
     readonly property var channel: live.channels[live.at] || ({})
     readonly property var on: { live.news; live.behind; return channel.id ? live.nowAndNext(channel.id) : [] }
     readonly property var now: on[0] || ({})
@@ -113,7 +113,7 @@ FocusScope {
         width: 1100 * Look.u
         spacing: 22 * Look.u
         visible: page.trouble !== "" || (!page.picture.seen && !slow.running)
-        Sign { anchors.horizontalCenter: parent.horizontalCenter; visible: page.trouble !== ""; name: ({ encrypted: "lock", resting: "pause" })[page.trouble] || "aerial"; size: 110 * Look.u; colour: Look.dim }
+        Sign { anchors.horizontalCenter: parent.horizontalCenter; visible: page.trouble !== ""; name: ({ encrypted: "lock", resting: "pause", unplayable: "warning" })[page.trouble] || "aerial"; size: 110 * Look.u; colour: Look.dim }
         Words {
             width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
             font { pixelSize: 42 * Look.u; weight: Font.DemiBold }
@@ -124,7 +124,8 @@ FocusScope {
                 other: qsTr("This TV tuner is for another kind of television"),
                 signal: qsTr("No signal"),
                 resting: qsTr("Paused"),
-                encrypted: qsTr("This channel is encrypted")
+                encrypted: qsTr("This channel is encrypted"),
+                unplayable: qsTr("This channel cannot be played")
             })[page.trouble] || qsTr("One moment…")
         }
         Words {
@@ -136,13 +137,14 @@ FocusScope {
                 tuner: qsTr("It goes on by itself when you plug it in again."),
                 signal: qsTr("Is the aerial plugged in? A place near a window, or higher up, often helps."),
                 resting: qsTr("Press OK to watch what is on now."),
-                encrypted: qsTr("Only its broadcaster can open it, with a box or card of its own.")
+                encrypted: qsTr("Only its broadcaster can open it, with a box or card of its own."),
+                unplayable: qsTr("Its signal may be too weak, or it sends picture or sound of a kind that this app does not know.")
             })[page.trouble] || ""
         }
     }
     // Said only when it takes long: most channels are there within two seconds.
     Timer { id: slow; interval: 2500 }
-    Connections { target: page.picture; function onSeenChanged() { if (!page.picture.seen) slow.restart() } }
+    Connections { target: page.picture; function onSeenChanged() { if (!page.picture.seen && !live.failing) slow.restart() } }
     Column {
         anchors.centerIn: parent
         spacing: 26 * Look.u

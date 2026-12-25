@@ -42,5 +42,9 @@
  "Arrows: move": "화살표: 이동",
  "OK: larger": "OK: 확대",
  "Back: normal size": "뒤로: 원래 크기",
- "Down: hide this": "아래: 숨기기"
+ "Down: hide this": "아래: 숨기기",
+ "Sound": "소리",
+ "Subtitles": "자막",
+ "None": "없음",
+ "Down: sound and subtitles": "아래: 소리와 자막"
 }

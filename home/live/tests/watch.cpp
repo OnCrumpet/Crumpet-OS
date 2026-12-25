@@ -228,6 +228,25 @@ private Q_SLOTS:
         m_live->step(1); // as another program can ask
         QVERIFY(staysSilent());
     }
+    void lookingTwiceWithoutATuner()
+    {
+        // Ends the search as its screen does, which waits to be told.
+        const auto ending = connect(m_live.get(), &Live::troubleChanged, this, [this] {
+            if (m_live->property("searching").toBool() && !m_live->property("trouble").toString().isEmpty())
+                m_live->stopSearch();
+        });
+        QVERIFY(QDir().rename(air(), air() + u"-away"_s));
+        const auto back = qScopeGuard([&] {
+            disconnect(ending);
+            m_live->stopSearch();
+            QDir().rename(air() + u"-away"_s, air());
+        });
+        for (int i = 1; i <= 2; ++i) {
+            m_live->search(false);
+            QTRY_VERIFY2_WITH_TIMEOUT(!m_live->property("searching").toBool(), qPrintable(QString::number(i)), 5000);
+            QCOMPARE(m_live->property("trouble").toString(), u"tuner"_s);
+        }
+    }
     void turnedOffWhileFindingChannels()
     {
         QSignalSpy searched(m_live.get(), &Live::searched);
@@ -290,6 +309,54 @@ private Q_SLOTS:
             QVERIFY2(!QTest::qWaitFor([this] { return !m_live->property("paused").toBool(); }, 700), qPrintable(QString::number(i)));
         }
         m_live->pause(false);
+    }
+    void aChannelThatCannotBePlayed()
+    {
+        // As if the stations sent sound of a kind that is not on the list.
+        const auto knows = [this](const QVariant &list) {
+            for (const auto &where : {u"demuxer-lavf-o"_s, u"vd-lavc-o"_s, u"ad-lavc-o"_s})
+                m_picture->setProperty(where, list);
+        };
+        const QVariant all = m_picture->getProperty(u"demuxer-lavf-o"_s);
+        QVERIFY(all.toMap()[u"codec_whitelist"_s].toString().contains("mp2"_L1));
+        const auto back = qScopeGuard([&] { knows(all); });
+        const auto trouble = [this] { return m_live->property("trouble").toString(); };
+        m_live->watch(0);
+        QTRY_VERIFY_WITH_TIMEOUT(m_live->playing(), 20000);
+        QVERIFY(!m_live->failing());
+        knows(QVariantMap{{u"codec_whitelist"_s, u"h264"_s}});
+        m_live->watch(1);
+        QTRY_VERIFY_WITH_TIMEOUT(m_live->failing(), 20000);
+        QCOMPARE(trouble(), QString()); // Once can be a hole.
+        QTRY_COMPARE_WITH_TIMEOUT(trouble(), u"unplayable"_s, 20000);
+        QVERIFY(!m_live->playing());
+        // The next channel starts afresh.
+        m_live->watch(0);
+        QCOMPARE(trouble(), QString());
+        QVERIFY(!m_live->failing());
+        QTRY_COMPARE_WITH_TIMEOUT(trouble(), u"unplayable"_s, 20000);
+        // Paused, it is not tried, or it would begin by itself. Going on tries it at once.
+        m_live->pause(true);
+        knows(all);
+        QVERIFY(!QTest::qWaitFor([this] { return !m_live->property("paused").toBool(); }, 4000));
+        knows(QVariantMap{{u"codec_whitelist"_s, u"h264"_s}});
+        m_live->pause(false);
+        QVERIFY(!m_live->property("paused").toBool());
+        QVERIFY(staysSilent());
+        // One try follows another, however often somebody presses.
+        QSignalSpy ended(m_picture.get(), &Picture::ended);
+        for (int i = 0; i < 8; ++i)
+            m_live->pause(i % 2 == 0);
+        QTRY_VERIFY_WITH_TIMEOUT(!ended.isEmpty(), 20000);
+        QTest::qWait(500);
+        ended.clear();
+        QTest::qWait(7000);
+        QVERIFY2(ended.size() <= 3, qPrintable(QString::number(ended.size())));
+        // It goes on by itself once there is something that can be played.
+        knows(all);
+        QTRY_VERIFY_WITH_TIMEOUT(m_live->playing(), 20000);
+        QCOMPARE(trouble(), QString());
+        QVERIFY(!m_live->failing());
     }
     void puttingAwayWhatIsOn()
     {

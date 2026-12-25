@@ -23,6 +23,7 @@ Item {
     SignalSpy { id: wants; target: page; signalName: "wantsPin" }
     SignalSpy { id: changes; target: page; signalName: "changesPin" }
     SignalSpy { id: tells; target: page; signalName: "tell" }
+    SignalSpy { id: helps; target: page; signalName: "wantsHelp" }
     SignalSpy { id: ends; target: page; signalName: "endsPin" }
 
     TestCase {
@@ -58,6 +59,14 @@ Item {
             compare([wants.count, changes.count, ends.count].join(), "1,0,1")
             press("keyboard")
             compare([wants.count, changes.count, ends.count].join(), "1,1,1")
+        }
+        function test_helpIsTheLastOfTheList() {
+            page.show("")
+            for (let i = 1; i < page.sections.length; i++) keyClick(Qt.Key_Down)
+            compare(page.section, "help")
+            keyClick(Qt.Key_Right)
+            keyClick(Qt.Key_Return)
+            compare(helps.count, 1)
         }
         function test_theTextSizeToo() {
             page.show("picture")

@@ -14,5 +14,6 @@ test-key/
 # Private keys, wherever they were made.
 *.asc
 pkgcache/
+fetched/
 result/
 keep/

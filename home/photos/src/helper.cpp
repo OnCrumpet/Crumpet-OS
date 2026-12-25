@@ -1,6 +1,6 @@
 // crumpet-photos-open: opens what needs a library under the GPL, in a process of its own.
 //   photo FILE WIDTH HEIGHT cover|fit   writes the photo to standard output, as pictures.cpp reads it
-//   video FILE TITLE TURN               plays it, and says what happened as film.cpp reads it
+//   video FILE TITLE TURN [START [APP]] plays it, and says what happened as film.cpp reads it
 #include "../../src/pads.h"
 #include "../../src/pictures.h"
 #include "looks.h"
@@ -38,7 +38,7 @@ static int openPhoto(const QStringList &words)
 int main(int argc, char **argv)
 {
     const bool photo = argc == 6 && qstrcmp(argv[1], "photo") == 0;
-    if (!photo && !(argc == 5 && qstrcmp(argv[1], "video") == 0)) {
+    if (!photo && !(argc >= 5 && argc <= 7 && qstrcmp(argv[1], "video") == 0)) {
         std::fputs("This is a part of Crumpet Photos and is started by it.\n", stderr);
         return 2;
     }
@@ -50,10 +50,12 @@ int main(int argc, char **argv)
     // Qt does not see them: a film can have the name of one of its options.
     const QString file = QString::fromLocal8Bit(argv[2]), title = QString::fromLocal8Bit(argv[3]);
     const int turn = atoi(argv[4]);
+    const qint64 start = argc > 5 ? atoll(argv[5]) : 0;
+    const QString id = argc > 6 && *argv[6] ? QString::fromLocal8Bit(argv[6]) : u"io.github.oncrumpet.photos"_s;
     argc = 1;
     QGuiApplication app(argc, argv);
     app.setApplicationName(u"crumpet-photos"_s);
-    app.setDesktopFileName(u"io.github.oncrumpet.photos"_s);
+    app.setDesktopFileName(id);
     app.setQuitOnLastWindowClosed(false);
     // The app that started this one is gone, or has no more use for it.
     QSocketNotifier told(STDIN_FILENO, QSocketNotifier::Read);
@@ -65,7 +67,7 @@ int main(int argc, char **argv)
     const Words words(QStringLiteral(SHARE_DIR "/photos/words"));
     Looks looks;
     Pads pads(false);
-    Player player(file, title, turn);
+    Player player(file, title, turn, start);
     QQmlApplicationEngine engine;
     Pictures::provideTo(&engine, QStringLiteral(SHARE_DIR "/ui"));
     engine.rootContext()->setContextProperty(u"device"_s, &looks);
