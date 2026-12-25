@@ -47,6 +47,9 @@ QString safeName(const QString &name);
 QString another(const QString &name, int again);
 enum class Shelf { Pictures, Videos, Downloads };
 Shelf shelfFor(const QString &name);
+/// A web address that a phone wants to see on the TV, as it is given to the browser. Empty for anything
+/// else: files on this device, other kinds of links, or a name and password in front of the address.
+QString webLink(const QString &sent);
 /// "iPhone" or "Android phone", from how its browser introduces itself.
 QString phoneKind(const QString &agent);
 

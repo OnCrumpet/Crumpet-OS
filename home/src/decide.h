@@ -19,6 +19,17 @@ struct App {
 /// viewer of D-Bus. Nobody chose them, so they are kept apart from what people installed.
 Place placeOf(const App &app, const QStringList &home, const QStringList &removed);
 
+/// The apps that a parent can choose for a child at all.
+QStringList forChildren(QStringList apps);
+
+/// The command that takes an app off this device, or nothing if that is not to be done from the home
+/// screen: for what came with the system, and for Crumpet Market and Crumpet Browser, without which
+/// nothing could be added again. `flatpak` is the app's name there, `exec` how its entry starts it.
+QStringList removalOf(const QString &id, const QString &path, const QString &flatpak, const QStringList &exec);
+
+/// A website that Crumpet Browser put among the apps. They all show in the browser's own window.
+bool isWebApp(const QString &id);
+
 /// The order of the home row: what the person arranged, then what is new, as it came.
 QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed);
 
@@ -40,6 +51,16 @@ qint64 startOf(const QByteArray &stat);
 /// Whether a window may be seen while a child is there. A game that Steam started has a window
 /// of a name that nobody knows, so what the program belongs to counts too.
 bool mayShow(const QString &entry, const QString &unit, const QStringList &allowed);
+
+/// A window that comes to the front, or was there before it.
+struct Shown {
+    QString id, app; ///< `app` is "" for a program that has no entry
+    quint32 pid = 0;
+    QString from; ///< the window of another app that led to it, "" if it was the home screen
+};
+/// Which window leads back when `now` closes. `before` has no id if it is closed by now.
+/// `chosen`: the person picked `now` on the home screen or in its menu.
+QString cameFrom(const Shown &now, const Shown &before, bool fromHome, bool chosen);
 
 /// The minutes to warn a child of, or 0, with so many seconds left (below 0: no end). `warned` is
 /// kept between calls, and starts at 0.
@@ -104,5 +125,15 @@ QString withoutYear(QString format);
 
 /// What the volume becomes, in percent, kept between nothing and all.
 int volumeStep(int percent, int by);
+
+/// What the home screen's music is multiplied with, from its own volume in percent. At 50 it is as
+/// loud as it was made. From there it can be turned down a lot, and up only a little (10 dB), so
+/// that it stays behind everything else.
+float musicLevel(int percent);
+
+/// What sound comes out of, from the names PipeWire gives the output, its plug and its form:
+/// "tv", "headphones", "digital" or "speakers". Empty for what has a name of its own, such as
+/// headphones over Bluetooth or USB.
+QString soundFrom(const QString &output, const QString &plug, const QString &form);
 
 }

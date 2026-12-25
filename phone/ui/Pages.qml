@@ -7,6 +7,7 @@ Rectangle {
     signal ask(var what)
     signal tell(string title, string text)
     property var pad                   // PinPad.qml
+    readonly property var lockPin: pin // Inside PinTalk "pin" is its own.
     property var sheet                 // Ask.qml
     property bool shown: false
     property string section: ""
@@ -30,7 +31,7 @@ Rectangle {
     ]
     function show(name) { region = choosing = ""; section = name || ""; shown = true; opened() }
     function hide() { shown = false }
-    function opened() { if (section === "network") network.look(); list.positionViewAtBeginning() }
+    function opened() { if (section === "network") network.look(); if (section === "system" && systemPin.can) systemPin.look(); list.positionViewAtBeginning() }
     function back() {
         if (choosing) choosing = choosing === "allCountries" ? "countries" : ""
         else if (region === "here") region = ""
@@ -112,24 +113,28 @@ Rectangle {
     }
     function lockLines() {
         const lines = [{ kind: "switch", label: qsTr("Ask for a PIN"), sign: "lock", value: pin.on, about: pin.on ? "" : qsTr("Without one, whoever has this phone can open it with a swipe."),
-            run: () => pin.on ? withOldPin(qsTr("Your PIN, to turn it off"), old => pin.choose("", old)) : newPin("") }]
-        if (pin.on) lines.push({ kind: "go", label: qsTr("Change the PIN"), sign: "keys", run: () => withOldPin(qsTr("Your PIN as it is now"), old => newPin(old)) })
+            run: () => pin.on ? lockTalk.takeAway() : lockTalk.set() }]
+        if (pin.on) lines.push({ kind: "go", label: qsTr("Change the PIN"), sign: "keys", run: () => lockTalk.change() })
         return lines
     }
-    function withOldPin(title, does, trouble) { again = why => withOldPin(title, does, why); pad.ask({ title: title, trouble: trouble, does: does }) }
-    function newPin(old, trouble) {
-        pad.ask({ title: qsTr("Choose a PIN"), text: qsTr("At least 4 digits. If you forget it, only erasing the phone helps."), trouble: trouble, does: first =>
-            pad.ask({ title: qsTr("The same PIN again"), does: second => { if (first === second) pin.choose(first, old); else newPin(old, qsTr("Those were not the same.")) } }) })
+    /// Somebody is typing a PIN for these pages.
+    readonly property bool typing: lockTalk.busy || systemTalk.busy
+    readonly property alias systemTalk: systemTalk
+    PinTalk {
+        id: lockTalk
+        pin: page.lockPin; page: page.pad
+        about: qsTr("At least 4 digits. If you forget it, only erasing the phone helps.")
+        onFailed: why => page.tell(qsTr("That did not work"), why)
     }
-    property var again: null           // asks for the old PIN once more, when it was wrong
-    Connections {
-        target: pin
-        function onChosen(trouble) {
-            const ask = page.again
-            if (!trouble) { page.again = null; page.pad.done() }
-            else if (ask && pin.on) ask(trouble)
-            else page.newPin("", trouble)
-        }
+    PinTalk {
+        id: systemTalk
+        pin: systemPin; page: page.pad
+        choose: qsTr("Choose a PIN for the system")
+        about: qsTr("At least 4 digits, and not those of the lock screen. If you forget it, the phone may have to be erased.")
+        now: qsTr("The PIN of the system as it is now")
+        off: qsTr("The PIN of the system, to turn it off")
+        onKept: device.readSystem()
+        onFailed: why => page.tell(qsTr("That did not work"), why)
     }
     function timeLines() {
         if (region === "here") return [
@@ -182,14 +187,33 @@ Rectangle {
     function systemLines() {
         const lines = [{ kind: "says", label: device.version, sign: "info" }]
         const states = {
-            idle: { label: qsTr("Look for an update"), about: device.updateSays, run: () => device.checkForUpdate() },
+            idle: { label: qsTr("Look for an update"), about: device.updateSays || device.looked, run: () => device.checkForUpdate() },
+            busy: { kind: "says", label: qsTr("The system is being changed"), about: qsTr("This can be an update that comes by itself. Nothing restarts without you.") },
             checking: { kind: "says", label: qsTr("Looking for an update") },
             available: { label: qsTr("Install version %1").arg(device.updateVersion), about: qsTr("You can go on using the phone. It starts with the next restart."), run: () => device.installUpdate() },
-            installing: { kind: "says", label: qsTr("Installing version %1").arg(device.updateVersion), says: device.updateDone + "%" },
+            installing: { kind: "says", label: device.updateVersion ? qsTr("Installing version %1").arg(device.updateVersion) : qsTr("Changing the system"), says: device.updateDone + "%" },
             restart: { label: qsTr("Restart into version %1").arg(device.updateVersion), about: qsTr("If it does not work, this phone goes back by itself."), run: () => device.restart() },
             failed: { label: qsTr("Try again"), about: device.updateSays, run: () => device.checkForUpdate() }
         }
         if (states[device.update]) lines.push(Object.assign({ sign: "update" }, states[device.update]))
+        if (device.update === "none") return lines
+        const added = [...device.added] // A copy, or the button would take what the system says by then.
+        if (device.heldBack && device.update !== "installing")
+            lines.push({ label: qsTr("Version %1 is held back").arg(device.heldBack), sign: "warning",
+                about: device.added.length ? qsTr("It does not go together with %1.").arg(device.added.join(", ")) : qsTr("It does not go together with the changes to this system."),
+                run: () => ask({ title: qsTr("Version %1 is held back").arg(device.heldBack), text: qsTr("Your files stay, whatever you choose."),
+                    choices: [{ label: qsTr("Leave it as it is") },
+                        ...(device.knowsWhich ? [{ label: added.length > 1 ? qsTr("Remove them and update") : qsTr("Remove it and update"), sign: "update", about: added.join(", "), run: () => device.updateWithout(added) }] : []),
+                        { label: qsTr("Go back to the tested system"), about: qsTr("Takes away everything that was added."), sign: "restart", run: () => device.useTested() }] }) })
+        const ways = { install: qsTr("Installed"), look: qsTr("Only looked for"), off: qsTr("Off") }
+        lines.push({ label: qsTr("Automatic updates"), sign: "clock", says: ways[device.automatic] || "", run: () => ask({ title: qsTr("Automatic updates"), choices: [
+            { label: qsTr("Install them"), kind: "choice", value: device.automatic === "install", about: qsTr("They start with the next restart. Not on a metered network, on a battery, or while something plays."), run: () => device.automatic = "install" },
+            { label: qsTr("Only look for them"), kind: "choice", value: device.automatic === "look", about: qsTr("You decide here when to install one."), run: () => device.automatic = "look" },
+            { label: qsTr("Neither"), kind: "choice", value: device.automatic === "off", about: qsTr("This device then gets no fixes unless you look for them."), run: () => device.automatic = "off" }] }) })
+        if (systemPin.can) lines.push({ kind: "switch", label: qsTr("Ask for a PIN before the system is changed"), sign: "lock", value: systemPin.on,
+            about: systemPin.on ? qsTr("Also before everything is erased. This is not the PIN of the lock screen.") : qsTr("Without one, whoever has this phone open can change or erase the system, and so can a program."),
+            run: () => systemPin.on ? systemTalk.takeAway() : systemTalk.set() })
+        if (systemPin.can && systemPin.on) lines.push({ kind: "go", label: qsTr("Change the PIN of the system"), sign: "keys", run: () => systemTalk.change() })
         return lines
     }
     Connections {

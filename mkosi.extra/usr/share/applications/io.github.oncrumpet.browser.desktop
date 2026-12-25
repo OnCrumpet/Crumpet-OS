@@ -17,3 +17,4 @@ Exec=crumpet-browser %U
 Icon=io.github.oncrumpet.browser
 Categories=Network;WebBrowser;
 StartupWMClass=io.github.oncrumpet.browser
+MimeType=x-scheme-handler/http;x-scheme-handler/https;

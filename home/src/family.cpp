@@ -7,7 +7,6 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocalSocket>
-#include <QProcess>
 #include <QStandardPaths>
 
 using namespace Qt::StringLiterals;
@@ -120,29 +119,6 @@ void Family::ask(const QVariantMap &request, const QJSValue &then)
     connect(line, &QLocalSocket::errorOccurred, this, [done] { done(false); });
     QTimer::singleShot(25000, line, [done] { done(false); });
     line->connectToServer(place());
-}
-
-void Family::choosePin(const QString &pin, const QJSValue &then)
-{
-    auto *process = new QProcess(this);
-    const auto done = [this, process, then](const QString &trouble) {
-        process->deleteLater();
-        if (!trouble.isEmpty())
-            then.call({trouble});
-        else // Whether there is a PIN now is only known from the service.
-            ask({{u"do"_s, u"status"_s}}, then);
-    };
-    connect(process, &QProcess::finished, this, [process, done](int code) {
-        const QString why = QString::fromUtf8(process->readAllStandardError()).trimmed();
-        done(code == 0 ? QString() : why.isEmpty() ? tr("The PIN could not be kept.") : why);
-    });
-    connect(process, &QProcess::errorOccurred, this, [done](QProcess::ProcessError error) {
-        if (error == QProcess::FailedToStart)
-            done(tr("This system cannot keep a PIN yet."));
-    });
-    process->start(u"crumpet-os-protect"_s, {u"choose"_s, u"ask"_s});
-    process->write(pin.toUtf8() + '\n');
-    process->closeWriteChannel();
 }
 
 void Family::hear(const QVariantMap &answer)

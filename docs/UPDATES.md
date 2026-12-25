@@ -51,15 +51,17 @@ in `/var/lib/crumpet-os/settings/automatic`, so updates keep it and erasing ever
 ## What people are told
 
 `news` in `status` is `null`, or the one thing worth telling the person: `kind`, `version`, and a
-`title` and `text` in plain English.
+`title` and `text` in plain English. Crumpet's home screens say the same in the language of the device
+(`home/src/news.cpp`), so change both: `home/tests/news.cpp` fails if they differ.
 
 | `kind` | When |
 |---|---|
+| `pin_off` | Someone switched the PIN off on the repair screen. It comes before the rest |
 | `failed` | A version did not work, and the device went back by itself |
 | `went_back` | A person went back, and the restart is done |
 | `held_back` | A tested version does not go together with what was added, so there are no fixes |
 
-Crumpet's TV home screen shows it above the apps. Plasma shows a notification, except
+Crumpet's TV home screen shows it above the apps, and the phone's under the date. Plasma shows a notification, except
 on the TV: Bigscreen takes notifications and shows none, so there it is a window with a button, and only
 after a start, as it would cover what somebody watches. After
 `crumpet-os-update seen ID` it is not said again to that person, on any screen. Whoever shows it can use
@@ -121,10 +123,8 @@ system, without anything that was added to it:
 If the version running has none, another one with changes that is waiting, or that one could go back to, is
 removed before anything is erased.
 
-It also tells the disk that nothing on the partition is needed any more, which most SSDs then wipe by
-themselves. A hard disk, and some USB sticks and memory cards, cannot be told. What was there can then be
-found with special tools until something else is written over it. `leaves_traces` in `status` is `true` on
-such a disk, and whoever offers to erase has to say so, as the repair screen does.
+What is erased is the key of the data partition, which is encrypted, and then the partition itself. So it
+takes seconds and also works on a hard disk ([ENCRYPTION.md](ENCRYPTION.md)).
 
 If the kept copy is missing too, erasing goes on and the packages stay, as nobody should be unable
 to erase what is theirs. `status` then still lists them. The next `install` brings a copy again.
@@ -162,6 +162,7 @@ goes back by itself.
 - **Our own files stay ours.** An update of the systemd package would replace
   `import-pubring.pgp`, and the device would then take updates from others and not from us.
   Files like that are in `NoUpgrade` in `own-version`.
+  What the TV leaves out of Arch's packages, `tv-tiles` takes out again after every change.
 
 ### When the changes do not fit
 
@@ -199,7 +200,8 @@ work. It is `null` again once that version or a newer one was installed, or the 
 
 ## Asking for a PIN
 
-The first setup asks whether the device should want a PIN before it is changed or erased.
+The first setup asks whether the device should want a PIN before it is changed or erased. Later it is
+chosen, changed and switched off under "Updates and system" in the settings of Crumpet's home screens.
 `crumpet-os-protect choose ask` or `choose open` keeps the answer. Nothing is asked until then.
 
 | Asks for the PIN | Never asks |
@@ -212,6 +214,8 @@ callers who talk somebody through a change, not against someone who has the devi
 - **polkit asks, not the program.** It wants the PIN of `crumpet-owner`, a user nobody signs in as,
   through the password window of the session. Without such a window the change is refused. A program
   can't pass on an answer, but one that knows the PIN can type it, so nobody should tell it to one.
+- **The question names what would change**, on our own home screens. Something else that asks at the same
+  time is refused, and so is what cannot be shown. The person is told.
 - **Only root can read what is kept**, in `/var/lib/crumpet-os/protection`: the choice, the PIN
   scrambled with scrypt, and how often it was wrong. Erasing takes all of it away.
 - **After five wrong ones everybody waits**, 30 seconds and then twice as long each time, up to an hour.
@@ -255,4 +259,5 @@ Devices know the main key, and each signature carries its word for the key that 
 
 `tools/test-updates.sh` installs, breaks and cuts off updates in a virtual machine. In seconds, and
 without one, `tools/test-quiet.sh` checks when updates come by themselves and what people are told,
-`tools/test-protect.py` how the PINs are kept, and `tools/test-repair.sh` what the repair screen does.
+`tools/test-protect.py` how the PINs are kept, `tools/test-repair.sh` what the repair screen does, and `tools/test-data.sh` how the encrypted partition is
+made, opened and erased.

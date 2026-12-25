@@ -36,6 +36,8 @@ public:
     bool able() const { return !m_program.isEmpty() && (speaks(m_language) || naturalHere()); }
     bool on() const { return !m_program.isEmpty() && m_on; }
     void setOn(bool on);
+    /// It may have been changed in another program, as Crumpet Help shares it.
+    void readAgain();
     bool offered() const { return m_settings.value("offered", false).toBool(); }
     void setOffered(bool offered) { m_settings.setValue("offered", offered); Q_EMIT changed(); }
     bool weak() const;

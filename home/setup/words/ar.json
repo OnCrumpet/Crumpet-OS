@@ -19,7 +19,7 @@
  "Ask for a PIN": "اطلب رمز PIN",
  "Before the system is changed, taken back a version or erased.": "قبل تغيير النظام أو الرجوع إلى إصدار سابق أو محوه.",
  "Don't ask": "لا تطلب",
- "Any program you run could then change or erase the system.": "عندها يمكن لأي برنامج تشغّله أن يغيّر النظام أو يمحوه.",
+ "Nothing to remember. You then trust every app you open with the whole system.": "لا شيء عليك تذكّره. لكنك تأتمن عندها كل تطبيق تفتحه على النظام كله.",
  "Start": "ابدأ",
  "The same PIN once more": "رمز PIN نفسه مرة أخرى",
  "The new PIN, 4 digits or more": "رمز PIN الجديد، 4 أرقام أو أكثر",
@@ -113,5 +113,9 @@
  "The voice built in is hard to understand in this language.": "الصوت المدمج صعب الفهم بهذه اللغة.",
  "Do you want a natural voice?": "هل تريد صوتًا طبيعيًا؟",
  "Download it": "تنزيله",
- "Not now": "ليس الآن"
+ "Not now": "ليس الآن",
+ "Other letters": "حروف أخرى",
+ "More": "المزيد",
+ "Hold OK on a letter for others like it.": "اضغط مطولًا على OK فوق حرف لرؤية حروف تشبهه.",
+ "Type a name the way it sounds, then choose its signs in the row at the top.": "اكتب الاسم كما يُنطق، ثم اختر رموزه من الصف العلوي."
 }

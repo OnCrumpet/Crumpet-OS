@@ -1,0 +1,49 @@
+// The list one goes through with a remote.
+import QtQuick
+import QtTest
+import "../../ui"
+
+Item {
+    id: top
+    width: 400; height: 400
+    property int ran: 0
+    readonly property var many: Array.from({ length: 12 }, (_, i) => ({ label: "Line " + i, run: () => ran++ }))
+    Lines { id: lines; width: 300; height: 300; focus: true }
+
+    TestCase {
+        name: "Lines"
+        when: windowShown
+        function init() { lines.list = []; top.ran = 0 }
+        function arrow() { return Array.from(top.children).find(c => c.name === "down") }
+        function test_anArrowShowsThatThereIsMore() {
+            lines.list = top.many; lines.toFirst()
+            tryVerify(() => arrow().visible)
+            verify(arrow().y >= lines.y + lines.height)
+            for (let i = 0; i < 20; i++) lines.step(1)
+            tryVerify(() => !arrow().visible)
+            lines.list = top.many.slice(0, 2)
+            tryVerify(() => !arrow().visible)
+        }
+        function test_whatTakesAWhileKeepsThePlace() {
+            const other = { label: "Automatic", run: () => top.ran += 100 }
+            lines.list = [{ kind: "says", label: "Version" }, { label: "Look", run: () => top.ran++ }, other]
+            lines.toFirst(); lines.forceActiveFocus()
+            compare(lines.currentIndex, 1)
+            lines.list = [{ kind: "says", label: "Version" }, { label: "Looking" }, other]
+            compare(lines.currentIndex, 1)
+            keyClick(Qt.Key_Return)
+            compare(top.ran, 0)
+            lines.list = [{ kind: "says", label: "Version" }, { label: "Try again", run: () => top.ran++ }, other]
+            keyClick(Qt.Key_Return)
+            compare(top.ran, 1)
+        }
+        function test_aLineWithNewWordsKeepsThePlaceToo() {
+            const last = { label: "Off" }
+            lines.list = [{ label: "Sleep" }, { label: "Restart" }, last]
+            lines.toFirst(); lines.step(1)
+            lines.list = [{ label: "Sleep" }, { label: "Press again: Restart" }, last]
+            lines.list = [{ label: "A film" }, { label: "Sleep" }, { label: "Press again: Restart" }, last]
+            compare(lines.currentIndex, 2)
+        }
+    }
+}

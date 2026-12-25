@@ -6,6 +6,7 @@ import org.kde.layershell as LayerShell
 Window {
     id: menu
     signal settings
+    signal wantsHelp
     signal other                       // somebody else wants to watch
     readonly property var child: family.child
     // Or KWin would bring the home screen up along with it.
@@ -32,6 +33,9 @@ Window {
     Timer { id: giving; interval: 300; onTriggered: if (!menu.keysElsewhere) keys.take(null) }
     // The TV was unplugged, and KWin took the menu away with it.
     onVisibleChanged: if (!visible) hide()
+    // An app that was still starting came up under it and got the keyboard. The keys come here all
+    // the same, but Qt would no longer show where the remote is.
+    onActiveChanged: if (!active) Qt.callLater(() => { if (open) lines.forceActiveFocus() })
     function sheetless() { sure = "" }
     property string sure: ""           // the line that was pressed once and asks again
 
@@ -62,7 +66,7 @@ Window {
             const outputs = sound.outputs
             if (outputs.length > 1) {
                 const at = outputs.findIndex(o => o.used)
-                list.push({ label: qsTr("Sound from"), about: at >= 0 ? outputs[at].name : "", sign: "sound", run: () => sound.use(outputs[(at + 1) % outputs.length].id) })
+                list.push({ label: qsTr("Sound from"), about: at >= 0 ? [outputs[at].name, outputs[at].own].filter(name => name).join(" · ") : "", sign: "sound", run: () => sound.use(outputs[(at + 1) % outputs.length].id) })
             }
         }
         const others = windows.open.slice(front ? 1 : 0)
@@ -71,6 +75,9 @@ Window {
         list.push({ kind: "head", label: qsTr("This device") })
         if (family.children.length) list.push({ label: child ? qsTr("Somebody else") : qsTr("Who is watching"), sign: "people", run: go(() => menu.other()) })
         if (!child) list.push({ label: qsTr("Settings"), sign: "settings", run: go(() => menu.settings()) })
+        // While it is open it has a line already.
+        const isHelp = app => app.id === "io.github.oncrumpet.help"
+        if ([...apps.home, ...apps.others, ...apps.allowed].some(isHelp) && !windows.open.some(isHelp)) list.push({ label: qsTr("Help"), sign: "question", run: go(() => menu.wantsHelp()) })
         list.push({ label: qsTr("Sleep"), sign: "sleep", run: go(() => device.sleep()) })
         const twice = (name, label, sign, does) => list.push({ label: sure === name ? qsTr("Press again: %1").arg(label) : label, sign: sign, danger: sure === name,
             run: () => { if (sure === name) does(); else sure = name } })

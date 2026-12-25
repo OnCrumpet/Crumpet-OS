@@ -19,7 +19,7 @@
  "Ask for a PIN": "Спрашивать PIN-код",
  "Before the system is changed, taken back a version or erased.": "Перед изменением системы, возвратом к прежней версии или стиранием.",
  "Don't ask": "Не спрашивать",
- "Any program you run could then change or erase the system.": "Тогда любая запущенная программа сможет изменить или стереть систему.",
+ "Nothing to remember. You then trust every app you open with the whole system.": "Ничего не нужно помнить. Но тогда вы доверяете всю систему каждому приложению, которое открываете.",
  "Start": "Начать",
  "The same PIN once more": "Тот же PIN-код ещё раз",
  "The new PIN, 4 digits or more": "Новый PIN-код, не меньше 4 цифр",
@@ -113,5 +113,9 @@
  "The voice built in is hard to understand in this language.": "Встроенный голос трудно понять на этом языке.",
  "Do you want a natural voice?": "Хотите естественный голос?",
  "Download it": "Загрузить",
- "Not now": "Не сейчас"
+ "Not now": "Не сейчас",
+ "Other letters": "Другие буквы",
+ "More": "Ещё",
+ "Hold OK on a letter for others like it.": "Удерживайте OK на букве, чтобы увидеть похожие.",
+ "Type a name the way it sounds, then choose its signs in the row at the top.": "Введите имя так, как оно звучит, затем выберите иероглифы в верхнем ряду."
 }

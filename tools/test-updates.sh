@@ -26,6 +26,10 @@ say() { printf '%s  %s\n' "$(date +%T)" "$*"; }
 ok() { say "  ok: $1"; }
 bad() { say "  FAILED: $1"; failed=1; }
 sh() { timeout 60 "$top/tools/vm.py" sh "$1" 2>/dev/null; }
+# inside UNIT...: for after a failure, how that start went: how long it runs, what it still waits for, and what these units did.
+inside() {
+  sh "cut -d' ' -f1 /proc/uptime; cat /proc/sys/kernel/random/boot_id; systemctl list-jobs --no-pager --no-legend; systemd-analyze critical-chain --no-pager $1; journalctl -b --no-pager -o short-monotonic $(printf -- '-u %s ' "$@") | tail -n 40" | sed 's/^/      /'
+}
 # As the person at the device, not as root.
 person() { sh "systemd-run --quiet --user -M crumpet@ --pipe --wait $*"; }
 status() { # A busy machine may not answer in time.
@@ -104,7 +108,6 @@ changed() { local said; said=$(change "${@:2}"); [[ $said == 100% ]] && ok "${*:
 refuses() { local said; said=$(change "${@:2}"); [[ $said == *"$1"* ]] && ok "refused ${*:2}: $said" || bad "${*:2}: $said"; is waiting null; }
 has() { sh "command -v $1" >/dev/null && ok "$1 is there" || bad "$1 is missing"; }
 has_not() { [ "$(sh "command -v $1 || echo none")" = none ] && ok "$1 is not there" || bad "$1 is still there"; }
-restart() { sh "systemctl reboot"; sleep 5; }
 # reaches PERCENT: starts an update, and waits until it is that far and still being made.
 reaches() {
   local now
@@ -123,9 +126,13 @@ unplug() { timeout "${2:-10}" "$top/tools/vm.py" sh "${1:-:}; echo b > /proc/sys
 restarted() { # BOOT TRIES: waits until the device runs, and not as BOOT any more.
   for _ in $(seq "$2"); do
     # What is asked while nothing runs is lost. Waiting for its answer would take longer than the start.
+    [ -n "$1" ] || break # Any start would do then, also the one before.
     sleep 2; [[ $(timeout 5 "$top/tools/vm.py" sh "cat /proc/sys/kernel/random/boot_id" 2>/dev/null) =~ ^[0-9a-f-]{36}$ && ${BASH_REMATCH[0]} != "$1" ]] && return
   done
+  bad "it did not restart${1:+ in time}"; exit 1 # What comes after it could pass without that.
 }
+# Nobody is left to answer here either. sh() would wait for that until long after the next start.
+restart() { local before; before=$(boot); timeout 10 "$top/tools/vm.py" sh "systemctl reboot" 2>/dev/null; restarted "$before" 200; }
 installed() { [ "$(install)" = success ] && ok "version $1 installed" || bad "version $1 did not install"; is waiting "$1"; }
 
 t_update() {
@@ -248,9 +255,10 @@ t_power() {
   settled "$v2"
   # While a new version starts for the first time. That is one of its two tries.
   publish 3; installed 3; restart
-  local now # Not as the person, who may not be signed in yet.
-  for _ in $(seq 100); do now=$(sh "crumpet-os-update status" | jq -c '[.running, .trial]'); [ "$now" = '["3",true]' ] && break; sleep 0.5; done
-  [ "$now" = '["3",true]' ] && ok "it is on trial" || bad "it is not on trial"
+  local now all= # Not as the person, who may not be signed in yet.
+  for _ in $(seq 100); do now=$(sh "crumpet-os-update status 2>&1"); all+="$(date +%T) ${now:-no answer}"$'\n'; [ "$(jq -c '[.running, .trial]' <<< "$now" 2>/dev/null)" = '["3",true]' ] && break; sleep 0.5; done
+  if [ "$(jq -c '[.running, .trial]' <<< "$now" 2>/dev/null)" = '["3",true]' ]; then ok "it is on trial"
+  else bad "it is not on trial"; uniq -s 8 <<< "$all" | cut -c 1-200; inside crumpet-os-healthy crumpet-os-status sddm; fi
   vm quit; sleep 1; vm again 1280 720; settled 3
 }
 t_name() { # The plug is pulled just as the start file gets its final name, which can leave it empty.
@@ -358,6 +366,7 @@ t_newest() { # What Arch has today, which nobody here tested. So a release does 
   changed "$v1" tested; restart; settled "$v1"; is newest false
 }
 erase() { # It takes longer than sh() waits.
+  local key; key=$(sh "cryptsetup luksUUID /dev/disk/by-partlabel/crumpet-data")
   local before; before=$(sh "cat /proc/sys/kernel/random/boot_id")
   sh "systemd-run --quiet --user -M crumpet@ --collect ${1:-} crumpet-os-reset --erase-everything"
   for _ in $(seq 200); do
@@ -366,6 +375,9 @@ erase() { # It takes longer than sh() waits.
   sleep 60; start
   [ "$(sh "test -e /home/crumpet/file || echo gone")" = gone ] && ok "files erased" || bad "files still there"
   sh "touch /home/crumpet/new && ls /home/crumpet/new" | grep -q new && ok "a new home folder" || bad "no home folder"
+  # The machine's disk keeps what it is told to forget, like a hard disk. Beside the key is this number.
+  # That "forget" does it, and not only the new key in the same place, is for tools/test-data.sh.
+  [[ $key =~ ^[0-9a-f-]{36}$ ]] && ! LC_ALL=C grep -aqF "$key" "$work/vm/disk.raw" && ok "the key is gone from the disk" || bad "the key is still on the disk: $key"
   # The top of a subvolume always has this number.
   [ "$(sh "stat -c '%i %U' /var/home /var/home/crumpet | xargs")" = "256 root 256 crumpet" ] && ok "home is a subvolume" || bad "home is an ordinary folder"
 }
@@ -470,8 +482,8 @@ t_pin() { # What asks for a PIN when the person chose that, and what never does.
   person crumpet-os-update automatic look; is automatic look
   protect 1379 lock-screen choose ask; right 1379 lock-screen && ok "the lock screen has its own" || bad "the lock screen's PIN does not work"
   protect 2580 lock-screen check | grep -q "not the PIN" && ok "and takes no other" || bad "it took the other PIN"
-  # The clock cannot be set until what keeps the time has really stopped.
-  person timedatectl set-ntp false; for _ in $(seq 20); do [ "$(sh "timedatectl show -P NTP")" = no ] && break; sleep 1; done
+  # The clock cannot be set while something keeps the time. Nobody can switch that off for good: /etc is read-only.
+  sh "systemctl stop systemd-timesyncd"
   for _ in $(seq 6); do protect 0000 lock-screen check; done | grep -q "Try again in" && ok "guessing takes ever longer" || bad "guessing is free"
   local now _; now=$(sh "date '+%F %T'")
   person timedatectl set-time 2031-01-01
@@ -511,10 +523,12 @@ t_repair() { # What someone sees who has no second computer, and that a few keys
   say "  the plug is pulled during three starts"
   local before n since
   counts() { # N: this start is counted as that, before the home screen is there
-    [ "$(sh "for _ in \$(seq 50); do [ \"\$(cat /var/lib/crumpet-os/starts)\" = $1 ] && break; sleep 0.2; done; cat /var/lib/crumpet-os/starts")" = "$1" ] && ok "$1 without a home screen" || bad "that was not counted as $1"
+    local now; now=$(sh "for _ in \$(seq 50); do [ \"\$(cat /var/lib/crumpet-os/starts)\" = $1 ] && break; sleep 0.2; done; cat /var/lib/crumpet-os/starts 2>&1")
+    [ "$now" = "$1" ] && ok "$1 without a home screen" && return
+    bad "that was not counted as $1: ${now:-no answer}"; inside crumpet-os-starts crumpet-os-graphics crumpet-os-home sddm
   }
-  before=$(boot); sh "systemctl reboot"; restarted "$before" 60; counts 1
-  before=$(boot); sh "systemctl reboot"; restarted "$before" 60 # A proper restart does not count.
+  restart; counts 1
+  restart # A proper restart does not count.
   for n in 1 2 3; do counts $n; before=$(boot); unplug; [ $n = 3 ] || restarted "$before" 60; done
   repair_shows "after that"; vm key ret; since=$SECONDS; gone "with one press"
   [ $((SECONDS - since)) -lt 115 ] && ok "and not by itself" || bad "it took as long as without a press"
@@ -530,11 +544,18 @@ t_repair() { # What someone sees who has no second computer, and that a few keys
   # As if there were a version with changes, which is only right as long as this folder can be seen.
   sh "mkdir /var/lib/crumpet-os/tested; echo x > \$(bootctl -x)/EFI/Linux/crumpet-os_$v1.1.efi"
   # The first of its superblocks. There are copies.
-  unplug "sync; dd if=/dev/zero of=/dev/disk/by-partlabel/crumpet-data bs=4K seek=16 count=1 oflag=direct"
+  unplug "sync; dd if=/dev/zero of=/dev/mapper/crumpet-data bs=4K seek=16 count=1 oflag=direct"
   repair_shows "without the data"; chooses down; vm key down ret
   gone "after repairing it"
   [ "$(sh "cat /home/crumpet/file")" = kept ] && ok "files kept" || bad "files lost"
   sh "rm \$(bootctl -x)/EFI/Linux/crumpet-os_$v1.1.efi && rmdir /var/lib/crumpet-os/tested && echo there" | grep -q there && ok "the version with changes is kept" || bad "the version with changes is gone"
+
+  say "  a bad spot where the key is"
+  # The first copy of what locks it (cryptsetup luksDump).
+  before=$(boot); unplug "sync; dd if=/dev/zero of=/dev/disk/by-partlabel/crumpet-data bs=4K seek=8 count=60 oflag=direct"
+  restarted "$before" 60; start; [ "$(sh "cat /home/crumpet/file")" = kept ] && ok "files kept" || bad "files lost"
+  copy() { sh "printf crumpet | cryptsetup open --test-passphrase --key-slot $1 --key-file - /dev/disk/by-partlabel/crumpet-data; echo \$?"; }
+  [ "$(copy 0) $(copy 1)" = "2 0" ] && ok "with the second copy of the key" || bad "the first copy was not damaged, or the second is gone"
 
   say "  the system partition cannot be opened"
   publish "$v2"; installed "$v2"; restart; settled "$v2"

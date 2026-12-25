@@ -18,8 +18,9 @@ function arrange(window) {
 }
 
 function added(window) {
-    // Not menus, panels, the pictures that programs show while they start, or the home screen.
-    if (!(window.normalWindow || window.dialog) || window.popupWindow || window.resourceClass.toString() === "io.github.oncrumpet.home") return
+    // Not menus, panels, the pictures that programs show while they start, or the home screen. What that
+    // lays over an app, like the volume, goes by a name of its own and belongs at the edge.
+    if (!(window.normalWindow || window.dialog) || window.popupWindow || /^(io\.github\.oncrumpet\.home$|crumpet-)/.test(window.resourceClass.toString())) return
     // A program may size its window again, as a player does for each film. One that insists wins:
     // two that keep correcting each other would never end.
     let times = 0

@@ -4,6 +4,7 @@
 #include <QHash>
 #include <QRandomGenerator>
 #include <QStringList>
+#include <QUrl>
 #include <algorithm>
 #include <linux/input-event-codes.h>
 
@@ -149,6 +150,17 @@ Shelf shelfFor(const QString &name)
     static const QStringList videos = {u"mp4"_s, u"mov"_s, u"m4v"_s, u"webm"_s, u"mkv"_s, u"3gp"_s};
     const QString ending = QFileInfo(name).suffix().toLower();
     return pictures.contains(ending) ? Shelf::Pictures : videos.contains(ending) ? Shelf::Videos : Shelf::Downloads;
+}
+
+QString webLink(const QString &sent)
+{
+    if (sent.size() > 8000)
+        return {};
+    const QUrl link(sent.trimmed(), QUrl::StrictMode);
+    const bool web = link.scheme() == "http"_L1 || link.scheme() == "https"_L1;
+    if (!link.isValid() || !web || link.host().isEmpty() || !link.userInfo().isEmpty())
+        return {};
+    return QString::fromLatin1(link.toEncoded());
 }
 
 static QString tr(const char *text) { return QCoreApplication::translate("", text); }

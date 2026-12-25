@@ -1,7 +1,8 @@
 # Crumpet Photos
 
-Photos and home videos on the TV, with a remote. They come from this device or from a USB stick,
-a memory card or a disk that is plugged in. Nothing is changed, copied or sent anywhere.
+Photos and home videos on the TV, with a remote. They come from this device, where a phone can
+send them, or from a USB stick, a memory card or a disk that is plugged in. Nothing is changed,
+copied or sent anywhere.
 
 "Crumpet Photos" is a working name.
 
@@ -20,6 +21,8 @@ a memory card or a disk that is plugged in. Nothing is changed, copied or sent a
 
 A game controller does the same. Made larger, a photo is moved with the arrows.
 
+- **From a phone:** with no photos there yet, one press opens [Phone as remote](../../remote/README.md),
+  which takes them from a phone. A child does not get that button, as that app lets phones in.
 - **Sticks** show up by themselves, before what is on the device. They are opened for reading only,
   so one can be pulled out at any time without harm. When the app closes, other programs can write to them.
 - **On this device** it looks in Pictures, Videos, Downloads and DCIM.
@@ -39,8 +42,8 @@ Other programs can open a photo, a video or a folder with it: `crumpet-photos FI
 
 | Program | What it does | What it links |
 |---|---|---|
-| `crumpet-photos` | Everything on the screen. Opens JPEG, PNG, GIF and WebP | Qt, under the LGPL |
-| `crumpet-photos-open` | Plays videos, and opens HEIC (iPhone), AVIF, JPEG XL, TIFF and raw photos | The same, and at run time FFmpeg and libheif |
+| `crumpet-photos` | Everything on the screen. Opens JPEG, PNG, GIF and WebP | Qt and KWindowSystem, under the LGPL |
+| `crumpet-photos-open` | Plays videos, and opens HEIC (iPhone), AVIF, JPEG XL, TIFF and raw photos | Qt, and at run time FFmpeg and libheif |
 
 There are two for two reasons:
 

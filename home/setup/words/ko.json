@@ -19,7 +19,7 @@
  "Ask for a PIN": "PIN 묻기",
  "Before the system is changed, taken back a version or erased.": "시스템을 바꾸거나 이전 버전으로 되돌리거나 지우기 전에 묻습니다.",
  "Don't ask": "묻지 않기",
- "Any program you run could then change or erase the system.": "실행한 어떤 프로그램이든 시스템을 바꾸거나 지울 수 있게 됩니다.",
+ "Nothing to remember. You then trust every app you open with the whole system.": "기억할 것이 없습니다. 대신 여는 모든 앱에 시스템 전체를 맡기게 됩니다.",
  "Start": "시작",
  "The same PIN once more": "같은 PIN을 한 번 더",
  "The new PIN, 4 digits or more": "새 PIN, 4자리 이상",
@@ -113,5 +113,9 @@
  "The voice built in is hard to understand in this language.": "내장 음성은 이 언어에서 알아듣기 어렵습니다.",
  "Do you want a natural voice?": "자연스러운 음성을 사용할까요?",
  "Download it": "다운로드",
- "Not now": "나중에"
+ "Not now": "나중에",
+ "Other letters": "다른 글자",
+ "More": "더 보기",
+ "Hold OK on a letter for others like it.": "글자에서 OK를 길게 누르면 비슷한 글자가 나옵니다.",
+ "Type a name the way it sounds, then choose its signs in the row at the top.": "이름을 소리 나는 대로 입력한 뒤 맨 윗줄에서 한자를 고르세요."
 }

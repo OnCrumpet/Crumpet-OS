@@ -137,7 +137,7 @@ Window {
         if (page === "protection") return [
             { label: qsTr("Ask for a PIN"), sign: "lock", about: qsTr("Before the system is changed, taken back a version or erased."), run: () => window.askPin("") },
             // Highlighted on a TV, where nobody expects to be asked for a PIN.
-            { label: qsTr("Don't ask"), likely: setup.edition === "tv", about: qsTr("Any program you run could then change or erase the system."), run: () => window.protect("open", "") }]
+            { label: qsTr("Don't ask"), likely: setup.edition === "tv", about: qsTr("Nothing to remember. You then trust every app you open with the whole system."), run: () => window.protect("open", "") }]
         const last = [{ label: qsTr("Start"), sign: "check", run: () => { window.page = "leaving"; setup.finish() } }]
         return !device.ownHome ? last : last.concat(
             { kind: "says", sign: practice.pressed ? "check" : "home", label: qsTr("Press Home"), heard: practice.pressed,
@@ -376,7 +376,7 @@ Window {
     }
     TapHandler { onPressedChanged: remote.touched = true }
 
-    Keyboard { id: keyboard }
+    Keyboard { id: keyboard; knows: setup }
     // Its other way out is a key of a remote.
     Rectangle {
         visible: keyboard.visible

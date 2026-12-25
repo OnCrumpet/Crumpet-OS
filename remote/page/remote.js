@@ -148,13 +148,13 @@
         if (own) return connect();
         return door(w('That code does not work'), w('Each code works once, and only while it is on the TV. Scan the one that is there now, or type it.'), 'code');
       }
-      if (reason === 'full') return door(w('The TV could not remember this phone'), w('It may have no room left.'), 'again');
+      if (reason === 'full') return door(w('The TV could not remember this device'), w('It may have no room left.'), 'again');
       if (!byCode && reason === 'unknown') {
         // Not thrown away: anyone could say this in the TV's place. A new code replaces it.
-        return door(w('The TV does not know this phone any more'), w('On the TV, open “%1” and scan the code, or type it here.', app), 'code');
+        return door(w('The TV does not know this device any more'), w('On the TV, open “%1” and scan the code, or type it here.', app), 'code');
       }
       if (was || !$('room').hidden) $('room').classList.add('away');
-      else door(w('The TV does not answer'), w('Is it on, and is this phone on the same Wi-Fi?'), 'again');
+      else door(w('The TV does not answer'), w('Is it on, and is this device on the same network?'), 'again');
       waits = Math.min(waits * 1.6, 15000);
       if (!byCode) retry = setTimeout(() => { if (!document.hidden) connect(); }, waits);
     };
@@ -177,13 +177,18 @@
     const tv = said.tv && said.tv !== 'localhost' ? said.tv : w('TV');
     $('tv').textContent = tv;
     document.title = w('%1 remote', tv);
-    $('about-text').textContent = w('This phone is called “%1” on the TV. Bookmark this page to come back without scanning.', said.name);
+    $('about-text').textContent = w('This device is called “%1” on the TV. Bookmark this page to come back without a new code.', said.name);
     $('warning').hidden = said.steers;
     $('warning').textContent = w('The TV does not let phones press keys at the moment. Sending files works.');
+    $('link-form').hidden = !said.opens;
     sending.part = said.part;
     sending.next();
   }
-  function hear(said) { sending.hear(said); }
+  function hear(said) {
+    if (said.t === 'opened') $('link-said').textContent = said.ok ? w('The TV is opening it.') : said.why === 'child' ? w('The TV does not open this while a child has it.') : w('That is not a web address.');
+    else if (said.t === 'shown') sending.shown(said);
+    else sending.hear(said);
+  }
 
   $('code-form').addEventListener('submit', event => {
     event.preventDefault();
@@ -379,7 +384,7 @@
         } catch {
           if (this.now !== now) return;
           say({ t: 'stop' });
-          return this.finish(w('This phone could not read it.'), true);
+          return this.finish(w('This device could not read it.'), true);
         }
         // The connection may have gone in the meantime.
         if (this.now !== now || !isIn) return;
@@ -395,11 +400,16 @@
       if (show !== undefined) {
         const button = document.createElement('button');
         button.textContent = w('Show on the TV');
+        button.dataset.which = show;
         button.addEventListener('click', () => say({ t: 'show', which: show }));
         this.now.line.append(button);
       }
       this.now = null;
       this.next();
+    },
+    shown({ ok, which }) {
+      const button = document.querySelector(`#sending [data-which="${which}"]`);
+      if (button) button.parentElement.querySelector('span').textContent = ok ? w('On the TV') : w('The TV does not open this while a child has it.');
     },
     hear(said) {
       if (!this.now) return;
@@ -429,6 +439,74 @@
     $(input).addEventListener('change', () => { sending.add($(input).files); $(input).value = ''; });
   }
 
+  // ---- A web address, to open on the TV
+
+  // Shared texts often have words around the address. One inside another address is part of that.
+  const linkIn = typed => {
+    const all = typed.trim(), alone = /^([^\s/:?#]+\.[^\s/:?#]+|localhost|\[[\da-f:]+\])(:\d+)?([/?#]\S*)?$/i.test(all);
+    const found = !alone && all.match(/(https?:\/\/[^\s<>"”»。，、！？）」』】》]+)/i);
+    let link = found ? found[1] : all;
+    if (found && link !== all) {
+      link = link.replace(/[.,;:!?]+$/, '');
+      if (!link.includes('(')) link = link.replace(/\)+[.,;:!?]*$/, '');
+    }
+    // Mostly typed without the start. Things at home rarely have a certificate.
+    if (!/^[a-z][a-z0-9+.-]*:(?!\d)/i.test(link)) link = `${/^(\d+\.){3}\d+([:/]|$)/.test(link) ? 'http' : 'https'}://${link}`;
+    // Browsers take more than the rules for addresses allow, and the TV keeps to the rules.
+    try { return new URL(link).href.replace(/%(?![0-9a-f]{2})/gi, '%25').replace(/[|^`{}\\]/g, encodeURIComponent); } catch { return ''; }
+  };
+  let last = '', lastAt = 0;
+  const openLink = typed => {
+    if (!typed.trim()) return;
+    const link = linkIn(typed);
+    $('link').value = typed.trim();
+    if (link === last && performance.now() - lastAt < 1200) return; // pressed twice
+    $('link-said').textContent = !link ? w('That is not a web address.') : say({ t: 'open', link }) ? '' : w('The TV does not answer');
+    last = link;
+    lastAt = performance.now();
+  };
+  $('link-form').addEventListener('submit', event => { event.preventDefault(); openLink($('link').value); });
+
+  // ---- Dragging from a computer, onto any part of the page
+
+  // A folder is only a name to the browser until someone looks into it.
+  const inside = async entry => {
+    if (entry.isFile) return [await new Promise((good, bad) => entry.file(good, bad))];
+    const reader = entry.createReader(), all = [];
+    for (;;) {
+      const some = await new Promise((good, bad) => reader.readEntries(good, bad)); // a hundred at most
+      if (!some.length) return all;
+      for (const one of some) all.push(...await inside(one));
+    }
+  };
+  const brings = event => !$('room').hidden && ['Files', 'text/uri-list'].some(kind => event.dataTransfer.types.includes(kind));
+  let over = 0;
+  const hold = event => {
+    event.preventDefault(); // Or the browser would open the file in the place of this page.
+    if (!brings(event)) { event.dataTransfer.dropEffect = 'none'; return; }
+    event.dataTransfer.dropEffect = 'copy';
+    if ($('page-send').hidden) open($('tab-send'));
+    $('room').classList.add('over');
+    clearTimeout(over); // It comes again and again as long as something is held over the page.
+    over = setTimeout(() => $('room').classList.remove('over'), 400);
+  };
+  // Both, as the page may change under the pointer.
+  addEventListener('dragenter', hold);
+  addEventListener('dragover', hold);
+  addEventListener('drop', async event => {
+    event.preventDefault();
+    if (!brings(event)) return;
+    // All of this is gone after the first wait.
+    const link = event.dataTransfer.getData('text/uri-list').split('\n').find(line => /^https?:/i.test(line));
+    const files = [...event.dataTransfer.files];
+    const entries = [...event.dataTransfer.items].filter(item => item.kind === 'file').map(item => item.webkitGetAsEntry && item.webkitGetAsEntry());
+    if (!files.length) { if (link && !$('link-form').hidden) openLink(link.trim()); return; }
+    if (!entries.some(entry => entry && entry.isDirectory)) return sending.add(files);
+    for (const [i, entry] of entries.entries()) {
+      try { sending.add(entry ? await inside(entry) : [files[i]]); } catch { sending.add([files[i]]); } // And that says why not.
+    }
+  });
+
   // ---- The pages
 
   const tabs = [...document.querySelectorAll('[role=tab]')];
@@ -452,6 +530,8 @@
     if (!isIn) connect();
   });
 
+  // A computer is there to send something. Its arrows are not what anyone steers a TV with.
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) open($('tab-send'));
   door(w('Looking for the TV'), '', '');
   connect();
 })();

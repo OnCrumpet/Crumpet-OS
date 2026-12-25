@@ -19,7 +19,7 @@
  "Ask for a PIN": "Pedir un PIN",
  "Before the system is changed, taken back a version or erased.": "Antes de cambiar el sistema, volver a una versión anterior o borrarlo.",
  "Don't ask": "No pedirlo",
- "Any program you run could then change or erase the system.": "Cualquier programa que abras podría cambiar o borrar el sistema.",
+ "Nothing to remember. You then trust every app you open with the whole system.": "No tienes que recordar nada. A cambio, confías todo el sistema a cada app que abras.",
  "Start": "Empezar",
  "The same PIN once more": "El mismo PIN otra vez",
  "The new PIN, 4 digits or more": "El nuevo PIN, de 4 cifras o más",
@@ -113,5 +113,9 @@
  "The voice built in is hard to understand in this language.": "La voz incluida es difícil de entender en este idioma.",
  "Do you want a natural voice?": "¿Quieres una voz natural?",
  "Download it": "Descargarla",
- "Not now": "Ahora no"
+ "Not now": "Ahora no",
+ "Other letters": "Otras letras",
+ "More": "Más",
+ "Hold OK on a letter for others like it.": "Mantén OK en una letra para ver otras parecidas.",
+ "Type a name the way it sounds, then choose its signs in the row at the top.": "Escribe el nombre como suena y elige sus caracteres en la fila de arriba."
 }

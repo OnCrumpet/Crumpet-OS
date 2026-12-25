@@ -1,11 +1,14 @@
 #!/bin/bash
-# Makes what lets a phone be the TV's remote, and tests what can be tested without a screen.
+# Makes what lets a phone be the TV's remote, and what lets phones and computers show films and
+# pictures on it, and tests what can be tested without a screen.
 set -ex
-build=$(mktemp -d)
-cmake -S "$SRCDIR/remote" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
-cmake --build "$build"
-# There is no network here, not even to itself. The tests get one of their own that leads nowhere
-# else.
-unshare --user --map-root-user --net sh -c 'ip link set lo up && ctest --test-dir "$1" --output-on-failure' - "$build"
-DESTDIR=$DESTDIR cmake --install "$build"
+for part in remote cast; do
+  build=$(mktemp -d)
+  cmake -S "$SRCDIR/$part" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build "$build"
+  # There is no network here, not even to itself. The tests get one of their own that leads nowhere
+  # else, with one address besides 127.0.0.1.
+  unshare --user --map-root-user --net sh -c 'ip link set lo up && ip addr add 192.0.2.1/32 dev lo && ctest --test-dir "$1" --output-on-failure' - "$build"
+  DESTDIR=$DESTDIR cmake --install "$build"
+done
 "$SRCDIR/voice/build.chroot"

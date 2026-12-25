@@ -1,10 +1,14 @@
 #include "decide.h"
 #include <QRegularExpression>
+#include <QtMath>
 
 namespace decide {
 
 static const QStringList own = {QStringLiteral("io.github.oncrumpet.market"), QStringLiteral("io.github.oncrumpet.browser"),
-                                 QStringLiteral("io.github.oncrumpet.photos"), QStringLiteral("io.github.oncrumpet.remote")};
+                                 QStringLiteral("io.github.oncrumpet.photos"), QStringLiteral("io.github.oncrumpet.remote"),
+                                 QStringLiteral("io.github.oncrumpet.help"), QStringLiteral("io.github.oncrumpet.weather"),
+                                 QStringLiteral("io.github.oncrumpet.files"), QStringLiteral("io.github.oncrumpet.cast"),
+                                 QStringLiteral("io.github.oncrumpet.movein")};
 
 Place placeOf(const App &app, const QStringList &home, const QStringList &removed)
 {
@@ -19,6 +23,40 @@ Place placeOf(const App &app, const QStringList &home, const QStringList &remove
     if (app.terminal || app.path.startsWith(QLatin1String("/usr/")))
         return Place::Tool;
     return removed.contains(app.id) ? Place::Other : Place::Home;
+}
+
+QStringList forChildren(QStringList apps)
+{
+    // Market adds and removes apps, the remote, casting and Move in let other devices in, Files deletes for
+    // everyone, and everything can be done in Konsole.
+    for (const char *app : {"io.github.oncrumpet.market", "io.github.oncrumpet.remote", "io.github.oncrumpet.cast", "io.github.oncrumpet.movein", "io.github.oncrumpet.files",
+                             "org.kde.konsole"})
+        apps.removeAll(QLatin1String(app));
+    return apps;
+}
+
+static const QLatin1String web("io.github.oncrumpet.browser.app-");
+
+bool isWebApp(const QString &id)
+{
+    return id.startsWith(web);
+}
+
+QStringList removalOf(const QString &id, const QString &path, const QString &flatpak, const QStringList &exec)
+{
+    if (isWebApp(id)) {
+        // The browser keeps the list of them, and takes its entry away itself.
+        const QString which = id.sliced(web.size());
+        const qsizetype at = exec.indexOf(QLatin1String("--app=") + which);
+        if (at < 1 || which.isEmpty())
+            return {};
+        return exec.first(at) + QStringList(QLatin1String("--remove-app=") + which);
+    }
+    const QString app = flatpak.isEmpty() ? id : flatpak;
+    if (!path.contains(QLatin1String("/flatpak/")) || app.startsWith(QLatin1Char('-')) || own.contains(id) || own.contains(app))
+        return {};
+    return {QStringLiteral("flatpak"), QStringLiteral("uninstall"), QStringLiteral("--noninteractive"), QStringLiteral("--assumeyes"),
+            path.startsWith(QLatin1String("/var/lib/flatpak/")) ? QStringLiteral("--system") : QStringLiteral("--user"), app};
 }
 
 QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed)
@@ -101,6 +139,18 @@ QString appOfUnit(const QString &cgroup)
 bool mayShow(const QString &entry, const QString &unit, const QStringList &allowed)
 {
     return allowed.contains(entry) || allowed.contains(unit);
+}
+
+QString cameFrom(const Shown &now, const Shown &before, bool fromHome, bool chosen)
+{
+    if (fromHome || chosen)
+        return {};
+    if (before.id.isEmpty()) // It closed, and led back here itself.
+        return now.from;
+    if (now.app != before.app || (now.app.isEmpty() && now.pid != before.pid))
+        return before.id;
+    // One app may change its window: a picture while it starts, a film.
+    return now.from.isEmpty() ? before.from : now.from;
 }
 
 int warnAt(int left, int &warned)
@@ -255,6 +305,30 @@ QString withoutYear(QString format)
 int volumeStep(int percent, int by)
 {
     return qBound(0, percent + by, 100);
+}
+
+float musicLevel(int percent)
+{
+    if (percent <= 0)
+        return 0;
+    const double decibels = percent < 50 ? (percent - 50) * 0.5 : qMin(percent, 100) * 0.2 - 10;
+    return float(qPow(10, decibels / 20));
+}
+
+QString soundFrom(const QString &output, const QString &plug, const QString &form)
+{
+    using namespace Qt::StringLiterals;
+    if (!output.startsWith("alsa_output."_L1) || output.startsWith("alsa_output.usb-"_L1))
+        return {};
+    const QString all = (output + u' ' + plug + u' ' + form).toLower();
+    const auto says = [&](QLatin1StringView word) { return all.contains(word); };
+    if (says("hdmi"_L1) || says("displayport"_L1))
+        return u"tv"_s;
+    if (says("iec958"_L1) || says("spdif"_L1))
+        return u"digital"_s;
+    if (says("headphone"_L1) || says("headset"_L1))
+        return u"headphones"_s;
+    return u"speakers"_s;
 }
 
 }

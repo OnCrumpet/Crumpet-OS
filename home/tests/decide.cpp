@@ -104,6 +104,8 @@ private Q_SLOTS:
         QCOMPARE(place({"assistant", "/usr/share/applications/assistant.desktop"}), Place::Tool);
         QCOMPARE(place({market, "/usr/share/applications/m.desktop"}), Place::Home);
         QCOMPARE(place({"io.github.oncrumpet.photos", "/usr/share/applications/p.desktop"}), Place::Home);
+        QCOMPARE(place({"io.github.oncrumpet.files", "/usr/share/applications/f.desktop"}), Place::Home);
+        QCOMPARE(place({"io.github.oncrumpet.movein", "/usr/share/applications/m.desktop"}), Place::Home);
         QCOMPARE(place({"org.example.Films", "/var/lib/flatpak/exports/share/applications/f.desktop"}), Place::Home);
         QCOMPARE(place({"org.example.Films", "/var/lib/flatpak/f.desktop"}, {}, {"org.example.Films"}), Place::Other);
         // Someone who wants a tool on the home row may have it there.
@@ -112,10 +114,45 @@ private Q_SLOTS:
         QCOMPARE(place({"io.github.oncrumpet.home.try", "/usr/share/x"}), Place::Nowhere);
         QCOMPARE(place({"htop", "/var/x", false, true}), Place::Tool);
     }
+    void whatPeopleAddedCanBeTakenOff()
+    {
+        const auto of = [](const char *id, const char *path, const char *flatpak = "", QStringList exec = {}) {
+            return removalOf(QString::fromLatin1(id), QString::fromLatin1(path), QString::fromLatin1(flatpak), exec).join(QLatin1Char(' '));
+        };
+        const QString uninstall = QStringLiteral("flatpak uninstall --noninteractive --assumeyes ");
+        QCOMPARE(of("org.videolan.VLC", "/var/lib/flatpak/exports/share/applications/org.videolan.VLC.desktop", "org.videolan.VLC"), uninstall + QStringLiteral("--system org.videolan.VLC"));
+        QCOMPARE(of("org.videolan.VLC", "/home/crumpet/.local/share/flatpak/exports/share/applications/org.videolan.VLC.desktop"), uninstall + QStringLiteral("--user org.videolan.VLC"));
+        // Some bring several entries.
+        QCOMPARE(of("org.libreoffice.LibreOffice.writer", "/var/lib/flatpak/exports/share/applications/a.desktop", "org.libreoffice.LibreOffice"), uninstall + QStringLiteral("--system org.libreoffice.LibreOffice"));
+        // What came with the system, what everything else comes from, and what flatpak would take for an option.
+        QCOMPARE(of("org.kde.konsole", "/usr/share/applications/org.kde.konsole.desktop"), QString());
+        QCOMPARE(of("io.github.oncrumpet.market", "/var/lib/flatpak/exports/share/applications/io.github.oncrumpet.market.desktop"), QString());
+        QCOMPARE(of("io.github.oncrumpet.browser", "/var/lib/flatpak/exports/share/applications/io.github.oncrumpet.browser.desktop"), QString());
+        QCOMPARE(of("a", "/var/lib/flatpak/exports/share/applications/a.desktop", "--all"), QString());
+        // Websites belong to the browser. Without its own word for which one, nothing is started.
+        const char *site = "io.github.oncrumpet.browser.app-netflix-1", *there = "/home/crumpet/.local/share/applications/io.github.oncrumpet.browser.app-netflix-1.desktop";
+        QCOMPARE(of(site, there, "", {QStringLiteral("/opt/browser"), QStringLiteral("--tv"), QStringLiteral("--app=netflix-1")}), QStringLiteral("/opt/browser --tv --remove-app=netflix-1"));
+        QCOMPARE(of(site, there, "", {QStringLiteral("/opt/browser"), QStringLiteral("--app=netflix-12")}), QString());
+        QCOMPARE(of(site, there, "", {QStringLiteral("--app=netflix-1")}), QString());
+    }
     void theRowKeepsItsOrder()
     {
         QCOMPARE(arrange({}, {"films", browser, market}, {}), QStringList({market, browser, "films"}));
         QCOMPARE(arrange({"films", market, "gone", "films"}, {"new", "films", market, browser}, {browser}), QStringList({"films", market, "new"}));
+    }
+    void someAppsAreNotForChildren()
+    {
+        const QString photos = "io.github.oncrumpet.photos";
+        QCOMPARE(forChildren({photos, market, "io.github.oncrumpet.files", "films", "org.kde.konsole", "io.github.oncrumpet.movein", "io.github.oncrumpet.cast", "io.github.oncrumpet.remote"}), QStringList({photos, "films"}));
+    }
+    void musicStaysBehind()
+    {
+        QCOMPARE(musicLevel(0), 0.f);
+        QCOMPARE(musicLevel(50), 1.f);
+        QVERIFY(musicLevel(5) < 0.08f);
+        QVERIFY(qAbs(musicLevel(100) - 3.162f) < 0.001f);
+        for (int percent = 1; percent <= 100; ++percent)
+            QVERIFY(musicLevel(percent) > musicLevel(percent - 1));
     }
     void aDateNeedsNoYear()
     {
@@ -309,6 +346,23 @@ private Q_SLOTS:
         QVERIFY(mayShow({}, QStringLiteral("a"), {QStringLiteral("a")}));
         QVERIFY(!mayShow({}, {}, {QStringLiteral("a")}));
     }
+    void closingAnAppLeadsWhereItCameFrom()
+    {
+        const Shown a{"a", "photos", 1, {}}, b{"b", "remote", 2, "a"}, gone;
+        QCOMPARE(cameFrom({"b", "remote", 2, {}}, a, false, false), QString("a"));
+        // From the home screen or its menu, also when it was opened from an app before.
+        QCOMPARE(cameFrom(b, gone, true, false), QString());
+        QCOMPARE(cameFrom(b, {"c", "market", 3, {}}, false, true), QString());
+        // Three deep: when c closes, b keeps its own way back.
+        QCOMPARE(cameFrom({"c", "market", 3, {}}, b, false, false), QString("b"));
+        QCOMPARE(cameFrom(b, gone, false, false), QString("a"));
+        // The same app with another window.
+        QCOMPARE(cameFrom({"b2", "remote", 2, {}}, b, false, false), QString("a"));
+        QCOMPARE(cameFrom({"a2", "photos", 1, {}}, a, false, false), QString());
+        // Two programs without an entry are not one app.
+        QCOMPARE(cameFrom({"y", "", 5, {}}, {"x", "", 4, {}}, false, false), QString("x"));
+        QCOMPARE(cameFrom({"x2", "", 4, {}}, {"x", "", 4, "a"}, false, false), QString("a"));
+    }
     void aChildIsWarnedOnceEach()
     {
         int warned = 0;
@@ -328,6 +382,17 @@ private Q_SLOTS:
     {
         QCOMPARE(volumeStep(98, 5), 100);
         QCOMPARE(volumeStep(3, -5), 0);
+    }
+    void soundInPlainWords()
+    {
+        const auto built = QStringLiteral("alsa_output.pci-0000_00_1f.3.analog-stereo");
+        QCOMPARE(soundFrom(built, QStringLiteral("analog-output-speaker"), QStringLiteral("internal")), QStringLiteral("speakers"));
+        QCOMPARE(soundFrom(built, QStringLiteral("analog-output-headphones"), QStringLiteral("internal")), QStringLiteral("headphones"));
+        QCOMPARE(soundFrom(built, QString(), QString()), QStringLiteral("speakers"));
+        QCOMPARE(soundFrom(QStringLiteral("alsa_output.pci-0000_01_00.1.hdmi-stereo-extra1"), QStringLiteral("hdmi-output-1"), QString()), QStringLiteral("tv"));
+        QCOMPARE(soundFrom(QStringLiteral("alsa_output.pci-0000_00_1f.3.iec958-stereo"), QStringLiteral("iec958-stereo-output"), QString()), QStringLiteral("digital"));
+        QCOMPARE(soundFrom(QStringLiteral("alsa_output.usb-Jabra_Link-00.analog-stereo"), QStringLiteral("analog-output"), QString()), QString());
+        QCOMPARE(soundFrom(QStringLiteral("bluez_output.AA_BB.1"), QStringLiteral("headphone-output"), QStringLiteral("headphone")), QString());
     }
 };
 QTEST_GUILESS_MAIN(DecideTest)

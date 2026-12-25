@@ -19,7 +19,7 @@
  "Ask for a PIN": "要求输入 PIN 码",
  "Before the system is changed, taken back a version or erased.": "在更改系统、退回旧版本或抹掉系统之前要求输入。",
  "Don't ask": "不要求",
- "Any program you run could then change or erase the system.": "这样，您运行的任何程序都可能更改或抹掉系统。",
+ "Nothing to remember. You then trust every app you open with the whole system.": "无需记住任何东西。但这样一来，您就把整个系统托付给了您打开的每个应用。",
  "Start": "开始",
  "The same PIN once more": "再输入一次相同的 PIN 码",
  "The new PIN, 4 digits or more": "新的 PIN 码，至少 4 位数字",
@@ -113,5 +113,9 @@
  "The voice built in is hard to understand in this language.": "内置语音说这种语言时很难听懂。",
  "Do you want a natural voice?": "想要自然的语音吗？",
  "Download it": "下载",
- "Not now": "暂不"
+ "Not now": "暂不",
+ "Other letters": "其他字母",
+ "More": "更多",
+ "Hold OK on a letter for others like it.": "在字母上按住 OK 可显示相近的字母。",
+ "Type a name the way it sounds, then choose its signs in the row at the top.": "输入拼音，然后在最上面一行选字。"
 }

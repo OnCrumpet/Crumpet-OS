@@ -90,6 +90,8 @@ fi
 timeout $((300 * slower)) systemctl is-system-running --wait
 if [ -e $told ]; then
   check_settings "is still there after a restart"
+  # Written anew at each start, so what tools/checks/all/zone.sh saw before the restart says nothing here.
+  check "apps are told the time zone after a restart" is "$(cat /etc/timezone)" Europe/Berlin
   check "the first setup does not come again" test ! -e /run/user/1000/crumpet-setup-shown
   check "someone is signed in after a restart" wait_for 120 session
   check "the shell is running after a restart" wait_for 120 shell_up
@@ -127,7 +129,7 @@ done
 # They are started in English, as that name is another one in the language that was chosen: Kalk
 # is "Calculator" in one and "Calculatrice" in the other.
 declare -A apps=(
-  [desk]="ark:ark elisa:elisa gwenview:gwenview haruna:haruna kate:kate kcalc:kcalc kdeconnect-app:connect okular:okular plasma-systemmonitor:monitor skanpage:skanpage"
+  [desk]="ark:ark elisa:elisa gwenview:gwenview haruna:haruna kate:kate kcalc:kcalc kclock:clock kdeconnect-app:connect kweather:weather okular:okular plasma-systemmonitor:monitor skanpage:skanpage"
   [phone]="calindori:calindori elisa:elisa kalk:calculator kclock:clock koko:koko krecorder:recorder kweather:weather plasma-camera:camera"
 )
 for app in $(shell_up > /dev/null && echo ${apps[$edition]:-}); do

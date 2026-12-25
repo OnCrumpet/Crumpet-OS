@@ -28,12 +28,12 @@ Window {
     // Smaller again, a little at a time, where one phone of the list would not fit any more.
     property real fit: 1
     readonly property real spare: list.height - (phones.list.length ? 100 * t : 0)
+    // They would only move with the next picture, after more steps than it takes.
+    function lay() { for (const part of [both, typed, how]) part.forceLayout() }
     function shrink() {
-        while (visible && spare < 0 && fit > 0.6) {
-            fit -= 0.05
-            // They would only move with the next picture, after more steps than it takes.
-            for (const part of [both, typed, how]) part.forceLayout()
-        }
+        if (!visible || all.height <= 0) return
+        lay()
+        while (spare < 0 && fit > 0.6) { fit -= 0.05; lay() }
     }
     onSpareChanged: Qt.callLater(shrink)
     onSizeChanged: fit = 1
@@ -41,7 +41,7 @@ Window {
 
     property string sure: ""        // the phone that was chosen once, and is asked about again
     property string news: ""        // the phone that was just paired
-    onVisibleChanged: { fit = 1; sure = ""; news = ""; list.currentIndex = 0 }
+    onVisibleChanged: { fit = 1; Qt.callLater(shrink); sure = ""; news = ""; list.currentIndex = 0 }
     Connections { target: server; function onPaired(name) { window.news = name; window.sure = "" } }
 
     Item {
@@ -70,21 +70,21 @@ Window {
             anchors.left: parent.left // so that it changes sides in Arabic
             width: parent.width - square.width - 100 * window.u
             spacing: 26 * window.u
-            Words { width: parent.width; text: qsTr("Use a phone as remote"); font { pixelSize: 64 * window.u * Math.min(window.size, 1.2); weight: Font.Bold; letterSpacing: -1 * window.u } }
+            Words { width: parent.width; text: qsTr("Connect a phone"); font { pixelSize: 64 * window.u * Math.min(window.size, 1.2); weight: Font.Bold; letterSpacing: -1 * window.u } }
             Words {
                 width: parent.width
                 color: server.blocked ? window.bad : window.dim
                 lineHeight: 1.2
-                text: server.address ? qsTr("Point the phone's camera at the square and open the link. The phone becomes remote, keyboard and touchpad, and can send photos and files. There is nothing to install.")
+                text: !server.blocked && !server.offline ? qsTr("Point the phone's camera at the square and open the link. The phone becomes remote, keyboard and touchpad, and can send photos and files. There is nothing to install.")
                     : server.blocked ? qsTr("Another program on this device is in the way. Do not open the remote on a phone until this device was restarted.")
                                      : qsTr("This device is not on a network yet. Connect it to the Wi-Fi or cable that the phone uses, under Settings on the home screen.")
             }
             Column {
                 id: typed
-                visible: server.address !== ""
+                visible: !server.blocked && !server.offline
                 width: parent.width
                 spacing: 8 * window.u
-                Words { width: parent.width; color: window.dim; font.pixelSize: 32 * window.t; text: qsTr("If it cannot scan, open this address on it and type the code:") }
+                Words { width: parent.width; color: window.dim; font.pixelSize: 32 * window.t; text: qsTr("On a computer, or if it cannot scan, open this address and type the code:") }
                 Flow {
                     id: both
                     width: parent.width

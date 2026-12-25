@@ -1,5 +1,6 @@
 // The apps on this device, in the groups the home screen shows, and starting them.
 #pragma once
+#include <QElapsedTimer>
 #include <QObject>
 #include <QSettings>
 #include <QTimer>
@@ -24,6 +25,14 @@ public:
     QString entryFor(const QString &windowName) const;
     /// The app that was starting is there, or there is no use in waiting for it.
     Q_INVOKABLE void arrived();
+    /// An app is starting, and no window of it was in front yet.
+    bool waits() const { return !m_starting.isEmpty() && !m_arrives.isActive(); }
+    /// The person does not want to wait for it. It opens behind the home screen then.
+    Q_INVOKABLE void leave();
+    /// Whether this app was left while it started, a short time ago. Without a name: whether any was.
+    bool wasLeft(const QString &id) const;
+    /// The person went to it after all.
+    void forgiveLeft() { m_left.clear(); }
     /// Only `ids` can be started from now on, or everything again.
     void hold(bool on, const QStringList &ids);
     /// Every app that a child could be given: not Crumpet Market, which adds others, nor what lets phones in.
@@ -48,16 +57,27 @@ public:
     Q_INVOKABLE void move(const QString &id, int by);
     Q_INVOKABLE void addToHome(const QString &id);
     Q_INVOKABLE void removeFromHome(const QString &id);
+    /// Takes the app off this device. gone() or couldNotRemove() says how it went.
+    Q_INVOKABLE void uninstall(const QString &id);
+    /// The names of what goes along with it: an office suite is one app with an entry for each program.
+    Q_INVOKABLE QStringList goesAlong(const QString &id) const;
 Q_SIGNALS:
     void changed();
     void startingChanged();
+    /// Without a reason: it may still be on its way.
     void couldNotStart(const QString &name, const QString &why);
+    /// It was taken off this device. `asked`: from here, and not in Crumpet Market or the browser.
+    void gone(const QString &id, const QString &name, bool asked);
+    void couldNotRemove(const QString &id, const QString &name);
 
 private:
     void read();
     void save(const QStringList &row);
     void begin(const QString &id, const QList<QUrl> &urls = {});
     void run(const KService::Ptr &service, const QList<QUrl> &urls = {});
+    QStringList siblings(const QString &id) const;
+    void lookForGone(const QStringList &before);
+    void stays(const QString &id, int removal);
     QSettings m_settings;
     QVariantList m_home, m_others, m_tools, m_allowed;
     QVariantMap m_starting;
@@ -71,4 +91,11 @@ private:
     QSet<QString> m_iconless; // those whose icon was not there at first
     int m_looks = 0;
     int m_waits = 0;
+    int m_begins = 0; // counts them, so that a late answer is not taken for another app's
+    struct Leaving { QString name; int removal = 0; };
+    QHash<QString, Leaving> m_leaving; // those being taken off
+    QHash<QString, QString> m_along;   // other entries of the same app, and which one was asked for
+    int m_removals = 0;
+    QHash<QString, QElapsedTimer> m_left;
+    QHash<QString, QString> m_webNames;
 };

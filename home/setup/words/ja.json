@@ -19,7 +19,7 @@
  "Ask for a PIN": "PIN を求める",
  "Before the system is changed, taken back a version or erased.": "システムの変更、前のバージョンに戻す操作、消去の前に求めます。",
  "Don't ask": "求めない",
- "Any program you run could then change or erase the system.": "起動したどのプログラムでも、システムを変更または消去できるようになります。",
+ "Nothing to remember. You then trust every app you open with the whole system.": "覚えておくものはありません。その代わり、開くすべてのアプリにシステム全体を任せることになります。",
  "Start": "はじめる",
  "The same PIN once more": "同じ PIN をもう一度",
  "The new PIN, 4 digits or more": "新しい PIN（4 桁以上）",
@@ -113,5 +113,9 @@
  "The voice built in is hard to understand in this language.": "内蔵の音声はこの言語では聞き取りにくいです。",
  "Do you want a natural voice?": "自然な音声を使いますか？",
  "Download it": "ダウンロードする",
- "Not now": "今はしない"
+ "Not now": "今はしない",
+ "Other letters": "ほかの文字",
+ "More": "もっと見る",
+ "Hold OK on a letter for others like it.": "文字の上で OK を長押しすると、似た文字が出ます。",
+ "Type a name the way it sounds, then choose its signs in the row at the top.": "読みを入力してから、上の行で漢字を選びます。"
 }

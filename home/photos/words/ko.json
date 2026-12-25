@@ -32,5 +32,7 @@
  "This photo cannot be opened": "이 사진을 열 수 없습니다",
  "Looking for more…": "더 찾는 중…",
  "Plug in a USB stick or a memory card with photos or videos. They show up here by themselves.": "사진이나 동영상이 담긴 USB 메모리나 메모리 카드를 꽂으세요. 여기에 자동으로 나타납니다.",
- "Or send them from a phone: open “%1” on the home screen.": "또는 휴대전화에서 보내세요. 홈 화면에서 ‘%1’ 앱을 여세요."
+ "Your phone can send photos and videos here. There is no app to install.": "휴대폰에서 사진과 동영상을 여기로 보낼 수 있습니다. 앱을 설치할 필요가 없습니다.",
+ "Send from a phone": "휴대폰에서 보내기",
+ "%1 could not be opened": "%1 앱을 열 수 없습니다"
 }
