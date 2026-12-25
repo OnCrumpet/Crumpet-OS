@@ -300,12 +300,14 @@ Window {
     Binding { target: keys; property: "backLeaves"; value: Games.deaf(window.hears) }
     // The app gets it as Escape. Pressed again it leads home, or Back would do nothing at all in many.
     Binding { target: keys; property: "backAsks"; value: pointer.backUnknown }
-    Timer { id: backAgain; interval: 6000 }
-    onHearsChanged: backAgain.stop() // The quick menu came over it, for example.
+    Timer { id: backAgain; interval: 6000; onTriggered: notes.drop("back") }
+    function onlyOnce() { backAgain.stop(); notes.drop("back") }
+    onHearsChanged: onlyOnce() // The quick menu came over it, for example.
     function backOnce() {
-        if (backAgain.running) { backAgain.stop(); notes.drop("back"); keys.askHome(); return }
+        if (backAgain.running) { onlyOnce(); keys.askHome(); return }
         backAgain.restart()
         pointer.escape()
+        notes.drop("pointer") // It would wait behind that, and be too late.
         notes.say({ topic: "back", icon: "go-home", title: qsTr("Back again leads to the home screen") })
     }
     Binding { target: pointer; property: "window"; value: windows.front }
@@ -327,8 +329,7 @@ Window {
     property string inFront: windows.front
     property string wayOutOf: ""       // the app that the note is about, which may open more windows
     onInFrontChanged: {
-        backAgain.stop()
-        notes.drop("back")
+        onlyOnce()
         const app = windows.open.find(one => one.window === inFront)
         if (!app || (app.id || app.icon) !== wayOutOf) notes.drop("way")
         // Later, once the rows know of a new window.

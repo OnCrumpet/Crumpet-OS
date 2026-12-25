@@ -367,6 +367,16 @@ bool knowsBack(const QStringList &categories)
     return categories.contains(QLatin1String("WebBrowser")) || categories.contains(QLatin1String("FileManager"));
 }
 
+bool staysBehind(const Asks &asks)
+{
+    using namespace Qt::StringLiterals;
+    if (!asks.atHome || asks.wanted || asks.leftAgo < 0 || asks.leftAgo >= 180000)
+        return false;
+    // Websites all show in the browser's window.
+    const bool again = !asks.starts.isEmpty() && (asks.app.isEmpty() || asks.app == asks.starts || (isWebApp(asks.starts) && asks.app == "io.github.oncrumpet.browser"_L1));
+    return !again;
+}
+
 bool beginsWithPointer(const QString &app, const QStringList &categories, const QStringList &plugged)
 {
     return onlyKnowsMouse(app)
