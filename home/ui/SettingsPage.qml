@@ -7,9 +7,14 @@ FocusScope {
     signal type(var what)
     signal takeBack(string topic)     // what was asked about this has settled itself
     signal tell(string title, string text)
-    signal wantsPin(var then)
+    signal wantsPin(var then)          // a new one is chosen, then `then` is run, if there is one
+    signal changesPin()
+    signal endsPin()
     property bool typing: false
+    readonly property string spokenTitle: qsTr("Settings")
     property string section: "network"
+    /// The page that says how far an update is, is on the screen.
+    readonly property bool watching: visible && section === "system"
     // The list one has gone into from a section, or an empty text: "languages", "countries",
     // "allCountries", "keyboards", "allKeyboards", "zones", "modes", "?" for the regions of the
     // world, or such a region.
@@ -40,7 +45,7 @@ FocusScope {
         trail = []
         left.currentIndex = left.stay = sections.findIndex(s => s.name === section)
         opened()
-        if (name) { right.toFirst(); right.forceActiveFocus() } else left.forceActiveFocus()
+        if (name) { right.toFirst(); right.forceActiveFocus(); right.look() } else left.forceActiveFocus()
     }
     function go(to) {
         trail = [...trail, right.currentIndex]
@@ -59,7 +64,7 @@ FocusScope {
     function opened() {
         if (section === "network") network.look()
         if (section === "picture") device.readPicture()
-        if (section === "system") device.readSystem()
+        if (section === "system") { device.readSystem(); if (systemPin.can) systemPin.look() }
         if (section === "tv") tv.ask()
     }
 
@@ -142,7 +147,13 @@ FocusScope {
             { kind: "slider", label: qsTr("Volume"), sign: "sound", value: sound.volume, change: by => sound.step(by * 5) },
             { kind: "switch", label: qsTr("Sound off"), sign: "silent", value: sound.muted, run: () => sound.mute() },
             { kind: "head", label: qsTr("Where it plays") }]
-        for (const o of sound.outputs) lines.push({ kind: "choice", label: o.name, value: o.used, run: () => sound.use(o.id) })
+        for (const o of sound.outputs) lines.push({ kind: "choice", label: o.name, about: o.own || "", value: o.used, run: () => sound.use(o.id) })
+        lines.push({ kind: "head", label: qsTr("Home screen") })
+        if (music.able) {
+            lines.push({ kind: "switch", label: qsTr("Music"), about: qsTr("Soft, and never while something else plays."), value: music.on, run: () => music.on = !music.on })
+            if (music.on) lines.push({ kind: "slider", label: qsTr("Volume of the music"), sign: "sound", value: music.volume, change: by => music.volume += by * 5 })
+        }
+        lines.push({ kind: "switch", label: qsTr("Sounds of the buttons"), about: qsTr("Only here, and never while something plays."), value: device.clicks, run: () => device.clicks = !device.clicks })
         return lines
     }
     function pictureLines() {
@@ -150,6 +161,8 @@ FocusScope {
             { kind: "slider", label: qsTr("Size of words and pictures"), sign: "screen", about: qsTr("Here, and in many apps when they are opened again"), value: (device.size - 0.8) / 0.8 * 100, says: Math.round(device.size * 100) + "%",
               change: by => device.size = Math.max(0.8, Math.min(1.6, Math.round((device.size + by * 0.1) * 10) / 10)) },
             { kind: "switch", label: qsTr("High contrast"), sign: "contrast", about: qsTr("White on black, with a line around what can be chosen."), value: device.contrast, run: () => device.contrast = !device.contrast }]
+        // Also where the voice does not know the language, or nobody could switch it off.
+        if (aloud.able || aloud.on) lines.push({ kind: "switch", label: qsTr("Read the screen aloud"), sign: "sound", about: qsTr("Here and in the quick menu. Apps have to do it themselves."), value: aloud.on, run: () => aloud.on = !aloud.on })
         const best = device.modes.find(m => m.best), used = device.modes.find(m => m.used)
         if (!device.modes.length) return lines
         lines.push({ kind: "head", label: qsTr("Resolution") })
@@ -207,8 +220,11 @@ FocusScope {
             { kind: "go", label: qsTr("Time zone"), says: device.zone.split("/").pop().replace(/_/g, " "), run: () => go("zones") },
             { kind: "switch", label: qsTr("12-hour clock"), value: device.halfDays, run: () => device.halfDays = !device.halfDays }]
     }
+    readonly property var colours: ({ orange: qsTr("Orange"), gold: qsTr("Gold"), green: qsTr("Green"), blue: qsTr("Blue"), violet: qsTr("Violet"), pink: qsTr("Pink") })
     function homeLines() {
         return [
+            { label: qsTr("Colour"), about: qsTr("Of what stands out, here and on the home screen."), sign: "dot", tint: Look.deepAccent, says: colours[device.colour] || colours.orange,
+              run: () => ask({ title: qsTr("Colour"), choices: Object.keys(colours).map(name => ({ kind: "choice", label: colours[name], sign: "dot", tint: Look.colours[name][1], value: name === device.colour, run: () => device.colour = name })) }) },
             { kind: "switch", label: qsTr("Less movement"), about: qsTr("Things change at once instead of sliding."), value: device.calm, run: () => device.calm = !device.calm },
             { kind: "switch", label: qsTr("Show “Get started”"), about: qsTr("A row with a few things to add to a new device."), value: device.suggests, run: () => device.suggests = !device.suggests },
             { kind: "switch", label: qsTr("Show system tools"), about: qsTr("A last row with the programs that came with the system. Most need a mouse."), value: device.showTools, run: () => device.showTools = !device.showTools },
@@ -218,34 +234,66 @@ FocusScope {
             { kind: "head", label: qsTr("Make it yours") },
             { kind: "says", label: qsTr("Every page is a plain file"), about: qsTr("Copy one from /usr/share/crumpet-home/ui to ~/.local/share/crumpet-home/ui and change it. If it does not work, the original is used.") }]
     }
+    function eraseLine() {
+        return { label: qsTr("Erase this device"), sign: "bin", danger: true, about: qsTr("For a fresh start, or before you give it away."), says: device.erasing ? qsTr("One moment") : "",
+        run: () => device.erasing || ask({ title: qsTr("Erase this device?"),
+            text: qsTr("All files, apps, accounts and settings on this device are erased. This cannot be undone."),
+            choices: [{ label: qsTr("Leave it as it is") }, { label: qsTr("Erase everything"), sign: "bin", danger: true, about: qsTr("The device restarts at once."), run: () => device.eraseEverything() }] }) }
+    }
     function systemLines() {
         const lines = [{ kind: "says", label: device.version, sign: "info" }]
+        // An update that begins now would stop it.
+        if (device.erasing) return [...lines, eraseLine()]
+        // What only takes a while can be stood on, or the remote would move on to the next line.
         const states = {
             idle: { label: qsTr("Look for an update"), about: device.updateSays || device.looked, run: () => device.checkForUpdate() },
-            busy: { kind: "says", label: qsTr("The system is being changed"), about: qsTr("This can be an update that comes by itself. Nothing restarts without you.") },
-            checking: { kind: "says", label: qsTr("Looking for an update") },
+            busy: { label: qsTr("The system is being changed"), about: qsTr("This can be an update that comes by itself. Nothing restarts without you.") },
+            checking: { label: qsTr("Looking for an update") },
             available: { label: qsTr("Install version %1").arg(device.updateVersion), about: qsTr("You can go on watching. It starts with the next restart."), run: () => device.installUpdate() },
-            installing: { kind: "says", label: device.updateVersion ? qsTr("Installing version %1").arg(device.updateVersion) : qsTr("Changing the system"), says: device.updateDone + "%" },
-            restart: { label: qsTr("Restart into version %1").arg(device.updateVersion), about: qsTr("If it does not work, this device goes back by itself."), run: () => device.restart() },
+            installing: { label: device.updateVersion ? qsTr("Installing version %1").arg(device.updateVersion) : qsTr("Changing the system"), says: device.updateDone + "%" },
+            restart: { label: qsTr("Restart into version %1").arg(device.updateVersion), about: qsTr("If it does not work, this device goes back by itself."),
+                // It comes to where the remote waits, so a second OK may have been meant for something else.
+                run: () => ask({ title: qsTr("Restart now?"), choices: [{ label: qsTr("Later") }, { label: qsTr("Restart"), sign: "restart", run: () => device.restart() }] }) },
             failed: { label: qsTr("Try again"), about: device.updateSays, run: () => device.checkForUpdate() }
         }
         if (states[device.update]) lines.push(Object.assign({ sign: "update" }, states[device.update]))
         if (device.update === "none") return lines
+        const added = [...device.added] // A copy, or the button would take what the system says by then.
         if (device.heldBack && device.update !== "installing")
             lines.push({ label: qsTr("Version %1 is held back").arg(device.heldBack), sign: "warning",
                 about: device.added.length ? qsTr("It does not go together with %1.").arg(device.added.join(", ")) : qsTr("It does not go together with the changes to this system."),
                 run: () => ask({ title: qsTr("Version %1 is held back").arg(device.heldBack), text: qsTr("Your files stay, whatever you choose."),
                     choices: [{ label: qsTr("Leave it as it is") },
-                        ...(device.knowsWhich ? [{ label: device.added.length > 1 ? qsTr("Remove them and update") : qsTr("Remove it and update"), sign: "update", about: device.added.join(", "), run: () => device.updateWithout() }] : []),
+                        ...(device.knowsWhich ? [{ label: added.length > 1 ? qsTr("Remove them and update") : qsTr("Remove it and update"), sign: "update", about: added.join(", "), run: () => device.updateWithout(added) }] : []),
                         { label: qsTr("Go back to the tested system"), about: qsTr("Takes away everything that was added."), sign: "restart", run: () => device.useTested() }] }) })
         const ways = { install: qsTr("Installed"), look: qsTr("Only looked for"), off: qsTr("Off") }
         lines.push({ label: qsTr("Automatic updates"), sign: "clock", says: ways[device.automatic] || "", run: () => ask({ title: qsTr("Automatic updates"), choices: [
             { label: qsTr("Install them"), kind: "choice", value: device.automatic === "install", about: qsTr("They start with the next restart. Not on a metered network, on a battery, or while something plays."), run: () => device.automatic = "install" },
             { label: qsTr("Only look for them"), kind: "choice", value: device.automatic === "look", about: qsTr("You decide here when to install one."), run: () => device.automatic = "look" },
             { label: qsTr("Neither"), kind: "choice", value: device.automatic === "off", about: qsTr("This device then gets no fixes unless you look for them."), run: () => device.automatic = "off" }] }) })
+        if (systemPin.can) lines.push({ kind: "switch", label: qsTr("Ask for a PIN before the system is changed"), sign: "lock", value: systemPin.on,
+            about: systemPin.on ? qsTr("Also before everything is erased.") : qsTr("Without one, whoever has the remote can change or erase the system, and so can a program."),
+            run: () => systemPin.on ? endsPin() : wantsPin(null) })
+        if (systemPin.can && systemPin.on) lines.push({ label: qsTr("Change the PIN of the system"), sign: "keyboard", run: () => changesPin() })
+        const still = device.update === "busy" || device.update === "installing"
+        const older = family.children.length ? " " + qsTr("An older version may not know children's profiles. Nothing would then hold the children back.") : ""
+        if (device.previous && !still)
+            lines.push({ label: qsTr("Go back to the version before"), sign: "restart", about: qsTr("Version %1. Your files stay").arg(device.previous),
+                run: () => ask(device.trial ? { title: qsTr("Go back to the version before?"), text: qsTr("This version is new here and still being checked. Try again in a few minutes."), choices: [{ label: qsTr("All right") }] }
+                    : { title: qsTr("Go back to the version before?"), text: qsTr("Version %1 starts with the next restart. Your files stay.").arg(device.previous) + older,
+                        choices: [{ label: qsTr("Leave it as it is") }, { label: qsTr("Go back"), sign: "restart", run: () => device.goBackAVersion() }] }) })
+        if (!still) lines.push(eraseLine())
         return lines
     }
 
+    Connections {
+        target: device
+        function onWentBack() {
+            // Its line is gone, and the remote would be on the one that erases.
+            if (page.section === "system") right.toFirst()
+            if (page.visible && !page.typing && windows.atHome) page.ask({ title: qsTr("Restart now?"), text: qsTr("The version before starts then."), choices: [{ label: qsTr("Later") }, { label: qsTr("Restart"), sign: "restart", run: () => device.restart() }] })
+        }
+    }
     Connections {
         target: network
         function onCouldNotJoin(name, why, wrongPassword) {
@@ -276,6 +324,8 @@ FocusScope {
     readonly property bool searching: visible && section === "bluetooth" && windows.atHome
     onSearchingChanged: bluetooth.look(searching)
     onVisibleChanged: if (!visible) { bluetooth.answer(""); childrenPages.reset() }   // The question went with the page.
+    // Nothing says when a new version has been checked.
+    Timer { interval: 20000; repeat: true; running: page.visible && page.section === "system" && device.trial; onTriggered: device.readSystem() }
     // Networks come and go. While they are on the screen, look again now and then.
     Timer { interval: 15000; repeat: true; running: page.visible && page.section === "network"; onTriggered: network.look() }
 
@@ -301,6 +351,7 @@ FocusScope {
             parent: left.contentItem
             y: left.currentItem ? left.currentItem.y + 14 * Look.u : 0
             width: 5 * Look.u
+            x: place.rightToLeft ? left.width - width : 0
             height: left.currentItem ? left.currentItem.height - 28 * Look.u : 0
             radius: width / 2
             color: Look.accent
@@ -309,9 +360,13 @@ FocusScope {
     Lines {
         id: right
         focus: true
+        readonly property string spokenTitle: (page.sections.find(s => s.name === page.section) || { label: "" }).label
         anchors { left: left.right; leftMargin: 56 * Look.u; right: parent.right; rightMargin: Look.side; top: left.top; bottom: left.bottom }
         list: page.lines
         function enter() { if (list.some(stops)) { toFirst(); forceActiveFocus() } }
+        /// Without anything to choose, nothing would show where the remote is.
+        function look() { if (activeFocus && !list.some(stops)) left.forceActiveFocus() }
+        onListChanged: Qt.callLater(look)
         onBack: {
             if (page.inside) page.up(false)
             else if (page.section === "children" && childrenPages.back()) return

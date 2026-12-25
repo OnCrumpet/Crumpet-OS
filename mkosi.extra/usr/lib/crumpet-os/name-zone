@@ -1,0 +1,8 @@
+#!/bin/bash
+# Flatpak looks only one step behind /etc/localtime for the zone's name. Here that is a link to the
+# device's settings, so it takes the name from /etc/timezone, and without one every app shows UTC.
+zone=$(readlink /var/lib/crumpet-os/settings/localtime)
+case $zone in
+  */zoneinfo/?*) echo "${zone##*/zoneinfo/}" > /run/crumpet-os/timezone.new && mv /run/crumpet-os/timezone.new /run/crumpet-os/timezone ;;
+  *) echo "The time zone is no link to one that is known: '$zone'" >&2; exit 1 ;;
+esac

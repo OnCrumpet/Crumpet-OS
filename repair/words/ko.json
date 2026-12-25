@@ -71,6 +71,12 @@
  "Too many wrong PINs. Try again in 1 minute.": "PIN을 너무 많이 틀렸습니다. 1분 후에 다시 시도하세요.",
  "Too many wrong PINs. Try again in %1 minutes.": "PIN을 너무 많이 틀렸습니다. %1분 후에 다시 시도하세요.",
  "Forgot the PIN?": "PIN을 잊으셨나요?",
+ "Switch the PIN off?": "PIN을 끌까요?",
+ "The PIN is switched off after one hour, on its own. Your files stay. Until then anyone can cancel it here.": "한 시간 후 PIN이 자동으로 꺼집니다. 파일은 그대로 남습니다. 그전에는 누구나 여기서 취소할 수 있습니다.",
+ "The PIN will be switched off": "PIN이 꺼집니다",
+ "Switching it off in %1": "%1 후 끄기",
+ "The PIN is switched off": "PIN이 꺼졌습니다",
+ "You can choose a new one later.": "나중에 새 PIN을 정할 수 있습니다.",
  "Erase without the PIN?": "PIN 없이 지울까요?",
  "Everything on this device is then erased after one hour, on its own. Until then anyone can cancel it here.": "한 시간 후 이 기기의 모든 내용이 자동으로 지워집니다. 그전에는 누구나 여기서 취소할 수 있습니다.",
  "Leave the device plugged in and this page open.": "전원을 연결하고 이 페이지를 열어 두세요.",
@@ -79,5 +85,14 @@
  "Leave the device plugged in. Unplugging it cancels too.": "전원을 연결해 두세요. 전원을 뽑아도 취소됩니다.",
  "Erasing in %1": "%1 후 지우기",
  "The earlier version is not complete.": "이전 버전이 온전하지 않습니다.",
- "The start files could not be changed.": "시작 파일을 바꿀 수 없었습니다."
+ "The start files could not be changed.": "시작 파일을 바꿀 수 없었습니다.",
+ "Using the other version in %1": "%1 후에 다른 버전을 사용합니다",
+ "The disk is full. That can keep the home screen from starting.": "디스크가 가득 찼습니다. 그래서 홈 화면이 시작되지 않을 수 있습니다.",
+ "Make room": "공간 확보",
+ "Only what apps can get again is removed. Your files stay": "앱이 다시 받을 수 있는 것만 지웁니다. 파일은 그대로 남습니다",
+ "Making room": "공간을 확보하는 중",
+ "There is still too little room": "아직 공간이 너무 부족합니다",
+ "What apps can get again is gone now. The rest are your own files.": "앱이 다시 받을 수 있는 것은 이제 지워졌습니다. 나머지는 사용자의 파일입니다.",
+ "The old settings could not be moved. The disk may be full or broken.": "이전 설정을 옮기지 못했습니다. 디스크가 가득 찼거나 고장 났을 수 있습니다.",
+ "The update server could not be reached, or its answer was not signed by Crumpet OS.": "업데이트 서버에 연결할 수 없거나 응답에 Crumpet OS의 서명이 없습니다."
 }

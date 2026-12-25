@@ -71,6 +71,12 @@
  "Too many wrong PINs. Try again in 1 minute.": "Слишком много неверных PIN-кодов. Повторите через минуту.",
  "Too many wrong PINs. Try again in %1 minutes.": "Слишком много неверных PIN-кодов. Повторите через %1 мин.",
  "Forgot the PIN?": "Забыли PIN-код?",
+ "Switch the PIN off?": "Отключить PIN-код?",
+ "The PIN is switched off after one hour, on its own. Your files stay. Until then anyone can cancel it here.": "PIN-код отключится сам через час. Ваши файлы останутся. До этого любой может отменить это здесь.",
+ "The PIN will be switched off": "PIN-код будет отключён",
+ "Switching it off in %1": "Отключение через %1",
+ "The PIN is switched off": "PIN-код отключён",
+ "You can choose a new one later.": "Позже можно выбрать новый.",
  "Erase without the PIN?": "Стереть без PIN-кода?",
  "Everything on this device is then erased after one hour, on its own. Until then anyone can cancel it here.": "Через час всё на этом устройстве будет стёрто автоматически. До этого любой может отменить это здесь.",
  "Leave the device plugged in and this page open.": "Не отключайте устройство от сети и не закрывайте эту страницу.",
@@ -79,5 +85,14 @@
  "Leave the device plugged in. Unplugging it cancels too.": "Не отключайте устройство от сети. Отключение тоже всё отменит.",
  "Erasing in %1": "Стирание через %1",
  "The earlier version is not complete.": "Прежняя версия неполная.",
- "The start files could not be changed.": "Не удалось изменить файлы запуска."
+ "The start files could not be changed.": "Не удалось изменить файлы запуска.",
+ "Using the other version in %1": "Переход на другую версию через %1",
+ "The disk is full. That can keep the home screen from starting.": "Диск заполнен. Из-за этого главный экран может не запускаться.",
+ "Make room": "Освободить место",
+ "Only what apps can get again is removed. Your files stay": "Удаляется только то, что приложения могут получить снова. Ваши файлы останутся",
+ "Making room": "Освобождение места",
+ "There is still too little room": "Места всё ещё слишком мало",
+ "What apps can get again is gone now. The rest are your own files.": "То, что приложения могут получить снова, уже удалено. Остальное — ваши собственные файлы.",
+ "The old settings could not be moved. The disk may be full or broken.": "Не удалось переместить старые настройки. Возможно, диск заполнен или повреждён.",
+ "The update server could not be reached, or its answer was not signed by Crumpet OS.": "Сервер обновлений недоступен, или его ответ не был подписан Crumpet OS."
 }

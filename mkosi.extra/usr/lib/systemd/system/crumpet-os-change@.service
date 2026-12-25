@@ -9,7 +9,8 @@ Before=shutdown.target
 Type=oneshot
 RuntimeDirectory=crumpet-os
 RuntimeDirectoryPreserve=yes
-ExecStart=/usr/lib/crumpet-os/updater change %I
+# The colon: a "$" in what is asked for stays one. The question for the PIN shows the name as it is.
+ExecStart=:/usr/lib/crumpet-os/updater change %I
 TimeoutStartSec=infinity
 # Making a version of the person's own takes mounts that nothing else should see or keep busy.
 PrivateMounts=yes

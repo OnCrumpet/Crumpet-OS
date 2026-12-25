@@ -66,6 +66,8 @@ page() { echo "CHECK shot setup-$1"; sleep $((5 * slower)); echo "CHECK key ${*:
 if [ ! -e $told ]; then
   check "the first setup comes before the shell" wait_for 150 test -e /run/user/1000/crumpet-setup-shown
   if setup_up; then
+    # On a slow machine the voice may already offer itself, and the first press only silences it.
+    echo "CHECK key shift"
     sleep $((5 * slower))
     page 1-language down down ret # Français
     # Large, then on. A TV starts Bigscreen, which has only one size.
@@ -73,10 +75,10 @@ if [ ! -e $told ]; then
     page 2-country down down ret  # Canada, after France and Belgique
     page 3-zone ret               # The first of many
     page 4-keyboard ret           # The machine has one
-    page 5-network ret            # The cable is in
-    [ "$edition" != phone ] || page 6-lock down ret # No PIN, here and on the next one
-    page 7-protection down ret
-    page 8-ready ret
+    # No question about the network, as the cable is in.
+    [ "$edition" != phone ] || page 5-lock down ret # No PIN, here and on the next one
+    page 6-protection down ret
+    page 7-ready ret
     check "the first setup ends" wait_for 30 setup_gone
     check "it set the language" has_language fr_CA.UTF-8
     check "it kept that changes need no PIN" is "$(cat /var/lib/crumpet-os/protection/mode)" open
@@ -88,6 +90,8 @@ fi
 timeout $((300 * slower)) systemctl is-system-running --wait
 if [ -e $told ]; then
   check_settings "is still there after a restart"
+  # Written anew at each start, so what tools/checks/all/zone.sh saw before the restart says nothing here.
+  check "apps are told the time zone after a restart" is "$(cat /etc/timezone)" Europe/Berlin
   check "the first setup does not come again" test ! -e /run/user/1000/crumpet-setup-shown
   check "someone is signed in after a restart" wait_for 120 session
   check "the shell is running after a restart" wait_for 120 shell_up
@@ -125,7 +129,7 @@ done
 # They are started in English, as that name is another one in the language that was chosen: Kalk
 # is "Calculator" in one and "Calculatrice" in the other.
 declare -A apps=(
-  [desk]="ark:ark elisa:elisa gwenview:gwenview haruna:haruna kate:kate kcalc:kcalc kdeconnect-app:connect okular:okular plasma-systemmonitor:monitor skanpage:skanpage"
+  [desk]="ark:ark elisa:elisa gwenview:gwenview haruna:haruna kate:kate kcalc:kcalc kclock:clock kdeconnect-app:connect kweather:weather okular:okular plasma-systemmonitor:monitor skanpage:skanpage"
   [phone]="calindori:calindori elisa:elisa kalk:calculator kclock:clock koko:koko krecorder:recorder kweather:weather plasma-camera:camera"
 )
 for app in $(shell_up > /dev/null && echo ${apps[$edition]:-}); do

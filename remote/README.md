@@ -14,7 +14,11 @@ nothing to install on the phone, no account and no server: the two talk over the
 | Remote | Arrows, OK, Back, Home, Menu, playing and volume. Holding a button works as on a remote |
 | Touchpad | Moves the pointer. A tap clicks, two fingers scroll, tapping and then sliding drags |
 | Type | Every letter goes to the TV as it is typed, in any language, also what the phone corrects or what is spoken to it |
-| Send | Photos and videos go to "From phones" in Pictures and Videos, anything else to Downloads. With Crumpet's photo viewer on the TV, a photo or video can be shown there at once |
+| Send | Photos and videos go to "From phones" in Pictures and Videos, anything else to Downloads. With Crumpet's photo viewer on the TV, a photo or video can be shown there at once. A web address opens in Crumpet Browser on the TV |
+
+A computer opens the same page: type the address and the code that the TV shows. It starts at "Send", and
+photos, files, whole folders and links can be dragged onto it. What was in folders arrives without them, all
+in one place.
 
 A phone is paired once. After that it can open the same address, or its bookmark, at any time. The TV
 lists the phones that were paired and can forget each of them.
@@ -28,16 +32,27 @@ lists the phones that were paired and can forget each of them.
 - Everything between the two is sealed, with new keys each time they meet. Someone who listens in
   on the network sees neither what is typed nor what is sent, and cannot send it again.
 - Nothing listens on the network until a phone is paired or the code is on the screen, and only
-  addresses on the device's own network are answered. Web pages from elsewhere are turned away.
+  other devices on its own network are answered. Web pages from elsewhere are turned away.
+- The phones' keys are in `~/.var/app/io.github.oncrumpet.remote`. Flatpak shows that folder to no
+  other app, not even to one that may read the home folder, unless it is given that folder by name or
+  was made with the same ID. `flatpak uninstall --delete-data` without an app takes the folder away;
+  then phones have to be paired again.
+- Phones keep one address for the TV. If another program has taken it, the TV says so and uses no
+  other one.
+- Only web addresses are opened (`http` and `https`), at most one a second from each page, and only for a paired phone.
+- While a child has the TV, no web address, picture or video is opened for a phone, and the phone is told so.
+  No answer from the service that knows ([more](../docs/FAMILY.md)) counts as a child. What a paired phone
+  can do with its keys is the same as with a remote.
 - If a phone falls silent with a button held, the button is let go after 0.7 seconds.
 - Files are only put away. They never replace one that is there and are never opened by
-  themselves: only the phone that just sent a picture or a video can ask to show it. 1 GB of
-  the disk always stays free.
+  themselves: only the phone that just sent a picture or a video can ask to show it. They are not
+  taken if less than 1 GB of the disk would stay free.
 
 **What this does not protect against:** the page itself comes over plain `http`, because a TV has no
 certificate that a phone would trust. Someone who is already on the home network and can take the
 TV's place there, not only listen, could hand the phone a changed page. A paired phone can do
-what someone with a keyboard at the TV can do.
+what someone with a keyboard at the TV can do. A program on the TV that is not in a sandbox can press
+keys itself, and read the phones' keys.
 
 ## How it is made
 
@@ -79,5 +94,10 @@ build/crumpet-remote --data . --only 127.0.0.1    # and open that address in a b
 - Tried with Chromium set to the size of a phone and with KWin in a container. **No real phone, iPhone
   or TV yet**, so how it feels, and what Safari does, is not known.
 - When the router gives the TV another address, the code has to be scanned again.
+- If the connection drops just after a file arrived and before the phone hears of it, the phone sends it
+  again, and there are two.
 - It cannot wake a TV that sleeps, and does not work on a guest network that keeps devices apart.
+- The phone's own "Share" menu does not list the TV: browsers offer that only to pages that come over
+  `https`. A link has to be copied and put into the page.
+- Dragging was tried with Chromium on Linux only, not with Safari, Firefox, Windows or a Mac.
 - A phone does not see which app is open or what is playing.

@@ -1,0 +1,16 @@
+[General]
+count=1
+rules=called
+
+# When one app sends something to another that is already open, such as a link from Market to Browser,
+# KWin leaves that one behind, and nothing seems to happen. These two ask for the front when they were
+# called, so they get it. Not every app: one that is open could then put itself over a film or a game
+# whenever it likes. What a child may not see goes away again (windows.cpp), and so does everything
+# while nobody has said who is watching (Main.qml).
+[called]
+Description=Crumpet's own apps come when they are called
+wmclass=^io[.]github[.]oncrumpet[.](browser|market)$
+wmclassmatch=3
+types=1
+fsplevel=0
+fsplevelrule=2

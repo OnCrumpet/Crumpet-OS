@@ -29,12 +29,15 @@ Window {
     /// { title, text, trouble, does(pin), leaves() }. It stays until done() or the next ask().
     function ask(what) { heading = what.title; text = what.text || ""; trouble = what.trouble || ""; does = what.does; leaves = what.leaves || null; typed = ""; checking = late = false; visible = true }
     function done() { visible = false; typed = ""; checking = late = false; does = leaves = null }
+    // Whoever put the phone down may have typed one PIN already, and somebody else could go on from there.
+    Timer { id: alone; interval: 120000; running: pad.visible; onTriggered: pad.leave() }
+    onTypedChanged: if (visible && typed) alone.restart()
     /// The question is over. Without a PIN having been sent it took too long, which systemd
     /// decides after 25 seconds: then it stays, or the next digit would be a touch on the app below.
     function over() {
         if (!visible || checking) { done(); return }
         typed = ""; late = true; does = leaves = null
-        trouble = qsTr("It took too long, so nothing was done. Try it again from where you were.")
+        trouble = qsTr("Nothing was done, because it took too long. Try it again from where you were.")
     }
     function leave() { const then = leaves; done(); if (then) then() }
     function submit() { if (typed.length < 4 || checking || late) return; const pin = typed; typed = ""; trouble = ""; checking = true; does(pin) }
@@ -42,18 +45,33 @@ Window {
 
     MouseArea { anchors.fill: parent }
     Column {
+        id: words
+        // What it is for has to be seen, however large the letters. The list below it gets what is left.
+        readonly property real room: pad.wide ? pad.height * 0.8 - 20 * Look.u : keys.y - 40 * Look.u
+        readonly property real below: room - what.height - dots.height - 2 * spacing
         width: (pad.wide ? pad.width / 2 : pad.width) - 48 * Look.u
         x: 24 * Look.u
         y: pad.wide ? pad.height * 0.2 : keys.y - height - 30 * Look.u
         spacing: 10 * Look.u
-        Words { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: pad.heading; wrapMode: Text.Wrap; maximumLineCount: 3; font { pixelSize: 21 * Look.u; weight: Font.DemiBold } }
+        Words { id: what; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: pad.heading; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 5; font { pixelSize: (text.length > 40 ? 18 : 21) * Look.u; weight: Font.DemiBold } }
         Words {
             width: parent.width; horizontalAlignment: Text.AlignHCenter
-            text: pad.checking ? qsTr("Checking") : pad.trouble || pad.text
-            color: pad.trouble && !pad.checking ? Look.bad : Look.dim
-            wrapMode: Text.Wrap; maximumLineCount: 5; font.pixelSize: 15 * Look.u
+            readonly property int lines: Math.min(5, Math.floor((words.below - (why.visible ? why.height + words.spacing : 0)) / (21 * Look.u)))
+            visible: lines > 0
+            text: pad.text
+            color: Look.dim
+            wrapMode: Text.Wrap; maximumLineCount: Math.max(1, lines); font.pixelSize: 15 * Look.u
+        }
+        Words {
+            id: why
+            width: parent.width; horizontalAlignment: Text.AlignHCenter
+            visible: !!text
+            text: pad.checking ? qsTr("Checking") : pad.trouble
+            color: pad.checking ? Look.dim : Look.bad
+            wrapMode: Text.Wrap; maximumLineCount: Math.max(1, Math.min(5, Math.floor(words.below / (21 * Look.u)))); font.pixelSize: 15 * Look.u
         }
         Item {
+            id: dots
             width: parent.width; height: 30 * Look.u
             Row {
                 anchors.centerIn: parent
@@ -65,7 +83,7 @@ Window {
     Grid {
         id: keys
         columns: 3
-        readonly property real size: Math.max(52 * Look.u, Math.min(74 * Look.u, (pad.height - 60 * Look.u) / 4 - spacing))
+        readonly property real size: Math.max(52 * Look.u, Math.min(74 * Look.u, (pad.wide ? pad.height - 60 * Look.u : pad.height * 0.47) / 4 - spacing))
         spacing: 12 * Look.u
         columnSpacing: 22 * Look.u
         x: (pad.wide ? pad.width * 0.75 : pad.width / 2) - width / 2

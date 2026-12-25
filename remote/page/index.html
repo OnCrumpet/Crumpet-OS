@@ -67,12 +67,19 @@
   </section>
 
   <section id="page-send" role="tabpanel" aria-labelledby="tab-send" hidden>
+    <p id="drop">Drag photos, files or a link here</p>
     <button class="main big" id="pick-photos">Send photos or videos</button>
     <button class="big" id="pick-files">Send other files</button>
     <input type="file" id="photos" accept="image/*,video/*" multiple hidden>
     <input type="file" id="files" multiple hidden>
     <p class="quiet">They go straight to the TV, over your own network. Photos and videos land in a folder called “From phones”, anything else in Downloads.</p>
     <ul id="sending"></ul>
+    <form id="link-form" hidden>
+      <label for="link">Open a web address on the TV</label>
+      <input id="link" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="8000" placeholder="https://" enterkeyhint="go">
+      <button>Open</button>
+      <p id="link-said" class="quiet" role="status"></p>
+    </form>
   </section>
 
   <nav role="tablist">

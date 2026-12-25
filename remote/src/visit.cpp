@@ -1,17 +1,22 @@
 #include "visit.h"
 #include "decide.h"
+#include "disk.h"
+#include "family.h"
 #include "hands.h"
 #include "phones.h"
 #include <QFileInfo>
+#include <QFuture>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QPromise>
 #include <QSysInfo>
+#include <QThreadPool>
 #include <cmath>
 #include <linux/input-event-codes.h>
 
 using namespace Qt::StringLiterals;
 
-Visit::Visit(QWebSocket *socket, const QString &code, const QString &agent, const QString &viewer, Phones *phones, Hands *hands, QObject *parent)
+Visit::Visit(QWebSocket *socket, const QString &code, const QString &agent, const QString &viewer, bool opens, Phones *phones, Hands *hands, QObject *parent)
     : QObject(parent)
     , m_socket(socket)
     , m_phones(phones)
@@ -19,6 +24,7 @@ Visit::Visit(QWebSocket *socket, const QString &code, const QString &agent, cons
     , m_code(code)
     , m_agent(agent)
     , m_viewer(viewer)
+    , m_opens(opens)
 {
     socket->setParent(this);
     // Only a file needs more than a line of text.
@@ -29,6 +35,8 @@ Visit::Visit(QWebSocket *socket, const QString &code, const QString &agent, cons
     connect(socket, &QWebSocket::disconnected, this, [this] {
         m_ended = true;
         letGo();
+        // Half of what it wanted to send may be here.
+        announce();
         Q_EMIT ended();
     });
     m_patience.setSingleShot(true);
@@ -43,12 +51,35 @@ Visit::Visit(QWebSocket *socket, const QString &code, const QString &agent, cons
         m_alive = false;
         m_socket->ping();
     });
+    m_pulse.setParent(this);
+    m_pulse.setObjectName("pulse");
     m_pulse.start(15000);
+
+    // What waits to be sent is short. It is looked at until the socket is gone, also after end().
+    auto *look = new QTimer(m_socket);
+    connect(look, &QTimer::timeout, m_socket, [this] {
+        if (m_socket->bytesToWrite() > mostUnsent)
+            m_socket->abort();
+    });
+    look->start(250);
 
     // While a button is held, the phone says so all the time. If the network drops out just then,
     // it must not go on scrolling by itself.
     m_held.setSingleShot(true);
     m_held.setInterval(700);
+    m_held.setObjectName("held"); // for the test
+    m_held.setParent(this);
+    m_opened.setParent(this);
+    m_opened.setObjectName("opened"); // for the test
+    m_opened.setSingleShot(true);
+    m_opened.setInterval(1000);
+    connect(&m_opened, &QTimer::timeout, this, &Visit::openNext);
+    // Room is kept for a file, so nobody may only announce one.
+    m_waits.setParent(this);
+    m_waits.setObjectName("waits");
+    m_waits.setSingleShot(true);
+    m_waits.setInterval(partTime);
+    connect(&m_waits, &QTimer::timeout, this, [this] { end(u"silent"_s); });
     connect(&m_held, &QTimer::timeout, this, &Visit::letGo);
 }
 
@@ -108,6 +139,7 @@ void Visit::sealed(const QByteArray &bytes)
     }
     if (!plain)
         return end(isIn() ? u"odd"_s : u"unknown"_s);
+    m_alive = true; // On a slow network its pong waits behind a file.
     if (isIn())
         take(*plain);
     else
@@ -116,14 +148,17 @@ void Visit::sealed(const QByteArray &bytes)
 
 void Visit::welcome(const QByteArray &first)
 {
-    QJsonObject answer{{u"t"_s, u"in"_s}, {u"tv"_s, QSysInfo::machineHostName()}, {u"part"_s, partSize}, {u"steers"_s, m_hands->able()}};
+    QJsonObject answer{{u"t"_s, u"in"_s}, {u"tv"_s, QSysInfo::machineHostName()}, {u"visit"_s, m_id}, {u"part"_s, partSize}, {u"steers"_s, m_hands->able()}, {u"opens"_s, m_opens}};
+    const QJsonObject said = QJsonDocument::fromJson(first).object();
+    const QString before = said[u"before"].toString();
     if (m_asked == "code"_L1) {
         // It may have been paired before. Then this takes the place of that.
-        m_phones->forget(QJsonDocument::fromJson(first).object()[u"was"].toString());
-        const Phone phone = m_phones->add(decide::phoneKind(m_agent));
+        const Phone phone = m_phones->add(decide::phoneKind(m_agent), said[u"was"].toString());
         if (phone.id.isEmpty())
             return end(u"full"_s);
         m_phone = phone.id;
+        m_name = phone.name;
+        Q_EMIT replaces(before);
         answer[u"id"_s] = phone.id;
         answer[u"key"_s] = QString::fromLatin1(phone.key.toBase64());
         answer[u"name"_s] = phone.name;
@@ -137,6 +172,8 @@ void Visit::welcome(const QByteArray &first)
     if (!phone)
         return end(u"unknown"_s);
     m_phone = m_asked;
+    m_name = phone->name;
+    Q_EMIT replaces(before);
     answer[u"name"_s] = phone->name;
     m_patience.stop();
     say(answer);
@@ -177,31 +214,89 @@ void Visit::press(const QJsonObject &said)
         m_held.start();
 }
 
+void Visit::refuse(const QString &why)
+{
+    say({{u"t"_s, u"refused"_s}, {u"why"_s, why}});
+}
+
+void Visit::finish()
+{
+    if (!m_arrivals.isWhole())
+        return m_waits.start();
+    m_waits.stop();
+    auto done = std::make_shared<QPromise<bool>>();
+    done->start();
+    // The connection may be gone by then, or the phone may want something else.
+    done->future().then(this, [this, turn = ++m_turn](bool there) {
+        if (!m_ended && turn == m_turn && m_arrivals.isWhole())
+            put(there);
+    });
+    QThreadPool::globalInstance()->start([file = m_arrivals.handle(), done] {
+        done->addResult(file >= 0 && syncFile(file) == 0);
+        done->finish();
+        if (file >= 0)
+            ::close(file);
+    });
+}
+
+void Visit::put(bool there)
+{
+    if (!there)
+        m_arrivals.drop(); // And then it says why.
+    if (const QString why = m_arrivals.keep(); !why.isEmpty())
+        return refuse(why);
+    ++m_brought;
+    m_place = m_arrivals.place();
+    QJsonObject saved{{u"t"_s, u"saved"_s}, {u"name"_s, QFileInfo(m_place).fileName()}};
+    if (!m_viewer.isEmpty() && decide::shelfFor(m_place) != decide::Shelf::Downloads) {
+        saved[u"show"_s] = int(m_kept.size());
+        m_kept << m_place;
+    }
+    say(saved);
+}
+
+void Visit::announce()
+{
+    if (m_brought)
+        Q_EMIT brought(m_name, m_brought, m_place);
+    m_brought = 0;
+}
+
+void Visit::openNext()
+{
+    if (m_link.isEmpty())
+        return;
+    m_opened.start();
+    unlessAChildIsThere({{u"t"_s, u"opened"_s}}, [this, link = std::exchange(m_link, {})] { Q_EMIT open(link); });
+}
+
+void Visit::unlessAChildIsThere(const QJsonObject &answer, const std::function<void()> &then)
+{
+    askForGrownUp(this, [this, answer, then](bool grown) {
+        if (m_ended)
+            return;
+        if (grown)
+            then();
+        QJsonObject said = answer;
+        said[u"ok"_s] = grown;
+        if (!grown)
+            said[u"why"_s] = u"child"_s;
+        say(said);
+    });
+}
+
 void Visit::take(const QByteArray &plain)
 {
-    const auto refuse = [this](const QString &why) { say({{u"t"_s, u"refused"_s}, {u"why"_s, why}}); };
-    const auto whole = [&] {
-        if (!m_arrivals.isWhole())
-            return;
-        if (const QString why = m_arrivals.keep(); !why.isEmpty())
-            return refuse(why);
-        ++m_brought;
-        m_place = m_arrivals.place();
-        QJsonObject saved{{u"t"_s, u"saved"_s}, {u"name"_s, QFileInfo(m_place).fileName()}};
-        if (!m_viewer.isEmpty() && decide::shelfFor(m_place) != decide::Shelf::Downloads) {
-            saved[u"show"_s] = int(m_kept.size());
-            m_kept << m_place;
-        }
-        say(saved);
-    };
     if (plain.startsWith('\x01')) {
         // The phone can be ahead of an answer that said no.
-        if (!m_arrivals.isComing())
+        if (!m_arrivals.isComing() || plain.size() == 1) // An empty one is not a sign that more comes.
             return;
-        if (const QString why = m_arrivals.take(plain.sliced(1)); !why.isEmpty())
+        if (const QString why = m_arrivals.take(plain.sliced(1)); !why.isEmpty()) {
+            m_waits.stop();
             return refuse(why);
+        }
         say({{u"t"_s, u"got"_s}, {u"size"_s, m_arrivals.got()}});
-        return whole();
+        return finish();
     }
     const QJsonObject said = QJsonDocument::fromJson(plain).object();
     const QString what = said[u"t"].toString();
@@ -220,22 +315,36 @@ void Visit::take(const QByteArray &plain)
     } else if (what == "scroll"_L1) {
         m_hands->scroll({along(u"x"_s), along(u"y"_s)});
     } else if (what == "file"_L1) {
+        ++m_turn;
+        m_waits.stop();
         const double size = said[u"size"].toDouble(-1);
         if (const QString why = m_arrivals.begin(said[u"name"].toString(), size >= 0 && size < 1e15 ? qint64(size) : -1); !why.isEmpty())
             return refuse(why);
         say({{u"t"_s, u"ready"_s}});
-        whole(); // An empty one.
+        finish(); // An empty one.
     } else if (what == "show"_L1) {
         const int which = said[u"which"].toInt(-1);
         if (which >= 0 && which < m_kept.size())
-            Q_EMIT show(m_kept[which]);
+            unlessAChildIsThere({{u"t"_s, u"shown"_s}, {u"which"_s, which}}, [this, place = m_kept[which]] { Q_EMIT show(place); });
+    } else if (what == "open"_L1) {
+        // Each starts a program, so not as fast as a phone can ask.
+        if (!m_opens)
+            return;
+        const QString link = decide::webLink(said[u"link"].toString());
+        if (link.isEmpty())
+            return say({{u"t"_s, u"opened"_s}, {u"ok"_s, false}});
+        m_link = link;
+        if (!m_opened.isActive())
+            openNext();
     } else if (what == "stop"_L1) {
+        ++m_turn;
+        m_waits.stop();
         m_arrivals.drop();
+    } else if (what == "there"_L1) {
+        // Its browser does not tell it when the TV is gone.
+        say({{u"t"_s, u"here"_s}});
     } else if (what == "files done"_L1) {
-        const Phone *phone = m_phones->find(m_phone);
-        if (m_brought && phone)
-            Q_EMIT brought(phone->name, m_brought, m_place);
-        m_brought = 0;
+        announce();
     } else if (what == "forget me"_L1) {
         m_phones->forget(m_phone);
     }

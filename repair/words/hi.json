@@ -71,6 +71,12 @@
  "Too many wrong PINs. Try again in 1 minute.": "बहुत बार ग़लत PIN डाला गया। एक मिनट बाद फिर कोशिश करें।",
  "Too many wrong PINs. Try again in %1 minutes.": "बहुत बार ग़लत PIN डाला गया। %1 मिनट बाद फिर कोशिश करें।",
  "Forgot the PIN?": "PIN भूल गए?",
+ "Switch the PIN off?": "PIN बंद करें?",
+ "The PIN is switched off after one hour, on its own. Your files stay. Until then anyone can cancel it here.": "एक घंटे बाद PIN अपने आप बंद हो जाएगा। आपकी फ़ाइलें बनी रहेंगी। तब तक कोई भी इसे यहाँ रद्द कर सकता है।",
+ "The PIN will be switched off": "PIN बंद किया जाएगा",
+ "Switching it off in %1": "%1 में बंद होगा",
+ "The PIN is switched off": "PIN बंद है",
+ "You can choose a new one later.": "आप बाद में नया PIN चुन सकते हैं।",
  "Erase without the PIN?": "PIN के बिना मिटाएँ?",
  "Everything on this device is then erased after one hour, on its own. Until then anyone can cancel it here.": "एक घंटे बाद इस डिवाइस का सब कुछ अपने आप मिट जाएगा। तब तक कोई भी इसे यहाँ रद्द कर सकता है।",
  "Leave the device plugged in and this page open.": "डिवाइस का प्लग लगा रहने दें और यह पेज खुला रखें।",
@@ -79,5 +85,14 @@
  "Leave the device plugged in. Unplugging it cancels too.": "डिवाइस का प्लग लगा रहने दें। प्लग निकालने से भी यह रद्द हो जाता है।",
  "Erasing in %1": "%1 में मिटेगा",
  "The earlier version is not complete.": "पिछला संस्करण अधूरा है।",
- "The start files could not be changed.": "शुरू करने वाली फ़ाइलें नहीं बदली जा सकीं।"
+ "The start files could not be changed.": "शुरू करने वाली फ़ाइलें नहीं बदली जा सकीं।",
+ "Using the other version in %1": "%1 में दूसरा वर्शन इस्तेमाल होगा",
+ "The disk is full. That can keep the home screen from starting.": "डिस्क भर गई है। इससे होम स्क्रीन शुरू होने में रुकावट आ सकती है।",
+ "Make room": "जगह बनाएँ",
+ "Only what apps can get again is removed. Your files stay": "सिर्फ़ वही हटेगा जो ऐप फिर से ला सकते हैं। आपकी फ़ाइलें रहेंगी",
+ "Making room": "जगह बनाई जा रही है",
+ "There is still too little room": "अब भी जगह बहुत कम है",
+ "What apps can get again is gone now. The rest are your own files.": "ऐप जो फिर से ला सकते हैं, वह हट चुका है। बाकी आपकी अपनी फ़ाइलें हैं।",
+ "The old settings could not be moved. The disk may be full or broken.": "पुरानी सेटिंग हटाकर रखी नहीं जा सकीं। डिस्क शायद भरी हुई या ख़राब है।",
+ "The update server could not be reached, or its answer was not signed by Crumpet OS.": "अपडेट सर्वर तक नहीं पहुँचा जा सका, या उसके जवाब पर Crumpet OS के हस्ताक्षर नहीं थे।"
 }

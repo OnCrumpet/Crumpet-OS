@@ -13,6 +13,7 @@ Window {
     height: 1080
     Binding { target: Look; property: "lines"; value: Math.min(window.height, window.width * 9 / 16) }
 
+    onActiveChanged: if (active) phone.look()
     onClosing: Qt.quit()                // not when it is only hidden behind a video
     property string page: "start"
     property string asked: ""
@@ -28,6 +29,7 @@ Window {
         visible: window.page === "start"
         onOpened: id => { album.toStart(); library.open(id); window.show("album") }
         onLeave: Qt.quit()
+        onSend: phone.open(window)
     }
     AlbumPage {
         id: album
@@ -75,6 +77,10 @@ Window {
         // Another app wants to have this folder shown, and then this file of it.
         function onOpened() { if (library.album.startsWith("asked:") && library.album !== window.asked) { window.asked = library.album; photo.stop(); if (sheet.visible) sheet.hide(); album.toStart(); window.show("album") } }
         function onAsked(index) { album.goTo(index); photo.show(index, false); window.show("photo") }
+    }
+    Connections {
+        target: phone
+        function onCannotOpen(name) { note.say(qsTr("%1 could not be opened").arg(name)) }
     }
     Component.onCompleted: if (library.album) { asked = library.album; show("album") }
 }

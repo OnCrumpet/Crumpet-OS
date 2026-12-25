@@ -9,8 +9,6 @@
 
 using namespace Qt::StringLiterals;
 
-// Easy to type. If another program has it, any other will do, and the screen says which.
-static constexpr quint16 usualPort = 2468;
 // So that nobody can fill the memory. A browser alone opens six at once.
 static constexpr int mostStrangers = 48, mostStrangersEach = 12, mostVisits = 16;
 
@@ -37,7 +35,13 @@ Server::Server(const QString &page, const QString &words, Phones *phones, Hands 
     connect(&m_talk, &QWebSocketServer::newConnection, this, &Server::visited);
     // Cables are pulled and routers give out new addresses.
     m_look.setInterval(5000);
-    connect(&m_look, &QTimer::timeout, this, &Server::look);
+    m_look.setParent(this);
+    m_look.setObjectName("look"); // for the test
+    connect(&m_look, &QTimer::timeout, this, [this] {
+        look();
+        if (!m_door.isListening())
+            settle();
+    });
     m_renew.setInterval(10 * 60 * 1000);
     connect(&m_renew, &QTimer::timeout, this, &Server::renew);
     connect(m_phones, &Phones::changed, this, &Server::settle);
@@ -56,11 +60,15 @@ Server::~Server()
         disconnect(visit, nullptr, this, nullptr);
         delete visit;
     }
+    // Those that only knocked go with the door, later than the list they would take themselves off.
+    for (QTcpSocket *socket : std::as_const(m_waiting))
+        disconnect(socket, nullptr, this, nullptr);
 }
 
-void Server::useOnly(const QHostAddress &address)
+void Server::useOnly(const QHostAddress &address, quint16 port)
 {
     m_only = address;
+    m_port = port;
     m_door.close();
     settle();
 }
@@ -92,14 +100,25 @@ void Server::look()
 void Server::settle()
 {
     if (!m_showing && m_phones->isEmpty()) {
+        m_blocked = false;
         m_door.close();
         m_look.stop();
     } else if (!m_door.isListening()) {
         look();
         m_look.start();
         const QHostAddress where = m_only.isNull() ? QHostAddress(QHostAddress::AnyIPv4) : m_only;
-        if (!m_door.listen(where, usualPort) && !m_door.listen(where))
+        // Never on another one: what a phone keeps for us, its browser gives to whoever answers at the
+        // same address, and nobody keeps that one free for us tomorrow.
+        m_blocked = !m_door.listen(where, m_port);
+        if (m_blocked) {
             qWarning("Phones cannot connect: %s", qPrintable(m_door.errorString()));
+            if (!m_phones->isEmpty() && !m_warned) {
+                m_warned = true;
+                QMetaObject::invokeMethod(this, &Server::taken, Qt::QueuedConnection);
+            }
+        } else {
+            m_warned = false;
+        }
     }
     Q_EMIT changed();
 }
@@ -157,7 +176,10 @@ void Server::arrived()
 {
     while (QTcpSocket *socket = m_door.nextPendingConnection()) {
         connect(socket, &QTcpSocket::disconnected, socket, &QObject::deleteLater);
-        if (!decide::isNear(socket->peerAddress(), m_nets) || strangers() >= mostStrangers || strangers(socket->peerAddress()) >= mostStrangersEach) {
+        // Programs on this device are no phones. One in a sandbox may not press keys, and must not
+        // get to do it this way.
+        const bool own = m_only.isNull() && decide::isOwn(socket->peerAddress(), QNetworkInterface::allAddresses());
+        if (own || !decide::isNear(socket->peerAddress(), m_nets) || strangers() >= mostStrangers || strangers(socket->peerAddress()) >= mostStrangersEach) {
             socket->abort();
             continue;
         }
@@ -226,7 +248,7 @@ void Server::answer(QTcpSocket *socket, const QByteArray &state, const QByteArra
 void Server::visited()
 {
     while (QWebSocket *socket = m_talk.nextPendingConnection()) {
-        auto *visit = new Visit(socket, m_code, QString::fromUtf8(socket->request().rawHeader("User-Agent")), m_viewer, m_phones, m_hands, this);
+        auto *visit = new Visit(socket, m_code, QString::fromUtf8(socket->request().rawHeader("User-Agent")), m_viewer, m_opens, m_phones, m_hands, this);
         m_visits << visit;
         connect(visit, &Visit::ended, this, [this, visit] {
             m_visits.removeOne(visit);
@@ -237,7 +259,14 @@ void Server::visited()
             renew(); // Each code lets in one phone.
             Q_EMIT paired(name);
         });
+        connect(visit, &Visit::replaces, this, [this, visit](const QString &id) {
+            // The TV may not have noticed yet, and half a file there takes up room.
+            for (Visit *old : QList(m_visits))
+                if (old != visit && old->id() == id && old->phone() == visit->phone())
+                    old->end(u"silent"_s);
+        });
         connect(visit, &Visit::brought, this, &Server::brought);
         connect(visit, &Visit::show, this, &Server::show);
+        connect(visit, &Visit::open, this, &Server::open);
     }
 }

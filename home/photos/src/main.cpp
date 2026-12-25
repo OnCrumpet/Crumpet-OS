@@ -4,6 +4,7 @@
 #include "film.h"
 #include "library.h"
 #include "looks.h"
+#include "phone.h"
 #include "pictures.h"
 #include "single.h"
 #include "words.h"
@@ -44,7 +45,7 @@ int main(int argc, char **argv)
     const QUrl asked = files.isEmpty() ? QUrl() : QUrl::fromUserInput(files.first(), QDir::currentPath(), QUrl::AssumeLocalFile);
 
     // One is enough: it gets what this one was asked for.
-    Single single;
+    Single single(u"photos"_s);
     if (single.handOver(asked))
         return 0;
 
@@ -55,6 +56,8 @@ int main(int argc, char **argv)
     if (asked.isLocalFile())
         library.show(asked.toLocalFile());
     Film film;
+    Phone phone;
+    phone.look();
     QQmlApplicationEngine engine;
     Pictures::provideTo(&engine, line.value(from) + u"/ui"_s);
     photo::provideTo(&engine);
@@ -62,6 +65,7 @@ int main(int argc, char **argv)
     context->setContextProperty(u"device"_s, &looks);
     context->setContextProperty(u"library"_s, &library);
     context->setContextProperty(u"film"_s, &film);
+    context->setContextProperty(u"phone"_s, &phone);
     engine.load(QUrl::fromLocalFile(line.value(from) + u"/photos/Main.qml"_s));
     if (engine.rootObjects().isEmpty())
         return 1;
@@ -78,5 +82,7 @@ int main(int argc, char **argv)
     QObject::connect(&stop, &QSocketNotifier::activated, &app, &QGuiApplication::quit);
     std::signal(SIGTERM, tell);
     QObject::connect(&engine, &QQmlApplicationEngine::quit, &app, &QGuiApplication::quit);
-    return app.exec();
+    const int how = app.exec();
+    single.leave();
+    return how;
 }

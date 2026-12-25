@@ -6,6 +6,7 @@
 # People choose with "crumpet-os-update automatic": install (as it comes), look, or off.
 set -uo pipefail
 run=/run/crumpet-os state=/var/lib/crumpet-os
+. /usr/lib/crumpet-os/keep
 hours() { echo $(($1 * 3600)); }
 # since TIME: how many seconds ago. A clock that was wrong then says nothing, so that is long ago.
 since() {
@@ -33,7 +34,7 @@ new=$(what newest_seen)
 if [ "$(what held_back.version)" = "$new" ] && [ "$(since "$(stat -c %Y $state/held-back)")" -lt "$(hours 168)" ]; then
   later "it does not fit the packages that were added"
 fi
-read -r tried when < <(cat $state/quiet-tried 2>/dev/null)
+read -r tried when < <(cat "$(kept quiet-tried)" 2>/dev/null)
 [ "${tried:-}" != "$new" ] || [ "$(since "$when")" -gt "$(hours 20)" ] || later "it was tried less than a day ago"
 # 1 is yes, and 3 is a good guess: a phone that shares its connection, or a modem.
 [[ $(busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager \
@@ -41,11 +42,11 @@ read -r tried when < <(cat $state/quiet-tried 2>/dev/null)
 systemd-ac-power || later "this device runs on its battery"
 # The download could make a film stop. But a device that plays whenever it is on needs fixes too.
 if grep -qs '^state: RUNNING' /proc/asound/card*/pcm*p/sub*/status &&
-  [ "$(since "$(jq -r .since $state/looked)")" -lt "$(hours 72)" ]; then
+  [ "$(since "$(jq -r .since "$(kept looked)")")" -lt "$(hours 72)" ]; then
   later "something is playing"
 fi
 flock -n $run/lock true || later "the system is being changed"
 # Written first, as a power cut or a full disk would otherwise mean the whole download every hour.
-echo "$new $(date +%s)" > $state/quiet-tried
+keep quiet-tried "$new $(date +%s)"
 systemctl start crumpet-os-install.service || later "it could not be installed"
 echo "Version $new starts with the next restart."

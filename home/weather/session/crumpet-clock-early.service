@@ -1,0 +1,10 @@
+# The program that rings starts when something asks for it. After a restart nothing does, so this
+# one asks, but only on a device that has timers or alarms.
+[Unit]
+Description=Timers and alarms from before the restart
+ConditionPathExists=%h/.local/share/crumpet-weather/bells.json
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=systemctl --user --no-block start crumpet-clock.service

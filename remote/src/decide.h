@@ -22,6 +22,8 @@ struct Net {
 };
 /// Whether something with this address may talk to us at all: only from one of our own networks.
 bool isNear(const QHostAddress &who, const QList<Net> &nets);
+/// Whether it is this device itself.
+bool isOwn(const QHostAddress &who, const QList<QHostAddress> &ours);
 /// The address to show, of several: one that home networks use, if there is one.
 QHostAddress best(const QList<Net> &nets);
 /// Whether a page was asked for by one of our addresses. A web page elsewhere can give this
@@ -45,6 +47,9 @@ QString safeName(const QString &name);
 QString another(const QString &name, int again);
 enum class Shelf { Pictures, Videos, Downloads };
 Shelf shelfFor(const QString &name);
+/// A web address that a phone wants to see on the TV, as it is given to the browser. Empty for anything
+/// else: files on this device, other kinds of links, or a name and password in front of the address.
+QString webLink(const QString &sent);
 /// "iPhone" or "Android phone", from how its browser introduces itself.
 QString phoneKind(const QString &agent);
 

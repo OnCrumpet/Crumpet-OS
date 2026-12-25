@@ -18,8 +18,21 @@ An early version, to try beside Plasma Bigscreen, which is still what a TV start
 
 ![The quick menu over Crumpet Browser](pictures/quick-menu.jpg)
 
-A game controller does the same, with its middle button as Home. On a keyboard Home is the
+A game controller does the same, with its middle button as Home. The home screen then calls the keys
+by what is printed on that controller: A and B, ✕ and ○, or + for more choices. On a Nintendo
+controller A is OK, although it sits where others have B. With a remote or a keyboard the words
+change back. A controller of an unknown maker gets a remote's words. On a keyboard Home is the
 Windows key, and with the space bar it opens the quick menu.
+
+Moving and pressing make small sounds, never over an app or while something plays. Settings > Sound
+turns them off. They are made from a few notes in `src/clicks.cpp`, all in the key of the music.
+Settings > Home screen has the colour of what stands out. The colours are in `ui/Look.qml`.
+
+The quick menu shows what plays, in any app that tells the system (MPRIS): OK stops it or goes on,
+left and right go to the one before and the next. Beside the time it has the batteries of controllers,
+remotes and headphones that say how full they are.
+
+An app that is open shows a picture of where one was in it, while the remote is on it, unless "Open now" is right below.
 
 After the system went back a version, or when an added package holds an update back, a line above the
 apps says so until it was read. OK on it says more, and what can be done.
@@ -29,7 +42,18 @@ and updates, so a remote is enough for these.
 
 "Get started" is a row with a few things to add to a new device. Each goes when it is there, and the
 whole row in Settings > Home screen. The list is `starters` in `ui/HomePage.qml`. An app
-is shown in Crumpet Market, and nothing is added without the person.
+is shown in Crumpet Market, and nothing is added without the person. It has its own picture where
+Flatpak already keeps one on this device, and a drawing where not. Nothing is fetched for that.
+
+The keyboard on the screen follows the chosen keyboard and language. Holding OK on a letter offers
+the ones like it. Which letters there are is in `ui/letters.mjs`; Chinese signs come by their sound
+from ICU (`signsFor` in `setup/src/choose.cpp`), and Japanese has kana only. A terminal is among the
+system tools, which Settings > Home screen shows.
+
+Settings > Picture has a voice that reads the screen aloud: [how it works](../docs/READING-ALOUD.md).
+
+"Help" in the quick menu, and on the home screen, has [answers for who is stuck](help/README.md), and
+leads to the settings they speak of.
 
 A small script for KWin, `session/kwin-script`, makes the window of any app fill the screen and puts
 its questions in the middle. It is only used while Crumpet's own home screen is.
@@ -45,6 +69,18 @@ Another one chosen in Settings shows at once. It is the device's, so apps follow
 again. `words/` has the texts, one file for each language, with those of `setup/words` beside them. A
 test fails when a text is missing. A text in `qsTr()` that has no translation shows in English. The
 translations were written by Claude, and nobody who speaks these languages has read them yet.
+
+### Music
+
+Soft music plays on the home screen and in its settings, and nowhere else. It ends when an app is
+opened, when anything else makes a sound, when the sound is off or the TV is turned off, and when
+nobody has touched the remote for ten minutes. It goes on where it was. It is in layers, and a few
+moments change which of them are heard: the tune leaves in the settings, for example. Settings > Sound turns it
+off and has a volume for it alone. [music/README.md](music/README.md) says where it is from, and
+how to put your own in its place.
+
+While it plays, the sound card is in use, so an update that comes by itself waits, as it does for a
+film. Ten minutes later it can go on.
 
 ### The TV's own remote
 
@@ -109,12 +145,16 @@ ordinary program beside it, so an app that crashes does not take it along.
 | `src/` | What knows the device: apps, windows, keys, controllers, sound, network, the TV, Bluetooth. `decide.cpp` has what can be decided without any of them, and the tests |
 | `ui/` | What is on the screen |
 | `photos/` | [Crumpet Photos](photos/README.md): photos and home videos, a program of its own |
+| `help/` | [Crumpet Help](help/README.md): answers when someone is stuck, a program of its own. The build stops when one is no longer true |
+| `weather/` | [Weather and clock](weather/README.md): the forecast, timers and alarms, and the program that rings |
+| `files/` | [Crumpet Files](files/README.md): files on the device and in shared folders at home, a program of its own |
 | `words/` | The texts in other languages |
+| `music/` | What plays on the home screen |
 | `session/` | What the TV signs in to, and choosing between this and Bigscreen |
 | `family/` | The service of the system that keeps the children's profiles and counts their time |
 
 It is written for Crumpet OS and holds no code from Plasma. The libraries it uses are Qt and KDE
-Frameworks, under the LGPL.
+Frameworks, under the LGPL. opusfile, which reads the music, is under the BSD licence.
 
 If it stops by itself it is started again, the second time without the person's own files. After
 four times in a short while, Bigscreen comes back, but not while a child has the device.
@@ -145,6 +185,9 @@ KWin only tells an installed program about other windows, so "Open now" stays em
 - Tried in virtual machines only: no real TV, remote, controller or graphics card. CEC and
   Bluetooth were tried with a simulated TV and simulated devices. The USB adapter was not tried.
 - A keyboard that wants a code typed on it gets half a minute, which is Bluetooth's own limit.
+- The names on controllers come from Linux's own drivers and were tried with simulated ones.
+- While an app is being installed, the home screen does not show it yet.
+- A sound output that sleeps can swallow the first small sound.
 - Whoever watches the TV sees which digits are chosen with the arrows.
 - The screen goes dark when nobody is there, but is not switched off.
 - No search, and nothing from inside apps on the home screen.

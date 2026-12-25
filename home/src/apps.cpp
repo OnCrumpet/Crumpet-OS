@@ -3,18 +3,26 @@
 #include "pictures.h"
 #include <KConfig>
 #include <KConfigGroup>
+#include <KShell>
 #include <KDirWatch>
 #include <KIO/ApplicationLauncherJob>
 #include <KSycoca>
 #include <QCollator>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QLocale>
+#include <QProcess>
 #include <QStandardPaths>
 #include <QUrl>
+#include <QDir>
+#include <QSysInfo>
 
 using namespace Qt::StringLiterals;
 
-static const auto market = u"io.github.oncrumpet.market"_s;
+static QStringList removalOf(const KService::Ptr &app)
+{
+    return decide::removalOf(app->desktopEntryName(), app->entryPath(), app->property<QString>(u"X-Flatpak"_s), KShell::splitArgs(app->exec()));
+}
 
 Apps::Apps(QObject *parent)
     : QObject(parent)
@@ -40,10 +48,17 @@ Apps::Apps(QObject *parent)
     m_waited.setSingleShot(true);
     connect(&m_waited, &QTimer::timeout, this, [this] {
         // The first start on a slow device takes longer. As long as it runs there is hope, for a while.
-        if (++m_waits < 5 && runs())
+        // Not every app says which program it is: those that D-Bus starts do not.
+        if (++m_waits < 5 && (!m_process || runs())) {
             m_waited.start();
-        else
-            arrived();
+            return;
+        }
+        const QString name = m_starting.value(u"name"_s).toString();
+        // One that is open already hands over to that and ends. Its window came to the front then.
+        const bool there = m_arrives.isActive();
+        arrived();
+        if (!there)
+            Q_EMIT couldNotStart(name, {});
     });
     m_waited.setInterval(25000);
     m_arrives.setSingleShot(true);
@@ -88,6 +103,7 @@ QVariantMap Apps::about(const QString &id) const
         {u"icon"_s, app->icon() + (m_iconless.contains(id) ? u"?%1"_s.arg(m_looks) : QString())},
         {u"colour"_s, Pictures::colourOf(app->icon())},
         {u"flatpak"_s, path.contains("/flatpak/"_L1)},
+        {u"removable"_s, !removalOf(app).isEmpty()},
     };
 }
 
@@ -96,7 +112,7 @@ void Apps::read()
     const auto text = [this](const QString &name) { return m_settings.value(name).toStringList(); };
     const QStringList saved = text(u"row"_s);
     m_removed = text(u"removed"_s);
-    m_ids.clear();
+    const QStringList before = std::exchange(m_ids, {});
     m_classes.clear();
     QStringList home, others, tools;
     auto all = KService::allServices();
@@ -107,6 +123,8 @@ void Apps::read()
             continue;
         const QString id = app->desktopEntryName();
         m_ids << id;
+        if (decide::isWebApp(id))
+            m_webNames.insert(id, app->name());
         if (!app->noDisplay() && !app->icon().isEmpty() && !Pictures::hasIcon(app->icon()))
             m_iconless.insert(id);
         if (const auto name = app->property<QString>(u"StartupWMClass"_s); !name.isEmpty())
@@ -124,9 +142,7 @@ void Apps::read()
         for (const QString &id : ids)
             list << about(id);
     };
-    m_offered = m_row + others;
-    m_offered.removeAll(market);
-    m_offered.removeAll(u"io.github.oncrumpet.remote"_s); // It lets other phones in.
+    m_offered = decide::forChildren(m_row + others);
     fill(m_home, m_held ? QStringList() : m_row);
     fill(m_others, m_held ? QStringList() : others);
     fill(m_tools, m_held ? QStringList() : tools);
@@ -141,6 +157,89 @@ void Apps::read()
         m_lookAgain.start();
     }
     Q_EMIT changed();
+    lookForGone(before);
+}
+
+void Apps::lookForGone(const QStringList &before)
+{
+    for (const QString &id : before) {
+        if (m_ids.contains(id))
+            continue;
+        if (m_leaving.contains(id)) {
+            Q_EMIT gone(id, m_leaving.take(id).name, true);
+        } else if (m_along.remove(id)) {
+            Q_EMIT gone(id, {}, false);
+        } else if (decide::isWebApp(id)) {
+            // Its page stays open in the browser. An entry that is written anew is back at once.
+            QTimer::singleShot(3000, this, [this, id] {
+                if (!m_ids.contains(id) && m_webNames.contains(id))
+                    Q_EMIT gone(id, m_webNames.take(id), false);
+            });
+        }
+    }
+}
+
+QStringList Apps::siblings(const QString &id) const
+{
+    const auto app = service(id);
+    const QString flatpak = app ? app->property<QString>(u"X-Flatpak"_s) : QString();
+    QStringList list;
+    if (!flatpak.isEmpty())
+        for (const QString &other : m_ids)
+            if (const auto one = service(other); other != id && one && one->property<QString>(u"X-Flatpak"_s) == flatpak)
+                list << other;
+    return list;
+}
+
+QStringList Apps::goesAlong(const QString &id) const
+{
+    QStringList names;
+    for (const QString &other : siblings(id))
+        if (!service(other)->noDisplay())
+            names << about(other).value(u"name"_s).toString();
+    return names;
+}
+
+void Apps::uninstall(const QString &id)
+{
+    const auto app = service(id);
+    if (!app || m_held || m_leaving.contains(id))
+        return;
+    QStringList command = removalOf(app);
+    if (command.isEmpty())
+        return;
+    const int removal = ++m_removals;
+    m_leaving.insert(id, {about(id).value(u"name"_s).toString(), removal});
+    for (const QString &other : siblings(id))
+        m_along.insert(other, id);
+    auto *process = new QProcess(this);
+    process->setStandardInputFile(QProcess::nullDevice());
+    process->setStandardOutputFile(QProcess::nullDevice());
+    const auto ended = [this, process, id, removal](bool well) {
+        if (const QByteArray said = process->readAllStandardError().trimmed(); !said.isEmpty())
+            qWarning() << "Taking off" << id << "said:" << said;
+        process->deleteLater();
+        // Done is when its entry is gone. The browser, when it is open, is only told, and does it then.
+        if (well)
+            QTimer::singleShot(20000, this, [this, id, removal] { stays(id, removal); });
+        else
+            stays(id, removal);
+    };
+    connect(process, &QProcess::finished, this, [ended](int code, QProcess::ExitStatus status) { ended(status == QProcess::NormalExit && code == 0); });
+    connect(process, &QProcess::errorOccurred, this, [ended](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart)
+            ended(false);
+    });
+    const QString program = command.takeFirst();
+    process->start(program, command);
+}
+
+void Apps::stays(const QString &id, int removal)
+{
+    if (m_leaving.value(id).removal != removal)
+        return;
+    m_along.removeIf([&](const auto &one) { return one.value() == id; });
+    Q_EMIT couldNotRemove(id, m_leaving.take(id).name);
 }
 
 void Apps::hold(bool on, const QStringList &ids)
@@ -169,12 +268,21 @@ void Apps::run(const KService::Ptr &app, const QList<QUrl> &urls)
 {
     auto *job = new KIO::ApplicationLauncherJob(app);
     job->setUrls(urls);
-    connect(job, &KJob::result, this, [this, job, name = app->name()] {
+    QElapsedTimer since;
+    since.start();
+    connect(job, &KJob::result, this, [this, job, since, begin = ++m_begins, name = app->name()] {
+        const bool waited = begin == m_begins && !m_starting.isEmpty();
         if (!job->error()) {
-            m_process = job->pid();
+            if (waited)
+                m_process = job->pid();
             return;
         }
-        arrived();
+        // D-Bus gives an app 25 seconds to answer. A slow one opens later all the same, so this
+        // says nothing yet. What really cannot start says so at once.
+        if (since.elapsed() > 20000)
+            return;
+        if (waited)
+            arrived();
         Q_EMIT couldNotStart(name, job->errorString());
     });
     job->start();
@@ -187,6 +295,7 @@ void Apps::begin(const QString &id, const QList<QUrl> &urls)
         return;
     m_starting = about(id);
     m_process = m_waits = 0;
+    m_left.remove(decide::isWebApp(id) ? u"io.github.oncrumpet.browser"_s : id);
     m_waited.start();
     Q_EMIT startingChanged();
     run(app, urls);
@@ -217,6 +326,24 @@ bool Apps::mayComeBack()
     return true;
 }
 
+void Apps::leave()
+{
+    // Once its window was in front there is nothing left to hold back.
+    if (waits()) {
+        const QString id = m_starting.value(u"id"_s).toString();
+        m_left[decide::isWebApp(id) ? u"io.github.oncrumpet.browser"_s : id].start();
+    }
+    arrived();
+}
+
+bool Apps::wasLeft(const QString &id) const
+{
+    for (auto left = m_left.cbegin(); left != m_left.cend(); ++left)
+        if ((id.isEmpty() || left.key() == id) && left->elapsed() < 180000)
+            return true;
+    return false;
+}
+
 void Apps::arrived()
 {
     if (m_starting.isEmpty())
@@ -234,6 +361,22 @@ void Apps::showInMarket(const QString &id)
         return;
     // Without "//": what follows that is a host to QUrl, and it would make "VLC" "vlc".
     begin(u"io.github.oncrumpet.market"_s, {QUrl(u"appstream:"_s + id)});
+}
+
+QString Apps::pictureOf(const QString &id) const
+{
+    if (id.contains(u'/'))
+        return {};
+    const QString arch = QSysInfo::currentCpuArchitecture() == "arm64"_L1 ? u"aarch64"_s : QSysInfo::currentCpuArchitecture();
+    for (const QString &data : {u"/var/lib/flatpak"_s, QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/flatpak"_s}) {
+        const QDir lists(data + u"/appstream"_s);
+        const auto sources = lists.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+        for (const QString &source : sources)
+            for (const auto &size : {"128x128@2"_L1, "128x128"_L1, "64x64"_L1})
+                if (const QString file = lists.filePath(source + u'/' + arch + u"/active/icons/"_s + size + u'/' + id + u".png"_s); QFile::exists(file))
+                    return file;
+    }
+    return {};
 }
 
 void Apps::save(const QStringList &row)

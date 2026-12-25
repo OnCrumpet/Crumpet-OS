@@ -1,0 +1,11 @@
+[Unit]
+Description=Timers and alarms
+PartOf=graphical-session.target
+After=graphical-session.target pipewire-pulse.socket
+
+[Service]
+Type=dbus
+BusName=io.github.oncrumpet.clock
+ExecStart=/usr/bin/crumpet-clock
+Restart=on-failure
+RestartSec=2
