@@ -69,6 +69,7 @@ sign_in bigscreen 10 bigscreen "Bigscreen after that"; has "empty list" "Bigscre
 # A device where Crumpet's own had them before they were ever put away.
 printf '[crumpet-home]\nhome=ours\n' > "$list"
 sign_in bigscreen 10 bigscreen "Bigscreen after an update"; has "no list" "after an update, in Bigscreen"
+grep -qsx home=ours "$list.before" || { echo "after an update: the list that was given up is gone for good"; bad=1; }
 printf '[crumpet-home]\nhome=ours\n' > "$list"
 sign_in crumpet 10 own "Crumpet's own after an update"
 sign_in bigscreen 10 bigscreen "Bigscreen after that update"; has "no list" "after an update, back in Bigscreen"

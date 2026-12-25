@@ -16,3 +16,11 @@ keyboard_shown() { is "$(bus get-property org.kde.KWin /VirtualKeyboard org.kde.
 check "the keyboard comes up on the screen for it" wait_for 30 keyboard_shown
 echo "CHECK shot keyboard"; sleep 8
 systemctl --machine=crumpet@.host --user stop try-field
+# Bigscreen's quick settings can switch the keyboard off. The field is chosen then, and nothing comes for it.
+keyboard() { bus set-property org.kde.KWin /VirtualKeyboard org.kde.kwin.VirtualKeyboard mode i $1; }
+field_chosen() { is "$(bus get-property org.kde.KWin /VirtualKeyboard org.kde.kwin.VirtualKeyboard active)" "b $1"; }
+wait_for 30 field_chosen false; keyboard 0
+as_user --unit=try-field qml6 /tmp/field.qml
+stays_away() { wait_for 60 field_chosen true && ! wait_for 5 keyboard_shown; }
+check "it stays away when it is switched off" stays_away
+systemctl --machine=crumpet@.host --user stop try-field; keyboard 2
