@@ -138,6 +138,15 @@ private Q_SLOTS:
         const QString photos = "io.github.oncrumpet.photos";
         QCOMPARE(forChildren({photos, market, "io.github.oncrumpet.files", "films", "org.kde.konsole", "io.github.oncrumpet.movein", "io.github.oncrumpet.cast", "io.github.oncrumpet.remote"}), QStringList({photos, "films"}));
     }
+    void musicStaysBehind()
+    {
+        QCOMPARE(musicLevel(0), 0.f);
+        QCOMPARE(musicLevel(50), 1.f);
+        QVERIFY(musicLevel(5) < 0.08f);
+        QVERIFY(qAbs(musicLevel(100) - 3.162f) < 0.001f);
+        for (int percent = 1; percent <= 100; ++percent)
+            QVERIFY(musicLevel(percent) > musicLevel(percent - 1));
+    }
     void aDateNeedsNoYear()
     {
         QCOMPARE(withoutYear("dddd, MMMM d, yyyy"), QString("dddd, MMMM d"));

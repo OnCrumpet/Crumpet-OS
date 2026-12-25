@@ -19,7 +19,7 @@ find_package(KF6BluezQt REQUIRED)
 find_package(LayerShellQt REQUIRED)
 
 # What decides, without a screen or a device: the tests use it alone.
-add_library(decide STATIC src/decide.cpp src/cec.cpp src/news.cpp src/pin.cpp src/question.cpp)
+add_library(decide STATIC src/decide.cpp src/cec.cpp src/mix.cpp src/news.cpp src/pin.cpp src/question.cpp)
 target_link_libraries(decide PUBLIC Qt6::Core)
 add_library(choose STATIC setup/src/choose.cpp setup/src/things.cpp)
 target_link_libraries(choose PUBLIC Qt6::Core PRIVATE ICU::i18n ICU::uc)
@@ -37,6 +37,10 @@ enable_testing()
 add_executable(decide-test tests/decide.cpp src/aloud.cpp)
 target_link_libraries(decide-test PRIVATE decide Qt6::Test)
 add_test(NAME decide COMMAND decide-test)
+add_executable(mix-test tests/mix.cpp)
+target_compile_definitions(mix-test PRIVATE HOME_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(mix-test PRIVATE decide Qt6::Test)
+add_test(NAME mix COMMAND mix-test)
 add_executable(news-test tests/news.cpp)
 target_compile_definitions(news-test PRIVATE UPDATER="${CMAKE_CURRENT_SOURCE_DIR}/../mkosi.extra/usr/lib/crumpet-os/updater")
 target_link_libraries(news-test PRIVATE decide Qt6::Test)
@@ -82,15 +86,17 @@ find_package(KF6Screen REQUIRED)
 find_package(PkgConfig REQUIRED)
 # The small sounds are handed to the sound server by its own library, which PulseAudioQt uses too.
 pkg_check_modules(PULSE REQUIRED IMPORTED_TARGET libpulse libpulse-mainloop-glib)
+# Reads the music of the home screen.
+pkg_check_modules(OPUS REQUIRED IMPORTED_TARGET opusfile)
 
 add_executable(crumpet-home
     src/main.cpp src/agent.cpp src/aloud.cpp src/door.cpp src/apps.cpp src/windows.cpp src/keys.cpp src/pads.cpp src/sound.cpp
     src/network.cpp src/device.cpp src/notices.cpp src/pictures.cpp src/tv.cpp src/bluetooth.cpp src/family.cpp
-    src/playing.cpp src/batteries.cpp src/clicks.cpp setup/src/setup.cpp weather/src/clock.cpp)
+    src/playing.cpp src/batteries.cpp src/clicks.cpp src/music.cpp setup/src/setup.cpp weather/src/clock.cpp)
 target_compile_definitions(crumpet-home PRIVATE UI_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home/ui")
 target_link_libraries(crumpet-home PRIVATE choose decide KF6::ConfigCore Qt6::Quick Qt6::DBus Qt6::Svg KF6::Service
     KF6::KIOGui KF6::GlobalAccel KF6::PulseAudioQt KF6::Screen KF6::NetworkManagerQt KF6::BluezQt Plasma::KWaylandClient
-    LayerShellQt::Interface PolkitQt6-1::Agent PkgConfig::PULSE)
+    LayerShellQt::Interface PolkitQt6-1::Agent PkgConfig::PULSE PkgConfig::OPUS)
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_test(NAME family COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/family.py)
@@ -103,6 +109,7 @@ add_subdirectory(files)
 
 install(TARGETS crumpet-home RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)
+install(DIRECTORY music/layers/ DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/music)
 install(PROGRAMS session/crumpet-tv-session session/crumpet-home-switch DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(PROGRAMS session/start DESTINATION lib/crumpet-home)
 # Keeps the children's profiles and their time. A part of the system, out of the apps' reach.

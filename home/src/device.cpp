@@ -249,7 +249,6 @@ void Device::readSystem()
         m_automatic = status[u"automatic"_s].toString();
         m_previous = status[u"waiting"_s].toString().isEmpty() ? status[u"previous"_s].toString() : QString();
         m_trial = status[u"trial"_s].toBool();
-        m_leavesTraces = status[u"leaves_traces"_s].toBool();
         m_heldBack = status[u"held_back"_s].toObject()[u"version"_s].toString();
         m_added = status[u"held_back"_s].toObject()[u"packages"_s].toVariant().toStringList();
         m_knowsWhich = !m_added.isEmpty();

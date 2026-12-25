@@ -1,7 +1,0 @@
-#!/bin/bash
-# Whether erased files could still be found with special tools. Erasing makes the data partition anew
-# and tells the disk that nothing on it is needed any more. A hard disk, and some USB sticks and memory
-# cards, cannot be told, so what was there stays until something else is written over it. Whoever
-# offers to erase says so then. Not being able to tell counts as yes.
-[ "$(lsblk -bdnro DISC-MAX /dev/disk/by-partlabel/crumpet-data 2>/dev/null)" -gt 0 ] 2>/dev/null && exit 1
-exit 0

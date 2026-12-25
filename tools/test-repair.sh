@@ -28,7 +28,7 @@ while IFS= read -r line; do
 done
 S
 stub lib/updater <<< $'#!/bin/bash\nagain() { :; } # Is looked for.\n[ "$1" = status ] && cp "$WORK/status" "$WORK/run/status" || echo "updater $*" >> "$WORK/did"'
-stub lib/leaves-traces <<< $'#!/bin/bash\n[ -e "$WORK/traces" ]'
+stub lib/data <<< $'#!/bin/bash\necho "data $*" >> "$WORK/did"; [ ! -e "$WORK/locked" ]'
 stub lib/on-trial <<< $'#!/bin/bash\n[ -e "$WORK/trial" ]'
 stub lib/protect <<< $'#!/bin/bash\necho "protect $*" >> "$WORK/did"; [ "$1" = forget ] || { read -r pin; [ "$pin" = 2580 ]; } || { echo "That is not the PIN."; exit 1; }'
 stub bin/systemctl <<'S'
@@ -43,7 +43,7 @@ case $* in
 esac
 S
 for one in udevadm bootctl mount btrfs journalctl; do stub bin/$one <<< $'#!/bin/bash\nexit 0'; done
-stub bin/findmnt <<< $'#!/bin/bash\necho btrfs'
+stub bin/findmnt <<< $'#!/bin/bash\n[ -e "$WORK/no-data" ] || echo btrfs'
 stub bin/sleep <<< $'#!/bin/bash\necho "sleep $1" >> "$WORK/did"; [ "$1" != infinity ] || pkill -TERM -f "^/bin/bash $WORK/lib/repair"; exec /usr/bin/sleep 0.01'
 stub bin/sync <<< $'#!/bin/bash\n[ ! -e "$WORK/hangs" ] || { echo $$ > "$WORK/hanging"; exec /usr/bin/sleep 300; }'
 stub bin/stat <<< $'#!/bin/bash\ncase $* in *%a*) if [ -e "$WORK/before" ]; then cat "$WORK/before"; rm "$WORK/before"; else cat "$WORK/free"; fi | sed "s/$/ * 1048576/" ;; *) exec /usr/bin/stat "$@" ;; esac'
@@ -55,7 +55,7 @@ chmod 755 "$work" "$work/lib/repair"
 failed=0
 is() { [ "$2" = "$3" ] && echo "ok    $1" || { echo "FAIL  $1: $2, not $3"; failed=1; }; }
 device() { # a home with settings of its own, and everything works
-  rm -rf "$work"/{run,data,home,cgroup,initrd,traces,offline,hangs,did,pages,presses}
+  rm -rf "$work"/{run,data,home,cgroup,initrd,locked,no-data,offline,hangs,did,pages,presses}
   mkdir -p "$work"/{run,data/protection,cgroup/user.slice,home/one}; touch "$work/did"
   mkdir -p "$work"/home/one/{.config/{crumpet-home,crumpet-phone,kwin},.cache/shaders,.var/app/x/{cache,data},Pictures}
   local home=$work/home/one
@@ -132,9 +132,11 @@ repair no-home erase yes cancel; is "  not while a program of the person runs" "
 is "  though it is told to end" "$(cat "$work/cgroup/user.slice/cgroup.kill")" 1
 is "nobody can sign in meanwhile, but afterwards" "$(grep -oE "(un)?mask" "$work/did" | xargs)" "mask unmask"
 
-device; repair no-home erase cancel; is "most disks can wipe what is erased" "$(shown "cannot wipe itself")" 0
-is "  and cancelling erases nothing" "$(did crumpet-os-reset)" 0
-touch "$work/traces"; repair no-home erase cancel; is "  one that cannot is told" "$(shown "cannot wipe itself")" 1
+device; touch "$work/no-data" "$work/locked"; repair no-home storage yes cancel
+is "files that cannot be unlocked" "$(shown "could not be repaired") $(did "data open")" "1 1"
+device; touch "$work/no-data"; mkdir -p "$work/run/try"; repair no-home storage yes; is "  or can again" "$(restarts)" "1 0"
+
+device; repair no-home erase cancel; is "cancelling erases nothing" "$(did crumpet-os-reset)" 0
 
 # What the counting of starts does when the repair screen is killed.
 device; mkdir "$work/killed"; stub killed/repair <<< $'#!/bin/bash\nkill -9 $$'

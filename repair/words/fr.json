@@ -61,7 +61,6 @@
  "Your files, apps and settings are gone after this": "Vos fichiers, applications et réglages disparaissent",
  "Erase everything?": "Tout effacer ?",
  "All files, apps, accounts and settings on this device are erased. This cannot be undone.": "Tous les fichiers, applications, comptes et réglages de cet appareil sont effacés. C’est irréversible.",
- "This disk cannot wipe itself. Until something else is written over them, someone with special tools could still find old files.": "Ce disque ne peut pas se vider lui-même. Tant que rien d’autre n’est écrit par-dessus, quelqu’un avec des outils spéciaux pourrait encore retrouver d’anciens fichiers.",
  "Erasing everything": "Effacement en cours",
  "This can take a few minutes, and the device restarts twice. Leave it plugged in.": "Cela peut prendre quelques minutes, et l’appareil redémarre deux fois. Laissez-le branché.",
  "Erasing did not work": "L’effacement n’a pas fonctionné",

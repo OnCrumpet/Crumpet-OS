@@ -1,0 +1,2 @@
+enable crumpet-os-zone.service
+enable crumpet-os-zone.path
