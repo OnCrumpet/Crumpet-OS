@@ -47,8 +47,22 @@ QtObject {
     readonly property string browser: "io.github.oncrumpet.browser"
     /// Every app and game that a child could be given.
     function offers() { return [...here.forChildren(), ...Games.missing()] }
-    /// To be called once a child has it: what is not here yet is fetched.
-    function fetch(app) { if (app.game) here.add(app.id) }
+    /// Lets the child open it. What is not here yet is fetched once that was kept.
+    function grant(child, app, then) {
+        const { id, name, picture, limits } = child
+        all.ask({ do: "save", child: { id, name, picture, limits, apps: [...child.apps, app.id] } }, trouble => {
+            if (!trouble && app.game) here.add(app.id)
+            then(trouble)
+        })
+    }
+    /// Asks about the websites first, wherever a child is given the browser, unless its lock settles that.
+    /// `yes` gives it. `open` leads to the lock, where that can be opened.
+    function careful(child, app, ask, yes, no, open) {
+        if (app.id !== browser || here.browserLock() === "home") { yes(); return }
+        const every = { label: qsTr("Every website"), sign: "globe", run: yes }, none = { label: qsTr("Not the browser"), sign: "close", run: no }
+        ask({ title: qsTr("Which websites may %1 open?").arg(child.name), text: qsTr("Without the parental lock of Crumpet Browser: all of them, and YouTube without an account. You find it there in the settings. It asks for a PIN of its own."), icon: app.icon, no: no,
+            choices: open ? [{ label: qsTr("Set up the lock first"), sign: "lock", about: qsTr("Opens Crumpet Browser. Come back here afterwards."), run: open }, every, none] : [none, every] })
+    }
     function known(app) {
         if (app.game) return app.about + " " + qsTr("It is free, and is downloaded from Flathub.")
         if (app.id === browser) return here.browserLock() === "home" ? qsTr("It is the browser you use yourself, with your sign-ins. Its parental lock is on: other sites than those on its first page need the PIN you set there.")

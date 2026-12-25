@@ -474,5 +474,6 @@
  "Push tiles together until they make 2048.": "Junte as peças até chegar a 2048.",
  "%1 is here": "%1 chegou",
  "%1 did not come": "%1 não chegou",
- "Is this device online, and is there room on it? Try it again where it was allowed.": "Este dispositivo está online e tem espaço livre? Tente de novo onde foi permitido."
+ "Is this device online, and is there room on it? Try it again where it was allowed.": "Este dispositivo está online e tem espaço livre? Tente de novo onde foi permitido.",
+ "There is no room for what it saves.": "Não há espaço para o que ele salva."
 }

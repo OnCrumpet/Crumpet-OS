@@ -353,7 +353,7 @@ Window {
         if (!child) return
         childHome.leave()
         sheet.from = front
-        const { id, name, picture, limits } = child
+        const { id, name } = child
         const all = Child.offers().filter(app => !child.apps.includes(app.id)), wished = app => child.wishes.includes(app.id)
         // After the first one only the other wishes: whoever has the remote by then may be the child.
         const more = [...all.filter(wished), ...(again ? [] : all.filter(app => !wished(app)))]
@@ -366,7 +366,7 @@ Window {
         }
         sheet.ask({ title: qsTr("Another app for %1").arg(name), text: more.length ? qsTr("To take one away again, use Settings on your own home screen.") : qsTr("Every app on this device is here already. Others come from Crumpet Market, on your own home screen."), no: lock,
             choices: more.length ? [...(again ? [{ label: qsTr("That is all"), sign: "check", run: lock }] : []), ...more.map(app => ({ label: app.name, icon: app.icon || "", sign: app.sign || "", about: (wished(app) ? qsTr("%1 wishes for this.").arg(name) + " " : "") + Child.about(app, child),
-                    run: () => family.ask({ do: "save", child: { id, name, picture, limits, apps: [...child.apps, app.id] } }, trouble => { if (!trouble) Child.fetch(app); given(trouble) }) }))]
+                    run: () => Child.careful(child, app, what => sheet.ask(what), () => Child.grant(child, app, given), lock) }))]
                 : [{ label: qsTr("All right"), run: lock }] })
     }
     function say(trouble) { if (trouble) notes.say({ icon: "dialog-warning", title: qsTr("That did not work"), text: trouble }) }

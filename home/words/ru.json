@@ -474,5 +474,6 @@
  "Push tiles together until they make 2048.": "Сдвигай плитки, пока не получится 2048.",
  "%1 is here": "%1 уже здесь",
  "%1 did not come": "Не удалось получить %1",
- "Is this device online, and is there room on it? Try it again where it was allowed.": "Есть ли у устройства интернет и свободное место? Попробуйте ещё раз там, где это разрешили."
+ "Is this device online, and is there room on it? Try it again where it was allowed.": "Есть ли у устройства интернет и свободное место? Попробуйте ещё раз там, где это разрешили.",
+ "There is no room for what it saves.": "Нет места для того, что сохраняется."
 }

@@ -37,8 +37,10 @@ Item {
         readonly property var child: children[0] || null
         property var rules: ({ may_wish: true })
         property var asked: []
+        property bool refuses: false
         function ask(what, then) {
             asked = [...asked, what]
+            if (refuses) { if (then) then("Not now"); return }
             if (what.do === "look") change({ picture: what.picture })
             if (what.do === "wish") change({ wishes: what.on ? [...child.wishes, what.app] : child.wishes.filter(id => id !== what.app) })
             if (what.do === "save") change({ apps: what.child.apps })
@@ -67,6 +69,8 @@ Item {
             family.rules = { may_wish: true }
             family.children = [{ id: "c1", name: "Lily", picture: "rabbit", apps: ["a", "b"], wishes: [], left: null }, { id: "c2", name: "Noah", picture: "owl", apps: [], wishes: [], left: null }]
             family.asked = []
+            family.refuses = false
+            settings.wanted = {}; settings.draft = null
             apps.allowed = top.all.slice(0, 2)
             apps.started = ""
             apps.canAdd = false
@@ -145,23 +149,63 @@ Item {
             apps.canAdd = true
             settings.open("c1", "apps")
             line().run()
-            compare(apps.added.join(), maze.id)
+            compare(line().about, "On its way")
             verify(settings.child.apps.includes(maze.id))
+            compare(apps.added.length, 0) // Not before that is kept.
             settings.send()
+            compare(apps.added.join(), maze.id)
+            settings.send()
+            compare(apps.added.length, 1)
             line().run()
-            compare(apps.givenUp.join(), maze.id)
             verify(!settings.child.apps.includes(maze.id))
             settings.send()
+            compare(apps.givenUp.join(), maze.id)
+            // One that could not be kept is not fetched, now or later.
+            family.refuses = true
+            line().run()
+            settings.send()
+            family.refuses = false
+            settings.change({ name: "Lily" })
+            settings.send()
+            compare(apps.added.length, 1)
             // Not while another child waits for it.
             family.children = family.children.map(c => Object.assign({}, c, { apps: [maze.id] }))
             line().run()
+            settings.send()
             compare(apps.givenUp.length, 1)
+        }
+        function test_aWishThatIsAllowedIsFetched() {
+            const maze = Games.find("org.gottcode.CuteMaze")
+            apps.canAdd = true
+            family.change({ wishes: [maze.id], limits: { school: {}, free: {} } })
+            settings.open("c1", "")
+            settings.lines().find(one => one.label === "CuteMaze").run()
+            settings.page.asked.choices[0].run()
+            settings.send()
+            compare(apps.added.join(), maze.id)
+            // And after the PIN, on the child's own page.
+            const said = []
+            const game = Child.offers().find(app => app.id === "net.hhoney.rota")
+            family.refuses = true
+            Child.grant(family.child, game, trouble => said.push(trouble))
+            compare(apps.added.length, 1)
+            family.refuses = false
+            Child.grant(family.child, game, trouble => said.push(trouble))
+            compare(apps.added.join(), [maze.id, game.id].join())
+            compare(said.join(), "Not now,")
+            compare(family.child.apps.join(), ["a", "b", maze.id, game.id].join())
         }
         function test_whatARemovedChildLeavesBehindGoesToo() {
             const maze = "org.gottcode.CuteMaze"
             family.children = family.children.map(c => Object.assign({}, c, { apps: c.id === "c1" ? ["a", maze, "both"] : ["both"], limits: { school: {}, free: {} } }))
             settings.open("c1", "")
             const row = settings.lines().find(one => one.label === "Remove this profile")
+            family.refuses = true
+            row.run()
+            settings.page.asked.choices[1].run()
+            compare(apps.forgotten.length + apps.givenUp.length, 0) // The child is still there.
+            family.refuses = false
+            settings.open("c1", "")
             row.run()
             settings.page.asked.choices[1].run()
             compare(apps.forgotten.join(), "c1")
@@ -184,6 +228,29 @@ Item {
             apps.lock = "home"
             press()
             verify(!settings.page.asked && settings.child.apps.includes(Child.browser))
+        }
+        function test_aWishForTheBrowserAsksAsWell() {
+            top.all = [{ id: Child.browser, name: "Crumpet Browser" }]
+            family.change({ apps: [], wishes: [Child.browser], limits: { school: {}, free: {} } })
+            settings.open("c1", "")
+            settings.lines().find(one => one.label === "Crumpet Browser").run()
+            const first = settings.page.asked
+            first.choices[0].run()
+            verify(settings.page.asked !== first)
+            compare(settings.child.apps.length, 0)
+            // After the PIN it is a child's own page, from which the lock cannot be opened.
+            let asked = null, yes = 0, no = 0
+            const careful = () => Child.careful(family.child, { id: Child.browser }, what => asked = what, () => ++yes, () => ++no)
+            careful()
+            compare(asked.choices.length, 2)
+            compare([yes, no].join(), "0,0")
+            asked.choices[0].run()
+            asked.choices[1].run()
+            asked.no()
+            compare([yes, no].join(), "1,2")
+            apps.lock = "home"
+            careful()
+            compare(yes, 2)
         }
         function test_aFilmFromAPhoneIsExplained() {
             apps.here = ["io.github.oncrumpet.cast"]

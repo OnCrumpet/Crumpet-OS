@@ -474,5 +474,6 @@
  "Push tiles together until they make 2048.": "把方块推到一起，直到变成 2048。",
  "%1 is here": "%1 来了",
  "%1 did not come": "%1 没有装好",
- "Is this device online, and is there room on it? Try it again where it was allowed.": "这台设备联网了吗？还有空间吗？请在允许它的地方再试一次。"
+ "Is this device online, and is there room on it? Try it again where it was allowed.": "这台设备联网了吗？还有空间吗？请在允许它的地方再试一次。",
+ "There is no room for what it saves.": "没有空间保存它的内容。"
 }

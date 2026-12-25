@@ -474,5 +474,6 @@
  "Push tiles together until they make 2048.": "ادفع المربعات معًا حتى تصل إلى 2048.",
  "%1 is here": "وصل %1",
  "%1 did not come": "لم يصل %1",
- "Is this device online, and is there room on it? Try it again where it was allowed.": "هل هذا الجهاز متصل بالإنترنت وفيه مساحة؟ حاول مرة أخرى حيث سُمح به."
+ "Is this device online, and is there room on it? Try it again where it was allowed.": "هل هذا الجهاز متصل بالإنترنت وفيه مساحة؟ حاول مرة أخرى حيث سُمح به.",
+ "There is no room for what it saves.": "لا توجد مساحة لما يحفظه."
 }

@@ -28,8 +28,6 @@ QStringList forChildren(QStringList apps);
 QStringList removalOf(const QString &id, const QString &path, const QString &flatpak, const QStringList &exec);
 /// The command that adds an app from Flathub, or nothing if this can be no name of one.
 QStringList addingOf(const QString &id);
-/// The first of those that are to come and that nothing was done for yet, or nothing.
-QString nextToAdd(const QStringList &coming, const QStringList &done);
 /// Whether each child has a player of their own in this game, instead of one for everybody.
 bool keepsOneForEach(const QString &id, const QString &path);
 /// Whether this is how the service names a child: it becomes the name of a folder.

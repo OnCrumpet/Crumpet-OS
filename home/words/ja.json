@@ -474,5 +474,6 @@
  "Push tiles together until they make 2048.": "タイルを合わせて2048を作ります。",
  "%1 is here": "%1が来ました",
  "%1 did not come": "%1は届きませんでした",
- "Is this device online, and is there room on it? Try it again where it was allowed.": "このデバイスはインターネットにつながっていて、空きがありますか？許可したところで、もう一度ためしてください。"
+ "Is this device online, and is there room on it? Try it again where it was allowed.": "このデバイスはインターネットにつながっていて、空きがありますか？許可したところで、もう一度ためしてください。",
+ "There is no room for what it saves.": "保存するための空きがありません。"
 }

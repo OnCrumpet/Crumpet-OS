@@ -1,5 +1,6 @@
 #include "apps.h"
 #include "decide.h"
+#include "saves.h"
 #include "pictures.h"
 #include <KConfig>
 #include <KConfigGroup>
@@ -32,6 +33,7 @@ static QStringList removalOf(const KService::Ptr &app)
 Apps::Apps(QObject *parent)
     : QObject(parent)
     , m_settings(u"crumpet-home"_s, u"apps"_s)
+    , m_fetch(&m_settings)
 {
     connect(KSycoca::self(), &KSycoca::databaseChanged, this, [this] {
         m_looks = 0;
@@ -68,8 +70,9 @@ Apps::Apps(QObject *parent)
     m_waited.setInterval(25000);
     m_arrives.setSingleShot(true);
     connect(&m_arrives, &QTimer::timeout, this, [this] { arrived(); });
-    // What did not come before this program ended is tried again when somebody asks for it.
-    m_coming = m_failed = m_settings.value(u"coming"_s).toStringList();
+    connect(&m_fetch, &Fetch::changed, this, &Apps::comingChanged);
+    connect(&m_fetch, &Fetch::came, this, &Apps::came);
+    connect(&m_fetch, &Fetch::couldNot, this, &Apps::couldNotAdd);
     m_ends.setInterval(500);
     connect(&m_ends, &QTimer::timeout, this, [this] {
         if (!runs())
@@ -166,13 +169,7 @@ void Apps::read()
         m_lookAgain.start();
     }
     Q_EMIT changed();
-    const QStringList waited = m_coming;
-    for (const QString &id : waited) {
-        if (!m_ids.contains(id))
-            continue;
-        giveUp(id);
-        Q_EMIT came(id);
-    }
+    m_fetch.see(m_ids);
     lookForGone(before);
 }
 
@@ -258,14 +255,6 @@ void Apps::stays(const QString &id, int removal)
     Q_EMIT couldNotRemove(id, m_leaving.take(id).name);
 }
 
-QVariantMap Apps::coming() const
-{
-    QVariantMap all;
-    for (const QString &id : m_coming)
-        all.insert(id, m_failed.contains(id) ? u"failed"_s : u"comes"_s);
-    return all;
-}
-
 bool Apps::canAdd() const
 {
     static const bool can = !QStandardPaths::findExecutable(u"flatpak"_s).isEmpty();
@@ -274,86 +263,8 @@ bool Apps::canAdd() const
 
 void Apps::add(const QString &id)
 {
-    if (!canAdd() || m_ids.contains(id) || (m_held && !m_may.contains(id)) || decide::addingOf(id).isEmpty())
-        return;
-    if (m_coming.contains(id) && !m_failed.contains(id))
-        return;
-    m_failed.removeAll(id);
-    m_coming.removeAll(id);
-    m_coming << id;
-    m_settings.setValue(u"coming"_s, m_coming);
-    Q_EMIT comingChanged();
-    addNext();
-}
-
-// One after the other: Flatpak would let the second wait for the first anyway, and its time would run.
-void Apps::addNext()
-{
-    if (m_adds)
-        return;
-    const QString id = m_adding = decide::nextToAdd(m_coming, m_failed + m_arriving);
-    if (id.isEmpty())
-        return;
-    QStringList command = decide::addingOf(id);
-    auto *process = m_adds = new QProcess(this);
-    process->setStandardInputFile(QProcess::nullDevice());
-    process->setStandardOutputFile(QProcess::nullDevice());
-    const auto ended = [this, process, id](bool well) {
-        if (const QByteArray said = process->readAllStandardError().trimmed(); !said.isEmpty())
-            qWarning() << "Adding" << id << "said:" << said;
-        process->deleteLater();
-        if (m_adds != process)
-            return;
-        m_adds = nullptr;
-        m_adding.clear();
-        // It is here when its entry is, and is not fetched a second time until then.
-        if (well) {
-            m_arriving << id;
-            QTimer::singleShot(20000, this, [this, id] {
-                if (m_arriving.removeAll(id))
-                    notAdded(id);
-            });
-        } else {
-            notAdded(id);
-        }
-        QTimer::singleShot(0, this, &Apps::addNext);
-    };
-    connect(process, &QProcess::finished, this, [ended](int code, QProcess::ExitStatus status) { ended(status == QProcess::NormalExit && code == 0); });
-    connect(process, &QProcess::errorOccurred, this, [ended](QProcess::ProcessError error) {
-        if (error == QProcess::FailedToStart)
-            ended(false);
-    });
-    const QString program = command.takeFirst();
-    process->start(program, command);
-}
-
-void Apps::notAdded(const QString &id)
-{
-    if (!m_coming.contains(id) || m_failed.contains(id) || m_adding == id)
-        return;
-    m_failed << id;
-    Q_EMIT comingChanged();
-    Q_EMIT couldNotAdd(id);
-}
-
-void Apps::giveUp(const QString &id)
-{
-    if (!m_coming.removeAll(id))
-        return;
-    m_failed.removeAll(id);
-    m_arriving.removeAll(id);
-    m_settings.setValue(u"coming"_s, m_coming);
-    if (m_adding == id) {
-        QProcess *process = std::exchange(m_adds, nullptr);
-        m_adding.clear();
-        // Its end is of no interest any more. Flatpak leaves nothing half done.
-        process->disconnect(this);
-        connect(process, &QProcess::finished, process, &QObject::deleteLater);
-        if (!m_ids.contains(id))
-            process->terminate();
-        QTimer::singleShot(0, this, &Apps::addNext);
-    }
-    Q_EMIT comingChanged();
+    if (canAdd() && (!m_held || m_may.contains(id)))
+        m_fetch.add(id);
 }
 
 QString Apps::browserLock() const
@@ -367,21 +278,15 @@ QString Apps::browserLock() const
     return lock.value("homeOnly"_L1).toBool() ? u"home"_s : u"settings"_s;
 }
 
-static QString homeOf(const QString &child)
-{
-    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/crumpet-home/children/"_s + child;
-}
-
 void Apps::forget(const QString &child)
 {
-    if (!m_held && decide::isChild(child))
-        QDir(homeOf(child)).removeRecursively();
+    if (!m_held)
+        saves::forget(child);
 }
 
-void Apps::hold(bool on, const QStringList &ids, const QString &child, const QString &name)
+void Apps::hold(bool on, const QStringList &ids, const QString &child)
 {
     m_child = child;
-    m_childName = name;
     if (on == m_held && ids == m_may)
         return;
     m_held = on;
@@ -406,19 +311,18 @@ void Apps::run(const KService::Ptr &app, const QList<QUrl> &urls)
 {
     KJob *job;
     std::function<qint64()> pid;
-    const QString home = homeOf(m_child);
-    // A game of a child's own: Flatpak keeps what an app saves in the home folder it is told of.
-    if (decide::isChild(m_child) && decide::keepsOneForEach(app->desktopEntryName(), app->entryPath()) && QDir().mkpath(home)) {
+    const QString home = saves::homeOf(m_child);
+    if (!home.isEmpty() && decide::keepsOneForEach(app->desktopEntryName(), app->entryPath())) {
+        // Not with the grown-ups' saved game instead.
+        if (!QDir().mkpath(home)) {
+            arrived();
+            Q_EMIT couldNotStart(app->name(), tr("There is no room for what it saves."));
+            return;
+        }
         QStringList command = KIO::DesktopExecParser(*app, urls).resultingArguments();
         const QString program = command.takeFirst();
         auto *own = new KIO::CommandLauncherJob(program, command);
-        auto environment = QProcessEnvironment::systemEnvironment();
-        environment.insert(u"HOME"_s, home);
-        // It takes this for the name of its first player, who was called "crumpet" for everybody.
-        // It reads the letters of English only, and shows question marks for others.
-        if (app->desktopEntryName() == "net.supertuxkart.SuperTuxKart"_L1)
-            environment.insert(u"USER"_s, m_childName.toUtf8().size() == m_childName.size() ? m_childName : u"Player"_s);
-        own->setProcessEnvironment(environment);
+        own->setProcessEnvironment(saves::environmentOf(m_child, app->desktopEntryName()));
         own->setDesktopName(app->desktopEntryName());
         own->setWorkingDirectory(home);
         job = own;

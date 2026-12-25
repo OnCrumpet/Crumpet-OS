@@ -11,6 +11,7 @@ QtObject {
     property string part: ""           // of that child: "apps" or "picture". Of all: "days"
     // What was just changed is here first. It is sent a moment later, as a slider changes often.
     property var draft: null
+    property var wanted: ({})          // games that were switched on or off with it: fetched or given up once it is kept
     readonly property var child: draft && draft.id === who ? draft : family.children.find(c => c.id === who) || null
     readonly property var steps: [0, 15, 30, 45, 60, 75, 90, 105, 120, 150, 180, 240, 300, 360, null]
     readonly property var weekend: { const l = Qt.locale().weekDays.map(d => d || 7); return [1, 2, 3, 4, 5, 6, 7].filter(d => !l.includes(d)) }
@@ -18,8 +19,13 @@ QtObject {
     property Timer sending: Timer { interval: 400; onTriggered: pages.send() }
     function send() {
         sending.stop()
-        const now = draft
-        if (now) family.ask({ do: "save", child: bare(now) }, trouble => { if (draft === now) draft = null; if (trouble) page.tell(qsTr("That was not kept"), trouble) })
+        const now = draft, games = wanted
+        wanted = {}
+        if (now) family.ask({ do: "save", child: bare(now) }, trouble => {
+            if (draft === now) draft = null
+            if (trouble) { page.tell(qsTr("That was not kept"), trouble); return }
+            for (const id in games) games[id] ? apps.add(id) : noMore(now.id, id)
+        })
     }
     function bare(child) { return { id: child.id, name: child.name, picture: child.picture, apps: child.apps, limits: child.limits } }
     function change(what) { draft = Object.assign({}, child, what); sending.restart() }
@@ -139,28 +145,26 @@ QtObject {
     }
     function appLines() {
         const line = app => ({ kind: "switch", label: app.name, icon: app.icon || "", sign: app.sign || "", value: child.apps.includes(app.id),
-            about: !app.game || !child.apps.includes(app.id) ? Child.about(app, child) : apps.coming[app.id] === "comes" ? qsTr("On its way") : qsTr("It is not here. Turn this off and on to try again."),
-            run: () => child.apps.includes(app.id) ? take(app) : app.id === Child.browser && apps.browserLock() !== "home" ? askBrowser(app) : give(app) })
+            about: !app.game || !child.apps.includes(app.id) ? Child.about(app, child) : apps.coming[app.id] === "comes" || wanted[app.id] ? qsTr("On its way") : qsTr("It is not here. Turn this off and on to try again."),
+            run: () => child.apps.includes(app.id) ? take(app) : give(app) })
         const lines = apps.forChildren().map(line), games = Games.missing(apps.coming)
         lines.unshift({ kind: "head", label: qsTr("What %1 may open").arg(child.name) })
         lines.push({ kind: "says", sign: "market", label: lines.length > 1 ? qsTr("Others come from Crumpet Market") : qsTr("There are no apps yet"), about: qsTr("Crumpet Market itself is for grown-ups, as it adds and removes apps.") })
         if (games.length) lines.push({ kind: "head", label: qsTr("Free games that work with a remote") }, ...games.map(line))
         return lines
     }
-    function give(app) { change({ apps: [...child.apps.filter(a => a !== app.id), app.id] }); Child.fetch(app) }
+    function give(app) {
+        Child.careful(child, app, what => page.ask(what), () => {
+            change({ apps: [...child.apps.filter(a => a !== app.id), app.id] })
+            if (app.game) wanted = Object.assign({}, wanted, { [app.id]: true })
+        }, null, () => apps.start(app.id))
+    }
     function take(app) {
         change({ apps: child.apps.filter(a => a !== app.id) })
-        if (app.game) noMore(child.id, app.id)
+        if (app.game) wanted = Object.assign({}, wanted, { [app.id]: false })
     }
-    // Here, where it is switched on, since nobody looks for it in the browser.
     /// A game that is still on its way is not fetched when no other child waits for it.
     function noMore(who, app) { if (!family.children.some(c => c.id !== who && c.apps.includes(app))) apps.giveUp(app) }
-    function askBrowser(app) {
-        page.ask({ title: qsTr("Which websites may %1 open?").arg(child.name), text: qsTr("Without the parental lock of Crumpet Browser: all of them, and YouTube without an account. You find it there in the settings. It asks for a PIN of its own."), icon: app.icon, choices: [
-            { label: qsTr("Set up the lock first"), sign: "lock", about: qsTr("Opens Crumpet Browser. Come back here afterwards."), run: () => apps.start(app.id) },
-            { label: qsTr("Every website"), sign: "globe", run: () => give(app) },
-            { label: qsTr("Not the browser"), sign: "close" }] })
-    }
     function pictureLines() {
         return Child.pictures.map(p => ({ kind: "choice", label: p[1], sign: "face-" + p[0], value: child.picture === p[0], run: () => { change({ picture: p[0] }); back() } }))
     }

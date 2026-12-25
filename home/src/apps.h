@@ -1,8 +1,8 @@
 // The apps on this device, in the groups the home screen shows, and starting them.
 #pragma once
+#include "fetch.h"
 #include <QElapsedTimer>
 #include <QObject>
-#include <QProcess>
 #include <QSettings>
 #include <QTimer>
 #include <QVariantList>
@@ -25,14 +25,14 @@ class Apps : public QObject
 public:
     explicit Apps(QObject *parent = nullptr);
     QVariantMap starting() const { return m_starting; }
-    QVariantMap coming() const;
+    QVariantMap coming() const { return m_fetch.coming(); }
     bool canAdd() const;
     Q_INVOKABLE bool has(const QString &id) const { return m_ids.contains(id); }
     /// Adds the app from Flathub, for everyone on this device. came() or couldNotAdd() says how it went.
     /// While a child is there, only what a grown-up gave that child.
     Q_INVOKABLE void add(const QString &id);
     /// Nobody wants it any more.
-    Q_INVOKABLE void giveUp(const QString &id);
+    Q_INVOKABLE void giveUp(const QString &id) { m_fetch.giveUp(id); }
     /// How Crumpet Browser's parental lock is set: "", "settings", or "home" when only the sites on its first page open.
     Q_INVOKABLE QString browserLock() const;
     /// Takes away what the games kept for this child.
@@ -50,8 +50,8 @@ public:
     bool wasLeft(const QString &id) const;
     /// The person went to it after all.
     void forgiveLeft() { m_left.clear(); }
-    /// Only `ids` can be started from now on, or everything again. `child` and `name` are of the child who is there.
-    void hold(bool on, const QStringList &ids, const QString &child = {}, const QString &name = {});
+    /// Only `ids` can be started from now on, or everything again. `child` is who is there.
+    void hold(bool on, const QStringList &ids, const QString &child = {});
     /// Every app that a child could be given: not Crumpet Market, which adds others, nor what lets phones in.
     Q_INVOKABLE QVariantList forChildren() const;
     /// It is about to be there. The page that says so stays under it for a moment, since a slow
@@ -95,12 +95,11 @@ private:
     void save(const QStringList &row);
     void begin(const QString &id, const QList<QUrl> &urls = {});
     void run(const KService::Ptr &service, const QList<QUrl> &urls = {});
-    void addNext();
-    void notAdded(const QString &id);
     QStringList siblings(const QString &id) const;
     void lookForGone(const QStringList &before);
     void stays(const QString &id, int removal);
     QSettings m_settings;
+    Fetch m_fetch;
     QVariantList m_home, m_others, m_tools, m_allowed;
     QVariantMap m_starting;
     QStringList m_ids, m_row, m_removed, m_may, m_offered;
@@ -111,10 +110,7 @@ private:
     QHash<QString, QString> m_classes;
     QTimer m_waited, m_arrives, m_ends, m_lookAgain, m_added;
     QSet<QString> m_iconless; // those whose icon was not there at first
-    // To be added, in this order; of those the ones that could not be, and the ones whose entry is awaited.
-    QStringList m_coming, m_failed, m_arriving;
-    QProcess *m_adds = nullptr;
-    QString m_adding, m_child, m_childName;
+    QString m_child;
     int m_looks = 0;
     int m_waits = 0;
     int m_begins = 0; // counts them, so that a late answer is not taken for another app's

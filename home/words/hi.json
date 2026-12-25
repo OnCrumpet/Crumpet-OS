@@ -474,5 +474,6 @@
  "Push tiles together until they make 2048.": "टाइलों को मिलाते जाओ, जब तक 2048 न बन जाए।",
  "%1 is here": "%1 आ गया",
  "%1 did not come": "%1 नहीं आ पाया",
- "Is this device online, and is there room on it? Try it again where it was allowed.": "क्या यह डिवाइस ऑनलाइन है और इसमें जगह है? जहाँ इसकी अनुमति दी गई थी, वहीं फिर से कोशिश करें।"
+ "Is this device online, and is there room on it? Try it again where it was allowed.": "क्या यह डिवाइस ऑनलाइन है और इसमें जगह है? जहाँ इसकी अनुमति दी गई थी, वहीं फिर से कोशिश करें।",
+ "There is no room for what it saves.": "इसमें सहेजने के लिए जगह नहीं है।"
 }

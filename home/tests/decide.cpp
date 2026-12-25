@@ -395,14 +395,6 @@ private Q_SLOTS:
         QCOMPARE(warnAt(40, warned), 0);
         QCOMPARE(warnAt(-1, warned), 0);
     }
-    void aGameIsFetchedOnce()
-    {
-        const QStringList coming = {QStringLiteral("a.b.C"), QStringLiteral("a.b.D")};
-        QCOMPARE(nextToAdd(coming, {}), coming[0]);
-        QCOMPARE(nextToAdd(coming, {coming[0]}), coming[1]);
-        QCOMPARE(nextToAdd(coming, coming), QString());
-        QCOMPARE(nextToAdd({}, {}), QString());
-    }
     void everyGameOnTheListCanCome()
     {
         QFile file(QFINDTESTDATA("../ui/Games.qml"));

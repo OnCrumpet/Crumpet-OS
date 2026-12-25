@@ -93,12 +93,6 @@ QStringList addingOf(const QString &id)
             QStringLiteral("--system"), QStringLiteral("flathub"), id};
 }
 
-QString nextToAdd(const QStringList &coming, const QStringList &done)
-{
-    const auto next = std::find_if(coming.cbegin(), coming.cend(), [&](const QString &id) { return !done.contains(id); });
-    return next == coming.cend() ? QString() : *next;
-}
-
 bool keepsOneForEach(const QString &id, const QString &path)
 {
     // Not every game: Steam and others like it would want an account, and all their games again.

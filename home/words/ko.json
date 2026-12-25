@@ -474,5 +474,6 @@
  "Push tiles together until they make 2048.": "타일을 밀어 합쳐 2048을 만드세요.",
  "%1 is here": "%1 도착",
  "%1 did not come": "%1 설치하지 못함",
- "Is this device online, and is there room on it? Try it again where it was allowed.": "이 기기가 인터넷에 연결되어 있고 공간이 있나요? 허용한 곳에서 다시 시도하세요."
+ "Is this device online, and is there room on it? Try it again where it was allowed.": "이 기기가 인터넷에 연결되어 있고 공간이 있나요? 허용한 곳에서 다시 시도하세요.",
+ "There is no room for what it saves.": "저장할 공간이 없습니다."
 }
