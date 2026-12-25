@@ -152,6 +152,7 @@ private Q_SLOTS:
         QVERIFY(isWebApp(QStringLiteral("crumpet-web-youtube-com")) && isWebApp(QString::fromLatin1(site)) && !isWebApp(QStringLiteral("crumpet-files")));
         QVERIFY(opensOurBrowser({"/usr/bin/crumpet-browser", "--url=https://example.org"}) && opensOurBrowser({"flatpak", "run", "io.github.oncrumpet.browser", "--app=x"}));
         QVERIFY(!opensOurBrowser({"firefox", "--url=https://example.org/crumpet-browser-news"}));
+        QVERIFY(!opensOurBrowser({"firefox", "https://example.org/crumpet-browser"}));
         QCOMPARE(of(site, there, "", {QStringLiteral("--app=netflix-1")}), QString());
     }
     void theRowKeepsItsOrder()
@@ -228,6 +229,10 @@ private Q_SLOTS:
         QCOMPARE(entryOf("ROTA: Bend Gravity", scope(games[1]), games, {}), games[1]);
         QCOMPARE(entryOf("cutemaze", scope(games[1]), games, {}), games[2]);
         QCOMPARE(entryOf("Something", scope("org.other.app"), games, {}), QString());
+        QCOMPARE(entryOf("ROTA: Bend Gravity", scope(games[1]), {}, {}), QString());
+        // A game that Crumpet Market started, and Market's tile has to go on opening Market.
+        const QString market = "io.github.oncrumpet.market";
+        QCOMPARE(entryOf("Something", scope(market), {market}, {}), QString());
         QCOMPARE(entryOf("Something", "0::/user.slice/session-2.scope\n", games, {}), QString());
     }
     void homeIsShortOrHeldAndNeverBoth()

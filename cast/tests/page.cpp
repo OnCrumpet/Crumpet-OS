@@ -301,6 +301,27 @@ private Q_SLOTS:
         QCOMPARE(emptied.size(), 0);
     }
 
+    /// Two questions, and the answer to the first is read last: it says how things were.
+    void anOlderAnswerIsNoNews()
+    {
+        QTemporaryDir folder;
+        QLocalServer family;
+        QVERIFY(family.listen(folder.filePath(u"family"_s)));
+        Kids kids(folder.filePath(u"family"_s));
+        QList<QLocalSocket *> lines;
+        for (int i = 0; i < 2; i++) {
+            kids.ask([](bool) {});
+            QTRY_VERIFY(family.hasPendingConnections());
+            lines << family.nextPendingConnection();
+        }
+        lines[1]->write("{\"who\": \"c1\", \"lent\": \"now\"}\n");
+        QTRY_COMPARE(kids.lent(), u"now"_s);
+        lines[0]->write("{\"who\": \"grown\"}\n");
+        QTRY_VERIFY(kids.findChildren<QLocalSocket *>().isEmpty());
+        QCOMPARE(kids.lent(), u"now"_s);
+        QVERIFY(!kids.grown());
+    }
+
     /// Someone who wants to show something goes first, and OK then answers only that.
     void guestComesBetween()
     {

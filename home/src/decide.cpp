@@ -62,7 +62,8 @@ bool isWebApp(const QString &id)
 bool opensOurBrowser(const QStringList &exec)
 {
     return std::any_of(exec.begin(), exec.end(), [](const QString &one) {
-        return one == QLatin1String("io.github.oncrumpet.browser") || one.section(QLatin1Char('/'), -1) == QLatin1String("crumpet-browser");
+        // An address can end in the same word.
+        return one == QLatin1String("io.github.oncrumpet.browser") || (!one.contains(QLatin1String("://")) && one.section(QLatin1Char('/'), -1) == QLatin1String("crumpet-browser"));
     });
 }
 
@@ -106,14 +107,19 @@ QStringList addingOf(const QString &id)
             QStringLiteral("--system"), QStringLiteral("flathub"), id};
 }
 
-bool keepsOneForEach(const QString &id, const QString &path)
+// Not every game: Steam and others like it would want an account, and all their games again.
+static bool isKnownGame(const QString &id)
 {
-    // Not every game: Steam and others like it would want an account, and all their games again.
     static const QStringList games = {QStringLiteral("net.sourceforge.ExtremeTuxRacer"), QStringLiteral("net.hhoney.rota"), QStringLiteral("de.informationsanarchistik.teapot.megamichi.duckrun"),
                                       QStringLiteral("org.gottcode.CuteMaze"), QStringLiteral("org.gnome.TwentyFortyEight"), QStringLiteral("net.supertuxkart.SuperTuxKart"),
                                       QStringLiteral("org.supertuxproject.SuperTux"), QStringLiteral("com.agateau.PixelWheels"), QStringLiteral("org.kde.gcompris")};
+    return games.contains(id);
+}
+
+bool keepsOneForEach(const QString &id, const QString &path)
+{
     // What one person added for themselves is only found from that person's own folder.
-    return path.startsWith(QLatin1String("/var/lib/flatpak/")) && games.contains(id);
+    return path.startsWith(QLatin1String("/var/lib/flatpak/")) && isKnownGame(id);
 }
 
 bool isChild(const QString &id)
@@ -180,8 +186,9 @@ QString entryOf(const QString &windowName, const QString &cgroup, const QStringL
     const QString named = entryFor(windowName, ids, classes);
     if (!named.isEmpty())
         return named;
+    // Only for these: what Crumpet Market or Steam starts is in their unit and is not them.
     const QString unit = appOfUnit(cgroup);
-    return ids.contains(unit) ? unit : QString();
+    return isKnownGame(unit) && ids.contains(unit) ? unit : QString();
 }
 
 qint64 startOf(const QByteArray &stat)

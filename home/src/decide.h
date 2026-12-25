@@ -66,7 +66,7 @@ QStringList moved(QStringList row, const QString &id, int by);
 /// Which entry a window belongs to. Programs are careless with this name: some give their
 /// class, some another case.
 QString entryFor(const QString &windowName, const QStringList &ids, const QHash<QString, QString> &classes);
-/// The same, and when the window has a name of its own, the app whose program it belongs to: Extreme Tux
+/// The same, and for a window with a name of its own the free game whose program it belongs to: Extreme Tux
 /// Racer and ROTA name neither their entry nor themselves in a way that leads there.
 QString entryOf(const QString &windowName, const QString &cgroup, const QStringList &ids, const QHash<QString, QString> &classes);
 
