@@ -171,7 +171,7 @@ Window {
         // The home screens end the waiting themselves. The settings, from which some apps open, do not.
         onShownChanged: {
             slow = false
-            if (settings.visible && !sheet.focus) (shown ? starting : settings).forceActiveFocus()
+            if (settings.visible && !sheet.focus && !keyboard.visible) (shown ? starting : settings).forceActiveFocus()
         }
         Keys.onPressed: event => {
             if (stops.isBack(event.key) && !event.isAutoRepeat) { apps.callOff(); if (!windows.atHome) windows.goHome() }
