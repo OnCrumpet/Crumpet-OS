@@ -39,6 +39,7 @@
  "No, only then": "아니요, 그때만",
  "This could not be shown. Try sending it once more.": "표시할 수 없습니다. 다시 한번 보내 보세요.",
  "OK goes on. Left and right move ten seconds. Up repeats a part.": "OK는 계속 재생, 왼쪽과 오른쪽은 10초 이동, 위쪽은 구간 반복입니다.",
+ "OK goes on. Left and right move ten seconds.": "OK는 계속 재생, 왼쪽과 오른쪽은 10초 이동입니다.",
  "10 seconds back": "10초 뒤로",
  "10 seconds on": "10초 앞으로",
  "The part to repeat begins here. Press Up again where it ends.": "반복할 구간이 여기서 시작됩니다. 끝나는 곳에서 위쪽을 다시 누르세요.",

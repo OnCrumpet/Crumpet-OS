@@ -810,8 +810,45 @@ private Q_SLOTS:
         QCOMPARE(line[at - 2], u"--ro-bind-try"_s);
         // Not the system's, which is empty on the TV.
         QCOMPARE(line[at - 1], QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + u"/fontconfig"_s);
+        QVERIFY(line.contains(u"--osd-border-style=background-box"_s)); // Words over a bright film can be read.
         // Opened only with the film, it would come over whatever someone went on to.
         QVERIFY(line.contains(u"--force-window=immediate"_s));
+    }
+
+    /// Most look for the part with the film standing still, and a note would be gone before they go on.
+    void saysThePartWhilePaused()
+    {
+        Pretend player;
+        Item item;
+        item.url = QUrl(u"http://192.0.2.7/a.mp4"_s);
+        player.play(item);
+        player.seen();
+        const auto at = [&player](int second) { player.event(QByteArray("{\"event\":\"property-change\",\"name\":\"time-pos\",\"data\":" + QByteArray::number(second) + '}')); };
+        const auto pause = [&player](bool now) {
+            player.told.clear();
+            player.event(now ? R"({"event":"property-change","name":"pause","data":true})" : R"({"event":"property-change","name":"pause","data":false})");
+        };
+        const auto stands = [&player](const QString &part) {
+            const QStringList words = player.told.filter(u"osd-msg1"_s);
+            return !words.isEmpty() && words.last().contains(u"Paused"_s) && words.last().contains(part) && !player.wasTold(u"show-text"_s);
+        };
+        at(12);
+        pause(true);
+        QVERIFY(stands(u"Up repeats a part."_s));
+        player.press(Player::repeatWord);
+        QVERIFY(stands(u"begins here"_s) && !player.wasTold(u"Up repeats a part."_s));
+        at(20);
+        player.press(Player::repeatWord);
+        QVERIFY(stands(u"is repeated now"_s));
+        // Once more for whoever looked away, and then the film is free of it.
+        pause(false);
+        QVERIFY(player.wasTold(u"\"osd-msg1\",\"\""_s) && player.told.last().contains(u"\"show-text\",\"This part is repeated now"_s));
+        pause(true);
+        QVERIFY(stands(u"is repeated now"_s));
+        player.press(Player::repeatWord);
+        QVERIFY(player.told.filter(u"osd-msg1"_s).last().contains(u"Up repeats a part."_s) && player.wasTold(u"any more"_s));
+        pause(false);
+        QVERIFY(!player.wasTold(u"show-text"_s));
     }
 
     void repeatsAPart()

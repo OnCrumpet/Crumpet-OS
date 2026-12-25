@@ -68,8 +68,8 @@ Window {
     // One who may already was faster. Then the question about the other starts again.
     readonly property bool comes: stage.loading
     onComesChanged: if (comes) allowing = ""
-    // Or the first time that someone closes the page: phones find the TV only while it is open, and people
-    // expect them to find it always.
+    // Or when they close the page after something was sent all the same. Who only had a look is not asked:
+    // the page itself has a switch for it.
     property bool closing: false
     readonly property bool offers: (closing || allowing !== "") && !asked && !loading
     onOffersChanged: if (offers) comesUp()
@@ -125,7 +125,7 @@ Window {
                     // Whoever presses Back twice at once has not read it, and is asked another time.
                     if (!window.early) always.on = false
                     window.close()
-                } else if (always.open) window.closing = true
+                } else if (always.open && guests.allowed > 0) window.closing = true
                 else window.close()
             } else if ([Qt.Key_Up, Qt.Key_Down, Qt.Key_Left, Qt.Key_Right].includes(key)) {
                 event.accepted = true

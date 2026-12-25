@@ -66,6 +66,8 @@ QStringList Player::command(const Item &item, const QString &keys, const QString
         u"--fullscreen=no"_s, u"--border=no"_s, u"--window-maximized=yes"_s, u"--force-window=immediate"_s, u"--osd-msg1=$>"_s + Stage::tr("Loading…"), u"--background-color=#000000"_s,
         u"--wayland-app-id=io.github.oncrumpet.cast"_s, u"--title=$>"_s + Stage::tr("Cast to this TV"), u"--stop-screensaver=always"_s, u"--cursor-autohide=always"_s,
         u"--gpu-context=waylandvk,wayland"_s, u"--hwdec=auto-safe"_s, u"--ao=pulse,null"_s, u"--image-display-duration=inf"_s, u"--osd-font=Inter"_s, u"--osd-font-size=30"_s,
+        // Files' player has a dark ground behind its words too. Without it they are lost over a bright film.
+        u"--osd-border-style=background-box"_s, u"--osd-back-color=#C00B0D12"_s, u"--osd-shadow-offset=8"_s, u"--osd-margin-x=40"_s, u"--osd-margin-y=34"_s,
         u"--autoload-files=no"_s, u"--network-timeout=20"_s, u"--volume-max=100"_s,
         // What it keeps of the film behind this place is always the same amount, which asked() counts on.
         u"--demuxer-max-back-bytes=50MiB"_s, u"--demuxer-donate-buffer=no"_s,
@@ -279,6 +281,7 @@ void Player::hear(const QJsonObject &said)
             if (m_state == Playing || m_state == Paused) {
                 set(m_paused ? Paused : Playing);
                 say({u"set_property"_s, u"osd-msg1"_s, words()});
+                sayPart(); // It stood there while the film was paused.
                 return;
             }
         }
@@ -381,7 +384,7 @@ void Player::press(const QString &key)
         m_knowsUp = true;
         if (m_from < 0) {
             mark(m_at, -1);
-            note(Stage::tr("The part to repeat begins here. Press Up again where it ends."), 5000);
+            sayPart();
         } else if (m_to < 0 && m_at > m_from + 1) {
             // A sender that cannot send the beginning again: mpv has to have it still, or it would stand still at
             // the end and then end the film. asked() goes on.
@@ -403,7 +406,7 @@ void Player::repeat()
     // mpv is already a little past the end, and from there it would just play on.
     m_sinceKey.invalidate(); // The next arrow counts from there.
     say({u"seek"_s, m_from, u"absolute+exact"_s});
-    note(Stage::tr("This part is repeated now. Up ends that."), 5000);
+    sayPart();
 }
 
 /// What mpv still has of a film that can only be sent from start to end.
@@ -446,8 +449,22 @@ QString Player::words() const
         return song;
     QString all = Stage::tr("Paused");
     if (canSeek())
-        all += u"  ${time-pos}${?duration: / ${duration}}\n"_s + Stage::tr("OK goes on. Left and right move ten seconds. Up repeats a part.");
+        all += u"  ${time-pos}${?duration: / ${duration}}\n"_s
+            + (m_from < 0 ? Stage::tr("OK goes on. Left and right move ten seconds. Up repeats a part.")
+                          : part() + u'\n' + Stage::tr("OK goes on. Left and right move ten seconds."));
     return song.isEmpty() ? all : all + u'\n' + song;
+}
+
+QString Player::part() const
+{
+    return m_from < 0 ? QString() : m_to < 0 ? Stage::tr("The part to repeat begins here. Press Up again where it ends.") : Stage::tr("This part is repeated now. Up ends that.");
+}
+
+/// While the film is paused, words() says it for as long as that lasts.
+void Player::sayPart()
+{
+    if (m_state == Playing && m_from >= 0)
+        note(part(), 5000);
 }
 
 /// The part to repeat. Less than nothing means that no place was chosen.
@@ -459,6 +476,8 @@ void Player::mark(double from, double to)
     m_inPart = false; // What mpv said until now may be from a little behind the end.
     say({u"set_property"_s, u"ab-loop-a"_s, from < 0 ? QJsonValue(u"no"_s) : QJsonValue(from)});
     say({u"set_property"_s, u"ab-loop-b"_s, to < 0 ? QJsonValue(u"no"_s) : QJsonValue(to)});
+    if (m_state == Paused)
+        say({u"set_property"_s, u"osd-msg1"_s, words()});
 }
 
 bool Player::canSeek() const { return !m_screen && !rules::isPicture(m_item); }

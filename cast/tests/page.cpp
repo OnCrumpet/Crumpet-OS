@@ -160,7 +160,29 @@ class Pages : public QObject
         sees(page, loading, {});
     }
 
+    /// Something was shown, and yet nobody has been asked whether the TV is always ready.
+    static void shown(Page &page)
+    {
+        page.ask();
+        QTRY_VERIFY(page.is("asked"));
+        page.guests.answer(true);
+        QTRY_VERIFY(page.stage.busy());
+        page.stage.end();
+        QTRY_VERIFY(!page.stage.busy());
+        QCOMPARE(page.guests.allowed(), 1);
+        QVERIFY(page.always.open());
+    }
+
 private Q_SLOTS:
+    /// There was nothing yet that a phone should find again.
+    void onlyHadALook()
+    {
+        Page page;
+        opened(page);
+        page.press(Qt::Key_Escape);
+        QVERIFY(!page.window->isVisible());
+        QVERIFY(page.always.open() && !page.always.on());
+    }
     void asksOnceWhenClosed_data()
     {
         QTest::addColumn<QList<Qt::Key>>("keys");
@@ -175,6 +197,7 @@ private Q_SLOTS:
         QFETCH(bool, on);
         Page page;
         opened(page);
+        shown(page);
         page.press(Qt::Key_Escape);
         sees(page, offer, u"Yes, always"_s);
         QVERIFY(page.window->isVisible());
@@ -207,6 +230,7 @@ private Q_SLOTS:
     {
         Page page;
         opened(page);
+        shown(page);
         page.press(Qt::Key_Escape);
         page.press(Qt::Key_Return);
         sees(page, offer, u"Yes, always"_s);
@@ -229,7 +253,11 @@ private Q_SLOTS:
     {
         QFETCH(QByteArray, who);
         Page page;
+        opened(page);
+        shown(page); // Otherwise nobody would be asked anyway.
+        page.window->hide();
         page.who = who;
+        page.window->show();
         QVERIFY(!page.always.open()); // Not known yet.
         page.open();
         QTRY_VERIFY(page.always.looked());
@@ -295,6 +323,7 @@ private Q_SLOTS:
     {
         Page page;
         opened(page);
+        shown(page);
         page.press(Qt::Key_Escape);
         sees(page, offer, u"Yes, always"_s);
         page.read();
@@ -501,8 +530,10 @@ private Q_SLOTS:
     {
         Page page;
         opened(page);
+        shown(page);
         page.press(Qt::Key_Escape);
-        page.ask();
+        sees(page, offer, u"Yes, always"_s);
+        page.ask(u"192.0.2.9"_s);
         QTRY_VERIFY(page.is("asked"));
         for (int i = 0; i < 2; ++i) {
             page.read();
@@ -581,15 +612,17 @@ private Q_SLOTS:
     {
         Page page;
         opened(page);
+        shown(page);
         page.press(Qt::Key_Escape);
-        page.ask();
+        sees(page, offer, u"Yes, always"_s);
+        page.ask(u"192.0.2.9"_s);
         QTRY_VERIFY(page.is("asked"));
-        page.guests.withdraw(QHostAddress(u"192.0.2.7"_s));
+        page.guests.withdraw(QHostAddress(u"192.0.2.9"_s));
         for (int i = 0; i < 2; ++i) {
             page.read();
             page.press(Qt::Key_Return);
         }
-        QTRY_COMPARE(page.guests.allowed(), 1);
+        QTRY_COMPARE(page.guests.allowed(), 2);
         sees(page, howTo, ready);
     }
 

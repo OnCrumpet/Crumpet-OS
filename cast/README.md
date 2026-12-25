@@ -58,7 +58,7 @@ What does not work, and why:
   the only one, since the child may be the one who presses OK later, and the page changes no settings.
   Whoever is allowed can show anything. It ends by itself, and what is shown ends with it.
 - It listens only while its page is open or something is shown, unless someone turns on "Also be ready
-  when this page is closed". The first time that someone allows a device, or closes the page, it asks whether to, with
+  when this page is closed". The first time that someone allows a device, or closes the page after that, it asks whether to, with
   "Yes" chosen at first, and what was allowed starts after the answer: nearly everyone who tried it expected the phone to find the TV, and nothing is shown without a
   second yes. A child is not asked. Only addresses on the device's own networks are answered.
 - Others on the network learn that the TV is there and its name, but not what is shown.

@@ -67,6 +67,8 @@ private:
     void repeat();
     void asked(const QJsonObject &kept);
     QString words() const;
+    QString part() const;
+    void sayPart();
     /// It has a length to move in. A live screen and a picture have none.
     bool canSeek() const;
     void set(State state);
