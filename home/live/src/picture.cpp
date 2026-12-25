@@ -85,7 +85,15 @@ Picture::Picture(QQuickItem *parent) : MpvAbstractItem(parent), m_source(std::ma
             m_ahead = value.toDouble();
     }, Qt::QueuedConnection);
     // What mpv says comes a little later, and can still be about the channel before.
-    connect(mpvController(), &MpvController::fileStarted, this, [this] { m_current = true; }, Qt::QueuedConnection);
+    connect(mpvController(), &MpvController::fileStarted, this, [this] {
+        m_current = true;
+        m_listed = false;
+    }, Qt::QueuedConnection);
+    // From here on mpv takes what is chosen, and nothing was heard yet.
+    connect(mpvController(), &MpvController::fileLoaded, this, [this] {
+        m_loaded = m_current;
+        prefer();
+    }, Qt::QueuedConnection);
     connect(mpvController(), &MpvController::playbackRestart, this, [this] {
         if (!m_seen && m_current) {
             m_seen = true;
@@ -118,7 +126,7 @@ void Picture::show(const std::shared_ptr<Store> &store, qint64 place, bool capti
         m_source->place = std::make_shared<std::atomic<qint64>>(place);
         m_source->begin = place;
     }
-    m_seen = m_current = false;
+    m_seen = m_current = m_loaded = false;
     m_ahead = 0;
     Q_EMIT seenChanged();
     setProperty(u"pause"_s, false);
@@ -141,6 +149,12 @@ void Picture::clear()
     command({u"stop"_s});
     const std::lock_guard lock(m_source->lock);
     m_source->store.reset();
+}
+
+void Picture::letGo(const std::shared_ptr<Store> &store)
+{
+    // Commands wait there for their turn, and this one stands behind them.
+    QMetaObject::invokeMethod(mpvController(), [store] { store->close(); }, Qt::QueuedConnection);
 }
 
 void Picture::setPaused(bool is) { setProperty(u"pause"_s, is); }
@@ -187,11 +201,11 @@ void Picture::choose(const QString &kind, int id)
 
 /// mpv chooses the sound by language. Which is for people who cannot see the picture is known here, and which
 /// captions are of a kind that television has. Called for each new list of tracks: only that says whether a
-/// choice was taken. Before something is to be seen it can still be the list of the channel before.
+/// choice was taken. It can still be the list of the channel before.
 void Picture::prefer()
 {
     // A track that FFmpeg cannot open is let go of again, and is not to be tried for ever.
-    if (!m_seen || m_tries >= 6)
+    if (!((m_loaded && m_listed) || m_seen) || m_tries >= 6)
         return;
     const QStringList own = ownLanguage().split(u',');
     int described = 0, best = 0, how = 0;
@@ -255,9 +269,10 @@ void Picture::readTracks(const QVariant &list)
             {u"name"_s, nameOf(code)}, {u"code"_s, code},
             {u"described"_s, one[u"visual-impaired"_s]}};
     }
-    if (tracks != m_tracks) {
-        m_tracks = tracks;
-        prefer();
+    m_listed = true;
+    const bool other = tracks != m_tracks;
+    m_tracks = tracks;
+    prefer();
+    if (other)
         Q_EMIT tracksChanged();
-    }
 }

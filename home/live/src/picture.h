@@ -21,6 +21,9 @@ public:
     /// Begins at this place of it. CAPTIONS: it can have some as North America sends them.
     void show(const std::shared_ptr<Store> &store, qint64 place, bool captions);
     void clear();
+    /// Closes a store that it showed, once mpv knows what comes instead. Before that it would take it for the
+    /// end of the next one.
+    void letGo(const std::shared_ptr<Store> &store);
     void setPaused(bool is);
     bool seen() const { return m_seen; }
     bool covered() const { return m_covered; }
@@ -43,7 +46,7 @@ private:
     /// What somebody chose, by language and for whom, since numbers are of one channel only.
     QString m_sound;
     int m_sub = 0, m_tries = 0;
-    bool m_seen = false, m_current = false, m_captions = false, m_described = false, m_covered = false;
+    bool m_seen = false, m_current = false, m_loaded = false, m_listed = false, m_captions = false, m_described = false, m_covered = false;
     double m_ahead = 0;
     int m_shows = 0;
     QVariantList m_tracks;

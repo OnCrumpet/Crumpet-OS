@@ -51,10 +51,11 @@ class WatchTest : public QObject
     std::unique_ptr<Picture> m_picture;
     QString air() const { return m_home.filePath(u"air"_s); }
     QString guideFile() const { return m_home.filePath(u"cache/crumpet-live/guide.json"_s); }
-    QVariantMap captions() const
+    QVariantMap captions() const { return chosen(u"sub"_s); }
+    QVariantMap chosen(const QString &kind) const
     {
         for (const QVariant &one : m_picture->property("tracks").toList())
-            if (one.toMap()[u"kind"_s] == "sub"_L1 && one.toMap()[u"chosen"_s].toBool())
+            if (one.toMap()[u"kind"_s] == kind && one.toMap()[u"chosen"_s].toBool())
                 return one.toMap();
         return {};
     }
@@ -80,7 +81,7 @@ private Q_SLOTS:
         QVERIFY(QDir().mkpath(air()));
         const auto station = [&](int number, const QString &name, int frequency) {
             QProcess make;
-            make.start(u"ffmpeg"_s, {u"-v"_s, u"error"_s, u"-f"_s, u"lavfi"_s, u"-i"_s, u"sine=%1"_s.arg(200 * number), u"-t"_s, u"40"_s, u"-c:a"_s, u"mp2"_s, u"-f"_s, u"mpegts"_s,
+            make.start(u"ffmpeg"_s, {u"-v"_s, u"error"_s, u"-f"_s, u"lavfi"_s, u"-i"_s, u"sine=%1"_s.arg(200 * number), u"-t"_s, u"40"_s, u"-map"_s, u"0"_s, u"-map"_s, u"0"_s, u"-metadata:s:a"_s, u"language=eng"_s, u"-disposition:a:1"_s, u"visual_impaired"_s, u"-c:a"_s, u"mp2"_s, u"-f"_s, u"mpegts"_s,
                 u"-mpegts_service_id"_s, QString::number(number), u"-mpegts_transport_stream_id"_s, QString::number(number), u"-mpegts_service_type"_s, u"digital_radio"_s,
                 u"-metadata"_s, u"service_name="_s + name, air() + u"/DVBT-%1.ts"_s.arg(frequency * 1000000)});
             QVERIFY2(make.waitForFinished() && make.exitCode() == 0, make.readAllStandardError().constData());
@@ -226,16 +227,22 @@ private Q_SLOTS:
         QVERIFY(captions().isEmpty());
         m_picture->choose(u"sub"_s, 1);
         QTRY_VERIFY_WITH_TIMEOUT(!captions().isEmpty(), 20000);
+        // The same for the sound that tells what is to be seen, for whoever cannot see it.
+        QVERIFY(!chosen(u"audio"_s)[u"described"_s].toBool());
+        m_picture->choose(u"audio"_s, 2);
+        QTRY_VERIFY_WITH_TIMEOUT(chosen(u"audio"_s)[u"described"_s].toBool(), 20000);
         // Many times, as it once went wrong with one change in ten. Whoever works on it does it more often.
         for (int i = 1; i <= m_often * 2; ++i) {
             m_live->watch(i % 2);
             QTRY_VERIFY_WITH_TIMEOUT(!m_live->playing(), 20000);
             QTRY_VERIFY2_WITH_TIMEOUT(m_live->playing() && !captions().isEmpty(), qPrintable(u"change %1"_s.arg(i)), 5000);
             QCOMPARE(captions()[u"code"_s].toString(), u"eng"_s);
+            QTRY_VERIFY2_WITH_TIMEOUT(chosen(u"audio"_s)[u"described"_s].toBool(), qPrintable(u"change %1"_s.arg(i)), 5000);
         }
         QCOMPARE(offered(), 2);
         // Turned off, they stay off.
         m_picture->choose(u"sub"_s, 0);
+        m_picture->choose(u"audio"_s, 1);
         QTRY_VERIFY_WITH_TIMEOUT(captions().isEmpty(), 20000);
         m_live->watch(1);
         QTRY_VERIFY_WITH_TIMEOUT(m_live->playing() && offered() == 2, 20000);
@@ -247,6 +254,7 @@ private Q_SLOTS:
             // One that had only just begun, and is let go of.
             m_live->watch(i % 2);
             QTest::qWait(i % 4 * 3);
+            QTest::qSleep(4); // This program is busy, and hears late what mpv says.
             m_live->stop();
             m_live->watch(0);
             QTRY_VERIFY_WITH_TIMEOUT(m_live->playing(), 20000);

@@ -238,9 +238,8 @@ void Live::start()
     }
     m_isLive = true;
     show(0);
-    // Only now, or mpv takes it for the end of what it is to play next.
     if (before)
-        before->close();
+        m_picture->letGo(before);
     m_looks.start();
 }
 
@@ -267,8 +266,8 @@ void Live::rest()
     m_receiver.rest();
     if (m_picture)
         m_picture->clear();
-    if (m_store)
-        m_store->close();
+    if (m_store && m_picture)
+        m_picture->letGo(m_store);
     m_store.reset();
     m_looks.stop();
     m_busy.stop();
