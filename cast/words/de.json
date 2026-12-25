@@ -39,6 +39,7 @@
  "No, only then": "Nein, nur dann",
  "This could not be shown. Try sending it once more.": "Das konnte nicht gezeigt werden. Sende es noch einmal.",
  "OK goes on. Left and right move ten seconds. Up repeats a part.": "OK spielt weiter. Links und rechts springen zehn Sekunden. Pfeil hoch wiederholt einen Teil.",
+ "OK goes on. Left and right move ten seconds.": "OK spielt weiter. Links und rechts springen zehn Sekunden.",
  "10 seconds back": "10 Sekunden zurück",
  "10 seconds on": "10 Sekunden vor",
  "The part to repeat begins here. Press Up again where it ends.": "Hier beginnt der Teil, der wiederholt wird. Drück noch einmal Pfeil hoch, wo er endet.",
@@ -56,5 +57,10 @@
  "One phone, tablet or computer was allowed already, and any other is refused. To allow another one, press “A film from a phone” again.": "Ein Handy, Tablet oder Computer wurde schon zugelassen, jedes andere Gerät wird abgelehnt. Um ein anderes zuzulassen, drücke noch einmal auf „Ein Film vom Handy“.",
  "Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.": "Die Adresse in deinem Netzwerk ist %1. Wenn du es erlaubst, kann das Gerät Dinge zeigen und die Lautstärke ändern, bis jemand anderes diesen Fernseher benutzt, höchstens vier Stunden lang. Nach diesem wird kein anderes Gerät mehr zugelassen. Sag Nein, wenn du das nicht erwartet hast.",
  "Paused": "Angehalten",
- "That part is too long to repeat. Choose a shorter one.": "Dieser Teil ist zu lang, um ihn zu wiederholen. Wähle einen kürzeren."
+ "That part is too long to repeat. Choose a shorter one.": "Dieser Teil ist zu lang, um ihn zu wiederholen. Wähle einen kürzeren.",
+  "Mac and Linux": "Mac und Linux",
+  "Get Go2TV, a free program. Open a film, song or photo in it and choose this TV there.": "Hol dir das kostenlose Programm Go2TV. Öffne darin einen Film, ein Lied oder ein Foto und wähle dort diesen Fernseher.",
+  "Loading what was sent…": "Lädt, was gesendet wurde …",
+  "Sent as %1": "Gesendet als %1",
+  "%1 bit": "%1 Bit"
 }

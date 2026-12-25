@@ -18,7 +18,9 @@ Window {
     readonly property color surface: "#1a1f2b"
     readonly property color ink: "#f3f4f8"
     readonly property color dim: "#aab2c3"
-    readonly property color accent: "#f0a070"
+    // Chosen in the home screen's settings. main.cpp sets it each time the page is opened.
+    property string colour: "orange"
+    readonly property color accent: ({ gold: "#eec25a", green: "#7fd39a", blue: "#7fbdf5", violet: "#b9a2f7", pink: "#f59ac0" })[colour] || "#f0a070"
     readonly property color onLight: "#0e1014"
     readonly property real u: Math.min(height, width * 9 / 16) / 1080
     component Words: Text { color: window.ink; font.family: "Inter"; font.pixelSize: 30 * window.u; textFormat: Text.PlainText; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignLeft }
@@ -28,7 +30,7 @@ Window {
         property string state
         property bool chosen
         signal picked()
-        height: Math.max(84 * window.u, label.height + 36 * window.u)
+        height: Math.max(76 * window.u, label.height + 30 * window.u)
         radius: 16 * window.u
         color: chosen ? window.ink : "#14ffffff"
         Accessible.role: Accessible.Button
@@ -68,8 +70,8 @@ Window {
     // One who may already was faster. Then the question about the other starts again.
     readonly property bool comes: stage.loading
     onComesChanged: if (comes) allowing = ""
-    // Or the first time that someone closes the page: phones find the TV only while it is open, and people
-    // expect them to find it always.
+    // Or when they close the page after something was sent all the same. Who only had a look is not asked:
+    // the page itself has a switch for it.
     property bool closing: false
     readonly property bool offers: (closing || allowing !== "") && !asked && !loading
     onOffersChanged: if (offers) comesUp()
@@ -125,7 +127,7 @@ Window {
                     // Whoever presses Back twice at once has not read it, and is asked another time.
                     if (!window.early) always.on = false
                     window.close()
-                } else if (always.open) window.closing = true
+                } else if (always.open && guests.allowed > 0) window.closing = true
                 else window.close()
             } else if ([Qt.Key_Up, Qt.Key_Down, Qt.Key_Left, Qt.Key_Right].includes(key)) {
                 event.accepted = true
@@ -141,7 +143,8 @@ Window {
             id: page
             visible: !window.asked && !window.loading && !window.offers
             width: parent.width
-            spacing: 22 * window.u
+            // Tight, so that the longest languages end above the switches: page.cpp measures it.
+            spacing: 16 * window.u
             Words { width: parent.width; text: qsTr("Cast to this TV"); font { pixelSize: 60 * window.u; weight: Font.Bold; letterSpacing: -1 * window.u } }
             Words {
                 width: parent.width
@@ -163,6 +166,7 @@ Window {
                     { who: qsTr("iPhone and iPad"), how: qsTr("Open “Phone as remote” on the home screen. It sends photos, films and sound recordings from any phone, without an app. AirPlay does not work with this TV.") },
                     { who: qsTr("Android phone"), how: qsTr("For your own photos, films and sound recordings, open “Phone as remote” too. For videos from the web, install the app Grayjay on the phone and press its cast button.") },
                     { who: qsTr("Windows"), how: qsTr("Click a film, song or photo with the right mouse button and choose “Cast to Device”.") },
+                    { who: qsTr("Mac and Linux"), how: qsTr("Get Go2TV, a free program. Open a film, song or photo in it and choose this TV there.") },
                     { who: qsTr("The whole screen of a computer"), how: qsTr("Get FCast Sender, a free program for Windows, Mac and Linux. A Mac needs it too: AirPlay does not work here.") },
                     { who: qsTr("Netflix, Disney+ and the like"), how: qsTr("They only cast to devices that they or Google have approved. Open them on this TV instead.") }
                 ]
@@ -172,8 +176,8 @@ Window {
                     width: page.width
                     anchors.left: parent.left
                     spacing: 32 * window.u
-                    Words { width: 540 * window.u; text: way.modelData.who; font.weight: Font.DemiBold; lineHeightMode: Text.FixedHeight; lineHeight: 40 * window.u }
-                    Words { width: parent.width - 572 * window.u; text: way.modelData.how; color: window.dim; lineHeightMode: Text.FixedHeight; lineHeight: 40 * window.u }
+                    Words { width: 400 * window.u; text: way.modelData.who; font.weight: Font.DemiBold; lineHeightMode: Text.FixedHeight; lineHeight: 38 * window.u }
+                    Words { width: parent.width - 432 * window.u; text: way.modelData.how; color: window.dim; lineHeightMode: Text.FixedHeight; lineHeight: 38 * window.u }
                 }
             }
         }
@@ -203,7 +207,7 @@ Window {
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width
             spacing: 32 * window.u
-            Words { width: parent.width; text: qsTr("Loading what %1 sent…").arg(stage.whose); font { pixelSize: 60 * window.u; weight: Font.Bold; letterSpacing: -1 * window.u } Accessible.role: Accessible.AlertMessage; Accessible.name: text }
+            Words { width: parent.width; text: stage.whose ? qsTr("Loading what %1 sent…").arg(stage.whose) : qsTr("Loading what was sent…"); font { pixelSize: 60 * window.u; weight: Font.Bold; letterSpacing: -1 * window.u } Accessible.role: Accessible.AlertMessage; Accessible.name: text }
             Words { width: parent.width; color: window.dim; text: qsTr("This can take a moment. Back stops it.") }
             // One who was let in can send again and again, and must not keep this out of reach. It is not
             // chosen at first: people press OK to hurry the film.

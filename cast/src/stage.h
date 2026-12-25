@@ -32,7 +32,8 @@ public:
 
     bool busy() const { return m_player->state() != Player::Idle; }
     bool loading() const { return m_player->state() == Player::Loading; }
-    QString whose() const { return busy() ? m_whose.name : QString(); }
+    /// Nothing for one that sent no name: what stands in for it only fits at the beginning of a sentence.
+    QString whose() const { return busy() && m_whose.name != tr("A phone or computer") ? m_whose.name : QString(); }
     /// The addresses of this device, from which nothing is fetched.
     void setOwn(const QList<QHostAddress> &own) { m_own = own; }
     /// Ends it at once.
