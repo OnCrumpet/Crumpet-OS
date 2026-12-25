@@ -13,7 +13,7 @@ Item {
         name: "Press"
         function key(more) { return Object.assign({ key: Qt.Key_Return, isAutoRepeat: false }, more) }
         Timer { id: finger; interval: 600; onTriggered: press.keyUp({ key: Qt.Key_Return, isAutoRepeat: false }) }
-        function init() { press.letGo(); top.taps = top.holds = 0 }
+        function init() { press.letGo(); press.wasDownFor = () => -1; top.taps = top.holds = 0 }
         function test_short() {
             press.keyDown(key()); press.keyUp(key())
             compare(top.taps, 1)
@@ -25,6 +25,19 @@ Item {
             tryCompare(top, "holds", 1)
             press.keyUp(key())
             compare(top.taps, 0)
+        }
+        // The press itself was read late, and the release right after it.
+        function test_heldWhileBusy() {
+            press.wasDownFor = key => key === Qt.Key_Return ? 1500 : -1
+            press.keyDown(key()); press.keyUp(key())
+            compare(top.holds, 1)
+            compare(top.taps, 0)
+        }
+        function test_shortByItsOwnClock() {
+            press.wasDownFor = () => 80
+            press.keyDown(key()); press.keyUp(key())
+            compare(top.taps, 1)
+            compare(top.holds, 0)
         }
         // The release is there when the program gets to it, only it is read after the timer that ran out before it.
         function test_shortWhileBusy() {

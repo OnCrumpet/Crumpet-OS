@@ -201,7 +201,7 @@ FocusScope {
         Connections { target: page; function onListChanged() { grid.fill() } }
         onCurrentIndexChanged: if (activeFocus && !filling && page.list[currentIndex]) stay = page.list[currentIndex].id
         Keys.onPressed: event => {
-            if (apps.starting.id) { if (press.isBack(event.key) && !event.isAutoRepeat) apps.callOff(); event.accepted = true }
+            if (apps.starting.id) { if (press.isBack(event.key) && !event.isAutoRepeat) { apps.callOff(); if (!windows.atHome) windows.goHome() } event.accepted = true }
             else if (event.key === Qt.Key_Up && currentIndex < page.columns) {
                 if (page.part === "wishes") grown.forceActiveFocus()
                 else if (page.part === "") (currentIndex === 0 && face.able ? face : others).forceActiveFocus()
@@ -211,7 +211,12 @@ FocusScope {
                 currentIndex = count - 1  // the last row may be shorter
                 event.accepted = true
             } else if (press.isBack(event.key) && page.part !== "") { if (!event.isAutoRepeat) page.leave(); event.accepted = true }
-            else if (press.isBack(event.key)) { if (!event.isAutoRepeat && windows.open.length) windows.goTo(windows.open[0].window); event.accepted = true }
+            else if (press.isBack(event.key)) {
+                // An app came up while the key was on its way here: Back leads out of it.
+                if (!event.isAutoRepeat && !windows.atHome) windows.goHome()
+                else if (!event.isAutoRepeat && windows.open.length) windows.goTo(windows.open[0].window)
+                event.accepted = true
+            }
         }
         Press { id: press }
         delegate: Item {

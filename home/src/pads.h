@@ -21,8 +21,8 @@ public:
     /// does, that would not hear its Home button any more.
     explicit Pads(bool takes = true, QObject *parent = nullptr);
     /// A key for the menu while it is open, else for the home screen if it is in front. Held, a
-    /// direction repeats.
-    void send(Qt::Key key, bool down);
+    /// direction repeats. `at`: when it happened, in milliseconds, if that is known.
+    void send(Qt::Key key, bool down, quint64 at = 0);
     /// The menu is open over an app, which goes on running: until it closes, the app is not to
     /// hear the controller.
     void setMenu(QWindow *menu);
@@ -41,11 +41,12 @@ private:
     void settleWhose(Pad *pad);
     void settleAll();
     void takeUp(const Pad &pad);
-    void lean(int &was, int now, Qt::Key less, Qt::Key more);
+    void lean(int &was, int now, Qt::Key less, Qt::Key more, quint64 at);
     bool m_takes;
     QHash<QString, Pad *> m_pads;
     QTimer m_repeat;
     QPointer<QWindow> m_menu;
     QVariantMap m_buttons;
     Qt::Key m_held = Qt::Key_unknown;
+    bool m_sure = false;
 };
