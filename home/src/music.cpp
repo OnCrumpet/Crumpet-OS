@@ -5,15 +5,29 @@
 #include <PulseAudioQt/SinkInput>
 #include <QCoreApplication>
 #include <QFile>
+#include <QtMath>
 #include <opusfile.h>
 #include <pulse/pulseaudio.h>
+#include <time.h>
 
 using namespace Qt::StringLiterals;
 
 namespace {
 constexpr int rate = Mix::rate;
 constexpr int most = 5760; // The longest that Opus gives at once.
-constexpr float in = 4, out = 0.8; // Seconds. It comes slowly, and is gone before a film speaks.
+// Seconds. A file of the person's own comes slowly. Our piece has its own ways to begin, and only
+// must not crackle. Both are gone before a film speaks.
+constexpr float in = 4, soon = 0.25, out = 0.8;
+constexpr double longAgo = 600; // After so many seconds of silence it opens anew.
+// Half beats are a third of a second apart, and a note of the harp rings for three seconds.
+constexpr int harpNotes = 12;
+/// Seconds that also pass while the device sleeps.
+double now()
+{
+    timespec time{};
+    clock_gettime(CLOCK_BOOTTIME, &time);
+    return double(time.tv_sec) + double(time.tv_nsec) / 1e9;
+}
 constexpr pa_sample_spec spec{PA_SAMPLE_FLOAT32NE, rate, 2};
 }
 
@@ -67,11 +81,23 @@ Music::Music(const QString &own, const QString &layers, QObject *parent)
         for (const char *name : Mix::names)
             if (Track layer = open(layers + u'/' + QLatin1String(name) + u".ogg"_s); beats.good() && layer.length == beats.length)
                 m_tracks.push_back(std::move(layer));
+        QFile between(layers + u"/changes/changes.json"_s);
+        Changes changes = between.open(QFile::ReadOnly) ? Changes::read(between.readAll(), beats) : Changes();
+        bool all = m_tracks.size() == Mix::Layers && changes.good();
+        for (int i = 0; all && i < Mix::Sounds; ++i) {
+            const auto sound = Mix::Sound(i);
+            const int notes = sound == Mix::HarpNotes ? harpNotes : sound == Mix::Opening ? 1 : 2;
+            for (int j = 0; all && j < notes; ++j) {
+                Track track = open(layers + u"/changes/"_s + QLatin1String(Mix::soundNames[size_t(i)]) + u".ogg"_s);
+                all = track.file && track.length >= changes.needs(sound);
+                m_voices[size_t(i)].push_back({std::move(track)});
+            }
+        }
         // With one missing, or of another length, the rest would not be the piece any more.
-        if (m_tracks.size() == Mix::Layers)
-            m_mix = std::make_unique<Mix>(beats);
+        if (all)
+            m_mix = std::make_unique<Mix>(beats, std::move(changes));
         else {
-            qWarning() << "No music: a layer or the beats in" << layers << "are missing or don't fit together";
+            qWarning() << "No music: something in" << layers << "is missing or doesn't fit together";
             m_tracks.clear();
         }
         const std::array chimes{std::pair{Mix::Finished, u"/chime-finished.ogg"_s}, std::pair{Mix::Failed, u"/chime-failed.ogg"_s}};
@@ -174,7 +200,7 @@ void Music::moment()
         const auto scene = m_scene == u"settings"_s ? Mix::Settings : m_scene == u"child"_s ? Mix::Child : m_scene == u"alone"_s ? Mix::Alone
             : m_scene == u"typing"_s ? Mix::Typing : m_scene == u"left"_s ? Mix::Left : Mix::Home;
         pa_threaded_mainloop_lock(m_loop);
-        m_mix->moment(scene, m_percent, m_loud > 0);
+        m_mix->moment(scene, m_percent);
         pa_threaded_mainloop_unlock(m_loop);
     }
     Q_EMIT changed();
@@ -185,7 +211,7 @@ void Music::installed(bool well)
     if (!m_mix)
         return;
     pa_threaded_mainloop_lock(m_loop);
-    const bool heard = m_loud > 0;
+    const bool heard = m_going;
     if (heard)
         m_mix->over(well);
     pa_threaded_mainloop_unlock(m_loop);
@@ -271,6 +297,7 @@ void Music::openStream()
     if (!m_stream)
         return;
     m_loud = 0;
+    m_going = false;
     pa_stream_set_state_callback(m_stream, [](pa_stream *stream, void *self) {
         // It may have been asked for before it was there.
         if (pa_stream_get_state(stream) == PA_STREAM_READY && static_cast<Music *>(self)->m_wanted)
@@ -290,6 +317,9 @@ void Music::give(size_t bytes)
     // Silent, and to stay so: the sound card can rest, and the music goes on here next time.
     if (!m_wanted && m_loud == 0) {
         m_ringing = nullptr;
+        if (m_going)
+            m_silent = now();
+        m_going = false;
         if (m_mix)
             m_mix->rest();
         if (auto *asked = pa_stream_cork(m_stream, true, nullptr, nullptr))
@@ -299,11 +329,15 @@ void Music::give(size_t bytes)
         pa_stream_write(m_stream, silence.constData(), bytes, nullptr, 0, PA_SEEK_RELATIVE);
         return;
     }
+    if (m_mix && !m_going) {
+        m_mix->begin(m_silent < 0 || now() - m_silent > longAgo);
+        m_going = true;
+    }
     float sound[most * 2];
     for (size_t left = bytes / pa_frame_size(&spec); left > 0;) {
         const int frames = int(qMin<size_t>(left, most));
         mix(sound, frames);
-        const float aim = m_wanted ? 1 : 0, step = m_wanted ? 1 / (in * rate) : 1 / (out * rate), level = m_level;
+        const float aim = m_wanted ? 1 : 0, step = m_wanted ? 1 / ((m_mix ? soon : in) * rate) : 1 / (out * rate), level = m_level;
         for (int i = 0; i < frames; ++i) {
             m_loud = m_loud < aim ? qMin(aim, m_loud + step) : qMax(aim, m_loud - step);
             // A moved slider is followed within a few hundredths of a second, or it would crackle.
@@ -328,16 +362,22 @@ void Music::mix(float *sound, int frames)
     }
     std::fill_n(sound, 2 * frames, 0.f);
     float one[most * 2];
-    for (int i = 0; i < Mix::Layers; ++i) {
-        const auto layer = Mix::Layer(i);
-        if (!m_mix->sounds(layer, frames) || !read(m_tracks[size_t(i)], m_mix->place(), one, frames))
-            continue;
-        for (int j = 0; j < frames; ++j) {
-            const float gain = m_mix->gain(layer, j);
-            sound[2 * j] += one[2 * j] * gain;
-            sound[2 * j + 1] += one[2 * j + 1] * gain;
+    // The ambience first, as it can go behind a wall.
+    for (const bool ambience : {true, false}) {
+        for (int i = 0; i < Mix::Layers; ++i) {
+            const auto layer = Mix::Layer(i);
+            if ((layer == Mix::Ambience || layer == Mix::AmbienceAlone) != ambience || !m_mix->sounds(layer, frames) || !read(m_tracks[size_t(i)], m_mix->place(), one, frames))
+                continue;
+            for (int j = 0; j < frames; ++j) {
+                const float gain = m_mix->gain(layer, j);
+                sound[2 * j] += one[2 * j] * gain;
+                sound[2 * j + 1] += one[2 * j + 1] * gain;
+            }
         }
+        if (ambience)
+            wall(sound, frames);
     }
+    once(sound, frames);
     int from = 0;
     if (const auto chime = m_mix->chime(frames, &from); chime != Mix::None) {
         m_ringing = &m_chimes[chime];
@@ -350,4 +390,57 @@ void Music::mix(float *sound, int frames)
             sound[j] += (*m_ringing)[m_rung++];
     }
     m_mix->advance(frames);
+}
+
+/// The endings, the opening and the notes of the harp.
+void Music::once(float *sound, int frames)
+{
+    float one[most * 2];
+    const auto &all = m_mix->once();
+    for (const auto &now : all) {
+        int ahead = 0;
+        qint64 place = 0;
+        const int many = m_mix->part(now, frames, &ahead, &place);
+        if (many == 0)
+            continue;
+        auto &voices = m_voices[now.sound];
+        auto voice = std::find_if(voices.begin(), voices.end(), [&](const Voice &any) { return any.number == now.number; });
+        if (voice == voices.end()) // A free one: what it had is over.
+            voice = std::find_if(voices.begin(), voices.end(), [&](const Voice &any) {
+                return std::none_of(all.begin(), all.end(), [&](const Mix::Once &other) { return other.number == any.number; });
+            });
+        if (voice == voices.end())
+            continue;
+        voice->number = now.number;
+        if (!read(voice->track, place, one, many))
+            continue;
+        for (int j = 0; j < many; ++j) {
+            const float gain = m_mix->gain(now, ahead + j);
+            sound[2 * (ahead + j)] += one[2 * j] * gain;
+            sound[2 * (ahead + j) + 1] += one[2 * j + 1] * gain;
+        }
+    }
+}
+
+/// Nobody is there any more: the ambience gets darker, as if it came from the next room. A low-pass
+/// of the second order at 700 Hz.
+void Music::wall(float *ambience, int frames)
+{
+    static const double w = 2 * M_PI * 700 / rate, alpha = qSin(w) / (2 * 1.06), a0 = 1 + alpha;
+    static const double b = (1 - qCos(w)) / 2 / a0, a1 = -2 * qCos(w) / a0, a2 = (1 - alpha) / a0;
+    if (m_mix->behindWall(0) == 0 && m_mix->behindWall(frames) == 0) {
+        m_wall.fill(0);
+        return;
+    }
+    for (int j = 0; j < frames; ++j) {
+        const float behind = m_mix->behindWall(j);
+        for (size_t side = 0; side < 2; ++side) {
+            float &now = ambience[size_t(j) * 2 + side];
+            double &first = m_wall[side * 2], &second = m_wall[side * 2 + 1];
+            const double dark = b * double(now) + first;
+            first = 2 * b * double(now) - a1 * dark + second;
+            second = b * double(now) - a2 * dark;
+            now += (float(dark) - now) * behind;
+        }
+    }
 }
