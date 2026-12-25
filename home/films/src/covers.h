@@ -21,6 +21,8 @@ public:
     ~Covers() override;
     /// Where the files of a place are now. Without one, only what was kept is shown.
     void setBase(const QString &place, const QString &base);
+    /// Takes away what was kept of all places but these.
+    void keepOnly(const QStringList &places);
     QQuickImageResponse *requestImageResponse(const QString &id, const QSize &wanted) override;
     /// Nothing new is begun, and what runs is ended.
     void stop();

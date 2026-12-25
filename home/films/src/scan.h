@@ -11,7 +11,10 @@ struct Found {
     QList<shelf::File> files;
     QStringList folders; // That were looked through
     bool whole = true;   // Nothing failed on the way
+    bool young = false;  // Something in it was written to a moment ago, and may not be finished
 };
+/// SOFAR, below, is called for the first time after this many milliseconds.
+inline int soon = 1500;
 /// ROOT/... : each folder of TOPS, which begin with "/" or are "". KNOWN: notes that were read before.
 /// SOFAR is called now and then with what there is already.
 Found look(const QString &root, const QStringList &tops, const QList<shelf::File> &known, const std::atomic_bool &stop, const std::function<void(const Found &)> &sofar = {});

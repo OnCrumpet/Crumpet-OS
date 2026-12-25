@@ -50,9 +50,14 @@ Notes notesIn(const QByteArray &text)
 {
     Notes notes;
     QXmlStreamReader xml(text);
-    // Some have the address of a website after the end, which is no XML any more. What came before counts.
-    if (!xml.readNextStartElement())
+    // One that defines words of its own (a DTD) is refused. Kodi and Jellyfin write none, and a small file
+    // can be made to become gigabytes that way.
+    while (!xml.atEnd() && !xml.isStartElement())
+        if (xml.readNext() == QXmlStreamReader::DTD)
+            return {};
+    if (!xml.isStartElement())
         return {};
+    // Some have the address of a website after the end, which is no XML any more. What came before counts.
     const auto root = xml.name();
     notes.about = root == "movie"_L1 ? Notes::About::Film : root == "tvshow"_L1 ? Notes::About::Series : root == "episodedetails"_L1 ? Notes::About::Episode : Notes::About::Nothing;
     if (notes.about == Notes::About::Nothing)
@@ -398,11 +403,12 @@ QList<Title> titlesOf(const QList<File> &files)
                     whole.files << one.file->path;
                     whole.size += one.file->size;
                     whole.date = qMax(whole.date, one.file->date);
+                    whole.came = qMax(whole.came, one.file->came);
                 }
                 title.pieces << whole;
             } else {
                 for (const One &one : same)
-                    title.pieces << Piece{.files = {one.file->path}, .name = same.size() > 1 ? one.said.rest : QString(), .key = keyOf(*one.file), .size = one.file->size, .date = one.file->date};
+                    title.pieces << Piece{.files = {one.file->path}, .name = same.size() > 1 ? one.said.rest : QString(), .key = keyOf(*one.file), .size = one.file->size, .date = one.file->date, .came = one.file->came};
             }
             titles << title;
         }
@@ -442,7 +448,7 @@ QList<Title> titlesOf(const QList<File> &files)
             if (show.picture.isEmpty() && seasoned)
                 picture(show, folders[above(one.file->path)], {u"poster"_s, u"folder"_s, u"cover"_s});
             const QString stem = one.stem.toLower();
-            show.pieces << Piece{.files = {one.file->path}, .name = one.notes && !one.notes->title.isEmpty() ? one.notes->title : one.said.rest, .season = one.said.season, .episode = one.said.episode, .key = keyOf(*one.file), .size = one.file->size, .date = one.file->date};
+            show.pieces << Piece{.files = {one.file->path}, .name = one.notes && !one.notes->title.isEmpty() ? one.notes->title : one.said.rest, .season = one.said.season, .episode = one.said.episode, .key = keyOf(*one.file), .size = one.file->size, .date = one.file->date, .came = one.file->came};
             picture(show.pieces.last(), folders[above(one.file->path)], {stem + "-thumb"_L1, stem});
         }
     }
@@ -459,7 +465,7 @@ QList<Title> titlesOf(const QList<File> &files)
         if (title.sort.isEmpty())
             title.sort = sortedAs(title.name);
         for (const Piece &piece : std::as_const(title.pieces))
-            title.date = qMax(title.date, piece.date);
+            title.date = qMax(title.date, qMax(piece.date, piece.came));
     }
     return titles;
 }

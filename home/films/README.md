@@ -23,7 +23,7 @@ The films and covers in these pictures are made up.
 - **Go on watching** shows what was begun, and the next episode of a series. A film goes on five seconds
   before the place where it stopped.
 - **After an episode** you are back at the series, with the next one ready. It never plays one by itself.
-- **Places** switches each stick and shared folder on or off. A shared folder shows up here once it was
+- **Places** switches each shared folder on or off, and a stick until it is taken out or the app is closed. A shared folder shows up here once it was
   opened in [Crumpet Files](../files/README.md), which is also where its password is kept.
 - **A shared folder that is switched off** still shows its films, and says why they cannot be played.
 - Sound and subtitles are chosen in the player: Down, or Menu.
@@ -55,10 +55,11 @@ Nothing leaves the device, and nothing is written into the folders with the film
 | What | Where |
 |---|---|
 | What was seen, and how far | `~/.local/share/crumpet-films/seen.conf`. Films are in it as a number made of their name and size, not by name |
-| Covers and pictures, made small, 400 MB at most | `~/.cache/crumpet-films/covers` |
+| Covers and pictures, made small, 400 MB at most, in a folder for each place | `~/.cache/crumpet-films/covers` |
 | What was found in a shared folder, to show it at once the next time | `~/.cache/crumpet-films/*.found` |
 
-Of a USB stick no picture and no list is kept.
+Of a USB stick no picture and no list is kept. When a shared folder is taken off in Files, its list and its
+pictures go too, at the latest when this app is opened the next time.
 
 ## How it is made
 

@@ -2,6 +2,7 @@
 #include "../../photos/src/pictures.h"
 #include <QCryptographicHash>
 #include <QDir>
+#include <QDirIterator>
 #include <QElapsedTimer>
 #include <QProcess>
 #include <QSaveFile>
@@ -67,7 +68,10 @@ bool Covers::wait(int time)
 /// The oldest ones go when it gets too much. They come again when they are looked at.
 void Covers::clean() const
 {
-    const auto files = QDir(m_folder).entryInfoList(QDir::Files, QDir::Time);
+    QFileInfoList files;
+    for (QDirIterator all(m_folder, QDir::Files, QDirIterator::Subdirectories); all.hasNext();)
+        files << all.nextFileInfo();
+    std::sort(files.begin(), files.end(), [](const QFileInfo &a, const QFileInfo &b) { return a.lastModified() > b.lastModified(); });
     qint64 all = 0;
     for (const QFileInfo &file : files)
         if ((all += file.size()) > mostKept)
@@ -77,15 +81,23 @@ void Covers::clean() const
 void Covers::setBase(const QString &place, const QString &base)
 {
     const QMutexLocker locked(&m_lock);
-    if (m_bases.value(place, u"?"_s) == base)
-        return;
     m_bases[place] = base;
-    m_failed.clear(); // It may only have been away.
+    m_failed.clear(); // It may only have been away, also when it is in the same place as before.
 }
 
-static QString keptName(const QString &id)
+static QString codeOf(const QString &text) { return QString::fromLatin1(QCryptographicHash::hash(text.toUtf8(), QCryptographicHash::Sha256).toHex().first(40)); }
+
+/// Each place has a folder of its own, so that it can go with the place.
+static QString keptName(const QString &id) { return codeOf(id.section(u'\n', 2, 2)) + u'/' + codeOf(id) + u".jpg"_s; }
+
+void Covers::keepOnly(const QStringList &places)
 {
-    return QString::fromLatin1(QCryptographicHash::hash(id.toUtf8(), QCryptographicHash::Sha256).toHex().first(40)) + u".jpg"_s;
+    QStringList stay;
+    for (const QString &place : places)
+        stay << codeOf(place);
+    for (const QString &folder : QDir(m_folder).entryList(QDir::Dirs | QDir::NoDotAndDotDot))
+        if (!stay.contains(folder))
+            QDir(m_folder + u'/' + folder).removeRecursively();
 }
 
 QQuickImageResponse *Covers::requestImageResponse(const QString &encoded, const QSize &wanted)
@@ -125,6 +137,7 @@ QImage Covers::open(const QString &id, const QSize &wanted, const std::atomic_bo
         }
         if (keep && !image.isNull()) {
             // Whole or not at all: a half one would be shown for ever.
+            QDir().mkpath(kept.section(u'/', 0, -2));
             QSaveFile file(kept);
             if (file.open(QIODevice::WriteOnly) && image.convertToFormat(QImage::Format_RGB32).save(&file, "jpg", 88))
                 file.commit();

@@ -74,26 +74,26 @@ int main(int argc, char **argv)
     auto *covers = new Covers(cache + u"/covers"_s);
     engine.addImageProvider(u"cover"_s, covers); // It is the engine's now.
     auto library = std::make_unique<Library>(covers, QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/crumpet-films"_s, cache);
-    Film film;
-    QObject::connect(library.get(), &Library::start, &film, [&](const QString &path, const QString &title, qint64 at) { film.play(path, title, 0, at, app.desktopFileName()); });
-    QObject::connect(&film, &Film::reached, library.get(), &Library::reached);
+    auto film = std::make_unique<Film>();
+    QObject::connect(library.get(), &Library::start, film.get(), [&](const QString &path, const QString &title, qint64 at) { film->play(path, title, 0, at, app.desktopFileName()); });
+    QObject::connect(film.get(), &Film::reached, library.get(), &Library::reached);
     // Not at once: the film is only over for the player when this returns, and the next part may start.
-    QObject::connect(&film, &Film::ended, library.get(), &Library::ended, Qt::QueuedConnection);
+    QObject::connect(film.get(), &Film::ended, library.get(), &Library::ended, Qt::QueuedConnection);
 
     auto *context = engine.rootContext();
     context->setContextProperty(u"device"_s, &looks);
     context->setContextProperty(u"place"_s, &place);
     context->setContextProperty(u"aloud"_s, &aloud);
     context->setContextProperty(u"library"_s, library.get());
-    context->setContextProperty(u"film"_s, &film);
+    context->setContextProperty(u"film"_s, film.get());
     context->setContextProperty(u"neighbour"_s, &neighbour);
     engine.load(QUrl::fromLocalFile(line.value(from) + u"/films/Main.qml"_s));
     if (engine.rootObjects().isEmpty())
         return 1;
     auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
-    film.setWindow(window);
+    film->setWindow(window);
     QObject::connect(&single, &Single::asked, window, [&] {
-        film.stop();
+        film->stop();
         window->requestActivate();
     });
     told = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
@@ -103,11 +103,10 @@ int main(int argc, char **argv)
     QObject::connect(&engine, &QQmlApplicationEngine::quit, &app, &QGuiApplication::quit);
     const int how = app.exec();
     single.leave();
+    film.reset(); // Before the shared folder that it plays from is let go.
     // A drive that stopped answering can hold a thread for minutes. All that matters is written down.
-    if (!library->leave()) {
-        film.stop();
+    if (!library->leave())
         std::_Exit(how);
-    }
     return how;
 }
 #include "main.moc"

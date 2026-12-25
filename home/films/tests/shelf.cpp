@@ -129,8 +129,9 @@ private Q_SLOTS:
         QCOMPARE(told({"a/Metropolis.mkv", "a/movie.nfo=https://example.org/films/19"}), QStringList{"Metropolis (0) - []"});
         QCOMPARE(told({"a/Metropolis.mkv", "a/movie.nfo=<movie><title>Metro"}), QStringList{"Metropolis (0) - []"});
         QCOMPARE(told({"a/x1.mkv", "a/movie.nfo=<movie><title>Metropolis</title><plot>A ci"}), QStringList{"Metropolis (0) - []"});
-        const Notes notes = notesIn("<!DOCTYPE movie [<!ENTITY a \"aaaaaaaaaa\"><!ENTITY b \"&a;&a;&a;&a;&a;&a;&a;&a;\"><!ENTITY c \"&b;&b;&b;&b;&b;&b;&b;&b;\"><!ENTITY d \"&c;&c;&c;&c;&c;&c;&c;&c;\"><!ENTITY e \"&d;&d;&d;&d;&d;&d;&d;&d;\">]><movie><plot>&e;&e;&e;&e;</plot></movie>");
-        QVERIFY(notes.plot.size() <= 4000);
+        // Small, and gigabytes when each of these words is put in.
+        QCOMPARE(notesIn("<?xml version=\"1.0\"?><!DOCTYPE movie [<!ENTITY a \"aaaaaaaaaa\">]><movie><title>&a;&a;&a;</title></movie>"), Notes());
+        QCOMPARE(notesIn("<?xml version=\"1.0\"?><!-- of a program --><movie><title>A &amp; B</title></movie>").title, "A & B");
     }
     void episodesMakeASeries()
     {

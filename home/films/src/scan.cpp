@@ -1,4 +1,5 @@
 #include "scan.h"
+#include <QDateTime>
 #include <QDir>
 #include <QDirIterator>
 #include <QElapsedTimer>
@@ -27,7 +28,7 @@ Found look(const QString &root, const QStringList &tops, const QList<File> &know
         todo << Folder{top, {}, 0};
     QElapsedTimer since;
     since.start();
-    qint64 wait = 1500;
+    qint64 wait = soon;
     while (!todo.isEmpty() && found.files.size() < most) {
         const Folder folder = todo.takeFirst();
         const QString here = root + folder.path;
@@ -54,11 +55,15 @@ Found look(const QString &root, const QStringList &tops, const QList<File> &know
                 continue;
             }
             const auto kind = shelf::kindOf(name);
+            const qint64 date = file.lastModified().toMSecsSinceEpoch();
+            if (kind == shelf::Kind::Film && qAbs(QDateTime::currentMSecsSinceEpoch() - date) < 20'000)
+                found.young = true;
             // Programmers name something else ".ts", and what is tiny is no film.
             if (kind == shelf::Kind::Nothing || (kind == shelf::Kind::Film && file.size() < (name.endsWith(".ts"_L1, Qt::CaseInsensitive) ? 5'000'000 : 4000)))
                 continue;
             films |= kind != shelf::Kind::Picture;
-            files << File{folder.path + u'/' + name, folder.name, file.size(), file.lastModified().toMSecsSinceEpoch()};
+            const QDateTime born = file.birthTime();
+            files << File{.path = folder.path + u'/' + name, .folder = folder.name, .size = file.size(), .date = date, .came = born.isValid() ? born.toMSecsSinceEpoch() : 0};
         }
         // A folder of photos has no covers, and there can be thousands. That of a series can have its
         // cover and nothing else, as the episodes are in the folders of the seasons.
@@ -73,7 +78,7 @@ Found look(const QString &root, const QStringList &tops, const QList<File> &know
                 file.notes = shelf::notesIn(notes.read(1'000'000));
         }
         found.files << files;
-        if (sofar && since.elapsed() > wait) {
+        if (sofar && since.elapsed() >= wait) {
             sofar(found);
             wait = since.elapsed() * 2; // Making titles of all of them takes longer each time.
         }

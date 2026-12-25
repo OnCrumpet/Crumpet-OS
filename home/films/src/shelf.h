@@ -29,6 +29,7 @@ struct File {
     QString folder; // From the top of its place, "" for the top itself.
     qint64 size = 0, date = 0;
     Notes notes = {};
+    qint64 came = 0; // When it was put there, as a copy often keeps the date of the first one. 0: not known
 };
 
 /// What a name says. "The General (1926) - 1080p": name, year and rest.
@@ -49,7 +50,7 @@ struct Piece {
     QString picture = {}; // Of an episode
     QString pictureStamp = {};
     QString key = {};  // By which it is known again. Not its name: that is not written down for a visitor's stick.
-    qint64 size = 0, date = 0;
+    qint64 size = 0, date = 0, came = 0;
 };
 struct Title {
     QString id, name, sort, plot, picture;
@@ -57,7 +58,7 @@ struct Title {
     int year = 0;
     bool series = false;
     QList<Piece> pieces;
-    qint64 date = 0; // Of the newest piece
+    qint64 date = 0; // When the newest piece came, or was made
 };
 
 /// Whether it is the cover of whatever the folder has in it.

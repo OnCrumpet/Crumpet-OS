@@ -35,7 +35,12 @@ Window {
         id: film_
         anchors.fill: parent
         visible: window.page === "film"
-        onLeave: window.show("start")
+        onLeave: {
+            library.giveUp()
+            note.opacity = 0
+            sheet.hide()                // What it asks about can be gone.
+            window.show("start")
+        }
         onAsk: what => { sheet.from = film_; sheet.ask(what) }
     }
     Sheet { id: sheet; LayoutMirroring.enabled: device.rightToLeft; LayoutMirroring.childrenInherit: true }
@@ -62,7 +67,7 @@ Window {
     Connections {
         target: library
         function onTold(text) { note.say(text, false) }
-        function onStart(path, title) { note.say(qsTr("Opening “%1”…").arg(title), true) }
+        function onOpening(title) { note.say(qsTr("Opening “%1”…").arg(title), true) }
         function onBack(id, piece) { if (window.page === "film" && film_.film === id) film_.after(piece) }
     }
     Connections { target: film; function onEnded(how) { if (how !== "failed") note.opacity = 0 } }

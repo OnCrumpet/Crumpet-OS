@@ -24,6 +24,10 @@ Library::Library(Covers *covers, const QString &data, const QString &cache, QObj
     m_changed.setInterval(2000);
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, &m_changed, qOverload<>(&QTimer::start));
     connect(&m_changed, &QTimer::timeout, this, [this] { look(device); });
+    // Nobody says so when a file only grows, as one does that is being copied here.
+    m_growing.setSingleShot(true);
+    m_growing.setInterval(10000);
+    connect(&m_growing, &QTimer::timeout, this, [this] { look(device); });
 
     Place here{.id = device, .name = tr("This device"), .sign = u"film"_s};
     for (const auto where : {QStandardPaths::MoviesLocation, QStandardPaths::DownloadLocation}) {
@@ -34,7 +38,7 @@ Library::Library(Covers *covers, const QString &data, const QString &cache, QObj
     }
     m_covers->setBase(device, QString());
     add(std::move(here));
-    connect(&m_drives, &Drives::changed, this, &Library::drivesChanged);
+    connect(&m_drives, &Drives::changed, this, [this] { setDrives(m_drives.list()); });
     connect(&m_drives, &Drives::cannotOpen, this, [this](const QString &name) { Q_EMIT told(tr("%1 cannot be read").arg(name)); });
     // Its folder, as the file is replaced by a new one each time and may not be there yet.
     m_settingsOfFiles.addPath(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation));
@@ -49,6 +53,8 @@ Library::~Library() { leave(); }
 
 void Library::renewNetwork()
 {
+    if (m_left)
+        return;
     const QFileInfo file(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/crumpet-files.conf"_s);
     const QString now = file.exists() ? QString::number(file.lastModified().toMSecsSinceEpoch()) + u'/' + QString::number(file.size()) : u"none"_s;
     if (now == m_filesStamp)
@@ -76,10 +82,7 @@ bool Library::leave()
         *place->stop = true;
     m_covers->stop();
     const bool done = m_pool.waitForDone(2000) && m_covers->wait(2000);
-    if (done)
-        for (const auto &place : m_places)
-            if (place->share)
-                Share::letGo(place->share->base());
+    Share::letGo(m_mounted);
     return done;
 }
 
@@ -94,17 +97,25 @@ QString Library::keptIn(const QString &place) const
     return m_cache + u'/' + QString::fromLatin1(QCryptographicHash::hash(place.toUtf8(), QCryptographicHash::Sha256).toHex().first(24)) + u".found"_s;
 }
 
-bool Library::isOn(const QString &id) const { return !m_settings.value("off").toStringList().contains(id); }
+bool Library::isOn(const QString &id) const { return !m_offNow.contains(id) && !m_settings.value("off").toStringList().contains(id); }
 
 void Library::setPlace(const QString &id, bool on)
 {
-    QStringList off = m_settings.value("off").toStringList();
-    off.removeAll(id);
-    if (!on)
-        off << id;
-    m_settings.setValue("off", off);
-    m_settings.sync();
-    if (Place *one = place(id); one && !on) {
+    Place *one = place(id);
+    if (one && one->sign == "drive"_L1) {
+        if (on)
+            m_offNow.remove(id);
+        else
+            m_offNow << id;
+    } else {
+        QStringList off = m_settings.value("off").toStringList();
+        off.removeAll(id);
+        if (!on)
+            off << id;
+        m_settings.setValue("off", off);
+        m_settings.sync();
+    }
+    if (one && !on) {
         *one->stop = true;
         one->looking = false;
         one->titles.clear();
@@ -133,16 +144,42 @@ void Library::add(Place place)
 void Library::sharesChanged()
 {
     const QVariantList folders = m_network->folders();
+    QStringList kept, covers{device};
+    for (const QVariant &one : folders) {
+        covers << one.toMap()[u"path"_s].toString();
+        kept << keptIn(covers.last()).section(u'/', -1);
+    }
     const auto listed = [&](const QString &id) { return std::any_of(folders.begin(), folders.end(), [&](const QVariant &one) { return one.toMap()[u"path"_s].toString() == id; }); };
+    const auto before = m_places.size();
     std::erase_if(m_places, [&](const auto &one) {
         if (!one->share || listed(one->id))
             return false;
         *one->stop = true;
         one->share->deleteLater();
-        QFile::remove(keptIn(one->id)); // Taken off in Files, so nothing of it stays here.
         return true;
     });
     gather();
+    // Taken off in Files, now or while this app was closed: nothing of it stays here, and nothing goes on
+    // showing it to every program.
+    for (const QString &file : QDir(m_cache).entryList({u"*.found"_s}, QDir::Files))
+        if (!kept.contains(file))
+            QFile::remove(m_cache + u'/' + file);
+    m_covers->keepOnly(covers);
+    if (m_places.size() < before)
+        QTimer::singleShot(1000, this, [this] { // What looked through it has stopped by then.
+            if (m_left)
+                return;
+            Share::letGo(m_mounted);
+            // That was all of them. The others are opened again.
+            QStringList others;
+            for (const auto &one : m_places)
+                if (one->share)
+                    others << one->id;
+            QTimer::singleShot(1000, this, [this, others] {
+                for (const QString &id : others)
+                    look(id);
+            });
+        });
     for (const QVariant &one : folders) {
         const QVariantMap folder = one.toMap();
         const QString path = folder[u"path"_s].toString();
@@ -153,15 +190,15 @@ void Library::sharesChanged()
     Q_EMIT placesChanged();
 }
 
-void Library::drivesChanged()
+void Library::setDrives(const QList<Drive> &drives)
 {
-    const QList<Drive> drives = m_drives.list();
     QString gone;
     std::erase_if(m_places, [&](const auto &one) {
         if (one->sign != "drive"_L1 || std::any_of(drives.begin(), drives.end(), [&](const Drive &drive) { return drive.id == one->id && one->tops.contains(drive.path); }))
             return false;
         *one->stop = true;
         gone = one->name;
+        m_offNow.remove(one->id);
         return true;
     });
     gather(); // What it had is gone, and nothing may point there any more.
@@ -188,6 +225,8 @@ void Library::again()
 
 void Library::look(const QString &id)
 {
+    if (m_left)
+        return;
     Place *one = place(id);
     if (!one || !isOn(id))
         return;
@@ -200,8 +239,10 @@ void Library::look(const QString &id)
         return;
     }
     one->share->open([this, id, stop = one->stop](const QString &base, const QString &trouble) {
+        if (*stop) // First: at the end of the app the places are gone already.
+            return;
         Place *one = place(id);
-        if (!one || one->stop != stop || *stop)
+        if (!one || one->stop != stop)
             return;
         one->trouble = trouble;
         one->password = one->share->wantsPassword();
@@ -210,6 +251,7 @@ void Library::look(const QString &id)
             Q_EMIT placesChanged();
             return;
         }
+        m_mounted = base;
         m_covers->setBase(id, base);
         ++m_fresh;
         Q_EMIT freshChanged();
@@ -220,18 +262,18 @@ void Library::look(const QString &id)
 void Library::scanIt(const QString &id, const QString &base)
 {
     const Place *one = place(id);
-    m_pool.start([this, id, base, tops = one->tops, known = one->files, stop = one->stop, share = one->share != nullptr, kept = keptIn(id)] {
+    m_pool.start([this, id, base, tops = one->tops, known = one->files, first = one->titles.isEmpty(), stop = one->stop, share = one->share != nullptr, kept = keptIn(id)] {
         const auto tell = [&](const scan::Found &now, bool last) {
             const QList<Title> titles = titlesOf(now.files);
-            QMetaObject::invokeMethod(this, [this, id, stop, files = share ? now.files : QList<File>(), titles, folders = now.folders, last] { found(id, stop, files, titles, folders, last); });
+            QMetaObject::invokeMethod(this, [this, id, stop, files = share ? now.files : QList<File>(), titles, folders = now.folders, young = now.young, last] { found(id, stop, files, titles, folders, young, last); });
         };
-        // With something known from the last time, that is shown until all is found.
-        const scan::Found all = scan::look(base, tops, known, *stop, known.isEmpty() ? [&](const scan::Found &now) { tell(now, false); } : std::function<void(const scan::Found &)>());
+        // With something on the screen already, that stays until all is found.
+        const scan::Found all = scan::look(base, tops, known, *stop, first ? [&](const scan::Found &now) { tell(now, false); } : std::function<void(const scan::Found &)>());
         if (*stop)
             return;
         if (share && !all.whole) {
             QMetaObject::invokeMethod(this, [this, id, stop] {
-                Place *one = place(id);
+                Place *one = *stop ? nullptr : place(id);
                 if (!one || one->stop != stop)
                     return;
                 one->looking = false;
@@ -244,19 +286,23 @@ void Library::scanIt(const QString &id, const QString &base)
             if (QSaveFile file(kept); file.open(QIODevice::WriteOnly)) {
                 file.write(scan::pack(id, all.files));
                 file.commit();
+                if (*stop) // Taken off meanwhile.
+                    QFile::remove(kept);
             }
         tell(all, true);
     });
 }
 
-void Library::found(const QString &id, const std::shared_ptr<std::atomic_bool> &stop, const QList<File> &files, const QList<Title> &titles, const QStringList &folders, bool last)
+void Library::found(const QString &id, const std::shared_ptr<std::atomic_bool> &stop, const QList<File> &files, const QList<Title> &titles, const QStringList &folders, bool young, bool last)
 {
-    Place *in = place(id);
-    if (!in || in->stop != stop || *stop)
+    Place *in = *stop ? nullptr : place(id);
+    if (!in || in->stop != stop)
         return;
     in->looking = !last;
     in->files = files;
     in->titles = titles;
+    if (id == device && last && young)
+        m_growing.start();
     // The system allows only so many.
     if (id == device && last && folders.size() < 2000)
         for (const QString &folder : folders)
@@ -434,18 +480,26 @@ void Library::setSeen(const QString &id, int piece, bool seen)
 void Library::play(const QString &id, int piece, bool beginning)
 {
     const Known known = find(id);
-    if (m_plays.running || !known.title || piece < 0 || piece >= known.title->pieces.size())
+    if ((m_plays.running && m_plays.started) || !known.title || piece < 0 || piece >= known.title->pieces.size())
         return;
     const Piece &one = known.title->pieces[piece];
     const auto how = m_seen.of(one.key);
     const bool goesOn = !beginning && !how.whole && how.part < one.files.size();
-    m_plays = {id, piece, goesOn ? how.part : 0, one.key, one.files, 0, true};
+    m_plays = {id, piece, goesOn ? how.part : 0, one.key, one.files, 0, true, false, m_plays.turn};
     // A few seconds before, to find one's way back into it.
     playPart(goesOn ? qMax(0LL, how.place - 5000) : 0);
 }
 
+void Library::giveUp()
+{
+    if (!m_plays.started)
+        m_plays.running = false;
+}
+
 void Library::playPart(qint64 from)
 {
+    m_plays.started = false;
+    const int turn = ++m_plays.turn; // Another film can be asked for while this one waits.
     const Known known = find(m_plays.id);
     const auto fail = [this](const QString &why) {
         m_plays.running = false;
@@ -456,8 +510,9 @@ void Library::playPart(qint64 from)
         fail(tr("It is not there any more."));
         return;
     }
-    const auto go = [this, from, fail, share = known.place->share != nullptr, name = known.title->series ? known.title->name + u" · "_s + numberOf(known.title->pieces[m_plays.piece]) : known.title->name](const QString &base, const QString &trouble) {
-        if (!m_plays.running)
+    const QString name = known.title->series ? known.title->name + u" · "_s + numberOf(known.title->pieces[m_plays.piece]) : known.title->name;
+    const auto go = [this, turn, from, fail, name, share = known.place->share != nullptr](const QString &base, const QString &trouble) {
+        if (m_left || !m_plays.running || m_plays.turn != turn)
             return;
         if (!trouble.isEmpty() || (share && base.isEmpty())) {
             fail(trouble);
@@ -468,12 +523,16 @@ void Library::playPart(qint64 from)
             fail(tr("It is not there any more."));
             return;
         }
+        m_plays.started = true;
         Q_EMIT start(path, name, from);
     };
+    Q_EMIT opening(name);
     if (known.place->share)
         known.place->share->open([this, go, id = known.place->id](const QString &base, const QString &trouble) {
-            if (!base.isEmpty())
+            if (!base.isEmpty() && !m_left) {
+                m_mounted = base;
                 m_covers->setBase(id, base);
+            }
             go(base, trouble);
         });
     else
@@ -517,6 +576,21 @@ void Library::ended(const QString &how)
             piece = nextOf(*known.title);
     }
     if (how == "failed"_L1)
-        Q_EMIT told(tr("This film cannot be played here."));
+        sayWhy(known);
     Q_EMIT back(m_plays.id, piece);
+}
+
+/// Is it the film, or was the stick pulled out or the network lost?
+void Library::sayWhy(const Known &known)
+{
+    const QString gone = tr("It is not there any more."), broken = tr("This film cannot be played here.");
+    if (!known.title)
+        Q_EMIT told(gone);
+    else if (!known.place->share)
+        Q_EMIT told(QFileInfo::exists(m_plays.files[m_plays.part]) ? broken : gone);
+    else
+        known.place->share->open([this, broken](const QString &, const QString &trouble) {
+            if (!m_left && !m_plays.running)
+                Q_EMIT told(trouble.isEmpty() ? broken : trouble);
+        });
 }

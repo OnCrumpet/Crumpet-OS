@@ -1,14 +1,28 @@
 // The app without its screens: real folders, and films that ffmpeg makes.
 #include "../src/covers.h"
 #include "../src/library.h"
+#include <QDBusConnection>
 #include <QDir>
+#include <QDirIterator>
 #include <QImage>
 #include <QProcess>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QUrl>
 
 using namespace Qt::StringLiterals;
+
+/// In the place of KDE's kio-fuse: says where the shared folder is shown.
+class Fuse : public QObject
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.kde.KIOFuse.VFS")
+public:
+    QString shown;
+public Q_SLOTS:
+    QString mountUrl(const QString &) { return shown; }
+};
 
 class LibraryTest : public QObject
 {
@@ -30,6 +44,31 @@ class LibraryTest : public QObject
         image.fill(colour);
         return image.save(at(path));
     }
+    /// As Crumpet Files writes them down. A folder of this device stands in for one of another computer.
+    bool share(const QStringList &addresses) const
+    {
+        QFile::remove(at(".config/crumpet-files.conf"));
+        QSettings files(at(".config/crumpet-files.conf"), QSettings::IniFormat);
+        files.setValue("network/folders", addresses);
+        files.sync();
+        return files.status() == QSettings::NoError;
+    }
+    QVariantMap placeCalled(const QString &id) const
+    {
+        for (const QVariant &one : m_library->places())
+            if (one.toMap()[u"id"_s].toString() == id)
+                return one.toMap();
+        return {};
+    }
+    int keptPictures() const
+    {
+        int all = 0;
+        for (QDirIterator files(at("cache/covers"), QDir::Files, QDirIterator::Subdirectories); files.hasNext(); files.next())
+            ++all;
+        return all;
+    }
+    int keptLists() const { return int(QDir(at("cache")).entryList({"*.found"}).size()); }
+    Fuse m_fuse;
     void begin()
     {
         m_library.reset();
@@ -59,6 +98,11 @@ class LibraryTest : public QObject
         return image.isNull() ? QColor() : image.pixelColor(image.width() / 2, image.height() / 2);
     }
 private Q_SLOTS:
+    void initTestCase()
+    {
+        auto bus = QDBusConnection::sessionBus();
+        QVERIFY(bus.registerObject("/org/kde/KIOFuse", &m_fuse, QDBusConnection::ExportAllSlots) && bus.registerService("org.kde.KIOFuse"));
+    }
     void init()
     {
         m_home = std::make_unique<QTemporaryDir>();
@@ -114,6 +158,9 @@ private Q_SLOTS:
         m_library->ended("back");
         QCOMPARE(back.size(), 1);
         QCOMPARE(m_library->property("going").toList().size(), 1);
+        // On the disk already, as somebody may pull the plug.
+        QFile kept(at("data/seen.conf"));
+        QVERIFY(kept.open(QIODevice::ReadOnly) && kept.readAll().contains("2000000"));
 
         begin(); // Also after the app was closed
         QVERIFY(ready());
@@ -190,6 +237,136 @@ private Q_SLOTS:
         QCOMPARE(told.size(), 1);
         QCOMPARE(back.size(), 1);
     }
+    void oneThatFailsSaysWhy()
+    {
+        QVERIFY(make("Videos/Metropolis (1927).mkv"));
+        begin();
+        QVERIFY(ready());
+        QSignalSpy told(m_library.get(), &Library::told);
+        const QString id = idOf("Metropolis");
+        m_library->play(id, 0, false);
+        m_library->ended("failed");
+        m_library->play(id, 0, false);
+        QVERIFY(QFile::remove(at("Videos/Metropolis (1927).mkv")));
+        m_library->ended("failed");
+        QCOMPARE(told.size(), 2);
+        QCOMPARE(told[0][0].toString(), "This film cannot be played here.");
+        QCOMPARE(told[1][0].toString(), "It is not there any more.");
+    }
+    void oneThatIsStillBeingCopiedComes()
+    {
+        QVERIFY(make("Videos/Metropolis (1927).mkv", "x")); // Nothing says so when it grows.
+        begin();
+        QVERIFY(ready());
+        QCOMPARE(m_library->count(), 0);
+        QFile file(at("Videos/Metropolis (1927).mkv"));
+        QVERIFY(file.open(QIODevice::Append) && file.write(QByteArray(9000, 'x')) == 9000);
+        file.close();
+        QTRY_COMPARE_WITH_TIMEOUT(m_library->count(), 1, 30000);
+    }
+    void whatIsKnownStaysWhileItLooksAgain()
+    {
+        QVERIFY(make("Videos/Metropolis (1927).mkv") && make("Videos/Nosferatu (1922).mkv"));
+        begin();
+        QVERIFY(ready());
+        bool less = false;
+        scan::soon = 0; // A part of it is told at once, as on a slow disk.
+        connect(m_library.get(), &Library::changed, this, [&] { less = less || m_library->count() < 2; });
+        QVERIFY(make("Videos/F/Faust (1926).mkv"));
+        m_library->again();
+        QTRY_COMPARE_WITH_TIMEOUT(m_library->count(), 3, 20000);
+        scan::soon = 1500;
+        QVERIFY(!less);
+    }
+    void aStickLeavesNothing()
+    {
+        QVERIFY(paint("stick/A/poster.png", Qt::green) && make("stick/A/A.mkv"));
+        begin();
+        const Drive stick{"/stick/sda1", "HOLIDAYS", at("stick")};
+        QSignalSpy told(m_library.get(), &Library::told);
+        m_library->setDrives({stick});
+        QVERIFY(ready());
+        QCOMPARE(names(), QStringList{"A"});
+        QCOMPARE(colourOf("A"), QColor(Qt::green));
+        QCOMPARE(keptPictures(), 0);
+        QCOMPARE(keptLists(), 0);
+        // Switched off, and taken out. The next one gets the same name, and is another one.
+        m_library->setPlace(stick.id, false);
+        QCOMPARE(m_library->count(), 0);
+        m_library->setDrives({});
+        QCOMPARE(told.size(), 1);
+        m_library->setDrives({stick});
+        QVERIFY(ready());
+        QCOMPARE(m_library->count(), 1);
+    }
+    void aSharedFolderIsShownAlsoWhenItIsAway()
+    {
+        const QString address = QUrl::fromLocalFile(at("nas/films")).toString();
+        QVERIFY(QDir().mkpath(at("nas/films")) && paint("fuse/smb/films/A/poster.png", Qt::green) && make("fuse/smb/films/A/A.mkv") && make("fuse/smb/films/B.mkv") && share({address}));
+        QVERIFY(make("bin/fusermount3", "#!/bin/sh\necho \"$@\" >> \"$HOME/let-go\"\n") && QFile::setPermissions(at("bin/fusermount3"), QFile::ReadOwner | QFile::ExeOwner | QFile::WriteOwner));
+        const QByteArray path = qgetenv("PATH");
+        const auto again = qScopeGuard([&] { qputenv("PATH", path); });
+        qputenv("PATH", QFile::encodeName(at("bin")) + ':' + path);
+        m_fuse.shown = at("fuse/smb/films");
+        begin();
+        QTRY_COMPARE_WITH_TIMEOUT(m_library->count(), 2, 20000);
+        QVERIFY(ready());
+        QCOMPARE(placeCalled(address)[u"trouble"_s].toString(), "");
+        QCOMPARE(colourOf("A"), QColor(Qt::green));
+        QCOMPARE(keptPictures(), 1);
+        QCOMPARE(keptLists(), 1);
+        QSignalSpy start(m_library.get(), &Library::start), opening(m_library.get(), &Library::opening), told(m_library.get(), &Library::told);
+        const QString id = idOf("A");
+        // Nothing starts any more after Back, however late the answer comes.
+        m_library->play(id, 0, false);
+        QCOMPARE(opening.size(), 1);
+        m_library->giveUp();
+        m_library->play(idOf("B"), 0, false);
+        QTRY_COMPARE_WITH_TIMEOUT(start.size(), 1, 20000);
+        QCOMPARE(start[0][0].toString(), at("fuse/smb/films/B.mkv"));
+        m_library->ended("back");
+
+        // It goes away in the middle. What was found stays.
+        QVERIFY(QDir().rename(at("fuse"), at("away")));
+        m_library->again();
+        QTRY_VERIFY_WITH_TIMEOUT(!placeCalled(address)[u"trouble"_s].toString().isEmpty(), 20000);
+        QCOMPARE(m_library->count(), 2);
+        // And it does not answer at all, from the start
+        QVERIFY(QDir().rmdir(at("nas/films")));
+        begin();
+        QCOMPARE(m_library->count(), 2);
+        QVERIFY(colourOf("A").green() > 250); // It was kept as JPEG, which changes a colour a little.
+        QSignalSpy why(m_library.get(), &Library::told), none(m_library.get(), &Library::start);
+        m_library->play(id, 0, false);
+        QTRY_COMPARE_WITH_TIMEOUT(why.size(), 1, 20000);
+        QCOMPARE(none.size(), 0);
+
+        // Back again, and then taken off in Files while this app is closed, or while it is open
+        const bool open = QTest::currentDataTag() == QByteArray("open");
+        QVERIFY(QDir().mkpath(at("nas/films")) && QDir().rename(at("away"), at("fuse")));
+        m_library->again();
+        QTRY_VERIFY_WITH_TIMEOUT(ready() && placeCalled(address)[u"trouble"_s].toString().isEmpty(), 20000);
+        QFile::remove(at("let-go"));
+        if (!open)
+            m_library.reset();
+        QVERIFY(share({}));
+        if (!open)
+            begin();
+        QTRY_COMPARE_WITH_TIMEOUT(m_library->count(), 0, 20000);
+        QCOMPARE(keptLists(), 0);
+        QCOMPARE(keptPictures(), 0);
+        // Or KDE would go on showing it to every program, with the password.
+        QFile letGo(at("let-go"));
+        QTRY_VERIFY_WITH_TIMEOUT(letGo.exists() && letGo.size() > 0, 20000);
+        QVERIFY(letGo.open(QIODevice::ReadOnly));
+        QCOMPARE(QString::fromUtf8(letGo.readLine().trimmed()), "-u " + at("fuse"));
+    }
+    void aSharedFolderIsShownAlsoWhenItIsAway_data()
+    {
+        QTest::addColumn<int>("nothing");
+        QTest::newRow("open") << 0;
+        QTest::newRow("closed") << 0;
+    }
     void theCoverIsTheOneBesideItOrAPictureOfTheFilm()
     {
         QVERIFY(paint("Videos/A/poster.png", Qt::green) && make("Videos/A/A.mkv"));
@@ -210,7 +387,7 @@ private Q_SLOTS:
         QTRY_VERIFY_WITH_TIMEOUT(m_library->title(idOf("A"))[u"picture"_s].toString() != before, 20000);
         QCOMPARE(colourOf("A"), QColor(Qt::blue));
         // Kept, so that it is there without opening the film again. JPEG changes a colour a little.
-        QCOMPARE(QDir(at("cache/covers")).entryList(QDir::Files).size(), 3);
+        QCOMPARE(keptPictures(), 3);
         begin();
         QVERIFY(ready());
         const QString id = m_library->title(idOf("B"))[u"picture"_s].toString();

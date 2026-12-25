@@ -5,6 +5,7 @@
 #include "seen.h"
 #include <QFileSystemWatcher>
 #include <QObject>
+#include <QSet>
 #include <QThreadPool>
 #include <QTimer>
 #include <QVariantList>
@@ -65,6 +66,10 @@ public:
     Q_INVOKABLE void setSeen(const QString &id, int piece, bool seen);
     /// Plays it where it was left, or from its BEGINNING.
     Q_INVOKABLE void play(const QString &id, int piece, bool beginning);
+    /// Not any more, if it still waits for a shared folder to answer.
+    Q_INVOKABLE void giveUp();
+    /// The sticks that are plugged in now.
+    void setDrives(const QList<Drive> &drives);
 public Q_SLOTS:
     /// What the player says.
     void reached(qint64 place, qint64 duration);
@@ -73,6 +78,8 @@ Q_SIGNALS:
     void placesChanged();
     void changed();
     void freshChanged();
+    /// It is asked for, which can take a while with a shared folder.
+    void opening(const QString &title);
     /// The player is to start with this.
     void start(const QString &path, const QString &title, qint64 from);
     /// It came back: with the piece that is next now.
@@ -84,19 +91,18 @@ private:
         QString id, name, sign;
         QStringList tops = {};
         Share *share = nullptr;
-        QList<shelf::File> files = {}; // Of a share, to be kept
+        QList<shelf::File> files = {}; // Of a share: what was kept of it, with its notes
         QList<shelf::Title> titles = {};
         QString trouble = {};
         bool looking = false, password = false;
         std::shared_ptr<std::atomic_bool> stop = std::make_shared<std::atomic_bool>(false);
     };
     struct Known { const shelf::Title *title; const Place *place; };
-    struct Plays { QString id; int piece = 0, part = 0; QString key; QStringList files; qint64 place = 0; bool running = false; } m_plays;
+    struct Plays { QString id; int piece = 0, part = 0; QString key; QStringList files; qint64 place = 0; bool running = false, started = false; int turn = 0; } m_plays;
     void add(Place place);
     void look(const QString &id);
     void scanIt(const QString &id, const QString &base);
-    void found(const QString &id, const std::shared_ptr<std::atomic_bool> &stop, const QList<shelf::File> &files, const QList<shelf::Title> &titles, const QStringList &folders, bool last);
-    void drivesChanged();
+    void found(const QString &id, const std::shared_ptr<std::atomic_bool> &stop, const QList<shelf::File> &files, const QList<shelf::Title> &titles, const QStringList &folders, bool young, bool last);
     /// Files changed the list of shared folders, or their passwords.
     void renewNetwork();
     void sharesChanged();
@@ -107,6 +113,7 @@ private:
     Place *place(const QString &id);
     Known find(const QString &id) const;
     int nextOf(const shelf::Title &title) const;
+    void sayWhy(const Known &known);
     QVariantMap about(const Known &known) const;
     QVariantMap picture(const Known &known, const QString &beside, const QString &besideStamp, const shelf::Piece &piece) const;
 
@@ -115,15 +122,17 @@ private:
     const QString m_cache;
     SeenFilms m_seen;
     QSettings m_settings;
-    Drives m_drives;
     QFileSystemWatcher m_watcher;
     QFileSystemWatcher m_settingsOfFiles;
-    QTimer m_changed, m_renew;
+    QTimer m_changed, m_growing, m_renew;
     std::vector<std::unique_ptr<Place>> m_places; // Kept where they are: m_all points into them.
     QList<Known> m_all, m_shown;
     QVariantList m_going;
     QString m_kind, m_order, m_search, m_filesStamp;
     int m_fresh = 0;
     bool m_left = false;
+    QString m_mounted; // A shared folder that was opened here. It is still open for every program.
+    QSet<QString> m_offNow; // Sticks: only until they are taken out, as the next one gets the same name.
     QThreadPool m_pool;
+    Drives m_drives; // The first one to go: it waits for a stick that is being opened, and things still happen then.
 };
