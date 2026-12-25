@@ -86,18 +86,22 @@ bool Library::leave()
         *place->stop = true;
     m_covers->stop();
     const bool done = m_pool.waitForDone(2000) && m_covers->wait(2000);
+    for (const auto &share : std::as_const(m_shares))
+        if (share)
+            share->retire();
     // KDE goes on opening a folder that was asked for, and would show it from then on.
-    const auto waits = [this] { return std::any_of(m_shares.begin(), m_shares.end(), [](const auto &one) { return one && one->waits(); }); };
+    const auto waits = [this] { return std::any_of(m_shares.begin(), m_shares.end(), [](const auto &one) { return one && one->mounts(); }); };
     if (waits()) {
         QEventLoop loop;
         QTimer look;
         connect(&look, &QTimer::timeout, &loop, [&] { if (!waits()) loop.quit(); });
         look.start(50);
-        QTimer::singleShot(3000, &loop, &QEventLoop::quit);
+        QTimer::singleShot(10000, &loop, &QEventLoop::quit);
         loop.exec(QEventLoop::ExcludeUserInputEvents);
     }
+    // More than once: what still reads there ends with this app.
     if (!m_mounted.isEmpty())
-        QProcess::startDetached(u"fusermount3"_s, {u"-u"_s, m_mounted});
+        QProcess::startDetached(u"/bin/sh"_s, {u"-c"_s, u"for i in 1 2 3; do fusermount3 -u \"$1\" && exit; sleep 1; done"_s, u"sh"_s, m_mounted});
     return done;
 }
 
@@ -204,8 +208,8 @@ Share *Library::newShare(const QString &address)
 void Library::letGo()
 {
     m_letGo.start(5000);
-    // One that was taken off can still be on its way.
-    if (m_left || std::any_of(m_shares.begin(), m_shares.end(), [](const auto &one) { return one && one->waits(); }))
+    // One that was taken off can still be on its way, and a film that starts has not opened its file yet.
+    if (m_left || m_plays.running || std::any_of(m_shares.begin(), m_shares.end(), [](const auto &one) { return one && one->mounts(); }))
         return;
     if (m_mounted.isEmpty()) {
         m_letGo.stop();

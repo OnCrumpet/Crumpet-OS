@@ -37,11 +37,17 @@ void Share::ask()
 
 void Share::mount()
 {
+    if (m_retired) { // Nobody wants it any more, so it is not opened for others either.
+        answer({}, {});
+        return;
+    }
+    m_mounts = true;
     auto call = QDBusMessage::createMethodCall(u"org.kde.KIOFuse"_s, u"/org/kde/KIOFuse"_s, u"org.kde.KIOFuse.VFS"_s, u"mountUrl"_s);
     call << m_network->full(m_address).toString(QUrl::FullyEncoded);
     auto *wait = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(call, 30000), this);
     connect(wait, &QDBusPendingCallWatcher::finished, this, [this, wait] {
         wait->deleteLater();
+        m_mounts = false;
         const QDBusPendingReply<QString> reply = *wait;
         const QString path = reply.isError() ? QString() : QDir::cleanPath(reply.value());
         if (!path.isEmpty())
@@ -62,6 +68,6 @@ void Share::answer(const QString &base, const QString &trouble)
 void Share::retire()
 {
     m_retired = true;
-    if (!waits())
+    if (m_waiting.isEmpty())
         deleteLater();
 }

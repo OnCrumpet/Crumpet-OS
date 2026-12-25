@@ -15,8 +15,8 @@ public:
     Share(const std::unique_ptr<Network> &network, const QString &address, QObject *parent) : QObject(parent), m_network(network), m_address(address) {}
     /// Calls DONE with where it is here, or with "" and why not. At once if it is there already.
     void open(std::function<void(const QString &base, const QString &trouble)> done);
-    /// It was asked for, and there is no answer yet.
-    bool waits() const { return !m_waiting.isEmpty(); }
+    /// KDE was asked to show it, and there is no answer yet.
+    bool mounts() const { return m_mounts; }
     /// Not needed any more. It goes once it has its answer, as KDE shows the folder all the same.
     void retire();
     /// Why it could not be opened the last time was that it needs a name and a password.
@@ -34,5 +34,5 @@ private:
     const std::unique_ptr<Network> &m_network;
     const QString m_address;
     QList<std::function<void(const QString &, const QString &)>> m_waiting;
-    bool m_wantsPassword = false, m_retired = false;
+    bool m_wantsPassword = false, m_retired = false, m_mounts = false;
 };

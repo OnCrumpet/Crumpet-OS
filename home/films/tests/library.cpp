@@ -113,7 +113,8 @@ class LibraryTest : public QObject
 private Q_SLOTS:
     void initTestCase()
     {
-        auto bus = QDBusConnection::sessionBus();
+        // A connection of its own: what goes to the same one is answered at once, as if nothing took time.
+        auto bus = QDBusConnection::connectToBus(QDBusConnection::SessionBus, "fuse");
         QVERIFY(bus.registerObject("/org/kde/KIOFuse", &m_fuse, QDBusConnection::ExportAllSlots) && bus.registerService("org.kde.KIOFuse"));
     }
     void init()
@@ -395,6 +396,7 @@ private Q_SLOTS:
         const int asked = m_fuse.asked;
         begin();
         QTRY_VERIFY_WITH_TIMEOUT(m_fuse.asked > asked, 20000);
+        QVERIFY(m_library->looking());
         m_library.reset();
         QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(at("let-go")), 20000);
     }
