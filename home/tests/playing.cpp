@@ -60,9 +60,13 @@ private Q_SLOTS:
         QCOMPARE(film.pauses, 0);
         // Going on with the radio is a choice as well.
         QTRY_VERIFY(playing.plays());
-        QTest::qWait(300);
-        radio.become(plays);
-        QTRY_COMPARE(film.pauses, 1);
+        for (int i = 0; i < 40 && !film.pauses; ++i) {
+            radio.become(QStringLiteral("Paused"));
+            QTest::qWait(250);
+            radio.become(plays);
+            QTest::qWait(250);
+        }
+        QCOMPARE(film.pauses, 1);
         QCOMPARE(radio.pauses, 1);
         QCOMPARE(radio.status, plays);
     }

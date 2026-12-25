@@ -148,6 +148,7 @@ Window {
         property bool shown: false
         anchors.fill: parent
         visible: shown && window.stage === "grown"
+        opacity: starting.shown ? 0 : 1
         typing: keyboard.visible
         onTell: (title, text) => notes.say({ icon: "dialog-warning", title: title, text: text })
         // To the app from which one came here, if it is still open.
@@ -167,9 +168,18 @@ Window {
     Item {
         id: starting
         readonly property bool shown: !!apps.starting.id
+        // The home screens end the waiting themselves. The settings, from which some apps open, do not.
+        onShownChanged: {
+            slow = false
+            if (settings.visible) (shown ? starting : settings).forceActiveFocus()
+        }
+        Keys.onPressed: event => {
+            if (stops.isBack(event.key) && !event.isAutoRepeat) { apps.callOff(); if (!windows.atHome) windows.goHome() }
+            event.accepted = true
+        }
+        Press { id: stops }
         property var app: ({})
         property bool slow: false
-        onShownChanged: slow = false
         Timer { interval: 8000; running: starting.shown; onTriggered: starting.slow = true }
         Connections { target: apps; function onStartingChanged() { if (apps.starting.id) starting.app = apps.starting } }
         anchors.fill: parent
@@ -184,7 +194,7 @@ Window {
             visible: starting.slow
             // After its first window has gone it may as well be ending.
             Words { visible: !starting.app.again; anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Still starting. The first time can take a few minutes.") }
-            Words { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Back") + ":  " + qsTr("Home screen"); color: Look.dim }
+            Words { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Back") + ":  " + (settings.visible ? qsTr("Settings") : qsTr("Home screen")); color: Look.dim }
         }
         Column {
             anchors { centerIn: parent; verticalCenterOffset: starting.slow ? Math.min(0, starting.height / 2 - 120 * Look.u - patience.height - height / 2) : 0 }
@@ -362,13 +372,13 @@ Window {
 
     property string cameFrom: ""       // the window that asked for a page of the settings
     function goToApp(id) {
+        closeAll()
         const open = windows.windowOf(id)
         if (open) { windows.goTo(open); return }
         if (apps.starting.id === id) return
         apps.leave() // What was asked for before stays behind.
         // From the home screen, where it says that the app is on its way.
-        // Not from the settings: they would show through, and Back would not end the waiting.
-        if (windows.atHome) { showHome(); apps.start(id); return }
+        if (windows.atHome) { apps.start(id); return }
         comingHome.then = id
         comingHome.restart()
         windows.goHome()

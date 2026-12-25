@@ -38,7 +38,7 @@ Playing::Playing(QObject *parent)
             const QDBusPendingReply<QStringList> names = *watcher;
             watcher->deleteLater();
             for (const QString &name : names.value())
-                if (name.startsWith(prefix))
+                if (name.startsWith(prefix) && name != prefix + "playerctld"_L1) // It only repeats another one.
                     ask(name);
         });
     });
