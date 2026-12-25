@@ -104,6 +104,7 @@ QVariantMap Apps::about(const QString &id) const
         {u"colour"_s, Pictures::colourOf(app->icon())},
         {u"flatpak"_s, path.contains("/flatpak/"_L1)},
         {u"removable"_s, !removalOf(app).isEmpty()},
+        {u"entryOnly"_s, decide::isOnlyAnEntry(id)},
     };
 }
 
