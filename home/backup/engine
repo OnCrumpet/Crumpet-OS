@@ -480,7 +480,7 @@ class Far:
         self.top = f"PLACE:{place.get('share', '')}"
         self.root = f"{self.top}/{FOLDER}" if place.get("share") else f"{self.top}{FOLDER}"
         # In storage nothing can be renamed: a folder with a new backup gets the next number instead.
-        self.tried_full = False
+        self.tried_full, self.trial = False, f"{self.root}/test-{this_device()}"
         self.moves, self.round = place["kind"] != "storage", place.get("round", 1)
         self.folder = f"{self.root}/{other or self.own(self.round)}"
 
@@ -493,17 +493,23 @@ class Far:
             return said.get("free"), said.get("total")
         return None, None
 
+    def no_trial(self):
+        aside(lambda: self.do("deletefile", self.trial, fine=(0, 3, 4), within=60, plain=True))
+
     def why(self, trouble):
         """The same, for something that was to be written there. Whether it is full only trying tells:
         what is called free can be kept for the administrator, and of what did not fit nothing is left."""
         no, self.tried_full = why_not(trouble), False
         if no.answer["error"] == "failed" and VAGUE.search(trouble):
-            test = f"{self.root}/test-{secrets.token_hex(4)}"
             try:
-                self.do("rcat", test, send=bytes(PIECES), within=900, tries=("1", "1"), plain=True)
+                # Nothing that gets smaller: some compress what they store.
+                self.do("rcat", self.trial, send=os.urandom(PIECES), within=900, tries=("1", "1"), plain=True)
             except No as other:
-                self.tried_full = bool(VAGUE.search(other.answer.get("why") or ""))
-            aside(lambda: self.do("deletefile", test, fine=(0, 3, 4), within=60, plain=True))
+                said = other.answer.get("why") or ""
+                # Where not even an empty file can be made, nothing may be written at all.
+                self.tried_full = bool(VAGUE.search(said)) and not re.search(r"mkdir|mkparentdir|create failed", said, re.I)
+            finally:
+                self.no_trial()
             if self.tried_full:
                 return No("full", why=trouble[-600:])
         return no
@@ -873,6 +879,11 @@ class FarStore(Store):
         if self.path.moves:
             self.path.do("moveto", self.fresh, self.at)
 
+    def unlock(self):
+        if self.path.moves:
+            self.path.no_trial()  # From a power cut, on a place that has little room.
+        super().unlock()
+
     def reserve(self):
         free = self.room()[0]
         if "reserve" not in (self.path.names(self.folder) or []) and (free is None or free > 16 * FAR_RESERVE):
@@ -926,6 +937,8 @@ class FarStore(Store):
 
     def reason(self, trouble, writes=False):
         self.path.reach()
+        if writes and VAGUE.search(trouble):
+            tell("room")  # Trying whether it is full can take minutes.
         no = self.path.why(trouble) if writes else why_not(trouble)
         if no.answer["error"] != "failed":
             raise no
@@ -1564,7 +1577,7 @@ def write_backup(path, drive, device, newest, without):
     read_back(store, drive, summary["snapshot_id"])
     # And some of what was there before, so that a drive that is dying is noticed before it is needed.
     try:
-        store.run("check", "--read-data-subset", store.subset)
+        store.run("check", "--read-data-subset", store.subset, "--no-lock")  # No lock, as a full place has no room for one.
     except No as no:
         if no.answer["error"] == "full" and room_is_here(store):
             raise No("no_room") from None

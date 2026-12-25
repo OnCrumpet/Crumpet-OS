@@ -1,6 +1,6 @@
 """The other kinds of places: another computer (SFTP), and storage by the gigabyte (S3). rclone plays both.
 Nothing here can play Backblaze B2, which has a way of its own."""
-import json, os, socket, subprocess, time, unittest, unittest.mock
+import json, os, socket, subprocess, time, unittest, unittest.mock, zlib
 
 import engine as base, far
 
@@ -109,18 +109,38 @@ class ComputerTest(MoreTest):
         place, _ = self.ready()
         path = self.tv.Far(place)
         store, began, real, sent = self.tv.store_on(path, place), time.monotonic(), self.tv.Far.do, []
-        for says, wanted in (('sftp: "Failure" (SSH_FX_FAILURE)', "full"), ("connection reset", "failed"), (None, "failed")):
+        failure = 'sftp: "Failure" (SSH_FX_FAILURE)'
+        for says, wanted in ((f"Update ReadFrom failed: {failure}", "full"), (f"Update Create failed: {failure}", "failed"), ("connection reset", "failed"), (None, "failed")):
             def do(far, *what, says=says, **more):
                 if what[0] == "rcat" and "/test-" in what[1]:
-                    sent.append(len(more["send"]))
+                    sent.append((len(more["send"]), len(zlib.compress(more["send"][:1_000_000])) > 990_000))
                     if says:
                         raise self.tv.No("failed", why=says)
                 return real(far, *what, **more)
             with self.speaking(12), unittest.mock.patch.object(self.tv.Far, "do", do), unittest.mock.patch.object(self.tv.Far, "room", lambda _: (5_000_000_000, None)):
                 self.no(wanted, store.run, "backup")
                 self.assertEqual(self.tv.room_is_here(store), wanted != "full", "or the device would be called full")
-        self.assertEqual(sent, [128 << 20] * 3)
+        self.assertEqual(sent, [(128 << 20, True)] * 4)
         self.assertLess(time.monotonic() - began, 40)
+        self.assertEqual([f for f in self.files() if "/test-" in f], [])
+
+    def test_no_trial_is_left_behind(self):
+        """It is large, and lies where there is little room."""
+        place, _ = self.ready()
+        path, real = self.tv.Far(place), self.tv.Far.do
+
+        def do(far, *what, **more):
+            done = real(far, *what, **more)
+            if what[0] == "rcat" and more.get("plain"):
+                raise self.tv.Stopped
+            return done
+        with unittest.mock.patch.object(self.tv, "PIECES", 1000), unittest.mock.patch.object(self.tv.Far, "do", do), self.assertRaises(self.tv.Stopped):
+            path.why("SSH_FX_FAILURE")
+        self.assertEqual([f for f in self.files() if "/test-" in f], [])
+        # A power cut leaves it there. The next backup clears it up.
+        with open(f"{self.there}/{far.FOLDER}/test-{self.tv.this_device()}", "w") as f:
+            f.write("x")
+        self.tv.back_up()
         self.assertEqual([f for f in self.files() if "/test-" in f], [])
 
     def test_bad_spots_there_end_nothing(self):
