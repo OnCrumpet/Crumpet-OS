@@ -9,8 +9,8 @@ FocusScope {
     signal chosen                      // it is written down who has it now
     signal trouble(string why)
     readonly property var spokenTitle: [qsTr("Who is watching?"), closes.text]
-    property bool choosing: false      // the service was asked, and has not answered
-    function choose(who) { choosing = true; family.ask({ do: "be", who: who }, why => { choosing = false; if (why) trouble(why); else chosen() }) }
+    property int choosing: 0            // so often the service was asked, and has not answered
+    function choose(who) { choosing++; family.ask({ do: "be", who: who }, why => { choosing--; if (why) trouble(why); else chosen() }) }
     property string before: ""         // who had it last
     readonly property var children: family.children
     // Small enough that everyone fits, in two rows if there are many.
