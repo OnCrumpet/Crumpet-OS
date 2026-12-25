@@ -47,6 +47,7 @@ struct Home {
     bool answers = true;
     QJsonValue phone; // as the service remembers it, see family.py
     QByteArray named; // the time it was let in
+    QString only; // the child's own phone, if it has one
     Kids kids;
     Guests guests;
     Pretend player;
@@ -62,7 +63,7 @@ struct Home {
             phone = {};
         if (asked[u"do"] == u"take"_s) {
             const QString one = asked[u"phone"].toString();
-            if (asked[u"lent"].toString().toLatin1() != lent || lent.isEmpty() || (!one.isEmpty() && phone.isString() && phone != one))
+            if (asked[u"lent"].toString().toLatin1() != lent || lent.isEmpty() || (!one.isEmpty() && ((phone.isString() && phone != one) || (!only.isEmpty() && only != one))))
                 now[u"error"] = u"No"_s;
             else if (!one.isEmpty() || phone.isString())
                 phone = one;
@@ -70,6 +71,7 @@ struct Home {
         if (!lent.isEmpty()) {
             now[u"lent"] = QString::fromLatin1(lent);
             now[u"phone"] = phone;
+            now[u"only"] = !only.isEmpty();
         }
         return QJsonDocument(now).toJson(QJsonDocument::Compact) + '\n';
     }
@@ -360,6 +362,35 @@ private Q_SLOTS:
     }
 
     /// A grown-up lets one phone show something to a child, and leaves.
+    /// The tablet that a grown-up allowed for good is let in, and nobody is asked about any other.
+    void theirOwn()
+    {
+        Home home(true);
+        home.who = "c1";
+        home.lent = "one";
+        home.only = u"192.0.2.7"_s;
+        QSignalSpy asked(&home.guests, &Guests::asks);
+        const auto ask = [&home](const QString &from) {
+            auto why = std::make_shared<QString>(u"-"_s);
+            home.guests.ask({QHostAddress(from), u"A phone"_s}, [why](const QString &said) { *why = said; });
+            return why;
+        };
+        const auto other = ask(u"192.0.2.8"_s);
+        QTRY_VERIFY(other->contains(u"child"_s));
+        QCOMPARE(home.guests.allowed(), 0);
+        const auto own = ask(u"192.0.2.7"_s);
+        QTRY_COMPARE(*own, QString());
+        QCOMPARE(home.guests.allowed(), 1);
+        const auto after = ask(u"192.0.2.8"_s);
+        QTRY_VERIFY(after->contains(u"child"_s));
+        QVERIFY(!home.guests.knows(QHostAddress(u"192.0.2.8"_s)));
+        QCOMPARE(asked.size(), 0);
+        // Another one, with the PIN: that is asked about as ever.
+        home.only.clear();
+        home.lent = "two";
+        ask(u"192.0.2.8"_s);
+        QTRY_COMPARE(asked.size(), 1);
+    }
     void lentToAChild()
     {
         const auto ask = [](Home &home, const char *from) {

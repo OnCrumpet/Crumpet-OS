@@ -36,8 +36,13 @@ inline constexpr QLatin1String casting("io.github.oncrumpet.cast");
 QStringList removalOf(const QString &id, const QString &path, const QString &flatpak, const QStringList &exec);
 /// The command that adds an app from Flathub, or nothing if this can be no name of one.
 QStringList addingOf(const QString &id);
+/// How much of it is here, in percent, by a line that Flatpak says in English. -1 if it says something else.
+int howFar(const QString &line);
 /// Whether each child has a player of their own in this game, instead of one for everybody.
 bool keepsOneForEach(const QString &id, const QString &path);
+/// Whether this app can be removed from the device while a child who may open `allowed` has it: only one of
+/// those games, once it is not theirs any more.
+bool mayLeave(const QString &id, const QString &path, const QStringList &allowed);
 /// Whether this is how the service names a child: it becomes the name of a folder.
 bool isChild(const QString &id);
 

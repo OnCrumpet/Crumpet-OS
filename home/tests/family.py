@@ -14,6 +14,17 @@ with open(family.PROTECT, "w") as f:
     f.write('#!/bin/sh\n[ "$*" = check ] || exit 2\nread pin; [ "$pin" = 2580 ] || { echo "That is not the PIN."; exit 1; }\n')
 os.chmod(family.PROTECT, 0o755)
 
+CARDS = f"{place.name}/cards"
+with open(family.IP if os.sep in family.IP else f"{place.name}/ip", "w") as f:
+    # As iproute2 says it: "-j neigh show to ADDRESS [dev NAME]".
+    f.write(f'''#!/usr/bin/python3
+import json, sys
+assert sys.argv[1:5] == ["-j", "neigh", "show", "to"]
+print(json.dumps([one for one in json.load(open("{CARDS}")) if one["dst"] == sys.argv[5] and sys.argv[7:] in ([], [one["dev"]])]))
+''')
+    family.IP = f.name
+os.chmod(family.IP, 0o755)
+
 FREE = {"minutes": None, "from": None, "until": None}
 NOTE = f"{family.PROTECTION}/needed-by/family"
 HOUR = {"minutes": 60, "from": "07:00", "until": "19:30"}
@@ -160,6 +171,105 @@ class FamilyTest(unittest.TestCase):
         self.no(do="take", lent=first, phone=other)
         self.assertEqual(self.ok(do="take", lent=second, phone=other)["phone"], other)
         self.assertIsNone(self.ok(do="lend", who=lily, on=False)["phone"])
+
+    def cards(self, **all):
+        """Whose addresses these are, "_" for ".": the card, its state and the network they are on."""
+        with open(CARDS, "w") as f:
+            json.dump([{"dst": address, "dev": "wlan0", "lladdr": card, "state": [state]} if card else {"dst": address, "dev": "wlan0", "state": [state]}
+                       for address, (card, state) in all.items()], f)
+
+    def test_a_child_goes_on_with_their_own_tablet(self):
+        mine, brothers = ("02:00:00:00:00:0A", "REACHABLE"), ("02:00:00:00:00:0b", "STALE")
+        self.cards(**{"192.0.2.7": mine, "192.0.2.8": brothers})
+        lily, tom = self.add(), self.add(name="Tom", picture="cat")
+        self.ok(do="be", who=lily)
+        self.no(do="lend", who=lily, on=True, always=True)
+        self.ok(do="unlock", pin="2580")
+        now = self.ok(do="lend", who=lily, on=True, always=True)
+        self.assertFalse(now["only"] or self.left(lily)["own"])
+        self.ok(do="lock")
+        self.ok(do="take", lent=now["lent"], phone="192.0.2.7")
+        self.assertTrue(self.left(lily)["own"])
+        self.assertNotIn("02:00", json.dumps(self.ok(do="status")))
+        # The next day it has another address, and its own is that of somebody else.
+        self.start()
+        self.cards(**{"192.0.2.7": brothers, "192.0.2.9": mine})
+        now = self.ok(do="lend", who=lily, on=True)
+        self.assertTrue(now["only"])
+        self.no(do="take", lent=now["lent"], phone="192.0.2.7")
+        self.no(do="take", lent=now["lent"], phone="192.0.2.10")
+        self.assertEqual(self.ok(do="take", lent=now["lent"], phone="192.0.2.9")["phone"], "192.0.2.9")
+        self.no(do="take", lent=now["lent"], phone="192.0.2.7")
+        # It is not the other child's.
+        self.ok(do="be", who=tom)
+        self.no(do="lend", who=tom, on=True)
+        self.no(do="lend", who=lily, on=True)
+        # Asking for "always" without the PIN keeps no other.
+        self.ok(do="be", who=lily)
+        now = self.ok(do="lend", who=lily, on=True, always=True)
+        self.no(do="take", lent=now["lent"], phone="192.0.2.7")
+        # A child cannot take it back, nor go on once a grown-up did.
+        self.no(do="disown", who=lily)
+        self.ok(do="unlock", pin="2580")
+        self.assertIsNone(self.ok(do="disown", who=lily)["lent"])
+        self.ok(do="lock")
+        self.assertFalse(self.left(lily)["own"])
+        self.no(do="lend", who=lily, on=True)
+
+    def own(self, lily, address="192.0.2.7"):
+        self.ok(do="unlock", pin="2580")
+        now = self.ok(do="lend", who=lily, on=True, always=True)
+        self.ok(do="lock")
+        self.ok(do="take", lent=now["lent"], phone=address)
+        return self.left(lily)["own"]
+
+    def test_with_the_pin_another_phone_can_be_let_in_beside_their_own(self):
+        self.cards(**{"192.0.2.7": ("02:00:00:00:00:0a", "REACHABLE"), "192.0.2.8": ("02:00:00:00:00:0b", "REACHABLE")})
+        lily = self.add()
+        self.ok(do="be", who=lily)
+        self.assertTrue(self.own(lily))
+        now = self.lend(lily)
+        self.assertFalse(self.ok(do="status")["only"])
+        self.ok(do="take", lent=now, phone="192.0.2.8")
+        # Only this time.
+        now = self.ok(do="lend", who=lily, on=True)
+        self.no(do="take", lent=now["lent"], phone="192.0.2.8")
+        self.ok(do="take", lent=now["lent"], phone="192.0.2.7")
+
+    def test_a_phone_that_cannot_be_known_again_is_let_in_once(self):
+        lily = self.add()
+        self.ok(do="be", who=lily)
+        for state in ("FAILED", "INCOMPLETE"):
+            self.cards(**{"192.0.2.7": (None if state == "INCOMPLETE" else "02:00:00:00:00:0a", state)})
+            self.assertFalse(self.own(lily))
+            self.assertEqual(self.ok(do="status")["phone"], "192.0.2.7")
+        for address in ("192.0.2.8", "--help", "fe80::1%wlan1"):
+            self.assertFalse(self.own(lily, address))
+        with mock.patch.object(family, "IP", "/nowhere"), contextlib.redirect_stderr(None):
+            self.assertFalse(self.own(lily))
+        self.no(do="lend", who=lily, on=True)
+        # In the longer way of writing addresses, and in the old one that casting may hear it in.
+        self.cards(**{"fe80::1": ("02:00:00:00:00:0a", "DELAY"), "192.0.2.7": ("02:00:00:00:00:0a", "DELAY")})
+        self.assertFalse(self.own(lily, "fe80::1%eth0"))
+        self.assertTrue(self.own(lily, "fe80::1%wlan0"))
+        self.ok(do="take", lent=self.ok(do="lend", who=lily, on=True)["lent"], phone="::ffff:192.0.2.7")
+
+    def test_their_own_tablet_goes_with_the_child_and_keeps_their_time(self):
+        self.cards(**{"192.0.2.7": ("02:00:00:00:00:0a", "REACHABLE")})
+        lily = self.add(school={**FREE, "minutes": 10})
+        self.ok(do="be", who=lily)
+        self.assertTrue(self.own(lily))
+        # Renaming them forgets nothing.
+        self.ok(do="unlock", pin="2580")
+        self.add(name="Lil", school={**FREE, "minutes": 10}, id=lily)
+        self.ok(do="lock")
+        self.assertTrue(self.left(lily)["own"])
+        self.assertIsNone(self.go(700)["lent"])
+        self.assertIsNone(self.ok(do="lend", who=lily, on=True)["lent"])
+        self.ok(do="unlock", pin="2580")
+        self.ok(do="remove", who=lily)
+        with open(f"{family.HERE}/children.json") as f:
+            self.assertEqual(json.load(f)["own"], {})
 
     def test_a_phone_may_not_show_something_for_ever(self):
         lily = self.add(school=FREE)

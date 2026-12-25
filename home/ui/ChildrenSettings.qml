@@ -126,6 +126,8 @@ QtObject {
         lines.push({ kind: "head", label: qsTr("This child") },
             { kind: "go", label: qsTr("Name"), says: c.name, run: () => name(c) },
             { kind: "go", label: qsTr("Picture"), says: (Child.pictures.find(p => p[0] === c.picture) || ["", ""])[1], run: () => { part = "picture"; moved() } },
+            ...(c.own ? [{ label: qsTr("Their own phone or tablet"), sign: "phone", about: qsTr("It can show films here without the PIN, within the time above."), run: () => page.ask({ title: qsTr("Ask for the PIN again before it shows something?"), text: qsTr("You can allow it again from the home screen of %1.").arg(c.name),
+                choices: [{ label: qsTr("Leave it as it is"), sign: "close" }, { label: qsTr("Ask for the PIN again"), sign: "lock", run: () => family.ask({ do: "disown", who: c.id }, say) }] }) }] : []),
             { label: qsTr("Remove this profile"), sign: "bin", danger: true, run: () => page.ask({ title: qsTr("Remove the profile of %1?").arg(c.name), text: qsTr("Their apps stay on this device. The choices you made here are gone, and what they saved in games."),
                 choices: [{ label: qsTr("Leave it as it is") }, { label: qsTr("Remove it"), danger: true, run: () => { sending.stop(); draft = null; who = ""; moved(); family.ask({ do: "remove", who: c.id }, trouble => { if (!trouble) { apps.forget(c.id); c.apps.forEach(id => noMore(c.id, id)) } say(trouble) }) } }] }) })
         return lines
@@ -145,7 +147,7 @@ QtObject {
     }
     function appLines() {
         const line = app => ({ kind: "switch", label: app.name, icon: app.icon || "", sign: app.sign || "", value: child.apps.includes(app.id),
-            about: !app.game || !child.apps.includes(app.id) ? Child.about(app, child) : apps.coming[app.id] === "comes" || wanted[app.id] ? qsTr("On its way") : qsTr("It is not here. Turn this off and on to try again."),
+            about: !app.game || !child.apps.includes(app.id) ? Child.about(app, child) : apps.coming[app.id] === "comes" || wanted[app.id] ? Child.onItsWay(app.id) : qsTr("It is not here. Turn this off and on to try again."),
             run: () => child.apps.includes(app.id) ? take(app) : give(app) })
         const lines = apps.forChildren().map(line), games = Games.missing(apps.coming)
         lines.unshift({ kind: "head", label: qsTr("What %1 may open").arg(child.name) })
@@ -164,6 +166,9 @@ QtObject {
     function take(app) {
         change({ apps: child.apps.filter(a => a !== app.id) })
         if (app.game) wanted = Object.assign({}, wanted, { [app.id]: false })
+        // It is somewhere in a long row on their own home screen, where nobody looks for it.
+        else if (Child.leaves(app, child)) page.ask({ title: qsTr("Remove %1 from this TV too?").arg(app.name), icon: app.icon || "", text: qsTr("Nobody else here can open it. What was saved in it stays."), choices: [
+            { label: qsTr("Leave it here"), sign: "close" }, { label: qsTr("Remove it"), sign: "bin", danger: true, run: () => apps.uninstall(app.id) }] })
     }
     /// A game that is still on its way is not fetched when no other child waits for it.
     function noMore(who, app) { if (!family.children.some(c => c.id !== who && c.apps.includes(app))) apps.giveUp(app) }

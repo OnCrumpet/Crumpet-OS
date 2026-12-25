@@ -55,19 +55,38 @@ QtObject {
             then(trouble)
         })
     }
+    /// Takes an app away from the child again, once a grown-up has entered the PIN. A game that nobody else
+    /// plays can go from the device with it.
+    function ungrant(child, app, ask, then, no) {
+        const { id, name, picture, limits } = child
+        const take = gone => () => all.ask({ do: "save", child: { id, name, picture, limits, apps: child.apps.filter(one => one !== app.id) } }, trouble => {
+            if (!trouble && gone) here.uninstall(app.id)
+            then(trouble)
+        })
+        ask({ title: qsTr("Take %1 away from %2?").arg(app.name).arg(name), icon: app.icon || "", text: qsTr("It can be given again with the plus."), no: no, choices: [
+            { label: qsTr("Leave it as it is"), sign: "close", run: no },
+            { label: qsTr("Take it away"), sign: "minus", about: qsTr("It stays on this TV."), run: take(false) },
+            ...(leaves(app, child) ? [{ label: qsTr("Remove it from this TV too"), sign: "bin", danger: true, about: qsTr("What was saved in it stays."), run: take(true) }] : [])] })
+    }
+    /// Whether it is a free game that is only here for this child.
+    function leaves(app, child) { return !!Games.find(app.id) && !!app.removable && !all.children.some(c => c.id !== child.id && c.apps.includes(app.id)) }
     readonly property string casting: "io.github.oncrumpet.cast"
     /// Lets one phone show something to this child, once a grown-up who has entered the PIN says yes.
     /// `then` hears what was in the way, or nothing.
     function lend(child, ask, then, no) {
         ask({ title: qsTr("May a phone show something to %1?").arg(child.name), text: qsTr("The first phone, tablet or computer that you allow on the next page can show anything on it, and no other can. It ends when somebody else goes on, the time is over, or after four hours."), no: no,
-            choices: [{ label: qsTr("Allow it"), sign: "check", run: () => all.ask({ do: "lend", who: child.id, on: true }, then) }, { label: qsTr("Not now"), sign: "close", run: no }] })
+            choices: [{ label: qsTr("Allow it this time"), sign: "check", run: () => all.ask({ do: "lend", who: child.id, on: true }, then) },
+                { label: qsTr("Always allow the same one"), sign: "phone", about: qsTr("For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings.").arg(child.name), run: () => all.ask({ do: "lend", who: child.id, on: true, always: true }, then) },
+                { label: qsTr("Not now"), sign: "close", run: no }] })
     }
     /// "A film from a phone": one phone, for as long as this child stays. Casting is opened again meanwhile
     /// without the PIN, which only another phone needs.
     function film(child, rules, home) {
         const allow = () => home.pin(() => lend(child, home.ask, trouble => { home.lock(); home.say(trouble); if (!trouble) home.open() }, home.lock))
-        if (rules.lent && rules.phone == null) home.open()
-        else if (rules.lent && rules.phone) home.ask({ title: qsTr("A phone is allowed already"), text: qsTr("What it sends still shows here. For another phone, a grown-up enters the PIN again."),
+        if (rules.lent && rules.phone == null && !rules.only) home.open()
+        // The one that is always allowed. Pressed once more, it may be another that they want.
+        else if (child.own && (!rules.lent || rules.phone === "")) all.ask({ do: "lend", who: child.id, on: true }, trouble => { home.say(trouble); if (!trouble) home.open() })
+        else if (rules.lent && (rules.phone || rules.only)) home.ask({ title: qsTr("A phone is allowed already"), text: qsTr("What it sends still shows here. For another phone, a grown-up enters the PIN again."),
             choices: [{ label: qsTr("Go on with it"), sign: "check", run: home.open }, { label: qsTr("Another phone"), sign: "phone", run: allow }] })
         else allow()
     }
@@ -81,8 +100,10 @@ QtObject {
         ask({ title: qsTr("Which websites may %1 open?").arg(child.name), text: other ? known(app) : (app.web ? known(app) + " " : "") + qsTr("Without the parental lock of Crumpet Browser: all of them, and YouTube without an account. You find it there in the settings. It asks for a PIN of its own.") + " " + qsTr("On YouTube, videos for older people are then one press away."), icon: app.icon, no: no,
             choices: open && !other ? [{ label: qsTr("Set up the lock first"), sign: "lock", about: qsTr("Opens Crumpet Browser. Come back here afterwards."), run: open }, every, none] : [none, every] })
     }
+    /// "On its way", and how much of it is here already.
+    function onItsWay(id) { const far = here.far[id]; return far === undefined ? qsTr("On its way") : qsTr("On its way: %1%").arg(far) }
     function known(app) {
-        if (app.game) return app.about + " " + qsTr("It is free, and is downloaded from Flathub.")
+        if (app.game) return [app.about, app.pad, qsTr("It is free, and is downloaded from Flathub.")].filter(text => text).join(" ")
         if (app.id === browser) return here.browserLock() === "home" ? qsTr("It is the browser you use yourself, with your sign-ins. Its parental lock is on: other sites than those on its first page need the PIN you set there.")
             : qsTr("It is the browser you use yourself, with your sign-ins. Every website opens, and YouTube also without an account. The parental lock in its own settings can keep it to the sites on its first page.")
         if (app.web === "other") return qsTr("A website. Its browser leads to other websites too.")

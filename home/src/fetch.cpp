@@ -46,7 +46,18 @@ void Fetch::next()
     QStringList command = decide::addingOf(id);
     auto *process = m_process = new QProcess(this);
     process->setStandardInputFile(QProcess::nullDevice());
-    process->setStandardOutputFile(QProcess::nullDevice());
+    // In English, as howFar() reads it.
+    auto environment = QProcessEnvironment::systemEnvironment();
+    environment.insert(u"LC_ALL"_s, u"C.UTF-8"_s);
+    process->setProcessEnvironment(environment);
+    connect(process, &QProcess::readyReadStandardOutput, this, [this, process] {
+        while (process->canReadLine()) {
+            const int far = decide::howFar(QString::fromUtf8(process->readLine()));
+            // It never goes back: Flatpak does so when it finds out that a part is larger.
+            if (m_process == process && far > m_far)
+                goesFurther(far);
+        }
+    });
     const auto ended = [this, process, id](bool well) {
         if (const QByteArray said = process->readAllStandardError().trimmed(); !said.isEmpty())
             qWarning() << "Adding" << id << "said:" << said;
@@ -54,6 +65,7 @@ void Fetch::next()
         if (m_process != process)
             return;
         m_process = nullptr;
+        goesFurther(-1);
         m_now.clear();
         // It is here when its entry is, and is not fetched a second time until then.
         if (well && m_coming.contains(id)) {
@@ -78,6 +90,12 @@ void Fetch::next()
     process->start(program, command);
 }
 
+void Fetch::goesFurther(int far)
+{
+    if (std::exchange(m_far, far) != far)
+        Q_EMIT further();
+}
+
 void Fetch::failed(const QString &id)
 {
     if (!m_coming.contains(id) || m_failed.contains(id))
@@ -96,6 +114,7 @@ void Fetch::giveUp(const QString &id)
     m_settings->setValue(u"coming"_s, m_coming);
     if (m_now == id) {
         QProcess *process = std::exchange(m_process, nullptr);
+        goesFurther(-1);
         m_now.clear();
         // Its end is of no interest any more. Flatpak leaves nothing half done.
         process->disconnect(this);

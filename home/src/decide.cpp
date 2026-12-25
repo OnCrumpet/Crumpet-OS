@@ -104,8 +104,19 @@ QStringList addingOf(const QString &id)
     static const QRegularExpression name(QStringLiteral("^[A-Za-z_][A-Za-z0-9_]*([.][A-Za-z0-9_][A-Za-z0-9_-]*){2,}\\z"));
     if (!name.match(id).hasMatch() || id.size() > 255)
         return {};
-    return {QStringLiteral("flatpak"), QStringLiteral("install"), QStringLiteral("--noninteractive"), QStringLiteral("--assumeyes"),
-            QStringLiteral("--system"), QStringLiteral("flathub"), id};
+    // Not --noninteractive: then it says nothing of how far it is.
+    return {QStringLiteral("flatpak"), QStringLiteral("install"), QStringLiteral("--assumeyes"), QStringLiteral("--system"), QStringLiteral("flathub"), id};
+}
+
+int howFar(const QString &line)
+{
+    // "Installing 2/3… ████▌ 45%  2.3 MB/s". What a game needs comes first, each part from nothing to 100.
+    static const QRegularExpression said(QStringLiteral("^\\w+(?: ([0-9]{1,3})/([0-9]{1,3}))?….* ([0-9]{1,3})%"));
+    const auto found = said.match(line);
+    const int part = found.captured(3).toInt(), parts = found.captured(2).isEmpty() ? 1 : found.captured(2).toInt(), at = found.captured(1).isEmpty() ? 1 : found.captured(1).toInt();
+    if (!found.hasMatch() || part > 100 || at < 1 || at > parts)
+        return -1;
+    return ((at - 1) * 100 + part) / parts;
 }
 
 // Not every game: Steam and others like it would want an account, and all their games again.
@@ -121,6 +132,11 @@ bool keepsOneForEach(const QString &id, const QString &path)
 {
     // What one person added for themselves is only found from that person's own folder.
     return path.startsWith(QLatin1String("/var/lib/flatpak/")) && isKnownGame(id);
+}
+
+bool mayLeave(const QString &id, const QString &path, const QStringList &allowed)
+{
+    return keepsOneForEach(id, path) && !allowed.contains(id);
 }
 
 bool isChild(const QString &id)

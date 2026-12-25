@@ -32,12 +32,18 @@ Window {
         windows.goHome()
         // Later, since a page that is not shown yet cannot have the remote.
         Qt.callLater(arrive)
-        if (stage === "grown") Qt.callLater(tellWishes)
+        if (stage === "grown") { Qt.callLater(handBack); Qt.callLater(tellWishes) }
     }
     function arrive() { showHome(); front.toStart() }
     property string lastWho: ""
-    Connections { target: family; function onChanged() { if (family.who) window.lastWho = family.who } }
+    property string whoBefore: ""      // and who had it before that
+    Connections { target: family; function onChanged() { if (family.who && family.who !== window.lastWho) { window.whoBefore = window.lastWho; window.lastWho = family.who } } }
     Component.onCompleted: lastWho = family.who
+    // Whoever only did something for a child may walk away from it, and leaves them all of this.
+    function handBack() {
+        const child = family.children.find(c => c.id === whoBefore)
+        if (stage === "grown" && child) notes.say({ topic: "hand", icon: "dialog-information", title: qsTr("%1 had the TV before you").arg(child.name), text: qsTr("Before you give the remote back, press the two heads at the top. Settings and every app are open here.") })
+    }
     // Once for each wish, when a grown-up is there.
     property var wishesTold: []
     function tellWishes() {
@@ -173,7 +179,8 @@ Window {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 200 * Look.u; height: width
                 sourceSize: Qt.size(Math.ceil(width), Math.ceil(width))
-                source: starting.app.icon ? Look.icon(starting.app.icon) : ""
+                source: starting.app.icon && !drawn.name ? Look.icon(starting.app.icon) : ""
+                Sign { id: drawn; anchors.fill: parent; size: parent.width; name: window.stage === "child" ? Games.drawn(starting.app).sign || "" : ""; visible: name !== "" }
                 scale: starting.shown ? 1 : 0.8
                 Behavior on scale { NumberAnimation { duration: Look.slow; easing.type: Easing.OutBack } }
             }
@@ -327,6 +334,8 @@ Window {
     Reader { id: reader; busy: pinPage.open; window: keys.resting ? null : pinPage.open ? pinPage : ringing.open ? ringing : menu.open ? menu : windows.atHome && !starting.shown ? window : null }
     // An app that opens speaks for itself, or not at all: at least its name is said.
     Connections { target: apps; function onStartingChanged() { if (apps.starting.id) reader.tell([apps.starting.name]) } }
+    // Somebody with a controller in their hands would think that the game is broken.
+    Connections { target: apps; function onStartingChanged() { const game = Games.find(apps.starting.id); if (game && game.pad && pads.buttons.ok) notes.say({ topic: "pad", icon: "input-gaming", title: game.name, text: game.pad }) } }
     Notes { id: notes; screen: window.screen; menuOpen: menu.open; onNoteChanged: if (note) reader.tell([note.title, note.text], note.id) }
 
     property string cameFrom: ""       // the window that asked for a page of the settings
@@ -397,6 +406,12 @@ Window {
         sheet.from = front
         const give = minutes => () => family.ask({ do: "more", who: child.id, minutes: minutes }, trouble => { lock(); say(trouble) })
         sheet.ask({ title: qsTr("More time for %1").arg(child.name), text: qsTr("Only today."), no: lock, choices: [15, 30, 60, 1440].map(m => ({ label: m === 1440 ? qsTr("The rest of the day") : Child.minutes(m), sign: "clock", run: give(m) })) })
+    }
+    function takeApp(app) {
+        const child = family.child
+        if (!child || !child.apps.includes(app.id)) { lock(); return }
+        sheet.from = front
+        Child.ungrant(child, app, what => sheet.ask(what), trouble => { lock(); say(trouble) }, lock)
     }
     function giveApp(again) {
         const child = family.child
@@ -476,7 +491,10 @@ Window {
         if (open) choices.push({ label: qsTr("Close it"), sign: "close", run: () => windows.close(open) })
         if (group === "child") {
             sheet.from = childHome
-            sheet.ask({ title: app.name, text: app.about || "", icon: app.icon, choices: choices })
+            const drawing = Games.drawn(app).sign   // the picture they know it by
+            // A child who opens it by mistake, or does not like it, is told whom to fetch.
+            choices.push({ label: qsTr("Take it away"), sign: "grownup", about: qsTr("A grown-up does that, with the PIN."), run: () => withPin(qsTr("Take %1 away from %2?").arg(app.name).arg(family.child.name), qsTr("A grown-up enters the PIN first."), () => takeApp(app)) })
+            sheet.ask({ title: app.name, text: [app.about, (Games.find(app.id) || {}).pad].filter(text => text).join(". ").replace("..", "."), icon: drawing ? "" : app.icon, signs: drawing ? [drawing] : [], choices: choices })
             return
         }
         if (group === "home") {

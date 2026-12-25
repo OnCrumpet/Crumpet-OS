@@ -72,6 +72,14 @@ void Guests::ask(const Guest &guest, const Answer &answer)
             letIn(guest.address);
             return answer({});
         }
+        if (m_kids->only()) {
+            m_kids->take(guest.address.toString(), [this, guest, answer](bool kept) {
+                if (kept)
+                    letIn(guest.address);
+                answer(kept ? QString() : tr("A child is using this TV now."));
+            });
+            return;
+        }
         const auto no = m_out.constFind(guest.address);
         if (no != m_out.cend() && !no->hasExpired())
             return answer(tr("Someone at the TV said no."));

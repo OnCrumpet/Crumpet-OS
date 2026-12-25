@@ -17,19 +17,20 @@ FocusScope {
     // As one text, since the children are said anew all the time and a list must stay as it is.
     readonly property string free: Child.pictures.map(p => p[0]).filter(p => p === child.picture || !family.children.some(c => c.picture === p)).join()
     readonly property var list: part === "wishes" ? wishable(apps.allowed) : part === "faces" ? free.split(",").map(p => ({ id: p, name: Child.pictures.find(q => q[0] === p)[1], face: true, sign: "face-" + p }))
-        : [...apps.allowed, ...onTheirWay, ...fromPhones, { id: "", name: qsTr("Another app"), sign: "plus" }]
+        : [...apps.allowed.map(Games.drawn), ...onTheirWay, ...fromPhones, { id: "", name: qsTr("Another app"), sign: "plus" }]
     property color light: Look.surface
     readonly property var spokenTitle: [title.text, how.text]
     readonly property int columns: Math.max(2, Math.floor((width - 2 * Look.side + 48 * Look.u) / (420 * Look.u)))
 
     // What a grown-up said yes to and is not here yet. A child sees that something is happening.
+    // Not how far it is: a changed list puts other tiles under a press.
     readonly property var onTheirWay: Games.all.filter(game => apps.coming[game.id] && (child.apps || []).includes(game.id)).map(game => Object.assign({ state: apps.coming[game.id] }, game))
     // Casting is off while a child has the TV, until a grown-up lets a phone show something. Not beside
     // the sentence of a page that is still empty.
     readonly property var fromPhones: apps.has(Child.casting) && apps.allowed.length + onTheirWay.length ? [{ id: Child.casting, name: qsTr("A film from a phone"), sign: "phone", phone: true }] : []
     function wishable(has) {
         const here = apps.forChildren().filter(app => !has.some(one => one.id === app.id))
-        return [...here, ...Games.missing(has).filter(game => !(child.apps || []).includes(game.id))]
+        return [...here.map(Games.drawn), ...Games.missing(has).filter(game => !(child.apps || []).includes(game.id))]
     }
     function toStart() { part = ""; grid.currentIndex = 0; grid.stay = list[0].id; grid.positionViewAtBeginning(); grid.forceActiveFocus() }
     property string came: ""           // the app the remote was on before
@@ -282,7 +283,7 @@ FocusScope {
                 id: state
                 anchors { bottom: tile.bottom; bottomMargin: 12 * Look.u; horizontalCenter: parent.horizontalCenter }
                 width: Math.min(implicitWidth, tile.width - 30 * Look.u)
-                text: cell.modelData.phone ? family.rules.lent && family.rules.phone !== "" ? qsTr("Allowed for now") : "" : cell.modelData.state === "failed" ? qsTr("Press to try again") : cell.modelData.state ? qsTr("On its way") : ""
+                text: cell.modelData.phone ? page.child.own ? qsTr("Your own is allowed") : family.rules.lent && family.rules.phone !== "" ? qsTr("Allowed for now") : "" : cell.modelData.state === "failed" ? qsTr("Press to try again") : cell.modelData.state ? Child.onItsWay(cell.modelData.id) : ""
                 font { pixelSize: 26 * Look.u; weight: Font.DemiBold }
             }
             Words {

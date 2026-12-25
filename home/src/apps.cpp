@@ -77,6 +77,7 @@ Apps::Apps(bool addedEarly, QObject *parent)
     m_arrives.setSingleShot(true);
     connect(&m_arrives, &QTimer::timeout, this, [this] { arrived(); });
     connect(&m_fetch, &Fetch::changed, this, &Apps::comingChanged);
+    connect(&m_fetch, &Fetch::further, this, &Apps::further);
     connect(&m_fetch, &Fetch::came, this, &Apps::came);
     connect(&m_fetch, &Fetch::couldNot, this, &Apps::couldNotAdd);
     m_ends.setInterval(500);
@@ -232,7 +233,8 @@ QStringList Apps::goesAlong(const QString &id) const
 void Apps::uninstall(const QString &id)
 {
     const auto app = service(id);
-    if (!app || m_held || m_leaving.contains(id))
+    // While a child is here, only a game that was just taken away from them: see takeApp() in Main.qml.
+    if (!app || (m_held && !decide::mayLeave(id, app->entryPath(), m_may)) || m_leaving.contains(id))
         return;
     QStringList command = removalOf(app);
     if (command.isEmpty())

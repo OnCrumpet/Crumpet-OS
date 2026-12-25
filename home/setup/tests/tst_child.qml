@@ -19,6 +19,9 @@ Item {
         // Games that are not here yet.
         property bool canAdd: false
         property var coming: ({})
+        property var far: ({})
+        property var removed: []
+        function uninstall(id) { removed = [...removed, id] }
         property var added: []
         property var givenUp: []
         property string lock: ""
@@ -77,7 +80,7 @@ Item {
             apps.allowed = top.all.slice(0, 2)
             apps.started = ""
             apps.canAdd = false
-            apps.coming = {}
+            apps.coming = {}; apps.far = {}; apps.removed = []
             apps.added = []; apps.givenUp = []; apps.forgotten = []; apps.here = []
             apps.lock = ""
             settings.reset()
@@ -337,12 +340,86 @@ Item {
             lend()
             compare(family.asked.length, 0)
             asked.no()
-            asked.choices[1].run()
+            asked.choices[2].run()
             compare([no, family.asked.length].join(), "2,0")
             family.refuses = true
             asked.choices[0].run()
             compare(said.join(), "Not now")
-            compare(family.asked[0].do + family.asked[0].who + family.asked[0].on, "lendc1true")
+            compare(family.asked[0].do + family.asked[0].who + family.asked[0].on + family.asked[0].always, "lendc1trueundefined")
+            asked.choices[1].run()
+            compare(family.asked[1].do + family.asked[1].who + family.asked[1].on + family.asked[1].always, "lendc1truetrue")
+        }
+        function test_theirOwnTabletNeedsNoPin() {
+            let sheet = null, done = []
+            const home = { open: () => done.push("open"), pin: next => done.push("pin"), ask: what => { done.push("ask"); sheet = what }, lock: () => done.push("lock"), say: trouble => { if (trouble) done.push(trouble) } }
+            const film = rules => { done = []; sheet = null; Child.film(family.child, rules, home) }
+            family.change({ own: true })
+            film({ lent: null, phone: null, only: false })
+            compare(done.join(), "open")
+            compare(family.asked.length, 1)
+            compare(family.asked[0].do + family.asked[0].who + family.asked[0].on + family.asked[0].always, "lendc1trueundefined")
+            // Pressed again, before or after it came: perhaps it is another that they want.
+            film({ lent: "one", phone: null, only: true })
+            compare(done.join(), "ask")
+            sheet.choices[0].run()
+            compare(done.join(), "ask,open")
+            film({ lent: "one", phone: "192.0.2.7", only: true })
+            sheet.choices[1].run()
+            compare(done.join(), "ask,pin")
+            // The network changed: it is looked for anew.
+            film({ lent: "one", phone: "", only: true })
+            compare([done.join(), family.asked.length].join(), "open,2")
+            family.refuses = true
+            film({ lent: null, phone: null, only: false })
+            compare(done.join(), "Not now")
+        }
+        function test_aGrownUpTakesAnAppAwayWhereTheChildIs() {
+            let asked = null, no = 0
+            const said = []
+            const rota = { id: "net.hhoney.rota", name: "ROTA", removable: true }, take = app => Child.ungrant(family.child, app, what => asked = what, trouble => said.push(trouble), () => ++no)
+            family.change({ apps: ["a", rota.id] })
+            take(rota)
+            compare(asked.choices.length, 3)
+            asked.no(); asked.choices[0].run()
+            compare([no, family.asked.length].join(), "2,0")
+            asked.choices[1].run()
+            compare([family.child.apps.join(), apps.removed.length, said.length].join("|"), "a|0|1")
+            family.change({ apps: ["a", rota.id] })
+            asked.choices[2].run()
+            compare([family.child.apps.join(), apps.removed.join()].join("|"), "a|" + rota.id)
+            // Refused, everything stays.
+            family.change({ apps: ["a", rota.id] })
+            family.refuses = true
+            asked.choices[2].run()
+            compare([family.child.apps.join(), apps.removed.length, said[2]].join("|"), "a,net.hhoney.rota|1|Not now")
+            // Another child plays it too, or it is no such game, or not one that can be removed.
+            family.children = [family.children[0], Object.assign({}, family.children[1], { apps: [rota.id] })]
+            take(rota); compare(asked.choices.length, 2)
+            family.children = [family.children[0], Object.assign({}, family.children[1], { apps: [] })]
+            take({ id: "a", name: "A", removable: true }); compare(asked.choices.length, 2)
+            take(Object.assign({}, rota, { removable: false })); compare(asked.choices.length, 2)
+        }
+        function test_settingsOfferToRemoveAGameThatNobodyPlays() {
+            const rota = { id: "net.hhoney.rota", name: "ROTA", removable: true }
+            family.change({ apps: ["a", rota.id] })
+            settings.open("c1", "apps")
+            settings.page.asked = null
+            settings.take(rota)
+            verify(!settings.page.asked.choices[0].run)
+            compare(apps.removed.length, 0)
+            settings.page.asked.choices[1].run()
+            compare(apps.removed.join(), rota.id)
+            settings.page.asked = null
+            settings.take({ id: "a", name: "A", removable: true })
+            compare(settings.page.asked, null)
+            // One that is only on its way is given up instead.
+            settings.take(Object.assign({ game: true }, rota))
+            compare(settings.page.asked, null)
+        }
+        function test_aGameKeepsItsPicture() {
+            apps.allowed = [{ id: "net.sourceforge.ExtremeTuxRacer", name: "Extreme Tux Racer", icon: "etr", colour: "#ff0000" }, top.few[0]]
+            compare([page.list[0].sign, page.list[0].colour, page.list[1].sign].join(), "game-slide,#2f5f93,")
+            verify(Child.known(Games.missing(0).concat(Object.assign({ game: true }, Games.all[0])).pop()).includes("remote"))
         }
         function test_theFilmTakesThePinAndEndsIt() {
             let sheet = null, then = null, done = []
@@ -514,6 +591,27 @@ Item {
             compare([left, ran].join(), "0,1")
             open(); sheet.leave(); sheet.leave()
             compare([left, ran].join(), "1,1")
+        }
+        function test_theTimeGoesOnUnderTheRemote() {
+            apps.allowed = top.all.slice()
+            apps.coming = { "net.hhoney.rota": "comes" }
+            family.change({ apps: [...family.child.apps, "net.hhoney.rota"] })
+            page.toStart()
+            keys(Qt.Key_Down, Qt.Key_Right)
+            const on = at(), tile = top.Window.activeFocusItem
+            keyPress(Qt.Key_Return)
+            family.change({ left: 4000 })
+            apps.far = { "net.hhoney.rota": 45 }
+            family.change({ left: 3999 })
+            verify(top.Window.activeFocusItem === tile, "another tile is there")
+            tryCompare(more, "count", 1, 1500)
+            keyRelease(Qt.Key_Return)
+            family.change({ left: 3998 })
+            keys(Qt.Key_Menu)
+            compare(more.count, 2)
+            compare(at(), on)
+            compare(Child.onItsWay("net.hhoney.rota"), "On its way: 45%")
+            compare(Child.onItsWay("org.gottcode.CuteMaze"), "On its way")
         }
         function test_holdingOkOpensNothing() {
             keyPress(Qt.Key_Return)
