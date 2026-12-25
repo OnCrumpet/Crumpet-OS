@@ -30,7 +30,8 @@ ListView {
     property string held
     function choose(index) { currentIndex = index; held = nameOf(list[index]) }
     function nameOf(one) { return one ? one.date || one.time || "" : "" }
-    function keep() { if (activeFocus && held) currentIndex = Math.max(0, list.findIndex(one => nameOf(one) === held)) }
+    /// One that is gone is forgotten, or tomorrow's of the same name would be chosen later.
+    function keep() { if (activeFocus && held && list.length) choose(Math.max(0, list.findIndex(one => nameOf(one) === held))) }
     onListChanged: keep()
     onCountChanged: keep()
     onActiveFocusChanged: if (!activeFocus) { currentIndex = 0; held = "" }
