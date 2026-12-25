@@ -1,8 +1,8 @@
 # The sounds of moving and pressing
 
 Soft vibraphone, one set meant for all of Crumpet, so that a button sounds the same wherever someone
-presses it. Crumpet Market has the set too, but still plays its own beeps. The notes are those of the B major pentatonic scale and E, which sit well in the music
-of the home screen.
+presses it. Crumpet Market still plays its own beeps. The notes are those of the B major pentatonic
+scale and E, which sit well in the music of the home screen.
 
 | File | When | Notes |
 |---|---|---|
