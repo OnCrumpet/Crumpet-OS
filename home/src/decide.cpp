@@ -36,7 +36,7 @@ QStringList forChildren(QStringList apps)
     return apps;
 }
 
-static const QLatin1String web("io.github.oncrumpet.browser.app-");
+static const QLatin1String web("io.github.oncrumpet.browser.app-"), webOfMarket("crumpet-web-");
 
 QStringList namesOf(const QList<std::pair<QString, QString>> &windows)
 {
@@ -50,12 +50,20 @@ QStringList namesOf(const QList<std::pair<QString, QString>> &windows)
 
 bool isWebApp(const QString &id)
 {
-    return id.startsWith(web);
+    return id.startsWith(web) || id.startsWith(webOfMarket);
 }
 
 QStringList removalOf(const QString &id, const QString &path, const QString &flatpak, const QStringList &exec)
 {
-    if (isWebApp(id)) {
+    if (id.startsWith(webOfMarket)) {
+        // Crumpet Market has no command for it. The entry is all there is on the device, and Market goes
+        // on without it: its page for the website can still open and remove it.
+        const bool opens = std::any_of(exec.begin(), exec.end(), [](const QString &one) { return one.startsWith(QLatin1String("--url=https://")); });
+        if (!opens || !path.startsWith(QLatin1Char('/')) || !path.endsWith(QLatin1String("/.local/share/applications/") + id + QLatin1String(".desktop")))
+            return {};
+        return {QStringLiteral("rm"), QStringLiteral("--"), path};
+    }
+    if (id.startsWith(web)) {
         // The browser keeps the list of them, and takes its entry away itself.
         const QString which = id.sliced(web.size());
         const qsizetype at = exec.indexOf(QLatin1String("--app=") + which);

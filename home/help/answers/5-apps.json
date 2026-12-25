@@ -18,12 +18,12 @@
    "id": "remove", "ask": "How do I remove an app?",
    "do": [
     "Hold OK on the app on the home screen.",
-    "Choose {See it in Crumpet Market}, and remove it there.",
+    "Choose {Remove it from this TV}, and then {Remove it}.",
     "If you only want it out of the way, choose {Take it off this row}. It is then further down, under {More apps}."
    ],
    "then": "If that line is missing, look for the app in Crumpet Market itself. If it cannot be removed there either, it came with the system and stays.",
    "rests": {
-    "home/ui/Main.qml": ["if (app.flatpak) choices.push({ label: qsTr(\"See it in Crumpet Market\")", "qsTr(\"Take it off this row\")"],
+    "home/ui/Main.qml": ["if (app.removable) choices.push({ label: qsTr(\"Remove it from this TV\")", "label: qsTr(\"Remove it\")", "qsTr(\"Take it off this row\")"],
     "home/ui/HomePage.qml": ["qsTr(\"More apps\")"]
    }
   },

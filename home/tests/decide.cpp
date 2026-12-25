@@ -126,6 +126,13 @@ private Q_SLOTS:
         const char *site = "io.github.oncrumpet.browser.app-netflix-1", *there = "/home/crumpet/.local/share/applications/io.github.oncrumpet.browser.app-netflix-1.desktop";
         QCOMPARE(of(site, there, "", {QStringLiteral("/opt/browser"), QStringLiteral("--tv"), QStringLiteral("--app=netflix-1")}), QStringLiteral("/opt/browser --tv --remove-app=netflix-1"));
         QCOMPARE(of(site, there, "", {QStringLiteral("/opt/browser"), QStringLiteral("--app=netflix-12")}), QString());
+        // Those that Crumpet Market wrote are only an entry, among the person's own.
+        const QStringList opens{QStringLiteral("/opt/browser"), QStringLiteral("--url=https://www.youtube.com/tv")};
+        QCOMPARE(of("crumpet-web-youtube-com", "/home/crumpet/.local/share/applications/crumpet-web-youtube-com.desktop", "", opens), QStringLiteral("rm -- /home/crumpet/.local/share/applications/crumpet-web-youtube-com.desktop"));
+        QCOMPARE(of("crumpet-web-youtube-com", "/usr/share/applications/crumpet-web-youtube-com.desktop", "", opens), QString());
+        QCOMPARE(of("crumpet-web-youtube-com", "/home/crumpet/.local/share/applications/other.desktop", "", opens), QString());
+        QCOMPARE(of("crumpet-web-youtube-com", "/home/crumpet/.local/share/applications/crumpet-web-youtube-com.desktop", "", {QStringLiteral("/opt/browser")}), QString());
+        QVERIFY(isWebApp(QStringLiteral("crumpet-web-youtube-com")) && isWebApp(QString::fromLatin1(site)) && !isWebApp(QStringLiteral("crumpet-files")));
         QCOMPARE(of(site, there, "", {QStringLiteral("--app=netflix-1")}), QString());
     }
     void theRowKeepsItsOrder()

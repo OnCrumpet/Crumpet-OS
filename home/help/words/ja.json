@@ -110,7 +110,7 @@
  "An app you know from a phone may not exist here. Its website often works in Crumpet Browser.": "スマホで使っているアプリが、ここにはないこともあります。その場合でも、アプリのウェブサイトを Crumpet Browser で使えることがよくあります。",
  "How do I remove an app?": "アプリを削除するには？",
  "Hold OK on the app on the home screen.": "ホーム画面でそのアプリを選び、OK ボタンを長押しします。",
- "Choose {See it in Crumpet Market}, and remove it there.": "{See it in Crumpet Market}を選び、そこで削除します。",
+ "Choose {Remove it from this TV}, and then {Remove it}.": "{Remove it from this TV}を選び、次に{Remove it}を選びます。",
  "If you only want it out of the way, choose {Take it off this row}. It is then further down, under {More apps}.": "目につかないところへ移すだけなら、{Take it off this row}を選びます。アプリは下のほうの{More apps}に移ります。",
  "If that line is missing, look for the app in Crumpet Market itself. If it cannot be removed there either, it came with the system and stays.": "この項目がない場合は、Crumpet Market を開いて、そのアプリを探してください。そこでも削除できなければ、システムに付属するアプリなので、削除できません。",
  "Can I move or close an app on the home screen?": "ホーム画面のアプリを移動したり、閉じたりできますか？",
