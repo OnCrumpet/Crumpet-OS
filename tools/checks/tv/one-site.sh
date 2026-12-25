@@ -49,6 +49,8 @@ check "the grown-up has the PIN" granted '{"do": "unlock", "pin": "2580"}'
 check "and the TV" granted '{"do": "be", "who": "grown"}'
 check "the child is removed again" granted "{\"do\": \"remove\", \"who\": \"$sam\"}"
 check "the PIN is switched off again" pin '2580\n' choose open
+# It asks every ten seconds who is there, and until then it would close what the next checks open.
+check "the home screen learns that the grown-up is back" renew
 pkill -u crumpet -f crumpet-only-youtubekids
 systemctl --machine=crumpet@.host --user stop try-cartoons
 rm -rf "$place" /var/home/crumpet/.config/crumpet-only-youtubekids
