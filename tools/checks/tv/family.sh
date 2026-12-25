@@ -20,9 +20,11 @@ check "a child is added" granted "$(child "\"$photos\"")"
 lily=$(crumpet-os-family status | python3 -c 'import json, sys; print(json.load(sys.stdin)["children"][0]["id"])')
 needed() { pin '2580\n' choose open 2>&1 | tee /dev/stderr | grep -q "children"; }
 check "the PIN cannot be switched off under them" needed
+other_home() { local new; new=$(pgrep -u crumpet -x crumpet-home) && [ "$new" != "$old" ]; }
 # After the child was added, as the home screen only goes on asking who is there if there is one.
+old=$(pgrep -u crumpet -x crumpet-home)
 as_user --wait crumpet-home-switch crumpet
-check "the home screen for children starts" wait_for 90 own_home
+check "the home screen for children starts" wait_for 90 other_home
 
 # Photos ends when its window closes. That it stays when it may is what makes the rest mean something.
 open_photos() { as_user "$@" --setenv=LC_ALL=en_US.UTF-8 --setenv=LANGUAGE=en crumpet-photos; }
@@ -31,7 +33,6 @@ photos_gone() { [ "$(photos_run "$1")" = inactive ]; }
 photos_stay() { local _; for _ in {1..8}; do sleep $((2 * slower)); photos_run "$1" || return 1; done; }
 photos_end() { timeout $((90 * slower)) systemd-run --machine=crumpet@.host --user --quiet --collect --wait crumpet-photos; }
 # The home screen asks every ten seconds who is there, and as it starts. A new one knows for sure.
-other_home() { local new; new=$(pgrep -u crumpet -x crumpet-home) && [ "$new" != "$old" ]; }
 renew() { old=$(pgrep -u crumpet -x crumpet-home) && kill "$old" && wait_for 60 other_home; }
 open_photos --unit=try-theirs
 check "a grown-up opens an app" wait_for 60 has_window photos
@@ -100,4 +101,6 @@ check "and back to their own home screen" granted '{"do": "be", "who": "grown"}'
 check "the child is removed" granted "{\"do\": \"remove\", \"who\": \"$lily\"}"
 check "the PIN can be switched off again" pin '2580\n' choose open
 as_user --wait crumpet-home-switch bigscreen
-check "Plasma Bigscreen is back after that" wait_for 90 shell_up
+check "Plasma Bigscreen comes again after that" wait_for 90 bigscreen_up
+as_user --wait crumpet-home-switch crumpet
+check "and Crumpet's own home screen, as before" wait_for 90 own_home

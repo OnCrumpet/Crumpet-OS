@@ -15,10 +15,13 @@ bus() { as_user --pipe --wait busctl --user "$@"; }
 is() { echo "$1"; [ "$1" = "$2" ]; }
 refused() { ! touch "$1"; }
 session() { loginctl list-sessions --no-legend | grep -q 'crumpet.*seat0'; }
-shell_up() { pgrep -u crumpet -x plasmashell && pgrep -u crumpet kwin_wayland; }
+# What each edition starts into. On a TV Plasma Bigscreen is there to be chosen.
+shell=plasmashell; [ "$edition" != tv ] || shell=crumpet-home
+shell_up() { pgrep -u crumpet -x $shell && pgrep -u crumpet kwin_wayland; }
+bigscreen_up() { pgrep -u crumpet -x plasmashell && pgrep -u crumpet kwin_wayland; }
 # KDE's shells are one program. What tells them apart is which plugins it has loaded.
 own_shell() { grep -o "/usr/lib/qt6/.*" "/proc/$(pgrep -u crumpet -x plasmashell | head -1)/maps" | sort -u | tee /dev/stderr | grep -q "$1"; }
-declare -A plugin=([tv]=bigscreen [phone]=mobileshell [desk]=taskmanager)
+declare -A plugin=([phone]=mobileshell [desk]=taskmanager)
 has_window() { bus call org.kde.KWin /WindowsRunner org.kde.krunner1 Match s "$1" | tee /dev/stderr | grep -qi "$1"; }
 # It once got stuck there, and held the start up for a minute and a half.
 no_network_early() { journalctl -b --no-pager -o cat -t systemd-networkd | tee /dev/stderr | { ! grep -q .; }; }
@@ -53,7 +56,7 @@ check_settings() {
   check "the device's name $1" has_name
   check "the Wi-Fi password $1" has_network
 }
-shell_speaks() { tr '\0' '\n' < "/proc/$(pgrep -u crumpet -x plasmashell | head -1)/environ" | grep ^LANG= | tee /dev/stderr | grep -qx "LANG=$1"; }
+shell_speaks() { tr '\0' '\n' < "/proc/$(pgrep -u crumpet -x $shell | head -1)/environ" | grep ^LANG= | tee /dev/stderr | grep -qx "LANG=$1"; }
 # Market asks for an update by itself, and that fails as long as no release is out.
 no_failures() { systemctl --failed --no-legend --plain | grep -v '^crumpet-os-check\.service ' | tee /dev/stderr | { ! grep -q .; }; }
 
@@ -61,7 +64,13 @@ no_failures() { systemctl --failed --no-legend --plain | grep -v '^crumpet-os-ch
 setup_up() { pgrep -u crumpet -x crumpet-setup; }
 setup_gone() { ! setup_up; }
 # 10 is the usual size.
-has_size() { grep '^font=' /home/crumpet/.config/kdeglobals | tee /dev/stderr | grep -q ',12,'; }
+has_size() {
+  if [ "$edition" = tv ]; then
+    grep -x 'size=1.2' /home/crumpet/.config/crumpet-home/settings.conf
+  else
+    grep '^font=' /home/crumpet/.config/kdeglobals | tee /dev/stderr | grep -q ',12,'
+  fi
+}
 page() { echo "CHECK shot setup-$1"; sleep $((5 * slower)); echo "CHECK key ${*:2}"; sleep $((4 * slower)); }
 if [ ! -e $told ]; then
   check "the first setup comes before the shell" wait_for 150 test -e /run/user/1000/crumpet-setup-shown
@@ -70,8 +79,8 @@ if [ ! -e $told ]; then
     echo "CHECK key shift"
     sleep $((5 * slower))
     page 1-language down down ret # Français
-    # Large, then on. A TV starts Bigscreen, which has only one size.
-    [ $edition = tv ] || page 1b-looks down down ret up up ret
+    # Large, then on.
+    page 1b-looks down down ret up up ret
     page 2-country down down ret  # Canada, after France and Belgique
     page 3-zone ret               # The first of many
     page 4-keyboard ret           # The machine has one
@@ -84,7 +93,7 @@ if [ ! -e $told ]; then
     check "it kept that changes need no PIN" is "$(cat /var/lib/crumpet-os/protection/mode)" open
     check "it set the time zone" grep -E ^America/ <(timedatectl show -P Timezone)
     check "it set the keyboard" has_keyboard ca
-    [ $edition = tv ] || check "it set the size of letters" has_size
+    check "it set the size of letters" has_size
   fi
 fi
 timeout $((300 * slower)) systemctl is-system-running --wait
@@ -113,7 +122,7 @@ check "the start menu cannot be edited" grep -qx "editor no" "$(bootctl -x)/load
 check "someone is signed in on the screen" wait_for 120 session
 check "the shell is running" wait_for 120 shell_up
 check "the shell uses the language that was chosen" shell_speaks fr_CA.UTF-8
-check "it is the $edition shell" wait_for 60 own_shell "${plugin[$edition]}"
+[ "$edition" = tv ] || check "it is the $edition shell" wait_for 60 own_shell "${plugin[$edition]}"
 sleep $((20 * slower))
 echo "CHECK shot home"; sleep 8
 # Without a shell, looking for the apps only adds minutes and more red lines.
@@ -139,16 +148,13 @@ for app in $(shell_up > /dev/null && echo ${apps[$edition]:-}); do
 done
 check "the shell is still running" shell_up
 if [ "$edition" = tv ]; then
-  # Our own home screen, which a person can choose, and the way back.
-  own_home() { pgrep -u crumpet -x crumpet-home && ! pgrep -u crumpet -x plasmashell; }
-  as_user --wait crumpet-home-switch crumpet
-  check "Crumpet's own home screen starts" wait_for 90 own_home
+  own_home() { shell_up && ! pgrep -u crumpet -x plasmashell; }
+  check "Crumpet's own home screen comes, without anybody choosing it" own_home
+  check "nor was anything written down for it" test ! -e /home/crumpet/.config/crumpet-home/chosen
   # polkit is asked for something that needs a password. Nobody has one, so our program says no at
   # once. Without a program to ask, polkit answers something else, and Plasma's would wait.
   asks() { LC_ALL=C timeout $((20 * slower)) pkcheck -u --action-id org.freedesktop.policykit.exec --process "$(pgrep -u crumpet -x crumpet-home)" 2>&1 | tee /dev/stderr | grep -q "^Not authorized"; }
   check "it is what asks for a PIN" wait_for 30 asks
-  sleep 15
-  echo "CHECK shot own-home"; sleep 8
   as_user --unit=try-own crumpet-market
   check "Crumpet Market opens a window from it" wait_for 90 has_window market
   fills() { is "$(bus call org.kde.KWin /Scripting org.kde.kwin.Scripting isScriptLoaded s crumpet-tv)" "b true"; }
@@ -166,10 +172,22 @@ if [ "$edition" = tv ]; then
   check "and stop it" adapter stop crumpet-cec-adapter@ttyACM9.service
   not_others() { ! adapter stop NetworkManager.service; }
   check "but not stop anything else" not_others
+  # Plasma Bigscreen, which a person can choose, and the way back.
   as_user --wait crumpet-home-switch bigscreen
-  check "Plasma Bigscreen comes back" wait_for 90 shell_up
+  check "Plasma Bigscreen comes when it is chosen" wait_for 90 bigscreen_up
+  check "it is Bigscreen" wait_for 60 own_shell bigscreen
   sleep 20
-  echo "CHECK shot home-again"; sleep 8
+  echo "CHECK shot bigscreen"; sleep 8
+  as_user --wait crumpet-home-switch crumpet
+  check "Crumpet's own home screen comes back" wait_for 90 own_home
+  # Killed as often as makes it give up. The PIN of children would keep Bigscreen away, and there are none yet.
+  stops() { local old; for _ in {1..4}; do wait_for 60 own_home || return 1; old=$(pgrep -u crumpet -x crumpet-home); kill -s KILL "$old" || return 1; wait_for 30 gone "$old" || return 1; done; }
+  gone() { [ ! -e "/proc/$1" ]; }
+  check "Crumpet's own home screen can be made to stop" stops
+  check "Plasma Bigscreen comes when it keeps stopping" wait_for 90 bigscreen_up
+  as_user --wait crumpet-home-switch crumpet
+  check "Crumpet's own home screen comes when it is asked for again" wait_for 90 own_home
+  sleep 20
 fi
 # Here check.py puts the files of checks/all and checks/EDITION. New checks go there, not here.
 # PARTS
