@@ -55,6 +55,8 @@ QtObject {
             then(trouble)
         })
     }
+    /// While the PIN holds, no question stays open for long: whoever entered it may have put the remote down.
+    function held(ask) { return what => ask(Object.assign({}, what, { patience: 120000 })) }
     /// Takes an app away from the child again, once a grown-up has entered the PIN. A game that nobody else
     /// plays can go from the device with it.
     function ungrant(child, app, ask, then, no) {
@@ -63,7 +65,7 @@ QtObject {
             if (!trouble && gone) here.uninstall(app.id)
             then(trouble)
         })
-        ask({ title: qsTr("Take %1 away from %2?").arg(app.name).arg(name), icon: app.icon || "", text: qsTr("It can be given again with the plus."), no: no, choices: [
+        held(ask)({ title: qsTr("Take %1 away from %2?").arg(app.name).arg(name), icon: app.icon || "", text: qsTr("It can be given again with the plus."), no: no, choices: [
             { label: qsTr("Leave it as it is"), sign: "close", run: no },
             { label: qsTr("Take it away"), sign: "minus", about: qsTr("It stays on this TV."), run: take(false) },
             ...(leaves(app, child) ? [{ label: qsTr("Remove it from this TV too"), sign: "bin", danger: true, about: qsTr("What was saved in it stays."), run: take(true) }] : [])] })
@@ -91,14 +93,14 @@ QtObject {
     function offer(home, again, film) {
         const child = all.child
         if (!child) { home.lock(); return }
-        const { id, name } = child, since = home.visit()
+        const { id, name } = child, since = home.visit(), ask = held(home.ask)
         const wishes = wished(child), is = app => wishes.some(one => one.id === app.id)
         const more = [...wishes, ...(again ? [] : [...filmWish(child), ...offers().filter(app => !child.apps.includes(app.id))].filter(app => !is(app)))].filter(app => !film || !app.film)
-        const toFilm = () => lend(child, home.ask, trouble => { home.lock(); home.say(trouble); if (!trouble) home.open() }, home.lock)
+        const toFilm = () => lend(child, ask, trouble => { home.lock(); home.say(trouble); if (!trouble) home.open() }, home.lock)
         if (film && !more.length) { toFilm(); return }
-        const give = app => () => careful(child, app, home.ask, () => grant(child, app, trouble => goOn(home, id, since, trouble, film)), home.lock)
+        const give = app => () => careful(child, app, ask, () => grant(child, app, trouble => goOn(home, id, since, trouble, film)), home.lock)
         const first = film ? [{ label: qsTr("Go on to the film"), sign: "phone", run: toFilm }] : again ? [{ label: qsTr("That is all"), sign: "check", run: home.lock }] : []
-        home.ask({ title: (again ? qsTr("What %1 also wishes for") : qsTr("Another app for %1")).arg(name), no: home.lock,
+        ask({ title: (again ? qsTr("What %1 also wishes for") : qsTr("Another app for %1")).arg(name), no: home.lock,
             text: more.some(app => !app.film) ? qsTr("To take one away again, hold OK on it.") : again ? "" : qsTr("Every app on this device is here already. Others come from Crumpet Market, on your own home screen."),
             choices: more.length ? [...first, ...more.map(app => ({ label: app.name, icon: app.icon || "", sign: app.sign || "", about: (is(app) ? qsTr("%1 wishes for this.").arg(name) + " " : "") + about(app, child), run: app.film ? toFilm : give(app) }))]
                 : [{ label: qsTr("All right"), run: home.lock }] })

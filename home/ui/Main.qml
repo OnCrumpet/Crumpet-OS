@@ -419,7 +419,7 @@ Window {
         const child = family.child
         if (!child) return
         const give = minutes => () => family.ask({ do: "more", who: child.id, minutes: minutes }, trouble => { lock(); say(trouble) })
-        grownUp.ask({ title: qsTr("More time for %1").arg(child.name), text: qsTr("Only today."), no: lock, choices: [15, 30, 60, 1440].map(m => ({ label: m === 1440 ? qsTr("The rest of the day") : Child.minutes(m), sign: "clock", run: give(m) })) })
+        Child.held(grownUp.ask)({ title: qsTr("More time for %1").arg(child.name), text: qsTr("Only today."), no: lock, choices: [15, 30, 60, 1440].map(m => ({ label: m === 1440 ? qsTr("The rest of the day") : Child.minutes(m), sign: "clock", run: give(m) })) })
     }
     function takeApp(app) {
         const child = family.child
@@ -433,11 +433,11 @@ Window {
             Child.goOn(grownUp, child.id, since, trouble)
         }, () => { taking = false; lock() })
     }
-    // What a grown-up does on the page of a child. The PIN holds meanwhile, so nothing stays open for long.
+    // What a grown-up does on the page of a child.
     readonly property var grownUp: ({
         open: () => { const there = windows.windowOf(Child.casting); if (there) windows.goTo(there); else apps.start(Child.casting) },
         pin: then => withPin(qsTr("A film from a phone"), qsTr("A grown-up enters the PIN. Then a phone, tablet or computer can show it here."), then),
-        ask: what => { sheet.from = front; sheet.ask(Object.assign({ patience: 60000 }, what)) }, lock: lock, say: say, visit: () => leavings })
+        ask: what => { sheet.from = front; sheet.ask(what) }, lock: lock, say: say, visit: () => leavings })
     function say(trouble) { if (trouble) notes.say({ icon: "dialog-warning", title: qsTr("That did not work"), text: trouble }) }
     function showSettings(section) { if (stage !== "grown") return; cameFrom = ""; settings.shown = true; settings.show(section) }
     // Leaving it with Back is not "All right": it is still there then.

@@ -29,7 +29,7 @@ FocusScope {
     readonly property var onTheirWay: Games.all.filter(game => apps.coming[game.id] && (child.apps || []).includes(game.id)).map(game => Object.assign({ state: apps.coming[game.id] }, game))
     // Casting is off while a child has the TV, until a grown-up lets a phone show something. Not beside
     // the sentence of a page that is still empty.
-    readonly property var fromPhones: apps.has(Child.casting) && shown.length + onTheirWay.length ? [{ id: Child.casting, name: qsTr("A film from a phone"), sign: "phone", phone: true }] : []
+    readonly property var fromPhones: apps.has(Child.casting) && (shown.length + onTheirWay.length || child.own || family.rules.lent) ? [{ id: Child.casting, name: qsTr("A film from a phone"), sign: "phone", phone: true }] : []
     function wishable(has) {
         // What they put aside is theirs already, and comes back at once.
         const put = away.map(app => Object.assign({}, Games.drawn(app), { aside: true }))

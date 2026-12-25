@@ -492,7 +492,7 @@ Item {
         /// A grown-up on the page of the child. `log` has what became of the PIN.
         function visit() {
             const v = { sheet: null, log: [], left: 0 }
-            v.home = { open: () => v.log.push("open"), pin: next => { v.log.push("pin"); next() }, ask: what => { v.sheet = what }, lock: () => v.log.push("lock"), say: trouble => { if (trouble) v.log.push(trouble) }, visit: () => v.left }
+            v.home = { open: () => v.log.push("open"), pin: next => { v.log.push("pin"); next() }, ask: what => { v.sheet = what; v.waits = what.patience || 0 }, lock: () => v.log.push("lock"), say: trouble => { if (trouble) v.log.push(trouble) }, visit: () => v.left }
             v.names = () => v.sheet.choices.map(one => one.label).join()
             v.press = label => { const s = v.sheet; v.sheet = null; s.choices.find(one => one.label === label).run() }
             return v
@@ -519,12 +519,12 @@ Item {
             family.change({ wishes: ["d", Child.casting, "e"] })
             const v = visit(), film = () => { Child.film(family.child, { lent: null, phone: null, only: false, may_wish: true }, v.home); v.press("A grown-up is here") }
             film()
-            compare(v.names(), "Go on to the film,D,E")
+            compare([v.names(), v.waits].join("|"), "Go on to the film,D,E|120000")
             v.press("D")
             compare(v.names(), "Go on to the film,E")
             v.press("E")
             // Nothing else waits, so it is the film at once, and still with a yes.
-            compare(v.names(), "Allow it this time,Always allow the same one,Not now")
+            compare([v.names(), v.waits].join("|"), "Allow it this time,Always allow the same one,Not now|120000")
             v.sheet.no()
             compare(v.log.join(), "pin,lock")
             // The others can wait.
@@ -534,6 +534,22 @@ Item {
             v.press("Always allow the same one")
             compare(v.log.join(), "pin,lock,pin,lock,open")
             compare(family.child.wishes.join(), "f")
+        }
+        function test_onlyWhatFollowsThePinClosesByItself() {
+            const v = visit()
+            Child.film(family.child, { lent: null, phone: null, only: false, may_wish: true }, v.home)
+            compare(v.waits, 0) // they fetch somebody meanwhile
+            Child.film(family.child, { lent: "one", phone: "192.0.2.7", only: false, may_wish: true }, v.home)
+            compare(v.waits, 0)
+            Child.ungrant(family.child, apps.allowed[0], v.home.ask, () => {}, () => {})
+            compare(v.waits, 120000)
+            // Which websites, on the way to the browser.
+            top.all = [...top.few, { id: Child.browser, name: "Browser" }]
+            family.change({ wishes: [Child.browser] })
+            Child.offer(v.home, true)
+            v.waits = 0
+            v.press("Browser")
+            compare([v.waits, v.sheet.title].join("|"), "120000|Which websites may Lily open?")
         }
         function test_everyWayOutOfAVisitLocks() {
             family.change({ wishes: ["d", "e"] })
@@ -592,9 +608,7 @@ Item {
             compare(left, 1)
             // A press shows that somebody is there.
             ask(1500)
-            wait(900)
-            keys(Qt.Key_Down)
-            wait(900)
+            for (let i = 0; i < 3; i++) { wait(900); keys(Qt.Key_Down) } // the last ones lead nowhere
             compare(left, 1)
             tryVerify(() => left === 2)
         }
@@ -610,6 +624,13 @@ Item {
             family.rules = { may_wish: false }
             tryVerify(() => says().includes("What you put away|For another app, a grown-up presses the lock."))
             page.leave()
+            // With a phone that is allowed there is something to do all the same.
+            family.change({ own: "2026-12-05" })
+            compare(page.list.map(one => one.name).join(), "A film from a phone,Another app")
+            family.change({ own: null })
+            family.rules = { may_wish: true, lent: "one", phone: "192.0.2.7" }
+            compare(page.list.length, 2)
+            family.rules = { may_wish: true }
             // Gone from the TV meanwhile, there is nothing to get back.
             apps.allowed = []
             tryVerify(() => says().includes("There is nothing here yet"))

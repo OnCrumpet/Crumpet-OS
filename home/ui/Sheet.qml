@@ -19,6 +19,9 @@ FocusScope {
     Behavior on opacity { NumberAnimation { duration: Look.quick } }
     readonly property bool shown: opacity === 1 || activeFocus
 
+    // Also a press that leads nowhere shows that somebody is there.
+    Keys.onPressed: event => { if (waiting.running) waiting.restart(); event.accepted = false }
+
     function ask(what) {
         title = what.title || ""
         text = what.text || ""
