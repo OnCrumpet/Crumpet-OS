@@ -117,6 +117,7 @@ private:
     QSettings m_settings;
     Fetch m_fetch;
     const bool m_addedEarly;
+    bool m_aerial = false;
     QVariantList m_home, m_others, m_tools, m_allowed;
     QVariantMap m_starting;
     QString m_late;

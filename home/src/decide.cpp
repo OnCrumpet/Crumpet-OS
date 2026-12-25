@@ -168,7 +168,7 @@ bool isWishedFor(const QString &id)
     return games.contains(id);
 }
 
-QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed, bool addedEarly)
+QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed, bool addedEarly, const QString &wanted)
 {
     QStringList row;
     for (const QString &id : saved)
@@ -186,6 +186,10 @@ QStringList arrange(const QStringList &saved, const QStringList &present, const 
     for (const QString &id : std::as_const(fresh))
         if (!removed.contains(id) && !row.contains(id))
             row << id;
+    if (row.contains(wanted) && !saved.contains(wanted)) {
+        row.removeAll(wanted);
+        row.insert(row.count(own[0]) + row.count(own[1]), wanted);
+    }
     return row;
 }
 

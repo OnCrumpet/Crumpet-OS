@@ -204,6 +204,19 @@ private Q_SLOTS:
         // On a phone, whose dock shows the first four.
         QCOMPARE(arrange({}, {help, "films", browser, "game", market}, {}, false), QStringList({market, browser, help, "films", "game"}));
     }
+    void whatATunerIsForComesFirst()
+    {
+        const QString live = "io.github.oncrumpet.live", photos = "io.github.oncrumpet.photos";
+        const QStringList all = {live, photos, "films", browser, market};
+        QCOMPARE(arrange({}, all, {}, true), QStringList({market, browser, "films", photos, live}));
+        QCOMPARE(arrange({}, all, {}, true, live), QStringList({market, browser, live, "films", photos}));
+        QCOMPARE(arrange({}, {live, photos}, {}, true, live), QStringList({live, photos}));
+        QCOMPARE(arrange({"films", market, browser}, all, {}, true, live), QStringList({"films", market, live, browser, photos}));
+        // Where somebody put it, it stays, and what was taken off does not come back.
+        QCOMPARE(arrange({market, "films", live, browser}, all, {}, true, live), QStringList({market, "films", live, browser, photos}));
+        QCOMPARE(arrange({}, all, {live}, true, live), QStringList({market, browser, "films", photos}));
+        QCOMPARE(arrange({}, {photos, market}, {}, true, live), QStringList({market, photos}));
+    }
     void theWayOutIsSaidThreeTimes()
     {
         QVERIFY(tellsTheWay("game", {}));
