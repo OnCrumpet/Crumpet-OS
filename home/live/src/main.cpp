@@ -4,7 +4,7 @@
 //   crumpet-live --find   looks for channels, without a window, and lists them
 #include "../../photos/src/looks.h"
 #include "../../photos/src/single.h"
-#include "../../photos/src/words.h"
+#include "../../setup/src/setup.h"
 #include "../../src/pads.h"
 #include "../../src/pictures.h"
 #include "live.h"
@@ -61,7 +61,7 @@ int main(int argc, char **argv)
     app.setDesktopFileName(u"io.github.oncrumpet.live"_s);
 
     QCommandLineParser line;
-    const QCommandLineOption from(u"from"_s, u"The folder with ui/ and live/ in it."_s, u"folder"_s, QStringLiteral(SHARE_DIR));
+    const QCommandLineOption from(u"from"_s, u"The folder with ui/, setup/ and live/ in it."_s, u"folder"_s, QStringLiteral(SHARE_DIR));
     line.addOption(from);
     line.addHelpOption();
     line.process(app);
@@ -70,7 +70,11 @@ int main(int argc, char **argv)
     if (single.handOver({}))
         return 0;
 
-    const Words words(line.value(from) + u"/live/words"_s);
+    // The formats of the language and country together. The system does not have every pair, and LANG then
+    // names another country.
+    Setup place(line.value(from) + u"/setup"_s, {line.value(from) + u"/live/words"_s});
+    place.readDevice();
+    QLocale::setDefault(place.locale());
     Looks looks;
     Pads pads(false);
     Live live;

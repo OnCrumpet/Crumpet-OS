@@ -118,6 +118,11 @@ private Q_SLOTS:
             QCOMPARE(said(QLocale::English, QLocale::UnitedStates), half ? u"6:05 PM"_s : u"18:05"_s);
             QCOMPARE(said(QLocale::German, QLocale::Germany), half ? u"6:05 PM"_s : u"18:05"_s);
         }
+        // It is chosen on the home screen, so whoever comes back sees all times written anew.
+        QSignalSpy news(m_live.get(), &Live::newsChanged);
+        m_live->leave();
+        m_live->comeBack();
+        QCOMPARE(news.size(), 1);
     }
 
     void aSearchThatEndsWhileSomebodyIsElsewhere()

@@ -10,9 +10,9 @@ target_link_libraries(air PUBLIC Qt6::Core)
 
 # mpv plays it, in this program. Arch builds mpv and FFmpeg under the GPL, as this repository is.
 add_executable(crumpet-live src/main.cpp src/live.cpp src/picture.cpp src/remote.h
-    ../photos/src/looks.h ../photos/src/single.h ../src/pads.cpp ../src/pictures.cpp)
+    ../photos/src/looks.h ../photos/src/single.h ../setup/src/setup.cpp ../src/pads.cpp ../src/pictures.cpp)
 target_compile_definitions(crumpet-live PRIVATE SHARE_DIR="${share}")
-target_link_libraries(crumpet-live PRIVATE air decide Qt6::Quick Qt6::DBus Qt6::Svg MpvQt::MpvQt PkgConfig::MPV)
+target_link_libraries(crumpet-live PRIVATE air choose decide Qt6::Quick Qt6::DBus Qt6::Svg KF6::ConfigCore MpvQt::MpvQt PkgConfig::MPV)
 
 # Built anew for the test, so that it stops at each read past the end of something.
 add_executable(live-test tests/live.cpp ${air})

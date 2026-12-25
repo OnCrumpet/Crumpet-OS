@@ -354,10 +354,10 @@ void Live::comeBack()
     if (!m_left)
         return;
     m_left = false;
-    if (m_channels.readGuide()) {
-        ++m_news;
-        Q_EMIT newsChanged();
-    }
+    m_channels.readGuide();
+    // Also without a new guide: how the time is written may have been changed meanwhile.
+    ++m_news;
+    Q_EMIT newsChanged();
     if (!m_on || (m_resting && m_wasPaused))
         return;
     forget();

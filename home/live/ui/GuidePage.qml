@@ -99,7 +99,7 @@ FocusScope {
                 required property int index
                 readonly property real place: page.names + index * page.half * page.perSecond
                 x: device.rightToLeft ? times.width - place - width : place
-                text: live.clock(page.from + index * page.half)
+                text: { live.news; return live.clock(page.from + index * page.half) }
                 color: Look.dim
                 font { pixelSize: 26 * Look.u; features: { "tnum": 1 } }
             }
