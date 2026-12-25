@@ -1,11 +1,13 @@
 // What a playing video tells others: the app that started it, and through MPRIS the system, which
 // pauses it when the TV is turned off and passes on the play key of a headset.
 #pragma once
+#include "steps.h"
 #include <QDBusAbstractAdaptor>
 #include <QObject>
 #include <QStringList>
 #include <QUrl>
 #include <QVariantMap>
+#include <QVideoSink>
 
 class Player : public QObject
 {
@@ -22,10 +24,19 @@ public:
     void setPlaying(bool playing);
     /// One line for the app that started this.
     Q_INVOKABLE void say(const QString &what);
+    /// Where the pictures of the film go.
+    Q_INVOKABLE void watch(QVideoSink *sink);
+    /// The next picture of a stopped film, or with -1 the one before.
+    Q_INVOKABLE void step(int by, qint64 duration) { m_steps.step(by, duration); }
 Q_SIGNALS:
     void play();
     void pause();
+    /// A picture is on the screen.
+    void pictured();
+    /// A step leads to this moment, in milliseconds.
+    void go(qint64 place);
 private:
+    Steps m_steps;
     QString m_file, m_title;
     int m_turn;
     bool m_playing = false;

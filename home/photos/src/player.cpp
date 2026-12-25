@@ -2,12 +2,14 @@
 #include <QCoreApplication>
 #include <QDBusConnection>
 #include <QDBusMessage>
+#include <QVideoFrame>
 #include <cstdio>
 
 using namespace Qt::StringLiterals;
 
 Player::Player(const QString &file, const QString &title, int turn) : m_file(file), m_title(title), m_turn(turn)
 {
+    connect(&m_steps, &Steps::go, this, &Player::go);
     new MprisApp(this);
     new MprisPlayer(this);
     auto bus = QDBusConnection::sessionBus();
@@ -24,6 +26,16 @@ void Player::say(const QString &what)
 {
     std::puts(what.toUtf8().constData());
     std::fflush(stdout);
+}
+
+void Player::watch(QVideoSink *sink)
+{
+    connect(sink, &QVideoSink::videoFrameChanged, this, [this](const QVideoFrame &picture) {
+        if (!picture.isValid())
+            return;
+        m_steps.shown(picture.startTime(), picture.endTime());
+        Q_EMIT pictured();
+    });
 }
 
 void Player::setPlaying(bool playing)

@@ -8,6 +8,7 @@ Item {
     property int index: -1
     property var photo: ({})
     property real zoom: 1
+    property bool opening: false            // the video, which has a program of its own
     readonly property bool failed: whole.status === Image.Error
     readonly property bool ready: whole.status === Image.Ready || failed
     readonly property size shown: Qt.size(whole.paintedWidth, whole.paintedHeight)
@@ -43,11 +44,18 @@ Item {
         Words { text: qsTr("This photo cannot be opened"); color: Look.dim; font.pixelSize: 32 * Look.u }
     }
     Rectangle {
-        visible: slide.photo.video || false
+        visible: (slide.photo.video || false) && !slide.opening
         anchors.centerIn: parent
         width: 170 * Look.u; height: width; radius: width / 2
         color: "#99000000"
         border { width: 4 * Look.u; color: Look.text }
         Sign { anchors.centerIn: parent; name: "begin"; size: 90 * Look.u }
+    }
+    Rectangle {
+        visible: slide.opening
+        anchors.centerIn: parent
+        width: opens.implicitWidth + 80 * Look.u; height: 84 * Look.u; radius: height / 2
+        color: "#99000000"
+        Words { id: opens; anchors.centerIn: parent; text: qsTr("Opening the video…"); font.pixelSize: 32 * Look.u }
     }
 }
