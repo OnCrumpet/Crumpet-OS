@@ -20,6 +20,14 @@ try() { # what crumpet-os-family says, how often home starts, how often Bigscree
   grep -qx "home --as-shipped" "$place/did" || { echo "$4: the person's own changes were not left out"; bad=1; }
 }
 try 10 4 1 "a grown-up"
+
+# A portal that came before the session's surroundings were known is started anew, after they are.
+printf '#!/bin/sh\necho "${0##*/} $*" >> "$place/did"\n' | tee "$place/systemctl" > "$place/dbus-update-activation-environment"
+try 10 4 1 "a portal"
+portal=$(grep -E "^dbus-update|portal|start crumpet-home.target" "$place/did" | grep -v " stop " | tr '\n' ',')
+[ "$portal" = "dbus-update-activation-environment --systemd --all,systemctl --user --no-block try-restart xdg-desktop-portal.service,systemctl --user start crumpet-home.target," ] ||
+  { echo "The portal is not started anew at the right time: $portal"; bad=1; }
+printf '#!/bin/sh\n' | tee "$place/systemctl" > "$place/dbus-update-activation-environment"
 try 1 8 0 "a question that failed"
 try 0 8 0 "a child"
 try 3 8 0 "no answer"
