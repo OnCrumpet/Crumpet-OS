@@ -66,6 +66,8 @@ QStringList Player::command(const Item &item, const QString &keys, const QString
         u"--wayland-app-id=io.github.oncrumpet.cast"_s, u"--title=$>"_s + Stage::tr("Cast to this TV"), u"--stop-screensaver=always"_s, u"--cursor-autohide=always"_s,
         u"--gpu-context=waylandvk,wayland"_s, u"--hwdec=auto-safe"_s, u"--ao=pulse,null"_s, u"--image-display-duration=inf"_s, u"--osd-font=Inter"_s, u"--osd-font-size=30"_s,
         u"--autoload-files=no"_s, u"--network-timeout=20"_s, u"--volume-max=100"_s,
+        // What it keeps of the film behind this place is always the same amount, which asked() counts on.
+        u"--demuxer-max-back-bytes=50MiB"_s, u"--demuxer-donate-buffer=no"_s,
         // A list of parts may name more of them on the web, and nothing on the device. So it does not
         // matter how they are called, and many real ones have odd names.
         u"--demuxer-lavf-o=protocol_whitelist=[http,https,tcp,tls,crypto,data,httpproxy],extension_picky=0,allowed_extensions=ALL,allowed_segment_extensions=ALL"_s};
@@ -272,21 +274,25 @@ void Player::hear(const QJsonObject &said)
         else if (name == "pause"_L1) {
             // Also while it still loads.
             m_paused = now.toBool();
-            if (m_state == Playing || m_state == Paused)
-                return set(m_paused ? Paused : Playing);
+            if (m_state == Playing || m_state == Paused) {
+                set(m_paused ? Paused : Playing);
+                say({u"set_property"_s, u"osd-msg1"_s, words()});
+                return;
+            }
         }
         else
             return;
         if (m_screen)
             catchUp();
         Q_EMIT changed();
+    } else if (said.contains(u"request_id") && said[u"data"].toObject().contains(u"seekable-ranges")) {
+        asked(said[u"data"].toObject());
     } else if (event == "start-file"_L1) {
         // What was said before was about the one before.
         m_loaded = true;
     } else if (event == "playback-restart"_L1 && m_state == Loading) {
-        // Now it can be seen. A song has only its name to show. "$>" says that what follows is a name,
-        // and nothing for mpv to work out.
-        say({u"set_property"_s, u"osd-msg1"_s, rules::isSound(m_item) && !m_item.title.isEmpty() ? u"$>"_s + m_item.title : QString()});
+        // Now it can be seen.
+        say({u"set_property"_s, u"osd-msg1"_s, words()});
         if (!m_screen && !rules::isSound(m_item) && !rules::isPicture(m_item) && !m_item.title.isEmpty())
             say({u"expand-properties"_s, u"show-text"_s, u"$>"_s + m_item.title, 4000});
         set(m_paused ? Paused : Playing);
@@ -341,10 +347,8 @@ void Player::press(const QString &key)
 {
     if (key == QLatin1StringView(okWord)) {
         say({u"cycle"_s, u"pause"_s});
-        say({u"show-progress"_s});
-        // Pausing is the moment to say what else the remote can do. The bar stays under it.
-        if (m_state == Playing && canSeek() && m_seekable)
-            note(Stage::tr("OK goes on. Left and right move ten seconds. Up repeats a part."), 6000);
+        // When it pauses, words() says more than this would, and the bar comes alone.
+        m_state == Playing ? say({u"osd-bar"_s, u"show-progress"_s}) : say({u"show-progress"_s});
     } else if (!canSeek()) {
         return;
     } else if (key == QLatin1StringView(backWord)) {
@@ -355,20 +359,16 @@ void Player::press(const QString &key)
         move(key, -30, Stage::tr("30 seconds back"));
     } else if (key == QLatin1StringView(farOnWord)) {
         move(key, 30, Stage::tr("30 seconds on"));
-    } else if (key == QLatin1StringView(repeatWord) && !m_seekable) {
-        // The beginning may be gone when the end comes. mpv would stand still there, and then end the film.
-        say({u"show-progress"_s});
     } else if (key == QLatin1StringView(repeatWord)) {
         m_knowsUp = true;
         if (m_from < 0) {
             mark(m_at, -1);
             note(Stage::tr("The part to repeat begins here. Press Up again where it ends."), 5000);
         } else if (m_to < 0 && m_at > m_from + 1) {
-            mark(m_from, m_at);
-            // mpv is already a little past the end, and from there it would just play on.
-            m_sinceKey.invalidate(); // The next arrow counts from there.
-            say({u"seek"_s, m_from, u"absolute+exact"_s});
-            note(Stage::tr("This part is repeated now. Up ends that."), 5000);
+            // A sender that cannot send the beginning again: mpv has to have it still, or it would stand still at
+            // the end and then end the film. asked() goes on.
+            m_until = m_at;
+            m_seekable ? repeat() : say({u"get_property"_s, u"demuxer-cache-state"_s});
         } else if (m_to < 0) {
             mark(-1, -1);
             note(Stage::tr("That part is too short. Press Up where it should begin."), 5000);
@@ -379,11 +379,55 @@ void Player::press(const QString &key)
     }
 }
 
+void Player::repeat()
+{
+    mark(m_from, m_until);
+    // mpv is already a little past the end, and from there it would just play on.
+    m_sinceKey.invalidate(); // The next arrow counts from there.
+    say({u"seek"_s, m_from, u"absolute+exact"_s});
+    note(Stage::tr("This part is repeated now. Up ends that."), 5000);
+}
+
+/// What mpv still has of a film that can only be sent from start to end.
+void Player::asked(const QJsonObject &kept)
+{
+    const double until = std::exchange(m_until, -1);
+    if (until < 0 || m_from < 0 || m_to >= 0)
+        return; // Someone pressed something else meanwhile.
+    // It keeps up to 50 MB of what was shown, and throws away the oldest first, some seconds at once. So a
+    // part that takes clearly less than that is still there the next time. 10 seconds are for what it
+    // needs from before the part.
+    const double shown = kept[u"total-bytes"].toDouble() - kept[u"fw-bytes"].toDouble(), most = 45. * 1024 * 1024;
+    for (const QJsonValue &one : kept[u"seekable-ranges"].toArray()) {
+        const double first = one[u"start"].toDouble(), last = one[u"end"].toDouble();
+        if (first <= m_from && last >= until - 1 && std::min(1., (until - m_from + 10) / (until - first)) * shown <= most) {
+            m_until = until;
+            return repeat();
+        }
+    }
+    mark(-1, -1);
+    note(Stage::tr("That part is too long to repeat. Choose a shorter one."), 5000);
+}
+
+/// What stands on the screen as long as nothing else does.
+QString Player::words() const
+{
+    // "$>" says that what follows is a name, and nothing for mpv to work out.
+    const QString song = rules::isSound(m_item) && !m_item.title.isEmpty() ? u"$>"_s + m_item.title : QString();
+    if (!m_paused)
+        return song;
+    QString all = Stage::tr("Paused");
+    if (canSeek())
+        all += u"  ${time-pos}${?duration: / ${duration}}\n"_s + Stage::tr("OK goes on. Left and right move ten seconds. Up repeats a part.");
+    return song.isEmpty() ? all : all + u'\n' + song;
+}
+
 /// The part to repeat. Less than nothing means that no place was chosen.
 void Player::mark(double from, double to)
 {
     m_from = from;
     m_to = to;
+    m_until = -1;
     m_inPart = false; // What mpv said until now may be from a little behind the end.
     say({u"set_property"_s, u"ab-loop-a"_s, from < 0 ? QJsonValue(u"no"_s) : QJsonValue(from)});
     say({u"set_property"_s, u"ab-loop-b"_s, to < 0 ? QJsonValue(u"no"_s) : QJsonValue(to)});

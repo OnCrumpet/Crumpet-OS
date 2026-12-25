@@ -160,8 +160,8 @@ Window {
                     { who: qsTr("Windows"), how: qsTr("Click a film, song or photo with the right mouse button and choose “Cast to Device”.") },
                     { who: qsTr("iPhone and iPad"), how: qsTr("They cannot do this here. A grown-up can send the film to the TV with “Phone as remote” on their own home screen.") }
                 ] : [
-                    { who: qsTr("iPhone and iPad"), how: qsTr("Open “Phone as remote” on the home screen. It sends photos and films from any phone, without an app. AirPlay does not work with this TV.") },
-                    { who: qsTr("Android phone"), how: qsTr("For your own photos and films, open “Phone as remote” too. For videos from the web, install the app Grayjay on the phone and press its cast button.") },
+                    { who: qsTr("iPhone and iPad"), how: qsTr("Open “Phone as remote” on the home screen. It sends photos, films and sound recordings from any phone, without an app. AirPlay does not work with this TV.") },
+                    { who: qsTr("Android phone"), how: qsTr("For your own photos, films and sound recordings, open “Phone as remote” too. For videos from the web, install the app Grayjay on the phone and press its cast button.") },
                     { who: qsTr("Windows"), how: qsTr("Click a film, song or photo with the right mouse button and choose “Cast to Device”.") },
                     { who: qsTr("The whole screen of a computer"), how: qsTr("Get FCast Sender, a free program for Windows, Mac and Linux. A Mac needs it too: AirPlay does not work here.") },
                     { who: qsTr("Netflix, Disney+ and the like"), how: qsTr("They only cast to devices that they or Google have approved. Open them on this TV instead.") }

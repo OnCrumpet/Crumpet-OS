@@ -27,9 +27,9 @@
  "This could not be shown. Many apps with paid films only let their own app or a certified device show them. Open that app or its website on the TV instead.": "无法显示。许多提供付费电影的应用只允许自己的应用或经过认证的设备显示它们。请改为在电视上打开该应用或其网站。",
  "Loading…": "正在加载…",
  "iPhone and iPad": "iPhone 和 iPad",
- "Open “Phone as remote” on the home screen. It sends photos and films from any phone, without an app. AirPlay does not work with this TV.": "在主屏幕上打开“手机当遥控器”。它可以从任何手机发送照片和电影，无需安装应用。这台电视不支持 AirPlay。",
+ "Open “Phone as remote” on the home screen. It sends photos, films and sound recordings from any phone, without an app. AirPlay does not work with this TV.": "在主屏幕上打开“手机当遥控器”。它可以从任何手机发送照片、电影和录音，无需安装应用。这台电视不支持 AirPlay。",
  "Android phone": "Android 手机",
- "For your own photos and films, open “Phone as remote” too. For videos from the web, install the app Grayjay on the phone and press its cast button.": "要发送自己的照片和电影，也请打开“手机当遥控器”。要看网上的视频，请在手机上安装 Grayjay 应用，然后按其中的投放按钮。",
+ "For your own photos, films and sound recordings, open “Phone as remote” too. For videos from the web, install the app Grayjay on the phone and press its cast button.": "要发送自己的照片、电影和录音，也请打开“手机当遥控器”。要看网上的视频，请在手机上安装 Grayjay 应用，然后按其中的投放按钮。",
  "Get FCast Sender, a free program for Windows, Mac and Linux. A Mac needs it too: AirPlay does not work here.": "安装 FCast Sender，这是适用于 Windows、Mac 和 Linux 的免费程序。Mac 也需要它：这里不支持 AirPlay。",
  "Loading what %1 sent…": "正在加载 %1 发送的内容…",
  "This can take a moment. Back stops it.": "可能需要一点时间。按返回键可停止。",
@@ -54,5 +54,7 @@
  "Open an app that can cast to a TV, and choose this TV there. For films of your own that is CastLab or BubbleUPnP, for videos from the web Grayjay.": "打开可以投屏到电视的应用，并在其中选择这台电视。自己的影片用 CastLab 或 BubbleUPnP，网络视频用 Grayjay。",
  "They cannot do this here. A grown-up can send the film to the TV with “Phone as remote” on their own home screen.": "它们在这里做不到。大人可以在自己的主屏幕上用“手机当遥控器”把影片发送到电视。",
  "One phone, tablet or computer was allowed already, and any other is refused. To allow another one, press “A film from a phone” again.": "已经允许了一部手机、平板或电脑，其他设备都会被拒绝。要允许另一台设备，请再次按“手机里的电影”。",
- "Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.": "它在您网络中的地址是 %1。允许后，它可以显示内容和调节音量，直到其他人使用这台电视为止，最长四小时。在这之后，不再允许其他设备。如果您没有预料到此请求，请拒绝。"
+ "Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.": "它在您网络中的地址是 %1。允许后，它可以显示内容和调节音量，直到其他人使用这台电视为止，最长四小时。在这之后，不再允许其他设备。如果您没有预料到此请求，请拒绝。",
+ "Paused": "已暂停",
+ "That part is too long to repeat. Choose a shorter one.": "这一段太长，无法重复。请选短一些的。"
 }
