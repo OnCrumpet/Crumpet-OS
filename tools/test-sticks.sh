@@ -8,8 +8,8 @@
 #   cut       the plug is pulled while it writes, and then it is done again
 #   refuse    nothing is erased with two disks, or less memory than asked for
 #   try       nothing changes on the disk inside, and there is a report
-# Not tried here: the question that a stick without --batch asks, and a disk that keeps something else
-# than was written.
+# Not tried here: the question that a stick without --batch asks, --needs, a disk that keeps something else
+# than was written, disks in a RAID, the security chip, the clock, and a device that was about to erase itself.
 set -uo pipefail
 [ $# -ge 1 ] || { sed -n '2,13s/^# \?//p' "$0"; exit 2; }
 tools=$(dirname "$(readlink -f "$0")") image=$(readlink -f "$1"); shift
@@ -20,7 +20,7 @@ export CRUMPET_VM=$work/vm MTOOLS_SKIP_CHECK=1
 vm() { "$tools/vm.py" "$@"; }
 trap 'vm quit 2>/dev/null; [ -n "${KEEP:-}" ] || rm -rf "$work"' EXIT
 inside=no; [[ $image != *-test.raw ]] || inside=yes
-failed=0
+failed=0 last= # What the box was installed with
 ok() { echo "ok    $1"; }
 bad() { echo "FAIL  $1"; failed=1; }
 check() { local what=$1; shift; if "$@"; then ok "$what"; else bad "$what"; fi; }
@@ -66,13 +66,14 @@ install() { # WHAT IT IS CALLED
   check "$1: it starts by itself, and makes a place for files" wait_for 300 has_files "$work/box"
   if [ $inside = yes ]; then
     check "$1: files go there" wait_for 120 vm sh '[ "$(findmnt -no SOURCE /var)" = /dev/mapper/crumpet-data ]'
-    check "$1: the first setup is there" wait_for 180 vm sh 'systemctl is-active crumpet-setup.service | grep -q activating && pgrep -u crumpet -f crumpet-setup'
+    # Images built with "test" have no first setup.
+    check "$1: the home screen comes up" wait_for 300 vm sh "timeout 90 /usr/lib/crumpet-os/home-is-up"
   else
     echo "      Not looked at inside, as that needs an image built with \"test\": see the picture."
     sleep $((90 * slower))
   fi
   vm shot "$work/$1.png"; pull
-  place "$work/box" > "$work/$1.place"; echo "      its place for files is $(cat "$work/$1.place")"
+  last=$1; place "$work/box" > "$work/$1.place"; echo "      its place for files is $(cat "$work/$1.place")"
   check "$1: that is encrypted" grep -qE '^[0-9a-f-]{36}$' "$work/$1.place"
 }
 
@@ -80,7 +81,7 @@ for test; do
   case $test in
     install) box; install install ;;
     again)
-      [ -e "$work/install.place" ] || { box; install install; }
+      [ "$last" = install ] || { box; install install; }
       install again
       check "again: the place for files is another one" [ "$(cat "$work/again.place")" != "$(cat "$work/install.place")" ] ;;
     copied) copied; install copied ;;

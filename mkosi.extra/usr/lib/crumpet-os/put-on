@@ -37,7 +37,7 @@ stop() {
   [ $listed = yes ] || say "$unlisted"
   shift; for line; do say "$line"; done
   say "Press Enter to switch off."
-  read -r
+  enter || sleep infinity # Red stays until somebody saw it.
   systemctl poweroff
   sleep infinity
 }
@@ -66,7 +66,8 @@ for ((tries = 30; tries > 0; tries--)); do
   compgen -G '/sys/class/net/*/wireless' > /dev/null && wifi=yes
   compgen -G '/sys/class/bluetooth/hci*' > /dev/null && bluetooth=yes
   missing=no; for part in $needs; do [ "${!part:-no}" = yes ] || missing=yes; done
-  [ $missing = yes ] || break
+  # Without anything that is needed, a while too, for the list.
+  [ $missing = no ] && { [ $wifi$bluetooth = yesyes ] || [ $tries -lt 20 ]; } && break
   sleep 1
 done
 serial=$(dmi product_serial) board_id=$(dmi product_uuid)
@@ -143,6 +144,6 @@ big 42 "DONE in $((SECONDS - began)) seconds. Pull out the stick when the device
 [ $listed = yes ] || say "$unlisted"
 [ -z "$note" ] || say "Note: $note"
 [ "$secure_boot" = no ] || say "Secure Boot is on. It has to be switched off in the firmware settings, or nothing will start."
-[ "$ask" = no ] || { say "Press Enter to switch off."; read -r; }
+[ "$ask" = no ] || { say "Press Enter to switch off."; enter; }
 sleep 5
 systemctl poweroff

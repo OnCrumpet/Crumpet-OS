@@ -13,16 +13,18 @@ set -euo pipefail
 [ $# -ge 2 ] || { sed -n '2,13s/^# \?//p' "$0"; exit 2; }
 image=$1 stick=$2; shift 2
 ask=yes memory=0 disk=0 needs=
+gb() { [[ ${1:-} =~ ^[1-9][0-9]*$ ]] || { echo "\"${1:-}\" is not a number of GB." >&2; exit 2; }; }
 while [ $# -gt 0 ]; do
   case $1 in
     --batch) ask=no; shift ;;
-    --memory) memory=$(($2)); shift 2 ;;
-    --disk) disk=$(($2)); shift 2 ;;
-    --needs) [[ $2 =~ ^[a-z\ ]*$ ]]; needs=$2; shift 2 ;;
+    --memory) gb "${2:-}"; memory=$2; shift 2 ;;
+    --disk) gb "${2:-}"; disk=$2; shift 2 ;;
+    --needs) [[ ${2:-} =~ ^((wifi|bluetooth)\ ?)+$ ]] || { echo "Only wifi and bluetooth can be needed." >&2; exit 2; }; needs=$2; shift 2 ;;
     *) echo "What is $1?" >&2; exit 2 ;;
   esac
 done
 . "$(dirname "$0")/stick.sh"
+switch_off
 
 # Nothing is kept on the stick, and its partitions stay as they are. The letters are twice the usual
 # size, to be read from where one stands, and no graphics driver comes in later and changes the size
