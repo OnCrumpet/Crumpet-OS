@@ -160,9 +160,8 @@ void Windows::removed(const QString &id)
     const QString app = open->app, from = open->from;
     const quint32 pid = open->pid;
     m_all.remove(open - m_all.constData());
-    // It does not listen while a box of its own is open in front of it, as in LibreOffice.
     const QString behind = m_behind.take(id);
-    if (Open *one = find(behind); one && one->window && m_closingSince.elapsed() < 10000)
+    if (Open *one = find(behind); one && !m_behind.values().contains(behind) && one->window && m_closingSince.elapsed() < 10000)
         one->window->requestClose();
     Pictures::forget(id);
     if (m_front == id) {
@@ -405,7 +404,7 @@ void Windows::close(const QString &id)
 bool Windows::ofOneApp(const Open &one, const Open &other) const
 {
     // In a Flatpak many have the same number.
-    return (one.app == other.app && !one.app.isEmpty()) || (one.pid == other.pid && (one.app.isEmpty() || other.app.isEmpty()))
+    return (one.app == other.app && (!one.app.isEmpty() || one.pid == other.pid))
         || one.window->parentWindow() == other.window || other.window->parentWindow() == one.window;
 }
 
@@ -426,8 +425,11 @@ void Windows::closeApp(const QString &id)
         if (const auto *parent = window->parentWindow().data(); parent && all.contains(QString::fromLatin1(parent->uuid())))
             m_behind.insert(one, QString::fromLatin1(parent->uuid()));
     }
+    // What has a box of its own in front does not listen, as in LibreOffice. It is asked once that is gone.
+    const QStringList later = m_behind.values();
     for (const QString &one : std::as_const(all))
-        askToClose(one, false);
+        if (!later.contains(one))
+            askToClose(one, false);
     sayWhatStays(all);
 }
 
