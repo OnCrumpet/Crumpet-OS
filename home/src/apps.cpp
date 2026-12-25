@@ -496,6 +496,12 @@ bool Apps::showsIn(const QString &id, const QString &other) const
     return one && its && decide::startOneProgram(KShell::splitArgs(one->exec()), KShell::splitArgs(its->exec()));
 }
 
+bool Apps::awaits(const QString &name, const QString &unit) const
+{
+    const auto one = service(m_starting.value(u"id"_s).toString()), its = service(unit);
+    return one && its && decide::mayBeFrom(KShell::splitArgs(one->exec()), name, KShell::splitArgs(its->exec()));
+}
+
 bool Apps::wasLeft(const QString &id) const
 {
     for (auto left = m_left.cbegin(); left != m_left.cend(); ++left)

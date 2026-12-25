@@ -213,6 +213,10 @@ private Q_SLOTS:
         QVERIFY(startOneProgram(boxed, {"flatpak", "run", "org.example.Launcher", "launcher://game"}));
         QVERIFY(!startOneProgram(boxed, {"flatpak", "run", "tv.kodi.Kodi"}) && !startOneProgram(steam, {"kodi", "steam://a"}) && !startOneProgram(boxed, steam));
         QVERIFY(!startOneProgram({"xdg-open", "steam://a"}, {"xdg-open", "steam://b"}) && !startOneProgram({"flatpak", "run", "org.example.Launcher", "launcher://a"}, {"flatpak", "run", "org.example.Launcher", "launcher://b"}));
+        // A window without a name of its own, in the unit of the first game: it may be the second one.
+        QVERIFY(mayBeFrom({"steam", "steam://b"}, {}, {"steam", "steam://a"}) && !mayBeFrom({"steam", "steam://b"}, "a", {"steam", "steam://a"}));
+        QVERIFY(mayBeFrom({"flatpak", "run", "org.example.Launcher", "launcher://b"}, {}, {"flatpak", "run", "org.example.Launcher", "launcher://a"}));
+        QVERIFY(!mayBeFrom({"kodi"}, {}, {"steam", "steam://a"}) && !mayBeFrom({"xdg-open", "steam://b"}, {}, {"xdg-open", "steam://a"}) && !mayBeFrom({}, {}, {}));
         QVERIFY(!startOneProgram({"wine", "/a.exe"}, {"wine", "/b.exe"}) && !startOneProgram({"flatpak", "install"}, {"flatpak", "install"}) && !startOneProgram({}, {}));
     }
     void theRowKeepsItsOrder()
