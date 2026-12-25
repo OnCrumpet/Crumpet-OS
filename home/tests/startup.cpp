@@ -1,12 +1,32 @@
 // The sound when the device starts: that it comes once, at the right moment, and leaves in peace.
 // No sound server is asked here, so none has to be there.
 #include "../src/startup.h"
+#include <QDir>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
 
 using namespace std::chrono_literals;
+
+/// Plays into the void, and only when the test asks for it.
+class Heard : public Startup
+{
+public:
+    using Startup::Startup, Startup::over, Startup::m_patience;
+    int opened = 0;
+    /// Whether anything was to be heard in the next frames.
+    bool hears(int frames)
+    {
+        std::vector<qint16> sound(size_t(frames) * 2);
+        more = m_once->give(sound.data(), frames);
+        return std::any_of(sound.begin(), sound.end(), [](qint16 one) { return one != 0; });
+    }
+    bool more = true;
+
+protected:
+    void openLoop() override { ++opened; }
+};
 
 class StartupTest : public QObject
 {
@@ -33,8 +53,13 @@ private Q_SLOTS:
         // Settings of its own, and no sound server even where one runs.
         QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, m_settings.path());
         qputenv("PULSE_SERVER", "unix:/nowhere/at/all");
+        qputenv("XDG_STATE_HOME", QFile::encodeName(m_settings.filePath(QStringLiteral("state"))));
     }
-    void init() { QSettings(QStringLiteral("crumpet-home"), QStringLiteral("settings")).clear(); }
+    void init()
+    {
+        QSettings(QStringLiteral("crumpet-home"), QStringLiteral("settings")).clear();
+        QDir(m_settings.filePath(QStringLiteral("state"))).removeRecursively();
+    }
 
     void silenceFirstAndThenAllOfIt()
     {
@@ -80,6 +105,68 @@ private Q_SLOTS:
         QVERIFY(!Startup(m_file, "one").ringing());
         QVERIFY(Startup(m_file, "two").ringing());
         QVERIFY(!Startup(m_file, "two").ringing());
+    }
+    void whatCannotBeWrittenDownIsNotPlayed()
+    {
+        // A file where the folder belongs, as a full disk is hard to have here.
+        QFile inTheWay(m_settings.filePath(QStringLiteral("state")));
+        QVERIFY(inTheWay.open(QFile::WriteOnly));
+        const bool plays = Startup(m_file, "one").ringing();
+        QVERIFY(inTheWay.remove());
+        QVERIFY(!plays);
+        QVERIFY(Startup(m_file, "one").ringing());
+    }
+    void anAppThatOpensMakesItFade()
+    {
+        Heard heard(m_file, "one", 1h);
+        QCOMPARE(heard.opened, 0);
+        heard.setFits(true);
+        QCOMPARE(heard.opened, 1);
+        // It does not take for ever, even if the sound server never answers.
+        QVERIFY(heard.m_patience.isActive());
+        QVERIFY(heard.m_patience.remainingTime() < 60000);
+        QVERIFY(heard.hears(Once::before + Once::rate));
+        heard.setFits(false);
+        QVERIFY(heard.ringing());
+        heard.hears(Once::fade + block);
+        QVERIFY(!heard.more);
+        heard.over();
+        QVERIFY(!heard.ringing());
+        heard.setFits(true);
+        QCOMPARE(heard.opened, 1);
+    }
+    void turningItOffMakesItFade()
+    {
+        Heard heard(m_file, "one", 1h);
+        heard.setFits(true);
+        QVERIFY(heard.hears(Once::before + Once::rate));
+        heard.setOn(false);
+        heard.hears(Once::fade + block);
+        QVERIFY(!heard.more);
+        // Off in the silence, and then an app opens: that does not bring it back.
+        Startup(m_file, "one").setOn(true);
+        Heard early(m_file, "two", 1h);
+        early.setFits(true);
+        early.setOn(false);
+        early.setFits(false);
+        early.setFits(true);
+        QCOMPARE(early.opened, 1);
+    }
+    void beforeItsFirstNoteItWaitsAgain()
+    {
+        Heard heard(m_file, "one", 1h);
+        heard.setFits(true);
+        QVERIFY(!heard.hears(Once::rate));
+        heard.setFits(false);
+        QVERIFY(heard.ringing());
+        // As long as it had left, not as long as playing takes.
+        QVERIFY(heard.m_patience.remainingTime() > 60000);
+        heard.setFits(true);
+        QCOMPARE(heard.opened, 2);
+        // The whole of it, with the silence.
+        QVERIFY(!heard.hears(Once::before));
+        QVERIFY(heard.hears(Once::rate));
+        QVERIFY(heard.more);
     }
     void itWaitsForItsMoment()
     {

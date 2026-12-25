@@ -2,6 +2,7 @@
 // fits is said in ui/Main.qml. It is heard once for each start of the device: not when this program
 // starts again, and not after sleep.
 #pragma once
+#include <QDeadlineTimer>
 #include <QObject>
 #include <QSettings>
 #include <QTimer>
@@ -29,6 +30,10 @@ public:
     bool give(qint16 *to, int frames);
     /// The moment is over: it fades away from here. From any thread.
     void leave() { m_leaves = true; }
+    /// Past the silence, so someone may have heard it.
+    bool begun() const { return m_at > before; }
+    /// From the start again. Only when nobody asks for more.
+    void rewind() { m_at = 0; m_faded = 0; m_leaves = false; }
 
 private:
     std::vector<qint16> m_sound;
@@ -61,16 +66,22 @@ public:
 Q_SIGNALS:
     void changed();
 
-private:
-    enum State { Waits, Plays, Over };
-    void play();
-    void openStream();
+protected:
+    /// The way to the loudspeakers. The tests have their own, as they have no sound server.
+    virtual void openLoop();
     void over();
-    void letGo();
-    QSettings m_settings;
     std::unique_ptr<Once> m_once;
     /// How long it may wait, and then how long it may take.
     QTimer m_patience;
+
+private:
+    enum State { Waits, Plays, Over };
+    void play();
+    void leave();
+    void openStream();
+    void letGo();
+    QSettings m_settings;
+    QDeadlineTimer m_tooLate;
     State m_state = Over;
     bool m_able = false, m_fits = false;
     pa_threaded_mainloop *m_loop = nullptr;

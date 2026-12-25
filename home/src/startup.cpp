@@ -1,5 +1,9 @@
 #include "startup.h"
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QSaveFile>
+#include <QStandardPaths>
 #include <opusfile.h>
 #include <pulse/pulseaudio.h>
 
@@ -23,6 +27,19 @@ std::vector<qint16> readAll(const QString &path)
         have += size_t(got) * 2;
     }
     return sound;
+}
+
+/// Writes down that this start of the device had its sound. False if it had it already, or if that
+/// can't be written, as on a full disk. In a file of its own: the settings can be locked by another
+/// program, and the home screen would wait for that before it draws anything. Not in
+/// XDG_RUNTIME_DIR, which goes when one signs out.
+bool firstTime(const QByteArray &boot)
+{
+    const QString path = QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + u"/crumpet-home/startup-heard"_s;
+    if (QFile last(path); last.open(QFile::ReadOnly) && last.readAll() == boot)
+        return false;
+    QSaveFile now(path);
+    return QDir().mkpath(QFileInfo(path).path()) && now.open(QFile::WriteOnly) && now.write(boot) == boot.size() && now.commit();
 }
 }
 
@@ -59,16 +76,12 @@ Startup::Startup(const QString &file, const QByteArray &boot, std::chrono::milli
     m_patience.setSingleShot(true);
     connect(&m_patience, &QTimer::timeout, this, &Startup::over);
     // Written down before it is played: if this program stops and starts again and again, nobody has
-    // to hear it each time. In the settings, as what is in XDG_RUNTIME_DIR goes when one signs out.
-    const auto last = u"startup-heard"_s;
-    if (boot.isEmpty() || m_settings.value(last).toByteArray() == boot)
-        return;
-    m_settings.setValue(last, boot);
-    m_settings.sync(); // Now, not when this program has time for it: it may never have.
-    if (!m_able || !on())
+    // to hear it each time. Also when it is off, so that turning it on is for the next start.
+    if (boot.isEmpty() || !firstTime(boot) || !m_able || !on())
         return;
     m_once = std::make_unique<Once>(std::move(sound));
     m_state = Waits;
+    m_tooLate.setRemainingTime(patience);
     m_patience.start(patience);
 }
 
@@ -95,8 +108,26 @@ void Startup::setFits(bool fits)
     if (m_state == Waits && fits)
         play();
     else if (m_state == Plays && !fits)
-        m_once->leave();
+        leave();
     Q_EMIT changed();
+}
+
+/// The moment is over while it plays. If only the silence was given so far, it may still come: a TV
+/// that wakes up can lose its sound output for a moment.
+void Startup::leave()
+{
+    if (m_loop)
+        pa_threaded_mainloop_lock(m_loop);
+    const bool begun = m_once->begun();
+    m_once->leave();
+    if (m_loop)
+        pa_threaded_mainloop_unlock(m_loop);
+    if (begun || !on())
+        return;
+    letGo();
+    m_once->rewind();
+    m_state = Waits;
+    m_patience.start(int(m_tooLate.remainingTime()));
 }
 
 void Startup::play()
@@ -104,6 +135,11 @@ void Startup::play()
     m_state = Plays;
     // Whatever becomes of the sound server, the music does not wait for ever.
     m_patience.start(std::chrono::milliseconds(m_once->length() * 1000LL / Once::rate + 5000));
+    openLoop();
+}
+
+void Startup::openLoop()
+{
     // A thread of its own, so that a home screen that is still busy starting does not make it stutter.
     m_loop = pa_threaded_mainloop_new();
     m_context = pa_context_new(pa_threaded_mainloop_get_api(m_loop), "crumpet-home-startup");
@@ -186,4 +222,5 @@ void Startup::letGo()
     m_context = nullptr;
     pa_threaded_mainloop_free(m_loop);
     m_loop = nullptr;
+    m_drains = false;
 }

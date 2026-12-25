@@ -7,7 +7,7 @@
 It is heard once for each start of the device, when the home screen is there. `src/startup.h` plays
 it, and `ui/Main.qml` says when the moment fits: as for the music, and not while the screen is read
 aloud. After the first setup it comes with the home screen, not before. Whoever opens an app
-meanwhile makes it fade within half a second. If the TV's sound is not there within ten seconds, it
+meanwhile makes it fade within half a second; before its first note, it waits again instead. If the TV's sound is not there within ten seconds, it
 is left out. The music waits for it. Settings > Sound turns it off.
 
 A second and a half of silence comes first, since a TV that wakes up for a sound can swallow the
