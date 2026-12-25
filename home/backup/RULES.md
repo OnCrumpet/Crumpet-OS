@@ -3,6 +3,9 @@
 A change to `engine` that breaks one of these is wrong, however useful it is. `tests/rules.py` stops and
 breaks the steps below on purpose and checks them.
 
+0. **Nothing is saved before the person was asked.** What, where and how often is filled in beforehand, and only
+   "Back up" writes it down. Until then no timer and no drive that is plugged in starts anything. What the person
+   turned off is in no later backup.
 1. **Nothing is lost.** A person's file is never replaced or deleted. The drive's older backups go only
    when a newer one is complete, or when the drive is full. The newest three always stay, by their time and by
    the order in which they were made, as a clock can be wrong.

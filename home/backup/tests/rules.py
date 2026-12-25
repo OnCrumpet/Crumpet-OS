@@ -56,6 +56,7 @@ class RulesTest(unittest.TestCase):
         tv.HOME, tv.HERE, tv.KEPT, tv.RUNNING = folder, f"{folder}/crumpet-backup", f"{folder}/k", f"{folder}/run/r"
         tv.MOMENT, tv.CODES, tv.WHOLE, tv.NOTES = (f"{tv.HERE}/{n}" for n in ("moment", "codes.json", "read-back.json", "notes.json"))
         tv.INCOMING = f"{folder}/.crumpet-backup-incoming"
+        tv.change(choice={"without": [], "every": "day"})
         return folder
 
     # ---- 1, 3, 5: putting back -----------------------------------------------------------------

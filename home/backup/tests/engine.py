@@ -1,5 +1,5 @@
 """Backs up a made-up person and puts everything back on another device, with the real restic."""
-import concurrent.futures, datetime, importlib.machinery, importlib.util, json, os, shutil, subprocess, sys, tempfile, time, unittest, unittest.mock
+import concurrent.futures, datetime, io, importlib.machinery, importlib.util, json, os, shutil, subprocess, sys, tempfile, time, unittest, unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.dont_write_bytecode = True
@@ -42,6 +42,7 @@ class EngineTest(unittest.TestCase):
         engine.drives = self.drive
         engine.device_name = lambda: name
         engine.RESERVE = 1 << 20
+        engine.change(choice={"without": [], "every": "day"})  # Without an answer it saves nothing.
         return engine
 
     def file(self, engine, path, text="x", when=1_700_000_000):
@@ -200,7 +201,7 @@ class EngineTest(unittest.TestCase):
 
     def test_every_answer_is_one(self):
         """Also when something is wrong in here. The app waits for it."""
-        os.makedirs(self.tv.KEPT)
+        os.makedirs(self.tv.KEPT, exist_ok=True)
         with open(f"{self.tv.KEPT}/state.json", "w") as f:
             f.write("5")
         done = subprocess.run([f"{HERE}/../engine", "status"], capture_output=True, text=True, env={**os.environ, "HOME": self.tv.HOME})
@@ -500,8 +501,105 @@ class EngineTest(unittest.TestCase):
         self.drive.there = False
         self.assertEqual(tv.back_up(True), {"skipped": True})
         self.drive.there = True
-        tv.change(automatic=False)
+        for every, ago, due in (("never", 90, False), ("week", 1, False), ("week", 6, False), ("week", 6.9, True), ("day", 0.5, False), ("day", 0.9, True)):
+            tv.change(choice={"without": [], "every": every})
+            tv.change_drive("AAAA-1111", last=time.time() - ago * 86400)
+            self.assertEqual("ok" in tv.back_up(True), due, (every, ago))
+
+    def choose(self, engine, line):
+        with unittest.mock.patch.object(sys, "stdin", io.StringIO(line + "\n")):
+            return engine.answer_to(["choose"])
+
+    def test_nothing_is_saved_before_the_person_was_asked(self):
+        tv = self.tv
+        self.fill(tv)
+        os.unlink(f"{tv.KEPT}/state.json")
+        tv.set_up("AAAA-1111", True)
+        for wrong in ("", '{"without": [""], "every": "day"}', '{"without": ["a/b"], "every": "day"}', "{}", "[" * 100_000, '{"without": [], "every": "hour"}', '{"without": [3], "every": "day"}', '{"without": "Music", "every": "day"}', '{"every": "day"}', '{"without": [], "every": []}'):
+            self.assertEqual(self.choose(tv, wrong).get("error"), "usage", wrong[:40])
+            tv.change(choice=wrong)  # Nor when that is what the file says.
+            self.assertEqual(tv.back_up(True), {"skipped": True})
+            self.assertEqual(tv.answer_to(["now"])["error"], "ask_first")
+        with unittest.mock.patch.object(tv, "quiet_run") as told:
+            tv.aside(tv.remind, {**tv.state(), "drives": {"AAAA-1111": {"since": 1}}})
+        told.assert_not_called()
+        self.assertEqual(os.listdir(f"{self.drive.path}/Crumpet Backup/data/snapshots"), [])
+        self.assertEqual(self.choose(tv, '{"without": [], "every": "never"}'), {"ok": True})
         self.assertEqual(tv.back_up(True), {"skipped": True})
+        self.assertTrue(tv.answer_to(["now"])["ok"])
+
+    def inside(self, engine, backup):
+        with engine.opened("AAAA-1111") as path:
+            store = engine.store_on(path, "AAAA-1111")
+            root = engine.find(store, backup)["files"]
+            return {n["path"][len(root) + 1:].replace("\ufffd", "\udce4") for n in engine.contents(store, backup, root) if n["type"] != "dir" and not n["path"].startswith(f"{root}/run/")}
+
+    def test_only_what_was_chosen_is_saved(self):
+        tv = self.tv
+        self.fill(tv)
+        strange = ["A [b]*?", "$HOME", "ends in a space ", " begins with one", "!not", "#hash", "back\\slash", "two\nlines", "old \udce4", "-x", "--exclude=Pictures"]
+        for name in strange:
+            self.file(tv, f"{name}/off")
+            self.file(tv, f"{name}s/on")
+            self.file(tv, f"Pictures/{name}/on")  # Only the one that is directly in the home was turned off.
+        os.symlink("Pictures", f"{tv.HOME}/link")
+        self.file(tv, "$1.txt")
+        tv.set_up("AAAA-1111", True)
+        contacts, fonts = ".local/share/kpeoplevcard", ".local/share/fonts"
+        self.assertEqual(sorted(tv.offered(tv.HOME)), sorted([*strange, *(f"{n}s" for n in strange), "Pictures", "run", tv.LOOSE, contacts, fonts]))
+        pictures = {"Pictures/2024/beach.jpg", "Pictures/2024/best.jpg", *(f"Pictures/{n}/on" for n in strange)}
+        on, loose = {f"{n}s/on" for n in strange}, {"Letter [1].txt", "$1.txt", "link"}
+        hidden = {f"{contacts}/ann.vcf", f"{fonts}/hand.ttf"}
+        for off, wanted in ((strange, pictures | on | loose | hidden), ([*strange, tv.LOOSE], pictures | on | hidden),
+                            ([*strange, tv.LOOSE, contacts], pictures | on | hidden - {f"{contacts}/ann.vcf"}),
+                            ([*strange, "Pictures", fonts], on | loose | hidden - {f"{fonts}/hand.ttf"})):
+            tv.change(choice={"without": off, "every": "day"})
+            done = tv.back_up()
+            self.assertEqual(self.inside(tv, done["backup"]), wanted, off)
+            self.assertEqual(done["unread"], [])
+
+    def test_a_new_folder_is_saved_and_an_empty_choice_is_not(self):
+        tv = self.tv
+        self.fill(tv)
+        tv.set_up("AAAA-1111", True)
+        tv.change(choice={"without": tv.offered(tv.HOME), "every": "day"})
+        self.assertEqual(tv.answer_to(["now"])["error"], "nothing_chosen")
+        self.file(tv, "New/one")
+        self.assertEqual(self.inside(tv, tv.back_up()["backup"]), {"New/one"})
+
+    def test_what_was_turned_off_is_not_called_missing(self):
+        tv = self.tv
+        self.fill(tv)
+        os.symlink(f"{self.place}/elsewhere", f"{tv.HOME}/Music")
+        os.symlink(f"{self.place}/elsewhere", f"{tv.HOME}/Pictures/more")
+        self.file(tv, "../book")
+        os.symlink(f"{self.place}/book", f"{tv.HOME}/book")
+        os.mkdir(f"{self.place}/elsewhere")
+        shutil.rmtree(f"{tv.HOME}/.local/share/fonts")
+        os.symlink(f"{self.place}/elsewhere", f"{tv.HOME}/.local/share/fonts")
+        fonts = ".local/share/fonts"
+        self.assertEqual(sorted(tv.left_behind(tv.HOME)), sorted(["Music", "book", "Pictures/more", fonts]))
+        for off, said in ((tv.LOOSE, ["Pictures/more", fonts]), ("Pictures", ["Music", "book", fonts]), (fonts, ["Music", "book", "Pictures/more"])):
+            self.assertEqual(sorted(tv.left_behind(tv.HOME, [off])), sorted(said))
+
+    def test_the_app_can_turn_off_any_name(self):
+        """It gets and gives back only plain text, whatever a folder is called."""
+        tv, names = self.tv, ["old \udce4", "50% off", "ä b", "two\nlines"]
+        for name in names:
+            self.file(tv, f"{name}/x")
+        ids = [one["id"] for one in json.loads(json.dumps(tv.answer_to(["offer"])))["items"] if one["name"] in names]
+        self.assertTrue(all(one.isascii() for one in ids))
+        self.assertEqual(self.choose(tv, json.dumps({"without": ids, "every": "week"})), {"ok": True})
+        self.assertEqual(sorted(tv.state()["choice"]["without"]), sorted(names))
+        self.assertEqual(sorted(tv.answer_to(["offer"])["choice"]["without"]), sorted(ids))
+        self.assertLessEqual(set(ids), set(tv.answer_to(["sizes"])["sizes"]))
+
+    def test_how_large_it_is(self):
+        self.fill(self.tv)
+        self.file(self.tv, ".hidden", "x" * 1000)
+        found = self.tv.answer_to(["sizes"])["sizes"]
+        self.assertEqual({k: v for k, v in found.items() if k != "run"}, {"Pictures": 3 + 9, ".": 4, ".local/share/fonts": 4, ".local/share/kpeoplevcard": 3})
+        self.assertEqual(self.tv.answer_to(["offer"]), {"items": [{"id": n, "name": n} for n in ("Pictures", "run", ".", ".local/share/fonts", ".local/share/kpeoplevcard")], "choice": {"without": [], "every": "day"}})
 
     def test_no_room(self):
         self.fill(self.tv)

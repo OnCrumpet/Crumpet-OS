@@ -55,7 +55,10 @@ Window {
         mistyped: qsTr("There is a wrong digit somewhere. Compare the code with your note."),
         needs_code: qsTr("This device does not know the code of this drive yet."),
         no_code: qsTr("This drive is used without a code."),
-        no_drive: qsTr("Choose a drive first."),
+        no_drive: qsTr("Plug in a USB stick or disk first."),
+        ask_first: qsTr("Choose what is saved first."),
+        nothing_chosen: qsTr("Everything is turned off. Turn on at least one thing."),
+        too_small: qsTr("What you chose does not fit on this drive. Turn something off, or use a larger one."),
         no_room: qsTr("There is not enough room on this device. Delete something, or put back only some folders."),
         cut_off: qsTr("It was cut off before anything was changed. Start it again."),
         stopped: qsTr("Stopped.")
@@ -108,19 +111,68 @@ Window {
     }
     // Between being asked for and starting there is a moment in which nothing is going on.
     Timer { id: ended; interval: 2500; onTriggered: { if (window.now.now) return; window.home(); } }
-    Binding { target: backup; property: "looking"; value: window.page === "drives" }
+    Binding { target: backup; property: "looking"; value: window.page === "drives" || window.page === "setup" }
+
+    // ---- setting up ------------------------------------------------------------------------------
+
+    property var items: []          // what can be saved: { id, name }
+    property var sizes: ({})
+    property var off: ({})          // the ids that are turned off
+    property string every: "day"
+    property bool coded: true
+    property bool picked_: false    // the person chose the drive, and not we
+    readonly property var kept: items.filter(item => !off[item.id])
+    /// Known only when all of it was counted.
+    readonly property real total: kept.every(item => item.id in sizes) ? kept.reduce((sum, item) => sum + sizes[item.id], 0) : 0
+    readonly property var everies: ({ day: qsTr("Every day"), week: qsTr("Every week"), never: qsTr("Only when I press “Back up”") })
+    /// The drive that is on the page: what the person chose, else what is in use, else the largest that is plugged in.
+    readonly property var target: picked_ ? chosen : drive ? { id: drive.id, name: drive.name } : backup.places.reduce((best, one) => !best || one.size > best.size ? one : best, null)
+    readonly property bool sameDrive: !!drive && !!target && target.id === drive.id
+
+    function called(item) { return ({ ".": qsTr("Files outside of folders"), ".local/share/fonts": qsTr("Fonts you added"), ".local/share/kpeoplevcard": qsTr("Contacts") })[item.name] || item.name }
+    function prepare() {
+        aim = "use"
+        picked_ = false
+        ask(["offer"], "", answer => {
+            items = answer.items
+            every = answer.choice ? answer.choice.every : "day"
+            off = (answer.choice ? answer.choice.without : []).reduce((all, id) => Object.assign(all, { [id]: true }), {})
+            sizes = {}
+            open("setup")
+            backup.ask(["sizes"], "", counted => sizes = counted.sizes || {})
+        })
+    }
+    /// Only this writes down what was chosen, and nothing is saved before it.
+    function choose(done) {
+        ask(["choose"], JSON.stringify({ without: Object.keys(off).filter(id => off[id]), every: every }), done)
+    }
+    function start_() { choose(() => begin(["now"])) }
+    function pressed() {
+        const plugged = target && backup.places.find(one => one.id === target.id)
+        if (!kept.length) trouble = errors.nothing_chosen
+        else if (!target) trouble = errors.no_drive
+        else if (!plugged) trouble = errors.not_there
+        else if (!sameDrive && total > plugged.size) trouble = errors.too_small
+        else {
+            chosen = plugged
+            ask(["peek", chosen.id], "", answer => {
+                found = answer
+                if (answer.known) ask(["use", chosen.id], "", start_)
+                else if (answer.has) open("new")
+                else setUp(!coded)
+            })
+        }
+    }
 
     function pickDrive(place) {
         chosen = place
+        if (aim === "use") { picked_ = true; back(); return }
         ask(["peek", place.id], "", answer => {
             found = answer
-            if (aim === "back") {
-                if (!answer.has) trouble = qsTr("There are no backups on this drive.")
-                else if (answer.known) showBackups()
-                else if (answer.open) ask(["unlock", place.id], "", showBackups)
-                else open("type")
-            } else if (answer.known) ask(["use", place.id], "", home)
-            else open("new")
+            if (!answer.has) trouble = qsTr("There are no backups on this drive.")
+            else if (answer.known) showBackups()
+            else if (answer.open) ask(["unlock", place.id], "", showBackups)
+            else open("type")
         })
     }
     function showBackups() {
@@ -131,13 +183,13 @@ Window {
         })
     }
     function entered(typed) {
-        ask(["unlock", chosen.id], typed, () => { if (aim === "back") showBackups(); else ask(["use", chosen.id], "", home) })
+        ask(["unlock", chosen.id], typed, () => { if (aim === "back") showBackups(); else ask(["use", chosen.id], "", start_) })
     }
     function setUp(open_) {
         ask(["set-up", chosen.id, ...(open_ ? ["--open"] : [])], "", answer => {
             code = answer.code || ""
             instead = false
-            if (code) { trail = []; turn("code") } else begin(["now"])
+            if (code) { trail = []; turn("code") } else start_()
         })
     }
     function putBack(only) {
@@ -159,8 +211,9 @@ Window {
                     + (drive.unread && drive.unread.length ? "\n" + qsTr("Not in the backup: %1").arg(drive.unread.join(", ")) : "") },
         drives: () => ({ heading: aim === "back" ? qsTr("Where is your backup?") : qsTr("Choose a drive"),
             about: aim === "back" ? qsTr("Plug in the drive with your backup.") : qsTr("Plug in a USB stick or disk. What is on it stays, and the backup gets a folder of its own. One that is twice as large as what you keep on this device lasts for years.") }),
-        "new": () => found.has ? { heading: qsTr("There are backups on it already"), about: (found.devices || []).map(one => qsTr("%1: %2").arg(one.name).arg(day(one.last))).join("\n") }
-            : { heading: qsTr("Who may open your backup?"), about: qsTr("It holds your photos, files and contacts.") + "\n\n" + notYet },
+        "new": () => ({ heading: qsTr("There are backups on it already"), about: (found.devices || []).map(one => qsTr("%1: %2").arg(one.name).arg(day(one.last))).join("\n") }),
+        setup: () => ({ heading: qsTr("Back up this device"), about: (now.choice ? qsTr("Changes count once you press one of the first two buttons.") : qsTr("Everything is filled in already. Change what you like, then press “Back up”. Nothing is saved before that.")) + "\n\n" + qsTr("New folders are saved too. What you turn off stays in older backups.") + "\n\n" + notYet }),
+        often: () => ({ heading: qsTr("How often?"), about: qsTr("By itself, while the drive is plugged in.") }),
         code: () => ({ heading: qsTr("Keep this code"), about: qsTr("Write it down or take a photo of it, and don't keep it only on this device. Without it nobody can open the backup on a new device, not even us.") }),
         type: () => ({ heading: qsTr("Type the code"), about: qsTr("The 20 digits that were shown when “%1” was set up.").arg(chosen.name || "") }),
         backups: () => ({ heading: qsTr("Which backup?"), about: qsTr("The newest is first.") }),
@@ -176,9 +229,9 @@ Window {
             const list = []
             if (now.failed && now.failed.command !== "now") list.push({ kind: "says", sign: "warning", label: qsTr("Putting back did not work"), about: explain(now.failed) })
             if (drive) {
-                list.push({ sign: "update", label: qsTr("Back up now"), about: drive.there ? "" : qsTr("Plug in “%1” first.").arg(drive.name), run: () => { if (drive.there) begin(["now"]); else trouble = errors.not_there } })
-                list.push({ kind: "switch", sign: "clock", label: qsTr("Every day by itself"), about: qsTr("While the drive is plugged in."), value: now.automatic, run: () => ask(["automatic", now.automatic ? "off" : "on"], "", () => {}) })
-            } else list.push({ kind: "go", sign: "plus", label: qsTr("Set up a backup"), run: () => { aim = "use"; open("drives") } })
+                list.push({ sign: "update", label: qsTr("Back up now"), about: drive.there ? "" : qsTr("Plug in “%1” first.").arg(drive.name), run: () => { if (!now.choice) prepare(); else if (drive.there) begin(["now"]); else trouble = errors.not_there } })
+                list.push({ kind: "go", sign: "settings", label: qsTr("What is saved, where and how often"), about: now.choice ? everies[now.choice.every] : "", run: prepare })
+            } else list.push({ kind: "go", sign: "plus", label: qsTr("Set up a backup"), run: prepare })
             list.push({ kind: "go", sign: "turn", label: qsTr("Put something back"), run: () => { aim = "back"; open("drives") } })
             if (drive) list.push({ kind: "go", sign: "settings", label: qsTr("The drive and its code"), says: drive.name, run: () => open("drive") })
             const last = now.result
@@ -188,13 +241,21 @@ Window {
         },
         drives: () => backup.places.length ? backup.places.map(place => ({ kind: "go", sign: "cable", label: place.name, about: place.known ? qsTr("In use for backups") : "", says: size(place.size), run: () => pickDrive(place) }))
             : [{ kind: "says", sign: "cable", label: qsTr("No drive is plugged in") }],
-        "new": () => found.has ? [
+        "new": () => [
                 { kind: "go", sign: "plus", label: qsTr("Add this device to them"), about: found.open ? "" : qsTr("With the code of the drive."), run: () => { if (found.open) entered(""); else open("type") } },
-                { sign: "begin", label: qsTr("Start a new backup"), about: qsTr("For when the code is lost. The old backups are put aside on the drive, not deleted."), run: () => { found = Object.assign({}, found, { has: false }); lines.toFirst() } }]
-            : [{ sign: "lock", label: qsTr("Only who has the code"), about: qsTr("You get a code of 20 digits to write down. Best if the drive leaves the house or could be stolen."), run: () => setUp(false) },
-                { sign: "open", label: qsTr("Whoever has the drive"), about: qsTr("No code to lose."), run: () => setUp(true) }],
+                { sign: "begin", label: qsTr("Start a new backup"), about: qsTr("For when the code is lost. The old backups are put aside on the drive, not deleted."), run: () => setUp(!coded) }],
+        setup: () => [
+            { sign: "check", label: qsTr("Back up"), says: total ? size(total) : "", run: pressed },
+            ...(sameDrive && now.choice ? [{ sign: "check", label: qsTr("Only keep these settings"), about: qsTr("Without a backup right now."), run: () => { if (kept.length) choose(home); else trouble = errors.nothing_chosen } }] : []),
+            { kind: "go", sign: "cable", label: qsTr("Where"), about: target ? target.name : qsTr("Plug in a USB stick or disk."), run: () => open("drives") },
+            { kind: "go", sign: "clock", label: qsTr("How often"), about: everies[every], run: () => open("often") },
+            ...(sameDrive ? [] : [{ kind: "switch", sign: "lock", label: qsTr("Lock it with a code"), about: coded ? qsTr("You get 20 digits to write down. Without them nobody can open it.") : qsTr("Whoever has the drive can open it."), value: coded, run: () => coded = !coded }]),
+            { kind: "head", label: qsTr("What is saved") },
+            ...items.map(item => ({ kind: "switch", sign: "open", label: called(item), about: item.id in sizes ? size(sizes[item.id]) : "", value: !off[item.id], run: () => { off = Object.assign({}, off, { [item.id]: !off[item.id] }) } }))],
+        often: () => [["day", qsTr("You lose a day's work at most.")], ["week", qsTr("For a drive that you plug in now and then.")], ["never", qsTr("Nothing happens by itself.")]]
+            .map(one => ({ sign: every === one[0] ? "check" : "clock", label: everies[one[0]], about: one[1], run: () => { every = one[0]; back() } })),
         code: () => [{ sign: "check", label: qsTr("I have kept it"), run: () => {
-            const kept = () => { code = ""; if (drive && !drive.last) begin(["now"]); else home() }
+            const kept = () => { code = ""; if (instead) home(); else start_() }
             if (instead) ask(["only-code", drive.id], code, kept); else kept()
         } }],
         backups: () => backups.map(one_ => ({ kind: "go", sign: "clock", label: day(one_.time), about: one_.mine ? qsTr("This device") : one_.name, says: one_.bytes ? size(one_.bytes) : "",
@@ -209,7 +270,6 @@ Window {
         busy: () => [{ sign: "close", label: qsTr("Stop"), run: () => backup.ask(["stop"], "", () => {}) }],
         drive: () => [
             ...(drive && !drive.open ? [{ sign: "lock", label: qsTr("Get a new code"), about: qsTr("If the old one is lost. It stops working when you have kept the new one."), run: newCode }] : []),
-            { kind: "go", sign: "cable", label: qsTr("Use another drive"), run: () => { aim = "use"; open("drives") } },
             { sign: "delete", danger: true, label: qsTr("Stop backing up to this drive"), about: qsTr("What is on it stays, and still opens with its code."), run: () => ask(["forget", drive.id], "", home) }]
     })
     function newCode() { ask(["new-code", drive.id], "", answer => { code = answer.code; instead = true; trail = []; turn("code") }) }

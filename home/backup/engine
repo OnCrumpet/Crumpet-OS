@@ -12,7 +12,9 @@ crumpet-backup look DRIVE BACKUP         the folders in one
 crumpet-backup fetch DRIVE BACKUP [--only NAME]...    puts it, or only these folders, into a new folder
 crumpet-backup new-code DRIVE            another code; the old one still works too
 crumpet-backup only-code DRIVE           the code from standard input stays, and all others stop working
-crumpet-backup automatic on|off
+crumpet-backup offer                     what can be saved, and what the person chose
+crumpet-backup sizes                     how large each of it is
+crumpet-backup choose                    what is not saved and how often, as JSON from standard input
 crumpet-backup forget DRIVE              stops using it; what is on it stays
 crumpet-backup stop                      ends what is going on
 crumpet-backup begin COMMAND...          the same in the background
@@ -20,7 +22,7 @@ crumpet-backup begin COMMAND...          the same in the background
 It runs as the person and needs no other rights. Every answer is one line of JSON, with "error" in it
 if something went wrong. DRIVE is the number of its file system, from "places".
 """
-import contextlib, datetime, errno, fcntl, hashlib, json, os, re, secrets, shutil, signal, socket, stat, subprocess, sys, threading, time, traceback
+import contextlib, datetime, errno, fcntl, hashlib, json, os, re, secrets, shutil, signal, socket, stat, subprocess, sys, threading, time, traceback, urllib.parse
 
 HOME = os.environ.get("HOME") or os.path.expanduser("~")
 OURS = ".local/share/crumpet-backup"
@@ -38,6 +40,8 @@ FOLDER = "Crumpet Backup"
 CLOCK = "/run/systemd/timesync/synchronized"  # is there once the clock was set
 FREE = 1 << 30                  # stays free on the device
 DAY = 86400
+EVERY = {"day": DAY - 4 * 3600, "week": 7 * DAY - 4 * 3600, "never": None}  # a little early, or each would come later than the last
+LOOSE = "."                     # stands for the files that are in no folder; no folder can be called that
 KEEP = (("%Y-%m-%d", 7), ("%G-%V", 5), ("%Y-%m", 12))  # the newest of each of the last days, weeks and months
 RESERVE = 64 << 20              # on the drive, given up when it is full: making room takes some room too
 SYSTEM = ("/usr/", "/etc/", "/dev/", "/proc/", "/sys/", "/bin/", "/sbin/", "/lib/", "/lib64/", "/opt/")
@@ -156,7 +160,16 @@ def remove(path):
 
 def state():
     known = NOTES and read(NOTES) or read(f"{KEPT}/state.json", {})
-    return {**known, "drives": known.get("drives") or {}, "automatic": known.get("automatic", True)}
+    return {**known, "drives": known.get("drives") or {}, "choice": good_choice(known.get("choice"))}
+
+
+def good_choice(choice):
+    """What the person chose to leave out and how often to back up. None as long as nobody was asked:
+    then nothing is saved at all."""
+    if isinstance(choice, dict) and choice.get("every") in list(EVERY) and isinstance(choice.get("without"), list) \
+            and all(isinstance(one, str) and (one in HIDDEN or one and "/" not in one) for one in choice["without"]):
+        return {"without": choice["without"], "every": choice["every"]}
+    return None
 
 
 @contextlib.contextmanager
@@ -734,18 +747,61 @@ def moment():
     return HOME
 
 
-def left_out(root):
-    """All that is hidden, but for the few folders that hold a person's own things too. For restic a
-    later line wins, and a "!" takes back what one before it said."""
-    literal = re.sub(r"([\\*?\[])", r"\\\1", root)
-    lines = [f"{literal}/.*"]
+def offered(root):
+    """What the person can choose from: each folder, the files beside them, contacts and fonts. What
+    is turned off is remembered and not what is on, so a new folder is saved like the others."""
+    folders, loose = [], False
+    with os.scandir(root) as here:
+        for one in here:
+            if not one.name.startswith("."):
+                if one.is_dir(follow_symlinks=False):
+                    folders.append(one.name)
+                else:
+                    loose = True
+    return sorted(folders, key=str.casefold) + [LOOSE] * loose + [path for path in HIDDEN if real_folder(f"{root}/{path}")]
+
+
+def sizes():
+    """As far as it gets in ten seconds. The app shows the others without one."""
+    until, found = time.monotonic() + 10, {}
+    for one in offered(HOME):
+        total = 0
+        for folder, names, files in os.walk(HOME if one == LOOSE else f"{HOME}/{one}"):
+            if one == LOOSE:
+                names.clear()
+                files = [n for n in files if not n.startswith(".")]
+            for name in files:
+                with contextlib.suppress(OSError):
+                    total += os.lstat(f"{folder}/{name}").st_size
+            if time.monotonic() > until:
+                return found
+        found[one] = total
+    return found
+
+
+def quoted(name):
+    """For the app: an old name that is no proper text would come back from it as another one."""
+    return urllib.parse.quote(name, errors="surrogateescape")
+
+
+def left_out(root, without=()):
+    """All that is hidden, but for the few folders that hold a person's own things too, and what the
+    person turned off. For restic a later line wins, and a "!" takes back what one before it said. As
+    one list, and not in a file: that would come last, and a "$" or a space at the end means something there."""
+    def exact(path):
+        return re.sub(r"([\\*?\[])", r"\\\1", f"{root}/{path}")
+    lines = []
+    if LOOSE in without:
+        # Everything, and then the folders come back in: there can be thousands of files.
+        lines = [f"{exact('')}*", *(f"!{exact(one)}" for one in offered(root) if one != LOOSE and one not in HIDDEN)]
+    lines.append(f"{exact('.')}*")
     for path in HIDDEN:
         parts = path.split("/")
         for n in range(1, len(parts)):
-            at = f"{literal}/{'/'.join(parts[:n])}"
+            at = exact("/".join(parts[:n]))
             lines += [f"!{at}", f"{at}/*"]
-        lines.append(f"!{literal}/{path}")
-    return [*dict.fromkeys(lines), *(f"{literal}/{p}" for p in LEAVE_OUT)]
+        lines.append(f"!{exact(path)}")
+    return [*dict.fromkeys(lines), *(exact(one) for one in without if one != LOOSE), *(f"{exact('')}{p}" for p in LEAVE_OUT)]
 
 
 def not_in_it(link):
@@ -757,7 +813,7 @@ def not_in_it(link):
     return not real.startswith(home) or real.startswith(f"{home}.") and not any(real.startswith(f"{home}{e}/") for e in HIDDEN)
 
 
-def left_behind(root):
+def left_behind(root, without=()):
     """What of the person's is on another disk, in a subvolume of its own or behind a link to a hidden
     folder. None of it is in a snapshot, and of a link only the link is in the backup."""
     here, found = os.stat(HOME).st_dev, []
@@ -775,20 +831,22 @@ def left_behind(root):
                     names.remove(name)
     for folder, names, files in os.walk(HOME):
         if folder == HOME:
-            names[:], files[:] = ([n for n in some if not n.startswith(".")] for some in (names, files))
+            names[:] = [n for n in names if not n.startswith(".") and (LOOSE if os.path.islink(f"{HOME}/{n}") else n) not in without]
+            files[:] = [n for n in files if not n.startswith(".") and LOOSE not in without]
         look(folder, names, files)
     for path in HIDDEN:
-        if there(f"{HOME}/{path}") and os.path.realpath(f"{HOME}/{path}") != f"{os.path.realpath(HOME)}/{path}":
+        if path not in without and there(f"{HOME}/{path}") and os.path.realpath(f"{HOME}/{path}") != f"{os.path.realpath(HOME)}/{path}":
             found.append(path)
     return found
 
 
 def is_due(known):
-    if not known["automatic"] or not known.get("drive") or known["drive"] not in known["drives"]:
+    every = EVERY[known["choice"]["every"]] if known["choice"] else None
+    if not every or not known.get("drive") or known["drive"] not in known["drives"]:
         return False
     last = known["drives"][known["drive"]].get("last")
     # Also when it lies ahead: then the clock was wrong, now or that time.
-    return not last or abs(time.time() - last) > 20 * 3600
+    return not last or abs(time.time() - last) > every
 
 
 def thin_out(store, tag, newest, keep=()):
@@ -867,13 +925,15 @@ def back_up(if_due=False):
     drive = known.get("drive")
     if not drive or drive not in known["drives"]:
         raise No("no_drive")
+    if not known["choice"]:
+        raise No("ask_first")
     with alone():
         began = time.time()
         try:
             tell("backup")
             newest = known["drives"][drive].get("newest") or []
             with opened(drive) as path, with_its_key(drive):
-                result = write_backup(path, drive, this_device(), newest)
+                result = write_backup(path, drive, this_device(), newest, known["choice"]["without"])
             # It is complete, also when that cannot be noted.
             aside(lambda: change_drive(drive, note=True, last=began, trouble=None, unread=result["unread"], bytes=result["bytes"], newest=[result["backup"], *newest][:3]))
             if (known.get("failed") or {}).get("command") == "now":
@@ -888,7 +948,7 @@ def back_up(if_due=False):
             aside(snapshot_away)
 
 
-def write_backup(path, drive, device, newest):
+def write_backup(path, drive, device, newest, without):
     store = store_on(path, drive)
     tag = f"device-{device}"
     store.unlock()
@@ -896,6 +956,8 @@ def write_backup(path, drive, device, newest):
     if read(WHOLE, {}).get("drive") != drive:
         aside(write, WHOLE, {"drive": drive, "names": sorted(names_on(store.at))})
     root = moment()
+    if set(offered(root)) <= set(without):
+        raise No("nothing_chosen")
     summary = {}
 
     def hear(line):
@@ -904,33 +966,26 @@ def write_backup(path, drive, device, newest):
         elif line.get("message_type") == "summary":
             summary.update(line)
 
-    out = os.memfd_create("leave-out")
-    os.write(out, "\n".join(left_out(root)).encode())
-
     def once():
-        os.lseek(out, 0, os.SEEK_SET)
         # 3: some files could not be read. The others are in the backup.
-        return store.run("backup", "--host", device_name(), "--tag", tag, "--exclude-file", f"/proc/self/fd/{out}", "--", root,
-                         lines=hear, fine=(0, 3), fds=(out,))[0]
+        return store.run("backup", "--host", device_name(), "--tag", tag, *(f"--exclude={line}" for line in left_out(root, without)), "--", root,
+                         lines=hear, fine=(0, 3))[0]
     try:
-        try:
-            once()
-        except No as no:
-            if no.answer["error"] != "full":
-                raise
-            # restic also writes on the device, which can be full as well. What the attempt left on the
-            # drive is not cleared up yet, so a full one has nearly nothing.
-            if shutil.disk_usage(path).free > 200_000_000:
-                raise No("no_room") from None
-            # What the attempt left behind goes, and older backups of this device make room.
-            tell("room")
-            with contextlib.suppress(FileNotFoundError):
-                os.unlink(f"{store.folder}/reserve")
-            thin_out(store, tag, newest)
-            once()
-        unread = [os.path.relpath(p, root) for p in dict.fromkeys(item for item, _ in store.wrong)] + (aside(left_behind, root) or [])
-    finally:
-        os.close(out)
+        once()
+    except No as no:
+        if no.answer["error"] != "full":
+            raise
+        # restic also writes on the device, which can be full as well. What the attempt left on the
+        # drive is not cleared up yet, so a full one has nearly nothing.
+        if shutil.disk_usage(path).free > 200_000_000:
+            raise No("no_room") from None
+        # What the attempt left behind goes, and older backups of this device make room.
+        tell("room")
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(f"{store.folder}/reserve")
+        thin_out(store, tag, newest)
+        once()
+    unread = [os.path.relpath(p, root) for p in dict.fromkeys(item for item, _ in store.wrong)] + (aside(left_behind, root, without) or [])
     if not summary.get("snapshot_id"):
         raise No("failed", why="restic did not say that it is done")
     tell("check")
@@ -967,7 +1022,7 @@ def words(text):
 def remind(known):
     """Once in two weeks, when a backup that is wanted could not be made for that long."""
     drive = known["drives"].get(known.get("drive"))
-    if not known["automatic"] or not drive:
+    if not known["choice"] or not EVERY[known["choice"]["every"]] or not drive:
         return
     now, last = time.time(), drive.get("last") or drive.get("since") or 0
     if last > now + DAY and not os.path.exists(CLOCK):
@@ -1172,7 +1227,7 @@ def tidy():
 def status():
     known, job = state(), read(f"{HERE}/job.json", {})
     plugged = {d["id"] for d in drives.list()}
-    return {"automatic": known["automatic"], "drive": known.get("drive"),
+    return {"choice": known["choice"], "drive": known.get("drive"),
             "drives": [{"id": i, "there": i in plugged, **{k: v for k, v in d.items() if k not in ("key", "hint")}} for i, d in known["drives"].items()],
             "now": (now := going_on()), "result": known.get("result"),
             # A fetch that was cut off could not say so itself.
@@ -1230,8 +1285,20 @@ def main(args):
             return fetch(drive, backup, only[1::2])
         case "new-code", [drive]: return another_code(drive)
         case "only-code", [drive]: return only_code(drive, sys.stdin.readline())
-        case "automatic", ["on" | "off" as which]:
-            change(automatic=which == "on")
+        case "offer", []:
+            choice = state()["choice"]
+            return {"items": [{"id": quoted(n), "name": n} for n in offered(HOME)], "choice": choice and {**choice, "without": [quoted(n) for n in choice["without"]]}}
+        case "sizes", []: return {"sizes": {quoted(n): size for n, size in sizes().items()}}
+        case "choose", []:
+            try:
+                asked = json.loads(sys.stdin.readline())
+                choice = isinstance(asked, dict) and isinstance(asked.get("without"), list) and good_choice(
+                    {**asked, "without": [urllib.parse.unquote(n, errors="surrogateescape") if isinstance(n, str) else n for n in asked["without"]]})
+            except (ValueError, RecursionError):
+                choice = None
+            if not choice:
+                raise No("usage")
+            change(choice=choice)
             return {"ok": True}
         case "forget", [drive]:
             with alone():
