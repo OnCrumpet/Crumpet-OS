@@ -549,7 +549,6 @@
  "No other child here has it. What was saved in it stays.": "यहाँ किसी और बच्चे के पास यह नहीं है। इसमें सहेजी गई चीज़ें बनी रहती हैं।",
  "This phone is allowed only this time": "इस फ़ोन को सिर्फ़ इस बार अनुमति है",
  "To take one away again, hold OK on it.": "किसी ऐप को वापस लेने के लिए उस पर OK दबाए रखें।",
- "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "उनके अपने टैबलेट के लिए: तब %1 अपने तय समय में PIN के बिना इसका इस्तेमाल जारी रख सकते हैं। इसे सेटिंग में बंद किया जा सकता है। वाई-फ़ाई रिपीटर के पीछे के दूसरे फ़ोन भी यही डिवाइस माने जा सकते हैं।",
  "It came more than ten minutes after the PIN. To keep it as their own, choose it again with the PIN and stay until the film runs.": "यह PIN के दस मिनट से ज़्यादा बाद आया। इसे बच्चे के अपने डिवाइस के रूप में सहेजने के लिए PIN के साथ फिर से चुनें और फ़िल्म शुरू होने तक रुकें।",
  "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "यह टीवी इसे पहचान नहीं सकता, या इसकी स्टोरेज भरी है। इसलिए अगली बार फिर से PIN की ज़रूरत होगी।",
  "From their own tablet, for example. You allow it for this time or for good, and stay until the film runs.": "जैसे, बच्चे के अपने टैबलेट से। आप इसे इस बार या हमेशा के लिए अनुमति देते हैं और फ़िल्म शुरू होने तक रुकते हैं।",
@@ -567,5 +566,12 @@
  "They see it the next time they use this TV.": "बड़े इसे तब देखेंगे जब वे अगली बार यह टीवी इस्तेमाल करेंगे।",
  "What %1 also wishes for": "%1 को और क्या चाहिए",
  "Go on to the film": "फ़िल्म पर आगे बढ़ें",
- "For another app, a grown-up presses the lock.": "किसी और ऐप के लिए कोई बड़ा ताले को दबाता है।"
+ "For another app, a grown-up presses the lock.": "किसी और ऐप के लिए कोई बड़ा ताले को दबाता है।",
+ "Open %1 together now?": "क्या %1 को अभी साथ में खोलें?",
+ "The first time, it asks a parent a few questions, such as your year of birth and how old %1 is. After that it opens by itself. No account is needed: choose “Skip” there.": "पहली बार यह माता-पिता से कुछ सवाल पूछता है, जैसे आपके जन्म का साल और %1 की उम्र। उसके बाद यह सीधे खुलता है। खाते की ज़रूरत नहीं: वहाँ “Skip” (छोड़ें) चुनें।",
+ "Open it now": "अभी खोलें",
+ "Always without the PIN?": "हमेशा PIN के बिना?",
+ "With the PIN once more, a grown-up lets %1 show films from the same phone from now on.": "एक बार और PIN डालकर कोई बड़ा %1 को अब से उसी फ़ोन से फ़िल्में दिखाने देता है।",
+ "Cartoons, songs and other videos for children, from Google, with some advertising. It leads to no other website but Google's sign-in. The first time, it asks a parent some questions. No account is needed: choose “Skip” there.": "बच्चों के लिए कार्टून, गाने और दूसरे वीडियो, Google की ओर से, कुछ विज्ञापनों के साथ। यह Google साइन-इन के अलावा किसी और वेबसाइट पर नहीं ले जाता। पहली बार यह माता-पिता से कुछ सवाल पूछता है। खाते की ज़रूरत नहीं: वहाँ “Skip” (छोड़ें) चुनें।",
+ "Asks for the PIN once more. For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "PIN एक बार और पूछता है। उनके अपने टैबलेट के लिए: तब %1 अपने तय समय में PIN के बिना इसका इस्तेमाल जारी रख सकते हैं। इसे सेटिंग में बंद किया जा सकता है। वाई-फ़ाई रिपीटर के पीछे के दूसरे फ़ोन भी यही डिवाइस माने जा सकते हैं।"
 }

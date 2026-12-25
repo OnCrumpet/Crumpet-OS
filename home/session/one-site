@@ -1,0 +1,26 @@
+#!/bin/sh
+# A child's website: Crumpet Browser with nothing else in it. It has a folder of its own beside the
+# games that the child saves, so it knows neither the grown-ups' sign-ins nor another child's answers.
+#   one-site NAME ADDRESS TITLE [ADDRESS TITLE]
+# The second one is a website that the first cannot do without. The browser shows it on its first page too.
+# These come from an entry of ours, not from a person: nothing is escaped here.
+set -eu
+umask 077
+place=$HOME/.config/crumpet-only-$1
+mkdir -p "$place"
+
+# Written anew each time: whatever was changed there does not last.
+put() { cat > "$place/$1.new" && mv -f "$place/$1.new" "$place/$1"; }
+also=
+[ $# -lt 5 ] || also=",{\"id\":\"also\",\"url\":\"$4\",\"name\":\"$5\",\"ownSession\":false,\"launcher\":false}"
+put apps.json <<END
+{"apps":[{"id":"$1","url":"$2","name":"$3","ownSession":false,"launcher":false}$also]}
+END
+# The browser's parental lock: only what is among its apps opens. Its PIN would be a hash of 32 bytes.
+# This is one of 16, so no PIN is the right one, and nobody has to think of one.
+put lock.json <<END
+{"salt":"00000000000000000000000000000000","hash":"00000000000000000000000000000000","homeOnly":true}
+END
+rm -f "$place/home.json"
+
+exec "${BROWSER_HERE:-crumpet-browser}" --user-data-dir="$place" --app="$1"

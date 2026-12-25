@@ -17,10 +17,11 @@ also so after a start.
 |---|---|
 | Apps | None until you choose some. New apps are never added by themselves. Crumpet Market is not offered, as it adds and removes apps, nor Crumpet Files, which deletes files for everybody, nor are the pages that let phones in as remotes, let them cast, or let an old device bring things. |
 | A film from a phone | While a child has the TV, nothing can be cast to it. "A film from a phone" on the child's home screen, beside the apps you gave them, asks for the PIN. If no grown-up is there, it can wait as a wish. Then the first phone, tablet or computer that is allowed on the page that opens can show anything on it, and no other, also when casting was closed meanwhile. Another one needs the PIN again. So stay until the film runs: before a phone was allowed, the child could allow one. That ends when somebody else goes on, the time is over, the device sleeps or restarts, or after four hours |
-| Their own tablet | Choose "Always allow the same one" there, and the child goes on with that phone or tablet without the PIN, within their time, also on other days. That phone has to be allowed within ten minutes, else it is for this time only and a note says so. No other one is let in that way, except that phones [behind one repeater](#what-it-does-not-do) can look the same. Settings > Children shows it, and can end it |
+| Their own tablet | Choose "Always allow the same one" there, enter the PIN once more, and the child goes on with that phone or tablet without the PIN, within their time, also on other days. That phone has to be allowed within ten minutes, else it is for this time only and a note says so. No other one is let in that way, except that phones [behind one repeater](#what-it-does-not-do) can look the same. Settings > Children shows it, and can end it |
 | Putting an app away | Hold OK on it and choose "Put it away". A child does that alone, and gets it back with the plus. It stays theirs, so it still counts among their apps in Settings, which says that it was put away |
 | Taking an app away | Hold OK on it, on the child's home screen, and choose "Take it away". It needs the PIN. Or switch it off in Settings > Children |
 | Wishes | The plus on a child's home screen shows the names and pictures of the other apps you could give them. What they press gets a heart and opens nothing. The child is told that you see it the next time you use the TV, and can fetch you at once. You see it after the PIN and decide. When you gave or took an app on their page, or came for a film, the other wishes are shown before the PIN is over. That list closes by itself after two minutes without a press, but put the remote down only when it is gone. Can be turned off, for all children |
+| YouTube Kids | A picture with a dog on a TV, among the wishes and in Settings > Children. It opens [this website and none but Google's sign-in](#one-website-alone), so nothing is asked about websites. Right after your yes you can open it together: the first time, it asks for your year of birth and how old the child is. No account is needed: choose "Skip" there. It has [some advertising](https://support.google.com/youtubekids/answer/6130541), and is not offered [in every country](https://support.google.com/youtubekids/answer/9597907) |
 | Free games | Five that work with a TV remote are among the wishes, and in Settings, before they are on the device. Your yes downloads the game from Flathub, for everybody here. The child sees "On its way" and how much of it is here, and can press to try again if it did not come. Taking it back stops a download. If the game is here already and no other child has it, you are asked whether to remove it from the device too |
 | The browser | It is your own, with your sign-ins. When you allow it and its parental lock does not keep it to the sites on its first page, you are asked which websites the child may open |
 | One website | Add it to the home screen in Crumpet Browser ("Add this site as an app" in its menu). Then you can give it to a child like an app, and it is found by its picture. Its tile opens the whole browser, so you are asked the same, also when the child has the browser already. Crumpet Browser keeps one such tile for each website |
@@ -143,6 +144,27 @@ download again what the app keeps. What was saved in these games before stays wi
   saved, and so on. That is right only when they are added in the same order and none had been removed before.
 
 This keeps saved games apart. It is no lock: all of them run as the same user.
+
+### One website alone
+
+A tile that somebody adds in Crumpet Browser opens the whole browser. The entries
+`home/session/io.github.oncrumpet.home.only.*.desktop` do not: `one-site`, beside them, starts a second
+Crumpet Browser for the child that knows one website.
+
+- It keeps its things in `~/.local/share/crumpet-children/<child>/.config/crumpet-only-<name>`. So each child has the
+  answers that a parent gave for them, and none of the grown-ups' sign-ins. They go when the profile is removed.
+- Its window calls itself Crumpet Browser. The home screen knows it by the folder in its command line, as the browser
+  moves into a unit of its own.
+- It uses the browser's own parental lock, "only the sites on Home". No PIN opens it: what is written down as the PIN's
+  hash is too short to be one. The rules are written anew at each start.
+- YouTube Kids looks for a Google account at the first visit, before it shows anything. Without
+  `accounts.google.com` it stayed black (tried 25 December 2026), so that website opens too. Signing in with an account
+  there was not tried.
+- Back on the first page of the website leads to the browser's first page, with a tile for each of the two.
+- Like everything here, it holds a child with a remote, not somebody with a keyboard and a terminal.
+
+For another website, go through all of it with only the arrows, OK and Back first. Then add an entry, and a picture and
+the words to `sites` in `home/ui/Games.qml`. No logo, only a drawing of our own.
 
 ### Questions
 

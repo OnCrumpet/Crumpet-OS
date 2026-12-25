@@ -1,0 +1,8 @@
+# The first time it looks for a Google account before it shows anything, and stays black without that website.
+# For children only: decide::isOnlySite keeps it out of the grown-ups' lists. What it is about is in Games.qml.
+[Desktop Entry]
+Type=Application
+Name=YouTube Kids
+Exec=/usr/lib/crumpet-home/one-site youtubekids https://www.youtubekids.com/ "YouTube Kids" https://accounts.google.com/ Google
+Icon=io.github.oncrumpet.home.only.youtubekids
+NoDisplay=true

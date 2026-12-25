@@ -118,6 +118,7 @@ target_link_libraries(crumpet-home PRIVATE Qt6::WaylandClient PkgConfig::WAYLAND
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_test(NAME family COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/family.py)
 add_test(NAME start COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/start.sh)
+add_test(NAME one-site COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/one-site.sh)
 
 add_subdirectory(photos)
 add_subdirectory(help)
@@ -129,7 +130,7 @@ install(DIRECTORY words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)
 install(DIRECTORY music/layers/ music/changes DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/music)
 install(DIRECTORY clicks DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home FILES_MATCHING PATTERN "*.ogg")
 install(PROGRAMS session/crumpet-tv-session session/crumpet-home-switch DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(PROGRAMS session/start DESTINATION lib/crumpet-home)
+install(PROGRAMS session/start session/one-site DESTINATION lib/crumpet-home)
 # Keeps the children's profiles and their time. A part of the system, out of the apps' reach.
 install(PROGRAMS family/family DESTINATION lib/crumpet-os)
 install(PROGRAMS family/crumpet-os-family DESTINATION ${CMAKE_INSTALL_BINDIR})
@@ -142,6 +143,9 @@ install(DIRECTORY session/kwin-script/ DESTINATION ${CMAKE_INSTALL_DATADIR}/kwin
 install(FILES session/crumpet-tv.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/wayland-sessions)
 install(FILES session/crumpet-home.target DESTINATION lib/systemd/user)
 install(FILES session/io.github.oncrumpet.home.desktop session/io.github.oncrumpet.home.try.desktop
+    session/io.github.oncrumpet.home.only.youtubekids.desktop
     DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES session/home.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
     RENAME io.github.oncrumpet.home.svg)
+install(FILES ui/signs/only-cartoons.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
+    RENAME io.github.oncrumpet.home.only.youtubekids.svg)

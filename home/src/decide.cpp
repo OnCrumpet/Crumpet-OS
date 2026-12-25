@@ -43,7 +43,12 @@ bool mayStart(const QString &id, const QStringList &given, const QStringList &of
     return id == casting ? lent : given.contains(id) && offered.contains(id);
 }
 
-static const QLatin1String web("io.github.oncrumpet.browser.app-"), webOfMarket("crumpet-web-");
+static const QLatin1String web("io.github.oncrumpet.browser.app-"), webOfMarket("crumpet-web-"), only("io.github.oncrumpet.home.only.");
+
+bool isOnlySite(const QString &id, const QString &path)
+{
+    return id.startsWith(only) && path.startsWith(QLatin1String("/usr/"));
+}
 
 QStringList namesOf(const QList<std::pair<QString, QString>> &windows)
 {
@@ -131,7 +136,8 @@ static bool isKnownGame(const QString &id)
 bool keepsOneForEach(const QString &id, const QString &path)
 {
     // What one person added for themselves is only found from that person's own folder.
-    return path.startsWith(QLatin1String("/var/lib/flatpak/")) && isKnownGame(id);
+    // Each child also has their own answers on a website: a parent chose there for how old they are.
+    return isOnlySite(id, path) || (path.startsWith(QLatin1String("/var/lib/flatpak/")) && isKnownGame(id));
 }
 
 bool mayLeave(const QString &id, const QString &path, const QStringList &allowed)
@@ -216,6 +222,18 @@ QString entryOf(const QString &windowName, const QString &cgroup, const QStringL
     // Only for these: what Crumpet Market or Steam starts is in their unit and is not them.
     const QString unit = appOfUnit(cgroup);
     return isKnownGame(unit) && ids.contains(unit) ? unit : QString();
+}
+
+QString siteOf(const QString &entry, const QByteArray &command, const QStringList &ids)
+{
+    if (entry != QLatin1String("io.github.oncrumpet.browser"))
+        return entry;
+    // What one-site gives it. The unit is no help: the browser moves into one of its own. It also writes its
+    // command anew, with spaces between the words.
+    static const QRegularExpression folder(QStringLiteral("(?:^|[ \\x{0}])--user-data-dir=/[^ \\x{0}]*/crumpet-only-([a-z0-9]+)(?:[ \\x{0}]|$)"));
+    if (const auto match = folder.match(QString::fromUtf8(command)); match.hasMatch() && ids.contains(only + match.captured(1)))
+        return only + match.captured(1);
+    return entry;
 }
 
 qint64 startOf(const QByteArray &stat)

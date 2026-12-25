@@ -62,10 +62,14 @@ void Windows::endRunner()
         QDBusConnection::sessionBus().asyncCall(QDBusMessage::createMethodCall(u"org.kde.krunner"_s, u"/MainApplication"_s, u"org.qtproject.Qt.QCoreApplication"_s, u"quit"_s));
 }
 
+static QByteArray said(const QString &file, quint32 pid)
+{
+    QFile where(u"/proc/%1/%2"_s.arg(pid).arg(file));
+    return where.open(QIODevice::ReadOnly) ? where.readAll() : QByteArray();
+}
 static QString cgroupOf(quint32 pid)
 {
-    QFile where(u"/proc/%1/cgroup"_s.arg(pid));
-    return where.open(QIODevice::ReadOnly) ? QString::fromUtf8(where.readAll()) : QString();
+    return QString::fromUtf8(said(u"cgroup"_s, pid));
 }
 
 bool Windows::atHome() const
@@ -93,7 +97,7 @@ void Windows::added(PlasmaWindow *window)
         if (!open || window->skipTaskbar())
             return;
         const bool named = !open->app.isEmpty();
-        open->app = m_apps->entryFor(window->appId(), cgroupOf(open->pid));
+        open->app = m_apps->entryFor(window->appId(), cgroupOf(open->pid), said(u"cmdline"_s, open->pid));
         if (!named)
             belong(*open);
         refuse(id);

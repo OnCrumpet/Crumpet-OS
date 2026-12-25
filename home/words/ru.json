@@ -549,7 +549,6 @@
  "No other child here has it. What was saved in it stays.": "Больше ни у кого из детей здесь его нет. Всё, что в нём сохранено, останется.",
  "This phone is allowed only this time": "Этот телефон разрешён только на этот раз",
  "To take one away again, hold OK on it.": "Чтобы убрать приложение, удерживайте на нём OK.",
- "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "Для собственного планшета: %1 сможет и дальше пользоваться им без PIN-кода в пределах своего времени. Отменить это можно в настройках. За повторителем Wi-Fi другие телефоны могут считаться тем же устройством.",
  "It came more than ten minutes after the PIN. To keep it as their own, choose it again with the PIN and stay until the film runs.": "Прошло больше десяти минут после PIN-кода. Чтобы запомнить его, выберите снова с PIN-кодом и дождитесь начала фильма.",
  "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "Телевизор не может его распознать, или память заполнена. Поэтому в следующий раз снова понадобится PIN-код.",
  "From their own tablet, for example. You allow it for this time or for good, and stay until the film runs.": "Например, с собственного планшета. Вы разрешаете это на этот раз или навсегда и остаётесь рядом, пока фильм не начнётся.",
@@ -567,5 +566,12 @@
  "They see it the next time they use this TV.": "Взрослые увидят это, когда в следующий раз включат этот телевизор.",
  "What %1 also wishes for": "Чего ещё хочет %1",
  "Go on to the film": "Перейти к фильму",
- "For another app, a grown-up presses the lock.": "За другим приложением — взрослый нажимает на замок."
+ "For another app, a grown-up presses the lock.": "За другим приложением — взрослый нажимает на замок.",
+ "Open %1 together now?": "Открыть %1 вместе сейчас?",
+ "The first time, it asks a parent a few questions, such as your year of birth and how old %1 is. After that it opens by itself. No account is needed: choose “Skip” there.": "В первый раз там зададут родителям несколько вопросов: например, год вашего рождения и сколько лет ребёнку (%1). Потом всё открывается сразу. Аккаунт не нужен: выберите там «Пропустить».",
+ "Open it now": "Открыть сейчас",
+ "Always without the PIN?": "Всегда без PIN-кода?",
+ "With the PIN once more, a grown-up lets %1 show films from the same phone from now on.": "Введя PIN-код ещё раз, взрослый разрешает: %1 сможет и дальше показывать фильмы с этого же телефона.",
+ "Cartoons, songs and other videos for children, from Google, with some advertising. It leads to no other website but Google's sign-in. The first time, it asks a parent some questions. No account is needed: choose “Skip” there.": "Мультфильмы, песни и другие видео для детей от Google, с небольшой рекламой. Не ведёт ни на какой другой сайт, кроме входа в Google. В первый раз родителям зададут несколько вопросов. Аккаунт не нужен: выберите там «Пропустить».",
+ "Asks for the PIN once more. For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "Ещё раз спросит PIN-код. Для собственного планшета: %1 сможет и дальше пользоваться им без PIN-кода в пределах своего времени. Отменить это можно в настройках. За повторителем Wi-Fi другие телефоны могут считаться тем же устройством."
 }

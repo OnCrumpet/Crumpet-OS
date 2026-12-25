@@ -549,7 +549,6 @@
  "No other child here has it. What was saved in it stays.": "Aucun autre enfant ne l’a ici. Ce qui y a été enregistré est conservé.",
  "This phone is allowed only this time": "Ce téléphone n’est autorisé que cette fois",
  "To take one away again, hold OK on it.": "Pour en retirer une, maintenez OK dessus.",
- "For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "Pour sa propre tablette : %1 pourra continuer avec elle sans le code, dans la limite de son temps. Vous pouvez y mettre fin dans les réglages. Derrière un répéteur Wi-Fi, d’autres téléphones peuvent passer pour le même.",
  "It came more than ten minutes after the PIN. To keep it as their own, choose it again with the PIN and stay until the film runs.": "Il est arrivé plus de dix minutes après le code. Pour le retenir comme l’appareil de l’enfant, choisissez-le de nouveau avec le code et restez jusqu’à ce que le film démarre.",
  "This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.": "Cette TV ne peut pas le reconnaître, ou son stockage est plein. Il faudra donc de nouveau le code la prochaine fois.",
  "From their own tablet, for example. You allow it for this time or for good, and stay until the film runs.": "Depuis sa propre tablette, par exemple. Vous l'autorisez pour cette fois ou pour de bon, et restez jusqu'à ce que le film démarre.",
@@ -567,5 +566,12 @@
  "They see it the next time they use this TV.": "Les adultes le verront la prochaine fois qu'ils utiliseront cette TV.",
  "What %1 also wishes for": "Ce que %1 souhaite aussi",
  "Go on to the film": "Continuer vers le film",
- "For another app, a grown-up presses the lock.": "Pour une autre appli, un adulte appuie sur le cadenas."
+ "For another app, a grown-up presses the lock.": "Pour une autre appli, un adulte appuie sur le cadenas.",
+ "Open %1 together now?": "Ouvrir %1 ensemble maintenant ?",
+ "The first time, it asks a parent a few questions, such as your year of birth and how old %1 is. After that it opens by itself. No account is needed: choose “Skip” there.": "La première fois, quelques questions sont posées à un parent, comme votre année de naissance et l'âge de %1. Ensuite, tout s'ouvre directement. Aucun compte n'est nécessaire : choisissez « Ignorer ».",
+ "Open it now": "Ouvrir maintenant",
+ "Always without the PIN?": "Toujours sans le code PIN ?",
+ "With the PIN once more, a grown-up lets %1 show films from the same phone from now on.": "Avec le code PIN encore une fois, un adulte permet à %1 de montrer désormais des films depuis le même téléphone.",
+ "Cartoons, songs and other videos for children, from Google, with some advertising. It leads to no other website but Google's sign-in. The first time, it asks a parent some questions. No account is needed: choose “Skip” there.": "Dessins animés, chansons et autres vidéos pour enfants, par Google, avec un peu de publicité. Ne mène à aucun autre site que la connexion à Google. La première fois, quelques questions sont posées à un parent. Aucun compte n'est nécessaire : choisissez « Ignorer ».",
+ "Asks for the PIN once more. For their own tablet: %1 can then go on with it without the PIN, within their time. You can end that in Settings. Behind a Wi-Fi repeater, other phones there may count as the same one.": "Demande le code PIN encore une fois. Pour sa propre tablette : %1 pourra continuer avec elle sans le code, dans la limite de son temps. Vous pouvez y mettre fin dans les réglages. Derrière un répéteur Wi-Fi, d’autres téléphones peuvent passer pour le même."
 }
