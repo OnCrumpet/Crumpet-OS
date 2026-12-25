@@ -47,6 +47,8 @@
  "There is no such channel": "ऐसा कोई चैनल नहीं है",
  "This TV tuner is for another kind of television": "यह ट्यूनर दूसरी तरह के टीवी के लिए है",
  "This channel is encrypted": "यह चैनल एन्क्रिप्टेड है",
+ "This channel cannot be played": "यह चैनल नहीं चलाया जा सकता",
+ "Its signal may be too weak, or it sends picture or sound of a kind that this app does not know.": "हो सकता है इसका सिग्नल बहुत कमज़ोर हो, या यह ऐसी तस्वीर या आवाज़ भेजता हो जिसे यह ऐप नहीं पहचानता।",
  "This takes a few minutes. You only do it once.": "इसमें कुछ मिनट लगते हैं। यह बस एक बार करना है।",
  "Today": "आज",
  "Tomorrow": "कल",

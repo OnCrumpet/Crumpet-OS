@@ -100,14 +100,26 @@ Live::~Live()
 void Live::setPicture(Picture *picture)
 {
     m_picture = picture;
-    connect(picture, &Picture::seenChanged, this, &Live::changed);
+    connect(picture, &Picture::seenChanged, this, [this] {
+        if (m_picture->seen()) {
+            m_failed = 0;
+            if (m_trouble == "unplayable"_L1)
+                setTrouble({});
+        }
+        Q_EMIT changed();
+    });
     // The stream had a hole, or a file could not be read. What is live goes on.
     connect(picture, &Picture::ended, this, [this] {
-        if (m_store && !m_left)
-            QTimer::singleShot(500, this, [this, store = m_store] {
-                if (store == m_store)
-                    toLive();
-            });
+        if (!m_store || m_left)
+            return;
+        // Nothing came of it three times: that is no hole. It may still be better later, so it goes on trying.
+        const bool hopeless = !m_picture->seen() && ++m_failed >= 3;
+        if (hopeless && m_trouble.isEmpty())
+            setTrouble(u"unplayable"_s);
+        QTimer::singleShot(hopeless ? 3000 : 500, this, [this, store = m_store] {
+            if (store == m_store)
+                toLive();
+        });
     });
 }
 
@@ -145,8 +157,13 @@ void Live::refill()
 void Live::say(Receiver::Trouble what)
 {
     static const char *const names[] = {"", "tuner", "busy", "other", "signal", "encrypted"};
-    m_trouble = QLatin1StringView(names[what]);
-    Q_EMIT troubleChanged();
+    setTrouble(QLatin1StringView(names[what]));
+}
+
+void Live::setTrouble(const QString &what)
+{
+    if (std::exchange(m_trouble, what) != what)
+        Q_EMIT troubleChanged();
 }
 
 /// Also when the TV was only turned off, which pauses, or when the device slept meanwhile.
@@ -232,10 +249,8 @@ void Live::start()
         m_receiver.watch(one.place, one.service.program, m_store);
         break;
     }
-    if (!m_trouble.isEmpty()) {
-        m_trouble.clear();
-        Q_EMIT troubleChanged();
-    }
+    m_failed = 0;
+    setTrouble({});
     m_isLive = true;
     show(0);
     if (before)

@@ -47,6 +47,8 @@
  "There is no such channel": "그런 채널이 없습니다",
  "This TV tuner is for another kind of television": "이 튜너는 다른 방송 방식용입니다",
  "This channel is encrypted": "이 채널은 암호화되어 있습니다",
+ "This channel cannot be played": "이 채널을 재생할 수 없습니다",
+ "Its signal may be too weak, or it sends picture or sound of a kind that this app does not know.": "신호가 너무 약하거나, 이 앱이 지원하지 않는 종류의 영상이나 소리를 보내는 것일 수 있습니다.",
  "This takes a few minutes. You only do it once.": "몇 분 걸립니다. 한 번만 하면 됩니다.",
  "Today": "오늘",
  "Tomorrow": "내일",

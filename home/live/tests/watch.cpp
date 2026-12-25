@@ -291,6 +291,37 @@ private Q_SLOTS:
         }
         m_live->pause(false);
     }
+    void aChannelThatCannotBePlayed()
+    {
+        // As if the stations sent sound of a kind that is not on the list.
+        const auto knows = [this](const QVariant &list) {
+            for (const auto &where : {u"demuxer-lavf-o"_s, u"vd-lavc-o"_s, u"ad-lavc-o"_s})
+                m_picture->setProperty(where, list);
+        };
+        const QVariant all = m_picture->getProperty(u"demuxer-lavf-o"_s);
+        QVERIFY(all.toMap()[u"codec_whitelist"_s].toString().contains("mp2"_L1));
+        const auto back = qScopeGuard([&] { knows(all); });
+        const auto trouble = [this] { return m_live->property("trouble").toString(); };
+        m_live->watch(0);
+        QTRY_VERIFY_WITH_TIMEOUT(m_live->playing(), 20000);
+        QVERIFY(!m_live->failing());
+        knows(QVariantMap{{u"codec_whitelist"_s, u"h264"_s}});
+        m_live->watch(1);
+        QTRY_VERIFY_WITH_TIMEOUT(m_live->failing(), 20000);
+        QCOMPARE(trouble(), QString()); // Once can be a hole.
+        QTRY_COMPARE_WITH_TIMEOUT(trouble(), u"unplayable"_s, 20000);
+        QVERIFY(!m_live->playing());
+        // The next channel starts afresh.
+        m_live->watch(0);
+        QCOMPARE(trouble(), QString());
+        QVERIFY(!m_live->failing());
+        QTRY_COMPARE_WITH_TIMEOUT(trouble(), u"unplayable"_s, 20000);
+        // It goes on by itself once there is something that can be played.
+        knows(all);
+        QTRY_VERIFY_WITH_TIMEOUT(m_live->playing(), 20000);
+        QCOMPARE(trouble(), QString());
+        QVERIFY(!m_live->failing());
+    }
     void puttingAwayWhatIsOn()
     {
         m_live->watch(0);

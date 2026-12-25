@@ -47,6 +47,8 @@
  "There is no such channel": "Diesen Sender gibt es nicht",
  "This TV tuner is for another kind of television": "Dieser TV-Empfänger ist für eine andere Art Fernsehen",
  "This channel is encrypted": "Dieser Sender ist verschlüsselt",
+ "This channel cannot be played": "Dieser Sender lässt sich nicht abspielen",
+ "Its signal may be too weak, or it sends picture or sound of a kind that this app does not know.": "Vielleicht ist das Signal zu schwach, oder er sendet Bild oder Ton in einer Art, die diese App nicht kennt.",
  "This takes a few minutes. You only do it once.": "Das dauert ein paar Minuten und ist nur einmal nötig.",
  "Today": "Heute",
  "Tomorrow": "Morgen",

@@ -47,6 +47,8 @@
  "There is no such channel": "Такого канала нет",
  "This TV tuner is for another kind of television": "Этот ТВ-тюнер для другого вида телевидения",
  "This channel is encrypted": "Этот канал зашифрован",
+ "This channel cannot be played": "Этот канал не удаётся воспроизвести",
+ "Its signal may be too weak, or it sends picture or sound of a kind that this app does not know.": "Возможно, сигнал слишком слабый или канал передаёт изображение либо звук в формате, который это приложение не знает.",
  "This takes a few minutes. You only do it once.": "Это займёт несколько минут и нужно только один раз.",
  "Today": "Сегодня",
  "Tomorrow": "Завтра",
