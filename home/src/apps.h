@@ -34,7 +34,9 @@ public:
     bool wasLeft(const QString &id) const;
     /// A link or a file in another app can open this one: its entry says what it opens. Yes for a window that no app is known by.
     bool canBeLedTo(const QString &id) const;
-    /// It took longer than the home screen waits, and nothing else was started since.
+    /// Somebody has this one before them now, or will have.
+    void inFrontIs(const QString &id);
+    /// It took longer than the home screen waits, and nothing else was opened since.
     bool isLate(const QString &id) const { return !id.isEmpty() && id == m_late; }
     /// The person went to it after all.
     void forgiveLeft() { m_left.clear(); }

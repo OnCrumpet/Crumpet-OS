@@ -115,7 +115,7 @@ void Windows::added(PlasmaWindow *window)
     // Some come without asking to be in front, or before they have drawn anything. Not only the
     // app's own: some windows have a name that no app is known by.
     QTimer::singleShot(5000, window, [this, id] {
-        if (const Open *open = find(id); open && !wasLeft(*open) && atHome() && (!m_apps->starting().isEmpty() || m_apps->isLate(open->app)))
+        if (const Open *open = find(id); open && !wasLeft(*open) && atHome() && (!m_apps->starting().isEmpty() || m_apps->isLate(open->app.isEmpty() ? appOf(*open) : open->app)))
             goTo(id);
     });
 }
@@ -237,6 +237,7 @@ void Windows::activated()
         // It may have drawn nothing yet, for many seconds without a graphics card. On the TV the opening
         // page is under it meanwhile, instead of the home screen.
         m_apps->arrives(m_settles);
+        m_apps->inFrontIs(open->app.isEmpty() ? appOf(*open) : open->app);
     }
     if (front == m_front)
         return;

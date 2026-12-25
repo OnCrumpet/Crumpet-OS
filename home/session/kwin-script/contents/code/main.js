@@ -8,7 +8,8 @@ function arrange(window) {
     if (window.deleted || window.fullScreen || window.minimized) return
     const area = workspace.clientArea(KWin.MaximizeArea, window), is = window.frameGeometry
     if (!window.transient && !window.dialog && window.maximizable) {
-        if (near(is.width, area.width) && near(is.height, area.height)) return
+        // One that asks for the whole screen by itself still has a title bar.
+        if (near(is.width, area.width) && near(is.height, area.height) && window.noBorder) return
         window.noBorder = true
         window.setMaximize(true, true)
         return
