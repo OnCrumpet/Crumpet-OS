@@ -47,10 +47,11 @@ FocusScope {
             return
         }
         const web = one.web !== undefined
-        const open = windows.windowOf(web ? browser : "io.github.oncrumpet.market")
-        // Also when it is open: without an address it shows its first page again.
-        if (web) one.web ? apps.startWith(browser, one.web) : apps.start(browser)
-        else if (!one.find) apps.showInMarket(one.id)
+        const open = windows.windowOf("io.github.oncrumpet.market")
+        // Also when it is open: without an address it shows its first page again. It comes to the front by
+        // itself then. Before, it still shows the page that was open there.
+        if (web) { one.web ? apps.startWith(browser, one.web) : apps.start(browser); return }
+        if (!one.find) apps.showInMarket(one.id)
         else if (!open) apps.start(one.id)
         if (open) windows.goTo(open)
     }
