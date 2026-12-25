@@ -25,6 +25,8 @@ Window {
     readonly property bool plays: video.playbackState === MediaPlayer.PlayingState
     property bool stepping: false       // by the key that is down
     property real zoom: 1
+    // Where one looked last, in parts of the whole picture: what is worth it is often there again.
+    property point looked: Qt.point(0, 0)
     property real acrossBy: 0
     property real downBy: 0
     readonly property bool large: zoom > 1
@@ -38,26 +40,30 @@ Window {
     function wake() { bar = true; hide.restart() }
     // Whoever presses OK again while a slow film opens does not want it to stand still then.
     function toggle() { if (!seen) return; if (plays) video.pause(); else video.play(); wake() }
-    // The buttons do not come back for it: one looks at the picture.
-    function step(by) {
+    // The buttons go: one looks at the picture, and old tapes have their date down there.
+    function step(by, again) {
         if (!seen) return
+        bar = false
         stepping = true
         seek.stop()
         target = -1
-        player.step(by, video.duration)
+        player.step(by, video.duration, again)
     }
     function normal() { zoom = 1; acrossBy = downBy = 0 }
     function larger() {
         if (!seen) return
         bar = false
         zoom = zoom >= 4 ? 1 : zoom * 2
+        acrossBy = looked.x * width * zoom
+        downBy = looked.y * height * zoom
         move(0, 0)
     }
     function move(across, down) {
         const turned = player.turn % 2, seenAs = screen.contentRect
         const mostAcross = Math.max(0, ((turned ? seenAs.height : seenAs.width) * zoom - width) / 2), mostDown = Math.max(0, ((turned ? seenAs.width : seenAs.height) * zoom - height) / 2)
-        acrossBy = Math.max(-mostAcross, Math.min(mostAcross, acrossBy - across * width * 0.18))
-        downBy = Math.max(-mostDown, Math.min(mostDown, downBy - down * height * 0.18))
+        acrossBy = Math.max(-mostAcross, Math.min(mostAcross, acrossBy - across * width * 0.25))
+        downBy = Math.max(-mostDown, Math.min(mostDown, downBy - down * height * 0.25))
+        if (across || down) looked = Qt.point(acrossBy / width / zoom, downBy / height / zoom)
     }
     // Someone went to the home screen. The quick menu is something else: it leaves this window active.
     property bool waits: false
@@ -69,6 +75,7 @@ Window {
     function jump(by, again) {
         wake()
         if (!video.seekable || video.duration <= 0) return
+        player.endSteps()
         held = again ? held + 1 : 0
         const far = Math.min(10000 * (1 + Math.floor(held / 8)), video.duration / 20 + 5000)
         // Not onto the very end: that would leave, and one looks for something.
@@ -87,7 +94,7 @@ Window {
         onPlaybackStateChanged: {
             const plays = playbackState === MediaPlayer.PlayingState    // window.plays follows only after this
             player.playing = device.awake = plays
-            if (plays) window.normal()
+            if (plays) { window.normal(); player.endSteps() }
         }
         onPositionChanged: place => { if (place > 0) window.seen = true }   // also one without a picture
     }
@@ -127,8 +134,9 @@ Window {
             else if (press.isBack(key) || key === Qt.Key_MediaStop) { if (!event.isAutoRepeat) window.say("back") }
             // A key that is still held from a step does not jump, if the film turns out not to have any.
             else if (event.isAutoRepeat && !window.steps && window.stepping && (key === Qt.Key_Left || key === Qt.Key_Right)) return
-            else if (window.steps && (key === Qt.Key_Left || key === Qt.Key_Right)) window.step(key === Qt.Key_Right ? 1 : -1)
+            else if (window.steps && (key === Qt.Key_Left || key === Qt.Key_Right)) window.step(key === Qt.Key_Right ? 1 : -1, event.isAutoRepeat)
             else if (!window.plays && key === Qt.Key_Up) window.larger()
+            else if (!window.plays && window.bar && key === Qt.Key_Down) window.bar = false
             else if (key === Qt.Key_Left || key === Qt.Key_AudioRewind) window.jump(-1, event.isAutoRepeat)
             else if (key === Qt.Key_Right || key === Qt.Key_AudioForward) window.jump(1, event.isAutoRepeat)
             else if (key === Qt.Key_MediaNext) window.say("next")
@@ -176,7 +184,7 @@ Window {
                 horizontalAlignment: Text.AlignLeft   // as the lines above, in Arabic too
                 width: parent.width
                 font.pixelSize: 30 * Look.u
-                text: (window.steps ? [qsTr("Left and right: one picture")] : []).concat(qsTr("Up: larger"), qsTr("OK: go on")).join("   ·   ")
+                text: (window.steps ? [qsTr("Left and right: one picture")] : []).concat(qsTr("Up: larger"), qsTr("Down: hide this"), qsTr("OK: go on")).join("   ·   ")
             }
         }
     }

@@ -29,6 +29,10 @@ struct Film {
     int step(int by)
     {
         steps.step(by, duration);
+        return settle();
+    }
+    int settle()
+    {
         for (int i = 0; i < 20; ++i)
             QCoreApplication::processEvents();
         return now;
@@ -104,9 +108,33 @@ private Q_SLOTS:
     {
         Film film({{0, 40000}, {40000, 80000}, {80000, 120000}, {120000, 160000}});
         for (int i = 0; i < 5; ++i)
-            film.steps.step(1, film.duration);
-        QCOMPARE(film.step(1), 1);
+            film.steps.step(1, film.duration, true);
+        QCOMPARE(film.settle(), 1);
         QCOMPARE(film.asked, 1);
+    }
+    void quickPressesAllCount()
+    {
+        Film film({{0, 40000}, {40000, 80000}, {80000, 120000}, {120000, 160000}, {160000, 200000}});
+        for (int i = 0; i < 3; ++i)
+            film.steps.step(1, film.duration);
+        QCOMPARE(film.settle(), 3);
+        film.steps.step(-1, film.duration);
+        film.steps.step(-1, film.duration);
+        QCOMPARE(film.settle(), 1);
+        // Those past the first picture do not come back later.
+        for (int i = 0; i < 4; ++i)
+            film.steps.step(-1, film.duration);
+        QCOMPARE(film.settle(), 0);
+        QCOMPARE(film.step(1), 1);
+    }
+    void noneWaitsOnceTheFilmGoesOn()
+    {
+        Film film({{0, 40000}, {40000, 80000}, {80000, 120000}, {120000, 160000}, {160000, 200000}});
+        for (int i = 0; i < 3; ++i)
+            film.steps.step(1, film.duration);
+        film.steps.stop();
+        QCOMPARE(film.settle(), 1);
+        QCOMPARE(film.step(1), 2);
     }
 };
 QTEST_GUILESS_MAIN(StepsTest)

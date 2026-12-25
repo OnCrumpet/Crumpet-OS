@@ -118,8 +118,8 @@ FocusScope {
     }
     function move(across, down) {
         const mostAcross = Math.max(0, (front.shown.width * front.zoom - width) / 2), mostDown = Math.max(0, (front.shown.height * front.zoom - height) / 2)
-        acrossBy = Math.max(-mostAcross, Math.min(mostAcross, acrossBy - across * width * 0.18))
-        downBy = Math.max(-mostDown, Math.min(mostDown, downBy - down * height * 0.18))
+        acrossBy = Math.max(-mostAcross, Math.min(mostAcross, acrossBy - across * width * 0.25))
+        downBy = Math.max(-mostDown, Math.min(mostDown, downBy - down * height * 0.25))
     }
     function askSettings() {
         const speed = seconds => ({ label: qsTr("%1 seconds each").arg(seconds), kind: "choice", value: kept.seconds === seconds, run: () => { kept.seconds = seconds } })
