@@ -98,8 +98,6 @@ void Windows::added(PlasmaWindow *window)
     connect(window, &PlasmaWindow::titleChanged, this, [this, window, id] {
         if (Open *open = find(id); open && open->title != window->title()) {
             open->titleBefore = std::exchange(open->title, window->title());
-            if (open->title != m_apps->about(open->app).value(u"name"_s).toString())
-                open->site.clear();
             open->renamed.start();
         }
         update();
@@ -233,10 +231,6 @@ void Windows::activated()
         }
         // The one last used goes first.
         m_all.move(open - m_all.constData(), 0);
-        // The browser does not say which website of Crumpet Market it shows, only when it shows another
-        // of its own.
-        if (const QString id = m_apps->starting().value(u"id"_s).toString(); !id.isEmpty() && open->app == "io.github.oncrumpet.browser"_L1)
-            m_all.first().site = decide::isOnlyAnEntry(id) ? id : QString();
         // It may have drawn nothing yet, for many seconds without a graphics card. The opening page is
         // under it meanwhile, instead of the home screen.
         m_apps->arrives(30000);
@@ -410,6 +404,10 @@ void Windows::askToClose(const QString &id)
 
 void Windows::closeRemoved(const QString &app, const QString &name, bool asked)
 {
+    // The browser does not say when it shows one of these. By now it may be another website, with
+    // something half written.
+    if (decide::isOnlyAnEntry(app))
+        return;
     QStringList all;
     for (const Open &open : std::as_const(m_all)) {
         if (!open.window || open.window->skipTaskbar())
@@ -418,7 +416,7 @@ void Windows::closeRemoved(const QString &app, const QString &name, bool asked)
         // showed something else it stays, whichever website it was started with, and so it does while
         // somebody uses it: they may have removed the website there. When it was removed from here, the
         // browser comes to the front by itself.
-        const bool shows = decide::isOnlyAnEntry(app) ? open.site == app : open.title == name || (open.titleBefore == name && open.renamed.isValid() && open.renamed.elapsed() < 10000);
+        const bool shows = open.title == name || (open.titleBefore == name && open.renamed.isValid() && open.renamed.elapsed() < 10000);
         if (decide::isWebApp(app) ? open.app == "io.github.oncrumpet.browser"_L1 && shows && (asked || open.id != m_front) : open.app == app || appOf(open) == app)
             all << open.id;
     }

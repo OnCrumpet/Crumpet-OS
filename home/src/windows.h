@@ -64,7 +64,6 @@ private:
         QElapsedTimer renamed; // when it got its title
         QString from{}; // The window of another app that led to it, as Photos leads to Phone as remote.
         QElapsedTimer since{}; // when the window came
-        QString site{}; // The browser's: which website of Crumpet Market it was opened with last.
     };
     void added(KWayland::Client::PlasmaWindow *window);
     void removed(const QString &id);

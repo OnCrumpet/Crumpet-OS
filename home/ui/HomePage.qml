@@ -174,7 +174,8 @@ FocusScope {
         // What the keys do here. Said small, and only what is not obvious.
         Row {
             // The other two are only there when all fit.
-            readonly property bool roomy: [okHint, upHint, holdHint, backHint, homeHint].reduce((sum, one) => sum + (one.wanted ? one.width + spacing : 0), 0) <= room
+            readonly property bool roomy: wide <= room
+            readonly property real wide: [okHint, holdHint, backHint, homeHint].reduce((sum, one) => sum + (one.wanted ? one.width + spacing : 0), 0)
             readonly property real room: glance.visible ? hero.width : page.width - 2 * Look.side
             anchors.left: parent.left
             readonly property bool few: page.rowsAt - page.heroAt < 300 // only what matters most
@@ -198,7 +199,7 @@ FocusScope {
             Hint { visible: page.moving !== ""; key: "◀ ▶"; does: qsTr("move it") }
             Hint { visible: page.moving !== ""; key: pads.buttons.ok || qsTr("OK"); does: qsTr("leave it here") }
             Hint { id: okHint; visible: wanted && hints.roomy; wanted: !hints.few && !page.moving && page.at === "start" && page.app !== null && page.app.web === undefined && !page.app.find && !page.app.setting; key: pads.buttons.ok || qsTr("OK"); does: qsTr("see it in Crumpet Market") }
-            Hint { id: upHint; visible: wanted && hints.roomy; wanted: !hints.few && !page.moving && page.at !== "bar" && page.at !== "news" && page.row > 0 && page.shown[page.row - 1].name === "open"; key: "▲"; does: qsTr("Open now") }
+            Hint { id: upHint; visible: wanted && hints.wide + width <= hints.room; wanted: !hints.few && !page.moving && page.at !== "bar" && page.at !== "news" && page.row > 0 && page.shown[page.row - 1].name === "open"; key: "▲"; does: qsTr("Open now") }
             Hint { id: holdHint; visible: wanted; wanted: !page.moving; key: pads.buttons.more || qsTr("Hold OK"); does: qsTr("more choices") }
             Hint { id: backHint; room: 620 * Look.u; visible: wanted && hints.roomy; wanted: !page.moving && page.last !== null && page.at === "home"; key: pads.buttons.back || qsTr("Back"); does: page.last ? qsTr("return to %1").arg(page.last.name) : "" }
             Hint { id: homeHint; room: hints.roomy ? 10000 : hints.room - holdHint.width - hints.spacing; visible: wanted; wanted: !page.moving; key: pads.buttons.ok && !pads.buttons.home ? qsTr("Hold the middle button") : qsTr("Hold Home"); does: qsTr("quick menu, in any app") }
