@@ -21,10 +21,11 @@ class Mix
 {
 public:
     static constexpr int rate = 48000; // Opus knows no other.
-    enum Layer { Bass, Guitar, Vibraphone, Harp, Brushes, Kalimba, BellsOnBeats, BellsBetween, BellsHigh, Layers };
+    enum Layer { Bass, Guitar, Vibraphone, Harp, Brushes, Kalimba, Ambience, AmbienceAlone, BellsOnBeats, BellsBetween, BellsHigh, Layers };
     /// The names of their files.
-    static constexpr std::array<const char *, Layers> names{"bass", "guitar", "vibraphone", "harp", "brushes", "kalimba", "pulse-beats", "pulse-offbeats", "pulse-high"};
-    enum Scene { Home, Settings, Child, Alone };
+    static constexpr std::array<const char *, Layers> names{"bass", "guitar", "vibraphone", "harp", "brushes", "kalimba", "ambience", "ambience-alone", "pulse-beats", "pulse-offbeats", "pulse-high"};
+    /// In the last two the players are gone, and only the ambience stays.
+    enum Scene { Home, Settings, Child, Alone, Typing, Left };
     enum Chime { None, Finished, Failed };
 
     explicit Mix(Beats beats) : m_beats(std::move(beats)) { settle(false); }
