@@ -10,6 +10,8 @@ class Stage : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(bool busy READ busy NOTIFY changed)
+    /// It was let in, and cannot be seen yet.
+    Q_PROPERTY(bool loading READ loading NOTIFY changed)
     /// Whose it is, while something is shown.
     Q_PROPERTY(QString whose READ whose NOTIFY changed)
     /// Why the last one could not be shown, or empty.
@@ -29,6 +31,7 @@ public:
     Player *player() const { return m_player; }
 
     bool busy() const { return m_player->state() != Player::Idle; }
+    bool loading() const { return m_player->state() == Player::Loading; }
     QString whose() const { return busy() ? m_whose.name : QString(); }
     /// The addresses of this device, from which nothing is fetched.
     void setOwn(const QList<QHostAddress> &own) { m_own = own; }

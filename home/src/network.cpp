@@ -7,8 +7,11 @@
 #include <NetworkManagerQt/WirelessDevice>
 #include <NetworkManagerQt/WirelessSecuritySetting>
 #include <NetworkManagerQt/WirelessSetting>
+#include <QDBusConnection>
+#include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
+#include <QDBusVariant>
 
 using namespace Qt::StringLiterals;
 namespace NM = NetworkManager;
@@ -61,6 +64,8 @@ Network::Network(QObject *parent)
     connect(news, &NM::Notifier::primaryConnectionChanged, this, soon);
     connect(news, &NM::Notifier::activeConnectionsChanged, this, soon);
     connect(news, &NM::Notifier::wirelessEnabledChanged, this, soon);
+    connect(news, &NM::Notifier::isConnectivityCheckAvailableChanged, this, soon);
+    connect(news, &NM::Notifier::isConnectivityCheckEnabledChanged, this, soon);
     connect(news, &NM::Notifier::deviceAdded, this, [this] { watchDevices(); });
     connect(news, &NM::Notifier::deviceRemoved, this, [this, soon] {
         if (!wifi())
@@ -128,6 +133,8 @@ void Network::read()
     const auto radio = wifi();
     const auto active = NM::primaryConnection();
     m_hasWifi = !radio.isNull();
+    m_canAsk = NM::isConnectivityCheckAvailable();
+    m_asks = NM::isConnectivityCheckEnabled();
     m_kind = u"none"_s;
     m_name.clear();
     m_address.clear();
@@ -172,6 +179,20 @@ void Network::read()
 
 bool Network::wifiOn() const { return NM::isWirelessEnabled(); }
 void Network::setWifiOn(bool on) { NM::setWirelessEnabled(on); }
+
+void Network::setAsks(bool on)
+{
+    // KDE's library can read this, but not change it. NetworkManager keeps it over a restart.
+    auto call = QDBusMessage::createMethodCall(u"org.freedesktop.NetworkManager"_s, u"/org/freedesktop/NetworkManager"_s, u"org.freedesktop.DBus.Properties"_s, u"Set"_s);
+    call << u"org.freedesktop.NetworkManager"_s << u"ConnectivityCheckEnabled"_s << QVariant::fromValue(QDBusVariant(on));
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(call), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher] {
+        watcher->deleteLater();
+        if (watcher->isError())
+            qWarning() << "The question for the internet could not be changed:" << watcher->error().message();
+        read();
+    });
+}
 
 void Network::look()
 {

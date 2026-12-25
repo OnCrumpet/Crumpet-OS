@@ -11,6 +11,19 @@ bool isBell(Mix::Layer layer) { return layer >= Mix::BellsOnBeats; }
 constexpr qint64 seconds(double many) { return qint64(many * Mix::rate); }
 // From here on the bells are doubled an octave higher: it will not be long now.
 constexpr int nearly = 65;
+// How much of the ambience there is behind the players, in decibels: 7 dB less than the tune. By
+// itself it is played as recorded.
+constexpr double ambience = -1.7;
+/// How long the players take to leave.
+double leaving(Mix::Scene scene)
+{
+    switch (scene) {
+    case Mix::Typing: return 4;
+    case Mix::Alone: return 8;
+    case Mix::Left: return 12;
+    default: return 2;
+    }
+}
 }
 
 Beats Beats::read(const QByteArray &json)
@@ -38,6 +51,9 @@ float Mix::wanted(Layer layer) const
             return away;
         return loud(layer == BellsHigh ? -1 : 0);
     }
+    const bool bare = m_scene == Typing || m_scene == Left;
+    if (layer == AmbienceAlone && !bare)
+        return away;
     double decibels = 0;
     switch (m_scene) {
     case Home:
@@ -49,20 +65,25 @@ float Mix::wanted(Layer layer) const
             return away;
         break;
     case Settings: // No tune beside things to read.
-        if (layer != Bass && layer != Guitar && layer != Brushes)
+        if (layer != Bass && layer != Guitar && layer != Brushes && layer != Ambience)
             return away;
         decibels = layer == Brushes ? -4 : -2;
         break;
     case Alone:
-        if (layer != Guitar && layer != Harp)
+        if (layer != Guitar && layer != Harp && layer != Ambience)
             return away;
         decibels = layer == Guitar ? -3 : 0;
+        break;
+    case Typing: // Nothing with a beat, for whoever looks for letters or thinks of a password.
+    case Left:
+        if (layer != Ambience && layer != AmbienceAlone)
+            return away;
         break;
     }
     // The others make room for the bells, until the chime is over.
     if (m_percent >= 0)
         decibels -= layer == Harp ? 9 : layer == Vibraphone || layer == Kalimba ? 10 : 4;
-    return loud(decibels);
+    return loud(layer == Ambience && !bare ? decibels + ambience : decibels);
 }
 
 void Mix::moment(Scene scene, int percent, bool heard)
@@ -95,7 +116,7 @@ void Mix::settle(bool heard)
         if (isBell(layer))
             go(layer, to, next(m_now), 4);
         else if (to == away) // It leaves from the next beat on,
-            go(layer, to, next(m_now), m_scene == Alone ? 8 : 2);
+            go(layer, to, next(m_now), leaving(m_scene));
         else if (m_moves[i].to == away) // comes in with a bar,
             go(layer, to, next(m_now, true), 1.2);
         else // or only steps back or forward.

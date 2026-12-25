@@ -64,5 +64,6 @@
  "That did not work.": "Das hat nicht geklappt.",
  "At least 4 digits, and not those of the lock screen. If you forget it, the phone may have to be erased.": "Mindestens 4 Ziffern, und nicht die des Sperrbildschirms. Wenn du sie vergisst, muss das Telefon vielleicht gelöscht werden.",
  "Also before everything is erased. This is not the PIN of the lock screen.": "Auch bevor alles gelöscht wird. Das ist nicht die PIN des Sperrbildschirms.",
- "Without one, whoever has this phone open can change or erase the system, and so can a program.": "Ohne PIN kann jeder, der dieses Telefon offen in der Hand hat, das System ändern oder löschen, und auch jedes Programm."
+ "Without one, whoever has this phone open can change or erase the system, and so can a program.": "Ohne PIN kann jeder, der dieses Telefon offen in der Hand hat, das System ändern oder löschen, und auch jedes Programm.",
+ "Places": "Orte"
 }

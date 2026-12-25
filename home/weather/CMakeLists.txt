@@ -14,7 +14,7 @@ target_compile_definitions(crumpet-weather PRIVATE SHARE_DIR="${share}")
 target_link_libraries(crumpet-weather PRIVATE sky choose decide Qt6::Quick Qt6::DBus Qt6::Network Qt6::Svg KF6::ConfigCore)
 
 add_executable(crumpet-clock src/keep.cpp src/keeper.cpp src/chime.cpp src/choices.cpp src/source.cpp)
-target_link_libraries(crumpet-clock PRIVATE sky Qt6::DBus Qt6::Network PkgConfig::PULSE_SIMPLE)
+target_link_libraries(crumpet-clock PRIVATE sky choose Qt6::DBus Qt6::Network PkgConfig::PULSE_SIMPLE)
 
 add_executable(sky-test tests/sky.cpp)
 target_compile_definitions(sky-test PRIVATE WEATHER_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

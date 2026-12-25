@@ -1,5 +1,6 @@
 #include "player.h"
 #include "cell.h"
+#include "stage.h"
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -18,14 +19,17 @@ using namespace std::chrono_literals;
 
 // The live screen of a computer comes as WebRTC, which mpv does not know. GStreamer unpacks it. The
 // sound goes over silence, or a computer that sends none would leave the picture waiting for it.
+// The player is the one that everything in there ends with, also while nothing has come yet.
 // Both are in one house, so no server out on the web is asked for the way (the empty stun-server).
-static const auto fromScreen = uR"(gst-launch-1.0 -q whepclientsrc name=s 'stun-server=""' "signaller::whep-endpoint=$1" 'video-codecs=<VP8>' \
+static const auto fromScreen = uR"(mkfifo /tmp/screen
+gst-launch-1.0 -q whepclientsrc name=s 'stun-server=""' "signaller::whep-endpoint=$1" 'video-codecs=<VP8>' \
   matroskamux name=m streamable=true ! fdsink fd=1 \
   audiotestsrc is-live=true wave=silence ! audio/x-raw,rate=48000,channels=2 ! audiomixer name=a force-live=true ignore-inactive-pads=true \
   ! audio/x-raw,channels=2 ! opusenc ! queue ! m. \
   s.video_0 ! video/x-vp8 ! queue ! m. \
-  s.audio_0 ! audio/x-raw ! audioconvert ! audioresample ! queue ! a. \
-  | { shift; exec "$@"; })"_s;
+  s.audio_0 ! audio/x-raw ! audioconvert ! audioresample ! queue ! a. > /tmp/screen &
+shift
+exec "$@" < /tmp/screen)"_s;
 
 // Where the player's own sound service listens (session/sound.conf).
 static const auto soundFolder = u"/crumpet-cast-sound"_s;
@@ -53,7 +57,7 @@ QStringList Player::command(const Item &item, const QString &keys, const QString
         u"--load-select=no"_s, u"--load-positioning=no"_s, u"--load-commands=no"_s, u"--load-context-menu=no"_s,
         u"--input-default-bindings=no"_s, u"--input-conf=/tmp/keys.conf"_s, u"--input-ipc-client=fd://3"_s, u"--input-media-keys=no"_s, u"--input-terminal=no"_s, u"--msg-level=all=warn"_s,
         u"--fullscreen=no"_s, u"--border=no"_s, u"--window-maximized=yes"_s, u"--force-window=immediate"_s, u"--background-color=#000000"_s,
-        u"--wayland-app-id=io.github.oncrumpet.cast"_s, u"--title=Crumpet Cast"_s, u"--stop-screensaver=always"_s, u"--cursor-autohide=always"_s,
+        u"--wayland-app-id=io.github.oncrumpet.cast"_s, u"--title=$>"_s + Stage::tr("Cast to this TV"), u"--stop-screensaver=always"_s, u"--cursor-autohide=always"_s,
         u"--gpu-context=waylandvk,wayland"_s, u"--hwdec=auto-safe"_s, u"--ao=pulse,null"_s, u"--image-display-duration=inf"_s, u"--osd-font=Inter"_s, u"--osd-font-size=30"_s,
         u"--autoload-files=no"_s, u"--network-timeout=20"_s, u"--volume-max=100"_s,
         // A list of parts may name more of them on the web, and nothing on the device. So it does not
@@ -132,6 +136,8 @@ void Player::play(const Item &item)
         say({u"set_property"_s, u"mute"_s, m_muted});
     }
     m_starts.start();
+    // It can take a while, and a black screen looks as if nothing had come.
+    say({u"set_property"_s, u"osd-msg1"_s, u"$>"_s + Stage::tr("Loading…")});
     if (!m_screen)
         load(item);
     set(Loading);
@@ -190,10 +196,10 @@ bool Player::begin(const Item &item)
         else
             ::dup2(end, 3);
     });
-    connect(m_process, &QProcess::finished, this, &Player::gone);
+    connect(m_process, &QProcess::finished, this, &Player::ended);
     connect(m_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart)
-            gone();
+            ended(-1);
     });
     QStringList line = command(item, m_keys, m_cell->place());
     const QString program = line.takeFirst();
@@ -209,8 +215,8 @@ void Player::load(const Item &item)
     say({u"set_property"_s, u"speed"_s, item.speed});
     say({u"set_property"_s, u"volume"_s, m_volume * 100});
     say({u"set_property"_s, u"http-header-fields"_s, QJsonArray::fromStringList(item.headers)});
-    // "$>" says that what follows is a name, and nothing for mpv to work out.
-    say({u"set_property"_s, u"osd-msg1"_s, rules::isSound(item) && !item.title.isEmpty() ? u"$>"_s + item.title : QString()});
+    // The home screen shows it for the open window.
+    say({u"set_property"_s, u"title"_s, u"$>"_s + (item.title.isEmpty() ? Stage::tr("Cast to this TV") : item.title)});
     QString what = item.url.toString(QUrl::FullyEncoded);
     if (!item.content.isEmpty())
         what = u"hex://"_s + QString::fromLatin1(item.content.toHex());
@@ -259,10 +265,19 @@ void Player::hear(const QJsonObject &said)
         // What was said before was about the one before.
         m_loaded = true;
     } else if (event == "playback-restart"_L1 && m_state == Loading) {
-        // Now it can be seen.
+        // Now it can be seen. A song has only its name to show. "$>" says that what follows is a name,
+        // and nothing for mpv to work out.
+        say({u"set_property"_s, u"osd-msg1"_s, rules::isSound(m_item) && !m_item.title.isEmpty() ? u"$>"_s + m_item.title : QString()});
         if (!m_screen && !rules::isSound(m_item) && !rules::isPicture(m_item) && !m_item.title.isEmpty())
             say({u"expand-properties"_s, u"show-text"_s, u"$>"_s + m_item.title, 4000});
         set(m_paused ? Paused : Playing);
+    } else if (event == "client-message"_L1) {
+        // OK on the remote (session/keys.conf). Pressed again while nothing is there to see yet, it is
+        // meant to hurry the film, and must not have it start as a still picture.
+        if (said[u"args"].toArray().at(0).toString() == QLatin1StringView(okWord) && (m_state == Playing || m_state == Paused)) {
+            say({u"cycle"_s, u"pause"_s});
+            say({u"show-progress"_s});
+        }
     } else if (event == "end-file"_L1) {
         const QString why = said[u"reason"].toString();
         // "stop" is what we asked for, "redirect" a list that leads to the film. Before it began, it is
@@ -352,11 +367,11 @@ void Player::close()
         Q_EMIT changed();
 }
 
-void Player::gone()
+void Player::ended(int code)
 {
     const State was = m_state;
     close();
-    if (was == Loading)
+    if (was == Loading && code != endedByHand)
         Q_EMIT failed();
     else
         Q_EMIT closed();

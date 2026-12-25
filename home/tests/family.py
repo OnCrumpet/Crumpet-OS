@@ -21,7 +21,7 @@ HOUR = {"minutes": 60, "from": "07:00", "until": "19:30"}
 
 class FamilyTest(unittest.TestCase):
     def setUp(self):
-        for name in ("children.json", "today.json", "children.json.broken", "today.json.broken"):
+        for name in ("children.json", "today.json", "wishes.json", "children.json.broken", "today.json.broken", "wishes.json.broken"):
             with contextlib.suppress(FileNotFoundError):
                 os.unlink(f"{family.HERE}/{name}")
         with contextlib.suppress(FileNotFoundError):
@@ -110,6 +110,124 @@ class FamilyTest(unittest.TestCase):
         self.no(do="unlock", pin="1111")
         self.no(do="be", who="grown")
         self.assertEqual(self.grown()["who"], "grown")
+
+    def test_a_wish_waits_for_a_grown_up(self):
+        lily = self.add()
+        self.ok(do="be", who=lily)
+        self.ok(do="wish", who=lily, app="kart", on=True)
+        self.ok(do="wish", who=lily, app="chess", on=True)
+        self.ok(do="wish", who=lily, app="kart", on=True)  # once is enough
+        self.plug()
+        self.assertEqual(self.left(lily)["wishes"], ["chess", "kart"])
+        self.assertEqual(self.left(lily)["apps"], ["org.gcompris.GCompris"])
+        self.ok(do="wish", who=lily, app="chess", on=False)
+        self.assertEqual(self.left(lily)["wishes"], ["kart"])
+        self.grown()
+        self.ok(do="save", child={**self.left(lily), "name": "Lil"})  # something else changed
+        self.assertEqual(self.left(lily)["wishes"], ["kart"])
+        self.ok(do="save", child={**self.left(lily), "apps": ["kart"]})
+        self.assertEqual((self.left(lily)["wishes"], self.left(lily)["apps"]), ([], ["kart"]))
+        self.plug()
+        self.assertEqual(self.left(lily)["wishes"], [])
+
+    def test_what_a_child_may_not_wish(self):
+        lily, noah = self.add(), self.add("Noah")
+        self.ok(do="be", who=lily)
+        self.no(do="wish", who=noah, app="kart", on=True)
+        self.no(do="wish", who="c9", app="kart", on=True)
+        self.no(do="wish", who=lily, app="org.gcompris.GCompris", on=True)  # is there already
+        for app in ("", "a" * 256, 7, None, ["kart"]):
+            self.no(do="wish", who=lily, app=app, on=True)
+        for i in range(family.WISHES):
+            self.ok(do="wish", who=lily, app=f"app{i}", on=True)
+        # Not a refusal: the oldest may be of an app that is gone, which nobody can see.
+        self.ok(do="wish", who=lily, app="one more", on=True)
+        self.assertEqual(self.left(lily)["wishes"], [*(f"app{i}" for i in range(1, family.WISHES)), "one more"])
+        self.grown()
+        self.ok(do="set", may_wish=False)
+        self.ok(do="be", who=lily)
+        self.no(do="wish", who=lily, app="kart", on=True)
+        self.no(do="set", may_wish=True)
+        self.ok(do="wish", who=lily, app="app1", on=False)
+
+    def test_nobody_wishes_before_they_said_who_they_are(self):
+        lily = self.add()
+        self.ok(do="be", who=None)
+        self.no(do="wish", who=lily, app="kart", on=True)
+        self.no(do="look", who=lily, picture="owl")
+
+    def test_wishes_go_with_the_child(self):
+        lily = self.add()
+        self.ok(do="wish", who=lily, app="kart", on=True)
+        self.ok(do="remove", who=lily)
+        self.plug()
+        self.assertEqual(self.f.wishes, {})
+        # Nor does the next one get them who has the same number, as after a file that broke.
+        self.f.wishes = {"c2": ["kart"]}
+        self.assertEqual(self.left(self.add())["wishes"], [])
+
+    def test_wishes_that_cannot_be_kept_or_read(self):
+        lily = self.add()
+        self.ok(do="be", who=lily)
+        with self.full():
+            self.no(do="wish", who=lily, app="kart", on=True)
+            self.assertEqual(self.left(lily)["wishes"], [])
+        for broken in ("{", "[]", '{"c1": 7}'):
+            with open(f"{family.HERE}/wishes.json", "w") as f:
+                f.write(broken)
+            self.plug()
+            now = self.ok(do="status")
+            self.assertEqual((now["who"], now["lost"], self.left(lily)["wishes"]), (lily, False, []))
+        self.ok(do="wish", who=lily, app="kart", on=True)
+        # What a grown-up decided counts, whatever becomes of the wishes.
+        self.grown()
+        with mock.patch.object(self.f, "keep_wishes", side_effect=OSError):
+            self.ok(do="save", child={**self.left(lily), "apps": ["kart"]})
+            self.assertEqual(self.left(lily)["apps"], ["kart"])
+            self.assertEqual(self.ok(do="remove", who=lily)["children"], [])
+
+    def test_a_child_chooses_their_own_picture(self):
+        lily, noah = self.add(), self.add("Noah", picture="penguin")
+        self.ok(do="be", who=lily)
+        self.ok(do="look", who=lily, picture="owl")
+        self.no(do="look", who=lily, picture="penguin")
+        self.no(do="look", who=lily, picture="../owl")
+        self.no(do="look", who=noah, picture="cat")
+        self.ok(do="unlock", pin="2580")
+        self.ok(do="look", who=noah, picture="cat")
+        self.ok(do="look", who=noah, picture="penguin")
+        self.plug()
+        self.assertEqual([self.left(who)["picture"] for who in (lily, noah)], ["owl", "penguin"])
+        self.assertEqual((self.left(lily)["apps"], self.left(lily)["limits"]["school"]["minutes"]), (["org.gcompris.GCompris"], 60))
+
+    def test_the_question_about_swapping_comes_once(self):
+        self.add()
+        self.assertFalse(self.ok(do="status")["swap_settled"])
+        self.ok(do="set", ask_first=True)
+        self.assertFalse(self.ok(do="status")["swap_settled"])
+        self.ok(do="set", ask_to_swap=False)
+        self.plug()
+        now = self.ok(do="status")
+        self.assertEqual((now["swap_settled"], now["ask_to_swap"]), (True, False))
+
+    def test_leaving_that_question_changes_nothing(self):
+        self.add()
+        now = self.ok(do="set", swap_settled=True)
+        self.assertEqual((now["swap_settled"], now["ask_to_swap"]), (True, False))
+
+    def test_who_chose_before_there_was_a_question_is_not_asked(self):
+        self.add()
+        for chosen in (True, False):
+            self.grown()
+            self.ok(do="set", ask_to_swap=chosen)
+            with open(f"{family.HERE}/children.json") as f:
+                older = json.load(f)
+            del older["swap_settled"], older["may_wish"]
+            with open(f"{family.HERE}/children.json", "w") as f:
+                json.dump(older, f)
+            self.plug()
+            now = self.ok(do="status")
+            self.assertEqual((now["ask_to_swap"], now["swap_settled"]), (chosen, chosen))
 
     def test_a_pin_does_not_last(self):
         lily = self.add()
