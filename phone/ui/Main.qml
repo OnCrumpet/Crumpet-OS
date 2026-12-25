@@ -158,6 +158,6 @@ Window {
     }
     Connections { target: lights; function onCouldNot(why) { window.say(qsTr("That light could not be changed"), why) } }
     Connections { target: device; function onCouldNot(what) { window.say(qsTr("That did not work"), what) } }
-    Connections { target: apps; function onCouldNotStart(name, why) { window.say(qsTr("%1 did not open").arg(name), why) } }
+    Connections { target: apps; function onCouldNotStart(name, why, runs) { window.say((runs ? qsTr("%1 is still starting") : qsTr("%1 did not open")).arg(name), runs ? qsTr("It opens by itself when it is ready.") : why) } }
     Starting { id: starting; screen: window.screen }
 }

@@ -154,8 +154,21 @@ private Q_SLOTS:
     }
     void theRowKeepsItsOrder()
     {
-        QCOMPARE(arrange({}, {"films", browser, market}, {}), QStringList({market, browser, "films"}));
-        QCOMPARE(arrange({"films", market, "gone", "films"}, {"new", "films", market, browser}, {browser}), QStringList({"films", market, "new"}));
+        QCOMPARE(arrange({}, {"films", browser, market}, {}, true), QStringList({market, browser, "films"}));
+        QCOMPARE(arrange({"films", market, "gone", "films"}, {"new", "films", market, browser}, {browser}, true), QStringList({"films", market, "new"}));
+        const QString help = "io.github.oncrumpet.help";
+        QCOMPARE(arrange({}, {help, "films", browser, "game", market}, {}, true), QStringList({market, browser, "films", "game", help}));
+        // On a phone, whose dock shows the first four.
+        QCOMPARE(arrange({}, {help, "films", browser, "game", market}, {}, false), QStringList({market, browser, help, "films", "game"}));
+    }
+    void theWayOutIsSaidThreeTimes()
+    {
+        QVERIFY(tellsTheWay("game", {}));
+        QVERIFY(tellsTheWay("game", {"films", "cards"}));
+        QVERIFY(!tellsTheWay("game", {"films", "game"}));
+        QVERIFY(!tellsTheWay("game", {"films", "cards", "radio"}));
+        QVERIFY(!tellsTheWay(browser, {}));
+        QVERIFY(!tellsTheWay({}, {}));
     }
     void someAppsAreNotForChildren()
     {

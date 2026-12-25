@@ -277,6 +277,28 @@ Window {
             notes.say({ topic: "pointer", icon: "input-mouse", title: qsTr("The arrows move a pointer"), text: qsTr("%1 presses. Hold it to draw. The quick menu can switch this off.").arg(ok) })
         }
     }
+    // Back does nothing in some apps, and whoever only knows Back is stuck there.
+    property string inFront: windows.front
+    property string wayOutOf: ""       // the app that the note is about, which may open more windows
+    onInFrontChanged: {
+        const app = windows.open.find(one => one.window === inFront)
+        if (!app || (app.id || app.icon) !== wayOutOf) notes.drop("way")
+        theWay.restart()
+    }
+    Timer {
+        id: theWay
+        interval: 4000
+        onTriggered: {
+            // Not over a question, an alarm or something else that is being said: once those are gone.
+            if (menu.open || pinPage.open || ringing.open || notes.note) { restart(); return }
+            const app = windows.atHome || window.shut ? null : windows.open.find(one => one.window === windows.front)
+            // A window that no app is known by has its own name there.
+            if (app && apps.tellsTheWay(app.id || app.icon)) {
+                window.wayOutOf = app.id || app.icon
+                notes.say({ topic: "way", icon: "go-home", title: pads.buttons.ok && !pads.buttons.home ? qsTr("The middle button leads to the home screen") : qsTr("Home leads to the home screen"), text: tv.found && !pads.buttons.ok ? qsTr("Back may do nothing in this app. On the TV's own remote, hold Back.") : qsTr("Back may do nothing in this app. What you leave stays open.") })
+            }
+        }
+    }
     PinPage { id: pinPage; screen: window.screen; after: ringing.open ? ringing : null }
     // Above the menu, which goes, and under the PIN, which keeps the keys.
     Ringing { id: ringing; screen: window.screen; pinFirst: pinPage.open; 
@@ -538,7 +560,7 @@ Window {
         target: apps
         function onCame(id) { notes.say({ topic: id, icon: "dialog-ok", title: qsTr("%1 is here").arg((Games.find(id) || { name: id }).name) }) }
         function onCouldNotAdd(id) { notes.say({ topic: id, icon: "dialog-warning", title: qsTr("%1 did not come").arg((Games.find(id) || { name: id }).name), text: qsTr("Is this device online, and is there room on it? Try it again where it was allowed.") }) }
-        function onCouldNotStart(name, why) { notes.say({ icon: "dialog-warning", title: qsTr("%1 did not open").arg(name), text: why || qsTr("It may still be starting, and then opens by itself. If not, try it once more.") }) }
+        function onCouldNotStart(name, why, runs) { notes.say(runs ? { icon: "clock", title: qsTr("%1 is still starting").arg(name), text: qsTr("It opens by itself when it is ready.") } : { icon: "dialog-warning", title: qsTr("%1 did not open").arg(name), text: why || qsTr("It may still be starting, and then opens by itself. If not, try it once more.") }) }
         function onGone(id, name, asked) {
             windows.closeRemoved(id, name, asked)
             if (asked) notes.say({ topic: id, icon: "dialog-ok", title: qsTr("%1 was removed").arg(name),

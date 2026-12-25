@@ -23,7 +23,8 @@ class Apps : public QObject
     /// The app being started, until it has a window.
     Q_PROPERTY(QVariantMap starting READ starting NOTIFY startingChanged)
 public:
-    explicit Apps(QObject *parent = nullptr);
+    /// `addedEarly`: see decide::arrange. A phone's dock shows the first four, which had better stay the same.
+    explicit Apps(bool addedEarly = false, QObject *parent = nullptr);
     QVariantMap starting() const { return m_starting; }
     QVariantMap coming() const { return m_fetch.coming(); }
     bool canAdd() const;
@@ -48,6 +49,12 @@ public:
     Q_INVOKABLE void leave();
     /// Whether this app was left while it started, a short time ago. Without a name: whether any was.
     bool wasLeft(const QString &id) const;
+    /// A link or a file in another app can open this one: its entry says what it opens. Yes for a window that no app is known by.
+    bool canBeLedTo(const QString &id) const;
+    /// Somebody has this one before them now, or will have.
+    void inFrontIs(const QString &id);
+    /// It took longer than the home screen waits, and nothing else was opened since.
+    bool isLate(const QString &id) const { return !id.isEmpty() && id == m_late; }
     /// The person went to it after all.
     void forgiveLeft() { m_left.clear(); }
     /// Only `ids` can be started from now on, or everything again. `child` is who is there.
@@ -72,6 +79,8 @@ public:
     /// for its own use, or an empty text. Nothing is fetched for it.
     Q_INVOKABLE QString pictureOf(const QString &id) const;
     Q_INVOKABLE void move(const QString &id, int by);
+    /// True the first time that somebody has to hear how to leave it.
+    Q_INVOKABLE bool tellsTheWay(const QString &id);
     Q_INVOKABLE void addToHome(const QString &id);
     Q_INVOKABLE void removeFromHome(const QString &id);
     /// Takes the app off this device. gone() or couldNotRemove() says how it went.
@@ -84,8 +93,8 @@ Q_SIGNALS:
     void comingChanged();
     void came(const QString &id);
     void couldNotAdd(const QString &id);
-    /// Without a reason: it may still be on its way.
-    void couldNotStart(const QString &name, const QString &why);
+    /// Without a reason: it may still be on its way. `runs`: it surely is, as its program runs.
+    void couldNotStart(const QString &name, const QString &why, bool runs);
     /// It was taken off this device. `asked`: from here, and not in Crumpet Market or the browser.
     void gone(const QString &id, const QString &name, bool asked);
     void couldNotRemove(const QString &id, const QString &name);
@@ -100,8 +109,10 @@ private:
     void stays(const QString &id, int removal);
     QSettings m_settings;
     Fetch m_fetch;
+    const bool m_addedEarly;
     QVariantList m_home, m_others, m_tools, m_allowed;
     QVariantMap m_starting;
+    QString m_late;
     QStringList m_ids, m_row, m_removed, m_may, m_offered;
     bool m_held = false;
     bool runs() const;

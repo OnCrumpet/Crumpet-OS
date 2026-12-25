@@ -110,22 +110,30 @@ bool isChild(const QString &id)
     return child.match(id).hasMatch();
 }
 
-QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed)
+QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed, bool addedEarly)
 {
     QStringList row;
     for (const QString &id : saved)
         if (present.contains(id) && !removed.contains(id) && !row.contains(id))
             row << id;
-    // Crumpet's own go first where nothing was arranged yet.
-    QStringList fresh;
+    // Crumpet Market and Browser are first either way.
+    QStringList fresh, came;
     for (const QString &id : own)
         if (present.contains(id))
+            (addedEarly && own.indexOf(id) >= 2 ? came : fresh) << id;
+    for (const QString &id : present)
+        if (!own.contains(id))
             fresh << id;
-    fresh << present;
+    fresh << came;
     for (const QString &id : std::as_const(fresh))
         if (!removed.contains(id) && !row.contains(id))
             row << id;
     return row;
+}
+
+bool tellsTheWay(const QString &app, const QStringList &told)
+{
+    return !app.isEmpty() && !app.startsWith(QLatin1String("io.github.oncrumpet.")) && told.size() < 3 && !told.contains(app);
 }
 
 QStringList moved(QStringList row, const QString &id, int by)
