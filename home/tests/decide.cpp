@@ -175,6 +175,16 @@ private Q_SLOTS:
         const QString photos = "io.github.oncrumpet.photos";
         QCOMPARE(forChildren({photos, market, "io.github.oncrumpet.files", "films", "org.kde.konsole", "io.github.oncrumpet.movein", "io.github.oncrumpet.cast", "io.github.oncrumpet.remote"}), QStringList({photos, "films"}));
     }
+    void aChildStartsWhatWasGiven()
+    {
+        // Market is offered to no child, whatever the list says. Casting never comes from the list.
+        const QStringList given{"films", market, casting}, offered{"films", "chess"};
+        QVERIFY(mayStart("films", given, offered, false));
+        QVERIFY(!mayStart("chess", given, offered, true));
+        QVERIFY(!mayStart(market, given, offered, true));
+        QVERIFY(!mayStart(casting, given, offered, false));
+        QVERIFY(mayStart(casting, {}, offered, true));
+    }
     void musicStaysBehind()
     {
         QCOMPARE(musicLevel(0), 0.f);

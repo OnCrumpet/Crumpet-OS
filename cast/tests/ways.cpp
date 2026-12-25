@@ -42,7 +42,7 @@ struct Pretend : Player {
 struct Home {
     QTemporaryDir folder;
     QLocalServer family;
-    QByteArray who = "grown";
+    QByteArray who = "grown", lent;
     bool answers = true;
     Kids kids;
     Guests guests;
@@ -60,7 +60,7 @@ struct Home {
                 QLocalSocket *line = family.nextPendingConnection();
                 QObject::connect(line, &QLocalSocket::readyRead, line, [this, line] {
                     if (answers)
-                        line->write("{\"who\":" + (who == "null" ? who : '"' + who + '"') + ",\"children\":[]}\n");
+                        line->write("{\"who\":" + (who == "null" ? who : '"' + who + '"') + (lent.isEmpty() ? QByteArray() : ",\"lent\":\"" + lent + '"') + ",\"children\":[]}\n");
                     else
                         line->abort();
                 });
@@ -334,6 +334,68 @@ private Q_SLOTS:
         QVERIFY(!home.guests.asking().isEmpty());
         home.door.setNets(flat);
         QVERIFY(home.guests.asking().isEmpty());
+    }
+
+    /// A grown-up lets one phone show something to a child, and leaves.
+    void lentToAChild()
+    {
+        const auto ask = [](Home &home, const char *from) {
+            auto why = std::make_shared<QString>(u"-"_s);
+            Item item;
+            item.url = QUrl(u"http://192.0.2.7/film.mp4"_s);
+            item.mime = u"video/mp4"_s;
+            home.stage.show({QHostAddress(QString::fromLatin1(from)), u"A phone"_s}, {item}, 0, [why](const QString &said) { *why = said; });
+            return why;
+        };
+        Home home(true);
+        const auto before = ask(home, "192.0.2.5");
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        home.guests.answer(true);
+        QTRY_COMPARE(*before, QString());
+        // Whom the grown-up let in for themselves has to ask again.
+        home.who = "c1";
+        home.lent = "one";
+        const auto again = ask(home, "192.0.2.5");
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        QVERIFY(home.guests.lent());
+        QCOMPARE(home.guests.allowed(), 0);
+        home.guests.answer(false);
+        QTRY_VERIFY(again->contains(u"said no"_s));
+        // A no is none that was let in.
+        const auto theirs = ask(home, "192.0.2.7");
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        home.guests.answer(true);
+        QTRY_COMPARE(*theirs, QString());
+        home.player.seen();
+        // By now the child would be the one who says yes.
+        QSignalSpy asked(&home.guests, &Guests::asks);
+        const auto second = ask(home, "192.0.2.8");
+        QTRY_VERIFY(second->contains(u"child"_s));
+        QCOMPARE(asked.size(), 0);
+        QVERIFY(home.stage.busy());
+        const auto next = ask(home, "192.0.2.7");
+        QTRY_COMPARE(*next, QString());
+        // Nor does it help to take back the yes.
+        home.guests.forget();
+        const auto third = ask(home, "192.0.2.8");
+        QTRY_VERIFY(third->contains(u"child"_s));
+        // Another time, another phone.
+        home.lent = "two";
+        const auto fourth = ask(home, "192.0.2.8");
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        home.guests.answer(true);
+        QTRY_COMPARE(*fourth, QString());
+        home.player.seen();
+        // It ends by itself, also in the middle of a film.
+        home.lent = "";
+        QTRY_VERIFY_WITH_TIMEOUT(!home.stage.busy(), 8000);
+        QCOMPARE(home.guests.allowed(), 0);
+        QVERIFY(!home.guests.lent());
+        // Nobody has said who is there: that is no child to whom something is lent.
+        home.who = "null";
+        home.lent = "three";
+        const auto nobody = ask(home, "192.0.2.9");
+        QTRY_VERIFY(nobody->contains(u"child"_s));
     }
 
     /// The question came while a grown-up had the TV. The OK is a child's.

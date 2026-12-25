@@ -49,6 +49,7 @@ Item {
         function change(what) { children = [Object.assign({}, child, what), ...children.slice(1)] }
     }
     QtObject { id: windows; property var open: []; function windowOf(id) { return "" } function goTo(window) {} }
+    QtObject { id: sound; property bool works: true; property bool muted: false }
     QtObject { id: device; property string time: "7:00" }
     QtObject { id: place; property bool rightToLeft: false }
     ChildHome { id: page; anchors.fill: parent }
@@ -56,7 +57,9 @@ Item {
     Sheet { id: sheet }
     SignalSpy { id: grown; target: page; signalName: "wantsApp" }
     SignalSpy { id: trouble; target: page; signalName: "trouble" }
-    SignalSpy { id: tells; target: page; signalName: "tells" }
+    SignalSpy { id: phone; target: page; signalName: "wantsPhone" }
+    SignalSpy { id: loud; target: page; signalName: "wantsSound" }
+    SignalSpy { id: wished; target: page; signalName: "wished" }
     SignalSpy { id: more; target: page; signalName: "more" }
 
     TestCase {
@@ -79,7 +82,7 @@ Item {
             apps.lock = ""
             settings.reset()
             page.toStart()
-            grown.clear(); more.clear(); trouble.clear(); tells.clear()
+            grown.clear(); more.clear(); trouble.clear(); phone.clear(); loud.clear(); wished.clear()
         }
         /// What the remote is on. It has to be something that is seen.
         function at() {
@@ -252,14 +255,81 @@ Item {
             careful()
             compare(yes, 2)
         }
-        function test_aFilmFromAPhoneIsExplained() {
-            apps.here = ["io.github.oncrumpet.cast"]
+        function test_aFilmFromAPhoneIsForAGrownUpToAllow() {
+            apps.here = [Child.casting]
+            compare(page.list.map(one => one.id).join(), ["a", "b", Child.casting, ""].join())
             keys(Qt.Key_Right, Qt.Key_Right, Qt.Key_Return)
-            keys(Qt.Key_Down, Qt.Key_Right)
             compare(at(), "A film from a phone")
+            compare(phone.count, 1)
+            compare([apps.started, family.asked.length, more.count].join(), ",0,0")
+            keys(Qt.Key_Right, Qt.Key_Return)
+            compare(page.part, "wishes")
+            verify(!page.list.some(one => one.id === Child.casting)) // It is nothing to wish for.
+            // On a page that is still empty there is only the plus.
+            page.leave()
+            apps.allowed = []
+            compare(page.list.length, 1)
+        }
+        function test_aPhoneIsLentOnlyWithAYes() {
+            let asked = null, no = 0
+            const said = []
+            const lend = () => Child.lend(family.child, what => asked = what, trouble => said.push(trouble), () => ++no)
+            lend()
+            compare(family.asked.length, 0)
+            asked.no()
+            asked.choices[1].run()
+            compare([no, family.asked.length].join(), "2,0")
+            family.refuses = true
+            asked.choices[0].run()
+            compare(said.join(), "Not now")
+            compare(family.asked[0].do + family.asked[0].who + family.asked[0].on, "lendc1true")
+        }
+        function test_aWishIsAnsweredOnce() {
+            keys(Qt.Key_Right, Qt.Key_Right, Qt.Key_Return)
+            family.refuses = true
             keys(Qt.Key_Return)
-            compare(tells.count, 1)
-            compare(family.child.wishes.length, 0)
+            compare([wished.count, trouble.count].join(), "0,1")
+            family.refuses = false
+            keys(Qt.Key_Return)
+            compare(wished.count, 1)
+            compare(wished.signalArguments[0][0].id, "c")
+            // Not for every heart, nor for one that is taken back.
+            keys(Qt.Key_Return, Qt.Key_Right, Qt.Key_Return)
+            compare(wished.count, 1)
+            keys(Qt.Key_Escape, Qt.Key_Return, Qt.Key_Right, Qt.Key_Right, Qt.Key_Return)
+            compare(wished.count, 2)
+        }
+        function test_aLongNameLeavesTheTimeReadable() {
+            const time = findChild(page, "time"), under = findChild(page, "under")
+            family.change({ left: 4500 })
+            verify(time.visible && !under.visible)
+            family.change({ name: "Marie-Antoinette Wilhelmina Eleo" })
+            verify(!time.visible && under.visible)
+            family.change({ left: null })
+            verify(!time.visible && !under.visible)
+        }
+        function test_soundIsWithinReach() {
+            for (const mirrored of [false, true]) {
+                place.rightToLeft = mirrored
+                const [on, back] = mirrored ? [Qt.Key_Left, Qt.Key_Right] : [Qt.Key_Right, Qt.Key_Left]
+                page.toStart()
+                keys(Qt.Key_Up, on)
+                compare(at(), "Sound")
+                keys(on)
+                compare(at(), "Somebody else")
+                keys(back, Qt.Key_Return)
+                compare(loud.count, mirrored ? 2 : 1)
+                keys(back)
+                compare(at(), "Another picture")
+            }
+            place.rightToLeft = false
+            // A device without sound has no such button.
+            sound.works = false
+            keys(Qt.Key_Right)
+            compare(at(), "Somebody else")
+            keys(Qt.Key_Left)
+            compare(at(), "Another picture")
+            sound.works = true
         }
         function test_twelveWishesAreEnough() {
             const many = Array.from({ length: 14 }, (_, i) => "w" + i)

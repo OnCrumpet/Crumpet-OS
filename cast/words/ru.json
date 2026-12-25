@@ -46,5 +46,11 @@
  "Nothing is repeated any more.": "Повтор выключен.",
  "That part is too short. Press Up where it should begin.": "Этот фрагмент слишком короткий. Нажмите вверх там, где он должен начаться.",
  "30 seconds back": "На 30 секунд назад",
- "30 seconds on": "На 30 секунд вперёд"
+ "30 seconds on": "На 30 секунд вперёд",
+ "For a grown-up": "Для взрослого",
+ "Stay until the film runs. The first phone, tablet or computer that you allow here can show anything on it. Any other is refused.": "Останьтесь, пока фильм не начнётся. Первый телефон, планшет или компьютер, которому вы здесь разрешите, сможет показать всё, что на нём есть. Остальным будет отказано.",
+ "Android phone or tablet": "Телефон или планшет Android",
+ "Open an app that can cast to a TV, and choose this TV there. For films of your own that is CastLab or BubbleUPnP, for videos from the web Grayjay.": "Откройте приложение, которое умеет транслировать на телевизор, и выберите в нём этот телевизор. Для своих фильмов это CastLab или BubbleUPnP, для видео из интернета — Grayjay.",
+ "They cannot do this here. A grown-up can send the film to the TV with “Phone as remote” on their own home screen.": "Здесь они этого не могут. Взрослый может отправить фильм на телевизор через «Телефон как пульт» на своём главном экране.",
+ "After this one, no other is let in.": "После этого устройства другие не допускаются."
 }

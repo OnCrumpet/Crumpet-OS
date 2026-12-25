@@ -455,8 +455,6 @@
  "It is the browser you use yourself, with your sign-ins. Its parental lock is on: other sites than those on its first page need the PIN you set there.": "这就是您自己用的浏览器，登录也是共用的。它的家长锁已打开：首页上没有的网站需要您在那里设置的 PIN。",
  "It is the browser you use yourself, with your sign-ins. Every website opens, and YouTube also without an account. The parental lock in its own settings can keep it to the sites on its first page.": "这就是您自己用的浏览器，登录也是共用的。所有网站都能打开，YouTube 不登录也能看。它自己设置里的家长锁可以只允许首页上的网站。",
  "A film from a phone": "手机里的电影",
- "Only a grown-up can do that": "只有大人可以做",
- "Phones cannot show anything here while you have the TV. Give a grown-up the remote for it.": "你用电视的时候，手机不能在这里播放。请把遥控器交给大人。",
  "Press to try again": "按一下再试",
  "On its way": "马上就来",
  "Otherwise %1 could open the home screen of %2 and use up the time there.": "否则，%1 可以打开 %2 的主屏幕，用掉那里的时间。",
@@ -487,5 +485,15 @@
  "Back may do nothing in this app. What you leave stays open.": "在此应用中，返回键可能没有作用。离开后应用仍保持打开。",
  "The button stays down": "按键保持按下",
  "Move the arrows to draw or drag. %1 lets go.": "用方向键绘画或拖动。按 %1 松开。",
- "%1 presses. Hold it to draw. The quick menu can switch this off.": "按 %1 点击，按住可绘画。可在快捷菜单中关闭。"
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "按 %1 点击，按住可绘画。可在快捷菜单中关闭。",
+ "May a phone show something to %1?": "可以让手机给 %1 播放内容吗？",
+ "The first phone, tablet or computer that you allow on the next page can show anything on it, and no other can. It ends when somebody else goes on, the time is over, or after four hours.": "您在下一页允许的第一台设备（手机、平板或电脑）可以显示其中的任何内容，其他设备不行。换别人使用、时间用完或四小时后就会结束。",
+ "On YouTube, videos for older people are then one press away.": "这样一来，在 YouTube 上按一下就能打开适合更大年龄的视频。",
+ "Allowed for now": "暂时允许",
+ "You wish for %1": "你想要 %1",
+ "A grown-up sees it the next time they use this TV. Is one with you now?": "大人下次使用这台电视时会看到。现在有大人在你身边吗？",
+ "Go on wishing": "继续许愿",
+ "A grown-up is here": "大人在这里",
+ "A grown-up enters the PIN. Then a phone, tablet or computer can show it here.": "大人输入 PIN 后，手机、平板或电脑就可以在这里播放。",
+ "What was saved in it stays.": "其中保存的内容会保留。"
 }

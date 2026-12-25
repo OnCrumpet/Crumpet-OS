@@ -98,8 +98,13 @@ Window {
         onOther: window.other()
         onPower: window.power()
         onMore: app => window.options(app, false, "child")
-        // About one thing, or pressing again and again would fill the next minute with it.
-        onTells: (title, text) => notes.say({ topic: "child", icon: "dialog-information", title: title, text: text })
+        onWantsPhone: window.phoneShows()
+        onWantsSound: menu.show()
+        onWished: app => {
+            sheet.from = childHome
+            sheet.ask({ title: qsTr("You wish for %1").arg(app.name), text: qsTr("A grown-up sees it the next time they use this TV. Is one with you now?"), choices: [
+                { label: qsTr("Go on wishing"), sign: "heart" }, { label: qsTr("A grown-up is here"), sign: "lock", run: () => childHome.wantsApp() }] })
+        }
         onTrouble: why => notes.say({ topic: "child", icon: "dialog-warning", title: qsTr("That did not work"), text: why })
         onWantsApp: window.withPin(qsTr("Another app for %1?").arg(child.name), qsTr("A grown-up enters the PIN and chooses one."), () => window.giveApp())
     }
@@ -414,6 +419,16 @@ Window {
             choices: more.length ? [...(again ? [{ label: qsTr("That is all"), sign: "check", run: lock }] : []), ...more.map(app => ({ label: app.name, icon: app.icon || "", sign: app.sign || "", about: (wished(app) ? qsTr("%1 wishes for this.").arg(name) + " " : "") + Child.about(app, child),
                     run: () => Child.careful(child, app, what => sheet.ask(what), () => Child.grant(child, app, given), lock) }))]
                 : [{ label: qsTr("All right"), run: lock }] })
+    }
+    // One phone, for as long as this child stays. Asked for again meanwhile, it needs no PIN.
+    function phoneShows() {
+        const open = () => { const there = windows.windowOf(Child.casting); if (there) windows.goTo(there); else apps.start(Child.casting) }
+        if (family.rules.lent) { open(); return }
+        const child = family.child
+        withPin(qsTr("A film from a phone"), qsTr("A grown-up enters the PIN. Then a phone, tablet or computer can show it here."), () => {
+            sheet.from = front
+            Child.lend(child, what => sheet.ask(what), trouble => { lock(); say(trouble); if (!trouble) open() }, lock)
+        })
     }
     function say(trouble) { if (trouble) notes.say({ icon: "dialog-warning", title: qsTr("That did not work"), text: trouble }) }
     function showSettings(section) { if (stage !== "grown") return; cameFrom = ""; settings.shown = true; settings.show(section) }

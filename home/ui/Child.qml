@@ -55,12 +55,19 @@ QtObject {
             then(trouble)
         })
     }
+    readonly property string casting: "io.github.oncrumpet.cast"
+    /// Lets one phone show something to this child, once a grown-up who has entered the PIN says yes.
+    /// `then` hears what was in the way, or nothing.
+    function lend(child, ask, then, no) {
+        ask({ title: qsTr("May a phone show something to %1?").arg(child.name), text: qsTr("The first phone, tablet or computer that you allow on the next page can show anything on it, and no other can. It ends when somebody else goes on, the time is over, or after four hours."), no: no,
+            choices: [{ label: qsTr("Allow it"), sign: "check", run: () => all.ask({ do: "lend", who: child.id, on: true }, then) }, { label: qsTr("Not now"), sign: "close", run: no }] })
+    }
     /// Asks about the websites first, wherever a child is given the browser, unless its lock settles that.
     /// `yes` gives it. `open` leads to the lock, where that can be opened.
     function careful(child, app, ask, yes, no, open) {
         if (app.id !== browser || here.browserLock() === "home") { yes(); return }
         const every = { label: qsTr("Every website"), sign: "globe", run: yes }, none = { label: qsTr("Not the browser"), sign: "close", run: no }
-        ask({ title: qsTr("Which websites may %1 open?").arg(child.name), text: qsTr("Without the parental lock of Crumpet Browser: all of them, and YouTube without an account. You find it there in the settings. It asks for a PIN of its own."), icon: app.icon, no: no,
+        ask({ title: qsTr("Which websites may %1 open?").arg(child.name), text: qsTr("Without the parental lock of Crumpet Browser: all of them, and YouTube without an account. You find it there in the settings. It asks for a PIN of its own.") + " " + qsTr("On YouTube, videos for older people are then one press away."), icon: app.icon, no: no,
             choices: open ? [{ label: qsTr("Set up the lock first"), sign: "lock", about: qsTr("Opens Crumpet Browser. Come back here afterwards."), run: open }, every, none] : [none, every] })
     }
     function known(app) {

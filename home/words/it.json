@@ -455,8 +455,6 @@
  "It is the browser you use yourself, with your sign-ins. Its parental lock is on: other sites than those on its first page need the PIN you set there.": "È il browser che usi anche tu, con i tuoi accessi. Il suo blocco genitori è attivo: i siti che non sono nella sua pagina iniziale chiedono il PIN che hai scelto lì.",
  "It is the browser you use yourself, with your sign-ins. Every website opens, and YouTube also without an account. The parental lock in its own settings can keep it to the sites on its first page.": "È il browser che usi anche tu, con i tuoi accessi. Si apre ogni sito, e YouTube anche senza account. Il blocco genitori nelle sue impostazioni può limitarlo ai siti della sua pagina iniziale.",
  "A film from a phone": "Un film da un telefono",
- "Only a grown-up can do that": "Può farlo solo un adulto",
- "Phones cannot show anything here while you have the TV. Give a grown-up the remote for it.": "I telefoni non possono mostrare niente qui mentre hai tu la TV. Per questo dai il telecomando a un adulto.",
  "Press to try again": "Premi per riprovare",
  "On its way": "In arrivo",
  "Otherwise %1 could open the home screen of %2 and use up the time there.": "Altrimenti %1 potrebbe aprire la schermata iniziale di %2 e consumare il tempo lì.",
@@ -487,5 +485,15 @@
  "Back may do nothing in this app. What you leave stays open.": "In questa app Indietro potrebbe non fare nulla. Ciò che lasci resta aperto.",
  "The button stays down": "Il pulsante resta premuto",
  "Move the arrows to draw or drag. %1 lets go.": "Usa le frecce per disegnare o trascinare. %1 lo rilascia.",
- "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1 fa clic. Tienilo premuto per disegnare. Si disattiva dal menu rapido."
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1 fa clic. Tienilo premuto per disegnare. Si disattiva dal menu rapido.",
+ "May a phone show something to %1?": "Un telefono può mostrare qualcosa a %1?",
+ "The first phone, tablet or computer that you allow on the next page can show anything on it, and no other can. It ends when somebody else goes on, the time is over, or after four hours.": "Il primo dispositivo che consenti nella pagina successiva, telefono, tablet o computer, può mostrare tutto ciò che contiene, e nessun altro. Finisce quando continua qualcun altro, quando il tempo è scaduto o dopo quattro ore.",
+ "On YouTube, videos for older people are then one press away.": "Su YouTube i video per i più grandi sono allora a un tasto di distanza.",
+ "Allowed for now": "Consentito per ora",
+ "You wish for %1": "Desideri %1",
+ "A grown-up sees it the next time they use this TV. Is one with you now?": "Un adulto lo vedrà la prossima volta che usa questa TV. Ce n'è uno con te adesso?",
+ "Go on wishing": "Continua a desiderare",
+ "A grown-up is here": "C'è un adulto qui",
+ "A grown-up enters the PIN. Then a phone, tablet or computer can show it here.": "Un adulto inserisce il PIN. Poi un telefono, un tablet o un computer può mostrarlo qui.",
+ "What was saved in it stays.": "Quello che vi è stato salvato resta."
 }

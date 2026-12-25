@@ -455,8 +455,6 @@
  "It is the browser you use yourself, with your sign-ins. Its parental lock is on: other sites than those on its first page need the PIN you set there.": "직접 쓰시는 것과 같은 브라우저이고 로그인도 같습니다. 자녀 보호 잠금이 켜져 있어, 첫 페이지에 없는 사이트는 거기서 정한 PIN이 필요합니다.",
  "It is the browser you use yourself, with your sign-ins. Every website opens, and YouTube also without an account. The parental lock in its own settings can keep it to the sites on its first page.": "직접 쓰시는 것과 같은 브라우저이고 로그인도 같습니다. 모든 웹사이트가 열리고, YouTube는 계정 없이도 열립니다. 브라우저 설정의 자녀 보호 잠금으로 첫 페이지의 사이트만 열리게 할 수 있습니다.",
  "A film from a phone": "휴대폰에 있는 영화",
- "Only a grown-up can do that": "어른만 할 수 있어요",
- "Phones cannot show anything here while you have the TV. Give a grown-up the remote for it.": "네가 TV를 쓰는 동안에는 휴대폰 화면을 여기에 띄울 수 없어요. 어른에게 리모컨을 주세요.",
  "Press to try again": "눌러서 다시 해 보기",
  "On its way": "오는 중",
  "Otherwise %1 could open the home screen of %2 and use up the time there.": "그러지 않으면 %1 님이 %2 님의 홈 화면을 열어 그 시간을 다 쓸 수 있습니다.",
@@ -487,5 +485,15 @@
  "Back may do nothing in this app. What you leave stays open.": "이 앱에서는 뒤로 버튼이 작동하지 않을 수 있습니다. 나가도 앱은 열려 있습니다.",
  "The button stays down": "버튼이 눌린 상태입니다",
  "Move the arrows to draw or drag. %1 lets go.": "화살표로 그리거나 끌 수 있습니다. %1 버튼을 누르면 놓습니다.",
- "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1 버튼으로 클릭하고, 길게 누르면 그릴 수 있습니다. 빠른 메뉴에서 끌 수 있습니다."
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1 버튼으로 클릭하고, 길게 누르면 그릴 수 있습니다. 빠른 메뉴에서 끌 수 있습니다.",
+ "May a phone show something to %1?": "휴대폰이 %1 님에게 무언가를 보여 줘도 될까요?",
+ "The first phone, tablet or computer that you allow on the next page can show anything on it, and no other can. It ends when somebody else goes on, the time is over, or after four hours.": "다음 페이지에서 처음 허용한 기기(휴대폰, 태블릿 또는 컴퓨터)는 그 안의 무엇이든 보여 줄 수 있고, 다른 기기는 그럴 수 없습니다. 다른 사람이 이어서 쓰거나, 시간이 끝나거나, 네 시간이 지나면 끝납니다.",
+ "On YouTube, videos for older people are then one press away.": "그러면 YouTube에서 나이 많은 사람을 위한 동영상도 버튼 한 번이면 열립니다.",
+ "Allowed for now": "지금은 허용됨",
+ "You wish for %1": "원하는 것: %1",
+ "A grown-up sees it the next time they use this TV. Is one with you now?": "어른이 다음에 이 TV를 쓸 때 보게 됩니다. 지금 옆에 어른이 있나요?",
+ "Go on wishing": "계속 고르기",
+ "A grown-up is here": "어른이 여기 있어요",
+ "A grown-up enters the PIN. Then a phone, tablet or computer can show it here.": "어른이 PIN을 입력합니다. 그러면 휴대폰, 태블릿 또는 컴퓨터가 여기에 영화를 보여 줄 수 있습니다.",
+ "What was saved in it stays.": "그 안에 저장된 것은 그대로 남습니다."
 }

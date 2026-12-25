@@ -33,7 +33,7 @@ struct Pretend : Player {
 struct Page {
     QTemporaryDir folder;
     QLocalServer family;
-    QByteArray who = "grown";
+    QByteArray who = "grown", lent;
     Kids kids{folder.filePath(u"family"_s)};
     Guests guests{&kids};
     Pretend player;
@@ -48,7 +48,7 @@ struct Page {
         family.listen(folder.filePath(u"family"_s));
         QObject::connect(&family, &QLocalServer::newConnection, &family, [this] {
             QLocalSocket *line = family.nextPendingConnection();
-            QObject::connect(line, &QLocalSocket::readyRead, line, [this, line] { line->write("{\"who\":\"" + who + "\",\"children\":[]}\n"); });
+            QObject::connect(line, &QLocalSocket::readyRead, line, [this, line] { line->write("{\"who\":\"" + who + "\",\"lent\":\"" + lent + "\",\"children\":[]}\n"); });
         });
         for (const auto &[name, what] : {std::pair<QString, QObject *>{u"door"_s, &door}, {u"guests"_s, &guests}, {u"stage"_s, &stage}, {u"always"_s, &always}})
             engine.rootContext()->setContextProperty(name, what);
@@ -222,6 +222,41 @@ private Q_SLOTS:
             page.press(Qt::Key_Return);
             QVERIFY(!page.always.on());
         }
+        page.press(Qt::Key_Escape);
+        QVERIFY(!page.window->isVisible());
+        QVERIFY(!page.always.on());
+    }
+
+    /// While a grown-up lets a phone show something to a child, the page says how and changes nothing.
+    void aChildsPage()
+    {
+        Page page;
+        page.who = "Mia";
+        page.lent = "one";
+        page.open();
+        QTRY_VERIFY(page.shows(u"For a grown-up"_s));
+        page.read();
+        QVERIFY(!page.shows(ready));
+        QCOMPARE(page.chosen(), QString());
+        page.press(Qt::Key_Return);
+        QVERIFY(!page.always.on());
+        page.ask();
+        QTRY_VERIFY(page.is("asked"));
+        QVERIFY(page.shows(u"no other is let in"_s));
+        page.read();
+        page.press(Qt::Key_Return);
+        QTRY_VERIFY(page.is("loading"));
+        // The child cannot take back what was allowed, to allow another one.
+        for (const Qt::Key key : {Qt::Key_Down, Qt::Key_Return})
+            page.press(key);
+        QVERIFY(page.is("loading"));
+        QCOMPARE(page.guests.allowed(), 1);
+        page.press(Qt::Key_Escape);
+        QTRY_VERIFY(!page.is("loading"));
+        page.press(Qt::Key_Down);
+        page.press(Qt::Key_Return);
+        QCOMPARE(page.guests.allowed(), 1);
+        // Leaving it does not ask whether phones should always find this TV.
         page.press(Qt::Key_Escape);
         QVERIFY(!page.window->isVisible());
         QVERIFY(!page.always.on());

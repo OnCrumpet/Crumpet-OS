@@ -32,6 +32,8 @@ public:
     bool hasPin() const { return m_now.value(QStringLiteral("can")).toBool(); }
     QString who() const { return m_works ? m_now.value(QStringLiteral("who")).toString() : QStringLiteral("grown"); }
     QVariant child() const;
+    /// A grown-up lets a phone show something to the child who is there.
+    bool lent() const { return !m_now.value(QStringLiteral("lent")).toString().isEmpty() && !child().toMap().isEmpty(); }
     QVariantList children() const { return m_now.value(QStringLiteral("children")).toList(); }
     void setAway(bool away);
 

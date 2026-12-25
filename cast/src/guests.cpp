@@ -24,6 +24,11 @@ Guests::Guests(Kids *kids, QObject *parent)
         settle(tr("A child is using this TV now."));
         forget();
     });
+    // Whom a grown-up let in for themselves is not let in for a child, nor the other way round.
+    connect(kids, &Kids::lentChanged, this, [this] {
+        m_oneIsIn = false;
+        forget();
+    });
 }
 
 bool Guests::isIn(const QHostAddress &address)
@@ -39,6 +44,8 @@ bool Guests::isIn(const QHostAddress &address)
     *until = QDeadlineTimer(m_yes);
     return true;
 }
+
+bool Guests::lent() const { return !m_kids->lent().isEmpty(); }
 
 int Guests::allowed() const
 {
@@ -56,6 +63,9 @@ void Guests::ask(const Guest &guest, const Answer &answer)
             return answer(tr("Something else was chosen."));
         if (isIn(guest.address))
             return answer({});
+        // The grown-up has gone by now, and the child would be the one to say yes.
+        if (lent() && m_oneIsIn)
+            return answer(tr("A child is using this TV now."));
         const auto no = m_out.constFind(guest.address);
         if (no != m_out.cend() && !no->hasExpired())
             return answer(tr("Someone at the TV said no."));
@@ -102,6 +112,7 @@ void Guests::answer(bool yes)
         if (child || m_asking.address != who)
             return;
         m_in.insert(who, QDeadlineTimer(m_yes));
+        m_oneIsIn = lent();
         settle({});
     });
 }

@@ -30,7 +30,7 @@ public:
     {
         m_child = true;
         m_kids->ask([this](bool child) {
-            m_child = child;
+            m_child = child || !m_kids->lent().isEmpty();
             Q_EMIT changed();
         });
     }

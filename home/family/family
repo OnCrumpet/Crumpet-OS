@@ -6,7 +6,7 @@ family serve    answers crumpet-os-family and the home screen. The socket is sta
 A request is one line of JSON with "do" in it, and so is the answer, see docs/FAMILY.md. Time is
 counted here, because an app of a child runs as the same user as the home screen.
 """
-import contextlib, datetime, json, os, select, socket, subprocess, sys, time
+import contextlib, datetime, json, os, secrets, select, socket, subprocess, sys, time
 
 HERE = os.environ.get("CRUMPET_FAMILY", "/var/lib/crumpet-os/family")
 PROTECTION = os.environ.get("CRUMPET_PROTECTION", "/var/lib/crumpet-os/protection")
@@ -14,6 +14,7 @@ PROTECT = os.environ.get("CRUMPET_PROTECT", "/usr/lib/crumpet-os/protect")
 MOST = 12                # children
 WISHES = 12              # that a child can have at a time
 PASS = 180               # seconds that a right PIN lasts, unless it is ended before
+LENT = 4 * 3600          # seconds that a phone may show something while a child has the device
 SAVE = 60                # seconds between two times that what was used is written down
 DAYS = 7                 # that are kept, for a clock that is put right
 NOT_KEPT = "This could not be kept. The storage may be full."
@@ -64,6 +65,7 @@ class Family:
         self.clock, self.since_start, self.now = clock, since_start, now
         self.boot = boot or open("/proc/sys/kernel/random/boot_id").read().strip()
         self.pass_until = None
+        self.lent = None                # until when, and a name for this one time. Not kept: a restart ends it
         self.last = clock()
         self.started = None             # when the device did, going by the clock
         self.others = []                # see look_at_clock
@@ -310,7 +312,7 @@ class Family:
     def come_back(self):
         """The device started or woke up, and whoever has the remote may be somebody else. A child
         stays, as pulling the plug must not lead anywhere."""
-        self.pass_until = None
+        self.pass_until = self.lent = None
         if self.state["who"] == "grown" and self.rules["ask_first"]:
             self.state["who"] = None
         self.save_state()
@@ -339,13 +341,30 @@ class Family:
         if self.who() != "grown" and not self.passed():
             raise No("This needs the PIN.")
 
+    def lend(self, child, on):
+        """A phone may show something while this child has the device. Casting (cast/) asks for it, and
+        lets in one phone each time."""
+        if child["id"] != self.state["who"]:
+            raise No("This child does not have the device.")
+        if on:
+            self.grown_only()
+            self.lent = self.clock() + LENT, secrets.token_hex(8)
+        else:
+            self.lent = None
+
+    def lent_now(self):
+        child = self.child(self.state["who"])
+        if self.lent and (self.clock() >= self.lent[0] or not child or self.left(child)[0] == 0):
+            self.lent = None
+        return self.lent and self.lent[1]
+
     def status(self):
         children = []
         for child in self.rules["children"]:
             left, why, again = self.left(child)
             children.append({**child, "wishes": self.wishes.get(child["id"], []), "left": left, "why": why, "again": again,
                              "used": int(self.state["used"].get(child["id"], 0)), "more": int(self.state["more"].get(child["id"], 0))})
-        return {"who": self.who(), "children": children, "passed": self.passed(), "can": self.mode() == "ask", "lost": self.lost,
+        return {"who": self.who(), "children": children, "passed": self.passed(), "can": self.mode() == "ask", "lost": self.lost, "lent": self.lent_now(),
                 **{name: self.rules[name] for name in ("days_off", "ask_first", "ask_to_swap", "swap_settled", "may_wish")}}
 
     def unlock(self, pin):
@@ -372,7 +391,7 @@ class Family:
             # Or this would be the way round it: nobody first, then the other child.
             self.grown_only()
         before, self.state["who"] = self.state["who"], who
-        self.pass_until = None
+        self.pass_until = self.lent = None
         if not self.save_state() and self.child(who) and self.kept == "grown":
             # Pulling the plug would hand the child a grown-up's device.
             self.state["who"] = before
@@ -461,6 +480,8 @@ class Family:
                 self.keep_wishes(who, [])
         elif what == "wish":
             self.wish(self.child(request["who"]) or {}, request["app"], request["on"] is True)
+        elif what == "lend":
+            self.lend(self.child(request["who"]) or {"id": ""}, request["on"] is True)
         elif what == "look":
             self.look(self.child(request["who"]) or {}, request["picture"])
         elif what == "set":

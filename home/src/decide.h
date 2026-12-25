@@ -24,6 +24,11 @@ Place placeOf(const App &app, const QStringList &home, const QStringList &remove
 /// The apps that a parent can choose for a child at all.
 QStringList forChildren(QStringList apps);
 
+/// Whether a child can start the app: what was `given` to them and is `offered` to children at all, or
+/// casting for as long as a grown-up lets a phone show something (`lent`).
+bool mayStart(const QString &id, const QStringList &given, const QStringList &offered, bool lent);
+inline constexpr QLatin1String casting("io.github.oncrumpet.cast");
+
 /// The command that takes an app off this device, or nothing if that is not to be done from the home
 /// screen: for what came with the system, and for Crumpet Market and Crumpet Browser, without which
 /// nothing could be added again. `flatpak` is the app's name there, `exec` how its entry starts it.

@@ -57,8 +57,9 @@ public:
     bool isLate(const QString &id) const { return !id.isEmpty() && id == m_late; }
     /// The person went to it after all.
     void forgiveLeft() { m_left.clear(); }
-    /// Only `ids` can be started from now on, or everything again. `child` is who is there.
-    void hold(bool on, const QStringList &ids, const QString &child = {});
+    /// Only `ids` can be started from now on, or everything again. `child` is who is there. `lent`: a grown-up
+    /// lets a phone show something to them, so casting can be started too.
+    void hold(bool on, const QStringList &ids, const QString &child = {}, bool lent = false);
     /// Every app that a child could be given: not Crumpet Market, which adds others, nor what lets phones in.
     Q_INVOKABLE QVariantList forChildren() const;
     /// It is about to be there. The page that says so stays under it for a moment, since a slow
@@ -114,7 +115,7 @@ private:
     QVariantMap m_starting;
     QString m_late;
     QStringList m_ids, m_row, m_removed, m_may, m_offered;
-    bool m_held = false;
+    bool m_held = false, m_lent = false;
     bool runs() const;
     qint64 m_process = 0; // of the app that is starting
     bool m_otherLanguage = false;

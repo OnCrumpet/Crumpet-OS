@@ -299,9 +299,10 @@ void Apps::forget(const QString &child)
         saves::forget(child);
 }
 
-void Apps::hold(bool on, const QStringList &ids, const QString &child)
+void Apps::hold(bool on, const QStringList &ids, const QString &child, bool lent)
 {
     m_child = child;
+    m_lent = lent;
     if (on == m_held && ids == m_may)
         return;
     m_held = on;
@@ -371,7 +372,7 @@ void Apps::run(const KService::Ptr &app, const QList<QUrl> &urls)
 void Apps::begin(const QString &id, const QList<QUrl> &urls)
 {
     const auto app = service(id);
-    if (!app || !m_starting.isEmpty() || (m_held && !(m_may.contains(id) && m_offered.contains(id))))
+    if (!app || !m_starting.isEmpty() || (m_held && !decide::mayStart(id, m_may, m_offered, m_lent)))
         return;
     m_starting = about(id);
     m_process = m_waits = 0;

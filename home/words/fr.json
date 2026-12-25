@@ -454,9 +454,7 @@
  "It is free, and is downloaded from Flathub.": "C’est gratuit, et téléchargé depuis Flathub.",
  "It is the browser you use yourself, with your sign-ins. Its parental lock is on: other sites than those on its first page need the PIN you set there.": "C’est le navigateur que vous utilisez vous-même, avec vos comptes. Son verrou parental est activé : les sites absents de sa page d’accueil demandent le code que vous y avez choisi.",
  "It is the browser you use yourself, with your sign-ins. Every website opens, and YouTube also without an account. The parental lock in its own settings can keep it to the sites on its first page.": "C’est le navigateur que vous utilisez vous-même, avec vos comptes. Tous les sites s’ouvrent, et YouTube même sans compte. Le verrou parental dans ses propres réglages peut le limiter aux sites de sa page d’accueil.",
- "A film from a phone": "Un film depuis un téléphone",
- "Only a grown-up can do that": "Seul un adulte peut le faire",
- "Phones cannot show anything here while you have the TV. Give a grown-up the remote for it.": "Les téléphones ne peuvent rien montrer ici tant que tu as la télé. Donne la télécommande à un adulte pour ça.",
+ "A film from a phone": "Film d'un téléphone",
  "Press to try again": "Appuie pour réessayer",
  "On its way": "En route",
  "Otherwise %1 could open the home screen of %2 and use up the time there.": "Sinon, %1 pourrait ouvrir l’écran d’accueil de %2 et y épuiser le temps.",
@@ -487,5 +485,15 @@
  "Back may do nothing in this app. What you leave stays open.": "Retour ne fait peut-être rien dans cette application. Ce que vous quittez reste ouvert.",
  "The button stays down": "Le bouton reste enfoncé",
  "Move the arrows to draw or drag. %1 lets go.": "Utilisez les flèches pour dessiner ou faire glisser. %1 relâche.",
- "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1 clique. Maintenez pour dessiner. Le menu rapide permet de désactiver le pointeur."
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1 clique. Maintenez pour dessiner. Le menu rapide permet de désactiver le pointeur.",
+ "May a phone show something to %1?": "Un téléphone peut-il montrer quelque chose à %1 ?",
+ "The first phone, tablet or computer that you allow on the next page can show anything on it, and no other can. It ends when somebody else goes on, the time is over, or after four hours.": "Le premier appareil que vous autorisez à la page suivante, téléphone, tablette ou ordinateur, peut montrer tout ce qu'il contient, et aucun autre. Cela prend fin quand quelqu'un d'autre prend la suite, quand le temps est écoulé ou après quatre heures.",
+ "On YouTube, videos for older people are then one press away.": "Sur YouTube, des vidéos pour les plus grands sont alors à portée d'une touche.",
+ "Allowed for now": "Autorisé pour l'instant",
+ "You wish for %1": "Tu souhaites %1",
+ "A grown-up sees it the next time they use this TV. Is one with you now?": "Un adulte le verra la prochaine fois qu'il utilisera cette TV. Y en a-t-il un avec toi ?",
+ "Go on wishing": "Continuer à souhaiter",
+ "A grown-up is here": "Un adulte est là",
+ "A grown-up enters the PIN. Then a phone, tablet or computer can show it here.": "Un adulte saisit le code. Ensuite, un téléphone, une tablette ou un ordinateur peut le montrer ici.",
+ "What was saved in it stays.": "Ce qui y a été enregistré reste."
 }

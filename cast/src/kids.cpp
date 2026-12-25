@@ -32,11 +32,13 @@ void Kids::ask(const std::function<void(bool)> &then)
     if (!known())
         return then(false);
     auto *line = new QLocalSocket(this);
-    auto finish = [this, line, then, done = false](bool child) mutable {
+    auto finish = [this, line, then, done = false](bool child, const QString &lent = {}) mutable {
         if (std::exchange(done, true))
             return;
         line->disconnect(this);
         line->deleteLater();
+        if (std::exchange(m_lent, lent) != lent)
+            Q_EMIT lentChanged();
         then(child);
         if (child)
             Q_EMIT came();
@@ -44,10 +46,16 @@ void Kids::ask(const std::function<void(bool)> &then)
     const auto once = std::make_shared<decltype(finish)>(std::move(finish));
     connect(line, &QLocalSocket::connected, this, [line] { line->write("{\"do\":\"status\"}\n"); });
     connect(line, &QLocalSocket::readyRead, this, [line, once] {
-        if (line->canReadLine())
-            (*once)(QJsonDocument::fromJson(line->readLine()).object()[u"who"].toString() != "grown"_L1);
+        if (!line->canReadLine())
+            return;
+        const QJsonObject now = QJsonDocument::fromJson(line->readLine()).object();
+        const QString who = now[u"who"].toString(), lent = now[u"lent"].toString();
+        if (who == "grown"_L1)
+            (*once)(false, {});
+        else
+            (*once)(who.isEmpty() || lent.isEmpty(), who.isEmpty() ? QString() : lent);
     });
-    connect(line, &QLocalSocket::errorOccurred, this, [once] { (*once)(true); });
-    QTimer::singleShot(8000, line, [once] { (*once)(true); });
+    connect(line, &QLocalSocket::errorOccurred, this, [once] { (*once)(true, {}); });
+    QTimer::singleShot(8000, line, [once] { (*once)(true, {}); });
     line->connectToServer(m_socket);
 }

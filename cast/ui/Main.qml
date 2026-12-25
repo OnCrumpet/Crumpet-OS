@@ -70,8 +70,11 @@ Window {
     onPlainChanged: if (plain) { early = true; thinks.restart() }
     Timer { id: thinks; interval: 1200; onTriggered: window.early = false }
     property int row: 0
-    readonly property int rows: guests.allowed > 0 ? 2 : 1
-    onRowsChanged: row = Math.min(row, rows - 1)
+    // A grown-up lets one phone show something while a child has the TV. The page is the child's then:
+    // it says how, and changes nothing.
+    readonly property bool lent: guests.lent
+    readonly property int rows: lent ? 0 : guests.allowed > 0 ? 2 : 1
+    onRowsChanged: row = Math.max(0, Math.min(row, rows - 1))
     onVisibleChanged: { row = 0; closing = false; if (visible) { always.look(); stage.readTrouble() } if (asked) comesUp() }
 
     function pick() {
@@ -80,7 +83,7 @@ Window {
         if (early) return
         if (asked) guests.answer(yes)
         else if (offers) { always.on = yes; close() }
-        else if (!loading) always.on = !always.on
+        else if (!loading && !lent) always.on = !always.on
     }
 
     Item {
@@ -126,7 +129,12 @@ Window {
                     : qsTr("Ready. This TV is called “%1”. You will be asked here before anything is shown.").arg(door.name)
             }
             Repeater {
-                model: [
+                model: window.lent ? [
+                    { who: qsTr("For a grown-up"), how: qsTr("Stay until the film runs. The first phone, tablet or computer that you allow here can show anything on it. Any other is refused.") },
+                    { who: qsTr("Android phone or tablet"), how: qsTr("Open an app that can cast to a TV, and choose this TV there. For films of your own that is CastLab or BubbleUPnP, for videos from the web Grayjay.") },
+                    { who: qsTr("Windows"), how: qsTr("Click a film, song or photo with the right mouse button and choose “Cast to Device”.") },
+                    { who: qsTr("iPhone and iPad"), how: qsTr("They cannot do this here. A grown-up can send the film to the TV with “Phone as remote” on their own home screen.") }
+                ] : [
                     { who: qsTr("iPhone and iPad"), how: qsTr("Open “Phone as remote” on the home screen. It sends photos and films from any phone, without an app. AirPlay does not work with this TV.") },
                     { who: qsTr("Android phone"), how: qsTr("For your own photos and films, open “Phone as remote” too. For videos from the web, install the app Grayjay on the phone and press its cast button.") },
                     { who: qsTr("Windows"), how: qsTr("Click a film, song or photo with the right mouse button and choose “Cast to Device”.") },
@@ -145,7 +153,7 @@ Window {
             }
         }
         Column {
-            visible: page.visible
+            visible: page.visible && !window.lent
             anchors.bottom: parent.bottom
             width: parent.width
             spacing: 12 * window.u
@@ -176,6 +184,7 @@ Window {
             // chosen at first: people press OK to hurry the film.
             Choice {
                 width: parent.width
+                visible: !window.lent
                 text: qsTr("Ask again about everyone who was allowed")
                 chosen: window.row === 1
                 onPicked: { window.row = 1; window.pick() }
@@ -199,6 +208,7 @@ Window {
                 color: window.dim
                 lineHeight: 1.25
                 text: window.asked ? qsTr("Its address on your network is %1. If you allow it, it can show things and change the volume until it was not used for two hours. Say no if you did not expect this.").arg(guests.askingFrom)
+                    + (window.lent ? " " + qsTr("After this one, no other is let in.") : "")
                     : qsTr("If not, they only find it while “Cast to this TV” is open. Either way you are asked here before anything is shown, and you can change this on that page.")
             }
             Row {

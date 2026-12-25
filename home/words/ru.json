@@ -455,8 +455,6 @@
  "It is the browser you use yourself, with your sign-ins. Its parental lock is on: other sites than those on its first page need the PIN you set there.": "Это браузер, которым вы пользуетесь сами, с вашими учётными записями. Его родительская блокировка включена: сайты, которых нет на его первой странице, требуют PIN-код, заданный там.",
  "It is the browser you use yourself, with your sign-ins. Every website opens, and YouTube also without an account. The parental lock in its own settings can keep it to the sites on its first page.": "Это браузер, которым вы пользуетесь сами, с вашими учётными записями. Открывается любой сайт, а YouTube — и без учётной записи. Родительская блокировка в его настройках может оставить только сайты с его первой страницы.",
  "A film from a phone": "Фильм с телефона",
- "Only a grown-up can do that": "Это может только взрослый",
- "Phones cannot show anything here while you have the TV. Give a grown-up the remote for it.": "Пока телевизор у тебя, телефоны не могут ничего здесь показывать. Для этого дай пульт взрослому.",
  "Press to try again": "Нажми, чтобы попробовать ещё раз",
  "On its way": "Скоро будет",
  "Otherwise %1 could open the home screen of %2 and use up the time there.": "Иначе %1 сможет открыть главный экран, который принадлежит %2, и потратить время там.",
@@ -487,5 +485,15 @@
  "Back may do nothing in this app. What you leave stays open.": "Кнопка «Назад» в этом приложении может не работать. То, что вы оставите, останется открытым.",
  "The button stays down": "Кнопка остаётся нажатой",
  "Move the arrows to draw or drag. %1 lets go.": "Рисуйте или перетаскивайте стрелками. %1 отпускает.",
- "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1 — щелчок. Удерживайте, чтобы рисовать. Выключить можно в быстром меню."
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1 — щелчок. Удерживайте, чтобы рисовать. Выключить можно в быстром меню.",
+ "May a phone show something to %1?": "Можно ли телефону что-то показать (%1)?",
+ "The first phone, tablet or computer that you allow on the next page can show anything on it, and no other can. It ends when somebody else goes on, the time is over, or after four hours.": "Первое устройство, которому вы разрешите на следующей странице — телефон, планшет или компьютер, — сможет показать всё, что на нём есть, а другие не смогут. Это закончится, когда продолжит кто-то другой, когда выйдет время или через четыре часа.",
+ "On YouTube, videos for older people are then one press away.": "На YouTube видео для старших тогда открываются одним нажатием.",
+ "Allowed for now": "Пока разрешено",
+ "You wish for %1": "Твоё желание: %1",
+ "A grown-up sees it the next time they use this TV. Is one with you now?": "Взрослый увидит это, когда в следующий раз будет пользоваться этим телевизором. Есть ли сейчас рядом кто-то из взрослых?",
+ "Go on wishing": "Желать дальше",
+ "A grown-up is here": "Взрослый здесь",
+ "A grown-up enters the PIN. Then a phone, tablet or computer can show it here.": "Взрослый вводит PIN-код. После этого телефон, планшет или компьютер сможет показать фильм здесь.",
+ "What was saved in it stays.": "То, что там сохранено, останется."
 }

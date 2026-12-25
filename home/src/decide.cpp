@@ -37,6 +37,11 @@ QStringList forChildren(QStringList apps)
     return apps;
 }
 
+bool mayStart(const QString &id, const QStringList &given, const QStringList &offered, bool lent)
+{
+    return id == casting ? lent : given.contains(id) && offered.contains(id);
+}
+
 static const QLatin1String web("io.github.oncrumpet.browser.app-"), webOfMarket("crumpet-web-");
 
 QStringList namesOf(const QList<std::pair<QString, QString>> &windows)

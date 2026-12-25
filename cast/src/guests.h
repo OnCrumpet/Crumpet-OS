@@ -22,6 +22,8 @@ class Guests : public QObject
     Q_PROPERTY(QString askingFrom READ askingFrom NOTIFY changed)
     /// How many may show something without being asked about.
     Q_PROPERTY(int allowed READ allowed NOTIFY changed)
+    /// A child has the TV, and a grown-up lets one phone show something: no second one is let in.
+    Q_PROPERTY(bool lent READ lent NOTIFY changed)
 public:
     explicit Guests(Kids *kids, QObject *parent = nullptr);
     /// Empty if it may, or else why not, for the person who sends it.
@@ -43,6 +45,7 @@ public:
     QString asking() const { return m_asking.name; }
     QString askingFrom() const { return m_asking.address.isNull() ? QString() : m_asking.address.toString(); }
     int allowed() const;
+    bool lent() const;
 
     Q_INVOKABLE void answer(bool yes);
     /// Everyone has to ask again.
@@ -64,4 +67,5 @@ private:
     QTimer m_waits, m_fades;
     QHostAddress m_withdrawn;
     int m_withdrawals = 0;
+    bool m_oneIsIn = false; // or was, in this time that a phone may show something to a child
 };
