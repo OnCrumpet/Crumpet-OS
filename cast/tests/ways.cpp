@@ -654,7 +654,6 @@ private Q_SLOTS:
         song.mime = u"audio/flac"_s;
         song.title = u"Sea"_s;
         player.play(song);
-        const QStringList observed = player.told.filter(u"observe_property"_s);
         QVERIFY(player.wasTold(u"$>Loading"_s) && !player.wasTold(u"\"osd-msg1\",\"$>Sea"_s));
         player.told.clear();
         player.seen();
@@ -663,30 +662,35 @@ private Q_SLOTS:
         player.event(R"({"event":"property-change","name":"pause","data":true})");
         QVERIFY(player.wasTold(u"\"osd-msg1\",\"Paused  "_s) && player.told.last().endsWith(u"\\n$>Sea\"]"_s));
         player.event(R"({"event":"property-change","name":"pause","data":false})");
-        // What was sent stands below it, for songs only.
-        for (const QString &one : {u"audio-codec-name"_s, u"audio-params"_s})
-            QVERIFY(observed.filter(one).size() == 1);
-        player.event(R"({"event":"property-change","name":"audio-codec-name","data":"flac"})");
-        QVERIFY(player.told.last().endsWith(u"\"$>Sea\"]"_s));
-        player.event(R"({"event":"property-change","name":"audio-params","data":{"samplerate":44100,"format":"s16"}})");
-        const QString rate = QLocale().toString(44.1);
-        QVERIFY(player.told.last().endsWith(u"\"$>Sea\\nFLAC, %1 kHz\"]"_s.arg(rate)));
-        player.event(R"({"event":"property-change","name":"audio-codec-name","data":"pcm_s24le"})");
-        QVERIFY(player.told.last().endsWith(u"\"$>Sea\\nPCM, %1 kHz\"]"_s.arg(rate)));
-        // The next song may come the same way, which mpv does not say again.
-        player.play(song);
+        // What was sent stands below it. It is asked for with every song: mpv does not say it by itself
+        // when two came the same way.
+        const auto came = [&player](const char *codec, int rate) {
+            player.event(QStringLiteral(R"({"request_id":0,"error":"success","data":{"type":"audio","codec":"%1","demux-samplerate":%2}})").arg(QLatin1StringView(codec)).arg(rate).toUtf8().constData());
+        };
+        const QString asks = u"[\"get_property\",\"current-tracks/audio\"]"_s, rate = QLocale().toString(44.1);
+        for (int i = 0; i < 2; ++i) {
+            player.play(song);
+            player.told.clear();
+            came("mp3", 48000); // Too late, about the one before.
+            QVERIFY(!player.wasTold(u"osd-msg1"_s));
+            player.seen();
+            QVERIFY(player.wasTold(asks) && player.wasTold(u"\"osd-msg1\",\"$>Sea\""_s));
+            came("flac", 44100);
+            QVERIFY(player.told.last().endsWith(u"\"$>Sea\\nFLAC, %1 kHz\"]"_s.arg(rate)));
+        }
+        came("pcm_s24le", 96000);
+        QVERIFY(player.told.last().endsWith(u"\"$>Sea\\nPCM, 96 kHz\"]"_s));
+        // A name that nobody knows, one that is not what it seems, and no rate.
         player.told.clear();
-        player.seen();
-        QVERIFY(player.wasTold(u"\"osd-msg1\",\"$>Sea\\nPCM"_s));
-        player.event(R"({"event":"property-change","name":"audio-params","data":null})");
-        QVERIFY(player.told.last().endsWith(u"\"$>Sea\"]"_s));
+        came("wmav2", 44100);
+        came("pcm_mulaw", 8000);
+        came("flac", 0);
+        QVERIFY(player.told.isEmpty());
+        // A film shows its picture.
         song.mime = u"video/mp4"_s;
         player.play(song);
         player.seen();
-        player.told.clear();
-        player.event(R"({"event":"property-change","name":"audio-codec-name","data":"aac"})");
-        player.event(R"({"event":"property-change","name":"audio-params","data":{"samplerate":48000}})");
-        QVERIFY(!player.wasTold(u"osd-msg1"_s));
+        QVERIFY(!player.wasTold(asks));
     }
 
     /// The remote's keys go to mpv, and what they say there has to be what the player listens for.

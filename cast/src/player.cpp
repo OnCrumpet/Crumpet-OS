@@ -123,6 +123,7 @@ void Player::play(const Item &item)
 {
     m_lingers.stop();
     m_item = item;
+    m_came.clear();
     m_at = item.start;
     m_length = 0;
     m_speed = item.speed;
@@ -133,16 +134,13 @@ void Player::play(const Item &item)
         close();
     if (!m_open) {
         m_screen = rules::isScreen(item);
-        // Only for a new mpv. One that runs tells every change itself, but not a song that came the same way.
-        m_codec.clear();
-        m_rate = 0;
         m_open = begin(item);
         if (!m_open) {
             QMetaObject::invokeMethod(this, &Player::failed, Qt::QueuedConnection);
             return;
         }
         int id = 0;
-        for (const auto *what : {"time-pos", "duration", "pause", "volume", "mute", "seekable", "audio-codec-name", "audio-params"})
+        for (const auto *what : {"time-pos", "duration", "pause", "volume", "mute", "seekable"})
             say({u"observe_property"_s, ++id, QLatin1StringView(what)});
         say({u"set_property"_s, u"volume"_s, m_volume * 100});
         say({u"set_property"_s, u"mute"_s, m_muted});
@@ -275,15 +273,7 @@ void Player::hear(const QJsonObject &said)
             m_volume = std::clamp(now.toDouble() / 100, 0.0, 1.0);
         else if (name == "mute"_L1)
             m_muted = now.toBool();
-        else if (name == "audio-codec-name"_L1 || name == "audio-params"_L1) {
-            if (name == "audio-params"_L1)
-                m_rate = now[u"samplerate"].toInt();
-            else
-                m_codec = now.toString();
-            if (rules::isSound(m_item) && (m_state == Playing || m_state == Paused))
-                say({u"set_property"_s, u"osd-msg1"_s, words()});
-            return;
-        } else if (name == "pause"_L1) {
+        else if (name == "pause"_L1) {
             // Also while it still loads.
             m_paused = now.toBool();
             if (m_state == Playing || m_state == Paused) {
@@ -299,6 +289,18 @@ void Player::hear(const QJsonObject &said)
         Q_EMIT changed();
     } else if (said.contains(u"request_id") && said[u"data"].toObject().contains(u"seekable-ranges")) {
         asked(said[u"data"].toObject());
+    } else if (said.contains(u"request_id") && said[u"data"].toObject().contains(u"codec")) {
+        if (m_state != Playing && m_state != Paused)
+            return; // About the song before.
+        const QJsonObject sound = said[u"data"].toObject();
+        const double rate = sound[u"demux-samplerate"].toDouble();
+        // mpv's names for the rest are not what people call them.
+        static const QHash<QString, QString> names{{u"flac"_s, u"FLAC"_s}, {u"alac"_s, u"ALAC"_s}, {u"mp3"_s, u"MP3"_s}, {u"aac"_s, u"AAC"_s}, {u"opus"_s, u"Opus"_s}, {u"vorbis"_s, u"Vorbis"_s}};
+        const QString codec = sound[u"codec"].toString(), name = codec.startsWith("pcm_s"_L1) || codec.startsWith("pcm_f"_L1) ? u"PCM"_s : names.value(codec);
+        if (rate <= 0 || name.isEmpty())
+            return;
+        m_came = u"%1, %2 kHz"_s.arg(name, QLocale().toString(rate / 1000, 'g', 6));
+        say({u"set_property"_s, u"osd-msg1"_s, words()});
     } else if (event == "start-file"_L1) {
         // What was said before was about the one before.
         m_loaded = true;
@@ -307,6 +309,9 @@ void Player::hear(const QJsonObject &said)
         say({u"set_property"_s, u"osd-msg1"_s, words()});
         if (!m_screen && !rules::isSound(m_item) && !rules::isPicture(m_item) && !m_item.title.isEmpty())
             say({u"expand-properties"_s, u"show-text"_s, u"$>"_s + m_item.title, 4000});
+        // Asked each time: watching it says nothing about a song that came the same way as the one before.
+        if (rules::isSound(m_item))
+            say({u"get_property"_s, u"current-tracks/audio"_s});
         set(m_paused ? Paused : Playing);
     } else if (event == "client-message"_L1) {
         // OK on the remote (session/keys.conf). Pressed again while nothing is there to see yet, it is
@@ -431,8 +436,8 @@ QString Player::words() const
         // For those who care how it sounds: what the sender really sent, which can be less than what it has.
         if (!m_item.title.isEmpty())
             about += m_item.title;
-        if (!m_codec.isEmpty() && m_rate > 0)
-            about += u"%1, %2 kHz"_s.arg(m_codec.startsWith("pcm"_L1) ? u"PCM"_s : m_codec.toUpper(), QLocale().toString(m_rate / 1000., 'g', 6));
+        if (!m_came.isEmpty())
+            about += m_came;
     }
     const QString song = about.isEmpty() ? QString() : u"$>"_s + about.join(u'\n');
     // A single photo stands still anyway, and the word would only be in its way.

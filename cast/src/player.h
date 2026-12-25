@@ -87,8 +87,7 @@ private:
     double m_until = -1; ///< the end that someone chose, until mpv has said whether it can repeat that
     bool m_inPart = false;
     bool m_seekable = true; ///< its sender can send it from any place, not only from start to end
-    QString m_codec; ///< how the sound came, in mpv's words
-    int m_rate = 0; ///< its samples in a second
+    QString m_came; ///< how the song was sent, such as "FLAC, 44.1 kHz"
     double m_goal = 0; ///< where the arrows lead, which m_at reaches a little later
     QString m_lastKey;
     QElapsedTimer m_sinceKey;

@@ -15,6 +15,7 @@
 #include <QQmlContext>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -692,14 +693,28 @@ private Q_SLOTS:
         QVERIFY(!page.always.on());
     }
     /// The ways and the switches below them share one screen, and what is too long runs into the other.
+    void fitsInEveryLanguage_data()
+    {
+        QTest::addColumn<bool>("child");
+        QTest::newRow("grown-up") << false;
+        QTest::newRow("child") << true;
+    }
     void fitsInEveryLanguage()
     {
+        QFETCH(const bool, child);
         Page page;
-        opened(page);
-        allowed(page);
-        page.press(Qt::Key_Down);
-        page.press(Qt::Key_Escape);
-        sees(page, howTo, askAgain);
+        if (child) {
+            page.who = "Mia";
+            page.lent = "one";
+            page.open();
+            QTRY_VERIFY(page.shows(u"For a grown-up"_s));
+        } else {
+            opened(page);
+            allowed(page);
+            page.press(Qt::Key_Down);
+            page.press(Qt::Key_Escape);
+            sees(page, howTo, askAgain);
+        }
         QFontDatabase::addApplicationFallbackFontFamily(QChar::Script_Arabic, u"Noto Sans Arabic"_s); // As in main.cpp.
         Words words(QStringLiteral(HERE "/words"));
         const auto back = qScopeGuard([&words] { words.speak(u"en"_s); });
@@ -709,7 +724,7 @@ private Q_SLOTS:
             words.speak(file.chopped(5));
             page.engine.retranslate();
             QVERIFY2(!page.shows(howTo), qPrintable(file));
-            double below = 0, above = 1e9;
+            double below = 0, above = page.window->height() - 60;
             QTRY_VERIFY(!page.window->grabWindow().isNull()); // Things move with the next picture.
             Page::look(page.window->contentItem(), [&](const QQuickItem *item) {
                 if (item->metaObject()->indexOfProperty("chosen") >= 0)
@@ -717,10 +732,14 @@ private Q_SLOTS:
                 else if (!item->property("text").toString().isEmpty() && item->parentItem()->metaObject()->indexOfProperty("chosen") < 0)
                     below = std::max(below, item->mapToScene({0, item->height()}).y());
             });
+            // There Qt draws a line of a fixed height over the next one, which no size tells.
+            const QRegularExpression runsIn(u"[A-Za-z0-9][،؛؟]"_s);
+            for (const QString &text : page.texts())
+                QVERIFY2(!text.contains(runsIn), qPrintable(text));
             // To look at them: PICTURES=/some/folder
             if (qEnvironmentVariableIsSet("PICTURES"))
-                page.window->grabWindow().save(qEnvironmentVariable("PICTURES") + u'/' + file.chopped(5) + u".png"_s);
-            QVERIFY2(below > 500 && above < 1080 && below + 15 <= above, qPrintable(u"%1: the ways end at %2, the switches begin at %3"_s.arg(file).arg(below).arg(above)));
+                page.window->grabWindow().save(qEnvironmentVariable("PICTURES") + (child ? u"/child-"_s : u"/"_s) + file.chopped(5) + u".png"_s);
+            QVERIFY2(below > 500 && below + 15 <= above, qPrintable(u"%1: the ways end at %2, the switches begin at %3"_s.arg(file).arg(below).arg(above)));
         }
     }
 };
