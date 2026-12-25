@@ -10,7 +10,7 @@ RESULTS gets a picture of each screen and everything the machine said.
 
 A phone gets a modem too, a pretend one (modem.py) on a USB serial adapter.
 """
-import base64, glob, io, os, socket, subprocess, sys, time
+import base64, glob, gzip, io, os, socket, subprocess, sys, time
 
 from PIL import Image, ImageChops, ImageOps
 
@@ -31,7 +31,7 @@ DefaultDependencies=no
 After=basic.target
 [Service]
 ImportCredential=crumpet.check
-ExecStart=/bin/bash ${{CREDENTIALS_DIRECTORY}}/crumpet.check {edition} {version} {SLOWER}
+ExecStart=/bin/bash -c 'zcat "$CREDENTIALS_DIRECTORY/crumpet.check" > /run/crumpet-check && exec bash /run/crumpet-check {edition} {version} {SLOWER}'
 """
 
 def checks():
@@ -55,8 +55,15 @@ if edition == "phone":
 extra = []
 for name, text in credentials.items():
     path = os.path.join(machine, name)
+    data = text.encode()
+    if name == "crumpet.check":
+        data = gzip.compress(data)
+    line = f"io.systemd.credential.binary:{name}={base64.b64encode(data).decode()}"
+    # The firmware has room for 64 KB. What is longer does not arrive, and nothing says so.
+    if len(line) > 60000:
+        sys.exit(f"{name} is too long to hand over: {len(line)} bytes.")
     with open(path, "w") as f:
-        f.write(f"io.systemd.credential.binary:{name}={base64.b64encode(text.encode()).decode()}")
+        f.write(line)
     extra += ["-smbios", f"type=11,path={path}"]
 # A line of its own to report on: the ordinary serial port gets a sign-in prompt.
 report = os.path.join(machine, "report.log")
