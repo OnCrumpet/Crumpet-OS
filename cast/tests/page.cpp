@@ -309,7 +309,11 @@ private Q_SLOTS:
         QTRY_VERIFY(page.is("asked"));
         page.read();
         page.press(Qt::Key_Return);
-        QTRY_COMPARE(page.guests.allowed(), 2);
+        QTRY_VERIFY(page.is("loading"));
+        QCOMPARE(page.guests.allowed(), 2);
+        // Once more, to hurry the film.
+        page.press(Qt::Key_Return);
+        QCOMPARE(page.guests.allowed(), 2);
     }
     /// Its film ends or fails at once, and the next is there before anyone can press anything.
     void shownOutBetween()

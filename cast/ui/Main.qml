@@ -64,7 +64,7 @@ Window {
     property bool closing: false
     readonly property bool offers: closing && !asked && !loading
     onOffersChanged: if (offers) comesUp()
-    function comesUp() { yes = true; early = true; thinks.restart() }
+    function comesUp() { row = 0; yes = true; early = true; thinks.restart() }
     // Back on the page itself. The OK that was meant for what was there before must not turn the switch.
     readonly property bool plain: !asked && !offers && !stage.busy
     onPlainChanged: if (plain) { early = true; thinks.restart() }
