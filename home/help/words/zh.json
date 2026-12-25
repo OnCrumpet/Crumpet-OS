@@ -249,5 +249,10 @@
  "Choose {Find channels}. This takes a few minutes, and you only do it once.": "选择{Find channels}。需要几分钟，只需做一次。",
  "While you watch, up and down change the channel, left goes back ten seconds, and OK brings up {Guide} and {Pause}.": "观看时，按上下键换台，按左键后退十秒，按 OK 会出现{Guide}和{Pause}。",
  "If a channel is missing or the picture breaks up, move the aerial nearer to a window or higher up. Then look again: OK, {Channels}, {Find channels}.": "如果缺少频道或画面破碎，请将天线移近窗户或放高一些。然后重新查找：OK、{Channels}、{Find channels}。",
- "It receives ATSC 1.0 (United States, Canada, Mexico, South Korea), DVB-T and DVB-T2 (Europe and many other countries). It does not receive cable, satellite, ISDB-T or ATSC 3.0, and it cannot show encrypted channels.": "可接收 ATSC 1.0（美国、加拿大、墨西哥、韩国）、DVB-T 和 DVB-T2（欧洲及许多其他国家）。不能接收有线、卫星、ISDB-T 或 ATSC 3.0，也无法显示加密频道。"
+ "It receives ATSC 1.0 (United States, Canada, Mexico, South Korea), DVB-T and DVB-T2 (Europe and many other countries). It does not receive cable, satellite, ISDB-T or ATSC 3.0, and it cannot show encrypted channels.": "可接收 ATSC 1.0（美国、加拿大、墨西哥、韩国）、DVB-T 和 DVB-T2（欧洲及许多其他国家）。不能接收有线、卫星、ISDB-T 或 ATSC 3.0，也无法显示加密频道。",
+ "How do I listen to the radio or to my own music?": "怎样听电台或我自己的音乐？",
+ "Open {app:radio}. {Radio} has the stations of your country, and with {Search} those of the whole world.": "打开{app:radio}。{Radio}里有您所在国家的电台，用{Search}可以找到全世界的电台。",
+ "For your own music, choose {Your music}. It shows what is in Music and Downloads on this device and on a USB stick.": "要听自己的音乐，请选择{Your music}。那里有本设备“音乐”和“下载”文件夹以及 U 盘中的内容。",
+ "For music on a computer or network drive, open {app:files}, choose it under {Home network} and open the folder with the music. {app:radio} finds it there from then on.": "如果音乐在电脑或网络硬盘上，请打开{app:files}，在{Home network}下选择它，再打开存放音乐的文件夹。之后{app:radio}就能在那里找到音乐。",
+ "It goes on playing when you press Home. Hold OK on a station to keep it on the first page.": "按主页键后仍会继续播放。在电台上长按 OK，可将其保留在首页。"
 }

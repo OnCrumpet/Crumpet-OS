@@ -11,7 +11,7 @@ static const QStringList own = {QStringLiteral("io.github.oncrumpet.market"), QS
                                  QStringLiteral("io.github.oncrumpet.remote"), QStringLiteral("io.github.oncrumpet.help"),
                                  QStringLiteral("io.github.oncrumpet.weather"), QStringLiteral("io.github.oncrumpet.files"),
                                  QStringLiteral("io.github.oncrumpet.movein"), QStringLiteral("io.github.oncrumpet.backup"),
-                                 QStringLiteral("io.github.oncrumpet.live")};
+                                 QStringLiteral("io.github.oncrumpet.live"), QStringLiteral("io.github.oncrumpet.radio")};
 
 Place placeOf(const App &app, const QStringList &home, const QStringList &removed)
 {

@@ -61,6 +61,7 @@ KDE makes the last three as well, but Arch has no packages of them, so the image
 | Photos and home videos, on the device, from a phone or a USB stick | Crumpet Photos, [written for Crumpet OS](../home/photos/README.md) |
 | Answers when someone is stuck, without internet | Crumpet Help, [written for Crumpet OS](../home/help/README.md) |
 | Weather, timers, alarms | Weather and clock, [written for Crumpet OS](../home/weather/README.md) |
+| Radio over the internet, and your own music on the device, a USB stick and in shared folders at home | Radio and music, [written for Crumpet OS](../home/radio/README.md) |
 | Your own files, on the device and in shared folders at home | Crumpet Files, [written for Crumpet OS](../home/files/README.md) |
 | Films, music, photos and a computer's screen from other devices | Cast to this TV, [written for Crumpet OS](../cast/README.md) |
 | Television from an aerial, with a USB tuner | Live TV, [written for Crumpet OS](../home/live/README.md) |
