@@ -63,8 +63,9 @@ Window {
         if (front) {
             list.push({ label: qsTr("Home screen"), sign: "home", run: go(() => windows.goHome()) })
             // Which site is open in Browser is not known here, and to who came for that it is the app.
-            const close = front.id === "io.github.oncrumpet.browser" ? qsTr("Close this app") : qsTr("Close %1").arg(front.name)
-            list.push({ label: close, sign: "close", run: go(() => windows.close(front.window)) })
+            // Not the name of this one window, since all of the app's are closed.
+            const close = front.id === "io.github.oncrumpet.browser" || !front.app ? qsTr("Close this app") : qsTr("Close %1").arg(front.app)
+            list.push({ label: close, sign: "close", run: go(() => windows.closeApp(front.window)) })
         }
         // Crumpet's own apps are made for the arrows, and Crumpet Browser has a pointer of its own.
         if (front?.id && pointer.able && !front.id.startsWith("io.github.oncrumpet."))

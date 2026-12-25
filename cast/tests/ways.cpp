@@ -700,6 +700,9 @@ private Q_SLOTS:
         player.told.clear();
         player.seen();
         QVERIFY(player.wasTold(u"\"osd-msg1\",\"$>Sea\""_s));
+        // Its name may hold what mpv would work out, so nothing of ours comes after it.
+        player.event(R"({"event":"property-change","name":"pause","data":true})");
+        QVERIFY(player.wasTold(u"\"osd-msg1\",\"Paused  "_s) && player.told.last().endsWith(u"\\n$>Sea\"]"_s));
     }
 
     /// The remote's keys go to mpv, and what they say there has to be what the player listens for.
@@ -778,10 +781,14 @@ private Q_SLOTS:
         QVERIFY(player.told.isEmpty());
         // Pausing says what the arrows are for. Going on doesn't.
         press(Player::okWord);
-        QVERIFY(player.wasTold(u"Up repeats a part"_s));
+        QVERIFY(player.wasTold(u"cycle"_s) && player.wasTold(u"\"osd-bar\",\"show-progress\""_s));
         player.event(R"({"event":"property-change","name":"pause","data":true})");
+        // It stays as long as the film stands still.
+        QVERIFY(player.wasTold(u"\"osd-msg1\",\"Paused  ${time-pos}"_s) && player.wasTold(u"Up repeats a part"_s));
         press(Player::okWord);
-        QVERIFY(player.wasTold(u"cycle"_s) && !player.wasTold(u"Up repeats a part"_s));
+        QVERIFY(player.wasTold(u"cycle"_s));
+        player.event(R"({"event":"property-change","name":"pause","data":false})");
+        QVERIFY(player.wasTold(u"\"osd-msg1\",\"\""_s) && !player.wasTold(u"Up repeats a part"_s));
     }
 
     /// The player's window is over the page at once, and black until it can write. So it knows its first words
@@ -875,6 +882,16 @@ private Q_SLOTS:
                 player.press(word);
                 QVERIFY(player.told.isEmpty());
             }
+            player.event(R"({"event":"property-change","name":"pause","data":true})");
+            const auto paused = u"\"osd-msg1\",\"Paused\""_s;
+            QCOMPARE(player.wasTold(paused), mime != "image/png"_L1);
+            // One of a list would have made room for the next.
+            item.showFor = 5;
+            player.play(item);
+            player.seen();
+            player.told.clear();
+            player.event(R"({"event":"property-change","name":"pause","data":true})");
+            QVERIFY(player.wasTold(paused));
         }
     }
 
@@ -894,14 +911,39 @@ private Q_SLOTS:
         QVERIFY(player.told.last().contains(u"show-progress"_s) && !player.wasTold(u"10 seconds"_s));
         player.press(Player::backWord);
         QVERIFY(player.wasTold(u"\"seek\",20,"_s)); // Not 30: nobody knows whether it got to 40.
+        // A part is repeated only if mpv has it still, with something to spare.
+        const auto part = [&player](const char *kept) {
+            player.event(R"({"event":"property-change","name":"time-pos","data":30})");
+            player.press(Player::repeatWord);
+            QVERIFY(player.wasTold(u"\"ab-loop-a\",30]"_s));
+            player.event(R"({"event":"property-change","name":"time-pos","data":40})");
+            player.press(Player::repeatWord);
+            QVERIFY(player.wasTold(u"demuxer-cache-state"_s) && !player.wasTold(u"ab-loop"_s));
+            player.told.clear();
+            player.event(QByteArray(R"({"request_id":0,"error":"success","data":{)") + kept + "}}");
+        };
+        // The part and 10 seconds before it are 20 seconds. Of 60 MB in 40 seconds that is 30 MB.
+        for (const char *good : {R"("total-bytes":90000000,"fw-bytes":50000000,"seekable-ranges":[{"start":3,"end":9},{"start":29,"end":60}])", R"("total-bytes":110000000,"fw-bytes":50000000,"seekable-ranges":[{"start":0,"end":60}])",
+                 R"("total-bytes":9,"fw-bytes":1,"seekable-ranges":[{"start":20,"end":36}])"}) {
+            part(good);
+            QVERIFY(player.wasTold(u"\"ab-loop-b\",40]"_s) && player.wasTold(u"\"seek\",30,"_s) && player.wasTold(u"is repeated now"_s));
+            player.press(Player::repeatWord);
+            QVERIFY(player.wasTold(u"any more"_s));
+        }
+        for (const char *bad : {R"("total-bytes":100000000,"fw-bytes":50000000,"seekable-ranges":[{"start":29,"end":60}])", R"("total-bytes":9,"fw-bytes":1,"seekable-ranges":[{"start":31,"end":60}])",
+                 R"("total-bytes":9,"fw-bytes":1,"seekable-ranges":[{"start":0,"end":29}])", R"("seekable-ranges":[])"}) {
+            part(bad);
+            QVERIFY(player.wasTold(u"too long"_s) && player.wasTold(u"\"ab-loop-a\",\"no\""_s) && !player.wasTold(u"seek\",30"_s));
+        }
+        // An answer that comes after the next film has begun is about nothing any more.
+        player.event(R"({"event":"property-change","name":"time-pos","data":30})");
         player.press(Player::repeatWord);
-        QVERIFY(player.wasTold(u"show-progress"_s) && !player.wasTold(u"ab-loop"_s));
-        player.press(Player::okWord);
-        QVERIFY(player.wasTold(u"cycle"_s) && !player.wasTold(u"Up repeats a part"_s));
-        // The next one may come from a better sender.
-        player.event(R"({"event":"property-change","name":"seekable"})");
+        player.event(R"({"event":"property-change","name":"time-pos","data":40})");
         player.press(Player::repeatWord);
-        QVERIFY(player.wasTold(u"ab-loop-a"_s));
+        player.play(item);
+        player.told.clear();
+        player.event(R"({"request_id":0,"error":"success","data":{"seekable-ranges":[{"start":0,"end":60}]}})");
+        QVERIFY(player.told.isEmpty());
     }
 
     /// A film that a phone in the house sent has nothing to do with paid films.

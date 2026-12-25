@@ -222,7 +222,18 @@ try:
                     failed.append(f"{one} is not {plain} made sharper")
             elif line.startswith("CHECK shot "):
                 name = line.removeprefix("CHECK shot ")
-                if not picture(name):
+                there = picture(name)
+                # KWin calls a screen on once it was asked to light it, and lights it with the next thing it draws. The
+                # emulated phone twice drew nothing for a minute while it rang. A touch makes it draw. The log keeps
+                # that it took one, and with KVM, where it never happened, a dark screen stays a failure.
+                if not there and edition == "phone" and SLOWER > 1:
+                    print(f"The screen was dark for {name}. Touching it, and looking again.", flush=True)
+                    vm("tap", "50", "75")
+                    for _ in range(4):
+                        if not there:
+                            time.sleep(5)
+                            there = picture(name)
+                if not there:
                     failed.append(f"the picture of {name} is empty")
             elif line.startswith("CHECK key "):
                 vm("key", *line.removeprefix("CHECK key ").split())

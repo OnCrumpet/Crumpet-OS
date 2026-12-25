@@ -8,6 +8,11 @@ FocusScope {
     property bool running: false
     property bool moving: false
     property bool window: false        // a card of an open window
+    property int done: -1              // percent of a download it has under way
+    // As it was when the remote came. Every new one would be read aloud, over everything else.
+    property int doneThen: -1
+    onChosenChanged: if (chosen) doneThen = done
+    onDoneChanged: if (done < 0) doneThen = -1
     signal opened
     signal more
     width: (window ? 400 : 320) * Look.u
@@ -21,7 +26,7 @@ FocusScope {
     Accessible.role: Accessible.Button
     Accessible.name: app.name || ""
     Accessible.focused: chosen
-    readonly property var spoken: [app.name, running && !window ? qsTr("Open now") : "", window && app.title !== app.name ? app.title : "", app.about, app.offered ? qsTr("see it in Crumpet Market") : ""]
+    readonly property var spoken: [app.name, running && !window ? qsTr("Open now") : "", doneThen >= 0 ? doneThen + "%" : "", window && app.title !== app.name ? app.title : "", app.about, app.offered ? qsTr("see it in Crumpet Market") : ""]
 
     Item {
         anchors.fill: parent
@@ -79,6 +84,28 @@ FocusScope {
                 height: width
                 sourceSize: Qt.size(Math.ceil(width), Math.ceil(width))
                 source: Look.icon(tile.app.icon)
+            }
+        }
+        // How far its download is. The picture above can be from long ago.
+        Rectangle {
+            visible: tile.done >= 0
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12 * Look.u; leftMargin: (shot.visible ? 80 : 12) * Look.u }
+            height: 48 * Look.u
+            radius: 12 * Look.u
+            color: "#e6101420"
+            border { width: Look.contrast ? 2 * Look.u : 0; color: Look.line }
+            Rectangle {
+                anchors { left: parent.left; right: far.left; margins: 14 * Look.u; verticalCenter: parent.verticalCenter }
+                height: 10 * Look.u
+                radius: height / 2
+                color: "#454c5c"
+                Rectangle { width: Math.max(height, parent.width * tile.done / 100); height: parent.height; radius: height / 2; color: Look.accent }
+            }
+            Words {
+                id: far
+                anchors { right: parent.right; rightMargin: 14 * Look.u; verticalCenter: parent.verticalCenter }
+                text: tile.done + "%"
+                font { pixelSize: 26 * Look.u; weight: Font.DemiBold; features: { "tnum": 1 } }
             }
         }
         // Only an offer: it is not on this device.
