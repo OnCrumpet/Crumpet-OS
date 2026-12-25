@@ -21,7 +21,8 @@ Window {
     Binding {
         target: Look
         property: "lines"
-        value: !window.upright ? Math.min(window.height, window.width * 9 / 16) / (keyboard.visible ? Math.max(1, device.size / 1.25) : 1) : keyboard.visible ? window.width / device.size : window.width * 1.5
+        // On the page before the one that asks for the size they are large for everybody.
+        value: !window.upright ? Math.min(window.height, window.width * 9 / 16) * (window.page === "language" ? Math.max(1, 1.3 / device.size) : 1) / (keyboard.visible ? Math.max(1, device.size / 1.25) : 1) : keyboard.visible ? window.width / device.size : window.width * 1.5
     }
 
     // After these comes "leaving", which stays on the screen until the home screen is there. See keep.cpp.
@@ -77,14 +78,19 @@ Window {
         const chosen = ({ language: setup.language, country: setup.country, zone: setup.zone, keyboard: setup.keyboard })[page]
         let at = chosen ? lines.list.findIndex(line => line.id === chosen) : -1
         if (at < 0) at = lines.list.findIndex(line => line.likely)
-        if (at > 0) { lines.currentIndex = lines.stay = at; laidOut.restart() }
+        if (at > 0) lines.currentIndex = lines.stay = at
+        laidOut.restart()
         lines.forceActiveFocus()
     }
     function back() {
         if (answering) return
         if (question) question.no()
         else if (all) { all = false; start() }
-        else if (page !== "language") go(-1)
+        else if (page !== "language") {
+            // Someone who cannot see may have pressed something first.
+            if (pages.indexOf(page) === 1 && !aloud.on) offer.back()
+            go(-1)
+        }
         else offer.back()
     }
 
@@ -99,12 +105,14 @@ Window {
             network: qsTr("Connect to the internet"), ready: qsTr("All set"), leaving: qsTr("One moment"),
             lock: qsTr("Lock the screen with a PIN?"), protection: qsTr("Protect this device with a PIN?") })[page]
     }
+    /// A finger goes through a long list fast enough.
+    readonly property string leaps: all && setup.edition !== "phone" ? "\n\n" + qsTr("Left and right go to the next letter.") : ""
     readonly property string about: question ? question.about : ({
         looks: qsTr("Choose a larger size if not. This page changes at once."),
         devices: qsTr("Earbuds, a controller, a remote or a keyboard. You can also skip this."),
         language: remote.helping ? setup.languages[remote.turn % setup.languages.length].help : "",
-        leaving: "", country: qsTr("This decides how dates, times and prices look."), zone: qsTr("Choose a city with the same time as yours."),
-        keyboard: typed ? qsTr("Try it: %1").arg(typed) : qsTr("If you have none, take the first one."),
+        leaving: qsTr("The first start takes a little longer."), country: qsTr("This decides how dates, times and prices look.") + leaps, zone: qsTr("Choose a city with the same time as yours."),
+        keyboard: typed ? qsTr("Try it: %1").arg(typed) : qsTr("If you have none, take the first one.") + leaps,
         network: "", lock: "", protection: qsTr("It is for changes to the system itself. Apps and updates never need it."),
         ready: (device.ownHome ? qsTr("Try these buttons now, or press OK to start.") + "\n\n" : "") + qsTr("You can change all of this later in the settings.") })[page]
 
@@ -115,15 +123,15 @@ Window {
         if (page === "devices") return deviceLines()
         if (page === "language") return setup.languages.map(one => ({ id: one.id, label: one.name, run: () => { setup.setLanguage(one.id); window.go(1) } }))
         if (page === "country") {
-            const list = setup.countries(all).map(one => ({ id: one.id, label: one.name, run: () => { setup.setCountry(one.id); window.go(1) } }))
+            const list = setup.countries(all).map(one => ({ id: one.id, letter: one.letter || "", label: one.name, run: () => { setup.setCountry(one.id); window.go(1) } }))
             if (!all) list.push({ label: qsTr("Another country"), kind: "go", run: () => { all = true; window.turn() } })
-            return list
+            return all ? lines.lettered(list) : list
         }
         if (page === "zone") return setup.zones().map(one => ({ id: one.id, likely: one.likely === true, label: one.name, about: (one.others || []).join(", "), says: one.time, run: () => { setup.setZone(one.id); window.go(1) } }))
         if (page === "keyboard") {
-            const list = setup.keyboards(all).map(one => ({ id: one.id, label: one.name, run: () => { setup.setKeyboard(one.id); window.go(1) } }))
+            const list = setup.keyboards(all).map(one => ({ id: one.id, letter: one.letter || "", label: one.name, run: () => { setup.setKeyboard(one.id); window.go(1) } }))
             if (!all) list.push({ label: qsTr("Another keyboard"), kind: "go", run: () => { all = true; window.turn() } })
-            return list
+            return all ? lines.lettered(list) : list
         }
         if (page === "network") return networkLines()
         if (page === "lock") return [
@@ -132,26 +140,29 @@ Window {
         if (page === "protection") return [
             { label: qsTr("Ask for a PIN"), sign: "lock", about: qsTr("Before the system is changed, taken back a version or erased."), run: () => window.askPin("") },
             // Highlighted on a TV, where nobody expects to be asked for a PIN.
-            { label: qsTr("Don't ask"), likely: setup.edition === "tv", about: qsTr("Nothing to remember. You then trust every app you open with the whole system."), run: () => window.protect("open", "") }]
+            { label: qsTr("Don't ask"), likely: setup.edition === "tv", about: qsTr("Nothing to remember. Fine as long as you only open apps you trust, as they can then change the system."), run: () => window.protect("open", "") },
+            ...(setup.edition === "tv" && device.ownHome ? [{ kind: "says", sign: "people", label: qsTr("Children on this TV?"), about: qsTr("Each can have a home screen of their own, with the apps and times you choose. You find that later in the settings.") }] : [])]
         const last = [{ label: qsTr("Start"), sign: "check", run: () => { window.page = "leaving"; setup.finish() } }]
         return !device.ownHome ? last : last.concat(
             { kind: "says", sign: practice.pressed ? "check" : "home", label: qsTr("Press Home"), heard: practice.pressed,
               about: practice.pressed ? qsTr("That works") : qsTr("It brings you back to the home screen from everywhere.") + (things.tvRemote ? "\n" + qsTr("On the TV’s own remote, hold Back instead.") : "") },
             { kind: "says", sign: practice.held ? "check" : "settings", label: qsTr("Hold Home"), heard: practice.held,
               about: practice.held ? qsTr("That works") : qsTr("For sound, networks and turning off, also while something plays.") },
-            { kind: "says", sign: "info", label: qsTr("Hold OK on an app"), about: qsTr("For more that you can do with it.") })
+            { kind: "says", sign: "info", label: qsTr("Hold OK on an app"), about: qsTr("For more that you can do with it.") },
+            { kind: "says", sign: "globe", label: qsTr("What it sends by itself"), about: qsTr("It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.") })
     }
     /// The first line goes on, so whoever reads well presses OK once.
     function lookLines() {
         const list = [{ label: qsTr("Continue"), sign: "check", run: () => window.go(1) }]
         for (const [size, name] of [[1, qsTr("Normal")], [1.2, qsTr("Large")], [1.4, qsTr("Larger")], [1.6, qsTr("Largest")]])
-            list.push({ kind: "choice", label: name, value: device.size === size, run: () => device.size = size })
+            list.push({ kind: "choice", label: name, letters: size / device.size, value: device.size === size, run: () => device.size = size })
         // Plasma has colours of its own, and sets them in its settings.
         if (setup.edition === "tv")
             list.push({ kind: "switch", label: qsTr("High contrast"), sign: "contrast", about: qsTr("White on black, with a line around what can be chosen."), value: device.contrast, run: () => device.contrast = !device.contrast })
         if (window.canRead)
             list.push({ kind: "switch", label: qsTr("Read the screen aloud"), sign: "sound", about: setup.edition === "tv" ? qsTr("Here and in the quick menu. Apps have to do it themselves.") : qsTr("With the screen reader Orca, also in apps."), value: aloud.on, run: () => aloud.on = !aloud.on })
-        return list
+        // Who has changed something down here is not sent all the way up.
+        return [...list, { label: qsTr("Continue"), sign: "check", run: () => window.go(1) }]
     }
     function deviceLines() {
         const kinds = ({ keyboard: qsTr("Keyboard"), mouse: qsTr("Mouse"), controller: qsTr("Controller"), touch: qsTr("Touch screen") })
@@ -246,7 +257,11 @@ Window {
     // The second of two quick presses would answer a page that nobody has seen. Some pages also take
     // a moment to come, and what is pressed in it arrives when they are there.
     Timer { id: turned; interval: window.unread }
-    Timer { id: laidOut; interval: 50; onTriggered: lines.positionViewAtIndex(lines.currentIndex, ListView.Contain) }
+    Timer { id: laidOut; interval: 50; onTriggered: {
+        // With the title over the first one.
+        if (lines.list.findIndex(lines.stops) === lines.currentIndex) lines.positionViewAtBeginning()
+        else lines.positionViewAtIndex(lines.currentIndex, ListView.Contain)
+    } }
     Practice {
         id: practice
         on: window.page === "ready" && device.ownHome
@@ -291,10 +306,12 @@ Window {
 
         Column {
             id: words
+            objectName: "words"
             spacing: 20 * Look.u
             anchors { left: parent.left; top: parent.top; margins: window.upright ? 48 * Look.u : window.edge }
             // Large letters must not take the place of the list.
-            anchors.topMargin: window.upright ? 96 * Look.u : Math.min(300 * Look.u, parent.height * 0.28)
+            // Nor may many of them reach the button below.
+            anchors.topMargin: window.upright ? 96 * Look.u : Math.max(window.edge, Math.min(300 * Look.u, parent.height * 0.28, backButton.y - 32 * Look.u - height))
             width: window.upright ? parent.width - 96 * Look.u : Math.min(660 * Look.u, parent.width * 0.36)
             Row {
                 visible: window.page !== "leaving"
@@ -311,7 +328,7 @@ Window {
                     }
                 }
             }
-            Words { width: parent.width; text: window.heading; wrapMode: Text.Wrap; font { pixelSize: 56 * Look.u / (window.upright ? Math.sqrt(device.size) : 1); weight: Font.Bold } }
+            Words { width: parent.width; text: window.heading; wrapMode: Text.Wrap; font { pixelSize: 56 * Look.u / Math.sqrt(device.size); weight: Font.Bold } }
             Words { width: parent.width; visible: text !== ""; text: window.about; color: Look.dim; wrapMode: Text.Wrap; font.pixelSize: 28 * Look.u }
             Words { width: parent.width; visible: text !== ""; text: window.trouble; color: Look.bad; wrapMode: Text.Wrap; font.pixelSize: 26 * Look.u }
             Words { width: parent.width; visible: offer.talking; text: qsTr("Press any button to silence the voice."); color: Look.accent; wrapMode: Text.Wrap; font.pixelSize: 28 * Look.u }
@@ -319,6 +336,7 @@ Window {
         // Only needed by touch and mouse. A remote and a keyboard have a key for it.
         Rectangle {
             id: backButton
+            objectName: "back"
             visible: window.page !== "language" && window.page !== "leaving"
             anchors { left: parent.left; leftMargin: words.anchors.leftMargin; bottom: parent.bottom; bottomMargin: 48 * Look.u }
             width: backWords.width + 100 * Look.u; height: 84 * Look.u; radius: height / 2
@@ -340,6 +358,14 @@ Window {
             y: window.upright ? words.y + words.height + 48 * Look.u : window.edge
             height: (window.upright ? backButton.y - 32 * Look.u : parent.height - window.edge) - y
             width: window.upright ? parent.width - 2 * side : parent.width - words.width - 3 * window.edge
+            // Nobody looks further down for a language that they do not see, least of all one who
+            // cannot read the others. So all of them are in view if they fit, and the last is one press
+            // up. On a phone a finger needs higher lines, and moves the list as easily.
+            readonly property bool first: window.page === "language" && setup.edition !== "phone"
+            readonly property real fits: (height - spacing * (count - 1)) / Math.max(1, count)
+            lineHeight: first ? Math.max(36 * Look.u, Math.min(84 * Look.u, fits)) : 84 * Look.u
+            snug: first
+            round: first && contentHeight <= height + 1
             list: window.linesNow()
             deaf: window.deaf
             onBack: window.back()
@@ -347,6 +373,7 @@ Window {
             Keys.forwardTo: [ears]
             // Letters are for trying the keyboard. What the list has no use for comes here.
             Keys.onReleased: event => {
+                if (window.page === "country" && window.all && event.text > " " && lines.leapToLetter(event.text)) event.accepted = true
                 if (window.page === "keyboard" && event.text > " " && !press_.isOk(event.key) && !press_.isBack(event.key)) window.typed = (window.typed + event.text).slice(-24)
             }
             Press { id: press_ }
@@ -356,12 +383,10 @@ Window {
     Item {
         id: ears
         Keys.onPressed: event => {
-            const silenced = offer.pressed(event.key)
             remote.touched = true
-            if (silenced && press_.isBack(event.key) && !event.isAutoRepeat) offer.back()
-            event.accepted = silenced || practice.keyDown(event)
+            event.accepted = practice.keyDown(event)
         }
-        Keys.onReleased: event => event.accepted = offer.released(event.key) || practice.keyUp(event)
+        Keys.onReleased: event => event.accepted = practice.keyUp(event)
     }
     // A mouse or a finger is someone there as well.
     HoverHandler {

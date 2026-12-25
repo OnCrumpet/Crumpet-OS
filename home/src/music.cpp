@@ -171,7 +171,8 @@ void Music::setPercent(int percent)
 void Music::moment()
 {
     if (m_mix) {
-        const auto scene = m_scene == u"settings"_s ? Mix::Settings : m_scene == u"child"_s ? Mix::Child : m_scene == u"alone"_s ? Mix::Alone : Mix::Home;
+        const auto scene = m_scene == u"settings"_s ? Mix::Settings : m_scene == u"child"_s ? Mix::Child : m_scene == u"alone"_s ? Mix::Alone
+            : m_scene == u"typing"_s ? Mix::Typing : m_scene == u"left"_s ? Mix::Left : Mix::Home;
         pa_threaded_mainloop_lock(m_loop);
         m_mix->moment(scene, m_percent, m_loud > 0);
         pa_threaded_mainloop_unlock(m_loop);

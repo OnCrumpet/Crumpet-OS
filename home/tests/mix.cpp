@@ -50,18 +50,59 @@ private Q_SLOTS:
     void eachMomentHasItsLayers()
     {
         Mix mix(m_beats);
-        QCOMPARE(heard(mix), QList<int>({Mix::Bass, Mix::Guitar, Mix::Vibraphone, Mix::Harp, Mix::Brushes}));
+        QCOMPARE(heard(mix), QList<int>({Mix::Bass, Mix::Guitar, Mix::Vibraphone, Mix::Harp, Mix::Brushes, Mix::Ambience}));
         const QList<std::pair<Mix::Scene, QList<int>>> scenes{
-            {Mix::Settings, {Mix::Bass, Mix::Guitar, Mix::Brushes}},
-            {Mix::Child, {Mix::Bass, Mix::Guitar, Mix::Harp, Mix::Brushes, Mix::Kalimba}},
-            {Mix::Alone, {Mix::Guitar, Mix::Harp}},
-            {Mix::Home, {Mix::Bass, Mix::Guitar, Mix::Vibraphone, Mix::Harp, Mix::Brushes}},
+            {Mix::Settings, {Mix::Bass, Mix::Guitar, Mix::Brushes, Mix::Ambience}},
+            {Mix::Child, {Mix::Bass, Mix::Guitar, Mix::Harp, Mix::Brushes, Mix::Kalimba, Mix::Ambience}},
+            {Mix::Alone, {Mix::Guitar, Mix::Harp, Mix::Ambience}},
+            {Mix::Typing, {Mix::Ambience, Mix::AmbienceAlone}},
+            {Mix::Settings, {Mix::Bass, Mix::Guitar, Mix::Brushes, Mix::Ambience}},
+            {Mix::Alone, {Mix::Guitar, Mix::Harp, Mix::Ambience}},
+            {Mix::Left, {Mix::Ambience, Mix::AmbienceAlone}},
+            {Mix::Home, {Mix::Bass, Mix::Guitar, Mix::Vibraphone, Mix::Harp, Mix::Brushes, Mix::Ambience}},
         };
         for (const auto &[scene, layers] : scenes) {
             mix.moment(scene, -1, true);
             pass(mix, 13);
             QCOMPARE(heard(mix), layers);
         }
+    }
+    /// It lies under every moment and makes room for the bells like the others.
+    void theAmbienceStaysBehind()
+    {
+        for (const auto scene : {Mix::Home, Mix::Settings, Mix::Child, Mix::Alone, Mix::Typing, Mix::Left}) {
+            Mix mix(m_beats);
+            mix.moment(scene, -1, true);
+            pass(mix, 13);
+            const float usual = mix.gain(Mix::Ambience, 0);
+            QVERIFY(usual > 0);
+            mix.moment(scene, 10, true);
+            pass(mix, 13);
+            QVERIFY(mix.gain(Mix::Ambience, 0) > 0 && mix.gain(Mix::Ambience, 0) < usual);
+        }
+    }
+    /// It comes forward when it is alone, and the players go slowly: the longer nobody was there,
+    /// the slower.
+    void onlyTheAmbienceStays()
+    {
+        const auto gone = [this](Mix::Scene scene) {
+            Mix mix(m_beats);
+            mix.moment(Mix::Home, -1, true);
+            pass(mix, 13);
+            const float behind = mix.gain(Mix::Ambience, 0);
+            mix.moment(scene, -1, true);
+            double takes = 0;
+            for (; mix.gain(Mix::Guitar, 0) > 0 && takes < 60; takes += 0.02) {
+                if (mix.gain(Mix::Ambience, 0) < behind)
+                    return -1.;
+                mix.advance(block);
+            }
+            pass(mix, 5);
+            return mix.gain(Mix::Ambience, 0) > behind ? takes : -1.;
+        };
+        const double typing = gone(Mix::Typing), left = gone(Mix::Left);
+        QVERIFY2(typing >= 4 && typing < 5, qPrintable(QString::number(typing)));
+        QVERIFY2(left >= 12 && left < 13, qPrintable(QString::number(left)));
     }
     void layersComeWithABarAndLeaveWithABeat()
     {
@@ -92,7 +133,7 @@ private Q_SLOTS:
         // Someone in a hurry, with an update that ends in between.
         for (int step = 0; step < 4000; ++step) {
             if (step % 37 == 0)
-                mix.moment(Mix::Scene(step / 37 % 4), step % 1000 > 200 ? step % 100 : -1, true);
+                mix.moment(Mix::Scene(step / 37 % 6), step % 1000 > 200 ? step % 100 : -1, true);
             if (step % 1000 == 900)
                 mix.over(step % 2000 == 900);
             for (int j = 0; j < block; j += 48)
@@ -144,7 +185,7 @@ private Q_SLOTS:
             pass(mix, 6);
             QCOMPARE(mix.chime(block, &ahead), Mix::None);
             QVERIFY(mix.gain(Mix::Guitar, 0) > softer);
-            QCOMPARE(heard(mix), QList<int>({Mix::Bass, Mix::Guitar, Mix::Brushes}));
+            QCOMPARE(heard(mix), QList<int>({Mix::Bass, Mix::Guitar, Mix::Brushes, Mix::Ambience}));
         }
     }
     void whatEndedUnheardStaysUnheard()
@@ -156,7 +197,7 @@ private Q_SLOTS:
         mix.rest();
         int ahead = 0;
         QCOMPARE(mix.chime(10 * Mix::rate, &ahead), Mix::None);
-        QCOMPARE(heard(mix), QList<int>({Mix::Bass, Mix::Guitar, Mix::Brushes}));
+        QCOMPARE(heard(mix), QList<int>({Mix::Bass, Mix::Guitar, Mix::Brushes, Mix::Ambience}));
     }
 };
 QTEST_GUILESS_MAIN(MixTest)

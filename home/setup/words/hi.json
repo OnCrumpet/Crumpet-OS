@@ -19,7 +19,7 @@
  "Ask for a PIN": "PIN माँगें",
  "Before the system is changed, taken back a version or erased.": "सिस्टम बदलने, पिछले वर्शन पर लौटने या उसे मिटाने से पहले।",
  "Don't ask": "न माँगें",
- "Nothing to remember. You then trust every app you open with the whole system.": "कुछ याद नहीं रखना पड़ता। पर तब आप खोले गए हर ऐप को पूरा सिस्टम सौंपते हैं।",
+ "Nothing to remember. Fine as long as you only open apps you trust, as they can then change the system.": "कुछ याद नहीं रखना पड़ता। जब तक आप केवल भरोसेमंद ऐप खोलते हैं, यह ठीक है, क्योंकि तब वे सिस्टम बदल सकते हैं।",
  "Start": "शुरू करें",
  "The same PIN once more": "वही PIN एक बार और",
  "The new PIN, 4 digits or more": "नया PIN, 4 या ज़्यादा अंक",
@@ -106,5 +106,11 @@
  "Other letters": "दूसरे अक्षर",
  "More": "और",
  "Hold OK on a letter for others like it.": "मिलते-जुलते अक्षरों के लिए किसी अक्षर पर OK दबाए रखें।",
- "Type a name the way it sounds, then choose its signs in the row at the top.": "नाम जैसा बोला जाता है वैसा लिखें, फिर ऊपर की पंक्ति से उसके अक्षर चुनें।"
+ "Type a name the way it sounds, then choose its signs in the row at the top.": "नाम जैसा बोला जाता है वैसा लिखें, फिर ऊपर की पंक्ति से उसके अक्षर चुनें।",
+ "Left and right go to the next letter.": "बाएँ और दाएँ अगले अक्षर पर ले जाते हैं।",
+ "What it sends by itself": "यह अपने आप क्या भेजता है",
+ "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "यह अपडेट और समय के बारे में पूछता है, और यह कि इंटरनेट चल रहा है या नहीं। यह कोई नाम या आपके काम के बारे में कुछ नहीं भेजता। सर्वर आपका इंटरनेट पता देखते हैं, जैसे हर वेबसाइट देखती है।",
+ "Children on this TV?": "क्या इस टीवी को बच्चे भी देखते हैं?",
+ "Each can have a home screen of their own, with the apps and times you choose. You find that later in the settings.": "हर बच्चे की अपनी होम स्क्रीन हो सकती है, आपके चुने हुए ऐप और समय के साथ। यह बाद में सेटिंग में मिलेगा।",
+ "The first start takes a little longer.": "पहली बार शुरू होने में थोड़ा अधिक समय लगता है।"
 }

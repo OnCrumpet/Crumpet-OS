@@ -64,5 +64,6 @@
  "That did not work.": "لم ينجح ذلك.",
  "At least 4 digits, and not those of the lock screen. If you forget it, the phone may have to be erased.": "4 أرقام على الأقل، غير أرقام شاشة القفل. إذا نسيته، فقد يلزم محو الهاتف.",
  "Also before everything is erased. This is not the PIN of the lock screen.": "وأيضًا قبل محو كل شيء. هذا ليس رمز PIN لشاشة القفل.",
- "Without one, whoever has this phone open can change or erase the system, and so can a program.": "بدونه يستطيع أي شخص معه هذا الهاتف مفتوحًا تغيير النظام أو محوه، ويستطيع ذلك أي برنامج أيضًا."
+ "Without one, whoever has this phone open can change or erase the system, and so can a program.": "بدونه يستطيع أي شخص معه هذا الهاتف مفتوحًا تغيير النظام أو محوه، ويستطيع ذلك أي برنامج أيضًا.",
+ "Places": "الأماكن"
 }

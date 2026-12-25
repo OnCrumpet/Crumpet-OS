@@ -91,5 +91,6 @@
  "km/h": "km/h",
  "mph": "mph",
  "m/s": "m/s",
- "The storage is full, so this is lost when the device is switched off.": "ストレージがいっぱいのため、電源を切るとこれは失われます。"
+ "The storage is full, so this is lost when the device is switched off.": "ストレージがいっぱいのため、電源を切るとこれは失われます。",
+ "OK shows the whole day.": "OKを押すと、その日の詳しい天気が見られます。"
 }

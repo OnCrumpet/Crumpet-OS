@@ -5,6 +5,7 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
 #include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QTest>
@@ -72,6 +73,84 @@ private Q_SLOTS:
         // Latin letters first, or a password could not be typed.
         QVERIFY(keyboardFor("ru", "RU").layouts.startsWith("us,"));
         QVERIFY(!keyboardFor("ar", "EG").options.isEmpty());
+    }
+    void theKeyboardSoldInTheCountryComesFirst()
+    {
+        QCOMPARE(keyboardsFor("en", "DE"), (QStringList{"de", "us"}));
+        QCOMPARE(keyboardsFor("en", "US"), (QStringList{"us"}));
+        QCOMPARE(keyboardsFor("de", "DE"), (QStringList{"de", "us"}));
+        QCOMPARE(keyboardsFor("de", "FR"), (QStringList{"fr", "de", "us"}));
+        QCOMPARE(keyboardsFor("zh", "CN"), (QStringList{"cn", "us"}));
+        QCOMPARE(keyboardsFor("zh", "HK"), (QStringList{"us"}));
+        QCOMPARE(keyboardsFor("fr", "CA"), (QStringList{"ca", "us"}));
+        QCOMPARE(keyboardsFor("fr", "CH"), (QStringList{"ch(fr)", "us"}));
+        QCOMPARE(keyboardsFor("en", "GR"), (QStringList{"us,gr", "us"}));
+        // The keys of the country, and one's own letters.
+        QCOMPARE(keyboardsFor("ar", "DE"), (QStringList{"de,ara", "us,ara", "us"}));
+        QCOMPARE(keyboardsFor("hi", "US"), (QStringList{"us,in", "us"}));
+        // Or the settings could not say what is in use after another language was chosen.
+        QCOMPARE(keyboardsFor("de", "DE", "de,ara"), (QStringList{"de", "us", "de,ara"}));
+        QCOMPARE(keyboardsFor("de", "DE", "dk"), (QStringList{"de", "us"}));
+        // The list has each of them, or the page would show a line without a name.
+        QFile file("/usr/share/X11/xkb/rules/base.lst");
+        if (!file.open(QIODevice::ReadOnly))
+            QSKIP("There is no list of keyboards here.");
+        QStringList known;
+        for (const auto &one : layoutsIn(QString::fromUtf8(file.readAll())))
+            known << one.id;
+        for (int i = QLocale::AnyTerritory + 1; i <= QLocale::LastTerritory; ++i)
+            for (const char *language : {"en", "ar", "de", "es", "fr", "hi", "it", "ja", "ko", "pt", "ru", "zh"})
+                for (const QString &all : keyboardsFor(language, QLocale::territoryToCode(QLocale::Territory(i))))
+                    for (const QString &one : all.split(','))
+                        QVERIFY2(known.contains(one), qPrintable(one));
+    }
+    void theClockIsThatOfTheCountry()
+    {
+        const auto installed = [](const QString &locale) {
+            return QStringList{"en_US.UTF-8", "en_GB.UTF-8", "en_IE.UTF-8", "en_AU.UTF-8", "de_DE.UTF-8", "zh_CN.UTF-8", "zh_TW.UTF-8", "es_ES.UTF-8", "es_IE.UTF-8"}.contains(locale);
+        };
+        QCOMPARE(localeOf("en", "GB", installed), QString("en_GB.UTF-8"));
+        const auto halves = [&](const char *country) { return QLocale(localeOf("en", country, installed).section('.', 0, 0)).timeFormat(QLocale::ShortFormat).contains("AP", Qt::CaseInsensitive); };
+        for (const char *country : {"DE", "FR", "SE", "JP", "BR"})
+            QVERIFY2(!halves(country), country);
+        for (const char *country : {"EG", "CO", "PR"})
+            QVERIFY2(halves(country), country);
+        QCOMPARE(localeOf("en", "PR", installed), QString("en_US.UTF-8"));
+        QCOMPARE(localeOf("en", "CO", installed), QString("en_AU.UTF-8"));
+        // Qt knows English in Germany, and would write that of China as in America.
+        QCOMPARE(formatsOf("en", "DE", installed).territory(), QLocale::Germany);
+        QCOMPARE(formatsOf("en", "CN", installed).territory(), QLocale::Ireland);
+        // Others keep their own words and letters.
+        QCOMPARE(localeOf("zh", "DE", installed), QString("zh_CN.UTF-8"));
+        QCOMPARE(localeOf("es", "DE", installed), QString("es_ES.UTF-8"));
+
+        QCOMPARE(countryOf("en_IE.UTF-8", "DE en_IE.UTF-8\n"), QString("DE"));
+        // Changed since by something else, or never kept.
+        QCOMPARE(countryOf("fr_FR.UTF-8", "DE en_IE.UTF-8\n"), QString("FR"));
+        QCOMPARE(countryOf("en_IE.UTF-8", ""), QString("IE"));
+        QCOMPARE(countryOf("en_IE.UTF-8", "nonsense"), QString("IE"));
+
+        const QTemporaryDir device;
+        qputenv("CRUMPET_SETTINGS", device.path().toUtf8());
+        QVERIFY(!keepCountry("DE", "en_IE.UTF-8").isEmpty()); // no such folder
+        QVERIFY(QDir(device.path()).mkdir("setup"));
+        QCOMPARE(countryHere(), QString());
+        QFile locale(device.filePath("locale.conf"));
+        QVERIFY(locale.open(QIODevice::WriteOnly) && locale.write("LANG=en_IE.UTF-8\n") > 0);
+        locale.close();
+        QCOMPARE(countryHere(), QString("IE"));
+        QCOMPARE(keepCountry("DE", "en_IE.UTF-8"), QString());
+        QCOMPARE(countryHere(), QString("DE"));
+        QCOMPARE(countryKept("fr_FR.UTF-8"), QString("FR"));
+        qunsetenv("CRUMPET_SETTINGS");
+    }
+    void longListsHaveLetters()
+    {
+        QCOMPARE(initials({"Åland Islands", "Germany (Deutschland)", "Österreich"}, "en"), (QStringList{"A", "G", "O"}));
+        // By their sound, as they are sorted.
+        QCOMPARE(initials({QStringLiteral("德国")}, "zh"), (QStringList{"D"}));
+        QCOMPARE(initials({QStringLiteral("Германия"), "Germany"}, "ru"), (QStringList{QStringLiteral("Г"), "G"}));
+        QCOMPARE(countryName("DE", "es"), QString("Alemania"));
     }
     void aPickedKeyboardCanTypeAnAddress()
     {

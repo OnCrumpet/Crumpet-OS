@@ -91,5 +91,6 @@
  "km/h": "км/ч",
  "mph": "миль/ч",
  "m/s": "м/с",
- "The storage is full, so this is lost when the device is switched off.": "Хранилище заполнено, поэтому после выключения устройства это будет потеряно."
+ "The storage is full, so this is lost when the device is switched off.": "Хранилище заполнено, поэтому после выключения устройства это будет потеряно.",
+ "OK shows the whole day.": "OK показывает весь день."
 }

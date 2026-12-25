@@ -27,8 +27,15 @@ QStringList forChildren(QStringList apps);
 /// nothing could be added again. `flatpak` is the app's name there, `exec` how its entry starts it.
 QStringList removalOf(const QString &id, const QString &path, const QString &flatpak, const QStringList &exec);
 
-/// A website that Crumpet Browser put among the apps. They all show in the browser's own window.
+/// What to call the windows that are open: by their app, and those of one app by their own titles,
+/// where they have one. Each is {name of the app, title}.
+QStringList namesOf(const QList<std::pair<QString, QString>> &windows);
+
+/// A website that Crumpet Browser or Crumpet Market put among the apps. They all show in the browser's own window.
 bool isWebApp(const QString &id);
+/// One that Crumpet Market put there. The browser knows nothing of it, so what is open or signed in
+/// stays, and Market lists it until it is removed there too.
+bool isOnlyAnEntry(const QString &id);
 
 /// The order of the home row: what the person arranged, then what is new, as it came.
 QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed);
