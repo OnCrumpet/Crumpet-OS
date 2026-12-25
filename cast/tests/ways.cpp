@@ -5,6 +5,7 @@
 #include "fcast.h"
 #include "kids.h"
 #include "stage.h"
+#include <QStandardPaths>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLocalServer>
@@ -577,7 +578,10 @@ private Q_SLOTS:
         const auto at = line.indexOf(u"/tmp/.cache/fontconfig"_s);
         QVERIFY(at > line.indexOf(u"--tmpfs"_s) && at < line.indexOf(u"--"_s));
         QCOMPARE(line[at - 2], u"--ro-bind-try"_s);
-        QVERIFY(line[at - 1].endsWith(u"/fontconfig"_s));
+        // Not the system's, which is empty on the TV.
+        QCOMPARE(line[at - 1], QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + u"/fontconfig"_s);
+        // Opened only with the film, it would come over whatever someone went on to.
+        QVERIFY(line.contains(u"--force-window=immediate"_s));
     }
 
     void repeatsAPart()

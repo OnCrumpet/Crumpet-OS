@@ -107,13 +107,18 @@ void Guests::answer(bool yes)
     });
 }
 
-void Guests::stay()
+void Guests::stay(bool on)
 {
     if (m_asking.address.isNull())
         return;
-    m_stays = true;
-    m_fades.stop();
-    m_waits.start();
+    m_stays = on;
+    if (on) {
+        m_fades.stop();
+        m_waits.start();
+    } else if (!m_answer) {
+        // It gave up in the meantime, and others can only ask when this is gone.
+        m_fades.start();
+    }
 }
 
 void Guests::withdraw(const QHostAddress &address)

@@ -56,6 +56,7 @@ Window {
     property string allowing: ""
     readonly property string askingFrom: guests.askingFrom
     onAskingFromChanged: allowing = ""
+    onAllowingChanged: guests.stay(allowing !== "")
     readonly property bool asked: guests.asking !== "" && allowing === ""
     property bool yes: true
     // Someone may be pressing OK just as the question comes up.
@@ -89,7 +90,6 @@ Window {
         if (asked) {
             // While something else is on its way, a question of ours would be hidden by it.
             if (!yes || !always.open || stage.busy) return guests.answer(yes)
-            guests.stay()
             allowing = askingFrom
         } else if (offers && allowing !== "") {
             closing = false

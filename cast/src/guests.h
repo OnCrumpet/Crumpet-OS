@@ -47,7 +47,7 @@ public:
     Q_INVOKABLE void answer(bool yes);
     /// Someone at the TV is about to answer, so it does not go away under their hands,
     /// also if the one who asked gives up now.
-    Q_INVOKABLE void stay();
+    Q_INVOKABLE void stay(bool on);
     /// Everyone has to ask again.
     Q_INVOKABLE void forget();
 Q_SIGNALS:

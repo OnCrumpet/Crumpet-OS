@@ -404,8 +404,16 @@ private Q_SLOTS:
         QVERIFY(!page.guests.findChild<QTimer *>(u"fades"_s)->isActive());
         QVERIFY(waits->remainingTime() > left);
         // It gives up once more, now that they said yes.
+        auto *fades = page.guests.findChild<QTimer *>(u"fades"_s);
         page.guests.withdraw(QHostAddress(u"192.0.2.7"_s));
-        QVERIFY(!page.guests.findChild<QTimer *>(u"fades"_s)->isActive());
+        QVERIFY(!fades->isActive());
+        // Back to the first question, which nobody has said yes to: it must not keep others waiting.
+        page.press(Qt::Key_Escape);
+        sees(page, question, u"Allow"_s);
+        QVERIFY(fades->isActive());
+        page.read();
+        page.press(Qt::Key_Return);
+        QVERIFY(!fades->isActive());
         page.read();
         page.press(Qt::Key_Return);
         QTRY_COMPARE(page.guests.allowed(), 1);
