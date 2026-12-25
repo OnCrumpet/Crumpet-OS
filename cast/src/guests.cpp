@@ -82,6 +82,7 @@ void Guests::settle(const QString &why)
     m_waits.stop();
     m_fades.stop();
     m_asking = {};
+    m_stays = false;
     const Answer answer = std::exchange(m_answer, {});
     Q_EMIT changed();
     if (answer)
@@ -110,6 +111,7 @@ void Guests::stay()
 {
     if (m_asking.address.isNull())
         return;
+    m_stays = true;
     m_fades.stop();
     m_waits.start();
 }
@@ -120,7 +122,8 @@ void Guests::withdraw(const QHostAddress &address)
     ++m_withdrawals;
     if (m_asking.address != address)
         return;
-    m_fades.start();
+    if (!m_stays)
+        m_fades.start();
     if (const Answer earlier = std::exchange(m_answer, {}))
         earlier(tr("Something else was chosen."));
 }

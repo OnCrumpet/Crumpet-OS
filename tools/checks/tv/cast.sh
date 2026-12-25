@@ -43,7 +43,7 @@ locked_in() {
   local root bad=0 path
   root=/proc/$(films | head -1)/root
   ls "$root/" && [ -e "$root/usr/bin/mpv" ] || return 1
-  for path in home var/home var/lib var/log root run/dbus run/user/1000 etc/passwd; do [ ! -e "$root/$path" ] || { echo "it sees /$path"; bad=1; }; done
+  for path in home var root run/dbus run/user/1000 etc/passwd; do [ ! -e "$root/$path" ] || { echo "it sees /$path"; bad=1; }; done
   return $bad
 }
 # The sound service that it has plays, and does nothing else for it (session/sound.conf).

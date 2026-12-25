@@ -1,6 +1,7 @@
 #include "player.h"
 #include "cell.h"
 #include "stage.h"
+#include <QStandardPaths>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -34,7 +35,7 @@ exec "$@" < /tmp/screen)"_s;
 // Where the player's own sound service listens (session/sound.conf).
 static const auto soundFolder = u"/crumpet-cast-sound"_s;
 
-QStringList Player::command(const Item &item, const QString &keys, const QString &screen, bool told)
+QStringList Player::command(const Item &item, const QString &keys, const QString &screen)
 {
     const QString run = qEnvironmentVariable("XDG_RUNTIME_DIR");
     QStringList line{u"bwrap"_s, u"--unshare-all"_s, u"--share-net"_s, u"--die-with-parent"_s, u"--new-session"_s, u"--clearenv"_s,
@@ -44,8 +45,9 @@ QStringList Player::command(const Item &item, const QString &keys, const QString
     // Names on the network, certificates and fonts. Nothing else in /etc is for it to know.
     for (const auto *known : {"/etc/resolv.conf", "/etc/hosts", "/etc/nsswitch.conf", "/etc/ssl", "/etc/ca-certificates", "/etc/fonts", "/etc/ld.so.cache", "/etc/vulkan", "/etc/egl"})
         line << u"--ro-bind-try"_s << QLatin1StringView(known) << QLatin1StringView(known);
-    // What fonts there are. Without it the player reads them all each time before it can write a word.
-    line << u"--ro-bind-try"_s << u"/var/cache/fontconfig"_s << u"/var/cache/fontconfig"_s;
+    // The list of the fonts, which this program needs too and so has made by now. Without it the player reads
+    // every font at each start before it can write "Loading", and its window stays black meanwhile.
+    line << u"--ro-bind-try"_s << QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + u"/fontconfig"_s << u"/tmp/.cache/fontconfig"_s;
     // The graphics card, which decodes and draws.
     for (const auto *card : {"/dev/dri", "/dev/nvidia0", "/dev/nvidiactl", "/dev/nvidia-modeset", "/dev/nvidia-uvm"})
         line << u"--dev-bind-try"_s << QLatin1StringView(card) << QLatin1StringView(card);
@@ -60,9 +62,7 @@ QStringList Player::command(const Item &item, const QString &keys, const QString
         u"--input-default-bindings=no"_s, u"--input-conf=/tmp/keys.conf"_s, u"--input-ipc-client=fd://3"_s, u"--input-media-keys=no"_s, u"--input-terminal=no"_s,
         u"--input-ar-delay=500"_s, // An unhurried press of Left is still one press.
         u"--msg-level=all=warn"_s,
-        u"--fullscreen=no"_s, u"--border=no"_s, u"--window-maximized=yes"_s, 
-        // The page stays until there is something to see. A black window over it looks broken.
-        told ? u"--force-window=no"_s : u"--force-window=immediate"_s, u"--background-color=#000000"_s,
+        u"--fullscreen=no"_s, u"--border=no"_s, u"--window-maximized=yes"_s, u"--force-window=immediate"_s, u"--osd-msg1=$>"_s + Stage::tr("Loading…"), u"--background-color=#000000"_s,
         u"--wayland-app-id=io.github.oncrumpet.cast"_s, u"--title=$>"_s + Stage::tr("Cast to this TV"), u"--stop-screensaver=always"_s, u"--cursor-autohide=always"_s,
         u"--gpu-context=waylandvk,wayland"_s, u"--hwdec=auto-safe"_s, u"--ao=pulse,null"_s, u"--image-display-duration=inf"_s, u"--osd-font=Inter"_s, u"--osd-font-size=30"_s,
         u"--autoload-files=no"_s, u"--network-timeout=20"_s, u"--volume-max=100"_s,
@@ -116,15 +116,6 @@ void Player::set(State state)
     Q_EMIT changed();
 }
 
-void Player::setTold(bool told)
-{
-    // They went on to something else. A window that opens now is behind that, and one that opens when the film
-    // comes would be over it.
-    if (m_told && !told && m_state == Loading)
-        say({u"set_property"_s, u"force-window"_s, u"immediate"_s});
-    m_told = told;
-}
-
 void Player::play(const Item &item)
 {
     m_lingers.stop();
@@ -155,9 +146,6 @@ void Player::play(const Item &item)
     m_starts.start(m_screen ? 40s : 180s);
     // It can take a while, and a black screen looks as if nothing had come.
     say({u"set_property"_s, u"osd-msg1"_s, u"$>"_s + Stage::tr("Loading…")});
-    // It may have started without one, for the page that is gone by now.
-    if (!m_told)
-        say({u"set_property"_s, u"force-window"_s, u"immediate"_s});
     if (!m_screen)
         load(item);
     set(Loading);
@@ -221,7 +209,7 @@ bool Player::begin(const Item &item)
         if (error == QProcess::FailedToStart)
             ended(-1);
     });
-    QStringList line = command(item, m_keys, m_cell->place(), m_told);
+    QStringList line = command(item, m_keys, m_cell->place());
     const QString program = line.takeFirst();
     m_process->start(program, line);
     ::close(ends[1]);
@@ -295,12 +283,7 @@ void Player::hear(const QJsonObject &said)
     } else if (event == "start-file"_L1) {
         // What was said before was about the one before.
         m_loaded = true;
-    } else if (event == "file-loaded"_L1 && rules::isSound(m_item)) {
-        // A song would play without a window.
-        say({u"set_property"_s, u"force-window"_s, u"yes"_s});
     } else if (event == "playback-restart"_L1 && m_state == Loading) {
-        // It stays between two films.
-        say({u"set_property"_s, u"force-window"_s, u"yes"_s});
         // Now it can be seen. A song has only its name to show. "$>" says that what follows is a name,
         // and nothing for mpv to work out.
         say({u"set_property"_s, u"osd-msg1"_s, rules::isSound(m_item) && !m_item.title.isEmpty() ? u"$>"_s + m_item.title : QString()});

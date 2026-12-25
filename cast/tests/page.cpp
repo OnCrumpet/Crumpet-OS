@@ -403,12 +403,20 @@ private Q_SLOTS:
         page.press(Qt::Key_Return);
         QVERIFY(!page.guests.findChild<QTimer *>(u"fades"_s)->isActive());
         QVERIFY(waits->remainingTime() > left);
+        // It gives up once more, now that they said yes.
+        page.guests.withdraw(QHostAddress(u"192.0.2.7"_s));
+        QVERIFY(!page.guests.findChild<QTimer *>(u"fades"_s)->isActive());
         page.read();
         page.press(Qt::Key_Return);
         QTRY_COMPARE(page.guests.allowed(), 1);
         // There is nothing to show any more, and the question had its answer.
         sees(page, howTo, ready);
         QVERIFY(page.always.on());
+        // One who gives up before anyone said yes goes away soon, as ever.
+        page.ask(u"192.0.2.9"_s);
+        QTRY_VERIFY(page.is("asked"));
+        page.guests.withdraw(QHostAddress(u"192.0.2.9"_s));
+        QVERIFY(page.guests.findChild<QTimer *>(u"fades"_s)->isActive());
     }
 
     /// The film of someone else is coming, and would hide a second question.
@@ -426,6 +434,23 @@ private Q_SLOTS:
         page.press(Qt::Key_Return);
         QTRY_COMPARE(page.guests.allowed(), 2);
         sees(page, loading, {});
+    }
+
+    /// The same where nothing comes after the answer that would clear it.
+    void notTwiceWithoutFilm()
+    {
+        Page page;
+        opened(page);
+        page.press(Qt::Key_Escape);
+        page.ask();
+        QTRY_VERIFY(page.is("asked"));
+        page.guests.withdraw(QHostAddress(u"192.0.2.7"_s));
+        for (int i = 0; i < 2; ++i) {
+            page.read();
+            page.press(Qt::Key_Return);
+        }
+        QTRY_COMPARE(page.guests.allowed(), 1);
+        sees(page, howTo, ready);
     }
 
     /// Closed in the middle of it, which says nothing about the phone.

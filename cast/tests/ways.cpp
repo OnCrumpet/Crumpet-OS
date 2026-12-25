@@ -568,42 +568,16 @@ private Q_SLOTS:
         QVERIFY(player.wasTold(u"cycle"_s) && !player.wasTold(u"Up repeats a part"_s));
     }
 
-    /// While the page says that something is loading, a black window over it looks broken.
+    /// The player's window is over the page at once, and black until it can write. So it knows its first words
+    /// from the start, and which fonts there are.
     void noBlackWindow()
     {
-        Item item;
-        item.url = QUrl(u"http://192.0.2.7/a.mp4"_s);
-        QVERIFY(Player::command(item, u"keys"_s, u"screen"_s, true).contains(u"--force-window=no"_s));
-        QVERIFY(Player::command(item, u"keys"_s, u"screen"_s, false).contains(u"--force-window=immediate"_s));
-        const auto stays = u"\"force-window\",\"yes\"]"_s;
-        for (const bool song : {false, true}) {
-            Pretend player;
-            item.mime = song ? u"audio/mpeg"_s : u"video/mp4"_s;
-            player.play(item);
-            player.event(R"({"event":"start-file"})");
-            player.event(R"({"event":"file-loaded"})");
-            QCOMPARE(player.wasTold(stays), song); // A song has no picture that would open one.
-            player.told.clear();
-            player.event(R"({"event":"playback-restart"})");
-            QVERIFY(player.wasTold(stays)); // For the time between two pictures of a list.
-        }
-        // Someone goes on to something else meanwhile. The window opens then, behind that, and not when the
-        // film comes, over it.
-        const auto now = u"\"force-window\",\"immediate\"]"_s;
-        Pretend player;
-        player.setTold(true);
-        player.play(item);
-        QVERIFY(!player.wasTold(now));
-        player.setTold(false);
-        QVERIFY(player.wasTold(now));
-        player.seen();
-        player.setTold(true);
-        player.told.clear();
-        player.setTold(false);
-        QVERIFY(!player.wasTold(now)); // It is there already.
-        // The next one, with the page closed, while the player is still there from the one before.
-        player.play(item);
-        QVERIFY(player.wasTold(now));
+        const QStringList line = Player::command({}, u"keys"_s, u"screen"_s);
+        QVERIFY(line.contains(u"--osd-msg1=$>Loading…"_s));
+        const auto at = line.indexOf(u"/tmp/.cache/fontconfig"_s);
+        QVERIFY(at > line.indexOf(u"--tmpfs"_s) && at < line.indexOf(u"--"_s));
+        QCOMPARE(line[at - 2], u"--ro-bind-try"_s);
+        QVERIFY(line[at - 1].endsWith(u"/fontconfig"_s));
     }
 
     void repeatsAPart()
