@@ -43,5 +43,6 @@
  "10 seconds on": "10 Sekunden vor",
  "The part to repeat begins here. Press Up again where it ends.": "Hier beginnt der Teil, der wiederholt wird. Drück noch einmal Pfeil hoch, wo er endet.",
  "This part is repeated now. Up ends that.": "Dieser Teil wird jetzt wiederholt. Pfeil hoch beendet das.",
- "Nothing is repeated any more.": "Es wird nichts mehr wiederholt."
+ "Nothing is repeated any more.": "Es wird nichts mehr wiederholt.",
+ "That part is too short. Press Up where it should begin.": "Dieser Teil ist zu kurz. Drück Pfeil hoch, wo er beginnen soll."
 }

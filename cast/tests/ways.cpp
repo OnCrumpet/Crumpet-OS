@@ -497,8 +497,9 @@ private Q_SLOTS:
                 keys.insert(line.left(line.indexOf(' ')), line.mid(line.indexOf(' ') + 1));
         for (const char *key : {"ENTER", "KP_ENTER", "SPACE", "PLAYPAUSE"})
             QCOMPARE(keys.value(key), QByteArray("script-message ") + Player::okWord);
-        for (const auto &[key, word] : {std::pair{"LEFT", Player::backWord}, {"RIGHT", Player::onWord}, {"UP", Player::repeatWord}})
-            QCOMPARE(keys.value(key), QByteArray("script-message ") + word);
+        for (const auto &[key, word] : {std::pair{"LEFT", Player::backWord}, {"RIGHT", Player::onWord}})
+            QCOMPARE(keys.value(key), QByteArray("repeatable script-message ") + word); // Held down, it moves on.
+        QCOMPARE(keys.value("UP"), QByteArray("script-message ") + Player::repeatWord);
         for (const char *key : {"ESC", "BS", "GO_BACK", "STOP", "CLOSE_WIN"})
             QCOMPARE(keys.value(key), "quit " + QByteArray::number(Player::endedByHand));
     }
@@ -517,10 +518,16 @@ private Q_SLOTS:
         press(Player::backWord);
         QCOMPARE(player.told.size(), 2);
         QVERIFY(player.told[0].contains(u"[\"show-text\",\"10 seconds back\""_s));
-        QVERIFY(player.told[1].contains(u"\"seek\",-10]"_s));
+        QVERIFY(player.told[1].contains(u"\"seek\",-10,\"relative+exact\"]"_s));
         press(Player::onWord);
         QVERIFY(player.told[0].contains(u"\"10 seconds on\""_s));
-        QVERIFY(player.told[1].contains(u"\"seek\",10]"_s));
+        QVERIFY(player.told[1].contains(u"\"seek\",10,\"relative+exact\"]"_s));
+        // Held down it comes again and again, but not faster than a slow device can follow.
+        press(Player::onWord);
+        QVERIFY(player.told.isEmpty());
+        QTest::qWait(200);
+        press(Player::onWord);
+        QCOMPARE(player.told.size(), 2);
         press("something");
         QVERIFY(player.told.isEmpty());
         // Pausing says what the arrows are for. Going on doesn't.
@@ -546,12 +553,27 @@ private Q_SLOTS:
         QVERIFY(player.wasTold(u"\"ab-loop-a\",12]"_s) && player.wasTold(u"begins here"_s));
         up(20);
         QVERIFY(player.wasTold(u"\"ab-loop-b\",20]"_s) && player.wasTold(u"is repeated now"_s));
+        // By then mpv is past the end, and would never turn back by itself.
+        QVERIFY(player.wasTold(u"\"seek\",12,\"absolute+exact\"]"_s));
         up(15);
         QVERIFY(player.wasTold(u"\"ab-loop-a\",\"no\"]"_s) && player.wasTold(u"\"ab-loop-b\",\"no\"]"_s) && player.wasTold(u"any more"_s));
         // Someone who went back before the beginning, or pressed twice, has chosen no part.
         up(30);
         up(30.5);
-        QVERIFY(player.wasTold(u"\"ab-loop-a\",\"no\"]"_s));
+        QVERIFY(player.wasTold(u"\"ab-loop-a\",\"no\"]"_s) && player.wasTold(u"too short"_s));
+        // Whoever moves on past the part has left it, and the next press begins a new one.
+        up(40);
+        up(50);
+        player.told.clear();
+        const auto plays = [&player](double at) { player.event(QByteArray("{\"event\":\"property-change\",\"name\":\"time-pos\",\"data\":" + QByteArray::number(at) + '}')); };
+        plays(50.4);
+        plays(35);
+        QVERIFY(player.told.isEmpty());
+        plays(60);
+        QVERIFY(player.wasTold(u"\"ab-loop-b\",\"no\"]"_s) && player.wasTold(u"any more"_s));
+        up(61);
+        QVERIFY(player.wasTold(u"\"ab-loop-a\",61]"_s));
+        up(61);
         // Nor has whoever sends the next film.
         up(12);
         player.told.clear();
@@ -577,6 +599,25 @@ private Q_SLOTS:
                 QVERIFY(player.told.isEmpty());
             }
         }
+    }
+
+    /// Nor have many live channels, which only mpv can tell.
+    void aLiveChannel()
+    {
+        Pretend player;
+        Item item;
+        item.url = QUrl(u"https://news.example/live.m3u8"_s);
+        player.play(item);
+        player.event(R"({"event":"property-change","name":"seekable","data":false})");
+        player.seen();
+        player.press(Player::backWord);
+        QVERIFY(player.told.isEmpty());
+        player.press(Player::okWord);
+        QVERIFY(player.wasTold(u"cycle"_s) && !player.wasTold(u"Up repeats a part"_s));
+        // The next one may have a length again.
+        player.event(R"({"event":"property-change","name":"seekable"})");
+        player.press(Player::backWord);
+        QVERIFY(!player.told.isEmpty());
     }
 
     /// A film that a phone in the house sent has nothing to do with paid films.

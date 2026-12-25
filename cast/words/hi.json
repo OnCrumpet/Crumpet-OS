@@ -43,5 +43,6 @@
  "10 seconds on": "10 सेकंड आगे",
  "The part to repeat begins here. Press Up again where it ends.": "दोहराने वाला हिस्सा यहाँ से शुरू है। जहाँ खत्म हो, वहाँ फिर ऊपर दबाएँ।",
  "This part is repeated now. Up ends that.": "अब यह हिस्सा दोहराया जा रहा है। ऊपर दबाने से बंद होगा।",
- "Nothing is repeated any more.": "अब कुछ नहीं दोहराया जा रहा।"
+ "Nothing is repeated any more.": "अब कुछ नहीं दोहराया जा रहा।",
+ "That part is too short. Press Up where it should begin.": "यह हिस्सा बहुत छोटा है। जहाँ से शुरू होना चाहिए, वहाँ ऊपर दबाएँ।"
 }

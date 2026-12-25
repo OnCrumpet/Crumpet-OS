@@ -2,6 +2,7 @@
 // from anyone who was let in, and a broken or evil one must not reach people's files.
 #pragma once
 #include "rules.h"
+#include <QElapsedTimer>
 #include <QLocalSocket>
 #include <QObject>
 #include <QProcess>
@@ -61,7 +62,8 @@ private:
     void load(const Item &item);
     void press(const QString &key);
     void note(const QString &text, int milliseconds);
-    /// It has a length to move in. A live screen and a picture have none.
+    void mark(double from, double to);
+    /// It has a length to move in. A live screen, a picture and many live channels have none.
     bool canSeek() const;
     void set(State state);
     bool openSound();
@@ -76,7 +78,10 @@ private:
     State m_state = Idle;
     Item m_item;
     double m_from = -1; ///< where the part to repeat begins, if one was chosen
-    bool m_repeats = false;
+    double m_to = -1; ///< where it ends, while it is repeated
+    bool m_seekable = true;
+    QString m_lastKey;
+    QElapsedTimer m_sinceKey;
     double m_at = 0, m_length = 0, m_volume = 1, m_speed = 1;
     bool m_muted = false, m_screen = false, m_loaded = false, m_open = false, m_hurries = false, m_paused = false;
 };

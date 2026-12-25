@@ -43,5 +43,6 @@
  "10 seconds on": "10 segundos adelante",
  "The part to repeat begins here. Press Up again where it ends.": "Aquí empieza la parte que se repetirá. Pulsa arriba otra vez donde termine.",
  "This part is repeated now. Up ends that.": "Esta parte se repite ahora. Arriba lo termina.",
- "Nothing is repeated any more.": "Ya no se repite nada."
+ "Nothing is repeated any more.": "Ya no se repite nada.",
+ "That part is too short. Press Up where it should begin.": "Esa parte es demasiado corta. Pulsa arriba donde deba empezar."
 }

@@ -130,7 +130,7 @@ void Player::play(const Item &item)
             return;
         }
         int id = 0;
-        for (const auto *what : {"time-pos", "duration", "pause", "volume", "mute"})
+        for (const auto *what : {"time-pos", "duration", "pause", "volume", "mute", "seekable"})
             say({u"observe_property"_s, ++id, QLatin1StringView(what)});
         say({u"set_property"_s, u"volume"_s, m_volume * 100});
         say({u"set_property"_s, u"mute"_s, m_muted});
@@ -214,10 +214,7 @@ void Player::load(const Item &item)
 {
     m_loaded = false;
     // A part of the film before says nothing about this one.
-    m_from = -1;
-    m_repeats = false;
-    say({u"set_property"_s, u"ab-loop-a"_s, u"no"_s});
-    say({u"set_property"_s, u"ab-loop-b"_s, u"no"_s});
+    mark(-1, -1);
     say({u"set_property"_s, u"pause"_s, false});
     say({u"set_property"_s, u"speed"_s, item.speed});
     say({u"set_property"_s, u"volume"_s, m_volume * 100});
@@ -249,8 +246,15 @@ void Player::hear(const QJsonObject &said)
     if (event == "property-change"_L1) {
         const QString name = said[u"name"].toString();
         const QJsonValue now = said[u"data"];
-        if (name == "time-pos"_L1 && now.isDouble() && m_loaded)
+        if (name == "time-pos"_L1 && now.isDouble() && m_loaded) {
             m_at = std::max(0.0, now.toDouble());
+            // Someone moved on past the part: mpv does not go back to it from there.
+            if (m_to >= 0 && m_at > m_to + 2) {
+                mark(-1, -1);
+                note(Stage::tr("Nothing is repeated any more."), 3000);
+            }
+        } else if (name == "seekable"_L1)
+            m_seekable = now.toBool(true);
         else if (name == "duration"_L1 && m_loaded)
             m_length = now.toDouble();
         else if (name == "volume"_L1 && now.isDouble())
@@ -313,31 +317,44 @@ void Player::press(const QString &key)
     } else if (!canSeek()) {
         return;
     } else if (key == QLatin1StringView(backWord) || key == QLatin1StringView(onWord)) {
+        // A key held down comes many times a second, faster than a slow device finds the places.
+        if (key == m_lastKey && m_sinceKey.isValid() && m_sinceKey.elapsed() < 150)
+            return;
+        m_lastKey = key;
+        m_sinceKey.start();
         const bool back = key == QLatin1StringView(backWord);
         // Said first: on a slow device the picture takes a moment to follow.
         note(back ? Stage::tr("10 seconds back") : Stage::tr("10 seconds on"), 2000);
-        say({u"osd-bar"_s, u"seek"_s, back ? -10 : 10});
+        say({u"osd-bar"_s, u"seek"_s, back ? -10 : 10, u"relative+exact"_s});
     } else if (key == QLatin1StringView(repeatWord)) {
-        const auto mark = [this](QLatin1StringView which, const QJsonValue &at) { say({u"set_property"_s, which, at}); };
         if (m_from < 0) {
-            m_from = m_at;
-            mark("ab-loop-a"_L1, m_from);
+            mark(m_at, -1);
             note(Stage::tr("The part to repeat begins here. Press Up again where it ends."), 5000);
-        } else if (!m_repeats && m_at > m_from + 1) {
-            m_repeats = true;
-            mark("ab-loop-b"_L1, m_at);
+        } else if (m_to < 0 && m_at > m_from + 1) {
+            mark(m_from, m_at);
+            // mpv is already a little past the end, and from there it would just play on.
+            say({u"seek"_s, m_from, u"absolute+exact"_s});
             note(Stage::tr("This part is repeated now. Up ends that."), 5000);
+        } else if (m_to < 0) {
+            mark(-1, -1);
+            note(Stage::tr("That part is too short. Press Up where it should begin."), 5000);
         } else {
-            mark("ab-loop-a"_L1, u"no"_s);
-            mark("ab-loop-b"_L1, u"no"_s);
-            m_from = -1;
-            m_repeats = false;
+            mark(-1, -1);
             note(Stage::tr("Nothing is repeated any more."), 3000);
         }
     }
 }
 
-bool Player::canSeek() const { return !m_screen && !rules::isPicture(m_item); }
+/// The part to repeat. Less than nothing means that no place was chosen.
+void Player::mark(double from, double to)
+{
+    m_from = from;
+    m_to = to;
+    say({u"set_property"_s, u"ab-loop-a"_s, from < 0 ? QJsonValue(u"no"_s) : QJsonValue(from)});
+    say({u"set_property"_s, u"ab-loop-b"_s, to < 0 ? QJsonValue(u"no"_s) : QJsonValue(to)});
+}
+
+bool Player::canSeek() const { return m_seekable && !m_screen && !rules::isPicture(m_item); }
 
 void Player::note(const QString &text, int milliseconds) { say({u"show-text"_s, text, milliseconds}); }
 

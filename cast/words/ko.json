@@ -43,5 +43,6 @@
  "10 seconds on": "10초 앞으로",
  "The part to repeat begins here. Press Up again where it ends.": "반복할 구간이 여기서 시작됩니다. 끝나는 곳에서 위쪽을 다시 누르세요.",
  "This part is repeated now. Up ends that.": "이 구간을 반복합니다. 위쪽을 누르면 끝납니다.",
- "Nothing is repeated any more.": "반복을 끝냈습니다."
+ "Nothing is repeated any more.": "반복을 끝냈습니다.",
+ "That part is too short. Press Up where it should begin.": "구간이 너무 짧습니다. 시작할 곳에서 위쪽을 누르세요."
 }
