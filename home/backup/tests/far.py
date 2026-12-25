@@ -31,6 +31,9 @@ class FarTest(base.EngineTest):
     def serve(self, password="right"):
         self.server = subprocess.Popen(["rclone", "serve", "webdav", self.there, "--addr", f"127.0.0.1:{self.port}", "--user", "ann", "--pass", password, "--dir-cache-time", "50ms", "--baseurl", "/remote.php/dav/files/ann"],
                                        env={**os.environ, "RCLONE_CONFIG": "/dev/null"}, stderr=subprocess.DEVNULL)
+        self.until_it_answers()
+
+    def until_it_answers(self):
         end = time.monotonic() + 20
         while True:
             try:
@@ -200,21 +203,25 @@ class FarTest(base.EngineTest):
 
     def test_one_that_was_cut_off_does_not_stand_in_the_way(self):
         place, _ = self.ready()
-        locks = next(f for f, _, _ in os.walk(self.there) if f.endswith("/locks"))
+        # Not every kind of place has folders with nothing in them.
+        data = next(f for f, _, names in os.walk(self.there) if "config" in names)
+
+        def locks():
+            return os.path.isdir(f"{data}/locks") and os.listdir(f"{data}/locks")
         with self.tv.opened(place) as path, unittest.mock.patch.object(self.tv.Store, "unlock"):
             store = self.tv.store_on(path, place)
             slow = subprocess.Popen(["restic", "-r", store.repo(store.at), "backup", "--stdin", "--stdin-filename", "x"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, start_new_session=True,
                                     env={**os.environ, **store.surroundings, "RESTIC_PASSWORD": store.key})
             end = time.monotonic() + 30
-            while not os.listdir(locks):
+            while not locks():
                 self.assertLess(time.monotonic(), end)
                 time.sleep(0.05)
             slow.kill()
             slow.wait()
             slow.stdin.close()
-        self.assertTrue(os.listdir(locks))
+        self.assertTrue(locks())
         self.assertTrue(self.tv.back_up()["ok"])
-        self.assertFalse(os.listdir(locks))
+        self.assertFalse(locks())
 
     def test_a_full_place_makes_room_and_keeps_some(self):
         place, _ = self.ready()
@@ -582,6 +589,13 @@ class FarTest(base.EngineTest):
         self.assertEqual(said["RCLONE_CONFIG_PLACE_HEADERS"], "X-NC-Skip-Trashbin,true", "what goes makes room at once")
         self.assertNotIn("right", said.values())
 
+    def test_a_wait_is_no_answer_of_a_server(self):
+        for number in (401, 403, 502, 503):
+            line = f'{{"message":"Load(\\u003cdata/d25b2087a5\\u003e, {number}, 1471) returned error, retrying after {number}.48213ms: does not exist"}}'
+            self.assertEqual(self.tv.why_not(line).answer["error"], "failed", line)
+        for said, wanted in (("retrying after 1.2s: 503 Service Unavailable", "no_way"), ("Load(x, 0, 0) returned error, retrying after 5ms: 403 Forbidden", "not_allowed")):
+            self.assertEqual(self.tv.why_not(said).answer["error"], wanted)
+
     def test_a_network_drive_without_a_password(self):
         tool = f"{self.tv.HOME}/bin/systemd-creds"
         self.file(self.tv, "bin/systemd-creds", "#!/bin/sh\n[ $3 = decrypt ] && exec sed 's/^sealed://'\nprintf sealed:; cat\n")
@@ -598,4 +612,4 @@ class FarTest(base.EngineTest):
 
 
 if __name__ == "__main__":
-    base.side_by_side(FarTest, __file__)
+    base.side_by_side((FarTest,), __file__)

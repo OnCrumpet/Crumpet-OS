@@ -889,13 +889,13 @@ def by_itself(file, name):
         return one.returncode, said.read()
 
 
-def side_by_side(case, file):
+def side_by_side(cases, file):
     """restic takes its time over every key, on purpose."""
     if len(sys.argv) > 1:
         unittest.main()
-    names = unittest.defaultTestLoader.getTestCaseNames(case)
+    names = [f"{case.__name__}.{n}" for case in cases for n in unittest.defaultTestLoader.getTestCaseNames(case)]
     with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
-        done = list(pool.map(lambda n: by_itself(file, f"{case.__name__}.{n}"), names))
+        done = list(pool.map(lambda n: by_itself(file, n), names))
     for name, (code, said) in zip(names, done):
         print("ok    " if code == 0 else "FAILED", name)
         if code:
@@ -904,4 +904,4 @@ def side_by_side(case, file):
 
 
 if __name__ == "__main__":
-    side_by_side(EngineTest, __file__)
+    side_by_side((EngineTest,), __file__)

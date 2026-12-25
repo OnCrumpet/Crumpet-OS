@@ -18,7 +18,7 @@ What not everyone needs, or what is large, is left to Crumpet Market: office pro
 
 | For | App |
 |---|---|
-| Backups to a USB drive, a Nextcloud or a network drive, and getting them back | Backup, [written for Crumpet OS](../home/backup/README.md) on top of restic and rclone |
+| Backups to a USB drive, a Nextcloud, a network drive, another computer or rented storage, and getting them back | Backup, [written for Crumpet OS](../home/backup/README.md) on top of restic and rclone |
 | Photos, files and contacts from the computer or phone someone had before | Move in, [written for Crumpet OS](../movein/README.md) |
 
 Those that move things from an old device elsewhere are made for one pair of systems, or need something installed on the

@@ -506,7 +506,7 @@
  "Brighter lights and more colours, in apps that can do it.": "対応するアプリで、光がより明るく、色がより豊かになります。",
  "Smoother games. Used only by what fills the screen.": "ゲームがよりなめらかになります。画面全体に表示されるものだけに使われます。",
  "Your backups": "バックアップ",
- "Only to a Nextcloud or network drive that you connected. They are locked with your code before they leave.": "自分で接続した Nextcloud またはネットワークドライブにだけ送ります。送る前にコードで保護されます。",
+ "Only to a place that you connected in Backup. They are locked with your code before they leave.": "バックアップで自分で接続した保存先にだけ送ります。送る前にコードで保護されます。",
  "May a phone show something to %1?": "スマホから%1に何かを見せてもいいですか？",
  "The first phone, tablet or computer that you allow on the next page can show anything on it, and no other can. It ends when somebody else goes on, the time is over, or after four hours.": "次のページで最初に許可した機器（スマホ、タブレット、パソコン）は、中にあるものを何でも表示できます。ほかの機器はできません。ほかの人が続けたとき、時間が終わったとき、または4時間後に終わります。",
  "On YouTube, videos for older people are then one press away.": "そのとき、YouTubeでは年上向けの動画もボタン1つで開きます。",

@@ -506,7 +506,7 @@
  "Brighter lights and more colours, in apps that can do it.": "在支持的应用中，亮部更亮，色彩更丰富。",
  "Smoother games. Used only by what fills the screen.": "游戏更流畅。只用于占满屏幕的内容。",
  "Your backups": "您的备份",
- "Only to a Nextcloud or network drive that you connected. They are locked with your code before they leave.": "只发送到您连接的 Nextcloud 或网络硬盘。发送前会用您的恢复码加密。",
+ "Only to a place that you connected in Backup. They are locked with your code before they leave.": "只发送到您在备份应用中连接的位置。发送前会用您的恢复码加密。",
  "May a phone show something to %1?": "可以让手机给 %1 播放内容吗？",
  "The first phone, tablet or computer that you allow on the next page can show anything on it, and no other can. It ends when somebody else goes on, the time is over, or after four hours.": "您在下一页允许的第一台设备（手机、平板或电脑）可以显示其中的任何内容，其他设备不行。换别人使用、时间用完或四小时后就会结束。",
  "On YouTube, videos for older people are then one press away.": "这样一来，在 YouTube 上按一下就能打开适合更大年龄的视频。",

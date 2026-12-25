@@ -506,7 +506,7 @@
  "Brighter lights and more colours, in apps that can do it.": "지원하는 앱에서 빛이 더 밝아지고 색이 더 풍부해집니다.",
  "Smoother games. Used only by what fills the screen.": "게임이 더 부드러워집니다. 화면을 가득 채우는 것에만 쓰입니다.",
  "Your backups": "내 백업",
- "Only to a Nextcloud or network drive that you connected. They are locked with your code before they leave.": "직접 연결한 Nextcloud나 네트워크 드라이브로만 보냅니다. 보내기 전에 코드로 잠급니다.",
+ "Only to a place that you connected in Backup. They are locked with your code before they leave.": "백업 앱에서 직접 연결한 저장 위치로만 보냅니다. 보내기 전에 코드로 잠급니다.",
  "May a phone show something to %1?": "휴대폰이 %1 님에게 무언가를 보여 줘도 될까요?",
  "The first phone, tablet or computer that you allow on the next page can show anything on it, and no other can. It ends when somebody else goes on, the time is over, or after four hours.": "다음 페이지에서 처음 허용한 기기(휴대폰, 태블릿 또는 컴퓨터)는 그 안의 무엇이든 보여 줄 수 있고, 다른 기기는 그럴 수 없습니다. 다른 사람이 이어서 쓰거나, 시간이 끝나거나, 네 시간이 지나면 끝납니다.",
  "On YouTube, videos for older people are then one press away.": "그러면 YouTube에서 나이 많은 사람을 위한 동영상도 버튼 한 번이면 열립니다.",
