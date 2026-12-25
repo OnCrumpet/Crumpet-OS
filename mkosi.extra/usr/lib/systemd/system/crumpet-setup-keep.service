@@ -17,6 +17,8 @@ PrivateNetwork=yes
 # Only the journal's, or nothing that it says is heard.
 RestrictAddressFamilies=AF_UNIX
 MemoryMax=512M
+# MemoryMax does not count what is compressed (docs/MEMORY.md).
+MemorySwapMax=0
 SystemCallFilter=@system-service
 MemoryDenyWriteExecute=yes
 ProtectSystem=strict

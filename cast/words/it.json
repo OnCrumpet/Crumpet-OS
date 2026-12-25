@@ -36,5 +36,15 @@
  "Should phones and computers always find this TV?": "Telefoni e computer devono trovare sempre questa TV?",
  "If not, they only find it while “Cast to this TV” is open. Either way you are asked here before anything is shown, and you can change this on that page.": "Se no, la trovano solo mentre “Trasmetti a questa TV” è aperto. In ogni caso ti viene chiesto qui prima di mostrare qualcosa, e puoi cambiarlo in quella pagina.",
  "Yes, always": "Sì, sempre",
- "No, only then": "No, solo allora"
+ "No, only then": "No, solo allora",
+ "This could not be shown. Try sending it once more.": "Impossibile mostrare il contenuto. Prova a inviarlo di nuovo.",
+ "OK goes on. Left and right move ten seconds. Up repeats a part.": "OK riprende. Sinistra e destra spostano di dieci secondi. Su ripete una parte.",
+ "10 seconds back": "10 secondi indietro",
+ "10 seconds on": "10 secondi avanti",
+ "The part to repeat begins here. Press Up again where it ends.": "La parte da ripetere inizia qui. Premi di nuovo su dove finisce.",
+ "This part is repeated now. Up ends that.": "Questa parte ora si ripete. Su la interrompe.",
+ "Nothing is repeated any more.": "Non si ripete più nulla.",
+ "That part is too short. Press Up where it should begin.": "Questa parte è troppo breve. Premi su dove deve iniziare.",
+ "30 seconds back": "30 secondi indietro",
+ "30 seconds on": "30 secondi avanti"
 }

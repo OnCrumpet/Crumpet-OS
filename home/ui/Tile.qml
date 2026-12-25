@@ -21,7 +21,7 @@ FocusScope {
     Accessible.role: Accessible.Button
     Accessible.name: app.name || ""
     Accessible.focused: chosen
-    readonly property var spoken: [app.name, running && !window ? qsTr("Open now") : "", window && app.title !== app.name ? app.title : "", app.about]
+    readonly property var spoken: [app.name, running && !window ? qsTr("Open now") : "", window && app.title !== app.name ? app.title : "", app.about, app.offered ? qsTr("see it in Crumpet Market") : ""]
 
     Item {
         anchors.fill: parent
@@ -48,7 +48,17 @@ FocusScope {
             }
             id: tileBase
             Sign { visible: !!tile.app.sign; anchors.centerIn: parent; name: tile.app.sign || ""; size: 84 * Look.u }
+            // Until its icon is there, and for one that has none.
+            Words {
+                id: letter
+                visible: !tile.app.sign && icon.status !== Image.Ready
+                anchors.centerIn: parent
+                text: String.fromCodePoint((tile.app.name || " ").codePointAt(0)).toUpperCase()
+                opacity: 0.8
+                font { pixelSize: 84 * Look.u; weight: Font.DemiBold }
+            }
             Image {
+                id: icon
                 visible: !tile.app.sign
                 anchors.centerIn: parent
                 width: 96 * Look.u
@@ -70,6 +80,14 @@ FocusScope {
                 sourceSize: Qt.size(Math.ceil(width), Math.ceil(width))
                 source: Look.icon(tile.app.icon)
             }
+        }
+        // Only an offer: it is not on this device.
+        Sign {
+            visible: !!tile.app.offered
+            anchors { right: parent.right; top: parent.top; margins: 14 * Look.u }
+            name: "market"
+            size: 34 * Look.u
+            opacity: 0.8
         }
         // It is open, and pressing it goes back to where one was.
         Rectangle {

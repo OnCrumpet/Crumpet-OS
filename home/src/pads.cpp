@@ -127,6 +127,7 @@ void Pads::read(const QString &path)
         m_repeat.stop();
         if (pad->home) // Many are switched off by holding it.
             Q_EMIT homeButtonGone();
+        Q_EMIT unplugged();
         delete m_pads.take(path);
         if (m_pads.isEmpty())
             putDown();

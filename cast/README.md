@@ -80,6 +80,23 @@ does the player's window, which is black until then. Back stops it. OK does noth
 it again to hurry the film would pause it. "Ask again about everyone who was allowed" is there too, since
 someone who was let in could keep the TV loading.
 
+A film that has not begun after three minutes is given up, a computer's screen after 40 seconds. The
+message speaks of apps for paid films only when it came from the web, not from a device in the house.
+
+## The remote while something plays
+
+| Key | What it does |
+|---|---|
+| OK | Pauses and goes on. When it pauses, the TV says what the other keys do |
+| Left, Right | Ten seconds back or on, and further while held down. The TV says so at once, before the picture follows. Where the sender can only send a film from start to end, it shows just the place |
+| Rewind, Forward | The same with thirty seconds |
+| Up | Repeats a part: once where it begins, once where it ends, and a third time to stop that. Not for a film whose sender can only send it from start to end |
+| Down | Changes the subtitles |
+| Back | Ends it |
+
+Known gap: on a live channel, a part so long that its beginning is gone from the channel and from what the
+player keeps stands still at its end, until Up ends the repeating.
+
 ## How it is made
 
 | File | What it does |

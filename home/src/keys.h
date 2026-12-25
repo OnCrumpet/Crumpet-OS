@@ -3,6 +3,7 @@
 #include "decide.h"
 #include <QElapsedTimer>
 #include <QObject>
+#include <QPointer>
 #include <QTimer>
 #include <QWindow>
 #include <functional>
@@ -25,6 +26,10 @@ public:
     /// Takes the few keys a remote has from whatever app is in front, or gives them back. The
     /// digits only where a PIN is asked for: anywhere else an app may use them.
     Q_INVOKABLE void take(QWindow *menu, bool digits = false);
+    /// Takes only the arrows and OK, for the pointer. Back stays the app's.
+    void steer(QWindow *hand);
+    /// Who has them, or nobody.
+    QWindow *whose() const { return m_whose; }
     void watch(QObject *window) { window->installEventFilter(this); }
     bool eventFilter(QObject *window, QEvent *event) override;
 Q_SIGNALS:
@@ -44,6 +49,8 @@ private:
     void add(const QString &name, const QString &label, const QList<QKeySequence> &keys, const std::function<void(bool)> &does);
     bool wake();
     void say(decide::HomeButton::Said said);
+    void lend(QWindow *whose, const std::function<bool(int key)> &which);
+    QPointer<QWindow> m_whose;
     QList<QAction *> m_takes;
     decide::HomeButton m_button;
     QElapsedTimer m_clock;

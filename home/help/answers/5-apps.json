@@ -55,11 +55,13 @@
   {
    "id": "mouse", "ask": "An app needs a mouse", "app": "io.github.oncrumpet.remote",
    "do": [
+    "Hold Home in that app and switch on {The arrows move a pointer}. OK then clicks. To draw or drag, hold OK until the TV says that the button stays down, move, and press OK again.",
     "Use a phone as a touchpad: open {app:remote} and scan the square with the phone.",
     "Or plug in a mouse. A small keyboard with a touchpad also works.",
     "In Crumpet Browser, press Up twice at the top of a page. The menu that comes has a pointer that the arrows move."
    ],
    "rests": {
+    "home/ui/QuickMenu.qml": ["pointer.choose(front.id, !pointer.fits(front.id))"],
     "fetch-apps.sh": ["BROWSER=0.5.3"],
     "remote/page/index.html": ["Slide to move the pointer. Tap to click."]
    }

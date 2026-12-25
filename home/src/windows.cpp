@@ -115,7 +115,7 @@ void Windows::added(PlasmaWindow *window)
     // Some come without asking to be in front, or before they have drawn anything. Not only the
     // app's own: some windows have a name that no app is known by.
     QTimer::singleShot(5000, window, [this, id] {
-        if (const Open *open = find(id); open && !wasLeft(*open) && atHome() && !m_apps->starting().isEmpty())
+        if (const Open *open = find(id); open && !wasLeft(*open) && atHome() && (!m_apps->starting().isEmpty() || m_apps->isLate(open->app.isEmpty() ? appOf(*open) : open->app)))
             goTo(id);
     });
 }
@@ -203,7 +203,9 @@ void Windows::activated()
         if (wasLeft(*open)) {
             const Open *before = find(m_front);
             const bool same = before && open->pid == before->pid && open->app == before->app;
-            if (front != m_going && front != m_next && (m_front.isEmpty() || (!open->used && (!before || (!same && open->since.elapsed() < 5000))))) {
+            // An app that no link opens may only have finished loading, and ask for the front by itself.
+            const int fresh = m_apps->canBeLedTo(open->app.isEmpty() ? appOf(*open) : open->app) ? 5000 : 60000;
+            if (front != m_going && front != m_next && (m_front.isEmpty() || (!open->used && (!before || (!same && open->since.elapsed() < fresh))))) {
                 // Back to the home screen, or to what was opened instead. Over that only while it is
                 // new: later, something there led to it. Without `before` the front one just closed.
                 if (before && before->window)
@@ -235,16 +237,18 @@ void Windows::activated()
         // It may have drawn nothing yet, for many seconds without a graphics card. On the TV the opening
         // page is under it meanwhile, instead of the home screen.
         m_apps->arrives(m_settles);
+        m_apps->inFrontIs(open->app.isEmpty() ? appOf(*open) : open->app);
     }
     if (front == m_front)
         return;
     m_front = front;
     update();
     if (front.isEmpty()) {
+        const bool closed = m_closed;
         if (!m_closed || !m_apps->mayComeBack())
             m_apps->arrived();
         m_closed = false;
-        Q_EMIT cameHome();
+        Q_EMIT cameHome(closed);
     }
 }
 
@@ -404,6 +408,10 @@ void Windows::askToClose(const QString &id)
 
 void Windows::closeRemoved(const QString &app, const QString &name, bool asked)
 {
+    // The browser does not say when it shows one of these. By now it may be another website, with
+    // something half written.
+    if (decide::isOnlyAnEntry(app))
+        return;
     QStringList all;
     for (const Open &open : std::as_const(m_all)) {
         if (!open.window || open.window->skipTaskbar())
