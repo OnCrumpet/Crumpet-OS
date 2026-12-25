@@ -407,6 +407,8 @@
  "%1 is still here": "%1 ist noch da",
  "It could not be removed. Crumpet Market can try it too.": "Das Entfernen hat nicht geklappt. Crumpet Market kann es auch versuchen.",
  "Still starting. The first time can take a few minutes.": "Startet noch. Das erste Mal kann ein paar Minuten dauern.",
+ "%1 is still starting": "%1 startet noch",
+ "It opens by itself when it is ready.": "Es öffnet sich von selbst, sobald es bereit ist.",
  "It may still be starting, and then opens by itself. If not, try it once more.": "Vielleicht startet es noch und öffnet sich dann von selbst. Wenn nicht, versuche es noch einmal.",
  "This also removes %1.": "Damit wird auch entfernt: %1.",
  "%1. The TV names it itself.": "%1. Der Fernseher nennt sie selbst.",
@@ -451,5 +453,14 @@
  "That is all": "Das ist alles",
  "What is open now closes when a child goes on.": "Was jetzt offen ist, wird geschlossen, wenn ein Kind weitermacht.",
  "What %1 had open closes when another child goes on.": "Was %1 offen hatte, wird geschlossen, wenn ein anderes Kind weitermacht.",
- "Those are enough wishes for now.": "Das sind erst einmal genug Wünsche."
+ "Those are enough wishes for now.": "Das sind erst einmal genug Wünsche.",
+ "The arrows move a pointer": "Die Pfeile bewegen einen Zeiger",
+ "For apps that need a mouse.": "Für Apps, die eine Maus brauchen.",
+ "The middle button leads to the home screen": "Die mittlere Taste führt zum Startbildschirm",
+ "Home leads to the home screen": "Home führt zum Startbildschirm",
+ "Back may do nothing in this app. On the TV's own remote, hold Back.": "Zurück bewirkt in dieser App vielleicht nichts. Auf der Fernbedienung des Fernsehers halte Zurück gedrückt.",
+ "Back may do nothing in this app. What you leave stays open.": "Zurück bewirkt in dieser App vielleicht nichts. Was du verlässt, bleibt offen.",
+ "The button stays down": "Die Taste bleibt gedrückt",
+ "Move the arrows to draw or drag. %1 lets go.": "Mit den Pfeilen zeichnest oder ziehst du. %1 lässt los.",
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1 klickt. Gedrückt halten zum Zeichnen. Im Schnellmenü lässt es sich ausschalten."
 }

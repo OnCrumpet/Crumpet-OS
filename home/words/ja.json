@@ -407,6 +407,8 @@
  "%1 is still here": "%1 はまだあります",
  "It could not be removed. Crumpet Market can try it too.": "削除できませんでした。Crumpet Market からも試せます。",
  "Still starting. The first time can take a few minutes.": "まだ起動中です。初回は数分かかることがあります。",
+ "%1 is still starting": "%1 はまだ起動中です",
+ "It opens by itself when it is ready.": "準備ができると自動で開きます。",
  "It may still be starting, and then opens by itself. If not, try it once more.": "まだ起動中かもしれません。その場合は自動で開きます。開かないときは、もう一度お試しください。",
  "This also removes %1.": "次のものも削除されます：%1。",
  "%1. The TV names it itself.": "%1。テレビ自身が示しているものです。",
@@ -451,5 +453,14 @@
  "That is all": "これで終わり",
  "What is open now closes when a child goes on.": "今開いているものは、子どもが続けると閉じます。",
  "What %1 had open closes when another child goes on.": "%1 が開いていたものは、別の子どもが続けると閉じます。",
- "Those are enough wishes for now.": "今はこれだけで十分です。"
+ "Those are enough wishes for now.": "今はこれだけで十分です。",
+ "The arrows move a pointer": "矢印でポインターを動かせます",
+ "For apps that need a mouse.": "マウスが必要なアプリ用です。",
+ "The middle button leads to the home screen": "中央のボタンでホーム画面に戻ります",
+ "Home leads to the home screen": "ホームボタンでホーム画面に戻ります",
+ "Back may do nothing in this app. On the TV's own remote, hold Back.": "このアプリでは「戻る」が効かないことがあります。テレビのリモコンでは、戻るボタンを長押ししてください。",
+ "Back may do nothing in this app. What you leave stays open.": "このアプリでは「戻る」が効かないことがあります。離れてもアプリは開いたままです。",
+ "The button stays down": "ボタンは押したままです",
+ "Move the arrows to draw or drag. %1 lets go.": "矢印で描いたりドラッグしたりできます。%1で離します。",
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1でクリック、長押しで描けます。クイックメニューでオフにできます。"
 }

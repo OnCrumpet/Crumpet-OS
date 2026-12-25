@@ -407,6 +407,8 @@
  "%1 is still here": "%1 sigue aquí",
  "It could not be removed. Crumpet Market can try it too.": "No se pudo quitar. Crumpet Market también puede intentarlo.",
  "Still starting. The first time can take a few minutes.": "Todavía se está abriendo. La primera vez puede tardar unos minutos.",
+ "%1 is still starting": "%1 todavía se está abriendo",
+ "It opens by itself when it is ready.": "Aparecerá sola cuando esté lista.",
  "It may still be starting, and then opens by itself. If not, try it once more.": "Puede que todavía se esté abriendo y aparezca sola. Si no, inténtalo otra vez.",
  "This also removes %1.": "También se quitará: %1.",
  "%1. The TV names it itself.": "%1. Es la que indica el propio televisor.",
@@ -451,5 +453,14 @@
  "That is all": "Eso es todo",
  "What is open now closes when a child goes on.": "Lo que está abierto ahora se cierra cuando sigue un niño o una niña.",
  "What %1 had open closes when another child goes on.": "Lo que %1 tenía abierto se cierra cuando sigue otro niño u otra niña.",
- "Those are enough wishes for now.": "Son suficientes deseos por ahora."
+ "Those are enough wishes for now.": "Son suficientes deseos por ahora.",
+ "The arrows move a pointer": "Las flechas mueven un puntero",
+ "For apps that need a mouse.": "Para apps que necesitan un ratón.",
+ "The middle button leads to the home screen": "El botón central lleva a la pantalla de inicio",
+ "Home leads to the home screen": "Inicio lleva a la pantalla de inicio",
+ "Back may do nothing in this app. On the TV's own remote, hold Back.": "Puede que Atrás no haga nada en esta app. En el mando del televisor, mantén pulsado Atrás.",
+ "Back may do nothing in this app. What you leave stays open.": "Puede que Atrás no haga nada en esta app. Lo que dejas sigue abierto.",
+ "The button stays down": "El botón sigue pulsado",
+ "Move the arrows to draw or drag. %1 lets go.": "Mueve las flechas para dibujar o arrastrar. %1 lo suelta.",
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1 hace clic. Mantenlo pulsado para dibujar. Se desactiva en el menú rápido."
 }

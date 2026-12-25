@@ -1,6 +1,6 @@
 # Crumpet's own home screen for the TV. See README.md.
 cmake_minimum_required(VERSION 3.25)
-project(crumpet-home LANGUAGES CXX)
+project(crumpet-home LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
@@ -90,13 +90,20 @@ pkg_check_modules(PULSE REQUIRED IMPORTED_TARGET libpulse libpulse-mainloop-glib
 pkg_check_modules(OPUS REQUIRED IMPORTED_TARGET opusfile)
 
 add_executable(crumpet-home
-    src/main.cpp src/agent.cpp src/aloud.cpp src/door.cpp src/apps.cpp src/windows.cpp src/keys.cpp src/pads.cpp src/sound.cpp
+    src/main.cpp src/agent.cpp src/aloud.cpp src/door.cpp src/apps.cpp src/windows.cpp src/keys.cpp src/pads.cpp src/pointer.cpp src/sound.cpp
     src/network.cpp src/device.cpp src/notices.cpp src/pictures.cpp src/tv.cpp src/bluetooth.cpp src/family.cpp
     src/playing.cpp src/batteries.cpp src/clicks.cpp src/music.cpp setup/src/setup.cpp weather/src/clock.cpp)
 target_compile_definitions(crumpet-home PRIVATE UI_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home/ui")
 target_link_libraries(crumpet-home PRIVATE choose decide KF6::ConfigCore Qt6::Quick Qt6::DBus Qt6::Svg KF6::Service
     KF6::KIOGui KF6::GlobalAccel KF6::PulseAudioQt KF6::Screen KF6::NetworkManagerQt KF6::BluezQt Plasma::KWaylandClient
     LayerShellQt::Interface PolkitQt6-1::Agent PkgConfig::PULSE PkgConfig::OPUS)
+
+# KWin's way for programs that press keys and move the pointer.
+find_package(Qt6 6.8 REQUIRED COMPONENTS WaylandClient)
+find_package(PlasmaWaylandProtocols REQUIRED)
+qt6_generate_wayland_protocol_client_sources(crumpet-home PRIVATE_CODE FILES ${PLASMA_WAYLAND_PROTOCOLS_DIR}/fake-input.xml)
+pkg_check_modules(WAYLAND REQUIRED IMPORTED_TARGET wayland-client)
+target_link_libraries(crumpet-home PRIVATE Qt6::WaylandClient PkgConfig::WAYLAND)
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_test(NAME family COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/family.py)
@@ -116,7 +123,7 @@ install(PROGRAMS session/start DESTINATION lib/crumpet-home)
 install(PROGRAMS family/family DESTINATION lib/crumpet-os)
 install(PROGRAMS family/crumpet-os-family DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES family/crumpet-os-family.socket family/crumpet-os-family.service DESTINATION lib/systemd/system)
-install(FILES session/kwinrc session/kwinrulesrc session/kdeglobals DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/xdg)
+install(FILES session/kwinrc session/kwinrulesrc session/kdeglobals session/kcminputrc DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/xdg)
 # KDE's apps read each colour from kdeglobals. With only a scheme's name there, their buttons are
 # black on dark grey.
 install(DIRECTORY session/colours DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)

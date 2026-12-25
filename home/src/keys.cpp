@@ -115,12 +115,26 @@ bool Keys::eventFilter(QObject *window, QEvent *event)
 
 void Keys::take(QWindow *menu, bool digits)
 {
+    lend(menu, [digits](int key) { return digits || key < Qt::Key_0 || key > Qt::Key_9; });
+}
+
+void Keys::steer(QWindow *hand)
+{
+    lend(hand, [](int key) {
+        return key == Qt::Key_Up || key == Qt::Key_Down || key == Qt::Key_Left || key == Qt::Key_Right
+            || key == Qt::Key_Return || key == Qt::Key_Enter || key == Qt::Key_Select;
+    });
+}
+
+void Keys::lend(QWindow *whose, const std::function<bool(int)> &which)
+{
+    m_whose = whose;
     for (QAction *action : std::as_const(m_takes)) {
         const int key = action->property("key").toInt();
-        if (menu && (digits || key < Qt::Key_0 || key > Qt::Key_9))
+        if (whose && which(key))
             KGlobalAccel::self()->setShortcut(action, {QKeySequence(key)}, KGlobalAccel::NoAutoloading);
         else
             KGlobalAccel::self()->removeAllShortcuts(action);
     }
-    Q_EMIT taken(menu);
+    Q_EMIT taken(whose);
 }

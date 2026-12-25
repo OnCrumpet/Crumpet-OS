@@ -24,9 +24,10 @@ static QStringList removalOf(const KService::Ptr &app)
     return decide::removalOf(app->desktopEntryName(), app->entryPath(), app->property<QString>(u"X-Flatpak"_s), KShell::splitArgs(app->exec()));
 }
 
-Apps::Apps(QObject *parent)
+Apps::Apps(bool addedEarly, QObject *parent)
     : QObject(parent)
     , m_settings(u"crumpet-home"_s, u"apps"_s)
+    , m_addedEarly(addedEarly)
 {
     connect(KSycoca::self(), &KSycoca::databaseChanged, this, [this] {
         m_looks = 0;
@@ -47,18 +48,23 @@ Apps::Apps(QObject *parent)
     // An app that never shows a window should not leave the screen waiting for it.
     m_waited.setSingleShot(true);
     connect(&m_waited, &QTimer::timeout, this, [this] {
-        // The first start on a slow device takes longer. As long as it runs there is hope, for a while.
-        // Not every app says which program it is: those that D-Bus starts do not.
-        if (++m_waits < 5 && (!m_process || runs())) {
+        // The first start on a slow device takes longer. As long as it runs there is hope, for five
+        // minutes. Not every app says which program it is: those that D-Bus starts do not, and get two.
+        const bool still = runs();
+        if (++m_waits < (still ? 12 : m_process ? 0 : 5)) {
             m_waited.start();
             return;
         }
         const QString name = m_starting.value(u"name"_s).toString();
         // One that is open already hands over to that and ends. Its window came to the front then.
         const bool there = m_arrives.isActive();
+        if (still && !there)
+            m_late = m_starting.value(u"id"_s).toString();
+        if (decide::isWebApp(m_late))
+            m_late = u"io.github.oncrumpet.browser"_s;
         arrived();
         if (!there)
-            Q_EMIT couldNotStart(name, {});
+            Q_EMIT couldNotStart(name, {}, still);
     });
     m_waited.setInterval(25000);
     m_arrives.setSingleShot(true);
@@ -137,7 +143,7 @@ void Apps::read()
         case decide::Place::Nowhere: break;
         }
     }
-    m_row = decide::arrange(saved, home, m_removed);
+    m_row = decide::arrange(saved, home, m_removed, m_addedEarly);
     const auto fill = [this](QVariantList &list, const QStringList &ids) {
         list.clear();
         for (const QString &id : ids)
@@ -178,6 +184,15 @@ void Apps::lookForGone(const QStringList &before)
             });
         }
     }
+}
+
+bool Apps::tellsTheWay(const QString &id)
+{
+    QStringList told = m_settings.value(u"told"_s).toStringList();
+    if (!decide::tellsTheWay(id, told))
+        return false;
+    m_settings.setValue(u"told"_s, told << id);
+    return true;
 }
 
 QStringList Apps::siblings(const QString &id) const
@@ -284,7 +299,7 @@ void Apps::run(const KService::Ptr &app, const QList<QUrl> &urls)
             return;
         if (waited)
             arrived();
-        Q_EMIT couldNotStart(name, job->errorString());
+        Q_EMIT couldNotStart(name, job->errorString(), false);
     });
     job->start();
 }
@@ -296,6 +311,7 @@ void Apps::begin(const QString &id, const QList<QUrl> &urls)
         return;
     m_starting = about(id);
     m_process = m_waits = 0;
+    inFrontIs(id);
     m_left.remove(decide::isWebApp(id) ? u"io.github.oncrumpet.browser"_s : id);
     m_waited.start();
     Q_EMIT startingChanged();
@@ -343,6 +359,20 @@ bool Apps::wasLeft(const QString &id) const
         if ((id.isEmpty() || left.key() == id) && left->elapsed() < 180000)
             return true;
     return false;
+}
+
+void Apps::inFrontIs(const QString &id)
+{
+    // What was waited for in vain stays behind this one, if it still comes. A window that no app is
+    // known by can be the late one itself.
+    if (const QString late = std::exchange(m_late, {}); !late.isEmpty() && late != id && service(id))
+        m_left[late].start();
+}
+
+bool Apps::canBeLedTo(const QString &id) const
+{
+    const auto app = service(id);
+    return !app || !app->mimeTypes().isEmpty();
 }
 
 void Apps::arrived()
