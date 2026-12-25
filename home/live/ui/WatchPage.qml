@@ -17,7 +17,7 @@ FocusScope {
     property int knob: 0
     property string typed: ""
     // Behind what is live there is still something to watch when the signal goes.
-    readonly property string trouble: live.resting ? "resting" : live.behind > 2 ? "" : live.trouble
+    readonly property string trouble: live.resting ? "resting" : live.behind > 2 && live.trouble !== "unplayable" ? "" : live.trouble
     readonly property var channel: live.channels[live.at] || ({})
     readonly property var on: { live.news; live.behind; return channel.id ? live.nowAndNext(channel.id) : [] }
     readonly property var now: on[0] || ({})

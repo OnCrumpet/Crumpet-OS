@@ -66,6 +66,14 @@ Live::Live(QObject *parent) : QObject(parent), m_channels(folder(QStandardPaths:
     m_busy.setSingleShot(true);
     m_busy.setInterval(4s);
     connect(&m_busy, &QTimer::timeout, this, [this] { say(Receiver::Busy); });
+    m_retry.setSingleShot(true);
+    connect(&m_retry, &QTimer::timeout, this, [this] {
+        // Coming back begins anew then, or stays paused.
+        if (m_left)
+            m_wasPaused ? beResting() : rest();
+        else if (!m_paused || !failing())
+            toLive();
+    });
     m_looks.setInterval(500);
     connect(&m_looks, &QTimer::timeout, this, [this] {
         forget();
@@ -110,16 +118,13 @@ void Live::setPicture(Picture *picture)
     });
     // The stream had a hole, or a file could not be read. What is live goes on.
     connect(picture, &Picture::ended, this, [this] {
-        if (!m_store || m_left)
+        if (!m_store)
             return;
         // Nothing came of it three times: that is no hole. It may still be better later, so it goes on trying.
         const bool hopeless = !m_picture->seen() && ++m_failed >= 3;
         if (hopeless && m_trouble.isEmpty())
             setTrouble(u"unplayable"_s);
-        QTimer::singleShot(hopeless ? 3000 : 500, this, [this, store = m_store] {
-            if (store == m_store && !(m_paused && failing()))
-                toLive();
-        });
+        m_retry.start(hopeless ? 3000 : 500);
     });
 }
 
@@ -261,6 +266,7 @@ void Live::start()
 /// The picture goes on from here.
 void Live::show(qint64 place)
 {
+    m_retry.stop();
     m_picture->show(m_store, place, m_atsc);
     if (m_paused || m_resting) {
         m_paused = m_resting = false;
@@ -278,6 +284,7 @@ void Live::stop()
 
 void Live::rest()
 {
+    m_retry.stop();
     m_receiver.rest();
     if (m_picture)
         m_picture->clear();
