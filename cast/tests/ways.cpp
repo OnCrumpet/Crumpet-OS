@@ -657,36 +657,54 @@ private Q_SLOTS:
         QVERIFY(player.wasTold(u"$>Loading"_s) && !player.wasTold(u"\"osd-msg1\",\"$>Sea"_s));
         player.told.clear();
         player.seen();
-        QVERIFY(player.wasTold(u"\"osd-msg1\",\"$>Sea\""_s));
+        const QString time = u"\"osd-msg1\",\"${time-pos}${?duration: / ${duration}}\\n"_s; // Nothing else would move.
+        QVERIFY(player.wasTold(time + u"$>Sea\""_s));
         // Its name may hold what mpv would work out, so nothing of ours comes after it.
         player.event(R"({"event":"property-change","name":"pause","data":true})");
         QVERIFY(player.wasTold(u"\"osd-msg1\",\"Paused  "_s) && player.told.last().endsWith(u"\\n$>Sea\"]"_s));
         player.event(R"({"event":"property-change","name":"pause","data":false})");
         // What was sent stands below it. It is asked for with every song: mpv does not say it by itself
         // when two came the same way.
-        const auto came = [&player](const char *codec, int rate) {
+        const auto came = [&player](const char *codec, int rate, const char *format = "s16") {
+            player.event(QStringLiteral(R"({"request_id":0,"error":"success","data":{"samplerate":%1,"format":"%2"}})").arg(rate).arg(QLatin1StringView(format)).toUtf8().constData());
             player.event(QStringLiteral(R"({"request_id":0,"error":"success","data":{"type":"audio","codec":"%1","demux-samplerate":%2}})").arg(QLatin1StringView(codec)).arg(rate).toUtf8().constData());
         };
-        const QString asks = u"[\"get_property\",\"current-tracks/audio\"]"_s, rate = QLocale().toString(44.1);
+        const QString asks = u"[\"get_property\",\"audio-params\"][\"get_property\",\"current-tracks/audio\"]"_s, rate = QLocale().toString(44.1);
         for (int i = 0; i < 2; ++i) {
             player.play(song);
             player.told.clear();
             came("mp3", 48000); // Too late, about the one before.
             QVERIFY(!player.wasTold(u"osd-msg1"_s));
             player.seen();
-            QVERIFY(player.wasTold(asks) && player.wasTold(u"\"osd-msg1\",\"$>Sea\""_s));
+            QVERIFY(player.told.join(QString()).contains(asks) && player.wasTold(time + u"$>Sea\""_s));
             came("flac", 44100);
-            QVERIFY(player.told.last().endsWith(u"\"$>Sea\\nFLAC, %1 kHz\"]"_s.arg(rate)));
+            QVERIFY(player.told.last().endsWith(time + u"$>Sea\\nSent as FLAC, %1 kHz, 16 bit\"]"_s.arg(rate)));
         }
-        came("pcm_s24le", 96000);
-        QVERIFY(player.told.last().endsWith(u"\"$>Sea\\nPCM, 96 kHz\"]"_s));
+        const auto says = [&player](const char *part) { return player.told.last().endsWith(u"$>Sea\\nSent as "_s + QLatin1StringView(part) + u"\"]"_s); };
+        came("flac", 96000, "s32");
+        QVERIFY(says("FLAC, 96 kHz, 24 bit"));
+        came("alac", 48000, "s16p");
+        QVERIFY(says("ALAC, 48 kHz, 16 bit"));
+        came("pcm_s24le", 96000, "s32");
+        QVERIFY(says("PCM, 96 kHz, 24 bit"));
+        came("pcm_f32le", 96000, "float");
+        QVERIFY(says("PCM, 96 kHz, 32 bit"));
+        // What is packed with a loss has no such number, whatever mpv makes of it.
+        came("mp3", 48000, "s16p");
+        QVERIFY(says("MP3, 48 kHz"));
+        // Nor may it say the number of the one before, should mpv not know this one's.
+        came("flac", 96000, "s32");
+        player.play(song);
+        player.seen();
+        player.event(R"({"request_id":0,"error":"success","data":{"type":"audio","codec":"flac","demux-samplerate":96000}})");
+        QVERIFY(says("FLAC, 96 kHz"));
         // The song before begins just as the next is sent: it is not the next that began.
         player.play(song);
         player.told.clear();
         player.event(R"({"event":"playback-restart"})");
         QVERIFY(player.told.isEmpty() && player.state() == Player::Loading);
         player.seen();
-        QVERIFY(player.wasTold(asks));
+        QVERIFY(player.told.join(QString()).contains(asks));
         // A name that nobody knows, one that is not what it seems, and no rate.
         player.told.clear();
         came("wmav2", 44100);
@@ -697,7 +715,32 @@ private Q_SLOTS:
         song.mime = u"video/mp4"_s;
         player.play(song);
         player.seen();
-        QVERIFY(!player.wasTold(asks));
+        QVERIFY(!player.wasTold(u"get_property"_s));
+    }
+
+    /// The place in the film is gone with it, and the words would say "(unavailable)" for a moment.
+    void wordsEndWithIt_data()
+    {
+        QTest::addColumn<QByteArray>("why");
+        for (const char *why : {"stop", "eof", "error"})
+            QTest::newRow(why) << QByteArray(why);
+    }
+    void wordsEndWithIt()
+    {
+        QFETCH(const QByteArray, why);
+        Pretend player;
+        Item item;
+        item.url = QUrl(u"http://192.0.2.7/a.mp4"_s);
+        player.play(item);
+        player.seen();
+        player.event(R"({"event":"property-change","name":"pause","data":true})");
+        player.told.clear();
+        if (why == "stop")
+            player.stop();
+        else
+            player.event(QByteArray(R"({"event":"end-file","reason":")" + why + R"("})"));
+        QCOMPARE(player.state(), Player::Idle);
+        QCOMPARE(player.told.last(), u"[\"set_property\",\"osd-msg1\",\"\"]"_s);
     }
 
     /// A computer's screen comes in with mpv itself, and nothing is loaded later.

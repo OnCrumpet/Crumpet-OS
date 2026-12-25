@@ -18,7 +18,9 @@ Window {
     readonly property color surface: "#1a1f2b"
     readonly property color ink: "#f3f4f8"
     readonly property color dim: "#aab2c3"
-    readonly property color accent: "#f0a070"
+    // Chosen in the home screen's settings. main.cpp sets it each time the page is opened.
+    property string colour: "orange"
+    readonly property color accent: ({ gold: "#eec25a", green: "#7fd39a", blue: "#7fbdf5", violet: "#b9a2f7", pink: "#f59ac0" })[colour] || "#f0a070"
     readonly property color onLight: "#0e1014"
     readonly property real u: Math.min(height, width * 9 / 16) / 1080
     component Words: Text { color: window.ink; font.family: "Inter"; font.pixelSize: 30 * window.u; textFormat: Text.PlainText; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignLeft }
@@ -205,7 +207,7 @@ Window {
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width
             spacing: 32 * window.u
-            Words { width: parent.width; text: qsTr("Loading what %1 sent…").arg(stage.whose); font { pixelSize: 60 * window.u; weight: Font.Bold; letterSpacing: -1 * window.u } Accessible.role: Accessible.AlertMessage; Accessible.name: text }
+            Words { width: parent.width; text: stage.whose ? qsTr("Loading what %1 sent…").arg(stage.whose) : qsTr("Loading what was sent…"); font { pixelSize: 60 * window.u; weight: Font.Bold; letterSpacing: -1 * window.u } Accessible.role: Accessible.AlertMessage; Accessible.name: text }
             Words { width: parent.width; color: window.dim; text: qsTr("This can take a moment. Back stops it.") }
             // One who was let in can send again and again, and must not keep this out of reach. It is not
             // chosen at first: people press OK to hurry the film.

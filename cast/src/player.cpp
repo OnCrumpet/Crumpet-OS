@@ -6,6 +6,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLocale>
+#include <QRegularExpression>
 #include <cmath>
 #include <QFile>
 #include <QProcessEnvironment>
@@ -126,6 +127,7 @@ void Player::play(const Item &item)
     m_lingers.stop();
     m_item = item;
     m_came.clear();
+    m_format.clear();
     m_at = item.start;
     m_length = 0;
     m_speed = item.speed;
@@ -293,6 +295,9 @@ void Player::hear(const QJsonObject &said)
         Q_EMIT changed();
     } else if (said.contains(u"request_id") && said[u"data"].toObject().contains(u"seekable-ranges")) {
         asked(said[u"data"].toObject());
+    } else if (said.contains(u"request_id") && said[u"data"].toObject().contains(u"samplerate")) {
+        if (m_state == Playing || m_state == Paused)
+            m_format = said[u"data"][u"format"].toString();
     } else if (said.contains(u"request_id") && said[u"data"].toObject().contains(u"codec")) {
         if (m_state != Playing && m_state != Paused)
             return; // About the song before.
@@ -303,7 +308,16 @@ void Player::hear(const QJsonObject &said)
         const QString codec = sound[u"codec"].toString(), name = codec.startsWith("pcm_s"_L1) || codec.startsWith("pcm_f"_L1) ? u"PCM"_s : names.value(codec);
         if (rate <= 0 || name.isEmpty())
             return;
-        m_came = u"%1, %2 kHz"_s.arg(name, QLocale().toString(rate / 1000, 'g', 6));
+        QString came = u"%1, %2 kHz"_s.arg(name, QLocale().toString(rate / 1000, 'g', 6));
+        // PCM says it in its name. Of what was packed without loss mpv only tells whether it needs more than
+        // 16 bits, and then it is 24: files with any other number are hardly ever made. For the rest it
+        // means nothing.
+        static const QRegularExpression number(u"^pcm_[sf](\\d+)"_s);
+        const QString bits = name == "PCM"_L1 ? number.match(codec).captured(1) : name != "FLAC"_L1 && name != "ALAC"_L1 ? QString()
+            : m_format.startsWith("s16"_L1) ? u"16"_s : m_format.startsWith("s32"_L1) ? u"24"_s : QString();
+        if (!bits.isEmpty())
+            came += u", "_s + Stage::tr("%1 bit").arg(bits);
+        m_came = Stage::tr("Sent as %1").arg(came);
         say({u"set_property"_s, u"osd-msg1"_s, words()});
     } else if (event == "start-file"_L1) {
         // What was said before was about the one before.
@@ -315,8 +329,10 @@ void Player::hear(const QJsonObject &said)
         if (!m_screen && !rules::isSound(m_item) && !rules::isPicture(m_item) && !m_item.title.isEmpty())
             say({u"expand-properties"_s, u"show-text"_s, u"$>"_s + m_item.title, 4000});
         // Asked each time: watching it says nothing about a song that came the same way as the one before.
-        if (rules::isSound(m_item))
+        if (rules::isSound(m_item)) {
+            say({u"get_property"_s, u"audio-params"_s});
             say({u"get_property"_s, u"current-tracks/audio"_s});
+        }
         set(m_paused ? Paused : Playing);
     } else if (event == "client-message"_L1) {
         // OK on the remote (session/keys.conf). Pressed again while nothing is there to see yet, it is
@@ -330,12 +346,10 @@ void Player::hear(const QJsonObject &said)
         if (!m_loaded)
             return;
         if (why == "error"_L1 || (why == "eof"_L1 && m_state == Loading)) {
-            set(Idle);
-            m_lingers.start();
+            rest();
             Q_EMIT failed();
         } else if (why == "eof"_L1) {
-            set(Idle);
-            m_lingers.start();
+            rest();
             Q_EMIT finished();
         }
     }
@@ -446,11 +460,15 @@ QString Player::words() const
     }
     const QString song = about.isEmpty() ? QString() : u"$>"_s + about.join(u'\n');
     // A single photo stands still anyway, and the word would only be in its way.
-    if (!m_paused || (rules::isPicture(m_item) && m_item.showFor <= 0))
+    if (rules::isPicture(m_item) && m_item.showFor <= 0)
         return song;
+    const QString time = canSeek() ? u"${time-pos}${?duration: / ${duration}}"_s : QString();
+    // A song has no picture that would show that it goes on.
+    if (!m_paused)
+        return rules::isSound(m_item) ? time + (song.isEmpty() ? song : u'\n' + song) : song;
     QString all = Stage::tr("Paused");
     if (canSeek())
-        all += u"  ${time-pos}${?duration: / ${duration}}\n"_s
+        all += u"  "_s + time + u'\n'
             + (m_from < 0 ? Stage::tr("OK goes on. Left and right move ten seconds. Up repeats a part.")
                           : part() + u'\n' + Stage::tr("OK goes on. Left and right move ten seconds."));
     return song.isEmpty() ? all : all + u'\n' + song;
@@ -534,6 +552,14 @@ void Player::stop()
     if (m_screen)
         return close();
     say({u"stop"_s});
+    rest();
+}
+
+/// Nothing is shown any more, and for a moment it waits for the next.
+void Player::rest()
+{
+    // The words would now say "(unavailable)" where the time was.
+    say({u"set_property"_s, u"osd-msg1"_s, QString()});
     m_lingers.start();
     set(Idle);
 }

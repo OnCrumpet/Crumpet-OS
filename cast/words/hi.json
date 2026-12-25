@@ -59,5 +59,8 @@
  "Paused": "रुका हुआ",
  "That part is too long to repeat. Choose a shorter one.": "यह हिस्सा दोहराने के लिए बहुत लंबा है। छोटा हिस्सा चुनें।",
   "Mac and Linux": "Mac और Linux",
-  "Get Go2TV, a free program. Open a film, song or photo in it and choose this TV there.": "Go2TV लें, यह एक मुफ़्त प्रोग्राम है। उसमें कोई फ़िल्म, गाना या फ़ोटो खोलें और वहीं यह टीवी चुनें।"
+  "Get Go2TV, a free program. Open a film, song or photo in it and choose this TV there.": "Go2TV लें, यह एक मुफ़्त प्रोग्राम है। उसमें कोई फ़िल्म, गाना या फ़ोटो खोलें और वहीं यह टीवी चुनें।",
+  "Loading what was sent…": "जो भेजा गया, वह लोड हो रहा है…",
+  "Sent as %1": "%1 के रूप में भेजा गया",
+  "%1 bit": "%1 बिट"
 }

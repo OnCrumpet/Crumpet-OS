@@ -20,7 +20,7 @@ The page on the TV names one way for each device, and none of the protocols: inv
 audience did not know what to do with "DLNA" and "FCast".
 
 A song arrives as it was sent: nothing is packed again on the way, and the TV shows under its name what came,
-such as "FLAC, 44.1 kHz". At full volume the player hands it to PipeWire with all its bits and samples. PipeWire then
+such as "Sent as FLAC, 44.1 kHz, 16 bit". At full volume the player hands it to PipeWire with all its bits and samples. PipeWire then
 converts it to the rate of the output, which is 48 kHz. It
 could follow the song (`default.clock.allowed-rates`), but PipeWire's own manual, pipewire.conf(5), leaves that off
 "because of various kernel and Bluetooth issues", and so do we. Seen with Go2TV, FLAC of

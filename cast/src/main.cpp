@@ -21,6 +21,7 @@
 #include <QQmlContext>
 #include <QQuickWindow>
 #include <QSaveFile>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QSysInfo>
 #include <QUuid>
@@ -137,6 +138,8 @@ int main(int argc, char **argv)
         // It may have been open since before a child took over.
         if (window->isVisible())
             always.look();
+        const QSettings home(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/crumpet-home/settings.conf"_s, QSettings::IniFormat);
+        window->setProperty("colour", home.value("colour").toString());
         window->showMaximized();
         window->raise();
         window->requestActivate();

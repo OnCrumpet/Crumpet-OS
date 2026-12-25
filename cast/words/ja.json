@@ -59,5 +59,8 @@
  "Paused": "一時停止中",
  "That part is too long to repeat. Choose a shorter one.": "長すぎて繰り返せません。もっと短い部分を選んでください。",
   "Mac and Linux": "Mac と Linux",
-  "Get Go2TV, a free program. Open a film, song or photo in it and choose this TV there.": "無料のソフトGo2TVを入れ、映画、曲、写真を開いて、そこでこのテレビを選びます。"
+  "Get Go2TV, a free program. Open a film, song or photo in it and choose this TV there.": "無料のソフトGo2TVを入れ、映画、曲、写真を開いて、そこでこのテレビを選びます。",
+  "Loading what was sent…": "送られたものを読み込んでいます…",
+  "Sent as %1": "%1 で受信",
+  "%1 bit": "%1 ビット"
 }

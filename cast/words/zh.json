@@ -59,5 +59,8 @@
  "Paused": "已暂停",
  "That part is too long to repeat. Choose a shorter one.": "这一段太长，无法重复。请选短一些的。",
   "Mac and Linux": "Mac 和 Linux",
-  "Get Go2TV, a free program. Open a film, song or photo in it and choose this TV there.": "安装免费程序 Go2TV，在其中打开影片、歌曲或照片，然后在那里选择这台电视。"
+  "Get Go2TV, a free program. Open a film, song or photo in it and choose this TV there.": "安装免费程序 Go2TV，在其中打开影片、歌曲或照片，然后在那里选择这台电视。",
+  "Loading what was sent…": "正在加载发送的内容…",
+  "Sent as %1": "以 %1 发送",
+  "%1 bit": "%1 位"
 }

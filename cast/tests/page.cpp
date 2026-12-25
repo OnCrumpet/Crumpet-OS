@@ -107,11 +107,11 @@ struct Page {
     bool is(const char *what) const { return window->property(what).toBool(); }
     /// A question takes no answer until someone can have seen it.
     void read() { QTRY_VERIFY(!is("early")); }
-    void ask(const QString &from = u"192.0.2.7"_s)
+    void ask(const QString &from = u"192.0.2.7"_s, const QString &name = u"Priya's phone"_s)
     {
         Item film;
         film.url = QUrl(u"http://192.0.2.7/film.mp4"_s);
-        stage.show({QHostAddress(from), u"Priya's phone"_s}, {film}, 0, [](const QString &) { });
+        stage.show({QHostAddress(from), name}, {film}, 0, [](const QString &) { });
     }
 };
 
@@ -725,6 +725,36 @@ private Q_SLOTS:
         QCOMPARE(page.guests.allowed(), 0);
         QVERIFY(!page.always.on());
     }
+    /// What stands in for a name reads well at the beginning of a sentence only.
+    void sentWithoutAName()
+    {
+        Page page;
+        opened(page);
+        page.ask(u"192.0.2.7"_s, u"A phone or computer"_s);
+        QTRY_VERIFY(page.shows(u"A phone or computer wants to show"_s));
+        page.guests.answer(true);
+        QTRY_VERIFY(page.shows(u"Loading what was sent…"_s));
+        QVERIFY(!page.shows(u"A phone"_s));
+    }
+
+    /// The colours are the home screen's (home/ui/Look.qml), and a new one there is missed here.
+    void coloursOfTheHomeScreen()
+    {
+        QFile look(QStringLiteral(HERE "/../home/ui/Look.qml"));
+        QVERIFY(look.open(QFile::ReadOnly));
+        const QRegularExpression one(u"^        (\\w+): \\[\"(#\\w{6})\", \"#\\w{6}\"\\]"_s, QRegularExpression::MultilineOption);
+        Page page;
+        int found = 0;
+        for (auto all = one.globalMatch(QString::fromUtf8(look.readAll())); all.hasNext(); ++found) {
+            const auto colour = all.next();
+            page.window->setProperty("colour", colour.captured(1));
+            QCOMPARE(page.window->property("accent").value<QColor>().name(), colour.captured(2));
+        }
+        QVERIFY(found >= 6);
+        page.window->setProperty("colour", QString());
+        QCOMPARE(page.window->property("accent").value<QColor>().name(), u"#f0a070"_s);
+    }
+
     /// The ways and the switches below them share one screen, and what is too long runs into the other.
     void fitsInEveryLanguage_data()
     {
