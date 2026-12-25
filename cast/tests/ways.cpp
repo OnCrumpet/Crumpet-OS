@@ -696,10 +696,17 @@ private Q_SLOTS:
         came("flac", 96000, "s32");
         player.play(song);
         player.seen();
-        player.event(R"({"request_id":0,"error":"success","data":{"type":"audio","codec":"flac","demux-samplerate":96000}})");
+        const char *noLength = R"({"request_id":0,"error":"success","data":{"type":"audio","codec":"flac","demux-samplerate":96000}})";
+        player.event(R"({"event":"property-change","name":"seekable","data":false})");
+        player.event(noLength);
         QVERIFY(says("FLAC, 96 kHz"));
         // It said no length either, as with a radio station, where mpv would count up what it has loaded.
         QVERIFY(player.told.last().contains(place) && !player.told.last().contains(u"duration"_s));
+        // A file that one can move in has one all the same.
+        player.event(R"({"event":"property-change","name":"seekable","data":true})");
+        player.event(noLength);
+        QVERIFY(player.told.last().contains(time));
+        player.event(R"({"event":"property-change","name":"seekable","data":false})");
         // The song before begins just as the next is sent: it is not the next that began.
         player.play(song);
         player.told.clear();
@@ -710,8 +717,9 @@ private Q_SLOTS:
         // A name that nobody knows, one that is not what it seems, and no rate.
         player.told.clear();
         for (const auto &[codec, rate] : {std::pair{"wmav2", 44100}, {"pcm_mulaw", 8000}, {"flac", 0}}) {
+            player.told.clear();
             came(codec, rate);
-            QVERIFY(player.told.last().endsWith(time + u"$>Sea\"]"_s));
+            QVERIFY(!player.told.isEmpty() && player.told.last().endsWith(time + u"$>Sea\"]"_s));
         }
         // A film shows its picture.
         song.mime = u"video/mp4"_s;

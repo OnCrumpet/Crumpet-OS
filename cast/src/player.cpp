@@ -308,7 +308,8 @@ void Player::hear(const QJsonObject &said)
         static const QHash<QString, QString> names{{u"flac"_s, u"FLAC"_s}, {u"alac"_s, u"ALAC"_s}, {u"mp3"_s, u"MP3"_s}, {u"aac"_s, u"AAC"_s}, {u"opus"_s, u"Opus"_s}, {u"vorbis"_s, u"Vorbis"_s}};
         const QString codec = sound[u"codec"].toString(), name = codec.startsWith("pcm_s"_L1) || codec.startsWith("pcm_f"_L1) ? u"PCM"_s : names.value(codec);
         // Of a radio station mpv takes what it has loaded for the length, and that grows and grows.
-        m_lasts = sound[u"demux-duration"].toDouble() > 0;
+        // Of WebM it does not say this number, but there one can move to any place.
+        m_lasts = sound[u"demux-duration"].toDouble() > 0 || m_seekable;
         m_came.clear();
         QString came = u"%1, %2 kHz"_s.arg(name, QLocale().toString(rate / 1000, 'g', 6));
         // PCM says it in its name. Of what was packed without loss mpv only tells whether it needs more than
