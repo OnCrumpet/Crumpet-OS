@@ -26,6 +26,8 @@
 using namespace Qt::StringLiterals;
 using namespace KWayland::Client;
 
+static constexpr int removedTakes = 30000;
+
 Windows::Windows(Apps *apps, int settles, QObject *parent)
     : QObject(parent)
     , m_settles(settles)
@@ -52,6 +54,14 @@ Windows::Windows(Apps *apps, int settles, QObject *parent)
     connection->roundtrip();
     auto *runner = new QDBusServiceWatcher(u"org.kde.krunner"_s, QDBusConnection::sessionBus(), QDBusServiceWatcher::WatchForRegistration, this);
     connect(runner, &QDBusServiceWatcher::serviceRegistered, this, &Windows::endRunner);
+    m_looks.setInterval(500);
+    connect(&m_looks, &QTimer::timeout, this, &Windows::lookAtMarket);
+    // systemd tells about units only once somebody asked for it.
+    auto bus = QDBusConnection::sessionBus();
+    const auto systemd = u"org.freedesktop.systemd1"_s, at = u"/org/freedesktop/systemd1"_s, manager = u"org.freedesktop.systemd1.Manager"_s;
+    bus.connect(systemd, at, manager, u"UnitNew"_s, this, SLOT(unitCame(QString)));
+    bus.connect(systemd, at, manager, u"UnitRemoved"_s, this, SLOT(unitWent(QString)));
+    bus.asyncCall(QDBusMessage::createMethodCall(systemd, at, manager, u"Subscribe"_s));
 }
 
 /// With a keyboard, Alt+F2 opens KRunner, which starts any program and runs any command. What it
@@ -60,6 +70,106 @@ void Windows::endRunner()
 {
     if (!m_grown)
         QDBusConnection::sessionBus().asyncCall(QDBusMessage::createMethodCall(u"org.kde.krunner"_s, u"/MainApplication"_s, u"org.qtproject.Qt.QCoreApplication"_s, u"quit"_s));
+}
+
+static QString cgroupOf(quint32 pid)
+{
+    QFile where(u"/proc/%1/cgroup"_s.arg(pid));
+    return where.open(QIODevice::ReadOnly) ? QString::fromUtf8(where.readAll()) : QString();
+}
+
+/// `by` is the number of a program, and there is none with it any more. A unit's name is not one.
+static bool ended(const QString &by)
+{
+    bool number = false;
+    by.toUInt(&number);
+    return number && !QFile::exists(u"/proc/"_s + by);
+}
+
+static constexpr auto market = "io.github.oncrumpet.market"_L1;
+
+QString Windows::appInFront()
+{
+    const Open *front = find(m_front);
+    return !front ? QString() : front->app.isEmpty() ? appOf(*front) : front->app;
+}
+
+/// Crumpet Market starts apps by itself and shows nothing meanwhile, and a big one takes a minute.
+void Windows::opens(const QString &app, const QString &by)
+{
+    // One that was told about gets its unit, also when the person has gone home since.
+    if (m_opening.contains(app)) {
+        m_opening[app] = by;
+        return;
+    }
+    if (!m_grown || appInFront() != market || app == market || !windowOf(app).isEmpty() || m_apps->about(app).isEmpty())
+        return;
+    m_opening.insert(app, by);
+    Q_EMIT opening(app);
+}
+
+/// Flatpak gives each app a unit of its own. On a slow device that takes seconds.
+void Windows::unitCame(const QString &name)
+{
+    if (name.startsWith("app-flatpak-"_L1))
+        opens(decide::appOfUnit(name), name);
+}
+
+/// So the programs that Market starts are looked at too. Our browser, for a website, has no unit at all.
+void Windows::lookAtMarket()
+{
+    const Open *front = find(m_front);
+    if (!front || !m_grown || appInFront() != market)
+        return m_looks.stop();
+    static const QString above = u"/sys/fs/cgroup"_s;
+    QFile list(above + cgroupOf(front->pid).trimmed().section(u"::"_s, 1) + u"/cgroup.procs"_s);
+    if (!list.open(QIODevice::ReadOnly))
+        return m_looks.stop();
+    const bool first = m_ran.isEmpty();
+    QSet<QByteArray> now;
+    for (const QByteArray &line : list.readAll().split('\n')) {
+        if (line.isEmpty())
+            continue;
+        now << line;
+        if (first || m_ran.contains(line))
+            continue;
+        QStringList command;
+        if (QFile file(u"/proc/%1/cmdline"_s.arg(QString::fromLatin1(line))); file.open(QIODevice::ReadOnly))
+            for (const QByteArray &part : file.readAll().split('\0'))
+                command << QString::fromUtf8(part);
+        // Once the unit is known, that one says when it ends. Until then the program does, or the next
+        // one when somebody tries again.
+        if (const QString app = decide::startedBy(command); !app.isEmpty() && (!m_opening.contains(app) || ended(m_opening.value(app))))
+            opens(app, QString::fromLatin1(line));
+    }
+    for (const QByteArray &gone : std::as_const(m_ran))
+        if (!now.contains(gone))
+            unitWent(QString::fromLatin1(gone));
+    m_ran = now;
+}
+
+void Windows::unitWent(const QString &name)
+{
+    // One that runs already without a window takes it from here, and shows one a moment later.
+    const QString app = m_opening.key(name);
+    if (app.isEmpty())
+        return;
+    // No program has this number, so a second try takes its place meanwhile.
+    static const QString none = u"0"_s;
+    m_opening[app] = none;
+    QTimer::singleShot(5000, this, [this, app] {
+        if (m_opening.value(app) == none) {
+            m_opening.remove(app);
+            Q_EMIT openedNothing(app);
+        }
+    });
+}
+
+void Windows::forgetOpening()
+{
+    const auto all = std::exchange(m_opening, {});
+    for (auto one = all.keyBegin(); one != all.keyEnd(); ++one)
+        Q_EMIT opened(*one);
 }
 
 bool Windows::atHome() const
@@ -87,14 +197,24 @@ void Windows::added(PlasmaWindow *window)
         if (!open || window->skipTaskbar())
             return;
         const bool named = !open->app.isEmpty();
-        open->app = m_apps->entryFor(window->appId());
+        open->app = m_apps->entryFor(window->appId(), cgroupOf(open->pid));
         if (!named)
             belong(*open);
+        const QString unit = appOf(*open);
+        for (const QString &app : {open->app, unit})
+            if (m_opening.remove(app))
+                Q_EMIT opened(app);
+        // It may be a question about something that is not saved, so the app is not gone yet.
+        for (Open &other : m_all)
+            if (other.id != id && other.gone.isValid() && other.window && (ofOneApp(*open, other) || (!unit.isEmpty() && unit == other.app)))
+                other.gone.invalidate();
         refuse(id);
         update();
     };
-    m_all.prepend({window, id, {}, 0, window->pid(), false, {}, false, window->title(), {}, {}, {}, {}});
+    m_all.prepend({window, id, {}, 0, window->pid(), false, {}, false, window->title(), {}, {}, {}, {}, {}});
     m_all.first().since.start();
+    // It may be a question about something that is not saved. Nothing is asked again after that.
+    m_behind.clear();
     connect(window, &PlasmaWindow::appIdChanged, this, meet);
     connect(window, &PlasmaWindow::titleChanged, this, [this, window, id] {
         if (Open *open = find(id); open && open->title != window->title()) {
@@ -158,12 +278,15 @@ void Windows::removed(const QString &id)
     const QString app = open->app, from = open->from;
     const quint32 pid = open->pid;
     m_all.remove(open - m_all.constData());
+    const QString behind = m_behind.take(id);
+    if (Open *one = find(behind); one && !m_behind.values().contains(behind) && one->window && m_closingSince.elapsed() < 10000)
+        one->window->requestClose();
     Pictures::forget(id);
     if (m_front == id) {
         // A program may ask something before its own window was ever in front, as VLC does the first
         // time. Once answered, that window comes. In a Flatpak many have the same number.
         const auto next = std::ranges::find_if(m_all, [&](const Open &one) {
-            return one.window && !one.window->isMinimized() && !one.window->skipTaskbar() && (!m_held || may(one)) && one.app == app && (!app.isEmpty() || one.pid == pid);
+            return one.window && !one.window->isMinimized() && !one.window->skipTaskbar() && (!m_held || may(one)) && (one.id == behind || (one.app == app && (!app.isEmpty() || one.pid == pid)));
         });
         // KWin would show whatever app was under it. Closing an app leads to the one it was opened
         // from, else home.
@@ -234,10 +357,27 @@ void Windows::activated()
         }
         // The one last used goes first.
         m_all.move(open - m_all.constData(), 0);
+        open = &m_all.first();
         // It may have drawn nothing yet, for many seconds without a graphics card. On the TV the opening
         // page is under it meanwhile, instead of the home screen.
         m_apps->arrives(m_settles);
-        m_apps->inFrontIs(open->app.isEmpty() ? appOf(*open) : open->app);
+        const QString app = open->app.isEmpty() ? appOf(*open) : open->app;
+        m_apps->inFrontIs(app);
+        // Some windows have a name that no app is known by, and another number than their unit's.
+        if (app != "io.github.oncrumpet.market"_L1)
+            forgetOpening();
+        else if (!m_looks.isActive()) {
+            // What ended while Market was not in front is no news any more.
+            m_ran.clear();
+            const auto all = m_opening;
+            for (const auto &[one, by] : all.asKeyValueRange())
+                if (ended(by)) {
+                    m_opening.remove(one);
+                    Q_EMIT opened(one);
+                }
+            m_looks.start();
+            QTimer::singleShot(0, this, &Windows::lookAtMarket); // What it runs already is nothing new.
+        }
     }
     if (front == m_front)
         return;
@@ -259,11 +399,15 @@ void Windows::update()
     for (const Open &open : std::as_const(m_all)) {
         if (!open.window || open.window->skipTaskbar() || (m_held && !may(open)))
             continue;
+        // Its app was just removed, and it takes a moment to close. What is still there after that shows again.
+        if (open.id != m_front && open.gone.isValid() && open.gone.elapsed() < removedTakes)
+            continue;
         QVariantMap about = m_apps->about(open.app);
         if (about.isEmpty())
             about = {{u"id"_s, QString()}, {u"name"_s, open.window->title()}, {u"icon"_s, open.window->appId()}, {u"colour"_s, u"#2b3242"_s}};
         about[u"window"_s] = open.id;
         about[u"title"_s] = open.window->title();
+        about[u"app"_s] = m_apps->about(open.app).value(u"name"_s).toString();
         about[u"picture"_s] = open.picture ? u"image://window/%1/%2"_s.arg(open.id).arg(open.picture) : QString();
         m_open << about;
         called.append({about[u"name"_s].toString(), open.window->title()});
@@ -291,6 +435,7 @@ void Windows::hold(const QString &who, bool on, const QStringList &apps)
         const qint64 second = sysconf(_SC_CLK_TCK);
         m_since = time.tv_sec * second + time.tv_nsec * second / 1000000000;
         m_begun.clear();
+        forgetOpening(); // The note about it was for who left.
         // Whatever stayed open is asked once more.
         for (Open &open : m_all)
             open.refused = false;
@@ -322,8 +467,7 @@ bool Windows::may(const Open &open) const
 /// Which app its program belongs to, whatever the window calls itself.
 QString Windows::appOf(const Open &open) const
 {
-    QFile where(u"/proc/%1/cgroup"_s.arg(open.pid));
-    return where.open(QIODevice::ReadOnly) ? decide::appOfUnit(QString::fromUtf8(where.readAll())) : QString();
+    return decide::appOfUnit(cgroupOf(open.pid));
 }
 
 /// Asked to close, not stopped: something in it may not be saved. If it stays open, nothing here
@@ -394,15 +538,61 @@ void Windows::close(const QString &id)
     askToClose(id);
 }
 
-void Windows::askToClose(const QString &id)
+/// A box may have another name than what it belongs to, or one that no app is known by.
+bool Windows::ofOneApp(const Open &one, const Open &other) const
+{
+    // In a Flatpak many have the same number.
+    return (one.app == other.app && (!one.app.isEmpty() || one.pid == other.pid))
+        || one.window->parentWindow() == other.window || other.window->parentWindow() == one.window;
+}
+
+void Windows::closeApp(const QString &id)
+{
+    const Open *open = find(id);
+    if (!open || !open->window)
+        return;
+    QStringList all{id};
+    for (const Open &other : std::as_const(m_all))
+        if (other.id != id && other.window && !other.window->skipTaskbar() && (!m_held || may(other)) && ofOneApp(*open, other))
+            all << other.id;
+    m_apps->arrived(); // Closed by the person, so it is not to come back.
+    const auto before = std::exchange(m_behind, {});
+    m_closingSince.start();
+    for (const QString &one : std::as_const(all)) {
+        const auto *window = find(one)->window.data();
+        if (const auto *parent = window->parentWindow().data(); parent && all.contains(QString::fromLatin1(parent->uuid())))
+            m_behind.insert(one, QString::fromLatin1(parent->uuid()));
+    }
+    // What has a box of its own in front does not listen, as in LibreOffice. It is asked once that is gone.
+    // A box that was asked before and is still there may never go: then it is not waited for.
+    QStringList later;
+    for (const auto &[box, behind] : m_behind.asKeyValueRange())
+        if (!before.contains(box))
+            later << behind;
+    for (const QString &one : std::as_const(all))
+        if (!later.contains(one))
+            askToClose(one, false);
+    sayWhatStays(all);
+}
+
+void Windows::askToClose(const QString &id, bool say)
 {
     if (Open *open = find(id); open && open->window)
         open->window->requestClose();
-    QTimer::singleShot(1500, this, [this, id] {
+    if (say)
+        sayWhatStays({id});
+}
+
+void Windows::sayWhatStays(const QStringList &asked)
+{
+    QTimer::singleShot(1500, this, [this, asked] {
         // It may have a question instead, about something that is not saved.
         const auto *active = m_manager->activeWindow();
-        if (const Open *open = find(id); open && open->window && (!m_held || may(*open)) && active && (active == open->window || active == m_home))
-            Q_EMIT closing(m_apps->about(open->app).value(u"name"_s, open->window->title()).toString());
+        for (const QString &id : asked)
+            if (const Open *open = find(id); open && open->window && (!m_held || may(*open)) && active && (active == open->window || active == m_home)) {
+                Q_EMIT closing(m_apps->about(open->app).value(u"name"_s, open->window->title()).toString());
+                return;
+            }
     });
 }
 
@@ -424,8 +614,14 @@ void Windows::closeRemoved(const QString &app, const QString &name, bool asked)
         if (decide::isWebApp(app) ? open.app == "io.github.oncrumpet.browser"_L1 && shows && (asked || open.id != m_front) : open.app == app || appOf(open) == app)
             all << open.id;
     }
-    for (const QString &id : std::as_const(all))
-        askToClose(id);
+    // Without a word about it: a note already says that the app was removed.
+    for (const QString &id : std::as_const(all)) {
+        askToClose(id, false);
+        if (!decide::isWebApp(app)) // That one's window is the browser's, which stays on the device.
+            find(id)->gone.start();
+    }
+    update();
+    QTimer::singleShot(removedTakes + 100, this, &Windows::update);
 }
 
 /// Asks KWin for a picture of the window, kept in memory only and thrown away with the window.

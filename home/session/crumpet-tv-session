@@ -1,25 +1,31 @@
 #!/bin/bash
-# What a TV signs in to. It starts the home screen that was chosen with crumpet-home-switch:
-# Plasma Bigscreen, unless Crumpet's own was asked for.
+# What a TV signs in to: Crumpet's own home screen, or Plasma Bigscreen for who chose that with
+# crumpet-home-switch, and where our own kept stopping (see start).
 
 # SDDM signs in again only after a session that ended well, and leaves a black TV after any
 # other. So however a home screen ends, this ends well. Apps would outlive it, and so would
 # Bigscreen's own program for controllers. The pause is for a home screen that ends at once.
 trap 'systemctl --user stop "app-*.service" "app-*.scope"; sleep 1; exit 0' EXIT
 config=${XDG_CONFIG_HOME:-$HOME/.config}
-choice=$(cat "$config/crumpet-home/chosen" 2>/dev/null)
+folder=$config/crumpet-home
+choice=$(cat "$folder/chosen" 2>/dev/null)
+# Another version of the system may have repaired what stopped it.
+version=$(. "${CRUMPET_RELEASE:-/usr/lib/os-release}"; echo "$IMAGE_VERSION")
+! grep -qsxF "version $version" "$folder/stopped-in" "$XDG_RUNTIME_DIR/crumpet-home-stopped-in" || choice=bigscreen
 # Bigscreen knows nothing of children. While there are any, only a grown-up who has the device gets
 # it (10). The file is there as long as there are children, also if nothing answers.
-if [ "$choice" != crumpet ] && [ -e "${CRUMPET_PROTECTION:-/var/lib/crumpet-os/protection}/needed-by/family" ]; then
+grown_up() {
+  [ -e "${CRUMPET_PROTECTION:-/var/lib/crumpet-os/protection}/needed-by/family" ] || return 0
   crumpet-os-family guards
-  [ $? = 10 ] || choice=crumpet
-fi
+  [ $? = 10 ]
+}
+[ "$choice" != bigscreen ] || grown_up || choice=crumpet
 # Our own home screen takes the Home and volume buttons from Bigscreen for good: KWin remembers which
 # button is whose. So Bigscreen's are put away before that, and brought back.
 buttons=$config/kglobalshortcutsrc put_away=$config/crumpet-home/bigscreen-buttons
 # KWin's list has a part for our own home screen from then on.
 taken() { grep -qsxF '[crumpet-home]' "$buttons"; }
-if [ "$choice" != crumpet ]; then
+if [ "$choice" = bigscreen ]; then
   if [ -e "$put_away" ]; then mv "$put_away" "$buttons"
   # They could not be put away, or this version was not there yet. Without a list, Bigscreen makes its own.
   # The old one stays beside it, for whoever had set other keys.
@@ -41,4 +47,16 @@ export XDG_SESSION_DESKTOP=crumpet-bigscreen
 export QT_QPA_PLATFORM='wayland;xcb' QT_WAYLAND_DISABLE_WINDOWDECORATION=1
 export XDG_CONFIG_DIRS=/usr/share/crumpet-home/xdg:/usr/share/crumpet-home/colours:${XDG_CONFIG_DIRS:-/etc/xdg}
 systemctl --user reset-failed
+# Without a mouse in use KWin's arrow stands in the middle of a black TV until something is drawn. So KWin
+# begins with an empty one, and is given the usual one once the home screen is there (start, src/main.cpp).
+XCURSOR_THEME=crumpet-nothing XCURSOR_SIZE=24 \
 kwin_wayland --xwayland --no-lockscreen --exit-with-session=/usr/lib/crumpet-home/start
+code=$? times=$XDG_RUNTIME_DIR/crumpet-kwin-stopped
+# When KWin itself stops soon after it began, start could not count that. Bigscreen brings its own
+# settings for it.
+if [ $code = 0 ] || [ $SECONDS -ge 60 ]; then
+  rm -f "$times"
+else
+  echo $code >> "$times"
+  [ "$(wc -l < "$times")" -lt 4 ] || { rm "$times"; ! grown_up || crumpet-home-switch --stopped; }
+fi

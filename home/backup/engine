@@ -1,0 +1,2245 @@
+#!/usr/bin/python3 -I
+"""Backs up what belongs to the person, to a drive, and puts it back. See README.md.
+
+crumpet-backup status                    what is set up, what is going on, how the last time went
+crumpet-backup places                    the drives that are plugged in
+crumpet-backup peek DRIVE                whether there are backups on it, and whose
+crumpet-backup set-up DRIVE [--open]     prepares a drive, and answers with its new code
+crumpet-backup unlock DRIVE [--to-read]  opens one that has backups, with the code from standard input
+crumpet-backup now [--if-due]            backs up
+crumpet-backup list DRIVE                the backups on it
+crumpet-backup look DRIVE BACKUP         the folders in one
+crumpet-backup fetch DRIVE BACKUP [--only NAME]...    puts it, or only these folders, into a new folder
+crumpet-backup new-code DRIVE            another code; the old one still works too
+crumpet-backup only-code DRIVE           the code from standard input stays, and all others stop working
+crumpet-backup offer                     what can be saved, and what the person chose
+crumpet-backup sizes                     how large each of it is
+crumpet-backup choose DRIVE              from now on to this drive, with what is not saved and how often as JSON from
+                                         standard input. Nothing else makes a drive the one that is used
+crumpet-backup forget DRIVE              stops using it; what is on it stays
+crumpet-backup stop                      ends what is going on
+crumpet-backup begin COMMAND...          the same in the background
+crumpet-backup nas [--to-read]           connects a network drive: address, name, password and share as JSON from
+                                         standard input. Without a share it answers which there are. "--to-read" is for putting
+                                         back: then nothing is written there to try it
+crumpet-backup nextcloud                 asks the Nextcloud whose address is on standard input for a page where the
+                                         person can allow it, and answers with that and a ticket
+crumpet-backup nextcloud-wait [--to-read]    with that ticket on standard input: whether it was allowed. Then it is connected
+crumpet-backup computer [--to-read]      connects another computer that lets people in with SSH (SFTP): address, name and
+                                         password as JSON. Without a "key" it answers with the one that the computer shows,
+                                         and the password is not sent there yet
+crumpet-backup storage [--to-read]       connects storage that is rented by the gigabyte: service ("b2" or "s3"), address, bucket,
+                                         and its two keys as "user" and "password"
+crumpet-backup devices PLACE             which devices have backups on a connected place, each with a DRIVE of its own
+
+It runs as the person and needs no other rights. Every answer is one line of JSON, with "error" in it
+if something went wrong. DRIVE is the number of its file system, from "places", or a connected place on
+the network, or a place and a folder on it ("PLACE/FOLDER"), which is only read from.
+"""
+import base64, collections, contextlib, ctypes, datetime, errno, fcntl, hashlib, json, os, re, secrets, shutil, signal, socket, stat, subprocess, sys, tempfile, threading, time, traceback, urllib.error, urllib.parse, urllib.request
+
+HOME = os.environ.get("HOME") or os.path.expanduser("~")
+OURS = ".local/share/crumpet-backup"
+HERE = f"{HOME}/{OURS}"           # what is only needed while something is going on
+KEPT = f"{HOME}/.config/crumpet-backup"         # drives and their keys
+CODES = os.environ.get("XDG_RUNTIME_DIR") and f"{os.environ['XDG_RUNTIME_DIR']}/crumpet-backup-codes.json"  # in memory
+RUNNING = f"{os.environ.get('XDG_RUNTIME_DIR') or HERE}/crumpet-backup.json"
+NOTES = os.environ.get("XDG_RUNTIME_DIR") and f"{os.environ['XDG_RUNTIME_DIR']}/crumpet-backup-notes.json"  # in memory
+WHOLE = f"{HERE}/read-back.json"  # of each drive, the pieces on it that need not be read back any more
+MOMENT = f"{HERE}/moment"       # all files as they were at one moment
+INCOMING = f"{HOME}/.crumpet-backup-incoming"  # comes from a backup and is not complete yet
+HIDDEN = (".local/share/fonts", ".local/share/kpeoplevcard")  # the person's own things and not settings
+LEAVE_OUT = ("**/.Trash-*",)
+FOLDER = "Crumpet Backup"
+CLOCK = "/run/systemd/timesync/synchronized"  # is there once the clock was set
+FREE = 1 << 30                  # stays free on the device
+DAY = 86400
+EVERY = {"day": DAY - 4 * 3600, "week": 7 * DAY - 4 * 3600, "never": None}  # a little early, or each would come later than the last
+LOOSE = "."                     # stands for the files that are in no folder; no folder can be called that
+KEEP = (("%Y-%m-%d", 7), ("%G-%V", 5), ("%Y-%m", 12))  # the newest of each of the last days, weeks and months
+RESERVE = 64 << 20              # on the drive, given up when it is full: making room takes some room too
+PIECES = 128 << 20              # more than restic sends at once
+FAR_RESERVE = 16 << 20          # the same on a network place, where it has to be sent there
+FULL = re.compile(r"no space left|insufficient (space|storage)|not enough space|disk.full|quota.?exceeded|storage.?cap.?exceeded|minimum free drive", re.I)  # restic, Nextcloud, Windows, Samba, Backblaze and MinIO
+SPENT = re.compile(r"cap.?exceeded", re.I)  # Backblaze: what may be fetched in a day, or asked
+VAGUE = re.compile(r"SSH_FX_FAILURE", re.I)  # all that OpenSSH says when its disk is full, and about other things
+SYSTEM = ("/usr/", "/etc/", "/dev/", "/proc/", "/sys/", "/bin/", "/sbin/", "/lib/", "/lib64/", "/opt/")
+
+
+class No(Exception):
+    """Something the person has to be told. The app has the words for each."""
+    def __init__(self, error, **more):
+        super().__init__(error)
+        self.answer = {"error": error, **more}
+
+
+class Stopped(Exception):
+    pass
+
+
+def said_of(error):
+    if isinstance(error, No):
+        return error.answer
+    # What is written to a drive is written by restic, and comes as a No. So it is the device that is full.
+    return {"error": "no_room" if isinstance(error, OSError) and error.errno in (errno.ENOSPC, errno.EDQUOT) else "failed", "why": repr(error)}
+
+
+def aside(step, *what):
+    """For what belongs to a backup or a putting back but is not worth ending it for: tidying up,
+    reminding, joining a network. Whatever goes wrong there is written down, and the rest goes on."""
+    try:
+        return step(*what)
+    except Stopped:
+        raise
+    except Exception:
+        print(f"{step} did not work:", file=sys.stderr)
+        traceback.print_exc()
+
+
+# ---- files -------------------------------------------------------------------------------------
+
+def read(path, otherwise=None):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return otherwise
+
+
+def from_a_stick(path):
+    """What anyone could have written: an ordinary file of a sensible size, or nothing."""
+    try:
+        with os.fdopen(os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)) as f:
+            about = os.fstat(f.fileno())
+            said = json.load(f) if stat.S_ISREG(about.st_mode) and about.st_size <= 5_000_000 else {}
+    except (OSError, ValueError, RecursionError):
+        return {}
+    return said if isinstance(said, dict) else {}
+
+
+def settle(path):
+    """Waits until everything on this disk is written."""
+    with contextlib.suppress(OSError):
+        subprocess.run(["sync", "-f", path], stderr=subprocess.DEVNULL)
+
+
+def flush(folder):
+    fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def write(path, what, mode=0o600):
+    """Whole or not at all, also when the power goes."""
+    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+    new = f"{path}.new"
+    with contextlib.suppress(FileNotFoundError):
+        os.unlink(new)
+    with os.fdopen(os.open(new, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode), "w") as f:
+        f.write(what if isinstance(what, str) else json.dumps(what))
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(new, path)
+    with contextlib.suppress(OSError):  # Not every file system of a stick can do this.
+        flush(os.path.dirname(path))
+
+
+def there(path):
+    return os.path.lexists(path)
+
+
+def real_folder(path):
+    return os.path.isdir(path) and not os.path.islink(path)
+
+
+def remove(path):
+    """With everything in it. What belongs to someone else stays, and is an error at the end, when all
+    the rest is gone."""
+    if real_folder(path):
+        # Folders that were read-only in the backup are here as well, and cannot be emptied. Each is
+        # opened before it is looked into.
+        with contextlib.suppress(OSError):
+            os.chmod(path, 0o700)
+        for folder, names, _ in os.walk(path):
+            for one in names:
+                if real_folder(f"{folder}/{one}"):
+                    with contextlib.suppress(OSError):
+                        os.chmod(f"{folder}/{one}", 0o700)
+        troubles = []
+        shutil.rmtree(path, onexc=lambda _, __, error: troubles.append(error))
+        if there(path):
+            raise troubles[0] if troubles else OSError(errno.ENOTEMPTY, "it did not go", path)
+    elif there(path):
+        os.unlink(path)
+
+
+# ---- what is known -----------------------------------------------------------------------------
+
+def state():
+    known = NOTES and read(NOTES) or read(f"{KEPT}/state.json", {})
+    return {**known, "drives": known.get("drives") or {}, "far": known.get("far") or {}, "choice": good_choice(known.get("choice"))}
+
+
+def good_choice(choice):
+    """What the person chose to leave out and how often to back up. None as long as nobody was asked:
+    then nothing is saved at all."""
+    if isinstance(choice, dict) and choice.get("every") in list(EVERY) and isinstance(choice.get("without"), list) \
+            and all(isinstance(one, str) and (one in HIDDEN or one and "/" not in one) for one in choice["without"]):
+        return {"without": choice["without"], "every": choice["every"]}
+    return None
+
+
+@contextlib.contextmanager
+def changing(note=False):
+    """The app can switch something while a backup runs, and neither is to lose what the other wrote.
+    A NOTE is what the person has to be told. A full device must not keep that quiet, so it is
+    remembered until a restart then."""
+    lock = None
+    try:
+        os.makedirs(KEPT, mode=0o700, exist_ok=True)
+        lock = open(f"{KEPT}/lock", "w")
+        fcntl.flock(lock, fcntl.LOCK_EX)
+    except OSError:
+        if not note:
+            raise
+    try:
+        known = state()
+        before = json.dumps(known)
+        yield known
+        if json.dumps(known) == before and not (NOTES and there(NOTES)):
+            return
+        try:
+            write(f"{KEPT}/state.json", known)
+        except OSError:
+            if not note or not NOTES:
+                raise
+            write(NOTES, known)
+        else:
+            if NOTES:
+                with contextlib.suppress(FileNotFoundError):
+                    os.unlink(NOTES)
+    finally:
+        if lock:
+            lock.close()
+
+
+def change(note=False, **new):
+    with changing(note) as known:
+        known.update(new)
+
+
+def change_drive(drive, note=False, **new):
+    with changing(note) as known:
+        known["drives"][drive] = {**known["drives"].get(drive, {}), **new}
+
+
+def this_device():
+    """Tells its backups from those of another device with the same name on the same drive."""
+    with changing() as known:
+        return known.setdefault("device", secrets.token_hex(8))
+
+
+@contextlib.contextmanager
+def alone():
+    """One thing at a time: a timer, the app and whoever types a command."""
+    os.makedirs(HERE, mode=0o700, exist_ok=True)
+    with open(f"{HERE}/lock", "w") as f:
+        # More than once, as the app looks each second whether something is going on, with this lock.
+        for again in range(10, -1, -1):
+            try:
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if not again:
+                    raise No("busy") from None
+                time.sleep(0.05)
+        try:
+            tell("short")  # With the number of this process, for "stop".
+            yield
+        finally:
+            with contextlib.suppress(OSError):
+                os.unlink(RUNNING)
+
+
+def going_on():
+    """What is being done now, or None. The file can be left over, the lock cannot."""
+    try:
+        with open(f"{HERE}/lock") as f:
+            fcntl.flock(f, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        return None
+    except FileNotFoundError:
+        return None
+    except BlockingIOError:
+        return read(RUNNING, {"doing": "short"})
+
+
+def tell(doing, part=None, **more):
+    with contextlib.suppress(OSError):
+        with open(f"{RUNNING}.new", "w") as f:
+            json.dump({"doing": doing, "part": part, "pid": os.getpid(), **more}, f)
+        os.replace(f"{RUNNING}.new", RUNNING)
+
+
+# ---- drives ------------------------------------------------------------------------------------
+
+def places():
+    """Where backups can go: what is plugged in, and what the person connected."""
+    return [{**{k: d[k] for k in ("id", "name", "size")}, "kind": "usb"} for d in drives.list()] + \
+        [{"id": i, "name": p["name"], "size": 0, "kind": p["kind"]} for i, p in state()["far"].items()]
+
+
+DISKS = "org.freedesktop.UDisks2"
+
+
+def plain(value):
+    """busctl writes {"type": ..., "data": ...} around every value."""
+    if isinstance(value, dict):
+        return plain(value["data"]) if set(value) == {"type", "data"} else {k: plain(v) for k, v in value.items()}
+    return [plain(v) for v in value] if isinstance(value, list) else value
+
+
+def bus(*what):
+    done = subprocess.run(["busctl", "--json=short", "--timeout=60", "call", DISKS, *what], capture_output=True, text=True)
+    if done.returncode:
+        raise No("cannot", why=done.stderr.strip())
+    return plain(json.loads(done.stdout)) if done.stdout.strip() else None
+
+
+def text_of(numbers):
+    return bytes(numbers).split(b"\0")[0].decode(errors="surrogateescape")
+
+
+class Drives:
+    """What udisks says is plugged in."""
+    def list(self):
+        try:
+            objects = bus("/org/freedesktop/UDisks2", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects")[0]
+        except No:
+            return []
+        on = lambda one: one[f"{DISKS}.Block"].get("Drive", "/")
+        places = lambda one: [text_of(p) for p in one[f"{DISKS}.Filesystem"].get("MountPoints", [])]
+        files = {p: o for p, o in objects.items() if f"{DISKS}.Filesystem" in o and f"{DISKS}.Block" in o}
+        # The one that the system itself runs from is no other place.
+        systems = {on(o) for o in files.values() for p in places(o) if not p.startswith(("/run/media/", "/media/", "/mnt/"))}
+        found = []
+        for path, one in files.items():
+            block, drive = one[f"{DISKS}.Block"], objects.get(on(one), {}).get(f"{DISKS}.Drive", {})
+            outside = drive.get("Removable") or drive.get("ConnectionBus") in ("usb", "sdio")
+            if on(one) in systems or not outside or block.get("HintIgnore") or not block.get("Size") or not block.get("IdUUID"):
+                continue
+            found.append({"id": block["IdUUID"], "name": block.get("IdLabel") or drive.get("Model") or "USB", "size": block["Size"],
+                          "at": path, "path": next(iter(places(one)), None), "fixed": bool(block.get("ReadOnly"))})
+        return sorted(found, key=lambda d: d["at"])
+
+    def mount(self, drive):
+        return bus(drive["at"], f"{DISKS}.Filesystem", "Mount", "a{sv}", "1", "auth.no_user_interaction", "b", "true")[0]
+
+    def unmount(self, drive):
+        bus(drive["at"], f"{DISKS}.Filesystem", "Unmount", "a{sv}", "1", "auth.no_user_interaction", "b", "true")
+
+
+drives = Drives()
+
+
+@contextlib.contextmanager
+def opened(wanted, writing=True):
+    """Where the files of this drive are. Closed again afterwards, so that it can be pulled out. One
+    that nothing can be written to any more can still have the only copy."""
+    if wanted.split("/")[0] in state()["far"]:
+        yield Far(wanted)
+        return
+    drive = next((d for d in drives.list() if d["id"] == wanted), None)
+    if not drive:
+        raise No("not_there")
+    if drive["fixed"] and writing:
+        raise No("read_only")
+    path, ours = drive["path"], False
+    if path and writing and os.statvfs(path).f_flag & os.ST_RDONLY:
+        # Crumpet Photos opens sticks for reading only. Without a file open on it this works.
+        try:
+            drives.unmount(drive)
+        except No:
+            raise No("in_use") from None
+        path = None
+    if not path:
+        try:
+            path, ours = drives.mount(drive), True
+        except No as no:
+            raise No("cannot_open", why=no.answer.get("why")) from None
+    try:
+        if writing and os.statvfs(path).f_flag & os.ST_RDONLY:
+            raise No("read_only")
+        yield path
+    finally:
+        settle(path)
+        if ours:
+            with contextlib.suppress(No):
+                drives.unmount(drive)
+
+
+# ---- places on the network -----------------------------------------------------------------------
+
+def sealed(what, text):
+    """Encrypts or decrypts with a key of this device that only the system can read: a copy of the file
+    alone is of no use to anyone. The password to someone's network drive or cloud opens more than backups."""
+    try:
+        done = subprocess.run(["systemd-creds", "--user", "--name=crumpet-backup", what, "-", "-"], input=text, capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        done = None
+    if not done or done.returncode or what == "encrypt" and not done.stdout.strip():
+        raise No("cannot_keep", why=done.stderr.strip()[-300:] if done else "")
+    return done.stdout
+
+
+def number_of(host, port):
+    """The number behind the name of a computer. rclone would ask only DNS, and most network drives are
+    known by the names that they call out in the home."""
+    names = [host] if "." in host or ":" in host else [host, f"{host}.local"]
+    for name in names:
+        with contextlib.suppress(OSError, UnicodeError):
+            found = socket.getaddrinfo(name, port, type=socket.SOCK_STREAM)
+            return min(found, key=lambda one: one[0] != socket.AF_INET)[4][0]
+    raise No("no_way", why=f"nothing is called {host}")
+
+
+def ours():
+    """What is around this program, without anything that would change how rclone works: a single setting
+    of the person's own rclone could switch off that another computer has to show its key."""
+    return {k: v for k, v in os.environ.items() if not k.startswith("RCLONE_")}
+
+
+def spoken(place, secret):
+    """How rclone is told about a place: only in its surroundings, as others can read command lines."""
+    if place["kind"] == "storage":
+        if place["service"] == "b2":
+            # What is deleted would stay there hidden, and be paid for.
+            said = {"TYPE": "b2", "ACCOUNT": place["user"], "KEY": secret, "HARD_DELETE": "true"}
+        else:
+            said = {"TYPE": "s3", "PROVIDER": place["provider"], "ENDPOINT": place["url"], "REGION": place["region"], "ACCESS_KEY_ID": place["user"], "SECRET_ACCESS_KEY": secret,
+                    "NO_CHECK_BUCKET": "true"}
+        return told(said)
+    hidden = subprocess.run(["rclone", "obscure", "-"], input=secret, capture_output=True, text=True, env={**ours(), "RCLONE_CONFIG": "/dev/null"})
+    if hidden.returncode:
+        raise No("cannot", why=hidden.stderr.strip())
+    said = {"PASS": hidden.stdout.strip()}
+    if place["kind"] == "nas":
+        said |= {"TYPE": "smb", "HOST": number_of(place["host"], place["port"]), "PORT": str(place["port"]), "USER": place["user"], "DOMAIN": place["domain"]}
+    elif place["kind"] == "computer":
+        number = number_of(place["host"], place["port"])
+        # Without its key anybody on the way could answer in its place and be given the password.
+        # rclone would run commands there to compare files, which a mere place for files does not allow.
+        said |= {"TYPE": "sftp", "HOST": f"[{number}]" if ":" in number else number, "PORT": str(place["port"]), "USER": place["user"], "HOST_KEYS": place["key"], "SHELL_TYPE": "none", "DISABLE_HASHCHECK": "true"}
+    else:
+        # What is deleted there to make room must not fill the bin of the same account instead.
+        said |= {"TYPE": "webdav", "VENDOR": "nextcloud", "URL": place["url"], "USER": place["user"], "HEADERS": "X-NC-Skip-Trashbin,true"}
+    return told(said)
+
+
+def told(said):
+    return {"RCLONE_CONFIG": "/dev/null", "RCLONE_CONTIMEOUT": "15s", "RCLONE_TIMEOUT": "2m", **{f"RCLONE_CONFIG_PLACE_{k}": v for k, v in said.items()}}
+
+
+def why_not(trouble):
+    """What rclone's words mean for the person."""
+    # restic says how long it waits and which bytes it wants. 503 milliseconds are no answer of a server.
+    low = re.sub(r"retrying after \S+|load\([^)]*\)", "", trouble.lower())
+    if re.search(r"host key mismatch|no pinned host.?key|no common algorithm for host key", low):
+        return No("other_key", why=trouble[-600:])
+    if re.search(r"logon is invalid|logon failure|wrong password|account (has been|is) (locked|disabled)|password (has )?expired|\b401\b|unauthorized|username or password|no public access|unable to authenticate|invalidaccesskeyid|signaturedoesnotmatch|bad_auth_token", low):
+        return No("login", why=trouble[-600:])
+    if FULL.search(trouble):
+        return No("full", why=trouble[-600:])
+    if SPENT.search(trouble):
+        return No("limit", why=trouble[-600:])
+    if "requesttimetooskewed" in low:
+        return No("clock", why=trouble[-600:])
+    if re.search(r"access is denied|access denied|permission denied|\b403\b|forbidden", low):
+        return No("not_allowed", why=trouble[-600:])
+    if re.search(r"(share|network) name (cannot|can't) be found|bad network name", low):
+        return No("gone", why=trouble[-600:])
+    if re.search(r"certificate|x509|tls:", low):
+        return No("not_safe", why=trouble[-600:])
+    if re.search(r"dial tcp|connection (refused|reset)|no such host|i/o timeout|deadline exceeded|unreachable|no route|network is|maintenance|\b50[234]\b|\beof\b", low):
+        return No("no_way", why=trouble[-600:])
+    return No("failed", why=trouble[-600:])
+
+
+class Far:
+    """A folder on a place on the network: this device's own, so that devices that share a place never
+    write, lock or tidy up in each other's backups. Files go there and back with rclone, and are not
+    shown as folders of this device: with that, restic's files got lost on the way to a Nextcloud."""
+    def __init__(self, wanted, place=None, secret=None):
+        self.id, _, other = wanted.partition("/")
+        if other and not re.fullmatch(r"device-[0-9a-f]{16}( \((old )?[0-9]+\))?", other):
+            raise No("usage")
+        self.others = bool(other)
+        place = place or state()["far"][self.id]
+        self.surroundings = spoken(place, secret if secret is not None else sealed("decrypt", place["sealed"]))
+        self.top = f"PLACE:{place.get('share', '')}"
+        self.root = f"{self.top}/{FOLDER}" if place.get("share") else f"{self.top}{FOLDER}"
+        # In storage nothing can be renamed: a folder with a new backup gets the next number instead.
+        self.tried_full, self.trial = False, f"{self.root}/test-{this_device()}"
+        self.moves, self.round = place["kind"] != "storage", place.get("round", 1)
+        self.folder = f"{self.root}/{other or self.own(self.round)}"
+
+    def own(self, number):
+        return f"device-{this_device()}" + (f" ({number})" if number > 1 else "")
+
+    def room(self):
+        with contextlib.suppress(No, ValueError, AttributeError):
+            said = json.loads("".join(self.do("about", "--json", self.top, within=60)[1]))
+            return said.get("free"), said.get("total")
+        return None, None
+
+    def no_trial(self):
+        aside(lambda: self.do("deletefile", self.trial, fine=(0, 3, 4), within=60, plain=True))
+
+    def why(self, trouble):
+        """The same, for something that was to be written there. Whether it is full only trying tells:
+        what is called free can be kept for the administrator, and of what did not fit nothing is left."""
+        no, self.tried_full = why_not(trouble), False
+        if no.answer["error"] == "failed" and VAGUE.search(trouble):
+            try:
+                # Nothing that gets smaller: some compress what they store.
+                self.do("rcat", self.trial, send=os.urandom(PIECES), within=900, tries=("1", "1"), plain=True)
+            except No as other:
+                said = other.answer.get("why") or ""
+                self.tried_full = bool(VAGUE.search(said))
+                if self.tried_full and re.search(r"mkdir|mkparentdir|create failed", said, re.I):
+                    # Not even an empty file: a used-up quota, or a disk that can only be read. That
+                    # one does not let go of anything either. The reserve is there for this. Without one,
+                    # a disk that can only be read is called full; no backup is lost by that.
+                    try:
+                        self.do("deletefile", f"{self.folder}/reserve", fine=(0, 3, 4), within=60, plain=True)
+                    except No:
+                        self.tried_full = False
+            finally:
+                self.no_trial()
+            if self.tried_full:
+                return No("full", why=trouble[-600:])
+        return no
+
+    def do(self, *what, fine=(0,), send=None, lines=None, within=None, tries=("2", "3"), plain=False):
+        """Runs rclone. Stops when this program is told to. TRIES: how often all of it, and each request."""
+        global child
+        child = this = subprocess.Popen(["rclone", "--retries", tries[0], "--low-level-retries", tries[1], *what], env={**ours(), **self.surroundings},
+                                        stdin=subprocess.PIPE if send is not None else subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
+        said, troubles = [], []
+
+        def listen():
+            for line in this.stderr:
+                troubles.append(line.decode(errors="replace").strip())
+                del troubles[:-200]
+
+        def tell_it():
+            with contextlib.suppress(OSError):
+                this.stdin.write(send)
+                this.stdin.close()
+        ears = [threading.Thread(target=one, daemon=True) for one in ([listen, tell_it] if send is not None else [listen])]
+        for ear in ears:
+            ear.start()
+        limit = threading.Timer(within, this.kill) if within else None
+        if limit:
+            limit.start()
+        try:
+            for line in this.stdout:
+                line = line.decode(errors="surrogateescape").rstrip("\n")
+                if lines:
+                    lines(line)
+                elif len(said) < 5_000_000:
+                    said.append(line)
+            code = this.wait()
+        except BaseException:
+            this.kill()
+            this.wait()
+            raise
+        finally:
+            child = None
+            if limit:
+                limit.cancel()
+        ears[0].join(5)
+        this.stdout.close()
+        this.stderr.close()
+        if code not in fine:
+            trouble = "\n".join(troubles)
+            print(trouble, file=sys.stderr)
+            raise No("no_way", why="it took too long") if code == -signal.SIGKILL else self.why(trouble) if what[0] in ("rcat", "moveto") and not plain else why_not(trouble)
+        return code, said
+
+    def reach(self):
+        """Whether it is there and lets us in. restic would try for a quarter of an hour."""
+        if self.do("lsf", "--max-depth", "1", self.top, fine=(0, 3), within=60)[0]:
+            raise No("no_folder")
+
+    def names(self, folder, *how, within=900):
+        """What is in a folder, or None if there is no such folder."""
+        code, said = self.do("lsf", *how, folder, fine=(0, 3), within=within)
+        return None if code == 3 else said
+
+    def text(self, path):
+        """A small file that anyone could have written, or nothing."""
+        code, said = self.do("cat", "--head", "5000000", path, fine=(0, 3), within=60)
+        return "\n".join(said) if code == 0 else ""
+
+    def put(self, path, text, within=None):
+        self.do("rcat", path, send=text.encode(), within=within)
+
+
+def far_store(path):
+    return isinstance(path, Far)
+
+
+# ---- restic ------------------------------------------------------------------------------------
+
+child = None
+
+
+def stop(*_):
+    raise Stopped
+
+
+WRITES = ("init", "backup", "forget", "prune", "key")
+
+
+class Store:
+    """The backups on one drive. restic keeps them: encrypted, and equal pieces only once."""
+    subset, repack = "128M", "2G"  # how much is read again and written anew after each backup
+
+    def __new__(cls, path, *_, **__):
+        return super().__new__(FarStore if far_store(path) else cls)
+
+    def __init__(self, path, key=None, is_open=False, hint=None):
+        self.path = path
+        self.key, self.is_open, self.hint = key, is_open, hint
+        self.begin()
+
+    def begin(self):
+        self.folder, self.at = f"{self.path}/{FOLDER}", f"{self.path}/{FOLDER}/data"
+        self.fresh, self.surroundings = f"{self.folder}/data.new", {}
+        self.look_at_it()
+
+    def look_at_it(self):
+        """A stick from someone else could lead away from itself, and restic would write and delete
+        there. A pipe it would wait for. So there are only folders and files where restic works."""
+        for folder in (self.folder, self.at, *(f"{self.at}/{n}" for n in ("data", "index", "keys", "locks", "snapshots"))):
+            if os.path.islink(folder):
+                raise No("cannot_open", why=f"{folder} is a link")
+            with contextlib.suppress(OSError), os.scandir(folder) as inside:
+                for one in inside:
+                    if not one.is_dir(follow_symlinks=False) and not one.is_file(follow_symlinks=False):
+                        raise No("cannot_open", why=f"{one.path} is neither a folder nor a file")
+
+    # What is done with its files, other than by restic. A place on the network has its own way for each.
+
+    def repo(self, at):
+        return at
+
+    def room(self):
+        """How much is free and how much there is, or None for each if nobody says."""
+        room = shutil.disk_usage(self.path)
+        return room.free, room.total
+
+    def about(self):
+        return from_a_stick(f"{self.folder}/about.json")
+
+    def put(self, name, what):
+        write(f"{self.folder}/{name}", what)
+
+    def make_way(self):
+        """A new folder, with nothing in it. What was there gets another name."""
+        # Also without a backup in it: what someone else put there is not to be written into.
+        if there(self.at) or os.path.isdir(self.folder) and set(os.listdir(self.folder)) - {"data.new"}:
+            number = 1
+            while there(f"{self.folder} (old {number})"):
+                number += 1
+            os.rename(self.folder, f"{self.folder} (old {number})")
+        try:
+            os.makedirs(self.folder, exist_ok=True)
+        except OSError:
+            raise No("read_only") from None
+        shutil.rmtree(f"{self.folder}/data.new", ignore_errors=True)
+
+    def complete(self):
+        os.rename(self.fresh, self.at)
+
+    def reserve(self):
+        """Takes room on the drive that a full one can give back, if there is plenty."""
+        path = f"{self.folder}/reserve"
+        if there(path) or self.room()[0] < 16 * RESERVE:
+            return
+        with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600), "w") as f:
+            os.posix_fallocate(f.fileno(), 0, RESERVE)
+
+    def give_back(self):
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(f"{self.folder}/reserve")
+
+    def names(self, all_of_them=False):
+        return names_on(self.at, all_of_them)
+
+    def whole(self, names):
+        """Each of these files, and whether it is there as it was written."""
+        for name in names:
+            yield name, as_it_was(f"{self.at}/{name}")
+
+    def still_there(self, names):
+        return [n for n in names if there(f"{self.at}/{n}")]
+
+    def drop(self, names):
+        for name in names:
+            os.unlink(f"{self.at}/{name}")
+
+    def is_gone(self, at):
+        return not os.path.isdir(at or os.path.dirname(self.folder))
+
+    def run(self, *what, at=None, lines=None, fine=(0,), fds=(), within=None):
+        """Runs restic and gives back what it says. Each line goes to LINES as it comes. What it cannot
+        read it tries again for a quarter of an hour, so WITHIN is how many seconds it may take."""
+        global child
+        command = ["restic", "--repo", self.repo(at or self.at), "--cache-dir", f"{HOME}/.cache/crumpet-backup", "--json"]
+        surroundings = {**ours(), **self.surroundings, "LC_ALL": "C.UTF-8", "RESTIC_PROGRESS_FPS": "2", "GOMAXPROCS": "2"}
+        for name in [n for n in surroundings if n.startswith("RESTIC_PASS") or n.startswith("RESTIC_REPO")]:
+            del surroundings[name]
+        if self.is_open:
+            command.append("--insecure-no-password")
+        else:
+            surroundings["RESTIC_PASSWORD"] = self.key
+            # Trying a key takes a second on purpose, so it should be the right one first.
+            if self.hint:
+                command += ["--key-hint", self.hint]
+        # Last, as nothing after a "--" in it would count as an option.
+        command += what
+        child = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                 env=surroundings, pass_fds=fds, start_new_session=True)
+        said, troubles, this = [], [], child
+        self.wrong = []  # what it could not read or write, with the reason
+
+        writes, times = what[0] in WRITES, collections.deque(maxlen=12)
+
+        def again():
+            """Not at the first few: one piece that got lost is sent again and gives two lines. While
+            reading, the same word is a bad spot, and everything else is still to come."""
+            times.append(time.monotonic())
+            return len(times) == times.maxlen and times[-1] - times[0] < 180
+
+        def listen():
+            for line in this.stderr:
+                troubles.append(line.decode(errors="replace").strip())
+                del troubles[:-200]
+                if troubles[-1].startswith("rclone:") and (FULL.search(troubles[-1]) or SPENT.search(troubles[-1]) or writes and VAGUE.search(troubles[-1]) and again()):
+                    this.terminate()  # It would go on trying for a quarter of an hour.
+                with contextlib.suppress(ValueError, AttributeError, TypeError, KeyError, RecursionError):
+                    one = json.loads(line)
+                    if one.get("message_type") == "error" and one.get("item") and len(self.wrong) < 100_000:
+                        self.wrong.append((str(one["item"]), str(one["error"].get("message"))))
+        ear = threading.Thread(target=listen, daemon=True)
+        ear.start()
+        limit = threading.Timer(within, this.kill) if within else None
+        if limit:
+            limit.start()
+        try:
+            for line in child.stdout:
+                if lines:
+                    with contextlib.suppress(ValueError, AttributeError, TypeError, KeyError, RecursionError):
+                        lines(json.loads(line))
+                else:
+                    said.append(line)
+            code = child.wait()
+        except BaseException:
+            child.terminate()
+            try:
+                child.wait(20)
+            except subprocess.TimeoutExpired:
+                child.kill()
+                child.wait()
+            raise
+        finally:
+            child = None
+            if limit:
+                limit.cancel()
+        ear.join(5)
+        this.stdout.close()
+        this.stderr.close()
+        trouble = "\n".join(troubles)
+        if code not in fine:
+            print(trouble, file=sys.stderr)
+            if code == 12:
+                raise No("wrong_code")
+            if code == 10 or self.is_gone(at):
+                raise No("gone")
+            if FULL.search(trouble):
+                raise No("full")
+            if "invalid data returned" in trouble or "verification failed" in trouble:
+                raise No("damaged", why=trouble[-600:])
+            self.reason(trouble, writes)
+            raise No("failed", why=trouble[-600:], code=code)
+        return code, b"".join(said).decode(errors="replace")
+
+    def reason(self, trouble, writes=False):
+        """Raises what is behind it, if there is more to say than that restic failed."""
+
+    def exists(self):
+        return os.path.isfile(f"{self.at}/config")
+
+    def half(self):
+        return False
+
+    def unlock(self):
+        # The drive is plugged in here and nothing else uses it: any lock is from a power cut.
+        self.run("unlock", "--remove-all", within=300)
+
+    def readable(self):
+        """Which of its backups are listed, and which of those can be read."""
+        try:
+            names, good = [n for n in os.listdir(f"{self.at}/snapshots") if re.fullmatch(r"[0-9a-f]{64}", n)], []
+        except OSError:
+            raise No("damaged" if self.exists() else "gone") from None
+        for name in names:
+            # One that cannot be read must not hide the others. restic would stop at it.
+            with contextlib.suppress(OSError), open(f"{self.at}/snapshots/{name}", "rb", opener=lambda p, _: os.open(p, os.O_RDONLY | os.O_NONBLOCK)) as f:
+                f.read(1 << 20)
+                good.append(name)
+        return names, good
+
+    def snapshots(self):
+        names, good = self.readable()
+        if names == good:
+            try:
+                return json.loads(self.run("--no-lock", "snapshots", within=300)[1] or "[]") or []
+            except No as no:
+                if no.answer["error"] not in ("damaged", "failed"):  # Then each by itself, below.
+                    raise
+        found = []
+        for name in good:
+            with contextlib.suppress(No, ValueError):
+                found.append({**json.loads(self.run("--no-lock", "cat", "snapshot", name, within=30)[1]), "id": name})
+        if not found:
+            raise No("damaged" if self.exists() else "gone")
+        return found
+
+    def add_key(self, new, who):
+        out, into = os.pipe()
+        try:
+            os.write(into, new.encode() + b"\n")
+            os.close(into)
+            self.run("key", "add", "--user", who, "--new-password-file", f"/dev/fd/{out}", fds=(out,), within=300)
+        finally:
+            os.close(out)
+
+    def key_id(self):
+        return next((k["id"] for k in self.keys() if k.get("current")), None)
+
+    def keys(self):
+        return json.loads(self.run("--no-lock", "key", "list")[1] or "[]")
+
+
+class FarStore(Store):
+    """The same on a place on the network."""
+    subset, repack = "32M", "256M"  # All of it goes through the person's connection.
+
+    def begin(self):
+        self.folder, self.at, self.surroundings = self.path.folder, f"{self.path.folder}/data", self.path.surroundings
+        self.fresh = f"{self.folder}/data.new"
+        self.path.reach()
+
+    def repo(self, at):
+        return f"rclone:{at}"
+
+    def room(self):
+        return self.path.room()
+
+    def about(self):
+        with contextlib.suppress(ValueError, RecursionError):
+            said = json.loads(self.path.text(f"{self.folder}/about.json"))
+            return said if isinstance(said, dict) else {}
+        return {}
+
+    def put(self, name, what):
+        self.path.put(f"{self.folder}/{name}", what if isinstance(what, str) else json.dumps(what))
+
+    def make_way(self):
+        if not self.path.moves:
+            # rclone would copy each file and delete it, one by one. Cut off in the middle, the old
+            # backups would lie in two halves. So they stay where they are.
+            number = self.path.round
+            while inside := self.path.names(f"{self.path.root}/{self.path.own(number)}"):
+                at = f"{self.path.root}/{self.path.own(number)}"
+                if "about.json" not in inside and not self.path.names(f"{at}/data/snapshots"):
+                    self.path.do("purge", at, fine=(0, 3))  # It was cut off while it was set up.
+                    break
+                number += 1
+            self.path.round, self.folder = number, f"{self.path.root}/{self.path.own(number)}"
+            self.at = self.fresh = f"{self.folder}/data"
+            return
+        inside = self.path.names(self.folder)
+        if set(inside or ()) - {"data.new/"}:
+            taken, number = self.path.names(self.path.root) or [], 1
+            while f"{os.path.basename(self.folder)} (old {number})/" in taken:
+                number += 1
+            self.path.do("moveto", self.folder, f"{self.folder} (old {number})")
+        elif inside:
+            self.path.do("purge", f"{self.folder}/data.new", fine=(0, 3))
+
+    def complete(self):
+        if self.path.moves:
+            self.path.do("moveto", self.fresh, self.at)
+
+    def unlock(self):
+        if self.path.moves:
+            self.path.no_trial()  # From a power cut, on a place that has little room.
+        super().unlock()
+
+    def reserve(self):
+        free = self.room()[0]
+        if "reserve" not in (self.path.names(self.folder) or []) and (free is None or free > 16 * FAR_RESERVE):
+            self.path.do("rcat", f"{self.folder}/reserve", send=bytes(FAR_RESERVE))
+
+    def give_back(self):
+        self.path.do("deletefile", f"{self.folder}/reserve", fine=(0, 3, 4))
+
+    def names(self, all_of_them=True):
+        found = self.path.names(self.at, "-R", "--files-only")
+        if found is None:
+            # Also when only one folder in it gave no answer. What is not listed is not gone.
+            raise No("no_way", why="the list of files is not complete")
+        return {n for n in found if re.fullmatch(r"(data/[0-9a-f]{2}|index|keys|snapshots)/[0-9a-f]{64}", n)}
+
+    def whole(self, names):
+        """They come back from there: a new connection has nothing of them in memory. None for one that
+        never came, though the place gives out others."""
+        for at in range(0, len(names), 64):
+            some, came = names[at:at + 64], {}
+
+            def hear(line):
+                number, _, name = line.partition("  ")
+                if re.fullmatch(r"[0-9a-f]{64}", number):
+                    came[name] = number
+            for wait, tries in ((1, ("2", "3")), (5, ("1", "1")), (0, ("1", "1"))):
+                left = [n for n in some if n not in came]
+                try:
+                    if left:
+                        self.path.do("hashsum", "sha256", "--download", "--files-from-raw", "-", self.at, send="".join(f"{n}\n" for n in left).encode(), lines=hear, tries=tries)
+                except No as no:
+                    if no.answer["error"] == "limit":
+                        raise  # Or what comes tomorrow would count as lost.
+                    self.path.reach()  # A connection that was cut says nothing about the files.
+                    time.sleep(wait)
+            if not came:
+                self.path.do("cat", f"{self.at}/config", within=60)  # Raises when it gives out nothing at all.
+            for name in some:
+                yield name, came[name] == os.path.basename(name) if name in came else None
+
+    def still_there(self, names):
+        there_now = self.names()
+        return [n for n in names if n in there_now]
+
+    def drop(self, names):
+        if names:
+            self.path.do("delete", "--files-from-raw", "-", self.at, send="".join(f"{n}\n" for n in names).encode())
+
+    def is_gone(self, at):
+        return False  # restic says so itself, with 10.
+
+    def reason(self, trouble, writes=False):
+        self.path.reach()
+        if writes and VAGUE.search(trouble):
+            tell("check")  # Trying whether it is full can take minutes.
+        no = self.path.why(trouble) if writes else why_not(trouble)
+        if no.answer["error"] != "failed":
+            raise no
+
+    def exists(self):
+        return "config" in (self.path.names(self.at) or [])
+
+    def half(self):
+        """Whether it was cut off while it was set up. Elsewhere such a one has another name."""
+        return not self.path.moves and "about.json" not in (self.path.names(self.folder) or []) and not self.path.names(f"{self.at}/snapshots")
+
+    def readable(self):
+        names = [n for n in self.path.names(f"{self.at}/snapshots") or [] if re.fullmatch(r"[0-9a-f]{64}", n)]
+        return names, names
+
+
+def codes():
+    """Of drives that nothing can be written to, not even a key of this device's own. Gone with a restart."""
+    return read(CODES, {}) if CODES else {}
+
+
+def drop_code(drive):
+    if drive in codes():
+        write(CODES, {d: c for d, c in codes().items() if d != drive})
+
+
+def key_of(drive):
+    """How this device opens a drive, or None."""
+    return next((k for k in (state()["drives"].get(drive), codes().get(drive)) if k and (k.get("open") or k.get("key"))), None)
+
+
+def opens_without(store):
+    """Whether it really needs no code. What is written on the drive about that can be wrong."""
+    if far_store(store.path) or store.about().get("open") is not True:
+        return False
+    try:
+        Store(store.path, None, True).run("--no-lock", "cat", "config", within=300)
+    except No as no:
+        if no.answer["error"] != "wrong_code":
+            raise
+        return False
+    return True
+
+
+@contextlib.contextmanager
+def with_its_key(drive):
+    """A key can stop working, as when another device started a new backup on the drive. Forgotten then,
+    so that the code is asked for the next time."""
+    try:
+        yield
+    except No as no:
+        if no.answer["error"] == "wrong_code":
+            if drive in state()["drives"]:
+                aside(lambda: change_drive(drive, key=None, hint=None, open=False))
+            aside(drop_code, drive)
+        raise
+
+
+def is_changed(drive):
+    """Whether it was locked with a code of ours and is open now. Then it is only read from."""
+    return codes().get(drive, {}).get("error") == "now_open" and not any(map((state()["drives"].get(drive) or {}).get, ("key", "open")))
+
+
+def store_on(path, drive):
+    known = key_of(drive)
+    if not known:
+        raise No("needs_code")
+    store = Store(path, known.get("key"), known.get("open", False), known.get("hint"))
+    if not store.exists():
+        raise No("gone")
+    return store
+
+
+# ---- the code ----------------------------------------------------------------------------------
+
+def check_digit(digits):
+    """Luhn's, as on bank cards: finds any one wrong digit, and most that changed places."""
+    total = 0
+    for i, digit in enumerate(reversed(digits)):
+        n = int(digit) * (2 if i % 2 == 0 else 1)
+        total += n - 9 if n > 9 else n
+    return str(-total % 10)
+
+
+def new_code():
+    digits = "".join(secrets.choice("0123456789") for _ in range(19))
+    return digits + check_digit(digits)
+
+
+def clean_code(typed):
+    digits = re.sub(r"[\s-]", "", typed)
+    if not re.fullmatch(r"[0-9]{20}", digits) or check_digit(digits[:-1]) != digits[-1]:
+        raise No("mistyped")
+    return digits
+
+
+# ---- preparing a drive ---------------------------------------------------------------------------
+
+def device_name():
+    return (socket.gethostname() or "crumpet").split(".")[0][:64]
+
+
+FAR_README = """This folder holds the backups of the device "%s" with Crumpet OS. Don't change or delete anything in it.
+
+To get files back, open "Backup" on a device with Crumpet OS and connect the place where this folder is.
+
+Without Crumpet OS: the folder "data" was made by restic (https://restic.net), a free program for
+Windows, macOS and Linux. The password is the code of 20 digits, without spaces.
+"""
+README = """This folder holds backups of a device with Crumpet OS. Don't change or delete anything in it.
+
+To get files back, plug this drive into a device with Crumpet OS and open "Backup" there.
+
+Without Crumpet OS: the folder "data" was made by restic (https://restic.net), a free program for
+Windows, macOS and Linux. The password is the code of 20 digits, without spaces.
+"""
+
+
+def reserve(store):
+    store.reserve()
+
+
+def label(store, **new):
+    """What can be read without the code: only the names of the devices and when they were backed up."""
+    about = labels(store)
+    about.update(new)
+    store.put("about.json", {"format": 1, "open": store.is_open, "devices": about})
+
+
+def moment_fits(when):
+    """A time that every zone has a date for, and that JSON can hold."""
+    return isinstance(when, (int, float)) and 0 <= when < 250_000_000_000
+
+
+def labels(store):
+    """From a drive that could be anyone's, so nothing in it is taken as it is."""
+    devices = store.about().get("devices")
+    good = {}
+    for key, one in (devices if isinstance(devices, dict) else {}).items():
+        if isinstance(one, dict) and isinstance(one.get("name"), str) and moment_fits(one.get("last")) and len(key) <= 32:
+            good[key] = {"name": one["name"][:64], "last": one["last"]}
+    return good
+
+
+def peek(drive):
+    with opened(drive, writing=False) as path:
+        store = Store(path)
+        free, size = store.room()
+        has, known = store.exists() and not store.half(), bool(key_of(drive))
+        # One that was locked and is open now can be read, but it is not one that backups go on with.
+        return {"has": has, "known": known and has, "changed": is_changed(drive), "free": free, "size": size,
+                "open": has and (bool(key_of(drive).get("open")) if known else opens_without(store)), "devices": sorted(labels(store).values(), key=lambda d: -d["last"])}
+
+
+def name_of(drive):
+    return next((d["name"] for d in places() if d["id"] == drive), "")
+
+
+def set_up(drive, is_open=False):
+    """Never touches what is on the drive. Backups whose code is lost are put aside, not deleted."""
+    with alone(), opened(drive) as path:
+        if far_store(path) and (is_open or path.others):
+            raise No("usage")  # What leaves the home is always locked.
+        store = Store(path, None if is_open else secrets.token_hex(32), is_open)
+        store.make_way()
+        # Under another name until it is complete, or a power cut would leave one that opens for nobody.
+        code = None if is_open else new_code()
+        store.run("init", at=store.fresh)
+        store.at = store.fresh
+        if code:
+            store.add_key(code, "code")
+        store.at = f"{store.folder}/data"
+        store.complete()
+        store.put("README.txt", FAR_README % device_name() if far_store(path) else README)
+        aside(reserve, store)
+        label(store, **({this_device(): {"name": device_name(), "last": 0}} if far_store(path) else {}))
+        aside(note_whole, drive, ())  # So its keys are read back with the first backup, too.
+        hint = None if is_open else store.key_id()
+        with changing() as known:
+            # With its key, so that there is no moment with the new folder and the old key.
+            if far_store(path) and not path.moves:
+                known["far"][drive]["round"] = path.round
+            known["drives"][drive] = {"name": name_of(drive), "key": store.key, "hint": hint, "open": is_open, "last": None, "trouble": None, "since": time.time(), "code_shown": not is_open}
+            if known.get("drive") == drive:
+                known["drive"] = None  # Also the one that was in use waits for "Back up", or old answers would count.
+        aside(drop_code, drive)
+        return {"code": code}
+
+
+def unlock(drive, typed, to_read=False):
+    with alone(), opened(drive, writing=False) as path:
+        store = Store(path)
+        if not store.exists():
+            raise No("gone")
+        store.is_open = opens_without(store)
+        before = state()["drives"].get(drive)
+        if store.is_open and before and not before.get("open"):
+            # Whoever had the drive can have changed it, so nothing of ours goes there. What is on it can
+            # still be put back: it may be from another device of the family.
+            if not to_read or not CODES:
+                raise No("now_open")
+            write(CODES, {**codes(), drive: {"key": None, "open": True, "error": "now_open"}})
+            return {"ok": True}
+        if not store.is_open:
+            store.key = clean_code(typed)
+            store.run("--no-lock", "cat", "config", within=300)
+        # Another device's folder is only read from: that one may be writing there right now.
+        if far_store(path) and path.others:
+            if not CODES:
+                raise No("cannot_keep")
+            write(CODES, {**codes(), drive: {"key": store.key, "error": "usage"}})
+            return {"ok": True}
+    key = hint = None
+    if not store.is_open:
+        # Of its own, so that the code itself is kept nowhere.
+        try:
+            key = secrets.token_hex(32)
+            with alone(), opened(drive) as path:
+                store.unlock()
+                store.add_key(key, "device")
+                hint = Store(path, key).key_id()
+        except No as no:
+            if not CODES or no.answer["error"] in ("busy", "gone", "not_there"):
+                raise
+            write(CODES, {**codes(), drive: {"key": store.key, "error": no.answer["error"]}})
+            return {"ok": True}
+    change_drive(drive, name=name_of(drive), key=key, hint=hint, open=store.is_open, newest=[], last=None, trouble=None, since=time.time())
+    return {"ok": True}
+
+
+def another_code(drive):
+    """The old one goes only when the person has kept this one, or a cut in between would leave none."""
+    with alone(), opened(drive) as path, with_its_key(drive):
+        store = store_on(path, drive)
+        if store.is_open:
+            raise No("no_code")
+        store.unlock()
+        code = new_code()
+        store.add_key(code, "code")
+        return {"code": code}
+
+
+def only_code(drive, typed):
+    with alone(), opened(drive) as path, with_its_key(drive):
+        store = store_on(path, drive)
+        if store.is_open:
+            raise No("no_code")
+        store.unlock()
+        stays = None
+        with contextlib.suppress(No):
+            stays = Store(path, clean_code(typed)).key_id()
+        if not stays:
+            raise No("failed", why="this is not the new code")
+        for key in [k["id"] for k in store.keys() if k.get("userName") == "code" and k["id"] != stays]:
+            store.run("key", "remove", "--", key)
+        return {"ok": True}
+
+
+# ---- backing up ----------------------------------------------------------------------------------
+
+def quiet_run(*command):
+    """What a program prints, or None if it is not there, fails, or does not end."""
+    try:
+        done = subprocess.run(command, capture_output=True, text=True, errors="replace", timeout=60, stdin=subprocess.DEVNULL, env={**os.environ, "LC_ALL": "C.UTF-8"})
+        if done.returncode == 0:
+            return done.stdout
+        print(command[0], done.stderr.strip()[-300:], file=sys.stderr)
+    except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+        print(command[0], type(error).__name__, file=sys.stderr)  # Not its text: that has a network's password.
+
+
+def snapshot_away():
+    """A snapshot can only be deleted by an administrator, but emptied by whom it belongs to. Not of
+    folders in it that belong to someone else, as after "sudo": what is left then takes little room."""
+    if there(MOMENT):
+        quiet_run("btrfs", "property", "set", MOMENT, "ro", "false")
+        remove(MOMENT)
+
+
+def moment():
+    """All files at one moment, while apps go on writing: a copy of a database that is half written
+    can be worth nothing. Where that cannot be had, the files themselves."""
+    aside(snapshot_away)
+    if there(MOMENT):
+        return HOME
+    if quiet_run("btrfs", "subvolume", "snapshot", "-r", HOME, MOMENT) is not None and there(MOMENT):
+        return MOMENT
+    print("No snapshot, the files are read as they are", file=sys.stderr)
+    aside(snapshot_away)
+    return HOME
+
+
+def offered(root):
+    """What the person can choose from: each folder, the files beside them, contacts and fonts. What
+    is turned off is remembered and not what is on, so a new folder is saved like the others."""
+    folders, loose = [], False
+    with os.scandir(root) as here:
+        for one in here:
+            if not one.name.startswith("."):
+                if one.is_dir(follow_symlinks=False):
+                    folders.append(one.name)
+                else:
+                    loose = True
+    return sorted(folders, key=str.casefold) + [LOOSE] * loose + [path for path in HIDDEN if real_folder(f"{root}/{path}")]
+
+
+def sizes():
+    """As far as it gets in ten seconds. The app shows the others without one."""
+    until, found = time.monotonic() + 10, {}
+    for one in offered(HOME):
+        total = 0
+        for folder, names, files in os.walk(HOME if one == LOOSE else f"{HOME}/{one}"):
+            if one == LOOSE:
+                names.clear()
+                files = [n for n in files if not n.startswith(".")]
+            for name in files:
+                with contextlib.suppress(OSError):
+                    total += os.lstat(f"{folder}/{name}").st_size
+            if time.monotonic() > until:
+                return found
+        found[one] = total
+    return found
+
+
+def quoted(name):
+    """For the app: an old name that is no proper text would come back from it as another one."""
+    return urllib.parse.quote(name, errors="surrogateescape")
+
+
+def left_out(root, without=()):
+    """All that is hidden, but for the few folders that hold a person's own things too, and what the
+    person turned off. For restic a later line wins, and a "!" takes back what one before it said. As
+    one list, and not in a file: that would come last, and a "$" or a space at the end means something there."""
+    def exact(path):
+        return re.sub(r"([\\*?\[])", r"\\\1", f"{root}/{path}")
+    lines = []
+    if LOOSE in without:
+        # Everything, and then the folders come back in: there can be thousands of files.
+        lines = [f"{exact('')}*", *(f"!{exact(one)}" for one in offered(root) if one != LOOSE and one not in HIDDEN)]
+    lines.append(f"{exact('.')}*")
+    for path in HIDDEN:
+        parts = path.split("/")
+        for n in range(1, len(parts)):
+            at = exact("/".join(parts[:n]))
+            lines += [f"!{at}", f"{at}/*"]
+        lines.append(f"!{exact(path)}")
+    return [*dict.fromkeys(lines), *(exact(one) for one in without if one != LOOSE), *(f"{exact('')}{p}" for p in LEAVE_OUT)]
+
+
+def not_in_it(link, without=()):
+    """Whether a link leads to something of the person's that is not in a backup. What belongs to the
+    system is there on every device, and a way to everything, as Wine makes one, is nobody's folder."""
+    real, home = os.path.realpath(link).rstrip("/") + "/", os.path.realpath(HOME) + "/"
+    if home.startswith(real) or real.startswith(SYSTEM):
+        return False
+    if any(real.startswith(f"{home}{one}/") for one in without):
+        return True
+    return not real.startswith(home) or real.startswith(f"{home}.") and not any(real.startswith(f"{home}{e}/") for e in HIDDEN)
+
+
+def left_behind(root, without=()):
+    """What of the person's is on another disk, in a subvolume of its own or behind a link to a hidden
+    folder. None of it is in a snapshot, and of a link only the link is in the backup."""
+    here, found = os.stat(HOME).st_dev, []
+
+    def look(folder, names, files):
+        for name in [*names, *files]:
+            path = f"{folder}/{name}"
+            try:
+                away = not_in_it(path, without) if os.path.islink(path) else name in names and root == MOMENT and os.lstat(path).st_dev != here
+            except OSError:
+                continue  # restic says itself what cannot be read.
+            if away:
+                found.append(os.path.relpath(path, HOME))
+                if name in names:
+                    names.remove(name)
+    for folder, names, files in os.walk(HOME):
+        if folder == HOME:
+            names[:] = [n for n in names if not n.startswith(".") and n not in without]  # Also a link to a folder: the app does not list those.
+            files[:] = [n for n in files if not n.startswith(".") and LOOSE not in without]
+        look(folder, names, files)
+    for path in HIDDEN:
+        if path not in without and there(f"{HOME}/{path}") and os.path.realpath(f"{HOME}/{path}") != f"{os.path.realpath(HOME)}/{path}":
+            found.append(path)
+    return found
+
+
+def is_due(known):
+    every = EVERY[known["choice"]["every"]] if known["choice"] else None
+    if not every or not known.get("drive") or known["drive"] not in known["drives"]:
+        return False
+    last = known["drives"][known["drive"]].get("last")
+    # Also when it lies ahead: then the clock was wrong, now or that time.
+    return not last or abs(time.time() - last) > every
+
+
+def thin_out(store, tag, newest, keep=()):
+    """Older backups of this device go. The newest three stay, by their time and also by the order in
+    which they were made: with a clock that is wrong, or was, the last one can look like the oldest."""
+    mine = sorted((b for b in described(store) if tag in b["tags"]), key=lambda b: -b["time"])
+    stay = {b["id"] for b in mine[:3]} | set(newest)
+    for spell, many in keep:
+        of = {}
+        for b in mine:
+            of.setdefault(datetime.datetime.fromtimestamp(b["time"]).strftime(spell), b["id"])
+        stay |= set(list(of.values())[:many])
+        if len(of) < many and mine:
+            stay.add(mine[-1]["id"])  # It becomes the one of a week or month that is not over yet.
+    go = [b["id"] for b in mine if b["id"] not in stay]
+    if go:
+        store.run("forget", "--", *go)
+    store.run("prune", "--max-repack-size", store.repack if keep else "0")
+
+
+def names_on(at, all_of_them=False):
+    """All of restic's files on the drive. Each is called after what is in it. ALL_OF_THEM: rather none
+    than a list with something missing."""
+    def cannot(error):
+        if not all_of_them:
+            return
+        if not os.path.isfile(f"{at}/config"):
+            raise No("gone")
+        if not isinstance(error, FileNotFoundError):
+            raise No("damaged", why=repr(error))
+    return {f"{os.path.relpath(folder, at)}/{n}" for part in ("data", "index", "keys", "snapshots")
+            for folder, _, names in os.walk(f"{at}/{part}", onerror=cannot) for n in names if re.fullmatch(r"[0-9a-f]{64}", n)}
+
+
+def as_it_was(path):
+    """Whether a file on the drive is whole. Read from the drive itself: what was just written is still
+    in this device's memory, which says nothing about a drive that loses it."""
+    try:
+        with open(path, "rb", opener=lambda p, _: os.open(p, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)) as f:
+            os.fsync(f.fileno())
+            os.posix_fadvise(f.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)
+            return hashlib.file_digest(f, "sha256").hexdigest() == os.path.basename(path)
+    except OSError:
+        return False
+
+
+def note_whole(drive, names, late=()):
+    """Of each drive by itself. Someone who changes between two would otherwise make it forget what is
+    damaged on one, or was not read back before a cut."""
+    write(WHOLE, {**read(WHOLE, {}), drive: {"names": sorted(names), "late": sorted(late)}})
+
+
+def read_back(store, drive, backup=None):
+    """Everything on the drive that was not read back yet. A cut costs half a minute of it."""
+    known = read(WHOLE, {}).get(drive) or {}
+    whole, late = set(known.get("names") or []), set(known.get("late") or [])
+    listed = store.names()
+    if backup and f"snapshots/{backup}" not in listed:
+        raise No("damaged" if store.exists() else "gone", why="the new backup is not in the list")
+    whole &= listed
+    names, bad, never, saved = sorted(listed - whole), [], set(), time.monotonic()
+
+    def save():
+        aside(note_whole, drive, whole, late)
+    try:
+        tell("check", 0)
+        for number, (name, good) in enumerate(store.whole(names)):
+            tell("check", (number + 1) / len(names))
+            if good:
+                whole.add(name)
+            else:
+                bad.append(name)
+                if good is None:
+                    never.add(name)
+            if time.monotonic() - saved > 30:
+                save()
+                saved = time.monotonic()
+    finally:
+        save()
+    if bad and store.exists():
+        # A power cut can leave broken pieces that no backup uses. Those go here.
+        with contextlib.suppress(No):
+            store.run("prune", "--max-repack-size", "0")
+        bad = store.still_there(bad)
+    if not store.exists():
+        raise No("gone")
+    # What did not come this time can come the next time. If not, it is as good as lost.
+    before, late = late, never & set(bad)
+    save()
+    if bad and set(bad) <= late - before:
+        raise No("no_way", why=f"{len(bad)} files are there but could not be fetched")
+    if bad:
+        raise No("damaged", why=f"{len(bad)} of {len(names)} new files are not on the drive as they were written")
+
+
+def choose(drive, line):
+    """The person pressed "Back up". Where, what and how often are written in one step, so that no old
+    answer is ever used for a new drive."""
+    try:
+        asked = json.loads(line)
+        choice = isinstance(asked, dict) and isinstance(asked.get("without"), list) and good_choice(
+            {**asked, "without": [urllib.parse.unquote(n, errors="surrogateescape") if isinstance(n, str) else n for n in asked["without"]]})
+    except (ValueError, RecursionError):
+        choice = None
+    if not choice:
+        raise No("usage")
+    with changing() as known:
+        of_it = known["drives"].get(drive, {})
+        if not (of_it.get("open") or of_it.get("key")):
+            raise No(codes()[drive]["error"] if drive in codes() else "needs_code")
+        choice["without"] = sorted(set(choice["without"]))
+        same = (known.get("drive"), known["choice"]) == (drive, choice)
+        known.update(drive=drive, choice=choice)
+        of_it.pop("code_shown", None)
+    # One that is going on has the old answer. What it wrote so far is used by the next one.
+    if not same and (going_on() or {}).get("doing") in ("backup", "room"):
+        halt()
+        until = time.monotonic() + 30
+        while going_on() and time.monotonic() < until:
+            time.sleep(0.1)
+    return {"ok": True}
+
+
+def at_hand(drive):
+    """Whether a backup can go there now without being asked for. A place that does not answer is like a
+    drive that is not plugged in. One that no longer lets us in is not: the person has to be told."""
+    if drive not in state()["far"]:
+        return drive in [d["id"] for d in drives.list()]
+    costs = quiet_run("busctl", "--json=short", "get-property", "org.freedesktop.NetworkManager", "/org/freedesktop/NetworkManager", "org.freedesktop.NetworkManager", "Metered")
+    with contextlib.suppress(ValueError, AttributeError):
+        if json.loads(costs or "{}").get("data") in (1, 3):  # yes, and probably
+            return False
+    try:
+        Far(drive).reach()
+    except No as no:
+        # Some have no clock that goes on while they are off, and get the time a moment later.
+        return no.answer["error"] not in ("no_way", "clock")
+    return True
+
+
+def back_up(if_due=False):
+    known = state()
+    if if_due:
+        aside(tidy)
+        aside(remind, known)
+        if not is_due(known) or not at_hand(known["drive"]):
+            return {"skipped": True}
+    drive = known.get("drive")
+    if not drive or drive not in known["drives"]:
+        raise No("no_drive")
+    if not known["choice"]:
+        raise No("ask_first")
+    with alone():
+        began = time.time()
+        tell("backup")
+        # Again, and after saying what is going on: "choose" writes first and then stops what it sees.
+        known = state()
+        if known.get("drive") != drive or not known["choice"] or if_due and not is_due(known):
+            return {"skipped": True}
+        try:
+            if is_changed(drive):
+                raise No("now_open")
+            newest = known["drives"][drive].get("newest") or []
+            with opened(drive) as path, with_its_key(drive):
+                result = write_backup(path, drive, this_device(), newest, known["choice"]["without"])
+            # It is complete, also when that cannot be noted.
+            aside(lambda: change_drive(drive, note=True, last=began, trouble=None, unread=result["unread"], bytes=result["bytes"], newest=[result["backup"], *newest][:3]))
+            if (known.get("failed") or {}).get("command") == "now":
+                aside(lambda: change(note=True, failed=None))
+            return result
+        except Stopped:
+            raise
+        except Exception as error:
+            aside(lambda: change_drive(drive, note=True, trouble={**said_of(error), "at": began}))
+            raise
+        finally:
+            aside(snapshot_away)
+
+
+def room_is_here(store):
+    """Whether the place has room after all, so that it is the device that is full."""
+    if far_store(store.path) and store.path.tried_full:
+        return False
+    free = store.room()[0]
+    if free is not None:
+        return free > 200_000_000
+    # Storage never says. Then it is the device if there is little left where restic writes on it.
+    return any(shutil.disk_usage(at).free < 200_000_000 for at in (HOME, tempfile.gettempdir()))
+
+
+def write_backup(path, drive, device, newest, without):
+    store = store_on(path, drive)
+    tag = f"device-{device}"
+    store.unlock()
+    # Also what one that was cut off wrote is still to be read back.
+    if drive not in read(WHOLE, {}):
+        # Backups that others made there. If one of ours went wrong, nothing there is taken for whole.
+        aside(note_whole, drive, () if (state()["drives"][drive].get("trouble") or {}).get("error") == "damaged" else store.names())
+    root = moment()
+    if set(offered(root)) <= set(without):
+        raise No("nothing_chosen")
+    summary = {}
+
+    def hear(line):
+        if line.get("message_type") == "status":
+            tell("backup", line.get("percent_done"), left=line.get("seconds_remaining"), files=line.get("files_done"), of=line.get("total_files"))
+        elif line.get("message_type") == "summary":
+            summary.update(line)
+
+    def once():
+        # 3: some files could not be read. The others are in the backup.
+        return store.run("backup", "--host", device_name(), "--tag", tag, *(f"--exclude={line}" for line in left_out(root, without)), "--", root,
+                         lines=hear, fine=(0, 3))[0]
+    try:
+        once()
+    except No as no:
+        if no.answer["error"] != "full":
+            raise
+        # restic also writes on the device, which can be full as well. What the attempt left on the
+        # drive is not cleared up yet, so a full one has nearly nothing.
+        if room_is_here(store):
+            raise No("no_room") from None
+        # What the attempt left behind goes, and older backups of this device make room.
+        tell("room")
+        store.give_back()
+        thin_out(store, tag, newest)
+        before = store.names(True)
+        try:
+            once()
+        except No as no:
+            if no.answer["error"] == "full" and not summary.get("snapshot_id"):
+                # Not one byte would be left, and restic cannot even clear up without some. No backup
+                # has what this attempt wrote.
+                if all(any(n.startswith(part) for n in before) for part in ("keys/", *(f"snapshots/{b}" for b in newest))):
+                    aside(lambda: store.drop(store.names(True) - before))
+                aside(reserve, store)
+            raise
+    unread = [os.path.relpath(p, root) for p in dict.fromkeys(item for item, _ in store.wrong)] + (aside(left_behind, root, without) or [])
+    if not summary.get("snapshot_id"):
+        raise No("failed", why="restic did not say that it is done")
+    tell("check")
+    read_back(store, drive, summary["snapshot_id"])
+    # And some of what was there before, so that a drive that is dying is noticed before it is needed.
+    try:
+        store.run("check", "--read-data-subset", store.subset, "--no-lock")  # No lock, as a full place has no room for one.
+    except No as no:
+        if no.answer["error"] == "full" and room_is_here(store):
+            raise No("no_room") from None
+        # 1 is what it found. Anything else is that it could not look.
+        raise No("damaged", why=no.answer.get("why")) if no.answer.get("code") == 1 else no from None
+    # Only now, as this one is known to be good.
+    aside(thin_out, store, tag, [summary["snapshot_id"], *newest][:3], KEEP)
+    tell("check")
+    read_back(store, drive)  # Making room writes some pieces anew.
+    aside(reserve, store)
+    aside(lambda: label(store, **{device: {"name": device_name(), "last": time.time()}}))
+    return {"ok": True, "backup": summary["snapshot_id"], "bytes": summary.get("total_bytes_processed", 0),
+            "added": summary.get("data_added_packed", 0), "unread": unread[:5] + ([f"+{len(unread) - 5}"] if len(unread) > 5 else [])}
+
+
+def moment_of(text):
+    """restic writes nanoseconds, which Python does not read."""
+    return datetime.datetime.fromisoformat(re.sub(r"(\.\d{6})\d*", r"\1", text)).timestamp()
+
+
+def words(text):
+    language = (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or "").split("_")[0].split(".")[0]
+    said = read(f"/usr/share/crumpet-home/backup/words/{language}.json", {}) if language.isalpha() else {}
+    return said.get(text) or text
+
+
+def remind(known):
+    """Once in two weeks, when a backup that is wanted could not be made for that long."""
+    drive = known["drives"].get(known.get("drive"))
+    if not known["choice"] or not EVERY[known["choice"]["every"]] or not drive:
+        return
+    now, last = time.time(), drive.get("last") or drive.get("since") or 0
+    if last > now + DAY and not os.path.exists(CLOCK):
+        return  # Without a battery the clock is behind at the start, until it was set from the network.
+    # A time that lies ahead comes from a clock that was wrong, and says nothing.
+    if any(-DAY < now - when < 14 * DAY for when in (last, known.get("reminded", 0))):
+        return
+    change(note=True, reminded=now)
+    title, text = words("Your things have not been backed up for a while"), (words("“%1” could not be reached. Open Backup to see why.") if known["drive"] in known.get("far", {}) else words("Plug in the drive “%1”, and it goes on by itself.")).replace("%1", drive.get("name", ""))
+    quiet_run("busctl", "--user", "call", "org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications", "Notify",
+                    "susssasa{sv}i", words("Backup"), "0", "io.github.oncrumpet.backup", title, text, "0", "0", "-1")
+
+
+# ---- connecting a place on the network -----------------------------------------------------------
+
+def answers(line):
+    try:
+        said = json.loads(line)
+    except (ValueError, RecursionError):
+        said = None
+    if not isinstance(said, dict) or not all(isinstance(v, str) and len(v) < 5000 and not re.search(r"[\x00-\x1f]", v) for v in said.values()):
+        raise No("usage")
+    return said
+
+
+def connect(place, secret, about, to_read=False):
+    """For backups only after something could be written there and came back the same. To put things
+    back that is not asked: a place that is full or can only be read may have the only copy."""
+    number = hashlib.sha256(json.dumps(about).encode()).hexdigest()[:16]
+    far = Far(number, place, secret)
+    far.reach()
+    if not to_read:
+        test, text = f"{far.root}/test-{secrets.token_hex(4)}", secrets.token_hex(16)
+        try:
+            far.put(test, text, within=60)
+            same = far.text(test) == text
+        except No as no:
+            raise No("not_allowed", why=no.answer.get("why")) if no.answer["error"] == "failed" else no from None
+        finally:
+            aside(lambda: far.do("deletefile", test, fine=(0, 3, 4), within=60))
+        if not same:
+            raise No("damaged")
+    if not far.moves:
+        # Which of its folders this device goes on with. One that is in use stays, also before its first
+        # backup is complete. After the place was forgotten it is the newest that was set up to its end.
+        now = state()["far"].get(number)
+        if now and number in state()["drives"]:
+            place = {**place, "round": now.get("round", 1)}
+        else:
+            folders = far.names(far.root, "--dirs-only", within=120) or []
+            counted = [n for n in range(1, len(folders) + 50) if f"{far.own(n)}/" in folders]
+            place = {**place, "round": next((n for n in reversed(counted) if "about.json" in (far.names(f"{far.root}/{far.own(n)}") or [])), 1)}
+    with changing() as known:
+        known["far"][number] = {**place, "sealed": sealed("encrypt", secret)}
+    return {"ok": True, "id": number, "name": place["name"]}
+
+
+def connect_nas(line, to_read=False):
+    said = answers(line)
+    address = said.get("address", "").strip().replace("\\", "/")
+    host, _, share = re.sub(r"^(smb:)?/*", "", address, flags=re.I).partition("/")
+    if not (found := re.fullmatch(r"(\[[0-9a-fA-F:.]+\]|[^\s:/\[\]@]+)(?::([0-9]{1,5}))?", host)):
+        raise No("address")
+    host, port = found[1].strip("[]"), int(found[2] or 445)
+    domain, _, user = said.get("user", "").strip().rpartition("\\")
+    place = {"kind": "nas", "host": host, "port": port, "domain": domain or "WORKGROUP", "user": user or "guest", "share": said.get("share") or share.split("/")[0]}
+    secret = said.get("password", "")
+    if not place["share"]:
+        shares = [n.rstrip("/") for n in Far("0", {**place, "share": "", "name": ""}, secret).do("lsf", "--dirs-only", "PLACE:", within=60)[1]]
+        return {"shares": sorted(n for n in shares if not n.endswith("$"))}
+    return connect({**place, "name": f"{place['share']} ({host})"}, secret, ["nas", host.lower(), port, place["user"].lower(), place["share"].lower()], to_read)
+
+
+def shown_key(host, port):
+    """The key by which a computer can be known again, before anything secret is sent there. rclone would
+    tell it only after signing in."""
+    try:
+        ssh = ctypes.CDLL("libssh.so.4")
+    except OSError as error:
+        raise No("cannot", why=str(error)) from None
+    ssh.ssh_new.restype = ctypes.c_void_p
+    talk, key, text = ctypes.c_void_p(ssh.ssh_new()), ctypes.c_void_p(), ctypes.c_char_p()
+    # The numbers of these in libssh.h, which never change: PROCESS_CONFIG, HOST, PORT and TIMEOUT. The
+    # person's own ~/.ssh/config could lead to another computer than rclone's, which does not read it.
+    ssh.ssh_options_set(talk, 38, ctypes.byref(ctypes.c_bool(False)))
+    ssh.ssh_options_set(talk, 0, number_of(host, port).encode())
+    ssh.ssh_options_set(talk, 1, ctypes.byref(ctypes.c_uint(port)))
+    ssh.ssh_options_set(talk, 9, ctypes.byref(ctypes.c_long(15)))
+    try:
+        if ssh.ssh_connect(talk) or ssh.ssh_get_server_publickey(talk, ctypes.byref(key)):
+            ssh.ssh_get_error.restype = ctypes.c_char_p
+            raise No("no_way", why=(ssh.ssh_get_error(talk) or b"").decode(errors="replace")[-300:])
+        if ssh.ssh_pki_export_pubkey_base64(key, ctypes.byref(text)):
+            raise No("cannot")
+        said = text.value.decode()
+    finally:
+        # Not freed: this program answers and ends. A computer that keeps talking is left either way.
+        ssh.ssh_silent_disconnect(talk)
+    raw = base64.b64decode(said)
+    return f"{raw[4:4 + int.from_bytes(raw[:4], 'big')].decode()} {said}"
+
+
+def connect_computer(line, to_read=False):
+    said = answers(line)
+    address = re.sub(r"^(sftp|ssh)://", "", said.get("address", "").strip(), flags=re.I)
+    found = re.fullmatch(r"(?:([^\s@/]+)@)?(\[[0-9a-fA-F:.]+\]|[^\s:/\[\]@]+)(?::([0-9]{1,5}))?(/.*)?", address)
+    if not found or not 0 < int(found[3] or 22) < 65536:
+        raise No("address")
+    host, port, folder, user = found[2].strip("[]"), int(found[3] or 22), (found[4] or "").rstrip("/"), said.get("user", "").strip() or found[1]
+    if not user:
+        raise No("usage")
+    key = said.get("key")
+    if not key:
+        key = in_time(lambda: shown_key(host, port), 30)
+        number = base64.b64encode(hashlib.sha256(base64.b64decode(key.split()[1])).digest()).decode().rstrip("=")
+        return {"key": key, "print": f"SHA256:{number}"}
+    if not re.fullmatch(r"[a-z0-9@.-]{3,60} [A-Za-z0-9+/]{20,4000}={0,2}", key):
+        raise No("usage")
+    place = {"kind": "computer", "name": f"{folder} ({host})" if folder else host, "host": host, "port": port, "user": user, "key": key, "share": folder}
+    return connect(place, said.get("password", ""), ["computer", host.lower(), port, user, folder], to_read)
+
+
+# Who has to be told in which part of the world the bucket is, and what they are called in rclone.
+RENTED = ((r"([0-9a-f]{32})(?:\.[a-z]+)?\.r2\.cloudflarestorage\.com", "Cloudflare"), (r"s3[.-]([a-z0-9-]+)\.amazonaws\.com", "AWS"), (r"s3\.([a-z0-9-]+)\.wasabisys\.com", "Wasabi"), (r"s3\.([a-z0-9-]+)\.scw\.cloud", "Scaleway"),
+          (r"s3\.([a-z0-9-]+)\.(?:io|perf)\.cloud\.ovh\.[a-z]+", "OVHcloud"), (r"([a-z0-9-]+)\.your-objectstorage\.com", "Hetzner"))
+
+
+def connect_storage(line, to_read=False):
+    said = answers(line)
+    typed, bucket, user = said.get("address", "").strip(), said.get("bucket", "").strip(), said.get("user", "").strip()
+    if re.match(r"http://", typed, re.I):
+        raise No("not_safe", why="only https")
+    # Some show it with the bucket behind it.
+    host = re.sub(r"^https://", "", typed, flags=re.I).rstrip("/").removesuffix(f"/{bucket}").lower()
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{1,62}", bucket):
+        raise No("no_folder")
+    if not user or not said.get("password"):
+        raise No("login")
+    place = {"kind": "storage", "user": user, "share": bucket}
+    if said.get("service") == "b2" or re.fullmatch(r"(.*\.)?backblazeb2\.com", host):
+        # Its other way in, the one of Amazon, keeps all that is deleted.
+        place |= {"service": "b2", "name": f"{bucket} (Backblaze B2)"}
+        host = "b2"
+    elif not re.fullmatch(r"([^\s/:@\\\[\]?#]+|\[[0-9a-f:.]+\])(:[0-9]{1,5})?", host):
+        raise No("address")
+    else:
+        provider, region, short = "Cloudflare" if host.endswith(".r2.cloudflarestorage.com") else "Other", "", host.removeprefix(f"{bucket.lower()}.")
+        for pattern, name in RENTED:
+            # Or before it. Of an address that nobody knows no part is taken off: it could be another computer's.
+            if found := re.fullmatch(pattern, short):
+                host, provider, region = short, name, found[1]
+        place |= {"service": "s3", "name": f"{bucket} ({host})", "url": f"https://{host}", "provider": provider, "region": "auto" if provider == "Cloudflare" else region}
+    return connect(place, said["password"].strip(), ["storage", host, bucket], to_read)
+
+
+class SameSafe(urllib.request.HTTPRedirectHandler):
+    """Another address is fine as long as it is encrypted."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not newurl.startswith("https://"):
+            raise No("not_safe", why=f"it leads to {newurl}")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def in_time(what, seconds):
+    """urllib's own limit counts from the last byte, so a server could hold it for ever."""
+    came = []
+
+    def go():
+        try:
+            came.append((what(), None))
+        except Exception as error:
+            came.append((None, error))
+    one = threading.Thread(target=go, daemon=True)
+    one.start()
+    one.join(seconds)
+    if not came:
+        raise No("no_way", why="it took too long")
+    if came[0][1]:
+        raise came[0][1]
+    return came[0][0]
+
+
+def web(url, data=None, login=None, method=None):
+    """What a Nextcloud answers: the address it came from in the end, its number, and what it says."""
+    headers = {"User-Agent": f"Crumpet Backup ({device_name()})", "OCS-APIRequest": "true", "Accept": "application/json"}
+    if login:
+        headers["Authorization"] = "Basic " + base64.b64encode(":".join(login).encode()).decode()
+    request = urllib.request.Request(url, data=data, headers=headers, method=method)
+    def fetched():
+        # Its name goes to nobody but the server that was asked, so what has the password goes nowhere else.
+        opener = urllib.request.build_opener(SameSafe) if not login else urllib.request.build_opener(NoOther)
+        with opener.open(request, timeout=20) as answer:
+            return answer.status, answer.geturl(), answer.read(1_000_000)
+    try:
+        code, at, text = in_time(fetched, 45)
+    except urllib.error.HTTPError as error:
+        code, at, text = error.code, url, b""
+    except (OSError, ValueError) as error:  # with urllib's own
+        raise No("not_safe" if "CERTIFICATE" in repr(error) else "no_way", why=repr(error)) from None
+    try:
+        said = json.loads(text)
+    except (ValueError, RecursionError):
+        said = None
+    return at, code, said if isinstance(said, dict) else {}
+
+
+class NoOther(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *_):
+        return None
+
+
+def ask_nextcloud(line):
+    typed = line.strip().rstrip("/")
+    if re.match(r"http://", typed, re.I):
+        raise No("not_safe", why="only https")
+    # What people copy from a browser is often longer than the address.
+    address = re.split(r"/(?:index\.php|apps|login|remote\.php|s)(?:/|$)|/*[?#]", "https://" + re.sub(r"^https://", "", typed, flags=re.I))[0]
+    if not re.fullmatch(r"https://([^\s/:@\\\[\]]+|\[[0-9a-fA-F:.]+\])(:[0-9]{1,5})?(/[^\s\\]*)?", address):
+        raise No("address")
+    for base in (address, f"{address}/nextcloud"):
+        at, code, said = web(f"{base}/status.php")
+        if said.get("installed") is True and at.endswith("/status.php"):
+            base = at.removesuffix("/status.php")
+            break
+    else:
+        raise No("no_nextcloud", why=f"{code}")
+    if said.get("maintenance") is True:
+        raise No("no_way", why="maintenance")
+    _, code, said = web(f"{base}/index.php/login/v2", data=b"")
+    page, poll = said.get("login"), said.get("poll")
+    if not isinstance(poll, dict) or not isinstance(poll.get("token"), str) or not isinstance(page, str):
+        raise No("no_nextcloud", why=f"{code}")
+    if not page.startswith("https://"):
+        raise No("not_safe", why="its own page to sign in is not encrypted")
+    # Its own idea of its address can be wrong, as behind another server. Ours has just worked.
+    # By standard input, as the address is a secret until it was used.
+    drawn = subprocess.run(["qrencode", "-t", "PNG", "-s", "8", "-m", "2", "-o", "-"], input=page.encode(), capture_output=True)
+    return {"login": page, "picture": "data:image/png;base64," + base64.b64encode(drawn.stdout).decode() if drawn.returncode == 0 else "", "ticket": json.dumps({"base": base, "token": poll["token"]})}
+
+
+def wait_for_nextcloud(line, to_read=False):
+    ticket = answers(line)
+    base, token = ticket.get("base", ""), ticket.get("token", "")
+    if not base.startswith("https://") or not token:
+        raise No("usage")
+    try:
+        _, code, said = web(f"{base}/index.php/login/v2/poll", data=urllib.parse.urlencode({"token": token}).encode())
+    except No as no:
+        if no.answer["error"] != "no_way":
+            raise
+        return {"waiting": True}  # It is asked again in a moment.
+    name, secret = said.get("loginName"), said.get("appPassword")
+    if code != 200 or not isinstance(name, str) or not isinstance(secret, str):
+        return {"waiting": True}  # Also when it was turned down: it does not say which.
+    _, _, said = web(f"{base}/ocs/v2.php/cloud/user?format=json", login=(name, secret))
+    try:
+        user = said["ocs"]["data"]["id"]
+    except (KeyError, TypeError):
+        user = name
+    host = urllib.parse.urlsplit(base).netloc
+    place = {"kind": "nextcloud", "name": f"Nextcloud ({host})", "base": base, "url": f"{base}/remote.php/dav/files/{urllib.parse.quote(str(user), safe='')}", "user": name}
+    try:
+        return connect(place, secret, ["nextcloud", base.lower(), str(user)], to_read)
+    except (No, Stopped):
+        aside(take_back, place, secret)  # Or each attempt would leave one behind that nobody knows of.
+        raise
+
+
+def take_back(place, secret):
+    """A Nextcloud forgets the password that it made for this device."""
+    web(f"{place['base']}/ocs/v2.php/core/apppassword", login=(place["user"], secret), method="DELETE")
+
+
+def give_up(drive):
+    place = state()["far"].get(drive)
+    if place and place["kind"] == "nextcloud":
+        take_back(place, sealed("decrypt", place["sealed"]))
+
+
+def devices(place):
+    """Whose backups are there. Each device has a folder of its own, and is chosen like a drive."""
+    if place not in state()["far"]:
+        raise No("not_there")
+    with alone():
+        far, found, closed = Far(place), [], 0
+        far.reach()
+        for folder in far.names(far.root, "--dirs-only", within=120) or []:
+            one = f"{place}/{folder.rstrip('/')}"
+            try:
+                store = Store(Far(one))
+                if store.exists() and not store.half():
+                    of_it = max(labels(store).values(), key=lambda d: d["last"], default={"name": "", "last": 0})
+                    own = store.folder == far.folder
+                    found.append({"id": place if own else one, "name": of_it["name"], "last": of_it["last"], "mine": own})
+            except No as no:
+                # That the place itself does not answer is no "nothing there". One folder that belongs to
+                # somebody else must not hide the others.
+                if no.answer["error"] in ("no_way", "login", "not_safe"):
+                    raise
+                closed += no.answer["error"] != "usage"
+        return {"devices": sorted(found, key=lambda d: -d["last"]), "closed": closed}
+
+
+# ---- looking at backups --------------------------------------------------------------------------
+
+def described(store):
+    """The backups on a drive that may be anyone's. This, labels() and top() are where
+    words from a drive come in. What leaves them has the shape that the rest of this file relies on."""
+    found = []
+    for raw in store.snapshots():
+        try:
+            paths, tags, size = raw["paths"], raw.get("tags") or [], (raw.get("summary") or {}).get("total_bytes_processed") or 0
+            # They become arguments of restic, and must be nothing but paths.
+            if not re.fullmatch(r"[0-9a-f]{64}", raw["id"]) or not all(p.startswith("/") and os.path.normpath(p) == p for p in paths):
+                continue
+            if len(paths) == 1:  # Anything else was made by another program.
+                found.append({"id": raw["id"], "name": str(raw.get("hostname") or "")[:64], "time": min(max(moment_of(raw["time"]), 0), 249_999_999_999), "bytes": int(size),
+                              "tags": [str(t) for t in tags], "files": paths[0]})
+        except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
+            continue
+    return found
+
+
+def backups(drive):
+    with alone(), opened(drive, writing=False) as path, with_its_key(drive):
+        found = [{**{k: b[k] for k in ("id", "name", "time", "bytes")}, "mine": f"device-{this_device()}" in b["tags"]} for b in described(store_on(path, drive))]
+        return {"backups": sorted(found, key=lambda b: -b["time"])}
+
+
+def find(store, backup):
+    found = next((b for b in described(store) if b["id"] == backup), None)
+    if not found:
+        raise No("gone")
+    return found
+
+
+def spelled_out(name):
+    """restic writes names as its language Go does, with \\" and \\u3000 for what is not a plain letter."""
+    plain = {"a": 7, "b": 8, "f": 12, "n": 10, "r": 13, "t": 9, "v": 11}
+
+    def one(match):
+        what = match[1]
+        if what[0] == "x":
+            return bytes([int(what[1:], 16)])
+        if what[0] in "uU":
+            return chr(int(what[1:], 16)).encode(errors="surrogateescape")
+        return bytes([plain[what]]) if what in plain else what.encode()
+    parts, at = [], 0
+    for match in re.finditer(r"\\(x[0-9a-f]{2}|u[0-9a-f]{4}|U[0-9a-f]{8}|.)", name):
+        parts += [name[at:match.start()].encode(errors="surrogateescape"), one(match)]
+        at = match.end()
+    return b"".join([*parts, name[at:].encode(errors="surrogateescape")]).decode(errors="surrogateescape")
+
+
+def top(store, backup, root):
+    """What is directly in ROOT. Read without looking into its folders: a damaged one says nothing about the others."""
+    try:
+        nodes = json.loads(store.run("--no-lock", "cat", "tree", "--", f"{backup}:{root}")[1])["nodes"] or []
+        found = {spelled_out(n["name"]): n for n in nodes}
+    except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+        raise No("damaged", why="a list that restic does not write") from None
+    return {name: n for name, n in found.items() if name and "/" not in name and "\0" not in name}
+
+
+def contents(store, backup, root):
+    """Everything under ROOT, as far as it can be read."""
+    nodes = []
+    store.run("--no-lock", "ls", "--recursive", "--", backup, root, lines=lambda l: nodes.append(l) if l.get("message_type") == "node" else None, fine=(0, 1))
+    return nodes
+
+
+def in_it(store, backup, root, path):
+    """Whether PATH is in ROOT, folder by folder, and None if a list on the way cannot be read. From the
+    list of everything it would be missing then without a word."""
+    at = root
+    for part in [*path.split("/"), None]:
+        try:
+            nodes = top(store, backup, at)
+        except No as no:
+            if no.answer["error"] not in ("damaged", "failed"):
+                raise
+            return None
+        if part and nodes.get(part, {}).get("type") != "dir":
+            return False
+        at = f"{at}/{part}"
+    return True
+
+
+def look(drive, backup):
+    with alone(), opened(drive, writing=False) as path:
+        store = store_on(path, drive)
+        return {"folders": sorted((n for n in top(store, backup, find(store, backup)["files"]) if not n.startswith(".")), key=str.casefold)}
+
+
+# ---- putting back --------------------------------------------------------------------------------
+
+def fetch(drive, backup, only=()):
+    """Everything comes to INCOMING, and when it is complete, that gets the name of a new folder in the
+    home. Nothing that is there already is touched, looked into or compared."""
+    with alone():
+        tell("fetch")
+        with opened(drive, writing=False) as path:
+            store = store_on(path, drive)
+            wanted_one = find(store, backup)
+            root = wanted_one["files"]
+            here = top(store, backup, root)
+            chosen = [n for n in here if not n.startswith(".") and (not only or n in only)]
+            if only and not chosen:
+                raise No("gone")
+            extra = () if only else HIDDEN
+            all_of_it = contents(store, backup, root)
+            need = sum(n.get("size", 0) for n in all_of_it
+                       if (inside := n["path"][len(root) + 1:]).split("/")[0] in chosen or any(f"{inside}/".startswith(f"{e}/") for e in extra))
+            # What came before it was cut off is used again, if it was for the same.
+            wanted = {"backup": backup, "only": sorted(only)}
+            if read(f"{HERE}/job.json") != wanted:
+                change(waiting=None)
+                remove(INCOMING)
+                write(f"{HERE}/job.json", wanted)
+            os.makedirs(INCOMING, mode=0o700, exist_ok=True)
+            free = shutil.disk_usage(HERE).free + used(INCOMING)
+            if need + FREE > free:
+                raise No("no_room", need=need + FREE, free=free)
+
+            def hear(line):
+                if line.get("message_type") == "status":
+                    tell("fetch", line.get("percent_done"), files=line.get("files_restored"), of=line.get("total_files"))
+            including = [part for name in chosen for part in ("--include", "/" + re.sub(r"([\\*?\[])", r"\\\1", name))]
+            damaged = bring(store, f"{backup}:{root}", INCOMING, including, hear) if chosen else []
+            called = dict(zip(HIDDEN, (words("Fonts"), words("Contacts"))))
+            for path in extra:
+                is_in_it = in_it(store, backup, root, path)
+                if is_in_it:
+                    damaged += bring(store, f"{backup}:{root}/{path}", f"{INCOMING}/{free_name(called[path], here)}", [], hear)
+                elif is_in_it is None:
+                    damaged.append(called[path])
+        # Whatever the reason: that something did not come is never kept quiet.
+        damaged += [f"/{n}" for n in dict.fromkeys([*chosen, *only]) if f"/{n}" not in damaged and not there(f"{INCOMING}/{n}")]
+        lost = [p.lstrip("/") for p in damaged]
+        if lost:
+            named = free_name(words("Could not be read"), here)
+            write(f"{INCOMING}/{named}.txt", "\n".join(lost).encode(errors="replace").decode() + "\n")
+        settle(HOME)
+        # The one step that the person sees. It happens at once and whole, or not at all.
+        when = wanted_one["time"] or time.time()
+        name = free_name(words("From the backup of %1").replace("%1", datetime.date.fromtimestamp(when).isoformat()), os.listdir(HOME))
+        os.rename(INCOMING, f"{HOME}/{name}")
+        aside(flush, HOME)
+        aside(remove, f"{HERE}/job.json")
+        result = {"folder": name, "failed": len(lost), "lost": lost[:5], "time": wanted_one["time"], "at": time.time()}
+        aside(lambda: change(note=True, result=result, failed=None))
+        return result
+
+
+def free_name(name, taken):
+    number, one = 2, name
+    while one in taken:
+        one, number = f"{name} ({number})", number + 1
+    return one
+
+
+def bring(store, what, to, including, hear):
+    """Everything that can still be read. A drive with one bad spot is no reason to give back nothing:
+    this can be the only copy. Answers which files and folders are not whole. Such a file is
+    missing, or there in full size with holes where nothing could be read."""
+    ended = []
+
+    def listen(line):
+        hear(line)
+        if line.get("message_type") == "summary":
+            ended.append(line)
+    code = store.run("--no-lock", "restore", what, "--target", to, *including, lines=listen, fine=(0, 1))[0]
+    if code == 0:
+        return []
+    if any("no space left" in why.lower() for _, why in store.wrong):
+        raise No("no_room")
+    if not store.exists():
+        raise No("gone")
+    if not ended or not store.wrong:
+        raise No("failed", why="restic could not finish")
+    return sorted({item for item, _ in store.wrong})
+
+
+def used(folder):
+    total = 0
+    for at, _, names in os.walk(folder):
+        for name in names:
+            with contextlib.suppress(OSError):
+                total += os.lstat(f"{at}/{name}").st_blocks * 512
+    return total
+
+
+def tidy():
+    """What is only kept for a while, or left over from something that was cut off."""
+    with contextlib.suppress(No), alone():
+        job, known = f"{HERE}/job.json", state()
+        aside(snapshot_away)
+        if not there(INCOMING) and not there(job):
+            return
+        # What was fetched before it was stopped is used again if it goes on soon. Later it only takes
+        # room. Counted in days on which the device was on,
+        # as its clock can be wrong.
+        today, (last, days) = datetime.date.today().isoformat(), known.get("waiting") or ("", 0)
+        if last != today:
+            days += 1
+            change(waiting=[today, days])
+        if days > 2 or not there(job):
+            for one in (INCOMING, job):
+                aside(remove, one)
+
+
+# ---- the app ---------------------------------------------------------------------------------------
+
+def status():
+    known, job = state(), read(f"{HERE}/job.json", {})
+    plugged = {d["id"] for d in places()}
+    return {"choice": known["choice"], "drive": known.get("drive"),
+            "drives": [{"id": i, "there": i in plugged, "far": i in known["far"], **{k: v for k, v in d.items() if k not in ("key", "hint")}} for i, d in known["drives"].items()],
+            "now": (now := going_on()), "result": known.get("result"),
+            # A fetch that was cut off could not say so itself.
+            "failed": known.get("failed") or ({"error": "cut_off", "command": "fetch"} if job and there(INCOMING) and not now else None)}
+
+
+LONG = ("now", "fetch")
+
+
+def begin(command):
+    """In the background, so that the app can be closed, and the device does not go to sleep over it."""
+    if not command or command[0] not in LONG:
+        raise No("usage")
+    if going_on():
+        raise No("busy")
+    change(failed=None)
+    me = os.path.abspath(__file__)
+    done = subprocess.run(["systemd-run", "--user", "--collect", "--expand-environment=no", "--quiet", "--unit=crumpet-backup-job", "--property=Nice=10", "--property=IOSchedulingClass=idle",
+                           "systemd-inhibit", "--what=sleep:idle", "--who=" + words("Backup"), "--why=" + words("Backing up"), me, *command], capture_output=True, text=True)
+    if done.returncode:
+        raise No("cannot", why=done.stderr.strip())
+    return {"ok": True}
+
+
+def halt():
+    now = going_on()
+    if now and isinstance(now.get("pid"), int):
+        os.kill(now["pid"], signal.SIGTERM)
+    return {"ok": True}
+
+
+def main(args):
+    command, rest = (args[0], args[1:]) if args else ("", [])
+    # Only where they mean something: a folder can be called anything.
+    flags = [a for a in rest if a in ("--open", "--if-due")] if command in ("set-up", "now") else []
+    if command in ("nas", "computer", "storage", "nextcloud-wait", "unlock"):
+        flags = [a for a in rest if a == "--to-read"]
+    names = [a for a in rest if a not in flags]
+    match command, names:
+        case "status", []: return status()
+        case "places", []:
+            used = state().get("drive")
+            return {"places": [{**d, "known": d["id"] == used} for d in places()]}
+        case "peek", [drive]: return peek(drive)
+        case "set-up", [drive]: return set_up(drive, "--open" in flags)
+        case "unlock", [drive]: return unlock(drive, sys.stdin.readline(), bool(flags))
+        case "now", []:
+            return back_up("--if-due" in flags)
+        case "list", [drive]: return backups(drive)
+        case "look", [drive, backup]: return look(drive, backup)
+        case "fetch", [drive, backup, *only] if only[::2] == ["--only"] * (len(only) // 2) and len(only) % 2 == 0:
+            return fetch(drive, backup, only[1::2])
+        case "new-code", [drive]: return another_code(drive)
+        case "only-code", [drive]: return only_code(drive, sys.stdin.readline())
+        case "offer", []:
+            choice = state()["choice"]
+            return {"items": [{"id": quoted(n), "name": n} for n in offered(HOME)], "choice": choice and {**choice, "without": [quoted(n) for n in choice["without"]]}}
+        case "sizes", []: return {"sizes": {quoted(n): size for n, size in sizes().items()}}
+        case "choose", [drive]: return choose(drive, sys.stdin.readline())
+        case "forget", [drive]:
+            with alone():
+                aside(give_up, drive)
+                aside(drop_code, drive)
+                with changing() as known:
+                    known["drives"].pop(drive, None)
+                    known["far"].pop(drive, None)
+                    if known.get("drive") == drive:
+                        known["drive"] = None  # Never another one: it may be somebody else's.
+                return {"ok": True}
+        case "nas", []: return connect_nas(sys.stdin.readline(), bool(flags))
+        case "computer", []: return connect_computer(sys.stdin.readline(), bool(flags))
+        case "storage", []: return connect_storage(sys.stdin.readline(), bool(flags))
+        case "nextcloud", []: return ask_nextcloud(sys.stdin.readline())
+        case "nextcloud-wait", []: return wait_for_nextcloud(sys.stdin.readline(), bool(flags))
+        case "devices", [place]: return devices(place)
+        case "stop", []: return halt()
+        case "begin", what: return begin(what)
+    print(__doc__, file=sys.stderr)
+    raise No("usage")
+
+
+def answer_to(asked):
+    """Always something that the app can show."""
+    try:
+        answer = main(asked)
+    except No as no:
+        answer = no.answer
+    except Stopped:
+        answer = {"error": "stopped"}
+    except Exception as error:  # A fault in here, or something nobody thought of on a stranger's drive.
+        traceback.print_exc()
+        answer = said_of(error)
+        if asked[:1] == ["set-up"] and answer["error"] == "no_room":
+            answer["error"] = "full"  # The one thing that writes to the drive itself.
+    # The app was not listening to what runs in the background.
+    if "error" in answer and asked and asked[0] in LONG and answer["error"] != "stopped" and not (answer["error"] == "busy" and "--if-due" in asked):
+        # A backup that fails says so itself, and must not hide that a putting back did.
+        if asked[0] != "now" or (state().get("failed") or {}).get("command", "now") == "now":
+            with contextlib.suppress(OSError):
+                change(note=True, failed={**answer, "command": asked[0], "at": time.time()})
+    return answer
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    sys.setrecursionlimit(20_000)  # As deep as folders can be.
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+    answer = answer_to(sys.argv[1:])
+    print(json.dumps(answer))
+    sys.exit(1 if "error" in answer else 0)

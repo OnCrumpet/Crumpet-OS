@@ -34,5 +34,13 @@
  "Plug in a USB stick or a memory card with photos or videos. They show up here by themselves.": "Conecte um pen drive ou um cartão de memória com fotos ou vídeos. Eles aparecem aqui sozinhos.",
  "Your phone can send photos and videos here. There is no app to install.": "Seu celular pode enviar fotos e vídeos para cá, sem instalar nenhum aplicativo.",
  "Send from a phone": "Enviar de um celular",
- "%1 could not be opened": "Não foi possível abrir %1"
+ "%1 could not be opened": "Não foi possível abrir %1",
+ "Opening the video…": "Abrindo o vídeo…",
+ "Left and right: one picture": "Esquerda e direita: um quadro por vez",
+ "Up: larger": "Para cima: ampliar",
+ "OK: go on": "OK: continuar",
+ "Arrows: move": "Setas: mover",
+ "OK: larger": "OK: ampliar",
+ "Back: normal size": "Voltar: tamanho normal",
+ "Down: hide this": "Para baixo: ocultar"
 }

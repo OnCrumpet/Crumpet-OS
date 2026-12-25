@@ -12,11 +12,19 @@ screen on the TV. There is no account and no server.
 |---|---|---|
 | Windows | Right click on a file, "Cast to Device" (DLNA) | A program that asks in the same way. Not Windows itself |
 | Android | The cast button of an app that knows DLNA or FCast: Grayjay for videos from the web, BubbleUPnP or [CastLab](https://f-droid.org/packages/app.fedilab.castlab/) for one's own | The same. Not the apps |
+| Mac, Linux | [Go2TV](https://github.com/alexballas/go2tv) (DLNA), on Flathub too. It finds this TV by itself | Its command line program 2.10.1 on Linux, with FLAC and WAV. Not its window, and not on a Mac |
 | Windows, Mac, Linux | FCast Sender, also for the whole screen with sound | GStreamer's own sender for the screen. Not FCast Sender |
 | iPhone, iPad, any phone | "Phone as remote" sends photos, films and files, without an app ([more](../remote/README.md)) | See there |
 
 The page on the TV names one way for each device, and none of the protocols: invented people of our AI
 audience did not know what to do with "DLNA" and "FCast".
+
+A song arrives as it was sent: nothing is packed again on the way, and the TV shows under its name what came,
+such as "Sent as FLAC, 44.1 kHz, 16 bit". At full volume the player hands it to PipeWire with all its bits and samples. PipeWire then
+converts it to the rate of the output, which is 48 kHz. It
+could follow the song (`default.clock.allowed-rates`), but PipeWire's own manual, pipewire.conf(5), leaves that off
+"because of various kernel and Bluetooth issues", and so do we. Seen with Go2TV, FLAC of
+96 kHz and 24 bits and WAV of 44.1 kHz, and an output that is not a real device.
 
 What does not work, and why:
 
@@ -45,16 +53,21 @@ What does not work, and why:
 - While a child has the TV, everything is refused, and what is shown ends within some seconds
   when a child takes over. No answer from the service that knows ([more](../docs/FAMILY.md)) counts as a
   child.
+- The exception: with the PIN, a grown-up can let a phone show something to the child who has the TV
+  ([more](../docs/FAMILY.md)). Nobody who was allowed before is allowed then. The first yes on this page is
+  the only one, since the child may be the one who presses OK later, and the page changes no settings.
+  A tablet that a grown-up allowed for good comes in without a question, and no other can ask then.
+  Whoever is allowed can show anything. It ends by itself, and what is shown ends with it.
 - It listens only while its page is open or something is shown, unless someone turns on "Also be ready
-  when this page is closed". The first time that someone closes the page, it asks whether to, with
-  "Yes" chosen at first: nearly everyone who tried it expected the phone to find the TV, and nothing is shown without a
+  when this page is closed". The first time that someone allows a device, or closes the page after that, it asks whether to, with
+  "Yes" chosen at first, and what was allowed starts after the answer: nearly everyone who tried it expected the phone to find the TV, and nothing is shown without a
   second yes. A child is not asked. Only addresses on the device's own networks are answered.
 - Others on the network learn that the TV is there and its name, but not what is shown.
 - News about the film goes only to the address that asked for it, so nobody can use the TV to knock on
   other doors (a [known fault](https://nvd.nist.gov/vuln/detail/CVE-2020-12695) of many such devices).
 
 Films come from strangers' servers and are the likeliest way to break in. So mpv, which plays them, runs
-locked in with bubblewrap: it has the network, the graphics card, the sound and one window,
+locked in with bubblewrap: it has the network, the graphics card, the sound, the list of fonts and one window,
 but not the person's files, the session's D-Bus or a way to press keys. Its sound goes through a sound
 service of its own that only plays: the one of the session loads whatever a program names. KWin gives it a connection of its own
 that it treats like that of a Flatpak (`security-context-v1`).
@@ -87,10 +100,10 @@ message speaks of apps for paid films only when it came from the web, not from a
 
 | Key | What it does |
 |---|---|
-| OK | Pauses and goes on. When it pauses, the TV says what the other keys do |
-| Left, Right | Ten seconds back or on, and further while held down. The TV says so at once, before the picture follows. Where the sender can only send a film from start to end, it shows just the place |
+| OK | Pauses and goes on. As long as it is paused, the TV says so, where the film is, and what the other keys do |
+| Left, Right | Ten seconds back or on, and further while held down. Left also says that Up repeats a part, until someone has used that. The TV says so at once, before the picture follows. Where the sender can only send a film from start to end, it shows just the place |
 | Rewind, Forward | The same with thirty seconds |
-| Up | Repeats a part: once where it begins, once where it ends, and a third time to stop that. Not for a film whose sender can only send it from start to end |
+| Up | Repeats a part: once where it begins, once where it ends, and a third time to stop that. If the sender can only send the film from start to end, a part longer than what the player keeps (50 MB) is refused |
 | Down | Changes the subtitles |
 | Back | Ends it |
 

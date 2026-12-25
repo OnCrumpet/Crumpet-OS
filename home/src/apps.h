@@ -18,6 +18,8 @@ class Apps : public QObject
     Q_PROPERTY(QVariantList allowed MEMBER m_allowed NOTIFY changed)
     /// Apps that a grown-up said yes to and that are not here yet: "comes", or "failed".
     Q_PROPERTY(QVariantMap coming READ coming NOTIFY comingChanged)
+    /// How far the one is that comes now, in percent, by its name on Flathub.
+    Q_PROPERTY(QVariantMap far READ far NOTIFY further)
     /// Whether this device can add apps from Flathub.
     Q_PROPERTY(bool canAdd READ canAdd CONSTANT)
     /// The app being started, until it has a window.
@@ -27,6 +29,7 @@ public:
     explicit Apps(bool addedEarly = false, QObject *parent = nullptr);
     QVariantMap starting() const { return m_starting; }
     QVariantMap coming() const { return m_fetch.coming(); }
+    QVariantMap far() const { return m_fetch.far(); }
     bool canAdd() const;
     Q_INVOKABLE bool has(const QString &id) const { return m_ids.contains(id); }
     /// Adds the app from Flathub, for everyone on this device. came() or couldNotAdd() says how it went.
@@ -38,15 +41,17 @@ public:
     Q_INVOKABLE QString browserLock() const;
     /// Takes away what the games kept for this child.
     Q_INVOKABLE void forget(const QString &child);
-    QVariantMap about(const QString &id) const;
+    Q_INVOKABLE QVariantMap about(const QString &id) const;
     /// The entry a window belongs to, or an empty text.
-    QString entryFor(const QString &windowName) const;
+    QString entryFor(const QString &windowName, const QString &cgroup) const;
     /// The app that was starting is there, or there is no use in waiting for it.
     Q_INVOKABLE void arrived();
     /// An app is starting, and no window of it was in front yet.
     bool waits() const { return !m_starting.isEmpty() && !m_arrives.isActive(); }
     /// The person does not want to wait for it. It opens behind the home screen then.
     Q_INVOKABLE void leave();
+    /// The same with Back on the page that waits for it. One of our own small apps is ended then.
+    Q_INVOKABLE void callOff();
     /// Whether this app was left while it started, a short time ago. Without a name: whether any was.
     bool wasLeft(const QString &id) const;
     /// A link or a file in another app can open this one: its entry says what it opens. Yes for a window that no app is known by.
@@ -57,8 +62,9 @@ public:
     bool isLate(const QString &id) const { return !id.isEmpty() && id == m_late; }
     /// The person went to it after all.
     void forgiveLeft() { m_left.clear(); }
-    /// Only `ids` can be started from now on, or everything again. `child` is who is there.
-    void hold(bool on, const QStringList &ids, const QString &child = {});
+    /// Only `ids` can be started from now on, or everything again. `child` is who is there. `lent`: a grown-up
+    /// lets a phone show something to them, so casting can be started too.
+    void hold(bool on, const QStringList &ids, const QString &child = {}, bool lent = false);
     /// Every app that a child could be given: not Crumpet Market, which adds others, nor what lets phones in.
     Q_INVOKABLE QVariantList forChildren() const;
     /// It is about to be there. The page that says so stays under it for a moment, since a slow
@@ -79,8 +85,8 @@ public:
     /// for its own use, or an empty text. Nothing is fetched for it.
     Q_INVOKABLE QString pictureOf(const QString &id) const;
     Q_INVOKABLE void move(const QString &id, int by);
-    /// True the first time that somebody has to hear how to leave it.
-    Q_INVOKABLE bool tellsTheWay(const QString &id);
+    /// True the first time that `who`, a child or the grown-ups, has to hear how to leave it.
+    Q_INVOKABLE bool tellsTheWay(const QString &id, const QString &who);
     Q_INVOKABLE void addToHome(const QString &id);
     Q_INVOKABLE void removeFromHome(const QString &id);
     /// Takes the app off this device. gone() or couldNotRemove() says how it went.
@@ -91,6 +97,7 @@ Q_SIGNALS:
     void changed();
     void startingChanged();
     void comingChanged();
+    void further();
     void came(const QString &id);
     void couldNotAdd(const QString &id);
     /// Without a reason: it may still be on its way. `runs`: it surely is, as its program runs.
@@ -110,11 +117,12 @@ private:
     QSettings m_settings;
     Fetch m_fetch;
     const bool m_addedEarly;
+    bool m_aerial = false;
     QVariantList m_home, m_others, m_tools, m_allowed;
     QVariantMap m_starting;
     QString m_late;
     QStringList m_ids, m_row, m_removed, m_may, m_offered;
-    bool m_held = false;
+    bool m_held = false, m_lent = false;
     bool runs() const;
     qint64 m_process = 0; // of the app that is starting
     bool m_otherLanguage = false;
@@ -124,6 +132,7 @@ private:
     QString m_child;
     int m_looks = 0;
     int m_waits = 0;
+    int m_calledOff = -1; // the one of m_begins that is ended as soon as it says which program it is
     int m_begins = 0; // counts them, so that a late answer is not taken for another app's
     struct Leaving { QString name; int removal = 0; };
     QHash<QString, Leaving> m_leaving; // those being taken off

@@ -1,6 +1,12 @@
 #include "pointer.h"
 #include "keys.h"
+#include "../setup/src/things.h"
+#include <KService>
 #include "qwayland-fake-input.h"
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCall>
+#include <QFile>
 #include <QGuiApplication>
 #include <QKeyEvent>
 #include <QScreen>
@@ -81,6 +87,7 @@ Pointer::Pointer(Keys *keys, QObject *parent)
         Q_EMIT changed();
     });
     m_hand.installEventFilter(this);
+    stayInSight(false); // A home screen that stopped may have left it so.
 }
 
 Pointer::~Pointer()
@@ -100,9 +107,37 @@ bool Pointer::able() const
     return m_kwin->isActive();
 }
 
+static QStringList categoriesOf(const QString &app)
+{
+    const auto entry = KService::serviceByStorageId(app + u".desktop"_s);
+    return entry ? entry->categories() : QStringList();
+}
+
+static QStringList plugged()
+{
+    QStringList kinds;
+    QFile list(u"/proc/bus/input/devices"_s);
+    if (!list.open(QIODevice::ReadOnly))
+        return kinds;
+    const auto all = things::in(QString::fromUtf8(list.readAll()));
+    for (const things::Thing &one : all)
+        kinds << one.kind;
+    return kinds;
+}
+
 bool Pointer::fits(const QString &app) const
 {
-    return m_choices.value(app, decide::onlyKnowsMouse(app)).toBool();
+    return m_choices.contains(app) ? m_choices.value(app).toBool() : decide::beginsWithPointer(app, categoriesOf(app), plugged());
+}
+
+bool Pointer::tellsOfIt(const QString &app)
+{
+    // Not among the choices, which have the names of the apps.
+    const QString key = u"told/"_s + app;
+    if (!able() || m_on || m_choices.contains(app) || m_choices.contains(key) || !decide::madeForDesk(app, categoriesOf(app)))
+        return false;
+    m_choices.setValue(key, true);
+    return true;
 }
 
 void Pointer::choose(const QString &app, bool on)
@@ -137,12 +172,21 @@ void Pointer::setWindow(const QString &window)
     letGo();
 }
 
+/// KWin hides a pointer that rests. With a remote it rests most of the time, and nobody finds it again.
+void Pointer::stayInSight(bool on)
+{
+    auto call = QDBusMessage::createMethodCall(u"org.kde.KWin"_s, u"/Effects"_s, u"org.kde.kwin.Effects"_s, on ? u"unloadEffect"_s : u"loadEffect"_s);
+    call << u"hidecursor"_s;
+    QDBusConnection::sessionBus().asyncCall(call);
+}
+
 void Pointer::decideAgain()
 {
     const bool on = able() && !m_app.isEmpty() && fits(m_app);
     if (m_on == on)
         return;
     m_on = on;
+    stayInSight(on);
     if (on) {
         m_takes.start();
     } else {

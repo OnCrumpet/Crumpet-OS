@@ -41,7 +41,7 @@ Looks::Looks(const QString &edition, QObject *parent)
         m_contrast = m_home.value("contrast", false).toBool();
     }
     QFile chosen(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/crumpet-home/chosen"_s);
-    m_ownHome = m_tv && chosen.open(QIODevice::ReadOnly) && chosen.readAll().trimmed() == "crumpet";
+    m_ownHome = m_tv && !(chosen.open(QIODevice::ReadOnly) && chosen.readAll().trimmed() == "bigscreen");
 }
 
 void Looks::setSize(qreal size)

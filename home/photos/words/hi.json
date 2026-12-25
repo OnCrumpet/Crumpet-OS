@@ -34,5 +34,13 @@
  "Plug in a USB stick or a memory card with photos or videos. They show up here by themselves.": "फ़ोटो या वीडियो वाली USB स्टिक या मेमोरी कार्ड लगाएँ। वे यहाँ अपने आप दिखेंगे।",
  "Your phone can send photos and videos here. There is no app to install.": "आपका फ़ोन यहाँ फ़ोटो और वीडियो भेज सकता है। कोई ऐप इंस्टॉल नहीं करना पड़ता।",
  "Send from a phone": "फ़ोन से भेजें",
- "%1 could not be opened": "%1 नहीं खुल सका"
+ "%1 could not be opened": "%1 नहीं खुल सका",
+ "Opening the video…": "वीडियो खुल रहा है…",
+ "Left and right: one picture": "बाएँ और दाएँ: एक-एक फ़्रेम",
+ "Up: larger": "ऊपर: बड़ा करें",
+ "OK: go on": "OK: आगे चलाएँ",
+ "Arrows: move": "तीर: खिसकाएँ",
+ "OK: larger": "OK: बड़ा करें",
+ "Back: normal size": "वापस: सामान्य आकार",
+ "Down: hide this": "नीचे: छिपाएँ"
 }

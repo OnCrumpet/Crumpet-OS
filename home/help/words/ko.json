@@ -222,7 +222,7 @@
  "The home screen looks different than before": "홈 화면이 전과 달라 보여요",
  "This device has two home screens, Crumpet's own and Plasma Bigscreen. If Crumpet's own stops several times in a row, the other one takes over.": "이 기기에는 Crumpet 자체 홈 화면과 Plasma Bigscreen, 두 가지 홈 화면이 있습니다. Crumpet 자체 홈 화면이 여러 번 연달아 멈추면 다른 홈 화면이 대신 나옵니다.",
  "In Plasma Bigscreen, open “Crumpet's own home screen”.": "Plasma Bigscreen에서 “Crumpet's own home screen”을 여세요.",
- "Your apps and files are the same in both. To change on purpose, use {Go back to Plasma Bigscreen} on the page {Home screen} of the settings.": "앱과 파일은 양쪽에서 똑같습니다. 직접 바꾸고 싶으면 설정의 {Home screen} 페이지에서 {Go back to Plasma Bigscreen} 항목을 사용하세요.",
+ "Your apps and files are the same in both. To change on purpose, use {Use Plasma Bigscreen instead} on the page {Home screen} of the settings.": "앱과 파일은 양쪽에서 똑같습니다. 직접 바꾸고 싶으면 설정의 {Home screen} 페이지에서 {Use Plasma Bigscreen instead} 항목을 사용하세요.",
  "I want to ask a person": "사람에게 물어보고 싶어요",
  "Somebody who helps you will want to know what is below. Read it to them, or take a photo. It is only shown here and sent nowhere.": "도와주는 사람에게는 아래 내용이 필요합니다. 읽어 주거나 사진을 찍어 보여 주세요. 이 내용은 여기에만 표시되고 어디로도 보내지 않습니다.",
  "Say what you wanted to do, what you pressed and what happened instead.": "무엇을 하려고 했는지, 무엇을 눌렀는지, 그랬더니 어떻게 되었는지 말해 주세요.",
@@ -242,5 +242,12 @@
  "Processor": "프로세서",
  "Memory": "메모리",
  "Right now": "지금 상황",
- "Some of the games there are not on this device yet. They come when a grown-up says yes.": "거기 있는 게임 중 일부는 아직 이 기기에 없어요. 어른이 허락하면 와요."
+ "Some of the games there are not on this device yet. They come when a grown-up says yes.": "거기 있는 게임 중 일부는 아직 이 기기에 없어요. 어른이 허락하면 와요.",
+ "How do I watch television from an aerial?": "안테나로 TV를 보려면 어떻게 하나요?",
+ "You need a USB TV tuner and an aerial. Then the free channels of your area work without internet.": "USB TV 튜너와 안테나가 필요합니다. 그러면 이 지역의 무료 채널을 인터넷 없이 볼 수 있습니다.",
+ "Plug the tuner into the device and the aerial into the tuner. Then open {app:live}.": "튜너를 기기에, 안테나를 튜너에 연결하세요. 그런 다음 {app:live} 앱을 여세요.",
+ "Choose {Find channels}. This takes a few minutes, and you only do it once.": "{Find channels}를 선택하세요. 몇 분 걸리며 한 번만 하면 됩니다.",
+ "While you watch, up and down change the channel, left goes back ten seconds, and OK brings up {Guide} and {Pause}.": "보는 동안 위아래로 채널을 바꾸고, 왼쪽으로 10초 뒤로 가며, OK를 누르면 {Guide}, {Pause} 버튼이 나옵니다.",
+ "If a channel is missing or the picture breaks up, move the aerial nearer to a window or higher up. Then look again: OK, {Channels}, {Find channels}.": "채널이 없거나 화면이 깨지면 안테나를 창가나 더 높은 곳으로 옮기세요. 그런 다음 OK, {Channels}, {Find channels} 순서로 다시 찾으세요.",
+ "It receives ATSC 1.0 (United States, Canada, Mexico, South Korea), DVB-T and DVB-T2 (Europe and many other countries). It does not receive cable, satellite, ISDB-T or ATSC 3.0, and it cannot show encrypted channels.": "ATSC 1.0(미국, 캐나다, 멕시코, 한국), DVB-T와 DVB-T2(유럽과 그 밖의 많은 나라)를 수신합니다. 케이블, 위성, ISDB-T, ATSC 3.0은 수신하지 못하며 암호화된 채널은 볼 수 없습니다."
 }

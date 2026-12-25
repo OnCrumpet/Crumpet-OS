@@ -13,6 +13,7 @@ A phone gets a modem too, a pretend one (modem.py) on a USB serial adapter.
 import base64, glob, gzip, io, os, socket, subprocess, sys, time
 
 from PIL import Image, ImageChops, ImageOps
+import functools, http.server, threading
 
 # How many times longer everything may take. Without KVM all of it is emulated.
 SLOWER = 1 if os.path.exists("/dev/kvm") else 6
@@ -75,6 +76,12 @@ if edition == "tv":
         ImageOps.colorize(Image.linear_gradient("L").resize((1600, 1200)), *colours).save(photo)
         subprocess.check_call(["mcopy", "-i", stick, photo, "::"])
     extra += ["-drive", f"if=none,id=stick,format=raw,file={stick}", "-device", "usb-storage,drive=stick,removable=on"]
+# An empty one as large as a real one, for Crumpet Backup. It takes no room here until it is written to.
+empty = os.path.join(machine, "empty.img")
+subprocess.check_call(["rm", "-f", empty])
+subprocess.check_call(["truncate", "-s", "8G", empty])
+subprocess.check_call(["mkfs.fat", "-F", "32", "-n", "BACKUP", empty], stdout=subprocess.DEVNULL)
+extra += ["-drive", f"if=none,id=empty,format=raw,file={empty}", "-device", "usb-storage,drive=empty,removable=on"]
 modem = {name: os.path.join(machine, f"modem.{name}") for name in ("line", "control", "log")}
 if edition == "phone":
     extra += ["-chardev", f"socket,id=modem,path={modem['line']},server=on,wait=off", "-device", "usb-serial,chardev=modem"]
@@ -128,6 +135,67 @@ def modem_did(what):
     return False
 
 
+def contrast(picture):
+    """How much each pixel differs from the one beside it. Blurring lowers this, sharpening raises it."""
+    beside = ImageChops.difference(picture.crop((1, 0, *picture.size)), picture.crop((0, 0, picture.width - 1, picture.height)))
+    grey = beside.convert("L").histogram()
+    return sum(value * value * count for value, count in enumerate(grey)) / sum(grey)
+
+
+def apart(one, other):
+    """How far two pictures are from each other, on average, of 255."""
+    grey = ImageChops.difference(one, other).convert("L").histogram()
+    return sum(value * count for value, count in enumerate(grey)) / sum(grey)
+
+
+def sharpened(one, plain):
+    """Whether one is the same picture as plain, only sharper: a little different, and not blurred. Each
+    quarter for itself, or half a picture would do. Seen from afar, at a fourth of the size, sharper lines
+    hardly show, but a picture that is moved, darker or of other colours does. The limits lie between
+    what the filters give (3.2 and 1.2) and what faults put in on purpose gave (4.5 or 1.7)."""
+    one_picture, plain_picture = (Image.open(os.path.join(results, f"{name}.png")).convert("RGB") for name in (one, plain))
+    w, h = plain_picture.width // 2, plain_picture.height // 2
+    good = one_picture.size == plain_picture.size
+    for x, y in ((0, 0), (w, 0), (0, h), (w, h)):
+        ours, theirs = (whole.crop((x, y, x + w, y + h)) for whole in (one_picture, plain_picture))
+        near, afar = apart(ours, theirs), apart(ours.reduce(4), theirs.reduce(4))
+        sharper = contrast(ours) / max(contrast(theirs), 0.01)
+        print(f"{one} from {x},{y} differs from {plain} by {near:.2f} of 255, from afar by {afar:.2f}, and has {sharper:.2f} times the contrast")
+        good = good and near < 4 and afar < 1.5 and sharper > 1.05
+    return good
+
+
+class Page(http.server.SimpleHTTPRequestHandler):
+    """Gives video.html to the virtual machine, which sees this one as 10.0.2.2. It is also how the
+    page, the machine and this program wait for each other: /say/WORD keeps a word, /said/WORD answers
+    200 once it was said, and /taken/NAME once there is a picture of that name."""
+    words, began = set(), time.time()
+
+    def do_GET(self):
+        what, _, name = self.path[1:].partition("/")
+        if what not in ("say", "said", "taken"):
+            return super().do_GET()
+        if what == "say":
+            self.words.add(name)
+        there = name in self.words
+        if what == "taken":
+            try:
+                path = os.path.join(results, os.path.basename(name) + ".png")
+                Image.open(path).load()
+                there = os.path.getmtime(path) >= self.began  # Not one of an earlier run.
+            except OSError:
+                pass  # Not there yet, or half written.
+        self.send_response(200 if there else 404)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def log_message(self, *_):
+        pass
+
+
+page = http.server.ThreadingHTTPServer(("127.0.0.1", 8001), functools.partial(Page, directory=HERE))
+threading.Thread(target=page.serve_forever, daemon=True).start()
+
 vm("start", image, *(("720", "1440") if edition == "phone" else ()))
 if edition == "phone":
     open(modem["log"], "w").close()
@@ -148,9 +216,24 @@ try:
             print(line, flush=True)
             if line.startswith("CHECK FAIL "):
                 failed.append(line.removeprefix("CHECK FAIL "))
+            elif line.startswith("CHECK sharpened "):
+                one, plain = line.split()[2:]
+                if not sharpened(one, plain):
+                    failed.append(f"{one} is not {plain} made sharper")
             elif line.startswith("CHECK shot "):
                 name = line.removeprefix("CHECK shot ")
-                if not picture(name):
+                there = picture(name)
+                # KWin calls a screen on once it was asked to light it, and lights it with the next thing it draws. The
+                # emulated phone twice drew nothing for a minute while it rang. A touch makes it draw. The log keeps
+                # that it took one, and with KVM, where it never happened, a dark screen stays a failure.
+                if not there and edition == "phone" and SLOWER > 1:
+                    print(f"The screen was dark for {name}. Touching it, and looking again.", flush=True)
+                    vm("tap", "50", "75")
+                    for _ in range(4):
+                        if not there:
+                            time.sleep(5)
+                            there = picture(name)
+                if not there:
                     failed.append(f"the picture of {name} is empty")
             elif line.startswith("CHECK key "):
                 vm("key", *line.removeprefix("CHECK key ").split())

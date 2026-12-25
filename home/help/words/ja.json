@@ -222,7 +222,7 @@
  "The home screen looks different than before": "ホーム画面が前と違います",
  "This device has two home screens, Crumpet's own and Plasma Bigscreen. If Crumpet's own stops several times in a row, the other one takes over.": "このデバイスには、Crumpet 独自のものと Plasma Bigscreen の、2 つのホーム画面があります。Crumpet 独自のホーム画面が何度も続けて止まると、もう一方に切り替わります。",
  "In Plasma Bigscreen, open “Crumpet's own home screen”.": "Plasma Bigscreen で「Crumpet's own home screen」を開きます。",
- "Your apps and files are the same in both. To change on purpose, use {Go back to Plasma Bigscreen} on the page {Home screen} of the settings.": "アプリとファイルは、どちらでも同じです。自分で切り替えたいときは、設定の{Home screen}のページで{Go back to Plasma Bigscreen}を選んでください。",
+ "Your apps and files are the same in both. To change on purpose, use {Use Plasma Bigscreen instead} on the page {Home screen} of the settings.": "アプリとファイルは、どちらでも同じです。自分で切り替えたいときは、設定の{Home screen}のページで{Use Plasma Bigscreen instead}を選んでください。",
  "I want to ask a person": "人に相談したい",
  "Somebody who helps you will want to know what is below. Read it to them, or take a photo. It is only shown here and sent nowhere.": "手助けしてくれる人には、下の情報が役に立ちます。読んで伝えるか、写真を撮ってください。ここに表示されるだけで、どこにも送信されません。",
  "Say what you wanted to do, what you pressed and what happened instead.": "何をしたかったのか、何を押したのか、代わりに何が起きたのかを伝えてください。",
@@ -242,5 +242,12 @@
  "Processor": "プロセッサー",
  "Memory": "メモリー",
  "Right now": "今の問題",
- "Some of the games there are not on this device yet. They come when a grown-up says yes.": "そこにあるゲームの中には、まだこのデバイスにないものがあります。おとなの人が「いいよ」と言うと届きます。"
+ "Some of the games there are not on this device yet. They come when a grown-up says yes.": "そこにあるゲームの中には、まだこのデバイスにないものがあります。おとなの人が「いいよ」と言うと届きます。",
+ "How do I watch television from an aerial?": "アンテナでテレビを見るには？",
+ "You need a USB TV tuner and an aerial. Then the free channels of your area work without internet.": "USBテレビチューナーとアンテナが必要です。お住まいの地域の無料チャンネルをインターネットなしで見られます。",
+ "Plug the tuner into the device and the aerial into the tuner. Then open {app:live}.": "チューナーを本体に、アンテナをチューナーにつなぎます。次に{app:live}を開きます。",
+ "Choose {Find channels}. This takes a few minutes, and you only do it once.": "{Find channels}を選びます。数分かかりますが、行うのは一度だけです。",
+ "While you watch, up and down change the channel, left goes back ten seconds, and OK brings up {Guide} and {Pause}.": "見ているときは、上下でチャンネルを切り替え、左で10秒戻ります。OKを押すと{Guide}と{Pause}が出ます。",
+ "If a channel is missing or the picture breaks up, move the aerial nearer to a window or higher up. Then look again: OK, {Channels}, {Find channels}.": "チャンネルが足りないときや映像が乱れるときは、アンテナを窓の近くか高い場所に移します。そのあと、OK、{Channels}、{Find channels}の順でもう一度探します。",
+ "It receives ATSC 1.0 (United States, Canada, Mexico, South Korea), DVB-T and DVB-T2 (Europe and many other countries). It does not receive cable, satellite, ISDB-T or ATSC 3.0, and it cannot show encrypted channels.": "ATSC 1.0（アメリカ、カナダ、メキシコ、韓国）、DVB-TとDVB-T2（ヨーロッパなど多くの国）を受信します。ケーブルテレビ、衛星放送、ISDB-T、ATSC 3.0は受信できず、暗号化されたチャンネルは表示できません。"
 }

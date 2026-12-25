@@ -15,9 +15,12 @@ class Keys : public QObject
     Q_OBJECT
     /// The clock moves over a dark screen. The next key only ends that.
     Q_PROPERTY(bool resting MEMBER m_resting NOTIFY restingChanged)
+    /// Back leads home from the app in front, as that has no use for it.
+    Q_PROPERTY(bool backLeaves MEMBER m_backLeaves WRITE setBackLeaves NOTIFY backLeavesChanged)
 public:
     explicit Keys(QObject *parent = nullptr);
     void homeButton(bool down);
+    void setBackLeaves(bool on);
     /// What it was on was unplugged or switched off, and it will never come up.
     void homeButtonGone();
     /// From a remote that has no key for it, by another way.
@@ -31,9 +34,13 @@ public:
     /// Who has them, or nobody.
     QWindow *whose() const { return m_whose; }
     void watch(QObject *window) { window->installEventFilter(this); }
+    /// For how long the key that just came up was down, by the clock of what sent it and not by when
+    /// this program got to read it. -1 where nothing tells.
+    Q_INVOKABLE int wasDownFor(int key) const { return key == m_downKey ? m_downFor : -1; }
     bool eventFilter(QObject *window, QEvent *event) override;
 Q_SIGNALS:
     void restingChanged();
+    void backLeavesChanged();
     /// Someone is there.
     void touched();
     void home();
@@ -52,8 +59,11 @@ private:
     void lend(QWindow *whose, const std::function<bool(int key)> &which);
     QPointer<QWindow> m_whose;
     QList<QAction *> m_takes;
+    QAction *m_back;
     decide::HomeButton m_button;
     QElapsedTimer m_clock;
     QTimer m_still;
-    bool m_resting = false;
+    quint64 m_downAt = 0;
+    int m_downKey = 0, m_downFor = -1;
+    bool m_resting = false, m_backLeaves = false, m_backLent = false;
 };

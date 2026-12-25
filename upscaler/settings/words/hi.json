@@ -1,0 +1,13 @@
+{
+ "Sharper video": "अधिक स्पष्ट वीडियो",
+ "Improves 1080p video in the browser on a 4K screen. The graphics chip works harder, so the device can get warmer.": "4K स्क्रीन पर ब्राउज़र के 1080p वीडियो को बेहतर बनाता है। ग्राफ़िक्स चिप ज़्यादा काम करती है, इसलिए डिवाइस ज़्यादा गर्म हो सकता है।",
+ "Show before and after": "पहले और बाद में दिखाएँ",
+ "Left half as it was, right half sharper.": "बायाँ आधा पहले जैसा, दायाँ आधा अधिक स्पष्ट।",
+ "This does not work with the graphics chip in this device. Video plays as it always did.": "यह इस डिवाइस की ग्राफ़िक्स चिप के साथ काम नहीं करता। वीडियो पहले की तरह चलता है।",
+ "The graphics chip was too slow for the last video, so it played as it always did.": "पिछले वीडियो के लिए ग्राफ़िक्स चिप बहुत धीमी थी, इसलिए वह पहले की तरह चला।",
+ "Play a video full screen in Crumpet Browser, then come back here to see how it did.": "Crumpet Browser में कोई वीडियो पूरी स्क्रीन पर चलाएँ, फिर नतीजा देखने के लिए यहाँ लौटें।",
+ "Last video: the best filter (AI).": "पिछला वीडियो: सबसे अच्छा फ़िल्टर (AI)।",
+ "Last video: a lighter filter (AI).": "पिछला वीडियो: एक हल्का फ़िल्टर (AI)।",
+ "Last video: the lightest filter (no AI).": "पिछला वीडियो: सबसे हल्का फ़िल्टर (बिना AI)।",
+ "This could not be kept. The storage may be full.": "इसे सहेजा नहीं जा सका। शायद स्टोरेज भर गया है।"
+}

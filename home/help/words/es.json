@@ -222,7 +222,7 @@
  "The home screen looks different than before": "La pantalla de inicio no se ve como antes",
  "This device has two home screens, Crumpet's own and Plasma Bigscreen. If Crumpet's own stops several times in a row, the other one takes over.": "Este dispositivo tiene dos pantallas de inicio: la propia de Crumpet y Plasma Bigscreen. Si la de Crumpet falla varias veces seguidas, la otra toma el relevo.",
  "In Plasma Bigscreen, open “Crumpet's own home screen”.": "En Plasma Bigscreen, abre «Crumpet's own home screen».",
- "Your apps and files are the same in both. To change on purpose, use {Go back to Plasma Bigscreen} on the page {Home screen} of the settings.": "Tus apps y archivos son los mismos en las dos. Para cambiar a propósito, usa {Go back to Plasma Bigscreen} en la página {Home screen} de los ajustes.",
+ "Your apps and files are the same in both. To change on purpose, use {Use Plasma Bigscreen instead} on the page {Home screen} of the settings.": "Tus apps y archivos son los mismos en las dos. Para cambiar a propósito, usa {Use Plasma Bigscreen instead} en la página {Home screen} de los ajustes.",
  "I want to ask a person": "Quiero preguntar a una persona",
  "Somebody who helps you will want to know what is below. Read it to them, or take a photo. It is only shown here and sent nowhere.": "Quien te ayude querrá saber lo que aparece abajo. Léeselo o haz una foto. Solo se muestra aquí y no se envía a ninguna parte.",
  "Say what you wanted to do, what you pressed and what happened instead.": "Di qué querías hacer, qué pulsaste y qué ocurrió en vez de eso.",
@@ -242,5 +242,12 @@
  "Processor": "Procesador",
  "Memory": "Memoria",
  "Right now": "Ahora mismo",
- "Some of the games there are not on this device yet. They come when a grown-up says yes.": "Algunos de los juegos de allí aún no están en este dispositivo. Llegan cuando un adulto dice que sí."
+ "Some of the games there are not on this device yet. They come when a grown-up says yes.": "Algunos de los juegos de allí aún no están en este dispositivo. Llegan cuando un adulto dice que sí.",
+ "How do I watch television from an aerial?": "¿Cómo veo la televisión con una antena?",
+ "You need a USB TV tuner and an aerial. Then the free channels of your area work without internet.": "Necesitas un sintonizador de TV USB y una antena. Así funcionan sin internet los canales gratuitos de tu zona.",
+ "Plug the tuner into the device and the aerial into the tuner. Then open {app:live}.": "Conecta el sintonizador al dispositivo y la antena al sintonizador. Luego abre {app:live}.",
+ "Choose {Find channels}. This takes a few minutes, and you only do it once.": "Elige {Find channels}. Tarda unos minutos y solo hay que hacerlo una vez.",
+ "While you watch, up and down change the channel, left goes back ten seconds, and OK brings up {Guide} and {Pause}.": "Mientras ves la tele, arriba y abajo cambian de canal, izquierda retrocede diez segundos y OK muestra {Guide} y {Pause}.",
+ "If a channel is missing or the picture breaks up, move the aerial nearer to a window or higher up. Then look again: OK, {Channels}, {Find channels}.": "Si falta un canal o la imagen se corta, acerca la antena a una ventana o ponla más alta. Luego busca otra vez: OK, {Channels}, {Find channels}.",
+ "It receives ATSC 1.0 (United States, Canada, Mexico, South Korea), DVB-T and DVB-T2 (Europe and many other countries). It does not receive cable, satellite, ISDB-T or ATSC 3.0, and it cannot show encrypted channels.": "Recibe ATSC 1.0 (Estados Unidos, Canadá, México, Corea del Sur), DVB-T y DVB-T2 (Europa y muchos otros países). No recibe cable, satélite, ISDB-T ni ATSC 3.0, y no puede mostrar canales cifrados."
 }

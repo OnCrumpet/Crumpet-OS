@@ -1,0 +1,159 @@
+#!/bin/bash
+# Puts Crumpet OS on the disk inside this device, from the stick it was started from, checks it
+# and switches off. For setting up many boxes the same way, and for starting one over that
+# does not start any more. The stick is made with tools/install-stick.sh.
+#
+# Everything on the disk is erased, so it only goes on when it is sure which disk that is.
+set -uo pipefail
+work=/run/crumpet-install
+. /usr/lib/os-release
+exec 9>&1
+began=$SECONDS
+ask=yes min_memory_gb=0 min_disk_gb=0 needs=
+serial= board_id= macs= memory= disk= model= wifi=no bluetooth=no secure_boot=no note=
+
+say() { printf '  %s\n' "$*"; }
+big() { # COLOUR TEXT...: a bar across the screen that can be told from the next bench
+  local width; width=$(stty size | cut -d' ' -f2); width=${width:-80}
+  printf '\n\e[%s;97;1m%*s\n  %-*s\n%*s\e[0m\n\n' "$1" "$width" "" $((width - 2)) "$2" "$width" ""
+}
+# One line for each box, on the stick, for a spreadsheet.
+write_down() {
+  local list=$work/stick/boxes.csv clean
+  mount -o remount,rw "$work/stick" 2>/dev/null || return
+  [ -s "$list" ] || echo "time,result,version,serial,board id,network addresses,memory GB,disk,disk GB,wifi,bluetooth,secure boot,seconds,note" > "$list"
+  clean() { printf '%s' "$*" | tr ',\n"' ';; '; }
+  echo "$(date -u +%FT%TZ),$1,$IMAGE_VERSION,$(clean "$serial"),$board_id,$(clean "$macs"),$memory,$(clean "$model"),${size:-},$wifi,$bluetooth,$secure_boot,$((SECONDS - began)),$(clean "$note")" >> "$list"
+  local ok=$?
+  sync "$list" || ok=1
+  mount -o remount,ro "$work/stick"
+  return $ok
+}
+unlisted="It could not be added to the list on the stick. Write this one down yourself."
+stop() {
+  note="$*"
+  local listed=yes; write_down stopped || listed=no
+  big 41 "STOPPED: $1"
+  [ $listed = yes ] || say "$unlisted"
+  shift; for line; do say "$line"; done
+  say "Press Enter to switch off."
+  enter || sleep infinity # Red stays until somebody saw it.
+  systemctl poweroff
+  sleep infinity
+}
+name() { lsblk -dno "$1" "$2" | xargs; }
+# A key that was pressed before the question was there is no answer to it.
+enter() { while read -rt 0.1 -n 1000; do :; done; read -r; }
+
+udevadm settle
+clear
+big 44 "Crumpet OS $IMAGE_VERSION: installing on this device"
+
+# --- The stick
+
+mkdir -p "$work"/{stick,start,target}
+root=$(findmnt -no SOURCE /)
+stick=/dev/$(lsblk -no PKNAME "$root")
+start=$(lsblk -nrpo NAME,PARTTYPE "$stick" | awk '$2 == "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" {print $1}')
+mount -o ro "$start" "$work/stick" || stop "The stick cannot be read."
+[ ! -e "$work/stick/crumpet-install.conf" ] || . "$work/stick/crumpet-install.conf"
+
+# --- This box
+
+dmi() { cat "/sys/class/dmi/id/$1" 2>/dev/null; }
+# They come a while after the start, when their firmware is loaded.
+for ((tries = 30; tries > 0; tries--)); do
+  compgen -G '/sys/class/net/*/wireless' > /dev/null && wifi=yes
+  compgen -G '/sys/class/bluetooth/hci*' > /dev/null && bluetooth=yes
+  missing=no; for part in $needs; do [ "${!part:-no}" = yes ] || missing=yes; done
+  # Without anything that is needed, a while too, for the list.
+  [ $missing = no ] && { [ $wifi$bluetooth = yesyes ] || [ $tries -lt 20 ]; } && break
+  sleep 1
+done
+serial=$(dmi product_serial) board_id=$(dmi product_uuid)
+macs=$(cat /sys/class/net/*/address | grep -v '^00:00:00:00:00:00$' | sort -u | xargs)
+memory=$((($(awk '/^MemTotal/ {print $2}' /proc/meminfo) + (1 << 20) - 1) >> 20))
+bootctl status 2>/dev/null | grep -q 'Secure Boot: enabled' && secure_boot=yes
+
+# lsblk has no name for flash memory that is soldered on, nor does it tell that from a card in a slot.
+is_card() { grep -qsx SD "/sys/block/${1##*/}/device/type"; }
+# Only disks that are built in. Small ones are the start areas of flash chips.
+built_in() {
+  while read -r candidate; do
+    [ "$candidate" != "$stick" ] && [ "$(name TRAN "$candidate")" != usb ] && ! is_card "$candidate" && [ "$(name RM "$candidate")" = 0 ] &&
+      [ "$(name RO "$candidate")" = 0 ] && [ "$(lsblk -bdnro SIZE "$candidate")" -gt $((20 << 30)) ] && echo "$candidate"
+  done < <(lsblk -dnrpo NAME,TYPE | awk '$2 == "disk" && $1 !~ /zram|loop|ram/ {print $1}' | sort)
+}
+# A slow one can show up seconds after the others, and with it there would be two: only go on once
+# the list stayed the same for ten seconds.
+found=$(built_in)
+for ((same = 0, tries = 0; same < 10; same++, tries++)); do
+  [ $tries -lt 120 ] || stop "The disks in this device come and go." "Nothing was erased. One may be bad, or not plugged in well."
+  sleep 1; now=$(built_in)
+  [ "$now" = "$found" ] || { found=$now same=-1; }
+done
+mapfile -t disks < <(printf '%s' "${found:+$found$'\n'}")
+[ ${#disks[@]} -ne 0 ] || stop "No disk was found in this device." "It needs one of 20 GB or more."
+[ ${#disks[@]} -eq 1 ] || stop "There is more than one disk: ${disks[*]}" "Nothing was erased. Take out the ones that must be kept."
+disk=${disks[0]} size=$(($(lsblk -bdnro SIZE "${disks[0]}") / 1000000000)) model=$(name MODEL "${disks[0]}")
+model=${model:-$(cat "/sys/block/${disk##*/}/device/name" 2>/dev/null)}
+
+say "Device   $(dmi sys_vendor) $(dmi product_name), serial ${serial:-none}"
+say "Memory   $memory GB"
+say "Disk     $disk, $model, $size GB"
+say "Wi-Fi    $wifi        Bluetooth  $bluetooth"
+echo
+
+[ "$memory" -ge "$min_memory_gb" ] || stop "Not enough memory: $memory GB, and it should be $min_memory_gb GB."
+[ "$size" -ge "$min_disk_gb" ] || stop "The disk is too small: $size GB, and it should be $min_disk_gb GB."
+for part in $needs; do
+  [ "${!part:-no}" = yes ] || stop "This device has no $part."
+done
+# Crumpet OS tells devices apart by this. Cheap boards all have the same one, or none.
+case ${board_id,,} in
+  "" | 00000000-* | ffffffff-* | 03000200-0400-0500-0006-000700080009) note="its board id is not its own" ;;
+  *) ! grep -F ",$board_id," "$work/stick/boxes.csv" 2>/dev/null | grep -vqF ",$(printf '%s' "$macs" | tr ',\n"' ';; ')," ||
+    note="another box has the same board id" ;;
+esac
+
+if [ "$ask" != no ]; then
+  say "EVERYTHING on $disk, ${model:-a disk without a name} ($size GB), will be erased."
+  say "Press Enter to go on, or pull the plug to leave it as it is."
+  enter || stop "Nobody can answer here." "Nothing was erased."
+fi
+
+# --- Install
+
+say "Writing the system. Do not switch off."
+# All of the start files but what makes this stick an install stick, or belongs to one device.
+cp -r "$work/stick/." "$work/start/" || stop "The stick cannot be read."
+rm -rf "$work"/start/{crumpet-install.conf,boxes.csv,loader/random-seed,loader/entries/crumpet-install.conf}
+mv "$work/start/loader/loader.conf.own" "$work/start/loader/loader.conf"
+systemd-repart --dry-run=no --empty=force --seed=random --definitions=/usr/lib/crumpet-os/install.d "$disk" > "$work/log" 2>&1 ||
+  stop "The disk could not be written." "$(tail -n 3 "$work/log")"
+udevadm settle
+new_root=$(lsblk -nrpo NAME,PARTLABEL "$disk" | awk -v l="crumpet-os_$IMAGE_VERSION" '$2 == l {print $1}')
+new_start=$(lsblk -nrpo NAME,PARTTYPE "$disk" | awk '$2 == "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" {print $1}')
+
+say "Checking what was written."
+sync; echo 3 > /proc/sys/vm/drop_caches # Or the memory would be compared with itself.
+sums() { (cd "$1" && find . -type f -print0 | sort -z | xargs -0 sha256sum); }
+sha256sum < "$root" > "$work/wanted" &
+found=$(sha256sum < "$new_root")
+wait
+[ -s "$work/wanted" ] && [ "$found" = "$(cat "$work/wanted")" ] || stop "What is on the disk is not what was written." "The disk or the memory may be bad. Do not sell this one."
+mount "$new_start" "$work/target" && [ "$(sums "$work/start")" = "$(sums "$work/target")" ] ||
+  stop "The start files are not what was written."
+# Puts it first in the firmware's list, before whatever the disk held. Firmware that will not
+# take it still finds the ordinary start file.
+bootctl --esp-path="$work/target" --make-entry-directory=no --random-seed=no --entry-token=machine-id install > "$work/log" 2>&1 || note="${note:+$note; }the firmware did not take the start entry: $(tail -n 1 "$work/log")"
+umount "$work/target"
+
+listed=yes; write_down done || listed=no
+big 42 "DONE in $((SECONDS - began)) seconds. Pull out the stick when the device is off."
+[ $listed = yes ] || say "$unlisted"
+[ -z "$note" ] || say "Note: $note"
+[ "$secure_boot" = no ] || say "Secure Boot is on. It has to be switched off in the firmware settings, or nothing will start."
+[ "$ask" = no ] || { say "Press Enter to switch off."; enter; }
+sleep 5
+systemctl poweroff

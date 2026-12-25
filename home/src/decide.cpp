@@ -7,10 +7,11 @@
 namespace decide {
 
 static const QStringList own = {QStringLiteral("io.github.oncrumpet.market"), QStringLiteral("io.github.oncrumpet.browser"),
-                                 QStringLiteral("io.github.oncrumpet.photos"), QStringLiteral("io.github.oncrumpet.remote"),
-                                 QStringLiteral("io.github.oncrumpet.help"), QStringLiteral("io.github.oncrumpet.weather"),
-                                 QStringLiteral("io.github.oncrumpet.files"), QStringLiteral("io.github.oncrumpet.cast"),
-                                 QStringLiteral("io.github.oncrumpet.movein")};
+                                 QStringLiteral("io.github.oncrumpet.cast"), QStringLiteral("io.github.oncrumpet.photos"),
+                                 QStringLiteral("io.github.oncrumpet.remote"), QStringLiteral("io.github.oncrumpet.help"),
+                                 QStringLiteral("io.github.oncrumpet.weather"), QStringLiteral("io.github.oncrumpet.files"),
+                                 QStringLiteral("io.github.oncrumpet.movein"), QStringLiteral("io.github.oncrumpet.backup"),
+                                 QStringLiteral("io.github.oncrumpet.live")};
 
 Place placeOf(const App &app, const QStringList &home, const QStringList &removed)
 {
@@ -30,11 +31,17 @@ Place placeOf(const App &app, const QStringList &home, const QStringList &remove
 QStringList forChildren(QStringList apps)
 {
     // Market adds and removes apps, the remote, casting and Move in let other devices in, Files deletes for
-    // everyone, and everything can be done in Konsole.
+    // everyone, Backup can bring back what a grown-up deleted, and everything can be done in Konsole.
     for (const char *app : {"io.github.oncrumpet.market", "io.github.oncrumpet.remote", "io.github.oncrumpet.cast", "io.github.oncrumpet.movein", "io.github.oncrumpet.files",
+                             "io.github.oncrumpet.backup",
                              "org.kde.konsole"})
         apps.removeAll(QLatin1String(app));
     return apps;
+}
+
+bool mayStart(const QString &id, const QStringList &given, const QStringList &offered, bool lent)
+{
+    return id == casting ? lent : given.contains(id) && offered.contains(id);
 }
 
 static const QLatin1String web("io.github.oncrumpet.browser.app-"), webOfMarket("crumpet-web-");
@@ -52,6 +59,29 @@ QStringList namesOf(const QList<std::pair<QString, QString>> &windows)
 bool isWebApp(const QString &id)
 {
     return id.startsWith(web) || id.startsWith(webOfMarket);
+}
+
+bool opensOurBrowser(const QStringList &exec)
+{
+    return std::any_of(exec.begin(), exec.end(), [](const QString &one) {
+        // An address can end in the same word.
+        return one == QLatin1String("io.github.oncrumpet.browser") || (!one.contains(QLatin1String("://")) && one.section(QLatin1Char('/'), -1) == QLatin1String("crumpet-browser"));
+    });
+}
+
+QString startedBy(const QStringList &command)
+{
+    if (command.isEmpty())
+        return {};
+    if (opensOurBrowser({command.first()})) {
+        // Its own helpers have the same name.
+        const bool helps = std::any_of(command.begin(), command.end(), [](const QString &one) { return one.startsWith(QLatin1String("--type=")); });
+        return helps ? QString() : QStringLiteral("io.github.oncrumpet.browser");
+    }
+    if (command.first().section(QLatin1Char('/'), -1) != QLatin1String("flatpak") || command.value(1) != QLatin1String("run"))
+        return {};
+    const auto app = std::find_if(command.begin() + 2, command.end(), [](const QString &one) { return !one.startsWith(QLatin1Char('-')); });
+    return app == command.end() ? QString() : *app;
 }
 
 bool isOnlyAnEntry(const QString &id)
@@ -90,18 +120,39 @@ QStringList addingOf(const QString &id)
     static const QRegularExpression name(QStringLiteral("^[A-Za-z_][A-Za-z0-9_]*([.][A-Za-z0-9_][A-Za-z0-9_-]*){2,}\\z"));
     if (!name.match(id).hasMatch() || id.size() > 255)
         return {};
-    return {QStringLiteral("flatpak"), QStringLiteral("install"), QStringLiteral("--noninteractive"), QStringLiteral("--assumeyes"),
-            QStringLiteral("--system"), QStringLiteral("flathub"), id};
+    // Not --noninteractive: then it says nothing of how far it is.
+    return {QStringLiteral("flatpak"), QStringLiteral("install"), QStringLiteral("--assumeyes"), QStringLiteral("--system"), QStringLiteral("flathub"), id};
+}
+
+int howFar(const QString &line)
+{
+    // "Installing 2/3… ████▌ 45%  2.3 MB/s". What a game needs comes first, each part from nothing to 100.
+    static const QRegularExpression said(QStringLiteral("^\\w+(?: ([0-9]{1,3})/([0-9]{1,3}))?….* ([0-9]{1,3})%"));
+    const auto found = said.match(line);
+    const int part = found.captured(3).toInt(), parts = found.captured(2).isEmpty() ? 1 : found.captured(2).toInt(), at = found.captured(1).isEmpty() ? 1 : found.captured(1).toInt();
+    if (!found.hasMatch() || part > 100 || at < 1 || at > parts)
+        return -1;
+    return ((at - 1) * 100 + part) / parts;
+}
+
+// Not every game: Steam and others like it would want an account, and all their games again.
+static bool isKnownGame(const QString &id)
+{
+    static const QStringList games = {QStringLiteral("net.sourceforge.ExtremeTuxRacer"), QStringLiteral("net.hhoney.rota"), QStringLiteral("de.informationsanarchistik.teapot.megamichi.duckrun"),
+                                      QStringLiteral("org.gottcode.CuteMaze"), QStringLiteral("org.gnome.TwentyFortyEight"), QStringLiteral("net.supertuxkart.SuperTuxKart"),
+                                      QStringLiteral("org.supertuxproject.SuperTux"), QStringLiteral("com.agateau.PixelWheels"), QStringLiteral("org.kde.gcompris")};
+    return games.contains(id);
 }
 
 bool keepsOneForEach(const QString &id, const QString &path)
 {
-    // Not every game: Steam and others like it would want an account, and all their games again.
-    static const QStringList games = {QStringLiteral("net.sourceforge.ExtremeTuxRacer"), QStringLiteral("net.hhoney.rota"), QStringLiteral("de.informationsanarchistik.teapot.megamichi.duckrun"),
-                                      QStringLiteral("org.gottcode.CuteMaze"), QStringLiteral("org.gnome.TwentyFortyEight"), QStringLiteral("net.supertuxkart.SuperTuxKart"),
-                                      QStringLiteral("org.supertuxproject.SuperTux"), QStringLiteral("com.agateau.PixelWheels"), QStringLiteral("org.kde.gcompris")};
     // What one person added for themselves is only found from that person's own folder.
-    return path.startsWith(QLatin1String("/var/lib/flatpak/")) && games.contains(id);
+    return path.startsWith(QLatin1String("/var/lib/flatpak/")) && isKnownGame(id);
+}
+
+bool mayLeave(const QString &id, const QString &path, const QStringList &allowed)
+{
+    return keepsOneForEach(id, path) && !allowed.contains(id);
 }
 
 bool isChild(const QString &id)
@@ -110,24 +161,35 @@ bool isChild(const QString &id)
     return child.match(id).hasMatch();
 }
 
-QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed, bool addedEarly)
+bool isWishedFor(const QString &id)
+{
+    static const QStringList games = {QStringLiteral("net.sourceforge.ExtremeTuxRacer"), QStringLiteral("de.informationsanarchistik.teapot.megamichi.duckrun"),
+                                      QStringLiteral("org.gottcode.CuteMaze"), QStringLiteral("net.hhoney.rota"), QStringLiteral("org.gnome.TwentyFortyEight")};
+    return games.contains(id);
+}
+
+QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed, bool addedEarly, const QString &wanted)
 {
     QStringList row;
     for (const QString &id : saved)
         if (present.contains(id) && !removed.contains(id) && !row.contains(id))
             row << id;
     // Crumpet Market and Browser are first either way.
-    QStringList fresh, came;
+    QStringList fresh, came, games;
     for (const QString &id : own)
         if (present.contains(id))
             (addedEarly && own.indexOf(id) >= 2 ? came : fresh) << id;
     for (const QString &id : present)
         if (!own.contains(id))
-            fresh << id;
-    fresh << came;
+            (addedEarly && isWishedFor(id) ? games : fresh) << id;
+    fresh << came << games;
     for (const QString &id : std::as_const(fresh))
         if (!removed.contains(id) && !row.contains(id))
             row << id;
+    if (row.contains(wanted) && !saved.contains(wanted)) {
+        row.removeAll(wanted);
+        row.insert(row.count(own[0]) + row.count(own[1]), wanted);
+    }
     return row;
 }
 
@@ -136,9 +198,12 @@ bool tellsTheWay(const QString &app, const QStringList &told)
     return !app.isEmpty() && !app.startsWith(QLatin1String("io.github.oncrumpet.")) && told.size() < 3 && !told.contains(app);
 }
 
-QStringList moved(QStringList row, const QString &id, int by)
+QStringList moved(QStringList row, const QString &id, int by, const QStringList &unseen)
 {
-    const qsizetype from = row.indexOf(id), to = from + by;
+    const qsizetype from = row.indexOf(id);
+    qsizetype to = from + by;
+    while (by && to >= 0 && to < row.size() && unseen.contains(row[to]))
+        to += by;
     if (from >= 0 && to >= 0 && to < row.size())
         row.move(from, to);
     return row;
@@ -161,6 +226,16 @@ QString entryFor(const QString &windowName, const QStringList &ids, const QHash<
         if (id.endsWith(QLatin1Char('.') + name, Qt::CaseInsensitive))
             return id;
     return {};
+}
+
+QString entryOf(const QString &windowName, const QString &cgroup, const QStringList &ids, const QHash<QString, QString> &classes)
+{
+    const QString named = entryFor(windowName, ids, classes);
+    if (!named.isEmpty())
+        return named;
+    // Only for these: what Crumpet Market or Steam starts is in their unit and is not them.
+    const QString unit = appOfUnit(cgroup);
+    return isKnownGame(unit) && ids.contains(unit) ? unit : QString();
 }
 
 qint64 startOf(const QByteArray &stat)
@@ -268,6 +343,29 @@ bool onlyKnowsMouse(const QString &app)
     return known.contains(app);
 }
 
+bool madeForDesk(const QString &app, const QStringList &categories)
+{
+    using namespace Qt::StringLiterals;
+    if (app.isEmpty() || app.startsWith("io.github.oncrumpet."_L1) || isWebApp(app))
+        return false;
+    static const QSet<QString> desk{u"Office"_s, u"Graphics"_s, u"Development"_s, u"WebBrowser"_s, u"Email"_s, u"Chat"_s, u"InstantMessaging"_s};
+    static const QSet<QString> sofa{u"Game"_s, u"TV"_s};
+    const auto among = [&](const QSet<QString> &some) { return std::any_of(categories.cbegin(), categories.cend(), [&](const QString &one) { return some.contains(one); }); };
+    return among(desk) && !among(sofa);
+}
+
+bool beginsWithPointer(const QString &app, const QStringList &categories, const QStringList &plugged)
+{
+    return onlyKnowsMouse(app)
+        || (madeForDesk(app, categories) && !plugged.contains(QLatin1String("mouse")) && !plugged.contains(QLatin1String("keyboard")));
+}
+
+bool endsWhenLeft(const QString &app)
+{
+    using namespace Qt::StringLiterals;
+    return app.startsWith("io.github.oncrumpet."_L1) && app != "io.github.oncrumpet.browser"_L1 && app != "io.github.oncrumpet.market"_L1 && !isWebApp(app);
+}
+
 Grip::Does Grip::down(qint64 now)
 {
     if (m_since >= 0) // Two keys for OK, or a held one that repeats.
@@ -304,6 +402,13 @@ double pointerSpeed(qint64 held)
     return 0.08 + 0.72 * far * far;
 }
 
+qint64 heldBefore(qint64 before, qint64 press, qint64 pause)
+{
+    // Whoever stops for longer looks where it is, and wants the slow start again. So does who held the
+    // arrow and is almost there: only short presses add up, and never to the full speed.
+    return press < 400 && pause < 600 ? std::min<qint64>(before + 200, 900) : 0;
+}
+
 void Hand::key(Key key, bool down, qint64 now)
 {
     if (key == Ok) {
@@ -312,13 +417,19 @@ void Hand::key(Key key, bool down, qint64 now)
         if (m_back != down)
             m_mouse.back(m_back = down);
     } else if (!down) {
-        m_arrows.remove(key);
+        if (m_arrows.remove(key) && m_arrows.isEmpty()) {
+            m_before = key;
+            m_ran = now - m_since;
+            m_held = now - m_pressed;
+            m_ended = now;
+        }
     } else {
         const bool first = m_arrows.isEmpty();
         m_arrows.insert(key);
         if (first) {
+            m_pressed = now;
             // The shortest press moves it too.
-            m_since = now;
+            m_since = now - (key == m_before ? heldBefore(m_ran, m_held, now - m_ended) : 0);
             m_last = now - 16;
             step(now);
         }
@@ -339,6 +450,7 @@ void Hand::step(qint64 now)
 void Hand::letGo()
 {
     m_arrows.clear();
+    m_before = Ok;
     press(m_grip.letGo());
     if (m_back)
         m_mouse.back(m_back = false);
@@ -463,6 +575,17 @@ int volumeStep(int percent, int by)
     return qBound(0, percent + by, 100);
 }
 
+bool volumeSettled(int wanted, int said, int seconds)
+{
+    return wanted == said || seconds >= 10; // By then it has been refused, or somebody else has changed it.
+}
+
+int percentDone(const QVariantMap &says)
+{
+    const double done = says.value(QStringLiteral("progress")).toDouble();
+    return says.value(QStringLiteral("progress-visible")).toBool() && done >= 0 && done <= 1 ? int(done * 100) : -1;
+}
+
 float musicLevel(int percent)
 {
     if (percent <= 0)
@@ -485,6 +608,18 @@ QString soundFrom(const QString &output, const QString &plug, const QString &for
     if (says("headphone"_L1) || says("headset"_L1))
         return u"headphones"_s;
     return u"speakers"_s;
+}
+
+QString howVideoDid(const QVariantMap &state)
+{
+    using namespace Qt::StringLiterals;
+    if (!state.contains(u"video"_s) || state[u"broken"_s].toBool())
+        return u"broken"_s;
+    // It still names the filter it tried last.
+    if (state[u"tooSlow"_s].toBool())
+        return u"slow"_s;
+    const QString filter = state[u"filter"_s].toString();
+    return filter.isEmpty() ? u"waiting"_s : filter;
 }
 
 }

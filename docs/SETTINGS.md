@@ -17,6 +17,9 @@ Whoever is at the device may change these without a password
 (`polkit-1/rules.d/51-crumpet-settings.rules`). What belongs to one person, such as the colours of
 their desktop, is in their home folder as on any Linux system.
 
+[Backup](../home/backup/README.md) keeps a person's files and contacts, and nothing of the table above. A new device
+asks for it when it starts.
+
 ## How
 
 - `/etc/localtime` and the others are links to the files above. Programs read them there as always.
@@ -71,8 +74,8 @@ that it was heard. OK goes on at any time.
   fails, or shows nothing within a minute, the sign-in follows all the same and it comes again at
   the next start.
 - The size of letters goes to `~/.config/kdeglobals`, as the fonts that System Settings shows. On a TV
-  it goes to the settings of Crumpet's own home screen, and is asked only when that is chosen: Plasma
-  Bigscreen has one size.
+  it goes to the settings of Crumpet's own home screen, and is not asked when Plasma Bigscreen is
+  chosen, which has one size.
 - `crumpet-setup-keep.service` keeps its last page ("One moment") on the screen until the
   sign-in, by drawing where the kernel draws its console. Then `/usr/lib/crumpet-setup/cover` shows
   the same picture under all windows until the home screen or desktop has drawn. Where the kernel has

@@ -36,6 +36,7 @@ target_link_libraries(cover PRIVATE Qt6::Gui LayerShellQt::Interface)
 enable_testing()
 add_executable(decide-test tests/decide.cpp src/aloud.cpp)
 target_link_libraries(decide-test PRIVATE decide Qt6::Test)
+target_compile_definitions(decide-test PRIVATE HOME_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 add_test(NAME decide COMMAND decide-test)
 add_executable(games-test tests/games.cpp)
 target_link_libraries(games-test PRIVATE decide Qt6::Test)
@@ -75,6 +76,8 @@ install(DIRECTORY setup/words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/
 install(PROGRAMS setup/start DESTINATION lib/crumpet-setup)
 install(FILES setup/kwinrc DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-setup/xdg)
 
+add_subdirectory(backup)
+
 if(NOT TV_HOME)
     return()
 endif()
@@ -95,11 +98,19 @@ pkg_check_modules(OPUS REQUIRED IMPORTED_TARGET opusfile)
 add_executable(crumpet-home
     src/main.cpp src/agent.cpp src/aloud.cpp src/door.cpp src/apps.cpp src/windows.cpp src/keys.cpp src/pads.cpp src/pointer.cpp src/sound.cpp
     src/network.cpp src/device.cpp src/notices.cpp src/pictures.cpp src/tv.cpp src/bluetooth.cpp src/family.cpp
-    src/playing.cpp src/batteries.cpp src/clicks.cpp src/music.cpp src/startup.cpp setup/src/setup.cpp weather/src/clock.cpp)
+    src/playing.cpp src/progress.cpp src/batteries.cpp src/clicks.cpp src/music.cpp src/startup.cpp src/sharper.cpp setup/src/setup.cpp weather/src/clock.cpp)
 target_compile_definitions(crumpet-home PRIVATE UI_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home/ui")
 target_link_libraries(crumpet-home PRIVATE choose decide KF6::ConfigCore Qt6::Quick Qt6::DBus Qt6::Svg KF6::Service
     KF6::KIOGui KF6::GlobalAccel KF6::PulseAudioQt KF6::Screen KF6::NetworkManagerQt KF6::BluezQt Plasma::KWaylandClient
     LayerShellQt::Interface PolkitQt6-1::Agent PkgConfig::PULSE PkgConfig::OPUS)
+
+add_executable(sharper-test tests/sharper.cpp src/sharper.cpp)
+target_link_libraries(sharper-test PRIVATE decide KF6::ConfigCore Qt6::DBus Qt6::Test)
+add_test(NAME sharper COMMAND dbus-run-session -- $<TARGET_FILE:sharper-test>)
+add_executable(pads-test tests/pads.cpp src/pads.cpp)
+target_link_libraries(pads-test PRIVATE decide Qt6::Gui Qt6::Test)
+add_test(NAME pads COMMAND pads-test)
+set_tests_properties(pads PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 # KWin's way for programs that press keys and move the pointer.
 find_package(Qt6 6.8 REQUIRED COMPONENTS WaylandClient)
@@ -120,11 +131,12 @@ add_subdirectory(photos)
 add_subdirectory(help)
 add_subdirectory(weather)
 add_subdirectory(files)
+add_subdirectory(live)
 
 install(TARGETS crumpet-home RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)
 install(FILES startup/startup.ogg DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/startup)
-install(DIRECTORY music/layers/ DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/music)
+install(DIRECTORY music/layers/ music/changes DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/music)
 install(DIRECTORY clicks DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home FILES_MATCHING PATTERN "*.ogg")
 install(PROGRAMS session/crumpet-tv-session session/crumpet-home-switch DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(PROGRAMS session/start DESTINATION lib/crumpet-home)
@@ -136,6 +148,7 @@ install(FILES session/kwinrc session/kwinrulesrc session/kdeglobals session/kcmi
 # KDE's apps read each colour from kdeglobals. With only a scheme's name there, their buttons are
 # black on dark grey.
 install(DIRECTORY session/colours DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)
+install(DIRECTORY session/nothing/ DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/crumpet-nothing)
 install(DIRECTORY session/kwin-script/ DESTINATION ${CMAKE_INSTALL_DATADIR}/kwin/scripts/crumpet-tv)
 install(FILES session/crumpet-tv.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/wayland-sessions)
 install(FILES session/crumpet-home.target DESTINATION lib/systemd/user)

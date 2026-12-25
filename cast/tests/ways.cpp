@@ -5,6 +5,7 @@
 #include "fcast.h"
 #include "kids.h"
 #include "stage.h"
+#include <QStandardPaths>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLocalServer>
@@ -42,14 +43,38 @@ struct Pretend : Player {
 struct Home {
     QTemporaryDir folder;
     QLocalServer family;
-    QByteArray who = "grown";
+    QByteArray who = "grown", lent;
     bool answers = true;
+    QJsonValue phone; // as the service remembers it, see family.py
+    QByteArray named; // the time it was let in
+    QString only; // the child's own phone, if it has one
     Kids kids;
     Guests guests;
     Pretend player;
     Stage stage;
     Door door;
     QString trouble;
+
+    QByteArray answerTo(const QByteArray &line)
+    {
+        const QJsonObject asked = QJsonDocument::fromJson(line).object();
+        QJsonObject now{{u"who"_s, who == "null" ? QJsonValue() : QJsonValue(QString::fromLatin1(who))}, {u"children"_s, QJsonArray()}};
+        if (std::exchange(named, lent) != lent)
+            phone = {};
+        if (asked[u"do"] == u"take"_s) {
+            const QString one = asked[u"phone"].toString();
+            if (asked[u"lent"].toString().toLatin1() != lent || lent.isEmpty() || (!one.isEmpty() && (only.isEmpty() ? phone.isString() && phone != one : only != one)))
+                now[u"error"] = u"No"_s;
+            else if (!one.isEmpty() || phone.isString())
+                phone = one;
+        }
+        if (!lent.isEmpty()) {
+            now[u"lent"] = QString::fromLatin1(lent);
+            now[u"phone"] = phone;
+            now[u"only"] = !only.isEmpty();
+        }
+        return QJsonDocument(now).toJson(QJsonDocument::Compact) + '\n';
+    }
 
     explicit Home(bool children = false)
         : kids(folder.filePath(u"family"_s)), guests(&kids), stage(&guests, &player, &kids), door(&stage, u"Den"_s, u"12345678-aaaa"_s)
@@ -60,7 +85,7 @@ struct Home {
                 QLocalSocket *line = family.nextPendingConnection();
                 QObject::connect(line, &QLocalSocket::readyRead, line, [this, line] {
                     if (answers)
-                        line->write("{\"who\":" + (who == "null" ? who : '"' + who + '"') + ",\"children\":[]}\n");
+                        line->write(answerTo(line->readLine()));
                     else
                         line->abort();
                 });
@@ -336,6 +361,197 @@ private Q_SLOTS:
         QVERIFY(home.guests.asking().isEmpty());
     }
 
+    /// A grown-up lets one phone show something to a child, and leaves.
+    /// The tablet that a grown-up allowed for good is let in, and nobody is asked about any other.
+    void theirOwn()
+    {
+        Home home(true);
+        home.who = "c1";
+        home.lent = "one";
+        home.only = u"192.0.2.7"_s;
+        QSignalSpy asked(&home.guests, &Guests::asks);
+        const auto ask = [&home](const QString &from) {
+            auto why = std::make_shared<QString>(u"-"_s);
+            home.guests.ask({QHostAddress(from), u"A phone"_s}, [why](const QString &said) { *why = said; });
+            return why;
+        };
+        const auto other = ask(u"192.0.2.8"_s);
+        QTRY_VERIFY(other->contains(u"child"_s));
+        QCOMPARE(home.guests.allowed(), 0);
+        const auto own = ask(u"192.0.2.7"_s);
+        QTRY_COMPARE(*own, QString());
+        QCOMPARE(home.guests.allowed(), 1);
+        const auto after = ask(u"192.0.2.8"_s);
+        QTRY_VERIFY(after->contains(u"child"_s));
+        QVERIFY(!home.guests.knows(QHostAddress(u"192.0.2.8"_s)));
+        QCOMPARE(asked.size(), 0);
+        // It is known by more than its address, so it may come with another one.
+        home.only = u"192.0.2.9"_s;
+        const auto moved = ask(u"192.0.2.9"_s);
+        QTRY_COMPARE(*moved, QString());
+        QVERIFY(!home.guests.knows(QHostAddress(u"192.0.2.7"_s)));
+        // It stopped before the service had answered.
+        home.guests.forget();
+        const auto stopped = ask(u"192.0.2.9"_s);
+        QObject once;
+        connect(&home.guests, &Guests::changed, &once, [&] { home.guests.withdraw(QHostAddress(u"192.0.2.9"_s)); });
+        QTRY_VERIFY(stopped->contains(u"Something else"_s));
+        // Another one, with the PIN: that is asked about as ever.
+        home.only.clear();
+        home.lent = "two";
+        ask(u"192.0.2.8"_s);
+        QTRY_COMPARE(asked.size(), 1);
+    }
+    void lentToAChild()
+    {
+        const auto ask = [](Home &home, const char *from) {
+            auto why = std::make_shared<QString>(u"-"_s);
+            Item item;
+            item.url = QUrl(u"http://192.0.2.7/film.mp4"_s);
+            item.mime = u"video/mp4"_s;
+            home.stage.show({QHostAddress(QString::fromLatin1(from)), u"A phone"_s}, {item}, 0, [why](const QString &said) { *why = said; });
+            return why;
+        };
+        Home home(true);
+        const auto before = ask(home, "192.0.2.5");
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        home.guests.answer(true);
+        QTRY_COMPARE(*before, QString());
+        // Whom the grown-up let in for themselves has to ask again.
+        home.who = "c1";
+        home.lent = "one";
+        const auto again = ask(home, "192.0.2.5");
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        QVERIFY(home.guests.lent());
+        QCOMPARE(home.guests.allowed(), 0);
+        home.guests.answer(false);
+        QTRY_VERIFY(again->contains(u"said no"_s));
+        // A no is none that was let in.
+        const auto theirs = ask(home, "192.0.2.7");
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        home.guests.answer(true);
+        QTRY_COMPARE(*theirs, QString());
+        home.player.seen();
+        // By now the child would be the one who says yes.
+        QSignalSpy asked(&home.guests, &Guests::asks);
+        const auto second = ask(home, "192.0.2.8");
+        QTRY_VERIFY(second->contains(u"child"_s));
+        QCOMPARE(asked.size(), 0);
+        QVERIFY(home.stage.busy());
+        const auto next = ask(home, "192.0.2.7");
+        QTRY_COMPARE(*next, QString());
+        // Nor does it help to take back the yes.
+        home.guests.forget();
+        const auto third = ask(home, "192.0.2.8");
+        QTRY_VERIFY(third->contains(u"child"_s));
+        // Casting was closed and opened again meanwhile, and the child is alone with it.
+        {
+            Kids kids(home.folder.filePath(u"family"_s));
+            Guests later(&kids);
+            QSignalSpy asks(&later, &Guests::asks);
+            QString other = u"-"_s, same = u"-"_s;
+            later.ask({QHostAddress(u"192.0.2.8"_s), u"A phone"_s}, [&](const QString &why) { other = why; });
+            QTRY_VERIFY(other.contains(u"child"_s));
+            later.ask({QHostAddress(u"192.0.2.7"_s), u"A phone"_s}, [&](const QString &why) { same = why; });
+            QTRY_COMPARE(same, QString());
+            QCOMPARE(asks.size(), 0);
+        }
+        // Nor does it help to keep the service from answering for a moment.
+        home.answers = false;
+        const auto silent = ask(home, "192.0.2.7");
+        QTRY_VERIFY(silent->contains(u"child"_s));
+        QVERIFY(!home.guests.lent());
+        home.answers = true;
+        const auto after = ask(home, "192.0.2.8");
+        QTRY_VERIFY(after->contains(u"child"_s));
+        const auto still = ask(home, "192.0.2.7");
+        QTRY_COMPARE(*still, QString());
+        // On another network that address is somebody else's.
+        const QList<decide::Net> flat{{QHostAddress(u"192.0.2.1"_s), 24}}, cafe{{QHostAddress(u"198.51.100.1"_s), 24}};
+        home.answers = false;
+        {
+            // One of its own, since a door looks at the real networks every few seconds and ends the film.
+            Door street(&home.stage, u"Den"_s, u"12345678-aaaa"_s);
+            street.setNets(flat);
+            street.setNets(cafe);
+        }
+        const auto unheard = ask(home, "192.0.2.7");
+        QTRY_VERIFY(unheard->contains(u"child"_s));
+        QCOMPARE(home.phone.toString(), u"192.0.2.7"_s);
+        home.answers = true;
+        const auto heard = ask(home, "192.0.2.7");
+        QTRY_VERIFY(heard->contains(u"child"_s));
+        QTRY_VERIFY(home.phone.toString(u"-"_s).isEmpty());
+        const auto elsewhere = ask(home, "192.0.2.7");
+        QTRY_VERIFY(elsewhere->contains(u"child"_s));
+        QCOMPARE(asked.size(), 0);
+        // Another time, another phone.
+        home.lent = "two";
+        const auto fourth = ask(home, "192.0.2.8");
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        home.guests.answer(true);
+        QTRY_COMPARE(*fourth, QString());
+        home.player.seen();
+        // It ends by itself, also in the middle of a film.
+        home.lent = "";
+        QTRY_VERIFY_WITH_TIMEOUT(!home.stage.busy(), 8000);
+        QCOMPARE(home.guests.allowed(), 0);
+        QVERIFY(!home.guests.lent());
+        // The yes counts only once it is remembered.
+        home.lent = "last";
+        const auto fifth = ask(home, "192.0.2.8");
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        home.phone = u"192.0.2.9"_s;
+        home.guests.answer(true);
+        QTRY_VERIFY(fifth->contains(u"child"_s));
+        QCOMPARE(home.guests.allowed(), 0);
+        // Nobody has said who is there: that is no child to whom something is lent.
+        home.who = "null";
+        home.lent = "three";
+        const auto nobody = ask(home, "192.0.2.9");
+        QTRY_VERIFY(nobody->contains(u"child"_s));
+    }
+
+    /// The TV went to another network, and the service was told late or not at all.
+    void movedAndLent()
+    {
+        Home home(true);
+        const QHostAddress who(u"192.0.2.7"_s);
+        const auto ask = [&] {
+            auto why = std::make_shared<QString>(u"-"_s);
+            home.guests.ask({who, u"A phone"_s}, [why](const QString &said) { *why = said; });
+            return why;
+        };
+        // While a grown-up had it. That says nothing about who is let in for a child afterwards.
+        const auto grown = ask();
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        home.guests.moved();
+        QTRY_VERIFY(grown->contains(u"Nobody"_s));
+        home.who = "c1";
+        home.lent = "one";
+        const auto first = ask();
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        home.guests.answer(true);
+        QTRY_COMPARE(*first, QString());
+        home.guests.forget();
+        const auto again = ask();
+        QTRY_COMPARE(*again, QString());
+        // While the service was silent. It hears of it as soon as it answers, whoever asks.
+        home.answers = false;
+        home.guests.moved();
+        QTRY_VERIFY(!home.guests.lent());
+        QCOMPARE(home.phone.toString(), u"192.0.2.7"_s);
+        home.answers = true;
+        home.kids.ask([](bool) {});
+        QTRY_COMPARE(home.phone.toString(u"-"_s), QString());
+        // Where no children are known, no child has come.
+        Home alone;
+        QSignalSpy came(&alone.kids, &Kids::came);
+        alone.guests.moved();
+        QTest::qWait(100);
+        QCOMPARE(came.size(), 0);
+    }
+
     /// The question came while a grown-up had the TV. The OK is a child's.
     void childAnswers()
     {
@@ -483,7 +699,113 @@ private Q_SLOTS:
         QVERIFY(player.wasTold(u"$>Loading"_s) && !player.wasTold(u"\"osd-msg1\",\"$>Sea"_s));
         player.told.clear();
         player.seen();
-        QVERIFY(player.wasTold(u"\"osd-msg1\",\"$>Sea\""_s));
+        const QString place = u"\"osd-msg1\",\"${time-pos}\\n"_s, time = u"\"osd-msg1\",\"${time-pos}${?duration: / ${duration}}\\n"_s; // Nothing else would move.
+        QVERIFY(player.wasTold(place + u"$>Sea\""_s));
+        // Its name may hold what mpv would work out, so nothing of ours comes after it.
+        player.event(R"({"event":"property-change","name":"pause","data":true})");
+        QVERIFY(player.wasTold(u"\"osd-msg1\",\"Paused  "_s) && player.told.last().endsWith(u"\\n$>Sea\"]"_s));
+        player.event(R"({"event":"property-change","name":"pause","data":false})");
+        // What was sent stands below it. It is asked for with every song: mpv does not say it by itself
+        // when two came the same way.
+        const auto came = [&player](const char *codec, int rate, const char *format = "s16") {
+            player.event(QStringLiteral(R"({"request_id":0,"error":"success","data":{"samplerate":%1,"format":"%2"}})").arg(rate).arg(QLatin1StringView(format)).toUtf8().constData());
+            player.event(QStringLiteral(R"({"request_id":0,"error":"success","data":{"type":"audio","codec":"%1","demux-samplerate":%2,"demux-duration":200.5}})").arg(QLatin1StringView(codec)).arg(rate).toUtf8().constData());
+        };
+        const QString asks = u"[\"get_property\",\"audio-params\"][\"get_property\",\"current-tracks/audio\"]"_s, rate = QLocale().toString(44.1);
+        for (int i = 0; i < 2; ++i) {
+            player.play(song);
+            player.told.clear();
+            came("mp3", 48000); // Too late, about the one before.
+            QVERIFY(!player.wasTold(u"osd-msg1"_s));
+            player.seen();
+            QVERIFY(player.told.join(QString()).contains(asks) && player.wasTold(place + u"$>Sea\""_s));
+            came("flac", 44100);
+            QVERIFY(player.told.last().endsWith(time + u"$>Sea\\nSent as FLAC, %1 kHz, 16 bit\"]"_s.arg(rate)));
+        }
+        const auto says = [&player](const char *part) { return player.told.last().endsWith(u"$>Sea\\nSent as "_s + QLatin1StringView(part) + u"\"]"_s); };
+        came("flac", 96000, "s32");
+        QVERIFY(says("FLAC, 96 kHz, 24 bit"));
+        came("alac", 48000, "s16p");
+        QVERIFY(says("ALAC, 48 kHz, 16 bit"));
+        came("pcm_s24le", 96000, "s32");
+        QVERIFY(says("PCM, 96 kHz, 24 bit"));
+        came("pcm_f32le", 96000, "float");
+        QVERIFY(says("PCM, 96 kHz, 32 bit"));
+        // What is packed with a loss has no such number, whatever mpv makes of it.
+        came("mp3", 48000, "s16p");
+        QVERIFY(says("MP3, 48 kHz"));
+        // Nor may it say the number of the one before, should mpv not know this one's.
+        came("flac", 96000, "s32");
+        player.play(song);
+        player.seen();
+        const char *noLength = R"({"request_id":0,"error":"success","data":{"type":"audio","codec":"flac","demux-samplerate":96000}})";
+        player.event(R"({"event":"property-change","name":"seekable","data":false})");
+        player.event(noLength);
+        QVERIFY(says("FLAC, 96 kHz"));
+        // It said no length either, as with a radio station, where mpv would count up what it has loaded.
+        QVERIFY(player.told.last().contains(place) && !player.told.last().contains(u"duration"_s));
+        // A file that one can move in has one all the same.
+        player.event(R"({"event":"property-change","name":"seekable","data":true})");
+        player.event(noLength);
+        QVERIFY(player.told.last().contains(time));
+        player.event(R"({"event":"property-change","name":"seekable","data":false})");
+        // The song before begins just as the next is sent: it is not the next that began.
+        player.play(song);
+        player.told.clear();
+        player.event(R"({"event":"playback-restart"})");
+        QVERIFY(player.told.isEmpty() && player.state() == Player::Loading);
+        player.seen();
+        QVERIFY(player.told.join(QString()).contains(asks));
+        // A name that nobody knows, one that is not what it seems, and no rate.
+        player.told.clear();
+        for (const auto &[codec, rate] : {std::pair{"wmav2", 44100}, {"pcm_mulaw", 8000}, {"flac", 0}}) {
+            player.told.clear();
+            came(codec, rate);
+            QVERIFY(!player.told.isEmpty() && player.told.last().endsWith(time + u"$>Sea\"]"_s));
+        }
+        // A film shows its picture.
+        song.mime = u"video/mp4"_s;
+        player.play(song);
+        player.seen();
+        QVERIFY(!player.wasTold(u"get_property"_s));
+    }
+
+    /// The place in the film is gone with it, and the words would say "(unavailable)" for a moment.
+    void wordsEndWithIt_data()
+    {
+        QTest::addColumn<QByteArray>("why");
+        for (const char *why : {"stop", "eof", "error"})
+            QTest::newRow(why) << QByteArray(why);
+    }
+    void wordsEndWithIt()
+    {
+        QFETCH(const QByteArray, why);
+        Pretend player;
+        Item item;
+        item.url = QUrl(u"http://192.0.2.7/a.mp4"_s);
+        player.play(item);
+        player.seen();
+        player.event(R"({"event":"property-change","name":"pause","data":true})");
+        player.told.clear();
+        if (why == "stop")
+            player.stop();
+        else
+            player.event(QByteArray(R"({"event":"end-file","reason":")" + why + R"("})"));
+        QCOMPARE(player.state(), Player::Idle);
+        QCOMPARE(player.told.last(), u"[\"set_property\",\"osd-msg1\",\"\"]"_s);
+    }
+
+    /// A computer's screen comes in with mpv itself, and nothing is loaded later.
+    void screenBegins()
+    {
+        Pretend player;
+        Item screen;
+        screen.url = QUrl(u"http://192.0.2.7/whep"_s);
+        screen.mime = u"application/x-whep"_s;
+        QVERIFY(rules::isScreen(screen));
+        player.play(screen);
+        player.event(R"({"event":"playback-restart"})");
+        QCOMPARE(player.state(), Player::Playing);
     }
 
     /// The remote's keys go to mpv, and what they say there has to be what the player listens for.
@@ -524,7 +846,7 @@ private Q_SLOTS:
         says("time-pos", 30);
         press(Player::backWord);
         QCOMPARE(player.told.size(), 2);
-        QVERIFY(player.told[0].contains(u"[\"show-text\",\"10 seconds back\""_s));
+        QVERIFY(player.told[0].contains(u"[\"show-text\",\"10 seconds back\\nUp repeats a part.\""_s));
         QVERIFY(player.told[1].contains(u"\"seek\",20,\"absolute+exact\"]"_s));
         press(Player::onWord);
         QVERIFY(player.told[0].contains(u"\"10 seconds on\""_s));
@@ -562,10 +884,87 @@ private Q_SLOTS:
         QVERIFY(player.told.isEmpty());
         // Pausing says what the arrows are for. Going on doesn't.
         press(Player::okWord);
-        QVERIFY(player.wasTold(u"Up repeats a part"_s));
+        QVERIFY(player.wasTold(u"cycle"_s) && player.wasTold(u"\"osd-bar\",\"show-progress\""_s));
         player.event(R"({"event":"property-change","name":"pause","data":true})");
+        // It stays as long as the film stands still.
+        QVERIFY(player.wasTold(u"\"osd-msg1\",\"Paused  ${time-pos}"_s) && player.wasTold(u"Up repeats a part"_s));
         press(Player::okWord);
-        QVERIFY(player.wasTold(u"cycle"_s) && !player.wasTold(u"Up repeats a part"_s));
+        QVERIFY(player.wasTold(u"cycle"_s));
+        player.event(R"({"event":"property-change","name":"pause","data":false})");
+        QVERIFY(player.wasTold(u"\"osd-msg1\",\"\""_s) && !player.wasTold(u"Up repeats a part"_s));
+    }
+
+    /// The player's window is over the page at once, and black until it can write. So it knows its first words
+    /// from the start, and which fonts there are.
+    void noBlackWindow()
+    {
+        const QStringList line = Player::command({}, u"keys"_s, u"screen"_s);
+        QVERIFY(line.contains(u"--osd-msg1=$>Loading…"_s));
+        const auto at = line.indexOf(u"/tmp/.cache/fontconfig"_s);
+        QVERIFY(at > line.indexOf(u"--tmpfs"_s) && at < line.indexOf(u"--"_s));
+        QCOMPARE(line[at - 2], u"--ro-bind-try"_s);
+        // Not the system's, which is empty on the TV.
+        QCOMPARE(line[at - 1], QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + u"/fontconfig"_s);
+        QVERIFY(line.contains(u"--osd-border-style=background-box"_s)); // Words over a bright film can be read.
+        // Opened only with the film, it would come over whatever someone went on to.
+        QVERIFY(line.contains(u"--force-window=immediate"_s));
+    }
+
+    /// Most look for the part with the film standing still, and a note would be gone before they go on.
+    void saysThePartWhilePaused()
+    {
+        Pretend player;
+        Item item;
+        item.url = QUrl(u"http://192.0.2.7/a.mp4"_s);
+        player.play(item);
+        player.seen();
+        const auto at = [&player](int second) { player.event(QByteArray("{\"event\":\"property-change\",\"name\":\"time-pos\",\"data\":" + QByteArray::number(second) + '}')); };
+        const auto pause = [&player](bool now) {
+            player.told.clear();
+            player.event(now ? R"({"event":"property-change","name":"pause","data":true})" : R"({"event":"property-change","name":"pause","data":false})");
+        };
+        const auto stands = [&player](const QString &part) {
+            const QStringList words = player.told.filter(u"osd-msg1"_s);
+            return !words.isEmpty() && words.last().contains(u"Paused"_s) && words.last().contains(part) && player.told.filter(u"show-text"_s).join(QString()).remove(u"[\"show-text\",\"\",1]"_s).isEmpty();
+        };
+        at(12);
+        pause(true);
+        QVERIFY(stands(u"Up repeats a part."_s));
+        player.press(Player::repeatWord);
+        QVERIFY(stands(u"begins here"_s) && !player.wasTold(u"Up repeats a part."_s));
+        at(20);
+        player.press(Player::repeatWord);
+        QVERIFY(stands(u"is repeated now"_s));
+        // Once more for whoever looked away, and then the film is free of it.
+        pause(false);
+        QVERIFY(player.wasTold(u"\"osd-msg1\",\"\""_s) && player.told.last().contains(u"\"show-text\",\"This part is repeated now"_s));
+        pause(true);
+        QVERIFY(stands(u"is repeated now"_s));
+        player.press(Player::repeatWord);
+        QVERIFY(player.told.filter(u"osd-msg1"_s).last().contains(u"Up repeats a part."_s) && player.told.last().contains(u"any more"_s));
+        // The next press takes back what the one before said.
+        player.press(Player::repeatWord);
+        QVERIFY(stands(u"begins here"_s) && player.told.last() == u"[\"show-text\",\"\",1]"_s);
+        player.press(Player::repeatWord);
+        QVERIFY(player.told.last().contains(u"too short"_s));
+        pause(false);
+        QVERIFY(!player.wasTold(u"show-text"_s));
+        // The next film comes while this one is paused, and may take long.
+        pause(true);
+        player.press(Player::repeatWord);
+        player.told.clear();
+        player.play(item);
+        QVERIFY(player.told.filter(u"osd-msg1"_s).last().contains(u"Loading"_s));
+        pause(false);
+        QVERIFY(!player.wasTold(u"osd-msg1"_s));
+        // Or while it plays, and what is said about a part in it is still there.
+        player.seen();
+        at(12);
+        player.press(Player::repeatWord);
+        QVERIFY(player.told.last().contains(u"begins here"_s));
+        player.told.clear();
+        player.play(item);
+        QVERIFY(player.wasTold(u"[\"show-text\",\"\",1]"_s));
     }
 
     void repeatsAPart()
@@ -592,6 +991,7 @@ private Q_SLOTS:
         plays(12);
         player.press(Player::backWord);
         QVERIFY(player.wasTold(u"\"seek\",2,"_s));
+        QVERIFY(player.wasTold(u"10 seconds back"_s) && !player.wasTold(u"Up repeats"_s)); // They know by now.
         up(12);
         up(12);
         up(20);
@@ -643,6 +1043,16 @@ private Q_SLOTS:
                 player.press(word);
                 QVERIFY(player.told.isEmpty());
             }
+            player.event(R"({"event":"property-change","name":"pause","data":true})");
+            const auto paused = u"\"osd-msg1\",\"Paused\""_s;
+            QCOMPARE(player.wasTold(paused), mime != "image/png"_L1);
+            // One of a list would have made room for the next.
+            item.showFor = 5;
+            player.play(item);
+            player.seen();
+            player.told.clear();
+            player.event(R"({"event":"property-change","name":"pause","data":true})");
+            QVERIFY(player.wasTold(paused));
         }
     }
 
@@ -662,14 +1072,39 @@ private Q_SLOTS:
         QVERIFY(player.told.last().contains(u"show-progress"_s) && !player.wasTold(u"10 seconds"_s));
         player.press(Player::backWord);
         QVERIFY(player.wasTold(u"\"seek\",20,"_s)); // Not 30: nobody knows whether it got to 40.
+        // A part is repeated only if mpv has it still, with something to spare.
+        const auto part = [&player](const char *kept) {
+            player.event(R"({"event":"property-change","name":"time-pos","data":30})");
+            player.press(Player::repeatWord);
+            QVERIFY(player.wasTold(u"\"ab-loop-a\",30]"_s));
+            player.event(R"({"event":"property-change","name":"time-pos","data":40})");
+            player.press(Player::repeatWord);
+            QVERIFY(player.wasTold(u"demuxer-cache-state"_s) && !player.wasTold(u"ab-loop"_s));
+            player.told.clear();
+            player.event(QByteArray(R"({"request_id":0,"error":"success","data":{)") + kept + "}}");
+        };
+        // The part and 10 seconds before it are 20 seconds. Of 60 MB in 40 seconds that is 30 MB.
+        for (const char *good : {R"("total-bytes":90000000,"fw-bytes":50000000,"seekable-ranges":[{"start":3,"end":9},{"start":29,"end":60}])", R"("total-bytes":110000000,"fw-bytes":50000000,"seekable-ranges":[{"start":0,"end":60}])",
+                 R"("total-bytes":9,"fw-bytes":1,"seekable-ranges":[{"start":20,"end":36}])"}) {
+            part(good);
+            QVERIFY(player.wasTold(u"\"ab-loop-b\",40]"_s) && player.wasTold(u"\"seek\",30,"_s) && player.wasTold(u"is repeated now"_s));
+            player.press(Player::repeatWord);
+            QVERIFY(player.wasTold(u"any more"_s));
+        }
+        for (const char *bad : {R"("total-bytes":100000000,"fw-bytes":50000000,"seekable-ranges":[{"start":29,"end":60}])", R"("total-bytes":9,"fw-bytes":1,"seekable-ranges":[{"start":31,"end":60}])",
+                 R"("total-bytes":9,"fw-bytes":1,"seekable-ranges":[{"start":0,"end":29}])", R"("seekable-ranges":[])"}) {
+            part(bad);
+            QVERIFY(player.wasTold(u"too long"_s) && player.wasTold(u"\"ab-loop-a\",\"no\""_s) && !player.wasTold(u"seek\",30"_s));
+        }
+        // An answer that comes after the next film has begun is about nothing any more.
+        player.event(R"({"event":"property-change","name":"time-pos","data":30})");
         player.press(Player::repeatWord);
-        QVERIFY(player.wasTold(u"show-progress"_s) && !player.wasTold(u"ab-loop"_s));
-        player.press(Player::okWord);
-        QVERIFY(player.wasTold(u"cycle"_s) && !player.wasTold(u"Up repeats a part"_s));
-        // The next one may come from a better sender.
-        player.event(R"({"event":"property-change","name":"seekable"})");
+        player.event(R"({"event":"property-change","name":"time-pos","data":40})");
         player.press(Player::repeatWord);
-        QVERIFY(player.wasTold(u"ab-loop-a"_s));
+        player.play(item);
+        player.told.clear();
+        player.event(R"({"request_id":0,"error":"success","data":{"seekable-ranges":[{"start":0,"end":60}]}})");
+        QVERIFY(player.told.isEmpty());
     }
 
     /// A film that a phone in the house sent has nothing to do with paid films.
@@ -1044,8 +1479,10 @@ private Q_SLOTS:
         item.mime = u"application/vnd.apple.mpegurl"_s;
         item.content = "#EXTM3U\n";
         player.play(item);
-        QVERIFY(player.told.last().contains(u"hex://234558544d33550a"_s));
-        QVERIFY(player.told.last().contains(u"\"demuxer-lavf-format\":\"hls\""_s));
+        const QStringList loads = player.told.filter(u"loadfile"_s);
+        QCOMPARE(loads.size(), 1);
+        QVERIFY(loads[0].contains(u"hex://234558544d33550a"_s));
+        QVERIFY(loads[0].contains(u"\"demuxer-lavf-format\":\"hls\""_s));
     }
 
     /// A live screen that is late catches up, and nothing sent can set its speed.

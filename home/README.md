@@ -1,7 +1,7 @@
 # Crumpet's own home screen for the TV
 
-An early version, to try beside Plasma Bigscreen, which is still what a TV starts into. Open
-"Crumpet's own home screen" there to change over. Settings > Home screen leads back.
+What a TV starts into. It is still young. Plasma Bigscreen is there as well: Settings > Home screen
+leads to it, and "Crumpet's own home screen" there leads back.
 
 ![The home screen](pictures/home.jpg)
 
@@ -27,8 +27,9 @@ Windows key, and with the space bar it opens the quick menu.
 Some apps only know a mouse, drawing programs for example. In those the arrows move a pointer and OK is
 its button: a press clicks, and OK held down while the arrows move draws or drags. With one thumb, hold
 OK until the TV says that the button stays down, move, and press OK to let go. It comes by itself in the
-apps that `onlyKnowsMouse` in `src/decide.cpp` names, because apps don't say this about themselves. The
-quick menu switches it on or off in any other, and that is kept for everyone on the TV. It is the left
+apps that `onlyKnowsMouse` in `src/decide.cpp` names, because apps don't say this about themselves. In those that
+their entry puts among office, drawing, chat and other browsers it comes where neither a mouse nor a keyboard
+is, because a keyboard's Enter would click. Where one is, a note tells once how to get it. The quick menu switches it on or off in any other, and that is kept for everyone on the TV. It is the left
 button only: with the right one KWin would open a menu of its own.
 
 Moving and pressing make small sounds, never over an app or while something plays. Settings > Sound
@@ -158,9 +159,11 @@ ordinary program beside it, so an app that crashes does not take it along.
 | `src/` | What knows the device: apps, windows, keys, controllers, sound, network, the TV, Bluetooth. `decide.cpp` has what can be decided without any of them, and the tests |
 | `ui/` | What is on the screen |
 | `photos/` | [Crumpet Photos](photos/README.md): photos and home videos, a program of its own |
+| `backup/` | [Backup](backup/README.md): a program of its own, on every edition |
 | `help/` | [Crumpet Help](help/README.md): answers when someone is stuck, a program of its own. The build stops when one is no longer true |
 | `weather/` | [Weather and clock](weather/README.md): the forecast, timers and alarms, and the program that rings |
 | `files/` | [Crumpet Files](files/README.md): files on the device and in shared folders at home, a program of its own |
+| `live/` | [Live TV](live/README.md): television from an aerial, with a USB tuner, a program of its own |
 | `words/` | The texts in other languages |
 | `music/` | What plays on the home screen |
 | `startup/` | The sound when the device starts |
@@ -171,7 +174,8 @@ It is written for Crumpet OS and holds no code from Plasma. The libraries it use
 Frameworks, under the LGPL. opusfile, which reads the music, is under the BSD licence.
 
 If it stops by itself it is started again, the second time without the person's own files. After
-four times in a short while, Bigscreen comes back, but not while a child has the device.
+four times in a short while, Bigscreen comes instead, but not while a child has the device. After the
+next update, or going back a version, this one is tried again. Who chose Bigscreen keeps it.
 
 Two things in KWin decided how it is built:
 

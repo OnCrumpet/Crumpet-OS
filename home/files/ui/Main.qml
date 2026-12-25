@@ -62,7 +62,7 @@ Window {
             } })) })
     }
     function askAddress() {
-        type({ title: qsTr("Address of the computer, such as nas or 192.168.1.20"), finish: qsTr("Open"), least: 1, done: typed => {
+        type({ title: qsTr("Address of the computer, such as nas or 192.168.1.20"), finish: qsTr("Open"), least: 1, digits: true, address: true, done: typed => {
             const address = network.addressOf(typed)
             if (address) window.openFolder(address)
             else note.say(qsTr("“%1” cannot be opened as an address.").arg(typed))
@@ -128,7 +128,10 @@ Window {
         id: note
         property string said
         readonly property bool working: work.busy && work.text !== "" && slow.passed
-        function say(text) { said = text; gone.restart() }
+        function say(text) { said = text; opens = false; gone.interval = 7000; gone.restart() }
+        /// Until the app is there: a slow one, or one that gets its file over the network, takes a while.
+        property bool opens: false
+        function sayOpening(name) { say(qsTr("Opening “%1”…").arg(name)); opens = true; gone.interval = 90000; gone.restart() }
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 44 * Look.u }
         width: Math.min(words.implicitWidth, window.width * 0.7) + 72 * Look.u
         height: 84 * Look.u
@@ -171,7 +174,8 @@ Window {
         }
     }
     Connections { target: work; function onTold(text) { note.say(text) } function onDone(path) { folder.after(path); target.after(path); places.soon() } }
-    Connections { target: opener; function onTold(text) { note.say(text) } }
+    Connections { target: opener; function onTold(text) { note.say(text) } function onOpening(name) { note.sayOpening(name) } }
+    onActiveChanged: if (!active && note.opens) { note.opens = false; note.said = "" }
     Connections { target: network; function onCannotKeep() { note.say(qsTr("The password cannot be kept on this device. It counts until Files is closed.")) } }
     Connections { target: places; function onCannotOpen(name) { note.say(qsTr("%1 cannot be read").arg(name)) } }
 }

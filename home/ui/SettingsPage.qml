@@ -158,6 +158,11 @@ FocusScope {
         lines.push({ kind: "switch", label: qsTr("Sounds of the buttons"), about: qsTr("Only here, and never while something plays."), value: device.clicks, run: () => device.clicks = !device.clicks })
         return lines
     }
+    readonly property var videoDid: ({
+        fsrcnnx: qsTr("Last video: the best filter (AI)."), anime4k: qsTr("Last video: a lighter filter (AI)."), lanczos: qsTr("Last video: the lightest filter (no AI)."),
+        slow: qsTr("The graphics chip was too slow for the last video, so it played as it always did."),
+        broken: qsTr("This does not work with the graphics chip in this device. Video plays as it always did."),
+        waiting: qsTr("Play a video full screen in Crumpet Browser, then come back here to see how it did.") })
     function pictureLines() {
         const lines = [
             { kind: "slider", label: qsTr("Size of words and pictures"), sign: "screen", about: qsTr("Here, and in many apps when they are opened again"), value: (device.size - 0.8) / 0.8 * 100, says: Math.round(device.size * 100) + "%",
@@ -165,12 +170,23 @@ FocusScope {
             { kind: "switch", label: qsTr("High contrast"), sign: "contrast", about: qsTr("White on black, with a line around what can be chosen."), value: device.contrast, run: () => device.contrast = !device.contrast }]
         // Also where the voice does not know the language, or nobody could switch it off.
         if (aloud.able || aloud.on) lines.push({ kind: "switch", label: qsTr("Read the screen aloud"), sign: "sound", about: qsTr("Here and in the quick menu. Apps have to do it themselves."), value: aloud.on, run: () => aloud.on = !aloud.on })
+        if (sharper.able) {
+            lines.push({ kind: "switch", label: qsTr("Sharper video"), sign: "film", about: qsTr("Improves 1080p video in the browser on a 4K screen. The graphics chip works harder, so the device can get warmer."), value: sharper.on, run: () => sharper.on = !sharper.on })
+            if (sharper.on) lines.push({ kind: "switch", label: qsTr("Show before and after"), about: qsTr("Left half as it was, right half sharper."), value: sharper.compares, run: () => sharper.compares = !sharper.compares })
+            if (sharper.on && videoDid[sharper.did]) lines.push({ kind: "says", sign: "info", label: videoDid[sharper.did] })
+        }
         const best = device.modes.find(m => m.best), used = device.modes.find(m => m.used)
         if (!device.modes.length) return lines
         lines.push({ kind: "head", label: qsTr("Resolution") })
         if (best) lines.push({ kind: "choice", label: qsTr("Best for this TV"), about: qsTr("%1. The TV names it itself.").arg(best.name), value: best.used, run: () => device.setMode(best.id) })
         if (used && !used.best) lines.push({ kind: "choice", label: used.name, value: true })
         if (device.modes.length > 1) lines.push({ kind: "go", label: qsTr("More resolutions"), run: () => go("modes") })
+        const cannot = qsTr("The TV and this device cannot do it together here. Another socket of the TV, or a setting in it, may help.")
+        lines.push({ kind: "head", label: qsTr("Films and games") })
+        lines.push(device.hdr === "no" ? { kind: "says", heard: true, sign: "info", label: qsTr("No HDR"), about: cannot }
+            : { kind: "switch", label: "HDR", about: qsTr("Brighter lights and more colours, in apps that can do it."), value: device.hdr === "on", run: () => device.setHdr(device.hdr !== "on") })
+        lines.push(device.vrr === "no" ? { kind: "says", heard: true, sign: "info", label: qsTr("No changing refresh rate (VRR)"), about: cannot }
+            : { kind: "switch", label: qsTr("Changing refresh rate (VRR)"), about: qsTr("Smoother games. Used only by what fills the screen."), value: device.vrr === "on", run: () => device.setVrr(device.vrr !== "on") })
         lines.push({ kind: "says", label: qsTr("Is a resolution or rate missing?"), about: qsTr("This is all that the TV and this device can do together here. A different cable, or another socket of the TV, may offer more.") })
         return lines
     }
@@ -192,7 +208,7 @@ FocusScope {
     function linesInside() {
         const choice = (item, used, run) => ({ kind: "choice", label: item.name, about: (item.others || []).join(", "), says: item.time || "", value: item.id === used, run: run })
         const more = (label, to) => ({ kind: "go", label: label, run: () => go(to) })
-        if (inside === "modes") return device.modes.map(m => ({ kind: "choice", label: m.name, value: m.used, says: m.best ? qsTr("Best for this TV") : "", run: () => device.setMode(m.id) }))
+        if (inside === "modes") return device.modes.map(m => ({ kind: "choice", label: m.name, about: m.best ? qsTr("The TV names it itself.") : "", value: m.used, says: m.best ? qsTr("Best for this TV") : "", run: () => device.setMode(m.id) }))
         if (inside === "languages") return place.languages.map(l => choice(l, place.language, () => { place.changeLanguage(l.id); up(true) }))
         if (inside === "countries" || inside === "allCountries") {
             const lines = place.countries(inside === "allCountries").map(c => choice(c, place.country, () => {
@@ -231,9 +247,9 @@ FocusScope {
             { kind: "switch", label: qsTr("Less movement"), about: qsTr("Things change at once instead of sliding."), value: device.calm, run: () => device.calm = !device.calm },
             { kind: "switch", label: qsTr("Show “Get started”"), about: qsTr("A row with a few things to add to a new device."), value: device.suggests, run: () => device.suggests = !device.suggests },
             { kind: "switch", label: qsTr("Show system tools"), about: qsTr("A last row with the programs that came with the system, such as a terminal. Most need a mouse."), value: device.showTools, run: () => device.showTools = !device.showTools },
-            { kind: "go", label: qsTr("Go back to Plasma Bigscreen"), about: qsTr("KDE's home screen for TVs. You can return from there."), sign: "restart",
-              run: () => ask({ title: qsTr("Go back to Plasma Bigscreen?"), text: qsTr("Open apps are closed. To return, open “Crumpet's own home screen” there.") + (family.children.length ? " " + qsTr("The children have no home screens of their own there, and nothing keeps them in one.") : ""), choices: [
-                  { label: qsTr("Go back"), run: () => device.useBigscreen() }, { label: qsTr("Stay here") }] }) },
+            { kind: "go", label: qsTr("Use Plasma Bigscreen instead"), about: qsTr("KDE's home screen for TVs. You can return from there."), sign: "restart",
+              run: () => ask({ title: qsTr("Use Plasma Bigscreen instead?"), text: qsTr("Open apps are closed. To return, open “Crumpet's own home screen” there.") + (family.children.length ? " " + qsTr("The children have no home screens of their own there, and nothing keeps them in one.") : ""), choices: [
+                  { label: qsTr("Use Bigscreen"), run: () => device.useBigscreen() }, { label: qsTr("Stay here") }] }) },
             { kind: "head", label: qsTr("Make it yours") },
             { kind: "says", label: qsTr("Every page is a plain file"), about: qsTr("Copy one from /usr/share/crumpet-home/ui to ~/.local/share/crumpet-home/ui and change it. If it does not work, the original is used.") }]
     }
@@ -245,8 +261,9 @@ FocusScope {
             { kind: "head", label: qsTr("What it asks for by itself") },
             { label: qsTr("Automatic updates"), sign: "update", says: device.automatic ? ways[device.automatic] : "", about: device.automatic === "off" ? "" : device.added.length ? qsTr("Once a day, from GitHub, and what you added from Arch Linux.") : qsTr("Once a day, from GitHub."), run: () => show("system") },
             ...(network.canAsk ? [{ kind: "switch", label: qsTr("Is there internet?"), sign: "wifi-3", about: qsTr("Every few minutes, from Arch Linux, which this system is made from."), value: network.asks, run: () => network.asks = !network.asks }] : []),
-            asks(qsTr("What time is it?"), "clock", qsTr("About every half hour, from time servers that volunteers run.")),
+            asks(qsTr("What time is it?"), "clock", qsTr("About every half hour, from time servers that volunteers run. With a wrong clock, websites and updates stop working.")),
             asks(qsTr("The weather"), "globe", qsTr("Only after you chose a place. The Norwegian weather service learns the place to about a kilometre.")),
+            asks(qsTr("Your backups"), "backup", qsTr("Only to a place that you connected in Backup. They are locked with your code before they leave.")),
             { kind: "says", sign: "info", label: qsTr("Whoever is asked sees your internet address"), about: qsTr("That is so with everything on the internet.") },
             { kind: "head", label: qsTr("Apps") },
             { kind: "says", label: qsTr("Every app decides itself what it sends"), about: qsTr("Crumpet Market and Crumpet Browser each have a page about it in their own settings.") }]
@@ -312,6 +329,11 @@ FocusScope {
         }
     }
     Connections {
+        target: sharper
+        function onCouldNot() { page.tell(qsTr("Sharper video"), page.videoDid.broken) }
+        function onCouldNotKeep() { page.tell(qsTr("That did not work"), qsTr("This could not be kept. The storage may be full.")) }
+    }
+    Connections {
         target: network
         function onCouldNotJoin(name, why, wrongPassword) {
             // In the middle of typing something else, or in an app.
@@ -343,6 +365,8 @@ FocusScope {
     onVisibleChanged: if (!visible) { bluetooth.answer(""); childrenPages.reset() }   // The question went with the page.
     // Nothing says when a new version has been checked.
     Timer { interval: 20000; repeat: true; running: page.visible && page.section === "system" && device.trial; onTriggered: device.readSystem() }
+    // How the last video did, also right after coming back from it.
+    Timer { interval: 5000; repeat: true; triggeredOnStart: true; running: page.visible && page.section === "picture" && windows.atHome; onTriggered: sharper.look() }
     // Networks come and go. While they are on the screen, look again now and then.
     Timer { interval: 15000; repeat: true; running: page.visible && page.section === "network"; onTriggered: network.look() }
 
@@ -355,7 +379,7 @@ FocusScope {
         width: Math.min(480 * Look.u, (page.width - 2 * Look.side) * 0.38)
         height: parent.height - y - 60 * Look.u
         list: page.sections
-        onCurrentIndexChanged: if (activeFocus) { page.section = page.sections[currentIndex].name; page.inside = ""; page.trail = []; childrenPages.reset(); right.toFirst(); page.opened() }
+        onCurrentIndexChanged: if (activeFocus && currentIndex >= 0) { page.section = page.sections[currentIndex].name; page.inside = ""; page.trail = []; childrenPages.reset(); right.toFirst(); page.opened() }
         onBack: page.back()
         Keys.onRightPressed: if (!place.rightToLeft) right.enter()
         Keys.onLeftPressed: if (place.rightToLeft) right.enter()

@@ -19,7 +19,8 @@
  "Ask for a PIN": "Chiedi un PIN",
  "Before the system is changed, taken back a version or erased.": "Prima di modificare il sistema, tornare a una versione precedente o cancellarlo.",
  "Don't ask": "Non chiedere",
- "Nothing to remember. Fine as long as you only open apps you trust, as they can then change the system.": "Niente da ricordare. Va bene finché apri solo app di cui ti fidi, perché possono poi modificare il sistema.",
+ "Nothing to remember. Add only apps you trust: without a PIN, an app could change the system.": "Niente da ricordare. Aggiungi solo app di cui ti fidi: senza PIN, un’app potrebbe modificare il sistema.",
+ "You can choose a PIN later in the settings.": "Puoi scegliere un PIN più tardi nelle impostazioni.",
  "Start": "Inizia",
  "The same PIN once more": "Lo stesso PIN ancora una volta",
  "The new PIN, 4 digits or more": "Il nuovo PIN, almeno 4 cifre",
@@ -111,6 +112,8 @@
  "What it sends by itself": "Che cosa invia da solo",
  "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "Chiede gli aggiornamenti e l’ora, e se internet funziona. Non invia nessun nome né nulla di ciò che fai. I server vedono il tuo indirizzo internet, come ogni sito web.",
  "Children on this TV?": "Ci sono bambini che usano questa TV?",
- "Each can have a home screen of their own, with the apps and times you choose. You find that later in the settings.": "Ognuno può avere una propria schermata iniziale, con le app e gli orari che scegli tu. Lo trovi più tardi nelle impostazioni.",
- "The first start takes a little longer.": "Il primo avvio richiede un po’ più di tempo."
+ "Each can have a home screen of their own, with the apps and times you choose. The last page leads you there.": "Ognuno può avere una propria schermata iniziale, con le app e gli orari che scegli tu. L’ultima pagina ti ci porta.",
+ "The first start takes a little longer.": "Il primo avvio richiede un po’ più di tempo.",
+ "Opens the settings where you add each child.": "Apre le impostazioni dove aggiungi ogni bambino.",
+ "Start with the children’s screens": "Inizia con le schermate dei bambini"
 }

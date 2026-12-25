@@ -19,6 +19,8 @@
 #include "pin.h"
 #include "pictures.h"
 #include "playing.h"
+#include "progress.h"
+#include "sharper.h"
 #include "sound.h"
 #include "startup.h"
 #include "tv.h"
@@ -28,6 +30,7 @@
 #include "../weather/src/clock.h"
 #include <QCommandLineParser>
 #include <QDBusConnection>
+#include <QDBusMessage>
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -35,6 +38,7 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QProcess>
+#include <QQuickWindow>
 #include <QStandardPaths>
 #include <QWindow>
 
@@ -98,8 +102,10 @@ int main(int argc, char **argv)
     Notices notices;
     Agent agent;
     Playing playing;
+    Progress progress;
     Batteries batteries;
     Clicks clicks(share + u"/clicks"_s);
+    Sharper sharper;
     Aloud aloud;
     const auto speak = [&] { aloud.setProperty("language", place.property("language")); };
     QObject::connect(&place, &Setup::changed, &aloud, speak);
@@ -112,9 +118,10 @@ int main(int argc, char **argv)
     const auto hold = [&] {
         const QVariantMap child = family.child().toMap();
         const bool grown = family.who() == "grown"_L1;
-        apps.hold(!grown, child.value(u"apps"_s).toStringList(), child.value(u"id"_s).toString());
+        const QStringList may = child.value(u"apps"_s).toStringList();
+        apps.hold(!grown, may, child.value(u"id"_s).toString(), family.lent());
         // While nobody has said who they are, what the grown-ups left open stays open, covered.
-        windows.hold(family.who(), !child.isEmpty(), child.value(u"apps"_s).toStringList());
+        windows.hold(family.who(), !child.isEmpty(), family.lent() ? may + QStringList{decide::casting} : may);
     };
     QObject::connect(&family, &Family::changed, &apps, hold);
     QObject::connect(&family, &Family::changed, &apps, [&, tidied = false]() mutable {
@@ -134,7 +141,7 @@ int main(int argc, char **argv)
     QObject::connect(&pads, &Pads::homeButtonGone, &keys, &Keys::homeButtonGone);
     // After what was already sent of its keys.
     QObject::connect(&pads, &Pads::unplugged, &pointer, &Pointer::letGo, Qt::QueuedConnection);
-    QObject::connect(&keys, &Keys::pressed, &pads, &Pads::send);
+    QObject::connect(&keys, &Keys::pressed, &pads, [&pads](Qt::Key key, bool down) { pads.send(key, down); });
     QObject::connect(&keys, &Keys::taken, &pads, &Pads::setMenu);
     QObject::connect(&keys, &Keys::typed, &pads, &Pads::putDown);
     QObject::connect(&keys, &Keys::volume, &sound, &Sound::step);
@@ -172,10 +179,12 @@ int main(int argc, char **argv)
         context->setContextProperty(u"pads"_s, &pads);
         context->setContextProperty(u"pointer"_s, &pointer);
         context->setContextProperty(u"playing"_s, &playing);
+        context->setContextProperty(u"progress"_s, &progress);
         context->setContextProperty(u"batteries"_s, &batteries);
         context->setContextProperty(u"clicks"_s, &clicks);
         context->setContextProperty(u"music"_s, &music);
         context->setContextProperty(u"startup"_s, &startup);
+        context->setContextProperty(u"sharper"_s, &sharper);
         context->setContextProperty(u"aloud"_s, &aloud);
         context->setContextProperty(u"door"_s, &door);
         engine->load(QUrl::fromLocalFile(files + u"/Main.qml"_s));
@@ -194,6 +203,12 @@ int main(int argc, char **argv)
     auto *home = qobject_cast<QWindow *>(engine->rootObjects().constFirst());
     windows.setHome(home);
     keys.watch(home);
+    // The first picture of the home screen is there: KWin takes its usual arrow. See session/crumpet-tv-session.
+    QObject::connect(qobject_cast<QQuickWindow *>(home), &QQuickWindow::frameSwapped, &app, [] {
+        auto change = QDBusMessage::createSignal(u"/KGlobalSettings"_s, u"org.kde.KGlobalSettings"_s, u"notifyChange"_s);
+        change << 5 << 0; // the arrow, as Plasma's settings say it
+        QDBusConnection::sessionBus().send(change);
+    }, Qt::ConnectionType(Qt::QueuedConnection | Qt::SingleShotConnection));
     door.open();
     return app.exec();
 }

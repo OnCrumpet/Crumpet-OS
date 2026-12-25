@@ -222,7 +222,7 @@
  "The home screen looks different than before": "होम स्क्रीन पहले से अलग दिख रही है",
  "This device has two home screens, Crumpet's own and Plasma Bigscreen. If Crumpet's own stops several times in a row, the other one takes over.": "इस डिवाइस में दो होम स्क्रीन हैं, Crumpet की अपनी और Plasma Bigscreen। अगर Crumpet वाली लगातार कई बार बंद हो जाए, तो दूसरी उसकी जगह ले लेती है।",
  "In Plasma Bigscreen, open “Crumpet's own home screen”.": "Plasma Bigscreen में “Crumpet's own home screen” खोलें।",
- "Your apps and files are the same in both. To change on purpose, use {Go back to Plasma Bigscreen} on the page {Home screen} of the settings.": "आपके ऐप और फ़ाइलें दोनों में वही रहते हैं। अपनी मर्ज़ी से बदलना हो, तो सेटिंग के {Home screen} पेज पर {Go back to Plasma Bigscreen} चुनें।",
+ "Your apps and files are the same in both. To change on purpose, use {Use Plasma Bigscreen instead} on the page {Home screen} of the settings.": "आपके ऐप और फ़ाइलें दोनों में वही रहते हैं। अपनी मर्ज़ी से बदलना हो, तो सेटिंग के {Home screen} पेज पर {Use Plasma Bigscreen instead} चुनें।",
  "I want to ask a person": "मुझे किसी इंसान से पूछना है",
  "Somebody who helps you will want to know what is below. Read it to them, or take a photo. It is only shown here and sent nowhere.": "जो आपकी मदद करेगा, उसे नीचे लिखी बातें जाननी होंगी। उसे पढ़कर सुनाएँ या फ़ोटो ले लें। यह केवल यहाँ दिखता है और कहीं नहीं भेजा जाता।",
  "Say what you wanted to do, what you pressed and what happened instead.": "बताएँ कि आप क्या करना चाहते थे, आपने क्या दबाया और उसकी जगह क्या हुआ।",
@@ -242,5 +242,12 @@
  "Processor": "प्रोसेसर",
  "Memory": "मेमोरी",
  "Right now": "इस समय",
- "Some of the games there are not on this device yet. They come when a grown-up says yes.": "वहाँ के कुछ गेम अभी इस डिवाइस पर नहीं हैं। किसी बड़े के हाँ कहने पर वे आते हैं।"
+ "Some of the games there are not on this device yet. They come when a grown-up says yes.": "वहाँ के कुछ गेम अभी इस डिवाइस पर नहीं हैं। किसी बड़े के हाँ कहने पर वे आते हैं।",
+ "How do I watch television from an aerial?": "एंटीना से टीवी कैसे देखूँ?",
+ "You need a USB TV tuner and an aerial. Then the free channels of your area work without internet.": "आपको एक यूएसबी टीवी ट्यूनर और एंटीना चाहिए। फिर आपके इलाके के मुफ़्त चैनल बिना इंटरनेट चलते हैं।",
+ "Plug the tuner into the device and the aerial into the tuner. Then open {app:live}.": "ट्यूनर को डिवाइस में और एंटीना को ट्यूनर में लगाएँ। फिर {app:live} खोलें।",
+ "Choose {Find channels}. This takes a few minutes, and you only do it once.": "{Find channels} चुनें। इसमें कुछ मिनट लगते हैं और यह बस एक बार करना है।",
+ "While you watch, up and down change the channel, left goes back ten seconds, and OK brings up {Guide} and {Pause}.": "देखते समय ऊपर और नीचे से चैनल बदलता है, बाएँ से दस सेकंड पीछे जाते हैं, और OK से {Guide} और {Pause} दिखते हैं।",
+ "If a channel is missing or the picture breaks up, move the aerial nearer to a window or higher up. Then look again: OK, {Channels}, {Find channels}.": "कोई चैनल न मिले या तस्वीर टूटे तो एंटीना को खिड़की के पास या ऊपर रखें। फिर दोबारा ढूँढें: OK, {Channels}, {Find channels}।",
+ "It receives ATSC 1.0 (United States, Canada, Mexico, South Korea), DVB-T and DVB-T2 (Europe and many other countries). It does not receive cable, satellite, ISDB-T or ATSC 3.0, and it cannot show encrypted channels.": "यह ATSC 1.0 (अमेरिका, कनाडा, मेक्सिको, दक्षिण कोरिया), DVB-T और DVB-T2 (यूरोप और कई दूसरे देश) पकड़ता है। केबल, सैटेलाइट, ISDB-T या ATSC 3.0 नहीं पकड़ता, और एन्क्रिप्टेड चैनल नहीं दिखा सकता।"
 }

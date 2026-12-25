@@ -37,6 +37,23 @@ Item {
             keyClick(Qt.Key_Return)
             compare(top.ran, 1)
         }
+        function test_upLeadsRoundButNotToALineInRed() {
+            const three = ["Rename", "Move", "Take it away"].map(label => ({ label: label, run: () => top.ran++ }))
+            lines.round = true
+            lines.list = three
+            lines.toFirst(); lines.forceActiveFocus()
+            keyClick(Qt.Key_Up)
+            compare(lines.currentIndex, 2)
+            keyClick(Qt.Key_Down)
+            compare(lines.currentIndex, 0)
+            lines.list = [three[0], three[1], Object.assign({ danger: true }, three[2])]
+            lines.toFirst()
+            keyClick(Qt.Key_Up)
+            compare(lines.currentIndex, 0)
+            keyClick(Qt.Key_Down); keyClick(Qt.Key_Down)
+            compare(lines.currentIndex, 2)
+            lines.round = false
+        }
         function test_leftAndRightGoFromLetterToLetter() {
             const names = ["Albania", "Austria", "Belgium", "Canada", "Chile", "Cuba"]
             lines.list = lines.lettered(names.map(name => ({ label: name, letter: name[0], run: () => top.ran++ })))
@@ -63,6 +80,31 @@ Item {
             lines.list = lines.list.slice()
             compare(at(), "Canada")
             compare(top.ran, 0)
+        }
+        // A new line lights up slowly, so with a new one for each press its words are dark on dark.
+        function test_aLineThatSaysAnotherValueStaysTheSame() {
+            const at = value => [{ label: "Home" }, { kind: "slider", label: "Volume", value: value, change: () => {} }]
+            lines.list = at(40)
+            lines.toFirst(); lines.step(1); lines.forceActiveFocus()
+            const before = lines.currentItem
+            lines.list = at(35)
+            verify(lines.currentItem === before)
+            compare(lines.currentItem.modelData.value, 35)
+            lines.list = [...at(30), { label: "Settings" }]
+            compare(lines.count, 3)
+            compare(lines.currentIndex, 1)
+            compare(lines.currentItem.modelData.value, 30)
+        }
+        SignalSpy { id: moves; target: lines; signalName: "currentIndexChanged" }
+        // "Turn off" becomes "Press again: Turn off", which is forgotten when the remote leaves the line.
+        function test_newWordsDoNotMoveTheRemote() {
+            lines.list = [{ label: "Restart" }, { label: "Turn off" }]
+            lines.toFirst(); lines.step(1)
+            moves.clear()
+            lines.list = [{ label: "Restart" }, { label: "Press again: Turn off" }]
+            compare(moves.count, 0)
+            compare(lines.currentIndex, 1)
+            compare(lines.currentItem.modelData.label, "Press again: Turn off")
         }
         function test_aLineWithNewWordsKeepsThePlaceToo() {
             const last = { label: "Off" }

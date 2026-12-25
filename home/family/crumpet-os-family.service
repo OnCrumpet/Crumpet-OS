@@ -19,4 +19,5 @@ ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes
 NoNewPrivileges=yes
-RestrictAddressFamilies=AF_UNIX
+# The second is for asking the kernel which network card is behind a phone's address.
+RestrictAddressFamilies=AF_UNIX AF_NETLINK

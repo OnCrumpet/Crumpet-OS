@@ -1,0 +1,25 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Crumpet OS"
+            }
+        ],
+        "Category": "Appearance",
+        "Description": "Makes full-screen 1080p video sharper on a 4K screen",
+        "EnabledByDefault": false,
+        "License": "GPL-3.0",
+        "Name": "Sharper video",
+        "Name[de]": "Schärferes Video",
+        "Name[es]": "Vídeo más nítido",
+        "Name[fr]": "Vidéo plus nette",
+        "Name[it]": "Video più nitido",
+        "Name[pt_BR]": "Vídeo mais nítido",
+        "Name[ru]": "Более чёткое видео",
+        "Name[ar]": "فيديو أوضح",
+        "Name[hi]": "अधिक स्पष्ट वीडियो",
+        "Name[ja]": "動画をくっきり",
+        "Name[ko]": "더 선명한 동영상",
+        "Name[zh_CN]": "更清晰的视频"
+    }
+}

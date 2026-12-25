@@ -6,7 +6,7 @@ family serve    answers crumpet-os-family and the home screen. The socket is sta
 A request is one line of JSON with "do" in it, and so is the answer, see docs/FAMILY.md. Time is
 counted here, because an app of a child runs as the same user as the home screen.
 """
-import contextlib, datetime, json, os, select, socket, subprocess, sys, time
+import contextlib, datetime, ipaddress, json, os, secrets, select, socket, subprocess, sys, time
 
 HERE = os.environ.get("CRUMPET_FAMILY", "/var/lib/crumpet-os/family")
 PROTECTION = os.environ.get("CRUMPET_PROTECTION", "/var/lib/crumpet-os/protection")
@@ -14,6 +14,9 @@ PROTECT = os.environ.get("CRUMPET_PROTECT", "/usr/lib/crumpet-os/protect")
 MOST = 12                # children
 WISHES = 12              # that a child can have at a time
 PASS = 180               # seconds that a right PIN lasts, unless it is ended before
+IP = os.environ.get("CRUMPET_IP", "ip")
+KEEP = 600               # seconds in which the phone to be let in always has to come
+LENT = 4 * 3600          # seconds that a phone may show something while a child has the device
 SAVE = 60                # seconds between two times that what was used is written down
 DAYS = 7                 # that are kept, for a clock that is put right
 NOT_KEPT = "This could not be kept. The storage may be full."
@@ -58,12 +61,34 @@ def clean_child(raw):
             "limits": {kind: clean_limits(raw["limits"][kind]) for kind in ("school", "free")}}
 
 
+def card_of(address):
+    """The network card behind an address on this network, as the kernel knows it from talking to it, or None.
+    The address itself is somebody else's tomorrow. A phone may have made this number up, but keeps it for
+    each network."""
+    try:
+        where = ipaddress.ip_address(address)
+        where = getattr(where, "ipv4_mapped", None) or where
+        scope = getattr(where, "scope_id", None)
+        said = subprocess.run([IP, "-j", "neigh", "show", "to", str(where).partition("%")[0], *(["dev", scope] if scope else [])],
+                              stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, timeout=3, check=True).stdout
+        cards = {one["lladdr"] for one in json.loads(said or b"[]") if one.get("lladdr") and not {"FAILED", "INCOMPLETE"} & set(one.get("state", []))}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError) as error:
+        print(f"Whose address this is cannot be found out: {error}", file=sys.stderr)
+        return None
+    return cards.pop() if len(cards) == 1 else None
+
+
 class Family:
     def __init__(self, clock=time.monotonic, since_start=lambda: time.clock_gettime(time.CLOCK_BOOTTIME),
                  now=datetime.datetime.now, boot=None):
         self.clock, self.since_start, self.now = clock, since_start, now
         self.boot = boot or open("/proc/sys/kernel/random/boot_id").read().strip()
         self.pass_until = None
+        self.lent = None                # until when, and a name for this one time. Not kept: a restart ends it
+        self.phone = None               # the address let in this time, or "" once it may be somebody else's
+        self.keep = None                # until when the first one is to be let in always
+        self.own_kept = None            # True once it was, or why not: "late" or "no"
+        self.only = None                # the card of the only one that may be let in this time
         self.last = clock()
         self.started = None             # when the device did, going by the clock
         self.others = []                # see look_at_clock
@@ -77,10 +102,15 @@ class Family:
         self.lost = rules is None
         # Who asked for the PIN before this question was there has answered it.
         self.rules = {"children": [], "days_off": [6, 7], "ask_first": True, "ask_to_swap": False, "swap_settled": bool((rules or {}).get("ask_to_swap")),
-                      "may_wish": True, "next": 1, **(rules or {})}
+                      "may_wish": True, "next": 1, "own": {}, **(rules or {})}
+        # Only a convenience: whatever is wrong with it, nobody is kept out of the device by it.
+        own = self.rules["own"] if isinstance(self.rules["own"], dict) else {}
+        self.rules["own"] = {who: one for who, one in own.items() if isinstance(one, dict) and isinstance(one.get("card"), str) and isinstance(one.get("day"), str)}
         self.state = {"who": None, "boot": None, "day": None, "used": {}, "more": {}, "days": {}, **(self.read("today.json") or {})}
         # Not with the rules: a child writes these.
         self.wishes = {who: list(apps) for who, apps in (self.read("wishes.json") or {}).items() if isinstance(apps, list)}
+        # Apps that a child put aside. They may still open them: this is only for their own page.
+        self.aside = {who: list(apps) for who, apps in (self.read("aside.json") or {}).items() if isinstance(apps, list)}
         self.written = True             # today.json is as it is here
         self.kept = self.state["who"]   # who has the device, says today.json
         if self.state["boot"] != self.boot:
@@ -174,6 +204,12 @@ class Family:
         if wishes != self.wishes:
             self.write("wishes.json", wishes)
             self.wishes = wishes
+
+    def keep_aside(self, who, apps):
+        aside = {one: put for one, put in {**self.aside, who: apps}.items() if put and self.child(one)}
+        if aside != self.aside:
+            self.write("aside.json", aside)
+            self.aside = aside
 
     # --- Time
 
@@ -310,7 +346,7 @@ class Family:
     def come_back(self):
         """The device started or woke up, and whoever has the remote may be somebody else. A child
         stays, as pulling the plug must not lead anywhere."""
-        self.pass_until = None
+        self.pass_until = self.lent = None
         if self.state["who"] == "grown" and self.rules["ask_first"]:
             self.state["who"] = None
         self.save_state()
@@ -339,13 +375,79 @@ class Family:
         if self.who() != "grown" and not self.passed():
             raise No("This needs the PIN.")
 
+    def lend(self, child, on, always=False, other=False):
+        """A phone may show something while this child has the device. Casting (cast/) asks for it, and
+        lets in one phone each time. With `always` that one is kept, and needs no PIN from then on.
+        With `other` a grown-up chose any phone, so it is no yes to the child's own once the PIN is over."""
+        if child["id"] != self.state["who"]:
+            raise No("This child does not have the device.")
+        if on:
+            own = None if self.passed() else self.rules["own"].get(child["id"], {}).get("card")
+            if not own or other:
+                self.grown_only()
+            self.lent, self.phone = (self.clock() + LENT, secrets.token_hex(8)), None
+            self.keep, self.own_kept, self.only = self.clock() + KEEP if always and not own else None, None, own
+        else:
+            self.lent = None
+
+    def take(self, lent, phone):
+        """Casting let in this phone. It is remembered here, as casting itself comes and goes: the child
+        who opens it again would be the one to allow the next. Without a phone: nobody is in any more."""
+        if not isinstance(phone, str) or len(phone) > 64:
+            raise ValueError
+        if not lent or lent != self.lent_now():
+            raise No("Nothing may be shown to this child now.")
+        if phone and self.only:
+            # Known by its card each time, so it may come with another address.
+            if card_of(phone) != self.only:
+                raise No("Only their own phone is allowed.")
+            self.phone = phone
+        elif self.phone is None if phone else self.phone:
+            if phone and self.keep:
+                self.own_kept = "late" if not self.keeps() else self.keep_own(phone) or "no"
+                self.keep = None
+            self.phone = phone
+        elif phone and phone != self.phone:
+            raise No("Another phone was allowed already.")
+
+    def keeps(self):
+        """Not for as long as the time itself: the grown-up is gone by then, and whoever is there would
+        choose the phone that is let in for good."""
+        return bool(self.lent and self.phone is None and self.keep and self.clock() < self.keep)
+
+    def keep_own(self, phone):
+        """If its card is not known, or there is no room, it is let in this time only."""
+        card = card_of(phone)
+        if not card:
+            return False
+        try:
+            self.save_rules({**self.rules, "own": {**self.rules["own"], self.state["who"]: {"card": card, "day": self.now().date().isoformat()}}})
+        except OSError as error:
+            print(f"Their own phone could not be kept: {error}", file=sys.stderr)
+            return False
+        return True
+
+    def disown(self, who):
+        own = {one: card for one, card in self.rules["own"].items() if one != who}
+        if own != self.rules["own"]:
+            self.save_rules({**self.rules, "own": own})
+        if who == self.state["who"] and self.only:
+            self.lent = None
+
+    def lent_now(self):
+        child = self.child(self.state["who"])
+        if self.lent and (self.clock() >= self.lent[0] or not child or self.left(child)[0] == 0):
+            self.lent = None
+        return self.lent and self.lent[1]
+
     def status(self):
         children = []
         for child in self.rules["children"]:
             left, why, again = self.left(child)
-            children.append({**child, "wishes": self.wishes.get(child["id"], []), "left": left, "why": why, "again": again,
+            children.append({**child, "wishes": self.wishes.get(child["id"], []), "aside": [app for app in self.aside.get(child["id"], []) if app in child["apps"]], "own": self.rules["own"].get(child["id"], {}).get("day"), "left": left, "why": why, "again": again,
                              "used": int(self.state["used"].get(child["id"], 0)), "more": int(self.state["more"].get(child["id"], 0))})
-        return {"who": self.who(), "children": children, "passed": self.passed(), "can": self.mode() == "ask", "lost": self.lost,
+        return {"who": self.who(), "children": children, "passed": self.passed(), "can": self.mode() == "ask", "lost": self.lost, "lent": self.lent_now(),
+                "phone": self.phone if self.lent else None, "only": bool(self.lent and self.only), "keeps": self.keeps(), "kept": self.own_kept if self.lent else None,
                 **{name: self.rules[name] for name in ("days_off", "ask_first", "ask_to_swap", "swap_settled", "may_wish")}}
 
     def unlock(self, pin):
@@ -372,11 +474,22 @@ class Family:
             # Or this would be the way round it: nobody first, then the other child.
             self.grown_only()
         before, self.state["who"] = self.state["who"], who
-        self.pass_until = None
+        self.pass_until = self.lent = None
         if not self.save_state() and self.child(who) and self.kept == "grown":
             # Pulling the plug would hand the child a grown-up's device.
             self.state["who"] = before
             raise No(NOT_KEPT)
+
+    def put_aside(self, child, app, on):
+        """A child puts away what they do not like, or takes it back. Nothing is given or taken by it."""
+        if child["id"] != self.state["who"]:
+            self.grown_only()
+        put = [one for one in self.aside.get(child["id"], []) if one != app and one in child["apps"]]
+        if on:
+            if app not in child["apps"]:
+                raise ValueError
+            put.append(app)
+        self.keep_aside(child["id"], put)
 
     def wish(self, child, app, on):
         """A child asks for an app, or thinks better of it. It opens nothing: a grown-up decides."""
@@ -445,6 +558,9 @@ class Family:
             # What they have now is no wish any more. If that cannot be written, it is only shown once more.
             with contextlib.suppress(OSError):
                 self.keep_wishes(child["id"], [] if new else [app for app in self.wishes.get(child["id"], []) if app not in child["apps"]])
+            # And what is given again is there again.
+            with contextlib.suppress(OSError):
+                self.keep_aside(child["id"], [] if new else [app for app in self.aside.get(child["id"], []) if app in child["apps"]])
             if first:
                 # Whoever adds the first one is a grown-up, and not asked who they are.
                 self.state["who"] = "grown"
@@ -453,14 +569,26 @@ class Family:
         elif what == "remove":
             self.grown_only()
             who = request["who"]
-            self.save_rules({**self.rules, "children": [c for c in self.rules["children"] if c["id"] != who]})
+            self.save_rules({**self.rules, "children": [c for c in self.rules["children"] if c["id"] != who],
+                             "own": {one: card for one, card in self.rules["own"].items() if one != who}})
             for part in ("used", "more"):
                 self.state[part].pop(who, None)
             self.save_state()
             with contextlib.suppress(OSError):
                 self.keep_wishes(who, [])
+            with contextlib.suppress(OSError):
+                self.keep_aside(who, [])
         elif what == "wish":
             self.wish(self.child(request["who"]) or {}, request["app"], request["on"] is True)
+        elif what == "aside":
+            self.put_aside(self.child(request["who"]) or {}, request["app"], request["on"] is True)
+        elif what == "lend":
+            self.lend(self.child(request["who"]) or {"id": ""}, request["on"] is True, request.get("always") is True, request.get("other") is True)
+        elif what == "disown":
+            self.grown_only()
+            self.disown(request["who"])
+        elif what == "take":
+            self.take(request["lent"], request["phone"])
         elif what == "look":
             self.look(self.child(request["who"]) or {}, request["picture"])
         elif what == "set":

@@ -1,0 +1,10 @@
+#!/bin/bash
+# Compiles the upscaler inside the image that is being made, so that it always fits the KWin in
+# it. The compiler and what comes with it are only there while this runs.
+set -ex
+[[ " $PROFILES " == *" tv "* ]] && page=ON || page=OFF
+cmake -S "$SRCDIR/upscaler" -B "$BUILDDIR/upscaler" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+  -DKDE_INSTALL_USE_QT_SYS_PATHS=ON -DNETWORKS="$SRCDIR/apps/networks" -DTV_SETTINGS=$page
+cmake --build "$BUILDDIR/upscaler"
+ctest --test-dir "$BUILDDIR/upscaler" --output-on-failure
+DESTDIR=$DESTDIR cmake --install "$BUILDDIR/upscaler" --strip

@@ -36,7 +36,8 @@ private Q_SLOTS:
     {
         // It ends when the file "go" is there: with 1 if "fails" is there too. When it is stopped it says so.
         write(at(u"bin/flatpak"_s), "#!/bin/bash\ncd \"${0%/*}/..\"\ntrap 'touch stopped; exit 143' TERM\necho \"${!#}\" >> asked\n"
-                                    "while [ ! -e go ]; do sleep 0.02; done\n[ ! -e fails ]\n");
+                                    "echo \"$LC_ALL\" > language\necho Looking for matches…\n"
+                                    "while [ ! -e go ]; do sleep 0.02; if [ -e far ]; then cat far; rm far; fi; done\n[ ! -e fails ]\n");
         QVERIFY(QFile::setPermissions(at(u"bin/flatpak"_s), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
         qputenv("PATH", at(u"bin"_s).toUtf8() + ":" + qgetenv("PATH"));
         qputenv("XDG_DATA_HOME", at(u"data"_s).toUtf8());
@@ -44,7 +45,7 @@ private Q_SLOTS:
     }
     void init()
     {
-        for (const char *name : {"asked", "go", "fails", "stopped", "kept"})
+        for (const char *name : {"asked", "go", "fails", "stopped", "kept", "far", "language"})
             QFile::remove(at(QLatin1StringView(name)));
         QDir(at(u"data"_s)).removeRecursively();
     }
@@ -70,6 +71,40 @@ private Q_SLOTS:
         QVERIFY(fetch.coming().isEmpty());
         fetch.add(maze); // It is here.
         QVERIFY(fetch.coming().isEmpty());
+    }
+    void itSaysHowFarItIs()
+    {
+        QSettings settings(at(u"kept"_s), QSettings::IniFormat);
+        Fetch fetch(&settings);
+        const auto says = [this](const QByteArray &text) { write(at(u"new"_s), text); QVERIFY(QFile::rename(at(u"new"_s), at(u"far"_s))); };
+        int last = 0;
+        bool back = false;
+        connect(&fetch, &Fetch::further, &fetch, [&] { const int far = fetch.far().value(maze, last).toInt(); back = back || far < last; last = far; });
+        fetch.add(maze);
+        fetch.add(rota);
+        QTRY_COMPARE(asked(), QStringList{maze});
+        QVERIFY(fetch.far().isEmpty());
+        says("Installing 1/2…  40%  1.0 MB/s\n");
+        QTRY_COMPARE(fetch.far(), QVariantMap({{maze, 20}}));
+        says("Installing 1/2…  30%\nInstalling 2/2…  10%\n");
+        QTRY_COMPARE(fetch.far(), QVariantMap({{maze, 55}}));
+        QVERIFY(!back);
+        QFile language(at(u"language"_s));
+        QVERIFY(language.open(QIODevice::ReadOnly));
+        QCOMPARE(language.readAll(), "C.UTF-8\n");
+        // The next one begins anew.
+        write(at(u"go"_s));
+        QTRY_COMPARE(asked().size(), 2);
+        QTRY_VERIFY(fetch.far().isEmpty());
+        fetch.giveUp(maze);
+        fetch.giveUp(rota);
+        QVERIFY(QFile::remove(at(u"go"_s)));
+        fetch.add(maze);
+        QTRY_COMPARE(asked().size(), 3);
+        says("Installing…  70%\n");
+        QTRY_COMPARE(fetch.far(), QVariantMap({{maze, 70}}));
+        fetch.giveUp(maze);
+        QVERIFY(fetch.far().isEmpty());
     }
     void whatFailsIsToldAndTriedAgainWhenAsked()
     {

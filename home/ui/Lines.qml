@@ -11,10 +11,12 @@ import QtQuick
 ListView {
     id: view
     property var list: []
+    property var shown: []
     property real lineHeight: 84 * Look.u
     /// Lines of one short word each, which are never higher than lineHeight.
     property bool snug: false
     /// Up on the first line leads to the last one, and Down back. For a list that is in view as a whole.
+    /// Not to one in red: it stands last to be out of the way.
     property bool round: false
     /// While true a press does nothing. For a page that has just come by itself, under a second tap.
     property bool deaf: false
@@ -66,7 +68,10 @@ ListView {
         // Held, it would never come to rest.
         if (round && !held)
             for (let i = by < 0 ? list.length - 1 : 0; i !== currentIndex; i += by)
-                if (stops(list[i])) { currentIndex = stay = i; Look.click("move"); return true }
+                if (stops(list[i])) {
+                    if (list[i].danger) break
+                    currentIndex = stay = i; Look.click("move"); return true
+                }
         if (by < 0) positionViewAtBeginning()
         // What only tells something can come after the last line, and has to be seen too.
         const end = originY + Math.max(0, contentHeight - height)
@@ -112,9 +117,16 @@ ListView {
     // The list is made anew whenever something in it changes. The remote stays on the same line,
     // also when that line has moved, or in the same place when the line is gone. A new model
     // starts at its top, so the line is put back where the person was looking.
+    // While the lines are the same ones and only say something else, they stay: a new one lights up
+    // slowly, and after each press on the volume its words were dark on dark for a moment.
     onListChanged: {
+        const were = shown
+        if (were.length === list.length && list.every((line, i) => line.label === were[i].label && line.kind === were[i].kind)) { shown = list; return }
         const seat = currentItem ? currentItem.y - contentY : -1
-        model = list
+        // As many lines as before are filled anew, and the chosen one stays chosen all the while. The quick
+        // menu forgets that "Turn off" was pressed once when the remote leaves that line.
+        if (were.length === list.length) shown = list
+        else { model = 0; shown = list; model = list.length }
         const same = list[stay] && list[stay].label === stayLabel ? stay : list.findIndex(line => line.label === stayLabel && stops(line))
         currentIndex = Math.max(0, Math.min(same < 0 ? stay : same, list.length - 1))
         stay = currentIndex
@@ -156,8 +168,8 @@ ListView {
     }
     delegate: Item {
         id: line
-        required property var modelData
         required property int index
+        readonly property var modelData: view.shown[index] || ({})
         readonly property bool chosen: ListView.isCurrentItem && view.activeFocus && view.stops(modelData)
         readonly property color ink: chosen ? Look.onLight : modelData.danger ? Look.bad : Look.text
         width: ListView.view.width

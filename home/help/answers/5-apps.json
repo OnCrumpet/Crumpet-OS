@@ -62,7 +62,7 @@
    ],
    "rests": {
     "home/ui/QuickMenu.qml": ["pointer.choose(front.id, !pointer.fits(front.id))"],
-    "fetch-apps.sh": ["BROWSER=0.5.3"],
+    "fetch-apps.sh": ["BROWSER=0.6.0"],
     "remote/page/index.html": ["Slide to move the pointer. Tap to click."]
    }
   },
@@ -77,6 +77,24 @@
    "rests": {
     "home/ui/HomePage.qml": ["https://www.youtube.com/tv", "qsTr(\"Get started\")", "device.suggests"],
     "home/photos/src/library.cpp": ["QStandardPaths::MoviesLocation"]
+   }
+  },
+  {
+   "id": "aerial", "ask": "How do I watch television from an aerial?", "app": "io.github.oncrumpet.live",
+   "say": "You need a USB TV tuner and an aerial. Then the free channels of your area work without internet.",
+   "do": [
+    "Plug the tuner into the device and the aerial into the tuner. Then open {app:live}.",
+    "Choose {Find channels}. This takes a few minutes, and you only do it once.",
+    "While you watch, up and down change the channel, left goes back ten seconds, and OK brings up {Guide} and {Pause}."
+   ],
+   "then": "If a channel is missing or the picture breaks up, move the aerial nearer to a window or higher up. Then look again: OK, {Channels}, {Find channels}.",
+   "deeper": [
+    "It receives ATSC 1.0 (United States, Canada, Mexico, South Korea), DVB-T and DVB-T2 (Europe and many other countries). It does not receive cable, satellite, ISDB-T or ATSC 3.0, and it cannot show encrypted channels."
+   ],
+   "rests": {
+    "home/live/ui/FindPage.qml": ["qsTr(\"Find channels\")"],
+    "home/live/ui/WatchPage.qml": ["text: qsTr(\"Guide\")", "text: qsTr(\"Channels\")", "qsTr(\"Pause\")", "page.step(1)", "live.jump(-10)"],
+    "home/live/src/tuner.cpp": ["case SYS_ATSC:", "case SYS_DVBT:", "case SYS_DVBT2:"]
    }
   },
   {
@@ -122,7 +140,7 @@
    "rests": {
     "remote/page/index.html": [">Send</button>"],
     "remote/src/arrivals.cpp": ["u\"/From phones\"_s"],
-    "cast/ui/Main.qml": ["It sends photos and films from any phone, without an app. AirPlay does not work with this TV.", "Get FCast Sender, a free program for Windows, Mac and Linux. A Mac needs it too: AirPlay does not work here."]
+    "cast/ui/Main.qml": ["It sends photos, films and sound recordings from any phone, without an app. AirPlay does not work with this TV.", "Get FCast Sender, a free program for Windows, Mac and Linux. A Mac needs it too: AirPlay does not work here."]
    }
   }
  ]

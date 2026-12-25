@@ -61,6 +61,11 @@ check "nothing plays before someone at the TV said yes" unasked
 echo "CHECK shot cast-question"; sleep 8
 # For its first second the question takes no OK, and the picture has taken longer.
 echo "CHECK key ret"
+# The first yes on a TV leads to another question: whether phones may always find it.
+sleep $((5 * slower))
+check "and not before the second question has an answer" unasked
+echo "CHECK shot cast-always"; sleep 8
+echo "CHECK key ret"
 check "then the film plays" wait_for 60 plays
 check "what plays it sees nothing of the person's files" locked_in
 check "it can play sound, and load nothing into the sound service" only_sound
@@ -84,7 +89,7 @@ check "the sender is told" wait_for 10 free_again
 check "and only the film" still_there
 kill $sender
 systemctl --machine=crumpet@.host --user stop try-cast
-# Should OK have come at the wrong moment, it turned this on.
+# That yes turned it on.
 rm -rf /tmp/cast /var/home/crumpet/.config/crumpet-cast/{always,chosen}
 # All that player.cpp names, and what whepclientsrc itself looks for.
 screen_parts() {

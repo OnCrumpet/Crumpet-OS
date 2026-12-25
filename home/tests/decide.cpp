@@ -1,6 +1,10 @@
 #include "../src/aloud.h"
 #include "../src/cec.h"
 #include "../src/decide.h"
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -18,6 +22,25 @@ private Q_SLOTS:
         QVERIFY(addingOf("org.gnome.Four-in-a-row").contains("flathub"));
         for (const char *no : {"", "rota", "net.rota", "--user", "-y.a.b", "net.hhoney.rota extra", "net.hhoney.rota\n", "net..rota", "net/hhoney.rota.x", "https://a.b.c"})
             QVERIFY2(addingOf(no).isEmpty(), no);
+    }
+    void howMuchOfItIsHere()
+    {
+        // As Flatpak 1.18.6 said it into a pipe.
+        QCOMPARE(howFar(QStringLiteral("Installing…                        0%  0 bytes/s\n")), 0);
+        QCOMPARE(howFar(QStringLiteral("Installing… ██████████▍           52%\n")), 52);
+        QCOMPARE(howFar(QStringLiteral("Installing… ████████████████████ 100%\n")), 100);
+        QCOMPARE(howFar(QStringLiteral("Installing 1/4… ██████████           50%  2.3 MB/s\n")), 12);
+        QCOMPARE(howFar(QStringLiteral("Installing 4/4… ████████████████████ 100%\n")), 100);
+        for (const char *no : {"", "Installing…", "Installing 2/3…", "Installation complete.", " 1.\t \torg.gottcode.CuteMaze\tstable\ti\tflathub\t< 466.4 kB", "Installing 5/4… 10%", "Installing 0/0… 10%", "Installing… 101%"})
+            QVERIFY2(howFar(QString::fromUtf8(no)) == -1, no);
+    }
+    void aChildsGameCanGoOnceItIsNotTheirs()
+    {
+        const QString rota = "net.hhoney.rota", there = "/var/lib/flatpak/exports/share/applications/net.hhoney.rota.desktop";
+        QVERIFY(mayLeave(rota, there, {"org.gottcode.CuteMaze"}));
+        QVERIFY(!mayLeave(rota, there, {rota}));
+        QVERIFY(!mayLeave("org.videolan.VLC", "/var/lib/flatpak/exports/share/applications/org.videolan.VLC.desktop", {}));
+        QVERIFY(!mayLeave(rota, "/usr/share/applications/net.hhoney.rota.desktop", {}));
     }
     void eachChildHasAPlayerOfTheirOwn()
     {
@@ -114,6 +137,7 @@ private Q_SLOTS:
         QCOMPARE(place({"assistant", "/usr/share/applications/assistant.desktop"}), Place::Tool);
         QCOMPARE(place({market, "/usr/share/applications/m.desktop"}), Place::Home);
         QCOMPARE(place({"io.github.oncrumpet.photos", "/usr/share/applications/p.desktop"}), Place::Home);
+        QCOMPARE(place({"io.github.oncrumpet.live", "/usr/share/applications/l.desktop"}), Place::Home);
         QCOMPARE(place({"io.github.oncrumpet.files", "/usr/share/applications/f.desktop"}), Place::Home);
         QCOMPARE(place({"io.github.oncrumpet.movein", "/usr/share/applications/m.desktop"}), Place::Home);
         QCOMPARE(place({"org.example.Films", "/var/lib/flatpak/exports/share/applications/f.desktop"}), Place::Home);
@@ -150,6 +174,13 @@ private Q_SLOTS:
         QCOMPARE(of("crumpet-web-youtube-com", "/home/crumpet/.local/share/applications/other.desktop", "", opens), QString());
         QCOMPARE(of("crumpet-web-youtube-com", "/home/crumpet/.local/share/applications/crumpet-web-youtube-com.desktop", "", {QStringLiteral("/opt/browser")}), QString());
         QVERIFY(isWebApp(QStringLiteral("crumpet-web-youtube-com")) && isWebApp(QString::fromLatin1(site)) && !isWebApp(QStringLiteral("crumpet-files")));
+        QVERIFY(opensOurBrowser({"/usr/bin/crumpet-browser", "--url=https://example.org"}) && opensOurBrowser({"flatpak", "run", "io.github.oncrumpet.browser", "--app=x"}));
+        QVERIFY(!opensOurBrowser({"firefox", "--url=https://example.org/crumpet-browser-news"}));
+        QVERIFY(!opensOurBrowser({"firefox", "https://example.org/crumpet-browser"}));
+        QCOMPARE(startedBy({"/usr/bin/flatpak", "run", "--branch=stable", "tv.kodi.Kodi", "--fs"}), QStringLiteral("tv.kodi.Kodi"));
+        QCOMPARE(startedBy({"/usr/lib/crumpet-browser/crumpet-browser", "--url=https://example.org"}), QStringLiteral("io.github.oncrumpet.browser"));
+        QVERIFY(startedBy({"/usr/lib/crumpet-browser/crumpet-browser", "--type=renderer"}).isEmpty() && startedBy({"flatpak", "install", "tv.kodi.Kodi"}).isEmpty());
+        QVERIFY(startedBy({}).isEmpty() && startedBy({"flatpak", "run"}).isEmpty() && startedBy({"sh", "run", "tv.kodi.Kodi"}).isEmpty());
         QCOMPARE(of(site, there, "", {QStringLiteral("--app=netflix-1")}), QString());
     }
     void theRowKeepsItsOrder()
@@ -158,8 +189,33 @@ private Q_SLOTS:
         QCOMPARE(arrange({"films", market, "gone", "films"}, {"new", "films", market, browser}, {browser}, true), QStringList({"films", market, "new"}));
         const QString help = "io.github.oncrumpet.help";
         QCOMPARE(arrange({}, {help, "films", browser, "game", market}, {}, true), QStringList({market, browser, "films", "game", help}));
+        // What children wished for does not push the grown-ups' own aside.
+        const QString maze = "org.gottcode.CuteMaze";
+        QCOMPARE(arrange({}, {maze, help, "films", market}, {}, true), QStringList({market, "films", help, maze}));
+        QFile games(QStringLiteral(HOME_DIR "/ui/Games.qml"));
+        QVERIFY(games.open(QIODevice::ReadOnly));
+        static const QRegularExpression ids(QStringLiteral("\\{ id: \"([^\"]+)\""));
+        int found = 0;
+        for (const auto &match : ids.globalMatch(QString::fromUtf8(games.readAll()))) {
+            ++found;
+            QVERIFY2(isWishedFor(match.captured(1)), qPrintable(match.captured(1)));
+        }
+        QVERIFY(found >= 5);
         // On a phone, whose dock shows the first four.
         QCOMPARE(arrange({}, {help, "films", browser, "game", market}, {}, false), QStringList({market, browser, help, "films", "game"}));
+    }
+    void whatATunerIsForComesFirst()
+    {
+        const QString live = "io.github.oncrumpet.live", photos = "io.github.oncrumpet.photos";
+        const QStringList all = {live, photos, "films", browser, market};
+        QCOMPARE(arrange({}, all, {}, true), QStringList({market, browser, "films", photos, live}));
+        QCOMPARE(arrange({}, all, {}, true, live), QStringList({market, browser, live, "films", photos}));
+        QCOMPARE(arrange({}, {live, photos}, {}, true, live), QStringList({live, photos}));
+        QCOMPARE(arrange({"films", market, browser}, all, {}, true, live), QStringList({"films", market, live, browser, photos}));
+        // Where somebody put it, it stays, and what was taken off does not come back.
+        QCOMPARE(arrange({market, "films", live, browser}, all, {}, true, live), QStringList({market, "films", live, browser, photos}));
+        QCOMPARE(arrange({}, all, {live}, true, live), QStringList({market, browser, "films", photos}));
+        QCOMPARE(arrange({}, {photos, market}, {}, true, live), QStringList({market, photos}));
     }
     void theWayOutIsSaidThreeTimes()
     {
@@ -173,7 +229,17 @@ private Q_SLOTS:
     void someAppsAreNotForChildren()
     {
         const QString photos = "io.github.oncrumpet.photos";
-        QCOMPARE(forChildren({photos, market, "io.github.oncrumpet.files", "films", "org.kde.konsole", "io.github.oncrumpet.movein", "io.github.oncrumpet.cast", "io.github.oncrumpet.remote"}), QStringList({photos, "films"}));
+        QCOMPARE(forChildren({photos, market, "io.github.oncrumpet.files", "films", "org.kde.konsole", "io.github.oncrumpet.movein", "io.github.oncrumpet.cast", "io.github.oncrumpet.remote", "io.github.oncrumpet.backup"}), QStringList({photos, "films"}));
+    }
+    void aChildStartsWhatWasGiven()
+    {
+        // Market is offered to no child, whatever the list says. Casting never comes from the list.
+        const QStringList given{"films", market, casting}, offered{"films", "chess"};
+        QVERIFY(mayStart("films", given, offered, false));
+        QVERIFY(!mayStart("chess", given, offered, true));
+        QVERIFY(!mayStart(market, given, offered, true));
+        QVERIFY(!mayStart(casting, given, offered, false));
+        QVERIFY(mayStart(casting, {}, offered, true));
     }
     void musicStaysBehind()
     {
@@ -199,6 +265,9 @@ private Q_SLOTS:
         QCOMPARE(moved({"a", "b", "c"}, "b", 1), QStringList({"a", "c", "b"}));
         QCOMPARE(moved({"a", "b"}, "a", -1), QStringList({"a", "b"}));
         QCOMPARE(moved({"a", "b"}, "other", 1), QStringList({"a", "b"}));
+        // One that is just being removed is not seen.
+        QCOMPARE(moved({"a", "x", "y", "b"}, "a", 1, {"x", "y"}), QStringList({"x", "y", "b", "a"}));
+        QCOMPARE(moved({"x", "a"}, "a", -1, {"x"}), QStringList({"x", "a"}));
     }
     void aWindowFindsItsApp()
     {
@@ -209,6 +278,18 @@ private Q_SLOTS:
         QCOMPARE(entryFor("SteamWebHelper", ids, classes), QString("steam"));
         QCOMPARE(entryFor("lc", ids, classes), QString());
         QCOMPARE(entryFor("", ids, classes), QString());
+        // What the games themselves say, seen with xprop.
+        const QStringList games = {"net.sourceforge.ExtremeTuxRacer", "net.hhoney.rota", "org.gottcode.CuteMaze"};
+        const auto scope = [](const QString &app) { return QStringLiteral("0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-flatpak-%1-412.scope\n").arg(app); };
+        QCOMPARE(entryOf("Extreme Tux Racer 0.8.4", scope(games[0]), games, {}), games[0]);
+        QCOMPARE(entryOf("ROTA: Bend Gravity", scope(games[1]), games, {}), games[1]);
+        QCOMPARE(entryOf("cutemaze", scope(games[1]), games, {}), games[2]);
+        QCOMPARE(entryOf("Something", scope("org.other.app"), games, {}), QString());
+        QCOMPARE(entryOf("ROTA: Bend Gravity", scope(games[1]), {}, {}), QString());
+        // A game that Crumpet Market started, and Market's tile has to go on opening Market.
+        const QString market = "io.github.oncrumpet.market";
+        QCOMPARE(entryOf("Something", scope(market), {market}, {}), QString());
+        QCOMPARE(entryOf("Something", "0::/user.slice/session-2.scope\n", games, {}), QString());
     }
     void homeIsShortOrHeldAndNeverBoth()
     {
@@ -268,6 +349,41 @@ private Q_SLOTS:
         QVERIFY(pointerSpeed(1200) > 0.6);
         QCOMPARE(pointerSpeed(1200), pointerSpeed(60000));
     }
+    void pressingAgainAndAgainGetsFaster()
+    {
+        struct Seen : Hand::Mouse {
+            QPointF at;
+            void move(QPointF by) override { at += by; }
+            void button(bool) override {}
+            void back(bool) override {}
+        } seen;
+        Hand hand(seen);
+        qint64 now = 1000;
+        const auto press = [&](Hand::Key key) {
+            seen.at = {};
+            hand.key(key, true, now);
+            hand.step(now + 100);
+            hand.key(key, false, now + 100);
+            now += 300;
+            return std::abs(seen.at.x());
+        };
+        const double first = press(Hand::Right);
+        for (int i = 0; i < 6; ++i)
+            press(Hand::Right);
+        QVERIFY(press(Hand::Right) > 5 * first);
+        // The other way it starts slowly, to come back to what was passed, and so it does after a pause.
+        QCOMPARE(press(Hand::Left), first);
+        press(Hand::Left);
+        now += 1000;
+        QCOMPARE(press(Hand::Left), first);
+        // A small correction after it was held does not leap over what was aimed at.
+        now += 1000;
+        hand.key(Hand::Left, true, now);
+        hand.step(now += 1000);
+        hand.key(Hand::Left, false, now);
+        now += 200;
+        QCOMPARE(press(Hand::Left), first);
+    }
     void nothingStaysHeldInAnApp()
     {
         struct Seen : Hand::Mouse {
@@ -324,6 +440,25 @@ private Q_SLOTS:
         QVERIFY(onlyKnowsMouse(QStringLiteral("org.tuxpaint.Tuxpaint")));
         QVERIFY(!onlyKnowsMouse(QStringLiteral("io.github.oncrumpet.browser")));
         QVERIFY(!onlyKnowsMouse(QString()));
+        QVERIFY(madeForDesk(QStringLiteral("org.libreoffice.LibreOffice.writer"), {QStringLiteral("Office"), QStringLiteral("WordProcessor")}));
+        QVERIFY(madeForDesk(QStringLiteral("org.mozilla.firefox"), {QStringLiteral("Network"), QStringLiteral("WebBrowser")}));
+        QVERIFY(!madeForDesk(QStringLiteral("io.github.oncrumpet.browser"), {QStringLiteral("Network"), QStringLiteral("WebBrowser")}));
+        QVERIFY(!madeForDesk(QStringLiteral("crumpet-web-1"), {QStringLiteral("Network"), QStringLiteral("WebBrowser")}));
+        QVERIFY(!madeForDesk(QStringLiteral("tv.kodi.Kodi"), {QStringLiteral("AudioVideo"), QStringLiteral("Player"), QStringLiteral("TV")}));
+        QVERIFY(!madeForDesk(QStringLiteral("org.example.Draw"), {QStringLiteral("Graphics"), QStringLiteral("Game")}));
+        QVERIFY(!madeForDesk(QString(), {QStringLiteral("Office")}));
+        const QStringList office{QStringLiteral("Office")};
+        QVERIFY(beginsWithPointer(QStringLiteral("org.example.Letter"), office, {}));
+        QVERIFY(beginsWithPointer(QStringLiteral("org.example.Letter"), office, {QStringLiteral("controller")}));
+        QVERIFY(!beginsWithPointer(QStringLiteral("org.example.Letter"), office, {QStringLiteral("mouse")}));
+        QVERIFY(!beginsWithPointer(QStringLiteral("org.example.Letter"), office, {QStringLiteral("controller"), QStringLiteral("keyboard")}));
+        QVERIFY(beginsWithPointer(QStringLiteral("org.tuxpaint.Tuxpaint"), {}, {QStringLiteral("keyboard")}));
+        QVERIFY(!beginsWithPointer(QStringLiteral("tv.kodi.Kodi"), {QStringLiteral("AudioVideo")}, {}));
+        QVERIFY(endsWhenLeft(QStringLiteral("io.github.oncrumpet.photos")));
+        QVERIFY(!endsWhenLeft(QStringLiteral("io.github.oncrumpet.browser")));
+        QVERIFY(!endsWhenLeft(QStringLiteral("io.github.oncrumpet.market")));
+        QVERIFY(!endsWhenLeft(QStringLiteral("io.github.oncrumpet.browser.app-0123")));
+        QVERIFY(!endsWhenLeft(QStringLiteral("tv.kodi.Kodi")));
     }
     void aNetworkAsksOnlyForWhatItNeeds()
     {
@@ -504,6 +639,15 @@ private Q_SLOTS:
         QCOMPARE(warnAt(40, warned), 0);
         QCOMPARE(warnAt(-1, warned), 0);
     }
+    void howAVideoDid()
+    {
+        const auto did = [](const char *state) { return howVideoDid(QJsonDocument::fromJson(state).object().toVariantMap()); };
+        QCOMPARE(did(R"({"broken":false,"filter":"","tooSlow":false,"video":false})"), "waiting");
+        QCOMPARE(did(R"({"broken":false,"filter":"fsrcnnx","tooSlow":false,"video":true})"), "fsrcnnx");
+        QCOMPARE(did(R"({"broken":false,"filter":"lanczos","tooSlow":true,"video":true})"), "slow");
+        QCOMPARE(did(R"({"broken":true,"filter":"fsrcnnx","tooSlow":false,"video":true})"), "broken");
+        QCOMPARE(did(""), "broken");
+    }
     void everyGameOnTheListCanCome()
     {
         QFile file(QFINDTESTDATA("../ui/Games.qml"));
@@ -522,6 +666,22 @@ private Q_SLOTS:
     {
         QCOMPARE(volumeStep(98, 5), 100);
         QCOMPARE(volumeStep(3, -5), 0);
+    }
+    void whatAnAppSaysAboutItsWork()
+    {
+        QCOMPARE(percentDone({{"progress", 0.456}, {"progress-visible", true}}), 45);
+        QCOMPARE(percentDone({{"progress", 0.999}, {"progress-visible", true}}), 99);
+        QCOMPARE(percentDone({{"progress", 0.5}, {"progress-visible", false}}), -1);
+        QCOMPARE(percentDone({{"progress", 0.5}}), -1);
+        QCOMPARE(percentDone({{"progress", 7.0}, {"progress-visible", true}}), -1);
+        QCOMPARE(percentDone({{"progress", qQNaN()}, {"progress-visible", true}}), -1);
+    }
+    void aSlowAnswerDoesNotUndoAPress()
+    {
+        QVERIFY(volumeSettled(35, 35, 1));
+        QVERIFY(!volumeSettled(35, 40, 1));
+        QVERIFY(!volumeSettled(35, 40, 9));
+        QVERIFY(volumeSettled(35, 40, 10));
     }
     void soundInPlainWords()
     {

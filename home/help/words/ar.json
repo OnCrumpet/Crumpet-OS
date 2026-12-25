@@ -222,7 +222,7 @@
  "The home screen looks different than before": "الشاشة الرئيسية تبدو مختلفة عما كانت",
  "This device has two home screens, Crumpet's own and Plasma Bigscreen. If Crumpet's own stops several times in a row, the other one takes over.": "في هذا الجهاز شاشتان رئيسيتان، شاشة Crumpet الخاصة وPlasma Bigscreen. إذا توقفت شاشة Crumpet عدة مرات متتالية، تحل الأخرى محلها.",
  "In Plasma Bigscreen, open “Crumpet's own home screen”.": "في Plasma Bigscreen، افتح «Crumpet's own home screen».",
- "Your apps and files are the same in both. To change on purpose, use {Go back to Plasma Bigscreen} on the page {Home screen} of the settings.": "تطبيقاتك وملفاتك هي نفسها في الشاشتين. للتبديل متى أردت، استخدم {Go back to Plasma Bigscreen} في صفحة {Home screen} من الإعدادات.",
+ "Your apps and files are the same in both. To change on purpose, use {Use Plasma Bigscreen instead} on the page {Home screen} of the settings.": "تطبيقاتك وملفاتك هي نفسها في الشاشتين. للتبديل متى أردت، استخدم {Use Plasma Bigscreen instead} في صفحة {Home screen} من الإعدادات.",
  "I want to ask a person": "أريد أن أسأل شخصًا",
  "Somebody who helps you will want to know what is below. Read it to them, or take a photo. It is only shown here and sent nowhere.": "من يساعدك سيحتاج إلى معرفة ما هو مكتوب أدناه. اقرأه له أو التقط صورة له. يُعرض هنا فقط ولا يُرسل إلى أي مكان.",
  "Say what you wanted to do, what you pressed and what happened instead.": "قل ما الذي أردت فعله، وعلى ماذا ضغطت، وماذا حدث بدلًا من ذلك.",
@@ -242,5 +242,12 @@
  "Processor": "المعالج",
  "Memory": "الذاكرة",
  "Right now": "الآن",
- "Some of the games there are not on this device yet. They come when a grown-up says yes.": "بعض الألعاب هناك ليست على هذا الجهاز بعد. تأتي عندما يوافق أحد الكبار."
+ "Some of the games there are not on this device yet. They come when a grown-up says yes.": "بعض الألعاب هناك ليست على هذا الجهاز بعد. تأتي عندما يوافق أحد الكبار.",
+ "How do I watch television from an aerial?": "كيف أشاهد التلفزيون عبر هوائي؟",
+ "You need a USB TV tuner and an aerial. Then the free channels of your area work without internet.": "تحتاج إلى موالف تلفزيون USB وهوائي. عندها تعمل القنوات المجانية في منطقتك بلا إنترنت.",
+ "Plug the tuner into the device and the aerial into the tuner. Then open {app:live}.": "وصّل الموالف بالجهاز والهوائي بالموالف. ثم افتح {app:live}.",
+ "Choose {Find channels}. This takes a few minutes, and you only do it once.": "اختر {Find channels}. يستغرق هذا بضع دقائق، ولن تحتاج إليه إلا مرة واحدة.",
+ "While you watch, up and down change the channel, left goes back ten seconds, and OK brings up {Guide} and {Pause}.": "أثناء المشاهدة يغيّر السهمان الأعلى والأسفل القناة، ويرجع الأيسر عشر ثوانٍ، ويُظهر OK ‏{Guide} و{Pause}.",
+ "If a channel is missing or the picture breaks up, move the aerial nearer to a window or higher up. Then look again: OK, {Channels}, {Find channels}.": "إذا غابت قناة أو تقطعت الصورة، فقرّب الهوائي من نافذة أو ارفعه. ثم ابحث من جديد: OK، ثم {Channels}، ثم {Find channels}.",
+ "It receives ATSC 1.0 (United States, Canada, Mexico, South Korea), DVB-T and DVB-T2 (Europe and many other countries). It does not receive cable, satellite, ISDB-T or ATSC 3.0, and it cannot show encrypted channels.": "يستقبل ATSC 1.0 (الولايات المتحدة وكندا والمكسيك وكوريا الجنوبية) وDVB-T وDVB-T2 (أوروبا وبلدان كثيرة أخرى). ولا يستقبل الكابل أو الأقمار الصناعية أو ISDB-T أو ATSC 3.0، ولا يمكنه عرض القنوات المشفرة."
 }

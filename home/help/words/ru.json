@@ -222,7 +222,7 @@
  "The home screen looks different than before": "Главный экран выглядит не так, как раньше",
  "This device has two home screens, Crumpet's own and Plasma Bigscreen. If Crumpet's own stops several times in a row, the other one takes over.": "На этом устройстве два главных экрана: собственный экран Crumpet и Plasma Bigscreen. Если экран Crumpet несколько раз подряд перестаёт работать, его заменяет другой.",
  "In Plasma Bigscreen, open “Crumpet's own home screen”.": "В Plasma Bigscreen откройте «Crumpet's own home screen».",
- "Your apps and files are the same in both. To change on purpose, use {Go back to Plasma Bigscreen} on the page {Home screen} of the settings.": "Приложения и файлы в обоих одни и те же. Чтобы перейти намеренно, выберите {Go back to Plasma Bigscreen} на странице настроек {Home screen}.",
+ "Your apps and files are the same in both. To change on purpose, use {Use Plasma Bigscreen instead} on the page {Home screen} of the settings.": "Приложения и файлы в обоих одни и те же. Чтобы перейти намеренно, выберите {Use Plasma Bigscreen instead} на странице настроек {Home screen}.",
  "I want to ask a person": "Хочу спросить у человека",
  "Somebody who helps you will want to know what is below. Read it to them, or take a photo. It is only shown here and sent nowhere.": "Тому, кто вам помогает, пригодится то, что показано ниже. Прочитайте это вслух или сфотографируйте. Эти сведения видны только здесь и никуда не отправляются.",
  "Say what you wanted to do, what you pressed and what happened instead.": "Расскажите, что вы хотели сделать, что нажали и что произошло вместо этого.",
@@ -242,5 +242,12 @@
  "Processor": "Процессор",
  "Memory": "Память",
  "Right now": "Прямо сейчас",
- "Some of the games there are not on this device yet. They come when a grown-up says yes.": "Некоторых игр оттуда ещё нет на этом устройстве. Они появятся, когда взрослый скажет «да»."
+ "Some of the games there are not on this device yet. They come when a grown-up says yes.": "Некоторых игр оттуда ещё нет на этом устройстве. Они появятся, когда взрослый скажет «да».",
+ "How do I watch television from an aerial?": "Как смотреть телевидение с антенны?",
+ "You need a USB TV tuner and an aerial. Then the free channels of your area work without internet.": "Нужны USB-тюнер и антенна. Тогда бесплатные каналы вашего района работают без интернета.",
+ "Plug the tuner into the device and the aerial into the tuner. Then open {app:live}.": "Подключите тюнер к устройству, а антенну к тюнеру. Затем откройте {app:live}.",
+ "Choose {Find channels}. This takes a few minutes, and you only do it once.": "Выберите {Find channels}. Это займёт несколько минут и нужно только один раз.",
+ "While you watch, up and down change the channel, left goes back ten seconds, and OK brings up {Guide} and {Pause}.": "Во время просмотра вверх и вниз переключают каналы, влево возвращает на десять секунд, а OK показывает {Guide} и {Pause}.",
+ "If a channel is missing or the picture breaks up, move the aerial nearer to a window or higher up. Then look again: OK, {Channels}, {Find channels}.": "Если канала нет или изображение рассыпается, поставьте антенну ближе к окну или повыше. Затем поищите снова: OK, {Channels}, {Find channels}.",
+ "It receives ATSC 1.0 (United States, Canada, Mexico, South Korea), DVB-T and DVB-T2 (Europe and many other countries). It does not receive cable, satellite, ISDB-T or ATSC 3.0, and it cannot show encrypted channels.": "Принимаются ATSC 1.0 (США, Канада, Мексика, Южная Корея), DVB-T и DVB-T2 (Европа и многие другие страны). Кабель, спутник, ISDB-T и ATSC 3.0 не принимаются, а зашифрованные каналы показать нельзя."
 }

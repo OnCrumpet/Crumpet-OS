@@ -1,11 +1,13 @@
 // What a playing video tells others: the app that started it, and through MPRIS the system, which
 // pauses it when the TV is turned off and passes on the play key of a headset.
 #pragma once
+#include "steps.h"
 #include <QDBusAbstractAdaptor>
 #include <QObject>
 #include <QStringList>
 #include <QUrl>
 #include <QVariantMap>
+#include <QVideoSink>
 
 class Player : public QObject
 {
@@ -13,22 +15,36 @@ class Player : public QObject
     Q_PROPERTY(QUrl file READ file CONSTANT)
     Q_PROPERTY(QString title MEMBER m_title CONSTANT)
     Q_PROPERTY(int turn MEMBER m_turn CONSTANT)
+    /// Whether it can show one picture after another.
+    Q_PROPERTY(bool steps READ steps NOTIFY stepsChanged)
     Q_PROPERTY(bool playing MEMBER m_playing WRITE setPlaying)
 public:
     Player(const QString &file, const QString &title, int turn);
     QUrl file() const;
     bool playing() const { return m_playing; }
+    bool steps() const { return m_canStep; }
     QString title() const { return m_title; }
     void setPlaying(bool playing);
     /// One line for the app that started this.
     Q_INVOKABLE void say(const QString &what);
+    /// Where the pictures of the film go.
+    Q_INVOKABLE void watch(QVideoSink *sink);
+    /// The next picture of a stopped film, or with -1 the one before.
+    Q_INVOKABLE void step(int by, qint64 duration, bool held) { m_steps.step(by, duration, held); }
+    Q_INVOKABLE void endSteps() { m_steps.stop(); }
 Q_SIGNALS:
     void play();
     void pause();
+    /// A picture is on the screen.
+    void pictured();
+    /// A step leads to this moment, in milliseconds.
+    void go(qint64 place);
+    void stepsChanged();
 private:
+    Steps m_steps;
     QString m_file, m_title;
     int m_turn;
-    bool m_playing = false;
+    bool m_playing = false, m_canStep = true;
 };
 
 class MprisApp : public QDBusAbstractAdaptor

@@ -30,9 +30,11 @@ Window {
     property bool atHome: true
     property var opened: []
     property bool plays: false
+    property var played: ({})
+    property bool chose: false        // there was more than one place for the sound
     readonly property var front: atHome || !opened.length ? null : opened[0]
 
-    function show() { atHome = windows.atHome; opened = [...windows.open]; plays = canPlay; batteries.look(); sheetless(); giving.stop(); open = true; visible = true; keys.take(menu); lines.toFirst(); lines.forceActiveFocus() }
+    function show() { atHome = windows.atHome; opened = [...windows.open]; plays = canPlay; played = playing.now; chose = sound.outputs.length > 1; batteries.look(); sheetless(); giving.stop(); open = true; visible = true; keys.take(menu); lines.toFirst(); lines.forceActiveFocus() }
     function hide() { if (open) { open = false; giving.restart() } }
     // A little later, or the app would get the end of the press that closed the menu.
     Timer { id: giving; interval: 300; onTriggered: if (!menu.keysElsewhere) keys.take(null) }
@@ -57,30 +59,39 @@ Window {
         const now = playing.now
         return !!(now.title || now.app) && (family.who === "grown" || child !== null && child.apps.includes(now.id) && !!windows.windowOf(now.id))
     }
+    // Over an app they come before the lines that are not always there: with the largest letters only the
+    // first few are in view.
+    function soundLines() {
+        if (!sound.works) return []
+        const lines = [{ kind: "slider", label: qsTr("Volume"), sign: sound.muted ? "silent" : "sound", value: sound.muted ? 0 : sound.volume,
+                         change: by => sound.step(by * 5), run: () => sound.mute() }]
+        const outputs = sound.outputs
+        if (chose || outputs.length > 1) {
+            const at = outputs.findIndex(o => o.used)
+            lines.push({ label: qsTr("Sound from"), about: at >= 0 ? [outputs[at].name, outputs[at].own].filter(name => name).join(" · ") : "", sign: "sound",
+                         run: () => { if (outputs.length > 1) sound.use(outputs[(at + 1) % outputs.length].id) } })
+        }
+        return lines
+    }
     readonly property var list: {
         const list = []
         const go = then => () => { menu.hide(); then() }
         if (front) {
             list.push({ label: qsTr("Home screen"), sign: "home", run: go(() => windows.goHome()) })
             // Which site is open in Browser is not known here, and to who came for that it is the app.
-            const close = front.id === "io.github.oncrumpet.browser" ? qsTr("Close this app") : qsTr("Close %1").arg(front.name)
-            list.push({ label: close, sign: "close", run: go(() => windows.close(front.window)) })
+            // Not the name of this one window, since all of the app's are closed.
+            const close = front.id === "io.github.oncrumpet.browser" || !front.app ? qsTr("Close this app") : qsTr("Close %1").arg(front.app)
+            list.push({ label: close, sign: "close", run: go(() => windows.closeApp(front.window)) })
         }
+        if (front) list.push(...soundLines())
         // Crumpet's own apps are made for the arrows, and Crumpet Browser has a pointer of its own.
         if (front?.id && pointer.able && !front.id.startsWith("io.github.oncrumpet."))
             list.push({ kind: "switch", label: qsTr("The arrows move a pointer"), about: qsTr("For apps that need a mouse."), sign: "mouse", value: pointer.fits(front.id), run: go(() => pointer.choose(front.id, !pointer.fits(front.id))) })
-        const now = playing.now
-        if (canPlay && plays) list.push({ kind: "media", label: now.title || now.app, about: now.by || (now.title ? now.app : ""), sign: "film", value: now.plays,
-            before: now.previous, after: now.next, change: by => by > 0 ? now.next && playing.next() : now.previous && playing.previous(), run: () => playing.toggle() })
-        if (sound.works) {
-            list.push({ kind: "slider", label: qsTr("Volume"), sign: sound.muted ? "silent" : "sound", value: sound.muted ? 0 : sound.volume,
-                        change: by => sound.step(by * 5), run: () => sound.mute() })
-            const outputs = sound.outputs
-            if (outputs.length > 1) {
-                const at = outputs.findIndex(o => o.used)
-                list.push({ label: qsTr("Sound from"), about: at >= 0 ? [outputs[at].name, outputs[at].own].filter(name => name).join(" · ") : "", sign: "sound", run: () => sound.use(outputs[(at + 1) % outputs.length].id) })
-            }
-        }
+        // What played may stop, and its line stays all the same until the menu closes.
+        const now = canPlay ? playing.now : played
+        if (plays) list.push({ kind: "media", label: now.title || now.app, about: now.by || (now.title ? now.app : ""), sign: "film", value: canPlay && now.plays,
+            before: canPlay && now.previous, after: canPlay && now.next, change: by => !canPlay ? undefined : by > 0 ? now.next && playing.next() : now.previous && playing.previous(), run: () => { if (canPlay) playing.toggle() } })
+        if (!front) list.push(...soundLines())
         const others = opened.slice(front ? 1 : 0)
         if (others.length) list.push({ kind: "head", label: qsTr("Also open") })
         for (const app of others) list.push({ label: app.name, icon: app.icon, run: go(() => windows.goTo(app.window)) })

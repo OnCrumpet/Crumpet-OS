@@ -1,12 +1,19 @@
 #!/bin/bash
 # Runs inside KWin for as long as someone is signed in. When it ends, the session ends, and the
 # device signs in again.
+# These were for KWin alone: apps would have no arrow either. See crumpet-tv-session.
+unset XCURSOR_THEME XCURSOR_SIZE
+# The home screen says it sooner. If that never comes, a mouse is needed all the more.
+(sleep 30; busctl --user emit /KGlobalSettings org.kde.KGlobalSettings notifyChange ii 5 0) &
 # The screen is black until the home screen has drawn. This does nothing but after the first setup.
 leaving=/run/crumpet-setup/leaving
 if [ -e $leaving ]; then
   shown=$XDG_RUNTIME_DIR/crumpet-cover-shown
   rm -f "$shown"
-  /usr/lib/crumpet-setup/cover $leaving "$shown" &
+  # What a TV's session prints goes to a file of the display manager, and is gone with the next session.
+  journal=()
+  [ ! -S /run/systemd/journal/stdout ] || journal=(systemd-cat -t crumpet-setup-cover)
+  "${journal[@]}" /usr/lib/crumpet-setup/cover $leaving "$shown" &
   # On a slow device the rest would take the processor from it, and the screen stay black for longer.
   for _ in $(seq 40); do
     [ ! -e "$shown" ] && kill -0 $! 2>/dev/null || break
@@ -22,7 +29,7 @@ systemctl --user start crumpet-home.target
 trap 'systemctl --user stop crumpet-home.target; systemctl stop "crumpet-cec-adapter@*"' EXIT
 
 # A home screen that keeps stopping must not leave a black TV. First the person's own changes to
-# it are left out, then Bigscreen comes back.
+# it are left out, then Bigscreen comes, until the system has another version.
 failures=0 options=() kwin=$PPID
 while :; do
   began=$SECONDS
@@ -37,6 +44,6 @@ while :; do
   # that a grown-up has the device. Without an answer it may be a child too.
   crumpet-os-family guards
   [ $? = 10 ] || { sleep $((failures < 10 ? failures : 10)); continue; }
-  [ $failures -lt 4 ] || { crumpet-home-switch --only-set bigscreen; exit 0; }
+  [ $failures -lt 4 ] || { crumpet-home-switch --stopped; exit 0; }
   sleep 1
 done

@@ -1,5 +1,7 @@
 // A video, played by crumpet-photos-open.
 //   OK stops and goes on    Left, right   ten seconds, and more when held    Back leaves
+//   Stopped: left, right    one picture    Up   larger, and then as with a photo: arrows move
+//   about, OK makes it larger still, Back leaves
 import QtMultimedia
 import QtQuick
 import "../ui"
@@ -19,6 +21,16 @@ Window {
     readonly property real place: target >= 0 ? target : video.position
     property bool bar: true
     property bool over: false
+    property bool seen: false           // the film has begun
+    readonly property bool plays: video.playbackState === MediaPlayer.PlayingState
+    property bool stepping: false       // by the key that is down
+    property real zoom: 1
+    // Where one looked last, in parts of the whole picture: what is worth it is often there again.
+    property point looked: Qt.point(0, 0)
+    property real acrossBy: 0
+    property real downBy: 0
+    readonly property bool large: zoom > 1
+    readonly property bool steps: !plays && video.seekable && player.steps
 
     function clock(time) {
         const all = Math.floor(time / 1000), two = number => String(number).padStart(2, "0")
@@ -26,17 +38,44 @@ Window {
     }
     function say(how) { if (!over) { over = true; player.say(how); video.pause() } }
     function wake() { bar = true; hide.restart() }
-    function toggle() { if (video.playbackState === MediaPlayer.PlayingState) video.pause(); else video.play(); wake() }
+    // Whoever presses OK again while a slow film opens does not want it to stand still then.
+    function toggle() { if (!seen) return; if (plays) video.pause(); else video.play(); wake() }
+    // The buttons go: one looks at the picture, and old tapes have their date down there.
+    function step(by, again) {
+        if (!seen) return
+        bar = false
+        stepping = true
+        seek.stop()
+        target = -1
+        player.step(by, video.duration, again)
+    }
+    function normal() { zoom = 1; acrossBy = downBy = 0 }
+    function larger() {
+        if (!seen) return
+        bar = false
+        zoom = zoom >= 4 ? 1 : zoom * 2
+        acrossBy = looked.x * width * zoom
+        downBy = looked.y * height * zoom
+        move(0, 0)
+    }
+    function move(across, down) {
+        const turned = player.turn % 2, seenAs = screen.contentRect
+        const mostAcross = Math.max(0, ((turned ? seenAs.height : seenAs.width) * zoom - width) / 2), mostDown = Math.max(0, ((turned ? seenAs.width : seenAs.height) * zoom - height) / 2)
+        acrossBy = Math.max(-mostAcross, Math.min(mostAcross, acrossBy - across * width * 0.25))
+        downBy = Math.max(-mostDown, Math.min(mostDown, downBy - down * height * 0.25))
+        if (across || down) looked = Qt.point(acrossBy / width / zoom, downBy / height / zoom)
+    }
     // Someone went to the home screen. The quick menu is something else: it leaves this window active.
     property bool waits: false
     onActiveChanged: {
-        if (!active && video.playbackState === MediaPlayer.PlayingState) { waits = true; video.pause() }
+        if (!active && plays) { waits = true; video.pause() }
         else if (active && waits) { waits = false; if (!over) video.play(); wake() }
     }
     property int held: 0
     function jump(by, again) {
         wake()
         if (!video.seekable || video.duration <= 0) return
+        player.endSteps()
         held = again ? held + 1 : 0
         const far = Math.min(10000 * (1 + Math.floor(held / 8)), video.duration / 20 + 5000)
         // Not onto the very end: that would leave, and one looks for something.
@@ -52,11 +91,18 @@ Window {
         autoPlay: true
         onMediaStatusChanged: if (mediaStatus === MediaPlayer.EndOfMedia) window.say("end"); else if (mediaStatus === MediaPlayer.InvalidMedia) window.say("failed")
         onErrorOccurred: (error, text) => { console.warn(text); window.say("failed") }
-        onPlaybackStateChanged: { player.playing = playbackState === MediaPlayer.PlayingState; device.awake = player.playing }
+        onPlaybackStateChanged: {
+            const plays = playbackState === MediaPlayer.PlayingState    // window.plays follows only after this
+            player.playing = device.awake = plays
+            if (plays) { window.normal(); player.endSteps() }
+        }
+        onPositionChanged: place => { if (place > 0) window.seen = true }   // also one without a picture
     }
     VideoOutput {
         id: screen
-        anchors.centerIn: parent
+        anchors { centerIn: parent; horizontalCenterOffset: window.acrossBy; verticalCenterOffset: window.downBy }
+        scale: window.zoom
+        Component.onCompleted: player.watch(videoSink)
         width: player.turn % 2 ? parent.height : parent.width
         height: player.turn % 2 ? parent.width : parent.height
         rotation: player.turn * 90
@@ -65,10 +111,13 @@ Window {
         target: player
         function onPlay() { video.play() }
         function onPause() { video.pause(); window.wake() }
+        function onPictured() { window.seen = true }
+        function onGo(place) { video.position = place }
     }
     Timer { id: seek; interval: 260; onTriggered: { video.position = window.target; settle.restart() } }
     Timer { id: settle; interval: 300; onTriggered: window.target = -1 }
-    Timer { id: hide; interval: 3500; running: true; onTriggered: if (video.playbackState === MediaPlayer.PlayingState) window.bar = false; else restart() }
+    // Longer when it stopped, as there is more to read then. Nobody could see the picture under it.
+    Timer { id: hide; interval: window.plays ? 3500 : 7000; running: window.seen; onTriggered: window.bar = false }
 
     Item {
         anchors.fill: parent
@@ -77,7 +126,17 @@ Window {
         Keys.onPressed: event => {
             event.accepted = true
             const key = event.key
-            if (press.isBack(key) || key === Qt.Key_MediaStop) { if (!event.isAutoRepeat) window.say("back") }
+            if (!event.isAutoRepeat) window.stepping = false
+            if (window.large && press.isBack(key)) { if (!event.isAutoRepeat) window.normal() }
+            else if (window.large && press.isOk(key)) { if (!event.isAutoRepeat) window.larger() }
+            else if (window.large && [Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].includes(key))
+                window.move(key === Qt.Key_Right ? 1 : key === Qt.Key_Left ? -1 : 0, key === Qt.Key_Down ? 1 : key === Qt.Key_Up ? -1 : 0)
+            else if (press.isBack(key) || key === Qt.Key_MediaStop) { if (!event.isAutoRepeat) window.say("back") }
+            // A key that is still held from a step does not jump, if the film turns out not to have any.
+            else if (event.isAutoRepeat && !window.steps && window.stepping && (key === Qt.Key_Left || key === Qt.Key_Right)) return
+            else if (window.steps && (key === Qt.Key_Left || key === Qt.Key_Right)) window.step(key === Qt.Key_Right ? 1 : -1, event.isAutoRepeat)
+            else if (!window.plays && key === Qt.Key_Up) window.larger()
+            else if (!window.plays && key === Qt.Key_Down) { if (!event.isAutoRepeat) { if (window.bar) window.bar = false; else window.wake() } }
             else if (key === Qt.Key_Left || key === Qt.Key_AudioRewind) window.jump(-1, event.isAutoRepeat)
             else if (key === Qt.Key_Right || key === Qt.Key_AudioForward) window.jump(1, event.isAutoRepeat)
             else if (key === Qt.Key_MediaNext) window.say("next")
@@ -91,9 +150,11 @@ Window {
 
     Rectangle {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: 260 * Look.u
+        height: hint.visible ? 300 * Look.u + hint.height : 260 * Look.u
         gradient: Gradient {
             GradientStop { position: 0; color: "transparent" }
+            // Old tapes have the date in this corner, in bright letters.
+            GradientStop { position: 0.35; color: hint.visible ? "#d9000000" : "#50000000" }
             GradientStop { position: 1; color: "#e6000000" }
         }
         opacity: window.bar ? 1 : 0
@@ -103,7 +164,7 @@ Window {
             spacing: 24 * Look.u
             Row {
                 spacing: 20 * Look.u
-                Sign { name: video.playbackState === MediaPlayer.PlayingState ? "begin" : "pause"; size: 40 * Look.u; anchors.verticalCenter: parent.verticalCenter }
+                Sign { name: window.plays || !window.seen ? "begin" : "pause"; size: 40 * Look.u; anchors.verticalCenter: parent.verticalCenter }
                 Words { text: player.title; font { pixelSize: 32 * Look.u; weight: Font.DemiBold } }
             }
             Item {
@@ -117,6 +178,22 @@ Window {
                     Rectangle { width: parent.width * (video.duration > 0 ? window.place / video.duration : 0); height: parent.height; radius: height / 2; color: Look.accent }
                 }
             }
+            Words {
+                id: hint
+                visible: window.seen && !window.plays
+                horizontalAlignment: Text.AlignLeft   // as the lines above, in Arabic too
+                width: parent.width
+                wrapMode: Text.WordWrap               // with large letters, in German
+                font.pixelSize: 30 * Look.u
+                text: (window.steps ? [qsTr("Left and right: one picture")] : []).concat(qsTr("Up: larger"), qsTr("Down: hide this"), qsTr("OK: go on")).join("   ·   ")
+            }
         }
+    }
+    Hint { zoom: window.zoom; covered: window.bar }
+    Words {
+        visible: !window.seen
+        anchors.centerIn: parent
+        text: qsTr("Opening the video…")
+        font.pixelSize: 32 * Look.u
     }
 }

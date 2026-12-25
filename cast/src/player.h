@@ -64,6 +64,12 @@ private:
     void move(const QString &key, double by, const QString &text);
     void note(const QString &text, int milliseconds);
     void mark(double from, double to);
+    void repeat();
+    void asked(const QJsonObject &kept);
+    QString words() const;
+    QString part() const;
+    void sayPart();
+    void rest();
     /// It has a length to move in. A live screen and a picture have none.
     bool canSeek() const;
     void set(State state);
@@ -78,10 +84,15 @@ private:
     QTimer m_lingers, m_starts;
     State m_state = Idle;
     Item m_item;
+    bool m_knowsUp = false; ///< someone used it since the player started
     double m_from = -1; ///< where the part to repeat begins, if one was chosen
     double m_to = -1; ///< where it ends, while it is repeated
+    double m_until = -1; ///< the end that someone chose, until mpv has said whether it can repeat that
     bool m_inPart = false;
     bool m_seekable = true; ///< its sender can send it from any place, not only from start to end
+    QString m_came; ///< how the song was sent, such as "Sent as FLAC, 44.1 kHz, 16 bit"
+    bool m_lasts = false; ///< the song has a length
+    QString m_format; ///< and what mpv makes of it, such as "s16"
     double m_goal = 0; ///< where the arrows lead, which m_at reaches a little later
     QString m_lastKey;
     QElapsedTimer m_sinceKey;

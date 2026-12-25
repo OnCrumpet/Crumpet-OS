@@ -4,6 +4,7 @@
 #include <QPointF>
 #include <QSet>
 #include <QStringList>
+#include <QVariantMap>
 
 namespace decide {
 
@@ -24,14 +25,24 @@ Place placeOf(const App &app, const QStringList &home, const QStringList &remove
 /// The apps that a parent can choose for a child at all.
 QStringList forChildren(QStringList apps);
 
+/// Whether a child can start the app: what was `given` to them and is `offered` to children at all, or
+/// casting for as long as a grown-up lets a phone show something (`lent`).
+bool mayStart(const QString &id, const QStringList &given, const QStringList &offered, bool lent);
+inline constexpr QLatin1String casting("io.github.oncrumpet.cast");
+
 /// The command that takes an app off this device, or nothing if that is not to be done from the home
 /// screen: for what came with the system, and for Crumpet Market and Crumpet Browser, without which
 /// nothing could be added again. `flatpak` is the app's name there, `exec` how its entry starts it.
 QStringList removalOf(const QString &id, const QString &path, const QString &flatpak, const QStringList &exec);
 /// The command that adds an app from Flathub, or nothing if this can be no name of one.
 QStringList addingOf(const QString &id);
+/// How much of it is here, in percent, by a line that Flatpak says in English. -1 if it says something else.
+int howFar(const QString &line);
 /// Whether each child has a player of their own in this game, instead of one for everybody.
 bool keepsOneForEach(const QString &id, const QString &path);
+/// Whether this app can be removed from the device while a child who may open `allowed` has it: only one of
+/// those games, once it is not theirs any more.
+bool mayLeave(const QString &id, const QString &path, const QStringList &allowed);
 /// Whether this is how the service names a child: it becomes the name of a folder.
 bool isChild(const QString &id);
 
@@ -41,24 +52,37 @@ QStringList namesOf(const QList<std::pair<QString, QString>> &windows);
 
 /// A website that Crumpet Browser or Crumpet Market put among the apps. They all show in the browser's own window.
 bool isWebApp(const QString &id);
+/// Whether it starts Crumpet Browser, whose parental lock then counts. Crumpet Market also makes entries for others.
+bool opensOurBrowser(const QStringList &exec);
+/// Which app a program with this command line opens, or an empty text: of Flatpak and of our browser.
+QString startedBy(const QStringList &command);
 /// One that Crumpet Market put there. The browser knows nothing of it, so what is open or signed in
 /// stays, and Market lists it until it is removed there too.
 bool isOnlyAnEntry(const QString &id);
 
+/// Whether children can wish for this game before it is on the device: those in ui/Games.qml.
+bool isWishedFor(const QString &id);
+
 /// The order of the home row: what the person arranged, then what is new. With `addedEarly`, what
-/// somebody added stands before most of what came with the system.
-QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed, bool addedEarly);
+/// somebody added stands before most of what came with the system. The games that children can wish
+/// for are for them, and last. `wanted`: what something plugged in is for, such as Live TV for a tuner. Until the
+/// person arranged it, it stands third, after Crumpet Market and Browser.
+QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed, bool addedEarly, const QString &wanted = {});
 
 /// Whether to say how to leave an app that has just opened. Back does nothing in many that were not
 /// made for a TV, and nothing here can see that. After three apps it is known.
 bool tellsTheWay(const QString &app, const QStringList &told);
 
-/// Moves one app `by` places in the row. The same list when it is at the end already.
-QStringList moved(QStringList row, const QString &id, int by);
+/// Moves one app `by` places in the row, past those that are not seen. The same list when it is at
+/// the end already.
+QStringList moved(QStringList row, const QString &id, int by, const QStringList &unseen = {});
 
 /// Which entry a window belongs to. Programs are careless with this name: some give their
 /// class, some another case.
 QString entryFor(const QString &windowName, const QStringList &ids, const QHash<QString, QString> &classes);
+/// The same, and for a window with a name of its own the free game whose program it belongs to: Extreme Tux
+/// Racer and ROTA name neither their entry nor themselves in a way that leads there.
+QString entryOf(const QString &windowName, const QString &cgroup, const QStringList &ids, const QHash<QString, QString> &classes);
 
 /// The app a program belongs to, from its line in /proc/PID/cgroup: KDE, Flatpak and systemd each
 /// give an app a unit of its own, with the app's name in it. Empty if it is no app's.
@@ -107,6 +131,15 @@ private:
 /// Whether an app is known to need a mouse. Hardly any says so itself: of the 4901 on Flathub on
 /// 25 December 2026, five name a pointer and neither keys nor a controller.
 bool onlyKnowsMouse(const QString &app);
+/// Whether an app was most likely made for a desk, by the categories in its entry: offices, drawing, other
+/// browsers.
+bool madeForDesk(const QString &app, const QStringList &categories);
+/// Whether the arrows move a pointer in it before anybody chose. `plugged`: the kinds of things::Thing here.
+/// In an app made for a desk not where a mouse or a keyboard is: its Enter would click instead of ending a line.
+bool beginsWithPointer(const QString &app, const QStringList &categories, const QStringList &plugged);
+/// Whether a start that was called off can simply be ended: our small apps have nothing to lose yet. The
+/// browser and Crumpet Market take long to start, and may be wanted again.
+bool endsWhenLeft(const QString &app);
 
 /// OK as a mouse's button. A short press clicks. Held while the arrows move, it draws until it is let
 /// go. Held without them it stays down, until the next press.
@@ -130,6 +163,9 @@ private:
 /// How fast an arrow that is held for so long moves the pointer, in heights of the screen in a second:
 /// slowly at first, or nobody would meet a small button.
 double pointerSpeed(qint64 held);
+/// The same for an arrow that is pressed again and again, as most people do with a remote: from how long
+/// the presses before were held together, for how long the last one was held, and how long ago it ended.
+qint64 heldBefore(qint64 before, qint64 press, qint64 pause);
 
 /// The arrows, OK and a controller's Back while they are a mouse. Whatever it pressed it also lets go,
 /// or it would go on in an app that nobody holds a key for.
@@ -158,6 +194,8 @@ private:
     Grip m_grip;
     QSet<Key> m_arrows;
     qint64 m_since = 0, m_last = 0;
+    Key m_before = Ok; // the arrow that was let go last
+    qint64 m_ran = 0, m_pressed = 0, m_held = 0, m_ended = 0;
     bool m_back = false;
 };
 
@@ -203,6 +241,14 @@ QString withoutYear(QString format);
 /// What the volume becomes, in percent, kept between nothing and all.
 int volumeStep(int percent, int by);
 
+/// Whether what the sound server says about the volume counts again after somebody has chosen one. A slow
+/// device can take seconds to say the new one. Going by the old one until then would undo the next press.
+bool volumeSettled(int wanted, int said, int seconds);
+
+/// How far an app says that it is with its work, in percent, or -1 when it has none. "says" has the names
+/// that Ubuntu's Unity gave to these, which browsers, file managers and Plasma's panel use too.
+int percentDone(const QVariantMap &says);
+
 /// What the home screen's music is multiplied with, from its own volume in percent. At 50 it is as
 /// loud as it was made. From there it can be turned down a lot, and up only a little (10 dB), so
 /// that it stays behind everything else.
@@ -212,5 +258,10 @@ float musicLevel(int percent);
 /// "tv", "headphones", "digital" or "speakers". Empty for what has a name of its own, such as
 /// headphones over Bluetooth or USB.
 QString soundFrom(const QString &output, const QString &plug, const QString &form);
+
+/// How the last video did with "Sharper video", from what KWin's effect says about itself: the name
+/// of its filter, "slow" when the graphics chip was too slow for all of them, "broken" when it can't
+/// draw them, or "waiting" when there was no video yet.
+QString howVideoDid(const QVariantMap &state);
 
 }

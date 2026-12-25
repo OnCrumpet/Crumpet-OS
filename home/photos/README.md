@@ -14,12 +14,13 @@ copied or sent anywhere.
 | Press | Albums | One album | One photo | A video |
 |---|---|---|---|---|
 | Arrows | Move | Move | The one before, the next | Left and right: ten seconds, more when held |
-| OK | Open | Open, or play the video | Slideshow, larger, turn, settings | Stop, go on |
+| OK | Open | Open, or play the video | Slideshow, larger, turn, settings | Stop, go on. Stopped: left and right show one picture after another, up makes it larger, down hides the buttons |
 | Hold OK, or Menu | | Slideshow from here, turn, go to a month | The same buttons | |
 | Play | | Slideshow from here | Slideshow | Stop, go on |
 | Back | Leave the app | Albums | The album | Where it was started |
 
-A game controller does the same. Made larger, a photo is moved with the arrows.
+A game controller does the same. Made larger, a photo or a stopped video is moved with the arrows,
+OK makes it larger still, and Back shows all of it again. The fast keys of a remote always go ten seconds.
 
 - **From a phone:** with no photos there yet, one press opens [Phone as remote](../../remote/README.md),
   which takes them from a phone. A child does not get that button, as that app lets phones in.
@@ -29,6 +30,7 @@ A game controller does the same. Made larger, a photo is moved with the arrows.
 - **Albums** are the folders. The numbered folders of a camera are one album.
 - **Dates** come from the photo itself, then from its name (messengers take the date out of a photo,
   but leave it in the name), then from the file.
+- **A video is called by its name**, or by its date if a camera, a phone or a messenger made up the name.
 - An iPhone's "live" photo is shown once, without its short film. So is a raw file beside its JPEG.
 - **Turning** a photo is remembered on this device. The file stays as it is.
 - After ten minutes without a press, a photo becomes a slideshow, as a still picture can burn into a screen.
@@ -69,4 +71,10 @@ the screen is in `ui/`, and uses the colours, letters and lists of the home scre
 - Encrypted sticks are not opened.
 - Moving pictures (GIF, WebP) stand still. HDR photos are shown as ordinary ones.
 - A slideshow has no music.
+- One picture after another takes longer in films that store a whole picture only every few seconds.
+- Films from camcorders (`.mts`) and DVDs (`.vob`, `.mpg`) cannot be stepped through: Qt finds only some of their
+  pictures. There the left and right keys go ten seconds, stopped too.
+- In some other films a step leaves out the one or two pictures before a whole one.
+- With sound that goes on after the last picture, the screen is black for a moment when one steps past it.
+- Of a video that is made larger, only the picture it stopped at can be seen.
 - The translations were written by Claude, and nobody who speaks these languages has read them yet.

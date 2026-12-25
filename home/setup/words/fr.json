@@ -19,7 +19,8 @@
  "Ask for a PIN": "Demander un code PIN",
  "Before the system is changed, taken back a version or erased.": "Avant de modifier le système, de revenir à une version précédente ou de tout effacer.",
  "Don't ask": "Ne pas demander",
- "Nothing to remember. Fine as long as you only open apps you trust, as they can then change the system.": "Rien à retenir. Cela convient si vous n’ouvrez que des applis de confiance, car elles peuvent alors modifier le système.",
+ "Nothing to remember. Add only apps you trust: without a PIN, an app could change the system.": "Rien à retenir. N’ajoutez que des applis de confiance : sans code PIN, une appli pourrait modifier le système.",
+ "You can choose a PIN later in the settings.": "Vous pourrez choisir un code PIN plus tard dans les réglages.",
  "Start": "Commencer",
  "The same PIN once more": "Le même code PIN encore une fois",
  "The new PIN, 4 digits or more": "Le nouveau code PIN, 4 chiffres ou plus",
@@ -111,6 +112,8 @@
  "What it sends by itself": "Ce qu’il envoie de lui-même",
  "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "Il demande les mises à jour, l’heure et si Internet fonctionne. Il n’envoie aucun nom ni rien sur ce que vous faites. Les serveurs voient votre adresse Internet, comme tout site web.",
  "Children on this TV?": "Des enfants devant cette télé ?",
- "Each can have a home screen of their own, with the apps and times you choose. You find that later in the settings.": "Chacun peut avoir son propre écran d’accueil, avec les applis et les horaires que vous choisissez. Vous trouverez cela plus tard dans les réglages.",
- "The first start takes a little longer.": "Le premier démarrage prend un peu plus de temps."
+ "Each can have a home screen of their own, with the apps and times you choose. The last page leads you there.": "Chacun peut avoir son propre écran d’accueil, avec les applis et les horaires que vous choisissez. La dernière page vous y mène.",
+ "The first start takes a little longer.": "Le premier démarrage prend un peu plus de temps.",
+ "Opens the settings where you add each child.": "Ouvre les réglages où vous ajoutez chaque enfant.",
+ "Start with the children’s screens": "Commencer par les écrans des enfants"
 }
