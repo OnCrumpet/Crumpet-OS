@@ -360,7 +360,7 @@ FocusScope {
         width: Math.min(480 * Look.u, (page.width - 2 * Look.side) * 0.38)
         height: parent.height - y - 60 * Look.u
         list: page.sections
-        onCurrentIndexChanged: if (activeFocus) { page.section = page.sections[currentIndex].name; page.inside = ""; page.trail = []; childrenPages.reset(); right.toFirst(); page.opened() }
+        onCurrentIndexChanged: if (activeFocus && currentIndex >= 0) { page.section = page.sections[currentIndex].name; page.inside = ""; page.trail = []; childrenPages.reset(); right.toFirst(); page.opened() }
         onBack: page.back()
         Keys.onRightPressed: if (!place.rightToLeft) right.enter()
         Keys.onLeftPressed: if (place.rightToLeft) right.enter()

@@ -78,6 +78,17 @@ Item {
             compare(lines.currentIndex, 1)
             compare(lines.currentItem.modelData.value, 30)
         }
+        SignalSpy { id: moves; target: lines; signalName: "currentIndexChanged" }
+        // "Turn off" becomes "Press again: Turn off", which is forgotten when the remote leaves the line.
+        function test_newWordsDoNotMoveTheRemote() {
+            lines.list = [{ label: "Restart" }, { label: "Turn off" }]
+            lines.toFirst(); lines.step(1)
+            moves.clear()
+            lines.list = [{ label: "Restart" }, { label: "Press again: Turn off" }]
+            compare(moves.count, 0)
+            compare(lines.currentIndex, 1)
+            compare(lines.currentItem.modelData.label, "Press again: Turn off")
+        }
         function test_aLineWithNewWordsKeepsThePlaceToo() {
             const last = { label: "Off" }
             lines.list = [{ label: "Sleep" }, { label: "Restart" }, last]

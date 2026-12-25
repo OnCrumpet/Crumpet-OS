@@ -25,6 +25,11 @@ function arrange(window) {
     if (!near(is.x, x) || !near(is.y, y)) window.frameGeometry = { x: x, y: y, width: is.width, height: is.height }
 }
 
+function overHome(window) {
+    const under = workspace.stackingOrder.filter(one => one !== window && one.normalWindow && !one.minimized)
+    return under.length > 0 && under[under.length - 1].resourceClass.toString() === "io.github.oncrumpet.home"
+}
+
 function added(window) {
     // Not menus, panels, the pictures that programs show while they start, or the home screen. What that
     // lays over an app, like the volume, goes by a name of its own and belongs at the edge.
@@ -36,8 +41,9 @@ function added(window) {
     window.fullScreenChanged.connect(() => { times = 0; arrange(window) })
     arrange(window)
     // A program that is busy loading takes its size only when it is done, and is a small black window with
-    // a title bar until then. The opening page is under it, and says more. Not for ever, in case it insists.
-    if (window.transient || window.dialog || !window.maximizable || fills(window)) return
+    // a title bar until then. The opening page is under it, and says more. Not for ever, in case it insists,
+    // and not over another app, which would seem to hang.
+    if (window.transient || window.dialog || !window.maximizable || fills(window) || !overHome(window)) return
     window.opacity = 0
     const wait = new QTimer()
     const show = () => { wait.stop(); if (!window.deleted) window.opacity = 1 }

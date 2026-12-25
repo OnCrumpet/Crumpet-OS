@@ -9,6 +9,9 @@ FocusScope {
     property bool moving: false
     property bool window: false        // a card of an open window
     property int done: -1              // percent of a download it has under way
+    // As it was when the remote came. Every new one would be read aloud, over everything else.
+    property int doneThen: -1
+    onChosenChanged: if (chosen) doneThen = done
     signal opened
     signal more
     width: (window ? 400 : 320) * Look.u
@@ -22,7 +25,7 @@ FocusScope {
     Accessible.role: Accessible.Button
     Accessible.name: app.name || ""
     Accessible.focused: chosen
-    readonly property var spoken: [app.name, running && !window ? qsTr("Open now") : "", done >= 0 ? done + "%" : "", window && app.title !== app.name ? app.title : "", app.about, app.offered ? qsTr("see it in Crumpet Market") : ""]
+    readonly property var spoken: [app.name, running && !window ? qsTr("Open now") : "", doneThen >= 0 ? doneThen + "%" : "", window && app.title !== app.name ? app.title : "", app.about, app.offered ? qsTr("see it in Crumpet Market") : ""]
 
     Item {
         anchors.fill: parent

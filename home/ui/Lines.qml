@@ -119,9 +119,10 @@ ListView {
         const were = shown
         if (were.length === list.length && list.every((line, i) => line.label === were[i].label && line.kind === were[i].kind)) { shown = list; return }
         const seat = currentItem ? currentItem.y - contentY : -1
-        model = 0
-        shown = list
-        model = list.length
+        // As many lines as before are filled anew, and the chosen one stays chosen all the while. The quick
+        // menu forgets that "Turn off" was pressed once when the remote leaves that line.
+        if (were.length === list.length) shown = list
+        else { model = 0; shown = list; model = list.length }
         const same = list[stay] && list[stay].label === stayLabel ? stay : list.findIndex(line => line.label === stayLabel && stops(line))
         currentIndex = Math.max(0, Math.min(same < 0 ? stay : same, list.length - 1))
         stay = currentIndex

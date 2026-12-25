@@ -25,7 +25,11 @@ private Q_SLOTS:
     void update(const QString &app, const QVariantMap &says, const QDBusMessage &message);
 
 private:
+    struct Said {
+        QString who; // one that ends in the middle says no more
+        QVariantMap what;
+    };
     QVariantMap m_of;
-    QHash<QString, QString> m_from; // who said it, by app: one that ends in the middle says no more
+    QHash<QString, Said> m_said; // by app
     QDBusServiceWatcher m_watcher;
 };
