@@ -101,6 +101,11 @@ void Clicks::hand()
 
 void Clicks::play(const QString &name)
 {
+    // Asked again while it still sounds, "edge" would pile up on itself and get louder: a key held at the
+    // end of a row repeats. And one press can ask twice for the same, when a row and its page both do.
+    if (const auto last = m_last.constFind(name); last != m_last.cend() && last->elapsed() < (name == "edge"_L1 ? 400 : 30))
+        return;
+    m_last[name].start();
     // Moving is heard most. Its three notes take turns, so that a long walk doesn't tick like a clock.
     const QString sound = name == "move"_L1 ? u"move-%1"_s.arg(m_moves = m_moves % moves + 1) : name;
     if (!m_sounds.contains(sound) || pa_context_get_state(m_context) != PA_CONTEXT_READY)

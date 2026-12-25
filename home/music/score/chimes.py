@@ -15,4 +15,4 @@ CHIMES = {
 FADE_IN = {"vibraphone": .012, "marimba": .022, "swell": .4}       # seconds: a soft mallet, not a strike
 DARKER = 2400                                                      # Hz: above this it gets quieter quickly
 ROOM = dict(seconds=1.1, db=-15)
-LOUD = -29.4                                                       # LUFS over the loudest .4 seconds: 1 dB over the loud places of the music
+LOUD = -33.3                                                       # LUFS over the loudest .4 seconds: 1 dB over the loud places of the music

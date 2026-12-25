@@ -36,9 +36,10 @@ The two chimes and the sounds of the buttons ([`../clicks`](../clicks/README.md)
 Crumpet. The chimes are low and warm, with F#4 on top, and as loud as the higher ones that were here
 before.
 
-`score/` has every note (`score.py`), how each player ends a note and the mix (`song.py`), the two
-chimes, the ambience (`ambience.py`), and how a hand plays (`hands.py`). They are here to be read
-and changed. To play them they need our music studio, a folder of recordings and tools that is not public yet.
+`score/` has every note (`score.py`), how each player ends a note and the mix (`song.py`), the ambience
+(`ambience.py`), and how a hand plays (`hands.py`). They are here to be read and changed. To play them
+they need our music studio, a folder of recordings and tools that is not public yet. `chimes.py` is no
+program, only the notes of the chimes and how they are played.
 
 ## What to keep when it changes
 
