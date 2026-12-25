@@ -6,7 +6,10 @@ leaving=/run/crumpet-setup/leaving
 if [ -e $leaving ]; then
   shown=$XDG_RUNTIME_DIR/crumpet-cover-shown
   rm -f "$shown"
-  /usr/lib/crumpet-setup/cover $leaving "$shown" &
+  # What a TV's session prints goes to a file of the display manager, and is gone with the next session.
+  journal=()
+  [ ! -S /run/systemd/journal/stdout ] || journal=(systemd-cat -t crumpet-setup-cover)
+  "${journal[@]}" /usr/lib/crumpet-setup/cover $leaving "$shown" &
   # On a slow device the rest would take the processor from it, and the screen stay black for longer.
   for _ in $(seq 40); do
     [ ! -e "$shown" ] && kill -0 $! 2>/dev/null || break
