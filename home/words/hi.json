@@ -450,5 +450,7 @@
  "That is all": "बस इतना ही",
  "What is open now closes when a child goes on.": "अभी जो खुला है, वह किसी बच्चे के आगे बढ़ने पर बंद हो जाएगा।",
  "What %1 had open closes when another child goes on.": "%1 ने जो खोला था, वह दूसरे बच्चे के आगे बढ़ने पर बंद हो जाएगा।",
- "Those are enough wishes for now.": "अभी के लिए इतनी इच्छाएँ काफ़ी हैं।"
+ "Those are enough wishes for now.": "अभी के लिए इतनी इच्छाएँ काफ़ी हैं।",
+ "Your backups": "आपके बैकअप",
+ "Only to a Nextcloud or network drive that you connected. They are locked with your code before they leave.": "सिर्फ़ उस Nextcloud या नेटवर्क ड्राइव पर जिसे आपने जोड़ा है। भेजने से पहले वे आपके कोड से लॉक होते हैं।"
 }

@@ -61,6 +61,7 @@ Window {
         full: qsTr("The drive is full. Delete something else that is on it, or use a larger one."),
         damaged: qsTr("Some of what is on this drive cannot be read any more. The drive may be failing: use another one."),
         wrong_code: qsTr("This code does not open the backups on this drive."),
+        now_open: qsTr("This drive was locked with a code, and now it opens without one. Somebody may have changed it. Start a new backup on it, or use another drive."),
         mistyped: qsTr("There is a wrong digit somewhere. Compare the code with your note."),
         needs_code: qsTr("This device does not know the code of this drive yet."),
         no_code: qsTr("This drive is used without a code."),

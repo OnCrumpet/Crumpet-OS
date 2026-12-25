@@ -450,5 +450,7 @@
  "That is all": "Это всё",
  "What is open now closes when a child goes on.": "То, что сейчас открыто, закроется, когда продолжит ребёнок.",
  "What %1 had open closes when another child goes on.": "То, что открыто у %1, закроется, когда продолжит другой ребёнок.",
- "Those are enough wishes for now.": "Пока желаний достаточно."
+ "Those are enough wishes for now.": "Пока желаний достаточно.",
+ "Your backups": "Ваши резервные копии",
+ "Only to a Nextcloud or network drive that you connected. They are locked with your code before they leave.": "Только в Nextcloud или на сетевой диск, которые вы подключили. Перед отправкой они защищаются вашим кодом."
 }

@@ -450,5 +450,7 @@
  "That is all": "これで終わり",
  "What is open now closes when a child goes on.": "今開いているものは、子どもが続けると閉じます。",
  "What %1 had open closes when another child goes on.": "%1 が開いていたものは、別の子どもが続けると閉じます。",
- "Those are enough wishes for now.": "今はこれだけで十分です。"
+ "Those are enough wishes for now.": "今はこれだけで十分です。",
+ "Your backups": "バックアップ",
+ "Only to a Nextcloud or network drive that you connected. They are locked with your code before they leave.": "自分で接続した Nextcloud またはネットワークドライブにだけ送ります。送る前にコードで保護されます。"
 }

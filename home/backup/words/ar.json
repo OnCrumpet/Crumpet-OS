@@ -153,6 +153,7 @@
  "This device does not know the code of this drive yet.": "لا يعرف هذا الجهاز رمز هذا المحرك بعد.",
  "This drive cannot be opened. It may be empty, broken or made for another kind of device.": "لا يمكن فتح هذا المحرك. قد يكون فارغًا أو معطّلًا أو مُعدًّا لنوع آخر من الأجهزة.",
  "This drive is used without a code.": "يُستخدم هذا المحرك بدون رمز.",
+ "This drive was locked with a code, and now it opens without one. Somebody may have changed it. Start a new backup on it, or use another drive.": "كان هذا المحرك مقفلًا برمز، وهو الآن يُفتح بدونه. ربما غيّره شخص ما. ابدأ نسخة احتياطية جديدة عليه أو استخدم محركًا آخر.",
  "This is no address. Compare it with what the other device shows.": "هذا ليس عنوانًا صحيحًا. قارنه بما يظهر على الجهاز الآخر.",
  "This may not fit": "قد لا تكفي المساحة",
  "This place is not connected any more.": "لم يعد هذا المكان مربوطًا.",

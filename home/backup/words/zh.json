@@ -153,6 +153,7 @@
  "This device does not know the code of this drive yet.": "此设备上还没有输入过这个磁盘的恢复码。",
  "This drive cannot be opened. It may be empty, broken or made for another kind of device.": "无法打开这个磁盘。它可能是空的、坏了，或是给其他类型的设备用的。",
  "This drive is used without a code.": "这个磁盘没有使用恢复码。",
+ "This drive was locked with a code, and now it opens without one. Somebody may have changed it. Start a new backup on it, or use another drive.": "这个磁盘原本用恢复码加密，现在不用恢复码也能打开，可能有人改动过。请在上面开始新的备份，或改用其他磁盘。",
  "This is no address. Compare it with what the other device shows.": "这不是有效的地址。请和另一台设备上显示的核对一下。",
  "This may not fit": "空间可能不够",
  "This place is not connected any more.": "此位置已不再连接。",

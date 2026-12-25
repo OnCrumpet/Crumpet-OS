@@ -1,5 +1,5 @@
 """Places on the network, with the real restic and rclone. rclone also plays the server."""
-import base64, http.server, json, os, socket, subprocess, threading, time, unittest, unittest.mock
+import base64, http.client, http.server, json, os, socket, subprocess, threading, time, unittest, unittest.mock, urllib.parse
 
 import engine as base
 
@@ -155,8 +155,9 @@ class FarTest(base.EngineTest):
         real = self.tv.Store.run
 
         def run(store, *what, **more):
-            if what[0] == "check" and spoil is not os.unlink:
-                return 0, ""
+            if what[0] == "check":
+                # Without reading, for what is not there: that it would try again for two minutes.
+                return real(store, "check") if spoil is os.unlink else (0, "")
             done = real(store, *what, **more)
             if what[0] == "backup":
                 spoil(max((f for f in self.files() if "/data/data/" in f), key=os.path.getsize))
@@ -235,6 +236,108 @@ class FarTest(base.EngineTest):
 
     def data(self):
         return {f for f in self.files() if "/data/" in f and "/keys/" not in f and "/locks/" not in f}
+
+    def between(self, answers):
+        """Something between the device and the place that gives the answer of ANSWERS(method, path), and
+        otherwise hands on. Answers with its port."""
+        port = self.port
+
+        class Between(http.server.BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def handle_one_request(self):
+                self.raw_requestline = self.rfile.readline(65537)
+                if not self.raw_requestline or not self.parse_request():
+                    self.close_connection = True
+                    return
+                if self.headers.get("Transfer-Encoding") == "chunked":
+                    body = b""
+                    while size := int(self.rfile.readline(), 16):
+                        body += self.rfile.read(size)
+                        self.rfile.readline()
+                    self.rfile.readline()
+                else:
+                    body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                code, said, more = answers(self.command, urllib.parse.unquote(self.path)), b"", {}
+                if not code:
+                    there = http.client.HTTPConnection("127.0.0.1", port)
+                    there.request(self.command, self.path, body, {k: v for k, v in self.headers.items() if k not in ("Transfer-Encoding", "Content-Length", "Connection")})
+                    answer = there.getresponse()
+                    code, said, more = answer.status, answer.read(), {k: v for k, v in answer.getheaders() if k not in ("Transfer-Encoding", "Content-Length", "Connection")}
+                    there.close()
+                elif isinstance(code, bytes):
+                    code, said = 200, code
+                self.send_response(code)
+                for name, value in more.items():
+                    self.send_header(name, value)
+                if code != 204:
+                    self.send_header("Content-Length", str(len(said)))
+                self.end_headers()
+                if self.command != "HEAD":
+                    self.wfile.write(said)
+
+            def log_message(self, *_):
+                pass
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Between)
+        server.daemon_threads = True
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        self.port = server.server_port
+
+    def test_a_place_that_says_it_is_full(self):
+        """restic would go on trying for a quarter of an hour."""
+        full = []
+        self.between(lambda method, path: 507 if full and method == "PUT" and "/data/data/" in path else None)
+        place, _ = self.ready()
+        self.tv.back_up()
+        before = self.data()
+        self.file(self.tv, "Pictures/more", "more")
+        full.append(True)
+        began = time.monotonic()
+        with unittest.mock.patch.object(self.tv.FarStore, "room", lambda _: (0, 1)):
+            self.no("full", self.tv.back_up)
+        self.assertLess(time.monotonic() - began, 90)
+        self.assertLessEqual({f for f in before if "/data/data/" in f}, self.data())
+        full.clear()
+        self.assertTrue(self.tv.back_up()["ok"])
+
+    def test_a_folder_that_a_place_leaves_out_is_not_damage(self):
+        gone = []
+        self.between(lambda method, path: 404 if gone and method == "PROPFIND" and path.rstrip("/").endswith("/data/snapshots") else None)
+        place, _ = self.ready()
+        self.tv.back_up()
+        with self.tv.opened(place) as path:
+            store = self.tv.store_on(path, place)
+            gone.append(True)
+            self.no("no_way", store.names)
+
+    def test_a_place_that_gives_back_something_else_is_not_connected(self):
+        self.between(lambda method, path: b"0" * 32 if method == "GET" and "/test-" in path else None)
+        self.no("damaged", self.connect, self.tv)
+        self.assertEqual(self.tv.state()["far"], {})
+
+    def test_waiting_for_a_place_ends(self):
+        self.between(lambda method, path: time.sleep(8))
+        far = self.tv.Far("1" * 16, {"kind": "nextcloud", "name": "Cloud", "base": "https://x", "url": f"http://127.0.0.1:{self.port}/remote.php/dav/files/ann", "user": "ann"}, "right")
+        began = time.monotonic()
+        self.no("no_way", lambda: far.do("lsf", far.top, within=1))
+        self.assertLess(time.monotonic() - began, 5)
+
+    def test_nothing_is_deleted_by_a_list_without_our_backups(self):
+        place, _ = self.ready()
+        for number in range(2):
+            self.file(self.tv, "Pictures/new", str(number) * 5000)
+            self.tv.back_up()
+        before, listed = self.data(), self.tv.FarStore.names
+        with unittest.mock.patch.object(self.tv.FarStore, "names", lambda store, *_: {n for n in listed(store) if not n.startswith(("snapshots/", "data/"))}):
+            run = self.tv.Store.run
+            with unittest.mock.patch.object(self.tv.Store, "run", lambda store, *what, **more: self.fail_full() if what[0] == "backup" else run(store, *what, **more)), \
+                    unittest.mock.patch.object(self.tv.FarStore, "drop", lambda _, names: dropped.append(names)), unittest.mock.patch.object(self.tv.FarStore, "room", lambda _: (0, 1)):
+                dropped = []
+                self.no("full", self.tv.back_up)
+        self.assertEqual(dropped, [])
+        self.assertLessEqual({f for f in before if "/snapshots/" in f}, self.data())
 
     def test_what_was_there_is_put_aside(self):
         place, code = self.ready()
@@ -338,7 +441,7 @@ class FarTest(base.EngineTest):
             self.no("damaged", self.tv.read_back, store, place)
             store.whole = real
             self.tv.read_back(store, place)
-            self.assertEqual(self.tv.read(self.tv.WHOLE)["late"], [])
+            self.assertEqual(self.tv.read(self.tv.WHOLE)[place]["late"], [])
 
     def test_pieces_that_never_come_block_nothing(self):
         """No backup uses them, so they go, and the next backup works."""

@@ -466,7 +466,7 @@ class RulesTest(unittest.TestCase):
         real = tv.as_it_was
 
         def look(path):
-            noted.append(len(tv.read(tv.WHOLE)["names"]))
+            noted.append(len(tv.read(tv.WHOLE)[STICK]["names"]))
             seen.append(path)
             clock[0] += 31
             return real(path)
@@ -477,9 +477,36 @@ class RulesTest(unittest.TestCase):
         old = self.pack()
         self.assertIn(old, seen)
         seen.clear()
-        tv.write(tv.WHOLE, {"drive": "another", "names": []})
+        tv.note_whole("another", [])
         tv.back_up()
         self.assertNotIn(old, seen)
+        # Without its list, only a drive on which nothing went wrong is taken for whole.
+        os.unlink(tv.WHOLE)
+        tv.back_up()
+        self.assertNotIn(old, seen)
+        os.unlink(tv.WHOLE)
+        tv.change_drive(STICK, trouble={"error": "damaged"})
+        tv.back_up()
+        self.assertIn(old, seen)
+
+    def test_another_drive_in_between_hides_no_damage(self):
+        tv, second = self.tv, f"{self.place}/second"
+        os.mkdir(second)
+        self.file(tv, "Documents/a", os.urandom(300_000).hex())
+        tv.set_up(STICK, True)
+        real = tv.Store.run
+        tv.Store.run = lambda store, *what, **more: (0, "") if what[0] == "check" else real(store, *what, **more)
+        with self.after("backup", lambda: self.spoil(self.pack())):
+            self.assertEqual(tv.answer_to(["now"])["error"], "damaged")
+        first, self.drive.path = self.drive.path, second
+        with unittest.mock.patch.object(tv, "drives", self.drive), unittest.mock.patch.object(self.drive, "list", lambda: [{"id": "BBBB-2222", "name": "SECOND", "path": second, "at": "x", "size": 1 << 40, "fixed": False}]):
+            tv.set_up("BBBB-2222", True)
+            self.assertTrue(tv.back_up()["ok"])
+        self.drive.path = first
+        tv.change(drive=STICK)
+        tv.change_drive(STICK, trouble=None)  # As after a cut, which notes none.
+        self.assertEqual(tv.answer_to(["now"])["error"], "damaged")
+        self.assertIsNone(tv.state()["drives"][STICK]["last"])
 
     def test_reading_back_goes_on_where_it_was(self):
         tv, seen = self.tv, []
@@ -500,7 +527,7 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(sorted(seen), sorted(set(seen)), "none twice")
         self.assertTrue(set(first) < set(seen))
         # Also a power cut, after which nothing tidies up, costs only half a minute.
-        self.assertEqual(set(tv.read(tv.WHOLE)["names"]), tv.names_on(f"{self.drive.path}/Crumpet Backup/data"))
+        self.assertEqual(set(tv.read(tv.WHOLE)[STICK]["names"]), tv.names_on(f"{self.drive.path}/Crumpet Backup/data"))
 
     def test_what_making_room_writes_is_read_back_too(self):
         tv = self.tv

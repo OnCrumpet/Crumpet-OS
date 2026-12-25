@@ -153,6 +153,7 @@
  "This device does not know the code of this drive yet.": "Cet appareil ne connaît pas encore le code de ce disque.",
  "This drive cannot be opened. It may be empty, broken or made for another kind of device.": "Impossible d’ouvrir ce disque. Il est peut-être vide, abîmé ou prévu pour un autre type d’appareil.",
  "This drive is used without a code.": "Ce disque s’utilise sans code.",
+ "This drive was locked with a code, and now it opens without one. Somebody may have changed it. Start a new backup on it, or use another drive.": "Ce disque était protégé par un code et s’ouvre maintenant sans code. Quelqu’un l’a peut-être modifié. Commencez-y une nouvelle sauvegarde ou utilisez un autre disque.",
  "This is no address. Compare it with what the other device shows.": "Ce n’est pas une adresse. Comparez-la avec ce qu’affiche l’autre appareil.",
  "This may not fit": "La place risque de manquer",
  "This place is not connected any more.": "Cet emplacement n’est plus connecté.",

@@ -450,5 +450,7 @@
  "That is all": "Das ist alles",
  "What is open now closes when a child goes on.": "Was jetzt offen ist, wird geschlossen, wenn ein Kind weitermacht.",
  "What %1 had open closes when another child goes on.": "Was %1 offen hatte, wird geschlossen, wenn ein anderes Kind weitermacht.",
- "Those are enough wishes for now.": "Das sind erst einmal genug Wünsche."
+ "Those are enough wishes for now.": "Das sind erst einmal genug Wünsche.",
+ "Your backups": "Deine Sicherungen",
+ "Only to a Nextcloud or network drive that you connected. They are locked with your code before they leave.": "Nur zu einer Nextcloud oder einem Netzwerkspeicher, den du verbunden hast. Sie werden vorher mit deinem Code gesperrt."
 }

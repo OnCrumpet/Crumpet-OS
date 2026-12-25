@@ -153,6 +153,7 @@
  "This device does not know the code of this drive yet.": "このデバイスには、このドライブのコードがまだ登録されていません。",
  "This drive cannot be opened. It may be empty, broken or made for another kind of device.": "このドライブを開けません。空か、壊れているか、別の種類の機器用かもしれません。",
  "This drive is used without a code.": "このドライブはコードなしで使っています。",
+ "This drive was locked with a code, and now it opens without one. Somebody may have changed it. Start a new backup on it, or use another drive.": "このドライブはコードで保護されていましたが、今はコードなしで開けます。だれかが変更した可能性があります。このドライブで新しいバックアップを始めるか、別のドライブを使ってください。",
  "This is no address. Compare it with what the other device shows.": "アドレスが正しくありません。相手の機器に表示されているものと見比べてください。",
  "This may not fit": "入りきらないかもしれません",
  "This place is not connected any more.": "この保存先は、もう登録されていません。",

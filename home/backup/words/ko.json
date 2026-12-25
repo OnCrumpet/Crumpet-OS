@@ -153,6 +153,7 @@
  "This device does not know the code of this drive yet.": "이 기기에는 아직 이 드라이브의 코드가 입력되지 않았습니다.",
  "This drive cannot be opened. It may be empty, broken or made for another kind of device.": "이 드라이브를 열 수 없습니다. 비어 있거나, 고장 났거나, 다른 종류의 기기용일 수 있습니다.",
  "This drive is used without a code.": "이 드라이브는 코드 없이 사용합니다.",
+ "This drive was locked with a code, and now it opens without one. Somebody may have changed it. Start a new backup on it, or use another drive.": "이 드라이브는 코드로 잠겨 있었는데 지금은 코드 없이 열립니다. 누군가 바꿨을 수 있습니다. 이 드라이브에 새 백업을 시작하거나 다른 드라이브를 사용하세요.",
  "This is no address. Compare it with what the other device shows.": "올바른 주소가 아닙니다. 다른 기기에 표시된 주소와 비교해 보세요.",
  "This may not fit": "공간이 모자랄 수 있습니다",
  "This place is not connected any more.": "이 저장 위치는 더 이상 연결되어 있지 않습니다.",

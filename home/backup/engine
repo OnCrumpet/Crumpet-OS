@@ -40,7 +40,7 @@ KEPT = f"{HOME}/.config/crumpet-backup"         # drives and their keys
 CODES = os.environ.get("XDG_RUNTIME_DIR") and f"{os.environ['XDG_RUNTIME_DIR']}/crumpet-backup-codes.json"  # in memory
 RUNNING = f"{os.environ.get('XDG_RUNTIME_DIR') or HERE}/crumpet-backup.json"
 NOTES = os.environ.get("XDG_RUNTIME_DIR") and f"{os.environ['XDG_RUNTIME_DIR']}/crumpet-backup-notes.json"  # in memory
-WHOLE = f"{HERE}/read-back.json"  # the pieces on the drive that need not be read back any more
+WHOLE = f"{HERE}/read-back.json"  # of each drive, the pieces on it that need not be read back any more
 MOMENT = f"{HERE}/moment"       # all files as they were at one moment
 INCOMING = f"{HOME}/.crumpet-backup-incoming"  # comes from a backup and is not complete yet
 HIDDEN = (".local/share/fonts", ".local/share/kpeoplevcard")  # the person's own things and not settings
@@ -994,7 +994,7 @@ def set_up(drive, is_open=False):
         store.put("README.txt", FAR_README % device_name() if far_store(path) else README)
         aside(reserve, store)
         label(store, **({this_device(): {"name": device_name(), "last": 0}} if far_store(path) else {}))
-        aside(write, WHOLE, {"drive": drive, "names": []})  # So its keys are read back with the first backup, too.
+        aside(note_whole, drive, ())  # So its keys are read back with the first backup, too.
         hint = None if is_open else store.key_id()
         with changing() as known:
             known["drives"][drive] = {"name": name_of(drive), "key": store.key, "hint": hint, "open": is_open, "last": None, "trouble": None, "since": time.time(), "code_shown": not is_open}
@@ -1009,6 +1009,9 @@ def unlock(drive, typed):
         if not store.exists():
             raise No("gone")
         store.is_open = opens_without(store)
+        before = state()["drives"].get(drive)
+        if store.is_open and before and not before.get("open"):
+            raise No("now_open")  # Whoever had the drive can have put another one's backup there.
         if not store.is_open:
             store.key = clean_code(typed)
             store.run("--no-lock", "cat", "config", within=300)
@@ -1246,17 +1249,24 @@ def as_it_was(path):
         return False
 
 
+def note_whole(drive, names, late=()):
+    """Of each drive by itself. Someone who changes between two would otherwise make it forget what is
+    damaged on one, or was not read back before a cut."""
+    write(WHOLE, {**read(WHOLE, {}), drive: {"names": sorted(names), "late": sorted(late)}})
+
+
 def read_back(store, drive, backup=None):
     """Everything on the drive that was not read back yet. A cut costs half a minute of it."""
-    known = read(WHOLE, {})
+    known = read(WHOLE, {}).get(drive) or {}
     whole, late = set(known.get("names") or []), set(known.get("late") or [])
     listed = store.names()
     if backup and f"snapshots/{backup}" not in listed:
         raise No("damaged" if store.exists() else "gone", why="the new backup is not in the list")
+    whole &= listed
     names, bad, never, saved = sorted(listed - whole), [], set(), time.monotonic()
 
     def save():
-        aside(write, WHOLE, {"drive": drive, "names": sorted(whole), "late": sorted(late)})
+        aside(note_whole, drive, whole, late)
     try:
         tell("check", 0)
         for number, (name, good) in enumerate(store.whole(names)):
@@ -1380,8 +1390,9 @@ def write_backup(path, drive, device, newest, without):
     tag = f"device-{device}"
     store.unlock()
     # Also what one that was cut off wrote is still to be read back.
-    if read(WHOLE, {}).get("drive") != drive:
-        aside(write, WHOLE, {"drive": drive, "names": sorted(store.names())})
+    if drive not in read(WHOLE, {}):
+        # Backups that others made there. If one of ours went wrong, nothing there is taken for whole.
+        aside(note_whole, drive, () if state()["drives"][drive].get("trouble") else store.names())
     root = moment()
     if set(offered(root)) <= set(without):
         raise No("nothing_chosen")
@@ -1738,6 +1749,23 @@ def contents(store, backup, root):
     return nodes
 
 
+def in_it(store, backup, root, path):
+    """Whether PATH is in ROOT, folder by folder, and None if a list on the way cannot be read. From the
+    list of everything it would be missing then without a word."""
+    at = root
+    for part in [*path.split("/"), None]:
+        try:
+            nodes = top(store, backup, at)
+        except No as no:
+            if no.answer["error"] not in ("damaged", "failed"):
+                raise
+            return None
+        if part and nodes.get(part, {}).get("type") != "dir":
+            return False
+        at = f"{at}/{part}"
+    return True
+
+
 def look(drive, backup):
     with alone(), opened(drive, writing=False) as path:
         store = store_on(path, drive)
@@ -1781,8 +1809,11 @@ def fetch(drive, backup, only=()):
             damaged = bring(store, f"{backup}:{root}", INCOMING, including, hear) if chosen else []
             called = dict(zip(HIDDEN, (words("Fonts"), words("Contacts"))))
             for path in extra:
-                if any(n["path"] == f"{root}/{path}" and n.get("type") == "dir" for n in all_of_it):
+                is_in_it = in_it(store, backup, root, path)
+                if is_in_it:
                     damaged += bring(store, f"{backup}:{root}/{path}", f"{INCOMING}/{free_name(called[path], here)}", [], hear)
+                elif is_in_it is None:
+                    damaged.append(called[path])
         # Whatever the reason: that something did not come is never kept quiet.
         damaged += [f"/{n}" for n in dict.fromkeys([*chosen, *only]) if f"/{n}" not in damaged and not there(f"{INCOMING}/{n}")]
         lost = [p.lstrip("/") for p in damaged]

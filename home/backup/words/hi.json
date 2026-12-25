@@ -153,6 +153,7 @@
  "This device does not know the code of this drive yet.": "इस डिवाइस को अभी इस ड्राइव का कोड नहीं पता।",
  "This drive cannot be opened. It may be empty, broken or made for another kind of device.": "यह ड्राइव खुल नहीं रही है। हो सकता है यह खाली हो, खराब हो या किसी और तरह के डिवाइस के लिए बनी हो।",
  "This drive is used without a code.": "यह ड्राइव बिना कोड के इस्तेमाल होती है।",
+ "This drive was locked with a code, and now it opens without one. Somebody may have changed it. Start a new backup on it, or use another drive.": "यह ड्राइव कोड से लॉक थी और अब बिना कोड के खुल रही है। हो सकता है किसी ने इसे बदल दिया हो। इस पर नया बैकअप शुरू करें या दूसरी ड्राइव इस्तेमाल करें।",
  "This is no address. Compare it with what the other device shows.": "यह सही पता नहीं है। इसे दूसरे डिवाइस पर दिख रहे पते से मिलाएँ।",
  "This may not fit": "शायद जगह कम पड़े",
  "This place is not connected any more.": "यह जगह अब जुड़ी नहीं है।",

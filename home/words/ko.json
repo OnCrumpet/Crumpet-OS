@@ -450,5 +450,7 @@
  "That is all": "이제 됐어요",
  "What is open now closes when a child goes on.": "지금 열려 있는 것은 어린이가 이어서 쓰면 닫힙니다.",
  "What %1 had open closes when another child goes on.": "%1 님이 열어 둔 것은 다른 어린이가 이어서 쓰면 닫힙니다.",
- "Those are enough wishes for now.": "지금은 이만하면 충분해요."
+ "Those are enough wishes for now.": "지금은 이만하면 충분해요.",
+ "Your backups": "내 백업",
+ "Only to a Nextcloud or network drive that you connected. They are locked with your code before they leave.": "직접 연결한 Nextcloud나 네트워크 드라이브로만 보냅니다. 보내기 전에 코드로 잠급니다."
 }

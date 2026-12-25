@@ -310,6 +310,34 @@ class EngineTest(unittest.TestCase):
         os.mkdir(f"{snapshots}/{'a' * 64}")
         self.assertEqual([b["id"] for b in new.backups("AAAA-1111")["backups"]], [old])
 
+    def test_contacts_and_fonts_are_missed_when_their_list_is_broken(self):
+        """Nobody chose them by name, and they are hidden, so nothing else would say it."""
+        self.fill(self.tv)
+        self.tv.set_up("AAAA-1111", True)
+        backup = self.tv.back_up()["backup"]
+        data, kept = f"{self.drive.path}/Crumpet Backup/data", f"{self.place}/kept"
+        shutil.copytree(data, kept)
+        for number, (inside, lost) in enumerate((('"name":"share"', ["Contacts", "Fonts"]), ('"name":"kpeoplevcard"', ["Contacts", "Fonts"]), ('"name":"ann.vcf"', ["Contacts"]))):
+            shutil.rmtree(data)
+            shutil.copytree(kept, data)
+            self.spoil(self.tv, ("tree", inside))
+            new = self.device(f"new{number}")
+            new.unlock("AAAA-1111", "")
+            result = new.fetch("AAAA-1111", backup)
+            self.assertEqual(sorted(result["lost"]), lost, inside)
+            self.assertEqual(sorted(self.text(new, f"{result['folder']}/Could not be read.txt").split()), lost)
+            self.assertEqual(self.text(new, f"{result['folder']}/Pictures/2024/beach.jpg"), "sea")
+
+    def test_a_locked_drive_that_is_open_now_is_not_used(self):
+        self.file(self.tv, "Documents/a", "x")
+        self.tv.set_up("AAAA-1111")
+        self.tv.back_up()
+        shutil.rmtree(f"{self.drive.path}/Crumpet Backup")
+        self.device("other").set_up("AAAA-1111", True)
+        self.no("wrong_code", self.tv.back_up)
+        self.no("now_open", self.tv.unlock, "AAAA-1111", "")
+        self.no("needs_code", self.tv.back_up)
+
     def test_a_drive_that_does_not_answer(self):
         bad = f"{self.place}/bin"
         os.mkdir(bad)

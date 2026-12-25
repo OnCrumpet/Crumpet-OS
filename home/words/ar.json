@@ -450,5 +450,7 @@
  "That is all": "هذا كل شيء",
  "What is open now closes when a child goes on.": "ما هو مفتوح الآن سيُغلق عندما يتابع طفل.",
  "What %1 had open closes when another child goes on.": "ما كان مفتوحًا لدى %1 سيُغلق عندما يتابع طفل آخر.",
- "Those are enough wishes for now.": "هذه أمنيات كافية الآن."
+ "Those are enough wishes for now.": "هذه أمنيات كافية الآن.",
+ "Your backups": "نسخك الاحتياطية",
+ "Only to a Nextcloud or network drive that you connected. They are locked with your code before they leave.": "فقط إلى Nextcloud أو قرص شبكة ربطته أنت. تُقفل برمزك قبل أن تغادر الجهاز."
 }

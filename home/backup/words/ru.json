@@ -153,6 +153,7 @@
  "This device does not know the code of this drive yet.": "Это устройство ещё не знает код этого накопителя.",
  "This drive cannot be opened. It may be empty, broken or made for another kind of device.": "Не удаётся открыть этот накопитель. Возможно, он пустой, сломан или подготовлен для устройств другого типа.",
  "This drive is used without a code.": "Этот накопитель используется без кода.",
+ "This drive was locked with a code, and now it opens without one. Somebody may have changed it. Start a new backup on it, or use another drive.": "Этот накопитель был защищён кодом, а теперь открывается без него. Возможно, кто-то его изменил. Начните на нём новую копию или возьмите другой накопитель.",
  "This is no address. Compare it with what the other device shows.": "Это не адрес. Сравните его с тем, что показывает другое устройство.",
  "This may not fit": "Места может не хватить",
  "This place is not connected any more.": "Это хранилище больше не подключено.",
