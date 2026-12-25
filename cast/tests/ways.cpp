@@ -657,8 +657,8 @@ private Q_SLOTS:
         QVERIFY(player.wasTold(u"$>Loading"_s) && !player.wasTold(u"\"osd-msg1\",\"$>Sea"_s));
         player.told.clear();
         player.seen();
-        const QString time = u"\"osd-msg1\",\"${time-pos}${?duration: / ${duration}}\\n"_s; // Nothing else would move.
-        QVERIFY(player.wasTold(time + u"$>Sea\""_s));
+        const QString place = u"\"osd-msg1\",\"${time-pos}\\n"_s, time = u"\"osd-msg1\",\"${time-pos}${?duration: / ${duration}}\\n"_s; // Nothing else would move.
+        QVERIFY(player.wasTold(place + u"$>Sea\""_s));
         // Its name may hold what mpv would work out, so nothing of ours comes after it.
         player.event(R"({"event":"property-change","name":"pause","data":true})");
         QVERIFY(player.wasTold(u"\"osd-msg1\",\"Paused  "_s) && player.told.last().endsWith(u"\\n$>Sea\"]"_s));
@@ -667,7 +667,7 @@ private Q_SLOTS:
         // when two came the same way.
         const auto came = [&player](const char *codec, int rate, const char *format = "s16") {
             player.event(QStringLiteral(R"({"request_id":0,"error":"success","data":{"samplerate":%1,"format":"%2"}})").arg(rate).arg(QLatin1StringView(format)).toUtf8().constData());
-            player.event(QStringLiteral(R"({"request_id":0,"error":"success","data":{"type":"audio","codec":"%1","demux-samplerate":%2}})").arg(QLatin1StringView(codec)).arg(rate).toUtf8().constData());
+            player.event(QStringLiteral(R"({"request_id":0,"error":"success","data":{"type":"audio","codec":"%1","demux-samplerate":%2,"demux-duration":200.5}})").arg(QLatin1StringView(codec)).arg(rate).toUtf8().constData());
         };
         const QString asks = u"[\"get_property\",\"audio-params\"][\"get_property\",\"current-tracks/audio\"]"_s, rate = QLocale().toString(44.1);
         for (int i = 0; i < 2; ++i) {
@@ -676,7 +676,7 @@ private Q_SLOTS:
             came("mp3", 48000); // Too late, about the one before.
             QVERIFY(!player.wasTold(u"osd-msg1"_s));
             player.seen();
-            QVERIFY(player.told.join(QString()).contains(asks) && player.wasTold(time + u"$>Sea\""_s));
+            QVERIFY(player.told.join(QString()).contains(asks) && player.wasTold(place + u"$>Sea\""_s));
             came("flac", 44100);
             QVERIFY(player.told.last().endsWith(time + u"$>Sea\\nSent as FLAC, %1 kHz, 16 bit\"]"_s.arg(rate)));
         }
@@ -698,6 +698,8 @@ private Q_SLOTS:
         player.seen();
         player.event(R"({"request_id":0,"error":"success","data":{"type":"audio","codec":"flac","demux-samplerate":96000}})");
         QVERIFY(says("FLAC, 96 kHz"));
+        // It said no length either, as with a radio station, where mpv would count up what it has loaded.
+        QVERIFY(player.told.last().contains(place) && !player.told.last().contains(u"duration"_s));
         // The song before begins just as the next is sent: it is not the next that began.
         player.play(song);
         player.told.clear();
@@ -707,10 +709,10 @@ private Q_SLOTS:
         QVERIFY(player.told.join(QString()).contains(asks));
         // A name that nobody knows, one that is not what it seems, and no rate.
         player.told.clear();
-        came("wmav2", 44100);
-        came("pcm_mulaw", 8000);
-        came("flac", 0);
-        QVERIFY(player.told.isEmpty());
+        for (const auto &[codec, rate] : {std::pair{"wmav2", 44100}, {"pcm_mulaw", 8000}, {"flac", 0}}) {
+            came(codec, rate);
+            QVERIFY(player.told.last().endsWith(time + u"$>Sea\"]"_s));
+        }
         // A film shows its picture.
         song.mime = u"video/mp4"_s;
         player.play(song);

@@ -128,6 +128,7 @@ void Player::play(const Item &item)
     m_item = item;
     m_came.clear();
     m_format.clear();
+    m_lasts = false;
     m_at = item.start;
     m_length = 0;
     m_speed = item.speed;
@@ -306,8 +307,9 @@ void Player::hear(const QJsonObject &said)
         // mpv's names for the rest are not what people call them.
         static const QHash<QString, QString> names{{u"flac"_s, u"FLAC"_s}, {u"alac"_s, u"ALAC"_s}, {u"mp3"_s, u"MP3"_s}, {u"aac"_s, u"AAC"_s}, {u"opus"_s, u"Opus"_s}, {u"vorbis"_s, u"Vorbis"_s}};
         const QString codec = sound[u"codec"].toString(), name = codec.startsWith("pcm_s"_L1) || codec.startsWith("pcm_f"_L1) ? u"PCM"_s : names.value(codec);
-        if (rate <= 0 || name.isEmpty())
-            return;
+        // Of a radio station mpv takes what it has loaded for the length, and that grows and grows.
+        m_lasts = sound[u"demux-duration"].toDouble() > 0;
+        m_came.clear();
         QString came = u"%1, %2 kHz"_s.arg(name, QLocale().toString(rate / 1000, 'g', 6));
         // PCM says it in its name. Of what was packed without loss mpv only tells whether it needs more than
         // 16 bits, and then it is 24: files with any other number are hardly ever made. For the rest it
@@ -316,8 +318,9 @@ void Player::hear(const QJsonObject &said)
         const QString bits = name == "PCM"_L1 ? number.match(codec).captured(1) : name != "FLAC"_L1 && name != "ALAC"_L1 ? QString()
             : m_format.startsWith("s16"_L1) ? u"16"_s : m_format.startsWith("s32"_L1) ? u"24"_s : QString();
         if (!bits.isEmpty())
-            came += u", "_s + Stage::tr("%1 bit").arg(bits);
-        m_came = Stage::tr("Sent as %1").arg(came);
+            came += u", "_s + Stage::tr("%1 bit").arg(QLocale().toString(bits.toInt()));
+        if (rate > 0 && !name.isEmpty())
+            m_came = Stage::tr("Sent as %1").arg(came);
         say({u"set_property"_s, u"osd-msg1"_s, words()});
     } else if (event == "start-file"_L1) {
         // What was said before was about the one before.
@@ -462,7 +465,7 @@ QString Player::words() const
     // A single photo stands still anyway, and the word would only be in its way.
     if (rules::isPicture(m_item) && m_item.showFor <= 0)
         return song;
-    const QString time = canSeek() ? u"${time-pos}${?duration: / ${duration}}"_s : QString();
+    const QString time = !canSeek() ? QString() : rules::isSound(m_item) && !m_lasts ? u"${time-pos}"_s : u"${time-pos}${?duration: / ${duration}}"_s;
     // A song has no picture that would show that it goes on.
     if (!m_paused)
         return rules::isSound(m_item) ? time + (song.isEmpty() ? song : u'\n' + song) : song;

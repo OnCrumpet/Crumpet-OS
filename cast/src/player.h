@@ -91,6 +91,7 @@ private:
     bool m_inPart = false;
     bool m_seekable = true; ///< its sender can send it from any place, not only from start to end
     QString m_came; ///< how the song was sent, such as "Sent as FLAC, 44.1 kHz, 16 bit"
+    bool m_lasts = false; ///< the song has a length
     QString m_format; ///< and what mpv makes of it, such as "s16"
     double m_goal = 0; ///< where the arrows lead, which m_at reaches a little later
     QString m_lastKey;
