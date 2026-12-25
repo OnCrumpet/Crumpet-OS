@@ -198,12 +198,13 @@ void Apps::lookForGone(const QStringList &before)
     }
 }
 
-bool Apps::tellsTheWay(const QString &id)
+bool Apps::tellsTheWay(const QString &id, const QString &who)
 {
-    QStringList told = m_settings.value(u"told"_s).toStringList();
+    const QString key = decide::isChild(who) ? u"told-%1"_s.arg(who) : u"told"_s;
+    QStringList told = m_settings.value(key).toStringList();
     if (!decide::tellsTheWay(id, told))
         return false;
-    m_settings.setValue(u"told"_s, told << id);
+    m_settings.setValue(key, told << id);
     return true;
 }
 

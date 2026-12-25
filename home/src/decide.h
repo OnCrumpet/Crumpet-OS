@@ -45,8 +45,12 @@ bool isWebApp(const QString &id);
 /// stays, and Market lists it until it is removed there too.
 bool isOnlyAnEntry(const QString &id);
 
+/// Whether children can wish for this game before it is on the device: those in ui/Games.qml.
+bool isWishedFor(const QString &id);
+
 /// The order of the home row: what the person arranged, then what is new. With `addedEarly`, what
-/// somebody added stands before most of what came with the system.
+/// somebody added stands before most of what came with the system. The games that children can wish
+/// for are for them, and last.
 QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed, bool addedEarly);
 
 /// Whether to say how to leave an app that has just opened. Back does nothing in many that were not

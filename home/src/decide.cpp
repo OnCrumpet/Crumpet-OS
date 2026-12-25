@@ -110,6 +110,13 @@ bool isChild(const QString &id)
     return child.match(id).hasMatch();
 }
 
+bool isWishedFor(const QString &id)
+{
+    static const QStringList games = {QStringLiteral("net.sourceforge.ExtremeTuxRacer"), QStringLiteral("de.informationsanarchistik.teapot.megamichi.duckrun"),
+                                      QStringLiteral("org.gottcode.CuteMaze"), QStringLiteral("net.hhoney.rota"), QStringLiteral("org.gnome.TwentyFortyEight")};
+    return games.contains(id);
+}
+
 QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed, bool addedEarly)
 {
     QStringList row;
@@ -117,14 +124,14 @@ QStringList arrange(const QStringList &saved, const QStringList &present, const 
         if (present.contains(id) && !removed.contains(id) && !row.contains(id))
             row << id;
     // Crumpet Market and Browser are first either way.
-    QStringList fresh, came;
+    QStringList fresh, came, games;
     for (const QString &id : own)
         if (present.contains(id))
             (addedEarly && own.indexOf(id) >= 2 ? came : fresh) << id;
     for (const QString &id : present)
         if (!own.contains(id))
-            fresh << id;
-    fresh << came;
+            (addedEarly && isWishedFor(id) ? games : fresh) << id;
+    fresh << came << games;
     for (const QString &id : std::as_const(fresh))
         if (!removed.contains(id) && !row.contains(id))
             row << id;

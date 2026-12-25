@@ -1,6 +1,8 @@
 #include "../src/aloud.h"
 #include "../src/cec.h"
 #include "../src/decide.h"
+#include <QFile>
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -158,6 +160,18 @@ private Q_SLOTS:
         QCOMPARE(arrange({"films", market, "gone", "films"}, {"new", "films", market, browser}, {browser}, true), QStringList({"films", market, "new"}));
         const QString help = "io.github.oncrumpet.help";
         QCOMPARE(arrange({}, {help, "films", browser, "game", market}, {}, true), QStringList({market, browser, "films", "game", help}));
+        // What children wished for does not push the grown-ups' own aside.
+        const QString maze = "org.gottcode.CuteMaze";
+        QCOMPARE(arrange({}, {maze, help, "films", market}, {}, true), QStringList({market, "films", help, maze}));
+        QFile games(QStringLiteral(HOME_DIR "/ui/Games.qml"));
+        QVERIFY(games.open(QIODevice::ReadOnly));
+        static const QRegularExpression ids(QStringLiteral("\\{ id: \"([^\"]+)\""));
+        int found = 0;
+        for (const auto &match : ids.globalMatch(QString::fromUtf8(games.readAll()))) {
+            ++found;
+            QVERIFY2(isWishedFor(match.captured(1)), qPrintable(match.captured(1)));
+        }
+        QVERIFY(found >= 5);
         // On a phone, whose dock shows the first four.
         QCOMPARE(arrange({}, {help, "films", browser, "game", market}, {}, false), QStringList({market, browser, help, "films", "game"}));
     }
