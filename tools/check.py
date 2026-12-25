@@ -125,12 +125,42 @@ def modem_did(what):
     return False
 
 
+def sharpened(one, plain):
+    """Whether one is the same picture as plain, only sharper: a little different, never a lot."""
+    pictures = [Image.open(os.path.join(results, f"{name}.png")).convert("RGB") for name in (one, plain)]
+    grey = ImageChops.difference(*pictures).convert("L").histogram()
+    mean = sum(value * count for value, count in enumerate(grey)) / sum(grey)
+    print(f"{one} and {plain} differ by {mean:.2f} of 255")
+    return 0.05 < mean < 6
+
+
 class Page(http.server.SimpleHTTPRequestHandler):
+    """Gives video.html to the virtual machine, which sees this one as 10.0.2.2. It is also how the
+    page, the machine and this program wait for each other: /say/WORD keeps a word, /said/WORD answers
+    200 once it was said, and /taken/NAME once there is a picture of that name."""
+    words = set()
+
+    def do_GET(self):
+        what, _, name = self.path[1:].partition("/")
+        if what not in ("say", "said", "taken"):
+            return super().do_GET()
+        if what == "say":
+            self.words.add(name)
+        there = name in self.words
+        if what == "taken":
+            try:
+                Image.open(os.path.join(results, os.path.basename(name) + ".png")).load()
+                there = True
+            except OSError:
+                pass  # Not there yet, or half written.
+        self.send_response(200 if there else 404)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def log_message(self, *_):
         pass
 
 
-# Gives video.html to the virtual machine, which sees this one as 10.0.2.2.
 page = http.server.ThreadingHTTPServer(("127.0.0.1", 8001), functools.partial(Page, directory=HERE))
 threading.Thread(target=page.serve_forever, daemon=True).start()
 
@@ -154,6 +184,10 @@ try:
             print(line, flush=True)
             if line.startswith("CHECK FAIL "):
                 failed.append(line.removeprefix("CHECK FAIL "))
+            elif line.startswith("CHECK sharpened "):
+                one, plain = line.split()[2:]
+                if not sharpened(one, plain):
+                    failed.append(f"{one} is not {plain} made sharper")
             elif line.startswith("CHECK shot "):
                 name = line.removeprefix("CHECK shot ")
                 if not picture(name):

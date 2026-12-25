@@ -22,6 +22,8 @@ class UpscalerSettings : public KQuickConfigModule
     Q_OBJECT
     Q_PROPERTY(bool on READ on WRITE setOn NOTIFY changed)
     Q_PROPERTY(bool sideBySide READ sideBySide WRITE setSideBySide NOTIFY changed)
+    // What was chosen last could not be written down.
+    Q_PROPERTY(bool full MEMBER m_full NOTIFY changed)
     Q_PROPERTY(QVariantMap state READ state NOTIFY stateChanged)
 
 public:
@@ -41,15 +43,18 @@ public:
     bool on() const { return m_config->group(QStringLiteral("Plugins")).readEntry(effect + QStringLiteral("Enabled"), false); }
     void setOn(bool on)
     {
-        write(QStringLiteral("Plugins"), effect + QStringLiteral("Enabled"), on);
+        if (!write(QStringLiteral("Plugins"), effect + QStringLiteral("Enabled"), on)) {
+            return;
+        }
         call(on ? QStringLiteral("loadEffect") : QStringLiteral("unloadEffect"));
         QTimer::singleShot(300, this, &UpscalerSettings::ask);
     }
     bool sideBySide() const { return m_config->group(QStringLiteral("Effect-crumpet_upscaler")).readEntry("SideBySide", false); }
     void setSideBySide(bool on)
     {
-        write(QStringLiteral("Effect-crumpet_upscaler"), QStringLiteral("SideBySide"), on);
-        call(QStringLiteral("reconfigureEffect"));
+        if (write(QStringLiteral("Effect-crumpet_upscaler"), QStringLiteral("SideBySide"), on)) {
+            call(QStringLiteral("reconfigureEffect"));
+        }
     }
     QVariantMap state() const { return m_state; }
     // The text in the person's language, from words/.
@@ -60,11 +65,14 @@ Q_SIGNALS:
     void stateChanged();
 
 private:
-    void write(const QString &group, const QString &key, bool value)
+    bool write(const QString &group, const QString &key, bool value)
     {
         m_config->group(group).writeEntry(key, value);
         m_config->syncNow();
+        m_config->reparseConfiguration(); // What is in the file now counts, as after a restart.
+        m_full = m_config->group(group).readEntry(key, false) != value;
         Q_EMIT changed();
+        return !m_full;
     }
     void call(const QString &what)
     {
@@ -86,6 +94,7 @@ private:
 
     KSharedConfigPtr m_config = KSharedConfig::openConfig(QStringLiteral("kwinrc"));
     QVariantMap m_state;
+    bool m_full = false;
     QJsonObject m_words;
 };
 

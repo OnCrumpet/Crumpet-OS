@@ -12,10 +12,14 @@ class Effects : public QObject
     Q_CLASSINFO("D-Bus Interface", "org.kde.kwin.Effects")
 public:
     bool supported = true, starts = true, runs = false;
-    int again = 0;
+    int again = 0, asked = 0;
 public Q_SLOTS:
     bool isEffectSupported(const QString &name) { return supported && name == QLatin1String("crumpet_upscaler"); }
-    bool isEffectLoaded(const QString &) { return runs; }
+    bool isEffectLoaded(const QString &)
+    {
+        ++asked;
+        return runs;
+    }
     // As KWin does, it says no when it runs already.
     bool loadEffect(const QString &)
     {
@@ -96,6 +100,25 @@ private Q_SLOTS:
         sharper.setOn(false);
         QTRY_VERIFY(!m_effects.runs);
     }
+    void pressedTwiceAtOnce()
+    {
+        // It cannot start, but by the time KWin says so it is not wanted any more.
+        Sharper sharper;
+        QTRY_VERIFY(sharper.property("able").toBool());
+        QSignalSpy failed(&sharper, &Sharper::couldNot);
+        m_effects.starts = false;
+        const int before = m_effects.asked;
+        sharper.setOn(true);
+        sharper.setOn(false);
+        QTRY_COMPARE(m_effects.asked, before + 1);
+        // The answer is on its way behind this one.
+        m_effects.supported = false;
+        sharper.look();
+        QTRY_VERIFY(!sharper.property("able").toBool());
+        m_effects.supported = m_effects.starts = true;
+        QCOMPARE(failed.count(), 0);
+        QVERIFY(!sharper.on());
+    }
     void isOffAgainWhenItCannotStart()
     {
         m_effects.starts = false;
@@ -122,6 +145,19 @@ private Q_SLOTS:
         QCOMPARE(full.count(), 2);
         QVERIFY(!sharper.on());
         QVERIFY(!m_effects.runs);
+    }
+    void withoutAnAnswerItIsNotOffered()
+    {
+        Sharper sharper;
+        QTRY_VERIFY(sharper.property("able").toBool());
+        QSignalSpy failed(&sharper, &Sharper::couldNot);
+        QVERIFY(m_bus.unregisterService(QStringLiteral("org.kde.KWin")));
+        sharper.look();
+        QTRY_VERIFY(!sharper.property("able").toBool());
+        sharper.setOn(true);
+        QTRY_COMPARE(failed.count(), 1);
+        QVERIFY(!sharper.on());
+        QVERIFY(m_bus.registerService(QStringLiteral("org.kde.KWin")));
     }
     void seesWhatAnotherProgramChose()
     {

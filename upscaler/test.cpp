@@ -38,12 +38,22 @@ int main()
         Pace p;
         play(p, 16.7, 120);
         check("the gap of 60 a second", p.gap() > 16 && p.gap() < 18);
-        play(p, 40, 50);
+        play(p, 40, 110); // For most of five seconds, over the end of a stretch that is looked at.
         check("a video that a filter slows down keeps its own pace", p.gap() < 18);
         play(p, 1000. / 23.976, 300);
         check("a film after something faster gets the time of a film", p.gap() > 41);
         play(p, 120, 100);
         check("nothing is slower than a film", p.gap() < 42);
+        play(p, 16.7, 400);
+        now += 60000;
+        play(p, 1000. / 23.976, 40);
+        check("what was before a pause does not count", p.gap() > 41);
+        check("and there was one", p.paused() && !p.paused());
+    }
+    {
+        Pace p;
+        play(p, 50, 40);
+        check("a film that loses some pictures is a video", p.playing());
     }
     {
         Pace p;
@@ -61,8 +71,10 @@ int main()
         };
         check("the best is tried first", c.pick(41.7) == "best");
         run("best", 200, 2);
-        run("best", 20, 12);
-        check("the slow start does not count", c.pick(41.7) == "best");
+        run("best", 20, 2);
+        run("best", 200, 1);
+        run("best", 20, 2);
+        check("the slow start does not count, nor one slow picture", c.pick(41.7) == "best" && c.cost("best") == 20);
         check("60 a second needs a lighter one", c.pick(16.7) == "light");
         run("light", 11, 7);
         check("and then the lightest", c.pick(16.7) == "plain");
@@ -71,7 +83,7 @@ int main()
         check("a film still gets the best", c.pick(41.7) == "best");
         run("best", 30, 14);
         check("it steps down when the chip gets slower", c.pick(41.7) == "light");
-        c.anotherVideo(now + 1000);
+        c.anotherVideo(now + 9 * 60 * 1000);
         check("and does not try again at once", c.pick(41.7) == "light");
         c.anotherVideo(now + 11 * 60 * 1000);
         check("but does later", c.pick(41.7) == "best");
@@ -84,6 +96,31 @@ int main()
             c.took("best", 300, now);
         }
         check("a very slow filter is found out", c.pick(41.7) == "light");
+    }
+    {
+        Choice c({"best", "light"});
+        for (const double ms : {30, 30, 10, 30, 30, 30, 10}) {
+            c.took("best", ms, now);
+        }
+        check("nor does one fast picture", c.pick(41.7) == "light");
+    }
+    {
+        Choice c({"best", "light"});
+        c.cannot("best", now);
+        check("one that cannot be drawn makes room for the next", c.pick(41.7) == "light" && !c.broken() && !c.cost("best"));
+        c.cannot("light", now);
+        check("without any it is broken", c.pick(41.7).empty() && c.broken());
+        c.anotherVideo(now + 11 * 60 * 1000);
+        check("until it is tried again", c.pick(41.7) == "best" && !c.broken());
+    }
+    {
+        Choice c({"best"});
+        for (int i = 0; i < 200; ++i) {
+            c.unanswered();
+        }
+        check("a chip that never says how long it took is left alone", c.pick(41.7).empty() && !c.broken());
+        c.took("best", 5, now);
+        check("unless it does so after all", c.pick(41.7) == "best");
     }
     return failed != 0;
 }

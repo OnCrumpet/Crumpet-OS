@@ -98,7 +98,7 @@ Item {
             for (const away of [true, false]) {
                 windows.atHome = !away
                 sharper.looked = 0
-                if (away) { wait(0); compare(sharper.looked, 0) } else tryCompare(sharper, "looked", 1)
+                if (away) { wait(0); compare(sharper.looked, 0) } else tryCompare(sharper, "looked", 1, 1000)
             }
             sharper.able = false
             compare(films(), 0)

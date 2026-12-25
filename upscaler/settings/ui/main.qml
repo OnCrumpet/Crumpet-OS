@@ -25,6 +25,9 @@ Bigscreen.ScrollablePage {
 
     function said() {
         const s = kcm.state;
+        if (kcm.full) {
+            return kcm.l("This could not be kept. The storage may be full.");
+        }
         if (!kcm.on) {
             return "";
         }

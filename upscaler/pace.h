@@ -2,11 +2,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <deque>
+#include <limits>
 #include <map>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 // Tells a video from a menu by how the window changes. Times are in milliseconds.
@@ -21,6 +24,7 @@ public:
         }
         if (!m_times.empty() && now - m_times.back() > 500) {
             m_slowSince.reset(); // It was paused. That is no reason to look different when it goes on.
+            m_paused = true;
         }
         m_times.push_back(now);
         while (now - m_times.front() > 1000) {
@@ -52,6 +56,8 @@ public:
     // holds up the video as well, and would look fast enough for the pace it caused itself.
     double gap() const { return std::min(m_fast, m_fastBefore); }
     void forget() { *this = Pace(); }
+    // Whether there was a pause since this was last asked. What follows may be another video.
+    bool paused() { return std::exchange(m_paused, false); }
 
 private:
     static constexpr double Slowest = 1000. / 23.976; // No film has fewer.
@@ -59,24 +65,26 @@ private:
     int64_t m_fastSince = 0;
     std::deque<int64_t> m_times;
     std::optional<int64_t> m_slowSince;
-    bool m_playing = false;
+    bool m_playing = false, m_paused = false;
 };
 
 // Picks the best filter that the graphics chip has time for, from what each was measured to take.
 class Choice
 {
 public:
-    // The chip also draws the browser and the desktop, so a filter gets this much of the time.
-    static constexpr double Room = 0.6;
-
-    explicit Choice(std::vector<std::string> bestFirst = {}) : m_filters(std::move(bestFirst)) {}
+    // `room`: the chip also draws the browser and the desktop, so a filter gets this much of the time.
+    explicit Choice(std::vector<std::string> bestFirst = {}, double room = 0.6) : m_filters(std::move(bestFirst)), m_room(room) {}
 
     // Empty: none fits, leave the picture as it is.
     std::string pick(double gap) const
     {
+        // A chip that never says how long it took could be far too slow, and nobody would know.
+        if (m_unanswered > 100) {
+            return {};
+        }
         for (const auto &filter : m_filters) {
             const auto cost = m_cost.find(filter);
-            if (cost == m_cost.end() || cost->second.ms <= gap * Room) {
+            if (cost == m_cost.end() || cost->second.ms <= gap * m_room) {
                 return filter;
             }
         }
@@ -85,6 +93,7 @@ public:
     // One picture took this long. The first few after a change are not typical.
     void took(const std::string &filter, double ms, int64_t now)
     {
+        m_unanswered = 0;
         if (filter != m_measuring) {
             m_measuring = filter;
             m_skip = 2;
@@ -105,6 +114,15 @@ public:
         m_cost[filter] = {*middle, now};
         m_times.clear();
     }
+    // A picture was drawn, and the chip still owes the times of those before it.
+    void unanswered() { ++m_unanswered; }
+    // This one cannot be drawn. It may only be short of memory now, so later it is tried again.
+    void cannot(const std::string &filter, int64_t now) { m_cost[filter] = {std::numeric_limits<double>::infinity(), now}; }
+    // None of them can be drawn, which is not the same as too slow.
+    bool broken() const
+    {
+        return std::ranges::all_of(m_filters, [this](const auto &f) { return m_cost.contains(f) && std::isinf(m_cost.at(f).ms); });
+    }
     // Another video may find the chip less busy. Only between videos: trying a filter that is
     // too slow makes the picture stutter. What was measured so far stays: a very slow filter can
     // make a video look like it stopped, again and again.
@@ -115,7 +133,7 @@ public:
     std::optional<double> cost(const std::string &filter) const
     {
         const auto cost = m_cost.find(filter);
-        return cost == m_cost.end() ? std::nullopt : std::optional(cost->second.ms);
+        return cost == m_cost.end() || std::isinf(cost->second.ms) ? std::nullopt : std::optional(cost->second.ms);
     }
 
 private:
@@ -124,8 +142,9 @@ private:
         int64_t at;
     };
     std::vector<std::string> m_filters;
+    double m_room;
     std::map<std::string, Cost> m_cost;
     std::string m_measuring;
-    int m_skip = 0;
+    int m_skip = 0, m_unanswered = 0;
     std::vector<double> m_times;
 };

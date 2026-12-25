@@ -8,5 +8,6 @@
  "Play a video full screen in Crumpet Browser, then come back here to see how it did.": "Crumpet Browserで動画を全画面で再生してから、ここに戻ると結果が見られます。",
  "Last video: the best filter (AI).": "前回の動画：最も高画質なフィルター（AI）。",
  "Last video: a lighter filter (AI).": "前回の動画：より軽いフィルター（AI）。",
- "Last video: the lightest filter (no AI).": "前回の動画：最も軽いフィルター（AIなし）。"
+ "Last video: the lightest filter (no AI).": "前回の動画：最も軽いフィルター（AIなし）。",
+ "This could not be kept. The storage may be full.": "保存できませんでした。ストレージがいっぱいかもしれません。"
 }

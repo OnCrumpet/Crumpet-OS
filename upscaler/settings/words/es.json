@@ -8,5 +8,6 @@
  "Play a video full screen in Crumpet Browser, then come back here to see how it did.": "Reproduce un vídeo a pantalla completa en Crumpet Browser y vuelve aquí para ver qué tal fue.",
  "Last video: the best filter (AI).": "Último vídeo: el mejor filtro (IA).",
  "Last video: a lighter filter (AI).": "Último vídeo: un filtro más ligero (IA).",
- "Last video: the lightest filter (no AI).": "Último vídeo: el filtro más ligero (sin IA)."
+ "Last video: the lightest filter (no AI).": "Último vídeo: el filtro más ligero (sin IA).",
+ "This could not be kept. The storage may be full.": "No se ha podido guardar. Puede que el almacenamiento esté lleno."
 }

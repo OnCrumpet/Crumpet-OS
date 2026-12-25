@@ -35,7 +35,8 @@ The effect measures on the chip how long each picture takes. A filter may use 60
 one picture of the video to the next, as the chip also draws the browser and the desktop. If it
 takes longer, the next one gets its turn, and after the last the video plays as it always did.
 It has its first answer after some seven pictures, so on a slow chip a video can stutter for a
-few seconds when it starts.
+few seconds when it starts. The effect needs the chip to have a clock for this
+(`GL_EXT_disjoint_timer_query`) and is not offered without one.
 
 | Filter | What it is |
 |---|---|
@@ -55,7 +56,7 @@ Left to choose its own speed, the card slows down to save power and takes longer
 number alone says little about how fast a chip is. No chip like those in small boxes has been measured.
 
 The 60% is a choice and has not been tuned on real devices. A filter that was too slow is tried
-again with the next video, when ten minutes have passed.
+again after ten minutes, with the next video or after a pause.
 
 ## Settings
 
@@ -66,6 +67,7 @@ In `~/.config/kwinrc`, under `[Effect-crumpet_upscaler]`:
 | `SideBySide` | `true` shows the left half as it was and the right half sharper |
 | `Filters` | The filters to use, best first |
 | `Apps` | The programs whose video is enlarged, by their window class |
+| `Share` | How much of the time from one picture to the next a filter may use, in percent, 60 |
 | `SmallestScreen` | The width in pixels from which it works, 3000 |
 
 `busctl --user call org.kde.KWin /Upscaler io.github.oncrumpet.Upscaler state` prints what it is
@@ -81,7 +83,8 @@ settings page tells KWin when something changed. After changing the file by hand
 - `make-filters.py` turns the networks into steps for the graphics chip. `fetch-apps.sh` gets
   the networks and checks their sums.
 - `pace.h` decides when and with which filter. `test.cpp` tests that, at every build.
-- `tools/checks/all/upscaler.sh` plays a made-up video in the finished image and looks if it is noticed.
+- `tools/checks/all/upscaler.sh` plays a made-up video in the finished image, looks if it is
+  noticed, and compares a picture made by each filter with the plain one.
 
 ## Known gaps
 

@@ -63,7 +63,8 @@ class Upscaler : public Effect
 public:
     Upscaler();
     ~Upscaler() override;
-    static bool supported() { return effects->isOpenGLCompositing(); }
+    // Without a clock on the chip, nothing would tell that a filter is too slow for it.
+    static bool supported() { return effects->isOpenGLCompositing() && effects->openglContext() && effects->openglContext()->supportsTimerQueries(); }
 
     void reconfigure(ReconfigureFlags) override;
     bool isActive() const override { return m_window; }
@@ -95,7 +96,7 @@ private:
     ItemEffect m_hold; // Keeps KWin from giving the window straight to the screen.
 
     std::string m_filter, m_last;
-    bool m_broken = false, m_tooSlow = false;
+    bool m_tooSlow = false;
     QString m_why; // Why the window in front is left alone, for state().
     QSize m_size;
     bool m_dirty = true, m_inside = false;
@@ -159,9 +160,11 @@ void Upscaler::reconfigure(ReconfigureFlags)
     for (const auto &f : group.readEntry("Filters", QStringList{QStringLiteral("fsrcnnx"), QStringLiteral("anime4k"), QStringLiteral("lanczos")})) {
         filters.push_back(f.toStdString());
     }
-    m_choice = Choice(std::move(filters));
+    m_choice = Choice(std::move(filters), group.readEntry("Share", 60) / 100.);
     m_dirty = true;
-    m_broken = false;
+    m_tooSlow = false;
+    m_last.clear();
+    m_filter.clear(); // Loads it again too: it may be one that could not be drawn before.
     effects->addRepaintFull();
 }
 
@@ -169,13 +172,13 @@ QString Upscaler::state() const
 {
     const auto cost = m_choice.cost(m_last);
     return QString::fromUtf8(QJsonDocument(QJsonObject{
-        {QStringLiteral("enlarging"), m_window && !m_filter.empty() && !m_tooSlow},
+        {QStringLiteral("enlarging"), m_window && !m_filter.empty() && !m_tooSlow && !m_choice.broken()},
         {QStringLiteral("video"), m_window != nullptr},
         {QStringLiteral("filter"), QString::fromStdString(m_last)},
         {QStringLiteral("milliseconds"), cost ? QJsonValue(*cost) : QJsonValue()},
         {QStringLiteral("pictureEvery"), m_pace.gap()},
-        {QStringLiteral("tooSlow"), m_tooSlow},
-        {QStringLiteral("broken"), m_broken},
+        {QStringLiteral("tooSlow"), m_tooSlow && !m_choice.broken()},
+        {QStringLiteral("broken"), m_choice.broken()},
         {QStringLiteral("changesInASecond"), m_pace.count()},
         {QStringLiteral("leftAloneBecause"), m_why},
     }).toJson(QJsonDocument::Compact));
@@ -210,9 +213,6 @@ static void each(SurfaceInterface *s, const std::function<void(SurfaceInterface 
 // Why this window is to be left alone, or nothing.
 const char *Upscaler::unwanted(EffectWindow *w) const
 {
-    if (m_broken) {
-        return "the filters do not work";
-    }
     if (!w->surface() || w->isDeleted() || w != effects->activeWindow()) {
         return "it is not the window in use";
     }
@@ -271,8 +271,11 @@ void Upscaler::changed(EffectWindow *w)
         }
         return;
     }
-    if (!m_window) {
+    // One video after the other can play in the same window, which then never stops being one.
+    if (m_pace.paused() || !m_window) {
         m_choice.anotherVideo(m_time.elapsed());
+    }
+    if (!m_window) {
         m_window = w;
         m_hold = ItemEffect(w->windowItem());
     }
@@ -470,6 +473,8 @@ bool Upscaler::run(EffectWindow *w, double scale)
             }
             clock->filter = m_filter;
             glQueryCounter(clock->asked[0], GL_TIMESTAMP);
+        } else {
+            m_choice.unanswered();
         }
         QHash<QString, GLuint> pictures{{QStringLiteral("SCREEN"), m_screen->texture()}};
         int most = 0;
@@ -514,30 +519,34 @@ bool Upscaler::drawWindow(const RenderTarget &target, const RenderViewport &view
 {
     // Moved, shrunk or see-through, as in the overview or while it closes: that is not watching.
     const bool still = !(mask & (PAINT_SCREEN_TRANSFORMED | PAINT_WINDOW_TRANSFORMED)) && data.opacity() == 1 && data.brightness() == 1 && data.saturation() == 1;
-    if (w != m_window || m_inside || m_broken || !still) {
+    if (w != m_window || m_inside || !still) {
         return effects->drawWindow(target, viewport, w, mask, region, data);
     }
     const double scale = w->screen()->scale();
     // An odd line at the edge has no partner to make it from.
     const QSize screen = (w->frameGeometry().size() * scale).toSize();
     readClock();
-    const std::string filter = m_choice.pick(m_pace.gap());
-    m_tooSlow = filter.empty();
-    if (m_tooSlow || screen.width() % 2 || screen.height() % 2) {
+    std::string filter = m_choice.pick(m_pace.gap());
+    if (screen.width() % 2 || screen.height() % 2) {
         return effects->drawWindow(target, viewport, w, mask, region, data);
     }
-    if (filter != m_filter || screen != m_size) {
+    if (!filter.empty() && (filter != m_filter || screen != m_size)) {
         GLint before;
         glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &before);
-        const bool ok = load(filter, screen);
-        glBindFramebuffer(GL_FRAMEBUFFER, before);
-        if (!ok) {
+        while (!filter.empty() && !load(filter, screen)) {
             unload();
-            m_broken = true; // Until someone changes a setting. The video goes on as it was.
-            return effects->drawWindow(target, viewport, w, mask, region, data);
+            m_choice.cannot(filter, m_time.elapsed());
+            filter = m_choice.pick(m_pace.gap());
         }
-        m_last = filter;
+        glBindFramebuffer(GL_FRAMEBUFFER, before);
+        if (!filter.empty()) {
+            m_last = filter;
+        }
         m_dirty = true;
+    }
+    m_tooSlow = filter.empty();
+    if (m_tooSlow) {
+        return effects->drawWindow(target, viewport, w, mask, region, data);
     }
     if (m_dirty) {
         if (!run(w, scale)) {
