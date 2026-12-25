@@ -214,6 +214,10 @@ private Q_SLOTS:
         m_library->ended("next");
         QCOMPARE(start.size(), 3);
         QCOMPARE(start[2][0].toString(), at("Videos/Harbour Street/S02E01.mkv"));
+        // The player is told where there is something to go to.
+        QCOMPARE(start[0][3].toString(), "next");
+        QCOMPARE(start[1][3].toString(), "both");
+        QCOMPARE(start[2][3].toString(), "previous");
         m_library->ended("failed");
         QCOMPARE(back.last()[1].toInt(), 2);
     }
@@ -229,6 +233,7 @@ private Q_SLOTS:
         m_library->ended("end");
         QCOMPARE(start.size(), 2);
         QVERIFY(start[1][0].toString().endsWith("cd2.avi"));
+        QCOMPARE(start[1][3].toString(), "none");
         QVERIFY(back.isEmpty());
         m_library->reached(1'000'000, 3'000'000);
         m_library->ended("back");
