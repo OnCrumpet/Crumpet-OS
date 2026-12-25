@@ -78,6 +78,14 @@ static QString cgroupOf(quint32 pid)
     return where.open(QIODevice::ReadOnly) ? QString::fromUtf8(where.readAll()) : QString();
 }
 
+/// `by` is the number of a program, and there is none with it any more. A unit's name is not one.
+static bool ended(const QString &by)
+{
+    bool number = false;
+    by.toUInt(&number);
+    return number && !QFile::exists(u"/proc/"_s + by);
+}
+
 static constexpr auto market = "io.github.oncrumpet.market"_L1;
 
 QString Windows::appInFront()
@@ -89,11 +97,15 @@ QString Windows::appInFront()
 /// Crumpet Market starts apps by itself and shows nothing meanwhile, and a big one takes a minute.
 void Windows::opens(const QString &app, const QString &by)
 {
+    // One that was told about gets its unit, also when the person has gone home since.
+    if (m_opening.contains(app)) {
+        m_opening[app] = by;
+        return;
+    }
     if (!m_grown || appInFront() != market || app == market || !windowOf(app).isEmpty() || m_apps->about(app).isEmpty())
         return;
-    if (!m_opening.contains(app))
-        Q_EMIT opening(app);
     m_opening.insert(app, by);
+    Q_EMIT opening(app);
 }
 
 /// Flatpak gives each app a unit of its own. On a slow device that takes seconds.
@@ -125,8 +137,9 @@ void Windows::lookAtMarket()
         if (QFile file(u"/proc/%1/cmdline"_s.arg(QString::fromLatin1(line))); file.open(QIODevice::ReadOnly))
             for (const QByteArray &part : file.readAll().split('\0'))
                 command << QString::fromUtf8(part);
-        // Once the unit is known, that one says when it ends. Until then the program does.
-        if (const QString app = decide::startedBy(command); !app.isEmpty() && !m_opening.contains(app))
+        // Once the unit is known, that one says when it ends. Until then the program does, or the next
+        // one when somebody tries again.
+        if (const QString app = decide::startedBy(command); !app.isEmpty() && (!m_opening.contains(app) || ended(m_opening.value(app))))
             opens(app, QString::fromLatin1(line));
     }
     for (const QByteArray &gone : std::as_const(m_ran))
@@ -340,6 +353,7 @@ void Windows::activated()
         }
         // The one last used goes first.
         m_all.move(open - m_all.constData(), 0);
+        open = &m_all.first();
         // It may have drawn nothing yet, for many seconds without a graphics card. On the TV the opening
         // page is under it meanwhile, instead of the home screen.
         m_apps->arrives(m_settles);
@@ -348,8 +362,17 @@ void Windows::activated()
         // Some windows have a name that no app is known by, and another number than their unit's.
         if (app != "io.github.oncrumpet.market"_L1)
             forgetOpening();
-        else if (!m_looks.isActive())
+        else if (!m_looks.isActive()) {
+            // What ended while Market was not in front is no news any more.
+            m_ran.clear();
+            const auto all = m_opening;
+            for (const auto &[one, by] : all.asKeyValueRange())
+                if (ended(by)) {
+                    m_opening.remove(one);
+                    Q_EMIT opened(one);
+                }
             m_looks.start();
+        }
     }
     if (front == m_front)
         return;

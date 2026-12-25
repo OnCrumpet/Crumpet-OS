@@ -408,8 +408,11 @@ void Apps::arrives(int milliseconds)
 
 bool Apps::mayComeBack()
 {
-    // Ours show no picture of their own first. When their window goes, somebody closed it.
-    if (m_starting.isEmpty() || !runs() || m_starting.value(u"id"_s).toString().startsWith("io.github.oncrumpet."_L1))
+    // Ours show nothing of their own first, so when their window goes, somebody closed it. Only the
+    // browser may ask for the password of the keyring before.
+    const QString id = m_starting.value(u"id"_s).toString();
+    const bool one = id.startsWith("io.github.oncrumpet."_L1) && id != "io.github.oncrumpet.browser"_L1 && !decide::isWebApp(id);
+    if (m_starting.isEmpty() || !runs() || one)
         return false;
     m_arrives.stop();
     m_ends.start();
