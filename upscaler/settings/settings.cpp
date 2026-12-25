@@ -40,13 +40,16 @@ public:
         timer->start(2000);
         ask();
     }
-    bool on() const { return m_config->group(QStringLiteral("Plugins")).readEntry(effect + QStringLiteral("Enabled"), false); }
+    bool on() const { return !m_offForNow && m_config->group(QStringLiteral("Plugins")).readEntry(effect + QStringLiteral("Enabled"), false); }
     void setOn(bool on)
     {
-        // Switching off works at least until the next start, also when that cannot be written down.
-        if (!write(QStringLiteral("Plugins"), effect + QStringLiteral("Enabled"), on) && on) {
+        const bool kept = write(QStringLiteral("Plugins"), effect + QStringLiteral("Enabled"), on);
+        if (!kept && on) {
             return;
         }
+        // Switching off works at least until the next start, also when that cannot be written down.
+        m_offForNow = !kept;
+        Q_EMIT changed();
         call(on ? QStringLiteral("loadEffect") : QStringLiteral("unloadEffect"));
         QTimer::singleShot(300, this, &UpscalerSettings::ask);
     }
@@ -87,7 +90,24 @@ private:
         auto watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message), this);
         connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher] {
             const QDBusPendingReply<QString> reply = *watcher;
-            m_state = reply.isError() ? QVariantMap() : QJsonDocument::fromJson(reply.value().toUtf8()).object().toVariantMap();
+            watcher->deleteLater();
+            if (reply.isError()) {
+                askWhy();
+                return;
+            }
+            m_state = QJsonDocument::fromJson(reply.value().toUtf8()).object().toVariantMap();
+            Q_EMIT stateChanged();
+        });
+    }
+    // It does not run. Only KWin knows whether this chip could.
+    void askWhy()
+    {
+        auto message = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/Effects"), QStringLiteral("org.kde.kwin.Effects"), QStringLiteral("isEffectSupported"));
+        message << effect;
+        auto watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message), this);
+        connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher] {
+            const QDBusPendingReply<bool> reply = *watcher;
+            m_state = {{QStringLiteral("broken"), !reply.isError() && !reply.value()}};
             watcher->deleteLater();
             Q_EMIT stateChanged();
         });
@@ -95,7 +115,7 @@ private:
 
     KSharedConfigPtr m_config = KSharedConfig::openConfig(QStringLiteral("kwinrc"));
     QVariantMap m_state;
-    bool m_full = false;
+    bool m_full = false, m_offForNow = false;
     QJsonObject m_words;
 };
 

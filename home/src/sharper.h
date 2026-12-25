@@ -34,11 +34,14 @@ Q_SIGNALS:
 
 private:
     void read();
-    void write(const QString &group, const QString &key, bool value);
+    /// Whether it could be written down.
+    bool write(const QString &group, const QString &key, bool value);
     void ask(const QDBusMessage &what, const std::function<void(const QDBusMessage &)> &then);
     void tell(const QString &what, const std::function<void(const QDBusMessage &)> &then);
     void setAble(bool able);
     void setDid(const QString &did);
     bool m_able = false, m_on = false, m_compares = false;
+    /// Switched off, although the file still says on.
+    bool m_offForNow = false;
     QString m_did;
 };

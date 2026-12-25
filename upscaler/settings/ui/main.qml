@@ -31,7 +31,7 @@ Bigscreen.ScrollablePage {
         if (!kcm.on) {
             return "";
         }
-        if (s.video === undefined || s.broken) {
+        if (s.broken) {
             return kcm.l("This does not work with the graphics chip in this device. Video plays as it always did.");
         }
         if (s.tooSlow) {

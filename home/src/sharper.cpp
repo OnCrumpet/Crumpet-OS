@@ -21,7 +21,7 @@ void Sharper::read()
     // Plasma Bigscreen has the same switch, in a program of its own.
     const auto config = KSharedConfig::openConfig(u"kwinrc"_s);
     config->reparseConfiguration();
-    const bool on = config->group(u"Plugins"_s).readEntry("crumpet_upscalerEnabled", false);
+    const bool on = !m_offForNow && config->group(u"Plugins"_s).readEntry("crumpet_upscalerEnabled", false);
     const bool compares = config->group(u"Effect-crumpet_upscaler"_s).readEntry("SideBySide", false);
     if (on == m_on && compares == m_compares)
         return;
@@ -30,12 +30,15 @@ void Sharper::read()
     Q_EMIT changed();
 }
 
-void Sharper::write(const QString &group, const QString &key, bool value)
+bool Sharper::write(const QString &group, const QString &key, bool value)
 {
     const auto config = KSharedConfig::openConfig(u"kwinrc"_s);
     config->group(group).writeEntry(key, value);
     config->syncNow();
+    config->reparseConfiguration();
+    const bool kept = config->group(group).readEntry(key, false) == value;
     read();
+    return kept;
 }
 
 void Sharper::ask(const QDBusMessage &what, const std::function<void(const QDBusMessage &)> &then)
@@ -62,12 +65,14 @@ static bool yes(const QDBusMessage &reply)
 
 void Sharper::setOn(bool on)
 {
-    write(u"Plugins"_s, u"crumpet_upscalerEnabled"_s, on);
-    const bool kept = m_on == on;
+    m_offForNow = false;
+    const bool kept = write(u"Plugins"_s, u"crumpet_upscalerEnabled"_s, on);
+    // Switching off works at least until the next start, also when that cannot be written down.
+    m_offForNow = !on && !kept;
+    read();
     if (!kept)
         Q_EMIT couldNotKeep();
     setDid({});
-    // Switching off works at least until the next start, also when that cannot be written down.
     if (!on) {
         tell(u"unloadEffect"_s, [](const QDBusMessage &) {});
         return;
@@ -91,8 +96,7 @@ void Sharper::setOn(bool on)
 
 void Sharper::setCompares(bool compare)
 {
-    write(u"Effect-crumpet_upscaler"_s, u"SideBySide"_s, compare);
-    if (m_compares != compare) {
+    if (!write(u"Effect-crumpet_upscaler"_s, u"SideBySide"_s, compare)) {
         Q_EMIT couldNotKeep();
         return;
     }

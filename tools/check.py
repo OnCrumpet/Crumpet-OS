@@ -133,13 +133,19 @@ def contrast(picture):
 
 
 def sharpened(one, plain):
-    """Whether one is the same picture as plain, only sharper: a little different, and not blurred."""
+    """Whether one is the same picture as plain, only sharper: a little different, and not blurred. Each
+    quarter for itself, or half a picture would do."""
     one_picture, plain_picture = (Image.open(os.path.join(results, f"{name}.png")).convert("RGB") for name in (one, plain))
-    grey = ImageChops.difference(one_picture, plain_picture).convert("L").histogram()
-    mean = sum(value * count for value, count in enumerate(grey)) / sum(grey)
-    sharper = contrast(one_picture) / contrast(plain_picture)
-    print(f"{one} and {plain} differ by {mean:.2f} of 255, and it has {sharper:.2f} times the contrast")
-    return mean < 3 and sharper > 1.05
+    w, h = plain_picture.width // 2, plain_picture.height // 2
+    good = one_picture.size == plain_picture.size
+    for x, y in ((0, 0), (w, 0), (0, h), (w, h)):
+        ours, theirs = (whole.crop((x, y, x + w, y + h)) for whole in (one_picture, plain_picture))
+        grey = ImageChops.difference(ours, theirs).convert("L").histogram()
+        mean = sum(value * count for value, count in enumerate(grey)) / sum(grey)
+        sharper = contrast(ours) / max(contrast(theirs), 0.01)
+        print(f"{one} from {x},{y} differs from {plain} by {mean:.2f} of 255, and has {sharper:.2f} times the contrast")
+        good = good and mean < 2 and sharper > 1.05
+    return good
 
 
 class Page(http.server.SimpleHTTPRequestHandler):

@@ -155,9 +155,39 @@ private Q_SLOTS:
         m_effects.runs = true;
         sharper.setOn(false);
         QCOMPARE(full.count(), 3);
-        QVERIFY(sharper.on());
         QTRY_VERIFY(!m_effects.runs);
+        sharper.look();
+        QVERIFY(!sharper.on());
+        // And on again, as the file says so already.
+        sharper.setOn(true);
+        QTRY_VERIFY(m_effects.runs);
+        QVERIFY(sharper.on());
+        QCOMPARE(full.count(), 3);
         QVERIFY(kept.remove());
+        sharper.setOn(false);
+        QTRY_VERIFY(!m_effects.runs);
+        // What another program chooses after that is seen again.
+        QVERIFY(kept.open(QIODevice::WriteOnly));
+        kept.write("[Plugins]\ncrumpet_upscalerEnabled=true\n");
+        kept.close();
+        sharper.look();
+        QVERIFY(sharper.on());
+        QVERIFY(kept.remove());
+    }
+    void saysNothingWhenItDoesNotRun()
+    {
+        // The file says on, but it is not there to ask: that is not the graphics chip's fault.
+        QFile file(m_place.filePath(QStringLiteral("kwinrc")));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("[Plugins]\ncrumpet_upscalerEnabled=true\n");
+        file.close();
+        Sharper sharper;
+        QTRY_VERIFY(!sharper.property("did").toString().isEmpty());
+        m_bus.unregisterObject(QStringLiteral("/Upscaler"));
+        sharper.look();
+        QTRY_COMPARE(sharper.property("did").toString(), QString());
+        QVERIFY(m_bus.registerObject(QStringLiteral("/Upscaler"), &m_upscaler, QDBusConnection::ExportAllSlots));
+        QVERIFY(file.remove());
     }
     void withoutAnAnswerItIsNotOffered()
     {
