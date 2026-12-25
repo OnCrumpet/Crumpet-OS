@@ -437,7 +437,7 @@ Window {
             const next = comingHome.then
             comingHome.then = ""
             if (next) apps.start(next)
-            else if (!closed && window.front === home && !settings.shown && !sheet.visible && !keyboard.visible) home.cameBack()
+            else if (!closed && window.front === home && !settings.shown && !sheet.shown && !keyboard.visible) home.cameBack()
         }
         function onClosing(name) { notes.say({ icon: "clock", title: qsTr("Closing %1").arg(name), text: qsTr("This can take a moment, or it has a question for you.") }) }
         // An app that was still starting, or that a program brought up.
