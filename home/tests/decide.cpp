@@ -182,6 +182,11 @@ private Q_SLOTS:
         QVERIFY(startedBy({"/usr/lib/crumpet-browser/crumpet-browser", "--type=renderer"}).isEmpty() && startedBy({"flatpak", "install", "tv.kodi.Kodi"}).isEmpty());
         QVERIFY(startedBy({}).isEmpty() && startedBy({"flatpak", "run"}).isEmpty() && startedBy({"sh", "run", "tv.kodi.Kodi"}).isEmpty());
         QCOMPARE(of(site, there, "", {QStringLiteral("--app=netflix-1")}), QString());
+        const QStringList steam{"/usr/bin/steam", "%U"}, boxed{"/usr/bin/flatpak", "run", "--command=start", "org.example.Launcher", "@@u", "%U", "@@"};
+        QVERIFY(startOneProgram(steam, {"steam", "steam://rungameid/620"}) && startOneProgram({"env", "LANG=de", "steam", "steam://rungameid/620"}, steam));
+        QVERIFY(startOneProgram(boxed, {"flatpak", "run", "org.example.Launcher", "launcher://game"}));
+        QVERIFY(!startOneProgram(boxed, {"flatpak", "run", "tv.kodi.Kodi"}) && !startOneProgram(steam, {"kodi", "steam://a"}) && !startOneProgram(boxed, steam));
+        QVERIFY(!startOneProgram({"wine", "/a.exe"}, {"wine", "/b.exe"}) && !startOneProgram({"flatpak", "install"}, {"flatpak", "install"}) && !startOneProgram({}, {}));
     }
     void theRowKeepsItsOrder()
     {

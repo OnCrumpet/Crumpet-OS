@@ -56,6 +56,8 @@ bool isWebApp(const QString &id);
 bool opensOurBrowser(const QStringList &exec);
 /// Which app a program with this command line opens, or an empty text: of Flatpak and of our browser.
 QString startedBy(const QStringList &command);
+/// Whether both command lines start one program, as a games launcher and a game that it put among the apps.
+bool startOneProgram(const QStringList &one, const QStringList &other);
 /// One that Crumpet Market put there. The browser knows nothing of it, so what is open or signed in
 /// stays, and Market lists it until it is removed there too.
 bool isOnlyAnEntry(const QString &id);

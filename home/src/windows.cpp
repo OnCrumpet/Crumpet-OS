@@ -37,7 +37,11 @@ Windows::Windows(Apps *apps, int settles, QObject *parent)
     connect(apps, &Apps::startingChanged, this, [this] {
         if (const QString id = m_apps->starting().value(u"id"_s).toString(); !id.isEmpty()) {
             m_begun << id;
-            m_leftApps.remove(decide::isWebApp(id) ? u"io.github.oncrumpet.browser"_s : id); // Somebody wants it again.
+            m_leftApps.removeIf([&](const auto &left) { return m_apps->showsIn(id, left.key()); }); // Somebody wants it again.
+            // A launcher that is open may ask something before it starts the game.
+            for (Open &open : m_all)
+                if (const QString app = knownAs(open); app != id && !app.isEmpty() && m_apps->showsIn(id, app))
+                    open.left.invalidate();
         }
     });
     auto *connection = ConnectionThread::fromApplication(this);
