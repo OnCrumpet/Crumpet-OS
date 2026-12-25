@@ -557,12 +557,15 @@
  "A grown-up enters the PIN for it. Is one with you now?": "Для этого взрослый вводит PIN-код. Сейчас рядом есть взрослый?",
  "Do not wish for it any more": "Больше не хочу",
  "Ask later": "Спросить позже",
- "They see it the next time they enter the PIN.": "Взрослые увидят это, когда в следующий раз введут PIN-код.",
  "What you put away": "То, что убрано",
  "Get it back": "Вернуть",
  "Give the TV to %1, press “A film from a phone” there and enter the PIN. “Always allow the same one” saves you the next time.": "Передайте телевизор: %1. Нажмите там «Фильм с телефона» и введите PIN-код. «Всегда разрешать это же устройство» избавит вас от этого в следующий раз.",
  "Put it away": "Убрать с глаз",
  "You get it back with the plus.": "Вернуть можно кнопкой с плюсом.",
  "You put everything away. Press the plus to get it back.": "Всё убрано. Нажми на плюс, чтобы вернуть.",
- "%1 put it away. The plus on their page brings it back.": "Убрано ребёнком (%1). Вернуть можно плюсом на его странице."
+ "%1 put it away. The plus on their page brings it back.": "Убрано ребёнком (%1). Вернуть можно плюсом на его странице.",
+ "They see it the next time they use this TV.": "Взрослые увидят это, когда в следующий раз включат этот телевизор.",
+ "What %1 also wishes for": "Чего ещё хочет %1",
+ "Go on to the film": "Перейти к фильму",
+ "For another app, a grown-up presses the lock.": "За другим приложением — взрослый нажимает на замок."
 }

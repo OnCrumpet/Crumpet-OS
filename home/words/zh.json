@@ -557,12 +557,15 @@
  "A grown-up enters the PIN for it. Is one with you now?": "这需要大人输入 PIN 码。现在有大人在你身边吗？",
  "Do not wish for it any more": "不再想要",
  "Ask later": "以后再问",
- "They see it the next time they enter the PIN.": "大人下次输入 PIN 码时会看到。",
  "What you put away": "你收起来的",
  "Get it back": "拿回来",
  "Give the TV to %1, press “A film from a phone” there and enter the PIN. “Always allow the same one” saves you the next time.": "把电视交给 %1，在那里按“手机里的电影”并输入 PIN 码。选择“始终允许同一台设备”，下次就不用再输入了。",
  "Put it away": "收起来",
  "You get it back with the plus.": "用加号可以拿回来。",
  "You put everything away. Press the plus to get it back.": "你把全部都收起来了。按加号可以拿回来。",
- "%1 put it away. The plus on their page brings it back.": "%1 把它收起来了。用孩子页面上的加号可以拿回来。"
+ "%1 put it away. The plus on their page brings it back.": "%1 把它收起来了。用孩子页面上的加号可以拿回来。",
+ "They see it the next time they use this TV.": "大人下次使用这台电视时会看到。",
+ "What %1 also wishes for": "%1 还想要的",
+ "Go on to the film": "继续看电影",
+ "For another app, a grown-up presses the lock.": "想要别的应用，请大人按那把锁。"
 }

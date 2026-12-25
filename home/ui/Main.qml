@@ -116,7 +116,7 @@ Window {
         onOther: window.other()
         onPower: window.power()
         onMore: app => window.options(app, false, "child")
-        onWantsPhone: Child.film(family.child, family.rules, window.cast)
+        onWantsPhone: Child.film(family.child, family.rules, window.grownUp)
         onWantsSound: menu.show()
         onWished: app => {
             sheet.from = childHome
@@ -124,7 +124,7 @@ Window {
                 { label: qsTr("Go on wishing"), sign: "heart" }, { label: qsTr("A grown-up is here"), sign: "grownup", run: () => childHome.wantsApp() }] })
         }
         onTrouble: why => notes.say({ topic: "child", icon: "dialog-warning", title: qsTr("That did not work"), text: why })
-        onWantsApp: window.withPin(qsTr("Another app for %1?").arg(child.name), qsTr("A grown-up enters the PIN and chooses one."), () => window.giveApp())
+        onWantsApp: window.withPin(qsTr("Another app for %1?").arg(child.name), qsTr("A grown-up enters the PIN and chooses one."), () => { childHome.leave(); Child.offer(window.grownUp) })
     }
     TimeUp {
         id: timeUp
@@ -418,50 +418,26 @@ Window {
     function giveTime() {
         const child = family.child
         if (!child) return
-        sheet.from = front
         const give = minutes => () => family.ask({ do: "more", who: child.id, minutes: minutes }, trouble => { lock(); say(trouble) })
-        sheet.ask({ title: qsTr("More time for %1").arg(child.name), text: qsTr("Only today."), no: lock, choices: [15, 30, 60, 1440].map(m => ({ label: m === 1440 ? qsTr("The rest of the day") : Child.minutes(m), sign: "clock", run: give(m) })) })
+        grownUp.ask({ title: qsTr("More time for %1").arg(child.name), text: qsTr("Only today."), no: lock, choices: [15, 30, 60, 1440].map(m => ({ label: m === 1440 ? qsTr("The rest of the day") : Child.minutes(m), sign: "clock", run: give(m) })) })
     }
     function takeApp(app) {
         const child = family.child
         if (!child || !child.apps.includes(app.id)) { lock(); return }
-        sheet.from = front
         const since = leavings
         taking = true
-        Child.ungrant(child, app, what => sheet.ask(what), trouble => {
+        Child.ungrant(child, app, grownUp.ask, trouble => {
             // Nobody has to be told that it is not theirs.
             if (!trouble) settling.restart()
             taking = false
-            goOn(child.id, since, trouble)
+            Child.goOn(grownUp, child.id, since, trouble)
         }, () => { taking = false; lock() })
     }
-    /// One PIN is enough for all that they wished for, whatever it was entered for.
-    function goOn(id, since, trouble) {
-        const next = family.child
-        if (!trouble && since === leavings && next && next.id === id && Child.wished(next).length) giveApp(true)
-        else { lock(); say(trouble) }
-    }
-    function giveApp(again) {
-        const child = family.child
-        if (!child) return
-        childHome.leave()
-        sheet.from = front
-        const { id, name } = child
-        const wishes = Child.wished(child), wished = app => wishes.some(one => one.id === app.id)
-        // After the first one only the other wishes: whoever has the remote by then may be the child.
-        const more = [...wishes, ...(again ? [] : [...Child.filmWish(child), ...Child.offers().filter(app => !child.apps.includes(app.id))].filter(app => !wished(app)))]
-        const since = leavings
-        const given = trouble => goOn(id, since, trouble)
-        const film = () => Child.lend(child, cast.ask, trouble => { lock(); say(trouble); if (!trouble) cast.open() }, lock)
-        sheet.ask({ title: qsTr("Another app for %1").arg(name), text: more.length ? qsTr("To take one away again, hold OK on it.") : qsTr("Every app on this device is here already. Others come from Crumpet Market, on your own home screen."), no: lock,
-            choices: more.length ? [...(again ? [{ label: qsTr("That is all"), sign: "check", run: lock }] : []), ...more.map(app => ({ label: app.name, icon: app.icon || "", sign: app.sign || "", about: (wished(app) ? qsTr("%1 wishes for this.").arg(name) + " " : "") + Child.about(app, child),
-                    run: app.film ? film : () => Child.careful(child, app, what => sheet.ask(what), () => Child.grant(child, app, given), lock) }))]
-                : [{ label: qsTr("All right"), run: lock }] })
-    }
-    readonly property var cast: ({
+    // What a grown-up does on the page of a child. The PIN holds meanwhile, so nothing stays open for long.
+    readonly property var grownUp: ({
         open: () => { const there = windows.windowOf(Child.casting); if (there) windows.goTo(there); else apps.start(Child.casting) },
         pin: then => withPin(qsTr("A film from a phone"), qsTr("A grown-up enters the PIN. Then a phone, tablet or computer can show it here."), then),
-        ask: what => { sheet.from = front; sheet.ask(what) }, lock: lock, say: say })
+        ask: what => { sheet.from = front; sheet.ask(Object.assign({ patience: 60000 }, what)) }, lock: lock, say: say, visit: () => leavings })
     function say(trouble) { if (trouble) notes.say({ icon: "dialog-warning", title: qsTr("That did not work"), text: trouble }) }
     function showSettings(section) { if (stage !== "grown") return; cameFrom = ""; settings.shown = true; settings.show(section) }
     // Leaving it with Back is not "All right": it is still there then.

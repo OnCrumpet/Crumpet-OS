@@ -559,7 +559,7 @@ class Family:
                 self.keep_wishes(child["id"], [] if new else [app for app in self.wishes.get(child["id"], []) if app not in child["apps"]])
             # And what is given again is there again.
             with contextlib.suppress(OSError):
-                self.keep_aside(child["id"], [app for app in self.aside.get(child["id"], []) if app in child["apps"]])
+                self.keep_aside(child["id"], [] if new else [app for app in self.aside.get(child["id"], []) if app in child["apps"]])
             if first:
                 # Whoever adds the first one is a grown-up, and not asked who they are.
                 self.state["who"] = "grown"

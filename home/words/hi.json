@@ -557,12 +557,15 @@
  "A grown-up enters the PIN for it. Is one with you now?": "इसके लिए कोई बड़ा PIN डालता है। क्या अभी कोई आपके साथ है?",
  "Do not wish for it any more": "अब यह नहीं चाहिए",
  "Ask later": "बाद में पूछें",
- "They see it the next time they enter the PIN.": "अगली बार PIN डालने पर बड़े इसे देखेंगे।",
  "What you put away": "जो आपने हटाकर रखा",
  "Get it back": "वापस लाएँ",
  "Give the TV to %1, press “A film from a phone” there and enter the PIN. “Always allow the same one” saves you the next time.": "टीवी %1 को दें, वहाँ “फ़ोन से फ़िल्म” दबाएँ और PIN डालें। “हमेशा इसी डिवाइस को अनुमति दें” चुनने पर अगली बार इसकी ज़रूरत नहीं होगी।",
  "Put it away": "हटाकर रखें",
  "You get it back with the plus.": "प्लस से यह वापस मिल जाता है।",
  "You put everything away. Press the plus to get it back.": "आपने सब कुछ हटाकर रख दिया है। वापस लाने के लिए प्लस दबाएँ।",
- "%1 put it away. The plus on their page brings it back.": "%1 ने इसे हटाकर रखा है। बच्चे के पेज पर प्लस से यह वापस आता है।"
+ "%1 put it away. The plus on their page brings it back.": "%1 ने इसे हटाकर रखा है। बच्चे के पेज पर प्लस से यह वापस आता है।",
+ "They see it the next time they use this TV.": "बड़े इसे तब देखेंगे जब वे अगली बार यह टीवी इस्तेमाल करेंगे।",
+ "What %1 also wishes for": "%1 को और क्या चाहिए",
+ "Go on to the film": "फ़िल्म पर आगे बढ़ें",
+ "For another app, a grown-up presses the lock.": "किसी और ऐप के लिए कोई बड़ा ताले को दबाता है।"
 }

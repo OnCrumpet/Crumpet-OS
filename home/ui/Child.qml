@@ -74,7 +74,41 @@ QtObject {
     /// A film from their own phone, as something to wish for. It is no app that could be given.
     function filmWish(child) { return here.has(casting) && !child.own ? [{ id: casting, name: qsTr("A film from a phone"), sign: "phone", film: true, about: qsTr("From their own tablet, for example. You allow it for this time or for good, and stay until the film runs.") }] : [] }
     /// What this child wished for and could have. The film comes last, as the grown-up goes on to its page.
-    function wished(child) { return [...offers().filter(app => !child.apps.includes(app.id)), ...filmWish(child)].filter(app => child.wishes.includes(app.id)) }
+    function wished(child) { return !all.rules.may_wish ? [] : [...offers().filter(app => !child.apps.includes(app.id)), ...filmWish(child)].filter(app => child.wishes.includes(app.id)) }
+    /// Wishes for an app, or does so no more. `then` hears what was in the way, or nothing.
+    function wish(child, app, then) {
+        const on = !child.wishes.includes(app)
+        const send = () => all.ask({ do: "wish", who: child.id, app: app, on: on }, then)
+        if (!on || child.wishes.length < 12) { send(); return }
+        // The service would let go of the oldest: rather of one for an app that is gone.
+        const can = [casting, ...offers().map(one => one.id)], gone = child.wishes.find(id => !can.includes(id))
+        if (gone) all.ask({ do: "wish", who: child.id, app: gone, on: false }, why => { if (why) then(why); else send() })
+        else then(qsTr("Those are enough wishes for now."))
+    }
+    /// What a grown-up can give this child, once they have entered the PIN on their page: everything, or
+    /// `again` only the other wishes, as whoever has the remote by then may be the child. With `film` they came
+    /// for that, and go on to it from here. Every way out locks.
+    function offer(home, again, film) {
+        const child = all.child
+        if (!child) { home.lock(); return }
+        const { id, name } = child, since = home.visit()
+        const wishes = wished(child), is = app => wishes.some(one => one.id === app.id)
+        const more = [...wishes, ...(again ? [] : [...filmWish(child), ...offers().filter(app => !child.apps.includes(app.id))].filter(app => !is(app)))].filter(app => !film || !app.film)
+        const toFilm = () => lend(child, home.ask, trouble => { home.lock(); home.say(trouble); if (!trouble) home.open() }, home.lock)
+        if (film && !more.length) { toFilm(); return }
+        const give = app => () => careful(child, app, home.ask, () => grant(child, app, trouble => goOn(home, id, since, trouble, film)), home.lock)
+        const first = film ? [{ label: qsTr("Go on to the film"), sign: "phone", run: toFilm }] : again ? [{ label: qsTr("That is all"), sign: "check", run: home.lock }] : []
+        home.ask({ title: (again ? qsTr("What %1 also wishes for") : qsTr("Another app for %1")).arg(name), no: home.lock,
+            text: more.some(app => !app.film) ? qsTr("To take one away again, hold OK on it.") : again ? "" : qsTr("Every app on this device is here already. Others come from Crumpet Market, on your own home screen."),
+            choices: more.length ? [...first, ...more.map(app => ({ label: app.name, icon: app.icon || "", sign: app.sign || "", about: (is(app) ? qsTr("%1 wishes for this.").arg(name) + " " : "") + about(app, child), run: app.film ? toFilm : give(app) }))]
+                : [{ label: qsTr("All right"), run: home.lock }] })
+    }
+    /// One PIN is enough for all that they wished for, unless somebody left meanwhile.
+    function goOn(home, id, since, trouble, film) {
+        const next = all.child
+        if (!trouble && since === home.visit() && next && next.id === id && (film || wished(next).length)) offer(home, true, film)
+        else { home.lock(); home.say(trouble) }
+    }
     /// Lets one phone show something to this child, once a grown-up who has entered the PIN says yes.
     /// `then` hears what was in the way, or nothing.
     function lend(child, ask, then, no) {
@@ -90,7 +124,7 @@ QtObject {
     /// "A film from a phone": one phone, for as long as this child stays. Casting is opened again meanwhile
     /// without the PIN, which only another phone needs.
     function film(child, rules, home) {
-        const allow = () => home.pin(() => lend(child, home.ask, trouble => { home.lock(); home.say(trouble); if (!trouble) home.open() }, home.lock))
+        const allow = () => home.pin(() => offer(home, true, true))
         const own = () => all.ask({ do: "lend", who: child.id, on: true }, trouble => { home.say(trouble); if (!trouble) home.open() })
         if (rules.lent && rules.phone == null && !rules.only) home.open()
         // The one that is always allowed. Pressed once more, it may be another that they want.
@@ -99,10 +133,10 @@ QtObject {
             choices: [{ label: qsTr("Go on with it"), sign: "check", run: home.open }, ...(child.own && !rules.only ? [{ label: qsTr("My own phone or tablet"), sign: "phone", run: own }] : []), { label: qsTr("Another phone"), sign: "phone", run: allow }] })
         // Nobody has to fetch a grown-up for each thing: one visit is enough for all that waits.
         else if (rules.may_wish) {
-            const waits = child.wishes.includes(casting), full = !waits && child.wishes.length >= 12
+            const waits = child.wishes.includes(casting)
             home.ask({ signs: ["phone", "go", "grownup"], title: qsTr("A film from a phone"), text: waits ? qsTr("You wished for this. A grown-up sees it after the PIN.") : qsTr("A grown-up enters the PIN for it. Is one with you now?"), choices: [
                 { label: qsTr("A grown-up is here"), sign: "grownup", run: allow },
-                { label: waits ? qsTr("Do not wish for it any more") : qsTr("Ask later"), sign: waits ? "close" : "heart", about: waits ? "" : qsTr("They see it the next time they enter the PIN."), run: () => full ? home.say(qsTr("Those are enough wishes for now.")) : all.ask({ do: "wish", who: child.id, app: casting, on: !waits }, home.say) }] })
+                { label: waits ? qsTr("Do not wish for it any more") : qsTr("Ask later"), sign: waits ? "close" : "heart", about: waits ? "" : qsTr("They see it the next time they use this TV."), run: () => wish(child, casting, home.say) }] })
         } else allow()
     }
     /// Asks about the websites first, wherever a child is given the browser, unless its lock settles that.

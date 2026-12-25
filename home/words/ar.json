@@ -557,12 +557,15 @@
  "A grown-up enters the PIN for it. Is one with you now?": "يُدخل شخص بالغ رمز PIN لذلك. هل يوجد أحد الكبار معك الآن؟",
  "Do not wish for it any more": "إلغاء هذه الأمنية",
  "Ask later": "السؤال لاحقًا",
- "They see it the next time they enter the PIN.": "سيراه الكبار عند إدخال رمز PIN في المرة القادمة.",
  "What you put away": "ما وضعته جانبًا",
  "Get it back": "استعادة",
  "Give the TV to %1, press “A film from a phone” there and enter the PIN. “Always allow the same one” saves you the next time.": "أعطِ التلفاز إلى %1، واضغط هناك على «فيلم من هاتف» وأدخل رمز PIN. خيار «السماح دائمًا للجهاز نفسه» يغنيك عن ذلك في المرة القادمة.",
  "Put it away": "وضعه جانبًا",
  "You get it back with the plus.": "يمكنك استعادته بزر الزائد.",
  "You put everything away. Press the plus to get it back.": "لقد وضعت كل شيء جانبًا. اضغط على الزائد لاستعادته.",
- "%1 put it away. The plus on their page brings it back.": "وضعه %1 جانبًا. يعيده زر الزائد في صفحته."
+ "%1 put it away. The plus on their page brings it back.": "وضعه %1 جانبًا. يعيده زر الزائد في صفحته.",
+ "They see it the next time they use this TV.": "سيراه الكبار في المرة القادمة التي يستخدمون فيها هذا التلفاز.",
+ "What %1 also wishes for": "أمنيات %1 الأخرى",
+ "Go on to the film": "متابعة إلى الفيلم",
+ "For another app, a grown-up presses the lock.": "للحصول على تطبيق آخر، يضغط شخص بالغ على القفل."
 }

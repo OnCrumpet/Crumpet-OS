@@ -557,12 +557,15 @@
  "A grown-up enters the PIN for it. Is one with you now?": "어른이 PIN을 입력해야 해요. 지금 어른이 같이 있나요?",
  "Do not wish for it any more": "이제 원하지 않아요",
  "Ask later": "나중에 물어보기",
- "They see it the next time they enter the PIN.": "어른이 다음에 PIN을 입력할 때 봐요.",
  "What you put away": "치워 둔 것",
  "Get it back": "다시 가져오기",
  "Give the TV to %1, press “A film from a phone” there and enter the PIN. “Always allow the same one” saves you the next time.": "TV를 %1 님에게 넘기고 “휴대폰에 있는 영화”를 누른 다음 PIN을 입력하세요. “항상 같은 기기 허용”을 고르면 다음부터는 필요 없습니다.",
  "Put it away": "치워 두기",
  "You get it back with the plus.": "더하기로 다시 가져올 수 있어요.",
  "You put everything away. Press the plus to get it back.": "모두 치워 두었어요. 더하기를 누르면 다시 가져올 수 있어요.",
- "%1 put it away. The plus on their page brings it back.": "%1 님이 치워 두었습니다. 아이 페이지의 더하기로 다시 가져옵니다."
+ "%1 put it away. The plus on their page brings it back.": "%1 님이 치워 두었습니다. 아이 페이지의 더하기로 다시 가져옵니다.",
+ "They see it the next time they use this TV.": "어른이 다음에 이 TV를 사용할 때 봐요.",
+ "What %1 also wishes for": "%1 님이 더 갖고 싶어 하는 것",
+ "Go on to the film": "영화로 계속",
+ "For another app, a grown-up presses the lock.": "다른 앱은 어른이 자물쇠를 눌러요."
 }

@@ -557,12 +557,15 @@
  "A grown-up enters the PIN for it. Is one with you now?": "これには大人の人が PIN を入力します。いま、いっしょにいますか？",
  "Do not wish for it any more": "ほしいものから外す",
  "Ask later": "あとで聞く",
- "They see it the next time they enter the PIN.": "大人の人が次に PIN を入力したときに見ます。",
  "What you put away": "しまったもの",
  "Get it back": "もどす",
- "Give the TV to %1, press “A film from a phone” there and enter the PIN. “Always allow the same one” saves you the next time.": "テレビを %1 にかわり、「スマホの動画」を押して PIN を入力してください。「いつも同じ機器を許可」を選ぶと、次からは必要ありません。",
+ "Give the TV to %1, press “A film from a phone” there and enter the PIN. “Always allow the same one” saves you the next time.": "テレビを %1 に渡し、「スマホの動画」を押して PIN を入力してください。「いつも同じ機器を許可」を選ぶと、次からは必要ありません。",
  "Put it away": "しまう",
  "You get it back with the plus.": "プラスでもどせます。",
  "You put everything away. Press the plus to get it back.": "ぜんぶしまってあります。プラスを押すともどせます。",
- "%1 put it away. The plus on their page brings it back.": "%1 がしまいました。子どものページのプラスでもどせます。"
+ "%1 put it away. The plus on their page brings it back.": "%1 がしまいました。子どものページのプラスでもどせます。",
+ "They see it the next time they use this TV.": "大人の人が次にこのテレビを使うときに見ます。",
+ "What %1 also wishes for": "%1 がほかにほしがっているもの",
+ "Go on to the film": "動画に進む",
+ "For another app, a grown-up presses the lock.": "ほかのアプリは、大人の人が鍵のマークを押します。"
 }

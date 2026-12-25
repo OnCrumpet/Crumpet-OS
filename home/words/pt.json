@@ -557,12 +557,15 @@
  "A grown-up enters the PIN for it. Is one with you now?": "Um adulto digita o PIN para isso. Tem algum com você agora?",
  "Do not wish for it any more": "Não quero mais",
  "Ask later": "Perguntar depois",
- "They see it the next time they enter the PIN.": "Os adultos veem na próxima vez que digitarem o PIN.",
  "What you put away": "O que você guardou",
  "Get it back": "Pegar de volta",
  "Give the TV to %1, press “A film from a phone” there and enter the PIN. “Always allow the same one” saves you the next time.": "Passe a TV para %1, aperte lá “Um filme de um celular” e digite o PIN. Com “Permitir sempre o mesmo”, não será preciso na próxima vez.",
  "Put it away": "Guardar",
  "You get it back with the plus.": "Você pega de volta com o sinal de mais.",
  "You put everything away. Press the plus to get it back.": "Você guardou tudo. Aperte o sinal de mais para pegar de volta.",
- "%1 put it away. The plus on their page brings it back.": "%1 guardou este app. O sinal de mais na página da criança o traz de volta."
+ "%1 put it away. The plus on their page brings it back.": "%1 guardou este app. O sinal de mais na página da criança o traz de volta.",
+ "They see it the next time they use this TV.": "Os adultos veem na próxima vez que usarem esta TV.",
+ "What %1 also wishes for": "O que %1 também quer",
+ "Go on to the film": "Continuar para o filme",
+ "For another app, a grown-up presses the lock.": "Para outro app, um adulto aperta o cadeado."
 }

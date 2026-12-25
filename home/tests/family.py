@@ -461,6 +461,16 @@ class FamilyTest(unittest.TestCase):
         self.ok(do="remove", who=lily)
         self.assertEqual(self.f.aside, {})
 
+    def test_a_new_child_has_nothing_put_away(self):
+        app, lily = "org.gcompris.GCompris", self.add()
+        self.ok(do="aside", who=lily, app=app, on=True)
+        with open(f"{family.HERE}/children.json", "w") as f:
+            f.write("{")
+        self.plug()
+        self.ok(do="unlock", pin="2580")
+        self.assertEqual(self.add("Noah"), lily)  # the same number
+        self.assertEqual(self.left(lily)["aside"], [])
+
     def test_what_was_put_away_cannot_be_kept_or_read(self):
         app, lily = "org.gcompris.GCompris", self.add()
         self.ok(do="be", who=lily)

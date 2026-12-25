@@ -153,8 +153,9 @@ QtObject {
                 ...(given ? [{ label: qsTr("Take back what was given"), sign: "minus", run: give(0) }] : [])]
     }
     function appLines() {
+        const there = app => apps.forChildren().some(one => one.id === app.id)
         const line = app => ({ kind: "switch", label: app.name, icon: app.icon || "", sign: app.sign || "", value: child.apps.includes(app.id),
-            about: (child.aside || []).includes(app.id) ? qsTr("%1 put it away. The plus on their page brings it back.").arg(child.name) : !app.game || !child.apps.includes(app.id) ? Child.about(app, child) : apps.coming[app.id] === "comes" || wanted[app.id] ? Child.onItsWay(app.id) : qsTr("It is not here. Turn this off and on to try again."),
+            about: there(app) && child.apps.includes(app.id) && (child.aside || []).includes(app.id) ? qsTr("%1 put it away. The plus on their page brings it back.").arg(child.name) : !app.game || !child.apps.includes(app.id) ? Child.about(app, child) : apps.coming[app.id] === "comes" || wanted[app.id] ? Child.onItsWay(app.id) : qsTr("It is not here. Turn this off and on to try again."),
             run: () => child.apps.includes(app.id) ? take(app) : give(app) })
         const lines = apps.forChildren().map(line), games = Games.missing(apps.coming)
         lines.unshift({ kind: "head", label: qsTr("What %1 may open").arg(child.name) })
@@ -168,6 +169,8 @@ QtObject {
         Child.careful(child, app, what => page.ask(what), () => {
             change({ apps: [...child.apps.filter(a => a !== app.id), app.id] })
             if (app.game) wanted = Object.assign({}, wanted, { [app.id]: true })
+            // Turned off and on again at once, the service hears of no change.
+            if ((child.aside || []).includes(app.id)) family.ask({ do: "aside", who: child.id, app: app.id, on: false }, say)
         }, null, () => apps.start(app.web ? Child.browser : app.id))
     }
     function take(app) {
