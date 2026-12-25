@@ -14,11 +14,13 @@ void Steps::step(int by, qint64 duration, bool held)
 {
     // One that never came, as in a damaged film, does not hold up the others for ever.
     // Asking again earlier would make a slow device start again with the same one, and never end.
-    if (m_by && m_since.elapsed() < 10000) {
+    if (m_by && m_since.elapsed() < m_patience) {
         if (!held)
             m_waiting += by;
         return;
     }
+    if (m_by) // What waited for that one was for a picture that nobody saw.
+        m_waiting = 0;
     if (m_start < 0 || (by > 0 && m_start == m_last)) {
         m_waiting = 0;
         return;

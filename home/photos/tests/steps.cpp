@@ -127,6 +127,20 @@ private Q_SLOTS:
         QCOMPARE(film.settle(), 0);
         QCOMPARE(film.step(1), 1);
     }
+    void noneWaitsForOneThatNeverCame()
+    {
+        Steps steps;
+        QSignalSpy go(&steps, &Steps::go);
+        steps.shown(80000, 120000);
+        for (int i = 0; i < 3; ++i)
+            steps.step(1, 200);
+        QCOMPARE(go.size(), 1);
+        steps.setPatience(0);
+        steps.step(-1, 200);
+        QCOMPARE(go.size(), 2);
+        steps.shown(40000, 80000);
+        QCOMPARE(go.size(), 2);
+    }
     void noneWaitsOnceTheFilmGoesOn()
     {
         Film film({{0, 40000}, {40000, 80000}, {80000, 120000}, {120000, 160000}, {160000, 200000}});

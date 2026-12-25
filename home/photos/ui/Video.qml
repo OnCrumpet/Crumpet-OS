@@ -136,7 +136,7 @@ Window {
             else if (event.isAutoRepeat && !window.steps && window.stepping && (key === Qt.Key_Left || key === Qt.Key_Right)) return
             else if (window.steps && (key === Qt.Key_Left || key === Qt.Key_Right)) window.step(key === Qt.Key_Right ? 1 : -1, event.isAutoRepeat)
             else if (!window.plays && key === Qt.Key_Up) window.larger()
-            else if (!window.plays && window.bar && key === Qt.Key_Down) window.bar = false
+            else if (!window.plays && key === Qt.Key_Down) { if (!event.isAutoRepeat) { if (window.bar) window.bar = false; else window.wake() } }
             else if (key === Qt.Key_Left || key === Qt.Key_AudioRewind) window.jump(-1, event.isAutoRepeat)
             else if (key === Qt.Key_Right || key === Qt.Key_AudioForward) window.jump(1, event.isAutoRepeat)
             else if (key === Qt.Key_MediaNext) window.say("next")
@@ -150,7 +150,7 @@ Window {
 
     Rectangle {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: (hint.visible ? 340 : 260) * Look.u
+        height: hint.visible ? 300 * Look.u + hint.height : 260 * Look.u
         gradient: Gradient {
             GradientStop { position: 0; color: "transparent" }
             // Old tapes have the date in this corner, in bright letters.
@@ -183,6 +183,7 @@ Window {
                 visible: window.seen && !window.plays
                 horizontalAlignment: Text.AlignLeft   // as the lines above, in Arabic too
                 width: parent.width
+                wrapMode: Text.WordWrap               // with large letters, in German
                 font.pixelSize: 30 * Look.u
                 text: (window.steps ? [qsTr("Left and right: one picture")] : []).concat(qsTr("Up: larger"), qsTr("Down: hide this"), qsTr("OK: go on")).join("   ·   ")
             }

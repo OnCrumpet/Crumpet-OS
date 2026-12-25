@@ -24,6 +24,8 @@ public:
     void shown(qint64 start, qint64 end);
     /// The screen is empty: the sound goes on after the last picture, and a step led there.
     void nothing();
+    /// How long a picture may take, in milliseconds.
+    void setPatience(qint64 time) { m_patience = time; }
 Q_SIGNALS:
     /// Show the picture of this moment, in milliseconds.
     void go(qint64 place);
@@ -34,5 +36,6 @@ private:
     qint64 m_start = -1, m_end = -1, m_place = 0, m_duration = 0, m_further = 0, m_last = -1;
     int m_by = 0; // 0: none is on its way.
     int m_waiting = 0;
+    qint64 m_patience = 10000;
     QElapsedTimer m_since;
 };

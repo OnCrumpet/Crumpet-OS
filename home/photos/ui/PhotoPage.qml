@@ -113,6 +113,8 @@ FocusScope {
         if (front.photo.video || front.failed) return
         playing = bar = false
         front.zoom = front.zoom >= 4 ? 1 : front.zoom * 2
+        acrossBy *= 2                   // what one looks at stays where it is
+        downBy *= 2
         move(0, 0)
         if (!large) normal()
     }
