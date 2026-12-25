@@ -130,6 +130,17 @@ bool Pointer::fits(const QString &app) const
     return m_choices.contains(app) ? m_choices.value(app).toBool() : decide::beginsWithPointer(app, categoriesOf(app), plugged());
 }
 
+bool Pointer::backUnknown() const
+{
+    return m_on && !decide::knowsBack(categoriesOf(m_app));
+}
+
+void Pointer::escape()
+{
+    m_kwin->back(true);
+    m_kwin->back(false);
+}
+
 bool Pointer::tellsOfIt(const QString &app)
 {
     // Not among the choices, which have the names of the apps.
@@ -214,6 +225,12 @@ bool Pointer::eventFilter(QObject *hand, QEvent *event)
     const auto key = keys.constFind(press->key());
     if (key == keys.cend())
         return true;
+    // Of a remote it comes from Keys.
+    if (*key == Hand::Back && backUnknown()) {
+        if (event->type() == QEvent::KeyPress)
+            Q_EMIT back();
+        return true;
+    }
     const bool stayed = holds();
     m_held.key(*key, event->type() == QEvent::KeyPress, m_clock.elapsed());
     if (!m_held.moves())

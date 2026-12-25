@@ -215,7 +215,7 @@ void Windows::added(PlasmaWindow *window)
         refuse(id);
         update();
     };
-    m_all.prepend({window, id, {}, 0, window->pid(), false, {}, false, window->title(), {}, {}, {}, {}, {}});
+    m_all.prepend({window, id, {}, 0, window->pid(), false, {}, false, window->title(), {}, {}, {}, {}, {}, {}});
     m_all.first().since.start();
     // It may be a question about something that is not saved. Nothing is asked again after that.
     m_behind.clear();
@@ -239,7 +239,7 @@ void Windows::added(PlasmaWindow *window)
     // Some come without asking to be in front, or before they have drawn anything. Not only the
     // app's own: some windows have a name that no app is known by.
     QTimer::singleShot(5000, window, [this, id] {
-        if (const Open *open = find(id); open && !wasLeft(*open) && atHome() && (!m_apps->starting().isEmpty() || m_apps->isLate(open->app.isEmpty() ? appOf(*open) : open->app)))
+        if (const Open *open = find(id); open && !open->left.isValid() && !wasLeft(*open) && atHome() && (!m_apps->starting().isEmpty() || m_apps->isLate(open->app.isEmpty() ? appOf(*open) : open->app)))
             goTo(id);
     });
 }
@@ -324,6 +324,13 @@ void Windows::activated()
             if (const QString name = nameOf(*open); !theirs(*open) && !name.isEmpty())
                 Q_EMIT stillOpen(name);
             refuse(front);
+            goHome();
+            return;
+        }
+        // Nobody asked for it, neither here nor by opening its app once more.
+        const QString name = open->app.isEmpty() ? appOf(*open) : open->app, starts = m_apps->starting().value(u"id"_s).toString();
+        const bool again = !starts.isEmpty() && (name.isEmpty() || name == starts || (decide::isWebApp(starts) && name == "io.github.oncrumpet.browser"_L1));
+        if (m_front.isEmpty() && front != m_going && front != m_next && open->left.isValid() && open->left.elapsed() < 180000 && !again) {
             goHome();
             return;
         }
@@ -522,6 +529,12 @@ void Windows::goHome()
 {
     if (!m_front.isEmpty() && find(m_front))
         takePicture(m_front);
+    // A big one that has just come may still be loading, and asks for the front once more when it is done.
+    // Ours do not, and Cast to this TV comes to the front when a phone sends something.
+    // Only this window: another one of the same app may be what somebody opened from Files or Crumpet Market.
+    if (Open *front = find(m_front); front && front->since.isValid() && front->since.elapsed() < 120000
+        && !(front->app.isEmpty() ? appOf(*front) : front->app).startsWith("io.github.oncrumpet."_L1))
+        front->left.start();
     if (m_home)
         m_home->requestActivate();
     else if (m_homeWindow)
@@ -532,6 +545,10 @@ void Windows::goTo(const QString &id)
 {
     if (Open *open = find(id); open && open->window && (!m_held || may(*open))) {
         m_going = id;
+        // KWin may show a question of the app instead.
+        for (Open &one : m_all)
+            if (one.window && ofOneApp(*open, one))
+                one.left.invalidate();
         open->window->requestActivate();
     }
 }

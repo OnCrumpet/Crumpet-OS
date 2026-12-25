@@ -19,7 +19,6 @@
  "Ask for a PIN": "PIN を求める",
  "Before the system is changed, taken back a version or erased.": "システムの変更、前のバージョンに戻す操作、消去の前に求めます。",
  "Don't ask": "求めない",
- "Nothing to remember. Add only apps you trust: without a PIN, an app could change the system.": "覚えておくものはありません。信頼できるアプリだけを追加してください。PINがないと、アプリがシステムを変更できてしまいます。",
  "You can choose a PIN later in the settings.": "PINはあとから設定で決められます。",
  "Start": "はじめる",
  "The same PIN once more": "同じ PIN をもう一度",
@@ -115,5 +114,8 @@
  "Each can have a home screen of their own, with the apps and times you choose. The last page leads you there.": "お子さまごとに、選んだアプリと時間だけのホーム画面を用意できます。最後のページから設定できます。",
  "The first start takes a little longer.": "最初の起動には少し時間がかかります。",
  "Opens the settings where you add each child.": "お子さまを一人ずつ追加する設定が開きます。",
- "Start with the children’s screens": "お子さまのホーム画面から始める"
+ "Start with the children’s screens": "お子さまのホーム画面から始める",
+ "Also when an app wants to do that.": "アプリが行おうとするときも同じです。",
+ "The screen may go dark for a moment.": "画面が少しの間暗くなることがあります。",
+ "Nothing to remember. Add only apps that you trust: they are not asked either.": "何も覚える必要はありません。信頼できるアプリだけを追加してください。アプリにもPINは求められません。"
 }

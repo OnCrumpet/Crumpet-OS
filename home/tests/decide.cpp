@@ -400,21 +400,25 @@ private Q_SLOTS:
             return std::abs(seen.at.x());
         };
         const double first = press(Hand::Right);
+        QVERIFY(first * 1080 > 40); // From across the room it is seen to move.
         for (int i = 0; i < 6; ++i)
             press(Hand::Right);
-        QVERIFY(press(Hand::Right) > 5 * first);
-        // The other way it starts slowly, to come back to what was passed, and so it does after a pause.
-        QCOMPARE(press(Hand::Left), first);
-        press(Hand::Left);
+        QVERIFY(press(Hand::Right) > 1.5 * first);
+        // The other way it moves little, to come back to what was passed, and so it goes on until a pause.
+        const double small = press(Hand::Left);
+        QVERIFY(small * 1080 < 20);
+        QCOMPARE(press(Hand::Right), small);
         now += 1000;
-        QCOMPARE(press(Hand::Left), first);
+        QCOMPARE(press(Hand::Right), small);
+        now += 2000;
+        QCOMPARE(press(Hand::Right), first);
         // A small correction after it was held does not leap over what was aimed at.
         now += 1000;
         hand.key(Hand::Left, true, now);
         hand.step(now += 1000);
         hand.key(Hand::Left, false, now);
         now += 200;
-        QCOMPARE(press(Hand::Left), first);
+        QCOMPARE(press(Hand::Right), small);
     }
     void nothingStaysHeldInAnApp()
     {

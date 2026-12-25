@@ -409,7 +409,6 @@
  "You can add it again from Crumpet Market. You may have to sign in again.": "可以从 Crumpet Market 重新添加。可能需要重新登录。",
  "You can add it again from Crumpet Market. What it saved stays on this device.": "可以从 Crumpet Market 重新添加。它保存的内容会留在这台设备上。",
  "Removing %1": "正在删除 %1",
- "If its page is still open, it is in Crumpet Browser, under “Open now”.": "如果它的页面仍然打开，可在“正在运行”下的 Crumpet Browser 中找到。",
  "%1 was removed": "已删除 %1",
  "%1 is still here": "%1 仍在这里",
  "It could not be removed. Crumpet Market can try it too.": "无法删除。也可以在 Crumpet Market 中再试。",
@@ -586,5 +585,9 @@
  "Ask a person": "向人求助",
  "There is no number to call": "没有可以拨打的电话",
  "You can write to github.com/OnCrumpet/Crumpet-OS/issues, from a phone or a computer. You need a free account there, and everyone can read what is written.": "您可以用手机或电脑在 github.com/OnCrumpet/Crumpet-OS/issues 上留言。需要一个免费账号，写的内容所有人都能看到。",
- "They will want to know this.": "对方会问到这个。"
+ "They will want to know this.": "对方会问到这个。",
+ "Back again leads to the home screen": "再按一次返回键可回到主屏幕",
+ "Remove it and close Crumpet Browser": "移除并关闭 Crumpet Browser",
+ "Its page may still be open there.": "它的页面可能仍在其中打开。",
+ "Crumpet Browser stays open.": "Crumpet Browser 会保持打开。"
 }

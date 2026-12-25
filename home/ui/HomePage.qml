@@ -89,8 +89,8 @@ FocusScope {
         if (!wasAt) wasAt = { at: at, row: lastRow, id: first && first.chosen ? first.chosen.id : "" }
         // It was started here, also as a website in the browser.
         if (wasAt.at === "home" && windows.windowOf(wasAt.id) === one.window) { first.goTo(wasAt.id); mark("home") }
-        // Its row is above the others, where nobody would see it.
-        else if (!["start", "others", "tools"].includes(wasAt.row) && apps.home.some(a => a.id === one.id)) { first.goTo(one.id); mark("home") }
+        // Always the same place for the same app, wherever it was opened.
+        else if (apps.home.some(a => a.id === one.id)) { first.goTo(one.id); mark("home") }
         else if (open) { open.goTo(one.window); mark("open") }
     }
     function mark(name) {

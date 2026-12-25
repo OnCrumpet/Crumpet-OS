@@ -381,6 +381,11 @@ bool madeForDesk(const QString &app, const QStringList &categories)
     return among(desk) && !among(sofa);
 }
 
+bool knowsBack(const QStringList &categories)
+{
+    return categories.contains(QLatin1String("WebBrowser")) || categories.contains(QLatin1String("FileManager"));
+}
+
 bool beginsWithPointer(const QString &app, const QStringList &categories, const QStringList &plugged)
 {
     return onlyKnowsMouse(app)
@@ -436,6 +441,22 @@ qint64 heldBefore(qint64 before, qint64 press, qint64 pause)
     return press < 400 && pause < 600 ? std::min<qint64>(before + 200, 900) : 0;
 }
 
+static Hand::Key opposite(Hand::Key arrow)
+{
+    switch (arrow) {
+    case Hand::Up:
+        return Hand::Down;
+    case Hand::Down:
+        return Hand::Up;
+    case Hand::Left:
+        return Hand::Right;
+    case Hand::Right:
+        return Hand::Left;
+    default:
+        return Hand::Ok;
+    }
+}
+
 void Hand::key(Key key, bool down, qint64 now)
 {
     if (key == Ok) {
@@ -455,18 +476,27 @@ void Hand::key(Key key, bool down, qint64 now)
         m_arrows.insert(key);
         if (first) {
             m_pressed = now;
+            const bool soon = now - m_ended < aims;
+            m_small = soon && (m_small || key == opposite(m_before));
             // The shortest press moves it too.
             m_since = now - (key == m_before ? heldBefore(m_ran, m_held, now - m_ended) : 0);
             m_last = now - 16;
             step(now);
+            if (!m_small)
+                m_mouse.move(way() * leap);
         }
     }
 }
 
+QPointF Hand::way() const
+{
+    const auto along = [this](Key less, Key more) { return int(m_arrows.contains(more)) - int(m_arrows.contains(less)); };
+    return QPointF(along(Left, Right), along(Up, Down));
+}
+
 void Hand::step(qint64 now)
 {
-    const auto way = [this](Key less, Key more) { return int(m_arrows.contains(more)) - int(m_arrows.contains(less)); };
-    const QPointF by = QPointF(way(Left, Right), way(Up, Down)) * pointerSpeed(now - m_since) * (now - m_last) / 1000;
+    const QPointF by = way() * pointerSpeed(now - m_since) * (now - m_last) / 1000;
     m_last = now;
     if (by.isNull())
         return;

@@ -144,6 +144,8 @@ bool onlyKnowsMouse(const QString &app);
 /// Whether an app was most likely made for a desk, by the categories in its entry: offices, drawing, other
 /// browsers.
 bool madeForDesk(const QString &app, const QStringList &categories);
+/// Whether it goes back a page or a folder with the key Back, which others made for a mouse do not know.
+bool knowsBack(const QStringList &categories);
 /// Whether the arrows move a pointer in it before anybody chose. `plugged`: the kinds of things::Thing here.
 /// In an app made for a desk not where a mouse or a keyboard is: its Enter would click instead of ending a line.
 bool beginsWithPointer(const QString &app, const QStringList &categories, const QStringList &plugged);
@@ -189,6 +191,10 @@ public:
         virtual void button(bool down) = 0;
         virtual void back(bool down) = 0;
     };
+    /// How far one press moves it at once. A hair at a time looks as if it did not move at all.
+    static constexpr double leap = 0.035;
+    /// Whoever turns back within this time has passed what they were after, and gets small steps.
+    static constexpr qint64 aims = 1500;
     explicit Hand(Mouse &mouse) : m_mouse(mouse) {}
     void key(Key key, bool down, qint64 now);
     /// As long as `moves`, many times in a second.
@@ -200,13 +206,14 @@ public:
 
 private:
     void press(Grip::Does does);
+    QPointF way() const;
     Mouse &m_mouse;
     Grip m_grip;
     QSet<Key> m_arrows;
     qint64 m_since = 0, m_last = 0;
     Key m_before = Ok; // the arrow that was let go last
     qint64 m_ran = 0, m_pressed = 0, m_held = 0, m_ended = 0;
-    bool m_back = false;
+    bool m_back = false, m_small = false;
 };
 
 /// How a Wi-Fi network lets people in, from what it says about itself.

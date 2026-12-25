@@ -31,6 +31,8 @@ apps that `onlyKnowsMouse` in `src/decide.cpp` names, because apps don't say thi
 their entry puts among office, drawing, chat and other browsers it comes where neither a mouse nor a keyboard
 is, because a keyboard's Enter would click. Where one is, a note tells once how to get it. The quick menu switches it on or off in any other, and that is kept for everyone on the TV. It is the left
 button only: with the right one KWin would open a menu of its own.
+One press moves it by a visible step, and small ones follow for whoever turns back. Back goes to such an app as
+Escape, and pressed again within six seconds it leads home. Other browsers and file managers keep Back.
 
 Moving and pressing make small sounds, never over an app or while something plays. Settings > Sound
 turns them off. They are soft vibraphone notes in the key of the music; [clicks/](clicks/README.md) says which.
