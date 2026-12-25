@@ -27,9 +27,9 @@
  "This could not be shown. Many apps with paid films only let their own app or a certified device show them. Open that app or its website on the TV instead.": "Не удалось показать. Многие приложения с платными фильмами разрешают показ только своему приложению или сертифицированному устройству. Откройте это приложение или его сайт на телевизоре.",
  "Loading…": "Загрузка…",
  "iPhone and iPad": "iPhone и iPad",
- "Open “Phone as remote” on the home screen. It sends photos and films from any phone, without an app. AirPlay does not work with this TV.": "Откройте «Телефон как пульт» на главном экране. Так можно отправить фото и фильмы без приложения. AirPlay здесь не работает.",
+ "Open “Phone as remote” on the home screen. It sends photos, films and sound recordings from any phone, without an app. AirPlay does not work with this TV.": "Откройте «Телефон как пульт» на главном экране. Так можно отправить фото, фильмы и звукозаписи без приложения. AirPlay здесь не работает.",
  "Android phone": "Телефон на Android",
- "For your own photos and films, open “Phone as remote” too. For videos from the web, install the app Grayjay on the phone and press its cast button.": "Для своих фото и фильмов тоже откройте «Телефон как пульт». Для видео из интернета установите на телефон приложение Grayjay и нажмите в нём кнопку трансляции.",
+ "For your own photos, films and sound recordings, open “Phone as remote” too. For videos from the web, install the app Grayjay on the phone and press its cast button.": "Для своих фото, фильмов и звукозаписей тоже откройте «Телефон как пульт». Для видео из интернета установите на телефон приложение Grayjay и нажмите в нём кнопку трансляции.",
  "Get FCast Sender, a free program for Windows, Mac and Linux. A Mac needs it too: AirPlay does not work here.": "Установите FCast Sender, бесплатную программу для Windows, Mac и Linux. Для Mac она тоже нужна: AirPlay здесь не работает.",
  "Loading what %1 sent…": "Загружается то, что отправлено с «%1»…",
  "This can take a moment. Back stops it.": "Это может занять некоторое время. «Назад» отменяет загрузку.",
@@ -54,5 +54,7 @@
  "Open an app that can cast to a TV, and choose this TV there. For films of your own that is CastLab or BubbleUPnP, for videos from the web Grayjay.": "Откройте приложение, которое умеет транслировать на телевизор, и выберите в нём этот телевизор. Для своих фильмов это CastLab или BubbleUPnP, для видео из интернета — Grayjay.",
  "They cannot do this here. A grown-up can send the film to the TV with “Phone as remote” on their own home screen.": "Здесь они этого не могут. Взрослый может отправить фильм на телевизор через «Телефон как пульт» на своём главном экране.",
  "One phone, tablet or computer was allowed already, and any other is refused. To allow another one, press “A film from a phone” again.": "Один телефон, планшет или компьютер уже был допущен, любому другому будет отказано. Чтобы допустить другое устройство, снова нажмите «Фильм с телефона».",
- "Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.": "Адрес устройства в вашей сети: %1. Если вы разрешите, оно сможет показывать содержимое и менять громкость, пока этим телевизором не начнёт пользоваться кто-то другой, но не дольше четырёх часов. После этого устройства другие не допускаются. Откажите, если вы этого не ждали."
+ "Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.": "Адрес устройства в вашей сети: %1. Если вы разрешите, оно сможет показывать содержимое и менять громкость, пока этим телевизором не начнёт пользоваться кто-то другой, но не дольше четырёх часов. После этого устройства другие не допускаются. Откажите, если вы этого не ждали.",
+ "Paused": "Пауза",
+ "That part is too long to repeat. Choose a shorter one.": "Этот фрагмент слишком длинный для повтора. Выберите покороче."
 }
