@@ -694,7 +694,8 @@ class EngineTest(unittest.TestCase):
             tv.change(choice={"without": off, "every": "day"})
             done = tv.back_up()
             self.assertEqual(self.inside(tv, done["backup"]), wanted, off)
-            self.assertEqual(done["unread"], [])
+            # What it leads to is in no backup then, and that is said.
+            self.assertEqual(done["unread"], ["link"] if "Pictures" in off else [])
 
     def test_a_new_folder_is_saved_and_an_empty_choice_is_not(self):
         tv = self.tv

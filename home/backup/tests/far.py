@@ -1,0 +1,302 @@
+"""Places on the network, with the real restic and rclone. rclone also plays the server."""
+import base64, json, os, socket, subprocess, time, unittest, unittest.mock
+
+import engine as base
+
+FOLDER = "Crumpet Backup"
+
+
+class FarTest(base.EngineTest):
+    # Only its helpers: its tests run by themselves.
+    for name in [n for n in dir(base.EngineTest) if n.startswith("test_")]:
+        locals()[name] = None
+    del name
+
+    def setUp(self):
+        super().setUp()
+        self.there = f"{self.place}/server"
+        os.mkdir(self.there)
+        with socket.socket() as free:
+            free.bind(("127.0.0.1", 0))
+            self.port = free.getsockname()[1]
+        self.serve()
+        self.addCleanup(self.close)
+
+    def serve(self, password="right"):
+        self.server = subprocess.Popen(["rclone", "serve", "webdav", self.there, "--addr", f"127.0.0.1:{self.port}", "--user", "ann", "--pass", password, "--dir-cache-time", "50ms", "--baseurl", "/remote.php/dav/files/ann"],
+                                       env={**os.environ, "RCLONE_CONFIG": "/dev/null"}, stderr=subprocess.DEVNULL)
+        end = time.monotonic() + 20
+        while True:
+            try:
+                return socket.create_connection(("127.0.0.1", self.port), 1).close()
+            except OSError:
+                self.assertLess(time.monotonic(), end)
+                time.sleep(0.02)
+
+    def close(self):
+        self.server.kill()
+        self.server.wait()
+
+    def device(self, name):
+        engine = super().device(name)
+        engine.sealed = lambda what, text: (base64.b64encode if what == "encrypt" else base64.b64decode)(text.encode()).decode()
+        engine.pressed = False
+        # rclone's own server does not know what a Nextcloud can be asked.
+        spoken = engine.spoken
+        engine.spoken = lambda *what: {**spoken(*what), "RCLONE_CONFIG_PLACE_VENDOR": "other"}
+        return engine
+
+    def connect(self, engine, password="right"):
+        return engine.connect({"kind": "nextcloud", "name": "Cloud", "base": "https://x", "url": f"http://127.0.0.1:{self.port}/remote.php/dav/files/ann", "user": "ann"}, password, ["x"])["id"]
+
+    def ready(self):
+        self.fill(self.tv)
+        place = self.connect(self.tv)
+        code = self.tv.set_up(place)["code"]
+        self.tv.choose(place, '{"without": ["run"], "every": "day"}')
+        return place, code
+
+    # ------------------------------------------------------------------------------------------
+
+    def test_everything_comes_back_on_a_new_device(self):
+        place, code = self.ready()
+        done = self.tv.back_up()
+        self.assertEqual(done["unread"], [])
+        self.assertEqual(sorted(os.listdir(self.there)), [FOLDER], "nothing is left of the trial")
+        new = self.device("new")
+        self.assertEqual(self.connect(new), place)
+        one, = new.devices(place)["devices"]
+        self.assertEqual((one["name"], one["mine"]), ("tv", False))
+        self.no("needs_code", new.backups, one["id"])
+        self.no("mistyped", new.unlock, one["id"], "1" * 19 + "2")
+        before = self.files()
+        new.unlock(one["id"], code)
+        backup, = new.backups(one["id"])["backups"]
+        came = new.fetch(one["id"], backup["id"])
+        self.assertEqual(self.text(new, f"{came['folder']}/Pictures/2024/beach.jpg"), "sea")
+        self.assertEqual(self.text(new, f"{came['folder']}/Contacts/ann.vcf"), "ann")
+        self.assertEqual(self.files(), before, "another device's backups are only read")
+        # Nor can they become the ones that it writes to.
+        self.no("usage", new.set_up, one["id"])
+        self.no("usage", new.choose, one["id"], '{"without": [], "every": "day"}')
+
+    def files(self):
+        return {os.path.join(f, n) for f, _, names in os.walk(self.there) for n in names}
+
+    def test_each_device_has_its_own(self):
+        place, _ = self.ready()
+        self.tv.back_up()
+        new = self.device("new")
+        self.connect(new)
+        self.assertFalse(new.peek(place)["has"])
+        before = self.files()
+        new.set_up(place)
+        new.choose(place, '{"without": ["run"], "every": "day"}')
+        self.file(new, "a", "a")
+        new.back_up()
+        self.assertLess(before, self.files())
+        self.assertEqual([(d["name"], d["mine"]) for d in new.devices(place)["devices"]], [("new", True), ("tv", False)])
+
+    def test_nothing_goes_there_unlocked_or_unasked(self):
+        place = self.connect(self.tv)
+        self.no("usage", self.tv.set_up, place, True)
+        self.tv.set_up(place)
+        self.assertNotEqual(self.tv.state()["drive"], place)
+        self.assertEqual([f for f in self.files() if "/snapshots/" in f], [])
+        self.no("needs_code", self.tv.choose, "0" * 16, '{"without": [], "every": "day"}')
+
+    def test_the_password_is_kept_nowhere_in_the_clear(self):
+        self.close()
+        self.serve("Secret-word-1")
+        place = self.connect(self.tv, "Secret-word-1")
+        seen, real = [], subprocess.Popen
+
+        def popen(command, *a, **more):
+            seen.append(command)
+            return real(command, *a, **more)
+        with unittest.mock.patch.object(subprocess, "Popen", popen):
+            self.tv.set_up(place)
+        self.assertTrue([c for c in seen if c[0] == "rclone"] and [c for c in seen if c[0] == "restic"])
+        self.assertNotIn("Secret-word-1", str(seen))
+        for folder, _, names in os.walk(self.tv.HOME):
+            for name in names:
+                with open(f"{folder}/{name}", "rb") as f:
+                    self.assertNotIn(b"Secret-word-1", f.read(), name)
+        self.assertNotIn("sealed", json.dumps(self.tv.status()) + json.dumps(self.tv.main(["places"])))
+        self.tv.sealed = unittest.mock.Mock(side_effect=self.tv.No("cannot_keep"))
+        self.tv.change(far={})
+        self.no("cannot_keep", self.connect, self.tv, "Secret-word-1")
+        self.assertEqual(self.tv.state()["far"], {})
+
+    def test_a_place_that_is_away_is_waited_for_and_a_new_password_is_told(self):
+        place, _ = self.ready()
+        self.close()
+        self.assertEqual(self.tv.back_up(True), {"skipped": True})
+        self.assertIsNone(self.tv.state()["drives"][place]["trouble"])
+        self.no("no_way", self.tv.back_up)
+        self.serve("another")
+        self.no("login", self.tv.back_up, True)
+        self.assertEqual(self.tv.state()["drives"][place]["trouble"]["error"], "login")
+        self.close()
+        self.serve()
+        self.assertTrue(self.tv.back_up(True)["ok"])
+        self.assertIsNone(self.tv.state()["drives"][place]["trouble"])
+
+    def test_not_by_itself_where_each_byte_is_paid_for(self):
+        place, _ = self.ready()
+        for metered, goes in ((1, False), (3, False), (2, True), (4, True), (0, True), (None, True)):
+            said = None if metered is None else json.dumps({"type": "u", "data": metered})
+            with unittest.mock.patch.object(self.tv, "quiet_run", lambda *_: said):
+                self.assertEqual(self.tv.at_hand(place), goes, metered)
+
+    def test_what_did_not_arrive_whole_is_noticed(self):
+        place, _ = self.ready()
+        real = self.tv.Store.run
+
+        def run(store, *what, **more):
+            done = real(store, *what, **more)
+            if what[0] == "backup":
+                spoil(max((f for f in self.files() if "/data/data/" in f), key=os.path.getsize))
+            return done
+
+        def cut(path):
+            os.truncate(path, os.path.getsize(path) - 1)
+
+        def change(path):
+            with open(path, "r+b") as f:
+                first = f.read(1)
+                f.seek(0)
+                f.write(bytes([first[0] ^ 1]))
+        for number, spoil in enumerate((change, cut, os.unlink)):
+            self.file(self.tv, "Pictures/new", str(number) * 5000)
+            with unittest.mock.patch.object(self.tv.Store, "run", run):
+                answer = self.tv.answer_to(["now"])
+            self.assertEqual(answer.get("error"), "damaged", spoil)
+            self.assertIsNone(self.tv.state()["drives"][place]["last"])
+
+    def test_a_connection_that_is_cut_says_nothing_about_the_files(self):
+        self.ready()
+        real = self.tv.Store.run
+
+        def run(store, *what, **more):
+            done = real(store, *what, **more)
+            if what[0] == "backup":
+                self.close()
+            return done
+        with unittest.mock.patch.object(self.tv.Store, "run", run):
+            self.no("no_way", self.tv.back_up)
+        self.serve()
+        self.assertTrue(self.tv.back_up()["ok"])
+
+    def test_one_that_was_cut_off_does_not_stand_in_the_way(self):
+        place, _ = self.ready()
+        locks = next(f for f, _, _ in os.walk(self.there) if f.endswith("/locks"))
+        with self.tv.opened(place) as path, unittest.mock.patch.object(self.tv.Store, "unlock"):
+            store = self.tv.store_on(path, place)
+            slow = subprocess.Popen(["restic", "-r", store.repo(store.at), "backup", "--stdin", "--stdin-filename", "x"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, start_new_session=True,
+                                    env={**os.environ, **store.surroundings, "RESTIC_PASSWORD": store.key})
+            end = time.monotonic() + 30
+            while not os.listdir(locks):
+                self.assertLess(time.monotonic(), end)
+                time.sleep(0.05)
+            slow.kill()
+            slow.wait()
+            slow.stdin.close()
+        self.assertTrue(os.listdir(locks))
+        self.assertTrue(self.tv.back_up()["ok"])
+        self.assertFalse(os.listdir(locks))
+
+    def test_a_full_place_makes_room_and_keeps_some(self):
+        place, _ = self.ready()
+        for _ in range(4):
+            self.tv.back_up()
+        real, fails = self.tv.Store.run, [1]
+
+        def run(store, *what, **more):
+            if what[0] == "backup" and fails:
+                if fails.pop() == 2:
+                    real(store, *what, **{**more, "lines": lambda _: None})
+                raise self.tv.No("full")
+            return real(store, *what, **more)
+        with unittest.mock.patch.object(self.tv.Store, "run", run), unittest.mock.patch.object(self.tv.FarStore, "room", lambda _: (0, 1)):
+            self.assertTrue(self.tv.back_up()["ok"])
+            # The second attempt fails too, after it sent something: that goes, and what was there stays.
+            self.file(self.tv, "Pictures/more", "more")
+            fails[:], after, thin_out = [2, 1], [], self.tv.thin_out
+            with unittest.mock.patch.object(self.tv, "thin_out", lambda *a: (thin_out(*a), after.append(self.data()))):
+                self.no("full", self.tv.back_up)
+        self.assertEqual((fails, len(after)), ([], 1))
+        self.assertEqual(self.data() ^ after[0], set())
+        self.assertGreaterEqual(len(self.tv.backups(place)["backups"]), 3)
+        self.assertTrue(self.tv.back_up()["ok"])
+
+    def data(self):
+        return {f for f in self.files() if "/data/" in f and "/keys/" not in f and "/locks/" not in f}
+
+    def test_what_was_there_is_put_aside(self):
+        place, code = self.ready()
+        self.tv.back_up()
+        self.tv.set_up(place)
+        self.tv.set_up(place)
+        found = self.tv.devices(place)["devices"]
+        self.assertEqual(len(found), 3)
+        old = next(d["id"] for d in found if d["id"].endswith("(old 1)"))
+        self.tv.unlock(old, code)
+        self.assertEqual(len(self.tv.backups(old)["backups"]), 1)
+
+    def test_stopping_to_use_it(self):
+        place, _ = self.ready()
+        with unittest.mock.patch.object(self.tv, "web") as web:
+            self.tv.main(["forget", place])
+        self.assertEqual((web.call_args.args[0], web.call_args.kwargs), ("https://x/ocs/v2.php/core/apppassword", {"login": ("ann", "right"), "method": "DELETE"}))
+        self.assertEqual((self.tv.state()["far"], self.tv.state()["drive"]), ({}, None))
+        self.assertTrue(self.files())
+
+    # ---- connecting ----------------------------------------------------------------------------
+
+    def test_what_a_nas_can_be_called(self):
+        tv, asked = self.tv, []
+        for typed, wanted in (("nas", ("nas", 445, "")), ("smb://NAS.local/Backups/x", ("NAS.local", 445, "Backups")), (r"\\nas\My files", ("nas", 445, "My files")),
+                              (" 192.168.1.5:4455 ", ("192.168.1.5", 4455, "")), ("[fe80::1]", ("fe80::1", 445, ""))):
+            with unittest.mock.patch.object(tv, "Far", lambda _, place, secret: (asked.append(place), unittest.mock.Mock(do=lambda *a, **k: (0, ["A/", "IPC$/"])))[1]), \
+                    unittest.mock.patch.object(tv, "connect", lambda place, *_: asked.append(place)):
+                answer = tv.connect_nas(json.dumps({"address": typed, "user": r"HOME\ann", "password": "x"}))
+            self.assertEqual(answer, None if wanted[2] else {"shares": ["A"]})
+            place = asked.pop()
+            self.assertEqual((place["host"], place["port"], place["share"], place["user"], place["domain"]), (*wanted, "ann", "HOME"))
+        for typed in ("", "a b", "me@nas", "nas:x", "http://nas"):
+            self.no("address", tv.connect_nas, json.dumps({"address": typed}))
+        for line in ("", "[]", '{"address": 5}', '{"address": "a\\nb"}'):
+            self.no("usage", tv.connect_nas, line)
+
+    def test_a_nextcloud_is_asked_safely(self):
+        tv, asked = self.tv, []
+
+        def web(url, data=None, **_):
+            asked.append(url)
+            if url == "https://cloud.example/nextcloud/status.php":
+                return url, 200, {"installed": True}
+            if url.endswith("/login/v2"):
+                return url, 200, {"login": "https://cloud.example/page", "poll": {"token": "T", "endpoint": "https://elsewhere.example/poll"}}
+            return url, 404, {}
+        with unittest.mock.patch.object(tv, "web", web):
+            for typed in ("cloud.example", "https://cloud.example/index.php/apps/files?dir=/", " HTTPS://cloud.example/ "):
+                answer = tv.ask_nextcloud(typed)
+                self.assertEqual(answer["login"], "https://cloud.example/page")
+            self.assertEqual(tv.wait_for_nextcloud(answer["ticket"]), {"waiting": True})
+            self.assertFalse([u for u in asked if not u.startswith("https://cloud.example/")])
+            asked.clear()
+            self.no("not_safe", tv.ask_nextcloud, "http://cloud.example")
+            for typed in ("", "a b", "me@cloud.example", "cloud.example:x"):
+                self.no("address", tv.ask_nextcloud, typed)
+            self.assertEqual(asked, [])
+            self.no("no_nextcloud", tv.ask_nextcloud, "other.example")
+
+    def test_it_never_goes_on_unencrypted(self):
+        for handler in (self.tv.SameSafe(),):
+            self.no("not_safe", handler.redirect_request, unittest.mock.Mock(), None, 302, "", {}, "http://cloud.example/")
+        self.assertIsNone(self.tv.NoOther().redirect_request(None, None, 302, "", {}, "https://elsewhere.example/"))
+
+
+if __name__ == "__main__":
+    unittest.main()
