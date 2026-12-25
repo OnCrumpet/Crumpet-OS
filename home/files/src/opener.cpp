@@ -14,6 +14,7 @@ using namespace Qt::StringLiterals;
 
 void Opener::open(const QString &address)
 {
+    Q_EMIT opening(names::of(address));
     if (!names::isNet(address)) {
         openHere(address);
         return;

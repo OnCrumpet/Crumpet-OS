@@ -48,6 +48,7 @@ Q_SIGNALS:
 private:
     class Kwin;
     void decideAgain();
+    void stayInSight(bool on);
     std::unique_ptr<Kwin> m_kwin;
     Keys *m_keys;
     // Never shown. It is who the borrowed keys and a controller's are sent to.

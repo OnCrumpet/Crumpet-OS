@@ -58,16 +58,21 @@ bool opensOurBrowser(const QStringList &exec);
 /// stays, and Market lists it until it is removed there too.
 bool isOnlyAnEntry(const QString &id);
 
+/// Whether children can wish for this game before it is on the device: those in ui/Games.qml.
+bool isWishedFor(const QString &id);
+
 /// The order of the home row: what the person arranged, then what is new. With `addedEarly`, what
-/// somebody added stands before most of what came with the system.
+/// somebody added stands before most of what came with the system. The games that children can wish
+/// for are for them, and last.
 QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed, bool addedEarly);
 
 /// Whether to say how to leave an app that has just opened. Back does nothing in many that were not
 /// made for a TV, and nothing here can see that. After three apps it is known.
 bool tellsTheWay(const QString &app, const QStringList &told);
 
-/// Moves one app `by` places in the row. The same list when it is at the end already.
-QStringList moved(QStringList row, const QString &id, int by);
+/// Moves one app `by` places in the row, past those that are not seen. The same list when it is at
+/// the end already.
+QStringList moved(QStringList row, const QString &id, int by, const QStringList &unseen = {});
 
 /// Which entry a window belongs to. Programs are careless with this name: some give their
 /// class, some another case.
@@ -146,6 +151,9 @@ private:
 /// How fast an arrow that is held for so long moves the pointer, in heights of the screen in a second:
 /// slowly at first, or nobody would meet a small button.
 double pointerSpeed(qint64 held);
+/// The same for an arrow that is pressed again and again, as most people do with a remote: from how long
+/// the presses before were held together, for how long the last one was held, and how long ago it ended.
+qint64 heldBefore(qint64 before, qint64 press, qint64 pause);
 
 /// The arrows, OK and a controller's Back while they are a mouse. Whatever it pressed it also lets go,
 /// or it would go on in an app that nobody holds a key for.
@@ -174,6 +182,8 @@ private:
     Grip m_grip;
     QSet<Key> m_arrows;
     qint64 m_since = 0, m_last = 0;
+    Key m_before = Ok; // the arrow that was let go last
+    qint64 m_ran = 0, m_pressed = 0, m_held = 0, m_ended = 0;
     bool m_back = false;
 };
 
@@ -218,6 +228,14 @@ QString withoutYear(QString format);
 
 /// What the volume becomes, in percent, kept between nothing and all.
 int volumeStep(int percent, int by);
+
+/// Whether what the sound server says about the volume counts again after somebody has chosen one. A slow
+/// device can take seconds to say the new one. Going by the old one until then would undo the next press.
+bool volumeSettled(int wanted, int said, int seconds);
+
+/// How far an app says that it is with its work, in percent, or -1 when it has none. "says" has the names
+/// that Ubuntu's Unity gave to these, which browsers, file managers and Plasma's panel use too.
+int percentDone(const QVariantMap &says);
 
 /// What the home screen's music is multiplied with, from its own volume in percent. At 50 it is as
 /// loud as it was made. From there it can be turned down a lot, and up only a little (10 dB), so

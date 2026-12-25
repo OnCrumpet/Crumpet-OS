@@ -70,7 +70,10 @@ echo "CHECK modem ring $someone"
 check "the phone rings while it is locked" wait_for 30 calls "(ringing-in)"
 check "the call turns the screen on" wait_for 20 screen_is on
 check "the call is on the screen" wait_for 30 has_window dialer
+# On a slow machine the call page can take longer than the screen stays on, and turning it on takes a while too.
+screen_is on > /dev/null 2>&1 || echo "The screen went off again before the call was on it."
 touched
+check "the screen is on while it rings" wait_for 20 screen_is on
 sleep $((2 * slower))
 echo "CHECK shot ringing-locked"; sleep 8
 echo "CHECK differ locked ringing-locked"

@@ -81,12 +81,35 @@ FocusScope {
         if (open) open.rewind()
         go(shown.length ? shown[0].name : "bar")
     }
-    /// From an app that is still open. Its row is above these, where nobody would see it.
-    function cameBack() {
-        const open = rowOf("open")
-        if (!["start", "others", "tools"].includes(at) || !open || !windows.open.length) return
-        open.rewind()
-        go("open")
+    property var wasAt: null          // where it was when an app came to the front
+    /// An app is in front now. The mark goes to it already, or it would jump once the page is seen again.
+    function leftFor(one) {
+        moving = ""
+        const first = rowOf("home"), open = rowOf("open")
+        if (!wasAt) wasAt = { at: at, row: lastRow, id: first && first.chosen ? first.chosen.id : "" }
+        // It was started here, also as a website in the browser.
+        if (wasAt.at === "home" && windows.windowOf(wasAt.id) === one.window) { first.goTo(wasAt.id); mark("home") }
+        // Its row is above the others, where nobody would see it.
+        else if (!["start", "others", "tools"].includes(wasAt.row) && apps.home.some(a => a.id === one.id)) { first.goTo(one.id); mark("home") }
+        else if (open) { open.goTo(one.window); mark("open") }
+    }
+    function mark(name) {
+        const one = name === "bar" ? bar : name === "news" ? news : rowOf(name)
+        if (!one) return
+        at = name
+        if (one !== bar && one !== news) lastRow = name
+        one.focus = true // Not the keys as well: another page or an app may have them.
+    }
+    /// When the app was closed there is nothing to go back to, and the page is as one left it.
+    function arrived(closed) {
+        if (closed && wasAt) {
+            if (wasAt.id && rowOf("home")) rowOf("home").goTo(wasAt.id)
+            lastRow = wasAt.row
+            const there = wasAt.at === "bar" || (wasAt.at === "news" && news.visible) || shown.some(group => group.name === wasAt.at)
+            mark(there ? wasAt.at : shown.length ? shown[0].name : "bar")
+            Qt.callLater(mend)
+        }
+        wasAt = null
     }
     function step(by) {
         const was = at
@@ -162,7 +185,9 @@ FocusScope {
         }
         Words {
             width: parent.width
-            visible: text !== ""
+            // The pictures of "Open now" are higher. With the largest words this would push the keys under
+            // it into the title of that row.
+            visible: text !== "" && page.rowsAt - page.heroAt >= 190
             text: !page.app ? "" : page.lastRow === "open" && page.app.title && page.app.title !== page.app.name ? page.app.title : page.app.about || ""
             color: Look.dim
             font.pixelSize: 32 * Look.u

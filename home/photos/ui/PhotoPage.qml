@@ -261,6 +261,8 @@ FocusScope {
         }
     }
 
+    Hint { zoom: page.front.zoom; covered: page.bar; z: 2 }
+
     Press {
         id: press
         onPressed: {

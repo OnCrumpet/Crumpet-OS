@@ -1,8 +1,10 @@
 #include "../src/aloud.h"
 #include "../src/cec.h"
 #include "../src/decide.h"
+#include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -182,6 +184,18 @@ private Q_SLOTS:
         QCOMPARE(arrange({"films", market, "gone", "films"}, {"new", "films", market, browser}, {browser}, true), QStringList({"films", market, "new"}));
         const QString help = "io.github.oncrumpet.help";
         QCOMPARE(arrange({}, {help, "films", browser, "game", market}, {}, true), QStringList({market, browser, "films", "game", help}));
+        // What children wished for does not push the grown-ups' own aside.
+        const QString maze = "org.gottcode.CuteMaze";
+        QCOMPARE(arrange({}, {maze, help, "films", market}, {}, true), QStringList({market, "films", help, maze}));
+        QFile games(QStringLiteral(HOME_DIR "/ui/Games.qml"));
+        QVERIFY(games.open(QIODevice::ReadOnly));
+        static const QRegularExpression ids(QStringLiteral("\\{ id: \"([^\"]+)\""));
+        int found = 0;
+        for (const auto &match : ids.globalMatch(QString::fromUtf8(games.readAll()))) {
+            ++found;
+            QVERIFY2(isWishedFor(match.captured(1)), qPrintable(match.captured(1)));
+        }
+        QVERIFY(found >= 5);
         // On a phone, whose dock shows the first four.
         QCOMPARE(arrange({}, {help, "films", browser, "game", market}, {}, false), QStringList({market, browser, help, "films", "game"}));
     }
@@ -233,6 +247,9 @@ private Q_SLOTS:
         QCOMPARE(moved({"a", "b", "c"}, "b", 1), QStringList({"a", "c", "b"}));
         QCOMPARE(moved({"a", "b"}, "a", -1), QStringList({"a", "b"}));
         QCOMPARE(moved({"a", "b"}, "other", 1), QStringList({"a", "b"}));
+        // One that is just being removed is not seen.
+        QCOMPARE(moved({"a", "x", "y", "b"}, "a", 1, {"x", "y"}), QStringList({"x", "y", "b", "a"}));
+        QCOMPARE(moved({"x", "a"}, "a", -1, {"x"}), QStringList({"x", "a"}));
     }
     void aWindowFindsItsApp()
     {
@@ -313,6 +330,41 @@ private Q_SLOTS:
         QVERIFY(pointerSpeed(0) * 1080 * 0.1 > 5); // and yet it is seen to move
         QVERIFY(pointerSpeed(1200) > 0.6);
         QCOMPARE(pointerSpeed(1200), pointerSpeed(60000));
+    }
+    void pressingAgainAndAgainGetsFaster()
+    {
+        struct Seen : Hand::Mouse {
+            QPointF at;
+            void move(QPointF by) override { at += by; }
+            void button(bool) override {}
+            void back(bool) override {}
+        } seen;
+        Hand hand(seen);
+        qint64 now = 1000;
+        const auto press = [&](Hand::Key key) {
+            seen.at = {};
+            hand.key(key, true, now);
+            hand.step(now + 100);
+            hand.key(key, false, now + 100);
+            now += 300;
+            return std::abs(seen.at.x());
+        };
+        const double first = press(Hand::Right);
+        for (int i = 0; i < 6; ++i)
+            press(Hand::Right);
+        QVERIFY(press(Hand::Right) > 5 * first);
+        // The other way it starts slowly, to come back to what was passed, and so it does after a pause.
+        QCOMPARE(press(Hand::Left), first);
+        press(Hand::Left);
+        now += 1000;
+        QCOMPARE(press(Hand::Left), first);
+        // A small correction after it was held does not leap over what was aimed at.
+        now += 1000;
+        hand.key(Hand::Left, true, now);
+        hand.step(now += 1000);
+        hand.key(Hand::Left, false, now);
+        now += 200;
+        QCOMPARE(press(Hand::Left), first);
     }
     void nothingStaysHeldInAnApp()
     {
@@ -577,6 +629,22 @@ private Q_SLOTS:
     {
         QCOMPARE(volumeStep(98, 5), 100);
         QCOMPARE(volumeStep(3, -5), 0);
+    }
+    void whatAnAppSaysAboutItsWork()
+    {
+        QCOMPARE(percentDone({{"progress", 0.456}, {"progress-visible", true}}), 45);
+        QCOMPARE(percentDone({{"progress", 0.999}, {"progress-visible", true}}), 99);
+        QCOMPARE(percentDone({{"progress", 0.5}, {"progress-visible", false}}), -1);
+        QCOMPARE(percentDone({{"progress", 0.5}}), -1);
+        QCOMPARE(percentDone({{"progress", 7.0}, {"progress-visible", true}}), -1);
+        QCOMPARE(percentDone({{"progress", qQNaN()}, {"progress-visible", true}}), -1);
+    }
+    void aSlowAnswerDoesNotUndoAPress()
+    {
+        QVERIFY(volumeSettled(35, 35, 1));
+        QVERIFY(!volumeSettled(35, 40, 1));
+        QVERIFY(!volumeSettled(35, 40, 9));
+        QVERIFY(volumeSettled(35, 40, 10));
     }
     void soundInPlainWords()
     {

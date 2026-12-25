@@ -421,6 +421,9 @@ void Device::showPicture()
 {
     const auto screen = mainScreen(m_config);
     m_modes.clear();
+    const auto can = screen ? screen->capabilities() : KScreen::Output::Capabilities();
+    m_hdr = !(can & KScreen::Output::Capability::HighDynamicRange) ? u"no"_s : screen->isHdrEnabled() ? u"on"_s : u"off"_s;
+    m_vrr = !(can & KScreen::Output::Capability::Vrr) ? u"no"_s : screen->vrrPolicy() != KScreen::Output::VrrPolicy::Never ? u"on"_s : u"off"_s;
     m_screen = screen ? (screen->model().isEmpty() ? screen->name() : screen->model()) : QString();
     if (screen) {
         auto modes = screen->modes().values();
@@ -442,12 +445,33 @@ void Device::showPicture()
     Q_EMIT pictureChanged();
 }
 
-void Device::applyMode(const QString &mode)
+void Device::applyMode(const QString &mode, bool hdr)
 {
     const auto screen = mainScreen(m_config);
     if (!screen)
         return;
     screen->setCurrentModeId(mode);
+    if (screen->isHdrEnabled() != hdr) {
+        // Together, as in Plasma's settings: HDR's colours are the wide ones.
+        screen->setHdrEnabled(hdr);
+        if (screen->capabilities() & KScreen::Output::Capability::WideColorGamut)
+            screen->setWcgEnabled(hdr);
+    }
+    apply();
+}
+
+void Device::setVrr(bool on)
+{
+    const auto screen = mainScreen(m_config);
+    if (!screen || m_keepPicture)
+        return;
+    // Only for what fills the screen. Elsewhere some TVs flicker with it.
+    screen->setVrrPolicy(on ? KScreen::Output::VrrPolicy::Automatic : KScreen::Output::VrrPolicy::Never);
+    apply();
+}
+
+void Device::apply()
+{
     auto *set = new KScreen::SetConfigOperation(m_config);
     connect(set, &KScreen::SetConfigOperation::finished, this, [this](KScreen::ConfigOperation *done) {
         if (done->hasError())
@@ -456,27 +480,39 @@ void Device::applyMode(const QString &mode)
     });
 }
 
-/// A mode as something that is still true after a restart, when its number may be another.
-static QString inWords(const KScreen::OutputPtr &screen, const KScreen::ModePtr &mode)
+/// A picture as something that is still true after a restart, when the mode's number may be another.
+static QString inWords(const KScreen::OutputPtr &screen, const KScreen::ModePtr &mode, bool hdr)
 {
-    return u"%1 %2x%3 %4"_s.arg(screen->name()).arg(mode->size().width()).arg(mode->size().height()).arg(mode->refreshRate(), 0, 'f', 2);
+    return u"%1 %2x%3 %4%5"_s.arg(screen->name()).arg(mode->size().width()).arg(mode->size().height()).arg(mode->refreshRate(), 0, 'f', 2).arg(hdr ? u" hdr"_s : QString());
 }
 
 void Device::setMode(const QString &mode)
 {
+    if (const auto screen = mainScreen(m_config))
+        tryPicture(mode, screen->isHdrEnabled());
+}
+
+void Device::setHdr(bool on)
+{
+    if (const auto screen = mainScreen(m_config))
+        tryPicture(screen->currentModeId(), on);
+}
+
+void Device::tryPicture(const QString &mode, bool hdr)
+{
     const auto screen = mainScreen(m_config);
-    if (!screen || m_keepPicture || screen->currentModeId() == mode)
+    if (!screen || m_keepPicture || (screen->currentModeId() == mode && screen->isHdrEnabled() == hdr))
         return;
     // A TV that cannot show it goes black, and nobody can choose another then. So it goes
     // back by itself unless someone says that they can see it. KWin remembers the new one at
     // once, so the old one is written down too, for who pulls the plug on a black TV.
     if (const auto old = screen->currentMode()) {
-        m_settings.setValue(u"old-picture"_s, inWords(screen, old));
+        m_settings.setValue(u"old-picture"_s, inWords(screen, old, screen->isHdrEnabled()));
         m_settings.sync();
     }
     m_keepPicture = 15;
     m_keep.start();
-    applyMode(mode);
+    applyMode(mode, hdr);
 }
 
 void Device::keepMode()
@@ -514,13 +550,14 @@ void Device::goBack()
         }
         const auto now = screen->currentMode();
         const auto modes = screen->modes();
-        const auto found = std::find_if(modes.begin(), modes.end(), [&](const auto &mode) { return inWords(screen, mode) == old; });
-        if ((now && inWords(screen, now) == old) || found == modes.end() || ++m_backTries > 5) {
+        const bool hdr = old.endsWith(" hdr"_L1);
+        const auto found = std::find_if(modes.begin(), modes.end(), [&](const auto &mode) { return inWords(screen, mode, hdr) == old; });
+        if ((now && inWords(screen, now, screen->isHdrEnabled()) == old) || found == modes.end() || ++m_backTries > 5) {
             m_settings.remove(u"old-picture"_s);
             showPicture();
             return;
         }
-        applyMode((*found)->id());
+        applyMode((*found)->id(), hdr);
         QTimer::singleShot(2000, this, &Device::goBack); // Did it work?
     });
 }

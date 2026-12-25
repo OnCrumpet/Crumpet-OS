@@ -7,9 +7,9 @@
 namespace decide {
 
 static const QStringList own = {QStringLiteral("io.github.oncrumpet.market"), QStringLiteral("io.github.oncrumpet.browser"),
-                                 QStringLiteral("io.github.oncrumpet.photos"), QStringLiteral("io.github.oncrumpet.remote"),
-                                 QStringLiteral("io.github.oncrumpet.help"), QStringLiteral("io.github.oncrumpet.weather"),
-                                 QStringLiteral("io.github.oncrumpet.files"), QStringLiteral("io.github.oncrumpet.cast"),
+                                 QStringLiteral("io.github.oncrumpet.cast"), QStringLiteral("io.github.oncrumpet.photos"),
+                                 QStringLiteral("io.github.oncrumpet.remote"), QStringLiteral("io.github.oncrumpet.help"),
+                                 QStringLiteral("io.github.oncrumpet.weather"), QStringLiteral("io.github.oncrumpet.files"),
                                  QStringLiteral("io.github.oncrumpet.movein"), QStringLiteral("io.github.oncrumpet.backup")};
 
 Place placeOf(const App &app, const QStringList &home, const QStringList &removed)
@@ -145,6 +145,13 @@ bool isChild(const QString &id)
     return child.match(id).hasMatch();
 }
 
+bool isWishedFor(const QString &id)
+{
+    static const QStringList games = {QStringLiteral("net.sourceforge.ExtremeTuxRacer"), QStringLiteral("de.informationsanarchistik.teapot.megamichi.duckrun"),
+                                      QStringLiteral("org.gottcode.CuteMaze"), QStringLiteral("net.hhoney.rota"), QStringLiteral("org.gnome.TwentyFortyEight")};
+    return games.contains(id);
+}
+
 QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed, bool addedEarly)
 {
     QStringList row;
@@ -152,14 +159,14 @@ QStringList arrange(const QStringList &saved, const QStringList &present, const 
         if (present.contains(id) && !removed.contains(id) && !row.contains(id))
             row << id;
     // Crumpet Market and Browser are first either way.
-    QStringList fresh, came;
+    QStringList fresh, came, games;
     for (const QString &id : own)
         if (present.contains(id))
             (addedEarly && own.indexOf(id) >= 2 ? came : fresh) << id;
     for (const QString &id : present)
         if (!own.contains(id))
-            fresh << id;
-    fresh << came;
+            (addedEarly && isWishedFor(id) ? games : fresh) << id;
+    fresh << came << games;
     for (const QString &id : std::as_const(fresh))
         if (!removed.contains(id) && !row.contains(id))
             row << id;
@@ -171,9 +178,12 @@ bool tellsTheWay(const QString &app, const QStringList &told)
     return !app.isEmpty() && !app.startsWith(QLatin1String("io.github.oncrumpet.")) && told.size() < 3 && !told.contains(app);
 }
 
-QStringList moved(QStringList row, const QString &id, int by)
+QStringList moved(QStringList row, const QString &id, int by, const QStringList &unseen)
 {
-    const qsizetype from = row.indexOf(id), to = from + by;
+    const qsizetype from = row.indexOf(id);
+    qsizetype to = from + by;
+    while (by && to >= 0 && to < row.size() && unseen.contains(row[to]))
+        to += by;
     if (from >= 0 && to >= 0 && to < row.size())
         row.move(from, to);
     return row;
@@ -349,6 +359,13 @@ double pointerSpeed(qint64 held)
     return 0.08 + 0.72 * far * far;
 }
 
+qint64 heldBefore(qint64 before, qint64 press, qint64 pause)
+{
+    // Whoever stops for longer looks where it is, and wants the slow start again. So does who held the
+    // arrow and is almost there: only short presses add up, and never to the full speed.
+    return press < 400 && pause < 600 ? std::min<qint64>(before + 200, 900) : 0;
+}
+
 void Hand::key(Key key, bool down, qint64 now)
 {
     if (key == Ok) {
@@ -357,13 +374,19 @@ void Hand::key(Key key, bool down, qint64 now)
         if (m_back != down)
             m_mouse.back(m_back = down);
     } else if (!down) {
-        m_arrows.remove(key);
+        if (m_arrows.remove(key) && m_arrows.isEmpty()) {
+            m_before = key;
+            m_ran = now - m_since;
+            m_held = now - m_pressed;
+            m_ended = now;
+        }
     } else {
         const bool first = m_arrows.isEmpty();
         m_arrows.insert(key);
         if (first) {
+            m_pressed = now;
             // The shortest press moves it too.
-            m_since = now;
+            m_since = now - (key == m_before ? heldBefore(m_ran, m_held, now - m_ended) : 0);
             m_last = now - 16;
             step(now);
         }
@@ -384,6 +407,7 @@ void Hand::step(qint64 now)
 void Hand::letGo()
 {
     m_arrows.clear();
+    m_before = Ok;
     press(m_grip.letGo());
     if (m_back)
         m_mouse.back(m_back = false);
@@ -506,6 +530,17 @@ QString withoutYear(QString format)
 int volumeStep(int percent, int by)
 {
     return qBound(0, percent + by, 100);
+}
+
+bool volumeSettled(int wanted, int said, int seconds)
+{
+    return wanted == said || seconds >= 10; // By then it has been refused, or somebody else has changed it.
+}
+
+int percentDone(const QVariantMap &says)
+{
+    const double done = says.value(QStringLiteral("progress")).toDouble();
+    return says.value(QStringLiteral("progress-visible")).toBool() && done >= 0 && done <= 1 ? int(done * 100) : -1;
 }
 
 float musicLevel(int percent)

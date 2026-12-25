@@ -71,8 +71,8 @@ Window {
     // The light behind the page is of the colour of the app the remote is on.
     Item {
         anchors.fill: parent
-        // In the settings it is the person's own colour.
-        property color light: window.stage !== "grown" ? Look.surface : settings.shown ? Qt.darker(Look.deepAccent, 2.4) : home.light
+        // In the settings it is the person's own colour, and everywhere once they have chosen another than ours.
+        property color light: window.stage !== "grown" ? Look.surface : settings.shown ? Qt.darker(Look.deepAccent, 2.4) : device.colour !== "orange" ? Qt.darker(Look.deepAccent, 2) : home.light
         property bool second: false
         onLightChanged: settle.restart()
         // Not for every app that is only passed on the way.
@@ -306,6 +306,8 @@ Window {
     onInFrontChanged: {
         const app = windows.open.find(one => one.window === inFront)
         if (!app || (app.id || app.icon) !== wayOutOf) notes.drop("way")
+        // Later, once the rows know of a new window.
+        if (app && front === home) Qt.callLater(() => { if (app.window === windows.front) home.leftFor(app) })
         theWay.restart()
     }
     Timer {
@@ -313,12 +315,13 @@ Window {
         interval: 4000
         onTriggered: {
             // Not over a question, an alarm or something else that is being said: once those are gone.
-            if (menu.open || pinPage.open || ringing.open || notes.note) { restart(); return }
+            if (menu.open || pinPage.open || ringing.open || (notes.note && !notes.note.stays)) { restart(); return }
             const app = windows.atHome || window.shut ? null : windows.open.find(one => one.window === windows.front)
             // A window that no app is known by has its own name there.
-            if (app && !Games.deaf(app.id) && apps.tellsTheWay(app.id || app.icon)) {
+            if (app && !Games.deaf(app.id) && apps.tellsTheWay(app.id || app.icon, family.who)) {
                 window.wayOutOf = app.id || app.icon
-                notes.say({ topic: "way", icon: "go-home", title: pads.buttons.ok && !pads.buttons.home ? qsTr("The middle button leads to the home screen") : qsTr("Home leads to the home screen"), text: tv.found && !pads.buttons.ok ? qsTr("Back may do nothing in this app. On the TV's own remote, hold Back.") : qsTr("Back may do nothing in this app. What you leave stays open.") })
+                const mouse = app.id && pointer.able && !pointer.on ? "\n" + qsTr("If the arrows do nothing, the quick menu has a pointer.") : ""
+                notes.say({ topic: "way", icon: "go-home", title: pads.buttons.ok && !pads.buttons.home ? qsTr("The middle button leads to the home screen") : qsTr("Home leads to the home screen"), text: (tv.found && !pads.buttons.ok ? qsTr("Back may do nothing in this app. On the TV's own remote, hold Back.") : qsTr("Back may do nothing in this app. What you leave stays open.")) + mouse })
             }
         }
     }
@@ -483,10 +486,11 @@ Window {
         const along = apps.goesAlong(app.id)
         sheet.from = home
         sheet.ask({ title: qsTr("Remove %1 from this TV?").arg(app.name), icon: app.icon,
-            text: (along.length ? qsTr("This also removes %1.").arg(along.join(", ")) + " " : "") + (app.entryOnly ? qsTr("You stay signed in there. To have it back later, remove it in Crumpet Market too, then add it again.") : app.flatpak ? qsTr("You can add it again from Crumpet Market. What it saved stays on this device.") : qsTr("You can add it again from Crumpet Market. You may have to sign in again.")), choices: [
+            text: (along.length ? qsTr("This also removes %1.").arg(along.join(", ")) + " " : "") + (app.entryOnly ? qsTr("You stay signed in there. Crumpet Market lists it until you remove it there too.") : app.flatpak ? qsTr("You can add it again from Crumpet Market. What it saved stays on this device.") : qsTr("You can add it again from Crumpet Market. You may have to sign in again.")), choices: [
             { label: qsTr("Leave it as it is"), sign: "close" },
             { label: qsTr("Remove it"), sign: "bin", danger: true, run: () => {
-                notes.say({ topic: app.id, icon: app.icon, title: qsTr("Removing %1").arg(app.name) })
+                if (!apps.has(app.id)) return // Crumpet Market was faster.
+                notes.say({ topic: app.id, icon: app.icon, title: qsTr("Removing %1").arg(app.name), stays: true })
                 apps.uninstall(app.id)
             } }] })
     }
@@ -500,7 +504,7 @@ Window {
         }
         const open = app.window || windows.windowOf(app.id)
         const choices = [{ label: open ? qsTr("Go to it") : qsTr("Open"), sign: "open", run: () => open ? windows.goTo(open) : apps.start(app.id) }]
-        if (open) choices.push({ label: qsTr("Close it"), sign: "close", run: () => windows.close(open) })
+        if (open) choices.push({ label: qsTr("Close it"), sign: "close", run: () => isWindow ? windows.close(open) : windows.closeApp(open) })
         if (group === "child") {
             sheet.from = childHome
             const drawing = Games.drawn(app).sign   // the picture they know it by
@@ -533,7 +537,7 @@ Window {
             window.closeAll()
             window.showHome()
             apps.leave()
-            // From an app it leads home as one left it, or to that app: see cameBack(). At home it leads to the first app.
+            // From an app it leads home as one left it, or to that app: see leftFor(). At home it leads to the first app.
             if (wasHome) front.toStart()
             windows.goHome()
         }
@@ -559,8 +563,8 @@ Window {
             alone.someone()
             const next = comingHome.then
             comingHome.then = ""
+            home.arrived(closed)
             if (next) apps.start(next)
-            else if (!closed && window.front === home && !settings.shown && !sheet.shown && !keyboard.visible) home.cameBack()
         }
         function onClosing(name) { notes.say({ icon: "clock", title: qsTr("Closing %1").arg(name), text: qsTr("This can take a moment, or it has a question for you.") }) }
         // An app that was still starting, or that a program brought up.

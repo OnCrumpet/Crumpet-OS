@@ -56,6 +56,9 @@ class Device : public QObject
     /// The system knows which packages are at fault, so it can take only those away.
     Q_PROPERTY(bool knowsWhich MEMBER m_knowsWhich NOTIFY systemChanged)
     Q_PROPERTY(QVariantList modes MEMBER m_modes NOTIFY pictureChanged)
+    /// Of the TV as it is connected: "on", "off", or "no" where it does not offer it.
+    Q_PROPERTY(QString hdr MEMBER m_hdr NOTIFY pictureChanged)
+    Q_PROPERTY(QString vrr MEMBER m_vrr NOTIFY pictureChanged)
     Q_PROPERTY(QString screen MEMBER m_screen NOTIFY pictureChanged)
     /// How many seconds are left to say that the new picture can be seen, or 0.
     Q_PROPERTY(int keepPicture MEMBER m_keepPicture NOTIFY pictureChanged)
@@ -111,6 +114,8 @@ public:
 
     Q_INVOKABLE void readPicture();
     Q_INVOKABLE void setMode(const QString &mode);
+    Q_INVOKABLE void setHdr(bool on);
+    Q_INVOKABLE void setVrr(bool on);
     Q_INVOKABLE void keepMode();
     Q_INVOKABLE void undoMode();
 Q_SIGNALS:
@@ -130,12 +135,15 @@ private:
     void change(const QStringList &what);
     void setUpdate(const QString &state, const QString &says = {});
     void showPicture();
-    void applyMode(const QString &mode);
+    void tryPicture(const QString &mode, bool hdr);
+    void applyMode(const QString &mode, bool hdr);
+    void apply();
     void goBack();
     QSettings m_settings;
     QString m_time, m_date, m_version, m_update = QStringLiteral("none"), m_updateVersion, m_updateSays, m_screen;
     int m_updateDone = 0, m_keepPicture = 0, m_backTries = 0;
     QVariantList m_modes;
+    QString m_hdr = QStringLiteral("no"), m_vrr = QStringLiteral("no");
     QVariantMap m_news;
     QString m_automatic = QStringLiteral("install"), m_looked, m_heldBack, m_previous;
     QStringList m_added;
