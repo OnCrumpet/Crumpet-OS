@@ -6,7 +6,6 @@
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
-#include <QProcess>
 
 using namespace Qt::StringLiterals;
 
@@ -45,20 +44,24 @@ void Share::mount()
         wait->deleteLater();
         const QDBusPendingReply<QString> reply = *wait;
         const QString path = reply.isError() ? QString() : QDir::cleanPath(reply.value());
+        if (!path.isEmpty())
+            Q_EMIT mounted(path);
         answer(path, path.isEmpty() ? names::tr("%1 does not answer. Is it switched on, and on the same network?").arg(names::of(u"smb://"_s + QUrl(m_address).host())) : QString());
     });
 }
 
 void Share::answer(const QString &base, const QString &trouble)
 {
-    m_base = base;
     const auto waiting = std::exchange(m_waiting, {});
     for (const auto &one : waiting)
         one(base, trouble);
+    if (m_retired)
+        deleteLater();
 }
 
-void Share::letGo(const QString &base)
+void Share::retire()
 {
-    if (const QString top = base.section(u"/smb/"_s, 0, 0); !base.isEmpty() && top != base)
-        QProcess::startDetached(u"fusermount3"_s, {u"-u"_s, top});
+    m_retired = true;
+    if (!waits())
+        deleteLater();
 }

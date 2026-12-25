@@ -5,8 +5,11 @@
 #include "share.h"
 #include <QCollator>
 #include <QCryptographicHash>
+#include <QEventLoop>
 #include <QLocale>
+#include <QProcess>
 #include <QSaveFile>
+#include <QStorageInfo>
 
 using namespace Qt::StringLiterals;
 using namespace shelf;
@@ -36,6 +39,7 @@ Library::Library(Covers *covers, const QString &data, const QString &cache, QObj
         if (!folder.isEmpty() && folder != QDir::homePath() && !here.tops.contains(folder))
             here.tops << folder;
     }
+    connect(&m_letGo, &QTimer::timeout, this, &Library::letGo);
     m_covers->setBase(device, QString());
     add(std::move(here));
     connect(&m_drives, &Drives::changed, this, [this] { setDrives(m_drives.list()); });
@@ -82,7 +86,18 @@ bool Library::leave()
         *place->stop = true;
     m_covers->stop();
     const bool done = m_pool.waitForDone(2000) && m_covers->wait(2000);
-    Share::letGo(m_mounted);
+    // KDE goes on opening a folder that was asked for, and would show it from then on.
+    const auto waits = [this] { return std::any_of(m_shares.begin(), m_shares.end(), [](const auto &one) { return one && one->waits(); }); };
+    if (waits()) {
+        QEventLoop loop;
+        QTimer look;
+        connect(&look, &QTimer::timeout, &loop, [&] { if (!waits()) loop.quit(); });
+        look.start(50);
+        QTimer::singleShot(3000, &loop, &QEventLoop::quit);
+        loop.exec(QEventLoop::ExcludeUserInputEvents);
+    }
+    if (!m_mounted.isEmpty())
+        QProcess::startDetached(u"fusermount3"_s, {u"-u"_s, m_mounted});
     return done;
 }
 
@@ -155,7 +170,7 @@ void Library::sharesChanged()
         if (!one->share || listed(one->id))
             return false;
         *one->stop = true;
-        one->share->deleteLater();
+        one->share->retire();
         return true;
     });
     gather();
@@ -166,28 +181,57 @@ void Library::sharesChanged()
             QFile::remove(m_cache + u'/' + file);
     m_covers->keepOnly(covers);
     if (m_places.size() < before)
-        QTimer::singleShot(1000, this, [this] { // What looked through it has stopped by then.
-            if (m_left)
-                return;
-            Share::letGo(m_mounted);
-            // That was all of them. The others are opened again.
-            QStringList others;
-            for (const auto &one : m_places)
-                if (one->share)
-                    others << one->id;
-            QTimer::singleShot(1000, this, [this, others] {
-                for (const QString &id : others)
-                    look(id);
-            });
-        });
+        m_letGo.start(1000);
     for (const QVariant &one : folders) {
         const QVariantMap folder = one.toMap();
         const QString path = folder[u"path"_s].toString();
         if (!place(path))
-            add({.id = path, .name = tr("%1 on %2").arg(folder[u"name"_s].toString(), folder[u"about"_s].toString()), .sign = u"computer"_s, .tops = {QString()}, .share = new Share(m_network, path, this)});
+            add({.id = path, .name = tr("%1 on %2").arg(folder[u"name"_s].toString(), folder[u"about"_s].toString()), .sign = u"computer"_s, .tops = {QString()}, .share = newShare(path)});
     }
     gather();
     Q_EMIT placesChanged();
+}
+
+Share *Library::newShare(const QString &address)
+{
+    auto *share = new Share(m_network, address, this);
+    connect(share, &Share::mounted, this, [this](const QString &base) { m_mounted = Share::topOf(base); });
+    m_shares.removeAll(nullptr);
+    m_shares << share;
+    return share;
+}
+
+void Library::letGo()
+{
+    m_letGo.start(5000);
+    // One that was taken off can still be on its way.
+    if (m_left || std::any_of(m_shares.begin(), m_shares.end(), [](const auto &one) { return one && one->waits(); }))
+        return;
+    if (m_mounted.isEmpty()) {
+        m_letGo.stop();
+        return;
+    }
+    auto *end = new QProcess(this);
+    connect(end, &QProcess::errorOccurred, end, &QObject::deleteLater);
+    connect(end, &QProcess::finished, this, [this, end, top = m_mounted](int code) {
+        end->deleteLater();
+        if (m_left)
+            return;
+        // No: a film plays from there, or a cover is being made. Or somebody else ended it already.
+        if (code && (++m_tries < 3 || QStorageInfo(top).rootPath() == top))
+            return;
+        m_tries = 0;
+        m_letGo.stop();
+        m_mounted.clear();
+        // That was all of them. The others are opened again.
+        QStringList others;
+        for (const auto &one : m_places)
+            if (one->share)
+                others << one->id;
+        for (const QString &id : std::as_const(others))
+            look(id);
+    });
+    end->start(u"fusermount3"_s, {u"-u"_s, m_mounted});
 }
 
 void Library::setDrives(const QList<Drive> &drives)
@@ -251,7 +295,6 @@ void Library::look(const QString &id)
             Q_EMIT placesChanged();
             return;
         }
-        m_mounted = base;
         m_covers->setBase(id, base);
         ++m_fresh;
         Q_EMIT freshChanged();
@@ -286,8 +329,10 @@ void Library::scanIt(const QString &id, const QString &base)
             if (QSaveFile file(kept); file.open(QIODevice::WriteOnly)) {
                 file.write(scan::pack(id, all.files));
                 file.commit();
-                if (*stop) // Taken off meanwhile.
-                    QFile::remove(kept);
+                QMetaObject::invokeMethod(this, [this, id, kept] {
+                    if (!m_left && (!place(id) || !isOn(id))) // Taken off meanwhile.
+                        QFile::remove(kept);
+                });
             }
         tell(all, true);
     });
@@ -529,10 +574,8 @@ void Library::playPart(qint64 from)
     Q_EMIT opening(name);
     if (known.place->share)
         known.place->share->open([this, go, id = known.place->id](const QString &base, const QString &trouble) {
-            if (!base.isEmpty() && !m_left) {
-                m_mounted = base;
+            if (!base.isEmpty() && !m_left)
                 m_covers->setBase(id, base);
-            }
             go(base, trouble);
         });
     else

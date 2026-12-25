@@ -21,7 +21,7 @@ public:
     ~Covers() override;
     /// Where the files of a place are now. Without one, only what was kept is shown.
     void setBase(const QString &place, const QString &base);
-    /// Takes away what was kept of all places but these.
+    /// Takes away what was kept of all places but these, and makes nothing more of the others.
     void keepOnly(const QStringList &places);
     QQuickImageResponse *requestImageResponse(const QString &id, const QSize &wanted) override;
     /// Nothing new is begun, and what runs is ended.
@@ -38,7 +38,7 @@ private:
     QMutex m_lock;
     QHash<QString, QString> m_bases;
     QCache<QString, QImage> m_known;
-    QSet<QString> m_failed;
+    QSet<QString> m_failed, m_kept;
     // Two, so that covers which are there already never wait for pictures out of films.
     QThreadPool m_quick, m_slow;
     std::atomic_bool m_stop = false;

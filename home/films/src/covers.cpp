@@ -1,6 +1,7 @@
 #include "covers.h"
 #include "../../photos/src/pictures.h"
 #include <QCryptographicHash>
+#include <QDateTime>
 #include <QDir>
 #include <QDirIterator>
 #include <QElapsedTimer>
@@ -95,6 +96,8 @@ void Covers::keepOnly(const QStringList &places)
     QStringList stay;
     for (const QString &place : places)
         stay << codeOf(place);
+    const QMutexLocker locked(&m_lock); // What is written now looks afterwards whether its place is still there.
+    m_kept = QSet<QString>(places.begin(), places.end());
     for (const QString &folder : QDir(m_folder).entryList(QDir::Dirs | QDir::NoDotAndDotDot))
         if (!stay.contains(folder))
             QDir(m_folder + u'/' + folder).removeRecursively();
@@ -135,12 +138,17 @@ QImage Covers::open(const QString &id, const QSize &wanted, const std::atomic_bo
             if (m_bases.value(place) == base)
                 m_failed << id;
         }
-        if (keep && !image.isNull()) {
+        // One that is still being copied here is another one every few seconds.
+        const bool settled = !film || qAbs(QFileInfo(base + path).lastModified().secsTo(QDateTime::currentDateTime())) > 20;
+        if (keep && settled && !image.isNull()) {
             // Whole or not at all: a half one would be shown for ever.
             QDir().mkpath(kept.section(u'/', 0, -2));
             QSaveFile file(kept);
             if (file.open(QIODevice::WriteOnly) && image.convertToFormat(QImage::Format_RGB32).save(&file, "jpg", 88))
                 file.commit();
+            const QMutexLocker locked(&m_lock);
+            if (!m_kept.contains(place))
+                QFile::remove(kept);
         }
     }
     if (image.isNull())

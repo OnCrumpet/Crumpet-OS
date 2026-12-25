@@ -5,6 +5,7 @@
 #include "seen.h"
 #include <QFileSystemWatcher>
 #include <QObject>
+#include <QPointer>
 #include <QSet>
 #include <QThreadPool>
 #include <QTimer>
@@ -131,7 +132,13 @@ private:
     QString m_kind, m_order, m_search, m_filesStamp;
     int m_fresh = 0;
     bool m_left = false;
-    QString m_mounted; // A shared folder that was opened here. It is still open for every program.
+    /// Ends showing the shared folders to every program, and tries until nothing in there is in use.
+    void letGo();
+    Share *newShare(const QString &address);
+    QList<QPointer<Share>> m_shares; // Also those that were taken off, until they have their answer
+    QString m_mounted; // Where shared folders are shown, since one was opened here. "" for nowhere
+    QTimer m_letGo;
+    int m_tries = 0;
     QSet<QString> m_offNow; // Sticks: only until they are taken out, as the next one gets the same name.
     QThreadPool m_pool;
     Drives m_drives; // The first one to go: it waits for a stick that is being opened, and things still happen then.

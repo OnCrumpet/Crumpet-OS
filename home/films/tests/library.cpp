@@ -2,6 +2,8 @@
 #include "../src/covers.h"
 #include "../src/library.h"
 #include <QDBusConnection>
+#include <QDBusContext>
+#include <QDBusMessage>
 #include <QDir>
 #include <QDirIterator>
 #include <QImage>
@@ -9,19 +11,30 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
 #include <QUrl>
 
 using namespace Qt::StringLiterals;
 
 /// In the place of KDE's kio-fuse: says where the shared folder is shown.
-class Fuse : public QObject
+class Fuse : public QObject, protected QDBusContext
 {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "org.kde.KIOFuse.VFS")
 public:
     QString shown;
+    bool slow = false;
+    int asked = 0;
 public Q_SLOTS:
-    QString mountUrl(const QString &) { return shown; }
+    QString mountUrl(const QString &)
+    {
+        ++asked;
+        if (slow) {
+            setDelayedReply(true);
+            QTimer::singleShot(400, this, [bus = connection(), answer = message().createReply(shown)] { bus.send(answer); });
+        }
+        return shown;
+    }
 };
 
 class LibraryTest : public QObject
@@ -266,7 +279,7 @@ private Q_SLOTS:
     }
     void whatIsKnownStaysWhileItLooksAgain()
     {
-        QVERIFY(make("Videos/Metropolis (1927).mkv") && make("Videos/Nosferatu (1922).mkv"));
+        QVERIFY(make("Videos/Metropolis (1927).mkv") && make("Videos/N/Nosferatu (1922).mkv"));
         begin();
         QVERIFY(ready());
         bool less = false;
@@ -303,7 +316,7 @@ private Q_SLOTS:
     {
         const QString address = QUrl::fromLocalFile(at("nas/films")).toString();
         QVERIFY(QDir().mkpath(at("nas/films")) && paint("fuse/smb/films/A/poster.png", Qt::green) && make("fuse/smb/films/A/A.mkv") && make("fuse/smb/films/B.mkv") && share({address}));
-        QVERIFY(make("bin/fusermount3", "#!/bin/sh\necho \"$@\" >> \"$HOME/let-go\"\n") && QFile::setPermissions(at("bin/fusermount3"), QFile::ReadOwner | QFile::ExeOwner | QFile::WriteOwner));
+        QVERIFY(make("bin/fusermount3", "#!/bin/sh\n[ -e \"$HOME/busy\" ] && rm \"$HOME/busy\" && exit 1\necho \"$@\" >> \"$HOME/let-go\"\n") && QFile::setPermissions(at("bin/fusermount3"), QFile::ReadOwner | QFile::ExeOwner | QFile::WriteOwner));
         const QByteArray path = qgetenv("PATH");
         const auto again = qScopeGuard([&] { qputenv("PATH", path); });
         qputenv("PATH", QFile::encodeName(at("bin")) + ':' + path);
@@ -320,7 +333,14 @@ private Q_SLOTS:
         // Nothing starts any more after Back, however late the answer comes.
         m_library->play(id, 0, false);
         QCOMPARE(opening.size(), 1);
+        const int asked = m_fuse.asked;
         m_library->giveUp();
+        m_library->setSearch("nothing");
+        QSignalSpy looked(m_library.get(), &Library::freshChanged);
+        m_library->again(); // Has its answer after the film has.
+        QTRY_VERIFY_WITH_TIMEOUT(m_fuse.asked > asked && looked.size() > 0, 20000);
+        QCOMPARE(start.size(), 0);
+        m_library->setSearch({});
         m_library->play(idOf("B"), 0, false);
         QTRY_COMPARE_WITH_TIMEOUT(start.size(), 1, 20000);
         QCOMPARE(start[0][0].toString(), at("fuse/smb/films/B.mkv"));
@@ -349,6 +369,8 @@ private Q_SLOTS:
         QFile::remove(at("let-go"));
         if (!open)
             m_library.reset();
+        else
+            QVERIFY(make("busy")); // As when a film plays from there. It is asked again.
         QVERIFY(share({}));
         if (!open)
             begin();
@@ -360,6 +382,36 @@ private Q_SLOTS:
         QTRY_VERIFY_WITH_TIMEOUT(letGo.exists() && letGo.size() > 0, 20000);
         QVERIFY(letGo.open(QIODevice::ReadOnly));
         QCOMPARE(QString::fromUtf8(letGo.readLine().trimmed()), "-u " + at("fuse"));
+    }
+    void oneThatOpensWhileTheAppClosesIsLetGoToo()
+    {
+        QVERIFY(QDir().mkpath(at("nas/films")) && make("fuse/smb/films/B.mkv") && share({QUrl::fromLocalFile(at("nas/films")).toString()}));
+        QVERIFY(make("bin/fusermount3", "#!/bin/sh\necho \"$@\" >> \"$HOME/let-go\"\n") && QFile::setPermissions(at("bin/fusermount3"), QFile::ReadOwner | QFile::ExeOwner | QFile::WriteOwner));
+        const QByteArray path = qgetenv("PATH");
+        const auto again = qScopeGuard([&] { qputenv("PATH", path); m_fuse.slow = false; });
+        qputenv("PATH", QFile::encodeName(at("bin")) + ':' + path);
+        m_fuse.shown = at("fuse/smb/films");
+        m_fuse.slow = true;
+        const int asked = m_fuse.asked;
+        begin();
+        QTRY_VERIFY_WITH_TIMEOUT(m_fuse.asked > asked, 20000);
+        m_library.reset();
+        QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(at("let-go")), 20000);
+    }
+    void whatCameLastIsFirst()
+    {
+        // A copy often keeps the date of the first one.
+        QVERIFY(make("Videos/Nosferatu (1922).mkv") && make("Videos/Faust (1926).mkv"));
+        for (const auto &[name, year] : {std::pair{"Videos/Nosferatu (1922).mkv", 2010}, std::pair{"Videos/Faust (1926).mkv", 2001}}) {
+            QFile file(at(name));
+            QVERIFY(file.open(QIODevice::ReadWrite) && file.setFileTime(QDate(year, 1, 1).startOfDay(), QFile::FileModificationTime));
+        }
+        if (!QFileInfo(at("Videos/Faust (1926).mkv")).birthTime().isValid())
+            QSKIP("The disk here does not say when a file was made.");
+        begin();
+        QVERIFY(ready());
+        m_library->setOrder("added");
+        QCOMPARE(names(), (QStringList{"Faust", "Nosferatu"}));
     }
     void aSharedFolderIsShownAlsoWhenItIsAway_data()
     {
@@ -373,13 +425,16 @@ private Q_SLOTS:
         // Red for twenty seconds and black after that: dark where it is looked at first.
         QCOMPARE(QProcess::execute("ffmpeg", {"-v", "error", "-f", "lavfi", "-i", "color=red:s=320x180:d=20:r=5,format=yuv420p", "-f", "lavfi", "-i", "color=black:s=320x180:d=70:r=5,format=yuv420p",
                      "-filter_complex", "concat=n=2", "-c:v", "mpeg4", at("Videos/B.mkv")}), 0);
-        QVERIFY(make("Videos/C.mkv"));
+        QVERIFY(QFile::copy(at("Videos/B.mkv"), at("Videos/D.mkv")) && make("Videos/C.mkv"));
+        QFile old(at("Videos/B.mkv"));
+        QVERIFY(old.open(QIODevice::ReadWrite) && old.setFileTime(QDateTime::currentDateTime().addDays(-1), QFile::FileModificationTime));
         begin();
         QVERIFY(ready());
         QCOMPARE(colourOf("A"), QColor(Qt::green));
         const QColor red = colourOf("B");
         QVERIFY2(red.red() > 180 && red.green() < 60, qPrintable(red.name()));
         QVERIFY(!colourOf("C").isValid());
+        QVERIFY(colourOf("D").isValid()); // Just written, so perhaps not finished: it is not kept.
         // Somebody chose another cover: the one that was kept is not shown any more.
         QVERIFY(paint("Videos/A/poster.png", Qt::blue));
         const QString before = m_library->title(idOf("A"))[u"picture"_s].toString();
