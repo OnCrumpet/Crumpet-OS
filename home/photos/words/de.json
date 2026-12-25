@@ -42,5 +42,9 @@
  "Arrows: move": "Pfeile: verschieben",
  "OK: larger": "OK: größer",
  "Back: normal size": "Zurück: normale Größe",
- "Down: hide this": "Runter: ausblenden"
+ "Down: hide this": "Runter: ausblenden",
+ "Sound": "Ton",
+ "Subtitles": "Untertitel",
+ "None": "Keine",
+ "Down: sound and subtitles": "Runter: Ton und Untertitel"
 }
