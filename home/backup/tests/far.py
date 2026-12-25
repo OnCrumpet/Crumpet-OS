@@ -1,5 +1,5 @@
 """Places on the network, with the real restic and rclone. rclone also plays the server."""
-import base64, json, os, socket, subprocess, time, unittest, unittest.mock
+import base64, http.server, json, os, socket, subprocess, threading, time, unittest, unittest.mock
 
 import engine as base
 
@@ -150,10 +150,13 @@ class FarTest(base.EngineTest):
                 self.assertEqual(self.tv.at_hand(place), goes, metered)
 
     def test_what_did_not_arrive_whole_is_noticed(self):
+        """By fetching it again: restic's own check reads only some of it. It does miss what is not there at all."""
         place, _ = self.ready()
         real = self.tv.Store.run
 
         def run(store, *what, **more):
+            if what[0] == "check" and spoil is not os.unlink:
+                return 0, ""
             done = real(store, *what, **more)
             if what[0] == "backup":
                 spoil(max((f for f in self.files() if "/data/data/" in f), key=os.path.getsize))
@@ -252,6 +255,74 @@ class FarTest(base.EngineTest):
         self.assertEqual((self.tv.state()["far"], self.tv.state()["drive"]), ({}, None))
         self.assertTrue(self.files())
 
+    def test_a_list_that_is_not_complete_deletes_nothing_and_proves_nothing(self):
+        place, _ = self.ready()
+        self.tv.back_up()
+        real, before = self.tv.Far.names, self.data()
+
+        def names(far, folder, *how):
+            return None if "-R" in how else real(far, folder, *how)
+        self.file(self.tv, "Pictures/more", "more")
+        with unittest.mock.patch.object(self.tv.Far, "names", names):
+            self.no("no_way", self.tv.back_up)
+            run = self.tv.Store.run
+            with unittest.mock.patch.object(self.tv.Store, "run", lambda store, *what, **more: self.fail_full() if what[0] == "backup" else run(store, *what, **more)):
+                self.no("no_way", self.tv.back_up)
+        self.assertLessEqual(before, self.data())
+        self.tv.change_drive(place, last=None)
+        # One that is not in the list was not made, whatever restic says.
+        listed = self.tv.FarStore.names
+        with unittest.mock.patch.object(self.tv.FarStore, "names", lambda store: {n for n in listed(store) if not n.startswith("snapshots/")}):
+            self.no("damaged", self.tv.back_up)
+        self.assertIsNone(self.tv.state()["drives"][place]["last"])
+
+    def fail_full(self):
+        raise self.tv.No("full")
+
+    def test_only_a_wrong_answer_is_called_damaged(self):
+        """And not a connection that was gone for a moment."""
+        place, _ = self.ready()
+        with self.tv.opened(place) as path:
+            store, real, fails = self.tv.store_on(path, place), self.tv.Far.do, [1]
+            names = sorted(store.names())
+            self.assertTrue(names)
+
+            def do(far, *what, **more):
+                if what[0] == "hashsum" and fails:
+                    fails.pop()
+                    raise self.tv.No("no_way")
+                return real(far, *what, **more)
+            with unittest.mock.patch.object(self.tv.Far, "do", do), unittest.mock.patch.object(self.tv.time, "sleep"):
+                self.assertTrue(all(good for _, good in store.whole(names)))
+                fails[:] = [1] * 9
+                self.no("no_way", lambda: list(store.whole(names)))
+            for spoil, number in ((lambda p: os.truncate(p, os.path.getsize(p) - 1), 0), (os.unlink, 1)):
+                spoil(next(f for f in self.files() if f.endswith(names[number])))
+            time.sleep(0.2)
+            self.assertEqual([n for n, good in store.whole(names) if not good], names[:2])
+
+    def test_whose_backups_is_never_answered_with_none_when_nobody_knows(self):
+        place, _ = self.ready()
+        real = self.tv.Far.names
+
+        def names(far, folder, *how):
+            found = real(far, folder, *how)
+            self.close()
+            return found
+        os.makedirs(f"{self.there}/{FOLDER}/My own things")
+        self.assertEqual(len(self.tv.devices(place)["devices"]), 1)
+        with unittest.mock.patch.object(self.tv.Far, "names", names):
+            self.no("no_way", self.tv.devices, place)
+
+    def test_putting_back_asks_for_no_room(self):
+        def put(*_, **__):
+            raise self.tv.No("full")
+        with unittest.mock.patch.object(self.tv.Far, "put", put):
+            self.no("full", self.connect, self.tv)
+            self.assertEqual(self.tv.state()["far"], {})
+            answer = self.tv.connect({"kind": "nextcloud", "name": "Cloud", "url": f"http://127.0.0.1:{self.port}/remote.php/dav/files/ann", "user": "ann"}, "right", ["x"], True)
+        self.assertIn(answer["id"], self.tv.state()["far"])
+
     # ---- connecting ----------------------------------------------------------------------------
 
     def test_what_a_nas_can_be_called(self):
@@ -291,6 +362,63 @@ class FarTest(base.EngineTest):
                 self.no("address", tv.ask_nextcloud, typed)
             self.assertEqual(asked, [])
             self.no("no_nextcloud", tv.ask_nextcloud, "other.example")
+
+    def test_a_password_goes_to_no_other_address(self):
+        asked = []
+
+        class Answers(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                asked.append((self.path, self.headers.get("Authorization")))
+                self.send_response(302 if self.path == "/a" else 200)
+                self.send_header("Location", "/b")
+                self.end_headers()
+
+            def log_message(self, *_):
+                pass
+        with http.server.HTTPServer(("127.0.0.1", 0), Answers) as server:
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            _, code, _ = self.tv.web(f"http://127.0.0.1:{server.server_port}/a", login=("ann", "right"))
+            server.shutdown()
+        self.assertEqual((code, asked), (302, [("/a", "Basic YW5uOnJpZ2h0")]))
+
+    def test_a_server_that_never_ends_is_left(self):
+        began = time.monotonic()
+        self.no("no_way", self.tv.in_time, lambda: time.sleep(5), 0.2)
+        self.assertLess(time.monotonic() - began, 3)
+
+    def test_when_it_was_allowed(self):
+        tv, asked = self.tv, []
+
+        def web(url, data=None, login=None, method=None):
+            asked.append((url, login, method))
+            if url.endswith("/poll"):
+                return url, 200, {"server": "https://elsewhere.example", "loginName": "ann@home", "appPassword": "right"}
+            return url, 200, {"ocs": {"data": {"id": "ann b"}}}
+        ticket, made = json.dumps({"base": "https://cloud.example", "token": "T"}), []
+        with unittest.mock.patch.object(tv, "web", web), unittest.mock.patch.object(tv, "connect", lambda *what: made.append(what) or {"ok": True}):
+            self.assertEqual(tv.wait_for_nextcloud(ticket), {"ok": True})
+        (place, secret, _, to_read), = made
+        self.assertEqual((place["url"], place["user"], secret, to_read), ("https://cloud.example/remote.php/dav/files/ann%20b", "ann@home", "right", False))
+        self.assertTrue(all(url.startswith("https://cloud.example/") for url, _, _ in asked))
+        asked.clear()
+        with unittest.mock.patch.object(tv, "web", web), unittest.mock.patch.object(tv, "connect", side_effect=tv.No("full")):
+            self.no("full", tv.wait_for_nextcloud, ticket)
+        self.assertEqual(asked[-1], ("https://cloud.example/ocs/v2.php/core/apppassword", ("ann@home", "right"), "DELETE"))
+
+    def test_how_rclone_is_told(self):
+        spoken = self.tv.spoken  # with the one change for its own server, see device()
+        said = spoken({"kind": "nextcloud", "url": "https://x", "user": "ann"}, "right")
+        self.assertEqual(said["RCLONE_CONFIG_PLACE_HEADERS"], "X-NC-Skip-Trashbin,true", "what goes makes room at once")
+        self.assertNotIn("right", said.values())
+
+    def test_a_network_drive_without_a_password(self):
+        tool = f"{self.tv.HOME}/bin/systemd-creds"
+        self.file(self.tv, "bin/systemd-creds", "#!/bin/sh\n[ $3 = decrypt ] && exec sed 's/^sealed://'\nprintf sealed:; cat\n")
+        os.chmod(tool, 0o755)
+        engine = base.EngineTest.device(self, "third")  # with its own way, not the stand-in
+        with unittest.mock.patch.dict(os.environ, {"PATH": f"{self.tv.HOME}/bin:{os.environ['PATH']}"}):
+            for secret in ("", "  ", "word"):
+                self.assertEqual(engine.sealed("decrypt", engine.sealed("encrypt", secret)), secret)
 
     def test_it_never_goes_on_unencrypted(self):
         for handler in (self.tv.SameSafe(),):

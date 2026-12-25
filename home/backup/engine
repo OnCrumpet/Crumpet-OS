@@ -19,11 +19,12 @@ crumpet-backup choose DRIVE              from now on to this drive, with what is
 crumpet-backup forget DRIVE              stops using it; what is on it stays
 crumpet-backup stop                      ends what is going on
 crumpet-backup begin COMMAND...          the same in the background
-crumpet-backup nas                       connects a network drive: address, name, password and share as JSON from
-                                         standard input. Without a share it answers which there are
+crumpet-backup nas [--to-read]           connects a network drive: address, name, password and share as JSON from
+                                         standard input. Without a share it answers which there are. "--to-read" is for putting
+                                         back: then nothing is written there to try it
 crumpet-backup nextcloud                 asks the Nextcloud whose address is on standard input for a page where the
                                          person can allow it, and answers with that and a ticket
-crumpet-backup nextcloud-wait            with that ticket on standard input: whether it was allowed. Then it is connected
+crumpet-backup nextcloud-wait [--to-read]    with that ticket on standard input: whether it was allowed. Then it is connected
 crumpet-backup devices PLACE             which devices have backups on a connected place, each with a DRIVE of its own
 
 It runs as the person and needs no other rights. Every answer is one line of JSON, with "error" in it
@@ -379,7 +380,7 @@ def sealed(what, text):
         done = subprocess.run(["systemd-creds", "--user", "--name=crumpet-backup", what, "-", "-"], input=text, capture_output=True, text=True, timeout=30)
     except (OSError, subprocess.TimeoutExpired):
         done = None
-    if not done or done.returncode or not done.stdout.strip():
+    if not done or done.returncode or what == "encrypt" and not done.stdout.strip():
         raise No("cannot_keep", why=done.stderr.strip()[-300:] if done else "")
     return done.stdout
 
@@ -418,6 +419,8 @@ def why_not(trouble):
         return No("full", why=trouble[-600:])
     if re.search(r"access is denied|access denied|permission denied|\b403\b|forbidden", low):
         return No("not_allowed", why=trouble[-600:])
+    if re.search(r"(share|network) name (cannot|can't) be found|bad network name", low):
+        return No("gone", why=trouble[-600:])
     if re.search(r"certificate|x509|tls:", low):
         return No("not_safe", why=trouble[-600:])
     if re.search(r"dial tcp|connection (refused|reset)|no such host|i/o timeout|deadline exceeded|unreachable|no route|network is|maintenance|\b50[234]\b|\beof\b", low):
@@ -501,8 +504,8 @@ class Far:
         code, said = self.do("cat", "--head", "5000000", path, fine=(0, 3), within=60)
         return "\n".join(said) if code == 0 else ""
 
-    def put(self, path, text):
-        self.do("rcat", path, send=text.encode())
+    def put(self, path, text, within=None):
+        self.do("rcat", path, send=text.encode(), within=within)
 
 
 def far_store(path):
@@ -787,23 +790,35 @@ class FarStore(Store):
         self.path.do("deletefile", f"{self.folder}/reserve", fine=(0, 3, 4))
 
     def names(self):
-        return {n for n in self.path.names(self.at, "-R", "--files-only") or [] if re.fullmatch(r"(data/[0-9a-f]{2}|index|keys|snapshots)/[0-9a-f]{64}", n)}
+        found = self.path.names(self.at, "-R", "--files-only")
+        if found is None:
+            # Also when only one folder in it gave no answer. What is not listed is not gone.
+            raise No("no_way", why="the list of files is not complete")
+        return {n for n in found if re.fullmatch(r"(data/[0-9a-f]{2}|index|keys|snapshots)/[0-9a-f]{64}", n)}
 
     def whole(self, names):
         """They come back from there: a new connection has nothing of them in memory."""
         for at in range(0, len(names), 64):
-            some, good = names[at:at + 64], set()
+            some, came = names[at:at + 64], {}
 
             def hear(line):
                 number, _, name = line.partition("  ")
-                if number == os.path.basename(name):
-                    good.add(name)
-            try:
-                self.path.do("hashsum", "sha256", "--download", "--files-from-raw", "-", self.at, send="".join(f"{n}\n" for n in some).encode(), lines=hear)
-            except No:
-                self.path.reach()  # A connection that was cut says nothing about the files.
+                if re.fullmatch(r"[0-9a-f]{64}", number):
+                    came[name] = number
+            for again in (True, True, False):
+                left = [n for n in some if n not in came]
+                try:
+                    if left:
+                        self.path.do("hashsum", "sha256", "--download", "--files-from-raw", "-", self.at, send="".join(f"{n}\n" for n in left).encode(), lines=hear)
+                except No:
+                    self.path.reach()  # A connection that was cut says nothing about the files.
+                    if again:
+                        time.sleep(1)
+            left = self.still_there([n for n in some if n not in came])
+            if left:
+                raise No("no_way", why=f"{len(left)} files are there but could not be fetched")
             for name in some:
-                yield name, name in good
+                yield name, came.get(name) == os.path.basename(name)
 
     def still_there(self, names):
         there_now = self.names()
@@ -1224,9 +1239,11 @@ def as_it_was(path):
         return False
 
 
-def read_back(store, drive):
+def read_back(store, drive, backup):
     """Everything on the drive that was not read back yet. A cut costs half a minute of it."""
     whole = set(read(WHOLE, {}).get("names") or [])
+    if f"snapshots/{backup}" not in store.names():
+        raise No("damaged" if store.exists() else "gone", why="the new backup is not in the list")
     names, bad, saved = sorted(store.names() - whole), [], time.monotonic()
 
     def save():
@@ -1384,14 +1401,15 @@ def write_backup(path, drive, device, newest, without):
             if no.answer["error"] == "full" and not summary.get("snapshot_id"):
                 # Not one byte would be left, and restic cannot even clear up without some. No backup
                 # has what this attempt wrote.
-                aside(lambda: store.drop(store.names() - before))
+                if all(any(n.startswith(part) for n in before) for part in ("keys/", *(f"snapshots/{b}" for b in newest))):
+                    aside(lambda: store.drop(store.names() - before))
                 aside(reserve, store)
             raise
     unread = [os.path.relpath(p, root) for p in dict.fromkeys(item for item, _ in store.wrong)] + (aside(left_behind, root, without) or [])
     if not summary.get("snapshot_id"):
         raise No("failed", why="restic did not say that it is done")
     tell("check")
-    read_back(store, drive)
+    read_back(store, drive, summary["snapshot_id"])
     # And some of what was there before, so that a drive that is dying is noticed before it is needed.
     try:
         store.run("check", "--read-data-subset", store.subset)
@@ -1403,7 +1421,7 @@ def write_backup(path, drive, device, newest, without):
     # Only now, as this one is known to be good.
     aside(thin_out, store, tag, [summary["snapshot_id"], *newest][:3], KEEP)
     tell("check")
-    read_back(store, drive)  # Making room writes some pieces anew.
+    read_back(store, drive, summary["snapshot_id"])  # Making room writes some pieces anew.
     aside(reserve, store)
     aside(lambda: label(store, **{device: {"name": device_name(), "last": time.time()}}))
     return {"ok": True, "backup": summary["snapshot_id"], "bytes": summary.get("total_bytes_processed", 0),
@@ -1433,7 +1451,7 @@ def remind(known):
     if any(-DAY < now - when < 14 * DAY for when in (last, known.get("reminded", 0))):
         return
     change(note=True, reminded=now)
-    title, text = words("Your things have not been backed up for a while"), words("Plug in the drive “%1”, and it goes on by itself.").replace("%1", drive.get("name", ""))
+    title, text = words("Your things have not been backed up for a while"), words("“%1” could not be reached. Open Backup to see why." if known["drive"] in known["far"] else "Plug in the drive “%1”, and it goes on by itself.").replace("%1", drive.get("name", ""))
     quiet_run("busctl", "--user", "call", "org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications", "Notify",
                     "susssasa{sv}i", words("Backup"), "0", "io.github.oncrumpet.backup", title, text, "0", "0", "-1")
 
@@ -1450,27 +1468,29 @@ def answers(line):
     return said
 
 
-def connect(place, secret, about):
-    """Only after something could be written there and came back the same."""
+def connect(place, secret, about, to_read=False):
+    """For backups only after something could be written there and came back the same. To put things
+    back that is not asked: a place that is full or can only be read may have the only copy."""
     number = hashlib.sha256(json.dumps(about).encode()).hexdigest()[:16]
     far = Far(number, place, secret)
-    test, text = f"{far.root}/test-{secrets.token_hex(4)}", secrets.token_hex(16)
     far.reach()
-    try:
-        far.put(test, text)
-        same = far.text(test) == text
-    except No as no:
-        raise No("not_allowed", why=no.answer.get("why")) if no.answer["error"] == "failed" else no from None
-    finally:
-        aside(lambda: far.do("deletefile", test, fine=(0, 3, 4)))
-    if not same:
-        raise No("damaged")
+    if not to_read:
+        test, text = f"{far.root}/test-{secrets.token_hex(4)}", secrets.token_hex(16)
+        try:
+            far.put(test, text, within=60)
+            same = far.text(test) == text
+        except No as no:
+            raise No("not_allowed", why=no.answer.get("why")) if no.answer["error"] == "failed" else no from None
+        finally:
+            aside(lambda: far.do("deletefile", test, fine=(0, 3, 4), within=60))
+        if not same:
+            raise No("damaged")
     with changing() as known:
         known["far"][number] = {**place, "sealed": sealed("encrypt", secret)}
     return {"ok": True, "id": number, "name": place["name"]}
 
 
-def connect_nas(line):
+def connect_nas(line, to_read=False):
     said = answers(line)
     address = said.get("address", "").strip().replace("\\", "/")
     host, _, share = re.sub(r"^(smb:)?/*", "", address, flags=re.I).partition("/")
@@ -1483,7 +1503,7 @@ def connect_nas(line):
     if not place["share"]:
         shares = [n.rstrip("/") for n in Far("0", {**place, "share": "", "name": ""}, secret).do("lsf", "--dirs-only", "PLACE:", within=60)[1]]
         return {"shares": sorted(n for n in shares if not n.endswith("$"))}
-    return connect({**place, "name": f"{place['share']} ({host})"}, secret, ["nas", host.lower(), port, place["user"].lower(), place["share"].lower()])
+    return connect({**place, "name": f"{place['share']} ({host})"}, secret, ["nas", host.lower(), port, place["user"].lower(), place["share"].lower()], to_read)
 
 
 class SameSafe(urllib.request.HTTPRedirectHandler):
@@ -1494,17 +1514,38 @@ class SameSafe(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
+def in_time(what, seconds):
+    """urllib's own limit counts from the last byte, so a server could hold it for ever."""
+    came = []
+
+    def go():
+        try:
+            came.append((what(), None))
+        except Exception as error:
+            came.append((None, error))
+    one = threading.Thread(target=go, daemon=True)
+    one.start()
+    one.join(seconds)
+    if not came:
+        raise No("no_way", why="it took too long")
+    if came[0][1]:
+        raise came[0][1]
+    return came[0][0]
+
+
 def web(url, data=None, login=None, method=None):
     """What a Nextcloud answers: the address it came from in the end, its number, and what it says."""
     headers = {"User-Agent": f"Crumpet Backup ({device_name()})", "OCS-APIRequest": "true", "Accept": "application/json"}
     if login:
         headers["Authorization"] = "Basic " + base64.b64encode(":".join(login).encode()).decode()
     request = urllib.request.Request(url, data=data, headers=headers, method=method)
-    try:
+    def fetched():
         # Its name goes to nobody but the server that was asked, so what has the password goes nowhere else.
         opener = urllib.request.build_opener(SameSafe) if not login else urllib.request.build_opener(NoOther)
         with opener.open(request, timeout=20) as answer:
-            code, at, text = answer.status, answer.geturl(), answer.read(1_000_000)
+            return answer.status, answer.geturl(), answer.read(1_000_000)
+    try:
+        code, at, text = in_time(fetched, 45)
     except urllib.error.HTTPError as error:
         code, at, text = error.code, url, b""
     except (OSError, ValueError) as error:  # with urllib's own
@@ -1540,15 +1581,17 @@ def ask_nextcloud(line):
         raise No("no_way", why="maintenance")
     _, code, said = web(f"{base}/index.php/login/v2", data=b"")
     page, poll = said.get("login"), said.get("poll")
-    if not isinstance(poll, dict) or not isinstance(poll.get("token"), str) or not isinstance(page, str) or not page.startswith("https://"):
+    if not isinstance(poll, dict) or not isinstance(poll.get("token"), str) or not isinstance(page, str):
         raise No("no_nextcloud", why=f"{code}")
+    if not page.startswith("https://"):
+        raise No("not_safe", why="its own page to sign in is not encrypted")
     # Its own idea of its address can be wrong, as behind another server. Ours has just worked.
     # By standard input, as the address is a secret until it was used.
     drawn = subprocess.run(["qrencode", "-t", "PNG", "-s", "8", "-m", "2", "-o", "-"], input=page.encode(), capture_output=True)
     return {"login": page, "picture": "data:image/png;base64," + base64.b64encode(drawn.stdout).decode() if drawn.returncode == 0 else "", "ticket": json.dumps({"base": base, "token": poll["token"]})}
 
 
-def wait_for_nextcloud(line):
+def wait_for_nextcloud(line, to_read=False):
     ticket = answers(line)
     base, token = ticket.get("base", ""), ticket.get("token", "")
     if not base.startswith("https://") or not token:
@@ -1568,14 +1611,23 @@ def wait_for_nextcloud(line):
     except (KeyError, TypeError):
         user = name
     host = urllib.parse.urlsplit(base).netloc
-    return connect({"kind": "nextcloud", "name": f"Nextcloud ({host})", "base": base, "url": f"{base}/remote.php/dav/files/{urllib.parse.quote(str(user), safe='')}", "user": name}, secret, ["nextcloud", base.lower(), str(user)])
+    place = {"kind": "nextcloud", "name": f"Nextcloud ({host})", "base": base, "url": f"{base}/remote.php/dav/files/{urllib.parse.quote(str(user), safe='')}", "user": name}
+    try:
+        return connect(place, secret, ["nextcloud", base.lower(), str(user)], to_read)
+    except No:
+        aside(take_back, place, secret)  # Or each attempt would leave one behind that nobody knows of.
+        raise
+
+
+def take_back(place, secret):
+    """A Nextcloud forgets the password that it made for this device."""
+    web(f"{place['base']}/ocs/v2.php/core/apppassword", login=(place["user"], secret), method="DELETE")
 
 
 def give_up(drive):
-    """A Nextcloud forgets the password that it made for this device."""
     place = state()["far"].get(drive)
     if place and place["kind"] == "nextcloud":
-        web(f"{place['base']}/ocs/v2.php/core/apppassword", login=(place["user"], sealed("decrypt", place["sealed"])), method="DELETE")
+        take_back(place, sealed("decrypt", place["sealed"]))
 
 
 def devices(place):
@@ -1586,12 +1638,16 @@ def devices(place):
         far, found = Far(place), []
         for folder in far.names(far.root, "--dirs-only") or []:
             one = f"{place}/{folder.rstrip('/')}"
-            with contextlib.suppress(No):
+            try:
                 store = Store(Far(one))
                 if store.exists():
                     of_it = max(labels(store).values(), key=lambda d: d["last"], default={"name": "", "last": 0})
                     own = store.folder == far.folder
                     found.append({"id": place if own else one, "name": of_it["name"], "last": of_it["last"], "mine": own})
+            except No as no:
+                # Only what somebody else put there. That it could not be looked at is no "nothing there".
+                if no.answer["error"] != "usage":
+                    raise
         return {"devices": sorted(found, key=lambda d: -d["last"])}
 
 
@@ -1822,6 +1878,8 @@ def main(args):
     command, rest = (args[0], args[1:]) if args else ("", [])
     # Only where they mean something: a folder can be called anything.
     flags = [a for a in rest if a in ("--open", "--if-due")] if command in ("set-up", "now") else []
+    if command in ("nas", "nextcloud-wait"):
+        flags = [a for a in rest if a == "--to-read"]
     names = [a for a in rest if a not in flags]
     match command, names:
         case "status", []: return status()
@@ -1853,9 +1911,9 @@ def main(args):
                     if known.get("drive") == drive:
                         known["drive"] = None  # Never another one: it may be somebody else's.
                 return {"ok": True}
-        case "nas", []: return connect_nas(sys.stdin.readline())
+        case "nas", []: return connect_nas(sys.stdin.readline(), bool(flags))
         case "nextcloud", []: return ask_nextcloud(sys.stdin.readline())
-        case "nextcloud-wait", []: return wait_for_nextcloud(sys.stdin.readline())
+        case "nextcloud-wait", []: return wait_for_nextcloud(sys.stdin.readline(), bool(flags))
         case "devices", [place]: return devices(place)
         case "stop", []: return halt()
         case "begin", what: return begin(what)

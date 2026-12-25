@@ -106,7 +106,13 @@ Window {
     }
     function home() { code = ""; login = {}; trail = []; turn("start") }
     function back() {
-        if (waiting) return
+        if (waiting) {
+            if (!leavable) return
+            asked += 1  // What it answers later is of no interest any more.
+            waiting = false
+            login = {}
+            return
+        }
         if (page === "allow" || page === "shares") login = {}
         if (page === "busy") { if (toPutBack || !started) Qt.quit(); else home(); return }
         if (!trail.length) { Qt.quit(); return }
@@ -114,10 +120,16 @@ Window {
         trail = trail.slice(0, -1)
         turn(last)
     }
+    property int asked: 0
+    /// Waiting for a server can take a minute, and nothing is lost by leaving.
+    property bool leavable: false
     function ask(command, input, done) {
+        const number = ++asked
         waiting = true
+        leavable = ["nextcloud", "nas", "devices"].includes(command[0])
         trouble = ""
         backup.ask(command, input, answer => {
+            if (number !== asked) return
             waiting = digits.checking = false
             if (answer.error) { trouble = explain(answer, chosen.id || now.drive); if (answer.error === "mistyped" || answer.error === "wrong_code") return; digits.typed = "" }
             else done(answer)
@@ -238,6 +250,8 @@ Window {
 
     property var login: ({})        // what was typed or answered so far; gone when it is connected or left
     property var shares: []
+    readonly property var toRead: aim === "back" ? ["--to-read"] : []
+    property var typed_: ({})       // the last answers but the password, so that a typo is not everything again
     function type(what) { keyboard.from = lines; keyboard.ask(what); if (what.text) { keyboard.text = what.text; keyboard.upper = false } }
     function connected(place) {
         login = {}
@@ -255,9 +269,10 @@ Window {
         if (one) { fresh = null; Qt.callLater(pickDrive, one) }
     }
     Connections { target: backup; function onPlacesChanged() { window.goOnWithFresh() } }
-    function connectNextcloud(before) {
-        type({ title: qsTr("The address of your Nextcloud, as in a browser"), finish: qsTr("Next"), least: 3, text: before || "", done: typed =>
-            ask(["nextcloud"], typed, answer => { login = Object.assign({ since: Date.now() }, answer); open("allow") }) })
+    function connectNextcloud() {
+        type({ title: qsTr("The address of your Nextcloud, as in a browser"), finish: qsTr("Next"), least: 3, text: typed_.cloud || "", done: typed => {
+            typed_ = Object.assign({}, typed_, { cloud: typed })
+            ask(["nextcloud"], typed, answer => { login = Object.assign({ since: Date.now() }, answer); open("allow") }) } })
     }
     Timer {
         running: window.page === "allow" && !window.waiting && !!window.login.ticket
@@ -268,7 +283,7 @@ Window {
             if (asking) return
             const ticket = window.login.ticket
             asking = true
-            backup.ask(["nextcloud-wait"], ticket, answer => {
+            backup.ask(["nextcloud-wait", ...window.toRead], ticket, answer => {
                 asking = false
                 if (window.login.ticket !== ticket) return  // It was left meanwhile.
                 if (answer.error) { window.login = {}; window.trouble = window.explain(answer) }
@@ -279,15 +294,16 @@ Window {
         }
     }
     function connectNas() {
-        type({ title: qsTr("The name or address of the network drive"), finish: qsTr("Next"), least: 1, done: address =>
-            Qt.callLater(type, { title: qsTr("Your name on “%1”").arg(address), finish: qsTr("Next"), least: 1, done: user =>
+        type({ title: qsTr("The name or address of the network drive"), finish: qsTr("Next"), least: 1, text: typed_.nas || "", done: address =>
+            Qt.callLater(type, { title: qsTr("Your name on “%1”").arg(address), finish: qsTr("Next"), least: 1, text: typed_.user || "", done: user =>
                 Qt.callLater(type, { title: qsTr("Password of %1").arg(user), finish: qsTr("Next"), secret: true, done: password => {
+                    typed_ = Object.assign({}, typed_, { nas: address, user: user })
                     login = { address: address, user: user, password: password }
                     askNas()
                 } }) }) })
     }
     function askNas(share) {
-        ask(["nas"], JSON.stringify(Object.assign({}, login, share ? { share: share } : {})), answer => {
+        ask(["nas", ...toRead], JSON.stringify(Object.assign({}, login, share ? { share: share } : {})), answer => {
             if (answer.id) connected(answer)
             else if (!answer.shares.length) { login = {}; trouble = qsTr("This account sees no folder there.") }
             else { shares = answer.shares; open("shares") }
@@ -366,7 +382,11 @@ Window {
             ...(backup.places.some(place => place.kind === "usb") ? [] : [{ kind: "says", sign: "cable", label: qsTr("No drive is plugged in") }]),
             { kind: "head", label: qsTr("Connect a place") },
             { kind: "go", sign: "globe", label: qsTr("Nextcloud"), about: qsTr("Your own, or one that somebody runs for you."), run: () => connectNextcloud() },
-            { kind: "go", sign: "nearby", label: qsTr("Network drive (NAS)"), about: qsTr("Or a shared folder of another computer."), run: connectNas }],
+            { kind: "go", sign: "nearby", label: qsTr("Network drive (NAS)"), about: qsTr("Or a shared folder of another computer."), run: connectNas },
+            // One that is in use is left on its own page.
+            ...(backup.places.some(place => place.kind !== "usb" && !place.known) ? [{ kind: "head", label: qsTr("Forget a place") }] : []),
+            ...backup.places.filter(place => place.kind !== "usb" && !place.known).map(place => ({ sign: "delete", danger: true, label: place.name, about: qsTr("What is there stays. This device forgets how to sign in."),
+                run: () => ask(["forget", place.id], "", () => { if (picked_ && chosen.id === place.id) picked_ = false; if (suggested && suggested.id === place.id) suggested = null; backup.look() }) }))],
         allow: () => login.login ? [{ kind: "go", sign: "globe", label: qsTr("Open the page on this device"), run: () => Qt.openUrlExternally(login.login) }] : [],
         shares: () => shares.map(name => ({ kind: "go", sign: "open", label: name, run: () => askNas(name) })),
         whose: () => devices.map(one_ => ({ kind: "go", sign: "backup", label: one_.name || qsTr("A device"), about: one_.last ? day(one_.last) : "", says: one_.mine ? qsTr("This device") : "", run: () => pickDrive(one_) })),

@@ -1,6 +1,7 @@
 # Crumpet Backup
 
-Keeps a copy of a person's photos, files and contacts on a USB stick or disk, and puts them back, also on
+Keeps a copy of a person's photos, files and contacts on a USB stick or disk, in a Nextcloud or on a network
+drive, and puts them back, also on
 another device. It needs no account, no server and no internet, and is on every edition.
 
 "Backup" is a working name.
@@ -88,7 +89,9 @@ the spaces: `restic -r "Crumpet Backup/data" restore latest --target FOLDER`. A 
 - Tried in virtual machines only, with a pretend stick: no real drive, TV or phone.
 - A drive with spots that the hardware cannot read: tried with damaged files only. restic tries again for up to
   a quarter of an hour, so putting back can take long.
-- Only drives. A place on the network or online would be a choice for later.
+- Of places online only a Nextcloud, and of network drives only those that speak SMB, as Windows does. A new
+  password there means connecting the place again. A device that was erased starts a new folder beside its old
+  one, which stays until somebody deletes it.
 - The first setup does not offer to put a backup back. Open Backup after it.
 - A drive that was formatted on Linux for another user cannot be written to.
 - Only the backup of a whole folder of the home can be put back, not a single file from the app.
