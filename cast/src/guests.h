@@ -45,6 +45,8 @@ public:
     int allowed() const;
 
     Q_INVOKABLE void answer(bool yes);
+    /// Someone at the TV is about to answer, so it does not go away under their hands.
+    Q_INVOKABLE void stay();
     /// Everyone has to ask again.
     Q_INVOKABLE void forget();
 Q_SIGNALS:

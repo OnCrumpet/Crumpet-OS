@@ -87,9 +87,12 @@ Window {
         if (!asked && !offers && row === 1) return guests.forget()
         if (early) return
         if (asked) {
-            if (!yes || !always.open) return guests.answer(yes)
+            // While something else is on its way, a question of ours would be hidden by it.
+            if (!yes || !always.open || stage.busy) return guests.answer(yes)
+            guests.stay()
             allowing = askingFrom
         } else if (offers && allowing !== "") {
+            closing = false
             always.on = yes
             // It stays until the yes has reached the film. Another OK meanwhile means nothing.
             early = true

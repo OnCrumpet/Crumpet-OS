@@ -106,6 +106,14 @@ void Guests::answer(bool yes)
     });
 }
 
+void Guests::stay()
+{
+    if (m_asking.address.isNull())
+        return;
+    m_fades.stop();
+    m_waits.start();
+}
+
 void Guests::withdraw(const QHostAddress &address)
 {
     m_withdrawn = address;

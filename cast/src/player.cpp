@@ -44,6 +44,8 @@ QStringList Player::command(const Item &item, const QString &keys, const QString
     // Names on the network, certificates and fonts. Nothing else in /etc is for it to know.
     for (const auto *known : {"/etc/resolv.conf", "/etc/hosts", "/etc/nsswitch.conf", "/etc/ssl", "/etc/ca-certificates", "/etc/fonts", "/etc/ld.so.cache", "/etc/vulkan", "/etc/egl"})
         line << u"--ro-bind-try"_s << QLatin1StringView(known) << QLatin1StringView(known);
+    // What fonts there are. Without it the player reads them all each time before it can write a word.
+    line << u"--ro-bind-try"_s << u"/var/cache/fontconfig"_s << u"/var/cache/fontconfig"_s;
     // The graphics card, which decodes and draws.
     for (const auto *card : {"/dev/dri", "/dev/nvidia0", "/dev/nvidiactl", "/dev/nvidia-modeset", "/dev/nvidia-uvm"})
         line << u"--dev-bind-try"_s << QLatin1StringView(card) << QLatin1StringView(card);
@@ -114,6 +116,15 @@ void Player::set(State state)
     Q_EMIT changed();
 }
 
+void Player::setTold(bool told)
+{
+    // They went on to something else. A window that opens now is behind that, and one that opens when the film
+    // comes would be over it.
+    if (m_told && !told && m_state == Loading)
+        say({u"set_property"_s, u"force-window"_s, u"immediate"_s});
+    m_told = told;
+}
+
 void Player::play(const Item &item)
 {
     m_lingers.stop();
@@ -144,6 +155,9 @@ void Player::play(const Item &item)
     m_starts.start(m_screen ? 40s : 180s);
     // It can take a while, and a black screen looks as if nothing had come.
     say({u"set_property"_s, u"osd-msg1"_s, u"$>"_s + Stage::tr("Loading…")});
+    // It may have started without one, for the page that is gone by now.
+    if (!m_told)
+        say({u"set_property"_s, u"force-window"_s, u"immediate"_s});
     if (!m_screen)
         load(item);
     set(Loading);

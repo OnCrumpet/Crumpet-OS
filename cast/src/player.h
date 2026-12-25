@@ -32,7 +32,7 @@ public:
     State state() const { return m_state; }
     double at() const { return m_at; }
     /// Whether the page is in front, which says that something is loading. Otherwise the player's own window does.
-    void setTold(bool told) { m_told = told; }
+    void setTold(bool told);
     double length() const { return m_length; }
     double volume() const { return m_volume; }
     double speed() const { return m_speed; }

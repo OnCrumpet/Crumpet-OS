@@ -54,7 +54,7 @@ What does not work, and why:
   other doors (a [known fault](https://nvd.nist.gov/vuln/detail/CVE-2020-12695) of many such devices).
 
 Films come from strangers' servers and are the likeliest way to break in. So mpv, which plays them, runs
-locked in with bubblewrap: it has the network, the graphics card, the sound and one window,
+locked in with bubblewrap: it has the network, the graphics card, the sound, the list of fonts and one window,
 but not the person's files, the session's D-Bus or a way to press keys. Its sound goes through a sound
 service of its own that only plays: the one of the session loads whatever a program names. KWin gives it a connection of its own
 that it treats like that of a Flatpak (`security-context-v1`).
@@ -79,6 +79,9 @@ It can take seconds until there is a picture. The page then says that it is load
 does the player's window, which is black until then. Back stops it. OK does nothing yet, or whoever presses
 it again to hurry the film would pause it. "Ask again about everyone who was allowed" is there too, since
 someone who was let in could keep the TV loading.
+
+While the page is in front it says that something is loading, and the player opens its window only when there is something
+to see. Who goes on to something else meanwhile finds it behind that, not over it.
 
 A film that has not begun after three minutes is given up, a computer's screen after 40 seconds. The
 message speaks of apps for paid films only when it came from the web, not from a device in the house.

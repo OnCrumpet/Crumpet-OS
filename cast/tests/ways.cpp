@@ -587,6 +587,23 @@ private Q_SLOTS:
             player.event(R"({"event":"playback-restart"})");
             QVERIFY(player.wasTold(stays)); // For the time between two pictures of a list.
         }
+        // Someone goes on to something else meanwhile. The window opens then, behind that, and not when the
+        // film comes, over it.
+        const auto now = u"\"force-window\",\"immediate\"]"_s;
+        Pretend player;
+        player.setTold(true);
+        player.play(item);
+        QVERIFY(!player.wasTold(now));
+        player.setTold(false);
+        QVERIFY(player.wasTold(now));
+        player.seen();
+        player.setTold(true);
+        player.told.clear();
+        player.setTold(false);
+        QVERIFY(!player.wasTold(now)); // It is there already.
+        // The next one, with the page closed, while the player is still there from the one before.
+        player.play(item);
+        QVERIFY(player.wasTold(now));
     }
 
     void repeatsAPart()
