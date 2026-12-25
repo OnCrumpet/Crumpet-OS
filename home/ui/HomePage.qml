@@ -190,7 +190,7 @@ FocusScope {
             Hint { visible: page.moving !== ""; key: pads.buttons.ok || qsTr("OK"); does: qsTr("leave it here") }
             Hint { id: okHint; visible: wanted && hints.roomy; wanted: !hints.few && !page.moving && page.at === "start" && page.app !== null && page.app.web === undefined && !page.app.find && !page.app.setting; key: pads.buttons.ok || qsTr("OK"); does: qsTr("see it in Crumpet Market") }
             Hint { id: holdHint; visible: wanted; wanted: !page.moving; key: pads.buttons.more || qsTr("Hold OK"); does: qsTr("more choices") }
-            Hint { id: backHint; visible: wanted && hints.roomy; wanted: !page.moving && page.last !== null && page.at === "home"; key: pads.buttons.back || qsTr("Back"); does: page.last ? qsTr("return to %1").arg(page.last.name) : "" }
+            Hint { id: backHint; room: 620 * Look.u; visible: wanted && hints.roomy; wanted: !page.moving && page.last !== null && page.at === "home"; key: pads.buttons.back || qsTr("Back"); does: page.last ? qsTr("return to %1").arg(page.last.name) : "" }
             Hint { id: homeHint; room: hints.roomy ? 10000 : hints.room - holdHint.width - hints.spacing; visible: wanted; wanted: !page.moving; key: pads.buttons.ok && !pads.buttons.home ? qsTr("Hold the middle button") : qsTr("Hold Home"); does: qsTr("quick menu, in any app") }
         }
     }
