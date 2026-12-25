@@ -158,7 +158,8 @@ Crumpet Browser for the child that knows one website.
 - It uses the browser's own parental lock, "only the sites on Home". No PIN opens it: in place of
   the PIN's hash are random numbers. This and its settings are written anew at each start. No website there may ask
   for the camera, the microphone or the place, no password is kept, there is no
-  history, and it opens with one tab.
+  history, and it opens with one tab. What a grown-up chose in their own Crumpet Browser, such as on trackers, does not count
+  there.
 - YouTube Kids looks for a Google account at the first visit, before it shows anything. Without
   `accounts.google.com` it stayed black (tried 25 December 2026), so that website opens too. Signing in with an account
   there was not tried.

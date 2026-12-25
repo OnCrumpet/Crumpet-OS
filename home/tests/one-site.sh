@@ -22,7 +22,10 @@ assert lock["homeOnly"] is True, "every website opens"
 # As long as the browser's own. Without a lock that it can read, it has none.
 assert digits.fullmatch(lock["salt"]) and re.fullmatch("[0-9a-f]{64}", lock["hash"]), "the browser may take this for no lock at all"
 config = json.load(open(f"{sys.argv[1]}/config.json"))
-assert {"camera", "microphone", "location"} <= set(config["neverAsk"]) and config["passwords"] is False, config
+# Word for word: with one that it does not know among neverAsk, the browser asks about all of them. Without
+# history, no old page of the website can be opened in a private tab, which has none of the parent's answers.
+off = ("passwords", "history", "catalogue", "harmfulSites", "siteSuggestions", "keepTabs")
+assert config == {"neverAsk": ["camera", "microphone", "location", "notifications"], "updates": "off", **dict.fromkeys(off, False)}, config
 assert [(app["id"], app["url"], app["name"]) for app in apps["apps"]] == [("cartoons", "https://example.org/", "Cartoons here")], apps
 END
 }
