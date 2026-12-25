@@ -350,14 +350,29 @@ class EngineTest(unittest.TestCase):
         self.assertTrue(self.tv.peek("AAAA-1111")["changed"])
         self.no("now_open", self.tv.choose, "AAAA-1111", '{"without": [], "every": "day"}')
         self.no("now_open", self.tv.back_up)
+        # The other device locks it again: the code is asked for, and works.
+        os.environ.update(HOME=other.HOME)
+        code = other.set_up("AAAA-1111")["code"]
+        backup = other.back_up()["backup"]
+        os.environ.update(HOME=self.tv.HOME)
+        self.no("wrong_code", self.tv.backups, "AAAA-1111")
+        self.assertEqual([self.tv.peek("AAAA-1111")[k] for k in ("known", "open", "changed")], [False] * 3)
+        self.tv.unlock("AAAA-1111", code, True)
+        self.assertEqual([b["id"] for b in self.tv.backups("AAAA-1111")["backups"]], [backup])
+        self.tv.set_up("AAAA-1111")
+        other.set_up("AAAA-1111", True)
+        self.no("wrong_code", self.tv.back_up)
+        self.tv.unlock("AAAA-1111", "", True)
         # Forgotten, it is a drive like any other that opens without a code.
         self.tv.main(["forget", "AAAA-1111"])
         self.tv.unlock("AAAA-1111", "")
         self.assertFalse(self.tv.peek("AAAA-1111")["changed"])
         # A new backup on it is the way on.
+        self.tv.write(self.tv.CODES, {"AAAA-1111": {"key": None, "open": True, "error": "now_open"}})
         self.tv.set_up("AAAA-1111")
         self.assertFalse(self.tv.peek("AAAA-1111")["changed"])
         self.assertTrue(self.tv.back_up()["ok"])
+        self.assertEqual(self.tv.codes(), {})
 
     def test_a_drive_that_does_not_answer(self):
         bad = f"{self.place}/bin"

@@ -849,6 +849,11 @@ def codes():
     return read(CODES, {}) if CODES else {}
 
 
+def drop_code(drive):
+    if drive in codes():
+        write(CODES, {d: c for d, c in codes().items() if d != drive})
+
+
 def key_of(drive):
     """How this device opens a drive, or None."""
     return next((k for k in (state()["drives"].get(drive), codes().get(drive)) if k and (k.get("open") or k.get("key"))), None)
@@ -877,8 +882,7 @@ def with_its_key(drive):
         if no.answer["error"] == "wrong_code":
             if drive in state()["drives"]:
                 aside(lambda: change_drive(drive, key=None, hint=None, open=False))
-            elif drive in codes():
-                write(CODES, {d: c for d, c in codes().items() if d != drive})
+            aside(drop_code, drive)
         raise
 
 
@@ -1006,6 +1010,7 @@ def set_up(drive, is_open=False):
             known["drives"][drive] = {"name": name_of(drive), "key": store.key, "hint": hint, "open": is_open, "last": None, "trouble": None, "since": time.time(), "code_shown": not is_open}
             if known.get("drive") == drive:
                 known["drive"] = None  # Also the one that was in use waits for "Back up", or old answers would count.
+        aside(drop_code, drive)
         return {"code": code}
 
 
@@ -1970,8 +1975,7 @@ def main(args):
         case "forget", [drive]:
             with alone():
                 aside(give_up, drive)
-                if drive in codes():
-                    aside(write, CODES, {d: c for d, c in codes().items() if d != drive})
+                aside(drop_code, drive)
                 with changing() as known:
                     known["drives"].pop(drive, None)
                     known["far"].pop(drive, None)

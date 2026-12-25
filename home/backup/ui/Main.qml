@@ -220,7 +220,7 @@ Window {
             found = answer
             const known = now.drives.find(one => one.id === chosen.id)
             // The app was closed while the code was on the screen, so nobody may have it.
-            if (answer.known && known && known.code_shown) newCode(chosen.id)
+            if (answer.known && !answer.changed && known && known.code_shown) newCode(chosen.id)
             else if (answer.known && !answer.changed) start_()
             else if (answer.has) open("new")
             else if (far && typeof answer.free === "number" && total > answer.free)
