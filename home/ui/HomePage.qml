@@ -105,7 +105,9 @@ FocusScope {
         if (closed && wasAt) {
             if (wasAt.id && rowOf("home")) rowOf("home").goTo(wasAt.id)
             lastRow = wasAt.row
-            mark(shown.some(group => group.name === wasAt.at) || ["bar", "news"].includes(wasAt.at) ? wasAt.at : "home")
+            const there = wasAt.at === "bar" || (wasAt.at === "news" && news.visible) || shown.some(group => group.name === wasAt.at)
+            mark(there ? wasAt.at : shown.length ? shown[0].name : "bar")
+            Qt.callLater(mend)
         }
         wasAt = null
     }

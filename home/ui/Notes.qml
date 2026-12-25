@@ -25,7 +25,14 @@ Window {
 
     /// With a topic it takes the place of what was said about that before. One that `stays` is about
     /// something that is still going on. It makes room for others and comes back after them.
-    function say(what) { if (note && note.stays && note.topic !== what.topic) { waiting = [note, ...waiting]; note = what; reading.restart() } else if (note && (!what.topic || note.topic !== what.topic)) waiting = [...waiting, what].slice(-5); else { note = what; reading.restart() } }
+    function say(what) {
+        const others = waiting.filter(n => !what.topic || n.topic !== what.topic)
+        if (!note || note.stays || (what.topic && note.topic === what.topic)) {
+            waiting = note && note.stays && note.topic !== what.topic ? [...others, note] : others
+            note = what
+            reading.restart()
+        } else waiting = [...others.filter(n => !n.stays), what].slice(-5).concat(others.filter(n => n.stays))
+    }
     function drop(topic) { waiting = waiting.filter(n => n.topic !== topic); if (note && note.topic === topic) next() }
     function next() { note = waiting.length ? waiting[0] : null; waiting = waiting.slice(1); if (note) reading.restart(); else reading.stop() }
     Timer { id: reading; interval: notes.note && notes.note.stays ? 60000 : notes.note && notes.note.urgent ? 12000 : notes.note && notes.note.text ? 9000 : 6000; onTriggered: { if (notes.note.id) notices.gone(notes.note.id, false); notes.next() } }
