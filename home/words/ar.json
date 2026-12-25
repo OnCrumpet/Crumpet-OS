@@ -573,5 +573,11 @@
  "The TV names it itself.": "التلفزيون نفسه يحددها.",
  "%1 was made for a mouse": "صُمم %1 للفأرة",
  "If the arrows do nothing, hold Home. The quick menu has a pointer that they can move.": "إذا لم تفعل الأسهم شيئًا، فاضغط مطولًا على زر الرئيسية. في القائمة السريعة مؤشر يمكنها تحريكه.",
- "Every free channel of the aerial, at any hour. Nothing is held back by age.": "كل قناة مجانية يلتقطها الهوائي، في أي ساعة. لا يُحجب شيء بحسب العمر."
+ "Every free channel of the aerial, at any hour. Nothing is held back by age.": "كل قناة مجانية يلتقطها الهوائي، في أي ساعة. لا يُحجب شيء بحسب العمر.",
+ "Open Help": "فتح المساعدة",
+ "What to do when something does not work. The answers are on this device.": "ماذا تفعل عندما لا يعمل شيء ما. الإجابات موجودة على هذا الجهاز.",
+ "Ask a person": "اسأل شخصًا",
+ "There is no number to call": "لا يوجد رقم للاتصال به",
+ "You can write to github.com/OnCrumpet/Crumpet-OS/issues, from a phone or a computer. You need a free account there, and everyone can read what is written.": "يمكنك الكتابة على github.com/OnCrumpet/Crumpet-OS/issues من هاتف أو حاسوب. تحتاج إلى حساب مجاني هناك، ويمكن للجميع قراءة ما يُكتب.",
+ "They will want to know this.": "سيسألونك عن هذا."
 }

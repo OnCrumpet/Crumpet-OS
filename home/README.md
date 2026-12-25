@@ -36,6 +36,9 @@ Moving and pressing make small sounds, never over an app or while something play
 turns them off. They are soft vibraphone notes in the key of the music; [clicks/](clicks/README.md) says which.
 Settings > Home screen has the colour of what stands out. The colours are in `ui/Look.qml`.
 
+Only one app plays at a time: when another begins, the home screen pauses the one before. Both have to tell
+the system, as below.
+
 The quick menu shows what plays, in any app that tells the system (MPRIS): OK stops it or goes on,
 left and right go to the one before and the next. Beside the time it has the batteries of controllers,
 remotes and headphones that say how full they are.

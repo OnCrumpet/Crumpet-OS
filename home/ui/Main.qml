@@ -155,6 +155,7 @@ Window {
         onWantsPin: then => pinTalk.first(then)
         onChangesPin: pinTalk.change()
         onEndsPin: pinTalk.takeAway()
+        onWantsHelp: window.goToApp("io.github.oncrumpet.help")
         onAsk: what => { sheet.from = settings; sheet.ask(what) }
         onType: what => { keyboard.from = settings; keyboard.ask(what) }
         onTakeBack: topic => {
@@ -366,7 +367,8 @@ Window {
         if (apps.starting.id === id) return
         apps.leave() // What was asked for before stays behind.
         // From the home screen, where it says that the app is on its way.
-        if (windows.atHome) { apps.start(id); return }
+        // Not from the settings: they would show through, and Back would not end the waiting.
+        if (windows.atHome) { showHome(); apps.start(id); return }
         comingHome.then = id
         comingHome.restart()
         windows.goHome()

@@ -573,5 +573,11 @@
  "The TV names it itself.": "テレビ自身が示しているものです。",
  "%1 was made for a mouse": "%1はマウス用に作られています",
  "If the arrows do nothing, hold Home. The quick menu has a pointer that they can move.": "矢印が効かないときは、ホームボタンを長押ししてください。クイックメニューに、矢印で動かせるポインターがあります。",
- "Every free channel of the aerial, at any hour. Nothing is held back by age.": "アンテナで入る無料チャンネルを、いつでもすべて見られます。年齢による制限はありません。"
+ "Every free channel of the aerial, at any hour. Nothing is held back by age.": "アンテナで入る無料チャンネルを、いつでもすべて見られます。年齢による制限はありません。",
+ "Open Help": "ヘルプを開く",
+ "What to do when something does not work. The answers are on this device.": "うまく動かないときの対処法です。答えはこのデバイスに入っています。",
+ "Ask a person": "人に聞く",
+ "There is no number to call": "電話の窓口はありません",
+ "You can write to github.com/OnCrumpet/Crumpet-OS/issues, from a phone or a computer. You need a free account there, and everyone can read what is written.": "スマートフォンやパソコンから github.com/OnCrumpet/Crumpet-OS/issues に書き込めます。無料のアカウントが必要で、書いた内容は誰でも読めます。",
+ "They will want to know this.": "質問するときに必要です。"
 }

@@ -22,6 +22,7 @@
 #include <QUrl>
 #include <QDir>
 #include <QSysInfo>
+#include <algorithm>
 #include <functional>
 #include <signal.h>
 
@@ -187,6 +188,11 @@ void Apps::read()
         case decide::Place::Nowhere: break;
         }
     }
+    // By name, a new one would push the others along.
+    const QStringList came = text(u"came"_s), after = decide::asTheyCame(came, home);
+    if (after != came)
+        m_settings.setValue(u"came"_s, after);
+    std::ranges::stable_sort(home, {}, [&](const QString &id) { return after.indexOf(id); });
     m_row = decide::arrange(saved, home, m_removed, m_addedEarly, m_aerial ? u"io.github.oncrumpet.live"_s : QString());
     const auto fill = [this](QVariantList &list, const QStringList &ids) {
         list.clear();

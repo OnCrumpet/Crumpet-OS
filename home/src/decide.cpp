@@ -168,6 +168,14 @@ bool isWishedFor(const QString &id)
     return games.contains(id);
 }
 
+QStringList asTheyCame(QStringList known, const QStringList &present)
+{
+    for (const QString &id : present)
+        if (!own.contains(id) && !known.contains(id))
+            known << id;
+    return known;
+}
+
 QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed, bool addedEarly, const QString &wanted)
 {
     QStringList row;

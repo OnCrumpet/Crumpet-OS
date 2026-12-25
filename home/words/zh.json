@@ -573,5 +573,11 @@
  "The TV names it itself.": "这是电视自己给出的。",
  "%1 was made for a mouse": "%1 是为鼠标设计的",
  "If the arrows do nothing, hold Home. The quick menu has a pointer that they can move.": "如果方向键没有反应，请按住主页键。快捷菜单里有一个可以用方向键移动的指针。",
- "Every free channel of the aerial, at any hour. Nothing is held back by age.": "天线能收到的所有免费频道，任何时间都可以看。不会按年龄限制内容。"
+ "Every free channel of the aerial, at any hour. Nothing is held back by age.": "天线能收到的所有免费频道，任何时间都可以看。不会按年龄限制内容。",
+ "Open Help": "打开帮助",
+ "What to do when something does not work. The answers are on this device.": "出问题时该怎么办。答案就在这台设备上。",
+ "Ask a person": "向人求助",
+ "There is no number to call": "没有可以拨打的电话",
+ "You can write to github.com/OnCrumpet/Crumpet-OS/issues, from a phone or a computer. You need a free account there, and everyone can read what is written.": "您可以用手机或电脑在 github.com/OnCrumpet/Crumpet-OS/issues 上留言。需要一个免费账号，写的内容所有人都能看到。",
+ "They will want to know this.": "对方会问到这个。"
 }

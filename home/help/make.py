@@ -118,7 +118,8 @@ class Answers:
                 led.add(answer.get("open"))
                 self.check_answer(answer, where)
         for page in self.pages:
-            if page not in led:
+            # The page “help” only leads here.
+            if page not in led and page != "help":
                 self.wrong.append(f"Settings has a page “{page}” that no answer leads to. Add one to home/help/answers with \"open\": \"{page}\".")
         self.check_words()
         return self.wrong

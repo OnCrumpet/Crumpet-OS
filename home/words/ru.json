@@ -573,5 +573,11 @@
  "The TV names it itself.": "Его называет сам телевизор.",
  "%1 was made for a mouse": "%1 рассчитано на мышь",
  "If the arrows do nothing, hold Home. The quick menu has a pointer that they can move.": "Если стрелки ничего не делают, удерживайте кнопку «Домой». В быстром меню есть указатель, который они могут двигать.",
- "Every free channel of the aerial, at any hour. Nothing is held back by age.": "Все бесплатные каналы антенны, в любое время. По возрасту ничего не ограничивается."
+ "Every free channel of the aerial, at any hour. Nothing is held back by age.": "Все бесплатные каналы антенны, в любое время. По возрасту ничего не ограничивается.",
+ "Open Help": "Открыть справку",
+ "What to do when something does not work. The answers are on this device.": "Что делать, если что-то не работает. Ответы есть на этом устройстве.",
+ "Ask a person": "Спросить человека",
+ "There is no number to call": "Номера, по которому можно позвонить, нет",
+ "You can write to github.com/OnCrumpet/Crumpet-OS/issues, from a phone or a computer. You need a free account there, and everyone can read what is written.": "Можно написать на github.com/OnCrumpet/Crumpet-OS/issues с телефона или компьютера. Нужна бесплатная учётная запись, и написанное могут прочитать все.",
+ "They will want to know this.": "Вас об этом спросят."
 }

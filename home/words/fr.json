@@ -573,5 +573,11 @@
  "The TV names it itself.": "C’est le téléviseur qui l’indique.",
  "%1 was made for a mouse": "%1 est faite pour une souris",
  "If the arrows do nothing, hold Home. The quick menu has a pointer that they can move.": "Si les flèches ne font rien, maintenez Accueil. Le menu rapide propose un pointeur qu’elles peuvent déplacer.",
- "Every free channel of the aerial, at any hour. Nothing is held back by age.": "Toutes les chaînes gratuites de l’antenne, à toute heure. Rien n’est bloqué selon l’âge."
+ "Every free channel of the aerial, at any hour. Nothing is held back by age.": "Toutes les chaînes gratuites de l’antenne, à toute heure. Rien n’est bloqué selon l’âge.",
+ "Open Help": "Ouvrir l’aide",
+ "What to do when something does not work. The answers are on this device.": "Que faire quand quelque chose ne marche pas. Les réponses sont sur cet appareil.",
+ "Ask a person": "Demander à quelqu’un",
+ "There is no number to call": "Il n’y a pas de numéro à appeler",
+ "You can write to github.com/OnCrumpet/Crumpet-OS/issues, from a phone or a computer. You need a free account there, and everyone can read what is written.": "Vous pouvez écrire sur github.com/OnCrumpet/Crumpet-OS/issues, depuis un téléphone ou un ordinateur. Il faut un compte gratuit, et tout le monde peut lire ce qui y est écrit.",
+ "They will want to know this.": "On vous le demandera."
 }
