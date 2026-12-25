@@ -32,7 +32,7 @@ quick menu switches it on or off in any other, and that is kept for everyone on 
 button only: with the right one KWin would open a menu of its own.
 
 Moving and pressing make small sounds, never over an app or while something plays. Settings > Sound
-turns them off. They are made from a few notes in `src/clicks.cpp`, all in the key of the music.
+turns them off. They are soft vibraphone notes in the key of the music; [clicks/](clicks/README.md) says which.
 Settings > Home screen has the colour of what stands out. The colours are in `ui/Look.qml`.
 
 The quick menu shows what plays, in any app that tells the system (MPRIS): OK stops it or goes on,

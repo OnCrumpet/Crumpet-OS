@@ -41,7 +41,7 @@ Window {
     // Once for each wish, when a grown-up is there.
     property var wishesTold: []
     function tellWishes() {
-        const here = apps.forChildren().map(app => app.id)
+        const here = Child.offers().map(app => app.id)
         const all = family.children, key = c => c.wishes.filter(app => here.includes(app)).map(app => c.id + " " + app)
         const names = all.filter(c => key(c).some(one => !wishesTold.includes(one))).map(c => c.name)
         wishesTold = [].concat(...all.map(key))
@@ -99,6 +99,7 @@ Window {
         onPower: window.power()
         onMore: app => window.options(app, false, "child")
         // About one thing, or pressing again and again would fill the next minute with it.
+        onTells: (title, text) => notes.say({ topic: "child", icon: "dialog-information", title: title, text: text })
         onTrouble: why => notes.say({ topic: "child", icon: "dialog-warning", title: qsTr("That did not work"), text: why })
         onWantsApp: window.withPin(qsTr("Another app for %1?").arg(child.name), qsTr("A grown-up enters the PIN and chooses one."), () => window.giveApp())
     }
@@ -153,6 +154,7 @@ Window {
         visible: opacity > 0
         // Nobody has to wait for it.
         Column {
+            id: patience
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 80 * Look.u }
             spacing: 14 * Look.u
             visible: starting.slow
@@ -160,7 +162,7 @@ Window {
             Words { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Back") + ":  " + qsTr("Home screen"); color: Look.dim }
         }
         Column {
-            anchors.centerIn: parent
+            anchors { centerIn: parent; verticalCenterOffset: starting.slow ? Math.min(0, starting.height / 2 - 120 * Look.u - patience.height - height / 2) : 0 }
             spacing: 36 * Look.u
             Image {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -397,20 +399,20 @@ Window {
         if (!child) return
         childHome.leave()
         sheet.from = front
-        const { id, name, picture, limits } = child
-        const all = apps.forChildren().filter(app => !child.apps.includes(app.id)), wished = app => child.wishes.includes(app.id)
+        const { id, name } = child
+        const all = Child.offers().filter(app => !child.apps.includes(app.id)), wished = app => child.wishes.includes(app.id)
         // After the first one only the other wishes: whoever has the remote by then may be the child.
         const more = [...all.filter(wished), ...(again ? [] : all.filter(app => !wished(app)))]
         const since = leavings
         const given = trouble => {
             // One PIN is enough for all that they wished for.
             const next = family.child
-            if (!trouble && since === leavings && next && next.id === id && apps.forChildren().some(app => next.wishes.includes(app.id) && !next.apps.includes(app.id))) giveApp(true)
+            if (!trouble && since === leavings && next && next.id === id && Child.offers().some(app => next.wishes.includes(app.id) && !next.apps.includes(app.id))) giveApp(true)
             else { lock(); say(trouble) }
         }
         sheet.ask({ title: qsTr("Another app for %1").arg(name), text: more.length ? qsTr("To take one away again, use Settings on your own home screen.") : qsTr("Every app on this device is here already. Others come from Crumpet Market, on your own home screen."), no: lock,
-            choices: more.length ? [...(again ? [{ label: qsTr("That is all"), sign: "check", run: lock }] : []), ...more.map(app => ({ label: app.name, icon: app.icon, about: (wished(app) ? qsTr("%1 wishes for this.").arg(name) + " " : "") + Child.about(app, child),
-                    run: () => family.ask({ do: "save", child: { id, name, picture, limits, apps: [...child.apps, app.id] } }, given) }))]
+            choices: more.length ? [...(again ? [{ label: qsTr("That is all"), sign: "check", run: lock }] : []), ...more.map(app => ({ label: app.name, icon: app.icon || "", sign: app.sign || "", about: (wished(app) ? qsTr("%1 wishes for this.").arg(name) + " " : "") + Child.about(app, child),
+                    run: () => Child.careful(child, app, what => sheet.ask(what), () => Child.grant(child, app, given), lock) }))]
                 : [{ label: qsTr("All right"), run: lock }] })
     }
     function say(trouble) { if (trouble) notes.say({ icon: "dialog-warning", title: qsTr("That did not work"), text: trouble }) }
@@ -556,6 +558,8 @@ Window {
     }
     Connections {
         target: apps
+        function onCame(id) { notes.say({ topic: id, icon: "dialog-ok", title: qsTr("%1 is here").arg((Games.find(id) || { name: id }).name) }) }
+        function onCouldNotAdd(id) { notes.say({ topic: id, icon: "dialog-warning", title: qsTr("%1 did not come").arg((Games.find(id) || { name: id }).name), text: qsTr("Is this device online, and is there room on it? Try it again where it was allowed.") }) }
         function onCouldNotStart(name, why, runs) { notes.say(runs ? { icon: "clock", title: qsTr("%1 is still starting").arg(name), text: qsTr("It opens by itself when it is ready.") } : { icon: "dialog-warning", title: qsTr("%1 did not open").arg(name), text: why || qsTr("It may still be starting, and then opens by itself. If not, try it once more.") }) }
         function onGone(id, name, asked) {
             windows.closeRemoved(id, name, asked)

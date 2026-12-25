@@ -21,6 +21,7 @@
 #include "playing.h"
 #include "sound.h"
 #include "tv.h"
+#include "saves.h"
 #include "windows.h"
 #include "../setup/src/setup.h"
 #include "../weather/src/clock.h"
@@ -97,7 +98,7 @@ int main(int argc, char **argv)
     Agent agent;
     Playing playing;
     Batteries batteries;
-    Clicks clicks;
+    Clicks clicks(share + u"/clicks"_s);
     Aloud aloud;
     const auto speak = [&] { aloud.setProperty("language", place.property("language")); };
     QObject::connect(&place, &Setup::changed, &aloud, speak);
@@ -110,11 +111,20 @@ int main(int argc, char **argv)
     const auto hold = [&] {
         const QVariantMap child = family.child().toMap();
         const bool grown = family.who() == "grown"_L1;
-        apps.hold(!grown, child.value(u"apps"_s).toStringList());
+        apps.hold(!grown, child.value(u"apps"_s).toStringList(), child.value(u"id"_s).toString());
         // While nobody has said who they are, what the grown-ups left open stays open, covered.
         windows.hold(family.who(), !child.isEmpty(), child.value(u"apps"_s).toStringList());
     };
     QObject::connect(&family, &Family::changed, &apps, hold);
+    QObject::connect(&family, &Family::changed, &apps, [&, tidied = false]() mutable {
+        if (tidied || family.who() != "grown"_L1 || family.children().isEmpty())
+            return;
+        tidied = true;
+        QStringList children;
+        for (const QVariant &child : family.children())
+            children << child.toMap().value(u"id"_s).toString();
+        saves::tidy(children);
+    });
     hold();
     // The person's own file, where there is one.
     Music music(QFileInfo(theirs).path() + u"/music/home.ogg"_s, share + u"/music"_s);

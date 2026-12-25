@@ -1,21 +1,27 @@
 #include "apps.h"
 #include "decide.h"
+#include "saves.h"
 #include "pictures.h"
 #include <KConfig>
 #include <KConfigGroup>
 #include <KShell>
 #include <KDirWatch>
 #include <KIO/ApplicationLauncherJob>
+#include <KIO/CommandLauncherJob>
+#include <KIO/DesktopExecParser>
 #include <KSycoca>
 #include <QCollator>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QLocale>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QProcess>
 #include <QStandardPaths>
 #include <QUrl>
 #include <QDir>
 #include <QSysInfo>
+#include <functional>
 
 using namespace Qt::StringLiterals;
 
@@ -27,6 +33,7 @@ static QStringList removalOf(const KService::Ptr &app)
 Apps::Apps(bool addedEarly, QObject *parent)
     : QObject(parent)
     , m_settings(u"crumpet-home"_s, u"apps"_s)
+    , m_fetch(&m_settings)
     , m_addedEarly(addedEarly)
 {
     connect(KSycoca::self(), &KSycoca::databaseChanged, this, [this] {
@@ -69,6 +76,9 @@ Apps::Apps(bool addedEarly, QObject *parent)
     m_waited.setInterval(25000);
     m_arrives.setSingleShot(true);
     connect(&m_arrives, &QTimer::timeout, this, [this] { arrived(); });
+    connect(&m_fetch, &Fetch::changed, this, &Apps::comingChanged);
+    connect(&m_fetch, &Fetch::came, this, &Apps::came);
+    connect(&m_fetch, &Fetch::couldNot, this, &Apps::couldNotAdd);
     m_ends.setInterval(500);
     connect(&m_ends, &QTimer::timeout, this, [this] {
         if (!runs())
@@ -111,6 +121,7 @@ QVariantMap Apps::about(const QString &id) const
         {u"flatpak"_s, path.contains("/flatpak/"_L1)},
         {u"removable"_s, !removalOf(app).isEmpty()},
         {u"entryOnly"_s, decide::isOnlyAnEntry(id)},
+        {u"ownPlayer"_s, decide::keepsOneForEach(id, path)},
     };
 }
 
@@ -164,6 +175,7 @@ void Apps::read()
         m_lookAgain.start();
     }
     Q_EMIT changed();
+    m_fetch.see(m_ids);
     lookForGone(before);
 }
 
@@ -258,8 +270,38 @@ void Apps::stays(const QString &id, int removal)
     Q_EMIT couldNotRemove(id, m_leaving.take(id).name);
 }
 
-void Apps::hold(bool on, const QStringList &ids)
+bool Apps::canAdd() const
 {
+    static const bool can = !QStandardPaths::findExecutable(u"flatpak"_s).isEmpty();
+    return can;
+}
+
+void Apps::add(const QString &id)
+{
+    if (canAdd() && (!m_held || m_may.contains(id)))
+        m_fetch.add(id);
+}
+
+QString Apps::browserLock() const
+{
+    QFile file(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/crumpet-browser/lock.json"_s);
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    const QJsonObject lock = QJsonDocument::fromJson(file.read(4096)).object();
+    if (lock.value("hash"_L1).toString().isEmpty())
+        return {};
+    return lock.value("homeOnly"_L1).toBool() ? u"home"_s : u"settings"_s;
+}
+
+void Apps::forget(const QString &child)
+{
+    if (!m_held)
+        saves::forget(child);
+}
+
+void Apps::hold(bool on, const QStringList &ids, const QString &child)
+{
+    m_child = child;
     if (on == m_held && ids == m_may)
         return;
     m_held = on;
@@ -282,15 +324,37 @@ QString Apps::entryFor(const QString &windowName) const
 
 void Apps::run(const KService::Ptr &app, const QList<QUrl> &urls)
 {
-    auto *job = new KIO::ApplicationLauncherJob(app);
-    job->setUrls(urls);
+    KJob *job;
+    std::function<qint64()> pid;
+    const QString home = saves::homeOf(m_child);
+    if (!home.isEmpty() && decide::keepsOneForEach(app->desktopEntryName(), app->entryPath())) {
+        // Not with the grown-ups' saved game instead.
+        if (!QDir().mkpath(home)) {
+            arrived();
+            Q_EMIT couldNotStart(app->name(), tr("There is no room for what it saves."), false);
+            return;
+        }
+        QStringList command = KIO::DesktopExecParser(*app, urls).resultingArguments();
+        const QString program = command.takeFirst();
+        auto *own = new KIO::CommandLauncherJob(program, command);
+        own->setProcessEnvironment(saves::environmentOf(m_child, app->desktopEntryName()));
+        own->setDesktopName(app->desktopEntryName());
+        own->setWorkingDirectory(home);
+        job = own;
+        pid = [own] { return own->pid(); };
+    } else {
+        auto *shared = new KIO::ApplicationLauncherJob(app);
+        shared->setUrls(urls);
+        job = shared;
+        pid = [shared] { return shared->pid(); };
+    }
     QElapsedTimer since;
     since.start();
-    connect(job, &KJob::result, this, [this, job, since, begin = ++m_begins, name = app->name()] {
+    connect(job, &KJob::result, this, [this, job, pid, since, begin = ++m_begins, name = app->name()] {
         const bool waited = begin == m_begins && !m_starting.isEmpty();
         if (!job->error()) {
             if (waited)
-                m_process = job->pid();
+                m_process = pid();
             return;
         }
         // D-Bus gives an app 25 seconds to answer. A slow one opens later all the same, so this

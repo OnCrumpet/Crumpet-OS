@@ -84,6 +84,32 @@ QStringList removalOf(const QString &id, const QString &path, const QString &fla
             path.startsWith(QLatin1String("/var/lib/flatpak/")) ? QStringLiteral("--system") : QStringLiteral("--user"), app};
 }
 
+QStringList addingOf(const QString &id)
+{
+    // As Flatpak wants a name to be. It goes to a command.
+    static const QRegularExpression name(QStringLiteral("^[A-Za-z_][A-Za-z0-9_]*([.][A-Za-z0-9_][A-Za-z0-9_-]*){2,}\\z"));
+    if (!name.match(id).hasMatch() || id.size() > 255)
+        return {};
+    return {QStringLiteral("flatpak"), QStringLiteral("install"), QStringLiteral("--noninteractive"), QStringLiteral("--assumeyes"),
+            QStringLiteral("--system"), QStringLiteral("flathub"), id};
+}
+
+bool keepsOneForEach(const QString &id, const QString &path)
+{
+    // Not every game: Steam and others like it would want an account, and all their games again.
+    static const QStringList games = {QStringLiteral("net.sourceforge.ExtremeTuxRacer"), QStringLiteral("net.hhoney.rota"), QStringLiteral("de.informationsanarchistik.teapot.megamichi.duckrun"),
+                                      QStringLiteral("org.gottcode.CuteMaze"), QStringLiteral("org.gnome.TwentyFortyEight"), QStringLiteral("net.supertuxkart.SuperTuxKart"),
+                                      QStringLiteral("org.supertuxproject.SuperTux"), QStringLiteral("com.agateau.PixelWheels"), QStringLiteral("org.kde.gcompris")};
+    // What one person added for themselves is only found from that person's own folder.
+    return path.startsWith(QLatin1String("/var/lib/flatpak/")) && games.contains(id);
+}
+
+bool isChild(const QString &id)
+{
+    static const QRegularExpression child(QStringLiteral("^c[0-9]{1,9}\\z"));
+    return child.match(id).hasMatch();
+}
+
 QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed, bool addedEarly)
 {
     QStringList row;

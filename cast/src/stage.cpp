@@ -32,7 +32,9 @@ Stage::Stage(Guests *guests, Player *player, Kids *kids, QObject *parent)
         Q_EMIT turned();
     });
     connect(player, &Player::failed, this, [this] {
-        m_trouble = tr("This could not be shown. Many apps with paid films only let their own app or a certified device show them. Open that app or its website on the TV instead.");
+        // What is on the phone itself has nothing to do with apps for paid films.
+        m_trouble = !m_items.isEmpty() && rules::isFromHome(m_items[m_at]) ? tr("This could not be shown. Try sending it once more.")
+            : tr("This could not be shown. Many apps with paid films only let their own app or a certified device show them. Open that app or its website on the TV instead.");
         m_items.clear();
         m_at = 0;
         Q_EMIT changed();

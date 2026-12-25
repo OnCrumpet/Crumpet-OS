@@ -1,0 +1,5 @@
+# On the first start KDE tidies up what Plasma 5 left behind. There is nothing to tidy up here,
+# and it takes the shortcuts Bigscreen has just made with it: a remote's Home button then does
+# nothing until the second start. This says that it has been done.
+[plasma6.0-remove-old-shortcuts.upd]
+done=plasma6.0-remove-old-shortcuts
