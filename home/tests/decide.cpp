@@ -282,6 +282,34 @@ private Q_SLOTS:
         QVERIFY(pointerSpeed(1200) > 0.6);
         QCOMPARE(pointerSpeed(1200), pointerSpeed(60000));
     }
+    void pressingAgainAndAgainGetsFaster()
+    {
+        struct Seen : Hand::Mouse {
+            QPointF at;
+            void move(QPointF by) override { at += by; }
+            void button(bool) override {}
+            void back(bool) override {}
+        } seen;
+        Hand hand(seen);
+        qint64 now = 1000;
+        const auto press = [&](Hand::Key key) {
+            seen.at = {};
+            hand.key(key, true, now);
+            hand.step(now + 100);
+            hand.key(key, false, now + 100);
+            now += 300;
+            return std::abs(seen.at.x());
+        };
+        const double first = press(Hand::Right);
+        for (int i = 0; i < 6; ++i)
+            press(Hand::Right);
+        QVERIFY(press(Hand::Right) > 5 * first);
+        // The other way it starts slowly, to come back to what was passed, and so it does after a pause.
+        QCOMPARE(press(Hand::Left), first);
+        press(Hand::Left);
+        now += 1000;
+        QCOMPARE(press(Hand::Left), first);
+    }
     void nothingStaysHeldInAnApp()
     {
         struct Seen : Hand::Mouse {

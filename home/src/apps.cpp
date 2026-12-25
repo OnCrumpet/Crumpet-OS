@@ -157,8 +157,10 @@ void Apps::read()
     m_row = decide::arrange(saved, home, m_removed, m_addedEarly);
     const auto fill = [this](QVariantList &list, const QStringList &ids) {
         list.clear();
+        // One that is being removed is gone from here at once. If that fails it comes back, with a note.
         for (const QString &id : ids)
-            list << about(id);
+            if (!m_leaving.contains(id) && !m_along.contains(id))
+                list << about(id);
     };
     m_offered = decide::forChildren(m_row + others);
     fill(m_home, m_held ? QStringList() : m_row);
@@ -261,6 +263,7 @@ void Apps::uninstall(const QString &id)
     });
     const QString program = command.takeFirst();
     process->start(program, command);
+    read();
 }
 
 void Apps::stays(const QString &id, int removal)
@@ -268,7 +271,9 @@ void Apps::stays(const QString &id, int removal)
     if (m_leaving.value(id).removal != removal)
         return;
     m_along.removeIf([&](const auto &one) { return one.value() == id; });
-    Q_EMIT couldNotRemove(id, m_leaving.take(id).name);
+    const QString name = m_leaving.take(id).name;
+    read();
+    Q_EMIT couldNotRemove(id, name);
 }
 
 bool Apps::canAdd() const

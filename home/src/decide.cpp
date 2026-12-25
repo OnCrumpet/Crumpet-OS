@@ -311,6 +311,12 @@ double pointerSpeed(qint64 held)
     return 0.08 + 0.72 * far * far;
 }
 
+qint64 heldBefore(qint64 before, qint64 pause)
+{
+    // Whoever stops for longer looks where it is, and wants the slow start again.
+    return pause < 600 ? std::min<qint64>(before + 150, 1200) : 0;
+}
+
 void Hand::key(Key key, bool down, qint64 now)
 {
     if (key == Ok) {
@@ -319,13 +325,17 @@ void Hand::key(Key key, bool down, qint64 now)
         if (m_back != down)
             m_mouse.back(m_back = down);
     } else if (!down) {
-        m_arrows.remove(key);
+        if (m_arrows.remove(key) && m_arrows.isEmpty()) {
+            m_before = key;
+            m_ran = now - m_since;
+            m_ended = now;
+        }
     } else {
         const bool first = m_arrows.isEmpty();
         m_arrows.insert(key);
         if (first) {
             // The shortest press moves it too.
-            m_since = now;
+            m_since = now - (key == m_before ? heldBefore(m_ran, now - m_ended) : 0);
             m_last = now - 16;
             step(now);
         }
@@ -346,6 +356,7 @@ void Hand::step(qint64 now)
 void Hand::letGo()
 {
     m_arrows.clear();
+    m_before = Ok;
     press(m_grip.letGo());
     if (m_back)
         m_mouse.back(m_back = false);

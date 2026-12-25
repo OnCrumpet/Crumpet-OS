@@ -87,7 +87,7 @@ Window {
                 anchors { left: who.right; leftMargin: 26 * Look.u; right: parent.right; rightMargin: 32 * Look.u; verticalCenter: parent.verticalCenter }
                 spacing: 4 * Look.u
                 Words { width: parent.width; text: notes.note ? notes.note.title : ""; font { pixelSize: 28 * Look.u; weight: Font.DemiBold } }
-                Words { width: parent.width; visible: text !== ""; text: notes.note && notes.note.text || ""; color: Look.dim; wrapMode: Text.Wrap; maximumLineCount: 3; font.pixelSize: 25 * Look.u }
+                Words { width: parent.width; visible: text !== ""; text: notes.note && notes.note.text || ""; color: Look.dim; wrapMode: Text.Wrap; maximumLineCount: 5; font.pixelSize: 25 * Look.u }
             }
         }
     }

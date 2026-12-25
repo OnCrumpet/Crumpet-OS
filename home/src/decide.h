@@ -134,6 +134,9 @@ private:
 /// How fast an arrow that is held for so long moves the pointer, in heights of the screen in a second:
 /// slowly at first, or nobody would meet a small button.
 double pointerSpeed(qint64 held);
+/// The same for an arrow that is pressed again and again, as most people do with a remote: from how long
+/// the presses before were held together, and how long ago the last one ended.
+qint64 heldBefore(qint64 before, qint64 pause);
 
 /// The arrows, OK and a controller's Back while they are a mouse. Whatever it pressed it also lets go,
 /// or it would go on in an app that nobody holds a key for.
@@ -162,6 +165,8 @@ private:
     Grip m_grip;
     QSet<Key> m_arrows;
     qint64 m_since = 0, m_last = 0;
+    Key m_before = Ok; // the arrow that was let go last
+    qint64 m_ran = 0, m_ended = 0;
     bool m_back = false;
 };
 

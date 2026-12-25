@@ -53,8 +53,8 @@ Window {
     // The light behind the page is of the colour of the app the remote is on.
     Item {
         anchors.fill: parent
-        // In the settings it is the person's own colour.
-        property color light: window.stage !== "grown" ? Look.surface : settings.shown ? Qt.darker(Look.deepAccent, 2.4) : home.light
+        // In the settings it is the person's own colour, and everywhere once they have chosen another than ours.
+        property color light: window.stage !== "grown" ? Look.surface : settings.shown ? Qt.darker(Look.deepAccent, 2.4) : device.colour !== "orange" ? Qt.darker(Look.deepAccent, 2) : home.light
         property bool second: false
         onLightChanged: settle.restart()
         // Not for every app that is only passed on the way.
@@ -295,7 +295,8 @@ Window {
             // A window that no app is known by has its own name there.
             if (app && apps.tellsTheWay(app.id || app.icon, family.who)) {
                 window.wayOutOf = app.id || app.icon
-                notes.say({ topic: "way", icon: "go-home", title: pads.buttons.ok && !pads.buttons.home ? qsTr("The middle button leads to the home screen") : qsTr("Home leads to the home screen"), text: tv.found && !pads.buttons.ok ? qsTr("Back may do nothing in this app. On the TV's own remote, hold Back.") : qsTr("Back may do nothing in this app. What you leave stays open.") })
+                const mouse = pointer.able && !pointer.on ? "\n" + qsTr("If the arrows do nothing, the quick menu has a pointer.") : ""
+                notes.say({ topic: "way", icon: "go-home", title: pads.buttons.ok && !pads.buttons.home ? qsTr("The middle button leads to the home screen") : qsTr("Home leads to the home screen"), text: (tv.found && !pads.buttons.ok ? qsTr("Back may do nothing in this app. On the TV's own remote, hold Back.") : qsTr("Back may do nothing in this app. What you leave stays open.")) + mouse })
             }
         }
     }
@@ -465,7 +466,7 @@ Window {
         }
         const open = app.window || windows.windowOf(app.id)
         const choices = [{ label: open ? qsTr("Go to it") : qsTr("Open"), sign: "open", run: () => open ? windows.goTo(open) : apps.start(app.id) }]
-        if (open) choices.push({ label: qsTr("Close it"), sign: "close", run: () => windows.close(open) })
+        if (open) choices.push({ label: qsTr("Close it"), sign: "close", run: () => isWindow ? windows.close(open) : windows.closeApp(open) })
         if (group === "child") {
             sheet.from = childHome
             sheet.ask({ title: app.name, text: app.about || "", icon: app.icon, choices: choices })

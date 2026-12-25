@@ -35,6 +35,8 @@ public:
     Q_INVOKABLE void goHome();
     Q_INVOKABLE void goTo(const QString &window);
     Q_INVOKABLE void close(const QString &window);
+    /// With all the windows that its app has open now.
+    Q_INVOKABLE void closeApp(const QString &window);
     /// Takes a new picture of a window. It is in `open` a moment later.
     Q_INVOKABLE void look(const QString &window) { takePicture(window); }
     /// The window of an app, or an empty text.
@@ -74,6 +76,7 @@ private:
     void update();
     void takePicture(const QString &id);
     bool may(const Open &open) const;
+    bool ofOneApp(const Open &one, const Open &other) const;
     bool theirs(const Open &open) const { return open.whose == m_who; }
     void refuse(const QString &id);
     void askToClose(const QString &id, bool say = true);
@@ -95,6 +98,8 @@ private:
     QString m_going; // Chosen here by the person, so what was in front did not lead there.
     QStringList m_may;
     QStringList m_begun; // what they started since they have it
+    QStringList m_closing; // The other windows of an app that the person closes.
+    QElapsedTimer m_closingSince;
     qint64 m_since = 0; // when that was, in the kernel's ticks
     bool m_held = false;
     bool m_grown = true; // A grown-up has the device. Not so while nobody has said who has it.

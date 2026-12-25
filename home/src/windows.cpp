@@ -158,12 +158,15 @@ void Windows::removed(const QString &id)
     const QString app = open->app, from = open->from;
     const quint32 pid = open->pid;
     m_all.remove(open - m_all.constData());
+    m_closing.removeOne(id);
+    if (m_closingSince.isValid() && m_closingSince.elapsed() > 10000)
+        m_closing.clear();
     Pictures::forget(id);
     if (m_front == id) {
         // A program may ask something before its own window was ever in front, as VLC does the first
         // time. Once answered, that window comes. In a Flatpak many have the same number.
         const auto next = std::ranges::find_if(m_all, [&](const Open &one) {
-            return one.window && !one.window->isMinimized() && !one.window->skipTaskbar() && (!m_held || may(one)) && one.app == app && (!app.isEmpty() || one.pid == pid);
+            return one.window && !one.window->isMinimized() && !one.window->skipTaskbar() && (!m_held || may(one)) && (m_closing.contains(one.id) || (one.app == app && (!app.isEmpty() || one.pid == pid)));
         });
         // KWin would show whatever app was under it. Closing an app leads to the one it was opened
         // from, else home.
@@ -172,6 +175,10 @@ void Windows::removed(const QString &id)
                 next->from = from;
             m_next = next->id;
             next->window->requestActivate();
+            // It does not listen while a box of the same app is open in front of it, as in LibreOffice.
+            // Asked once more only, since by now it may have a question about something that is not saved.
+            if (m_closing.removeOne(next->id))
+                next->window->requestClose();
         } else if (const Open *before = find(from); before && before->window && !before->window->isMinimized() && !before->window->skipTaskbar() && (!m_held || may(*before)))
             before->window->requestActivate();
         else {
@@ -392,6 +399,28 @@ void Windows::close(const QString &id)
 {
     m_apps->arrived(); // Closed by the person, so it is not to come back.
     askToClose(id);
+}
+
+/// A box may have another name than what it belongs to, or one that no app is known by.
+bool Windows::ofOneApp(const Open &one, const Open &other) const
+{
+    // In a Flatpak many have the same number.
+    return (one.app == other.app && !one.app.isEmpty()) || (one.pid == other.pid && (one.app.isEmpty() || other.app.isEmpty()))
+        || one.window->parentWindow() == other.window || other.window->parentWindow() == one.window;
+}
+
+void Windows::closeApp(const QString &id)
+{
+    m_closing.clear();
+    if (const Open *open = find(id); open && open->window)
+        for (const Open &other : std::as_const(m_all))
+            if (other.id != id && other.window && !other.window->skipTaskbar() && (!m_held || may(other)) && ofOneApp(*open, other))
+                m_closing << other.id;
+    m_closingSince.start();
+    close(id);
+    for (const QString &other : std::as_const(m_closing))
+        if (const Open *open = find(other))
+            open->window->requestClose();
 }
 
 void Windows::askToClose(const QString &id, bool say)
