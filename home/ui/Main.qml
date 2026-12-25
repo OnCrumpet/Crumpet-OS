@@ -20,7 +20,19 @@ Window {
     // Somebody gives the remote away, and the service has not written it down yet. The question "Who is
     // watching?" does not wait for that: on a slow device it is seconds, with nothing marked and no word.
     property bool handingOver: false
-    function handOver() { handingOver = true; family.ask({ do: "be", who: null }, trouble => { handingOver = false; if (trouble) say(trouble) }) }
+    function handOver() { handingOver = true; unanswered = false; giveAway() }
+    // Only an answer ends it. Without one the last thing known is still "a grown-up", and a child who has the
+    // remote by now would get their home screen. So the question stays, and the service is asked again.
+    property bool unanswered: false
+    function giveAway() {
+        family.ask({ do: "be", who: null }, (trouble, answer) => {
+            if (!handingOver) return
+            if (answer && answer.who !== undefined) handingOver = false
+            else { asksAgain.restart(); if (unanswered) return; unanswered = true }
+            say(trouble)
+        })
+    }
+    Timer { id: asksAgain; interval: 3000; onTriggered: if (window.handingOver) window.giveAway() }
     // Whose home screen it is: "grown", "child", "over" when a child's time is, or "who" when
     // nobody has said yet who is there.
     readonly property string stage: handingOver ? "who" : family.who === "grown" ? "grown" : !family.child ? "who" : family.child.left === 0 ? "over" : "child"
@@ -143,7 +155,8 @@ Window {
         before: window.lastWho
         anchors.fill: parent
         visible: window.stage === "who"
-        onGrown: window.withPin(qsTr("Grown-ups only"), qsTr("Enter the PIN of this device."), () => family.ask({ do: "be", who: "grown" }))
+        onGrown: window.withPin(qsTr("Grown-ups only"), qsTr("Enter the PIN of this device."), () => family.ask({ do: "be", who: "grown" }, why => { if (!why) window.handingOver = false }))
+        onChosen: window.handingOver = false
         onPower: window.power()
         onTrouble: why => window.say(why)
     }
