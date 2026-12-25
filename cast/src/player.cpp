@@ -55,7 +55,9 @@ QStringList Player::command(const Item &item, const QString &keys, const QString
 
     QStringList mpv{u"mpv"_s, u"--no-config"_s, u"--load-scripts=no"_s, u"--ytdl=no"_s, u"--osc=no"_s, u"--load-console=no"_s, u"--load-stats-overlay=no"_s,
         u"--load-select=no"_s, u"--load-positioning=no"_s, u"--load-commands=no"_s, u"--load-context-menu=no"_s,
-        u"--input-default-bindings=no"_s, u"--input-conf=/tmp/keys.conf"_s, u"--input-ipc-client=fd://3"_s, u"--input-media-keys=no"_s, u"--input-terminal=no"_s, u"--msg-level=all=warn"_s,
+        u"--input-default-bindings=no"_s, u"--input-conf=/tmp/keys.conf"_s, u"--input-ipc-client=fd://3"_s, u"--input-media-keys=no"_s, u"--input-terminal=no"_s,
+        u"--input-ar-delay=500"_s, // An unhurried press of Left is still one press.
+        u"--msg-level=all=warn"_s,
         u"--fullscreen=no"_s, u"--border=no"_s, u"--window-maximized=yes"_s, u"--force-window=immediate"_s, u"--background-color=#000000"_s,
         u"--wayland-app-id=io.github.oncrumpet.cast"_s, u"--title=$>"_s + Stage::tr("Cast to this TV"), u"--stop-screensaver=always"_s, u"--cursor-autohide=always"_s,
         u"--gpu-context=waylandvk,wayland"_s, u"--hwdec=auto-safe"_s, u"--ao=pulse,null"_s, u"--image-display-duration=inf"_s, u"--osd-font=Inter"_s, u"--osd-font-size=30"_s,
@@ -130,7 +132,7 @@ void Player::play(const Item &item)
             return;
         }
         int id = 0;
-        for (const auto *what : {"time-pos", "duration", "pause", "volume", "mute", "seekable"})
+        for (const auto *what : {"time-pos", "duration", "pause", "volume", "mute"})
             say({u"observe_property"_s, ++id, QLatin1StringView(what)});
         say({u"set_property"_s, u"volume"_s, m_volume * 100});
         say({u"set_property"_s, u"mute"_s, m_muted});
@@ -213,6 +215,7 @@ bool Player::begin(const Item &item)
 void Player::load(const Item &item)
 {
     m_loaded = false;
+    m_sinceKey.invalidate();
     // A part of the film before says nothing about this one.
     mark(-1, -1);
     say({u"set_property"_s, u"pause"_s, false});
@@ -249,12 +252,12 @@ void Player::hear(const QJsonObject &said)
         if (name == "time-pos"_L1 && now.isDouble() && m_loaded) {
             m_at = std::max(0.0, now.toDouble());
             // Someone moved on past the part: mpv does not go back to it from there.
-            if (m_to >= 0 && m_at > m_to + 2) {
+            m_inPart |= m_at <= m_to;
+            if (m_inPart && m_at > m_to + 2) {
                 mark(-1, -1);
                 note(Stage::tr("Nothing is repeated any more."), 3000);
             }
-        } else if (name == "seekable"_L1)
-            m_seekable = now.toBool(true);
+        }
         else if (name == "duration"_L1 && m_loaded)
             m_length = now.toDouble();
         else if (name == "volume"_L1 && now.isDouble())
@@ -318,14 +321,18 @@ void Player::press(const QString &key)
         return;
     } else if (key == QLatin1StringView(backWord) || key == QLatin1StringView(onWord)) {
         // A key held down comes many times a second, faster than a slow device finds the places.
-        if (key == m_lastKey && m_sinceKey.isValid() && m_sinceKey.elapsed() < 150)
+        const qint64 since = m_sinceKey.isValid() ? m_sinceKey.elapsed() : 1000;
+        if (key == m_lastKey && since < 150)
             return;
         m_lastKey = key;
         m_sinceKey.start();
         const bool back = key == QLatin1StringView(backWord);
         // Said first: on a slow device the picture takes a moment to follow.
         note(back ? Stage::tr("10 seconds back") : Stage::tr("10 seconds on"), 2000);
-        say({u"osd-bar"_s, u"seek"_s, back ? -10 : 10, u"relative+exact"_s});
+        // From where the press before leads to, and never so far that the film ends by it.
+        const double from = since < 1000 ? m_goal : m_at;
+        m_goal = back ? std::max(0.0, from - 10) : m_length > 0 ? std::max(from, std::min(from + 10, m_length - 3)) : from + 10;
+        say({u"osd-bar"_s, u"seek"_s, m_goal, u"absolute+exact"_s});
     } else if (key == QLatin1StringView(repeatWord)) {
         if (m_from < 0) {
             mark(m_at, -1);
@@ -350,11 +357,12 @@ void Player::mark(double from, double to)
 {
     m_from = from;
     m_to = to;
+    m_inPart = false; // What mpv said until now may be from a little behind the end.
     say({u"set_property"_s, u"ab-loop-a"_s, from < 0 ? QJsonValue(u"no"_s) : QJsonValue(from)});
     say({u"set_property"_s, u"ab-loop-b"_s, to < 0 ? QJsonValue(u"no"_s) : QJsonValue(to)});
 }
 
-bool Player::canSeek() const { return m_seekable && !m_screen && !rules::isPicture(m_item); }
+bool Player::canSeek() const { return !m_screen && !rules::isPicture(m_item); }
 
 void Player::note(const QString &text, int milliseconds) { say({u"show-text"_s, text, milliseconds}); }
 

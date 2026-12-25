@@ -502,6 +502,8 @@ private Q_SLOTS:
         QCOMPARE(keys.value("UP"), QByteArray("script-message ") + Player::repeatWord);
         for (const char *key : {"ESC", "BS", "GO_BACK", "STOP", "CLOSE_WIN"})
             QCOMPARE(keys.value(key), "quit " + QByteArray::number(Player::endedByHand));
+        // Otherwise a press of a third of a second counts twice.
+        QVERIFY(Player::command({}, u"keys"_s, u"screen"_s).contains(u"--input-ar-delay=500"_s));
     }
 
     /// What the arrows do is said at once, before the picture follows.
@@ -512,22 +514,41 @@ private Q_SLOTS:
         item.url = QUrl(u"http://192.0.2.7/a.mp4"_s);
         player.play(item);
         const auto press = [&player](const char *word) { player.press(word); };
+        const auto says = [&player](const char *name, double value) {
+            player.event(QByteArray("{\"event\":\"property-change\",\"name\":\"") + name + "\",\"data\":" + QByteArray::number(value) + '}');
+        };
         press(Player::backWord);
         QVERIFY(player.told.isEmpty()); // Nothing is there yet.
         player.seen();
+        says("duration", 60);
+        says("time-pos", 30);
         press(Player::backWord);
         QCOMPARE(player.told.size(), 2);
         QVERIFY(player.told[0].contains(u"[\"show-text\",\"10 seconds back\""_s));
-        QVERIFY(player.told[1].contains(u"\"seek\",-10,\"relative+exact\"]"_s));
+        QVERIFY(player.told[1].contains(u"\"seek\",20,\"absolute+exact\"]"_s));
         press(Player::onWord);
         QVERIFY(player.told[0].contains(u"\"10 seconds on\""_s));
-        QVERIFY(player.told[1].contains(u"\"seek\",10,\"relative+exact\"]"_s));
+        QVERIFY(player.told[1].contains(u"\"seek\",30,\"absolute+exact\"]"_s));
         // Held down it comes again and again, but not faster than a slow device can follow.
         press(Player::onWord);
         QVERIFY(player.told.isEmpty());
         QTest::qWait(200);
         press(Player::onWord);
-        QCOMPARE(player.told.size(), 2);
+        // The second goes on from the first, also where the picture has not followed yet.
+        QVERIFY(player.wasTold(u"\"seek\",40,"_s));
+        // Never over the end, which would close the film.
+        says("time-pos", 55);
+        QTest::qWait(1100);
+        press(Player::onWord);
+        QVERIFY(player.wasTold(u"\"seek\",57,"_s));
+        says("time-pos", 59);
+        QTest::qWait(1100);
+        press(Player::onWord);
+        QVERIFY(player.wasTold(u"\"seek\",59,"_s));
+        says("time-pos", 4);
+        QTest::qWait(1100);
+        press(Player::backWord);
+        QVERIFY(player.wasTold(u"\"seek\",0,"_s));
         press("something");
         QVERIFY(player.told.isEmpty());
         // Pausing says what the arrows are for. Going on doesn't.
@@ -566,6 +587,10 @@ private Q_SLOTS:
         up(50);
         player.told.clear();
         const auto plays = [&player](double at) { player.event(QByteArray("{\"event\":\"property-change\",\"name\":\"time-pos\",\"data\":" + QByteArray::number(at) + '}')); };
+        plays(52.5); // Said before mpv turned back.
+        QVERIFY(player.told.isEmpty());
+        plays(50.4);
+        plays(40);
         plays(50.4);
         plays(35);
         QVERIFY(player.told.isEmpty());
@@ -599,25 +624,6 @@ private Q_SLOTS:
                 QVERIFY(player.told.isEmpty());
             }
         }
-    }
-
-    /// Nor have many live channels, which only mpv can tell.
-    void aLiveChannel()
-    {
-        Pretend player;
-        Item item;
-        item.url = QUrl(u"https://news.example/live.m3u8"_s);
-        player.play(item);
-        player.event(R"({"event":"property-change","name":"seekable","data":false})");
-        player.seen();
-        player.press(Player::backWord);
-        QVERIFY(player.told.isEmpty());
-        player.press(Player::okWord);
-        QVERIFY(player.wasTold(u"cycle"_s) && !player.wasTold(u"Up repeats a part"_s));
-        // The next one may have a length again.
-        player.event(R"({"event":"property-change","name":"seekable"})");
-        player.press(Player::backWord);
-        QVERIFY(!player.told.isEmpty());
     }
 
     /// A film that a phone in the house sent has nothing to do with paid films.

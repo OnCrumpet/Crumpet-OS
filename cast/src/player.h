@@ -63,7 +63,7 @@ private:
     void press(const QString &key);
     void note(const QString &text, int milliseconds);
     void mark(double from, double to);
-    /// It has a length to move in. A live screen, a picture and many live channels have none.
+    /// It has a length to move in. A live screen and a picture have none.
     bool canSeek() const;
     void set(State state);
     bool openSound();
@@ -79,7 +79,8 @@ private:
     Item m_item;
     double m_from = -1; ///< where the part to repeat begins, if one was chosen
     double m_to = -1; ///< where it ends, while it is repeated
-    bool m_seekable = true;
+    bool m_inPart = false;
+    double m_goal = 0; ///< where the arrows lead, which m_at reaches a little later
     QString m_lastKey;
     QElapsedTimer m_sinceKey;
     double m_at = 0, m_length = 0, m_volume = 1, m_speed = 1;
