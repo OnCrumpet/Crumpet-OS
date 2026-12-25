@@ -193,6 +193,35 @@ QList<Day> days(const QList<Step> &steps, const QDateTime &when, const QTimeZone
     return days;
 }
 
+QList<Part> parts(const QList<Step> &steps, const QDateTime &when, const QDate &date, const QTimeZone &zone)
+{
+    QList<Part> parts;
+    QDateTime told; // the forecast is told up to here
+    for (qsizetype at = qMax(0, indexAt(steps, when)); at < steps.size(); ++at) {
+        const Step &step = steps[at];
+        const bool hourly = !step.symbol1.isEmpty();
+        const QString symbol = hourly ? step.symbol1 : step.symbol6;
+        // The last steps an hour apart can already speak of six hours each, which overlap.
+        if (symbol.isEmpty() || (told.isValid() && step.at < told))
+            continue;
+        const int hours = hourly ? 1 : 6;
+        told = step.at.addSecs(hours * 3600);
+        // As in days(): the hour we are in can have begun yesterday.
+        if (qMax(step.at, qMin(when, step.at.addSecs(3600))).toTimeZone(zone).date() != date)
+            continue;
+        Part part{step.at, hours, *step.warm, *step.warm, symbol, (hourly ? step.rain1 : step.rain6).value_or(0), step.wind};
+        if (!hourly) {
+            part.low = std::min(part.low, step.low6.value_or(part.low));
+            part.high = std::max(part.high, step.high6.value_or(part.high));
+        }
+        for (qsizetype next = at + 1; next < steps.size() && steps[next].at <= told; ++next)
+            if (steps[next].wind)
+                part.wind = std::max(part.wind.value_or(0), *steps[next].wind);
+        parts << part;
+    }
+    return parts;
+}
+
 QDateTime until(const QByteArray &expires, const QDateTime &now)
 {
     // Qt's own reader of such dates does not know "GMT", which is what HTTP writes.
