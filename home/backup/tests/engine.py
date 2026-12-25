@@ -1,5 +1,5 @@
 """Backs up a made-up person and puts everything back on another device, with the real restic."""
-import concurrent.futures, contextlib, datetime, io, importlib.machinery, importlib.util, json, os, shutil, subprocess, sys, tempfile, time, unittest, unittest.mock
+import concurrent.futures, contextlib, datetime, io, importlib.machinery, importlib.util, json, os, shutil, signal, subprocess, sys, tempfile, time, unittest, unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.dont_write_bytecode = True
@@ -877,18 +877,30 @@ class EngineTest(unittest.TestCase):
             self.assertRegex(text, rf"\b{error}:", error)
 
 
+def by_itself(file, name):
+    """One test in a process of its own. What it says goes into a file: a program that a failed test left behind
+    would hold a pipe open, and the build would wait for it."""
+    with tempfile.TemporaryFile("w+", errors="replace") as said:
+        one = subprocess.Popen([sys.executable, file, name], stdout=said, stderr=said, start_new_session=True)
+        one.wait()
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(one.pid, signal.SIGKILL)
+        said.seek(0)
+        return one.returncode, said.read()
+
+
 def side_by_side(case, file):
     """restic takes its time over every key, on purpose."""
     if len(sys.argv) > 1:
         unittest.main()
     names = unittest.defaultTestLoader.getTestCaseNames(case)
     with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
-        done = list(pool.map(lambda n: subprocess.run([sys.executable, file, f"{case.__name__}.{n}"], capture_output=True, text=True, errors="replace"), names))
-    for name, one in zip(names, done):
-        print("ok    " if one.returncode == 0 else "FAILED", name)
-        if one.returncode:
-            print(one.stderr)
-    sys.exit(any(one.returncode for one in done) or not names)
+        done = list(pool.map(lambda n: by_itself(file, f"{case.__name__}.{n}"), names))
+    for name, (code, said) in zip(names, done):
+        print("ok    " if code == 0 else "FAILED", name)
+        if code:
+            print(said)
+    sys.exit(any(code for code, _ in done) or not names)
 
 
 if __name__ == "__main__":
