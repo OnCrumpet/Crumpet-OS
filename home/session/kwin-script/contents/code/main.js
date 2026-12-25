@@ -26,7 +26,8 @@ function arrange(window) {
 }
 
 function overHome(window) {
-    const under = workspace.stackingOrder.filter(one => one !== window && one.normalWindow && !one.minimized)
+    // To KWin, the notes and the volume that lie over everything are windows like others.
+    const under = workspace.stackingOrder.filter(one => one !== window && one.normalWindow && !one.minimized && !/^crumpet-/.test(one.resourceClass.toString()))
     return under.length > 0 && under[under.length - 1].resourceClass.toString() === "io.github.oncrumpet.home"
 }
 

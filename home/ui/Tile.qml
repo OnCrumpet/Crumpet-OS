@@ -12,6 +12,7 @@ FocusScope {
     // As it was when the remote came. Every new one would be read aloud, over everything else.
     property int doneThen: -1
     onChosenChanged: if (chosen) doneThen = done
+    onDoneChanged: if (done < 0) doneThen = -1
     signal opened
     signal more
     width: (window ? 400 : 320) * Look.u
