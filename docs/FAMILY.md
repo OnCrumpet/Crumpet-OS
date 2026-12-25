@@ -47,6 +47,8 @@ the device has to be erased.
 - **It holds a child, not a program.** Every app runs as the same user as the home screen, and an
   app made for it could change the home screen's files or start another. Do not give a child a
   terminal or a file manager.
+- In an app that only knows a mouse, the arrows of the remote move a pointer. So a child reaches all of
+  its menus without a mouse too, also the windows with which it opens and saves files.
 - It does not look at what is shown inside an app. Crumpet Browser opens any website, unless the
   parental lock in its own settings keeps it to the sites on its first page.
 - Apps are signed in to the same accounts for everybody on the device, a game that is not

@@ -476,5 +476,10 @@
  "%1 is here": "%1 ist da",
  "%1 did not come": "%1 ist nicht angekommen",
  "Is this device online, and is there room on it? Try it again where it was allowed.": "Ist dieses Gerät online, und ist genug Platz darauf? Versuche es dort noch einmal, wo es erlaubt wurde.",
- "There is no room for what it saves.": "Für das, was es speichert, ist kein Platz."
+ "There is no room for what it saves.": "Für das, was es speichert, ist kein Platz.",
+ "The arrows move a pointer": "Die Pfeile bewegen einen Zeiger",
+ "For apps that need a mouse.": "Für Apps, die eine Maus brauchen.",
+ "The button stays down": "Die Taste bleibt gedrückt",
+ "Move the arrows to draw or drag. %1 lets go.": "Mit den Pfeilen zeichnest oder ziehst du. %1 lässt los.",
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1 klickt. Gedrückt halten zum Zeichnen. Im Schnellmenü lässt es sich ausschalten."
 }

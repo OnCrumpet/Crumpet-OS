@@ -1,6 +1,7 @@
 #include "decide.h"
 #include <QRegularExpression>
 #include <algorithm>
+#include <QSet>
 #include <QtMath>
 
 namespace decide {
@@ -242,6 +243,103 @@ HomeButton::Said HomeButton::up(qint64 now)
     const Said said = m_told ? Nothing : now - m_since >= holdAfter ? Held : Pressed;
     m_since = -1;
     return said;
+}
+
+bool onlyKnowsMouse(const QString &app)
+{
+    // [From knowing them, not tried: only KolourPaint was, and Tux Paint up to its title.] The quick menu has a switch
+    // for every app, and what was chosen there counts more.
+    using namespace Qt::StringLiterals;
+    static const QSet<QString> known{
+        // For children, and for drawing
+        u"org.tuxpaint.Tuxpaint"_s, u"org.kde.ktuberling"_s, u"org.kde.gcompris"_s, u"org.kde.blinken"_s,
+        u"org.kde.kolourpaint"_s, u"com.github.maoschanz.drawing"_s, u"org.kde.krita"_s, u"org.gimp.GIMP"_s, u"org.inkscape.Inkscape"_s,
+        // Cards and tiles
+        u"io.sourceforge.pysolfc.PySolFC"_s, u"org.gnome.Aisleriot"_s, u"org.gnome.Mahjongg"_s, u"org.kde.kpat"_s,
+        u"org.kde.kmahjongg"_s, u"org.kde.kshisen"_s};
+    return known.contains(app);
+}
+
+Grip::Does Grip::down(qint64 now)
+{
+    if (m_since >= 0) // Two keys for OK, or a held one that repeats.
+        return Nothing;
+    if (m_stays) {
+        m_stays = false;
+        return Release;
+    }
+    m_since = now;
+    m_moved = false;
+    return Press;
+}
+
+Grip::Does Grip::up(qint64 now)
+{
+    if (m_since < 0)
+        return Nothing;
+    m_stays = !m_moved && now - m_since >= staysAfter;
+    m_since = -1;
+    return m_stays ? Stays : Release;
+}
+
+Grip::Does Grip::letGo()
+{
+    const bool held = m_since >= 0 || m_stays;
+    m_since = -1;
+    m_stays = false;
+    return held ? Release : Nothing;
+}
+
+double pointerSpeed(qint64 held)
+{
+    const double far = std::clamp(held / 1200.0, 0.0, 1.0);
+    return 0.08 + 0.72 * far * far;
+}
+
+void Hand::key(Key key, bool down, qint64 now)
+{
+    if (key == Ok) {
+        press(down ? m_grip.down(now) : m_grip.up(now));
+    } else if (key == Back) {
+        if (m_back != down)
+            m_mouse.back(m_back = down);
+    } else if (!down) {
+        m_arrows.remove(key);
+    } else {
+        const bool first = m_arrows.isEmpty();
+        m_arrows.insert(key);
+        if (first) {
+            // The shortest press moves it too.
+            m_since = now;
+            m_last = now - 16;
+            step(now);
+        }
+    }
+}
+
+void Hand::step(qint64 now)
+{
+    const auto way = [this](Key less, Key more) { return int(m_arrows.contains(more)) - int(m_arrows.contains(less)); };
+    const QPointF by = QPointF(way(Left, Right), way(Up, Down)) * pointerSpeed(now - m_since) * (now - m_last) / 1000;
+    m_last = now;
+    if (by.isNull())
+        return;
+    m_grip.moved();
+    m_mouse.move(by);
+}
+
+void Hand::letGo()
+{
+    m_arrows.clear();
+    press(m_grip.letGo());
+    if (m_back)
+        m_mouse.back(m_back = false);
+}
+
+void Hand::press(Grip::Does does)
+{
+    if (does == Grip::Press || does == Grip::Release)
+        m_mouse.button(does == Grip::Press);
 }
 
 Join joinBy(const Wifi &wifi)

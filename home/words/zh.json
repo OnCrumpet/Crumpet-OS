@@ -476,5 +476,10 @@
  "%1 is here": "%1 来了",
  "%1 did not come": "%1 没有装好",
  "Is this device online, and is there room on it? Try it again where it was allowed.": "这台设备联网了吗？还有空间吗？请在允许它的地方再试一次。",
- "There is no room for what it saves.": "没有空间保存它的内容。"
+ "There is no room for what it saves.": "没有空间保存它的内容。",
+ "The arrows move a pointer": "方向键可移动指针",
+ "For apps that need a mouse.": "适用于需要鼠标的应用。",
+ "The button stays down": "按键保持按下",
+ "Move the arrows to draw or drag. %1 lets go.": "用方向键绘画或拖动。按 %1 松开。",
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "按 %1 点击，按住可绘画。可在快捷菜单中关闭。"
 }

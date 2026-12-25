@@ -476,5 +476,10 @@
  "%1 is here": "%1が来ました",
  "%1 did not come": "%1は届きませんでした",
  "Is this device online, and is there room on it? Try it again where it was allowed.": "このデバイスはインターネットにつながっていて、空きがありますか？許可したところで、もう一度ためしてください。",
- "There is no room for what it saves.": "保存するための空きがありません。"
+ "There is no room for what it saves.": "保存するための空きがありません。",
+ "The arrows move a pointer": "矢印でポインターを動かせます",
+ "For apps that need a mouse.": "マウスが必要なアプリ用です。",
+ "The button stays down": "ボタンは押したままです",
+ "Move the arrows to draw or drag. %1 lets go.": "矢印で描いたりドラッグしたりできます。%1で離します。",
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1でクリック、長押しで描けます。クイックメニューでオフにできます。"
 }

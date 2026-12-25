@@ -476,5 +476,10 @@
  "%1 is here": "وصل %1",
  "%1 did not come": "لم يصل %1",
  "Is this device online, and is there room on it? Try it again where it was allowed.": "هل هذا الجهاز متصل بالإنترنت وفيه مساحة؟ حاول مرة أخرى حيث سُمح به.",
- "There is no room for what it saves.": "لا توجد مساحة لما يحفظه."
+ "There is no room for what it saves.": "لا توجد مساحة لما يحفظه.",
+ "The arrows move a pointer": "الأسهم تحرّك مؤشرًا",
+ "For apps that need a mouse.": "للتطبيقات التي تحتاج إلى فأرة.",
+ "The button stays down": "يبقى الزر مضغوطًا",
+ "Move the arrows to draw or drag. %1 lets go.": "استخدم الأسهم للرسم أو السحب. اضغط %1 للإفلات.",
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "اضغط %1 للنقر، واستمر بالضغط للرسم. يمكن إيقاف ذلك من القائمة السريعة."
 }

@@ -24,6 +24,13 @@ controller A is OK, although it sits where others have B. With a remote or a key
 change back. A controller of an unknown maker gets a remote's words. On a keyboard Home is the
 Windows key, and with the space bar it opens the quick menu.
 
+Some apps only know a mouse, drawing programs for example. In those the arrows move a pointer and OK is
+its button: a press clicks, and OK held down while the arrows move draws or drags. With one thumb, hold
+OK until the TV says that the button stays down, move, and press OK to let go. It comes by itself in the
+apps that `onlyKnowsMouse` in `src/decide.cpp` names, because apps don't say this about themselves. The
+quick menu switches it on or off in any other, and that is kept for everyone on the TV. It is the left
+button only: with the right one KWin would open a menu of its own.
+
 Moving and pressing make small sounds, never over an app or while something plays. Settings > Sound
 turns them off. They are soft vibraphone notes in the key of the music; [clicks/](clicks/README.md) says which.
 Settings > Home screen has the colour of what stands out. The colours are in `ui/Look.qml`.
@@ -167,6 +174,11 @@ Two things in KWin decided how it is built:
 - KWin raises a full-screen window when anything else of the same program is used. So the home
   screen is a window without a frame that fills the screen, and not a full-screen one.
 
+The pointer for the arrows borrows keys in the same way, and moves the pointer through KWin's
+`org_kde_kwin_fake_input`, which KWin gives only to programs whose desktop file asks for it. It has
+nothing to move at home, under the quick menu, on a PIN page, while something rings, and when a
+child's time is over: the binding is in `ui/Main.qml`.
+
 ## Trying a change
 
 On Arch, with the packages under `BuildPackages` and `Packages` in `mkosi.profiles/tv/mkosi.conf`
@@ -187,6 +199,8 @@ KWin only tells an installed program about other windows, so "Open now" stays em
 - A keyboard that wants a code typed on it gets half a minute, which is Bluetooth's own limit.
 - The names on controllers come from Linux's own drivers and were tried with simulated ones.
 - While an app is being installed, the home screen does not show it yet.
+- The pointer was tried with KolourPaint, a keyboard and a simulated controller. The other apps in its
+  list are there because they are known to need a mouse.
 - A sound output that sleeps can swallow the first small sound.
 - Whoever watches the TV sees which digits are chosen with the arrows.
 - The screen goes dark when nobody is there, but is not switched off.

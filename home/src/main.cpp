@@ -15,6 +15,7 @@
 #include "notices.h"
 #include "ownfiles.h"
 #include "pads.h"
+#include "pointer.h"
 #include "pin.h"
 #include "pictures.h"
 #include "playing.h"
@@ -88,6 +89,7 @@ int main(int argc, char **argv)
     Windows windows(&apps);
     Keys keys;
     Pads pads;
+    Pointer pointer(&keys);
     Sound sound;
     Network network;
     Bluetooth bluetooth;
@@ -128,6 +130,8 @@ int main(int argc, char **argv)
     Music music(QFileInfo(theirs).path() + u"/music/home.ogg"_s, share + u"/music"_s);
     QObject::connect(&pads, &Pads::homeButton, &keys, &Keys::homeButton);
     QObject::connect(&pads, &Pads::homeButtonGone, &keys, &Keys::homeButtonGone);
+    // After what was already sent of its keys.
+    QObject::connect(&pads, &Pads::unplugged, &pointer, &Pointer::letGo, Qt::QueuedConnection);
     QObject::connect(&keys, &Keys::pressed, &pads, &Pads::send);
     QObject::connect(&keys, &Keys::taken, &pads, &Pads::setMenu);
     QObject::connect(&keys, &Keys::typed, &pads, &Pads::putDown);
@@ -164,6 +168,7 @@ int main(int argc, char **argv)
         context->setContextProperty(u"bells"_s, &bells);
         context->setContextProperty(u"notices"_s, &notices);
         context->setContextProperty(u"pads"_s, &pads);
+        context->setContextProperty(u"pointer"_s, &pointer);
         context->setContextProperty(u"playing"_s, &playing);
         context->setContextProperty(u"batteries"_s, &batteries);
         context->setContextProperty(u"clicks"_s, &clicks);

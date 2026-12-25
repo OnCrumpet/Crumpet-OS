@@ -476,5 +476,10 @@
  "%1 is here": "%1 आ गया",
  "%1 did not come": "%1 नहीं आ पाया",
  "Is this device online, and is there room on it? Try it again where it was allowed.": "क्या यह डिवाइस ऑनलाइन है और इसमें जगह है? जहाँ इसकी अनुमति दी गई थी, वहीं फिर से कोशिश करें।",
- "There is no room for what it saves.": "इसमें सहेजने के लिए जगह नहीं है।"
+ "There is no room for what it saves.": "इसमें सहेजने के लिए जगह नहीं है।",
+ "The arrows move a pointer": "तीर वाले बटन पॉइंटर को चलाते हैं",
+ "For apps that need a mouse.": "उन ऐप के लिए जिन्हें माउस चाहिए।",
+ "The button stays down": "बटन दबा हुआ है",
+ "Move the arrows to draw or drag. %1 lets go.": "बनाने या खींचने के लिए तीर वाले बटन इस्तेमाल करें। %1 से छूटेगा।",
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1 से क्लिक होता है। बनाने के लिए दबाए रखें। इसे क्विक मेन्यू में बंद कर सकते हैं।"
 }

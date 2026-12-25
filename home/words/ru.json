@@ -476,5 +476,10 @@
  "%1 is here": "%1 уже здесь",
  "%1 did not come": "Не удалось получить %1",
  "Is this device online, and is there room on it? Try it again where it was allowed.": "Есть ли у устройства интернет и свободное место? Попробуйте ещё раз там, где это разрешили.",
- "There is no room for what it saves.": "Нет места для того, что сохраняется."
+ "There is no room for what it saves.": "Нет места для того, что сохраняется.",
+ "The arrows move a pointer": "Стрелки двигают указатель",
+ "For apps that need a mouse.": "Для приложений, которым нужна мышь.",
+ "The button stays down": "Кнопка остаётся нажатой",
+ "Move the arrows to draw or drag. %1 lets go.": "Рисуйте или перетаскивайте стрелками. %1 отпускает.",
+ "%1 presses. Hold it to draw. The quick menu can switch this off.": "%1 — щелчок. Удерживайте, чтобы рисовать. Выключить можно в быстром меню."
 }
