@@ -80,6 +80,19 @@ does the player's window, which is black until then. Back stops it. OK does noth
 it again to hurry the film would pause it. "Ask again about everyone who was allowed" is there too, since
 someone who was let in could keep the TV loading.
 
+A film that has not begun after three minutes is given up, a computer's screen after 40 seconds. The
+message speaks of apps for paid films only when it came from the web, not from a device in the house.
+
+## The remote while something plays
+
+| Key | What it does |
+|---|---|
+| OK | Pauses and goes on. While it is paused, the TV says what the other keys do |
+| Left, Right | Ten seconds back or on. The TV says so at once, before the picture follows |
+| Up | Repeats a part: once where it begins, once where it ends, and a third time to stop that |
+| Down | Changes the subtitles |
+| Back | Ends it |
+
 ## How it is made
 
 | File | What it does |

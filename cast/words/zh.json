@@ -36,5 +36,12 @@
  "Should phones and computers always find this TV?": "要让手机和电脑随时都能找到这台电视吗？",
  "If not, they only find it while “Cast to this TV” is open. Either way you are asked here before anything is shown, and you can change this on that page.": "如果不要，只有在打开“投放到这台电视”时才能找到它。无论如何，显示任何内容之前都会先在这里询问您，您也可以在那个页面更改此设置。",
  "Yes, always": "是，随时",
- "No, only then": "否，仅在打开时"
+ "No, only then": "否，仅在打开时",
+ "This could not be shown. Try sending it once more.": "无法显示。请再发送一次。",
+ "OK goes on. Left and right move ten seconds. Up repeats a part.": "按 OK 继续，左右键移动十秒，上键重复一段。",
+ "10 seconds back": "后退 10 秒",
+ "10 seconds on": "前进 10 秒",
+ "The part to repeat begins here. Press Up again where it ends.": "要重复的部分从这里开始。在结束处再按一次上键。",
+ "This part is repeated now. Up ends that.": "正在重复这一段。按上键结束。",
+ "Nothing is repeated any more.": "已不再重复。"
 }

@@ -86,8 +86,8 @@ Player::Player(const QString &keys, const QString &sound, QObject *parent)
     m_starts.setObjectName("starts"); // for the test
     m_starts.setParent(this);
     m_starts.setSingleShot(true);
-    m_starts.setInterval(40s);
     connect(&m_starts, &QTimer::timeout, this, [this] {
+        qWarning("Nothing could be seen after %lld seconds", (long long)m_starts.interval() / 1000);
         close();
         Q_EMIT failed();
     });
@@ -135,7 +135,9 @@ void Player::play(const Item &item)
         say({u"set_property"_s, u"volume"_s, m_volume * 100});
         say({u"set_property"_s, u"mute"_s, m_muted});
     }
-    m_starts.start();
+    // mpv itself gives up on a server that says nothing for 20 seconds. A slow device may need longer
+    // than a computer's screen should take until the first picture is there.
+    m_starts.start(m_screen ? 40s : 180s);
     // It can take a while, and a black screen looks as if nothing had come.
     say({u"set_property"_s, u"osd-msg1"_s, u"$>"_s + Stage::tr("Loading…")});
     if (!m_screen)
@@ -211,6 +213,11 @@ bool Player::begin(const Item &item)
 void Player::load(const Item &item)
 {
     m_loaded = false;
+    // A part of the film before says nothing about this one.
+    m_from = -1;
+    m_repeats = false;
+    say({u"set_property"_s, u"ab-loop-a"_s, u"no"_s});
+    say({u"set_property"_s, u"ab-loop-b"_s, u"no"_s});
     say({u"set_property"_s, u"pause"_s, false});
     say({u"set_property"_s, u"speed"_s, item.speed});
     say({u"set_property"_s, u"volume"_s, m_volume * 100});
@@ -274,10 +281,8 @@ void Player::hear(const QJsonObject &said)
     } else if (event == "client-message"_L1) {
         // OK on the remote (session/keys.conf). Pressed again while nothing is there to see yet, it is
         // meant to hurry the film, and must not have it start as a still picture.
-        if (said[u"args"].toArray().at(0).toString() == QLatin1StringView(okWord) && (m_state == Playing || m_state == Paused)) {
-            say({u"cycle"_s, u"pause"_s});
-            say({u"show-progress"_s});
-        }
+        if (m_state == Playing || m_state == Paused)
+            press(said[u"args"].toArray().at(0).toString());
     } else if (event == "end-file"_L1) {
         const QString why = said[u"reason"].toString();
         // "stop" is what we asked for, "redirect" a list that leads to the film. Before it began, it is
@@ -295,6 +300,46 @@ void Player::hear(const QJsonObject &said)
         }
     }
 }
+
+/// What the keys of the remote mean (session/keys.conf).
+void Player::press(const QString &key)
+{
+    if (key == QLatin1StringView(okWord)) {
+        say({u"cycle"_s, u"pause"_s});
+        say({u"show-progress"_s});
+        // Pausing is the moment to say what else the remote can do. The bar stays under it.
+        if (m_state == Playing && canSeek())
+            note(Stage::tr("OK goes on. Left and right move ten seconds. Up repeats a part."), 6000);
+    } else if (!canSeek()) {
+        return;
+    } else if (key == QLatin1StringView(backWord) || key == QLatin1StringView(onWord)) {
+        const bool back = key == QLatin1StringView(backWord);
+        // Said first: on a slow device the picture takes a moment to follow.
+        note(back ? Stage::tr("10 seconds back") : Stage::tr("10 seconds on"), 2000);
+        say({u"osd-bar"_s, u"seek"_s, back ? -10 : 10});
+    } else if (key == QLatin1StringView(repeatWord)) {
+        const auto mark = [this](QLatin1StringView which, const QJsonValue &at) { say({u"set_property"_s, which, at}); };
+        if (m_from < 0) {
+            m_from = m_at;
+            mark("ab-loop-a"_L1, m_from);
+            note(Stage::tr("The part to repeat begins here. Press Up again where it ends."), 5000);
+        } else if (!m_repeats && m_at > m_from + 1) {
+            m_repeats = true;
+            mark("ab-loop-b"_L1, m_at);
+            note(Stage::tr("This part is repeated now. Up ends that."), 5000);
+        } else {
+            mark("ab-loop-a"_L1, u"no"_s);
+            mark("ab-loop-b"_L1, u"no"_s);
+            m_from = -1;
+            m_repeats = false;
+            note(Stage::tr("Nothing is repeated any more."), 3000);
+        }
+    }
+}
+
+bool Player::canSeek() const { return !m_screen && !rules::isPicture(m_item); }
+
+void Player::note(const QString &text, int milliseconds) { say({u"show-text"_s, text, milliseconds}); }
 
 /// What came while the window opened, or while it was paused, would keep a live screen late for good.
 void Player::catchUp()
