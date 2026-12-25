@@ -36,12 +36,13 @@ Q_SIGNALS:
     void moved(const QString &output);
 
 private:
-    /// A way out of a sound card that is switched off, because the card uses another one.
+    /// A way out of a sound card, which may be switched off because the card uses another one.
     struct Way {
         PulseAudioQt::Card *card;
         int profile;
         QString way, id;
     };
+    QList<Way> ways() const;
     QList<Way> otherWays() const;
     void arrived();
     void follow();

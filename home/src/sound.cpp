@@ -10,6 +10,7 @@
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
 #include <QHash>
+#include <QMap>
 #include <QtMath>
 #include <algorithm>
 
@@ -139,33 +140,42 @@ static QString place(const QString &id)
 }
 
 /// A card can have a plug for the TV and one for headphones, and use only one of them at a time.
-/// The sound server then has an output for that one alone.
-QList<Sound::Way> Sound::otherWays() const
+/// The sound server then has an output for that one alone. These are all of them.
+QList<Sound::Way> Sound::ways() const
 {
     QList<Way> ways;
     const auto cards = Context::instance()->cards();
-    const auto sinks = Context::instance()->sinks();
     for (Card *card : cards) {
-        // While the card changes over, neither the old output is there nor the new one. A way that has
-        // no output yet is still listed then, or the remote would lose the line that it is on.
-        const auto isOut = [&](const QString &way) {
-            return std::any_of(sinks.begin(), sinks.end(), [&](const Sink *sink) { return decide::soundIs(sink->name(), card->name(), way); });
-        };
         const auto profiles = card->profiles();
-        QHash<QString, int> best;
+        QMap<QString, int> best;
         for (int at = 0; at < profiles.size(); at++) {
             const QStringList way = decide::soundWays(profiles.at(at)->name());
             // Where nothing is plugged in there is nothing to hear.
-            if (way.size() != 1 || isOut(way.first()) || profiles.at(at)->availability() == Profile::Unavailable)
+            if (way.size() != 1 || profiles.at(at)->availability() == Profile::Unavailable)
                 continue;
             const auto known = best.constFind(way.first());
             if (known == best.constEnd() || profiles.at(*known)->priority() < profiles.at(at)->priority())
                 best[way.first()] = at;
         }
+        // ALSA gives every USB headset a digital way as well, which leads to the same place.
+        if (card->name().startsWith("alsa_card.usb-"_L1) && best.contains(u"analog"_s))
+            best.remove(u"iec958"_s);
         for (const auto &[way, at] : best.asKeyValueRange())
             ways << Way{card, at, way, card->name() + u' ' + way};
     }
     return ways;
+}
+
+/// Those that have no output now. While a card changes over, neither the old output is there nor the
+/// new one: both are listed here then, or the remote would lose the line that it is on.
+QList<Sound::Way> Sound::otherWays() const
+{
+    QList<Way> others = ways();
+    const auto sinks = Context::instance()->sinks();
+    others.removeIf([&](const Way &way) {
+        return std::any_of(sinks.begin(), sinks.end(), [&](const Sink *sink) { return decide::soundIs(sink->name(), way.card->name(), way.way); });
+    });
+    return others;
 }
 
 QVariantList Sound::outputs() const
@@ -194,7 +204,6 @@ QVariantList Sound::outputs() const
     }
     const auto others = otherWays();
     for (const Way &other : others) {
-        // As the output is going to be called, once it is switched on.
         const Profile *profile = other.card->profiles().at(other.profile);
         const auto ports = other.card->ports();
         const bool worn = std::any_of(ports.begin(), ports.end(), [](const CardPort *port) {
@@ -259,15 +268,17 @@ void Sound::mute()
 
 void Sound::use(const QString &output)
 {
+    const QString changing = m_askedCard;
     m_asked = output;
     m_askedCard.clear();
     m_forgets.start();
-    const auto others = otherWays();
-    for (const Way &other : others)
-        if (other.id == output) {
-            m_asked = other.way;
-            m_askedCard = other.card->name();
-            other.card->setActiveProfileIndex(other.profile);
+    const auto all = ways();
+    for (const Way &way : all)
+        // An output of a card that is just changing over is about to go, so the card is told to come back.
+        if (way.id == output || (way.card->name() == changing && decide::soundIs(output, changing, way.way))) {
+            m_asked = way.way;
+            m_askedCard = way.card->name();
+            way.card->setActiveProfileIndex(way.profile);
             return;
         }
     arrived();

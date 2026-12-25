@@ -451,10 +451,11 @@ Item {
             send(Qt.Key_Return)
             speakers.done()
             tryVerify(() => trialSound.played.length === 2)
+            const before = trialSound.stopped
             send(Qt.Key_Down)
             send(Qt.Key_Return)
             verify(window.page !== "sound")
-            verify(trialSound.stopped > 0)
+            verify(trialSound.stopped > before)
             // One that comes too late for the page stays silent.
             speakers.done()
             wait(50)
