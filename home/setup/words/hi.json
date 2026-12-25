@@ -19,7 +19,6 @@
  "Ask for a PIN": "PIN माँगें",
  "Before the system is changed, taken back a version or erased.": "सिस्टम बदलने, पिछले वर्शन पर लौटने या उसे मिटाने से पहले।",
  "Don't ask": "न माँगें",
- "Nothing to remember. Add only apps you trust: without a PIN, an app could change the system.": "कुछ याद नहीं रखना पड़ता। केवल भरोसेमंद ऐप जोड़ें: PIN के बिना कोई ऐप सिस्टम बदल सकता है।",
  "You can choose a PIN later in the settings.": "आप बाद में सेटिंग में PIN चुन सकते हैं।",
  "Start": "शुरू करें",
  "The same PIN once more": "वही PIN एक बार और",
@@ -115,5 +114,8 @@
  "Each can have a home screen of their own, with the apps and times you choose. The last page leads you there.": "हर बच्चे की अपनी होम स्क्रीन हो सकती है, आपके चुने हुए ऐप और समय के साथ। आख़िरी पेज आपको वहाँ ले जाएगा।",
  "The first start takes a little longer.": "पहली बार शुरू होने में थोड़ा अधिक समय लगता है।",
  "Opens the settings where you add each child.": "वह सेटिंग खोलता है जहाँ आप हर बच्चे को जोड़ते हैं।",
- "Start with the children’s screens": "बच्चों की होम स्क्रीन से शुरू करें"
+ "Start with the children’s screens": "बच्चों की होम स्क्रीन से शुरू करें",
+ "Also when an app wants to do that.": "जब कोई ऐप ऐसा करना चाहे तब भी।",
+ "The screen may go dark for a moment.": "स्क्रीन थोड़ी देर के लिए काली हो सकती है।",
+ "Nothing to remember. Add only apps that you trust.": "कुछ याद नहीं रखना है। केवल वही ऐप जोड़ें जिन पर आप भरोसा करते हैं।"
 }

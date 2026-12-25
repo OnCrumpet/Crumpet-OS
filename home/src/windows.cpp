@@ -518,6 +518,13 @@ void Windows::goHome()
 {
     if (!m_front.isEmpty() && find(m_front))
         takePicture(m_front);
+    // A big one that has just come may still be loading, and asks for the front once more when it is done.
+    // Ours do not, and Cast to this TV comes to the front when a phone sends something.
+    if (const Open *front = find(m_front); front && front->since.isValid() && front->since.elapsed() < 120000) {
+        const QString app = front->app.isEmpty() ? appOf(*front) : front->app;
+        if (!app.isEmpty() && !app.startsWith("io.github.oncrumpet."_L1))
+            m_apps->leaveBehind(app);
+    }
     if (m_home)
         m_home->requestActivate();
     else if (m_homeWindow)

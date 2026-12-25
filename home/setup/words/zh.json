@@ -19,7 +19,6 @@
  "Ask for a PIN": "要求输入 PIN 码",
  "Before the system is changed, taken back a version or erased.": "在更改系统、退回旧版本或抹掉系统之前要求输入。",
  "Don't ask": "不要求",
- "Nothing to remember. Add only apps you trust: without a PIN, an app could change the system.": "无需记住任何东西。请只添加您信任的应用：没有 PIN 码时，应用可能会更改系统。",
  "You can choose a PIN later in the settings.": "您以后可以在设置中选择 PIN 码。",
  "Start": "开始",
  "The same PIN once more": "再输入一次相同的 PIN 码",
@@ -115,5 +114,8 @@
  "Each can have a home screen of their own, with the apps and times you choose. The last page leads you there.": "每个孩子都可以有自己的主屏幕，使用您选择的应用和时间。最后一页会带您前往设置。",
  "The first start takes a little longer.": "首次启动需要稍长时间。",
  "Opens the settings where you add each child.": "打开可以添加每个孩子的设置。",
- "Start with the children’s screens": "先设置孩子的主屏幕"
+ "Start with the children’s screens": "先设置孩子的主屏幕",
+ "Also when an app wants to do that.": "应用想这样做时也会询问。",
+ "The screen may go dark for a moment.": "屏幕可能会暂时变黑。",
+ "Nothing to remember. Add only apps that you trust.": "无需记住任何内容。请只添加您信任的应用。"
 }

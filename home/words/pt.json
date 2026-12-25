@@ -409,7 +409,6 @@
  "You can add it again from Crumpet Market. You may have to sign in again.": "Você pode adicioná-lo de novo pelo Crumpet Market. Talvez seja preciso entrar de novo.",
  "You can add it again from Crumpet Market. What it saved stays on this device.": "Você pode adicioná-lo de novo pelo Crumpet Market. O que ele salvou fica neste aparelho.",
  "Removing %1": "Removendo %1",
- "If its page is still open, it is in Crumpet Browser, under “Open now”.": "Se a página ainda estiver aberta, ela está no Crumpet Browser, em “Abertos agora”.",
  "%1 was removed": "%1 foi removido",
  "%1 is still here": "%1 ainda está aqui",
  "It could not be removed. Crumpet Market can try it too.": "Não foi possível remover. O Crumpet Market também pode tentar.",
@@ -579,5 +578,9 @@
  "Ask a person": "Perguntar a uma pessoa",
  "There is no number to call": "Não há um número para ligar",
  "You can write to github.com/OnCrumpet/Crumpet-OS/issues, from a phone or a computer. You need a free account there, and everyone can read what is written.": "Você pode escrever em github.com/OnCrumpet/Crumpet-OS/issues, de um celular ou computador. É preciso ter uma conta gratuita, e todos podem ler o que for escrito.",
- "They will want to know this.": "Vão perguntar isto a você."
+ "They will want to know this.": "Vão perguntar isto a você.",
+ "Back again leads to the home screen": "Voltar mais uma vez leva à tela inicial",
+ "Remove it and close Crumpet Browser": "Remover e fechar o Crumpet Browser",
+ "Its page may still be open there.": "A página ainda pode estar aberta nele.",
+ "Crumpet Browser stays open.": "O Crumpet Browser continua aberto."
 }

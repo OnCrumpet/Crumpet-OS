@@ -409,7 +409,6 @@
  "You can add it again from Crumpet Market. You may have to sign in again.": "يمكنك إضافته مرة أخرى من Crumpet Market. قد تحتاج إلى تسجيل الدخول من جديد.",
  "You can add it again from Crumpet Market. What it saved stays on this device.": "يمكنك إضافته مرة أخرى من Crumpet Market. ما حفظه يبقى على هذا الجهاز.",
  "Removing %1": "جارٍ إزالة %1",
- "If its page is still open, it is in Crumpet Browser, under “Open now”.": "إذا كانت صفحته لا تزال مفتوحة، فستجدها في Crumpet Browser ضمن «المفتوحة الآن».",
  "%1 was removed": "تمت إزالة %1",
  "%1 is still here": "%1 ما زال هنا",
  "It could not be removed. Crumpet Market can try it too.": "تعذرت إزالته. يمكن لـ Crumpet Market أن يحاول أيضًا.",
@@ -579,5 +578,9 @@
  "Ask a person": "اسأل شخصًا",
  "There is no number to call": "لا يوجد رقم للاتصال به",
  "You can write to github.com/OnCrumpet/Crumpet-OS/issues, from a phone or a computer. You need a free account there, and everyone can read what is written.": "يمكنك الكتابة على github.com/OnCrumpet/Crumpet-OS/issues من هاتف أو حاسوب. تحتاج إلى حساب مجاني هناك، ويمكن للجميع قراءة ما يُكتب.",
- "They will want to know this.": "سيسألونك عن هذا."
+ "They will want to know this.": "سيسألونك عن هذا.",
+ "Back again leads to the home screen": "زر الرجوع مرة أخرى يعيدك إلى الشاشة الرئيسية",
+ "Remove it and close Crumpet Browser": "إزالة وإغلاق Crumpet Browser",
+ "Its page may still be open there.": "قد تكون صفحته لا تزال مفتوحة هناك.",
+ "Crumpet Browser stays open.": "يبقى Crumpet Browser مفتوحًا."
 }

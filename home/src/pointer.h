@@ -24,12 +24,15 @@ class Pointer : public QObject
     /// Its button stays down although OK was let go: whoever draws needs the arrows for that, and most
     /// remotes send one key at a time.
     Q_PROPERTY(bool holds READ holds NOTIFY changed)
+    /// It moves in an app that does not know the key Back.
+    Q_PROPERTY(bool backUnknown READ backUnknown NOTIFY changed)
     /// Whether KWin lets us.
     Q_PROPERTY(bool able READ able NOTIFY changed)
 public:
     explicit Pointer(Keys *keys, QObject *parent = nullptr);
     ~Pointer() override;
     bool on() const { return m_on; }
+    bool backUnknown() const;
     void setApp(const QString &app);
     void setWindow(const QString &window);
     bool holds() const { return m_held.stays(); }
@@ -43,6 +46,8 @@ public:
     Q_INVOKABLE void choose(const QString &app, bool on);
     /// To the middle of the screen, where a new app is looked at first.
     Q_INVOKABLE void toMiddle();
+    /// Presses Escape in the app, which closes a menu or a question there.
+    Q_INVOKABLE void escape();
     /// Of what is held. A controller that goes away says nothing about its keys.
     void letGo();
     bool eventFilter(QObject *hand, QEvent *event) override;

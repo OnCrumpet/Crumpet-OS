@@ -130,6 +130,17 @@ bool Pointer::fits(const QString &app) const
     return m_choices.contains(app) ? m_choices.value(app).toBool() : decide::beginsWithPointer(app, categoriesOf(app), plugged());
 }
 
+bool Pointer::backUnknown() const
+{
+    return m_on && !decide::knowsBack(categoriesOf(m_app));
+}
+
+void Pointer::escape()
+{
+    m_kwin->back(true);
+    m_kwin->back(false);
+}
+
 bool Pointer::tellsOfIt(const QString &app)
 {
     // Not among the choices, which have the names of the apps.

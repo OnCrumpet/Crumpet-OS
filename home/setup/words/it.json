@@ -19,7 +19,6 @@
  "Ask for a PIN": "Chiedi un PIN",
  "Before the system is changed, taken back a version or erased.": "Prima di modificare il sistema, tornare a una versione precedente o cancellarlo.",
  "Don't ask": "Non chiedere",
- "Nothing to remember. Add only apps you trust: without a PIN, an app could change the system.": "Niente da ricordare. Aggiungi solo app di cui ti fidi: senza PIN, un’app potrebbe modificare il sistema.",
  "You can choose a PIN later in the settings.": "Puoi scegliere un PIN più tardi nelle impostazioni.",
  "Start": "Inizia",
  "The same PIN once more": "Lo stesso PIN ancora una volta",
@@ -115,5 +114,8 @@
  "Each can have a home screen of their own, with the apps and times you choose. The last page leads you there.": "Ognuno può avere una propria schermata iniziale, con le app e gli orari che scegli tu. L’ultima pagina ti ci porta.",
  "The first start takes a little longer.": "Il primo avvio richiede un po’ più di tempo.",
  "Opens the settings where you add each child.": "Apre le impostazioni dove aggiungi ogni bambino.",
- "Start with the children’s screens": "Inizia con le schermate dei bambini"
+ "Start with the children’s screens": "Inizia con le schermate dei bambini",
+ "Also when an app wants to do that.": "Anche quando vuole farlo un’app.",
+ "The screen may go dark for a moment.": "Lo schermo può restare scuro per un momento.",
+ "Nothing to remember. Add only apps that you trust.": "Niente da ricordare. Aggiungi solo app di cui ti fidi."
 }

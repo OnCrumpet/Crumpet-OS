@@ -409,7 +409,6 @@
  "You can add it again from Crumpet Market. You may have to sign in again.": "Crumpet Market からもう一度追加できます。もう一度サインインが必要になることがあります。",
  "You can add it again from Crumpet Market. What it saved stays on this device.": "Crumpet Market からもう一度追加できます。保存されたデータはこのデバイスに残ります。",
  "Removing %1": "%1 を削除しています",
- "If its page is still open, it is in Crumpet Browser, under “Open now”.": "ページがまだ開いている場合は、「起動中のアプリ」のCrumpet Browserにあります。",
  "%1 was removed": "%1 を削除しました",
  "%1 is still here": "%1 はまだあります",
  "It could not be removed. Crumpet Market can try it too.": "削除できませんでした。Crumpet Market からも試せます。",
@@ -579,5 +578,9 @@
  "Ask a person": "人に聞く",
  "There is no number to call": "電話の窓口はありません",
  "You can write to github.com/OnCrumpet/Crumpet-OS/issues, from a phone or a computer. You need a free account there, and everyone can read what is written.": "スマートフォンやパソコンから github.com/OnCrumpet/Crumpet-OS/issues に書き込めます。無料のアカウントが必要で、書いた内容は誰でも読めます。",
- "They will want to know this.": "質問するときに必要です。"
+ "They will want to know this.": "質問するときに必要です。",
+ "Back again leads to the home screen": "もう一度「戻る」を押すとホーム画面に戻ります",
+ "Remove it and close Crumpet Browser": "削除して Crumpet Browser を閉じる",
+ "Its page may still be open there.": "ページがまだ開いている可能性があります。",
+ "Crumpet Browser stays open.": "Crumpet Browser は開いたままです。"
 }
