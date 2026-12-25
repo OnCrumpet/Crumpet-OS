@@ -35,8 +35,10 @@ Windows::Windows(Apps *apps, int settles, QObject *parent)
 {
     connect(apps, &Apps::changed, this, &Windows::update);
     connect(apps, &Apps::startingChanged, this, [this] {
-        if (const QString id = m_apps->starting().value(u"id"_s).toString(); !id.isEmpty())
+        if (const QString id = m_apps->starting().value(u"id"_s).toString(); !id.isEmpty()) {
             m_begun << id;
+            m_leftApps.remove(decide::isWebApp(id) ? u"io.github.oncrumpet.browser"_s : id); // Somebody wants it again.
+        }
     });
     auto *connection = ConnectionThread::fromApplication(this);
     if (!connection)
