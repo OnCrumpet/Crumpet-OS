@@ -1,0 +1,10 @@
+[Unit]
+Description=Write Down What This Device Has, Now and Then
+ConditionKernelCommandLine=crumpet.try
+
+[Timer]
+OnBootSec=90s
+OnUnitInactiveSec=2min
+
+[Install]
+WantedBy=timers.target

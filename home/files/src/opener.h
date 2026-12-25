@@ -14,6 +14,8 @@ public:
     Q_INVOKABLE void open(const QString &address);
 Q_SIGNALS:
     void told(const QString &text);
+    /// Something will come, or told() says why not.
+    void opening(const QString &name);
 private:
     void mount(const QString &address);
     void openHere(const QString &path);

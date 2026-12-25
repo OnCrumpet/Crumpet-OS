@@ -19,7 +19,7 @@ vm() { "$top/tools/vm.py" "$@"; }
 python3 -m http.server 8000 --directory "$srv" 2> "$work/http.log" & server=$!
 trap 'vm quit 2>/dev/null; kill -CONT $server; kill $server; rm -rf "$work"' EXIT
 
-zstd -q -T0 -1 "$two.root.raw" -o "$work/system.zst" # As a release has it.
+zstd -q -T0 -1 --long=27 "$two.root.raw" -o "$work/system.zst" # As a release has it.
 
 failed=0
 say() { printf '%s  %s\n' "$(date +%T)" "$*"; }
@@ -75,7 +75,7 @@ publish() {
     put "IMAGE_VERSION=\"$v2\"" "IMAGE_VERSION=\"$1\"" "$work/system"
     built=$(sed -n 's/^Snapshot=//p' "$top/mkosi.conf")
     [ -z "${day:-}" ] || put "$built" "$day" "$work/system"
-    zstd -q -T0 -1 "$work/system" -o "$name.root.raw.zst"; rm "$work/system"
+    zstd -q -T0 -1 --long=27 "$work/system" -o "$name.root.raw.zst"; rm "$work/system"
   fi
   if [ "$1" = "$v2" ]; then cp "$two.efi" "$name.efi"; else
     for s in linux initrd cmdline osrel uname; do
@@ -384,8 +384,14 @@ erase() { # It takes longer than sh() waits.
   [ "$(sh "stat -c '%i %U' /var/home /var/home/crumpet | xargs")" = "256 root 256 crumpet" ] && ok "home is a subvolume" || bad "home is an ordinary folder"
 }
 settings() { # Whether what t_settings set is there.
-  local now; now=$(sh "date -d @0 +%z; cat /proc/sys/kernel/hostname; localectl | sed -n 's/.*LANG=//p'; nmcli -s -g 802-11-wireless-security.psk connection show kept 2>/dev/null" | paste -sd' ')
-  [ "$now" = "$1" ] && ok "settings $2" || bad "settings $2: $now"
+  local now try
+  # nmcli now and then shows the password as empty while another program asks for it too.
+  for try in 1 2 3 4 5; do
+    now=$(sh "date -d @0 +%z; cat /proc/sys/kernel/hostname; localectl | sed -n 's/.*LANG=//p'; nmcli -s -g 802-11-wireless-security.psk connection show kept 2>/dev/null" | paste -sd' ')
+    [ "$now" != "$1" ] || { ok "settings $2"; return; }
+    sleep 2
+  done
+  bad "settings $2: $now"
 }
 t_settings() { # What a person sets for the device outlives an update and going back.
   fresh; publish "$v2"
