@@ -69,7 +69,8 @@ Picture::Picture(QQuickItem *parent) : MpvAbstractItem(parent), m_source(std::ma
              {"ao", u"pipewire,pulse,null"_s}, {"sid", u"no"_s}, {"sub-font", u"Inter"_s}, })
         setProperty(QString::fromLatin1(name), value);
     // What television uses, and nothing else: FFmpeg can open hundreds of other kinds, and anybody can send them.
-    const QVariantMap known{{u"codec_whitelist"_s, u"mpeg1video,mpeg2video,mpegvideo,mpeg4,h264,hevc,mp2,mp2float,mp3,mp3float,ac3,ac3_fixed,eac3,aac,aac_fixed,aac_latm"_s}};
+    // The last one is what Linux's pretend tuner sends, which is how a finished image is tried. It is plain samples.
+    const QVariantMap known{{u"codec_whitelist"_s, u"mpeg1video,mpeg2video,mpegvideo,mpeg4,h264,hevc,mp2,mp2float,mp3,mp3float,ac3,ac3_fixed,eac3,aac,aac_fixed,aac_latm,s302m"_s}};
     for (const auto &where : {u"demuxer-lavf-o"_s, u"vd-lavc-o"_s, u"ad-lavc-o"_s})
         setProperty(where, known);
     const QSettings settings(u"crumpet-live"_s);
