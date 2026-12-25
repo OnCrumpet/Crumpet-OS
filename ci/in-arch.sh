@@ -17,7 +17,7 @@ if [ "$(uname -m)" = aarch64 ]; then
   for file in $system $system.sig; do
     curl -fsSL --retry 5 --retry-all-errors "http://os.archlinuxarm.org/os/$file" -o "$RUNNER_TEMP/$file"
   done
-  curl -fsSL https://raw.githubusercontent.com/archlinuxarm/PKGBUILDs/master/core/archlinuxarm-keyring/archlinuxarm.gpg |
+  curl -fsSL --retry 5 https://raw.githubusercontent.com/archlinuxarm/PKGBUILDs/master/core/archlinuxarm-keyring/archlinuxarm.gpg |
     gpg --homedir "$keys" --batch --quiet --import
   gpg --homedir "$keys" --batch --status-fd 1 --verify "$RUNNER_TEMP/$system.sig" "$RUNNER_TEMP/$system" |
     grep -q "^\[GNUPG:\] VALIDSIG .*$key" || { echo "The signature of $system is not right."; exit 1; }
