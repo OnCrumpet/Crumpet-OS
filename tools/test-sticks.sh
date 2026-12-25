@@ -70,8 +70,8 @@ install() { # WHAT IT IS CALLED
     check "$1: the home screen comes up" wait_for 300 vm sh "timeout 90 /usr/lib/crumpet-os/home-is-up"
   else
     echo "      Not looked at inside, as that needs an image built with \"test\": see the picture."
-    sleep $((90 * slower))
   fi
+  sleep $((60 * slower)) # For the picture only. Nothing depends on it.
   vm shot "$work/$1.png"; pull
   last=$1; place "$work/box" > "$work/$1.place"; echo "      its place for files is $(cat "$work/$1.place")"
   check "$1: that is encrypted" grep -qE '^[0-9a-f-]{36}$' "$work/$1.place"
