@@ -45,12 +45,19 @@ check "and stays open" photos_stay try-held
 echo "CHECK shot child"; sleep 8
 # The service asks the kernel for the card behind an address, from inside its own fence. Without that, a tablet
 # that is always allowed would silently need the PIN each time.
-neighbour() { ip link add try-own type dummy && ip addr add 192.0.2.1/24 dev try-own && ip link set try-own up && ip neigh replace 192.0.2.7 lladdr 02:00:00:00:00:0a dev try-own nud permanent; }
+# The network card has a number from the start: udev gives one to a card that only has a made-up one, a moment after
+# it appeared, and the kernel then forgets every neighbour of that card.
+neighbour() {
+  ip link add try-own address 02:00:00:00:00:01 type dummy && udevadm settle --timeout=30 || return 1
+  ip addr add 192.0.2.1/24 dev try-own && ip link set try-own up && ip neigh replace 192.0.2.7 lladdr 02:00:00:00:00:0a dev try-own nud permanent
+}
+known() { ip neigh show to 192.0.2.7 | grep -q "lladdr 02:00:00:00:00:0a"; }
 check "there is a tablet on a network" neighbour
 lent() { ask '{"do": "status"}' | python3 -c 'import json, sys; print(json.load(sys.stdin)["lent"] or "")'; }
 kept_own() { ask '{"do": "status"}' | python3 -c 'import json, sys; now = json.load(sys.stdin); sys.exit(now["kept"] is not True or not now["children"][0]["own"])'; }
 check "the PIN allows it for good" granted '{"do": "unlock", "pin": "2580"}'
 check "for this child" granted "{\"do\": \"lend\", \"who\": \"$lily\", \"on\": true, \"always\": true}"
+check "whose card the kernel still knows" known
 check "it shows something" granted "{\"do\": \"take\", \"lent\": \"$(lent)\", \"phone\": \"192.0.2.7\"}"
 check "and is known from then on" kept_own
 check "the PIN is over again" granted '{"do": "lock"}'
