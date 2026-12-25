@@ -254,5 +254,13 @@
  "Open {app:films}. It shows the films in Videos and Downloads on this device and on a USB stick.": "{app:films}を開きます。この機器の「ビデオ」と「ダウンロード」、そしてUSBメモリーにある映画が表示されます。",
  "For films on a computer or network drive, open {app:files}, choose it under {Home network} and open the folder with the films. {app:films} finds them there from then on.": "パソコンやネットワークドライブにある映画は、{app:files}を開き、{Home network}でその機器を選んで、映画のフォルダーを開きます。それからは{app:films}がそこの映画を見つけます。",
  "A film without a cover gets a picture out of the film. To give it one, put it in a folder of its own, with a picture beside it that is called “poster.jpg”.": "カバーのない映画には、映画の中の一場面が使われます。カバーを付けるには、映画を専用のフォルダーに入れ、「poster.jpg」という名前の画像を一緒に置きます。",
- "It reads the covers and the .nfo files that Kodi and Jellyfin leave beside films, and looks nothing up on the internet.": "KodiやJellyfinが映画の横に残すカバーと.nfoファイルを読み取ります。インターネットでは何も調べません。"
+ "It reads the covers and the .nfo files that Kodi and Jellyfin leave beside films, and looks nothing up on the internet.": "KodiやJellyfinが映画の横に残すカバーと.nfoファイルを読み取ります。インターネットでは何も調べません。",
+ "What still works without the internet, or if nobody makes Crumpet OS any more?": "インターネットがないときや、Crumpet OS を作る人がいなくなったとき、何が使えますか？",
+ "What is on this device goes on working. Crumpet OS has no account, and no server that it has to reach first.": "このデバイスにあるものは使い続けられます。Crumpet OS にはアカウントも、最初につながる必要のあるサーバーもありません。",
+ "Without the internet you still have the home screen, this help, children's profiles, and your own photos and films. Games and apps that need no internet work too.": "インターネットがなくても、ホーム画面、このヘルプ、子どものプロフィール、自分の写真や動画は使えます。インターネットのいらないゲームやアプリも動きます。",
+ "Websites, streaming, the weather, new apps and updates wait until it is back.": "ウェブサイト、動画配信、天気、新しいアプリ、アップデートは、つながるまで待ちます。",
+ "A phone as the remote still works while your router is on and the phone stays on its Wi-Fi.": "ルーターの電源が入っていて、スマートフォンがその Wi-Fi につながっていれば、スマートフォンをリモコンとして使えます。",
+ "If nobody made Crumpet OS any more, this device would stay as it is, but get no more updates. After some time it would no longer be safe on the internet.": "Crumpet OS を作る人がいなくなっても、このデバイスは今のまま残りますが、新しいアップデートは届きません。しばらくすると、インターネットで安全とは言えなくなります。",
+ "Crumpet OS is open, so others may carry it on.": "Crumpet OS は公開されているので、ほかの人が引き継げます。",
+ "The code is at github.com/OnCrumpet/Crumpet-OS, with a description of how to build it.": "コードは github.com/OnCrumpet/Crumpet-OS にあり、作り方の説明もあります。"
 }

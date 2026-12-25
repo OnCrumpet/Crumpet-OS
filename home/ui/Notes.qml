@@ -24,18 +24,20 @@ Window {
     property bool menuOpen: false      // it shows the volume itself
 
     /// With a topic it takes the place of what was said about that before. One that `stays` is about
-    /// something that is still going on. It makes room for others and comes back after them.
+    /// something that is still going on. It makes room for others and comes back after them. One that
+    /// `waits` is for somebody who first looks around in an app that is new to them, and does the same.
     function say(what) {
         const others = waiting.filter(n => !what.topic || n.topic !== what.topic)
-        if (!note || note.stays || (what.topic && note.topic === what.topic)) {
-            waiting = note && note.stays && note.topic !== what.topic ? [...others, note] : others
+        if (!note || yields(note) || (what.topic && note.topic === what.topic)) {
+            waiting = note && yields(note) && note.topic !== what.topic ? [...others, note] : others
             note = what
             reading.restart()
-        } else waiting = [...others.filter(n => !n.stays), what].slice(-5).concat(others.filter(n => n.stays))
+        } else waiting = [...others.filter(n => !yields(n)), what].slice(-5).concat(others.filter(yields))
     }
+    function yields(one) { return one.stays || one.waits }
     function drop(topic) { waiting = waiting.filter(n => n.topic !== topic); if (note && note.topic === topic) next() }
     function next() { note = waiting.length ? waiting[0] : null; waiting = waiting.slice(1); if (note) reading.restart(); else reading.stop() }
-    Timer { id: reading; interval: notes.note && notes.note.stays ? 60000 : notes.note && notes.note.urgent ? 12000 : notes.note && notes.note.text ? 9000 : 6000; onTriggered: { if (notes.note.id) notices.gone(notes.note.id, false); notes.next() } }
+    Timer { id: reading; interval: notes.note && notes.note.stays ? 60000 : notes.note && notes.note.waits ? 25000 : notes.note && notes.note.urgent ? 12000 : notes.note && notes.note.text ? 9000 : 6000; onTriggered: { if (notes.note.id) notices.gone(notes.note.id, false); notes.next() } }
     Connections {
         target: notices
         function onShown(id, icon, title, text, urgent) {
