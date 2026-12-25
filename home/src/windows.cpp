@@ -151,10 +151,14 @@ void Windows::lookAtMarket()
 void Windows::unitWent(const QString &name)
 {
     // One that runs already without a window takes it from here, and shows one a moment later.
-    if (m_opening.key(name).isEmpty())
+    const QString app = m_opening.key(name);
+    if (app.isEmpty())
         return;
-    QTimer::singleShot(5000, this, [this, name] {
-        if (const QString app = m_opening.key(name); !app.isEmpty()) {
+    // No program has this number, so a second try takes its place meanwhile.
+    static const QString none = u"0"_s;
+    m_opening[app] = none;
+    QTimer::singleShot(5000, this, [this, app] {
+        if (m_opening.value(app) == none) {
             m_opening.remove(app);
             Q_EMIT openedNothing(app);
         }
@@ -372,6 +376,7 @@ void Windows::activated()
                     Q_EMIT opened(one);
                 }
             m_looks.start();
+            QTimer::singleShot(0, this, &Windows::lookAtMarket); // What it runs already is nothing new.
         }
     }
     if (front == m_front)
