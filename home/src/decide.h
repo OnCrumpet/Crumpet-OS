@@ -49,6 +49,8 @@ QStringList namesOf(const QList<std::pair<QString, QString>> &windows);
 bool isWebApp(const QString &id);
 /// Whether it starts Crumpet Browser, whose parental lock then counts. Crumpet Market also makes entries for others.
 bool opensOurBrowser(const QStringList &exec);
+/// Which app a program with this command line opens, or an empty text: of Flatpak and of our browser.
+QString startedBy(const QStringList &command);
 /// One that Crumpet Market put there. The browser knows nothing of it, so what is open or signed in
 /// stays, and Market lists it until it is removed there too.
 bool isOnlyAnEntry(const QString &id);

@@ -3,6 +3,8 @@
 #include <QElapsedTimer>
 #include <QObject>
 #include <QPointer>
+#include <QSet>
+#include <QTimer>
 #include <QVariantList>
 #include <QWindow>
 
@@ -63,7 +65,7 @@ Q_SIGNALS:
 
 private Q_SLOTS:
     void unitCame(const QString &name);
-    void unitWent(const QString &name);
+    void unitWent(const QString &name); // or a program with that number
 
 private:
     struct Open {
@@ -94,6 +96,9 @@ private:
     void sayWhatStays(const QStringList &asked);
     void belong(Open &open);
     void forgetOpening();
+    QString appInFront();
+    void opens(const QString &app, const QString &by);
+    void lookAtMarket();
     bool wasLeft(const Open &open) const;
     QString appOf(const Open &open) const;
     QString nameOf(const Open &open) const;
@@ -113,7 +118,9 @@ private:
     QStringList m_begun; // what they started since they have it
     QHash<QString, QString> m_behind; // For the boxes of an app that is being closed: what each is in front of.
     QElapsedTimer m_closingSince;
-    QHash<QString, QString> m_opening; // From Market: the unit of each app that has no window yet.
+    QHash<QString, QString> m_opening; // From Market: each app that has no window yet, with its unit or the number of its program.
+    QTimer m_looks; // while Market is in front
+    QSet<QByteArray> m_ran; // the programs that were in Market's unit then
     qint64 m_since = 0; // when that was, in the kernel's ticks
     bool m_held = false;
     bool m_grown = true; // A grown-up has the device. Not so while nobody has said who has it.

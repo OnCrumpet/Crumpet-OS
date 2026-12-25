@@ -422,6 +422,7 @@
  "It opens by itself when it is ready.": "سيُفتح من تلقاء نفسه عندما يصبح جاهزًا.",
  "It may still be starting, and then opens by itself. If not, try it once more.": "ربما ما زال قيد التشغيل، وسيُفتح حينها من تلقاء نفسه. إن لم يُفتح، فحاول مرة أخرى.",
  "This also removes %1.": "سيؤدي هذا أيضًا إلى إزالة %1.",
+ "The TV names it itself.": "التلفزيون نفسه يحددها.",
  "%1. The TV names it itself.": "%1. التلفزيون نفسه يحددها.",
  "Is a resolution or rate missing?": "هل تنقص دقة أو معدل تحديث؟",
  "This is all that the TV and this device can do together here. A different cable, or another socket of the TV, may offer more.": "هذا كل ما يستطيعه التلفزيون وهذا الجهاز معًا هنا. قد يتيح كابل آخر أو منفذ آخر في التلفزيون أكثر من ذلك.",

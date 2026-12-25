@@ -207,7 +207,7 @@ FocusScope {
     function linesInside() {
         const choice = (item, used, run) => ({ kind: "choice", label: item.name, about: (item.others || []).join(", "), says: item.time || "", value: item.id === used, run: run })
         const more = (label, to) => ({ kind: "go", label: label, run: () => go(to) })
-        if (inside === "modes") return device.modes.map(m => ({ kind: "choice", label: m.name, value: m.used, says: m.best ? qsTr("Best for this TV") : "", run: () => device.setMode(m.id) }))
+        if (inside === "modes") return device.modes.map(m => ({ kind: "choice", label: m.name, about: m.best ? qsTr("The TV names it itself.") : "", value: m.used, says: m.best ? qsTr("Best for this TV") : "", run: () => device.setMode(m.id) }))
         if (inside === "languages") return place.languages.map(l => choice(l, place.language, () => { place.changeLanguage(l.id); up(true) }))
         if (inside === "countries" || inside === "allCountries") {
             const lines = place.countries(inside === "allCountries").map(c => choice(c, place.country, () => {

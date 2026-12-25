@@ -408,10 +408,13 @@ void Apps::arrives(int milliseconds)
 
 bool Apps::mayComeBack()
 {
-    if (m_starting.isEmpty() || !runs())
+    // Ours show no picture of their own first. When their window goes, somebody closed it.
+    if (m_starting.isEmpty() || !runs() || m_starting.value(u"id"_s).toString().startsWith("io.github.oncrumpet."_L1))
         return false;
     m_arrives.stop();
     m_ends.start();
+    m_starting[u"again"_s] = true;
+    Q_EMIT startingChanged();
     return true;
 }
 

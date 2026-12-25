@@ -54,6 +54,8 @@ Windows::Windows(Apps *apps, int settles, QObject *parent)
     connection->roundtrip();
     auto *runner = new QDBusServiceWatcher(u"org.kde.krunner"_s, QDBusConnection::sessionBus(), QDBusServiceWatcher::WatchForRegistration, this);
     connect(runner, &QDBusServiceWatcher::serviceRegistered, this, &Windows::endRunner);
+    m_looks.setInterval(500);
+    connect(&m_looks, &QTimer::timeout, this, &Windows::lookAtMarket);
     // systemd tells about units only once somebody asked for it.
     auto bus = QDBusConnection::sessionBus();
     const auto systemd = u"org.freedesktop.systemd1"_s, at = u"/org/freedesktop/systemd1"_s, manager = u"org.freedesktop.systemd1.Manager"_s;
@@ -70,18 +72,67 @@ void Windows::endRunner()
         QDBusConnection::sessionBus().asyncCall(QDBusMessage::createMethodCall(u"org.kde.krunner"_s, u"/MainApplication"_s, u"org.qtproject.Qt.QCoreApplication"_s, u"quit"_s));
 }
 
-/// Crumpet Market starts apps by itself and shows nothing meanwhile, and a big one takes a minute.
-/// Flatpak gives each a unit of its own as it starts. A website or a program without Flatpak has none.
-void Windows::unitCame(const QString &name)
+static QString cgroupOf(quint32 pid)
+{
+    QFile where(u"/proc/%1/cgroup"_s.arg(pid));
+    return where.open(QIODevice::ReadOnly) ? QString::fromUtf8(where.readAll()) : QString();
+}
+
+static constexpr auto market = "io.github.oncrumpet.market"_L1;
+
+QString Windows::appInFront()
 {
     const Open *front = find(m_front);
-    if (!name.startsWith("app-flatpak-"_L1) || !m_grown || !front || (front->app.isEmpty() ? appOf(*front) : front->app) != "io.github.oncrumpet.market"_L1)
+    return !front ? QString() : front->app.isEmpty() ? appOf(*front) : front->app;
+}
+
+/// Crumpet Market starts apps by itself and shows nothing meanwhile, and a big one takes a minute.
+void Windows::opens(const QString &app, const QString &by)
+{
+    if (!m_grown || appInFront() != market || app == market || !windowOf(app).isEmpty() || m_apps->about(app).isEmpty())
         return;
-    const QString app = decide::appOfUnit(name);
-    if (m_opening.contains(app) || !windowOf(app).isEmpty() || m_apps->about(app).isEmpty())
-        return;
-    m_opening.insert(app, name);
-    Q_EMIT opening(app);
+    if (!m_opening.contains(app))
+        Q_EMIT opening(app);
+    m_opening.insert(app, by);
+}
+
+/// Flatpak gives each app a unit of its own. On a slow device that takes seconds.
+void Windows::unitCame(const QString &name)
+{
+    if (name.startsWith("app-flatpak-"_L1))
+        opens(decide::appOfUnit(name), name);
+}
+
+/// So the programs that Market starts are looked at too. Our browser, for a website, has no unit at all.
+void Windows::lookAtMarket()
+{
+    const Open *front = find(m_front);
+    if (!front || !m_grown || appInFront() != market)
+        return m_looks.stop();
+    static const QString above = u"/sys/fs/cgroup"_s;
+    QFile list(above + cgroupOf(front->pid).trimmed().section(u"::"_s, 1) + u"/cgroup.procs"_s);
+    if (!list.open(QIODevice::ReadOnly))
+        return m_looks.stop();
+    const bool first = m_ran.isEmpty();
+    QSet<QByteArray> now;
+    for (const QByteArray &line : list.readAll().split('\n')) {
+        if (line.isEmpty())
+            continue;
+        now << line;
+        if (first || m_ran.contains(line))
+            continue;
+        QStringList command;
+        if (QFile file(u"/proc/%1/cmdline"_s.arg(QString::fromLatin1(line))); file.open(QIODevice::ReadOnly))
+            for (const QByteArray &part : file.readAll().split('\0'))
+                command << QString::fromUtf8(part);
+        // Once the unit is known, that one says when it ends. Until then the program does.
+        if (const QString app = decide::startedBy(command); !app.isEmpty() && !m_opening.contains(app))
+            opens(app, QString::fromLatin1(line));
+    }
+    for (const QByteArray &gone : std::as_const(m_ran))
+        if (!now.contains(gone))
+            unitWent(QString::fromLatin1(gone));
+    m_ran = now;
 }
 
 void Windows::unitWent(const QString &name)
@@ -102,12 +153,6 @@ void Windows::forgetOpening()
     const auto all = std::exchange(m_opening, {});
     for (auto one = all.keyBegin(); one != all.keyEnd(); ++one)
         Q_EMIT opened(*one);
-}
-
-static QString cgroupOf(quint32 pid)
-{
-    QFile where(u"/proc/%1/cgroup"_s.arg(pid));
-    return where.open(QIODevice::ReadOnly) ? QString::fromUtf8(where.readAll()) : QString();
 }
 
 bool Windows::atHome() const
@@ -303,6 +348,8 @@ void Windows::activated()
         // Some windows have a name that no app is known by, and another number than their unit's.
         if (app != "io.github.oncrumpet.market"_L1)
             forgetOpening();
+        else if (!m_looks.isActive())
+            m_looks.start();
     }
     if (front == m_front)
         return;

@@ -422,6 +422,7 @@
  "It opens by itself when it is ready.": "准备好后会自动打开。",
  "It may still be starting, and then opens by itself. If not, try it once more.": "它可能仍在启动，稍后会自动打开。如果没有，请再试一次。",
  "This also removes %1.": "还会一并删除：%1。",
+ "The TV names it itself.": "这是电视自己给出的。",
  "%1. The TV names it itself.": "%1。这是电视自己给出的。",
  "Is a resolution or rate missing?": "缺少某个分辨率或刷新率？",
  "This is all that the TV and this device can do together here. A different cable, or another socket of the TV, may offer more.": "电视和此设备在这里共同支持的只有这些。换一根线，或换电视上的另一个接口，可能会有更多。",

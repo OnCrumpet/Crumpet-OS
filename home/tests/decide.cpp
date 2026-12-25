@@ -157,6 +157,10 @@ private Q_SLOTS:
         QVERIFY(opensOurBrowser({"/usr/bin/crumpet-browser", "--url=https://example.org"}) && opensOurBrowser({"flatpak", "run", "io.github.oncrumpet.browser", "--app=x"}));
         QVERIFY(!opensOurBrowser({"firefox", "--url=https://example.org/crumpet-browser-news"}));
         QVERIFY(!opensOurBrowser({"firefox", "https://example.org/crumpet-browser"}));
+        QCOMPARE(startedBy({"/usr/bin/flatpak", "run", "--branch=stable", "tv.kodi.Kodi", "--fs"}), QStringLiteral("tv.kodi.Kodi"));
+        QCOMPARE(startedBy({"/usr/lib/crumpet-browser/crumpet-browser", "--url=https://example.org"}), QStringLiteral("io.github.oncrumpet.browser"));
+        QVERIFY(startedBy({"/usr/lib/crumpet-browser/crumpet-browser", "--type=renderer"}).isEmpty() && startedBy({"flatpak", "install", "tv.kodi.Kodi"}).isEmpty());
+        QVERIFY(startedBy({}).isEmpty() && startedBy({"flatpak", "run"}).isEmpty() && startedBy({"sh", "run", "tv.kodi.Kodi"}).isEmpty());
         QCOMPARE(of(site, there, "", {QStringLiteral("--app=netflix-1")}), QString());
     }
     void theRowKeepsItsOrder()

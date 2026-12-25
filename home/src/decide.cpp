@@ -68,6 +68,21 @@ bool opensOurBrowser(const QStringList &exec)
     });
 }
 
+QString startedBy(const QStringList &command)
+{
+    if (command.isEmpty())
+        return {};
+    if (opensOurBrowser({command.first()})) {
+        // Its own helpers have the same name.
+        const bool helps = std::any_of(command.begin(), command.end(), [](const QString &one) { return one.startsWith(QLatin1String("--type=")); });
+        return helps ? QString() : QStringLiteral("io.github.oncrumpet.browser");
+    }
+    if (command.first().section(QLatin1Char('/'), -1) != QLatin1String("flatpak") || command.value(1) != QLatin1String("run"))
+        return {};
+    const auto app = std::find_if(command.begin() + 2, command.end(), [](const QString &one) { return !one.startsWith(QLatin1Char('-')); });
+    return app == command.end() ? QString() : *app;
+}
+
 bool isOnlyAnEntry(const QString &id)
 {
     return id.startsWith(webOfMarket);

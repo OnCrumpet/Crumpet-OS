@@ -422,6 +422,7 @@
  "It opens by itself when it is ready.": "Откроется само, когда будет готово.",
  "It may still be starting, and then opens by itself. If not, try it once more.": "Возможно, оно ещё запускается и откроется само. Если нет, попробуйте ещё раз.",
  "This also removes %1.": "Также будет удалено: %1.",
+ "The TV names it itself.": "Его называет сам телевизор.",
  "%1. The TV names it itself.": "%1. Его называет сам телевизор.",
  "Is a resolution or rate missing?": "Не хватает разрешения или частоты?",
  "This is all that the TV and this device can do together here. A different cable, or another socket of the TV, may offer more.": "Это всё, что телевизор и это устройство могут здесь вместе. С другим кабелем или в другом разъёме телевизора может быть больше.",

@@ -99,6 +99,7 @@ FocusScope {
                     // With large letters the list is what gets shorter, so that the question stays on the screen.
                     height: Math.min(contentHeight, 620 * Look.u, Math.max(200 * Look.u, sheet.height - head.height - (drawn.visible ? drawn.height + drawn.parent.spacing : 0) - 152 * Look.u))
                     list: sheet.choices
+                    round: contentHeight <= height + 1
                     onBack: sheet.leave()
                 }
             }

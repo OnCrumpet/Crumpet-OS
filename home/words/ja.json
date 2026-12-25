@@ -422,6 +422,7 @@
  "It opens by itself when it is ready.": "準備ができると自動で開きます。",
  "It may still be starting, and then opens by itself. If not, try it once more.": "まだ起動中かもしれません。その場合は自動で開きます。開かないときは、もう一度お試しください。",
  "This also removes %1.": "次のものも削除されます：%1。",
+ "The TV names it itself.": "テレビ自身が示しているものです。",
  "%1. The TV names it itself.": "%1。テレビ自身が示しているものです。",
  "Is a resolution or rate missing?": "解像度やリフレッシュレートが見つかりませんか？",
  "This is all that the TV and this device can do together here. A different cable, or another socket of the TV, may offer more.": "テレビとこの機器の組み合わせで、ここで使えるのはこれだけです。別のケーブルや、テレビの別の端子なら増えることがあります。",
