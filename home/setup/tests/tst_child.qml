@@ -19,6 +19,9 @@ Item {
         // Games that are not here yet.
         property bool canAdd: false
         property var coming: ({})
+        property var far: ({})
+        property var removed: []
+        function uninstall(id) { removed = [...removed, id] }
         property var added: []
         property var givenUp: []
         property string lock: ""
@@ -43,7 +46,8 @@ Item {
             if (refuses) { if (then) then("Not now"); return }
             if (what.do === "look") change({ picture: what.picture })
             if (what.do === "wish") change({ wishes: what.on ? [...child.wishes, what.app] : child.wishes.filter(id => id !== what.app) })
-            if (what.do === "save") change({ apps: what.child.apps })
+            if (what.do === "aside") change({ aside: what.on ? [...child.aside || [], what.app] : child.aside.filter(id => id !== what.app) })
+            if (what.do === "save") change({ apps: what.child.apps, wishes: child.wishes.filter(id => !what.child.apps.includes(id)) })
             if (then) then("")
         }
         function change(what) { children = [Object.assign({}, child, what), ...children.slice(1)] }
@@ -77,7 +81,7 @@ Item {
             apps.allowed = top.all.slice(0, 2)
             apps.started = ""
             apps.canAdd = false
-            apps.coming = {}
+            apps.coming = {}; apps.far = {}; apps.removed = []
             apps.added = []; apps.givenUp = []; apps.forgotten = []; apps.here = []
             apps.lock = ""
             settings.reset()
@@ -337,17 +341,413 @@ Item {
             lend()
             compare(family.asked.length, 0)
             asked.no()
-            asked.choices[1].run()
+            asked.choices[2].run()
             compare([no, family.asked.length].join(), "2,0")
             family.refuses = true
             asked.choices[0].run()
             compare(said.join(), "Not now")
-            compare(family.asked[0].do + family.asked[0].who + family.asked[0].on, "lendc1true")
+            compare(family.asked[0].do + family.asked[0].who + family.asked[0].on + family.asked[0].always, "lendc1trueundefined")
+            verify(family.asked[0].other)
+            asked.choices[1].run()
+            compare(family.asked[1].do + family.asked[1].who + family.asked[1].on + family.asked[1].always, "lendc1truetrue")
+            verify(family.asked[1].other)
+        }
+        function test_theirOwnTabletNeedsNoPin() {
+            let sheet = null, done = []
+            const home = { open: () => done.push("open"), pin: next => done.push("pin"), ask: what => { done.push("ask"); sheet = what }, lock: () => done.push("lock"), say: trouble => { if (trouble) done.push(trouble) } }
+            const film = rules => { done = []; sheet = null; Child.film(family.child, rules, home) }
+            family.change({ own: true })
+            film({ lent: null, phone: null, only: false })
+            compare(done.join(), "open")
+            compare(family.asked.length, 1)
+            compare(family.asked[0].do + family.asked[0].who + family.asked[0].on + family.asked[0].always, "lendc1trueundefined")
+            verify(!family.asked[0].other)
+            // Pressed again, before or after it came: perhaps it is another that they want.
+            film({ lent: "one", phone: null, only: true })
+            compare(done.join(), "ask")
+            sheet.choices[0].run()
+            compare(done.join(), "ask,open")
+            film({ lent: "one", phone: "192.0.2.7", only: true })
+            sheet.choices[1].run()
+            compare(done.join(), "ask,pin")
+            // The network changed: it is looked for anew.
+            film({ lent: "one", phone: "", only: true })
+            compare([done.join(), family.asked.length].join(), "open,2")
+            // A grown-up let in somebody else's phone since.
+            film({ lent: "one", phone: "192.0.2.8", only: false })
+            compare(sheet.choices.length, 3)
+            sheet.choices[1].run()
+            compare([done.join(), family.asked.length].join(), "ask,open,3")
+            compare(family.asked[2].do + family.asked[2].always, "lendundefined")
+            family.refuses = true
+            film({ lent: null, phone: null, only: false })
+            compare(done.join(), "Not now")
+        }
+        function test_aFilmCanWaitForTheNextVisit() {
+            let sheet = null, done = []
+            const home = { open: () => done.push("open"), pin: next => { done.push("pin"); next() }, ask: what => { sheet = what }, lock: () => done.push("lock"), say: trouble => { if (trouble) done.push(trouble) }, visit: () => 0 }
+            const film = () => Child.film(family.child, Object.assign({ lent: null, phone: null, only: false }, family.rules), home)
+            film()
+            compare(done.length, 0) // no PIN yet
+            compare(sheet.choices[1].label, "Ask later")
+            sheet.choices[1].run()
+            compare([family.child.wishes.join(), done.length].join(), Child.casting + ",0")
+            film()
+            sheet.choices[1].run()
+            compare(family.child.wishes.length, 0)
+            // With the PIN it is allowed, and is no wish any more, but only if that worked.
+            for (const choice of [0, 1]) {
+                family.change({ wishes: [Child.casting] })
+                done = []
+                film()
+                sheet.choices[0].run()
+                compare(done.join(), "pin")
+                family.refuses = true
+                sheet.choices[choice].run()
+                compare([done.join(), family.child.wishes.length].join(), "pin,lock,Not now,1")
+                compare(family.asked[family.asked.length - 1].do, "lend") // and nothing after it
+                family.refuses = false
+                sheet.choices[choice].run()
+                compare(family.child.wishes.length, 0)
+                compare(done.join(), "pin,lock,Not now,lock,open")
+            }
+            // The service would let go of the oldest wish without a word.
+            const many = Array.from({ length: 12 }, (_, i) => "w" + i)
+            top.all = many.map(id => ({ id: id, name: id }))
+            apps.allowed = []
+            family.change({ wishes: many })
+            done = []
+            film()
+            sheet.choices[1].run()
+            compare([done.length, family.child.wishes.length, family.child.wishes[0]].join(), "1,12,w0")
+            // Rather of one for an app that is gone.
+            family.change({ wishes: ["w0", "gone", ...many.slice(1, 11)] })
+            film()
+            sheet.choices[1].run()
+            compare(family.child.wishes.join(), [...many.slice(0, 11), Child.casting].join())
+            // Where nobody may wish, it is the PIN at once.
+            family.rules = { may_wish: false }
+            done = []
+            film()
+            compare(done.join(), "pin")
+        }
+        function test_theGrownUpSeesTheWishForAFilm() {
+            const wishes = () => Child.wished(family.child).map(app => app.id).join()
+            family.change({ wishes: [Child.casting, "d"], limits: { school: {}, free: {} } })
+            compare(wishes(), "d") // nothing to cast with
+            apps.here = [Child.casting]
+            compare(wishes(), "d," + Child.casting)
+            settings.open("c1", "")
+            const line = settings.lines().find(one => one.label === "A film from a phone")
+            line.run()
+            // The service lends to the child who has the device, so nothing is allowed from here.
+            verify(!settings.page.asked.choices[0].run)
+            compare(family.asked.length, 0)
+            settings.page.asked.choices[1].run()
+            compare(wishes(), "d")
+            family.rules = { may_wish: false }
+            compare(wishes(), "")
+            family.rules = { may_wish: true }
+            compare(wishes(), "d")
+            family.change({ wishes: [Child.casting], own: "2026-12-05" })
+            compare(wishes(), "")
+        }
+        function test_aWishForAFilmIsNotThrownOut() {
+            const many = Array.from({ length: 14 }, (_, i) => "w" + i)
+            top.all = many.map(id => ({ id: id, name: id }))
+            apps.allowed = []
+            family.change({ wishes: [Child.casting, ...many.slice(0, 11)] })
+            page.toStart()
+            keys(Qt.Key_Return)
+            page.wish(page.list[11])
+            compare(trouble.count, 1)
+            verify(family.child.wishes.includes(Child.casting))
+        }
+        function test_anAppIsPutAwayAndComesBackWithoutThePin() {
+            const names = () => page.list.map(one => one.name).join()
+            keys(Qt.Key_Right)
+            compare(at(), "B")
+            page.putAside(apps.allowed[1], true)
+            compare(names(), "A,Another app")
+            verify(at())
+            compare(family.child.apps.join(), "a,b")
+            settings.open("c1", "apps")
+            compare(settings.lines().filter(one => (one.about || "").startsWith("Lily put it away")).map(one => one.label + one.value).join(), "Btrue")
+            page.open("wishes")
+            compare(at(), "B")
+            keys(Qt.Key_Return)
+            compare([page.part, grown.count, family.child.aside.length, family.child.wishes.length].join(), ",0,0,0")
+            compare(names(), "A,B,Another app")
+            tryCompare(page, "part", "")
+            compare(at(), "B")
+            // Also where nobody may wish: then there is only what is theirs.
+            family.rules = { may_wish: false }
+            page.putAside(apps.allowed[0], true)
+            page.putAside(apps.allowed[1], true)
+            compare(names(), "Another app")
+            page.toStart()
+            keys(Qt.Key_Return)
+            compare([page.part, names(), grown.count].join("|"), "wishes|A,B|0")
+            page.leave()
+        }
+        /// What is on the page, but for the names of apps.
+        function says() { const all = []; const look = item => { if (item.visible && item.text) all.push(item.text); for (const one of item.children) look(one) }; look(page); return all.join("|") }
+        /// A grown-up on the page of the child. `log` has what became of the PIN.
+        function visit() {
+            const v = { sheet: null, log: [], left: 0 }
+            v.home = { open: () => v.log.push("open"), pin: next => { v.log.push("pin"); next() }, ask: what => { v.sheet = what; v.waits = what.patience || 0 }, lock: () => v.log.push("lock"), say: trouble => { if (trouble) v.log.push(trouble) }, visit: () => v.left }
+            v.names = () => v.sheet.choices.map(one => one.label).join()
+            v.press = label => { const s = v.sheet; v.sheet = null; s.choices.find(one => one.label === label).run() }
+            return v
+        }
+        function test_oneVisitIsEnoughForAllWishes() {
+            apps.here = [Child.casting]
+            family.change({ wishes: ["d", Child.casting, "e"] })
+            const v = visit()
+            Child.offer(v.home, false)
+            compare(v.names().split(",").slice(0, 3).join(), "D,E,A film from a phone")
+            verify(v.sheet.choices.length > 3)
+            v.press("D")
+            compare(v.names(), "That is all,E,A film from a phone")
+            compare(v.sheet.title, "What Lily also wishes for")
+            v.press("E")
+            compare([v.names(), v.log.length].join("|"), "That is all,A film from a phone|0")
+            v.press("A film from a phone")
+            compare(v.sheet.choices.length, 3)
+            v.press("Allow it this time")
+            compare([v.log.join(), family.child.apps.join(), family.child.wishes.length].join("|"), "lock,open|a,b,d,e|0")
+        }
+        function test_whoComesForTheFilmSeesTheOtherWishesFirst() {
+            apps.here = [Child.casting]
+            family.change({ wishes: ["d", Child.casting, "e"] })
+            const v = visit(), film = () => { Child.film(family.child, { lent: null, phone: null, only: false, may_wish: true }, v.home); v.press("A grown-up is here") }
+            film()
+            compare([v.names(), v.waits].join("|"), "Go on to the film,D,E|120000")
+            v.press("D")
+            compare(v.names(), "Go on to the film,E")
+            v.press("E")
+            // Nothing else waits, so it is the film at once, and still with a yes.
+            compare([v.names(), v.waits].join("|"), "Allow it this time,Always allow the same one,Not now|120000")
+            v.sheet.no()
+            compare(v.log.join(), "pin,lock")
+            // The others can wait.
+            family.change({ wishes: ["f"] })
+            film()
+            v.press("Go on to the film")
+            v.press("Always allow the same one")
+            compare(v.log.join(), "pin,lock,pin,lock,open")
+            compare(family.child.wishes.join(), "f")
+        }
+        function test_onlyWhatFollowsThePinClosesByItself() {
+            const v = visit()
+            Child.film(family.child, { lent: null, phone: null, only: false, may_wish: true }, v.home)
+            compare(v.waits, 0) // they fetch somebody meanwhile
+            Child.film(family.child, { lent: "one", phone: "192.0.2.7", only: false, may_wish: true }, v.home)
+            compare(v.waits, 0)
+            Child.ungrant(family.child, apps.allowed[0], v.home.ask, () => {}, () => {})
+            compare(v.waits, 120000)
+            // Which websites, on the way to the browser.
+            top.all = [...top.few, { id: Child.browser, name: "Browser" }]
+            family.change({ wishes: [Child.browser] })
+            Child.offer(v.home, true)
+            v.waits = 0
+            v.press("Browser")
+            compare([v.waits, v.sheet.title].join("|"), "120000|Which websites may Lily open?")
+        }
+        function test_everyWayOutOfAVisitLocks() {
+            family.change({ wishes: ["d", "e"] })
+            const v = visit()
+            Child.offer(v.home, false)
+            v.sheet.no()
+            compare(v.log.join(), "lock")
+            Child.offer(v.home, true)
+            v.press("That is all")
+            compare(v.log.join(), "lock,lock")
+            // Refused.
+            family.refuses = true
+            Child.offer(v.home, true)
+            v.press("D")
+            compare([v.log.join(), v.sheet].join("|"), "lock,lock,lock,Not now|")
+            family.refuses = false
+            // They left before the answer was here, or somebody else has it by now.
+            v.log = []
+            Child.goOn(v.home, "c1", 7, "")
+            Child.goOn(v.home, "c2", 0, "")
+            compare([v.log.join(), v.sheet].join("|"), "lock,lock|")
+            // Nothing more to wish for.
+            family.change({ wishes: [] })
+            Child.goOn(v.home, "c1", 0, "")
+            family.change({ wishes: ["d"] })
+            family.rules = { may_wish: false }
+            Child.goOn(v.home, "c1", 0, "")
+            compare([v.log.join(), v.sheet].join("|"), "lock,lock,lock,lock|")
+            family.children = []
+            Child.offer(v.home, false)
+            compare(v.log.length, 5)
+        }
+        function test_aGrownUpIsToldWhereOthersComeFrom() {
+            const v = visit(), all = Child.offers().map(app => app.id)
+            apps.here = [Child.casting]
+            Child.offer(v.home, false)
+            verify(v.sheet.text.startsWith("To take one away"))
+            family.change({ apps: all })
+            Child.offer(v.home, false)
+            compare(v.names(), "A film from a phone")
+            verify(v.sheet.text.includes("Crumpet Market"))
+            apps.here = []
+            Child.offer(v.home, false)
+            compare(v.names(), "All right")
+        }
+        function test_aListWithThePinClosesByItself() {
+            let left = 0
+            const ask = patience => sheet.ask({ title: "x", patience: patience, no: () => ++left, choices: [{ label: "a" }, { label: "b" }] })
+            ask(300)
+            tryVerify(() => left === 1)
+            tryVerify(() => !sheet.visible)
+            // Not one that somebody else opened since, nor one without.
+            ask(300)
+            ask(0)
+            wait(600)
+            compare(left, 1)
+            // A press shows that somebody is there.
+            ask(1500)
+            for (let i = 0; i < 3; i++) { wait(900); keys(Qt.Key_Down) } // the last ones lead nowhere
+            compare(left, 1)
+            tryVerify(() => left === 2)
+        }
+        function test_whatThePageSaysWhenAllIsPutAway() {
+            apps.here = [Child.casting]
+            page.putAside(apps.allowed[0], true)
+            verify(!says().includes("You put everything away"))
+            page.putAside(apps.allowed[0], true)
+            page.putAside(apps.allowed[1], true)
+            tryVerify(() => says().includes("You put everything away"))
+            page.open("wishes")
+            tryVerify(() => says().includes("Get it back"))
+            family.rules = { may_wish: false }
+            tryVerify(() => says().includes("What you put away|For another app, a grown-up presses the lock."))
+            page.leave()
+            // With a phone that is allowed there is something to do all the same.
+            family.change({ own: "2026-12-05" })
+            compare(page.list.map(one => one.name).join(), "A film from a phone,Another app")
+            family.change({ own: null })
+            family.rules = { may_wish: true, lent: "one", phone: "192.0.2.7" }
+            compare(page.list.length, 2)
+            family.rules = { may_wish: true }
+            // Gone from the TV meanwhile, there is nothing to get back.
+            apps.allowed = []
+            tryVerify(() => says().includes("There is nothing here yet"))
+        }
+        function test_theRemoteStaysBesideWhatWasPutAway() {
+            apps.allowed = top.all.slice(0, 4)
+            keys(Qt.Key_Right)
+            compare(at(), "B")
+            page.putAside(apps.allowed[1], true)
+            tryVerify(() => at() === "C")
+            page.putAside(apps.allowed[3], true)
+            tryVerify(() => at() === "C")
+            family.refuses = true
+            page.putAside(apps.allowed[2], true)
+            compare([trouble.count, page.list[1].name].join(), "1,C")
+        }
+        function test_theTileSaysThatTheyWishForAFilm() {
+            apps.here = [Child.casting]
+            verify(!says().includes("You wished for this"))
+            family.change({ wishes: [Child.casting] })
+            tryVerify(() => says().includes("You wished for this"))
+            family.rules = { may_wish: false }
+            tryVerify(() => !says().includes("You wished for this"))
+        }
+        function test_givenAgainAtOnceItIsThereAgain() {
+            family.change({ aside: ["b"], limits: { school: {}, free: {} } })
+            settings.open("c1", "apps")
+            const b = () => settings.lines().find(one => one.label === "B")
+            verify(b().about.startsWith("Lily put it away"))
+            b().run()
+            verify(!b().about.startsWith("Lily put it away"))
+            b().run()
+            compare(family.child.aside.length, 0)
+        }
+        function test_settingsEndWhatWasAllowedForGood() {
+            const own = () => settings.lines().find(one => one.label === "Their own phone or tablet")
+            family.change({ limits: { school: {}, free: {} } })
+            settings.open("c1", "")
+            verify(!own())
+            family.change({ own: "2026-12-05" })
+            verify(own().about.includes(new Date(2026, 11, 5).toLocaleDateString(Qt.locale(), Locale.ShortFormat)))
+            own().run()
+            verify(!settings.page.asked.choices[0].run)
+            settings.page.asked.choices[1].run()
+            compare(family.asked.length, 1)
+            compare(family.asked[0].do + family.asked[0].who, "disownc1")
+        }
+        function test_theTileSaysThatTheirOwnIsAllowed() {
+            const says = () => { const all = []; const look = item => { if (item.text) all.push(item.text); for (const one of item.children) look(one) }; look(page); return all.join() }
+            apps.allowed = top.few.slice()
+            apps.here = [Child.casting]
+            wait(0)
+            verify(!says().includes("Your own is allowed"))
+            family.change({ own: "2026-12-05" })
+            tryVerify(() => says().includes("Your own is allowed"))
+        }
+        function test_aGrownUpTakesAnAppAwayWhereTheChildIs() {
+            let asked = null, no = 0
+            const said = []
+            const rota = { id: "net.hhoney.rota", name: "ROTA", removable: true }, take = app => Child.ungrant(family.child, app, what => asked = what, trouble => said.push(trouble), () => ++no)
+            family.change({ apps: ["a", rota.id] })
+            take(rota)
+            compare(asked.choices.length, 3)
+            asked.no(); asked.choices[0].run()
+            compare([no, family.asked.length].join(), "2,0")
+            asked.choices[1].run()
+            compare([family.child.apps.join(), apps.removed.length, said.length].join("|"), "a|0|1")
+            family.change({ apps: ["a", rota.id] })
+            asked.choices[2].run()
+            compare([family.child.apps.join(), apps.removed.join()].join("|"), "a|" + rota.id)
+            // Refused, everything stays.
+            family.change({ apps: ["a", rota.id] })
+            family.refuses = true
+            asked.choices[2].run()
+            compare([family.child.apps.join(), apps.removed.length, said[2]].join("|"), "a,net.hhoney.rota|1|Not now")
+            // Another child plays it too, or it is no such game, or not one that can be removed.
+            family.children = [family.children[0], Object.assign({}, family.children[1], { apps: [rota.id] })]
+            take(rota); compare(asked.choices.length, 2)
+            family.children = [family.children[0], Object.assign({}, family.children[1], { apps: [] })]
+            take({ id: "a", name: "A", removable: true }); compare(asked.choices.length, 2)
+            take(Object.assign({}, rota, { removable: false })); compare(asked.choices.length, 2)
+        }
+        function test_settingsOfferToRemoveAGameThatNobodyPlays() {
+            const rota = { id: "net.hhoney.rota", name: "ROTA", removable: true }
+            family.change({ apps: ["a", rota.id] })
+            settings.open("c1", "apps")
+            settings.page.asked = null
+            settings.take(rota)
+            verify(!settings.page.asked.choices[0].run)
+            compare(apps.removed.length, 0)
+            settings.page.asked.choices[1].run()
+            compare(apps.removed.join(), rota.id)
+            settings.page.asked = null
+            settings.take({ id: "a", name: "A", removable: true })
+            compare(settings.page.asked, null)
+            // One that is only on its way is given up instead.
+            settings.take(Object.assign({ game: true }, rota))
+            compare(settings.page.asked, null)
+        }
+        function test_aGameKeepsItsPicture() {
+            apps.allowed = [{ id: "net.sourceforge.ExtremeTuxRacer", name: "Extreme Tux Racer", icon: "etr", colour: "#ff0000" }, top.few[0]]
+            compare([page.list[0].sign, page.list[0].colour, page.list[1].sign].join(), "game-slide,#2f5f93,")
+            // Also among the wishes, when it is on the device for somebody else.
+            top.all = [...top.all, apps.allowed[0]]
+            apps.allowed = [top.few[0]]
+            page.open("wishes")
+            compare(page.list.find(one => one.id === "net.sourceforge.ExtremeTuxRacer").sign, "game-slide")
+            page.leave()
+            verify(Child.known(Games.missing(0).concat(Object.assign({ game: true }, Games.all[0])).pop()).includes("remote"))
         }
         function test_theFilmTakesThePinAndEndsIt() {
             let sheet = null, then = null, done = []
             const home = { open: () => done.push("open"), pin: next => { done.push("pin"); then = next }, ask: what => { done.push("ask"); sheet = what },
-                lock: () => done.push("lock"), say: trouble => { if (trouble) done.push(trouble) } }
+                lock: () => done.push("lock"), visit: () => 0, say: trouble => { if (trouble) done.push(trouble) } }
             const film = rules => { done = []; sheet = then = null; Child.film(family.child, rules, home) }
             film({ lent: null, phone: null })
             compare(done.join(), "pin")
@@ -514,6 +914,27 @@ Item {
             compare([left, ran].join(), "0,1")
             open(); sheet.leave(); sheet.leave()
             compare([left, ran].join(), "1,1")
+        }
+        function test_theTimeGoesOnUnderTheRemote() {
+            apps.allowed = top.all.slice()
+            apps.coming = { "net.hhoney.rota": "comes" }
+            family.change({ apps: [...family.child.apps, "net.hhoney.rota"] })
+            page.toStart()
+            keys(Qt.Key_Down, Qt.Key_Right)
+            const on = at(), tile = top.Window.activeFocusItem
+            keyPress(Qt.Key_Return)
+            family.change({ left: 4000 })
+            apps.far = { "net.hhoney.rota": 45 }
+            family.change({ left: 3999 })
+            verify(top.Window.activeFocusItem === tile, "another tile is there")
+            tryCompare(more, "count", 1, 1500)
+            keyRelease(Qt.Key_Return)
+            family.change({ left: 3998 })
+            keys(Qt.Key_Menu)
+            compare(more.count, 2)
+            compare(at(), on)
+            compare(Child.onItsWay("net.hhoney.rota"), "On its way: 45%")
+            compare(Child.onItsWay("org.gottcode.CuteMaze"), "On its way")
         }
         function test_holdingOkOpensNothing() {
             keyPress(Qt.Key_Return)

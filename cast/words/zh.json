@@ -58,9 +58,12 @@
  "Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.": "它在您网络中的地址是 %1。允许后，它可以显示内容和调节音量，直到其他人使用这台电视为止，最长四小时。在这之后，不再允许其他设备。如果您没有预料到此请求，请拒绝。",
  "Paused": "已暂停",
  "That part is too long to repeat. Choose a shorter one.": "这一段太长，无法重复。请选短一些的。",
-  "Mac and Linux": "Mac 和 Linux",
-  "Get Go2TV, a free program. Open a film, song or photo in it and choose this TV there.": "安装免费程序 Go2TV，在其中打开影片、歌曲或照片，然后在那里选择这台电视。",
-  "Loading what was sent…": "正在加载发送的内容…",
-  "Sent as %1": "以 %1 发送",
-  "%1 bit": "%1 位"
+ "Mac and Linux": "Mac 和 Linux",
+ "Get Go2TV, a free program. Open a film, song or photo in it and choose this TV there.": "安装免费程序 Go2TV，在其中打开影片、歌曲或照片，然后在那里选择这台电视。",
+ "Loading what was sent…": "正在加载发送的内容…",
+ "Sent as %1": "以 %1 发送",
+ "%1 bit": "%1 位",
+ "Ready. This TV is called “%1”. Only the phone or tablet that a grown-up allowed for good can show something.": "已就绪。这台电视名为“%1”。只有大人始终允许的手机或平板才能显示内容。",
+ "If their own is refused now, it can have joined the network anew. Press “A film from a phone” again: with the PIN, you can allow it once more, or another one.": "如果孩子的设备现在被拒绝，它可能重新加入了网络。请再次按“手机里的电影”：使用 PIN 可以重新允许它，或允许另一台。",
+ "Its address on your network is %1. If you allow it, it can show things and change the volume whenever this child has the TV, without the PIN and also on other days. Say no if it is not the child’s own.": "它在您网络中的地址是 %1。允许后，只要这个孩子在用电视，它就可以显示内容和调节音量，无需 PIN，其他日子也可以。如果不是孩子自己的设备，请拒绝。"
 }

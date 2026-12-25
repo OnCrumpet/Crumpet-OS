@@ -154,11 +154,12 @@ Window {
                 lineHeight: 42 * window.u
                 text: stage.trouble ? stage.trouble
                     : !door.address ? qsTr("This device is not on a network yet. Connect it to the Wi-Fi or cable that your phone or computer uses, under Settings on the home screen.")
+                    : guests.only ? qsTr("Ready. This TV is called “%1”. Only the phone or tablet that a grown-up allowed for good can show something.").arg(door.name)
                     : qsTr("Ready. This TV is called “%1”. You will be asked here before anything is shown.").arg(door.name)
             }
             Repeater {
                 model: window.lent ? [
-                    { who: qsTr("For a grown-up"), how: guests.taken ? qsTr("One phone, tablet or computer was allowed already, and any other is refused. To allow another one, press “A film from a phone” again.") : qsTr("Stay until the film runs. The first phone, tablet or computer that you allow here can show anything on it. Any other is refused.") },
+                    { who: qsTr("For a grown-up"), how: guests.only ? qsTr("If their own is refused now, it can have joined the network anew. Press “A film from a phone” again: with the PIN, you can allow it once more, or another one.") : guests.taken ? qsTr("One phone, tablet or computer was allowed already, and any other is refused. To allow another one, press “A film from a phone” again.") : qsTr("Stay until the film runs. The first phone, tablet or computer that you allow here can show anything on it. Any other is refused.") },
                     { who: qsTr("Android phone or tablet"), how: qsTr("Open an app that can cast to a TV, and choose this TV there. For films of your own that is CastLab or BubbleUPnP, for videos from the web Grayjay.") },
                     { who: qsTr("Windows"), how: qsTr("Click a film, song or photo with the right mouse button and choose “Cast to Device”.") },
                     { who: qsTr("iPhone and iPad"), how: qsTr("They cannot do this here. A grown-up can send the film to the TV with “Phone as remote” on their own home screen.") }
@@ -236,7 +237,8 @@ Window {
                 width: parent.width
                 color: window.dim
                 lineHeight: 1.25
-                text: window.asked && window.lent ? qsTr("Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.").arg(guests.askingFrom)
+                text: window.asked && window.lent && guests.keeps ? qsTr("Its address on your network is %1. If you allow it, it can show things and change the volume whenever this child has the TV, without the PIN and also on other days. Say no if it is not the child’s own.").arg(guests.askingFrom)
+                    : window.asked && window.lent ? qsTr("Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.").arg(guests.askingFrom)
                     : window.asked ? qsTr("Its address on your network is %1. If you allow it, it can show things and change the volume until it was not used for two hours. Say no if you did not expect this.").arg(guests.askingFrom)
                     : qsTr("If not, they only find it while “Cast to this TV” is open. Either way you are asked here before anything is shown, and you can change this on that page.")
             }

@@ -39,6 +39,7 @@ struct Page {
     QLocalServer family;
     QByteArray who = "grown", lent;
     QJsonValue phone;
+    bool only = false, keeps = false;
     bool answers = true;
     Kids kids{folder.filePath(u"family"_s)};
     Guests guests{&kids};
@@ -60,7 +61,7 @@ struct Page {
                     return;
                 if (asked[u"do"] == u"take"_s)
                     phone = asked[u"phone"];
-                line->write(QJsonDocument(QJsonObject{{u"who"_s, QString::fromLatin1(who)}, {u"lent"_s, QString::fromLatin1(lent)}, {u"phone"_s, phone}}).toJson(QJsonDocument::Compact) + '\n');
+                line->write(QJsonDocument(QJsonObject{{u"who"_s, QString::fromLatin1(who)}, {u"lent"_s, QString::fromLatin1(lent)}, {u"phone"_s, phone}, {u"only"_s, only}, {u"keeps"_s, keeps}}).toJson(QJsonDocument::Compact) + '\n');
             });
         });
         for (const auto &[name, what] : {std::pair<QString, QObject *>{u"door"_s, &door}, {u"guests"_s, &guests}, {u"stage"_s, &stage}, {u"always"_s, &always}})
@@ -333,6 +334,27 @@ private Q_SLOTS:
         QTRY_COMPARE(page.kids.lent(), u"one"_s);
         answered(page);
         QVERIFY(!page.always.on());
+    }
+
+    /// What is allowed for good says so, and nobody is told to expect a question that does not come.
+    void aChildsOwn()
+    {
+        Page page;
+        page.who = "Mia";
+        page.lent = "one";
+        page.keeps = true;
+        page.open();
+        page.ask();
+        QTRY_VERIFY(page.is("asked"));
+        QVERIFY(page.shows(u"also on other days"_s) && !page.shows(u"for four hours"_s));
+
+        Page other;
+        other.who = "Mia";
+        other.lent = "one";
+        other.only = true;
+        other.open();
+        QTRY_VERIFY(other.shows(u"joined the network anew"_s));
+        QVERIFY(!other.shows(u"that you allow here"_s));
     }
 
     /// The last one here was a grown-up, and the service has not said yet who it is now.

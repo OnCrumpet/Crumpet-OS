@@ -18,6 +18,8 @@ class Apps : public QObject
     Q_PROPERTY(QVariantList allowed MEMBER m_allowed NOTIFY changed)
     /// Apps that a grown-up said yes to and that are not here yet: "comes", or "failed".
     Q_PROPERTY(QVariantMap coming READ coming NOTIFY comingChanged)
+    /// How far the one is that comes now, in percent, by its name on Flathub.
+    Q_PROPERTY(QVariantMap far READ far NOTIFY further)
     /// Whether this device can add apps from Flathub.
     Q_PROPERTY(bool canAdd READ canAdd CONSTANT)
     /// The app being started, until it has a window.
@@ -27,6 +29,7 @@ public:
     explicit Apps(bool addedEarly = false, QObject *parent = nullptr);
     QVariantMap starting() const { return m_starting; }
     QVariantMap coming() const { return m_fetch.coming(); }
+    QVariantMap far() const { return m_fetch.far(); }
     bool canAdd() const;
     Q_INVOKABLE bool has(const QString &id) const { return m_ids.contains(id); }
     /// Adds the app from Flathub, for everyone on this device. came() or couldNotAdd() says how it went.
@@ -92,6 +95,7 @@ Q_SIGNALS:
     void changed();
     void startingChanged();
     void comingChanged();
+    void further();
     void came(const QString &id);
     void couldNotAdd(const QString &id);
     /// Without a reason: it may still be on its way. `runs`: it surely is, as its program runs.

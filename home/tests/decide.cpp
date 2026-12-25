@@ -23,6 +23,25 @@ private Q_SLOTS:
         for (const char *no : {"", "rota", "net.rota", "--user", "-y.a.b", "net.hhoney.rota extra", "net.hhoney.rota\n", "net..rota", "net/hhoney.rota.x", "https://a.b.c"})
             QVERIFY2(addingOf(no).isEmpty(), no);
     }
+    void howMuchOfItIsHere()
+    {
+        // As Flatpak 1.18.6 said it into a pipe.
+        QCOMPARE(howFar(QStringLiteral("Installing…                        0%  0 bytes/s\n")), 0);
+        QCOMPARE(howFar(QStringLiteral("Installing… ██████████▍           52%\n")), 52);
+        QCOMPARE(howFar(QStringLiteral("Installing… ████████████████████ 100%\n")), 100);
+        QCOMPARE(howFar(QStringLiteral("Installing 1/4… ██████████           50%  2.3 MB/s\n")), 12);
+        QCOMPARE(howFar(QStringLiteral("Installing 4/4… ████████████████████ 100%\n")), 100);
+        for (const char *no : {"", "Installing…", "Installing 2/3…", "Installation complete.", " 1.\t \torg.gottcode.CuteMaze\tstable\ti\tflathub\t< 466.4 kB", "Installing 5/4… 10%", "Installing 0/0… 10%", "Installing… 101%"})
+            QVERIFY2(howFar(QString::fromUtf8(no)) == -1, no);
+    }
+    void aChildsGameCanGoOnceItIsNotTheirs()
+    {
+        const QString rota = "net.hhoney.rota", there = "/var/lib/flatpak/exports/share/applications/net.hhoney.rota.desktop";
+        QVERIFY(mayLeave(rota, there, {"org.gottcode.CuteMaze"}));
+        QVERIFY(!mayLeave(rota, there, {rota}));
+        QVERIFY(!mayLeave("org.videolan.VLC", "/var/lib/flatpak/exports/share/applications/org.videolan.VLC.desktop", {}));
+        QVERIFY(!mayLeave(rota, "/usr/share/applications/net.hhoney.rota.desktop", {}));
+    }
     void eachChildHasAPlayerOfTheirOwn()
     {
         const QString kart = "net.supertuxkart.SuperTuxKart", there = "/var/lib/flatpak/exports/share/applications/net.supertuxkart.SuperTuxKart.desktop";

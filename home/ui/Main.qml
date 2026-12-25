@@ -32,23 +32,41 @@ Window {
         windows.goHome()
         // Later, since a page that is not shown yet cannot have the remote.
         Qt.callLater(arrive)
-        if (stage === "grown") Qt.callLater(tellWishes)
+        if (stage === "grown") { Qt.callLater(handBack); Qt.callLater(tellWishes) }
     }
     function arrive() { showHome(); front.toStart() }
     property string lastWho: ""
-    Connections { target: family; function onChanged() { if (family.who) window.lastWho = family.who } }
+    property string whoBefore: ""      // and who had it before that
+    Connections { target: family; function onChanged() { if (family.who && family.who !== window.lastWho) { window.whoBefore = window.lastWho; window.lastWho = family.who } } }
     Component.onCompleted: lastWho = family.who
+    // Whoever only did something for a child may walk away from it, and leaves them all of this.
+    function handBack() {
+        const child = family.children.find(c => c.id === whoBefore)
+        whoBefore = "" // Later it is this grown-up who had it.
+        if (stage === "grown" && child) notes.say({ topic: "hand", icon: "dialog-information", title: qsTr("%1 had the TV before you").arg(child.name), text: qsTr("Before you give the remote back, press the two heads at the top. Settings and every app are open here.") })
+    }
+    // Or a grown-up would think it settled, and the child asks for the PIN again tomorrow.
+    property string notKept: ""
+    Connections {
+        target: family
+        function onChanged() {
+            const { lent, kept } = family.rules
+            if (!kept || kept === true || !lent || lent === notKept) return
+            notKept = lent
+            notes.say({ topic: "own", icon: "dialog-warning", title: qsTr("This phone is allowed only this time"), text: kept === "late" ? qsTr("It came more than ten minutes after the PIN. To keep it as their own, choose it again with the PIN and stay until the film runs.") : qsTr("This TV cannot tell which one it is, or its storage is full. So it needs the PIN again next time.") })
+        }
+    }
     // Once for each wish, when a grown-up is there.
     property var wishesTold: []
     function tellWishes() {
-        const here = Child.offers().map(app => app.id)
-        const all = family.children, key = c => c.wishes.filter(app => here.includes(app)).map(app => c.id + " " + app)
+        const all = family.children, key = c => Child.wished(c).map(app => c.id + " " + app.id)
         const names = all.filter(c => key(c).some(one => !wishesTold.includes(one))).map(c => c.name)
         wishesTold = [].concat(...all.map(key))
         if (names.length) notes.say({ icon: "dialog-information", title: qsTr("Wishes from %1").arg(Qt.locale().createSeparatedList(names)), text: qsTr("They are in Settings, under Children.") })
     }
     // What the grown-ups left open is closed for a child, which needs no telling.
     Timer { id: settling; interval: 6000 }
+    property bool taking: false // an app is being taken away, and its window closed before the answer is here
 
     // The light behind the page is of the colour of the app the remote is on.
     Item {
@@ -98,7 +116,7 @@ Window {
         onOther: window.other()
         onPower: window.power()
         onMore: app => window.options(app, false, "child")
-        onWantsPhone: Child.film(family.child, family.rules, window.cast)
+        onWantsPhone: Child.film(family.child, family.rules, window.grownUp)
         onWantsSound: menu.show()
         onWished: app => {
             sheet.from = childHome
@@ -106,7 +124,7 @@ Window {
                 { label: qsTr("Go on wishing"), sign: "heart" }, { label: qsTr("A grown-up is here"), sign: "grownup", run: () => childHome.wantsApp() }] })
         }
         onTrouble: why => notes.say({ topic: "child", icon: "dialog-warning", title: qsTr("That did not work"), text: why })
-        onWantsApp: window.withPin(qsTr("Another app for %1?").arg(child.name), qsTr("A grown-up enters the PIN and chooses one."), () => window.giveApp())
+        onWantsApp: window.withPin(qsTr("Another app for %1?").arg(child.name), qsTr("A grown-up enters the PIN and chooses one."), () => { childHome.leave(); Child.offer(window.grownUp) })
     }
     TimeUp {
         id: timeUp
@@ -173,7 +191,8 @@ Window {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 200 * Look.u; height: width
                 sourceSize: Qt.size(Math.ceil(width), Math.ceil(width))
-                source: starting.app.icon ? Look.icon(starting.app.icon) : ""
+                source: starting.app.icon && !drawn.name ? Look.icon(starting.app.icon) : ""
+                Sign { id: drawn; anchors.fill: parent; size: parent.width; name: window.stage === "child" ? Games.drawn(starting.app).sign || "" : ""; visible: name !== "" }
                 scale: starting.shown ? 1 : 0.8
                 Behavior on scale { NumberAnimation { duration: Look.slow; easing.type: Easing.OutBack } }
             }
@@ -330,6 +349,8 @@ Window {
     Reader { id: reader; busy: pinPage.open; window: keys.resting ? null : pinPage.open ? pinPage : ringing.open ? ringing : menu.open ? menu : windows.atHome && !starting.shown ? window : null }
     // An app that opens speaks for itself, or not at all: at least its name is said.
     Connections { target: apps; function onStartingChanged() { if (apps.starting.id) reader.tell([apps.starting.name]) } }
+    // Somebody with a controller in their hands would think that the game is broken.
+    Connections { target: apps; function onStartingChanged() { const game = Games.find(apps.starting.id); if (game && game.pad && pads.buttons.ok) notes.say({ topic: "pad", icon: "input-gaming", title: game.name, text: game.pad }) } }
     Notes { id: notes; screen: window.screen; menuOpen: menu.open; onNoteChanged: if (note) reader.tell([note.title, note.text], note.id) }
 
     property string cameFrom: ""       // the window that asked for a page of the settings
@@ -397,35 +418,26 @@ Window {
     function giveTime() {
         const child = family.child
         if (!child) return
-        sheet.from = front
         const give = minutes => () => family.ask({ do: "more", who: child.id, minutes: minutes }, trouble => { lock(); say(trouble) })
-        sheet.ask({ title: qsTr("More time for %1").arg(child.name), text: qsTr("Only today."), no: lock, choices: [15, 30, 60, 1440].map(m => ({ label: m === 1440 ? qsTr("The rest of the day") : Child.minutes(m), sign: "clock", run: give(m) })) })
+        Child.held(grownUp.ask)({ title: qsTr("More time for %1").arg(child.name), text: qsTr("Only today."), no: lock, choices: [15, 30, 60, 1440].map(m => ({ label: m === 1440 ? qsTr("The rest of the day") : Child.minutes(m), sign: "clock", run: give(m) })) })
     }
-    function giveApp(again) {
+    function takeApp(app) {
         const child = family.child
-        if (!child) return
-        childHome.leave()
-        sheet.from = front
-        const { id, name } = child
-        const all = Child.offers().filter(app => !child.apps.includes(app.id)), wished = app => child.wishes.includes(app.id)
-        // After the first one only the other wishes: whoever has the remote by then may be the child.
-        const more = [...all.filter(wished), ...(again ? [] : all.filter(app => !wished(app)))]
+        if (!child || !child.apps.includes(app.id)) { lock(); return }
         const since = leavings
-        const given = trouble => {
-            // One PIN is enough for all that they wished for.
-            const next = family.child
-            if (!trouble && since === leavings && next && next.id === id && Child.offers().some(app => next.wishes.includes(app.id) && !next.apps.includes(app.id))) giveApp(true)
-            else { lock(); say(trouble) }
-        }
-        sheet.ask({ title: qsTr("Another app for %1").arg(name), text: more.length ? qsTr("To take one away again, use Settings on your own home screen.") : qsTr("Every app on this device is here already. Others come from Crumpet Market, on your own home screen."), no: lock,
-            choices: more.length ? [...(again ? [{ label: qsTr("That is all"), sign: "check", run: lock }] : []), ...more.map(app => ({ label: app.name, icon: app.icon || "", sign: app.sign || "", about: (wished(app) ? qsTr("%1 wishes for this.").arg(name) + " " : "") + Child.about(app, child),
-                    run: () => Child.careful(child, app, what => sheet.ask(what), () => Child.grant(child, app, given), lock) }))]
-                : [{ label: qsTr("All right"), run: lock }] })
+        taking = true
+        Child.ungrant(child, app, grownUp.ask, trouble => {
+            // Nobody has to be told that it is not theirs.
+            if (!trouble) settling.restart()
+            taking = false
+            Child.goOn(grownUp, child.id, since, trouble)
+        }, () => { taking = false; lock() })
     }
-    readonly property var cast: ({
+    // What a grown-up does on the page of a child.
+    readonly property var grownUp: ({
         open: () => { const there = windows.windowOf(Child.casting); if (there) windows.goTo(there); else apps.start(Child.casting) },
         pin: then => withPin(qsTr("A film from a phone"), qsTr("A grown-up enters the PIN. Then a phone, tablet or computer can show it here."), then),
-        ask: what => { sheet.from = front; sheet.ask(what) }, lock: lock, say: say })
+        ask: what => { sheet.from = front; sheet.ask(what) }, lock: lock, say: say, visit: () => leavings })
     function say(trouble) { if (trouble) notes.say({ icon: "dialog-warning", title: qsTr("That did not work"), text: trouble }) }
     function showSettings(section) { if (stage !== "grown") return; cameFrom = ""; settings.shown = true; settings.show(section) }
     // Leaving it with Back is not "All right": it is still there then.
@@ -480,7 +492,11 @@ Window {
         if (open) choices.push({ label: qsTr("Close it"), sign: "close", run: () => isWindow ? windows.close(open) : windows.closeApp(open) })
         if (group === "child") {
             sheet.from = childHome
-            sheet.ask({ title: app.name, text: app.about || "", icon: app.icon, choices: choices })
+            const drawing = Games.drawn(app).sign   // the picture they know it by
+            choices.push({ label: qsTr("Put it away"), sign: "minus", about: qsTr("You get it back with the plus."), run: () => { if (open) windows.closeApp(open); childHome.putAside(app, true) } })
+            // A child who opens it by mistake, or does not like it, is told whom to fetch.
+            choices.push({ label: qsTr("Take it away"), sign: "grownup", about: qsTr("A grown-up does that, with the PIN."), run: () => withPin(qsTr("Take %1 away from %2?").arg(app.name).arg(family.child.name), qsTr("A grown-up enters the PIN first."), () => takeApp(app)) })
+            sheet.ask({ title: app.name, text: [app.about, (Games.find(app.id) || {}).pad].filter(text => text).join(". ").replace("..", "."), icon: drawing ? "" : app.icon, signs: drawing ? [drawing] : [], choices: choices })
             return
         }
         if (group === "home") {
@@ -540,7 +556,7 @@ Window {
         // An app that was still starting, or that a program brought up.
         function onChanged() { if (window.shut && !windows.atHome) windows.goHome() }
         function onStillOpen(name) { apps.arrived(); notes.say({ icon: "dialog-information", title: qsTr("%1 is still open for somebody else").arg(name), text: qsTr("A grown-up can close it on their own home screen.") }) }
-        function onRefused(name) { if (family.child && !settling.running) notes.say({ icon: "dialog-information", title: qsTr("%1 is not one of your apps").arg(name), text: qsTr("A grown-up can add it: press the plus on your home screen.") }) }
+        function onRefused(name) { if (family.child && !taking && !settling.running) notes.say({ icon: "dialog-information", title: qsTr("%1 is not one of your apps").arg(name), text: qsTr("A grown-up can add it: press the plus on your home screen.") }) }
     }
     Connections {
         target: family

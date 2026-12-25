@@ -17,19 +17,25 @@ FocusScope {
     // As one text, since the children are said anew all the time and a list must stay as it is.
     readonly property string free: Child.pictures.map(p => p[0]).filter(p => p === child.picture || !family.children.some(c => c.picture === p)).join()
     readonly property var list: part === "wishes" ? wishable(apps.allowed) : part === "faces" ? free.split(",").map(p => ({ id: p, name: Child.pictures.find(q => q[0] === p)[1], face: true, sign: "face-" + p }))
-        : [...apps.allowed, ...onTheirWay, ...fromPhones, { id: "", name: qsTr("Another app"), sign: "plus" }]
+        : [...shown.map(Games.drawn), ...onTheirWay, ...fromPhones, { id: "", name: qsTr("Another app"), sign: "plus" }]
+    readonly property var away: apps.allowed.filter(app => (child.aside || []).includes(app.id))
+    readonly property var shown: apps.allowed.filter(app => !(child.aside || []).includes(app.id))
     property color light: Look.surface
     readonly property var spokenTitle: [title.text, how.text]
     readonly property int columns: Math.max(2, Math.floor((width - 2 * Look.side + 48 * Look.u) / (420 * Look.u)))
 
     // What a grown-up said yes to and is not here yet. A child sees that something is happening.
+    // Not how far it is: a changed list puts other tiles under a press.
     readonly property var onTheirWay: Games.all.filter(game => apps.coming[game.id] && (child.apps || []).includes(game.id)).map(game => Object.assign({ state: apps.coming[game.id] }, game))
     // Casting is off while a child has the TV, until a grown-up lets a phone show something. Not beside
     // the sentence of a page that is still empty.
-    readonly property var fromPhones: apps.has(Child.casting) && apps.allowed.length + onTheirWay.length ? [{ id: Child.casting, name: qsTr("A film from a phone"), sign: "phone", phone: true }] : []
+    readonly property var fromPhones: apps.has(Child.casting) && (shown.length + onTheirWay.length || child.own || family.rules.lent) ? [{ id: Child.casting, name: qsTr("A film from a phone"), sign: "phone", phone: true }] : []
     function wishable(has) {
+        // What they put aside is theirs already, and comes back at once.
+        const put = away.map(app => Object.assign({}, Games.drawn(app), { aside: true }))
+        if (!family.rules.may_wish) return put
         const here = apps.forChildren().filter(app => !has.some(one => one.id === app.id))
-        return [...here, ...Games.missing(has).filter(game => !(child.apps || []).includes(game.id))]
+        return [...put, ...here.map(Games.drawn), ...Games.missing(has).filter(game => !(child.apps || []).includes(game.id))]
     }
     function toStart() { part = ""; grid.currentIndex = 0; grid.stay = list[0].id; grid.positionViewAtBeginning(); grid.forceActiveFocus() }
     property string came: ""           // the app the remote was on before
@@ -47,18 +53,24 @@ FocusScope {
         family.ask({ do: "look", who: child.id, picture: picture }, why => { if (why) page.trouble(why) })
         leave()
     }
-    function wish(app) {
-        const who = child.id, on = !child.wishes.includes(app.id)
-        const tell = why => { if (why) page.trouble(why) }
-        const send = () => family.ask({ do: "wish", who: who, app: app.id, on: on }, why => {
-            tell(why)
-            if (!why && on && !told) { told = true; page.wished(app) }
+    /// Out of their sight, with the remote on its neighbour then, or back on their page, with the remote on it.
+    function putAside(app, on) {
+        const at = shown.findIndex(one => one.id === app.id), beside = shown[at + 1] || shown[at - 1]
+        family.ask({ do: "aside", who: child.id, app: app.id, on: on }, why => {
+            if (why) { page.trouble(why); return }
+            if (part !== (on ? "" : "wishes")) return
+            leave()
+            grid.stay = on ? beside ? beside.id : "" : app.id
+            grid.fill()
         })
-        if (!on || child.wishes.length < 12) { send(); return }
-        // The service would let go of the oldest: rather of one for an app that is gone.
-        const gone = child.wishes.find(id => !page.list.some(one => one.id === id))
-        if (gone) family.ask({ do: "wish", who: who, app: gone, on: false }, why => { if (why) tell(why); else send() })
-        else trouble(qsTr("Those are enough wishes for now."))
+    }
+    function wish(app) {
+        if (app.aside) { putAside(app, false); return }
+        const on = !child.wishes.includes(app.id)
+        Child.wish(child, app.id, why => {
+            if (why) page.trouble(why)
+            else if (on && !told) { told = true; page.wished(app) }
+        })
     }
 
     Row {
@@ -97,8 +109,8 @@ FocusScope {
             // A long name and large letters leave no room for the time beside them: it is under the name then.
             readonly property real beside: page.width - 2 * Look.side - face.width - head.spacing - buttons.width - 56 * Look.u
             readonly property bool tight: time.limited && title.implicitWidth + 40 * Look.u + time.width > beside
-            Words { id: title; width: page.part ? words.room : Math.min(implicitWidth, words.beside); fontSizeMode: Text.HorizontalFit; minimumPixelSize: 34 * Look.u; text: page.part === "wishes" ? qsTr("What do you wish for?") : page.part === "faces" ? qsTr("Which picture is yours?") : page.child.name || ""; font { pixelSize: 60 * Look.u; weight: Font.Bold; letterSpacing: -1 * Look.u } }
-            Words { id: how; width: words.room; wrapMode: Text.Wrap; maximumLineCount: 2; visible: text !== ""; text: page.part === "wishes" ? qsTr("Press what you like. A grown-up sees it after the PIN and decides.") : ""; color: Look.dim; font.pixelSize: 30 * Look.u }
+            Words { id: title; width: page.part ? words.room : Math.min(implicitWidth, words.beside); fontSizeMode: Text.HorizontalFit; minimumPixelSize: 34 * Look.u; text: page.part === "wishes" ? family.rules.may_wish ? qsTr("What do you wish for?") : qsTr("What you put away") : page.part === "faces" ? qsTr("Which picture is yours?") : page.child.name || ""; font { pixelSize: 60 * Look.u; weight: Font.Bold; letterSpacing: -1 * Look.u } }
+            Words { id: how; width: words.room; wrapMode: Text.Wrap; maximumLineCount: 2; visible: text !== ""; text: page.part !== "wishes" ? "" : family.rules.may_wish ? qsTr("Press what you like. A grown-up sees it after the PIN and decides.") : qsTr("For another app, a grown-up presses the lock."); color: Look.dim; font.pixelSize: 30 * Look.u }
             Words { objectName: "under"; visible: words.tight; text: Child.lasts(page.child.left); font { pixelSize: 36 * Look.u; weight: Font.DemiBold; features: { "tnum": 1 } } }
         }
     }
@@ -162,7 +174,7 @@ FocusScope {
         height: 280 * Look.u
         verticalAlignment: Text.AlignVCenter
         wrapMode: Text.Wrap
-        text: qsTr("There is nothing here yet. A grown-up can press the plus.")
+        text: page.away.length ? qsTr("You put everything away. Press the plus to get it back.") : qsTr("There is nothing here yet. A grown-up can press the plus.")
         color: Look.dim
         font.pixelSize: 34 * Look.u
     }
@@ -225,7 +237,7 @@ FocusScope {
                     return
                 }
                 // With nothing to choose from, it is for a grown-up at once.
-                if (!modelData.id) { if (family.rules.may_wish && page.wishable(apps.allowed).length) page.open("wishes"); else page.wantsApp(); return }
+                if (!modelData.id) { if (page.wishable(apps.allowed).length) page.open("wishes"); else page.wantsApp(); return }
                 if (modelData.state) { if (modelData.state === "failed") apps.add(modelData.id); return }
                 const there = windows.windowOf(modelData.id)
                 if (there) windows.goTo(there); else apps.start(modelData.id)
@@ -282,7 +294,7 @@ FocusScope {
                 id: state
                 anchors { bottom: tile.bottom; bottomMargin: 12 * Look.u; horizontalCenter: parent.horizontalCenter }
                 width: Math.min(implicitWidth, tile.width - 30 * Look.u)
-                text: cell.modelData.phone ? family.rules.lent && family.rules.phone !== "" ? qsTr("Allowed for now") : "" : cell.modelData.state === "failed" ? qsTr("Press to try again") : cell.modelData.state ? qsTr("On its way") : ""
+                text: cell.modelData.aside ? qsTr("Get it back") : cell.modelData.phone ? page.child.own ? qsTr("Your own is allowed") : family.rules.lent && family.rules.phone !== "" ? qsTr("Allowed for now") : family.rules.may_wish && page.child.wishes && page.child.wishes.includes(Child.casting) ? qsTr("You wished for this") : "" : cell.modelData.state === "failed" ? qsTr("Press to try again") : cell.modelData.state ? Child.onItsWay(cell.modelData.id) : ""
                 font { pixelSize: 26 * Look.u; weight: Font.DemiBold }
             }
             Words {

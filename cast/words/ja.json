@@ -58,9 +58,12 @@
  "Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.": "ネットワーク上のアドレスは %1 です。許可すると、ほかの人がこのテレビを使うまで、最長 4 時間、表示と音量の変更ができます。このあと、ほかの機器は許可されません。心当たりがなければ許可しないでください。",
  "Paused": "一時停止中",
  "That part is too long to repeat. Choose a shorter one.": "長すぎて繰り返せません。もっと短い部分を選んでください。",
-  "Mac and Linux": "Mac と Linux",
-  "Get Go2TV, a free program. Open a film, song or photo in it and choose this TV there.": "無料のソフトGo2TVを入れ、映画、曲、写真を開いて、そこでこのテレビを選びます。",
-  "Loading what was sent…": "送られたものを読み込んでいます…",
-  "Sent as %1": "%1 で受信",
-  "%1 bit": "%1 ビット"
+ "Mac and Linux": "Mac と Linux",
+ "Get Go2TV, a free program. Open a film, song or photo in it and choose this TV there.": "無料のソフトGo2TVを入れ、映画、曲、写真を開いて、そこでこのテレビを選びます。",
+ "Loading what was sent…": "送られたものを読み込んでいます…",
+ "Sent as %1": "%1 で受信",
+ "%1 bit": "%1 ビット",
+ "Ready. This TV is called “%1”. Only the phone or tablet that a grown-up allowed for good can show something.": "準備ができました。このテレビの名前は「%1」です。大人がずっと許可したスマホまたはタブレットだけが表示できます。",
+ "If their own is refused now, it can have joined the network anew. Press “A film from a phone” again: with the PIN, you can allow it once more, or another one.": "子どもの機器が拒否される場合は、ネットワークに新しく接続し直した可能性があります。もう一度「スマホの動画」を押すと、PIN を使ってその機器か別の機器を許可できます。",
+ "Its address on your network is %1. If you allow it, it can show things and change the volume whenever this child has the TV, without the PIN and also on other days. Say no if it is not the child’s own.": "ネットワーク上のアドレスは %1 です。許可すると、この子どもがテレビを使うときはいつでも、別の日でも PIN なしで、表示と音量の変更ができます。子ども自身の機器でなければ許可しないでください。"
 }

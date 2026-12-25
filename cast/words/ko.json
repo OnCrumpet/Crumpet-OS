@@ -58,9 +58,12 @@
  "Its address on your network is %1. If you allow it, it can show things and change the volume until somebody else uses this TV, for four hours at most. After this one, no other is let in. Say no if you did not expect this.": "네트워크 주소는 %1입니다. 허용하면 다른 사람이 이 TV를 사용할 때까지, 길어도 네 시간 동안 콘텐츠를 표시하고 음량을 바꿀 수 있습니다. 이 기기 다음에는 다른 기기가 허용되지 않습니다. 예상하지 못한 요청이면 거절하세요.",
  "Paused": "일시 정지",
  "That part is too long to repeat. Choose a shorter one.": "구간이 너무 길어 반복할 수 없습니다. 더 짧게 고르세요.",
-  "Mac and Linux": "Mac과 Linux",
-  "Get Go2TV, a free program. Open a film, song or photo in it and choose this TV there.": "무료 프로그램 Go2TV를 설치하세요. 거기서 영화, 노래, 사진을 열고 이 TV를 선택하세요.",
-  "Loading what was sent…": "보낸 것을 불러오는 중…",
-  "Sent as %1": "%1로 받음",
-  "%1 bit": "%1비트"
+ "Mac and Linux": "Mac과 Linux",
+ "Get Go2TV, a free program. Open a film, song or photo in it and choose this TV there.": "무료 프로그램 Go2TV를 설치하세요. 거기서 영화, 노래, 사진을 열고 이 TV를 선택하세요.",
+ "Loading what was sent…": "보낸 것을 불러오는 중…",
+ "Sent as %1": "%1로 받음",
+ "%1 bit": "%1비트",
+ "Ready. This TV is called “%1”. Only the phone or tablet that a grown-up allowed for good can show something.": "준비되었습니다. 이 TV의 이름은 “%1”입니다. 어른이 계속 허용한 휴대폰이나 태블릿만 표시할 수 있습니다.",
+ "If their own is refused now, it can have joined the network anew. Press “A film from a phone” again: with the PIN, you can allow it once more, or another one.": "아이의 기기가 지금 거절되면 네트워크에 새로 연결되었을 수 있습니다. “휴대폰에 있는 영화”를 다시 누르세요. PIN으로 그 기기나 다른 기기를 허용할 수 있습니다.",
+ "Its address on your network is %1. If you allow it, it can show things and change the volume whenever this child has the TV, without the PIN and also on other days. Say no if it is not the child’s own.": "네트워크 주소는 %1입니다. 허용하면 이 아이가 TV를 사용할 때마다, 다른 날에도 PIN 없이 콘텐츠를 표시하고 음량을 바꿀 수 있습니다. 아이의 기기가 아니면 거절하세요."
 }
