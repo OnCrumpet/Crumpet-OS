@@ -79,7 +79,7 @@ QtObject {
         lines.push({ label: qsTr("Add a child"), sign: "plus", run: add })
         if (!family.children.length) return lines
         const rules = family.rules
-        lines.push({ label: qsTr("Give the remote to a child"), sign: "people", run: () => family.ask({ do: "be", who: null }, say) },
+        lines.push({ label: qsTr("Give the remote to a child"), sign: "people", run: () => page.givesAway() },
             { kind: "head", label: qsTr("For all of them") },
             { kind: "go", label: qsTr("Days off"), says: days(), run: () => { part = "days"; moved() } },
             { kind: "switch", label: qsTr("Ask who is watching"), about: qsTr("When this device or the TV is turned on. Otherwise your own home screen comes first."), value: rules.ask_first, run: () => family.ask({ do: "set", ask_first: !rules.ask_first }, say) },

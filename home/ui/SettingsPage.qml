@@ -11,6 +11,7 @@ FocusScope {
     signal changesPin()
     signal endsPin()
     signal wantsHelp()
+    signal givesAway                   // the remote, to whoever says so next
     property bool typing: false
     readonly property string spokenTitle: qsTr("Settings")
     property string section: "network"

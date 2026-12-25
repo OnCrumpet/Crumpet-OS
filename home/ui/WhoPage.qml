@@ -9,13 +9,15 @@ FocusScope {
     signal chosen                      // it is written down who has it now
     signal trouble(string why)
     readonly property var spokenTitle: [qsTr("Who is watching?"), closes.text]
+    property bool choosing: false      // the service was asked, and has not answered
+    function choose(who) { choosing = true; family.ask({ do: "be", who: who }, why => { choosing = false; if (why) trouble(why); else chosen() }) }
     property string before: ""         // who had it last
     readonly property var children: family.children
     // Small enough that everyone fits, in two rows if there are many.
     readonly property int most: children.length + 1 > 6 ? Math.ceil((children.length + 1) / 2) : children.length + 1
     readonly property real size: Math.min(260 * Look.u, (width - 2 * Look.side) / most / 1.36, (height - 420 * Look.u) / (children.length + 1 > 6 ? 2 : 1) - 90 * Look.u)
     readonly property var all: [
-        ...children.map(child => ({ sign: "face-" + child.picture, label: child.name, colours: true, run: () => family.ask({ do: "be", who: child.id }, why => { if (why) page.trouble(why); else page.chosen() }) })),
+        ...children.map(child => ({ sign: "face-" + child.picture, label: child.name, colours: true, run: () => page.choose(child.id) })),
         { sign: "lock", label: qsTr("Grown-ups"), run: () => page.grown() }
     ]
     function toStart() { bottom.at = 0; top.at = 0; top.forceActiveFocus() }

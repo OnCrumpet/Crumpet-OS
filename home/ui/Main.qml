@@ -32,7 +32,11 @@ Window {
             say(trouble)
         })
     }
-    Timer { id: asksAgain; interval: 3000; onTriggered: if (window.handingOver) window.giveAway() }
+    Timer { id: asksAgain; interval: 3000; onTriggered: {
+        if (!window.handingOver) return
+        // Asked behind a PIN or a child's picture, it would take back what they were just given.
+        if (window.asking || whoPage.choosing) restart(); else window.giveAway()
+    } }
     // Whose home screen it is: "grown", "child", "over" when a child's time is, or "who" when
     // nobody has said yet who is there.
     readonly property string stage: handingOver ? "who" : family.who === "grown" ? "grown" : !family.child ? "who" : family.child.left === 0 ? "over" : "child"
@@ -155,7 +159,7 @@ Window {
         before: window.lastWho
         anchors.fill: parent
         visible: window.stage === "who"
-        onGrown: window.withPin(qsTr("Grown-ups only"), qsTr("Enter the PIN of this device."), () => family.ask({ do: "be", who: "grown" }, why => { if (!why) window.handingOver = false }))
+        onGrown: window.withPin(qsTr("Grown-ups only"), qsTr("Enter the PIN of this device."), () => whoPage.choose("grown"))
         onChosen: window.handingOver = false
         onPower: window.power()
         onTrouble: why => window.say(why)
@@ -173,6 +177,7 @@ Window {
         onWantsPin: then => pinTalk.first(then)
         onChangesPin: pinTalk.change()
         onEndsPin: pinTalk.takeAway()
+        onGivesAway: window.handOver()
         onWantsHelp: window.goToApp("io.github.oncrumpet.help")
         onAsk: what => { sheet.from = settings; sheet.ask(what) }
         onType: what => { keyboard.from = settings; keyboard.ask(what) }
