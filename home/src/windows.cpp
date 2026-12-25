@@ -418,7 +418,7 @@ void Windows::closeApp(const QString &id)
         if (other.id != id && other.window && !other.window->skipTaskbar() && (!m_held || may(other)) && ofOneApp(*open, other))
             all << other.id;
     m_apps->arrived(); // Closed by the person, so it is not to come back.
-    m_behind.clear();
+    const auto before = std::exchange(m_behind, {});
     m_closingSince.start();
     for (const QString &one : std::as_const(all)) {
         const auto *window = find(one)->window.data();
@@ -426,7 +426,11 @@ void Windows::closeApp(const QString &id)
             m_behind.insert(one, QString::fromLatin1(parent->uuid()));
     }
     // What has a box of its own in front does not listen, as in LibreOffice. It is asked once that is gone.
-    const QStringList later = m_behind.values();
+    // A box that was asked before and is still there may never go: then it is not waited for.
+    QStringList later;
+    for (const auto &[box, behind] : m_behind.asKeyValueRange())
+        if (!before.contains(box))
+            later << behind;
     for (const QString &one : std::as_const(all))
         if (!later.contains(one))
             askToClose(one, false);
