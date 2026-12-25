@@ -47,6 +47,10 @@ int main(int argc, char **argv)
         return openPhoto(app.arguments());
     }
 
+    // Qt does not see them: a film can have the name of one of its options.
+    const QString file = QString::fromLocal8Bit(argv[2]), title = QString::fromLocal8Bit(argv[3]);
+    const int turn = atoi(argv[4]);
+    argc = 1;
     QGuiApplication app(argc, argv);
     app.setApplicationName(u"crumpet-photos"_s);
     app.setDesktopFileName(u"io.github.oncrumpet.photos"_s);
@@ -58,11 +62,10 @@ int main(int argc, char **argv)
         if (::read(STDIN_FILENO, some, sizeof some) <= 0)
             QCoreApplication::exit();
     });
-    const QStringList asked = app.arguments();
     const Words words(QStringLiteral(SHARE_DIR "/photos/words"));
     Looks looks;
     Pads pads(false);
-    Player player(asked[2], asked[3], asked[4].toInt());
+    Player player(file, title, turn);
     QQmlApplicationEngine engine;
     Pictures::provideTo(&engine, QStringLiteral(SHARE_DIR "/ui"));
     engine.rootContext()->setContextProperty(u"device"_s, &looks);

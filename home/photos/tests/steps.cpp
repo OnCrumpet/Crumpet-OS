@@ -1,16 +1,24 @@
 #include "../src/steps.h"
+#include <QSignalSpy>
 #include <QTest>
 
-/// Answers as Qt's player does: with the first picture that has not ended at that moment.
+/// Answers as Qt's player does: with the first picture that has not ended at that moment. With sound
+/// that goes on after the last picture, it shows nothing then.
 struct Film {
     QList<QPair<qint64, qint64>> pictures;
     Steps steps;
     qint64 duration;
     int now = 0, asked = 0;
+    bool sound = false;
     Film(const QList<QPair<qint64, qint64>> &all) : pictures(all), duration(all.last().second / 1000)
     {
         QObject::connect(&steps, &Steps::go, &steps, [this](qint64 place) {
             ++asked;
+            if (sound && place * 1000 > pictures.last().second) {
+                now = -1;
+                steps.nothing();
+                return;
+            }
             now = 0;
             while (now < pictures.size() - 1 && pictures[now].second < place * 1000)
                 ++now;
@@ -52,6 +60,44 @@ private Q_SLOTS:
         QCOMPARE(film.step(1), 1);
         QCOMPARE(film.step(1), 2);
         QCOMPARE(film.step(1), 2);
+    }
+    void soundAfterTheLastOne()
+    {
+        Film film({{0, 40000}, {40000, 80000}, {80000, 120000}});
+        film.sound = true;
+        film.duration = 2000;
+        film.step(1);
+        QCOMPARE(film.step(1), 2);
+        QCOMPARE(film.step(1), 2); // Not empty, and only tried once.
+        const int asked = film.asked;
+        QCOMPARE(film.step(1), 2);
+        QCOMPARE(film.asked, asked);
+        QCOMPARE(film.step(-1), 1);
+        QCOMPARE(film.step(1), 2);
+    }
+    void aFilmInWhichBackLeadsForwards()
+    {
+        Steps steps;
+        QSignalSpy lost(&steps, &Steps::lost), go(&steps, &Steps::go);
+        steps.shown(5765000, 5805000);
+        steps.step(-1, 20000);
+        QCOMPARE(go.size(), 1);
+        steps.shown(6245000, 6285000);
+        QCOMPARE(lost.size(), 1);
+    }
+    void filmsThatQtSearchesBadly()
+    {
+        QByteArray packets(200, 'x');
+        QVERIFY(Steps::finds(packets));
+        packets[0] = packets[188] = 0x47;
+        QVERIFY(!Steps::finds(packets));
+        packets[0] = packets[188] = 'x';
+        packets[4] = packets[196] = 0x47;
+        QVERIFY(!Steps::finds(packets));
+        QVERIFY(!Steps::finds(QByteArrayView("\0\0\1\xba and more", 13)));
+        QVERIFY(Steps::finds(QByteArrayView("\0\0\0\x20" "ftypisom", 12)));
+        QVERIFY(Steps::finds(QByteArrayView("G", 1)));
+        QVERIFY(Steps::finds({}));
     }
     void aHeldKeyWaitsForThePicture()
     {

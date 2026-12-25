@@ -15,11 +15,14 @@ class Player : public QObject
     Q_PROPERTY(QUrl file READ file CONSTANT)
     Q_PROPERTY(QString title MEMBER m_title CONSTANT)
     Q_PROPERTY(int turn MEMBER m_turn CONSTANT)
+    /// Whether it can show one picture after another.
+    Q_PROPERTY(bool steps READ steps NOTIFY stepsChanged)
     Q_PROPERTY(bool playing MEMBER m_playing WRITE setPlaying)
 public:
     Player(const QString &file, const QString &title, int turn);
     QUrl file() const;
     bool playing() const { return m_playing; }
+    bool steps() const { return m_canStep; }
     QString title() const { return m_title; }
     void setPlaying(bool playing);
     /// One line for the app that started this.
@@ -35,11 +38,12 @@ Q_SIGNALS:
     void pictured();
     /// A step leads to this moment, in milliseconds.
     void go(qint64 place);
+    void stepsChanged();
 private:
     Steps m_steps;
     QString m_file, m_title;
     int m_turn;
-    bool m_playing = false;
+    bool m_playing = false, m_canStep = true;
 };
 
 class MprisApp : public QDBusAbstractAdaptor

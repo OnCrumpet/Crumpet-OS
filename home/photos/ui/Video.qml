@@ -27,6 +27,7 @@ Window {
     property real acrossBy: 0
     property real downBy: 0
     readonly property bool large: zoom > 1
+    readonly property bool steps: !plays && video.seekable && player.steps
 
     function clock(time) {
         const all = Math.floor(time / 1000), two = number => String(number).padStart(2, "0")
@@ -38,7 +39,7 @@ Window {
     function toggle() { if (!seen) return; if (plays) video.pause(); else video.play(); wake() }
     // The buttons do not come back for it: one looks at the picture.
     function step(by) {
-        if (!seen || !video.seekable) return
+        if (!seen) return
         seek.stop()
         target = -1
         player.step(by, video.duration)
@@ -121,7 +122,7 @@ Window {
             else if (window.large && [Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].includes(key))
                 window.move(key === Qt.Key_Right ? 1 : key === Qt.Key_Left ? -1 : 0, key === Qt.Key_Down ? 1 : key === Qt.Key_Up ? -1 : 0)
             else if (press.isBack(key) || key === Qt.Key_MediaStop) { if (!event.isAutoRepeat) window.say("back") }
-            else if (!window.plays && (key === Qt.Key_Left || key === Qt.Key_Right)) window.step(key === Qt.Key_Right ? 1 : -1)
+            else if (window.steps && (key === Qt.Key_Left || key === Qt.Key_Right)) window.step(key === Qt.Key_Right ? 1 : -1)
             else if (!window.plays && key === Qt.Key_Up) window.larger()
             else if (key === Qt.Key_Left || key === Qt.Key_AudioRewind) window.jump(-1, event.isAutoRepeat)
             else if (key === Qt.Key_Right || key === Qt.Key_AudioForward) window.jump(1, event.isAutoRepeat)
@@ -168,7 +169,7 @@ Window {
                 horizontalAlignment: Text.AlignLeft   // as the lines above, in Arabic too
                 width: parent.width
                 color: Look.dim
-                text: (video.seekable ? [qsTr("Left and right: one picture")] : []).concat(qsTr("Up: larger"), qsTr("OK: go on")).join("   ·   ")
+                text: (window.steps ? [qsTr("Left and right: one picture")] : []).concat(qsTr("Up: larger"), qsTr("OK: go on")).join("   ·   ")
             }
         }
     }

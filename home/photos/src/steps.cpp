@@ -1,9 +1,20 @@
 #include "steps.h"
 
+bool Steps::finds(QByteArrayView start)
+{
+    const auto at = [start](qsizetype place) { return place < start.size() ? uchar(start[place]) : 0; };
+    // MPEG-TS, in packets of 188 bytes, or of 192 on a camcorder. A mark starts each of them.
+    if ((at(0) == 0x47 && at(188) == 0x47) || (at(4) == 0x47 && at(196) == 0x47))
+        return false;
+    // MPEG-PS, as on a DVD, and the bare film without anything around it.
+    return !(at(0) == 0 && at(1) == 0 && at(2) == 1 && (at(3) == 0xba || at(3) == 0xb3));
+}
+
 void Steps::step(int by, qint64 duration)
 {
     // One that never came, as in a damaged film, does not hold up the others for ever.
-    if (m_start < 0 || (m_by && m_since.elapsed() < 2000))
+    // Asking again earlier would make a slow device start again with the same one, and never end.
+    if (m_start < 0 || (m_by && m_since.elapsed() < 10000) || (by > 0 && m_start == m_last))
         return;
     m_by = by;
     m_duration = duration;
@@ -27,11 +38,16 @@ void Steps::ask()
 
 void Steps::shown(qint64 start, qint64 end)
 {
-    const bool same = start == m_start;
+    const bool same = start == m_start, wrong = m_by && (start - m_start) * m_by < 0;
     m_start = start;
     m_end = end;
     if (!m_by)
         return;
+    if (wrong) {
+        m_by = 0;
+        Q_EMIT lost();
+        return;
+    }
     // Between two pictures there can be a gap that belongs to neither.
     if (same && m_further < 1000) {
         m_further *= 2;
@@ -39,4 +55,15 @@ void Steps::shown(qint64 start, qint64 end)
     } else {
         m_by = 0;
     }
+}
+
+void Steps::nothing()
+{
+    if (!m_by)
+        return;
+    const bool forwards = m_by > 0;
+    m_by = 0;
+    if (forwards)
+        m_last = m_start;
+    Q_EMIT go(m_start / 1000 + 1);
 }
