@@ -14,7 +14,7 @@ Film::~Film()
         m_process->kill();
 }
 
-void Film::play(const QString &path, const QString &title, int turn, qint64 start, const QString &app)
+void Film::play(const QString &path, const QString &title, int turn, qint64 start, const QString &app, const QString &around)
 {
     if (m_process)
         return;
@@ -40,7 +40,7 @@ void Film::play(const QString &path, const QString &title, int turn, qint64 star
         if (error == QProcess::FailedToStart)
             done(u"failed"_s);
     });
-    m_process->start(QStringLiteral(HELPER), {u"video"_s, path, title, QString::number(turn), QString::number(start), app});
+    m_process->start(QStringLiteral(HELPER), {u"video"_s, path, title, QString::number(turn), QString::number(start), app, around});
     Q_EMIT playingChanged();
 }
 
