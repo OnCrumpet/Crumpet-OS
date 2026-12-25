@@ -95,17 +95,32 @@
    }
   },
   {
-   "id": "cast", "ask": "Can I send a video from my phone to the TV?", "app": "io.github.oncrumpet.remote",
+   "id": "cast", "ask": "Can I send a video from my phone to the TV?", "app": "io.github.oncrumpet.cast",
    "say": "The cast button of YouTube, Netflix and most other apps does not find this device. These ways work:",
    "do": [
     "Open {app:cast}. Apps that know DLNA or FCast, such as BubbleUPnP or Grayjay, find this device then.",
     "Films and photos that are on the phone: open {app:remote}, scan the square, and choose {Send} on the phone. They are then in {app:photos}.",
     "A video from a website: open the same website here, in Crumpet Browser."
    ],
+   "then": "The phone's own button for showing its whole screen does not find this device. The screen of a computer can be shown: {app:cast} says how.",
    "rests": {
     "remote/page/index.html": [">Send</button>"],
     "remote/src/arrivals.cpp": ["u\"/From phones\"_s"],
-    "cast/ui/Main.qml": ["an app that knows DLNA or FCast, such as BubbleUPnP or Grayjay", "They only cast to devices that they or Google have approved"]
+    "cast/ui/Main.qml": ["an app that knows DLNA or FCast, such as BubbleUPnP or Grayjay", "They only cast to devices that they or Google have approved", "Get FCast Sender, a free program for Windows, Mac and Linux."]
+   }
+  },
+  {
+   "id": "airplay", "ask": "Can I use AirPlay from my iPhone, iPad or Mac?", "app": "io.github.oncrumpet.remote",
+   "say": "No, this device does not show up under AirPlay. These ways work:",
+   "do": [
+    "Films and photos that are on the phone: open {app:remote}, scan the square, and choose {Send} on the phone. They are then in {app:photos}.",
+    "A video from a website: open the same website here, in Crumpet Browser."
+   ],
+   "then": "The phone's own button for showing its whole screen does not find this device. The screen of a computer can be shown: {app:cast} says how.",
+   "rests": {
+    "remote/page/index.html": [">Send</button>"],
+    "remote/src/arrivals.cpp": ["u\"/From phones\"_s"],
+    "cast/ui/Main.qml": ["iPhone, and everything else", "It sends photos, films and files from any phone or computer.", "Get FCast Sender, a free program for Windows, Mac and Linux."]
    }
   }
  ]
