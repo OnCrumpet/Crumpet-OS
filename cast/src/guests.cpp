@@ -25,7 +25,7 @@ Guests::Guests(Kids *kids, QObject *parent)
         forget();
     });
     // Whom a grown-up let in for themselves is not let in for a child, nor the other way round.
-    connect(kids, &Kids::lentChanged, this, &Guests::forget);
+    connect(kids, &Kids::lentChanged, this, [this] { m_moved && taken() ? moved() : forget(); });
     connect(kids, &Kids::grownChanged, this, &Guests::changed);
 }
 

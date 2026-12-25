@@ -40,5 +40,6 @@ private:
     const QString m_socket, m_unit;
     QString m_lent, m_phone;
     bool m_taken = false, m_grown = false;
+    quint64 m_asked = 0, m_heard = 0; ///< counts what was asked, and the last that had an answer
     QTimer m_again;
 };

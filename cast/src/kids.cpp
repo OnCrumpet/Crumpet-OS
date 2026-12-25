@@ -29,9 +29,14 @@ bool Kids::known() const { return QFile::exists(m_socket) || (!m_unit.isEmpty() 
 void Kids::send(const QJsonObject &what, const std::function<void(const QJsonObject &now)> &then)
 {
     auto *line = new QLocalSocket(this);
-    const auto once = std::make_shared<std::function<void(const QJsonObject &)>>([this, line, then](const QJsonObject &now) {
+    const auto once = std::make_shared<std::function<void(const QJsonObject &)>>([this, line, then, turn = ++m_asked](const QJsonObject &now) {
         line->disconnect(this);
         line->deleteLater();
+        // It gave up on this one, and has answered a later one since.
+        if (now.isEmpty() && turn < m_heard)
+            return then(now);
+        if (!now.isEmpty())
+            m_heard = qMax(m_heard, turn);
         const QString who = now[u"who"].toString();
         const bool grown = who == "grown"_L1;
         const QString lent = grown || who.isEmpty() ? QString() : now[u"lent"].toString();

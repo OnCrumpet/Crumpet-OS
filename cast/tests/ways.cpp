@@ -425,9 +425,13 @@ private Q_SLOTS:
         QTRY_COMPARE(*still, QString());
         // On another network that address is somebody else's.
         const QList<decide::Net> flat{{QHostAddress(u"192.0.2.1"_s), 24}}, cafe{{QHostAddress(u"198.51.100.1"_s), 24}};
-        home.door.setNets(flat);
         home.answers = false;
-        home.door.setNets(cafe);
+        {
+            // One of its own, since a door looks at the real networks every few seconds and ends the film.
+            Door street(&home.stage, u"Den"_s, u"12345678-aaaa"_s);
+            street.setNets(flat);
+            street.setNets(cafe);
+        }
         const auto unheard = ask(home, "192.0.2.7");
         QTRY_VERIFY(unheard->contains(u"child"_s));
         QCOMPARE(home.phone.toString(), u"192.0.2.7"_s);
@@ -463,6 +467,46 @@ private Q_SLOTS:
         home.lent = "three";
         const auto nobody = ask(home, "192.0.2.9");
         QTRY_VERIFY(nobody->contains(u"child"_s));
+    }
+
+    /// The TV went to another network, and the service was told late or not at all.
+    void movedAndLent()
+    {
+        Home home(true);
+        const QHostAddress who(u"192.0.2.7"_s);
+        const auto ask = [&] {
+            auto why = std::make_shared<QString>(u"-"_s);
+            home.guests.ask({who, u"A phone"_s}, [why](const QString &said) { *why = said; });
+            return why;
+        };
+        // While a grown-up had it. That says nothing about who is let in for a child afterwards.
+        const auto grown = ask();
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        home.guests.moved();
+        QTRY_VERIFY(grown->contains(u"Nobody"_s));
+        home.who = "c1";
+        home.lent = "one";
+        const auto first = ask();
+        QTRY_VERIFY(!home.guests.asking().isEmpty());
+        home.guests.answer(true);
+        QTRY_COMPARE(*first, QString());
+        home.guests.forget();
+        const auto again = ask();
+        QTRY_COMPARE(*again, QString());
+        // While the service was silent. It hears of it as soon as it answers, whoever asks.
+        home.answers = false;
+        home.guests.moved();
+        QTRY_VERIFY(!home.guests.lent());
+        QCOMPARE(home.phone.toString(), u"192.0.2.7"_s);
+        home.answers = true;
+        home.kids.ask([](bool) {});
+        QTRY_COMPARE(home.phone.toString(u"-"_s), QString());
+        // Where no children are known, no child has come.
+        Home alone;
+        QSignalSpy came(&alone.kids, &Kids::came);
+        alone.guests.moved();
+        QTest::qWait(100);
+        QCOMPARE(came.size(), 0);
     }
 
     /// The question came while a grown-up had the TV. The OK is a child's.

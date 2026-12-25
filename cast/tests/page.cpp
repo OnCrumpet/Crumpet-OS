@@ -294,6 +294,11 @@ private Q_SLOTS:
         // It asks again by itself.
         page.answers = true;
         QTRY_VERIFY_WITH_TIMEOUT(page.shows(ready), 15000);
+        // The first question gives up after eight seconds. That is no news by now.
+        QSignalSpy emptied(&page.guests, &Guests::emptied);
+        QTest::qWait(4000);
+        QVERIFY(page.shows(ready));
+        QCOMPARE(emptied.size(), 0);
     }
 
     /// Someone who wants to show something goes first, and OK then answers only that.
