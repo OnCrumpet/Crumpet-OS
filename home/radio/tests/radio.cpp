@@ -4,6 +4,7 @@
 #include "../src/kept.h"
 #include "../src/songs.h"
 #include <QDir>
+#include <QElapsedTimer>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QRegularExpression>
@@ -80,12 +81,30 @@ private Q_SLOTS:
         QFETCH(QString, said);
         QTEST(cleaned(said), "name");
     }
+    /// What strangers write, as often as a list has names, and faster than anybody would notice.
+    void oddNamesTakeNoTime()
+    {
+        for (const QString &sign : {u"*"_s, u"."_s, u"- "_s, u"0 "_s, u"0-"_s, u"("_s, u"aac+ "_s, u"aac++"_s, u"mp3 "_s, u"128 "_s, u"_|"_s})
+            for (const QString &end : {u"(News) N"_s, u"\u2605 Radio"_s, u"["_s, u"x"_s})
+                for (const int often : {30, 90, 5000}) {
+                    // A list has 400 of them. The best of five, as this machine may be busy.
+                    qint64 best = 1'000'000'000;
+                    for (int i = 0; i < 5; ++i) {
+                        QElapsedTimer clock;
+                        clock.start();
+                        cleaned(sign.repeated(often) + end);
+                        nowOf(sign.repeated(often) + end, u"Harbour"_s);
+                        best = qMin(best, clock.nsecsElapsed());
+                    }
+                    QVERIFY2(best < 8'000'000, qPrintable(sign + end + u' ' + QString::number(often) + u": "_s + QString::number(best / 1000) + u" us"_s));
+                }
+    }
     void nothingAtHomeIsOpened()
     {
         for (const char *good : {"https://radio.example.org/live", "http://radio.example.org:8000/a?b=c", "http://93.184.216.34/live", "http://[2606:2800:220:1::1]/live"})
             QVERIFY2(isOutside(QString::fromLatin1(good)), good);
         for (const char *bad : {"http://192.168.1.1/reboot", "http://10.0.0.5/", "http://172.16.3.3/", "http://127.0.0.1:631/", "http://127.1/", "http://2130706433/", "http://0x7f000001/", "http://0x7f.1/", "http://169.254.1.1/", "http://100.64.0.1/",
-                 "http://0.0.0.0/", "http://[::1]/", "http://[fe80::1]/", "http://[fd00::1]/", "http://[::ffff:192.168.1.1]/", "http://router/", "http://printer.local/", "http://fritz.box/", "http://nas.lan./", "http://localhost/",
+                 "http://0.0.0.0/", "http://[::1]/", "http://[fe80::1]/", "http://[fd00::1]/", "http://[::ffff:192.168.1.1]/", "http://[64:ff9b::7f00:1]/", "http://router/", "http://printer.local/", "http://fritz.box/", "http://nas.lan./", "http://localhost/",
                  "file:///etc/passwd", "ftp://radio.example.org/", "https://a:b@radio.example.org/", "rtsp://radio.example.org/", "", "live", "http://"})
             QVERIFY2(!isOutside(QString::fromLatin1(bad)), bad);
     }
@@ -110,7 +129,7 @@ private Q_SLOTS:
         const auto all = read(answer({entry(u"1"_s, u"Alpha"_s, {}, {}, 10), entry(u"2"_s, u"Harbour 3"_s, {}, {}, 5), entry(u"3"_s, u"Harbour 30"_s, {}, {}, 50), entry(u"4"_s, u"The Lighthouse West"_s, {}, {}, 1),
             entry(u"5"_s, u"HARBOUR-3"_s, {}, {}, 4), entry(u"6"_s, u"Radio Alphabet"_s, {}, {}, 3), entry(u"7"_s, u"Alphabet"_s, {}, {}, 2), entry(u"8"_s, u"Twin"_s, u"https://1.example.org/live"_s, {}, 1), entry(u"9"_s, u"Harbour 3 West"_s)}));
         QCOMPARE(namesOf(arrange(all, {})), (QStringList{"Harbour 30", "Alpha", "Harbour 3", "Radio Alphabet", "The Lighthouse West", "Harbour 3 West"}));
-        QCOMPARE(namesOf(arrange(all, {"Lighthouse", "Not there", "harbour 3"})).first(3), (QStringList{"The Lighthouse West", "Harbour 3", "Harbour 30"}));
+        QCOMPARE(namesOf(arrange(all, {"Lighthouse", "Not there", "harbour-3"})).first(3), (QStringList{"The Lighthouse West", "Harbour 3", "Harbour 30"}));
     }
     void aStationSaysWhatItPlays()
     {

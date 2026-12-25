@@ -42,12 +42,14 @@ const QStringList &kinds()
 
 QString cleaned(const QString &name)
 {
-    QString out = name.normalized(QString::NormalizationForm_KC);
+    // Nobody knows what a stranger wrote. Nor can it hold up the app for long: once something did not fit, what follows
+    // tries no other way to divide the same signs ("++").
+    QString out = name.left(200).normalized(QString::NormalizationForm_KC);
     // Signs that turn the writing round or are not seen could make one station look like another.
     out.removeIf([](QChar c) { return c.category() == QChar::Other_Format || c.category() == QChar::Other_Control || c.category() == QChar::Other_PrivateUse; });
     out = out.simplified();
     // "(AAC 192)", "| HQ", "[MP3 128k]", "- 128 Kbps": the app takes care of that by itself.
-    static const QRegularExpression quality(u"[\\s|:_-]*[(\\[]?\\s*\\b(?:(?:mp3|aac\\+?|he-aac|flac|opus|ogg|hls|hq|hd|sd|\\d{2,3}\\s?k(?:bps|bit/s|bit)?)(?:[\\s,/+-]+|(?=[)\\]]|$)))+[)\\]]?$"_s, QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression quality(u"[\\s|:_-]*[(\\[]?\\s*\\b(?:(?:mp3|aac\\+?+|he-aac|flac|opus|ogg|hls|hq|hd|sd|\\d{2,3}\\s?k(?:bps|bit/s|bit)?)(?:[\\s,/+-]++|(?=[)\\]]|$)))+[)\\]]?$"_s, QRegularExpression::CaseInsensitiveOption);
     // A number alone only counts in brackets: "Radio 100" is a name.
     static const QRegularExpression inside(u"\\s*[(\\[]\\s*(?:mp3|aac\\+?|he-aac|flac|opus|ogg)[\\s,/|-]*\\d{2,3}\\s*[)\\]]$"_s, QRegularExpression::CaseInsensitiveOption);
     for (QString before; before != out;) {
@@ -59,7 +61,7 @@ QString cleaned(const QString &name)
             return before;
     }
     // "# ", "- 0 N - ", "-- # ", "__": to stand first in a list by name.
-    static const QRegularExpression first(u"^(?:[\\s#*_.!~+|-]+|0+\\s?[0-9A-Z]?\\s*-\\s*)+(?=[\\p{L}\\d])"_s);
+    static const QRegularExpression first(u"^(?:[\\s#*_.!~+|-]++|0+\\s?[0-9A-Z]?\\s*-\\s*+)++(?=[\\p{L}\\d])"_s);
     const QString rest = QString(out).remove(first);
     return (rest.size() >= 2 ? rest : out).left(80);
 }
@@ -73,7 +75,8 @@ bool isOutside(const QString &address)
     QHostAddress number;
     // Also "127.1" and "2130706433", which programs take for a number too.
     if (number.setAddress(host))
-        return number.isGlobal() && !number.isPrivateUse() && !number.isInSubnet(QHostAddress(u"100.64.0.0"_s), 10) && !number.isInSubnet(QHostAddress(u"::ffff:0:0"_s), 96);
+        return number.isGlobal() && !number.isPrivateUse() && !number.isInSubnet(QHostAddress(u"100.64.0.0"_s), 10) && !number.isInSubnet(QHostAddress(u"::ffff:0:0"_s), 96)
+            && !number.isInSubnet(QHostAddress(u"64:ff9b::"_s), 96);
     if (host.back().isDigit() || host.contains(u':'))
         return false;
     // One word alone, or these endings, are names of the network at home.
@@ -129,6 +132,16 @@ static QString keyOf(const Station &station)
     return key.isEmpty() ? station.name : key;
 }
 
+/// "BR-KLASSIK" and "BR Klassik" are the same.
+static QString plain(const QString &name)
+{
+    QString out = name.toCaseFolded();
+    for (QChar &c : out)
+        if (!c.isLetterOrNumber() && !c.isMark())
+            c = u' ';
+    return out.simplified();
+}
+
 QList<Station> arrange(const QList<Station> &all, const QStringList &known)
 {
     QList<Station> sorted = all;
@@ -146,9 +159,9 @@ QList<Station> arrange(const QList<Station> &all, const QStringList &known)
     // Of each that people know only one, or all of them would be one broadcaster's.
     QList<Station> first;
     for (const QString &name : known) {
-        const QString start = name.toCaseFolded();
+        const QString start = plain(name);
         for (qsizetype i = 0; i < once.size(); ++i) {
-            const QString is = once[i].name.toCaseFolded();
+            const QString is = plain(once[i].name);
             // As words of their own: "SWR3" is not in "SWR30".
             const auto at = is.indexOf(start);
             const auto isEnd = [&](qsizetype place) { return place < 0 || place >= is.size() || !is[place].isLetterOrNumber(); };
@@ -181,7 +194,7 @@ Station unpack(const QJsonObject &from)
 
 QString nowOf(const QString &said, const QString &station)
 {
-    QString text = said;
+    QString text = said.left(500);
     text.removeIf([](QChar c) { return c.category() == QChar::Other_Format || c.category() == QChar::Other_Control; });
     text = text.simplified().left(200);
     while (!text.isEmpty() && u" -|:"_s.contains(text.front()))

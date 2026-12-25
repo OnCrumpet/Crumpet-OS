@@ -71,7 +71,7 @@ FocusScope {
         /// For the voice: what the remote is on.
         readonly property var spoken: {
             const item = page.on || {}, id = page.rows[page.line].id
-            return [id === "now" ? qsTr("Playing now") : "", item.name, id === "doors" ? item.about : id === "now" ? item.said || item.by : names.about(item)]
+            return [id === "now" ? qsTr("Playing now") : "", item.name, id === "doors" ? item.about : id === "now" ? item.said || item.by : names.about(item), id === "lately" && item.kind === "station" && radio.isOwn(item.id) ? qsTr("One of your stations") : ""]
         }
         readonly property string spokenTitle: page.rows[page.line].title || ""
         width: parent.width

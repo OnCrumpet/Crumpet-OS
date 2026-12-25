@@ -135,6 +135,7 @@ private Q_SLOTS:
     void initTestCase()
     {
         QVERIFY(m_made.isValid());
+        qputenv("PULSE_SERVER", "unix:/nowhere"); // Nobody is to hear the tests.
         QImage image(300, 300, QImage::Format_RGB32);
         image.fill(Qt::red);
         QVERIFY(image.save(made(u"red.png"_s)));
@@ -171,10 +172,12 @@ private Q_SLOTS:
         Station station(mp3.readAll());
         Deck deck(noWall);
         deck.waits = {50, 50, 50};
-        QSignalSpy failed(&deck, &Deck::failed);
+        QSignalSpy failed(&deck, &Deck::failed), silent(&deck, &Deck::silent);
         deck.play({{.station = true, .id = u"a"_s, .address = station.address(), .title = u"Harbour"_s}, {.station = true, .id = u"b"_s, .address = station.address(u"/two"_s), .title = u"Moss"_s}}, 0);
         QCOMPARE(deck.state(), Deck::Opening);
         QTRY_COMPARE_WITH_TIMEOUT(deck.state(), Deck::Playing, 20000);
+        // Without a sound service here, and somebody hears of that.
+        QTRY_COMPARE(silent.size(), 1);
         QTRY_COMPARE(deck.said(), "Tin Lanterns - Evening Walk");
         QTRY_VERIFY(deck.place() > 0);
         // It is live: nothing is fetched while it is paused.

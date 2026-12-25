@@ -102,5 +102,6 @@
  "At least %1 digits": "कम से कम %1 अंक",
  "At least %1 characters": "कम से कम %1 अक्षर",
  "Type a name the way it sounds, then choose its signs in the row at the top.": "नाम जैसा बोला जाता है वैसा लिखें, फिर ऊपर की पंक्ति से उसके अक्षर चुनें।",
- "Hold OK on a letter for others like it.": "मिलते-जुलते अक्षरों के लिए किसी अक्षर पर OK दबाए रखें।"
+ "Hold OK on a letter for others like it.": "मिलते-जुलते अक्षरों के लिए किसी अक्षर पर OK दबाए रखें।",
+ "It plays, but this device makes no sound right now. If it stays like that, turn it off and on again.": "यह चल रहा है, लेकिन इस डिवाइस से अभी आवाज़ नहीं आ रही है। अगर ऐसा ही रहे, तो इसे बंद करके फिर से चालू करें।"
 }

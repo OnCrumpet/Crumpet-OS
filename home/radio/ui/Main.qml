@@ -15,7 +15,8 @@ Window {
 
     // The home screen closes an app with its music.
     onClosing: Qt.quit()
-    onActiveChanged: if (active) { radio.hidden = false; playing.wake() }
+    // Also when somebody left with the Home button.
+    onActiveChanged: { radio.hidden = !active; if (active) playing.wake() }
 
     property var path: ["start"]
     readonly property string page: path[path.length - 1]
@@ -28,7 +29,6 @@ Window {
     function leave() {
         if (!["playing", "opening"].includes(radio.now.state)) { Qt.quit(); return }
         // The window stays known to the home screen, which shows that the app is open and can close it.
-        radio.hidden = true
         window.showMinimized()
     }
 
@@ -113,6 +113,6 @@ Window {
         target: radio
         function onTold(text) { playing.wake(); note.say(text) }
         function onNowChanged() { if (radio.now.state === "" && window.page === "playing") window.back() }
-        function onWanted() { radio.hidden = false; window.showFullScreen(); window.raise(); window.requestActivate() }
+        function onWanted() { window.showFullScreen(); window.raise(); window.requestActivate() }
     }
 }

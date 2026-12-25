@@ -54,7 +54,7 @@ All of them see the internet address of the device. The app says that it is `Cru
 | The country, the order, places that are off | `~/.local/share/crumpet-radio/radio.conf` |
 | Lists of stations, what was found in folders, covers made small | `~/.cache/crumpet-radio` |
 
-Of a stick nothing is kept but the name of an album that was played. Nothing is written into the folders with the music.
+Of a stick only an album that was played is remembered: its name, whose it is, and where on the stick it lies. Nothing is written into the folders with the music.
 "Forget what was played lately" is under "More" on the page with the stations.
 
 ## How it is made
@@ -77,7 +77,7 @@ Choices, and why:
   are good, but made for a mouse or a finger, and each does only one of the two. This one looks and
   behaves like the other apps here, and can be read aloud.
 - **Radio Browser** is the only large list that is
-  [in the public domain](https://www.radio-browser.info/faq) and needs no key. Anybody can add to it, so
+  [in the public domain](https://api.radio-browser.info/) and needs no key. Anybody can add to it, so
   the app takes nothing in it for granted: names are cleaned, and addresses at home are refused.
 - **`known.json`**, as the list counts clicks and not listeners. The most clicked ones in a country are
   often not those that people there know. It has only names. A station that is not in the list is left out.
@@ -106,7 +106,8 @@ crumpet-radio --server http://ADDRESS
 ## Not there yet
 
 - Tried without a graphics card and with a remote's keys only: no real TV, stick or network drive.
-- A station's address is looked at before it is opened, but not the ones that it leads to. One in the list could make
+- Addresses at home are refused when they are written as one. A name that stands for one, or a station that leads to
+  one, is not noticed. An entry in the list could so make
   the player ask a device at home for something. What came back would be played, and go nowhere else.
 - Everybody who uses this device's home screen shares the kept stations.
 - No playlists, no podcasts, no texts of songs, no sleep timer, and no music from services with an account.

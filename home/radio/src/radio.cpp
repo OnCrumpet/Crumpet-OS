@@ -31,6 +31,7 @@ Radio::Radio(Library *library, Finder *finder, Deck::Wall wall, const QString &d
     });
     connect(&m_deck, &Deck::moved, this, &Radio::moved);
     connect(&m_deck, &Deck::failed, this, &Radio::failed);
+    connect(&m_deck, &Deck::silent, this, [this] { Q_EMIT told(tr("It plays, but this device makes no sound right now. If it stays like that, turn it off and on again.")); });
     // Pulled out while it plays: the songs that mpv still knows are gone.
     connect(library, &Library::gone, this, [this](const QString &place) {
         if (m_deck.state() != Deck::Nothing && !m_deck.track().station && m_deck.track().id.startsWith(place + u'\n'))
@@ -163,7 +164,7 @@ QVariantMap Radio::now() const
     if (m_deck.state() == Deck::Nothing)
         return {{u"state"_s, QString()}};
     const Track &track = m_deck.track();
-    const QString said = track.station ? stations::nowOf(m_deck.said(), track.title) : QString();
+    const QString said = track.station ? m_deck.said() : QString();
     return {{u"state"_s, QString::fromLatin1(states[m_deck.state()])}, {u"station"_s, track.station}, {u"id"_s, track.id}, {u"name"_s, track.title}, {u"said"_s, said},
         {u"by"_s, track.by}, {u"album"_s, track.album}, {u"cover"_s, track.cover}, {u"own"_s, track.station && m_kept.isOwn(track.id)},
         {u"next"_s, m_deck.hasNext()}, {u"previous"_s, m_deck.hasPrevious()}};

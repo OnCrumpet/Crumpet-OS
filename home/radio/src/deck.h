@@ -48,7 +48,7 @@ public:
     const QStringList &folders() const { return m_folders; }
     bool hasNext() const { return m_at + 1 < m_tracks.size() || (m_tracks.size() > 1 && track().station); }
     bool hasPrevious() const { return !m_tracks.isEmpty() && (!track().station || m_tracks.size() > 1); }
-    /// What the station says that it plays.
+    /// What the station says that it plays, if it says anything of use.
     QString said() const { return m_said; }
     int place() const { return m_place; }
     int length() const { return m_length > 0 ? m_length : track().length; }
@@ -62,6 +62,8 @@ Q_SIGNALS:
     void finished();
     /// It cannot be played, or stopped and did not come back. A station stays the one that is chosen.
     void failed(const Track &track);
+    /// It plays, and nobody can hear it.
+    void silent();
 private:
     void load();
     void append();
@@ -81,7 +83,7 @@ private:
     QString m_said;
     QProcess *m_process = nullptr;
     QLocalSocket *m_line = nullptr;
-    bool m_net = false;
+    bool m_net = false, m_mute = false;
     QStringList m_open; // The folders that mpv sees
     QHash<int, std::function<void(const QJsonObject &)>> m_answers;
     QHash<int, int> m_entries; // mpv's number of what is to come, and which of the list it is

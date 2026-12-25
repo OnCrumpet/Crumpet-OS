@@ -76,7 +76,7 @@ public:
         if (m_deck->state() == Deck::Nothing)
             return {};
         const Track &track = m_deck->track();
-        const QString now = track.station ? stations::nowOf(m_deck->said(), track.title) : QString();
+        const QString now = track.station ? m_deck->said() : QString();
         QVariantMap out{{QStringLiteral("mpris:trackid"), QVariant::fromValue(QDBusObjectPath(QStringLiteral("/io/github/oncrumpet/radio/%1").arg(m_deck->at())))},
             {QStringLiteral("xesam:title"), now.isEmpty() ? track.title : now}};
         if (const QString by = now.isEmpty() ? track.by : track.title; !by.isEmpty())

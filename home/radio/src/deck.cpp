@@ -1,4 +1,5 @@
 #include "deck.h"
+#include "stations.h"
 #include <QJsonDocument>
 #include <QUrl>
 #include <fcntl.h>
@@ -37,7 +38,8 @@ void Deck::load()
     if (track().address.isEmpty())
         return;
     const bool net = track().station;
-    if (!m_process || net != m_net || (!net && m_open != m_folders))
+    // Without sound it begins anew, as that may be back by now.
+    if (!m_process || m_mute || net != m_net || (!net && m_open != m_folders))
         begin(net);
     m_entries.clear();
     m_entry = -1;
@@ -149,6 +151,7 @@ void Deck::begin(bool net)
 {
     close();
     m_net = net;
+    m_mute = false;
     m_open = net ? QStringList() : m_folders;
     int ends[2];
     if (::socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, ends)) {
@@ -199,7 +202,7 @@ void Deck::begin(bool net)
     m_process->start(program, line);
     ::close(ends[1]);
     int id = 0;
-    for (const auto *what : {"time-pos", "duration", "metadata", "paused-for-cache"})
+    for (const auto *what : {"time-pos", "duration", "metadata", "current-ao"})
         say({u"observe_property"_s, ++id, QLatin1StringView(what)});
 }
 
@@ -242,6 +245,11 @@ void Deck::hear(const QJsonObject &said)
     } else if (event == "property-change"_L1) {
         const QString name = said[u"name"].toString();
         const QJsonValue now = said[u"data"];
+        if (name == "current-ao"_L1 && now == "null"_L1) {
+            // mpv goes on without a sound when it finds no way to make one, and says that it plays.
+            m_mute = true;
+            Q_EMIT silent();
+        }
         if (m_state != Playing && m_state != Paused)
             return; // Still about the one before.
         if (name == "time-pos"_L1 && now.isDouble()) {
@@ -259,7 +267,7 @@ void Deck::hear(const QJsonObject &said)
             QString text;
             for (const auto &key : {u"icy-title"_s, u"title"_s})
                 if (text.isEmpty())
-                    text = now[key].toString().left(500);
+                    text = stations::nowOf(now[key].toString(), track().title);
             if (text != m_said) {
                 m_said = text;
                 Q_EMIT changed();

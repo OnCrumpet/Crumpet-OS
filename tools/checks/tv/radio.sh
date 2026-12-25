@@ -10,6 +10,13 @@ radio_wall() {
   local here there; here=$(readlink /proc/1/ns/net) there=$(readlink "/proc/$pid/ns/net")
   [ -n "$here" ] && [ -n "$there" ] && [ "$here" != "$there" ]
 }
+# It says "Playing" also when nobody can hear it. So this asks the sound service that it has for itself.
+radio_sound() {
+  local at=/run/user/1000/crumpet-radio-sound/native pid; pid=$(radio_player) && [ -n "$pid" ] || return 1
+  [ "$(stat -Lc %d:%i "/proc/$pid/root/run/sound/native")" = "$(stat -Lc %d:%i $at)" ] || return 1
+  person pactl -s unix:$at list sink-inputs | tee /dev/stderr | grep -q 'application.name = "Radio and music"' || return 1
+  ! person pactl -s unix:$at load-module module-null-sink sink_name=checked
+}
 radio_home=$(getent passwd crumpet | cut -d: -f6)
 person mkdir -p "$radio_home/Music/Check Album" $radio_home/.local/share/crumpet-radio
 person ffmpeg -v error -f lavfi -i sine=440:duration=600 "$radio_home/Music/Check Album/1 Check Song.flac"
@@ -25,5 +32,6 @@ for radio_try in $(seq 15); do
 done
 check "OK plays an album from this device" radio_says Playing
 check "what plays it sees nothing but the music" radio_wall
+check "it makes a sound, and can load nothing into the sound service" radio_sound
 systemctl --machine=crumpet@.host --user stop try-radio
 rm -rf "$radio_home/Music/Check Album" $radio_home/.local/share/crumpet-radio $radio_home/.cache/crumpet-radio

@@ -29,13 +29,16 @@ FocusScope {
     Connections {
         target: library
         enabled: page.visible
-        function onChanged() {
-            const now = library.album(page.album)
-            if (!now.name) { if (!library.looking) page.leave(); return }
-            const at = list.currentIndex
-            page.it = now
-            list.currentIndex = Math.max(0, Math.min(at, page.songs.length - 1))
-        }
+        function onChanged() { page.renew() }
+    }
+    // It may have gone while another page was in front.
+    onVisibleChanged: if (visible && album) Qt.callLater(renew)
+    function renew() {
+        const now = library.album(album)
+        if (!now.name) { if (visible && !library.looking) leave(); return }
+        const at = list.currentIndex
+        it = now
+        list.currentIndex = Math.max(0, Math.min(at, songs.length - 1))
     }
 
     Press { id: press; onPressed: if (page.zone === "knobs") { if (page.knobs[page.knob]) page.knobs[page.knob].run() } else page.play(list.currentIndex, false) }
