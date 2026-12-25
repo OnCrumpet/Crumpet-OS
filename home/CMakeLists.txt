@@ -86,7 +86,7 @@ find_package(KF6Screen REQUIRED)
 find_package(PkgConfig REQUIRED)
 # The small sounds are handed to the sound server by its own library, which PulseAudioQt uses too.
 pkg_check_modules(PULSE REQUIRED IMPORTED_TARGET libpulse libpulse-mainloop-glib)
-# Reads the music of the home screen.
+# Reads the music of the home screen and the sounds of its buttons.
 pkg_check_modules(OPUS REQUIRED IMPORTED_TARGET opusfile)
 
 add_executable(crumpet-home
@@ -110,6 +110,7 @@ add_subdirectory(files)
 install(TARGETS crumpet-home RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)
 install(DIRECTORY music/layers/ DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/music)
+install(DIRECTORY clicks DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home FILES_MATCHING PATTERN "*.ogg")
 install(PROGRAMS session/crumpet-tv-session session/crumpet-home-switch DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(PROGRAMS session/start DESTINATION lib/crumpet-home)
 # Keeps the children's profiles and their time. A part of the system, out of the apps' reach.

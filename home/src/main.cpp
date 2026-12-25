@@ -95,7 +95,7 @@ int main(int argc, char **argv)
     Agent agent;
     Playing playing;
     Batteries batteries;
-    Clicks clicks;
+    Clicks clicks(share + u"/clicks"_s);
     Aloud aloud;
     const auto speak = [&] { aloud.setProperty("language", place.property("language")); };
     QObject::connect(&place, &Setup::changed, &aloud, speak);
