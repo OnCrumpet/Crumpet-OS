@@ -45,6 +45,9 @@ public:
     int allowed() const;
 
     Q_INVOKABLE void answer(bool yes);
+    /// Someone at the TV is about to answer, so it does not go away under their hands,
+    /// also if the one who asked gives up now.
+    Q_INVOKABLE void stay(bool on);
     /// Everyone has to ask again.
     Q_INVOKABLE void forget();
 Q_SIGNALS:
@@ -62,6 +65,7 @@ private:
     Guest m_asking;
     Answer m_answer;
     QTimer m_waits, m_fades;
+    bool m_stays = false;
     QHostAddress m_withdrawn;
     int m_withdrawals = 0;
 };

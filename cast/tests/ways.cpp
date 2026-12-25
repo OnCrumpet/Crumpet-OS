@@ -5,6 +5,7 @@
 #include "fcast.h"
 #include "kids.h"
 #include "stage.h"
+#include <QStandardPaths>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLocalServer>
@@ -524,7 +525,7 @@ private Q_SLOTS:
         says("time-pos", 30);
         press(Player::backWord);
         QCOMPARE(player.told.size(), 2);
-        QVERIFY(player.told[0].contains(u"[\"show-text\",\"10 seconds back\""_s));
+        QVERIFY(player.told[0].contains(u"[\"show-text\",\"10 seconds back\\nUp repeats a part.\""_s));
         QVERIFY(player.told[1].contains(u"\"seek\",20,\"absolute+exact\"]"_s));
         press(Player::onWord);
         QVERIFY(player.told[0].contains(u"\"10 seconds on\""_s));
@@ -568,6 +569,21 @@ private Q_SLOTS:
         QVERIFY(player.wasTold(u"cycle"_s) && !player.wasTold(u"Up repeats a part"_s));
     }
 
+    /// The player's window is over the page at once, and black until it can write. So it knows its first words
+    /// from the start, and which fonts there are.
+    void noBlackWindow()
+    {
+        const QStringList line = Player::command({}, u"keys"_s, u"screen"_s);
+        QVERIFY(line.contains(u"--osd-msg1=$>Loading…"_s));
+        const auto at = line.indexOf(u"/tmp/.cache/fontconfig"_s);
+        QVERIFY(at > line.indexOf(u"--tmpfs"_s) && at < line.indexOf(u"--"_s));
+        QCOMPARE(line[at - 2], u"--ro-bind-try"_s);
+        // Not the system's, which is empty on the TV.
+        QCOMPARE(line[at - 1], QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + u"/fontconfig"_s);
+        // Opened only with the film, it would come over whatever someone went on to.
+        QVERIFY(line.contains(u"--force-window=immediate"_s));
+    }
+
     void repeatsAPart()
     {
         Pretend player;
@@ -592,6 +608,7 @@ private Q_SLOTS:
         plays(12);
         player.press(Player::backWord);
         QVERIFY(player.wasTold(u"\"seek\",2,"_s));
+        QVERIFY(player.wasTold(u"10 seconds back"_s) && !player.wasTold(u"Up repeats"_s)); // They know by now.
         up(12);
         up(12);
         up(20);

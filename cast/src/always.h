@@ -16,14 +16,20 @@ public:
     Always(const QString &folder, Kids *kids) : m_kids(kids), m_file(folder + QStringLiteral("/always")), m_chosen(folder + QStringLiteral("/chosen")) { }
     bool on() const { return QFile::exists(m_file); }
     bool open() const { return !m_child && !on() && !QFile::exists(m_chosen); }
+    /// A child may have come since the page was opened, and it is not for a child to say.
     void setOn(bool on)
     {
-        write(m_chosen);
-        if (on)
-            write(m_file);
-        else
-            QFile::remove(m_file);
-        Q_EMIT changed();
+        m_kids->ask([this, on](bool child) {
+            m_child = child;
+            if (!child) {
+                write(m_chosen);
+                if (on)
+                    write(m_file);
+                else
+                    QFile::remove(m_file);
+            }
+            Q_EMIT changed();
+        });
     }
     /// Finds out who has the TV. Until that is known it counts as a child.
     Q_INVOKABLE void look()

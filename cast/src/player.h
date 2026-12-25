@@ -78,6 +78,7 @@ private:
     QTimer m_lingers, m_starts;
     State m_state = Idle;
     Item m_item;
+    bool m_knowsUp = false; ///< someone used it since the player started
     double m_from = -1; ///< where the part to repeat begins, if one was chosen
     double m_to = -1; ///< where it ends, while it is repeated
     bool m_inPart = false;

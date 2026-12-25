@@ -138,6 +138,12 @@ class Pages : public QObject
         sees(page, question, u"Allow"_s);
         page.read();
         page.press(Qt::Key_Return);
+        if (page.always.open()) {
+            sees(page, offer, u"Yes, always"_s);
+            page.read();
+            page.press(Qt::Key_Right);
+            page.press(Qt::Key_Return);
+        }
         QTRY_VERIFY(page.is("loading"));
         sees(page, loading, {});
     }
@@ -172,6 +178,7 @@ private Q_SLOTS:
                 sees(page, offer, u"No, only then"_s);
         }
         QVERIFY(!page.window->isVisible());
+        QTRY_VERIFY(!page.always.open());
         QCOMPARE(page.always.on(), on);
         // Never again.
         page.open();
@@ -218,9 +225,9 @@ private Q_SLOTS:
         if (who == "grown") {
             page.read();
             page.press(Qt::Key_Return);
-            QVERIFY(page.always.on());
+            QTRY_VERIFY(page.always.on());
             page.press(Qt::Key_Return);
-            QVERIFY(!page.always.on());
+            QTRY_VERIFY(!page.always.on());
         }
         page.press(Qt::Key_Escape);
         QVERIFY(!page.window->isVisible());
@@ -240,16 +247,240 @@ private Q_SLOTS:
         answered(page);
         sees(page, question, u"Allow"_s); // It has just come up.
         page.read();
+        page.press(Qt::Key_Right);
+        page.press(Qt::Key_Return);
+        QVERIFY(page.guests.asking().isEmpty()); // A no needs no second question.
+        QCOMPARE(page.guests.allowed(), 0);
+        QVERIFY(!page.always.on());
+    }
+
+    /// Who said yes is asked whether phones may always find the TV, before the film comes. Most leave
+    /// a film with Home, and would never see it.
+    void asksOnceAfterAllow_data()
+    {
+        QTest::addColumn<bool>("on");
+        QTest::newRow("yes") << true;
+        QTest::newRow("no") << false;
+    }
+    void asksOnceAfterAllow()
+    {
+        QFETCH(bool, on);
+        Page page;
+        opened(page);
+        page.ask();
+        QTRY_VERIFY(page.is("asked"));
+        page.read();
+        page.press(Qt::Key_Return);
+        sees(page, offer, u"Yes, always"_s);
+        // Pressed twice: it has not been read, and nobody is let in yet.
+        page.press(Qt::Key_Return);
+        answered(page);
+        sees(page, offer, u"Yes, always"_s);
+        QCOMPARE(page.guests.allowed(), 0);
+        QVERIFY(!page.always.on() && !page.stage.busy());
+        // Back leads to the question before, where a no is still possible.
+        page.press(Qt::Key_Escape);
+        sees(page, question, u"Allow"_s);
+        page.read();
+        page.press(Qt::Key_Return);
+        page.read();
+        if (!on)
+            page.press(Qt::Key_Right);
+        page.press(Qt::Key_Return);
         page.press(Qt::Key_Return);
         QTRY_VERIFY(page.is("loading"));
-        QVERIFY(!page.always.on());
+        sees(page, loading, {});
+        QVERIFY(page.window->isVisible());
+        QCOMPARE(page.always.on(), on);
         QCOMPARE(page.guests.allowed(), 1);
-        // After the film the question is not there unread, for the Back that ends the film.
+        // Never again, neither for the next one nor when the page is closed.
+        page.player.ended(Player::endedByHand);
+        page.ask(u"192.0.2.8"_s);
+        QTRY_VERIFY(page.is("asked"));
+        page.read();
+        page.press(Qt::Key_Return);
+        QTRY_VERIFY(page.is("loading"));
+        page.player.ended(Player::endedByHand);
+        page.press(Qt::Key_Escape);
+        QVERIFY(!page.window->isVisible());
+    }
+
+    /// The yes was for one address. Whoever comes in its place has to be asked about.
+    void anotherAfterAllow()
+    {
+        Page page;
+        opened(page);
+        page.ask();
+        QTRY_VERIFY(page.is("asked"));
+        page.read();
+        page.press(Qt::Key_Return);
+        sees(page, offer, u"Yes, always"_s);
+        page.read();
+        page.guests.forget(); // The network changed, or it took too long.
+        sees(page, howTo, ready);
+        page.ask(u"192.0.2.8"_s);
+        QTRY_VERIFY(page.is("asked"));
+        sees(page, question, u"Allow"_s);
+        page.press(Qt::Key_Return);
+        answered(page);
+        QCOMPARE(page.guests.allowed(), 0);
+        QVERIFY(!page.always.on());
+    }
+
+    /// One who may already sends something meanwhile. The question about the new one comes back.
+    void allowedOneBetween()
+    {
+        Page page;
+        opened(page);
+        page.ask(u"192.0.2.8"_s);
+        QTRY_VERIFY(page.is("asked"));
+        page.guests.answer(true);
+        QTRY_VERIFY(page.is("loading"));
+        page.player.ended(Player::endedByHand);
+        page.ask();
+        QTRY_VERIFY(page.is("asked"));
+        page.read();
+        page.press(Qt::Key_Return);
+        sees(page, offer, u"Yes, always"_s);
+        page.ask(u"192.0.2.8"_s);
+        QTRY_VERIFY(page.stage.busy());
+        sees(page, question, u"Allow"_s);
+        QCOMPARE(page.guests.allowed(), 1);
+    }
+
+    /// A child took the TV while the second question was up.
+    void childAfterAllow()
+    {
+        Page page;
+        opened(page);
+        page.ask();
+        QTRY_VERIFY(page.is("asked"));
+        page.read();
+        page.press(Qt::Key_Return);
+        page.read();
+        page.who = "Mia";
+        page.press(Qt::Key_Return);
+        answered(page);
+        QCOMPARE(page.guests.allowed(), 0);
+        QVERIFY(!page.stage.busy());
+        QVERIFY(!page.always.on());
+        // Nor was it decided for the grown-ups.
+        page.who = "grown";
+        answered(page);
+        QVERIFY(page.always.open());
+    }
+
+    /// Someone closes the page, a phone comes in between, and the question has its answer by the way.
+    void notTwice()
+    {
+        Page page;
+        opened(page);
+        page.press(Qt::Key_Escape);
+        page.ask();
+        QTRY_VERIFY(page.is("asked"));
+        for (int i = 0; i < 2; ++i) {
+            page.read();
+            page.press(Qt::Key_Return);
+        }
+        QTRY_VERIFY(page.is("loading"));
         page.player.seen();
         page.player.ended(Player::endedByHand);
         sees(page, howTo, ready);
+    }
+
+    /// The phone gave up, or the time was nearly over, while someone reads the second question.
+    void readsSlowly()
+    {
+        Page page;
+        opened(page);
+        page.ask();
+        QTRY_VERIFY(page.is("asked"));
+        auto *fades = page.guests.findChild<QTimer *>(u"fades"_s);
+        // It still waits, and someone goes to the second question and back.
+        page.read();
+        page.press(Qt::Key_Return);
         page.press(Qt::Key_Escape);
+        sees(page, question, u"Allow"_s);
+        QVERIFY(!fades->isActive());
+        page.guests.withdraw(QHostAddress(u"192.0.2.7"_s));
+        QVERIFY(fades->isActive());
+        auto *waits = page.guests.findChild<QTimer *>(u"waits"_s);
+        page.read();
+        const int left = waits->remainingTime();
+        page.press(Qt::Key_Return);
+        QVERIFY(!fades->isActive());
+        QVERIFY(waits->remainingTime() > left);
+        // It gives up once more, now that they said yes.
+        page.guests.withdraw(QHostAddress(u"192.0.2.7"_s));
+        QVERIFY(!fades->isActive());
+        // Back to the first question, which nobody has said yes to: it must not keep others waiting.
+        page.press(Qt::Key_Escape);
+        sees(page, question, u"Allow"_s);
+        QVERIFY(fades->isActive());
+        page.read();
+        page.press(Qt::Key_Return);
+        QVERIFY(!fades->isActive());
+        page.read();
+        page.press(Qt::Key_Return);
+        QTRY_COMPARE(page.guests.allowed(), 1);
+        // There is nothing to show any more, and the question had its answer.
+        sees(page, howTo, ready);
+        QVERIFY(page.always.on());
+        // One who gives up before anyone said yes goes away soon, as ever.
+        page.ask(u"192.0.2.9"_s);
+        QTRY_VERIFY(page.is("asked"));
+        page.guests.withdraw(QHostAddress(u"192.0.2.9"_s));
+        QVERIFY(page.guests.findChild<QTimer *>(u"fades"_s)->isActive());
+    }
+
+    /// The film of someone else is coming, and would hide a second question.
+    void whileAnotherLoads()
+    {
+        Page page;
+        opened(page);
+        page.ask(u"192.0.2.8"_s);
+        QTRY_VERIFY(page.is("asked"));
+        page.guests.answer(true);
+        QTRY_VERIFY(page.is("loading"));
+        page.ask();
+        QTRY_VERIFY(page.is("asked"));
+        page.read();
+        page.press(Qt::Key_Return);
+        QTRY_COMPARE(page.guests.allowed(), 2);
+        sees(page, loading, {});
+    }
+
+    /// The same where nothing comes after the answer that would clear it.
+    void notTwiceWithoutFilm()
+    {
+        Page page;
+        opened(page);
+        page.press(Qt::Key_Escape);
+        page.ask();
+        QTRY_VERIFY(page.is("asked"));
+        page.guests.withdraw(QHostAddress(u"192.0.2.7"_s));
+        for (int i = 0; i < 2; ++i) {
+            page.read();
+            page.press(Qt::Key_Return);
+        }
+        QTRY_COMPARE(page.guests.allowed(), 1);
+        sees(page, howTo, ready);
+    }
+
+    /// Closed in the middle of it, which says nothing about the phone.
+    void closedAfterAllow()
+    {
+        Page page;
+        opened(page);
+        page.ask();
+        QTRY_VERIFY(page.is("asked"));
+        page.read();
+        page.press(Qt::Key_Return);
         sees(page, offer, u"Yes, always"_s);
+        page.window->hide();
+        page.open();
+        sees(page, question, u"Allow"_s);
+        QCOMPARE(page.guests.allowed(), 0);
     }
 
     /// OK to hurry the film does nothing, also when it hits the page that comes after.
@@ -268,7 +499,7 @@ private Q_SLOTS:
         QVERIFY(!page.always.on());
         page.read();
         page.press(Qt::Key_Return);
-        QVERIFY(page.always.on());
+        QTRY_VERIFY(page.always.on());
     }
     void backWhileLoading()
     {

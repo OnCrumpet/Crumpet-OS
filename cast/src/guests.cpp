@@ -82,6 +82,7 @@ void Guests::settle(const QString &why)
     m_waits.stop();
     m_fades.stop();
     m_asking = {};
+    m_stays = false;
     const Answer answer = std::exchange(m_answer, {});
     Q_EMIT changed();
     if (answer)
@@ -106,13 +107,28 @@ void Guests::answer(bool yes)
     });
 }
 
+void Guests::stay(bool on)
+{
+    if (m_asking.address.isNull())
+        return;
+    m_stays = on;
+    if (on) {
+        m_fades.stop();
+        m_waits.start();
+    } else if (!m_answer) {
+        // It gave up in the meantime, and others can only ask when this is gone.
+        m_fades.start();
+    }
+}
+
 void Guests::withdraw(const QHostAddress &address)
 {
     m_withdrawn = address;
     ++m_withdrawals;
     if (m_asking.address != address)
         return;
-    m_fades.start();
+    if (!m_stays)
+        m_fades.start();
     if (const Answer earlier = std::exchange(m_answer, {}))
         earlier(tr("Something else was chosen."));
 }
