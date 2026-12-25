@@ -19,7 +19,7 @@ while [ $# -gt 0 ]; do
     --batch) ask=no; shift ;;
     --memory) gb "${2:-}"; memory=$2; shift 2 ;;
     --disk) gb "${2:-}"; disk=$2; shift 2 ;;
-    --needs) [[ ${2:-} =~ ^((wifi|bluetooth)\ ?)+$ ]] || { echo "Only wifi and bluetooth can be needed." >&2; exit 2; }; needs=$2; shift 2 ;;
+    --needs) [[ ${2:-} =~ ^(wifi|bluetooth)(\ (wifi|bluetooth))*$ ]] || { echo "Only wifi and bluetooth can be needed." >&2; exit 2; }; needs=$2; shift 2 ;;
     *) echo "What is $1?" >&2; exit 2 ;;
   esac
 done

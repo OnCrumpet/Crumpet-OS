@@ -13,6 +13,7 @@
 set -uo pipefail
 [ $# -ge 1 ] || { sed -n '2,13s/^# \?//p' "$0"; exit 2; }
 tools=$(dirname "$(readlink -f "$0")") image=$(readlink -f "$1"); shift
+[[ $image != *.xz ]] || { echo "Unpack it first." >&2; exit 2; }
 [ $# -gt 0 ] || set -- install again copied cut refuse try
 slower=1; [ -e /dev/kvm ] || slower=6
 work=$(mktemp -d "${TMPDIR:-/var/tmp}/crumpet-sticks.XXXXXX")
@@ -53,15 +54,15 @@ empty() { [ "$(tr -d '\0' < "$1" | head -c 1 | wc -c)" = 0 ]; }
 # With the same numbers or names as a disk inside, it is chance which of the two is started.
 own_numbers() { # STICK
   local ids; ids() { sfdisk --json "$1" 2>/dev/null | jq -r '.partitiontable | .id, (.partitions[] | .uuid, select(.name | startswith("crumpet-os_")).name)'; }
-  [ "$(ids "$1" | wc -l)" = 3 ] && [ -z "$(comm -12 <(ids "$image" | sort) <(ids "$1" | sort))" ]
+  [ "$(ids "$image" | wc -l)" = 4 ] && [ "$(ids "$1" | wc -l)" = 3 ] && [ -z "$(comm -12 <(ids "$image" | sort) <(ids "$1" | sort))" ]
 }
 sticks() { # The kinds that are needed.
   [ ! -e "$work/install.raw" ] || return 0
   "$tools/install-stick.sh" "$image" "$work/install.raw" --batch --memory 2 --disk 30 > /dev/null || exit 1
   check "the install stick has numbers and a name of its own" own_numbers "$work/install.raw"
 }
-box() { rm -f "$work/box"; truncate -s 32G "$work/box"; }
-copied() { rm -f "$work/box"; cp --sparse=always "$image" "$work/box"; truncate -s 32G "$work/box"; }
+box() { last=; rm -f "$work/box"; truncate -s 32G "$work/box"; }
+copied() { last=; rm -f "$work/box"; cp --sparse=always "$image" "$work/box"; truncate -s 32G "$work/box"; }
 install() { # WHAT IT IS CALLED
   sticks
   from_stick "$work/install.raw" "$work/box"
