@@ -81,6 +81,7 @@ the screen is in `ui/`, and uses the colours, letters and lists of the home scre
 - In some other films a step leaves out the one or two pictures before a whole one.
 - With sound that goes on after the last picture, the screen is black for a moment when one steps past it.
 - Subtitles in a file of their own beside the video (`.srt`) are not shown. A video begins with its first sound and
-  without subtitles, whatever was chosen last time.
+  without subtitles, whatever was chosen last time. Subtitles that are pictures, as on DVDs and Blu-rays, were not tried
+  and probably stay empty.
 - Of a video that is made larger, only the picture it stopped at can be seen.
 - The translations were written by Claude, and nobody who speaks these languages has read them yet.

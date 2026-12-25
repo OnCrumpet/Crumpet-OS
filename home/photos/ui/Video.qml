@@ -24,6 +24,7 @@ Window {
     property bool over: false
     property bool seen: false           // the film has begun
     readonly property bool plays: video.playbackState === MediaPlayer.PlayingState
+    property bool taps: true            // not the one that ends the choice of sound
     property bool stepping: false       // by the key that is down
     property real zoom: 1
     // Where one looked last, in parts of the whole picture: what is worth it is often there again.
@@ -53,7 +54,8 @@ Window {
     // Which sound and which subtitles, when there is something to choose.
     readonly property bool several: video.audioTracks.length > 1 || video.subtitleTracks.length > 0
     function choose() {
-        const one = (tracks, used, set) => tracks.map((track, i) => ({ label: player.called(track, i + 1), kind: "choice", value: used === i, run: () => set(i) }))
+        const one = (tracks, used, set) => tracks.map((track, i) => player.called(track, i + 1)).map((name, i, all) => ({
+            label: all.filter(other => other === name).length > 1 ? name + " " + (i + 1) : name, kind: "choice", value: used === i, run: () => set(i) }))
         const sound = video.audioTracks.length > 1 ? [{ kind: "head", label: qsTr("Sound") }].concat(one(video.audioTracks, video.activeAudioTrack, i => { video.activeAudioTrack = i })) : []
         const words = video.subtitleTracks.length ? [{ kind: "head", label: qsTr("Subtitles") }, { label: qsTr("None"), kind: "choice", value: video.activeSubtitleTrack < 0, run: () => { video.activeSubtitleTrack = -1 } }]
             .concat(one(video.subtitleTracks, video.activeSubtitleTrack, i => { video.activeSubtitleTrack = i })) : []
@@ -112,7 +114,11 @@ Window {
             player.playing = device.awake = plays
             if (plays) { window.normal(); player.endSteps() }
         }
-        onPositionChanged: place => { if (place > 0) { window.seen = true; player.at(place, duration) } }   // also one without a picture
+        onPositionChanged: place => {
+            if (place <= 0) return
+            if (place !== player.start) window.seen = true  // The jump there comes before all pictures. A film without any has begun too.
+            player.at(place, duration)
+        }
     }
     VideoOutput {
         id: screen
@@ -163,7 +169,7 @@ Window {
             else if ([Qt.Key_Up, Qt.Key_Down, Qt.Key_Menu].includes(key)) window.wake()
             else { event.accepted = false; press.keyDown(event) }
         }
-        TapHandler { onTapped: window.toggle() }
+        TapHandler { enabled: window.taps; onTapped: window.toggle() }
     }
 
     Rectangle {
@@ -214,5 +220,11 @@ Window {
         text: qsTr("Opening the video…")
         font.pixelSize: 32 * Look.u
     }
-    Sheet { id: sheet; from: keys; LayoutMirroring.enabled: device.rightToLeft; LayoutMirroring.childrenInherit: true }
+    Sheet {
+        id: sheet
+        from: keys
+        onVisibleChanged: if (visible) window.taps = false; else Qt.callLater(() => { window.taps = true })
+        LayoutMirroring.enabled: device.rightToLeft
+        LayoutMirroring.childrenInherit: true
+    }
 }
