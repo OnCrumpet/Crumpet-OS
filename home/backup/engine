@@ -509,7 +509,8 @@ class Far:
                 self.tried_full = bool(VAGUE.search(said))
                 if self.tried_full and re.search(r"mkdir|mkparentdir|create failed", said, re.I):
                     # Not even an empty file: a used-up quota, or a disk that can only be read. That
-                    # one does not let go of anything either. The reserve would go now anyway.
+                    # one does not let go of anything either. The reserve is there for this. Without one,
+                    # a disk that can only be read is called full; no backup is lost by that.
                     try:
                         self.do("deletefile", f"{self.folder}/reserve", fine=(0, 3, 4), within=60, plain=True)
                     except No:
@@ -2192,8 +2193,6 @@ def main(args):
         case "choose", [drive]: return choose(drive, sys.stdin.readline())
         case "forget", [drive]:
             with alone():
-                if (state()["far"].get(drive) or {}).get("kind") == "computer":
-                    aside(lambda: Far(drive).no_trial())
                 aside(give_up, drive)
                 aside(drop_code, drive)
                 with changing() as known:
