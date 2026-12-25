@@ -243,6 +243,20 @@ class FamilyTest(unittest.TestCase):
         now = self.ok(do="lend", who=lily, on=True)
         self.ok(do="take", lent=now["lent"], phone="192.0.2.7")
 
+    def test_a_yes_to_another_phone_after_the_pin_is_over_is_refused(self):
+        lily = self.add()
+        self.ok(do="be", who=lily)
+        self.f.rules["own"] = {lily: {"card": "aa:bb", "day": "2026-12-23"}}
+        for more in ({}, {"always": True}):
+            self.ok(do="unlock", pin="2580")
+            self.ok(do="lend", who=lily, on=True, other=True, **more)
+            self.ok(do="lend", who=lily, on=False)
+            self.go(family.PASS + 1)
+            # It would let in only their own, and not a word about it.
+            self.no(do="lend", who=lily, on=True, other=True, **more)
+            self.assertIsNone(self.ok(do="status")["lent"])
+        self.assertTrue(self.ok(do="lend", who=lily, on=True)["only"])
+
     def test_their_own_may_change_its_address_meanwhile(self):
         mine = ("02:00:00:00:00:0a", "REACHABLE")
         self.cards(**{"192.0.2.7": mine, "192.0.2.9": mine, "192.0.2.8": ("02:00:00:00:00:0b", "REACHABLE")})

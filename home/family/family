@@ -375,14 +375,15 @@ class Family:
         if self.who() != "grown" and not self.passed():
             raise No("This needs the PIN.")
 
-    def lend(self, child, on, always=False):
+    def lend(self, child, on, always=False, other=False):
         """A phone may show something while this child has the device. Casting (cast/) asks for it, and
-        lets in one phone each time. With `always` that one is kept, and needs no PIN from then on."""
+        lets in one phone each time. With `always` that one is kept, and needs no PIN from then on.
+        With `other` a grown-up chose any phone, so it is no yes to the child's own once the PIN is over."""
         if child["id"] != self.state["who"]:
             raise No("This child does not have the device.")
         if on:
             own = None if self.passed() else self.rules["own"].get(child["id"], {}).get("card")
-            if not own:
+            if not own or other:
                 self.grown_only()
             self.lent, self.phone = (self.clock() + LENT, secrets.token_hex(8)), None
             self.keep, self.own_kept, self.only = self.clock() + KEEP if always and not own else None, None, own
@@ -582,7 +583,7 @@ class Family:
         elif what == "aside":
             self.put_aside(self.child(request["who"]) or {}, request["app"], request["on"] is True)
         elif what == "lend":
-            self.lend(self.child(request["who"]) or {"id": ""}, request["on"] is True, request.get("always") is True)
+            self.lend(self.child(request["who"]) or {"id": ""}, request["on"] is True, request.get("always") is True, request.get("other") is True)
         elif what == "disown":
             self.grown_only()
             self.disown(request["who"])

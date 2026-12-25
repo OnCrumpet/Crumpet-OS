@@ -157,7 +157,7 @@ One line of JSON for each connection, and one line back.
 | `wish` | `who`, `app`, `on`. Twelve are kept for each child: with more, the oldest goes, so the home screen says when it is enough. None is added while `may_wish` is off | For another child than the one who has the device |
 | `aside` | `who`, `app`, `on`: a child puts one of their own apps away, or takes it back. Only the home screen hides it: it is no lock | For another child than the one who has the device |
 | `look` | `who`, `picture` | For another child than the one who has the device |
-| `lend` | `who`: the child who has the device, `on`, `always`. Casting is let through, for one phone or computer each time. With `always`, the one that comes within ten minutes is kept as the child's own | To turn it on, unless the child has one of their own: without the PIN, only that one is let in |
+| `lend` | `who`: the child who has the device, `on`, `always`, `other`. Casting is let through, for one phone or computer each time. With `always`, the one that comes within ten minutes is kept as the child's own | To turn it on, unless the child has one of their own and `other` is not set: without the PIN, only that one is let in |
 | `disown` | `who`: their own phone needs the PIN again | Yes |
 | `take` | `lent`: the time it is about, `phone`: the address that casting lets in. A second one is refused, and so is any but their own while `only` is set. Empty: the device is on another network, and nobody is let in any more | |
 | `more` | `who`, `minutes`: 0 takes back what was given | Yes |

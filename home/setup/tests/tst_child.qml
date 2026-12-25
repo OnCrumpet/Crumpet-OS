@@ -347,8 +347,10 @@ Item {
             asked.choices[0].run()
             compare(said.join(), "Not now")
             compare(family.asked[0].do + family.asked[0].who + family.asked[0].on + family.asked[0].always, "lendc1trueundefined")
+            verify(family.asked[0].other)
             asked.choices[1].run()
             compare(family.asked[1].do + family.asked[1].who + family.asked[1].on + family.asked[1].always, "lendc1truetrue")
+            verify(family.asked[1].other)
         }
         function test_theirOwnTabletNeedsNoPin() {
             let sheet = null, done = []
@@ -359,6 +361,7 @@ Item {
             compare(done.join(), "open")
             compare(family.asked.length, 1)
             compare(family.asked[0].do + family.asked[0].who + family.asked[0].on + family.asked[0].always, "lendc1trueundefined")
+            verify(!family.asked[0].other)
             // Pressed again, before or after it came: perhaps it is another that they want.
             film({ lent: "one", phone: null, only: true })
             compare(done.join(), "ask")
