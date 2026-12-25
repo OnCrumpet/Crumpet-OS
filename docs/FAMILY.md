@@ -126,8 +126,8 @@ download again what the app keeps. What was saved in these games before stays wi
 - If there is no room for a child's folder, the game does not open, instead of opening the grown-ups' one.
 - Should the power go while a profile is being removed, what it saved can stay. It is deleted at a later start,
   once a child was added after that one, and otherwise not.
-- If the profiles are lost and the children added again, the first one added gets what the first one had saved
-  before, and so on. That is right only when they are added in the same order.
+- If the profiles are lost and the children added again, the first one added gets what the very first child had
+  saved, and so on. That is right only when they are added in the same order and none had been removed before.
 
 This keeps saved games apart. It is no lock: all of them run as the same user.
 

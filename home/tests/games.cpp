@@ -36,7 +36,7 @@ private Q_SLOTS:
     {
         // It ends when the file "go" is there: with 1 if "fails" is there too. When it is stopped it says so.
         write(at(u"bin/flatpak"_s), "#!/bin/bash\ncd \"${0%/*}/..\"\ntrap 'touch stopped; exit 143' TERM\necho \"${!#}\" >> asked\n"
-                                    "while [ ! -e go ]; do read -rt 0.02 <> <(:); done\n[ ! -e fails ]\n");
+                                    "while [ ! -e go ]; do sleep 0.02; done\n[ ! -e fails ]\n");
         QVERIFY(QFile::setPermissions(at(u"bin/flatpak"_s), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
         qputenv("PATH", at(u"bin"_s).toUtf8() + ":" + qgetenv("PATH"));
         qputenv("XDG_DATA_HOME", at(u"data"_s).toUtf8());
