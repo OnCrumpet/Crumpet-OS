@@ -460,9 +460,17 @@ private Q_SLOTS:
         QCOMPARE(page.guests.allowed(), 1);
     }
 
-    /// A child took the TV while the second question was up.
+    /// A child took the TV while the second question was up, also together with a phone that may show
+    /// something: that is no yes to the one before.
+    void childAfterAllow_data()
+    {
+        QTest::addColumn<QByteArray>("lent");
+        QTest::newRow("a child") << QByteArray();
+        QTest::newRow("a child with a phone") << QByteArray("one");
+    }
     void childAfterAllow()
     {
+        QFETCH(QByteArray, lent);
         Page page;
         opened(page);
         page.ask();
@@ -471,6 +479,7 @@ private Q_SLOTS:
         page.press(Qt::Key_Return);
         page.read();
         page.who = "Mia";
+        page.lent = lent;
         page.press(Qt::Key_Return);
         answered(page);
         QCOMPARE(page.guests.allowed(), 0);
@@ -478,6 +487,7 @@ private Q_SLOTS:
         QVERIFY(!page.always.on());
         // Nor was it decided for the grown-ups.
         page.who = "grown";
+        page.lent = "";
         answered(page);
         QVERIFY(page.always.open());
     }
