@@ -9,7 +9,7 @@
 
 using namespace Qt::StringLiterals;
 
-Player::Player(const QString &file, const QString &title, int turn, qint64 start, const QByteArray &around) : m_file(file), m_title(title), m_turn(turn), m_start(start), m_next(around == "both" || around == "next"), m_previous(around == "both" || around == "previous")
+Player::Player(const QString &file, const QString &title, int turn, qint64 start, const QByteArray &around) : m_file(file), m_title(title), m_turn(turn), m_start(start), m_next(around != "previous" && around != "none"), m_previous(around != "next" && around != "none")
 {
     connect(&m_steps, &Steps::go, this, &Player::go);
     connect(&m_steps, &Steps::lost, this, [this] {
