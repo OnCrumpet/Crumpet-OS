@@ -4,7 +4,8 @@ Streaming services give a browser on Linux 1080p at most, and a 4K screen has fo
 pixels. The browser fills in the rest in the plainest way there is, which looks soft. The
 upscaler does it better, with a small trained network.
 
-It is off until someone switches it on: on the TV in Settings, "Sharper video"; on the desk in
+It is off until someone switches it on: on the TV in Settings, "Sharper video", which is under
+"Picture" on Crumpet's own home screen; on the desk in
 System Settings, under Desktop Effects. The phone does not have it.
 
 ## What it does and does not do

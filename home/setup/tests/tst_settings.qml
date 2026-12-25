@@ -16,11 +16,13 @@ Item {
     QtObject { id: systemPin; property bool can: true; property bool on: false; function look() {} }
     QtObject { id: place; property bool rightToLeft: false; property string language; property string country; property string keyboard }
     QtObject { id: aloud; property bool on: false; property bool able: false }
+    QtObject { id: sharper; property bool able: true; property bool on: false; property bool compares: false; property string did; property int looked: 0; function look() { looked++ } signal couldNot(); signal couldNotKeep() }
     QtObject { id: windows; property bool atHome: true }
     QtObject { id: tv; property bool able: false; function ask() {} }
     SettingsPage { id: page; anchors.fill: parent }
     SignalSpy { id: wants; target: page; signalName: "wantsPin" }
     SignalSpy { id: changes; target: page; signalName: "changesPin" }
+    SignalSpy { id: tells; target: page; signalName: "tell" }
     SignalSpy { id: ends; target: page; signalName: "endsPin" }
 
     TestCase {
@@ -88,6 +90,40 @@ Item {
                 verify(page.section !== "sound")
             }
             compare(sound.volume, 40)
+        }
+        function test_sharperVideo() {
+            const films = () => page.lines.filter(line => line.sign === "film").length
+            page.show("picture")
+            // Coming back from a video, it asks how that went.
+            for (const away of [true, false]) {
+                windows.atHome = !away
+                sharper.looked = 0
+                if (away) { wait(0); compare(sharper.looked, 0) } else tryCompare(sharper, "looked", 1)
+            }
+            sharper.able = false
+            compare(films(), 0)
+            sharper.able = true
+            compare(films(), 1)
+            const off = page.lines.length
+            press("film")
+            verify(sharper.on)
+            compare(page.lines.length, off + 1)
+            page.lines.find(line => line.label === "Show before and after").run()
+            verify(sharper.compares)
+            // Each thing it can say has words, and what is not known says nothing.
+            for (const did of ["fsrcnnx", "anime4k", "lanczos", "slow", "broken", "waiting"]) {
+                sharper.did = did
+                compare(page.lines.length, off + 2)
+                verify(page.lines.some(line => line.kind === "says" && line.label === page.videoDid[did]))
+            }
+            sharper.did = ""
+            press("film")
+            verify(!sharper.on)
+            compare(page.lines.length, off)
+            sharper.couldNot()
+            compare(tells.count, 1)
+            sharper.couldNotKeep()
+            compare(tells.count, 2)
         }
         function init() { sound.volume = 40; device.size = 1 }
     }

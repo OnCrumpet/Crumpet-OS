@@ -156,6 +156,11 @@ FocusScope {
         lines.push({ kind: "switch", label: qsTr("Sounds of the buttons"), about: qsTr("Only here, and never while something plays."), value: device.clicks, run: () => device.clicks = !device.clicks })
         return lines
     }
+    readonly property var videoDid: ({
+        fsrcnnx: qsTr("Last video: the best filter (AI)."), anime4k: qsTr("Last video: a lighter filter (AI)."), lanczos: qsTr("Last video: the lightest filter (no AI)."),
+        slow: qsTr("The graphics chip was too slow for the last video, so it played as it always did."),
+        broken: qsTr("This does not work with the graphics chip in this device. Video plays as it always did."),
+        waiting: qsTr("Play a video full screen in Crumpet Browser, then come back here to see how it did.") })
     function pictureLines() {
         const lines = [
             { kind: "slider", label: qsTr("Size of words and pictures"), sign: "screen", about: qsTr("Here, and in many apps when they are opened again"), value: (device.size - 0.8) / 0.8 * 100, says: Math.round(device.size * 100) + "%",
@@ -163,6 +168,11 @@ FocusScope {
             { kind: "switch", label: qsTr("High contrast"), sign: "contrast", about: qsTr("White on black, with a line around what can be chosen."), value: device.contrast, run: () => device.contrast = !device.contrast }]
         // Also where the voice does not know the language, or nobody could switch it off.
         if (aloud.able || aloud.on) lines.push({ kind: "switch", label: qsTr("Read the screen aloud"), sign: "sound", about: qsTr("Here and in the quick menu. Apps have to do it themselves."), value: aloud.on, run: () => aloud.on = !aloud.on })
+        if (sharper.able) {
+            lines.push({ kind: "switch", label: qsTr("Sharper video"), sign: "film", about: qsTr("Improves 1080p video in the browser on a 4K screen. The graphics chip works harder, so the device can get warmer."), value: sharper.on, run: () => sharper.on = !sharper.on })
+            if (sharper.on) lines.push({ kind: "switch", label: qsTr("Show before and after"), about: qsTr("Left half as it was, right half sharper."), value: sharper.compares, run: () => sharper.compares = !sharper.compares })
+            if (sharper.on && videoDid[sharper.did]) lines.push({ kind: "says", sign: "info", label: videoDid[sharper.did] })
+        }
         const best = device.modes.find(m => m.best), used = device.modes.find(m => m.used)
         if (!device.modes.length) return lines
         lines.push({ kind: "head", label: qsTr("Resolution") })
@@ -295,6 +305,11 @@ FocusScope {
         }
     }
     Connections {
+        target: sharper
+        function onCouldNot() { page.tell(qsTr("Sharper video"), page.videoDid.broken) }
+        function onCouldNotKeep() { page.tell(qsTr("That did not work"), qsTr("This could not be kept. The storage may be full.")) }
+    }
+    Connections {
         target: network
         function onCouldNotJoin(name, why, wrongPassword) {
             // In the middle of typing something else, or in an app.
@@ -326,6 +341,8 @@ FocusScope {
     onVisibleChanged: if (!visible) { bluetooth.answer(""); childrenPages.reset() }   // The question went with the page.
     // Nothing says when a new version has been checked.
     Timer { interval: 20000; repeat: true; running: page.visible && page.section === "system" && device.trial; onTriggered: device.readSystem() }
+    // How the last video did, also right after coming back from it.
+    Timer { interval: 5000; repeat: true; triggeredOnStart: true; running: page.visible && page.section === "picture" && windows.atHome; onTriggered: sharper.look() }
     // Networks come and go. While they are on the screen, look again now and then.
     Timer { interval: 15000; repeat: true; running: page.visible && page.section === "network"; onTriggered: network.look() }
 

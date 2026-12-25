@@ -6,7 +6,10 @@ if [ "$edition" != phone ] && shell_up > /dev/null; then
   check "the upscaler is off until someone wants it" is "$(upscaler isEffectLoaded)" "b false"
   as_user --wait kwriteconfig6 --file kwinrc --group Effect-crumpet_upscaler --key SmallestScreen 100
   as_user --wait kwriteconfig6 --file kwinrc --group Effect-crumpet_upscaler --key SideBySide true
+  # The settings of Crumpet's own home screen show the switch only then.
+  check "the upscaler says that it can work here" is "$(upscaler isEffectSupported)" "b true"
   check "the upscaler can be switched on" is "$(upscaler loadEffect)" "b true"
+  check "the upscaler is on then" is "$(upscaler isEffectLoaded)" "b true"
   upscaler reconfigureEffect # KWin reads the two settings above again only when told to.
   as_user --unit=try-video crumpet-browser --url=http://10.0.2.2:8001/video.html
   check "the upscaler notices a video" wait_for 90 upscaler_says 'video\\":true'

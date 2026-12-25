@@ -11,9 +11,9 @@ RESULTS gets a picture of each screen and everything the machine said.
 A phone gets a modem too, a pretend one (modem.py) on a USB serial adapter.
 """
 import base64, glob, io, os, socket, subprocess, sys, time
-import functools, http.server, threading
 
 from PIL import Image, ImageChops, ImageOps
+import functools, http.server, threading
 
 # How many times longer everything may take. Without KVM all of it is emulated.
 SLOWER = 1 if os.path.exists("/dev/kvm") else 6

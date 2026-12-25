@@ -2,6 +2,7 @@
 #pragma once
 #include <QHash>
 #include <QStringList>
+#include <QVariantMap>
 
 namespace decide {
 
@@ -135,5 +136,10 @@ float musicLevel(int percent);
 /// "tv", "headphones", "digital" or "speakers". Empty for what has a name of its own, such as
 /// headphones over Bluetooth or USB.
 QString soundFrom(const QString &output, const QString &plug, const QString &form);
+
+/// How the last video did with "Sharper video", from what KWin's effect says about itself: the name
+/// of its filter, "slow" when the graphics chip was too slow for all of them, "broken" when it can't
+/// draw them, or "waiting" when there was no video yet.
+QString howVideoDid(const QVariantMap &state);
 
 }
