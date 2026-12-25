@@ -49,6 +49,11 @@ Item {
             if (what.do === "look") change({ picture: what.picture })
             if (what.do === "wish") change({ wishes: what.on ? [...child.wishes, what.app] : child.wishes.filter(id => id !== what.app) })
             if (what.do === "aside") change({ aside: what.on ? [...child.aside || [], what.app] : child.aside.filter(id => id !== what.app) })
+            if (what.do === "save" && !what.child.id) {
+                children = [Object.assign({}, what.child, { id: "new", wishes: [], left: null }), ...children]
+                if (then) then("", { saved: "new" })
+                return
+            }
             if (what.do === "save") change({ apps: what.child.apps, wishes: child.wishes.filter(id => !what.child.apps.includes(id)) })
             if (then) then("")
         }
@@ -59,7 +64,7 @@ Item {
     QtObject { id: device; property string time: "7:00" }
     QtObject { id: place; property bool rightToLeft: false }
     ChildHome { id: page; anchors.fill: parent }
-    ChildrenSettings { id: settings; page: QtObject { property var asked: null; function ask(what) { asked = what } function tell(title, text) {} } }
+    ChildrenSettings { id: settings; page: QtObject { property var asked: null; property var type: null; function ask(what) { asked = what } function tell(title, text) {} } }
     Sheet { id: sheet }
     SignalSpy { id: grown; target: page; signalName: "wantsApp" }
     SignalSpy { id: trouble; target: page; signalName: "trouble" }
@@ -629,6 +634,80 @@ Item {
             compare(at(), "A")
             keys(Qt.Key_Right, Qt.Key_Up, Qt.Key_Down)
             compare(at(), "B") // back to where they were
+        }
+        function test_theWholeWebComesLast() {
+            const site = Games.sites[0].id
+            top.all = [{ id: Child.browser, name: "Crumpet Browser" }, { id: "z", name: "Z" }]
+            apps.canAdd = true
+            page.open("wishes")
+            compare(page.list[0].id, "z")
+            compare(page.list[page.list.length - 1].id, Child.browser)
+            compare(Child.offers()[Child.offers().length - 1].id, Child.browser)
+            // And who gives it hears of what is made for children, on the child's page and in Settings.
+            top.all = [{ id: Child.browser, name: "Crumpet Browser" }, { id: site, name: "YouTube Kids" }]
+            family.change({ wishes: [Child.browser], limits: { school: {}, free: {} } })
+            const v = visit()
+            Child.offer(v.home, true)
+            v.press("Crumpet Browser")
+            compare(v.names(), "Only YouTube Kids instead,Not the browser,Every website")
+            v.press("Only YouTube Kids instead")
+            compare(v.sheet.title, "Open YouTube Kids together now?")
+            compare(family.child.apps.join(), "a,b," + site)
+            family.change({ apps: ["a"] })
+            settings.open("c1", "apps")
+            settings.lines().find(one => one.label === "Crumpet Browser").run()
+            settings.page.asked.choices.find(one => one.label === "Only YouTube Kids instead").run()
+            compare(settings.child.apps.join(), "a," + site)
+            // Not for who has it already.
+            settings.lines().find(one => one.label === "Crumpet Browser").run()
+            verify(!settings.page.asked.choices.some(one => one.label.includes("instead")))
+        }
+        function test_theRemoteIsOnWhatWasGiven() {
+            apps.allowed = top.few.slice(0, 1)
+            page.toStart()
+            keys(Qt.Key_Right)
+            compare(at(), "Another app")
+            keys(Qt.Key_Return)
+            page.leave()
+            compare(at(), "Another app")
+            apps.allowed = top.few.slice(0, 2)
+            compare(at(), "B")
+            // Where they are is not changed under them.
+            keys(Qt.Key_Left)
+            compare(at(), "A")
+            apps.allowed = top.few
+            compare(at(), "A")
+        }
+        function test_aNewChildHasSomethingToStartWith() {
+            const site = Games.sites[0].id, add = () => {
+                settings.reset()
+                family.children = []
+                settings.page.type = what => what.done("Mia")
+                settings.name(null)
+                settings.page.asked.choices[0].run()
+            }
+            top.all = [{ id: "a", name: "A" }, { id: site, name: "YouTube Kids" }]
+            apps.canAdd = true
+            apps.here = ["org.gottcode.CuteMaze"]
+            add()
+            const asked = settings.page.asked
+            compare(asked.title, "Something to start with for Mia?")
+            compare(settings.child.apps.length, 0)
+            compare(asked.signs.length, 4)
+            asked.choices[0].run()
+            settings.send()
+            compare(family.child.apps.length, 4)
+            verify(family.child.apps.includes(site) && !family.child.apps.includes("a"))
+            compare(apps.added.length, 2) // The maze is here already.
+            add()
+            settings.page.asked.choices[1].run()
+            compare([settings.part, family.child.apps.length].join(), "apps,0")
+            // Where there is nothing of the kind, nothing is asked.
+            top.all = []
+            apps.canAdd = false
+            apps.here = []
+            add()
+            compare(settings.page.asked.title, "A picture for Mia")
         }
         function test_theyComeBackToWhatWasOpened() {
             apps.allowed = top.few

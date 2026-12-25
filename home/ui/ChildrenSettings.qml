@@ -67,9 +67,23 @@ QtObject {
                     if (trouble) { say(trouble); return }
                     if (first) family.ask({ do: "set", days_off: weekend })
                     open(answer.saved, "")
+                    begin(answer.saved)
                 })
             } })) })
         } })
+    }
+    /// A page without anything on it is no gift. One press is enough, and all of it can be changed.
+    function begin(id) {
+        const some = Child.starters(), games = some.filter(app => app.game && !apps.has(app.id))
+        if (!some.length || !child) return
+        page.ask({ title: qsTr("Something to start with for %1?").arg(child.name), signs: some.map(app => app.sign),
+            text: Qt.locale().createSeparatedList(some.map(app => app.name)) + ". " + (games.length ? qsTr("The games are free, and are downloaded from Flathub.") + " " : "") + some.filter(app => app.site).map(app => qsTr("%1 asks a parent some questions when it is first opened.").arg(app.name)).join(" "), choices: [
+            { label: qsTr("Yes, these"), sign: "check", run: () => {
+                if (who !== id || !child) return
+                change({ apps: [...child.apps, ...some.map(app => app.id).filter(app => !child.apps.includes(app))] })
+                wanted = Object.assign({}, wanted, ...games.map(app => ({ [app.id]: true })))
+            } },
+            { label: qsTr("Choose myself"), sign: "list", run: () => { if (who === id) open(id, "apps") } }] })
     }
     function allLines() {
         const lines = family.children.map(c => ({ kind: "go", label: c.name, sign: "face-" + c.picture, says: wishes(c).length ? qsTr("Wishes: %1").arg(wishes(c).length) : "",
@@ -171,7 +185,7 @@ QtObject {
             if (app.game) wanted = Object.assign({}, wanted, { [app.id]: true })
             // Turned off and on again at once, the service hears of no change.
             if ((child.aside || []).includes(app.id)) family.ask({ do: "aside", who: child.id, app: app.id, on: false }, say)
-        }, null, () => apps.start(app.web ? Child.browser : app.id))
+        }, null, () => apps.start(app.web ? Child.browser : app.id), give)
     }
     function take(app) {
         change({ apps: child.apps.filter(a => a !== app.id) })
