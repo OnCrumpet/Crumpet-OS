@@ -115,15 +115,14 @@ private:
 class Recorded : public Tuner
 {
 public:
-    explicit Recorded(const QString &folder) : m_folder(folder) {}
-    QStringList systems() const override
+    explicit Recorded(const QString &folder) : m_folder(folder)
     {
-        QStringList all;
         for (const QString &name : QDir(m_folder).entryList({u"*.ts"_s}))
-            if (const QString system = name.section(u'-', 0, 0); !all.contains(system))
-                all << system;
-        return all;
+            if (const QString system = name.section(u'-', 0, 0); !m_systems.contains(system))
+                m_systems << system;
     }
+    /// As it was when it was opened, also once it is pulled out: a real one is asked only then too.
+    QStringList systems() const override { return m_systems; }
     bool tune(const Place &place) override
     {
         m_file.close();
@@ -178,6 +177,7 @@ private:
         m_rate = last > first ? double(to - from) * 90000 / double(last - first) : 1'000'000;
     }
     const QString m_folder;
+    QStringList m_systems;
     QFile m_file;
     QElapsedTimer m_since;
     qint64 m_sent = 0;

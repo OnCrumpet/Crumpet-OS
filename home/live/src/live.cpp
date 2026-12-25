@@ -117,7 +117,7 @@ void Live::setPicture(Picture *picture)
         if (hopeless && m_trouble.isEmpty())
             setTrouble(u"unplayable"_s);
         QTimer::singleShot(hopeless ? 3000 : 500, this, [this, store = m_store] {
-            if (store == m_store)
+            if (store == m_store && !(m_paused && failing()))
                 toLive();
         });
     });
@@ -312,6 +312,8 @@ void Live::pause(bool is)
     }
     if (!m_store || !m_picture || is == m_paused)
         return;
+    if (!is && failing())
+        return toLive(); // There is nothing that could go on, and it was not tried meanwhile.
     m_paused = is;
     if (is) {
         m_pausedAt = passed();
@@ -415,6 +417,7 @@ void Live::search(bool everywhere)
 {
     stop();
     m_channels.begin();
+    setTrouble({}); // Whoever tries again is told again, also of the same.
     m_searching = true;
     m_progress = 0;
     Q_EMIT searchChanged();

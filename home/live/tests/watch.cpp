@@ -228,6 +228,25 @@ private Q_SLOTS:
         m_live->step(1); // as another program can ask
         QVERIFY(staysSilent());
     }
+    void lookingTwiceWithoutATuner()
+    {
+        // Ends the search as its screen does, which waits to be told.
+        const auto ending = connect(m_live.get(), &Live::troubleChanged, this, [this] {
+            if (m_live->property("searching").toBool() && !m_live->property("trouble").toString().isEmpty())
+                m_live->stopSearch();
+        });
+        QVERIFY(QDir().rename(air(), air() + u"-away"_s));
+        const auto back = qScopeGuard([&] {
+            disconnect(ending);
+            m_live->stopSearch();
+            QDir().rename(air() + u"-away"_s, air());
+        });
+        for (int i = 1; i <= 2; ++i) {
+            m_live->search(false);
+            QTRY_VERIFY2_WITH_TIMEOUT(!m_live->property("searching").toBool(), qPrintable(QString::number(i)), 5000);
+            QCOMPARE(m_live->property("trouble").toString(), u"tuner"_s);
+        }
+    }
     void turnedOffWhileFindingChannels()
     {
         QSignalSpy searched(m_live.get(), &Live::searched);
@@ -316,6 +335,14 @@ private Q_SLOTS:
         QCOMPARE(trouble(), QString());
         QVERIFY(!m_live->failing());
         QTRY_COMPARE_WITH_TIMEOUT(trouble(), u"unplayable"_s, 20000);
+        // Paused, it is not tried, or it would begin by itself. Going on tries it at once.
+        m_live->pause(true);
+        knows(all);
+        QVERIFY(!QTest::qWaitFor([this] { return !m_live->property("paused").toBool(); }, 4000));
+        knows(QVariantMap{{u"codec_whitelist"_s, u"h264"_s}});
+        m_live->pause(false);
+        QVERIFY(!m_live->property("paused").toBool());
+        QVERIFY(staysSilent());
         // It goes on by itself once there is something that can be played.
         knows(all);
         QTRY_VERIFY_WITH_TIMEOUT(m_live->playing(), 20000);
