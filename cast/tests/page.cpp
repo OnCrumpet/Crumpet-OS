@@ -4,6 +4,9 @@
 #include "guests.h"
 #include "kids.h"
 #include "stage.h"
+#include "words.h"
+#include <QDir>
+#include <QFontDatabase>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocalServer>
@@ -12,6 +15,7 @@
 #include <QQmlContext>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -104,11 +108,11 @@ struct Page {
     bool is(const char *what) const { return window->property(what).toBool(); }
     /// A question takes no answer until someone can have seen it.
     void read() { QTRY_VERIFY(!is("early")); }
-    void ask(const QString &from = u"192.0.2.7"_s)
+    void ask(const QString &from = u"192.0.2.7"_s, const QString &name = u"Priya's phone"_s)
     {
         Item film;
         film.url = QUrl(u"http://192.0.2.7/film.mp4"_s);
-        stage.show({QHostAddress(from), u"Priya's phone"_s}, {film}, 0, [](const QString &) { });
+        stage.show({QHostAddress(from), name}, {film}, 0, [](const QString &) { });
     }
 };
 
@@ -157,7 +161,29 @@ class Pages : public QObject
         sees(page, loading, {});
     }
 
+    /// Something was shown, and yet nobody has been asked whether the TV is always ready.
+    static void shown(Page &page)
+    {
+        page.ask();
+        QTRY_VERIFY(page.is("asked"));
+        page.guests.answer(true);
+        QTRY_VERIFY(page.stage.busy());
+        page.stage.end();
+        QTRY_VERIFY(!page.stage.busy());
+        QCOMPARE(page.guests.allowed(), 1);
+        QVERIFY(page.always.open());
+    }
+
 private Q_SLOTS:
+    /// There was nothing yet that a phone should find again.
+    void onlyHadALook()
+    {
+        Page page;
+        opened(page);
+        page.press(Qt::Key_Escape);
+        QVERIFY(!page.window->isVisible());
+        QVERIFY(page.always.open() && !page.always.on());
+    }
     void asksOnceWhenClosed_data()
     {
         QTest::addColumn<QList<Qt::Key>>("keys");
@@ -172,6 +198,7 @@ private Q_SLOTS:
         QFETCH(bool, on);
         Page page;
         opened(page);
+        shown(page);
         page.press(Qt::Key_Escape);
         sees(page, offer, u"Yes, always"_s);
         QVERIFY(page.window->isVisible());
@@ -204,6 +231,7 @@ private Q_SLOTS:
     {
         Page page;
         opened(page);
+        shown(page);
         page.press(Qt::Key_Escape);
         page.press(Qt::Key_Return);
         sees(page, offer, u"Yes, always"_s);
@@ -226,7 +254,11 @@ private Q_SLOTS:
     {
         QFETCH(QByteArray, who);
         Page page;
+        opened(page);
+        shown(page); // Otherwise nobody would be asked anyway.
+        page.window->hide();
         page.who = who;
+        page.window->show();
         QVERIFY(!page.always.open()); // Not known yet.
         page.open();
         QTRY_VERIFY(page.always.looked());
@@ -298,6 +330,7 @@ private Q_SLOTS:
     {
         Page page;
         opened(page);
+        shown(page);
         page.press(Qt::Key_Escape);
         sees(page, offer, u"Yes, always"_s);
         page.read();
@@ -535,8 +568,10 @@ private Q_SLOTS:
     {
         Page page;
         opened(page);
+        shown(page);
         page.press(Qt::Key_Escape);
-        page.ask();
+        sees(page, offer, u"Yes, always"_s);
+        page.ask(u"192.0.2.9"_s);
         QTRY_VERIFY(page.is("asked"));
         for (int i = 0; i < 2; ++i) {
             page.read();
@@ -615,15 +650,17 @@ private Q_SLOTS:
     {
         Page page;
         opened(page);
+        shown(page);
         page.press(Qt::Key_Escape);
-        page.ask();
+        sees(page, offer, u"Yes, always"_s);
+        page.ask(u"192.0.2.9"_s);
         QTRY_VERIFY(page.is("asked"));
-        page.guests.withdraw(QHostAddress(u"192.0.2.7"_s));
+        page.guests.withdraw(QHostAddress(u"192.0.2.9"_s));
         for (int i = 0; i < 2; ++i) {
             page.read();
             page.press(Qt::Key_Return);
         }
-        QTRY_COMPARE(page.guests.allowed(), 1);
+        QTRY_COMPARE(page.guests.allowed(), 2);
         sees(page, howTo, ready);
     }
 
@@ -725,6 +762,86 @@ private Q_SLOTS:
         page.press(Qt::Key_Return);
         QCOMPARE(page.guests.allowed(), 0);
         QVERIFY(!page.always.on());
+    }
+    /// What stands in for a name reads well at the beginning of a sentence only.
+    void sentWithoutAName()
+    {
+        Page page;
+        opened(page);
+        page.ask(u"192.0.2.7"_s, u"A phone or computer"_s);
+        QTRY_VERIFY(page.shows(u"A phone or computer wants to show"_s));
+        page.guests.answer(true);
+        QTRY_VERIFY(page.shows(u"Loading what was sent…"_s));
+        QVERIFY(!page.shows(u"A phone"_s));
+    }
+
+    /// The colours are the home screen's (home/ui/Look.qml), and a new one there is missed here.
+    void coloursOfTheHomeScreen()
+    {
+        QFile look(QStringLiteral(HERE "/../home/ui/Look.qml"));
+        QVERIFY(look.open(QFile::ReadOnly));
+        const QRegularExpression one(u"^        (\\w+): \\[\"(#\\w{6})\", \"#\\w{6}\"\\]"_s, QRegularExpression::MultilineOption);
+        Page page;
+        int found = 0;
+        for (auto all = one.globalMatch(QString::fromUtf8(look.readAll())); all.hasNext(); ++found) {
+            const auto colour = all.next();
+            page.window->setProperty("colour", colour.captured(1));
+            QCOMPARE(page.window->property("accent").value<QColor>().name(), colour.captured(2));
+        }
+        QVERIFY(found >= 6);
+        page.window->setProperty("colour", QString());
+        QCOMPARE(page.window->property("accent").value<QColor>().name(), u"#f0a070"_s);
+    }
+
+    /// The ways and the switches below them share one screen, and what is too long runs into the other.
+    void fitsInEveryLanguage_data()
+    {
+        QTest::addColumn<bool>("child");
+        QTest::newRow("grown-up") << false;
+        QTest::newRow("child") << true;
+    }
+    void fitsInEveryLanguage()
+    {
+        QFETCH(const bool, child);
+        Page page;
+        if (child) {
+            page.who = "Mia";
+            page.lent = "one";
+            page.open();
+            QTRY_VERIFY(page.shows(u"For a grown-up"_s));
+        } else {
+            opened(page);
+            allowed(page);
+            page.press(Qt::Key_Down);
+            page.press(Qt::Key_Escape);
+            sees(page, howTo, askAgain);
+        }
+        QFontDatabase::addApplicationFallbackFontFamily(QChar::Script_Arabic, u"Noto Sans Arabic"_s); // As in main.cpp.
+        Words words(QStringLiteral(HERE "/words"));
+        const auto back = qScopeGuard([&words] { words.speak(u"en"_s); });
+        const QStringList files = QDir(QStringLiteral(HERE "/words")).entryList({u"*.json"_s});
+        QVERIFY(files.size() >= 11);
+        for (const QString &file : files) {
+            words.speak(file.chopped(5));
+            page.engine.retranslate();
+            QVERIFY2(!page.shows(howTo), qPrintable(file));
+            double below = 0, above = page.window->height() - 60;
+            QTRY_VERIFY(!page.window->grabWindow().isNull()); // Things move with the next picture.
+            Page::look(page.window->contentItem(), [&](const QQuickItem *item) {
+                if (item->metaObject()->indexOfProperty("chosen") >= 0)
+                    above = std::min(above, item->mapToScene({0, 0}).y());
+                else if (!item->property("text").toString().isEmpty() && item->parentItem()->metaObject()->indexOfProperty("chosen") < 0)
+                    below = std::max(below, item->mapToScene({0, item->height()}).y());
+            });
+            // There Qt draws a line of a fixed height over the next one, which no size tells.
+            const QRegularExpression runsIn(u"[A-Za-z0-9][،؛؟]"_s);
+            for (const QString &text : page.texts())
+                QVERIFY2(!text.contains(runsIn), qPrintable(text));
+            // To look at them: PICTURES=/some/folder
+            if (qEnvironmentVariableIsSet("PICTURES"))
+                page.window->grabWindow().save(qEnvironmentVariable("PICTURES") + (child ? u"/child-"_s : u"/"_s) + file.chopped(5) + u".png"_s);
+            QVERIFY2(below > 500 && below + 15 <= above, qPrintable(u"%1: the ways end at %2, the switches begin at %3"_s.arg(file).arg(below).arg(above)));
+        }
     }
 };
 QTEST_MAIN(Pages)

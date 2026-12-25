@@ -57,6 +57,8 @@ bool isOnlySite(const QString &id, const QString &path);
 bool isWebApp(const QString &id);
 /// Whether it starts Crumpet Browser, whose parental lock then counts. Crumpet Market also makes entries for others.
 bool opensOurBrowser(const QStringList &exec);
+/// Which app a program with this command line opens, or an empty text: of Flatpak and of our browser.
+QString startedBy(const QStringList &command);
 /// One that Crumpet Market put there. The browser knows nothing of it, so what is open or signed in
 /// stays, and Market lists it until it is removed there too.
 bool isOnlyAnEntry(const QString &id);
@@ -66,8 +68,9 @@ bool isWishedFor(const QString &id);
 
 /// The order of the home row: what the person arranged, then what is new. With `addedEarly`, what
 /// somebody added stands before most of what came with the system. The games that children can wish
-/// for are for them, and last.
-QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed, bool addedEarly);
+/// for are for them, and last. `wanted`: what something plugged in is for, such as Live TV for a tuner. Until the
+/// person arranged it, it stands third, after Crumpet Market and Browser.
+QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed, bool addedEarly, const QString &wanted = {});
 
 /// Whether to say how to leave an app that has just opened. Back does nothing in many that were not
 /// made for a TV, and nothing here can see that. After three apps it is known.
@@ -134,6 +137,15 @@ private:
 /// Whether an app is known to need a mouse. Hardly any says so itself: of the 4901 on Flathub on
 /// 25 December 2026, five name a pointer and neither keys nor a controller.
 bool onlyKnowsMouse(const QString &app);
+/// Whether an app was most likely made for a desk, by the categories in its entry: offices, drawing, other
+/// browsers.
+bool madeForDesk(const QString &app, const QStringList &categories);
+/// Whether the arrows move a pointer in it before anybody chose. `plugged`: the kinds of things::Thing here.
+/// In an app made for a desk not where a mouse or a keyboard is: its Enter would click instead of ending a line.
+bool beginsWithPointer(const QString &app, const QStringList &categories, const QStringList &plugged);
+/// Whether a start that was called off can simply be ended: our small apps have nothing to lose yet. The
+/// browser and Crumpet Market take long to start, and may be wanted again.
+bool endsWhenLeft(const QString &app);
 
 /// OK as a mouse's button. A short press clicks. Held while the arrows move, it draws until it is let
 /// go. Held without them it stays down, until the next press.

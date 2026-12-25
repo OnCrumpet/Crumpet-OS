@@ -10,12 +10,21 @@ bool Steps::finds(QByteArrayView start)
     return !(at(0) == 0 && at(1) == 0 && at(2) == 1 && (at(3) == 0xba || at(3) == 0xb3));
 }
 
-void Steps::step(int by, qint64 duration)
+void Steps::step(int by, qint64 duration, bool held)
 {
     // One that never came, as in a damaged film, does not hold up the others for ever.
     // Asking again earlier would make a slow device start again with the same one, and never end.
-    if (m_start < 0 || (m_by && m_since.elapsed() < 10000) || (by > 0 && m_start == m_last))
+    if (m_by && m_since.elapsed() < m_patience) {
+        if (!held)
+            m_waiting += by;
         return;
+    }
+    if (m_by) // What waited for that one was for a picture that nobody saw.
+        m_waiting = 0;
+    if (m_start < 0 || (by > 0 && m_start == m_last)) {
+        m_waiting = 0;
+        return;
+    }
     m_by = by;
     m_duration = duration;
     m_further = 1;
@@ -28,7 +37,7 @@ void Steps::ask()
     // The length is rounded down, and the last picture can start within that last millisecond.
     const qint64 place = qBound(qint64(0), m_place + m_by * m_further, m_duration + 1);
     if ((place - m_place) * m_by <= 0) { // The first or the last picture.
-        m_by = 0;
+        stop();
         return;
     }
     m_place = place;
@@ -44,7 +53,7 @@ void Steps::shown(qint64 start, qint64 end)
     if (!m_by)
         return;
     if (wrong) {
-        m_by = 0;
+        stop();
         Q_EMIT lost();
         return;
     }
@@ -52,8 +61,12 @@ void Steps::shown(qint64 start, qint64 end)
     if (same && m_further < 1000) {
         m_further *= 2;
         ask();
-    } else {
-        m_by = 0;
+        return;
+    }
+    m_by = 0;
+    if (const int next = m_waiting > 0 ? 1 : m_waiting < 0 ? -1 : 0) {
+        m_waiting -= next;
+        step(next, m_duration);
     }
 }
 
@@ -62,7 +75,7 @@ void Steps::nothing()
     if (!m_by)
         return;
     const bool forwards = m_by > 0;
-    m_by = 0;
+    stop();
     if (forwards)
         m_last = m_start;
     Q_EMIT go(m_start / 1000 + 1);

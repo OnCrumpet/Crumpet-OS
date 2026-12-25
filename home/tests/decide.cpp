@@ -162,6 +162,7 @@ private Q_SLOTS:
         QCOMPARE(place({"assistant", "/usr/share/applications/assistant.desktop"}), Place::Tool);
         QCOMPARE(place({market, "/usr/share/applications/m.desktop"}), Place::Home);
         QCOMPARE(place({"io.github.oncrumpet.photos", "/usr/share/applications/p.desktop"}), Place::Home);
+        QCOMPARE(place({"io.github.oncrumpet.live", "/usr/share/applications/l.desktop"}), Place::Home);
         QCOMPARE(place({"io.github.oncrumpet.files", "/usr/share/applications/f.desktop"}), Place::Home);
         QCOMPARE(place({"io.github.oncrumpet.movein", "/usr/share/applications/m.desktop"}), Place::Home);
         QCOMPARE(place({"org.example.Films", "/var/lib/flatpak/exports/share/applications/f.desktop"}), Place::Home);
@@ -201,6 +202,10 @@ private Q_SLOTS:
         QVERIFY(opensOurBrowser({"/usr/bin/crumpet-browser", "--url=https://example.org"}) && opensOurBrowser({"flatpak", "run", "io.github.oncrumpet.browser", "--app=x"}));
         QVERIFY(!opensOurBrowser({"firefox", "--url=https://example.org/crumpet-browser-news"}));
         QVERIFY(!opensOurBrowser({"firefox", "https://example.org/crumpet-browser"}));
+        QCOMPARE(startedBy({"/usr/bin/flatpak", "run", "--branch=stable", "tv.kodi.Kodi", "--fs"}), QStringLiteral("tv.kodi.Kodi"));
+        QCOMPARE(startedBy({"/usr/lib/crumpet-browser/crumpet-browser", "--url=https://example.org"}), QStringLiteral("io.github.oncrumpet.browser"));
+        QVERIFY(startedBy({"/usr/lib/crumpet-browser/crumpet-browser", "--type=renderer"}).isEmpty() && startedBy({"flatpak", "install", "tv.kodi.Kodi"}).isEmpty());
+        QVERIFY(startedBy({}).isEmpty() && startedBy({"flatpak", "run"}).isEmpty() && startedBy({"sh", "run", "tv.kodi.Kodi"}).isEmpty());
         QCOMPARE(of(site, there, "", {QStringLiteral("--app=netflix-1")}), QString());
     }
     void theRowKeepsItsOrder()
@@ -223,6 +228,19 @@ private Q_SLOTS:
         QVERIFY(found >= 5);
         // On a phone, whose dock shows the first four.
         QCOMPARE(arrange({}, {help, "films", browser, "game", market}, {}, false), QStringList({market, browser, help, "films", "game"}));
+    }
+    void whatATunerIsForComesFirst()
+    {
+        const QString live = "io.github.oncrumpet.live", photos = "io.github.oncrumpet.photos";
+        const QStringList all = {live, photos, "films", browser, market};
+        QCOMPARE(arrange({}, all, {}, true), QStringList({market, browser, "films", photos, live}));
+        QCOMPARE(arrange({}, all, {}, true, live), QStringList({market, browser, live, "films", photos}));
+        QCOMPARE(arrange({}, {live, photos}, {}, true, live), QStringList({live, photos}));
+        QCOMPARE(arrange({"films", market, browser}, all, {}, true, live), QStringList({"films", market, live, browser, photos}));
+        // Where somebody put it, it stays, and what was taken off does not come back.
+        QCOMPARE(arrange({market, "films", live, browser}, all, {}, true, live), QStringList({market, "films", live, browser, photos}));
+        QCOMPARE(arrange({}, all, {live}, true, live), QStringList({market, browser, "films", photos}));
+        QCOMPARE(arrange({}, {photos, market}, {}, true, live), QStringList({market, photos}));
     }
     void theWayOutIsSaidThreeTimes()
     {
@@ -447,6 +465,25 @@ private Q_SLOTS:
         QVERIFY(onlyKnowsMouse(QStringLiteral("org.tuxpaint.Tuxpaint")));
         QVERIFY(!onlyKnowsMouse(QStringLiteral("io.github.oncrumpet.browser")));
         QVERIFY(!onlyKnowsMouse(QString()));
+        QVERIFY(madeForDesk(QStringLiteral("org.libreoffice.LibreOffice.writer"), {QStringLiteral("Office"), QStringLiteral("WordProcessor")}));
+        QVERIFY(madeForDesk(QStringLiteral("org.mozilla.firefox"), {QStringLiteral("Network"), QStringLiteral("WebBrowser")}));
+        QVERIFY(!madeForDesk(QStringLiteral("io.github.oncrumpet.browser"), {QStringLiteral("Network"), QStringLiteral("WebBrowser")}));
+        QVERIFY(!madeForDesk(QStringLiteral("crumpet-web-1"), {QStringLiteral("Network"), QStringLiteral("WebBrowser")}));
+        QVERIFY(!madeForDesk(QStringLiteral("tv.kodi.Kodi"), {QStringLiteral("AudioVideo"), QStringLiteral("Player"), QStringLiteral("TV")}));
+        QVERIFY(!madeForDesk(QStringLiteral("org.example.Draw"), {QStringLiteral("Graphics"), QStringLiteral("Game")}));
+        QVERIFY(!madeForDesk(QString(), {QStringLiteral("Office")}));
+        const QStringList office{QStringLiteral("Office")};
+        QVERIFY(beginsWithPointer(QStringLiteral("org.example.Letter"), office, {}));
+        QVERIFY(beginsWithPointer(QStringLiteral("org.example.Letter"), office, {QStringLiteral("controller")}));
+        QVERIFY(!beginsWithPointer(QStringLiteral("org.example.Letter"), office, {QStringLiteral("mouse")}));
+        QVERIFY(!beginsWithPointer(QStringLiteral("org.example.Letter"), office, {QStringLiteral("controller"), QStringLiteral("keyboard")}));
+        QVERIFY(beginsWithPointer(QStringLiteral("org.tuxpaint.Tuxpaint"), {}, {QStringLiteral("keyboard")}));
+        QVERIFY(!beginsWithPointer(QStringLiteral("tv.kodi.Kodi"), {QStringLiteral("AudioVideo")}, {}));
+        QVERIFY(endsWhenLeft(QStringLiteral("io.github.oncrumpet.photos")));
+        QVERIFY(!endsWhenLeft(QStringLiteral("io.github.oncrumpet.browser")));
+        QVERIFY(!endsWhenLeft(QStringLiteral("io.github.oncrumpet.market")));
+        QVERIFY(!endsWhenLeft(QStringLiteral("io.github.oncrumpet.browser.app-0123")));
+        QVERIFY(!endsWhenLeft(QStringLiteral("tv.kodi.Kodi")));
     }
     void aNetworkAsksOnlyForWhatItNeeds()
     {

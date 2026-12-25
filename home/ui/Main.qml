@@ -181,7 +181,8 @@ Window {
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 80 * Look.u }
             spacing: 14 * Look.u
             visible: starting.slow
-            Words { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Still starting. The first time can take a few minutes.") }
+            // After its first window has gone it may as well be ending.
+            Words { visible: !starting.app.again; anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Still starting. The first time can take a few minutes.") }
             Words { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Back") + ":  " + qsTr("Home screen"); color: Look.dim }
         }
         Column {
@@ -317,6 +318,11 @@ Window {
             // Not over a question, an alarm or something else that is being said: once those are gone.
             if (menu.open || pinPage.open || ringing.open || (notes.note && !notes.note.stays)) { restart(); return }
             const app = windows.atHome || window.shut ? null : windows.open.find(one => one.window === windows.front)
+            if (app && app.id && pointer.tellsOfIt(app.id)) {
+                window.wayOutOf = app.id
+                notes.say({ topic: "way", icon: "input-mouse", title: qsTr("%1 was made for a mouse").arg(apps.about(app.id).name || app.name), text: qsTr("If the arrows do nothing, hold Home. The quick menu has a pointer that they can move.") })
+                return
+            }
             // A window that no app is known by has its own name there.
             if (app && !Games.deaf(app.id) && apps.tellsTheWay(app.id || app.icon, family.who)) {
                 window.wayOutOf = app.id || app.icon
@@ -348,9 +354,9 @@ Window {
     Timer { interval: 60000; repeat: true; triggeredOnStart: true; running: windows.atHome && !keys.resting; onTriggered: bells.lookOut() }
     Reader { id: reader; busy: pinPage.open; window: keys.resting ? null : pinPage.open ? pinPage : ringing.open ? ringing : menu.open ? menu : windows.atHome && !starting.shown ? window : null }
     // An app that opens speaks for itself, or not at all: at least its name is said.
-    Connections { target: apps; function onStartingChanged() { if (apps.starting.id) reader.tell([apps.starting.name]) } }
+    Connections { target: apps; function onStartingChanged() { if (apps.starting.id && !apps.starting.again) reader.tell([apps.starting.name]) } }
     // Somebody with a controller in their hands would think that the game is broken.
-    Connections { target: apps; function onStartingChanged() { const game = Games.find(apps.starting.id); if (game && game.pad && pads.buttons.ok) notes.say({ topic: "pad", icon: "input-gaming", title: game.name, text: game.pad }) } }
+    Connections { target: apps; function onStartingChanged() { const game = Games.find(apps.starting.id); if (game && !apps.starting.again && game.pad && pads.buttons.ok) notes.say({ topic: "pad", icon: "input-gaming", title: game.name, text: game.pad }) } }
     Notes { id: notes; screen: window.screen; menuOpen: menu.open; onNoteChanged: if (note) reader.tell([note.title, note.text], note.id) }
 
     property string cameFrom: ""       // the window that asked for a page of the settings
@@ -473,7 +479,7 @@ Window {
         const along = apps.goesAlong(app.id)
         sheet.from = home
         sheet.ask({ title: qsTr("Remove %1 from this TV?").arg(app.name), icon: app.icon,
-            text: (along.length ? qsTr("This also removes %1.").arg(along.join(", ")) + " " : "") + (app.entryOnly ? qsTr("You stay signed in there. Crumpet Market lists it until you remove it there too.") : app.flatpak ? qsTr("You can add it again from Crumpet Market. What it saved stays on this device.") : qsTr("You can add it again from Crumpet Market. You may have to sign in again.")), choices: [
+            text: (along.length ? qsTr("This also removes %1.").arg(along.join(", ")) + " " : "") + (app.entryOnly ? qsTr("If you signed in there, you still are. Crumpet Market lists it until you remove it there too.") : app.flatpak ? qsTr("You can add it again from Crumpet Market. What it saved stays on this device.") : qsTr("You can add it again from Crumpet Market. You may have to sign in again.")), choices: [
             { label: qsTr("Leave it as it is"), sign: "close" },
             { label: qsTr("Remove it"), sign: "bin", danger: true, run: () => {
                 if (!apps.has(app.id)) return // Crumpet Market was faster.
@@ -557,6 +563,9 @@ Window {
         function onClosing(name) { notes.say({ icon: "clock", title: qsTr("Closing %1").arg(name), text: qsTr("This can take a moment, or it has a question for you.") }) }
         // An app that was still starting, or that a program brought up.
         function onChanged() { if (window.shut && !windows.atHome) windows.goHome() }
+        function onOpening(id) { const app = apps.about(id); notes.say({ topic: "opening " + id, icon: app.icon, title: qsTr("Opening %1").arg(app.name), text: qsTr("The first time can take a few minutes."), stays: true }) }
+        function onOpened(id) { notes.drop("opening " + id) }
+        function onOpenedNothing(id) { notes.drop("opening " + id); apps.couldNotStart(apps.about(id).name || id, "", false) }
         function onStillOpen(name) { apps.arrived(); notes.say({ icon: "dialog-information", title: qsTr("%1 is still open for somebody else").arg(name), text: qsTr("A grown-up can close it on their own home screen.") }) }
         function onRefused(name) { if (family.child && !taking && !settling.running) notes.say({ icon: "dialog-information", title: qsTr("%1 is not one of your apps").arg(name), text: qsTr("A grown-up can add it: press the plus on your home screen.") }) }
     }
@@ -573,6 +582,13 @@ Window {
             sheet.ask({ title: qsTr("The children's profiles could not be read"), text: qsTr("The storage may be damaged. The children have to be added again in Settings."), choices: [
                 { label: qsTr("All right"), sign: "check", run: () => family.ask({ do: "set" }, trouble => window.say(trouble)) }] })
         }
+    }
+    // Whoever chose that on the setup's last page. The family's service takes a moment.
+    property string next: place.takeNext()
+    Timer {
+        interval: 100
+        running: window.next !== "" && window.stage === "grown" && settings.sections.some(one => one.name === window.next)
+        onTriggered: { const next = window.next; window.next = ""; if (windows.atHome) window.showSettings(next) }
     }
     // Nobody is there: this is not a child's time.
     Binding { target: family; property: "away"; value: (keys.resting || window.lit) && windows.atHome }

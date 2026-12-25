@@ -16,6 +16,7 @@ ListView {
     /// Lines of one short word each, which are never higher than lineHeight.
     property bool snug: false
     /// Up on the first line leads to the last one, and Down back. For a list that is in view as a whole.
+    /// Not to one in red: it stands last to be out of the way.
     property bool round: false
     /// While true a press does nothing. For a page that has just come by itself, under a second tap.
     property bool deaf: false
@@ -67,7 +68,10 @@ ListView {
         // Held, it would never come to rest.
         if (round && !held)
             for (let i = by < 0 ? list.length - 1 : 0; i !== currentIndex; i += by)
-                if (stops(list[i])) { currentIndex = stay = i; Look.click("move"); return true }
+                if (stops(list[i])) {
+                    if (list[i].danger) break
+                    currentIndex = stay = i; Look.click("move"); return true
+                }
         if (by < 0) positionViewAtBeginning()
         // What only tells something can come after the last line, and has to be seen too.
         const end = originY + Math.max(0, contentHeight - height)

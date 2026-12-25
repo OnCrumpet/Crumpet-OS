@@ -242,5 +242,12 @@
  "Processor": "Processador",
  "Memory": "Memória",
  "Right now": "Neste momento",
- "Some of the games there are not on this device yet. They come when a grown-up says yes.": "Alguns dos jogos dali ainda não estão neste dispositivo. Eles chegam quando um adulto diz que sim."
+ "Some of the games there are not on this device yet. They come when a grown-up says yes.": "Alguns dos jogos dali ainda não estão neste dispositivo. Eles chegam quando um adulto diz que sim.",
+ "How do I watch television from an aerial?": "Como assisto à televisão com uma antena?",
+ "You need a USB TV tuner and an aerial. Then the free channels of your area work without internet.": "Você precisa de um sintonizador de TV USB e de uma antena. Assim, os canais gratuitos da sua região funcionam sem internet.",
+ "Plug the tuner into the device and the aerial into the tuner. Then open {app:live}.": "Conecte o sintonizador ao aparelho e a antena ao sintonizador. Depois abra {app:live}.",
+ "Choose {Find channels}. This takes a few minutes, and you only do it once.": "Escolha {Find channels}. Leva alguns minutos e só é preciso fazer uma vez.",
+ "While you watch, up and down change the channel, left goes back ten seconds, and OK brings up {Guide} and {Pause}.": "Enquanto assiste, para cima e para baixo trocam de canal, esquerda volta dez segundos e OK mostra {Guide} e {Pause}.",
+ "If a channel is missing or the picture breaks up, move the aerial nearer to a window or higher up. Then look again: OK, {Channels}, {Find channels}.": "Se faltar um canal ou a imagem falhar, coloque a antena mais perto de uma janela ou mais alto. Depois busque de novo: OK, {Channels}, {Find channels}.",
+ "It receives ATSC 1.0 (United States, Canada, Mexico, South Korea), DVB-T and DVB-T2 (Europe and many other countries). It does not receive cable, satellite, ISDB-T or ATSC 3.0, and it cannot show encrypted channels.": "Recebe ATSC 1.0 (Estados Unidos, Canadá, México, Coreia do Sul), DVB-T e DVB-T2 (Europa e muitos outros países). Não recebe cabo, satélite, ISDB-T nem ATSC 3.0, e não pode exibir canais criptografados."
 }

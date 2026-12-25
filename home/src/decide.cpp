@@ -10,7 +10,8 @@ static const QStringList own = {QStringLiteral("io.github.oncrumpet.market"), QS
                                  QStringLiteral("io.github.oncrumpet.cast"), QStringLiteral("io.github.oncrumpet.photos"),
                                  QStringLiteral("io.github.oncrumpet.remote"), QStringLiteral("io.github.oncrumpet.help"),
                                  QStringLiteral("io.github.oncrumpet.weather"), QStringLiteral("io.github.oncrumpet.files"),
-                                 QStringLiteral("io.github.oncrumpet.movein"), QStringLiteral("io.github.oncrumpet.backup")};
+                                 QStringLiteral("io.github.oncrumpet.movein"), QStringLiteral("io.github.oncrumpet.backup"),
+                                 QStringLiteral("io.github.oncrumpet.live")};
 
 Place placeOf(const App &app, const QStringList &home, const QStringList &removed)
 {
@@ -71,6 +72,21 @@ bool opensOurBrowser(const QStringList &exec)
         // An address can end in the same word.
         return one == QLatin1String("io.github.oncrumpet.browser") || (!one.contains(QLatin1String("://")) && one.section(QLatin1Char('/'), -1) == QLatin1String("crumpet-browser"));
     });
+}
+
+QString startedBy(const QStringList &command)
+{
+    if (command.isEmpty())
+        return {};
+    if (opensOurBrowser({command.first()})) {
+        // Its own helpers have the same name.
+        const bool helps = std::any_of(command.begin(), command.end(), [](const QString &one) { return one.startsWith(QLatin1String("--type=")); });
+        return helps ? QString() : QStringLiteral("io.github.oncrumpet.browser");
+    }
+    if (command.first().section(QLatin1Char('/'), -1) != QLatin1String("flatpak") || command.value(1) != QLatin1String("run"))
+        return {};
+    const auto app = std::find_if(command.begin() + 2, command.end(), [](const QString &one) { return !one.startsWith(QLatin1Char('-')); });
+    return app == command.end() ? QString() : *app;
 }
 
 bool isOnlyAnEntry(const QString &id)
@@ -158,7 +174,7 @@ bool isWishedFor(const QString &id)
     return games.contains(id);
 }
 
-QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed, bool addedEarly)
+QStringList arrange(const QStringList &saved, const QStringList &present, const QStringList &removed, bool addedEarly, const QString &wanted)
 {
     QStringList row;
     for (const QString &id : saved)
@@ -176,6 +192,10 @@ QStringList arrange(const QStringList &saved, const QStringList &present, const 
     for (const QString &id : std::as_const(fresh))
         if (!removed.contains(id) && !row.contains(id))
             row << id;
+    if (row.contains(wanted) && !saved.contains(wanted)) {
+        row.removeAll(wanted);
+        row.insert(row.count(own[0]) + row.count(own[1]), wanted);
+    }
     return row;
 }
 
@@ -339,6 +359,29 @@ bool onlyKnowsMouse(const QString &app)
         u"io.sourceforge.pysolfc.PySolFC"_s, u"org.gnome.Aisleriot"_s, u"org.gnome.Mahjongg"_s, u"org.kde.kpat"_s,
         u"org.kde.kmahjongg"_s, u"org.kde.kshisen"_s};
     return known.contains(app);
+}
+
+bool madeForDesk(const QString &app, const QStringList &categories)
+{
+    using namespace Qt::StringLiterals;
+    if (app.isEmpty() || app.startsWith("io.github.oncrumpet."_L1) || isWebApp(app))
+        return false;
+    static const QSet<QString> desk{u"Office"_s, u"Graphics"_s, u"Development"_s, u"WebBrowser"_s, u"Email"_s, u"Chat"_s, u"InstantMessaging"_s};
+    static const QSet<QString> sofa{u"Game"_s, u"TV"_s};
+    const auto among = [&](const QSet<QString> &some) { return std::any_of(categories.cbegin(), categories.cend(), [&](const QString &one) { return some.contains(one); }); };
+    return among(desk) && !among(sofa);
+}
+
+bool beginsWithPointer(const QString &app, const QStringList &categories, const QStringList &plugged)
+{
+    return onlyKnowsMouse(app)
+        || (madeForDesk(app, categories) && !plugged.contains(QLatin1String("mouse")) && !plugged.contains(QLatin1String("keyboard")));
+}
+
+bool endsWhenLeft(const QString &app)
+{
+    using namespace Qt::StringLiterals;
+    return app.startsWith("io.github.oncrumpet."_L1) && app != "io.github.oncrumpet.browser"_L1 && app != "io.github.oncrumpet.market"_L1 && !isWebApp(app);
 }
 
 Grip::Does Grip::down(qint64 now)

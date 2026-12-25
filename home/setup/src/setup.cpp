@@ -22,6 +22,7 @@
 using namespace Qt::StringLiterals;
 
 static const auto done = u"/var/lib/crumpet-os/settings/setup/done"_s;
+static const auto after = u"/var/lib/crumpet-os/settings/setup/next"_s;
 
 static QString contents(const QString &path)
 {
@@ -417,8 +418,21 @@ void Setup::protect(const QString &page, const QString &mode, const QString &pin
     process->closeWriteChannel();
 }
 
-void Setup::finish()
+QString Setup::takeNext()
 {
+    const QString next = contents(after).trimmed();
+    QFile::remove(after);
+    return next;
+}
+
+void Setup::finish(const QString &next)
+{
+    QFile::remove(after);
+    if (!next.isEmpty()) {
+        QFile file(after);
+        if (!file.open(QIODevice::WriteOnly) || file.write(next.toUtf8()) < 0)
+            qWarning() << "Could not note what comes next:" << file.errorString();
+    }
     QFile mark(done);
     // Without it this would come again at the next start, which is better than being stuck here.
     if (!mark.open(QIODevice::WriteOnly))

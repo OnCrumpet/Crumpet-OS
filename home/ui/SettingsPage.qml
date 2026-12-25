@@ -207,7 +207,7 @@ FocusScope {
     function linesInside() {
         const choice = (item, used, run) => ({ kind: "choice", label: item.name, about: (item.others || []).join(", "), says: item.time || "", value: item.id === used, run: run })
         const more = (label, to) => ({ kind: "go", label: label, run: () => go(to) })
-        if (inside === "modes") return device.modes.map(m => ({ kind: "choice", label: m.name, value: m.used, says: m.best ? qsTr("Best for this TV") : "", run: () => device.setMode(m.id) }))
+        if (inside === "modes") return device.modes.map(m => ({ kind: "choice", label: m.name, about: m.best ? qsTr("The TV names it itself.") : "", value: m.used, says: m.best ? qsTr("Best for this TV") : "", run: () => device.setMode(m.id) }))
         if (inside === "languages") return place.languages.map(l => choice(l, place.language, () => { place.changeLanguage(l.id); up(true) }))
         if (inside === "countries" || inside === "allCountries") {
             const lines = place.countries(inside === "allCountries").map(c => choice(c, place.country, () => {
@@ -262,7 +262,7 @@ FocusScope {
             ...(network.canAsk ? [{ kind: "switch", label: qsTr("Is there internet?"), sign: "wifi-3", about: qsTr("Every few minutes, from Arch Linux, which this system is made from."), value: network.asks, run: () => network.asks = !network.asks }] : []),
             asks(qsTr("What time is it?"), "clock", qsTr("About every half hour, from time servers that volunteers run. With a wrong clock, websites and updates stop working.")),
             asks(qsTr("The weather"), "globe", qsTr("Only after you chose a place. The Norwegian weather service learns the place to about a kilometre.")),
-            asks(qsTr("Your backups"), "backup", qsTr("Only to a Nextcloud or network drive that you connected. They are locked with your code before they leave.")),
+            asks(qsTr("Your backups"), "backup", qsTr("Only to a place that you connected in Backup. They are locked with your code before they leave.")),
             { kind: "says", sign: "info", label: qsTr("Whoever is asked sees your internet address"), about: qsTr("That is so with everything on the internet.") },
             { kind: "head", label: qsTr("Apps") },
             { kind: "says", label: qsTr("Every app decides itself what it sends"), about: qsTr("Crumpet Market and Crumpet Browser each have a page about it in their own settings.") }]

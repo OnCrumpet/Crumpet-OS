@@ -112,6 +112,8 @@
  "What it sends by itself": "기기가 스스로 보내는 것",
  "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "업데이트와 시간, 인터넷이 되는지를 확인합니다. 이름이나 사용 내용은 보내지 않습니다. 모든 웹사이트와 마찬가지로 서버는 인터넷 주소를 볼 수 있습니다.",
  "Children on this TV?": "아이들도 이 TV를 사용하나요?",
- "Each can have a home screen of their own, with the apps and times you choose. You find that later in the settings.": "아이마다 직접 고른 앱과 시간으로 자기만의 홈 화면을 가질 수 있습니다. 나중에 설정에서 찾을 수 있습니다.",
- "The first start takes a little longer.": "처음 시작할 때는 시간이 조금 더 걸립니다."
+ "Each can have a home screen of their own, with the apps and times you choose. The last page leads you there.": "아이마다 직접 고른 앱과 시간으로 자기만의 홈 화면을 가질 수 있습니다. 마지막 페이지에서 바로 갈 수 있습니다.",
+ "The first start takes a little longer.": "처음 시작할 때는 시간이 조금 더 걸립니다.",
+ "Opens the settings where you add each child.": "아이를 한 명씩 추가하는 설정이 열립니다.",
+ "Start with the children’s screens": "아이들의 화면부터 설정하기"
 }

@@ -242,5 +242,12 @@
  "Processor": "Prozessor",
  "Memory": "Arbeitsspeicher",
  "Right now": "Gerade jetzt",
- "Some of the games there are not on this device yet. They come when a grown-up says yes.": "Einige der Spiele dort sind noch nicht auf diesem Gerät. Sie kommen, wenn ein Erwachsener Ja sagt."
+ "Some of the games there are not on this device yet. They come when a grown-up says yes.": "Einige der Spiele dort sind noch nicht auf diesem Gerät. Sie kommen, wenn ein Erwachsener Ja sagt.",
+ "How do I watch television from an aerial?": "Wie sehe ich Fernsehen über eine Antenne?",
+ "You need a USB TV tuner and an aerial. Then the free channels of your area work without internet.": "Du brauchst einen USB-TV-Empfänger und eine Antenne. Dann gehen die freien Sender deiner Gegend ohne Internet.",
+ "Plug the tuner into the device and the aerial into the tuner. Then open {app:live}.": "Stecke den Empfänger in das Gerät und die Antenne in den Empfänger. Öffne dann {app:live}.",
+ "Choose {Find channels}. This takes a few minutes, and you only do it once.": "Wähle {Find channels}. Das dauert ein paar Minuten und ist nur einmal nötig.",
+ "While you watch, up and down change the channel, left goes back ten seconds, and OK brings up {Guide} and {Pause}.": "Beim Fernsehen schalten Hoch und Runter um, Links geht zehn Sekunden zurück, und OK zeigt {Guide} und {Pause}.",
+ "If a channel is missing or the picture breaks up, move the aerial nearer to a window or higher up. Then look again: OK, {Channels}, {Find channels}.": "Fehlt ein Sender oder zerfällt das Bild, stelle die Antenne näher ans Fenster oder höher. Suche dann noch einmal: OK, {Channels}, {Find channels}.",
+ "It receives ATSC 1.0 (United States, Canada, Mexico, South Korea), DVB-T and DVB-T2 (Europe and many other countries). It does not receive cable, satellite, ISDB-T or ATSC 3.0, and it cannot show encrypted channels.": "Es empfängt ATSC 1.0 (USA, Kanada, Mexiko, Südkorea), DVB-T und DVB-T2 (Europa und viele andere Länder). Kabel, Satellit, ISDB-T und ATSC 3.0 empfängt es nicht, und verschlüsselte Sender kann es nicht zeigen."
 }
