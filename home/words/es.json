@@ -650,5 +650,6 @@
  "Open Photos": "Abrir Fotos",
  "Take the picture away": "Quitar la imagen",
  "%1 is as you left it": "%1 está como lo dejaste",
- "For its first page, press Home and open it again at once.": "Para ver su primera página, pulsa Inicio y ábrelo de nuevo enseguida."
+ "For its first page, hold OK on it on the home screen.": "Para su primera página, mantén pulsado OK sobre él en la pantalla de inicio.",
+ "Start from its first page": "Empezar desde su primera página"
 }

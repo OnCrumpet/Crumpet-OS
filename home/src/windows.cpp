@@ -96,6 +96,7 @@ static bool ended(const QString &by)
     return number && !QFile::exists(u"/proc/"_s + by);
 }
 
+static constexpr auto ourBrowser = "io.github.oncrumpet.browser"_L1;
 static constexpr auto market = "io.github.oncrumpet.market"_L1;
 
 QString Windows::appInFront()
@@ -434,10 +435,26 @@ void Windows::activated()
     }
 }
 
+void Windows::callBrowser(const QString &host, const QString &name)
+{
+    m_site = {host, name, m_apps->site()};
+    update();
+}
+
+QString Windows::shownAs(const Open &open, const QVariantMap &app) const
+{
+    if (open.app == ourBrowser && !m_site.name.isEmpty() && decide::isStillOn(m_site.host, m_site.then, m_apps->site()))
+        return m_site.name;
+    return app.value(u"name"_s, open.window->title()).toString();
+}
+
 void Windows::update()
 {
     m_open.clear();
     QList<std::pair<QString, QString>> called;
+    // Opened again later, it begins at its own first page.
+    if (std::none_of(m_all.cbegin(), m_all.cend(), [](const Open &open) { return open.app == ourBrowser; }))
+        m_site = {};
     for (const Open &open : std::as_const(m_all)) {
         if (!open.window || open.window->skipTaskbar() || (m_held && !may(open)) || open.id == m_small)
             continue;
@@ -447,6 +464,7 @@ void Windows::update()
         QVariantMap about = m_apps->about(open.app);
         if (about.isEmpty())
             about = {{u"id"_s, QString()}, {u"name"_s, open.window->title()}, {u"icon"_s, open.window->appId()}, {u"colour"_s, u"#2b3242"_s}};
+        about[u"name"_s] = shownAs(open, about);
         about[u"window"_s] = open.id;
         about[u"title"_s] = open.window->title();
         about[u"app"_s] = m_apps->about(open.app).value(u"name"_s).toString();
@@ -555,7 +573,7 @@ QVariantMap Windows::aboutWindow(const QString &window) const
     const QVariantMap app = m_apps->about(open->app);
     return {{u"window"_s, window},
             {u"id"_s, open->app},
-            {u"name"_s, app.value(u"name"_s, open->window->title())},
+            {u"name"_s, shownAs(*open, app)},
             {u"icon"_s, app.value(u"icon"_s, open->window->appId())}};
 }
 

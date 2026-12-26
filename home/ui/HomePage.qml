@@ -23,7 +23,8 @@ FocusScope {
     readonly property var ideas: [
         // Its own page for TVs works with a remote. Most sites are made for a mouse.
         { id: "youtube", web: "https://www.youtube.com/tv", name: "YouTube", about: qsTr("No account? Choose “More options”, then “Watch as guest”."), sign: "film", colour: "#7a3b52" },
-        { id: "freetv", web: "https://pluto.tv/live-tv", there: onTv.films, name: qsTr("TV: films and series"), about: onTv.filmsHave || qsTr("Free channels on Pluto TV, with adverts. No account needed."), sign: "screen", colour: "#2f4f7a" },
+        ...onTv.inChinese,
+        { id: "freetv", web: "https://pluto.tv/live-tv", there: onTv.films, name: onTv.filmsName, about: onTv.filmsHave || qsTr("Free channels on Pluto TV, with adverts. No account needed."), sign: "screen", colour: "#2f4f7a" },
         { id: "tvnews", web: onTv.news ? "https://www.youtube.com/tv#/channel?c=" + onTv.news[1] : "", there: !!onTv.news, name: qsTr("News on TV"),
             about: onTv.news ? qsTr("%1 on YouTube. If it doesn't start by itself, press OK there.").arg(onTv.news[0]) : "", sign: "news", colour: "#6b2f3a" },
         { id: "sites", web: "", name: qsTr("Other websites"), about: qsTr("Type an address or search, in Crumpet Browser."), sign: "globe", colour: "#2f5f73" },
@@ -58,18 +59,25 @@ FocusScope {
     readonly property var starters: device.suggests ? fitting.filter(one => !device.refused.includes(one.id) && !device.liked.includes(one.id)) : []
     /// With a number that is new each time before the "#": where only what follows it changes, an open page doesn't load again,
     /// and YouTube stays where it was.
-    function anew(address) { return address.replace("#", "?a=" + Date.now() + "#") }
+    function anew(address) { return encodeURI(address).replace("#", "?a=" + Date.now() + "#") }
+    function hostOf(address) { return (/^https:\/\/(?:www\.)?([^\/?#]+)/.exec(address || "") || ["", ""])[1] }
+    /// The address that was opened last from here, without that number.
+    function lastSite() { return apps.site().replace(/\?a=\d+#/, "#") }
     /// Whether the last video in the browser was on this site. Loading it anew would lose the spot. The browser names the site of the video
-    /// (`playing.now.title`), but not the page that is open now, so a second press soon after opens the site itself.
-    /// A tile for one page of it, such as the news, always leads to that page.
-    function goesOn(one) {
-        const site = (/^https:\/\/(?:www\.)?([^\/?#]+)/.exec(one.web || "") || ["", ""])[1]
-        return !!windows.windowOf(browser) && playing.now.id === browser && !!site && playing.now.title === site && !one.web.includes("#") && !apps.site().includes("#/channel")
-            && Date.now() - cameBackAt > 20000
+    /// (`playing.now.title`), but not the page that is open now, so holding OK offers the site itself, and so does a second press soon after.
+    /// A tile for a broadcaster always leads to what is on now, and one for a search only to a video that was chosen there.
+    function stopped(one) {
+        const site = hostOf(one.web), last = lastSite()
+        return !!windows.windowOf(browser) && playing.now.id === browser && !!site && playing.now.title === site
+            && (one.web.includes("#/search") ? last === one.web : !one.web.includes("#") && !last.includes("#/channel"))
     }
+    /// What the window of the browser is called: the site with the last video there. Who pressed "YouTube" never opened a "Crumpet Browser".
+    readonly property string videoSite: playing.now.id === browser && /^[^\s\/]+\.[a-z]+$/.test(playing.now.title || "") ? playing.now.title : ""
+    onVideoSiteChanged: if (videoSite) windows.callBrowser(videoSite, ({ "youtube.com": "YouTube", "pluto.tv": "Pluto TV" })[videoSite] || videoSite)
     signal cameBack(string name)
     property real cameBackAt: 0
-    function begin(one) {
+    /// `afresh`: from its first page, whatever was stopped there.
+    function begin(one, afresh) {
         if (one.setting) { wanted(one.id); return }
         if (one.ours) {
             const its = windows.windowOf(one.id)
@@ -83,8 +91,8 @@ FocusScope {
             return
         }
         const web = one.web !== undefined
-        if (web && Date.now() - cameBackAt < 1500) return // OK pressed twice, before the browser is in front
-        if (web && goesOn(one)) { cameBackAt = Date.now(); windows.goTo(windows.windowOf(browser)); cameBack(one.name); return }
+        if (web && !afresh && Date.now() - cameBackAt < 1500) return // OK pressed twice, before the browser is in front
+        if (web && !afresh && stopped(one) && Date.now() - cameBackAt > 20000) { cameBackAt = Date.now(); windows.goTo(windows.windowOf(browser)); cameBack(one.name); return }
         const open = windows.windowOf("io.github.oncrumpet.market")
         // Also when it is open: without an address it shows its first page again. It comes to the front by
         // itself then. Before, it still shows the page that was open there.
@@ -145,14 +153,20 @@ FocusScope {
     function leftFor(one) {
         moving = ""
         const first = rowOf("home"), open = rowOf("open")
-        if (!wasAt) wasAt = { at: at, row: lastRow, id: first && first.chosen ? first.chosen.id : "" }
+        const pressed = rowOf(at), opens = a => one.id === (a.web ? browser : a.station ? radio : "")
+        if (!wasAt) wasAt = { at: at, row: lastRow, id: first && first.chosen ? first.chosen.id : "", pressed: pressed && pressed.chosen ? pressed.chosen.id : "" }
         // It was started here, also as a website in the browser.
         if (wasAt.at === "home" && windows.windowOf(wasAt.id) === one.window) { first.goTo(wasAt.id); mark("home") }
-        else if (wasAt.at === "home" && liked.some(a => a.id === wasAt.id && one.id === (a.web ? browser : a.station ? radio : ""))) { first.goTo(wasAt.id); mark("home") }
+        else if (wasAt.at === "home" && liked.some(a => a.id === wasAt.id && opens(a))) { first.goTo(wasAt.id); mark("home") }
+        else if (wasAt.at === "start" && starters.some(a => a.id === wasAt.pressed && opens(a))) { rowOf("start").goTo(wasAt.pressed); mark("start") }
+        // It was asked for in words, or "Open now" led to it: to the tile of that site, and not to the browser's.
+        else if (one.id === browser && siteTile()) { first.goTo(siteTile().id); mark("home") }
         // Always the same place for the same app, wherever it was opened.
         else if (apps.home.some(a => a.id === one.id)) { first.goTo(one.id); mark("home") }
         else if (open) { open.goTo(one.window); mark("open") }
     }
+    /// The tile on the first row for the site that was opened last from here, if there is one.
+    function siteTile() { const site = hostOf(apps.site()); return site ? liked.find(a => a.web && !a.web.includes("#") && hostOf(a.web) === site) : undefined }
     function mark(name) {
         const one = name === "bar" ? bar : name === "news" ? news : rowOf(name)
         if (!one) return
