@@ -599,5 +599,19 @@
  "Radio stations from the whole world, and the music in this TV's folders. Nothing is held back by age.": "全世界的电台，以及这台电视文件夹中的音乐。不按年龄限制任何内容。",
  "Left half as it was, right half sharper, with a yellow line between. A video without the line plays as it always did.": "左半边保持原样，右半边更清晰，中间有一条黄线。没有黄线的视频照常播放。",
  "News": "新闻",
- "News and talk stations from your country.": "您所在国家的新闻和谈话电台。"
+ "News and talk stations from your country.": "您所在国家的新闻和谈话电台。",
+ "Small picture": "小画面",
+ "Change places": "互换位置",
+ "Make it large": "放大",
+ "Hear the small one too": "也播放小画面的声音",
+ "Move it to another corner": "移到另一个角落",
+ "Small picture in a corner": "角落里的小画面",
+ "%1 goes on small, beside whatever you open next.": "%1 会缩小后继续，与你接下来打开的内容同时显示。",
+ "One app goes on small, beside another.": "让一个应用缩小，与另一个同时显示。",
+ "Which one should be small?": "要缩小哪一个？",
+ "Then choose what to see large.": "然后选择要放大观看的内容。",
+ "%1 is small now": "%1 已缩小",
+ "Open what you want to see large. Hold Home for the small picture.": "打开你想放大观看的内容。长按主页键可控制小画面。",
+ "%1 cannot be a small picture": "%1 无法变成小画面",
+ "It only works as large as it is. It goes on as before.": "此应用只能以大画面运行，会照常继续。"
 }

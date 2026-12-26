@@ -4,8 +4,10 @@
 #include <QDBusConnectionInterface>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
+#include <QDBusReply>
 #include <QDBusServiceWatcher>
 #include <QDateTime>
+#include <algorithm>
 
 using namespace Qt::StringLiterals;
 
@@ -59,12 +61,18 @@ void Playing::ask(const QString &name)
                 then(reply.value());
         });
     };
-    if (!m_players.contains(name))
+    if (m_players.value(name).app.isEmpty()) {
+        // Before it is known whether it plays: which others stop depends on it.
+        auto who = QDBusMessage::createMethodCall(u"org.freedesktop.DBus"_s, u"/org/freedesktop/DBus"_s, u"org.freedesktop.DBus"_s, u"GetConnectionUnixProcessID"_s);
+        who << name;
+        const QDBusReply<uint> pid = QDBusConnection::sessionBus().call(who, QDBus::Block, 1000);
+        m_players[name].unit = Whose::unitOf(pid.isValid() ? pid.value() : 0);
         get(u"org.mpris.MediaPlayer2"_s, [this, name](const QVariantMap &says) {
             m_players[name].app = says.value(u"Identity"_s).toString();
             m_players[name].id = says.value(u"DesktopEntry"_s).toString();
             settle();
         });
+    }
     get(player, [this, name](const QVariantMap &says) {
         Player &one = m_players[name];
         const bool before = std::exchange(one.says, says).value(u"PlaybackStatus"_s) == u"Playing"_s;
@@ -80,45 +88,101 @@ void Playing::ask(const QString &name)
 /// Somebody began to play something else.
 void Playing::quieten(const QString &other)
 {
+    const bool small = ofSmall(m_players.value(other));
     for (auto one = m_players.cbegin(); one != m_players.cend(); ++one)
-        if (one.key() != other && one->says.value(u"PlaybackStatus"_s) == u"Playing"_s)
-            QDBusConnection::sessionBus().asyncCall(QDBusMessage::createMethodCall(one.key(), path, player, u"Pause"_s));
+        if (one.key() != other && ofSmall(*one) == small && one->says.value(u"PlaybackStatus"_s) == u"Playing"_s)
+            say(one.key(), u"Pause"_s);
+}
+
+void Playing::setSmall(const Whose &small)
+{
+    m_small = small;
+    settle();
+}
+
+bool Playing::playsFor(const Whose &whose) const
+{
+    return std::any_of(m_players.cbegin(), m_players.cend(), [&](const Player &one) { return whose.has(one.id, one.unit) && one.says.value(u"PlaybackStatus"_s) == u"Playing"_s; });
+}
+
+void Playing::goOn(const Whose &whose)
+{
+    if (playsFor(whose))
+        return;
+    QString last;
+    for (auto one = m_players.cbegin(); one != m_players.cend(); ++one)
+        if (whose.has(one->id, one->unit) && one->says.value(u"PlaybackStatus"_s) == u"Paused"_s && (last.isEmpty() || one->last > m_players.value(last).last))
+            last = one.key();
+    say(last, u"Play"_s);
+}
+
+void Playing::stop(const Whose &whose)
+{
+    for (auto one = m_players.cbegin(); one != m_players.cend(); ++one)
+        if (whose.has(one->id, one->unit) && one->says.value(u"PlaybackStatus"_s) == u"Playing"_s)
+            say(one.key(), u"Pause"_s);
+}
+
+void Playing::toggleSmall()
+{
+    say(best(true), u"PlayPause"_s);
+}
+
+void Playing::letOnly(const Whose &whose)
+{
+    if (!playsFor(whose))
+        return;
+    for (auto one = m_players.cbegin(); one != m_players.cend(); ++one)
+        if (!whose.has(one->id, one->unit) && one->says.value(u"PlaybackStatus"_s) == u"Playing"_s)
+            say(one.key(), u"Pause"_s);
+}
+
+QString Playing::best(bool small) const
+{
+    // What plays goes before what was stopped, and then the one that played last.
+    const auto status = [](const Player &one) { return one.says.value(u"PlaybackStatus"_s).toString(); };
+    const auto place = [&](const Player &one) { return std::pair(status(one) == "Playing"_L1, one.last); };
+    QString best;
+    for (auto one = m_players.cbegin(); one != m_players.cend(); ++one) {
+        // Stopped, or never started: there is nothing to go on with.
+        if (ofSmall(*one) != small || (status(*one) != "Playing"_L1 && status(*one) != "Paused"_L1))
+            continue;
+        if (best.isEmpty() || place(*one) > place(m_players.value(best)))
+            best = one.key();
+    }
+    return best;
+}
+
+QVariantMap Playing::about(const QString &name) const
+{
+    if (name.isEmpty())
+        return {};
+    const Player one = m_players.value(name);
+    const auto about = qdbus_cast<QVariantMap>(one.says.value(u"Metadata"_s));
+    return {{u"title"_s, about.value(u"xesam:title"_s).toString().simplified()},
+            {u"by"_s, about.value(u"xesam:artist"_s).toStringList().join(u", "_s).simplified()},
+            {u"app"_s, one.app},
+            {u"id"_s, one.id},
+            {u"plays"_s, one.says.value(u"PlaybackStatus"_s) == u"Playing"_s},
+            {u"next"_s, one.says.value(u"CanGoNext"_s).toBool()},
+            {u"previous"_s, one.says.value(u"CanGoPrevious"_s).toBool()}};
 }
 
 void Playing::settle()
 {
-    // What plays goes before what was stopped, and then the one that played last.
-    const auto status = [](const Player &one) { return one.says.value(u"PlaybackStatus"_s).toString(); };
-    QString best;
-    for (auto one = m_players.cbegin(); one != m_players.cend(); ++one) {
-        // Stopped, or never started: there is nothing to go on with.
-        if (status(*one) != "Playing"_L1 && status(*one) != "Paused"_L1)
-            continue;
-        const auto place = [&](const Player &p) { return std::pair(status(p) == "Playing"_L1, p.last); };
-        if (best.isEmpty() || place(*one) > place(m_players.value(best)))
-            best = one.key();
-    }
-    m_name = best;
-    QVariantMap now;
-    if (!best.isEmpty()) {
-        const Player &one = m_players[best];
-        const auto about = qdbus_cast<QVariantMap>(one.says.value(u"Metadata"_s));
-        now = {{u"title"_s, about.value(u"xesam:title"_s).toString().simplified()},
-               {u"by"_s, about.value(u"xesam:artist"_s).toStringList().join(u", "_s).simplified()},
-               {u"app"_s, one.app},
-               {u"id"_s, one.id},
-               {u"plays"_s, status(one) == "Playing"_L1},
-               {u"next"_s, one.says.value(u"CanGoNext"_s).toBool()},
-               {u"previous"_s, one.says.value(u"CanGoPrevious"_s).toBool()}};
-    }
-    if (now == m_now)
+    m_name = best(false);
+    const QVariantMap now = about(m_name), small = about(best(true));
+    const bool any = now.value(u"plays"_s).toBool() || small.value(u"plays"_s).toBool();
+    if (now == m_now && small == m_smallNow && any == m_any)
         return;
     m_now = now;
+    m_smallNow = small;
+    m_any = any;
     Q_EMIT changed();
 }
 
-void Playing::say(const QString &what)
+void Playing::say(const QString &name, const QString &what)
 {
-    if (!m_name.isEmpty())
-        QDBusConnection::sessionBus().asyncCall(QDBusMessage::createMethodCall(m_name, path, player, what));
+    if (!name.isEmpty())
+        QDBusConnection::sessionBus().asyncCall(QDBusMessage::createMethodCall(name, path, player, what));
 }

@@ -288,6 +288,10 @@ void Windows::removed(const QString &id)
     const QString app = open->app, from = open->from;
     const quint32 pid = open->pid;
     m_all.remove(open - m_all.constData());
+    if (id == m_small) {
+        m_small.clear();
+        Q_EMIT smallWent();
+    }
     const QString behind = m_behind.take(id);
     if (Open *one = find(behind); one && !m_behind.values().contains(behind) && one->window && m_closingSince.elapsed() < 10000)
         one->window->requestClose();
@@ -296,7 +300,7 @@ void Windows::removed(const QString &id)
         // A program may ask something before its own window was ever in front, as VLC does the first
         // time. Once answered, that window comes. In a Flatpak many have the same number.
         const auto next = std::ranges::find_if(m_all, [&](const Open &one) {
-            return one.window && !one.window->isMinimized() && !one.window->skipTaskbar() && (!m_held || may(one)) && (one.id == behind || (one.app == app && (!app.isEmpty() || one.pid == pid)));
+            return one.window && one.id != m_small && !one.window->isMinimized() && !one.window->skipTaskbar() && (!m_held || may(one)) && (one.id == behind || (one.app == app && (!app.isEmpty() || one.pid == pid)));
         });
         // KWin would show whatever app was under it. Closing an app leads to the one it was opened
         // from, else home.
@@ -305,7 +309,7 @@ void Windows::removed(const QString &id)
                 next->from = from;
             m_next = next->id;
             next->window->requestActivate();
-        } else if (const Open *before = find(from); before && before->window && !before->window->isMinimized() && !before->window->skipTaskbar() && (!m_held || may(*before)))
+        } else if (const Open *before = find(from); before && before->id != m_small && before->window && !before->window->isMinimized() && !before->window->skipTaskbar() && (!m_held || may(*before)))
             before->window->requestActivate();
         else {
             m_closed = true;
@@ -331,6 +335,18 @@ void Windows::activated()
                 Q_EMIT stillOpen(name);
             refuse(front);
             goHome();
+            return;
+        }
+        if (front == m_small) {
+            if (smallIsCalled(*open)) {
+                Q_EMIT smallWanted();
+                return;
+            }
+            // KWin chose it because another one closed, or the app asked by itself. It goes on without the keys.
+            if (const Open *before = find(m_front); before && before->window)
+                before->window->requestActivate();
+            else if (m_home)
+                m_home->requestActivate();
             return;
         }
         // Nobody asked for it, neither here nor by opening its app once more.
@@ -412,7 +428,7 @@ void Windows::update()
     m_open.clear();
     QList<std::pair<QString, QString>> called;
     for (const Open &open : std::as_const(m_all)) {
-        if (!open.window || open.window->skipTaskbar() || (m_held && !may(open)))
+        if (!open.window || open.window->skipTaskbar() || (m_held && !may(open)) || open.id == m_small)
             continue;
         // Its app was just removed, and it takes a moment to close. What is still there after that shows again.
         if (open.id != m_front && open.gone.isValid() && open.gone.elapsed() < removedTakes)
@@ -504,6 +520,39 @@ void Windows::refuse(const QString &id)
         Q_EMIT refused(name);
 }
 
+void Windows::setSmall(const QString &window)
+{
+    m_small = window;
+    update();
+}
+
+/// Whether somebody chose it: from the home screen, or in one of our apps that lead to others.
+bool Windows::smallIsCalled(const Open &open)
+{
+    if (m_apps->waits())
+        return m_apps->showsIn(m_apps->starting().value(u"id"_s).toString(), knownAs(open)) || m_apps->awaits(open.app, knownAs(open));
+    static const QStringList lead{market, u"io.github.oncrumpet.files"_s, u"io.github.oncrumpet.help"_s};
+    return lead.contains(appInFront());
+}
+
+QVariantMap Windows::aboutWindow(const QString &window) const
+{
+    const Open *open = find(window);
+    if (!open || !open->window || (m_held && !may(*open)))
+        return {};
+    const QVariantMap app = m_apps->about(open->app);
+    return {{u"window"_s, window},
+            {u"id"_s, open->app},
+            {u"name"_s, app.value(u"name"_s, open->window->title())},
+            {u"icon"_s, app.value(u"icon"_s, open->window->appId())}};
+}
+
+Whose Windows::whose(const QString &window) const
+{
+    const Open *open = find(window);
+    return open ? Whose{knownAs(*open), Whose::unitOf(open->pid)} : Whose();
+}
+
 bool Windows::wasLeft(const Open &open) const
 {
     const QString app = knownAs(open);
@@ -570,6 +619,10 @@ void Windows::goHome()
 void Windows::goTo(const QString &id)
 {
     if (Open *open = find(id); open && open->window && (!m_held || may(*open))) {
+        if (id == m_small) {
+            Q_EMIT smallWanted(); // Which leads here again.
+            return;
+        }
         m_going = id;
         // KWin may show a question of the app instead.
         forgetLeft(*open);
