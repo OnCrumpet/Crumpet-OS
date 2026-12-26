@@ -875,9 +875,9 @@ private Q_SLOTS:
             answered(page);
             QCOMPARE(page.always.on(), on);
             int presses = 0;
-            for (; page.chosen().isEmpty() && presses < 20; ++presses)
+            for (; number("moved") < number("most") && presses < 20; ++presses)
                 page.press(Qt::Key_Down);
-            QVERIFY2(presses < 9 && number("row") == 0, qPrintable(u"%1: %2 presses"_s.arg(file).arg(presses)));
+            QVERIFY2(presses < 9 && page.chosen() != QString() && number("row") == 0, qPrintable(u"%1: %2 presses"_s.arg(file).arg(presses)));
             picture(u"/large-end-"_s);
             // The switches are whole, and nothing of the ways is behind them.
             double below = 0, above = 9999, end = 0;
@@ -895,9 +895,43 @@ private Q_SLOTS:
                 page.press(Qt::Key_Up);
             QCOMPARE(number("moved"), 0.0);
         }
-        // Smaller again, and nothing is left out of sight.
+        // Something came and was stopped while the last switch was chosen: that one is out of sight afterwards.
+        const auto allowedNow = page.guests.allowed();
+        QVERIFY(allowedNow > 0);
+        page.ask();
+        QTRY_VERIFY(page.is("loading"));
+        page.press(Qt::Key_Down);
+        QCOMPARE(number("row"), 1.0);
+        page.press(Qt::Key_Escape);
+        QTRY_VERIFY(!page.is("loading"));
+        page.read();
+        QVERIFY(page.chosen().isEmpty());
+        page.press(Qt::Key_Return);
+        QCOMPARE(page.guests.allowed(), allowedNow);
+        page.press(Qt::Key_Down);
+        QCOMPARE(number("row"), 0.0);
+        page.press(Qt::Key_Up);
+        // A mouse has no Down.
+        const QPoint middle(page.window->width() / 2, page.window->height() / 2);
+        QTest::wheelEvent(page.window, middle, {0, -120});
+        QTRY_VERIFY(number("moved") > 0 && number("moved") < number("most"));
+        QTest::wheelEvent(page.window, middle, {0, 1200});
+        QTRY_COMPARE(number("moved"), 0.0);
+        QTest::mousePress(page.window, Qt::LeftButton, {}, middle);
+        for (int y = 0; y <= 200; y += 20)
+            QTest::mouseMove(page.window, middle - QPoint(0, y));
+        QTest::mouseRelease(page.window, Qt::LeftButton, {}, middle - QPoint(0, 200));
+        QTRY_VERIFY(number("moved") > 100);
+        page.press(Qt::Key_Up);
+        // With slightly larger ones the first switch is in sight at once, so OK may turn it.
+        page.window->setProperty("size", 1.1);
+        QTRY_VERIFY(!page.window->grabWindow().isNull());
+        QVERIFY(number("most") > 0 && number("moved") == 0 && !page.chosen().isEmpty());
+        page.window->setProperty("size", 1.6);
+        QTRY_VERIFY(!page.window->grabWindow().isNull());
         page.press(Qt::Key_Down);
         QVERIFY(number("moved") > 0);
+        // Smaller again, and nothing is left out of sight.
         page.window->setProperty("size", 1.0);
         QTRY_COMPARE(number("moved"), 0.0);
         QVERIFY(!page.chosen().isEmpty());

@@ -89,11 +89,12 @@ Window {
     // switch can only be chosen, and turned, where it can be seen.
     readonly property real most: Math.max(0, (switches.visible ? switches.place + switches.height : page.height) - view.height)
     property real moved: 0
-    readonly property bool reached: loading || moved >= most
+    readonly property bool reached: loading || moved >= most || (row === 0 && switches.visible && switches.place + first.height - moved <= view.height + 12 * u)
     onMostChanged: moved = Math.min(moved, most)
+    function move(by) { moved = Math.max(0, Math.min(most, moved + by)) }
     function go(down) {
-        if (down && moved < most && !loading) moved = Math.min(most, moved + view.height / 2)
-        else if (!down && row === 0 && !loading) moved = Math.max(0, moved - view.height / 2)
+        if (down && moved < most && !loading) { row = 0; move(view.height / 2) }
+        else if (!down && row === 0 && !loading) move(-view.height / 2)
         else row = Math.max(0, Math.min(rows - 1, row + (down ? 1 : -1)))
     }
     // A grown-up lets one phone show something while a child has the TV. The page is the child's then:
@@ -109,7 +110,7 @@ Window {
 
     function pick() {
         // Never put off: who sends again and again brings up something new every moment.
-        if (!asked && !offers && grown && row === 1) return guests.forget()
+        if (!asked && !offers && grown && row === 1 && reached) return guests.forget()
         if (early || (plain && !reached)) return
         if (asked) {
             // While something else is on its way, a question of ours would be hidden by it.
@@ -160,6 +161,14 @@ Window {
             width: parent.width
             height: parent.height
             clip: window.most > 0
+            // For a mouse or a finger.
+            WheelHandler { onWheel: event => window.move(-event.angleDelta.y * window.u) }
+            DragHandler {
+                property real from: 0
+                target: null
+                onActiveChanged: from = window.moved
+                onActiveTranslationChanged: if (active) window.move(from - activeTranslation.y - window.moved)
+            }
             Column {
                 id: page
                 y: -window.moved
@@ -244,18 +253,19 @@ Window {
                 width: parent.width
                 spacing: 12 * window.u
                 Choice {
+                    id: first
                     width: parent.width
                     text: qsTr("Also be ready when this page is closed")
                     state: always.on ? qsTr("On") : qsTr("Off")
                     chosen: window.reached && window.row === 0
-                    onPicked: { window.row = 0; window.pick() }
+                    onPicked: { window.moved = window.most; window.row = 0; window.pick() }
                 }
                 Choice {
                     width: parent.width
                     visible: guests.allowed > 0
                     text: qsTr("Ask again about everyone who was allowed")
                     chosen: window.reached && window.row === 1
-                    onPicked: { window.row = 1; window.pick() }
+                    onPicked: { window.moved = window.most; window.row = 1; window.pick() }
                 }
             }
         }
