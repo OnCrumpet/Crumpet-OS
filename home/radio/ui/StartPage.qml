@@ -119,7 +119,7 @@ FocusScope {
                         required property int index
                         readonly property bool chosen: page.rows[page.line].id === "doors" && page.at === index && page.activeFocus
                         width: (all.width - page.gap) / 2
-                        // All of the page is in view, whatever is below.
+                        // Lower the more is below: only the last of two rows does not quite fit.
                         height: [580, 330, 220][(own.visible ? 1 : 0) + (lately.visible ? 1 : 0)] * Look.u
                         radius: 28 * Look.u
                         color: Look.contrast ? "#000000" : modelData.colour

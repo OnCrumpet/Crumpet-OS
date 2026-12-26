@@ -34,6 +34,7 @@ FocusScope {
     property bool moved: false          // until then it is on the first one, whatever is found
     property bool quickly: false
     property bool byHand: false         // the person went to the buttons, and not the app
+    property string button: ""          // which one that was: others can come before it
     property int version: 0
     LayoutMirroring.enabled: device.rightToLeft
     LayoutMirroring.childrenInherit: true
@@ -43,7 +44,11 @@ FocusScope {
     readonly property int columns: Math.max(2, Math.floor((width - 2 * Look.side + gap) / (least + gap)))
     readonly property real cell: (width - 2 * Look.side + gap) / columns
     readonly property real tall: (cell - gap) * shape
-    onKnobsChanged: knob = Math.max(0, Math.min(knob, knobs.length - 1))
+    onKnobsChanged: {
+        const same = byHand ? knobs.findIndex(one => one.text === button) : -1
+        knob = Math.max(0, same >= 0 ? same : Math.min(knob, knobs.length - 1))
+    }
+    function goToKnob(index) { knob = Math.max(0, Math.min(knobs.length - 1, index)); to("knobs") }
 
     /// The page is opened anew.
     function enter() { moved = false; at = 0; stay = ""; knob = 0; byHand = false; zone = count ? "grid" : "knobs"; settle() }
@@ -58,7 +63,7 @@ FocusScope {
         Qt.callLater(reveal)
     }
     function remember() { if (zone === "grid") stay = item(at).id || "" }
-    function to(where) { zone = where; byHand = where === "knobs"; remember(); reveal() }
+    function to(where) { zone = where; byHand = where === "knobs"; if (byHand) button = (knobs[knob] || {}).text || ""; remember(); reveal() }
     function reveal() {
         let y = grid.start
         if (zone === "grid" && count) {
@@ -98,8 +103,8 @@ FocusScope {
         if (press.isBack(key)) { if (!event.isAutoRepeat && !page.back()) leave(); return }
         moved = true
         if (zone === "knobs") {
-            if (key === backward) knob = Math.max(0, knob - 1)
-            else if (key === forward) knob = Math.min(knobs.length - 1, knob + 1)
+            if (key === backward) goToKnob(knob - 1)
+            else if (key === forward) goToKnob(knob + 1)
             else if (key === Qt.Key_Down) { if (count) to("grid") }
             else if (key !== Qt.Key_Up) { event.accepted = false; press.keyDown(event) }
         }
@@ -154,7 +159,7 @@ FocusScope {
                         sign: modelData.sign
                         text: modelData.text
                         chosen: page.zone === "knobs" && page.knob === index && page.activeFocus
-                        onPressed: { page.knob = index; page.to("knobs"); modelData.run() }
+                        onPressed: { page.goToKnob(index); modelData.run() }
                     }
                 }
             }
