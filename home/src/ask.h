@@ -45,7 +45,7 @@ private:
     struct Said;
     Words read(const QString &language) const;
     Said listen(const QString &sentence, const Words &words) const;
-    Line title(const QString &sentence, const Words &words) const;
+    void keepTitle(Line &line, const Words &words) const;
     QString searchTemplate() const;
     const QString m_folder, m_browser;
     Words m_words, m_english;

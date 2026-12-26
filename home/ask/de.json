@@ -18,7 +18,9 @@
    "höre",
    "lass mich hören",
    "schalte",
-   "schalt"
+   "schalt",
+   "spiel uns",
+   "spiel mal"
   ],
   "see": [
    "zeig mir",
@@ -27,7 +29,11 @@
    "zeige",
    "schau",
    "schaue",
-   "guck"
+   "guck",
+   "zeig mir mal",
+   "zeig uns",
+   "zeig mal",
+   "schau mal"
   ],
   "want": [
    "such mir",
@@ -71,7 +77,9 @@
    "ein bisschen",
    "bisschen",
    "was",
-   "die app"
+   "die app",
+   "ich habe lust auf",
+   "ich hab lust auf"
   ]
  },
  "end": {

@@ -17,7 +17,8 @@
    "turn on",
    "tune in to",
    "hear",
-   "play me"
+   "play me",
+   "play us"
   ],
   "see": [
    "watch",
@@ -25,7 +26,8 @@
    "show",
    "let me see",
    "let me watch",
-   "see"
+   "see",
+   "show us"
   ],
   "want": [
    "find me",
@@ -75,7 +77,12 @@
    "me",
    "us",
    "some",
-   "something"
+   "something",
+   "i need",
+   "i want",
+   "i'd like",
+   "i would like",
+   "how about"
   ]
  },
  "end": {

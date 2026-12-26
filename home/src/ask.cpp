@@ -73,6 +73,8 @@ public:
             const qsizetype after = at + phrase.size();
             if (!m_together && ((at && m_plain[at - 1] != u' ') || (after < m_plain.size() && m_plain[after] != u' ')))
                 continue;
+            for (qsizetype i = m_from[at]; i <= m_from[after - 1]; ++i) // It may be in the middle of what is said.
+                m_said[i] = u' ';
             drop(at, phrase.size());
             if (!m_together && at && at < m_plain.size()) // two spaces
                 drop(at, 1);
@@ -194,41 +196,41 @@ Ask::Said Ask::listen(const QString &sentence, const Words &words) const
 }
 
 /// What to look for. Unlike `listen` it takes only the order off, as a title can go on with the same words:
-/// "watch Now You See Me", "play Play Misty for Me".
-Ask::Line Ask::title(const QString &sentence, const Words &words) const
+/// "watch Now You See Me", "play Play Misty for Me". In doubt a word stays: one too many finds the same, and
+/// one that is missing does not.
+void Ask::keepTitle(Line &line, const Words &words) const
 {
-    const auto is = [](Verb verb) { return verb == Open || verb == Hear || verb == See; };
-    Line line(sentence, words.together, words.splits);
     const auto next = [&line](const QList<Phrase> &list, bool atEnd) {
         for (const Phrase &phrase : list)
             if (!phrase.maybe && line.take(phrase.words, atEnd))
                 return &phrase;
         return static_cast<const Phrase *>(nullptr);
     };
-    // The end first, where some languages have the verb, and politeness after it.
-    bool ends = false;
-    while (const Phrase *phrase = next(words.end, true)) {
-        if (phrase->verb == Polite)
-            continue;
-        ends = true;
-        for (const QString &join : words.joins)
-            if (line.take(join, true))
-                break;
-        break;
-    }
     // "Can you please play": polite words count only before a verb. "I want to" can have another one behind it.
+    // The start goes first, so that "play Thank You" keeps its title.
     Line kept = line;
-    bool starts = false;
     while (const Phrase *phrase = next(words.start, false)) {
         if (phrase->verb == Polite)
             continue;
         kept = line;
-        starts = true;
-        if (is(phrase->verb) || !phrase->leads)
+        if (!phrase->leads)
             break;
     }
-    // The verb was at the end: "ねえ、ジャズを流して".
-    return ends && !starts ? line : kept;
+    line = kept;
+    // At the end one polite word, and before it the verb of some languages.
+    const Phrase *last = next(words.end, true);
+    if (last && last->verb == Polite)
+        last = next(words.end, true);
+    if (!last || last->verb == Polite)
+        return;
+    const auto takeOne = [&line](const QStringList &list) { return std::any_of(list.cbegin(), list.cend(), [&](const QString &one) { return line.take(one, true); }); };
+    // What stands right before that verb is no part of a title: "좀 보여줘".
+    QStringList maybe;
+    for (const Phrase &phrase : words.end)
+        if (phrase.maybe)
+            maybe << phrase.words;
+    takeOne(maybe);
+    takeOne(words.joins);
 }
 
 QVariantList Ask::answers(const QString &sentence, const QVariantList &apps, const QVariantList &places) const
@@ -268,11 +270,14 @@ QVariantList Ask::answers(const QString &sentence, const QVariantList &apps, con
         return plain == topic.plain() || plain == name.plain();
     });
     const bool youTube = !isApp && onYouTube(topic);
-    Line sought = title(whole, *words);
+    Line sought(whole, words->together, words->splits);
     if (youTube)
         onYouTube(sought);
+    keepTitle(sought, *words);
     // Without a verb the sentence stays as it is: "The Voice", "some like it hot".
-    const QString look = youTube || said.any() ? sought.said() : whole;
+    // Of "open YouTube now" nothing is left to look for.
+    const bool nothing = topic.isEmpty() || words->articles.contains(topic.plain());
+    const QString look = youTube && nothing ? QString() : youTube || said.any() ? sought.said() : whole;
 
     // For names and kinds an article says nothing.
     Line key = topic;
@@ -366,9 +371,7 @@ QVariantList Ask::answers(const QString &sentence, const QVariantList &apps, con
             add(asks ? 70 : 50, u"web"_s, {}, look);
         }
         if (has(market) && !asks && kind.isEmpty() && !core.isEmpty()) {
-            Line game = sought;
-            for (bool more = true; more;)
-                more = std::any_of(words->articles.cbegin(), words->articles.cend(), [&](const QString &one) { return game.take(one, false); });
+            Line game = key; // Market compares names, so every word too many is in the way.
             for (const QString &one : words->games)
                 while (game.takeOut(one)) { }
             const QString wanted = game.isEmpty() ? key.said() : game.said();

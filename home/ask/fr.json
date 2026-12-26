@@ -23,7 +23,9 @@
    "mettre",
    "mettez",
    "mets-moi",
-   "passe"
+   "passe",
+   "joue-moi",
+   "passe-moi"
   ],
   "see": [
    "regarde",
@@ -76,7 +78,12 @@
    "un peu d'",
    "de",
    "d'",
-   "du"
+   "du",
+   "j'ai envie d'",
+   "j'ai envie de",
+   "j'ai envie",
+   "j'ai besoin d'",
+   "j'ai besoin de"
   ]
  },
  "end": {
