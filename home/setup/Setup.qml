@@ -26,8 +26,8 @@ Window {
     }
 
     // After these comes "leaving", which stays on the screen until the home screen is there. See keep.cpp.
-    readonly property var pages: ["language", "looks", "country", "zone", "devices", "sound", "keyboard", "network", "lock", "protection", "ready"].filter(one => !(
-        one === "lock" && setup.edition !== "phone" || one === "sound" && !hearing.sound || one === "looks" && setup.edition === "tv" && !device.ownHome && page !== "looks" || cannotAsk(one)))
+    readonly property var pages: ["language", "looks", "country", "zone", "devices", "sound", "keyboard", "network", "watch", "lock", "protection", "ready"].filter(one => !(
+        one === "lock" && setup.edition !== "phone" || one === "watch" && !(setup.edition === "tv" && device.ownHome) || one === "sound" && !hearing.sound || one === "looks" && setup.edition === "tv" && !device.ownHome && page !== "looks" || cannotAsk(one)))
     property string page: "language"
     property bool all: false            // of the countries, or of the keyboards
     property string typed: ""           // to try the keyboard with
@@ -101,7 +101,7 @@ Window {
         if (page === "language") return setup.languages[Math.max(0, lines.currentIndex)].title
         return ({
             looks: qsTr("Can you read this well?"),
-            devices: qsTr("What will you use here?"), sound: hearing.heading,
+            devices: qsTr("What will you use here?"), sound: hearing.heading, watch: qsTr("What do you like to watch?"),
             country: qsTr("Where do you live?"), zone: qsTr("What time is it where you are?"), keyboard: qsTr("Choose your keyboard"),
             network: qsTr("Connect to the internet"), ready: qsTr("All set"), leaving: qsTr("One moment"),
             lock: qsTr("Lock the screen with a PIN?"), protection: qsTr("Protect this device with a PIN?") })[page]
@@ -111,7 +111,7 @@ Window {
     readonly property string about: question ? question.about : ({
         looks: qsTr("Choose a larger size if not. This page changes at once."),
         devices: qsTr("Earbuds, a controller, a remote or a keyboard. You can also skip this."),
-        sound: hearing.about,
+        sound: hearing.about, watch: qsTr("What you choose stands first on the home screen. You can skip this."),
         language: remote.helping ? setup.languages[remote.turn % setup.languages.length].help : "",
         leaving: qsTr("The first start takes a little longer.") + " " + qsTr("The screen may go dark for a moment."), country: qsTr("This decides how dates, times and prices look.") + leaps, zone: qsTr("Choose a city with the same time as yours."),
         keyboard: typed ? qsTr("Try it: %1").arg(typed) : qsTr("If you have none, take the first one.") + leaps,
@@ -140,6 +140,7 @@ Window {
             return all ? lines.lettered(list) : list
         }
         if (page === "network") return networkLines()
+        if (page === "watch") return watchLines()
         if (page === "lock") return [
             { label: qsTr("Ask for a PIN"), sign: "lock", about: qsTr("Each time the phone is woken up."), run: () => window.askPin("") },
             { label: qsTr("Don't ask"), about: qsTr("Whoever picks up the phone can then use it."), run: () => window.protect("open", "") }]
@@ -174,6 +175,15 @@ Window {
             list.push({ kind: "switch", label: qsTr("Read the screen aloud"), sign: "sound", about: setup.edition === "tv" ? qsTr("Here and in the quick menu. Apps have to do it themselves.") : qsTr("With the screen reader Orca, also in apps."), value: aloud.on, run: () => aloud.on = !aloud.on })
         // Who has changed something down here is not sent all the way up.
         return [...list, { label: qsTr("Continue"), sign: "check", run: () => window.go(1) }]
+    }
+    OnTv { id: onTv; country: setup.country }
+    /// The names are those of the home screen's tiles.
+    function watchLines() {
+        const on = [{ label: qsTr("Continue"), sign: "check", run: () => window.go(1) }]
+        const all = [onTv.news ? ["tvnews", qsTr("News on TV"), "news", onTv.news[0]] : null, ["youtube", "YouTube", "film", ""],
+            onTv.films ? ["freetv", qsTr("TV: films and series"), "screen", "Pluto TV"] : null, ["news", qsTr("News on the radio"), "sound", ""]]
+        return [...on, ...all.filter(one => one).map(([id, label, sign, about]) =>
+            ({ kind: "switch", label: label, sign: sign, about: about, value: device.liked.includes(id), run: () => device.like(id, !device.liked.includes(id)) })), ...on]
     }
     function deviceLines() {
         const kinds = ({ keyboard: qsTr("Keyboard"), mouse: qsTr("Mouse"), controller: qsTr("Controller"), touch: qsTr("Touch screen") })

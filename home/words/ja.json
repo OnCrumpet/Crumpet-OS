@@ -598,9 +598,7 @@
  "Only after you open it. The list of stations, which volunteers run, learns the country and what you look for. A station sees that you listen.": "開いたときだけです。ボランティアが運営する局の一覧には、国と探している内容が伝わります。局には、聴いていることがわかります。",
  "Radio stations from the whole world, and the music in this TV's folders. Nothing is held back by age.": "世界中のラジオ局と、このテレビのフォルダーにある音楽です。年齢による制限はありません。",
  "Left half as it was, right half sharper, with a yellow line between. A video without the line plays as it always did.": "左半分は元のまま、右半分はくっきり。境目に黄色い線が出ます。線が出ない動画は、いつもどおり再生されます。",
- "News on the radio": "ラジオのニュース",
  "News and talk stations from your country.": "お住まいの国のニュースとトークの放送局。",
- "TV: films and series": "テレビ：映画とシリーズ",
  "Free channels on Pluto TV, with adverts. No account needed.": "Pluto TV の無料チャンネル。広告があります。アカウントは不要です。",
  "Small picture": "小さい画面",
  "Change places": "入れ替える",
@@ -625,6 +623,6 @@
  "It needs a moment.": "少し時間がかかります。",
  "%1 did not get small in time": "%1 を時間内に小さくできませんでした",
  "It may have been busy. Try it once more.": "処理中だったのかもしれません。もう一度お試しください。",
- "News on TV": "テレビのニュース",
- "%1 on YouTube. Press OK once more there.": "YouTubeの%1。開いたらもう一度OKを押します。"
+ "%1 on YouTube. Press OK once more there.": "YouTubeの%1。開いたらもう一度OKを押します。",
+ "It goes back to “Get started”.": "「はじめに」に戻ります。"
 }

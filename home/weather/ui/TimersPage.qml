@@ -132,7 +132,6 @@ FocusScope {
                         radius: 24 * Look.u
                         color: chosen ? Look.text : Look.plate
                         border { width: Look.contrast ? 2 * Look.u : 0; color: Look.line }
-                        Behavior on color { ColorAnimation { duration: Look.quick } }
                         Accessible.role: Accessible.Button
                         Accessible.name: words.text
                         TapHandler { onTapped: { body.forceActiveFocus(); page.above = false; page.at = key.index; page.start() } }

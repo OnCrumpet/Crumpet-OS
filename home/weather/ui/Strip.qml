@@ -50,7 +50,6 @@ ListView {
         radius: Look.corner
         color: chosen ? Look.text : Look.plate
         border { width: Look.contrast ? 2 * Look.u : 0; color: Look.line }
-        Behavior on color { ColorAnimation { duration: Look.quick } }
         Loader {
             id: inside
             anchors.centerIn: parent

@@ -169,6 +169,16 @@ void Device::refuse(const QString &id)
     Q_EMIT looksChanged();
 }
 
+void Device::like(const QString &id, bool on)
+{
+    QStringList all = liked();
+    all.removeAll(id);
+    if (on)
+        all << id;
+    m_settings.setValue(u"liked"_s, all);
+    Q_EMIT looksChanged();
+}
+
 void Device::setSuggests(bool suggest)
 {
     m_settings.setValue(u"suggest"_s, suggest);

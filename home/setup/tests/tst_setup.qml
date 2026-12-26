@@ -201,6 +201,37 @@ Item {
             send(Qt.Key_Escape)
             verify(!aloud.on)
         }
+        function test_itAsksWhatOneLikesToWatch() {
+            const before = setup.country
+            setup.country = "CA"
+            window.open("watch")
+            const names = () => window.linesNow().filter(line => line.kind === "switch").map(line => line.label)
+            compare(names(), ["News on TV", "YouTube", "TV: films and series", "News on the radio"])
+            compare(lines().list[lines().currentIndex].label, "Continue")
+            // As with a remote: on, off again, and one that stays.
+            const on = () => window.linesNow().filter(line => line.value).map(line => line.label)
+            tryVerify(() => !lines().deaf)
+            send(Qt.Key_Down); send(Qt.Key_Return)
+            compare(device.liked, ["tvnews"])
+            compare(on(), ["News on TV"])
+            send(Qt.Key_Return)
+            compare(device.liked, [])
+            send(Qt.Key_Down); send(Qt.Key_Return)
+            compare(device.liked, ["youtube"])
+            compare(lines().list[lines().currentIndex].label, "YouTube")
+            device.liked = []
+            setup.country = "CN"
+            compare(names(), ["YouTube", "News on the radio"])
+            device.liked = ["youtube"]
+            compare(window.linesNow().filter(line => line.value).map(line => line.label), ["YouTube"])
+            device.liked = []
+            setup.country = before
+            // Bigscreen has no such row.
+            device.ownHome = false
+            window.open("language")
+            verify(!window.pages.includes("watch"))
+            device.ownHome = true
+        }
         function test_aKeyLeadsToItsCountry() {
             window.open("country")
             window.all = true
@@ -366,6 +397,11 @@ Item {
             setup.protects = true
             network.kind = "none"
             window.open("network")
+            hears()
+            send(Qt.Key_Return)
+            compare(window.page, "watch")
+            send(Qt.Key_Return)
+            compare(window.page, "watch")
             hears()
             send(Qt.Key_Return)
             compare(window.page, "protection")

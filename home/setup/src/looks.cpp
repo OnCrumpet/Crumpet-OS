@@ -54,6 +54,16 @@ void Looks::setSize(qreal size)
     Q_EMIT changed();
 }
 
+void Looks::like(const QString &id, bool on)
+{
+    QStringList all = liked();
+    all.removeAll(id);
+    if (on)
+        all << id;
+    m_home.setValue("liked", all);
+    Q_EMIT changed();
+}
+
 void Looks::readAloud(bool on)
 {
     if (!m_tv) {

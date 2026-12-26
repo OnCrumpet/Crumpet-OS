@@ -15,7 +15,6 @@ Rectangle {
     radius: height / 2
     color: chosen ? Look.text : used ? Look.deepAccent : Look.contrast ? Look.panel : "#14ffffff"
     border { width: Look.contrast ? 2 * Look.u : 0; color: Look.line }
-    Behavior on color { ColorAnimation { duration: Look.quick } }
     Accessible.role: Accessible.Button
     Accessible.name: text
     Accessible.focused: chosen
