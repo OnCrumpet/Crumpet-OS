@@ -84,6 +84,15 @@ Item {
             compare(page.at, "news")
             device.news = ({})
             tryCompare(page, "at", "home")
+            // Nor is the remote left on it when it went while an app was starting, which hides this page too.
+            device.news = { title: "Something is new" }
+            page.go("news")
+            page.visible = false
+            wait(20)
+            device.news = ({})
+            wait(20)
+            page.visible = true
+            tryCompare(page, "at", "home")
             keyClick(Qt.Key_Escape)
             compare(top.went, "first")
         }

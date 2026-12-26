@@ -162,6 +162,7 @@ FocusScope {
         else if (at !== "news" && at !== "bar" && shown.length && !shown.some(g => g.name === at)) go(shown[Math.min(row, shown.length - 1)].name)
     }
     onShownChanged: Qt.callLater(mend)
+    onHasNewsChanged: Qt.callLater(mend)
     onActiveFocusChanged: Qt.callLater(mend)
 
     Keys.onPressed: event => {
@@ -330,7 +331,6 @@ FocusScope {
         id: news
         readonly property bool chosen: activeFocus
         visible: page.hasNews
-        onVisibleChanged: Qt.callLater(page.mend)
         x: Look.side
         y: 138 * Look.u
         width: Math.min(what.width + 56 * Look.u, parent.width - 2 * Look.side)
