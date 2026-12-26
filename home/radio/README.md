@@ -39,7 +39,7 @@ Nothing before somebody opens "Radio" or a station. Music of one's own never nee
 
 | To whom | What | When |
 |---|---|---|
-| [Radio Browser](https://www.radio-browser.info), a list of stations that volunteers keep up | The country, the kind, or what was typed | When the stations are shown or looked for. What it said about a country is kept for twelve hours |
+| [Radio Browser](https://www.radio-browser.info), a list of stations that volunteers keep up | The country, the kind, or what was typed | When the stations are shown or looked for. What it said about a country is kept for twelve hours. For a month it is still shown at once, while the radio asks again |
 | The same | The number of a station | When that station does not answer, to ask where it is now. When it is played, only if "Help Radio Browser" was switched on. It is off at first |
 | The station | That somebody listens | While it plays |
 

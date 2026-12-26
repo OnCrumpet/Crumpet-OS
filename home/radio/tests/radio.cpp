@@ -234,6 +234,43 @@ private Q_SLOTS:
         QCOMPARE(called, 10);
         QCOMPARE(server.asked.size(), asked);
     }
+    void nobodyWaitsForWhatWasThere()
+    {
+        QTemporaryDir folder;
+        Server server;
+        const auto say = [&](const QString &name) { server.answers = {{u"/json/stations/search?countrycode=CA"_s, answer({entry(u"a"_s, name)})}}; };
+        say(u"Harbour"_s);
+        Finder finder(folder.path(), {server.address()});
+        QStringList got;
+        QList<bool> good;
+        const auto done = [&](const QList<Station> &all, bool is) { got = namesOf(all); good << is; };
+        finder.country(u"CA"_s, false, done);
+        QTRY_COMPARE(good.size(), 1);
+        // From now on everything that is kept is old.
+        finder.patience = 0;
+        say(u"Lighthouse"_s);
+        finder.country(u"CA"_s, false, done);
+        QCOMPARE(good.size(), 2); // At once.
+        QCOMPARE(got, QStringList{"Harbour"});
+        QFile kept(folder.filePath(u"stations-CA.json"_s));
+        const auto isNew = [&] { QFile file(kept.fileName()); return file.open(QIODevice::ReadOnly) && file.readAll().contains("Lighthouse"); };
+        QTRY_VERIFY(isNew());
+        QCOMPARE(good.size(), 2); // And not replaced while somebody looks at it.
+        // Nobody answers: the same ones, and it says so.
+        server.answers.clear();
+        finder.country(u"CA"_s, false, done);
+        QCOMPARE(got, QStringList{"Lighthouse"});
+        QTRY_COMPARE(good, (QList<bool>{true, true, true, false}));
+        QCOMPARE(got, QStringList{"Lighthouse"});
+        // Too old to be shown without a word.
+        QVERIFY(kept.open(QIODevice::ReadWrite) && kept.setFileTime(QDateTime::currentDateTime().addDays(-31), QFileDevice::FileModificationTime));
+        kept.close();
+        finder.country(u"CA"_s, false, done);
+        QCOMPARE(good.size(), 4);
+        QTRY_COMPARE(good.size(), 5);
+        QVERIFY(!good.last());
+    }
+
     void theNextServerIsAsked()
     {
         QTemporaryDir folder;

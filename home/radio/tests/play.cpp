@@ -81,6 +81,12 @@ class Browser : public QTcpServer
 {
 public:
     QByteArray answer = "[]";
+    /// What it gets no answer to, by a word in it.
+    QString ignores;
+    /// And where the connection breaks off.
+    QString drops;
+    /// The answer to a kind in the whole world, if it is another one.
+    QByteArray world;
     QStringList asked;
     Browser()
     {
@@ -89,7 +95,14 @@ public:
             QTcpSocket *line = nextPendingConnection();
             connect(line, &QTcpSocket::readyRead, this, [this, line] {
                 asked << QString::fromUtf8(line->readAll().split(' ').value(1));
-                line->write("HTTP/1.1 200 OK\r\nContent-Length: " + QByteArray::number(answer.size()) + "\r\nConnection: close\r\n\r\n" + answer);
+                if (!ignores.isEmpty() && asked.last().contains(ignores))
+                    return;
+                if (!drops.isEmpty() && asked.last().contains(drops)) {
+                    line->abort();
+                    return;
+                }
+                const QByteArray says = !world.isEmpty() && asked.last().contains("tag="_L1) ? world : answer;
+                line->write("HTTP/1.1 200 OK\r\nContent-Length: " + QByteArray::number(says.size()) + "\r\nConnection: close\r\n\r\n" + says);
                 line->disconnectFromHost();
             });
         });
@@ -423,6 +436,50 @@ private Q_SLOTS:
         // What is on somebody's stick leaves no list and no picture behind.
         QVERIFY(QDir(at(u"cache/covers"_s)).entryList(QDir::Dirs | QDir::NoDotAndDotDot).isEmpty());
         QCOMPARE(QDir(at(u"cache"_s)).entryList({u"*.songs"_s}).size() <= 1, true);
+    }
+
+    /// A country with few stations of a kind: they are there before those of the world are.
+    void nobodyWaitsForTheWorld()
+    {
+        Browser browser;
+        browser.answer = R"([{"stationuuid":"a","name":"Harbour","url_resolved":"http://radio.invalid/a","countrycode":"CA","tags":"jazz","clickcount":1}])";
+        browser.ignores = u"tag="_s;
+        App app = begin(browser.address());
+        app.radio->setKind(u"jazz"_s);
+        QTRY_VERIFY_WITH_TIMEOUT(!browser.asked.filter(u"tag=jazz"_s).isEmpty(), 9000);
+        QVERIFY(!app.radio->looking());
+        QCOMPARE(app.radio->list().size(), 1);
+    }
+
+    /// With an old list two are asked at once: about the country and about the world. One of them may not answer.
+    void whatIsShownStaysWhenOneIsSilent()
+    {
+        Browser browser;
+        browser.answer = R"([{"stationuuid":"a","name":"Harbour","url_resolved":"http://radio.invalid/a","countrycode":"CA","tags":"jazz","clickcount":1}])";
+        browser.world = R"([{"stationuuid":"b","name":"Lighthouse","url_resolved":"http://radio.invalid/b","countrycode":"NO","tags":"jazz","clickcount":1}])";
+        App app = begin(browser.address());
+        app.radio->setKind(u"jazz"_s);
+        QTRY_COMPARE_WITH_TIMEOUT(app.radio->list().size(), 2, 9000);
+        app.finder->patience = 0;
+        // Only the world answers.
+        browser.drops = u"countrycode="_s;
+        QSignalSpy failed(app.finder.get(), &Finder::unanswered);
+        app.radio->look();
+        QTRY_COMPARE_WITH_TIMEOUT(failed.size(), 1, 9000);
+        QTRY_COMPARE_WITH_TIMEOUT(app.radio->list().size(), 2, 9000);
+        QVERIFY(!app.radio->silent());
+        // Nobody does.
+        browser.drops = u"/json/"_s;
+        app.radio->look();
+        QTRY_COMPARE_WITH_TIMEOUT(failed.size(), 3, 9000);
+        QCOMPARE(app.radio->list().size(), 1);
+        QVERIFY(app.radio->silent());
+        // Only the country, whose old list is there anyway.
+        browser.drops = u"tag="_s;
+        app.radio->look();
+        QTRY_COMPARE_WITH_TIMEOUT(failed.size(), 4, 9000);
+        QCOMPARE(app.radio->list().size(), 1);
+        QVERIFY(app.radio->silent());
     }
 
     void aStationThatMovedIsFound()
