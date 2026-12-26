@@ -152,7 +152,6 @@ FocusScope {
                     radius: height / 2
                     color: chosen ? Look.text : Look.contrast ? Look.ground : "#24ffffff"
                     border { width: Look.contrast ? 2 * Look.u : 0; color: Look.line }
-                    Behavior on color { ColorAnimation { duration: Look.quick } }
                     Accessible.role: Accessible.Button
                     Accessible.name: modelData.label
                     Accessible.focused: chosen

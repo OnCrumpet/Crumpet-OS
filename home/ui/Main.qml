@@ -562,8 +562,7 @@ Window {
         const away = () => {
             if (!apps.has(app.id)) return false // Crumpet Market was faster.
             notes.say({ topic: app.id, icon: app.icon, title: qsTr("Removing %1").arg(app.name), stays: true })
-            const idea = home.ideaOf(app)
-            if (idea) device.refuse(idea.id) // Or it would be offered again at once.
+            home.removing(app)
             apps.uninstall(app.id)
             return true
         }
@@ -574,10 +573,18 @@ Window {
             { label: qsTr("Remove it"), sign: "bin", danger: true, about: browser ? qsTr("Its page may still be open in Crumpet Browser.") : "", run: away }] })
     }
     function options(app, isWindow, group) {
+        if (app.idea) {
+            sheet.from = home
+            sheet.ask({ title: app.name, text: app.about, choices: [
+                { label: qsTr("Open"), sign: "open", run: () => home.begin(app) },
+                { label: qsTr("Take it off this row"), sign: "minus", about: device.suggests ? qsTr("It goes back to “Get started”.") : qsTr("It can come back under Settings, Home screen."), run: () => device.like(app.id, false) }] })
+            return
+        }
         if (group === "start") {
             sheet.from = home
             sheet.ask({ title: app.name, text: app.about, choices: [
                 { label: qsTr("Open"), sign: "open", run: () => home.begin(app) },
+                ...(app.web || app.station ? [{ label: qsTr("Put it on the first row"), sign: "plus", run: () => device.like(app.id, true) }] : []),
                 { label: qsTr("Take it off this row"), sign: "minus", run: () => device.refuse(app.id) },
                 { label: qsTr("Take this row away"), sign: "minus", about: qsTr("It can come back under Settings, Home screen."), run: () => device.suggests = false }] })
             return

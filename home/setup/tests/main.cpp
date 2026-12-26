@@ -14,7 +14,8 @@ public Q_SLOTS:
     {
         Pictures::provideTo(engine, QStringLiteral(QUICK_TEST_SOURCE_DIR "/../../ui"));
         auto *device = QQmlPropertyMap::create(engine);
-        device->insert({{"size", 1.0}, {"contrast", false}, {"calm", true}, {"ownHome", true}});
+        device->insert({{"size", 1.0}, {"contrast", false}, {"calm", true}, {"ownHome", true}, {"liked", QStringList()}});
+        device->insert("like", QVariant::fromValue(engine->evaluate("(d => (id, on) => { d.liked = [...d.liked.filter(o => o !== id), ...on ? [id] : []] })").call({engine->newQObject(device)})));
         engine->rootContext()->setContextProperty("device", device);
     }
 };
