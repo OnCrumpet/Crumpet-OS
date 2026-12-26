@@ -120,10 +120,13 @@
   "canale",
   "di"
  ],
- "on": [
-  "su",
-  "in",
-  "da"
+ "youtube": [
+  "su youtube",
+  "in youtube",
+  "da youtube",
+  "youtube",
+  "l'app di youtube",
+  "l'app youtube"
  ],
  "asks": [
   "ricetta",

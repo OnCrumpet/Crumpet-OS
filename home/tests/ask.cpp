@@ -50,6 +50,9 @@ class AskTest : public QObject
         const QVariantList answers = ask.answers(sentence, bare ? QVariantList{} : apps(language), places);
         for (const QVariant &one : answers) {
             const QVariantMap is = one.toMap();
+            // Whatever is typed: words leave the TV only after somebody has seen them.
+            if (is["sure"].toBool() && !is["words"].toString().isEmpty())
+                return u"goes out by itself: "_s + is["words"].toString();
             out << is["does"].toString() + u':' + is["id"].toString().section(u'.', -1) + is["words"].toString() + (is["sure"].toBool() ? "!" : "");
         }
         return out.join(u" | "_s);
@@ -78,7 +81,7 @@ private Q_SLOTS:
             {"christmas music", "radio:christmas!"},
             {"put on a classical music station", "radio:classical!"},
             {"play rock and roll", "radio:rock!"},
-            {"play jazz on YouTube", "video:jazz!"},
+            {"play jazz on YouTube", "video:jazz"},
             {"watch a jazz concert", "video:a jazz concert"},
             {"play kind of blue", "video:kind of blue | web:kind of blue"},
             // Apps and pages of the settings
@@ -117,7 +120,7 @@ private Q_SLOTS:
             {"play Hello by Adele, please", "video:Hello by Adele | "},
             {"I want to watch Some Like It Hot", "video:Some Like It Hot | "},
             {"find Play Misty for Me", "video:Play Misty for Me | web:Play Misty for Me | market:Misty"},
-            {"play Hello by Adele on YouTube", "video:Hello by Adele!"},
+            {"play Hello by Adele on YouTube", "video:Hello by Adele"},
             {"play some jazz now", "radio:jazz!"},
             {"play Thank You", "video:Thank You | "},
             {"watch Thank You, please", "video:Thank You | "},
@@ -127,11 +130,14 @@ private Q_SLOTS:
             {"get me some games for kids now", "market:for kids | "},
             {"open YouTube now", "video:!"},
             {"hey YouTube", "video:!"},
-            {"play something on YouTube", "video:!"},
+            {"play something on YouTube", "video: | video:something"},
+            {"play Hello on YouTube", "video: | video:Hello"},
+            {"open the YouTube app", "video:!"},
+            {"I need Run Lola Run", "video:Run Lola Run"},
             {"open the YouTube for me", "video:!"},
-            {"play Frozen please on YouTube", "video:Frozen!"},
-            {"play Frozen on YouTube please", "video:Frozen!"},
-            {"play Hello on YouTube by Adele", "video:Hello by Adele!"},
+            {"play Frozen please on YouTube", "video:Frozen"},
+            {"play Frozen on YouTube please", "video:Frozen"},
+            {"play Hello on YouTube by Adele", "video:Hello by Adele"},
             {"open YouTube Music", "app:YTM!"},
             {"youtube music", "app:YTM!"},
         };
@@ -158,7 +164,7 @@ private Q_SLOTS:
             {"fr", "mets du jazz", "radio:jazz!"}, {"fr", "ouvre la radio", "app:radio!"}, {"fr", "une émission de cuisine", "video:une émission de cuisine"}, {"fr", "j’ai envie d’une émission de cuisine", "video:une émission de cuisine"},
             {"fr", "recette de carbonara", "web:recette de carbonara"}, {"fr", "regarder l'opéra de Paris", "video:l'opéra de Paris"}, {"fr", "l'actualité", "video:l'actualité | radio:news"}, {"fr", "les infos", "video:les infos | radio:news"}, {"fr", "ouvre la météo", "app:weather!"}, {"fr", "je veux regarder Moi, moche et méchant", "video:Moi, moche et méchant"},
             {"es", "pon jazz", "radio:jazz!"}, {"es", "abre la radio", "app:radio!"}, {"es", "un programa de cocina", "video:un programa de cocina"}, {"es", "quiero ver las noticias", "video:las noticias | radio:news"},
-            {"es", "receta de carbonara", "web:receta de carbonara"}, {"es", "pon jazz en YouTube", "video:jazz!"},
+            {"es", "receta de carbonara", "web:receta de carbonara"}, {"es", "pon jazz en YouTube", "video:jazz"},
             {"it", "metti un po' di jazz", "radio:jazz!"}, {"it", "apri la radio", "app:radio!"}, {"it", "un programma di cucina", "video:un programma di cucina"}, {"it", "ricetta della carbonara", "web:ricetta della carbonara"},
             {"it", "le notizie", "video:le notizie | radio:news"},
             {"pt", "toca um pouco de jazz", "radio:jazz!"}, {"pt", "abre o rádio", "app:radio!"}, {"pt", "um programa de culinária", "video:um programa de culinária"}, {"pt", "receita de carbonara", "web:receita de carbonara"},
@@ -173,11 +179,13 @@ private Q_SLOTS:
             {"zh", "播放爵士乐", "radio:jazz!"}, {"zh", "打开收音机", "app:radio!"}, {"zh", "我想看烹饪节目", "video:烹饪节目"}, {"zh", "培根蛋面食谱", "web:培根蛋面食谱"}, {"de", "öffne jetzt YouTube", "video:!"}, {"de", "zeig mir mal Frozen", "video:Frozen | "}, {"de", "spiel Danke", "video:Danke | "}, {"de", "Was Frauen wollen ansehen", "video:Was Frauen wollen | "},
             {"es", "me apetece ver Coco", "video:Coco | "}, {"es", "abre YouTube ahora", "video:!"}, {"fr", "j'ai envie de regarder Amélie", "video:Amélie | "}, {"fr", "trouve-moi un jeu maintenant", "market:jeu | "},
             {"it", "ho voglia di vedere Coco", "video:Coco | "}, {"pt", "estou com vontade de assistir Coco", "video:Coco | "}, {"pt", "abre o YouTube agora", "video:!"},
-            {"ru", "мне хочется посмотреть Холоп", "video:Холоп | "}, {"ru", "включи мне Холоп", "video:Холоп | "}, {"ar", "شغل لي فيروز", "video:فيروز | "},
+            {"ru", "мне хочется посмотреть Холоп", "video:Холоп | "}, {"ru", "включи мне Холоп", "video:мне Холоп | "}, {"ar", "شغل لي فيروز", "video:فيروز | "},
             {"ko", "겨울왕국 좀 보여줘", "video:겨울왕국 | "}, {"ko", "나는 솔로 보여줘", "video:나는 솔로 | "}, {"hi", "शोले अभी दिखाओ", "video:शोले | "}, {"hi", "मुझे शोले देखना है", "video:शोले | "},
             {"ja", "今、会いにゆきますが見たい", "video:今、会いにゆきます | "},
             {"zh", "播放谢谢", "video:谢谢 | "}, {"zh", "打开YouTube吧", "video:!"}, {"zh", "给我播放卧虎藏龙", "video:卧虎藏龙 | "}, {"zh", "看我不是药神", "video:我不是药神"}, {"zh", "新闻", "video:新闻 | radio:news"},
-            {"zh", "在YouTube上播放爵士乐", "video:"},
+            {"zh", "在YouTube上播放爵士乐", "video:爵士乐"}, {"zh", "我想在YouTube上看卧虎藏龙", "video:卧虎藏龙"},
+            {"de", "kannst du mir Frozen auf YouTube zeigen", "video:Frozen"}, {"de", "könntest du bitte Das Boot abspielen", "video:Das Boot | "}, {"de", "wir wollen Das Boot ansehen", "video:Das Boot | "}, {"de", "Hier und jetzt hören", "video:Hier und jetzt | "},
+            {"hi", "YouTube पर जैज़ बजाओ", "video:जैज़"}, {"hi", "मैं हूं ना दिखाओ", "video:मैं हूं ना | "}, {"ko", "유튜브 열어줘", "video:!"}, {"ko", "고양이 보여줘", "video:고양이 | "}, {"ja", "ユーチューブを開いて", "video:!"}, {"ru", "открой ютуб", "video:!"},
         };
         for (const auto &[language, sentence, answer] : all)
             QTest::addRow("%s %s", language, sentence) << QString(language) << QString::fromUtf8(sentence) << QString::fromUtf8(answer);
@@ -275,7 +283,7 @@ private Q_SLOTS:
             QVERIFY(file.open(QIODevice::ReadOnly));
             QJsonObject all = QJsonDocument::fromJson(file.readAll()).object();
             all.remove("together");
-            QCOMPARE(all.keys(), QStringList({"articles", "asks", "beside", "end", "games", "joins", "kinds", "on", "start"}));
+            QCOMPARE(all.keys(), QStringList({"articles", "asks", "beside", "end", "games", "joins", "kinds", "start", "youtube"}));
             QCOMPARE(keys(all["start"]), QStringList({"hear", "open", "polite", "see", "want"}));
             // "maybe": politeness that is as often the end of a title.
             QCOMPARE(keys(all["end"]), QStringList({"hear", "maybe", "open", "polite", "see", "want"}));

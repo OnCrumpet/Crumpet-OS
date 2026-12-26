@@ -54,7 +54,26 @@
    "wie wär's mit",
    "etwas mit",
    "etwas über",
-   "was mit"
+   "was mit",
+   "kannst du",
+   "kannst du bitte",
+   "kannst du mir",
+   "kannst du mir bitte",
+   "kannst du uns",
+   "kannst du uns bitte",
+   "könntest du",
+   "könntest du bitte",
+   "könntest du mir",
+   "könntest du mir bitte",
+   "könntest du uns",
+   "könntest du uns bitte",
+   "können wir",
+   "können wir bitte",
+   "kann ich",
+   "kann ich bitte",
+   "wir möchten",
+   "wir wollen",
+   "ich möchte bitte"
   ],
   "polite": [
    "hallo",
@@ -79,7 +98,20 @@
    "was",
    "die app",
    "ich habe lust auf",
-   "ich hab lust auf"
+   "ich hab lust auf",
+   "kannst du bitte",
+   "kannst du mir",
+   "kannst du mir bitte",
+   "kannst du uns",
+   "kannst du uns bitte",
+   "könntest du bitte",
+   "könntest du mir",
+   "könntest du mir bitte",
+   "könntest du uns",
+   "könntest du uns bitte",
+   "können wir bitte",
+   "kann ich bitte",
+   "ich möchte bitte"
   ]
  },
  "end": {
@@ -149,12 +181,16 @@
   "kanal",
   "etwas"
  ],
- "on": [
-  "auf",
-  "bei",
-  "in",
-  "aus",
-  "von"
+ "youtube": [
+  "auf youtube",
+  "bei youtube",
+  "in youtube",
+  "aus youtube",
+  "von youtube",
+  "youtube",
+  "die youtube app",
+  "youtube app",
+  "in der youtube app"
  ],
  "asks": [
   "rezept",

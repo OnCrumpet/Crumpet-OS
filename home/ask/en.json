@@ -17,8 +17,7 @@
    "turn on",
    "tune in to",
    "hear",
-   "play me",
-   "play us"
+   "play me"
   ],
   "see": [
    "watch",
@@ -50,7 +49,11 @@
    "how about",
    "something with",
    "something like",
-   "something about"
+   "something about",
+   "i need to",
+   "i want to",
+   "i would like to",
+   "i'd like to"
   ],
   "polite": [
    "hey",
@@ -78,11 +81,7 @@
    "us",
    "some",
    "something",
-   "i need",
-   "i want",
-   "i'd like",
-   "i would like",
-   "how about"
+   "i need to"
   ]
  },
  "end": {
@@ -123,10 +122,13 @@
   "tunes",
   "some"
  ],
- "on": [
-  "on",
-  "in",
-  "from"
+ "youtube": [
+  "on youtube",
+  "in youtube",
+  "from youtube",
+  "youtube",
+  "the youtube app",
+  "youtube app"
  ],
  "asks": [
   "recipe",

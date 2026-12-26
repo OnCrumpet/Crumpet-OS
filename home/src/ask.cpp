@@ -165,7 +165,7 @@ Ask::Words Ask::read(const QString &language) const
     words.articles = list(all[u"articles"_s]);
     words.joins = list(all[u"joins"_s]);
     words.beside = list(all[u"beside"_s]);
-    words.on = list(all[u"on"_s]);
+    words.youTube = list(all[u"youtube"_s]);
     words.asks = list(all[u"asks"_s]);
     words.games = list(all[u"games"_s]);
     const QJsonObject kinds = all[u"kinds"_s].toObject();
@@ -223,14 +223,9 @@ void Ask::keepTitle(Line &line, const Words &words) const
         last = next(words.end, true);
     if (!last || last->verb == Polite)
         return;
-    const auto takeOne = [&line](const QStringList &list) { return std::any_of(list.cbegin(), list.cend(), [&](const QString &one) { return line.take(one, true); }); };
-    // What stands right before that verb is no part of a title: "좀 보여줘".
-    QStringList maybe;
-    for (const Phrase &phrase : words.end)
-        if (phrase.maybe)
-            maybe << phrase.words;
-    takeOne(maybe);
-    takeOne(words.joins);
+    for (const QString &join : words.joins)
+        if (line.take(join, true))
+            break;
 }
 
 QVariantList Ask::answers(const QString &sentence, const QVariantList &apps, const QVariantList &places) const
@@ -255,10 +250,7 @@ QVariantList Ask::answers(const QString &sentence, const QVariantList &apps, con
     // "… on YouTube" says where to look. Without anything else it opens YouTube.
     Line topic = said.rest;
     const auto onYouTube = [&](Line &line) {
-        for (const QString &on : words->on)
-            if (line.takeOut(words->together ? u"youtube"_s + on : on + u" youtube"_s))
-                return true;
-        return line.takeOut(u"youtube"_s);
+        return std::any_of(words->youTube.cbegin(), words->youTube.cend(), [&](const QString &one) { return line.takeOut(one); }) || line.takeOut(u"youtube"_s);
     };
     // An app of that name comes first, such as YouTube Music.
     Line name = topic;
@@ -305,9 +297,15 @@ QVariantList Ask::answers(const QString &sentence, const QVariantList &apps, con
     const QString radio = u"io.github.oncrumpet.radio"_s, browser = u"io.github.oncrumpet.browser"_s, market = u"io.github.oncrumpet.market"_s;
 
     if (youTube) {
-        if (has(browser))
-            add(100, u"video"_s, {}, look, true);
-        else if (has(market))
+        if (has(browser)) {
+            // Its first page is opened at once, but words only go there once somebody has seen which.
+            add(100, u"video"_s, {}, look, look.isEmpty());
+            // "Play something on YouTube", or the song "Hello"? Both are offered.
+            if (look.isEmpty() && (hear || see) && !sought.isEmpty()) {
+                found.last().is[u"sure"_s] = false;
+                add(90, u"video"_s, {}, sought.said());
+            }
+        } else if (has(market))
             add(30, u"market"_s, {}, u"YouTube"_s);
     } else if (address.match(whole).hasMatch()) {
         if (has(browser))

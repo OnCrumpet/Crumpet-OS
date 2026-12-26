@@ -96,8 +96,8 @@ its name. Otherwise it says where one could look:
 | The web | Crumpet Browser opens the search engine that is chosen in it |
 | Crumpet Market | It looks for an app or a game with these words |
 
-Nobody gets the words before a place was chosen, unless the sentence names YouTube: "jazz on YouTube" goes
-there at once. "Play some jazz" opens the radio at once, which then asks its list of stations for that kind,
+Nobody gets the words before a place was chosen, and the TV shows the very words that would go out.
+"Play some jazz" opens the radio at once, which then asks its list of stations for that kind,
 as it does when somebody opens it by hand; the sentence itself does not go out. Nothing of what was typed is kept by the home screen. A child's home screen has no such button.
 
 A new way to say something is a line in `ask/`, and a sentence for it in `tests/ask.cpp`.

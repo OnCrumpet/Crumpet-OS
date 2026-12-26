@@ -28,7 +28,7 @@ QtObject {
         if (!found.length) { tell(qsTr("Nothing here can look for “%1”").arg(sentence.trim())); return }
         if (found[0].sure) { go(found[0]); return }
         // Only when one of them would send it somewhere.
-        const sends = found.find(one => ["video", "web"].includes(one.does))
+        const sends = found.find(one => ["video", "web"].includes(one.does) && one.words)
         // The very words that would go out, without "please play".
         choose({ title: "“" + (sends ? sends.words : sentence.trim()) + "”", text: sends ? qsTr("Nothing was sent yet. Where do you want to look?") : "",
                  choices: [...found.map(one => Object.assign(shown(one), { run: () => go(one) })),
@@ -36,7 +36,7 @@ QtObject {
     }
     function shown(one) {
         switch (one.does) {
-        case "video": return { label: qsTr("On YouTube"), sign: "film", about: qsTr("%1 gets these words.").arg("YouTube") }
+        case "video": return !one.words ? { label: qsTr("Open %1").arg("YouTube"), sign: "film" } : { label: qsTr("On YouTube"), sign: "film", about: qsTr("%1 gets these words.").arg("YouTube") }
         case "web": return { label: qsTr("On the web"), sign: "globe", about: qsTr("%1 gets these words.").arg(asker.webHost()) }
         case "site": return { label: qsTr("Open %1").arg(one.words.replace(/^https?:\/\//i, "")), sign: "globe" }
         case "market": return { label: qsTr("In Crumpet Market"), sign: "market", about: qsTr("Apps and games: %1").arg(one.words) }

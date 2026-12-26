@@ -83,6 +83,15 @@ Item {
             offered.choices[2].run()
             compare(asked.text, "find me a cooking show")
         }
+        // "Play Hello on YouTube": the song, or only YouTube.
+        function test_youTubeWithOrWithoutWords() {
+            found = [{ does: "video", id: "", words: "", sure: false }, { does: "video", id: "", words: "Hello", sure: false }]
+            ask.asked("play Hello on YouTube")
+            compare(offered.title, "“Hello”")
+            compare(offered.choices[0].label, "Open YouTube")
+            verify(!offered.choices[0].about)
+            verify(offered.choices[1].about.includes("YouTube"))
+        }
         function test_saysNothingOfSendingWhereNothingIsSent() {
             found = [{ does: "place", id: "sound", words: "", sure: false }]
             ask.asked("sound")

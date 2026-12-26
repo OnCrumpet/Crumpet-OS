@@ -130,10 +130,13 @@
   "chanson",
   "chaîne"
  ],
- "on": [
-  "sur",
-  "dans",
-  "de"
+ "youtube": [
+  "sur youtube",
+  "dans youtube",
+  "de youtube",
+  "youtube",
+  "l'application youtube",
+  "l'appli youtube"
  ],
  "asks": [
   "recette",
