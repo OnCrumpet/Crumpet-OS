@@ -99,16 +99,19 @@ private Q_SLOTS:
         QTest::addColumn<bool>("muted");
         QTest::addColumn<bool>("listed");
         QTest::addColumn<bool>("shared");
+        QTest::addColumn<bool>("restored");
         QTest::addColumn<int>("what");
         using silence::Do;
-        QTest::newRow("the small one plays") << true << false << false << true << int(Do::Silence);
-        QTest::newRow("and is silent") << true << true << true << true << int(Do::Nothing);
-        QTest::newRow("another app") << false << false << false << false << int(Do::Nothing);
-        QTest::newRow("somebody silenced it elsewhere") << false << true << false << false << int(Do::Nothing);
-        QTest::newRow("it is large again") << false << true << true << false << int(Do::Restore);
-        QTest::newRow("another that the sound server takes for it") << false << true << true << true << int(Do::Restore);
-        QTest::newRow("the small one is still written down") << false << false << true << true << int(Do::Nothing);
-        QTest::newRow("all is as before") << false << false << true << false << int(Do::CrossOut);
+        QTest::newRow("the small one plays") << true << false << false << true << false << int(Do::Silence);
+        QTest::newRow("and is silent") << true << true << true << true << false << int(Do::Nothing);
+        QTest::newRow("another app") << false << false << false << false << false << int(Do::Nothing);
+        QTest::newRow("somebody silenced it elsewhere") << false << true << false << false << false << int(Do::Nothing);
+        QTest::newRow("it is large again") << false << true << true << false << false << int(Do::Restore);
+        QTest::newRow("another that the sound server takes for it") << false << true << true << true << false << int(Do::Restore);
+        QTest::newRow("the small one is still written down") << false << false << true << true << true << int(Do::Nothing);
+        QTest::newRow("all is as before") << false << false << true << false << true << int(Do::CrossOut);
+        // The small one ended silent, and one that was never silent has its key: the server still keeps the silence for the next.
+        QTest::newRow("another with its key was always heard") << false << false << true << false << false << int(Do::Nothing);
     }
     void whoIsSilent()
     {
@@ -116,8 +119,9 @@ private Q_SLOTS:
         QFETCH(bool, muted);
         QFETCH(bool, listed);
         QFETCH(bool, shared);
+        QFETCH(bool, restored);
         QFETCH(int, what);
-        QCOMPARE(int(silence::about(theirs, muted, listed, shared)), what);
+        QCOMPARE(int(silence::about(theirs, muted, listed, shared, restored)), what);
     }
     // As WirePlumber does it, or it would keep an app silent that is not written down here.
     void howASoundIsKnownAgain()

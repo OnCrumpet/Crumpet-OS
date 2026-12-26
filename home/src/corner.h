@@ -42,7 +42,7 @@ public:
     /// Nothing is small any more, since somebody else has the device or may get it. What was stays open behind
     /// the others, and silent until back().
     Q_INVOKABLE void end();
-    /// A grown-up has it again.
+    /// Somebody has it again. A grown-up hears again what was silent.
     Q_INVOKABLE void back();
     /// The four, in the order in which move() goes through them.
     static QString after(const QString &spot);
@@ -71,7 +71,10 @@ private:
     QString m_window;
     QString m_name; // what it was called, for when it has gone
     Whose m_silent; // what end() put away
-    QString m_put; // and its window
+    bool m_heardBefore = false; // of the one that was small before
+    bool m_nobody = false; // has the TV
+    QString m_large; // to go on beside the small one, until somebody leaves it
+    bool m_there = false; // it has the front
     QString m_then; // the window to go to once the small one is there
     bool m_leaves = false; // the small one was in front, which leads home unless m_then says more
     bool m_goesOn = false; // it is to play, whatever it did when it lost the front

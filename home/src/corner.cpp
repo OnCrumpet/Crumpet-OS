@@ -20,10 +20,18 @@ Corner::Corner(Windows *windows, Apps *apps, Playing *playing, std::function<boo
 {
     connect(windows, &Windows::smallWanted, this, &Corner::enlarge);
     connect(windows, &Windows::smallWent, this, [this] { become({}); });
-    // A child may open the same app anew, or come to it.
     connect(windows, &Windows::changed, this, [this] {
-        if (!m_put.isEmpty() && (!m_windows->isThere(m_put) || m_windows->front() == m_put))
+        const QString front = m_windows->front();
+        // A child may open the same app anew. One that comes by itself while nobody has the TV stays silent.
+        if (const Whose its = m_windows->whose(front); !m_nobody && !m_silent.nobody() && m_silent.has(its.app, its.unit))
             release();
+        if (m_large.isEmpty() || (!m_there && front != m_large))
+            return;
+        m_there = front == m_large;
+        if (!m_there) {
+            m_playing->rest(m_windows->whose(m_large));
+            m_large.clear();
+        }
     });
     // KWin's script did not answer, as in a session without it. Then nothing has become small.
     m_late.setSingleShot(true);
@@ -89,8 +97,10 @@ void Corner::swap()
         return;
     }
     const bool goesOn = m_playing->playsFor(m_windows->whose(small));
+    const bool heard = m_heard;
     begin(front);
     if (m_window == front) {
+        m_heardBefore = heard;
         m_then = small;
         m_thenGoesOn = goesOn;
     }
@@ -121,10 +131,11 @@ void Corner::close()
 
 void Corner::end()
 {
+    m_playing->rest();
+    m_nobody = true;
     if (m_window.isEmpty())
         return;
     // Behind the others it would be heard, and nobody could see what that is. Not every app can be asked to stop.
-    m_put = m_window;
     m_silent = m_windows->whose(m_window);
     m_playing->stop(m_silent);
     become({});
@@ -132,15 +143,15 @@ void Corner::end()
 
 void Corner::back()
 {
+    m_nobody = false;
     if (m_grown())
         release();
 }
 
 void Corner::release()
 {
-    if (m_put.isEmpty())
+    if (m_silent.nobody())
         return;
-    m_put.clear();
     m_silent = {};
     settle();
 }
@@ -185,12 +196,20 @@ void Corner::Placed(const QString &window, bool fits)
     m_late.stop();
     m_waits = false;
     m_windows->smallCame();
+    // Places are not changed any more then, and nobody sees the one that was small.
+    if (!then.isEmpty() && !still && m_windows->front() != then)
+        m_playing->stop(m_windows->whose(then));
     if (!fits) {
         // Behind the others, where it was before, it had stopped.
         if (!still)
             m_playing->stop(whose);
+        const bool heard = m_heardBefore;
         become({});
-        begin(then); // What was small is so again.
+        if (still && !then.isEmpty()) { // What was small is so again, as it was.
+            begin(then);
+            m_goesOn = thenGoesOn;
+            setHeard(heard);
+        }
         Q_EMIT refused(name);
         return;
     }
@@ -204,8 +223,8 @@ void Corner::Placed(const QString &window, bool fits)
     // Others stop all the same when they lose the front, or did long ago.
     if (goesOn)
         m_playing->goOn(whose);
-    if (thenGoesOn && still)
-        m_playing->goOn(m_windows->whose(then));
-    if (frontGoesOn)
-        m_playing->goOn(m_windows->whose(m_windows->front()));
+    m_large = !then.isEmpty() && still ? then : m_windows->front();
+    m_there = m_large == m_windows->front();
+    if (m_large == then ? thenGoesOn : frontGoesOn)
+        m_playing->goOn(m_windows->whose(m_large));
 }

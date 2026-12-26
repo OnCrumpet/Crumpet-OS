@@ -29,6 +29,8 @@ public:
     bool playsFor(const Whose &whose) const;
     /// What this app last played goes on, also if the app stops it by itself in the next seconds, once.
     void goOn(const Whose &whose);
+    /// Unless somebody goes somewhere else. Nobody: none goes on by itself any more.
+    void rest(const Whose &whose = {});
     void stop(const Whose &whose);
     /// All others stop.
     void letOnly(const Whose &whose);

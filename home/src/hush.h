@@ -4,6 +4,7 @@
 #pragma once
 #include "silence.h"
 #include "whose.h"
+#include <QHash>
 #include <QObject>
 #include <QSettings>
 
@@ -18,11 +19,12 @@ public:
     void only(const Whose &whose);
 
 private:
-    static QVariantMap says(PulseAudioQt::SinkInput *input);
-    bool theirs(const QVariantMap &says) const;
+    static QString keyOf(PulseAudioQt::SinkInput *input);
+    bool theirs(PulseAudioQt::SinkInput *input) const;
     silence::Do about(PulseAudioQt::SinkInput *input) const;
     void look(PulseAudioQt::SinkInput *input);
     void lookAtAll();
     Whose m_whose;
+    QHash<PulseAudioQt::SinkInput *, QString> m_restored; // with its key
     QSettings m_settings;
 };

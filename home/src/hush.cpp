@@ -20,6 +20,7 @@ Hush::Hush(QObject *parent)
         connect(input, &VolumeObject::mutedChanged, this, [this, input] { look(input); });
         look(input);
     });
+    connect(context, &Context::sinkInputRemoved, this, [this](SinkInput *input) { m_restored.remove(input); });
     connect(context, &Context::clientAdded, this, &Hush::lookAtAll);
     lookAtAll();
 }
@@ -37,18 +38,20 @@ void Hush::lookAtAll()
         look(input);
 }
 
-QVariantMap Hush::says(SinkInput *input)
+/// Both the app and its sound say things about themselves. The sound's own go first where the server does it so.
+QString Hush::keyOf(SinkInput *input)
 {
-    QVariantMap says = input->properties();
-    if (const Client *client = input->client())
-        for (const auto &[name, value] : client->properties().asKeyValueRange())
-            if (!says.contains(name))
-                says.insert(name, value);
-    return says;
+    QVariantMap says = input->client() ? input->client()->properties() : QVariantMap();
+    says.insert(input->properties());
+    return silence::keyOf(says);
 }
 
-bool Hush::theirs(const QVariantMap &says) const
+bool Hush::theirs(SinkInput *input) const
 {
+    // Who it is, the server knows better of the app than the sound says.
+    QVariantMap says = input->properties();
+    if (const Client *client = input->client())
+        says.insert(client->properties());
     // The sound server finds this out by itself, for an app in a Flatpak.
     QString app = says.value(u"pipewire.access.portal.app_id"_s).toString();
     if (app.isEmpty())
@@ -58,19 +61,15 @@ bool Hush::theirs(const QVariantMap &says) const
 
 silence::Do Hush::about(SinkInput *input) const
 {
-    const QVariantMap what = says(input);
-    const QString key = silence::keyOf(what);
+    const QString key = keyOf(input);
     const auto all = Context::instance()->sinkInputs();
-    const bool shared = std::any_of(all.cbegin(), all.cend(), [&](SinkInput *one) {
-        const QVariantMap its = says(one);
-        return silence::keyOf(its) == key && theirs(its);
-    });
-    return silence::about(theirs(what), input->isMuted(), m_settings.value(u"keys"_s).toStringList().contains(key), shared);
+    const bool shared = std::any_of(all.cbegin(), all.cend(), [&](SinkInput *one) { return keyOf(one) == key && theirs(one); });
+    return silence::about(theirs(input), input->isMuted(), m_settings.value(u"keys"_s).toStringList().contains(key), shared, m_restored.value(input) == key);
 }
 
 void Hush::look(SinkInput *input)
 {
-    const QString key = silence::keyOf(says(input));
+    const QString key = keyOf(input);
     QStringList silenced = m_settings.value(u"keys"_s).toStringList();
     switch (about(input)) {
     case silence::Do::Nothing:
@@ -81,15 +80,17 @@ void Hush::look(SinkInput *input)
             m_settings.setValue(u"keys"_s, silenced << key);
             m_settings.sync();
         }
+        m_restored.removeIf([&key](const auto &one) { return one.value() == key; });
         input->setMuted(true);
         return;
     case silence::Do::Restore:
+        m_restored.insert(input, key);
         input->setMuted(false);
         return;
     case silence::Do::CrossOut:
         // Not at once: the sound server gives a new sound its old silence back a moment after it began.
         QTimer::singleShot(5000, input, [this, input, key] {
-            if (about(input) != silence::Do::CrossOut)
+            if (about(input) != silence::Do::CrossOut || keyOf(input) != key)
                 return;
             QStringList silenced = m_settings.value(u"keys"_s).toStringList();
             silenced.removeAll(key);

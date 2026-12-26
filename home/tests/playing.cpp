@@ -143,6 +143,25 @@ private Q_SLOTS:
         QTRY_VERIFY(!playing.playsFor(small));
         QTest::qWait(300);
         QCOMPARE(hives.plays, 3);
+        // Nor when all are to rest, as when the TV is handed over: it is paused from outside then.
+        playing.goOn(small);
+        QTRY_VERIFY(playing.playsFor(small));
+        playing.rest();
+        hives.become(paused);
+        QTRY_VERIFY(!playing.playsFor(small));
+        QTest::qWait(300);
+        QCOMPARE(hives.plays, 4);
+        // And once is once, also when it was asked for twice.
+        playing.goOn(small);
+        QTRY_VERIFY(playing.playsFor(small));
+        playing.goOn(small);
+        hives.become(paused);
+        QTRY_COMPARE(hives.plays, 6);
+        QTRY_VERIFY(playing.playsFor(small));
+        hives.become(paused);
+        QTRY_VERIFY(!playing.playsFor(small));
+        QTest::qWait(300);
+        QCOMPARE(hives.plays, 6);
         playing.goOn(small);
         QTRY_VERIFY(playing.playsFor(small));
         film.become(plays);

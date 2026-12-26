@@ -18,14 +18,15 @@ inline QString keyOf(const QVariantMap &says)
 enum class Do { Nothing, Silence, Restore, CrossOut };
 
 /// `theirs`: it is of the app that is to be silent. `listed`: something with its key was silenced here.
-/// `shared`: a sound of the app that is to be silent has the same key.
-inline Do about(bool theirs, bool muted, bool listed, bool shared)
+/// `shared`: a sound of the app that is to be silent has the same key. `restored`: it got its sound back here
+/// since something with its key was silenced. Only then has the sound server stored that again.
+inline Do about(bool theirs, bool muted, bool listed, bool shared, bool restored)
 {
     if (theirs)
         return muted ? Do::Nothing : Do::Silence;
     if (!listed)
         return Do::Nothing; // Somebody else silenced it, or nobody.
-    return muted ? Do::Restore : shared ? Do::Nothing : Do::CrossOut;
+    return muted ? Do::Restore : restored && !shared ? Do::CrossOut : Do::Nothing;
 }
 
 }

@@ -115,6 +115,7 @@ void Playing::goOn(const Whose &whose)
 {
     if (whose.nobody())
         return;
+    rest(whose); // It is once for each.
     m_goOn.append({whose, QDeadlineTimer(5000)});
     if (!playsFor(whose))
         play(whose);
@@ -129,8 +130,14 @@ void Playing::play(const Whose &whose)
     say(last, u"Play"_s);
 }
 
+void Playing::rest(const Whose &whose)
+{
+    m_goOn.removeIf([&whose](const auto &one) { return whose.nobody() || one.first.has(whose.app, whose.unit); });
+}
+
 void Playing::stop(const Whose &whose)
 {
+    rest(whose);
     for (auto one = m_players.cbegin(); one != m_players.cend(); ++one)
         if (whose.has(one->id, one->unit) && one->says.value(u"PlaybackStatus"_s) == u"Playing"_s)
             say(one.key(), u"Pause"_s);
