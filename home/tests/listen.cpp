@@ -51,8 +51,10 @@ class ListenTest : public QObject
     }
     std::unique_ptr<Listen> listen(bool here = true)
     {
-        if (here)
+        if (here) {
             write(u"kept/small.bin"_s, "model");
+            QSettings(u"crumpet-home"_s, u"settings"_s).setValue("speech/tried", u"small.bin"_s);
+        }
         return std::make_unique<Listen>(dir->filePath("speech"), dir->filePath("kept"));
     }
 
@@ -67,6 +69,7 @@ private Q_SLOTS:
         qputenv("PATH", dir->filePath("bin").toUtf8() + ':' + path);
         qputenv("XDG_RUNTIME_DIR", dir->filePath("run").toUtf8());
         qputenv("XDG_CONFIG_HOME", dir->filePath("config").toUtf8());
+        QSettings(u"crumpet-home"_s, u"settings"_s).clear(); // Qt goes on using the folder of the first test.
         // "model" and its sum
         write(u"speech/models"_s, "# a list\nsmall.bin 5 9372c470eeadd5ecd9c3c74c2b3cb633f8e2f2fad799250a0f70d652b6b825e4 https://example.org/small.bin\n");
         write(u"said"_s, sound(600, 0) + sound(1200, 0.2) + sound(1500, 0));
@@ -96,7 +99,7 @@ private Q_SLOTS:
         Ear click;
         QCOMPARE(click.hear(sound(500, 0) + sound(60, 0.5) + sound(1000, 0)), Ear::Waits);
         Ear nobody;
-        QCOMPARE(nobody.hear(sound(6500, 0)), Ear::Waits);
+        QCOMPARE(nobody.hear(sound(9500, 0)), Ear::Waits);
         QCOMPARE(nobody.hear(sound(1000, 0)), Ear::Nothing);
         Ear soon; // In a quiet room, or with a microphone that leaves out what is not speech, somebody speaks at once.
         QCOMPARE(soon.hear(sound(300, 0, 0.0001) + sound(700, 0.1, 0.0001)), Ear::Hears);
@@ -152,7 +155,7 @@ private Q_SLOTS:
         QTest::newRow("no microphone") << QByteArray("exit 1") << QByteArray() << u"deaf"_s;
         QTest::newRow("silent microphone") << QByteArray("exec sleep 60") << QByteArray() << u"deaf"_s;
         QTest::newRow("unplugged") << QByteArray("head -c 64000 said; exec sleep 60") << QByteArray() << u"deaf"_s;
-        QTest::newRow("no words") << QByteArray("head -c 256000 /dev/zero; exec sleep 60") << QByteArray() << u"-"_s;
+        QTest::newRow("no words") << QByteArray("head -c 352000 /dev/zero; exec sleep 60") << QByteArray() << u"quiet"_s;
         QTest::newRow("it breaks") << QByteArray() << QByteArray("exit 3") << u"broken"_s;
         QTest::newRow("it hangs") << QByteArray() << QByteArray("exec sleep 60") << u"slow"_s;
         QTest::newRow("only sounds") << QByteArray() << QByteArray("echo ' [BLANK_AUDIO] (wind blowing) *sighs*'") << u"-"_s;
@@ -193,9 +196,9 @@ private Q_SLOTS:
         QVERIFY(!QFile::exists(proc));
         it->begin({});
         it->finish(); // before a word
-        QCOMPARE(heard.size(), 1);
-        QCOMPARE(heard[0][0].toString(), QString());
-        QCOMPARE(failed.size(), 0);
+        QCOMPARE(heard.size(), 0);
+        QCOMPARE(failed.size(), 1);
+        QCOMPARE(failed[0][0].toString(), u"quiet"_s);
     }
     /// The microphone gives sound bit by bit, for longer than its silence would be borne.
     void hearsALongSentence()
@@ -296,10 +299,15 @@ private Q_SLOTS:
         program(u"curl"_s, "for a; do [ \"$b\" = -o ] && o=$a; b=$a; done; printf model > \"$o\"");
         auto it = listen(false);
         QCOMPARE(it->got(), -1);
+        QSignalSpy came(it.get(), &Listen::came);
         it->get();
         QVERIFY(it->got() >= 0);
         QTRY_VERIFY(it->ready());
-        QTRY_COMPARE(it->got(), -1); // It has its name a moment before the script ends.
+        QCOMPARE(it->got(), -1);
+        QCOMPARE(came.size(), 1);
+        QVERIFY(read(u"read"_s).contains("--output-txt -f -")); // It was tried,
+        const QByteArray tone = read(u"was.wav"_s); // with sound in it.
+        QVERIFY(tone.startsWith("RIFF") && tone.size() > Ear::rate * 2 && tone.count('\x10') > Ear::rate / 3);
         QVERIFY(!it->begun());
         it->forget();
         QVERIFY(!it->ready() && !QFile::exists(dir->filePath("kept")));
@@ -309,7 +317,7 @@ private Q_SLOTS:
         it->get();
         QTRY_COMPARE(read(u"kept/small.bin.part"_s), "mo");
         QVERIFY(!it->begun());
-        const QString curl = u"/proc/"_s + QString::fromLatin1(read(u"curl"_s).trimmed());
+        const QString curl = u"/proc/"_s + QString::fromLatin1(read(u"curl"_s).trimmed()) + u"/exe"_s; // Also gone when only nobody asked how it ended.
         QVERIFY(QFile::exists(curl));
         it->forget();
         QTRY_VERIFY(!QFile::exists(curl));
@@ -339,6 +347,68 @@ private Q_SLOTS:
         QVERIFY(it->begun());
         it->forget();
         QVERIFY(!it->begun());
+    }
+    /// What came is tried once. A TV on which nobody would wait for a sentence says so, and keeps nothing of it.
+    void triesItOut_data()
+    {
+        QTest::addColumn<QByteArray>("reader");
+        QTest::addColumn<QString>("why");
+        QTest::newRow("too slow") << QByteArray("exec sleep 60") << u"weak"_s;
+        QTest::newRow("cannot run") << QByteArray("kill -ILL $$") << u"unable"_s;
+        QTest::newRow("ends badly") << QByteArray("exit 3") << u"unable"_s;
+    }
+    void triesItOut()
+    {
+        QFETCH(QByteArray, reader);
+        QFETCH(QString, why);
+        write(u"speech/get"_s, "#!/bin/bash\nmkdir -p \"$2\"; printf model > \"$2/$1\"\n");
+        QFile::setPermissions(dir->filePath("speech/get"), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+        const QByteArray works = read(u"bin/whisper-cli"_s);
+        program(u"whisper-cli"_s, reader);
+        const auto it = listen(false);
+        it->bearable = 700;
+        QSignalSpy failed(it.get(), &Listen::failed), came(it.get(), &Listen::came);
+        it->get();
+        QVERIFY(failed.wait());
+        QCOMPARE(failed.size(), 1);
+        QCOMPARE(failed[0][0].toString(), why);
+        QVERIFY(it->weak() && !it->ready() && !it->begun());
+        QCOMPARE(it->got(), -1);
+        QVERIFY(!QFile::exists(dir->filePath("kept")));
+        // Somebody wants to try it once more, perhaps after an update.
+        write(u"bin/whisper-cli"_s, works);
+        it->get();
+        QVERIFY(!it->weak());
+        QVERIFY(came.wait());
+        QVERIFY(it->ready() && !it->weak());
+        QCOMPARE(failed.size(), 1);
+    }
+    /// Turned off between the download and the try: nothing is fetched again, and it cannot listen before that.
+    void triesWhatWasHere()
+    {
+        write(u"kept/small.bin"_s, "model");
+        const auto it = listen(false);
+        QVERIFY(!it->ready());
+        QSignalSpy came(it.get(), &Listen::came);
+        it->get(); // There is no speech/get here.
+        QCOMPARE(it->got(), 100);
+        QVERIFY(it->begun() == false && !it->ready());
+        QVERIFY(came.wait());
+        QVERIFY(it->ready());
+        // Taken away while it is tried, nothing is said and nothing comes back.
+        it->forget();
+        QDir().mkpath(dir->filePath("kept"));
+        write(u"kept/small.bin"_s, "model");
+        program(u"whisper-cli"_s, "exec sleep 60");
+        it->bearable = 300;
+        QSignalSpy failed(it.get(), &Listen::failed);
+        it->get();
+        QCOMPARE(it->got(), 100);
+        it->forget();
+        QCOMPARE(it->got(), -1);
+        QTest::qWait(400);
+        QVERIFY(failed.isEmpty() && came.size() == 1);
+        QVERIFY(!it->ready() && !it->weak() && !it->begun());
     }
     /// The real list: two models, whole lines, and only over https from a fixed state.
     void theList()

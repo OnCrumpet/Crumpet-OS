@@ -126,5 +126,7 @@
  "Press the middle button": "가운데 버튼 누르기",
  "Hold the middle button": "가운데 버튼 길게 누르기",
  "Try these buttons now, or press %1 to start.": "지금 이 버튼을 눌러 보거나 %1 버튼을 눌러 시작하세요.",
- "Press %1 on an app": "앱에서 %1 버튼 누르기"
+ "Press %1 on an app": "앱에서 %1 버튼 누르기",
+ "Without the internet": "인터넷이 없을 때",
+ "What is on this device goes on working: your own photos, films and music, and apps that need no internet.": "이 기기에 있는 것은 계속 작동합니다. 내 사진, 영화, 음악과 인터넷이 필요 없는 앱입니다."
 }

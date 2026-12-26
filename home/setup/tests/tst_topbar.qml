@@ -118,6 +118,16 @@ Item {
             playing.plays = false
             playing.now = {}
             tryVerify(() => words() === 1)
+            // So does an update there. With letters of the usual size there is room for both.
+            for (const update of ["restart", "installing"]) {
+                device.update = update
+                tryVerify(() => words() === 0)
+                top.width = 1920
+                tryVerify(() => words() === 1)
+                top.width = 1200
+            }
+            device.update = ""
+            tryVerify(() => words() === 1)
             bar.focus = true
             bar.forceActiveFocus()
             for (let i = 0; i < 3; i++) keyClick(Qt.Key_Right)

@@ -15,8 +15,9 @@ Window {
     LayerShell.Window.layer: LayerShell.Window.LayerOverlay
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorBottom | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
     // The app under it keeps the keyboard, so that a film goes on. The keys are taken by keys.take().
-    // Over the home screen it needs the keyboard: Qt gives the focus to one window of a program.
-    LayerShell.Window.keyboardInteractivity: windows.works && windows.atHome && open ? LayerShell.Window.KeyboardInteractivityExclusive : LayerShell.Window.KeyboardInteractivityNone
+    // Over the home screen it needs the keyboard: Qt gives the focus to one window of a program. Over a game
+    // as well, until the menu is gone: a game that loses it stops, and nobody dies behind the menu.
+    LayerShell.Window.keyboardInteractivity: windows.works && !asksAnew.running && (windows.atHome ? open : stops && (open || giving.running)) ? LayerShell.Window.KeyboardInteractivityExclusive : LayerShell.Window.KeyboardInteractivityNone
     LayerShell.Window.exclusionZone: -1
     color: "transparent"
     title: "Crumpet menu"
@@ -29,21 +30,30 @@ Window {
     // counts their way down, and three presses would end on "Turn off" instead of "Settings".
     property bool atHome: true
     property var opened: []
+    property bool stops: false        // the app under it is a game that this makes stop
+    property bool aside: false        // and nobody steers it with a pointer
     property bool plays: false
     property var played: ({})
+    property bool apart: false        // the small picture has its place on the home screen, and is in no corner
     property bool chose: false        // there was more than one place for the sound
     readonly property var front: atHome || !opened.length ? null : opened[0]
 
-    function show() { atHome = windows.atHome; opened = [...windows.open]; plays = canPlay; played = playing.now; chose = sound.outputs.length > 1; batteries.look(); sheetless(); giving.stop(); open = true; visible = true; keys.take(menu); lines.toFirst(); lines.forceActiveFocus() }
-    function hide() { if (open) { open = false; giving.restart() } }
+    function show() { atHome = windows.atHome; apart = corner.atHome.width > 0; opened = [...windows.open]; stops = !!front?.id && pointer.stopsUnderMenu(front.id); aside = stops && !pointer.fits(front.id); plays = canPlay; played = playing.now; chose = sound.outputs.length > 1; batteries.look(); sheetless(); giving.stop(); open = true; visible = true; keys.take(menu); lines.toFirst(); lines.forceActiveFocus() }
+    // The game shows its own menu now. The remote would begin on what is under the pointer, such as "start again".
+    function hide() { if (open) { if (aside) pointer.outOfTheWay(); open = false; giving.restart() } }
     // A little later, or the app would get the end of the press that closed the menu.
     Timer { id: giving; interval: 300; onTriggered: if (!menu.keysElsewhere) keys.take(null) }
+    // The game ended under the menu, and KWin gave the keyboard to the home screen or another app. It comes back only to who asks anew.
+    Timer { id: asksAnew; interval: 100 }
+    readonly property string over: windows.front
+    onOverChanged: if (stops && open) asksAnew.start()
     // The TV was unplugged, and KWin took the menu away with it.
     onVisibleChanged: if (!visible) hide()
     // An app that was still starting came up under it and got the keyboard. The keys come here all
     // the same, but Qt would no longer show where the remote is.
     onActiveChanged: if (!active) Qt.callLater(() => { if (open) lines.forceActiveFocus() })
-    function sheetless() { sure = "" }
+    function sheetless() { sure = ""; choosing = false }
+    property bool choosing: false      // which of the open apps is to be the small second picture
     property string sure: ""           // the line that was pressed once and asks again
 
     readonly property var charges: {
@@ -74,9 +84,32 @@ Window {
         }
         return lines
     }
+    readonly property var fitting: opened.filter(app => corner.may(app.window))
+    /// The small second picture, or what makes one. A child has none: their time is counted by what is in front.
+    function smallLines(go) {
+        if (child) return []
+        const its = corner.now
+        if (its.window) {
+            const now = playing.small
+            return [{ kind: "head", label: qsTr("Small picture") },
+                { label: front && corner.may(front.window) ? qsTr("Change places") : qsTr("Make it large"), about: its.name, icon: its.icon, run: go(() => corner.swap()) },
+                { kind: "switch", label: qsTr("Hear the small one too"), sign: corner.heard ? "sound" : "silent", value: corner.heard, run: () => corner.heard = !corner.heard },
+                ...(now.app || now.title ? [{ kind: "media", label: now.title || now.app, about: "", sign: "film", value: now.plays, before: false, after: false, change: () => {}, run: () => playing.toggleSmall() }] : []),
+                // Nobody would see it move there.
+                ...(menu.apart ? [] : [{ label: qsTr("Move it to another corner"), sign: "move", run: () => corner.move() }]),
+                { label: qsTr("Close %1").arg(its.name), sign: "close", run: go(() => corner.close()) }]
+        }
+        if (!fitting.length) return []
+        const one = fitting.length === 1
+        return [{ kind: one ? "" : "go", label: qsTr("Small picture in a corner"), sign: "corner",
+            about: one ? qsTr("%1 goes on small, beside whatever you open next.").arg(fitting[0].name) : qsTr("One app goes on small, beside another."),
+            run: one ? go(() => corner.begin(fitting[0].window)) : () => { choosing = true; lines.toFirst() } }]
+    }
     readonly property var list: {
         const list = []
         const go = then => () => { menu.hide(); then() }
+        if (choosing) return [{ kind: "head", label: qsTr("Which one should be small?") },
+            ...fitting.map(app => ({ label: app.name, icon: app.icon, about: front && app.window === front.window ? qsTr("Then choose what to see large.") : "", run: go(() => corner.begin(app.window)) }))]
         if (front) {
             list.push({ label: qsTr("Home screen"), sign: "home", run: go(() => windows.goHome()) })
             // Which site is open in Browser is not known here, and to who came for that it is the app.
@@ -93,6 +126,7 @@ Window {
         if (plays) list.push({ kind: "media", label: now.title || now.app, about: now.by || (now.title ? now.app : ""), sign: "film", value: canPlay && now.plays,
             before: canPlay && now.previous, after: canPlay && now.next, change: by => !canPlay ? undefined : by > 0 ? now.next && playing.next() : now.previous && playing.previous(), run: () => { if (canPlay) playing.toggle() } })
         if (!front) list.push(...soundLines())
+        list.push(...smallLines(go))
         const others = opened.slice(front ? 1 : 0)
         if (others.length) list.push({ kind: "head", label: qsTr("Also open") })
         for (const app of others) list.push({ label: app.name, icon: app.icon, run: go(() => windows.goTo(app.window)) })
@@ -183,7 +217,7 @@ Window {
             anchors { top: head.bottom; topMargin: 28 * Look.u; bottom: parent.bottom; bottomMargin: 28 * Look.u; left: parent.left; right: parent.right; leftMargin: 28 * Look.u; rightMargin: 28 * Look.u }
             list: menu.list
             onCurrentIndexChanged: menu.sure = ""
-            onBack: menu.hide()
+            onBack: if (menu.choosing) { menu.choosing = false; lines.toFirst() } else menu.hide()
         }
     }
 }

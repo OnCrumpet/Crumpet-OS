@@ -126,5 +126,7 @@
  "Press the middle button": "中央のボタンを押す",
  "Hold the middle button": "中央のボタンを長押し",
  "Try these buttons now, or press %1 to start.": "今すぐこれらのボタンを試すか、%1を押して始めてください。",
- "Press %1 on an app": "アプリの上で%1を押す"
+ "Press %1 on an app": "アプリの上で%1を押す",
+ "Without the internet": "インターネットがないとき",
+ "What is on this device goes on working: your own photos, films and music, and apps that need no internet.": "このデバイスにあるものは引き続き使えます。自分の写真、映画、音楽と、インターネットを必要としないアプリです。"
 }

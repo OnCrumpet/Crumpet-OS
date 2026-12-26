@@ -120,6 +120,7 @@ Bluetooth::Bluetooth(QObject *parent)
         soon();
     });
     auto *start = m_manager.init();
+    m_start = start;
     connect(start, &BluezQt::InitManagerJob::result, this, [this, soon] {
         if (m_manager.isOperational()) {
             m_manager.registerAgent(m_agent);
@@ -133,6 +134,10 @@ Bluetooth::Bluetooth(QObject *parent)
 
 Bluetooth::~Bluetooth()
 {
+    // Both say something more as they go, when the timers here are gone already. That crash hid why the home screen ended.
+    if (m_start)
+        m_start->disconnect(this);
+    m_manager.disconnect(this);
     m_manager.unregisterAgent(m_agent);
 }
 

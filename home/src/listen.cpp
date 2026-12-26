@@ -40,7 +40,7 @@ Listen::Listen(const QString &folder, const QString &kept, QObject *parent)
         }
 
     // When the home screen crashes, no microphone stays on, and no download that nobody can stop.
-    for (QProcess *one : {&m_recorder, &m_reader, &m_get})
+    for (QProcess *one : {&m_recorder, &m_reader, &m_get, &m_try})
         one->setChildProcessModifier([] { ::prctl(PR_SET_PDEATHSIG, SIGTERM); });
     m_late.setSingleShot(true);
     connect(&m_late, &QTimer::timeout, this, [this] {
@@ -60,7 +60,7 @@ Listen::Listen(const QString &folder, const QString &kept, QObject *parent)
             read();
         else if (state == Ear::Nothing) {
             end();
-            Q_EMIT heard({});
+            Q_EMIT failed(u"quiet"_s);
         }
     });
     const auto deaf = [this] {
@@ -95,25 +95,29 @@ Listen::Listen(const QString &folder, const QString &kept, QObject *parent)
     connect(&m_look, &QTimer::timeout, this, &Listen::changed);
     m_get.setProcessChannelMode(QProcess::ForwardedChannels);
     connect(&m_get, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
-        m_look.stop();
-        m_settings.setValue("speech/comes", false);
-        Q_EMIT changed();
-        if (status != QProcess::NormalExit || code)
-            Q_EMIT failed(status == QProcess::NormalExit && code == 2 ? u"full"_s : u"lost"_s);
+        if (status == QProcess::NormalExit && !code)
+            tryOut();
+        else
+            arrived(status == QProcess::NormalExit && code == 2 ? u"full"_s : u"lost"_s);
     });
     connect(&m_get, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
-        if (error != QProcess::FailedToStart)
-            return;
-        m_look.stop();
-        m_settings.setValue("speech/comes", false);
-        Q_EMIT changed();
-        Q_EMIT failed(u"lost"_s);
+        if (error == QProcess::FailedToStart)
+            arrived(u"lost"_s);
     });
+    m_try.setStandardOutputFile(QProcess::nullDevice());
+    m_try.setProcessChannelMode(QProcess::ForwardedErrorChannel);
+    connect(&m_try, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) { arrived(status == QProcess::NormalExit && !code ? QString() : u"unable"_s); });
+    connect(&m_try, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart)
+            arrived(u"unable"_s);
+    });
+    m_tooLong.setSingleShot(true);
+    connect(&m_tooLong, &QTimer::timeout, this, [this] { arrived(u"weak"_s); });
 }
 
 Listen::~Listen()
 {
-    for (QProcess *one : {&m_recorder, &m_reader, &m_get}) {
+    for (QProcess *one : {&m_recorder, &m_reader, &m_get, &m_try}) {
         one->disconnect(this);
         one->terminate();
         if (!one->waitForFinished(1000))
@@ -129,11 +133,13 @@ bool Listen::able() const
 bool Listen::ready() const
 {
     // It only gets its name once it is whole and its sum is right.
-    return able() && QFileInfo(file()).size() == m_size;
+    return able() && QFileInfo(file()).size() == m_size && m_settings.value("speech/tried").toString() == m_name;
 }
 
 int Listen::got() const
 {
+    if (m_try.state() != QProcess::NotRunning)
+        return 100;
     if (m_get.state() == QProcess::NotRunning)
         return -1;
     return m_size ? int(qMin<qint64>(100, QFileInfo(file() + u".part"_s).size() * 100 / m_size)) : 0;
@@ -166,7 +172,7 @@ void Listen::finish()
         read();
     else {
         end();
-        Q_EMIT heard({});
+        Q_EMIT failed(u"quiet"_s);
     }
 }
 
@@ -176,13 +182,20 @@ void Listen::read()
     m_does = u"thinks"_s;
     m_recorder.kill();
     m_late.start(patience);
-    // What it hears by "-" it only writes out with --output-txt.
-    // It reads half a minute at a time, mostly silence here. 512 is the first ten seconds, in a third of the time.
-    m_reader.start(u"whisper-cli"_s, {u"-m"_s, file(), u"-l"_s, m_language, u"-t"_s, QString::number(qBound(1, QThread::idealThreadCount(), 4)), u"-ac"_s, u"512"_s,
-        u"--suppress-nst"_s, u"--no-timestamps"_s, u"--no-prints"_s, u"--prompt"_s, m_hint, u"--output-txt"_s, u"-f"_s, u"-"_s});
+    m_reader.start(u"whisper-cli"_s, how(m_hint));
     m_reader.write(sound);
     m_reader.closeWriteChannel();
     Q_EMIT changed();
+}
+
+QStringList Listen::how(const QString &hint) const
+{
+    // What it hears by "-" it only writes out with --output-txt.
+    // It reads half a minute at a time, mostly silence here. 512 is the first ten seconds, in a third of the time.
+    // Reading a doubtful sentence again up to five times, or in five ways at once, took longer and understood no more.
+    return {u"-m"_s, file(), u"-l"_s, m_language, u"-t"_s, QString::number(qBound(1, QThread::idealThreadCount(), 4)), u"-ac"_s, u"512"_s,
+        u"--no-fallback"_s, u"--beam-size"_s, u"1"_s, u"--best-of"_s, u"1"_s,
+        u"--suppress-nst"_s, u"--no-timestamps"_s, u"--no-prints"_s, u"--prompt"_s, hint, u"--output-txt"_s, u"-f"_s, u"-"_s};
 }
 
 /// Nothing goes on, and no sound is left.
@@ -217,29 +230,75 @@ QString Listen::wordsOf(const QString &written)
 
 void Listen::get()
 {
-    if (!able() || ready() || m_get.state() != QProcess::NotRunning)
+    if (!able() || ready() || got() >= 0)
         return;
+    m_settings.remove("speech/weak");
     m_settings.setValue("speech/comes", true);
     m_settings.sync(); // Also for when the power goes.
+    // Here already, but the TV was turned off before it was tried.
+    if (QFileInfo(file()).size() == m_size) {
+        tryOut();
+        return;
+    }
     m_get.start(m_folder + u"/get"_s, {m_name, m_kept});
     m_look.start();
     Q_EMIT changed();
 }
 
+/// Reads a second of a tone. That takes as long as a sentence, so it is known whether anybody would wait for one.
+void Listen::tryOut()
+{
+    m_look.stop();
+    QByteArray tone;
+    for (int i = 0; i < Ear::rate; ++i)
+        tone.append('\0').append(char(i / 36 % 2 ? 16 : -16)); // Little-endian, 222 times a second.
+    Ear ear;
+    ear.hear(QByteArray(Ear::rate, '\0') + tone);
+    ear.finish();
+    m_tooLong.start(bearable);
+    m_try.start(u"whisper-cli"_s, how({}));
+    m_try.write(ear.wav());
+    m_try.closeWriteChannel();
+    Q_EMIT changed();
+}
+
+/// The end of fetching it and trying it, with what went wrong.
+void Listen::arrived(const QString &why)
+{
+    m_look.stop();
+    m_tooLong.stop();
+    m_settings.setValue("speech/comes", false);
+    if (why.isEmpty())
+        m_settings.setValue("speech/tried", m_name);
+    if (why == "weak"_L1 || why == "unable"_L1) {
+        forget();
+        m_settings.setValue("speech/weak", true);
+    }
+    Q_EMIT changed();
+    if (why.isEmpty())
+        Q_EMIT came();
+    else
+        Q_EMIT failed(why);
+}
+
 void Listen::forget()
 {
     cancel();
-    if (m_get.state() != QProcess::NotRunning) {
-        m_get.blockSignals(true);
-        m_get.terminate();
-        if (!m_get.waitForFinished(2000)) {
-            m_get.kill();
-            m_get.waitForFinished(1000);
+    m_look.stop();
+    m_tooLong.stop();
+    for (QProcess *one : {&m_get, &m_try})
+        if (one->state() != QProcess::NotRunning) {
+            one->blockSignals(true);
+            one->terminate();
+            if (!one->waitForFinished(2000)) {
+                one->kill();
+                one->waitForFinished(1000);
+            }
+            one->blockSignals(false);
         }
-        m_get.blockSignals(false);
-        m_look.stop();
-    }
     QDir(m_kept).removeRecursively();
+    m_settings.remove("speech/tried");
+    m_settings.remove("speech/weak");
     m_settings.setValue("speech/comes", false);
     Q_EMIT changed();
 }

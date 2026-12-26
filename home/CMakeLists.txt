@@ -102,7 +102,7 @@ pkg_check_modules(OPUS REQUIRED IMPORTED_TARGET opusfile)
 add_executable(crumpet-home
     src/main.cpp src/agent.cpp src/aloud.cpp src/door.cpp src/apps.cpp src/windows.cpp src/keys.cpp src/pads.cpp src/pointer.cpp src/sound.cpp
     src/network.cpp src/device.cpp src/notices.cpp src/pictures.cpp src/tv.cpp src/bluetooth.cpp src/family.cpp
-    src/playing.cpp src/progress.cpp src/batteries.cpp src/clicks.cpp src/music.cpp src/sharper.cpp src/listen.cpp setup/src/setup.cpp weather/src/clock.cpp)
+    src/playing.cpp src/corner.cpp src/hush.cpp src/progress.cpp src/batteries.cpp src/clicks.cpp src/music.cpp src/sharper.cpp src/listen.cpp setup/src/setup.cpp weather/src/clock.cpp)
 target_compile_definitions(crumpet-home PRIVATE UI_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home/ui")
 target_link_libraries(crumpet-home PRIVATE choose decide KF6::ConfigCore Qt6::Quick Qt6::DBus Qt6::Svg KF6::Service
     KF6::KIOGui KF6::GlobalAccel KF6::PulseAudioQt KF6::Screen KF6::NetworkManagerQt KF6::BluezQt Plasma::KWaylandClient
@@ -124,6 +124,12 @@ add_test(NAME listen COMMAND listen-test)
 add_executable(playing-test tests/playing.cpp src/playing.cpp)
 target_link_libraries(playing-test PRIVATE Qt6::DBus Qt6::Test)
 add_test(NAME playing COMMAND dbus-run-session -- $<TARGET_FILE:playing-test>)
+# KWin's script as it is, with a stand-in for KWin.
+find_package(Qt6 6.8 REQUIRED COMPONENTS Qml)
+add_executable(corner-test tests/corner.cpp)
+target_compile_definitions(corner-test PRIVATE SCRIPT="${CMAKE_CURRENT_SOURCE_DIR}/session/kwin-script/contents/code/main.js")
+target_link_libraries(corner-test PRIVATE Qt6::Qml Qt6::Test)
+add_test(NAME corner COMMAND corner-test)
 add_executable(pads-test tests/pads.cpp src/pads.cpp)
 target_link_libraries(pads-test PRIVATE decide Qt6::Gui Qt6::Test)
 add_test(NAME pads COMMAND pads-test)

@@ -43,7 +43,7 @@ QtObject {
     readonly property int slow: device.calm ? 0 : 520
 
     /// A small sound for what the person did. Never over an app, or while something plays.
-    function click(name) { if (device.clicks === true && windows.atHome && !playing.plays) clicks.play(name) }
+    function click(name) { if (device.clicks === true && windows.atHome && !playing.any) clicks.play(name) }
     function icon(name) { return "image://app/" + encodeURIComponent(name || "application-x-executable") }
     function sign(name, colour) { return "image://sign/" + name + "/" + Qt.color(colour).toString().slice(-6) }
 }

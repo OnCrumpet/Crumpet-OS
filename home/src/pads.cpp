@@ -57,6 +57,14 @@ Pads::Pads(bool takes, QObject *parent)
     });
     connect(qGuiApp, &QGuiApplication::focusWindowChanged, this, &Pads::settleAll);
     look();
+    m_started = true;
+}
+
+static QVariantMap wordsOf(const decide::Buttons &buttons)
+{
+    if (buttons.ok.isEmpty())
+        return {};
+    return {{u"ok"_s, buttons.ok}, {u"back"_s, buttons.back}, {u"more"_s, buttons.more}, {u"home"_s, buttons.saysHome}};
 }
 
 void Pads::look()
@@ -93,6 +101,12 @@ void Pads::look()
         m_pads.insert(path, pad);
         settleWhose(pad);
         takeUpLast(); // One without a cable may only be here now.
+        // Steam makes one of its own for each game, which nobody has in their hands.
+        if (m_started && pad->which != "28de:11ff"_L1) {
+            char name[128] = {};
+            ioctl(file, EVIOCGNAME(sizeof name - 1), name);
+            Q_EMIT plugged(QString::fromUtf8(name).trimmed(), wordsOf(pad->buttons));
+        }
     }
 }
 
@@ -186,9 +200,7 @@ void Pads::nowLast(const QString &which)
 void Pads::takeUp(const Pad &pad)
 {
     nowLast(pad.which);
-    QVariantMap now;
-    if (!pad.buttons.ok.isEmpty())
-        now = {{u"ok"_s, pad.buttons.ok}, {u"back"_s, pad.buttons.back}, {u"more"_s, pad.buttons.more}, {u"home"_s, pad.buttons.saysHome}};
+    const QVariantMap now = wordsOf(pad.buttons);
     if (now == m_buttons)
         return;
     m_buttons = now;

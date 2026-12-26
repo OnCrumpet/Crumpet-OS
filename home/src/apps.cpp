@@ -427,8 +427,13 @@ void Apps::begin(const QString &id, const QList<QUrl> &urls, const QVariantMap &
     auto app = service(id);
     if (!app || !m_starting.isEmpty() || (m_held && !decide::mayStart(id, m_may, m_offered, m_lent)))
         return;
-    m_starting = about(id);
-    m_starting.insert(as);
+    QVariantMap starting = about(id);
+    starting.insert(as);
+    if (!m_sure && m_mayStart && !m_mayStart(id, starting.value(u"name"_s).toString())) {
+        m_waiting = [this, id, urls, as, exec] { begin(id, urls, as, exec); };
+        return;
+    }
+    m_starting = starting;
     m_process = m_waits = 0;
     inFrontIs(id);
     m_left.removeIf([&](const auto &left) { return showsIn(id, left.key()); }); // Somebody wants it again.
@@ -439,6 +444,14 @@ void Apps::begin(const QString &id, const QList<QUrl> &urls, const QVariantMap &
         app->setExec(exec);
     }
     run(app, urls);
+}
+
+void Apps::goAhead()
+{
+    m_sure = true;
+    if (const auto waiting = std::exchange(m_waiting, {}))
+        waiting();
+    m_sure = false;
 }
 
 void Apps::start(const QString &id)

@@ -269,7 +269,7 @@ FocusScope {
             asks(qsTr("Find something"), "search", qsTr("Only what you want to look for, and only after you chose where. YouTube, Crumpet Market or the search engine of Crumpet Browser gets the words.")),
             asks(qsTr("Your backups"), "backup", qsTr("Only to a place that you connected in Backup. They are locked with your code before they leave.")),
             ...(listen.able ? [{ kind: "switch", label: qsTr("Understand what you say"), sign: "microphone", value: listen.ready || listen.got >= 0,
-                about: listen.got >= 0 ? qsTr("Downloading: %1%").arg(listen.got) : listen.ready ? qsTr("The TV listens only while “Find something” shows it. What you say stays on this TV.") : qsTr("A download of %1 MB from %2. What you say stays on this TV.").arg(listen.size).arg(listen.from),
+                about: listen.got >= 0 ? qsTr("Downloading: %1%").arg(listen.got) : listen.ready ? qsTr("The TV listens only while “Find something” shows it. What you say stays on this TV.") : listen.weak ? qsTr("This TV could not understand speech the last time. To try again, it needs a download of %1 MB from %2.").arg(listen.size).arg(listen.from) : qsTr("A download of %1 MB from %2. What you say stays on this TV.").arg(listen.size).arg(listen.from),
                 run: () => listen.ready || listen.got >= 0 ? listen.forget() : listen.get() }] : []),
             { kind: "says", sign: "info", label: qsTr("Whoever is asked sees your internet address"), about: qsTr("That is so with everything on the internet.") },
             { kind: "head", label: qsTr("Apps") },

@@ -7,6 +7,7 @@
 #include "batteries.h"
 #include "bluetooth.h"
 #include "clicks.h"
+#include "corner.h"
 #include "device.h"
 #include "door.h"
 #include "family.h"
@@ -121,11 +122,16 @@ int main(int argc, char **argv)
     Family family;
     Door door([&family] { return family.who() == "grown"_L1; });
     Clock bells(false);
+    Corner corner(&windows, &apps, &playing, [&family] { return family.who() == "grown"_L1; });
     Pin systemPin(Pin::System);
     // Held here and not in the interface, which people may have changed.
     const auto hold = [&] {
         const QVariantMap child = family.child().toMap();
         const bool grown = family.who() == "grown"_L1;
+        // A child's time is counted for what is in front, and a grown-up's film is not theirs. Main.qml ends it
+        // sooner, when the remote is handed over, and says when a grown-up is back.
+        if (!grown)
+            corner.end();
         const QStringList may = child.value(u"apps"_s).toStringList();
         apps.hold(!grown, may, child.value(u"id"_s).toString(), family.lent());
         // While nobody has said who they are, what the grown-ups left open stays open, covered.
@@ -157,8 +163,10 @@ int main(int argc, char **argv)
     QObject::connect(&tv, &Tv::home, &keys, &Keys::askHome);
     QObject::connect(&tv, &Tv::menu, &keys, &Keys::askMenu);
     QObject::connect(&tv, &Tv::turnedOff, &device, [&](bool shown) {
-        if (shown)
+        if (shown) {
+            corner.rest();
             sound.pauseAll();
+        }
         if (tv.follows())
             device.sleep();
     });
@@ -195,6 +203,7 @@ int main(int argc, char **argv)
         context->setContextProperty(u"door"_s, &door);
         context->setContextProperty(u"asker"_s, &asker);
         context->setContextProperty(u"listen"_s, &listen);
+        context->setContextProperty(u"corner"_s, &corner);
         engine->load(QUrl::fromLocalFile(files + u"/Main.qml"_s));
         return engine;
     };
@@ -218,5 +227,6 @@ int main(int argc, char **argv)
         QDBusConnection::sessionBus().send(change);
     }, Qt::ConnectionType(Qt::QueuedConnection | Qt::SingleShotConnection));
     door.open();
+    corner.open();
     return app.exec();
 }

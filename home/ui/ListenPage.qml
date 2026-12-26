@@ -11,6 +11,9 @@ FocusScope {
     property string trouble
     property bool covered: false      // by something that takes the keys, or an app
     readonly property bool thinks: listen.does === "thinks"
+    property int longAfter: 6000      // milliseconds of thinking, then it says that it goes on
+    property bool lasts: false
+    onThinksChanged: lasts = false
     readonly property var spokenTitle: [title.text, state.text]
     anchors.fill: parent
     visible: false
@@ -38,8 +41,14 @@ FocusScope {
             page.hide()
             then(words)
         }
-        function onFailed(why) { if (why === "lost" || why === "full") return; page.trouble = why === "deaf" ? qsTr("No sound came from the microphone.") : qsTr("That did not work") }
+        // What is not among these is about the download, not about this page.
+        function onFailed(why) {
+            const says = { deaf: qsTr("No sound came from the microphone."), quiet: qsTr("The TV heard nothing. Press OK, then say it."),
+                           slow: qsTr("That took this TV too long. Try again, or type it."), broken: qsTr("The TV could not turn that into words. Try again, or type it.") }
+            if (says[why]) page.trouble = says[why]
+        }
     }
+    Timer { interval: page.longAfter; running: page.thinks; onTriggered: page.lasts = true }
     Keys.onPressed: event => {
         event.accepted = true
         if (event.key === Qt.Key_Escape || event.key === Qt.Key_Back) hide()
@@ -70,7 +79,7 @@ FocusScope {
                 Sign { anchors.centerIn: parent; name: "microphone"; size: 76 * Look.u; colour: Look.text }
             }
         }
-        Words { id: state; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: page.trouble || (page.thinks ? qsTr("One moment") : qsTr("The TV is listening. Say it now.")); font.pixelSize: 32 * Look.u }
+        Words { id: state; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: page.trouble || (page.thinks ? page.lasts ? qsTr("The TV is still working it out. On some TVs this takes a while.") : qsTr("One moment") : qsTr("The TV is listening. Say it now.")); font.pixelSize: 32 * Look.u }
         ButtonRow {
             id: buttons
             anchors.horizontalCenter: parent.horizontalCenter

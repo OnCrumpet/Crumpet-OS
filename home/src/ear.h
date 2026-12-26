@@ -18,7 +18,7 @@ public:
 
     static constexpr int rate = 16000, piece = rate / 50; ///< 20 ms
     // In pieces: how long it waits for a word, how long a sentence may be, and the quiet that ends it.
-    static constexpr int patience = 350, longest = 400, pause = 50, before = 20;
+    static constexpr int patience = 500, longest = 400, pause = 50, before = 20;
 
 private:
     void step(double loud);

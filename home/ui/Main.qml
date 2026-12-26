@@ -28,8 +28,10 @@ Window {
         closeAll()
         if (asking) pinPage.leave()
         settings.shown = false
-        // Asked at once, or an app would be heard or seen a little longer.
-        if (shut) { apps.arrived(); sound.pauseAll() }
+        // Asked at once, or an app would be heard or seen a little longer. Not by `shut`, which still says
+        // what was true of the stage before.
+        if (stage === "who" || stage === "over") { apps.arrived(); corner.end(); sound.pauseAll() }
+        if (stage === "grown" || stage === "child") corner.back()
         windows.goHome()
         // Later, since a page that is not shown yet cannot have the remote.
         Qt.callLater(arrive)
@@ -226,12 +228,12 @@ Window {
         }
     }
     Sheet { id: sheet }
-    Keyboard { id: keyboard; knows: place }
+    Keyboard { id: keyboard; knows: place; spared: corner.now.window && windows.atHome ? 0.17 * height : 0 }
     ListenPage { id: listening; covered: window.wayCovered || window.shut || window.tvOff || !windows.atHome }
     Ask {
         id: ask
         // The titles of the settings, in the language of the screen.
-        places: settings.sections.map(section => ({ id: section.name, name: section.label }))
+        places: [{ id: "", name: qsTr("Settings") }, ...settings.sections.map(section => ({ id: section.name, name: section.label }))]
         onType: what => { keyboard.from = home; keyboard.ask(what) }
         onSpeak: what => { listening.from = home; listening.ask(what) }
         onChoose: what => { sheet.from = home; sheet.ask(what) }
@@ -272,7 +274,7 @@ Window {
     Binding {
         target: music
         property: "fits"
-        value: windows.atHome && !starting.shown && !playing.plays && !keys.resting && !window.lit && !window.tvOff && sound.works && !sound.muted && !listening.visible
+        value: windows.atHome && !starting.shown && !playing.any && !keys.resting && !window.lit && !window.tvOff && sound.works && !sound.muted && !listening.visible
     }
     // Which of its layers play. Each of these has a feeling of its own (music/README.md). While
     // someone types, and after five minutes alone, only the ambience stays.
@@ -296,7 +298,17 @@ Window {
     readonly property int watched: settings.watching && device.update === "installing" ? device.updateDone : -1
     onWatchedChanged: if (watched < 0 && settings.watching) music.installed(device.update !== "failed"); else music.percent = watched
     Connections { target: tv; function onTurnedOff() { window.tvOff = true } }
-    Connections { target: listen; function onFailed(why) { if (why === "lost" || why === "full") notes.say({ icon: "dialog-information", title: qsTr("The download did not work"), text: why === "full" ? qsTr("There is not enough room on this device.") : qsTr("Try again in Settings, under Privacy.") }) } }
+    Connections {
+        target: listen
+        function onCame() { notes.say({ icon: "dialog-information", title: qsTr("The TV can listen now"), text: qsTr("Choose “Find something” and say it.") }) }
+        function onFailed(why) {
+            const says = { full: [qsTr("The download did not work"), qsTr("There is not enough room on this device.")],
+                           lost: [qsTr("The download did not work"), qsTr("Try again in Settings, under Privacy.")],
+                           weak: [qsTr("This TV cannot understand speech"), qsTr("It would take too long. You can still type.")],
+                           unable: [qsTr("This TV cannot understand speech"), qsTr("What it needs for that does not run here. You can still type.")] }[why]
+            if (says) notes.say({ icon: "dialog-information", title: says[0], text: says[1] })
+        }
+    }
     Connections { target: keys; function onTouched() { window.tvOff = false } }
 
     QuickMenu {
@@ -307,6 +319,34 @@ Window {
         onWantsHelp: window.goToApp("io.github.oncrumpet.help")
         onSettings: window.settingsFrom(windows.front, "")
     }
+    // The small second picture, which the quick menu makes and steers.
+    Connections {
+        target: corner
+        function onRoom(name) { notes.say({ topic: "corner", icon: "dialog-information", title: qsTr("%1 is small now").arg(name), text: qsTr("Open what you want to see large. Hold Home for the small picture.") }) }
+        function onRefused(name) { notes.say({ topic: "corner", icon: "dialog-warning", title: qsTr("%1 cannot be a small picture").arg(name), text: qsTr("It only works as large as it is. It goes on as before.") }) }
+        function onSlow(name) { notes.say({ topic: "corner-waits", icon: "clock", title: qsTr("%1 is getting small").arg(name), text: qsTr("It needs a moment.") }) }
+        function onWaited() { notes.drop("corner-waits") }
+        function onLate(name) { notes.say({ topic: "corner", icon: "dialog-warning", title: qsTr("%1 did not get small in time").arg(name), text: qsTr("It may have been busy. Try it once more.") }) }
+        function onWouldEnd(name, small) {
+            sheet.from = settings.shown ? settings : home
+            sheet.ask({ title: qsTr("Open %1 instead of the small picture?").arg(name), text: qsTr("%1 shows one page at a time. The one in the corner would close.").arg(small), choices: [
+                { label: qsTr("Open %1").arg(name), sign: "open", run: () => corner.goAhead() },
+                { label: qsTr("Keep the small picture"), sign: "corner" }] })
+        }
+    }
+    // With large words a question is wider, and the small picture would hide some of its text there. In its corner it hides less.
+    readonly property rect smallAt: {
+        const nowhere = Qt.rect(0, 0, 0, 0)
+        if (!windows.atHome || stage !== "grown" || starting.shown || (sheet.shown && device.size > 1)) return nowhere
+        if (keyboard.visible) return smallAbove(0.125)
+        return settings.shown ? smallAbove(150 * Look.u / height) : home.cornerPlace
+    }
+    /// The settings and the keyboard need all of the screen but its upper edge, beside the clock.
+    function smallAbove(part) {
+        const end = (Look.side + 230 * Look.u) / width
+        return Qt.rect(place.rightToLeft ? end : 1 - end - part, 0.028, part, part)
+    }
+    Binding { target: corner; property: "atHome"; value: window.smallAt }
     /// The app that hears the keys: none with anything of ours over it, or a PIN to enter.
     readonly property string hears: {
         const free = !windows.atHome && !menu.open && !pinPage.open && !ringing.open && !window.shut
@@ -403,6 +443,19 @@ Window {
     Connections { target: apps; function onStartingChanged() { if (apps.starting.id && !apps.starting.again) reader.tell([apps.starting.name]) } }
     // Somebody with a controller in their hands would think that the game is broken.
     Connections { target: apps; function onStartingChanged() { const game = Games.find(apps.starting.id); if (game && !apps.starting.again && game.pad && pads.buttons.ok) notes.say({ topic: "pad", icon: "input-gaming", title: game.name, text: game.pad }) } }
+    // The controller itself often shows nothing, and some take a while. One with a loose cable is not said again and again.
+    property var padSaid: ({ name: "", left: 0 })
+    Connections {
+        target: pads
+        function onUnplugged() { window.padSaid = { name: window.padSaid.name, left: Date.now() }; notes.drop("plugged") }
+        function onPlugged(name, buttons) {
+            const again = name === window.padSaid.name && Date.now() - window.padSaid.left < 180000
+            window.padSaid = { name: name, left: window.padSaid.left }
+            if (again) return
+            const leads = !buttons.ok ? "" : buttons.home ? qsTr("Home leads to the home screen") : qsTr("The middle button leads to the home screen")
+            notes.say({ topic: "plugged", icon: "input-gaming", title: qsTr("A controller is connected"), text: [name, leads].filter(one => one).join("\n") })
+        }
+    }
     Notes { id: notes; screen: window.screen; menuOpen: menu.open; onNoteChanged: if (note && !note.again) reader.tell([note.title, note.text], note.id) }
 
     property string cameFrom: ""       // the window that asked for a page of the settings
@@ -539,7 +592,7 @@ Window {
         }
         sheet.from = home
         sheet.ask({ title: qsTr("Remove %1 from this TV?").arg(app.name), icon: app.icon,
-            text: (along.length ? qsTr("This also removes %1.").arg(along.join(", ")) + " " : "") + (app.entryOnly ? qsTr("If you signed in there, you still are. Crumpet Market lists it until you remove it there too.") : app.flatpak ? qsTr("You can add it again from Crumpet Market. What it saved stays on this device.") : qsTr("You can add it again from Crumpet Market. You may have to sign in again.")), choices: [
+            text: (along.length ? qsTr("This also removes %1.").arg(along.join(", ")) + " " : "") + (app.entryOnly ? qsTr("It is then gone from the home screen. If you signed in on the website, you still are. Crumpet Market still shows it as added. To add it again, remove it there first.") : app.flatpak ? qsTr("You can add it again from Crumpet Market. What it saved stays on this device.") : qsTr("You can add it again from Crumpet Market. You may have to sign in again.")), choices: [
             { label: qsTr("Leave it as it is"), sign: "close" },
             { label: qsTr("Remove it"), sign: "bin", danger: true, about: browser ? qsTr("Its page may still be open in Crumpet Browser.") : "", run: away }] })
     }

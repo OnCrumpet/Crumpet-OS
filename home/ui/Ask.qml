@@ -32,7 +32,7 @@ QtObject {
     function write(before) {
         const phone = apps.about("io.github.oncrumpet.remote").name
         type({ title: qsTr("What do you feel like?"),
-               about: examples
+               about: (listen.got >= 0 ? qsTr("The TV cannot listen yet. The download is at %1%.").arg(listen.got) + "\n" : "") + examples
                    + (phone ? "\n" + qsTr("Or say it to a phone: connect it in “%1”, then speak on its page for typing.").arg(phone) : ""),
                finish: qsTr("Find"), least: 1, capital: true, leads: true, text: before || "", done: sentence => asked(sentence) })
     }
@@ -44,18 +44,21 @@ QtObject {
         // Only when one of them would send it somewhere.
         const sends = found.find(one => ["video", "web"].includes(one.does) && one.words)
         // The very words that would go out, without "please play".
-        choose({ title: "“" + (sends ? sends.words : sentence.trim()) + "”", text: sends ? qsTr("Nothing was sent yet. Where do you want to look?") : "",
-                 choices: [...found.map(one => Object.assign(shown(one), { run: () => go(one) })),
+        const title = sends ? sends.words : sentence.trim()
+        choose({ title: "“" + title + "”", text: sends ? qsTr("Nothing was sent yet. Where do you want to look?") : "",
+                 choices: [...found.map(one => Object.assign(shown(one, title), { run: () => go(one) })),
                            { label: qsTr("Change the words"), sign: "keyboard", run: () => write(sentence.trim()) }] })
     }
-    function shown(one) {
+    /// Where other words than those in the title would go out, they are shown.
+    function shown(one, title) {
+        const other = one.words !== title ? "“" + one.words + "”" : ""
         switch (one.does) {
-        case "video": return !one.words ? { label: qsTr("Open %1").arg("YouTube"), sign: "film" } : { label: qsTr("On YouTube"), sign: "film", about: qsTr("%1 gets these words.").arg("YouTube") }
-        case "web": return { label: qsTr("On the web"), sign: "globe", about: qsTr("%1 gets these words.").arg(asker.webHost()) }
+        case "video": return !one.words ? { label: qsTr("Open %1").arg("YouTube"), sign: "film" } : { label: qsTr("On YouTube"), sign: "film", about: other || qsTr("%1 gets these words.").arg("YouTube") }
+        case "web": return { label: qsTr("On the web"), sign: "globe", about: other ? other + " · " + asker.webHost() : qsTr("%1 gets these words.").arg(asker.webHost()) }
         case "site": return { label: qsTr("Open %1").arg(one.words.replace(/^https?:\/\//i, "")), sign: "globe" }
         case "market": return { label: qsTr("In Crumpet Market"), sign: "market", about: qsTr("Apps and games: %1").arg(one.words) }
         case "radio": return { label: qsTr("On the radio"), sign: "music", about: qsTr("Stations with this, from your country.") }
-        case "place": return { label: (places.find(place => place.id === one.id) || { name: "" }).name, sign: "settings", about: qsTr("In Settings") }
+        case "place": return { label: (places.find(place => place.id === one.id) || { name: "" }).name, sign: "settings", about: one.id ? qsTr("In Settings") : "" }
         default: { const app = apps.about(one.id); return { label: qsTr("Open %1").arg(app.name), sign: "open", about: app.about || "" } }
         }
     }

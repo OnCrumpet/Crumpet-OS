@@ -24,6 +24,8 @@ class Listen : public QObject
     Q_PROPERTY(int got READ got NOTIFY changed)
     /// It was cut off, as when the TV was turned off. Not when it failed: that was said, and is for a person to try again.
     Q_PROPERTY(bool begun READ begun NOTIFY changed)
+    /// It was here, and this TV took too long with it or could not run it at all. So it was taken away again.
+    Q_PROPERTY(bool weak READ weak NOTIFY changed)
     /// Whether somebody was asked about the download. Once is enough: after that it is in the settings.
     Q_PROPERTY(bool offered READ offered WRITE setOffered NOTIFY changed)
     /// In millions of bytes, and the site that it comes from.
@@ -40,6 +42,7 @@ public:
     double level() const { return m_ear ? m_ear->level() : 0; }
     int got() const;
     bool begun() const { return got() < 0 && m_settings.value("speech/comes", false).toBool(); }
+    bool weak() const { return m_settings.value("speech/weak", false).toBool(); }
     int size() const { return int((m_size + 500000) / 1000000); }
     QString from() const { return m_from; }
     bool offered() const { return m_settings.value("speech/offered", false).toBool(); }
@@ -57,27 +60,35 @@ public:
     /// What the program wrote, without what it says of sounds: "[MUSIC]", "(wind)".
     static QString wordsOf(const QString &written);
     /// Milliseconds after which reading is given up.
-    int patience = 30000;
+    int patience = 90000;
+    /// The same for the one try after the download, whose sentence is as long to read as any other.
+    int bearable = 20000;
     /// And after which a microphone without any sound is given up.
     int deaf = 5000;
 Q_SIGNALS:
     void changed();
     void leveled();
-    /// Empty when nothing was said, or nothing understood.
+    /// Empty when nothing was understood.
     void heard(const QString &words);
-    /// "deaf": no sound came from a microphone. "slow", "broken": reading it. "lost", "full": the download.
+    /// "deaf": no sound came from a microphone. "quiet": it came, but nobody spoke. "slow", "broken": reading it.
+    /// "lost", "full": the download. "weak", "unable": the try after it, in the same way.
     void failed(const QString &why);
+    /// The download is here, and this TV can read with it.
+    void came();
 
 private:
+    void tryOut();
+    void arrived(const QString &why);
     void read();
+    QStringList how(const QString &hint) const;
     void end();
     QString file() const { return m_kept + u'/' + m_name; }
     const QString m_folder, m_kept;
     QString m_name, m_from, m_language = QStringLiteral("en"), m_does, m_hint;
     qint64 m_size = 0;
     std::unique_ptr<Ear> m_ear;
-    QProcess m_recorder, m_reader, m_get;
-    QTimer m_late, m_look;
+    QProcess m_recorder, m_reader, m_get, m_try;
+    QTimer m_late, m_look, m_tooLong;
     rlim_t m_dumps = RLIM_INFINITY;
     QSettings m_settings;
 };
