@@ -616,5 +616,9 @@
  "%1 is small now": "%1이(가) 작아졌습니다",
  "Open what you want to see large. Hold Home for the small picture.": "크게 볼 것을 여세요. 작은 화면은 홈 버튼을 길게 눌러 조절합니다.",
  "%1 cannot be a small picture": "%1은(는) 작은 화면으로 볼 수 없습니다",
- "It only works as large as it is. It goes on as before.": "이 앱은 큰 화면에서만 작동합니다. 이전처럼 계속됩니다."
+ "It only works as large as it is. It goes on as before.": "이 앱은 큰 화면에서만 작동합니다. 이전처럼 계속됩니다.",
+ "Open %1 instead of the small picture?": "작은 화면 대신 %1을(를) 열까요?",
+ "%1 shows one page at a time. The one in the corner would close.": "%1은(는) 한 번에 한 페이지만 보여 줍니다. 구석에 있는 페이지는 닫힙니다.",
+ "Open %1": "%1 열기",
+ "Keep the small picture": "작은 화면 유지"
 }

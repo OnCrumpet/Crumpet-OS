@@ -616,5 +616,9 @@
  "%1 is small now": "%1 を小さくしました",
  "Open what you want to see large. Hold Home for the small picture.": "大きく見たいものを開いてください。小さい画面の操作はホームボタンを長押しします。",
  "%1 cannot be a small picture": "%1 は小さい画面にできません",
- "It only works as large as it is. It goes on as before.": "このアプリは大きい画面でしか使えません。これまでどおり続きます。"
+ "It only works as large as it is. It goes on as before.": "このアプリは大きい画面でしか使えません。これまでどおり続きます。",
+ "Open %1 instead of the small picture?": "小さい画面の代わりに %1 を開きますか？",
+ "%1 shows one page at a time. The one in the corner would close.": "%1 が表示できるページは一度に1つです。隅のページは閉じます。",
+ "Open %1": "%1 を開く",
+ "Keep the small picture": "小さい画面を残す"
 }

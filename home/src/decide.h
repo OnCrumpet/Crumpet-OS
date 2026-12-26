@@ -55,6 +55,8 @@ QStringList namesOf(const QList<std::pair<QString, QString>> &windows);
 bool isOnlySite(const QString &id, const QString &path);
 /// A website that Crumpet Browser or Crumpet Market put among the apps. They all show in the browser's own window.
 bool isWebApp(const QString &id);
+/// Whether opening `id` shows it in the window that shows `open` now: the browser has one, also for websites with a tile.
+bool takesWindowOf(const QString &id, const QString &open);
 /// Whether it starts Crumpet Browser, whose parental lock then counts. Crumpet Market also makes entries for others.
 bool opensOurBrowser(const QStringList &exec);
 /// Which app a program with this command line opens, or an empty text: of Flatpak and of our browser.

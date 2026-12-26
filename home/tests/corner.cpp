@@ -63,6 +63,18 @@ private Q_SLOTS:
         say(QStringLiteral("workspace.add(make('game'))"));
         QCOMPARE(say(QStringLiteral("layers()")), QStringLiteral("--+-"));
     }
+    // The home screen has a place where it covers no tile. Back in its corner, it is as large as it was there.
+    void theHomeScreenHasAPlaceForIt()
+    {
+        say(QStringLiteral("ring('hives'); place.at = [0.65, 0.125, 0.25, 0.25]; press()"));
+        QCOMPARE(say(QStringLiteral("at('hives')")), QStringLiteral("1248 135 480 270"));
+        // One of a size of its own does not get out of it.
+        say(QStringLiteral("all[2].frameGeometry = { x: 0, y: 0, width: 900, height: 500 }"));
+        QCOMPARE(say(QStringLiteral("at('hives')")), QStringLiteral("1248 135 480 270"));
+        say(QStringLiteral("ring('hives')"));
+        QCOMPARE(say(QStringLiteral("at('hives')")), QStringLiteral("1301 713 576 324"));
+        QCOMPARE(say(QStringLiteral("placed.length")), QStringLiteral("1"));
+    }
     void placesAreChanged()
     {
         say(QStringLiteral("ring('hives'); ring('film')"));

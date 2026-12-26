@@ -1,11 +1,13 @@
 #include "corner.h"
 #include "apps.h"
+#include "decide.h"
 #include "playing.h"
 #include "windows.h"
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCall>
 #include <QJsonDocument>
+#include <QJsonArray>
 #include <QJsonObject>
 
 using namespace Qt::StringLiterals;
@@ -32,6 +34,14 @@ Corner::Corner(Windows *windows, Apps *apps, Playing *playing, std::function<boo
             m_playing->rest(m_windows->whose(m_large));
             m_large.clear();
         }
+    });
+    // The browser has one window, for each website that has a tile too. The page in the corner would go without a word.
+    apps->setMayStart([this](const QString &id, const QString &name) {
+        const QVariantMap small = now();
+        if (!decide::takesWindowOf(id, small.value(u"id"_s).toString()))
+            return true;
+        Q_EMIT wouldEnd(name, small.value(u"name"_s).toString());
+        return false;
     });
     // KWin's script did not answer, as in a session without it. Then nothing has become small.
     m_late.setSingleShot(true);
@@ -137,6 +147,20 @@ void Corner::close()
         m_windows->closeApp(m_window);
 }
 
+void Corner::goAhead()
+{
+    m_apps->goAhead();
+}
+
+void Corner::setAtHome(const QRectF &place)
+{
+    if (place == m_atHome)
+        return;
+    m_atHome = place;
+    if (!m_window.isEmpty())
+        ring();
+}
+
 void Corner::rest()
 {
     m_goesOn = m_thenGoesOn = m_frontGoesOn = false;
@@ -195,7 +219,10 @@ void Corner::ring()
 
 QString Corner::Place() const
 {
-    return QString::fromUtf8(QJsonDocument(QJsonObject{{u"window"_s, m_window}, {u"spot"_s, m_settings.value(u"corner"_s, u"bottom right"_s).toString()}}).toJson(QJsonDocument::Compact));
+    QJsonObject its{{u"window"_s, m_window}, {u"spot"_s, m_settings.value(u"corner"_s, u"bottom right"_s).toString()}};
+    if (!m_atHome.isEmpty())
+        its[u"at"_s] = QJsonArray{m_atHome.x(), m_atHome.y(), m_atHome.width(), m_atHome.height()};
+    return QString::fromUtf8(QJsonDocument(its).toJson(QJsonDocument::Compact));
 }
 
 void Corner::Placed(const QString &window, bool fits)

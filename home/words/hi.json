@@ -616,5 +616,9 @@
  "%1 is small now": "%1 अब छोटा है",
  "Open what you want to see large. Hold Home for the small picture.": "जो बड़ा देखना है उसे खोलें। छोटी तस्वीर के लिए होम दबाए रखें।",
  "%1 cannot be a small picture": "%1 छोटी तस्वीर नहीं बन सकता",
- "It only works as large as it is. It goes on as before.": "यह ऐप सिर्फ़ बड़े आकार में चलता है। यह पहले जैसा चलता रहेगा।"
+ "It only works as large as it is. It goes on as before.": "यह ऐप सिर्फ़ बड़े आकार में चलता है। यह पहले जैसा चलता रहेगा।",
+ "Open %1 instead of the small picture?": "छोटी तस्वीर की जगह %1 खोलें?",
+ "%1 shows one page at a time. The one in the corner would close.": "%1 एक समय में एक ही पेज दिखाता है। कोने वाला पेज बंद हो जाएगा।",
+ "Open %1": "%1 खोलें",
+ "Keep the small picture": "छोटी तस्वीर रखें"
 }
