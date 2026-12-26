@@ -78,7 +78,10 @@ FocusScope {
         const key = (keys[row] || [])[column]
         return !key ? [] : [key.does === "shift" ? key.label || qsTr("Capital letters") : key.does === "page" ? qsTr("Other letters") : key.does === "more" ? qsTr("More") : key.does === "marks" ? marks ? qsTr("Letters") : qsTr("Signs") : key.does === "delete" ? qsTr("Delete") : key.does === "see" ? qsTr("Show what is typed") : key.label || key.types || key.picks, key.does === "shift" || key.does === "see" ? key.on ? qsTr("Switched on") : qsTr("Switched off") : ""]
     }
-    readonly property var spokenTitle: about ? [title, about] : title
+    /// How far something is can stand there. It is not read again for each number.
+    property string aboutAloud
+    onAboutChanged: { const plain = text => text.replace(/\d+/g, ""); if (plain(about) !== plain(aboutAloud)) aboutAloud = about }
+    readonly property var spokenTitle: about ? [title, aboutAloud] : title
     /// Also while a password can be seen: who is near may not see the screen, but would hear it.
     readonly property var spokenState: [!whole ? "" : secret ? qsTr("%1 typed").arg(whole.length) : whole, early ? atLeast : ""]
     readonly property string atLeast: (pad ? qsTr("At least %1 digits") : qsTr("At least %1 characters")).arg(least)
@@ -86,7 +89,7 @@ FocusScope {
     property bool early: false
     onWholeChanged: early = false
     function ask(what) {
-        title = what.title; about = what.about || ""; secret = !!what.secret; pad = !!what.pad; address = !!what.address; least = what.least || 0; leads = !!what.leads; done = what.done
+        title = what.title; about = typeof what.about === "function" ? Qt.binding(what.about) : what.about || ""; aboutAloud = about; secret = !!what.secret; pad = !!what.pad; address = !!what.address; least = what.least || 0; leads = !!what.leads; done = what.done
         no = what.no || null; topic = what.topic || ""; finishes = what.finish || qsTr("Join")
         text = what.text || ""; sound = ""; settled = null; asLetters = false; old = true; seen = early = false; capital = !!what.capital; marks = false
         // A name is written in one's own letters, and so is what somebody looks for (`own`), a password hardly ever.

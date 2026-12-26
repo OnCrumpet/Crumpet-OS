@@ -1077,6 +1077,11 @@
    "remote"
   ],
   "home": [
+   "wallpaper",
+   "background picture",
+   "background photo",
+   "background image",
+   "home screen background",
    "home screen"
   ],
   "system": [
@@ -1107,6 +1112,11 @@
   ]
  },
  "orders": {
+  "home": [
+   "change the background",
+   "change background",
+   "change my background"
+  ],
   "sound": [
    "louder",
    "quieter",
@@ -1907,6 +1917,25 @@
   "laptop",
   "smartphone",
   "mobile"
+ ],
+ "fromPhone": [
+  "from my phone",
+  "from my iphone",
+  "from my tablet",
+  "from my mobile",
+  "from my samsung",
+  "from my android",
+  "from my ipad",
+  "from my smartphone",
+  "from my galaxy",
+  "from the phone"
+ ],
+ "recorded": [
+  "music",
+  "recording",
+  "recordings",
+  "song",
+  "songs"
  ],
  "shares": [
   "connect",
