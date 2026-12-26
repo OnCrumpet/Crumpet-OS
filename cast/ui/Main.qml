@@ -82,7 +82,7 @@ Window {
     function comesUp() { row = 0; yes = true; early = true; thinks.restart() }
     // Back on the page itself. The OK that was meant for what was there before must not turn the switch.
     readonly property bool plain: !asked && !offers && !stage.busy
-    onPlainChanged: if (plain) { early = true; thinks.restart() }
+    onPlainChanged: if (plain) { show(); early = true; thinks.restart() }
     Timer { id: thinks; interval: 1200; onTriggered: window.early = false }
     property int row: 0
     // With large words the ways and the switches are longer than the screen, and Down and Up move them. A

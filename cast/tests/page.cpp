@@ -955,6 +955,47 @@ private Q_SLOTS:
         QVERIFY(!page.chosen().isEmpty());
     }
 
+    /// Who wants to shut out a phone that sends again and again chooses that while something loads or after it, at
+    /// every size, and whether its film played or not.
+    void shutOutWithLargeWords_data()
+    {
+        QTest::addColumn<double>("size");
+        QTest::addColumn<bool>("played");
+        for (const double size : {1.0, 1.1, 1.25, 1.4, 1.6})
+            for (const bool played : {false, true})
+                QTest::addRow("%.2f %s", size, played ? "played" : "stopped") << size << played;
+    }
+    void shutOutWithLargeWords()
+    {
+        QFETCH(const double, size);
+        QFETCH(const bool, played);
+        Page page;
+        opened(page);
+        page.window->setProperty("size", size);
+        allowed(page);
+        page.press(Qt::Key_Down);
+        QTRY_VERIFY(!page.window->grabWindow().isNull());
+        for (int i = 0; i < 2; ++i) {
+            if (played) {
+                page.player.seen();
+                QTRY_VERIFY(!page.is("loading"));
+                QTRY_VERIFY(!page.window->grabWindow().isNull());
+                page.stage.end();
+            } else {
+                page.press(Qt::Key_Escape);
+            }
+            QTRY_VERIFY(page.is("plain"));
+            sees(page, howTo, askAgain);
+            if (i == 0) {
+                page.ask();
+                QTRY_VERIFY(page.is("loading"));
+                sees(page, loading, askAgain);
+            }
+        }
+        page.press(Qt::Key_Return);
+        QCOMPARE(page.guests.allowed(), 0);
+    }
+
     /// Whoever cannot read grey on dark blue chose black and white for the home screen.
     void contrastOfTheHomeScreen()
     {
