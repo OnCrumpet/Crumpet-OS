@@ -38,11 +38,13 @@ exec "$@" < /tmp/screen)"_s;
 // Where the player's own sound service listens (session/sound.conf).
 static const auto soundFolder = u"/crumpet-cast-sound"_s;
 
-/// How large the words are, as chosen in the home screen's settings (home/src/device.h).
-static double wordSize()
+/// How the words look, as chosen in the home screen's settings (home/src/device.h).
+static QStringList looks()
 {
     const QSettings home(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/crumpet-home/settings.conf"_s, QSettings::IniFormat);
-    return std::clamp(home.value("size", 1.0).toDouble(), 0.8, 1.6);
+    return {u"--osd-font-size=%1"_s.arg(qRound(30 * std::clamp(home.value("size", 1.0).toDouble(), 0.8, 1.6))),
+        // Files' player has a dark ground behind its words too. Without it they are lost over a bright film.
+        home.value("contrast", false).toBool() ? u"--osd-back-color=#FF000000"_s : u"--osd-back-color=#C00B0D12"_s};
 }
 
 QStringList Player::command(const Item &item, const QString &keys, const QString &screen)
@@ -74,15 +76,15 @@ QStringList Player::command(const Item &item, const QString &keys, const QString
         u"--msg-level=all=warn"_s,
         u"--fullscreen=no"_s, u"--border=no"_s, u"--window-maximized=yes"_s, u"--force-window=immediate"_s, u"--osd-msg1=$>"_s + Stage::tr("Loading…"), u"--background-color=#000000"_s,
         u"--wayland-app-id=io.github.oncrumpet.cast"_s, u"--title=$>"_s + Stage::tr("Cast to this TV"), u"--stop-screensaver=always"_s, u"--cursor-autohide=always"_s,
-        u"--gpu-context=waylandvk,wayland"_s, u"--hwdec=auto-safe"_s, u"--ao=pulse,null"_s, u"--image-display-duration=inf"_s, u"--osd-font=Inter"_s, u"--osd-font-size=%1"_s.arg(qRound(30 * wordSize())),
-        // Files' player has a dark ground behind its words too. Without it they are lost over a bright film.
-        u"--osd-border-style=background-box"_s, u"--osd-back-color=#C00B0D12"_s, u"--osd-shadow-offset=8"_s, u"--osd-margin-x=40"_s, u"--osd-margin-y=34"_s,
+        u"--gpu-context=waylandvk,wayland"_s, u"--hwdec=auto-safe"_s, u"--ao=pulse,null"_s, u"--image-display-duration=inf"_s, u"--osd-font=Inter"_s,
+        u"--osd-border-style=background-box"_s, u"--osd-shadow-offset=8"_s, u"--osd-margin-x=40"_s, u"--osd-margin-y=34"_s,
         u"--autoload-files=no"_s, u"--network-timeout=20"_s, u"--volume-max=100"_s,
         // What it keeps of the film behind this place is always the same amount, which asked() counts on.
         u"--demuxer-max-back-bytes=50MiB"_s, u"--demuxer-donate-buffer=no"_s,
         // A list of parts may name more of them on the web, and nothing on the device. So it does not
         // matter how they are called, and many real ones have odd names.
         u"--demuxer-lavf-o=protocol_whitelist=[http,https,tcp,tls,crypto,data,httpproxy],extension_picky=0,allowed_extensions=ALL,allowed_segment_extensions=ALL"_s};
+    mpv += looks();
     if (!rules::isScreen(item))
         return line + mpv + QStringList{u"--idle=yes"_s};
     QString where = item.url.toString(QUrl::FullyEncoded);

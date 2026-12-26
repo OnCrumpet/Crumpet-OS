@@ -140,6 +140,7 @@ int main(int argc, char **argv)
             always.look();
         const QSettings home(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/crumpet-home/settings.conf"_s, QSettings::IniFormat);
         window->setProperty("colour", home.value("colour").toString());
+        window->setProperty("contrast", home.value("contrast", false).toBool());
         window->setProperty("size", std::clamp(home.value("size", 1.0).toDouble(), 0.8, 1.6));
         window->showMaximized();
         window->raise();
