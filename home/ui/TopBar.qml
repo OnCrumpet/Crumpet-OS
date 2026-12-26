@@ -11,12 +11,12 @@ FocusScope {
         spacing: 22 * Look.u
         Words { id: clock; text: device.time; font { pixelSize: 44 * Look.u; weight: Font.DemiBold; features: { "tnum": 1 } } }
         // Makes room where the letters are large and there is more to say on the other side.
-        Words { id: date; visible: clock.width + implicitWidth + 2 * parent.spacing + Look.side < view.x; text: device.date; color: Look.dim; anchors.baseline: clock.baseline; font.pixelSize: 28 * Look.u }
+        Words { id: date; visible: clock.width + implicitWidth + 2 * parent.spacing + Look.side < bar.free; text: device.date; color: Look.dim; anchors.baseline: clock.baseline; font.pixelSize: 28 * Look.u }
         // Only where Weather and clock was told to show it here, and only where there is room.
         Row {
             id: sky
             anchors.verticalCenter: date.verticalCenter
-            visible: bells.glance.sign !== undefined && date.visible && clock.width + date.width + width + 3 * parent.spacing + Look.side < view.x
+            visible: bells.glance.sign !== undefined && date.visible && clock.width + date.width + width + 3 * parent.spacing + Look.side < bar.free
             spacing: 10 * Look.u
             Accessible.role: Accessible.StaticText
             Accessible.name: bells.glance.sign === undefined ? "" : bells.glance.warm + "°, " + bells.glance.place
@@ -25,11 +25,13 @@ FocusScope {
         }
     }
 
-    // Only what changes in it, or the row would be made anew with every word from the player.
+    // Up to where the buttons begin, from whichever side one reads.
+    readonly property real free: width - Look.side - view.width
+    // Not in the list: it would be made anew with every song.
     readonly property bool plays: playing.plays
     readonly property string heard: plays ? playing.now.title || playing.now.app || "" : ""
     readonly property var buttons: [
-        ...(plays ? [{ what: "playing", sign: "music", label: heard, say: qsTr("Playing now"), quiet: true }] : []),
+        ...(plays ? [{ what: "playing", sign: "music", say: qsTr("Playing now"), quiet: true }] : []),
         ...(device.update === "restart" ? [{ what: "update", sign: "update", label: qsTr("Update ready") }]
           : device.update === "installing" ? [{ what: "update", sign: "update", label: device.updateDone + "%" }] : []),
         ...(family.children.length ? [{ what: "who", sign: "people", label: "", say: qsTr("Who is watching") }] : []),
@@ -51,30 +53,35 @@ FocusScope {
         keyNavigationEnabled: true
         spacing: 14 * Look.u
         model: bar.buttons
-        onModelChanged: currentIndex = Math.max(0, bar.buttons.findIndex(b => b.what === bar.at))
+        // The list begins at its first one again, which is not where somebody was.
+        onModelChanged: {
+            if (!bar.buttons.some(b => b.what === bar.at)) bar.at = "settings"
+            currentIndex = bar.buttons.findIndex(b => b.what === bar.at)
+        }
         Component.onCompleted: currentIndex = Math.max(0, bar.buttons.findIndex(b => b.what === bar.at))
         Keys.onPressed: event => {
             const by = event.key === Qt.Key_Left ? -1 : event.key === Qt.Key_Right ? 1 : 0
             const next = currentIndex + (bar.LayoutMirroring.enabled ? -by : by)
             if (by) Look.click(next < 0 || next >= count ? "edge" : "move")
+            if (by && next >= 0 && next < count) bar.at = bar.buttons[next].what
             event.accepted = false
         }
         delegate: Rectangle {
             id: button
             required property var modelData
             required property int index
+            readonly property string label: modelData.quiet ? bar.heard : modelData.label || ""
             readonly property bool chosen: ListView.isCurrentItem && bar.activeFocus
             focus: ListView.isCurrentItem
             height: 72 * Look.u
             width: inside.width + 40 * Look.u
             radius: height / 2
-            color: chosen ? Look.text : modelData.label && !modelData.quiet ? Look.deepAccent : Look.contrast ? Look.panel : "#14ffffff"
+            color: chosen ? Look.text : label && !modelData.quiet ? Look.deepAccent : Look.contrast ? Look.panel : "#14ffffff"
             border { width: Look.contrast ? 2 * Look.u : 0; color: Look.line }
             Behavior on color { ColorAnimation { duration: Look.quick } }
             Accessible.role: Accessible.Button
-            Accessible.name: modelData.label || modelData.say
-            readonly property var spoken: [modelData.say, modelData.label]
-            onChosenChanged: if (chosen) bar.at = modelData.what
+            Accessible.name: label || modelData.say
+            readonly property var spoken: [modelData.say, label]
             Press { id: press; onPressed: { Look.click("ok"); bar.wanted(button.modelData.what) } }
             Keys.onPressed: event => press.keyDown(event)
             TapHandler { onTapped: bar.wanted(button.modelData.what) }
@@ -88,7 +95,7 @@ FocusScope {
                     // With large letters there is only room for it as long as no other one says what it is.
                     width: Math.min(implicitWidth, (!button.modelData.quiet || bar.width > 1600 * Look.u ? 420 : !bar.activeFocus || button.chosen ? 230 : 110) * Look.u)
                     visible: text !== ""
-                    text: button.modelData.label || (button.chosen ? button.modelData.say : "")
+                    text: button.label || (button.chosen ? button.modelData.say : "")
                     color: button.chosen ? Look.onLight : Look.text
                     font { pixelSize: 26 * Look.u; weight: Font.DemiBold }
                     anchors.verticalCenter: parent.verticalCenter

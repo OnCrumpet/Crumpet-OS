@@ -651,14 +651,15 @@ void Windows::closeRemoved(const QString &app, const QString &name, bool asked)
         return;
     QStringList all;
     for (const Open &open : std::as_const(m_all)) {
-        if (!open.window || open.window->skipTaskbar())
+        // Not while somebody uses it: they may have removed the website there, and an app that has
+        // another id after an update is gone too. When a website was removed from here, the browser comes
+        // to the front by itself.
+        if (!open.window || open.window->skipTaskbar() || (!asked && open.id == m_front))
             continue;
         // The browser calls its window after the website in it, until that is no app any more. If it
-        // showed something else it stays, whichever website it was started with, and so it does while
-        // somebody uses it: they may have removed the website there. When it was removed from here, the
-        // browser comes to the front by itself.
+        // showed something else it stays, whichever website it was started with.
         const bool shows = open.title == name || (open.titleBefore == name && open.renamed.isValid() && open.renamed.elapsed() < 10000);
-        if (decide::isWebApp(app) ? open.app == "io.github.oncrumpet.browser"_L1 && shows && (asked || open.id != m_front) : open.app == app || appOf(open) == app)
+        if (decide::isWebApp(app) ? open.app == "io.github.oncrumpet.browser"_L1 && shows : open.app == app || appOf(open) == app)
             all << open.id;
     }
     // Without a word about it: a note already says that the app was removed.
