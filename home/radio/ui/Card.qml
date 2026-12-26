@@ -19,11 +19,11 @@ Item {
     Accessible.focused: chosen
     Plate { id: plate; width: parent.width; height: card.tall; item: card.item; chosen: card.chosen }
     Column {
-        anchors { top: plate.bottom; topMargin: 18 * Look.u }
+        anchors { top: plate.bottom; topMargin: 14 * Look.u }
         width: parent.width
         // The plate of a station says its name already.
-        Words { visible: card.album; width: parent.width; height: 32 * Look.u; verticalAlignment: Text.AlignVCenter; text: card.item.name || ""; color: card.chosen ? Look.text : Look.dim; font { pixelSize: 25 * Look.u; weight: Font.DemiBold } }
-        Words { width: parent.width; height: 28 * Look.u; verticalAlignment: Text.AlignVCenter; text: card.about; color: Look.dim; font.pixelSize: 21 * Look.u }
+        Words { visible: card.album; width: parent.width; height: 34 * Look.u; verticalAlignment: Text.AlignVCenter; text: card.item.name || ""; color: card.chosen ? Look.text : Look.dim; font { pixelSize: 27 * Look.u; weight: Font.DemiBold } }
+        Words { width: parent.width; height: 36 * Look.u; verticalAlignment: Text.AlignVCenter; text: card.about; color: Look.dim; font.pixelSize: 26 * Look.u }
     }
     TapHandler { onTapped: card.pressed() }
 }

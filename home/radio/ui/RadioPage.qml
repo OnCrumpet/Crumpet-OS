@@ -9,7 +9,9 @@ Shelf {
     signal playing
     Kinds { id: names }
     title: qsTr("Radio")
-    readonly property string land: radio.country ? place.countries(true).find(one => one.id === radio.country)?.name || radio.country : qsTr("The whole world")
+    /// First those where the language of this TV is spoken, and then the others: the second list leaves them out.
+    function countries() { return [...place.countries(false), ...place.countries(true)] }
+    readonly property string land: radio.country ? countries().find(one => one.id === radio.country)?.name || radio.country : qsTr("The whole world")
     line: radio.looking ? "" : radio.search ? qsTr("Stations called “%1”, from everywhere").arg(radio.search)
         : radio.silent && count ? qsTr("There is no answer from the internet. These are the stations from last time.") : count ? qsTr("Hold OK on a station to keep it on the first page.") : ""
     count: radio.list.length
@@ -35,7 +37,7 @@ Shelf {
         ask({ title: qsTr("What do you want to hear?"), choices: ["", ...radio.kinds].map(kind => ({ label: kind ? names.names[kind] : qsTr("Everything"), kind: "choice", value: radio.kind === kind && !radio.search, run: () => radio.kind = kind })) })
     }
     function askCountry() {
-        const all = place.countries(true)
+        const all = countries()
         const home = all.filter(one => one.id === place.country), rest = all.filter(one => one.id !== place.country)
         ask({ title: qsTr("From which country?"), choices: [...home, { id: "", name: qsTr("The whole world") }, ...rest].map(one => ({ label: one.name, kind: "choice", value: radio.country === one.id && !radio.search, run: () => radio.country = one.id })) })
     }
