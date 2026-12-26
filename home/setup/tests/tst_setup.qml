@@ -260,9 +260,9 @@ Item {
             setup.language = "zh"
             compare(names(), ["News on TV", "电视剧", "戏曲", "YouTube", "TV: films and series", "News on the radio", "Games"])
             setup.country = "CN"
-            compare(names(), ["YouTube", "News on the radio", "Games"])
+            compare(names(), ["News on TV", "电视剧", "戏曲", "News on the radio", "Games"])
             setup.country = "US"
-            verify(names().includes("TV: films, soaps, quiz"))
+            verify(names().includes("Game shows, soaps"))
             setup.country = "CA"
             setup.language = "en"
             // As with a remote: on, off again, and one that stays.
@@ -278,9 +278,7 @@ Item {
             compare(lines().list[lines().currentIndex].label, "YouTube")
             device.liked = []
             setup.country = "CN"
-            compare(names(), ["YouTube", "News on the radio", "Games"])
-            device.liked = ["youtube"]
-            compare(window.linesNow().filter(line => line.value).map(line => line.label), ["YouTube"])
+            compare(names(), ["News on TV", "News on the radio", "Games"])
             // One line, two games, and both go again.
             device.liked = []
             const games = () => window.linesNow().find(line => line.label === "Games")
@@ -294,12 +292,8 @@ Item {
             verify(games().value)
             games().run()
             compare(device.liked, [])
-            // What is said about films in the United States holds only there.
-            const films = () => window.linesNow().find(line => line.label.startsWith("TV: films")).about
-            setup.country = "US"
-            const there = films()
             setup.country = "CA"
-            verify(there.includes("soaps") && !films().includes("soaps"), films())
+            verify(!names().includes("Game shows, soaps"))
             setup.country = before
             // Bigscreen has no such row.
             device.ownHome = false

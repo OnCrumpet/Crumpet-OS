@@ -84,6 +84,8 @@ public:
     Q_INVOKABLE void start(const QString &id);
     /// The address that was opened last in our browser from here.
     Q_INVOKABLE QString site() const { return m_site; }
+    /// Where our browser was when it closed, if a video on YouTube was stopped there: its address with the second.
+    Q_INVOKABLE QString leftVideo() const;
     /// How often something was opened in it from here.
     int sites() const { return m_sites; }
     /// Opens the address in this app, also when that is open already.

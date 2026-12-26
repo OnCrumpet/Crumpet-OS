@@ -422,6 +422,11 @@ void Apps::run(const KService::Ptr &app, const QList<QUrl> &urls)
     job->start();
 }
 
+QString Apps::leftVideo() const
+{
+    return decide::leftVideoIn(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/crumpet-browser/tabs.json"_s);
+}
+
 void Apps::begin(const QString &id, const QList<QUrl> &urls, const QVariantMap &as, const QString &exec)
 {
     auto app = service(id);

@@ -11,7 +11,7 @@ Item {
     property string named
     property var called: []
     // Found by their names, as the real ones are.
-    QtObject { id: apps; property var home: [{ id: "a", name: "A" }]; property var others: []; property var tools: []; property var starting: ({}); function arrived() {} function callOff() { top.calledOff++; starting = {} } function pictureOf(id) { return "" } property string opened; function site() { return opened } function startWith(id, address) { top.called = [id, address] } }
+    QtObject { id: apps; property var home: [{ id: "a", name: "A" }]; property var others: []; property var tools: []; property var starting: ({}); function arrived() {} function callOff() { top.calledOff++; starting = {} } function pictureOf(id) { return "" } property string opened; function site() { return opened } property string kept; function leftVideo() { return kept } function startWith(id, address) { top.called = [id, address] } }
     QtObject { id: windows; property bool atHome: true; function goHome() { top.went = "home" } property var open: [{ id: "a", window: "first", name: "A" }, { id: "b", window: "second", name: "B" }]; function callBrowser(host, name) { top.named = host + " " + name } function goTo(window) { top.went = window } function windowOf(id) { const its = open.find(one => one.id === id); return its ? its.window : "" } }
     QtObject { id: device; property real size: 1; property bool contrast: false; property bool calm: true; property bool showTools: false; property bool suggests: false; property var refused: []; function refuse(id) { refused = [...refused, id] } property var liked: []; function like(id, on) { liked = liked.filter(one => one !== id).concat(on ? [id] : []) } property var news: ({}); property string machine }
     QtObject { id: place; property string country; property string language: "en"; property bool rightToLeft: false }
@@ -21,11 +21,12 @@ Item {
     QtObject { id: playing; property bool plays: false; property var now: ({}) }
     HomePage { id: page; anchors.fill: parent; focus: true }
     Item { id: other }
+    Component { id: again; HomePage {} }
 
     TestCase {
         name: "Back"
         when: windowShown
-        function init() { top.went = ""; page.cameBackAt = 0; top.calledOff = 0; windows.atHome = true; apps.starting = {} }
+        function init() { top.went = ""; page.cameBackAt = 0; top.calledOff = 0; windows.atHome = true; apps.starting = {}; place.country = ""; place.language = "en" }
         // Its window can be in front already while the key was on its way to the page that waits for it.
         function test_backLeadsOutOfAnAppThatJustCame() {
             page.toStart()
@@ -85,17 +86,17 @@ Item {
                 compare(names().includes("freetv"), there, country)
             }
             // News from there, and no tile where nobody is known who shows them.
-            for (const [country, who] of [["CA", "CBC News"], ["IE", "Sky News"], ["CL", "DW News"], ["CN", ""], ["AT de", "euronews"], ["CA fr", "FRANCE 24"], ["CL es", "DW Español"], ["TW zh", "華視新聞"], ["CN zh", ""], ["RU ru", ""]]) {
+            for (const [country, who] of [["CA", "CBC News"], ["IE", "Sky News"], ["CL", "DW News"], ["CN", "CCTV-13"], ["AT de", "euronews"], ["CA fr", "FRANCE 24"], ["CL es", "DW Español"], ["TW zh", "華視新聞"], ["CN zh", "CCTV-13"], ["RU ru", ""]]) {
                 // In a language they can follow.
                 [place.country, place.language] = [...country.split(" "), "en"]
                 const news = page.starters.find(one => one.id === "tvnews")
                 compare(!!news, !!who, country)
-                if (news) verify(news.about.startsWith(who + " ") && /^https:\/\/www\.youtube\.com\/tv#\/channel\?c=UC[\w-]{22}$/.test(news.web), news.web)
+                if (news) verify(news.about.startsWith(who + " ") && (country.startsWith("CN") ? /^https:\/\/tv\.cctv\.com\/live\/cctv13\/$/ : /^https:\/\/www\.youtube\.com\/tv#\/channel\?c=UC[\w-]{22}$/).test(news.web), news.web)
             }
             verify(/^https:\/\/www\.youtube\.com\/tv\?a=\d+#\/channel\?c=UC1$/.test(page.anew("https://www.youtube.com/tv#/channel?c=UC1")))
             compare(page.anew("https://pluto.tv/live-tv"), "https://pluto.tv/live-tv")
             // In Chinese nothing was found that suits everybody, so it searches, in the signs of the place.
-            for (const [country, has, words] of [["CA", "tvnews zhseries zhopera", "官方频道"], ["HK", "tvnews zhseries zhopera", "官方頻道"], ["TW", "zhseries zhopera tvnews", "官方頻道"], ["CN", "", ""], ["", "", ""]]) {
+            for (const [country, has, words] of [["CA", "tvnews zhseries zhopera", "官方频道"], ["HK", "tvnews zhseries zhopera", "官方頻道"], ["TW", "zhseries zhopera tvnews", "官方頻道"], ["CN", "tvnews zhseries zhopera", ""], ["", "", ""]]) {
                 [place.country, place.language] = [country, "zh"]
                 const own = page.starters.filter(one => /^(tvnews|zh)/.test(one.id))
                 compare(own.map(one => one.id).sort().join(" "), has.split(" ").sort().join(" "), country)
@@ -182,7 +183,7 @@ Item {
             device.suggests = false
             compare(row().length, 4)
             place.country = "CN"
-            compare(row(), ["youtube", "a", page.browser])
+            compare(row(), ["tvnews", "a", page.browser]) // YouTube does not open there
             device.liked = device.refused = []
             compare(row(), ["a", page.browser])
             apps.home = before
@@ -231,7 +232,7 @@ Item {
         /// Who stopped a video there finds it again, and not the first page.
         function test_aSiteWithAVideoGoesOn() {
             const browser = "io.github.oncrumpet.browser", before = windows.open, tube = page.ideas.find(one => one.id === "youtube")
-            const press = (one, again) => { top.called = []; top.went = ""; if (!again) page.cameBackAt = 0; page.begin(one); return top.went || top.called[0] }
+            const press = (one, again, unplayed) => { if (!unplayed) page.playedAt = apps.opened; top.called = []; top.went = ""; if (!again) page.cameBackAt = 0; page.begin(one); return top.went || top.called[0] }
             apps.opened = tube.web + "?a=1#/"
             compare(press(tube), browser)
             windows.open = [...before, { id: browser, window: "third", name: "Crumpet Browser" }]
@@ -266,6 +267,14 @@ Item {
             compare(press(opera), browser)
             compare(press(tube), "third")
             place.language = "en"; place.country = ""
+            // The last video was before this list of results: nothing has been chosen there yet.
+            playing.plays = false
+            apps.opened = series.web.replace("#", "?a=2#")
+            compare(press(series, false, true), browser)
+            compare(press(series, false, true), browser)
+            playing.plays = true
+            compare(press(series, false, true), "third")
+            playing.plays = false
             // From its first page after all: at once, also right after it was opened.
             for (const at of [0, Date.now()]) {
                 page.cameBackAt = at
@@ -274,11 +283,62 @@ Item {
                 compare(top.called[0], browser)
                 compare(top.went, "")
             }
+            // The same address opened anew: nothing has played there since.
+            playing.plays = true
+            page.begin(tube, true)
+            playing.plays = false
+            compare(press(tube, false, true), browser)
+            // Two tiles for one site: each only to its own video.
+            place.country = "US"
+            const [films, soaps] = ["freetv", "daytime"].map(id => page.ideas.find(one => one.id === id))
+            playing.now = { id: browser, title: "pluto.tv" }
+            apps.opened = films.web
+            compare(press(soaps), browser)
+            compare(press(films), "third")
+            apps.opened = soaps.web
+            compare(press(soaps), "third")
+            // The mark goes to the tile that was used.
+            const alone = apps.home
+            apps.home = [...alone, { id: browser, name: "Crumpet Browser" }]
+            device.liked = ["freetv", "daytime"]
+            compare(page.siteTile().id, "daytime")
+            device.liked = []
+            apps.home = alone
+            place.country = ""
+            playing.now = { id: browser, title: "youtube.com" }
             // Opened in the browser itself.
             apps.opened = ""
             compare(press(tube), "third")
             windows.open = before
             playing.now = ({})
+        }
+        /// The browser was closed, or the TV was restarted.
+        function test_aVideoGoesOnAfterARestart() {
+            const before = windows.open, tube = () => page.ideas.find(one => one.id === "youtube"), film = "https://www.youtube.com/tv#/watch?v=aqz-KE-bpKQ&t=80"
+            const press = afresh => { top.called = []; page.begin(tube(), afresh); return top.called[1] }
+            verify(tube().about.startsWith("No account?"))
+            windows.open = [...before, { id: page.browser, window: "third", name: "Crumpet Browser" }]
+            apps.kept = film
+            windows.open = before
+            verify(tube().about.startsWith("Goes on"), tube().about)
+            verify(page.goesOn(tube()))
+            verify(/^https:\/\/www\.youtube\.com\/tv\?a=\d+#\/watch\?v=aqz-KE-bpKQ&t=80$/.test(press()))
+            // Also when it was called off while the browser was still starting.
+            verify(press().includes("&t=80"))
+            compare(press(true), tube().web)
+            // The TV was restarted: nothing closes then.
+            const anew = again.createObject(top)
+            verify(anew.ideas.find(one => one.id === "youtube").about.startsWith("Goes on"))
+            anew.destroy()
+            // Only on its own tile, and not while the browser is open.
+            top.called = []
+            page.begin(page.ideas.find(one => one.id === "freetv"))
+            verify(top.called[1].startsWith("https://pluto.tv/"))
+            windows.open = [...before, { id: page.browser, window: "third", name: "Crumpet Browser" }]
+            compare(press(), tube().web)
+            verify(tube().about.startsWith("No account?"))
+            windows.open = before
+            apps.kept = ""
         }
         function test_theBrowserIsCalledAfterItsVideo() {
             top.named = ""
