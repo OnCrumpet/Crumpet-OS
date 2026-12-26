@@ -301,8 +301,8 @@ Window {
         target: corner
         function onRoom(name) { notes.say({ topic: "corner", icon: "dialog-information", title: qsTr("%1 is small now").arg(name), text: qsTr("Open what you want to see large. Hold Home for the small picture.") }) }
         function onRefused(name) { notes.say({ topic: "corner", icon: "dialog-warning", title: qsTr("%1 cannot be a small picture").arg(name), text: qsTr("It only works as large as it is. It goes on as before.") }) }
-        function onSlow(name) { notes.say({ topic: "corner", icon: "clock", title: qsTr("%1 is getting small").arg(name), text: qsTr("It needs a moment.") }) }
-        function onWaited() { notes.drop("corner") }
+        function onSlow(name) { notes.say({ topic: "corner-waits", icon: "clock", title: qsTr("%1 is getting small").arg(name), text: qsTr("It needs a moment.") }) }
+        function onWaited() { notes.drop("corner-waits") }
         function onLate(name) { notes.say({ topic: "corner", icon: "dialog-warning", title: qsTr("%1 did not get small in time").arg(name), text: qsTr("It may have been busy. Try it once more.") }) }
         function onWouldEnd(name, small) {
             sheet.from = settings.shown ? settings : home

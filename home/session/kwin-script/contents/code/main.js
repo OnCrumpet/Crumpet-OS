@@ -118,6 +118,8 @@ function added(window) {
 
 function told(answer) {
     const now = JSON.parse(answer), all = workspace.windowList(), before = small.window
+    // What one sees large. What follows changes who is above whom.
+    const seen = workspace.stackingOrder.filter(one => counts(one) && !isSmall(one) && !one.minimized).pop()
     const find = id => all.find(window => window.internalId.toString() === id)
     turn++
     if (before && before !== now.window) {
@@ -128,7 +130,8 @@ function told(answer) {
             if (old.fullScreen) old.frameGeometry = workspace.clientArea(KWin.FullScreenArea, old)
             else arrange(old)
             if (coming && coming.window === old) {
-                if (coming.woken) old.minimized = true
+                // Unless it was opened meanwhile.
+                if (coming.woken && workspace.activeWindow !== old) old.minimized = true
                 old.opacity = 1
             }
         }
@@ -144,8 +147,7 @@ function told(answer) {
     // The home screen gives those back at once to whom they belong. Nobody needs to see it large meanwhile.
     // Nor one that was behind another: it is above all others from now on, and as large as they are until it has drawn.
     if (before === now.window) { arrange(window); return }
-    const wake = window.minimized, large = window.frameGeometry, had = workspace.activeWindow
-    const seen = workspace.stackingOrder.filter(one => counts(one) && !one.minimized).pop()
+    const wake = window.minimized, large = window.frameGeometry
     const mine = coming = { window: window, woken: wake }
     if (seen !== window) window.opacity = 0
     arrange(window)
@@ -168,7 +170,7 @@ function told(answer) {
             if (active && active !== window && active !== seen && counts(active)) window.opacity = 0
             // It may have had the keys and lost them again before it got to drawing. But not in the middle of
             // something that was opened since.
-            if (wake && looks % 40 === 0 && looks < 120 && active === had) workspace.activeWindow = window
+            if (wake && looks % 40 === 0 && looks < 120 && active === seen) workspace.activeWindow = window
             return
         }
         look.stop()

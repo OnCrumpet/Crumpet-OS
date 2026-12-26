@@ -24,7 +24,8 @@ function make(id, more) {
     return Object.assign(window, more)
 }
 var all = [make("io.github.oncrumpet.home"), make("film"), make("hives")]
-var workspace = { stackingOrder: all, activeWindow: all[1], clientArea: () => ({ x: 0, y: 0, width: 1920, height: 1080 }), windowList: () => all, windowAdded: { connect: then => { workspace.add = one => { all.push(one); then(one) } } } }
+// As in KWin, what is kept below is under all else, and what is kept above is over it.
+var workspace = { get stackingOrder() { const layer = one => one.keepBelow ? 0 : one.keepAbove ? 2 : 1; return [...all].sort((a, b) => layer(a) - layer(b)) }, activeWindow: all[1], clientArea: () => ({ x: 0, y: 0, width: 1920, height: 1080 }), windowList: () => all, windowAdded: { connect: then => { workspace.add = one => { all.push(one); then(one) } } } }
 function ring(window, spot) { place = { window: window, spot: spot || "bottom right" }; press(); tick(1) }
 function at(id) { const f = all.find(one => one.internalId === id).frameGeometry; return [f.x, f.y, f.width, f.height].join(" ") }
 function layers() { return all.map(one => one.keepAbove ? "+" : one.keepBelow ? "-" : "0").join("") }
@@ -111,23 +112,27 @@ private Q_SLOTS:
         say(QStringLiteral("tick(1)"));
         QCOMPARE(say(QStringLiteral("all[2].opacity")), QStringLiteral("1"));
         // One that is slow gets the keys again, since it may not have drawn while it had them.
-        say(QStringLiteral("ring(''); placed = []; workspace.activeWindow = all[0]; all[2].minimized = true; all[2].stuck = true; ring('hives'); workspace.activeWindow = all[0]; tick(38)"));
+        say(QStringLiteral("ring(''); placed = []; all[1].minimized = true; workspace.activeWindow = make('crumpet-menu'); all[2].minimized = true; all[2].stuck = true; ring('hives'); workspace.activeWindow = all[0]; tick(38)"));
         QCOMPARE(say(QStringLiteral("workspace.activeWindow.internalId + ' ' + all[2].opacity")), QStringLiteral("io.github.oncrumpet.home 0"));
         say(QStringLiteral("tick(2)"));
         QCOMPARE(say(QStringLiteral("workspace.activeWindow.internalId")), QStringLiteral("hives"));
         say(QStringLiteral("all[2].stuck = false; all[2].frameGeometry = all[2].frameGeometry; tick(1)"));
         QCOMPARE(say(QStringLiteral("placed.join() + ' ' + all[2].opacity")), QStringLiteral("hives small 1"));
         // One that does not get there is off the screen again, as it was.
-        say(QStringLiteral("ring(''); placed = []; all[2].minimized = true; all[2].stuck = true; ring('hives'); tick(121); ring('')"));
+        say(QStringLiteral("ring(''); placed = []; all[2].minimized = true; all[2].stuck = true; ring('hives'); tick(121); workspace.activeWindow = all[0]; ring('')"));
         QCOMPARE(say(QStringLiteral("placed.join() + ' ' + all[2].minimized")), QStringLiteral("hives late true"));
+        // But not when somebody opens it meanwhile.
+        say(QStringLiteral("ring('hives'); workspace.activeWindow = all[2]; ring('')"));
+        QCOMPARE(say(QStringLiteral("all[2].minimized + ' ' + all[2].opacity")), QStringLiteral("false 1"));
+        say(QStringLiteral("all[2].minimized = true"));
         // Not while somebody uses what they opened since.
-        say(QStringLiteral("workspace.activeWindow = all[0]; ring('hives'); workspace.activeWindow = all[1]; tick(80)"));
+        say(QStringLiteral("workspace.activeWindow = all[0]; ring('hives'); all[1].minimized = false; workspace.activeWindow = all[1]; tick(80)"));
         QCOMPARE(say(QStringLiteral("workspace.activeWindow.internalId + ' ' + all[2].opacity")), QStringLiteral("film 0"));
         // And the same when it is not waited for any longer.
         say(QStringLiteral("ring(''); tick(5)"));
         QCOMPARE(say(QStringLiteral("all[2].minimized + ' ' + all[2].opacity")), QStringLiteral("true 1"));
         // Its place changes between the script's answer and the home screen's.
-        say(QStringLiteral("ring('hives'); tick(121); ring('hives', 'top left'); ring('')"));
+        say(QStringLiteral("ring('hives'); tick(121); workspace.activeWindow = all[1]; ring('hives', 'top left'); ring('')"));
         QCOMPARE(say(QStringLiteral("all[2].minimized + ' ' + all[2].opacity")), QStringLiteral("true 1"));
         say(QStringLiteral("all[2].stuck = false; ring('hives'); tick(1)"));
         // It leaves again by itself, since it lost the front.
@@ -137,7 +142,7 @@ private Q_SLOTS:
     void oneThatIsSlowHidesNothing()
     {
         // From behind another one: it is above that at once, and still large.
-        say(QStringLiteral("all[1].stuck = true; ring('film')"));
+        say(QStringLiteral("workspace.activeWindow = make('crumpet-menu'); all[1].stuck = true; ring('film')"));
         QCOMPARE(say(QStringLiteral("all[1].opacity + ' ' + at('film')")), QStringLiteral("0 0 0 1920 1080"));
         say(QStringLiteral("all[1].stuck = false; all[1].frameGeometry = all[1].frameGeometry; tick(1)"));
         QCOMPARE(say(QStringLiteral("all[1].opacity + ' ' + placed.join()")), QStringLiteral("1 film small"));
