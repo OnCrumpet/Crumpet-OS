@@ -61,6 +61,6 @@
  "%1 typed": "%1文字入力済み",
  "At least %1 digits": "%1 桁以上",
  "At least %1 characters": "%1 文字以上",
- "Type a name the way it sounds, then choose its signs in the row at the top.": "読みを入力してから、上の行で漢字を選びます。",
+ "Type the way it sounds, or only the first letters, then choose in the row at the top.": "読み、または頭文字だけを入力してから、上の行で選びます。",
  "Hold OK on a letter for others like it.": "文字の上で OK を長押しすると、似た文字が出ます。"
 }

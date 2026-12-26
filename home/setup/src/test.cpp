@@ -202,14 +202,15 @@ private Q_SLOTS:
     }
     void chineseSignsByTheirSound()
     {
-        const auto first = choose::signsFor("zhangwei", false);
-        QCOMPARE(first.letters, 5);
+        const auto alone = [](const QString &sound, bool traditional) { return choose::signsFor(sound, traditional, "/nowhere"); };
+        const auto first = alone("zhangwei", false);
+        QCOMPARE(first.letters.first(), 5);
         QVERIFY(first.signs.contains(QStringLiteral("张")) && !first.signs.contains(QStringLiteral("張")));
         QVERIFY(choose::signsFor("zhang", true).signs.contains(QStringLiteral("張")));
         QVERIFY(choose::signsFor("lv", false).signs.contains(QStringLiteral("吕")));
         // Read differently as a family name.
         QVERIFY(choose::signsFor("zeng", false).signs.contains(QStringLiteral("曾")));
-        QCOMPARE(choose::signsFor("xi'an", false).letters, 3);
+        QCOMPARE(alone("xi'an", false).letters.first(), 3);
         // What many names have comes first.
         QCOMPARE(choose::signsFor("li", false).signs.first(), QStringLiteral("李"));
         QCOMPARE(choose::signsFor("chen", true).signs.first(), QStringLiteral("陳"));
@@ -217,6 +218,34 @@ private Q_SLOTS:
         QVERIFY(choose::signsFor("li", false).signs.indexOf(QStringLiteral("李")) < choose::signsFor("li", false).signs.indexOf(QStringLiteral("俪")));
         QVERIFY(!choose::signsFor("zh", false).signs.isEmpty());
         QVERIFY(choose::signsFor(QString(), false).signs.isEmpty());
+    }
+    void chineseWordsByTheirSound()
+    {
+        const auto words = [](const QString &sound, bool traditional = false) { return choose::signsFor(sound, traditional, HOME_DIR "/chinese"); };
+        const auto takes = [&](const QString &sound, const QString &word) { const auto found = words(sound); const auto at = found.signs.indexOf(word); return at < 0 ? -1 : found.letters[at]; };
+        QCOMPARE(words("jingju").signs.first(), QStringLiteral("京剧"));
+        QCOMPARE(words("jingju", true).signs.first(), QStringLiteral("京劇"));
+        QCOMPARE(words("xi'an").signs.first(), QStringLiteral("西安"));
+        QCOMPARE(takes("xi'an", QStringLiteral("西安")), 5);
+        // A name that no list has.
+        QVERIFY(words("lindan").signs.mid(0, 3).contains(QStringLiteral("林丹")));
+        QCOMPARE(takes("lindan", QStringLiteral("林丹")), 6);
+        QVERIFY(words("zhangwei").signs.mid(0, 4).contains(QStringLiteral("张伟")));
+        // Not yet all of it, only the first letters, and more than one word.
+        QVERIFY(words("zhongg").signs.mid(0, 3).contains(QStringLiteral("中国")));
+        QCOMPARE(takes("zhongg", QStringLiteral("中国")), 6);
+        QCOMPARE(words("zg").signs.first(), QStringLiteral("中国"));
+        QCOMPARE(takes("jingjuxinwen", QStringLiteral("京剧")), 6);
+        QCOMPARE(takes("xi'anxinwen", QStringLiteral("西安")), 5);
+        // Single signs are still there, and each says how much it stands for.
+        QCOMPARE(takes("lindan", QStringLiteral("林")), 3);
+        QCOMPARE(words("wo").signs.indexOf(QStringLiteral("我")) < 4, true);
+        for (const auto &sound : {"a", "zhongguo", "q", "xx", "'", "zz'", "lv", "wsdnmgr"}) {
+            const auto found = words(sound);
+            QCOMPARE(found.signs.size(), found.letters.size());
+            for (const int letters : found.letters)
+                QVERIFY(letters > 0 && letters <= qsizetype(strlen(sound)));
+        }
     }
     // Device::inWords() knows what the commands say by how it begins.
     void whatTheCommandsSayIsKnown()

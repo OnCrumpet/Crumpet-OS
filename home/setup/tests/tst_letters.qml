@@ -12,7 +12,8 @@ Item {
         property string language: "de"
         property string keyboard: "de"
         function signsFor(sound) {
-            return sound.startsWith("zhang") ? { letters: 5, signs: [..."张章彰漳掌涨杖丈帐账仗"] } : sound.startsWith("wei") ? { letters: 3, signs: ["伟"] } : { letters: sound.length, signs: [] }
+            const all = (letters, signs) => ({ letters: signs.map(() => letters), signs: signs })
+            return sound === "zhongguoren" ? { letters: [11, 8, 5], signs: ["中国人", "中国", "中"] } : sound === "ren" ? all(3, ["人"]) : sound.startsWith("zhang") ? all(5, [..."张章彰漳掌涨杖丈帐账仗"]) : sound.startsWith("wei") ? all(3, ["伟"]) : all(0, [])
         }
     }
     Keyboard { id: board; knows: here }
@@ -77,6 +78,34 @@ Item {
             compare(board.whole, "张wei")
             press("伟")
             done("张伟")
+        }
+        function test_chineseWords() {
+            ask("zh", "us")
+            press(..."zhongguoren", "中国人")
+            compare(board.whole, "中国人")
+            // Part of it, and the rest goes on.
+            press(..."zhongguoren", "中国")
+            compare(board.whole, "中国人中国ren")
+            press("人")
+            done("中国人中国人")
+        }
+        /// Long words need room, and none is left out.
+        function test_longWordsFitAndAllComeUp() {
+            ask("zh", "us")
+            const words = ["一二三四五六", "一二三四五", "一二三四", "一二三", "一二", "一", "二", "三", "四", "五", "六七八九十一", "七"]
+            board.offer(words, false)
+            const seen = []
+            for (let turn = 0; turn < 4; turn++) {
+                const row = board.keys[0], wide = row.reduce((sum, key) => sum + key.wide, 0)
+                verify(wide <= 10.01, wide)
+                seen.push(...row.filter(key => key.picks).map(key => key.picks))
+                if (board.choicesFrom + row.length - 1 >= words.length) break
+                go("more"); keyClick(Qt.Key_Return)
+            }
+            compare(seen, words)
+            go("more"); keyClick(Qt.Key_Return)
+            compare(board.choicesFrom, 0)
+            board.leave()
         }
         function test_moreChineseSigns() { ask("zh", "us"); press(..."zhang"); press("more", "账"); done("账") }
         function test_chineseLeftInLatin() { ask("zh", "us"); press("w", "e", "i", "delete", "delete"); done("w") }

@@ -13,7 +13,7 @@ Item {
     QtObject { id: apps; property var home: [{ id: "a", name: "A" }]; property var others: []; property var tools: []; property var starting: ({}); function arrived() {} function callOff() { top.calledOff++; starting = {} } function pictureOf(id) { return "" } function startWith(id, address) { top.called = [id, address] } }
     QtObject { id: windows; property bool atHome: true; function goHome() { top.went = "home" } property var open: [{ id: "a", window: "first", name: "A" }, { id: "b", window: "second", name: "B" }]; function goTo(window) { top.went = window } function windowOf(id) { const its = open.find(one => one.id === id); return its ? its.window : "" } }
     QtObject { id: device; property real size: 1; property bool contrast: false; property bool calm: true; property bool showTools: false; property bool suggests: false; property var refused: []; function refuse(id) { refused = [...refused, id] } property var liked: []; property var news: ({}); property string machine }
-    QtObject { id: place; property string country; property bool rightToLeft: false }
+    QtObject { id: place; property string country; property string language: "en"; property bool rightToLeft: false }
     QtObject { id: pads; property var buttons: ({}) }
     QtObject { id: bluetooth; property bool able: false; property var devices: [] }
     QtObject { id: family; property bool works: false; property bool canPin: false; property var children: [] }
@@ -78,14 +78,16 @@ Item {
                 compare(names().includes("freetv"), there, country)
             }
             // News from there, and no tile where nobody is known who shows them.
-            for (const [country, who] of [["CA", "CBC News"], ["IE", "Sky News"], ["AT", "euronews"], ["CL", "DW Español"], ["CN", ""], ["", ""]]) {
-                place.country = country
+            for (const [country, who] of [["CA", "CBC News"], ["IE", "Sky News"], ["CL", "DW News"], ["CN", ""], ["AT de", "euronews"], ["CA fr", "FRANCE 24"], ["CL es", "DW Español"], ["TW zh", "華視新聞"], ["CA zh", ""], ["RU ru", ""]]) {
+                // In a language they can follow.
+                [place.country, place.language] = [...country.split(" "), "en"]
                 const news = page.starters.find(one => one.id === "tvnews")
                 compare(!!news, !!who, country)
                 if (news) verify(news.about.startsWith(who + " ") && /^https:\/\/www\.youtube\.com\/tv#\/channel\?c=UC[\w-]{22}$/.test(news.web), news.web)
             }
             verify(/^https:\/\/www\.youtube\.com\/tv\?a=\d+#\/channel\?c=UC1$/.test(page.anew("https://www.youtube.com/tv#/channel?c=UC1")))
             compare(page.anew("https://pluto.tv/live-tv"), "https://pluto.tv/live-tv")
+            place.language = "en"
             device.suggests = false
             apps.home = before
         }

@@ -19,7 +19,7 @@ FocusScope {
     // app: its name in Crumpet Market, which is the one on Flathub.
     readonly property string browser: "io.github.oncrumpet.browser"
     readonly property string radio: "io.github.oncrumpet.radio"
-    OnTv { id: onTv; country: place.country }
+    OnTv { id: onTv; country: place.country; language: place.language }
     readonly property var ideas: [
         // Its own page for TVs works with a remote. Most sites are made for a mouse.
         { id: "youtube", web: "https://www.youtube.com/tv", name: "YouTube", about: qsTr("No account? Choose “More options”, then “Watch as guest”."), sign: "film", colour: "#7a3b52" },

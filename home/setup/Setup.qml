@@ -176,7 +176,7 @@ Window {
         // Who has changed something down here is not sent all the way up.
         return [...list, { label: qsTr("Continue"), sign: "check", run: () => window.go(1) }]
     }
-    OnTv { id: onTv; country: setup.country }
+    OnTv { id: onTv; country: setup.country; language: setup.language }
     /// The names are those of the home screen's tiles.
     function watchLines() {
         const on = [{ label: qsTr("Continue"), sign: "check", run: () => window.go(1) }]

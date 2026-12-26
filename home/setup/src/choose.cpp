@@ -5,6 +5,8 @@
 #include <QSaveFile>
 #include <QSet>
 #include <algorithm>
+#include <climits>
+#include <map>
 #include <memory>
 #include <QLocale>
 #include <unicode/alphaindex.h>
@@ -61,6 +63,9 @@ static const auto inNames = QStringLiteral(
     "王李张張刘劉陈陳杨楊赵趙黄黃周吴吳徐孙孫胡朱高林何郭马馬罗羅梁宋郑鄭谢謝韩韓唐冯馮于董萧蕭程曹袁邓鄧许許傅沈曾彭吕呂苏蘇卢盧蒋蔣蔡贾賈丁魏薛叶葉阎閻余潘杜戴夏钟鍾汪田任姜范方石姚谭譚廖邹鄒熊金陆陸郝孔白崔康毛邱秦江史顾顧侯邵孟龙龍万萬段雷钱錢汤湯尹黎易常武乔喬贺賀赖賴龚龔文欧歐施洪游詹翁柯"
     "伟偉芳娜秀英敏静靜丽麗强強磊军軍洋勇艳艷杰傑娟涛濤明超兰蘭霞平刚剛桂玲华華红紅建国國辉輝力永健世广廣志义義兴興良海山仁波宁寧贵貴福生元全胜勝学學祥才发發成星光天达達安中美慧雅婷怡君雨欣梓涵浩宇轩軒佳思琪雪梅子晨诗詩嘉俊豪心悦悅晓曉春月云雲玉珍珠爱愛莉燕凤鳳琴素淑惠清新一小大家乐樂");
 
+/// So many of them are family names.
+static const qsizetype familyNames = inNames.indexOf(u'柯') + 1;
+
 /// Every sign by its sound, those in daily use first. ICU knows how each is read, also in family
 /// names, where some are read differently. Which ones are common comes from the order of two old
 /// standards, which put the common signs in their first half.
@@ -104,31 +109,167 @@ static QMap<QString, QStringList> bySound(bool traditional)
         }
     }
     found.remove({});
-    const auto place = [](const QString &sign) { const auto at = inNames.indexOf(sign); return at < 0 ? inNames.size() : at; };
-    for (QStringList &signs : found)
-        std::stable_sort(signs.begin(), signs.end(), [&](const QString &a, const QString &b) { return place(a) < place(b); });
     return found;
 }
 
-choose::Signs choose::signsFor(const QString &sound, bool traditional)
+/// The words that home/chinese/make.py wrote: a line for each sound, how much it is used, and what is read so, in the order of the bytes. They stay
+/// in the file, which the system keeps in memory only while there is room.
+class Words
 {
-    // Made when first asked for, as it takes a moment.
-    static QMap<QString, QStringList> both[2];
-    auto &known = both[traditional];
-    if (known.isEmpty())
-        known = bySound(traditional);
+public:
+    explicit Words(const QString &path) : m_file(path)
+    {
+        if (m_file.open(QIODevice::ReadOnly))
+            if (const uchar *all = m_file.map(0, m_file.size()))
+                m_all = QByteArrayView(all, m_file.size());
+    }
+    QStringList at(const QByteArray &sound) const
+    {
+        const qsizetype from = place(sound + ' ');
+        const QByteArrayView found = line(from);
+        return found.startsWith(sound + ' ') ? QString::fromUtf8(found.sliced(sound.size() + 3)).split(u' ') : QStringList();
+    }
+    /// The first word of each longer sound that begins so, those used most first.
+    QStringList longer(const QByteArray &begun, int most) const
+    {
+        QList<QByteArrayView> lines;
+        for (qsizetype from = place(begun); from < m_all.size() && lines.size() < 2000;) {
+            const QByteArrayView one = line(from);
+            if (!one.startsWith(begun))
+                break;
+            if (one.size() > begun.size() && one[begun.size()] != ' ')
+                lines << one;
+            from += one.size() + 1;
+        }
+        const auto used = [](QByteArrayView one) { return one[one.indexOf(' ') + 1]; };
+        std::stable_sort(lines.begin(), lines.end(), [&](QByteArrayView a, QByteArrayView b) { return used(a) > used(b); });
+        QStringList found;
+        for (const QByteArrayView one : std::as_const(lines).first(qMin<qsizetype>(most, lines.size())))
+            found << QString::fromUtf8(one).section(u' ', 2, 2);
+        return found;
+    }
+
+private:
+    QByteArrayView line(qsizetype from) const
+    {
+        const QByteArrayView rest = m_all.sliced(from);
+        const qsizetype end = rest.indexOf('\n');
+        return end < 0 ? rest : rest.first(end);
+    }
+    /// Where the first line begins that is not before this.
+    qsizetype place(const QByteArray &key) const
+    {
+        qsizetype low = 0, high = m_all.size();
+        while (low < high) {
+            qsizetype middle = (low + high) / 2;
+            while (middle > low && m_all[middle - 1] != '\n')
+                --middle;
+            const QByteArrayView one = line(middle);
+            if (one.compare(key) < 0)
+                low = middle + one.size() + 1;
+            else
+                high = middle;
+        }
+        return qMin(low, m_all.size());
+    }
+    QFile m_file;
+    QByteArrayView m_all;
+};
+
+choose::Signs choose::signsFor(const QString &sound, bool traditional, const QString &words)
+{
+    Signs offered;
     const QString typed = sound.toLower();
+    if (typed.isEmpty())
+        return offered;
+    static std::map<QString, Words> files;
+    const QString path = words + (traditional ? "/hant.txt"_L1 : "/hans.txt"_L1);
+    const Words &file = files.try_emplace(path, path).first->second;
+    // Made when first asked for, as it takes a moment.
+    static QHash<QString, QMap<QString, QStringList>> all;
+    auto &known = all[path];
+    if (known.isEmpty()) {
+        known = bySound(traditional);
+        // Those in daily use first, after the ones in names.
+        const QString daily = file.at("3").join(QString());
+        QHash<QChar, int> place;
+        for (const QChar sign : inNames)
+            place.insert(sign, place.size());
+        for (const QChar sign : daily)
+            if (!place.contains(sign))
+                place.insert(sign, place.size());
+        for (QStringList &signs : known)
+            std::stable_sort(signs.begin(), signs.end(), [&](const QString &a, const QString &b) { return place.value(a[0], INT_MAX) < place.value(b[0], INT_MAX); });
+    }
+    const auto offer = [&](const QStringList &some, qsizetype letters) {
+        for (const QString &one : some)
+            if (!offered.signs.contains(one)) {
+                offered.signs << one;
+                offered.letters << int(letters);
+            }
+    };
     // An apostrophe parts what could be read as one: "xi'an".
     const QString now = typed.section(u'\'', 0, 0);
     // The longest sound there is: "zhangwei" begins with "zhang".
-    for (int length = qMin(6, int(now.size())); length > 0; --length)
-        if (const auto signs = known.value(now.first(length)); !signs.isEmpty())
-            return {length + (length == now.size() && typed.size() > length), signs};
-    // The beginning of one.
-    Signs begun{int(now.size()), {}};
-    for (auto one = known.lowerBound(now); !now.isEmpty() && one != known.end() && one.key().startsWith(now) && begun.signs.size() < 60; ++one)
-        begun.signs << one->first(qMin(6, one->size()));
-    return begun;
+    qsizetype first = qMin(qsizetype(6), now.size());
+    while (first > 0 && !known.contains(now.first(first)))
+        --first;
+
+    const QByteArray plain = QString(typed).remove(u'\'').toLatin1();
+    // How many of the typed letters that many of the plain ones are.
+    const auto lettersOf = [&](qsizetype size) {
+        qsizetype all = 0;
+        for (; all < typed.size() && (size > 0 || typed[all] == u'\''); ++all)
+            size -= typed[all] != u'\'';
+        return all;
+    };
+    offer(file.at(plain), typed.size());
+    // A name that is no word: a family name, and one or two signs that many given names have.
+    if (first > 0) {
+        QStringList names;
+        const auto givenBy = [&](const QByteArray &sound) {
+            QStringList some = file.at("2" + sound);
+            std::stable_partition(some.begin(), some.end(), [](const QString &one) { return inNames.indexOf(one) >= familyNames; });
+            return some;
+        };
+        for (qsizetype family = qMin(qsizetype(6), plain.size() - 1); family > 0 && names.isEmpty(); --family) {
+            QStringList families;
+            for (const QString &one : known.value(QString::fromLatin1(plain.first(family))))
+                if (const auto at = inNames.indexOf(one); at >= 0 && at < familyNames && families.size() < 2)
+                    families << one;
+            if (families.isEmpty())
+                continue;
+            const QByteArray rest = plain.sliced(family);
+            QStringList given = givenBy(rest).mid(0, 3);
+            for (qsizetype one = 1; one < rest.size(); ++one)
+                for (const QString &a : givenBy(rest.first(one)).mid(0, 2))
+                    for (const QString &b : givenBy(rest.sliced(one)).mid(0, 2))
+                        given << a + b;
+            for (const QString &one : given.mid(0, 4))
+                for (const QString &name : std::as_const(families))
+                    names << name + one;
+        }
+        offer(names.mid(0, 6), typed.size());
+    }
+    // More than a sound, and not yet a word.
+    if (plain.size() > first && first > 0)
+        offer(file.longer(plain, 6), typed.size());
+    // Words that it begins with.
+    for (qsizetype size = plain.size() - 1; size > first && first > 0; --size)
+        offer(file.at(plain.first(size)).mid(0, 3), lettersOf(size));
+    if (first > 0) {
+        offer(known.value(now.first(first)), first + (first == now.size() && typed.size() > first));
+        return offered;
+    }
+    // The beginning of a sound.
+    QStringList begun;
+    for (auto one = known.lowerBound(now); !now.isEmpty() && one != known.end() && one.key().startsWith(now) && begun.size() < 60; ++one)
+        begun << one->first(qMin(6, one->size()));
+    offer(begun, now.size());
+    // Only the first letters of a word: "zg" for "zhongguo".
+    if (begun.isEmpty())
+        offer(file.at("1" + plain), typed.size());
+    return offered;
 }
 
 choose::Keyboard choose::keyboardFor(const QString &language, const QString &country)
