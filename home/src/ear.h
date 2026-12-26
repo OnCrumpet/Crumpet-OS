@@ -25,7 +25,6 @@ private:
     QByteArray m_all, m_rest;
     std::deque<bool> m_last;
     State m_state = Waits;
-    bool m_woke = false;
     double m_level = 0, m_quiet = -1;
     int m_pieces = 0, m_from = 0, m_silent = 0;
 };

@@ -98,10 +98,8 @@ private Q_SLOTS:
         Ear nobody;
         QCOMPARE(nobody.hear(sound(6500, 0)), Ear::Waits);
         QCOMPARE(nobody.hear(sound(1000, 0)), Ear::Nothing);
-        Ear wakes; // It gives nothing at all at first, then the hum of the room.
-        QCOMPARE(wakes.hear(sound(700, 0, 0.0001) + sound(19, 0, 0) + sound(2000, 0, 0.03)), Ear::Waits);
-        QCOMPARE(wakes.hear(sound(800, 0.3, 0.03) + sound(1200, 0, 0.03)), Ear::Done);
-        QVERIFY(nobody.wav().isEmpty());
+        Ear soon; // In a quiet room, or with a microphone that leaves out what is not speech, somebody speaks at once.
+        QCOMPARE(soon.hear(sound(300, 0, 0.0001) + sound(700, 0.1, 0.0001)), Ear::Hears);
         Ear fan; // It hums all the time, and somebody speaks over it.
         QCOMPARE(fan.hear(sound(2000, 0, 0.05)), Ear::Waits);
         QCOMPARE(fan.hear(sound(800, 0.3, 0.05)), Ear::Hears);
@@ -327,6 +325,11 @@ private Q_SLOTS:
         it->get();
         QVERIFY(failed.wait());
         QCOMPARE(failed[1][0].toString(), u"full"_s);
+        write(u"speech/get"_s, "#!/bin/bash\nkill -9 $$\n");
+        it->get();
+        QVERIFY(failed.wait());
+        QCOMPARE(failed[2][0].toString(), u"lost"_s);
+        write(u"speech/get"_s, "#!/bin/bash\nexec sleep 60\n");
         // Turned off on the way
         program(u"curl"_s, "exec sleep 60");
         it->get();

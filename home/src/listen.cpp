@@ -98,8 +98,8 @@ Listen::Listen(const QString &folder, const QString &kept, QObject *parent)
         m_look.stop();
         m_settings.setValue("speech/comes", false);
         Q_EMIT changed();
-        if (status == QProcess::NormalExit && code)
-            Q_EMIT failed(code == 2 ? u"full"_s : u"lost"_s);
+        if (status != QProcess::NormalExit || code)
+            Q_EMIT failed(status == QProcess::NormalExit && code == 2 ? u"full"_s : u"lost"_s);
     });
     connect(&m_get, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
         if (error != QProcess::FailedToStart)

@@ -254,7 +254,7 @@ KWin only tells an installed program about other windows, so "Open now" stays em
 - The screen goes dark when nobody is there, but is not switched off.
 - Speech was tried with recorded voices from a program, in English, German, French and Spanish, and a simulated
   microphone: no real voice, microphone, noisy room or weak processor. It is least good at short sentences in
-  French. The microphone in a remote mostly does not work on Linux, and no key of a remote starts it.
+  French. A microphone that starts with silence in a loud room may listen for the full eight seconds. The microphone in a remote mostly does not work on Linux, and no key of a remote starts it.
 - "Find something" knows the names of apps, but not what is
   in them, such as films in Crumpet Films. A Claude wrote its words, and nobody who grew up with
   the languages has read them. YouTube's search page was tried in Chromium, not on a TV.
