@@ -208,6 +208,10 @@ Item {
             const names = () => window.linesNow().filter(line => line.kind === "switch").map(line => line.label)
             compare(names(), ["News on TV", "YouTube", "TV: films and series", "News on the radio"])
             compare(lines().list[lines().currentIndex].label, "Continue")
+            // Not in a language they cannot follow.
+            setup.language = "zh"
+            verify(!names().includes("News on TV"))
+            setup.language = "en"
             // As with a remote: on, off again, and one that stays.
             const on = () => window.linesNow().filter(line => line.value).map(line => line.label)
             tryVerify(() => !lines().deaf)

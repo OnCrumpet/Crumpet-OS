@@ -87,6 +87,12 @@ Item {
             }
             verify(/^https:\/\/www\.youtube\.com\/tv\?a=\d+#\/channel\?c=UC1$/.test(page.anew("https://www.youtube.com/tv#/channel?c=UC1")))
             compare(page.anew("https://pluto.tv/live-tv"), "https://pluto.tv/live-tv")
+            place.country = "NL"
+            for (const language of "ar de en es fr hi it ja ko pt".split(" ")) {
+                place.language = language
+                const news = page.starters.find(one => one.id === "tvnews")
+                verify(news && /^https:\/\/www\.youtube\.com\/tv#\/channel\?c=UC[\w-]{22}$/.test(news.web), language)
+            }
             place.language = "en"
             device.suggests = false
             apps.home = before

@@ -79,6 +79,7 @@ Item {
             press("伟")
             done("张伟")
         }
+        function test_spaceTakesTheFirst() { ask("zh", "us"); press(..."zhang", " "); done("张") }
         function test_chineseWords() {
             ask("zh", "us")
             press(..."zhongguoren", "中国人")
@@ -98,6 +99,8 @@ Item {
             for (let turn = 0; turn < 4; turn++) {
                 const row = board.keys[0], wide = row.reduce((sum, key) => sum + key.wide, 0)
                 verify(wide <= 10.01, wide)
+                // Each sign is 32 wide, on a key of 104 with 12 to the next.
+                for (const key of row) if (key.picks) verify(key.wide * 104 - 12 >= key.picks.length * 32 + 10, key.picks)
                 seen.push(...row.filter(key => key.picks).map(key => key.picks))
                 if (board.choicesFrom + row.length - 1 >= words.length) break
                 go("more"); keyClick(Qt.Key_Return)

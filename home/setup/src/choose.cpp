@@ -127,7 +127,7 @@ public:
     {
         const qsizetype from = place(sound + ' ');
         const QByteArrayView found = line(from);
-        return found.startsWith(sound + ' ') ? QString::fromUtf8(found.sliced(sound.size() + 3)).split(u' ') : QStringList();
+        return found.startsWith(sound + ' ') && found.size() > sound.size() + 3 ? QString::fromUtf8(found.sliced(sound.size() + 3)).split(u' ') : QStringList();
     }
     /// The first word of each longer sound that begins so, those used most first.
     QStringList longer(const QByteArray &begun, int most) const
@@ -137,7 +137,7 @@ public:
             const QByteArrayView one = line(from);
             if (!one.startsWith(begun))
                 break;
-            if (one.size() > begun.size() && one[begun.size()] != ' ')
+            if (one.size() > begun.size() && one[begun.size()] != ' ' && one.indexOf(' ') + 3 < one.size() && one.contains(' '))
                 lines << one;
             from += one.size() + 1;
         }
@@ -190,6 +190,9 @@ choose::Signs choose::signsFor(const QString &sound, bool traditional, const QSt
     auto &known = all[path];
     if (known.isEmpty()) {
         known = bySound(traditional);
+        // "ü" is a "v" here, but before an "e" most write a "u".
+        for (const auto &[usual, own] : {std::pair("lue"_L1, "lve"_L1), std::pair("nue"_L1, "nve"_L1)})
+            known.insert(usual, known.value(own));
         // Those in daily use first, after the ones in names.
         const QString daily = file.at("3").join(QString());
         QHash<QChar, int> place;
@@ -215,7 +218,14 @@ choose::Signs choose::signsFor(const QString &sound, bool traditional, const QSt
     while (first > 0 && !known.contains(now.first(first)))
         --first;
 
-    const QByteArray plain = QString(typed).remove(u'\'').toLatin1();
+    QByteArray plain = QString(typed).remove(u'\'').toLatin1();
+    if (file.at(plain).isEmpty() && file.longer(plain, 1).isEmpty())
+        plain.replace("lue", "lve").replace("nue", "nve");
+    // One whole sound: its signs come before the words that could be read so, "lian" is 连 more often than 立案.
+    const bool single = first > 0 && first == typed.size();
+    const QStringList signs = first > 0 ? known.value(now.first(first)) : QStringList();
+    if (single)
+        offer(signs.mid(0, 3), first);
     // How many of the typed letters that many of the plain ones are.
     const auto lettersOf = [&](qsizetype size) {
         qsizetype all = 0;
@@ -225,7 +235,7 @@ choose::Signs choose::signsFor(const QString &sound, bool traditional, const QSt
     };
     offer(file.at(plain), typed.size());
     // A name that is no word: a family name, and one or two signs that many given names have.
-    if (first > 0) {
+    if (first > 0 && !single) {
         QStringList names;
         const auto givenBy = [&](const QByteArray &sound) {
             QStringList some = file.at("2" + sound);
@@ -251,6 +261,9 @@ choose::Signs choose::signsFor(const QString &sound, bool traditional, const QSt
         }
         offer(names.mid(0, 6), typed.size());
     }
+    // Only the first letters of a word: "zg" for "zhongguo", and "nh" for "nihao", though 嗯 is read "n".
+    if (!single && first > 0)
+        offer(file.at("1" + plain), typed.size());
     // More than a sound, and not yet a word.
     if (plain.size() > first && first > 0)
         offer(file.longer(plain, 6), typed.size());
@@ -258,7 +271,9 @@ choose::Signs choose::signsFor(const QString &sound, bool traditional, const QSt
     for (qsizetype size = plain.size() - 1; size > first && first > 0; --size)
         offer(file.at(plain.first(size)).mid(0, 3), lettersOf(size));
     if (first > 0) {
-        offer(known.value(now.first(first)), first + (first == now.size() && typed.size() > first));
+        offer(signs, first + (first == now.size() && typed.size() > first));
+        if (single)
+            offer(file.at("1" + plain), typed.size());
         return offered;
     }
     // The beginning of a sound.
@@ -266,9 +281,7 @@ choose::Signs choose::signsFor(const QString &sound, bool traditional, const QSt
     for (auto one = known.lowerBound(now); !now.isEmpty() && one != known.end() && one.key().startsWith(now) && begun.size() < 60; ++one)
         begun << one->first(qMin(6, one->size()));
     offer(begun, now.size());
-    // Only the first letters of a word: "zg" for "zhongguo".
-    if (begun.isEmpty())
-        offer(file.at("1" + plain), typed.size());
+    offer(file.at("1" + plain), typed.size());
     return offered;
 }
 

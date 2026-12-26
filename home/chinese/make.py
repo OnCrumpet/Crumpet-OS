@@ -7,6 +7,8 @@ from pypinyin import Style, lazy_pinyin
 
 # The family names that choose.cpp begins with. Of a foreign name written by its sound the second sign is no given name.
 FAMILIES = re.search('inNames = QStringLiteral\\(\\s*"([^"]+)"', (Path(__file__).parent.parent / "setup/src/choose.cpp").read_text("utf8"))[1]
+# Not offered unasked, also to children. Their signs are there.
+RUDE = "奸 淫 嫖 妓 鸡巴 他妈 妈的 婊 肏 屄 屌 阴茎 阴道 卖淫 傻逼 王八蛋 狗日 操你".split(" ")
 LEAST = 10          # how often a word was counted; below that are misspellings and names nobody knows
 HAN = re.compile("^[\u4e00-\u9fff]+$")
 
@@ -20,7 +22,7 @@ for line in Path(sys.argv[1]).read_text("utf8").splitlines():
         continue
     if len(word) == 1:
         signs[word] += int(count)
-    elif 2 <= len(word) <= 6 and int(count) >= LEAST:
+    elif 2 <= len(word) <= 6 and int(count) >= LEAST and not any(one in word for one in RUDE):
         words.append((word, int(count)))
     # The second and third sign of a person's name are the given name. How many people have it counts, not how known they are.
     if kind == "nr" and len(word) == 3 and word[0] in FAMILIES:

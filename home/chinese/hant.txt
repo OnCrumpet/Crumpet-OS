@@ -1223,7 +1223,6 @@
 1bnq 0 半年前
 1bns 0 編年史 避難所 貝奈斯
 1bnsf 0 搬弄是非
-1bnsyy 0 飽暖思淫慾
 1bnt 0 編年體 貝內特 步輦圖
 1bnw 0 伯納烏 博納烏
 1bnx 0 保暖性
@@ -1931,7 +1930,6 @@
 1chlq 0 春寒料峭
 1chm 0 城隍廟 垂花門
 1chn 0 茶花女
-1chpd 0 吃喝嫖賭
 1chqs 0 春華秋實
 1chqy 0 春花秋月
 1chr 0 策劃人
@@ -5580,7 +5578,6 @@
 1gxx 0 郭襄笑 感謝信 郭襄心 高效性 高雄縣
 1gxy 0 高血壓 工學院 關相雲 管絃樂 乾性油 高效益 關嚮應 供銷員 高小勇
 1gxyd 0 管絃樂隊
-1gxyj 0 姑息養奸
 1gxyq 0 管絃樂曲
 1gxyt 0 管弦樂團
 1gxyx 0 各向異性
@@ -6067,7 +6064,7 @@
 1hhzx 0 懷恨在心
 1hhzy 0 淮海戰役
 1hhzz 0 慌慌張張
-1hj 0 環境 海軍 回家 黃金 紅軍 會見 畫家 火箭 皇家 環節 漢江 漢奸 喝酒 罕見 緩解 合金 獲獎 痕跡
+1hj 0 環境 海軍 回家 黃金 紅軍 會見 畫家 火箭 皇家 環節 漢江 喝酒 罕見 緩解 合金 獲獎 痕跡 彙集
 1hjb 0 核聚變 核軍備 好幾遍 海軍部 好幾倍 後舉兵 好幾百 黃金寶 好幾步
 1hjbc 0 好景不長
 1hjbf 0 厚積薄發
@@ -6652,7 +6649,7 @@
 1hysz 0 環氧樹脂
 1hyt 0 漢陽鐵 會議廳 合議庭 火藥桶
 1hyw 0 火藥味 呼衍王 活閻王
-1hywc 0 厚顏無恥 荒淫無恥
+1hywc 0 厚顏無恥
 1hywl 0 好逸惡勞
 1hyx 0 胡雅歆 海洋性 海洋學 還原性 航意險 懷遠縣 海鹽縣 華陰縣 漢陽縣 海原縣 淮陰縣 渾源縣 行業性
 1hyxj 0 海洋學家
@@ -7316,7 +7313,7 @@
 1jmze 0 救命之恩
 1jmzh 0 近墨者黑
 1jmzs 0 靜脈注射
-1jn 0 今年 境內 江南 幾年 紀念 艱難 濟南 技能 九年 機能 近年 繳納 交納 接納 妓女 激怒 紀年 節能
+1jn 0 今年 境內 江南 幾年 紀念 艱難 濟南 技能 九年 機能 近年 繳納 交納 接納 激怒 紀年 節能 津南
 1jnb 0 紀念碑 紀念幣
 1jnc 0 今年初
 1jnd 0 加拿大 紀念地 今年底 節能燈
@@ -7578,7 +7575,6 @@
 1jsymy 0 幾十億美元
 1jsyr 0 教書育人
 1jsys 0 九死一生 金屬元素
-1jsyy 0 驕奢淫逸
 1jsz 0 幾十張 駕駛證 建設者 救世主 幾十種 接收站 近似值 金世宗 巨石陣 接受者 幾十只 接收者 進水閘 經世之 金蛇錐 金士珍 軍士長 幾十丈
 1jsza 0 潔身自愛
 1jszb 0 技術裝備
@@ -8568,7 +8564,6 @@
 1lbtl 0 類比推理
 1lbw 0 凌波微 劉伯溫 劉博文 六百萬 呂不韋 駱賓王 兩百萬
 1lbwe 0 利伯維爾
-1lbwj 0 狼狽為奸
 1lbx 0 老百姓 萊比錫 羅賓遜 駱冰笑 魯濱遜 喇叭形 李比希 六邊形 荔波縣 羅伯遜 淋巴腺 魯賓遜
 1lbxb 0 淋巴細胞
 1lbxs 0 嶺北行省
@@ -8843,7 +8838,7 @@
 1ljh 0 旅交會 老傢伙 老江湖 李金華 李建華 李健華
 1ljhkb 0 陸軍航空兵
 1ljj 0 辣椒醬 亮晶晶 李將軍 鄰居家 聯接件 劉京京 劉將軍 連接件
-1ljjh 0 老奸巨猾 老奸巨滑 浪跡江湖
+1ljjh 0 浪跡江湖
 1ljjx 0 歷盡艱辛
 1ljl 0 李景隆 李景林 李金龍 理解力 來界嶺
 1ljlj 0 良久良久
@@ -11148,7 +11143,7 @@
 1pjzj 0 披荊斬棘
 1pjzr 0 披堅執銳
 1pjzy 0 平均主義 平津戰役
-1pk 0 片刻 貧困 貧苦 撇開 賠款 憑空 拋開 炮口 剖開 浦口 鋪開 破空 劈開 破口 嫖客 排開 撲克 瓶口
+1pk 0 片刻 貧困 貧苦 撇開 賠款 憑空 拋開 炮口 剖開 浦口 鋪開 破空 劈開 破口 排開 撲克 瓶口 陪客
 1pkc 0 貧困村
 1pkdm 0 破口大罵
 1pkh 0 貧困戶 貧困化
@@ -11714,9 +11709,8 @@
 1qjxp 0 乾嘉學派
 1qjy 0 取決於
 1qjyf 0 千鈞一髮
-1qjyq 0 奇技淫巧
 1qjyr 0 強加於人
-1qjz 0 秦家洲 漆巨柱 秦家寨 強姦罪
+1qjz 0 秦家洲 漆巨柱 秦家寨
 1qjzs 0 情急智生
 1qjzx 0 情急之下
 1qk 0 情況 千克 缺口 乾坤 期刊 千卡 切塊 親口 請客 豈可 槍口 頃刻 氣孔 輕快 窮苦 切開 青稞 豈肯
@@ -14603,7 +14597,7 @@
 1tmb 0 挑毛病
 1tmbg 0 圖謀不軌
 1tmcs 0 天鳴禪師
-1tmd 0 他媽的 透明度 鐵木迭 天門冬 塔木德
+1tmd 0 透明度 鐵木迭 天門冬 塔木德
 1tme 0 泰米爾 特穆爾 鐵穆耳 泰梅爾 鐵木爾
 1tmef 0 托木爾峰
 1tmendb 0 泰米爾納德邦
@@ -17297,7 +17291,6 @@
 1ydj 0 一等獎 印度教 郵電局 遠東局 永動機 影碟機 原動機 嚴敦傑
 1ydjj 0 運動健將
 1ydjz 0 一大家子
-1ydk 0 陰道口
 1ydl 0 意大利 一定量 用電量 運動量 於大龍 原動力 億多兩 炎帝陵 揚刀立
 1ydlb 0 意大利杯
 1ydlc 0 億多輛次
@@ -17334,7 +17327,7 @@
 1ydx 0 壓倒性 運動學 運動性 運動鞋 移動性 於德性 俞大俠 異丁烯 夜大學 楊大俠 運動型
 1ydxs 0 異端邪說
 1ydxy 0 壓電效應
-1ydy 0 運動員 印度洋 葉大鷹 億多元 俞大猷 陰道炎 一對一 印地語 郵遞員 惲代英 伊甸園 楊大爺 印度語 郵電業 顏大悅
+1ydy 0 運動員 印度洋 葉大鷹 億多元 俞大猷 一對一 印地語 郵遞員 惲代英 伊甸園 楊大爺 印度語 郵電業 顏大悅
 1ydyd 0 一點一點 一點一滴
 1ydys 0 右都御史 有膽有識
 1ydyx 0 移動遊戲
@@ -19048,7 +19041,6 @@
 1zjdx 0 浙江大學
 1zje 0 增加額 資金額
 1zjf 0 準據法 中介費 趙金鳳 證據法 趙家富 折舊費 張紀法 終結符
-1zjfk 0 作奸犯科
 1zjfm 0 自掘墳墓
 1zjg 0 芝加哥 張家港 湛江港 指甲蓋 紫荊關 子結構 張建國
 1zjgdx 0 芝加哥大學
@@ -22465,7 +22457,6 @@ baonang 2 包囊
 baoning 2 保寧
 baonu 3 暴怒
 baonuan 3 保暖 飽暖
-baonuansiyinyu 2 飽暖思淫慾
 baonuanxing 2 保暖性
 baonve 4 暴虐
 baopi 4 剝皮 包皮 報批
@@ -23696,7 +23687,7 @@ biaozhunxing 3 標準型
 biaozhunyin 2 標準音
 biaozhunyu 2 標準語
 biaozhunzhi 2 標準值
-biaozi 4 婊子 表字
+biaozi 3 表字
 biaozimei 2 表姊妹
 bibai 3 必敗
 biban 2 壁板
@@ -26149,7 +26140,7 @@ changhuaduanshuo 2 長話短說
 changhuai 2 暢懷
 changhuan 4 償還
 changhui 3 常會
-changji 3 娼妓 長機 昌吉
+changji 3 長機 昌吉
 changjia 5 廠家 長假
 changjian 6 常見 長劍
 changjianbing 3 常見病
@@ -27430,7 +27421,6 @@ chiguo 2 翅果
 chigushu 3 持股數
 chihaotian 4 遲浩田
 chihe 5 池河 吃喝 叱喝
-chihepiaodu 2 吃喝嫖賭
 chihese 2 赤褐色
 chihewanle 3 吃喝玩樂
 chihong 3 赤紅
@@ -28271,7 +28261,7 @@ chuizi 3 錘子
 chuizou 4 吹奏
 chuji 5 初級 出擊 觸及 處級 儲集 雛雞
 chujia 4 出嫁 出家 出價
-chujian 4 初見 鋤奸
+chujian 4 初見
 chujianchengxiao 3 初見成效
 chujianduanni 2 初見端倪
 chujiangruxiang 2 出將入相
@@ -31555,7 +31545,7 @@ diaosang 3 弔喪
 diaosheng 3 調升
 diaoshi 3 調式 雕飾 吊飾
 diaoshui 2 調水
-diaosi 4 吊死 釣絲 屌絲
+diaosi 4 吊死 釣絲
 diaosu 5 雕塑 調速
 diaosujia 3 雕塑家
 diaosupin 2 雕塑品
@@ -39030,7 +39020,6 @@ gouqizi 2 枸杞子
 gouqu 4 溝渠
 gouquan 2 苟全
 gouquanxingming 2 苟全性命
-gouri 4 狗日
 gourou 4 狗肉
 gouru 3 購入
 goushu 2 購書
@@ -40703,7 +40692,6 @@ guxinshi 2 古新世
 guxiqianjiu 2 姑息遷就
 guxiu 2 顧繡
 guxiulian 4 顧秀蓮
-guxiyangjian 2 姑息養奸
 guxizhinian 2 古稀之年
 guxuan 2 股癬
 guxue 3 骨血 骨學
@@ -41270,7 +41258,7 @@ hani 3 哈尼
 hanizu 5 哈尼族
 hanji 3 旱季 寒極
 hanjia 3 寒假 韓家
-hanjian 5 漢奸 罕見 漢簡 函件
+hanjian 5 罕見 漢簡 函件
 hanjiang 5 漢江 韓江 悍將
 hanjiangquan 4 漢江全
 hanjiao 4 喊叫
@@ -43606,10 +43594,8 @@ huangyaoshi 5 黃藥師
 huangye 4 皇爺 荒野 黃葉 黃頁
 huangyi 2 黃衣
 huangyibiao 4 黃一彪
-huangyin 3 荒淫
 huangying 2 黃影 黃鶯
 huangyinger 2 黃鶯兒
-huangyinwuchi 2 荒淫無恥
 huangyiyi 5 黃依依
 huangyongsheng 4 黃永勝
 huangyongyu 2 黃永玉
@@ -45318,7 +45304,6 @@ jianchazhan 3 檢查站
 jianchazhang 6 檢察長
 jianchazhe 2 檢查者
 jianchazu 3 檢查組
-jianchen 4 奸臣
 jiancheng 6 建成 簡稱 見稱 堅城 兼程 堅稱
 jianchengqu 2 建成區
 jianchi 7 堅持 減持
@@ -45331,7 +45316,7 @@ jianchulv 2 檢出率
 jianci 4 漸次 堅辭
 jiandai 2 肩帶
 jiandan 6 簡單
-jiandang 4 建黨 奸黨
+jiandang 4 建黨
 jiandanhua 3 簡單化
 jiandanjixie 2 簡單機械
 jiandanju 2 簡單句
@@ -45378,7 +45363,7 @@ jianfeng 4 劍鋒 尖峰
 jianfengchazhen 2 見縫插針
 jianfengshiduo 3 見風使舵
 jianfenxiao 3 見分曉
-jianfu 4 肩負 減負 姦夫 減幅
+jianfu 4 肩負 減負 減幅
 jiang 5 激昂
 jiangan 4 江岸 箭桿 江安
 jianganqu 5 江岸區
@@ -45572,7 +45557,7 @@ jianguanbumen 4 監管部門
 jianguanjia 2 簡管家
 jianguanjie 2 肩關節
 jianguanzhe 2 監管者
-jiangui 3 見鬼 奸宄
+jiangui 3 見鬼
 jianguo 6 建國 堅果
 jianguomen 2 建國門
 jiangutou 2 賤骨頭
@@ -45660,7 +45645,7 @@ jianhang 4 建行
 jianhaojiushou 2 見好就收
 jianhe 2 建和
 jianhu 4 監護 鑑湖
-jianhua 5 簡化 建華 奸猾 鹼化 奸滑
+jianhua 5 簡化 建華 鹼化
 jianhuan 4 減緩
 jianhuazi 2 簡化字
 jianhuo 4 間或 賤貨
@@ -45669,7 +45654,7 @@ jianhuren 4 監護人
 jianhushi 2 監護室
 jianiang 2 佳釀
 jianianhua 3 嘉年華
-jianji 4 奸計 兼及 殲擊 剪輯 鹼基 劍戟 簡記 兼濟
+jianji 3 兼及 殲擊 剪輯 鹼基 劍戟 簡記 兼濟
 jianjia 3 減價 肩胛 間架
 jianjiagu 2 肩胛骨
 jianjian 6 漸漸 見見
@@ -45753,7 +45738,7 @@ jiannanxianzu 3 艱難險阻
 jiannao 3 間腦
 jiannei 2 賤內
 jianniao 2 鰹鳥
-jianning 3 建寧 奸佞
+jianning 3 建寧
 jianniu 2 犍牛
 jianong 2 加農
 jianongpao 3 加農炮
@@ -45778,13 +45763,13 @@ jianqiao 4 建橋 劍橋 劍鞘
 jianqiaodaxue 4 劍橋大學
 jianqiaoyan 2 腱鞘炎
 jianqie 3 剪切 賤妾
-jianqing 5 減輕 姦情
+jianqing 5 減輕
 jianqinwang 3 簡親王
 jianqu 4 減去
 jianquan 5 健全
 jianquanren 3 健全人
 jianrang 2 減讓
-jianren 5 兼任 賤人 堅韌 奸人 堅忍
+jianren 5 兼任 賤人 堅韌 堅忍
 jianrenbuba 3 堅韌不拔 堅忍不拔
 jianrenjianzhi 2 見仁見智
 jianrong 4 兼容
@@ -45799,9 +45784,8 @@ jianrujiajing 2 漸入佳境
 jianruo 5 減弱
 jianrupanshi 2 堅如磐石
 jianse 3 艱澀 減色
-jiansha 2 姦殺
 jianshan 2 尖山
-jianshang 5 肩上 鑑賞 奸商
+jianshang 5 肩上 鑑賞
 jianshangjia 2 鑑賞家
 jianshangli 2 鑑賞力
 jianshao 6 減少
@@ -45854,7 +45838,7 @@ jiantingzhan 3 監聽站
 jiantizi 4 簡體字
 jiantong 2 箭筒
 jiantou 5 肩頭 箭頭 尖頭
-jiantu 3 奸徒 鹼土 簡圖
+jiantu 2 鹼土 簡圖
 jiantui 4 減退
 jiantujinshu 3 鹼土金屬
 jianu 4 家奴
@@ -45864,16 +45848,16 @@ jianwei 3 健胃 建委 艱危
 jianwen 4 見聞 建文
 jianwendi 4 建文帝 簡文帝
 jianwo 2 肩窩
-jianwu 3 建武 姦汙
-jianxi 4 間隙 奸細 見習 減息 尖細
+jianwu 3 建武
+jianxi 4 間隙 見習 減息 尖細
 jianxia 3 劍俠
-jianxian 4 艱險 奸險
+jianxian 4 艱險
 jianxiang 2 兼項
 jianxiangqi 2 鑑相器
 jianxiansiqi 2 見賢思齊
-jianxiao 5 減小 見效 建校 見笑 尖削 奸笑
+jianxiao 5 減小 見效 建校 見笑 尖削
 jianxiawen 2 見下文
-jianxie 4 間歇 奸邪 簡寫
+jianxie 4 間歇 簡寫
 jianxiequan 3 間歇泉
 jianxieshi 2 間歇式
 jianxiexing 3 間歇性
@@ -45881,7 +45865,6 @@ jianxin 4 艱辛 堅信 建新 減薪
 jianxinbuyi 2 堅信不疑
 jianxing 4 鹼性 餞行 減刑 建興 踐行
 jianxingyan 2 鹼性岩
-jianxiong 3 奸雄
 jianxiqi 2 見習期
 jianxisheng 2 見習生
 jianxiu 3 檢修
@@ -45903,7 +45886,6 @@ jianyedui 3 建業隊
 jianyi 7 建議 簡易 檢疫 堅毅 簡儀
 jianyifang 2 簡易房
 jianyiju 2 檢疫局
-jianyin 4 姦淫
 jianying 5 堅硬 兼營 剪影
 jianyishu 3 建議書
 jianyisiqian 2 見異思遷
@@ -45919,8 +45901,6 @@ jianza 2 間雜
 jianzai 4 艦載 健在 減災
 jianzaixianshang 2 箭在弦上
 jianzao 6 建造 監造
-jianzei 4 奸賊
-jianzha 3 奸詐
 jianzhang 5 見長 艦長 簡章 建章 肩章
 jianzhanglao 3 簡長老
 jianzhen 3 鑑真 堅貞 減振 減震
@@ -46180,7 +46160,6 @@ jiaoshegen 2 嚼舌根
 jiaosheng 5 叫聲
 jiaoshengguanyang 3 嬌生慣養
 jiaoshetou 2 嚼舌頭
-jiaosheyinyi 3 驕奢淫逸
 jiaoshi 6 教師 教室 教士 礁石 矯飾
 jiaoshijie 2 教師節
 jiaoshou 6 教授 交手 交售 交收
@@ -46561,7 +46540,7 @@ jiaziri 2 甲子日
 jiazu 5 家族
 jiazuo 4 佳作
 jiazushi 3 家族史
-jiba 3 幾把 雞巴
+jiba 3 幾把
 jibai 5 擊敗 幾百 祭拜
 jibaibei 2 幾百倍
 jibaici 2 幾百次
@@ -48251,7 +48230,6 @@ jinu 4 激怒
 jinuo 2 基諾
 jinuowei 2 季諾維
 jinuozu 2 基諾族
-jinv 4 妓女
 jinwan 5 今晚
 jinwanbao 2 今晚報
 jinwang 3 晉王
@@ -48312,7 +48290,7 @@ jinye 5 今夜 津液 金葉 晉謁
 jinyi 4 錦衣 襟翼 進益 今譯
 jinyibu 7 進一步
 jinyibutigao 3 進一步提高
-jinyin 5 金銀 金印 近因 浸淫 今音
+jinyin 5 金銀 金印 近因 今音
 jinyinan 3 金一南
 jinyincaibao 4 金銀財寶
 jinyindao 2 金銀島
@@ -49014,7 +48992,7 @@ jiyong 3 急用
 jiyou 6 既有 集郵 極右 機油 績優 紀遊
 jiyouyi 2 極右翼
 jiyu 6 給予 基於 機遇 急於 給與 覬覦 寄予 際遇 鯽魚 寄語 寄寓 積鬱
-jiyuan 4 妓院 機緣 紀元 積怨 濟源 幾員 幾元
+jiyuan 4 機緣 紀元 積怨 濟源 幾員 幾元
 jiyue 4 激越 集約 幾月
 jiyuehua 3 集約化
 jiyuejingying 2 集約經營
@@ -51894,7 +51872,6 @@ langanheng 2 蘭甘亨
 langbei 5 狼狽
 langbeibukan 3 狼狽不堪
 langbeier 2 朗貝爾
-langbeiweijian 2 狼狽為奸
 langbolabang 2 琅勃拉邦
 langcainvmao 2 郎才女貌
 langchao 4 浪潮
@@ -52192,7 +52169,6 @@ laojiahuo 4 老傢伙
 laojian 3 老繭
 laojiang 4 老將
 laojianghu 3 老江湖
-laojianjuhua 3 老奸巨猾 老奸巨滑
 laojiao 3 勞教 老窖
 laojiaoqing 2 老交情
 laojiaren 3 老家人
@@ -55670,7 +55646,7 @@ lunhuan 4 輪換
 lunhui 4 輪迴
 lunji 4 論及 論集 輪機
 lunjiade 3 倫加德
-lunjian 3 論劍 輪姦
+lunjian 3 論劍
 lunjiao 2 論交
 lunju 4 論據 輪距
 lunkefu 2 倫科夫
@@ -56632,7 +56608,6 @@ maiya 3 麥芽
 maiyatang 3 麥芽糖
 maiye 2 邁耶
 maiyi 3 賣藝
-maiyin 3 賣淫
 maizang 4 埋葬
 maizhe 4 買者
 maizhelun 3 麥哲倫
@@ -60026,7 +60001,6 @@ neihuan 2 內環
 neihuang 2 內黃
 neiji 2 內積 內急
 neijia 3 內家
-neijian 3 內奸
 neijiang 3 內江
 neijiangshi 2 內江市
 neijing 3 內經 內鏡 內徑 內景
@@ -61938,7 +61912,6 @@ piaobai 3 漂白
 piaobaifen 3 漂白粉
 piaobaiji 2 漂白劑
 piaobo 4 漂泊 飄泊
-piaochang 3 嫖娼
 piaochong 3 瓢蟲
 piaodai 3 飄帶
 piaodang 4 飄蕩
@@ -61954,11 +61927,9 @@ piaohan 3 剽悍
 piaohao 3 票號
 piaohong 2 飄紅
 piaohu 4 飄忽
-piaoji 2 嫖妓
 piaojia 5 票價
 piaoju 4 票據
 piaojufa 2 票據法
-piaoke 3 嫖客
 piaokuan 2 票款
 piaoliang 5 漂亮
 piaoling 3 飄零 嘌呤
@@ -63002,9 +62973,8 @@ qianghun 2 搶婚
 qianghuo 2 羌活
 qiangji 4 羥基 槍擊 強擊 牆基 強記
 qiangjia 4 強加
-qiangjian 4 強姦 強健 槍尖 強鹼 槍擊案
+qiangjian 4 強健 槍尖 強鹼 槍擊案
 qiangjiang 3 強將
-qiangjianzui 2 強姦罪
 qiangjiao 4 牆角 牆腳
 qiangjiayuren 2 強加於人
 qiangjie 4 搶劫
@@ -63793,7 +63763,6 @@ qijin 5 迄今 起勁
 qijing 3 奇景 蹊徑 騎警 起敬
 qijinweizhi 4 迄今為止
 qijiu 2 妻舅
-qijiyinqiao 2 奇技淫巧
 qiju 4 器具 起居 棋局 棲居 七局
 qijuan 2 七卷
 qijue 3 氣絕 七絕 奇絕 奇崛 棄絕
@@ -64987,7 +64956,7 @@ quanhui 5 全會
 quanji 4 全集 拳擊
 quanjia 5 全家 全價 勸架
 quanjiafu 4 全家福
-quanjian 4 全殲 勸諫 權奸 全艦
+quanjian 4 全殲 勸諫 全艦
 quanjiao 4 拳腳
 quanjiaren 4 全家人
 quanjie 4 勸解 勸誡 勸戒
@@ -70810,7 +70779,7 @@ shouyeren 2 守夜人
 shouyi 5 收益 手藝 受益 獸醫 授意 壽衣 首義 首一 授藝
 shouyifeiqian 3 受益匪淺
 shouyilv 4 收益率
-shouyin 3 手印 手淫 收銀
+shouyin 3 手印 收銀
 shouying 2 首映
 shouyingshi 2 首映式
 shouyinji 4 收音機
@@ -73587,7 +73556,6 @@ talin 2 塔林
 taliya 2 塔利亞
 talou 3 塔樓
 taluo 2 塌落
-tamade 5 他媽的
 tamen 8 他們 它們 她們 塔門
 tamu 2 塔姆
 tamude 2 塔木德
@@ -75413,7 +75381,6 @@ tonghuopengzhanglv 3 通貨膨脹率
 tongji 6 統計 同級 通緝 同濟 痛擊 同機
 tongjia 2 銅價
 tongjiadong 2 佟家棟
-tongjian 4 通姦
 tongjiang 3 同江 銅獎
 tongjibiao 2 統計表
 tongjidaxue 4 同濟大學
@@ -79654,7 +79621,7 @@ xiahuifenjie 4 下回分解
 xiahun 2 嚇昏
 xiai 5 喜愛
 xiaishi 2 西哀士
-xiaji 5 夏季 下級 狎妓 下集 下機
+xiaji 5 夏季 下級 下集 下機
 xiajia 3 下嫁 下家
 xiajian 3 下賤
 xiajiang 6 下降 下江 峽江
@@ -85738,7 +85705,7 @@ yihuizhi 3 議會制
 yihun 4 已婚
 yihuo 5 疑惑 一夥 抑或 易貨
 yihuxunchang 3 異乎尋常
-yiji 7 以及 一級 遺蹟 一記 異己 疑忌 一季 乙級 一集 藝妓 乙基 憶及
+yiji 7 以及 一級 遺蹟 一記 異己 疑忌 一季 乙級 一集 乙基 憶及 一幾
 yijia 6 一家 一架 意甲 溢價 醫家 衣架 衣甲 議價 一駕
 yijiajia 2 一家家
 yijialaoxiao 3 一家老小
@@ -86048,13 +86015,10 @@ yinchuanshi 3 銀川市
 yinci 7 因此
 yincuoyangcha 2 陰錯陽差
 yindai 2 殷代
-yindang 3 淫蕩
 yindanshilin 2 陰丹士林
-yindao 6 引導 陰道
-yindaokou 2 陰道口
+yindao 6 引導
 yindaomian 2 銀道面
 yindaoren 2 引導人
-yindaoyan 3 陰道炎
 yindashi 3 殷大士
 yinde 4 引得 陰德
 yindi 2 印地 陰蒂
@@ -86094,7 +86058,7 @@ yinerbufa 2 引而不發
 yinershi 4 因而是
 yinfa 5 引發 印發 銀髮
 yinfeng 3 陰風
-yinfu 4 隱伏 淫婦 音符 飲服 殷富
+yinfu 4 隱伏 音符 飲服 殷富
 yingan 2 陰乾
 yingao 3 音高
 yingbang 4 英鎊 英磅
@@ -86447,7 +86411,7 @@ yinhuang 3 引黃
 yinhuangguanqu 2 引黃灌區
 yinhuanshe 2 銀環蛇
 yinhuashui 3 印花稅
-yinhui 3 淫穢 隱晦 陰晦 隱諱 銀輝
+yinhui 3 隱晦 陰晦 隱諱 銀輝
 yinhuise 3 銀灰色
 yinhun 3 陰魂
 yinhunbusan 3 陰魂不散
@@ -86481,7 +86445,7 @@ yinjiewenzi 2 音節文字
 yinjifazhan 2 銀基發展
 yinjifu 4 尹吉甫
 yinjin 6 引進
-yinjing 4 陰莖 引頸 銀鏡
+yinjing 3 引頸 銀鏡
 yinjingjudian 3 引經據典
 yinjishexian 3 陰極射線
 yinjishexianguan 2 陰極射線管
@@ -86501,7 +86465,6 @@ yinkexi 4 尹克西
 yinkuang 3 銀礦
 yinlai 4 引來
 yinlangrushi 2 引狼入室
-yinle 3 淫樂
 yinleng 4 陰冷
 yinli 4 引力 陰曆
 yinlian 3 銀聯
@@ -86519,7 +86482,6 @@ yinliuxia 2 殷六俠
 yinlizi 3 陰離子
 yinloujiujian 2 因陋就簡
 yinlu 4 引路
-yinluan 3 淫亂
 yinluanrujin 2 引灤入津
 yinlun 3 銀輪 引論
 yinluren 2 引路人
@@ -86529,7 +86491,7 @@ yinman 5 隱瞞
 yinmao 2 陰毛
 yinmei 3 隱沒
 yinmen 2 陰門
-yinmi 4 隱秘 淫靡
+yinmi 4 隱秘
 yinming 3 因明
 yinmingmaixing 2 隱名埋姓
 yinmingshan 2 尹明善
@@ -86641,7 +86603,7 @@ yinuoqianjin 2 一諾千金
 yinuzhixia 3 一怒之下
 yinv 3 義女
 yinwan 2 銀碗
-yinwei 8 因為 音位 淫威
+yinwei 8 因為 音位
 yinweixue 2 音位學
 yinwen 3 引文 陰文 音問 印紋
 yinwufu 2 殷無福
@@ -86658,8 +86620,7 @@ yinxiangzhu 2 尹香主
 yinxiangzhuyi 4 印象主義
 yinxiao 2 音效
 yinxiaoshida 2 因小失大
-yinxie 3 淫邪
-yinxin 4 引信 音信 印信 淫心
+yinxin 4 引信 音信 印信
 yinxing 4 銀杏 隱形 陰性 隱性 印行 音型
 yinxingfeiji 2 隱形飛機
 yinxingjishu 3 隱形技術
@@ -86680,7 +86641,7 @@ yinyangren 2 陰陽人
 yinye 3 夤夜
 yinyefeishi 2 因噎廢食
 yinyewang 3 殷野王
-yinyi 4 音譯 音義 隱逸 淫逸
+yinyi 4 音譯 音義 隱逸
 yinyin 5 隱隱 殷殷 茵茵
 yinyinde 2 陰陰的
 yinying 5 陰影 因應
@@ -86719,7 +86680,6 @@ yinyun 4 音韻 陰雲 氤氳
 yinyunmibu 2 陰雲密佈
 yinyunxue 3 音韻學
 yinyutian 2 陰雨天
-yinzei 3 淫賊
 yinzhai 3 陰宅
 yinzhaji 2 因扎吉
 yinzhang 4 印章
@@ -93594,7 +93554,7 @@ zhuobu 3 桌布
 zhuobufan 3 卓不凡
 zhuoerbuqun 2 卓爾不群
 zhuofenfen 2 卓芬芬
-zhuojian 3 捉姦 卓見 灼見
+zhuojian 2 卓見 灼見
 zhuojing 2 拙荊
 zhuojinjianzhou 3 捉襟見肘
 zhuojue 4 卓絕
@@ -94933,7 +94893,6 @@ zuohuoer 2 做活兒
 zuoji 2 座機
 zuojia 6 作家 作假 作價
 zuojian 3 作踐 作賤 坐監
-zuojianfanke 2 作奸犯科
 zuojiangshan 2 坐江山
 zuojianzifu 2 作繭自縛
 zuojiao 4 左腳

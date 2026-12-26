@@ -10,14 +10,14 @@ the words that are read so, those used most first. Lines that begin with a digit
 | `2` | signs that given names have, so that a name can be put together that no list has |
 | `3` | the single signs, those used most first |
 
-They were made on 26 December 2026 with `make.py`, which says what it needs. The device needs none of it.
+Rude words are left out, as nobody asked for them. They were made on 26 December 2026 with `make.py`, which says what it needs. The device needs none of it.
 
 Where they come from:
 
 - The words and how often each was counted: `dict.txt` of jieba 0.42.1 by Sun Junyi, under the MIT licence
 - How they are read: pypinyin 0.56.0 by mozillazg, under the MIT licence
 - The traditional signs: OpenCC's lists, in opencc-python-reimplemented 0.1.7, under the Apache licence 2.0
-  (https://www.apache.org/licenses/LICENSE-2.0). Changed: only the words of jieba were converted with them
+  (`apache-2.0.txt`). Changed: only the words of jieba were converted with them
 
 jieba is Copyright (c) 2013 Sun Junyi. pypinyin is:
 
