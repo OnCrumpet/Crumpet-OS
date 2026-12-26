@@ -65,7 +65,7 @@ Window {
             onAsk: what => { sheet.from = stations; sheet.ask(what) }
             onAskSearch: {
                 keyboard.from = stations
-                keyboard.ask({ title: qsTr("Search for a station"), finish: qsTr("Search"), done: typed => radio.search = typed.trim() })
+                keyboard.ask({ title: qsTr("Search for a station"), own: true, finish: qsTr("Search"), done: typed => radio.search = typed.trim() })
             }
         }
         MusicPage {
@@ -79,7 +79,7 @@ Window {
             onAsk: what => { sheet.from = albums; sheet.ask(what) }
             onAskSearch: {
                 keyboard.from = albums
-                keyboard.ask({ title: qsTr("Search for music"), finish: qsTr("Search"), done: typed => library.search = typed.trim() })
+                keyboard.ask({ title: qsTr("Search for music"), own: true, finish: qsTr("Search"), done: typed => library.search = typed.trim() })
             }
         }
         AlbumPage {

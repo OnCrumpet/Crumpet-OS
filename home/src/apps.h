@@ -91,6 +91,8 @@ public:
     void goAhead();
     /// Opens the app's page in Crumpet Market.
     Q_INVOKABLE void showInMarket(const QString &id);
+    /// Opens Crumpet Market at what it finds for these words.
+    Q_INVOKABLE void seekInMarket(const QString &words);
     /// The picture of an app that is not installed, from the list of apps that Flatpak keeps here
     /// for its own use, or an empty text. Nothing is fetched for it.
     Q_INVOKABLE QString pictureOf(const QString &id) const;
@@ -119,7 +121,8 @@ Q_SIGNALS:
 private:
     void read();
     void save(const QStringList &row);
-    void begin(const QString &id, const QList<QUrl> &urls = {}, const QVariantMap &as = {});
+    /// `exec`: started with this line instead of the one in its entry.
+    void begin(const QString &id, const QList<QUrl> &urls = {}, const QVariantMap &as = {}, const QString &exec = {});
     std::function<bool(const QString &, const QString &)> m_mayStart;
     std::function<void()> m_waiting;
     bool m_sure = false;

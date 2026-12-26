@@ -42,7 +42,7 @@
  "Move with the arrows. The voice says what you are on.": "Muévete con las flechas. La voz dice dónde estás.",
  "It reads the home screen, the settings, the quick menu and this help. Other apps have to do it themselves, and few do. If the line is missing, there is no voice for your language yet.": "Lee la pantalla de inicio, los ajustes, el menú rápido y esta ayuda. Las demás apps tienen que hacerlo ellas mismas, y pocas lo hacen. Si no aparece esa línea, todavía no hay una voz para tu idioma.",
  "The picture is blurry, or the wrong size": "La imagen se ve borrosa o no tiene el tamaño correcto",
- "Open {Picture} and choose {Best for this TV} under {Resolution}.": "Abre {Picture} y elige {Best for this TV} en {Resolution}.",
+ "Open {Picture} and choose {Suggested by the TV} under {Resolution}.": "Abre {Picture} y elige {Suggested by the TV} en {Resolution}.",
  "The screen can go black for a moment. When you see the picture, choose {Keep it}.": "La pantalla puede quedarse en negro un momento. Cuando veas la imagen, elige {Keep it}.",
  "If you see nothing, wait. After 15 seconds the picture from before comes back by itself. If the edges are cut off, look in the TV's own menu for the picture size, and choose the one that shows everything.": "Si no ves nada, espera. A los 15 segundos vuelve sola la imagen de antes. Si los bordes se ven cortados, busca el tamaño de imagen en el menú del propio televisor y elige el que lo muestre todo.",
  "The screen went dark by itself": "La pantalla se ha oscurecido sola",
@@ -272,5 +272,6 @@
  "Open the app that should be small, such as a film, a stream or a camera's website.": "Abre la app que debe ser pequeña, por ejemplo una película, una emisión o la web de una cámara.",
  "Hold Home for the quick menu and choose {Small picture in a corner}.": "Mantén pulsado Inicio para el menú rápido y elige {Small picture in a corner}.",
  "Open what you want to see large. The remote and the controller are for that one.": "Abre lo que quieras ver en grande. El mando y el control de juegos son para esa app.",
+ "Two websites cannot be seen at once. Opening another one, such as YouTube, closes the small one. The TV asks first, unless another app opens it.": "No se pueden ver dos webs a la vez. Al abrir otra, como YouTube, se cierra la pequeña. La TV pregunta antes, salvo si la abre otra app.",
  "Hold Home again to hear the small one too, to move it to another corner, to change places or to close it. Some apps stop when they are not in front.": "Mantén pulsado Inicio otra vez para oír también la pequeña, moverla a otra esquina, cambiarla de sitio o cerrarla. Algunas apps se detienen cuando no están delante."
 }

@@ -42,7 +42,7 @@
  "Move with the arrows. The voice says what you are on.": "तीर वाले बटनों से आगे बढ़ें। आप जिस चीज़ पर हैं, आवाज़ उसे बताती है।",
  "It reads the home screen, the settings, the quick menu and this help. Other apps have to do it themselves, and few do. If the line is missing, there is no voice for your language yet.": "यह होम स्क्रीन, सेटिंग, क्विक मेन्यू और यह सहायता पढ़कर सुनाती है। दूसरे ऐप को यह खुद करना होता है, और कम ही ऐप ऐसा करते हैं। अगर यह विकल्प न दिखे, तो आपकी भाषा के लिए अभी कोई आवाज़ नहीं है।",
  "The picture is blurry, or the wrong size": "तस्वीर धुंधली है, या उसका आकार गलत है",
- "Open {Picture} and choose {Best for this TV} under {Resolution}.": "{Picture} खोलें और {Resolution} में {Best for this TV} चुनें।",
+ "Open {Picture} and choose {Suggested by the TV} under {Resolution}.": "{Picture} खोलें और {Resolution} में {Suggested by the TV} चुनें।",
  "The screen can go black for a moment. When you see the picture, choose {Keep it}.": "स्क्रीन कुछ पल के लिए काली हो सकती है। तस्वीर दिखने पर {Keep it} चुनें।",
  "If you see nothing, wait. After 15 seconds the picture from before comes back by itself. If the edges are cut off, look in the TV's own menu for the picture size, and choose the one that shows everything.": "अगर कुछ न दिखे, तो रुकें। 15 सेकंड बाद पहले वाली तस्वीर अपने आप लौट आती है। अगर किनारे कटे हुए हैं, तो टीवी के अपने मेन्यू में तस्वीर का आकार खोजें और वह विकल्प चुनें जिसमें सब कुछ दिखे।",
  "The screen went dark by itself": "स्क्रीन अपने आप काली हो गई",
@@ -272,5 +272,6 @@
  "Open the app that should be small, such as a film, a stream or a camera's website.": "वह ऐप खोलें जो छोटा होना चाहिए, जैसे कोई फ़िल्म, स्ट्रीम या कैमरे की वेबसाइट।",
  "Hold Home for the quick menu and choose {Small picture in a corner}.": "क्विक मेन्यू के लिए होम दबाए रखें और {Small picture in a corner} चुनें।",
  "Open what you want to see large. The remote and the controller are for that one.": "जो बड़ा देखना है उसे खोलें। रिमोट और कंट्रोलर उसी के लिए हैं।",
+ "Two websites cannot be seen at once. Opening another one, such as YouTube, closes the small one. The TV asks first, unless another app opens it.": "दो वेबसाइटें एक साथ नहीं देखी जा सकतीं। दूसरी वेबसाइट, जैसे YouTube, खोलने पर छोटी वाली बंद हो जाती है। टीवी पहले पूछता है, सिवाय तब जब उसे कोई दूसरा ऐप खोले।",
  "Hold Home again to hear the small one too, to move it to another corner, to change places or to close it. Some apps stop when they are not in front.": "छोटी वाली भी सुनने, उसे दूसरे कोने में ले जाने, जगह बदलने या बंद करने के लिए होम फिर दबाए रखें। कुछ ऐप सामने न होने पर रुक जाते हैं।"
 }

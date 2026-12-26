@@ -92,6 +92,7 @@ if [ ! -e $told ]; then
     page 3-zone ret               # The first of many
     page 4-keyboard ret           # The machine has one
     # No question about the network, as the cable is in.
+    [ "$edition" != tv ] || page 5-phones ret # Only while the app is open, as it was
     # News, on and off again: the checks of the home screen count on Market being first there.
     [ "$edition" != tv ] || {
       page 5-watch down ret

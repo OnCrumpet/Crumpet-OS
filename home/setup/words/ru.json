@@ -112,7 +112,7 @@
  "Other letters": "Другие буквы",
  "More": "Ещё",
  "Hold OK on a letter for others like it.": "Удерживайте OK на букве, чтобы увидеть похожие.",
- "Type a name the way it sounds, then choose its signs in the row at the top.": "Введите имя так, как оно звучит, затем выберите иероглифы в верхнем ряду.",
+ "Type the way it sounds, or only the first letters, then choose in the row at the top.": "Введите, как это звучит, или только первые буквы, затем выберите в верхнем ряду.",
  "Left and right go to the next letter.": "Влево и вправо — к следующей букве.",
  "What it sends by itself": "Что устройство отправляет само",
  "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "Оно спрашивает об обновлениях, о времени и о том, работает ли интернет. Оно не отправляет ни имени, ни сведений о том, что вы делаете. Серверы видят ваш интернет-адрес, как и любой сайт.",
@@ -132,6 +132,16 @@
  "News on TV": "Новости по телевизору",
  "TV: films and series": "ТВ: фильмы и сериалы",
  "News on the radio": "Новости по радио",
- "What do you like to watch?": "Что вы любите смотреть?",
- "What you choose stands first on the home screen. You can skip this.": "Выбранное будет стоять первым на главном экране. Этот шаг можно пропустить."
+ "What do you like?": "Что вам нравится?",
+ "What you choose stands first on the home screen. You can skip this.": "Выбранное будет стоять первым на главном экране. Этот шаг можно пропустить.",
+ "Should phones and computers always find this TV?": "Телефоны и компьютеры должны всегда находить этот телевизор?",
+ "They can then cast photos, films and music to it, from an app that can.": "Тогда на него можно транслировать фото, фильмы и музыку из приложения, которое это умеет.",
+ "Others on your network see its name too. You are asked here before a new one may show anything.": "Другие в вашей сети тоже видят его имя. Прежде чем новое устройство что-то покажет, здесь спросят вас.",
+ "Yes, always": "Да, всегда",
+ "Only while “Cast to this TV” is open": "Только пока открыто «Трансляция на этот телевизор»",
+ "That is an app on the home screen.": "Это приложение на главном экране.",
+ "This could not be kept. The storage may be full.": "Не удалось сохранить. Возможно, хранилище заполнено.",
+ "Films, series, soaps and game shows on Pluto TV. Free, with adverts.": "Фильмы, сериалы, мыльные оперы и телеигры на Pluto TV. Бесплатно, с рекламой.",
+ "Games": "Игры",
+ "Some to add, in Crumpet Market.": "Несколько, которые можно добавить в Crumpet Market."
 }

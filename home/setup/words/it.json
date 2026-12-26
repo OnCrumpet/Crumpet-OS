@@ -112,7 +112,7 @@
  "Other letters": "Altre lettere",
  "More": "Altro",
  "Hold OK on a letter for others like it.": "Tieni premuto OK su una lettera per vederne altre simili.",
- "Type a name the way it sounds, then choose its signs in the row at the top.": "Scrivi il nome come si pronuncia, poi scegli i caratteri nella riga in alto.",
+ "Type the way it sounds, or only the first letters, then choose in the row at the top.": "Scrivi come si pronuncia, o solo le iniziali, poi scegli nella riga in alto.",
  "Left and right go to the next letter.": "Sinistra e destra passano alla lettera successiva.",
  "What it sends by itself": "Che cosa invia da solo",
  "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "Chiede gli aggiornamenti e l’ora, e se internet funziona. Non invia nessun nome né nulla di ciò che fai. I server vedono il tuo indirizzo internet, come ogni sito web.",
@@ -132,6 +132,16 @@
  "News on TV": "Notizie in TV",
  "TV: films and series": "TV: film e serie",
  "News on the radio": "Notizie alla radio",
- "What do you like to watch?": "Che cosa ti piace guardare?",
- "What you choose stands first on the home screen. You can skip this.": "Ciò che scegli compare per primo nella schermata Home. Puoi anche saltare questo passaggio."
+ "What do you like?": "Che cosa ti piace?",
+ "What you choose stands first on the home screen. You can skip this.": "Ciò che scegli compare per primo nella schermata Home. Puoi anche saltare questo passaggio.",
+ "Should phones and computers always find this TV?": "Telefoni e computer devono trovare sempre questa TV?",
+ "They can then cast photos, films and music to it, from an app that can.": "Possono allora trasmettervi foto, film e musica da un’app che lo permette.",
+ "Others on your network see its name too. You are asked here before a new one may show anything.": "Anche gli altri sulla tua rete ne vedono il nome. Ti viene chiesto qui prima che un nuovo dispositivo mostri qualcosa.",
+ "Yes, always": "Sì, sempre",
+ "Only while “Cast to this TV” is open": "Solo mentre “Trasmetti a questa TV” è aperto",
+ "That is an app on the home screen.": "È un’app nella schermata Home.",
+ "This could not be kept. The storage may be full.": "Non è stato possibile salvarlo. Forse la memoria è piena.",
+ "Films, series, soaps and game shows on Pluto TV. Free, with adverts.": "Film, serie, soap opera e quiz su Pluto TV. Gratis, con pubblicità.",
+ "Games": "Giochi",
+ "Some to add, in Crumpet Market.": "Alcuni da aggiungere, in Crumpet Market."
 }

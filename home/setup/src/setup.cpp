@@ -320,9 +320,15 @@ private:
 
 QVariantMap Setup::signsFor(const QString &sound) const
 {
-    const auto found = choose::signsFor(sound, QStringList{u"TW"_s, u"HK"_s, u"MO"_s}.contains(m_country));
-    return {{u"letters"_s, found.letters}, {u"signs"_s, found.signs}};
+    const auto found = choose::signsFor(sound, traditional());
+    return {{u"letters"_s, QVariant::fromValue(found.letters)}, {u"signs"_s, found.signs}};
 }
+
+QString Setup::wholeWords(const QString &sound) const { return choose::wholeWords(sound, traditional()); }
+
+bool Setup::isSounds(const QString &letters) const { return choose::isSounds(letters, traditional()); }
+
+bool Setup::traditional() const { return QStringList{u"TW"_s, u"HK"_s, u"MO"_s}.contains(m_country); }
 
 QVariantList Setup::keyboards(bool all) const
 {

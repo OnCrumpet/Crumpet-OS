@@ -46,5 +46,9 @@
  "Sound": "Son",
  "Subtitles": "Sous-titres",
  "None": "Aucun",
- "Down: sound and subtitles": "Bas : son et sous-titres"
+ "Down: sound and subtitles": "Bas : son et sous-titres",
+ "Put on home screen": "Mettre sur l’écran d’accueil",
+ "The photo is behind the home screen now": "La photo est maintenant le fond de l’écran d’accueil",
+ "The photo could not be put on the home screen": "Impossible de mettre la photo sur l’écran d’accueil",
+ "One moment…": "Un instant…"
 }

@@ -11,7 +11,7 @@ include(GNUInstallDirs)
 # The first setup is on every edition, the home screen only on the TV.
 option(TV_HOME "Build the home screen for the TV too" ON)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Quick DBus Svg Test QuickTest)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Quick DBus Svg Network Test QuickTest)
 find_package(ICU REQUIRED COMPONENTS i18n uc)
 find_package(KF6Config REQUIRED)
 find_package(KF6NetworkManagerQt REQUIRED)
@@ -19,12 +19,12 @@ find_package(KF6BluezQt REQUIRED)
 find_package(LayerShellQt REQUIRED)
 
 # What decides, without a screen or a device: the tests use it alone.
-add_library(decide STATIC src/decide.cpp src/cec.cpp src/mix.cpp src/news.cpp src/pin.cpp src/question.cpp src/fetch.cpp src/saves.cpp)
+add_library(decide STATIC src/decide.cpp src/cec.cpp src/mix.cpp src/news.cpp src/pin.cpp src/question.cpp src/fetch.cpp src/saves.cpp src/ask.cpp)
 target_link_libraries(decide PUBLIC Qt6::Core)
 add_library(choose STATIC setup/src/choose.cpp setup/src/things.cpp)
 target_link_libraries(choose PUBLIC Qt6::Core PRIVATE ICU::i18n ICU::uc)
 
-add_executable(crumpet-setup setup/src/main.cpp setup/src/looks.cpp setup/src/setup.cpp src/aloud.cpp src/network.cpp src/bluetooth.cpp src/pads.cpp src/pictures.cpp)
+add_executable(crumpet-setup setup/src/main.cpp setup/src/looks.cpp setup/src/setup.cpp src/aloud.cpp src/casting.cpp src/network.cpp src/bluetooth.cpp src/pads.cpp src/pictures.cpp)
 target_compile_definitions(crumpet-setup PRIVATE SHARE_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home")
 target_link_libraries(crumpet-setup PRIVATE choose decide Qt6::Quick Qt6::DBus Qt6::Svg KF6::ConfigCore KF6::NetworkManagerQt KF6::BluezQt)
 
@@ -57,6 +57,10 @@ add_executable(question-test tests/question.cpp)
 target_compile_definitions(question-test PRIVATE SERVICE="${CMAKE_CURRENT_SOURCE_DIR}/../mkosi.extra/usr/lib/systemd/system/crumpet-os-change@.service")
 target_link_libraries(question-test PRIVATE decide Qt6::Test)
 add_test(NAME question COMMAND question-test)
+add_executable(ask-test tests/ask.cpp radio/src/stations.cpp)
+target_compile_definitions(ask-test PRIVATE HOME_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(ask-test PRIVATE decide Qt6::Network Qt6::Test)
+add_test(NAME ask COMMAND ask-test)
 add_executable(setup-test setup/src/test.cpp)
 target_compile_definitions(setup-test PRIVATE HOME_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(setup-test PRIVATE choose Qt6::Gui Qt6::Test)
@@ -72,6 +76,7 @@ install(TARGETS keep cover RUNTIME DESTINATION lib/crumpet-setup)
 # Plain files on purpose, not built into the program: whoever wants to change them can.
 install(DIRECTORY ui DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)
 install(FILES setup/Setup.qml setup/SoundPage.qml setup/Practice.qml setup/FirstRemote.qml setup/Offer.qml DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/setup)
+install(DIRECTORY chinese DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home PATTERN "*.py" EXCLUDE)
 install(DIRECTORY setup/words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/setup)
 install(PROGRAMS setup/start DESTINATION lib/crumpet-setup)
 install(FILES setup/kwinrc DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-setup/xdg)
@@ -96,7 +101,7 @@ pkg_check_modules(PULSE REQUIRED IMPORTED_TARGET libpulse libpulse-mainloop-glib
 pkg_check_modules(OPUS REQUIRED IMPORTED_TARGET opusfile)
 
 add_executable(crumpet-home
-    src/main.cpp src/agent.cpp src/aloud.cpp src/door.cpp src/apps.cpp src/windows.cpp src/keys.cpp src/pads.cpp src/pointer.cpp src/sound.cpp
+    src/main.cpp src/agent.cpp src/aloud.cpp src/casting.cpp src/door.cpp src/apps.cpp src/windows.cpp src/keys.cpp src/pads.cpp src/pointer.cpp src/sound.cpp
     src/network.cpp src/device.cpp src/notices.cpp src/pictures.cpp src/tv.cpp src/bluetooth.cpp src/family.cpp
     src/playing.cpp src/corner.cpp src/hush.cpp src/progress.cpp src/batteries.cpp src/clicks.cpp src/music.cpp src/sharper.cpp setup/src/setup.cpp weather/src/clock.cpp)
 target_compile_definitions(crumpet-home PRIVATE UI_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home/ui")
@@ -110,9 +115,16 @@ target_sources(crumpet-setup PRIVATE src/sound.cpp setup/src/trial.cpp)
 target_compile_definitions(crumpet-setup PRIVATE WITH_SOUND)
 target_link_libraries(crumpet-setup PRIVATE KF6::PulseAudioQt PkgConfig::PULSE_SIMPLE)
 
+add_executable(behind-test tests/behind.cpp)
+target_link_libraries(behind-test PRIVATE Qt6::Gui Qt6::Test)
+add_test(NAME behind COMMAND behind-test)
 add_executable(sharper-test tests/sharper.cpp src/sharper.cpp)
 target_link_libraries(sharper-test PRIVATE decide KF6::ConfigCore Qt6::DBus Qt6::Test)
 add_test(NAME sharper COMMAND dbus-run-session -- $<TARGET_FILE:sharper-test>)
+add_executable(casting-test tests/casting.cpp src/casting.cpp)
+target_link_libraries(casting-test PRIVATE Qt6::Test)
+target_compile_definitions(casting-test PRIVATE CAST_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../cast")
+add_test(NAME casting COMMAND casting-test)
 add_executable(playing-test tests/playing.cpp src/playing.cpp)
 target_link_libraries(playing-test PRIVATE Qt6::DBus Qt6::Test)
 add_test(NAME playing COMMAND dbus-run-session -- $<TARGET_FILE:playing-test>)
@@ -148,7 +160,7 @@ add_subdirectory(films)
 add_subdirectory(radio)
 
 install(TARGETS crumpet-home RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(DIRECTORY words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)
+install(DIRECTORY words ask DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)
 install(DIRECTORY music/layers/ music/changes DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/music)
 install(DIRECTORY clicks DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home FILES_MATCHING PATTERN "*.ogg")
 install(PROGRAMS session/crumpet-tv-session session/crumpet-home-switch DESTINATION ${CMAKE_INSTALL_BINDIR})

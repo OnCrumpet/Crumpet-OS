@@ -42,7 +42,7 @@
  "Move with the arrows. The voice says what you are on.": "用方向键移动。语音会读出您所在的位置。",
  "It reads the home screen, the settings, the quick menu and this help. Other apps have to do it themselves, and few do. If the line is missing, there is no voice for your language yet.": "它会朗读主屏幕、设置、快捷菜单和这个帮助。其他应用需要自己支持朗读，而支持的很少。如果没有这一行，说明目前还没有您所用语言的语音。",
  "The picture is blurry, or the wrong size": "画面模糊，或大小不对",
- "Open {Picture} and choose {Best for this TV} under {Resolution}.": "打开{Picture}，在{Resolution}下面选择{Best for this TV}。",
+ "Open {Picture} and choose {Suggested by the TV} under {Resolution}.": "打开{Picture}，在{Resolution}下面选择{Suggested by the TV}。",
  "The screen can go black for a moment. When you see the picture, choose {Keep it}.": "屏幕可能会黑一下。看到画面后，请选择{Keep it}。",
  "If you see nothing, wait. After 15 seconds the picture from before comes back by itself. If the edges are cut off, look in the TV's own menu for the picture size, and choose the one that shows everything.": "如果什么都看不到，请等一等。15 秒后会自动恢复原来的画面。如果画面边缘被切掉，请在电视自己的菜单里找到画面尺寸，选择能显示完整画面的那一项。",
  "The screen went dark by itself": "屏幕自己变暗了",
@@ -272,5 +272,6 @@
  "Open the app that should be small, such as a film, a stream or a camera's website.": "打开要缩小的应用，例如电影、直播或摄像头的网站。",
  "Hold Home for the quick menu and choose {Small picture in a corner}.": "长按主页键打开快捷菜单，选择{Small picture in a corner}。",
  "Open what you want to see large. The remote and the controller are for that one.": "打开你想放大观看的内容。遥控器和手柄控制的是它。",
+ "Two websites cannot be seen at once. Opening another one, such as YouTube, closes the small one. The TV asks first, unless another app opens it.": "无法同时看两个网站。打开另一个网站（例如 YouTube）会关闭小的那个。电视会先询问，除非是由其他应用打开的。",
  "Hold Home again to hear the small one too, to move it to another corner, to change places or to close it. Some apps stop when they are not in front.": "再次长按主页键，可以也播放小画面的声音、把它移到另一个角落、互换位置或关闭它。有些应用不在前面时会停止。"
 }

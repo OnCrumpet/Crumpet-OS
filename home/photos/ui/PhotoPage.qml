@@ -41,8 +41,19 @@ FocusScope {
         playing ? { sign: "pause", text: qsTr("Pause"), run: () => page.playing = false } : { sign: "photos", text: qsTr("Slideshow"), run: () => page.play() },
     ], front.photo.video ? [] : [{ sign: "zoom", text: qsTr("Larger"), run: () => page.larger() }], [
         { sign: "turn", text: qsTr("Turn"), run: () => { library.turn(page.index); page.front.load(page.index) } },
+        // Not for a child: it is the grown-ups' home screen. Nor with high contrast, which shows no picture there.
+        ...(phone.grown && !device.contrast && !front.photo.video && !front.failed ? [{ sign: "home", text: qsTr("Put on home screen"), run: () => { page.tell(qsTr("One moment…")); homePicture.use(page.front.photo.path, page.front.photo.turn || 0) } }] : []),
         { sign: "settings", text: qsTr("Slideshow settings"), run: () => page.askSettings() }
     ])
+
+    // One stays on the button one is on, though others come and go with the next photo.
+    property string knobSign: ""
+    onKnobChanged: knobSign = (knobs[knob] || {}).sign || ""
+    onKnobsChanged: {
+        const at = knobs.findIndex(one => one.sign === knobSign)
+        knob = at >= 0 ? at : Math.min(knob, knobs.length - 1)
+        knobSign = knobs[knob].sign
+    }
 
     function show(number, play) {
         stop()
@@ -190,6 +201,10 @@ FocusScope {
     Binding { target: device; property: "awake"; value: page.visible && page.playing }
 
     Connections {
+        target: homePicture
+        function onDone(well) { page.tell(well ? qsTr("The photo is behind the home screen now") : qsTr("The photo could not be put on the home screen")) }
+    }
+    Connections {
         target: film
         function onEnded(how) {
             page.forceActiveFocus()
@@ -251,6 +266,9 @@ FocusScope {
             Row {
                 anchors.left: parent.left
                 spacing: 16 * Look.u
+                // Long words at the largest size would lead out of the screen.
+                scale: Math.min(1, parent.width / width)
+                transformOrigin: device.rightToLeft ? Item.BottomRight : Item.BottomLeft
                 Repeater {
                     model: page.knobs
                     Knob {

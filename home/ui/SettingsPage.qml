@@ -81,12 +81,15 @@ FocusScope {
         const lines = [{ kind: "says", sign: network.kind === "cable" ? "cable" : network.kind === "wifi" ? strengthSign(network.strength) : "offline",
             label: network.kind === "none" ? qsTr("Not connected") : network.kind === "cable" ? qsTr("Connected by cable") : qsTr("Connected to %1").arg(network.name),
             about: network.address ? qsTr("Address %1").arg(network.address) : "" }]
+        const phones = !casting.able ? [] : [{ kind: "switch", label: qsTr("Phones and computers always find this TV"), sign: "nearby", value: casting.on,
+            about: qsTr("For casting. If this is off, they find it only while “Cast to this TV” is open. You are asked here before a new one may show anything."),
+            run: () => { if (!casting.choose(!casting.on)) page.tell(qsTr("That did not work"), qsTr("This could not be kept. The storage may be full.")) } }]
         if (!network.hasWifi) {
             lines.push({ kind: "says", sign: "wifi-3", label: qsTr("This device has no Wi-Fi"),
                 about: network.kind === "cable" ? qsTr("The cable is all it needs. A USB adapter can add Wi-Fi.") : qsTr("Plug in a network cable, or add Wi-Fi with a USB adapter.") })
-            return lines
+            return [...lines, ...phones]
         }
-        lines.push({ kind: "switch", label: qsTr("Wi-Fi"), value: network.wifiOn, run: () => network.wifiOn = !network.wifiOn })
+        lines.push({ kind: "switch", label: qsTr("Wi-Fi"), value: network.wifiOn, run: () => network.wifiOn = !network.wifiOn }, ...phones)
         if (network.wifiOn) {
             lines.push({ kind: "head", label: network.networks.length ? qsTr("Networks") : qsTr("Looking for networks") })
             for (const n of network.networks)
@@ -180,16 +183,17 @@ FocusScope {
         const best = device.modes.find(m => m.best), used = device.modes.find(m => m.used)
         if (!device.modes.length) return lines
         lines.push({ kind: "head", label: qsTr("Resolution") })
-        if (best) lines.push({ kind: "choice", label: qsTr("Best for this TV"), about: qsTr("%1. The TV names it itself.").arg(best.name), value: best.used, run: () => device.setMode(best.id) })
+        if (best) lines.push({ kind: "choice", label: qsTr("Suggested by the TV"), about: best.name, value: best.used, run: () => device.setMode(best.id) })
         if (used && !used.best) lines.push({ kind: "choice", label: used.name, value: true })
         if (device.modes.length > 1) lines.push({ kind: "go", label: qsTr("More resolutions"), run: () => go("modes") })
+        // Right here: a TV can do more at another socket, and who looks for it does not go on to the end of the page.
+        lines.push({ kind: "says", label: qsTr("Is a resolution or rate missing?"), about: qsTr("This is all that the TV and this device can do together here. A different cable, or another socket of the TV, may offer more.") })
         const cannot = qsTr("The TV and this device cannot do it together here. Another socket of the TV, or a setting in it, may help.")
         lines.push({ kind: "head", label: qsTr("Films and games") })
         lines.push(device.hdr === "no" ? { kind: "says", heard: true, sign: "info", label: qsTr("No HDR"), about: cannot }
             : { kind: "switch", label: "HDR", about: qsTr("Brighter lights and more colours, in apps that can do it."), value: device.hdr === "on", run: () => device.setHdr(device.hdr !== "on") })
         lines.push(device.vrr === "no" ? { kind: "says", heard: true, sign: "info", label: qsTr("No changing refresh rate (VRR)"), about: cannot }
             : { kind: "switch", label: qsTr("Changing refresh rate (VRR)"), about: qsTr("Smoother games. Used only by what fills the screen."), value: device.vrr === "on", run: () => device.setVrr(device.vrr !== "on") })
-        lines.push({ kind: "says", label: qsTr("Is a resolution or rate missing?"), about: qsTr("This is all that the TV and this device can do together here. A different cable, or another socket of the TV, may offer more.") })
         return lines
     }
     readonly property string countryName: {
@@ -210,7 +214,7 @@ FocusScope {
     function linesInside() {
         const choice = (item, used, run) => ({ kind: "choice", label: item.name, about: (item.others || []).join(", "), says: item.time || "", value: item.id === used, run: run })
         const more = (label, to) => ({ kind: "go", label: label, run: () => go(to) })
-        if (inside === "modes") return device.modes.map(m => ({ kind: "choice", label: m.name, about: m.best ? qsTr("The TV names it itself.") : "", value: m.used, says: m.best ? qsTr("Best for this TV") : "", run: () => device.setMode(m.id) }))
+        if (inside === "modes") return device.modes.map(m => ({ kind: "choice", label: m.name, value: m.used, says: m.best ? qsTr("Suggested by the TV") : "", run: () => device.setMode(m.id) }))
         if (inside === "languages") return place.languages.map(l => choice(l, place.language, () => { place.changeLanguage(l.id); up(true) }))
         if (inside === "countries" || inside === "allCountries") {
             const lines = place.countries(inside === "allCountries").map(c => choice(c, place.country, () => {
@@ -242,10 +246,15 @@ FocusScope {
             { kind: "switch", label: qsTr("12-hour clock"), value: device.halfDays, run: () => device.halfDays = !device.halfDays }]
     }
     readonly property var colours: ({ orange: qsTr("Orange"), gold: qsTr("Gold"), green: qsTr("Green"), blue: qsTr("Blue"), violet: qsTr("Violet"), pink: qsTr("Pink") })
+    readonly property string photos: "io.github.oncrumpet.photos"
     function homeLines() {
         return [
             { label: qsTr("Colour"), about: qsTr("Of what stands out, here and on the home screen."), sign: "dot", tint: Look.deepAccent, says: colours[device.colour] || colours.orange,
               run: () => ask({ title: qsTr("Colour"), choices: Object.keys(colours).map(name => ({ kind: "choice", label: colours[name], sign: "dot", tint: Look.colours[name][1], value: name === device.colour, run: () => device.colour = name })) }) },
+            ...(device.behind || apps.has(photos) ? [{ label: qsTr("Picture behind the home screen"), sign: "photos", about: device.contrast ? qsTr("Not shown while high contrast is on.") : qsTr("One of your own photos."),
+              run: () => ask({ title: qsTr("Picture behind the home screen"), text: apps.has(photos) ? qsTr("Open a photo in Photos, press OK and choose “Put on home screen”.") : "", choices: [
+                  ...(apps.has(photos) ? [{ label: qsTr("Open Photos"), sign: "photos", run: () => apps.start(photos) }] : []),
+                  ...(device.behind ? [{ label: qsTr("Take the picture away"), sign: "bin", run: () => device.clearBehind() }] : [])] }) }] : []),
             { kind: "switch", label: qsTr("Less movement"), about: qsTr("Things change at once instead of sliding."), value: device.calm, run: () => device.calm = !device.calm },
             { kind: "switch", label: qsTr("Show “Get started”"), about: qsTr("A row with a few things to add to a new device."), value: device.suggests, run: () => device.suggests = !device.suggests },
             { kind: "switch", label: qsTr("Show system tools"), about: qsTr("A last row with the programs that came with the system, such as a terminal. Most need a mouse."), value: device.showTools, run: () => device.showTools = !device.showTools },
@@ -266,6 +275,7 @@ FocusScope {
             asks(qsTr("What time is it?"), "clock", qsTr("About every half hour, from time servers that volunteers run. With a wrong clock, websites and updates stop working.")),
             asks(qsTr("The weather"), "globe", qsTr("Only after you chose a place. The Norwegian weather service learns the place to about a kilometre.")),
             asks(qsTr("The radio"), "music", qsTr("Only after you open it. The list of stations, which volunteers run, learns the country and what you look for. A station sees that you listen.")),
+            asks(qsTr("Find something"), "search", qsTr("Only what you want to look for, and only after you chose where. YouTube, Crumpet Market or the search engine of Crumpet Browser gets the words.")),
             asks(qsTr("Your backups"), "backup", qsTr("Only to a place that you connected in Backup. They are locked with your code before they leave.")),
             { kind: "says", sign: "info", label: qsTr("Whoever is asked sees your internet address"), about: qsTr("That is so with everything on the internet.") },
             { kind: "head", label: qsTr("Apps") },

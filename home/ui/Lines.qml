@@ -69,7 +69,7 @@ ListView {
         if (round && !held)
             for (let i = by < 0 ? list.length - 1 : 0; i !== currentIndex; i += by)
                 if (stops(list[i])) {
-                    if (list[i].danger) break
+                    if (list[i].danger) continue
                     currentIndex = stay = i; Look.click("move"); return true
                 }
         if (by < 0) positionViewAtBeginning()

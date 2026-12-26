@@ -92,6 +92,17 @@ Window {
         Image { id: two; anchors.fill: parent; visible: !Look.contrast; sourceSize.width: 640; opacity: parent.second ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Look.slow } } }
         Component.onCompleted: settle.triggered()
     }
+    // Or a picture of one's own. Not for a child, whose screen it is not, and not behind the settings, where there is much to read.
+    Image {
+        anchors.fill: parent
+        source: device.behind && !Look.contrast ? "image://behind/" + device.behind : ""
+        sourceSize: Qt.size(Math.round(window.width * Screen.devicePixelRatio), Math.round(window.height * Screen.devicePixelRatio))
+        asynchronous: true
+        cache: false
+        visible: opacity > 0
+        opacity: status === Image.Ready && window.stage === "grown" && !settings.shown ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Look.quick } }
+    }
     HomePage {
         id: home
         anchors.fill: parent
@@ -105,6 +116,7 @@ Window {
         onWanted: what => {
             if (what === "power") window.power()
             else if (what === "who") window.other()
+            else if (what === "ask") ask.begin()
             else if (what === "playing") { const its = windows.windowOf(playing.now.id || ""); if (its) windows.goTo(its); else menu.show() }
             else window.showSettings(what === "update" ? "system" : what === "settings" ? "" : what)
         }
@@ -228,6 +240,15 @@ Window {
     }
     Sheet { id: sheet }
     Keyboard { id: keyboard; knows: place; spared: corner.now.window && windows.atHome ? 0.17 * height : 0 }
+    FindSomething {
+        id: ask
+        // The titles of the settings, in the language of the screen.
+        places: [{ id: "", name: qsTr("Settings") }, ...settings.sections.map(section => ({ id: section.name, name: section.label }))]
+        onType: what => { keyboard.from = home; keyboard.ask(what) }
+        onChoose: what => { sheet.from = home; sheet.ask(what) }
+        onPlaceWanted: name => window.showSettings(name)
+        onTell: title => notes.say({ icon: "dialog-information", title: title })
+    }
 
     // Nobody has touched it for ten minutes: a still picture can burn into a screen.
     Timer { id: idle; interval: 600000; running: windows.atHome; onTriggered: { clock.wander(); keys.resting = true } }
@@ -311,12 +332,18 @@ Window {
                 { label: qsTr("Keep the small picture"), sign: "corner" }] })
         }
     }
-    // With large words a question is wider, and the small picture would hide some of its text there. In its corner it hides less.
     readonly property rect smallAt: {
         const nowhere = Qt.rect(0, 0, 0, 0)
-        if (!windows.atHome || stage !== "grown" || starting.shown || (sheet.shown && device.size > 1)) return nowhere
+        if (!windows.atHome || stage !== "grown" || starting.shown) return nowhere
+        if (sheet.shown) return smallBeside()
         if (keyboard.visible) return smallAbove(0.125)
         return settings.shown ? smallAbove(150 * Look.u / height) : home.cornerPlace
+    }
+    /// A question or a menu is in the middle. With large words it is wider, and there is less room beside it.
+    function smallBeside() {
+        const edge = 0.0225, part = Math.min(0.26, (1 - sheet.wide / width) / 2 - 2 * edge), its = home.cornerPlace
+        if (!settings.shown && its.width > 0 && its.width <= part) return its
+        return Qt.rect(place.rightToLeft ? edge : 1 - edge - part, 0.96 - part, part, part)
     }
     /// The settings and the keyboard need all of the screen but its upper edge, beside the clock.
     function smallAbove(part) {
@@ -584,7 +611,7 @@ Window {
             sheet.from = home
             sheet.ask({ title: app.name, text: app.about, choices: [
                 { label: qsTr("Open"), sign: "open", run: () => home.begin(app) },
-                ...(app.web || app.station ? [{ label: qsTr("Put it on the first row"), sign: "plus", run: () => device.like(app.id, true) }] : []),
+                ...(app.web || app.station || app.offered ? [{ label: qsTr("Put it on the first row"), sign: "plus", run: () => device.like(app.id, true) }] : []),
                 { label: qsTr("Take it off this row"), sign: "minus", run: () => device.refuse(app.id) },
                 { label: qsTr("Take this row away"), sign: "minus", about: qsTr("It can come back under Settings, Home screen."), run: () => device.suggests = false }] })
             return

@@ -1,4 +1,5 @@
 #include "device.h"
+#include "behind.h"
 #include "decide.h"
 #include "news.h"
 #include <KScreen/GetConfigOperation>
@@ -9,7 +10,9 @@
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocale>
@@ -42,6 +45,12 @@ Device::Device(QObject *parent)
         else
             Q_EMIT pictureChanged();
     });
+
+    // Crumpet Photos puts it there while this runs.
+    QDir().mkpath(behind::folder());
+    auto *watch = new QFileSystemWatcher({behind::folder()}, this);
+    connect(watch, &QFileSystemWatcher::directoryChanged, this, &Device::lookBehind);
+    lookBehind();
 
     if (m_settings.contains(u"old-picture"_s))
         goBack();
@@ -191,6 +200,22 @@ void Device::setClicks(bool click)
 {
     m_settings.setValue(u"clicks"_s, click);
     Q_EMIT looksChanged();
+}
+
+void Device::clearBehind()
+{
+    QFile::remove(behind::file());
+    lookBehind();
+}
+
+void Device::lookBehind()
+{
+    const QFileInfo file(behind::file());
+    const QString now = file.isFile() ? QString::number(file.lastModified().toMSecsSinceEpoch()) : QString();
+    if (now == m_behind)
+        return;
+    m_behind = now;
+    Q_EMIT behindChanged();
 }
 
 void Device::setColour(const QString &colour)

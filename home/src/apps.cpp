@@ -422,15 +422,15 @@ void Apps::run(const KService::Ptr &app, const QList<QUrl> &urls)
     job->start();
 }
 
-void Apps::begin(const QString &id, const QList<QUrl> &urls, const QVariantMap &as)
+void Apps::begin(const QString &id, const QList<QUrl> &urls, const QVariantMap &as, const QString &exec)
 {
-    const auto app = service(id);
+    auto app = service(id);
     if (!app || !m_starting.isEmpty() || (m_held && !decide::mayStart(id, m_may, m_offered, m_lent)))
         return;
     QVariantMap starting = about(id);
     starting.insert(as);
     if (!m_sure && m_mayStart && !m_mayStart(id, starting.value(u"name"_s).toString())) {
-        m_waiting = [this, id, urls, as] { begin(id, urls, as); };
+        m_waiting = [this, id, urls, as, exec] { begin(id, urls, as, exec); };
         return;
     }
     m_starting = starting;
@@ -439,6 +439,10 @@ void Apps::begin(const QString &id, const QList<QUrl> &urls, const QVariantMap &
     m_left.removeIf([&](const auto &left) { return showsIn(id, left.key()); }); // Somebody wants it again.
     m_waited.start();
     Q_EMIT startingChanged();
+    if (!exec.isEmpty()) {
+        app = KService::Ptr(new KService(*app)); // The other one is shared by everybody who asks for it.
+        app->setExec(exec);
+    }
     run(app, urls);
 }
 
@@ -549,6 +553,17 @@ void Apps::arrived()
     m_arrives.stop();
     m_ends.stop();
     Q_EMIT startingChanged();
+}
+
+void Apps::seekInMarket(const QString &words)
+{
+    const auto app = service(u"io.github.oncrumpet.market"_s);
+    if (m_held || !app)
+        return;
+    // Its entry only takes addresses. What was typed stays one argument: "%" would stand for a file in such a line.
+    QStringList program = KShell::splitArgs(app->exec());
+    program.removeIf([](const QString &one) { return one.startsWith(u'%'); });
+    begin(app->desktopEntryName(), {}, {}, KShell::joinArgs(program) + u" --search "_s + KShell::quoteArg(words).replace(u'%', u"%%"_s));
 }
 
 void Apps::showInMarket(const QString &id)

@@ -11,8 +11,11 @@ Item {
         id: here
         property string language: "de"
         property string keyboard: "de"
+        function wholeWords(sound) { return sound === "zhangwei" ? "张伟" : sound === "wei" ? "伟" : "" }
+        function isSounds(letters) { return /^(zhang|wei|we)+$/.test(letters) }
         function signsFor(sound) {
-            return sound.startsWith("zhang") ? { letters: 5, signs: [..."张章彰漳掌涨杖丈帐账仗"] } : sound.startsWith("wei") ? { letters: 3, signs: ["伟"] } : { letters: sound.length, signs: [] }
+            const all = (letters, signs) => ({ letters: signs.map(() => letters), signs: signs })
+            return sound === "zhongguoren" ? { letters: [11, 8, 5], signs: ["中国人", "中国", "中"] } : sound === "ren" ? all(3, ["人"]) : sound.startsWith("zhang") ? all(5, [..."张章彰漳掌涨杖丈帐账仗"]) : sound.startsWith("wei") ? all(3, ["伟"]) : all(0, [])
         }
     }
     Keyboard { id: board; knows: here }
@@ -37,6 +40,49 @@ Item {
         function done(expected) { press("done"); compare(typed, expected); compare(board.visible, false) }
 
         function test_german() { ask("de", "de"); press("J", "ö", "r", "g"); done("Jörg") }
+        function test_wordsToChange() {
+            ask("en", "us", { about: "More about it", text: "jaz" })
+            compare(board.upper, false)
+            compare(board.spokenTitle, ["Name", "More about it"])
+            press("z")
+            done("jazz")
+            ask("en", "us")
+            compare(board.whole + board.about, "")
+            compare(board.upper, true)
+        }
+        // Whoever types on a real keyboard, or a phone, ends with Enter. On the TV's own keys the remote stays where it is.
+        function test_enterEndsWhatWasTyped() {
+            ask("en", "us", { leads: true })
+            for (const letter of "jazz") keyClick(letter)
+            keyClick(Qt.Key_Return)
+            compare(typed, "jazz")
+            ask("en", "us", { leads: true, text: "jazzz" }) // only the last letter goes
+            keyClick(Qt.Key_Backspace)
+            keyClick(Qt.Key_Return)
+            compare(typed, "jazz")
+            ask("en", "us", { leads: true })
+            press("J")
+            compare(board.keys[board.row][board.column].types, "j")
+            ask("en", "us")
+            keyClick("j")
+            compare(board.keys[board.row][board.column].does, undefined)
+            ask("zh", "us", { leads: true })
+            for (const letter of "wei") keyClick(letter)
+            keyClick(" ")
+            keyClick(Qt.Key_Return)
+            compare(typed, "伟")
+            // Enter shows the words, and Enter again takes them. What is no Chinese goes at once.
+            ask("zh", "us", { leads: true })
+            for (const letter of "wei") keyClick(letter)
+            keyClick(Qt.Key_Return)
+            compare(board.whole, "伟"); compare(typed, "")
+            keyClick(Qt.Key_Return)
+            compare(typed, "伟")
+            ask("zh", "us", { leads: true })
+            for (const letter of "nba") keyClick(letter)
+            keyClick(Qt.Key_Return)
+            compare(typed, "nba")
+        }
         function test_spanishByHolding() {
             ask("es", "es")
             press("J", "o", "s")
@@ -78,7 +124,81 @@ Item {
             press("伟")
             done("张伟")
         }
+        function test_aSearchIsInOnesOwnLetters() { ask("ru", "us,ru", { capital: false, own: true }); press("м", "и", "р"); done("мир") }
+        function test_spaceTakesTheFirst() { ask("zh", "us"); press(..."zhang", " "); done("张") }
+        function test_chineseWords() {
+            ask("zh", "us")
+            press(..."zhongguoren", "中国人")
+            compare(board.whole, "中国人")
+            // Part of it, and the rest goes on.
+            press(..."zhongguoren", "中国")
+            compare(board.whole, "中国人中国ren")
+            press("人")
+            done("中国人中国人")
+        }
+        /// Long words need room, and none is left out.
+        function test_longWordsFitAndAllComeUp() {
+            ask("zh", "us")
+            const words = ["一二三四五六", "一二三四五", "一二三四", "一二三", "一二", "一", "二", "三", "四", "五", "六七八九十一", "七"]
+            board.offer(words, false)
+            const seen = []
+            for (let turn = 0; turn < 4; turn++) {
+                const row = board.keys[0], wide = row.reduce((sum, key) => sum + key.wide, 0)
+                verify(wide <= 10.01, wide)
+                // Each sign is 32 wide, on a key of 104 with 12 to the next.
+                for (const key of row) if (key.picks) verify(key.wide * 104 - 12 >= key.picks.length * 32 + 10, key.picks)
+                seen.push(...row.filter(key => key.picks).map(key => key.picks))
+                if (board.choicesFrom + row.length - 1 >= words.length) break
+                go("more"); keyClick(Qt.Key_Return)
+            }
+            compare(seen, words)
+            go("more"); keyClick(Qt.Key_Return)
+            compare(board.choicesFrom, 0)
+            board.leave()
+        }
         function test_moreChineseSigns() { ask("zh", "us"); press(..."zhang"); press("more", "账"); done("账") }
+        /// First they are shown, as it may have been a name in Latin letters.
+        function test_doneShowsTheWordsAndThenTakesThem() {
+            ask("zh", "us"); press(..."zhangwei", "done")
+            compare(board.whole, "张伟"); compare(board.visible, true); compare(typed, "")
+            done("张伟")
+        }
+        function test_deleteBringsTheLettersBack() {
+            ask("zh", "us"); press(..."zhangwei", "done", "delete")
+            compare(board.whole, "zhangwei")
+            verify(board.choices.length)
+            done("zhangwei")
+            // Also with another word behind them.
+            ask("zh", "us"); press(..."zhangwei", "done", "delete", " ")
+            compare(board.whole, "zhangwei "); board.leave()
+            // Typed on, it can be words again.
+            ask("zh", "us"); press(..."wei", "done", "delete", "delete", "i", "done")
+            compare(board.whole, "伟")
+            done("伟")
+        }
+        function test_lettersStayWhereTheyAreMeant() {
+            ask("zh", "us"); press(..."zhangx"); done("zhangx")
+            ask("zh", "us", { address: true }); press("page"); board.page = 0; press(..."wei"); done("wei")
+            ask("zh", "us"); press(..."wei"); board.secret = true; done("wei")
+            // The end of an address, or of a name with a capital.
+            ask("zh", "us", { text: "sina." }); press(..."wei"); done("sina.wei")
+            ask("zh", "us", { text: "2026" }); press(..."wei", "done"); done("2026伟")
+            ask("zh", "us", { text: "H" }); press(..."wei"); done("Hwei")
+        }
+        function test_anOldSearchCanBeChanged() {
+            ask("zh", "us", { text: "人wei" })
+            press("delete")
+            compare(board.sound, "we")
+            press("i", "伟")
+            done("人伟")
+            ask("zh", "us", { text: "zhangwe" }); press("i", "张"); compare(board.whole, "张wei"); press("伟"); done("张伟")
+            // No Chinese, or typed just now in Latin letters: only the new letters are a sound.
+            for (const text of ["disney", "Hwei"]) { ask("zh", "us", { text: text }); press(..."wei"); compare(board.sound, "wei"); board.leave() }
+            ask("zh", "us"); board.text = ""; board.page = 1; press(..."wei"); board.page = 0; press(..."wei")
+            compare(board.whole, "weiwei"); compare(board.sound, "wei")
+            press("伟"); done("wei伟")
+            for (const more of [{ secret: true }, { address: true }]) { ask("zh", "us", Object.assign({ text: "wei" }, more)); board.page = 0; press("delete"); compare(board.sound, ""); board.leave() }
+        }
         function test_chineseLeftInLatin() { ask("zh", "us"); press("w", "e", "i", "delete", "delete"); done("w") }
         /// What is read aloud: letters that wait for a sign count, a password is never said.
         function test_whatIsSaid() {

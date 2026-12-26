@@ -19,13 +19,13 @@ FocusScope {
     // app: its name in Crumpet Market, which is the one on Flathub.
     readonly property string browser: "io.github.oncrumpet.browser"
     readonly property string radio: "io.github.oncrumpet.radio"
-    OnTv { id: onTv; country: place.country }
+    OnTv { id: onTv; country: place.country; language: place.language }
     readonly property var ideas: [
         // Its own page for TVs works with a remote. Most sites are made for a mouse.
         { id: "youtube", web: "https://www.youtube.com/tv", name: "YouTube", about: qsTr("No account? Choose “More options”, then “Watch as guest”."), sign: "film", colour: "#7a3b52" },
-        { id: "freetv", web: "https://pluto.tv/live-tv", there: onTv.films, name: qsTr("TV: films and series"), about: qsTr("Free channels on Pluto TV, with adverts. No account needed."), sign: "screen", colour: "#2f4f7a" },
+        { id: "freetv", web: "https://pluto.tv/live-tv", there: onTv.films, name: qsTr("TV: films and series"), about: onTv.filmsHave || qsTr("Free channels on Pluto TV, with adverts. No account needed."), sign: "screen", colour: "#2f4f7a" },
         { id: "tvnews", web: onTv.news ? "https://www.youtube.com/tv#/channel?c=" + onTv.news[1] : "", there: !!onTv.news, name: qsTr("News on TV"),
-            about: onTv.news ? qsTr("%1 on YouTube. Press OK once more there.").arg(onTv.news[0]) : "", sign: "news", colour: "#6b2f3a" },
+            about: onTv.news ? qsTr("%1 on YouTube. If it doesn't start by itself, press OK there.").arg(onTv.news[0]) : "", sign: "news", colour: "#6b2f3a" },
         { id: "sites", web: "", name: qsTr("Other websites"), about: qsTr("Type an address or search, in Crumpet Browser."), sign: "globe", colour: "#2f5f73" },
         { id: radio, ours: true, sign: "music", colour: "#4a5a34" },
         // The radio app opens at the news stations of the country. It plays nothing by itself.
@@ -40,7 +40,7 @@ FocusScope {
     function ideaOf(app) { return ideas.find(one => one.id === app.id || (one.web && app.web && one.name === app.name)) || null }
     /// Before an app is removed: what stands for the same thing is not offered again at once. A website was there beside it all
     /// the time, and who had two now wants the other.
-    function removing(app) { const idea = ideaOf(app); if (idea && !idea.web) device.refuse(idea.id) }
+    function removing(app) { const idea = ideaOf(app); if (idea && !idea.web) { device.refuse(idea.id); device.like(idea.id, false) } }
     /// What there is of them here, whether or not somebody took it off the row.
     readonly property var fitting: {
         const here = id => apps.home.find(a => a.id === id) || apps.others.find(a => a.id === id)
@@ -277,7 +277,7 @@ FocusScope {
             }
             Hint { visible: page.moving !== ""; key: "◀ ▶"; does: qsTr("move it") }
             Hint { visible: page.moving !== ""; key: pads.buttons.ok || qsTr("OK"); does: qsTr("leave it here") }
-            Hint { id: okHint; visible: wanted && hints.roomy; wanted: !hints.few && !page.moving && page.at === "start" && page.app !== null && page.app.offered === true; key: pads.buttons.ok || qsTr("OK"); does: qsTr("see it in Crumpet Market") }
+            Hint { id: okHint; visible: wanted && hints.roomy; wanted: !hints.few && !page.moving && (page.at === "start" || page.at === "home") && page.app !== null && page.app.offered === true; key: pads.buttons.ok || qsTr("OK"); does: qsTr("see it in Crumpet Market") }
             Hint { id: holdHint; visible: wanted; wanted: !page.moving; key: pads.buttons.more || qsTr("Hold OK"); does: qsTr("more choices") }
             Hint { id: backHint; room: 620 * Look.u; visible: wanted && hints.roomy; wanted: !page.moving && page.last !== null && page.at === "home"; key: pads.buttons.back || qsTr("Back"); does: page.last ? qsTr("return to %1").arg(page.last.name) : "" }
             Hint { id: homeHint; room: hints.roomy ? 10000 : hints.room - holdHint.width - hints.spacing; visible: wanted; wanted: !page.moving; key: pads.buttons.ok && !pads.buttons.home ? qsTr("Hold the middle button") : qsTr("Hold Home"); does: qsTr("quick menu, in any app") }

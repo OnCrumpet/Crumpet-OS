@@ -90,7 +90,8 @@ check "and closed again when it is opened" photos_end
 # What a keyboard could open beside the apps. It comes to an end by itself, or this waits in vain.
 check "the child puts the remote down" granted '{"do": "be", "who": null}'
 check "the home screen starts again if it stops" renew
-runner_ends() { timeout $((60 * slower)) systemd-run --machine=crumpet@.host --user --quiet --collect --wait krunner; }
+# Once it ended, but not with a 0, and nothing told why (26 December 2026). Now systemd says how, and the program what it said last.
+runner_ends() { timeout $((60 * slower)) systemd-run --machine=crumpet@.host --user --collect --wait krunner || { journalctl -b --no-pager -n 40 _COMM=krunner + _COMM=systemd-coredum | cut -c1-300; false; }; }
 check "nothing else opens while nobody has said who is there" runner_ends
 no_runner_keys() { [ -d /usr/share/kglobalaccel ] && [ ! -e /usr/share/kglobalaccel/org.kde.krunner.desktop ]; }
 # What KWin was told counts too: it leaves out some effects without a graphics card.

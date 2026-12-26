@@ -40,11 +40,15 @@ Escape, and pressed again within six seconds it leads home. Other browsers and f
 Moving and pressing make small sounds, never over an app or while something plays. Settings > Sound
 turns them off. They are soft vibraphone notes in the key of the music; [clicks/](clicks/README.md) says which.
 Settings > Home screen has the colour of what stands out. The colours are in `ui/Look.qml`.
+A picture of one's own can be behind the home screen: open a photo in Crumpet Photos, press OK and choose "Put on home screen". It is
+darkened as much as the words on it need (`src/behind.h`). Photos writes a copy to `~/.local/share/crumpet-home/behind.jpg`, without the
+place and date in the photo, so it stays when the stick is pulled out. One can also be moved there by hand (`mv`: while a file is still being copied, half of it would be shown). Children do not see it, and it
+is not shown behind the settings or with high contrast. The same page takes it away.
 
 **A small second picture.** In the quick menu, "Small picture in a corner" makes an app that is open small,
 over whatever is opened next: a camera or a stream during a film or a game. The remote stays with the large
 one. The quick menu lets the small one be heard too, moves it to another corner, changes places with the
-large one and closes it. The radio and Cast cannot be small. It is silent at first, only one is small at a time, and it is gone when somebody else is asked for. On the home screen it moves up beside the app's name, where it covers no tile, and is smaller still at the upper edge over the settings and the keyboard. Crumpet Browser has one window, so before a website opened from the home screen or the settings takes it from the small one, the TV asks. One opened from another app, such as Crumpet Market, Files or Help, still takes it without a question. `src/corner.h` has how it is made.
+large one and closes it. The radio and Cast cannot be small. It is silent at first, only one is small at a time, and it is gone when somebody else is asked for. On the home screen it moves up beside the app's name, where it covers no tile, beside a question or a menu it is no wider than there is room, and it is smaller still at the upper edge over the settings and the keyboard. Crumpet Browser has one window for all websites. A newer one keeps the small website in a corner of that window when another one opens, and is made small again when somebody goes somewhere else; the quick menu leads to what can be done with that one, which the browser does itself. With an older one the TV asks before a website opened from the home screen or the settings takes the window from the small one, and one opened from another app, such as Crumpet Market, Files or Help, takes it without a question. `src/corner.h` has how it is made.
 
 Only one app plays at a time, but for that small picture: when another begins, the home screen pauses the one before. Both have to tell
 the system, as below.
@@ -68,14 +72,14 @@ is shown in Crumpet Market, and nothing is added without the person. It has its 
 Flatpak already keeps one on this device, and a drawing where not. Nothing is fetched for that.
 "TV: films and series" opens Pluto TV's website, and shows only in the countries of `films` in `ui/OnTv.qml`: look at
 https://pluto.tv/sitemap when you change that list. "News on TV" opens one broadcaster's page
-in YouTube for TVs, by country (`news` there): a broadcast's own address dies when a new one is started, the page's does not. What was taken off the row, or removed as an app, stays away until the row is switched on again. A removed website leaves the ready-made tile.
+in YouTube for TVs, by country and in the language of the TV (`news` there): a broadcast's own address dies when a new one is started, the page's does not. What was taken off the row, or removed as an app, stays away until the row is switched on again. A removed website leaves the ready-made tile.
 
 What somebody likes to watch stands before the apps in the first row (`liked`). The first setup asks for
 it, and holding OK on such a tile in "Get started" puts it there too. They are not apps, so they are not moved and do not show that they are open: that shows on the browser or the radio.
 
 The keyboard on the screen follows the chosen keyboard and language. Holding OK on a letter offers
-the ones like it. Which letters there are is in `ui/letters.mjs`; Chinese signs come by their sound
-from ICU (`signsFor` in `setup/src/choose.cpp`), and Japanese has kana only. A terminal is among the
+the ones like it. Which letters there are is in `ui/letters.mjs`; Chinese words and signs come by their sound
+from the lists in `chinese/` and from ICU (`signsFor` in `setup/src/choose.cpp`), and Japanese has kana only. A terminal is among the
 system tools, which Settings > Home screen shows.
 
 Settings > Picture has a voice that reads the screen aloud: [how it works](../docs/READING-ALOUD.md).
@@ -91,6 +95,69 @@ its questions in the middle. It is only used while Crumpet's own home screen is.
 "Size of words and pictures" also goes to apps, when they are opened from here: `QT_SCALE_FACTOR` for
 those made with Qt, `GDK_DPI_SCALE` for GTK 3, and `CRUMPET_SIZE` (0.8 to 1.6, not set for 1) for
 Crumpet's own. An app that gives its sizes as a share of the screen has to read `CRUMPET_SIZE` itself.
+
+### Finding something
+
+"Find something" at the top takes one sentence: "a cooking show", "play some jazz", "open the radio". It
+is typed with the remote, a keyboard or a phone; the phone's own keyboard can also take it down by voice.
+
+What the sentence means is worked out on the TV, by lists of words in [ask/](ask), one for each language,
+and English beside it. The TV does at once what is plain, such as opening an app or a page of Settings by
+its name. Otherwise it says where one could look:
+
+| Where | What happens |
+|---|---|
+| An app, or a page of Settings | It opens. For timers and questions about the weather that is the weather app |
+| The radio | It opens at the stations of that kind: news, jazz, classical and seven more. A station has to be chosen there |
+| YouTube | Crumpet Browser opens YouTube's page for TVs at what it finds |
+| The web | Crumpet Browser opens the search engine that is chosen in it |
+| Crumpet Market | It looks for an app or a game with these words |
+
+Nobody gets the words before a place was chosen, and the TV shows the very words that would go out.
+"Play some jazz" opens the radio at once, which then asks its list of stations for that kind,
+as it does when somebody opens it by hand; the sentence itself does not go out. Nothing of what was typed is kept by the home screen. A child's home screen has no such button.
+
+A new way to say something is a line in `ask/`, and a sentence for it in [tests/sentences.txt](tests/sentences.txt),
+which holds what readers of all twelve languages tried. The lists in `ask/`:
+
+| List | What it holds |
+|---|---|
+| `start`, `end` | What an order begins or ends with. `unless` has the letters that must not follow: 放 is to play, 放松 to relax. At the `end` they are letters that must not stand before. `nouns` has words that make it a name: "Spiele **für** Kinder" are games, and no order to play |
+| `around` | Two words with the name between them: "turn the radio on", 把电视打开. A third one says which order that is, where it is not the two together: "can we have the radio on" is "put on" |
+| `thens` | What joins two orders: "open YouTube and play jazz" |
+| `apps`, `places` | Other names for our own apps and for the pages of Settings: "my pictures", "wifi" |
+| `about`, `changes` | Beginnings of words that a page or an app is about, and of what one does to it: "**connect** to **wifi**". Together they put it first if nothing else is said, or only one unknown word: "I **forgot** my **wifi** password". In "how to **fix** a broken phone **screen**" something is, so a search comes first |
+| `orders` | What needs no such second word: "louder", "no sound". It comes first by the same rule: "Musik aus", and not "Musik aus den 80ern" |
+| `fillers`, `media` | Words that count as nothing for that rule: "today", "very", "the TV". `media`, such as "videos", count as nothing only where a page or an app is meant |
+| `mine` | Whose pictures, or from when: "photos of **my wedding**" are the ones here, and "photos of cats" are not |
+| `titles` | Names that would be read as an order or as one of our apps: "Watch Dogs", "The Time Machine", "Google Maps". They stay whole. An app that is really called like that is still opened. These names are read before anything else, also inside a longer sentence, so a short one can swallow an order |
+| `titlesAlone` | The same, but only when nothing beside the name is said, or only an order: 放轻松 is a song, and 放轻松的音乐 relaxing music |
+| `stays` | After "I want" or "give me" these words make it a title: "I want **you** back". Not after `searches`: "find **Love** Actually" |
+| `phones`, `shares` | "**Connect** my **phone**" and "show my **iPhone** on the TV" are for Cast. `shares` holds beginnings of words, whole ones below four letters |
+| `removes` | "**Delete** Netflix": Crumpet Market, where apps are removed too. Only beside a search with `mine`, "delete my history", and with a word of `off`: "apaga a luz" |
+| `onWeb` | "Search **the internet for** flights": the web comes before YouTube |
+| `off`, `offAtEnd` | "Off", "close": such a sentence never opens anything at once. `offAtEnd` only as the last word: German "aus" is also "from" |
+| `weather`, `timers`, `channels`, `stations`, `live` | Words that offer the weather app, Live TV or the radio beside a search |
+| `clock`, `sky` | "What time is it", "rain": the weather app comes first only when nothing else is said, as in "rain tomorrow". "What time is the match" is for the web |
+| `fresh` | What can stand beside the news, the weather or a station: "**today's** news". And "is there a game on **tonight**" is about sport |
+| `listens`, `sounds` | "Listen to the news" is the radio's, "put on the news" may be Live TV's. And "the sound of rain" is no question about the weather |
+| `asks`, `how` | Words that make a sentence a question. After `how`, "the TV" is what it is about, and nobody wants Live TV: "how do I clean the TV" is for the web |
+| `games`, `plays`, `toPlay` | Words that make a sentence one about games. `toPlay` only if no name stands beside it, or if it is said of oneself (`i`), or with one of the `gameNames`: German "spielen" is also what the TV does with music |
+| `match` | "Put **the game** on" is about sport: a search, with Live TV beside it, and no games |
+| `videos` | "The **video** of my wedding" may be among the pictures here |
+| `game`, `anyGame` | What Crumpet Market looks for when nobody said which game: "free games for kids", also with a word of `mine`: "a game for my daughter" |
+| `appWords`, `installs`, `gets` | "Chess **app**", "how do I **install** Netflix", "**get** Netflix": Crumpet Market gets the name alone |
+| `anyApp` | What stands beside those when no app is named: "**update all** apps" opens Crumpet Market itself |
+| `youtube`, `onYoutube`, `youtubeMusic`, `youtubeApps` | Names for these two, and "on YouTube", which only says where to look. "Kids" makes it YouTube Kids |
+| `programs`, `articles`, `little` | "App", "the" and "for": they say nothing beside a name |
+| `after` | What can follow an order and is no title: "play **me some** jazz" |
+| `goTo` | 去, "go to": only before a name or an address, as 去年 is last year |
+| `kinds`, `beside` | Kinds of radio stations, and words that say nothing beside them: "a jazz station" |
+| `joins`, `joinsOrTitle`, `wishes`, `i` | What ties a name to a verb in Japanese, Korean and Hindi. `keeps`: words that only look as if it did, such as 노을 |
+
+Chinese is written in simplified signs there. What people type in traditional ones is compared as if it were
+simplified, by a table in `src/ask.cpp` that was made with ICU ("Traditional-Simplified") from the signs in
+`ask/zh.json`: a new word there may need its signs added. The search gets the words as they were typed.
 
 ### Languages
 
@@ -183,6 +250,7 @@ ordinary program beside it, so an app that crashes does not take it along.
 | `live/` | [Live TV](live/README.md): television from an aerial, with a USB tuner, a program of its own |
 | `films/` | [Crumpet Films](films/README.md): films and series with their covers, a program of its own |
 | `words/` | The texts in other languages |
+| `ask/` | The words that "Find something" understands, for each language |
 | `music/` | What plays on the home screen |
 | `session/` | What the TV signs in to, and choosing between this and Bigscreen |
 | `family/` | The service of the system that keeps the children's profiles and counts their time |
@@ -232,7 +300,11 @@ KWin only tells an installed program about other windows, so "Open now" stays em
 - A sound output that sleeps can swallow the first small sound.
 - Whoever watches the TV sees which digits are chosen with the arrows.
 - The screen goes dark when nobody is there, but is not switched off.
-- No search, and nothing from inside apps on the home screen.
+- "Find something" does not listen to a microphone of the TV yet. It knows the names of apps, but not what is
+  in them, such as films in Crumpet Films. A Claude wrote its words, and nobody who grew up with
+  the languages has read them. YouTube's search page was tried in a
+  test image with Crumpet Browser, not on a real TV.
+- Nothing from inside apps is on the home screen.
 - The small second picture: a child has none, since their time is counted by the app in front. An app that
   stops when it is not in front stops here too, unless it lets others start it again (MPRIS). A game that
   only draws for the whole screen shows a part of its picture, as SuperTux does. Whether a game stays as smooth

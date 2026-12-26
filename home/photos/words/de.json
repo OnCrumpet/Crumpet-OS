@@ -46,5 +46,9 @@
  "Sound": "Ton",
  "Subtitles": "Untertitel",
  "None": "Keine",
- "Down: sound and subtitles": "Runter: Ton und Untertitel"
+ "Down: sound and subtitles": "Runter: Ton und Untertitel",
+ "Put on home screen": "Auf den Startbildschirm",
+ "The photo is behind the home screen now": "Das Foto ist jetzt hinter dem Startbildschirm",
+ "The photo could not be put on the home screen": "Das Foto konnte nicht auf den Startbildschirm",
+ "One moment…": "Einen Moment …"
 }

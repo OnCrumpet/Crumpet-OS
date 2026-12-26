@@ -24,6 +24,12 @@ echo "CHECK shot own-home"; sleep 8
 # Opened as a person does it, by touching the last one of the lowest row near its upper edge. That row
 # was too low once, and cut off, so that nothing was there. And the page that is shown while an app opens once stayed over it.
 echo "CHECK tap 84 89"
+# Only emulated, it can be too slow to see the finger go in time, and shows the menu of a held icon (26 December 2026).
+# A touch beside the menu closes it. With KVM the first touch has to do.
+[ "$slower" = 1 ] || wait_for 30 has_window market >/dev/null 2>&1 || {
+  echo "The touch opened nothing yet. Once more, in case it was taken for a held one."
+  echo "CHECK tap 50 40"; sleep $((3 * slower)); echo "CHECK tap 84 89"
+}
 check "an app opens when it is touched" wait_for 90 has_window market
 sleep $((12 * slower))
 echo "CHECK shot own-touched"; sleep 8

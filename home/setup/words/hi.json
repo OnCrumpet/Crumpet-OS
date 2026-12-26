@@ -112,7 +112,7 @@
  "Other letters": "दूसरे अक्षर",
  "More": "और",
  "Hold OK on a letter for others like it.": "मिलते-जुलते अक्षरों के लिए किसी अक्षर पर OK दबाए रखें।",
- "Type a name the way it sounds, then choose its signs in the row at the top.": "नाम जैसा बोला जाता है वैसा लिखें, फिर ऊपर की पंक्ति से उसके अक्षर चुनें।",
+ "Type the way it sounds, or only the first letters, then choose in the row at the top.": "जैसा बोला जाता है वैसा लिखें, या सिर्फ़ पहले अक्षर, फिर ऊपर की पंक्ति से चुनें।",
  "Left and right go to the next letter.": "बाएँ और दाएँ अगले अक्षर पर ले जाते हैं।",
  "What it sends by itself": "यह अपने आप क्या भेजता है",
  "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "यह अपडेट और समय के बारे में पूछता है, और यह कि इंटरनेट चल रहा है या नहीं। यह कोई नाम या आपके काम के बारे में कुछ नहीं भेजता। सर्वर आपका इंटरनेट पता देखते हैं, जैसे हर वेबसाइट देखती है।",
@@ -132,6 +132,16 @@
  "News on TV": "टीवी पर समाचार",
  "TV: films and series": "टीवी: फ़िल्में और सीरीज़",
  "News on the radio": "रेडियो पर समाचार",
- "What do you like to watch?": "आपको क्या देखना पसंद है?",
- "What you choose stands first on the home screen. You can skip this.": "आप जो चुनेंगे, वह होम स्क्रीन पर सबसे पहले दिखेगा। आप इसे छोड़ भी सकते हैं।"
+ "What do you like?": "आपको क्या पसंद है?",
+ "What you choose stands first on the home screen. You can skip this.": "आप जो चुनेंगे, वह होम स्क्रीन पर सबसे पहले दिखेगा। आप इसे छोड़ भी सकते हैं।",
+ "Should phones and computers always find this TV?": "क्या फ़ोन और कंप्यूटर को यह टीवी हमेशा मिलना चाहिए?",
+ "They can then cast photos, films and music to it, from an app that can.": "फिर वे ऐसे ऐप से, जो यह कर सकता है, इस पर फ़ोटो, फ़िल्में और संगीत कास्ट कर सकते हैं।",
+ "Others on your network see its name too. You are asked here before a new one may show anything.": "आपके नेटवर्क पर दूसरे लोग भी इसका नाम देखते हैं। किसी नए डिवाइस के कुछ दिखाने से पहले आपसे यहाँ पूछा जाएगा।",
+ "Yes, always": "हाँ, हमेशा",
+ "Only while “Cast to this TV” is open": "सिर्फ़ जब “इस टीवी पर कास्ट करें” खुला हो",
+ "That is an app on the home screen.": "यह होम स्क्रीन पर एक ऐप है।",
+ "This could not be kept. The storage may be full.": "इसे सहेजा नहीं जा सका। शायद स्टोरेज भर गया है।",
+ "Films, series, soaps and game shows on Pluto TV. Free, with adverts.": "Pluto TV पर फ़िल्में, सीरीज़, धारावाहिक और गेम शो। मुफ़्त, विज्ञापनों के साथ।",
+ "Games": "गेम",
+ "Some to add, in Crumpet Market.": "जोड़ने के लिए कुछ, Crumpet Market में।"
 }
