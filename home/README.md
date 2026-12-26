@@ -26,13 +26,14 @@ first setup on, so the first look at the home screen names its buttons too, as s
 Windows key, and with the space bar it opens the quick menu.
 
 Some apps only know a mouse, drawing programs for example. In those the arrows move a pointer and OK is
-its button: a press clicks, and OK held down while the arrows move draws or drags. With one thumb, hold
+its button. Two presses move it by about one card in a game, each turn back halves that, and a held
+arrow goes on by itself. A press of OK clicks, and OK held down while the arrows move draws or drags. With one thumb, hold
 OK until the TV says that the button stays down, move, and press OK to let go. It comes by itself in the
 apps that `onlyKnowsMouse` in `src/decide.cpp` names, because apps don't say this about themselves. In those that
 their entry puts among office, drawing, chat and other browsers it comes where neither a mouse nor a keyboard
 is, because a keyboard's Enter would click. Where one is, a note tells once how to get it. The quick menu switches it on or off in any other, and that is kept for everyone on the TV. It is the left
 button only: with the right one KWin would open a menu of its own.
-One press moves it by a visible step, and small ones follow for whoever turns back. Back goes to such an app as
+Back goes to such an app as
 Escape, and pressed again within six seconds it leads home. Other browsers and file managers keep Back.
 
 Moving and pressing make small sounds, never over an app or while something plays. Settings > Sound
@@ -64,7 +65,7 @@ and updates, so a remote is enough for these.
 whole row in Settings > Home screen. The list is `starters` in `ui/HomePage.qml`. An app
 is shown in Crumpet Market, and nothing is added without the person. It has its own picture where
 Flatpak already keeps one on this device, and a drawing where not. Nothing is fetched for that.
-"Free TV channels" opens Pluto TV's website, and shows only in the countries of `freeTv` there: look at
+"TV: films and series" opens Pluto TV's website, and shows only in the countries of `freeTv` there: look at
 https://pluto.tv/sitemap when you change that list. What was taken off the row, or removed as an app, stays away until the row is switched on again.
 
 The keyboard on the screen follows the chosen keyboard and language. Holding OK on a letter offers
