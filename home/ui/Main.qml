@@ -96,7 +96,8 @@ Window {
         focus: true
         // Not only out of sight: while it is a child's, no key gets here either.
         enabled: window.stage === "grown"
-        visible: opacity > 0
+        // At once, or for a moment the settings would stand on top of it.
+        visible: opacity > 0 && !settings.visible
         opacity: settings.shown || starting.shown || window.stage !== "grown" ? 0 : 1
         Behavior on opacity { NumberAnimation { duration: Look.quick } }
         onWanted: what => {
@@ -518,6 +519,8 @@ Window {
         const away = () => {
             if (!apps.has(app.id)) return false // Crumpet Market was faster.
             notes.say({ topic: app.id, icon: app.icon, title: qsTr("Removing %1").arg(app.name), stays: true })
+            const idea = home.ideaOf(app)
+            if (idea) device.refuse(idea.id) // Or it would be offered again at once.
             apps.uninstall(app.id)
             return true
         }
@@ -525,14 +528,14 @@ Window {
         sheet.ask({ title: qsTr("Remove %1 from this TV?").arg(app.name), icon: app.icon,
             text: (along.length ? qsTr("This also removes %1.").arg(along.join(", ")) + " " : "") + (app.entryOnly ? qsTr("If you signed in there, you still are. Crumpet Market lists it until you remove it there too.") : app.flatpak ? qsTr("You can add it again from Crumpet Market. What it saved stays on this device.") : qsTr("You can add it again from Crumpet Market. You may have to sign in again.")), choices: [
             { label: qsTr("Leave it as it is"), sign: "close" },
-            ...(browser ? [{ label: qsTr("Remove it and close Crumpet Browser"), sign: "bin", danger: true, about: qsTr("Its page may still be open there."), run: () => { if (away()) windows.closeApp(browser) } }] : []),
-            { label: qsTr("Remove it"), sign: "bin", danger: true, about: browser ? qsTr("Crumpet Browser stays open.") : "", run: away }] })
+            { label: qsTr("Remove it"), sign: "bin", danger: true, about: browser ? qsTr("Its page may still be open in Crumpet Browser.") : "", run: away }] })
     }
     function options(app, isWindow, group) {
         if (group === "start") {
             sheet.from = home
             sheet.ask({ title: app.name, text: app.about, choices: [
                 { label: qsTr("Open"), sign: "open", run: () => home.begin(app) },
+                { label: qsTr("Take it off this row"), sign: "minus", run: () => device.refuse(app.id) },
                 { label: qsTr("Take this row away"), sign: "minus", about: qsTr("It can come back under Settings, Home screen."), run: () => device.suggests = false }] })
             return
         }

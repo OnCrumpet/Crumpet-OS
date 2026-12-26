@@ -19,23 +19,25 @@ FocusScope {
     // app: its name in Crumpet Market, which is the one on Flathub.
     readonly property string browser: "io.github.oncrumpet.browser"
     readonly property string radio: "io.github.oncrumpet.radio"
+    readonly property var ideas: [
+        // Its own page for TVs works with a remote. Most sites are made for a mouse.
+        { id: "youtube", web: "https://www.youtube.com/tv", name: "YouTube", about: qsTr("No account? Choose “More options”, then “Watch as guest”."), sign: "film", colour: "#7a3b52" },
+        { id: "sites", web: "", name: qsTr("Other websites"), about: qsTr("Type an address or search, in Crumpet Browser."), sign: "globe", colour: "#2f5f73" },
+        { id: radio, ours: true, sign: "music", colour: "#4a5a34" },
+        // The radio app opens at the news stations of the country. It plays nothing by itself.
+        { id: "news", station: "news", name: qsTr("News"), about: qsTr("News and talk stations from your country."), sign: "news", colour: "#7a4a2f" },
+        { id: "net.supertuxkart.SuperTuxKart", offered: true, name: "SuperTuxKart", about: qsTr("A free racing game for one or more people."), sign: "flag", colour: "#3f7048" },
+        { id: "com.valvesoftware.Steam", only: "x86_64", offered: true, name: "Steam", about: qsTr("The PC games you have there. Best with a controller."), sign: "controller", colour: "#34466b" },
+        { id: "bluetooth", setting: true, name: qsTr("Headphones and controllers"), about: qsTr("Connect them over Bluetooth."), sign: "headphones", colour: "#584a86" },
+        { id: "children", setting: true, name: qsTr("Children on this TV?"), about: qsTr("Their own home screen, apps and time limit."), sign: "people", colour: "#2f6b5e" },
+        { id: "io.github.oncrumpet.market", find: true, name: qsTr("More to find"), about: qsTr("Crumpet Market shows what runs on this device."), sign: "market", colour: "#8a4a2c" }
+    ]
+    /// The one that stands for the same thing as this app, if any.
+    function ideaOf(app) { return ideas.find(one => one.id === app.id || (one.web && app.web && one.name === app.name)) || null }
     readonly property var starters: {
-        const all = [
-            // Its own page for TVs works with a remote. Most sites are made for a mouse.
-            { id: "youtube", web: "https://www.youtube.com/tv", name: "YouTube", about: qsTr("No account? Choose “More options”, then “Watch as guest”."), sign: "film", colour: "#7a3b52" },
-            { id: "sites", web: "", name: qsTr("Other websites"), about: qsTr("Type an address or search, in Crumpet Browser."), sign: "globe", colour: "#2f5f73" },
-            { id: radio, ours: true, sign: "music", colour: "#4a5a34" },
-            // The radio app opens at the news stations of the country. It plays nothing by itself.
-            { id: "news", station: "news", name: qsTr("News"), about: qsTr("News and talk stations from your country."), sign: "news", colour: "#7a4a2f" },
-            { id: "net.supertuxkart.SuperTuxKart", offered: true, name: "SuperTuxKart", about: qsTr("A free racing game for one or more people."), sign: "flag", colour: "#3f7048" },
-            { id: "com.valvesoftware.Steam", only: "x86_64", offered: true, name: "Steam", about: qsTr("The PC games you have there. Best with a controller."), sign: "controller", colour: "#34466b" },
-            { id: "bluetooth", setting: true, name: qsTr("Headphones and controllers"), about: qsTr("Connect them over Bluetooth."), sign: "headphones", colour: "#584a86" },
-            { id: "children", setting: true, name: qsTr("Children on this TV?"), about: qsTr("Their own home screen, apps and time limit."), sign: "people", colour: "#2f6b5e" },
-            { id: "io.github.oncrumpet.market", find: true, name: qsTr("More to find"), about: qsTr("Crumpet Market shows what runs on this device."), sign: "market", colour: "#8a4a2c" }
-        ]
         const here = id => apps.home.find(a => a.id === id) || apps.others.find(a => a.id === id)
         const has = id => !!here(id)
-        return !device.suggests ? [] : all.filter(one => one.id === "children" ? family.works && family.canPin && !family.children.length
+        return !device.suggests ? [] : ideas.filter(one => !device.refused.includes(one.id)).filter(one => one.id === "children" ? family.works && family.canPin && !family.children.length
             : one.setting ? bluetooth.able && !bluetooth.devices.some(d => d.paired)
             : one.station ? has(radio) : one.ours ? has(one.id) : one.web !== undefined ? has(browser) : one.find ? has(one.id) : has("io.github.oncrumpet.market") && !has(one.id) && (!one.only || one.only === device.machine))
             // One of ours that is there already has a name and a sentence of its own, in every language.

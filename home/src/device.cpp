@@ -161,9 +161,19 @@ void Device::setShowTools(bool show)
     Q_EMIT looksChanged();
 }
 
+void Device::refuse(const QString &id)
+{
+    if (id.isEmpty() || refused().contains(id))
+        return;
+    m_settings.setValue(u"refused"_s, refused() << id);
+    Q_EMIT looksChanged();
+}
+
 void Device::setSuggests(bool suggest)
 {
     m_settings.setValue(u"suggest"_s, suggest);
+    if (suggest)
+        m_settings.remove(u"refused"_s);
     Q_EMIT looksChanged();
 }
 

@@ -47,6 +47,8 @@ Item {
             playing.now = {}
             compare(press(), "playing")
             compare(bar.heard, "Another")
+            const drawn = name => { let found = false; const look = one => { for (const child of one.children) { if (child.name === name && child.visible) found = true; look(child) } }; look(bar); return found }
+            verify(drawn("pause") && !drawn("music"))
             playing.now = { title: "Another" }
             playing.plays = true
             compare(press(), "playing")
