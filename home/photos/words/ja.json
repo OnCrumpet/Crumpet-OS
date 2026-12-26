@@ -46,5 +46,9 @@
  "Sound": "音声",
  "Subtitles": "字幕",
  "None": "なし",
- "Down: sound and subtitles": "下：音声と字幕"
+ "Down: sound and subtitles": "下：音声と字幕",
+ "Put on home screen": "ホーム画面に設定",
+ "The photo is behind the home screen now": "写真をホーム画面の背景にしました",
+ "The photo could not be put on the home screen": "写真をホーム画面に設定できませんでした",
+ "One moment…": "お待ちください…"
 }

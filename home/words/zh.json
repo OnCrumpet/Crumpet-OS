@@ -642,5 +642,11 @@
  "%1 on YouTube. If it doesn't start by itself, press OK there.": "YouTube 上的 %1。如果没有自动播放，请按 OK。",
  "It goes back to “Get started”.": "它会回到“开始使用”。",
  "Phones and computers always find this TV": "手机和电脑随时都能找到这台电视",
- "For casting. If this is off, they find it only while “Cast to this TV” is open. You are asked here before a new one may show anything.": "用于投放。关闭后，只有在打开“投放到这台电视”时才能找到它。新设备显示任何内容之前，都会先在这里询问您。"
+ "For casting. If this is off, they find it only while “Cast to this TV” is open. You are asked here before a new one may show anything.": "用于投放。关闭后，只有在打开“投放到这台电视”时才能找到它。新设备显示任何内容之前，都会先在这里询问您。",
+ "Picture behind the home screen": "主屏幕背景图片",
+ "Not shown while high contrast is on.": "开启高对比度时不显示。",
+ "One of your own photos.": "您自己的一张照片。",
+ "Open a photo in Photos, press OK and choose “Put on home screen”.": "在“照片”中打开一张照片，按 OK，然后选择“设为主屏幕背景”。",
+ "Open Photos": "打开“照片”",
+ "Take the picture away": "移除图片"
 }

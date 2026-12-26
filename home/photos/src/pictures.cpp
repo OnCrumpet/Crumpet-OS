@@ -144,6 +144,17 @@ private:
 
 }
 
+QImage photo::whole(const QString &path, int turn, QSize bound)
+{
+    const std::atomic_bool stop = false;
+    if (turn % 2)
+        bound.transpose();
+    QImage image = photo::open(path, bound, true, false);
+    if (image.isNull())
+        image = fromHelper(path, bound, true, stop);
+    return turn && !image.isNull() ? image.transformed(QTransform().rotate(90 * turn)) : image;
+}
+
 void photo::provideTo(QQmlEngine *engine)
 {
     engine->addImageProvider(u"photo"_s, new Photos(false));

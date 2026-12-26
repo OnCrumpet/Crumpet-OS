@@ -92,6 +92,17 @@ Window {
         Image { id: two; anchors.fill: parent; visible: !Look.contrast; sourceSize.width: 640; opacity: parent.second ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Look.slow } } }
         Component.onCompleted: settle.triggered()
     }
+    // Or a picture of one's own. Not for a child, whose screen it is not, and not behind the settings, where there is much to read.
+    Image {
+        anchors.fill: parent
+        source: device.behind && !Look.contrast ? "image://behind/" + device.behind : ""
+        sourceSize: Qt.size(Math.round(window.width * Screen.devicePixelRatio), Math.round(window.height * Screen.devicePixelRatio))
+        asynchronous: true
+        cache: false
+        visible: opacity > 0
+        opacity: status === Image.Ready && window.stage === "grown" && !settings.shown ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Look.quick } }
+    }
     HomePage {
         id: home
         anchors.fill: parent

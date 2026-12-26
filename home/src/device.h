@@ -25,6 +25,8 @@ class Device : public QObject
     Q_PROPERTY(QStringList refused READ refused NOTIFY looksChanged)
     /// What stands before the apps, because somebody likes to watch or hear it. The first setup writes it as well.
     Q_PROPERTY(QStringList liked READ liked NOTIFY looksChanged)
+    /// Which picture is behind the home screen, a number that changes with it. "" if there is none.
+    Q_PROPERTY(QString behind READ behind NOTIFY behindChanged)
     Q_PROPERTY(bool suggests READ suggests WRITE setSuggests NOTIFY looksChanged)
     /// Small sounds when one moves and presses.
     Q_PROPERTY(bool clicks READ clicks WRITE setClicks NOTIFY looksChanged)
@@ -86,6 +88,9 @@ public:
     Q_INVOKABLE void refuse(const QString &id);
     bool clicks() const { return m_settings.value("clicks", true).toBool(); }
     void setClicks(bool click);
+    QString behind() const { return m_behind; }
+    /// Takes the picture away.
+    Q_INVOKABLE void clearBehind();
     QString colour() const { return m_settings.value("colour", "orange").toString(); }
     void setColour(const QString &colour);
     static QString machine() { return QSysInfo::currentCpuArchitecture(); }
@@ -130,6 +135,7 @@ public:
 Q_SIGNALS:
     void timeChanged();
     void looksChanged();
+    void behindChanged();
     void updateChanged();
     void systemChanged();
     void pictureChanged();
@@ -137,6 +143,7 @@ Q_SIGNALS:
     void wentBack();
 
 private:
+    void lookBehind();
     void tick();
     QString clock(const QDateTime &when) const;
     void power(const QString &method);
@@ -149,7 +156,7 @@ private:
     void apply();
     void goBack();
     QSettings m_settings;
-    QString m_time, m_date, m_version, m_update = QStringLiteral("none"), m_updateVersion, m_updateSays, m_screen;
+    QString m_time, m_date, m_version, m_update = QStringLiteral("none"), m_updateVersion, m_updateSays, m_screen, m_behind;
     int m_updateDone = 0, m_keepPicture = 0, m_backTries = 0;
     QVariantList m_modes;
     QString m_hdr = QStringLiteral("no"), m_vrr = QStringLiteral("no");

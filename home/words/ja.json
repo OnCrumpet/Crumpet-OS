@@ -642,5 +642,11 @@
  "%1 on YouTube. If it doesn't start by itself, press OK there.": "YouTubeの%1。自動で始まらないときはOKを押します。",
  "It goes back to “Get started”.": "「はじめに」に戻ります。",
  "Phones and computers always find this TV": "スマホやパソコンからいつでもこのテレビが見つかる",
- "For casting. If this is off, they find it only while “Cast to this TV” is open. You are asked here before a new one may show anything.": "キャスト用の設定です。オフのときは、「このテレビにキャスト」を開いている間だけ見つかります。新しい機器が何かを表示する前に、ここで確認します。"
+ "For casting. If this is off, they find it only while “Cast to this TV” is open. You are asked here before a new one may show anything.": "キャスト用の設定です。オフのときは、「このテレビにキャスト」を開いている間だけ見つかります。新しい機器が何かを表示する前に、ここで確認します。",
+ "Picture behind the home screen": "ホーム画面の背景写真",
+ "Not shown while high contrast is on.": "ハイコントラストがオンの間は表示されません。",
+ "One of your own photos.": "自分の写真から選べます。",
+ "Open a photo in Photos, press OK and choose “Put on home screen”.": "「写真」で写真を開き、OKを押して「ホーム画面に設定」を選んでください。",
+ "Open Photos": "「写真」を開く",
+ "Take the picture away": "背景写真を外す"
 }

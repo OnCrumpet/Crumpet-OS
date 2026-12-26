@@ -642,5 +642,11 @@
  "%1 on YouTube. If it doesn't start by itself, press OK there.": "%1 на YouTube. Если не начнётся само, нажмите там OK.",
  "It goes back to “Get started”.": "Вернётся в раздел «С чего начать».",
  "Phones and computers always find this TV": "Телефоны и компьютеры всегда находят этот телевизор",
- "For casting. If this is off, they find it only while “Cast to this TV” is open. You are asked here before a new one may show anything.": "Для трансляции. Если выключено, они находят его, только пока открыто «Трансляция на этот телевизор». Прежде чем новое устройство что-то покажет, здесь спросят вас."
+ "For casting. If this is off, they find it only while “Cast to this TV” is open. You are asked here before a new one may show anything.": "Для трансляции. Если выключено, они находят его, только пока открыто «Трансляция на этот телевизор». Прежде чем новое устройство что-то покажет, здесь спросят вас.",
+ "Picture behind the home screen": "Картинка за главным экраном",
+ "Not shown while high contrast is on.": "Не видна, пока включена высокая контрастность.",
+ "One of your own photos.": "Одно из ваших фото.",
+ "Open a photo in Photos, press OK and choose “Put on home screen”.": "Откройте снимок в приложении «Фото», нажмите OK и выберите «На главный экран».",
+ "Open Photos": "Открыть «Фото»",
+ "Take the picture away": "Убрать картинку"
 }

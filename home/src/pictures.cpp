@@ -1,9 +1,11 @@
 #include "pictures.h"
+#include "behind.h"
 #include <QColor>
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
 #include <QIcon>
+#include <QImageReader>
 #include <QMutex>
 #include <QPainter>
 #include <QQmlEngine>
@@ -139,6 +141,23 @@ public:
     }
 };
 
+/// image://behind/NUMBER: the picture of one's own, the number only so that a new one has a new name.
+class Behind : public QQuickImageProvider
+{
+public:
+    Behind() : QQuickImageProvider(QQuickImageProvider::Image) {}
+    QImage requestImage(const QString &, QSize *size, const QSize &wanted) override
+    {
+        QImageReader reader(behind::file());
+        reader.setDecideFormatFromContent(true);
+        reader.setAutoTransform(true);
+        const QImage picture = behind::readable(reader.read(), wanted.isEmpty() ? QSize(1920, 1080) : wanted);
+        if (size)
+            *size = picture.size();
+        return picture;
+    }
+};
+
 /// image://window/WINDOW/NUMBER, the number only so that a new picture has a new name.
 class OpenWindows : public QQuickImageProvider
 {
@@ -161,6 +180,7 @@ void Pictures::provideTo(QQmlEngine *engine, const QString &uiFolder)
     engine->addImageProvider(u"app"_s, new AppIcons);
     engine->addImageProvider(u"sign"_s, new Signs(uiFolder));
     engine->addImageProvider(u"glow"_s, new Glow);
+    engine->addImageProvider(u"behind"_s, new Behind);
     engine->addImageProvider(u"window"_s, new OpenWindows);
 }
 

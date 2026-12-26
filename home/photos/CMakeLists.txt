@@ -8,7 +8,7 @@ add_library(read STATIC src/read.cpp)
 target_link_libraries(read PUBLIC Qt6::Core)
 
 # This one links Qt and KWindowSystem alone, both under the LGPL.
-add_executable(crumpet-photos src/main.cpp src/library.cpp src/drives.cpp src/pictures.cpp src/open.cpp src/film.cpp src/phone.cpp src/looks.h src/single.h
+add_executable(crumpet-photos src/main.cpp src/library.cpp src/drives.cpp src/pictures.cpp src/open.cpp src/film.cpp src/phone.cpp src/homepicture.cpp src/looks.h src/single.h
     ../src/pads.cpp ../src/decide.cpp ../src/pictures.cpp)
 target_compile_definitions(crumpet-photos PRIVATE HELPER="${helper}" SHARE_DIR="${share}")
 target_link_libraries(crumpet-photos PRIVATE read Qt6::Quick Qt6::DBus Qt6::Network Qt6::Svg KF6::WindowSystem)
@@ -37,6 +37,13 @@ add_executable(phone-test tests/phone.cpp src/phone.cpp)
 target_link_libraries(phone-test PRIVATE Qt6::Gui Qt6::Network Qt6::Test KF6::WindowSystem)
 add_test(NAME phone COMMAND phone-test)
 set_tests_properties(phone PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+# Its second program always fails here.
+add_executable(homepicture-test tests/homepicture.cpp src/homepicture.cpp src/pictures.cpp src/open.cpp)
+target_compile_definitions(homepicture-test PRIVATE HELPER="/bin/false")
+target_link_libraries(homepicture-test PRIVATE Qt6::Quick Qt6::Test)
+add_test(NAME homepicture COMMAND homepicture-test)
+set_tests_properties(homepicture PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 add_executable(drives-test tests/drives.cpp src/drives.cpp)
 target_link_libraries(drives-test PRIVATE Qt6::DBus Qt6::Test)
