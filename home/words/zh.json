@@ -624,5 +624,7 @@
  "%1 did not get small in time": "%1 没能及时缩小",
  "It may have been busy. Try it once more.": "它可能正忙。请再试一次。",
  "%1 on YouTube. Press OK once more there.": "YouTube 上的 %1。打开后再按一次 OK。",
- "It goes back to “Get started”.": "它会回到“开始使用”。"
+ "It goes back to “Get started”.": "它会回到“开始使用”。",
+ "Phones and computers always find this TV": "手机和电脑随时都能找到这台电视",
+ "For casting. If this is off, they find it only while “Cast to this TV” is open. You are asked here before a new one may show anything.": "用于投放。关闭后，只有在打开“投放到这台电视”时才能找到它。新设备显示任何内容之前，都会先在这里询问您。"
 }

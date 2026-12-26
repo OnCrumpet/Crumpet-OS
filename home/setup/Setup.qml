@@ -26,8 +26,8 @@ Window {
     }
 
     // After these comes "leaving", which stays on the screen until the home screen is there. See keep.cpp.
-    readonly property var pages: ["language", "looks", "country", "zone", "devices", "sound", "keyboard", "network", "watch", "lock", "protection", "ready"].filter(one => !(
-        one === "lock" && setup.edition !== "phone" || one === "watch" && !(setup.edition === "tv" && device.ownHome) || one === "sound" && !hearing.sound || one === "looks" && setup.edition === "tv" && !device.ownHome && page !== "looks" || cannotAsk(one)))
+    readonly property var pages: ["language", "looks", "country", "zone", "devices", "sound", "keyboard", "network", "phones", "watch", "lock", "protection", "ready"].filter(one => !(
+        one === "lock" && setup.edition !== "phone" || one === "phones" && !(setup.edition === "tv" && casting.able) || one === "watch" && !(setup.edition === "tv" && device.ownHome) || one === "sound" && !hearing.sound || one === "looks" && setup.edition === "tv" && !device.ownHome && page !== "looks" || cannotAsk(one)))
     property string page: "language"
     property bool all: false            // of the countries, or of the keyboards
     property string typed: ""           // to try the keyboard with
@@ -43,6 +43,8 @@ Window {
         if (name === "sound") return !hearing.needed
         // A cable needs no choice. The settings have the networks too.
         if (name === "network") return network.kind === "cable"
+        // Without a network nobody finds it. The app for casting asks as well.
+        if (name === "phones") return network.kind === "none"
         // A phone and a TV have one on the screen, so it matters only where another was found.
         if (name === "keyboard") return setup.edition !== "desk" && !things.keyboard
         return cannotAsk(name)
@@ -101,7 +103,7 @@ Window {
         if (page === "language") return setup.languages[Math.max(0, lines.currentIndex)].title
         return ({
             looks: qsTr("Can you read this well?"),
-            devices: qsTr("What will you use here?"), sound: hearing.heading, watch: qsTr("What do you like to watch?"),
+            devices: qsTr("What will you use here?"), sound: hearing.heading, watch: qsTr("What do you like to watch?"), phones: qsTr("Should phones and computers always find this TV?"),
             country: qsTr("Where do you live?"), zone: qsTr("What time is it where you are?"), keyboard: qsTr("Choose your keyboard"),
             network: qsTr("Connect to the internet"), ready: qsTr("All set"), leaving: qsTr("One moment"),
             lock: qsTr("Lock the screen with a PIN?"), protection: qsTr("Protect this device with a PIN?") })[page]
@@ -115,6 +117,7 @@ Window {
         language: remote.helping ? setup.languages[remote.turn % setup.languages.length].help : "",
         leaving: qsTr("The first start takes a little longer.") + " " + qsTr("The screen may go dark for a moment."), country: qsTr("This decides how dates, times and prices look.") + leaps, zone: qsTr("Choose a city with the same time as yours."),
         keyboard: typed ? qsTr("Try it: %1").arg(typed) : qsTr("If you have none, take the first one.") + leaps,
+        phones: qsTr("They can then cast photos, films and music to it, from an app that can."),
         network: "", lock: "", protection: qsTr("It is for changes to the system itself. You never need it to add apps or to update."),
         ready: (device.ownHome ? (pads.buttons.ok ? qsTr("Try these buttons now, or press %1 to start.").arg(pads.buttons.ok) : qsTr("Try these buttons now, or press OK to start.")) + "\n\n" : "") + qsTr("You can change all of this later in the settings.") })[page]
 
@@ -141,6 +144,10 @@ Window {
         }
         if (page === "network") return networkLines()
         if (page === "watch") return watchLines()
+        if (page === "phones") return [
+            { label: qsTr("Yes, always"), sign: "check", likely: casting.on, about: qsTr("Others on your network see its name too. You are asked here before a new one may show anything."), run: () => window.cast(true) },
+            // Nobody becomes visible to others by pressing OK without reading.
+            { label: qsTr("Only while “Cast to this TV” is open"), likely: !casting.on, about: qsTr("That is an app on the home screen."), run: () => window.cast(false) }]
         if (page === "lock") return [
             { label: qsTr("Ask for a PIN"), sign: "lock", about: qsTr("Each time the phone is woken up."), run: () => window.askPin("") },
             { label: qsTr("Don't ask"), about: qsTr("Whoever picks up the phone can then use it."), run: () => window.protect("open", "") }]
@@ -175,6 +182,10 @@ Window {
             list.push({ kind: "switch", label: qsTr("Read the screen aloud"), sign: "sound", about: setup.edition === "tv" ? qsTr("Here and in the quick menu. Apps have to do it themselves.") : qsTr("With the screen reader Orca, also in apps."), value: aloud.on, run: () => aloud.on = !aloud.on })
         // Who has changed something down here is not sent all the way up.
         return [...list, { label: qsTr("Continue"), sign: "check", run: () => window.go(1) }]
+    }
+    function cast(always) {
+        if (casting.choose(always)) go(1)
+        else { trouble = qsTr("This could not be kept. The storage may be full."); turned.restart() }
     }
     OnTv { id: onTv; country: setup.country }
     /// The names are those of the home screen's tiles.

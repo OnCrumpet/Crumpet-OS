@@ -2,6 +2,7 @@
 // first time. crumpet-setup.service starts it in a KWin of its own, on every edition.
 #include "../../src/aloud.h"
 #include "../../src/bluetooth.h"
+#include "../../src/casting.h"
 #include "../../src/network.h"
 #include "../../src/pads.h"
 #include "../../src/pictures.h"
@@ -58,6 +59,7 @@ int main(int argc, char **argv)
     Network network;
     Bluetooth bluetooth;
     Things things;
+    Casting casting(Casting::WithTheSession);
     Pads pads;
     pads.remember();
     Typed typed(&pads);
@@ -75,6 +77,7 @@ int main(int argc, char **argv)
     engine.rootContext()->setContextProperty(u"bluetooth"_s, &bluetooth);
     engine.rootContext()->setContextProperty(u"things"_s, &things);
     engine.rootContext()->setContextProperty(u"pads"_s, &pads);
+    engine.rootContext()->setContextProperty(u"casting"_s, &casting);
     engine.rootContext()->setContextProperty(u"aloud"_s, &aloud);
     // A name without anything behind it, where the setup does not ask about the sound.
     QObject *speakers = nullptr, *trialSound = nullptr;

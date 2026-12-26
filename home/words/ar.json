@@ -624,5 +624,7 @@
  "%1 did not get small in time": "لم يصغر %1 في الوقت المناسب",
  "It may have been busy. Try it once more.": "ربما كان التطبيق مشغولًا. حاول مرة أخرى.",
  "%1 on YouTube. Press OK once more there.": "%1 على YouTube. اضغط OK مرة أخرى هناك.",
- "It goes back to “Get started”.": "يعود إلى «ابدأ من هنا»."
+ "It goes back to “Get started”.": "يعود إلى «ابدأ من هنا».",
+ "Phones and computers always find this TV": "الهواتف والحواسيب تجد هذا التلفاز دائمًا",
+ "For casting. If this is off, they find it only while “Cast to this TV” is open. You are asked here before a new one may show anything.": "للبث. عند إيقافه، لا تجده إلا أثناء فتح «البث إلى هذا التلفاز». وستُسأل هنا قبل أن يعرض أي جهاز جديد شيئًا."
 }

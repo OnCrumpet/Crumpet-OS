@@ -22,6 +22,7 @@
 #include "playing.h"
 #include "progress.h"
 #include "sharper.h"
+#include "casting.h"
 #include "sound.h"
 #include "tv.h"
 #include "saves.h"
@@ -107,6 +108,7 @@ int main(int argc, char **argv)
     Batteries batteries;
     Clicks clicks(share + u"/clicks"_s);
     Sharper sharper;
+    Casting casting(Casting::AtOnce);
     Aloud aloud;
     const auto speak = [&] { aloud.setProperty("language", place.property("language")); };
     QObject::connect(&place, &Setup::changed, &aloud, speak);
@@ -191,6 +193,7 @@ int main(int argc, char **argv)
         context->setContextProperty(u"clicks"_s, &clicks);
         context->setContextProperty(u"music"_s, &music);
         context->setContextProperty(u"sharper"_s, &sharper);
+        context->setContextProperty(u"casting"_s, &casting);
         context->setContextProperty(u"aloud"_s, &aloud);
         context->setContextProperty(u"door"_s, &door);
         context->setContextProperty(u"corner"_s, &corner);

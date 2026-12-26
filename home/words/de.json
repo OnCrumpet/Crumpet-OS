@@ -624,5 +624,7 @@
  "%1 did not get small in time": "%1 wurde nicht rechtzeitig klein",
  "It may have been busy. Try it once more.": "Vielleicht war die App beschäftigt. Versuche es noch einmal.",
  "%1 on YouTube. Press OK once more there.": "%1 auf YouTube. Dort noch einmal OK drücken.",
- "It goes back to “Get started”.": "Es kommt zurück zu „Erste Schritte“."
+ "It goes back to “Get started”.": "Es kommt zurück zu „Erste Schritte“.",
+ "Phones and computers always find this TV": "Handys und Computer finden diesen Fernseher immer",
+ "For casting. If this is off, they find it only while “Cast to this TV” is open. You are asked here before a new one may show anything.": "Zum Streamen. Wenn aus, finden sie ihn nur, solange „Auf diesen Fernseher streamen“ geöffnet ist. Du wirst hier gefragt, bevor ein neues Gerät etwas zeigen darf."
 }

@@ -133,5 +133,12 @@
  "TV: films and series": "TV: películas y series",
  "News on the radio": "Noticias en la radio",
  "What do you like to watch?": "¿Qué te gusta ver?",
- "What you choose stands first on the home screen. You can skip this.": "Lo que elijas aparece primero en la pantalla de inicio. Puedes saltarte esto."
+ "What you choose stands first on the home screen. You can skip this.": "Lo que elijas aparece primero en la pantalla de inicio. Puedes saltarte esto.",
+ "Should phones and computers always find this TV?": "¿Deben encontrar siempre esta tele los teléfonos y ordenadores?",
+ "They can then cast photos, films and music to it, from an app that can.": "Así pueden enviarle fotos, películas y música desde una aplicación que lo permita.",
+ "Others on your network see its name too. You are asked here before a new one may show anything.": "Otras personas de tu red también ven su nombre. Se te pregunta aquí antes de que un dispositivo nuevo muestre algo.",
+ "Yes, always": "Sí, siempre",
+ "Only while “Cast to this TV” is open": "Solo mientras «Enviar a esta TV» está abierto",
+ "That is an app on the home screen.": "Es una aplicación de la pantalla de inicio.",
+ "This could not be kept. The storage may be full.": "No se ha podido guardar. Puede que el almacenamiento esté lleno."
 }
