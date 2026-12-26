@@ -146,7 +146,7 @@ Window {
         if (page === "protection") return [
             { label: qsTr("Ask for a PIN"), sign: "lock", about: qsTr("Before a person or an app changes the system or erases everything."), run: () => window.askPin("") },
             // Highlighted on a TV, where nobody expects to be asked for a PIN.
-            { label: qsTr("Don't ask"), likely: setup.edition === "tv", about: qsTr("Nothing to remember. Whoever uses this device can then change the system, and so can an app, so add only apps you know.") + (device.ownHome ? " " + qsTr("You can choose a PIN later in the settings.") : ""), run: () => window.protect("open", "") },
+            { label: qsTr("Don't ask"), likely: setup.edition === "tv", about: qsTr("Nothing to remember. Whoever uses this device can then change or erase the system, and so can an app, so add only apps you trust.") + (device.ownHome ? " " + qsTr("You can choose a PIN later in the settings.") : ""), run: () => window.protect("open", "") },
             ...(setup.edition === "tv" && device.ownHome ? [{ kind: "says", sign: "people", label: qsTr("Children on this TV?"), about: qsTr("Each can have a home screen of their own, with the apps and times you choose. The last page leads you there.") }] : [])]
         const start = next => { window.page = "leaving"; setup.finish(next) }
         const last = [{ label: qsTr("Start"), sign: "check", run: () => start("") }]
