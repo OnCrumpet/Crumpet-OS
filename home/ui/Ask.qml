@@ -30,14 +30,17 @@ QtObject {
         // Only when one of them would send it somewhere.
         const sends = found.find(one => ["video", "web"].includes(one.does) && one.words)
         // The very words that would go out, without "please play".
-        choose({ title: "“" + (sends ? sends.words : sentence.trim()) + "”", text: sends ? qsTr("Nothing was sent yet. Where do you want to look?") : "",
-                 choices: [...found.map(one => Object.assign(shown(one), { run: () => go(one) })),
+        const title = sends ? sends.words : sentence.trim()
+        choose({ title: "“" + title + "”", text: sends ? qsTr("Nothing was sent yet. Where do you want to look?") : "",
+                 choices: [...found.map(one => Object.assign(shown(one, title), { run: () => go(one) })),
                            { label: qsTr("Change the words"), sign: "keyboard", run: () => begin(sentence.trim()) }] })
     }
-    function shown(one) {
+    /// Where other words than those in the title would go out, they are shown.
+    function shown(one, title) {
+        const other = one.words !== title ? "“" + one.words + "”" : ""
         switch (one.does) {
-        case "video": return !one.words ? { label: qsTr("Open %1").arg("YouTube"), sign: "film" } : { label: qsTr("On YouTube"), sign: "film", about: one.exact ? "“" + one.words + "”" : qsTr("%1 gets these words.").arg("YouTube") }
-        case "web": return { label: qsTr("On the web"), sign: "globe", about: qsTr("%1 gets these words.").arg(asker.webHost()) }
+        case "video": return !one.words ? { label: qsTr("Open %1").arg("YouTube"), sign: "film" } : { label: qsTr("On YouTube"), sign: "film", about: other || qsTr("%1 gets these words.").arg("YouTube") }
+        case "web": return { label: qsTr("On the web"), sign: "globe", about: other ? other + " · " + asker.webHost() : qsTr("%1 gets these words.").arg(asker.webHost()) }
         case "site": return { label: qsTr("Open %1").arg(one.words.replace(/^https?:\/\//i, "")), sign: "globe" }
         case "market": return { label: qsTr("In Crumpet Market"), sign: "market", about: qsTr("Apps and games: %1").arg(one.words) }
         case "radio": return { label: qsTr("On the radio"), sign: "music", about: qsTr("Stations with this, from your country.") }

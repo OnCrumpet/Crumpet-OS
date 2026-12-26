@@ -115,20 +115,26 @@ which holds what readers of all twelve languages tried. The lists in `ask/`:
 | `around` | Two words with the name between them: "turn the radio on" |
 | `thens` | What joins two orders: "open YouTube and play jazz" |
 | `apps`, `places` | Other names for our own apps and for the pages of Settings: "my pictures", "wifi" |
-| `about`, `changes` | Beginnings of words that a page or an app is about, and of what one does to it: "**connect** to **wifi**". Together they put it first, a word of `about` alone adds it at the end |
-| `orders` | Sentences that need no such second word: "louder", "no sound" |
+| `about`, `changes` | Beginnings of words that a page or an app is about, and of what one does to it: "**connect** to **wifi**". Together they put it first if nothing else is said. In "how to **fix** a broken phone **screen**" something is, so a search comes first |
+| `orders` | What needs no such second word: "louder", "no sound". It comes first by the same rule: "Musik aus", and not "Musik aus den 80ern" |
+| `fillers`, `media` | Words that count as nothing for that rule: "today", "very", "the TV". `media`, such as "videos", count as nothing only where a page or an app is meant |
+| `mine` | Whose pictures, or from when: "photos of **my wedding**" are the ones here, and "photos of cats" are not |
 | `titles` | Names that would be read as an order or as one of our apps: "Watch Dogs", "The Time Machine", "Google Maps". They stay whole. An app that is really called like that is still opened |
-| `stays` | After "I want" or "give me" these words make it a title: "I want **you** back" |
-| `off` | "Off", "close": such a sentence never opens anything at once |
-| `weather`, `timers`, `channels`, `stations` | Words that offer the weather app, Live TV or the radio beside a search |
+| `stays` | After "I want" or "give me" these words make it a title: "I want **you** back". Not after `searches`: "find **Love** Actually" |
+| `off`, `offAtEnd` | "Off", "close": such a sentence never opens anything at once. `offAtEnd` only as the last word: German "aus" is also "from" |
+| `weather`, `timers`, `channels`, `stations`, `live` | Words that offer the weather app, Live TV or the radio beside a search |
+| `clock`, `sky` | "What time is it", "rain": the weather app comes first only when nothing else is said, as in "rain tomorrow". "What time is the match" is for the web |
+| `fresh` | What can stand beside the news: "**today's** news" |
 | `listens`, `sounds` | "Listen to the news" is the radio's, "put on the news" may be Live TV's. And "the sound of rain" is no question about the weather |
 | `asks`, `games`, `plays` | Words that make a sentence a question, or one about games |
+| `game`, `anyGame` | What Crumpet Market looks for when nobody said which game: "free games for kids" |
+| `appWords`, `installs`, `gets` | "Chess **app**", "how do I **install** Netflix", "**get** Netflix": Crumpet Market gets the name alone |
 | `youtube`, `onYoutube`, `youtubeMusic`, `youtubeApps` | Names for these two, and "on YouTube", which only says where to look. "Kids" makes it YouTube Kids |
 | `programs`, `articles`, `little` | "App", "the" and "for": they say nothing beside a name |
 | `after` | What can follow an order and is no title: "play **me some** jazz" |
 | `goTo` | 去, "go to": only before a name or an address, as 去年 is last year |
 | `kinds`, `beside` | Kinds of radio stations, and words that say nothing beside them: "a jazz station" |
-| `joins`, `joinsOrTitle`, `wishes`, `i` | What ties a name to a verb in Japanese, Korean and Hindi |
+| `joins`, `joinsOrTitle`, `wishes`, `i` | What ties a name to a verb in Japanese, Korean and Hindi. `keeps`: words that only look as if it did, such as 노을 |
 
 ### Languages
 

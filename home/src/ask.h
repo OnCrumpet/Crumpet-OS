@@ -43,7 +43,9 @@ private:
         bool splits = false;   ///< l'opéra is two words
         QList<Phrase> start, end;
         QStringList articles, joins, joinsOrTitle, wishes, goTo, I, thens, after, little, titles, beside, youTube, onYouTube, youTubeMusic, asks, games, weather, timers, plays, channels, programs,
-            changes, off, listens, stations, youTubeApps, stays, sounds;
+            changes, off, listens, stations, youTubeApps, stays, sounds,
+            offAtEnd, fillers, fresh, clock, sky, live, mine, anyGame, appWords, gets, installs, searches, keeps, media;
+        QString game; ///< how one asks for any game at all
         QHash<QString, QStringList> kinds, others, ///< and other names for our own apps and pages
             about, orders;                     ///< the beginnings of words that an app or a page is about, and of whole orders for it
         QList<std::pair<QString, QString>> around; ///< "turn … on"

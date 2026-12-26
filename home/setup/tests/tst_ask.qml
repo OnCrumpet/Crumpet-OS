@@ -83,6 +83,17 @@ Item {
             offered.choices[2].run()
             compare(asked.text, "find me a cooking show")
         }
+        // "Search love island" is offered with and without "search": whoever chooses sees which words go out.
+        function test_otherWordsThanInTheTitleAreShown() {
+            found = [{ does: "video", id: "", words: "love island", sure: false }, { does: "web", id: "", words: "search love island", sure: false },
+                     { does: "video", id: "", words: "search love island", sure: false }]
+            ask.asked("search love island")
+            compare(offered.title, "“love island”")
+            verify(!offered.choices[0].about.includes("“"))
+            verify(offered.choices[1].about.includes("“search love island”"))
+            verify(offered.choices[1].about.includes("duckduckgo.com"))
+            verify(offered.choices[2].about.includes("“search love island”"))
+        }
         // "Play Hello on YouTube": the song, or only YouTube.
         function test_youTubeWithOrWithoutWords() {
             found = [{ does: "video", id: "", words: "", sure: false }, { does: "video", id: "", words: "Hello", sure: false }]
