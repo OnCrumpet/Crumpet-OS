@@ -89,7 +89,7 @@ Item {
             compare(press(), "settings")
             bar.LayoutMirroring.enabled = false
         }
-        // Its word stands there at normal sizes. With large letters it would take the room of what plays.
+        // Its word stands there, also with large letters: nobody guesses what a magnifying glass is for.
         function test_findSomething() {
             for (let i = 0; i < 3; i++) keyClick(Qt.Key_Left)
             compare(press(), "ask")
@@ -105,10 +105,22 @@ Item {
             playing.now = {}
             tryVerify(() => words() === 1)
             top.width = 1200
+            // The word of the button that the remote is on needs the room.
             tryVerify(() => words() === 0)
             keyClick(Qt.Key_Left)
             compare(press(), "ask")
             compare(words(), 1)
+            bar.focus = false
+            compare(words(), 1)
+            playing.now = { title: "One" }
+            playing.plays = true
+            tryVerify(() => words() === 0)
+            playing.plays = false
+            playing.now = {}
+            tryVerify(() => words() === 1)
+            bar.focus = true
+            bar.forceActiveFocus()
+            for (let i = 0; i < 3; i++) keyClick(Qt.Key_Right)
         }
         // Read aloud, the button with a word on it says that word once.
         function test_saysItsNameOnce() {
