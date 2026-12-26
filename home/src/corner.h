@@ -45,7 +45,8 @@ public:
     Q_INVOKABLE void close();
     /// The TV is off: nothing goes on by itself.
     void rest();
-    /// Where the home screen has room for it, as parts of the screen, while that is what one sees. Empty: it has none.
+    /// Where the home screen, the settings or the keyboard have room for it, as parts of the screen, while one sees them.
+    /// Empty: its corner.
     QRectF atHome() const { return m_atHome; }
     void setAtHome(const QRectF &place);
     /// Opens what would end it, see wouldEnd().
@@ -66,9 +67,13 @@ Q_SIGNALS:
     void wouldEnd(const QString &name, const QString &small);
     /// This app cannot be that small.
     void refused(const QString &name);
+    /// It takes a while.
+    void slow(const QString &name);
+    /// It did not get there in time, and nobody knows whether it can. Slow devices need longer.
+    void late(const QString &name);
 public Q_SLOTS:
     Q_SCRIPTABLE QString Place() const;
-    Q_SCRIPTABLE void Placed(const QString &window, bool fits);
+    Q_SCRIPTABLE void Placed(const QString &window, const QString &how); // "small", "cannot" or "late"
 
 private:
     void become(const QString &window);
@@ -98,4 +103,5 @@ private:
     bool m_waits = false; // for KWin
     bool m_heard = false;
     QTimer m_late;
+    QTimer m_slow;
 };

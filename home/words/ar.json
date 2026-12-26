@@ -620,5 +620,9 @@
  "Open %1 instead of the small picture?": "هل تريد فتح %1 بدلًا من الصورة الصغيرة؟",
  "%1 shows one page at a time. The one in the corner would close.": "يعرض %1 صفحة واحدة في كل مرة. ستُغلق الصفحة الموجودة في الزاوية.",
  "Open %1": "فتح %1",
- "Keep the small picture": "الاحتفاظ بالصورة الصغيرة"
+ "Keep the small picture": "الاحتفاظ بالصورة الصغيرة",
+ "%1 is getting small": "يجري تصغير %1",
+ "It needs a moment.": "يحتاج إلى لحظة.",
+ "%1 did not get small in time": "لم يصغر %1 في الوقت المناسب",
+ "It may have been busy. Try it once more.": "ربما كان التطبيق مشغولًا. حاول مرة أخرى."
 }

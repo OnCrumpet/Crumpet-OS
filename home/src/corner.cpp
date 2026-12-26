@@ -45,8 +45,11 @@ Corner::Corner(Windows *windows, Apps *apps, Playing *playing, std::function<boo
     });
     // KWin's script did not answer, as in a session without it. Then nothing has become small.
     m_late.setSingleShot(true);
-    m_late.setInterval(6000);
-    connect(&m_late, &QTimer::timeout, this, [this] { Placed(m_window, false); });
+    m_late.setInterval(16000); // The script gives up after twelve seconds, on a slow device a little later.
+    connect(&m_late, &QTimer::timeout, this, [this] { Placed(m_window, u"late"_s); });
+    m_slow.setSingleShot(true);
+    m_slow.setInterval(2000);
+    connect(&m_slow, &QTimer::timeout, this, [this] { Q_EMIT slow(m_name); });
 }
 
 void Corner::open()
@@ -64,6 +67,7 @@ void Corner::become(const QString &window)
 {
     m_window = window;
     m_late.stop();
+    m_slow.stop();
     m_waits = false;
     m_then.clear();
     m_leaves = m_goesOn = m_thenGoesOn = m_frontGoesOn = m_heard = false;
@@ -103,6 +107,7 @@ void Corner::begin(const QString &window)
     m_frontGoesOn = frontGoesOn;
     m_waits = true;
     m_late.start();
+    m_slow.start();
 }
 
 void Corner::swap()
@@ -226,7 +231,7 @@ QString Corner::Place() const
     return QString::fromUtf8(QJsonDocument(its).toJson(QJsonDocument::Compact));
 }
 
-void Corner::Placed(const QString &window, bool fits)
+void Corner::Placed(const QString &window, const QString &how)
 {
     if (!m_waits || window != m_window)
         return;
@@ -236,12 +241,13 @@ void Corner::Placed(const QString &window, bool fits)
     const bool leaves = m_leaves && still, goesOn = m_goesOn, thenGoesOn = m_thenGoesOn, frontGoesOn = m_frontGoesOn;
     const Whose whose = m_windows->whose(window);
     m_late.stop();
+    m_slow.stop();
     m_waits = false;
     m_windows->smallCame();
     // Places are not changed any more then, and nobody sees the one that was small.
     if (!then.isEmpty() && !still && m_windows->front() != then)
         m_playing->stop(m_windows->whose(then));
-    if (!fits) {
+    if (how != "small"_L1) {
         // Behind the others, where it was before, it had stopped.
         if (!still)
             m_playing->stop(whose);
@@ -252,7 +258,10 @@ void Corner::Placed(const QString &window, bool fits)
             m_goesOn = thenGoesOn;
             setHeard(heard);
         }
-        Q_EMIT refused(name);
+        if (how == "cannot"_L1)
+            Q_EMIT refused(name);
+        else
+            Q_EMIT late(name);
         return;
     }
     // Only now, when it is small: an app that sees that it is still there need not stop.

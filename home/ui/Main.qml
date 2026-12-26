@@ -227,7 +227,7 @@ Window {
         }
     }
     Sheet { id: sheet }
-    Keyboard { id: keyboard; knows: place }
+    Keyboard { id: keyboard; knows: place; spared: corner.now.window && windows.atHome ? 0.17 * height : 0 }
 
     // Nobody has touched it for ten minutes: a still picture can burn into a screen.
     Timer { id: idle; interval: 600000; running: windows.atHome; onTriggered: { clock.wander(); keys.resting = true } }
@@ -301,6 +301,8 @@ Window {
         target: corner
         function onRoom(name) { notes.say({ topic: "corner", icon: "dialog-information", title: qsTr("%1 is small now").arg(name), text: qsTr("Open what you want to see large. Hold Home for the small picture.") }) }
         function onRefused(name) { notes.say({ topic: "corner", icon: "dialog-warning", title: qsTr("%1 cannot be a small picture").arg(name), text: qsTr("It only works as large as it is. It goes on as before.") }) }
+        function onSlow(name) { notes.say({ topic: "corner", icon: "clock", title: qsTr("%1 is getting small").arg(name), text: qsTr("It needs a moment.") }) }
+        function onLate(name) { notes.say({ topic: "corner", icon: "dialog-warning", title: qsTr("%1 did not get small in time").arg(name), text: qsTr("It may have been busy. Try it once more.") }) }
         function onWouldEnd(name, small) {
             sheet.from = settings.shown ? settings : home
             sheet.ask({ title: qsTr("Open %1 instead of the small picture?").arg(name), text: qsTr("%1 shows one page at a time. The one in the corner would close.").arg(small), choices: [
@@ -309,7 +311,18 @@ Window {
         }
     }
     // With large words a question is wider, and the small picture would hide some of its text there. In its corner it hides less.
-    Binding { target: corner; property: "atHome"; value: windows.atHome && home.opacity === 1 && !settings.shown && !starting.shown && !(sheet.shown && device.size > 1) ? home.cornerPlace : Qt.rect(0, 0, 0, 0) }
+    readonly property rect smallAt: {
+        const nowhere = Qt.rect(0, 0, 0, 0)
+        if (!windows.atHome || stage !== "grown" || starting.shown || (sheet.shown && device.size > 1)) return nowhere
+        if (keyboard.visible) return smallAbove(0.125)
+        return settings.shown ? smallAbove(150 * Look.u / height) : home.opacity === 1 ? home.cornerPlace : nowhere
+    }
+    /// The settings and the keyboard need all of the screen but its upper edge, beside the clock.
+    function smallAbove(part) {
+        const end = (Look.side + 230 * Look.u) / width
+        return Qt.rect(place.rightToLeft ? end : 1 - end - part, 0.028, part, part)
+    }
+    Binding { target: corner; property: "atHome"; value: window.smallAt }
     /// The app that hears the keys: none with anything of ours over it, or a PIN to enter.
     readonly property string hears: {
         const free = !windows.atHome && !menu.open && !pinPage.open && !ringing.open && !window.shut

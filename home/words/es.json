@@ -620,5 +620,9 @@
  "Open %1 instead of the small picture?": "¿Abrir %1 en lugar de la imagen pequeña?",
  "%1 shows one page at a time. The one in the corner would close.": "%1 muestra una sola página a la vez. La de la esquina se cerraría.",
  "Open %1": "Abrir %1",
- "Keep the small picture": "Conservar la imagen pequeña"
+ "Keep the small picture": "Conservar la imagen pequeña",
+ "%1 is getting small": "%1 se está haciendo pequeño",
+ "It needs a moment.": "Necesita un momento.",
+ "%1 did not get small in time": "%1 no se hizo pequeño a tiempo",
+ "It may have been busy. Try it once more.": "Quizá estaba ocupado. Inténtalo otra vez."
 }

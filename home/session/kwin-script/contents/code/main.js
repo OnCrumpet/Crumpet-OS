@@ -7,6 +7,8 @@
 let small = { window: "", spot: "" }
 // Counts its changes, so that each window may be corrected anew after one.
 let turn = 0
+// One that was off the screen and did not become small. It leaves again, or it would lie over the home screen.
+let woken = null
 function isSmall(window) { return small.window !== "" && window.internalId.toString() === small.window }
 
 /// It fits when it takes no more than half of the screen either way: some programs have a smallest size.
@@ -122,8 +124,10 @@ function told(answer) {
             old.keepAbove = false
             if (old.fullScreen) old.frameGeometry = workspace.clientArea(KWin.FullScreenArea, old)
             else arrange(old)
+            if (old === woken) old.minimized = true
         }
     }
+    woken = null
     small = now
     const window = find(now.window)
     // One that has gone in the meantime has no place, and the others need none below it.
@@ -132,25 +136,34 @@ function told(answer) {
     if (!window) return
     // Some took themselves off the screen when they lost it, and draw again only once they have had the keys.
     // The home screen gives those back at once to whom they belong. Nobody needs to see it large meanwhile.
-    const wake = before !== now.window && window.minimized
+    const wake = before !== now.window && window.minimized, large = window.frameGeometry
     if (wake) window.opacity = 0
     arrange(window)
     if (before === now.window) return
     if (wake) workspace.activeWindow = window
-    // A program draws itself smaller when it gets to it.
-    const say = fits => callDBus("io.github.oncrumpet.home", "/io/github/oncrumpet/home/corner", "io.github.oncrumpet.home.corner", "Placed", now.window, fits)
+    // A program draws itself smaller when it gets to it. One that was away for long, on a slow device, took more
+    // than four seconds. Only one that says so, or that did become smaller but not enough, cannot do it.
+    const say = how => callDBus("io.github.oncrumpet.home", "/io/github/oncrumpet/home/corner", "io.github.oncrumpet.home.corner", "Placed", now.window, how)
     const look = new QTimer()
     let looks = 0
+    const area = workspace.clientArea(KWin.MaximizeArea, window)
+    const cannot = () => window.minSize.width > area.width / 2 || window.minSize.height > area.height / 2
     look.interval = 100
     look.timeout.connect(() => {
         if (window.deleted) { look.stop(); return }
         const done = !isSmall(window) || isTucked(window)
-        if (!done && ++looks <= 40) return
+        if (!done && !cannot() && ++looks <= 120) {
+            // It may have had the keys and lost them again before it got to drawing.
+            if (wake && looks % 40 === 0) workspace.activeWindow = window
+            return
+        }
         look.stop()
         window.opacity = 1
         if (!isSmall(window)) return
         if (done) tuck(window)
-        say(done)
+        else if (wake) woken = window
+        const is = window.frameGeometry
+        say(done ? "small" : cannot() || !near(is.width, large.width) || !near(is.height, large.height) ? "cannot" : "late")
     })
     look.start()
 }

@@ -43,7 +43,7 @@ Settings > Home screen has the colour of what stands out. The colours are in `ui
 **A small second picture.** In the quick menu, "Small picture in a corner" makes an app that is open small,
 over whatever is opened next: a camera or a stream during a film or a game. The remote stays with the large
 one. The quick menu lets the small one be heard too, moves it to another corner, changes places with the
-large one and closes it. The radio and Cast cannot be small. It is silent at first, only one is small at a time, and it is gone when somebody else is asked for. On the home screen it moves up beside the app's name, where it covers no tile. Crumpet Browser has one window, so before a website opened from the home screen or the settings takes it from the small one, the TV asks. One opened from another app, such as Crumpet Market, Files or Help, still takes it without a question. `src/corner.h` has how it is made.
+large one and closes it. The radio and Cast cannot be small. It is silent at first, only one is small at a time, and it is gone when somebody else is asked for. On the home screen it moves up beside the app's name, where it covers no tile, and is smaller still at the upper edge over the settings and the keyboard. Crumpet Browser has one window, so before a website opened from the home screen or the settings takes it from the small one, the TV asks. One opened from another app, such as Crumpet Market, Files or Help, still takes it without a question. `src/corner.h` has how it is made.
 
 Only one app plays at a time, but for that small picture: when another begins, the home screen pauses the one before. Both have to tell
 the system, as below.

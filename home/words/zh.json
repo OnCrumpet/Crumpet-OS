@@ -620,5 +620,9 @@
  "Open %1 instead of the small picture?": "要打开 %1 并关闭小画面吗？",
  "%1 shows one page at a time. The one in the corner would close.": "%1 一次只能显示一个页面。角落里的页面会关闭。",
  "Open %1": "打开 %1",
- "Keep the small picture": "保留小画面"
+ "Keep the small picture": "保留小画面",
+ "%1 is getting small": "正在缩小 %1",
+ "It needs a moment.": "需要一点时间。",
+ "%1 did not get small in time": "%1 没能及时缩小",
+ "It may have been busy. Try it once more.": "它可能正忙。请再试一次。"
 }

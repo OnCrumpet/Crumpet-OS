@@ -620,5 +620,9 @@
  "Open %1 instead of the small picture?": "छोटी तस्वीर की जगह %1 खोलें?",
  "%1 shows one page at a time. The one in the corner would close.": "%1 एक समय में एक ही पेज दिखाता है। कोने वाला पेज बंद हो जाएगा।",
  "Open %1": "%1 खोलें",
- "Keep the small picture": "छोटी तस्वीर रखें"
+ "Keep the small picture": "छोटी तस्वीर रखें",
+ "%1 is getting small": "%1 छोटा हो रहा है",
+ "It needs a moment.": "इसमें थोड़ा समय लगेगा।",
+ "%1 did not get small in time": "%1 समय पर छोटा नहीं हो पाया",
+ "It may have been busy. Try it once more.": "शायद ऐप व्यस्त था। एक बार और कोशिश करें।"
 }

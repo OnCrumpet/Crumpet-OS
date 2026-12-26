@@ -620,5 +620,9 @@
  "Open %1 instead of the small picture?": "Открыть %1 вместо маленькой картинки?",
  "%1 shows one page at a time. The one in the corner would close.": "%1 показывает только одну страницу. Та, что в углу, закроется.",
  "Open %1": "Открыть %1",
- "Keep the small picture": "Оставить маленькую картинку"
+ "Keep the small picture": "Оставить маленькую картинку",
+ "%1 is getting small": "%1 уменьшается",
+ "It needs a moment.": "Нужно немного времени.",
+ "%1 did not get small in time": "%1 не удалось уменьшить вовремя",
+ "It may have been busy. Try it once more.": "Возможно, приложение было занято. Попробуйте ещё раз."
 }
