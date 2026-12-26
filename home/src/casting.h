@@ -11,8 +11,9 @@ class Casting : public QObject
     Q_PROPERTY(bool able MEMBER m_able CONSTANT)
     Q_PROPERTY(bool on READ on NOTIFY changed)
 public:
-    /// `now`: a yes also starts the app. The first setup leaves that to the session that comes after it.
-    explicit Casting(bool now, QObject *parent = nullptr);
+    /// When a yes starts the app. In the first setup it is the session after it that does.
+    enum Start { AtOnce, WithTheSession };
+    explicit Casting(Start start, QObject *parent = nullptr);
     bool on() const;
     /// Whether that could be written down. A no from someone who never said yes leaves nothing behind, so the
     /// app still asks once, after they have used it.
@@ -21,7 +22,9 @@ Q_SIGNALS:
     void changed();
 
 private:
-    const bool m_now, m_able;
+    void watch();
+    const Start m_start;
+    const bool m_able;
     const QString m_folder;
     QFileSystemWatcher m_watcher;
 };

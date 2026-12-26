@@ -6,18 +6,23 @@
 
 using namespace Qt::StringLiterals;
 
-Casting::Casting(bool now, QObject *parent)
+Casting::Casting(Start start, QObject *parent)
     : QObject(parent)
-    , m_now(now)
+    , m_start(start)
     , m_able(!QStandardPaths::findExecutable(u"crumpet-cast"_s).isEmpty())
     , m_folder(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/crumpet-cast"_s)
 {
     if (!m_able)
         return;
-    // It can be changed in the app as well.
-    QDir().mkpath(m_folder);
-    m_watcher.addPath(m_folder);
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, &Casting::changed);
+    watch();
+}
+
+/// It can be changed in the app as well. With a full storage there may be no folder at first.
+void Casting::watch()
+{
+    if (QDir().mkpath(m_folder) && m_watcher.directories().isEmpty())
+        m_watcher.addPath(m_folder);
 }
 
 bool Casting::on() const
@@ -27,12 +32,15 @@ bool Casting::on() const
 
 bool Casting::choose(bool on)
 {
-    QDir().mkpath(m_folder);
+    watch();
     const auto write = [this](const QString &name) { return QFile(m_folder + name).open(QIODevice::WriteOnly); };
     if (on) {
-        // Then the app has nothing left to ask.
-        if (write(u"/chosen"_s) && write(u"/always"_s) && m_now)
-            QProcess::startDetached(u"systemctl"_s, {u"--user"_s, u"--no-block"_s, u"start"_s, u"crumpet-cast.service"_s});
+        if (write(u"/always"_s)) {
+            // The app has nothing left to ask. Only after a yes that was kept.
+            write(u"/chosen"_s);
+            if (m_start == AtOnce)
+                QProcess::startDetached(u"systemctl"_s, {u"--user"_s, u"--no-block"_s, u"start"_s, u"crumpet-cast.service"_s});
+        }
     } else {
         QFile::remove(m_folder + u"/always"_s);
     }

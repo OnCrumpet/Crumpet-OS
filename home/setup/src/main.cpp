@@ -59,7 +59,7 @@ int main(int argc, char **argv)
     Network network;
     Bluetooth bluetooth;
     Things things;
-    Casting casting(false);
+    Casting casting(Casting::WithTheSession);
     Pads pads;
     pads.remember();
     Typed typed(&pads);

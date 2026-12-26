@@ -145,7 +145,7 @@ Window {
         if (page === "network") return networkLines()
         if (page === "watch") return watchLines()
         if (page === "phones") return [
-            { label: qsTr("Yes, always"), sign: "check", likely: casting.on, about: qsTr("You are asked here before a new one may show anything."), run: () => window.cast(true) },
+            { label: qsTr("Yes, always"), sign: "check", likely: casting.on, about: qsTr("Others on your network see its name too. You are asked here before a new one may show anything."), run: () => window.cast(true) },
             // Nobody becomes visible to others by pressing OK without reading.
             { label: qsTr("Only while “Cast to this TV” is open"), likely: !casting.on, about: qsTr("That is an app on the home screen."), run: () => window.cast(false) }]
         if (page === "lock") return [

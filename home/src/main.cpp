@@ -108,7 +108,7 @@ int main(int argc, char **argv)
     Batteries batteries;
     Clicks clicks(share + u"/clicks"_s);
     Sharper sharper;
-    Casting casting(true);
+    Casting casting(Casting::AtOnce);
     Aloud aloud;
     const auto speak = [&] { aloud.setProperty("language", place.property("language")); };
     QObject::connect(&place, &Setup::changed, &aloud, speak);
