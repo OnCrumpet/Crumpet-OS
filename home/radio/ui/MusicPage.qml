@@ -25,26 +25,27 @@ Shelf {
     back: () => { if (!library.search) return false; library.search = ""; return true }
     emptyTitle: library.any ? qsTr("Nothing here fits") : library.looking ? qsTr("Looking for music…") : qsTr("No music here yet")
     emptyText: library.any ? qsTr("Back shows all of them again.") : library.looking ? "" : says || qsTr("Your own music shows up here with its covers: from Music and Downloads on this device, from a USB stick, and from shared folders at home that were opened in Files.") + (offers ? "\n\n" + qsTr("Until then, the buttons above play music from the radio.") : "")
-    /// Only once the search has ended, or what it finds would take the place of these buttons under one's thumb.
-    readonly property bool offers: !library.any && !library.looking && !says
+    /// Only once the first search has ended, or what it finds would take the place of these buttons under one's thumb.
+    readonly property bool offers: !library.any && looked
+    property bool looked: false
     /// What holds the music may be what was switched off.
     readonly property bool off: library.places.some(place => !place.on)
     readonly property var orders: [{ id: "name", text: qsTr("By name") }, { id: "by", text: qsTr("By artist") }, { id: "added", text: qsTr("Newest here first") }]
 
     knobs: [
-        ...(radio.now.state ? [{ sign: "sound", text: qsTr("Playing now"), run: () => page.playing() }] : []),
+        ...(radio.now.state ? [{ id: "playing", sign: "sound", text: qsTr("Playing now"), run: () => page.playing() }] : []),
         ...(!library.any ? [
             // Whoever has none came to hear music all the same.
-            ...(!page.offers ? [] : radio.now.state ? ["jazz", "classical"] : ["jazz", "classical", "oldies"]).map(kind => ({ sign: "globe", text: names.names[kind], run: () => page.openRadio(kind) })),
+            ...(page.offers ? ["jazz", "classical", "oldies"] : []).map(kind => ({ id: kind, sign: "globe", text: names.names[kind], run: () => page.openRadio(kind) })),
             // The places also lead to Files and to looking again.
-            ...(page.off ? [{ sign: "folder", text: qsTr("Places"), run: () => page.askPlaces() }] : [
-                ...(neighbour.files ? [{ sign: "computer", text: qsTr("Open Files"), run: () => neighbour.openFiles() }] : []),
-                { sign: "restart", text: qsTr("Look again"), run: () => library.again() }])
+            ...(page.off ? [{ id: "places", sign: "folder", text: qsTr("Places"), run: () => page.askPlaces() }] : [
+                ...(neighbour.files ? [{ id: "files", sign: "computer", text: qsTr("Open Files"), run: () => neighbour.openFiles() }] : []),
+                { id: "again", sign: "restart", text: qsTr("Look again"), run: () => library.again() }])
         ] : [
-            { sign: "mixed", text: qsTr("Play all mixed"), run: () => { radio.playAlbum("", 0, true); page.playing() } },
-            { sign: "zoom", text: library.search ? "“" + library.search + "”" : qsTr("Search"), run: () => page.askSearch() },
-            { sign: "down", text: page.orders.find(one => one.id === library.order)?.text || page.orders[0].text, run: () => page.askOrder() },
-            { sign: "folder", text: qsTr("Places"), run: () => page.askPlaces() }
+            { id: "mixed", sign: "mixed", text: qsTr("Play all mixed"), run: () => { radio.playAlbum("", 0, true); page.playing() } },
+            { id: "search", sign: "zoom", text: library.search ? "“" + library.search + "”" : qsTr("Search"), run: () => page.askSearch() },
+            { id: "order", sign: "down", text: page.orders.find(one => one.id === library.order)?.text || page.orders[0].text, run: () => page.askOrder() },
+            { id: "places", sign: "folder", text: qsTr("Places"), run: () => page.askPlaces() }
         ])
     ]
     function askOrder() { ask({ title: qsTr("Order"), choices: orders.map(one => ({ label: one.text, kind: "choice", value: library.order === one.id, run: () => library.order = one.id })) }) }
@@ -56,6 +57,6 @@ Shelf {
             { label: qsTr("Look again"), sign: "restart", run: () => library.again() }] })
     }
     onChosen: item => opened(item.id)
-    Connections { target: library; function onChanged() { page.settle() } }
+    Connections { target: library; function onChanged() { if (!library.looking) page.looked = true; page.settle() } }
     Connections { target: radio; function onNowChanged() { page.version++ } }
 }

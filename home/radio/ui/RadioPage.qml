@@ -24,12 +24,12 @@ Shelf {
     emptyText: radio.looking ? "" : radio.silent ? qsTr("Radio comes over the internet. Is this device connected?") : radio.search ? qsTr("Back shows all of them again.") : ""
 
     knobs: [
-        ...(radio.silent ? [{ sign: "restart", text: qsTr("Try again"), run: () => radio.look(true) }] : []),
-        ...(radio.now.state ? [{ sign: "sound", text: qsTr("Playing now"), run: () => page.playing() }] : []),
-        { sign: "zoom", text: radio.search ? "“" + radio.search + "”" : qsTr("Search"), run: () => page.askSearch() },
-        { sign: "globe", text: page.land, run: () => page.askCountry() },
-        { sign: "music", text: radio.kind ? names.names[radio.kind] : qsTr("Everything"), run: () => page.askKind() },
-        { sign: "settings", text: qsTr("More"), run: () => page.askMore() }
+        ...(radio.silent ? [{ id: "again", sign: "restart", text: qsTr("Try again"), run: () => radio.look(true) }] : []),
+        ...(radio.now.state ? [{ id: "playing", sign: "sound", text: qsTr("Playing now"), run: () => page.playing() }] : []),
+        { id: "search", sign: "zoom", text: radio.search ? "“" + radio.search + "”" : qsTr("Search"), run: () => page.askSearch() },
+        { id: "country", sign: "globe", text: page.land, run: () => page.askCountry() },
+        { id: "kind", sign: "music", text: radio.kind ? names.names[radio.kind] : qsTr("Everything"), run: () => page.askKind() },
+        { id: "more", sign: "settings", text: qsTr("More"), run: () => page.askMore() }
     ]
     function askKind() {
         ask({ title: qsTr("What do you want to hear?"), choices: ["", ...radio.kinds].map(kind => ({ label: kind ? names.names[kind] : qsTr("Everything"), kind: "choice", value: radio.kind === kind && !radio.search, run: () => radio.kind = kind })) })

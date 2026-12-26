@@ -10,7 +10,7 @@ FocusScope {
     signal held(var item)
     property string title
     property string line                // under the title
-    property var knobs: []
+    property var knobs: []              // { id, sign, text, run }
     property int count: 0
     property var item: index => ({})
     /// Where one was before the list changed, or -1.
@@ -45,7 +45,7 @@ FocusScope {
     readonly property real cell: (width - 2 * Look.side + gap) / columns
     readonly property real tall: (cell - gap) * shape
     onKnobsChanged: {
-        const same = byHand ? knobs.findIndex(one => one.text === button) : -1
+        const same = byHand ? knobs.findIndex(one => one.id === button) : -1
         knob = Math.max(0, same >= 0 ? same : Math.min(knob, knobs.length - 1))
     }
     function goToKnob(index) { knob = Math.max(0, Math.min(knobs.length - 1, index)); to("knobs") }
@@ -63,7 +63,7 @@ FocusScope {
         Qt.callLater(reveal)
     }
     function remember() { if (zone === "grid") stay = item(at).id || "" }
-    function to(where) { zone = where; byHand = where === "knobs"; if (byHand) button = (knobs[knob] || {}).text || ""; remember(); reveal() }
+    function to(where) { zone = where; byHand = where === "knobs"; if (byHand) button = (knobs[knob] || {}).id || ""; remember(); reveal() }
     function reveal() {
         let y = grid.start
         if (zone === "grid" && count) {
@@ -147,20 +147,35 @@ FocusScope {
             height: 292 * Look.u
             Words { anchors.left: parent.left; y: 50 * Look.u; width: parent.width - page.gap; height: 74 * Look.u; verticalAlignment: Text.AlignVCenter; text: page.title; font { pixelSize: 60 * Look.u; weight: Font.Bold; letterSpacing: -1 * Look.u } }
             Words { anchors.left: parent.left; y: 126 * Look.u; width: parent.width - page.gap; height: 34 * Look.u; verticalAlignment: Text.AlignVCenter; color: Look.dim; font.pixelSize: 24 * Look.u; text: page.line }
-            Row {
-                anchors.left: parent.left
+            // With large text and long words there is more than fits. It moves along then.
+            ListView {
                 y: 186 * Look.u
+                // As wide as the screen. The grid is wider than what it shows by one gap, at the end of a line.
+                x: (device.rightToLeft ? page.gap : 0) - Look.side
+                width: page.width
+                height: 68 * Look.u
+                leftMargin: Look.side
+                rightMargin: Look.side
                 spacing: 16 * Look.u
-                Repeater {
-                    model: page.knobs
-                    Photos.Knob {
-                        required property var modelData
-                        required property int index
-                        sign: modelData.sign
-                        text: modelData.text
-                        chosen: page.zone === "knobs" && page.knob === index && page.activeFocus
-                        onPressed: { page.goToKnob(index); modelData.run() }
-                    }
+                orientation: ListView.Horizontal
+                interactive: false
+                cacheBuffer: 4 * width
+                model: page.knobs
+                currentIndex: page.knob
+                // A new list can have moved it.
+                onModelChanged: currentIndex = Qt.binding(() => page.knob)
+                highlightMoveDuration: Look.quick
+                highlightMoveVelocity: -1
+                highlightRangeMode: ListView.ApplyRange
+                preferredHighlightBegin: Look.side
+                preferredHighlightEnd: width - Look.side
+                delegate: Photos.Knob {
+                    required property var modelData
+                    required property int index
+                    sign: modelData.sign
+                    text: modelData.text
+                    chosen: page.zone === "knobs" && page.knob === index && page.activeFocus
+                    onPressed: { page.goToKnob(index); modelData.run() }
                 }
             }
         }
