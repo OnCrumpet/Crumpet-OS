@@ -44,7 +44,9 @@ private:
     void settleWhose(Pad *pad);
     void settleAll();
     void takeUp(const Pad &pad);
+    void takeUpLast();
     void nowLast(const QString &which);
+    void sayRemote();
     void lean(int &was, int now, Qt::Key less, Qt::Key more, quint64 at);
     bool m_takes;
     QHash<QString, Pad *> m_pads;

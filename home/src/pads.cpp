@@ -92,6 +92,7 @@ void Pads::look()
         connect(pad->news, &QSocketNotifier::activated, this, [this, path] { read(path); });
         m_pads.insert(path, pad);
         settleWhose(pad);
+        takeUpLast(); // One without a cable may only be here now.
     }
 }
 
@@ -146,7 +147,7 @@ void Pads::read(const QString &path)
         Q_EMIT unplugged();
         delete m_pads.take(path);
         if (m_pads.isEmpty())
-            putDown();
+            sayRemote(); // It may only be asleep, so it stays the last one.
     }
 }
 
@@ -159,10 +160,17 @@ void Pads::remember()
 {
     m_remembers = true;
     m_last = kept().value("controller").toString();
+    takeUpLast();
+}
+
+void Pads::takeUpLast()
+{
+    if (m_last.isEmpty() || !m_buttons.isEmpty())
+        return;
     for (const Pad *pad : std::as_const(m_pads))
-        if (!m_last.isEmpty() && pad->which == m_last) {
+        if (pad->which == m_last) {
             takeUp(*pad);
-            break;
+            return;
         }
 }
 
@@ -190,6 +198,11 @@ void Pads::takeUp(const Pad &pad)
 void Pads::putDown()
 {
     nowLast({});
+    sayRemote();
+}
+
+void Pads::sayRemote()
+{
     if (m_buttons.isEmpty())
         return;
     m_buttons.clear();

@@ -22,7 +22,7 @@ A game controller does the same, with its middle button as Home. The home screen
 by what is printed on that controller: A and B, ✕ and ○, or + for more choices. On a Nintendo
 controller A is OK, although it sits where others have B. With a remote or a keyboard the words
 change back. A controller of an unknown maker gets a remote's words. Which controller was used last is kept, from the
-first setup on, so the first look at the home screen names its buttons too if it is still there. On a keyboard Home is the
+first setup on, so the first look at the home screen names its buttons too, as soon as it is there. On a keyboard Home is the
 Windows key, and with the space bar it opens the quick menu.
 
 Some apps only know a mouse, drawing programs for example. In those the arrows move a pointer and OK is

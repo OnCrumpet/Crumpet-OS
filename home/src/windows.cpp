@@ -666,17 +666,16 @@ void Windows::closeRemoved(const QString &app, const QString &name, bool asked)
     // Nobody was told about it when Crumpet Market did it. It may have a question inside its own window.
     if (!asked && !decide::isWebApp(app))
         QTimer::singleShot(5000, this, [this, all, name] {
-            bool stays = false;
+            QString stays;
             for (const QString &id : all)
                 if (Open *open = find(id); open && open->window) {
                     open->gone.invalidate();
-                    stays = true;
+                    // One of several entries of an app goes without its name.
+                    stays = name.isEmpty() ? open->title : name;
                 }
-            if (!stays)
-                return;
             update();
-            if (m_grown)
-                Q_EMIT closing(name);
+            if (m_grown && !stays.isEmpty())
+                Q_EMIT closing(stays);
         });
 }
 
