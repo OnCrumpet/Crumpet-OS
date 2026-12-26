@@ -39,7 +39,12 @@ Moving and pressing make small sounds, never over an app or while something play
 turns them off. They are soft vibraphone notes in the key of the music; [clicks/](clicks/README.md) says which.
 Settings > Home screen has the colour of what stands out. The colours are in `ui/Look.qml`.
 
-Only one app plays at a time: when another begins, the home screen pauses the one before. Both have to tell
+**A small second picture.** In the quick menu, "Small picture in a corner" makes an app that is open small,
+over whatever is opened next: a camera or a stream during a film or a game. The remote stays with the large
+one. The quick menu lets the small one be heard too, moves it to another corner, changes places with the
+large one and closes it. It is silent at first, only one is small at a time, and it is gone when somebody else is asked for. `src/corner.h` has how it is made.
+
+Only one app plays at a time, but for that small picture: when another begins, the home screen pauses the one before. Both have to tell
 the system, as below.
 
 The quick menu shows what plays, in any app that tells the system (MPRIS): OK stops it or goes on,
@@ -220,6 +225,10 @@ KWin only tells an installed program about other windows, so "Open now" stays em
 - Whoever watches the TV sees which digits are chosen with the arrows.
 - The screen goes dark when nobody is there, but is not switched off.
 - No search, and nothing from inside apps on the home screen.
+- The small second picture: a child has none, since their time is counted by the app in front. An app that
+  stops when it is not in front stops here too, unless it lets others start it again (MPRIS). A game that
+  only draws for the whole screen shows a part of its picture, as SuperTux does. Whether a game stays as smooth
+  under one was not measured.
 - Children's profiles were tried in a session without a graphics card, with a remote's keys. What they
   do not do is in [docs/FAMILY.md](../docs/FAMILY.md).
 - Grown-ups all share one home screen.

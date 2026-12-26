@@ -601,5 +601,19 @@
  "News on the radio": "रेडियो पर समाचार",
  "News and talk stations from your country.": "आपके देश के समाचार और बातचीत वाले स्टेशन।",
  "Free TV channels": "मुफ़्त टीवी चैनल",
- "Films, series and more on Pluto TV, with adverts. No account needed.": "Pluto TV पर फ़िल्में, सीरीज़ और बहुत कुछ, विज्ञापनों के साथ। खाते की ज़रूरत नहीं।"
+ "Films, series and more on Pluto TV, with adverts. No account needed.": "Pluto TV पर फ़िल्में, सीरीज़ और बहुत कुछ, विज्ञापनों के साथ। खाते की ज़रूरत नहीं।",
+ "Small picture": "छोटी तस्वीर",
+ "Change places": "जगह बदलें",
+ "Make it large": "बड़ा करें",
+ "Hear the small one too": "छोटी वाली भी सुनें",
+ "Move it to another corner": "दूसरे कोने में ले जाएँ",
+ "Small picture in a corner": "कोने में छोटी तस्वीर",
+ "%1 goes on small, beside whatever you open next.": "%1 छोटा होकर चलता रहेगा, उसके साथ जो आप आगे खोलेंगे।",
+ "One app goes on small, beside another.": "एक ऐप छोटा होकर दूसरे के साथ चलता है।",
+ "Which one should be small?": "किसे छोटा करना है?",
+ "Then choose what to see large.": "फिर चुनें कि बड़ा क्या देखना है।",
+ "%1 is small now": "%1 अब छोटा है",
+ "Open what you want to see large. Hold Home for the small picture.": "जो बड़ा देखना है उसे खोलें। छोटी तस्वीर के लिए होम दबाए रखें।",
+ "%1 cannot be a small picture": "%1 छोटी तस्वीर नहीं बन सकता",
+ "It only works as large as it is. It goes on as before.": "यह ऐप सिर्फ़ बड़े आकार में चलता है। यह पहले जैसा चलता रहेगा।"
 }

@@ -601,5 +601,19 @@
  "News on the radio": "ラジオのニュース",
  "News and talk stations from your country.": "お住まいの国のニュースとトークの放送局。",
  "Free TV channels": "無料のテレビチャンネル",
- "Films, series and more on Pluto TV, with adverts. No account needed.": "Pluto TV の映画やシリーズなど。広告があります。アカウントは不要です。"
+ "Films, series and more on Pluto TV, with adverts. No account needed.": "Pluto TV の映画やシリーズなど。広告があります。アカウントは不要です。",
+ "Small picture": "小さい画面",
+ "Change places": "入れ替える",
+ "Make it large": "大きくする",
+ "Hear the small one too": "小さいほうの音も出す",
+ "Move it to another corner": "別の隅へ動かす",
+ "Small picture in a corner": "隅に小さい画面",
+ "%1 goes on small, beside whatever you open next.": "%1 は小さくなって続きます。次に開くものと並べて見られます。",
+ "One app goes on small, beside another.": "1つのアプリを小さくして、別のアプリと並べます。",
+ "Which one should be small?": "どれを小さくしますか？",
+ "Then choose what to see large.": "次に、大きく見るものを選びます。",
+ "%1 is small now": "%1 を小さくしました",
+ "Open what you want to see large. Hold Home for the small picture.": "大きく見たいものを開いてください。小さい画面の操作はホームボタンを長押しします。",
+ "%1 cannot be a small picture": "%1 は小さい画面にできません",
+ "It only works as large as it is. It goes on as before.": "このアプリは大きい画面でしか使えません。これまでどおり続きます。"
 }
