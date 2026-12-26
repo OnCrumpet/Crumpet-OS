@@ -146,7 +146,7 @@ Window {
         if (page === "protection") return [
             { label: qsTr("Ask for a PIN"), sign: "lock", about: qsTr("Before a person or an app changes the system or erases everything."), run: () => window.askPin("") },
             // Highlighted on a TV, where nobody expects to be asked for a PIN.
-            { label: qsTr("Don't ask"), likely: setup.edition === "tv", about: qsTr("Nothing to remember. Apps can then change the system without asking, so add only ones you trust.") + (device.ownHome ? " " + qsTr("You can choose a PIN later in the settings.") : ""), run: () => window.protect("open", "") },
+            { label: qsTr("Don't ask"), likely: setup.edition === "tv", about: qsTr("Nothing to remember. Whoever uses this device can then change or erase the system, and so can an app, so add only apps you trust.") + (device.ownHome ? " " + qsTr("You can choose a PIN later in the settings.") : ""), run: () => window.protect("open", "") },
             ...(setup.edition === "tv" && device.ownHome ? [{ kind: "says", sign: "people", label: qsTr("Children on this TV?"), about: qsTr("Each can have a home screen of their own, with the apps and times you choose. The last page leads you there.") }] : [])]
         const start = next => { window.page = "leaving"; setup.finish(next) }
         const last = [{ label: qsTr("Start"), sign: "check", run: () => start("") }]
@@ -340,7 +340,7 @@ Window {
                 }
             }
             Words { width: parent.width; text: window.heading; wrapMode: Text.Wrap; font { pixelSize: 56 * Look.u / Math.sqrt(device.size); weight: Font.Bold } }
-            Words { width: parent.width; visible: text !== ""; text: window.about; color: Look.dim; wrapMode: Text.Wrap; font.pixelSize: 28 * Look.u }
+            Words { width: parent.width; visible: text !== ""; text: window.about; color: Look.dim; wrapMode: Text.Wrap; font.pixelSize: 28 * Look.u * (window.page === "looks" ? 1.4 / Math.sqrt(device.size) : 1) } // Before it is chosen, also for who needs it larger.
             Words { width: parent.width; visible: text !== ""; text: window.trouble; color: Look.bad; wrapMode: Text.Wrap; font.pixelSize: 26 * Look.u }
             Words { width: parent.width; visible: offer.talking; text: qsTr("Press any button to silence the voice."); color: Look.accent; wrapMode: Text.Wrap; font.pixelSize: 28 * Look.u }
         }

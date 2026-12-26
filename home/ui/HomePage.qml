@@ -19,25 +19,31 @@ FocusScope {
     // app: its name in Crumpet Market, which is the one on Flathub.
     readonly property string browser: "io.github.oncrumpet.browser"
     readonly property string radio: "io.github.oncrumpet.radio"
+    // Where Pluto TV shows its channels: the regions on pluto.tv/sitemap (December 2026) with the 17 countries it named
+    // for Latin America, Canada, where it was seen, and Spain, from the press. Elsewhere it would open on an apology.
+    readonly property var freeTv: "US CA BR DE AT CH FR IT ES DK NO SE AR BO CL CO CR DO EC GT HN MX NI PA PE PY SV UY VE".split(" ")
+    readonly property var ideas: [
+        // Its own page for TVs works with a remote. Most sites are made for a mouse.
+        { id: "youtube", web: "https://www.youtube.com/tv", name: "YouTube", about: qsTr("No account? Choose “More options”, then “Watch as guest”."), sign: "film", colour: "#7a3b52" },
+        { id: "freetv", web: "https://pluto.tv/live-tv", only: freeTv, name: qsTr("Free TV channels"), about: qsTr("Films, series and more on Pluto TV, with adverts. No account needed."), sign: "screen", colour: "#2f4f7a" },
+        { id: "sites", web: "", name: qsTr("Other websites"), about: qsTr("Type an address or search, in Crumpet Browser."), sign: "globe", colour: "#2f5f73" },
+        { id: radio, ours: true, sign: "music", colour: "#4a5a34" },
+        // The radio app opens at the news stations of the country. It plays nothing by itself.
+        { id: "news", station: "news", name: qsTr("News on the radio"), about: qsTr("News and talk stations from your country."), sign: "news", colour: "#7a4a2f" },
+        { id: "net.supertuxkart.SuperTuxKart", offered: true, name: "SuperTuxKart", about: qsTr("A free racing game for one or more people."), sign: "flag", colour: "#3f7048" },
+        { id: "com.valvesoftware.Steam", machine: "x86_64", offered: true, name: "Steam", about: qsTr("The PC games you have there. Best with a controller."), sign: "controller", colour: "#34466b" },
+        { id: "bluetooth", setting: true, name: qsTr("Headphones and controllers"), about: qsTr("Connect them over Bluetooth."), sign: "headphones", colour: "#584a86" },
+        { id: "children", setting: true, name: qsTr("Children on this TV?"), about: qsTr("Their own home screen, apps and time limit."), sign: "people", colour: "#2f6b5e" },
+        { id: "io.github.oncrumpet.market", find: true, name: qsTr("More to find"), about: qsTr("Crumpet Market shows what runs on this device."), sign: "market", colour: "#8a4a2c" }
+    ]
+    /// The one that stands for the same thing as this app, if any.
+    function ideaOf(app) { return ideas.find(one => one.id === app.id || (one.web && app.web && one.name === app.name)) || null }
     readonly property var starters: {
-        const all = [
-            // Its own page for TVs works with a remote. Most sites are made for a mouse.
-            { id: "youtube", web: "https://www.youtube.com/tv", name: "YouTube", about: qsTr("No account? Choose “More options”, then “Watch as guest”."), sign: "film", colour: "#7a3b52" },
-            { id: "sites", web: "", name: qsTr("Other websites"), about: qsTr("Type an address or search, in Crumpet Browser."), sign: "globe", colour: "#2f5f73" },
-            { id: radio, ours: true, sign: "music", colour: "#4a5a34" },
-            // The radio app opens at the news stations of the country. It plays nothing by itself.
-            { id: "news", station: "news", name: qsTr("News"), about: qsTr("News and talk stations from your country."), sign: "news", colour: "#7a4a2f" },
-            { id: "net.supertuxkart.SuperTuxKart", offered: true, name: "SuperTuxKart", about: qsTr("A free racing game for one or more people."), sign: "flag", colour: "#3f7048" },
-            { id: "com.valvesoftware.Steam", only: "x86_64", offered: true, name: "Steam", about: qsTr("The PC games you have there. Best with a controller."), sign: "controller", colour: "#34466b" },
-            { id: "bluetooth", setting: true, name: qsTr("Headphones and controllers"), about: qsTr("Connect them over Bluetooth."), sign: "headphones", colour: "#584a86" },
-            { id: "children", setting: true, name: qsTr("Children on this TV?"), about: qsTr("Their own home screen, apps and time limit."), sign: "people", colour: "#2f6b5e" },
-            { id: "io.github.oncrumpet.market", find: true, name: qsTr("More to find"), about: qsTr("Crumpet Market shows what runs on this device."), sign: "market", colour: "#8a4a2c" }
-        ]
         const here = id => apps.home.find(a => a.id === id) || apps.others.find(a => a.id === id)
         const has = id => !!here(id)
-        return !device.suggests ? [] : all.filter(one => one.id === "children" ? family.works && family.canPin && !family.children.length
+        return !device.suggests ? [] : ideas.filter(one => !device.refused.includes(one.id)).filter(one => one.id === "children" ? family.works && family.canPin && !family.children.length
             : one.setting ? bluetooth.able && !bluetooth.devices.some(d => d.paired)
-            : one.station ? has(radio) : one.ours ? has(one.id) : one.web !== undefined ? has(browser) : one.find ? has(one.id) : has("io.github.oncrumpet.market") && !has(one.id) && (!one.only || one.only === device.machine))
+            : one.station ? has(radio) : one.ours ? has(one.id) : one.web !== undefined ? has(browser) && (!one.only || one.only.includes(place.country)) : one.find ? has(one.id) : has("io.github.oncrumpet.market") && !has(one.id) && (!one.machine || one.machine === device.machine))
             // One of ours that is there already has a name and a sentence of its own, in every language.
             .map(one => { const app = one.ours ? here(one.id) : null; return app ? Object.assign({}, one, { name: app.name, about: app.about || "" }) : one })
             // Its own picture says more than a drawing, where this device has one.
@@ -66,6 +72,7 @@ FocusScope {
         if (open) windows.goTo(open)
     }
     readonly property var shown: groups.filter(group => group.list.length > 0)
+    readonly property bool hasNews: !!device.news.title // Not whether it is seen: nothing is, behind the settings.
     property string at: "home"                     // the row, "bar" or "news"
     property string lastRow: "home"
     readonly property int row: Math.max(0, shown.findIndex(group => group.name === lastRow))
@@ -127,7 +134,7 @@ FocusScope {
         if (closed && wasAt) {
             if (wasAt.id && rowOf("home")) rowOf("home").goTo(wasAt.id)
             lastRow = wasAt.row
-            const there = wasAt.at === "bar" || (wasAt.at === "news" && news.visible) || shown.some(group => group.name === wasAt.at)
+            const there = wasAt.at === "bar" || (wasAt.at === "news" && hasNews) || shown.some(group => group.name === wasAt.at)
             mark(there ? wasAt.at : shown.length ? shown[0].name : "bar")
             Qt.callLater(mend)
         }
@@ -140,9 +147,9 @@ FocusScope {
     }
     function stepBy(by) {
         const next = row + by
-        if (at === "bar" && by > 0 && news.visible) go("news")
+        if (at === "bar" && by > 0 && hasNews) go("news")
         else if (at === "bar" || at === "news") { if (by < 0) go("bar"); else if (shown.length) go(shown[row].name) }
-        else if (next < 0) go(news.visible ? "news" : "bar")
+        else if (next < 0) go(hasNews ? "news" : "bar")
         else if (next < shown.length) {
             // Straight up or down, to what is there on the screen.
             const from = rowOf(at), to = rowOf(shown[next].name), middle = from ? from.middle() : 0
@@ -152,11 +159,14 @@ FocusScope {
         }
     }
     // A row that was on may be gone: the last open app closed. So may the news, once it was read.
+    // Only while the keys are here: the settings or the menu may have them. It looks again when they come back.
     function mend() {
-        if (at === "news" && !news.visible) toStart()
-        else if (activeFocus && at !== "news" && at !== "bar" && shown.length && !shown.some(g => g.name === at)) go(shown[Math.min(row, shown.length - 1)].name)
+        if (!activeFocus) return
+        if (at === "news" && !hasNews) toStart()
+        else if (at !== "news" && at !== "bar" && shown.length && !shown.some(g => g.name === at)) go(shown[Math.min(row, shown.length - 1)].name)
     }
     onShownChanged: Qt.callLater(mend)
+    onHasNewsChanged: Qt.callLater(mend)
     onActiveFocusChanged: Qt.callLater(mend)
 
     Keys.onPressed: event => {
@@ -201,7 +211,7 @@ FocusScope {
             width: parent.width
             text: page.app ? page.app.name : ""
             // With large words there is no room for both, and the name is under its tile too.
-            opacity: news.visible && page.heroAt < 206 ? 0 : 1
+            opacity: hasNews && page.heroAt < 206 ? 0 : 1
             font { pixelSize: (hints.few ? 56 : 76) * Look.u; weight: Font.Bold; letterSpacing: -1.5 * Look.u }
             // Arabic letters take taller lines, and the last one would lie over the title of the row.
             lineHeightMode: hero.brief ? Text.FixedHeight : Text.ProportionalHeight
@@ -261,7 +271,7 @@ FocusScope {
         readonly property var open: page.app && page.at !== "bar" && page.lastRow !== "open" && page.lastRow !== "start" ? windows.open.find(w => w.id === page.app.id) : null
         readonly property real room: page.rowsAt - 150 - 36
         readonly property bool twice: page.row + 1 < page.shown.length && page.shown[page.row + 1].name === "open"
-        visible: !!open && !twice && before.status === Image.Ready && room >= 200 && !news.visible
+        visible: !!open && !twice && before.status === Image.Ready && room >= 200 && !hasNews
         anchors { right: parent.right; rightMargin: Look.side }
         y: 150 * Look.u
         height: Math.min(340, room) * Look.u
@@ -324,8 +334,7 @@ FocusScope {
     Rectangle {
         id: news
         readonly property bool chosen: activeFocus
-        visible: !!device.news.title
-        onVisibleChanged: Qt.callLater(page.mend)
+        visible: page.hasNews
         x: Look.side
         y: 138 * Look.u
         width: Math.min(what.width + 56 * Look.u, parent.width - 2 * Look.side)

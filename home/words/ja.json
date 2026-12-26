@@ -589,9 +589,7 @@
  "You can write to github.com/OnCrumpet/Crumpet-OS/issues, from a phone or a computer. You need a free account there, and everyone can read what is written.": "スマートフォンやパソコンから github.com/OnCrumpet/Crumpet-OS/issues に書き込めます。無料のアカウントが必要で、書いた内容は誰でも読めます。",
  "They will want to know this.": "質問するときに必要です。",
  "Back again leads to the home screen": "もう一度「戻る」を押すとホーム画面に戻ります",
- "Remove it and close Crumpet Browser": "削除して Crumpet Browser を閉じる",
- "Its page may still be open there.": "ページがまだ開いている可能性があります。",
- "Crumpet Browser stays open.": "Crumpet Browser は開いたままです。",
+ "Its page may still be open in Crumpet Browser.": "ページはCrumpet Browserでまだ開いているかもしれません。",
  "Packages of your own": "自分で選ぶパッケージ",
  "In the terminal, crumpet-os-update add PACKAGE adds one from Arch Linux, which is there after the next restart. “%1” under “%2” brings the terminal.": "ターミナルで crumpet-os-update add パッケージ名 と入力すると、Arch Linux から追加でき、次の再起動後に使えます。「%2」の「%1」をオンにすると、ターミナルが表示されます。",
  "Playing: %1": "再生中：%1",
@@ -600,6 +598,8 @@
  "Only after you open it. The list of stations, which volunteers run, learns the country and what you look for. A station sees that you listen.": "開いたときだけです。ボランティアが運営する局の一覧には、国と探している内容が伝わります。局には、聴いていることがわかります。",
  "Radio stations from the whole world, and the music in this TV's folders. Nothing is held back by age.": "世界中のラジオ局と、このテレビのフォルダーにある音楽です。年齢による制限はありません。",
  "Left half as it was, right half sharper, with a yellow line between. A video without the line plays as it always did.": "左半分は元のまま、右半分はくっきり。境目に黄色い線が出ます。線が出ない動画は、いつもどおり再生されます。",
- "News": "ニュース",
- "News and talk stations from your country.": "お住まいの国のニュースとトークの放送局。"
+ "News on the radio": "ラジオのニュース",
+ "News and talk stations from your country.": "お住まいの国のニュースとトークの放送局。",
+ "Free TV channels": "無料のテレビチャンネル",
+ "Films, series and more on Pluto TV, with adverts. No account needed.": "Pluto TV の映画やシリーズなど。広告があります。アカウントは不要です。"
 }

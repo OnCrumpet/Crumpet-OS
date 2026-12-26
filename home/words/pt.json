@@ -589,9 +589,7 @@
  "You can write to github.com/OnCrumpet/Crumpet-OS/issues, from a phone or a computer. You need a free account there, and everyone can read what is written.": "Você pode escrever em github.com/OnCrumpet/Crumpet-OS/issues, de um celular ou computador. É preciso ter uma conta gratuita, e todos podem ler o que for escrito.",
  "They will want to know this.": "Vão perguntar isto a você.",
  "Back again leads to the home screen": "Voltar mais uma vez leva à tela inicial",
- "Remove it and close Crumpet Browser": "Remover e fechar o Crumpet Browser",
- "Its page may still be open there.": "A página ainda pode estar aberta nele.",
- "Crumpet Browser stays open.": "O Crumpet Browser continua aberto.",
+ "Its page may still be open in Crumpet Browser.": "A página dele ainda pode estar aberta no Crumpet Browser.",
  "Packages of your own": "Seus próprios pacotes",
  "In the terminal, crumpet-os-update add PACKAGE adds one from Arch Linux, which is there after the next restart. “%1” under “%2” brings the terminal.": "No terminal, crumpet-os-update add PACOTE adiciona um do Arch Linux, disponível após a próxima reinicialização. “%1”, em “%2”, mostra o terminal.",
  "Playing: %1": "Tocando: %1",
@@ -600,6 +598,8 @@
  "Only after you open it. The list of stations, which volunteers run, learns the country and what you look for. A station sees that you listen.": "Só depois que você abre. A lista de estações, mantida por voluntários, fica sabendo o país e o que você procura. Uma estação vê que você a ouve.",
  "Radio stations from the whole world, and the music in this TV's folders. Nothing is held back by age.": "Estações de rádio do mundo todo e a música das pastas desta TV. Nada é retido por causa da idade.",
  "Left half as it was, right half sharper, with a yellow line between. A video without the line plays as it always did.": "Metade esquerda como era, metade direita mais nítida, com uma linha amarela no meio. Um vídeo sem a linha passa como sempre.",
- "News": "Notícias",
- "News and talk stations from your country.": "Estações de notícias e conversa do seu país."
+ "News on the radio": "Notícias no rádio",
+ "News and talk stations from your country.": "Estações de notícias e conversa do seu país.",
+ "Free TV channels": "Canais de TV gratuitos",
+ "Films, series and more on Pluto TV, with adverts. No account needed.": "Filmes, séries e mais na Pluto TV, com anúncios. Sem conta."
 }

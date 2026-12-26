@@ -12,10 +12,14 @@ Item {
     // Found by their names, as the real ones are.
     QtObject { id: apps; property var home: [{ id: "a", name: "A" }]; property var others: []; property var tools: []; property var starting: ({}); function arrived() {} function callOff() { top.calledOff++; starting = {} } function pictureOf(id) { return "" } function startWith(id, address) { top.called = [id, address] } }
     QtObject { id: windows; property bool atHome: true; function goHome() { top.went = "home" } property var open: [{ id: "a", window: "first", name: "A" }, { id: "b", window: "second", name: "B" }]; function goTo(window) { top.went = window } function windowOf(id) { const its = open.find(one => one.id === id); return its ? its.window : "" } }
-    QtObject { id: device; property real size: 1; property bool contrast: false; property bool calm: true; property bool showTools: false; property bool suggests: false; property var news: ({}); property string machine }
+    QtObject { id: device; property real size: 1; property bool contrast: false; property bool calm: true; property bool showTools: false; property bool suggests: false; property var refused: []; function refuse(id) { refused = [...refused, id] } property var news: ({}); property string machine }
+    QtObject { id: place; property string country; property bool rightToLeft: false }
     QtObject { id: pads; property var buttons: ({}) }
+    QtObject { id: bluetooth; property bool able: false; property var devices: [] }
+    QtObject { id: family; property bool works: false; property bool canPin: false; property var children: [] }
     QtObject { id: playing; property bool plays: false; property var now: ({}) }
     HomePage { id: page; anchors.fill: parent; focus: true }
+    Item { id: other }
 
     TestCase {
         name: "Back"
@@ -49,6 +53,54 @@ Item {
             compare(page.shown.map(row => row.name), [...rows, "open"])
             compare(rows, ["home", "others"])
             apps.others = []
+        }
+        function test_whatWasRemovedIsNotSuggested() {
+            const before = apps.home, names = () => page.starters.map(one => one.id)
+            apps.home = [...before, { id: page.browser, name: "Crumpet Browser" }]
+            device.suggests = true
+            verify(names().includes("youtube"))
+            // The website that Crumpet Market added has a name of its own only for people.
+            const added = { id: "crumpet-web-1", name: "YouTube", web: "own" }
+            compare(page.ideaOf(added).id, "youtube")
+            compare(page.ideaOf({ id: "org.example.App", name: "YouTube", web: "" }), null)
+            compare(page.ideaOf({ id: "net.supertuxkart.SuperTuxKart", name: "Kart" }).name, "SuperTuxKart")
+            device.refuse(page.ideaOf(added).id)
+            verify(!names().includes("youtube") && names().includes("sites"))
+            device.refused = []
+            // Free channels only where they are.
+            for (const [country, there] of [["US", true], ["DE", true], ["GB", false], ["JP", false], ["", false]]) {
+                place.country = country
+                compare(names().includes("freetv"), there, country)
+            }
+            device.suggests = false
+            apps.home = before
+        }
+        function test_theNewsGoesAndTakesNoKeysFromOthers() {
+            device.news = { title: "Something is new" }
+            page.go("news")
+            // The settings hide this page.
+            other.forceActiveFocus()
+            page.visible = false
+            wait(20)
+            verify(other.activeFocus)
+            page.visible = true
+            page.forceActiveFocus()
+            compare(page.at, "news")
+            wait(20)
+            compare(page.at, "news")
+            device.news = ({})
+            tryCompare(page, "at", "home")
+            // Nor is the remote left on it when it went while an app was starting, which hides this page too.
+            device.news = { title: "Something is new" }
+            page.go("news")
+            page.visible = false
+            wait(20)
+            device.news = ({})
+            wait(20)
+            page.visible = true
+            tryCompare(page, "at", "home")
+            keyClick(Qt.Key_Escape)
+            compare(top.went, "first")
         }
         function test_newsOpensTheRadioAtItsNews() {
             const radio = "io.github.oncrumpet.radio", before = windows.open

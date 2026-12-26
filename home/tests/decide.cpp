@@ -226,6 +226,10 @@ private Q_SLOTS:
         QCOMPARE(arrange({"films", market, "gone", "films"}, {"new", "films", market, browser}, {browser}, true), QStringList({"films", market, "new"}));
         const QString help = "io.github.oncrumpet.help";
         QCOMPARE(arrange({}, {help, "films", browser, "game", market}, {}, true), QStringList({market, browser, "films", "game", help}));
+        // Of ours, what most people come for stands before the rest.
+        const QString ours = "io.github.oncrumpet.";
+        QCOMPARE(arrange({}, {ours + "backup", ours + "cast", ours + "radio", help, ours + "films", browser, market}, {}, true),
+                 QStringList({market, browser, ours + "films", ours + "radio", ours + "cast", help, ours + "backup"}));
         // What children wished for does not push the grown-ups' own aside.
         const QString maze = "org.gottcode.CuteMaze";
         QCOMPARE(arrange({}, {maze, help, "films", market}, {}, true), QStringList({market, "films", help, maze}));

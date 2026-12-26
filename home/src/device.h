@@ -21,6 +21,8 @@ class Device : public QObject
     Q_PROPERTY(bool contrast READ contrast WRITE setContrast NOTIFY looksChanged)
     Q_PROPERTY(bool showTools READ showTools WRITE setShowTools NOTIFY looksChanged)
     /// The row of things to start with.
+    /// What is not suggested any more, until the row is switched on again.
+    Q_PROPERTY(QStringList refused READ refused NOTIFY looksChanged)
     Q_PROPERTY(bool suggests READ suggests WRITE setSuggests NOTIFY looksChanged)
     /// Small sounds when one moves and presses.
     Q_PROPERTY(bool clicks READ clicks WRITE setClicks NOTIFY looksChanged)
@@ -75,6 +77,9 @@ public:
     void setShowTools(bool show);
     bool suggests() const { return m_settings.value("suggest", true).toBool(); }
     void setSuggests(bool suggest);
+    QStringList refused() const { return m_settings.value("refused").toStringList(); }
+    /// This one was taken off the row, or somebody removed the app it stands for.
+    Q_INVOKABLE void refuse(const QString &id);
     bool clicks() const { return m_settings.value("clicks", true).toBool(); }
     void setClicks(bool click);
     QString colour() const { return m_settings.value("colour", "orange").toString(); }

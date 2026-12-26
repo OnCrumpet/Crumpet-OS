@@ -589,9 +589,7 @@
  "You can write to github.com/OnCrumpet/Crumpet-OS/issues, from a phone or a computer. You need a free account there, and everyone can read what is written.": "휴대폰이나 컴퓨터로 github.com/OnCrumpet/Crumpet-OS/issues에 글을 남길 수 있습니다. 무료 계정이 필요하며, 쓴 내용은 누구나 읽을 수 있습니다.",
  "They will want to know this.": "질문할 때 필요한 정보입니다.",
  "Back again leads to the home screen": "뒤로 버튼을 한 번 더 누르면 홈 화면으로 갑니다",
- "Remove it and close Crumpet Browser": "삭제하고 Crumpet Browser 닫기",
- "Its page may still be open there.": "페이지가 아직 열려 있을 수 있습니다.",
- "Crumpet Browser stays open.": "Crumpet Browser는 열린 채로 있습니다.",
+ "Its page may still be open in Crumpet Browser.": "페이지가 Crumpet Browser에 아직 열려 있을 수 있습니다.",
  "Packages of your own": "직접 고른 패키지",
  "In the terminal, crumpet-os-update add PACKAGE adds one from Arch Linux, which is there after the next restart. “%1” under “%2” brings the terminal.": "터미널에서 crumpet-os-update add 패키지 를 입력하면 Arch Linux에서 추가되며, 다음에 다시 시작한 뒤 사용할 수 있습니다. ‘%2’의 ‘%1’을 켜면 터미널이 나타납니다.",
  "Playing: %1": "재생 중: %1",
@@ -600,6 +598,8 @@
  "Only after you open it. The list of stations, which volunteers run, learns the country and what you look for. A station sees that you listen.": "라디오를 열었을 때만입니다. 자원봉사자가 운영하는 방송 목록은 나라와 찾는 내용을 알게 됩니다. 방송국은 듣고 있다는 것을 압니다.",
  "Radio stations from the whole world, and the music in this TV's folders. Nothing is held back by age.": "전 세계 라디오 방송과 이 TV 폴더에 있는 음악입니다. 나이에 따라 막는 것은 없습니다.",
  "Left half as it was, right half sharper, with a yellow line between. A video without the line plays as it always did.": "왼쪽 절반은 그대로, 오른쪽 절반은 더 선명하게, 가운데에 노란 선이 보입니다. 선이 없는 동영상은 평소처럼 재생됩니다.",
- "News": "뉴스",
- "News and talk stations from your country.": "거주 국가의 뉴스와 토크 방송국."
+ "News on the radio": "라디오 뉴스",
+ "News and talk stations from your country.": "거주 국가의 뉴스와 토크 방송국.",
+ "Free TV channels": "무료 TV 채널",
+ "Films, series and more on Pluto TV, with adverts. No account needed.": "Pluto TV의 영화, 시리즈 등. 광고가 나옵니다. 계정은 필요 없습니다."
 }

@@ -98,15 +98,22 @@ FocusScope {
                 id: inside
                 anchors.centerIn: parent
                 spacing: 12 * Look.u
-                Sign { name: button.modelData.sign; colour: button.chosen ? Look.onLight : Look.text; anchors.verticalCenter: parent.verticalCenter }
+                Sign { name: button.modelData.quiet && !bar.plays ? "pause" : button.modelData.sign; colour: button.chosen ? Look.onLight : Look.text; anchors.verticalCenter: parent.verticalCenter }
                 Words {
                     // What a sign means is said once the remote is on it.
                     // With large letters there is only room for it as long as no other one says what it is.
-                    width: Math.min(implicitWidth, (!button.modelData.quiet || bar.width > 1600 * Look.u ? 420 : !bar.activeFocus || button.chosen ? 230 : 110) * Look.u)
+                    readonly property real most: (!button.modelData.quiet || bar.width > 1600 * Look.u ? 420 : !bar.activeFocus || button.chosen ? 230 : 110) * Look.u
+                    width: Math.min(implicitWidth, most)
                     visible: text !== ""
                     text: button.label || (button.chosen ? button.modelData.say : "")
                     color: button.chosen ? Look.onLight : Look.text
-                    font { pixelSize: 26 * Look.u; weight: Font.DemiBold }
+                    // Where there is little room, a title takes two lines.
+                    readonly property bool two: !!button.modelData.quiet && bar.width <= 1600 * Look.u
+                    wrapMode: two ? Text.Wrap : Text.NoWrap
+                    maximumLineCount: two ? 2 : 1
+                    lineHeight: lineCount > 1 ? 0.9 : 1
+                    font { pixelSize: (two && whole.width > most ? 21 : 26) * Look.u; weight: Font.DemiBold }
+                    TextMetrics { id: whole; font { family: Look.font; pixelSize: 26 * Look.u; weight: Font.DemiBold } text: button.label }
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
