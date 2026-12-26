@@ -302,7 +302,9 @@ private Q_SLOTS:
         auto it = listen(false);
         QCOMPARE(it->got(), -1);
         QSignalSpy came(it.get(), &Listen::came);
+        QVERIFY(!it->offered());
         it->get();
+        QVERIFY(it->offered());
         it->setLanguage(u"hi_IN"_s);
         QVERIFY(it->got() >= 0);
         QTRY_VERIFY(it->ready());

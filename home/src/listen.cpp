@@ -250,6 +250,7 @@ void Listen::get()
     if (!able() || ready() || got() >= 0)
         return;
     m_settings.remove("speech/weak");
+    m_settings.setValue("speech/offered", true); // Also from the settings: whoever erases it there knows of it.
     m_settings.setValue("speech/comes", true);
     m_settings.sync(); // Also for when the power goes.
     // Here already, but the TV was turned off before it was tried.
