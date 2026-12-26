@@ -63,13 +63,13 @@ decide() {
       fi ;;
     push)
       # What becomes main was already built, in the merge queue or before it. Once is enough, except
-      # when the packages changed: only a build of main can keep downloads for all other builds.
+      # when the packages or what else is downloaded changed: only a build of main can keep downloads for all other builds.
       if ! git cat-file -e "$BASE^{commit}" 2> /dev/null; then
         :
       elif [ "$(changed "$BASE" HEAD | from)" = '[]' ]; then
         editions='[]' why="nothing: only documents changed"
-      elif grep -qE '^mkosi\.(conf|conf\.d/.*|profiles/[^/]*/mkosi\.conf(\.d/.*)?)$' <<< "$(changed "$BASE" HEAD)"; then
-        why="everything, because the packages changed"
+      elif grep -qE '^(fetch-apps\.sh|mkosi\.(conf|conf\.d/.*|profiles/([^/]*/mkosi\.conf(\.d/.*)?|phone/calls/sources)))$' <<< "$(changed "$BASE" HEAD)"; then
+        why="everything, because the packages or the apps changed"
       elif passed; then
         editions='[]' why="nothing: these very files already passed"
       fi ;;

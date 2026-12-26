@@ -13,7 +13,7 @@
     "home/ui/ChildrenSettings.qml": ["qsTr(\"Add a child\")", "It does not look at what is shown inside an app", "an app is signed in to the same accounts for everyone here"],
     "home/ui/TopBar.qml": ["what: \"who\", sign: \"people\""],
     "home/ui/Child.qml": ["The parental lock in its own settings"],
-    "home/ui/WhoPage.qml": ["family.ask({ do: \"be\", who: child.id }, why => page.trouble(why))"]
+    "home/ui/WhoPage.qml": ["run: () => page.choose(child.id)"]
    }
   },
   {
@@ -56,7 +56,7 @@
    ],
    "then": "Some of the games there are not on this device yet. They come when a grown-up says yes.",
    "rests": {
-    "home/ui/Child.qml": ["return [...here.forChildren().map(Games.site), ...Games.missing()]"],
+    "home/ui/Child.qml": ["widestLast([...here.forChildren().map(Games.site), ...Games.missing()])"],
     "home/ui/ChildHome.qml": ["{ id: \"\", name: qsTr(\"Another app\"), sign: \"plus\" }", "Press what you like. A grown-up sees it after the PIN and decides.", "id: grown; visible: page.part === \"wishes\"; sign: \"lock\""],
     "home/ui/Main.qml": ["A grown-up enters the PIN and chooses one."]
    }

@@ -101,6 +101,11 @@ private:
     void opens(const QString &app, const QString &by);
     void lookAtMarket();
     bool wasLeft(const Open &open) const;
+    /// Since somebody went home from it soon after it came, or from what its app showed before. -1 if nobody did.
+    qint64 leftAgo(const Open &open) const;
+    /// Somebody wants it again, or wants it closed: then it may ask something.
+    void forgetLeft(const Open &open);
+    QString knownAs(const Open &open) const { return open.app.isEmpty() ? appOf(open) : open.app; }
     QString appOf(const Open &open) const;
     QString nameOf(const Open &open) const;
     void endRunner();
@@ -119,6 +124,7 @@ private:
     QStringList m_begun; // what they started since they have it
     QHash<QString, QString> m_behind; // For the boxes of an app that is being closed: what each is in front of.
     QElapsedTimer m_closingSince;
+    QHash<QString, QElapsedTimer> m_leftApps; // Its main window may come only after a start picture.
     QHash<QString, QString> m_opening; // From Market: each app that has no window yet, with its unit or the number of its program.
     QTimer m_looks; // while Market is in front
     QSet<QByteArray> m_ran; // the programs that were in Market's unit then

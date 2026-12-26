@@ -162,8 +162,8 @@ Window {
             else if (!window.plays && key === Qt.Key_Down) { if (!event.isAutoRepeat) { if (window.bar) window.bar = false; else window.wake() } }
             else if (key === Qt.Key_Left || key === Qt.Key_AudioRewind) window.jump(-1, event.isAutoRepeat)
             else if (key === Qt.Key_Right || key === Qt.Key_AudioForward) window.jump(1, event.isAutoRepeat)
-            else if (key === Qt.Key_MediaNext) window.say("next")
-            else if (key === Qt.Key_MediaPrevious) window.say("previous")
+            else if (key === Qt.Key_MediaNext) { if (player.next) window.say("next") }
+            else if (key === Qt.Key_MediaPrevious) { if (player.previous) window.say("previous") }
             else if ([Qt.Key_MediaPlay, Qt.Key_MediaPause, Qt.Key_MediaTogglePlayPause].includes(key)) window.toggle()
             else if (window.several && !event.isAutoRepeat && (key === Qt.Key_Menu || (key === Qt.Key_Down && window.bar))) window.choose()
             else if ([Qt.Key_Up, Qt.Key_Down, Qt.Key_Menu].includes(key)) window.wake()

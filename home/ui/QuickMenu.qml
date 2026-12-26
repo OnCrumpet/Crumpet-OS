@@ -16,7 +16,7 @@ Window {
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorBottom | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
     // The app under it keeps the keyboard, so that a film goes on. The keys are taken by keys.take().
     // Over the home screen it needs the keyboard: Qt gives the focus to one window of a program.
-    LayerShell.Window.keyboardInteractivity: windows.works && windows.atHome ? LayerShell.Window.KeyboardInteractivityExclusive : LayerShell.Window.KeyboardInteractivityNone
+    LayerShell.Window.keyboardInteractivity: windows.works && windows.atHome && open ? LayerShell.Window.KeyboardInteractivityExclusive : LayerShell.Window.KeyboardInteractivityNone
     LayerShell.Window.exclusionZone: -1
     color: "transparent"
     title: "Crumpet menu"
@@ -175,6 +175,9 @@ Window {
         Lines {
             id: lines
             focus: true
+            // Somebody who closes the menu and goes on at once must not turn the sound down in it while it
+            // slides out.
+            enabled: menu.open
             lineHeight: 76 * Look.u
             anchors { top: head.bottom; topMargin: 28 * Look.u; bottom: parent.bottom; bottomMargin: 28 * Look.u; left: parent.left; right: parent.right; leftMargin: 28 * Look.u; rightMargin: 28 * Look.u }
             list: menu.list

@@ -54,6 +54,9 @@ public:
     Q_INVOKABLE void callOff();
     /// Whether this app was left while it started, a short time ago. Without a name: whether any was.
     bool wasLeft(const QString &id) const;
+    /// Whether starting `id` may show a window of `other`: a website the browser's, a game that a launcher put
+    /// among the apps one that is only known as the launcher's.
+    bool showsIn(const QString &id, const QString &other) const;
     /// A link or a file in another app can open this one: its entry says what it opens. Yes for a window that no app is known by.
     bool canBeLedTo(const QString &id) const;
     /// Somebody has this one before them now, or will have.

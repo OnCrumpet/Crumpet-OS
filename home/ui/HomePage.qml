@@ -22,26 +22,36 @@ FocusScope {
             // Its own page for TVs works with a remote. Most sites are made for a mouse.
             { id: "youtube", web: "https://www.youtube.com/tv", name: "YouTube", about: qsTr("No account? Choose “More options”, then “Watch as guest”."), sign: "film", colour: "#7a3b52" },
             { id: "sites", web: "", name: qsTr("Other websites"), about: qsTr("Type an address or search, in Crumpet Browser."), sign: "globe", colour: "#2f5f73" },
+            { id: "io.github.oncrumpet.radio", ours: true, sign: "music", colour: "#4a5a34" },
             { id: "net.supertuxkart.SuperTuxKart", offered: true, name: "SuperTuxKart", about: qsTr("A free racing game for one or more people."), sign: "flag", colour: "#3f7048" },
             { id: "com.valvesoftware.Steam", only: "x86_64", offered: true, name: "Steam", about: qsTr("The PC games you have there. Best with a controller."), sign: "controller", colour: "#34466b" },
             { id: "bluetooth", setting: true, name: qsTr("Headphones and controllers"), about: qsTr("Connect them over Bluetooth."), sign: "headphones", colour: "#584a86" },
             { id: "children", setting: true, name: qsTr("Children on this TV?"), about: qsTr("Their own home screen, apps and time limit."), sign: "people", colour: "#2f6b5e" },
             { id: "io.github.oncrumpet.market", find: true, name: qsTr("More to find"), about: qsTr("Crumpet Market shows what runs on this device."), sign: "market", colour: "#8a4a2c" }
         ]
-        const has = id => apps.home.some(a => a.id === id) || apps.others.some(a => a.id === id)
+        const here = id => apps.home.find(a => a.id === id) || apps.others.find(a => a.id === id)
+        const has = id => !!here(id)
         return !device.suggests ? [] : all.filter(one => one.id === "children" ? family.works && family.canPin && !family.children.length
             : one.setting ? bluetooth.able && !bluetooth.devices.some(d => d.paired)
-            : one.web !== undefined ? has(browser) : one.find ? has(one.id) : has("io.github.oncrumpet.market") && !has(one.id) && (!one.only || one.only === device.machine))
+            : one.ours ? has(one.id) : one.web !== undefined ? has(browser) : one.find ? has(one.id) : has("io.github.oncrumpet.market") && !has(one.id) && (!one.only || one.only === device.machine))
+            // One of ours that is there already has a name and a sentence of its own, in every language.
+            .map(one => { const app = one.ours ? here(one.id) : null; return app ? Object.assign({}, one, { name: app.name, about: app.about || "" }) : one })
             // Its own picture says more than a drawing, where this device has one.
             .map(one => { const icon = one.id.includes(".") ? apps.pictureOf(one.id) : ""; return icon ? Object.assign({}, one, { icon: icon, sign: "" }) : one })
     }
     function begin(one) {
         if (one.setting) { wanted(one.id); return }
+        if (one.ours) {
+            const its = windows.windowOf(one.id)
+            if (its) windows.goTo(its); else apps.start(one.id)
+            return
+        }
         const web = one.web !== undefined
-        const open = windows.windowOf(web ? browser : "io.github.oncrumpet.market")
-        // Also when it is open: without an address it shows its first page again.
-        if (web) one.web ? apps.startWith(browser, one.web) : apps.start(browser)
-        else if (!one.find) apps.showInMarket(one.id)
+        const open = windows.windowOf("io.github.oncrumpet.market")
+        // Also when it is open: without an address it shows its first page again. It comes to the front by
+        // itself then. Before, it still shows the page that was open there.
+        if (web) { one.web ? apps.startWith(browser, one.web) : apps.start(browser); return }
+        if (!one.find) apps.showInMarket(one.id)
         else if (!open) apps.start(one.id)
         if (open) windows.goTo(open)
     }
@@ -225,7 +235,7 @@ FocusScope {
             }
             Hint { visible: page.moving !== ""; key: "◀ ▶"; does: qsTr("move it") }
             Hint { visible: page.moving !== ""; key: pads.buttons.ok || qsTr("OK"); does: qsTr("leave it here") }
-            Hint { id: okHint; visible: wanted && hints.roomy; wanted: !hints.few && !page.moving && page.at === "start" && page.app !== null && page.app.web === undefined && !page.app.find && !page.app.setting; key: pads.buttons.ok || qsTr("OK"); does: qsTr("see it in Crumpet Market") }
+            Hint { id: okHint; visible: wanted && hints.roomy; wanted: !hints.few && !page.moving && page.at === "start" && page.app !== null && page.app.web === undefined && !page.app.find && !page.app.setting && !page.app.ours; key: pads.buttons.ok || qsTr("OK"); does: qsTr("see it in Crumpet Market") }
             Hint { id: upHint; visible: wanted && hints.wide + width <= hints.room; wanted: !hints.few && !page.moving && page.at !== "bar" && page.at !== "news" && page.row > 0 && page.shown[page.row - 1].name === "open"; key: "▲"; does: qsTr("Open now") }
             Hint { id: holdHint; visible: wanted; wanted: !page.moving; key: pads.buttons.more || qsTr("Hold OK"); does: qsTr("more choices") }
             Hint { id: backHint; room: 620 * Look.u; visible: wanted && hints.roomy; wanted: !page.moving && page.last !== null && page.at === "home"; key: pads.buttons.back || qsTr("Back"); does: page.last ? qsTr("return to %1").arg(page.last.name) : "" }

@@ -46,7 +46,16 @@ QtObject {
     }
     readonly property string browser: "io.github.oncrumpet.browser"
     /// Every app and game that a child could be given.
-    function offers() { return [...here.forChildren().map(Games.site), ...Games.missing()] }
+    function offers() { return widestLast([...here.forChildren().map(Games.site), ...Games.missing()]) }
+    /// What leads everywhere is not the first thing that a child should see, or a grown-up give.
+    function widestLast(list) { return [...list.filter(app => !everywhere(app)), ...list.filter(everywhere)] }
+    /// The browser, or one website on a tile of its own, which is the whole browser too.
+    function everywhere(app) { return app.id === browser || !!app.web }
+    /// One press for a page that is not empty: what is made for children, and the games that are the simplest.
+    function starters() {
+        const games = Games.all.slice(0, 3).filter(game => here.has(game.id)).map(Games.drawn)
+        return [...here.forChildren().map(Games.site).filter(app => app.site), ...games, ...Games.missing().filter(game => Games.all.slice(0, 3).some(one => one.id === game.id))]
+    }
     /// Lets the child open it. What is not here yet is fetched once that was kept.
     function grant(child, app, then) {
         const { id, name, picture, limits } = child
@@ -87,6 +96,10 @@ QtObject {
         if (gone) all.ask({ do: "wish", who: child.id, app: gone, on: false }, why => { if (why) then(why); else send() })
         else then(qsTr("Those are enough wishes for now."))
     }
+    /// A wish that a grown-up answered with something else. If that fails, the wish only stays.
+    function settle(child, app, then) {
+        if (child.wishes.includes(app.id)) all.ask({ do: "wish", who: child.id, app: app.id, on: false }, then); else then()
+    }
     /// What a grown-up can give this child, once they have entered the PIN on their page: everything, or
     /// `again` only the other wishes, as whoever has the remote by then may be the child. With `film` they came
     /// for that, and go on to it from here. Every way out locks.
@@ -98,7 +111,9 @@ QtObject {
         const more = [...wishes, ...(again ? [] : [...filmWish(child), ...offers().filter(app => !child.apps.includes(app.id))].filter(app => !is(app)))].filter(app => !film || !app.film)
         const toFilm = () => lend(child, home, trouble => { home.lock(); home.say(trouble); if (!trouble) home.open() })
         if (film && !more.length) { toFilm(); return }
-        const give = app => () => careful(child, app, ask, () => grant(child, app, trouble => app.site && !trouble ? together(home, child, app, since, () => goOn(home, id, since, trouble, film)) : goOn(home, id, since, trouble, film)), home.lock)
+        const given = (app, trouble) => app.site && !trouble ? together(home, child, app, since, () => goOn(home, id, since, trouble, film)) : goOn(home, id, since, trouble, film)
+        // `refused` is what they wished for and get `app` instead of. That wish is answered.
+        const give = (app, refused) => () => careful(child, app, ask, () => grant(child, app, trouble => trouble || !refused ? given(app, trouble) : settle(child, refused, () => given(app, ""))), home.lock, null, site => give(site, app)())
         const first = film ? [{ label: qsTr("Go on to the film"), sign: "phone", run: toFilm }] : again ? [{ label: qsTr("That is all"), sign: "check", run: home.lock }] : []
         ask({ title: (again ? qsTr("What %1 also wishes for") : qsTr("Another app for %1")).arg(name), no: home.lock,
             text: more.some(app => !app.film) ? qsTr("To take one away again, hold OK on it.") : again ? "" : qsTr("Every app on this device is here already. Others come from Crumpet Market, on your own home screen."),
@@ -151,14 +166,15 @@ QtObject {
         } else allow()
     }
     /// Asks about the websites first, wherever a child is given the browser, unless its lock settles that.
-    /// `yes` gives it. `open` leads to the lock, where that can be opened.
-    function careful(child, app, ask, yes, no, open) {
-        // One website on a tile of its own is the whole browser too.
+    /// `yes` gives it. `open` leads to the lock, where that can be opened. `instead` gives a website for children.
+    function careful(child, app, ask, yes, no, open, instead) {
         const other = app.web === "other" // The lock is not there.
-        if (app.id !== browser && !app.web || !other && here.browserLock() === "home") { yes(); return }
+        if (!everywhere(app) || !other && here.browserLock() === "home") { yes(); return }
+        const web = here.forChildren().some(one => everywhere(one) && child.apps.includes(one.id)) // Then it would not be "only".
+        const small = offers().filter(one => one.site && !web && !child.apps.includes(one.id)).map(one => ({ label: qsTr("Only %1 instead").arg(one.name), sign: one.sign, about: qsTr("For small children, without the rest of the web. It has some advertising. Open it together the first time."), run: () => instead(one) }))
         const every = { label: qsTr("Every website"), sign: "globe", run: yes }, none = { label: app.web ? qsTr("Not this one") : qsTr("Not the browser"), sign: "close", run: no }
         ask({ title: qsTr("Which websites may %1 open?").arg(child.name), text: other ? known(app) : (app.web ? known(app) + " " : "") + qsTr("Without the parental lock of Crumpet Browser: all of them, and YouTube without an account. You find it there in the settings. It asks for a PIN of its own.") + " " + qsTr("On YouTube, videos for older people are then one press away."), icon: app.icon, no: no,
-            choices: open && !other ? [{ label: qsTr("Set up the lock first"), sign: "lock", about: qsTr("Opens Crumpet Browser. Come back here afterwards."), run: open }, every, none] : [none, every] })
+            choices: open && !other ? [{ label: qsTr("Set up the lock first"), sign: "lock", about: qsTr("Opens Crumpet Browser. Come back here afterwards."), run: open }, ...small, every, none] : [none, ...small, every] })
     }
     /// "On its way", and how much of it is here already.
     function onItsWay(id) { const far = here.far[id]; return far === undefined ? qsTr("On its way") : qsTr("On its way: %1%").arg(far) }
