@@ -11,6 +11,7 @@ FocusScope {
     signal changesPin()
     signal endsPin()
     signal wantsHelp()
+    signal givesAway                   // the remote, to whoever says so next
     property bool typing: false
     readonly property string spokenTitle: qsTr("Settings")
     property string section: "network"
@@ -325,6 +326,7 @@ FocusScope {
                 run: () => ask(device.trial ? { title: qsTr("Go back to the version before?"), text: qsTr("This version is new here and still being checked. Try again in a few minutes."), choices: [{ label: qsTr("All right") }] }
                     : { title: qsTr("Go back to the version before?"), text: qsTr("Version %1 starts with the next restart. Your files stay.").arg(device.previous) + older,
                         choices: [{ label: qsTr("Leave it as it is") }, { label: qsTr("Go back"), sign: "restart", run: () => device.goBackAVersion() }] }) })
+        lines.push({ kind: "says", label: qsTr("Packages of your own"), sign: "plus", about: qsTr("In the terminal, crumpet-os-update add PACKAGE adds one from Arch Linux, which is there after the next restart. “%1” under “%2” brings the terminal.").arg(qsTr("Show system tools")).arg(qsTr("Home screen")) })
         if (!still) lines.push(eraseLine())
         return lines
     }

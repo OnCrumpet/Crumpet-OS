@@ -19,8 +19,9 @@ public:
     /// Ends it, if one plays.
     Q_INVOKABLE void stop() { done(QStringLiteral("back")); }
     /// START is where it begins, in milliseconds. APP is the desktop id of the program that plays it,
-    /// for the home screen, when that is not Crumpet Photos.
-    Q_INVOKABLE void play(const QString &path, const QString &title, int turn, qint64 start = 0, const QString &app = {});
+    /// for the home screen, when that is not Crumpet Photos. AROUND says what there is besides this one:
+    /// "both", "next", "previous" or "none". A key for one that is not there does nothing then.
+    Q_INVOKABLE void play(const QString &path, const QString &title, int turn, qint64 start = 0, const QString &app = {}, const QString &around = QStringLiteral("both"));
 Q_SIGNALS:
     void playingChanged();
     /// How far it is, in milliseconds: every ten seconds, and once more before it ends by itself or

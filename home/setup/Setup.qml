@@ -124,7 +124,10 @@ Window {
         if (page === "language") return setup.languages.map(one => ({ id: one.id, label: one.name, run: () => { setup.setLanguage(one.id); window.go(1) } }))
         if (page === "country") {
             const list = setup.countries(all).map(one => ({ id: one.id, letter: one.letter || "", label: one.name, run: () => { setup.setCountry(one.id); window.go(1) } }))
-            if (!all) list.push({ label: qsTr("Another country"), kind: "go", run: () => { all = true; window.turn() } })
+            // English and Spanish are chosen by people who live anywhere: after the largest countries, which come
+            // first there, not after all twenty.
+            const large = setup.countries(all).filter(one => one.large).length
+            if (!all) list.splice(large || list.length, 0, { label: qsTr("Another country"), kind: "go", run: () => { all = true; window.turn() } })
             return all ? lines.lettered(list) : list
         }
         if (page === "zone") return setup.zones().map(one => ({ id: one.id, likely: one.likely === true, label: one.name, about: (one.others || []).join(", "), says: one.time, run: () => { setup.setZone(one.id); window.go(1) } }))

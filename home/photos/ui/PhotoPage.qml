@@ -196,14 +196,17 @@ FocusScope {
             rest.restart()
             const straight = page.straight
             page.straight = false
-            if (straight && how !== "next" && how !== "previous") {
+            // With no other one there, back to the album. More can still be found while a video plays, so
+            // the player is not told beforehand.
+            const other = how === "next" && page.index + 1 < library.count || how === "previous" && page.index > 0
+            if (straight && !other) {
                 if (how === "failed") page.tell(qsTr("This video cannot be played"))
                 page.leave(page.index)
             } else if (how === "failed") {
                 page.tell(qsTr("This video cannot be played"))
                 if (page.playing) page.next()
-            } else if (how === "next") { if (page.playing) page.next(); else page.go(page.index + 1) }
-            else if (how === "previous") page.go(page.playing ? page.after(page.index, -1) : page.index - 1)
+            } else if (how === "next" && (page.playing || other)) { if (page.playing) page.next(); else page.go(page.index + 1) }
+            else if (how === "previous" && (page.playing || other)) page.go(page.playing ? page.after(page.index, -1) : page.index - 1)
             else if (how === "end" && page.playing) page.next()
             else { page.playing = false; page.bar = true; hide.restart() }
         }

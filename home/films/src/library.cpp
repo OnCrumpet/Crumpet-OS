@@ -560,7 +560,10 @@ void Library::playPart(qint64 from)
         return;
     }
     const QString name = known.title->series ? known.title->name + u" · "_s + numberOf(known.title->pieces[m_plays.piece]) : known.title->name;
-    const auto go = [this, turn, from, fail, name, share = known.place->share != nullptr](const QString &base, const QString &trouble) {
+    // Which episodes there are to go to. A film has none, and "next" does not end it.
+    const bool next = known.title->series && m_plays.piece + 1 < known.title->pieces.size(), previous = known.title->series && m_plays.piece > 0;
+    const QString around = next && previous ? u"both"_s : next ? u"next"_s : previous ? u"previous"_s : u"none"_s;
+    const auto go = [this, turn, from, fail, name, around, share = known.place->share != nullptr](const QString &base, const QString &trouble) {
         if (m_left || !m_plays.running || m_plays.turn != turn)
             return;
         if (!trouble.isEmpty() || (share && base.isEmpty())) {
@@ -573,7 +576,7 @@ void Library::playPart(qint64 from)
             return;
         }
         m_plays.started = true;
-        Q_EMIT start(path, name, from);
+        Q_EMIT start(path, name, from, around);
     };
     Q_EMIT opening(name);
     if (known.place->share)

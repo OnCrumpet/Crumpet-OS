@@ -35,7 +35,7 @@ FocusScope {
         const put = away.map(app => Object.assign({}, Games.drawn(app), { aside: true }))
         if (!family.rules.may_wish) return put
         const here = apps.forChildren().filter(app => !has.some(one => one.id === app.id))
-        return [...put, ...here.map(Games.drawn), ...Games.missing(has).filter(game => !(child.apps || []).includes(game.id))]
+        return [...put, ...Child.widestLast([...here.map(Games.drawn), ...Games.missing(has).filter(game => !(child.apps || []).includes(game.id))])]
     }
     function toStart() { part = ""; grid.currentIndex = 0; grid.stay = list[0].id; grid.positionViewAtBeginning(); grid.forceActiveFocus() }
     property string came: ""           // the app the remote was on before
@@ -191,8 +191,15 @@ FocusScope {
         // The list is made anew when an app comes or goes. A new model goes to its first by itself.
         property string stay: ""
         property bool filling: false
+        property var had: null         // what was on the page
         function fill() {
             filling = true
+            // From the plus to what a grown-up just gave. Somebody else's page starts with toStart().
+            if (page.part === "") {
+                const come = had && stay === "" ? page.list.find(app => !had.includes(app.id)) : null
+                if (come) stay = come.id
+                had = page.list.map(app => app.id)
+            }
             model = page.list
             currentIndex = Math.max(0, page.list.findIndex(app => app.id === stay))
             filling = false

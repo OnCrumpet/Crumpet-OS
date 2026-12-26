@@ -428,7 +428,7 @@ void Apps::begin(const QString &id, const QList<QUrl> &urls)
     m_starting = about(id);
     m_process = m_waits = 0;
     inFrontIs(id);
-    m_left.remove(decide::isWebApp(id) ? u"io.github.oncrumpet.browser"_s : id);
+    m_left.removeIf([&](const auto &left) { return showsIn(id, left.key()); }); // Somebody wants it again.
     m_waited.start();
     Q_EMIT startingChanged();
     run(app, urls);
@@ -486,6 +486,14 @@ void Apps::callOff()
             m_calledOff = m_begins;
     }
     leave();
+}
+
+bool Apps::showsIn(const QString &id, const QString &other) const
+{
+    if (id == other || (decide::isWebApp(id) && other == "io.github.oncrumpet.browser"_L1))
+        return true;
+    const auto one = service(id), its = service(other);
+    return one && its && decide::startOneProgram(KShell::splitArgs(one->exec()), KShell::splitArgs(its->exec()));
 }
 
 bool Apps::wasLeft(const QString &id) const

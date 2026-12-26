@@ -9,7 +9,7 @@ mkdir -p fetched
 get() {
   if ! echo "$3  fetched/$3" | sha256sum -c --status 2> /dev/null; then
     curl -fsSL --retry 3 "https://$1" -o "$new/$2" || { echo "This did not come: https://$1" >&2; return 1; }
-    echo "$3  $new/$2" | sha256sum -c --quiet
+    echo "$3  $new/$2" | sha256sum -c --quiet || return 1
     mv "$new/$2" "fetched/$3"
   fi
   cp "fetched/$3" "$new/$2"
@@ -38,4 +38,6 @@ mkdir "$new/sources"
 while read -r name what sum; do
   get "codeload.github.com/KDE/$name/tar.gz/$what" "sources/$name.tar.gz" "$sum"
 done < <(grep -v '^#' mkosi.profiles/phone/calls/sources)
+# Earlier versions would fill the cache on GitHub.
+for old in fetched/*; do grep -qF "${old##*/}" fetch-apps.sh mkosi.profiles/phone/calls/sources || rm -f "$old"; done
 chmod 755 "$new"; rm -rf apps; mv "$new" apps; trap - EXIT

@@ -90,6 +90,22 @@ QString startedBy(const QStringList &command)
     return app == command.end() ? QString() : *app;
 }
 
+bool startOneProgram(const QStringList &one, const QStringList &other)
+{
+    if (const QString app = startedBy(one); !app.isEmpty())
+        return app == startedBy(other);
+    // Elsewhere one name can stand for many: wine, python. What a launcher put there hands it an address.
+    const auto handed = [](const QString &word) { return word.contains(QLatin1String("://")); };
+    if (std::none_of(one.begin(), one.end(), handed) && std::none_of(other.begin(), other.end(), handed))
+        return false;
+    const auto program = [](const QStringList &command) {
+        const auto name = std::find_if(command.begin(), command.end(), [](const QString &word) { return word != QLatin1String("env") && !word.contains(QLatin1Char('=')); });
+        return name == command.end() ? QString() : name->section(QLatin1Char('/'), -1);
+    };
+    const QString first = program(one);
+    return !first.isEmpty() && first == program(other);
+}
+
 bool isOnlyAnEntry(const QString &id)
 {
     return id.startsWith(webOfMarket);
@@ -384,6 +400,16 @@ bool madeForDesk(const QString &app, const QStringList &categories)
 bool knowsBack(const QStringList &categories)
 {
     return categories.contains(QLatin1String("WebBrowser")) || categories.contains(QLatin1String("FileManager"));
+}
+
+bool staysBehind(const Asks &asks)
+{
+    using namespace Qt::StringLiterals;
+    if (!asks.atHome || asks.wanted || asks.leftAgo < 0 || asks.leftAgo >= 180000)
+        return false;
+    // Websites all show in the browser's window.
+    const bool again = !asks.starts.isEmpty() && (asks.app.isEmpty() || asks.app == asks.starts || (isWebApp(asks.starts) && asks.app == "io.github.oncrumpet.browser"_L1));
+    return !again;
 }
 
 bool beginsWithPointer(const QString &app, const QStringList &categories, const QStringList &plugged)

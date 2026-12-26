@@ -208,6 +208,11 @@ private Q_SLOTS:
         QVERIFY(startedBy({"/usr/lib/crumpet-browser/crumpet-browser", "--type=renderer"}).isEmpty() && startedBy({"flatpak", "install", "tv.kodi.Kodi"}).isEmpty());
         QVERIFY(startedBy({}).isEmpty() && startedBy({"flatpak", "run"}).isEmpty() && startedBy({"sh", "run", "tv.kodi.Kodi"}).isEmpty());
         QCOMPARE(of(site, there, "", {QStringLiteral("--app=netflix-1")}), QString());
+        const QStringList steam{"/usr/bin/steam", "%U"}, boxed{"/usr/bin/flatpak", "run", "--command=start", "org.example.Launcher", "@@u", "%U", "@@"};
+        QVERIFY(startOneProgram(steam, {"steam", "steam://rungameid/620"}) && startOneProgram({"env", "LANG=de", "steam", "steam://rungameid/620"}, steam));
+        QVERIFY(startOneProgram(boxed, {"flatpak", "run", "org.example.Launcher", "launcher://game"}));
+        QVERIFY(!startOneProgram(boxed, {"flatpak", "run", "tv.kodi.Kodi"}) && !startOneProgram(steam, {"kodi", "steam://a"}) && !startOneProgram(boxed, steam));
+        QVERIFY(!startOneProgram({"wine", "/a.exe"}, {"wine", "/b.exe"}) && !startOneProgram({"flatpak", "install"}, {"flatpak", "install"}) && !startOneProgram({}, {}));
     }
     void theRowKeepsItsOrder()
     {
@@ -373,6 +378,27 @@ private Q_SLOTS:
         QVERIFY(g.stays());
         QCOMPARE(g.letGo(), Grip::Release);
         QVERIFY(!g.stays());
+    }
+    void aLoadingAppStaysBehind()
+    {
+        const auto app = QStringLiteral("org.example.Stars"), other = QStringLiteral("org.example.Paint");
+        QVERIFY(staysBehind({true, false, 5000, app, {}}));
+        QVERIFY(staysBehind({true, false, 5000, app, other})); // Another one is awaited.
+        QVERIFY(!staysBehind({false, false, 5000, app, {}})); // Files or Market may have led to it.
+        QVERIFY(!staysBehind({true, true, 5000, app, {}}));
+        QVERIFY(!staysBehind({true, false, -1, app, {}}));
+        QVERIFY(!staysBehind({true, false, 180000, app, {}}));
+        QVERIFY(!staysBehind({true, false, 5000, app, app})); // Started once more.
+        QVERIFY(!staysBehind({true, false, 5000, {}, other})); // It can be the awaited one.
+        const auto browser = QStringLiteral("io.github.oncrumpet.browser");
+        QVERIFY(!staysBehind({true, false, 5000, browser, browser + QStringLiteral(".app-film")}));
+    }
+    void someAppsKnowBack()
+    {
+        QVERIFY(knowsBack({QStringLiteral("Network"), QStringLiteral("WebBrowser")}));
+        QVERIFY(knowsBack({QStringLiteral("FileManager")}));
+        QVERIFY(!knowsBack({QStringLiteral("Game"), QStringLiteral("CardGame")}));
+        QVERIFY(!knowsBack({}));
     }
     void thePointerStartsSlowly()
     {

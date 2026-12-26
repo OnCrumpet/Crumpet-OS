@@ -20,13 +20,18 @@ class Player : public QObject
     Q_PROPERTY(int turn MEMBER m_turn CONSTANT)
     /// Where it begins, in milliseconds.
     Q_PROPERTY(qint64 start MEMBER m_start CONSTANT)
+    /// Whether the app has one after this, and one before.
+    Q_PROPERTY(bool next MEMBER m_next CONSTANT)
+    Q_PROPERTY(bool previous MEMBER m_previous CONSTANT)
     /// Whether it can show one picture after another.
     Q_PROPERTY(bool steps READ steps NOTIFY stepsChanged)
     Q_PROPERTY(bool playing MEMBER m_playing WRITE setPlaying)
 public:
-    Player(const QString &file, const QString &title, int turn, qint64 start);
+    Player(const QString &file, const QString &title, int turn, qint64 start, const QByteArray &around);
     QUrl file() const;
     bool playing() const { return m_playing; }
+    bool next() const { return m_next; }
+    bool previous() const { return m_previous; }
     bool steps() const { return m_canStep; }
     QString title() const { return m_title; }
     void setPlaying(bool playing);
@@ -56,7 +61,7 @@ private:
     int m_turn;
     qint64 m_start, m_place = -1, m_duration = 0, m_told = -1;
     QElapsedTimer m_since;
-    bool m_playing = false, m_canStep = true;
+    bool m_playing = false, m_canStep = true, m_next, m_previous;
 };
 
 class MprisApp : public QDBusAbstractAdaptor
@@ -101,8 +106,8 @@ class MprisPlayer : public QDBusAbstractAdaptor
     Q_PROPERTY(double MinimumRate READ one)
     Q_PROPERTY(double MaximumRate READ one)
     Q_PROPERTY(qlonglong Position READ position)
-    Q_PROPERTY(bool CanGoNext READ yes)
-    Q_PROPERTY(bool CanGoPrevious READ yes)
+    Q_PROPERTY(bool CanGoNext READ next)
+    Q_PROPERTY(bool CanGoPrevious READ previous)
     Q_PROPERTY(bool CanPlay READ yes)
     Q_PROPERTY(bool CanPause READ yes)
     Q_PROPERTY(bool CanSeek READ no)
@@ -115,13 +120,15 @@ public:
     qlonglong position() const { return 0; }
     bool yes() const { return true; }
     bool no() const { return false; }
+    bool next() const { return m_player->next(); }
+    bool previous() const { return m_player->previous(); }
 public Q_SLOTS:
     void Play() { Q_EMIT m_player->play(); }
     void Pause() { Q_EMIT m_player->pause(); }
     void PlayPause() { m_player->playing() ? Pause() : Play(); }
     void Stop() { m_player->say(QStringLiteral("back")); }
-    void Next() { m_player->say(QStringLiteral("next")); }
-    void Previous() { m_player->say(QStringLiteral("previous")); }
+    void Next() { if (next()) m_player->say(QStringLiteral("next")); }
+    void Previous() { if (previous()) m_player->say(QStringLiteral("previous")); }
 private:
     Player *m_player;
 };

@@ -59,6 +59,8 @@ bool isWebApp(const QString &id);
 bool opensOurBrowser(const QStringList &exec);
 /// Which app a program with this command line opens, or an empty text: of Flatpak and of our browser.
 QString startedBy(const QStringList &command);
+/// Whether both command lines start one program, as a games launcher and a game that it put among the apps.
+bool startOneProgram(const QStringList &one, const QStringList &other);
 /// One that Crumpet Market put there. The browser knows nothing of it, so what is open or signed in
 /// stays, and Market lists it until it is removed there too.
 bool isOnlyAnEntry(const QString &id);
@@ -146,6 +148,17 @@ bool onlyKnowsMouse(const QString &app);
 bool madeForDesk(const QString &app, const QStringList &categories);
 /// Whether it goes back a page or a folder with the key Back, which others made for a mouse do not know.
 bool knowsBack(const QStringList &categories);
+
+/// A window that wants to be in front by itself. A big app does so once more when it has loaded.
+struct Asks {
+    bool atHome = false;  ///< nothing else is in front
+    bool wanted = false;  ///< somebody chose this window, or closed the one before it
+    qint64 leftAgo = -1;  ///< how long ago somebody left it, or its app, soon after it came
+    QString app;          ///< empty when it is not known
+    QString starts;       ///< the app that somebody waits for now
+};
+/// Whether it stays behind the home screen.
+bool staysBehind(const Asks &asks);
 /// Whether the arrows move a pointer in it before anybody chose. `plugged`: the kinds of things::Thing here.
 /// In an app made for a desk not where a mouse or a keyboard is: its Enter would click instead of ending a line.
 bool beginsWithPointer(const QString &app, const QStringList &categories, const QStringList &plugged);

@@ -575,6 +575,13 @@
  "Open %1 together now?": "现在一起打开 %1 吗？",
  "The first time, it asks a parent a few questions, such as your year of birth and how old %1 is. After that it opens by itself. No account is needed: choose “Skip” there.": "第一次会问家长几个问题，比如您的出生年份和 %1 的年龄。之后会直接打开。不需要账号：请在那里选择“跳过”。",
  "Whoever opens it first gives the answers.": "谁先打开，就由谁回答。",
+ "Only %1 instead": "改为只用 %1",
+ "For small children, without the rest of the web. It has some advertising. Open it together the first time.": "适合幼儿，不含其他网络内容。有少量广告。第一次请一起打开。",
+ "Something to start with for %1?": "先给 %1 准备一些内容？",
+ "The games are free, and are downloaded from Flathub.": "游戏免费，从 Flathub 下载。",
+ "%1 has some advertising. Open it together the first time: whoever opens it first answers the questions for parents.": "%1 有少量广告。第一次请一起打开：谁先打开，就由谁回答给家长的问题。",
+ "Yes, these": "好，就这些",
+ "Choose myself": "自己选择",
  "Open it now": "现在打开",
  "Always without the PIN?": "以后都不用 PIN 码？",
  "With the PIN once more, a grown-up lets %1 show films from the same phone from now on.": "再输入一次 PIN 码，大人就允许 %1 从现在起用同一部手机放电影。",
@@ -589,5 +596,7 @@
  "Back again leads to the home screen": "再按一次返回键可回到主屏幕",
  "Remove it and close Crumpet Browser": "移除并关闭 Crumpet Browser",
  "Its page may still be open there.": "它的页面可能仍在其中打开。",
- "Crumpet Browser stays open.": "Crumpet Browser 会保持打开。"
+ "Crumpet Browser stays open.": "Crumpet Browser 会保持打开。",
+ "Packages of your own": "自己的软件包",
+ "In the terminal, crumpet-os-update add PACKAGE adds one from Arch Linux, which is there after the next restart. “%1” under “%2” brings the terminal.": "在终端中，crumpet-os-update add 软件包 会从 Arch Linux 添加一个，下次重新启动后可用。打开“%2”里的“%1”，就能看到终端。"
 }

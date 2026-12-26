@@ -81,8 +81,8 @@ Q_SIGNALS:
     void freshChanged();
     /// It is asked for, which can take a while with a shared folder.
     void opening(const QString &title);
-    /// The player is to start with this.
-    void start(const QString &path, const QString &title, qint64 from);
+    /// The player is to start with this. around: whether "next" and "previous" lead anywhere, in Film's words.
+    void start(const QString &path, const QString &title, qint64 from, const QString &around);
     /// It came back: with the piece that is next now.
     void back(const QString &id, int piece);
     /// Something to tell the person.
