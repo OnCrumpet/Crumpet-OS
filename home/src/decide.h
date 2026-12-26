@@ -47,6 +47,10 @@ bool mayLeave(const QString &id, const QString &path, const QStringList &allowed
 /// Whether this is how the service names a child: it becomes the name of a folder.
 bool isChild(const QString &id);
 
+/// The video on YouTube that Crumpet Browser says was in front when it closed, as an address that starts at that second, or nothing.
+/// `tabs` is its file tabs.json (its src/shared/tabs.ts, from version 0.6.1). Private pages are never in there.
+QString leftVideo(const QByteArray &tabs);
+
 /// Whether the browser is still where a video of `host` was: `opened`: something was opened in it from the home
 /// screen since, `now` the last address, or nothing for its own first page.
 bool isStillOn(const QString &host, bool opened, const QString &now);

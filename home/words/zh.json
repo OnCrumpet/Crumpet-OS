@@ -651,5 +651,6 @@
  "Take the picture away": "移除图片",
  "%1 is as you left it": "%1 保持您离开时的样子",
  "For its first page, hold OK on it on the home screen.": "要打开首页，请在主屏幕上对它长按 OK。",
- "Start from its first page": "从首页开始"
+ "Start from its first page": "从首页开始",
+ "Goes on where you stopped. For its first page, hold OK.": "从停下的地方继续。要打开首页，请长按 OK。"
 }

@@ -885,6 +885,19 @@ private Q_SLOTS:
         QVERIFY(!soundIs("bluez_output.AA_BB.1", card, "hdmi"));
         QVERIFY(!soundIs("auto_null", "", "hdmi"));
     }
+    void aStoppedVideoIsFoundAgain()
+    {
+        const auto tabs = [](const QByteArray &url, const QByteArray &more) { return QByteArray("{\"tabs\":[{\"url\":\"https://example.org/\",\"title\":\"\"},{\"url\":\"" + url + "\",\"title\":\"YouTube\"" + more + "}]}"); };
+        const QByteArray film = "https://www.youtube.com/tv?a=7#/watch?list=x&v=aqz-KE-bpKQ", stopped = ",\"video\":{\"at\":80,\"length\":635},\"front\":true";
+        QCOMPARE(leftVideo(tabs(film, stopped)), QStringLiteral("https://www.youtube.com/tv#/watch?v=aqz-KE-bpKQ&t=80"));
+        QCOMPARE(leftVideo(tabs(film, ",\"front\":true")), QString()); // not begun, or over
+        QCOMPARE(leftVideo(tabs(film, ",\"video\":{\"at\":80,\"length\":635}")), QString()); // something else was in front
+        QCOMPARE(leftVideo(tabs("https://www.youtube.com/tv#/", stopped)), QString());
+        QCOMPARE(leftVideo(tabs("https://example.org/tv#/watch?v=aqz-KE-bpKQ", stopped)), QString());
+        QCOMPARE(leftVideo(tabs("https://www.youtube.com/tv#/watch?v=aqz-KE-bpKQ%26x", stopped)), QString());
+        for (const char *odd : {"", "[]", "{\"tabs\":3}", "{\"tabs\":[3]}"})
+            QCOMPARE(leftVideo(odd), QString());
+    }
     void theBrowserIsCalledAfterItsSite()
     {
         const QString tube = QStringLiteral("youtube.com"), same = QStringLiteral("https://www.youtube.com/tv?a=1#/search?q=knitting");

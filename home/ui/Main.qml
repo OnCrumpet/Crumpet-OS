@@ -606,7 +606,7 @@ Window {
             { label: qsTr("Remove it"), sign: "bin", danger: true, about: browser ? qsTr("Its page may still be open in Crumpet Browser.") : "", run: away }] })
     }
     function options(app, isWindow, group) {
-        const afresh = app.web && home.stopped(app) ? [{ label: qsTr("Start from its first page"), sign: "restart", run: () => home.begin(app, true) }] : []
+        const afresh = app.web && home.goesOn(app) ? [{ label: qsTr("Start from its first page"), sign: "restart", run: () => home.begin(app, true) }] : []
         if (app.idea) {
             sheet.from = home
             sheet.ask({ title: app.name, text: app.about, choices: [

@@ -651,5 +651,6 @@
  "Take the picture away": "背景写真を外す",
  "%1 is as you left it": "%1は前回の続きです",
  "For its first page, hold OK on it on the home screen.": "最初のページを開くには、ホーム画面でOKを長押しします。",
- "Start from its first page": "最初のページから始める"
+ "Start from its first page": "最初のページから始める",
+ "Goes on where you stopped. For its first page, hold OK.": "止めたところから続きます。最初のページはOKを長押し。"
 }
