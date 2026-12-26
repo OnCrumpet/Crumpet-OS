@@ -301,7 +301,15 @@ Window {
         target: corner
         function onRoom(name) { notes.say({ topic: "corner", icon: "dialog-information", title: qsTr("%1 is small now").arg(name), text: qsTr("Open what you want to see large. Hold Home for the small picture.") }) }
         function onRefused(name) { notes.say({ topic: "corner", icon: "dialog-warning", title: qsTr("%1 cannot be a small picture").arg(name), text: qsTr("It only works as large as it is. It goes on as before.") }) }
+        function onWouldEnd(name, small) {
+            sheet.from = settings.shown ? settings : home
+            sheet.ask({ title: qsTr("Open %1 instead of the small picture?").arg(name), text: qsTr("%1 shows one page at a time. The one in the corner would close.").arg(small), choices: [
+                { label: qsTr("Open %1").arg(name), sign: "open", run: () => corner.goAhead() },
+                { label: qsTr("Keep the small picture"), sign: "corner" }] })
+        }
     }
+    // With large words a question is wider, and the small picture would hide some of its text there. In its corner it hides less.
+    Binding { target: corner; property: "atHome"; value: windows.atHome && home.opacity === 1 && !settings.shown && !starting.shown && !(sheet.shown && device.size > 1) ? home.cornerPlace : Qt.rect(0, 0, 0, 0) }
     /// The app that hears the keys: none with anything of ours over it, or a PIN to enter.
     readonly property string hears: {
         const free = !windows.atHome && !menu.open && !pinPage.open && !ringing.open && !window.shut

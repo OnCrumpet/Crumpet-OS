@@ -616,5 +616,9 @@
  "%1 is small now": "%1 已缩小",
  "Open what you want to see large. Hold Home for the small picture.": "打开你想放大观看的内容。长按主页键可控制小画面。",
  "%1 cannot be a small picture": "%1 无法变成小画面",
- "It only works as large as it is. It goes on as before.": "此应用只能以大画面运行，会照常继续。"
+ "It only works as large as it is. It goes on as before.": "此应用只能以大画面运行，会照常继续。",
+ "Open %1 instead of the small picture?": "要打开 %1 并关闭小画面吗？",
+ "%1 shows one page at a time. The one in the corner would close.": "%1 一次只能显示一个页面。角落里的页面会关闭。",
+ "Open %1": "打开 %1",
+ "Keep the small picture": "保留小画面"
 }

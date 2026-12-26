@@ -616,5 +616,9 @@
  "%1 is small now": "%1: теперь маленькая картинка",
  "Open what you want to see large. Hold Home for the small picture.": "Откройте то, что хотите смотреть крупно. Чтобы управлять маленькой картинкой, удерживайте кнопку «Домой».",
  "%1 cannot be a small picture": "%1 нельзя сделать маленькой картинкой",
- "It only works as large as it is. It goes on as before.": "Это приложение работает только крупно. Всё продолжается как прежде."
+ "It only works as large as it is. It goes on as before.": "Это приложение работает только крупно. Всё продолжается как прежде.",
+ "Open %1 instead of the small picture?": "Открыть %1 вместо маленькой картинки?",
+ "%1 shows one page at a time. The one in the corner would close.": "%1 показывает только одну страницу. Та, что в углу, закроется.",
+ "Open %1": "Открыть %1",
+ "Keep the small picture": "Оставить маленькую картинку"
 }

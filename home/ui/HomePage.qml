@@ -88,6 +88,14 @@ FocusScope {
     // With large words the screen holds less. The row with its names has to fit, and so has a bit of
     // the next one, or nobody would know that there is more. What is over it makes room.
     readonly property real rowsAt: Math.min(548, height / Look.u - (item ? item.height / Look.u : 330) - 8, Math.max(335, height / Look.u - 400))
+    /// Where the small second picture is while one sees this page, as parts of it. In a corner it would lie over tiles.
+    /// No wider than the space beside a question (Sheet.qml). Empty: there is no room, as with news.
+    readonly property rect cornerPlace: {
+        const high = Math.min(0.26 * height, glance.room * Look.u), wide = high * width / height
+        if (hasNews || !(high >= 0.18 * height)) return Qt.rect(0, 0, 0, 0)
+        return Qt.rect((place.rightToLeft ? glance.x : glance.x + glance.width - wide) / width, glance.y / height, wide / width, high / height)
+    }
+    readonly property bool hasSmall: !!corner.now.window && cornerPlace.width > 0
     readonly property real heroAt: Math.max(130, Math.min(212, rowsAt - 336))
 
     function rowOf(name) {
@@ -204,7 +212,7 @@ FocusScope {
         readonly property bool brief: page.rowsAt - page.heroAt < 260
         anchors { left: parent.left; leftMargin: Look.side }
         y: page.heroAt * Look.u
-        width: glance.visible ? parent.width - 2 * Look.side - glance.width - 60 * Look.u : brief ? parent.width - 2 * Look.side : parent.width * 0.7
+        width: glance.visible || page.hasSmall ? parent.width - 2 * Look.side - glance.width - 60 * Look.u : brief ? parent.width - 2 * Look.side : parent.width * 0.7
         spacing: 14 * Look.u
         opacity: page.at === "bar" || page.at === "news" ? 0.35 : 1
         Behavior on opacity { NumberAnimation { duration: Look.quick } }
@@ -236,7 +244,7 @@ FocusScope {
             // The other two are only there when all fit.
             readonly property bool roomy: wide <= room
             readonly property real wide: [okHint, holdHint, backHint, homeHint].reduce((sum, one) => sum + (one.wanted ? one.width + spacing : 0), 0)
-            readonly property real room: glance.visible ? hero.width : page.width - 2 * Look.side
+            readonly property real room: glance.visible || page.hasSmall ? hero.width : page.width - 2 * Look.side
             anchors.left: parent.left
             readonly property bool few: page.rowsAt - page.heroAt < 300 // only what matters most
             id: hints
@@ -272,7 +280,7 @@ FocusScope {
         readonly property var open: page.app && page.at !== "bar" && page.lastRow !== "open" && page.lastRow !== "start" ? windows.open.find(w => w.id === page.app.id) : null
         readonly property real room: page.rowsAt - 150 - 36
         readonly property bool twice: page.row + 1 < page.shown.length && page.shown[page.row + 1].name === "open"
-        visible: !!open && !twice && before.status === Image.Ready && room >= 200 && !hasNews
+        visible: !!open && !twice && before.status === Image.Ready && room >= 200 && !hasNews && !page.hasSmall
         anchors { right: parent.right; rightMargin: Look.side }
         y: 150 * Look.u
         height: Math.min(340, room) * Look.u
