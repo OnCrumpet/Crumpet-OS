@@ -64,7 +64,8 @@ and updates, so a remote is enough for these.
 whole row in Settings > Home screen. The list is `starters` in `ui/HomePage.qml`. An app
 is shown in Crumpet Market, and nothing is added without the person. It has its own picture where
 Flatpak already keeps one on this device, and a drawing where not. Nothing is fetched for that.
-What was taken off the row, or removed as an app, stays away until the row is switched on again.
+"Free TV channels" opens Pluto TV's website, and shows only in the countries of `freeTv` there: look at
+https://pluto.tv/sitemap when you change that list. What was taken off the row, or removed as an app, stays away until the row is switched on again.
 
 The keyboard on the screen follows the chosen keyboard and language. Holding OK on a letter offers
 the ones like it. Which letters there are is in `ui/letters.mjs`; Chinese signs come by their sound
