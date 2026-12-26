@@ -21,6 +21,7 @@ Item {
     QtObject { id: playing; property bool plays: false; property var now: ({}) }
     HomePage { id: page; anchors.fill: parent; focus: true }
     Item { id: other }
+    Component { id: again; HomePage {} }
 
     TestCase {
         name: "Back"
@@ -282,6 +283,22 @@ Item {
                 compare(top.called[0], browser)
                 compare(top.went, "")
             }
+            // The same address opened anew: nothing has played there since.
+            playing.plays = true
+            page.begin(tube, true)
+            playing.plays = false
+            compare(press(tube, false, true), browser)
+            // Two tiles for one site: each only to its own video.
+            place.country = "US"
+            const [films, soaps] = ["freetv", "daytime"].map(id => page.ideas.find(one => one.id === id))
+            playing.now = { id: browser, title: "pluto.tv" }
+            apps.opened = films.web
+            compare(press(soaps), browser)
+            compare(press(films), "third")
+            apps.opened = soaps.web
+            compare(press(soaps), "third")
+            place.country = ""
+            playing.now = { id: browser, title: "youtube.com" }
             // Opened in the browser itself.
             apps.opened = ""
             compare(press(tube), "third")
@@ -299,8 +316,13 @@ Item {
             verify(tube().about.startsWith("Goes on"), tube().about)
             verify(page.goesOn(tube()))
             verify(/^https:\/\/www\.youtube\.com\/tv\?a=\d+#\/watch\?v=aqz-KE-bpKQ&t=80$/.test(press()))
-            page.cameBackAt = 0
+            // Also when it was called off while the browser was still starting.
+            verify(press().includes("&t=80"))
             compare(press(true), tube().web)
+            // The TV was restarted: nothing closes then.
+            const anew = again.createObject(top)
+            verify(anew.ideas.find(one => one.id === "youtube").about.startsWith("Goes on"))
+            anew.destroy()
             // Only on its own tile, and not while the browser is open.
             top.called = []
             page.begin(page.ideas.find(one => one.id === "freetv"))

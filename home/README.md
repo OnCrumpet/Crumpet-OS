@@ -71,7 +71,10 @@ whole row in Settings > Home screen. The list is `starters` in `ui/HomePage.qml`
 is shown in Crumpet Market, and nothing is added without the person. It has its own picture where
 Flatpak already keeps one on this device, and a drawing where not. Nothing is fetched for that.
 "TV: films and series" opens Pluto TV's website, and shows only in the countries of `films` in `ui/OnTv.qml`: look at
-https://pluto.tv/sitemap when you change that list. "News on TV" opens one broadcaster's page
+https://pluto.tv/sitemap when you change that list. In the United States "Game shows, soaps" (`daytime`)
+opens its page of those channels. In China, where YouTube does not open, there are channels of the national broadcaster's website instead (`inChina`), and a
+TV in Chinese elsewhere searches YouTube (`inChinese`). YouTube's tile goes on with the video that was stopped before the browser was closed, which
+Crumpet Browser writes down in its `tabs.json` from version 0.6.1 (`Apps::leftVideo`). "News on TV" opens one broadcaster's page
 in YouTube for TVs, by country and in the language of the TV (`news` there): a broadcast's own address dies when a new one is started, the page's does not. What was taken off the row, or removed as an app, stays away until the row is switched on again. A removed website leaves the ready-made tile.
 
 What somebody likes to watch stands before the apps in the first row (`liked`). The first setup asks for

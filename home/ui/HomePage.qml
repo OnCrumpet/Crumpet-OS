@@ -69,8 +69,10 @@ FocusScope {
     /// A tile for a broadcaster always leads to what is on now, and one for a search only to a video that was chosen there.
     function stopped(one) {
         const site = hostOf(one.web), last = lastSite()
+        // Pluto TV's films and its soaps are two tiles for one site, and so are the channels in China.
+        const shares = !!one.web && ideas.some(other => other.id !== one.id && other.web && !other.web.includes("#") && hostOf(other.web) === site)
         return !!windows.windowOf(browser) && playing.now.id === browser && !!site && playing.now.title === site
-            && playedAt === apps.site() && (one.web.includes("#/search") ? last === one.web : !one.web.includes("#") && !last.includes("#/channel"))
+            && playedAt === apps.site() && (one.web.includes("#/search") || shares ? last === one.web : !one.web.includes("#") && !last.includes("#/channel"))
     }
     /// The address that was open when a video last began there. After another one was opened nothing has played yet, and a site such as YouTube
     /// forgets a list of results while it is out of sight.
@@ -110,9 +112,9 @@ FocusScope {
         const web = one.web !== undefined
         if (web && !afresh && Date.now() - cameBackAt < 1500) return // OK pressed twice, before the browser is in front
         if (web && !afresh && stopped(one) && Date.now() - cameBackAt > 20000) { cameBackAt = Date.now(); windows.goTo(windows.windowOf(browser)); cameBack(one.name); return }
-        const before = one.id === "youtube" && !afresh && !windows.windowOf(browser) && Date.now() - cameBackAt > 20000 ? apps.leftVideo() : ""
+        const before = one.id === "youtube" && !afresh && !windows.windowOf(browser) ? apps.leftVideo() : ""
         if (web) playedAt = null
-        if (before) { cameBackAt = Date.now(); apps.startWith(browser, anew(before), { name: one.name, sign: one.sign, colour: one.colour }); cameBack(one.name); return }
+        if (before) { apps.startWith(browser, anew(before), { name: one.name, sign: one.sign, colour: one.colour }); return }
         const open = windows.windowOf("io.github.oncrumpet.market")
         // Also when it is open: without an address it shows its first page again. It comes to the front by
         // itself then. Before, it still shows the page that was open there.
@@ -186,7 +188,7 @@ FocusScope {
         else if (open) { open.goTo(one.window); mark("open") }
     }
     /// The tile on the first row for the site that was opened last from here, if there is one.
-    function siteTile() { const site = hostOf(apps.site()); return site ? liked.find(a => a.web && !a.web.includes("#") && hostOf(a.web) === site) : undefined }
+    function siteTile() { const site = hostOf(apps.site()); return site ? liked.find(a => a.web === lastSite()) || liked.find(a => a.web && !a.web.includes("#") && hostOf(a.web) === site) : undefined }
     function mark(name) {
         const one = name === "bar" ? bar : name === "news" ? news : rowOf(name)
         if (!one) return
