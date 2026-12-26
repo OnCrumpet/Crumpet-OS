@@ -165,6 +165,12 @@ void Corner::keeper()
 {
     if (m_keeper.isEmpty())
         return;
+    if (m_windows->whose(m_keeper).nobody()) { // It has gone.
+        m_keeper.clear();
+        m_keeperLarge = false;
+        Q_EMIT changed();
+        return;
+    }
     const QString front = m_windows->front();
     // Not for a window of its own, such as one to choose a file in.
     const Whose its = m_windows->whose(front);
@@ -219,8 +225,9 @@ void Corner::end()
 {
     rest();
     m_nobody = true;
-    // The browser's own small picture may be heard too, and its media controls only reach the large page.
-    const QString its = m_window.isEmpty() ? m_keeper : m_window;
+    // The browser's own small picture may be heard too, and its media controls only reach the large page. This is
+    // called more than once, and what is silent already stays so.
+    const QString its = m_window.isEmpty() && m_silent.nobody() ? m_keeper : m_window;
     if (its.isEmpty())
         return;
     // Behind the others it would be heard, and nobody could see what that is. Not every app can be asked to stop.
