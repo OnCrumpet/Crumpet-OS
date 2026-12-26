@@ -293,6 +293,12 @@ float musicLevel(int percent);
 /// "tv", "headphones", "digital" or "speakers". Empty for what has a name of its own, such as
 /// headphones over Bluetooth or USB.
 QString soundFrom(const QString &output, const QString &plug, const QString &form);
+/// The ways out of a sound card that one of its profiles switches on, by PipeWire's name of the
+/// profile: "analog", "iec958" (digital), "hdmi", and "hdmi-extra1" for its second HDMI. In stereo or with more
+/// speakers it is the same way. Empty for cards that switch on everything at once.
+QStringList soundWays(const QString &profile);
+/// Whether an output is that way out of that card.
+bool soundIs(const QString &output, const QString &card, const QString &way);
 
 /// How the last video did with "Sharper video", from what KWin's effect says about itself: the name
 /// of its filter, "slow" when the graphics chip was too slow for all of them, "broken" when it can't

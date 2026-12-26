@@ -71,7 +71,7 @@ install(TARGETS crumpet-setup RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(TARGETS keep cover RUNTIME DESTINATION lib/crumpet-setup)
 # Plain files on purpose, not built into the program: whoever wants to change them can.
 install(DIRECTORY ui DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)
-install(FILES setup/Setup.qml setup/Practice.qml setup/FirstRemote.qml setup/Offer.qml DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/setup)
+install(FILES setup/Setup.qml setup/SoundPage.qml setup/Practice.qml setup/FirstRemote.qml setup/Offer.qml DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/setup)
 install(DIRECTORY setup/words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/setup)
 install(PROGRAMS setup/start DESTINATION lib/crumpet-setup)
 install(FILES setup/kwinrc DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-setup/xdg)
@@ -103,6 +103,12 @@ target_compile_definitions(crumpet-home PRIVATE UI_DIR="${CMAKE_INSTALL_FULL_DAT
 target_link_libraries(crumpet-home PRIVATE choose decide KF6::ConfigCore Qt6::Quick Qt6::DBus Qt6::Svg KF6::Service
     KF6::KIOGui KF6::GlobalAccel KF6::PulseAudioQt KF6::Screen KF6::NetworkManagerQt KF6::BluezQt Plasma::KWaylandClient
     LayerShellQt::Interface PolkitQt6-1::Agent PkgConfig::PULSE PkgConfig::OPUS)
+
+# On a TV the first setup asks where the sound comes out. A desktop shows that itself.
+pkg_check_modules(PULSE_SIMPLE REQUIRED IMPORTED_TARGET libpulse-simple)
+target_sources(crumpet-setup PRIVATE src/sound.cpp setup/src/trial.cpp)
+target_compile_definitions(crumpet-setup PRIVATE WITH_SOUND)
+target_link_libraries(crumpet-setup PRIVATE KF6::PulseAudioQt PkgConfig::PULSE_SIMPLE)
 
 add_executable(sharper-test tests/sharper.cpp src/sharper.cpp)
 target_link_libraries(sharper-test PRIVATE decide KF6::ConfigCore Qt6::DBus Qt6::Test)

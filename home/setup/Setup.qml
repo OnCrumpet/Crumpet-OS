@@ -26,8 +26,8 @@ Window {
     }
 
     // After these comes "leaving", which stays on the screen until the home screen is there. See keep.cpp.
-    readonly property var pages: ["language", "looks", "country", "zone", "devices", "keyboard", "network", "lock", "protection", "ready"].filter(one => !(
-        one === "lock" && setup.edition !== "phone" || one === "looks" && setup.edition === "tv" && !device.ownHome && page !== "looks" || cannotAsk(one)))
+    readonly property var pages: ["language", "looks", "country", "zone", "devices", "sound", "keyboard", "network", "lock", "protection", "ready"].filter(one => !(
+        one === "lock" && setup.edition !== "phone" || one === "sound" && !hearing.sound || one === "looks" && setup.edition === "tv" && !device.ownHome && page !== "looks" || cannotAsk(one)))
     property string page: "language"
     property bool all: false            // of the countries, or of the keyboards
     property string typed: ""           // to try the keyboard with
@@ -40,6 +40,7 @@ Window {
     function skips(name) {
         if (name === "zone") return setup.zones().length < 2
         if (name === "devices") return !bluetooth.able
+        if (name === "sound") return !hearing.needed
         // A cable needs no choice. The settings have the networks too.
         if (name === "network") return network.kind === "cable"
         // A phone and a TV have one on the screen, so it matters only where another was found.
@@ -100,7 +101,7 @@ Window {
         if (page === "language") return setup.languages[Math.max(0, lines.currentIndex)].title
         return ({
             looks: qsTr("Can you read this well?"),
-            devices: qsTr("What will you use here?"),
+            devices: qsTr("What will you use here?"), sound: hearing.heading,
             country: qsTr("Where do you live?"), zone: qsTr("What time is it where you are?"), keyboard: qsTr("Choose your keyboard"),
             network: qsTr("Connect to the internet"), ready: qsTr("All set"), leaving: qsTr("One moment"),
             lock: qsTr("Lock the screen with a PIN?"), protection: qsTr("Protect this device with a PIN?") })[page]
@@ -110,6 +111,7 @@ Window {
     readonly property string about: question ? question.about : ({
         looks: qsTr("Choose a larger size if not. This page changes at once."),
         devices: qsTr("Earbuds, a controller, a remote or a keyboard. You can also skip this."),
+        sound: hearing.about,
         language: remote.helping ? setup.languages[remote.turn % setup.languages.length].help : "",
         leaving: qsTr("The first start takes a little longer.") + " " + qsTr("The screen may go dark for a moment."), country: qsTr("This decides how dates, times and prices look.") + leaps, zone: qsTr("Choose a city with the same time as yours."),
         keyboard: typed ? qsTr("Try it: %1").arg(typed) : qsTr("If you have none, take the first one.") + leaps,
@@ -121,6 +123,7 @@ Window {
         if (page === "leaving") return []
         if (page === "looks") return lookLines()
         if (page === "devices") return deviceLines()
+        if (page === "sound") return hearing.lines()
         if (page === "language") return setup.languages.map(one => ({ id: one.id, label: one.name, run: () => { setup.setLanguage(one.id); window.go(1) } }))
         if (page === "country") {
             const list = setup.countries(all).map(one => ({ id: one.id, letter: one.letter || "", label: one.name, run: () => { setup.setCountry(one.id); window.go(1) } }))
@@ -271,6 +274,7 @@ Window {
         id: practice
         on: window.page === "ready" && device.ownHome
     }
+    SoundPage { id: hearing; on: window.page === "sound"; sound: speakers; trial: trialSound; narrator: reader; onFinished: window.go(1) }
     FirstRemote { id: remote; on: window.page === "language" && setup.edition === "tv" && bluetooth.able; plugged: things.plugged.length > 0 }
     // A phone has nothing yet that goes on reading after the setup.
     readonly property bool canRead: (aloud.able || aloud.on || page === "language") && setup.edition !== "phone"

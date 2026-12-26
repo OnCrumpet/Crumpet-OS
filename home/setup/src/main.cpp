@@ -5,6 +5,10 @@
 #include "../../src/network.h"
 #include "../../src/pads.h"
 #include "../../src/pictures.h"
+#ifdef WITH_SOUND
+#include "../../src/sound.h"
+#include "trial.h"
+#endif
 #include "leaving.h"
 #include "looks.h"
 #include "setup.h"
@@ -53,6 +57,18 @@ int main(int argc, char **argv)
     engine.rootContext()->setContextProperty(u"things"_s, &things);
     engine.rootContext()->setContextProperty(u"pads"_s, &pads);
     engine.rootContext()->setContextProperty(u"aloud"_s, &aloud);
+    // A name without anything behind it, where the setup does not ask about the sound.
+    QObject *speakers = nullptr, *trialSound = nullptr;
+#ifdef WITH_SOUND
+    Sound sound;
+    Trial trial;
+    speakers = &sound;
+    trialSound = &trial;
+    // What an output is called is a text as well.
+    QObject::connect(&setup, &Setup::spoken, &sound, &Sound::changed);
+#endif
+    engine.rootContext()->setContextProperty(u"speakers"_s, speakers);
+    engine.rootContext()->setContextProperty(u"trialSound"_s, trialSound);
     QObject::connect(&setup, &Setup::spoken, &engine, &QQmlEngine::retranslate);
     engine.load(QUrl::fromLocalFile(folder + u"/setup/Setup.qml"_s));
     if (engine.rootObjects().isEmpty())

@@ -708,6 +708,27 @@ QString soundFrom(const QString &output, const QString &plug, const QString &for
     return u"speakers"_s;
 }
 
+QStringList soundWays(const QString &profile)
+{
+    using namespace Qt::StringLiterals;
+    static const QRegularExpression way(u"^output:(analog|iec958|hdmi)\\b.*?(-extra[0-9]+)?$"_s);
+    QStringList ways;
+    const auto parts = profile.split(u'+');
+    for (const QString &part : parts)
+        if (const auto found = way.match(part); found.hasMatch())
+            ways << found.captured(1) + found.captured(2);
+    return ways;
+}
+
+bool soundIs(const QString &output, const QString &card, const QString &way)
+{
+    using namespace Qt::StringLiterals;
+    if (!output.startsWith("alsa_output."_L1) || !card.startsWith("alsa_card."_L1))
+        return false;
+    const QString before = "alsa_output."_L1 + card.sliced(10) + u'.';
+    return output.startsWith(before) && soundWays("output:"_L1 + output.sliced(before.size())) == QStringList{way};
+}
+
 QString howVideoDid(const QVariantMap &state)
 {
     using namespace Qt::StringLiterals;
