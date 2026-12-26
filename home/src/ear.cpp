@@ -2,6 +2,7 @@
 #include <QtEndian>
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 Ear::State Ear::hear(const QByteArray &sound)
 {
@@ -28,13 +29,15 @@ void Ear::step(double loud)
     ++m_pieces;
     m_level = std::clamp(1 + std::log10(std::max(loud, 1e-6)) / 2.5, 0.0, 1.0);
     // The quiet of this room: down at once, and up only slowly, as a fan may start. Speech pulls it up least.
-    // Nothing at all in the first half second is a microphone that still wakes up, not the quiet of the room.
-    if (loud < 1e-5 && m_pieces <= 25)
-        ;
-    else if (m_quiet < 0 || loud < m_quiet)
-        m_quiet = loud;
-    else
-        m_quiet += (loud - m_quiet) * (m_state == Hears ? 0.0005 : 0.01);
+    // Almost nothing in the first second is a microphone that still wakes up, not the quiet of the room. The
+    // piece after it can be half of each.
+    const bool wakes = loud < 0.0002 && m_pieces <= 50, woke = std::exchange(m_woke, wakes);
+    if (!wakes && !woke) {
+        if (m_quiet < 0 || loud < m_quiet)
+            m_quiet = loud;
+        else
+            m_quiet += (loud - m_quiet) * (m_state == Hears ? 0.0005 : 0.01);
+    }
     const bool speaks = loud > std::max(m_quiet * 3, 0.006);
     m_last.push_back(speaks);
     if (m_last.size() > 10)

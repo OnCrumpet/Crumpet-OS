@@ -1,6 +1,7 @@
 #include "listen.h"
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QRegularExpression>
 #include <QStandardPaths>
 #include <QThread>
@@ -95,6 +96,7 @@ Listen::Listen(const QString &folder, const QString &kept, QObject *parent)
     m_get.setProcessChannelMode(QProcess::ForwardedChannels);
     connect(&m_get, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
         m_look.stop();
+        m_settings.setValue("speech/comes", false);
         Q_EMIT changed();
         if (status == QProcess::NormalExit && code)
             Q_EMIT failed(code == 2 ? u"full"_s : u"lost"_s);
@@ -103,6 +105,7 @@ Listen::Listen(const QString &folder, const QString &kept, QObject *parent)
         if (error != QProcess::FailedToStart)
             return;
         m_look.stop();
+        m_settings.setValue("speech/comes", false);
         Q_EMIT changed();
         Q_EMIT failed(u"lost"_s);
     });
@@ -145,7 +148,7 @@ void Listen::begin(const QString &hint)
     m_ear = std::make_unique<Ear>();
     m_does = u"hears"_s;
     m_late.start(deaf);
-    // No crash writes the voice to the disk. The programs started here inherit it.
+    // A crash while it listens does not write the voice to the disk. The programs started here inherit it.
     rlimit dumps{};
     if (::getrlimit(RLIMIT_CORE, &dumps) == 0) {
         m_dumps = std::exchange(dumps.rlim_cur, 0);
@@ -216,6 +219,8 @@ void Listen::get()
 {
     if (!able() || ready() || m_get.state() != QProcess::NotRunning)
         return;
+    m_settings.setValue("speech/comes", true);
+    m_settings.sync(); // Also for when the power goes.
     m_get.start(m_folder + u"/get"_s, {m_name, m_kept});
     m_look.start();
     Q_EMIT changed();
@@ -235,5 +240,6 @@ void Listen::forget()
         m_look.stop();
     }
     QDir(m_kept).removeRecursively();
+    m_settings.setValue("speech/comes", false);
     Q_EMIT changed();
 }

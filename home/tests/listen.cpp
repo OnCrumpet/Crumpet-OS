@@ -99,7 +99,7 @@ private Q_SLOTS:
         QCOMPARE(nobody.hear(sound(6500, 0)), Ear::Waits);
         QCOMPARE(nobody.hear(sound(1000, 0)), Ear::Nothing);
         Ear wakes; // It gives nothing at all at first, then the hum of the room.
-        QCOMPARE(wakes.hear(sound(100, 0, 0) + sound(2000, 0, 0.03)), Ear::Waits);
+        QCOMPARE(wakes.hear(sound(700, 0, 0.0001) + sound(19, 0, 0) + sound(2000, 0, 0.03)), Ear::Waits);
         QCOMPARE(wakes.hear(sound(800, 0.3, 0.03) + sound(1200, 0, 0.03)), Ear::Done);
         QVERIFY(nobody.wav().isEmpty());
         Ear fan; // It hums all the time, and somebody speaks over it.
@@ -169,7 +169,9 @@ private Q_SLOTS:
         if (!reader.isEmpty())
             program(u"whisper-cli"_s, reader);
         const auto it = listen();
-        it->patience = it->deaf = 300;
+        it->patience = 300;
+        if (recorder.contains("exec sleep 60") && why == "deaf"_L1)
+            it->deaf = 300;
         QSignalSpy heard(it.get(), &Listen::heard), failed(it.get(), &Listen::failed);
         QElapsedTimer since;
         since.start();
@@ -195,6 +197,19 @@ private Q_SLOTS:
         it->finish(); // before a word
         QCOMPARE(heard.size(), 1);
         QCOMPARE(heard[0][0].toString(), QString());
+        QCOMPARE(failed.size(), 0);
+    }
+    /// The microphone gives sound bit by bit, for longer than its silence would be borne.
+    void hearsALongSentence()
+    {
+        write(u"said"_s, sound(500, 0) + sound(2500, 0.2) + sound(1500, 0));
+        program(u"pw-record"_s, "for i in $(seq 0 14); do tail -c +$((i * 9600 + 1)) said | head -c 9600; sleep 0.1; done; exec sleep 60");
+        const auto it = listen();
+        it->deaf = 1000;
+        QSignalSpy heard(it.get(), &Listen::heard), failed(it.get(), &Listen::failed);
+        it->begin({});
+        QVERIFY(heard.wait());
+        QCOMPARE(heard[0][0].toString(), u"Play some jazz"_s);
         QCOMPARE(failed.size(), 0);
     }
     void okEndsTheSentence()
@@ -271,8 +286,10 @@ private Q_SLOTS:
         program(u"curl"_s, "touch curl");
         // While another one is at it
         QCOMPARE(get("exec 8> '" + dir->filePath("kept/lock").toUtf8() + "'; flock 8;"), 1);
-        program(u"df"_s, "echo Avail; echo 200000004");
+        write(u"kept/small.bin.part"_s, "mo");
+        program(u"df"_s, "echo Avail; echo 200000002");
         QCOMPARE(get({}), 2);
+        QVERIFY(!QFile::exists(dir->filePath("kept/small.bin.part")));
         QVERIFY(!QFile::exists(dir->filePath("curl")));
     }
     void getsAndForgets()
@@ -305,12 +322,20 @@ private Q_SLOTS:
         it->get();
         QVERIFY(failed.wait());
         QCOMPARE(failed[0][0].toString(), u"lost"_s);
-        write(u"kept/small.bin.part"_s, "mo");
-        QVERIFY(it->begun());
+        QVERIFY(!it->begun()); // It was said, so it does not begin by itself again.
         program(u"curl"_s, "exit 23");
         it->get();
         QVERIFY(failed.wait());
         QCOMPARE(failed[1][0].toString(), u"full"_s);
+        // Turned off on the way
+        program(u"curl"_s, "exec sleep 60");
+        it->get();
+        QVERIFY(!it->begun());
+        it.reset();
+        it = listen(false);
+        QVERIFY(it->begun());
+        it->forget();
+        QVERIFY(!it->begun());
     }
     /// The real list: two models, whole lines, and only over https from a fixed state.
     void theList()

@@ -3,7 +3,6 @@
 // sound is never written to a file, goes to nobody and is gone as soon as it was read.
 #pragma once
 #include "ear.h"
-#include <QFileInfo>
 #include <QObject>
 #include <QProcess>
 #include <QSettings>
@@ -23,7 +22,7 @@ class Listen : public QObject
     Q_PROPERTY(double level READ level NOTIFY leveled)
     /// Of the download, 0 to 100, or -1 while there is none.
     Q_PROPERTY(int got READ got NOTIFY changed)
-    /// It stopped on the way, as when the TV was turned off.
+    /// It was cut off, as when the TV was turned off. Not when it failed: that was said, and is for a person to try again.
     Q_PROPERTY(bool begun READ begun NOTIFY changed)
     /// Whether somebody was asked about the download. Once is enough: after that it is in the settings.
     Q_PROPERTY(bool offered READ offered WRITE setOffered NOTIFY changed)
@@ -40,7 +39,7 @@ public:
     QString does() const { return m_does; }
     double level() const { return m_ear ? m_ear->level() : 0; }
     int got() const;
-    bool begun() const { return got() < 0 && QFileInfo::exists(file() + QStringLiteral(".part")); }
+    bool begun() const { return got() < 0 && m_settings.value("speech/comes", false).toBool(); }
     int size() const { return int((m_size + 500000) / 1000000); }
     QString from() const { return m_from; }
     bool offered() const { return m_settings.value("speech/offered", false).toBool(); }

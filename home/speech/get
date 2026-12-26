@@ -26,7 +26,7 @@ if ! good; then
   [ "$(have)" -lt "$size" ] || rm -f "$part"
   begun=$(have)
   # Not begun where it cannot end. A little is left for everything else.
-  [ "$(( $(df --output=avail -B1 "$kept" | tail -1) + begun ))" -gt "$(( size + 200000000 ))" ] || exit 2
+  [ "$(( $(df --output=avail -B1 "$kept" | tail -1) + begun ))" -gt "$(( size + 200000000 ))" ] || { rm -f "$part"; exit 2; }
   fetch
   # The part from last time may have been damaged, as by a power cut.
   if [ "$begun" -gt 0 ] && ! good; then rm -f "$part"; fetch; fi
