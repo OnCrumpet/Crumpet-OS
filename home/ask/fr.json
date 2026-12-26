@@ -344,7 +344,7 @@
   "sur yt"
  ],
  "thens": [
-   " & ",
+  " & ",
   " et ",
   " et puis ",
   " puis ",
@@ -401,7 +401,9 @@
    "mes fichiers",
    "dossiers",
    "clé usb",
-   "documents"
+   "documents",
+   "téléchargements",
+   "mes téléchargements"
   ],
   "help": [
    "aide",
@@ -415,6 +417,9 @@
    "fm",
    "station de radio",
    "stations de radio"
+  ],
+  "backup": [
+   "sauvegarde"
   ]
  },
  "weather": [
@@ -439,7 +444,20 @@
   "quelle heure il",
   "heure qu'il est",
   "donne-moi l'heure",
-  "dis-moi l'heure"
+  "dis-moi l'heure",
+  "heure est-il",
+  "est quelle heure",
+  "temps demain",
+  "le temps à",
+  "temps à paris",
+  "fait combien dehors",
+  "fait froid",
+  "fait chaud",
+  "va faire froid",
+  "va faire chaud",
+  "va faire beau",
+  "il fera beau",
+  "temps aujourd'hui"
  ],
  "after": [
   "bien",
@@ -503,13 +521,17 @@
   ],
   "sound": [
    "son",
-   "volume"
+   "volume",
+   "plus fort",
+   "moins fort",
+   "muet"
   ],
   "picture": [
    "image",
    "écran",
    "résolution",
-   "luminosité"
+   "luminosité",
+   "taille du texte"
   ],
   "": [
    "paramètres",
@@ -519,14 +541,20 @@
   "place": [
    "langue",
    "changer la langue",
-   "pays"
+   "pays",
+   "changer de langue"
   ],
   "system": [
    "mise à jour",
-   "mises à jour"
+   "mises à jour",
+   "réinitialiser",
+   "redémarrer"
   ],
   "privacy": [
    "confidentialité"
+  ],
+  "children": [
+   "contrôle parental"
   ]
  },
  "channels": [
@@ -535,7 +563,39 @@
   "télévision",
   "à la télé",
   "chaîne",
-  "chaînes"
+  "chaînes",
+  "tf1",
+  "france 2",
+  "france 3",
+  "france 4",
+  "france 5",
+  "m6",
+  "arte",
+  "w9",
+  "tmc",
+  "c8",
+  "cnews",
+  "bfm",
+  "bfmtv",
+  "bfm tv",
+  "lci",
+  "gulli",
+  "canal+",
+  "canal plus",
+  "rtbf",
+  "rts",
+  "tfx",
+  "nrj12",
+  "6ter",
+  "la 1",
+  "la 2",
+  "la 3",
+  "la 5",
+  "la 6",
+  "rtl9",
+  "tva",
+  "radio-canada",
+  "que passe"
  ],
  "youtubeMusic": [
   "youtube music",
@@ -563,7 +623,18 @@
   "pluie d'enfer",
   "cherchez la femme",
   "google photos",
-  "chanson douce"
+  "chanson douce",
+  "donne-moi ton coeur",
+  "donne-moi des ailes",
+  "ouvre les yeux",
+  "mets de l'huile",
+  "recherche appartement ou maison",
+  "je voudrais un bonhomme de neige",
+  "trouver l'amour",
+  "est-ce que tu m'aimes",
+  "son et lumière",
+  "google traduction",
+  "google maps"
  ],
  "plays": [
   "jouer à",
@@ -580,5 +651,239 @@
   "alarme",
   "chronomètre",
   "minuterie"
+ ],
+ "changes": [
+  "connect",
+  "changer",
+  "change",
+  "chang",
+  "régler",
+  "règle",
+  "configur",
+  "monte",
+  "monter",
+  "baisse",
+  "baisser",
+  "augment",
+  "diminu",
+  "ne marche",
+  "marche pas",
+  "fonctionne pas",
+  "pas de",
+  "pas d",
+  "plus de",
+  "mot de passe",
+  "code",
+  "trop",
+  "coup",
+  "vérif",
+  "mets",
+  "mettre",
+  "activ",
+  "désactiv",
+  "appair",
+  "associer",
+  "agrandi",
+  "comment",
+  "redémarr"
+ ],
+ "about": {
+  "network": [
+   "wifi",
+   "wi-fi",
+   "internet",
+   "réseau"
+  ],
+  "bluetooth": [
+   "bluetooth",
+   "écouteur",
+   "casque",
+   "manette",
+   "enceinte",
+   "airpods"
+  ],
+  "sound": [
+   "son",
+   "volume"
+  ],
+  "picture": [
+   "image",
+   "écran",
+   "luminosité",
+   "texte",
+   "lettres",
+   "police"
+  ],
+  "place": [
+   "langue"
+  ],
+  "tv": [
+   "télécommande"
+  ],
+  "time": [
+   "l'heure",
+   "fuseau"
+  ],
+  "system": [
+   "système",
+   "logiciel"
+  ],
+  "children": [
+   "parental",
+   "profil"
+  ],
+  "backup": [
+   "sauvegard"
+  ],
+  "files": [
+   "usb",
+   "télécharge"
+  ]
+ },
+ "orders": {
+  "sound": [
+   "monter le son",
+   "monte le son",
+   "baisse le son",
+   "baisser le son",
+   "plus fort",
+   "moins fort",
+   "couper le son",
+   "coupe le son",
+   "pas de son",
+   "le son plus",
+   "volume à fond",
+   "augmente le",
+   "baisse le volume",
+   "monte le volume",
+   "muet",
+   "trop fort",
+   "on n'entend rien",
+   "j'entends rien"
+  ],
+  "picture": [
+   "image est",
+   "taille du texte",
+   "texte plus grand",
+   "trop sombre",
+   "agrandir le texte",
+   "luminosité",
+   "taille des lettres",
+   "écran trop"
+  ],
+  "system": [
+   "réinitialis",
+   "redémarr",
+   "mettre à jour la télé",
+   "mets à jour",
+   "mise à jour"
+  ],
+  "children": [
+   "contrôle parental",
+   "profil enfant",
+   "code parental",
+   "mode enfant"
+  ],
+  "backup": [
+   "sauvegarde",
+   "sauvegarder",
+   "faire une sauvegarde"
+  ],
+  "files": [
+   "clé usb",
+   "clef usb",
+   "mes téléchargements"
+  ],
+  "place": [
+   "changer la langue",
+   "change la langue",
+   "changer de langue",
+   "mettre en français",
+   "mets en français",
+   "langue en"
+  ],
+  "network": [
+   "pas d'internet",
+   "pas de wifi",
+   "pas internet",
+   "code wifi",
+   "connecter wifi",
+   "connecter à internet",
+   "wifi marche",
+   "wifi ne",
+   "internet ne"
+  ],
+  "time": [
+   "régler l'heure",
+   "changer l'heure"
+  ],
+  "bluetooth": [
+   "connecter une manette",
+   "connecter la manette",
+   "connecter le casque",
+   "connecter mes écouteurs",
+   "écouteurs bluetooth"
+  ],
+  "help": [
+   "comment ça marche",
+   "comment utiliser",
+   "mode d'emploi"
+  ]
+ },
+ "off": [
+  "éteins",
+  "éteindre",
+  "arrête",
+  "arrêter",
+  "ferme",
+  "fermer",
+  "stop",
+  "coupe",
+  "quitte",
+  "quitter"
+ ],
+ "listens": [
+  "écoute",
+  "écouter",
+  "entendre"
+ ],
+ "stations": [
+  "france inter",
+  "france info",
+  "france culture",
+  "france musique",
+  "france bleu",
+  "nrj",
+  "rtl",
+  "rtl2",
+  "europe 1",
+  "rmc",
+  "skyrock",
+  "fun radio",
+  "nostalgie",
+  "chérie fm",
+  "rire et chansons",
+  "fip",
+  "virgin radio",
+  "rfm"
+ ],
+ "youtubeApps": [
+  "kids",
+  "tv",
+  "premium",
+  "shorts",
+  "enfants"
+ ],
+ "stays": [
+  "ton",
+  "ta",
+  "tes",
+  "toi",
+  "moi",
+  "tu m'aimes",
+  "les yeux",
+  "des ailes",
+  "un bonhomme",
+  "de l'huile"
  ]
 }

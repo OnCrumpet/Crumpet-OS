@@ -9,6 +9,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QUrl>
+#include <memory>
 
 using namespace Qt::StringLiterals;
 
@@ -18,10 +19,14 @@ class AskTest : public QObject
 {
     Q_OBJECT
     const QDir home{HOME_DIR};
+    QHash<QString, std::shared_ptr<Ask>> m_asks;
+    QHash<QString, QVariantList> m_apps, m_places;
     /// Our apps by the names in their entries, and a few that somebody added.
     QVariantList apps(const QString &language)
     {
-        QVariantList all;
+        QVariantList &all = m_apps[language];
+        if (!all.isEmpty())
+            return all;
         for (const char *app : {"radio", "films", "live", "weather", "photos", "files", "help", "backup"}) {
             const QString id = u"io.github.oncrumpet."_s + app;
             QFile file(home.filePath(QString(app) + u"/session/"_s + id + u".desktop"_s));
@@ -41,13 +46,15 @@ class AskTest : public QObject
     }
     const QVariantList places{QVariantMap{{"id", "network"}, {"name", "Network"}}, QVariantMap{{"id", "bluetooth"}, {"name", "Bluetooth"}},
         QVariantMap{{"id", "sound"}, {"name", "Sound"}}, QVariantMap{{"id", "tv"}, {"name", "TV and its remote"}}, QVariantMap{{"id", "picture"}, {"name", "Picture"}}, QVariantMap{{"id", "place"}, {"name", "Language and country"}},
-        QVariantMap{{"id", "time"}, {"name", "Date and time"}}, QVariantMap{{"id", "system"}, {"name", "Updates and system"}}, QVariantMap{{"id", "privacy"}, {"name", "Privacy"}}, QVariantMap{{"id", ""}, {"name", "Settings"}}};
+        QVariantMap{{"id", "time"}, {"name", "Date and time"}}, QVariantMap{{"id", "system"}, {"name", "Updates and system"}}, QVariantMap{{"id", "privacy"}, {"name", "Privacy"}}, QVariantMap{{"id", "children"}, {"name", "Children"}}, QVariantMap{{"id", "home"}, {"name", "Home screen"}}, QVariantMap{{"id", "help"}, {"name", "Help"}}, QVariantMap{{"id", ""}, {"name", "Settings"}}};
     /// The answers in one line: "radio:jazz! video:some jazz web:some jazz". With "!" it is done at once.
     /// `own`: the settings' pages have their names in that language.
     QString told(const QString &language, const QString &sentence, bool bare = false, bool own = false)
     {
         QVariantList places = this->places;
-        if (own) {
+        if (own && m_places.contains(language))
+            places = m_places[language];
+        else if (own) {
             QFile file(home.filePath(u"words/"_s + language + u".json"_s));
             const QJsonObject words = file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll()).object() : QJsonObject();
             for (QVariant &one : places) {
@@ -56,9 +63,14 @@ class AskTest : public QObject
                 place["name"] = words[name].toString(name);
                 one = place;
             }
+            m_places[language] = places;
         }
-        Ask ask(home.filePath("ask"));
-        ask.setLanguage(language);
+        auto &kept = m_asks[language]; // Reading the words takes longer than all the rest.
+        if (!kept) {
+            kept = std::make_shared<Ask>(home.filePath("ask"));
+            kept->setLanguage(language);
+        }
+        const Ask &ask = *kept;
         QStringList out;
         const QVariantList answers = ask.answers(sentence, bare ? QVariantList{} : apps(language), places);
         for (const QVariant &one : answers) {
@@ -92,7 +104,7 @@ private Q_SLOTS:
             // Kinds of radio
             {"jazz", "radio:jazz | video:jazz"},
             {"I feel like a cooking show", "video:a cooking show | web:"},
-            {"listen to the news", "radio:news!"},
+            {"listen to the news", "radio:news | video:the news | "},
             {"watch the news", "video:the news | radio:news"},
             {"christmas music", "radio:christmas!"},
             {"put on a classical music station", "radio:classical!"},
@@ -178,7 +190,7 @@ private Q_SLOTS:
             {"go to example.org/now", "site:https://example.org/now | video:example.org/now | "},
             {"please turn the radio on", "app:radio! | video:the radio | "},
             {"turn the TV on", "app:live | video:the TV | place:tv | web:the TV | market:TV"},
-            {"put the news on, please", "radio:news! | video:the news | "},
+            {"put the news on, please", "video:the news | app:live | radio:news | "},
             {"Put Your Records On", "video:Put Your Records On | web:Put Your Records On"},
             {"open youtube and play jazz", "video:jazz"},
             {"go to YouTube and search for cats", "video:cats"},
@@ -204,6 +216,11 @@ private Q_SLOTS:
             {"hey Google, play jazz", "radio:jazz!"},
             {"open the music app", "app:radio!"},
             {"please please me", "video:please please me | "},
+            {"play \"Watch Dogs\"", "video:Watch Dogs | web:Watch Dogs | market:Watch Dogs | video:play \"Watch Dogs\""},
+            {"the-rock.com", "site:https://the-rock.com"},
+            {"go to en.wikipedia.org/wiki/Squid_Game", "site:https://en.wikipedia.org/wiki/Squid_Game | "},
+            {"open the settings app", "place:! | "},
+            {"install VLC", "app:VLC | "},
             {"play The Pictures", "video:The Pictures | "},
             {"watch a movie", "app:films | video:a movie | web:a movie | market:movie"},
         };
@@ -265,7 +282,7 @@ private Q_SLOTS:
             {"ja", "YouTubeで見たい", "video:!"}, {"ja", "YouTubeを開いて猫の動画を見せて", "video:猫の動画"}, {"ja", "日本語.jp", "site:https://日本語.jp"}, {"ja", "今日のニュースを見せて", "video:今日のニュース | web:今日のニュース | market:今日のニュース"}, {"ja", "明日の天気は", "app:weather | video:明日の天気は | web:明日の天気は | market:明日の天気は"}, {"ja", "ゲームがしたい", "market:ゲーム | video:ゲーム | "}, {"ja", "君の名はが見たい", "video:君の名は | web:君の名は | market:君の名は"},
             {"ko", "유튜브가 보고 싶어", "video:!"}, {"ko", "YouTube Music이 듣고 싶어", "app:YTM! | video:YouTube Music | "}, {"ko", "jazz가 듣고 싶어", "radio:jazz! | video:jazz | "}, {"ko", "rock이 듣고 싶어", "radio:rock! | video:rock | "}, {"ko", "날씨가 보고 싶어", "app:weather | video:날씨 | web:날씨 | market:날씨"}, {"ko", "축구가 보고 싶어", "video:축구 | web:축구 | market:축구"}, {"ko", "호랑이가 보고 싶어", "video:호랑이 | web:호랑이 | market:호랑이"}, {"ko", "어린이 보여줘", "video:어린이 | web:어린이 | market:어린이"}, {"ko", "소설가 보고 싶어", "video:소설가 | web:소설가 | market:소설가"}, {"ko", "음악가 보고 싶어", "video:음악가 | web:음악가 | market:음악가"}, {"ko", "게임이 필요해", "market:게임 | video:게임이 | "}, {"ko", "마인크래프트가 필요해", "video:마인크래프트 | web:마인크래프트 | market:마인크래프트"}, {"ko", "유튜브에서 보여줘", "video:!"}, {"ko", "유튜브로 음악 듣고 싶어", "video:음악"}, {"ko", "유튜브 열고 고양이 영상 보여줘", "video:고양이 영상"}, {"ko", "파일이 필요해", "app:files! | "}, {"ko", "내일 날씨 어때", "app:weather | web:내일 날씨 어때 | "}, {"ko", "네이버.한국", "site:https://네이버.한국"}, {"ko", "마인크래프트 설치해줘", "market:마인크래프트 | video:마인크래프트 | "},
             {"zh", "例子.中国", "site:https://例子.中国"}, {"zh", "去年的照片", "video:去年的照片 | web:去年的照片 | app:photos | market:去年的照片"}, {"zh", "去年的电影", "video:去年的电影 | web:去年的电影 | market:去年的电影"}, {"zh", "去哪儿", "web:去哪儿 | video:去哪儿"}, {"zh", "去年天气怎么样", "app:weather | web:去年天气怎么样 | "}, {"zh", "去YouTube", "video:!"}, {"zh", "我想看玩具总动员", "video:玩具总动员 | web:玩具总动员 | market:玩具总动员"}, {"zh", "想见你", "video:想见你 | web:想见你 | market:想见你"}, {"zh", "听风者", "video:听风者 | web:听风者 | market:听风者"}, {"zh", "放松音乐", "radio:calm! | video:放松音乐 | "}, {"zh", "看我的照片", "app:photos! | video:我的照片 | "}, {"zh", "下载我的世界", "market:我的世界 | video:我的世界 | "}, {"zh", "打开YouTube看猫的视频", "video:猫的视频"},
-            {"de", "turn the radio on", "app:radio!"}, {"de", "open youtube and play jazz", "video:jazz"}, {"zh", "去照片", "app:photos!"}, {"ko", "방송이 듣고 싶어", "video:방송이 | app:live | "}, {"ko", "유튜브가", "video:!"}, {"ko", "비가 보고 싶어", "video:비가 | "}, {"de", "zeig mir YouTube", "video:!"}, {"de", "ich möchte YouTube schauen", "video:!"}, {"es", "quiero ver YouTube", "video:!"}, {"ja", "YouTubeが見たい", "video:!"}, {"zh", "看YouTube", "video:!"}, {"ar", "افتح تطبيق اليوتيوب", "video:!"}, {"ja", "ユーチューブを開いて", "video:!"}, {"ru", "открой ютуб", "video:!"},
+            {"de", "turn the radio on", "app:radio!"}, {"de", "open youtube and play jazz", "video:jazz"}, {"zh", "去照片", "app:photos!"}, {"zh", "播放手机里的视频", "video:手机里的视频 | "}, {"zh", "正能量视频", "video:正能量视频 | "}, {"zh", "打开网络", "place:network! | "}, {"es", "pon los 80", "radio:oldies!"}, {"de", "mach den Fernseher aus", "app:live | "}, {"de", "mach YouTube aus", "video: | "}, {"de", "play Watch Dogs", "video:Watch Dogs | "}, {"ko", "방송이 듣고 싶어", "video:방송이 | app:live | "}, {"ko", "유튜브가", "video:!"}, {"ko", "비가 보고 싶어", "video:비가 | "}, {"de", "zeig mir YouTube", "video:!"}, {"de", "ich möchte YouTube schauen", "video:!"}, {"es", "quiero ver YouTube", "video:!"}, {"ja", "YouTubeが見たい", "video:!"}, {"zh", "看YouTube", "video:!"}, {"ar", "افتح تطبيق اليوتيوب", "video:!"}, {"ja", "ユーチューブを開いて", "video:!"}, {"ru", "открой ютуб", "video:!"},
         };
         for (const auto &[language, sentence, answer] : all)
             QTest::addRow("%s %s", language, sentence) << QString(language) << QString::fromUtf8(sentence) << QString::fromUtf8(answer);
@@ -349,6 +366,10 @@ private Q_SLOTS:
         QCOMPARE(first(u"en"_s, u"open movies"_s, {}), u"io.github.oncrumpet.films"_s);
         QCOMPARE(first(u"en"_s, u"open movies"_s, {u"Movies"_s}), u"Movies"_s);
         QCOMPARE(first(u"ko"_s, u"고양이 열어줘"_s, {u"고양"_s, u"고양이"_s}), u"고양이"_s);
+        // Also one whose name is kept whole as a title in the lists, and one that is a word of an order.
+        QCOMPARE(first(u"en"_s, u"open google photos"_s, {u"Google Photos"_s}), u"Google Photos"_s);
+        QCOMPARE(first(u"en"_s, u"watch dogs"_s, {u"Watch Dogs"_s}), u"Watch Dogs"_s);
+        QCOMPARE(first(u"zh"_s, u"打开百度地图"_s, {u"百度地图"_s}), u"百度地图"_s);
         QCOMPARE(first(u"ko"_s, u"크롬이 필요해"_s, {u"크롬 브라우저"_s}), u"크롬 브라우저"_s);
     }
 
@@ -412,15 +433,22 @@ private Q_SLOTS:
             QVERIFY(file.open(QIODevice::ReadOnly));
             QJsonObject all = QJsonDocument::fromJson(file.readAll()).object();
             all.remove("together");
-            for (const char *some : {"joinsOrTitle", "wishes", "goTo", "i", "around", "after"})
+            for (const char *some : {"joinsOrTitle", "wishes", "goTo", "i", "around", "after", "sounds"})
                 all.remove(some);
-            QCOMPARE(all.keys(), QStringList({"apps", "articles", "asks", "beside", "channels", "end", "games", "joins", "kinds", "little", "onYoutube", "places", "plays", "programs", "start", "thens", "timers", "titles", "weather", "youtube", "youtubeMusic"}));
+            QCOMPARE(all.keys(), QStringList({"about", "apps", "articles", "asks", "beside", "changes", "channels", "end", "games", "joins", "kinds", "listens", "little", "off", "onYoutube", "orders", "places", "plays", "programs", "start", "stations", "stays", "thens", "timers", "titles", "weather", "youtube", "youtubeApps", "youtubeMusic"}));
             QJsonObject start = all["start"].toObject();
             start.remove("unless");
             QCOMPARE(keys(start), QStringList({"get", "hear", "open", "polite", "see", "want"}));
             // "maybe": politeness that is as often the end of a title.
             QCOMPARE(keys(all["end"]), QStringList({"get", "hear", "maybe", "open", "polite", "see", "want"}));
             QCOMPARE(keys(all["kinds"]), kinds);
+            // A page or an app that is not there would never be offered.
+            for (const char *key : {"apps", "places", "about", "orders"})
+                for (const QString &one : keys(all[QLatin1String(key)])) {
+                    const auto isIt = [&](const QVariant &there) { const QString id = there.toMap()["id"].toString(); return id == one || id == u"io.github.oncrumpet."_s + one; };
+                    const QVariantList ours = apps(language) + places;
+                    QVERIFY2(std::any_of(ours.cbegin(), ours.cend(), isIt), qPrintable(language + u' ' + QLatin1String(key) + u' ' + one));
+                }
             const QJsonObject words = all["kinds"].toObject();
             for (const QString &kind : kinds)
                 QVERIFY2(!words[kind].toArray().isEmpty(), qPrintable(language + u' ' + kind));

@@ -42,8 +42,10 @@ private:
         bool together = false; ///< written without spaces between the words, or with ones that say little
         bool splits = false;   ///< l'opéra is two words
         QList<Phrase> start, end;
-        QStringList articles, joins, joinsOrTitle, wishes, goTo, I, thens, after, little, titles, beside, youTube, onYouTube, youTubeMusic, asks, games, weather, timers, plays, channels, programs;
-        QHash<QString, QStringList> kinds, others; ///< and other names for our own apps and pages
+        QStringList articles, joins, joinsOrTitle, wishes, goTo, I, thens, after, little, titles, beside, youTube, onYouTube, youTubeMusic, asks, games, weather, timers, plays, channels, programs,
+            changes, off, listens, stations, youTubeApps, stays, sounds;
+        QHash<QString, QStringList> kinds, others, ///< and other names for our own apps and pages
+            about, orders;                     ///< the beginnings of words that an app or a page is about, and of whole orders for it
         QList<std::pair<QString, QString>> around; ///< "turn … on"
     };
     /// A part of a sentence, as somebody wrote it and as it is compared.

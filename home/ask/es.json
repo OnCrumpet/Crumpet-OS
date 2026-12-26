@@ -20,7 +20,9 @@
    "entra",
    "vete al",
    "cambia a",
-   "ir al"
+   "ir al",
+   "métete a",
+   "métete en"
   ],
   "hear": [
    "pon",
@@ -152,7 +154,8 @@
    "instalarme",
    "descargarme",
    "instalá",
-   "descargá"
+   "descargá",
+   "bájate"
   ]
  },
  "end": {
@@ -249,7 +252,13 @@
    "los 60",
    "años ochenta",
    "años setenta",
-   "viejitas"
+   "viejitas",
+   "80",
+   "70",
+   "60",
+   "ochenta",
+   "setenta",
+   "sesenta"
   ],
   "rock": [
    "rock"
@@ -304,7 +313,7 @@
   "en yt"
  ],
  "thens": [
-   " & ",
+  " & ",
   " y ",
   " y luego ",
   " y después ",
@@ -363,7 +372,11 @@
    "mis archivos",
    "carpetas",
    "usb",
-   "documentos"
+   "documentos",
+   "descargas",
+   "mis descargas",
+   "memoria usb",
+   "pendrive"
   ],
   "help": [
    "ayuda",
@@ -375,6 +388,10 @@
    "fm",
    "emisora",
    "emisoras de radio"
+  ],
+  "backup": [
+   "copia de seguridad",
+   "respaldo"
   ]
  },
  "weather": [
@@ -410,7 +427,18 @@
   "qué tiempo hace",
   "qué tiempo hará",
   "qué tiempo va",
-  "qué tiempo hay"
+  "qué tiempo hay",
+  "tiempo sevilla",
+  "tiempo madrid",
+  "tiempo barcelona",
+  "tiempo valencia",
+  "hacer calor",
+  "hacer frío",
+  "hará calor",
+  "hará frío",
+  "hace sol",
+  "el tiempo de",
+  "va a hacer"
  ],
  "after": [
   "por favor",
@@ -465,17 +493,24 @@
    "auriculares bluetooth",
    "conectar auriculares bluetooth",
    "conectar auriculares",
-   "conectar bluetooth"
+   "conectar bluetooth",
+   "audífonos",
+   "audífonos bluetooth",
+   "cascos"
   ],
   "sound": [
    "sonido",
-   "volumen"
+   "volumen",
+   "silencio",
+   "súbele",
+   "bájale"
   ],
   "picture": [
    "imagen",
    "pantalla",
    "resolución",
-   "brillo"
+   "brillo",
+   "tamaño de letra"
   ],
   "": [
    "ajustes",
@@ -490,10 +525,14 @@
   "system": [
    "actualización",
    "actualizaciones",
-   "actualizar"
+   "actualizar",
+   "reiniciar"
   ],
   "privacy": [
    "privacidad"
+  ],
+  "children": [
+   "control parental"
   ]
  },
  "channels": [
@@ -502,7 +541,33 @@
   "televisión",
   "canal",
   "canales",
-  "en la tele"
+  "en la tele",
+  "antena 3",
+  "telecinco",
+  "tele 5",
+  "la 1",
+  "la 2",
+  "la sexta",
+  "la uno",
+  "la dos",
+  "tve",
+  "rtve",
+  "24 horas",
+  "caracol",
+  "televisa",
+  "azteca",
+  "canal 5",
+  "las estrellas",
+  "univision",
+  "telemundo",
+  "telefe",
+  "el trece",
+  "dazn",
+  "movistar",
+  "gol tv",
+  "teledeporte",
+  "qué hay en la tele",
+  "qué dan"
  ],
  "youtubeMusic": [
   "youtube music",
@@ -526,7 +591,34 @@
   "dame más gasolina",
   "juegos de guerra",
   "busca tu destino",
-  "google fotos"
+  "google fotos",
+  "vamos a la playa",
+  "tengo ganas de ti",
+  "entra en mi vida",
+  "baja california",
+  "baja autoestima",
+  "bajar de peso",
+  "bajar la fiebre",
+  "bajar la presión",
+  "bajar la barriga",
+  "bajar la tensión",
+  "oye cómo va",
+  "mira quién habla",
+  "puedes contar conmigo",
+  "dame tu cosita",
+  "mira lo que has hecho",
+  "escucha a tu corazón",
+  "dame un beso",
+  "quiero verte otra vez",
+  "quiero bailar",
+  "traductor de google",
+  "google maps",
+  "sin ti no soy nada",
+  "casa de papel",
+  "para siempre",
+  "para elisa",
+  "no te va a gustar",
+  "busca implacable"
  ],
  "plays": [
   "jugar a",
@@ -543,5 +635,255 @@
   "despertador",
   "recuérdame",
   "cronómetro"
+ ],
+ "changes": [
+  "conect",
+  "cambia",
+  "configur",
+  "ajust",
+  "sube",
+  "subir",
+  "súbe",
+  "baja",
+  "bajar",
+  "bája",
+  "aument",
+  "activa",
+  "desactiv",
+  "no",
+  "contraseña",
+  "clave",
+  "quitar",
+  "quita",
+  "vincul",
+  "empareja",
+  "muy",
+  "más",
+  "menos",
+  "actualiz",
+  "cómo",
+  "revisa",
+  "busca actual",
+  "reinici",
+  "poner",
+  "pon"
+ ],
+ "about": {
+  "network": [
+   "wifi",
+   "wi-fi",
+   "internet",
+   "red"
+  ],
+  "bluetooth": [
+   "bluetooth",
+   "auricular",
+   "audífono",
+   "mando",
+   "control",
+   "altavoz",
+   "parlante",
+   "cascos"
+  ],
+  "sound": [
+   "volumen",
+   "sonido",
+   "audio"
+  ],
+  "picture": [
+   "pantalla",
+   "brillo",
+   "letra",
+   "texto",
+   "imagen"
+  ],
+  "place": [
+   "idioma",
+   "lengua"
+  ],
+  "tv": [
+   "mando a distancia",
+   "control remoto"
+  ],
+  "time": [
+   "zona horaria"
+  ],
+  "system": [
+   "sistema",
+   "software"
+  ],
+  "children": [
+   "parental",
+   "perfil"
+  ],
+  "backup": [
+   "copia de seguridad",
+   "respaldo",
+   "backup"
+  ],
+  "files": [
+   "usb",
+   "pendrive",
+   "descarga"
+  ]
+ },
+ "orders": {
+  "sound": [
+   "el volumen",
+   "al volumen",
+   "subir volumen",
+   "bajar volumen",
+   "sube volumen",
+   "baja volumen",
+   "súbele",
+   "bájale",
+   "no hay sonido",
+   "sin sonido",
+   "no se oye",
+   "no se escucha",
+   "quitar el sonido",
+   "quita el sonido",
+   "baja la música",
+   "sube la música",
+   "más alto",
+   "más bajo",
+   "silencio",
+   "silenciar"
+  ],
+  "picture": [
+   "pantalla se ve",
+   "letra más grande",
+   "letras más grandes",
+   "tamaño de letra",
+   "tamaño de la letra",
+   "muy oscura",
+   "brillo",
+   "agrandar"
+  ],
+  "system": [
+   "restablecer",
+   "reiniciar",
+   "reinicia la",
+   "actualizar la",
+   "actualiza la",
+   "buscar actualizaciones",
+   "actualizar el"
+  ],
+  "children": [
+   "control parental",
+   "perfil infantil",
+   "control de padres",
+   "modo niños"
+  ],
+  "backup": [
+   "copia de seguridad",
+   "respaldo"
+  ],
+  "files": [
+   "memoria usb",
+   "la usb",
+   "el usb",
+   "del usb",
+   "pendrive",
+   "mis descargas"
+  ],
+  "place": [
+   "cambiar el idioma",
+   "cambiar idioma",
+   "cambia el idioma",
+   "poner en español",
+   "pon en español",
+   "idioma a"
+  ],
+  "network": [
+   "no tengo internet",
+   "no hay internet",
+   "sin internet",
+   "no hay wifi",
+   "el wifi",
+   "al wifi",
+   "del wifi",
+   "conectar wifi",
+   "conectarse a internet",
+   "conectar a internet",
+   "internet no"
+  ],
+  "bluetooth": [
+   "conectar los auriculares",
+   "conectar mis",
+   "conectar auriculares",
+   "conectar audífonos",
+   "conectar el mando",
+   "conectar mando",
+   "conectar un mando",
+   "conectar el control"
+  ],
+  "time": [
+   "cambiar la hora",
+   "cambia la hora"
+  ],
+  "help": [
+   "cómo funciona",
+   "cómo se usa"
+  ]
+ },
+ "off": [
+  "apaga",
+  "apagar",
+  "cierra",
+  "cerrar",
+  "detén",
+  "salir",
+  "quita",
+  "quitar"
+ ],
+ "listens": [
+  "escucha",
+  "escuchar",
+  "oír"
+ ],
+ "stations": [
+  "cadena ser",
+  "la ser",
+  "cope",
+  "los 40",
+  "los40",
+  "onda cero",
+  "cadena dial",
+  "rock fm",
+  "kiss fm",
+  "radio marca",
+  "cadena 100",
+  "europa fm",
+  "radio nacional",
+  "rne",
+  "es radio",
+  "la mega",
+  "máxima fm",
+  "w radio",
+  "caracol radio"
+ ],
+ "youtubeApps": [
+  "kids",
+  "tv",
+  "premium",
+  "shorts",
+  "niños",
+  "para niños",
+  "infantil"
+ ],
+ "stays": [
+  "ti",
+  "tu",
+  "te",
+  "conmigo",
+  "bailar",
+  "verte",
+  "cómo va",
+  "la playa",
+  "un beso",
+  "en mi vida",
+  "a tu corazón",
+  "lo que has hecho"
  ]
 }

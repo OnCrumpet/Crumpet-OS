@@ -24,7 +24,8 @@
    "tune in to",
    "hear",
    "switch on",
-   "turn up"
+   "playing",
+   "putting on"
   ],
   "see": [
    "watch",
@@ -33,7 +34,8 @@
    "let me see",
    "let me watch",
    "see",
-   "show us"
+   "show us",
+   "showing me"
   ],
   "want": [
    "find me",
@@ -113,7 +115,9 @@
    "wanna",
    "i wanna",
    "lets",
-   "i'd love to"
+   "i'd love to",
+   "would you mind",
+   "could you maybe"
   ],
   "get": [
    "install",
@@ -227,7 +231,7 @@
    "dance",
    "electronic",
    "techno",
-   "house"
+   "house music"
   ],
   "calm": [
    "calm",
@@ -274,7 +278,7 @@
   ]
  ],
  "thens": [
-   " & ",
+  " & ",
   " and then ",
   " and ",
   ", then ",
@@ -340,18 +344,33 @@
    "folders",
    "usb stick",
    "usb",
-   "documents"
+   "documents",
+   "downloads",
+   "my downloads",
+   "download folder",
+   "usb drive",
+   "memory stick",
+   "flash drive"
   ],
   "help": [
    "help",
    "help me",
-   "i need help"
+   "i need help",
+   "how do i use this tv",
+   "how does this tv work",
+   "how to use this tv"
   ],
   "radio": [
    "radio",
    "fm",
    "radio station",
    "radio stations"
+  ],
+  "backup": [
+   "backup",
+   "backups",
+   "back up",
+   "a backup"
   ]
  },
  "weather": [
@@ -367,13 +386,15 @@
   "will it snow",
   "is it snowing",
   "going to snow",
-  "umbrella",
   "how hot is it",
   "how cold is it",
   "how warm is it",
   "how hot",
   "how cold",
-  "sunny"
+  "sunny",
+  "an umbrella",
+  "umbrella today",
+  "umbrella tomorrow"
  ],
  "after": [
   "please",
@@ -426,14 +447,21 @@
   "sound": [
    "sound",
    "volume",
-   "audio"
+   "audio",
+   "louder",
+   "quieter",
+   "mute",
+   "unmute"
   ],
   "picture": [
    "picture settings",
    "screen",
    "resolution",
    "brightness",
-   "display"
+   "display",
+   "bigger text",
+   "text size",
+   "font size"
   ],
   "": [
    "settings",
@@ -443,7 +471,9 @@
   ],
   "time": [
    "time zone",
-   "timezone"
+   "timezone",
+   "time settings",
+   "date and time"
   ],
   "place": [
    "language",
@@ -454,10 +484,22 @@
    "update",
    "updates",
    "system update",
-   "restart"
+   "restart",
+   "reboot",
+   "software update",
+   "factory reset"
   ],
   "privacy": [
    "privacy"
+  ],
+  "children": [
+   "parental controls",
+   "parental control",
+   "kids profile",
+   "child lock"
+  ],
+  "tv": [
+   "tv settings"
   ]
  },
  "channels": [
@@ -467,7 +509,32 @@
   "tv",
   "telly",
   "television",
-  "live tv"
+  "live tv",
+  "bbc one",
+  "bbc two",
+  "bbc 1",
+  "bbc 2",
+  "bbc news",
+  "itv",
+  "channel 4",
+  "channel 5",
+  "cnn",
+  "fox news",
+  "nbc",
+  "abc",
+  "cbs",
+  "espn",
+  "cbc",
+  "ctv",
+  "sky news",
+  "sky sports",
+  "pbs",
+  "msnbc",
+  "global tv",
+  "hgtv",
+  "tnt sports",
+  "what's on tonight",
+  "al jazeera"
  ],
  "youtubeMusic": [
   "youtube music",
@@ -536,7 +603,6 @@
   "play misty for me",
   "search party",
   "google photos",
-  "google play",
   "google maps",
   "google tv",
   "google earth",
@@ -546,9 +612,57 @@
   "pictures of you",
   "photograph",
   "the photograph",
-  "the help",
-  "the pictures",
-  "how you remind me"
+  "how you remind me",
+  "google translate",
+  "google chrome",
+  "google drive",
+  "google home",
+  "google docs",
+  "google meet",
+  "google classroom",
+  "the umbrella academy",
+  "umbrella academy",
+  "always sunny in philadelphia",
+  "the time machine",
+  "the time traveler's wife",
+  "time traveler's wife",
+  "how hot is the sun",
+  "play doh",
+  "turn up charlie",
+  "open water",
+  "run rabbit run",
+  "run rabbit",
+  "see you later alligator",
+  "watch me whip",
+  "time after time",
+  "the time of my life",
+  "time of my life",
+  "volume 1",
+  "volume 2",
+  "the internship",
+  "the remote",
+  "no time to die",
+  "closer to fine",
+  "house of the dragon",
+  "full house",
+  "house md",
+  "dr house",
+  "tiny house",
+  "bleak house",
+  "language learning",
+  "sign language",
+  "body language",
+  "text art",
+  "closed captions",
+  "snow patrol",
+  "coldplay",
+  "cold case",
+  "cold feet",
+  "the cold war",
+  "heartstopper",
+  "heart of stone",
+  "let me see you",
+  "show me a picture"
  ],
  "plays": [
   "play a game of"
@@ -562,5 +676,302 @@
   "remind me",
   "countdown timer",
   "set an alarm"
+ ],
+ "changes": [
+  "connect",
+  "change",
+  "set up",
+  "setup",
+  "pair",
+  "raise",
+  "lower",
+  "increase",
+  "decrease",
+  "adjust",
+  "turn up",
+  "turn down",
+  "turn it up",
+  "turn it down",
+  "not working",
+  "doesn't work",
+  "isn't working",
+  "won't",
+  "broken",
+  "can't",
+  "cannot",
+  "no",
+  "password",
+  "check",
+  "join",
+  "switch the",
+  "fix",
+  "help",
+  "make",
+  "update",
+  "restart",
+  "up",
+  "settings",
+  "setting",
+  "how do",
+  "too",
+  "install the",
+  "reset"
+ ],
+ "about": {
+  "network": [
+   "wifi",
+   "wi-fi",
+   "wi fi",
+   "internet connection",
+   "to the internet",
+   "internet",
+   "network"
+  ],
+  "bluetooth": [
+   "bluetooth",
+   "headphone",
+   "earbud",
+   "earphone",
+   "airpod",
+   "controller",
+   "gamepad",
+   "speaker",
+   "headset",
+   "remote"
+  ],
+  "sound": [
+   "volume",
+   "sound",
+   "louder",
+   "quieter",
+   "audio"
+  ],
+  "picture": [
+   "screen",
+   "brightness",
+   "text",
+   "letters",
+   "font",
+   "picture",
+   "resolution",
+   "subtitles size",
+   "zoom"
+  ],
+  "place": [
+   "language"
+  ],
+  "time": [
+   "time zone",
+   "date",
+   "clock",
+   "time settings"
+  ],
+  "tv": [
+   "tv settings",
+   "remote"
+  ],
+  "home": [
+   "home screen"
+  ],
+  "system": [
+   "software",
+   "system"
+  ],
+  "children": [
+   "kids profile",
+   "child",
+   "parental"
+  ],
+  "backup": [
+   "backup",
+   "back up"
+  ],
+  "files": [
+   "download",
+   "usb",
+   "flash drive",
+   "memory stick",
+   "my files"
+  ]
+ },
+ "orders": {
+  "sound": [
+   "louder",
+   "quieter",
+   "volume up",
+   "volume down",
+   "turn up the volume",
+   "turn down the volume",
+   "turn the volume",
+   "turn up the sound",
+   "turn down the sound",
+   "turn the sound",
+   "no sound",
+   "there is no sound",
+   "there's no sound",
+   "mute",
+   "unmute",
+   "too loud",
+   "too quiet",
+   "turn it up",
+   "turn it down",
+   "i can't hear",
+   "turn up the music",
+   "turn down the music"
+  ],
+  "picture": [
+   "bigger text",
+   "larger text",
+   "make the text",
+   "text bigger",
+   "text size",
+   "font size",
+   "brighter",
+   "too dark",
+   "too bright",
+   "screen brightness",
+   "bigger letters"
+  ],
+  "system": [
+   "check for update",
+   "update the tv",
+   "update my tv",
+   "restart the tv",
+   "reboot",
+   "factory reset",
+   "software update",
+   "update tv",
+   "restart tv",
+   "reset the tv"
+  ],
+  "children": [
+   "parental control",
+   "child lock",
+   "kids mode",
+   "kid mode",
+   "screen time",
+   "parental lock",
+   "add a child",
+   "kids profile"
+  ],
+  "backup": [
+   "make a backup",
+   "back up my",
+   "backup my",
+   "restore backup",
+   "restore a backup",
+   "restore my",
+   "back up the"
+  ],
+  "files": [
+   "my downloads",
+   "where are my downloads",
+   "where are my files",
+   "on my usb",
+   "from usb",
+   "on usb",
+   "usb drive",
+   "on the usb",
+   "usb stick"
+  ],
+  "place": [
+   "change language",
+   "change the language",
+   "switch to english",
+   "language to"
+  ],
+  "network": [
+   "no internet",
+   "no wifi",
+   "wifi password",
+   "connect to the internet",
+   "internet is down",
+   "internet not working",
+   "wifi not working"
+  ],
+  "bluetooth": [
+   "pair headphones",
+   "pair my",
+   "connect my controller",
+   "connect controller",
+   "connect a controller",
+   "connect headphones"
+  ],
+  "tv": [
+   "tv settings"
+  ],
+  "time": [
+   "time settings",
+   "set the time",
+   "set the clock",
+   "change the time",
+   "set the date"
+  ],
+  "help": [
+   "how do i use",
+   "how does this tv",
+   "how to use this tv",
+   "how to use the tv",
+   "i'm stuck",
+   "how does this work"
+  ]
+ },
+ "off": [
+  "off",
+  "turn off",
+  "switch off",
+  "close",
+  "stop",
+  "quit",
+  "shut down",
+  "exit"
+ ],
+ "listens": [
+  "listen",
+  "hear"
+ ],
+ "stations": [
+  "capital fm",
+  "kiss fm",
+  "heart",
+  "classic fm",
+  "lbc",
+  "talksport",
+  "npr",
+  "bbc radio",
+  "radio 1",
+  "radio 2",
+  "radio 4",
+  "sirius",
+  "virgin radio",
+  "absolute radio",
+  "cbc radio",
+  "magic fm",
+  "smooth radio",
+  "jazz fm"
+ ],
+ "youtubeApps": [
+  "kids",
+  "tv",
+  "premium",
+  "shorts",
+  "studio",
+  "gaming",
+  "go",
+  "kids app"
+ ],
+ "stays": [
+  "you",
+  "your",
+  "him",
+  "her",
+  "us",
+  "one reason",
+  "a dollar",
+  "a hero",
+  "go fly",
+  "love",
+  "somebody",
+  "me whip"
  ]
 }

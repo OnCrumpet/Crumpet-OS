@@ -103,7 +103,10 @@
    "dai",
    "vorremmo",
    "vogliamo",
-   "mi serve"
+   "mi serve",
+   "puoi mettermi",
+   "puoi farmi vedere",
+   "puoi farmi sentire"
   ],
   "polite": [
    "ciao",
@@ -309,7 +312,7 @@
   "su yt"
  ],
  "thens": [
-   " & ",
+  " & ",
   " e ",
   " e poi ",
   ", "
@@ -364,7 +367,9 @@
    "cartelle",
    "chiavetta",
    "chiavetta usb",
-   "documenti"
+   "documenti",
+   "download",
+   "penna usb"
   ],
   "help": [
    "aiuto",
@@ -376,6 +381,10 @@
    "fm",
    "stazione radio",
    "stazioni radio"
+  ],
+  "backup": [
+   "backup",
+   "copia di sicurezza"
   ]
  },
  "weather": [
@@ -405,7 +414,19 @@
   "che ora è",
   "che ora fa",
   "dimmi l'ora",
-  "dimmi che ore"
+  "dimmi che ore",
+  "tempo a",
+  "tempo roma",
+  "tempo milano",
+  "tempo napoli",
+  "tempo torino",
+  "fa freddo",
+  "fa caldo",
+  "farà freddo",
+  "farà caldo",
+  "il tempo di oggi",
+  "nevicare",
+  "tempo per"
  ],
  "after": [
   "per favore",
@@ -471,13 +492,17 @@
   "sound": [
    "audio",
    "suono",
-   "volume"
+   "volume",
+   "più forte",
+   "più piano",
+   "muto"
   ],
   "picture": [
    "immagine",
    "schermo",
    "risoluzione",
-   "luminosità"
+   "luminosità",
+   "dimensione testo"
   ],
   "": [
    "impostazioni",
@@ -491,10 +516,17 @@
   "system": [
    "aggiornamento",
    "aggiornamenti",
-   "aggiorna"
+   "aggiorna",
+   "riavvia",
+   "ripristina",
+   "aggiorna la tv"
   ],
   "privacy": [
    "privacy"
+  ],
+  "children": [
+   "controllo genitori",
+   "parental control"
   ]
  },
  "channels": [
@@ -503,7 +535,28 @@
   "tele",
   "canale",
   "canali",
-  "in tv"
+  "in tv",
+  "rai 1",
+  "rai 2",
+  "rai 3",
+  "rai uno",
+  "rai due",
+  "rai tre",
+  "canale 5",
+  "italia 1",
+  "rete 4",
+  "la7",
+  "la 7",
+  "tv8",
+  "sky tg24",
+  "sky sport",
+  "dmax",
+  "real time",
+  "rai news",
+  "rai yoyo",
+  "boing",
+  "cosa danno",
+  "dazn"
  ],
  "youtubeMusic": [
   "youtube music",
@@ -525,7 +578,20 @@
   "che tempo che fa",
   "vorrei incontrarti",
   "il gioco delle coppie",
-  "google foto"
+  "google foto",
+  "mostra di venezia",
+  "ascolta si fa sera",
+  "metti una sera a cena",
+  "puoi baciare lo sposo",
+  "guarda come dondolo",
+  "vorrei cantare come biagio",
+  "voglio tornare negli anni 90",
+  "dammi solo un minuto",
+  "voglio vederti danzare",
+  "dammi un bacio",
+  "google traduttore",
+  "più libri più liberi",
+  "per tutta la vita"
  ],
  "plays": [
   "giocare a",
@@ -540,5 +606,226 @@
   "svegliami",
   "ricordami",
   "cronometro"
+ ],
+ "changes": [
+  "colleg",
+  "connett",
+  "connes",
+  "cambi",
+  "impost",
+  "configur",
+  "alza",
+  "abbass",
+  "aument",
+  "diminu",
+  "non",
+  "password",
+  "troppo",
+  "più",
+  "togli",
+  "attiva",
+  "disattiv",
+  "associa",
+  "aggiorn",
+  "metti",
+  "come",
+  "verifica",
+  "controlla"
+ ],
+ "about": {
+  "network": [
+   "wifi",
+   "wi-fi",
+   "internet",
+   "rete"
+  ],
+  "bluetooth": [
+   "bluetooth",
+   "cuffie",
+   "auricolar",
+   "controller",
+   "joystick",
+   "altoparlant",
+   "airpods"
+  ],
+  "sound": [
+   "volume",
+   "audio",
+   "suono"
+  ],
+  "picture": [
+   "schermo",
+   "immagine",
+   "luminosità",
+   "testo",
+   "caratter",
+   "scritte"
+  ],
+  "place": [
+   "lingua"
+  ],
+  "tv": [
+   "telecomando"
+  ],
+  "time": [
+   "fuso",
+   "orologio"
+  ],
+  "system": [
+   "sistema",
+   "software"
+  ],
+  "children": [
+   "genitori",
+   "parental",
+   "profilo"
+  ],
+  "backup": [
+   "backup",
+   "copia di sicurezza"
+  ],
+  "files": [
+   "usb",
+   "chiavett",
+   "download",
+   "scaricat"
+  ]
+ },
+ "orders": {
+  "sound": [
+   "alza il volume",
+   "abbassa il volume",
+   "più forte",
+   "più piano",
+   "togli l'audio",
+   "togli il volume",
+   "non si sente",
+   "non c'è audio",
+   "manca l'audio",
+   "senza audio",
+   "volume più",
+   "muto",
+   "alza la musica",
+   "abbassa la musica",
+   "troppo forte",
+   "abbassa la voce"
+  ],
+  "picture": [
+   "schermo troppo",
+   "troppo scuro",
+   "dimensione testo",
+   "testo più grande",
+   "scritte più grandi",
+   "caratteri più grandi",
+   "luminosità",
+   "ingrandisci"
+  ],
+  "system": [
+   "ripristina",
+   "riavvia",
+   "aggiorna la tv",
+   "aggiorna il sistema",
+   "aggiornare la tv",
+   "controlla aggiornamenti"
+  ],
+  "children": [
+   "controllo genitori",
+   "parental control",
+   "controllo parentale",
+   "profilo bambini",
+   "blocco bambini"
+  ],
+  "backup": [
+   "backup",
+   "copia di sicurezza"
+  ],
+  "files": [
+   "chiavetta",
+   "penna usb",
+   "i miei download"
+  ],
+  "place": [
+   "cambia lingua",
+   "cambiare lingua",
+   "cambia la lingua",
+   "cambiare la lingua",
+   "metti in italiano",
+   "lingua in"
+  ],
+  "network": [
+   "non c'è internet",
+   "niente internet",
+   "password wifi",
+   "password del wifi",
+   "wifi non",
+   "internet non",
+   "collegare il wifi",
+   "connettersi a internet",
+   "collegare wifi"
+  ],
+  "bluetooth": [
+   "collegare le cuffie",
+   "collegare cuffie",
+   "collega le cuffie",
+   "collegare controller",
+   "collegare il controller"
+  ],
+  "time": [
+   "cambia l'ora",
+   "imposta l'ora"
+  ],
+  "help": [
+   "come funziona",
+   "come si usa"
+  ]
+ },
+ "off": [
+  "spegni",
+  "spegnere",
+  "chiudi",
+  "chiudere",
+  "ferma",
+  "stop",
+  "esci"
+ ],
+ "listens": [
+  "ascolta",
+  "ascoltare",
+  "sentire"
+ ],
+ "stations": [
+  "rtl 102.5",
+  "rtl 102",
+  "rtl 1025",
+  "radio deejay",
+  "radio italia",
+  "rds",
+  "radio 105",
+  "virgin radio",
+  "radio 24",
+  "m2o",
+  "radio kiss kiss",
+  "rai radio",
+  "radio maria",
+  "rmc"
+ ],
+ "youtubeApps": [
+  "kids",
+  "tv",
+  "premium",
+  "shorts",
+  "bambini"
+ ],
+ "stays": [
+  "te",
+  "ti",
+  "tu",
+  "tuo",
+  "tua",
+  "vederti",
+  "baciarti",
+  "solo un minuto",
+  "un bacio",
+  "una sera a cena"
  ]
 }

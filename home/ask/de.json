@@ -19,7 +19,9 @@
    "schalte um auf",
    "schalt um auf",
    "schalte auf",
-   "schalt auf"
+   "schalt auf",
+   "oeffne",
+   "oeffnen"
   ],
   "hear": [
    "spiel",
@@ -407,7 +409,7 @@
   "auf yt"
  ],
  "thens": [
-   " & ",
+  " & ",
   " und ",
   " und dann ",
   ", dann ",
@@ -463,7 +465,9 @@
    "meine dateien",
    "ordner",
    "usb stick",
-   "dokumente"
+   "dokumente",
+   "downloads",
+   "usb-stick"
   ],
   "help": [
    "hilfe",
@@ -476,6 +480,11 @@
    "radiosender",
    "fm",
    "ukw"
+  ],
+  "backup": [
+   "backup",
+   "datensicherung",
+   "sicherung"
   ]
  },
  "weather": [
@@ -498,7 +507,16 @@
   "spät es ist",
   "viel uhr ist",
   "die uhrzeit",
-  "uhrzeit bitte"
+  "uhrzeit bitte",
+  "wetterradar",
+  "unwetterwarnung",
+  "unwetter",
+  "regenradar",
+  "wird es warm",
+  "wird es kalt",
+  "friert es",
+  "wie viel grad",
+  "wieviel grad"
  ],
  "after": [
   "bitte",
@@ -563,19 +581,27 @@
    "kopfhörer",
    "kopfhörer verbinden",
    "bluetooth kopfhörer verbinden",
-   "bluetooth verbinden"
+   "bluetooth verbinden",
+   "kopfhoerer"
   ],
   "sound": [
    "ton",
    "lautstärke",
    "sound",
-   "klang"
+   "klang",
+   "lauter",
+   "leiser",
+   "lautstaerke",
+   "stumm"
   ],
   "picture": [
    "bild",
    "bildschirm",
    "auflösung",
-   "helligkeit"
+   "helligkeit",
+   "schriftgröße",
+   "schrift größer",
+   "schrift"
   ],
   "": [
    "einstellungen",
@@ -590,10 +616,22 @@
   "system": [
    "update",
    "updates",
-   "aktualisierung"
+   "aktualisierung",
+   "software update",
+   "werkseinstellungen",
+   "neu starten",
+   "neustart"
   ],
   "privacy": [
    "datenschutz"
+  ],
+  "children": [
+   "kindersicherung",
+   "jugendschutz"
+  ],
+  "time": [
+   "datum",
+   "datum und uhrzeit"
   ]
  },
  "channels": [
@@ -603,7 +641,39 @@
   "tv",
   "kanal",
   "sender",
-  "nachrichtensender"
+  "nachrichtensender",
+  "ard",
+  "zdf",
+  "das erste",
+  "rtl",
+  "sat 1",
+  "sat1",
+  "sat.1",
+  "pro7",
+  "prosieben",
+  "vox",
+  "kabel eins",
+  "arte",
+  "3sat",
+  "kika",
+  "ntv",
+  "n-tv",
+  "phoenix",
+  "br fernsehen",
+  "wdr",
+  "ndr",
+  "swr",
+  "mdr",
+  "orf",
+  "srf",
+  "tele 5",
+  "super rtl",
+  "zdfneo",
+  "was läuft",
+  "sport1",
+  "eurosport",
+  "dmax",
+  "sixx"
  ],
  "youtubeMusic": [
   "youtube music",
@@ -626,7 +696,38 @@
   "das spiel der könige",
   "zeig mir deine welt",
   "olympische spiele",
-  "google fotos"
+  "google fotos",
+  "hör mal wer da hämmert",
+  "mach dein ding",
+  "mach die augen zu",
+  "spiel um zeit",
+  "spiel des tages",
+  "spiele der nacht",
+  "spiel des jahres",
+  "spiele für kinder",
+  "spiele für zwei",
+  "spiele für zwei spieler",
+  "schau hin",
+  "was soll ich gucken",
+  "was soll ich schauen",
+  "was kann ich gucken",
+  "haus des geldes",
+  "kein pardon",
+  "keinohrhasen",
+  "zu gast bei",
+  "google maps",
+  "google übersetzer",
+  "bares für rares",
+  "herzblatt",
+  "land unter",
+  "heimat",
+  "tv total",
+  "tele 5",
+  "die ludolfs",
+  "ein herz und eine seele",
+  "der ton macht die musik",
+  "bild der frau",
+  "mein kind dein kind"
  ],
  "plays": [
   "zocken"
@@ -638,6 +739,262 @@
   "weck mich",
   "wecke mich",
   "erinnere mich",
-  "countdown"
+  "countdown",
+  "eieruhr",
+  "kurzzeitwecker"
+ ],
+ "changes": [
+  "verbinde",
+  "verbunden",
+  "einricht",
+  "änder",
+  "wechsel",
+  "stell",
+  "erhöh",
+  "verringer",
+  "geht nicht",
+  "geht das",
+  "funktioniert",
+  "kein",
+  "keine",
+  "passwort",
+  "zu",
+  "heller",
+  "dunkler",
+  "größer",
+  "kleiner",
+  "lauter",
+  "leiser",
+  "aus",
+  "koppel",
+  "prüfe",
+  "suche nach",
+  "einstell",
+  "umstell",
+  "machen",
+  "mach",
+  "wie"
+ ],
+ "about": {
+  "network": [
+   "wlan",
+   "wifi",
+   "wi-fi",
+   "internet",
+   "netzwerk"
+  ],
+  "bluetooth": [
+   "bluetooth",
+   "kopfhörer",
+   "kopfhoerer",
+   "controller",
+   "gamepad",
+   "lautsprecher",
+   "ohrhörer",
+   "airpods"
+  ],
+  "sound": [
+   "ton",
+   "lautstärke",
+   "lautstaerke",
+   "laut",
+   "leise"
+  ],
+  "picture": [
+   "bild",
+   "bildschirm",
+   "helligkeit",
+   "schrift",
+   "text",
+   "auflösung"
+  ],
+  "place": [
+   "sprache"
+  ],
+  "tv": [
+   "fernbedienung"
+  ],
+  "time": [
+   "uhrzeit",
+   "datum",
+   "zeitzone"
+  ],
+  "system": [
+   "software",
+   "system"
+  ],
+  "children": [
+   "kindersicherung",
+   "kinderprofil",
+   "profil"
+  ],
+  "backup": [
+   "backup",
+   "sicherung",
+   "datensicherung",
+   "sichern"
+  ],
+  "files": [
+   "usb",
+   "stick",
+   "download",
+   "heruntergeladen"
+  ]
+ },
+ "orders": {
+  "sound": [
+   "lauter",
+   "leiser",
+   "kein ton",
+   "ton geht nicht",
+   "ton aus",
+   "ton an",
+   "stumm",
+   "kein sound",
+   "zu laut",
+   "zu leise",
+   "ich höre nichts",
+   "musik aus"
+  ],
+  "picture": [
+   "bild ist",
+   "bild heller",
+   "bild dunkler",
+   "helligkeit",
+   "schriftgröße",
+   "schrift größer",
+   "schrift grösser",
+   "größere schrift",
+   "text größer",
+   "zu dunkel",
+   "zu hell"
+  ],
+  "system": [
+   "werkseinstellung",
+   "neu starten",
+   "neustart",
+   "software update",
+   "softwareupdate",
+   "fernseher aktualisieren",
+   "nach updates",
+   "zurücksetzen",
+   "update machen"
+  ],
+  "children": [
+   "kindersicherung",
+   "profil für",
+   "kinderprofil",
+   "jugendschutz",
+   "bildschirmzeit"
+  ],
+  "backup": [
+   "backup",
+   "datensicherung",
+   "sicherung machen",
+   "daten sichern",
+   "fotos sichern"
+  ],
+  "files": [
+   "usb stick",
+   "usb-stick",
+   "vom stick",
+   "auf dem stick",
+   "meine downloads",
+   "vom usb"
+  ],
+  "place": [
+   "sprache ändern",
+   "sprache wechseln",
+   "auf deutsch stellen",
+   "sprache umstellen",
+   "sprache auf"
+  ],
+  "network": [
+   "kein internet",
+   "kein wlan",
+   "internet verbinden",
+   "wlan geht",
+   "internet geht",
+   "wlan passwort",
+   "wlan einrichten"
+  ],
+  "time": [
+   "uhrzeit einstellen",
+   "datum und uhrzeit",
+   "zeit einstellen",
+   "uhr stellen",
+   "uhr umstellen"
+  ],
+  "tv": [
+   "fernbedienung verbinden",
+   "fernbedienung einrichten",
+   "fernbedienung geht"
+  ],
+  "help": [
+   "wie funktioniert",
+   "wie bediene",
+   "bedienungsanleitung",
+   "wie geht das"
+  ]
+ },
+ "off": [
+  "aus",
+  "ausschalten",
+  "ausmachen",
+  "abschalten",
+  "beenden",
+  "schließen",
+  "stopp",
+  "stop",
+  "zu",
+  "zumachen",
+  "abstellen"
+ ],
+ "listens": [
+  "hör",
+  "höre",
+  "hören",
+  "anhören"
+ ],
+ "stations": [
+  "bayern 1",
+  "bayern 3",
+  "swr3",
+  "swr1",
+  "wdr 2",
+  "wdr2",
+  "1live",
+  "ndr 2",
+  "deutschlandfunk",
+  "antenne bayern",
+  "radio hamburg",
+  "ffn",
+  "hr3",
+  "bigfm",
+  "mdr jump",
+  "rbb",
+  "radio bob",
+  "ö3",
+  "srf 3",
+  "sunshine live"
+ ],
+ "youtubeApps": [
+  "kids",
+  "tv",
+  "premium",
+  "shorts",
+  "für kinder",
+  "kinder"
+ ],
+ "stays": [
+  "dich",
+  "dir",
+  "dein",
+  "deine",
+  "mich",
+  "mein",
+  "ihr",
+  "wer da",
+  "dein ding"
  ]
 }

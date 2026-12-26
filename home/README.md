@@ -115,10 +115,15 @@ which holds what readers of all twelve languages tried. The lists in `ask/`:
 | `around` | Two words with the name between them: "turn the radio on" |
 | `thens` | What joins two orders: "open YouTube and play jazz" |
 | `apps`, `places` | Other names for our own apps and for the pages of Settings: "my pictures", "wifi" |
-| `titles` | Titles that begin or end like an order: "Watch Dogs". They stay whole |
-| `weather`, `timers`, `channels` | Words that offer the weather app or Live TV beside a search |
+| `about`, `changes` | Beginnings of words that a page or an app is about, and of what one does to it: "**connect** to **wifi**". Together they put it first, a word of `about` alone adds it at the end |
+| `orders` | Sentences that need no such second word: "louder", "no sound" |
+| `titles` | Names that would be read as an order or as one of our apps: "Watch Dogs", "The Time Machine", "Google Maps". They stay whole. An app that is really called like that is still opened |
+| `stays` | After "I want" or "give me" these words make it a title: "I want **you** back" |
+| `off` | "Off", "close": such a sentence never opens anything at once |
+| `weather`, `timers`, `channels`, `stations` | Words that offer the weather app, Live TV or the radio beside a search |
+| `listens`, `sounds` | "Listen to the news" is the radio's, "put on the news" may be Live TV's. And "the sound of rain" is no question about the weather |
 | `asks`, `games`, `plays` | Words that make a sentence a question, or one about games |
-| `youtube`, `onYoutube`, `youtubeMusic` | Names for these two, and "on YouTube", which only says where to look |
+| `youtube`, `onYoutube`, `youtubeMusic`, `youtubeApps` | Names for these two, and "on YouTube", which only says where to look. "Kids" makes it YouTube Kids |
 | `programs`, `articles`, `little` | "App", "the" and "for": they say nothing beside a name |
 | `after` | What can follow an order and is no title: "play **me some** jazz" |
 | `goTo` | 去, "go to": only before a name or an address, as 去年 is last year |
