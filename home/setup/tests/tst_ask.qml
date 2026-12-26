@@ -34,6 +34,7 @@ Item {
     QtObject { id: sound; property bool hears: false }
     QtObject {
         id: listen
+        property bool weak: false
         property bool able: true
         property bool ready: false
         property bool offered: false
@@ -62,7 +63,7 @@ Item {
 
     TestCase {
         name: "Ask"
-        function init() { did = []; asked = offered = looked = spoken = null; sound.hears = listen.ready = listen.offered = listen.begun = false; listen.able = true; listen.got = -1; found = []; windows.there = {}; device.showTools = false; remote = "Phone as remote" }
+        function init() { did = []; asked = offered = looked = spoken = null; sound.hears = listen.ready = listen.offered = listen.begun = listen.weak = false; listen.able = true; listen.got = -1; found = []; windows.there = {}; device.showTools = false; remote = "Phone as remote" }
         function test_asks() {
             ask.begin()
             verify(asked.capital, "in the letters of one's own language")
@@ -123,6 +124,11 @@ Item {
             ask.begin()
             compare(offered, null)
             verify(asked.about.includes("5%"), "it says why it cannot listen yet")
+            // Nor where it was switched on in Settings, and this TV turned out too slow for it.
+            init(); sound.hears = listen.weak = true
+            ask.begin()
+            compare(offered, null)
+            verify(asked)
             init(); sound.hears = listen.offered = listen.begun = true
             ask.begin()
             compare(did, ["download"])

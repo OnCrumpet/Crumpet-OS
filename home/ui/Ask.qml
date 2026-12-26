@@ -22,7 +22,7 @@ QtObject {
         if (listen.ready) { speak({ about: examples, hint: examples, done: words => asked(words), types: () => write() }); return }
         // Somebody wanted it, and the TV was turned off on the way.
         if (listen.begun) listen.get()
-        if (listen.offered || listen.got >= 0) { write(); return }
+        if (listen.offered || listen.weak || listen.got >= 0) { write(); return }
         choose({ title: qsTr("This TV can listen to you"),
                  text: qsTr("What you say stays on this TV. To understand it, the TV needs one download of %1 MB from %2.").arg(listen.size).arg(listen.from),
                  choices: [{ label: qsTr("Download"), sign: "microphone", about: qsTr("Until it is here, you can type."), run: () => { listen.offered = true; listen.get(); write() } },

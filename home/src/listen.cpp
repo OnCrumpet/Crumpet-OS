@@ -182,18 +182,18 @@ void Listen::read()
     m_does = u"thinks"_s;
     m_recorder.kill();
     m_late.start(patience);
-    m_reader.start(u"whisper-cli"_s, how(m_hint));
+    m_reader.start(u"whisper-cli"_s, how(m_language, m_hint));
     m_reader.write(sound);
     m_reader.closeWriteChannel();
     Q_EMIT changed();
 }
 
-QStringList Listen::how(const QString &hint) const
+QStringList Listen::how(const QString &language, const QString &hint) const
 {
     // What it hears by "-" it only writes out with --output-txt.
     // It reads half a minute at a time, mostly silence here. 512 is the first ten seconds, in a third of the time.
     // Reading a doubtful sentence again up to five times, or in five ways at once, took longer and understood no more.
-    return {u"-m"_s, file(), u"-l"_s, m_language, u"-t"_s, QString::number(qBound(1, QThread::idealThreadCount(), 4)), u"-ac"_s, u"512"_s,
+    return {u"-m"_s, file(), u"-l"_s, language, u"-t"_s, QString::number(qBound(1, QThread::idealThreadCount(), 4)), u"-ac"_s, u"512"_s,
         u"--no-fallback"_s, u"--beam-size"_s, u"1"_s, u"--best-of"_s, u"1"_s,
         u"--suppress-nst"_s, u"--no-timestamps"_s, u"--no-prints"_s, u"--prompt"_s, hint, u"--output-txt"_s, u"-f"_s, u"-"_s};
 }
@@ -256,7 +256,8 @@ void Listen::tryOut()
     ear.hear(QByteArray(Ear::rate, '\0') + tone);
     ear.finish();
     m_tooLong.start(bearable);
-    m_try.start(u"whisper-cli"_s, how({}));
+    // In Hindi it hears long nonsense in a tone, which takes twice as long.
+    m_try.start(u"whisper-cli"_s, how(u"en"_s, {}));
     m_try.write(ear.wav());
     m_try.closeWriteChannel();
     Q_EMIT changed();

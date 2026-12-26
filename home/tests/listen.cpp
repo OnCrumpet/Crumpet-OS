@@ -301,11 +301,12 @@ private Q_SLOTS:
         QCOMPARE(it->got(), -1);
         QSignalSpy came(it.get(), &Listen::came);
         it->get();
+        it->setLanguage(u"hi_IN"_s);
         QVERIFY(it->got() >= 0);
         QTRY_VERIFY(it->ready());
         QCOMPARE(it->got(), -1);
         QCOMPARE(came.size(), 1);
-        QVERIFY(read(u"read"_s).contains("--output-txt -f -")); // It was tried,
+        QVERIFY(read(u"read"_s).contains("-l en ") && read(u"read"_s).contains("--output-txt -f -")); // It was tried, the same way in every language,
         const QByteArray tone = read(u"was.wav"_s); // with sound in it.
         QVERIFY(tone.startsWith("RIFF") && tone.size() > Ear::rate * 2 && tone.count('\x10') > Ear::rate / 3);
         QVERIFY(!it->begun());

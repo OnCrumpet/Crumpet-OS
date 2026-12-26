@@ -80,7 +80,7 @@ private:
     void tryOut();
     void arrived(const QString &why);
     void read();
-    QStringList how(const QString &hint) const;
+    QStringList how(const QString &language, const QString &hint) const;
     void end();
     QString file() const { return m_kept + u'/' + m_name; }
     const QString m_folder, m_kept;
