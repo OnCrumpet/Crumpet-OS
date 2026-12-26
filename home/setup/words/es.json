@@ -12,12 +12,12 @@
  "This decides how dates, times and prices look.": "De esto depende cómo se ven las fechas, las horas y los precios.",
  "Try it: %1": "Pruébalo: %1",
  "If you have none, take the first one.": "Si no tienes ninguno, elige el primero.",
- "It is for changes to the system itself. Apps and updates never need it.": "Es para los cambios del propio sistema. Las apps y las actualizaciones nunca lo piden.",
+ "It is for changes to the system itself. You never need it to add apps or to update.": "Es para los cambios del propio sistema. Nunca hace falta para añadir aplicaciones ni para actualizar.",
  "You can change all of this later in the settings.": "Puedes cambiar todo esto más tarde en los ajustes.",
  "Another country": "Otro país",
  "Another keyboard": "Otro teclado",
  "Ask for a PIN": "Pedir un PIN",
- "Before the system is changed, taken back a version or erased.": "Antes de cambiar el sistema, volver a una versión anterior o borrarlo.",
+ "Before a person or an app changes the system or erases everything.": "Antes de que una persona o una aplicación cambie el sistema o lo borre todo.",
  "Don't ask": "No pedirlo",
  "You can choose a PIN later in the settings.": "Puedes elegir un PIN más adelante en los ajustes.",
  "Start": "Empezar",
@@ -115,7 +115,6 @@
  "The first start takes a little longer.": "El primer inicio tarda un poco más.",
  "Opens the settings where you add each child.": "Abre los ajustes donde añades a cada niño.",
  "Start with the children’s screens": "Empezar con las pantallas de los niños",
- "Also when an app wants to do that.": "También cuando una aplicación quiere hacerlo.",
  "The screen may go dark for a moment.": "La pantalla puede quedarse oscura un momento.",
- "Nothing to remember. Add only apps that you trust: they are not asked either.": "Nada que recordar. Añade solo aplicaciones en las que confíes: a ellas tampoco se les pregunta."
+ "Nothing to remember. Apps can then change the system without asking, so add only ones you trust.": "Nada que recordar. Las aplicaciones podrán cambiar el sistema sin preguntar, así que añade solo las que te den confianza."
 }

@@ -12,12 +12,12 @@
  "This decides how dates, times and prices look.": "日付、時刻、価格の表示が決まります。",
  "Try it: %1": "試し入力：%1",
  "If you have none, take the first one.": "キーボードがない場合は、最初のものを選んでください。",
- "It is for changes to the system itself. Apps and updates never need it.": "システム自体を変更するときに使います。アプリや更新で求められることはありません。",
+ "It is for changes to the system itself. You never need it to add apps or to update.": "システム自体を変更するときに使います。アプリの追加や更新では必要ありません。",
  "You can change all of this later in the settings.": "これらはすべて、あとで設定から変更できます。",
  "Another country": "ほかの国や地域",
  "Another keyboard": "ほかのキーボード",
  "Ask for a PIN": "PIN を求める",
- "Before the system is changed, taken back a version or erased.": "システムの変更、前のバージョンに戻す操作、消去の前に求めます。",
+ "Before a person or an app changes the system or erases everything.": "人やアプリがシステムを変更したり、すべてを消去したりする前に求めます。",
  "Don't ask": "求めない",
  "You can choose a PIN later in the settings.": "PINはあとから設定で決められます。",
  "Start": "はじめる",
@@ -115,7 +115,6 @@
  "The first start takes a little longer.": "最初の起動には少し時間がかかります。",
  "Opens the settings where you add each child.": "お子さまを一人ずつ追加する設定が開きます。",
  "Start with the children’s screens": "お子さまのホーム画面から始める",
- "Also when an app wants to do that.": "アプリが行おうとするときも同じです。",
  "The screen may go dark for a moment.": "画面が少しの間暗くなることがあります。",
- "Nothing to remember. Add only apps that you trust: they are not asked either.": "何も覚える必要はありません。信頼できるアプリだけを追加してください。アプリにもPINは求められません。"
+ "Nothing to remember. Apps can then change the system without asking, so add only ones you trust.": "何も覚える必要はありません。ただしアプリが確認なしでシステムを変更できるため、信頼できるアプリだけを追加してください。"
 }

@@ -12,12 +12,12 @@
  "This decides how dates, times and prices look.": "Disto depende a aparência de datas, horas e preços.",
  "Try it: %1": "Experimente: %1",
  "If you have none, take the first one.": "Se não tiver nenhum, escolha o primeiro.",
- "It is for changes to the system itself. Apps and updates never need it.": "É para mudanças no próprio sistema. Apps e atualizações nunca o pedem.",
+ "It is for changes to the system itself. You never need it to add apps or to update.": "É para mudanças no próprio sistema. Nunca é preciso para adicionar apps ou atualizar.",
  "You can change all of this later in the settings.": "Você pode mudar tudo isto mais tarde nas configurações.",
  "Another country": "Outro país",
  "Another keyboard": "Outro teclado",
  "Ask for a PIN": "Pedir um PIN",
- "Before the system is changed, taken back a version or erased.": "Antes de mudar o sistema, voltar a uma versão anterior ou apagá-lo.",
+ "Before a person or an app changes the system or erases everything.": "Antes que uma pessoa ou um app mude o sistema ou apague tudo.",
  "Don't ask": "Não pedir",
  "You can choose a PIN later in the settings.": "Você pode escolher um PIN depois, nas configurações.",
  "Start": "Começar",
@@ -115,7 +115,6 @@
  "The first start takes a little longer.": "O primeiro início demora um pouco mais.",
  "Opens the settings where you add each child.": "Abre as configurações onde você adiciona cada criança.",
  "Start with the children’s screens": "Começar pelas telas das crianças",
- "Also when an app wants to do that.": "Também quando um app quer fazer isso.",
  "The screen may go dark for a moment.": "A tela pode ficar escura por um momento.",
- "Nothing to remember. Add only apps that you trust: they are not asked either.": "Nada para lembrar. Adicione só apps em que você confia: a eles também não se pergunta."
+ "Nothing to remember. Apps can then change the system without asking, so add only ones you trust.": "Nada para lembrar. Os apps podem então mudar o sistema sem perguntar, por isso adicione só aqueles em que você confia."
 }

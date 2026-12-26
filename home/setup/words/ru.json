@@ -12,12 +12,12 @@
  "This decides how dates, times and prices look.": "От этого зависит вид дат, времени и цен.",
  "Try it: %1": "Попробуйте: %1",
  "If you have none, take the first one.": "Если клавиатуры нет, выберите первую.",
- "It is for changes to the system itself. Apps and updates never need it.": "Он нужен для изменений самой системы. Приложения и обновления его не спрашивают.",
+ "It is for changes to the system itself. You never need it to add apps or to update.": "Он нужен для изменений самой системы. Чтобы добавлять приложения или обновляться, он не нужен.",
  "You can change all of this later in the settings.": "Всё это можно изменить позже в настройках.",
  "Another country": "Другая страна",
  "Another keyboard": "Другая клавиатура",
  "Ask for a PIN": "Спрашивать PIN-код",
- "Before the system is changed, taken back a version or erased.": "Перед изменением системы, возвратом к прежней версии или стиранием.",
+ "Before a person or an app changes the system or erases everything.": "Прежде чем человек или приложение изменит систему или сотрёт всё.",
  "Don't ask": "Не спрашивать",
  "You can choose a PIN later in the settings.": "PIN-код можно задать позже в настройках.",
  "Start": "Начать",
@@ -115,7 +115,6 @@
  "The first start takes a little longer.": "Первый запуск занимает чуть больше времени.",
  "Opens the settings where you add each child.": "Откроет настройки, где можно добавить каждого ребёнка.",
  "Start with the children’s screens": "Начать с экранов для детей",
- "Also when an app wants to do that.": "И когда это хочет сделать приложение.",
  "The screen may go dark for a moment.": "Экран может ненадолго погаснуть.",
- "Nothing to remember. Add only apps that you trust: they are not asked either.": "Ничего не нужно запоминать. Добавляйте только приложения, которым доверяете: у них PIN-код тоже не спросят."
+ "Nothing to remember. Apps can then change the system without asking, so add only ones you trust.": "Ничего не нужно запоминать. Но приложения смогут менять систему без вопросов, поэтому добавляйте только те, которым доверяете."
 }
