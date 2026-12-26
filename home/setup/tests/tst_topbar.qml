@@ -97,6 +97,13 @@ Item {
             compare(words(), 1)
             keyClick(Qt.Key_Right)
             compare(words(), 1)
+            // The title of what plays needs the room.
+            playing.now = { title: "One" }
+            playing.plays = true
+            tryVerify(() => words() === 0)
+            playing.plays = false
+            playing.now = {}
+            tryVerify(() => words() === 1)
             top.width = 1200
             tryVerify(() => words() === 0)
             keyClick(Qt.Key_Left)
@@ -109,6 +116,7 @@ Item {
             for (let i = 0; i < 3; i++) keyClick(Qt.Key_Left)
             compare(press(), "ask")
             compare(said().filter(word => word), ["Find something"])
+            for (let i = 0; i < 3; i++) keyClick(Qt.Key_Right)
         }
     }
 }

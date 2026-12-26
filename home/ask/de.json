@@ -105,11 +105,13 @@
   ],
   "polite": [
    "bitte",
-   "jetzt",
-   "für mich",
    "danke",
    "im fernsehen",
    "auf dem fernseher"
+  ],
+  "maybe": [
+   "jetzt",
+   "für mich"
   ]
  },
  "articles": [

@@ -53,6 +53,10 @@ Item {
             for (const letter of "jazz") keyClick(letter)
             keyClick(Qt.Key_Return)
             compare(typed, "jazz")
+            ask("en", "us", { leads: true, text: "jazzz" }) // only the last letter goes
+            keyClick(Qt.Key_Backspace)
+            keyClick(Qt.Key_Return)
+            compare(typed, "jazz")
             ask("en", "us", { leads: true })
             press("J")
             compare(board.keys[board.row][board.column].types, "j")

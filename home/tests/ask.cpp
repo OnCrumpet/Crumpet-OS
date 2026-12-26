@@ -35,7 +35,7 @@ class AskTest : public QObject
             all << QVariantMap{{"id", id}, {"name", name}};
         }
         for (const auto &[id, name] : QList<std::pair<QString, QString>>{{"io.github.oncrumpet.market", "Crumpet Market"}, {"io.github.oncrumpet.browser", "Crumpet Browser"},
-                 {"org.videolan.VLC", "VLC"}, {"net.supertuxkart.SuperTuxKart", "SuperTuxKart"}})
+                 {"org.videolan.VLC", "VLC"}, {"net.supertuxkart.SuperTuxKart", "SuperTuxKart"}, {"com.example.YTM", "YouTube Music"}})
             all << QVariantMap{{"id", id}, {"name", name}};
         return all;
     }
@@ -85,7 +85,7 @@ private Q_SLOTS:
             {"youtube", "video:!"},
             {"open YouTube", "video:!"},
             {"radio", "app:radio | video:radio"},
-            {"music", "app:radio | video:music"},
+            {"music", "app:radio | app:YTM | video:music"},
             {"weather", "app:weather | "},
             {"open weather", "app:weather!"},
             {"Live TV", "app:live!"},
@@ -110,6 +110,17 @@ private Q_SLOTS:
             {"cbc.ca", "site:https://cbc.ca"},
             {"HTTPS://Example.org/A?b=c", "site:HTTPS://Example.org/A?b=c"},
             {"  watch   Amélie ", "video:Amélie"},
+            // Titles that go on with words of an order
+            {"watch Apocalypse Now", "video:Apocalypse Now | "},
+            {"watch Now You See Me", "video:Now You See Me | "},
+            {"can you please play Play Misty for Me", "video:Play Misty for Me | web:Play Misty for Me | market:Play Misty for Me"},
+            {"play Hello by Adele, please", "video:Hello by Adele | "},
+            {"I want to watch Some Like It Hot", "video:Some Like It Hot | "},
+            {"find Play Misty for Me", "video:Play Misty for Me | web:Play Misty for Me | market:Play Misty for Me"},
+            {"play Hello by Adele on YouTube", "video:Hello by Adele!"},
+            {"play some jazz now", "radio:jazz!"},
+            {"open YouTube Music", "app:YTM!"},
+            {"youtube music", "app:YTM!"},
         };
         for (const auto &[sentence, answer] : all)
             QTest::newRow(sentence) << QString::fromUtf8(sentence) << QString::fromUtf8(answer);
@@ -132,7 +143,7 @@ private Q_SLOTS:
             {"de", "Ich möchte einen Krimi sehen", "video:einen Krimi"}, {"de", "Rezept für Carbonara", "web:Rezept für Carbonara"}, {"de", "die Nachrichten", "video:die Nachrichten | radio:news"},
             {"de", "play some jazz", "radio:jazz!"}, {"de", "Wetter", "app:weather"}, {"de", "Filme", "app:films!"}, {"de", "Straße der Lieder", "video:Straße der Lieder"},
             {"fr", "mets du jazz", "radio:jazz!"}, {"fr", "ouvre la radio", "app:radio!"}, {"fr", "une émission de cuisine", "video:une émission de cuisine"}, {"fr", "j’ai envie d’une émission de cuisine", "video:une émission de cuisine"},
-            {"fr", "recette de carbonara", "web:recette de carbonara"}, {"fr", "regarder l'opéra de Paris", "video:l'opéra de Paris"}, {"fr", "l'actualité", "video:l'actualité | radio:news"}, {"fr", "les infos", "video:les infos | radio:news"}, {"fr", "ouvre la météo", "app:weather!"},
+            {"fr", "recette de carbonara", "web:recette de carbonara"}, {"fr", "regarder l'opéra de Paris", "video:l'opéra de Paris"}, {"fr", "l'actualité", "video:l'actualité | radio:news"}, {"fr", "les infos", "video:les infos | radio:news"}, {"fr", "ouvre la météo", "app:weather!"}, {"fr", "je veux regarder Moi, moche et méchant", "video:Moi, moche et méchant"},
             {"es", "pon jazz", "radio:jazz!"}, {"es", "abre la radio", "app:radio!"}, {"es", "un programa de cocina", "video:un programa de cocina"}, {"es", "quiero ver las noticias", "video:las noticias | radio:news"},
             {"es", "receta de carbonara", "web:receta de carbonara"}, {"es", "pon jazz en YouTube", "video:jazz!"},
             {"it", "metti un po' di jazz", "radio:jazz!"}, {"it", "apri la radio", "app:radio!"}, {"it", "un programma di cucina", "video:un programma di cucina"}, {"it", "ricetta della carbonara", "web:ricetta della carbonara"},
@@ -146,7 +157,7 @@ private Q_SLOTS:
             {"ja", "ジャズを流して", "radio:jazz!"}, {"ja", "ラジオを開いて", "app:radio!"}, {"ja", "料理番組が見たい", "video:料理番組"}, {"ja", "カルボナーラのレシピ", "web:カルボナーラのレシピ"}, {"ja", "ニュース", "video:ニュース | radio:news"},
             {"ja", "天気", "app:weather"}, {"ja", "じゃずをながして", "radio:jazz!"}, {"ja", "らじお", "app:radio"}, {"ja", "play some jazz", "radio:jazz!"},
             {"ko", "재즈 틀어 줘", "radio:jazz!"}, {"ko", "라디오를 열어줘", "app:radio!"}, {"ko", "요리 프로그램 보여줘", "video:요리 프로그램"}, {"ko", "카르보나라 레시피", "web:카르보나라 레시피"}, {"ko", "뉴스", "video:뉴스 | radio:news"},
-            {"zh", "播放爵士乐", "radio:jazz!"}, {"zh", "打开收音机", "app:radio!"}, {"zh", "我想看烹饪节目", "video:烹饪节目"}, {"zh", "培根蛋面食谱", "web:培根蛋面食谱"}, {"zh", "新闻", "video:新闻 | radio:news"},
+            {"zh", "播放爵士乐", "radio:jazz!"}, {"zh", "打开收音机", "app:radio!"}, {"zh", "我想看烹饪节目", "video:烹饪节目"}, {"zh", "培根蛋面食谱", "web:培根蛋面食谱"}, {"zh", "看我不是药神", "video:我不是药神"}, {"zh", "新闻", "video:新闻 | radio:news"},
             {"zh", "在YouTube上播放爵士乐", "video:"},
         };
         for (const auto &[language, sentence, answer] : all)
@@ -246,8 +257,9 @@ private Q_SLOTS:
             QJsonObject all = QJsonDocument::fromJson(file.readAll()).object();
             all.remove("together");
             QCOMPARE(all.keys(), QStringList({"articles", "asks", "beside", "end", "games", "joins", "kinds", "on", "start"}));
-            for (const char *place : {"start", "end"})
-                QCOMPARE(keys(all[QLatin1String(place)]), QStringList({"hear", "open", "polite", "see", "want"}));
+            QCOMPARE(keys(all["start"]), QStringList({"hear", "open", "polite", "see", "want"}));
+            // "maybe": politeness that is as often the end of a title.
+            QCOMPARE(keys(all["end"]), QStringList({"hear", "maybe", "open", "polite", "see", "want"}));
             QCOMPARE(keys(all["kinds"]), kinds);
             const QJsonObject words = all["kinds"].toObject();
             for (const QString &kind : kinds)

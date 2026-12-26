@@ -51,8 +51,8 @@ FocusScope {
         { what: "settings", sign: "settings", label: "", say: qsTr("Settings") },
         { what: "power", sign: "power", label: "", say: qsTr("Power") }
     ]
-    // With large letters what plays needs that room.
-    readonly property bool roomy: width > 1600 * Look.u
+    // The title of what plays needs that room, and so do large letters.
+    readonly property bool roomy: !played && width > 1600 * Look.u
     property string at: "settings"
     ListView {
         id: view

@@ -84,12 +84,14 @@
   "want": [],
   "polite": [
    "por favor",
-   "agora",
-   "para mim",
    "obrigado",
    "obrigada",
    "na tv",
    "na televisão"
+  ],
+  "maybe": [
+   "agora",
+   "para mim"
   ]
  },
  "articles": [

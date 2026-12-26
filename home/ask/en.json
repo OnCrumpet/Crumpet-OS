@@ -15,7 +15,9 @@
    "let me hear",
    "put on",
    "turn on",
-   "tune in to"
+   "tune in to",
+   "hear",
+   "play me"
   ],
   "see": [
    "watch",
@@ -83,14 +85,16 @@
   "want": [],
   "polite": [
    "please",
-   "now",
-   "for me",
-   "for us",
    "thanks",
    "thank you",
    "on the tv",
    "on tv",
    "on the television"
+  ],
+  "maybe": [
+   "now",
+   "for me",
+   "for us"
   ]
  },
  "articles": [

@@ -71,11 +71,13 @@
   "want": [],
   "polite": [
    "por favor",
-   "ahora",
-   "para mí",
    "gracias",
    "en la tele",
    "en la televisión"
+  ],
+  "maybe": [
+   "ahora",
+   "para mí"
   ]
  },
  "articles": [

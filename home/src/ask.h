@@ -32,7 +32,7 @@ public:
 
 private:
     enum Verb { Open, Hear, See, Want, Polite };
-    struct Phrase { QString words; Verb verb; };
+    struct Phrase { QString words; Verb verb; bool leads = false; bool maybe = false; };
     struct Words {
         bool together = false; ///< written without spaces between the words, or with ones that say little
         bool splits = false;   ///< l'opéra is two words
@@ -45,6 +45,7 @@ private:
     struct Said;
     Words read(const QString &language) const;
     Said listen(const QString &sentence, const Words &words) const;
+    Line title(const QString &sentence, const Words &words) const;
     QString searchTemplate() const;
     const QString m_folder, m_browser;
     Words m_words, m_english;

@@ -71,7 +71,7 @@ Item {
         // Nothing leaves the device before somebody chose where to look.
         function test_nothingGoesOutByItself() {
             found = [{ does: "video", id: "", words: "a cooking show", sure: false }, { does: "web", id: "", words: "a cooking show", sure: false }]
-            ask.asked(" a cooking show ")
+            ask.asked("find me a cooking show") // the title has the words that would go out
             compare(did, [])
             compare(offered.title, "“a cooking show”")
             verify(offered.text)
@@ -81,7 +81,7 @@ Item {
             offered.choices[1].run()
             compare(did, ["start io.github.oncrumpet.browser https://duckduckgo.com/?q=a cooking show as duckduckgo.com"])
             offered.choices[2].run()
-            compare(asked.text, "a cooking show")
+            compare(asked.text, "find me a cooking show")
         }
         function test_saysNothingOfSendingWhereNothingIsSent() {
             found = [{ does: "place", id: "sound", words: "", sure: false }]

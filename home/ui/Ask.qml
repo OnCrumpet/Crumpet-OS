@@ -28,8 +28,9 @@ QtObject {
         if (!found.length) { tell(qsTr("Nothing here can look for “%1”").arg(sentence.trim())); return }
         if (found[0].sure) { go(found[0]); return }
         // Only when one of them would send it somewhere.
-        const sends = found.some(one => ["video", "web"].includes(one.does))
-        choose({ title: "“" + sentence.trim() + "”", text: sends ? qsTr("Nothing was sent yet. Where do you want to look?") : "",
+        const sends = found.find(one => ["video", "web"].includes(one.does))
+        // The very words that would go out, without "please play".
+        choose({ title: "“" + (sends ? sends.words : sentence.trim()) + "”", text: sends ? qsTr("Nothing was sent yet. Where do you want to look?") : "",
                  choices: [...found.map(one => Object.assign(shown(one), { run: () => go(one) })),
                            { label: qsTr("Change the words"), sign: "keyboard", run: () => begin(sentence.trim()) }] })
     }

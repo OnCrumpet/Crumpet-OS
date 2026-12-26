@@ -548,8 +548,9 @@ void Apps::seekInMarket(const QString &words)
     if (m_held || !app)
         return;
     // Its entry only takes addresses. What was typed stays one argument: "%" would stand for a file in such a line.
-    const QString program = KShell::splitArgs(app->exec()).value(0);
-    begin(app->desktopEntryName(), {}, {}, KShell::quoteArg(program) + u" --search "_s + KShell::quoteArg(words).replace(u'%', u"%%"_s));
+    QStringList program = KShell::splitArgs(app->exec());
+    program.removeIf([](const QString &one) { return one.startsWith(u'%'); });
+    begin(app->desktopEntryName(), {}, {}, KShell::joinArgs(program) + u" --search "_s + KShell::quoteArg(words).replace(u'%', u"%%"_s));
 }
 
 void Apps::showInMarket(const QString &id)

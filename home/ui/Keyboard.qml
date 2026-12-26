@@ -203,7 +203,7 @@ FocusScope {
         else if (event.key === Qt.Key_Up) vertical(-1)
         else if (event.key === Qt.Key_Down) { if (held) forget(); else vertical(1) }
         else if (event.key === Qt.Key_Menu) seen = !seen
-        else if (event.key === Qt.Key_Backspace) rub()
+        else if (event.key === Qt.Key_Backspace) { rub(); toDone() }
         else if (event.key === Qt.Key_Escape || event.key === Qt.Key_Back) { if (held) forget(); else leave() }
         else if (ok) {
             const key = keys[row][column]
@@ -214,10 +214,11 @@ FocusScope {
             put(event.text)
             // With number keys nobody looks at the arrows, and OK is next. Pressed too early, it does nothing.
             if (pad) { row = 3; column = 2 }
-            // Not while a Chinese sign has yet to be chosen.
-            else if (leads && !sound) { row = keys.length - 1; column = keys[row].length - 1 }
+            else toDone()
         }
     }
+    /// On a real keyboard Enter comes next. Not while a Chinese sign has yet to be chosen.
+    function toDone() { if (leads && !sound) { row = keys.length - 1; column = keys[row].length - 1 } }
 
     Keys.onReleased: event => { if (!event.isAutoRepeat) holding.stop() }
 

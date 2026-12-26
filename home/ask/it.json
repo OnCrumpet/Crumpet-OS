@@ -73,13 +73,15 @@
   "want": [],
   "polite": [
    "per favore",
-   "adesso",
-   "ora",
-   "per me",
    "grazie",
    "in tv",
    "alla tv",
    "in televisione"
+  ],
+  "maybe": [
+   "adesso",
+   "ora",
+   "per me"
   ]
  },
  "articles": [

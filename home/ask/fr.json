@@ -87,12 +87,14 @@
   "polite": [
    "s'il te plaît",
    "s'il vous plaît",
-   "maintenant",
-   "pour moi",
    "merci",
    "à la télé",
    "à la télévision",
    "sur la télé"
+  ],
+  "maybe": [
+   "maintenant",
+   "pour moi"
   ]
  },
  "articles": [
