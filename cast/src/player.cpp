@@ -1,6 +1,7 @@
 #include "player.h"
 #include "cell.h"
 #include "stage.h"
+#include <QSettings>
 #include <QStandardPaths>
 #include <QFile>
 #include <QJsonArray>
@@ -37,6 +38,13 @@ exec "$@" < /tmp/screen)"_s;
 // Where the player's own sound service listens (session/sound.conf).
 static const auto soundFolder = u"/crumpet-cast-sound"_s;
 
+/// How large the words are, as chosen in the home screen's settings (home/src/device.h).
+static double wordSize()
+{
+    const QSettings home(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/crumpet-home/settings.conf"_s, QSettings::IniFormat);
+    return std::clamp(home.value("size", 1.0).toDouble(), 0.8, 1.6);
+}
+
 QStringList Player::command(const Item &item, const QString &keys, const QString &screen)
 {
     const QString run = qEnvironmentVariable("XDG_RUNTIME_DIR");
@@ -66,7 +74,7 @@ QStringList Player::command(const Item &item, const QString &keys, const QString
         u"--msg-level=all=warn"_s,
         u"--fullscreen=no"_s, u"--border=no"_s, u"--window-maximized=yes"_s, u"--force-window=immediate"_s, u"--osd-msg1=$>"_s + Stage::tr("Loading…"), u"--background-color=#000000"_s,
         u"--wayland-app-id=io.github.oncrumpet.cast"_s, u"--title=$>"_s + Stage::tr("Cast to this TV"), u"--stop-screensaver=always"_s, u"--cursor-autohide=always"_s,
-        u"--gpu-context=waylandvk,wayland"_s, u"--hwdec=auto-safe"_s, u"--ao=pulse,null"_s, u"--image-display-duration=inf"_s, u"--osd-font=Inter"_s, u"--osd-font-size=30"_s,
+        u"--gpu-context=waylandvk,wayland"_s, u"--hwdec=auto-safe"_s, u"--ao=pulse,null"_s, u"--image-display-duration=inf"_s, u"--osd-font=Inter"_s, u"--osd-font-size=%1"_s.arg(qRound(30 * wordSize())),
         // Files' player has a dark ground behind its words too. Without it they are lost over a bright film.
         u"--osd-border-style=background-box"_s, u"--osd-back-color=#C00B0D12"_s, u"--osd-shadow-offset=8"_s, u"--osd-margin-x=40"_s, u"--osd-margin-y=34"_s,
         u"--autoload-files=no"_s, u"--network-timeout=20"_s, u"--volume-max=100"_s,
@@ -373,9 +381,10 @@ void Player::move(const QString &key, double by, const QString &text)
     m_goal = std::max(0.0, from + by);
     if (by > 0 && m_length > 0)
         m_goal = std::max(from, std::min(m_goal, m_length - 3));
+    // Who goes back is often after one part. With a song it stands there already.
+    const bool teach = by < 0 && !m_knowsUp && !rules::isSound(m_item);
     if (m_seekable)
-        // Who goes back is often after one part.
-        note(by < 0 && !m_knowsUp ? text + u'\n' + Stage::tr("Up repeats a part.") : text, by < 0 && !m_knowsUp ? 4000 : 2000);
+        note(teach ? text + u'\n' + Stage::tr("Up repeats a part.") : text, teach ? 4000 : 2000);
     say({u"osd-bar"_s, u"seek"_s, m_goal, u"absolute+exact"_s});
     // Nobody knows whether it moved: mpv only does within what it has loaded. So just show where it is.
     if (!m_seekable)
@@ -468,8 +477,13 @@ QString Player::words() const
         return song;
     const QString time = !canSeek() ? QString() : rules::isSound(m_item) && !m_lasts ? u"${time-pos}"_s : u"${time-pos}${?duration: / ${duration}}"_s;
     // A song has no picture that would show that it goes on.
-    if (!m_paused)
-        return rules::isSound(m_item) ? time + (song.isEmpty() ? song : u'\n' + song) : song;
+    if (!m_paused) {
+        if (!rules::isSound(m_item))
+            return song;
+        // Nor is there one that this would be in the way of. Radio has nothing to go back to.
+        const QString again = m_from >= 0 ? part() : m_lasts ? Stage::tr("Up repeats a part.") : QString();
+        return time + (again.isEmpty() ? again : u'\n' + again) + (song.isEmpty() ? song : u'\n' + song);
+    }
     QString all = Stage::tr("Paused");
     if (canSeek())
         all += u"  "_s + time + u'\n'
@@ -492,10 +506,10 @@ void Player::speak()
         note({}, 1);
 }
 
-/// While the film is paused, words() says it for as long as that lasts.
+/// While the film is paused, and with a song always, words() says it for as long as that lasts.
 void Player::sayPart()
 {
-    if (m_state == Playing && m_from >= 0)
+    if (m_state == Playing && m_from >= 0 && !rules::isSound(m_item))
         note(part(), 5000);
 }
 
@@ -508,7 +522,7 @@ void Player::mark(double from, double to)
     m_inPart = false; // What mpv said until now may be from a little behind the end.
     say({u"set_property"_s, u"ab-loop-a"_s, from < 0 ? QJsonValue(u"no"_s) : QJsonValue(from)});
     say({u"set_property"_s, u"ab-loop-b"_s, to < 0 ? QJsonValue(u"no"_s) : QJsonValue(to)});
-    if (m_state == Paused)
+    if (m_state == Paused || (m_state == Playing && rules::isSound(m_item)))
         say({u"set_property"_s, u"osd-msg1"_s, words()});
     // What was said about the key before may no longer be true, also when the next film was sent.
     note({}, 1);
