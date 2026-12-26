@@ -23,6 +23,13 @@ private Q_SLOTS:
         for (const char *no : {"", "rota", "net.rota", "--user", "-y.a.b", "net.hhoney.rota extra", "net.hhoney.rota\n", "net..rota", "net/hhoney.rota.x", "https://a.b.c"})
             QVERIFY2(addingOf(no).isEmpty(), no);
     }
+    void onlyTheBrowserHasOneWindowForAll()
+    {
+        const QString site = QStringLiteral("crumpet-web-youtube-com"), photos = QStringLiteral("io.github.oncrumpet.photos");
+        QVERIFY(takesWindowOf(site, browser) && takesWindowOf(browser, site) && takesWindowOf(browser, browser));
+        QVERIFY(!takesWindowOf(photos, browser) && !takesWindowOf(site, photos) && !takesWindowOf(photos, photos));
+        QVERIFY(!takesWindowOf(browser, QString())); // Nothing is small.
+    }
     void howMuchOfItIsHere()
     {
         // As Flatpak 1.18.6 said it into a pipe.

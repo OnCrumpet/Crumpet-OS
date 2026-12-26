@@ -31,10 +31,11 @@ Window {
     property var opened: []
     property bool plays: false
     property var played: ({})
+    property bool apart: false        // the small picture has its place on the home screen, and is in no corner
     property bool chose: false        // there was more than one place for the sound
     readonly property var front: atHome || !opened.length ? null : opened[0]
 
-    function show() { atHome = windows.atHome; opened = [...windows.open]; plays = canPlay; played = playing.now; chose = sound.outputs.length > 1; batteries.look(); sheetless(); giving.stop(); open = true; visible = true; keys.take(menu); lines.toFirst(); lines.forceActiveFocus() }
+    function show() { atHome = windows.atHome; apart = corner.atHome.width > 0; opened = [...windows.open]; plays = canPlay; played = playing.now; chose = sound.outputs.length > 1; batteries.look(); sheetless(); giving.stop(); open = true; visible = true; keys.take(menu); lines.toFirst(); lines.forceActiveFocus() }
     function hide() { if (open) { open = false; giving.restart() } }
     // A little later, or the app would get the end of the press that closed the menu.
     Timer { id: giving; interval: 300; onTriggered: if (!menu.keysElsewhere) keys.take(null) }
@@ -86,7 +87,8 @@ Window {
                 { label: front && corner.may(front.window) ? qsTr("Change places") : qsTr("Make it large"), about: its.name, icon: its.icon, run: go(() => corner.swap()) },
                 { kind: "switch", label: qsTr("Hear the small one too"), sign: corner.heard ? "sound" : "silent", value: corner.heard, run: () => corner.heard = !corner.heard },
                 ...(now.app || now.title ? [{ kind: "media", label: now.title || now.app, about: "", sign: "film", value: now.plays, before: false, after: false, change: () => {}, run: () => playing.toggleSmall() }] : []),
-                { label: qsTr("Move it to another corner"), sign: "move", run: () => corner.move() },
+                // Nobody would see it move there.
+                ...(menu.apart ? [] : [{ label: qsTr("Move it to another corner"), sign: "move", run: () => corner.move() }]),
                 { label: qsTr("Close %1").arg(its.name), sign: "close", run: go(() => corner.close()) }]
         }
         if (!fitting.length) return []

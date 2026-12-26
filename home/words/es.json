@@ -616,5 +616,9 @@
  "%1 is small now": "%1 ahora está en pequeño",
  "Open what you want to see large. Hold Home for the small picture.": "Abre lo que quieras ver en grande. Para la imagen pequeña, mantén pulsado Inicio.",
  "%1 cannot be a small picture": "%1 no puede ser una imagen pequeña",
- "It only works as large as it is. It goes on as before.": "Esta app solo funciona en grande. Sigue como antes."
+ "It only works as large as it is. It goes on as before.": "Esta app solo funciona en grande. Sigue como antes.",
+ "Open %1 instead of the small picture?": "¿Abrir %1 en lugar de la imagen pequeña?",
+ "%1 shows one page at a time. The one in the corner would close.": "%1 muestra una sola página a la vez. La de la esquina se cerraría.",
+ "Open %1": "Abrir %1",
+ "Keep the small picture": "Conservar la imagen pequeña"
 }
