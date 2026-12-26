@@ -55,9 +55,14 @@ QString together(const QString &layouts, const QString &variants);
 struct Signs {
     QStringList signs; ///< whole words first, then single signs; of each kind those used most first
     QList<int> letters; ///< for each, how many of the letters it stands for, from the start
+    bool whole = false; ///< the first of them is read exactly as all of the letters, not only begun or shortened
 };
 /// `words` is the folder with the words (home/chinese). Without it there are only single signs.
 Signs signsFor(const QString &sound, bool traditional, const QString &words = QStringLiteral("/usr/share/crumpet-home/chinese"));
+/// What all of the letters are in Chinese, if they can be read as whole words or a name: "jingjuxinwen", but not "nba" or "mario". Else nothing.
+QString wholeWords(const QString &sound, bool traditional, const QString &words = QStringLiteral("/usr/share/crumpet-home/chinese"));
+/// Whether these letters can be Chinese sounds, the last one perhaps only begun: "zhangwe", but not "iphone".
+bool isSounds(const QString &letters, bool traditional);
 
 struct Layout {
     QString id, name;

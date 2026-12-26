@@ -2,6 +2,7 @@
 #include "../../src/pads.h"
 #include "../../src/pictures.h"
 #include "film.h"
+#include "homepicture.h"
 #include "library.h"
 #include "looks.h"
 #include "phone.h"
@@ -57,6 +58,7 @@ int main(int argc, char **argv)
         library.show(asked.toLocalFile());
     Film film;
     Phone phone;
+    HomePicture homePicture;
     phone.look();
     QQmlApplicationEngine engine;
     Pictures::provideTo(&engine, line.value(from) + u"/ui"_s);
@@ -66,6 +68,7 @@ int main(int argc, char **argv)
     context->setContextProperty(u"library"_s, &library);
     context->setContextProperty(u"film"_s, &film);
     context->setContextProperty(u"phone"_s, &phone);
+    context->setContextProperty(u"homePicture"_s, &homePicture);
     engine.load(QUrl::fromLocalFile(line.value(from) + u"/photos/Main.qml"_s));
     if (engine.rootObjects().isEmpty())
         return 1;

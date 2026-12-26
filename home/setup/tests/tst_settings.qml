@@ -9,7 +9,7 @@ Item {
     // Found by their names, as the real ones are.
     QtObject { id: sound; property bool works: true; property bool muted: false; property real volume: 40; property var outputs: []; function step(by) { volume += by } function mute() { muted = !muted } }
     QtObject { id: music; property bool able: true; property bool on: true; property int volume: 50 }
-    QtObject { id: device; property real size: 1; property bool contrast: false; property bool calm: true; property var modes: []; property bool clicks: true; property string update; property var added: []; property string version; property string heldBack; property string automatic; property string previous; property bool erasing: false; property bool trial: false; property string updateSays; property string looked; property string updateVersion; property int updateDone; function readPicture() {} function readSystem() {} function regions() { return [] } }
+    QtObject { id: device; property real size: 1; property bool contrast: false; property bool calm: true; property var modes: []; property string behind; function clearBehind() { behind = "" } property bool clicks: true; property string update; property var added: []; property string version; property string heldBack; property string automatic; property string previous; property bool erasing: false; property bool trial: false; property string updateSays; property string looked; property string updateVersion; property int updateDone; function readPicture() {} function readSystem() {} function regions() { return [] } }
     QtObject { id: network; property string kind: "cable"; property string name; property string address; property bool hasWifi: false; property bool wifiOn: false; function look() {} signal couldNotJoin(string name, string why, bool wrongPassword) }
     QtObject { id: bluetooth; property bool able: false; property var devices: []; function look(on) {} signal asks(string kind, string name, string code); signal couldNotConnect(string name, string why) }
     QtObject { id: family; property bool works: false; property bool canPin: false; property var children: [] }
@@ -21,6 +21,8 @@ Item {
     QtObject { id: windows; property bool atHome: true }
     QtObject { id: tv; property bool able: false; function ask() {} }
     SettingsPage { id: page; anchors.fill: parent }
+    QtObject { id: apps; property var ids: []; property string started; function has(id) { return ids.includes(id) } function start(id) { started = id } }
+    SignalSpy { id: asks; target: page; signalName: "ask" }
     SignalSpy { id: wants; target: page; signalName: "wantsPin" }
     SignalSpy { id: changes; target: page; signalName: "changesPin" }
     SignalSpy { id: tells; target: page; signalName: "tell" }
@@ -31,6 +33,32 @@ Item {
         name: "Settings"
         when: windowShown
         function cleanup() { place.rightToLeft = false }
+        function test_whatTheTvSuggestsAndWhatIsMissing() {
+            device.modes = [{ id: "1", name: "3840 × 2160, 60 Hz", best: false, used: true }, { id: "2", name: "2560 × 1440, 75 Hz", best: true, used: false }]
+            const labels = page.pictureLines().map(line => line.label)
+            device.modes = []
+            const at = labels.indexOf("Suggested by the TV")
+            verify(at > 0)
+            // The hint stands with the resolutions, not at the end of the page.
+            compare(labels.slice(at + 1, at + 4), ["3840 × 2160, 60 Hz", "More resolutions", "Is a resolution or rate missing?"])
+        }
+        function test_aPictureBehindTheHomeScreen() {
+            const line = () => page.homeLines().find(one => one.label === "Picture behind the home screen")
+            // Without Photos and without a picture there is nothing to do.
+            apps.ids = []
+            compare(line(), undefined)
+            apps.ids = ["io.github.oncrumpet.photos"]
+            asks.clear()
+            line().run()
+            compare(asks.signalArguments[0][0].choices.map(one => one.label), ["Open Photos"])
+            asks.signalArguments[0][0].choices[0].run()
+            compare(apps.started, "io.github.oncrumpet.photos")
+            device.behind = "1"
+            line().run()
+            compare(asks.signalArguments[1][0].choices.map(one => one.label), ["Open Photos", "Take the picture away"])
+            asks.signalArguments[1][0].choices[1].run()
+            compare(device.behind, "")
+        }
         function test_leftAndRightMoveASlider() {
             for (const mirrored of [false, true]) {
                 place.rightToLeft = mirrored

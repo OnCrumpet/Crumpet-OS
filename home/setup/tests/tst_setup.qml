@@ -254,7 +254,7 @@ Item {
             setup.country = "CA"
             window.open("watch")
             const names = () => window.linesNow().filter(line => line.kind === "switch").map(line => line.label)
-            compare(names(), ["News on TV", "YouTube", "TV: films and series", "News on the radio"])
+            compare(names(), ["News on TV", "YouTube", "TV: films and series", "News on the radio", "Games"])
             compare(lines().list[lines().currentIndex].label, "Continue")
             // Not in a language they cannot follow.
             setup.language = "zh"
@@ -273,10 +273,28 @@ Item {
             compare(lines().list[lines().currentIndex].label, "YouTube")
             device.liked = []
             setup.country = "CN"
-            compare(names(), ["YouTube", "News on the radio"])
+            compare(names(), ["YouTube", "News on the radio", "Games"])
             device.liked = ["youtube"]
             compare(window.linesNow().filter(line => line.value).map(line => line.label), ["YouTube"])
+            // One line, two games, and both go again.
             device.liked = []
+            const games = () => window.linesNow().find(line => line.label === "Games")
+            games().run()
+            compare(device.liked, ["com.valvesoftware.Steam", "net.supertuxkart.SuperTuxKart"])
+            verify(games().value)
+            games().run()
+            compare(device.liked, [])
+            // One was taken off the home screen since.
+            device.liked = ["net.supertuxkart.SuperTuxKart"]
+            verify(games().value)
+            games().run()
+            compare(device.liked, [])
+            // What is said about films in the United States holds only there.
+            const films = () => window.linesNow().find(line => line.label === "TV: films and series").about
+            setup.country = "US"
+            const there = films()
+            setup.country = "CA"
+            verify(there.includes("soaps") && !films().includes("soaps"), films())
             setup.country = before
             // Bigscreen has no such row.
             device.ownHome = false

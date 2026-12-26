@@ -81,9 +81,11 @@ private Q_SLOTS:
         m_says = grown;
         phone.look();
         QTRY_COMPARE(phone.app(), QString("Phone as remote"));
+        QVERIFY(phone.grown());
         m_says = says;
         phone.look();
         QTRY_COMPARE(phone.app(), QString());
+        QVERIFY(!phone.grown());
         m_says = grown;
         phone.look();
         QTRY_COMPARE(phone.app(), QString("Phone as remote"));

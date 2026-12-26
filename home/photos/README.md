@@ -1,8 +1,8 @@
 # Crumpet Photos
 
 Photos and home videos on the TV, with a remote. They come from this device, where a phone can
-send them, or from a USB stick, a memory card or a disk that is plugged in. Nothing is changed,
-copied or sent anywhere.
+send them, or from a USB stick, a memory card or a disk that is plugged in. Nothing is changed
+or sent anywhere, and only what you put on the home screen is copied.
 
 "Crumpet Photos" is a working name.
 
@@ -34,6 +34,8 @@ In a video with several kinds of sound, or with subtitles, Down and Down again, 
 - **A video is called by its name**, or by its date if a camera, a phone or a messenger made up the name.
 - An iPhone's "live" photo is shown once, without its short film. So is a raw file beside its JPEG.
 - **Turning** a photo is remembered on this device. The file stays as it is.
+- **Behind the home screen:** "Put on home screen" makes a copy of the photo for it, as large as the screen. The photo itself stays as it is.
+  A child does not get that button.
 - After ten minutes without a press, a photo becomes a slideshow, as a still picture can burn into a screen.
 
 What was seen of a stick is only kept in memory, and gone when the app closes. For a turned photo, a

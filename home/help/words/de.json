@@ -42,7 +42,7 @@
  "Move with the arrows. The voice says what you are on.": "Bewege dich mit den Pfeilen. Die Stimme sagt, wo du gerade bist.",
  "It reads the home screen, the settings, the quick menu and this help. Other apps have to do it themselves, and few do. If the line is missing, there is no voice for your language yet.": "Vorgelesen werden der Startbildschirm, die Einstellungen, das Schnellmenü und diese Hilfe. Andere Apps müssen es selbst können, und das sind nur wenige. Wenn die Zeile fehlt, gibt es für deine Sprache noch keine Stimme.",
  "The picture is blurry, or the wrong size": "Das Bild ist unscharf oder hat die falsche Größe",
- "Open {Picture} and choose {Best for this TV} under {Resolution}.": "Öffne {Picture} und wähle unter {Resolution} den Eintrag {Best for this TV}.",
+ "Open {Picture} and choose {Suggested by the TV} under {Resolution}.": "Öffne {Picture} und wähle unter {Resolution} den Eintrag {Suggested by the TV}.",
  "The screen can go black for a moment. When you see the picture, choose {Keep it}.": "Der Bildschirm kann kurz schwarz werden. Wenn du das Bild siehst, wähle {Keep it}.",
  "If you see nothing, wait. After 15 seconds the picture from before comes back by itself. If the edges are cut off, look in the TV's own menu for the picture size, and choose the one that shows everything.": "Wenn du nichts siehst, warte. Nach 15 Sekunden kommt das vorherige Bild von selbst zurück. Wenn die Ränder abgeschnitten sind, suche im Menü des Fernsehers nach der Bildgröße und wähle die, bei der alles zu sehen ist.",
  "The screen went dark by itself": "Der Bildschirm ist von selbst dunkel geworden",
