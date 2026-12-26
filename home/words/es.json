@@ -619,5 +619,22 @@
  "On the radio": "En la radio",
  "Stations with this, from your country.": "Emisoras de este tipo, de tu país.",
  "In Settings": "En Ajustes",
-  "Only what you want to look for, and only after you chose where. YouTube, Crumpet Market or the search engine of Crumpet Browser gets the words.": "Solo lo que quieres buscar, y solo después de elegir dónde. Recibe las palabras YouTube, Crumpet Market o el buscador de Crumpet Browser."
+  "Only what you want to look for, and only after you chose where. YouTube, Crumpet Market or the search engine of Crumpet Browser gets the words.": "Solo lo que quieres buscar, y solo después de elegir dónde. Recibe las palabras YouTube, Crumpet Market o el buscador de Crumpet Browser.",
+  "Nothing was understood. Say it once more, closer to the microphone.": "No se entendió nada. Dilo otra vez, más cerca del micrófono.",
+  "No sound came from the microphone.": "No llegó ningún sonido del micrófono.",
+  "The TV is listening. Say it now.": "La tele escucha. Dilo ahora.",
+  "That was all": "Eso es todo",
+  "Type it": "Escribirlo",
+  "This TV can listen to you": "Esta tele puede escucharte",
+  "What you say stays on this TV. To understand it, the TV needs one download of %1 MB from %2.": "Lo que dices se queda en esta tele. Para entenderlo necesita una descarga de %1 MB desde %2.",
+  "Download": "Descargar",
+  "Until it is here, you can type.": "Hasta que llegue, puedes escribir.",
+  "It can be had later in Settings, under Privacy.": "Se puede hacer más tarde en los ajustes, en «Privacidad».",
+  "The download did not work": "La descarga no funcionó",
+  "There is not enough room on this device.": "No hay espacio suficiente en este dispositivo.",
+  "Try again in Settings, under Privacy.": "Inténtalo de nuevo en los ajustes, en «Privacidad».",
+  "Understand what you say": "Entender lo que dices",
+  "Downloading: %1%": "Descargando: %1 %",
+  "The TV listens only while “Find something” shows it. What you say stays on this TV.": "La tele solo escucha mientras «Buscar algo» lo muestra. Lo que dices se queda en esta tele.",
+  "A download of %1 MB from %2. What you say stays on this TV.": "Una descarga de %1 MB desde %2. Lo que dices se queda en esta tele."
 }

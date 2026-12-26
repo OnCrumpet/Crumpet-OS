@@ -19,7 +19,7 @@ find_package(KF6BluezQt REQUIRED)
 find_package(LayerShellQt REQUIRED)
 
 # What decides, without a screen or a device: the tests use it alone.
-add_library(decide STATIC src/decide.cpp src/cec.cpp src/mix.cpp src/news.cpp src/pin.cpp src/question.cpp src/fetch.cpp src/saves.cpp src/ask.cpp)
+add_library(decide STATIC src/decide.cpp src/cec.cpp src/mix.cpp src/news.cpp src/pin.cpp src/question.cpp src/fetch.cpp src/saves.cpp src/ask.cpp src/ear.cpp)
 target_link_libraries(decide PUBLIC Qt6::Core)
 add_library(choose STATIC setup/src/choose.cpp setup/src/things.cpp)
 target_link_libraries(choose PUBLIC Qt6::Core PRIVATE ICU::i18n ICU::uc)
@@ -102,7 +102,7 @@ pkg_check_modules(OPUS REQUIRED IMPORTED_TARGET opusfile)
 add_executable(crumpet-home
     src/main.cpp src/agent.cpp src/aloud.cpp src/door.cpp src/apps.cpp src/windows.cpp src/keys.cpp src/pads.cpp src/pointer.cpp src/sound.cpp
     src/network.cpp src/device.cpp src/notices.cpp src/pictures.cpp src/tv.cpp src/bluetooth.cpp src/family.cpp
-    src/playing.cpp src/progress.cpp src/batteries.cpp src/clicks.cpp src/music.cpp src/sharper.cpp setup/src/setup.cpp weather/src/clock.cpp)
+    src/playing.cpp src/progress.cpp src/batteries.cpp src/clicks.cpp src/music.cpp src/sharper.cpp src/listen.cpp setup/src/setup.cpp weather/src/clock.cpp)
 target_compile_definitions(crumpet-home PRIVATE UI_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home/ui")
 target_link_libraries(crumpet-home PRIVATE choose decide KF6::ConfigCore Qt6::Quick Qt6::DBus Qt6::Svg KF6::Service
     KF6::KIOGui KF6::GlobalAccel KF6::PulseAudioQt KF6::Screen KF6::NetworkManagerQt KF6::BluezQt Plasma::KWaylandClient
@@ -117,6 +117,10 @@ target_link_libraries(crumpet-setup PRIVATE KF6::PulseAudioQt PkgConfig::PULSE_S
 add_executable(sharper-test tests/sharper.cpp src/sharper.cpp)
 target_link_libraries(sharper-test PRIVATE decide KF6::ConfigCore Qt6::DBus Qt6::Test)
 add_test(NAME sharper COMMAND dbus-run-session -- $<TARGET_FILE:sharper-test>)
+add_executable(listen-test tests/listen.cpp src/listen.cpp)
+target_compile_definitions(listen-test PRIVATE SPEECH_DIR="${CMAKE_CURRENT_SOURCE_DIR}/speech")
+target_link_libraries(listen-test PRIVATE decide Qt6::Test)
+add_test(NAME listen COMMAND listen-test)
 add_executable(playing-test tests/playing.cpp src/playing.cpp)
 target_link_libraries(playing-test PRIVATE Qt6::DBus Qt6::Test)
 add_test(NAME playing COMMAND dbus-run-session -- $<TARGET_FILE:playing-test>)
@@ -151,6 +155,8 @@ install(DIRECTORY music/layers/ music/changes DESTINATION ${CMAKE_INSTALL_DATADI
 install(DIRECTORY clicks DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home FILES_MATCHING PATTERN "*.ogg")
 install(PROGRAMS session/crumpet-tv-session session/crumpet-home-switch DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(PROGRAMS session/start session/one-site DESTINATION lib/crumpet-home)
+install(PROGRAMS speech/get DESTINATION lib/crumpet-speech)
+install(FILES speech/models DESTINATION lib/crumpet-speech)
 # Keeps the children's profiles and their time. A part of the system, out of the apps' reach.
 install(PROGRAMS family/family DESTINATION lib/crumpet-os)
 install(PROGRAMS family/crumpet-os-family DESTINATION ${CMAKE_INSTALL_BINDIR})

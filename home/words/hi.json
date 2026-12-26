@@ -619,5 +619,22 @@
  "On the radio": "रेडियो पर",
  "Stations with this, from your country.": "आपके देश के ऐसे स्टेशन।",
  "In Settings": "सेटिंग में",
-  "Only what you want to look for, and only after you chose where. YouTube, Crumpet Market or the search engine of Crumpet Browser gets the words.": "सिर्फ़ वही जो आप खोजना चाहते हैं, और तभी जब आपने जगह चुनी हो। शब्द YouTube को, Crumpet Market को या Crumpet Browser के सर्च इंजन को मिलते हैं।"
+  "Only what you want to look for, and only after you chose where. YouTube, Crumpet Market or the search engine of Crumpet Browser gets the words.": "सिर्फ़ वही जो आप खोजना चाहते हैं, और तभी जब आपने जगह चुनी हो। शब्द YouTube को, Crumpet Market को या Crumpet Browser के सर्च इंजन को मिलते हैं।",
+  "Nothing was understood. Say it once more, closer to the microphone.": "कुछ समझ नहीं आया। माइक्रोफ़ोन के पास से एक बार और बोलें।",
+  "No sound came from the microphone.": "माइक्रोफ़ोन से कोई आवाज़ नहीं आई।",
+  "The TV is listening. Say it now.": "टीवी सुन रहा है। अब बोलें।",
+  "That was all": "बस इतना ही",
+  "Type it": "टाइप करें",
+  "This TV can listen to you": "यह टीवी आपको सुन सकता है",
+  "What you say stays on this TV. To understand it, the TV needs one download of %1 MB from %2.": "आप जो बोलते हैं वह इसी टीवी पर रहता है। उसे समझने के लिए टीवी को %2 से %1 MB का एक डाउनलोड चाहिए।",
+  "Download": "डाउनलोड करें",
+  "Until it is here, you can type.": "उसके आने तक आप टाइप कर सकते हैं।",
+  "It can be had later in Settings, under Privacy.": "यह बाद में सेटिंग में “गोपनीयता” में मिल सकता है।",
+  "The download did not work": "डाउनलोड नहीं हो पाया",
+  "There is not enough room on this device.": "इस डिवाइस पर पर्याप्त जगह नहीं है।",
+  "Try again in Settings, under Privacy.": "सेटिंग में “गोपनीयता” में फिर कोशिश करें।",
+  "Understand what you say": "आपकी बात समझना",
+  "Downloading: %1%": "डाउनलोड हो रहा है: %1%",
+  "The TV listens only while “Find something” shows it. What you say stays on this TV.": "टीवी तभी सुनता है जब “कुछ ढूंढें” यह दिखाता है। आप जो बोलते हैं वह इसी टीवी पर रहता है।",
+  "A download of %1 MB from %2. What you say stays on this TV.": "%2 से %1 MB का डाउनलोड। आप जो बोलते हैं वह इसी टीवी पर रहता है।"
 }

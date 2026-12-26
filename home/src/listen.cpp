@@ -1,0 +1,232 @@
+#include "listen.h"
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QRegularExpression>
+#include <QStandardPaths>
+#include <QThread>
+#include <QUrl>
+
+using namespace Qt::StringLiterals;
+
+/// The large one understands more, and takes three times as long. On a weak processor nobody would wait for it.
+static bool strong()
+{
+#if defined(__x86_64__)
+    return QThread::idealThreadCount() >= 4 && __builtin_cpu_supports("avx2");
+#else
+    return false;
+#endif
+}
+
+Listen::Listen(const QString &folder, const QString &kept, QObject *parent)
+    : QObject(parent)
+    , m_folder(folder)
+    , m_kept(kept.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/crumpet-speech"_s : kept)
+    , m_sounds(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + u"/crumpet-speech"_s)
+    , m_settings(u"crumpet-home"_s, u"settings"_s)
+{
+    QFile list(folder + u"/models"_s);
+    if (list.open(QIODevice::ReadOnly))
+        while (!list.atEnd()) {
+            // Name, size, sum, address: the small one first, the large one after it.
+            const QStringList parts = QString::fromUtf8(list.readLine()).simplified().split(u' ');
+            if (parts.size() != 4 || parts[0].startsWith(u'#') || (!m_name.isEmpty() && !strong()))
+                continue;
+            m_name = parts[0];
+            m_size = parts[1].toLongLong();
+            m_from = QUrl(parts[3]).host();
+        }
+
+    m_late.setSingleShot(true);
+    connect(&m_late, &QTimer::timeout, this, [this] {
+        const QString why = m_does == "hears"_L1 ? u"deaf"_s : u"slow"_s;
+        cancel();
+        Q_EMIT failed(why);
+    });
+    m_recorder.setProcessChannelMode(QProcess::ForwardedErrorChannel);
+    connect(&m_recorder, &QProcess::readyReadStandardOutput, this, [this] {
+        const QByteArray sound = m_recorder.readAllStandardOutput();
+        if (m_does != "hears"_L1)
+            return;
+        m_late.start(3000); // While sound comes, the ear says when it is enough.
+        const Ear::State state = m_ear->hear(sound);
+        Q_EMIT leveled();
+        if (state == Ear::Done)
+            read();
+        else if (state == Ear::Nothing) {
+            end();
+            Q_EMIT heard({});
+        }
+    });
+    const auto deaf = [this] {
+        if (m_does != "hears"_L1)
+            return;
+        end();
+        Q_EMIT failed(u"deaf"_s);
+    };
+    connect(&m_recorder, &QProcess::finished, this, deaf);
+    connect(&m_recorder, &QProcess::errorOccurred, this, [deaf](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart)
+            deaf();
+    });
+    m_reader.setProcessChannelMode(QProcess::ForwardedErrorChannel);
+    const auto done = [this](bool well) {
+        if (m_does != "thinks"_L1)
+            return;
+        const QString words = wordsOf(QString::fromUtf8(m_reader.readAllStandardOutput()));
+        end();
+        if (well)
+            Q_EMIT heard(words);
+        else
+            Q_EMIT failed(u"broken"_s);
+    };
+    connect(&m_reader, &QProcess::finished, this, [done](int code, QProcess::ExitStatus status) { done(status == QProcess::NormalExit && code == 0); });
+    connect(&m_reader, &QProcess::errorOccurred, this, [done](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart)
+            done(false);
+    });
+
+    m_look.setInterval(1000);
+    connect(&m_look, &QTimer::timeout, this, &Listen::changed);
+    m_get.setProcessChannelMode(QProcess::ForwardedChannels);
+    connect(&m_get, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
+        m_look.stop();
+        Q_EMIT changed();
+        if (status == QProcess::NormalExit && code)
+            Q_EMIT failed(code == 2 ? u"full"_s : u"lost"_s);
+    });
+    connect(&m_get, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
+        if (error != QProcess::FailedToStart)
+            return;
+        m_look.stop();
+        Q_EMIT changed();
+        Q_EMIT failed(u"lost"_s);
+    });
+}
+
+Listen::~Listen()
+{
+    for (QProcess *one : {&m_recorder, &m_reader, &m_get}) {
+        one->disconnect(this);
+        one->terminate();
+        if (!one->waitForFinished(1000))
+            one->kill();
+    }
+}
+
+bool Listen::able() const
+{
+    return !m_name.isEmpty() && !QStandardPaths::findExecutable(u"whisper-cli"_s).isEmpty() && !QStandardPaths::findExecutable(u"pw-record"_s).isEmpty();
+}
+
+bool Listen::ready() const
+{
+    // It only gets its name once it is whole and its sum is right.
+    return able() && QFileInfo(file()).size() == m_size;
+}
+
+int Listen::got() const
+{
+    if (m_get.state() == QProcess::NotRunning)
+        return -1;
+    return m_size ? int(qMin<qint64>(100, QFileInfo(file() + u".part"_s).size() * 100 / m_size)) : 0;
+}
+
+void Listen::begin(const QString &hint)
+{
+    cancel();
+    if (!ready())
+        return;
+    m_hint = hint.simplified();
+    m_ear = std::make_unique<Ear>();
+    m_does = u"hears"_s;
+    m_late.start(5000);
+    m_recorder.start(u"pw-record"_s, {u"--rate"_s, QString::number(Ear::rate), u"--channels"_s, u"1"_s, u"--format"_s, u"s16"_s, u"--raw"_s, u"-"_s});
+    Q_EMIT changed();
+}
+
+void Listen::finish()
+{
+    if (m_does != "hears"_L1)
+        return;
+    if (m_ear->finish() == Ear::Done)
+        read();
+    else {
+        end();
+        Q_EMIT heard({});
+    }
+}
+
+void Listen::read()
+{
+    const QByteArray sound = m_ear->wav();
+    m_does = u"thinks"_s;
+    m_recorder.kill();
+    const QString name = m_sounds.filePath(u"said.wav"_s);
+    QFile to(name);
+    if (!to.open(QIODevice::WriteOnly) || to.write(sound) != sound.size()) {
+        end();
+        Q_EMIT failed(u"broken"_s);
+        return;
+    }
+    to.close();
+    m_late.start(patience);
+    // It reads half a minute at a time, mostly silence here. 512 is the first ten seconds, in a third of the time.
+    m_reader.start(u"whisper-cli"_s, {u"-m"_s, file(), u"-l"_s, m_language, u"-t"_s, QString::number(qBound(1, QThread::idealThreadCount(), 4)), u"-ac"_s, u"512"_s,
+        u"--suppress-nst"_s, u"--no-timestamps"_s, u"--no-prints"_s, u"--prompt"_s, m_hint, u"-f"_s, name});
+    Q_EMIT changed();
+}
+
+/// Nothing goes on, and no sound is left.
+void Listen::end()
+{
+    m_does.clear();
+    m_late.stop();
+    for (QProcess *one : {&m_recorder, &m_reader})
+        if (one->state() != QProcess::NotRunning) {
+            one->kill();
+            one->waitForFinished(1000);
+        }
+    m_ear.reset();
+    QFile::remove(m_sounds.filePath(u"said.wav"_s));
+    Q_EMIT changed();
+}
+
+void Listen::cancel()
+{
+    if (!m_does.isEmpty())
+        end();
+}
+
+QString Listen::wordsOf(const QString &written)
+{
+    static const QRegularExpression sounds(u"\\[[^\\]]*\\]|\\([^)]*\\)|（[^）]*）|\\*[^*]*\\*|♪"_s), ends(u"[\\s.!,。！，।]+$"_s);
+    return QString(written).remove(sounds).simplified().remove(ends);
+}
+
+void Listen::get()
+{
+    if (!able() || ready() || m_get.state() != QProcess::NotRunning)
+        return;
+    m_get.start(m_folder + u"/get"_s, {m_name, m_kept});
+    m_look.start();
+    Q_EMIT changed();
+}
+
+void Listen::forget()
+{
+    cancel();
+    if (m_get.state() != QProcess::NotRunning) {
+        m_get.blockSignals(true);
+        m_get.terminate();
+        if (!m_get.waitForFinished(2000)) {
+            m_get.kill();
+            m_get.waitForFinished(1000);
+        }
+        m_get.blockSignals(false);
+        m_look.stop();
+    }
+    QDir(m_kept).removeRecursively();
+    Q_EMIT changed();
+}

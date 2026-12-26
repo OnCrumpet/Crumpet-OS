@@ -1,0 +1,37 @@
+#!/bin/bash
+# get NAME FOLDER: fetches one of ./models, checks its sum, and only then gives it its name. What came last time
+# is gone on with. Ends with 1 when it is worth trying again, such as without internet, with 2 without room, and
+# with 3 when it is not what it should be.
+set -u
+name=$1 kept=$2 list=${CRUMPET_MODELS:-$(dirname "$(readlink -f "$0")")/models}
+read -r size sum url < <(awk -v name="$name" '$1 == name { print $2, $3, $4 }' "$list")
+[ -n "${url:-}" ] || exit 3
+mkdir -p "$kept" || exit 2
+part=$kept/$name.part
+exec 9> "$kept/lock"; flock -n 9 || exit 1
+have() { stat -c %s "$part" 2>/dev/null || echo 0; }
+good() { [ "$(have)" = "$size" ] && echo "$sum  $part" | sha256sum -c --status; }
+pid=; trap '[ -z "$pid" ] || kill "$pid"; exit 1' TERM
+fetch() {
+  curl -fsSL --proto "${CRUMPET_PROTO:-=https}" --max-filesize "$size" --speed-limit 500 --speed-time 60 -C - -o "$part" "$url" & pid=$!
+  wait "$pid"; local code=$?; pid=
+  case $code in
+    0) ;;
+    23) rm -f "$part"; exit 2 ;;
+    33) rm -f "$part"; exit 1 ;;
+    *) exit 1 ;;
+  esac
+}
+if ! good; then
+  [ "$(have)" -lt "$size" ] || rm -f "$part"
+  begun=$(have)
+  # Not begun where it cannot end. A little is left for everything else.
+  [ "$(( $(df --output=avail -B1 "$kept" | tail -1) + begun ))" -gt "$(( size + 200000000 ))" ] || exit 2
+  fetch
+  # The part from last time may have been damaged, as by a power cut.
+  if [ "$begun" -gt 0 ] && ! good; then rm -f "$part"; fetch; fi
+  good || { rm -f "$part"; echo "$url is not what it was." >&2; exit 3; }
+fi
+# Written for good before it gets its name. After a power cut it would be there, but empty.
+sync "$part" && mv "$part" "$kept/$name" && sync "$kept" || exit 1
+rm -f "$kept/lock"

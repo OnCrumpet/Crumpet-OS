@@ -619,5 +619,22 @@
  "On the radio": "À la radio",
  "Stations with this, from your country.": "Des stations de ce genre, de votre pays.",
  "In Settings": "Dans les réglages",
-  "Only what you want to look for, and only after you chose where. YouTube, Crumpet Market or the search engine of Crumpet Browser gets the words.": "Seulement ce que vous cherchez, et seulement une fois que vous avez choisi où. YouTube, Crumpet Market ou le moteur de recherche de Crumpet Browser reçoit les mots."
+  "Only what you want to look for, and only after you chose where. YouTube, Crumpet Market or the search engine of Crumpet Browser gets the words.": "Seulement ce que vous cherchez, et seulement une fois que vous avez choisi où. YouTube, Crumpet Market ou le moteur de recherche de Crumpet Browser reçoit les mots.",
+  "Nothing was understood. Say it once more, closer to the microphone.": "Rien n’a été compris. Redites-le, plus près du micro.",
+  "No sound came from the microphone.": "Aucun son n’est venu du micro.",
+  "The TV is listening. Say it now.": "La télé écoute. Dites-le maintenant.",
+  "That was all": "C’est tout",
+  "Type it": "Taper",
+  "This TV can listen to you": "Cette télé peut vous écouter",
+  "What you say stays on this TV. To understand it, the TV needs one download of %1 MB from %2.": "Ce que vous dites reste sur cette télé. Pour le comprendre, il lui faut un téléchargement de %1 Mo depuis %2.",
+  "Download": "Télécharger",
+  "Until it is here, you can type.": "En attendant, vous pouvez taper.",
+  "It can be had later in Settings, under Privacy.": "Vous pourrez le faire plus tard dans les réglages, sous « Confidentialité ».",
+  "The download did not work": "Le téléchargement n’a pas marché",
+  "There is not enough room on this device.": "Il n’y a pas assez de place sur cet appareil.",
+  "Try again in Settings, under Privacy.": "Réessayez dans les réglages, sous « Confidentialité ».",
+  "Understand what you say": "Comprendre ce que vous dites",
+  "Downloading: %1%": "Téléchargement : %1 %",
+  "The TV listens only while “Find something” shows it. What you say stays on this TV.": "La télé n’écoute que tant que « Trouver quelque chose » l’affiche. Ce que vous dites reste sur cette télé.",
+  "A download of %1 MB from %2. What you say stays on this TV.": "Un téléchargement de %1 Mo depuis %2. Ce que vous dites reste sur cette télé."
 }

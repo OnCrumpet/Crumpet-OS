@@ -227,11 +227,13 @@ Window {
     }
     Sheet { id: sheet }
     Keyboard { id: keyboard; knows: place }
+    ListenPage { id: listening }
     Ask {
         id: ask
         // The titles of the settings, in the language of the screen.
         places: settings.sections.map(section => ({ id: section.name, name: section.label }))
         onType: what => { keyboard.from = home; keyboard.ask(what) }
+        onSpeak: what => { listening.from = home; listening.ask(what) }
         onChoose: what => { sheet.from = home; sheet.ask(what) }
         onPlaceWanted: name => window.showSettings(name)
         onTell: title => notes.say({ icon: "dialog-information", title: title })
@@ -270,7 +272,7 @@ Window {
     Binding {
         target: music
         property: "fits"
-        value: windows.atHome && !starting.shown && !playing.plays && !keys.resting && !window.lit && !window.tvOff && sound.works && !sound.muted
+        value: windows.atHome && !starting.shown && !playing.plays && !keys.resting && !window.lit && !window.tvOff && sound.works && !sound.muted && !listening.visible
     }
     // Which of its layers play. Each of these has a feeling of its own (music/README.md). While
     // someone types, and after five minutes alone, only the ambience stays.
@@ -293,7 +295,10 @@ Window {
     // Soft bells, for whoever stays to watch the system being changed, and a chime when it is done.
     readonly property int watched: settings.watching && device.update === "installing" ? device.updateDone : -1
     onWatchedChanged: if (watched < 0 && settings.watching) music.installed(device.update !== "failed"); else music.percent = watched
-    Connections { target: tv; function onTurnedOff() { window.tvOff = true } }
+    Connections { target: tv; function onTurnedOff() { window.tvOff = true; listening.hide() } }
+    // The microphone is only on while its page is in front.
+    Connections { target: windows; function onAtHomeChanged() { if (!windows.atHome) listening.hide() } }
+    Connections { target: listen; function onFailed(why) { if (why === "lost" || why === "full") notes.say({ icon: "dialog-information", title: qsTr("The download did not work"), text: why === "full" ? qsTr("There is not enough room on this device.") : qsTr("Try again in Settings, under Privacy.") }) } }
     Connections { target: keys; function onTouched() { window.tvOff = false } }
 
     QuickMenu {
@@ -514,7 +519,7 @@ Window {
     }
     // Left without a choice, so that no PIN goes on counting.
     property int leavings: 0
-    function closeAll() { leavings++; sheet.from = null; sheet.leave(); keyboard.from = null; if (keyboard.visible) keyboard.hide(); menu.hide() }
+    function closeAll() { leavings++; sheet.from = null; sheet.leave(); keyboard.from = null; if (keyboard.visible) keyboard.hide(); listening.from = null; listening.hide(); menu.hide() }
     function power() {
         sheet.from = front
         sheet.ask({ title: qsTr("Power"), choices: [

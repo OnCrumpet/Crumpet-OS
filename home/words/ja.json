@@ -619,5 +619,22 @@
  "On the radio": "ラジオで",
  "Stations with this, from your country.": "お住まいの国の、この種類の放送局。",
  "In Settings": "設定の中",
-  "Only what you want to look for, and only after you chose where. YouTube, Crumpet Market or the search engine of Crumpet Browser gets the words.": "探したいものだけを、探す場所を選んだ後にだけ送ります。言葉はYouTube、Crumpet Market、またはCrumpet Browserの検索エンジンに届きます。"
+  "Only what you want to look for, and only after you chose where. YouTube, Crumpet Market or the search engine of Crumpet Browser gets the words.": "探したいものだけを、探す場所を選んだ後にだけ送ります。言葉はYouTube、Crumpet Market、またはCrumpet Browserの検索エンジンに届きます。",
+  "Nothing was understood. Say it once more, closer to the microphone.": "聞き取れませんでした。マイクに近づいてもう一度話してください。",
+  "No sound came from the microphone.": "マイクから音が届きませんでした。",
+  "The TV is listening. Say it now.": "テレビが聞いています。話してください。",
+  "That was all": "以上です",
+  "Type it": "入力する",
+  "This TV can listen to you": "このテレビは話しかけられます",
+  "What you say stays on this TV. To understand it, the TV needs one download of %1 MB from %2.": "話した内容はこのテレビの中だけに残ります。理解するには%2から%1 MBのダウンロードが1回必要です。",
+  "Download": "ダウンロード",
+  "Until it is here, you can type.": "届くまでは入力できます。",
+  "It can be had later in Settings, under Privacy.": "後で設定の「プライバシー」から入れられます。",
+  "The download did not work": "ダウンロードできませんでした",
+  "There is not enough room on this device.": "この機器に十分な空きがありません。",
+  "Try again in Settings, under Privacy.": "設定の「プライバシー」でもう一度お試しください。",
+  "Understand what you say": "話した言葉を理解する",
+  "Downloading: %1%": "ダウンロード中：%1%",
+  "The TV listens only while “Find something” shows it. What you say stays on this TV.": "「何かを探す」に表示されている間だけテレビが聞きます。話した内容はこのテレビの中だけに残ります。",
+  "A download of %1 MB from %2. What you say stays on this TV.": "%2から%1 MBのダウンロード。話した内容はこのテレビの中だけに残ります。"
 }

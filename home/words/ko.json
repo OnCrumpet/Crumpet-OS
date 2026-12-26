@@ -619,5 +619,22 @@
  "On the radio": "라디오에서",
  "Stations with this, from your country.": "우리나라의 이런 방송국.",
  "In Settings": "설정에서",
-  "Only what you want to look for, and only after you chose where. YouTube, Crumpet Market or the search engine of Crumpet Browser gets the words.": "찾으려는 말만, 어디서 찾을지 고른 뒤에만 보냅니다. YouTube나 Crumpet Market, 또는 Crumpet Browser의 검색 엔진이 그 말을 받습니다."
+  "Only what you want to look for, and only after you chose where. YouTube, Crumpet Market or the search engine of Crumpet Browser gets the words.": "찾으려는 말만, 어디서 찾을지 고른 뒤에만 보냅니다. YouTube나 Crumpet Market, 또는 Crumpet Browser의 검색 엔진이 그 말을 받습니다.",
+  "Nothing was understood. Say it once more, closer to the microphone.": "알아듣지 못했습니다. 마이크에 더 가까이 대고 다시 말해 주세요.",
+  "No sound came from the microphone.": "마이크에서 소리가 들어오지 않았습니다.",
+  "The TV is listening. Say it now.": "TV가 듣고 있습니다. 지금 말하세요.",
+  "That was all": "다 말했어요",
+  "Type it": "입력하기",
+  "This TV can listen to you": "이 TV는 말을 들을 수 있습니다",
+  "What you say stays on this TV. To understand it, the TV needs one download of %1 MB from %2.": "말한 내용은 이 TV에만 남습니다. 알아들으려면 %2에서 %1MB를 한 번 내려받아야 합니다.",
+  "Download": "다운로드",
+  "Until it is here, you can type.": "다 받을 때까지는 입력할 수 있습니다.",
+  "It can be had later in Settings, under Privacy.": "나중에 설정의 “개인정보 보호”에서 받을 수 있습니다.",
+  "The download did not work": "다운로드하지 못했습니다",
+  "There is not enough room on this device.": "이 기기에 공간이 부족합니다.",
+  "Try again in Settings, under Privacy.": "설정의 “개인정보 보호”에서 다시 시도하세요.",
+  "Understand what you say": "말 알아듣기",
+  "Downloading: %1%": "다운로드 중: %1%",
+  "The TV listens only while “Find something” shows it. What you say stays on this TV.": "TV는 “무언가 찾기”에 표시되는 동안에만 듣습니다. 말한 내용은 이 TV에만 남습니다.",
+  "A download of %1 MB from %2. What you say stays on this TV.": "%2에서 %1MB 다운로드. 말한 내용은 이 TV에만 남습니다."
 }

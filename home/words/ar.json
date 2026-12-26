@@ -619,5 +619,22 @@
  "On the radio": "على الراديو",
  "Stations with this, from your country.": "محطات من هذا النوع من بلدك.",
  "In Settings": "في الإعدادات",
-  "Only what you want to look for, and only after you chose where. YouTube, Crumpet Market or the search engine of Crumpet Browser gets the words.": "ما تريد البحث عنه فقط، وبعد أن تختار المكان. يتلقى الكلمات YouTube أو Crumpet Market أو محرك البحث في Crumpet Browser."
+  "Only what you want to look for, and only after you chose where. YouTube, Crumpet Market or the search engine of Crumpet Browser gets the words.": "ما تريد البحث عنه فقط، وبعد أن تختار المكان. يتلقى الكلمات YouTube أو Crumpet Market أو محرك البحث في Crumpet Browser.",
+  "Nothing was understood. Say it once more, closer to the microphone.": "لم يُفهم شيء. قلها مرة أخرى أقرب إلى الميكروفون.",
+  "No sound came from the microphone.": "لم يصل أي صوت من الميكروفون.",
+  "The TV is listening. Say it now.": "التلفاز يستمع. تحدث الآن.",
+  "That was all": "هذا كل شيء",
+  "Type it": "اكتبها",
+  "This TV can listen to you": "يمكن لهذا التلفاز أن يستمع إليك",
+  "What you say stays on this TV. To understand it, the TV needs one download of %1 MB from %2.": "ما تقوله يبقى على هذا التلفاز. لكي يفهمه يحتاج إلى تنزيل واحد بحجم %1 ميغابايت من %2.",
+  "Download": "تنزيل",
+  "Until it is here, you can type.": "إلى أن يصل يمكنك الكتابة.",
+  "It can be had later in Settings, under Privacy.": "يمكن ذلك لاحقًا في الإعدادات تحت «الخصوصية».",
+  "The download did not work": "لم ينجح التنزيل",
+  "There is not enough room on this device.": "لا توجد مساحة كافية على هذا الجهاز.",
+  "Try again in Settings, under Privacy.": "حاول مرة أخرى في الإعدادات تحت «الخصوصية».",
+  "Understand what you say": "فهم ما تقوله",
+  "Downloading: %1%": "جارٍ التنزيل: %1%",
+  "The TV listens only while “Find something” shows it. What you say stays on this TV.": "لا يستمع التلفاز إلا ما دام «ابحث عن شيء» يعرض ذلك. ما تقوله يبقى على هذا التلفاز.",
+  "A download of %1 MB from %2. What you say stays on this TV.": "تنزيل بحجم %1 ميغابايت من %2. ما تقوله يبقى على هذا التلفاز."
 }

@@ -619,5 +619,22 @@
  "On the radio": "По радио",
  "Stations with this, from your country.": "Такие станции из вашей страны.",
  "In Settings": "В настройках",
-  "Only what you want to look for, and only after you chose where. YouTube, Crumpet Market or the search engine of Crumpet Browser gets the words.": "Только то, что вы хотите найти, и только после того, как вы выбрали где. Слова получает YouTube, Crumpet Market или поисковая система Crumpet Browser."
+  "Only what you want to look for, and only after you chose where. YouTube, Crumpet Market or the search engine of Crumpet Browser gets the words.": "Только то, что вы хотите найти, и только после того, как вы выбрали где. Слова получает YouTube, Crumpet Market или поисковая система Crumpet Browser.",
+  "Nothing was understood. Say it once more, closer to the microphone.": "Ничего не удалось разобрать. Скажите ещё раз, ближе к микрофону.",
+  "No sound came from the microphone.": "С микрофона не поступило звука.",
+  "The TV is listening. Say it now.": "Телевизор слушает. Говорите.",
+  "That was all": "Это всё",
+  "Type it": "Набрать",
+  "This TV can listen to you": "Этот телевизор может вас слушать",
+  "What you say stays on this TV. To understand it, the TV needs one download of %1 MB from %2.": "То, что вы говорите, остаётся на этом телевизоре. Чтобы понимать речь, нужно загрузить %1 МБ с %2.",
+  "Download": "Загрузить",
+  "Until it is here, you can type.": "Пока загрузка идёт, можно печатать.",
+  "It can be had later in Settings, under Privacy.": "Это можно сделать позже в настройках, в разделе «Конфиденциальность».",
+  "The download did not work": "Загрузка не удалась",
+  "There is not enough room on this device.": "На этом устройстве не хватает места.",
+  "Try again in Settings, under Privacy.": "Попробуйте ещё раз в настройках, в разделе «Конфиденциальность».",
+  "Understand what you say": "Понимать речь",
+  "Downloading: %1%": "Загрузка: %1 %",
+  "The TV listens only while “Find something” shows it. What you say stays on this TV.": "Телевизор слушает, только пока это показывает «Найти что-нибудь». То, что вы говорите, остаётся на этом телевизоре.",
+  "A download of %1 MB from %2. What you say stays on this TV.": "Загрузка %1 МБ с %2. То, что вы говорите, остаётся на этом телевизоре."
 }

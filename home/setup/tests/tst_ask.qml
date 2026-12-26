@@ -9,6 +9,7 @@ Item {
     width: 1920; height: 1080
     property var did: []
     property var asked: null
+    property var spoken: null
     property var offered: null
     property var found: []
     property var looked: null
@@ -30,6 +31,17 @@ Item {
         function goTo(window) { top.did.push("go to " + window) }
     }
     QtObject { id: device; property bool showTools: false }
+    QtObject { id: sound; property bool hears: false }
+    QtObject {
+        id: listen
+        property bool able: true
+        property bool ready: false
+        property bool offered: false
+        property int got: -1
+        property int size: 190
+        property string from: "huggingface.co"
+        function get() { top.did.push("download") }
+    }
     QtObject {
         id: asker
         function answers(sentence, all, places) { top.looked = { sentence: sentence, apps: all.map(app => app.id), places: places }; return top.found }
@@ -41,6 +53,7 @@ Item {
         id: ask
         places: [{ id: "sound", name: "Sound" }]
         onType: what => top.asked = what
+        onSpeak: what => top.spoken = what
         onChoose: what => top.offered = what
         onPlaceWanted: name => top.did.push("settings " + name)
         onTell: title => top.did.push("said " + title)
@@ -48,7 +61,7 @@ Item {
 
     TestCase {
         name: "Ask"
-        function init() { did = []; asked = offered = looked = null; found = []; windows.there = {}; device.showTools = false; remote = "Phone as remote" }
+        function init() { did = []; asked = offered = looked = spoken = null; sound.hears = listen.ready = listen.offered = false; listen.able = true; listen.got = -1; found = []; windows.there = {}; device.showTools = false; remote = "Phone as remote" }
         function test_asks() {
             ask.begin()
             verify(asked.capital, "in the letters of one's own language")
@@ -56,9 +69,48 @@ Item {
             compare(asked.text, "")
             verify(asked.about.includes("“Phone as remote”"))
             remote = ""
-            ask.begin("jaz")
+            ask.write("jaz")
             compare(asked.text, "jaz")
             verify(!asked.about.includes("“"))
+        }
+        // By voice only where there is a microphone and what understands it.
+        function test_listens() {
+            sound.hears = listen.ready = true
+            ask.begin()
+            compare(asked, null)
+            verify(spoken.hint.includes("jazz"))
+            found = [{ does: "place", id: "sound", words: "", sure: true }]
+            spoken.done("open sound")
+            compare(looked.sentence, "open sound")
+            compare(did, ["settings sound"])
+            spoken.types()
+            compare(asked.text, "")
+            for (const lacks of [() => sound.hears = false, () => listen.able = false]) {
+                init(); sound.hears = listen.ready = true; lacks()
+                ask.begin()
+                compare(spoken, null)
+                verify(asked)
+            }
+        }
+        // The download is only made by who chose it, and offered once.
+        function test_offersTheDownloadOnce() {
+            sound.hears = true
+            ask.begin()
+            verify(offered.text.includes("190 MB") && offered.text.includes("huggingface.co"))
+            compare(did, [])
+            compare(asked, null)
+            offered.choices[1].run()
+            verify(asked)
+            compare(did, [])
+            offered = asked = null
+            ask.begin()
+            compare(offered, null)
+            verify(asked)
+            init(); sound.hears = true
+            ask.begin()
+            offered.choices[0].run()
+            compare(did, ["download"])
+            verify(asked)
         }
         function test_looksAmongWhatIsShown() {
             ask.asked("VLC")
