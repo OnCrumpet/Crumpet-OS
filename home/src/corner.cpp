@@ -71,9 +71,17 @@ void Corner::settle()
     m_hush.only(m_window.isEmpty() ? m_silent : m_heard ? Whose() : whose);
 }
 
+bool Corner::may(const QString &window) const
+{
+    // What plays there is locked in with a line to the speakers of its own, so nobody could tell whose sound it
+    // is and keep it silent. And a small radio that is silent would be of no use.
+    static const QStringList never{u"io.github.oncrumpet.radio"_s, u"io.github.oncrumpet.cast"_s};
+    return !never.contains(m_windows->aboutWindow(window).value(u"id"_s).toString());
+}
+
 void Corner::begin(const QString &window)
 {
-    if (!m_grown() || window.isEmpty() || window == m_window || m_windows->aboutWindow(window).isEmpty())
+    if (!m_grown() || !may(window) || window.isEmpty() || window == m_window || m_windows->aboutWindow(window).isEmpty())
         return;
     const bool front = window == m_windows->front();
     // Nobody knows why one that is not in front has stopped, but somebody wants to see it now.
@@ -92,7 +100,7 @@ void Corner::swap()
     const QString small = m_window, front = m_windows->front();
     if (small.isEmpty() || m_waits)
         return;
-    if (front.isEmpty()) {
+    if (front.isEmpty() || !may(front)) {
         enlarge();
         return;
     }
@@ -236,4 +244,7 @@ void Corner::Placed(const QString &window, bool fits)
         return;
     if (m_large == then ? thenGoesOn : frontGoesOn)
         m_playing->goOn(m_windows->whose(m_large));
+    // Something may have played behind both, such as the radio.
+    if (m_large == then)
+        m_playing->letOnly(m_windows->whose(then));
 }

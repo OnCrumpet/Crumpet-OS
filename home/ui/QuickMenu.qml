@@ -75,6 +75,7 @@ Window {
         }
         return lines
     }
+    readonly property var fitting: opened.filter(app => corner.may(app.window))
     /// The small second picture, or what makes one. A child has none: their time is counted by what is in front.
     function smallLines(go) {
         if (child) return []
@@ -82,23 +83,23 @@ Window {
         if (its.window) {
             const now = playing.small
             return [{ kind: "head", label: qsTr("Small picture") },
-                { label: front ? qsTr("Change places") : qsTr("Make it large"), about: its.name, icon: its.icon, run: go(() => corner.swap()) },
+                { label: front && corner.may(front.window) ? qsTr("Change places") : qsTr("Make it large"), about: its.name, icon: its.icon, run: go(() => corner.swap()) },
                 { kind: "switch", label: qsTr("Hear the small one too"), sign: corner.heard ? "sound" : "silent", value: corner.heard, run: () => corner.heard = !corner.heard },
                 ...(now.app || now.title ? [{ kind: "media", label: now.title || now.app, about: "", sign: "film", value: now.plays, before: false, after: false, change: () => {}, run: () => playing.toggleSmall() }] : []),
                 { label: qsTr("Move it to another corner"), sign: "move", run: () => corner.move() },
                 { label: qsTr("Close %1").arg(its.name), sign: "close", run: go(() => corner.close()) }]
         }
-        if (!opened.length) return []
-        const one = opened.length === 1
+        if (!fitting.length) return []
+        const one = fitting.length === 1
         return [{ kind: one ? "" : "go", label: qsTr("Small picture in a corner"), sign: "corner",
-            about: one ? qsTr("%1 goes on small, beside whatever you open next.").arg(opened[0].name) : qsTr("One app goes on small, beside another."),
-            run: one ? go(() => corner.begin(opened[0].window)) : () => { choosing = true; lines.toFirst() } }]
+            about: one ? qsTr("%1 goes on small, beside whatever you open next.").arg(fitting[0].name) : qsTr("One app goes on small, beside another."),
+            run: one ? go(() => corner.begin(fitting[0].window)) : () => { choosing = true; lines.toFirst() } }]
     }
     readonly property var list: {
         const list = []
         const go = then => () => { menu.hide(); then() }
         if (choosing) return [{ kind: "head", label: qsTr("Which one should be small?") },
-            ...opened.map(app => ({ label: app.name, icon: app.icon, about: front && app.window === front.window ? qsTr("Then choose what to see large.") : "", run: go(() => corner.begin(app.window)) }))]
+            ...fitting.map(app => ({ label: app.name, icon: app.icon, about: front && app.window === front.window ? qsTr("Then choose what to see large.") : "", run: go(() => corner.begin(app.window)) }))]
         if (front) {
             list.push({ label: qsTr("Home screen"), sign: "home", run: go(() => windows.goHome()) })
             // Which site is open in Browser is not known here, and to who came for that it is the app.

@@ -43,7 +43,7 @@ Settings > Home screen has the colour of what stands out. The colours are in `ui
 **A small second picture.** In the quick menu, "Small picture in a corner" makes an app that is open small,
 over whatever is opened next: a camera or a stream during a film or a game. The remote stays with the large
 one. The quick menu lets the small one be heard too, moves it to another corner, changes places with the
-large one and closes it. It is silent at first, only one is small at a time, and it is gone when somebody else is asked for. `src/corner.h` has how it is made.
+large one and closes it. The radio and Cast cannot be small. It is silent at first, only one is small at a time, and it is gone when somebody else is asked for. `src/corner.h` has how it is made.
 
 Only one app plays at a time, but for that small picture: when another begins, the home screen pauses the one before. Both have to tell
 the system, as below.

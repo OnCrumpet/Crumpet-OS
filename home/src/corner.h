@@ -37,6 +37,8 @@ public:
     Q_INVOKABLE void swap();
     /// To the next corner.
     Q_INVOKABLE void move();
+    /// Not every app can go on small.
+    Q_INVOKABLE bool may(const QString &window) const;
     /// Closes the app.
     Q_INVOKABLE void close();
     /// The TV is off: nothing goes on by itself.
