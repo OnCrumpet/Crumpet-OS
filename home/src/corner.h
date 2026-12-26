@@ -25,7 +25,7 @@ class Corner : public QObject
     Q_PROPERTY(QVariantMap now READ now NOTIFY changed)
     /// It is heard, together with the large one.
     Q_PROPERTY(bool heard READ heard WRITE setHeard NOTIFY changed)
-    Q_PROPERTY(QRectF atHome READ atHome WRITE setAtHome)
+    Q_PROPERTY(QRectF atHome READ atHome WRITE setAtHome NOTIFY atHomeChanged)
 public:
     /// `grown` says whether a grown-up has the device: a child's apps and time are counted by what is in front.
     Corner(Windows *windows, Apps *apps, Playing *playing, std::function<bool()> grown, QObject *parent = nullptr);
@@ -61,6 +61,7 @@ Q_SIGNALS:
     void changed();
     /// What was in front is small now, so there is room for something else.
     void room(const QString &name);
+    void atHomeChanged();
     /// `name` opens in the window that is small now. It waits for goAhead().
     void wouldEnd(const QString &name, const QString &small);
     /// This app cannot be that small.
