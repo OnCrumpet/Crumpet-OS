@@ -240,7 +240,9 @@
    "könntest du mir sagen",
    "sei so lieb und",
    "sei so nett und",
-   "wärst du so lieb und"
+   "wärst du so lieb und",
+   "moin",
+   "guten morgen"
   ],
   "get": [
    "installiere",
@@ -890,7 +892,13 @@
   "wo ist mein handy",
   "spiel mit dem feuer",
   "avec le temps",
-  "das spiel annett louisan"
+  "das spiel annett louisan",
+  "die drei ???",
+  "zum gucken",
+  "zum schauen",
+  "zum anschauen",
+  "zum hören",
+  "zum einschlafen"
  ],
  "plays": [
   "zocken",
@@ -1092,7 +1100,10 @@
    "youtube blockieren",
    "sperr youtube",
    "sperr",
-   "blockier"
+   "blockier",
+   "pin ändern",
+   "pin einrichten",
+   "pin vergessen"
   ],
   "backup": [
    "backup",
@@ -1150,7 +1161,10 @@
    "wie funktioniert",
    "wie bediene",
    "bedienungsanleitung",
-   "wie geht das"
+   "wie geht das",
+   "wie benutze ich das",
+   "wie benutze ich diesen fernseher",
+   "wie benutze ich den fernseher"
   ],
   "photos": [
    "meine videos",
@@ -1261,16 +1275,16 @@
   "rbb 88.8",
   "radio eins",
   "big fm",
-  "fritz",
   "bremen eins",
   "bremen zwei",
   "bremen vier",
   "ndr1",
   "antenne 1",
   "antenne 1 niedersachsen",
-  "energy",
-  "niedersachsen",
-  "swiss jazz"
+  "swiss jazz",
+  "ndr 1 niedersachsen",
+  "antenne niedersachsen",
+  "radio energy"
  ],
  "youtubeApps": [
   "kids",
@@ -1830,7 +1844,8 @@
   "entferne",
   "entfernen",
   "deinstallieren",
-  "deinstalliere"
+  "deinstalliere",
+  "lösch"
  ],
  "onWeb": [
   "im internet nach",

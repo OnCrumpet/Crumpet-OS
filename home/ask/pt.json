@@ -128,7 +128,13 @@
    "eu queria assistir",
    "gostava de ver",
    "gostaria de ver",
-   "gostaria de assistir"
+   "gostaria de assistir",
+   "gostaria de assistir ao",
+   "queria muito ver",
+   "eu queria muito ver",
+   "eu queria muito assistir",
+   "queria muito assistir",
+   "quero que você coloque"
   ],
   "want": [
    "procura",
@@ -209,7 +215,11 @@
    "pesquisa na internet",
    "pesquisa na internet por",
    "procura na internet",
-   "busca na internet"
+   "busca na internet",
+   "me ajuda a achar",
+   "me ajuda a encontrar",
+   "me ajude a achar",
+   "me ajude a encontrar"
   ],
   "polite": [
    "olá",
@@ -270,7 +280,8 @@
    "você sabe",
    "me diz",
    "pode me dizer",
-   "alexa"
+   "alexa",
+   "por gentileza"
   ],
   "get": [
    "instala",
@@ -866,7 +877,8 @@
   "toque no altar",
   "busca frenética",
   "bota fogo",
-  "ai se eu te pego"
+  "ai se eu te pego",
+  "bota pra ferver"
  ],
  "plays": [
   "jogar",
@@ -1050,7 +1062,8 @@
    "diminui",
    "aumentar",
    "abaixar",
-   "diminuir"
+   "diminuir",
+   "som no máximo"
   ],
   "picture": [
    "aumentar a letra",
@@ -1073,7 +1086,8 @@
    "tela tá escura",
    "imagem escura",
    "ecrã escuro",
-   "ecrã está escuro"
+   "ecrã está escuro",
+   "não consigo ler"
   ],
   "system": [
    "reiniciar",
@@ -1107,7 +1121,9 @@
    "controle dos pais",
    "controlo dos pais",
    "adicionar criança",
-   "limite de tempo para crianças"
+   "limite de tempo para crianças",
+   "criar perfil para meu filho",
+   "conteúdo adulto"
   ],
   "backup": [
    "backup",
@@ -1149,7 +1165,8 @@
    "mudar para português",
    "mudar para inglês",
    "muda para inglês",
-   "muda para português"
+   "muda para português",
+   "tv em português"
   ],
   "network": [
    "sem internet",
@@ -1223,7 +1240,9 @@
    "configuração da tv",
    "comando não funciona",
    "controle não funciona",
-   "controle remoto não funciona"
+   "controle remoto não funciona",
+   "não acho o controle remoto",
+   "não acho o controle"
   ],
   "cast": [
    "espelhar celular",
@@ -1758,11 +1777,13 @@
   "emparelh",
   "ecrã",
   "tela",
-  "passar fotos"
+  "passar fotos",
+  "mandar",
+  "enviar",
+  "manda",
+  "envia"
  ],
  "removes": [
-  "apagar",
-  "apaga",
   "remover",
   "remove",
   "desinstalar",

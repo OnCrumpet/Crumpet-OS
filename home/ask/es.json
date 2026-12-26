@@ -84,7 +84,11 @@
    "pónganme",
    "enséñanos",
    "quiero que pongas la película",
-   "me gustaría ver"
+   "me gustaría ver",
+   "ponle a la",
+   "ponle a los",
+   "ponle a las",
+   "ponle a"
   ],
   "want": [
    "busca",
@@ -938,7 +942,9 @@
    "letras muy pequeñas",
    "letras son muy pequeñas",
    "letra muy chica",
-   "texto es muy pequeño"
+   "texto es muy pequeño",
+   "se ve oscuro",
+   "se ve muy oscuro"
   ],
   "system": [
    "restablecer",
@@ -1017,7 +1023,11 @@
   ],
   "help": [
    "cómo funciona",
-   "cómo se usa"
+   "cómo se usa",
+   "cómo funciona esto",
+   "cómo se usa esto",
+   "cómo uso esto",
+   "cómo funciona este aparato"
   ],
   "photos": [
    "mis vídeos",

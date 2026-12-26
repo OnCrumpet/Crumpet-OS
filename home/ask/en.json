@@ -118,7 +118,12 @@
    "search online for",
    "look online for",
    "search on google for",
-   "search the net for"
+   "search the net for",
+   "help me find",
+   "can you help me find",
+   "could you help me find",
+   "please help me find",
+   "i was wondering if you could find"
   ],
   "polite": [
    "hey",
@@ -908,8 +913,6 @@
   "game show",
   "game shows",
   "on the radio by donna summer",
-  "start up",
-  "play dirty",
   "playing for keeps",
   "find me falling",
   "run away with me",
@@ -919,17 +922,16 @@
   "put on a happy face",
   "play date",
   "find my way",
-  "open house",
   "run for your life",
-  "turn up the music",
   "how to train your dragon",
   "can we be friends",
   "something to watch",
   "something about mary",
   "put on your shoes",
-  "show dogs",
   "radio rebel",
-  "the dark pictures"
+  "the dark pictures",
+  "can you hear me",
+  "hello can you hear me"
  ],
  "plays": [
   "play a game of",
@@ -1149,7 +1151,13 @@
    "pause the music",
    "the music off",
    "can't hear the",
-   "turn it down a notch"
+   "turn it down a notch",
+   "can not hear",
+   "i dont hear",
+   "i don't hear",
+   "cannot hear",
+   "cant hear anything",
+   "cant hear the"
   ],
   "picture": [
    "bigger text",
@@ -1267,7 +1275,8 @@
    "connect a mouse",
    "connect mouse",
    "connect my keyboard",
-   "bluetoth"
+   "bluetoth",
+   "controller wont connect"
   ],
   "tv": [
    "tv settings",
@@ -1906,7 +1915,8 @@
   "hook up",
   "project",
   "put my phone",
-  "screen"
+  "screen",
+  "send"
  ],
  "removes": [
   "delete",

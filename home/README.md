@@ -119,10 +119,10 @@ which holds what readers of all twelve languages tried. The lists in `ask/`:
 | `orders` | What needs no such second word: "louder", "no sound". It comes first by the same rule: "Musik aus", and not "Musik aus den 80ern" |
 | `fillers`, `media` | Words that count as nothing for that rule: "today", "very", "the TV". `media`, such as "videos", count as nothing only where a page or an app is meant |
 | `mine` | Whose pictures, or from when: "photos of **my wedding**" are the ones here, and "photos of cats" are not |
-| `titles` | Names that would be read as an order or as one of our apps: "Watch Dogs", "The Time Machine", "Google Maps". They stay whole. An app that is really called like that is still opened |
+| `titles` | They are read before anything else, also at the start of a longer sentence, so a short one can swallow an order. Names that would be read as an order or as one of our apps: "Watch Dogs", "The Time Machine", "Google Maps". They stay whole. An app that is really called like that is still opened |
 | `stays` | After "I want" or "give me" these words make it a title: "I want **you** back". Not after `searches`: "find **Love** Actually" |
 | `phones`, `shares` | "**Connect** my **phone**" and "show my **iPhone** on the TV" are for Cast. `shares` holds beginnings of words, whole ones below four letters |
-| `removes` | "**Delete** Netflix": Crumpet Market, where apps are removed too. Not with `mine`: "delete my history" |
+| `removes` | "**Delete** Netflix": Crumpet Market, where apps are removed too. Only beside a search with `mine`, "delete my history", and where a part of the TV is named: "enlève le son" |
 | `onWeb` | "Search **the internet for** flights": the web comes before YouTube |
 | `off`, `offAtEnd` | "Off", "close": such a sentence never opens anything at once. `offAtEnd` only as the last word: German "aus" is also "from" |
 | `weather`, `timers`, `channels`, `stations`, `live` | Words that offer the weather app, Live TV or the radio beside a search |

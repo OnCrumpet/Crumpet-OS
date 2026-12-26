@@ -51,7 +51,9 @@
    "mi metti",
    "mi piacerebbe ascoltare",
    "mi piacerebbe sentire",
-   "mi faresti sentire"
+   "mi faresti sentire",
+   "fai partire",
+   "fammi partire"
   ],
   "see": [
    "guarda",
@@ -69,7 +71,8 @@
    "mostrarmi",
    "mi piacerebbe vedere",
    "mi piacerebbe guardare",
-   "mi faresti vedere"
+   "mi faresti vedere",
+   "fai vedere"
   ],
   "want": [
    "cerca",
@@ -642,7 +645,20 @@
   "rai storia",
   "rai movie",
   "rai premium",
-  "rai play"
+  "rai play",
+  "il 1",
+  "il 2",
+  "il 3",
+  "il 4",
+  "il 5",
+  "il 6",
+  "il 7",
+  "il 8",
+  "il 9",
+  "la 1",
+  "la 2",
+  "la 3",
+  "la 5"
  ],
  "youtubeMusic": [
   "youtube music",
@@ -709,7 +725,10 @@
   "neve al sole",
   "cerco casa disperatamente",
   "il tempo delle mele",
-  "il tempo delle donne"
+  "il tempo delle donne",
+  "qualcosa di bello",
+  "qualcosa di nuovo",
+  "qualcosa di triste"
  ],
  "plays": [
   "giocare a",
@@ -874,7 +893,9 @@
    "si sente piano",
    "si sente poco",
    "più volume",
-   "meno volume"
+   "meno volume",
+   "si sente troppo piano",
+   "si sente troppo forte"
   ],
   "picture": [
    "schermo troppo",
@@ -890,7 +911,9 @@
    "scritte sono troppo piccole",
    "caratteri troppo piccoli",
    "schermo nero",
-   "schermo è nero"
+   "schermo è nero",
+   "ingrandire le scritte",
+   "ingrandire il testo"
   ],
   "system": [
    "ripristina",
@@ -989,7 +1012,8 @@
    "cellulare alla tv",
    "mirroring",
    "schermo telefono",
-   "schermo del telefono"
+   "schermo del telefono",
+   "duplicare schermo"
   ],
   "remote": [
    "telefono come telecomando",

@@ -513,7 +513,10 @@
   "la météo du",
   "météo à",
   "météo de",
-  "météo du"
+  "météo du",
+  "le temps qu'il fera",
+  "temps qu'il fera",
+  "le temps de demain"
  ],
  "after": [
   "bien",
@@ -1014,7 +1017,8 @@
   "help": [
    "comment ça marche",
    "comment utiliser",
-   "mode d'emploi"
+   "mode d'emploi",
+   "comment on s'en sert"
   ],
   "photos": [
    "mes vidéos",
@@ -1098,8 +1102,7 @@
   "vivacité",
   "couleur 3",
   "classic 21",
-  "swigg",
-  "la première"
+  "swigg"
  ],
  "youtubeApps": [
   "kids",

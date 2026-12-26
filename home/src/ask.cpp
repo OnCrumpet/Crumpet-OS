@@ -208,7 +208,7 @@ Ask::Words Ask::read(const QString &language) const
         const QJsonObject unlessAsWritten = from[u"unless"_s].toObject();
         QHash<QString, QString> unless;
         for (auto one = unlessAsWritten.begin(); one != unlessAsWritten.end(); ++one)
-            unless[Line(one.key(), words.together, words.splits).plain()] = one.value().toString();
+            unless[Line(one.key(), words.together, words.splits).plain()] = Line(one.value().toString(), words.together, false).plain(); // 話 is compared as 话
         const QJsonObject nouns = from[u"nouns"_s].toObject();
         for (Phrase &phrase : found) {
             phrase.unless = unless.value(phrase.words);
@@ -547,7 +547,10 @@ std::optional<QVariantList> Ask::inTwo(const QString &whole, const QVariantList 
                 const Said one = listen(before, *words);
                 // "Play jazz and turn it up": the first comes first, and Settings is beside it. "Tom and Jerry and turn it up" is not over yet.
                 const bool last = std::none_of(words->thens.cbegin(), words->thens.cend(), [&](const QString &more) { return after.contains(more, Qt::CaseInsensitive); });
-                const auto beside = [](const QVariantMap &answer) { return answer[u"id"_s] == u"sound"_s || answer[u"id"_s].toString().endsWith(u".weather"_s); };
+                // "Fire and Rain" is a song, and in "Speed and Sound" nobody asks for anything either.
+                const bool ordered = listen(after, *words).any() || after.simplified().contains(u' ');
+                const bool timed = listen(after, *words).any() || std::any_of(words->timers.cbegin(), words->timers.cend(), [&](const QString &one) { return !Line(after, false, words->splits).find(one).isEmpty(); });
+                const auto beside = [&](const QVariantMap &answer) { return (ordered && answer[u"id"_s] == u"sound"_s) || (timed && answer[u"id"_s].toString().endsWith(u".weather"_s)); };
                 if (const QVariantMap next = last ? inOne(after, apps, places, after).value(0).toMap() : QVariantMap(); one.any() && beside(next)) {
                     QVariantList found = unsure(inOne(before, apps, places, before));
                     if (found.value(0).toMap()[u"id"_s] == next[u"id"_s]) // "Open the weather and set a timer": one app has both.
@@ -1046,7 +1049,8 @@ QVariantList Ask::inOne(const QString &sentence, const QVariantList &apps, const
         }
         const QString edges = u' ' + lineOf(whole).plain() + u' ';
         const bool isRemoved = std::any_of(words->removes.cbegin(), words->removes.cend(), [&](const QString &one) { return words->together ? edges.contains(one + u' ') : edges.startsWith(u' ' + one + u' ') || edges.endsWith(u' ' + one + u' '); });
-        offer(u"market"_s, words->removes, isRemoved && !hear && !mentions(words->mine) ? 89 : 60); // "Delete Netflix", and not "delete my history"
+        const bool isPart = std::any_of(found.cbegin(), found.cend(), [&](const Answer &one) { return one.is[u"does"_s] == u"place"_s || one.is[u"id"_s] == radio || one.is[u"id"_s].toString().endsWith(u".live"_s); }); // of the TV: "enlève le son"
+        offer(u"market"_s, words->removes, isRemoved && !isPart && !hear && !mentions(words->mine) ? 89 : 60); // "Delete Netflix", and not "delete my history"
         if (mentions(words->mine) && saysOnly({&words->videos, &words->mine}))
             offer(u"photos"_s, words->videos, 69); // "The video of my wedding"
         const QString plain = lineOf(whole).plain();
@@ -1099,7 +1103,7 @@ QVariantList Ask::inOne(const QString &sentence, const QVariantList &apps, const
                         break;
                     }
                 const QStringList left = game.words();
-                if (std::all_of(left.cbegin(), left.cend(), [&](const QString &word) { return words->anyGame.contains(word) || words->little.contains(word); }))
+                if (std::all_of(left.cbegin(), left.cend(), [&](const QString &word) { return words->anyGame.contains(word) || words->little.contains(word) || words->fresh.contains(word); }))
                     game = lineOf(words->game); // "Free games for kids": Market would look for apps called "kids".
             }
             // "Get the Netflix app", "chess app"
@@ -1113,7 +1117,7 @@ QVariantList Ask::inOne(const QString &sentence, const QVariantList &apps, const
             const bool wants = only || order == Want || order == Get;
             if (games || plays || app || count <= 3 || order == Get)
                 add(order == Get ? (page ? 80 : 98) : (games && wants) || plays ? 92 : opens || app ? 82 : games ? (hear ? 87 : 69) : 30, u"market"_s, {}, only ? words->game : game.said());
-        } else if (has(market) && (asksWeb || how) && (installs || games)) { // "How do I install Netflix", "do you have puzzle games?"
+        } else if (has(market) && (asksWeb || how) && (installs || games) && !match && !today) { // "How do I install Netflix", "do you have puzzle games?"
             Line name = lineOf(whole);
             for (const QStringList *list : {&words->installs, &words->how, &words->asks, &words->appWords, games ? &words->games : &words->programs})
                 for (const QString &one : *list) // the longest first: "how do I" before "how"

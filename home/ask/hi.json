@@ -2,16 +2,27 @@
  "start": {
   "open": [
    "खोलो",
-   "खोलें"
+   "खोलें",
+   "kholo",
+   "kholen"
   ],
   "hear": [
    "बजाओ",
    "चलाओ",
-   "सुनाओ"
+   "सुनाओ",
+   "bajao",
+   "bajaao",
+   "chalao",
+   "chalaao",
+   "sunao",
+   "sunaao"
   ],
   "see": [
    "दिखाओ",
-   "देखो"
+   "देखो",
+   "dikhao",
+   "dikhaao",
+   "dekho"
   ],
   "want": [
    "ढूंढो",
@@ -28,7 +39,31 @@
    "क्या आप मुझे",
    "क्या तुम मुझे",
    "क्या मैं",
-   "क्या हम"
+   "क्या हम",
+   "dhundo",
+   "dhoondo",
+   "khojo",
+   "mujhe chahiye",
+   "muje chahiye",
+   "mujhe",
+   "muje",
+   "hume",
+   "hamein",
+   "google par",
+   "google pe",
+   "google par search karo",
+   "google pe search karo",
+   "google par khojo",
+   "google pe khojo",
+   "google par dhundo",
+   "google pe dhundo",
+   "google par dhoondo",
+   "kya aap mujhe",
+   "kya aap muje",
+   "kya tum mujhe",
+   "kya tum muje",
+   "kya main",
+   "kya hum"
   ],
   "polite": [
    "नमस्ते",
@@ -65,11 +100,43 @@
    "नमस्कार",
    "हैलो",
    "कृपया मुझे",
-   "एलेक्सा"
+   "एलेक्सा",
+   "namaste",
+   "kripya",
+   "plz",
+   "abhi",
+   "kya tum",
+   "kya aap",
+   "muje",
+   "main",
+   "hum",
+   "hume",
+   "hamein",
+   "kuch",
+   "thoda",
+   "ek",
+   "bhai",
+   "yaar",
+   "kya aap mere liye",
+   "mere liye",
+   "chalo",
+   "zara",
+   "jara",
+   "kya aap mujhe",
+   "kya aap muje",
+   "kya tum mujhe",
+   "kya tum muje",
+   "kya main",
+   "kya hum",
+   "bhaiya",
+   "kripya mujhe",
+   "kripya muje"
   ],
   "get": [
    "इंस्टॉल करो",
-   "डाउनलोड करो"
+   "डाउनलोड करो",
+   "install karo",
+   "download karo"
   ]
  },
  "end": {
@@ -113,7 +180,34 @@
    "खोल",
    "खोल सकते हैं",
    "खोल सकती हैं",
-   "खोल सकते हो"
+   "खोल सकते हो",
+   "kholen",
+   "shuru karo",
+   "shuroo karo",
+   "abhi kholo",
+   "abhi kholen",
+   "abhi kholiye",
+   "abhi khol do",
+   "abhi shuru karo",
+   "abhi shuroo karo",
+   "khol dijiye",
+   "khol do na",
+   "khol de",
+   "khol dena",
+   "open kar do",
+   "open karen",
+   "open kijiye",
+   "shuru kar do",
+   "shuroo kar do",
+   "shuru karen",
+   "shuroo karen",
+   "kholo na",
+   "khol",
+   "khol sakte hain",
+   "khol sakte hai",
+   "khol sakti hain",
+   "khol sakti hai",
+   "khol sakte ho"
   ],
   "hear": [
    "बजाओ",
@@ -216,7 +310,89 @@
    "बजा सकते हैं",
    "चला सकते हो",
    "लगा सकते हो",
-   "बजा सकते हो"
+   "बजा सकते हो",
+   "bajaao",
+   "chalaao",
+   "chalaiye",
+   "lagaao",
+   "sunaao",
+   "sunna chahta hu",
+   "sunna chahta hoon",
+   "sunna chahta hun",
+   "sunna chahti hu",
+   "sunna chahti hoon",
+   "sunna chahti hun",
+   "abhi bajao",
+   "abhi bajaao",
+   "abhi baja do",
+   "abhi chalao",
+   "abhi chalaao",
+   "abhi chalaiye",
+   "abhi chala do",
+   "abhi lagao",
+   "abhi lagaao",
+   "abhi laga do",
+   "abhi sunao",
+   "abhi sunaao",
+   "abhi sunna hai",
+   "abhi sunna chahta hu",
+   "abhi sunna chahta hoon",
+   "abhi sunna chahta hun",
+   "abhi sunna chahti hu",
+   "abhi sunna chahti hoon",
+   "abhi sunna chahti hun",
+   "sunni hai",
+   "sunne hain",
+   "sunne hai",
+   "sunna chahte hain",
+   "sunna chahte hai",
+   "chalu karo",
+   "chaloo karo",
+   "chalu kar do",
+   "chaloo kar do",
+   "laga dijiye",
+   "laga do na",
+   "laga de",
+   "laga dena",
+   "chala dijiye",
+   "chala do na",
+   "chala de",
+   "chala dena",
+   "baja dijiye",
+   "baja do na",
+   "baja de",
+   "baja dena",
+   "suna dijiye",
+   "suna do na",
+   "suna de",
+   "suna dena",
+   "lagaiye",
+   "chalu karen",
+   "chaloo karen",
+   "sunna",
+   "sunao na",
+   "sunaao na",
+   "bajao na",
+   "bajaao na",
+   "chalao na",
+   "chalaao na",
+   "lagao na",
+   "lagaao na",
+   "chala sakte hain",
+   "chala sakte hai",
+   "laga sakte hain",
+   "laga sakte hai",
+   "suna sakte hain",
+   "suna sakte hai",
+   "laga do bhai",
+   "chala do bhai",
+   "laga",
+   "chala",
+   "baja sakte hain",
+   "baja sakte hai",
+   "chala sakte ho",
+   "laga sakte ho",
+   "baja sakte ho"
   ],
   "see": [
    "दिखाओ",
@@ -258,7 +434,42 @@
    "दिखा",
    "दिखा सकते हो",
    "देख सकते हैं",
-   "देखना है मुझे"
+   "देखना है मुझे",
+   "dikhaao",
+   "dekhna chahta hu",
+   "dekhna chahta hoon",
+   "dekhna chahta hun",
+   "dekhna chahti hu",
+   "dekhna chahti hoon",
+   "dekhna chahti hun",
+   "abhi dikhao",
+   "abhi dikhaao",
+   "abhi dikha do",
+   "abhi dekhna hai",
+   "abhi dekhna chahta hu",
+   "abhi dekhna chahta hoon",
+   "abhi dekhna chahta hun",
+   "abhi dekhna chahti hu",
+   "abhi dekhna chahti hoon",
+   "abhi dekhna chahti hun",
+   "dekhne hain",
+   "dekhne hai",
+   "dekhni hain",
+   "dekhna chahte hain",
+   "dekhna chahte hai",
+   "dikha dijiye",
+   "dikha do na",
+   "dikha de",
+   "dikha dena",
+   "dikhao na",
+   "dikhaao na",
+   "dekhni",
+   "dikha sakte hain",
+   "dikha sakte hai",
+   "dikha",
+   "dikha sakte ho",
+   "dekhna hai mujhe",
+   "dekhna hai muje"
   ],
   "want": [
    "ढूंढो",
@@ -300,7 +511,40 @@
    "गूगल पर खोजो",
    "गूगल पर ढूंढो",
    "गूगल करो",
-   "गूगल पर सर्च कर दो"
+   "गूगल पर सर्च कर दो",
+   "dhoondo",
+   "dhund do",
+   "dhoondh do",
+   "khojo",
+   "chahiye",
+   "khelni hai",
+   "khelne hain",
+   "khelne hai",
+   "khelna chahta hu",
+   "khelna chahta hoon",
+   "khelna chahta hun",
+   "khelna chahti hu",
+   "khelna chahti hoon",
+   "khelna chahti hun",
+   "khelna chahte hain",
+   "khelna chahte hai",
+   "khoj do",
+   "dhund dijiye",
+   "dhoondh dijiye",
+   "khoj dijiye",
+   "search kar do",
+   "search karen",
+   "khelna",
+   "google par search karo",
+   "google pe search karo",
+   "google par khojo",
+   "google pe khojo",
+   "google par dhundo",
+   "google pe dhundo",
+   "google par dhoondo",
+   "google karo",
+   "google par search kar do",
+   "google pe search kar do"
   ],
   "polite": [
    "कृपया",
@@ -317,12 +561,21 @@
    "भाई",
    "भैया",
    "भइया",
-   "na"
+   "na",
+   "kripya",
+   "tv par",
+   "tv pe",
+   "yaar",
+   "bhai",
+   "bhaiya"
   ],
   "maybe": [
    "अभी",
    "मेरे लिए",
-   "ना"
+   "ना",
+   "abhi",
+   "mere liye",
+   "na"
   ],
   "get": [
    "इंस्टॉल करो",
@@ -342,7 +595,17 @@
    "download karo",
    "install karo",
    "download kar do",
-   "install kar do"
+   "install kar do",
+   "install karen",
+   "download karen",
+   "install kijiye",
+   "install karna hai",
+   "install kar dijiye",
+   "install",
+   "download kijiye",
+   "download karna hai",
+   "download kar dijiye",
+   "download"
   ]
  },
  "articles": [
@@ -360,10 +623,19 @@
   "यह",
   "ये",
   "meri",
-  "mera"
+  "mera",
+  "koi",
+  "ek",
+  "mere",
+  "hamari",
+  "hamare",
+  "hamara",
+  "yeh",
+  "ye"
  ],
  "joins": [
-  "को"
+  "को",
+  "ko"
  ],
  "beside": [
   "संगीत",
@@ -374,7 +646,11 @@
   "गाना",
   "gana",
   "gaane",
-  "gaana"
+  "gaana",
+  "sangeet",
+  "radio",
+  "station",
+  "gane"
  ],
  "asks": [
   "रेसिपी",
@@ -388,13 +664,31 @@
   "कौन सा",
   "कैसा",
   "कैसी",
-  "कितने बजे"
+  "कितने बजे",
+  "recipe",
+  "vidhi",
+  "kaise",
+  "kya",
+  "kaun",
+  "kon",
+  "kab",
+  "kahan",
+  "kaha",
+  "kyun",
+  "kyu",
+  "kaun sa",
+  "kon sa",
+  "kitne baje"
  ],
  "games": [
   "गेम",
   "गेम्स",
   "खेलना है",
-  "खेलना"
+  "खेलना",
+  "game",
+  "games",
+  "khelna hai",
+  "khelna"
  ],
  "kinds": {
   "news": [
@@ -408,18 +702,29 @@
    "न्यूज",
    "samachar",
    "news",
-   "khabar"
+   "khabar",
+   "khabren",
+   "khabrein",
+   "taaza khabar",
+   "taza khabar",
+   "taaza khabren",
+   "taza khabren",
+   "taaza khabrein"
   ],
   "pop": [
    "पॉप",
-   "हिट"
+   "हिट",
+   "pop"
   ],
   "oldies": [
    "पुराने",
-   "पुराना"
+   "पुराना",
+   "purane",
+   "purana"
   ],
   "rock": [
-   "रॉक"
+   "रॉक",
+   "rock"
   ],
   "jazz": [
    "जैज़",
@@ -429,7 +734,9 @@
   ],
   "classical": [
    "शास्त्रीय",
-   "क्लासिकल"
+   "क्लासिकल",
+   "shastriya",
+   "classical"
   ],
   "country": [
    "कंट्री"
@@ -437,12 +744,14 @@
   "dance": [
    "डांस",
    "नाचने वाले",
-   "टेक्नो"
+   "टेक्नो",
+   "dance"
   ],
   "calm": [
    "शांत",
    "सुकून वाला",
-   "आरामदायक"
+   "आरामदायक",
+   "shaant"
   ],
   "christmas": [
    "क्रिसमस",
@@ -464,7 +773,8 @@
   "youtbue",
   "you tub",
   "yt",
-  "yutu"
+  "yutu",
+  "utube"
  ],
  "onYoutube": [
   "youtube पर",
@@ -483,7 +793,9 @@
  ],
  "i": [
   "मैं",
-  "हम"
+  "हम",
+  "main",
+  "hum"
  ],
  "wishes": [
   "देखना चाहता हूं",
@@ -494,7 +806,31 @@
   "सुनना चाहते हैं",
   "खेलना चाहता हूं",
   "खेलना चाहती हूं",
-  "खेलना चाहते हैं"
+  "खेलना चाहते हैं",
+  "dekhna chahta hu",
+  "dekhna chahta hoon",
+  "dekhna chahta hun",
+  "dekhna chahti hu",
+  "dekhna chahti hoon",
+  "dekhna chahti hun",
+  "dekhna chahte hain",
+  "dekhna chahte hai",
+  "sunna chahta hu",
+  "sunna chahta hoon",
+  "sunna chahta hun",
+  "sunna chahti hu",
+  "sunna chahti hoon",
+  "sunna chahti hun",
+  "sunna chahte hain",
+  "sunna chahte hai",
+  "khelna chahta hu",
+  "khelna chahta hoon",
+  "khelna chahta hun",
+  "khelna chahti hu",
+  "khelna chahti hoon",
+  "khelna chahti hun",
+  "khelna chahte hain",
+  "khelna chahte hai"
  ],
  "thens": [
   " & ",
@@ -504,7 +840,14 @@
   ", ",
   " खोलकर ",
   " खोल कर ",
-  " खोल के "
+  " खोल के ",
+  " aur ",
+  " aur phir ",
+  " aur fir ",
+  " phir ",
+  " kholkar ",
+  " khol kar ",
+  " khol ke "
  ],
  "apps": {
   "photos": [
@@ -517,7 +860,10 @@
    "फोटो एल्बम",
    "एल्बम",
    "photo",
-   "photos"
+   "photos",
+   "tasveeren",
+   "tasveer",
+   "gallery"
   ],
   "films": [
    "फिल्म",
@@ -534,14 +880,29 @@
    "कोई मूवी",
    "कोई अच्छी फिल्म",
    "movies",
-   "koi achi movie"
+   "koi achi movie",
+   "filme",
+   "filmein",
+   "picture",
+   "meri filme",
+   "meri filmein",
+   "meri filme kahan hain",
+   "meri filmein kahan hain",
+   "meri filme kaha hain",
+   "meri filme kahan hai",
+   "koi film",
+   "koi movie",
+   "koi achi film",
+   "koi acchi film"
   ],
   "live": [
    "टीवी",
    "टेलीविजन",
    "टीवी चैनल",
    "चैनल",
-   "tv"
+   "tv",
+   "tv channel",
+   "channel"
   ],
   "weather": [
    "मौसम",
@@ -550,20 +911,30 @@
    "समय",
    "टाइम",
    "अलार्म",
-   "टाइमर"
+   "टाइमर",
+   "mausam",
+   "mausam ka haal",
+   "samay",
+   "time",
+   "alarm",
+   "timer"
   ],
   "browser": [
    "इंटरनेट",
    "ब्राउज़र",
    "गूगल",
-   "internet"
+   "internet",
+   "google"
   ],
   "market": [
    "ऐप स्टोर",
    "प्ले स्टोर",
    "स्टोर",
    "ऐप्स",
-   "play store"
+   "play store",
+   "app store",
+   "store",
+   "app download karna hai"
   ],
   "files": [
    "फाइल",
@@ -578,14 +949,23 @@
    "फ़ाइल",
    "files",
    "फाइल मैनेजर",
-   "फ़ाइल मैनेजर"
+   "फ़ाइल मैनेजर",
+   "file",
+   "meri files",
+   "pen drive",
+   "download"
   ],
   "help": [
    "मदद",
    "मेरी मदद करो",
    "मदद चाहिए",
    "हेल्प",
-   "मदद करो"
+   "मदद करो",
+   "madad",
+   "meri madad karo",
+   "madad chahiye",
+   "help",
+   "madad karo"
   ],
   "radio": [
    "रेडियो",
@@ -594,10 +974,14 @@
    "radio",
    "fm",
    "एफएम रेडियो",
-   "क्या तुम गाना चला सकते हो"
+   "क्या तुम गाना चला सकते हो",
+   "fm radio",
+   "kya tum gana chala sakte ho",
+   "kya tum gaana chala sakte ho"
   ],
   "backup": [
-   "बैकअप"
+   "बैकअप",
+   "backup"
   ]
  },
  "weather": [
@@ -625,7 +1009,36 @@
   "में क्या टाइम",
   "तापमान",
   "kitne baje",
-  "time kya"
+  "time kya",
+  "kitni thand",
+  "kitni garmi",
+  "chhata",
+  "barish hogi",
+  "baarish hogi",
+  "barish ho rahi",
+  "baarish ho rahi",
+  "barish aayegi",
+  "baarish aayegi",
+  "barish aaegi",
+  "barish kab",
+  "baarish kab",
+  "barish ho",
+  "baarish ho",
+  "thand hogi",
+  "garmi hogi",
+  "dhoop hogi",
+  "aaj ka mausam",
+  "mein kitne baje hain",
+  "me kitne baje hain",
+  "mein kitne baje hai",
+  "mein time kya",
+  "me time kya",
+  "mein samay kya",
+  "me samay kya",
+  "mein kya time",
+  "me kya time",
+  "temperature",
+  "taapman"
  ],
  "little": [
   "का",
@@ -643,7 +1056,19 @@
   "और",
   "ka",
   "ke",
-  "ki"
+  "ki",
+  "ko",
+  "mein",
+  "me",
+  "par",
+  "pe",
+  "wala",
+  "wali",
+  "wale",
+  "se",
+  "liye",
+  "ke liye",
+  "aur"
  ],
  "programs": [
   "ऐप",
@@ -654,7 +1079,9 @@
   "साइट",
   "सेटिंग",
   "सेटिंग्स",
-  "app"
+  "app",
+  "setting",
+  "settings"
  ],
  "places": {
   "network": [
@@ -662,24 +1089,38 @@
    "वाई-फाई",
    "wifi",
    "wi-fi",
-   "नेटवर्क"
+   "नेटवर्क",
+   "network"
   ],
   "bluetooth": [
    "ब्लूटूथ",
    "हेडफोन",
    "हेडफोन जोड़ो",
-   "bluetooth"
+   "bluetooth",
+   "headphone",
+   "headphones",
+   "headphone jodo",
+   "headphones jodo"
   ],
   "sound": [
    "आवाज़",
    "वॉल्यूम",
    "साउंड",
    "म्यूट",
-   "वाल्यूम"
+   "वाल्यूम",
+   "awaaz",
+   "awaz",
+   "avaj",
+   "aawaz",
+   "volume",
+   "sound",
+   "mute"
   ],
   "picture": [
    "स्क्रीन",
-   "चमक"
+   "चमक",
+   "screen",
+   "chamak"
   ],
   "": [
    "सेटिंग",
@@ -692,12 +1133,18 @@
   "place": [
    "भाषा",
    "भाषा बदलो",
-   "लैंग्वेज"
+   "लैंग्वेज",
+   "bhasha",
+   "bhasha badlo",
+   "language"
   ],
   "system": [
    "अपडेट",
    "सॉफ्टवेयर अपडेट",
-   "रीस्टार्ट"
+   "रीस्टार्ट",
+   "update",
+   "software update",
+   "restart"
   ],
   "privacy": [
    "गोपनीयता"
@@ -732,7 +1179,15 @@
   "ज़ी सिनेमा",
   "tv",
   "टी वी",
-  "कार्टून नेटवर्क"
+  "कार्टून नेटवर्क",
+  "channel",
+  "tv par",
+  "tv pe",
+  "doordarshan",
+  "india tv",
+  "tv par kya",
+  "tv pe kya",
+  "t v"
  ],
  "youtubeMusic": [
   "youtube music",
@@ -788,7 +1243,48 @@
   "बजाओ ढोल स्वागत में",
   "मौसम मस्ताना",
   "एक विलेन",
-  "आओ बच्चों तुम्हें दिखाएं"
+  "आओ बच्चों तुम्हें दिखाएं",
+  "mausam hai suhana",
+  "barish ban jaana",
+  "baarish ban jaana",
+  "barish ki jaaye",
+  "baarish ki jaaye",
+  "tip tip barsa pani",
+  "suhana safar aur ye mausam hasin",
+  "suhana safar aur yeh mausam haseen",
+  "mausam mastana",
+  "mausam masti",
+  "aaya mausam",
+  "aaj mausam bada beimaan hai",
+  "mujhse shaadi karogi",
+  "mujhse shadi karogi",
+  "mujhse dosti karoge",
+  "mujhe tumse mohabbat hai",
+  "mera naam joker",
+  "main hoon na",
+  "main tera hero",
+  "hum tum",
+  "hum aapke hain kaun",
+  "hum aapke hain koun",
+  "hum dil de chuke sanam",
+  "kuch kuch hota hai",
+  "ek villain",
+  "ek tha tiger",
+  "kya kool hain hum",
+  "kaun banega crorepati",
+  "yeh rishta kya kehlata hai",
+  "ye rishta kya kehlata hai",
+  "apna time aayega",
+  "band baaja baaraat",
+  "dekho magar pyaar se",
+  "chalao na naino se baan re",
+  "awaaz do humko",
+  "mujhe neend na aaye",
+  "mujhe rang de",
+  "bajao dhol swagat mein",
+  "dekha ek khwab",
+  "game of thrones",
+  "squid game"
  ],
  "plays": [
   "खेलना है",
@@ -805,7 +1301,22 @@
   "खेलना",
   "गेम खेलना है",
   "खेलना हैं",
-  "गेम खेलना हैं"
+  "गेम खेलना हैं",
+  "khelni hai",
+  "khelne hain",
+  "khelne hai",
+  "khelna chahta hu",
+  "khelna chahta hoon",
+  "khelna chahta hun",
+  "khelna chahti hu",
+  "khelna chahti hoon",
+  "khelna chahti hun",
+  "khelna chahte hain",
+  "khelna chahte hai",
+  "khelna",
+  "game khelna hai",
+  "khelna hain",
+  "game khelna hain"
  ],
  "timers": [
   "टाइमर",
@@ -824,7 +1335,21 @@
   "timer",
   "alarm",
   "मिनट बाद",
-  "घंटे बाद"
+  "घंटे बाद",
+  "mujhe jagao",
+  "muje jagao",
+  "jaga dena",
+  "yaad dilana",
+  "jagana",
+  "utha dena",
+  "uthana",
+  "baje uthao",
+  "baje utha",
+  "baje jaga",
+  "yaad dilao",
+  "yaad dila",
+  "minute baad",
+  "ghante baad"
  ],
  "changes": [
   "कनेक्ट",
@@ -869,7 +1394,32 @@
   "कम",
   "ज़्यादा",
   "गलत",
-  "बदलना"
+  "बदलना",
+  "jod",
+  "badal",
+  "tez",
+  "dhimi",
+  "dhima",
+  "update",
+  "set",
+  "theek",
+  "bada",
+  "bade",
+  "slow",
+  "dheere",
+  "aa raha",
+  "chal raha",
+  "chal nahi",
+  "chal nahin",
+  "kam karo",
+  "kam kar",
+  "nahi aa",
+  "nahin aa",
+  "saaf",
+  "saf",
+  "bhool",
+  "chota",
+  "galat"
  ],
  "about": {
   "network": [
@@ -880,7 +1430,10 @@
    "इंटरनेट",
    "नेट",
    "नेटवर्क",
-   "internet"
+   "internet",
+   "wi-fi",
+   "net",
+   "network"
   ],
   "bluetooth": [
    "ब्लूटूथ",
@@ -891,7 +1444,13 @@
    "bluetooth",
    "कंट्रोलर",
    "स्पीकर",
-   "headphone"
+   "headphone",
+   "headphones",
+   "earphone",
+   "earphones",
+   "earbud",
+   "controller",
+   "speaker"
   ],
   "sound": [
    "आवाज",
@@ -903,7 +1462,8 @@
    "awaaz",
    "awaz",
    "sound",
-   "aawaz"
+   "aawaz",
+   "avaj"
   ],
   "picture": [
    "स्क्रीन",
@@ -913,7 +1473,10 @@
    "फॉन्ट",
    "screen",
    "टेक्स्ट",
-   "शब्द"
+   "शब्द",
+   "chamak",
+   "brightness",
+   "akshar"
   ],
   "place": [
    "भाषा",
@@ -922,16 +1485,21 @@
    "bhasha"
   ],
   "tv": [
-   "रिमोट"
+   "रिमोट",
+   "remote"
   ],
   "system": [
    "सॉफ्टवेयर",
-   "सिस्टम"
+   "सिस्टम",
+   "software",
+   "system"
   ],
   "children": [
    "पैरेंटल",
    "पेरेंटल",
-   "चाइल्ड लॉक"
+   "चाइल्ड लॉक",
+   "parental",
+   "child lock"
   ],
   "backup": [
    "बैकअप",
@@ -942,7 +1510,10 @@
    "पेनड्राइव",
    "यूएसबी",
    "usb",
-   "डाउनलोड"
+   "डाउनलोड",
+   "pen drive",
+   "pendrive",
+   "download"
   ]
  },
  "orders": {
@@ -979,7 +1550,60 @@
    "आवाज़ कम है",
    "सुनाई नहीं",
    "awaz nahi",
-   "awaaz nahi"
+   "awaaz nahi",
+   "awaaz badha",
+   "awaz badha",
+   "avaj badha",
+   "aawaz badha",
+   "awaaz kam",
+   "awaz kam",
+   "avaj kam",
+   "aawaz kam",
+   "awaaz tez",
+   "awaz tez",
+   "avaj tez",
+   "aawaz tez",
+   "awaaz dhimi",
+   "awaz dhimi",
+   "avaj dhimi",
+   "aawaz dhimi",
+   "awaaz band",
+   "awaz band",
+   "avaj band",
+   "aawaz band",
+   "avaj nahi",
+   "aawaz nahi",
+   "awaaz nahin",
+   "sound badhao",
+   "sound kam",
+   "mute",
+   "awaaz dheere",
+   "awaz dheere",
+   "avaj dheere",
+   "aawaz dheere",
+   "awaaz nahi aa",
+   "awaz nahi aa",
+   "avaj nahi aa",
+   "aawaz nahi aa",
+   "awaaz nahin aa",
+   "gana band",
+   "gaana band",
+   "music band",
+   "sangeet band",
+   "gaane band",
+   "gane band",
+   "gana roko",
+   "gaana roko",
+   "awaaz bahut kam",
+   "awaz bahut kam",
+   "avaj bahut kam",
+   "aawaz bahut kam",
+   "awaaz kam hai",
+   "awaz kam hai",
+   "avaj kam hai",
+   "aawaz kam hai",
+   "sunai nahi",
+   "sunai nahin"
   ],
   "picture": [
    "अक्षर बड़े",
@@ -997,7 +1621,19 @@
    "शब्द बड़े",
    "अक्षर छोटे",
    "स्क्रीन अंधेरी",
-   "लिखावट"
+   "लिखावट",
+   "akshar bade",
+   "brightness",
+   "chamak badha",
+   "chamak kam",
+   "picture setting",
+   "picture ki setting",
+   "picture settings",
+   "picture saaf",
+   "picture saf",
+   "tasveer saaf",
+   "tasveer saf",
+   "photo saaf nahi"
   ],
   "system": [
    "अपडेट करो",
@@ -1009,7 +1645,17 @@
    "फैक्ट्री रीसेट",
    "अपडेट चेक",
    "टीवी रीसेट",
-   "रीसेट करो"
+   "रीसेट करो",
+   "update karo",
+   "tv update",
+   "software update",
+   "system update",
+   "restart",
+   "factory reset",
+   "tv reset",
+   "reset karo",
+   "tv restart",
+   "tv ka update"
   ],
   "children": [
    "पैरेंटल कंट्रोल",
@@ -1020,7 +1666,17 @@
    "किड्स मोड",
    "बच्चों वाला मोड",
    "ब्लॉक",
-   "बच्चों का लॉक"
+   "बच्चों का लॉक",
+   "parental control",
+   "child lock",
+   "bachon ka mode",
+   "bachchon ka mode",
+   "kids mode",
+   "bachon wala mode",
+   "bachchon wala mode",
+   "block",
+   "bachon ka lock",
+   "bachchon ka lock"
   ],
   "backup": [
    "बैकअप",
@@ -1029,7 +1685,11 @@
   "files": [
    "पेन ड्राइव",
    "पेनड्राइव",
-   "यूएसबी"
+   "यूएसबी",
+   "pen drive",
+   "pendrive",
+   "meri file",
+   "मेरी फाइल"
   ],
   "place": [
    "भाषा बदल",
@@ -1048,7 +1708,20 @@
    "हिन्दी में कर दो",
    "हिंदी भाषा",
    "bhasha badlo",
-   "bhasha"
+   "bhasha",
+   "bhasha badal",
+   "bhasha hindi",
+   "hindi mein karo",
+   "hindi me karo",
+   "bhasha kaise",
+   "english karo",
+   "hindi karo",
+   "english mein karo",
+   "english me karo",
+   "hindi mein kar do",
+   "hindi me kar do",
+   "hindi bhasha",
+   "tv ko hindi"
   ],
   "network": [
    "इंटरनेट नहीं",
@@ -1067,14 +1740,38 @@
    "इंटरनेट बहुत स्लो",
    "वाई-फाई का पासवर्ड",
    "wifi nahi",
-   "net nahi"
+   "net nahi",
+   "internet nahi",
+   "internet nahin",
+   "net nahin",
+   "wifi nahin",
+   "wifi ka password",
+   "wifi jod",
+   "wifi kaise",
+   "internet slow",
+   "net slow",
+   "internet dhima",
+   "net dhima",
+   "internet bahut slow",
+   "wi-fi ka password",
+   "wi-fi se",
+   "wifi se"
   ],
   "bluetooth": [
    "हेडफोन कनेक्ट",
    "हेडफोन जोड़",
    "ईयरफोन जोड़",
    "ब्लूटूथ कनेक्ट",
-   "ब्लूटूथ चालू"
+   "ब्लूटूथ चालू",
+   "headphone connect",
+   "headphones connect",
+   "headphone jod",
+   "headphones jod",
+   "earphone jod",
+   "earphones jod",
+   "bluetooth connect",
+   "bluetooth chalu",
+   "bluetooth chaloo"
   ],
   "time": [
    "समय सेट",
@@ -1084,7 +1781,12 @@
    "घड़ी बदल",
    "समय गलत",
    "घड़ी गलत",
-   "टाइम गलत"
+   "टाइम गलत",
+   "samay set",
+   "samay badal",
+   "time badal",
+   "samay galat",
+   "time galat"
   ],
   "help": [
    "कैसे इस्तेमाल",
@@ -1093,7 +1795,8 @@
    "टीवी कैसे चलाएं",
    "टीवी कैसे चलाते",
    "टीवी कैसे चलाये",
-   "टीवी कैसे चलाऊं"
+   "टीवी कैसे चलाऊं",
+   "madad karo"
   ],
   "photos": [
    "मेरे वीडियो",
@@ -1104,7 +1807,16 @@
    "मेरा वीडियो",
    "शादी का वीडियो",
    "घूमने की फोटो",
-   "हमारा वीडियो"
+   "हमारा वीडियो",
+   "mere video",
+   "hamare video",
+   "meri photo kahan",
+   "meri photo kaha",
+   "photo kahan",
+   "photo kaha",
+   "mera video",
+   "shadi ka video",
+   "hamara video"
   ],
   "cast": [
    "स्क्रीन शेयर",
@@ -1120,18 +1832,55 @@
    "मोबाइल की स्क्रीन",
    "फोन टीवी से",
    "मोबाइल टीवी से",
-   "phone ko tv se"
+   "phone ko tv se",
+   "screen share",
+   "screen mirror",
+   "screen mirroring",
+   "cast",
+   "phone connect",
+   "mobile connect",
+   "mobile ko tv se",
+   "phone ki screen",
+   "mobile ki screen",
+   "phone tv se",
+   "mobile tv se",
+   "tv se jodo",
+   "phone ki photo tv",
+   "mobile ki photo tv",
+   "मोबाइल से फोटो टीवी",
+   "फोन से फोटो टीवी",
+   "मोबाइल की फोटो टीवी",
+   "फोन की फोटो टीवी"
   ],
   "remote": [
    "फोन को रिमोट",
    "मोबाइल को रिमोट",
    "फोन से टीवी चलाना",
    "मोबाइल से टीवी",
-   "फोन से टीवी"
+   "फोन से टीवी",
+   "phone ko remote",
+   "mobile ko remote",
+   "mobile se tv",
+   "phone se tv",
+   "phone se tv kaise",
+   "mobile se tv kaise"
   ],
   "movein": [
    "पुराने फोन से",
-   "पुराने कंप्यूटर से"
+   "पुराने कंप्यूटर से",
+   "purane phone se"
+  ],
+  "tv": [
+   "remote nahi",
+   "remote kho",
+   "remote kaam",
+   "remote kahan",
+   "remote kaha",
+   "remote nahin",
+   "रिमोट नहीं",
+   "रिमोट खो",
+   "रिमोट कहां",
+   "रिमोट काम"
   ]
  },
  "off": [
@@ -1139,13 +1888,19 @@
   "बंद करो",
   "बंद कर दो",
   "रोको",
-  "band karo"
+  "band karo",
+  "band kar do",
+  "roko"
  ],
  "listens": [
   "सुनाओ",
   "सुनना",
   "सुनाइए",
-  "सुनने"
+  "सुनने",
+  "sunao",
+  "sunaao",
+  "sunna",
+  "sunne"
  ],
  "stations": [
   "रेडियो मिर्ची",
@@ -1156,7 +1911,13 @@
   "विविध भारती",
   "एफएम",
   "radio mirchi",
-  "फीवर एफएम"
+  "फीवर एफएम",
+  "akashvani",
+  "aakashvani",
+  "all india radio",
+  "vividh bharati",
+  "vividh bharti",
+  "fm"
  ],
  "youtubeApps": [
   "kids",
@@ -1166,14 +1927,19 @@
   "shorts",
   "शॉर्ट्स",
   "बच्चों वाला",
-  "बच्चों का"
+  "बच्चों का",
+  "bachon wala",
+  "bachchon wala",
+  "bachon ka",
+  "bachchon ka"
  ],
  "stays": [
   "तुम",
   "तुम्हारा",
   "तुझे",
   "जीने दो",
-  "रंग दे"
+  "रंग दे",
+  "tum"
  ],
  "after": [
   "प्लीज",
@@ -1186,7 +1952,16 @@
   "चलो",
   "कृपया",
   "ज़रा",
-  "जरा"
+  "जरा",
+  "plz",
+  "kya aap",
+  "kya aap mere liye",
+  "mere liye",
+  "bhai",
+  "chalo",
+  "kripya",
+  "zara",
+  "jara"
  ],
  "fillers": [
   "है",
@@ -1322,7 +2097,75 @@
   "rahi",
   "aa",
   "chal",
-  "बनाओ"
+  "बनाओ",
+  "ho",
+  "yeh",
+  "ye",
+  "main",
+  "hum",
+  "mera",
+  "meri",
+  "mere",
+  "hamara",
+  "hamari",
+  "hamare",
+  "thoda",
+  "bahut",
+  "phir",
+  "fir",
+  "raat",
+  "abhi",
+  "shaam",
+  "subah",
+  "bahar",
+  "tv",
+  "tv ka",
+  "tv ki",
+  "kar",
+  "kar do",
+  "karen",
+  "karna",
+  "do",
+  "rahe",
+  "hogi",
+  "aayegi",
+  "aaegi",
+  "chal raha",
+  "gayi",
+  "gaya",
+  "raha hai",
+  "naya",
+  "nayi",
+  "baj",
+  "kitna",
+  "kitni",
+  "kitne",
+  "mujhe",
+  "muje",
+  "badhao",
+  "dheere",
+  "kahan",
+  "kaha",
+  "kaun",
+  "kon",
+  "badlo",
+  "kaise",
+  "hindi",
+  "english",
+  "bade",
+  "bada",
+  "nahin",
+  "setting",
+  "settings",
+  "ka",
+  "wala",
+  "hatao",
+  "lagao",
+  "lagaao",
+  "connect",
+  "pe",
+  "aaj ki",
+  "kar dijiye"
  ],
  "fresh": [
   "आज",
@@ -1347,7 +2190,20 @@
   "राज्य",
   "आजकी",
   "सुबह",
-  "शाम"
+  "शाम",
+  "aaj",
+  "aaj ki",
+  "aaj ke",
+  "aaj ka",
+  "taaza",
+  "taza",
+  "live",
+  "channel",
+  "abhi",
+  "nayi",
+  "hindi",
+  "subah",
+  "shaam"
  ],
  "clock": [
   "कितने बजे",
@@ -1369,7 +2225,23 @@
   "समय",
   "कितने बज",
   "टाइम क्या है",
-  "टाइम क्या हुआ"
+  "टाइम क्या हुआ",
+  "kitne baje",
+  "kitne baje hain",
+  "kitne baje hai",
+  "kya samay",
+  "samay kya",
+  "kitna baja",
+  "kya time",
+  "time kitna",
+  "kitne baj rahe",
+  "kitna time",
+  "samay kitna",
+  "kitna samay",
+  "time",
+  "samay",
+  "kitne baj",
+  "time kya hai"
  ],
  "sky": [
   "बारिश",
@@ -1386,7 +2258,14 @@
   "छाता",
   "barish",
   "डिग्री",
-  "धूप निकलेगी"
+  "धूप निकलेगी",
+  "baarish",
+  "dhoop",
+  "thand",
+  "garmi",
+  "temperature",
+  "taapman",
+  "chhata"
  ],
  "live": [
   "लाइव",
@@ -1399,7 +2278,18 @@
   "टीवी पे क्या",
   "tv पर",
   "टी वी पर",
-  "टीवी पर क्या आ रहा"
+  "टीवी पर क्या आ रहा",
+  "live",
+  "tv par kya",
+  "tv pe kya",
+  "tv par",
+  "tv pe",
+  "t v par kya",
+  "t v pe kya",
+  "t v par",
+  "t v pe",
+  "tv par kya aa raha",
+  "tv pe kya aa raha"
  ],
  "mine": [
   "मेरी",
@@ -1433,7 +2323,26 @@
   "दादी",
   "नानी",
   "कहां",
-  "बच्चे"
+  "बच्चे",
+  "meri",
+  "mere",
+  "mera",
+  "hamari",
+  "hamare",
+  "parivar",
+  "shadi",
+  "chuttiyon",
+  "janamdin",
+  "bachon",
+  "bachchon",
+  "phone",
+  "mobile",
+  "mummy",
+  "papa",
+  "kahan",
+  "kaha",
+  "bache",
+  "bachche"
  ],
  "anyGame": [
   "फ्री",
@@ -1485,7 +2394,52 @@
   "पर",
   "बिना",
   "इंटरनेट",
-  "कार्ड"
+  "कार्ड",
+  "free",
+  "muft",
+  "bachon",
+  "bachchon",
+  "bache",
+  "bachche",
+  "naye",
+  "naya",
+  "ache",
+  "acche",
+  "parivar",
+  "khelna",
+  "hai",
+  "koi",
+  "mujhe",
+  "muje",
+  "kuch",
+  "wale",
+  "wala",
+  "ke liye",
+  "hain",
+  "mein",
+  "me",
+  "khelne",
+  "do",
+  "ke",
+  "download",
+  "install",
+  "karna",
+  "karo",
+  "karen",
+  "kaise",
+  "kya",
+  "hum",
+  "main",
+  "kaun",
+  "kon",
+  "se",
+  "doston",
+  "saath",
+  "tv",
+  "par",
+  "pe",
+  "internet",
+  "hume"
  ],
  "appWords": [
   "ऐप",
@@ -1513,7 +2467,14 @@
   "गूगल",
   "search",
   "ढूंढ",
-  "खोज"
+  "खोज",
+  "dhundo",
+  "dhoondo",
+  "khojo",
+  "google",
+  "dhund",
+  "dhoondh",
+  "khoj"
  ],
  "game": "गेम्स",
  "media": [
@@ -1557,7 +2518,26 @@
   "बेटे",
   "बेटी",
   "गाना",
-  "म्यूजिक"
+  "म्यूजिक",
+  "video",
+  "filme",
+  "filmein",
+  "file",
+  "awaaz",
+  "awaz",
+  "avaj",
+  "aawaz",
+  "tasveeren",
+  "tasveer",
+  "gallery",
+  "picture",
+  "movies",
+  "meri files",
+  "pen drive",
+  "download",
+  "gana",
+  "gaana",
+  "music"
  ],
  "how": [
   "कैसे",
@@ -1575,7 +2555,8 @@
   "match",
   "cricket",
   "aaj ka match",
-  "cricket match"
+  "cricket match",
+  "bharat ka match"
  ],
  "anyApp": [
   "डिलीट",
@@ -1607,19 +2588,65 @@
   "में",
   "पर",
   "कहां",
-  "कौन से"
+  "कौन से",
+  "delete",
+  "hatao",
+  "hatana",
+  "update",
+  "naya",
+  "nayi",
+  "naye",
+  "ache",
+  "acche",
+  "bachon",
+  "bachchon",
+  "ke liye",
+  "free",
+  "mere",
+  "jodo",
+  "dhundo",
+  "dhoondo",
+  "khojo",
+  "karna hai",
+  "karna",
+  "karen",
+  "karo",
+  "kare",
+  "koi",
+  "mein",
+  "me",
+  "par",
+  "pe",
+  "kahan",
+  "kaha",
+  "kaun se",
+  "kon se"
  ],
  "videos": [
   "वीडियो",
   "विडियो",
-  "फिल्म"
+  "फिल्म",
+  "video",
+  "film"
  ],
  "sounds": [
   "फिल्म",
   "मूवी",
   "गाना",
   "मितवा",
-  "सुहाना"
+  "सुहाना",
+  "film",
+  "movie",
+  "gana",
+  "gaana",
+  "mitwa",
+  "suhana",
+  "song",
+  "songs",
+  "gaane",
+  "gane",
+  "awaaz",
+  "awaz"
  ],
  "toPlay": [],
  "phones": [
@@ -1632,7 +2659,9 @@
   "लैपटॉप",
   "iphone",
   "phone",
-  "mobile"
+  "mobile",
+  "tablet",
+  "laptop"
  ],
  "shares": [
   "कनेक्ट",
@@ -1644,20 +2673,40 @@
   "जोड़ो",
   "जोड़ना",
   "जोड़ें",
-  "जोड़ दो"
+  "जोड़ दो",
+  "jod",
+  "mirror",
+  "cast",
+  "share",
+  "jodo",
+  "jodna",
+  "jod do"
  ],
  "removes": [
   "डिलीट",
   "हटा दो",
   "अनइंस्टॉल",
-  "हटाना"
+  "हटाना",
+  "delete",
+  "hata do",
+  "uninstall",
+  "hatana"
  ],
  "onWeb": [
   "इंटरनेट पर",
   "गूगल पर",
   "गूगल",
   "गूगल में",
-  "इंटरनेट में"
+  "इंटरनेट में",
+  "internet par",
+  "internet pe",
+  "google par",
+  "google pe",
+  "google",
+  "google mein",
+  "google me",
+  "internet mein",
+  "internet me"
  ],
  "gameNames": [
   "शतरंज",
@@ -1666,6 +2715,12 @@
   "कैरम",
   "सुडोकू",
   "ताश",
-  "मारियो"
+  "मारियो",
+  "shatranj",
+  "chess",
+  "ludo",
+  "carrom",
+  "sudoku",
+  "mario"
  ]
 }

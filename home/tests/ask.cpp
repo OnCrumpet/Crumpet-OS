@@ -314,8 +314,7 @@ private Q_SLOTS:
             if (std::none_of(wanted.cbegin(), wanted.cend(), [&](const QString &one) {
                     const QString all = u"| "_s + QString(one.startsWith(u'^') ? one.mid(1) : one).replace(" > "_L1, " | "_L1);
                     const auto holds = [&](const QString &these) { return one.startsWith(u'^') ? answers.startsWith(these) : answers.contains(these); };
-                    const bool asks = one.endsWith(u'~');
-                    return holds((asks ? all.chopped(1) : all) + u" |"_s) || (!asks && holds(all + u"! |"_s));
+                    return holds(all + u" |"_s); // with its "!", or without: then the TV has to ask first
                 })
                 || is.count(u" | "_s) > 4) // The page has room for five.
                 wrong << line + u" → "_s + is;
@@ -474,6 +473,11 @@ private Q_SLOTS:
                     const QVariantList ours = apps(language) + places;
                     QVERIFY2(std::any_of(ours.cbegin(), ours.cend(), isIt), qPrintable(language + u' ' + QLatin1String(key) + u' ' + one));
                 }
+            // Titles are read first, so an order that is one, too, would never be understood.
+            const QJsonArray titles = all["titles"].toArray();
+            for (const QJsonValue &page : all["orders"].toObject())
+                for (const QJsonValue &order : page.toArray())
+                    QVERIFY2(!titles.contains(order), qPrintable(language + u' ' + order.toString()));
             const QJsonObject words = all["kinds"].toObject();
             for (const QString &kind : kinds)
                 QVERIFY2(!words[kind].toArray().isEmpty(), qPrintable(language + u' ' + kind));
