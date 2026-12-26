@@ -23,10 +23,9 @@ Shelf {
     about: item => [item.by, item.year].filter(one => one).join(" · ")
     marks: item => ({ on: radio.now.state !== "" && !radio.now.station && !!radio.now.album && radio.now.album === item.name && radio.now.cover === item.cover })
     back: () => { if (!library.search) return false; library.search = ""; return true }
-    emptyTitle: library.any ? qsTr("Nothing here fits") : library.looking ? qsTr("Looking for music…") : qsTr("No music here yet")
-    emptyText: library.any ? qsTr("Back shows all of them again.") : library.looking ? "" : says || qsTr("Your own music shows up here with its covers: from Music and Downloads on this device, from a USB stick, and from shared folders at home that were opened in Files.") + (offers ? "\n\n" + qsTr("Until then, the buttons above play music from the radio.") : "")
-    /// Only once the first search has ended, or what it finds would take the place of these buttons under one's thumb.
-    readonly property bool offers: !library.any && looked
+    emptyTitle: library.any ? qsTr("Nothing here fits") : library.looking || !looked ? qsTr("Looking for music…") : qsTr("No music here yet")
+    emptyText: library.any ? qsTr("Back shows all of them again.") : library.looking || !looked ? "" : says || qsTr("Your own music shows up here with its covers: from Music and Downloads on this device, from a USB stick, and from shared folders at home that were opened in Files.") + "\n\n" + qsTr("Until then, the buttons above play music from the radio.")
+    /// Whether the first search has ended. Until then there are no buttons, as it is not clear yet which.
     property bool looked: false
     // Not at once: a place can be added a moment after the others.
     Timer { interval: 500; running: page.visible && !page.looked && !library.looking; onTriggered: page.looked = true }
@@ -36,9 +35,10 @@ Shelf {
 
     knobs: [
         ...(radio.now.state ? [{ id: "playing", sign: "sound", text: qsTr("Playing now"), run: () => page.playing() }] : []),
-        ...(!library.any ? [
+        // All of these at once: one that came later would take the place of another under one's thumb.
+        ...(!library.any && !page.looked ? [] : !library.any ? [
             // Whoever has none came to hear music all the same.
-            ...(page.offers ? ["jazz", "classical", "oldies"] : []).map(kind => ({ id: kind, sign: "globe", text: names.names[kind], run: () => page.openRadio(kind) })),
+            ...["jazz", "classical", "oldies"].map(kind => ({ id: kind, sign: "globe", text: names.names[kind], run: () => page.openRadio(kind) })),
             // The places also lead to Files and to looking again.
             ...(page.off ? [{ id: "places", sign: "folder", text: qsTr("Places"), run: () => page.askPlaces() }] : [
                 ...(neighbour.files ? [{ id: "files", sign: "computer", text: qsTr("Open Files"), run: () => neighbour.openFiles() }] : []),
