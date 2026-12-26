@@ -194,7 +194,7 @@ Window {
         const chinese = onTv.inChinese.map(one => [one.id, one.name, one.sign, one.about])
         const all = [...chinese, onTv.news ? ["tvnews", qsTr("News on TV"), "news", onTv.news[0]] : null, onTv.tube ? ["youtube", "YouTube", "film", ""] : null,
             onTv.films ? ["freetv", qsTr("TV: films and series"), "screen", "Pluto TV"] : null,
-            onTv.daytime ? ["daytime", qsTr("Game shows, soaps"), "people", "Pluto TV"] : null, ["news", qsTr("News on the radio"), "sound", ""]]
+            onTv.daytime ? ["daytime", qsTr("Game shows, soaps"), "people", "Pluto TV"] : null, ["io.github.oncrumpet.radio", qsTr("Radio and music"), "music", ""], ["news", qsTr("News on the radio"), "sound", ""]]
         // Two tiles, which go when the game is there. The home screen leaves out what does not run on this device.
         const both = ["com.valvesoftware.Steam", "net.supertuxkart.SuperTuxKart"], wanted = both.some(id => device.liked.includes(id))
         const games = { kind: "switch", label: qsTr("Games"), sign: "controller", about: qsTr("Some to add, in Crumpet Market."), value: wanted, run: () => both.forEach(id => device.like(id, !wanted)) }

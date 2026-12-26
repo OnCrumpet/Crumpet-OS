@@ -8,6 +8,7 @@ FocusScope {
     property var list: []
     property bool window: false
     property string moving: ""
+    property var says: app => app.about || ""
     readonly property var chosen: list[view.currentIndex] || null
     property string stay: ""
     /// The row gives a little and comes back: there is nothing further that way.
@@ -94,6 +95,7 @@ FocusScope {
             required property int index
             app: modelData
             window: row.window
+            about: row.says(modelData)
             running: windows.open.length > 0 && windows.windowOf(modelData.id) !== ""
             done: progress.of[modelData.id] ?? -1
             focus: ListView.isCurrentItem
