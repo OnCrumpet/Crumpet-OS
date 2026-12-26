@@ -337,11 +337,14 @@ void Windows::activated()
             goHome();
             return;
         }
-        if (front == m_small) {
-            if (!m_smallComes && smallIsCalled(*open)) {
-                Q_EMIT smallWanted();
+        if (front == m_small && !m_smallComes && smallIsCalled(*open)) {
+            Q_EMIT smallWanted();
+            // It is large now, and has the keys already, so KWin may say nothing more.
+            open = find(front);
+            if (!open)
                 return;
-            }
+        }
+        if (front == m_small) {
             // KWin chose it because another one closed, or the app asked by itself. It goes on without the keys.
             // One that has left the screen by itself, as after Back, would come up again if it got them. KWin
             // says that only after it has given the keys to the next.

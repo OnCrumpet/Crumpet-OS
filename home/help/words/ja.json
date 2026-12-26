@@ -272,5 +272,6 @@
  "Open the app that should be small, such as a film, a stream or a camera's website.": "小さくしたいアプリを開きます。映画、配信、カメラのウェブサイトなどです。",
  "Hold Home for the quick menu and choose {Small picture in a corner}.": "ホームボタンを長押ししてクイックメニューを開き、{Small picture in a corner}を選びます。",
  "Open what you want to see large. The remote and the controller are for that one.": "大きく見たいものを開きます。リモコンとコントローラーはそちらを操作します。",
+ "Two websites cannot be seen at once. Opening another one, such as YouTube, closes the small one, and the TV asks before it does.": "ウェブサイトを二つ同時に見ることはできません。YouTube など別のサイトを開くと小さいほうは閉じます。その前にテレビが確認します。",
  "Hold Home again to hear the small one too, to move it to another corner, to change places or to close it. Some apps stop when they are not in front.": "もう一度ホームボタンを長押しすると、小さいほうの音も出したり、別の隅へ動かしたり、入れ替えたり、閉じたりできます。前面にないと止まるアプリもあります。"
 }

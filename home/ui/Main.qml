@@ -311,12 +311,18 @@ Window {
                 { label: qsTr("Keep the small picture"), sign: "corner" }] })
         }
     }
-    // With large words a question is wider, and the small picture would hide some of its text there. In its corner it hides less.
     readonly property rect smallAt: {
         const nowhere = Qt.rect(0, 0, 0, 0)
-        if (!windows.atHome || stage !== "grown" || starting.shown || (sheet.shown && device.size > 1)) return nowhere
+        if (!windows.atHome || stage !== "grown" || starting.shown) return nowhere
+        if (sheet.shown) return smallBeside()
         if (keyboard.visible) return smallAbove(0.125)
         return settings.shown ? smallAbove(150 * Look.u / height) : home.cornerPlace
+    }
+    /// A question or a menu is in the middle. With large words it is wider, and there is less room beside it.
+    function smallBeside() {
+        const edge = 0.0225, part = Math.min(0.26, (1 - sheet.wide / width) / 2 - 2 * edge), its = home.cornerPlace
+        if (!settings.shown && its.width > 0 && its.width <= part) return its
+        return Qt.rect(place.rightToLeft ? edge : 1 - edge - part, 0.96 - part, part, part)
     }
     /// The settings and the keyboard need all of the screen but its upper edge, beside the clock.
     function smallAbove(part) {

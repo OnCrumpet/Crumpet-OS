@@ -4,6 +4,10 @@
 //   ring()            -> KWin's script is told that something changed
 //   Place() -> s      it asks what: which window, and in which corner, as JSON
 //   Placed(s, s)      it is there, or the app will not be that small, or it was too slow
+// Crumpet Browser has one window for all websites, and can show one of them small in it, over another:
+//   Keeps(s)          it says that it can do that now, that it does, or that it does not any more
+// So a website stays small when another one opens. When somebody leaves that window, it is made small again and
+// shows only the small one.
 #pragma once
 #include "hush.h"
 #include <QObject>
@@ -39,6 +43,11 @@ public:
     Q_INVOKABLE void swap();
     /// To the next corner.
     Q_INVOKABLE void move();
+    /// The large window has a small picture of its own in it, which only its app can steer.
+    Q_PROPERTY(bool within READ within NOTIFY changed)
+    bool within() const { return !m_keeper.isEmpty() && m_window.isEmpty() && m_keeperLarge; }
+    /// Its app shows what can be done with that.
+    Q_INVOKABLE void steer();
     /// Not every app can go on small.
     Q_INVOKABLE bool may(const QString &window) const;
     /// Closes the app.
@@ -76,6 +85,7 @@ Q_SIGNALS:
 public Q_SLOTS:
     Q_SCRIPTABLE QString Place() const;
     Q_SCRIPTABLE void Placed(const QString &window, const QString &how); // "small", "cannot" or "late"
+    Q_SCRIPTABLE void Keeps(const QString &what); // "can", "keeps" or "none"
 
 private:
     void become(const QString &window);
@@ -83,6 +93,7 @@ private:
     void enlarge();
     void settle();
     void release();
+    void keeper();
     Windows *m_windows;
     Apps *m_apps;
     Playing *m_playing;
@@ -95,6 +106,10 @@ private:
     Whose m_silent; // what end() put away
     bool m_heardBefore = false; // of the one that was small before
     bool m_nobody = false; // has the TV
+    QString m_keeper; // the window that has a small picture of its own in it, or had when it became small itself
+    QString m_enlarged; // the one that was small last
+    bool m_keeperLarge = false; // it has the front
+    bool m_mayKeep = false; // what is small stays when another website opens
     QString m_large; // to go on beside the small one, until somebody leaves it
     bool m_there = false; // it has the front
     QString m_then; // the window to go to once the small one is there

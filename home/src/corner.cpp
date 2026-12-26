@@ -9,6 +9,7 @@
 #include <QJsonDocument>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QProcess>
 #include <utility>
 
 using namespace Qt::StringLiterals;
@@ -24,6 +25,7 @@ Corner::Corner(Windows *windows, Apps *apps, Playing *playing, std::function<boo
     connect(windows, &Windows::smallWanted, this, &Corner::enlarge);
     connect(windows, &Windows::smallWent, this, [this] { become({}); });
     connect(windows, &Windows::changed, this, [this] {
+        keeper();
         const QString front = m_windows->front();
         // A child may open the same app anew. One that comes by itself while nobody has the TV stays silent.
         if (const Whose its = m_windows->whose(front); !m_nobody && !m_silent.nobody() && m_silent.has(its.app, its.unit))
@@ -36,10 +38,11 @@ Corner::Corner(Windows *windows, Apps *apps, Playing *playing, std::function<boo
             m_large.clear();
         }
     });
-    // The browser has one window, for each website that has a tile too. The page in the corner would go without a word.
+    // The browser has one window, for each website that has a tile too. The page in the corner would go without a word,
+    // unless the browser has said that it can keep it.
     apps->setMayStart([this](const QString &id, const QString &name) {
         const QVariantMap small = now();
-        if (!decide::takesWindowOf(id, small.value(u"id"_s).toString()))
+        if (m_mayKeep || !decide::takesWindowOf(id, small.value(u"id"_s).toString()))
             return true;
         Q_EMIT wouldEnd(name, small.value(u"name"_s).toString());
         return false;
@@ -67,6 +70,7 @@ QVariantMap Corner::now() const
 void Corner::become(const QString &window)
 {
     m_window = window;
+    m_mayKeep = !window.isEmpty() && window == m_keeper; // It says so again, but somebody may be faster.
     m_late.stop();
     m_slow.stop();
     if (std::exchange(m_waits, false))
@@ -137,9 +141,44 @@ void Corner::enlarge()
     if (window.isEmpty())
         return;
     const Whose whose = m_windows->whose(window);
+    m_enlarged = window;
     become({});
     m_windows->goTo(window);
     m_playing->letOnly(whose); // Two at once was for a small one.
+}
+
+void Corner::Keeps(const QString &what)
+{
+    // What it says may arrive before its window is large, or after that.
+    const QString its = m_window.isEmpty() ? m_enlarged : m_window;
+    if (!decide::takesWindowOf(u"io.github.oncrumpet.browser"_s, m_windows->aboutWindow(its).value(u"id"_s).toString()))
+        return;
+    m_mayKeep = what == "can"_L1 && its == m_window;
+    m_keeper = what == "keeps"_L1 ? its : QString();
+    m_keeperLarge = !m_keeper.isEmpty() && m_windows->front() == m_keeper;
+    Q_EMIT changed();
+}
+
+/// Somebody leaves the window that has a small picture in it: that one is to go on, so the whole window gets small.
+void Corner::keeper()
+{
+    if (m_keeper.isEmpty())
+        return;
+    const QString front = m_windows->front();
+    // Not for a window of its own, such as one to choose a file in.
+    const Whose its = m_windows->whose(front);
+    const bool large = front == m_keeper || (m_keeperLarge && !its.nobody() && m_windows->whose(m_keeper).has(its.app, its.unit));
+    if (large == m_keeperLarge)
+        return;
+    m_keeperLarge = large;
+    if (!large && m_window.isEmpty() && !m_nobody)
+        begin(m_keeper);
+    Q_EMIT changed();
+}
+
+void Corner::steer()
+{
+    QProcess::startDetached(u"crumpet-browser"_s, {u"--small-picture"_s});
 }
 
 void Corner::move()

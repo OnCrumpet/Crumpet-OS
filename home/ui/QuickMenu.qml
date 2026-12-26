@@ -99,6 +99,8 @@ Window {
                 ...(menu.apart ? [] : [{ label: qsTr("Move it to another corner"), sign: "move", run: () => corner.move() }]),
                 { label: qsTr("Close %1").arg(its.name), sign: "close", run: go(() => corner.close()) }]
         }
+        // Two websites in the window of one app: only that can tell them apart.
+        if (corner.within) return [{ label: qsTr("Small picture"), sign: "corner", about: qsTr("Change places, hear it too, move it or close it."), run: go(() => corner.steer()) }]
         if (!fitting.length) return []
         const one = fitting.length === 1
         return [{ kind: one ? "" : "go", label: qsTr("Small picture in a corner"), sign: "corner",
