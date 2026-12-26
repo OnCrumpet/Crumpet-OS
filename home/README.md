@@ -27,7 +27,7 @@ plugged in, but not for those that Steam makes for its games. On a keyboard Home
 Windows key, and with the space bar it opens the quick menu.
 
 Some apps only know a mouse, drawing programs for example. In those the arrows move a pointer and OK is
-its button. Two presses move it by about one card in a game, each turn back halves that, and a held
+its button. Two presses move it by about one card in a game, or up and down by two lines of a list, each turn back halves that, and a held
 arrow goes on by itself. A press of OK clicks, and OK held down while the arrows move draws or drags. With one thumb, hold
 OK until the TV says that the button stays down, move, and press OK to let go. It comes by itself in the
 apps that `onlyKnowsMouse` in `src/decide.cpp` names, because apps don't say this about themselves. In those that
