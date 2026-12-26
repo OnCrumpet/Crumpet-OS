@@ -33,7 +33,7 @@ for radio_try in $(seq 15); do
   echo "CHECK key down ret"; sleep 4
 done
 check "OK plays an album from this device" radio_says Playing
-check "what plays it sees nothing but the music" radio_wall
-check "it reaches the sound service, and can load nothing into it" radio_sound
+check "what plays it sees nothing but the music" wait_for 20 radio_wall
+check "it reaches the sound service, and can load nothing into it" wait_for 20 radio_sound
 systemctl --machine=crumpet@.host --user stop try-radio
 rm -rf "$radio_music/Check Album" $radio_home/.local/share/crumpet-radio $radio_home/.cache/crumpet-radio

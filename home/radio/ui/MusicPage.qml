@@ -29,8 +29,10 @@ Shelf {
     property bool looked: false
     // Not at once: a place can be added a moment after the others.
     Timer { interval: 500; running: page.visible && !page.looked && !library.looking; onTriggered: page.looked = true }
-    /// What holds the music may be what was switched off.
-    readonly property bool off: library.places.some(place => !place.on)
+    // A shared folder can take minutes to say nothing.
+    Timer { interval: 10000; running: page.visible && !page.looked; onTriggered: page.looked = true }
+    /// What holds the music may be what was switched off. One that hangs is switched off there, too.
+    readonly property bool choice: library.places.length > 1 || library.places.some(place => !place.on)
     readonly property var orders: [{ id: "name", text: qsTr("By name") }, { id: "by", text: qsTr("By artist") }, { id: "added", text: qsTr("Newest here first") }]
 
     knobs: [
@@ -40,7 +42,7 @@ Shelf {
             // Whoever has none came to hear music all the same.
             ...["jazz", "classical", "oldies"].map(kind => ({ id: kind, sign: "globe", text: names.names[kind], run: () => page.openRadio(kind) })),
             // The places also lead to Files and to looking again.
-            ...(page.off ? [{ id: "places", sign: "folder", text: qsTr("Places"), run: () => page.askPlaces() }] : [
+            ...(page.choice ? [{ id: "places", sign: "folder", text: qsTr("Places"), run: () => page.askPlaces() }] : [
                 ...(neighbour.files ? [{ id: "files", sign: "computer", text: qsTr("Open Files"), run: () => neighbour.openFiles() }] : []),
                 { id: "again", sign: "restart", text: qsTr("Look again"), run: () => library.again() }])
         ] : [
