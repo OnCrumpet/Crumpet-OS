@@ -560,7 +560,7 @@
  "What %1 also wishes for": "Lo que %1 también quiere",
  "Go on to the film": "Seguir con la película",
  "For another app, a grown-up presses the lock.": "Para otra app, una persona adulta pulsa el candado.",
- "It is then gone from the home screen. Crumpet Market still shows it as added, which does no harm. If you signed in there, you still are.": "Desaparecerá de la pantalla de inicio. Crumpet Market lo seguirá mostrando como añadido, y no pasa nada. Si iniciaste sesión allí, seguirá iniciada.",
+ "It is then gone from the home screen. If you signed in on the website, you still are. Crumpet Market still shows it as added. To add it again, remove it there first.": "Desaparecerá de la pantalla de inicio. Si iniciaste sesión en el sitio web, seguirá iniciada. Crumpet Market lo seguirá mostrando como añadido. Para volver a añadirlo, quítalo primero allí.",
  "Opening %1": "Abriendo %1",
  "The first time can take a few minutes.": "La primera vez puede tardar unos minutos.",
  "The TV names it itself.": "Es la que indica el propio televisor.",
@@ -620,5 +620,5 @@
  "%1 shows one page at a time. The one in the corner would close.": "%1 muestra una sola página a la vez. La de la esquina se cerraría.",
  "Open %1": "Abrir %1",
  "Keep the small picture": "Conservar la imagen pequeña",
- "A controller is connected": "Hay un mando conectado"
+ "A controller is connected": "Hay un mando de juego conectado"
 }
