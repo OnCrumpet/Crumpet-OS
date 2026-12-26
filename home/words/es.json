@@ -594,5 +594,7 @@
  "Its page may still be open there.": "Puede que su página siga abierta allí.",
  "Crumpet Browser stays open.": "Crumpet Browser sigue abierto.",
  "Packages of your own": "Tus propios paquetes",
- "In the terminal, crumpet-os-update add PACKAGE adds one from Arch Linux, which is there after the next restart. “%1” under “%2” brings the terminal.": "En el terminal, crumpet-os-update add PAQUETE añade uno de Arch Linux, disponible tras el próximo reinicio. «%1», en «%2», muestra el terminal."
+ "In the terminal, crumpet-os-update add PACKAGE adds one from Arch Linux, which is there after the next restart. “%1” under “%2” brings the terminal.": "En el terminal, crumpet-os-update add PAQUETE añade uno de Arch Linux, disponible tras el próximo reinicio. «%1», en «%2», muestra el terminal.",
+ "Playing: %1": "Sonando: %1",
+ "Playing now": "Sonando ahora"
 }

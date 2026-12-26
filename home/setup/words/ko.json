@@ -12,12 +12,12 @@
  "This decides how dates, times and prices look.": "날짜, 시간, 가격의 표시 방식이 정해집니다.",
  "Try it: %1": "입력해 보기: %1",
  "If you have none, take the first one.": "키보드가 없으면 첫 번째를 선택하세요.",
- "It is for changes to the system itself. Apps and updates never need it.": "시스템 자체를 바꿀 때 필요합니다. 앱과 업데이트에서는 묻지 않습니다.",
+ "It is for changes to the system itself. You never need it to add apps or to update.": "시스템 자체를 바꿀 때 필요합니다. 앱을 추가하거나 업데이트할 때는 필요하지 않습니다.",
  "You can change all of this later in the settings.": "모두 나중에 설정에서 바꿀 수 있습니다.",
  "Another country": "다른 국가",
  "Another keyboard": "다른 키보드",
  "Ask for a PIN": "PIN 묻기",
- "Before the system is changed, taken back a version or erased.": "시스템을 바꾸거나 이전 버전으로 되돌리거나 지우기 전에 묻습니다.",
+ "Before a person or an app changes the system or erases everything.": "사람이나 앱이 시스템을 바꾸거나 모두 지우기 전에 묻습니다.",
  "Don't ask": "묻지 않기",
  "You can choose a PIN later in the settings.": "나중에 설정에서 PIN을 정할 수 있습니다.",
  "Start": "시작",
@@ -121,7 +121,6 @@
  "The first start takes a little longer.": "처음 시작할 때는 시간이 조금 더 걸립니다.",
  "Opens the settings where you add each child.": "아이를 한 명씩 추가하는 설정이 열립니다.",
  "Start with the children’s screens": "아이들의 화면부터 설정하기",
- "Also when an app wants to do that.": "앱이 하려고 할 때도 묻습니다.",
  "The screen may go dark for a moment.": "화면이 잠시 어두워질 수 있습니다.",
- "Nothing to remember. Add only apps that you trust: they are not asked either.": "기억할 것이 없습니다. 신뢰하는 앱만 추가하세요. 앱에도 묻지 않습니다."
+ "Nothing to remember. Apps can then change the system without asking, so add only ones you trust.": "기억할 것이 없습니다. 그 대신 앱이 묻지 않고 시스템을 바꿀 수 있으니 신뢰하는 앱만 추가하세요."
 }

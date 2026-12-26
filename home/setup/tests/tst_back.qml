@@ -13,6 +13,7 @@ Item {
     QtObject { id: windows; property bool atHome: true; function goHome() { top.went = "home" } property var open: [{ id: "a", window: "first", name: "A" }, { id: "b", window: "second", name: "B" }]; function goTo(window) { top.went = window } function windowOf(id) { return "" } }
     QtObject { id: device; property real size: 1; property bool contrast: false; property bool calm: true; property bool showTools: false; property bool suggests: false; property var news: ({}); property string machine }
     QtObject { id: pads; property var buttons: ({}) }
+    QtObject { id: playing; property bool plays: false; property var now: ({}) }
     HomePage { id: page; anchors.fill: parent; focus: true }
 
     TestCase {
@@ -36,6 +37,27 @@ Item {
             keyClick(Qt.Key_Escape)
             compare(top.calledOff, 1)
             compare(top.went, "")
+        }
+        // They count their presses: an app that opens moves no other row.
+        function test_whatIsOpenPushesNothingDown() {
+            const before = windows.open
+            apps.others = [{ id: "c", name: "C" }]
+            windows.open = []
+            const rows = page.shown.map(row => row.name)
+            windows.open = before
+            compare(page.shown.map(row => row.name), [...rows, "open"])
+            compare(rows, ["home", "others"])
+            apps.others = []
+        }
+        function test_whatPlaysIsSaidWithItsApp() {
+            page.toStart()
+            compare(page.heard, "")
+            playing.now = { id: "a", title: "Radio 4" }
+            playing.plays = true
+            compare(page.heard, "Radio 4")
+            playing.now = { id: "b", title: "Radio 4" }
+            compare(page.heard, "")
+            playing.plays = false
         }
         function test_backReturnsToTheApp() {
             page.toStart()

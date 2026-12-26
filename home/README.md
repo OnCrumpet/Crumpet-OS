@@ -46,6 +46,7 @@ left and right go to the one before and the next. Beside the time it has the bat
 remotes and headphones that say how full they are.
 
 An app that is open shows a picture of where one was in it, while the remote is on it, unless "Open now" is right below.
+What goes on playing, such as the radio, is named at the top and leads to its app. "Open now" is the last row, so the others stay where they are.
 
 After the system went back a version, or when an added package holds an update back, a line above the
 apps says so until it was read. OK on it says more, and what can be done.
