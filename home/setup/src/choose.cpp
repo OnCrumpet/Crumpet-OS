@@ -219,7 +219,8 @@ choose::Signs choose::signsFor(const QString &sound, bool traditional, const QSt
         --first;
 
     QByteArray plain = QString(typed).remove(u'\'').toLatin1();
-    if (file.at(plain).isEmpty() && file.longer(plain, 1).isEmpty())
+    const QByteArray written = plain;
+    if ((typed.contains("lue"_L1) || typed.contains("nue"_L1)) && file.at(plain).isEmpty() && file.longer(plain, 1).isEmpty())
         plain.replace("lue", "lve").replace("nue", "nve");
     // One whole sound: its signs come before the words that could be read so, "lian" is 连 more often than 立案.
     const bool single = first > 0 && first == typed.size();
@@ -262,14 +263,22 @@ choose::Signs choose::signsFor(const QString &sound, bool traditional, const QSt
         offer(names.mid(0, 6), typed.size());
     }
     // Only the first letters of a word: "zg" for "zhongguo", and "nh" for "nihao", though 嗯 is read "n".
-    if (!single && first > 0)
+    const bool more = !single && first > 0;
+    if (more && plain.size() < 3)
         offer(file.at("1" + plain), typed.size());
     // More than a sound, and not yet a word.
     if (plain.size() > first && first > 0)
         offer(file.longer(plain, 6), typed.size());
+    if (more)
+        offer(file.at("1" + plain), typed.size());
     // Words that it begins with.
-    for (qsizetype size = plain.size() - 1; size > first && first > 0; --size)
-        offer(file.at(plain.first(size)).mid(0, 3), lettersOf(size));
+    for (qsizetype size = plain.size() - 1; size > 1 && first > 0; --size) {
+        if (size > first)
+            offer(file.at(plain.first(size)).mid(0, 3), lettersOf(size));
+        // "nuer" is 努尔 too.
+        if (written != plain && written.first(size) != plain.first(size))
+            offer(file.at(written.first(size)).mid(0, 3), lettersOf(size));
+    }
     if (first > 0) {
         offer(signs, first + (first == now.size() && typed.size() > first));
         if (single)

@@ -241,6 +241,8 @@ private Q_SLOTS:
         QCOMPARE(words("wangxiaoming").signs.first(), QStringLiteral("王小明"));
         QCOMPARE(words("zhanlue").signs.first(), QStringLiteral("战略"));
         QCOMPARE(takes("nuerha", QStringLiteral("努尔哈")), 6);
+        QCOMPARE(takes("nuerhaxinwen", QStringLiteral("努尔哈")), 6);
+        QCOMPARE(takes("lu'erxinwen", QStringLiteral("鲁尔")), 5);
         // A whole sound is a sign first, and only then a word that is read so.
         for (const auto &sound : {"lian", "yuan", "xian", "jie", "tian", "lue"})
             QCOMPARE(words(sound).signs.first().size(), 1);

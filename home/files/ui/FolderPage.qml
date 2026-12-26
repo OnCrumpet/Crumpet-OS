@@ -124,7 +124,7 @@ FocusScope {
     function askName(one) {
         // The type stays, or no app would open it any more.
         const dot = one.folder ? -1 : one.name.lastIndexOf("."), end = dot > 0 && one.name.length - dot < 12 ? one.name.slice(dot) : ""
-        type({ title: qsTr("New name"), own: true, finish: qsTr("Done"), least: 1, text: one.name.slice(0, one.name.length - end.length), done: name => { if (name + end !== one.name) work.rename(one.path, name + end) } })
+        type({ title: qsTr("New name"), finish: qsTr("Done"), least: 1, text: one.name.slice(0, one.name.length - end.length), done: name => { if (name + end !== one.name) work.rename(one.path, name + end) } })
     }
     function askErase(items) {
         ask({ title: qsTr("Delete for good?"), text: (items.length === 1 ? places.nameOf(items[0]) + "\n" : "") + qsTr("This cannot be undone."), choices: [
