@@ -7,14 +7,18 @@ sound_time() {
 }
 check "programs with sound are given time to play it" wait_for 60 sound_time
 # What such a program then lives with, and whatever it starts. It asks a moment after it starts, and
-# until then there is no limit, so "unlimited" says that nobody asked.
+# until then there is no limit, so "unlimited" says that nobody asked. Here only the sound server's own
+# pretend loudspeaker lets it play.
 sound_limit() {
+  wait_for 60 person pactl info || return 1
   person bash -c '
     pw-cat --playback --raw /dev/zero & player=$!
-    for try in {1..60}; do
+    for ((try = 0; try < 60 * $1; try++)); do
       limit=$(grep "^Max realtime timeout" /proc/$player/limits) || break
       [[ $limit == *unlimited* ]] || break; sleep 1
     done
-    kill $player; echo "$limit"; [[ $limit =~ timeout\ +[1-9][0-9]*\ +[1-9][0-9]*\  ]]'
+    kill $player; echo "$limit"; [[ $limit =~ timeout\ +[1-9][0-9]*\ +[1-9][0-9]*\  ]]' limit "$slower"
 }
 check "Linux does not end a program for playing sound" sound_limit
+# With another number the users after it would move too, and lose their files at an update.
+check "the user that gives out this time keeps its number" is "$(id -u rtkit)" 133
