@@ -9,13 +9,15 @@ FocusScope {
     property string about
     property string hint
     property string trouble
+    property bool covered: false      // by something that takes the keys, or an app
     readonly property bool thinks: listen.does === "thinks"
-    readonly property var spokenTitle: [title.text, trouble || state.text]
+    readonly property var spokenTitle: [title.text, state.text]
     anchors.fill: parent
     visible: false
 
     /// { about, hint, done(words), types() }
     function ask(what) {
+        if (covered) return
         about = what.about || ""; hint = what.hint || ""; done = what.done; types = what.types
         visible = true
         buttons.toFirst()
@@ -25,6 +27,7 @@ FocusScope {
     function again() { trouble = ""; sound.pauseAll(); listen.begin(hint) }
     function hide() { if (!visible) return; visible = false; if (from) from.forceActiveFocus() }
     // However it goes away, no microphone is on from here on.
+    onCoveredChanged: if (covered) hide()
     onVisibleChanged: if (!visible) listen.cancel()
     Connections {
         target: listen

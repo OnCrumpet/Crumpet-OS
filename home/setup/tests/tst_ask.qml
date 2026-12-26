@@ -37,6 +37,7 @@ Item {
         property bool able: true
         property bool ready: false
         property bool offered: false
+        property bool begun: false
         property int got: -1
         property int size: 190
         property string from: "huggingface.co"
@@ -61,7 +62,7 @@ Item {
 
     TestCase {
         name: "Ask"
-        function init() { did = []; asked = offered = looked = spoken = null; sound.hears = listen.ready = listen.offered = false; listen.able = true; listen.got = -1; found = []; windows.there = {}; device.showTools = false; remote = "Phone as remote" }
+        function init() { did = []; asked = offered = looked = spoken = null; sound.hears = listen.ready = listen.offered = listen.begun = false; listen.able = true; listen.got = -1; found = []; windows.there = {}; device.showTools = false; remote = "Phone as remote" }
         function test_asks() {
             ask.begin()
             verify(asked.capital, "in the letters of one's own language")
@@ -109,6 +110,20 @@ Item {
             init(); sound.hears = true
             ask.begin()
             offered.choices[0].run()
+            compare(did, ["download"])
+            verify(asked)
+            // Left without a choice, it is offered again.
+            init(); sound.hears = true
+            ask.begin()
+            offered = null
+            ask.begin()
+            verify(offered)
+            // Not while it comes. Cut off on the way, it goes on.
+            init(); sound.hears = true; listen.got = 5
+            ask.begin()
+            compare(offered, null)
+            init(); sound.hears = listen.offered = listen.begun = true
+            ask.begin()
             compare(did, ["download"])
             verify(asked)
         }

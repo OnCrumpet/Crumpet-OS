@@ -71,7 +71,7 @@ private Q_SLOTS:
         write(u"speech/models"_s, "# a list\nsmall.bin 5 9372c470eeadd5ecd9c3c74c2b3cb633f8e2f2fad799250a0f70d652b6b825e4 https://example.org/small.bin\n");
         write(u"said"_s, sound(600, 0) + sound(1200, 0.2) + sound(1500, 0));
         program(u"pw-record"_s, "echo \"$@\" > asked; cat said; exec sleep 60");
-        program(u"whisper-cli"_s, "echo \"$@\" > read; for f in \"$@\"; do :; done; cp \"$f\" was.wav; echo ' Play some jazz.'");
+        program(u"whisper-cli"_s, "echo \"$@\" > read; for f in \"$@\"; do :; done; [ \"$f\" = - ] && cat > was.wav; ulimit -c > dumps; [[ $* = *--output-txt* ]] && echo ' Play some jazz.'");
     }
     void cleanup() { qputenv("PATH", path); }
 
@@ -96,7 +96,11 @@ private Q_SLOTS:
         Ear click;
         QCOMPARE(click.hear(sound(500, 0) + sound(60, 0.5) + sound(1000, 0)), Ear::Waits);
         Ear nobody;
-        QCOMPARE(nobody.hear(sound(7500, 0)), Ear::Nothing);
+        QCOMPARE(nobody.hear(sound(6500, 0)), Ear::Waits);
+        QCOMPARE(nobody.hear(sound(1000, 0)), Ear::Nothing);
+        Ear wakes; // It gives nothing at all at first, then the hum of the room.
+        QCOMPARE(wakes.hear(sound(100, 0, 0) + sound(2000, 0, 0.03)), Ear::Waits);
+        QCOMPARE(wakes.hear(sound(800, 0.3, 0.03) + sound(1200, 0, 0.03)), Ear::Done);
         QVERIFY(nobody.wav().isEmpty());
         Ear fan; // It hums all the time, and somebody speaks over it.
         QCOMPARE(fan.hear(sound(2000, 0, 0.05)), Ear::Waits);
@@ -120,6 +124,10 @@ private Q_SLOTS:
     {
         const auto it = listen();
         it->setLanguage(u"pt_BR"_s);
+        rlimit before{};
+        QCOMPARE(::getrlimit(RLIMIT_CORE, &before), 0);
+        before.rlim_cur = qMin<rlim_t>(4096, before.rlim_max);
+        QCOMPARE(::setrlimit(RLIMIT_CORE, &before), 0);
         QVERIFY(it->able() && it->ready());
         QSignalSpy heard(it.get(), &Listen::heard);
         it->begin(u"play  jazz; $(touch bad)"_s);
@@ -129,13 +137,14 @@ private Q_SLOTS:
         QCOMPARE(it->does(), QString());
         QVERIFY(read(u"asked"_s).contains("--rate 16000 --channels 1"));
         const QByteArray how = read(u"read"_s);
-        QVERIFY2(how.contains("-l pt ") && how.contains("--prompt play jazz; $(touch bad) -f"), how);
+        QVERIFY2(how.contains("-l pt ") && how.contains("--prompt play jazz; $(touch bad) --output-txt -f"), how);
         QVERIFY(read(u"was.wav"_s).startsWith("RIFF"));
-        // Nothing of the voice is left.
-        QVERIFY(QDir(dir->filePath("run")).entryList({"*.wav"}, QDir::Files).isEmpty());
-        const QStringList folders = QDir(dir->filePath("run")).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
-        for (const QString &one : folders)
-            QVERIFY(QDir(dir->filePath(u"run/"_s + one)).isEmpty());
+        // The voice is in no file and in no crash report.
+        QVERIFY(QDir(dir->filePath("run")).isEmpty());
+        QCOMPARE(read(u"dumps"_s).trimmed(), "0");
+        rlimit after{};
+        QCOMPARE(::getrlimit(RLIMIT_CORE, &after), 0);
+        QCOMPARE(after.rlim_cur, before.rlim_cur);
     }
     void saysWhatWentWrong_data()
     {
@@ -143,6 +152,8 @@ private Q_SLOTS:
         QTest::addColumn<QByteArray>("reader");
         QTest::addColumn<QString>("why"); // "-" is heard, but nothing
         QTest::newRow("no microphone") << QByteArray("exit 1") << QByteArray() << u"deaf"_s;
+        QTest::newRow("silent microphone") << QByteArray("exec sleep 60") << QByteArray() << u"deaf"_s;
+        QTest::newRow("unplugged") << QByteArray("head -c 64000 said; exec sleep 60") << QByteArray() << u"deaf"_s;
         QTest::newRow("no words") << QByteArray("head -c 256000 /dev/zero; exec sleep 60") << QByteArray() << u"-"_s;
         QTest::newRow("it breaks") << QByteArray() << QByteArray("exit 3") << u"broken"_s;
         QTest::newRow("it hangs") << QByteArray() << QByteArray("exec sleep 60") << u"slow"_s;
@@ -158,7 +169,7 @@ private Q_SLOTS:
         if (!reader.isEmpty())
             program(u"whisper-cli"_s, reader);
         const auto it = listen();
-        it->patience = 300;
+        it->patience = it->deaf = 300;
         QSignalSpy heard(it.get(), &Listen::heard), failed(it.get(), &Listen::failed);
         QElapsedTimer since;
         since.start();
@@ -186,6 +197,20 @@ private Q_SLOTS:
         QCOMPARE(heard[0][0].toString(), QString());
         QCOMPARE(failed.size(), 0);
     }
+    void okEndsTheSentence()
+    {
+        write(u"said"_s, sound(600, 0) + sound(1000, 0.2));
+        program(u"pw-record"_s, "echo $$ > pid; cat said; exec sleep 60");
+        program(u"whisper-cli"_s, "cat > was.wav; [ -e /proc/$(cat pid) ] && echo The microphone is still on || echo Jazz");
+        const auto it = listen();
+        QSignalSpy heard(it.get(), &Listen::heard);
+        it->begin({});
+        QTRY_VERIFY(it->level() > 0.5);
+        it->finish();
+        QCOMPARE(it->does(), u"thinks"_s);
+        QVERIFY(heard.wait());
+        QCOMPARE(heard[0][0].toString(), u"Jazz"_s);
+    }
     void needsAll()
     {
         QVERIFY(!listen(false)->ready());
@@ -202,13 +227,15 @@ private Q_SLOTS:
         QTest::addColumn<QByteArray>("curl");
         QTest::addColumn<QByteArray>("part");
         QTest::addColumn<int>("code");
-        const QByteArray to = "for a; do [ \"$b\" = -o ] && o=$a; b=$a; done; ";
+        const QByteArray to = "echo \"$@\" > how; for a; do [ \"$b\" = -o ] && o=$a; b=$a; done; ";
         QTest::newRow("all") << QByteArray(to + "printf model > \"$o\"") << QByteArray() << 0;
         QTest::newRow("goes on") << QByteArray(to + "printf el >> \"$o\"") << QByteArray("mod") << 0;
         QTest::newRow("whole already") << QByteArray("exit 9") << QByteArray("model") << 0;
         QTest::newRow("damaged part") << QByteArray(to + "if [ -s \"$o\" ]; then printf el >> \"$o\"; else printf model > \"$o\"; fi") << QByteArray("xxx") << 0;
         QTest::newRow("something else") << QByteArray(to + "printf wrong > \"$o\"") << QByteArray() << 3;
         QTest::newRow("no internet") << QByteArray("exit 6") << QByteArray("mo") << 1;
+        QTest::newRow("no going on there") << QByteArray("exit 33") << QByteArray("mo") << 4;
+        QTest::newRow("too much") << QByteArray(to + "[ ! -e \"$o\" ] && printf model > \"$o\"") << QByteArray("models") << 0;
         QTest::newRow("no room") << QByteArray("exit 23") << QByteArray("mo") << 2;
     }
     void fetches()
@@ -225,10 +252,28 @@ private Q_SLOTS:
         get.setProcessEnvironment(about);
         get.start(QStringLiteral(SPEECH_DIR "/get"), {u"small.bin"_s, dir->filePath("kept")});
         QVERIFY(get.waitForFinished());
+        const bool anew = code == 4; // Tried again, but from the start.
+        if (anew)
+            code = 1;
         QCOMPARE(get.exitCode(), code);
+        if (const QByteArray how = read(u"how"_s); !how.isEmpty())
+            for (const char *one : {"-fsSL", "--proto =https", "--max-filesize 5", "--speed-limit", "-C -"})
+                QVERIFY2(how.contains(one), one);
         QCOMPARE(read(u"kept/small.bin"_s), code ? QByteArray() : QByteArray("model"));
         // What was begun is kept only where going on with it can help.
-        QCOMPARE(QFile::exists(dir->filePath("kept/small.bin.part")), code == 1);
+        QCOMPARE(QFile::exists(dir->filePath("kept/small.bin.part")), code == 1 && !anew);
+    }
+    void fetchesNotInVain()
+    {
+        const auto get = [this](const QByteArray &before) {
+            return QProcess::execute(u"bash"_s, {u"-c"_s, QString::fromUtf8(before + " CRUMPET_MODELS='" + dir->filePath("speech/models").toUtf8() + "' exec '" SPEECH_DIR "/get' small.bin '" + dir->filePath("kept").toUtf8() + "'")});
+        };
+        program(u"curl"_s, "touch curl");
+        // While another one is at it
+        QCOMPARE(get("exec 8> '" + dir->filePath("kept/lock").toUtf8() + "'; flock 8;"), 1);
+        program(u"df"_s, "echo Avail; echo 200000004");
+        QCOMPARE(get({}), 2);
+        QVERIFY(!QFile::exists(dir->filePath("curl")));
     }
     void getsAndForgets()
     {
@@ -239,21 +284,33 @@ private Q_SLOTS:
         it->get();
         QVERIFY(it->got() >= 0);
         QTRY_VERIFY(it->ready());
-        QCOMPARE(it->got(), -1);
+        QTRY_COMPARE(it->got(), -1); // It has its name a moment before the script ends.
+        QVERIFY(!it->begun());
         it->forget();
         QVERIFY(!it->ready() && !QFile::exists(dir->filePath("kept")));
         // Stopped on the way, it says nothing of a failure.
-        program(u"curl"_s, "touch begun; exec sleep 60");
+        program(u"curl"_s, "echo $$ > curl; printf mo > kept/small.bin.part; exec sleep 60");
         QSignalSpy failed(it.get(), &Listen::failed);
         it->get();
-        QTRY_VERIFY(QFile::exists(dir->filePath("begun")));
+        QTRY_COMPARE(read(u"kept/small.bin.part"_s), "mo");
+        QVERIFY(!it->begun());
+        const QString curl = u"/proc/"_s + QString::fromLatin1(read(u"curl"_s).trimmed());
+        QVERIFY(QFile::exists(curl));
         it->forget();
+        QTRY_VERIFY(!QFile::exists(curl));
+        QVERIFY(!it->begun());
         QCOMPARE(it->got(), -1);
         QCOMPARE(failed.size(), 0);
         program(u"curl"_s, "exit 6");
         it->get();
         QVERIFY(failed.wait());
         QCOMPARE(failed[0][0].toString(), u"lost"_s);
+        write(u"kept/small.bin.part"_s, "mo");
+        QVERIFY(it->begun());
+        program(u"curl"_s, "exit 23");
+        it->get();
+        QVERIFY(failed.wait());
+        QCOMPARE(failed[1][0].toString(), u"full"_s);
     }
     /// The real list: two models, whole lines, and only over https from a fixed state.
     void theList()

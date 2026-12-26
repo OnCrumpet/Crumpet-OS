@@ -1,14 +1,15 @@
 // Turns what somebody says into words, on this device: pw-record hears it, whisper.cpp reads it. What it needs
 // to know of languages is a download of its own (speech/get), and only comes when somebody asked for it. The
-// sound goes to nobody and is erased as soon as it was read.
+// sound is never written to a file, goes to nobody and is gone as soon as it was read.
 #pragma once
 #include "ear.h"
+#include <QFileInfo>
 #include <QObject>
 #include <QProcess>
 #include <QSettings>
-#include <QTemporaryDir>
 #include <QTimer>
 #include <memory>
+#include <sys/resource.h>
 
 class Listen : public QObject
 {
@@ -22,6 +23,8 @@ class Listen : public QObject
     Q_PROPERTY(double level READ level NOTIFY leveled)
     /// Of the download, 0 to 100, or -1 while there is none.
     Q_PROPERTY(int got READ got NOTIFY changed)
+    /// It stopped on the way, as when the TV was turned off.
+    Q_PROPERTY(bool begun READ begun NOTIFY changed)
     /// Whether somebody was asked about the download. Once is enough: after that it is in the settings.
     Q_PROPERTY(bool offered READ offered WRITE setOffered NOTIFY changed)
     /// In millions of bytes, and the site that it comes from.
@@ -37,6 +40,7 @@ public:
     QString does() const { return m_does; }
     double level() const { return m_ear ? m_ear->level() : 0; }
     int got() const;
+    bool begun() const { return got() < 0 && QFileInfo::exists(file() + QStringLiteral(".part")); }
     int size() const { return int((m_size + 500000) / 1000000); }
     QString from() const { return m_from; }
     bool offered() const { return m_settings.value("speech/offered", false).toBool(); }
@@ -55,6 +59,8 @@ public:
     static QString wordsOf(const QString &written);
     /// Milliseconds after which reading is given up.
     int patience = 30000;
+    /// And after which a microphone without any sound is given up.
+    int deaf = 5000;
 Q_SIGNALS:
     void changed();
     void leveled();
@@ -73,6 +79,6 @@ private:
     std::unique_ptr<Ear> m_ear;
     QProcess m_recorder, m_reader, m_get;
     QTimer m_late, m_look;
-    QTemporaryDir m_sounds;
+    rlim_t m_dumps = RLIM_INFINITY;
     QSettings m_settings;
 };

@@ -227,7 +227,7 @@ Window {
     }
     Sheet { id: sheet }
     Keyboard { id: keyboard; knows: place }
-    ListenPage { id: listening }
+    ListenPage { id: listening; covered: window.wayCovered || window.shut || window.tvOff || !windows.atHome }
     Ask {
         id: ask
         // The titles of the settings, in the language of the screen.
@@ -295,9 +295,7 @@ Window {
     // Soft bells, for whoever stays to watch the system being changed, and a chime when it is done.
     readonly property int watched: settings.watching && device.update === "installing" ? device.updateDone : -1
     onWatchedChanged: if (watched < 0 && settings.watching) music.installed(device.update !== "failed"); else music.percent = watched
-    Connections { target: tv; function onTurnedOff() { window.tvOff = true; listening.hide() } }
-    // The microphone is only on while its page is in front.
-    Connections { target: windows; function onAtHomeChanged() { if (!windows.atHome) listening.hide() } }
+    Connections { target: tv; function onTurnedOff() { window.tvOff = true } }
     Connections { target: listen; function onFailed(why) { if (why === "lost" || why === "full") notes.say({ icon: "dialog-information", title: qsTr("The download did not work"), text: why === "full" ? qsTr("There is not enough room on this device.") : qsTr("Try again in Settings, under Privacy.") }) } }
     Connections { target: keys; function onTouched() { window.tvOff = false } }
 

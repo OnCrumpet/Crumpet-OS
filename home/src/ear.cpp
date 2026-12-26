@@ -28,7 +28,10 @@ void Ear::step(double loud)
     ++m_pieces;
     m_level = std::clamp(1 + std::log10(std::max(loud, 1e-6)) / 2.5, 0.0, 1.0);
     // The quiet of this room: down at once, and up only slowly, as a fan may start. Speech pulls it up least.
-    if (m_quiet < 0 || loud < m_quiet)
+    // Nothing at all in the first half second is a microphone that still wakes up, not the quiet of the room.
+    if (loud < 1e-5 && m_pieces <= 25)
+        ;
+    else if (m_quiet < 0 || loud < m_quiet)
         m_quiet = loud;
     else
         m_quiet += (loud - m_quiet) * (m_state == Hears ? 0.0005 : 0.01);

@@ -58,6 +58,15 @@ Item {
             verify(page.trouble.includes("microphone"))
             listen.failed("broken")
             verify(!page.trouble.includes("microphone"))
+            compare(page.spokenTitle[1], page.trouble)
+            // These are of the download, not of this page.
+            page.again()
+            listen.failed("lost")
+            compare(page.trouble, "")
+            listen.failed("deaf")
+            keyClick(Qt.Key_Right)
+            keyClick(Qt.Key_Return)
+            compare(did[did.length - 1], "types")
         }
         function test_typing() {
             keyClick(Qt.Key_Right)
@@ -73,6 +82,16 @@ Item {
             compare(listen.does, "")
             listen.heard("too late")
             compare(heard, null)
+        }
+        // The PIN page, a menu or an app: nobody would see that it listens.
+        function test_covered() {
+            page.covered = true
+            compare(page.visible, false)
+            compare(listen.does, "")
+            page.ask({ hint: "jazz", done: words => top.heard = words, types: () => {} })
+            compare(page.visible, false)
+            compare(listen.does, "")
+            page.covered = false
         }
         // However it goes away.
         function test_hidden() {

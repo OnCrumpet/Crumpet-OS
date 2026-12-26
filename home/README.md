@@ -106,7 +106,7 @@ understands speech, 60 MB for a weak processor and 190 MB for others ([speech/mo
 is in Settings > Privacy. The microphone is on only while the page says that the TV listens: from OK on "Find
 something" until one second after the last word, at most fifteen seconds. Whatever plays is paused for it.
 [whisper.cpp](https://github.com/ggml-org/whisper.cpp) turns the sound into words on the TV. The sound is kept in
-memory for that moment, then erased, and goes to nobody. What was understood is treated like what is typed.
+memory for that moment, in no file, and goes to nobody. What was understood is treated like what is typed.
 
 A new way to say something is a line in `ask/`, and a sentence for it in `tests/ask.cpp`.
 

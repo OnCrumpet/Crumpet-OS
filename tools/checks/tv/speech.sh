@@ -1,7 +1,7 @@
 # "Find something" can only listen when what records and what understands are both here. No download is made here.
 speech_options() {
   local help option; help=$(whisper-cli --help 2>&1) || return 1
-  for option in --audio-ctx --suppress-nst --no-timestamps --no-prints --prompt; do
+  for option in --audio-ctx --suppress-nst --no-timestamps --no-prints --output-txt --prompt; do
     grep -q -- "$option" <<<"$help" || { echo "$option is unknown"; return 1; }
   done
 }

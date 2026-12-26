@@ -1,11 +1,12 @@
 #include "listen.h"
 #include <QDir>
 #include <QFile>
-#include <QFileInfo>
 #include <QRegularExpression>
 #include <QStandardPaths>
 #include <QThread>
 #include <QUrl>
+#include <csignal>
+#include <sys/prctl.h>
 
 using namespace Qt::StringLiterals;
 
@@ -23,7 +24,6 @@ Listen::Listen(const QString &folder, const QString &kept, QObject *parent)
     : QObject(parent)
     , m_folder(folder)
     , m_kept(kept.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/crumpet-speech"_s : kept)
-    , m_sounds(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + u"/crumpet-speech"_s)
     , m_settings(u"crumpet-home"_s, u"settings"_s)
 {
     QFile list(folder + u"/models"_s);
@@ -38,6 +38,9 @@ Listen::Listen(const QString &folder, const QString &kept, QObject *parent)
             m_from = QUrl(parts[3]).host();
         }
 
+    // When the home screen crashes, no microphone stays on, and no download that nobody can stop.
+    for (QProcess *one : {&m_recorder, &m_reader, &m_get})
+        one->setChildProcessModifier([] { ::prctl(PR_SET_PDEATHSIG, SIGTERM); });
     m_late.setSingleShot(true);
     connect(&m_late, &QTimer::timeout, this, [this] {
         const QString why = m_does == "hears"_L1 ? u"deaf"_s : u"slow"_s;
@@ -49,7 +52,7 @@ Listen::Listen(const QString &folder, const QString &kept, QObject *parent)
         const QByteArray sound = m_recorder.readAllStandardOutput();
         if (m_does != "hears"_L1)
             return;
-        m_late.start(3000); // While sound comes, the ear says when it is enough.
+        m_late.start(deaf); // While sound comes, the ear says when it is enough.
         const Ear::State state = m_ear->hear(sound);
         Q_EMIT leveled();
         if (state == Ear::Done)
@@ -141,7 +144,13 @@ void Listen::begin(const QString &hint)
     m_hint = hint.simplified();
     m_ear = std::make_unique<Ear>();
     m_does = u"hears"_s;
-    m_late.start(5000);
+    m_late.start(deaf);
+    // No crash writes the voice to the disk. The programs started here inherit it.
+    rlimit dumps{};
+    if (::getrlimit(RLIMIT_CORE, &dumps) == 0) {
+        m_dumps = std::exchange(dumps.rlim_cur, 0);
+        ::setrlimit(RLIMIT_CORE, &dumps);
+    }
     m_recorder.start(u"pw-record"_s, {u"--rate"_s, QString::number(Ear::rate), u"--channels"_s, u"1"_s, u"--format"_s, u"s16"_s, u"--raw"_s, u"-"_s});
     Q_EMIT changed();
 }
@@ -163,18 +172,13 @@ void Listen::read()
     const QByteArray sound = m_ear->wav();
     m_does = u"thinks"_s;
     m_recorder.kill();
-    const QString name = m_sounds.filePath(u"said.wav"_s);
-    QFile to(name);
-    if (!to.open(QIODevice::WriteOnly) || to.write(sound) != sound.size()) {
-        end();
-        Q_EMIT failed(u"broken"_s);
-        return;
-    }
-    to.close();
     m_late.start(patience);
+    // What it hears by "-" it only writes out with --output-txt.
     // It reads half a minute at a time, mostly silence here. 512 is the first ten seconds, in a third of the time.
     m_reader.start(u"whisper-cli"_s, {u"-m"_s, file(), u"-l"_s, m_language, u"-t"_s, QString::number(qBound(1, QThread::idealThreadCount(), 4)), u"-ac"_s, u"512"_s,
-        u"--suppress-nst"_s, u"--no-timestamps"_s, u"--no-prints"_s, u"--prompt"_s, m_hint, u"-f"_s, name});
+        u"--suppress-nst"_s, u"--no-timestamps"_s, u"--no-prints"_s, u"--prompt"_s, m_hint, u"--output-txt"_s, u"-f"_s, u"-"_s});
+    m_reader.write(sound);
+    m_reader.closeWriteChannel();
     Q_EMIT changed();
 }
 
@@ -189,7 +193,10 @@ void Listen::end()
             one->waitForFinished(1000);
         }
     m_ear.reset();
-    QFile::remove(m_sounds.filePath(u"said.wav"_s));
+    if (rlimit dumps{}; ::getrlimit(RLIMIT_CORE, &dumps) == 0) {
+        dumps.rlim_cur = m_dumps;
+        ::setrlimit(RLIMIT_CORE, &dumps);
+    }
     Q_EMIT changed();
 }
 
