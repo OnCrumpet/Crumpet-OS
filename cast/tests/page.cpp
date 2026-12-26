@@ -895,24 +895,31 @@ private Q_SLOTS:
                 page.press(Qt::Key_Up);
             QCOMPARE(number("moved"), 0.0);
         }
-        // Something came and was stopped while the last switch was chosen: that one is out of sight afterwards.
+        // Something came and was stopped while the last switch was chosen: that one is in sight afterwards.
         const auto allowedNow = page.guests.allowed();
         QVERIFY(allowedNow > 0);
+        while (number("row") == 0)
+            page.press(Qt::Key_Down);
         page.ask();
         QTRY_VERIFY(page.is("loading"));
         page.press(Qt::Key_Down);
-        QCOMPARE(number("row"), 1.0);
+        QCOMPARE(page.chosen(), askAgain);
         page.press(Qt::Key_Escape);
         QTRY_VERIFY(!page.is("loading"));
         page.read();
+        QTRY_VERIFY(number("moved") > 0 && number("moved") == number("most"));
+        QCOMPARE(page.chosen(), askAgain);
+        // Moved away from it with a mouse, it is no longer chosen.
+        const QPoint middle(page.window->width() / 2, page.window->height() / 2);
+        QTest::wheelEvent(page.window, middle, {0, 1200});
+        QTRY_COMPARE(number("moved"), 0.0);
         QVERIFY(page.chosen().isEmpty());
         page.press(Qt::Key_Return);
         QCOMPARE(page.guests.allowed(), allowedNow);
         page.press(Qt::Key_Down);
         QCOMPARE(number("row"), 0.0);
-        page.press(Qt::Key_Up);
-        // A mouse has no Down.
-        const QPoint middle(page.window->width() / 2, page.window->height() / 2);
+        while (number("moved") > 0)
+            page.press(Qt::Key_Up);
         QTest::wheelEvent(page.window, middle, {0, -120});
         QTRY_VERIFY(number("moved") > 0 && number("moved") < number("most"));
         QTest::wheelEvent(page.window, middle, {0, 1200});
@@ -927,6 +934,17 @@ private Q_SLOTS:
         page.window->setProperty("size", 1.1);
         QTRY_VERIFY(!page.window->grabWindow().isNull());
         QVERIFY(number("most") > 0 && number("moved") == 0 && !page.chosen().isEmpty());
+        // A click on one that is cut off shows it and turns it.
+        page.read();
+        const bool on = page.always.on();
+        const QQuickItem *first = nullptr;
+        Page::look(page.window->contentItem(), [&first](const QQuickItem *item) { if (!first && item->metaObject()->indexOfProperty("chosen") >= 0) first = item; });
+        QVERIFY(first);
+        QTest::mouseClick(page.window, Qt::LeftButton, {}, first->mapToScene({200, 20}).toPoint());
+        QTRY_COMPARE(page.always.on(), !on);
+        QCOMPARE(number("moved"), number("most"));
+        while (number("moved") > 0)
+            page.press(Qt::Key_Up);
         page.window->setProperty("size", 1.6);
         QTRY_VERIFY(!page.window->grabWindow().isNull());
         page.press(Qt::Key_Down);

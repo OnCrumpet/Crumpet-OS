@@ -90,10 +90,16 @@ Window {
     readonly property real most: Math.max(0, (switches.visible ? switches.place + switches.height : page.height) - view.height)
     property real moved: 0
     readonly property bool reached: loading || moved >= most || (row === 0 && switches.visible && switches.place + first.height - moved <= view.height + 12 * u)
-    onMostChanged: moved = Math.min(moved, most)
-    function move(by) { moved = Math.max(0, Math.min(most, moved + by)) }
+    onMostChanged: show()
+    // Who chose the second switch while something loaded finds it chosen afterwards, and in sight: somebody who
+    // sends again and again must not keep it out of reach.
+    function show() { moved = plain && row > 0 ? most : Math.min(moved, most) }
+    function move(by) {
+        moved = Math.max(0, Math.min(most, moved + by))
+        if (!reached) row = 0 // The second switch went out of sight, and the first may still be there.
+    }
     function go(down) {
-        if (down && moved < most && !loading) { row = 0; move(view.height / 2) }
+        if (down && moved < most && !loading) move(view.height / 2)
         else if (!down && row === 0 && !loading) move(-view.height / 2)
         else row = Math.max(0, Math.min(rows - 1, row + (down ? 1 : -1)))
     }
@@ -162,7 +168,7 @@ Window {
             height: parent.height
             clip: window.most > 0
             // For a mouse or a finger.
-            WheelHandler { onWheel: event => window.move(-event.angleDelta.y * window.u) }
+            WheelHandler { acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; onWheel: event => window.move(-event.angleDelta.y * window.u) }
             DragHandler {
                 property real from: 0
                 target: null
