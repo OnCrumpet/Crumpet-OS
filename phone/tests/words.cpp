@@ -1,4 +1,5 @@
-// A text without a translation shows up in English in the middle of another language.
+// A text without a translation shows up in English in the middle of another language. And a file of the TV's with the
+// name of one of the phone's is taken instead of it.
 #include <QDir>
 #include <QFile>
 #include <QJsonDocument>
@@ -29,6 +30,16 @@ private Q_SLOTS:
         const QStringList files = in("phone/lock/contents/lockscreen");
         haveAll(textsIn(files, "Say\\.it"), {"phone/lock/words"});
         QCOMPARE(textsIn(files, "qsTr"), QStringList());
+    }
+    // The phone's files have `import "../ui"`, and what is imported goes before what lies beside them. Its home screen
+    // did not start once, as the TV had got an Ask.qml too. Main.qml is only opened by its address.
+    void noFileOfTheTvHasTheSameName()
+    {
+        const QStringList names = QDir(root.filePath("phone/ui")).entryList({"*.qml"});
+        QVERIFY(names.size() > 15);
+        for (const QString &name : names)
+            if (name != "Main.qml")
+                QVERIFY2(!QFile::exists(root.filePath("home/ui/" + name)), qPrintable(name));
     }
 
 private:

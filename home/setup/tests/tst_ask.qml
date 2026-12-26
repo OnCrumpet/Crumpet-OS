@@ -37,7 +37,7 @@ Item {
         function webAddress(words) { return "https://duckduckgo.com/?q=" + words }
         function videoAddress(words) { return "https://video/" + words }
     }
-    Ask {
+    FindSomething {
         id: ask
         places: [{ id: "sound", name: "Sound" }]
         onType: what => top.asked = what
@@ -47,7 +47,7 @@ Item {
     }
 
     TestCase {
-        name: "Ask"
+        name: "FindSomething"
         function init() { did = []; asked = offered = looked = null; found = []; windows.there = {}; device.showTools = false; remote = "Phone as remote" }
         function test_asks() {
             ask.begin()
