@@ -693,5 +693,7 @@
  "This TV was too slow the last time. It can try again without a new download.": "В прошлый раз этот телевизор был слишком медленным. Можно попробовать снова без новой загрузки.",
  "For its first page, hold OK on it on the home screen.": "Чтобы открыть первую страницу, удерживайте на нём OK на главном экране.",
  "Start from its first page": "Начать с первой страницы",
- "Goes on where you stopped. For its first page, hold OK.": "Продолжится с места остановки. Первая страница: удерживайте OK."
+ "Goes on where you stopped. For its first page, hold OK.": "Продолжится с места остановки. Первая страница: удерживайте OK.",
+ "%1. Press OK there before any arrow: that fills the screen.": "%1. Там сначала нажмите OK, до любых стрелок: картинка займёт весь экран.",
+ "It has stopped. OK leads back to it.": "Остановлено. OK вернёт туда."
 }
