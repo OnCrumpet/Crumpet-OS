@@ -4,6 +4,7 @@
 #include <BluezQt/Device>
 #include <BluezQt/Manager>
 #include <QObject>
+#include <QPointer>
 #include <QTimer>
 #include <QVariantList>
 
@@ -48,6 +49,7 @@ private:
     void finish(const QString &why = {});
     BluezQt::DevicePtr find(const QString &id) const;
     BluezQt::Manager m_manager;
+    QPointer<QObject> m_start; // the job that finds out about Bluetooth, which goes by itself
     Agent *m_agent;
     bool m_able = false, m_on = false, m_looking = false, m_pairing = false;
     QVariantList m_devices;

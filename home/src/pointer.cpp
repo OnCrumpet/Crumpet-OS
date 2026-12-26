@@ -12,6 +12,7 @@
 #include <QScreen>
 #include <QWaylandClientExtension>
 #include <linux/input-event-codes.h>
+#include <utility>
 
 using namespace Qt::StringLiterals;
 
@@ -134,6 +135,11 @@ bool Pointer::fits(const QString &app) const
     return m_choices.contains(app) ? m_choices.value(app).toBool() : decide::beginsWithPointer(app, categoriesOf(app), plugged());
 }
 
+bool Pointer::stopsUnderMenu(const QString &app) const
+{
+    return decide::stopsUnderMenu(app, categoriesOf(app));
+}
+
 bool Pointer::backUnknown() const
 {
     return m_on && !decide::knowsBack(categoriesOf(m_app));
@@ -170,6 +176,16 @@ void Pointer::toMiddle()
     m_kwin->pointer_motion_absolute(wl_fixed_from_double(screen.center().x()), wl_fixed_from_double(screen.center().y()));
 }
 
+void Pointer::outOfTheWay()
+{
+    if (!able())
+        return;
+    m_aside = true;
+    // Not all the way: some games scroll then.
+    const QRectF screen = QGuiApplication::primaryScreen()->geometry();
+    m_kwin->pointer_motion_absolute(wl_fixed_from_double(screen.right() - 12), wl_fixed_from_double(screen.center().y()));
+}
+
 void Pointer::setApp(const QString &app)
 {
     if (m_app == app)
@@ -203,6 +219,9 @@ void Pointer::decideAgain()
     m_on = on;
     stayInSight(on);
     if (on) {
+        // Nobody would find it at the edge.
+        if (std::exchange(m_aside, false))
+            toMiddle();
         m_takes.start();
     } else {
         m_takes.stop();
