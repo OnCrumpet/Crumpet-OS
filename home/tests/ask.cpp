@@ -133,6 +133,11 @@ private Q_SLOTS:
             {"play something on YouTube", "video: | video:something"},
             {"play Hello on YouTube", "video: | video:Hello"},
             {"open the YouTube app", "video:!"},
+            {"watch YouTube", "video:!"},
+            {"show me YouTube", "video:!"},
+            {"find Hello on YouTube", "video: | video:Hello"},
+            {"youtube.com", "site:https://youtube.com"},
+            {"go to youtube.com/tv", "site:https://youtube.com/tv"},
             {"I need Run Lola Run", "video:Run Lola Run"},
             {"open the YouTube for me", "video:!"},
             {"play Frozen please on YouTube", "video:Frozen"},
@@ -185,7 +190,8 @@ private Q_SLOTS:
             {"zh", "播放谢谢", "video:谢谢 | "}, {"zh", "打开YouTube吧", "video:!"}, {"zh", "给我播放卧虎藏龙", "video:卧虎藏龙 | "}, {"zh", "看我不是药神", "video:我不是药神"}, {"zh", "新闻", "video:新闻 | radio:news"},
             {"zh", "在YouTube上播放爵士乐", "video:爵士乐"}, {"zh", "我想在YouTube上看卧虎藏龙", "video:卧虎藏龙"},
             {"de", "kannst du mir Frozen auf YouTube zeigen", "video:Frozen"}, {"de", "könntest du bitte Das Boot abspielen", "video:Das Boot | "}, {"de", "wir wollen Das Boot ansehen", "video:Das Boot | "}, {"de", "Hier und jetzt hören", "video:Hier und jetzt | "},
-            {"hi", "YouTube पर जैज़ बजाओ", "video:जैज़"}, {"hi", "मैं हूं ना दिखाओ", "video:मैं हूं ना | "}, {"ko", "유튜브 열어줘", "video:!"}, {"ko", "고양이 보여줘", "video:고양이 | "}, {"ja", "ユーチューブを開いて", "video:!"}, {"ru", "открой ютуб", "video:!"},
+            {"hi", "YouTube पर जैज़ बजाओ", "video:जैज़"}, {"hi", "मैं हूं ना दिखाओ", "video:मैं हूं ना | "}, {"ko", "유튜브 열어줘", "video:!"}, {"ko", "고양이 보여줘", "video:고양이 | "}, {"ko", "라디오가 듣고 싶어", "app:radio!"}, {"ko", "재즈가 듣고 싶어", "radio:jazz!"}, {"ko", "유튜브 틀어줘", "video:!"},
+            {"de", "zeig mir YouTube", "video:!"}, {"de", "ich möchte YouTube schauen", "video:!"}, {"es", "quiero ver YouTube", "video:!"}, {"ja", "YouTubeが見たい", "video:!"}, {"zh", "看YouTube", "video:!"}, {"ar", "افتح تطبيق اليوتيوب", "video:!"}, {"ja", "ユーチューブを開いて", "video:!"}, {"ru", "открой ютуб", "video:!"},
         };
         for (const auto &[language, sentence, answer] : all)
             QTest::addRow("%s %s", language, sentence) << QString(language) << QString::fromUtf8(sentence) << QString::fromUtf8(answer);
@@ -283,6 +289,7 @@ private Q_SLOTS:
             QVERIFY(file.open(QIODevice::ReadOnly));
             QJsonObject all = QJsonDocument::fromJson(file.readAll()).object();
             all.remove("together");
+            all.remove("joinsOrTitle");
             QCOMPARE(all.keys(), QStringList({"articles", "asks", "beside", "end", "games", "joins", "kinds", "start", "youtube"}));
             QCOMPARE(keys(all["start"]), QStringList({"hear", "open", "polite", "see", "want"}));
             // "maybe": politeness that is as often the end of a title.

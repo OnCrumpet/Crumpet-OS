@@ -37,7 +37,7 @@ private:
         bool together = false; ///< written without spaces between the words, or with ones that say little
         bool splits = false;   ///< l'opéra is two words
         QList<Phrase> start, end;
-        QStringList articles, joins, beside, youTube, asks, games;
+        QStringList articles, joins, joinsOrTitle, beside, youTube, asks, games;
         QHash<QString, QStringList> kinds;
     };
     /// A part of a sentence, as somebody wrote it and as it is compared.

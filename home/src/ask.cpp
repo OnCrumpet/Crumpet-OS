@@ -164,6 +164,7 @@ Ask::Words Ask::read(const QString &language) const
     words.end = phrases(all[u"end"_s].toObject());
     words.articles = list(all[u"articles"_s]);
     words.joins = list(all[u"joins"_s]);
+    words.joinsOrTitle = list(all[u"joinsOrTitle"_s]); // 고양이 is a cat, and 라디오가 the radio.
     words.beside = list(all[u"beside"_s]);
     words.youTube = list(all[u"youtube"_s]);
     words.asks = list(all[u"asks"_s]);
@@ -186,7 +187,7 @@ Ask::Said Ask::listen(const QString &sentence, const Words &words) const
                     more = true;
                     // ジャズ を 流して: the を goes with the verb.
                     if (atEnd)
-                        for (const QString &join : words.joins)
+                        for (const QString &join : words.joins + words.joinsOrTitle)
                             if (said.rest.take(join, true))
                                 break;
                     break;
@@ -261,10 +262,13 @@ QVariantList Ask::answers(const QString &sentence, const QVariantList &apps, con
         const QString plain = Line(app.toMap().value(u"name"_s).toString(), words->together, words->splits).plain();
         return plain == topic.plain() || plain == name.plain();
     });
-    const bool youTube = !isApp && onYouTube(topic);
+    // "cbc.ca" or "go to cbc.ca".
+    const QString site = address.match(whole).hasMatch() ? whole : open && address.match(said.rest.said()).hasMatch() ? said.rest.said() : QString();
+    const bool youTube = !isApp && site.isEmpty() && onYouTube(topic);
     Line sought(whole, words->together, words->splits);
     if (youTube)
         onYouTube(sought);
+    const QString before = sought.plain();
     keepTitle(sought, *words);
     // Without a verb the sentence stays as it is: "The Voice", "some like it hot".
     // Of "open YouTube now" nothing is left to look for.
@@ -301,15 +305,19 @@ QVariantList Ask::answers(const QString &sentence, const QVariantList &apps, con
             // Its first page is opened at once, but words only go there once somebody has seen which.
             add(100, u"video"_s, {}, look, look.isEmpty());
             // "Play something on YouTube", or the song "Hello"? Both are offered.
-            if (look.isEmpty() && (hear || see) && !sought.isEmpty()) {
+            const auto isPhrase = [&](const QString &text, bool polite) {
+                return std::any_of(words->start.cbegin(), words->start.cend(), [&](const Phrase &one) { return one.words == text && (!polite || one.verb == Polite); });
+            };
+            // Not of "watch YouTube" or "zeig mir YouTube", where only the order is left.
+            if (look.isEmpty() && (hear || see || said.has(Want)) && isPhrase(sought.plain(), true) && !isPhrase(before, false)) {
                 found.last().is[u"sure"_s] = false;
                 add(90, u"video"_s, {}, sought.said());
             }
         } else if (has(market))
             add(30, u"market"_s, {}, u"YouTube"_s);
-    } else if (address.match(whole).hasMatch()) {
+    } else if (!site.isEmpty()) {
         if (has(browser))
-            add(100, u"site"_s, {}, whole.startsWith("http"_L1, Qt::CaseInsensitive) ? whole : u"https://"_s + whole);
+            add(100, u"site"_s, {}, site.startsWith("http"_L1, Qt::CaseInsensitive) ? site : u"https://"_s + site);
     } else {
         QString kind = core.isEmpty() ? kindOf(key, *words) : kindOf(core, *words);
         if (kind.isEmpty() && words != &m_english)
