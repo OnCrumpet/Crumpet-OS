@@ -41,6 +41,7 @@ FocusScope {
     onAtChanged: Qt.callLater(look) // Not before the remote has moved on.
     readonly property var buttons: [
         ...(played ? [{ what: "playing", sign: "music", say: qsTr("Playing now"), quiet: true }] : []),
+        { what: "ask", sign: "search", label: roomy ? qsTr("Find something") : "", say: qsTr("Find something"), plain: true },
         ...(device.update === "restart" ? [{ what: "update", sign: "update", label: qsTr("Update ready") }]
           : device.update === "installing" ? [{ what: "update", sign: "update", label: device.updateDone + "%" }] : []),
         ...(family.children.length ? [{ what: "who", sign: "people", label: "", say: qsTr("Who is watching") }] : []),
@@ -50,6 +51,8 @@ FocusScope {
         { what: "settings", sign: "settings", label: "", say: qsTr("Settings") },
         { what: "power", sign: "power", label: "", say: qsTr("Power") }
     ]
+    // With large letters what plays needs that room.
+    readonly property bool roomy: width > 1600 * Look.u
     property string at: "settings"
     ListView {
         id: view
@@ -85,12 +88,12 @@ FocusScope {
             height: 72 * Look.u
             width: inside.width + 40 * Look.u
             radius: height / 2
-            color: chosen ? Look.text : label && !modelData.quiet ? Look.deepAccent : Look.contrast ? Look.panel : "#14ffffff"
+            color: chosen ? Look.text : label && !modelData.quiet && !modelData.plain ? Look.deepAccent : Look.contrast ? Look.panel : "#14ffffff"
             border { width: Look.contrast ? 2 * Look.u : 0; color: Look.line }
             Behavior on color { ColorAnimation { duration: Look.quick } }
             Accessible.role: Accessible.Button
             Accessible.name: label || modelData.say
-            readonly property var spoken: [modelData.say, label]
+            readonly property var spoken: [modelData.say, label === modelData.say ? "" : label]
             Press { id: press; onPressed: { Look.click("ok"); bar.wanted(button.modelData.what) } }
             Keys.onPressed: event => press.keyDown(event)
             TapHandler { onTapped: bar.wanted(button.modelData.what) }

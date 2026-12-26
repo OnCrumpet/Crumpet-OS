@@ -2,6 +2,7 @@
 // looks and what a key does is in ui/, in files that people can change.
 #include "agent.h"
 #include "aloud.h"
+#include "ask.h"
 #include "apps.h"
 #include "batteries.h"
 #include "bluetooth.h"
@@ -107,7 +108,11 @@ int main(int argc, char **argv)
     Clicks clicks(share + u"/clicks"_s);
     Sharper sharper;
     Aloud aloud;
-    const auto speak = [&] { aloud.setProperty("language", place.property("language")); };
+    Ask asker(share + u"/ask"_s, QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/crumpet-browser"_s);
+    const auto speak = [&] {
+        aloud.setProperty("language", place.property("language"));
+        asker.setLanguage(place.property("language").toString());
+    };
     QObject::connect(&place, &Setup::changed, &aloud, speak);
     speak();
     Family family;
@@ -185,6 +190,7 @@ int main(int argc, char **argv)
         context->setContextProperty(u"sharper"_s, &sharper);
         context->setContextProperty(u"aloud"_s, &aloud);
         context->setContextProperty(u"door"_s, &door);
+        context->setContextProperty(u"asker"_s, &asker);
         engine->load(QUrl::fromLocalFile(files + u"/Main.qml"_s));
         return engine;
     };

@@ -1,0 +1,201 @@
+{
+ "start": {
+  "open": [
+   "abre",
+   "abra",
+   "abrir",
+   "inicia",
+   "inicie",
+   "iniciar",
+   "vá para",
+   "vai para",
+   "ir para"
+  ],
+  "hear": [
+   "toca",
+   "toque",
+   "tocar",
+   "põe",
+   "ponha",
+   "coloca",
+   "coloque",
+   "colocar",
+   "ouvir",
+   "escutar",
+   "reproduzir",
+   "reproduza",
+   "liga",
+   "ligue"
+  ],
+  "see": [
+   "ver",
+   "assistir",
+   "assistir a",
+   "mostra-me",
+   "me mostra",
+   "me mostre",
+   "mostre",
+   "mostra"
+  ],
+  "want": [
+   "procura",
+   "procure",
+   "procurar",
+   "busca",
+   "busque",
+   "buscar",
+   "encontre",
+   "encontra",
+   "encontrar",
+   "me dá",
+   "me dê",
+   "estou com vontade de",
+   "tenho vontade de",
+   "preciso de",
+   "quero",
+   "queria",
+   "gostaria de",
+   "algo com",
+   "algo sobre"
+  ],
+  "polite": [
+   "olá",
+   "oi",
+   "ok",
+   "por favor",
+   "agora",
+   "você pode",
+   "pode",
+   "podes",
+   "podemos",
+   "posso",
+   "quero",
+   "queria",
+   "gostaria de",
+   "queremos",
+   "me",
+   "um pouco de"
+  ]
+ },
+ "end": {
+  "open": [],
+  "hear": [],
+  "see": [],
+  "want": [],
+  "polite": [
+   "por favor",
+   "agora",
+   "para mim",
+   "obrigado",
+   "obrigada",
+   "na tv",
+   "na televisão"
+  ]
+ },
+ "articles": [
+  "um",
+  "uma",
+  "uns",
+  "umas",
+  "o",
+  "a",
+  "os",
+  "as",
+  "meu",
+  "minha",
+  "meus",
+  "minhas"
+ ],
+ "joins": [],
+ "beside": [
+  "música",
+  "músicas",
+  "rádio",
+  "estação",
+  "estações",
+  "emissora",
+  "canções",
+  "canção",
+  "canal",
+  "de"
+ ],
+ "on": [
+  "no",
+  "na",
+  "em",
+  "do"
+ ],
+ "asks": [
+  "receita",
+  "receitas",
+  "como",
+  "o que",
+  "que",
+  "quem",
+  "quando",
+  "onde",
+  "por que",
+  "qual",
+  "quais"
+ ],
+ "games": [
+  "jogo",
+  "jogos"
+ ],
+ "kinds": {
+  "news": [
+   "notícias",
+   "as notícias",
+   "noticiário",
+   "jornal",
+   "telejornal"
+  ],
+  "pop": [
+   "pop",
+   "sucessos"
+  ],
+  "oldies": [
+   "oldies",
+   "antigas",
+   "antiga",
+   "anos 80",
+   "anos 70",
+   "anos 60"
+  ],
+  "rock": [
+   "rock"
+  ],
+  "jazz": [
+   "jazz",
+   "jazz antigo",
+   "blues",
+   "swing"
+  ],
+  "classical": [
+   "clássica",
+   "ópera"
+  ],
+  "country": [
+   "country",
+   "sertanejo"
+  ],
+  "dance": [
+   "dance",
+   "dançar",
+   "eletrônica",
+   "techno"
+  ],
+  "calm": [
+   "calma",
+   "tranquila",
+   "relaxante",
+   "suave"
+  ],
+  "christmas": [
+   "natal",
+   "de natal",
+   "natalina",
+   "natalinas"
+  ]
+ }
+}

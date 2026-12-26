@@ -1,0 +1,63 @@
+// One sentence instead of a way through apps: "a cooking show", "play some jazz", "open the radio". What it
+// means is worked out on this device (src/ask.h). Whoever is not sure of it says where to look, and only
+// then does a website get the words.
+import QtQuick
+
+QtObject {
+    id: page
+    signal type(var what)              // for the keyboard on the screen
+    signal choose(var what)            // for the sheet with a few choices
+    signal placeWanted(string name)    // a page of the settings
+    signal tell(string title)
+    property var places: []            // {id, name}
+    readonly property string browser: "io.github.oncrumpet.browser"
+    readonly property string radio: "io.github.oncrumpet.radio"
+    readonly property string market: "io.github.oncrumpet.market"
+
+    /// `before`: what was typed the last time, to change it.
+    function begin(before) {
+        const phone = apps.about("io.github.oncrumpet.remote").name
+        type({ title: qsTr("What do you feel like?"),
+               about: qsTr("For example: a cooking show, play some jazz, open the weather.")
+                   + (phone ? "\n" + qsTr("Or say it to a phone: connect it in “%1”, then speak on its page for typing.").arg(phone) : ""),
+               finish: qsTr("Find"), least: 1, capital: true, leads: true, text: before || "", done: sentence => asked(sentence) })
+    }
+    function asked(sentence) {
+        const all = [...apps.home, ...apps.others, ...(device.showTools ? apps.tools : [])]
+        const found = Array.from(asker.answers(sentence, all.map(app => ({ id: app.id, name: app.name })), places))
+        if (!found.length) { tell(qsTr("Nothing here can look for “%1”").arg(sentence.trim())); return }
+        if (found[0].sure) { go(found[0]); return }
+        // Only when one of them would send it somewhere.
+        const sends = found.some(one => ["video", "web"].includes(one.does))
+        choose({ title: "“" + sentence.trim() + "”", text: sends ? qsTr("Nothing was sent yet. Where do you want to look?") : "",
+                 choices: [...found.map(one => Object.assign(shown(one), { run: () => go(one) })),
+                           { label: qsTr("Change the words"), sign: "keyboard", run: () => begin(sentence.trim()) }] })
+    }
+    function shown(one) {
+        switch (one.does) {
+        case "video": return { label: qsTr("On YouTube"), sign: "film", about: qsTr("%1 gets these words.").arg("YouTube") }
+        case "web": return { label: qsTr("On the web"), sign: "globe", about: qsTr("%1 gets these words.").arg(asker.webHost()) }
+        case "site": return { label: qsTr("Open %1").arg(one.words.replace(/^https?:\/\//i, "")), sign: "globe" }
+        case "market": return { label: qsTr("In Crumpet Market"), sign: "market", about: qsTr("Apps and games: %1").arg(one.words) }
+        case "radio": return { label: qsTr("On the radio"), sign: "music", about: qsTr("Stations with this, from your country.") }
+        case "place": return { label: (places.find(place => place.id === one.id) || { name: "" }).name, sign: "settings", about: qsTr("In Settings") }
+        default: { const app = apps.about(one.id); return { label: qsTr("Open %1").arg(app.name), sign: "open", about: app.about || "" } }
+        }
+    }
+    function go(one) {
+        const id = one.does === "app" ? one.id : one.does === "radio" ? radio : one.does === "market" ? market : ""
+        const open = id ? windows.windowOf(id) : ""
+        const site = (address, name, sign) => apps.startWith(browser, address, { name: name, sign: sign })
+        if (one.does === "place") placeWanted(one.id)
+        // The browser comes to the front by itself, also when it is open already.
+        else if (one.does === "video") site(asker.videoAddress(one.words), "YouTube", "film")
+        else if (one.does === "web") site(asker.webAddress(one.words), asker.webHost(), "globe")
+        else if (one.does === "site") site(one.words, one.words.replace(/^https?:\/\//i, ""), "globe")
+        else {
+            if (one.does === "radio") apps.startWith(radio, "radio://" + one.id)
+            else if (one.does === "market") apps.seekInMarket(one.words)
+            else if (!open) apps.start(one.id)
+            if (open) windows.goTo(open)
+        }
+    }
+}

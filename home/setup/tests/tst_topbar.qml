@@ -23,7 +23,7 @@ Item {
         when: windowShown
         function press() { top.went = ""; keyClick(Qt.Key_Return); return top.went }
         function cleanup() { bar.at = "settings"; wait(0) }
-        function init() { device.size = 1; playing.plays = false; playing.now = {}; bar.forceActiveFocus(); compare(press(), "settings") }
+        function init() { device.size = 1; top.width = 1920; playing.plays = false; playing.now = {}; bar.forceActiveFocus(); compare(press(), "settings") }
         function test_theRemoteStaysWhereItIs() {
             playing.now = { title: "One" }
             playing.plays = true
@@ -55,10 +55,10 @@ Item {
             compare(press(), "playing")
             playing.plays = false
             keyClick(Qt.Key_Right)
-            compare(press(), "network")
+            compare(press(), "ask")
             tryVerify(() => !bar.buttons.some(b => b.what === "playing"))
-            compare(press(), "network")
-            for (let i = 0; i < 2; i++) keyClick(Qt.Key_Right)
+            compare(press(), "ask")
+            for (let i = 0; i < 3; i++) keyClick(Qt.Key_Right)
         }
         function test_aShortTitleIsLargeAgain() {
             top.width = 1200 // As wide as a TV is with the largest letters.
@@ -88,6 +88,27 @@ Item {
             keyClick(Qt.Key_Left)
             compare(press(), "settings")
             bar.LayoutMirroring.enabled = false
+        }
+        // Its word stands there at normal sizes. With large letters it would take the room of what plays.
+        function test_findSomething() {
+            for (let i = 0; i < 3; i++) keyClick(Qt.Key_Left)
+            compare(press(), "ask")
+            const words = () => { let found = 0; const look = one => { for (const child of one.children) { if (child.text === "Find something" && child.visible) found++; look(child) } }; look(bar); return found }
+            compare(words(), 1)
+            keyClick(Qt.Key_Right)
+            compare(words(), 1)
+            top.width = 1200
+            tryVerify(() => words() === 0)
+            keyClick(Qt.Key_Left)
+            compare(press(), "ask")
+            compare(words(), 1)
+        }
+        // Read aloud, the button with a word on it says that word once.
+        function test_saysItsNameOnce() {
+            const said = () => { let found = null; const look = one => { for (const child of one.children) { if (child.activeFocus && child.spoken) found = child.spoken; look(child) } }; look(bar); return found }
+            for (let i = 0; i < 3; i++) keyClick(Qt.Key_Left)
+            compare(press(), "ask")
+            compare(said().filter(word => word), ["Find something"])
         }
     }
 }

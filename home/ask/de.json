@@ -1,0 +1,230 @@
+{
+ "start": {
+  "open": [
+   "öffne",
+   "starte",
+   "geh zu",
+   "gehe zu",
+   "mach",
+   "mache",
+   "ruf",
+   "bring mich zu"
+  ],
+  "hear": [
+   "spiel",
+   "spiele",
+   "spiel mir",
+   "hör",
+   "höre",
+   "lass mich hören",
+   "schalte",
+   "schalt"
+  ],
+  "see": [
+   "zeig mir",
+   "zeige mir",
+   "zeig",
+   "zeige",
+   "schau",
+   "schaue",
+   "guck"
+  ],
+  "want": [
+   "such mir",
+   "suche mir",
+   "such",
+   "suche",
+   "finde",
+   "find",
+   "gib mir",
+   "ich habe lust auf",
+   "ich hab lust auf",
+   "ich brauche",
+   "ich hätte gern",
+   "ich hätte gerne",
+   "ich will",
+   "ich möchte",
+   "wie wäre es mit",
+   "wie wär's mit",
+   "etwas mit",
+   "etwas über",
+   "was mit"
+  ],
+  "polite": [
+   "hallo",
+   "hey",
+   "ok",
+   "bitte",
+   "jetzt",
+   "kannst du",
+   "könntest du",
+   "können wir",
+   "kann ich",
+   "ich will",
+   "ich möchte",
+   "wir möchten",
+   "wir wollen",
+   "mir",
+   "uns",
+   "mal",
+   "etwas",
+   "ein bisschen",
+   "bisschen",
+   "was",
+   "die app"
+  ]
+ },
+ "end": {
+  "open": [
+   "öffnen",
+   "starten",
+   "auf",
+   "aufmachen"
+  ],
+  "hear": [
+   "hören",
+   "spielen",
+   "abspielen",
+   "an",
+   "ein",
+   "einschalten",
+   "anhören",
+   "anmachen"
+  ],
+  "see": [
+   "sehen",
+   "schauen",
+   "gucken",
+   "ansehen",
+   "anschauen",
+   "zeigen"
+  ],
+  "want": [
+   "suchen",
+   "finden"
+  ],
+  "polite": [
+   "bitte",
+   "jetzt",
+   "für mich",
+   "danke",
+   "im fernsehen",
+   "auf dem fernseher"
+  ]
+ },
+ "articles": [
+  "ein",
+  "eine",
+  "einen",
+  "einem",
+  "einer",
+  "der",
+  "die",
+  "das",
+  "den",
+  "dem",
+  "mein",
+  "meine",
+  "meinen"
+ ],
+ "joins": [],
+ "beside": [
+  "musik",
+  "radio",
+  "sender",
+  "radiosender",
+  "lieder",
+  "lied",
+  "songs",
+  "kanal",
+  "etwas"
+ ],
+ "on": [
+  "auf",
+  "bei",
+  "in",
+  "aus",
+  "von"
+ ],
+ "asks": [
+  "rezept",
+  "rezepte",
+  "wie",
+  "was",
+  "wer",
+  "wann",
+  "wo",
+  "warum",
+  "welche",
+  "welcher",
+  "welches"
+ ],
+ "games": [
+  "spiel",
+  "spiele",
+  "game",
+  "games"
+ ],
+ "kinds": {
+  "news": [
+   "nachrichten",
+   "die nachrichten",
+   "neuigkeiten",
+   "news"
+  ],
+  "pop": [
+   "pop",
+   "popmusik",
+   "hits",
+   "charts"
+  ],
+  "oldies": [
+   "oldies",
+   "alte",
+   "schlager",
+   "80er",
+   "70er",
+   "60er"
+  ],
+  "rock": [
+   "rock",
+   "rockmusik"
+  ],
+  "jazz": [
+   "jazz",
+   "alten jazz",
+   "jazzmusik",
+   "blues",
+   "swing"
+  ],
+  "classical": [
+   "klassik",
+   "klassische",
+   "klassisch",
+   "oper"
+  ],
+  "country": [
+   "country",
+   "countrymusik"
+  ],
+  "dance": [
+   "tanzmusik",
+   "dance",
+   "techno",
+   "elektro"
+  ],
+  "calm": [
+   "ruhige",
+   "ruhiges",
+   "entspannung",
+   "entspannende",
+   "leise",
+   "chillout"
+  ],
+  "christmas": [
+   "weihnachten",
+   "weihnachtsmusik",
+   "weihnachtslieder"
+  ]
+ }
+}

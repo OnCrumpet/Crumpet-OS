@@ -1,0 +1,179 @@
+{
+ "start": {
+  "open": [
+   "abre",
+   "abrir",
+   "abra",
+   "inicia",
+   "iniciar",
+   "ve a",
+   "ir a"
+  ],
+  "hear": [
+   "pon",
+   "ponme",
+   "poner",
+   "ponga",
+   "reproduce",
+   "reproducir",
+   "toca",
+   "escuchar",
+   "escucha",
+   "oír"
+  ],
+  "see": [
+   "ver",
+   "muéstrame",
+   "muestra",
+   "enséñame",
+   "mira",
+   "mirar"
+  ],
+  "want": [
+   "busca",
+   "buscar",
+   "búscame",
+   "encuentra",
+   "encontrar",
+   "dame",
+   "tengo ganas de",
+   "me apetece",
+   "necesito",
+   "quiero",
+   "quisiera",
+   "me gustaría",
+   "algo con",
+   "algo de",
+   "algo sobre"
+  ],
+  "polite": [
+   "hola",
+   "ok",
+   "por favor",
+   "ahora",
+   "puedes",
+   "podrías",
+   "podemos",
+   "puedo",
+   "quiero",
+   "quisiera",
+   "me gustaría",
+   "queremos",
+   "me",
+   "un poco de",
+   "a"
+  ]
+ },
+ "end": {
+  "open": [],
+  "hear": [],
+  "see": [],
+  "want": [],
+  "polite": [
+   "por favor",
+   "ahora",
+   "para mí",
+   "gracias",
+   "en la tele",
+   "en la televisión"
+  ]
+ },
+ "articles": [
+  "un",
+  "una",
+  "unos",
+  "unas",
+  "el",
+  "la",
+  "los",
+  "las",
+  "mi",
+  "mis"
+ ],
+ "joins": [],
+ "beside": [
+  "música",
+  "radio",
+  "emisora",
+  "emisoras",
+  "estación",
+  "canciones",
+  "canción",
+  "canal",
+  "de"
+ ],
+ "on": [
+  "en",
+  "de"
+ ],
+ "asks": [
+  "receta",
+  "recetas",
+  "cómo",
+  "qué",
+  "quién",
+  "cuándo",
+  "dónde",
+  "por qué",
+  "cuál"
+ ],
+ "games": [
+  "juego",
+  "juegos"
+ ],
+ "kinds": {
+  "news": [
+   "noticias",
+   "las noticias",
+   "noticiero",
+   "informativo",
+   "informativos",
+   "telediario"
+  ],
+  "pop": [
+   "pop",
+   "éxitos"
+  ],
+  "oldies": [
+   "oldies",
+   "antigua",
+   "antiguas",
+   "años 80",
+   "años 70",
+   "años 60"
+  ],
+  "rock": [
+   "rock"
+  ],
+  "jazz": [
+   "jazz",
+   "viejo jazz",
+   "blues",
+   "swing"
+  ],
+  "classical": [
+   "clásica",
+   "ópera"
+  ],
+  "country": [
+   "country"
+  ],
+  "dance": [
+   "dance",
+   "baile",
+   "electrónica",
+   "techno"
+  ],
+  "calm": [
+   "tranquila",
+   "relajante",
+   "suave",
+   "calma"
+  ],
+  "christmas": [
+   "navidad",
+   "navideña",
+   "villancicos"
+  ]
+ }
+}

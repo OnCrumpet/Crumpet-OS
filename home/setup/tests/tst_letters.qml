@@ -37,6 +37,35 @@ Item {
         function done(expected) { press("done"); compare(typed, expected); compare(board.visible, false) }
 
         function test_german() { ask("de", "de"); press("J", "ö", "r", "g"); done("Jörg") }
+        function test_wordsToChange() {
+            ask("en", "us", { about: "More about it", text: "jaz" })
+            compare(board.upper, false)
+            compare(board.spokenTitle, ["Name", "More about it"])
+            press("z")
+            done("jazz")
+            ask("en", "us")
+            compare(board.whole + board.about, "")
+            compare(board.upper, true)
+        }
+        // Whoever types on a real keyboard, or a phone, ends with Enter. On the TV's own keys the remote stays where it is.
+        function test_enterEndsWhatWasTyped() {
+            ask("en", "us", { leads: true })
+            for (const letter of "jazz") keyClick(letter)
+            keyClick(Qt.Key_Return)
+            compare(typed, "jazz")
+            ask("en", "us", { leads: true })
+            press("J")
+            compare(board.keys[board.row][board.column].types, "j")
+            ask("en", "us")
+            keyClick("j")
+            compare(board.keys[board.row][board.column].does, undefined)
+            ask("zh", "us", { leads: true })
+            for (const letter of "wei") keyClick(letter)
+            compare(board.keys[board.row][board.column].does, undefined)
+            keyClick(" ")
+            keyClick(Qt.Key_Return)
+            compare(typed, "伟")
+        }
         function test_spanishByHolding() {
             ask("es", "es")
             press("J", "o", "s")

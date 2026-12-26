@@ -103,6 +103,7 @@ Window {
         onWanted: what => {
             if (what === "power") window.power()
             else if (what === "who") window.other()
+            else if (what === "ask") ask.begin()
             else if (what === "playing") { const its = windows.windowOf(playing.now.id || ""); if (its) windows.goTo(its); else menu.show() }
             else window.showSettings(what === "update" ? "system" : what === "settings" ? "" : what)
         }
@@ -226,6 +227,15 @@ Window {
     }
     Sheet { id: sheet }
     Keyboard { id: keyboard; knows: place }
+    Ask {
+        id: ask
+        // The titles of the settings, in the language of the screen.
+        places: settings.sections.map(section => ({ id: section.name, name: section.label }))
+        onType: what => { keyboard.from = home; keyboard.ask(what) }
+        onChoose: what => { sheet.from = home; sheet.ask(what) }
+        onPlaceWanted: name => window.showSettings(name)
+        onTell: title => notes.say({ icon: "dialog-information", title: title })
+    }
 
     // Nobody has touched it for ten minutes: a still picture can burn into a screen.
     Timer { id: idle; interval: 600000; running: windows.atHome; onTriggered: { clock.wander(); keys.resting = true } }

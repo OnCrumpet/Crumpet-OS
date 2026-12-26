@@ -1,0 +1,197 @@
+{
+ "start": {
+  "open": [
+   "apri",
+   "aprire",
+   "apra",
+   "avvia",
+   "avviare",
+   "vai a",
+   "vai su"
+  ],
+  "hear": [
+   "metti",
+   "mettimi",
+   "mettere",
+   "metta",
+   "suona",
+   "riproduci",
+   "riprodurre",
+   "ascolta",
+   "ascoltare",
+   "fammi sentire",
+   "sentire",
+   "accendi"
+  ],
+  "see": [
+   "guarda",
+   "guardare",
+   "vedere",
+   "mostrami",
+   "mostra",
+   "fammi vedere"
+  ],
+  "want": [
+   "cerca",
+   "cercare",
+   "cercami",
+   "trova",
+   "trovami",
+   "trovare",
+   "dammi",
+   "ho voglia di",
+   "mi va",
+   "ho bisogno di",
+   "voglio",
+   "vorrei",
+   "qualcosa con",
+   "qualcosa di",
+   "qualcosa su"
+  ],
+  "polite": [
+   "ciao",
+   "ok",
+   "per favore",
+   "adesso",
+   "ora",
+   "puoi",
+   "potresti",
+   "possiamo",
+   "posso",
+   "voglio",
+   "vorrei",
+   "vogliamo",
+   "mi",
+   "un po' di",
+   "un po di"
+  ]
+ },
+ "end": {
+  "open": [],
+  "hear": [],
+  "see": [],
+  "want": [],
+  "polite": [
+   "per favore",
+   "adesso",
+   "ora",
+   "per me",
+   "grazie",
+   "in tv",
+   "alla tv",
+   "in televisione"
+  ]
+ },
+ "articles": [
+  "un",
+  "uno",
+  "una",
+  "un'",
+  "il",
+  "lo",
+  "la",
+  "l'",
+  "i",
+  "gli",
+  "le",
+  "del",
+  "della",
+  "dei",
+  "degli",
+  "delle",
+  "mio",
+  "mia",
+  "miei",
+  "mie"
+ ],
+ "joins": [],
+ "beside": [
+  "musica",
+  "radio",
+  "stazione",
+  "stazioni",
+  "canzoni",
+  "canzone",
+  "canale",
+  "di"
+ ],
+ "on": [
+  "su",
+  "in",
+  "da"
+ ],
+ "asks": [
+  "ricetta",
+  "ricette",
+  "come",
+  "cosa",
+  "chi",
+  "quando",
+  "dove",
+  "perché",
+  "quale",
+  "quali",
+  "che"
+ ],
+ "games": [
+  "gioco",
+  "giochi"
+ ],
+ "kinds": {
+  "news": [
+   "notizie",
+   "le notizie",
+   "telegiornale",
+   "notiziario",
+   "giornale radio",
+   "tg"
+  ],
+  "pop": [
+   "pop",
+   "successi"
+  ],
+  "oldies": [
+   "oldies",
+   "vecchia",
+   "vecchie",
+   "anni 80",
+   "anni 70",
+   "anni 60"
+  ],
+  "rock": [
+   "rock"
+  ],
+  "jazz": [
+   "jazz",
+   "vecchio jazz",
+   "blues",
+   "swing"
+  ],
+  "classical": [
+   "classica",
+   "opera",
+   "lirica"
+  ],
+  "country": [
+   "country"
+  ],
+  "dance": [
+   "dance",
+   "ballo",
+   "elettronica",
+   "techno"
+  ],
+  "calm": [
+   "calma",
+   "tranquilla",
+   "rilassante",
+   "dolce"
+  ],
+  "christmas": [
+   "natale",
+   "natalizia",
+   "natalizie",
+   "di natale"
+  ]
+ }
+}

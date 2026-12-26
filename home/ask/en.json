@@ -1,0 +1,206 @@
+{
+ "start": {
+  "open": [
+   "open",
+   "start",
+   "launch",
+   "go to",
+   "take me to",
+   "bring up",
+   "run"
+  ],
+  "hear": [
+   "play",
+   "listen to",
+   "let me hear",
+   "put on",
+   "turn on",
+   "tune in to"
+  ],
+  "see": [
+   "watch",
+   "show me",
+   "show",
+   "let me see",
+   "let me watch",
+   "see"
+  ],
+  "want": [
+   "find me",
+   "find",
+   "look for",
+   "search for",
+   "search",
+   "give me",
+   "get me",
+   "i feel like watching",
+   "i feel like listening to",
+   "i feel like",
+   "i fancy",
+   "i am in the mood for",
+   "i'm in the mood for",
+   "i want",
+   "i need",
+   "i would like",
+   "i'd like",
+   "how about",
+   "something with",
+   "something like",
+   "something about"
+  ],
+  "polite": [
+   "hey",
+   "hi",
+   "hello",
+   "ok",
+   "okay",
+   "please",
+   "now",
+   "can you",
+   "could you",
+   "would you",
+   "will you",
+   "can we",
+   "can i",
+   "let's",
+   "let us",
+   "we want to",
+   "i want to",
+   "i would like to",
+   "i'd like to",
+   "i feel like",
+   "to",
+   "me",
+   "us",
+   "some",
+   "something"
+  ]
+ },
+ "end": {
+  "open": [],
+  "hear": [],
+  "see": [],
+  "want": [],
+  "polite": [
+   "please",
+   "now",
+   "for me",
+   "for us",
+   "thanks",
+   "thank you",
+   "on the tv",
+   "on tv",
+   "on the television"
+  ]
+ },
+ "articles": [
+  "a",
+  "an",
+  "the",
+  "my"
+ ],
+ "joins": [],
+ "beside": [
+  "music",
+  "radio",
+  "station",
+  "stations",
+  "song",
+  "songs",
+  "channel",
+  "channels",
+  "tunes",
+  "some"
+ ],
+ "on": [
+  "on",
+  "in",
+  "from"
+ ],
+ "asks": [
+  "recipe",
+  "recipes",
+  "how",
+  "what",
+  "what's",
+  "who",
+  "who's",
+  "when",
+  "where",
+  "why",
+  "which"
+ ],
+ "games": [
+  "game",
+  "games"
+ ],
+ "kinds": {
+  "news": [
+   "news",
+   "the news",
+   "headlines",
+   "news and talk",
+   "talk"
+  ],
+  "pop": [
+   "pop",
+   "hits",
+   "charts",
+   "pop hits"
+  ],
+  "oldies": [
+   "oldies",
+   "old",
+   "golden oldies",
+   "60s",
+   "70s",
+   "80s",
+   "sixties",
+   "seventies",
+   "eighties"
+  ],
+  "rock": [
+   "rock",
+   "rock and roll",
+   "rock n roll"
+  ],
+  "jazz": [
+   "jazz",
+   "old jazz",
+   "blues",
+   "swing",
+   "smooth jazz"
+  ],
+  "classical": [
+   "classical",
+   "classic",
+   "opera",
+   "classical concert"
+  ],
+  "country": [
+   "country",
+   "country and western"
+  ],
+  "dance": [
+   "dance",
+   "electronic",
+   "techno",
+   "house"
+  ],
+  "calm": [
+   "calm",
+   "relaxing",
+   "quiet",
+   "chill",
+   "chillout",
+   "lounge",
+   "soft"
+  ],
+  "christmas": [
+   "christmas",
+   "carols",
+   "christmas carols",
+   "xmas"
+  ]
+ }
+}

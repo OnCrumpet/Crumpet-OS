@@ -1,0 +1,259 @@
+// What a sentence is taken for, in all the languages of the home screen, with the names that our apps really have.
+#include "../src/ask.h"
+#include "../radio/src/stations.h"
+#include <QDir>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QTemporaryDir>
+#include <QTest>
+#include <QUrl>
+
+using namespace Qt::StringLiterals;
+
+static const QStringList languages{"ar", "de", "en", "es", "fr", "hi", "it", "ja", "ko", "pt", "ru", "zh"};
+
+class AskTest : public QObject
+{
+    Q_OBJECT
+    const QDir home{HOME_DIR};
+    /// Our apps by the names in their entries, and a few that somebody added.
+    QVariantList apps(const QString &language)
+    {
+        QVariantList all;
+        for (const char *app : {"radio", "films", "live", "weather", "photos", "files", "help", "backup"}) {
+            const QString id = u"io.github.oncrumpet."_s + app;
+            QFile file(home.filePath(QString(app) + u"/session/"_s + id + u".desktop"_s));
+            if (!file.open(QIODevice::ReadOnly))
+                qFatal() << "Cannot read" << file.fileName();
+            QString name;
+            const QStringList lines = QString::fromUtf8(file.readAll()).split(u'\n');
+            for (const QString &line : lines)
+                if (line.startsWith("Name="_L1) || line.startsWith(u"Name["_s + language + u"]="_s))
+                    name = line.section(u'=', 1);
+            all << QVariantMap{{"id", id}, {"name", name}};
+        }
+        for (const auto &[id, name] : QList<std::pair<QString, QString>>{{"io.github.oncrumpet.market", "Crumpet Market"}, {"io.github.oncrumpet.browser", "Crumpet Browser"},
+                 {"org.videolan.VLC", "VLC"}, {"net.supertuxkart.SuperTuxKart", "SuperTuxKart"}})
+            all << QVariantMap{{"id", id}, {"name", name}};
+        return all;
+    }
+    const QVariantList places{QVariantMap{{"id", "network"}, {"name", "Network"}}, QVariantMap{{"id", "bluetooth"}, {"name", "Bluetooth"}},
+        QVariantMap{{"id", "sound"}, {"name", "Sound"}}, QVariantMap{{"id", "tv"}, {"name", "TV and its remote"}}};
+    /// The answers in one line: "radio:jazz! video:some jazz web:some jazz". With "!" it is done at once.
+    QString told(const QString &language, const QString &sentence, bool bare = false)
+    {
+        Ask ask(home.filePath("ask"));
+        ask.setLanguage(language);
+        QStringList out;
+        const QVariantList answers = ask.answers(sentence, bare ? QVariantList{} : apps(language), places);
+        for (const QVariant &one : answers) {
+            const QVariantMap is = one.toMap();
+            out << is["does"].toString() + u':' + is["id"].toString().section(u'.', -1) + is["words"].toString() + (is["sure"].toBool() ? "!" : "");
+        }
+        return out.join(u" | "_s);
+    }
+
+private Q_SLOTS:
+    void inEnglish_data()
+    {
+        QTest::addColumn<QString>("sentence");
+        QTest::addColumn<QString>("answer"); // how it begins
+        const std::pair<const char *, const char *> all[] = {
+            // What the members of the audience said they would say.
+            {"a cooking show", "video:a cooking show | web:a cooking show | market:cooking show"},
+            {"a detective", "video:a detective | web:"},
+            {"a recipe for carbonara", "web:a recipe for carbonara | video:a recipe for carbonara"},
+            {"play some jazz", "radio:jazz!"},
+            {"Play some jazz, please.", "radio:jazz!"},
+            {"the news", "video:the news | radio:news | web:the news"},
+            {"open the radio", "app:radio!"},
+            {"kind of blue", "video:kind of blue | web:kind of blue"},
+            // Kinds of radio
+            {"jazz", "radio:jazz | video:jazz"},
+            {"I feel like a cooking show", "video:a cooking show | web:"},
+            {"listen to the news", "radio:news!"},
+            {"watch the news", "video:the news | radio:news"},
+            {"christmas music", "radio:christmas!"},
+            {"put on a classical music station", "radio:classical!"},
+            {"play rock and roll", "radio:rock!"},
+            {"play jazz on YouTube", "video:jazz!"},
+            {"watch a jazz concert", "video:a jazz concert"},
+            {"play kind of blue", "video:kind of blue | web:kind of blue"},
+            // Apps and pages of the settings
+            {"youtube", "video:!"},
+            {"open YouTube", "video:!"},
+            {"radio", "app:radio | video:radio"},
+            {"music", "app:radio | video:music"},
+            {"weather", "app:weather | "},
+            {"open weather", "app:weather!"},
+            {"Live TV", "app:live!"},
+            {"tv", "app:live | place:tv | "},
+            {"start vlc", "app:VLC!"},
+            {"play supertuxkart", "app:SuperTuxKart!"},
+            {"show me my photos", "app:photos!"},
+            {"a film", "app:films | video:a film"},
+            {"bluetooth", "place:bluetooth | "},
+            {"open bluetooth", "place:bluetooth!"},
+            {"sound", "place:sound | "},
+            // Anything else
+            {"play chess", "video:chess | web:chess | market:chess"},
+            {"a chess game", "market:chess | video:a chess game"},
+            {"how do I boil an egg", "web:how do I boil an egg | video:"},
+            {"what's the capital of Peru?", "web:what's the capital of Peru? | video:"},
+            {"The Voice", "video:The Voice | web:The Voice"},
+            {"some like it hot", "video:some like it hot"},
+            {"watch The Sound of Music", "video:The Sound of Music"},
+            {"play", "video:play"},
+            {"what to watch", "web:what to watch"},
+            {"cbc.ca", "site:https://cbc.ca"},
+            {"HTTPS://Example.org/A?b=c", "site:HTTPS://Example.org/A?b=c"},
+            {"  watch   Amélie ", "video:Amélie"},
+        };
+        for (const auto &[sentence, answer] : all)
+            QTest::newRow(sentence) << QString::fromUtf8(sentence) << QString::fromUtf8(answer);
+    }
+    void inEnglish()
+    {
+        QFETCH(QString, sentence);
+        QFETCH(QString, answer);
+        const QString is = told(u"en"_s, sentence);
+        QVERIFY2(is.startsWith(answer), qPrintable(is));
+    }
+
+    void inOtherLanguages_data()
+    {
+        QTest::addColumn<QString>("language");
+        QTest::addColumn<QString>("sentence");
+        QTest::addColumn<QString>("answer");
+        const std::tuple<const char *, const char *, const char *> all[] = {
+            {"de", "Spiel etwas Jazz", "radio:jazz!"}, {"de", "öffne das Radio", "app:radio!"}, {"de", "Mach das Radio an", "app:radio!"}, {"de", "eine Kochsendung", "video:eine Kochsendung | web:"},
+            {"de", "Ich möchte einen Krimi sehen", "video:einen Krimi"}, {"de", "Rezept für Carbonara", "web:Rezept für Carbonara"}, {"de", "die Nachrichten", "video:die Nachrichten | radio:news"},
+            {"de", "play some jazz", "radio:jazz!"}, {"de", "Wetter", "app:weather"}, {"de", "Filme", "app:films!"}, {"de", "Straße der Lieder", "video:Straße der Lieder"},
+            {"fr", "mets du jazz", "radio:jazz!"}, {"fr", "ouvre la radio", "app:radio!"}, {"fr", "une émission de cuisine", "video:une émission de cuisine"}, {"fr", "j’ai envie d’une émission de cuisine", "video:une émission de cuisine"},
+            {"fr", "recette de carbonara", "web:recette de carbonara"}, {"fr", "regarder l'opéra de Paris", "video:l'opéra de Paris"}, {"fr", "l'actualité", "video:l'actualité | radio:news"}, {"fr", "les infos", "video:les infos | radio:news"}, {"fr", "ouvre la météo", "app:weather!"},
+            {"es", "pon jazz", "radio:jazz!"}, {"es", "abre la radio", "app:radio!"}, {"es", "un programa de cocina", "video:un programa de cocina"}, {"es", "quiero ver las noticias", "video:las noticias | radio:news"},
+            {"es", "receta de carbonara", "web:receta de carbonara"}, {"es", "pon jazz en YouTube", "video:jazz!"},
+            {"it", "metti un po' di jazz", "radio:jazz!"}, {"it", "apri la radio", "app:radio!"}, {"it", "un programma di cucina", "video:un programma di cucina"}, {"it", "ricetta della carbonara", "web:ricetta della carbonara"},
+            {"it", "le notizie", "video:le notizie | radio:news"},
+            {"pt", "toca um pouco de jazz", "radio:jazz!"}, {"pt", "abre o rádio", "app:radio!"}, {"pt", "um programa de culinária", "video:um programa de culinária"}, {"pt", "receita de carbonara", "web:receita de carbonara"},
+            {"pt", "as notícias", "video:as notícias | radio:news"},
+            {"ru", "включи джаз", "radio:jazz!"}, {"ru", "открой радио", "app:radio!"}, {"ru", "кулинарное шоу", "video:кулинарное шоу"}, {"ru", "покажи мне новости", "video:новости | radio:news"},
+            {"ru", "рецепт карбонары", "web:рецепт карбонары"}, {"ru", "найди мой любимый фильм", "video:мой любимый фильм"},
+            {"ar", "شغل الجاز", "radio:jazz!"}, {"ar", "افتح الراديو", "app:radio!"}, {"ar", "برنامج طبخ", "video:برنامج طبخ"}, {"ar", "وصفة كاربونارا", "web:وصفة كاربونارا"}, {"ar", "الأخبار", "video:الأخبار | radio:news"},
+            {"hi", "जैज़ बजाओ", "radio:jazz!"}, {"hi", "रेडियो खोलो", "app:radio!"}, {"hi", "खाना पकाने का शो", "video:खाना पकाने का शो"}, {"hi", "कार्बोनारा की रेसिपी", "web:कार्बोनारा की रेसिपी"}, {"hi", "समाचार दिखाओ", "video:समाचार | radio:news"},
+            {"ja", "ジャズを流して", "radio:jazz!"}, {"ja", "ラジオを開いて", "app:radio!"}, {"ja", "料理番組が見たい", "video:料理番組"}, {"ja", "カルボナーラのレシピ", "web:カルボナーラのレシピ"}, {"ja", "ニュース", "video:ニュース | radio:news"},
+            {"ja", "天気", "app:weather"}, {"ja", "じゃずをながして", "radio:jazz!"}, {"ja", "らじお", "app:radio"}, {"ja", "play some jazz", "radio:jazz!"},
+            {"ko", "재즈 틀어 줘", "radio:jazz!"}, {"ko", "라디오를 열어줘", "app:radio!"}, {"ko", "요리 프로그램 보여줘", "video:요리 프로그램"}, {"ko", "카르보나라 레시피", "web:카르보나라 레시피"}, {"ko", "뉴스", "video:뉴스 | radio:news"},
+            {"zh", "播放爵士乐", "radio:jazz!"}, {"zh", "打开收音机", "app:radio!"}, {"zh", "我想看烹饪节目", "video:烹饪节目"}, {"zh", "培根蛋面食谱", "web:培根蛋面食谱"}, {"zh", "新闻", "video:新闻 | radio:news"},
+            {"zh", "在YouTube上播放爵士乐", "video:"},
+        };
+        for (const auto &[language, sentence, answer] : all)
+            QTest::addRow("%s %s", language, sentence) << QString(language) << QString::fromUtf8(sentence) << QString::fromUtf8(answer);
+    }
+    void inOtherLanguages()
+    {
+        QFETCH(QString, language);
+        QFETCH(QString, sentence);
+        QFETCH(QString, answer);
+        const QString is = told(language, sentence);
+        QVERIFY2(is.startsWith(answer), qPrintable(is));
+    }
+
+    // Every app is found by its own name, in every language.
+    void byName()
+    {
+        for (const QString &language : languages) {
+            Ask ask(home.filePath("ask"));
+            ask.setLanguage(language);
+            const QVariantList all = apps(language);
+            for (const QVariant &app : all) {
+                const QVariantMap first = ask.answers(app.toMap()["name"].toString(), all, places).value(0).toMap();
+                QVERIFY2(first["id"] == app.toMap()["id"] && first["sure"].toBool(), qPrintable(language + u": "_s + app.toMap()["name"].toString()));
+            }
+        }
+    }
+
+    // Only what is there is offered, and only the first one can be done at once.
+    void nothingThatIsNotThere()
+    {
+        QCOMPARE(told(u"en"_s, u"play some jazz"_s, true), QString());
+        QCOMPARE(told(u"en"_s, u"open bluetooth"_s, true), u"place:bluetooth!"_s);
+        for (const char *empty : {"", "   ", "?!", "\u0301"})
+            QCOMPARE(told(u"en"_s, QString::fromUtf8(empty)), QString());
+        const QString nothing = told(u"xx"_s, u"a cooking show"_s); // no such file
+        QVERIFY2(nothing.startsWith("video:a cooking show"_L1), qPrintable(nothing));
+        for (const char *sentence : {"open tv", "open crumpet", "play music", "the"}) {
+            const QString is = told(u"en"_s, QString::fromUtf8(sentence));
+            QVERIFY2(!is.isEmpty() && is.count(u'!') <= 1 && is.count(u'|') <= 4 && (!is.contains(u'!') || is.section(u" | "_s, 0, 0).endsWith(u'!')), qPrintable(is));
+        }
+        // Two apps have that in their name.
+        QVERIFY(!told(u"en"_s, u"open crumpet"_s).contains(u'!'));
+    }
+
+    // Whatever somebody types, nobody waits for it.
+    void longOnes()
+    {
+        const QString is = told(u"en"_s, u"play some a the "_s.repeated(2000));
+        QVERIFY(is.size() < 2000);
+        told(u"ja"_s, u"のを"_s.repeated(2000));
+    }
+
+    void addresses()
+    {
+        QTemporaryDir folder;
+        Ask ask(home.filePath("ask"), folder.path());
+        const auto chosen = [&](const QByteArray &config) {
+            QFile file(folder.filePath("config.json"));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write(config);
+        };
+        const QString hard = u"R&B #1 100% é?"_s, google = u"https://www.google.com/search?q=R%26B+%231+100%25+%C3%A9%3F"_s;
+        QCOMPARE(ask.webAddress(hard), google);
+        QCOMPARE(ask.webHost(), u"google.com"_s);
+        chosen("{\"search\": \"https://duckduckgo.com/?q=%s\"}");
+        QCOMPARE(ask.webAddress(hard), u"https://duckduckgo.com/?q=R%26B+%231+100%25+%C3%A9%3F"_s);
+        QCOMPARE(ask.webHost(), u"duckduckgo.com"_s);
+        for (const char *bad : {"{\"search\": \"http://example.org/?q=%s\"}", "{\"search\": \"https://example.org/\"}", "{\"search\": \"https://%s/%s\"}", "{\"search\": 3}", "{", ""}) {
+            chosen(bad);
+            QCOMPARE(ask.webAddress(hard), google);
+        }
+        QCOMPARE(ask.videoAddress(hard), u"https://www.youtube.com/tv#/search?q=R%26B+%231+100%25+%C3%A9%3F"_s);
+        QCOMPARE(ask.videoAddress({}), u"https://www.youtube.com/tv"_s);
+        // As KDE hands it to the browser, which refuses an address with spaces and writes the rest as it was.
+        for (const QString &address : {ask.videoAddress(hard + u" a+b"_s), ask.webAddress(hard + u" a+b"_s)}) {
+            const QString handed = QUrl(address).toString();
+            QVERIFY2(!handed.contains(u' '), qPrintable(handed));
+            QCOMPARE(QUrl(handed).toString(QUrl::FullyEncoded), address);
+            QVERIFY(address.endsWith("+a%2Bb"_L1));
+        }
+    }
+
+    // A misspelt name in a file of words would be left out without a word.
+    void theFiles()
+    {
+        const auto keys = [](const QJsonValue &value) { return value.toObject().keys(); };
+        QStringList kinds = stations::kinds();
+        kinds.sort();
+        QStringList files;
+        for (const QString &language : languages)
+            files << language + u".json"_s;
+        QCOMPARE(QDir(home.filePath("ask")).entryList({"*.json"}, QDir::Files, QDir::Name), files);
+        for (const QString &language : languages) {
+            QFile file(home.filePath(u"ask/"_s + language + u".json"_s));
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            QJsonObject all = QJsonDocument::fromJson(file.readAll()).object();
+            all.remove("together");
+            QCOMPARE(all.keys(), QStringList({"articles", "asks", "beside", "end", "games", "joins", "kinds", "on", "start"}));
+            for (const char *place : {"start", "end"})
+                QCOMPARE(keys(all[QLatin1String(place)]), QStringList({"hear", "open", "polite", "see", "want"}));
+            QCOMPARE(keys(all["kinds"]), kinds);
+            const QJsonObject words = all["kinds"].toObject();
+            for (const QString &kind : kinds)
+                QVERIFY2(!words[kind].toArray().isEmpty(), qPrintable(language + u' ' + kind));
+        }
+    }
+};
+QTEST_GUILESS_MAIN(AskTest)
+#include "ask.moc"

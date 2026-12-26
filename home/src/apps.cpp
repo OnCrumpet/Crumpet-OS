@@ -422,9 +422,9 @@ void Apps::run(const KService::Ptr &app, const QList<QUrl> &urls)
     job->start();
 }
 
-void Apps::begin(const QString &id, const QList<QUrl> &urls, const QVariantMap &as)
+void Apps::begin(const QString &id, const QList<QUrl> &urls, const QVariantMap &as, const QString &exec)
 {
-    const auto app = service(id);
+    auto app = service(id);
     if (!app || !m_starting.isEmpty() || (m_held && !decide::mayStart(id, m_may, m_offered, m_lent)))
         return;
     m_starting = about(id);
@@ -434,6 +434,10 @@ void Apps::begin(const QString &id, const QList<QUrl> &urls, const QVariantMap &
     m_left.removeIf([&](const auto &left) { return showsIn(id, left.key()); }); // Somebody wants it again.
     m_waited.start();
     Q_EMIT startingChanged();
+    if (!exec.isEmpty()) {
+        app = KService::Ptr(new KService(*app)); // The other one is shared by everybody who asks for it.
+        app->setExec(exec);
+    }
     run(app, urls);
 }
 
@@ -536,6 +540,16 @@ void Apps::arrived()
     m_arrives.stop();
     m_ends.stop();
     Q_EMIT startingChanged();
+}
+
+void Apps::seekInMarket(const QString &words)
+{
+    const auto app = service(u"io.github.oncrumpet.market"_s);
+    if (m_held || !app)
+        return;
+    // Its entry only takes addresses. What was typed stays one argument: "%" would stand for a file in such a line.
+    const QString program = KShell::splitArgs(app->exec()).value(0);
+    begin(app->desktopEntryName(), {}, {}, KShell::quoteArg(program) + u" --search "_s + KShell::quoteArg(words).replace(u'%', u"%%"_s));
 }
 
 void Apps::showInMarket(const QString &id)

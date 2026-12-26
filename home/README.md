@@ -79,6 +79,28 @@ its questions in the middle. It is only used while Crumpet's own home screen is.
 those made with Qt, `GDK_DPI_SCALE` for GTK 3, and `CRUMPET_SIZE` (0.8 to 1.6, not set for 1) for
 Crumpet's own. An app that gives its sizes as a share of the screen has to read `CRUMPET_SIZE` itself.
 
+### Finding something
+
+"Find something" at the top takes one sentence: "a cooking show", "play some jazz", "open the radio". It
+is typed with the remote, a keyboard or a phone; the phone's own keyboard can also take it down by voice.
+
+What the sentence means is worked out on the TV, by lists of words in [ask/](ask), one for each language,
+and English beside it. The TV does at once what is plain, such as opening an app or a page of Settings by
+its name. Otherwise it says where one could look:
+
+| Where | What happens |
+|---|---|
+| An app, or a page of Settings | It opens |
+| The radio | It opens at the stations of that kind: news, jazz, classical and seven more. A station has to be chosen there |
+| YouTube | Crumpet Browser opens YouTube's page for TVs at what it finds |
+| The web | Crumpet Browser opens the search engine that is chosen in it |
+| Crumpet Market | It looks for an app or a game with these words |
+
+Nobody gets the words before a place was chosen, unless the sentence names it: "jazz on YouTube" goes
+there at once. Nothing of what was typed is kept by the home screen. A child's home screen has no such button.
+
+A new way to say something is a line in `ask/`, and a sentence for it in `tests/ask.cpp`.
+
 ### Languages
 
 The home screen speaks the twelve languages of the first setup, and Arabic from right to left.
@@ -170,6 +192,7 @@ ordinary program beside it, so an app that crashes does not take it along.
 | `live/` | [Live TV](live/README.md): television from an aerial, with a USB tuner, a program of its own |
 | `films/` | [Crumpet Films](films/README.md): films and series with their covers, a program of its own |
 | `words/` | The texts in other languages |
+| `ask/` | The words that "Find something" understands, for each language |
 | `music/` | What plays on the home screen |
 | `session/` | What the TV signs in to, and choosing between this and Bigscreen |
 | `family/` | The service of the system that keeps the children's profiles and counts their time |
@@ -219,7 +242,10 @@ KWin only tells an installed program about other windows, so "Open now" stays em
 - A sound output that sleeps can swallow the first small sound.
 - Whoever watches the TV sees which digits are chosen with the arrows.
 - The screen goes dark when nobody is there, but is not switched off.
-- No search, and nothing from inside apps on the home screen.
+- "Find something" does not listen to a microphone of the TV yet. It knows the names of apps, but not what is
+  in them, such as films in Crumpet Films. A Claude wrote its words, and nobody who grew up with
+  the languages has read them. YouTube's search page was tried in Chromium, not on a TV.
+- Nothing from inside apps is on the home screen.
 - Children's profiles were tried in a session without a graphics card, with a remote's keys. What they
   do not do is in [docs/FAMILY.md](../docs/FAMILY.md).
 - Grown-ups all share one home screen.

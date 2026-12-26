@@ -1,0 +1,209 @@
+{
+ "start": {
+  "open": [
+   "ouvre",
+   "ouvrir",
+   "ouvrez",
+   "lance",
+   "lancer",
+   "lancez",
+   "démarre",
+   "démarrer",
+   "va sur",
+   "aller sur"
+  ],
+  "hear": [
+   "joue",
+   "jouer",
+   "jouez",
+   "écoute",
+   "écouter",
+   "fais écouter",
+   "mets",
+   "mettre",
+   "mettez",
+   "mets-moi",
+   "passe"
+  ],
+  "see": [
+   "regarde",
+   "regarder",
+   "montre-moi",
+   "montre",
+   "montrez-moi",
+   "voir",
+   "affiche"
+  ],
+  "want": [
+   "cherche",
+   "chercher",
+   "cherchez",
+   "trouve-moi",
+   "trouve",
+   "trouver",
+   "donne-moi",
+   "j'ai envie d'",
+   "j'ai envie de",
+   "j'ai envie",
+   "j'ai besoin d'",
+   "j'ai besoin de",
+   "je veux",
+   "je voudrais",
+   "j'aimerais",
+   "quelque chose avec",
+   "quelque chose sur"
+  ],
+  "polite": [
+   "bonjour",
+   "salut",
+   "ok",
+   "s'il te plaît",
+   "s'il vous plaît",
+   "maintenant",
+   "peux-tu",
+   "tu peux",
+   "pouvez-vous",
+   "on peut",
+   "je peux",
+   "je veux",
+   "je voudrais",
+   "j'aimerais",
+   "nous voulons",
+   "on veut",
+   "moi",
+   "nous",
+   "un peu de",
+   "un peu d'",
+   "de",
+   "d'",
+   "du"
+  ]
+ },
+ "end": {
+  "open": [],
+  "hear": [],
+  "see": [],
+  "want": [],
+  "polite": [
+   "s'il te plaît",
+   "s'il vous plaît",
+   "maintenant",
+   "pour moi",
+   "merci",
+   "à la télé",
+   "à la télévision",
+   "sur la télé"
+  ]
+ },
+ "articles": [
+  "un",
+  "une",
+  "le",
+  "la",
+  "les",
+  "l'",
+  "des",
+  "du",
+  "de la",
+  "de l'",
+  "mon",
+  "ma",
+  "mes"
+ ],
+ "joins": [],
+ "beside": [
+  "musique",
+  "musiques",
+  "radio",
+  "station",
+  "stations",
+  "chansons",
+  "chanson",
+  "chaîne"
+ ],
+ "on": [
+  "sur",
+  "dans",
+  "de"
+ ],
+ "asks": [
+  "recette",
+  "recettes",
+  "comment",
+  "quoi",
+  "quel",
+  "quelle",
+  "quels",
+  "quelles",
+  "qui",
+  "quand",
+  "où",
+  "pourquoi",
+  "que",
+  "qu'"
+ ],
+ "games": [
+  "jeu",
+  "jeux"
+ ],
+ "kinds": {
+  "news": [
+   "actualités",
+   "actualité",
+   "infos",
+   "info",
+   "informations",
+   "nouvelles",
+   "les nouvelles",
+   "journal"
+  ],
+  "pop": [
+   "pop",
+   "tubes",
+   "hits"
+  ],
+  "oldies": [
+   "oldies",
+   "vieilles",
+   "rétro",
+   "années 80",
+   "années 70",
+   "années 60"
+  ],
+  "rock": [
+   "rock"
+  ],
+  "jazz": [
+   "jazz",
+   "vieux jazz",
+   "blues",
+   "swing"
+  ],
+  "classical": [
+   "classique",
+   "classiques",
+   "opéra"
+  ],
+  "country": [
+   "country"
+  ],
+  "dance": [
+   "dance",
+   "danse",
+   "électro",
+   "techno"
+  ],
+  "calm": [
+   "calme",
+   "douce",
+   "relaxante",
+   "détente",
+   "zen"
+  ],
+  "christmas": [
+   "noël",
+   "de noël",
+   "chants de noël"
+  ]
+ }
+}
