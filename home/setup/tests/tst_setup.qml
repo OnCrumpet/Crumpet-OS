@@ -208,6 +208,18 @@ Item {
             const names = () => window.linesNow().filter(line => line.kind === "switch").map(line => line.label)
             compare(names(), ["News on TV", "YouTube", "TV: films and series", "News on the radio"])
             compare(lines().list[lines().currentIndex].label, "Continue")
+            // As with a remote: on, off again, and one that stays.
+            const on = () => window.linesNow().filter(line => line.value).map(line => line.label)
+            tryVerify(() => !lines().deaf)
+            send(Qt.Key_Down); send(Qt.Key_Return)
+            compare(device.liked, ["tvnews"])
+            compare(on(), ["News on TV"])
+            send(Qt.Key_Return)
+            compare(device.liked, [])
+            send(Qt.Key_Down); send(Qt.Key_Return)
+            compare(device.liked, ["youtube"])
+            compare(lines().list[lines().currentIndex].label, "YouTube")
+            device.liked = []
             setup.country = "CN"
             compare(names(), ["YouTube", "News on the radio"])
             device.liked = ["youtube"]

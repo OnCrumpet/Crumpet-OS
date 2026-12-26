@@ -8,7 +8,7 @@
 #include "leaving.h"
 #include <QDebug>
 #include <QElapsedTimer>
-#include <QThread>
+#include <csignal>
 #include <linux/fb.h>
 #include <linux/kd.h>
 #include <sys/ioctl.h>
@@ -39,8 +39,23 @@ static bool taken()
     return known && mode == KD_GRAPHICS;
 }
 
+/// Waits, and says whether this program shall end.
+static bool ends(int milliseconds)
+{
+    sigset_t end;
+    sigemptyset(&end);
+    sigaddset(&end, SIGTERM);
+    const timespec wait{milliseconds / 1000, milliseconds % 1000 * 1'000'000L};
+    return sigtimedwait(&end, nullptr, &wait) == SIGTERM;
+}
+
 int main(int argc, char **argv)
 {
+    // Before the first thread, as each takes this over: ends() hears it instead.
+    sigset_t end;
+    sigemptyset(&end);
+    sigaddset(&end, SIGTERM);
+    sigprocmask(SIG_BLOCK, &end, nullptr);
     const QImage picture = argc == 2 ? leaving::load(QString::fromLocal8Bit(argv[1])) : QImage();
     if (picture.isNull()) {
         qWarning("There is no picture to show.");
@@ -55,7 +70,7 @@ int main(int argc, char **argv)
         qWarning("The kernel has no screen here that this can draw on.");
         return 0;
     }
-    const QImage fitting = picture.scaled(now.xres, now.yres, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation)
+    QImage fitting = picture.scaled(now.xres, now.yres, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation)
                                .copy(0, 0, now.xres, now.yres).convertToFormat(QImage::Format_RGB32);
 
     // The console clears the screen when it changes to another one, so this draws again and again.
@@ -67,15 +82,21 @@ int main(int argc, char **argv)
         last = taken();
         if (!draw(screen, now, fixed, fitting))
             return 0;
-        if (!last)
-            QThread::msleep(100);
+        if (!last && ends(100))
+            return 0;
     }
     qInfo("The last page stayed for %.1f seconds%s.", since.elapsed() / 1000.0, last ? "" : ", and nothing took over");
-    if (!last)
-        return 0;
+    fitting = {};
     // What is drawn here is seen again when KWin goes: whoever turned the device off or restarted it that day read once
-    // more that the first start takes longer. By now the home screen has the screen, also on a slow device.
-    QThread::sleep(60);
-    if (taken())
-        draw(screen, now, fixed, {});
+    // more that the first start takes longer. After a minute the home screen has the screen, also on a slow device.
+    // Who turns it off sooner ends this program, and it is time then too. While the console draws, this waits.
+    for (int minute = 0; minute < 60; ++minute) {
+        const bool off = ends(60'000);
+        if (taken()) {
+            draw(screen, now, fixed, {});
+            return 0;
+        }
+        if (off)
+            return 0;
+    }
 }

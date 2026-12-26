@@ -82,7 +82,7 @@ public:
     QStringList refused() const { return m_settings.value("refused").toStringList(); }
     QStringList liked() const { return m_settings.value("liked").toStringList(); }
     Q_INVOKABLE void like(const QString &id, bool on);
-    /// This one was taken off the row, or somebody removed the app it stands for.
+    /// This one was taken off the row, or somebody removed the app it stands for (a website leaves it).
     Q_INVOKABLE void refuse(const QString &id);
     bool clicks() const { return m_settings.value("clicks", true).toBool(); }
     void setClicks(bool click);

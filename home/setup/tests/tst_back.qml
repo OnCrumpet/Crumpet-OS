@@ -64,7 +64,12 @@ Item {
             compare(page.ideaOf(added).id, "youtube")
             compare(page.ideaOf({ id: "org.example.App", name: "YouTube", web: "" }), null)
             compare(page.ideaOf({ id: "net.supertuxkart.SuperTuxKart", name: "Kart" }).name, "SuperTuxKart")
-            device.refuse(page.ideaOf(added).id)
+            // The ready-made one stays when that goes. An app that is removed is not offered again.
+            page.removing(added)
+            compare(device.refused, [])
+            page.removing({ id: "net.supertuxkart.SuperTuxKart", name: "Kart" })
+            compare(device.refused, ["net.supertuxkart.SuperTuxKart"])
+            device.refuse("youtube")
             verify(!names().includes("youtube") && names().includes("sites"))
             device.refused = []
             // Free channels only where they are.

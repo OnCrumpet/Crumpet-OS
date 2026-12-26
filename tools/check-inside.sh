@@ -102,7 +102,7 @@ if [ ! -e $told ]; then
     check "it set the time zone" grep -E ^America/ <(timedatectl show -P Timezone)
     check "it set the keyboard" has_keyboard ca
     check "it set the size of letters" has_size
-    [ "$edition" != tv ] || check "it wrote down what one likes to watch" grep '^liked=' /home/crumpet/.config/crumpet-home/settings.conf
+    [ "$edition" != tv ] || check "both presses on News on TV were taken" grep -xF 'liked=@Invalid()' /home/crumpet/.config/crumpet-home/settings.conf
   fi
 fi
 timeout $((300 * slower)) systemctl is-system-running --wait

@@ -38,6 +38,9 @@ FocusScope {
     ]
     /// The one that stands for the same thing as this app, if any.
     function ideaOf(app) { return ideas.find(one => one.id === app.id || (one.web && app.web && one.name === app.name)) || null }
+    /// Before an app is removed: what stands for the same thing is not offered again at once. A website was there beside it all
+    /// the time, and who had two now wants the other.
+    function removing(app) { const idea = ideaOf(app); if (idea && !idea.web) device.refuse(idea.id) }
     /// What there is of them here, whether or not somebody took it off the row.
     readonly property var fitting: {
         const here = id => apps.home.find(a => a.id === id) || apps.others.find(a => a.id === id)

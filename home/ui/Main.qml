@@ -562,9 +562,7 @@ Window {
         const away = () => {
             if (!apps.has(app.id)) return false // Crumpet Market was faster.
             notes.say({ topic: app.id, icon: app.icon, title: qsTr("Removing %1").arg(app.name), stays: true })
-            const idea = home.ideaOf(app)
-            // Or it would be offered again at once. A website was there beside it all the time, and who had two now wants the other.
-            if (idea && !idea.web) device.refuse(idea.id)
+            home.removing(app)
             apps.uninstall(app.id)
             return true
         }
@@ -579,7 +577,7 @@ Window {
             sheet.from = home
             sheet.ask({ title: app.name, text: app.about, choices: [
                 { label: qsTr("Open"), sign: "open", run: () => home.begin(app) },
-                { label: qsTr("Take it off this row"), sign: "minus", about: device.suggests ? qsTr("It goes back to “Get started”.") : "", run: () => device.like(app.id, false) }] })
+                { label: qsTr("Take it off this row"), sign: "minus", about: device.suggests ? qsTr("It goes back to “Get started”.") : qsTr("It can come back under Settings, Home screen."), run: () => device.like(app.id, false) }] })
             return
         }
         if (group === "start") {
