@@ -12,7 +12,7 @@ Item {
     // Found by their names, as the real ones are.
     QtObject { id: apps; property var home: [{ id: "a", name: "A" }]; property var others: []; property var tools: []; property var starting: ({}); function arrived() {} function callOff() { top.calledOff++; starting = {} } function pictureOf(id) { return "" } function startWith(id, address) { top.called = [id, address] } }
     QtObject { id: windows; property bool atHome: true; function goHome() { top.went = "home" } property var open: [{ id: "a", window: "first", name: "A" }, { id: "b", window: "second", name: "B" }]; function goTo(window) { top.went = window } function windowOf(id) { const its = open.find(one => one.id === id); return its ? its.window : "" } }
-    QtObject { id: device; property real size: 1; property bool contrast: false; property bool calm: true; property bool showTools: false; property bool suggests: false; property var refused: []; function refuse(id) { refused = [...refused, id] } property var liked: []; property var news: ({}); property string machine }
+    QtObject { id: device; property real size: 1; property bool contrast: false; property bool calm: true; property bool showTools: false; property bool suggests: false; property var refused: []; function refuse(id) { refused = [...refused, id] } property var liked: []; function like(id, on) { liked = liked.filter(one => one !== id).concat(on ? [id] : []) } property var news: ({}); property string machine }
     QtObject { id: place; property string country; property string language: "en"; property bool rightToLeft: false }
     QtObject { id: pads; property var buttons: ({}) }
     QtObject { id: bluetooth; property bool able: false; property var devices: [] }
@@ -69,6 +69,12 @@ Item {
             compare(device.refused, [])
             page.removing({ id: "net.supertuxkart.SuperTuxKart", name: "Kart" })
             compare(device.refused, ["net.supertuxkart.SuperTuxKart"])
+            // Also not when somebody likes games.
+            device.liked = ["net.supertuxkart.SuperTuxKart", "youtube"]
+            page.removing({ id: "net.supertuxkart.SuperTuxKart", name: "Kart" })
+            compare(device.liked, ["youtube"])
+            device.liked = []
+            device.refused = ["net.supertuxkart.SuperTuxKart"]
             device.refuse("youtube")
             verify(!names().includes("youtube") && names().includes("sites"))
             device.refused = []

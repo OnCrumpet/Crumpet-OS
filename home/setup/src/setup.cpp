@@ -321,7 +321,7 @@ private:
 QVariantMap Setup::signsFor(const QString &sound) const
 {
     const auto found = choose::signsFor(sound, QStringList{u"TW"_s, u"HK"_s, u"MO"_s}.contains(m_country));
-    return {{u"letters"_s, QVariant::fromValue(found.letters)}, {u"signs"_s, found.signs}};
+    return {{u"letters"_s, QVariant::fromValue(found.letters)}, {u"signs"_s, found.signs}, {u"begun"_s, found.begun}};
 }
 
 QVariantList Setup::keyboards(bool all) const

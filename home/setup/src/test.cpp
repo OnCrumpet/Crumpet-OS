@@ -243,6 +243,7 @@ private Q_SLOTS:
         QCOMPARE(takes("nuerha", QStringLiteral("努尔哈")), 6);
         QCOMPARE(takes("nuerhaxinwen", QStringLiteral("努尔哈")), 6);
         QCOMPARE(takes("lu'erxinwen", QStringLiteral("鲁尔")), 5);
+        QVERIFY(words("zhon").begun && !words("zhong").begun && !words("zg").begun && !words("xx'").begun);
         // A whole sound is a sign first, and only then a word that is read so.
         for (const auto &sound : {"lian", "yuan", "xian", "jie", "tian", "lue"})
             QCOMPARE(words(sound).signs.first().size(), 1);

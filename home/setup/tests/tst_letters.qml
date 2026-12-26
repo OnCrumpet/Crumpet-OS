@@ -145,6 +145,20 @@ Item {
             board.leave()
         }
         function test_moreChineseSigns() { ask("zh", "us"); press(..."zhang"); press("more", "账"); done("账") }
+        function test_doneTakesTheWordsThatStandFirst() {
+            ask("zh", "us"); press(..."zhangwei"); done("张伟")
+            // Nothing else is read so, and a password is what was typed.
+            ask("zh", "us"); press(..."zhangx"); done("zhangx")
+            ask("zh", "us"); press(..."wei"); board.secret = true; done("wei")
+        }
+        function test_anOldSearchCanBeChanged() {
+            ask("zh", "us", { text: "人wei" })
+            press("delete")
+            compare(board.sound, "we")
+            press("i", "伟")
+            done("人伟")
+            ask("zh", "us", { text: "zhangwe" }); press("i", "张"); done("张伟")
+        }
         function test_chineseLeftInLatin() { ask("zh", "us"); press("w", "e", "i", "delete", "delete"); done("w") }
         /// What is read aloud: letters that wait for a sign count, a password is never said.
         function test_whatIsSaid() {

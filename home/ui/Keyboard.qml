@@ -103,6 +103,7 @@ FocusScope {
     }
     /// The first letter of a name is a capital, also after a wrong one was taken away.
     function rub() {
+        if (!held) takeUp()
         if (sound) { sound = sound.slice(0, -1); look(); return }
         forget()
         text = Letters.rub(text)
@@ -166,16 +167,37 @@ FocusScope {
         row = next; column = best
     }
     function finish() {
+        settle()
         early = whole.length < least
         if (early) return
         const typed = whole, then = done
         hide()
         then(typed)
     }
+    /// What was typed by its sound becomes the words that stand first, as on a phone. Letters that are no Chinese stay: "batman".
+    function settle() {
+        if (!sound || secret || address || !knows || !letters.sounds || marks) return
+        let rest = sound, all = ""
+        while (rest) {
+            const found = knows.signsFor(rest)
+            if (!found.signs.length || found.begun) return
+            all += found.signs[0]
+            rest = rest.slice(found.letters[0])
+        }
+        text += all
+        sound = ""
+        forget()
+    }
+    /// Letters at the end of what was typed before are a sound again, so that a search can be changed and still get its words.
+    function takeUp() {
+        if (sound || secret || address || !letters.sounds || marks) return
+        const end = text.match(/[a-z']+$/)
+        if (end) { text = text.slice(0, end.index); sound = end[0] }
+    }
     /// A letter, from a key on the screen or a real one.
     function put(letter) {
         if (held) forget()
-        if (!pad && letters.sounds && !marks && /^[a-z']$/.test(letter)) { sound += letter; look() }
+        if (!pad && letters.sounds && !marks && /^[a-z']$/.test(letter)) { takeUp(); sound += letter; look() }
         else if (sound && letter === " " && choices.length) pick(0)
         else {
             if (sound) { text += sound; sound = ""; forget() }

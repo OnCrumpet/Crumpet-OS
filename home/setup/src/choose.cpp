@@ -289,6 +289,7 @@ choose::Signs choose::signsFor(const QString &sound, bool traditional, const QSt
     QStringList begun;
     for (auto one = known.lowerBound(now); !now.isEmpty() && one != known.end() && one.key().startsWith(now) && begun.size() < 60; ++one)
         begun << one->first(qMin(6, one->size()));
+    offered.begun = !begun.isEmpty();
     offer(begun, now.size());
     offer(file.at("1" + plain), typed.size());
     return offered;

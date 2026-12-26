@@ -600,7 +600,7 @@ Window {
             sheet.from = home
             sheet.ask({ title: app.name, text: app.about, choices: [
                 { label: qsTr("Open"), sign: "open", run: () => home.begin(app) },
-                ...(app.web || app.station ? [{ label: qsTr("Put it on the first row"), sign: "plus", run: () => device.like(app.id, true) }] : []),
+                ...(app.web || app.station || app.offered ? [{ label: qsTr("Put it on the first row"), sign: "plus", run: () => device.like(app.id, true) }] : []),
                 { label: qsTr("Take it off this row"), sign: "minus", run: () => device.refuse(app.id) },
                 { label: qsTr("Take this row away"), sign: "minus", about: qsTr("It can come back under Settings, Home screen."), run: () => device.suggests = false }] })
             return

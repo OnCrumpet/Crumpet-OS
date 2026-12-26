@@ -132,7 +132,7 @@
  "News on TV": "テレビのニュース",
  "TV: films and series": "テレビ：映画とシリーズ",
  "News on the radio": "ラジオのニュース",
- "What do you like to watch?": "どんなものを見るのが好きですか？",
+ "What do you like?": "お好きなものは？",
  "What you choose stands first on the home screen. You can skip this.": "選んだものはホーム画面の最初に並びます。スキップもできます。",
  "Should phones and computers always find this TV?": "スマホやパソコンからいつでもこのテレビが見つかるようにしますか？",
  "They can then cast photos, films and music to it, from an app that can.": "対応するアプリから、写真、映画、音楽をこのテレビにキャストできるようになります。",
@@ -140,5 +140,8 @@
  "Yes, always": "はい、いつでも",
  "Only while “Cast to this TV” is open": "「このテレビにキャスト」を開いている間だけ",
  "That is an app on the home screen.": "ホーム画面にあるアプリです。",
- "This could not be kept. The storage may be full.": "保存できませんでした。ストレージがいっぱいかもしれません。"
+ "This could not be kept. The storage may be full.": "保存できませんでした。ストレージがいっぱいかもしれません。",
+ "Films, series, soaps and game shows on Pluto TV. Free, with adverts.": "Pluto TVの映画、シリーズ、昼ドラ、クイズ番組。無料、広告あり。",
+ "Games": "ゲーム",
+ "Some to add, in Crumpet Market.": "Crumpet Marketで追加できるもの。"
 }

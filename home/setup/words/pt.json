@@ -132,7 +132,7 @@
  "News on TV": "Notícias na TV",
  "TV: films and series": "TV: filmes e séries",
  "News on the radio": "Notícias no rádio",
- "What do you like to watch?": "O que você gosta de ver?",
+ "What do you like?": "Do que você gosta?",
  "What you choose stands first on the home screen. You can skip this.": "O que você escolher fica em primeiro na tela inicial. Você pode pular esta etapa.",
  "Should phones and computers always find this TV?": "Celulares e computadores devem sempre encontrar esta TV?",
  "They can then cast photos, films and music to it, from an app that can.": "Eles podem então transmitir fotos, filmes e música para ela, de um aplicativo que faça isso.",
@@ -140,5 +140,8 @@
  "Yes, always": "Sim, sempre",
  "Only while “Cast to this TV” is open": "Só enquanto “Transmitir para esta TV” está aberto",
  "That is an app on the home screen.": "É um aplicativo da tela inicial.",
- "This could not be kept. The storage may be full.": "Não foi possível salvar. O armazenamento pode estar cheio."
+ "This could not be kept. The storage may be full.": "Não foi possível salvar. O armazenamento pode estar cheio.",
+ "Films, series, soaps and game shows on Pluto TV. Free, with adverts.": "Filmes, séries, novelas e game shows na Pluto TV. Grátis, com anúncios.",
+ "Games": "Jogos",
+ "Some to add, in Crumpet Market.": "Alguns para adicionar, no Crumpet Market."
 }

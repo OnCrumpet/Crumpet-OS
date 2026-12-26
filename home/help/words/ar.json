@@ -42,7 +42,7 @@
  "Move with the arrows. The voice says what you are on.": "تنقّل بالأسهم. يخبرك الصوت بما تقف عليه.",
  "It reads the home screen, the settings, the quick menu and this help. Other apps have to do it themselves, and few do. If the line is missing, there is no voice for your language yet.": "يقرأ الصوت الشاشة الرئيسية والإعدادات والقائمة السريعة وهذه المساعدة. أما التطبيقات الأخرى فعليها أن تفعل ذلك بنفسها، وقليل منها يفعل. إذا لم تجد هذا السطر، فلا يوجد صوت بلغتك بعد.",
  "The picture is blurry, or the wrong size": "الصورة غير واضحة أو حجمها غير مناسب",
- "Open {Picture} and choose {Best for this TV} under {Resolution}.": "افتح {Picture} واختر {Best for this TV} تحت {Resolution}.",
+ "Open {Picture} and choose {Suggested by the TV} under {Resolution}.": "افتح {Picture} واختر {Suggested by the TV} تحت {Resolution}.",
  "The screen can go black for a moment. When you see the picture, choose {Keep it}.": "قد تصبح الشاشة سوداء للحظة. عندما ترى الصورة، اختر {Keep it}.",
  "If you see nothing, wait. After 15 seconds the picture from before comes back by itself. If the edges are cut off, look in the TV's own menu for the picture size, and choose the one that shows everything.": "إذا لم ترَ شيئًا، فانتظر. بعد 15 ثانية تعود الصورة السابقة تلقائيًا. وإذا كانت الحواف مقطوعة، فابحث في قائمة التلفزيون نفسه عن حجم الصورة، واختر الحجم الذي يُظهر كل شيء.",
  "The screen went dark by itself": "أظلمت الشاشة من تلقاء نفسها",

@@ -55,6 +55,7 @@ QString together(const QString &layouts, const QString &variants);
 struct Signs {
     QStringList signs; ///< whole words first, then single signs; of each kind those used most first
     QList<int> letters; ///< for each, how many of the letters it stands for, from the start
+    bool begun = false; ///< the letters are only the beginning of a sound, and nothing is read just so
 };
 /// `words` is the folder with the words (home/chinese). Without it there are only single signs.
 Signs signsFor(const QString &sound, bool traditional, const QString &words = QStringLiteral("/usr/share/crumpet-home/chinese"));

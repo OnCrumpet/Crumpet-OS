@@ -42,7 +42,7 @@
  "Move with the arrows. The voice says what you are on.": "用方向键移动。语音会读出您所在的位置。",
  "It reads the home screen, the settings, the quick menu and this help. Other apps have to do it themselves, and few do. If the line is missing, there is no voice for your language yet.": "它会朗读主屏幕、设置、快捷菜单和这个帮助。其他应用需要自己支持朗读，而支持的很少。如果没有这一行，说明目前还没有您所用语言的语音。",
  "The picture is blurry, or the wrong size": "画面模糊，或大小不对",
- "Open {Picture} and choose {Best for this TV} under {Resolution}.": "打开{Picture}，在{Resolution}下面选择{Best for this TV}。",
+ "Open {Picture} and choose {Suggested by the TV} under {Resolution}.": "打开{Picture}，在{Resolution}下面选择{Suggested by the TV}。",
  "The screen can go black for a moment. When you see the picture, choose {Keep it}.": "屏幕可能会黑一下。看到画面后，请选择{Keep it}。",
  "If you see nothing, wait. After 15 seconds the picture from before comes back by itself. If the edges are cut off, look in the TV's own menu for the picture size, and choose the one that shows everything.": "如果什么都看不到，请等一等。15 秒后会自动恢复原来的画面。如果画面边缘被切掉，请在电视自己的菜单里找到画面尺寸，选择能显示完整画面的那一项。",
  "The screen went dark by itself": "屏幕自己变暗了",

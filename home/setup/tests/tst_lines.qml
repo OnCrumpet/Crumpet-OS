@@ -48,9 +48,10 @@ Item {
             compare(lines.currentIndex, 0)
             lines.list = [three[0], three[1], Object.assign({ danger: true }, three[2])]
             lines.toFirst()
+            // To the one before it, as somebody who saw nothing move pressed OK at the top.
             keyClick(Qt.Key_Up)
-            compare(lines.currentIndex, 0)
-            keyClick(Qt.Key_Down); keyClick(Qt.Key_Down)
+            compare(lines.currentIndex, 1)
+            keyClick(Qt.Key_Down)
             compare(lines.currentIndex, 2)
             lines.round = false
         }

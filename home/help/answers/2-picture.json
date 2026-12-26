@@ -31,7 +31,7 @@
   {
    "id": "blurry", "ask": "The picture is blurry, or the wrong size", "open": "picture",
    "do": [
-    "Open {Picture} and choose {Best for this TV} under {Resolution}.",
+    "Open {Picture} and choose {Suggested by the TV} under {Resolution}.",
     "The screen can go black for a moment. When you see the picture, choose {Keep it}."
    ],
    "then": "If you see nothing, wait. After 15 seconds the picture from before comes back by itself. If the edges are cut off, look in the TV's own menu for the picture size, and choose the one that shows everything.",
