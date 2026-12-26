@@ -98,8 +98,9 @@ Crumpet's own. An app that gives its sizes as a share of the screen has to read 
 
 ### Finding something
 
-"Find something" at the top takes one sentence: "a cooking show", "play some jazz", "open the radio". It
-is typed with the remote, a keyboard or a phone; the phone's own keyboard can also take it down by voice.
+"Find something" at the top takes one sentence: "a cooking show", "play some jazz", "open the radio". Where the
+TV has a microphone it can be said, as below. Otherwise it is typed with the remote, a keyboard or a phone; the
+phone's own keyboard can also take it down by voice.
 
 What the sentence means is worked out on the TV, by lists of words in [ask/](ask), one for each language,
 and English beside it. The TV does at once what is plain, such as opening an app or a page of Settings by
@@ -116,6 +117,16 @@ its name. Otherwise it says where one could look:
 Nobody gets the words before a place was chosen, and the TV shows the very words that would go out.
 "Play some jazz" opens the radio at once, which then asks its list of stations for that kind,
 as it does when somebody opens it by hand; the sentence itself does not go out. Nothing of what was typed is kept by the home screen. A child's home screen has no such button.
+
+**By voice.** A USB microphone, a webcam or a headset is enough. The first time the TV offers a download that
+understands speech, 82 MB for a weak processor and 190 MB for others ([speech/models](speech/models)); later it
+is in Settings > Privacy. The microphone is on only while the page says that the TV listens: from OK on "Find
+something" until one second after the last word, at most eighteen seconds. Whatever plays is paused for it.
+[whisper.cpp](https://github.com/ggml-org/whisper.cpp) turns the sound into words on the TV. The sound is kept in
+memory for that moment, in no file, and goes to nobody. What was understood is treated like what is typed.
+After the download the TV reads one second of a tone with it, which takes as long as a sentence. Where that takes
+more than twenty seconds twice in a row, it says so, keeps the download and offers to try again the next time.
+Where the program cannot run at all, the download is taken away again.
 
 A new way to say something is a line in `ask/`, and a sentence for it in [tests/sentences.txt](tests/sentences.txt),
 which holds what readers of all twelve languages tried. The lists in `ask/`:
@@ -134,6 +145,7 @@ which holds what readers of all twelve languages tried. The lists in `ask/`:
 | `titlesAlone` | The same, but only when nothing beside the name is said, or only an order: 放轻松 is a song, and 放轻松的音乐 relaxing music |
 | `stays` | After "I want" or "give me" these words make it a title: "I want **you** back". Not after `searches`: "find **Love** Actually" |
 | `phones`, `shares` | "**Connect** my **phone**" and "show my **iPhone** on the TV" are for Cast. `shares` holds beginnings of words, whole ones below four letters |
+| `fromPhone`, `recorded` | "Play a **recording from my phone**": the TV cannot reach in there, Cast can. For pictures it stands beside Photos. Only when nothing else is said: not "delete the photos from my phone" |
 | `removes` | "**Delete** Netflix": Crumpet Market, where apps are removed too. Only beside a search with `mine`, "delete my history", and with a word of `off`: "apaga a luz" |
 | `onWeb` | "Search **the internet for** flights": the web comes before YouTube |
 | `off`, `offAtEnd` | "Off", "close": such a sentence never opens anything at once. `offAtEnd` only as the last word: German "aus" is also "from" |
@@ -250,6 +262,7 @@ ordinary program beside it, so an app that crashes does not take it along.
 | `live/` | [Live TV](live/README.md): television from an aerial, with a USB tuner, a program of its own |
 | `films/` | [Crumpet Films](films/README.md): films and series with their covers, a program of its own |
 | `words/` | The texts in other languages |
+| `speech/` | What fetches the download that understands speech |
 | `ask/` | The words that "Find something" understands, for each language |
 | `music/` | What plays on the home screen |
 | `session/` | What the TV signs in to, and choosing between this and Bigscreen |
@@ -300,7 +313,10 @@ KWin only tells an installed program about other windows, so "Open now" stays em
 - A sound output that sleeps can swallow the first small sound.
 - Whoever watches the TV sees which digits are chosen with the arrows.
 - The screen goes dark when nobody is there, but is not switched off.
-- "Find something" does not listen to a microphone of the TV yet. It knows the names of apps, but not what is
+- Speech was tried with recorded voices from a program, in English, German, French and Spanish, and a simulated
+  microphone: no real voice, microphone, noisy room or weak processor. It is least good at short sentences in
+  French. A microphone that starts with silence in a loud room may listen for the full eight seconds. The microphone in a remote mostly does not work on Linux, and no key of a remote starts it.
+- "Find something" knows the names of apps, but not what is
   in them, such as films in Crumpet Films. A Claude wrote its words, and nobody who grew up with
   the languages has read them. YouTube's search page was tried in a
   test image with Crumpet Browser, not on a real TV.

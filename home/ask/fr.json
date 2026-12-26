@@ -827,6 +827,13 @@
   "saute"
  ],
  "about": {
+  "home": [
+   "fond d'écran",
+   "fond d’écran",
+   "image de fond",
+   "photo de fond",
+   "écran d'accueil"
+  ],
   "network": [
    "wifi",
    "wi-fi",
@@ -881,6 +888,10 @@
   ]
  },
  "orders": {
+  "home": [
+   "changer le fond",
+   "change le fond"
+  ],
   "sound": [
    "monter le son",
    "monte le son",
@@ -1586,6 +1597,28 @@
   "tel",
   "mobile",
   "samsung"
+ ],
+ "fromPhone": [
+  "de mon téléphone",
+  "depuis mon téléphone",
+  "depuis mon portable",
+  "de mon portable",
+  "depuis mon iphone",
+  "de mon iphone",
+  "depuis le téléphone",
+  "de mon smartphone",
+  "du téléphone",
+  "de ma tablette",
+  "depuis ma tablette",
+  "depuis mon samsung",
+  "depuis mon tel"
+ ],
+ "recorded": [
+  "musique",
+  "enregistrement",
+  "enregistrements",
+  "chanson",
+  "chansons"
  ],
  "shares": [
   "connect",

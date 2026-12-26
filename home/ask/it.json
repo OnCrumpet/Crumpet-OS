@@ -785,6 +785,11 @@
   "sparit"
  ],
  "about": {
+  "home": [
+   "sfondo",
+   "immagine di sfondo",
+   "schermata home"
+  ],
   "network": [
    "wifi",
    "wi-fi",
@@ -1526,6 +1531,26 @@
   "tablet",
   "samsung",
   "telefonino"
+ ],
+ "fromPhone": [
+  "dal mio telefono",
+  "dal telefono",
+  "dal mio cellulare",
+  "dal cellulare",
+  "dal mio iphone",
+  "dal mio smartphone",
+  "dal mio tablet",
+  "del mio telefono",
+  "del telefono",
+  "dal mio samsung",
+  "dal telefonino"
+ ],
+ "recorded": [
+  "musica",
+  "registrazione",
+  "registrazioni",
+  "canzone",
+  "canzoni"
  ],
  "shares": [
   "colleg",
