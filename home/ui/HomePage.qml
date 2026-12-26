@@ -9,10 +9,11 @@ FocusScope {
 
     readonly property var groups: [
         { name: "home", title: "", list: apps.home },
-        { name: "open", title: qsTr("Open now"), list: windows.open },
         { name: "start", title: qsTr("Get started"), list: starters },
         { name: "others", title: qsTr("More apps"), list: apps.others },
-        { name: "tools", title: qsTr("System tools"), list: device.showTools ? apps.tools : [] }
+        { name: "tools", title: qsTr("System tools"), list: device.showTools ? apps.tools : [] },
+        // Below the others, which stay where they are when it comes and goes. Somebody counts the presses.
+        { name: "open", title: qsTr("Open now"), list: windows.open }
     ]
     // For a new device, which has nothing to watch or play yet. One goes when it is there. Another
     // app: its name in Crumpet Market, which is the one on Flathub.
@@ -50,7 +51,7 @@ FocusScope {
         const open = windows.windowOf("io.github.oncrumpet.market")
         // Also when it is open: without an address it shows its first page again. It comes to the front by
         // itself then. Before, it still shows the page that was open there.
-        if (web) { one.web ? apps.startWith(browser, one.web) : apps.start(browser); return }
+        if (web) { one.web ? apps.startWith(browser, one.web, { name: one.name, sign: one.sign, colour: one.colour }) : apps.start(browser); return }
         if (!one.find) apps.showInMarket(one.id)
         else if (!open) apps.start(one.id)
         if (open) windows.goTo(open)
@@ -61,6 +62,8 @@ FocusScope {
     readonly property int row: Math.max(0, shown.findIndex(group => group.name === lastRow))
     readonly property var item: rows.count ? rowOf(shown[row] ? shown[row].name : "home") : null
     readonly property var app: item ? item.chosen : null
+    // What goes on playing there, such as the radio, is said instead of what the app is for.
+    readonly property string heard: playing.plays && app && app.id === playing.now.id ? playing.now.title || "" : ""
     readonly property color light: app && app.colour ? app.colour : Look.surface
     // The app one came from, for the way back.
     readonly property var last: windows.open.length ? windows.open[0] : null
@@ -200,7 +203,7 @@ FocusScope {
             // The pictures of "Open now" are higher. With the largest words this would push the keys under
             // it into the title of that row.
             visible: text !== "" && page.rowsAt - page.heroAt >= 190
-            text: !page.app ? "" : page.lastRow === "open" && page.app.title && page.app.title !== page.app.name ? page.app.title : page.app.about || ""
+            text: !page.app ? "" : page.heard ? qsTr("Playing: %1").arg(page.heard) : page.lastRow === "open" && page.app.title && page.app.title !== page.app.name ? page.app.title : page.app.about || ""
             color: Look.dim
             font.pixelSize: 32 * Look.u
             wrapMode: Text.Wrap
@@ -236,7 +239,6 @@ FocusScope {
             Hint { visible: page.moving !== ""; key: "◀ ▶"; does: qsTr("move it") }
             Hint { visible: page.moving !== ""; key: pads.buttons.ok || qsTr("OK"); does: qsTr("leave it here") }
             Hint { id: okHint; visible: wanted && hints.roomy; wanted: !hints.few && !page.moving && page.at === "start" && page.app !== null && page.app.web === undefined && !page.app.find && !page.app.setting && !page.app.ours; key: pads.buttons.ok || qsTr("OK"); does: qsTr("see it in Crumpet Market") }
-            Hint { id: upHint; visible: wanted && hints.wide + width <= hints.room; wanted: !hints.few && !page.moving && page.at !== "bar" && page.at !== "news" && page.row > 0 && page.shown[page.row - 1].name === "open"; key: "▲"; does: qsTr("Open now") }
             Hint { id: holdHint; visible: wanted; wanted: !page.moving; key: pads.buttons.more || qsTr("Hold OK"); does: qsTr("more choices") }
             Hint { id: backHint; room: 620 * Look.u; visible: wanted && hints.roomy; wanted: !page.moving && page.last !== null && page.at === "home"; key: pads.buttons.back || qsTr("Back"); does: page.last ? qsTr("return to %1").arg(page.last.name) : "" }
             Hint { id: homeHint; room: hints.roomy ? 10000 : hints.room - holdHint.width - hints.spacing; visible: wanted; wanted: !page.moving; key: pads.buttons.ok && !pads.buttons.home ? qsTr("Hold the middle button") : qsTr("Hold Home"); does: qsTr("quick menu, in any app") }

@@ -10,12 +10,13 @@ FocusScope {
         anchors { left: parent.left; leftMargin: Look.side; verticalCenter: parent.verticalCenter }
         spacing: 22 * Look.u
         Words { id: clock; text: device.time; font { pixelSize: 44 * Look.u; weight: Font.DemiBold; features: { "tnum": 1 } } }
-        Words { id: date; text: device.date; color: Look.dim; anchors.baseline: clock.baseline; font.pixelSize: 28 * Look.u }
+        // Makes room where the letters are large and there is more to say on the other side.
+        Words { id: date; visible: clock.width + implicitWidth + 2 * parent.spacing + Look.side < view.x; text: device.date; color: Look.dim; anchors.baseline: clock.baseline; font.pixelSize: 28 * Look.u }
         // Only where Weather and clock was told to show it here, and only where there is room.
         Row {
             id: sky
             anchors.verticalCenter: date.verticalCenter
-            visible: bells.glance.sign !== undefined && clock.width + date.width + width + 3 * parent.spacing + Look.side < view.x
+            visible: bells.glance.sign !== undefined && date.visible && clock.width + date.width + width + 3 * parent.spacing + Look.side < view.x
             spacing: 10 * Look.u
             Accessible.role: Accessible.StaticText
             Accessible.name: bells.glance.sign === undefined ? "" : bells.glance.warm + "°, " + bells.glance.place
@@ -24,7 +25,11 @@ FocusScope {
         }
     }
 
+    // Only what changes in it, or the row would be made anew with every word from the player.
+    readonly property bool plays: playing.plays
+    readonly property string heard: plays ? playing.now.title || playing.now.app || "" : ""
     readonly property var buttons: [
+        ...(plays ? [{ what: "playing", sign: "music", label: heard, say: qsTr("Playing now"), quiet: true }] : []),
         ...(device.update === "restart" ? [{ what: "update", sign: "update", label: qsTr("Update ready") }]
           : device.update === "installing" ? [{ what: "update", sign: "update", label: device.updateDone + "%" }] : []),
         ...(family.children.length ? [{ what: "who", sign: "people", label: "", say: qsTr("Who is watching") }] : []),
@@ -63,7 +68,7 @@ FocusScope {
             height: 72 * Look.u
             width: inside.width + 40 * Look.u
             radius: height / 2
-            color: chosen ? Look.text : modelData.label ? Look.deepAccent : Look.contrast ? Look.panel : "#14ffffff"
+            color: chosen ? Look.text : modelData.label && !modelData.quiet ? Look.deepAccent : Look.contrast ? Look.panel : "#14ffffff"
             border { width: Look.contrast ? 2 * Look.u : 0; color: Look.line }
             Behavior on color { ColorAnimation { duration: Look.quick } }
             Accessible.role: Accessible.Button
@@ -80,6 +85,8 @@ FocusScope {
                 Sign { name: button.modelData.sign; colour: button.chosen ? Look.onLight : Look.text; anchors.verticalCenter: parent.verticalCenter }
                 Words {
                     // What a sign means is said once the remote is on it.
+                    // With large letters there is only room for it as long as no other one says what it is.
+                    width: Math.min(implicitWidth, (!button.modelData.quiet || bar.width > 1600 * Look.u ? 420 : !bar.activeFocus || button.chosen ? 230 : 110) * Look.u)
                     visible: text !== ""
                     text: button.modelData.label || (button.chosen ? button.modelData.say : "")
                     color: button.chosen ? Look.onLight : Look.text

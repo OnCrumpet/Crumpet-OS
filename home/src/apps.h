@@ -83,7 +83,8 @@ public:
 
     Q_INVOKABLE void start(const QString &id);
     /// Opens the address in this app, also when that is open already.
-    Q_INVOKABLE void startWith(const QString &id, const QString &address);
+    /// `as`: the name, sign and colour of what was pressed, where that is not the app's own.
+    Q_INVOKABLE void startWith(const QString &id, const QString &address, const QVariantMap &as = {});
     /// Opens the app's page in Crumpet Market.
     Q_INVOKABLE void showInMarket(const QString &id);
     /// The picture of an app that is not installed, from the list of apps that Flatpak keeps here
@@ -114,7 +115,7 @@ Q_SIGNALS:
 private:
     void read();
     void save(const QStringList &row);
-    void begin(const QString &id, const QList<QUrl> &urls = {});
+    void begin(const QString &id, const QList<QUrl> &urls = {}, const QVariantMap &as = {});
     void run(const KService::Ptr &service, const QList<QUrl> &urls = {});
     QStringList siblings(const QString &id) const;
     void lookForGone(const QStringList &before);
@@ -144,5 +145,6 @@ private:
     QHash<QString, QString> m_along;   // other entries of the same app, and which one was asked for
     int m_removals = 0;
     QHash<QString, QElapsedTimer> m_left;
-    QHash<QString, QString> m_webNames;
+    struct Entry { QString name, path; };
+    QHash<QString, Entry> m_entries; // also of those that have just gone
 };

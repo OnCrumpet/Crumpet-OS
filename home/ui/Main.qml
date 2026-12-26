@@ -102,6 +102,7 @@ Window {
         onWanted: what => {
             if (what === "power") window.power()
             else if (what === "who") window.other()
+            else if (what === "playing") { const its = windows.windowOf(playing.now.id || ""); if (its) windows.goTo(its); else menu.show() }
             else window.showSettings(what === "update" ? "system" : what === "settings" ? "" : what)
         }
         onOptions: (app, isWindow, group) => window.options(app, isWindow, group)
@@ -207,7 +208,7 @@ Window {
                 width: 200 * Look.u; height: width
                 sourceSize: Qt.size(Math.ceil(width), Math.ceil(width))
                 source: starting.app.icon && !drawn.name ? Look.icon(starting.app.icon) : ""
-                Sign { id: drawn; anchors.fill: parent; size: parent.width; name: window.stage === "child" ? Games.drawn(starting.app).sign || "" : ""; visible: name !== "" }
+                Sign { id: drawn; anchors.fill: parent; size: parent.width; name: window.stage === "child" ? Games.drawn(starting.app).sign || "" : starting.app.sign || ""; visible: name !== "" }
                 scale: starting.shown ? 1 : 0.8
                 Behavior on scale { NumberAnimation { duration: Look.slow; easing.type: Easing.OutBack } }
             }
