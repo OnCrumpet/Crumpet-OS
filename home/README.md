@@ -44,7 +44,7 @@ Settings > Home screen has the colour of what stands out. The colours are in `ui
 **A small second picture.** In the quick menu, "Small picture in a corner" makes an app that is open small,
 over whatever is opened next: a camera or a stream during a film or a game. The remote stays with the large
 one. The quick menu lets the small one be heard too, moves it to another corner, changes places with the
-large one and closes it. The radio and Cast cannot be small. It is silent at first, only one is small at a time, and it is gone when somebody else is asked for. On the home screen it moves up beside the app's name, where it covers no tile, and is smaller still at the upper edge over the settings and the keyboard. Crumpet Browser has one window, so before a website opened from the home screen or the settings takes it from the small one, the TV asks. One opened from another app, such as Crumpet Market, Files or Help, still takes it without a question. `src/corner.h` has how it is made.
+large one and closes it. The radio and Cast cannot be small. It is silent at first, only one is small at a time, and it is gone when somebody else is asked for. On the home screen it moves up beside the app's name, where it covers no tile, beside a question or a menu it is no wider than there is room, and it is smaller still at the upper edge over the settings and the keyboard. Crumpet Browser has one window for all websites. A newer one keeps the small website in a corner of that window when another one opens, and is made small again when somebody goes somewhere else; the quick menu leads to what can be done with that one, which the browser does itself. With an older one the TV asks before a website opened from the home screen or the settings takes the window from the small one, and one opened from another app, such as Crumpet Market, Files or Help, takes it without a question. `src/corner.h` has how it is made.
 
 Only one app plays at a time, but for that small picture: when another begins, the home screen pauses the one before. Both have to tell
 the system, as below.
@@ -66,13 +66,16 @@ and updates, so a remote is enough for these.
 whole row in Settings > Home screen. The list is `starters` in `ui/HomePage.qml`. An app
 is shown in Crumpet Market, and nothing is added without the person. It has its own picture where
 Flatpak already keeps one on this device, and a drawing where not. Nothing is fetched for that.
-"TV: films and series" opens Pluto TV's website, and shows only in the countries of `freeTv` there: look at
+"TV: films and series" opens Pluto TV's website, and shows only in the countries of `films` in `ui/OnTv.qml`: look at
 https://pluto.tv/sitemap when you change that list. "News on TV" opens one broadcaster's page
-in YouTube for TVs, by country (`liveNews`): a broadcast's own address dies when a new one is started, the page's does not. What was taken off the row, or removed as an app, stays away until the row is switched on again.
+in YouTube for TVs, by country and in the language of the TV (`news` there): a broadcast's own address dies when a new one is started, the page's does not. What was taken off the row, or removed as an app, stays away until the row is switched on again. A removed website leaves the ready-made tile.
+
+What somebody likes to watch stands before the apps in the first row (`liked`). The first setup asks for
+it, and holding OK on such a tile in "Get started" puts it there too. They are not apps, so they are not moved and do not show that they are open: that shows on the browser or the radio.
 
 The keyboard on the screen follows the chosen keyboard and language. Holding OK on a letter offers
-the ones like it. Which letters there are is in `ui/letters.mjs`; Chinese signs come by their sound
-from ICU (`signsFor` in `setup/src/choose.cpp`), and Japanese has kana only. A terminal is among the
+the ones like it. Which letters there are is in `ui/letters.mjs`; Chinese words and signs come by their sound
+from the lists in `chinese/` and from ICU (`signsFor` in `setup/src/choose.cpp`), and Japanese has kana only. A terminal is among the
 system tools, which Settings > Home screen shows.
 
 Settings > Picture has a voice that reads the screen aloud: [how it works](../docs/READING-ALOUD.md).

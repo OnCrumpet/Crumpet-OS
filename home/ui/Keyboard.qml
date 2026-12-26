@@ -32,7 +32,7 @@ FocusScope {
     property int page: 0
     readonly property var letters: pages[Math.min(page, pages.length - 1)]
     /// What takes the place of the first row for a moment: letters like the one that was held, or
-    /// Chinese signs for what was typed.
+    /// Chinese words and signs for what was typed.
     property var choices: []
     property int choicesFrom: 0
     property bool held: false
@@ -51,8 +51,9 @@ FocusScope {
         const wide = lines.some(line => line.length > 10) ? 11 : 10
         const all = lines.map(line => line.map(c => ({ types: c, label: Letters.shown(c), wide: wide / line.length })))
         if (choices.length) {
-            const some = choices.slice(choicesFrom, choicesFrom + 9)
-            all[0] = [...some.map(c => ({ picks: c, label: Letters.shown(c), wide: wide / 10 })), ...(choices.length > 9 ? [{ does: "more", sign: "right", wide: wide / 10 }] : [])]
+            const one = wide / 10
+            all[0] = shownFrom(choicesFrom).map(at => ({ picks: choices[at], at: at, label: Letters.shown(choices[at]), wide: broad(choices[at]) * one }))
+            if (all[0].length < choices.length) all[0].push({ does: "more", sign: "right", wide: one })
         }
         const last = [...(marks || !letters.shift ? [] : [{ does: "shift", sign: letters.upName ? "" : "shift", label: letters.upName || "", on: upper }]),
             ...(pages.length > 1 && !marks ? [{ does: "page", label: pages[(page + 1) % pages.length].name }] : []),
@@ -62,6 +63,15 @@ FocusScope {
         last.forEach(key => key.wide = each)
         last.splice(-2, 0, { types: " ", label: qsTr("space"), wide: wide - each * last.length })
         return [...all, last]
+    }
+    /// As many keys as the word needs, one for up to two signs.
+    function broad(word) { return Math.max(1, 0.4 + 0.32 * word.length) }
+    /// Which choices there is room for, from this one on.
+    function shownFrom(at) {
+        let room = 9
+        const some = []
+        for (; at < choices.length && (room -= broad(choices[at])) > -0.01; at++) some.push(at)
+        return some
     }
     /// Each key when one comes to it, and what was typed, but of a password only how much.
     readonly property var spoken: {
@@ -82,9 +92,9 @@ FocusScope {
         title = what.title; about = typeof what.about === "function" ? Qt.binding(what.about) : what.about || ""; aboutAloud = about; secret = !!what.secret; pad = !!what.pad; address = !!what.address; least = what.least || 0; leads = !!what.leads; done = what.done
         no = what.no || null; topic = what.topic || ""; finishes = what.finish || qsTr("Join")
         text = what.text || ""; sound = ""; seen = early = false; capital = !!what.capital; marks = false
-        // A name is written in one's own letters, a password hardly ever.
+        // A name is written in one's own letters, and so is what somebody looks for (`own`), a password hardly ever.
         const latin = pages.findIndex(one => one.latin)
-        page = capital || latin < 0 ? 0 : latin
+        page = capital || what.own || latin < 0 ? 0 : latin
         upper = startsLarge()
         forget()
         // The 5 in the middle, or the first letter or digit.
@@ -124,11 +134,12 @@ FocusScope {
         if (found && found.signs.length) { offer(found.signs, false); taken = found.letters }
         else forget()
     }
-    property int taken: 0
-    function pick(sign) {
-        if (held) { text = text.slice(0, -1) + sign; forget(); return }
-        text += sign
-        sound = sound.slice(taken)
+    /// For each choice, how many of the typed letters it stands for.
+    property var taken: []
+    function pick(at) {
+        if (held) { text = text.slice(0, -1) + choices[at]; forget(); return }
+        text += choices[at]
+        sound = sound.slice(taken[at])
         look()
         if (row === 0) column = 0
     }
@@ -168,15 +179,15 @@ FocusScope {
     function put(letter) {
         if (held) forget()
         if (!pad && letters.sounds && !marks && /^[a-z']$/.test(letter)) { sound += letter; look() }
-        else if (sound && letter === " " && choices.length) pick(choices[0])
+        else if (sound && letter === " " && choices.length) pick(0)
         else {
             if (sound) { text += sound; sound = ""; forget() }
             text = letters.joins && !marks ? Letters.join(text, letter) : text + letter
         }
     }
     function hit(key) {
-        if (key.picks) { pick(key.picks); return }
-        if (key.does === "more") { choicesFrom = choicesFrom + 9 < choices.length ? choicesFrom + 9 : 0; column = 0; return }
+        if (key.picks) { pick(key.at); return }
+        if (key.does === "more") { const next = choicesFrom + shownFrom(choicesFrom).length; choicesFrom = next < choices.length ? next : 0; column = 0; return }
         if (key.types) {
             lastTyped = key.types
             put(key.types)
@@ -304,7 +315,7 @@ FocusScope {
             readonly property bool few: board.least > 1 && board.whole.length < board.least
             opacity: few || !board.pad ? 1 : 0
             text: few ? board.atLeast
-                : board.letters.sounds ? qsTr("Type a name the way it sounds, then choose its signs in the row at the top.")
+                : board.letters.sounds ? qsTr("Type the way it sounds, or only the first letters, then choose in the row at the top.")
                 : board.letters.joins ? "" : qsTr("Hold OK on a letter for others like it.")
         }
     }

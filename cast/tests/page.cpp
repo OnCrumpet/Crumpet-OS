@@ -184,6 +184,26 @@ private Q_SLOTS:
         QVERIFY(!page.window->isVisible());
         QVERIFY(page.always.open() && !page.always.on());
     }
+    /// The home screen's settings and the first setup write these files (home/src/casting.cpp).
+    void followsTheHomeScreensSettings()
+    {
+        Page page;
+        opened(page);
+        const auto at = [&](const QString &name) { return page.folder.filePath(u"settings/"_s + name); };
+        const auto shown = [&] {
+            QStringList all;
+            Page::look(page.window->contentItem(), [&](const QQuickItem *item) { if (item->property("text") == ready) all << item->property("state").toString(); });
+            all.removeAll(QString()); // Its text is an item of its own.
+            return all;
+        };
+        QCOMPARE(shown(), QStringList{u"Off"_s});
+        QVERIFY(QFile(at(u"chosen"_s)).open(QFile::WriteOnly) && QFile(at(u"always"_s)).open(QFile::WriteOnly));
+        QTRY_COMPARE(shown(), QStringList{u"On"_s});
+        // The app has nothing left to ask.
+        QVERIFY(!page.always.open());
+        QVERIFY(QFile::remove(at(u"always"_s)));
+        QTRY_COMPARE(shown(), QStringList{u"Off"_s});
+    }
     void asksOnceWhenClosed_data()
     {
         QTest::addColumn<QList<Qt::Key>>("keys");

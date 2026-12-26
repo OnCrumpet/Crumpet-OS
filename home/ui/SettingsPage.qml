@@ -81,12 +81,15 @@ FocusScope {
         const lines = [{ kind: "says", sign: network.kind === "cable" ? "cable" : network.kind === "wifi" ? strengthSign(network.strength) : "offline",
             label: network.kind === "none" ? qsTr("Not connected") : network.kind === "cable" ? qsTr("Connected by cable") : qsTr("Connected to %1").arg(network.name),
             about: network.address ? qsTr("Address %1").arg(network.address) : "" }]
+        const phones = !casting.able ? [] : [{ kind: "switch", label: qsTr("Phones and computers always find this TV"), sign: "nearby", value: casting.on,
+            about: qsTr("For casting. If this is off, they find it only while “Cast to this TV” is open. You are asked here before a new one may show anything."),
+            run: () => { if (!casting.choose(!casting.on)) page.tell(qsTr("That did not work"), qsTr("This could not be kept. The storage may be full.")) } }]
         if (!network.hasWifi) {
             lines.push({ kind: "says", sign: "wifi-3", label: qsTr("This device has no Wi-Fi"),
                 about: network.kind === "cable" ? qsTr("The cable is all it needs. A USB adapter can add Wi-Fi.") : qsTr("Plug in a network cable, or add Wi-Fi with a USB adapter.") })
-            return lines
+            return [...lines, ...phones]
         }
-        lines.push({ kind: "switch", label: qsTr("Wi-Fi"), value: network.wifiOn, run: () => network.wifiOn = !network.wifiOn })
+        lines.push({ kind: "switch", label: qsTr("Wi-Fi"), value: network.wifiOn, run: () => network.wifiOn = !network.wifiOn }, ...phones)
         if (network.wifiOn) {
             lines.push({ kind: "head", label: network.networks.length ? qsTr("Networks") : qsTr("Looking for networks") })
             for (const n of network.networks)

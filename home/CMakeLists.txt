@@ -24,7 +24,7 @@ target_link_libraries(decide PUBLIC Qt6::Core)
 add_library(choose STATIC setup/src/choose.cpp setup/src/things.cpp)
 target_link_libraries(choose PUBLIC Qt6::Core PRIVATE ICU::i18n ICU::uc)
 
-add_executable(crumpet-setup setup/src/main.cpp setup/src/looks.cpp setup/src/setup.cpp src/aloud.cpp src/network.cpp src/bluetooth.cpp src/pads.cpp src/pictures.cpp)
+add_executable(crumpet-setup setup/src/main.cpp setup/src/looks.cpp setup/src/setup.cpp src/aloud.cpp src/casting.cpp src/network.cpp src/bluetooth.cpp src/pads.cpp src/pictures.cpp)
 target_compile_definitions(crumpet-setup PRIVATE SHARE_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home")
 target_link_libraries(crumpet-setup PRIVATE choose decide Qt6::Quick Qt6::DBus Qt6::Svg KF6::ConfigCore KF6::NetworkManagerQt KF6::BluezQt)
 
@@ -76,6 +76,7 @@ install(TARGETS keep cover RUNTIME DESTINATION lib/crumpet-setup)
 # Plain files on purpose, not built into the program: whoever wants to change them can.
 install(DIRECTORY ui DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home)
 install(FILES setup/Setup.qml setup/SoundPage.qml setup/Practice.qml setup/FirstRemote.qml setup/Offer.qml DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/setup)
+install(DIRECTORY chinese DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home PATTERN "*.py" EXCLUDE)
 install(DIRECTORY setup/words DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-home/setup)
 install(PROGRAMS setup/start DESTINATION lib/crumpet-setup)
 install(FILES setup/kwinrc DESTINATION ${CMAKE_INSTALL_DATADIR}/crumpet-setup/xdg)
@@ -100,7 +101,7 @@ pkg_check_modules(PULSE REQUIRED IMPORTED_TARGET libpulse libpulse-mainloop-glib
 pkg_check_modules(OPUS REQUIRED IMPORTED_TARGET opusfile)
 
 add_executable(crumpet-home
-    src/main.cpp src/agent.cpp src/aloud.cpp src/door.cpp src/apps.cpp src/windows.cpp src/keys.cpp src/pads.cpp src/pointer.cpp src/sound.cpp
+    src/main.cpp src/agent.cpp src/aloud.cpp src/casting.cpp src/door.cpp src/apps.cpp src/windows.cpp src/keys.cpp src/pads.cpp src/pointer.cpp src/sound.cpp
     src/network.cpp src/device.cpp src/notices.cpp src/pictures.cpp src/tv.cpp src/bluetooth.cpp src/family.cpp
     src/playing.cpp src/corner.cpp src/hush.cpp src/progress.cpp src/batteries.cpp src/clicks.cpp src/music.cpp src/sharper.cpp src/listen.cpp setup/src/setup.cpp weather/src/clock.cpp)
 target_compile_definitions(crumpet-home PRIVATE UI_DIR="${CMAKE_INSTALL_FULL_DATADIR}/crumpet-home/ui")
@@ -121,6 +122,10 @@ add_executable(listen-test tests/listen.cpp src/listen.cpp)
 target_compile_definitions(listen-test PRIVATE SPEECH_DIR="${CMAKE_CURRENT_SOURCE_DIR}/speech")
 target_link_libraries(listen-test PRIVATE decide Qt6::Test)
 add_test(NAME listen COMMAND listen-test)
+add_executable(casting-test tests/casting.cpp src/casting.cpp)
+target_link_libraries(casting-test PRIVATE Qt6::Test)
+target_compile_definitions(casting-test PRIVATE CAST_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../cast")
+add_test(NAME casting COMMAND casting-test)
 add_executable(playing-test tests/playing.cpp src/playing.cpp)
 target_link_libraries(playing-test PRIVATE Qt6::DBus Qt6::Test)
 add_test(NAME playing COMMAND dbus-run-session -- $<TARGET_FILE:playing-test>)

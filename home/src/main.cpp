@@ -24,6 +24,7 @@
 #include "playing.h"
 #include "progress.h"
 #include "sharper.h"
+#include "casting.h"
 #include "sound.h"
 #include "tv.h"
 #include "saves.h"
@@ -109,6 +110,7 @@ int main(int argc, char **argv)
     Batteries batteries;
     Clicks clicks(share + u"/clicks"_s);
     Sharper sharper;
+    Casting casting(Casting::AtOnce);
     Aloud aloud;
     Ask asker(share + u"/ask"_s, QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/crumpet-browser"_s);
     Listen listen;
@@ -125,17 +127,24 @@ int main(int argc, char **argv)
     Corner corner(&windows, &apps, &playing, [&family] { return family.who() == "grown"_L1; });
     Pin systemPin(Pin::System);
     // Held here and not in the interface, which people may have changed.
+    QString last = u"not known yet"_s;
     const auto hold = [&] {
         const QVariantMap child = family.child().toMap();
         const bool grown = family.who() == "grown"_L1;
         // A child's time is counted for what is in front, and a grown-up's film is not theirs. Main.qml ends it
         // sooner, when the remote is handed over, and says when a grown-up is back.
-        if (!grown)
+        // Not each time their minutes are counted: what a child opens is to be heard.
+        const bool other = family.who() != last;
+        last = family.who();
+        if (other && !grown)
             corner.end();
         const QStringList may = child.value(u"apps"_s).toStringList();
         apps.hold(!grown, may, child.value(u"id"_s).toString(), family.lent());
         // While nobody has said who they are, what the grown-ups left open stays open, covered.
         windows.hold(family.who(), !child.isEmpty(), family.lent() ? may + QStringList{decide::casting} : may);
+        // Main.qml may have said it before this ended. Only now are the grown-ups' windows held back.
+        if (const QVariant left = child.value(u"left"_s); other && !child.isEmpty() && (left.isNull() || left.toInt() > 0))
+            corner.back();
     };
     QObject::connect(&family, &Family::changed, &apps, hold);
     QObject::connect(&family, &Family::changed, &apps, [&, tidied = false]() mutable {
@@ -199,6 +208,7 @@ int main(int argc, char **argv)
         context->setContextProperty(u"clicks"_s, &clicks);
         context->setContextProperty(u"music"_s, &music);
         context->setContextProperty(u"sharper"_s, &sharper);
+        context->setContextProperty(u"casting"_s, &casting);
         context->setContextProperty(u"aloud"_s, &aloud);
         context->setContextProperty(u"door"_s, &door);
         context->setContextProperty(u"asker"_s, &asker);

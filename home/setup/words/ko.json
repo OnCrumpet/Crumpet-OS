@@ -112,7 +112,7 @@
  "Other letters": "다른 글자",
  "More": "더 보기",
  "Hold OK on a letter for others like it.": "글자에서 OK를 길게 누르면 비슷한 글자가 나옵니다.",
- "Type a name the way it sounds, then choose its signs in the row at the top.": "이름을 소리 나는 대로 입력한 뒤 맨 윗줄에서 한자를 고르세요.",
+ "Type the way it sounds, or only the first letters, then choose in the row at the top.": "소리 나는 대로 또는 첫 글자만 입력한 뒤 맨 윗줄에서 고르세요.",
  "Left and right go to the next letter.": "왼쪽과 오른쪽으로 다음 글자로 이동합니다.",
  "What it sends by itself": "기기가 스스로 보내는 것",
  "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "업데이트와 시간, 인터넷이 되는지를 확인합니다. 이름이나 사용 내용은 보내지 않습니다. 모든 웹사이트와 마찬가지로 서버는 인터넷 주소를 볼 수 있습니다.",
@@ -128,5 +128,17 @@
  "Try these buttons now, or press %1 to start.": "지금 이 버튼을 눌러 보거나 %1 버튼을 눌러 시작하세요.",
  "Press %1 on an app": "앱에서 %1 버튼 누르기",
  "Without the internet": "인터넷이 없을 때",
- "What is on this device goes on working: your own photos, films and music, and apps that need no internet.": "이 기기에 있는 것은 계속 작동합니다. 내 사진, 영화, 음악과 인터넷이 필요 없는 앱입니다."
+ "What is on this device goes on working: your own photos, films and music, and apps that need no internet.": "이 기기에 있는 것은 계속 작동합니다. 내 사진, 영화, 음악과 인터넷이 필요 없는 앱입니다.",
+ "News on TV": "TV 뉴스",
+ "TV: films and series": "TV: 영화와 시리즈",
+ "News on the radio": "라디오 뉴스",
+ "What do you like to watch?": "무엇을 즐겨 보시나요?",
+ "What you choose stands first on the home screen. You can skip this.": "고른 것은 홈 화면 맨 앞에 놓입니다. 건너뛰어도 됩니다.",
+ "Should phones and computers always find this TV?": "휴대폰과 컴퓨터가 이 TV를 항상 찾을 수 있게 할까요?",
+ "They can then cast photos, films and music to it, from an app that can.": "그러면 캐스트할 수 있는 앱에서 사진, 영화, 음악을 이 TV로 보낼 수 있습니다.",
+ "Others on your network see its name too. You are asked here before a new one may show anything.": "네트워크의 다른 사람에게도 이 TV의 이름이 보입니다. 새 기기가 무언가를 표시하기 전에 여기서 먼저 묻습니다.",
+ "Yes, always": "예, 항상",
+ "Only while “Cast to this TV” is open": "“이 TV로 캐스트”가 열려 있을 때만",
+ "That is an app on the home screen.": "홈 화면에 있는 앱입니다.",
+ "This could not be kept. The storage may be full.": "저장하지 못했습니다. 저장 공간이 가득 찼을 수 있습니다."
 }

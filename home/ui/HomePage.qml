@@ -8,7 +8,7 @@ FocusScope {
     property string moving: ""
 
     readonly property var groups: [
-        { name: "home", title: "", list: apps.home },
+        { name: "home", title: "", list: [...liked, ...apps.home] },
         { name: "start", title: qsTr("Get started"), list: starters },
         { name: "others", title: qsTr("More apps"), list: apps.others },
         { name: "tools", title: qsTr("System tools"), list: device.showTools ? apps.tools : [] },
@@ -19,29 +19,13 @@ FocusScope {
     // app: its name in Crumpet Market, which is the one on Flathub.
     readonly property string browser: "io.github.oncrumpet.browser"
     readonly property string radio: "io.github.oncrumpet.radio"
-    // Where Pluto TV shows its channels: the regions on pluto.tv/sitemap (December 2026) with the 17 countries it named
-    // for Latin America, Canada, where it was seen, and Spain, from the press. Elsewhere it would open on an apology.
-    // The name says what is inside, as nobody knows what a "free channel" has. No news: that page shows none at first, and who came for it was disappointed.
-    readonly property var freeTv: "US CA BR DE AT CH FR IT ES DK NO SE AR BO CL CO CR DO EC GT HN MX NI PA PE PY SV UY VE".split(" ")
-    // A broadcaster's own page in YouTube for TVs, which keeps its address when the broadcast gets a new one. The remote is on
-    // its live broadcast there, and OK fills the screen. Public broadcasters first, where they had one on 26 December 2026; then
-    // the Euronews of the language, which many countries know, or what most know there. Elsewhere there is no tile.
-    readonly property var liveNews: {
-        const list = { CA: ["CBC News", "UCuFFtHWoLl5fauMMD5Ww2jA"], US: ["ABC News", "UCBi2mrWuNuyYy4gbM6fU18Q"], AU: ["ABC News (Australia)", "UCVgO39Bk5sMo66-6o6Spn6Q"],
-            GB: ["Sky News", "UCoMdktPbSTixAyNGwb-UYkQ"], FR: ["franceinfo", "UCO6K_kkdP-lnSCiO3tPx7WA"], ES: ["RTVE Noticias", "UC7QZIf0dta-XPXsp9Hv4dTw"],
-            IT: ["euronews", "UC1mX9vuLOYf8fhaXS_KcDRg"], PT: ["euronews", "UCUmEPYxmnyQDeRUcFkslmQw"], BR: ["CNN Brasil", "UCvdwhh_fDyWccR42-rReZLw"],
-            JP: ["ANN News", "UCGCZAYq5Xxojl_tSXcVJhiQ"], KR: ["YTN", "UChlgI3UHCOnwUGzWzbJ3H5w"], IN: ["DD News", "UCKwucPzHZ7zCUIf7If-Wo1g"], TR: ["TRT Haber", "UCBgTP2LOFVPmq15W-RH-WXA"] }
-        list.IE = list.GB
-        for (const country of ["DE", "AT"]) list[country] = ["euronews", "UCACdxU3VrJIJc7ujxtHWs1w"]
-        for (const country of "MX AR BO CL CO CR DO EC GT HN NI PA PE PY SV UY VE".split(" ")) list[country] = ["DW Español", "UCT4Jg8h03dD0iN3Pb5L0PMA"]
-        return list[place.country] || null
-    }
+    OnTv { id: onTv; country: place.country; language: place.language }
     readonly property var ideas: [
         // Its own page for TVs works with a remote. Most sites are made for a mouse.
         { id: "youtube", web: "https://www.youtube.com/tv", name: "YouTube", about: qsTr("No account? Choose “More options”, then “Watch as guest”."), sign: "film", colour: "#7a3b52" },
-        { id: "freetv", web: "https://pluto.tv/live-tv", only: freeTv, name: qsTr("TV: films and series"), about: qsTr("Free channels on Pluto TV, with adverts. No account needed."), sign: "screen", colour: "#2f4f7a" },
-        { id: "tvnews", web: liveNews ? "https://www.youtube.com/tv#/channel?c=" + liveNews[1] : "", only: liveNews ? [place.country] : [], name: qsTr("News on TV"),
-            about: liveNews ? qsTr("%1 on YouTube. Press OK once more there.").arg(liveNews[0]) : "", sign: "news", colour: "#6b2f3a" },
+        { id: "freetv", web: "https://pluto.tv/live-tv", there: onTv.films, name: qsTr("TV: films and series"), about: qsTr("Free channels on Pluto TV, with adverts. No account needed."), sign: "screen", colour: "#2f4f7a" },
+        { id: "tvnews", web: onTv.news ? "https://www.youtube.com/tv#/channel?c=" + onTv.news[1] : "", there: !!onTv.news, name: qsTr("News on TV"),
+            about: onTv.news ? qsTr("%1 on YouTube. Press OK once more there.").arg(onTv.news[0]) : "", sign: "news", colour: "#6b2f3a" },
         { id: "sites", web: "", name: qsTr("Other websites"), about: qsTr("Type an address or search, in Crumpet Browser."), sign: "globe", colour: "#2f5f73" },
         { id: radio, ours: true, sign: "music", colour: "#4a5a34" },
         // The radio app opens at the news stations of the country. It plays nothing by itself.
@@ -54,17 +38,24 @@ FocusScope {
     ]
     /// The one that stands for the same thing as this app, if any.
     function ideaOf(app) { return ideas.find(one => one.id === app.id || (one.web && app.web && one.name === app.name)) || null }
-    readonly property var starters: {
+    /// Before an app is removed: what stands for the same thing is not offered again at once. A website was there beside it all
+    /// the time, and who had two now wants the other.
+    function removing(app) { const idea = ideaOf(app); if (idea && !idea.web) device.refuse(idea.id) }
+    /// What there is of them here, whether or not somebody took it off the row.
+    readonly property var fitting: {
         const here = id => apps.home.find(a => a.id === id) || apps.others.find(a => a.id === id)
         const has = id => !!here(id)
-        return !device.suggests ? [] : ideas.filter(one => !device.refused.includes(one.id)).filter(one => one.id === "children" ? family.works && family.canPin && !family.children.length
+        return ideas.filter(one => one.id === "children" ? family.works && family.canPin && !family.children.length
             : one.setting ? bluetooth.able && !bluetooth.devices.some(d => d.paired)
-            : one.station ? has(radio) : one.ours ? has(one.id) : one.web !== undefined ? has(browser) && (!one.only || one.only.includes(place.country)) : one.find ? has(one.id) : has("io.github.oncrumpet.market") && !has(one.id) && (!one.machine || one.machine === device.machine))
+            : one.station ? has(radio) : one.ours ? has(one.id) : one.web !== undefined ? has(browser) && one.there !== false : one.find ? has(one.id) : has("io.github.oncrumpet.market") && !has(one.id) && (!one.machine || one.machine === device.machine))
             // One of ours that is there already has a name and a sentence of its own, in every language.
             .map(one => { const app = one.ours ? here(one.id) : null; return app ? Object.assign({}, one, { name: app.name, about: app.about || "" }) : one })
             // Its own picture says more than a drawing, where this device has one.
             .map(one => { const icon = one.id.includes(".") ? apps.pictureOf(one.id) : ""; return icon ? Object.assign({}, one, { icon: icon, sign: "" }) : one })
     }
+    /// What somebody likes to watch or hear, chosen in the first setup or here. It stands before the apps.
+    readonly property var liked: device.liked.map(id => fitting.find(one => one.id === id)).filter(one => one).map(one => Object.assign({ idea: true }, one))
+    readonly property var starters: device.suggests ? fitting.filter(one => !device.refused.includes(one.id) && !device.liked.includes(one.id)) : []
     /// With a number that is new each time before the "#": where only what follows it changes, an open page doesn't load again,
     /// and YouTube stays where it was.
     function anew(address) { return address.replace("#", "?a=" + Date.now() + "#") }
@@ -132,7 +123,7 @@ FocusScope {
     function toStart() {
         moving = ""
         const first = rowOf("home")
-        if (first && apps.home.length) first.goTo(apps.home[0].id)
+        if (first && first.list.length) first.goTo(first.list[0].id)
         const open = rowOf("open")
         if (open) open.rewind()
         go(shown.length ? shown[0].name : "bar")
@@ -145,6 +136,7 @@ FocusScope {
         if (!wasAt) wasAt = { at: at, row: lastRow, id: first && first.chosen ? first.chosen.id : "" }
         // It was started here, also as a website in the browser.
         if (wasAt.at === "home" && windows.windowOf(wasAt.id) === one.window) { first.goTo(wasAt.id); mark("home") }
+        else if (wasAt.at === "home" && liked.some(a => a.id === wasAt.id && one.id === (a.web ? browser : a.station ? radio : ""))) { first.goTo(wasAt.id); mark("home") }
         // Always the same place for the same app, wherever it was opened.
         else if (apps.home.some(a => a.id === one.id)) { first.goTo(one.id); mark("home") }
         else if (open) { open.goTo(one.window); mark("open") }
@@ -340,7 +332,7 @@ FocusScope {
                     onActiveFocusChanged: if (activeFocus) { page.at = name; page.lastRow = name }
                     onOpened: app => {
                         if (page.moving) { page.moving = ""; return }
-                        if (name === "start") { page.begin(app); return }
+                        if (name === "start" || app.idea) { page.begin(app); return }
                         const open = app.window || windows.windowOf(app.id)
                         if (open) windows.goTo(open)
                         else apps.start(app.id)
@@ -370,7 +362,6 @@ FocusScope {
         radius: height / 2
         color: chosen ? Look.text : "#14ffffff"
         border { width: chosen ? 0 : 1; color: Look.line }
-        Behavior on color { ColorAnimation { duration: Look.quick } }
         Accessible.role: Accessible.Button
         Accessible.name: device.news.title || ""
         readonly property var spoken: [device.news.title]

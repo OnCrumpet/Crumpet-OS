@@ -112,7 +112,7 @@
  "Other letters": "其他字母",
  "More": "更多",
  "Hold OK on a letter for others like it.": "在字母上按住 OK 可显示相近的字母。",
- "Type a name the way it sounds, then choose its signs in the row at the top.": "输入拼音，然后在最上面一行选字。",
+ "Type the way it sounds, or only the first letters, then choose in the row at the top.": "输入拼音或拼音首字母，然后在最上面一行选择。",
  "Left and right go to the next letter.": "左右键跳到下一个字母。",
  "What it sends by itself": "设备自动发送的内容",
  "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "它会查询更新和时间，并检查网络是否可用。它不会发送姓名，也不会发送您所做的事情。与访问任何网站一样，服务器会看到您的网络地址。",
@@ -128,5 +128,17 @@
  "Try these buttons now, or press %1 to start.": "现在就试试这些按键，或按 %1 开始。",
  "Press %1 on an app": "在应用上按 %1",
  "Without the internet": "没有互联网时",
- "What is on this device goes on working: your own photos, films and music, and apps that need no internet.": "此设备上的内容仍可使用：您自己的照片、电影和音乐，以及不需要互联网的应用。"
+ "What is on this device goes on working: your own photos, films and music, and apps that need no internet.": "此设备上的内容仍可使用：您自己的照片、电影和音乐，以及不需要互联网的应用。",
+ "News on TV": "电视新闻",
+ "TV: films and series": "电视：电影和剧集",
+ "News on the radio": "电台新闻",
+ "What do you like to watch?": "您喜欢看什么？",
+ "What you choose stands first on the home screen. You can skip this.": "您选择的内容会排在主屏幕最前面。也可以跳过。",
+ "Should phones and computers always find this TV?": "要让手机和电脑随时都能找到这台电视吗？",
+ "They can then cast photos, films and music to it, from an app that can.": "这样它们就能通过支持投放的应用，把照片、电影和音乐投放到这台电视。",
+ "Others on your network see its name too. You are asked here before a new one may show anything.": "您网络中的其他人也会看到它的名称。新设备显示任何内容之前，都会先在这里询问您。",
+ "Yes, always": "是，随时",
+ "Only while “Cast to this TV” is open": "仅在“投放到这台电视”打开时",
+ "That is an app on the home screen.": "这是主屏幕上的一个应用。",
+ "This could not be kept. The storage may be full.": "无法保存。存储空间可能已满。"
 }

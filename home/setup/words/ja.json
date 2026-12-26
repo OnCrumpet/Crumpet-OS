@@ -112,7 +112,7 @@
  "Other letters": "ほかの文字",
  "More": "もっと見る",
  "Hold OK on a letter for others like it.": "文字の上で OK を長押しすると、似た文字が出ます。",
- "Type a name the way it sounds, then choose its signs in the row at the top.": "読みを入力してから、上の行で漢字を選びます。",
+ "Type the way it sounds, or only the first letters, then choose in the row at the top.": "読み、または頭文字だけを入力してから、上の行で選びます。",
  "Left and right go to the next letter.": "左右で次の文字へ移動します。",
  "What it sends by itself": "自動で送信するもの",
  "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "更新の有無、時刻、インターネットにつながるかを確認します。名前や操作の内容は送信しません。どのウェブサイトとも同じように、サーバーにはインターネットアドレスが見えます。",
@@ -128,5 +128,17 @@
  "Try these buttons now, or press %1 to start.": "今すぐこれらのボタンを試すか、%1を押して始めてください。",
  "Press %1 on an app": "アプリの上で%1を押す",
  "Without the internet": "インターネットがないとき",
- "What is on this device goes on working: your own photos, films and music, and apps that need no internet.": "このデバイスにあるものは引き続き使えます。自分の写真、映画、音楽と、インターネットを必要としないアプリです。"
+ "What is on this device goes on working: your own photos, films and music, and apps that need no internet.": "このデバイスにあるものは引き続き使えます。自分の写真、映画、音楽と、インターネットを必要としないアプリです。",
+ "News on TV": "テレビのニュース",
+ "TV: films and series": "テレビ：映画とシリーズ",
+ "News on the radio": "ラジオのニュース",
+ "What do you like to watch?": "どんなものを見るのが好きですか？",
+ "What you choose stands first on the home screen. You can skip this.": "選んだものはホーム画面の最初に並びます。スキップもできます。",
+ "Should phones and computers always find this TV?": "スマホやパソコンからいつでもこのテレビが見つかるようにしますか？",
+ "They can then cast photos, films and music to it, from an app that can.": "対応するアプリから、写真、映画、音楽をこのテレビにキャストできるようになります。",
+ "Others on your network see its name too. You are asked here before a new one may show anything.": "同じネットワークのほかの人にも名前が見えます。新しい機器が何かを表示する前に、ここで確認します。",
+ "Yes, always": "はい、いつでも",
+ "Only while “Cast to this TV” is open": "「このテレビにキャスト」を開いている間だけ",
+ "That is an app on the home screen.": "ホーム画面にあるアプリです。",
+ "This could not be kept. The storage may be full.": "保存できませんでした。ストレージがいっぱいかもしれません。"
 }

@@ -52,6 +52,7 @@ Item {
         signal couldNotJoin(string name, string why, bool wrongPassword)
         function look() {}
     }
+    QtObject { id: casting; property bool able: true; property bool on: false; property bool keeps: true; property var asked: []; function choose(yes) { asked = [...asked, yes]; if (keeps) on = yes; return keeps } }
     QtObject { id: things; property var plugged: []; property bool keyboard: false; property bool tvRemote: false }
     QtObject { id: pads; property var buttons: ({}); signal homeButton(bool down); signal homeButtonGone }
     QtObject {
@@ -99,6 +100,7 @@ Item {
             device.ownHome = true
             setup.finished = setup.protects = false
             setup.answers = []
+            casting.able = casting.keeps = true; casting.on = false; casting.asked = []
             network.kind = "cable"
             speakers.outputs = []; speakers.asked = ""
             trialSound.played = []; trialSound.stopped = 0
@@ -200,6 +202,87 @@ Item {
             compare(window.page, "language")
             send(Qt.Key_Escape)
             verify(!aloud.on)
+        }
+        function test_phonesFindItOnlyAfterAYes() {
+            const at = () => lines().list[lines().currentIndex].label
+            window.open("phones")
+            // Whoever only presses OK leaves it as it was.
+            verify(at().startsWith("Only while"))
+            hears()
+            send(Qt.Key_Return)
+            compare(casting.asked, [false])
+            compare(window.page, "watch")
+            window.open("phones")
+            hears()
+            send(Qt.Key_Up)
+            send(Qt.Key_Return)
+            compare(casting.asked, [false, true])
+            compare(window.page, "watch")
+            // Who comes back finds what they chose.
+            window.open("phones")
+            compare(at(), "Yes, always")
+            // It stays until it is kept.
+            casting.on = casting.keeps = false
+            window.open("phones")
+            hears()
+            send(Qt.Key_Up)
+            send(Qt.Key_Return)
+            compare(window.page, "phones")
+            verify(window.trouble !== "" && window.deaf)
+        }
+        function test_phonesAreAskedAboutWhereTheyCanFindIt() {
+            const next = from => { window.open(from); window.go(1); return window.page }
+            compare(next("keyboard"), "phones")
+            network.kind = "wifi"
+            compare(next("network"), "phones")
+            network.kind = "none"
+            compare(next("network"), "watch")
+            network.kind = "cable"
+            casting.able = false
+            verify(!window.pages.includes("phones"))
+            compare(next("keyboard"), "watch")
+            casting.able = true
+            setup.edition = "desk"
+            verify(!window.pages.includes("phones"))
+            setup.edition = "tv"
+            // The app is there with Bigscreen too.
+            device.ownHome = false
+            verify(window.pages.includes("phones"))
+        }
+        function test_itAsksWhatOneLikesToWatch() {
+            const before = setup.country
+            setup.country = "CA"
+            window.open("watch")
+            const names = () => window.linesNow().filter(line => line.kind === "switch").map(line => line.label)
+            compare(names(), ["News on TV", "YouTube", "TV: films and series", "News on the radio"])
+            compare(lines().list[lines().currentIndex].label, "Continue")
+            // Not in a language they cannot follow.
+            setup.language = "zh"
+            verify(!names().includes("News on TV"))
+            setup.language = "en"
+            // As with a remote: on, off again, and one that stays.
+            const on = () => window.linesNow().filter(line => line.value).map(line => line.label)
+            tryVerify(() => !lines().deaf)
+            send(Qt.Key_Down); send(Qt.Key_Return)
+            compare(device.liked, ["tvnews"])
+            compare(on(), ["News on TV"])
+            send(Qt.Key_Return)
+            compare(device.liked, [])
+            send(Qt.Key_Down); send(Qt.Key_Return)
+            compare(device.liked, ["youtube"])
+            compare(lines().list[lines().currentIndex].label, "YouTube")
+            device.liked = []
+            setup.country = "CN"
+            compare(names(), ["YouTube", "News on the radio"])
+            device.liked = ["youtube"]
+            compare(window.linesNow().filter(line => line.value).map(line => line.label), ["YouTube"])
+            device.liked = []
+            setup.country = before
+            // Bigscreen has no such row.
+            device.ownHome = false
+            window.open("language")
+            verify(!window.pages.includes("watch"))
+            device.ownHome = true
         }
         function test_aKeyLeadsToItsCountry() {
             window.open("country")
@@ -366,6 +449,11 @@ Item {
             setup.protects = true
             network.kind = "none"
             window.open("network")
+            hears()
+            send(Qt.Key_Return)
+            compare(window.page, "watch")
+            send(Qt.Key_Return)
+            compare(window.page, "watch")
             hears()
             send(Qt.Key_Return)
             compare(window.page, "protection")

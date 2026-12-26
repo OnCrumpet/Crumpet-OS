@@ -17,6 +17,7 @@ FocusScope {
     visible: opacity > 0
     opacity: 0
     Behavior on opacity { NumberAnimation { duration: Look.quick } }
+    readonly property real wide: 720 * Look.u
     readonly property bool shown: opacity === 1 || activeFocus
 
     // Also a press that leads nowhere shows that somebody is there.
@@ -52,7 +53,7 @@ FocusScope {
     TapHandler { onTapped: sheet.leave() }
     Rectangle {
         anchors.centerIn: parent
-        width: 720 * Look.u
+        width: sheet.wide
         height: inside.height + 80 * Look.u
         radius: 28 * Look.u
         color: Look.surface

@@ -112,7 +112,7 @@
  "Other letters": "Autres lettres",
  "More": "Plus",
  "Hold OK on a letter for others like it.": "Maintenez OK sur une lettre pour en voir d’autres semblables.",
- "Type a name the way it sounds, then choose its signs in the row at the top.": "Écrivez le nom comme il se prononce, puis choisissez ses caractères dans la rangée du haut.",
+ "Type the way it sounds, or only the first letters, then choose in the row at the top.": "Écrivez comme cela se prononce, ou seulement les initiales, puis choisissez dans la rangée du haut.",
  "Left and right go to the next letter.": "Gauche et droite passent à la lettre suivante.",
  "What it sends by itself": "Ce qu’il envoie de lui-même",
  "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "Il demande les mises à jour, l’heure et si Internet fonctionne. Il n’envoie aucun nom ni rien sur ce que vous faites. Les serveurs voient votre adresse Internet, comme tout site web.",
@@ -128,5 +128,17 @@
  "Try these buttons now, or press %1 to start.": "Essayez ces boutons maintenant, ou appuyez sur %1 pour commencer.",
  "Press %1 on an app": "Appuyer sur %1 sur une application",
  "Without the internet": "Sans Internet",
- "What is on this device goes on working: your own photos, films and music, and apps that need no internet.": "Ce qui est sur cet appareil continue de fonctionner : vos photos, films et musiques, et les applications qui n’ont pas besoin d’Internet."
+ "What is on this device goes on working: your own photos, films and music, and apps that need no internet.": "Ce qui est sur cet appareil continue de fonctionner : vos photos, films et musiques, et les applications qui n’ont pas besoin d’Internet.",
+ "News on TV": "Les infos à la télé",
+ "TV: films and series": "Télé : films et séries",
+ "News on the radio": "Les infos à la radio",
+ "What do you like to watch?": "Qu’aimez-vous regarder ?",
+ "What you choose stands first on the home screen. You can skip this.": "Ce que vous choisissez vient en premier sur l’écran d’accueil. Vous pouvez passer cette étape.",
+ "Should phones and computers always find this TV?": "Les téléphones et ordinateurs doivent-ils toujours trouver cette télé ?",
+ "They can then cast photos, films and music to it, from an app that can.": "Ils peuvent alors y diffuser photos, films et musique depuis une application qui le permet.",
+ "Others on your network see its name too. You are asked here before a new one may show anything.": "Les autres personnes sur votre réseau voient aussi son nom. On vous demande ici avant qu’un nouvel appareil affiche quoi que ce soit.",
+ "Yes, always": "Oui, toujours",
+ "Only while “Cast to this TV” is open": "Seulement quand « Diffuser sur cette TV » est ouvert",
+ "That is an app on the home screen.": "C’est une application de l’écran d’accueil.",
+ "This could not be kept. The storage may be full.": "Cela n’a pas pu être enregistré. Le stockage est peut-être plein."
 }

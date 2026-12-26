@@ -1,3 +1,4 @@
+// Not called Ask: the phone has a file of that name, and there this one would be taken instead of it.
 // One sentence instead of a way through apps: "a cooking show", "play some jazz", "open the radio". What it
 // means is worked out on this device (src/ask.h). Whoever is not sure of it says where to look, and only
 // then does a website get the words.

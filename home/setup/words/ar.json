@@ -112,7 +112,7 @@
  "Other letters": "حروف أخرى",
  "More": "المزيد",
  "Hold OK on a letter for others like it.": "اضغط مطولًا على OK فوق حرف لرؤية حروف تشبهه.",
- "Type a name the way it sounds, then choose its signs in the row at the top.": "اكتب الاسم كما يُنطق، ثم اختر رموزه من الصف العلوي.",
+ "Type the way it sounds, or only the first letters, then choose in the row at the top.": "اكتب كما يُنطق، أو الحروف الأولى فقط، ثم اختر من الصف العلوي.",
  "Left and right go to the next letter.": "يمينًا ويسارًا للانتقال إلى الحرف التالي أو السابق.",
  "What it sends by itself": "ما يرسله الجهاز من تلقاء نفسه",
  "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "يسأل عن التحديثات والوقت، وعمّا إذا كان الإنترنت يعمل. ولا يرسل أي اسم ولا أي شيء عمّا تفعله. وترى الخوادم عنوان الإنترنت الخاص بك، كما يراه كل موقع.",
@@ -128,5 +128,17 @@
  "Try these buttons now, or press %1 to start.": "جرّب هذين الزرين الآن، أو اضغط على %1 للبدء.",
  "Press %1 on an app": "اضغط على %1 فوق تطبيق",
  "Without the internet": "من دون إنترنت",
- "What is on this device goes on working: your own photos, films and music, and apps that need no internet.": "ما هو على هذا الجهاز يظل يعمل: صورك وأفلامك وموسيقاك، والتطبيقات التي لا تحتاج إلى الإنترنت."
+ "What is on this device goes on working: your own photos, films and music, and apps that need no internet.": "ما هو على هذا الجهاز يظل يعمل: صورك وأفلامك وموسيقاك، والتطبيقات التي لا تحتاج إلى الإنترنت.",
+ "News on TV": "الأخبار على التلفاز",
+ "TV: films and series": "التلفزيون: أفلام ومسلسلات",
+ "News on the radio": "الأخبار على الراديو",
+ "What do you like to watch?": "ماذا تحب أن تشاهد؟",
+ "What you choose stands first on the home screen. You can skip this.": "ما تختاره يظهر أولًا على الشاشة الرئيسية. يمكنك تخطي هذا.",
+ "Should phones and computers always find this TV?": "هل تريد أن تجد الهواتف والحواسيب هذا التلفاز دائمًا؟",
+ "They can then cast photos, films and music to it, from an app that can.": "يمكنها عندئذ بث الصور والأفلام والموسيقى إليه من تطبيق يدعم ذلك.",
+ "Others on your network see its name too. You are asked here before a new one may show anything.": "يرى الآخرون على شبكتك اسمه أيضًا. وستُسأل هنا قبل أن يعرض أي جهاز جديد شيئًا.",
+ "Yes, always": "نعم، دائمًا",
+ "Only while “Cast to this TV” is open": "فقط أثناء فتح «البث إلى هذا التلفاز»",
+ "That is an app on the home screen.": "هذا تطبيق على الشاشة الرئيسية.",
+ "This could not be kept. The storage may be full.": "تعذّر الحفظ. ربما امتلأت مساحة التخزين."
 }

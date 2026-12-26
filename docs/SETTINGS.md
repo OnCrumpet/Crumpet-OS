@@ -51,6 +51,7 @@ and date: Ireland, Australia or the United States. Which country it was is in
 ## The first setup
 
 A new device asks for its language, the size of its letters, country, time zone, keyboard and network,
+and on a TV whether phones may always find it, and what one likes to watch, which then stands first on the home screen. It does so
 once, before its home screen or desktop starts for the first time. Arrows and OK are enough, and so are touch or a mouse.
 Each answer is saved at once, through the same services.
 
