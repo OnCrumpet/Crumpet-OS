@@ -230,7 +230,7 @@ Window {
                         { who: qsTr("What can do it"), how: qsTr("On Android, the apps CastLab or BubbleUPnP for films of your own, and Grayjay for videos from the web. On Windows, the right mouse button and “Cast to Device”. An iPhone or iPad cannot do this here.") }
                     ] : [
                         { who: qsTr("iPhone and iPad"), how: qsTr("Open “Phone as remote” on the home screen. It sends photos, films and sound recordings from any phone, without an app. AirPlay does not work with this TV.") },
-                        { who: qsTr("Android phone"), how: qsTr("The cast button in the app Grayjay sends videos from the web, and the one in CastLab your own photos, films and recordings. “Phone as remote” sends those too, without an app.") },
+                        { who: qsTr("Android phone"), how: qsTr("“Phone as remote” sends your photos, films and recordings without an app. You can also cast: these with the app CastLab, videos from the web with Grayjay.") },
                         { who: qsTr("Windows"), how: qsTr("Click a film, song or photo with the right mouse button and choose “Cast to Device”.") },
                         { who: qsTr("Mac and Linux"), how: qsTr("Get Go2TV, a free program. Open a film, song or photo in it and choose this TV there.") },
                         { who: qsTr("The whole screen of a computer"), how: qsTr("Get FCast Sender, a free program for Windows, Mac and Linux. A Mac needs it too: AirPlay does not work here.") },
