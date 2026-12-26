@@ -22,7 +22,9 @@ Window {
     /// No channel to watch: all were put away, which only the list can undo, or none was found yet.
     function showNone() { if (live.everyChannel.length && page !== "list") { list.open(); show("list") } else if (page === "find") Qt.quit(); else show("find") }
     // Someone went to the home screen. The quick menu is something else: it leaves this window active.
-    onActiveChanged: if (active) live.comeBack(); else live.leave()
+    // In a corner of the TV, as its small second picture, it is watched without the keys (home/src/corner.h).
+    readonly property bool watched: active || width < Screen.width / 2
+    onWatchedChanged: if (watched) live.comeBack(); else live.leave()
 
     Rectangle { anchors.fill: parent; color: Look.ground; visible: window.page !== "watch" }
     GuidePage {

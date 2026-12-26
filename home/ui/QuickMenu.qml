@@ -43,7 +43,8 @@ Window {
     // An app that was still starting came up under it and got the keyboard. The keys come here all
     // the same, but Qt would no longer show where the remote is.
     onActiveChanged: if (!active) Qt.callLater(() => { if (open) lines.forceActiveFocus() })
-    function sheetless() { sure = "" }
+    function sheetless() { sure = ""; choosing = false }
+    property bool choosing: false      // which of the open apps is to be the small second picture
     property string sure: ""           // the line that was pressed once and asks again
 
     readonly property var charges: {
@@ -74,9 +75,30 @@ Window {
         }
         return lines
     }
+    /// The small second picture, or what makes one. A child has none: their time is counted by what is in front.
+    function smallLines(go) {
+        if (child) return []
+        const its = corner.now
+        if (its.window) {
+            const now = playing.small
+            return [{ kind: "head", label: qsTr("Small picture") },
+                { label: front ? qsTr("Change places") : qsTr("Make it large"), about: its.name, icon: its.icon, run: go(() => corner.swap()) },
+                { kind: "switch", label: qsTr("Hear the small one too"), sign: corner.heard ? "sound" : "silent", value: corner.heard, run: () => corner.heard = !corner.heard },
+                ...(now.app || now.title ? [{ kind: "media", label: now.title || now.app, about: "", sign: "film", value: now.plays, before: false, after: false, change: () => {}, run: () => playing.toggleSmall() }] : []),
+                { label: qsTr("Move it to another corner"), sign: "move", run: () => corner.move() },
+                { label: qsTr("Close %1").arg(its.name), sign: "close", run: go(() => corner.close()) }]
+        }
+        if (!opened.length) return []
+        const one = opened.length === 1
+        return [{ kind: one ? "" : "go", label: qsTr("Small picture in a corner"), sign: "corner",
+            about: one ? qsTr("%1 goes on small, beside whatever you open next.").arg(opened[0].name) : qsTr("One app goes on small, beside another."),
+            run: one ? go(() => corner.begin(opened[0].window)) : () => { choosing = true; lines.toFirst() } }]
+    }
     readonly property var list: {
         const list = []
         const go = then => () => { menu.hide(); then() }
+        if (choosing) return [{ kind: "head", label: qsTr("Which one should be small?") },
+            ...opened.map(app => ({ label: app.name, icon: app.icon, about: front && app.window === front.window ? qsTr("Then choose what to see large.") : "", run: go(() => corner.begin(app.window)) }))]
         if (front) {
             list.push({ label: qsTr("Home screen"), sign: "home", run: go(() => windows.goHome()) })
             // Which site is open in Browser is not known here, and to who came for that it is the app.
@@ -93,6 +115,7 @@ Window {
         if (plays) list.push({ kind: "media", label: now.title || now.app, about: now.by || (now.title ? now.app : ""), sign: "film", value: canPlay && now.plays,
             before: canPlay && now.previous, after: canPlay && now.next, change: by => !canPlay ? undefined : by > 0 ? now.next && playing.next() : now.previous && playing.previous(), run: () => { if (canPlay) playing.toggle() } })
         if (!front) list.push(...soundLines())
+        list.push(...smallLines(go))
         const others = opened.slice(front ? 1 : 0)
         if (others.length) list.push({ kind: "head", label: qsTr("Also open") })
         for (const app of others) list.push({ label: app.name, icon: app.icon, run: go(() => windows.goTo(app.window)) })
@@ -183,7 +206,7 @@ Window {
             anchors { top: head.bottom; topMargin: 28 * Look.u; bottom: parent.bottom; bottomMargin: 28 * Look.u; left: parent.left; right: parent.right; leftMargin: 28 * Look.u; rightMargin: 28 * Look.u }
             list: menu.list
             onCurrentIndexChanged: menu.sure = ""
-            onBack: menu.hide()
+            onBack: if (menu.choosing) { menu.choosing = false; lines.toFirst() } else menu.hide()
         }
     }
 }

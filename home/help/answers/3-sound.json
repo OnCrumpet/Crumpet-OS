@@ -35,7 +35,7 @@
    "then": "It stops by itself when an app opens or something else plays.",
    "rests": {
     "home/ui/SettingsPage.qml": ["music.on = !music.on", "music.volume += by * 5"],
-    "home/ui/Main.qml": ["windows.atHome && !starting.shown && !playing.plays"]
+    "home/ui/Main.qml": ["windows.atHome && !starting.shown && !playing.any"]
    }
   },
   {
