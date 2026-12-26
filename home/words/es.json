@@ -560,7 +560,7 @@
  "What %1 also wishes for": "Lo que %1 también quiere",
  "Go on to the film": "Seguir con la película",
  "For another app, a grown-up presses the lock.": "Para otra app, una persona adulta pulsa el candado.",
- "If you signed in there, you still are. Crumpet Market lists it until you remove it there too.": "Si iniciaste sesión allí, seguirá abierta. Crumpet Market lo seguirá mostrando hasta que lo quites también allí.",
+ "It is then gone from the home screen. If you signed in on the website, you still are. Crumpet Market still shows it as added. To add it again, remove it there first.": "Desaparecerá de la pantalla de inicio. Si iniciaste sesión en el sitio web, seguirá iniciada. Crumpet Market lo seguirá mostrando como añadido. Para volver a añadirlo, quítalo primero allí.",
  "Opening %1": "Abriendo %1",
  "The first time can take a few minutes.": "La primera vez puede tardar unos minutos.",
  "The TV names it itself.": "Es la que indica el propio televisor.",
@@ -600,7 +600,6 @@
  "Left half as it was, right half sharper, with a yellow line between. A video without the line plays as it always did.": "La mitad izquierda como estaba, la derecha más nítida, con una línea amarilla en medio. Un vídeo sin la línea se ve como siempre.",
  "News on the radio": "Noticias en la radio",
  "News and talk stations from your country.": "Emisoras de noticias y tertulias de tu país.",
- "TV: news and films": "TV: noticias y películas",
  "TV: films and series": "TV: películas y series",
  "Free channels on Pluto TV, with adverts. No account needed.": "Canales gratis en Pluto TV, con anuncios. Sin cuenta.",
  "Small picture": "Imagen pequeña",
@@ -620,5 +619,6 @@
  "Open %1 instead of the small picture?": "¿Abrir %1 en lugar de la imagen pequeña?",
  "%1 shows one page at a time. The one in the corner would close.": "%1 muestra una sola página a la vez. La de la esquina se cerraría.",
  "Open %1": "Abrir %1",
- "Keep the small picture": "Conservar la imagen pequeña"
+ "Keep the small picture": "Conservar la imagen pequeña",
+ "A controller is connected": "Hay un mando de juego conectado"
 }

@@ -560,7 +560,7 @@
  "What %1 also wishes for": "Cos'altro vorrebbe %1",
  "Go on to the film": "Vai al film",
  "For another app, a grown-up presses the lock.": "Per un'altra app, un adulto preme il lucchetto.",
- "If you signed in there, you still are. Crumpet Market lists it until you remove it there too.": "Se avevi effettuato l’accesso lì, resti connesso. Crumpet Market continua a elencarlo finché non lo rimuovi anche da lì.",
+ "It is then gone from the home screen. If you signed in on the website, you still are. Crumpet Market still shows it as added. To add it again, remove it there first.": "Sparirà dalla schermata iniziale. Se avevi effettuato l’accesso sul sito web, resta attivo. Crumpet Market la mostra ancora come aggiunta. Per aggiungerla di nuovo, rimuovila prima da lì.",
  "Opening %1": "Apertura di %1",
  "The first time can take a few minutes.": "La prima volta può richiedere qualche minuto.",
  "The TV names it itself.": "È la TV stessa a indicarla.",
@@ -600,7 +600,6 @@
  "Left half as it was, right half sharper, with a yellow line between. A video without the line plays as it always did.": "Metà sinistra com'era, metà destra più nitida, con una linea gialla in mezzo. Un video senza la linea si vede come sempre.",
  "News on the radio": "Notizie alla radio",
  "News and talk stations from your country.": "Stazioni di notizie e dibattiti del tuo Paese.",
- "TV: news and films": "TV: notizie e film",
  "TV: films and series": "TV: film e serie",
  "Free channels on Pluto TV, with adverts. No account needed.": "Canali gratuiti su Pluto TV, con pubblicità. Senza account.",
  "Small picture": "Immagine piccola",
@@ -620,5 +619,6 @@
  "Open %1 instead of the small picture?": "Aprire %1 al posto dell’immagine piccola?",
  "%1 shows one page at a time. The one in the corner would close.": "%1 mostra una sola pagina alla volta. Quella nell’angolo si chiuderebbe.",
  "Open %1": "Apri %1",
- "Keep the small picture": "Tieni l’immagine piccola"
+ "Keep the small picture": "Tieni l’immagine piccola",
+ "A controller is connected": "Un controller è collegato"
 }

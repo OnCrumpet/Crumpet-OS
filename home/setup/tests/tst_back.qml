@@ -71,8 +71,6 @@ Item {
             for (const [country, there] of [["US", true], ["DE", true], ["GB", false], ["JP", false], ["", false]]) {
                 place.country = country
                 compare(names().includes("freetv"), there, country)
-                // News only where it was seen.
-                if (there) compare(page.starters.find(one => one.id === "freetv").name, country === "US" ? "TV: news and films" : "TV: films and series")
             }
             device.suggests = false
             apps.home = before

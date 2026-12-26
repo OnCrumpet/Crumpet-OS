@@ -560,7 +560,7 @@
  "What %1 also wishes for": "Чего ещё хочет %1",
  "Go on to the film": "Перейти к фильму",
  "For another app, a grown-up presses the lock.": "За другим приложением — взрослый нажимает на замок.",
- "If you signed in there, you still are. Crumpet Market lists it until you remove it there too.": "Если вы входили там в учётную запись, вход сохранится. Crumpet Market будет показывать его, пока вы не удалите его и там.",
+ "It is then gone from the home screen. If you signed in on the website, you still are. Crumpet Market still shows it as added. To add it again, remove it there first.": "Тогда его не будет на главном экране. Если вы входили на сайт, вход сохранится. Crumpet Market по-прежнему показывает его как добавленное. Чтобы добавить его снова, сначала удалите его там.",
  "Opening %1": "«%1» открывается",
  "The first time can take a few minutes.": "В первый раз это может занять несколько минут.",
  "The TV names it itself.": "Его называет сам телевизор.",
@@ -600,7 +600,6 @@
  "Left half as it was, right half sharper, with a yellow line between. A video without the line plays as it always did.": "Левая половина как была, правая чётче, между ними жёлтая линия. Видео без линии идёт как обычно.",
  "News on the radio": "Новости по радио",
  "News and talk stations from your country.": "Новостные и разговорные станции вашей страны.",
- "TV: news and films": "ТВ: новости и фильмы",
  "TV: films and series": "ТВ: фильмы и сериалы",
  "Free channels on Pluto TV, with adverts. No account needed.": "Бесплатные каналы на Pluto TV, с рекламой. Без учётной записи.",
  "Small picture": "Маленькая картинка",
@@ -620,5 +619,6 @@
  "Open %1 instead of the small picture?": "Открыть %1 вместо маленькой картинки?",
  "%1 shows one page at a time. The one in the corner would close.": "%1 показывает только одну страницу. Та, что в углу, закроется.",
  "Open %1": "Открыть %1",
- "Keep the small picture": "Оставить маленькую картинку"
+ "Keep the small picture": "Оставить маленькую картинку",
+ "A controller is connected": "Геймпад подключён"
 }

@@ -560,7 +560,7 @@
  "What %1 also wishes for": "%1 がほかにほしがっているもの",
  "Go on to the film": "動画に進む",
  "For another app, a grown-up presses the lock.": "ほかのアプリは、大人の人が鍵のマークを押します。",
- "If you signed in there, you still are. Crumpet Market lists it until you remove it there too.": "そのサイトにサインインしていた場合は、サインインしたままになります。Crumpet Marketでも削除するまで、そこの一覧には残ります。",
+ "It is then gone from the home screen. If you signed in on the website, you still are. Crumpet Market still shows it as added. To add it again, remove it there first.": "ホーム画面からなくなります。ウェブサイトにサインインしていた場合は、サインインしたままになります。Crumpet Market には追加済みと表示されたままです。もう一度追加するには、先にそちらで削除してください。",
  "Opening %1": "%1 を開いています",
  "The first time can take a few minutes.": "初回は数分かかることがあります。",
  "The TV names it itself.": "テレビ自身が示しているものです。",
@@ -600,7 +600,6 @@
  "Left half as it was, right half sharper, with a yellow line between. A video without the line plays as it always did.": "左半分は元のまま、右半分はくっきり。境目に黄色い線が出ます。線が出ない動画は、いつもどおり再生されます。",
  "News on the radio": "ラジオのニュース",
  "News and talk stations from your country.": "お住まいの国のニュースとトークの放送局。",
- "TV: news and films": "テレビ：ニュースと映画",
  "TV: films and series": "テレビ：映画とシリーズ",
  "Free channels on Pluto TV, with adverts. No account needed.": "Pluto TV の無料チャンネル。広告があります。アカウントは不要です。",
  "Small picture": "小さい画面",
@@ -620,5 +619,6 @@
  "Open %1 instead of the small picture?": "小さい画面の代わりに %1 を開きますか？",
  "%1 shows one page at a time. The one in the corner would close.": "%1 が表示できるページは一度に1つです。隅のページは閉じます。",
  "Open %1": "%1 を開く",
- "Keep the small picture": "小さい画面を残す"
+ "Keep the small picture": "小さい画面を残す",
+ "A controller is connected": "コントローラーが接続されました"
 }

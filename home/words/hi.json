@@ -560,7 +560,7 @@
  "What %1 also wishes for": "%1 को और क्या चाहिए",
  "Go on to the film": "फ़िल्म पर आगे बढ़ें",
  "For another app, a grown-up presses the lock.": "किसी और ऐप के लिए कोई बड़ा ताले को दबाता है।",
- "If you signed in there, you still are. Crumpet Market lists it until you remove it there too.": "अगर आपने वहाँ साइन इन किया था, तो आप साइन इन रहेंगे। Crumpet Market इसे तब तक दिखाएगा जब तक आप इसे वहाँ से भी न हटाएँ।",
+ "It is then gone from the home screen. If you signed in on the website, you still are. Crumpet Market still shows it as added. To add it again, remove it there first.": "तब यह होम स्क्रीन से हट जाएगा। अगर आपने वेबसाइट पर साइन इन किया था, तो आप साइन इन ही रहेंगे। Crumpet Market इसे जोड़ा हुआ दिखाता रहेगा। इसे फिर से जोड़ने के लिए पहले वहाँ से हटाएँ।",
  "Opening %1": "%1 खुल रहा है",
  "The first time can take a few minutes.": "पहली बार में कुछ मिनट लग सकते हैं।",
  "The TV names it itself.": "टीवी इसे खुद बताता है।",
@@ -600,7 +600,6 @@
  "Left half as it was, right half sharper, with a yellow line between. A video without the line plays as it always did.": "बायाँ आधा पहले जैसा, दायाँ आधा अधिक स्पष्ट, बीच में एक पीली रेखा। जिस वीडियो में रेखा न दिखे, वह हमेशा की तरह चलता है।",
  "News on the radio": "रेडियो पर समाचार",
  "News and talk stations from your country.": "आपके देश के समाचार और बातचीत वाले स्टेशन।",
- "TV: news and films": "टीवी: समाचार और फ़िल्में",
  "TV: films and series": "टीवी: फ़िल्में और सीरीज़",
  "Free channels on Pluto TV, with adverts. No account needed.": "Pluto TV पर मुफ़्त चैनल, विज्ञापनों के साथ। खाते की ज़रूरत नहीं।",
  "Small picture": "छोटी तस्वीर",
@@ -620,5 +619,6 @@
  "Open %1 instead of the small picture?": "छोटी तस्वीर की जगह %1 खोलें?",
  "%1 shows one page at a time. The one in the corner would close.": "%1 एक समय में एक ही पेज दिखाता है। कोने वाला पेज बंद हो जाएगा।",
  "Open %1": "%1 खोलें",
- "Keep the small picture": "छोटी तस्वीर रखें"
+ "Keep the small picture": "छोटी तस्वीर रखें",
+ "A controller is connected": "एक कंट्रोलर जुड़ गया है"
 }
