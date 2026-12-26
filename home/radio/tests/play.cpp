@@ -81,6 +81,8 @@ class Browser : public QTcpServer
 {
 public:
     QByteArray answer = "[]";
+    /// What it gets no answer to, by a word in it.
+    QString ignores;
     QStringList asked;
     Browser()
     {
@@ -89,6 +91,8 @@ public:
             QTcpSocket *line = nextPendingConnection();
             connect(line, &QTcpSocket::readyRead, this, [this, line] {
                 asked << QString::fromUtf8(line->readAll().split(' ').value(1));
+                if (!ignores.isEmpty() && asked.last().contains(ignores))
+                    return;
                 line->write("HTTP/1.1 200 OK\r\nContent-Length: " + QByteArray::number(answer.size()) + "\r\nConnection: close\r\n\r\n" + answer);
                 line->disconnectFromHost();
             });
@@ -423,6 +427,19 @@ private Q_SLOTS:
         // What is on somebody's stick leaves no list and no picture behind.
         QVERIFY(QDir(at(u"cache/covers"_s)).entryList(QDir::Dirs | QDir::NoDotAndDotDot).isEmpty());
         QCOMPARE(QDir(at(u"cache"_s)).entryList({u"*.songs"_s}).size() <= 1, true);
+    }
+
+    /// A country with few stations of a kind: they are there before those of the world are.
+    void nobodyWaitsForTheWorld()
+    {
+        Browser browser;
+        browser.answer = R"([{"stationuuid":"a","name":"Harbour","url_resolved":"http://radio.invalid/a","countrycode":"CA","tags":"jazz","clickcount":1}])";
+        browser.ignores = u"tag="_s;
+        App app = begin(browser.address());
+        app.radio->setKind(u"jazz"_s);
+        QTRY_VERIFY_WITH_TIMEOUT(!browser.asked.filter(u"tag=jazz"_s).isEmpty(), 9000);
+        QVERIFY(!app.radio->looking());
+        QCOMPARE(app.radio->list().size(), 1);
     }
 
     void aStationThatMovedIsFound()

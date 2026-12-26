@@ -119,7 +119,9 @@ void Radio::look(bool fresh)
             show(some, good);
             return;
         }
-        // Small countries have few of one kind, so those of the world come behind.
+        // Small countries have few of one kind, so those of the world come behind. Nobody waits for them.
+        if (!some.isEmpty())
+            show(some, true);
         m_finder->ofKind(kind, [show, some](const QList<Station> &more, bool) {
             QList<Station> list = some;
             for (const Station &one : stations::arrange(more, {}))
