@@ -40,8 +40,9 @@ QtObject {
     /// `before`: what was typed the last time, to change it.
     function write(before) {
         const phone = apps.about("io.github.oncrumpet.remote").name
+        const waits = listen.got >= 0 // The note that it can listen now is gone after a moment. Here it stays.
         type({ title: qsTr("What do you feel like?"),
-               about: () => (listen.got === 100 ? qsTr("The TV is finding out whether it can listen.") + "\n"
+               about: () => waits && listen.ready ? qsTr("The TV can listen now") + "\n" + qsTr("Choose “Find something” and say it.") : (listen.got === 100 ? qsTr("The TV is finding out whether it can listen.") + "\n"
                               : listen.got >= 0 ? qsTr("The TV cannot listen yet. The download is at %1%.").arg(listen.got) + "\n" : "") + examples
                    + (phone ? "\n" + qsTr("Or say it to a phone: connect it in “%1”, then speak on its page for typing.").arg(phone) : ""),
                finish: qsTr("Find"), least: 1, capital: true, leads: true, text: before || "", done: sentence => asked(sentence) })

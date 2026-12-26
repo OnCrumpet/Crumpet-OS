@@ -129,6 +129,11 @@ Item {
             verify(!asked.about().includes("100"), "tried, not fetched")
             listen.got = -1
             verify(!asked.about().includes("listen"))
+            listen.ready = true
+            verify(asked.about().includes("can listen now"), "for who looked away from the note")
+            listen.got = -1
+            ask.write()
+            verify(!asked.about().includes("listen"), "but not each time")
             init(); sound.hears = listen.offered = listen.begun = true
             ask.begin()
             compare(did, ["download"])
