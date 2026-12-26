@@ -213,7 +213,8 @@ FocusScope {
         anchors { left: parent.left; leftMargin: Look.side }
         y: page.heroAt * Look.u
         width: glance.visible || page.hasSmall ? parent.width - 2 * Look.side - glance.width - 60 * Look.u : brief ? parent.width - 2 * Look.side : parent.width * 0.7
-        spacing: 14 * Look.u
+        // Closer with large words, or the keys under them touch the frame of the chosen tile.
+        spacing: (brief ? 9 : 14) * Look.u
         opacity: page.at === "bar" || page.at === "news" ? 0.35 : 1
         Behavior on opacity { NumberAnimation { duration: Look.quick } }
         Words {
