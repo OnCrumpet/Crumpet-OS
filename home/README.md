@@ -111,11 +111,11 @@ which holds what readers of all twelve languages tried. The lists in `ask/`:
 
 | List | What it holds |
 |---|---|
-| `start`, `end` | What an order begins or ends with. `unless` has the letters that must not follow: 放 is to play, 放松 to relax |
-| `around` | Two words with the name between them: "turn the radio on" |
+| `start`, `end` | What an order begins or ends with. `unless` has the letters that must not follow: 放 is to play, 放松 to relax. At the `end` they are letters that must not stand before. `nouns` has words that make it a name: "Spiele **für** Kinder" are games, and no order to play |
+| `around` | Two words with the name between them: "turn the radio on", 把电视打开 |
 | `thens` | What joins two orders: "open YouTube and play jazz" |
 | `apps`, `places` | Other names for our own apps and for the pages of Settings: "my pictures", "wifi" |
-| `about`, `changes` | Beginnings of words that a page or an app is about, and of what one does to it: "**connect** to **wifi**". Together they put it first if nothing else is said. In "how to **fix** a broken phone **screen**" something is, so a search comes first |
+| `about`, `changes` | Beginnings of words that a page or an app is about, and of what one does to it: "**connect** to **wifi**". Together they put it first if nothing else is said, or only one unknown word: "I **forgot** my **wifi** password". In "how to **fix** a broken phone **screen**" something is, so a search comes first |
 | `orders` | What needs no such second word: "louder", "no sound". It comes first by the same rule: "Musik aus", and not "Musik aus den 80ern" |
 | `fillers`, `media` | Words that count as nothing for that rule: "today", "very", "the TV". `media`, such as "videos", count as nothing only where a page or an app is meant |
 | `mine` | Whose pictures, or from when: "photos of **my wedding**" are the ones here, and "photos of cats" are not |
@@ -126,15 +126,23 @@ which holds what readers of all twelve languages tried. The lists in `ask/`:
 | `clock`, `sky` | "What time is it", "rain": the weather app comes first only when nothing else is said, as in "rain tomorrow". "What time is the match" is for the web |
 | `fresh` | What can stand beside the news: "**today's** news" |
 | `listens`, `sounds` | "Listen to the news" is the radio's, "put on the news" may be Live TV's. And "the sound of rain" is no question about the weather |
-| `asks`, `games`, `plays` | Words that make a sentence a question, or one about games |
+| `asks`, `how` | Words that make a sentence a question. After `how`, "the TV" is what it is about, and nobody wants Live TV: "how do I clean the TV" is for the web |
+| `games`, `plays`, `toPlay` | Words that make a sentence one about games. `toPlay` only if no name stands beside it, or if it is said of oneself (`i`): German "spielen" is also what the TV does with music |
+| `match` | "Put **the game** on" is about sport: a search, with Live TV beside it, and no games |
+| `videos` | "The **video** of my wedding" may be among the pictures here |
 | `game`, `anyGame` | What Crumpet Market looks for when nobody said which game: "free games for kids" |
 | `appWords`, `installs`, `gets` | "Chess **app**", "how do I **install** Netflix", "**get** Netflix": Crumpet Market gets the name alone |
+| `anyApp` | What stands beside those when no app is named: "**update all** apps" opens Crumpet Market itself |
 | `youtube`, `onYoutube`, `youtubeMusic`, `youtubeApps` | Names for these two, and "on YouTube", which only says where to look. "Kids" makes it YouTube Kids |
 | `programs`, `articles`, `little` | "App", "the" and "for": they say nothing beside a name |
 | `after` | What can follow an order and is no title: "play **me some** jazz" |
 | `goTo` | 去, "go to": only before a name or an address, as 去年 is last year |
 | `kinds`, `beside` | Kinds of radio stations, and words that say nothing beside them: "a jazz station" |
 | `joins`, `joinsOrTitle`, `wishes`, `i` | What ties a name to a verb in Japanese, Korean and Hindi. `keeps`: words that only look as if it did, such as 노을 |
+
+Chinese is written in simplified signs there. What people type in traditional ones is compared as if it were
+simplified, by a table in `src/ask.cpp` that was made with ICU ("Traditional-Simplified") from the signs in
+`ask/zh.json`: a new word there may need its signs added. The search gets the words as they were typed.
 
 ### Languages
 

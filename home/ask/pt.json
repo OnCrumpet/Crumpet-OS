@@ -154,7 +154,8 @@
    "pesquise no google",
    "procurar no google",
    "busca no google",
-   "buscar no google"
+   "buscar no google",
+   "pode ser"
   ],
   "polite": [
    "olá",
@@ -214,7 +215,41 @@
    "sacar",
    "transferir",
    "transfere"
-  ]
+  ],
+  "nouns": {
+   "liga": [
+    "espanhola",
+    "italiana",
+    "francesa",
+    "saudita",
+    "alemã",
+    "turca",
+    "inglesa",
+    "portuguesa",
+    "1",
+    "2",
+    "3",
+    "nacional",
+    "feminina",
+    "revelação",
+    "conferência",
+    "nba",
+    "dos",
+    "europa",
+    "das",
+    "da",
+    "de",
+    "árabe",
+    "betclic",
+    "bwin",
+    "mx",
+    "argentina",
+    "futsal",
+    "profissional",
+    "escocesa",
+    "holandesa"
+   ]
+  }
  },
  "end": {
   "open": [],
@@ -712,13 +747,27 @@
   "quero ficar com você",
   "preciso de um herói",
   "toque de recolher",
-  "abra os olhos"
+  "abra os olhos",
+  "vamos fugir",
+  "vamos passear na floresta",
+  "vamos passear no bosque",
+  "vamos pular",
+  "eu quero tchu eu quero tcha",
+  "eu queria ter a sua vida",
+  "bora bora",
+  "mostra de cinema",
+  "encontrar meu celular",
+  "achar meu celular",
+  "cadê meu celular",
+  "onde está o meu telemóvel"
  ],
  "plays": [
   "jogar",
   "quero jogar",
   "vamos jogar",
-  "bora jogar"
+  "bora jogar",
+  "jogar algo",
+  "jogar alguma coisa"
  ],
  "timers": [
   "timer",
@@ -735,7 +784,14 @@
   "avisa-me daqui",
   "me avise",
   "avisa daqui",
-  "contagem regressiva"
+  "contagem regressiva",
+  "me acorde",
+  "acorde-me",
+  "me lembre",
+  "lembre-me",
+  "me avisa",
+  "avisa-me",
+  "avise-me"
  ],
  "changes": [
   "conect",
@@ -764,7 +820,19 @@
   "ativ",
   "muito",
   "tira",
-  "lent"
+  "lent",
+  "pequen",
+  "baixo",
+  "alto",
+  "escur",
+  "clar",
+  "esquec",
+  "perd",
+  "grande",
+  "caiu",
+  "sumiu",
+  "foi abaixo",
+  "funciona"
  ],
  "about": {
   "network": [
@@ -794,7 +862,8 @@
    "brilho",
    "letra",
    "texto",
-   "imagem"
+   "imagem",
+   "letras"
   ],
   "place": [
    "idioma",
@@ -857,7 +926,18 @@
    "desliga a música",
    "para a música",
    "abaixa isso",
-   "baixa isso"
+   "baixa isso",
+   "parar a música",
+   "pára a música",
+   "desligar a música",
+   "som baixo",
+   "volume baixo",
+   "som tá baixo",
+   "som ta baixo",
+   "som está baixo",
+   "não sai som",
+   "sem áudio",
+   "volume tá baixo"
   ],
   "picture": [
    "aumentar a letra",
@@ -868,7 +948,19 @@
    "tamanho da letra",
    "tela escura",
    "tela muito",
-   "aumentar o texto"
+   "aumentar o texto",
+   "letra está muito pequena",
+   "letra muito pequena",
+   "letras pequenas",
+   "letras muito pequenas",
+   "letra pequena",
+   "imagem está escura",
+   "imagem tá escura",
+   "tela está escura",
+   "tela tá escura",
+   "imagem escura",
+   "ecrã escuro",
+   "ecrã está escuro"
   ],
   "system": [
    "reiniciar",
@@ -888,7 +980,8 @@
    "modo criança",
    "bloquear youtube",
    "bloqueia youtube",
-   "bloquear o youtube"
+   "bloquear o youtube",
+   "bloque"
   ],
   "backup": [
    "backup",
@@ -896,7 +989,13 @@
    "cópias de segurança",
    "salvar minhas fotos",
    "guardar as minhas fotos",
-   "guardar minhas fotos"
+   "guardar minhas fotos",
+   "cópia das fotos",
+   "cópia das minhas fotos",
+   "salvar fotos",
+   "salvar as fotos",
+   "guardar fotos",
+   "guardar as fotos"
   ],
   "files": [
    "meus downloads",
@@ -943,7 +1042,15 @@
    "internet lenta",
    "wifi lento",
    "net está lenta",
-   "wifi está lento"
+   "wifi está lento",
+   "senha do wi-fi",
+   "internet caiu",
+   "net caiu",
+   "a net caiu",
+   "sem wifi",
+   "sem net",
+   "não tem internet",
+   "palavra-passe do wifi"
   ],
   "bluetooth": [
    "conectar fone",
@@ -977,7 +1084,42 @@
    "definições da televisão",
    "definições da tv",
    "configurações da televisão",
-   "configuração da tv"
+   "configuração da tv",
+   "comando não funciona",
+   "controle não funciona",
+   "controle remoto não funciona"
+  ],
+  "cast": [
+   "espelhar celular",
+   "espelhar o celular",
+   "espelhar tela",
+   "espelhar a tela",
+   "espelhar meu celular",
+   "espelhar telemóvel",
+   "espelhar o telemóvel",
+   "espelhamento",
+   "transmitir tela",
+   "transmitir a tela",
+   "compartilhar tela",
+   "chromecast",
+   "airplay",
+   "conectar celular",
+   "conectar o celular",
+   "conectar meu celular",
+   "ligar o telemóvel à",
+   "celular na tv",
+   "telemóvel na tv"
+  ],
+  "remote": [
+   "celular como controle",
+   "telemóvel como comando",
+   "telefone como controle",
+   "controle no celular"
+  ],
+  "movein": [
+   "mudança",
+   "do meu computador antigo",
+   "do celular antigo"
   ]
  },
  "off": [
@@ -1204,7 +1346,14 @@
   "dá na televisão",
   "o que está dando",
   "programação da tv",
-  "programação de hoje"
+  "programação de hoje",
+  "o que tá passando",
+  "o que passa hoje",
+  "o que tem na tv",
+  "o que tem hoje na tv",
+  "o que passa na tv",
+  "o que dá hoje",
+  "o que dá na tv"
  ],
  "mine": [
   "meu",
@@ -1266,7 +1415,44 @@
   "algum",
   "infantil",
   "infantis",
-  "mim"
+  "mim",
+  "meninas",
+  "menina",
+  "meninos",
+  "menino",
+  "online",
+  "offline",
+  "algo",
+  "alguma coisa",
+  "alguma",
+  "coisa",
+  "quero",
+  "tem",
+  "há",
+  "que",
+  "com",
+  "amigos",
+  "baixar",
+  "instalar",
+  "na",
+  "tv",
+  "três",
+  "quatro",
+  "3",
+  "4",
+  "adultos",
+  "os",
+  "as",
+  "para",
+  "jogar",
+  "sem",
+  "internet",
+  "uns",
+  "bebês",
+  "juntos",
+  "dá",
+  "pra",
+  "em"
  ],
  "appWords": [
   "app",
@@ -1331,6 +1517,73 @@
   "downloads",
   "meus downloads",
   "transferências",
-  "pendrive"
- ]
+  "pendrive",
+  "música",
+  "filho",
+  "filha",
+  "diálogos",
+  "vozes"
+ ],
+ "how": [
+  "como",
+  "como é que"
+ ],
+ "match": [
+  "o jogo",
+  "o futebol",
+  "futebol",
+  "a partida",
+  "jogo do",
+  "jogos de hoje",
+  "jogo de hoje",
+  "jogo de futebol",
+  "o brasileirão",
+  "o clássico"
+ ],
+ "anyApp": [
+  "excluir",
+  "exclui",
+  "apagar",
+  "remover",
+  "desinstalar",
+  "desinstala",
+  "atualizar",
+  "atualiza",
+  "novo",
+  "novos",
+  "nova",
+  "novas",
+  "todos",
+  "todas",
+  "melhores",
+  "outros",
+  "outro",
+  "crianças",
+  "para crianças",
+  "grátis",
+  "gratuitos",
+  "um",
+  "uns",
+  "uma",
+  "os",
+  "meus",
+  "adicionar",
+  "procurar",
+  "encontrar",
+  "recomendados",
+  "bons",
+  "na",
+  "no",
+  "onde",
+  "quais",
+  "úteis",
+  "eliminar"
+ ],
+ "videos": [
+  "vídeo",
+  "vídeos",
+  "filmes",
+  "filmagem"
+ ],
+ "toPlay": []
 }

@@ -175,7 +175,12 @@
   "when",
   "where",
   "why",
-  "which"
+  "which",
+  "whats",
+  "any",
+  "is there",
+  "do you have",
+  "are there"
  ],
  "games": [
   "game",
@@ -308,7 +313,9 @@
   "live": [
    "tv",
    "television",
-   "live television"
+   "live television",
+   "what's on",
+   "whats on"
   ],
   "weather": [
    "weather",
@@ -398,7 +405,23 @@
   "time is it in",
   "temperature in",
   "degrees in",
-  "the time in"
+  "the time in",
+  "time in london",
+  "time in new york",
+  "time in toronto",
+  "time in paris",
+  "time in tokyo",
+  "time in los angeles",
+  "time in india",
+  "time in australia",
+  "time in china",
+  "time in japan",
+  "time in vancouver",
+  "time in dubai",
+  "time in sydney",
+  "time in canada",
+  "time in england",
+  "time in california"
  ],
  "after": [
   "please",
@@ -416,7 +439,8 @@
   "to",
   "by",
   "the",
-  "and"
+  "and",
+  "on"
  ],
  "programs": [
   "app",
@@ -543,7 +567,8 @@
   "movies are on tonight",
   "films are on tonight",
   "on tonight",
-  "on telly"
+  "on telly",
+  "whats on"
  ],
  "youtubeMusic": [
   "youtube music",
@@ -743,14 +768,37 @@
   "back in black",
   "back to black",
   "back to the future",
-  "i'll be back"
+  "i'll be back",
+  "let's make a deal",
+  "play that funky music",
+  "let's twist again",
+  "let's get physical",
+  "can we fix it",
+  "search and rescue",
+  "show must go on",
+  "the show must go on",
+  "i want to ride my bicycle",
+  "i want to be a millionaire",
+  "i want to live forever",
+  "the hot zone",
+  "such a shame",
+  "get the gringo",
+  "pump up the volume",
+  "game show",
+  "game shows",
+  "on the radio by donna summer"
  ],
  "plays": [
   "play a game of",
   "play a game",
   "play games",
   "to play a game",
-  "play some games"
+  "play some games",
+  "to play",
+  "i want to play",
+  "play something fun",
+  "wanna play",
+  "want to play"
  ],
  "timers": [
   "timer",
@@ -804,7 +852,24 @@
   "set",
   "slow",
   "wrong",
-  "weak"
+  "weak",
+  "bigger",
+  "smaller",
+  "low",
+  "quiet",
+  "loud",
+  "small",
+  "forgot",
+  "limit",
+  "dark",
+  "bright",
+  "dropping",
+  "gone",
+  "lost",
+  "missing",
+  "blurry",
+  "buzzing",
+  "cutting out"
  ],
  "about": {
   "network": [
@@ -844,7 +909,10 @@
    "picture",
    "resolution",
    "subtitles size",
-   "zoom"
+   "zoom",
+   "writing",
+   "everything bigger",
+   "image"
   ],
   "place": [
    "language"
@@ -920,7 +988,24 @@
    "can't hear it",
    "can't hear anything",
    "stop the music",
-   "turn off the music"
+   "turn off the music",
+   "sound is too low",
+   "volume is too low",
+   "volume too low",
+   "sound too low",
+   "volume is low",
+   "sound is low",
+   "stop the song",
+   "stop this song",
+   "music off",
+   "turn off this music",
+   "stop music",
+   "turn off music",
+   "stop playing music",
+   "pause the music",
+   "the music off",
+   "can't hear the",
+   "turn it down a notch"
   ],
   "picture": [
    "bigger text",
@@ -933,7 +1018,12 @@
    "too dark",
    "too bright",
    "screen brightness",
-   "bigger letters"
+   "bigger letters",
+   "everything bigger",
+   "text is too small",
+   "writing is too small",
+   "make the writing",
+   "make the letters"
   ],
   "system": [
    "check for update",
@@ -945,7 +1035,10 @@
    "software update",
    "update tv",
    "restart tv",
-   "reset the tv"
+   "reset the tv",
+   "is there an update",
+   "any updates",
+   "check for updates"
   ],
   "children": [
    "parental control",
@@ -956,7 +1049,8 @@
    "parental lock",
    "add a child",
    "kids profile",
-   "block youtube"
+   "block youtube",
+   "limit screen time"
   ],
   "backup": [
    "make a backup",
@@ -965,7 +1059,10 @@
    "restore backup",
    "restore a backup",
    "restore my",
-   "back up the"
+   "back up the",
+   "save my photos",
+   "copy of my photos",
+   "back up my photos"
   ],
   "files": [
    "my downloads",
@@ -1005,7 +1102,9 @@
    "internet is slow",
    "slow internet",
    "wifi is slow",
-   "internet is so slow"
+   "internet is so slow",
+   "forgot my wifi",
+   "internet is out"
   ],
   "bluetooth": [
    "pair headphones",
@@ -1050,6 +1149,42 @@
    "slideshow of my photos",
    "slideshow of my pictures",
    "a slideshow"
+  ],
+  "cast": [
+   "cast",
+   "cast my phone",
+   "cast to the tv",
+   "cast to tv",
+   "cast to this tv",
+   "screen mirroring",
+   "mirror my phone",
+   "mirror my screen",
+   "mirror my iphone",
+   "share my screen",
+   "airplay",
+   "chromecast",
+   "screen cast",
+   "screencast",
+   "cast my screen",
+   "phone screen on the tv",
+   "cast from my phone",
+   "cast from phone"
+  ],
+  "remote": [
+   "phone as a remote",
+   "phone as remote",
+   "use my phone as",
+   "remote on my phone",
+   "control the tv with my phone",
+   "control with my phone",
+   "phone remote"
+  ],
+  "movein": [
+   "move in",
+   "from my old tv",
+   "from my old computer",
+   "from my old phone",
+   "from my old laptop"
   ]
  },
  "off": [
@@ -1230,7 +1365,14 @@
   "move",
   "turn",
   "make",
-  "bit more"
+  "bit more",
+  "whats",
+  "on this",
+  "this tv",
+  "gone",
+  "stopped",
+  "says",
+  "any"
  ],
  "fresh": [
   "latest",
@@ -1262,7 +1404,12 @@
   "what time",
   "current time",
   "clock",
-  "what's the time now"
+  "what's the time now",
+  "whats the time",
+  "time in",
+  "the time in",
+  "what's the time in",
+  "whats the time in"
  ],
  "sky": [
   "rain",
@@ -1290,7 +1437,13 @@
   "tv guide",
   "tv programme",
   "tv schedule",
-  "tv listings"
+  "tv listings",
+  "whats on",
+  "whats on tv",
+  "whats on tonight",
+  "what is on tonight",
+  "whats on telly",
+  "what's on"
  ],
  "mine": [
   "my",
@@ -1331,7 +1484,13 @@
   "beach",
   "the beach",
   "school",
-  "graduation"
+  "graduation",
+  "my dog",
+  "my cat",
+  "dog",
+  "cat",
+  "my kids",
+  "my family"
  ],
  "anyGame": [
   "free",
@@ -1362,7 +1521,44 @@
   "play",
   "me",
   "my",
-  "us"
+  "us",
+  "any",
+  "something",
+  "do",
+  "have",
+  "there",
+  "are",
+  "is",
+  "can",
+  "i",
+  "we",
+  "on",
+  "here",
+  "what",
+  "which",
+  "together",
+  "girls",
+  "boys",
+  "toddler",
+  "4",
+  "3",
+  "four",
+  "three",
+  "a",
+  "anything",
+  "puzzle games online",
+  "this",
+  "tv",
+  "download",
+  "cheap",
+  "multiplayer",
+  "want",
+  "wanna",
+  "to",
+  "with",
+  "friends",
+  "son",
+  "daughter"
  ],
  "appWords": [
   "app",
@@ -1426,6 +1622,76 @@
   "download folder",
   "usb drive",
   "memory stick",
-  "flash drive"
- ]
+  "flash drive",
+  "music",
+  "son",
+  "daughter",
+  "dialogue",
+  "voices",
+  "speech",
+  "people",
+  "grandson",
+  "voice"
+ ],
+ "how": [
+  "how",
+  "how to",
+  "how do i",
+  "how can i",
+  "how do you"
+ ],
+ "match": [
+  "the game",
+  "the match",
+  "match",
+  "the football",
+  "the footy",
+  "the soccer",
+  "the big game",
+  "the cricket",
+  "the rugby",
+  "the hockey"
+ ],
+ "anyApp": [
+  "delete",
+  "remove",
+  "uninstall",
+  "update",
+  "new",
+  "all",
+  "best",
+  "some",
+  "more",
+  "recommended",
+  "find",
+  "good",
+  "kids",
+  "for kids",
+  "free",
+  "an",
+  "a",
+  "the",
+  "to",
+  "my",
+  "useful",
+  "popular",
+  "other",
+  "get",
+  "on",
+  "where",
+  "which",
+  "have",
+  "add",
+  "adding",
+  "installed"
+ ],
+ "videos": [
+  "video",
+  "videos",
+  "home videos",
+  "clips",
+  "movie",
+  "film"
+ ],
+ "toPlay": []
 }

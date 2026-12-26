@@ -54,7 +54,12 @@
    "pon a",
    "pónganme",
    "ponle",
-   "ándale pon"
+   "ándale pon",
+   "ponle play a",
+   "dale play a",
+   "ponle play",
+   "dale play",
+   "ponme play a"
   ],
   "see": [
    "ver",
@@ -583,7 +588,10 @@
   "neox",
   "nova",
   "boing",
-  "disney channel"
+  "disney channel",
+  "tyc sports",
+  "telesur",
+  "tyc"
  ],
  "youtubeMusic": [
   "youtube music",
@@ -655,7 +663,17 @@
   "en vivo y en directo",
   "frío como el viento",
   "fuego y calor",
-  "alarma en el expreso"
+  "alarma en el expreso",
+  "quiero dormir cansado",
+  "pon tu mano en la mía",
+  "abre tu corazón",
+  "mira ven ven",
+  "toca toca",
+  "encuentra mi celular",
+  "busca mi celular",
+  "busca mi móvil",
+  "dónde está mi celular",
+  "dónde está mi móvil"
  ],
  "plays": [
   "jugar a",
@@ -663,7 +681,12 @@
   "jugar",
   "juguemos a",
   "quiero jugar a",
-  "quiero jugar al"
+  "quiero jugar al",
+  "quiero jugar",
+  "jugar algo",
+  "jugar a algo",
+  "jugar un rato",
+  "jugar con"
  ],
  "timers": [
   "temporizador",
@@ -707,7 +730,17 @@
   "busca actual",
   "reinici",
   "poner",
-  "lento"
+  "lento",
+  "pequeñ",
+  "chic",
+  "bajo",
+  "alto",
+  "oscur",
+  "brillante",
+  "olvid",
+  "perd",
+  "grande",
+  "se cayó"
  ],
  "about": {
   "network": [
@@ -736,7 +769,10 @@
    "brillo",
    "letra",
    "texto",
-   "imagen"
+   "letras",
+   "la imagen",
+   "imagen se",
+   "imagen está"
   ],
   "place": [
    "idioma",
@@ -808,7 +844,15 @@
    "quita la música",
    "para la música",
    "apaga la música",
-   "demasiado alto"
+   "demasiado alto",
+   "detén la música",
+   "parar la música",
+   "apagar la música",
+   "no se escucha nada",
+   "no se oye nada",
+   "volumen muy bajo",
+   "volumen está muy bajo",
+   "muy bajito"
   ],
   "picture": [
    "pantalla se ve",
@@ -818,7 +862,13 @@
    "tamaño de la letra",
    "muy oscura",
    "brillo",
-   "agrandar"
+   "agrandar",
+   "letra es muy pequeña",
+   "letra muy pequeña",
+   "letras muy pequeñas",
+   "letras son muy pequeñas",
+   "letra muy chica",
+   "texto es muy pequeño"
   ],
   "system": [
    "restablecer",
@@ -835,7 +885,8 @@
    "control de padres",
    "modo niños",
    "bloquear youtube",
-   "bloquea youtube"
+   "bloquea youtube",
+   "bloque"
   ],
   "backup": [
    "copia de seguridad",
@@ -873,7 +924,12 @@
    "internet va lento",
    "internet está lento",
    "wifi va lento",
-   "internet está muy lento"
+   "internet está muy lento",
+   "contraseña del wifi",
+   "clave del wifi",
+   "contraseña wifi",
+   "se cayó el internet",
+   "se fue el internet"
   ],
   "bluetooth": [
    "conectar los auriculares",
@@ -900,6 +956,39 @@
    "vídeos familiares",
    "videos familiares",
    "dónde están mis fotos"
+  ],
+  "cast": [
+   "transmitir pantalla",
+   "transmitir mi pantalla",
+   "duplicar pantalla",
+   "duplicar la pantalla",
+   "compartir pantalla",
+   "compartir mi pantalla",
+   "chromecast",
+   "airplay",
+   "conectar el móvil",
+   "conectar mi celular",
+   "conectar el celular",
+   "conectar mi móvil",
+   "conectar mi teléfono",
+   "conectar el teléfono",
+   "celular a la tele",
+   "móvil a la tele",
+   "celular en la tele",
+   "móvil en la tele"
+  ],
+  "remote": [
+   "celular como control",
+   "móvil como mando",
+   "teléfono como mando",
+   "celular como mando",
+   "teléfono como control"
+  ],
+  "movein": [
+   "mudanza",
+   "de mi viejo ordenador",
+   "de mi computadora vieja",
+   "de mi teléfono viejo"
   ]
  },
  "off": [
@@ -1128,7 +1217,13 @@
   "dan esta noche",
   "programación de tv",
   "qué ponen",
-  "ponen en la tele"
+  "ponen en la tele",
+  "qué hay esta noche",
+  "qué hay hoy en la tele",
+  "qué dan hoy",
+  "qué pasan hoy",
+  "qué dan esta noche",
+  "qué ponen esta noche"
  ],
  "mine": [
   "mi",
@@ -1166,7 +1261,10 @@
   "abuela",
   "mamá",
   "playa",
-  "viajes"
+  "viajes",
+  "mi boda",
+  "la familia",
+  "las vacaciones"
  ],
  "anyGame": [
   "gratis",
@@ -1195,7 +1293,43 @@
   "jugar",
   "algún",
   "mí",
-  "para mí"
+  "para mí",
+  "niñas",
+  "niña",
+  "niño",
+  "chicas",
+  "chicos",
+  "en línea",
+  "línea",
+  "en",
+  "online",
+  "algo",
+  "quiero",
+  "a",
+  "hay",
+  "tienes",
+  "qué",
+  "con",
+  "amigos",
+  "descargar",
+  "instalar",
+  "bajar",
+  "la",
+  "tele",
+  "tres",
+  "cuatro",
+  "3",
+  "4",
+  "adultos",
+  "los",
+  "las",
+  "unos",
+  "rato",
+  "puedo",
+  "se",
+  "puede",
+  "pequeños",
+  "juntos"
  ],
  "appWords": [
   "app",
@@ -1254,6 +1388,72 @@
   "descargas",
   "mis descargas",
   "memoria usb",
-  "pendrive"
- ]
+  "pendrive",
+  "música",
+  "hijo",
+  "hija",
+  "diálogos",
+  "voces"
+ ],
+ "how": [
+  "cómo",
+  "cómo se"
+ ],
+ "match": [
+  "el partido",
+  "partido",
+  "el fútbol",
+  "fútbol",
+  "los partidos",
+  "la liga",
+  "la champions",
+  "el clásico",
+  "partidos",
+  "el mundial"
+ ],
+ "anyApp": [
+  "eliminar",
+  "elimina",
+  "borrar",
+  "borra",
+  "quitar",
+  "desinstalar",
+  "desinstala",
+  "actualizar",
+  "actualiza",
+  "nueva",
+  "nuevas",
+  "todas",
+  "mejores",
+  "otras",
+  "otra",
+  "niños",
+  "para niños",
+  "gratis",
+  "gratuitas",
+  "una",
+  "un",
+  "unas",
+  "las",
+  "mis",
+  "agregar",
+  "añadir",
+  "buscar",
+  "encontrar",
+  "recomendadas",
+  "buenas",
+  "en",
+  "dónde",
+  "qué",
+  "útiles"
+ ],
+ "videos": [
+  "video",
+  "videos",
+  "vídeo",
+  "vídeos",
+  "película",
+  "películas"
+ ],
+ "toPlay": []
 }

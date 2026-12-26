@@ -27,8 +27,8 @@ class AskTest : public QObject
         QVariantList &all = m_apps[language];
         if (!all.isEmpty())
             return all;
-        for (const char *app : {"radio", "films", "live", "weather", "photos", "files", "help", "backup"}) {
-            const QString id = u"io.github.oncrumpet."_s + app;
+        for (const char *app : {"radio", "films", "live", "weather", "photos", "files", "help", "backup", "../cast", "../remote", "../movein"}) {
+            const QString id = u"io.github.oncrumpet."_s + QString(app).section(u'/', -1);
             QFile file(home.filePath(QString(app) + u"/session/"_s + id + u".desktop"_s));
             if (!file.open(QIODevice::ReadOnly))
                 qFatal() << "Cannot read" << file.fileName();
@@ -278,9 +278,9 @@ private Q_SLOTS:
             {"pt", "como está o tempo amanhã", "app:weather | web:como está o tempo amanhã | "}, {"pt", "quero jogar um jogo", "market:jogos | video:um jogo | "},
             {"ru", "зайди на ютуб", "video:!"}, {"ru", "покажи мои фотографии", "app:photos! | video:мои фотографии | "}, {"ru", "война и мир", "video:война и мир | web:война и мир | market:война и мир"}, {"ru", "открой ютуб и найди котов", "video:котов"},
             {"ar", "أرني صوري", "app:photos! | video:صوري | "}, {"ar", "افتح يوتيوب وشغل فيروز", "video:فيروز"}, {"ar", "حمل ماينكرافت", "market:ماينكرافت | video:ماينكرافت | "},
-            {"hi", "मैं क्रिकेट देखना चाहता हूँ", "video:क्रिकेट | web:क्रिकेट | market:क्रिकेट"}, {"hi", "मेरी तस्वीरें दिखाओ", "app:photos! | video:मेरी तस्वीरें | "}, {"hi", "मुझे फिल्म देखनी है", "app:films | video:फिल्म | web:फिल्म | market:फिल्म"}, {"hi", "यूट्यूब खोलो और गाने बजाओ", "video:गाने"},
+            {"hi", "मैं क्रिकेट देखना चाहता हूँ", "video:क्रिकेट | app:live | web:क्रिकेट | market:क्रिकेट"}, {"hi", "मेरी तस्वीरें दिखाओ", "app:photos! | video:मेरी तस्वीरें | "}, {"hi", "मुझे फिल्म देखनी है", "app:films | video:फिल्म | web:फिल्म | market:फिल्म"}, {"hi", "यूट्यूब खोलो और गाने बजाओ", "video:गाने"},
             {"ja", "YouTubeで見たい", "video:!"}, {"ja", "YouTubeを開いて猫の動画を見せて", "video:猫の動画"}, {"ja", "日本語.jp", "site:https://日本語.jp"}, {"ja", "今日のニュースを見せて", "video:今日のニュース | radio:news | web:今日のニュース | app:live | "}, {"ja", "明日の天気は", "app:weather | video:明日の天気は | web:明日の天気は | market:明日の天気は"}, {"ja", "ゲームがしたい", "market:ゲーム | video:ゲーム | "}, {"ja", "君の名はが見たい", "video:君の名は | web:君の名は | market:君の名は"},
-            {"ko", "유튜브가 보고 싶어", "video:!"}, {"ko", "YouTube Music이 듣고 싶어", "app:YTM! | video:YouTube Music | "}, {"ko", "jazz가 듣고 싶어", "radio:jazz! | video:jazz | "}, {"ko", "rock이 듣고 싶어", "radio:rock! | video:rock | "}, {"ko", "날씨가 보고 싶어", "app:weather | video:날씨 | web:날씨 | market:날씨"}, {"ko", "축구가 보고 싶어", "video:축구 | web:축구 | market:축구"}, {"ko", "호랑이가 보고 싶어", "video:호랑이 | web:호랑이 | market:호랑이"}, {"ko", "어린이 보여줘", "video:어린이 | web:어린이 | market:어린이"}, {"ko", "소설가 보고 싶어", "video:소설가 | web:소설가 | market:소설가"}, {"ko", "음악가 보고 싶어", "video:음악가 | web:음악가 | market:음악가"}, {"ko", "게임이 필요해", "market:게임 | video:게임이 | "}, {"ko", "마인크래프트가 필요해", "video:마인크래프트 | web:마인크래프트 | market:마인크래프트"}, {"ko", "유튜브에서 보여줘", "video:!"}, {"ko", "유튜브로 음악 듣고 싶어", "video:음악"}, {"ko", "유튜브 열고 고양이 영상 보여줘", "video:고양이 영상"}, {"ko", "파일이 필요해", "app:files! | "}, {"ko", "내일 날씨 어때", "app:weather | web:내일 날씨 어때 | "}, {"ko", "네이버.한국", "site:https://네이버.한국"}, {"ko", "마인크래프트 설치해줘", "market:마인크래프트 | video:마인크래프트 | "},
+            {"ko", "유튜브가 보고 싶어", "video:!"}, {"ko", "YouTube Music이 듣고 싶어", "app:YTM! | video:YouTube Music | "}, {"ko", "jazz가 듣고 싶어", "radio:jazz! | video:jazz | "}, {"ko", "rock이 듣고 싶어", "radio:rock! | video:rock | "}, {"ko", "날씨가 보고 싶어", "app:weather | video:날씨 | web:날씨 | market:날씨"}, {"ko", "축구가 보고 싶어", "video:축구 | app:live | web:축구 | market:축구"}, {"ko", "호랑이가 보고 싶어", "video:호랑이 | web:호랑이 | market:호랑이"}, {"ko", "어린이 보여줘", "video:어린이 | web:어린이 | market:어린이"}, {"ko", "소설가 보고 싶어", "video:소설가 | web:소설가 | market:소설가"}, {"ko", "음악가 보고 싶어", "video:음악가 | web:음악가 | market:음악가"}, {"ko", "게임이 필요해", "market:게임 | video:게임이 | "}, {"ko", "마인크래프트가 필요해", "video:마인크래프트 | web:마인크래프트 | market:마인크래프트"}, {"ko", "유튜브에서 보여줘", "video:!"}, {"ko", "유튜브로 음악 듣고 싶어", "video:음악"}, {"ko", "유튜브 열고 고양이 영상 보여줘", "video:고양이 영상"}, {"ko", "파일이 필요해", "app:files! | "}, {"ko", "내일 날씨 어때", "app:weather | web:내일 날씨 어때 | "}, {"ko", "네이버.한국", "site:https://네이버.한국"}, {"ko", "마인크래프트 설치해줘", "market:마인크래프트 | video:마인크래프트 | "},
             {"zh", "例子.中国", "site:https://例子.中国"}, {"zh", "去年的照片", "app:photos | video:去年的照片 | web:去年的照片 | "}, {"zh", "去年的电影", "video:去年的电影 | web:去年的电影 | market:去年的电影"}, {"zh", "去哪儿", "web:去哪儿 | video:去哪儿"}, {"zh", "去年天气怎么样", "app:weather | web:去年天气怎么样 | "}, {"zh", "去YouTube", "video:!"}, {"zh", "我想看玩具总动员", "video:玩具总动员 | web:玩具总动员 | market:玩具总动员"}, {"zh", "想见你", "video:想见你 | web:想见你 | market:想见你"}, {"zh", "听风者", "video:听风者 | web:听风者 | market:听风者"}, {"zh", "放松音乐", "radio:calm! | video:放松音乐 | "}, {"zh", "看我的照片", "app:photos! | video:我的照片 | "}, {"zh", "下载我的世界", "market:我的世界 | video:我的世界 | "}, {"zh", "打开YouTube看猫的视频", "video:猫的视频"},
             {"de", "turn the radio on", "app:radio!"}, {"de", "open youtube and play jazz", "video:jazz"}, {"zh", "去照片", "app:photos!"}, {"zh", "播放手机里的视频", "video:手机里的视频 | "}, {"zh", "正能量视频", "video:正能量视频 | "}, {"zh", "打开网络", "place:network! | "}, {"es", "pon los 80", "radio:oldies!"}, {"de", "mach den Fernseher aus", "app:live | "}, {"de", "mach YouTube aus", "video: | "}, {"de", "play Watch Dogs", "video:Watch Dogs | "}, {"ko", "방송이 듣고 싶어", "video:방송이 | app:live | "}, {"ko", "유튜브가", "video:!"}, {"ko", "비가 보고 싶어", "video:비가 | "}, {"de", "zeig mir YouTube", "video:!"}, {"de", "ich möchte YouTube schauen", "video:!"}, {"es", "quiero ver YouTube", "video:!"}, {"ja", "YouTubeが見たい", "video:!"}, {"zh", "看YouTube", "video:!"}, {"ar", "افتح تطبيق اليوتيوب", "video:!"}, {"ja", "ユーチューブを開いて", "video:!"}, {"ru", "открой ютуб", "video:!"},
         };
@@ -309,7 +309,7 @@ private Q_SLOTS:
             const QString language = line.section(u'|', 0, 0), is = told(language, line.section(u'|', 1, 1), false, true);
             const QStringList wanted = line.section(u'|', 2).split(u'|', Qt::SkipEmptyParts);
             seen << language;
-            if (std::none_of(wanted.cbegin(), wanted.cend(), [&](const QString &one) { return one.startsWith(u'^') ? is.startsWith(one.mid(1)) : is.contains(one); }))
+            if (std::none_of(wanted.cbegin(), wanted.cend(), [&](const QString &one) { const QString all = QString(one).replace(" > "_L1, " | "_L1); return all.startsWith(u'^') ? is.startsWith(all.mid(1)) : is.contains(all); }))
                 wrong << line + u" → "_s + is;
         }
         seen.removeDuplicates();
@@ -449,9 +449,10 @@ private Q_SLOTS:
             all.remove("together");
             for (const char *some : {"joinsOrTitle", "wishes", "goTo", "i", "around", "after", "sounds", "offAtEnd", "keeps", "gets"})
                 all.remove(some);
-            QCOMPARE(all.keys(), QStringList({"about", "anyGame", "appWords", "apps", "articles", "asks", "beside", "changes", "channels", "clock", "end", "fillers", "fresh", "game", "games", "installs", "joins", "kinds", "listens", "little", "live", "media", "mine", "off", "onYoutube", "orders", "places", "plays", "programs", "searches", "sky", "start", "stations", "stays", "thens", "timers", "titles", "weather", "youtube", "youtubeApps", "youtubeMusic"}));
+            QCOMPARE(all.keys(), QStringList({"about", "anyApp", "anyGame", "appWords", "apps", "articles", "asks", "beside", "changes", "channels", "clock", "end", "fillers", "fresh", "game", "games", "how", "installs", "joins", "kinds", "listens", "little", "live", "match", "media", "mine", "off", "onYoutube", "orders", "places", "plays", "programs", "searches", "sky", "start", "stations", "stays", "thens", "timers", "titles", "toPlay", "videos", "weather", "youtube", "youtubeApps", "youtubeMusic"}));
             QJsonObject start = all["start"].toObject();
             start.remove("unless");
+            start.remove("nouns");
             QCOMPARE(keys(start), QStringList({"get", "hear", "open", "polite", "see", "want"}));
             // "maybe": politeness that is as often the end of a title.
             QJsonObject end = all["end"].toObject();

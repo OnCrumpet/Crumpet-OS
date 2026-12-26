@@ -572,7 +572,16 @@
   "retequattro",
   "cartoonito",
   "tgcom24",
-  "k2"
+  "k2",
+  "sul 5",
+  "sul 1",
+  "sul 2",
+  "sul 3",
+  "sul 4",
+  "sul 6",
+  "sul 7",
+  "sul 8",
+  "sul 9"
  ],
  "youtubeMusic": [
   "youtube music",
@@ -626,14 +635,27 @@
   "ora o mai più",
   "apri gli occhi",
   "metti la cera togli la cera",
-  "dai la cera"
+  "dai la cera",
+  "voglio vivere così",
+  "voglio tornare bambino",
+  "voglio volare",
+  "voglio una donna",
+  "guarda stupisci",
+  "trova l'intruso",
+  "trova l'errore",
+  "trova il mio telefono",
+  "dove il mio telefono"
  ],
  "plays": [
   "giocare a",
   "giocare",
   "gioca a",
   "giochiamo a",
-  "voglio giocare a"
+  "voglio giocare a",
+  "voglio giocare",
+  "vorrei giocare",
+  "giocare a qualcosa",
+  "giochiamo"
  ],
  "timers": [
   "timer",
@@ -667,7 +689,16 @@
   "verifica",
   "controlla",
   "lent",
-  "funziona"
+  "funziona",
+  "piccol",
+  "bass",
+  "alt",
+  "scur",
+  "chiar",
+  "dimenticat",
+  "perso",
+  "grand",
+  "sparit"
  ],
  "about": {
   "network": [
@@ -696,7 +727,8 @@
    "luminosità",
    "testo",
    "caratter",
-   "scritte"
+   "scritte",
+   "caratteri"
   ],
   "place": [
    "lingua"
@@ -762,7 +794,16 @@
    "spegni la musica",
    "ferma la musica",
    "togli la musica",
-   "stop musica"
+   "stop musica",
+   "spegnere la musica",
+   "basta musica",
+   "interrompi la musica",
+   "chiudi la musica",
+   "non si sente niente",
+   "non si sente nulla",
+   "volume troppo basso",
+   "il volume è troppo basso",
+   "l'audio è troppo basso"
   ],
   "picture": [
    "schermo troppo",
@@ -772,7 +813,11 @@
    "scritte più grandi",
    "caratteri più grandi",
    "luminosità",
-   "ingrandisci"
+   "ingrandisci",
+   "testo è troppo piccolo",
+   "scritte troppo piccole",
+   "scritte sono troppo piccole",
+   "caratteri troppo piccoli"
   ],
   "system": [
    "ripristina",
@@ -789,7 +834,8 @@
    "profilo bambini",
    "blocco bambini",
    "bloccare youtube",
-   "blocca youtube"
+   "blocca youtube",
+   "blocca"
   ],
   "backup": [
    "backup",
@@ -822,7 +868,9 @@
    "internet lento",
    "wifi è lento",
    "internet va piano",
-   "internet è lentissimo"
+   "internet è lentissimo",
+   "internet non va",
+   "manca internet"
   ],
   "bluetooth": [
    "collegare le cuffie",
@@ -845,6 +893,33 @@
    "nostri video",
    "video di famiglia",
    "dove sono le mie foto"
+  ],
+  "cast": [
+   "trasmettere lo schermo",
+   "trasmetti schermo",
+   "condividi schermo",
+   "condividere lo schermo",
+   "duplica schermo",
+   "duplicare lo schermo",
+   "chromecast",
+   "airplay",
+   "collegare il telefono",
+   "collega il telefono",
+   "collegare il cellulare",
+   "collega il cellulare",
+   "telefono alla tv",
+   "cellulare alla tv",
+   "mirroring"
+  ],
+  "remote": [
+   "telefono come telecomando",
+   "cellulare come telecomando",
+   "telecomando sul telefono"
+  ],
+  "movein": [
+   "trasloco",
+   "dal vecchio computer",
+   "dal vecchio telefono"
   ]
  },
  "off": [
@@ -1069,7 +1144,15 @@
   "in tv stasera",
   "diretta",
   "cosa c'è in tv",
-  "cosa c'è stasera"
+  "cosa c'è stasera",
+  "che danno stasera",
+  "che film danno stasera",
+  "danno stasera",
+  "che c'è stasera",
+  "c'è stasera in tv",
+  "che fanno stasera",
+  "film danno stasera",
+  "che danno"
  ],
  "mine": [
   "mie",
@@ -1132,7 +1215,45 @@
   "una",
   "qualche",
   "me",
-  "noi"
+  "noi",
+  "bambine",
+  "bambina",
+  "ragazze",
+  "ragazzi",
+  "ragazza",
+  "online",
+  "qualcosa",
+  "ci sono",
+  "c'è",
+  "dei",
+  "giocare",
+  "voglio",
+  "vorrei",
+  "a",
+  "con",
+  "amici",
+  "senza",
+  "internet",
+  "scaricare",
+  "installare",
+  "per",
+  "in",
+  "tre",
+  "quattro",
+  "3",
+  "4",
+  "adulti",
+  "sulla",
+  "tv",
+  "che",
+  "quali",
+  "si",
+  "può",
+  "gli",
+  "le",
+  "i",
+  "offline",
+  "insieme"
  ],
  "appWords": [
   "app",
@@ -1183,6 +1304,68 @@
   "chiavetta usb",
   "documenti",
   "download",
-  "penna usb"
- ]
+  "penna usb",
+  "musica",
+  "figlio",
+  "figlia",
+  "dialoghi",
+  "voci"
+ ],
+ "how": [
+  "come",
+  "come si fa"
+ ],
+ "match": [
+  "la partita",
+  "partita",
+  "il calcio",
+  "la serie a",
+  "la champions",
+  "le partite",
+  "partite",
+  "il derby",
+  "la juve",
+  "il tennis"
+ ],
+ "anyApp": [
+  "eliminare",
+  "elimina",
+  "cancellare",
+  "cancella",
+  "disinstallare",
+  "disinstalla",
+  "aggiornare",
+  "aggiorna",
+  "nuova",
+  "nuove",
+  "tutte",
+  "migliori",
+  "altre",
+  "altra",
+  "bambini",
+  "per bambini",
+  "gratis",
+  "gratuite",
+  "un'",
+  "un",
+  "una",
+  "le",
+  "mie",
+  "aggiungere",
+  "trovare",
+  "cercare",
+  "consigliate",
+  "sulla",
+  "dove",
+  "quali",
+  "utili"
+ ],
+ "videos": [
+  "video",
+  "filmati",
+  "filmini",
+  "filmino",
+  "film"
+ ],
+ "toPlay": []
 }

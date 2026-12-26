@@ -23,7 +23,13 @@
    "oeffne",
    "oeffnen",
    "stell auf",
-   "stelle auf"
+   "stelle auf",
+   "schalt mal auf",
+   "schalte mal auf",
+   "schalt aufs",
+   "schalte aufs",
+   "schalt mal aufs",
+   "mach mal auf"
   ],
   "hear": [
    "spiel",
@@ -209,7 +215,45 @@
    "lade dir",
    "lade bitte",
    "hol mir"
-  ]
+  ],
+  "nouns": {
+   "spiele": [
+    "für",
+    "zu",
+    "zum",
+    "mit",
+    "ohne",
+    "online",
+    "offline",
+    "kostenlos",
+    "umsonst",
+    "gratis",
+    "herunterladen",
+    "runterladen",
+    "installieren",
+    "laden",
+    "downloaden",
+    "app",
+    "apps",
+    "auf",
+    "von",
+    "im",
+    "die",
+    "zu zweit",
+    "suchen",
+    "finden",
+    "ab",
+    "wie"
+   ],
+   "spiel": [
+    "für",
+    "herunterladen",
+    "installieren",
+    "laden",
+    "suchen",
+    "finden"
+   ]
+  }
  },
  "end": {
   "open": [
@@ -538,7 +582,8 @@
   "grad sind es",
   "grad haben wir",
   "grad ist es",
-  "grad wird es"
+  "grad wird es",
+  "wetteronline"
  ],
  "after": [
   "bitte",
@@ -698,7 +743,10 @@
   "sixx",
   "pro 7",
   "tagesschau",
-  "rtl 2"
+  "rtl 2",
+  "das zweite",
+  "auf rtl",
+  "aufs zdf"
  ],
  "youtubeMusic": [
   "youtube music",
@@ -778,7 +826,18 @@
   "schau mir in die augen",
   "das spiel",
   "was läuft im kino",
-  "wie funktioniert das internet"
+  "wie funktioniert das internet",
+  "gib mir sonne",
+  "such a shame",
+  "ich will spaß",
+  "ruf mich an",
+  "dreh dich nicht um",
+  "laute musik",
+  "die zeit online",
+  "zeig mir den platz an der sonne",
+  "die zeit",
+  "finde mein handy",
+  "wo ist mein handy"
  ],
  "plays": [
   "zocken"
@@ -796,7 +855,8 @@
   "erinner mich",
   "erinnerung in",
   "erinnerung an",
-  "klingeln"
+  "klingeln",
+  "stell den timer"
  ],
  "changes": [
   "verbinde",
@@ -826,7 +886,17 @@
   "umstell",
   "mach",
   "langsam",
-  "stumm"
+  "stumm",
+  "klein",
+  "niedrig",
+  "leise",
+  "laut",
+  "dunkel",
+  "hell",
+  "vergessen",
+  "weg",
+  "verloren",
+  "groß"
  ],
  "about": {
   "network": [
@@ -859,7 +929,8 @@
    "helligkeit",
    "schrift",
    "text",
-   "auflösung"
+   "auflösung",
+   "buchstaben"
   ],
   "place": [
    "sprache"
@@ -917,7 +988,14 @@
    "musik stoppen",
    "hintergrundmusik aus",
    "die musik aus",
-   "hintergrundmusik ausschalten"
+   "hintergrundmusik ausschalten",
+   "musik stopp",
+   "stopp die musik",
+   "stoppe die musik",
+   "schalte die musik aus",
+   "mach die musik aus",
+   "lied stoppen",
+   "lautstärke ist zu niedrig"
   ],
   "picture": [
    "bild ist",
@@ -930,7 +1008,11 @@
    "größere schrift",
    "text größer",
    "zu dunkel",
-   "zu hell"
+   "zu hell",
+   "schrift ist zu klein",
+   "schrift zu klein",
+   "zu kleine schrift",
+   "text ist zu klein"
   ],
   "system": [
    "werkseinstellung",
@@ -951,7 +1033,9 @@
    "bildschirmzeit",
    "youtube sperren",
    "youtube blockieren",
-   "sperr youtube"
+   "sperr youtube",
+   "sperr",
+   "blockier"
   ],
   "backup": [
    "backup",
@@ -986,7 +1070,10 @@
    "internet ist langsam",
    "internet langsam",
    "wlan ist langsam",
-   "internet zu langsam"
+   "internet zu langsam",
+   "wlan-passwort",
+   "internet ist weg",
+   "wlan ist weg"
   ],
   "time": [
    "uhrzeit einstellen",
@@ -1013,6 +1100,35 @@
    "unsere videos",
    "familienvideos",
    "wo sind meine fotos"
+  ],
+  "cast": [
+   "bildschirm spiegeln",
+   "handy spiegeln",
+   "streamen vom handy",
+   "vom handy auf den fernseher",
+   "bildschirm teilen",
+   "bildschirmübertragung",
+   "chromecast",
+   "airplay",
+   "casten",
+   "handy auf fernseher",
+   "handy mit fernseher verbinden",
+   "handy mit dem fernseher verbinden",
+   "handy verbinden",
+   "handy auf den fernseher",
+   "iphone spiegeln"
+  ],
+  "remote": [
+   "handy als fernbedienung",
+   "handy als",
+   "fernbedienung app",
+   "fernbedienung auf dem handy"
+  ],
+  "movein": [
+   "umzug",
+   "vom alten computer",
+   "vom alten handy",
+   "vom alten pc"
   ]
  },
  "off": [
@@ -1279,7 +1395,12 @@
   "fernsehzeitung",
   "tv zeitung",
   "was kommt heute",
-  "was kommt heute abend"
+  "was kommt heute abend",
+  "sender suchen",
+  "sendersuche",
+  "was kommt jetzt",
+  "was läuft denn",
+  "was gibt es heute abend im fernsehen"
  ],
  "mine": [
   "meine",
@@ -1322,7 +1443,14 @@
   "babybilder",
   "meer",
   "strand",
-  "ausflug"
+  "ausflug",
+  "urlaubsvideos",
+  "familienvideos",
+  "hochzeitsvideo",
+  "hochzeitsvideos",
+  "unserem",
+  "meinem",
+  "von uns"
  ],
  "anyGame": [
   "kostenlos",
@@ -1351,7 +1479,61 @@
   "eine",
   "für",
   "mich",
-  "uns"
+  "uns",
+  "mädchen",
+  "jungs",
+  "jungen",
+  "umsonst",
+  "zu zweit",
+  "zweit",
+  "lernen",
+  "zum lernen",
+  "app",
+  "von",
+  "im",
+  "internet",
+  "ohne",
+  "ohne internet",
+  "wlan",
+  "mit",
+  "freunden",
+  "gibt es",
+  "gibt",
+  "hast du",
+  "welche",
+  "was",
+  "etwas",
+  "zusammen",
+  "spielen",
+  "ich",
+  "will",
+  "möchte",
+  "tieren",
+  "controller",
+  "auf dem fernseher",
+  "dem",
+  "fernseher",
+  "den",
+  "zu dritt",
+  "vier",
+  "4",
+  "3",
+  "drei",
+  "alte",
+  "neuen",
+  "beste",
+  "gut",
+  "kleine",
+  "große",
+  "zum",
+  "die",
+  "der",
+  "herunterladen",
+  "installieren",
+  "laden",
+  "runterladen",
+  "kann",
+  "man"
  ],
  "appWords": [
   "app",
@@ -1370,7 +1552,11 @@
   "herunterladen",
   "runterladen",
   "lade",
-  "downloaden"
+  "downloaden",
+  "lade ich",
+  "herunter",
+  "runter",
+  "bekomme ich"
  ],
  "searches": [
   "such",
@@ -1415,6 +1601,85 @@
   "usb stick",
   "dokumente",
   "downloads",
-  "usb-stick"
+  "usb-stick",
+  "sohn",
+  "tochter",
+  "stimmen",
+  "dialoge",
+  "enkel"
+ ],
+ "how": [
+  "wie",
+  "wie kann ich",
+  "wie geht"
+ ],
+ "match": [
+  "das spiel",
+  "das match",
+  "den fußball",
+  "fußball",
+  "die bundesliga",
+  "das länderspiel",
+  "bundesliga",
+  "champions league",
+  "dfb pokal"
+ ],
+ "anyApp": [
+  "löschen",
+  "löscht",
+  "lösche",
+  "entfernen",
+  "deinstallieren",
+  "aktualisieren",
+  "update",
+  "updaten",
+  "alle",
+  "neue",
+  "neuen",
+  "beste",
+  "besten",
+  "mehr",
+  "empfohlene",
+  "gute",
+  "kinder",
+  "für kinder",
+  "kostenlose",
+  "eine",
+  "die",
+  "den",
+  "meine",
+  "hinzufügen",
+  "finden",
+  "suchen",
+  "nützliche",
+  "andere",
+  "herunter",
+  "runter",
+  "installiert",
+  "kostenlos",
+  "auf"
+ ],
+ "videos": [
+  "video",
+  "videos",
+  "urlaubsvideos",
+  "familienvideos",
+  "hochzeitsvideo",
+  "filme",
+  "film",
+  "filmchen"
+ ],
+ "toPlay": [
+  "spielen",
+  "ich will spielen",
+  "ich möchte spielen",
+  "will spielen",
+  "etwas spielen",
+  "was spielen",
+  "zusammen spielen"
+ ],
+ "i": [
+  "ich",
+  "wir"
  ]
 }

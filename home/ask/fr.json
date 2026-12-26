@@ -455,7 +455,9 @@
   "heure est-il en",
   "heure il est à",
   "heure il est en",
-  "il fait combien dehors"
+  "il fait combien dehors",
+  "vigilance météo",
+  "météo france"
  ],
  "after": [
   "bien",
@@ -599,7 +601,13 @@
   "le 20h",
   "bein sports",
   "bein",
-  "franceinfo"
+  "franceinfo",
+  "la une",
+  "la deux",
+  "la trois",
+  "la six",
+  "france deux",
+  "france trois"
  ],
  "youtubeMusic": [
   "youtube music",
@@ -664,13 +672,25 @@
   "il pleut bergère",
   "il pleut il mouille",
   "lance et compte",
-  "montre jamais ça à personne"
+  "montre jamais ça à personne",
+  "écoute ton coeur",
+  "écoute chérie",
+  "regarde-moi",
+  "joue contre joue",
+  "recherche dans l'intérêt des familles",
+  "vigilance orange",
+  "trouve mon téléphone",
+  "où est mon téléphone"
  ],
  "plays": [
   "jouer à",
   "joue à",
   "jouer à l'",
-  "je veux jouer à"
+  "je veux jouer à",
+  "jouer aux",
+  "jouer au",
+  "joue aux",
+  "joue au"
  ],
  "timers": [
   "minuteur",
@@ -720,7 +740,23 @@
   "rame",
   "couper",
   "coupe",
-  "coupez"
+  "coupez",
+  "petit",
+  "petite",
+  "petites",
+  "bas",
+  "faible",
+  "fort",
+  "sombre",
+  "clair",
+  "oublié",
+  "perdu",
+  "gros",
+  "grand",
+  "plus rien",
+  "coupé",
+  "marche plus",
+  "saute"
  ],
  "about": {
   "network": [
@@ -747,7 +783,8 @@
    "luminosité",
    "texte",
    "lettres",
-   "police"
+   "police",
+   "écriture"
   ],
   "place": [
    "langue"
@@ -807,7 +844,15 @@
    "arrête la musique",
    "coupe la musique",
    "stoppe la musique",
-   "c'est trop fort"
+   "c'est trop fort",
+   "stop la musique",
+   "arrêter la musique",
+   "couper la musique",
+   "volume trop bas",
+   "son trop bas",
+   "le son est trop bas",
+   "le volume est trop bas",
+   "j'entends pas"
   ],
   "picture": [
    "image est",
@@ -817,7 +862,13 @@
    "agrandir le texte",
    "luminosité",
    "taille des lettres",
-   "écran trop"
+   "écran trop",
+   "lettres sont trop petites",
+   "texte est trop petit",
+   "texte trop petit",
+   "écriture est trop petite",
+   "écrit trop petit",
+   "c'est écrit trop petit"
   ],
   "system": [
    "réinitialis",
@@ -832,7 +883,9 @@
    "code parental",
    "mode enfant",
    "bloquer youtube",
-   "bloque youtube"
+   "bloque youtube",
+   "bloqu",
+   "interdi"
   ],
   "backup": [
    "sauvegarde",
@@ -866,7 +919,12 @@
    "internet rame",
    "internet est trop lent",
    "wifi est lent",
-   "connexion est lente"
+   "connexion est lente",
+   "mot de passe wifi",
+   "mot de passe du wifi",
+   "plus d'internet",
+   "plus de wifi",
+   "plus internet"
   ],
   "time": [
    "régler l'heure",
@@ -889,6 +947,33 @@
    "nos vidéos",
    "vidéos de famille",
    "où sont mes photos"
+  ],
+  "cast": [
+   "diffuser mon écran",
+   "partager mon écran",
+   "recopie d'écran",
+   "recopier l'écran",
+   "caster",
+   "chromecast",
+   "airplay",
+   "dupliquer l'écran",
+   "dupliquer mon écran",
+   "connecter mon téléphone",
+   "connecter le téléphone",
+   "connecter mon portable",
+   "téléphone sur la télé",
+   "mettre mon téléphone sur la télé"
+  ],
+  "remote": [
+   "téléphone comme télécommande",
+   "télécommande sur mon téléphone",
+   "portable comme télécommande",
+   "mon téléphone comme"
+  ],
+  "movein": [
+   "emménager",
+   "de mon ancien ordinateur",
+   "de mon ancien téléphone"
   ]
  },
  "off": [
@@ -1147,7 +1232,15 @@
   "ce soir à la télé",
   "journal de 20h",
   "le 20h",
-  "20 heures"
+  "20 heures",
+  "qu'est-ce qui passe ce soir",
+  "qui passe ce soir",
+  "passe ce soir",
+  "y a quoi ce soir",
+  "il y a quoi ce soir",
+  "quoi ce soir à la télé",
+  "qu'est-ce qu'il y a ce soir",
+  "qu'est-ce qui passe"
  ],
  "mine": [
   "mes",
@@ -1216,7 +1309,39 @@
   "filles",
   "société",
   "garçon",
-  "garçons"
+  "garçons",
+  "pour",
+  "à",
+  "quelque chose",
+  "y a-t-il",
+  "il y a",
+  "des",
+  "est-ce qu'il y a",
+  "jouer",
+  "je",
+  "veux",
+  "avec",
+  "amis",
+  "sans",
+  "internet",
+  "télécharger",
+  "installer",
+  "gratuitement",
+  "sur",
+  "la",
+  "télé",
+  "quels",
+  "3",
+  "4",
+  "trois",
+  "quatre",
+  "plusieurs",
+  "adultes",
+  "petits",
+  "au",
+  "envie",
+  "de",
+  "on"
  ],
  "appWords": [
   "appli",
@@ -1274,6 +1399,73 @@
   "clé usb",
   "documents",
   "téléchargements",
-  "mes téléchargements"
+  "mes téléchargements",
+  "musique",
+  "fils",
+  "fille",
+  "dialogues",
+  "voix"
+ ],
+ "how": [
+  "comment",
+  "comment faire"
+ ],
+ "match": [
+  "le match",
+  "le foot",
+  "match",
+  "la ligue 1",
+  "le rugby",
+  "ligue 1",
+  "le tennis",
+  "la ligue des champions"
+ ],
+ "anyApp": [
+  "supprimer",
+  "supprime",
+  "enlever",
+  "désinstaller",
+  "désinstalle",
+  "mettre à jour",
+  "mise à jour",
+  "nouvelle",
+  "nouvelles",
+  "toutes",
+  "meilleures",
+  "meilleure",
+  "autres",
+  "autre",
+  "enfants",
+  "pour enfants",
+  "gratuites",
+  "gratuite",
+  "une",
+  "un",
+  "les",
+  "mes",
+  "ajouter",
+  "trouver",
+  "chercher",
+  "installées",
+  "recommandées",
+  "bonnes",
+  "des",
+  "sur",
+  "où",
+  "quelles"
+ ],
+ "videos": [
+  "vidéo",
+  "vidéos",
+  "film",
+  "films"
+ ],
+ "toPlay": [
+  "jouer",
+  "je veux jouer",
+  "j'ai envie de jouer",
+  "on veut jouer",
+  "jouer à quelque chose",
+  "envie de jouer"
  ]
 }
