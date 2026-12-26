@@ -596,5 +596,8 @@
  "Packages of your own": "حزمك الخاصة",
  "In the terminal, crumpet-os-update add PACKAGE adds one from Arch Linux, which is there after the next restart. “%1” under “%2” brings the terminal.": "في الطرفية، يضيف الأمر crumpet-os-update add PACKAGE حزمة من Arch Linux تصبح متاحة بعد إعادة التشغيل التالية. يُظهر «%1» ضمن «%2» الطرفية.",
  "Playing: %1": "يُشغَّل الآن: %1",
- "Playing now": "يُشغَّل الآن"
+ "Playing now": "يُشغَّل الآن",
+ "The radio": "الراديو",
+ "Only after you open it. The list of stations, which volunteers run, learns the country and what you look for. A station sees that you listen.": "فقط بعد أن تفتحه. تعرف قائمة المحطات التي يديرها متطوعون البلد وما تبحث عنه، وترى المحطة أنك تستمع إليها.",
+ "Radio stations from the whole world, and the music in this TV's folders. Nothing is held back by age.": "محطات راديو من العالم كله والموسيقى الموجودة في مجلدات هذا التلفاز. لا يُحجب شيء بحسب العمر."
 }

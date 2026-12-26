@@ -596,5 +596,8 @@
  "Packages of your own": "Eigene Pakete",
  "In the terminal, crumpet-os-update add PACKAGE adds one from Arch Linux, which is there after the next restart. “%1” under “%2” brings the terminal.": "Im Terminal holt crumpet-os-update add PAKET eines aus Arch Linux. Es ist nach dem nächsten Neustart da. „%1“ unter „%2“ zeigt das Terminal.",
  "Playing: %1": "Läuft gerade: %1",
- "Playing now": "Läuft gerade"
+ "Playing now": "Läuft gerade",
+ "The radio": "Das Radio",
+ "Only after you open it. The list of stations, which volunteers run, learns the country and what you look for. A station sees that you listen.": "Erst wenn du es öffnest. Die Senderliste, die Freiwillige betreiben, erfährt das Land und wonach du suchst. Ein Sender sieht, dass du zuhörst.",
+ "Radio stations from the whole world, and the music in this TV's folders. Nothing is held back by age.": "Radiosender aus der ganzen Welt und die Musik in den Ordnern dieses Fernsehers. Nichts wird nach Alter zurückgehalten."
 }

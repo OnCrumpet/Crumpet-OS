@@ -596,5 +596,8 @@
  "Packages of your own": "自分で選ぶパッケージ",
  "In the terminal, crumpet-os-update add PACKAGE adds one from Arch Linux, which is there after the next restart. “%1” under “%2” brings the terminal.": "ターミナルで crumpet-os-update add パッケージ名 と入力すると、Arch Linux から追加でき、次の再起動後に使えます。「%2」の「%1」をオンにすると、ターミナルが表示されます。",
  "Playing: %1": "再生中：%1",
- "Playing now": "再生中"
+ "Playing now": "再生中",
+ "The radio": "ラジオ",
+ "Only after you open it. The list of stations, which volunteers run, learns the country and what you look for. A station sees that you listen.": "開いたときだけです。ボランティアが運営する局の一覧には、国と探している内容が伝わります。局には、聴いていることがわかります。",
+ "Radio stations from the whole world, and the music in this TV's folders. Nothing is held back by age.": "世界中のラジオ局と、このテレビのフォルダーにある音楽です。年齢による制限はありません。"
 }

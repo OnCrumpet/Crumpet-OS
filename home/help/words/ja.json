@@ -262,5 +262,10 @@
  "A phone as the remote still works while your router is on and the phone stays on its Wi-Fi.": "ルーターの電源が入っていて、スマートフォンがその Wi-Fi につながっていれば、スマートフォンをリモコンとして使えます。",
  "If nobody made Crumpet OS any more, this device would stay as it is, but get no more updates. After some time it would no longer be safe on the internet.": "Crumpet OS を作る人がいなくなっても、このデバイスは今のまま残りますが、新しいアップデートは届きません。しばらくすると、インターネットで安全とは言えなくなります。",
  "Crumpet OS is open, so others may carry it on.": "Crumpet OS は公開されているので、ほかの人が引き継げます。",
- "The code is at github.com/OnCrumpet/Crumpet-OS, with a description of how to build it.": "コードは github.com/OnCrumpet/Crumpet-OS にあり、作り方の説明もあります。"
+ "The code is at github.com/OnCrumpet/Crumpet-OS, with a description of how to build it.": "コードは github.com/OnCrumpet/Crumpet-OS にあり、作り方の説明もあります。",
+ "How do I listen to the radio or to my own music?": "ラジオや自分の音楽を聴くには？",
+ "Open {app:radio}. {Radio} has the stations of your country, and with {Search} those of the whole world.": "{app:radio}を開きます。{Radio}にはお住まいの国の局があり、{Search}で世界中の局が見つかります。",
+ "For your own music, choose {Your music}. It shows what is in Music and Downloads on this device and on a USB stick.": "自分の音楽は{Your music}を選びます。この機器の「音楽」と「ダウンロード」、そしてUSBメモリーにあるものが表示されます。",
+ "For music on a computer or network drive, open {app:files}, choose it under {Home network} and open the folder with the music. {app:radio} finds it there from then on.": "パソコンやネットワークドライブにある音楽は、{app:files}を開き、{Home network}でその機器を選んで、音楽のフォルダーを開きます。それからは{app:radio}がそこの音楽を見つけます。",
+ "It goes on playing when you press Home. Hold OK on a station to keep it on the first page.": "ホームを押しても再生は続きます。局の上でOKを長押しすると、最初のページに保存されます。"
 }

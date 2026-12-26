@@ -187,6 +187,7 @@ QtObject {
             : qsTr("A website that opens in Crumpet Browser, which leads to other websites too.")
         if (app.id === "io.github.oncrumpet.photos") return qsTr("It shows every photo and video on this device and on USB sticks.")
         if (app.id === "io.github.oncrumpet.live") return qsTr("Every free channel of the aerial, at any hour. Nothing is held back by age.")
+        if (app.id === "io.github.oncrumpet.radio") return qsTr("Radio stations from the whole world, and the music in this TV's folders. Nothing is held back by age.")
         return app.about || ""
     }
 }

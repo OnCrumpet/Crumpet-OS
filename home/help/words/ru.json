@@ -262,5 +262,10 @@
  "A phone as the remote still works while your router is on and the phone stays on its Wi-Fi.": "Телефон вместо пульта работает, пока включён роутер и телефон остаётся в его сети Wi-Fi.",
  "If nobody made Crumpet OS any more, this device would stay as it is, but get no more updates. After some time it would no longer be safe on the internet.": "Если бы Crumpet OS больше никто не делал, это устройство осталось бы как есть, но без новых обновлений. Со временем пользоваться на нём интернетом стало бы небезопасно.",
  "Crumpet OS is open, so others may carry it on.": "Crumpet OS — открытая система, поэтому её могут продолжить другие.",
- "The code is at github.com/OnCrumpet/Crumpet-OS, with a description of how to build it.": "Код лежит на github.com/OnCrumpet/Crumpet-OS вместе с описанием сборки."
+ "The code is at github.com/OnCrumpet/Crumpet-OS, with a description of how to build it.": "Код лежит на github.com/OnCrumpet/Crumpet-OS вместе с описанием сборки.",
+ "How do I listen to the radio or to my own music?": "Как слушать радио или свою музыку?",
+ "Open {app:radio}. {Radio} has the stations of your country, and with {Search} those of the whole world.": "Откройте {app:radio}. В разделе {Radio} есть станции вашей страны, а через {Search} находятся станции всего мира.",
+ "For your own music, choose {Your music}. It shows what is in Music and Downloads on this device and on a USB stick.": "Для своей музыки выберите {Your music}. Там то, что лежит в папках «Музыка» и «Загрузки» на этом устройстве и на USB-накопителе.",
+ "For music on a computer or network drive, open {app:files}, choose it under {Home network} and open the folder with the music. {app:radio} finds it there from then on.": "Если музыка на компьютере или сетевом диске, откройте {app:files}, выберите его в разделе {Home network} и откройте папку с музыкой. С этого момента {app:radio} находит её там.",
+ "It goes on playing when you press Home. Hold OK on a station to keep it on the first page.": "Музыка продолжает играть, когда вы нажимаете «Домой». Удерживайте OK на станции, чтобы сохранить её на первой странице."
 }

@@ -1,0 +1,32 @@
+[Desktop Entry]
+Type=Application
+Name=Radio and music
+Name[ar]=الراديو والموسيقى
+Name[de]=Radio und Musik
+Name[es]=Radio y música
+Name[fr]=Radio et musique
+Name[hi]=रेडियो और संगीत
+Name[it]=Radio e musica
+Name[ja]=ラジオと音楽
+Name[ko]=라디오와 음악
+Name[pt]=Rádio e música
+Name[ru]=Радио и музыка
+Name[zh]=电台与音乐
+Comment=Radio stations, and your own music from this device, a stick or a shared folder
+Comment[ar]=محطات الراديو وموسيقاك من هذا الجهاز أو من ذاكرة USB أو من مجلد مشترك
+Comment[de]=Radiosender und deine eigene Musik von diesem Gerät, einem Stick oder einem freigegebenen Ordner
+Comment[es]=Emisoras de radio y tu propia música de este dispositivo, una memoria USB o una carpeta compartida
+Comment[fr]=Des stations de radio et votre musique, depuis cet appareil, une clé USB ou un dossier partagé
+Comment[hi]=रेडियो स्टेशन, और इस डिवाइस, USB स्टिक या साझा फ़ोल्डर से आपका अपना संगीत
+Comment[it]=Stazioni radio e la tua musica da questo dispositivo, da una chiavetta o da una cartella condivisa
+Comment[ja]=ラジオ局と、このデバイス、USBメモリー、共有フォルダーにあるあなたの音楽
+Comment[ko]=라디오 방송과 이 기기, USB 메모리, 공유 폴더에 있는 내 음악
+Comment[pt]=Estações de rádio e a sua própria música deste dispositivo, de um pen drive ou de uma pasta compartilhada
+Comment[ru]=Радиостанции и ваша музыка с этого устройства, флешки или из общей папки
+Comment[zh]=广播电台，以及本设备、U 盘或共享文件夹中您自己的音乐
+Exec=/usr/bin/crumpet-radio %u
+# For the home screen: radio://news opens the news. No website can do that, as it is not among the MimeTypes. Without a
+# semicolon after it, or KDE takes that for a part of the name and shows an error in the place of the app.
+X-KDE-Protocols=radio
+Icon=io.github.oncrumpet.radio
+Categories=AudioVideo;Audio;Player;Tuner;

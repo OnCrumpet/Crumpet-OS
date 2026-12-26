@@ -596,5 +596,8 @@
  "Packages of your own": "自己的软件包",
  "In the terminal, crumpet-os-update add PACKAGE adds one from Arch Linux, which is there after the next restart. “%1” under “%2” brings the terminal.": "在终端中，crumpet-os-update add 软件包 会从 Arch Linux 添加一个，下次重新启动后可用。打开“%2”里的“%1”，就能看到终端。",
  "Playing: %1": "正在播放：%1",
- "Playing now": "正在播放"
+ "Playing now": "正在播放",
+ "The radio": "电台",
+ "Only after you open it. The list of stations, which volunteers run, learns the country and what you look for. A station sees that you listen.": "仅在您打开后。由志愿者维护的电台列表会知道国家和您查找的内容。电台能看到您在收听。",
+ "Radio stations from the whole world, and the music in this TV's folders. Nothing is held back by age.": "全世界的电台，以及这台电视文件夹中的音乐。不按年龄限制任何内容。"
 }

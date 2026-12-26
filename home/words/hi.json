@@ -596,5 +596,8 @@
  "Packages of your own": "आपके अपने पैकेज",
  "In the terminal, crumpet-os-update add PACKAGE adds one from Arch Linux, which is there after the next restart. “%1” under “%2” brings the terminal.": "टर्मिनल में crumpet-os-update add PACKAGE, Arch Linux से एक पैकेज जोड़ता है, जो अगली बार रीस्टार्ट करने के बाद मिलता है। “%2” में “%1” चालू करने पर टर्मिनल दिखता है।",
  "Playing: %1": "अभी चल रहा है: %1",
- "Playing now": "अभी चल रहा है"
+ "Playing now": "अभी चल रहा है",
+ "The radio": "रेडियो",
+ "Only after you open it. The list of stations, which volunteers run, learns the country and what you look for. A station sees that you listen.": "केवल आपके खोलने पर। स्वयंसेवकों की चलाई स्टेशन सूची को देश और आपकी खोज का पता चलता है। स्टेशन देखता है कि आप सुन रहे हैं।",
+ "Radio stations from the whole world, and the music in this TV's folders. Nothing is held back by age.": "पूरी दुनिया के रेडियो स्टेशन और इस टीवी के फ़ोल्डर का संगीत। उम्र के हिसाब से कुछ भी नहीं रोका जाता।"
 }

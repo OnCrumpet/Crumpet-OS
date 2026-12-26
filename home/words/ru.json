@@ -596,5 +596,8 @@
  "Packages of your own": "Свои пакеты",
  "In the terminal, crumpet-os-update add PACKAGE adds one from Arch Linux, which is there after the next restart. “%1” under “%2” brings the terminal.": "В терминале команда crumpet-os-update add ПАКЕТ добавляет пакет из Arch Linux, доступный после следующего перезапуска. Терминал появится, если включить «%1» в разделе «%2».",
  "Playing: %1": "Сейчас играет: %1",
- "Playing now": "Сейчас играет"
+ "Playing now": "Сейчас играет",
+ "The radio": "Радио",
+ "Only after you open it. The list of stations, which volunteers run, learns the country and what you look for. A station sees that you listen.": "Только когда вы его откроете. Список станций, который ведут добровольцы, узнаёт страну и что вы ищете. Станция видит, что вы её слушаете.",
+ "Radio stations from the whole world, and the music in this TV's folders. Nothing is held back by age.": "Радиостанции со всего мира и музыка из папок этого телевизора. По возрасту ничего не скрывается."
 }

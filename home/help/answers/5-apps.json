@@ -98,6 +98,21 @@
    }
   },
   {
+   "id": "radio", "ask": "How do I listen to the radio or to my own music?", "app": "io.github.oncrumpet.radio",
+   "do": [
+    "Open {app:radio}. {Radio} has the stations of your country, and with {Search} those of the whole world.",
+    "For your own music, choose {Your music}. It shows what is in Music and Downloads on this device and on a USB stick.",
+    "For music on a computer or network drive, open {app:files}, choose it under {Home network} and open the folder with the music. {app:radio} finds it there from then on."
+   ],
+   "then": "It goes on playing when you press Home. Hold OK on a station to keep it on the first page.",
+   "rests": {
+    "home/radio/src/library.cpp": ["QStandardPaths::MusicLocation", "QStandardPaths::DownloadLocation"],
+    "home/radio/ui/StartPage.qml": ["qsTr(\"Radio\")", "qsTr(\"Your music\")"],
+    "home/radio/ui/RadioPage.qml": ["onHeld: item => radio.keep(", "qsTr(\"Search\")"],
+    "home/files/src/places.cpp": ["tr(\"Home network\")"]
+   }
+  },
+  {
    "id": "films", "ask": "How do I see my own films with their covers?", "app": "io.github.oncrumpet.films",
    "do": [
     "Open {app:films}. It shows the films in Videos and Downloads on this device and on a USB stick.",
