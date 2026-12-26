@@ -153,7 +153,8 @@ void Corner::Keeps(const QString &what)
     const QString its = m_window.isEmpty() ? m_enlarged : m_window;
     if (!decide::takesWindowOf(u"io.github.oncrumpet.browser"_s, m_windows->aboutWindow(its).value(u"id"_s).toString()))
         return;
-    m_mayKeep = what == "can"_L1 && its == m_window;
+    // It may do so already while its window is still small.
+    m_mayKeep = (what == "can"_L1 || what == "keeps"_L1) && its == m_window;
     m_keeper = what == "keeps"_L1 ? its : QString();
     m_keeperLarge = !m_keeper.isEmpty() && m_windows->front() == m_keeper;
     Q_EMIT changed();
@@ -218,12 +219,17 @@ void Corner::end()
 {
     rest();
     m_nobody = true;
-    if (m_window.isEmpty())
+    // The browser's own small picture may be heard too, and its media controls only reach the large page.
+    const QString its = m_window.isEmpty() ? m_keeper : m_window;
+    if (its.isEmpty())
         return;
     // Behind the others it would be heard, and nobody could see what that is. Not every app can be asked to stop.
-    m_silent = m_windows->whose(m_window);
+    m_silent = m_windows->whose(its);
     m_playing->stop(m_silent);
-    become({});
+    if (m_window.isEmpty())
+        settle();
+    else
+        become({});
 }
 
 void Corner::back()

@@ -337,7 +337,8 @@ void Windows::activated()
             goHome();
             return;
         }
-        if (front == m_small && !m_smallComes && smallIsCalled(*open)) {
+        // While it is still getting small, only what somebody has just chosen is meant for it.
+        if (front == m_small && (!m_smallComes || m_apps->waits()) && smallIsCalled(*open)) {
             Q_EMIT smallWanted();
             // It is large now, and has the keys already, so KWin may say nothing more.
             open = find(front);
