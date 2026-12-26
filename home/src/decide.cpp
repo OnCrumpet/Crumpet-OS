@@ -90,20 +90,35 @@ QString startedBy(const QStringList &command)
     return app == command.end() ? QString() : *app;
 }
 
-bool startOneProgram(const QStringList &one, const QStringList &other)
+static bool handed(const QStringList &command)
+{
+    return std::any_of(command.begin(), command.end(), [](const QString &word) { return word.contains(QLatin1String("://")); });
+}
+
+/// Also two games of one launcher.
+static bool shareLauncher(const QStringList &one, const QStringList &other)
 {
     if (const QString app = startedBy(one); !app.isEmpty())
         return app == startedBy(other);
     // Elsewhere one name can stand for many: wine, python. What a launcher put there hands it an address.
-    const auto handed = [](const QString &word) { return word.contains(QLatin1String("://")); };
-    if (std::none_of(one.begin(), one.end(), handed) && std::none_of(other.begin(), other.end(), handed))
+    if (!handed(one) && !handed(other))
         return false;
     const auto program = [](const QStringList &command) {
         const auto name = std::find_if(command.begin(), command.end(), [](const QString &word) { return word != QLatin1String("env") && !word.contains(QLatin1Char('=')); });
         return name == command.end() ? QString() : name->section(QLatin1Char('/'), -1);
     };
     const QString first = program(one);
-    return !first.isEmpty() && first == program(other);
+    return !first.isEmpty() && first != QLatin1String("xdg-open") && first == program(other);
+}
+
+bool startOneProgram(const QStringList &one, const QStringList &other)
+{
+    return !(handed(one) && handed(other)) && shareLauncher(one, other);
+}
+
+bool mayBeFrom(const QStringList &awaited, const QString &name, const QStringList &unit)
+{
+    return name.isEmpty() && shareLauncher(awaited, unit);
 }
 
 bool isOnlyAnEntry(const QString &id)
@@ -691,6 +706,27 @@ QString soundFrom(const QString &output, const QString &plug, const QString &for
     if (says("headphone"_L1) || says("headset"_L1))
         return u"headphones"_s;
     return u"speakers"_s;
+}
+
+QStringList soundWays(const QString &profile)
+{
+    using namespace Qt::StringLiterals;
+    static const QRegularExpression way(u"^output:(analog|iec958|hdmi)\\b.*?(-extra[0-9]+)?$"_s);
+    QStringList ways;
+    const auto parts = profile.split(u'+');
+    for (const QString &part : parts)
+        if (const auto found = way.match(part); found.hasMatch())
+            ways << found.captured(1) + found.captured(2);
+    return ways;
+}
+
+bool soundIs(const QString &output, const QString &card, const QString &way)
+{
+    using namespace Qt::StringLiterals;
+    if (!output.startsWith("alsa_output."_L1) || !card.startsWith("alsa_card."_L1))
+        return false;
+    const QString before = "alsa_output."_L1 + card.sliced(10) + u'.';
+    return output.startsWith(before) && soundWays("output:"_L1 + output.sliced(before.size())) == QStringList{way};
 }
 
 QString howVideoDid(const QVariantMap &state)

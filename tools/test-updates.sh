@@ -106,7 +106,18 @@ change() {
   while sleep 3; [[ $(sh "systemctl --user -M crumpet@ is-active change") != @(inactive|failed) ]]; do :; done
   sh "tail -n 1 /home/crumpet/said; systemctl --user -M crumpet@ reset-failed change"
 }
-changed() { local said; said=$(change "${@:2}"); [[ $said == 100% ]] && ok "${*:2}" || bad "${*:2}: $said"; is waiting "$1"; }
+# The number is put back, as each try takes one, and the tests name the version that comes.
+retried() { # change, and again when the downloads were lost, as it tells a person to. Arch's archive can be away for minutes.
+  local said count try; count=$(sh "cat /var/lib/crumpet-os/own-number || echo 0")
+  for try in 1 2 3 4; do
+    said=$(change "$@"); [[ $said == *"could not be downloaded"* && $try != 4 && $count =~ ^[0-9]+$ ]] || break
+    say "  $*: $said Waiting for $((try * 2)) minutes." >&2
+    sleep $((try * 120)); sh "echo $count > /var/lib/crumpet-os/own-number"
+  done
+  [ $try = 1 ] || echo "::warning::$*: $try tries, as downloads were lost" >&2
+  echo "$said"
+}
+changed() { local said; said=$(retried "${@:2}"); [[ $said == 100% ]] && ok "${*:2}" || bad "${*:2}: $said"; is waiting "$1"; }
 refuses() { local said; said=$(change "${@:2}"); [[ $said == *"$1"* ]] && ok "refused ${*:2}: $said" || bad "${*:2}: $said"; is waiting null; }
 has() { sh "command -v $1" >/dev/null && ok "$1 is there" || bad "$1 is missing"; }
 has_not() { [ "$(sh "command -v $1 || echo none")" = none ] && ok "$1 is not there" || bad "$1 is still there"; }

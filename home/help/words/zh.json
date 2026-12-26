@@ -254,5 +254,13 @@
  "Open {app:films}. It shows the films in Videos and Downloads on this device and on a USB stick.": "打开{app:films}。它会显示本设备“视频”和“下载”文件夹里以及U盘上的影片。",
  "For films on a computer or network drive, open {app:files}, choose it under {Home network} and open the folder with the films. {app:films} finds them there from then on.": "如果影片在电脑或网络硬盘上，请打开{app:files}，在{Home network}下选择它，然后打开存放影片的文件夹。之后{app:films}就会在那里找到它们。",
  "A film without a cover gets a picture out of the film. To give it one, put it in a folder of its own, with a picture beside it that is called “poster.jpg”.": "没有封面的影片会用影片中的一个画面。要给它封面，请把影片放进单独的文件夹，并在旁边放一张名为“poster.jpg”的图片。",
- "It reads the covers and the .nfo files that Kodi and Jellyfin leave beside films, and looks nothing up on the internet.": "它会读取Kodi和Jellyfin留在影片旁边的封面和.nfo文件，不会在互联网上查找任何内容。"
+ "It reads the covers and the .nfo files that Kodi and Jellyfin leave beside films, and looks nothing up on the internet.": "它会读取Kodi和Jellyfin留在影片旁边的封面和.nfo文件，不会在互联网上查找任何内容。",
+ "What still works without the internet, or if nobody makes Crumpet OS any more?": "没有网络，或者没人再开发 Crumpet OS，还有什么能用？",
+ "What is on this device goes on working. Crumpet OS has no account, and no server that it has to reach first.": "这台设备上已有的东西会继续工作。Crumpet OS 没有账户，也没有必须先连接的服务器。",
+ "Without the internet you still have the home screen, this help, children's profiles, and your own photos and films. Games and apps that need no internet work too.": "没有网络时，主屏幕、这份帮助、儿童档案，以及您自己的照片和影片都还能用。不需要网络的游戏和应用也能用。",
+ "Websites, streaming, the weather, new apps and updates wait until it is back.": "网站、流媒体、天气、新应用和更新要等网络恢复。",
+ "A phone as the remote still works while your router is on and the phone stays on its Wi-Fi.": "只要路由器开着，手机也连着它的 Wi-Fi，手机仍可当遥控器用。",
+ "If nobody made Crumpet OS any more, this device would stay as it is, but get no more updates. After some time it would no longer be safe on the internet.": "如果没人再开发 Crumpet OS，这台设备会保持现状，但不会再有新的更新。过一段时间，用它上网就不再安全。",
+ "Crumpet OS is open, so others may carry it on.": "Crumpet OS 是开放的，所以别人可以继续开发。",
+ "The code is at github.com/OnCrumpet/Crumpet-OS, with a description of how to build it.": "代码在 github.com/OnCrumpet/Crumpet-OS，并附有构建说明。"
 }

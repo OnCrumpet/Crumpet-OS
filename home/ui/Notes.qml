@@ -1,6 +1,7 @@
 // What is shown for a moment over everything and takes no keys: the volume, and what apps say.
 import QtQuick
 import org.kde.layershell as LayerShell
+import "queue.mjs" as Queue
 
 Window {
     id: notes
@@ -17,37 +18,26 @@ Window {
     width: 900 * Look.u
     height: 420 * Look.u
     visible: volume.shown || note !== null
-    property var note: null
     LayoutMirroring.enabled: place.rightToLeft
     LayoutMirroring.childrenInherit: true
-    property var waiting: []
     property bool menuOpen: false      // it shows the volume itself
 
-    /// With a topic it takes the place of what was said about that before. One that `stays` is about
-    /// something that is still going on. It makes room for others and comes back after them.
-    function say(what) {
-        const others = waiting.filter(n => !what.topic || n.topic !== what.topic)
-        if (!note || note.stays || (what.topic && note.topic === what.topic)) {
-            waiting = note && note.stays && note.topic !== what.topic ? [...others, note] : others
-            note = what
-            reading.restart()
-        } else waiting = [...others.filter(n => !n.stays), what].slice(-5).concat(others.filter(n => n.stays))
-    }
-    function drop(topic) { waiting = waiting.filter(n => n.topic !== topic); if (note && note.topic === topic) next() }
-    function next() { note = waiting.length ? waiting[0] : null; waiting = waiting.slice(1); if (note) reading.restart(); else reading.stop() }
-    Timer { id: reading; interval: notes.note && notes.note.stays ? 60000 : notes.note && notes.note.urgent ? 12000 : notes.note && notes.note.text ? 9000 : 6000; onTriggered: { if (notes.note.id) notices.gone(notes.note.id, false); notes.next() } }
+    property var queue: Queue.none
+    property var note: null
+    // Only another note begins anew, not whatever changes behind it.
+    function take(state) { queue = state; if (state.note === note) return; note = state.note; if (note) reading.restart(); else reading.stop() }
+    function say(what) { take(Queue.say(queue, what, Date.now())) }
+    function drop(topic) { take(Queue.drop(queue, one => one.topic === topic, Date.now())) }
+    Timer { id: reading; interval: notes.note ? Queue.time(notes.note) : 0; onTriggered: { if (notes.note.id) notices.gone(notes.note.id, false); notes.take(Queue.next(notes.queue, Date.now())) } }
     Connections {
         target: notices
         function onShown(id, icon, title, text, urgent) {
             const what = { id: id, icon: icon, title: title, text: text, urgent: urgent }
             // An app that says how far it is replaces what it said before.
-            if (notes.note && notes.note.id === id) { notes.note = what; reading.restart() }
+            if (notes.note && notes.note.id === id) notes.take({ note: what, waiting: notes.queue.waiting, since: Date.now() })
             else notes.say(what)
         }
-        function onWithdrawn(id) {
-            notes.waiting = notes.waiting.filter(n => n.id !== id)
-            if (notes.note && notes.note.id === id) notes.next()
-        }
+        function onWithdrawn(id) { notes.take(Queue.drop(notes.queue, one => one.id === id, Date.now())) }
     }
     Connections { target: sound; function onTurned() { if (notes.menuOpen) return; if (!volume.shown) volume.unseen = true; volume.shown = true; fades.restart() } }
     // From when it can be seen: over a film a slow device takes its time to draw it.

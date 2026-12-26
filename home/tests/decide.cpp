@@ -212,6 +212,11 @@ private Q_SLOTS:
         QVERIFY(startOneProgram(steam, {"steam", "steam://rungameid/620"}) && startOneProgram({"env", "LANG=de", "steam", "steam://rungameid/620"}, steam));
         QVERIFY(startOneProgram(boxed, {"flatpak", "run", "org.example.Launcher", "launcher://game"}));
         QVERIFY(!startOneProgram(boxed, {"flatpak", "run", "tv.kodi.Kodi"}) && !startOneProgram(steam, {"kodi", "steam://a"}) && !startOneProgram(boxed, steam));
+        QVERIFY(!startOneProgram({"xdg-open", "steam://a"}, {"xdg-open", "steam://b"}) && !startOneProgram({"flatpak", "run", "org.example.Launcher", "launcher://a"}, {"flatpak", "run", "org.example.Launcher", "launcher://b"}));
+        // A window without a name of its own, in the unit of the first game: it may be the second one.
+        QVERIFY(mayBeFrom({"steam", "steam://b"}, {}, {"steam", "steam://a"}) && !mayBeFrom({"steam", "steam://b"}, "a", {"steam", "steam://a"}));
+        QVERIFY(mayBeFrom({"flatpak", "run", "org.example.Launcher", "launcher://b"}, {}, {"flatpak", "run", "org.example.Launcher", "launcher://a"}));
+        QVERIFY(!mayBeFrom({"kodi"}, {}, {"steam", "steam://a"}) && !mayBeFrom({"xdg-open", "steam://b"}, {}, {"xdg-open", "steam://a"}) && !mayBeFrom({}, {}, {}));
         QVERIFY(!startOneProgram({"wine", "/a.exe"}, {"wine", "/b.exe"}) && !startOneProgram({"flatpak", "install"}, {"flatpak", "install"}) && !startOneProgram({}, {}));
     }
     void theRowKeepsItsOrder()
@@ -755,6 +760,30 @@ private Q_SLOTS:
         QCOMPARE(soundFrom(QStringLiteral("alsa_output.pci-0000_00_1f.3.iec958-stereo"), QStringLiteral("iec958-stereo-output"), QString()), QStringLiteral("digital"));
         QCOMPARE(soundFrom(QStringLiteral("alsa_output.usb-Jabra_Link-00.analog-stereo"), QStringLiteral("analog-output"), QString()), QString());
         QCOMPARE(soundFrom(QStringLiteral("bluez_output.AA_BB.1"), QStringLiteral("headphone-output"), QStringLiteral("headphone")), QString());
+    }
+    void aCardHasSeveralWaysOut()
+    {
+        const auto ways = [](const char *profile) { return soundWays(QString::fromLatin1(profile)); };
+        QCOMPARE(ways("output:hdmi-stereo"), QStringList({"hdmi"}));
+        QCOMPARE(ways("output:hdmi-stereo-extra2+input:analog-stereo"), QStringList({"hdmi-extra2"}));
+        // With more speakers it is the same plug.
+        QCOMPARE(ways("output:hdmi-surround71-extra1"), QStringList({"hdmi-extra1"}));
+        QCOMPARE(ways("output:analog-surround-51+input:analog-stereo"), QStringList({"analog"}));
+        QCOMPARE(ways("output:iec958-ac3-surround-51"), QStringList({"iec958"}));
+        QCOMPARE(ways("output:analog-stereo+output:iec958-stereo"), QStringList({"analog", "iec958"}));
+        for (const char *none : {"input:analog-stereo", "off", "pro-audio", "HiFi (HDMI1, Headphones)", "a2dp-sink", ""})
+            QVERIFY2(ways(none).isEmpty(), none);
+    }
+    void anOutputIsAWayOutOfItsCard()
+    {
+        const QString card = QStringLiteral("alsa_card.pci-0000_00_1f.3"), out = QStringLiteral("alsa_output.pci-0000_00_1f.3.");
+        QVERIFY(soundIs(out + "hdmi-stereo", card, "hdmi"));
+        QVERIFY(soundIs(out + "hdmi-surround-extra1", card, "hdmi-extra1"));
+        QVERIFY(!soundIs(out + "hdmi-stereo-extra1", card, "hdmi"));
+        QVERIFY(!soundIs(out + "analog-stereo", card, "hdmi"));
+        QVERIFY(!soundIs("alsa_output.pci-0000_00_1f.30.hdmi-stereo", card, "hdmi"));
+        QVERIFY(!soundIs("bluez_output.AA_BB.1", card, "hdmi"));
+        QVERIFY(!soundIs("auto_null", "", "hdmi"));
     }
     void windowsOfOneAppAreToldApart()
     {

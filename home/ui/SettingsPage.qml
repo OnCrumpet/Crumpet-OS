@@ -146,7 +146,7 @@ FocusScope {
             { kind: "switch", label: qsTr("Sleep when the TV is turned off"), about: qsTr("Many devices can then only be woken with their own button."), value: tv.follows, run: () => tv.follows = !tv.follows }]
     }
     function soundLines() {
-        if (!sound.works) return [{ kind: "says", sign: "silent", label: qsTr("Nothing here can play sound") }]
+        if (!sound.works && !sound.outputs.length) return [{ kind: "says", sign: "silent", label: qsTr("Nothing here can play sound") }]
         const lines = [
             { kind: "slider", label: qsTr("Volume"), sign: "sound", value: sound.volume, change: by => sound.step(by * 5) },
             { kind: "switch", label: qsTr("Sound off"), sign: "silent", value: sound.muted, run: () => sound.mute() },

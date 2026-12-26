@@ -254,5 +254,13 @@
  "Open {app:films}. It shows the films in Videos and Downloads on this device and on a USB stick.": "افتح {app:films}. تظهر فيه الأفلام الموجودة في مجلدي الفيديو والتنزيلات على هذا الجهاز وعلى وحدة USB.",
  "For films on a computer or network drive, open {app:files}, choose it under {Home network} and open the folder with the films. {app:films} finds them there from then on.": "للأفلام الموجودة على كمبيوتر أو قرص شبكة، افتح {app:files} واختره ضمن {Home network} وافتح المجلد الذي فيه الأفلام. بعد ذلك يجدها {app:films} هناك.",
  "A film without a cover gets a picture out of the film. To give it one, put it in a folder of its own, with a picture beside it that is called “poster.jpg”.": "الفيلم الذي ليس له غلاف يأخذ صورة من الفيلم نفسه. لتعطيه غلافًا، ضعه في مجلد خاص به مع صورة اسمها “poster.jpg”.",
- "It reads the covers and the .nfo files that Kodi and Jellyfin leave beside films, and looks nothing up on the internet.": "يقرأ الأغلفة وملفات .nfo التي يتركها Kodi وJellyfin بجانب الأفلام، ولا يبحث عن شيء على الإنترنت."
+ "It reads the covers and the .nfo files that Kodi and Jellyfin leave beside films, and looks nothing up on the internet.": "يقرأ الأغلفة وملفات .nfo التي يتركها Kodi وJellyfin بجانب الأفلام، ولا يبحث عن شيء على الإنترنت.",
+ "What still works without the internet, or if nobody makes Crumpet OS any more?": "ما الذي يبقى يعمل بلا إنترنت، أو إذا لم يعد أحد يطوّر Crumpet OS؟",
+ "What is on this device goes on working. Crumpet OS has no account, and no server that it has to reach first.": "ما هو موجود على هذا الجهاز يستمر في العمل. ليس لدى Crumpet OS حساب، ولا خادم يجب أن يصل إليه أولًا.",
+ "Without the internet you still have the home screen, this help, children's profiles, and your own photos and films. Games and apps that need no internet work too.": "بلا إنترنت تبقى لديك الشاشة الرئيسية وهذه المساعدة وملفات الأطفال وصورك وأفلامك. وتعمل أيضًا الألعاب والتطبيقات التي لا تحتاج إلى الإنترنت.",
+ "Websites, streaming, the weather, new apps and updates wait until it is back.": "أما المواقع والبث والطقس والتطبيقات الجديدة والتحديثات فتنتظر حتى يعود.",
+ "A phone as the remote still works while your router is on and the phone stays on its Wi-Fi.": "يبقى الهاتف يعمل كجهاز تحكم ما دام الراوتر قيد التشغيل والهاتف متصلًا بشبكة Wi-Fi الخاصة به.",
+ "If nobody made Crumpet OS any more, this device would stay as it is, but get no more updates. After some time it would no longer be safe on the internet.": "إذا لم يعد أحد يطوّر Crumpet OS، فسيبقى هذا الجهاز كما هو، لكن بلا تحديثات جديدة. وبعد مدة لن يكون آمنًا على الإنترنت.",
+ "Crumpet OS is open, so others may carry it on.": "نظام Crumpet OS مفتوح، لذلك يمكن لآخرين أن يواصلوه.",
+ "The code is at github.com/OnCrumpet/Crumpet-OS, with a description of how to build it.": "الشيفرة موجودة على github.com/OnCrumpet/Crumpet-OS مع وصف لطريقة بنائها."
 }

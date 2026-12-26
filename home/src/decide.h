@@ -60,7 +60,12 @@ bool opensOurBrowser(const QStringList &exec);
 /// Which app a program with this command line opens, or an empty text: of Flatpak and of our browser.
 QString startedBy(const QStringList &command);
 /// Whether both command lines start one program, as a games launcher and a game that it put among the apps.
+/// Not two games of one launcher.
 bool startOneProgram(const QStringList &one, const QStringList &other);
+/// Whether a new window may be what somebody waits for, although it runs under another app: a launcher and
+/// all its games run in the unit of the one that was started first. `name`: the app that the window names
+/// itself, or empty. `awaited` and `unit`: the command lines of the awaited app and of the one with the unit.
+bool mayBeFrom(const QStringList &awaited, const QString &name, const QStringList &unit);
 /// One that Crumpet Market put there. The browser knows nothing of it, so what is open or signed in
 /// stays, and Market lists it until it is removed there too.
 bool isOnlyAnEntry(const QString &id);
@@ -288,6 +293,12 @@ float musicLevel(int percent);
 /// "tv", "headphones", "digital" or "speakers". Empty for what has a name of its own, such as
 /// headphones over Bluetooth or USB.
 QString soundFrom(const QString &output, const QString &plug, const QString &form);
+/// The ways out of a sound card that one of its profiles switches on, by PipeWire's name of the
+/// profile: "analog", "iec958" (digital), "hdmi", and "hdmi-extra1" for its second HDMI. In stereo or with more
+/// speakers it is the same way. Empty for cards that switch on everything at once.
+QStringList soundWays(const QString &profile);
+/// Whether an output is that way out of that card.
+bool soundIs(const QString &output, const QString &card, const QString &way);
 
 /// How the last video did with "Sharper video", from what KWin's effect says about itself: the name
 /// of its filter, "slow" when the graphics chip was too slow for all of them, "broken" when it can't
