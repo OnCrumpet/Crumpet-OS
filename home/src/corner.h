@@ -39,6 +39,8 @@ public:
     Q_INVOKABLE void move();
     /// Closes the app.
     Q_INVOKABLE void close();
+    /// The TV is off: nothing goes on by itself.
+    void rest();
     /// Nothing is small any more, since somebody else has the device or may get it. What was stays open behind
     /// the others, and silent until back().
     Q_INVOKABLE void end();

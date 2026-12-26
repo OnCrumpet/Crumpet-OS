@@ -155,9 +155,10 @@ int main(int argc, char **argv)
     QObject::connect(&tv, &Tv::home, &keys, &Keys::askHome);
     QObject::connect(&tv, &Tv::menu, &keys, &Keys::askMenu);
     QObject::connect(&tv, &Tv::turnedOff, &device, [&](bool shown) {
-        if (shown)
-            playing.rest();
+        if (shown) {
+            corner.rest();
             sound.pauseAll();
+        }
         if (tv.follows())
             device.sleep();
     });

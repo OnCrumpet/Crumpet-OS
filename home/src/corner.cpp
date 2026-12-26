@@ -129,9 +129,15 @@ void Corner::close()
         m_windows->closeApp(m_window);
 }
 
+void Corner::rest()
+{
+    m_goesOn = m_thenGoesOn = m_frontGoesOn = false;
+    m_playing->rest();
+}
+
 void Corner::end()
 {
-    m_playing->rest();
+    rest();
     m_nobody = true;
     if (m_window.isEmpty())
         return;
@@ -223,8 +229,11 @@ void Corner::Placed(const QString &window, bool fits)
     // Others stop all the same when they lose the front, or did long ago.
     if (goesOn)
         m_playing->goOn(whose);
-    m_large = !then.isEmpty() && still ? then : m_windows->front();
+    // The front may still be told to be the one that is small now.
+    m_large = !then.isEmpty() && still ? then : still ? QString() : m_windows->front();
     m_there = m_large == m_windows->front();
+    if (m_large.isEmpty())
+        return;
     if (m_large == then ? thenGoesOn : frontGoesOn)
         m_playing->goOn(m_windows->whose(m_large));
 }
