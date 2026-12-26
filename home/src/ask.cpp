@@ -430,8 +430,8 @@ QVariantList Ask::answers(const QString &sentence, const QVariantList &apps, con
             // 放轻松 is a song, and 放轻松的音乐 relaxing music to play.
             if (words->titlesAlone.contains(title) && !its.isEmpty()) {
                 Line rest = line;
-                rest.takeOut(title);
-                if (!rest.isEmpty() && !listen(rest.said(), *words).rest.isEmpty())
+                rest.takeOut(title, titleStand);
+                if (listen(rest.said(), *words).rest.plain() != titleStand)
                     continue;
             }
             // まんが, comics, and アンパンマンが, a name with が behind it.
@@ -939,7 +939,7 @@ QVariantList Ask::inOne(const QString &sentence, const QVariantList &apps, const
                 // "Super Tux Kart"
                 const bool apart = key.plain().size() >= 6 && QString(name.plain()).remove(u' ') == QString(key.plain()).remove(u' ');
                 if (name.plain() == key.plain() || name.plain() == topic.plain() || (!exact && apart) || (!exact && !known && (name.plain() == loose.plain() || name.plain() == thing.plain()))) {
-                    const bool any = id.endsWith(u".films"_s) && !open && lineOf(whole).plain() != name.plain() && !mentions(words->mine); // "I want to see a film" can be one on the web.
+                    const bool any = id.endsWith(u".films"_s) && (open ? topic.words().value(0) == u"un"_s : lineOf(whole).plain() != name.plain()) && !mentions(words->mine); // "I want to see a film" can be one on the web. In Italian "film" is one or many: "avvia un film".
                     add(title ? 60 : score + 10, does, id, {}, !title && !any && order != Get && (atOnce || open));
                     return;
                 }
@@ -1062,7 +1062,11 @@ QVariantList Ask::inOne(const QString &sentence, const QVariantList &apps, const
         }
         const QString edges = u' ' + lineOf(whole).plain() + u' ';
         const bool isRemoved = std::any_of(words->removes.cbegin(), words->removes.cend(), [&](const QString &one) { return words->together ? edges.contains(one + u' ') : edges.startsWith(u' ' + one + u' ') || edges.endsWith(u' ' + one + u' '); });
-        offer(u"market"_s, words->removes, isRemoved && !off && !hear && !mentions(words->mine) ? 89 : 60); // "Delete Netflix", and not "delete my history" or "apaga a luz"
+        QStringList parts; // of the TV: "remove the sound" is about no app
+        for (const QStringList &one : words->about)
+            parts += one;
+        const bool isPart = saysOnly({&words->removes, &live, &sender, &words->channels}, {&parts});
+        offer(u"market"_s, words->removes, isRemoved && !off && !isPart && !hear && !mentions(words->mine) ? 89 : 60); // "Delete Netflix", and not "delete my history" or "apaga a luz"
         if (mentions(words->mine) && saysOnly({&words->videos, &words->mine}))
             offer(u"photos"_s, words->videos, 69); // "The video of my wedding"
         const QString plain = lineOf(whole).plain();

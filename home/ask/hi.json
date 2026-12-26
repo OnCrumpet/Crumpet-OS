@@ -2124,15 +2124,7 @@
   "mujhe",
   "muje",
   "hume",
-  "hamein",
-  "hame",
-  "humko",
-  "hamko",
-  "mai",
-  "main",
-  "hum",
-  "yaar",
-  "beta"
+  "hamein"
  ],
  "fillers": [
   "है",
@@ -2879,7 +2871,13 @@
   "delete",
   "hata do",
   "uninstall",
-  "hatana"
+  "hatana",
+  "हटाओ",
+  "hatao",
+  "डिलीट कर दो",
+  "delete kar do",
+  "delete karo",
+  "डिलीट करो"
  ],
  "onWeb": [
   "इंटरनेट पर",

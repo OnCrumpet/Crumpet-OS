@@ -3336,7 +3336,6 @@ de|lösche rtl plus|^app:market
 fr|supprime molotov tv|^app:market
 pt|desinstala o pluto tv|^app:market
 es|borra el sonido|^place:sound
-ja|TikTok消したい|^app:market
 hi|kya hua tera wada bajao|^video:kya hua tera wada > web:kya hua tera wada
 hi|kaise mujhe tum mil gayi bajao|^video:kaise mujhe tum mil gayi > web:kaise mujhe tum mil gayi
 hi|kahan ho tum bajao|^video:kahan ho tum > web:kahan ho tum
@@ -3377,7 +3376,6 @@ hi|photo gallery kholo|^app:photos!
 en|open photo gallery|^app:photos!
 en|open file manager|^app:files!
 hi|file manager kholo|^app:files!
-hi|beta ramayan laga do|^video:ramayan
 hi|mosam kaisa hai|^app:weather
 hi|aaj ka mosam|^app:weather
 hi|awaj kam kar do|^place:sound
@@ -3413,3 +3411,32 @@ hi|film kholo|^app:films
 hi|avaaz kam karo|^place:sound
 en|open my movies|^app:films!
 pt|apaga a luz|^video:apaga a luz
+hi|hum saath saath hain dikhao|^video:hum saath saath hain
+hi|main khiladi tu anari chalao|^video:main khiladi tu anari
+hi|main tera boyfriend bajao|^video:main tera boyfriend
+hi|beta film lagao|^app:films
+hi|zara zara bajao|^video:zara zara
+hi|bhai bhai bajao|^video:bhai bhai
+hi|mujhe pyar hua bajao|^video:mujhe pyar hua
+hi|hume tumse pyaar kitna bajao|^video:hume tumse pyaar kitna
+it|fai partire un po' di musica|^app:radio!
+it|avvia un gioco|^market:giochi
+ja|字幕を消したい|^video:字幕を消したい
+ja|テレビを消したい|^video:テレビを消したい
+ru|какая сегодня пагода|^app:weather
+ru|пагода в питере|^app:weather
+en|remove the sound|^video:remove the sound
+en|remove the wifi|^video:remove the wifi
+de|lösche wlan|^video:lösche wlan
+de|entferne den ton|^video:entferne den ton
+fr|enlève le bluetooth|^video:enlève le bluetooth
+fr|enlève la télé|^video:enlève la télé
+en|delete a channel|^video:delete a channel
+ko|채널 삭제|^video:채널 삭제
+ja|チャンネルを削除|^video:チャンネルを削除
+ko|드라마 구해줘|^video:드라마 구해줘
+ko|넷플릭스 제거|^app:market
+ko|vlc 제거|^app:market
+hi|netflix hatao|^app:market
+hi|नेटफ्लिक्स हटाओ|^app:market
+ar|الغاء تثبيت نتفلكس|^app:market
