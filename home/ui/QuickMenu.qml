@@ -62,7 +62,8 @@ Window {
     // Over an app they come before the lines that are not always there: with the largest letters only the
     // first few are in view.
     function soundLines() {
-        if (!sound.works) return []
+        // While a card changes over there is no sound for a moment, and the remote stays on the line that did it.
+        if (!sound.works && !chose) return []
         const lines = [{ kind: "slider", label: qsTr("Volume"), sign: sound.muted ? "silent" : "sound", value: sound.muted ? 0 : sound.volume,
                          change: by => sound.step(by * 5), run: () => sound.mute() }]
         const outputs = sound.outputs
