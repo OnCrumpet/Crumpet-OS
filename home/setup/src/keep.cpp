@@ -93,7 +93,8 @@ int main(int argc, char **argv)
     qInfo("The last page stayed for %.1f seconds%s.", since.elapsed() / 1000.0, last ? "" : ", and nothing took over");
     fitting = {};
     // What is drawn here is seen again when KWin goes: whoever turned the device off or restarted it that day read once
-    // more that the first start takes longer. After this time KWin draws, also on a slow device, and cover.cpp shows the page.
+    // more that the first start takes longer. By then KWin should draw, and cover.cpp shows the page; on a very slow device
+    // it is black for the rest.
     // Who turns it off sooner may still see it: this program is ended only after the home screen. While the console
     // draws, this waits.
     for (int tries = 0; tries < 180; ++tries) {
