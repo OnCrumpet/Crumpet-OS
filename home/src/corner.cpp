@@ -157,6 +157,7 @@ void Corner::setAtHome(const QRectF &place)
     if (place == m_atHome)
         return;
     m_atHome = place;
+    Q_EMIT atHomeChanged();
     if (!m_window.isEmpty())
         ring();
 }

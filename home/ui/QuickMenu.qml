@@ -86,7 +86,8 @@ Window {
                 { label: front && corner.may(front.window) ? qsTr("Change places") : qsTr("Make it large"), about: its.name, icon: its.icon, run: go(() => corner.swap()) },
                 { kind: "switch", label: qsTr("Hear the small one too"), sign: corner.heard ? "sound" : "silent", value: corner.heard, run: () => corner.heard = !corner.heard },
                 ...(now.app || now.title ? [{ kind: "media", label: now.title || now.app, about: "", sign: "film", value: now.plays, before: false, after: false, change: () => {}, run: () => playing.toggleSmall() }] : []),
-                { label: qsTr("Move it to another corner"), sign: "move", run: () => corner.move() },
+                // On the home screen it is in no corner, so nobody would see it move.
+                ...(corner.atHome.width > 0 ? [] : [{ label: qsTr("Move it to another corner"), sign: "move", run: () => corner.move() }]),
                 { label: qsTr("Close %1").arg(its.name), sign: "close", run: go(() => corner.close()) }]
         }
         if (!fitting.length) return []

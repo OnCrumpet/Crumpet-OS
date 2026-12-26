@@ -15,8 +15,9 @@ function tuck(window) {
     // As large as asked, unless the program made it larger. Its shape is the screen's, or a film would get smaller still.
     const width = Math.round(area.width * 0.3), height = Math.round(area.height * 0.3)
     const its = { width: is.width > area.width / 2 ? width : Math.max(width, is.width), height: is.height > area.height / 2 ? height : Math.max(height, is.height) }
-    // Where it has a place of its own, it is as large as that, even if it was larger in its corner.
-    if (small.at) {
+    // Where it has a place of its own, it is as large as that, even if it was larger in its corner. A program that
+    // says that it cannot be that small stays in its corner, or it would hang over the edge and over the tiles.
+    if (small.at && !(window.minSize.width > area.width * small.at[2] || window.minSize.height > area.height * small.at[3])) {
         const its = { x: Math.round(area.x + area.width * small.at[0]), y: Math.round(area.y + area.height * small.at[1]), width: Math.round(area.width * small.at[2]), height: Math.round(area.height * small.at[3]) }
         if (!near(is.x, its.x) || !near(is.y, its.y) || !near(is.width, its.width) || !near(is.height, its.height)) window.frameGeometry = its
         return
