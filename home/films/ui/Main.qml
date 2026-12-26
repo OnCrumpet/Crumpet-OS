@@ -28,7 +28,7 @@ Window {
         onAsk: what => { sheet.from = start; sheet.ask(what) }
         onAskSearch: {
             keyboard.from = start
-            keyboard.ask({ title: qsTr("Search for a film"), finish: qsTr("Search"), done: typed => library.search = typed.trim() })
+            keyboard.ask({ title: qsTr("Search for a film"), own: true, finish: qsTr("Search"), done: typed => library.search = typed.trim() })
         }
     }
     TitlePage {

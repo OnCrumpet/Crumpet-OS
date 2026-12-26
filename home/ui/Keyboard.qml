@@ -87,9 +87,9 @@ FocusScope {
         title = what.title; secret = !!what.secret; pad = !!what.pad; address = !!what.address; least = what.least || 0; done = what.done
         no = what.no || null; topic = what.topic || ""; finishes = what.finish || qsTr("Join")
         text = sound = ""; seen = early = false; capital = !!what.capital; marks = false
-        // A name is written in one's own letters, a password hardly ever.
+        // A name is written in one's own letters, and so is what somebody looks for (`own`), a password hardly ever.
         const latin = pages.findIndex(one => one.latin)
-        page = capital || latin < 0 ? 0 : latin
+        page = capital || what.own || latin < 0 ? 0 : latin
         upper = startsLarge()
         forget()
         // The 5 in the middle, or the first letter or digit.

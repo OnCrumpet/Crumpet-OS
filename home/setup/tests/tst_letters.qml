@@ -79,6 +79,7 @@ Item {
             press("伟")
             done("张伟")
         }
+        function test_aSearchIsInOnesOwnLetters() { ask("ru", "us,ru", { capital: false, own: true }); press("м", "и", "р"); done("мир") }
         function test_spaceTakesTheFirst() { ask("zh", "us"); press(..."zhang", " "); done("张") }
         function test_chineseWords() {
             ask("zh", "us")

@@ -233,7 +233,7 @@ choose::Signs choose::signsFor(const QString &sound, bool traditional, const QSt
             size -= typed[all] != u'\'';
         return all;
     };
-    offer(file.at(plain), typed.size());
+    offer(file.at(plain).mid(0, single ? 3 : -1), typed.size());
     // A name that is no word: a family name, and one or two signs that many given names have.
     if (first > 0 && !single) {
         QStringList names;
@@ -273,7 +273,7 @@ choose::Signs choose::signsFor(const QString &sound, bool traditional, const QSt
     if (first > 0) {
         offer(signs, first + (first == now.size() && typed.size() > first));
         if (single)
-            offer(file.at("1" + plain), typed.size());
+            offer(file.at(plain) + file.at("1" + plain), typed.size());
         return offered;
     }
     // The beginning of a sound.
