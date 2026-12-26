@@ -3,6 +3,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QSet>
 #include <QUrl>
@@ -454,5 +455,9 @@ QString Ask::webHost() const
 QString Ask::videoAddress(const QString &words) const
 {
     const QString start = u"https://www.youtube.com/tv"_s;
-    return words.isEmpty() ? start : start + u"#/search?q="_s + inAddress(words);
+    if (words.isEmpty())
+        return start;
+    // When YouTube is open already and only what follows "#" is new, it may ask who is watching and forget the
+    // search. A number that is never the same makes the page load anew. It says nothing about anybody.
+    return start + u"?a="_s + QString::number(QRandomGenerator::global()->generate()) + u"#/search?q="_s + inAddress(words);
 }
