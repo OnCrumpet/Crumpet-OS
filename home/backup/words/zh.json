@@ -179,7 +179,7 @@
  "This place is not connected any more.": "此位置已不再连接。",
  "Today, %1": "今天 %1",
  "Try it": "仍然尝试",
- "Type a name the way it sounds, then choose its signs in the row at the top.": "输入拼音，然后在最上面一行选字。",
+ "Type the way it sounds, or only the first letters, then choose in the row at the top.": "输入拼音或拼音首字母，然后在最上面一行选择。",
  "Type the code": "输入恢复码",
  "What do you want back?": "您想恢复什么？",
  "What is on it stays, and still opens with its code.": "磁盘上的内容会保留，仍可用它的恢复码打开。",

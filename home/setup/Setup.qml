@@ -187,7 +187,7 @@ Window {
         if (casting.choose(always)) go(1)
         else { trouble = qsTr("This could not be kept. The storage may be full."); turned.restart() }
     }
-    OnTv { id: onTv; country: setup.country }
+    OnTv { id: onTv; country: setup.country; language: setup.language }
     /// The names are those of the home screen's tiles.
     function watchLines() {
         const on = [{ label: qsTr("Continue"), sign: "check", run: () => window.go(1) }]

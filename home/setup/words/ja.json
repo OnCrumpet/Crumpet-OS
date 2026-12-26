@@ -112,7 +112,7 @@
  "Other letters": "ほかの文字",
  "More": "もっと見る",
  "Hold OK on a letter for others like it.": "文字の上で OK を長押しすると、似た文字が出ます。",
- "Type a name the way it sounds, then choose its signs in the row at the top.": "読みを入力してから、上の行で漢字を選びます。",
+ "Type the way it sounds, or only the first letters, then choose in the row at the top.": "読み、または頭文字だけを入力してから、上の行で選びます。",
  "Left and right go to the next letter.": "左右で次の文字へ移動します。",
  "What it sends by itself": "自動で送信するもの",
  "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "更新の有無、時刻、インターネットにつながるかを確認します。名前や操作の内容は送信しません。どのウェブサイトとも同じように、サーバーにはインターネットアドレスが見えます。",

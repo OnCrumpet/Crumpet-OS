@@ -68,14 +68,14 @@ is shown in Crumpet Market, and nothing is added without the person. It has its 
 Flatpak already keeps one on this device, and a drawing where not. Nothing is fetched for that.
 "TV: films and series" opens Pluto TV's website, and shows only in the countries of `films` in `ui/OnTv.qml`: look at
 https://pluto.tv/sitemap when you change that list. "News on TV" opens one broadcaster's page
-in YouTube for TVs, by country (`news` there): a broadcast's own address dies when a new one is started, the page's does not. What was taken off the row, or removed as an app, stays away until the row is switched on again. A removed website leaves the ready-made tile.
+in YouTube for TVs, by country and in the language of the TV (`news` there): a broadcast's own address dies when a new one is started, the page's does not. What was taken off the row, or removed as an app, stays away until the row is switched on again. A removed website leaves the ready-made tile.
 
 What somebody likes to watch stands before the apps in the first row (`liked`). The first setup asks for
 it, and holding OK on such a tile in "Get started" puts it there too. They are not apps, so they are not moved and do not show that they are open: that shows on the browser or the radio.
 
 The keyboard on the screen follows the chosen keyboard and language. Holding OK on a letter offers
-the ones like it. Which letters there are is in `ui/letters.mjs`; Chinese signs come by their sound
-from ICU (`signsFor` in `setup/src/choose.cpp`), and Japanese has kana only. A terminal is among the
+the ones like it. Which letters there are is in `ui/letters.mjs`; Chinese words and signs come by their sound
+from the lists in `chinese/` and from ICU (`signsFor` in `setup/src/choose.cpp`), and Japanese has kana only. A terminal is among the
 system tools, which Settings > Home screen shows.
 
 Settings > Picture has a voice that reads the screen aloud: [how it works](../docs/READING-ALOUD.md).

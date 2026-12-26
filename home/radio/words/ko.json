@@ -101,7 +101,7 @@
  "%1 typed": "%1자 입력됨",
  "At least %1 digits": "숫자 %1자리 이상",
  "At least %1 characters": "%1자 이상",
- "Type a name the way it sounds, then choose its signs in the row at the top.": "이름을 소리 나는 대로 입력한 뒤 맨 윗줄에서 한자를 고르세요.",
+ "Type the way it sounds, or only the first letters, then choose in the row at the top.": "소리 나는 대로 또는 첫 글자만 입력한 뒤 맨 윗줄에서 고르세요.",
  "Hold OK on a letter for others like it.": "글자에서 OK를 길게 누르면 비슷한 글자가 나옵니다.",
  "It plays, but this device makes no sound right now. If it stays like that, turn it off and on again.": "재생 중이지만 지금 이 기기에서 소리가 나지 않습니다. 계속 그러면 기기를 껐다가 다시 켜세요.",
  "Until then, the buttons above play music from the radio.": "그동안 위의 버튼으로 라디오 음악을 들을 수 있습니다."
