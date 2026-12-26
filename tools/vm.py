@@ -143,7 +143,8 @@ def main():
         place = [{"type": "abs", "data": {"axis": axis, "value": round(float(at) / 100 * 0x7fff)}} for axis, at in zip("xy", rest)]
         for events in (place, *([{"type": "btn", "data": {"button": "left", "down": down}}] for down in (True, False))):
             machine("input-send-event", {"events": events})
-            time.sleep(0.1)
+            # An emulated phone once took so long over this that its home screen took the touch for a held one.
+            time.sleep(0.1 if KVM or events is place else 0.02)
     elif what == "reset":
         machine("system_reset")
     elif what == "quit":
