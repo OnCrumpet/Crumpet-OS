@@ -79,6 +79,8 @@ Item {
                 compare(!!news, !!who, country)
                 if (news) verify(news.about.startsWith(who + " ") && /^https:\/\/www\.youtube\.com\/tv#\/channel\?c=UC[\w-]{22}$/.test(news.web), news.web)
             }
+            verify(/^https:\/\/www\.youtube\.com\/tv\?a=\d+#\/channel\?c=UC1$/.test(page.anew("https://www.youtube.com/tv#/channel?c=UC1")))
+            compare(page.anew("https://pluto.tv/live-tv"), "https://pluto.tv/live-tv")
             device.suggests = false
             apps.home = before
         }

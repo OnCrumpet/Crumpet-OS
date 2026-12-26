@@ -65,6 +65,9 @@ FocusScope {
             // Its own picture says more than a drawing, where this device has one.
             .map(one => { const icon = one.id.includes(".") ? apps.pictureOf(one.id) : ""; return icon ? Object.assign({}, one, { icon: icon, sign: "" }) : one })
     }
+    /// With a number that is new each time before the "#": where only what follows it changes, an open page doesn't load again,
+    /// and YouTube stays where it was.
+    function anew(address) { return address.replace("#", "?a=" + Date.now() + "#") }
     function begin(one) {
         if (one.setting) { wanted(one.id); return }
         if (one.ours) {
@@ -82,7 +85,7 @@ FocusScope {
         const open = windows.windowOf("io.github.oncrumpet.market")
         // Also when it is open: without an address it shows its first page again. It comes to the front by
         // itself then. Before, it still shows the page that was open there.
-        if (web) { one.web ? apps.startWith(browser, one.web, { name: one.name, sign: one.sign, colour: one.colour }) : apps.start(browser); return }
+        if (web) { one.web ? apps.startWith(browser, anew(one.web), { name: one.name, sign: one.sign, colour: one.colour }) : apps.start(browser); return }
         if (!one.find) apps.showInMarket(one.id)
         else if (!open) apps.start(one.id)
         if (open) windows.goTo(open)
