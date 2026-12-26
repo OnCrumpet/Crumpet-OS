@@ -1,8 +1,15 @@
 #include "decide.h"
+#include <QDateTime>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QRegularExpression>
 #include <algorithm>
 #include <QSet>
 #include <QUrl>
+#include <QUrlQuery>
 #include <QtMath>
 
 namespace decide {
@@ -63,6 +70,32 @@ QStringList namesOf(const QList<std::pair<QString, QString>> &windows)
         names << (same > 1 && !title.trimmed().isEmpty() ? title : app);
     }
     return names;
+}
+
+QString leftVideo(const QByteArray &tabs)
+{
+    for (const QJsonValue &tab : QJsonDocument::fromJson(tabs).object().value(QLatin1String("tabs")).toArray()) {
+        if (!tab[QLatin1String("front")].toBool())
+            continue;
+        const QUrl url(tab[QLatin1String("url")].toString());
+        const int at = tab[QLatin1String("video")][QLatin1String("at")].toInt();
+        // YouTube for TVs has its page behind the "#".
+        const QString page = url.fragment(QUrl::FullyEncoded), watch = QStringLiteral("/watch?");
+        if (at <= 0 || url.host() != QLatin1String("www.youtube.com") || url.path() != QLatin1String("/tv") || !page.startsWith(watch))
+            return {};
+        static const QRegularExpression name(QStringLiteral("\\A[A-Za-z0-9_-]{11}\\z"));
+        const QString video = QUrlQuery(page.mid(watch.size())).queryItemValue(QStringLiteral("v"));
+        return name.match(video).hasMatch() ? QStringLiteral("https://www.youtube.com/tv#/watch?v=%1&t=%2").arg(video).arg(at) : QString();
+    }
+    return {};
+}
+
+QString leftVideoIn(const QString &file)
+{
+    QFile tabs(file);
+    if (QFileInfo(tabs).lastModified().daysTo(QDateTime::currentDateTime()) > 14 || !tabs.open(QIODevice::ReadOnly))
+        return {};
+    return leftVideo(tabs.read(1 << 20));
 }
 
 bool isStillOn(const QString &host, bool opened, const QString &now)

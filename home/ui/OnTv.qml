@@ -8,17 +8,15 @@ QtObject {
     // for Latin America, Canada, where it was seen, and Spain, from the press. Elsewhere it would open on an apology.
     // The name says what is inside, as nobody knows what a "free channel" has. No news: that page shows none at first, and who came for it was disappointed.
     readonly property bool films: "US CA BR DE AT CH FR IT ES DK NO SE AR BO CL CO CR DO EC GT HN MX NI PA PE PY SV UY VE".split(" ").includes(country)
-    // What its page in the United States has channels for (tvchannellists.com, December 2026). Elsewhere it differs. Who chose it for a soap found nothing that said so.
-    readonly property string filmsHave: country === "US" ? qsTr("Films, series, soaps and game shows on Pluto TV. Free, with adverts.") : ""
-    /// Its name on a tile. What is inside, as nobody knows what is on Pluto TV, and with soaps and quiz shows where it has them, in the length of a tile:
-    /// who came for those never opened "films and series".
-    readonly property string filmsName: country === "US" ? qsTr("TV: films, soaps, quiz") : qsTr("TV: films and series")
+    /// Pluto TV's page of game shows, soaps, judges and talk shows, or nothing. Only its page for the United States has it (read on 26 December 2026).
+    /// Its first page has them too, but shows a film: who came for a soap found none.
+    readonly property string daytime: country === "US" ? "https://pluto.tv/us/watch/live-tv/category/daytime-tv-us/" : ""
     // A broadcaster's own page in YouTube for TVs, which keeps its address when the broadcast gets a new one. The remote is on
     // its live broadcast there, and OK fills the screen. Public broadcasters first, where they had one on 26 December 2026; then
     // the Euronews of the language, which many countries know, or what most know there.
     // Not ABC News in the United States: its broadcast there was a film when somebody wanted the news.
     // Only in the language of the TV: who set up a Chinese one got news in English, and nobody there could follow it.
-    // In China YouTube does not open. A TV in Chinese gets a search outside Taiwan (`inChinese`), and one in Russian no tile: none was found that suits everybody.
+    // In China YouTube does not open: see `inChina`. A TV in Chinese gets a search outside Taiwan (`inChinese`), and one in Russian no tile: none was found that suits everybody.
     /// Its name and the number of its page.
     readonly property var news: {
         if (country === "CN") return null
@@ -32,11 +30,19 @@ QtObject {
             hi: ["DD News", "UCKwucPzHZ7zCUIf7If-Wo1g"], ar: ["DW عربية", "UC30ditU5JI16o5NbFsHde_Q"] }
         return own[country + language] || everywhere[language] || null
     }
+    readonly property bool tube: country !== "CN"
+    /// In China: the national broadcaster's own pages, free and without an account (tv.cctv.com/live, October 2026). They are made for a mouse.
+    /// [Read, but not opened from there: our own connection doesn't reach them.] Their names are Chinese in every language, like those of other broadcasters.
+    readonly property var inChina: country !== "CN" ? [] : [
+        { id: "tvnews", name: qsTr("News on TV"), web: "https://tv.cctv.com/live/cctv13/", about: "CCTV-13 新闻", sign: "news", colour: "#6b2f3a" },
+        ...(language === "zh" ? [{ id: "zhseries", name: "电视剧", web: "https://tv.cctv.com/live/cctv8/", about: "CCTV-8 电视剧", sign: "screen", colour: "#2f6b5e" },
+            { id: "zhopera", name: "戏曲", web: "https://tv.cctv.com/live/cctv11/", about: "CCTV-11 戏曲", sign: "music", colour: "#584a86" }] : [])]
     /// What a TV in Chinese offers besides, where YouTube opens: Pluto TV has nothing in Chinese. Each is a search there, so that people choose the
     /// broadcaster themselves, and for series one that finds the makers' own channels (seen on 26 December 2026). Only such a TV shows these
     /// words, so they are in no list of translations. They are in simplified signs like the rest of it, and it searches in those of the place.
     readonly property var inChinese: {
-        if (language !== "zh" || country === "" || country === "CN") return []
+        if (country === "CN") return inChina
+        if (language !== "zh" || country === "") return []
         const own = ["TW", "HK", "MO"].includes(country), cantonese = ["HK", "MO"].includes(country)
         const found = [{ id: "zhseries", name: "电视剧", words: own ? "電視劇 官方頻道" : "电视剧 官方频道", about: "在 YouTube 上搜索剧集的官方频道，由您挑选。", sign: "screen", colour: "#2f6b5e" },
             { id: "zhopera", name: cantonese ? "粤剧" : "戏曲", words: cantonese ? "粵劇" : own ? "戲曲" : "戏曲", about: cantonese ? "在 YouTube 上搜索粤剧，由您挑选。" : "在 YouTube 上搜索戏曲，由您挑选。", sign: "music", colour: "#584a86" }]

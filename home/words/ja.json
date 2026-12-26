@@ -692,5 +692,6 @@
  "Choose “Find something” to try it again.": "もう一度試すには「何かを探す」を選んでください。",
  "This TV was too slow the last time. It can try again without a new download.": "前回、このテレビでは時間がかかりすぎました。新しくダウンロードしなくても、もう一度試せます。",
  "For its first page, hold OK on it on the home screen.": "最初のページを開くには、ホーム画面でOKを長押しします。",
- "Start from its first page": "最初のページから始める"
+ "Start from its first page": "最初のページから始める",
+ "Goes on where you stopped. For its first page, hold OK.": "止めたところから続きます。最初のページはOKを長押し。"
 }

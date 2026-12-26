@@ -22,9 +22,10 @@ FocusScope {
     OnTv { id: onTv; country: place.country; language: place.language }
     readonly property var ideas: [
         // Its own page for TVs works with a remote. Most sites are made for a mouse.
-        { id: "youtube", web: "https://www.youtube.com/tv", name: "YouTube", about: qsTr("No account? Choose “More options”, then “Watch as guest”."), sign: "film", colour: "#7a3b52" },
+        { id: "youtube", web: "https://www.youtube.com/tv", there: onTv.tube, name: "YouTube", about: stoppedVideo ? qsTr("Goes on where you stopped. For its first page, hold OK.") : qsTr("No account? Choose “More options”, then “Watch as guest”."), sign: "film", colour: "#7a3b52" },
         ...onTv.inChinese,
-        { id: "freetv", web: "https://pluto.tv/live-tv", there: onTv.films, name: onTv.filmsName, about: onTv.filmsHave || qsTr("Free channels on Pluto TV, with adverts. No account needed."), sign: "screen", colour: "#2f4f7a" },
+        { id: "freetv", web: "https://pluto.tv/live-tv", there: onTv.films, name: qsTr("TV: films and series"), about: qsTr("Free channels on Pluto TV, with adverts. No account needed."), sign: "screen", colour: "#2f4f7a" },
+        { id: "daytime", web: onTv.daytime, there: !!onTv.daytime, name: qsTr("Game shows, soaps"), about: qsTr("Free channels on Pluto TV, with adverts. No account needed."), sign: "people", colour: "#584a86" },
         { id: "tvnews", web: onTv.news ? "https://www.youtube.com/tv#/channel?c=" + onTv.news[1] : "", there: !!onTv.news, name: qsTr("News on TV"),
             about: onTv.news ? qsTr("%1 on YouTube. If it doesn't start by itself, press OK there.").arg(onTv.news[0]) : "", sign: "news", colour: "#6b2f3a" },
         { id: "sites", web: "", name: qsTr("Other websites"), about: qsTr("Type an address or search, in Crumpet Browser."), sign: "globe", colour: "#2f5f73" },
@@ -68,9 +69,23 @@ FocusScope {
     /// A tile for a broadcaster always leads to what is on now, and one for a search only to a video that was chosen there.
     function stopped(one) {
         const site = hostOf(one.web), last = lastSite()
+        // Pluto TV's films and its soaps are two tiles for one site, and so are the channels in China.
+        const shares = !!one.web && ideas.some(other => other.id !== one.id && other.web && !other.web.includes("#") && hostOf(other.web) === site)
         return !!windows.windowOf(browser) && playing.now.id === browser && !!site && playing.now.title === site
-            && (one.web.includes("#/search") ? last === one.web : !one.web.includes("#") && !last.includes("#/channel"))
+            && playedAt === apps.site() && (one.web.includes("#/search") || shares ? last === one.web : !one.web.includes("#") && !last.includes("#/channel"))
     }
+    /// The address that was open when a video last began there. After another one was opened nothing has played yet, and a site such as YouTube
+    /// forgets a list of results while it is out of sight.
+    property var playedAt: null
+    readonly property bool browserPlays: playing.plays && playing.now.id === browser
+    onBrowserPlaysChanged: if (browserPlays) playedAt = apps.site()
+    /// The video on YouTube that was stopped before the browser was closed or the TV restarted, or nothing.
+    property string stoppedVideo: ""
+    function lookBack() { stoppedVideo = windows.windowOf(browser) ? "" : apps.leftVideo() }
+    readonly property bool browserOpen: windows.open.some(one => one.id === browser)
+    onBrowserOpenChanged: lookBack()
+    /// Whether this tile leads to a video that was stopped, and not to the site's first page.
+    function goesOn(one) { return stopped(one) || one.id === "youtube" && !windows.windowOf(browser) && !!apps.leftVideo() }
     /// What the window of the browser is called: the site with the last video there. Who pressed "YouTube" never opened a "Crumpet Browser".
     readonly property string videoSite: playing.now.id === browser ? playing.now.title || "" : ""
     onVideoSiteChanged: {
@@ -97,6 +112,9 @@ FocusScope {
         const web = one.web !== undefined
         if (web && !afresh && Date.now() - cameBackAt < 1500) return // OK pressed twice, before the browser is in front
         if (web && !afresh && stopped(one) && Date.now() - cameBackAt > 20000) { cameBackAt = Date.now(); windows.goTo(windows.windowOf(browser)); cameBack(one.name); return }
+        const before = one.id === "youtube" && !afresh && !windows.windowOf(browser) ? apps.leftVideo() : ""
+        if (web) playedAt = null
+        if (before) { apps.startWith(browser, anew(before), { name: one.name, sign: one.sign, colour: one.colour }); return }
         const open = windows.windowOf("io.github.oncrumpet.market")
         // Also when it is open: without an address it shows its first page again. It comes to the front by
         // itself then. Before, it still shows the page that was open there.
@@ -170,7 +188,7 @@ FocusScope {
         else if (open) { open.goTo(one.window); mark("open") }
     }
     /// The tile on the first row for the site that was opened last from here, if there is one.
-    function siteTile() { const site = hostOf(apps.site()); return site ? liked.find(a => a.web && !a.web.includes("#") && hostOf(a.web) === site) : undefined }
+    function siteTile() { const site = hostOf(apps.site()); return site ? liked.find(a => a.web === lastSite()) || liked.find(a => a.web && !a.web.includes("#") && hostOf(a.web) === site) : undefined }
     function mark(name) {
         const one = name === "bar" ? bar : name === "news" ? news : rowOf(name)
         if (!one) return
@@ -407,5 +425,5 @@ FocusScope {
             Words { text: device.news.title || ""; width: Math.min(implicitWidth, page.width - 2 * Look.side - 102 * Look.u); color: news.chosen ? Look.onLight : Look.text; font { pixelSize: 25 * Look.u; weight: Font.DemiBold } anchors.verticalCenter: parent.verticalCenter }
         }
     }
-    Component.onCompleted: toStart()
+    Component.onCompleted: { lookBack(); toStart() }
 }
