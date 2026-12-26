@@ -815,6 +815,12 @@
   "se cayó"
  ],
  "about": {
+  "home": [
+   "fondo de pantalla",
+   "imagen de fondo",
+   "foto de fondo",
+   "pantalla de inicio"
+  ],
   "network": [
    "wifi",
    "wi-fi",
@@ -877,6 +883,10 @@
   ]
  },
  "orders": {
+  "home": [
+   "cambiar el fondo",
+   "cambia el fondo"
+  ],
   "sound": [
    "el volumen",
    "al volumen",

@@ -954,6 +954,12 @@
   "funciona"
  ],
  "about": {
+  "home": [
+   "papel de parede",
+   "imagem de fundo",
+   "foto de fundo",
+   "tela inicial"
+  ],
   "network": [
    "wifi",
    "wi-fi",
@@ -1018,6 +1024,11 @@
   ]
  },
  "orders": {
+  "home": [
+   "mudar o fundo",
+   "muda o fundo",
+   "trocar o fundo"
+  ],
   "sound": [
    "mais alto",
    "mais baixo",

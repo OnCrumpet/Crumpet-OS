@@ -1077,6 +1077,11 @@
    "remote"
   ],
   "home": [
+   "wallpaper",
+   "background picture",
+   "background photo",
+   "background image",
+   "home screen background",
    "home screen"
   ],
   "system": [
@@ -1107,6 +1112,11 @@
   ]
  },
  "orders": {
+  "home": [
+   "change the background",
+   "change background",
+   "change my background"
+  ],
   "sound": [
    "louder",
    "quieter",

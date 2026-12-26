@@ -785,6 +785,11 @@
   "sparit"
  ],
  "about": {
+  "home": [
+   "sfondo",
+   "immagine di sfondo",
+   "schermata home"
+  ],
   "network": [
    "wifi",
    "wi-fi",

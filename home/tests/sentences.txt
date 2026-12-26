@@ -3493,3 +3493,38 @@ hi|मेरे फ़ोन की फोटो दिखाओ|^app:photos > a
 hi|मेरे फ़ोन से फोटो हटाओ|^app:photos
 ar|احذف الصور من جوالي|^app:market
 ar|اعرض الصور من جوالي|^app:photos > app:cast
+en|change the background|^place:home
+en|change the background picture|^place:home
+en|change the wallpaper|^place:home
+en|I want my own wallpaper|^video:my own wallpaper
+en|put my own photo as wallpaper|^video:put my own photo as wallpaper
+en|set a background picture|^place:home
+en|background music|^video:background music
+en|play background music|^video:background music
+en|wallpaper app|^market:wallpaper
+en|christmas wallpaper|^video:christmas wallpaper
+en|how do I change the wallpaper|^place:home
+en|how to hang wallpaper|^web:how to hang wallpaper
+en|the yellow wallpaper|^video:the yellow wallpaper
+de|Hintergrundbild ändern|^place:home
+de|ändere den Hintergrund|^place:home
+de|eigenes Hintergrundbild|^video:eigenes Hintergrundbild
+fr|changer le fond d'écran|^place:home
+fr|mettre une photo en fond d'écran|^video:une photo en fond d'écran
+es|cambiar el fondo de pantalla|^place:home
+es|cambia el fondo|^place:home
+it|cambia lo sfondo|^place:home
+pt|mudar o papel de parede|^place:home
+pt|trocar o fundo|^place:home
+ru|поменяй обои|^place:home
+ru|как клеить обои|^web:как клеить обои
+ru|смени фон|^place:home
+ja|壁紙を変えて|^place:home
+ja|背景を変えて|^place:home
+ko|배경 바꿔 줘|^place:home
+zh|换壁纸|^place:home
+zh|更换背景图片|^place:home
+hi|वॉलपेपर बदलो|^place:home
+hi|wallpaper badlo|^place:home
+ar|غير خلفية الشاشة|^place:home
+ar|غير الخلفية|^place:home

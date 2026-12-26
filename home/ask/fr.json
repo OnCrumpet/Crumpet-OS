@@ -827,6 +827,13 @@
   "saute"
  ],
  "about": {
+  "home": [
+   "fond d'écran",
+   "fond d’écran",
+   "image de fond",
+   "photo de fond",
+   "écran d'accueil"
+  ],
   "network": [
    "wifi",
    "wi-fi",
@@ -881,6 +888,10 @@
   ]
  },
  "orders": {
+  "home": [
+   "changer le fond",
+   "change le fond"
+  ],
   "sound": [
    "monter le son",
    "monte le son",

@@ -963,6 +963,12 @@
   "groß"
  ],
  "about": {
+  "home": [
+   "hintergrundbild",
+   "hintergrundfoto",
+   "wallpaper",
+   "startbildschirm"
+  ],
   "network": [
    "wlan",
    "wifi",
@@ -1030,6 +1036,11 @@
   ]
  },
  "orders": {
+  "home": [
+   "hintergrund ändern",
+   "ändere den hintergrund",
+   "hintergrund wechseln"
+  ],
   "sound": [
    "lauter",
    "leiser",
