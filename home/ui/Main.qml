@@ -28,8 +28,10 @@ Window {
         closeAll()
         if (asking) pinPage.leave()
         settings.shown = false
-        // Asked at once, or an app would be heard or seen a little longer.
-        if (shut) { apps.arrived(); sound.pauseAll() }
+        // Asked at once, or an app would be heard or seen a little longer. Not by `shut`, which still says
+        // what was true of the stage before.
+        if (stage === "who" || stage === "over") { apps.arrived(); corner.end(); sound.pauseAll() }
+        if (stage === "grown" || stage === "child") corner.back()
         windows.goHome()
         // Later, since a page that is not shown yet cannot have the remote.
         Qt.callLater(arrive)
@@ -260,7 +262,7 @@ Window {
     Binding {
         target: music
         property: "fits"
-        value: windows.atHome && !starting.shown && !playing.plays && !keys.resting && !window.lit && !window.tvOff && sound.works && !sound.muted
+        value: windows.atHome && !starting.shown && !playing.any && !keys.resting && !window.lit && !window.tvOff && sound.works && !sound.muted
     }
     // Which of its layers play. Each of these has a feeling of its own (music/README.md). While
     // someone types, and after five minutes alone, only the ambience stays.
@@ -293,6 +295,12 @@ Window {
         onOther: { windows.goHome(); window.other() }
         onWantsHelp: window.goToApp("io.github.oncrumpet.help")
         onSettings: window.settingsFrom(windows.front, "")
+    }
+    // The small second picture, which the quick menu makes and steers.
+    Connections {
+        target: corner
+        function onRoom(name) { notes.say({ topic: "corner", icon: "dialog-information", title: qsTr("%1 is small now").arg(name), text: qsTr("Open what you want to see large. Hold Home for the small picture.") }) }
+        function onRefused(name) { notes.say({ topic: "corner", icon: "dialog-warning", title: qsTr("%1 cannot be a small picture").arg(name), text: qsTr("It only works as large as it is. It goes on as before.") }) }
     }
     /// The app that hears the keys: none with anything of ours over it, or a PIN to enter.
     readonly property string hears: {

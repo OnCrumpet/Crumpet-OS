@@ -1,5 +1,6 @@
 // The apps that are open: which they are, going to one, closing one, and a picture of each.
 #pragma once
+#include "whose.h"
 #include <QElapsedTimer>
 #include <QObject>
 #include <QPointer>
@@ -39,6 +40,15 @@ public:
     Q_INVOKABLE void close(const QString &window);
     /// With all the windows that its app has open now.
     Q_INVOKABLE void closeApp(const QString &window);
+    QString front() const { return m_front; }
+    /// The small second picture (corner.h), or an empty text. It is never in front, and not in `open`.
+    void setSmall(const QString &window);
+    /// KWin has made it small. Until then it may have the front for a moment, which nobody asked for.
+    void smallCame() { m_smallComes = false; }
+    /// { window, id, name, icon }, or empty when there is no such window or it is not for who is here.
+    QVariantMap aboutWindow(const QString &window) const;
+    Whose whose(const QString &window) const;
+    bool isThere(const QString &window) const { return find(window) != nullptr; }
     /// Takes a new picture of a window. It is in `open` a moment later.
     Q_INVOKABLE void look(const QString &window) { takePicture(window); }
     /// The window of an app, or an empty text.
@@ -47,6 +57,10 @@ public:
     Q_INVOKABLE void closeRemoved(const QString &app, const QString &name, bool asked);
 Q_SIGNALS:
     void changed();
+    /// Somebody goes to the small one, so it is to be large.
+    void smallWanted();
+    /// It closed.
+    void smallWent();
     /// Home came back in front, because an app closed or the person asked.
     /// `closed` when that was because the app in front closed.
     void cameHome(bool closed);
@@ -110,6 +124,7 @@ private:
     QString nameOf(const Open &open) const;
     void endRunner();
     Open *find(const QString &id);
+    const Open *find(const QString &id) const { return const_cast<Windows *>(this)->find(id); }
     Apps *m_apps;
     QPointer<QWindow> m_homeWindow;
     KWayland::Client::PlasmaWindowManagement *m_manager = nullptr;
@@ -117,6 +132,9 @@ private:
     QList<Open> m_all;
     QVariantList m_open;
     QString m_front;
+    QString m_small;
+    bool m_smallComes = false;
+    bool smallIsCalled(const Open &open);
     QString m_who;
     QString m_next; // Of the app whose window in front just closed, so it follows that.
     QString m_going; // Chosen here by the person, so what was in front did not lead there.

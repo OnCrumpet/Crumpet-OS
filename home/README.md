@@ -26,20 +26,26 @@ first setup on, so the first look at the home screen names its buttons too, as s
 Windows key, and with the space bar it opens the quick menu.
 
 Some apps only know a mouse, drawing programs for example. In those the arrows move a pointer and OK is
-its button: a press clicks, and OK held down while the arrows move draws or drags. With one thumb, hold
+its button. Two presses move it by about one card in a game, each turn back halves that, and a held
+arrow goes on by itself. A press of OK clicks, and OK held down while the arrows move draws or drags. With one thumb, hold
 OK until the TV says that the button stays down, move, and press OK to let go. It comes by itself in the
 apps that `onlyKnowsMouse` in `src/decide.cpp` names, because apps don't say this about themselves. In those that
 their entry puts among office, drawing, chat and other browsers it comes where neither a mouse nor a keyboard
 is, because a keyboard's Enter would click. Where one is, a note tells once how to get it. The quick menu switches it on or off in any other, and that is kept for everyone on the TV. It is the left
 button only: with the right one KWin would open a menu of its own.
-One press moves it by a visible step, and small ones follow for whoever turns back. Back goes to such an app as
+Back goes to such an app as
 Escape, and pressed again within six seconds it leads home. Other browsers and file managers keep Back.
 
 Moving and pressing make small sounds, never over an app or while something plays. Settings > Sound
 turns them off. They are soft vibraphone notes in the key of the music; [clicks/](clicks/README.md) says which.
 Settings > Home screen has the colour of what stands out. The colours are in `ui/Look.qml`.
 
-Only one app plays at a time: when another begins, the home screen pauses the one before. Both have to tell
+**A small second picture.** In the quick menu, "Small picture in a corner" makes an app that is open small,
+over whatever is opened next: a camera or a stream during a film or a game. The remote stays with the large
+one. The quick menu lets the small one be heard too, moves it to another corner, changes places with the
+large one and closes it. The radio and Cast cannot be small. It is silent at first, only one is small at a time, and it is gone when somebody else is asked for. `src/corner.h` has how it is made.
+
+Only one app plays at a time, but for that small picture: when another begins, the home screen pauses the one before. Both have to tell
 the system, as below.
 
 The quick menu shows what plays, in any app that tells the system (MPRIS): OK stops it or goes on,
@@ -59,7 +65,7 @@ and updates, so a remote is enough for these.
 whole row in Settings > Home screen. The list is `starters` in `ui/HomePage.qml`. An app
 is shown in Crumpet Market, and nothing is added without the person. It has its own picture where
 Flatpak already keeps one on this device, and a drawing where not. Nothing is fetched for that.
-"Free TV channels" opens Pluto TV's website, and shows only in the countries of `freeTv` there: look at
+"TV: films and series" opens Pluto TV's website, and shows only in the countries of `freeTv` there: look at
 https://pluto.tv/sitemap when you change that list. What was taken off the row, or removed as an app, stays away until the row is switched on again.
 
 The keyboard on the screen follows the chosen keyboard and language. Holding OK on a letter offers
@@ -220,6 +226,10 @@ KWin only tells an installed program about other windows, so "Open now" stays em
 - Whoever watches the TV sees which digits are chosen with the arrows.
 - The screen goes dark when nobody is there, but is not switched off.
 - No search, and nothing from inside apps on the home screen.
+- The small second picture: a child has none, since their time is counted by the app in front. An app that
+  stops when it is not in front stops here too, unless it lets others start it again (MPRIS). A game that
+  only draws for the whole screen shows a part of its picture, as SuperTux does. Whether a game stays as smooth
+  under one was not measured.
 - Children's profiles were tried in a session without a graphics card, with a remote's keys. What they
   do not do is in [docs/FAMILY.md](../docs/FAMILY.md).
 - Grown-ups all share one home screen.

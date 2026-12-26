@@ -267,5 +267,10 @@
  "Open {app:radio}. {Radio} has the stations of your country, and with {Search} those of the whole world.": "Откройте {app:radio}. В разделе {Radio} есть станции вашей страны, а через {Search} находятся станции всего мира.",
  "For your own music, choose {Your music}. It shows what is in Music and Downloads on this device and on a USB stick.": "Для своей музыки выберите {Your music}. Там то, что лежит в папках «Музыка» и «Загрузки» на этом устройстве и на USB-накопителе.",
  "For music on a computer or network drive, open {app:files}, choose it under {Home network} and open the folder with the music. {app:radio} finds it there from then on.": "Если музыка на компьютере или сетевом диске, откройте {app:files}, выберите его в разделе {Home network} и откройте папку с музыкой. С этого момента {app:radio} находит её там.",
- "It goes on playing when you press Home. Hold OK on a station to keep it on the first page.": "Музыка продолжает играть, когда вы нажимаете «Домой». Удерживайте OK на станции, чтобы сохранить её на первой странице."
+ "It goes on playing when you press Home. Hold OK on a station to keep it on the first page.": "Музыка продолжает играть, когда вы нажимаете «Домой». Удерживайте OK на станции, чтобы сохранить её на первой странице.",
+ "Can I see two things at once?": "Можно ли смотреть две вещи сразу?",
+ "Open the app that should be small, such as a film, a stream or a camera's website.": "Откройте приложение, которое должно быть маленьким: фильм, трансляцию или сайт камеры.",
+ "Hold Home for the quick menu and choose {Small picture in a corner}.": "Удерживайте кнопку «Домой», чтобы открыть быстрое меню, и выберите {Small picture in a corner}.",
+ "Open what you want to see large. The remote and the controller are for that one.": "Откройте то, что хотите смотреть крупно. Пульт и геймпад управляют именно им.",
+ "Hold Home again to hear the small one too, to move it to another corner, to change places or to close it. Some apps stop when they are not in front.": "Снова удерживайте кнопку «Домой», чтобы слышать и маленькую картинку, переместить её в другой угол, поменять местами или закрыть. Некоторые приложения останавливаются, когда они не на переднем плане."
 }

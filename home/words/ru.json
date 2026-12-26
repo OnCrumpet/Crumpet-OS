@@ -600,6 +600,21 @@
  "Left half as it was, right half sharper, with a yellow line between. A video without the line plays as it always did.": "Левая половина как была, правая чётче, между ними жёлтая линия. Видео без линии идёт как обычно.",
  "News on the radio": "Новости по радио",
  "News and talk stations from your country.": "Новостные и разговорные станции вашей страны.",
- "Free TV channels": "Бесплатные телеканалы",
- "Films, series and more on Pluto TV, with adverts. No account needed.": "Фильмы, сериалы и другое на Pluto TV, с рекламой. Без учётной записи."
+ "TV: news and films": "ТВ: новости и фильмы",
+ "TV: films and series": "ТВ: фильмы и сериалы",
+ "Free channels on Pluto TV, with adverts. No account needed.": "Бесплатные каналы на Pluto TV, с рекламой. Без учётной записи.",
+ "Small picture": "Маленькая картинка",
+ "Change places": "Поменять местами",
+ "Make it large": "Сделать большой",
+ "Hear the small one too": "Слышать и маленькую",
+ "Move it to another corner": "Переместить в другой угол",
+ "Small picture in a corner": "Маленькая картинка в углу",
+ "%1 goes on small, beside whatever you open next.": "%1 продолжит работать в маленьком окне рядом с тем, что вы откроете дальше.",
+ "One app goes on small, beside another.": "Одно приложение работает в маленьком окне рядом с другим.",
+ "Which one should be small?": "Какое сделать маленьким?",
+ "Then choose what to see large.": "Затем выберите, что смотреть крупно.",
+ "%1 is small now": "%1: теперь маленькая картинка",
+ "Open what you want to see large. Hold Home for the small picture.": "Откройте то, что хотите смотреть крупно. Чтобы управлять маленькой картинкой, удерживайте кнопку «Домой».",
+ "%1 cannot be a small picture": "%1 нельзя сделать маленькой картинкой",
+ "It only works as large as it is. It goes on as before.": "Это приложение работает только крупно. Всё продолжается как прежде."
 }

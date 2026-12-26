@@ -600,6 +600,21 @@
  "Left half as it was, right half sharper, with a yellow line between. A video without the line plays as it always did.": "왼쪽 절반은 그대로, 오른쪽 절반은 더 선명하게, 가운데에 노란 선이 보입니다. 선이 없는 동영상은 평소처럼 재생됩니다.",
  "News on the radio": "라디오 뉴스",
  "News and talk stations from your country.": "거주 국가의 뉴스와 토크 방송국.",
- "Free TV channels": "무료 TV 채널",
- "Films, series and more on Pluto TV, with adverts. No account needed.": "Pluto TV의 영화, 시리즈 등. 광고가 나옵니다. 계정은 필요 없습니다."
+ "TV: news and films": "TV: 뉴스와 영화",
+ "TV: films and series": "TV: 영화와 시리즈",
+ "Free channels on Pluto TV, with adverts. No account needed.": "Pluto TV의 무료 채널. 광고가 나옵니다. 계정은 필요 없습니다.",
+ "Small picture": "작은 화면",
+ "Change places": "자리 바꾸기",
+ "Make it large": "크게 보기",
+ "Hear the small one too": "작은 화면 소리도 듣기",
+ "Move it to another corner": "다른 모서리로 옮기기",
+ "Small picture in a corner": "모서리에 작은 화면",
+ "%1 goes on small, beside whatever you open next.": "%1이(가) 작게 계속되고, 다음에 여는 앱과 함께 볼 수 있습니다.",
+ "One app goes on small, beside another.": "앱 하나를 작게 두고 다른 앱과 함께 봅니다.",
+ "Which one should be small?": "어느 것을 작게 할까요?",
+ "Then choose what to see large.": "그다음 크게 볼 것을 고르세요.",
+ "%1 is small now": "%1이(가) 작아졌습니다",
+ "Open what you want to see large. Hold Home for the small picture.": "크게 볼 것을 여세요. 작은 화면은 홈 버튼을 길게 눌러 조절합니다.",
+ "%1 cannot be a small picture": "%1은(는) 작은 화면으로 볼 수 없습니다",
+ "It only works as large as it is. It goes on as before.": "이 앱은 큰 화면에서만 작동합니다. 이전처럼 계속됩니다."
 }

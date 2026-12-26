@@ -600,6 +600,21 @@
  "Left half as it was, right half sharper, with a yellow line between. A video without the line plays as it always did.": "Moitié gauche comme avant, moitié droite plus nette, avec une ligne jaune entre les deux. Une vidéo sans la ligne s’affiche comme d’habitude.",
  "News on the radio": "Les infos à la radio",
  "News and talk stations from your country.": "Les radios d’information et de débat de votre pays.",
- "Free TV channels": "Chaînes TV gratuites",
- "Films, series and more on Pluto TV, with adverts. No account needed.": "Films, séries et plus sur Pluto TV, avec publicité. Sans compte."
+ "TV: news and films": "Télé : infos et films",
+ "TV: films and series": "Télé : films et séries",
+ "Free channels on Pluto TV, with adverts. No account needed.": "Chaînes gratuites sur Pluto TV, avec publicité. Sans compte.",
+ "Small picture": "Petite image",
+ "Change places": "Échanger les places",
+ "Make it large": "L’agrandir",
+ "Hear the small one too": "Entendre aussi la petite",
+ "Move it to another corner": "La mettre dans un autre coin",
+ "Small picture in a corner": "Petite image dans un coin",
+ "%1 goes on small, beside whatever you open next.": "%1 continue en petit, à côté de ce que vous ouvrez ensuite.",
+ "One app goes on small, beside another.": "Une appli continue en petit, à côté d’une autre.",
+ "Which one should be small?": "Laquelle doit être petite ?",
+ "Then choose what to see large.": "Choisissez ensuite ce que vous voulez voir en grand.",
+ "%1 is small now": "%1 est maintenant en petit",
+ "Open what you want to see large. Hold Home for the small picture.": "Ouvrez ce que vous voulez voir en grand. Pour la petite image, maintenez Accueil.",
+ "%1 cannot be a small picture": "%1 ne peut pas être une petite image",
+ "It only works as large as it is. It goes on as before.": "Cette appli ne fonctionne qu’en grand. Elle continue comme avant."
 }

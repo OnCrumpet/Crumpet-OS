@@ -67,7 +67,11 @@ Pointer::Pointer(Keys *keys, QObject *parent)
     m_clock.start();
     m_moves.setInterval(16);
     m_moves.setTimerType(Qt::PreciseTimer);
-    connect(&m_moves, &QTimer::timeout, this, [this] { m_held.step(m_clock.elapsed()); });
+    connect(&m_moves, &QTimer::timeout, this, [this] {
+        m_held.step(m_clock.elapsed());
+        if (!m_held.moves())
+            m_moves.stop();
+    });
     // A little later than whatever was over the app gives the keys back, or its last press would click.
     m_takes.setInterval(400);
     m_takes.setSingleShot(true);

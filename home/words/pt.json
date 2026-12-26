@@ -600,6 +600,21 @@
  "Left half as it was, right half sharper, with a yellow line between. A video without the line plays as it always did.": "Metade esquerda como era, metade direita mais nítida, com uma linha amarela no meio. Um vídeo sem a linha passa como sempre.",
  "News on the radio": "Notícias no rádio",
  "News and talk stations from your country.": "Estações de notícias e conversa do seu país.",
- "Free TV channels": "Canais de TV gratuitos",
- "Films, series and more on Pluto TV, with adverts. No account needed.": "Filmes, séries e mais na Pluto TV, com anúncios. Sem conta."
+ "TV: news and films": "TV: notícias e filmes",
+ "TV: films and series": "TV: filmes e séries",
+ "Free channels on Pluto TV, with adverts. No account needed.": "Canais gratuitos na Pluto TV, com anúncios. Sem conta.",
+ "Small picture": "Imagem pequena",
+ "Change places": "Trocar de lugar",
+ "Make it large": "Deixar grande",
+ "Hear the small one too": "Ouvir também a pequena",
+ "Move it to another corner": "Mover para outro canto",
+ "Small picture in a corner": "Imagem pequena em um canto",
+ "%1 goes on small, beside whatever you open next.": "%1 continua em tamanho pequeno, ao lado do que você abrir depois.",
+ "One app goes on small, beside another.": "Um app continua pequeno, ao lado de outro.",
+ "Which one should be small?": "Qual deve ficar pequeno?",
+ "Then choose what to see large.": "Depois escolha o que ver em tamanho grande.",
+ "%1 is small now": "%1 agora está pequeno",
+ "Open what you want to see large. Hold Home for the small picture.": "Abra o que quer ver em tamanho grande. Para a imagem pequena, segure Início.",
+ "%1 cannot be a small picture": "%1 não pode ser uma imagem pequena",
+ "It only works as large as it is. It goes on as before.": "Este app só funciona em tamanho grande. Ele continua como antes."
 }

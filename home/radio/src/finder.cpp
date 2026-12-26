@@ -77,10 +77,13 @@ void Finder::askOne(const QString &what, QStringList servers, const std::functio
             m_servers.removeAll(server);
             m_servers << server;
         }
-        if (fine || servers.isEmpty())
-            then(fine ? answer : QByteArray());
-        else
+        if (!fine && !servers.isEmpty()) {
             askOne(what, servers, good, then);
+            return;
+        }
+        then(fine ? answer : QByteArray());
+        if (!fine)
+            Q_EMIT unanswered();
     });
 }
 
@@ -115,12 +118,17 @@ void Finder::country(const QString &code, bool fresh, Done done)
     if (QFile file(kept); file.open(QIODevice::ReadOnly))
         before = file.readAll();
     const auto age = QFileInfo(kept).lastModified().secsTo(QDateTime::currentDateTime());
-    if (!before.isEmpty() && !fresh && age >= 0 && age < patience)
+    // Older ones are shown at once as well, and asked for again meanwhile, for the next time: a list that is replaced
+    // in front of somebody would move under their fingers.
+    bool shown = false;
+    if (!fresh && age >= 0 && age < longest)
         if (const auto all = stations::read(before); !all.isEmpty()) {
             done(all, true);
-            return;
+            if (age < patience)
+                return;
+            shown = true;
         }
-    ask(code.isEmpty() ? search({}, most) : search({{u"countrycode"_s, code}}, most), isList, [kept, before, done](const QByteArray &answer) {
+    ask(code.isEmpty() ? search({}, most) : search({{u"countrycode"_s, code}}, most), isList, [kept, before, shown, done](const QByteArray &answer) {
         if (answer.isEmpty()) {
             done(stations::read(before), false);
             return;
@@ -130,7 +138,8 @@ void Finder::country(const QString &code, bool fresh, Done done)
             file.write(answer);
             file.commit();
         }
-        done(all, true);
+        if (!shown)
+            done(all, true);
     });
 }
 

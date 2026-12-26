@@ -2,6 +2,34 @@
 // ask for a size and place of their own. So an app's window fills the screen here, and anything
 // smaller that it asks is in the middle.
 
+// The small second picture: src/corner.h says which window it is, and in which corner.
+let small = { window: "", spot: "" }
+// Counts its changes, so that each window may be corrected anew after one.
+let turn = 0
+function isSmall(window) { return small.window !== "" && window.internalId.toString() === small.window }
+
+/// It fits when it takes no more than half of the screen either way: some programs have a smallest size.
+function tuck(window) {
+    const area = workspace.clientArea(KWin.MaximizeArea, window), edge = Math.round(area.height * 0.04), is = window.frameGeometry
+    // As large as asked, unless the program made it larger. Its shape is the screen's, or a film would get smaller still.
+    const width = Math.round(area.width * 0.3), height = Math.round(area.height * 0.3)
+    const its = { width: is.width > area.width / 2 ? width : Math.max(width, is.width), height: is.height > area.height / 2 ? height : Math.max(height, is.height) }
+    const x = Math.round(/left/.test(small.spot) ? area.x + edge : area.x + area.width - its.width - edge)
+    const y = Math.round(/top/.test(small.spot) ? area.y + edge : area.y + area.height - its.height - edge)
+    if (!near(is.x, x) || !near(is.y, y) || !near(is.width, its.width) || !near(is.height, its.height)) window.frameGeometry = { x: x, y: y, width: its.width, height: its.height }
+}
+function isTucked(window) {
+    const area = workspace.clientArea(KWin.MaximizeArea, window), is = window.frameGeometry
+    return is.width <= area.width / 2 && is.height <= area.height / 2
+}
+
+// KWin puts the full screen that is in use above all that is "kept above", so the small one would vanish behind
+// a film. What is "kept below" stays below even then. So while there is a small one, all others are, the home
+// screen too: they keep their order among themselves.
+function below(window) {
+    if ((window.normalWindow || window.dialog) && !/^crumpet-/.test(window.resourceClass.toString())) window.keepBelow = small.window !== "" && !isSmall(window)
+}
+
 function near(a, b) { return Math.abs(a - b) < 2 }
 
 function fills(window) {
@@ -10,7 +38,19 @@ function fills(window) {
 }
 
 function arrange(window) {
-    if (window.deleted || window.fullScreen || window.minimized) return
+    if (window.deleted) return
+    if (isSmall(window)) {
+        // Some leave the screen by themselves when they are no longer in front.
+        if (window.minimized) window.minimized = false
+        // A program that is told that it no longer has the whole screen shows its bars again, and a website the
+        // rest of its page. So it goes on believing that, only that the screen is small.
+        if (!window.fullScreen) window.setMaximize(false, false)
+        window.noBorder = true
+        window.keepAbove = true
+        tuck(window)
+        return
+    }
+    if (window.fullScreen || window.minimized) return
     const area = workspace.clientArea(KWin.MaximizeArea, window), is = window.frameGeometry
     if (!window.transient && !window.dialog && window.maximizable) {
         // One that asks for the whole screen by itself still has a title bar.
@@ -27,19 +67,25 @@ function arrange(window) {
 
 function overHome(window) {
     // To KWin, the notes and the volume that lie over everything are windows like others.
-    const under = workspace.stackingOrder.filter(one => one !== window && one.normalWindow && !one.minimized && !/^crumpet-/.test(one.resourceClass.toString()))
+    const under = workspace.stackingOrder.filter(one => one !== window && !isSmall(one) && one.normalWindow && !one.minimized && !/^crumpet-/.test(one.resourceClass.toString()))
     return under.length > 0 && under[under.length - 1].resourceClass.toString() === "io.github.oncrumpet.home"
 }
 
 function added(window) {
+    below(window)
     // Not menus, panels, the pictures that programs show while they start, or the home screen. What that
     // lays over an app, like the volume, goes by a name of its own and belongs at the edge.
     if (!(window.normalWindow || window.dialog) || window.popupWindow || /^(io\.github\.oncrumpet\.home$|crumpet-)/.test(window.resourceClass.toString())) return
     // A program may size its window again, as a player does for each film. One that insists wins:
     // two that keep correcting each other would never end.
-    let times = 0
-    window.frameGeometryChanged.connect(() => { if (times < 30) { times++; arrange(window) } })
-    window.fullScreenChanged.connect(() => { times = 0; arrange(window) })
+    let times = 0, round = turn
+    window.frameGeometryChanged.connect(() => {
+        if (round !== turn) { round = turn; times = 0 }
+        if (times < 30) { times++; arrange(window) }
+    })
+    // Not for ever either, should two keep correcting each other.
+    window.minimizedChanged.connect(() => { if (isSmall(window) && times < 30) { times++; arrange(window) } })
+    window.fullScreenChanged.connect(() => { if (!isSmall(window)) times = 0; else if (times++ > 30) return; arrange(window) })
     arrange(window)
     // A program that is busy loading takes its size only when it is done, and is a small black window with
     // a title bar until then. The opening page is under it, and says more. Not for ever, in case it insists,
@@ -55,6 +101,54 @@ function added(window) {
     window.frameGeometryChanged.connect(() => { if (wait.active && fills(window)) show() })
     window.closed.connect(() => wait.stop())
 }
+
+
+function told(answer) {
+    const now = JSON.parse(answer), all = workspace.windowList(), before = small.window
+    const find = id => all.find(window => window.internalId.toString() === id)
+    turn++
+    if (before && before !== now.window) {
+        const old = find(before)
+        small = { window: "", spot: "" }
+        if (old && !old.deleted) {
+            old.keepAbove = false
+            if (old.fullScreen) old.frameGeometry = workspace.clientArea(KWin.FullScreenArea, old)
+            else arrange(old)
+        }
+    }
+    small = now
+    const window = find(now.window)
+    // One that has gone in the meantime has no place, and the others need none below it.
+    if (!window) small = { window: "", spot: "" }
+    all.forEach(below)
+    if (!window) return
+    // Some took themselves off the screen when they lost it, and draw again only once they have had the keys.
+    // The home screen gives those back at once to whom they belong. Nobody needs to see it large meanwhile.
+    const wake = before !== now.window && window.minimized
+    if (wake) window.opacity = 0
+    arrange(window)
+    if (before === now.window) return
+    if (wake) workspace.activeWindow = window
+    // A program draws itself smaller when it gets to it.
+    const say = fits => callDBus("io.github.oncrumpet.home", "/io/github/oncrumpet/home/corner", "io.github.oncrumpet.home.corner", "Placed", now.window, fits)
+    const look = new QTimer()
+    let looks = 0
+    look.interval = 100
+    look.timeout.connect(() => {
+        if (window.deleted) { look.stop(); return }
+        const done = !isSmall(window) || isTucked(window)
+        if (!done && ++looks <= 40) return
+        look.stop()
+        window.opacity = 1
+        if (!isSmall(window)) return
+        if (done) tuck(window)
+        say(done)
+    })
+    look.start()
+}
+// The home screen presses this. It has no key.
+registerShortcut("crumpet-corner", "The small second picture of the TV", "", () =>
+    callDBus("io.github.oncrumpet.home", "/io/github/oncrumpet/home/corner", "io.github.oncrumpet.home.corner", "Place", told))
 
 workspace.windowAdded.connect(added)
 workspace.windowList().forEach(added)

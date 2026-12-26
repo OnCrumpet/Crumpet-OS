@@ -919,16 +919,27 @@ private Q_SLOTS:
         const auto before = qgetenv("XDG_CONFIG_HOME");
         const auto back = qScopeGuard([&before] { before.isEmpty() ? qunsetenv("XDG_CONFIG_HOME") : qputenv("XDG_CONFIG_HOME", before); });
         qputenv("XDG_CONFIG_HOME", folder.path().toUtf8());
+        const auto black = [] { return Player::command({}, u"keys"_s, u"screen"_s).contains(u"--osd-back-color=#FF000000"_s); };
         const auto large = [](const char *size) { return Player::command({}, u"keys"_s, u"screen"_s).contains(u"--osd-font-size="_s + QLatin1StringView(size)); };
-        QVERIFY(large("30"));
+        QVERIFY(large("30") && !black());
         QVERIFY(QDir(folder.path()).mkdir(u"crumpet-home"_s));
         for (const auto &[chosen, shown] : {std::pair{"1.25", "38"}, {"1.6", "48"}, {"9", "48"}, {"0.1", "24"}}) {
             QFile file(folder.filePath(u"crumpet-home/settings.conf"_s));
             QVERIFY(file.open(QFile::WriteOnly));
             file.write(QByteArray("[General]\nsize=") + chosen + '\n');
             file.close();
-            QVERIFY2(large(shown), chosen);
+            QVERIFY2(large(shown) && !black(), chosen);
         }
+        // So does the contrast, also when a computer shows its screen.
+        QFile file(folder.filePath(u"crumpet-home/settings.conf"_s));
+        QVERIFY(file.open(QFile::WriteOnly));
+        file.write("[General]\ncontrast=true\n");
+        file.close();
+        QVERIFY(black());
+        Item screen;
+        screen.url = QUrl(u"http://192.0.2.7/whep"_s);
+        screen.mime = u"application/x-whep"_s;
+        QVERIFY(rules::isScreen(screen) && Player::command(screen, u"keys"_s, u"screen"_s).contains(u"--osd-back-color=#FF000000"_s));
     }
 
     /// A song has no picture that words would be in the way of, so what Up does and did stands there all the time.
