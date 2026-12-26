@@ -592,6 +592,9 @@ private Q_SLOTS:
         QVERIFY(!madeForDesk(QStringLiteral("tv.kodi.Kodi"), {QStringLiteral("AudioVideo"), QStringLiteral("Player"), QStringLiteral("TV")}));
         QVERIFY(!madeForDesk(QStringLiteral("org.example.Draw"), {QStringLiteral("Graphics"), QStringLiteral("Game")}));
         QVERIFY(!madeForDesk(QString(), {QStringLiteral("Office")}));
+        QVERIFY(stopsUnderMenu(QStringLiteral("org.supertuxproject.SuperTux"), {QStringLiteral("Game"), QStringLiteral("ArcadeGame")}));
+        QVERIFY(!stopsUnderMenu(QStringLiteral("com.valvesoftware.Steam"), {QStringLiteral("Network"), QStringLiteral("Game")}));
+        QVERIFY(!stopsUnderMenu(QStringLiteral("io.github.oncrumpet.browser"), {QStringLiteral("Network"), QStringLiteral("WebBrowser")}));
         const QStringList office{QStringLiteral("Office")};
         QVERIFY(beginsWithPointer(QStringLiteral("org.example.Letter"), office, {}));
         QVERIFY(beginsWithPointer(QStringLiteral("org.example.Letter"), office, {QStringLiteral("controller")}));

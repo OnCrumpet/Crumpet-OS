@@ -168,6 +168,9 @@ bool onlyKnowsMouse(const QString &app);
 /// Whether an app was most likely made for a desk, by the categories in its entry: offices, drawing, other
 /// browsers.
 bool madeForDesk(const QString &app, const QStringList &categories);
+/// Whether a game under the quick menu may lose the keyboard, which is how it learns that nobody plays: most stop then by
+/// themselves. Not the launchers: many games for Windows leave the screen instead.
+bool stopsUnderMenu(const QString &app, const QStringList &categories);
 /// Whether it goes back a page or a folder with the key Back, which others made for a mouse do not know.
 bool knowsBack(const QStringList &categories);
 

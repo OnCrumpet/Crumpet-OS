@@ -624,5 +624,7 @@
  "%1 is getting small": "正在缩小 %1",
  "It needs a moment.": "需要一点时间。",
  "%1 did not get small in time": "%1 没能及时缩小",
- "It may have been busy. Try it once more.": "它可能正忙。请再试一次。"
+ "It may have been busy. Try it once more.": "它可能正忙。请再试一次。",
+ "News on TV": "电视新闻",
+ "%1 on YouTube. Press OK once more there.": "YouTube 上的 %1。打开后再按一次 OK。"
 }

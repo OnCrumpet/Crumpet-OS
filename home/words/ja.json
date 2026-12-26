@@ -624,5 +624,7 @@
  "%1 is getting small": "%1 を小さくしています",
  "It needs a moment.": "少し時間がかかります。",
  "%1 did not get small in time": "%1 を時間内に小さくできませんでした",
- "It may have been busy. Try it once more.": "処理中だったのかもしれません。もう一度お試しください。"
+ "It may have been busy. Try it once more.": "処理中だったのかもしれません。もう一度お試しください。",
+ "News on TV": "テレビのニュース",
+ "%1 on YouTube. Press OK once more there.": "YouTubeの%1。開いたらもう一度OKを押します。"
 }

@@ -624,5 +624,7 @@
  "%1 is getting small": "%1 уменьшается",
  "It needs a moment.": "Нужно немного времени.",
  "%1 did not get small in time": "%1 не удалось уменьшить вовремя",
- "It may have been busy. Try it once more.": "Возможно, приложение было занято. Попробуйте ещё раз."
+ "It may have been busy. Try it once more.": "Возможно, приложение было занято. Попробуйте ещё раз.",
+ "News on TV": "Новости по телевизору",
+ "%1 on YouTube. Press OK once more there.": "%1 на YouTube. Там нажмите OK ещё раз."
 }

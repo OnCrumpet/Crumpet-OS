@@ -624,5 +624,7 @@
  "%1 is getting small": "%1 wird klein",
  "It needs a moment.": "Das dauert einen Moment.",
  "%1 did not get small in time": "%1 wurde nicht rechtzeitig klein",
- "It may have been busy. Try it once more.": "Vielleicht war die App beschäftigt. Versuche es noch einmal."
+ "It may have been busy. Try it once more.": "Vielleicht war die App beschäftigt. Versuche es noch einmal.",
+ "News on TV": "TV-Nachrichten",
+ "%1 on YouTube. Press OK once more there.": "%1 auf YouTube. Dort noch einmal OK drücken."
 }

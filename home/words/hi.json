@@ -624,5 +624,7 @@
  "%1 is getting small": "%1 छोटा हो रहा है",
  "It needs a moment.": "इसमें थोड़ा समय लगेगा।",
  "%1 did not get small in time": "%1 समय पर छोटा नहीं हो पाया",
- "It may have been busy. Try it once more.": "शायद ऐप व्यस्त था। एक बार और कोशिश करें।"
+ "It may have been busy. Try it once more.": "शायद ऐप व्यस्त था। एक बार और कोशिश करें।",
+ "News on TV": "टीवी पर समाचार",
+ "%1 on YouTube. Press OK once more there.": "YouTube पर %1। वहाँ एक बार फिर OK दबाएँ।"
 }

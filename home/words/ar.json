@@ -624,5 +624,7 @@
  "%1 is getting small": "يجري تصغير %1",
  "It needs a moment.": "يحتاج إلى لحظة.",
  "%1 did not get small in time": "لم يصغر %1 في الوقت المناسب",
- "It may have been busy. Try it once more.": "ربما كان التطبيق مشغولًا. حاول مرة أخرى."
+ "It may have been busy. Try it once more.": "ربما كان التطبيق مشغولًا. حاول مرة أخرى.",
+ "News on TV": "الأخبار على التلفاز",
+ "%1 on YouTube. Press OK once more there.": "%1 على YouTube. اضغط OK مرة أخرى هناك."
 }
