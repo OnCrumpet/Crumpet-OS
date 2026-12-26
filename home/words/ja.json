@@ -624,5 +624,7 @@
  "%1 did not get small in time": "%1 を時間内に小さくできませんでした",
  "It may have been busy. Try it once more.": "処理中だったのかもしれません。もう一度お試しください。",
  "%1 on YouTube. Press OK once more there.": "YouTubeの%1。開いたらもう一度OKを押します。",
- "It goes back to “Get started”.": "「はじめに」に戻ります。"
+ "It goes back to “Get started”.": "「はじめに」に戻ります。",
+ "Phones and computers always find this TV": "スマホやパソコンからいつでもこのテレビが見つかる",
+ "For casting. If this is off, they find it only while “Cast to this TV” is open. You are asked here before a new one may show anything.": "キャスト用の設定です。オフのときは、「このテレビにキャスト」を開いている間だけ見つかります。新しい機器が何かを表示する前に、ここで確認します。"
 }

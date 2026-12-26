@@ -133,5 +133,12 @@
  "TV: films and series": "电视：电影和剧集",
  "News on the radio": "电台新闻",
  "What do you like to watch?": "您喜欢看什么？",
- "What you choose stands first on the home screen. You can skip this.": "您选择的内容会排在主屏幕最前面。也可以跳过。"
+ "What you choose stands first on the home screen. You can skip this.": "您选择的内容会排在主屏幕最前面。也可以跳过。",
+ "Should phones and computers always find this TV?": "要让手机和电脑随时都能找到这台电视吗？",
+ "They can then cast photos, films and music to it, from an app that can.": "这样它们就能通过支持投放的应用，把照片、电影和音乐投放到这台电视。",
+ "You are asked here before a new one may show anything.": "新设备显示任何内容之前，都会先在这里询问您。",
+ "Yes, always": "是，随时",
+ "Only while “Cast to this TV” is open": "仅在“投放到这台电视”打开时",
+ "That is an app on the home screen.": "这是主屏幕上的一个应用。",
+ "This could not be kept. The storage may be full.": "无法保存。存储空间可能已满。"
 }

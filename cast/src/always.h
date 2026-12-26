@@ -3,6 +3,7 @@
 #include "kids.h"
 #include <QDir>
 #include <QFileInfo>
+#include <QFileSystemWatcher>
 #include <QObject>
 
 /// The session looks at the file "always" too (session/crumpet-cast.service).
@@ -15,7 +16,13 @@ class Always : public QObject
     /// It was found out since the page was opened. What was known before may be about somebody else.
     Q_PROPERTY(bool looked READ looked NOTIFY changed)
 public:
-    Always(const QString &folder, Kids *kids) : m_kids(kids), m_file(folder + QStringLiteral("/always")), m_chosen(folder + QStringLiteral("/chosen")) { }
+    Always(const QString &folder, Kids *kids) : m_kids(kids), m_file(folder + QStringLiteral("/always")), m_chosen(folder + QStringLiteral("/chosen"))
+    {
+        // The home screen's settings have this switch too (home/src/casting.h).
+        QDir().mkpath(folder);
+        m_watcher.addPath(folder);
+        connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, &Always::changed);
+    }
     bool on() const { return QFile::exists(m_file); }
     bool open() const { return !m_child && !on() && !QFile::exists(m_chosen); }
     bool looked() const { return m_looked; }
@@ -59,5 +66,6 @@ private:
     }
     Kids *m_kids;
     const QString m_file, m_chosen;
+    QFileSystemWatcher m_watcher;
     bool m_child = true, m_looked = false;
 };

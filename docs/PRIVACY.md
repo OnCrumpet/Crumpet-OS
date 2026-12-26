@@ -24,7 +24,8 @@ counts how often a file of a release was downloaded, and shows that number to ev
 - **Plasma**, on the desk and in Plasma Bigscreen, can report how it is used to KDE. KDE leaves that
   [switched off](https://community.kde.org/Policies/Telemetry_Policy) until somebody wants it.
 - **Phones and computers at home** reach the TV as [remote/](../remote/README.md) and
-  [cast/](../cast/README.md) say. On the desk and in Plasma Bigscreen,
+  [cast/](../cast/README.md) say. For casting, the TV tells the network its name only while "Cast to this TV" is open,
+  unless somebody said in the first setup, in that app or under Settings > Network that it always may. On the desk and in Plasma Bigscreen,
   [KDE Connect](https://userbase.kde.org/KDEConnect) runs too. It is KDE's way to link a phone: it tells the
   network at home that the device is there, and anyone on that network can ask to pair with it. Pairing needs a
   yes on the device. Crumpet's own home screen does not start it.

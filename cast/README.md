@@ -61,7 +61,9 @@ What does not work, and why:
 - It listens only while its page is open or something is shown, unless someone turns on "Also be ready
   when this page is closed". The first time that someone allows a device, or closes the page after that, it asks whether to, with
   "Yes" chosen at first, and what was allowed starts after the answer: nearly everyone who tried it expected the phone to find the TV, and nothing is shown without a
-  second yes. A child is not asked. Only addresses on the device's own networks are answered.
+  second yes. The first setup asks the same with "No" chosen at first, as nobody wanted to cast yet, and a no there
+  changes nothing: the question here still comes. Settings > Network on the home screen has the switch too, and a
+  change there counts at once (`home/src/casting.h`). A child is not asked. Only addresses on the device's own networks are answered.
 - Others on the network learn that the TV is there and its name, but not what is shown.
 - News about the film goes only to the address that asked for it, so nobody can use the TV to knock on
   other doors (a [known fault](https://nvd.nist.gov/vuln/detail/CVE-2020-12695) of many such devices).

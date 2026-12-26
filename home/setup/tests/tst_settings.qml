@@ -17,6 +17,7 @@ Item {
     QtObject { id: place; property bool rightToLeft: false; property string language; property string country; property string keyboard }
     QtObject { id: aloud; property bool on: false; property bool able: false }
     QtObject { id: sharper; property bool able: true; property bool on: false; property bool compares: false; property string did; property int looked: 0; function look() { looked++ } signal couldNot(); signal couldNotKeep() }
+    QtObject { id: casting; property bool able: true; property bool on: false; property bool keeps: true; function choose(yes) { if (keeps) on = yes; return keeps } }
     QtObject { id: windows; property bool atHome: true }
     QtObject { id: tv; property bool able: false; function ask() {} }
     SettingsPage { id: page; anchors.fill: parent }
@@ -59,6 +60,30 @@ Item {
             compare([wants.count, changes.count, ends.count].join(), "1,0,1")
             press("keyboard")
             compare([wants.count, changes.count, ends.count].join(), "1,1,1")
+        }
+        // With a cable and with Wi-Fi, and never what the remote is on first where there is Wi-Fi.
+        function test_phonesFindTheTv() {
+            for (const wifi of [false, true]) {
+                network.hasWifi = wifi
+                casting.on = false
+                page.show("network")
+                if (wifi) keyClick(Qt.Key_Down)
+                keyClick(Qt.Key_Return)
+                verify(casting.on)
+                verify(!network.wifiOn)
+                keyClick(Qt.Key_Return)
+                verify(!casting.on)
+            }
+            casting.keeps = false
+            tells.clear()
+            press("nearby")
+            compare(tells.count, 1)
+            tells.clear()
+            casting.keeps = true
+            casting.able = false
+            verify(!page.lines.some(line => line.sign === "nearby"))
+            casting.able = true
+            network.hasWifi = false
         }
         function test_helpIsTheLastOfTheList() {
             page.show("")
