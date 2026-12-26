@@ -620,5 +620,9 @@
  "%1 shows one page at a time. The one in the corner would close.": "%1 mostra una sola pagina alla volta. Quella nell’angolo si chiuderebbe.",
  "Open %1": "Apri %1",
  "Keep the small picture": "Tieni l’immagine piccola",
- "A controller is connected": "Un controller è collegato"
+ "A controller is connected": "Un controller è collegato",
+ "%1 is getting small": "%1 sta diventando piccolo",
+ "It needs a moment.": "Serve un momento.",
+ "%1 did not get small in time": "%1 non è diventato piccolo in tempo",
+ "It may have been busy. Try it once more.": "Forse era occupato. Riprova."
 }

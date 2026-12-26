@@ -620,5 +620,9 @@
  "%1 shows one page at a time. The one in the corner would close.": "%1 zeigt immer nur eine Seite. Die in der Ecke würde geschlossen.",
  "Open %1": "%1 öffnen",
  "Keep the small picture": "Kleines Bild behalten",
- "A controller is connected": "Ein Controller ist verbunden"
+ "A controller is connected": "Ein Controller ist verbunden",
+ "%1 is getting small": "%1 wird klein",
+ "It needs a moment.": "Das dauert einen Moment.",
+ "%1 did not get small in time": "%1 wurde nicht rechtzeitig klein",
+ "It may have been busy. Try it once more.": "Vielleicht war die App beschäftigt. Versuche es noch einmal."
 }

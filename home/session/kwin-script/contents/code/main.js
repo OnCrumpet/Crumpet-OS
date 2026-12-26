@@ -7,6 +7,9 @@
 let small = { window: "", spot: "" }
 // Counts its changes, so that each window may be corrected anew after one.
 let turn = 0
+// The one that is on its way to being small: { window, woken }. Woken is one that was off the screen, and goes
+// back there if nothing comes of it, or it would lie over the home screen.
+let coming = null
 function isSmall(window) { return small.window !== "" && window.internalId.toString() === small.window }
 
 /// It fits when it takes no more than half of the screen either way: some programs have a smallest size.
@@ -73,9 +76,11 @@ function arrange(window) {
     if (!near(is.x, x) || !near(is.y, y)) window.frameGeometry = { x: x, y: y, width: is.width, height: is.height }
 }
 
+// To KWin, the notes and the volume that lie over everything are windows like others.
+function counts(window) { return window.normalWindow && !/^crumpet-/.test(window.resourceClass.toString()) }
+
 function overHome(window) {
-    // To KWin, the notes and the volume that lie over everything are windows like others.
-    const under = workspace.stackingOrder.filter(one => one !== window && !isSmall(one) && one.normalWindow && !one.minimized && !/^crumpet-/.test(one.resourceClass.toString()))
+    const under = workspace.stackingOrder.filter(one => one !== window && !isSmall(one) && counts(one) && !one.minimized)
     return under.length > 0 && under[under.length - 1].resourceClass.toString() === "io.github.oncrumpet.home"
 }
 
@@ -113,6 +118,8 @@ function added(window) {
 
 function told(answer) {
     const now = JSON.parse(answer), all = workspace.windowList(), before = small.window
+    // What one sees large. What follows changes who is above whom.
+    const seen = workspace.stackingOrder.filter(one => counts(one) && !isSmall(one) && !one.minimized).pop()
     const find = id => all.find(window => window.internalId.toString() === id)
     turn++
     if (before && before !== now.window) {
@@ -122,8 +129,14 @@ function told(answer) {
             old.keepAbove = false
             if (old.fullScreen) old.frameGeometry = workspace.clientArea(KWin.FullScreenArea, old)
             else arrange(old)
+            if (coming && coming.window === old) {
+                // Unless it was opened meanwhile.
+                if (coming.woken && workspace.activeWindow !== old) old.minimized = true
+                old.opacity = 1
+            }
         }
     }
+    if (before !== now.window) coming = null
     small = now
     const window = find(now.window)
     // One that has gone in the meantime has no place, and the others need none below it.
@@ -132,25 +145,39 @@ function told(answer) {
     if (!window) return
     // Some took themselves off the screen when they lost it, and draw again only once they have had the keys.
     // The home screen gives those back at once to whom they belong. Nobody needs to see it large meanwhile.
-    const wake = before !== now.window && window.minimized
-    if (wake) window.opacity = 0
+    // Nor one that was behind another: it is above all others from now on, and as large as they are until it has drawn.
+    if (before === now.window) { arrange(window); return }
+    const wake = window.minimized, large = window.frameGeometry
+    const mine = coming = { window: window, woken: wake }
+    if (seen !== window) window.opacity = 0
     arrange(window)
-    if (before === now.window) return
     if (wake) workspace.activeWindow = window
-    // A program draws itself smaller when it gets to it.
-    const say = fits => callDBus("io.github.oncrumpet.home", "/io/github/oncrumpet/home/corner", "io.github.oncrumpet.home.corner", "Placed", now.window, fits)
+    // A program draws itself smaller when it gets to it. One that was away for long, on a slow device, took more
+    // than four seconds. Only one that says so, or that did become smaller but not enough, cannot do it.
+    const say = how => callDBus("io.github.oncrumpet.home", "/io/github/oncrumpet/home/corner", "io.github.oncrumpet.home.corner", "Placed", now.window, how)
     const look = new QTimer()
     let looks = 0
+    const area = workspace.clientArea(KWin.MaximizeArea, window)
+    const cannot = () => window.minSize.width > area.width / 2 || window.minSize.height > area.height / 2
     look.interval = 100
     look.timeout.connect(() => {
-        if (window.deleted) { look.stop(); return }
-        const done = !isSmall(window) || isTucked(window)
-        if (!done && ++looks <= 40) return
+        // Somebody wanted something else in the meantime, and told() has put it back.
+        if (window.deleted || coming !== mine) { look.stop(); return }
+        const done = isTucked(window), active = workspace.activeWindow
+        // Some say a smallest size, and take less when they are asked to.
+        if (!done && ++looks <= (cannot() ? 15 : 120)) {
+            // Whoever is not waiting for it, but went home or to another app, wants to see that.
+            if (active && active !== window && active !== seen && counts(active)) window.opacity = 0
+            // It may have had the keys and lost them again before it got to drawing. But not in the middle of
+            // something that was opened since.
+            if (wake && looks % 40 === 0 && looks < 120 && active === seen) workspace.activeWindow = window
+            return
+        }
         look.stop()
-        window.opacity = 1
-        if (!isSmall(window)) return
-        if (done) tuck(window)
-        say(done)
+        // One that did not get there is put back once the home screen has heard so: see told().
+        if (done) { coming = null; window.opacity = 1; tuck(window) }
+        const is = window.frameGeometry
+        say(done ? "small" : cannot() || !near(is.width, large.width) || !near(is.height, large.height) ? "cannot" : "late")
     })
     look.start()
 }

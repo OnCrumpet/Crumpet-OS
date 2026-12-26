@@ -620,5 +620,9 @@
  "%1 shows one page at a time. The one in the corner would close.": "%1 показывает только одну страницу. Та, что в углу, закроется.",
  "Open %1": "Открыть %1",
  "Keep the small picture": "Оставить маленькую картинку",
- "A controller is connected": "Геймпад подключён"
+ "A controller is connected": "Геймпад подключён",
+ "%1 is getting small": "%1 уменьшается",
+ "It needs a moment.": "Нужно немного времени.",
+ "%1 did not get small in time": "%1 не удалось уменьшить вовремя",
+ "It may have been busy. Try it once more.": "Возможно, приложение было занято. Попробуйте ещё раз."
 }

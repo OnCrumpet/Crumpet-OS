@@ -3,7 +3,7 @@
 // session/kwin-script gives the window its size and place, since KWin lets nobody else do that.
 //   ring()            -> KWin's script is told that something changed
 //   Place() -> s      it asks what: which window, and in which corner, as JSON
-//   Placed(s, b)      it is there, or the app will not be that small
+//   Placed(s, s)      it is there, or the app will not be that small, or it was too slow
 #pragma once
 #include "hush.h"
 #include <QObject>
@@ -45,7 +45,8 @@ public:
     Q_INVOKABLE void close();
     /// The TV is off: nothing goes on by itself.
     void rest();
-    /// Where the home screen has room for it, as parts of the screen, while that is what one sees. Empty: it has none.
+    /// Where the home screen, the settings or the keyboard have room for it, as parts of the screen, while one sees them.
+    /// Empty: its corner.
     QRectF atHome() const { return m_atHome; }
     void setAtHome(const QRectF &place);
     /// Opens what would end it, see wouldEnd().
@@ -66,9 +67,15 @@ Q_SIGNALS:
     void wouldEnd(const QString &name, const QString &small);
     /// This app cannot be that small.
     void refused(const QString &name);
+    /// It takes a while.
+    void slow(const QString &name);
+    /// Nobody waits any more, whatever came of it.
+    void waited();
+    /// It did not get there in time, and nobody knows whether it can. Slow devices need longer.
+    void late(const QString &name);
 public Q_SLOTS:
     Q_SCRIPTABLE QString Place() const;
-    Q_SCRIPTABLE void Placed(const QString &window, bool fits);
+    Q_SCRIPTABLE void Placed(const QString &window, const QString &how); // "small", "cannot" or "late"
 
 private:
     void become(const QString &window);
@@ -98,4 +105,5 @@ private:
     bool m_waits = false; // for KWin
     bool m_heard = false;
     QTimer m_late;
+    QTimer m_slow;
 };
