@@ -102,11 +102,25 @@ Item {
             page.toStart()
             compare(page.app.id, "tvnews")
             keyClick(Qt.Key_Right)
-            page.begin(page.app)
+            keyClick(Qt.Key_Return)
             compare(top.called[0], page.browser)
             page.leftFor({ id: page.browser, window: "web" })
             page.arrived(false)
             compare(page.app.id, "youtube")
+            // The radio is not on the row itself.
+            const others = apps.others
+            apps.others = [...others, { id: page.radio, name: "Crumpet Radio" }]
+            device.liked = ["tvnews", "youtube", "news"]
+            page.toStart()
+            keyClick(Qt.Key_Right); keyClick(Qt.Key_Right)
+            compare(page.app.id, "news")
+            keyClick(Qt.Key_Return)
+            compare(top.called, [page.radio, "radio://news"])
+            page.leftFor({ id: page.radio, window: "radio" })
+            page.arrived(false)
+            compare(page.app.id, "news")
+            apps.others = others
+            device.liked = ["tvnews", "youtube", "gone"]
             // A row that is switched off takes nothing along that somebody likes.
             device.suggests = false
             compare(row().length, 4)

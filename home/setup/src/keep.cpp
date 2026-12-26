@@ -73,6 +73,11 @@ int main(int argc, char **argv)
     QImage fitting = picture.scaled(now.xres, now.yres, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation)
                                .copy(0, 0, now.xres, now.yres).convertToFormat(QImage::Format_RGB32);
 
+    if (fitting.isNull()) {
+        qWarning("The picture could not be made to fit.");
+        return 0;
+    }
+
     // The console clears the screen when it changes to another one, so this draws again and again.
     QElapsedTimer since;
     since.start();
@@ -88,12 +93,14 @@ int main(int argc, char **argv)
     qInfo("The last page stayed for %.1f seconds%s.", since.elapsed() / 1000.0, last ? "" : ", and nothing took over");
     fitting = {};
     // What is drawn here is seen again when KWin goes: whoever turned the device off or restarted it that day read once
-    // more that the first start takes longer. After a minute the home screen has the screen, also on a slow device.
-    // Who turns it off sooner ends this program, and it is time then too. While the console draws, this waits.
-    for (int minute = 0; minute < 60; ++minute) {
-        const bool off = ends(60'000);
+    // more that the first start takes longer. After this time KWin draws, also on a slow device, and cover.cpp shows the page.
+    // Who turns it off sooner may still see it: this program is ended only after the home screen. While the console
+    // draws, this waits.
+    for (int tries = 0; tries < 180; ++tries) {
+        const bool off = ends(20'000);
         if (taken()) {
-            draw(screen, now, fixed, {});
+            if (draw(screen, now, fixed, {}))
+                qInfo("The last page is wiped.");
             return 0;
         }
         if (off)
