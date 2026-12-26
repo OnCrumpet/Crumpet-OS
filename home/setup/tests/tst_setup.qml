@@ -284,6 +284,17 @@ Item {
             verify(games().value)
             games().run()
             compare(device.liked, [])
+            // One was taken off the home screen since.
+            device.liked = ["net.supertuxkart.SuperTuxKart"]
+            verify(games().value)
+            games().run()
+            compare(device.liked, [])
+            // What is said about films in the United States holds only there.
+            const films = () => window.linesNow().find(line => line.label === "TV: films and series").about
+            setup.country = "US"
+            const there = films()
+            setup.country = "CA"
+            verify(there.includes("soaps") && !films().includes("soaps"), films())
             setup.country = before
             // Bigscreen has no such row.
             device.ownHome = false

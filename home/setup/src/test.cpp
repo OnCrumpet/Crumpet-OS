@@ -243,7 +243,19 @@ private Q_SLOTS:
         QCOMPARE(takes("nuerha", QStringLiteral("努尔哈")), 6);
         QCOMPARE(takes("nuerhaxinwen", QStringLiteral("努尔哈")), 6);
         QCOMPARE(takes("lu'erxinwen", QStringLiteral("鲁尔")), 5);
-        QVERIFY(words("zhon").begun && !words("zhong").begun && !words("zg").begun && !words("xx'").begun);
+        // What is taken without being asked: only what can be read as whole words. Names and words in Latin letters stay.
+        const auto whole = [](const QString &sound) { return choose::wholeWords(sound, false, HOME_DIR "/chinese"); };
+        QCOMPARE(whole("lindan"), QStringLiteral("林丹"));
+        QCOMPARE(whole("jingju"), QStringLiteral("京剧"));
+        QCOMPARE(whole("jingjuxinwen"), QStringLiteral("京剧新闻"));
+        QCOMPARE(whole("xi'an"), QStringLiteral("西安"));
+        QCOMPARE(whole("li").size(), 1);
+        for (const auto &latin : {"nba", "cnn", "bbc", "abc", "pc", "game", "music", "data", "tesla", "mario", "pokemon", "pop", "batman", "netflix", "youtube", "disney", "iphone", "zhon", "zg", "'"})
+            QVERIFY2(whole(latin).isEmpty(), qPrintable(latin + QStringLiteral(": ") + whole(latin)));
+        for (const auto &sound : {"zhangwe", "xi'an", "lindan", "zh", "xian"})
+            QVERIFY2(choose::isSounds(sound, false), sound);
+        for (const auto &latin : {"disney", "iphone", "netflix", "hbo"})
+            QVERIFY2(!choose::isSounds(latin, false), latin);
         // A whole sound is a sign first, and only then a word that is read so.
         for (const auto &sound : {"lian", "yuan", "xian", "jie", "tian", "lue"})
             QCOMPARE(words(sound).signs.first().size(), 1);

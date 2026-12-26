@@ -88,7 +88,7 @@ FocusScope {
     function ask(what) {
         title = what.title; about = what.about || ""; secret = !!what.secret; pad = !!what.pad; address = !!what.address; least = what.least || 0; leads = !!what.leads; done = what.done
         no = what.no || null; topic = what.topic || ""; finishes = what.finish || qsTr("Join")
-        text = what.text || ""; sound = ""; seen = early = false; capital = !!what.capital; marks = false
+        text = what.text || ""; sound = ""; settled = null; asLetters = false; old = true; seen = early = false; capital = !!what.capital; marks = false
         // A name is written in one's own letters, and so is what somebody looks for (`own`), a password hardly ever.
         const latin = pages.findIndex(one => one.latin)
         page = capital || what.own || latin < 0 ? 0 : latin
@@ -103,6 +103,7 @@ FocusScope {
     }
     /// The first letter of a name is a capital, also after a wrong one was taken away.
     function rub() {
+        if (settled) { text = settled.text; sound = settled.sound; settled = null; asLetters = true; look(); return }
         if (!held) takeUp()
         if (sound) { sound = sound.slice(0, -1); look(); return }
         forget()
@@ -135,6 +136,7 @@ FocusScope {
     /// For each choice, how many of the typed letters it stands for.
     property var taken: []
     function pick(at) {
+        settled = null; asLetters = false
         if (held) { text = text.slice(0, -1) + choices[at]; forget(); return }
         text += choices[at]
         sound = sound.slice(taken[at])
@@ -167,40 +169,45 @@ FocusScope {
         row = next; column = best
     }
     function finish() {
-        settle()
+        if (settle()) return
         early = whole.length < least
         if (early) return
         const typed = whole, then = done
         hide()
         then(typed)
     }
-    /// What was typed by its sound becomes the words that stand first, as on a phone. Letters that are no Chinese stay: "batman".
+    /// What was typed by its sound becomes the words it is, as on a phone. They are only shown: it may have been a Latin name, "manga". Another OK
+    /// takes them, and Delete brings the letters back, which then stay. Says whether there is something new to see.
     function settle() {
-        if (!sound || secret || address || !knows || !letters.sounds || marks) return
-        let rest = sound, all = ""
-        while (rest) {
-            const found = knows.signsFor(rest)
-            if (!found.signs.length || found.begun) return
-            all += found.signs[0]
-            rest = rest.slice(found.letters[0])
-        }
-        text += all
+        if (!sound || secret || address || asLetters || !knows || !letters.sounds || marks || /[A-Za-z0-9.]$/.test(text)) return false
+        const words = knows.wholeWords(sound)
+        if (!words) return false
+        settled = { text: text, sound: sound }
+        text += words
         sound = ""
         forget()
+        return true
     }
-    /// Letters at the end of what was typed before are a sound again, so that a search can be changed and still get its words.
+    /// What stood there before that, until something else is typed.
+    property var settled: null
+    property bool asLetters: false
+    /// Whether nothing was typed yet behind what stood there from the start.
+    property bool old: false
+    /// The letters at its end are a sound again, so that a search can be changed and still get its words.
     function takeUp() {
-        if (sound || secret || address || !letters.sounds || marks) return
+        if (!old || sound || secret || address || !knows || !letters.sounds || marks) return
         const end = text.match(/[a-z']+$/)
-        if (end) { text = text.slice(0, end.index); sound = end[0] }
+        if (end && !/[A-Za-z0-9.]$/.test(text.slice(0, end.index)) && knows.isSounds(end[0])) { text = text.slice(0, end.index); sound = end[0] }
     }
     /// A letter, from a key on the screen or a real one.
     function put(letter) {
         if (held) forget()
+        settled = null; asLetters = false
         if (!pad && letters.sounds && !marks && /^[a-z']$/.test(letter)) { takeUp(); sound += letter; look() }
         else if (sound && letter === " " && choices.length) pick(0)
         else {
             if (sound) { text += sound; sound = ""; forget() }
+            old = false
             text = letters.joins && !marks ? Letters.join(text, letter) : text + letter
         }
     }

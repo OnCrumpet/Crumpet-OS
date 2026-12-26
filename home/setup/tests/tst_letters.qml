@@ -11,6 +11,8 @@ Item {
         id: here
         property string language: "de"
         property string keyboard: "de"
+        function wholeWords(sound) { return sound === "zhangwei" ? "张伟" : sound === "wei" ? "伟" : "" }
+        function isSounds(letters) { return /^(zhang|wei|we)+$/.test(letters) }
         function signsFor(sound) {
             const all = (letters, signs) => ({ letters: signs.map(() => letters), signs: signs })
             return sound === "zhongguoren" ? { letters: [11, 8, 5], signs: ["中国人", "中国", "中"] } : sound === "ren" ? all(3, ["人"]) : sound.startsWith("zhang") ? all(5, [..."张章彰漳掌涨杖丈帐账仗"]) : sound.startsWith("wei") ? all(3, ["伟"]) : all(0, [])
@@ -145,11 +147,29 @@ Item {
             board.leave()
         }
         function test_moreChineseSigns() { ask("zh", "us"); press(..."zhang"); press("more", "账"); done("账") }
-        function test_doneTakesTheWordsThatStandFirst() {
-            ask("zh", "us"); press(..."zhangwei"); done("张伟")
-            // Nothing else is read so, and a password is what was typed.
+        /// First they are shown, as it may have been a name in Latin letters.
+        function test_doneShowsTheWordsAndThenTakesThem() {
+            ask("zh", "us"); press(..."zhangwei", "done")
+            compare(board.whole, "张伟"); compare(board.visible, true); compare(typed, "")
+            done("张伟")
+        }
+        function test_deleteBringsTheLettersBack() {
+            ask("zh", "us"); press(..."zhangwei", "done", "delete")
+            compare(board.whole, "zhangwei")
+            verify(board.choices.length)
+            done("zhangwei")
+            // Typed on, it can be words again.
+            ask("zh", "us"); press(..."wei", "done", "delete", "delete", "i", "done")
+            compare(board.whole, "伟")
+            done("伟")
+        }
+        function test_lettersStayWhereTheyAreMeant() {
             ask("zh", "us"); press(..."zhangx"); done("zhangx")
+            ask("zh", "us", { address: true }); press("page"); board.page = 0; press(..."wei"); done("wei")
             ask("zh", "us"); press(..."wei"); board.secret = true; done("wei")
+            // The end of an address, or of a name with a capital.
+            ask("zh", "us", { text: "sina." }); press(..."wei"); done("sina.wei")
+            ask("zh", "us", { text: "H" }); press(..."wei"); done("Hwei")
         }
         function test_anOldSearchCanBeChanged() {
             ask("zh", "us", { text: "人wei" })
@@ -157,7 +177,13 @@ Item {
             compare(board.sound, "we")
             press("i", "伟")
             done("人伟")
-            ask("zh", "us", { text: "zhangwe" }); press("i", "张"); done("张伟")
+            ask("zh", "us", { text: "zhangwe" }); press("i", "张"); compare(board.whole, "张wei"); press("伟"); done("张伟")
+            // No Chinese, or typed just now in Latin letters: only the new letters are a sound.
+            for (const text of ["disney", "Hwei"]) { ask("zh", "us", { text: text }); press(..."wei"); compare(board.sound, "wei"); board.leave() }
+            ask("zh", "us"); board.text = ""; board.page = 1; press(..."wei"); board.page = 0; press(..."wei")
+            compare(board.whole, "weiwei"); compare(board.sound, "wei")
+            press("伟"); done("wei伟")
+            for (const more of [{ secret: true }, { address: true }]) { ask("zh", "us", Object.assign({ text: "wei" }, more)); board.page = 0; press("delete"); compare(board.sound, ""); board.leave() }
         }
         function test_chineseLeftInLatin() { ask("zh", "us"); press("w", "e", "i", "delete", "delete"); done("w") }
         /// What is read aloud: letters that wait for a sign count, a password is never said.

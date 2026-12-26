@@ -176,18 +176,18 @@ private:
     QByteArrayView m_all;
 };
 
-choose::Signs choose::signsFor(const QString &sound, bool traditional, const QString &words)
+static const Words &wordsIn(const QString &folder, bool traditional)
 {
-    Signs offered;
-    const QString typed = sound.toLower();
-    if (typed.isEmpty())
-        return offered;
     static std::map<QString, Words> files;
-    const QString path = words + (traditional ? "/hant.txt"_L1 : "/hans.txt"_L1);
-    const Words &file = files.try_emplace(path, path).first->second;
+    const QString path = folder + (traditional ? "/hant.txt"_L1 : "/hans.txt"_L1);
+    return files.try_emplace(path, path).first->second;
+}
+
+static const QMap<QString, QStringList> &signsBySound(const Words &file, const QString &words, bool traditional)
+{
     // Made when first asked for, as it takes a moment.
     static QHash<QString, QMap<QString, QStringList>> all;
-    auto &known = all[path];
+    auto &known = all[words + (traditional ? "/hant"_L1 : "/hans"_L1)];
     if (known.isEmpty()) {
         known = bySound(traditional);
         // "ü" is a "v" here, but before an "e" most write a "u".
@@ -204,6 +204,17 @@ choose::Signs choose::signsFor(const QString &sound, bool traditional, const QSt
         for (QStringList &signs : known)
             std::stable_sort(signs.begin(), signs.end(), [&](const QString &a, const QString &b) { return place.value(a[0], INT_MAX) < place.value(b[0], INT_MAX); });
     }
+    return known;
+}
+
+choose::Signs choose::signsFor(const QString &sound, bool traditional, const QString &words)
+{
+    Signs offered;
+    const QString typed = sound.toLower();
+    if (typed.isEmpty())
+        return offered;
+    const Words &file = wordsIn(words, traditional);
+    const auto &known = signsBySound(file, words, traditional);
     const auto offer = [&](const QStringList &some, qsizetype letters) {
         for (const QString &one : some)
             if (!offered.signs.contains(one)) {
@@ -262,6 +273,7 @@ choose::Signs choose::signsFor(const QString &sound, bool traditional, const QSt
         }
         offer(names.mid(0, 6), typed.size());
     }
+    offered.whole = !offered.signs.isEmpty();
     // Only the first letters of a word: "zg" for "zhongguo", and "nh" for "nihao", though 嗯 is read "n".
     const bool more = !single && first > 0;
     if (more && plain.size() < 3)
@@ -289,10 +301,50 @@ choose::Signs choose::signsFor(const QString &sound, bool traditional, const QSt
     QStringList begun;
     for (auto one = known.lowerBound(now); !now.isEmpty() && one != known.end() && one.key().startsWith(now) && begun.size() < 60; ++one)
         begun << one->first(qMin(6, one->size()));
-    offered.begun = !begun.isEmpty();
     offer(begun, now.size());
     offer(file.at("1" + plain), typed.size());
     return offered;
+}
+
+QString choose::wholeWords(const QString &sound, bool traditional, const QString &words)
+{
+    QString all;
+    for (QString rest = sound; !rest.isEmpty();) {
+        const Signs found = signsFor(rest, traditional, words);
+        if (found.signs.isEmpty())
+            return {};
+        const QString first = found.signs.first();
+        const int letters = found.letters.first();
+        // Of a part only a word counts: single signs can be made of nearly anything, "mario" too.
+        if (!found.whole && (letters >= rest.size() || first.size() < 2))
+            return {};
+        all += first;
+        rest.remove(0, found.whole ? rest.size() : letters);
+    }
+    return all;
+}
+
+bool choose::isSounds(const QString &letters, bool traditional)
+{
+    const QString words = QStringLiteral("/usr/share/crumpet-home/chinese");
+    const auto &known = signsBySound(wordsIn(words, traditional), words, traditional);
+    // Up to where the letters can be read, in one way or another.
+    QList<bool> read(letters.size() + 1, false);
+    read[0] = true;
+    for (qsizetype from = 0; from < letters.size(); ++from) {
+        if (!read[from])
+            continue;
+        if (letters[from] == u'\'')
+            read[from + 1] = true;
+        const QString rest = letters.sliced(from);
+        const auto next = known.lowerBound(rest);
+        if (next != known.end() && next.key().startsWith(rest))
+            return true;
+        for (qsizetype size = 1; size <= qMin(qsizetype(6), rest.size()); ++size)
+            if (known.contains(rest.first(size)))
+                read[from + size] = true;
+    }
+    return read.last();
 }
 
 choose::Keyboard choose::keyboardFor(const QString &language, const QString &country)
