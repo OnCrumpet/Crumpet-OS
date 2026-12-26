@@ -229,7 +229,7 @@ Window {
     }
     Sheet { id: sheet }
     Keyboard { id: keyboard; knows: place; spared: corner.now.window && windows.atHome ? 0.17 * height : 0 }
-    Ask {
+    FindSomething {
         id: ask
         // The titles of the settings, in the language of the screen.
         places: [{ id: "", name: qsTr("Settings") }, ...settings.sections.map(section => ({ id: section.name, name: section.label }))]
