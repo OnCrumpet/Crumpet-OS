@@ -424,11 +424,7 @@ void Apps::run(const KService::Ptr &app, const QList<QUrl> &urls)
 
 QString Apps::leftVideo() const
 {
-    QFile tabs(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/crumpet-browser/tabs.json"_s);
-    // After two weeks nobody expects it any more.
-    if (QFileInfo(tabs).lastModified().daysTo(QDateTime::currentDateTime()) > 14 || !tabs.open(QIODevice::ReadOnly))
-        return {};
-    return decide::leftVideo(tabs.read(1 << 20));
+    return decide::leftVideoIn(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/crumpet-browser/tabs.json"_s);
 }
 
 void Apps::begin(const QString &id, const QList<QUrl> &urls, const QVariantMap &as, const QString &exec)

@@ -897,6 +897,16 @@ private Q_SLOTS:
         QCOMPARE(leftVideo(tabs("https://www.youtube.com/tv#/watch?v=aqz-KE-bpKQ%26x", stopped)), QString());
         for (const char *odd : {"", "[]", "{\"tabs\":3}", "{\"tabs\":[3]}"})
             QCOMPARE(leftVideo(odd), QString());
+        QTemporaryDir folder;
+        QFile file(folder.filePath("tabs.json"));
+        QCOMPARE(leftVideoIn(file.fileName()), QString());
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(tabs(film, stopped));
+        file.close();
+        QVERIFY(!leftVideoIn(file.fileName()).isEmpty());
+        QVERIFY(file.open(QIODevice::ReadWrite) && file.setFileTime(QDateTime::currentDateTime().addDays(-16), QFileDevice::FileModificationTime));
+        file.close();
+        QCOMPARE(leftVideoIn(file.fileName()), QString());
     }
     void theBrowserIsCalledAfterItsSite()
     {

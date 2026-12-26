@@ -50,6 +50,8 @@ bool isChild(const QString &id);
 /// The video on YouTube that Crumpet Browser says was in front when it closed, as an address that starts at that second, or nothing.
 /// `tabs` is its file tabs.json (its src/shared/tabs.ts, from version 0.6.1). Private pages are never in there.
 QString leftVideo(const QByteArray &tabs);
+/// The same from the file itself. After two weeks nobody expects the video any more.
+QString leftVideoIn(const QString &file);
 
 /// Whether the browser is still where a video of `host` was: `opened`: something was opened in it from the home
 /// screen since, `now` the last address, or nothing for its own first page.

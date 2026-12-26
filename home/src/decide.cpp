@@ -1,4 +1,7 @@
 #include "decide.h"
+#include <QDateTime>
+#include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -85,6 +88,14 @@ QString leftVideo(const QByteArray &tabs)
         return name.match(video).hasMatch() ? QStringLiteral("https://www.youtube.com/tv#/watch?v=%1&t=%2").arg(video).arg(at) : QString();
     }
     return {};
+}
+
+QString leftVideoIn(const QString &file)
+{
+    QFile tabs(file);
+    if (QFileInfo(tabs).lastModified().daysTo(QDateTime::currentDateTime()) > 14 || !tabs.open(QIODevice::ReadOnly))
+        return {};
+    return leftVideo(tabs.read(1 << 20));
 }
 
 bool isStillOn(const QString &host, bool opened, const QString &now)

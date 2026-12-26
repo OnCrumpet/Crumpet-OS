@@ -297,6 +297,13 @@ Item {
             compare(press(films), "third")
             apps.opened = soaps.web
             compare(press(soaps), "third")
+            // The mark goes to the tile that was used.
+            const alone = apps.home
+            apps.home = [...alone, { id: browser, name: "Crumpet Browser" }]
+            device.liked = ["freetv", "daytime"]
+            compare(page.siteTile().id, "daytime")
+            device.liked = []
+            apps.home = alone
             place.country = ""
             playing.now = { id: browser, title: "youtube.com" }
             // Opened in the browser itself.
