@@ -271,7 +271,10 @@ private Q_SLOTS:
             chosen(bad);
             QCOMPARE(ask.webAddress(hard), google);
         }
-        QCOMPARE(ask.videoAddress(hard), u"https://www.youtube.com/tv#/search?q=R%26B+%231+100%25+%C3%A9%3F"_s);
+        static const QRegularExpression search(u"^https://www\\.youtube\\.com/tv\\?a=\\d+#/search\\?q=R%26B\\+%231\\+100%25\\+%C3%A9%3F$"_s);
+        QVERIFY2(search.match(ask.videoAddress(hard)).hasMatch(), qPrintable(ask.videoAddress(hard)));
+        // The same search again is another page too, so that it loads when YouTube is open already.
+        QVERIFY(ask.videoAddress(hard) != ask.videoAddress(hard));
         QCOMPARE(ask.videoAddress({}), u"https://www.youtube.com/tv"_s);
         // As KDE hands it to the browser, which refuses an address with spaces and writes the rest as it was.
         for (const QString &address : {ask.videoAddress(hard + u" a+b"_s), ask.webAddress(hard + u" a+b"_s)}) {
