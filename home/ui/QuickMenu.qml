@@ -45,7 +45,14 @@ Window {
     // the first over the home screen, and who is at it would leave the app with the next press. The same once a window that only said "loading" is gone.
     readonly property bool came: open && !windows.atHome && windows.open.length > 0 && windows.open[0].window === windows.front
         && (!front || !windows.open.some(one => one.window === front.window))
-    onCameChanged: if (came) Qt.callLater(() => { if (!came) return; sure = ""; look(); if (!lines.used) lines.toFirst() })
+    onCameChanged: if (came) Qt.callLater(() => {
+        if (!came) return
+        // Another app has taken the place of the one that somebody was about to close.
+        const close = line => line && line.sign === "close", was = close(lines.list[lines.currentIndex]) ? front?.id : undefined
+        sure = ""
+        look()
+        if (!lines.used || (was !== undefined && was !== front?.id)) lines.toFirst()
+    })
     function show() { look(); plays = canPlay; played = playing.now; chose = sound.outputs.length > 1; batteries.look(); sheetless(); giving.stop(); open = true; visible = true; keys.take(menu); lines.toFirst(); lines.used = false; lines.forceActiveFocus() }
     // The game shows its own menu now. The remote would begin on what is under the pointer, such as "start again".
     function hide() { if (open) { if (aside) pointer.outOfTheWay(); open = false; giving.restart() } }

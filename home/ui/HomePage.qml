@@ -157,7 +157,7 @@ FocusScope {
     function leftFor(one) {
         moving = ""
         const first = rowOf("home"), open = rowOf("open")
-        const pressed = rowOf(at), opens = a => one.id === (a.web !== undefined ? browser : a.station ? radio : a.ours || a.find ? a.id : "")
+        const pressed = rowOf(at), opens = a => one.id === (a.web !== undefined ? browser : a.station ? radio : a.ours || a.find ? a.id : a.offered ? "io.github.oncrumpet.market" : "")
         if (!wasAt) wasAt = { at: at, row: lastRow, id: first && first.chosen ? first.chosen.id : "", pressed: pressed && pressed.chosen ? pressed.chosen.id : "" }
         // It was started here, also as a website in the browser.
         if (wasAt.at === "home" && windows.windowOf(wasAt.id) === one.window) { first.goTo(wasAt.id); mark("home") }

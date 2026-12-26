@@ -154,6 +154,14 @@ Item {
             page.leftFor({ id: page.browser, window: "web" })
             page.arrived(false)
             compare(page.at + " " + page.app.id, "start sites")
+            // Its page in Crumpet Market.
+            apps.others = [{ id: "io.github.oncrumpet.market", name: "Crumpet Market" }]
+            page.go("start")
+            page.rowOf("start").goTo("net.supertuxkart.SuperTuxKart")
+            page.leftFor({ id: "io.github.oncrumpet.market", window: "market" })
+            page.arrived(false)
+            compare(page.at + " " + page.app.id, "start net.supertuxkart.SuperTuxKart")
+            apps.others = []
             page.toStart()
             keyClick(Qt.Key_Right)
             // The radio is not on the row itself.

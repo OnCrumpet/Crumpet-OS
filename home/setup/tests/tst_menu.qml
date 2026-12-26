@@ -95,6 +95,18 @@ Item {
             menu.list.find(line => line.label === "Close New").run()
             compare(top.closed, ["main"])
         }
+        // The app ends by itself, and the one it was opened from is there again. The next press must not close that.
+        function test_closeIsNotForAnotherApp() {
+            begin()
+            comes()
+            tryVerify(() => labels().includes("Close New"))
+            keyClick(Qt.Key_Down)
+            compare(menu.list[lines().currentIndex].label, "Close New")
+            windows.open = windows.open.slice(1)
+            windows.front = "old"
+            tryVerify(() => labels().includes("Close Old"))
+            compare(menu.list[lines().currentIndex].label, "Home screen")
+        }
         // Another app that opens while one was there before adds nothing under somebody's thumb.
         function test_overAnAppNothingChanges() {
             begin()
