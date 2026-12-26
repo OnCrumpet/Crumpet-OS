@@ -217,6 +217,8 @@ public:
     static constexpr double full = 0.12, least = 0.0075; ///< in heights of the screen
     /// 1 or -1. The third press the same way doubles the step again.
     double press(int way);
+    /// What comes next may be far away, or right beside it when the click missed.
+    void clicked();
 
 private:
     double m_step = full;

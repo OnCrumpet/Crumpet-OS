@@ -449,6 +449,9 @@ private Q_SLOTS:
             seen.at = {};
             hand.key(key, true, now);
             hand.step(now += 50);
+            const double soon = std::abs(seen.at.x()) + std::abs(seen.at.y());
+            if (soon > 0.0601) // It glides there, so that the eye can follow.
+                return QPointF();
             hand.key(key, false, now);
             // It gets there also when the key is up already.
             for (int i = 0; hand.moves() && i < 100; ++i)
@@ -473,9 +476,12 @@ private Q_SLOTS:
         for (int i = 0; i < 10; ++i)
             press(i % 2 ? Hand::Right : Hand::Left);
         QVERIFY(std::abs(press(Hand::Left).x()) * 1080 > 8);
-        // After a click the next thing may be far away.
+        // After a click the next thing may be right beside it or far away.
         hand.key(Hand::Ok, true, now);
         hand.key(Hand::Ok, false, now + 100);
+        QVERIFY(near(press(Hand::Left).x(), -0.03));
+        QVERIFY(near(press(Hand::Left).x(), -0.03));
+        QVERIFY(near(press(Hand::Left).x(), -0.06));
         QVERIFY(near(press(Hand::Left).x(), -0.12));
         // Held, it goes on by itself, and faster.
         seen.at = {};
@@ -501,6 +507,13 @@ private Q_SLOTS:
         hand.key(Hand::Right, false, 1010);
         hand.key(Hand::Ok, true, 1020);
         QVERIFY(std::abs(seen.clicked - 0.12) < 0.0001);
+        // A remote that sends a held key as many presses does not run on for long after them.
+        for (int i = 0; i < 40; ++i) {
+            hand.key(Hand::Right, true, 1100 + i);
+            hand.key(Hand::Right, false, 1100 + i);
+        }
+        hand.step(1400);
+        QVERIFY(!hand.moves());
         // Nothing of a press is left for the next app.
         hand.key(Hand::Ok, false, 1100);
         hand.key(Hand::Right, true, 1200);

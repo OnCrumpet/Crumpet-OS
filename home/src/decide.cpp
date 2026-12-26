@@ -510,14 +510,22 @@ double Aim::press(int way)
     return way * m_step;
 }
 
+void Aim::clicked()
+{
+    m_step = std::max(m_step, full / 4);
+    m_way = m_run = 0;
+}
+
 void Hand::key(Key key, bool down, qint64 now)
 {
     if (key == Ok) {
         // It clicks where the last press leads to, also when that is still on its way.
         run(std::exchange(m_left, {}));
         press(down ? m_grip.down(now) : m_grip.up(now));
-        if (!down) // What comes next may be anywhere again.
-            m_across = m_along = {};
+        if (!down) {
+            m_across.clicked();
+            m_along.clicked();
+        }
     } else if (key == Back) {
         if (m_back != down)
             m_mouse.back(m_back = down);
@@ -533,6 +541,9 @@ void Hand::key(Key key, bool down, qint64 now)
             m_left.rx() += m_across.press(key == Right ? 1 : -1);
         else
             m_left.ry() += m_along.press(key == Down ? 1 : -1);
+        // Some remotes send a held key as many presses. It must not go on long after they end.
+        constexpr double most = 2 * Aim::full;
+        m_left = QPointF(std::clamp(m_left.x(), -most, most), std::clamp(m_left.y(), -most, most));
     }
 }
 
