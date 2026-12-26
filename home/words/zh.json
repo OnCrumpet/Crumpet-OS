@@ -560,7 +560,7 @@
  "What %1 also wishes for": "%1 还想要的",
  "Go on to the film": "继续看电影",
  "For another app, a grown-up presses the lock.": "想要别的应用，请大人按那把锁。",
- "If you signed in there, you still are. Crumpet Market lists it until you remove it there too.": "如果您在那里登录过，仍会保持登录。在 Crumpet Market 中也移除之前，它仍会列在那里。",
+ "It is then gone from the home screen. Crumpet Market still shows it as added, which does no harm. If you signed in there, you still are.": "它会从主屏幕上消失。Crumpet Market 仍会显示它已添加，这没有影响。如果您在那里登录过，登录状态会保留。",
  "Opening %1": "正在打开 %1",
  "The first time can take a few minutes.": "第一次可能需要几分钟。",
  "The TV names it itself.": "这是电视自己给出的。",
@@ -600,7 +600,6 @@
  "Left half as it was, right half sharper, with a yellow line between. A video without the line plays as it always did.": "左半边保持原样，右半边更清晰，中间有一条黄线。没有黄线的视频照常播放。",
  "News on the radio": "电台新闻",
  "News and talk stations from your country.": "您所在国家的新闻和谈话电台。",
- "TV: news and films": "电视：新闻和电影",
  "TV: films and series": "电视：电影和剧集",
  "Free channels on Pluto TV, with adverts. No account needed.": "Pluto TV 上的免费频道，含广告。无需账号。",
  "Small picture": "小画面",
@@ -620,5 +619,6 @@
  "Open %1 instead of the small picture?": "要打开 %1 并关闭小画面吗？",
  "%1 shows one page at a time. The one in the corner would close.": "%1 一次只能显示一个页面。角落里的页面会关闭。",
  "Open %1": "打开 %1",
- "Keep the small picture": "保留小画面"
+ "Keep the small picture": "保留小画面",
+ "A controller is connected": "手柄已连接"
 }

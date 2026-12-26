@@ -35,6 +35,8 @@ Q_SIGNALS:
     void homeButton(bool down);
     void homeButtonGone();
     void unplugged();
+    /// One came while this runs, with a cable or without. `buttons` as above, for this one.
+    void plugged(const QString &name, const QVariantMap &buttons);
     void buttonsChanged();
 
 private:
@@ -55,6 +57,7 @@ private:
     QVariantMap m_buttons;
     QString m_last; // which one that was: "maker:model"
     bool m_remembers = false;
+    bool m_started = false; // what was there at the start is no news
     Qt::Key m_held = Qt::Key_unknown;
     bool m_sure = false;
 };

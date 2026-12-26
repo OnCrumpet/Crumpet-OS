@@ -405,6 +405,14 @@ Window {
     // An app that opens speaks for itself, or not at all: at least its name is said.
     Connections { target: apps; function onStartingChanged() { if (apps.starting.id && !apps.starting.again) reader.tell([apps.starting.name]) } }
     // Somebody with a controller in their hands would think that the game is broken.
+    // The controller itself often shows nothing, and some take a while.
+    Connections {
+        target: pads
+        function onPlugged(name, buttons) {
+            const leads = !buttons.ok ? "" : buttons.home ? qsTr("Home leads to the home screen") : qsTr("The middle button leads to the home screen")
+            notes.say({ topic: "plugged", icon: "input-gaming", title: qsTr("A controller is connected"), text: [name, leads].filter(one => one).join("\n") })
+        }
+    }
     Connections { target: apps; function onStartingChanged() { const game = Games.find(apps.starting.id); if (game && !apps.starting.again && game.pad && pads.buttons.ok) notes.say({ topic: "pad", icon: "input-gaming", title: game.name, text: game.pad }) } }
     Notes { id: notes; screen: window.screen; menuOpen: menu.open; onNoteChanged: if (note && !note.again) reader.tell([note.title, note.text], note.id) }
 
@@ -542,7 +550,7 @@ Window {
         }
         sheet.from = home
         sheet.ask({ title: qsTr("Remove %1 from this TV?").arg(app.name), icon: app.icon,
-            text: (along.length ? qsTr("This also removes %1.").arg(along.join(", ")) + " " : "") + (app.entryOnly ? qsTr("If you signed in there, you still are. Crumpet Market lists it until you remove it there too.") : app.flatpak ? qsTr("You can add it again from Crumpet Market. What it saved stays on this device.") : qsTr("You can add it again from Crumpet Market. You may have to sign in again.")), choices: [
+            text: (along.length ? qsTr("This also removes %1.").arg(along.join(", ")) + " " : "") + (app.entryOnly ? qsTr("It is then gone from the home screen. Crumpet Market still shows it as added, which does no harm. If you signed in there, you still are.") : app.flatpak ? qsTr("You can add it again from Crumpet Market. What it saved stays on this device.") : qsTr("You can add it again from Crumpet Market. You may have to sign in again.")), choices: [
             { label: qsTr("Leave it as it is"), sign: "close" },
             { label: qsTr("Remove it"), sign: "bin", danger: true, about: browser ? qsTr("Its page may still be open in Crumpet Browser.") : "", run: away }] })
     }
