@@ -84,6 +84,8 @@ public:
     Q_INVOKABLE void start(const QString &id);
     /// The address that was opened last in our browser from here.
     Q_INVOKABLE QString site() const { return m_site; }
+    /// How often something was opened in it from here.
+    int sites() const { return m_sites; }
     /// Opens the address in this app, also when that is open already.
     /// `as`: the name, sign and colour of what was pressed, where that is not the app's own.
     Q_INVOKABLE void startWith(const QString &id, const QString &address, const QVariantMap &as = {});
@@ -138,6 +140,7 @@ private:
     bool m_aerial = false;
     QVariantList m_home, m_others, m_tools, m_allowed;
     QVariantMap m_starting;
+    int m_sites = 0;
     QString m_late;
     QString m_site;
     QStringList m_ids, m_row, m_removed, m_may, m_offered;

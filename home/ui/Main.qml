@@ -125,7 +125,7 @@ Window {
         // Once is enough to know it.
         property bool toldOfReturn: false
         onCameBack: name => {
-            if (!toldOfReturn) notes.say({ topic: "return", icon: "dialog-information", title: qsTr("%1 is as you left it").arg(name), text: qsTr("For its first page, press Home and open it again at once.") })
+            if (!toldOfReturn) notes.say({ topic: "return", icon: "dialog-information", title: qsTr("%1 is as you left it").arg(name), text: qsTr("For its first page, hold OK on it on the home screen.") })
             toldOfReturn = true
         }
     }
@@ -246,11 +246,13 @@ Window {
     }
     Sheet { id: sheet }
     Keyboard { id: keyboard; knows: place; spared: corner.now.window && windows.atHome ? 0.17 * height : 0 }
+    ListenPage { id: listening; covered: window.wayCovered || window.shut || window.tvOff || !windows.atHome }
     FindSomething {
         id: ask
         // The titles of the settings, in the language of the screen.
         places: [{ id: "", name: qsTr("Settings") }, ...settings.sections.map(section => ({ id: section.name, name: section.label }))]
         onType: what => { keyboard.from = home; keyboard.ask(what) }
+        onSpeak: what => { listening.from = home; listening.ask(what) }
         onChoose: what => { sheet.from = home; sheet.ask(what) }
         onPlaceWanted: name => window.showSettings(name)
         onTell: title => notes.say({ icon: "dialog-information", title: title })
@@ -289,7 +291,7 @@ Window {
     Binding {
         target: music
         property: "fits"
-        value: windows.atHome && !starting.shown && !playing.any && !keys.resting && !window.lit && !window.tvOff && sound.works && !sound.muted
+        value: windows.atHome && !starting.shown && !playing.any && !keys.resting && !window.lit && !window.tvOff && sound.works && !sound.muted && !listening.visible
     }
     // Which of its layers play. Each of these has a feeling of its own (music/README.md). While
     // someone types, and after five minutes alone, only the ambience stays.
@@ -313,6 +315,17 @@ Window {
     readonly property int watched: settings.watching && device.update === "installing" ? device.updateDone : -1
     onWatchedChanged: if (watched < 0 && settings.watching) music.installed(device.update !== "failed"); else music.percent = watched
     Connections { target: tv; function onTurnedOff() { window.tvOff = true } }
+    Connections {
+        target: listen
+        function onCame() { notes.say({ icon: "dialog-information", title: qsTr("The TV can listen now"), text: qsTr("Choose “Find something” and say it.") }) }
+        function onFailed(why) {
+            const says = { full: [qsTr("The download did not work"), qsTr("There is not enough room on this device.")],
+                           lost: [qsTr("The download did not work"), qsTr("Try again in Settings, under Privacy.")],
+                           weak: [qsTr("This TV was too slow to understand speech"), qsTr("Choose “Find something” to try it again.")],
+                           unable: [qsTr("This TV cannot understand speech"), qsTr("What it needs for that does not run here. You can still type.")] }[why]
+            if (says) notes.say({ icon: "dialog-information", title: says[0], text: says[1] })
+        }
+    }
     Connections { target: keys; function onTouched() { window.tvOff = false } }
 
     QuickMenu {
@@ -580,7 +593,7 @@ Window {
     }
     // Left without a choice, so that no PIN goes on counting.
     property int leavings: 0
-    function closeAll() { leavings++; sheet.from = null; sheet.leave(); keyboard.from = null; if (keyboard.visible) keyboard.hide(); menu.hide() }
+    function closeAll() { leavings++; sheet.from = null; sheet.leave(); keyboard.from = null; if (keyboard.visible) keyboard.hide(); listening.from = null; listening.hide(); menu.hide() }
     function power() {
         sheet.from = front
         sheet.ask({ title: qsTr("Power"), choices: [
@@ -606,17 +619,18 @@ Window {
             { label: qsTr("Remove it"), sign: "bin", danger: true, about: browser ? qsTr("Its page may still be open in Crumpet Browser.") : "", run: away }] })
     }
     function options(app, isWindow, group) {
+        const afresh = app.web && home.stopped(app) ? [{ label: qsTr("Start from its first page"), sign: "restart", run: () => home.begin(app, true) }] : []
         if (app.idea) {
             sheet.from = home
             sheet.ask({ title: app.name, text: app.about, choices: [
-                { label: qsTr("Open"), sign: "open", run: () => home.begin(app) },
+                { label: qsTr("Open"), sign: "open", run: () => home.begin(app) }, ...afresh,
                 { label: qsTr("Take it off this row"), sign: "minus", about: device.suggests ? qsTr("It goes back to “Get started”.") : qsTr("It can come back under Settings, Home screen."), run: () => device.like(app.id, false) }] })
             return
         }
         if (group === "start") {
             sheet.from = home
             sheet.ask({ title: app.name, text: app.about, choices: [
-                { label: qsTr("Open"), sign: "open", run: () => home.begin(app) },
+                { label: qsTr("Open"), sign: "open", run: () => home.begin(app) }, ...afresh,
                 ...(app.web || app.station || app.offered ? [{ label: qsTr("Put it on the first row"), sign: "plus", run: () => device.like(app.id, true) }] : []),
                 { label: qsTr("Take it off this row"), sign: "minus", run: () => device.refuse(app.id) },
                 { label: qsTr("Take this row away"), sign: "minus", about: qsTr("It can come back under Settings, Home screen."), run: () => device.suggests = false }] })

@@ -264,6 +264,8 @@ Ask::Words Ask::read(const QString &language) const
     words.gameNames = list(all[u"gameNames"_s]);
     words.phones = list(all[u"phones"_s]);
     words.shares = list(all[u"shares"_s]);
+    words.fromPhone = list(all[u"fromPhone"_s]);
+    words.recorded = list(all[u"recorded"_s]);
     words.removes = list(all[u"removes"_s]);
     words.onWeb = list(all[u"onWeb"_s]);
     words.game = all[u"game"_s].toString();
@@ -1047,7 +1049,10 @@ QVariantList Ask::inOne(const QString &sentence, const QVariantList &apps, const
         if (games && !how && mentions(words->fresh) && !mentions(words->installs))
             offer(u"live"_s, words->games, 75);
         const QStringList photos = words->others.value(u"io.github.oncrumpet.photos"_s);
-        if (const QString id = u"io.github.oncrumpet.photos"_s; has(id) && mentions(photos) && mentions(words->mine) && saysOnly({&photos, &words->mine})) { // "Our holiday photos"
+        // "Play a recording from my phone": the TV cannot reach in there itself. Not with anything else beside it, as "delete" or the name of a video.
+        const bool fromPhone = mentions(words->fromPhone) && !how && !off && !mentions(words->asks) && !mentions(words->removes)
+            && saysOnly({&words->fromPhone, &words->recorded, &words->videos, &photos, &words->listens, &words->mine, &words->channels});
+        if (const QString id = u"io.github.oncrumpet.photos"_s; has(id) && mentions(photos) && ((mentions(words->mine) && saysOnly({&photos, &words->mine})) || (fromPhone && !mentions(words->videos)))) { // "Our holiday photos"
             const bool sure = std::any_of(found.cbegin(), found.cend(), [&](const Answer &one) { return one.is[u"id"_s] == id && one.is[u"sure"_s].toBool(); });
             found.removeIf([&](const Answer &one) { return one.is[u"id"_s] == id; });
             add(sure ? 100 : 97, u"app"_s, id, {}, sure);
@@ -1059,7 +1064,8 @@ QVariantList Ask::inOne(const QString &sentence, const QVariantList &apps, const
             if (only)
                 found.removeIf([](const Answer &one) { return one.is[u"id"_s].toString().endsWith(u".cast"_s); });
             offer(u"cast"_s, words->phones, only ? 106 : 45);
-        }
+        } else if (fromPhone && (see || hear || mentions(photos) || mentions(words->videos) || mentions(words->recorded)))
+            offer(u"cast"_s, words->fromPhone, mentions(photos) && !mentions(words->videos) ? 96 : 106);
         const QString edges = u' ' + lineOf(whole).plain() + u' ';
         const bool isRemoved = std::any_of(words->removes.cbegin(), words->removes.cend(), [&](const QString &one) { return words->together ? edges.contains(one + u' ') : edges.startsWith(u' ' + one + u' ') || edges.endsWith(u' ' + one + u' '); });
         QStringList parts; // of the TV: "remove the sound" is about no app

@@ -9,6 +9,7 @@ Item {
     width: 1920; height: 1080
     property var did: []
     property var asked: null
+    property var spoken: null
     property var offered: null
     property var found: []
     property var looked: null
@@ -30,6 +31,20 @@ Item {
         function goTo(window) { top.did.push("go to " + window) }
     }
     QtObject { id: device; property bool showTools: false }
+    QtObject { id: sound; property bool hears: false }
+    QtObject {
+        id: listen
+        property bool weak: false
+        property bool able: true
+        property bool ready: false
+        property bool offered: false
+        property bool begun: false
+        property int got: -1
+        property int size: 190
+        property string from: "huggingface.co"
+        function get() { top.did.push("download") }
+        function forget() { top.did.push("erase") }
+    }
     QtObject {
         id: asker
         function answers(sentence, all, places) { top.looked = { sentence: sentence, apps: all.map(app => app.id), places: places }; return top.found }
@@ -41,6 +56,7 @@ Item {
         id: ask
         places: [{ id: "sound", name: "Sound" }]
         onType: what => top.asked = what
+        onSpeak: what => top.spoken = what
         onChoose: what => top.offered = what
         onPlaceWanted: name => top.did.push("settings " + name)
         onTell: title => top.did.push("said " + title)
@@ -48,17 +64,95 @@ Item {
 
     TestCase {
         name: "FindSomething"
-        function init() { did = []; asked = offered = looked = null; found = []; windows.there = {}; device.showTools = false; remote = "Phone as remote" }
+        function init() { did = []; asked = offered = looked = spoken = null; sound.hears = listen.ready = listen.offered = listen.begun = listen.weak = false; listen.able = true; listen.got = -1; found = []; windows.there = {}; device.showTools = false; remote = "Phone as remote" }
         function test_asks() {
             ask.begin()
             verify(asked.capital, "in the letters of one's own language")
             compare(asked.least, 1)
             compare(asked.text, "")
-            verify(asked.about.includes("“Phone as remote”"))
+            verify(asked.about().includes("“Phone as remote”"))
             remote = ""
-            ask.begin("jaz")
+            ask.write("jaz")
             compare(asked.text, "jaz")
-            verify(!asked.about.includes("“"))
+            verify(!asked.about().includes("“"))
+        }
+        // By voice only where there is a microphone and what understands it.
+        function test_listens() {
+            sound.hears = listen.ready = true
+            ask.begin()
+            compare(asked, null)
+            verify(spoken.hint.includes("jazz"))
+            found = [{ does: "place", id: "sound", words: "", sure: true }]
+            spoken.done("open sound")
+            compare(looked.sentence, "open sound")
+            compare(did, ["settings sound"])
+            spoken.types()
+            compare(asked.text, "")
+            for (const lacks of [() => sound.hears = false, () => listen.able = false]) {
+                init(); sound.hears = listen.ready = true; lacks()
+                ask.begin()
+                compare(spoken, null)
+                verify(asked)
+            }
+        }
+        // The download is only made by who chose it, and offered once.
+        function test_offersTheDownloadOnce() {
+            sound.hears = true
+            ask.begin()
+            verify(offered.text.includes("190 MB") && offered.text.includes("huggingface.co"))
+            compare(did, [])
+            compare(asked, null)
+            offered.choices[1].run()
+            verify(asked)
+            compare(did, [])
+            offered = asked = null
+            ask.begin()
+            compare(offered, null)
+            verify(asked)
+            init(); sound.hears = true
+            ask.begin()
+            offered.choices[0].run()
+            compare(did, ["download"])
+            verify(asked)
+            // Left without a choice, it is offered again.
+            init(); sound.hears = true
+            ask.begin()
+            offered = null
+            ask.begin()
+            verify(offered)
+            // Not while it comes. Cut off on the way, it goes on.
+            init(); sound.hears = true; listen.got = 5
+            ask.begin()
+            compare(offered, null)
+            verify(asked.about().includes("5%"), "it says why it cannot listen yet")
+            listen.got = 100
+            verify(!asked.about().includes("100"), "tried, not fetched")
+            listen.got = -1
+            verify(!asked.about().includes("listen"))
+            listen.ready = true
+            verify(asked.about().includes("can listen now"), "for who looked away from the note")
+            listen.got = -1
+            ask.write()
+            verify(!asked.about().includes("listen"), "but not each time")
+            init(); sound.hears = listen.offered = listen.begun = true
+            ask.begin()
+            compare(did, ["download"])
+            verify(asked)
+        }
+        // Too slow once, it says so the next time, and nothing is fetched or erased without a choice.
+        function test_tooSlowIsSaidOnce() {
+            for (const [choice, does] of [["Try again", ["download"]], ["Type it", []], ["Erase", ["erase"]]]) {
+                init(); sound.hears = listen.weak = true
+                ask.begin()
+                verify(offered.title.includes("too slow"))
+                compare(did, [])
+                offered.choices.find(one => one.label.startsWith(choice)).run()
+                compare(did, does)
+                verify(asked)
+                offered = null
+                ask.begin()
+                compare(offered, null)
+            }
         }
         function test_looksAmongWhatIsShown() {
             ask.asked("VLC")

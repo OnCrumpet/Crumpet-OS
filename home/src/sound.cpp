@@ -6,6 +6,7 @@
 #include <PulseAudioQt/Port>
 #include <PulseAudioQt/Server>
 #include <PulseAudioQt/Sink>
+#include <PulseAudioQt/Source>
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
@@ -33,6 +34,8 @@ Sound::Sound(QObject *parent)
     for (Sink *sink : sinks)
         watch(sink);
     connect(context, &Context::sinkRemoved, this, &Sound::changed);
+    connect(context, &Context::sourceAdded, this, &Sound::changed);
+    connect(context, &Context::sourceRemoved, this, &Sound::changed);
     connect(context, &Context::sinkAdded, this, &Sound::arrived);
     const auto watchCard = [this](Card *card) {
         connect(card, &Card::activeProfileIndexChanged, this, &Sound::changed);
@@ -116,6 +119,13 @@ void Sound::follow()
     lookAgain();
     arrived();
     Q_EMIT changed();
+}
+
+bool Sound::hears() const
+{
+    // Every output is a source as well, which gives back what it plays.
+    const auto sources = Context::instance()->sources();
+    return std::any_of(sources.cbegin(), sources.cend(), [](const Source *source) { return !source->name().endsWith(u".monitor"_s) && !source->properties().contains(u"monitor.of"_s); });
 }
 
 bool Sound::works() const { return m_sink; }

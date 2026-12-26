@@ -53,6 +53,8 @@ public:
     Q_INVOKABLE void look(const QString &window) { takePicture(window); }
     /// The window of an app, or an empty text.
     Q_INVOKABLE QString windowOf(const QString &app) const;
+    /// The browser shows a video of this site, and is called so until another site is opened in it from here. Without a name it keeps its own.
+    Q_INVOKABLE void callBrowser(const QString &host, const QString &name);
     /// What an app that is no longer on this device left open. `asked`: it was removed from here.
     Q_INVOKABLE void closeRemoved(const QString &app, const QString &name, bool asked);
 Q_SIGNALS:
@@ -131,6 +133,9 @@ private:
     QPointer<KWayland::Client::PlasmaWindow> m_home;
     QList<Open> m_all;
     QVariantList m_open;
+    struct { QString host, name; int sites; } m_site{}; // see callBrowser(). `sites`: Apps::sites() at that time
+    /// The app's name, or that of the site in the browser.
+    QString shownAs(const Open &open, const QVariantMap &app) const;
     QString m_front;
     QString m_small;
     bool m_smallComes = false;

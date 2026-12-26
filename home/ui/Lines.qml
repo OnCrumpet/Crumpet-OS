@@ -20,6 +20,8 @@ ListView {
     property bool round: false
     /// While true a press does nothing. For a page that has just come by itself, under a second tap.
     property bool deaf: false
+    /// Somebody has pressed something here. For a page that may only then not put the remote elsewhere.
+    property bool used: false
     signal back
     spacing: 8 * Look.u
     clip: true
@@ -149,6 +151,7 @@ ListView {
     NumberAnimation { id: onward; target: view; property: "contentY"; duration: Look.smooth; easing.type: Easing.OutCubic }
     Press { id: press }
     Keys.onPressed: event => {
+        used = true
         const line = list[currentIndex]
         if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) event.accepted = step(event.key === Qt.Key_Down ? 1 : -1, event.isAutoRepeat)
         else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && line && (line.kind === "slider" || line.kind === "media")) {
@@ -176,7 +179,7 @@ ListView {
         height: modelData.kind === "head" ? 64 * Look.u : view.snug ? view.lineHeight : Math.max(view.lineHeight, words.height + 34 * Look.u)
         Accessible.role: Accessible.ListItem
         Accessible.name: modelData.label
-        TapHandler { enabled: view.stops(line.modelData); onTapped: { if (view.deaf) return; view.currentIndex = view.stay = line.index; view.forceActiveFocus(); if (line.modelData.run) line.modelData.run() } }
+        TapHandler { enabled: view.stops(line.modelData); onTapped: { if (view.deaf) return; view.used = true; view.currentIndex = view.stay = line.index; view.forceActiveFocus(); if (line.modelData.run) line.modelData.run() } }
         Rectangle {
             anchors.fill: parent
             radius: 16 * Look.u

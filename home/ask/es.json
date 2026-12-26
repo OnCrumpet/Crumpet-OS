@@ -815,6 +815,12 @@
   "se cayó"
  ],
  "about": {
+  "home": [
+   "fondo de pantalla",
+   "imagen de fondo",
+   "foto de fondo",
+   "pantalla de inicio"
+  ],
   "network": [
    "wifi",
    "wi-fi",
@@ -877,6 +883,10 @@
   ]
  },
  "orders": {
+  "home": [
+   "cambiar el fondo",
+   "cambia el fondo"
+  ],
   "sound": [
    "el volumen",
    "al volumen",
@@ -1576,6 +1586,31 @@
   "samsung",
   "portátil",
   "cel"
+ ],
+ "fromPhone": [
+  "de mi móvil",
+  "de mi celular",
+  "de mi teléfono",
+  "desde mi móvil",
+  "desde mi celular",
+  "desde mi teléfono",
+  "de mi iphone",
+  "desde mi iphone",
+  "desde el móvil",
+  "desde el celular",
+  "del móvil",
+  "del celular",
+  "del teléfono",
+  "de mi tablet",
+  "de mi cel",
+  "de mi samsung"
+ ],
+ "recorded": [
+  "música",
+  "grabación",
+  "grabaciones",
+  "canción",
+  "canciones"
  ],
  "shares": [
   "conect",

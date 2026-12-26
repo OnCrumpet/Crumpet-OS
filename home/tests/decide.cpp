@@ -885,6 +885,16 @@ private Q_SLOTS:
         QVERIFY(!soundIs("bluez_output.AA_BB.1", card, "hdmi"));
         QVERIFY(!soundIs("auto_null", "", "hdmi"));
     }
+    void theBrowserIsCalledAfterItsSite()
+    {
+        const QString tube = QStringLiteral("youtube.com"), same = QStringLiteral("https://www.youtube.com/tv?a=1#/search?q=knitting");
+        QVERIFY(isStillOn(tube, false, same));
+        QVERIFY(isStillOn(tube, true, same));
+        QVERIFY(isStillOn(tube, false, QStringLiteral("https://pluto.tv/live-tv"))); // somebody went there in the browser itself
+        QVERIFY(!isStillOn(tube, true, QStringLiteral("https://pluto.tv/live-tv")));
+        QVERIFY(!isStillOn(tube, true, QStringLiteral("https://notyoutube.com/")));
+        QVERIFY(!isStillOn(tube, true, QString())); // its own first page
+    }
     void windowsOfOneAppAreToldApart()
     {
         const QString cast = QStringLiteral("Cast to this TV"), film = QStringLiteral("Sea"), browser = QStringLiteral("Browser");

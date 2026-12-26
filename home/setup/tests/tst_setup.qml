@@ -256,9 +256,14 @@ Item {
             const names = () => window.linesNow().filter(line => line.kind === "switch").map(line => line.label)
             compare(names(), ["News on TV", "YouTube", "TV: films and series", "News on the radio", "Games"])
             compare(lines().list[lines().currentIndex].label, "Continue")
-            // Not in a language they cannot follow.
+            // In a language they can follow.
             setup.language = "zh"
-            verify(!names().includes("News on TV"))
+            compare(names(), ["News on TV", "电视剧", "戏曲", "YouTube", "TV: films and series", "News on the radio", "Games"])
+            setup.country = "CN"
+            compare(names(), ["YouTube", "News on the radio", "Games"])
+            setup.country = "US"
+            verify(names().includes("TV: films, soaps, quiz"))
+            setup.country = "CA"
             setup.language = "en"
             // As with a remote: on, off again, and one that stays.
             const on = () => window.linesNow().filter(line => line.value).map(line => line.label)
@@ -290,7 +295,7 @@ Item {
             games().run()
             compare(device.liked, [])
             // What is said about films in the United States holds only there.
-            const films = () => window.linesNow().find(line => line.label === "TV: films and series").about
+            const films = () => window.linesNow().find(line => line.label.startsWith("TV: films")).about
             setup.country = "US"
             const there = films()
             setup.country = "CA"

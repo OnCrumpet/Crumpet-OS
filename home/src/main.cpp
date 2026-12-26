@@ -12,6 +12,7 @@
 #include "door.h"
 #include "family.h"
 #include "keys.h"
+#include "listen.h"
 #include "music.h"
 #include "network.h"
 #include "notices.h"
@@ -112,9 +113,11 @@ int main(int argc, char **argv)
     Casting casting(Casting::AtOnce);
     Aloud aloud;
     Ask asker(share + u"/ask"_s, QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/crumpet-browser"_s);
+    Listen listen;
     const auto speak = [&] {
         aloud.setProperty("language", place.property("language"));
         asker.setLanguage(place.property("language").toString());
+        listen.setLanguage(place.property("language").toString());
     };
     QObject::connect(&place, &Setup::changed, &aloud, speak);
     speak();
@@ -209,6 +212,7 @@ int main(int argc, char **argv)
         context->setContextProperty(u"aloud"_s, &aloud);
         context->setContextProperty(u"door"_s, &door);
         context->setContextProperty(u"asker"_s, &asker);
+        context->setContextProperty(u"listen"_s, &listen);
         context->setContextProperty(u"corner"_s, &corner);
         engine->load(QUrl::fromLocalFile(files + u"/Main.qml"_s));
         return engine;

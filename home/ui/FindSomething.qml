@@ -7,6 +7,7 @@ import QtQuick
 QtObject {
     id: page
     signal type(var what)              // for the keyboard on the screen
+    signal speak(var what)             // for the page that listens
     signal choose(var what)            // for the sheet with a few choices
     signal placeWanted(string name)    // a page of the settings
     signal tell(string title)
@@ -15,11 +16,35 @@ QtObject {
     readonly property string radio: "io.github.oncrumpet.radio"
     readonly property string market: "io.github.oncrumpet.market"
 
+    readonly property string examples: qsTr("For example: a cooking show, play some jazz, open the weather.")
+    /// By voice where this TV can hear, otherwise typed.
+    function begin() {
+        if (!sound.hears || !listen.able) { write(); return }
+        if (listen.ready) { speak({ about: examples, hint: examples, done: words => asked(words), types: () => write() }); return }
+        // Somebody wanted it, and the TV was turned off on the way.
+        if (listen.begun) listen.get()
+        if (listen.offered || listen.got >= 0) { write(); return }
+        const offer = run => () => { listen.offered = true; run(); write() }
+        if (listen.weak) {
+            choose({ title: qsTr("This TV was too slow to understand speech"),
+                     text: qsTr("It may only have been busy. The download is still here, so it can try again."),
+                     choices: [{ label: qsTr("Try again"), sign: "microphone", about: qsTr("Until it is done, you can type."), run: offer(() => listen.get()) },
+                               { label: qsTr("Type it"), sign: "keyboard", about: qsTr("It can be tried later in Settings, under Privacy."), run: offer(() => {}) },
+                               { label: qsTr("Erase the download"), sign: "bin", run: offer(() => listen.forget()) }] })
+            return
+        }
+        choose({ title: qsTr("This TV can listen to you"),
+                 text: qsTr("What you say stays on this TV. To understand it, the TV needs one download of %1 MB from %2.").arg(listen.size).arg(listen.from),
+                 choices: [{ label: qsTr("Download"), sign: "microphone", about: qsTr("Until it is here, you can type."), run: offer(() => listen.get()) },
+                           { label: qsTr("Not now"), sign: "keyboard", about: qsTr("It can be had later in Settings, under Privacy."), run: offer(() => {}) }] })
+    }
     /// `before`: what was typed the last time, to change it.
-    function begin(before) {
+    function write(before) {
         const phone = apps.about("io.github.oncrumpet.remote").name
+        const waits = listen.got >= 0 // The note that it can listen now is gone after a moment. Here it stays.
         type({ title: qsTr("What do you feel like?"),
-               about: qsTr("For example: a cooking show, play some jazz, open the weather.")
+               about: () => waits && listen.ready ? qsTr("The TV can listen now") + "\n" + qsTr("Choose “Find something” and say it.") : (listen.got === 100 ? qsTr("The TV is finding out whether it can listen.") + "\n"
+                              : listen.got >= 0 ? qsTr("The TV cannot listen yet. The download is at %1%.").arg(listen.got) + "\n" : "") + examples
                    + (phone ? "\n" + qsTr("Or say it to a phone: connect it in “%1”, then speak on its page for typing.").arg(phone) : ""),
                finish: qsTr("Find"), least: 1, capital: true, leads: true, text: before || "", done: sentence => asked(sentence) })
     }
@@ -34,7 +59,7 @@ QtObject {
         const title = sends ? sends.words : sentence.trim()
         choose({ title: "“" + title + "”", text: sends ? qsTr("Nothing was sent yet. Where do you want to look?") : "",
                  choices: [...found.map(one => Object.assign(shown(one, title), { run: () => go(one) })),
-                           { label: qsTr("Change the words"), sign: "keyboard", run: () => begin(sentence.trim()) }] })
+                           { label: qsTr("Change the words"), sign: "keyboard", run: () => write(sentence.trim()) }] })
     }
     /// Where other words than those in the title would go out, they are shown.
     function shown(one, title) {

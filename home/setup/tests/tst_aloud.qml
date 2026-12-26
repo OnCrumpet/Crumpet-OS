@@ -40,6 +40,26 @@ Item {
 
     TestCase {
         name: "Aloud"
+        property int far: -1
+        // How far something is can change while somebody types. It is shown each time and read once.
+        function test_whatIsSaidAboutItCanChange() {
+            far = 3
+            board.ask({ title: "Say", about: () => far >= 0 ? "At " + far + "%" : "Done", done: () => {} })
+            far = 4
+            compare(board.about, "At 4%")
+            compare(board.spokenTitle, ["Say", "At 3%"])
+            far = -1
+            compare(board.spokenTitle, ["Say", "Done"])
+            for (far of [3, 60]) {
+                board.ask({ title: "Say", about: () => "At " + far + "%", done: () => {} })
+                compare(board.spokenTitle[1], "At " + far + "%", "opened anew, it is read as it is")
+                board.hide()
+            }
+            board.ask({ title: "Say", about: "Other", done: () => {} })
+            far = 5
+            compare(board.about, "Other")
+            board.hide()
+        }
         when: windowShown
         function read(before, now) { return reader.news(before, now).join("|") }
         function test_aNewPlaceIsReadFromTheOutsideIn() {

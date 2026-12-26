@@ -963,6 +963,12 @@
   "groß"
  ],
  "about": {
+  "home": [
+   "hintergrundbild",
+   "hintergrundfoto",
+   "wallpaper",
+   "startbildschirm"
+  ],
   "network": [
    "wlan",
    "wifi",
@@ -1030,6 +1036,11 @@
   ]
  },
  "orders": {
+  "home": [
+   "hintergrund ändern",
+   "ändere den hintergrund",
+   "hintergrund wechseln"
+  ],
   "sound": [
    "lauter",
    "leiser",
@@ -1825,6 +1836,28 @@
   "ipad",
   "samsung",
   "vom handy"
+ ],
+ "fromPhone": [
+  "von meinem handy",
+  "vom handy",
+  "von meinem iphone",
+  "von meinem telefon",
+  "von meinem tablet",
+  "aus meinem handy",
+  "von meinem smartphone",
+  "vom smartphone",
+  "vom iphone",
+  "vom tablet",
+  "von meinem samsung",
+  "von meinem ipad"
+ ],
+ "recorded": [
+  "musik",
+  "aufnahme",
+  "aufnahmen",
+  "lied",
+  "lieder",
+  "aufzeichnung"
  ],
  "shares": [
   "verbind",
