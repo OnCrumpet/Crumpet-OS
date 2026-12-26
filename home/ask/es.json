@@ -1577,6 +1577,18 @@
   "portátil",
   "cel"
  ],
+ "fromPhone": [
+  "de mi móvil",
+  "de mi celular",
+  "de mi teléfono",
+  "desde mi móvil",
+  "desde mi celular",
+  "desde mi teléfono",
+  "de mi iphone",
+  "desde mi iphone",
+  "desde el móvil",
+  "desde el celular"
+ ],
  "shares": [
   "conect",
   "duplic",

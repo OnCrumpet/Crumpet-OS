@@ -1527,6 +1527,14 @@
   "samsung",
   "telefonino"
  ],
+ "fromPhone": [
+  "dal mio telefono",
+  "dal telefono",
+  "dal mio cellulare",
+  "dal cellulare",
+  "dal mio iphone",
+  "sul mio telefono"
+ ],
  "shares": [
   "colleg",
   "connett",

@@ -1826,6 +1826,15 @@
   "samsung",
   "vom handy"
  ],
+ "fromPhone": [
+  "von meinem handy",
+  "vom handy",
+  "von meinem iphone",
+  "von meinem telefon",
+  "von meinem tablet",
+  "auf meinem handy",
+  "aus meinem handy"
+ ],
  "shares": [
   "verbind",
   "koppel",

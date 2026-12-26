@@ -1769,6 +1769,15 @@
   "samsung",
   "notebook"
  ],
+ "fromPhone": [
+  "do meu celular",
+  "do celular",
+  "do meu telemóvel",
+  "do telemóvel",
+  "do meu telefone",
+  "do meu iphone",
+  "no meu celular"
+ ],
  "shares": [
   "conect",
   "espelh",

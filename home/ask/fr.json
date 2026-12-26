@@ -1587,6 +1587,16 @@
   "mobile",
   "samsung"
  ],
+ "fromPhone": [
+  "de mon téléphone",
+  "depuis mon téléphone",
+  "depuis mon portable",
+  "de mon portable",
+  "depuis mon iphone",
+  "de mon iphone",
+  "sur mon téléphone",
+  "depuis le téléphone"
+ ],
  "shares": [
   "connect",
   "brancher",

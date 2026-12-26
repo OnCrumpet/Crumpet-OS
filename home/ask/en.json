@@ -1908,6 +1908,14 @@
   "smartphone",
   "mobile"
  ],
+ "fromPhone": [
+  "from my phone",
+  "from my iphone",
+  "from my tablet",
+  "from my mobile",
+  "on my phone",
+  "on my iphone"
+ ],
  "shares": [
   "connect",
   "mirror",

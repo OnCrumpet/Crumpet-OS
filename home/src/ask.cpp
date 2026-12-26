@@ -264,6 +264,7 @@ Ask::Words Ask::read(const QString &language) const
     words.gameNames = list(all[u"gameNames"_s]);
     words.phones = list(all[u"phones"_s]);
     words.shares = list(all[u"shares"_s]);
+    words.fromPhone = list(all[u"fromPhone"_s]);
     words.removes = list(all[u"removes"_s]);
     words.onWeb = list(all[u"onWeb"_s]);
     words.game = all[u"game"_s].toString();
@@ -1059,7 +1060,8 @@ QVariantList Ask::inOne(const QString &sentence, const QVariantList &apps, const
             if (only)
                 found.removeIf([](const Answer &one) { return one.is[u"id"_s].toString().endsWith(u".cast"_s); });
             offer(u"cast"_s, words->phones, only ? 106 : 45);
-        }
+        } else if ((see || hear || mentions(photos) || mentions(words->videos)) && !how && !mentions(words->asks))
+            offer(u"cast"_s, words->fromPhone, mentions(photos) && !mentions(words->videos) ? 96 : 106); // "Play a recording from my phone": the TV cannot reach in there itself.
         const QString edges = u' ' + lineOf(whole).plain() + u' ';
         const bool isRemoved = std::any_of(words->removes.cbegin(), words->removes.cend(), [&](const QString &one) { return words->together ? edges.contains(one + u' ') : edges.startsWith(u' ' + one + u' ') || edges.endsWith(u' ' + one + u' '); });
         QStringList parts; // of the TV: "remove the sound" is about no app

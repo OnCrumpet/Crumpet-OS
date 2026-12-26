@@ -3440,3 +3440,22 @@ ko|vlc 제거|^app:market
 hi|netflix hatao|^app:market
 hi|नेटफ्लिक्स हटाओ|^app:market
 ar|الغاء تثبيت نتفلكس|^app:market
+en|play a recording from my phone|^app:cast
+en|play a video from my phone|^app:cast
+en|show pictures from my phone|^app:photos > app:cast
+en|play music from my phone|^app:cast
+en|play the video on my phone|^app:cast
+de|spiel eine Aufnahme von meinem Handy ab|^app:cast
+de|spiel Musik von meinem Handy|^app:cast
+es|pon un vídeo de mi móvil|^app:cast
+it|riproduci un video dal mio telefono|^app:cast
+pt|toca uma gravação do meu celular|^app:cast
+ru|включи запись с моего телефона|^app:cast
+ja|スマホの動画を再生して|^app:cast
+ko|내 휴대폰에서 영상 틀어 줘|^app:cast
+zh|播放我手机里的视频|^app:cast
+hi|मेरे फ़ोन से वीडियो चलाओ|^app:cast
+ar|شغل تسجيل من هاتفي|^app:cast
+fr|passe une vidéo depuis mon téléphone|^app:cast
+en|find my phone|^video:find my phone
+en|the best phone of the year|^video:the best phone of the year
