@@ -116,7 +116,7 @@ Window {
         leaving: qsTr("The first start takes a little longer.") + " " + qsTr("The screen may go dark for a moment."), country: qsTr("This decides how dates, times and prices look.") + leaps, zone: qsTr("Choose a city with the same time as yours."),
         keyboard: typed ? qsTr("Try it: %1").arg(typed) : qsTr("If you have none, take the first one.") + leaps,
         network: "", lock: "", protection: qsTr("It is for changes to the system itself. You never need it to add apps or to update."),
-        ready: (device.ownHome ? qsTr("Try these buttons now, or press OK to start.") + "\n\n" : "") + qsTr("You can change all of this later in the settings.") })[page]
+        ready: (device.ownHome ? (pads.buttons.ok ? qsTr("Try these buttons now, or press %1 to start.").arg(pads.buttons.ok) : qsTr("Try these buttons now, or press OK to start.")) + "\n\n" : "") + qsTr("You can change all of this later in the settings.") })[page]
 
     function linesNow() {
         if (question) return question.lines
@@ -150,13 +150,15 @@ Window {
             ...(setup.edition === "tv" && device.ownHome ? [{ kind: "says", sign: "people", label: qsTr("Children on this TV?"), about: qsTr("Each can have a home screen of their own, with the apps and times you choose. The last page leads you there.") }] : [])]
         const start = next => { window.page = "leaving"; setup.finish(next) }
         const last = [{ label: qsTr("Start"), sign: "check", run: () => start("") }]
+        // Nothing is printed on that button of most controllers.
+        const middle = pads.buttons.ok && !pads.buttons.home
         return !device.ownHome ? last : last.concat(
             setup.edition === "tv" ? { label: qsTr("Start with the children’s screens"), sign: "people", about: qsTr("Opens the settings where you add each child."), run: () => start("children") } : [],
-            { kind: "says", sign: practice.pressed ? "check" : "home", label: qsTr("Press Home"), heard: practice.pressed,
+            { kind: "says", sign: practice.pressed ? "check" : "home", label: middle ? qsTr("Press the middle button") : qsTr("Press Home"), heard: practice.pressed,
               about: practice.pressed ? qsTr("That works") : qsTr("It brings you back to the home screen from everywhere.") + (things.tvRemote ? "\n" + qsTr("On the TV’s own remote, hold Back instead.") : "") },
-            { kind: "says", sign: practice.held ? "check" : "settings", label: qsTr("Hold Home"), heard: practice.held,
+            { kind: "says", sign: practice.held ? "check" : "settings", label: middle ? qsTr("Hold the middle button") : qsTr("Hold Home"), heard: practice.held,
               about: practice.held ? qsTr("That works") : qsTr("For sound, networks and turning off, also while something plays.") },
-            { kind: "says", sign: "info", label: qsTr("Hold OK on an app"), about: qsTr("For more that you can do with it.") },
+            { kind: "says", sign: "info", label: pads.buttons.more ? qsTr("Press %1 on an app").arg(pads.buttons.more) : qsTr("Hold OK on an app"), about: qsTr("For more that you can do with it.") },
             { kind: "says", sign: "globe", label: qsTr("What it sends by itself"), about: qsTr("It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.") })
     }
     /// The first line goes on, so whoever reads well presses OK once.

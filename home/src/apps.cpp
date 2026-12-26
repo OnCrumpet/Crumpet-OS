@@ -235,7 +235,9 @@ void Apps::lookForGone(const QStringList &before)
             // Crumpet Market took it off, and it may still be open: a website in the browser, an app by
             // itself. An entry that is written anew, as with an update, is back at once.
             QTimer::singleShot(3000, this, [this, id] {
-                if (!m_ids.contains(id) && m_entries.contains(id) && !QFile::exists(m_entries.value(id).path))
+                const auto all = KService::allServices();
+                const bool renamed = std::any_of(all.begin(), all.end(), [&](const auto &app) { return decide::wasCalled(app->template property<QString>(u"X-Flatpak-RenamedFrom"_s), id); });
+                if (!renamed && !m_ids.contains(id) && m_entries.contains(id) && !QFile::exists(m_entries.value(id).path))
                     Q_EMIT gone(id, m_entries.take(id).name, false);
             });
         }

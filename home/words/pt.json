@@ -129,7 +129,6 @@
  "Sharper video": "Vídeo mais nítido",
  "Improves 1080p video in the browser on a 4K screen. The graphics chip works harder, so the device can get warmer.": "Melhora vídeos de 1080p no navegador em uma tela 4K. O chip gráfico trabalha mais, então o aparelho pode esquentar mais.",
  "Show before and after": "Mostrar antes e depois",
- "Left half as it was, right half sharper.": "Metade esquerda como era, metade direita mais nítida.",
  "This does not work with the graphics chip in this device. Video plays as it always did.": "Isso não funciona com o chip gráfico deste aparelho. Os vídeos são exibidos como sempre.",
  "The graphics chip was too slow for the last video, so it played as it always did.": "O chip gráfico foi lento demais para o último vídeo, que foi exibido como sempre.",
  "Play a video full screen in Crumpet Browser, then come back here to see how it did.": "Reproduza um vídeo em tela cheia no Crumpet Browser e volte aqui para ver como foi.",
@@ -599,5 +598,8 @@
  "Playing now": "Tocando agora",
  "The radio": "O rádio",
  "Only after you open it. The list of stations, which volunteers run, learns the country and what you look for. A station sees that you listen.": "Só depois que você abre. A lista de estações, mantida por voluntários, fica sabendo o país e o que você procura. Uma estação vê que você a ouve.",
- "Radio stations from the whole world, and the music in this TV's folders. Nothing is held back by age.": "Estações de rádio do mundo todo e a música das pastas desta TV. Nada é retido por causa da idade."
+ "Radio stations from the whole world, and the music in this TV's folders. Nothing is held back by age.": "Estações de rádio do mundo todo e a música das pastas desta TV. Nada é retido por causa da idade.",
+ "Left half as it was, right half sharper, with a yellow line between. A video without the line plays as it always did.": "Metade esquerda como era, metade direita mais nítida, com uma linha amarela no meio. Um vídeo sem a linha passa como sempre.",
+ "News": "Notícias",
+ "News and talk stations from your country.": "Estações de notícias e conversa do seu país."
 }

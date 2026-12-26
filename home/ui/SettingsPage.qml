@@ -174,7 +174,7 @@ FocusScope {
         if (aloud.able || aloud.on) lines.push({ kind: "switch", label: qsTr("Read the screen aloud"), sign: "sound", about: qsTr("Here and in the quick menu. Apps have to do it themselves."), value: aloud.on, run: () => aloud.on = !aloud.on })
         if (sharper.able) {
             lines.push({ kind: "switch", label: qsTr("Sharper video"), sign: "film", about: qsTr("Improves 1080p video in the browser on a 4K screen. The graphics chip works harder, so the device can get warmer."), value: sharper.on, run: () => sharper.on = !sharper.on })
-            if (sharper.on) lines.push({ kind: "switch", label: qsTr("Show before and after"), about: qsTr("Left half as it was, right half sharper."), value: sharper.compares, run: () => sharper.compares = !sharper.compares })
+            if (sharper.on) lines.push({ kind: "switch", label: qsTr("Show before and after"), about: qsTr("Left half as it was, right half sharper, with a yellow line between. A video without the line plays as it always did."), value: sharper.compares, run: () => sharper.compares = !sharper.compares })
             if (sharper.on && videoDid[sharper.did]) lines.push({ kind: "says", sign: "info", label: videoDid[sharper.did] })
         }
         const best = device.modes.find(m => m.best), used = device.modes.find(m => m.used)

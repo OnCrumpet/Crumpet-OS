@@ -93,6 +93,7 @@ int main(int argc, char **argv)
     Windows windows(&apps);
     Keys keys;
     Pads pads;
+    pads.remember();
     Pointer pointer(&keys);
     Sound sound;
     Network network;

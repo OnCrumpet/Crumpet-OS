@@ -26,6 +26,9 @@ public:
     /// The menu is open over an app, which goes on running: until it closes, the app is not to
     /// hear the controller.
     void setMenu(QWindow *menu);
+    /// Keeps which controller was used last, from the first setup to the home screen and over a restart.
+    /// Whoever holds it then reads its buttons before pressing one.
+    void remember();
     /// Something else was used, so the words are a remote's again.
     void putDown();
 Q_SIGNALS:
@@ -41,12 +44,17 @@ private:
     void settleWhose(Pad *pad);
     void settleAll();
     void takeUp(const Pad &pad);
+    void takeUpLast();
+    void nowLast(const QString &which);
+    void sayRemote();
     void lean(int &was, int now, Qt::Key less, Qt::Key more, quint64 at);
     bool m_takes;
     QHash<QString, Pad *> m_pads;
     QTimer m_repeat;
     QPointer<QWindow> m_menu;
     QVariantMap m_buttons;
+    QString m_last; // which one that was: "maker:model"
+    bool m_remembers = false;
     Qt::Key m_held = Qt::Key_unknown;
     bool m_sure = false;
 };

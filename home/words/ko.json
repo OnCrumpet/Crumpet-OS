@@ -129,7 +129,6 @@
  "Sharper video": "더 선명한 동영상",
  "Improves 1080p video in the browser on a 4K screen. The graphics chip works harder, so the device can get warmer.": "4K 화면에서 브라우저의 1080p 동영상을 더 좋게 보여 줍니다. 그래픽 칩이 더 많이 일하므로 기기가 더 따뜻해질 수 있습니다.",
  "Show before and after": "전후 비교 보기",
- "Left half as it was, right half sharper.": "왼쪽 절반은 그대로, 오른쪽 절반은 더 선명하게.",
  "This does not work with the graphics chip in this device. Video plays as it always did.": "이 기기의 그래픽 칩에서는 작동하지 않습니다. 동영상은 전과 같이 재생됩니다.",
  "The graphics chip was too slow for the last video, so it played as it always did.": "그래픽 칩이 지난 동영상을 처리하기에 너무 느려서 전과 같이 재생되었습니다.",
  "Play a video full screen in Crumpet Browser, then come back here to see how it did.": "Crumpet Browser에서 동영상을 전체 화면으로 재생한 뒤 여기로 돌아오면 결과를 볼 수 있습니다.",
@@ -599,5 +598,8 @@
  "Playing now": "재생 중",
  "The radio": "라디오",
  "Only after you open it. The list of stations, which volunteers run, learns the country and what you look for. A station sees that you listen.": "라디오를 열었을 때만입니다. 자원봉사자가 운영하는 방송 목록은 나라와 찾는 내용을 알게 됩니다. 방송국은 듣고 있다는 것을 압니다.",
- "Radio stations from the whole world, and the music in this TV's folders. Nothing is held back by age.": "전 세계 라디오 방송과 이 TV 폴더에 있는 음악입니다. 나이에 따라 막는 것은 없습니다."
+ "Radio stations from the whole world, and the music in this TV's folders. Nothing is held back by age.": "전 세계 라디오 방송과 이 TV 폴더에 있는 음악입니다. 나이에 따라 막는 것은 없습니다.",
+ "Left half as it was, right half sharper, with a yellow line between. A video without the line plays as it always did.": "왼쪽 절반은 그대로, 오른쪽 절반은 더 선명하게, 가운데에 노란 선이 보입니다. 선이 없는 동영상은 평소처럼 재생됩니다.",
+ "News": "뉴스",
+ "News and talk stations from your country.": "거주 국가의 뉴스와 토크 방송국."
 }
