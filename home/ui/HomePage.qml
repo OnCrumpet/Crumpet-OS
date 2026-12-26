@@ -19,15 +19,19 @@ FocusScope {
     // app: its name in Crumpet Market, which is the one on Flathub.
     readonly property string browser: "io.github.oncrumpet.browser"
     readonly property string radio: "io.github.oncrumpet.radio"
+    // Where Pluto TV shows its channels: the regions on pluto.tv/sitemap (December 2026) with the 17 countries it named
+    // for Latin America, Canada, where it was seen, and Spain, from the press. Elsewhere it would open on an apology.
+    readonly property var freeTv: "US CA BR DE AT CH FR IT ES DK NO SE AR BO CL CO CR DO EC GT HN MX NI PA PE PY SV UY VE".split(" ")
     readonly property var ideas: [
         // Its own page for TVs works with a remote. Most sites are made for a mouse.
         { id: "youtube", web: "https://www.youtube.com/tv", name: "YouTube", about: qsTr("No account? Choose “More options”, then “Watch as guest”."), sign: "film", colour: "#7a3b52" },
+        { id: "freetv", web: "https://pluto.tv/live-tv", only: freeTv, name: qsTr("Free TV channels"), about: qsTr("Films, series and more on Pluto TV, with adverts. No account needed."), sign: "screen", colour: "#2f4f7a" },
         { id: "sites", web: "", name: qsTr("Other websites"), about: qsTr("Type an address or search, in Crumpet Browser."), sign: "globe", colour: "#2f5f73" },
         { id: radio, ours: true, sign: "music", colour: "#4a5a34" },
         // The radio app opens at the news stations of the country. It plays nothing by itself.
-        { id: "news", station: "news", name: qsTr("News"), about: qsTr("News and talk stations from your country."), sign: "news", colour: "#7a4a2f" },
+        { id: "news", station: "news", name: qsTr("News on the radio"), about: qsTr("News and talk stations from your country."), sign: "news", colour: "#7a4a2f" },
         { id: "net.supertuxkart.SuperTuxKart", offered: true, name: "SuperTuxKart", about: qsTr("A free racing game for one or more people."), sign: "flag", colour: "#3f7048" },
-        { id: "com.valvesoftware.Steam", only: "x86_64", offered: true, name: "Steam", about: qsTr("The PC games you have there. Best with a controller."), sign: "controller", colour: "#34466b" },
+        { id: "com.valvesoftware.Steam", machine: "x86_64", offered: true, name: "Steam", about: qsTr("The PC games you have there. Best with a controller."), sign: "controller", colour: "#34466b" },
         { id: "bluetooth", setting: true, name: qsTr("Headphones and controllers"), about: qsTr("Connect them over Bluetooth."), sign: "headphones", colour: "#584a86" },
         { id: "children", setting: true, name: qsTr("Children on this TV?"), about: qsTr("Their own home screen, apps and time limit."), sign: "people", colour: "#2f6b5e" },
         { id: "io.github.oncrumpet.market", find: true, name: qsTr("More to find"), about: qsTr("Crumpet Market shows what runs on this device."), sign: "market", colour: "#8a4a2c" }
@@ -39,7 +43,7 @@ FocusScope {
         const has = id => !!here(id)
         return !device.suggests ? [] : ideas.filter(one => !device.refused.includes(one.id)).filter(one => one.id === "children" ? family.works && family.canPin && !family.children.length
             : one.setting ? bluetooth.able && !bluetooth.devices.some(d => d.paired)
-            : one.station ? has(radio) : one.ours ? has(one.id) : one.web !== undefined ? has(browser) : one.find ? has(one.id) : has("io.github.oncrumpet.market") && !has(one.id) && (!one.only || one.only === device.machine))
+            : one.station ? has(radio) : one.ours ? has(one.id) : one.web !== undefined ? has(browser) && (!one.only || one.only.includes(place.country)) : one.find ? has(one.id) : has("io.github.oncrumpet.market") && !has(one.id) && (!one.machine || one.machine === device.machine))
             // One of ours that is there already has a name and a sentence of its own, in every language.
             .map(one => { const app = one.ours ? here(one.id) : null; return app ? Object.assign({}, one, { name: app.name, about: app.about || "" }) : one })
             // Its own picture says more than a drawing, where this device has one.
