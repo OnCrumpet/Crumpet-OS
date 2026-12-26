@@ -816,7 +816,7 @@ private Q_SLOTS:
         const auto wide = [&page] { return page.window->property("u").toDouble(); };
         const double before = wide();
         page.window->setProperty("size", 1.6);
-        QCOMPARE(wide(), before); // The list is full already.
+        QCOMPARE(wide(), before * 1.6);
         page.ask(u"192.0.2.7"_s, u"The old tablet from the kitchen"_s);
         QTRY_VERIFY(page.is("asked"));
         QCOMPARE(wide(), before * 1.4);
@@ -840,6 +840,80 @@ private Q_SLOTS:
                 page.window->grabWindow().save(qEnvironmentVariable("PICTURES") + (child ? u"/asks-child-"_s : u"/asks-"_s) + file.chopped(5) + u".png"_s);
             QVERIFY2(top > 20 && below + 20 < page.window->height() && right <= page.window->width(), qPrintable(u"%1: %2 to %3, %4 wide"_s.arg(file).arg(top).arg(below).arg(right)));
         }
+    }
+
+    /// With large words the ways do not fit on one screen. Down shows the rest, and only then a switch is chosen:
+    /// OK must not turn one that is out of sight.
+    void largeWordsMove()
+    {
+        Page page;
+        opened(page);
+        allowed(page);
+        page.press(Qt::Key_Down);
+        page.press(Qt::Key_Escape);
+        sees(page, howTo, askAgain);
+        page.press(Qt::Key_Up);
+        const auto number = [&page](const char *what) { return page.window->property(what).toDouble(); };
+        page.window->setProperty("size", 1.6);
+        Words words(QStringLiteral(HERE "/words"));
+        const auto back = qScopeGuard([&words] { words.speak(u"en"_s); });
+        QFontDatabase::addApplicationFallbackFontFamily(QChar::Script_Arabic, u"Noto Sans Arabic"_s); // As in main.cpp.
+        const QStringList files = QDir(QStringLiteral(HERE "/words")).entryList({u"*.json"_s});
+        for (const QString &file : files + QStringList{u"en.json"_s}) {
+            const auto picture = [&page, &file](const QString &which) {
+                QTRY_VERIFY(!page.window->grabWindow().isNull()); // Things move with the next picture.
+                if (qEnvironmentVariableIsSet("PICTURES"))
+                    page.window->grabWindow().save(qEnvironmentVariable("PICTURES") + which + file.chopped(5) + u".png"_s);
+            };
+            words.speak(file.chopped(5));
+            page.engine.retranslate();
+            picture(u"/large-"_s);
+            QVERIFY2(number("most") > 0 && number("moved") == 0 && page.chosen().isEmpty(), qPrintable(file));
+            page.read();
+            const bool on = page.always.on();
+            page.press(Qt::Key_Return);
+            answered(page);
+            QCOMPARE(page.always.on(), on);
+            int presses = 0;
+            for (; page.chosen().isEmpty() && presses < 20; ++presses)
+                page.press(Qt::Key_Down);
+            QVERIFY2(presses < 9 && number("row") == 0, qPrintable(u"%1: %2 presses"_s.arg(file).arg(presses)));
+            picture(u"/large-end-"_s);
+            // The switches are whole, and nothing of the ways is behind them.
+            double below = 0, above = 9999, end = 0;
+            Page::look(page.window->contentItem(), [&](const QQuickItem *item) {
+                if (item->metaObject()->indexOfProperty("chosen") >= 0) {
+                    above = std::min(above, item->mapToScene({0, 0}).y());
+                    end = std::max(end, item->mapToScene({0, item->height()}).y());
+                } else if (!item->property("text").toString().isEmpty() && item->parentItem()->metaObject()->indexOfProperty("chosen") < 0)
+                    below = std::max(below, item->mapToScene({0, item->height()}).y());
+            });
+            QVERIFY2(below > 0 && below + 15 <= above && end <= page.window->height() - 60, qPrintable(u"%1: %2, %3 to %4"_s.arg(file).arg(below).arg(above).arg(end)));
+            page.press(Qt::Key_Return);
+            QTRY_COMPARE(page.always.on(), !on);
+            for (int i = 0; i < 20 && number("moved") > 0; ++i)
+                page.press(Qt::Key_Up);
+            QCOMPARE(number("moved"), 0.0);
+        }
+        // Smaller again, and nothing is left out of sight.
+        page.press(Qt::Key_Down);
+        QVERIFY(number("moved") > 0);
+        page.window->setProperty("size", 1.0);
+        QTRY_COMPARE(number("moved"), 0.0);
+        QVERIFY(!page.chosen().isEmpty());
+    }
+
+    /// Whoever cannot read grey on dark blue chose black and white for the home screen.
+    void contrastOfTheHomeScreen()
+    {
+        Page page;
+        opened(page);
+        const auto colour = [&page](const char *what) { return page.window->property(what).value<QColor>().name(); };
+        QVERIFY(colour("ground") == u"#0b0d12"_s && colour("dim") == u"#aab2c3"_s);
+        page.window->setProperty("contrast", true);
+        QVERIFY(colour("ground") == u"#000000"_s && colour("dim") == u"#ffffff"_s && colour("ink") == u"#ffffff"_s);
+        if (qEnvironmentVariableIsSet("PICTURES"))
+            page.window->grabWindow().save(qEnvironmentVariable("PICTURES") + u"/contrast.png"_s);
     }
 
     /// The ways and the switches below them share one screen, and what is too long runs into the other.
@@ -889,6 +963,7 @@ private Q_SLOTS:
             // To look at them: PICTURES=/some/folder
             if (qEnvironmentVariableIsSet("PICTURES"))
                 page.window->grabWindow().save(qEnvironmentVariable("PICTURES") + (child ? u"/child-"_s : u"/"_s) + file.chopped(5) + u".png"_s);
+            QCOMPARE(page.window->property("most").toDouble(), 0.0); // At this size nobody has to move it.
             QVERIFY2(below > 500 && below + 15 <= above, qPrintable(u"%1: the ways end at %2, the switches begin at %3"_s.arg(file).arg(below).arg(above)));
         }
     }
