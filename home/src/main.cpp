@@ -117,13 +117,21 @@ int main(int argc, char **argv)
     Corner corner(&windows, &apps, &playing, [&family] { return family.who() == "grown"_L1; });
     Pin systemPin(Pin::System);
     // Held here and not in the interface, which people may have changed.
+    QString last = u"not known yet"_s;
     const auto hold = [&] {
         const QVariantMap child = family.child().toMap();
         const bool grown = family.who() == "grown"_L1;
         // A child's time is counted for what is in front, and a grown-up's film is not theirs. Main.qml ends it
         // sooner, when the remote is handed over, and says when a grown-up is back.
-        if (!grown)
-            corner.end();
+        // Not each time their minutes are counted: what a child opens is to be heard.
+        if (family.who() != last) {
+            last = family.who();
+            if (!grown)
+                corner.end();
+            // Main.qml may have said it before this ended.
+            if (const QVariant left = child.value(u"left"_s); !child.isEmpty() && (left.isNull() || left.toInt() > 0))
+                corner.back();
+        }
         const QStringList may = child.value(u"apps"_s).toStringList();
         apps.hold(!grown, may, child.value(u"id"_s).toString(), family.lent());
         // While nobody has said who they are, what the grown-ups left open stays open, covered.
