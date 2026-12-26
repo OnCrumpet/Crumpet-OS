@@ -50,6 +50,12 @@ Item {
             bar.LayoutMirroring.enabled = true
             bar.LayoutMirroring.childrenInherit = true
             verify(date().visible)
+            keyClick(Qt.Key_Right)
+            compare(press(), "sound")
+            playing.plays = true
+            compare(press(), "sound")
+            keyClick(Qt.Key_Left)
+            compare(press(), "settings")
             bar.LayoutMirroring.enabled = false
         }
     }

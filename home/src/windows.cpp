@@ -650,11 +650,12 @@ void Windows::closeRemoved(const QString &app, const QString &name, bool asked)
     if (decide::isOnlyAnEntry(app))
         return;
     QStringList all;
+    const Open *front = find(m_front);
     for (const Open &open : std::as_const(m_all)) {
         // Not while somebody uses it: they may have removed the website there, and an app that has
         // another id after an update is gone too. When a website was removed from here, the browser comes
         // to the front by itself.
-        if (!open.window || open.window->skipTaskbar() || (!asked && open.id == m_front))
+        if (!open.window || open.window->skipTaskbar() || (!asked && front && (open.id == m_front || (!decide::isWebApp(app) && ofOneApp(*front, open)))))
             continue;
         // The browser calls its window after the website in it, until that is no app any more. If it
         // showed something else it stays, whichever website it was started with.
