@@ -48,6 +48,7 @@
  "None": "Нет",
  "Down: sound and subtitles": "Вниз: звук и субтитры",
  "Put on home screen": "На главный экран",
- "This photo is behind the home screen now": "Это фото теперь фон главного экрана",
- "This photo could not be put on the home screen": "Не удалось поместить это фото на главный экран"
+ "The photo is behind the home screen now": "Фото теперь фон главного экрана",
+ "The photo could not be put on the home screen": "Не удалось поместить фото на главный экран",
+ "One moment…": "Секунду…"
 }

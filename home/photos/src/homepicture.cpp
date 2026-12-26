@@ -10,8 +10,10 @@
 
 void HomePicture::use(const QString &path, int turn)
 {
-    if (std::exchange(m_busy, true))
+    if (std::exchange(m_busy, true)) {
+        m_next = [this, path, turn] { use(path, turn); };
         return;
+    }
     // As large as the screen, or as a 4K one where nothing says how large it is.
     const QScreen *screen = QGuiApplication::primaryScreen();
     const QSize most(3840, 2160), real = screen ? screen->size() * screen->devicePixelRatio() : most;
@@ -30,7 +32,10 @@ void HomePicture::use(const QString &path, int turn)
             if (!me)
                 return;
             me->m_busy = false;
-            Q_EMIT me->done(well);
+            if (const auto next = std::exchange(me->m_next, {}))
+                next();
+            else
+                Q_EMIT me->done(well);
         });
     });
 }
