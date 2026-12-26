@@ -183,6 +183,7 @@ private Q_SLOTS:
             {"download the radio", "app:radio | market:radio | "},
             {"install Angry Birds Star Wars Two", "market:Angry Birds Star Wars Two | "},
             {"play Hello by Adele", "video:Hello by Adele | web:Hello by Adele | market:Hello by Adele"},
+            {"put on ON", "video:ON | "},
             {"install a game", "market:game | video:a game | "},
             {"watch a movie", "app:films | video:a movie | web:a movie | market:movie"},
         };
@@ -235,7 +236,7 @@ private Q_SLOTS:
             {"ko", "재즈가 듣고 싶어", "radio:jazz!"}, {"ko", "유튜브 틀어줘", "video:!"},
             {"es", "abre radio.de", "site:https://radio.de | video:radio.de | "}, {"es", "abre musica.de", "site:https://musica.de | video:musica.de | "}, {"es", "enciende la radio", "app:radio! | video:la radio | "}, {"es", "abre YouTube y busca gatos", "video:gatos"}, {"es", "quiero jugar a un juego", "market:juego | video:un juego | "}, {"es", "el tiempo entre costuras", "video:el tiempo entre costuras | web:el tiempo entre costuras | market:tiempo entre costuras"},
             {"de", "auf YouTube schauen", "video:!"}, {"de", "geh auf YouTube", "video:!"}, {"de", "geh auf YouTube und suche nach Katzen", "video:Katzen"}, {"de", "Romeo und Julia", "video:Romeo und Julia | web:Romeo und Julia | market:Romeo und Julia"}, {"de", "zeig mir meine Bilder", "app:photos! | video:meine Bilder | "}, {"de", "lade Minecraft herunter", "market:Minecraft | video:Minecraft | "},
-            {"fr", "va sur YouTube", "video:!"}, {"fr", "allume la télé", "app:live | video:la télé | web:la télé | market:télé"}, {"fr", "joue à Minecraft", "video:Minecraft | web:Minecraft | market:Minecraft"}, {"fr", "quel temps fait-il demain", "app:weather | web:quel temps fait-il demain | "},
+            {"fr", "va sur YouTube", "video:!"}, {"fr", "j'ai envie de regarder Amélie sur YouTube", "video:Amélie"}, {"fr", "j'aimerais voir Amélie sur YouTube", "video:Amélie"}, {"fr", "allume la télé", "app:live | video:la télé | web:la télé | market:télé"}, {"fr", "joue à Minecraft", "video:Minecraft | web:Minecraft | market:Minecraft"}, {"fr", "quel temps fait-il demain", "app:weather | web:quel temps fait-il demain | "},
             {"it", "vai su YouTube", "video:!"}, {"it", "che tempo fa domani", "app:weather | web:che tempo fa domani | "},
             {"pt", "como está o tempo amanhã", "app:weather | web:como está o tempo amanhã | "}, {"pt", "quero jogar um jogo", "market:jogo | video:um jogo | "},
             {"ru", "зайди на ютуб", "video:!"}, {"ru", "покажи мои фотографии", "app:photos! | video:мои фотографии | "}, {"ru", "война и мир", "video:война и мир | web:война и мир | market:война и мир"}, {"ru", "открой ютуб и найди котов", "video:котов"},
@@ -315,6 +316,10 @@ private Q_SLOTS:
         const QString is = told(u"en"_s, u"play some a the "_s.repeated(2000));
         QVERIFY(is.size() < 2000);
         told(u"ja"_s, u"のを"_s.repeated(2000));
+        // "Turn … on" around the same words again and again
+        for (const QString &language : languages)
+            told(language, u"turn x"_s + u" on"_s.repeated(60));
+        told(u"en"_s, u"open YouTube and play "_s.repeated(200));
     }
 
     void addresses()

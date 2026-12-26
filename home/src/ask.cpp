@@ -16,7 +16,7 @@ using namespace Qt::StringLiterals;
 class Ask::Line
 {
 public:
-    Line(const QString &text, bool together, bool splits) : m_together(together)
+    Line(const QString &text, bool together, bool splits) : m_together(together), m_splits(splits)
     {
         // Full-width letters and the like become ordinary ones.
         m_said = text.normalized(QString::NormalizationForm_KC);
@@ -80,7 +80,7 @@ public:
             if (!m_together && ((at && m_plain[at - 1] != u' ') || (after < m_plain.size() && m_plain[after] != u' ')))
                 continue;
             if (!instead.isEmpty()) {
-                *this = Line(m_said.left(m_from[at]) + u' ' + instead + u' ' + m_said.mid(m_from[after - 1] + 1), m_together, false);
+                *this = Line(m_said.left(m_from[at]) + u' ' + instead + u' ' + m_said.mid(m_from[after - 1] + 1), m_together, m_splits);
                 return true;
             }
             for (qsizetype i = m_from[at]; i <= m_from[after - 1]; ++i) // It may be in the middle of what is said.
@@ -119,7 +119,7 @@ private:
             ++end;
         return end;
     }
-    bool m_together;
+    bool m_together, m_splits;
     QString m_said, m_plain;
     QList<qsizetype> m_from;
 };
@@ -286,7 +286,10 @@ std::optional<Ask::Verb> Ask::keepTitle(Line &line, const Words &words) const
 
 QVariantList Ask::answers(const QString &sentence, const QVariantList &apps, const QVariantList &places) const
 {
-    return answers(sentence, apps, places, false);
+    const QString whole = sentence.simplified().left(200);
+    if (const auto found = inTwo(whole, apps, places))
+        return *found;
+    return inOne(whole, apps, places, false);
 }
 
 /// "Turn the radio on" is "turn on the radio", and "open YouTube and play jazz" are two orders.
@@ -306,7 +309,7 @@ std::optional<QVariantList> Ask::inTwo(const QString &whole, const QVariantList 
             if (!middle.take(before, false) || !middle.take(after, true))
                 continue;
             // Only for what the TV has: "Put Your Records On" is a song.
-            const QVariantList found = answers(before + u' ' + after + u' ' + middle.said(), apps, places, false);
+            const QVariantList found = inOne(before + u' ' + after + u' ' + middle.said(), apps, places, false);
             if (isOne(found, {u"app", u"radio"}))
                 return found;
         }
@@ -319,28 +322,25 @@ std::optional<QVariantList> Ask::inTwo(const QString &whole, const QVariantList 
             const QString before = whole.left(at), after = whole.mid(at + then.size());
             if (!listen(after, *words).any()) // The app "Radio and music" has one in its name.
                 continue;
-            const QVariantMap place = answers(before, apps, places, false).value(0).toMap();
+            const QVariantMap place = inOne(before, apps, places, false).value(0).toMap();
             if (!place[u"sure"_s].toBool())
                 continue;
             if (place[u"does"_s] == u"video"_s)
-                return answers(after + u" youtube"_s, apps, places, false);
+                return inOne(after + u" youtube"_s, apps, places, false);
             if (place[u"id"_s].toString().endsWith(u".radio"_s))
-                return answers(after, apps, places, false);
+                return inOne(after, apps, places, false);
         }
     }
     return {};
 }
 
 /// `first`: somebody said "go to" before it.
-QVariantList Ask::answers(const QString &sentence, const QVariantList &apps, const QVariantList &places, bool first) const
+QVariantList Ask::inOne(const QString &sentence, const QVariantList &apps, const QVariantList &places, bool first) const
 {
-    const QString whole = sentence.simplified().left(200);
+    const QString whole = sentence.simplified();
     // An address, as it is: "cbc.ca". Where no space stands between words, only one of Latin letters can be told apart.
     static const QRegularExpression address(u"^(https?://)?[\\w-]+(\\.[\\w-]+)*\\.\\p{L}{2,}(:\\d+)?(/\\S*)?$"_s, QRegularExpression::UseUnicodePropertiesOption | QRegularExpression::CaseInsensitiveOption);
     static const QRegularExpression within(u"(https?://)?[a-z0-9-]+(\\.[a-z0-9-]+)*\\.[a-z]{2,}(:\\d+)?(/[!-~]*)?"_s, QRegularExpression::CaseInsensitiveOption);
-
-    if (const auto found = inTwo(whole, apps, places))
-        return *found;
 
     // English is understood everywhere, since names and "play" are the same for many. One's own language first.
     Said said = listen(whole, m_words);
@@ -371,7 +371,7 @@ QVariantList Ask::answers(const QString &sentence, const QVariantList &apps, con
             continue;
         if (isOf(apps, to, lineOf) || isOf(places, to, lineOf) || words->youTube.contains(to.plain())
             || (words->together ? QRegularExpression(QRegularExpression::anchoredPattern(within.pattern()), within.patternOptions()) : address).match(to.said()).hasMatch())
-            return answers(to.said(), apps, places, true);
+            return inOne(to.said(), apps, places, true);
     }
     if (said.rest.isEmpty())
         return {};

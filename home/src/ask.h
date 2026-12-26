@@ -32,7 +32,7 @@ public:
     Q_INVOKABLE QString videoAddress(const QString &words) const;
 
 private:
-    QVariantList answers(const QString &sentence, const QVariantList &apps, const QVariantList &places, bool first) const;
+    QVariantList inOne(const QString &sentence, const QVariantList &apps, const QVariantList &places, bool first) const;
     std::optional<QVariantList> inTwo(const QString &whole, const QVariantList &apps, const QVariantList &places) const;
     enum Verb { Open, Hear, See, Want, Get, Polite };
     struct Phrase { QString words; Verb verb; bool leads = false; bool maybe = false; QString unless; };
