@@ -9,7 +9,14 @@
    "iniciar",
    "vá para",
    "vai para",
-   "ir para"
+   "ir para",
+   "vai ao",
+   "vá ao",
+   "ir ao",
+   "entra no",
+   "entre no",
+   "entrar no",
+   "vai pro"
   ],
   "hear": [
    "toca",
@@ -56,7 +63,9 @@
    "queria",
    "gostaria de",
    "algo com",
-   "algo sobre"
+   "algo sobre",
+   "jogar",
+   "jogar a"
   ],
   "polite": [
    "olá",
@@ -78,6 +87,16 @@
    "estou com vontade de",
    "tenho vontade de",
    "preciso de"
+  ],
+  "get": [
+   "instala",
+   "instale",
+   "instalar",
+   "baixa",
+   "baixe",
+   "baixar",
+   "descarrega",
+   "descarregar"
   ]
  },
  "end": {
@@ -95,7 +114,8 @@
   "maybe": [
    "agora",
    "para mim"
-  ]
+  ],
+  "get": []
  },
  "articles": [
   "um",
@@ -135,7 +155,10 @@
   "onde",
   "por que",
   "qual",
-  "quais"
+  "quais",
+  "temporizador",
+  "despertador",
+  "alarme"
  ],
  "games": [
   "jogo",
@@ -207,5 +230,47 @@
   "na youtube",
   "em youtube",
   "do youtube"
+ ],
+ "thens": [
+  " e "
+ ],
+ "apps": {
+  "photos": [
+   "fotos",
+   "foto",
+   "imagens",
+   "fotografias"
+  ],
+  "films": [
+   "filmes",
+   "filme"
+  ],
+  "live": [
+   "tv",
+   "televisão",
+   "tevê"
+  ],
+  "weather": [
+   "tempo",
+   "previsão",
+   "previsão do tempo",
+   "meteorologia",
+   "clima",
+   "relógio"
+  ]
+ },
+ "weather": [
+  "previsão",
+  "meteorologia",
+  "clima",
+  "chover",
+  "chove",
+  "está o tempo",
+  "o tempo amanhã",
+  "o tempo hoje",
+  "vai chover",
+  "temporizador",
+  "despertador",
+  "alarme"
  ]
 }

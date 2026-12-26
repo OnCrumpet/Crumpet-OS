@@ -5,6 +5,7 @@
 #include <QObject>
 #include <QStringList>
 #include <QVariantMap>
+#include <optional>
 
 class Ask : public QObject
 {
@@ -31,21 +32,25 @@ public:
     Q_INVOKABLE QString videoAddress(const QString &words) const;
 
 private:
-    enum Verb { Open, Hear, See, Want, Polite };
-    struct Phrase { QString words; Verb verb; bool leads = false; bool maybe = false; };
+    QVariantList answers(const QString &sentence, const QVariantList &apps, const QVariantList &places, bool first) const;
+    std::optional<QVariantList> inTwo(const QString &whole, const QVariantList &apps, const QVariantList &places) const;
+    enum Verb { Open, Hear, See, Want, Get, Polite };
+    struct Phrase { QString words; Verb verb; bool leads = false; bool maybe = false; QString unless; };
     struct Words {
         bool together = false; ///< written without spaces between the words, or with ones that say little
         bool splits = false;   ///< l'opéra is two words
         QList<Phrase> start, end;
-        QStringList articles, joins, joinsOrTitle, beside, youTube, onYouTube, asks, games;
-        QHash<QString, QStringList> kinds;
+        QStringList articles, joins, joinsOrTitle, wishes, goTo, I, thens, beside, youTube, onYouTube, asks, games, weather;
+        QHash<QString, QStringList> kinds, apps;
+        QList<std::pair<QString, QString>> around; ///< "turn … on"
     };
     /// A part of a sentence, as somebody wrote it and as it is compared.
     class Line;
     struct Said;
     Words read(const QString &language) const;
     Said listen(const QString &sentence, const Words &words) const;
-    void keepTitle(Line &line, const Words &words) const;
+    /// What kind of order it was, or none.
+    std::optional<Verb> keepTitle(Line &line, const Words &words) const;
     QString searchTemplate() const;
     const QString m_folder, m_browser;
     Words m_words, m_english;

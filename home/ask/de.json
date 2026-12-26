@@ -8,7 +8,11 @@
    "mach",
    "mache",
    "ruf",
-   "bring mich zu"
+   "bring mich zu",
+   "geh auf",
+   "gehe auf",
+   "geh in",
+   "gehe in"
   ],
   "hear": [
    "spiel",
@@ -73,7 +77,10 @@
    "kann ich bitte",
    "wir möchten",
    "wir wollen",
-   "ich möchte bitte"
+   "ich möchte bitte",
+   "suche nach",
+   "such nach",
+   "such mir nach"
   ],
   "polite": [
    "hallo",
@@ -112,6 +119,11 @@
    "können wir bitte",
    "kann ich bitte",
    "ich möchte bitte"
+  ],
+  "get": [
+   "installiere",
+   "lade",
+   "installier"
   ]
  },
  "end": {
@@ -137,7 +149,8 @@
    "gucken",
    "ansehen",
    "anschauen",
-   "zeigen"
+   "zeigen",
+   "anzeigen"
   ],
   "want": [
    "suchen",
@@ -152,6 +165,12 @@
   "maybe": [
    "jetzt",
    "für mich"
+  ],
+  "get": [
+   "installieren",
+   "herunterladen",
+   "runter",
+   "herunter"
   ]
  },
  "articles": [
@@ -192,7 +211,9 @@
   "warum",
   "welche",
   "welcher",
-  "welches"
+  "welches",
+  "timer",
+  "wecker"
  ],
  "games": [
   "spiel",
@@ -274,5 +295,42 @@
   "aus youtube",
   "von youtube",
   "in der youtube app"
+ ],
+ "thens": [
+  " und "
+ ],
+ "apps": {
+  "photos": [
+   "bilder",
+   "fotos",
+   "foto",
+   "fotoalbum"
+  ],
+  "films": [
+   "filme",
+   "film"
+  ],
+  "live": [
+   "tv",
+   "fernsehen",
+   "fernseher",
+   "live tv"
+  ],
+  "weather": [
+   "wetter",
+   "wetterbericht",
+   "wettervorhersage",
+   "uhr"
+  ]
+ },
+ "weather": [
+  "wetter",
+  "wettervorhersage",
+  "wetterbericht",
+  "regnet",
+  "regnen",
+  "schneit",
+  "timer",
+  "wecker"
  ]
 }

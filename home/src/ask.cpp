@@ -29,6 +29,8 @@ public:
                 add(c, i);
                 if (splits)
                     add(u' ', i);
+            } else if (c == QChar(0x0901)) { // हूँ and हूं are the same word.
+                add(QChar(0x0902), i);
             } else if (c.isMark()) {
                 // Hindi and Japanese mean another letter by it, the others only an accent. The dot under a Hindi letter
                 // is often left out.
@@ -53,20 +55,23 @@ public:
     QString said() const { return isEmpty() ? QString() : m_said.mid(m_from.first(), upTo() - m_from.first()).simplified(); }
     QStringList words() const { return m_together ? QStringList{m_plain} : m_plain.split(u' ', Qt::SkipEmptyParts); }
 
-    /// Takes it off the start or the end. Never all that is there.
-    bool take(const QString &phrase, bool atEnd)
+    /// Takes it off the start or the end. Never all that is there, and not where one of `unless` follows: 放松 is to
+    /// relax, and 放 to play.
+    bool take(const QString &phrase, bool atEnd, const QString &unless = {})
     {
         const qsizetype size = phrase.size();
         if (!size || size >= m_plain.size() || !(atEnd ? m_plain.endsWith(phrase) : m_plain.startsWith(phrase)))
             return false;
         if (!m_together && m_plain[atEnd ? m_plain.size() - size - 1 : size] != u' ')
             return false;
+        if (!atEnd && unless.contains(m_plain[size]))
+            return false;
         drop(atEnd ? m_plain.size() - size : 0, size);
         trim();
         return true;
     }
-    /// Takes it out wherever it stands, also when nothing is left.
-    bool takeOut(const QString &phrase)
+    /// Takes it out wherever it stands, also when nothing is left. `instead` stands there then.
+    bool takeOut(const QString &phrase, const QString &instead = {})
     {
         if (phrase.isEmpty())
             return false;
@@ -74,6 +79,10 @@ public:
             const qsizetype after = at + phrase.size();
             if (!m_together && ((at && m_plain[at - 1] != u' ') || (after < m_plain.size() && m_plain[after] != u' ')))
                 continue;
+            if (!instead.isEmpty()) {
+                *this = Line(m_said.left(m_from[at]) + u' ' + instead + u' ' + m_said.mid(m_from[after - 1] + 1), m_together, false);
+                return true;
+            }
             for (qsizetype i = m_from[at]; i <= m_from[after - 1]; ++i) // It may be in the middle of what is said.
                 m_said[i] = u' ';
             drop(at, phrase.size());
@@ -115,11 +124,14 @@ private:
     QList<qsizetype> m_from;
 };
 
+/// Stands for a name or an address while the words around it are read, so that none of its own is taken for an order.
+static const QString stand = u"qxqxq"_s;
+
 struct Ask::Said {
     Line rest;          ///< without what only says to do something with it
     QSet<int> verbs;
     bool has(Verb verb) const { return verbs.contains(verb); }
-    bool any() const { return has(Open) || has(Hear) || has(See) || has(Want); }
+    bool any() const { return has(Open) || has(Hear) || has(See) || has(Want) || has(Get); }
 };
 
 Ask::Ask(const QString &folder, const QString &browser, QObject *parent)
@@ -151,13 +163,16 @@ Ask::Words Ask::read(const QString &language) const
     };
     const auto phrases = [&](const QJsonObject &from) {
         QList<Phrase> found;
-        const std::pair<QString, Verb> verbs[] = {{u"open"_s, Open}, {u"hear"_s, Hear}, {u"see"_s, See}, {u"want"_s, Want}, {u"polite"_s, Polite}};
+        const std::pair<QString, Verb> verbs[] = {{u"open"_s, Open}, {u"hear"_s, Hear}, {u"see"_s, See}, {u"want"_s, Want}, {u"get"_s, Get}, {u"polite"_s, Polite}};
         const QStringList polite = list(from[u"polite"_s]), maybe = list(from[u"maybe"_s]);
         for (const auto &[name, verb] : verbs)
             for (const QString &one : list(from[name]))
                 found << Phrase{one, verb, verb == Want && polite.contains(one)};
         for (const QString &one : maybe)
             found << Phrase{one, Polite, false, true};
+        const QJsonObject unless = from[u"unless"_s].toObject();
+        for (Phrase &phrase : found)
+            phrase.unless = unless[phrase.words].toString();
         std::stable_sort(found.begin(), found.end(), [](const Phrase &a, const Phrase &b) { return a.words.size() > b.words.size(); });
         return found;
     };
@@ -166,6 +181,17 @@ Ask::Words Ask::read(const QString &language) const
     words.articles = list(all[u"articles"_s]);
     words.joins = list(all[u"joins"_s]);
     words.joinsOrTitle = list(all[u"joinsOrTitle"_s]); // 고양이 is a cat, and 라디오가 the radio.
+    words.wishes = list(all[u"wishes"_s]); // the verbs that these stand before: 재즈가 듣고 싶어
+    words.goTo = list(all[u"goTo"_s]); // 去 is "go to" before an address or a name, and the start of 去年, last year.
+    words.I = list(all[u"i"_s]);
+    words.weather = list(all[u"weather"_s]);
+    for (const QJsonValue &one : all[u"thens"_s].toArray()) // with their spaces, as they are looked for between words
+        words.thens << (words.together ? Line(one.toString(), true, false).plain() : one.toString());
+    for (const QJsonValue &one : all[u"around"_s].toArray())
+        words.around << std::pair{one[0].toString(), one[1].toString()};
+    const QJsonObject other = all[u"apps"_s].toObject();
+    for (auto one = other.begin(); one != other.end(); ++one)
+        words.apps[u"io.github.oncrumpet."_s + one.key()] = list(one.value());
     words.beside = list(all[u"beside"_s]);
     words.onYouTube = list(all[u"onYoutube"_s]);
     words.youTube = list(all[u"youtube"_s]);
@@ -177,6 +203,22 @@ Ask::Words Ask::read(const QString &language) const
     return words;
 }
 
+/// 재즈가 or 게임이: the last sign can tie the word to its verb. 가 follows an open syllable and 이 a closed one, so
+/// 음악가, a musician, is no 음악 with 가. But 고양이 is a cat: `least` signs have to be left.
+static bool untie(auto &line, const auto &words, qsizetype least = 4)
+{
+    for (const QString &join : words.joinsOrTitle) {
+        const QString plain = line.plain();
+        const qsizetype left = plain.size() - join.size();
+        if (left < 1 || !plain.endsWith(join))
+            continue;
+        const ushort before = plain[left - 1].unicode();
+        const bool letters = before < 0x80, open = before >= 0xac00 && (before - 0xac00) % 28 == 0, isGa = join == u"가"_s;
+        return (letters || (open == isGa && left >= (isGa ? qMin(least, 2) : least))) && line.take(join, true);
+    }
+    return false;
+}
+
 Ask::Said Ask::listen(const QString &sentence, const Words &words) const
 {
     Said said{Line(sentence, words.together, words.splits), {}};
@@ -184,7 +226,7 @@ Ask::Said Ask::listen(const QString &sentence, const Words &words) const
         more = false;
         for (const bool atEnd : {false, true})
             for (const Phrase &phrase : atEnd ? words.end : words.start)
-                if (said.rest.take(phrase.words, atEnd)) {
+                if (said.rest.take(phrase.words, atEnd, phrase.unless)) {
                     said.verbs << phrase.verb;
                     more = true;
                     // ジャズ を 流して: the を goes with the verb.
@@ -192,6 +234,8 @@ Ask::Said Ask::listen(const QString &sentence, const Words &words) const
                         for (const QString &join : words.joins)
                             if (said.rest.take(join, true))
                                 break;
+                    if (atEnd && words.wishes.contains(phrase.words))
+                        untie(said.rest, words);
                     break;
                 }
     }
@@ -201,21 +245,23 @@ Ask::Said Ask::listen(const QString &sentence, const Words &words) const
 /// What to look for. Unlike `listen` it takes only the order off, as a title can go on with the same words:
 /// "watch Now You See Me", "play Play Misty for Me". In doubt a word stays: one too many finds the same, and
 /// one that is missing does not.
-void Ask::keepTitle(Line &line, const Words &words) const
+std::optional<Ask::Verb> Ask::keepTitle(Line &line, const Words &words) const
 {
     const auto next = [&line](const QList<Phrase> &list, bool atEnd) {
         for (const Phrase &phrase : list)
-            if (!phrase.maybe && line.take(phrase.words, atEnd))
+            if (!phrase.maybe && line.take(phrase.words, atEnd, phrase.unless))
                 return &phrase;
         return static_cast<const Phrase *>(nullptr);
     };
     // "Can you please play": polite words count only before a verb. "I want to" can have another one behind it.
     // The start goes first, so that "play Thank You" keeps its title.
     Line kept = line;
+    std::optional<Verb> verb;
     while (const Phrase *phrase = next(words.start, false)) {
         if (phrase->verb == Polite)
             continue;
         kept = line;
+        verb = phrase->verb;
         if (!phrase->leads)
             break;
     }
@@ -225,19 +271,76 @@ void Ask::keepTitle(Line &line, const Words &words) const
     if (last && last->verb == Polite)
         last = next(words.end, true);
     if (!last || last->verb == Polite)
-        return;
+        return verb;
     for (const QString &join : words.joins)
         if (line.take(join, true))
             break;
+    if (words.wishes.contains(last->words)) {
+        untie(line, words);
+        for (const QString &one : words.I) // मैं … देखना चाहता हूं
+            if (line.take(one, false))
+                break;
+    }
+    return last->verb;
 }
 
 QVariantList Ask::answers(const QString &sentence, const QVariantList &apps, const QVariantList &places) const
 {
+    return answers(sentence, apps, places, false);
+}
+
+/// "Turn the radio on" is "turn on the radio", and "open YouTube and play jazz" are two orders.
+std::optional<QVariantList> Ask::inTwo(const QString &whole, const QVariantList &apps, const QVariantList &places) const
+{
+    const auto isOne = [](const QVariantList &found, std::initializer_list<QStringView> does) {
+        const QVariantMap first = found.value(0).toMap();
+        return std::find(does.begin(), does.end(), first[u"does"_s].toString()) != does.end() && first[u"words"_s].toString().isEmpty();
+    };
+    for (const Words *words : {&m_words, &m_english}) {
+        for (const auto &[before, after] : words->around) {
+            Line middle(whole, false, false);
+            for (const bool atEnd : {true, false})
+                for (const Phrase &phrase : atEnd ? words->end : words->start)
+                    if (phrase.verb == Polite && middle.take(phrase.words, atEnd))
+                        break;
+            if (!middle.take(before, false) || !middle.take(after, true))
+                continue;
+            // Only for what the TV has: "Put Your Records On" is a song.
+            const QVariantList found = answers(before + u' ' + after + u' ' + middle.said(), apps, places, false);
+            if (isOne(found, {u"app", u"radio"}))
+                return found;
+        }
+        if (words->together)
+            continue;
+        for (const QString &then : words->thens) {
+            const qsizetype at = whole.indexOf(then, 0, Qt::CaseInsensitive);
+            if (at < 0)
+                continue;
+            const QString before = whole.left(at), after = whole.mid(at + then.size());
+            if (!listen(after, *words).any()) // The app "Radio and music" has one in its name.
+                continue;
+            const QVariantMap place = answers(before, apps, places, false).value(0).toMap();
+            if (!place[u"sure"_s].toBool())
+                continue;
+            if (place[u"does"_s] == u"video"_s)
+                return answers(after + u" youtube"_s, apps, places, false);
+            if (place[u"id"_s].toString().endsWith(u".radio"_s))
+                return answers(after, apps, places, false);
+        }
+    }
+    return {};
+}
+
+/// `first`: somebody said "go to" before it.
+QVariantList Ask::answers(const QString &sentence, const QVariantList &apps, const QVariantList &places, bool first) const
+{
     const QString whole = sentence.simplified().left(200);
-    // An address, as it is: "cbc.ca".
+    // An address, as it is: "cbc.ca". Where no space stands between words, only one of Latin letters can be told apart.
     static const QRegularExpression address(u"^(https?://)?[\\w-]+(\\.[\\w-]+)*\\.\\p{L}{2,}(:\\d+)?(/\\S*)?$"_s, QRegularExpression::UseUnicodePropertiesOption | QRegularExpression::CaseInsensitiveOption);
-    // Where no space stands between words, "打开cbc.ca" would be one address.
-    static const QRegularExpression plainAddress(u"^(https?://)?[a-z0-9-]+(\\.[a-z0-9-]+)*\\.[a-z]{2,}(:\\d+)?(/\\S*)?$"_s, QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression within(u"(https?://)?[a-z0-9-]+(\\.[a-z0-9-]+)*\\.[a-z]{2,}(:\\d+)?(/[!-~]*)?"_s, QRegularExpression::CaseInsensitiveOption);
+
+    if (const auto found = inTwo(whole, apps, places))
+        return *found;
 
     // English is understood everywhere, since names and "play" are the same for many. One's own language first.
     Said said = listen(whole, m_words);
@@ -248,39 +351,96 @@ QVariantList Ask::answers(const QString &sentence, const QVariantList &apps, con
             words = &m_english;
         }
     }
+    const auto lineOf = [&](const QString &text) { return Line(text, words->together, words->splits); };
+    const auto isOf = [](const QVariantList &all, const Line &line, const auto &lineOf) {
+        return std::any_of(all.cbegin(), all.cend(), [&](const QVariant &one) { return lineOf(one.toMap().value(u"name"_s).toString()).plain() == line.plain(); });
+    };
+    const auto oneOf = [](const QStringList &list, Line &line, const QString &instead) {
+        return std::any_of(list.cbegin(), list.cend(), [&](const QString &one) { return line.takeOut(one, instead); });
+    };
+    const auto bare = [&](Line line) { // without an article
+        for (const QString &one : words->articles)
+            if (line.take(one, false))
+                break;
+        return line;
+    };
+    // 去天气: only before a name, YouTube or an address.
+    for (const QString &one : words->goTo) {
+        Line to = lineOf(whole);
+        if (!to.take(one, false))
+            continue;
+        if (isOf(apps, to, lineOf) || isOf(places, to, lineOf) || words->youTube.contains(to.plain())
+            || (words->together ? QRegularExpression(QRegularExpression::anchoredPattern(within.pattern()), within.patternOptions()) : address).match(to.said()).hasMatch())
+            return answers(to.said(), apps, places, true);
+    }
     if (said.rest.isEmpty())
         return {};
-    const bool open = said.has(Open), hear = said.has(Hear), see = said.has(See);
+    const bool open = first || said.has(Open), hear = said.has(Hear), see = said.has(See);
+
+    // An app of that name comes first, such as YouTube Music or draw.io.
+    Line topic = said.rest;
+    const bool isApp = isOf(apps, topic, lineOf) || isOf(apps, bare(topic), lineOf);
+    // "cbc.ca", or "go to cbc.ca", which can also be a name: "open Mr.Robot".
+    QString site;
+    if (!isApp) {
+        QString its;
+        if (words->together)
+            its = within.match(whole).captured();
+        else
+            for (QString one : whole.split(u' ')) {
+                while (!one.isEmpty() && !one.back().isLetterOrNumber() && one.back() != u'/')
+                    one.chop(1);
+                if (its.isEmpty() && address.match(one).hasMatch())
+                    its = one;
+            }
+        // Only when all the rest is the order. What stands in the address itself is none: play.google.com
+        if (!its.isEmpty() && bare(listen(QString(whole).replace(whole.indexOf(its), its.size(), u' ' + stand + u' '), *words).rest).plain() == stand)
+            site = its;
+        else if (!said.any() && address.match(whole).hasMatch())
+            site = whole;
+    }
 
     // "… on YouTube" says where to look. Without anything else it opens YouTube.
-    Line topic = said.rest;
     bool there = false; // "on YouTube", and not only its name
-    const auto onYouTube = [&](Line &line) {
-        const auto out = [&line](const QStringList &list) { return std::any_of(list.cbegin(), list.cend(), [&](const QString &one) { return line.takeOut(one); }); };
-        there = out(words->onYouTube);
-        return there || out(words->youTube) || line.takeOut(u"youtube"_s);
+    const auto onYouTube = [&](Line &line, const QString &instead) {
+        there = oneOf(words->onYouTube, line, instead);
+        return there || oneOf(words->youTube, line, instead) || line.takeOut(u"youtube"_s, instead);
     };
-    // An app of that name comes first, such as YouTube Music.
-    Line name = topic;
-    for (const QString &one : words->articles)
-        if (name.take(one, false))
-            break;
-    const bool isApp = std::any_of(apps.cbegin(), apps.cend(), [&](const QVariant &app) {
-        const QString plain = Line(app.toMap().value(u"name"_s).toString(), words->together, words->splits).plain();
-        return plain == topic.plain() || plain == name.plain();
-    });
-    // "cbc.ca", or "go to cbc.ca", which can also be a name: "open Mr.Robot".
-    const auto isAddress = [&](const QString &text) { return (words->together ? plainAddress : address).match(text).hasMatch(); };
-    const QString rest = said.rest.said(), site = isApp ? QString() : isAddress(whole) ? whole : isAddress(rest) ? rest : QString();
-    const bool youTube = !isApp && site.isEmpty() && onYouTube(topic);
-    Line sought(whole, words->together, words->splits);
-    if (youTube)
-        onYouTube(sought);
-    keepTitle(sought, *words);
+    // 유튜브가: what ties the name to the verb is no title.
+    const auto says = [&](const Line &line) {
+        return !line.isEmpty() && !words->articles.contains(line.plain()) && !words->joins.contains(line.plain()) && !words->joinsOrTitle.contains(line.plain());
+    };
+    const bool youTube = !isApp && site.isEmpty() && onYouTube(topic, {});
+    Line sought = lineOf(whole);
+    std::optional<Verb> order;
+    if (youTube) {
+        // Its place is kept at first: in "watch on YouTube" the verb is no title.
+        onYouTube(sought, stand);
+        order = keepTitle(sought, *words);
+        const bool atStart = sought.plain().startsWith(stand), atEdge = atStart || sought.plain().endsWith(stand);
+        sought.takeOut(stand);
+        // 我想在YouTube上看卧虎藏龙: the order only begins behind it. Or "play Frozen please on YouTube".
+        if (!sought.isEmpty()) {
+            // YouTubeを開いて猫の動画を見せて, 打开YouTube看猫: two orders without a space.
+            const bool then = words->together && atStart && std::any_of(words->thens.cbegin(), words->thens.cend(), [&](const QString &one) { return sought.take(one, false); });
+            if (!order || then || (words->together && atStart && order == Open)) {
+                const auto next = keepTitle(sought, *words);
+                order = next ? next : then ? order : next;
+            }
+            else if (atEdge)
+                for (const Phrase &phrase : words->end)
+                    if (phrase.verb == Polite && !phrase.maybe && sought.take(phrase.words, true))
+                        break;
+        }
+    } else
+        order = keepTitle(sought, *words);
     // Without a verb the sentence stays as it is: "The Voice", "some like it hot".
     // Of "open YouTube now" nothing is left to look for.
-    const bool nothing = topic.isEmpty() || words->articles.contains(topic.plain());
-    const QString look = youTube && nothing ? QString() : youTube || said.any() ? sought.said() : whole;
+    // "Va sur YouTube": the verb is no title, though "sur YouTube" could stand behind one.
+    Line only = lineOf(whole);
+    const auto its = keepTitle(only, *words);
+    const bool goes = youTube && its == Open && (words->youTube.contains(only.plain()) || only.plain() == u"youtube"_s);
+    const QString look = !site.isEmpty() ? site : goes || (youTube && !says(topic)) ? QString() : youTube || said.any() ? sought.said() : whole;
 
     // For names and kinds an article says nothing.
     Line key = topic;
@@ -311,25 +471,29 @@ QVariantList Ask::answers(const QString &sentence, const QVariantList &apps, con
         if (has(browser)) {
             // Its first page is opened at once, but words only go there once somebody has seen which.
             add(100, u"video"_s, {}, look, look.isEmpty());
-            // "Play something on YouTube", or the song "Hello"? Both are offered.
-            if (look.isEmpty() && there && said.any() && !open && !sought.isEmpty()) {
+            // "Play something on YouTube", or the song "Hello"? Both are offered. Not of "watch YouTube now".
+            const bool rest = !there && (words->beside.contains(sought.plain()) || std::any_of(words->end.cbegin(), words->end.cend(), [&](const Phrase &phrase) { return phrase.verb == Polite && phrase.words == sought.plain(); }));
+            if (look.isEmpty() && !goes && order != Open && !first && says(sought) && !rest && (order || there)) {
                 found.last().is[u"sure"_s] = false;
                 add(90, u"video"_s, {}, sought.said());
             }
         } else if (has(market))
             add(30, u"market"_s, {}, u"YouTube"_s);
+    } else if (!site.isEmpty()) {
+        if (has(browser)) {
+            add(100, u"site"_s, {}, site.startsWith("http"_L1, Qt::CaseInsensitive) ? site : u"https://"_s + site);
+            if (site != whole || first) { // Only an address: nothing else is meant.
+                add(70, u"video"_s, {}, look);
+                add(50, u"web"_s, {}, look);
+            }
+        }
     } else {
-        if (has(browser) && !site.isEmpty())
-            add(site == whole ? 100 : 97, u"site"_s, {}, site.startsWith("http"_L1, Qt::CaseInsensitive) ? site : u"https://"_s + site);
-        // Only an address: nothing else is meant.
-        if (!found.isEmpty() && site == whole)
-            return {found.first().is};
         QString kind = core.isEmpty() ? kindOf(key, *words) : kindOf(core, *words);
         if (kind.isEmpty() && words != &m_english)
             kind = kindOf(core, m_english);
         // 라디오가 듣고 싶어: the radio. But 고양이 is a cat, so the whole word comes first.
         Line loose = key;
-        if (std::any_of(words->joinsOrTitle.cbegin(), words->joinsOrTitle.cend(), [&](const QString &one) { return loose.take(one, true); }) && kind.isEmpty()) {
+        if (untie(loose, *words, 1) && kind.isEmpty()) {
             Line less = loose;
             bool station = false;
             for (const QString &one : words->beside)
@@ -352,6 +516,10 @@ QVariantList Ask::answers(const QString &sentence, const QVariantList &apps, con
         }
 
         // By name: all of it, or some of its words.
+        const auto also = [&](const QString &id) {
+            const QStringList mine = words->apps.value(id);
+            return mine.contains(key.plain()) || mine.contains(topic.plain()) || mine.contains(loose.plain());
+        };
         const auto named = [&](const QVariantList &all, const QString &does, int score, bool atOnce) {
             QStringList some;
             const bool exact = std::any_of(all.cbegin(), all.cend(), [&](const QVariant &one) { return Line(one.toMap().value(u"name"_s).toString(), words->together, words->splits).plain() == key.plain(); });
@@ -360,13 +528,18 @@ QVariantList Ask::answers(const QString &sentence, const QVariantList &apps, con
                 const Line name(one.toMap().value(u"name"_s).toString(), words->together, words->splits);
                 if (name.isEmpty())
                     continue;
-                if (name.plain() == key.plain() || name.plain() == topic.plain() || (name.plain() == loose.plain() && !exact)) {
+                if (name.plain() == key.plain() || name.plain() == topic.plain() || (!exact && name.plain() == loose.plain())) {
                     add(score + 10, does, id, {}, atOnce || open);
+                    return;
+                }
+                // "A film" may be anything, but "my pictures" are here.
+                if (!exact && also(id)) {
+                    add(score + 5, does, id, {}, open || (see && id.endsWith(u".photos"_s)));
                     return;
                 }
                 bool like;
                 if (words->together)
-                    like = key.plain().size() >= 2 && (name.plain().contains(key.plain()) || (open && key.plain().contains(name.plain())));
+                    like = key.plain().size() >= 2 && (name.plain().contains(key.plain()) || (loose.plain().size() >= 2 && name.plain().contains(loose.plain())) || (open && key.plain().contains(name.plain())));
                 else {
                     const QStringList its = name.words(), mine = key.words();
                     // "photo" for "Photos". Short words only as a whole: "TV".
@@ -393,17 +566,27 @@ QVariantList Ask::answers(const QString &sentence, const QVariantList &apps, con
             });
         };
         const bool asks = mentions(words->asks) || whole.endsWith(u'?') || whole.endsWith(u'？'), games = mentions(words->games);
+        // "Will it rain tomorrow", unless the app is there by its name already.
+        const QString weather = u"io.github.oncrumpet.weather"_s;
+        if (has(weather) && std::any_of(words->weather.cbegin(), words->weather.cend(), [&](const QString &one) { return words->together ? key.plain().contains(one) : (u' ' + key.plain() + u' ').contains(u' ' + one + u' '); }) && std::none_of(found.cbegin(), found.cend(), [&](const Answer &one) { return one.is[u"id"_s] == weather; }))
+            add(asks ? 75 : 69, u"app"_s, weather, {});
+        const bool opens = order == Open; // "open Netflix" is no search for videos.
         if (has(browser)) {
             add(asks ? 50 : see || hear || news ? 88 : 70, u"video"_s, {}, look);
-            add(asks ? 70 : 50, u"web"_s, {}, look);
+            add(asks ? 70 : opens ? 80 : 50, u"web"_s, {}, look);
         }
-        if (has(market) && !asks && kind.isEmpty() && !core.isEmpty()) {
-            Line game = key; // Market compares names, so every word too many is in the way.
-            for (const QString &one : words->games)
+        if (has(market) && !asks && ((kind.isEmpty() && !core.isEmpty()) || order == Get)) {
+            // Market compares names, so every word too many is in the way.
+            Line game = games ? key : bare(sought);
+            const qsizetype count = game.words().size();
+            for (const QString &one : words->games) {
+                for (const QString &join : words->joinsOrTitle)
+                    game.takeOut(one + join);
                 while (game.takeOut(one)) { }
-            const QString wanted = game.isEmpty() ? key.said() : game.said();
-            if (games || key.words().size() <= 3)
-                add(games ? 92 : 30, u"market"_s, {}, wanted);
+            }
+            const QString wanted = game.isEmpty() ? loose.said() : game.said();
+            if (games || count <= 3 || order == Get)
+                add(order == Get ? 98 : games ? 92 : opens ? 82 : 30, u"market"_s, {}, wanted);
         }
     }
 

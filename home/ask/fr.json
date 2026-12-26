@@ -10,7 +10,10 @@
    "démarre",
    "démarrer",
    "va sur",
-   "aller sur"
+   "aller sur",
+   "va à",
+   "va a",
+   "aller à"
   ],
   "hear": [
    "joue",
@@ -25,7 +28,11 @@
    "mets-moi",
    "passe",
    "joue-moi",
-   "passe-moi"
+   "passe-moi",
+   "allume",
+   "allumer",
+   "allumez",
+   "mets en marche"
   ],
   "see": [
    "regarde",
@@ -53,7 +60,11 @@
    "je voudrais",
    "j'aimerais",
    "quelque chose avec",
-   "quelque chose sur"
+   "quelque chose sur",
+   "jouer à",
+   "jouer à l'",
+   "joue à",
+   "je veux jouer à"
   ],
   "polite": [
    "bonjour",
@@ -84,6 +95,14 @@
    "j'ai envie",
    "j'ai besoin d'",
    "j'ai besoin de"
+  ],
+  "get": [
+   "installe",
+   "installer",
+   "installez",
+   "télécharge",
+   "télécharger",
+   "téléchargez"
   ]
  },
  "end": {
@@ -102,7 +121,8 @@
   "maybe": [
    "maintenant",
    "pour moi"
-  ]
+  ],
+  "get": []
  },
  "articles": [
   "un",
@@ -144,7 +164,9 @@
   "où",
   "pourquoi",
   "que",
-  "qu'"
+  "qu'",
+  "minuteur",
+  "réveil"
  ],
  "games": [
   "jeu",
@@ -219,5 +241,38 @@
   "sur youtube",
   "dans youtube",
   "de youtube"
+ ],
+ "thens": [
+  " et "
+ ],
+ "apps": {
+  "photos": [
+   "photos",
+   "photo",
+   "images",
+   "album photo"
+  ],
+  "films": [
+   "films",
+   "film"
+  ],
+  "live": [
+   "télé",
+   "tv",
+   "télévision"
+  ],
+  "weather": [
+   "météo",
+   "temps"
+  ]
+ },
+ "weather": [
+  "météo",
+  "pleuvoir",
+  "pleut",
+  "neiger",
+  "temps fait",
+  "minuteur",
+  "réveil"
  ]
 }

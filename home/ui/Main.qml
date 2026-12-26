@@ -230,7 +230,7 @@ Window {
     Ask {
         id: ask
         // The titles of the settings, in the language of the screen.
-        places: settings.sections.map(section => ({ id: section.name, name: section.label }))
+        places: [{ id: "", name: qsTr("Settings") }, ...settings.sections.map(section => ({ id: section.name, name: section.label }))]
         onType: what => { keyboard.from = home; keyboard.ask(what) }
         onChoose: what => { sheet.from = home; sheet.ask(what) }
         onPlaceWanted: name => window.showSettings(name)

@@ -90,7 +90,7 @@ its name. Otherwise it says where one could look:
 
 | Where | What happens |
 |---|---|
-| An app, or a page of Settings | It opens |
+| An app, or a page of Settings | It opens. For timers and questions about the weather that is the weather app |
 | The radio | It opens at the stations of that kind: news, jazz, classical and seven more. A station has to be chosen there |
 | YouTube | Crumpet Browser opens YouTube's page for TVs at what it finds |
 | The web | Crumpet Browser opens the search engine that is chosen in it |
@@ -100,7 +100,17 @@ Nobody gets the words before a place was chosen, and the TV shows the very words
 "Play some jazz" opens the radio at once, which then asks its list of stations for that kind,
 as it does when somebody opens it by hand; the sentence itself does not go out. Nothing of what was typed is kept by the home screen. A child's home screen has no such button.
 
-A new way to say something is a line in `ask/`, and a sentence for it in `tests/ask.cpp`.
+A new way to say something is a line in `ask/`, and a sentence for it in `tests/ask.cpp`. The lists there:
+
+| List | What it holds |
+|---|---|
+| `start`, `end` | What an order begins or ends with. `unless` has the letters that must not follow: 放 is to play, 放松 to relax |
+| `around` | Two words with the name between them: "turn the radio on" |
+| `thens` | What joins two orders: "open YouTube and play jazz" |
+| `apps` | Other names for our own apps: "my pictures" |
+| `weather`, `asks`, `games` | Words that make a sentence one for the weather app, a question, or one about games |
+| `kinds`, `beside` | Kinds of radio stations, and words that say nothing beside them: "a jazz station" |
+| `joins`, `joinsOrTitle`, `wishes`, `i` | What ties a name to a verb in Japanese, Korean and Hindi |
 
 ### Languages
 

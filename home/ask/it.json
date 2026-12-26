@@ -7,7 +7,9 @@
    "avvia",
    "avviare",
    "vai a",
-   "vai su"
+   "vai su",
+   "entra in",
+   "vai in"
   ],
   "hear": [
    "metti",
@@ -46,7 +48,10 @@
    "vorrei",
    "qualcosa con",
    "qualcosa di",
-   "qualcosa su"
+   "qualcosa su",
+   "giocare a",
+   "giocare",
+   "gioca a"
   ],
   "polite": [
    "ciao",
@@ -67,6 +72,12 @@
    "ho voglia di",
    "mi va",
    "ho bisogno di"
+  ],
+  "get": [
+   "installa",
+   "installare",
+   "scarica",
+   "scaricare"
   ]
  },
  "end": {
@@ -85,7 +96,8 @@
    "adesso",
    "ora",
    "per me"
-  ]
+  ],
+  "get": []
  },
  "articles": [
   "un",
@@ -131,7 +143,9 @@
   "perché",
   "quale",
   "quali",
-  "che"
+  "che",
+  "timer",
+  "sveglia"
  ],
  "games": [
   "gioco",
@@ -203,5 +217,41 @@
   "su youtube",
   "in youtube",
   "da youtube"
+ ],
+ "thens": [
+  " e "
+ ],
+ "apps": {
+  "photos": [
+   "foto",
+   "fotografie",
+   "immagini"
+  ],
+  "films": [
+   "film"
+  ],
+  "live": [
+   "tv",
+   "televisione",
+   "tele"
+  ],
+  "weather": [
+   "meteo",
+   "tempo",
+   "previsioni",
+   "previsioni del tempo",
+   "orologio"
+  ]
+ },
+ "weather": [
+  "meteo",
+  "previsioni",
+  "piovere",
+  "pioverà",
+  "piove",
+  "tempo fa",
+  "tempo farà",
+  "timer",
+  "sveglia"
  ]
 }

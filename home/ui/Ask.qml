@@ -41,7 +41,7 @@ QtObject {
         case "site": return { label: qsTr("Open %1").arg(one.words.replace(/^https?:\/\//i, "")), sign: "globe" }
         case "market": return { label: qsTr("In Crumpet Market"), sign: "market", about: qsTr("Apps and games: %1").arg(one.words) }
         case "radio": return { label: qsTr("On the radio"), sign: "music", about: qsTr("Stations with this, from your country.") }
-        case "place": return { label: (places.find(place => place.id === one.id) || { name: "" }).name, sign: "settings", about: qsTr("In Settings") }
+        case "place": return { label: (places.find(place => place.id === one.id) || { name: "" }).name, sign: "settings", about: one.id ? qsTr("In Settings") : "" }
         default: { const app = apps.about(one.id); return { label: qsTr("Open %1").arg(app.name), sign: "open", about: app.about || "" } }
         }
     }
