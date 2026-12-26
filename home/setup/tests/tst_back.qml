@@ -8,10 +8,11 @@ Item {
     width: 1920; height: 1080
     property string went
     property int calledOff: 0
+    property string named
     property var called: []
     // Found by their names, as the real ones are.
     QtObject { id: apps; property var home: [{ id: "a", name: "A" }]; property var others: []; property var tools: []; property var starting: ({}); function arrived() {} function callOff() { top.calledOff++; starting = {} } function pictureOf(id) { return "" } property string opened; function site() { return opened } function startWith(id, address) { top.called = [id, address] } }
-    QtObject { id: windows; property bool atHome: true; function goHome() { top.went = "home" } property var open: [{ id: "a", window: "first", name: "A" }, { id: "b", window: "second", name: "B" }]; function goTo(window) { top.went = window } function windowOf(id) { const its = open.find(one => one.id === id); return its ? its.window : "" } }
+    QtObject { id: windows; property bool atHome: true; function goHome() { top.went = "home" } property var open: [{ id: "a", window: "first", name: "A" }, { id: "b", window: "second", name: "B" }]; function callBrowser(host, name) { top.named = host + " " + name } function goTo(window) { top.went = window } function windowOf(id) { const its = open.find(one => one.id === id); return its ? its.window : "" } }
     QtObject { id: device; property real size: 1; property bool contrast: false; property bool calm: true; property bool showTools: false; property bool suggests: false; property var refused: []; function refuse(id) { refused = [...refused, id] } property var liked: []; function like(id, on) { liked = liked.filter(one => one !== id).concat(on ? [id] : []) } property var news: ({}); property string machine }
     QtObject { id: place; property string country; property string language: "en"; property bool rightToLeft: false }
     QtObject { id: pads; property var buttons: ({}) }
@@ -84,7 +85,7 @@ Item {
                 compare(names().includes("freetv"), there, country)
             }
             // News from there, and no tile where nobody is known who shows them.
-            for (const [country, who] of [["CA", "CBC News"], ["IE", "Sky News"], ["CL", "DW News"], ["CN", ""], ["AT de", "euronews"], ["CA fr", "FRANCE 24"], ["CL es", "DW Español"], ["TW zh", "華視新聞"], ["CA zh", ""], ["RU ru", ""]]) {
+            for (const [country, who] of [["CA", "CBC News"], ["IE", "Sky News"], ["CL", "DW News"], ["CN", ""], ["AT de", "euronews"], ["CA fr", "FRANCE 24"], ["CL es", "DW Español"], ["TW zh", "華視新聞"], ["CN zh", ""], ["RU ru", ""]]) {
                 // In a language they can follow.
                 [place.country, place.language] = [...country.split(" "), "en"]
                 const news = page.starters.find(one => one.id === "tvnews")
@@ -93,6 +94,15 @@ Item {
             }
             verify(/^https:\/\/www\.youtube\.com\/tv\?a=\d+#\/channel\?c=UC1$/.test(page.anew("https://www.youtube.com/tv#/channel?c=UC1")))
             compare(page.anew("https://pluto.tv/live-tv"), "https://pluto.tv/live-tv")
+            // In Chinese nothing was found that suits everybody, so it searches, in the signs of the place.
+            for (const [country, has, words] of [["CA", "tvnews zhseries zhopera", "官方频道"], ["HK", "tvnews zhseries zhopera", "官方頻道"], ["TW", "zhseries zhopera tvnews", "官方頻道"], ["CN", "", ""], ["", "", ""]]) {
+                [place.country, place.language] = [country, "zh"]
+                const own = page.starters.filter(one => /^(tvnews|zh)/.test(one.id))
+                compare(own.map(one => one.id).sort().join(" "), has.split(" ").sort().join(" "), country)
+                verify(own.every(one => one.name && one.about && one.sign && one.colour))
+                if (words) verify(own.find(one => one.id === "zhseries").web.endsWith("+" + words))
+            }
+            verify(/^https:\/\/www\.youtube\.com\/tv\?a=\d+#\/search\?q=%E6%88%8F\+a$/.test(page.anew("https://www.youtube.com/tv#/search?q=戏+a")))
             place.country = "NL"
             for (const language of "ar de en es fr hi it ja ko pt".split(" ")) {
                 place.language = language
@@ -121,6 +131,39 @@ Item {
             page.leftFor({ id: page.browser, window: "web" })
             page.arrived(false)
             compare(page.app.id, "youtube")
+            // Asked for in words: to the tile of that site. Another one has none, so to the browser.
+            for (const [site, tile] of [["https://www.youtube.com/tv?a=1#/search?q=knitting", "youtube"], ["https://example.org/", page.browser], ["", page.browser]]) {
+                page.toStart()
+                page.go("bar")
+                apps.opened = site
+                page.leftFor({ id: page.browser, window: "web" })
+                page.arrived(false)
+                compare(page.at + " " + page.app.id, "home " + tile)
+            }
+            apps.opened = ""
+            // One that nobody likes yet, from "Get started".
+            page.go("start")
+            page.rowOf("start").goTo("freetv")
+            keyClick(Qt.Key_Return)
+            compare(top.called[0], page.browser)
+            page.leftFor({ id: page.browser, window: "web" })
+            page.arrived(false)
+            compare(page.at + " " + page.app.id, "start freetv")
+            page.go("start")
+            page.rowOf("start").goTo("sites")
+            page.leftFor({ id: page.browser, window: "web" })
+            page.arrived(false)
+            compare(page.at + " " + page.app.id, "start sites")
+            // Its page in Crumpet Market.
+            apps.others = [{ id: "io.github.oncrumpet.market", name: "Crumpet Market" }]
+            page.go("start")
+            page.rowOf("start").goTo("net.supertuxkart.SuperTuxKart")
+            page.leftFor({ id: "io.github.oncrumpet.market", window: "market" })
+            page.arrived(false)
+            compare(page.at + " " + page.app.id, "start net.supertuxkart.SuperTuxKart")
+            apps.others = []
+            page.toStart()
+            keyClick(Qt.Key_Right)
             // The radio is not on the row itself.
             const others = apps.others
             apps.others = [...others, { id: page.radio, name: "Crumpet Radio" }]
@@ -215,10 +258,46 @@ Item {
             compare(press(Object.assign({}, page.ideas.find(one => one.id === "tvnews"), { web: tube.web + "#/channel?c=x" })), browser)
             apps.opened = tube.web + "?a=1#/channel?c=x"
             compare(press(tube), browser)
+            // A search leads back to the video that was chosen there, and only that one does. Its address comes back with its signs.
+            place.language = "zh"; place.country = "CA"
+            const [series, opera] = ["zhseries", "zhopera"].map(id => page.ideas.find(one => one.id === id))
+            apps.opened = series.web.replace("#", "?a=1#")
+            compare(press(series), "third")
+            compare(press(opera), browser)
+            compare(press(tube), "third")
+            place.language = "en"; place.country = ""
+            // From its first page after all: at once, also right after it was opened.
+            for (const at of [0, Date.now()]) {
+                page.cameBackAt = at
+                top.called = []; top.went = ""
+                page.begin(tube, true)
+                compare(top.called[0], browser)
+                compare(top.went, "")
+            }
             // Opened in the browser itself.
             apps.opened = ""
             compare(press(tube), "third")
             windows.open = before
+            playing.now = ({})
+        }
+        function test_theBrowserIsCalledAfterItsVideo() {
+            top.named = ""
+            playing.now = { id: "a", title: "example.org" }
+            compare(top.named, "")
+            playing.now = { id: page.browser, title: "youtube.com" }
+            compare(top.named, "youtube.com YouTube")
+            // The radio plays now. The browser is still where it was.
+            playing.now = { id: "a", title: "Radio 4" }
+            compare(top.named, "youtube.com YouTube")
+            playing.now = { id: page.browser, title: "example.org" }
+            compare(top.named, "example.org example.org")
+            playing.now = { id: page.browser, title: "example.xn--p1ai" }
+            compare(top.named, "example.xn--p1ai example.xn--p1ai")
+            // What does not look like a site is no name for it, and the one before is wrong by then.
+            for (const title of ["Mr. Smith goes", "192.168.1.7"]) {
+                playing.now = { id: page.browser, title: title }
+                compare(top.named, title + " ")
+            }
             playing.now = ({})
         }
         function test_whatPlaysIsSaidWithItsApp() {

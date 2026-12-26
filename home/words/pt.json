@@ -650,7 +650,6 @@
  "Open Photos": "Abrir Fotos",
  "Take the picture away": "Remover a imagem",
  "%1 is as you left it": "%1 está como você deixou",
- "For its first page, press Home and open it again at once.": "Para ver a primeira página, aperte Home e abra de novo em seguida.",
  "Best for this TV": "Ideal para esta TV",
  "%1. The TV names it itself.": "%1. É a própria TV que indica.",
  "The TV names it itself.": "É a própria TV que indica.",
@@ -691,5 +690,7 @@
  "Erase the download": "Apagar o download",
  "The TV is finding out whether it can listen.": "A TV está verificando se consegue ouvir.",
  "Choose “Find something” to try it again.": "Escolha “Encontrar algo” para tentar de novo.",
- "This TV was too slow the last time. It can try again without a new download.": "Esta TV foi lenta demais da última vez. Ela pode tentar de novo sem outro download."
+ "This TV was too slow the last time. It can try again without a new download.": "Esta TV foi lenta demais da última vez. Ela pode tentar de novo sem outro download.",
+ "For its first page, hold OK on it on the home screen.": "Para a primeira página, segure OK sobre ele na tela inicial.",
+ "Start from its first page": "Começar pela primeira página"
 }

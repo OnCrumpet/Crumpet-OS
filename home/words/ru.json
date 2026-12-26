@@ -650,7 +650,6 @@
  "Open Photos": "Открыть «Фото»",
  "Take the picture away": "Убрать картинку",
  "%1 is as you left it": "%1: всё как было",
- "For its first page, press Home and open it again at once.": "Чтобы открыть первую страницу, нажмите Home и сразу откройте снова.",
  "Best for this TV": "Лучшее для этого телевизора",
  "%1. The TV names it itself.": "%1. Его называет сам телевизор.",
  "The TV names it itself.": "Его называет сам телевизор.",
@@ -691,5 +690,7 @@
  "Erase the download": "Удалить загруженное",
  "The TV is finding out whether it can listen.": "Телевизор проверяет, может ли он слушать.",
  "Choose “Find something” to try it again.": "Выберите «Найти что-нибудь», чтобы попробовать снова.",
- "This TV was too slow the last time. It can try again without a new download.": "В прошлый раз этот телевизор был слишком медленным. Можно попробовать снова без новой загрузки."
+ "This TV was too slow the last time. It can try again without a new download.": "В прошлый раз этот телевизор был слишком медленным. Можно попробовать снова без новой загрузки.",
+ "For its first page, hold OK on it on the home screen.": "Чтобы открыть первую страницу, удерживайте на нём OK на главном экране.",
+ "Start from its first page": "Начать с первой страницы"
 }

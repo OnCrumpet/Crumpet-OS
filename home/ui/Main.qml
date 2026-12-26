@@ -125,7 +125,7 @@ Window {
         // Once is enough to know it.
         property bool toldOfReturn: false
         onCameBack: name => {
-            if (!toldOfReturn) notes.say({ topic: "return", icon: "dialog-information", title: qsTr("%1 is as you left it").arg(name), text: qsTr("For its first page, press Home and open it again at once.") })
+            if (!toldOfReturn) notes.say({ topic: "return", icon: "dialog-information", title: qsTr("%1 is as you left it").arg(name), text: qsTr("For its first page, hold OK on it on the home screen.") })
             toldOfReturn = true
         }
     }
@@ -619,17 +619,18 @@ Window {
             { label: qsTr("Remove it"), sign: "bin", danger: true, about: browser ? qsTr("Its page may still be open in Crumpet Browser.") : "", run: away }] })
     }
     function options(app, isWindow, group) {
+        const afresh = app.web && home.stopped(app) ? [{ label: qsTr("Start from its first page"), sign: "restart", run: () => home.begin(app, true) }] : []
         if (app.idea) {
             sheet.from = home
             sheet.ask({ title: app.name, text: app.about, choices: [
-                { label: qsTr("Open"), sign: "open", run: () => home.begin(app) },
+                { label: qsTr("Open"), sign: "open", run: () => home.begin(app) }, ...afresh,
                 { label: qsTr("Take it off this row"), sign: "minus", about: device.suggests ? qsTr("It goes back to “Get started”.") : qsTr("It can come back under Settings, Home screen."), run: () => device.like(app.id, false) }] })
             return
         }
         if (group === "start") {
             sheet.from = home
             sheet.ask({ title: app.name, text: app.about, choices: [
-                { label: qsTr("Open"), sign: "open", run: () => home.begin(app) },
+                { label: qsTr("Open"), sign: "open", run: () => home.begin(app) }, ...afresh,
                 ...(app.web || app.station || app.offered ? [{ label: qsTr("Put it on the first row"), sign: "plus", run: () => device.like(app.id, true) }] : []),
                 { label: qsTr("Take it off this row"), sign: "minus", run: () => device.refuse(app.id) },
                 { label: qsTr("Take this row away"), sign: "minus", about: qsTr("It can come back under Settings, Home screen."), run: () => device.suggests = false }] })

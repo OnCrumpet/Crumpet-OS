@@ -650,7 +650,6 @@
  "Open Photos": "打开“照片”",
  "Take the picture away": "移除图片",
  "%1 is as you left it": "%1 保持您离开时的样子",
- "For its first page, press Home and open it again at once.": "要打开首页，请按主页键，然后立即再次打开。",
  "Best for this TV": "最适合此电视",
  "%1. The TV names it itself.": "%1。这是电视自己给出的。",
  "The TV names it itself.": "这是电视自己给出的。",
@@ -691,5 +690,7 @@
  "Erase the download": "删除下载的内容",
  "The TV is finding out whether it can listen.": "电视正在检查自己能不能听。",
  "Choose “Find something” to try it again.": "选择“找点什么”再试一次。",
- "This TV was too slow the last time. It can try again without a new download.": "这台电视上次太慢。不用重新下载就可以再试一次。"
+ "This TV was too slow the last time. It can try again without a new download.": "这台电视上次太慢。不用重新下载就可以再试一次。",
+ "For its first page, hold OK on it on the home screen.": "要打开首页，请在主屏幕上对它长按 OK。",
+ "Start from its first page": "从首页开始"
 }

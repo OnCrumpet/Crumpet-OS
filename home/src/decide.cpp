@@ -2,6 +2,7 @@
 #include <QRegularExpression>
 #include <algorithm>
 #include <QSet>
+#include <QUrl>
 #include <QtMath>
 
 namespace decide {
@@ -62,6 +63,12 @@ QStringList namesOf(const QList<std::pair<QString, QString>> &windows)
         names << (same > 1 && !title.trimmed().isEmpty() ? title : app);
     }
     return names;
+}
+
+bool isStillOn(const QString &host, bool opened, const QString &now)
+{
+    const QString at = QUrl(now).host();
+    return !opened || at == host || at.endsWith(u'.' + host);
 }
 
 bool isWebApp(const QString &id)
