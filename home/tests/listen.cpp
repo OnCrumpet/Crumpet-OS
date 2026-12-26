@@ -381,8 +381,14 @@ private Q_SLOTS:
         QVERIFY(!it->ready() && !it->begun());
         QCOMPARE(it->got(), -1);
         QCOMPARE(QFile::exists(dir->filePath("kept/small.bin")), weak);
-        if (weak)
+        if (weak) {
+            // With an update that brings another one, nothing of this counts.
+            const QByteArray list = read(u"speech/models"_s);
+            write(u"speech/models"_s, QByteArray(list).replace("small.bin 5", "newer.bin 5"));
+            QVERIFY(!listen(false)->weak());
+            write(u"speech/models"_s, list);
             write(u"speech/get"_s, "#!/bin/bash\nexit 1\n"); // Nothing is fetched again.
+        }
         // Somebody wants to try it once more, perhaps after an update.
         write(u"bin/whisper-cli"_s, works);
         it->get();

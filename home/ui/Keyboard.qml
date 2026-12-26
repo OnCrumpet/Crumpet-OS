@@ -79,7 +79,7 @@ FocusScope {
     property bool early: false
     onWholeChanged: early = false
     function ask(what) {
-        title = what.title; about = typeof what.about === "function" ? Qt.binding(what.about) : what.about || ""; secret = !!what.secret; pad = !!what.pad; address = !!what.address; least = what.least || 0; leads = !!what.leads; done = what.done
+        title = what.title; about = typeof what.about === "function" ? Qt.binding(what.about) : what.about || ""; aboutAloud = about; secret = !!what.secret; pad = !!what.pad; address = !!what.address; least = what.least || 0; leads = !!what.leads; done = what.done
         no = what.no || null; topic = what.topic || ""; finishes = what.finish || qsTr("Join")
         text = what.text || ""; sound = ""; seen = early = false; capital = !!what.capital; marks = false
         // A name is written in one's own letters, a password hardly ever.

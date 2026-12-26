@@ -143,10 +143,14 @@ bool Listen::able() const
     return !m_name.isEmpty() && !QStandardPaths::findExecutable(u"whisper-cli"_s).isEmpty() && !QStandardPaths::findExecutable(u"pw-record"_s).isEmpty();
 }
 
+bool Listen::here() const
+{
+    return m_size && QFileInfo(file()).size() == m_size;
+}
+
 bool Listen::ready() const
 {
-    // It only gets its name once it is whole and its sum is right.
-    return able() && QFileInfo(file()).size() == m_size && m_settings.value("speech/tried").toString() == m_name;
+    return able() && here() && m_settings.value("speech/tried").toString() == m_name;
 }
 
 int Listen::got() const
@@ -249,7 +253,7 @@ void Listen::get()
     m_settings.setValue("speech/comes", true);
     m_settings.sync(); // Also for when the power goes.
     // Here already, but the TV was turned off before it was tried.
-    if (QFileInfo(file()).size() == m_size) {
+    if (here()) {
         tryOut();
         return;
     }

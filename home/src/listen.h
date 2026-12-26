@@ -42,7 +42,7 @@ public:
     double level() const { return m_ear ? m_ear->level() : 0; }
     int got() const;
     bool begun() const { return got() < 0 && m_settings.value("speech/comes", false).toBool(); }
-    bool weak() const { return m_settings.value("speech/weak", false).toBool(); }
+    bool weak() const { return here() && m_settings.value("speech/weak", false).toBool(); }
     int size() const { return int((m_size + 500000) / 1000000); }
     QString from() const { return m_from; }
     bool offered() const { return m_settings.value("speech/offered", false).toBool(); }
@@ -82,6 +82,8 @@ private:
     static void stop(QProcess &one);
     void arrived(const QString &why);
     void read();
+    /// It only gets its name once it is whole and its sum is right.
+    bool here() const;
     QStringList how(const QString &language, const QString &hint) const;
     void end();
     QString file() const { return m_kept + u'/' + m_name; }
