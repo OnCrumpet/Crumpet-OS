@@ -652,5 +652,7 @@
  "%1 is as you left it": "%1 está como você deixou",
  "For its first page, hold OK on it on the home screen.": "Para a primeira página, segure OK sobre ele na tela inicial.",
  "Start from its first page": "Começar pela primeira página",
- "Goes on where you stopped. For its first page, hold OK.": "Continua de onde você parou. Para a primeira página, segure OK."
+ "Goes on where you stopped. For its first page, hold OK.": "Continua de onde você parou. Para a primeira página, segure OK.",
+ "%1. Press OK there before any arrow: that fills the screen.": "%1. Lá, pressione OK antes de qualquer seta: a imagem ocupa a tela inteira.",
+ "It has stopped. OK leads back to it.": "Parou. OK leva de volta."
 }

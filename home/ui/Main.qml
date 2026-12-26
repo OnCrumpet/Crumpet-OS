@@ -636,8 +636,12 @@ Window {
             return
         }
         if (group === "home") {
-            if (apps.home.length > 1) choices.push({ label: qsTr("Move it"), sign: "right", run: () => home.moving = app.id })
-            choices.push({ label: qsTr("Take it off this row"), sign: "minus", about: qsTr("It stays installed, under More apps."), run: () => apps.removeFromHome(app.id) })
+            if (apps.home.length > 1) choices.push({ label: qsTr("Move it"), sign: "right", run: () => {
+                // It stood in front because somebody likes it. From there it goes where they want it.
+                if (home.liked.some(one => one.id === app.id)) { for (let at = apps.home.findIndex(one => one.id === app.id); at > 0; at--) apps.move(app.id, -1); device.like(app.id, false) }
+                home.moving = app.id
+            } })
+            choices.push({ label: qsTr("Take it off this row"), sign: "minus", about: qsTr("It stays installed, under More apps."), run: () => { device.like(app.id, false); apps.removeFromHome(app.id) } })
         } else if (!isWindow) {
             choices.push({ label: qsTr("Put it on the first row"), sign: "plus", run: () => apps.addToHome(app.id) })
         }
