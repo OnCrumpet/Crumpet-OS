@@ -68,6 +68,7 @@ FocusScope {
         if (open) windows.goTo(open)
     }
     readonly property var shown: groups.filter(group => group.list.length > 0)
+    readonly property bool hasNews: !!device.news.title // Not whether it is seen: nothing is, behind the settings.
     property string at: "home"                     // the row, "bar" or "news"
     property string lastRow: "home"
     readonly property int row: Math.max(0, shown.findIndex(group => group.name === lastRow))
@@ -129,7 +130,7 @@ FocusScope {
         if (closed && wasAt) {
             if (wasAt.id && rowOf("home")) rowOf("home").goTo(wasAt.id)
             lastRow = wasAt.row
-            const there = wasAt.at === "bar" || (wasAt.at === "news" && news.visible) || shown.some(group => group.name === wasAt.at)
+            const there = wasAt.at === "bar" || (wasAt.at === "news" && hasNews) || shown.some(group => group.name === wasAt.at)
             mark(there ? wasAt.at : shown.length ? shown[0].name : "bar")
             Qt.callLater(mend)
         }
@@ -142,9 +143,9 @@ FocusScope {
     }
     function stepBy(by) {
         const next = row + by
-        if (at === "bar" && by > 0 && news.visible) go("news")
+        if (at === "bar" && by > 0 && hasNews) go("news")
         else if (at === "bar" || at === "news") { if (by < 0) go("bar"); else if (shown.length) go(shown[row].name) }
-        else if (next < 0) go(news.visible ? "news" : "bar")
+        else if (next < 0) go(hasNews ? "news" : "bar")
         else if (next < shown.length) {
             // Straight up or down, to what is there on the screen.
             const from = rowOf(at), to = rowOf(shown[next].name), middle = from ? from.middle() : 0
@@ -154,9 +155,11 @@ FocusScope {
         }
     }
     // A row that was on may be gone: the last open app closed. So may the news, once it was read.
+    // Only while the keys are here: the settings or the menu may have them. It looks again when they come back.
     function mend() {
-        if (at === "news" && !news.visible) toStart()
-        else if (activeFocus && at !== "news" && at !== "bar" && shown.length && !shown.some(g => g.name === at)) go(shown[Math.min(row, shown.length - 1)].name)
+        if (!activeFocus) return
+        if (at === "news" && !hasNews) toStart()
+        else if (at !== "news" && at !== "bar" && shown.length && !shown.some(g => g.name === at)) go(shown[Math.min(row, shown.length - 1)].name)
     }
     onShownChanged: Qt.callLater(mend)
     onActiveFocusChanged: Qt.callLater(mend)
@@ -203,7 +206,7 @@ FocusScope {
             width: parent.width
             text: page.app ? page.app.name : ""
             // With large words there is no room for both, and the name is under its tile too.
-            opacity: news.visible && page.heroAt < 206 ? 0 : 1
+            opacity: hasNews && page.heroAt < 206 ? 0 : 1
             font { pixelSize: (hints.few ? 56 : 76) * Look.u; weight: Font.Bold; letterSpacing: -1.5 * Look.u }
             // Arabic letters take taller lines, and the last one would lie over the title of the row.
             lineHeightMode: hero.brief ? Text.FixedHeight : Text.ProportionalHeight
@@ -263,7 +266,7 @@ FocusScope {
         readonly property var open: page.app && page.at !== "bar" && page.lastRow !== "open" && page.lastRow !== "start" ? windows.open.find(w => w.id === page.app.id) : null
         readonly property real room: page.rowsAt - 150 - 36
         readonly property bool twice: page.row + 1 < page.shown.length && page.shown[page.row + 1].name === "open"
-        visible: !!open && !twice && before.status === Image.Ready && room >= 200 && !news.visible
+        visible: !!open && !twice && before.status === Image.Ready && room >= 200 && !hasNews
         anchors { right: parent.right; rightMargin: Look.side }
         y: 150 * Look.u
         height: Math.min(340, room) * Look.u
@@ -326,7 +329,7 @@ FocusScope {
     Rectangle {
         id: news
         readonly property bool chosen: activeFocus
-        visible: !!device.news.title
+        visible: page.hasNews
         onVisibleChanged: Qt.callLater(page.mend)
         x: Look.side
         y: 138 * Look.u

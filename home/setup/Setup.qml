@@ -340,7 +340,7 @@ Window {
                 }
             }
             Words { width: parent.width; text: window.heading; wrapMode: Text.Wrap; font { pixelSize: 56 * Look.u / Math.sqrt(device.size); weight: Font.Bold } }
-            Words { width: parent.width; visible: text !== ""; text: window.about; color: Look.dim; wrapMode: Text.Wrap; font.pixelSize: 28 * Look.u * (window.page === "looks" ? Math.max(1, 1.4 / device.size) : 1) } // Before it is chosen, also for who needs it larger.
+            Words { width: parent.width; visible: text !== ""; text: window.about; color: Look.dim; wrapMode: Text.Wrap; font.pixelSize: 28 * Look.u * (window.page === "looks" ? 1.4 / Math.sqrt(device.size) : 1) } // Before it is chosen, also for who needs it larger.
             Words { width: parent.width; visible: text !== ""; text: window.trouble; color: Look.bad; wrapMode: Text.Wrap; font.pixelSize: 26 * Look.u }
             Words { width: parent.width; visible: offer.talking; text: qsTr("Press any button to silence the voice."); color: Look.accent; wrapMode: Text.Wrap; font.pixelSize: 28 * Look.u }
         }

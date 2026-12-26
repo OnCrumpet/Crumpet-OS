@@ -15,6 +15,7 @@ Item {
     QtObject { id: playing; property bool plays: false; property var now: ({}) }
     QtObject { id: pads; property var buttons: ({}) }
     QtObject { id: windows; property bool atHome: true }
+    Item { id: other }
     TopBar { id: bar; width: parent.width; focus: true; onWanted: what => top.went = what }
 
     TestCase {
@@ -58,6 +59,21 @@ Item {
             tryVerify(() => !bar.buttons.some(b => b.what === "playing"))
             compare(press(), "network")
             for (let i = 0; i < 2; i++) keyClick(Qt.Key_Right)
+        }
+        function test_aShortTitleIsLargeAgain() {
+            top.width = 1200 // As wide as a TV is with the largest letters.
+            playing.now = { title: "Jazz London" }
+            playing.plays = true
+            const title = () => { let found = null; const look = one => { for (const child of one.children) { if (child.text === "Jazz London") found = child; look(child) } }; look(bar); return found }
+            other.forceActiveFocus()
+            tryVerify(() => title() !== null)
+            const large = title().font.pixelSize
+            bar.forceActiveFocus()
+            tryVerify(() => title().font.pixelSize < large)
+            other.forceActiveFocus()
+            tryCompare(title().font, "pixelSize", large)
+            bar.forceActiveFocus()
+            top.width = 1920
         }
         function test_theDateShowsFromBothSides() {
             const date = () => { let found = null; const look = one => { for (const child of one.children) { if (child.text === device.date) found = child; look(child) } }; look(bar); return found }

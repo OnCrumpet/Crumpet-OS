@@ -18,6 +18,7 @@ Item {
     QtObject { id: family; property bool works: false; property bool canPin: false; property var children: [] }
     QtObject { id: playing; property bool plays: false; property var now: ({}) }
     HomePage { id: page; anchors.fill: parent; focus: true }
+    Item { id: other }
 
     TestCase {
         name: "Back"
@@ -67,6 +68,24 @@ Item {
             device.refused = []
             device.suggests = false
             apps.home = before
+        }
+        function test_theNewsGoesAndTakesNoKeysFromOthers() {
+            device.news = { title: "Something is new" }
+            page.go("news")
+            // The settings hide this page.
+            other.forceActiveFocus()
+            page.visible = false
+            wait(20)
+            verify(other.activeFocus)
+            page.visible = true
+            page.forceActiveFocus()
+            compare(page.at, "news")
+            wait(20)
+            compare(page.at, "news")
+            device.news = ({})
+            tryCompare(page, "at", "home")
+            keyClick(Qt.Key_Escape)
+            compare(top.went, "first")
         }
         function test_newsOpensTheRadioAtItsNews() {
             const radio = "io.github.oncrumpet.radio", before = windows.open
