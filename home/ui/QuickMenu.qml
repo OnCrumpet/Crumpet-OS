@@ -41,10 +41,12 @@ Window {
     // What is open first: the line of the app before this one would go for a moment, and with it the remote.
     function look() { opened = [...windows.open]; atHome = windows.atHome; apart = corner.atHome.width > 0; stops = !!front?.id && pointer.stopsUnderMenu(front.id); aside = stops && !pointer.fits(front.id) }
     // An app that was still starting came up under it. Without this the menu went on as over the home screen, with nothing to close the app.
-    // The remote stays on its line, or on the first one if nobody has moved it yet.
-    readonly property bool came: open && atHome && !windows.atHome && windows.open.length > 0 && windows.open[0].window === windows.front
-    onCameChanged: if (came) Qt.callLater(() => { if (!came) return; const still = lines.atFirst(); look(); if (still) lines.toFirst() })
-    function show() { look(); plays = canPlay; played = playing.now; chose = sound.outputs.length > 1; batteries.look(); sheetless(); giving.stop(); open = true; visible = true; keys.take(menu); lines.toFirst(); lines.forceActiveFocus() }
+    // The remote stays on its line, or goes to the first one if nobody has pressed anything yet: "Volume" is
+    // the first over the home screen, and who is at it would leave the app with the next press. The same once a window that only said "loading" is gone.
+    readonly property bool came: open && !windows.atHome && windows.open.length > 0 && windows.open[0].window === windows.front
+        && (!front || !windows.open.some(one => one.window === front.window))
+    onCameChanged: if (came) Qt.callLater(() => { if (!came) return; sure = ""; look(); if (!lines.used) lines.toFirst() })
+    function show() { look(); plays = canPlay; played = playing.now; chose = sound.outputs.length > 1; batteries.look(); sheetless(); giving.stop(); open = true; visible = true; keys.take(menu); lines.toFirst(); lines.used = false; lines.forceActiveFocus() }
     // The game shows its own menu now. The remote would begin on what is under the pointer, such as "start again".
     function hide() { if (open) { if (aside) pointer.outOfTheWay(); open = false; giving.restart() } }
     // A little later, or the app would get the end of the press that closed the menu.

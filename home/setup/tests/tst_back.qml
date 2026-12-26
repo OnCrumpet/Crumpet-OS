@@ -149,6 +149,11 @@ Item {
             page.leftFor({ id: page.browser, window: "web" })
             page.arrived(false)
             compare(page.at + " " + page.app.id, "start freetv")
+            page.go("start")
+            page.rowOf("start").goTo("sites")
+            page.leftFor({ id: page.browser, window: "web" })
+            page.arrived(false)
+            compare(page.at + " " + page.app.id, "start sites")
             page.toStart()
             keyClick(Qt.Key_Right)
             // The radio is not on the row itself.
@@ -278,9 +283,13 @@ Item {
             compare(top.named, "youtube.com YouTube")
             playing.now = { id: page.browser, title: "example.org" }
             compare(top.named, "example.org example.org")
-            // What does not look like a site is no name for it.
-            playing.now = { id: page.browser, title: "Mr. Smith goes" }
-            compare(top.named, "example.org example.org")
+            playing.now = { id: page.browser, title: "example.xn--p1ai" }
+            compare(top.named, "example.xn--p1ai example.xn--p1ai")
+            // What does not look like a site is no name for it, and the one before is wrong by then.
+            for (const title of ["Mr. Smith goes", "192.168.1.7"]) {
+                playing.now = { id: page.browser, title: title }
+                compare(top.named, title + " ")
+            }
             playing.now = ({})
         }
         function test_whatPlaysIsSaidWithItsApp() {

@@ -58,11 +58,42 @@ Item {
         // Somebody counts their way down: the remote stays on its line.
         function test_theRemoteStaysWhereItWas() {
             begin()
-            lines().step(1)
+            keyClick(Qt.Key_Down)
             compare(menu.list[lines().currentIndex].label, "Old")
             comes()
             tryVerify(() => labels().includes("Close New"))
             compare(menu.list[lines().currentIndex].label, "Old")
+        }
+        // The next press would leave the app that has just come.
+        function test_whoIsAtTheVolumeStaysThere() {
+            begin()
+            keyClick(Qt.Key_Left)
+            comes()
+            tryVerify(() => labels().includes("Close New"))
+            compare(menu.list[lines().currentIndex].label, "Volume")
+        }
+        // The line that turns the device off asks again, and the remote does not land on another one.
+        function test_turningOffIsAskedAnew() {
+            begin()
+            lines().used = true
+            lines().currentIndex = lines().stay = menu.list.findIndex(line => line.label === "Turn off")
+            menu.list[lines().currentIndex].run()
+            compare(menu.sure, "off")
+            comes()
+            tryVerify(() => labels().includes("Close New"))
+            compare(menu.sure, "")
+            compare(menu.list[lines().currentIndex].label, "Turn off")
+        }
+        // Some show a small window first, which cannot be closed any more once it is gone.
+        function test_aFirstWindowThatGoes() {
+            begin()
+            comes()
+            tryVerify(() => labels().includes("Close New"))
+            windows.open = [{ id: "org.example.New", window: "main", name: "New", app: "New" }, ...windows.open.slice(1)]
+            windows.front = "main"
+            tryVerify(() => menu.front.window === "main")
+            menu.list.find(line => line.label === "Close New").run()
+            compare(top.closed, ["main"])
         }
         // Another app that opens while one was there before adds nothing under somebody's thumb.
         function test_overAnAppNothingChanges() {

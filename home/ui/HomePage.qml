@@ -72,8 +72,12 @@ FocusScope {
             && (one.web.includes("#/search") ? last === one.web : !one.web.includes("#") && !last.includes("#/channel"))
     }
     /// What the window of the browser is called: the site with the last video there. Who pressed "YouTube" never opened a "Crumpet Browser".
-    readonly property string videoSite: playing.now.id === browser && /^[^\s\/]+\.[a-z]+$/.test(playing.now.title || "") ? playing.now.title : ""
-    onVideoSiteChanged: if (videoSite) windows.callBrowser(videoSite, ({ "youtube.com": "YouTube", "pluto.tv": "Pluto TV" })[videoSite] || videoSite)
+    readonly property string videoSite: playing.now.id === browser ? playing.now.title || "" : ""
+    onVideoSiteChanged: {
+        if (!videoSite) return // The radio plays, or nothing does. The browser is where it was.
+        const isSite = /^[^\s\/]+\.[^\s\/.]*[a-z][^\s\/.]*$/.test(videoSite) // not a number, nor the title of a film
+        windows.callBrowser(videoSite, !isSite ? "" : ({ "youtube.com": "YouTube", "pluto.tv": "Pluto TV" })[videoSite] || videoSite)
+    }
     signal cameBack(string name)
     property real cameBackAt: 0
     /// `afresh`: from its first page, whatever was stopped there.
@@ -153,7 +157,7 @@ FocusScope {
     function leftFor(one) {
         moving = ""
         const first = rowOf("home"), open = rowOf("open")
-        const pressed = rowOf(at), opens = a => one.id === (a.web ? browser : a.station ? radio : "")
+        const pressed = rowOf(at), opens = a => one.id === (a.web !== undefined ? browser : a.station ? radio : a.ours || a.find ? a.id : "")
         if (!wasAt) wasAt = { at: at, row: lastRow, id: first && first.chosen ? first.chosen.id : "", pressed: pressed && pressed.chosen ? pressed.chosen.id : "" }
         // It was started here, also as a website in the browser.
         if (wasAt.at === "home" && windows.windowOf(wasAt.id) === one.window) { first.goTo(wasAt.id); mark("home") }

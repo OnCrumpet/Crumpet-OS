@@ -47,8 +47,9 @@ bool mayLeave(const QString &id, const QString &path, const QStringList &allowed
 /// Whether this is how the service names a child: it becomes the name of a folder.
 bool isChild(const QString &id);
 
-/// Whether the browser is still where a video of `host` was: `then` is the address that was opened last at that time, `now` the last one.
-bool isStillOn(const QString &host, const QString &then, const QString &now);
+/// Whether the browser is still where a video of `host` was: `opened`: something was opened in it from the home
+/// screen since, `now` the last address, or nothing for its own first page.
+bool isStillOn(const QString &host, bool opened, const QString &now);
 
 /// What to call the windows that are open: by their app, and those of one app by their own titles,
 /// where they have one. Each is {name of the app, title}.

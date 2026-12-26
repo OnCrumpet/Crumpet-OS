@@ -887,13 +887,13 @@ private Q_SLOTS:
     }
     void theBrowserIsCalledAfterItsSite()
     {
-        const QString tube = QStringLiteral("youtube.com"), then = QStringLiteral("https://www.youtube.com/tv");
-        QVERIFY(isStillOn(tube, then, then));
-        QVERIFY(isStillOn(tube, then, QStringLiteral("https://www.youtube.com/tv?a=1#/search?q=knitting")));
-        QVERIFY(!isStillOn(tube, then, QStringLiteral("https://pluto.tv/live-tv")));
-        QVERIFY(!isStillOn(tube, then, QStringLiteral("https://notyoutube.com/")));
-        QVERIFY(!isStillOn(tube, then, QString())); // its own first page
-        QVERIFY(isStillOn(tube, QString(), QString())); // somebody went there in the browser itself
+        const QString tube = QStringLiteral("youtube.com"), same = QStringLiteral("https://www.youtube.com/tv?a=1#/search?q=knitting");
+        QVERIFY(isStillOn(tube, false, same));
+        QVERIFY(isStillOn(tube, true, same));
+        QVERIFY(isStillOn(tube, false, QStringLiteral("https://pluto.tv/live-tv"))); // somebody went there in the browser itself
+        QVERIFY(!isStillOn(tube, true, QStringLiteral("https://pluto.tv/live-tv")));
+        QVERIFY(!isStillOn(tube, true, QStringLiteral("https://notyoutube.com/")));
+        QVERIFY(!isStillOn(tube, true, QString())); // its own first page
     }
     void windowsOfOneAppAreToldApart()
     {

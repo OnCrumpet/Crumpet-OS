@@ -437,13 +437,16 @@ void Windows::activated()
 
 void Windows::callBrowser(const QString &host, const QString &name)
 {
-    m_site = {host, name, m_apps->site()};
+    // Another player was asked about in between, and the last video in the browser is the same one. Something else may be open there.
+    if (host == m_site.host)
+        return;
+    m_site = {host, name, m_apps->sites()};
     update();
 }
 
 QString Windows::shownAs(const Open &open, const QVariantMap &app) const
 {
-    if (open.app == ourBrowser && !m_site.name.isEmpty() && decide::isStillOn(m_site.host, m_site.then, m_apps->site()))
+    if (open.app == ourBrowser && !m_site.name.isEmpty() && decide::isStillOn(m_site.host, m_site.sites != m_apps->sites(), m_apps->site()))
         return m_site.name;
     return app.value(u"name"_s, open.window->title()).toString();
 }

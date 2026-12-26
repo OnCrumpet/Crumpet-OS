@@ -65,10 +65,10 @@ QStringList namesOf(const QList<std::pair<QString, QString>> &windows)
     return names;
 }
 
-bool isStillOn(const QString &host, const QString &then, const QString &now)
+bool isStillOn(const QString &host, bool opened, const QString &now)
 {
     const QString at = QUrl(now).host();
-    return now == then || at == host || at.endsWith(u'.' + host);
+    return !opened || at == host || at.endsWith(u'.' + host);
 }
 
 bool isWebApp(const QString &id)
