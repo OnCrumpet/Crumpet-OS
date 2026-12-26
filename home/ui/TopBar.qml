@@ -28,10 +28,19 @@ FocusScope {
     // Up to where the buttons begin, from whichever side one reads.
     readonly property real free: width - Look.side - view.width
     // Not in the list: it would be made anew with every song.
+    readonly property string heard: playing.plays ? playing.now.title || playing.now.app || "" : before
+    property string before
+    onHeardChanged: before = heard
+    // A radio may only stop to load. The button stays for as long as the remote is on it.
     readonly property bool plays: playing.plays
-    readonly property string heard: plays ? playing.now.title || playing.now.app || "" : ""
+    property bool played: false
+    function look() { played = plays || (activeFocus && at === "playing") }
+    Component.onCompleted: look()
+    onPlaysChanged: look()
+    onActiveFocusChanged: Qt.callLater(look)
+    onAtChanged: Qt.callLater(look) // Not before the remote has moved on.
     readonly property var buttons: [
-        ...(plays ? [{ what: "playing", sign: "music", say: qsTr("Playing now"), quiet: true }] : []),
+        ...(played ? [{ what: "playing", sign: "music", say: qsTr("Playing now"), quiet: true }] : []),
         ...(device.update === "restart" ? [{ what: "update", sign: "update", label: qsTr("Update ready") }]
           : device.update === "installing" ? [{ what: "update", sign: "update", label: device.updateDone + "%" }] : []),
         ...(family.children.length ? [{ what: "who", sign: "people", label: "", say: qsTr("Who is watching") }] : []),

@@ -70,6 +70,21 @@ bool mayBeFrom(const QStringList &awaited, const QString &name, const QStringLis
 /// stays, and Market lists it until it is removed there too.
 bool isOnlyAnEntry(const QString &id);
 
+/// An open window, for closesWith().
+struct Opened {
+    QString app;           ///< the one that it names itself, or empty
+    QString unit;          ///< the one that its program was started as
+    QString title;
+    QString titleBefore;   ///< where it had another one until a moment ago
+    bool front = false;    ///< somebody uses it, or another window of its app
+};
+/// Whether a window is asked to close when `app`, called `name`, is no longer on this device. `asked`: it was
+/// removed from the home screen, which is in front then.
+bool closesWith(const QString &app, const QString &name, bool asked, const Opened &window);
+/// Whether a desktop entry, by what it says under X-Flatpak-RenamedFrom, is `app` with another id. An update
+/// can give it one.
+bool wasCalled(const QString &renamedFrom, const QString &app);
+
 /// Whether children can wish for this game before it is on the device: those in ui/Games.qml.
 bool isWishedFor(const QString &id);
 

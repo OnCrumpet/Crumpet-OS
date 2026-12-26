@@ -21,6 +21,7 @@ Item {
         name: "TopBar"
         when: windowShown
         function press() { top.went = ""; keyClick(Qt.Key_Return); return top.went }
+        function cleanup() { bar.at = "settings"; wait(0) }
         function init() { device.size = 1; playing.plays = false; playing.now = {}; bar.forceActiveFocus(); compare(press(), "settings") }
         function test_theRemoteStaysWhereItIs() {
             playing.now = { title: "One" }
@@ -41,8 +42,20 @@ Item {
             compare(press(), "playing")
             playing.now = { title: "Another" }
             compare(press(), "playing")
+            // It may only be loading, and the remote is still on it.
             playing.plays = false
-            compare(press(), "settings")
+            playing.now = {}
+            compare(press(), "playing")
+            compare(bar.heard, "Another")
+            playing.now = { title: "Another" }
+            playing.plays = true
+            compare(press(), "playing")
+            playing.plays = false
+            keyClick(Qt.Key_Right)
+            compare(press(), "network")
+            tryVerify(() => !bar.buttons.some(b => b.what === "playing"))
+            compare(press(), "network")
+            for (let i = 0; i < 2; i++) keyClick(Qt.Key_Right)
         }
         function test_theDateShowsFromBothSides() {
             const date = () => { let found = null; const look = one => { for (const child of one.children) { if (child.text === device.date) found = child; look(child) } }; look(bar); return found }
