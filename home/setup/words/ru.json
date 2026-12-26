@@ -126,5 +126,7 @@
  "Press the middle button": "Нажмите среднюю кнопку",
  "Hold the middle button": "Удерживайте среднюю кнопку",
  "Try these buttons now, or press %1 to start.": "Попробуйте эти кнопки сейчас или нажмите %1, чтобы начать.",
- "Press %1 on an app": "Нажмите %1 на приложении"
+ "Press %1 on an app": "Нажмите %1 на приложении",
+ "Without the internet": "Без интернета",
+ "What is on this device goes on working: your own photos, films and music, and apps that need no internet.": "То, что есть на этом устройстве, продолжает работать: ваши фото, фильмы и музыка, а также приложения, которым не нужен интернет."
 }

@@ -55,6 +55,8 @@ QStringList namesOf(const QList<std::pair<QString, QString>> &windows);
 bool isOnlySite(const QString &id, const QString &path);
 /// A website that Crumpet Browser or Crumpet Market put among the apps. They all show in the browser's own window.
 bool isWebApp(const QString &id);
+/// Whether opening `id` shows it in the window that shows `open` now: the browser has one, also for websites with a tile.
+bool takesWindowOf(const QString &id, const QString &open);
 /// Whether it starts Crumpet Browser, whose parental lock then counts. Crumpet Market also makes entries for others.
 bool opensOurBrowser(const QStringList &exec);
 /// Which app a program with this command line opens, or an empty text: of Flatpak and of our browser.
@@ -166,6 +168,9 @@ bool onlyKnowsMouse(const QString &app);
 /// Whether an app was most likely made for a desk, by the categories in its entry: offices, drawing, other
 /// browsers.
 bool madeForDesk(const QString &app, const QStringList &categories);
+/// Whether a game under the quick menu may lose the keyboard, which is how it learns that nobody plays: most stop then by
+/// themselves. Not the launchers: many games for Windows leave the screen instead.
+bool stopsUnderMenu(const QString &app, const QStringList &categories);
 /// Whether it goes back a page or a folder with the key Back, which others made for a mouse do not know.
 bool knowsBack(const QStringList &categories);
 

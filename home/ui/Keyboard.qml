@@ -223,10 +223,14 @@ FocusScope {
     Keys.onReleased: event => { if (!event.isAutoRepeat) holding.stop() }
 
     Rectangle { anchors.fill: parent; color: "#e605070b" }
+    /// What has to stay free at the upper edge, for the small second picture.
+    property real spared: 0
     Column {
-        anchors.centerIn: parent
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: Math.max(board.spared, (board.height - height * scale) / 2)
+        transformOrigin: Item.Top
         // At the largest size it would be higher than the screen.
-        scale: Math.min(1, 0.94 * board.height / height, 0.94 * board.width / width)
+        scale: Math.min(1, ((board.spared ? 0.97 : 0.94) * board.height - board.spared) / height, 0.94 * board.width / width)
         spacing: 30 * Look.u
         Words { width: field.width; wrapMode: Text.Wrap; text: board.title; font { pixelSize: 40 * Look.u; weight: Font.Bold } }
         Words { visible: text !== ""; width: field.width; wrapMode: Text.Wrap; text: board.about; color: Look.dim; font.pixelSize: 26 * Look.u }

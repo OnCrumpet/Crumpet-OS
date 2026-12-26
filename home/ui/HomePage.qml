@@ -21,12 +21,27 @@ FocusScope {
     readonly property string radio: "io.github.oncrumpet.radio"
     // Where Pluto TV shows its channels: the regions on pluto.tv/sitemap (December 2026) with the 17 countries it named
     // for Latin America, Canada, where it was seen, and Spain, from the press. Elsewhere it would open on an apology.
-    // The name says what is inside, as nobody knows what a "free channel" has. News was seen in the United States and Canada only.
+    // The name says what is inside, as nobody knows what a "free channel" has. No news: that page shows none at first, and who came for it was disappointed.
     readonly property var freeTv: "US CA BR DE AT CH FR IT ES DK NO SE AR BO CL CO CR DO EC GT HN MX NI PA PE PY SV UY VE".split(" ")
+    // A broadcaster's own page in YouTube for TVs, which keeps its address when the broadcast gets a new one. The remote is on
+    // its live broadcast there, and OK fills the screen. Public broadcasters first, where they had one on 26 December 2026; then
+    // the Euronews of the language, which many countries know, or what most know there. Elsewhere there is no tile.
+    readonly property var liveNews: {
+        const list = { CA: ["CBC News", "UCuFFtHWoLl5fauMMD5Ww2jA"], US: ["ABC News", "UCBi2mrWuNuyYy4gbM6fU18Q"], AU: ["ABC News (Australia)", "UCVgO39Bk5sMo66-6o6Spn6Q"],
+            GB: ["Sky News", "UCoMdktPbSTixAyNGwb-UYkQ"], FR: ["franceinfo", "UCO6K_kkdP-lnSCiO3tPx7WA"], ES: ["RTVE Noticias", "UC7QZIf0dta-XPXsp9Hv4dTw"],
+            IT: ["euronews", "UC1mX9vuLOYf8fhaXS_KcDRg"], PT: ["euronews", "UCUmEPYxmnyQDeRUcFkslmQw"], BR: ["CNN Brasil", "UCvdwhh_fDyWccR42-rReZLw"],
+            JP: ["ANN News", "UCGCZAYq5Xxojl_tSXcVJhiQ"], KR: ["YTN", "UChlgI3UHCOnwUGzWzbJ3H5w"], IN: ["DD News", "UCKwucPzHZ7zCUIf7If-Wo1g"], TR: ["TRT Haber", "UCBgTP2LOFVPmq15W-RH-WXA"] }
+        list.IE = list.GB
+        for (const country of ["DE", "AT"]) list[country] = ["euronews", "UCACdxU3VrJIJc7ujxtHWs1w"]
+        for (const country of "MX AR BO CL CO CR DO EC GT HN NI PA PE PY SV UY VE".split(" ")) list[country] = ["DW Español", "UCT4Jg8h03dD0iN3Pb5L0PMA"]
+        return list[place.country] || null
+    }
     readonly property var ideas: [
         // Its own page for TVs works with a remote. Most sites are made for a mouse.
         { id: "youtube", web: "https://www.youtube.com/tv", name: "YouTube", about: qsTr("No account? Choose “More options”, then “Watch as guest”."), sign: "film", colour: "#7a3b52" },
-        { id: "freetv", web: "https://pluto.tv/live-tv", only: freeTv, name: ["US", "CA"].includes(place.country) ? qsTr("TV: news and films") : qsTr("TV: films and series"), about: qsTr("Free channels on Pluto TV, with adverts. No account needed."), sign: "screen", colour: "#2f4f7a" },
+        { id: "freetv", web: "https://pluto.tv/live-tv", only: freeTv, name: qsTr("TV: films and series"), about: qsTr("Free channels on Pluto TV, with adverts. No account needed."), sign: "screen", colour: "#2f4f7a" },
+        { id: "tvnews", web: liveNews ? "https://www.youtube.com/tv#/channel?c=" + liveNews[1] : "", only: liveNews ? [place.country] : [], name: qsTr("News on TV"),
+            about: liveNews ? qsTr("%1 on YouTube. Press OK once more there.").arg(liveNews[0]) : "", sign: "news", colour: "#6b2f3a" },
         { id: "sites", web: "", name: qsTr("Other websites"), about: qsTr("Type an address or search, in Crumpet Browser."), sign: "globe", colour: "#2f5f73" },
         { id: radio, ours: true, sign: "music", colour: "#4a5a34" },
         // The radio app opens at the news stations of the country. It plays nothing by itself.
@@ -50,6 +65,9 @@ FocusScope {
             // Its own picture says more than a drawing, where this device has one.
             .map(one => { const icon = one.id.includes(".") ? apps.pictureOf(one.id) : ""; return icon ? Object.assign({}, one, { icon: icon, sign: "" }) : one })
     }
+    /// With a number that is new each time before the "#": where only what follows it changes, an open page doesn't load again,
+    /// and YouTube stays where it was.
+    function anew(address) { return address.replace("#", "?a=" + Date.now() + "#") }
     function begin(one) {
         if (one.setting) { wanted(one.id); return }
         if (one.ours) {
@@ -67,7 +85,7 @@ FocusScope {
         const open = windows.windowOf("io.github.oncrumpet.market")
         // Also when it is open: without an address it shows its first page again. It comes to the front by
         // itself then. Before, it still shows the page that was open there.
-        if (web) { one.web ? apps.startWith(browser, one.web, { name: one.name, sign: one.sign, colour: one.colour }) : apps.start(browser); return }
+        if (web) { one.web ? apps.startWith(browser, anew(one.web), { name: one.name, sign: one.sign, colour: one.colour }) : apps.start(browser); return }
         if (!one.find) apps.showInMarket(one.id)
         else if (!open) apps.start(one.id)
         if (open) windows.goTo(open)
@@ -88,6 +106,14 @@ FocusScope {
     // With large words the screen holds less. The row with its names has to fit, and so has a bit of
     // the next one, or nobody would know that there is more. What is over it makes room.
     readonly property real rowsAt: Math.min(548, height / Look.u - (item ? item.height / Look.u : 330) - 8, Math.max(335, height / Look.u - 400))
+    /// Where the small second picture is while one sees this page, as parts of it. In a corner it would lie over tiles.
+    /// No wider than the space beside a question (Sheet.qml). Empty: there is no room, as with news.
+    readonly property rect cornerPlace: {
+        const high = Math.min(0.26 * height, glance.room * Look.u), wide = high * width / height
+        if (hasNews || !(high >= 0.18 * height)) return Qt.rect(0, 0, 0, 0)
+        return Qt.rect((place.rightToLeft ? glance.x : glance.x + glance.width - wide) / width, glance.y / height, wide / width, high / height)
+    }
+    readonly property bool hasSmall: !!corner.now.window && cornerPlace.width > 0
     readonly property real heroAt: Math.max(130, Math.min(212, rowsAt - 336))
 
     function rowOf(name) {
@@ -204,8 +230,9 @@ FocusScope {
         readonly property bool brief: page.rowsAt - page.heroAt < 260
         anchors { left: parent.left; leftMargin: Look.side }
         y: page.heroAt * Look.u
-        width: glance.visible ? parent.width - 2 * Look.side - glance.width - 60 * Look.u : brief ? parent.width - 2 * Look.side : parent.width * 0.7
-        spacing: 14 * Look.u
+        width: glance.visible || page.hasSmall ? parent.width - 2 * Look.side - glance.width - 60 * Look.u : brief ? parent.width - 2 * Look.side : parent.width * 0.7
+        // Closer with large words, or the keys under them touch the frame of the chosen tile.
+        spacing: (brief ? 9 : 14) * Look.u
         opacity: page.at === "bar" || page.at === "news" ? 0.35 : 1
         Behavior on opacity { NumberAnimation { duration: Look.quick } }
         Words {
@@ -236,7 +263,7 @@ FocusScope {
             // The other two are only there when all fit.
             readonly property bool roomy: wide <= room
             readonly property real wide: [okHint, holdHint, backHint, homeHint].reduce((sum, one) => sum + (one.wanted ? one.width + spacing : 0), 0)
-            readonly property real room: glance.visible ? hero.width : page.width - 2 * Look.side
+            readonly property real room: glance.visible || page.hasSmall ? hero.width : page.width - 2 * Look.side
             anchors.left: parent.left
             readonly property bool few: page.rowsAt - page.heroAt < 300 // only what matters most
             id: hints
@@ -272,7 +299,7 @@ FocusScope {
         readonly property var open: page.app && page.at !== "bar" && page.lastRow !== "open" && page.lastRow !== "start" ? windows.open.find(w => w.id === page.app.id) : null
         readonly property real room: page.rowsAt - 150 - 36
         readonly property bool twice: page.row + 1 < page.shown.length && page.shown[page.row + 1].name === "open"
-        visible: !!open && !twice && before.status === Image.Ready && room >= 200 && !hasNews
+        visible: !!open && !twice && before.status === Image.Ready && room >= 200 && !hasNews && !page.hasSmall
         anchors { right: parent.right; rightMargin: Look.side }
         y: 150 * Look.u
         height: Math.min(340, room) * Look.u

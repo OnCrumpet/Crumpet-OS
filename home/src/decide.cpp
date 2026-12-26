@@ -69,6 +69,12 @@ bool isWebApp(const QString &id)
     return id.startsWith(web) || id.startsWith(webOfMarket);
 }
 
+bool takesWindowOf(const QString &id, const QString &open)
+{
+    const auto browser = [](const QString &one) { return one == QLatin1String("io.github.oncrumpet.browser") || isWebApp(one); };
+    return browser(id) && browser(open);
+}
+
 bool opensOurBrowser(const QStringList &exec)
 {
     return std::any_of(exec.begin(), exec.end(), [](const QString &one) {
@@ -434,6 +440,13 @@ bool madeForDesk(const QString &app, const QStringList &categories)
     static const QSet<QString> sofa{u"Game"_s, u"TV"_s};
     const auto among = [&](const QSet<QString> &some) { return std::any_of(categories.cbegin(), categories.cend(), [&](const QString &one) { return some.contains(one); }); };
     return among(desk) && !among(sofa);
+}
+
+bool stopsUnderMenu(const QString &app, const QStringList &categories)
+{
+    static const QStringList launchers{QStringLiteral("com.valvesoftware.Steam"), QStringLiteral("steam"), QStringLiteral("net.lutris.Lutris"), QStringLiteral("com.heroicgameslauncher.hgl"),
+        QStringLiteral("com.usebottles.bottles"), QStringLiteral("org.prismlauncher.PrismLauncher")};
+    return categories.contains(QLatin1String("Game")) && !launchers.contains(app);
 }
 
 bool knowsBack(const QStringList &categories)

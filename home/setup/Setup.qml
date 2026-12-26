@@ -159,6 +159,7 @@ Window {
             { kind: "says", sign: practice.held ? "check" : "settings", label: middle ? qsTr("Hold the middle button") : qsTr("Hold Home"), heard: practice.held,
               about: practice.held ? qsTr("That works") : qsTr("For sound, networks and turning off, also while something plays.") },
             { kind: "says", sign: "info", label: pads.buttons.more ? qsTr("Press %1 on an app").arg(pads.buttons.more) : qsTr("Hold OK on an app"), about: qsTr("For more that you can do with it.") },
+            { kind: "says", sign: "offline", label: qsTr("Without the internet"), about: qsTr("What is on this device goes on working: your own photos, films and music, and apps that need no internet.") },
             { kind: "says", sign: "globe", label: qsTr("What it sends by itself"), about: qsTr("It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.") })
     }
     /// The first line goes on, so whoever reads well presses OK once.

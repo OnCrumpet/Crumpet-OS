@@ -23,6 +23,13 @@ private Q_SLOTS:
         for (const char *no : {"", "rota", "net.rota", "--user", "-y.a.b", "net.hhoney.rota extra", "net.hhoney.rota\n", "net..rota", "net/hhoney.rota.x", "https://a.b.c"})
             QVERIFY2(addingOf(no).isEmpty(), no);
     }
+    void onlyTheBrowserHasOneWindowForAll()
+    {
+        const QString site = QStringLiteral("crumpet-web-youtube-com"), photos = QStringLiteral("io.github.oncrumpet.photos");
+        QVERIFY(takesWindowOf(site, browser) && takesWindowOf(browser, site) && takesWindowOf(browser, browser));
+        QVERIFY(!takesWindowOf(photos, browser) && !takesWindowOf(site, photos) && !takesWindowOf(photos, photos));
+        QVERIFY(!takesWindowOf(browser, QString())); // Nothing is small.
+    }
     void howMuchOfItIsHere()
     {
         // As Flatpak 1.18.6 said it into a pipe.
@@ -585,6 +592,9 @@ private Q_SLOTS:
         QVERIFY(!madeForDesk(QStringLiteral("tv.kodi.Kodi"), {QStringLiteral("AudioVideo"), QStringLiteral("Player"), QStringLiteral("TV")}));
         QVERIFY(!madeForDesk(QStringLiteral("org.example.Draw"), {QStringLiteral("Graphics"), QStringLiteral("Game")}));
         QVERIFY(!madeForDesk(QString(), {QStringLiteral("Office")}));
+        QVERIFY(stopsUnderMenu(QStringLiteral("org.supertuxproject.SuperTux"), {QStringLiteral("Game"), QStringLiteral("ArcadeGame")}));
+        QVERIFY(!stopsUnderMenu(QStringLiteral("com.valvesoftware.Steam"), {QStringLiteral("Network"), QStringLiteral("Game")}));
+        QVERIFY(!stopsUnderMenu(QStringLiteral("io.github.oncrumpet.browser"), {QStringLiteral("Network"), QStringLiteral("WebBrowser")}));
         const QStringList office{QStringLiteral("Office")};
         QVERIFY(beginsWithPointer(QStringLiteral("org.example.Letter"), office, {}));
         QVERIFY(beginsWithPointer(QStringLiteral("org.example.Letter"), office, {QStringLiteral("controller")}));

@@ -1,12 +1,15 @@
 #include "corner.h"
 #include "apps.h"
+#include "decide.h"
 #include "playing.h"
 #include "windows.h"
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCall>
 #include <QJsonDocument>
+#include <QJsonArray>
 #include <QJsonObject>
+#include <utility>
 
 using namespace Qt::StringLiterals;
 
@@ -33,10 +36,21 @@ Corner::Corner(Windows *windows, Apps *apps, Playing *playing, std::function<boo
             m_large.clear();
         }
     });
+    // The browser has one window, for each website that has a tile too. The page in the corner would go without a word.
+    apps->setMayStart([this](const QString &id, const QString &name) {
+        const QVariantMap small = now();
+        if (!decide::takesWindowOf(id, small.value(u"id"_s).toString()))
+            return true;
+        Q_EMIT wouldEnd(name, small.value(u"name"_s).toString());
+        return false;
+    });
     // KWin's script did not answer, as in a session without it. Then nothing has become small.
     m_late.setSingleShot(true);
-    m_late.setInterval(6000);
-    connect(&m_late, &QTimer::timeout, this, [this] { Placed(m_window, false); });
+    m_late.setInterval(16000); // The script gives up after twelve seconds, on a slow device a little later.
+    connect(&m_late, &QTimer::timeout, this, [this] { Placed(m_window, u"late"_s); });
+    m_slow.setSingleShot(true);
+    m_slow.setInterval(2000);
+    connect(&m_slow, &QTimer::timeout, this, [this] { Q_EMIT slow(m_name); });
 }
 
 void Corner::open()
@@ -54,7 +68,9 @@ void Corner::become(const QString &window)
 {
     m_window = window;
     m_late.stop();
-    m_waits = false;
+    m_slow.stop();
+    if (std::exchange(m_waits, false))
+        Q_EMIT waited();
     m_then.clear();
     m_leaves = m_goesOn = m_thenGoesOn = m_frontGoesOn = m_heard = false;
     m_windows->setSmall(window);
@@ -93,6 +109,7 @@ void Corner::begin(const QString &window)
     m_frontGoesOn = frontGoesOn;
     m_waits = true;
     m_late.start();
+    m_slow.start();
 }
 
 void Corner::swap()
@@ -135,6 +152,21 @@ void Corner::close()
 {
     if (!m_window.isEmpty())
         m_windows->closeApp(m_window);
+}
+
+void Corner::goAhead()
+{
+    m_apps->goAhead();
+}
+
+void Corner::setAtHome(const QRectF &place)
+{
+    if (place == m_atHome)
+        return;
+    m_atHome = place;
+    Q_EMIT atHomeChanged();
+    if (!m_window.isEmpty())
+        ring();
 }
 
 void Corner::rest()
@@ -195,10 +227,13 @@ void Corner::ring()
 
 QString Corner::Place() const
 {
-    return QString::fromUtf8(QJsonDocument(QJsonObject{{u"window"_s, m_window}, {u"spot"_s, m_settings.value(u"corner"_s, u"bottom right"_s).toString()}}).toJson(QJsonDocument::Compact));
+    QJsonObject its{{u"window"_s, m_window}, {u"spot"_s, m_settings.value(u"corner"_s, u"bottom right"_s).toString()}};
+    if (!m_atHome.isEmpty())
+        its[u"at"_s] = QJsonArray{m_atHome.x(), m_atHome.y(), m_atHome.width(), m_atHome.height()};
+    return QString::fromUtf8(QJsonDocument(its).toJson(QJsonDocument::Compact));
 }
 
-void Corner::Placed(const QString &window, bool fits)
+void Corner::Placed(const QString &window, const QString &how)
 {
     if (!m_waits || window != m_window)
         return;
@@ -208,12 +243,14 @@ void Corner::Placed(const QString &window, bool fits)
     const bool leaves = m_leaves && still, goesOn = m_goesOn, thenGoesOn = m_thenGoesOn, frontGoesOn = m_frontGoesOn;
     const Whose whose = m_windows->whose(window);
     m_late.stop();
+    m_slow.stop();
     m_waits = false;
+    Q_EMIT waited();
     m_windows->smallCame();
     // Places are not changed any more then, and nobody sees the one that was small.
     if (!then.isEmpty() && !still && m_windows->front() != then)
         m_playing->stop(m_windows->whose(then));
-    if (!fits) {
+    if (how != "small"_L1) {
         // Behind the others, where it was before, it had stopped.
         if (!still)
             m_playing->stop(whose);
@@ -224,7 +261,10 @@ void Corner::Placed(const QString &window, bool fits)
             m_goesOn = thenGoesOn;
             setHeard(heard);
         }
-        Q_EMIT refused(name);
+        if (how == "cannot"_L1)
+            Q_EMIT refused(name);
+        else
+            Q_EMIT late(name);
         return;
     }
     // Only now, when it is small: an app that sees that it is still there need not stop.

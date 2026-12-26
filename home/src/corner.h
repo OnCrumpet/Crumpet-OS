@@ -3,10 +3,11 @@
 // session/kwin-script gives the window its size and place, since KWin lets nobody else do that.
 //   ring()            -> KWin's script is told that something changed
 //   Place() -> s      it asks what: which window, and in which corner, as JSON
-//   Placed(s, b)      it is there, or the app will not be that small
+//   Placed(s, s)      it is there, or the app will not be that small, or it was too slow
 #pragma once
 #include "hush.h"
 #include <QObject>
+#include <QRectF>
 #include <QSettings>
 #include <QTimer>
 #include <QVariantMap>
@@ -24,6 +25,7 @@ class Corner : public QObject
     Q_PROPERTY(QVariantMap now READ now NOTIFY changed)
     /// It is heard, together with the large one.
     Q_PROPERTY(bool heard READ heard WRITE setHeard NOTIFY changed)
+    Q_PROPERTY(QRectF atHome READ atHome WRITE setAtHome NOTIFY atHomeChanged)
 public:
     /// `grown` says whether a grown-up has the device: a child's apps and time are counted by what is in front.
     Corner(Windows *windows, Apps *apps, Playing *playing, std::function<bool()> grown, QObject *parent = nullptr);
@@ -43,6 +45,12 @@ public:
     Q_INVOKABLE void close();
     /// The TV is off: nothing goes on by itself.
     void rest();
+    /// Where the home screen, the settings or the keyboard have room for it, as parts of the screen, while one sees them.
+    /// Empty: its corner.
+    QRectF atHome() const { return m_atHome; }
+    void setAtHome(const QRectF &place);
+    /// Opens what would end it, see wouldEnd().
+    Q_INVOKABLE void goAhead();
     /// Nothing is small any more, since somebody else has the device or may get it. What was stays open behind
     /// the others, and silent until back().
     Q_INVOKABLE void end();
@@ -54,11 +62,20 @@ Q_SIGNALS:
     void changed();
     /// What was in front is small now, so there is room for something else.
     void room(const QString &name);
+    void atHomeChanged();
+    /// `name` opens in the window that is small now. It waits for goAhead().
+    void wouldEnd(const QString &name, const QString &small);
     /// This app cannot be that small.
     void refused(const QString &name);
+    /// It takes a while.
+    void slow(const QString &name);
+    /// Nobody waits any more, whatever came of it.
+    void waited();
+    /// It did not get there in time, and nobody knows whether it can. Slow devices need longer.
+    void late(const QString &name);
 public Q_SLOTS:
     Q_SCRIPTABLE QString Place() const;
-    Q_SCRIPTABLE void Placed(const QString &window, bool fits);
+    Q_SCRIPTABLE void Placed(const QString &window, const QString &how); // "small", "cannot" or "late"
 
 private:
     void become(const QString &window);
@@ -73,6 +90,7 @@ private:
     Hush m_hush;
     QSettings m_settings;
     QString m_window;
+    QRectF m_atHome;
     QString m_name; // what it was called, for when it has gone
     Whose m_silent; // what end() put away
     bool m_heardBefore = false; // of the one that was small before
@@ -87,4 +105,5 @@ private:
     bool m_waits = false; // for KWin
     bool m_heard = false;
     QTimer m_late;
+    QTimer m_slow;
 };
