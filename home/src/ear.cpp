@@ -31,7 +31,7 @@ void Ear::step(double loud)
     if (m_quiet < 0 || loud < m_quiet)
         m_quiet = loud;
     else
-        m_quiet += (loud - m_quiet) * (m_state == Hears ? 0.002 : 0.01);
+        m_quiet += (loud - m_quiet) * (m_state == Hears ? 0.0005 : 0.01);
     const bool speaks = loud > std::max(m_quiet * 3, 0.006);
     m_last.push_back(speaks);
     if (m_last.size() > 10)

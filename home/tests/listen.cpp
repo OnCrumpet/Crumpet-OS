@@ -2,6 +2,7 @@
 // are stand-ins: scripts that do as the test says.
 #include "../src/listen.h"
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QRandomGenerator>
 #include <QSignalSpy>
@@ -103,8 +104,10 @@ private Q_SLOTS:
         QCOMPARE(fan.hear(sound(1200, 0, 0.05)), Ear::Done);
         Ear leans; // A cheap microphone whose sound is not around zero.
         QCOMPARE(leans.hear(sound(2000, 0, 0.001, 3000)), Ear::Waits);
+        QCOMPARE(leans.hear(sound(500, 0.05, 0.001, 3000)), Ear::Hears);
         Ear endless;
-        QCOMPARE(endless.hear(sound(300, 0) + sound(9000, 0.2)), Ear::Done);
+        QCOMPARE(endless.hear(sound(300, 0) + sound(6000, 0.2)), Ear::Hears);
+        QCOMPARE(endless.hear(sound(3000, 0.2)), Ear::Done);
         Ear whole, parts; // However it is cut
         const QByteArray said = sound(600, 0) + sound(900, 0.2) + sound(1500, 0);
         whole.hear(said);
@@ -157,8 +160,11 @@ private Q_SLOTS:
         const auto it = listen();
         it->patience = 300;
         QSignalSpy heard(it.get(), &Listen::heard), failed(it.get(), &Listen::failed);
+        QElapsedTimer since;
+        since.start();
         it->begin({});
         QTRY_COMPARE(heard.size() + failed.size(), 1);
+        QVERIFY(since.elapsed() < 2500); // not only when no more sound is awaited
         QCOMPARE(failed.isEmpty() ? heard[0][0].toString() + u'-' : failed[0][0].toString(), why);
         QCOMPARE(it->does(), QString());
     }
@@ -237,9 +243,10 @@ private Q_SLOTS:
         it->forget();
         QVERIFY(!it->ready() && !QFile::exists(dir->filePath("kept")));
         // Stopped on the way, it says nothing of a failure.
-        program(u"curl"_s, "exec sleep 60");
+        program(u"curl"_s, "touch begun; exec sleep 60");
         QSignalSpy failed(it.get(), &Listen::failed);
         it->get();
+        QTRY_VERIFY(QFile::exists(dir->filePath("begun")));
         it->forget();
         QCOMPARE(it->got(), -1);
         QCOMPARE(failed.size(), 0);

@@ -23,9 +23,8 @@ FocusScope {
         again()
     }
     function again() { trouble = ""; sound.pauseAll(); listen.begin(hint) }
-    /// From here on no microphone is on.
-    function hide() { if (!visible) return; visible = false; listen.cancel(); if (from) from.forceActiveFocus() }
-    // Nobody may be heard by a page that nobody sees.
+    function hide() { if (!visible) return; visible = false; if (from) from.forceActiveFocus() }
+    // However it goes away, no microphone is on from here on.
     onVisibleChanged: if (!visible) listen.cancel()
     Connections {
         target: listen
