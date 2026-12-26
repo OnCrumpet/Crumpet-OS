@@ -80,9 +80,11 @@ Window {
     }
     // Someone went to the home screen. The quick menu is something else: it leaves this window active.
     property bool waits: false
-    onActiveChanged: {
-        if (!active && plays) { waits = true; video.pause() }
-        else if (active && waits) { waits = false; if (!over) video.play(); wake() }
+    // As the small second picture of the TV it goes on without the keys (home/src/corner.h).
+    readonly property bool watched: active || width < Screen.width / 2
+    onWatchedChanged: {
+        if (!watched && plays) { waits = true; video.pause() }
+        else if (watched && waits) { waits = false; if (!over) video.play(); wake() }
     }
     property int held: 0
     function jump(by, again) {

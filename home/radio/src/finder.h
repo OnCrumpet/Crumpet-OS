@@ -14,7 +14,8 @@ public:
     explicit Finder(const QString &cache, const QStringList &servers = {}, QObject *parent = nullptr);
     /// GOOD is false when nobody answered. Then there may be stations from an earlier time.
     using Done = std::function<void(const QList<stations::Station> &found, bool good)>;
-    /// Those that are chosen most in a country, or with "" in the whole world, unsorted. FRESH: not what was kept of the last hours.
+    /// Those that are chosen most in a country, or with "" in the whole world, unsorted. FRESH: not what was kept.
+    /// DONE is called a second time when kept ones were given and then nobody answered.
     void country(const QString &code, bool fresh, Done done);
     /// All over the world.
     void named(const QString &words, Done done);
@@ -27,6 +28,11 @@ public:
     static constexpr int most = 400;
     /// How long an answer for a country is good, in seconds.
     int patience = 12 * 3600;
+    /// And how long one is still shown while another is asked for.
+    static constexpr int longest = 30 * 24 * 3600;
+Q_SIGNALS:
+    /// None of the servers did. After whoever asked has been told.
+    void unanswered();
 private:
     using Answer = std::function<void(const QByteArray &answer)>;
     /// GOOD says whether an answer is one. Else the next server is asked.

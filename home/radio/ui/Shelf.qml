@@ -146,7 +146,7 @@ FocusScope {
             width: grid.width
             height: 292 * Look.u
             Words { anchors.left: parent.left; y: 50 * Look.u; width: parent.width - page.gap; height: 74 * Look.u; verticalAlignment: Text.AlignVCenter; text: page.title; font { pixelSize: 60 * Look.u; weight: Font.Bold; letterSpacing: -1 * Look.u } }
-            Words { anchors.left: parent.left; y: 126 * Look.u; width: parent.width - page.gap; height: 34 * Look.u; verticalAlignment: Text.AlignVCenter; color: Look.dim; font.pixelSize: 24 * Look.u; text: page.line }
+            Words { anchors.left: parent.left; y: 126 * Look.u; width: parent.width - page.gap; height: 40 * Look.u; verticalAlignment: Text.AlignVCenter; color: Look.dim; font.pixelSize: 28 * Look.u; text: page.line }
             // With large text and long words there is more than fits, and it moves along. A list view would go back to
             // its start whenever a button changes.
             Item {

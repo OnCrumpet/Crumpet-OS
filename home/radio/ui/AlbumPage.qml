@@ -127,11 +127,11 @@ FocusScope {
             Words { id: number; visible: !line.on; anchors { left: parent.left; leftMargin: 22 * Look.u; verticalCenter: parent.verticalCenter } width: 56 * Look.u; color: line.chosen ? line.ink : Look.dim; text: line.modelData.number || "" }
             Sign { visible: line.on; anchors { left: number.left; verticalCenter: parent.verticalCenter } name: "sound"; size: 32 * Look.u; colour: line.chosen ? line.ink : Look.accent }
             Column {
-                anchors { left: number.right; leftMargin: 12 * Look.u; right: long.left; rightMargin: 24 * Look.u; verticalCenter: parent.verticalCenter }
+                anchors { left: number.right; leftMargin: 12 * Look.u; right: lasts.left; rightMargin: 24 * Look.u; verticalCenter: parent.verticalCenter }
                 Words { width: parent.width; text: line.modelData.title; color: line.ink; font { pixelSize: 27 * Look.u; weight: Font.DemiBold } }
-                Words { width: parent.width; visible: text !== ""; text: line.modelData.by; color: line.chosen ? line.ink : Look.dim; font.pixelSize: 21 * Look.u }
+                Words { width: parent.width; visible: text !== ""; text: line.modelData.by; color: line.chosen ? line.ink : Look.dim; font.pixelSize: 24 * Look.u }
             }
-            Words { id: long; anchors { right: parent.right; rightMargin: 22 * Look.u; verticalCenter: parent.verticalCenter } color: line.chosen ? line.ink : Look.dim; text: page.time(line.modelData.length); font.pixelSize: 24 * Look.u }
+            Words { id: lasts; anchors { right: parent.right; rightMargin: 22 * Look.u; verticalCenter: parent.verticalCenter } color: line.chosen ? line.ink : Look.dim; text: page.time(line.modelData.length); font.pixelSize: 24 * Look.u }
             TapHandler { onTapped: { page.zone = "list"; list.currentIndex = line.index; page.play(line.index, false) } }
         }
     }
