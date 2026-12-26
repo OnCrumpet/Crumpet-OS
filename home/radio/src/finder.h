@@ -30,6 +30,9 @@ public:
     int patience = 12 * 3600;
     /// And how long one is still shown while another is asked for.
     static constexpr int longest = 30 * 24 * 3600;
+Q_SIGNALS:
+    /// None of the servers did. After whoever asked has been told.
+    void unanswered();
 private:
     using Answer = std::function<void(const QByteArray &answer)>;
     /// GOOD says whether an answer is one. Else the next server is asked.

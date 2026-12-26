@@ -109,7 +109,17 @@ void Radio::look(bool fresh)
         return;
     }
     const QStringList known = m_known.value(m_country, m_known.value(QString()));
-    m_finder->country(m_country, fresh, [this, turn, show, known, kind = m_kind](const QList<Station> &all, bool good) {
+    struct Heard { bool country = false, world = false; };
+    const auto heard = std::make_shared<Heard>();
+    m_finder->country(m_country, fresh, [this, turn, show, known, heard, kind = m_kind](const QList<Station> &all, bool good) {
+        if (heard->country) { // They are shown already, and now nobody answers. The list stays as it is.
+            if (turn == m_turn && !heard->world) {
+                m_silent = true;
+                Q_EMIT listChanged();
+            }
+            return;
+        }
+        heard->country = true;
         if (kind.isEmpty()) {
             show(stations::arrange(all, known), good);
             return;
@@ -122,12 +132,13 @@ void Radio::look(bool fresh)
         // Small countries have few of one kind, so those of the world come behind. Nobody waits for them.
         if (!some.isEmpty())
             show(some, true);
-        m_finder->ofKind(kind, [show, some](const QList<Station> &more, bool) {
+        m_finder->ofKind(kind, [show, some, heard](const QList<Station> &more, bool answered) {
+            heard->world = answered;
             QList<Station> list = some;
             for (const Station &one : stations::arrange(more, {}))
                 if (std::none_of(some.begin(), some.end(), [&](const Station &is) { return is.id == one.id; }))
                     list << one;
-            show(list, true);
+            show(list, answered);
         });
     });
 }

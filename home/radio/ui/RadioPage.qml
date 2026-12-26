@@ -11,7 +11,9 @@ Shelf {
     title: qsTr("Radio")
     /// First those where the language of this TV is spoken, and then the others: the second list leaves them out.
     function countries() { return [...place.countries(false), ...place.countries(true)] }
-    readonly property string land: radio.country ? countries().find(one => one.id === radio.country)?.name || radio.country : qsTr("The whole world")
+    // By itself, as making that list takes a while and "radio" tells of every change of the stations.
+    readonly property string country: radio.country
+    readonly property string land: country ? countries().find(one => one.id === country)?.name || country : qsTr("The whole world")
     line: radio.looking ? "" : radio.search ? qsTr("Stations called “%1”, from everywhere").arg(radio.search)
         : radio.silent && count ? qsTr("There is no answer from the internet. These are the stations from last time.") : count ? qsTr("Hold OK on a station to keep it on the first page.") : ""
     count: radio.list.length

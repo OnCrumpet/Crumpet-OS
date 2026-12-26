@@ -77,10 +77,13 @@ void Finder::askOne(const QString &what, QStringList servers, const std::functio
             m_servers.removeAll(server);
             m_servers << server;
         }
-        if (fine || servers.isEmpty())
-            then(fine ? answer : QByteArray());
-        else
+        if (!fine && !servers.isEmpty()) {
             askOne(what, servers, good, then);
+            return;
+        }
+        then(fine ? answer : QByteArray());
+        if (!fine)
+            Q_EMIT unanswered();
     });
 }
 
