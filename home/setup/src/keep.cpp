@@ -13,6 +13,20 @@
 #include <linux/kd.h>
 #include <sys/ioctl.h>
 
+/// Draws the picture, or black without one.
+static bool draw(int screen, const fb_var_screeninfo &now, const fb_fix_screeninfo &fixed, const QImage &picture)
+{
+    const QByteArray black(now.xres * 4, '\0');
+    for (unsigned y = 0; y < now.yres; ++y) {
+        const void *line = picture.isNull() ? static_cast<const void *>(black.constData()) : picture.constScanLine(y);
+        if (pwrite(screen, line, now.xres * 4, off_t(now.yoffset + y) * fixed.line_length + now.xoffset * 4) < 0) {
+            qWarning("Could not draw on the screen.");
+            return false;
+        }
+    }
+    return true;
+}
+
 /// Whether a program has said that it draws on this console, so the kernel leaves it alone.
 static bool taken()
 {
@@ -51,13 +65,17 @@ int main(int argc, char **argv)
     while (!last && !since.hasExpired(60'000)) {
         // Once more after that: from then on it stays, as the console no longer draws.
         last = taken();
-        for (unsigned y = 0; y < now.yres; ++y)
-            if (pwrite(screen, fitting.constScanLine(y), now.xres * 4, off_t(now.yoffset + y) * fixed.line_length + now.xoffset * 4) < 0) {
-                qWarning("Could not draw on the screen.");
-                return 0;
-            }
+        if (!draw(screen, now, fixed, fitting))
+            return 0;
         if (!last)
             QThread::msleep(100);
     }
     qInfo("The last page stayed for %.1f seconds%s.", since.elapsed() / 1000.0, last ? "" : ", and nothing took over");
+    if (!last)
+        return 0;
+    // What is drawn here is seen again when KWin goes: whoever turned the device off or restarted it that day read once
+    // more that the first start takes longer. By now the home screen has the screen, also on a slow device.
+    QThread::sleep(60);
+    if (taken())
+        draw(screen, now, fixed, {});
 }

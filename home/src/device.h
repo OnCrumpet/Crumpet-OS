@@ -23,6 +23,8 @@ class Device : public QObject
     /// The row of things to start with.
     /// What is not suggested any more, until the row is switched on again.
     Q_PROPERTY(QStringList refused READ refused NOTIFY looksChanged)
+    /// What stands before the apps, because somebody likes to watch or hear it. The first setup writes it as well.
+    Q_PROPERTY(QStringList liked READ liked NOTIFY looksChanged)
     Q_PROPERTY(bool suggests READ suggests WRITE setSuggests NOTIFY looksChanged)
     /// Small sounds when one moves and presses.
     Q_PROPERTY(bool clicks READ clicks WRITE setClicks NOTIFY looksChanged)
@@ -78,6 +80,8 @@ public:
     bool suggests() const { return m_settings.value("suggest", true).toBool(); }
     void setSuggests(bool suggest);
     QStringList refused() const { return m_settings.value("refused").toStringList(); }
+    QStringList liked() const { return m_settings.value("liked").toStringList(); }
+    Q_INVOKABLE void like(const QString &id, bool on);
     /// This one was taken off the row, or somebody removed the app it stands for.
     Q_INVOKABLE void refuse(const QString &id);
     bool clicks() const { return m_settings.value("clicks", true).toBool(); }

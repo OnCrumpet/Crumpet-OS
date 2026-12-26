@@ -183,7 +183,7 @@ ListView {
             visible: line.modelData.kind !== "head"
             color: line.chosen ? Look.text : line.modelData.kind === "says" && !line.modelData.heard ? "transparent" : Look.plate
             border { width: Look.contrast && line.modelData.kind !== "says" ? 2 * Look.u : 0; color: Look.line }
-            Behavior on color { ColorAnimation { duration: Look.quick } }
+            // At once, as the words on it: white words were on white while it faded, for longer where drawing is slow.
         }
         Item {
             id: mark

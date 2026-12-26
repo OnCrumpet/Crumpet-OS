@@ -91,6 +91,8 @@ if [ ! -e $told ]; then
     page 3-zone ret               # The first of many
     page 4-keyboard ret           # The machine has one
     # No question about the network, as the cable is in.
+    # News, on and off again: the checks of the home screen count on Market being first there.
+    [ "$edition" != tv ] || page 5-watch down ret ret up ret
     [ "$edition" != phone ] || page 5-lock down ret # No PIN, here and on the next one
     page 6-protection down ret
     page 7-ready ret
@@ -100,6 +102,7 @@ if [ ! -e $told ]; then
     check "it set the time zone" grep -E ^America/ <(timedatectl show -P Timezone)
     check "it set the keyboard" has_keyboard ca
     check "it set the size of letters" has_size
+    [ "$edition" != tv ] || check "it wrote down what one likes to watch" grep '^liked=' /home/crumpet/.config/crumpet-home/settings.conf
   fi
 fi
 timeout $((300 * slower)) systemctl is-system-running --wait

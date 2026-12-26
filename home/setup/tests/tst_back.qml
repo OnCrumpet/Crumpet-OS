@@ -12,7 +12,7 @@ Item {
     // Found by their names, as the real ones are.
     QtObject { id: apps; property var home: [{ id: "a", name: "A" }]; property var others: []; property var tools: []; property var starting: ({}); function arrived() {} function callOff() { top.calledOff++; starting = {} } function pictureOf(id) { return "" } function startWith(id, address) { top.called = [id, address] } }
     QtObject { id: windows; property bool atHome: true; function goHome() { top.went = "home" } property var open: [{ id: "a", window: "first", name: "A" }, { id: "b", window: "second", name: "B" }]; function goTo(window) { top.went = window } function windowOf(id) { const its = open.find(one => one.id === id); return its ? its.window : "" } }
-    QtObject { id: device; property real size: 1; property bool contrast: false; property bool calm: true; property bool showTools: false; property bool suggests: false; property var refused: []; function refuse(id) { refused = [...refused, id] } property var news: ({}); property string machine }
+    QtObject { id: device; property real size: 1; property bool contrast: false; property bool calm: true; property bool showTools: false; property bool suggests: false; property var refused: []; function refuse(id) { refused = [...refused, id] } property var liked: []; property var news: ({}); property string machine }
     QtObject { id: place; property string country; property bool rightToLeft: false }
     QtObject { id: pads; property var buttons: ({}) }
     QtObject { id: bluetooth; property bool able: false; property var devices: [] }
@@ -82,6 +82,33 @@ Item {
             verify(/^https:\/\/www\.youtube\.com\/tv\?a=\d+#\/channel\?c=UC1$/.test(page.anew("https://www.youtube.com/tv#/channel?c=UC1")))
             compare(page.anew("https://pluto.tv/live-tv"), "https://pluto.tv/live-tv")
             device.suggests = false
+            apps.home = before
+        }
+        // It stands first, not twice, and the remote is on it again after a visit to the browser that it opens in.
+        function test_whatSomebodyLikesStandsBeforeTheApps() {
+            const before = apps.home, open = windows.open, row = () => page.groups[0].list.map(one => one.id)
+            apps.home = [...before, { id: page.browser, name: "Crumpet Browser" }]
+            device.suggests = true
+            device.refused = ["youtube"]
+            place.country = "CA"
+            device.liked = ["tvnews", "youtube", "gone"]
+            compare(row(), ["tvnews", "youtube", "a", page.browser])
+            verify(!page.starters.some(one => ["tvnews", "youtube"].includes(one.id)))
+            page.toStart()
+            compare(page.app.id, "tvnews")
+            keyClick(Qt.Key_Right)
+            page.begin(page.app)
+            compare(top.called[0], page.browser)
+            page.leftFor({ id: page.browser, window: "web" })
+            page.arrived(false)
+            compare(page.app.id, "youtube")
+            // A row that is switched off takes nothing along that somebody likes.
+            device.suggests = false
+            compare(row().length, 4)
+            place.country = "CN"
+            compare(row(), ["youtube", "a", page.browser])
+            device.liked = device.refused = []
+            compare(row(), ["a", page.browser])
             apps.home = before
         }
         function test_theNewsGoesAndTakesNoKeysFromOthers() {

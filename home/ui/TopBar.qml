@@ -87,7 +87,6 @@ FocusScope {
             radius: height / 2
             color: chosen ? Look.text : label && !modelData.quiet ? Look.deepAccent : Look.contrast ? Look.panel : "#14ffffff"
             border { width: Look.contrast ? 2 * Look.u : 0; color: Look.line }
-            Behavior on color { ColorAnimation { duration: Look.quick } }
             Accessible.role: Accessible.Button
             Accessible.name: label || modelData.say
             readonly property var spoken: [modelData.say, label]
