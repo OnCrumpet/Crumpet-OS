@@ -620,5 +620,7 @@
  "%1 shows one page at a time. The one in the corner would close.": "%1은(는) 한 번에 한 페이지만 보여 줍니다. 구석에 있는 페이지는 닫힙니다.",
  "Open %1": "%1 열기",
  "Keep the small picture": "작은 화면 유지",
- "A controller is connected": "컨트롤러가 연결되었습니다"
+ "A controller is connected": "컨트롤러가 연결되었습니다",
+ "News on TV": "TV 뉴스",
+ "%1 on YouTube. Press OK once more there.": "YouTube의 %1. 열리면 OK를 한 번 더 누르세요."
 }

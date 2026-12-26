@@ -134,6 +134,11 @@ bool Pointer::fits(const QString &app) const
     return m_choices.contains(app) ? m_choices.value(app).toBool() : decide::beginsWithPointer(app, categoriesOf(app), plugged());
 }
 
+bool Pointer::stopsUnderMenu(const QString &app) const
+{
+    return decide::stopsUnderMenu(app, categoriesOf(app));
+}
+
 bool Pointer::backUnknown() const
 {
     return m_on && !decide::knowsBack(categoriesOf(m_app));
@@ -168,6 +173,14 @@ void Pointer::toMiddle()
         return;
     const QRectF screen = QGuiApplication::primaryScreen()->geometry();
     m_kwin->pointer_motion_absolute(wl_fixed_from_double(screen.center().x()), wl_fixed_from_double(screen.center().y()));
+}
+
+void Pointer::outOfTheWay()
+{
+    if (!able() || m_on)
+        return;
+    const QRectF screen = QGuiApplication::primaryScreen()->geometry();
+    m_kwin->pointer_motion_absolute(wl_fixed_from_double(screen.right() - 1), wl_fixed_from_double(screen.center().y()));
 }
 
 void Pointer::setApp(const QString &app)

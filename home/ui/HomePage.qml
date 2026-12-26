@@ -23,10 +23,25 @@ FocusScope {
     // for Latin America, Canada, where it was seen, and Spain, from the press. Elsewhere it would open on an apology.
     // The name says what is inside, as nobody knows what a "free channel" has. No news: that page shows none at first, and who came for it was disappointed.
     readonly property var freeTv: "US CA BR DE AT CH FR IT ES DK NO SE AR BO CL CO CR DO EC GT HN MX NI PA PE PY SV UY VE".split(" ")
+    // A broadcaster's own page in YouTube for TVs, which keeps its address when the broadcast gets a new one. The remote is on
+    // its live broadcast there, and OK fills the screen. Public broadcasters first, where they had one on 26 December 2026; then
+    // the Euronews of the language, which many countries know, or what most know there. Elsewhere there is no tile.
+    readonly property var liveNews: {
+        const list = { CA: ["CBC News", "UCuFFtHWoLl5fauMMD5Ww2jA"], US: ["ABC News", "UCBi2mrWuNuyYy4gbM6fU18Q"], AU: ["ABC News (Australia)", "UCVgO39Bk5sMo66-6o6Spn6Q"],
+            GB: ["Sky News", "UCoMdktPbSTixAyNGwb-UYkQ"], FR: ["franceinfo", "UCO6K_kkdP-lnSCiO3tPx7WA"], ES: ["RTVE Noticias", "UC7QZIf0dta-XPXsp9Hv4dTw"],
+            IT: ["euronews", "UC1mX9vuLOYf8fhaXS_KcDRg"], PT: ["euronews", "UCUmEPYxmnyQDeRUcFkslmQw"], BR: ["CNN Brasil", "UCvdwhh_fDyWccR42-rReZLw"],
+            JP: ["ANN News", "UCGCZAYq5Xxojl_tSXcVJhiQ"], KR: ["YTN", "UChlgI3UHCOnwUGzWzbJ3H5w"], IN: ["DD News", "UCKwucPzHZ7zCUIf7If-Wo1g"], TR: ["TRT Haber", "UCBgTP2LOFVPmq15W-RH-WXA"] }
+        list.IE = list.GB
+        for (const country of ["DE", "AT"]) list[country] = ["euronews", "UCACdxU3VrJIJc7ujxtHWs1w"]
+        for (const country of "MX AR BO CL CO CR DO EC GT HN NI PA PE PY SV UY VE".split(" ")) list[country] = ["DW Español", "UCT4Jg8h03dD0iN3Pb5L0PMA"]
+        return list[place.country] || null
+    }
     readonly property var ideas: [
         // Its own page for TVs works with a remote. Most sites are made for a mouse.
         { id: "youtube", web: "https://www.youtube.com/tv", name: "YouTube", about: qsTr("No account? Choose “More options”, then “Watch as guest”."), sign: "film", colour: "#7a3b52" },
         { id: "freetv", web: "https://pluto.tv/live-tv", only: freeTv, name: qsTr("TV: films and series"), about: qsTr("Free channels on Pluto TV, with adverts. No account needed."), sign: "screen", colour: "#2f4f7a" },
+        { id: "tvnews", web: liveNews ? "https://www.youtube.com/tv#/channel?c=" + liveNews[1] : "", only: liveNews ? [place.country] : [], name: qsTr("News on TV"),
+            about: liveNews ? qsTr("%1 on YouTube. Press OK once more there.").arg(liveNews[0]) : "", sign: "news", colour: "#6b2f3a" },
         { id: "sites", web: "", name: qsTr("Other websites"), about: qsTr("Type an address or search, in Crumpet Browser."), sign: "globe", colour: "#2f5f73" },
         { id: radio, ours: true, sign: "music", colour: "#4a5a34" },
         // The radio app opens at the news stations of the country. It plays nothing by itself.

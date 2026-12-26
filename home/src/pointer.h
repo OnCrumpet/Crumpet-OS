@@ -40,12 +40,16 @@ public:
     /// Whether an app gets it: what was chosen for it last, or else whether it needs a mouse. One that
     /// was made for a desk gets it only where neither a mouse nor a keyboard is.
     Q_INVOKABLE bool fits(const QString &app) const;
+    /// A game that may lose the keyboard to the quick menu, and so learns that nobody plays.
+    Q_INVOKABLE bool stopsUnderMenu(const QString &app) const;
     /// True once for an app that was made for a desk and does not get it: there is a mouse or a keyboard, or
     /// something that says it is one, as many small remotes do.
     Q_INVOKABLE bool tellsOfIt(const QString &app);
     Q_INVOKABLE void choose(const QString &app, bool on);
     /// To the middle of the screen, where a new app is looked at first.
     Q_INVOKABLE void toMiddle();
+    /// To the edge, unless the arrows move it: where it rests, a game marks what lies under it.
+    Q_INVOKABLE void outOfTheWay();
     /// Presses Escape in the app, which closes a menu or a question there.
     Q_INVOKABLE void escape();
     /// Of what is held. A controller that goes away says nothing about its keys.

@@ -442,6 +442,13 @@ bool madeForDesk(const QString &app, const QStringList &categories)
     return among(desk) && !among(sofa);
 }
 
+bool stopsUnderMenu(const QString &app, const QStringList &categories)
+{
+    static const QStringList launchers{QStringLiteral("com.valvesoftware.Steam"), QStringLiteral("steam"), QStringLiteral("net.lutris.Lutris"), QStringLiteral("com.heroicgameslauncher.hgl"),
+        QStringLiteral("com.usebottles.bottles"), QStringLiteral("org.prismlauncher.PrismLauncher")};
+    return categories.contains(QLatin1String("Game")) && !launchers.contains(app);
+}
+
 bool knowsBack(const QStringList &categories)
 {
     return categories.contains(QLatin1String("WebBrowser")) || categories.contains(QLatin1String("FileManager"));

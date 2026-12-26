@@ -72,6 +72,13 @@ Item {
                 place.country = country
                 compare(names().includes("freetv"), there, country)
             }
+            // News from there, and no tile where nobody is known who shows them.
+            for (const [country, who] of [["CA", "CBC News"], ["IE", "Sky News"], ["AT", "euronews"], ["CL", "DW Español"], ["CN", ""], ["", ""]]) {
+                place.country = country
+                const news = page.starters.find(one => one.id === "tvnews")
+                compare(!!news, !!who, country)
+                if (news) verify(news.about.startsWith(who + " ") && /^https:\/\/www\.youtube\.com\/tv#\/channel\?c=UC[\w-]{22}$/.test(news.web), news.web)
+            }
             device.suggests = false
             apps.home = before
         }

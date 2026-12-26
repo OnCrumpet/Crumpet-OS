@@ -67,7 +67,8 @@ whole row in Settings > Home screen. The list is `starters` in `ui/HomePage.qml`
 is shown in Crumpet Market, and nothing is added without the person. It has its own picture where
 Flatpak already keeps one on this device, and a drawing where not. Nothing is fetched for that.
 "TV: films and series" opens Pluto TV's website, and shows only in the countries of `freeTv` there: look at
-https://pluto.tv/sitemap when you change that list. What was taken off the row, or removed as an app, stays away until the row is switched on again.
+https://pluto.tv/sitemap when you change that list. "News on TV" opens one broadcaster's page
+in YouTube for TVs, by country (`liveNews`): a broadcast's own address dies when a new one is started, the page's does not. What was taken off the row, or removed as an app, stays away until the row is switched on again.
 
 The keyboard on the screen follows the chosen keyboard and language. Holding OK on a letter offers
 the ones like it. Which letters there are is in `ui/letters.mjs`; Chinese signs come by their sound
@@ -75,6 +76,8 @@ from ICU (`signsFor` in `setup/src/choose.cpp`), and Japanese has kana only. A t
 system tools, which Settings > Home screen shows.
 
 Settings > Picture has a voice that reads the screen aloud: [how it works](../docs/READING-ALOUD.md).
+
+A game under the quick menu loses the keyboard, and most stop then by themselves. Films keep theirs and go on.
 
 "Help" in the quick menu, and on the home screen, has [answers for who is stuck](help/README.md), and
 leads to the settings they speak of.

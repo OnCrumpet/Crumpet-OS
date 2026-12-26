@@ -620,5 +620,7 @@
  "%1 shows one page at a time. The one in the corner would close.": "%1 一次只能显示一个页面。角落里的页面会关闭。",
  "Open %1": "打开 %1",
  "Keep the small picture": "保留小画面",
- "A controller is connected": "手柄已连接"
+ "A controller is connected": "手柄已连接",
+ "News on TV": "电视新闻",
+ "%1 on YouTube. Press OK once more there.": "YouTube 上的 %1。打开后再按一次 OK。"
 }

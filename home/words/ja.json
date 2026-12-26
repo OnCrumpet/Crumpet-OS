@@ -620,5 +620,7 @@
  "%1 shows one page at a time. The one in the corner would close.": "%1 が表示できるページは一度に1つです。隅のページは閉じます。",
  "Open %1": "%1 を開く",
  "Keep the small picture": "小さい画面を残す",
- "A controller is connected": "コントローラーが接続されました"
+ "A controller is connected": "コントローラーが接続されました",
+ "News on TV": "テレビのニュース",
+ "%1 on YouTube. Press OK once more there.": "YouTubeの%1。開いたらもう一度OKを押します。"
 }

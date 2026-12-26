@@ -15,8 +15,9 @@ Window {
     LayerShell.Window.layer: LayerShell.Window.LayerOverlay
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorBottom | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
     // The app under it keeps the keyboard, so that a film goes on. The keys are taken by keys.take().
-    // Over the home screen it needs the keyboard: Qt gives the focus to one window of a program.
-    LayerShell.Window.keyboardInteractivity: windows.works && windows.atHome && open ? LayerShell.Window.KeyboardInteractivityExclusive : LayerShell.Window.KeyboardInteractivityNone
+    // Over the home screen it needs the keyboard: Qt gives the focus to one window of a program. Over a game
+    // as well, until the keys are given back: a game that loses it stops, and nobody dies behind the menu.
+    LayerShell.Window.keyboardInteractivity: windows.works && (windows.atHome ? open : stops && (open || giving.running)) ? LayerShell.Window.KeyboardInteractivityExclusive : LayerShell.Window.KeyboardInteractivityNone
     LayerShell.Window.exclusionZone: -1
     color: "transparent"
     title: "Crumpet menu"
@@ -29,14 +30,16 @@ Window {
     // counts their way down, and three presses would end on "Turn off" instead of "Settings".
     property bool atHome: true
     property var opened: []
+    property bool stops: false        // the app under it is a game that this makes stop
     property bool plays: false
     property var played: ({})
     property bool apart: false        // the small picture has its place on the home screen, and is in no corner
     property bool chose: false        // there was more than one place for the sound
     readonly property var front: atHome || !opened.length ? null : opened[0]
 
-    function show() { atHome = windows.atHome; apart = corner.atHome.width > 0; opened = [...windows.open]; plays = canPlay; played = playing.now; chose = sound.outputs.length > 1; batteries.look(); sheetless(); giving.stop(); open = true; visible = true; keys.take(menu); lines.toFirst(); lines.forceActiveFocus() }
-    function hide() { if (open) { open = false; giving.restart() } }
+    function show() { atHome = windows.atHome; apart = corner.atHome.width > 0; opened = [...windows.open]; stops = !!front?.id && pointer.stopsUnderMenu(front.id); plays = canPlay; played = playing.now; chose = sound.outputs.length > 1; batteries.look(); sheetless(); giving.stop(); open = true; visible = true; keys.take(menu); lines.toFirst(); lines.forceActiveFocus() }
+    // The game shows its own menu now. The remote would begin on what is under the pointer, such as "start again".
+    function hide() { if (open) { if (stops) pointer.outOfTheWay(); open = false; giving.restart() } }
     // A little later, or the app would get the end of the press that closed the menu.
     Timer { id: giving; interval: 300; onTriggered: if (!menu.keysElsewhere) keys.take(null) }
     // The TV was unplugged, and KWin took the menu away with it.
