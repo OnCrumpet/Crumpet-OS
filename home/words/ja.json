@@ -648,5 +648,7 @@
  "One of your own photos.": "自分の写真から選べます。",
  "Open a photo in Photos, press OK and choose “Put on home screen”.": "「写真」で写真を開き、OKを押して「ホーム画面に設定」を選んでください。",
  "Open Photos": "「写真」を開く",
- "Take the picture away": "背景写真を外す"
+ "Take the picture away": "背景写真を外す",
+ "%1 is as you left it": "%1は前回の続きです",
+ "For its first page, press Home and open it again at once.": "最初のページを開くには、ホームを押してすぐにもう一度開いてください。"
 }

@@ -24,7 +24,7 @@ Item {
     TestCase {
         name: "Back"
         when: windowShown
-        function init() { top.went = ""; top.calledOff = 0; windows.atHome = true; apps.starting = {} }
+        function init() { top.went = ""; page.cameBackAt = 0; top.calledOff = 0; windows.atHome = true; apps.starting = {} }
         // Its window can be in front already while the key was on its way to the page that waits for it.
         function test_backLeadsOutOfAnAppThatJustCame() {
             page.toStart()
@@ -197,19 +197,27 @@ Item {
             compare(press(tube), browser)
             playing.now = { id: "a", title: "Radio 4" }
             compare(press(tube), browser)
-            playing.now = { id: browser, title: "A chair" }
+            playing.now = { id: browser, title: "youtube.com" }
             compare(press(tube), "third")
+            // Pressed twice by mistake, nothing more happens.
+            compare(press(tube, true), undefined)
             // Something else is there after all: pressed again, it opens anew.
+            page.cameBackAt = Date.now() - 3000
             compare(press(tube, true), browser)
             page.cameBackAt = Date.now() - 21000
             compare(press(tube, true), "third")
+            // The last video was somewhere else.
+            playing.now = { id: browser, title: "netflix.com" }
+            compare(press(tube), browser)
+            playing.now = { id: browser, title: "youtube.com" }
             // Another site, or only the news.
             compare(press(page.ideas.find(one => one.id === "freetv")), browser)
             compare(press(Object.assign({}, page.ideas.find(one => one.id === "tvnews"), { web: tube.web + "#/channel?c=x" })), browser)
             apps.opened = tube.web + "?a=1#/channel?c=x"
             compare(press(tube), browser)
+            // Opened in the browser itself.
             apps.opened = ""
-            compare(press(tube), browser)
+            compare(press(tube), "third")
             windows.open = before
             playing.now = ({})
         }

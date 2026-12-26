@@ -59,14 +59,15 @@ FocusScope {
     /// With a number that is new each time before the "#": where only what follows it changes, an open page doesn't load again,
     /// and YouTube stays where it was.
     function anew(address) { return address.replace("#", "?a=" + Date.now() + "#") }
-    /// Whether a video that was stopped, or still plays, is there on this site. Loading it anew would lose the spot. Somebody may have gone
-    /// to another site in the browser since, which cannot be seen from here: so a second press soon after opens the site itself.
+    /// Whether the last video in the browser was on this site. Loading it anew would lose the spot. The browser names the site of the video
+    /// (`playing.now.title`), but not the page that is open now, so a second press soon after opens the site itself.
     /// A tile for one page of it, such as the news, always leads to that page.
     function goesOn(one) {
-        const was = apps.site(), first = address => address.split(/[?#]/)[0]
-        return !!windows.windowOf(browser) && playing.now.id === browser && !!one.web && !one.web.includes("#") && first(was) === one.web && !was.includes("#/channel")
+        const site = (/^https:\/\/(?:www\.)?([^\/?#]+)/.exec(one.web || "") || ["", ""])[1]
+        return !!windows.windowOf(browser) && playing.now.id === browser && !!site && playing.now.title === site && !one.web.includes("#") && !apps.site().includes("#/channel")
             && Date.now() - cameBackAt > 20000
     }
+    signal cameBack(string name)
     property real cameBackAt: 0
     function begin(one) {
         if (one.setting) { wanted(one.id); return }
@@ -82,7 +83,8 @@ FocusScope {
             return
         }
         const web = one.web !== undefined
-        if (web && goesOn(one)) { cameBackAt = Date.now(); windows.goTo(windows.windowOf(browser)); return }
+        if (web && Date.now() - cameBackAt < 1500) return // OK pressed twice, before the browser is in front
+        if (web && goesOn(one)) { cameBackAt = Date.now(); windows.goTo(windows.windowOf(browser)); cameBack(one.name); return }
         const open = windows.windowOf("io.github.oncrumpet.market")
         // Also when it is open: without an address it shows its first page again. It comes to the front by
         // itself then. Before, it still shows the page that was open there.
@@ -106,7 +108,7 @@ FocusScope {
 
     // With large words the screen holds less. The row with its names has to fit, and so has a bit of
     // the next one, or nobody would know that there is more. What is over it makes room.
-    readonly property real rowsAt: Math.min(496, height / Look.u - (item ? item.height / Look.u : 330) - 8, Math.max(335, height / Look.u - 400))
+    readonly property real rowsAt: Math.min(hasNews ? 548 : 496, height / Look.u - (item ? item.height / Look.u : 330) - 8, Math.max(335, height / Look.u - 400))
     /// Where the small second picture is while one sees this page, as parts of it. In a corner it would lie over tiles.
     /// No wider than the space beside a question (Sheet.qml). Empty: there is no room, as with news.
     readonly property rect cornerPlace: {

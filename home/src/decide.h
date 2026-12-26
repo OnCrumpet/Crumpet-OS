@@ -221,14 +221,14 @@ class Aim
 {
 public:
     static constexpr double full = 0.12, least = 0.0075; ///< in heights of the screen
-    explicit Aim(double first = full, int many = 3) : m_step(first), m_many(many) {}
+    explicit Aim(double first = full, int many = 3) : m_step(first), m_first(first), m_many(many) {}
     /// 1 or -1. That many presses the same way double the step again.
     double press(int way);
-    /// What comes next may be far away, or right beside it when the click missed.
+    /// What comes next may be far away, or right beside it when the click missed. In a list it is a line again.
     void clicked();
 
 private:
-    double m_step;
+    double m_step, m_first;
     int m_many, m_way = 0, m_run = 0;
 };
 

@@ -82,7 +82,7 @@ public:
     static KService::Ptr service(const QString &id);
 
     Q_INVOKABLE void start(const QString &id);
-    /// The address that was opened last in our browser from here. Where somebody went in it since, the browser does not tell.
+    /// The address that was opened last in our browser from here.
     Q_INVOKABLE QString site() const { return m_site; }
     /// Opens the address in this app, also when that is open already.
     /// `as`: the name, sign and colour of what was pressed, where that is not the app's own.

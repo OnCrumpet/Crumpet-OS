@@ -525,7 +525,7 @@ double Aim::press(int way)
 
 void Aim::clicked()
 {
-    m_step = std::max(m_step, full / 4);
+    m_step = m_first < full ? m_first : std::max(m_step, full / 4);
     m_way = m_run = 0;
 }
 
