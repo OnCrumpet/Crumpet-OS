@@ -306,22 +306,41 @@ choose::Signs choose::signsFor(const QString &sound, bool traditional, const QSt
     return offered;
 }
 
+/// Parts that together use up all of the letters, or none. The longest words are tried first: "deyinyue" is 的音乐, as nothing goes on after 得意.
+/// `never` has how many letters were left where no way led on.
+static QStringList partsOf(const QString &rest, bool traditional, const QString &words, QSet<qsizetype> &never)
+{
+    // Single signs can be made of nearly anything, "mario" too, so only these may stand between words: 我的音乐.
+    static const QString between = QStringLiteral("我你他她的是在看听聽和有不要想");
+    if (never.contains(rest.size()))
+        return {};
+    const choose::Signs found = choose::signsFor(rest, traditional, words);
+    if (found.whole)
+        return {found.signs.first()};
+    for (const bool single : {false, true}) {
+        int tried = 0;
+        for (qsizetype i = 0; i < found.signs.size(); ++i) {
+            const int letters = found.letters[i];
+            if (letters >= rest.size() || letters == tried || (found.signs[i].size() == 1) != single || (single && !between.contains(found.signs[i])))
+                continue;
+            tried = letters;
+            if (const QStringList more = partsOf(rest.sliced(letters), traditional, words, never); !more.isEmpty())
+                return QStringList{found.signs[i]} + more;
+        }
+    }
+    never.insert(rest.size());
+    return {};
+}
+
 QString choose::wholeWords(const QString &sound, bool traditional, const QString &words)
 {
-    QString all;
-    for (QString rest = sound; !rest.isEmpty();) {
-        const Signs found = signsFor(rest, traditional, words);
-        if (found.signs.isEmpty())
-            return {};
-        const QString first = found.signs.first();
-        const int letters = found.letters.first();
-        // Of a part only a word counts: single signs can be made of nearly anything, "mario" too.
-        if (!found.whole && (letters >= rest.size() || first.size() < 2))
-            return {};
-        all += first;
-        rest.remove(0, found.whole ? rest.size() : letters);
-    }
-    return all;
+    // Nobody types that much without choosing in between.
+    if (sound.size() > 100)
+        return {};
+    QSet<qsizetype> never;
+    const QStringList parts = partsOf(sound, traditional, words, never);
+    // One sign may be all there is, but a row of single ones is no word.
+    return parts.size() == 1 || std::any_of(parts.begin(), parts.end(), [](const QString &one) { return one.size() > 1; }) ? parts.join(QString()) : QString();
 }
 
 bool choose::isSounds(const QString &letters, bool traditional)

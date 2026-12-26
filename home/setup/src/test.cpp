@@ -250,7 +250,10 @@ private Q_SLOTS:
         QCOMPARE(whole("jingjuxinwen"), QStringLiteral("京剧新闻"));
         QCOMPARE(whole("xi'an"), QStringLiteral("西安"));
         QCOMPARE(whole("li").size(), 1);
-        for (const auto &latin : {"nba", "cnn", "bbc", "abc", "pc", "game", "music", "data", "tesla", "mario", "pokemon", "pop", "batman", "netflix", "youtube", "disney", "iphone", "zhon", "zg", "'"})
+        QCOMPARE(whole("wodeyinyue"), QStringLiteral("我的音乐"));
+        QCOMPARE(whole("tingyinyue"), QStringLiteral("听音乐"));
+        QCOMPARE(whole("haokandedianying"), QStringLiteral("好看的电影"));
+        for (const auto &latin : {"nba", "cnn", "bbc", "abc", "pc", "game", "music", "data", "tesla", "mario", "pokemon", "pop", "batman", "netflix", "youtube", "disney", "iphone", "demo", "zhon", "zg", "'"})
             QVERIFY2(whole(latin).isEmpty(), qPrintable(latin + QStringLiteral(": ") + whole(latin)));
         for (const auto &sound : {"zhangwe", "xi'an", "lindan", "zh", "xian"})
             QVERIFY2(choose::isSounds(sound, false), sound);

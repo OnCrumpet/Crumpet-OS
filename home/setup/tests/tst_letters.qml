@@ -68,10 +68,20 @@ Item {
             compare(board.keys[board.row][board.column].does, undefined)
             ask("zh", "us", { leads: true })
             for (const letter of "wei") keyClick(letter)
-            compare(board.keys[board.row][board.column].does, undefined)
             keyClick(" ")
             keyClick(Qt.Key_Return)
             compare(typed, "伟")
+            // Enter shows the words, and Enter again takes them. What is no Chinese goes at once.
+            ask("zh", "us", { leads: true })
+            for (const letter of "wei") keyClick(letter)
+            keyClick(Qt.Key_Return)
+            compare(board.whole, "伟"); compare(typed, "")
+            keyClick(Qt.Key_Return)
+            compare(typed, "伟")
+            ask("zh", "us", { leads: true })
+            for (const letter of "nba") keyClick(letter)
+            keyClick(Qt.Key_Return)
+            compare(typed, "nba")
         }
         function test_spanishByHolding() {
             ask("es", "es")
@@ -158,6 +168,9 @@ Item {
             compare(board.whole, "zhangwei")
             verify(board.choices.length)
             done("zhangwei")
+            // Also with another word behind them.
+            ask("zh", "us"); press(..."zhangwei", "done", "delete", " ")
+            compare(board.whole, "zhangwei "); board.leave()
             // Typed on, it can be words again.
             ask("zh", "us"); press(..."wei", "done", "delete", "delete", "i", "done")
             compare(board.whole, "伟")
@@ -169,6 +182,7 @@ Item {
             ask("zh", "us"); press(..."wei"); board.secret = true; done("wei")
             // The end of an address, or of a name with a capital.
             ask("zh", "us", { text: "sina." }); press(..."wei"); done("sina.wei")
+            ask("zh", "us", { text: "2026" }); press(..."wei", "done"); done("2026伟")
             ask("zh", "us", { text: "H" }); press(..."wei"); done("Hwei")
         }
         function test_anOldSearchCanBeChanged() {

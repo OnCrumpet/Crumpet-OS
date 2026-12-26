@@ -176,10 +176,10 @@ FocusScope {
         hide()
         then(typed)
     }
-    /// What was typed by its sound becomes the words it is, as on a phone. They are only shown: it may have been a Latin name, "manga". Another OK
+    /// What was typed by its sound becomes the words it is, as on a phone. They are only shown: it may have been a Latin name, "women" or "panda". Another OK
     /// takes them, and Delete brings the letters back, which then stay. Says whether there is something new to see.
     function settle() {
-        if (!sound || secret || address || asLetters || !knows || !letters.sounds || marks || /[A-Za-z0-9.]$/.test(text)) return false
+        if (!sound || secret || address || asLetters || !knows || !letters.sounds || marks || /[A-Za-z.]$/.test(text)) return false
         const words = knows.wholeWords(sound)
         if (!words) return false
         settled = { text: text, sound: sound }
@@ -197,14 +197,15 @@ FocusScope {
     function takeUp() {
         if (!old || sound || secret || address || !knows || !letters.sounds || marks) return
         const end = text.match(/[a-z']+$/)
-        if (end && !/[A-Za-z0-9.]$/.test(text.slice(0, end.index)) && knows.isSounds(end[0])) { text = text.slice(0, end.index); sound = end[0] }
+        if (end && !/[A-Za-z.]$/.test(text.slice(0, end.index)) && knows.isSounds(end[0])) { text = text.slice(0, end.index); sound = end[0] }
     }
     /// A letter, from a key on the screen or a real one.
     function put(letter) {
         if (held) forget()
+        const stay = asLetters && letter === " "
         settled = null; asLetters = false
         if (!pad && letters.sounds && !marks && /^[a-z']$/.test(letter)) { takeUp(); sound += letter; look() }
-        else if (sound && letter === " " && choices.length) pick(0)
+        else if (sound && letter === " " && choices.length && !stay) pick(0)
         else {
             if (sound) { text += sound; sound = ""; forget() }
             old = false
@@ -257,8 +258,8 @@ FocusScope {
             else toDone()
         }
     }
-    /// On a real keyboard Enter comes next. Not while a Chinese sign has yet to be chosen.
-    function toDone() { if (leads && !sound) { row = keys.length - 1; column = keys[row].length - 1 } }
+    /// On a real keyboard Enter comes next. With Chinese typed by its sound it first shows the words.
+    function toDone() { if (leads) { row = keys.length - 1; column = keys[row].length - 1 } }
 
     Keys.onReleased: event => { if (!event.isAutoRepeat) holding.stop() }
 
