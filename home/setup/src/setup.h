@@ -58,6 +58,10 @@ public:
     Q_INVOKABLE void setZone(const QString &zone);
     /// { letters, signs } Chinese signs for what was typed by its sound, and how much of it they stand for.
     Q_INVOKABLE QVariantMap signsFor(const QString &sound) const;
+    /// The whole words or the name that these letters are, or nothing.
+    Q_INVOKABLE QString wholeWords(const QString &sound) const;
+    /// Whether the letters can be read as Chinese at all.
+    Q_INVOKABLE bool isSounds(const QString &letters) const;
     /// { id, name } The one that fits first, then with `all` all others.
     Q_INVOKABLE QVariantList keyboards(bool all) const;
     Q_INVOKABLE void setKeyboard(const QString &layouts);
@@ -88,6 +92,7 @@ private:
     /// Whether these are answers of this run, where one leads to the next, or what the device uses.
     bool m_asking = true;
     bool m_protecting = false;
+    bool traditional() const;
     QString m_folder, m_keyboard, m_language = QStringLiteral("en"), m_country, m_zone, m_edition;
     QStringList m_moreWords;
     QVariantList m_languages;

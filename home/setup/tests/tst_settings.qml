@@ -31,6 +31,15 @@ Item {
         name: "Settings"
         when: windowShown
         function cleanup() { place.rightToLeft = false }
+        function test_whatTheTvSuggestsAndWhatIsMissing() {
+            device.modes = [{ id: "1", name: "3840 × 2160, 60 Hz", best: false, used: true }, { id: "2", name: "2560 × 1440, 75 Hz", best: true, used: false }]
+            const labels = page.pictureLines().map(line => line.label)
+            device.modes = []
+            const at = labels.indexOf("Suggested by the TV")
+            verify(at > 0)
+            // The hint stands with the resolutions, not at the end of the page.
+            compare(labels.slice(at + 1, at + 4), ["3840 × 2160, 60 Hz", "More resolutions", "Is a resolution or rate missing?"])
+        }
         function test_leftAndRightMoveASlider() {
             for (const mirrored of [false, true]) {
                 place.rightToLeft = mirrored

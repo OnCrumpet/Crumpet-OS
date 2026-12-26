@@ -103,7 +103,7 @@ Window {
         if (page === "language") return setup.languages[Math.max(0, lines.currentIndex)].title
         return ({
             looks: qsTr("Can you read this well?"),
-            devices: qsTr("What will you use here?"), sound: hearing.heading, watch: qsTr("What do you like to watch?"), phones: qsTr("Should phones and computers always find this TV?"),
+            devices: qsTr("What will you use here?"), sound: hearing.heading, watch: qsTr("What do you like?"), phones: qsTr("Should phones and computers always find this TV?"),
             country: qsTr("Where do you live?"), zone: qsTr("What time is it where you are?"), keyboard: qsTr("Choose your keyboard"),
             network: qsTr("Connect to the internet"), ready: qsTr("All set"), leaving: qsTr("One moment"),
             lock: qsTr("Lock the screen with a PIN?"), protection: qsTr("Protect this device with a PIN?") })[page]
@@ -192,9 +192,12 @@ Window {
     function watchLines() {
         const on = [{ label: qsTr("Continue"), sign: "check", run: () => window.go(1) }]
         const all = [onTv.news ? ["tvnews", qsTr("News on TV"), "news", onTv.news[0]] : null, ["youtube", "YouTube", "film", ""],
-            onTv.films ? ["freetv", qsTr("TV: films and series"), "screen", "Pluto TV"] : null, ["news", qsTr("News on the radio"), "sound", ""]]
+            onTv.films ? ["freetv", qsTr("TV: films and series"), "screen", onTv.filmsHave || "Pluto TV"] : null, ["news", qsTr("News on the radio"), "sound", ""]]
+        // Two tiles, which go when the game is there. The home screen leaves out what does not run on this device.
+        const both = ["com.valvesoftware.Steam", "net.supertuxkart.SuperTuxKart"], wanted = both.some(id => device.liked.includes(id))
+        const games = { kind: "switch", label: qsTr("Games"), sign: "controller", about: qsTr("Some to add, in Crumpet Market."), value: wanted, run: () => both.forEach(id => device.like(id, !wanted)) }
         return [...on, ...all.filter(one => one).map(([id, label, sign, about]) =>
-            ({ kind: "switch", label: label, sign: sign, about: about, value: device.liked.includes(id), run: () => device.like(id, !device.liked.includes(id)) })), ...on]
+            ({ kind: "switch", label: label, sign: sign, about: about, value: device.liked.includes(id), run: () => device.like(id, !device.liked.includes(id)) })), games, ...on]
     }
     function deviceLines() {
         const kinds = ({ keyboard: qsTr("Keyboard"), mouse: qsTr("Mouse"), controller: qsTr("Controller"), touch: qsTr("Touch screen") })

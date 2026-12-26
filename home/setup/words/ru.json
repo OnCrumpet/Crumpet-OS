@@ -132,7 +132,7 @@
  "News on TV": "Новости по телевизору",
  "TV: films and series": "ТВ: фильмы и сериалы",
  "News on the radio": "Новости по радио",
- "What do you like to watch?": "Что вы любите смотреть?",
+ "What do you like?": "Что вам нравится?",
  "What you choose stands first on the home screen. You can skip this.": "Выбранное будет стоять первым на главном экране. Этот шаг можно пропустить.",
  "Should phones and computers always find this TV?": "Телефоны и компьютеры должны всегда находить этот телевизор?",
  "They can then cast photos, films and music to it, from an app that can.": "Тогда на него можно транслировать фото, фильмы и музыку из приложения, которое это умеет.",
@@ -140,5 +140,8 @@
  "Yes, always": "Да, всегда",
  "Only while “Cast to this TV” is open": "Только пока открыто «Трансляция на этот телевизор»",
  "That is an app on the home screen.": "Это приложение на главном экране.",
- "This could not be kept. The storage may be full.": "Не удалось сохранить. Возможно, хранилище заполнено."
+ "This could not be kept. The storage may be full.": "Не удалось сохранить. Возможно, хранилище заполнено.",
+ "Films, series, soaps and game shows on Pluto TV. Free, with adverts.": "Фильмы, сериалы, мыльные оперы и телеигры на Pluto TV. Бесплатно, с рекламой.",
+ "Games": "Игры",
+ "Some to add, in Crumpet Market.": "Несколько, которые можно добавить в Crumpet Market."
 }

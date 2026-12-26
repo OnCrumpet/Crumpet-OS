@@ -132,7 +132,7 @@
  "News on TV": "TV 뉴스",
  "TV: films and series": "TV: 영화와 시리즈",
  "News on the radio": "라디오 뉴스",
- "What do you like to watch?": "무엇을 즐겨 보시나요?",
+ "What do you like?": "무엇을 좋아하시나요?",
  "What you choose stands first on the home screen. You can skip this.": "고른 것은 홈 화면 맨 앞에 놓입니다. 건너뛰어도 됩니다.",
  "Should phones and computers always find this TV?": "휴대폰과 컴퓨터가 이 TV를 항상 찾을 수 있게 할까요?",
  "They can then cast photos, films and music to it, from an app that can.": "그러면 캐스트할 수 있는 앱에서 사진, 영화, 음악을 이 TV로 보낼 수 있습니다.",
@@ -140,5 +140,8 @@
  "Yes, always": "예, 항상",
  "Only while “Cast to this TV” is open": "“이 TV로 캐스트”가 열려 있을 때만",
  "That is an app on the home screen.": "홈 화면에 있는 앱입니다.",
- "This could not be kept. The storage may be full.": "저장하지 못했습니다. 저장 공간이 가득 찼을 수 있습니다."
+ "This could not be kept. The storage may be full.": "저장하지 못했습니다. 저장 공간이 가득 찼을 수 있습니다.",
+ "Films, series, soaps and game shows on Pluto TV. Free, with adverts.": "Pluto TV의 영화, 시리즈, 연속극, 퀴즈 프로그램. 무료이며 광고가 나옵니다.",
+ "Games": "게임",
+ "Some to add, in Crumpet Market.": "Crumpet Market에서 추가할 수 있는 몇 가지."
 }
