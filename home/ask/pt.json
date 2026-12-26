@@ -1776,7 +1776,18 @@
   "do telemóvel",
   "do meu telefone",
   "do meu iphone",
-  "no meu celular"
+  "do telefone",
+  "do meu tablet",
+  "do meu samsung",
+  "do iphone",
+  "do smartphone"
+ ],
+ "recorded": [
+  "música",
+  "gravação",
+  "gravações",
+  "canção",
+  "músicas"
  ],
  "shares": [
   "conect",

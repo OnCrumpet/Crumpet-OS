@@ -262,6 +262,7 @@ private Q_SLOTS:
         program(u"curl"_s, curl);
         if (!part.isEmpty())
             write(u"kept/small.bin.part"_s, part);
+        write(u"kept/older.bin"_s, "of another version");
         QProcess get;
         QProcessEnvironment about = QProcessEnvironment::systemEnvironment();
         about.insert(u"CRUMPET_MODELS"_s, dir->filePath("speech/models"));
@@ -276,6 +277,7 @@ private Q_SLOTS:
             for (const char *one : {"-fsSL", "--proto =https", "--max-filesize 5", "--speed-limit", "-C -"})
                 QVERIFY2(how.contains(one), one);
         QCOMPARE(read(u"kept/small.bin"_s), code ? QByteArray() : QByteArray("model"));
+        QCOMPARE(QFile::exists(dir->filePath("kept/older.bin")), code != 0);
         // What was begun is kept only where going on with it can help.
         QCOMPARE(QFile::exists(dir->filePath("kept/small.bin.part")), code == 1 && !anew);
     }

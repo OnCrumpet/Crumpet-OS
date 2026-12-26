@@ -1832,8 +1832,21 @@
   "von meinem iphone",
   "von meinem telefon",
   "von meinem tablet",
-  "auf meinem handy",
-  "aus meinem handy"
+  "aus meinem handy",
+  "von meinem smartphone",
+  "vom smartphone",
+  "vom iphone",
+  "vom tablet",
+  "von meinem samsung",
+  "von meinem ipad"
+ ],
+ "recorded": [
+  "musik",
+  "aufnahme",
+  "aufnahmen",
+  "lied",
+  "lieder",
+  "aufzeichnung"
  ],
  "shares": [
   "verbind",

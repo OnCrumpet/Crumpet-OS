@@ -138,7 +138,7 @@ which holds what readers of all twelve languages tried. The lists in `ask/`:
 | `titlesAlone` | The same, but only when nothing beside the name is said, or only an order: 放轻松 is a song, and 放轻松的音乐 relaxing music |
 | `stays` | After "I want" or "give me" these words make it a title: "I want **you** back". Not after `searches`: "find **Love** Actually" |
 | `phones`, `shares` | "**Connect** my **phone**" and "show my **iPhone** on the TV" are for Cast. `shares` holds beginnings of words, whole ones below four letters |
-| `fromPhone` | "Play a recording **from my phone**": the TV cannot reach in there, Cast can. For pictures it stands beside Photos |
+| `fromPhone`, `recorded` | "Play a **recording from my phone**": the TV cannot reach in there, Cast can. For pictures it stands beside Photos. Only when nothing else is said: not "delete the photos from my phone" |
 | `removes` | "**Delete** Netflix": Crumpet Market, where apps are removed too. Only beside a search with `mine`, "delete my history", and with a word of `off`: "apaga a luz" |
 | `onWeb` | "Search **the internet for** flights": the web comes before YouTube |
 | `off`, `offAtEnd` | "Off", "close": such a sentence never opens anything at once. `offAtEnd` only as the last word: German "aus" is also "from" |

@@ -3444,7 +3444,6 @@ en|play a recording from my phone|^app:cast
 en|play a video from my phone|^app:cast
 en|show pictures from my phone|^app:photos > app:cast
 en|play music from my phone|^app:cast
-en|play the video on my phone|^app:cast
 de|spiel eine Aufnahme von meinem Handy ab|^app:cast
 de|spiel Musik von meinem Handy|^app:cast
 es|pon un vídeo de mi móvil|^app:cast
@@ -3459,3 +3458,38 @@ ar|شغل تسجيل من هاتفي|^app:cast
 fr|passe une vidéo depuis mon téléphone|^app:cast
 en|find my phone|^video:find my phone
 en|the best phone of the year|^video:the best phone of the year
+en|delete photos from my phone|^video:delete photos from my phone
+en|back up photos from my phone|^app:backup
+en|turn off the video from my phone|^video:turn off the video from my phone
+en|watch netflix on my phone|^video:netflix on my phone
+en|show pictures from my samsung|^app:photos > app:cast
+en|play the songs from my phone|^app:cast
+en|play a video from my phone on the tv|^app:cast
+en|I want to watch a video from my phone|^app:cast
+de|lösch die Fotos von meinem Handy|^video:lösch die Fotos von meinem Handy
+de|sichere die Bilder von meinem Handy|^video:sichere die Bilder von meinem Handy
+de|spiel das Lied Weg vom Handy|^video:das Lied Weg vom Handy
+de|zeig mir die Bilder von meinem Handy|^app:photos > app:cast
+fr|supprime les photos de mon téléphone|^video:supprime les photos de mon téléphone
+fr|montre les photos de mon iphone|^app:photos > app:cast
+it|mostra le foto dal mio iphone|^app:photos > app:cast
+es|muestra las fotos de mi iphone|^app:photos > app:cast
+es|vídeo sobre la batería del celular|^video:vídeo sobre la batería del celular
+es|enséñame fotos desde el móvil|^app:photos > app:cast
+pt|vídeo sobre a bateria do celular|^video:vídeo sobre a bateria do celular
+pt|mostra as fotos do meu celular|^app:photos > app:cast
+ru|покажи фото с моего айфона|^app:photos > app:cast
+ru|удали фото с телефона|^video:удали фото с телефона
+ja|iPhoneの動画レビューを見たい|^video:iPhoneの動画レビュー
+ja|スマホの写真を消して|^app:photos
+ja|スマホの写真を見せて|^app:photos > app:cast
+ko|휴대폰에서 영상이 왜 끊겨|^video:휴대폰에서 영상이 왜 끊겨
+ko|휴대폰 사진 지워 줘|^video:휴대폰 사진 지워
+ko|내 폰 영상 틀어 줘|^app:cast
+zh|删除手机里的照片|^video:删除手机里的照片
+zh|播放我手机的视频|^app:cast
+zh|手机里的恐怖电影|^video:手机里的恐怖电影
+hi|मेरे फ़ोन की फोटो दिखाओ|^app:photos > app:cast
+hi|मेरे फ़ोन से फोटो हटाओ|^app:photos
+ar|احذف الصور من جوالي|^app:market
+ar|اعرض الصور من جوالي|^app:photos > app:cast

@@ -456,7 +456,7 @@ private Q_SLOTS:
             all.remove("together");
             for (const char *some : {"joinsOrTitle", "wishes", "goTo", "i", "around", "after", "sounds", "offAtEnd", "keeps", "gets", "titlesAlone"})
                 all.remove(some);
-            QCOMPARE(all.keys(), QStringList({"about", "anyApp", "anyGame", "appWords", "apps", "articles", "asks", "beside", "changes", "channels", "clock", "end", "fillers", "fresh", "fromPhone", "game", "gameNames", "games", "how", "installs", "joins", "kinds", "listens", "little", "live", "match", "media", "mine", "off", "onWeb", "onYoutube", "orders", "phones", "places", "plays", "programs", "removes", "searches", "shares", "sky", "start", "stations", "stays", "thens", "timers", "titles", "toPlay", "videos", "weather", "youtube", "youtubeApps", "youtubeMusic"}));
+            QCOMPARE(all.keys(), QStringList({"about", "anyApp", "anyGame", "appWords", "apps", "articles", "asks", "beside", "changes", "channels", "clock", "end", "fillers", "fresh", "fromPhone", "game", "gameNames", "games", "how", "installs", "joins", "kinds", "listens", "little", "live", "match", "media", "mine", "off", "onWeb", "onYoutube", "orders", "phones", "places", "plays", "programs", "recorded", "removes", "searches", "shares", "sky", "start", "stations", "stays", "thens", "timers", "titles", "toPlay", "videos", "weather", "youtube", "youtubeApps", "youtubeMusic"}));
             QJsonObject start = all["start"].toObject();
             start.remove("unless");
             start.remove("nouns");

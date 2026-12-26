@@ -271,7 +271,7 @@ FocusScope {
             ...(listen.able ? [{ kind: "switch", label: qsTr("Understand what you say"), sign: "microphone", value: listen.ready || listen.got >= 0,
                 about: listen.got === 100 ? qsTr("The TV is finding out whether it can listen.") : listen.got >= 0 ? qsTr("Downloading: %1%").arg(listen.got) : listen.ready ? qsTr("The TV listens only while “Find something” shows it. What you say stays on this TV.") : listen.weak ? qsTr("This TV was too slow the last time. It can try again without a new download.") : qsTr("A download of %1 MB from %2. What you say stays on this TV.").arg(listen.size).arg(listen.from),
                 run: () => listen.ready || listen.got >= 0 ? listen.forget() : listen.get() }] : []),
-            ...(listen.weak ? [{ label: qsTr("Erase the download"), sign: "bin", run: () => listen.forget() }] : []),
+            ...(listen.weak ? [{ label: qsTr("Erase the download"), sign: "bin", run: () => { listen.offered = true; listen.forget() } }] : []),
             { kind: "says", sign: "info", label: qsTr("Whoever is asked sees your internet address"), about: qsTr("That is so with everything on the internet.") },
             { kind: "head", label: qsTr("Apps") },
             { kind: "says", label: qsTr("Every app decides itself what it sends"), about: qsTr("Crumpet Market and Crumpet Browser each have a page about it in their own settings.") }]

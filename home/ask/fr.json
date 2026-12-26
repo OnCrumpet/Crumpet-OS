@@ -1594,8 +1594,20 @@
   "de mon portable",
   "depuis mon iphone",
   "de mon iphone",
-  "sur mon téléphone",
-  "depuis le téléphone"
+  "depuis le téléphone",
+  "de mon smartphone",
+  "du téléphone",
+  "de ma tablette",
+  "depuis ma tablette",
+  "depuis mon samsung",
+  "depuis mon tel"
+ ],
+ "recorded": [
+  "musique",
+  "enregistrement",
+  "enregistrements",
+  "chanson",
+  "chansons"
  ],
  "shares": [
   "connect",

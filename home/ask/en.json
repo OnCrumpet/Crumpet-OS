@@ -1913,8 +1913,19 @@
   "from my iphone",
   "from my tablet",
   "from my mobile",
-  "on my phone",
-  "on my iphone"
+  "from my samsung",
+  "from my android",
+  "from my ipad",
+  "from my smartphone",
+  "from my galaxy",
+  "from the phone"
+ ],
+ "recorded": [
+  "music",
+  "recording",
+  "recordings",
+  "song",
+  "songs"
  ],
  "shares": [
   "connect",

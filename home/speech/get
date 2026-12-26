@@ -34,4 +34,6 @@ if ! good; then
 fi
 # Written for good before it gets its name. After a power cut it would be there, but empty.
 sync "$part" && mv "$part" "$kept/$name" && sync "$kept" || exit 1
+# Another one that an earlier version of the TV fetched is of no use any more.
+find "$kept" -maxdepth 1 -name '*.bin' ! -name "$name" -delete
 rm -f "$kept/lock"
