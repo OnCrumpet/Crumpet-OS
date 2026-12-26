@@ -103,5 +103,6 @@
  "At least %1 characters": "至少 %1 个字符",
  "Type a name the way it sounds, then choose its signs in the row at the top.": "输入拼音，然后在最上面一行选字。",
  "Hold OK on a letter for others like it.": "在字母上按住 OK 可显示相近的字母。",
- "It plays, but this device makes no sound right now. If it stays like that, turn it off and on again.": "正在播放，但本设备目前没有声音。如果一直这样，请关机后重新开机。"
+ "It plays, but this device makes no sound right now. If it stays like that, turn it off and on again.": "正在播放，但本设备目前没有声音。如果一直这样，请关机后重新开机。",
+ "Until then, the buttons above play music from the radio.": "在此之前，可以用上面的按钮收听电台音乐。"
 }

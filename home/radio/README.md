@@ -89,6 +89,9 @@ Choices, and why:
   both under the LGPL, so it can get another licence later.
 - **No logos of stations.** They belong to the stations, and fetching them would tell each one's web server
   what is looked at. A coloured plate with the name takes their place.
+- **The kinds of radio are on the first page**, and three of them where there is no music yet. In the try with the simulated
+  audience, Walter came for old jazz, found "Your music" empty and never got to the jazz stations. No free recordings from
+  archives are offered: which of them may be played where was not looked into.
 - **Back puts the window away** while something plays, and does not close it. So the home screen knows that the app
   is open, and can close it.
 - **"Help Radio Browser" is off.** Counting a click helps others to find stations, but it tells what one listens to.

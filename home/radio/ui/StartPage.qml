@@ -1,4 +1,4 @@
-// The first page: radio or one's own music, and below them what was kept and what was played lately.
+// The first page: radio or one's own music, and below them the kinds of radio, what was kept and what was played lately.
 import QtQuick
 import "../photos" as Photos
 import "../ui"
@@ -6,7 +6,8 @@ import "../ui"
 FocusScope {
     id: page
     signal leave
-    signal openRadio
+    /// KIND as in radio.kinds, or "" for everything.
+    signal openRadio(string kind)
     signal openMusic
     signal playing
     readonly property string spokenTitle: qsTr("Radio and music")
@@ -17,12 +18,14 @@ FocusScope {
     readonly property real gap: 28 * Look.u
     readonly property real cell: (width - 2 * Look.side + gap) / 5
     readonly property var doors: [
-        { sign: "globe", name: qsTr("Radio"), about: qsTr("Stations from your country and the whole world, over the internet"), colour: "#2f5f9e", run: () => page.openRadio() },
+        { sign: "globe", name: qsTr("Radio"), about: qsTr("Stations from your country and the whole world, over the internet"), colour: "#2f5f9e", run: () => page.openRadio("") },
         { sign: "music", name: qsTr("Your music"), about: qsTr("From this device, a USB stick or a shared folder at home"), colour: "#8a4a78", run: () => page.openMusic() }
     ]
     readonly property var rows: [
         ...(radio.now.state ? [{ id: "now", list: [radio.now] }] : []),
         { id: "doors", list: doors },
+        // Nothing is asked of the internet for these before one is chosen.
+        { id: "kinds", title: qsTr("What do you want to hear?"), list: radio.kinds.map(kind => ({ id: kind, name: names.names[kind] })) },
         ...(radio.own.length ? [{ id: "own", title: qsTr("Your stations"), list: radio.own }] : []),
         ...(radio.lately.length ? [{ id: "lately", title: qsTr("Played lately"), list: radio.lately }] : [])
     ]
@@ -42,6 +45,7 @@ FocusScope {
         const id = rows[line].id
         if (id === "now") playing()
         else if (id === "doors") on.run()
+        else if (id === "kinds") openRadio(on.id)
         else play(id, on)
     }
     function play(from, item) {
@@ -116,7 +120,7 @@ FocusScope {
                         readonly property bool chosen: page.rows[page.line].id === "doors" && page.at === index && page.activeFocus
                         width: (all.width - page.gap) / 2
                         // All of the page is in view, whatever is below.
-                        height: [560, 330, 250][page.rows.filter(one => one.title).length] * Look.u
+                        height: [580, 330, 220][(own.visible ? 1 : 0) + (lately.visible ? 1 : 0)] * Look.u
                         radius: 28 * Look.u
                         color: Look.contrast ? "#000000" : modelData.colour
                         border { width: Look.contrast ? 2 * Look.u : 0; color: Look.line }
@@ -135,6 +139,43 @@ FocusScope {
                             Words { width: parent.width; text: door.modelData.about; color: "#e6ffffff"; wrapMode: Text.Wrap; maximumLineCount: 3; font.pixelSize: 27 * Look.u }
                         }
                         TapHandler { onTapped: { page.row = "doors"; page.go(door.index); door.modelData.run() } }
+                    }
+                }
+            }
+            Item {
+                id: kinds
+                readonly property var about: page.rows.find(one => one.id === "kinds")
+                readonly property bool here: page.rows[page.line].id === "kinds"
+                width: all.width
+                height: 176 * Look.u
+                Words { anchors.left: parent.left; y: 34 * Look.u; height: 44 * Look.u; verticalAlignment: Text.AlignVCenter; text: kinds.about.title; color: kinds.here ? Look.text : Look.dim; font { pixelSize: 30 * Look.u; weight: Font.DemiBold } }
+                ListView {
+                    y: 92 * Look.u
+                    // As wide as the screen, as the rows below.
+                    x: -Look.side
+                    width: page.width
+                    height: 68 * Look.u
+                    leftMargin: Look.side
+                    rightMargin: Look.side
+                    spacing: 16 * Look.u
+                    orientation: ListView.Horizontal
+                    interactive: false
+                    // All of them have their real width then, so that the row moves as far as it should.
+                    cacheBuffer: 4 * width
+                    model: kinds.about.list
+                    currentIndex: page.places.kinds || 0
+                    highlightMoveDuration: Look.smooth
+                    highlightMoveVelocity: -1
+                    highlightRangeMode: ListView.ApplyRange
+                    preferredHighlightBegin: Look.side
+                    preferredHighlightEnd: width - Look.side
+                    delegate: Photos.Knob {
+                        required property var modelData
+                        required property int index
+                        sign: modelData.id === "news" ? "people" : "music"
+                        text: modelData.name
+                        chosen: kinds.here && page.at === index && page.activeFocus
+                        onPressed: { page.row = "kinds"; page.go(index); page.openRadio(modelData.id) }
                     }
                 }
             }

@@ -26,6 +26,12 @@ Window {
     function show(name) { const at = path.indexOf(name); path = at < 0 ? [...path, name] : path.slice(0, at + 1); current.forceActiveFocus() }
     function back() { sheet.hide(); if (path.length > 1) path = path.slice(0, -1); current.forceActiveFocus() }
     function showPlaying() { playing.enter(); show("playing") }
+    function showRadio(kind) {
+        // What was looked for last is still there, unless it was something else.
+        if (radio.kind !== kind || radio.search || !radio.list.length || radio.silent) radio.kind = kind
+        stations.enter()
+        show("radio")
+    }
     function leave() {
         if (!["playing", "opening"].includes(radio.now.state)) { Qt.quit(); return }
         // The window stays known to the home screen, which shows that the app is open and can close it.
@@ -46,7 +52,7 @@ Window {
             focus: true
             visible: window.page === "start"
             onLeave: window.leave()
-            onOpenRadio: { if (!radio.list.length || radio.silent) radio.look(); stations.enter(); window.show("radio") }
+            onOpenRadio: kind => window.showRadio(kind)
             onOpenMusic: { library.open(); albums.enter(); window.show("music") }
             onPlaying: window.showPlaying()
         }
@@ -69,6 +75,7 @@ Window {
             onLeave: window.back()
             onPlaying: window.showPlaying()
             onOpened: id => { album.enter(id); window.show("album") }
+            onOpenRadio: kind => window.showRadio(kind)
             onAsk: what => { sheet.from = albums; sheet.ask(what) }
             onAskSearch: {
                 keyboard.from = albums

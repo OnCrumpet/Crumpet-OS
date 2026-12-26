@@ -103,5 +103,6 @@
  "At least %1 characters": "%1 文字以上",
  "Type a name the way it sounds, then choose its signs in the row at the top.": "読みを入力してから、上の行で漢字を選びます。",
  "Hold OK on a letter for others like it.": "文字の上で OK を長押しすると、似た文字が出ます。",
- "It plays, but this device makes no sound right now. If it stays like that, turn it off and on again.": "再生中ですが、このデバイスから今は音が出ていません。続く場合は、電源を切って入れ直してください。"
+ "It plays, but this device makes no sound right now. If it stays like that, turn it off and on again.": "再生中ですが、このデバイスから今は音が出ていません。続く場合は、電源を切って入れ直してください。",
+ "Until then, the buttons above play music from the radio.": "それまでは、上のボタンでラジオの音楽を聴けます。"
 }

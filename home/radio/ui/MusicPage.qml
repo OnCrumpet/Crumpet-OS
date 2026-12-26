@@ -8,6 +8,8 @@ Shelf {
     signal askSearch
     signal playing
     signal opened(string id)
+    signal openRadio(string kind)
+    Kinds { id: names }
     title: qsTr("Your music")
     album: true
     shape: 1
@@ -22,12 +24,14 @@ Shelf {
     marks: item => ({ on: radio.now.state !== "" && !radio.now.station && !!radio.now.album && radio.now.album === item.name && radio.now.cover === item.cover })
     back: () => { if (!library.search) return false; library.search = ""; return true }
     emptyTitle: library.any ? qsTr("Nothing here fits") : library.looking ? qsTr("Looking for music…") : qsTr("No music here yet")
-    emptyText: library.any ? qsTr("Back shows all of them again.") : library.looking ? "" : says || qsTr("Your own music shows up here with its covers: from Music and Downloads on this device, from a USB stick, and from shared folders at home that were opened in Files.")
+    emptyText: library.any ? qsTr("Back shows all of them again.") : library.looking ? "" : says || qsTr("Your own music shows up here with its covers: from Music and Downloads on this device, from a USB stick, and from shared folders at home that were opened in Files.") + (says || radio.now.state ? "" : "\n\n" + qsTr("Until then, the buttons above play music from the radio."))
     readonly property var orders: [{ id: "name", text: qsTr("By name") }, { id: "by", text: qsTr("By artist") }, { id: "added", text: qsTr("Newest here first") }]
 
     knobs: [
         ...(radio.now.state ? [{ sign: "sound", text: qsTr("Playing now"), run: () => page.playing() }] : []),
         ...(!library.any ? [
+            // Whoever has none came to hear music all the same.
+            ...(radio.now.state ? [] : ["jazz", "classical", "oldies"]).map(kind => ({ sign: "globe", text: names.names[kind], run: () => page.openRadio(kind) })),
             ...(neighbour.files ? [{ sign: "computer", text: qsTr("Open Files"), run: () => neighbour.openFiles() }] : []),
             { sign: "restart", text: qsTr("Look again"), run: () => library.again() }
         ] : [
