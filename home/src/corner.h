@@ -3,7 +3,7 @@
 // session/kwin-script gives the window its size and place, since KWin lets nobody else do that.
 //   ring()            -> KWin's script is told that something changed
 //   Place() -> s      it asks what: which window, and in which corner, as JSON
-//   Placed(s, b)      it is there, or the app will not be that small
+//   Placed(s, s)      it is there, or the app will not be that small, or it was too slow
 #pragma once
 #include "hush.h"
 #include <QObject>
@@ -69,6 +69,8 @@ Q_SIGNALS:
     void refused(const QString &name);
     /// It takes a while.
     void slow(const QString &name);
+    /// Nobody waits any more, whatever came of it.
+    void waited();
     /// It did not get there in time, and nobody knows whether it can. Slow devices need longer.
     void late(const QString &name);
 public Q_SLOTS:

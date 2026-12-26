@@ -90,8 +90,8 @@ private Q_SLOTS:
     }
     void oneThatStaysLargeIsSaidSo()
     {
-        say(QStringLiteral("all[1].least = 1000; ring('film')"));
-        QCOMPARE(say(QStringLiteral("placed.join()")), QStringLiteral("film cannot")); // It says so itself: nobody has to wait.
+        say(QStringLiteral("all[1].least = 1000; ring('film'); tick(20)"));
+        QCOMPARE(say(QStringLiteral("placed.join()")), QStringLiteral("film cannot")); // It says so itself: nobody has to wait long.
         // One that got smaller, but not enough.
         say(QStringLiteral("ring(''); placed = []; all[1].least = 1000; all[1].quiet = true; ring('film'); tick(118)"));
         QCOMPARE(say(QStringLiteral("placed.length")), QStringLiteral("0"));
@@ -111,7 +111,7 @@ private Q_SLOTS:
         say(QStringLiteral("tick(1)"));
         QCOMPARE(say(QStringLiteral("all[2].opacity")), QStringLiteral("1"));
         // One that is slow gets the keys again, since it may not have drawn while it had them.
-        say(QStringLiteral("ring(''); placed = []; all[2].minimized = true; all[2].stuck = true; ring('hives'); workspace.activeWindow = all[0]; tick(38)"));
+        say(QStringLiteral("ring(''); placed = []; workspace.activeWindow = all[0]; all[2].minimized = true; all[2].stuck = true; ring('hives'); workspace.activeWindow = all[0]; tick(38)"));
         QCOMPARE(say(QStringLiteral("workspace.activeWindow.internalId + ' ' + all[2].opacity")), QStringLiteral("io.github.oncrumpet.home 0"));
         say(QStringLiteral("tick(2)"));
         QCOMPARE(say(QStringLiteral("workspace.activeWindow.internalId")), QStringLiteral("hives"));
@@ -120,10 +120,34 @@ private Q_SLOTS:
         // One that does not get there is off the screen again, as it was.
         say(QStringLiteral("ring(''); placed = []; all[2].minimized = true; all[2].stuck = true; ring('hives'); tick(121); ring('')"));
         QCOMPARE(say(QStringLiteral("placed.join() + ' ' + all[2].minimized")), QStringLiteral("hives late true"));
+        // Not while somebody uses what they opened since.
+        say(QStringLiteral("workspace.activeWindow = all[0]; ring('hives'); workspace.activeWindow = all[1]; tick(80)"));
+        QCOMPARE(say(QStringLiteral("workspace.activeWindow.internalId + ' ' + all[2].opacity")), QStringLiteral("film 0"));
+        // And the same when it is not waited for any longer.
+        say(QStringLiteral("ring(''); tick(5)"));
+        QCOMPARE(say(QStringLiteral("all[2].minimized + ' ' + all[2].opacity")), QStringLiteral("true 1"));
+        // Its place changes between the script's answer and the home screen's.
+        say(QStringLiteral("ring('hives'); tick(121); ring('hives', 'top left'); ring('')"));
+        QCOMPARE(say(QStringLiteral("all[2].minimized + ' ' + all[2].opacity")), QStringLiteral("true 1"));
         say(QStringLiteral("all[2].stuck = false; ring('hives'); tick(1)"));
         // It leaves again by itself, since it lost the front.
         say(QStringLiteral("all[2].minimized = true; all[2].minimizedChanged.emit()"));
         QCOMPARE(say(QStringLiteral("all[2].minimized")), QStringLiteral("false"));
+    }
+    void oneThatIsSlowHidesNothing()
+    {
+        // From behind another one: it is above that at once, and still large.
+        say(QStringLiteral("all[1].stuck = true; ring('film')"));
+        QCOMPARE(say(QStringLiteral("all[1].opacity + ' ' + at('film')")), QStringLiteral("0 0 0 1920 1080"));
+        say(QStringLiteral("all[1].stuck = false; all[1].frameGeometry = all[1].frameGeometry; tick(1)"));
+        QCOMPARE(say(QStringLiteral("all[1].opacity + ' ' + placed.join()")), QStringLiteral("1 film small"));
+        // From the front it stays to be seen, also under the quick menu, until somebody goes home.
+        say(QStringLiteral("ring(''); placed = []; all[2].stuck = true; workspace.activeWindow = make('crumpet-menu'); ring('hives'); tick(5)"));
+        QCOMPARE(say(QStringLiteral("all[2].opacity")), QStringLiteral("1"));
+        say(QStringLiteral("workspace.activeWindow = all[0]; tick(1)"));
+        QCOMPARE(say(QStringLiteral("all[2].opacity")), QStringLiteral("0"));
+        say(QStringLiteral("tick(120); ring('')"));
+        QCOMPARE(say(QStringLiteral("placed.join() + ' ' + all[2].opacity + ' ' + all[2].minimized")), QStringLiteral("hives late 1 false"));
     }
     void whoIsSilent_data()
     {

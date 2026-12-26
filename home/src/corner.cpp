@@ -9,6 +9,7 @@
 #include <QJsonDocument>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <utility>
 
 using namespace Qt::StringLiterals;
 
@@ -68,7 +69,8 @@ void Corner::become(const QString &window)
     m_window = window;
     m_late.stop();
     m_slow.stop();
-    m_waits = false;
+    if (std::exchange(m_waits, false))
+        Q_EMIT waited();
     m_then.clear();
     m_leaves = m_goesOn = m_thenGoesOn = m_frontGoesOn = m_heard = false;
     m_windows->setSmall(window);
@@ -243,6 +245,7 @@ void Corner::Placed(const QString &window, const QString &how)
     m_late.stop();
     m_slow.stop();
     m_waits = false;
+    Q_EMIT waited();
     m_windows->smallCame();
     // Places are not changed any more then, and nobody sees the one that was small.
     if (!then.isEmpty() && !still && m_windows->front() != then)
