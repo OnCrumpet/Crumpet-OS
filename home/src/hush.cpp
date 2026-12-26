@@ -3,6 +3,7 @@
 #include <PulseAudioQt/Context>
 #include <PulseAudioQt/SinkInput>
 #include <QTimer>
+#include <algorithm>
 
 using namespace Qt::StringLiterals;
 using namespace PulseAudioQt;
@@ -36,38 +37,64 @@ void Hush::lookAtAll()
         look(input);
 }
 
-void Hush::look(SinkInput *input)
+QVariantMap Hush::says(SinkInput *input)
 {
     QVariantMap says = input->properties();
     if (const Client *client = input->client())
-        says.insert(client->properties());
+        for (const auto &[name, value] : client->properties().asKeyValueRange())
+            if (!says.contains(name))
+                says.insert(name, value);
+    return says;
+}
+
+bool Hush::theirs(const QVariantMap &says) const
+{
     // The sound server finds this out by itself, for an app in a Flatpak.
     QString app = says.value(u"pipewire.access.portal.app_id"_s).toString();
     if (app.isEmpty())
         app = says.value(u"application.id"_s).toString();
-    const bool theirs = !m_whose.nobody() && m_whose.has(app, Whose::unitOf(says.value(u"application.process.id"_s).toUInt()));
-    // As the sound server knows it again. The number is another one next time.
-    const QString known = says.value(u"application.name"_s).toString() + u'|' + says.value(u"application.process.binary"_s).toString();
-    QStringList silenced = m_settings.value(u"apps"_s).toStringList();
-    if (theirs && !input->isMuted()) {
+    return !m_whose.nobody() && m_whose.has(app, Whose::unitOf(says.value(u"application.process.id"_s).toUInt()));
+}
+
+silence::Do Hush::about(SinkInput *input) const
+{
+    const QVariantMap what = says(input);
+    const QString key = silence::keyOf(what);
+    const auto all = Context::instance()->sinkInputs();
+    const bool shared = std::any_of(all.cbegin(), all.cend(), [&](SinkInput *one) {
+        const QVariantMap its = says(one);
+        return silence::keyOf(its) == key && theirs(its);
+    });
+    return silence::about(theirs(what), input->isMuted(), m_settings.value(u"keys"_s).toStringList().contains(key), shared);
+}
+
+void Hush::look(SinkInput *input)
+{
+    const QString key = silence::keyOf(says(input));
+    QStringList silenced = m_settings.value(u"keys"_s).toStringList();
+    switch (about(input)) {
+    case silence::Do::Nothing:
+        return;
+    case silence::Do::Silence:
         // Written down first, or a power cut in between would leave it silent.
-        if (!silenced.contains(known)) {
-            m_settings.setValue(u"apps"_s, silenced << known);
+        if (!key.isEmpty() && !silenced.contains(key)) {
+            m_settings.setValue(u"keys"_s, silenced << key);
             m_settings.sync();
         }
         input->setMuted(true);
-    } else if (!theirs && silenced.contains(known)) {
-        if (input->isMuted()) {
-            input->setMuted(false);
-            return;
-        }
-        // Not crossed out at once: the sound server gives a new sound its old silence back a moment after it began.
-        QTimer::singleShot(5000, input, [this, input, known] {
-            QStringList silenced = m_settings.value(u"apps"_s).toStringList();
-            if (!input->isMuted() && silenced.removeAll(known)) {
-                m_settings.setValue(u"apps"_s, silenced);
-                m_settings.sync();
-            }
+        return;
+    case silence::Do::Restore:
+        input->setMuted(false);
+        return;
+    case silence::Do::CrossOut:
+        // Not at once: the sound server gives a new sound its old silence back a moment after it began.
+        QTimer::singleShot(5000, input, [this, input, key] {
+            if (about(input) != silence::Do::CrossOut)
+                return;
+            QStringList silenced = m_settings.value(u"keys"_s).toStringList();
+            silenced.removeAll(key);
+            m_settings.setValue(u"keys"_s, silenced);
+            m_settings.sync();
         });
     }
 }

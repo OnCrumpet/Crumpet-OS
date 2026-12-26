@@ -28,8 +28,10 @@ Window {
         closeAll()
         if (asking) pinPage.leave()
         settings.shown = false
-        // Asked at once, or an app would be heard or seen a little longer.
-        if (shut) { apps.arrived(); sound.pauseAll() }
+        // Asked at once, or an app would be heard or seen a little longer. Not by `shut`, which still says
+        // what was true of the stage before.
+        if (stage === "who" || stage === "over") { apps.arrived(); corner.end(); sound.pauseAll() }
+        if (stage === "grown") corner.back()
         windows.goHome()
         // Later, since a page that is not shown yet cannot have the remote.
         Qt.callLater(arrive)

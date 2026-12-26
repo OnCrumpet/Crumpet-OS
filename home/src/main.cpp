@@ -120,7 +120,8 @@ int main(int argc, char **argv)
     const auto hold = [&] {
         const QVariantMap child = family.child().toMap();
         const bool grown = family.who() == "grown"_L1;
-        // A child's time is counted for what is in front, and a grown-up's film is not theirs.
+        // A child's time is counted for what is in front, and a grown-up's film is not theirs. Main.qml ends it
+        // sooner, when the remote is handed over, and says when a grown-up is back.
         if (!grown)
             corner.end();
         const QStringList may = child.value(u"apps"_s).toStringList();

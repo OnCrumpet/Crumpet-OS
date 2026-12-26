@@ -39,8 +39,11 @@ public:
     Q_INVOKABLE void move();
     /// Closes the app.
     Q_INVOKABLE void close();
-    /// Nothing is small any more. What was stays open, behind the others.
-    void end();
+    /// Nothing is small any more, since somebody else has the device or may get it. What was stays open behind
+    /// the others, and silent until back().
+    Q_INVOKABLE void end();
+    /// A grown-up has it again.
+    Q_INVOKABLE void back();
     /// The four, in the order in which move() goes through them.
     static QString after(const QString &spot);
 Q_SIGNALS:
@@ -58,6 +61,7 @@ private:
     void ring();
     void enlarge();
     void settle();
+    void release();
     Windows *m_windows;
     Apps *m_apps;
     Playing *m_playing;
@@ -66,9 +70,12 @@ private:
     QSettings m_settings;
     QString m_window;
     QString m_name; // what it was called, for when it has gone
+    Whose m_silent; // what end() put away
+    QString m_put; // and its window
     QString m_then; // the window to go to once the small one is there
     bool m_leaves = false; // the small one was in front, which leads home unless m_then says more
     bool m_goesOn = false; // it is to play, whatever it did when it lost the front
+    bool m_thenGoesOn = false; // so is the one that was small before, and becomes large
     bool m_frontGoesOn = false; // so is the large one: one that is woken has the keys for a moment
     bool m_waits = false; // for KWin
     bool m_heard = false;

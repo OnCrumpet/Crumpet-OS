@@ -56,6 +56,13 @@ public Q_SLOTS:
         ++pauses;
         become(QStringLiteral("Paused"));
     }
+    void PlayPause()
+    {
+        if (status == QStringLiteral("Playing"))
+            Pause();
+        else
+            Play();
+    }
 };
 
 class PlayingTest : public QObject
@@ -120,18 +127,36 @@ private Q_SLOTS:
         playing.goOn(small);
         QTRY_VERIFY(playing.playsFor(small));
         QCOMPARE(hives.plays, 1);
+        // An app may stop by itself a moment later, since it lost the front. Once that is not what anybody wants.
+        hives.become(paused);
+        QTRY_COMPARE(hives.plays, 2);
+        QTRY_VERIFY(playing.playsFor(small));
+        hives.become(paused);
+        QTRY_VERIFY(!playing.playsFor(small));
+        QTest::qWait(300);
+        QCOMPARE(hives.plays, 2);
+        // Nor is it when somebody stopped it here.
+        playing.goOn(small);
+        QTRY_VERIFY(playing.playsFor(small));
+        playing.toggleSmall();
+        QTRY_COMPARE(hives.pauses, 1);
+        QTRY_VERIFY(!playing.playsFor(small));
+        QTest::qWait(300);
+        QCOMPARE(hives.plays, 3);
+        playing.goOn(small);
+        QTRY_VERIFY(playing.playsFor(small));
         film.become(plays);
         QTRY_COMPARE(radio.pauses, 1);
-        QCOMPARE(hives.pauses, 0);
+        QCOMPARE(hives.pauses, 1);
         QCOMPARE(film.pauses, 1);
         // It is large again, and then only it plays.
         playing.setSmall({});
         playing.letOnly(small);
         QTRY_COMPARE(film.pauses, 2);
-        QCOMPARE(hives.pauses, 0);
+        QCOMPARE(hives.pauses, 1);
         // Or it is put away, as when a child comes.
         playing.stop(small);
-        QTRY_COMPARE(hives.pauses, 1);
+        QTRY_COMPARE(hives.pauses, 2);
     }
     // The sound of a browser comes from another program than its window.
     void whoseItIs()

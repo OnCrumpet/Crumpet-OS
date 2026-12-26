@@ -1,0 +1,136 @@
+// The small second picture: what KWin's script does with the windows, and what happens to an app's sound.
+#include "../src/silence.h"
+#include <QFile>
+#include <QJSEngine>
+#include <QTest>
+
+// KWin as the script sees it. A window takes a new size at once, but not under its smallest one.
+static const char *kwin = R"JS(
+var KWin = { MaximizeArea: 1, FullScreenArea: 2 }
+var timers = [], placed = [], signal = () => { const all = []; return { connect: one => all.push(one), emit: () => all.forEach(one => one()) } }
+var place = { window: "", spot: "bottom right" }, press
+function QTimer() { this.timeout = signal(); this.active = false; this.start = () => this.active = true; this.stop = () => this.active = false; timers.push(this) }
+function tick(times) { for (let i = 0; i < times; i++) timers.filter(one => one.active).forEach(one => { if (one.singleShot) return; one.timeout.emit() }) }
+function registerShortcut(name, text, keys, then) { press = then }
+function callDBus(service, path, name, method, ...rest) { if (method === "Place") rest[0](JSON.stringify(place)); else placed.push(rest.join(" ")) }
+function make(id, more) {
+    let frame = { x: 0, y: 0, width: 1920, height: 1080 }
+    const window = { internalId: id, resourceClass: id, normalWindow: true, dialog: false, popupWindow: false, transient: false, maximizable: true, deleted: false, minimized: false,
+        fullScreen: true, noBorder: false, keepAbove: false, keepBelow: false, opacity: 1, least: 0,
+        frameGeometryChanged: signal(), minimizedChanged: signal(), fullScreenChanged: signal(), closed: signal(),
+        setMaximize(on) { if (on) this.frameGeometry = { x: 0, y: 0, width: 1920, height: 1080 } },
+        get frameGeometry() { return frame },
+        set frameGeometry(to) { frame = { x: to.x, y: to.y, width: Math.max(to.width, this.least), height: Math.max(to.height, this.least) }; this.frameGeometryChanged.emit() } }
+    return Object.assign(window, more)
+}
+var all = [make("io.github.oncrumpet.home"), make("film"), make("hives")]
+var workspace = { stackingOrder: all, activeWindow: all[1], clientArea: () => ({ x: 0, y: 0, width: 1920, height: 1080 }), windowList: () => all, windowAdded: { connect: then => { workspace.add = one => { all.push(one); then(one) } } } }
+function ring(window, spot) { place = { window: window, spot: spot || "bottom right" }; press(); tick(1) }
+function at(id) { const f = all.find(one => one.internalId === id).frameGeometry; return [f.x, f.y, f.width, f.height].join(" ") }
+function layers() { return all.map(one => one.keepAbove ? "+" : one.keepBelow ? "-" : "0").join("") }
+)JS";
+
+class CornerTest : public QObject
+{
+    Q_OBJECT
+    std::unique_ptr<QJSEngine> m_js;
+    QString say(const QString &what)
+    {
+        const QJSValue said = m_js->evaluate(what);
+        return said.isError() ? QStringLiteral("error: ") + said.toString() : said.toString();
+    }
+private Q_SLOTS:
+    void init()
+    {
+        QFile script(QStringLiteral(SCRIPT));
+        QVERIFY(script.open(QIODevice::ReadOnly));
+        m_js = std::make_unique<QJSEngine>();
+        const QJSValue said = m_js->evaluate(QString::fromUtf8(kwin) + QString::fromUtf8(script.readAll()));
+        QVERIFY2(!said.isError(), qPrintable(said.toString()));
+    }
+    void itGoesToItsCornerOverTheOthers()
+    {
+        say(QStringLiteral("ring('hives')"));
+        QCOMPARE(say(QStringLiteral("at('hives')")), QStringLiteral("1301 713 576 324"));
+        QCOMPARE(say(QStringLiteral("placed.join()")), QStringLiteral("hives true"));
+        // All others below it, or KWin has the full screen in use over it.
+        QCOMPARE(say(QStringLiteral("layers()")), QStringLiteral("--+"));
+        QCOMPARE(say(QStringLiteral("all[2].fullScreen")), QStringLiteral("true"));
+        say(QStringLiteral("ring('hives', 'top left')"));
+        QCOMPARE(say(QStringLiteral("at('hives')")), QStringLiteral("43 43 576 324"));
+        QCOMPARE(say(QStringLiteral("placed.length")), QStringLiteral("1"));
+        // So is what opens now.
+        say(QStringLiteral("workspace.add(make('game'))"));
+        QCOMPARE(say(QStringLiteral("layers()")), QStringLiteral("--+-"));
+    }
+    void placesAreChanged()
+    {
+        say(QStringLiteral("ring('hives'); ring('film')"));
+        QCOMPARE(say(QStringLiteral("layers()")), QStringLiteral("-+-"));
+        QCOMPARE(say(QStringLiteral("at('hives')")), QStringLiteral("0 0 1920 1080"));
+        QCOMPARE(say(QStringLiteral("at('film')")), QStringLiteral("1301 713 576 324"));
+        say(QStringLiteral("ring('')"));
+        QCOMPARE(say(QStringLiteral("layers()")), QStringLiteral("000"));
+        QCOMPARE(say(QStringLiteral("at('film')")), QStringLiteral("0 0 1920 1080"));
+    }
+    void oneThatStaysLargeIsSaidSo()
+    {
+        say(QStringLiteral("all[1].least = 1000; ring('film'); tick(38)"));
+        QCOMPARE(say(QStringLiteral("placed.length")), QStringLiteral("0"));
+        say(QStringLiteral("tick(5)"));
+        QCOMPARE(say(QStringLiteral("placed.join()")), QStringLiteral("film false"));
+        // Its window closes while it is waited for.
+        say(QStringLiteral("ring(''); all[1].least = 0; all.pop(); ring('hives')"));
+        QCOMPARE(say(QStringLiteral("layers()")), QStringLiteral("00"));
+    }
+    void oneThatLeftTheScreenIsWoken()
+    {
+        say(QStringLiteral("all[2].minimized = true; place = { window: 'hives', spot: 'bottom right' }; press()"));
+        QCOMPARE(say(QStringLiteral("all[2].minimized + ' ' + all[2].opacity + ' ' + workspace.activeWindow.internalId")), QStringLiteral("false 0 hives"));
+        say(QStringLiteral("tick(1)"));
+        QCOMPARE(say(QStringLiteral("all[2].opacity")), QStringLiteral("1"));
+        // It leaves again by itself, since it lost the front.
+        say(QStringLiteral("all[2].minimized = true; all[2].minimizedChanged.emit()"));
+        QCOMPARE(say(QStringLiteral("all[2].minimized")), QStringLiteral("false"));
+    }
+    void whoIsSilent_data()
+    {
+        QTest::addColumn<bool>("theirs");
+        QTest::addColumn<bool>("muted");
+        QTest::addColumn<bool>("listed");
+        QTest::addColumn<bool>("shared");
+        QTest::addColumn<int>("what");
+        using silence::Do;
+        QTest::newRow("the small one plays") << true << false << false << true << int(Do::Silence);
+        QTest::newRow("and is silent") << true << true << true << true << int(Do::Nothing);
+        QTest::newRow("another app") << false << false << false << false << int(Do::Nothing);
+        QTest::newRow("somebody silenced it elsewhere") << false << true << false << false << int(Do::Nothing);
+        QTest::newRow("it is large again") << false << true << true << false << int(Do::Restore);
+        QTest::newRow("another that the sound server takes for it") << false << true << true << true << int(Do::Restore);
+        QTest::newRow("the small one is still written down") << false << false << true << true << int(Do::Nothing);
+        QTest::newRow("all is as before") << false << false << true << false << int(Do::CrossOut);
+    }
+    void whoIsSilent()
+    {
+        QFETCH(bool, theirs);
+        QFETCH(bool, muted);
+        QFETCH(bool, listed);
+        QFETCH(bool, shared);
+        QFETCH(int, what);
+        QCOMPARE(int(silence::about(theirs, muted, listed, shared)), what);
+    }
+    // As WirePlumber does it, or it would keep an app silent that is not written down here.
+    void howASoundIsKnownAgain()
+    {
+        QVariantMap says{{QStringLiteral("node.name"), QStringLiteral("n")}, {QStringLiteral("media.name"), QStringLiteral("m")}, {QStringLiteral("application.process.binary"), QStringLiteral("b")}};
+        QCOMPARE(silence::keyOf(says), QStringLiteral("media.name:m"));
+        says[QStringLiteral("application.name")] = QStringLiteral("Chromium");
+        QCOMPARE(silence::keyOf(says), QStringLiteral("application.name:Chromium"));
+        says[QStringLiteral("application.id")] = QStringLiteral("a");
+        QCOMPARE(silence::keyOf(says), QStringLiteral("application.id:a"));
+        QCOMPARE(silence::keyOf({}), QString());
+    }
+};
+
+QTEST_GUILESS_MAIN(CornerTest)
+#include "corner.moc"

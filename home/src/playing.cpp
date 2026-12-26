@@ -81,6 +81,12 @@ void Playing::ask(const QString &name)
         // What played before this program was there says nothing about which came last.
         if (!before && says.value(u"PlaybackStatus"_s) == u"Playing"_s && m_since.elapsed() > 3000)
             quieten(name);
+        m_goOn.removeIf([](const auto &one) { return one.second.hasExpired(); });
+        if (before && says.value(u"PlaybackStatus"_s) == u"Paused"_s)
+            if (const auto it = std::ranges::find_if(m_goOn, [&one](const auto &its) { return its.first.has(one.id, one.unit); }); it != m_goOn.end()) {
+                m_goOn.erase(it);
+                say(name, u"Play"_s);
+            }
         settle();
     });
 }
@@ -107,8 +113,15 @@ bool Playing::playsFor(const Whose &whose) const
 
 void Playing::goOn(const Whose &whose)
 {
-    if (playsFor(whose))
+    if (whose.nobody())
         return;
+    m_goOn.append({whose, QDeadlineTimer(5000)});
+    if (!playsFor(whose))
+        play(whose);
+}
+
+void Playing::play(const Whose &whose)
+{
     QString last;
     for (auto one = m_players.cbegin(); one != m_players.cend(); ++one)
         if (whose.has(one->id, one->unit) && one->says.value(u"PlaybackStatus"_s) == u"Paused"_s && (last.isEmpty() || one->last > m_players.value(last).last))
@@ -183,6 +196,10 @@ void Playing::settle()
 
 void Playing::say(const QString &name, const QString &what)
 {
-    if (!name.isEmpty())
-        QDBusConnection::sessionBus().asyncCall(QDBusMessage::createMethodCall(name, path, player, what));
+    if (name.isEmpty())
+        return;
+    // Somebody stops it, so it is not to go on.
+    if (const Player its = m_players.value(name); what != u"Play"_s)
+        m_goOn.removeIf([&its](const auto &one) { return one.first.has(its.id, its.unit); });
+    QDBusConnection::sessionBus().asyncCall(QDBusMessage::createMethodCall(name, path, player, what));
 }

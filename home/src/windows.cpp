@@ -338,7 +338,7 @@ void Windows::activated()
             return;
         }
         if (front == m_small) {
-            if (smallIsCalled(*open)) {
+            if (!m_smallComes && smallIsCalled(*open)) {
                 Q_EMIT smallWanted();
                 return;
             }
@@ -523,6 +523,7 @@ void Windows::refuse(const QString &id)
 void Windows::setSmall(const QString &window)
 {
     m_small = window;
+    m_smallComes = !window.isEmpty();
     update();
 }
 

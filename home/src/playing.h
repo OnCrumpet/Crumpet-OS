@@ -3,6 +3,7 @@
 // has one pair of speakers, and one that plays behind another could only be found in its own app.
 #pragma once
 #include "whose.h"
+#include <QDeadlineTimer>
 #include <QElapsedTimer>
 #include <QHash>
 #include <QObject>
@@ -26,7 +27,7 @@ public:
     /// Of the app that is the small picture now, or of nobody.
     void setSmall(const Whose &small);
     bool playsFor(const Whose &whose) const;
-    /// What this app last played goes on, unless it plays.
+    /// What this app last played goes on, also if the app stops it by itself in the next seconds, once.
     void goOn(const Whose &whose);
     void stop(const Whose &whose);
     /// All others stop.
@@ -53,7 +54,9 @@ private:
     QString best(bool small) const;
     QVariantMap about(const QString &name) const;
     bool ofSmall(const Player &one) const { return m_small.has(one.id, one.unit); }
+    void play(const Whose &whose);
     QHash<QString, Player> m_players;
+    QList<std::pair<Whose, QDeadlineTimer>> m_goOn;
     QElapsedTimer m_since;
     Whose m_small;
     QString m_name;

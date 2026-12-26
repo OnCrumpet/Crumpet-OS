@@ -43,9 +43,12 @@ public:
     QString front() const { return m_front; }
     /// The small second picture (corner.h), or an empty text. It is never in front, and not in `open`.
     void setSmall(const QString &window);
+    /// KWin has made it small. Until then it may have the front for a moment, which nobody asked for.
+    void smallCame() { m_smallComes = false; }
     /// { window, id, name, icon }, or empty when there is no such window or it is not for who is here.
     QVariantMap aboutWindow(const QString &window) const;
     Whose whose(const QString &window) const;
+    bool isThere(const QString &window) const { return find(window) != nullptr; }
     /// Takes a new picture of a window. It is in `open` a moment later.
     Q_INVOKABLE void look(const QString &window) { takePicture(window); }
     /// The window of an app, or an empty text.
@@ -130,6 +133,7 @@ private:
     QVariantList m_open;
     QString m_front;
     QString m_small;
+    bool m_smallComes = false;
     bool smallIsCalled(const Open &open);
     QString m_who;
     QString m_next; // Of the app whose window in front just closed, so it follows that.

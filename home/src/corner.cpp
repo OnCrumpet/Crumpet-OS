@@ -20,6 +20,11 @@ Corner::Corner(Windows *windows, Apps *apps, Playing *playing, std::function<boo
 {
     connect(windows, &Windows::smallWanted, this, &Corner::enlarge);
     connect(windows, &Windows::smallWent, this, [this] { become({}); });
+    // A child may open the same app anew, or come to it.
+    connect(windows, &Windows::changed, this, [this] {
+        if (!m_put.isEmpty() && (!m_windows->isThere(m_put) || m_windows->front() == m_put))
+            release();
+    });
     // KWin's script did not answer, as in a session without it. Then nothing has become small.
     m_late.setSingleShot(true);
     m_late.setInterval(6000);
@@ -43,7 +48,7 @@ void Corner::become(const QString &window)
     m_late.stop();
     m_waits = false;
     m_then.clear();
-    m_leaves = m_goesOn = m_frontGoesOn = m_heard = false;
+    m_leaves = m_goesOn = m_thenGoesOn = m_frontGoesOn = m_heard = false;
     m_windows->setSmall(window);
     m_name = now().value(u"name"_s).toString();
     settle();
@@ -55,7 +60,7 @@ void Corner::settle()
 {
     const Whose whose = m_window.isEmpty() ? Whose() : m_windows->whose(m_window);
     m_playing->setSmall(whose);
-    m_hush.only(m_heard ? Whose() : whose);
+    m_hush.only(m_window.isEmpty() ? m_silent : m_heard ? Whose() : whose);
 }
 
 void Corner::begin(const QString &window)
@@ -83,9 +88,12 @@ void Corner::swap()
         enlarge();
         return;
     }
+    const bool goesOn = m_playing->playsFor(m_windows->whose(small));
     begin(front);
-    if (m_window == front)
+    if (m_window == front) {
         m_then = small;
+        m_thenGoesOn = goesOn;
+    }
 }
 
 void Corner::enlarge()
@@ -115,9 +123,26 @@ void Corner::end()
 {
     if (m_window.isEmpty())
         return;
-    // Behind the others it would be heard again, and nobody could see what that is.
-    m_playing->stop(m_windows->whose(m_window));
+    // Behind the others it would be heard, and nobody could see what that is. Not every app can be asked to stop.
+    m_put = m_window;
+    m_silent = m_windows->whose(m_window);
+    m_playing->stop(m_silent);
     become({});
+}
+
+void Corner::back()
+{
+    if (m_grown())
+        release();
+}
+
+void Corner::release()
+{
+    if (m_put.isEmpty())
+        return;
+    m_put.clear();
+    m_silent = {};
+    settle();
 }
 
 void Corner::setHeard(bool heard)
@@ -153,29 +178,34 @@ void Corner::Placed(const QString &window, bool fits)
     if (!m_waits || window != m_window)
         return;
     const QString then = m_then, name = m_name;
-    const bool leaves = m_leaves, goesOn = m_goesOn, frontGoesOn = m_frontGoesOn;
+    // Somebody may have gone somewhere else meanwhile.
+    const bool still = window == m_windows->front();
+    const bool leaves = m_leaves && still, goesOn = m_goesOn, thenGoesOn = m_thenGoesOn, frontGoesOn = m_frontGoesOn;
+    const Whose whose = m_windows->whose(window);
     m_late.stop();
     m_waits = false;
+    m_windows->smallCame();
     if (!fits) {
+        // Behind the others, where it was before, it had stopped.
+        if (!still)
+            m_playing->stop(whose);
         become({});
+        begin(then); // What was small is so again.
         Q_EMIT refused(name);
         return;
     }
     // Only now, when it is small: an app that sees that it is still there need not stop.
-    if (!then.isEmpty())
+    if (!then.isEmpty() && still)
         m_windows->goTo(then);
     else if (leaves) {
         m_windows->goHome();
         Q_EMIT room(name);
     }
     // Others stop all the same when they lose the front, or did long ago.
-    const QString front = m_windows->front();
-    QTimer::singleShot(1000, this, [this, window, front, goesOn, frontGoesOn] {
-        if (window != m_window)
-            return;
-        if (goesOn)
-            m_playing->goOn(m_windows->whose(window));
-        if (frontGoesOn && front == m_windows->front())
-            m_playing->goOn(m_windows->whose(front));
-    });
+    if (goesOn)
+        m_playing->goOn(whose);
+    if (thenGoesOn && still)
+        m_playing->goOn(m_windows->whose(then));
+    if (frontGoesOn)
+        m_playing->goOn(m_windows->whose(m_windows->front()));
 }

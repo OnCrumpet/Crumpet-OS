@@ -2,6 +2,7 @@
 // ever that an app was silent, also when it ends meanwhile or the TV is unplugged. So what was silenced
 // here is written down, and gets its sound back when it plays the next time.
 #pragma once
+#include "silence.h"
 #include "whose.h"
 #include <QObject>
 #include <QSettings>
@@ -17,6 +18,9 @@ public:
     void only(const Whose &whose);
 
 private:
+    static QVariantMap says(PulseAudioQt::SinkInput *input);
+    bool theirs(const QVariantMap &says) const;
+    silence::Do about(PulseAudioQt::SinkInput *input) const;
     void look(PulseAudioQt::SinkInput *input);
     void lookAtAll();
     Whose m_whose;
