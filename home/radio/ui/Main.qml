@@ -120,6 +120,12 @@ Window {
         target: radio
         function onTold(text) { playing.wake(); note.say(text) }
         function onNowChanged() { if (radio.now.state === "" && window.page === "playing") window.back() }
-        function onWanted() { window.showFullScreen(); window.raise(); window.requestActivate() }
+        function onWanted(kind) {
+            window.showFullScreen(); window.raise(); window.requestActivate()
+            if (!kind) return
+            sheet.hide(); keyboard.hide()
+            window.path = ["start"]
+            window.showRadio(kind)
+        }
     }
 }

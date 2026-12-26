@@ -28,6 +28,8 @@ Shelf {
     /// Only once the first search has ended, or what it finds would take the place of these buttons under one's thumb.
     readonly property bool offers: !library.any && looked
     property bool looked: false
+    // Not at once: a place can be added a moment after the others.
+    Timer { interval: 500; running: page.visible && !page.looked && !library.looking; onTriggered: page.looked = true }
     /// What holds the music may be what was switched off.
     readonly property bool off: library.places.some(place => !place.on)
     readonly property var orders: [{ id: "name", text: qsTr("By name") }, { id: "by", text: qsTr("By artist") }, { id: "added", text: qsTr("Newest here first") }]
@@ -57,6 +59,6 @@ Shelf {
             { label: qsTr("Look again"), sign: "restart", run: () => library.again() }] })
     }
     onChosen: item => opened(item.id)
-    Connections { target: library; function onChanged() { if (!library.looking) page.looked = true; page.settle() } }
+    Connections { target: library; function onChanged() { page.settle() } }
     Connections { target: radio; function onNowChanged() { page.version++ } }
 }

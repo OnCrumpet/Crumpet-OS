@@ -25,10 +25,12 @@ FocusScope {
         ...(radio.now.state ? [{ id: "now", list: [radio.now] }] : []),
         { id: "doors", list: doors },
         // Nothing is asked of the internet for these before one is chosen.
-        { id: "kinds", title: qsTr("What do you want to hear?"), list: radio.kinds.map(kind => ({ id: kind, name: names.names[kind] })) },
+        { id: "kinds", title: qsTr("What do you want to hear?"), list: sorts },
         ...(radio.own.length ? [{ id: "own", title: qsTr("Your stations"), list: radio.own }] : []),
         ...(radio.lately.length ? [{ id: "lately", title: qsTr("Played lately"), list: radio.lately }] : [])
     ]
+    // Apart from the rows, which are made anew with each song: a list that is new goes back to its start.
+    readonly property var sorts: radio.kinds.map(kind => ({ id: kind, name: names.names[kind] }))
     property string row: "doors"
     // Whoever has listened before goes on with one press.
     Component.onCompleted: row = radio.own.length ? "own" : radio.lately.length ? "lately" : "doors"
@@ -162,7 +164,7 @@ FocusScope {
                     interactive: false
                     // All of them have their real width then, so that the row moves as far as it should.
                     cacheBuffer: 4 * width
-                    model: kinds.about.list
+                    model: page.sorts
                     currentIndex: page.places.kinds || 0
                     highlightMoveDuration: Look.smooth
                     highlightMoveVelocity: -1
@@ -204,7 +206,7 @@ FocusScope {
             rightMargin: Look.side
             orientation: ListView.Horizontal
             interactive: false
-            model: line.about ? line.about.list : []
+            model: line.name === "own" ? radio.own : radio.lately
             currentIndex: Math.min(count - 1, page.places[line.name] || 0)
             highlightMoveDuration: Look.smooth
             highlightMoveVelocity: -1

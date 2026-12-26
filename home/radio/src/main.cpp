@@ -57,12 +57,16 @@ int main(int argc, char **argv)
     const QCommandLineOption servers(u"server"_s, u"Ask this address instead of Radio Browser, to try the app."_s, u"address"_s);
     line.addOption(from);
     line.addOption(servers);
+    line.addPositionalArgument(u"address"_s, u"radio://KIND opens the stations of that kind, such as radio://news."_s, u"[address]"_s);
     line.addHelpOption();
     line.process(app);
 
     Single single(u"radio"_s);
-    if (single.handOver({}))
+    const QUrl first(line.positionalArguments().value(0));
+    if (single.handOver(first))
         return 0;
+    // Whoever writes the address, it can only choose one of the lists that a person can choose too.
+    const auto kindOf = [](const QUrl &url) { return url.scheme() == "radio"_L1 && stations::kinds().contains(url.host()) ? url.host() : QString(); };
 
     // The device's language and keyboard, also to type a name with a remote in its own letters.
     Setup place(line.value(from) + u"/setup"_s, {line.value(from) + u"/radio/words"_s});
@@ -103,7 +107,9 @@ int main(int argc, char **argv)
     engine.load(QUrl::fromLocalFile(line.value(from) + u"/radio/Main.qml"_s));
     if (engine.rootObjects().isEmpty())
         return 1;
-    QObject::connect(&single, &Single::asked, radio.get(), [&] { Q_EMIT radio->wanted(); });
+    QObject::connect(&single, &Single::asked, radio.get(), [&](const QUrl &url) { Q_EMIT radio->wanted(kindOf(url)); });
+    if (const QString kind = kindOf(first); !kind.isEmpty())
+        Q_EMIT radio->wanted(kind);
     QObject::connect(radio.get(), &Radio::done, &app, &QGuiApplication::quit);
     stopped = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
     QSocketNotifier stop(stopped, QSocketNotifier::Read);

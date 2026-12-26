@@ -147,35 +147,37 @@ FocusScope {
             height: 292 * Look.u
             Words { anchors.left: parent.left; y: 50 * Look.u; width: parent.width - page.gap; height: 74 * Look.u; verticalAlignment: Text.AlignVCenter; text: page.title; font { pixelSize: 60 * Look.u; weight: Font.Bold; letterSpacing: -1 * Look.u } }
             Words { anchors.left: parent.left; y: 126 * Look.u; width: parent.width - page.gap; height: 34 * Look.u; verticalAlignment: Text.AlignVCenter; color: Look.dim; font.pixelSize: 24 * Look.u; text: page.line }
-            // With large text and long words there is more than fits. It moves along then.
-            ListView {
+            // With large text and long words there is more than fits, and it moves along. A list view would go back to
+            // its start whenever a button changes.
+            Item {
+                id: strip
                 y: 186 * Look.u
                 // As wide as the screen. The grid is wider than what it shows by one gap, at the end of a line.
                 x: (device.rightToLeft ? page.gap : 0) - Look.side
                 width: page.width
                 height: 68 * Look.u
-                leftMargin: Look.side
-                rightMargin: Look.side
-                spacing: 16 * Look.u
-                orientation: ListView.Horizontal
-                interactive: false
-                cacheBuffer: 4 * width
-                model: page.knobs
-                currentIndex: page.knob
-                // A new list can have moved it.
-                onModelChanged: currentIndex = Qt.binding(() => page.knob)
-                highlightMoveDuration: Look.quick
-                highlightMoveVelocity: -1
-                highlightRangeMode: ListView.ApplyRange
-                preferredHighlightBegin: Look.side
-                preferredHighlightEnd: width - Look.side
-                delegate: Photos.Knob {
-                    required property var modelData
-                    required property int index
-                    sign: modelData.sign
-                    text: modelData.text
-                    chosen: page.zone === "knobs" && page.knob === index && page.activeFocus
-                    onPressed: { page.goToKnob(index); modelData.run() }
+                readonly property real room: width - 2 * Look.side
+                readonly property Item on: buttons.count > page.knob ? buttons.itemAt(page.knob) : null
+                /// How far the end of that one is from the start of the row.
+                readonly property real end: !on ? 0 : device.rightToLeft ? row.width - on.x : on.x + on.width
+                readonly property real along: page.zone === "knobs" ? Math.max(0, end - room) : 0
+                Row {
+                    id: row
+                    x: device.rightToLeft ? strip.width - Look.side - width + strip.along : Look.side - strip.along
+                    Behavior on x { enabled: page.zone === "knobs" && page.visible; NumberAnimation { duration: Look.quick; easing.type: Easing.OutCubic } }
+                    spacing: 16 * Look.u
+                    Repeater {
+                        id: buttons
+                        model: page.knobs.length
+                        Photos.Knob {
+                            required property int index
+                            readonly property var about: page.knobs[index] || {}
+                            sign: about.sign || ""
+                            text: about.text || ""
+                            chosen: page.zone === "knobs" && page.knob === index && page.activeFocus
+                            onPressed: { const run = about.run; page.goToKnob(index); run() }
+                        }
+                    }
                 }
             }
         }
@@ -204,7 +206,9 @@ FocusScope {
 
     // Nothing here yet, or nothing that fits.
     Column {
-        anchors { centerIn: parent; verticalCenterOffset: 60 * Look.u }
+        anchors.horizontalCenter: parent.horizontalCenter
+        // In the middle, but below the buttons also with large text.
+        y: Math.max(290 * Look.u, (parent.height - height) / 2 + 60 * Look.u)
         width: 1100 * Look.u
         spacing: 26 * Look.u
         visible: page.count === 0

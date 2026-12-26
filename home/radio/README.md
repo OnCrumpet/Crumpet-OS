@@ -97,6 +97,10 @@ Choices, and why:
 - **"Help Radio Browser" is off.** Counting a click helps others to find stations, but it tells what one listens to.
 - **Pausing a station ends it.** What was kept meanwhile would be old.
 
+The home screen can open the stations of one kind: `Apps.startWith("io.github.oncrumpet.radio", "radio://news")`. In the place
+of `news` can be `pop`, `oldies`, `rock`, `jazz`, `classical`, `country`, `dance`, `calm` and `christmas`. Anything else
+opens the app as it is. Nothing plays until somebody chooses a station.
+
 `share.cpp` is the same as in Crumpet Films (`home/films`), and is to be shared with it once both are in.
 
 `tests/radio.cpp` tries names, lists, albums and the asking, with a server of its own. `tests/play.cpp` tries the

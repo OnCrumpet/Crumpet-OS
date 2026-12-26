@@ -83,7 +83,8 @@ Q_SIGNALS:
     void moved();
     void told(const QString &text);
     /// Somebody wants to see it.
-    void wanted();
+    /// Somebody asks for the app from outside. KIND as in kinds(), or empty for the app as it is.
+    void wanted(const QString &kind = {});
     void done();
 private:
     void failed(const Track &track);

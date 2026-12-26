@@ -24,6 +24,9 @@ Comment[ko]=라디오 방송과 이 기기, USB 메모리, 공유 폴더에 있�
 Comment[pt]=Estações de rádio e a sua própria música deste dispositivo, de um pen drive ou de uma pasta compartilhada
 Comment[ru]=Радиостанции и ваша музыка с этого устройства, флешки или из общей папки
 Comment[zh]=广播电台，以及本设备、U 盘或共享文件夹中您自己的音乐
-Exec=/usr/bin/crumpet-radio
+Exec=/usr/bin/crumpet-radio %u
+# For the home screen: radio://news opens the news. No website can do that, as it is not among the MimeTypes. Without a
+# semicolon after it, or KDE takes that for a part of the name and shows an error in the place of the app.
+X-KDE-Protocols=radio
 Icon=io.github.oncrumpet.radio
 Categories=AudioVideo;Audio;Player;Tuner;
