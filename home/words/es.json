@@ -129,7 +129,6 @@
  "Sharper video": "Vídeo más nítido",
  "Improves 1080p video in the browser on a 4K screen. The graphics chip works harder, so the device can get warmer.": "Mejora el vídeo de 1080p del navegador en una pantalla 4K. El chip gráfico trabaja más, así que el dispositivo puede calentarse más.",
  "Show before and after": "Mostrar antes y después",
- "Left half as it was, right half sharper.": "La mitad izquierda como estaba, la derecha más nítida.",
  "This does not work with the graphics chip in this device. Video plays as it always did.": "Esto no funciona con el chip gráfico de este dispositivo. El vídeo se ve como siempre.",
  "The graphics chip was too slow for the last video, so it played as it always did.": "El chip gráfico era demasiado lento para el último vídeo, así que se vio como siempre.",
  "Play a video full screen in Crumpet Browser, then come back here to see how it did.": "Reproduce un vídeo a pantalla completa en Crumpet Browser y vuelve aquí para ver qué tal fue.",
@@ -594,5 +593,13 @@
  "Its page may still be open there.": "Puede que su página siga abierta allí.",
  "Crumpet Browser stays open.": "Crumpet Browser sigue abierto.",
  "Packages of your own": "Tus propios paquetes",
- "In the terminal, crumpet-os-update add PACKAGE adds one from Arch Linux, which is there after the next restart. “%1” under “%2” brings the terminal.": "En el terminal, crumpet-os-update add PAQUETE añade uno de Arch Linux, disponible tras el próximo reinicio. «%1», en «%2», muestra el terminal."
+ "In the terminal, crumpet-os-update add PACKAGE adds one from Arch Linux, which is there after the next restart. “%1” under “%2” brings the terminal.": "En el terminal, crumpet-os-update add PAQUETE añade uno de Arch Linux, disponible tras el próximo reinicio. «%1», en «%2», muestra el terminal.",
+ "Playing: %1": "Sonando: %1",
+ "Playing now": "Sonando ahora",
+ "The radio": "La radio",
+ "Only after you open it. The list of stations, which volunteers run, learns the country and what you look for. A station sees that you listen.": "Solo cuando la abres. La lista de emisoras, que llevan voluntarios, sabe el país y qué buscas. Una emisora ve que la escuchas.",
+ "Radio stations from the whole world, and the music in this TV's folders. Nothing is held back by age.": "Emisoras de radio de todo el mundo y la música de las carpetas de este televisor. No se oculta nada por la edad.",
+ "Left half as it was, right half sharper, with a yellow line between. A video without the line plays as it always did.": "La mitad izquierda como estaba, la derecha más nítida, con una línea amarilla en medio. Un vídeo sin la línea se ve como siempre.",
+ "News": "Noticias",
+ "News and talk stations from your country.": "Emisoras de noticias y tertulias de tu país."
 }

@@ -12,12 +12,12 @@
  "This decides how dates, times and prices look.": "这决定日期、时间和价格的显示方式。",
  "Try it: %1": "试一试：%1",
  "If you have none, take the first one.": "如果没有键盘，请选第一个。",
- "It is for changes to the system itself. Apps and updates never need it.": "仅用于更改系统本身。应用和更新从不需要它。",
+ "It is for changes to the system itself. You never need it to add apps or to update.": "仅用于更改系统本身。添加应用或更新时从不需要它。",
  "You can change all of this later in the settings.": "以后可以在设置中更改这些内容。",
  "Another country": "其他国家或地区",
  "Another keyboard": "其他键盘",
  "Ask for a PIN": "要求输入 PIN 码",
- "Before the system is changed, taken back a version or erased.": "在更改系统、退回旧版本或抹掉系统之前要求输入。",
+ "Before a person or an app changes the system or erases everything.": "在有人或应用更改系统或清除所有内容之前要求输入。",
  "Don't ask": "不要求",
  "You can choose a PIN later in the settings.": "您以后可以在设置中选择 PIN 码。",
  "Start": "开始",
@@ -121,7 +121,10 @@
  "The first start takes a little longer.": "首次启动需要稍长时间。",
  "Opens the settings where you add each child.": "打开可以添加每个孩子的设置。",
  "Start with the children’s screens": "先设置孩子的主屏幕",
- "Also when an app wants to do that.": "应用想这样做时也会询问。",
  "The screen may go dark for a moment.": "屏幕可能会暂时变黑。",
- "Nothing to remember. Add only apps that you trust: they are not asked either.": "无需记住任何内容。请只添加您信任的应用：系统也不会向它们询问。"
+ "Nothing to remember. Apps can then change the system without asking, so add only ones you trust.": "无需记住任何内容。但应用可以不经询问就更改系统，因此请只添加您信任的应用。",
+ "Press the middle button": "按中间的按钮",
+ "Hold the middle button": "按住中间的按钮",
+ "Try these buttons now, or press %1 to start.": "现在就试试这些按键，或按 %1 开始。",
+ "Press %1 on an app": "在应用上按 %1"
 }

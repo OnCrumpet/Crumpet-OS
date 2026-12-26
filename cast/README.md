@@ -101,9 +101,9 @@ message speaks of apps for paid films only when it came from the web, not from a
 | Key | What it does |
 |---|---|
 | OK | Pauses and goes on. As long as it is paused, the TV says so, where the film is, and what the other keys do |
-| Left, Right | Ten seconds back or on, and further while held down. Left also says that Up repeats a part, until someone has used that. The TV says so at once, before the picture follows. Where the sender can only send a film from start to end, it shows just the place |
+| Left, Right | Ten seconds back or on, and further while held down. With a film, Left also says that Up repeats a part, until someone has used that. The TV says so at once, before the picture follows. Where the sender can only send a film from start to end, it shows just the place |
 | Rewind, Forward | The same with thirty seconds |
-| Up | Repeats a part: once where it begins, once where it ends, and a third time to stop that. If the sender can only send the film from start to end, a part longer than what the player keeps (50 MB) is refused |
+| Up | Repeats a part: once where it begins, once where it ends, and a third time to stop that. With a song, which has no picture, what it does stands there all the time, except where mpv knows no length: radio, and some kinds of song from a sender that can only send from start to end. If the sender can only send the film from start to end, a part longer than what the player keeps (50 MB) is refused |
 | Down | Changes the subtitles |
 | Back | Ends it |
 

@@ -129,7 +129,6 @@
  "Sharper video": "動画をくっきり",
  "Improves 1080p video in the browser on a 4K screen. The graphics chip works harder, so the device can get warmer.": "4K画面で、ブラウザーの1080p動画をきれいに表示します。グラフィックスチップの負荷が増えるため、本体が温かくなることがあります。",
  "Show before and after": "前後を比べる",
- "Left half as it was, right half sharper.": "左半分は元のまま、右半分はくっきり。",
  "This does not work with the graphics chip in this device. Video plays as it always did.": "このデバイスのグラフィックスチップでは使えません。動画はこれまでどおり再生されます。",
  "The graphics chip was too slow for the last video, so it played as it always did.": "前回の動画にはグラフィックスチップの速度が足りなかったため、これまでどおり再生しました。",
  "Play a video full screen in Crumpet Browser, then come back here to see how it did.": "Crumpet Browserで動画を全画面で再生してから、ここに戻ると結果が見られます。",
@@ -594,5 +593,13 @@
  "Its page may still be open there.": "ページがまだ開いている可能性があります。",
  "Crumpet Browser stays open.": "Crumpet Browser は開いたままです。",
  "Packages of your own": "自分で選ぶパッケージ",
- "In the terminal, crumpet-os-update add PACKAGE adds one from Arch Linux, which is there after the next restart. “%1” under “%2” brings the terminal.": "ターミナルで crumpet-os-update add パッケージ名 と入力すると、Arch Linux から追加でき、次の再起動後に使えます。「%2」の「%1」をオンにすると、ターミナルが表示されます。"
+ "In the terminal, crumpet-os-update add PACKAGE adds one from Arch Linux, which is there after the next restart. “%1” under “%2” brings the terminal.": "ターミナルで crumpet-os-update add パッケージ名 と入力すると、Arch Linux から追加でき、次の再起動後に使えます。「%2」の「%1」をオンにすると、ターミナルが表示されます。",
+ "Playing: %1": "再生中：%1",
+ "Playing now": "再生中",
+ "The radio": "ラジオ",
+ "Only after you open it. The list of stations, which volunteers run, learns the country and what you look for. A station sees that you listen.": "開いたときだけです。ボランティアが運営する局の一覧には、国と探している内容が伝わります。局には、聴いていることがわかります。",
+ "Radio stations from the whole world, and the music in this TV's folders. Nothing is held back by age.": "世界中のラジオ局と、このテレビのフォルダーにある音楽です。年齢による制限はありません。",
+ "Left half as it was, right half sharper, with a yellow line between. A video without the line plays as it always did.": "左半分は元のまま、右半分はくっきり。境目に黄色い線が出ます。線が出ない動画は、いつもどおり再生されます。",
+ "News": "ニュース",
+ "News and talk stations from your country.": "お住まいの国のニュースとトークの放送局。"
 }

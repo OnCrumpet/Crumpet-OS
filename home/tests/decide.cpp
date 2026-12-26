@@ -165,6 +165,7 @@ private Q_SLOTS:
         QCOMPARE(place({"io.github.oncrumpet.live", "/usr/share/applications/l.desktop"}), Place::Home);
         QCOMPARE(place({"io.github.oncrumpet.files", "/usr/share/applications/f.desktop"}), Place::Home);
         QCOMPARE(place({"io.github.oncrumpet.films", "/usr/share/applications/i.desktop"}), Place::Home);
+        QCOMPARE(place({"io.github.oncrumpet.radio", "/usr/share/applications/r.desktop"}), Place::Home);
         QCOMPARE(place({"io.github.oncrumpet.movein", "/usr/share/applications/m.desktop"}), Place::Home);
         QCOMPARE(place({"org.example.Films", "/var/lib/flatpak/exports/share/applications/f.desktop"}), Place::Home);
         QCOMPARE(place({"org.example.Films", "/var/lib/flatpak/f.desktop"}, {}, {"org.example.Films"}), Place::Other);
@@ -397,6 +398,24 @@ private Q_SLOTS:
         QVERIFY(!staysBehind({true, false, 5000, {}, other})); // It can be the awaited one.
         const auto browser = QStringLiteral("io.github.oncrumpet.browser");
         QVERIFY(!staysBehind({true, false, 5000, browser, browser + QStringLiteral(".app-film")}));
+    }
+    void aRemovedAppCloses()
+    {
+        const QString app = QStringLiteral("org.example.Paint"), browser = QStringLiteral("io.github.oncrumpet.browser"), web = browser + QStringLiteral(".app-news"), name = QStringLiteral("News");
+        QVERIFY(closesWith(app, {}, false, {app, {}, {}, {}, false}));
+        QVERIFY(closesWith(app, {}, false, {{}, app, {}, {}, false})); // Known only by its unit.
+        QVERIFY(!closesWith(app, {}, false, {QStringLiteral("org.example.Other"), {}, {}, {}, false}));
+        QVERIFY(!closesWith(app, {}, false, {app, {}, {}, {}, true})); // Somebody uses it.
+        QVERIFY(closesWith(app, {}, true, {app, {}, {}, {}, true}));
+        QVERIFY(!closesWith(QStringLiteral("crumpet-web-news"), name, true, {browser, {}, name, {}, false}));
+        QVERIFY(closesWith(web, name, false, {browser, {}, name, {}, false}));
+        QVERIFY(closesWith(web, name, false, {browser, {}, browser, name, false})); // It has just lost its name.
+        QVERIFY(!closesWith(web, name, false, {browser, {}, QStringLiteral("Mail"), {}, false}));
+        QVERIFY(!closesWith(web, name, false, {browser, {}, name, {}, true}));
+        QVERIFY(!closesWith(web, name, true, {app, {}, name, {}, false}));
+        QVERIFY(!closesWith(web, {}, true, {browser, {}, {}, {}, false}));
+        QVERIFY(wasCalled(QStringLiteral("org.example.Old.desktop;org.example.Paint.desktop;"), app));
+        QVERIFY(!wasCalled(QStringLiteral("org.example.Paint2.desktop;"), app) && !wasCalled({}, app));
     }
     void someAppsKnowBack()
     {

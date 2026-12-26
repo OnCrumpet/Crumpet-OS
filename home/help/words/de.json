@@ -262,5 +262,10 @@
  "A phone as the remote still works while your router is on and the phone stays on its Wi-Fi.": "Ein Handy als Fernbedienung funktioniert weiter, solange dein Router an ist und das Handy in dessen WLAN bleibt.",
  "If nobody made Crumpet OS any more, this device would stay as it is, but get no more updates. After some time it would no longer be safe on the internet.": "Wenn niemand mehr Crumpet OS machen würde, bliebe dieses Gerät, wie es ist, bekäme aber keine Updates mehr. Nach einiger Zeit wäre es im Internet nicht mehr sicher.",
  "Crumpet OS is open, so others may carry it on.": "Crumpet OS ist offen, also können andere es weiterführen.",
- "The code is at github.com/OnCrumpet/Crumpet-OS, with a description of how to build it.": "Der Code ist auf github.com/OnCrumpet/Crumpet-OS, mit einer Beschreibung, wie man es baut."
+ "The code is at github.com/OnCrumpet/Crumpet-OS, with a description of how to build it.": "Der Code ist auf github.com/OnCrumpet/Crumpet-OS, mit einer Beschreibung, wie man es baut.",
+ "How do I listen to the radio or to my own music?": "Wie höre ich Radio oder meine eigene Musik?",
+ "Open {app:radio}. {Radio} has the stations of your country, and with {Search} those of the whole world.": "Öffne {app:radio}. Unter {Radio} sind die Sender deines Landes, und mit {Search} die der ganzen Welt.",
+ "For your own music, choose {Your music}. It shows what is in Music and Downloads on this device and on a USB stick.": "Für deine eigene Musik wähle {Your music}. Dort ist, was in Musik und Downloads auf diesem Gerät und auf einem USB-Stick liegt.",
+ "For music on a computer or network drive, open {app:files}, choose it under {Home network} and open the folder with the music. {app:radio} finds it there from then on.": "Für Musik auf einem Computer oder Netzlaufwerk: Öffne {app:files}, wähle das Gerät unter {Home network} und öffne den Ordner mit der Musik. {app:radio} findet sie dort von da an.",
+ "It goes on playing when you press Home. Hold OK on a station to keep it on the first page.": "Es spielt weiter, wenn du Home drückst. Halte OK auf einem Sender, um ihn auf der ersten Seite zu behalten."
 }

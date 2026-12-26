@@ -8,11 +8,13 @@ Item {
     width: 1920; height: 1080
     property string went
     property int calledOff: 0
+    property var called: []
     // Found by their names, as the real ones are.
-    QtObject { id: apps; property var home: [{ id: "a", name: "A" }]; property var others: []; property var tools: []; property var starting: ({}); function arrived() {} function callOff() { top.calledOff++; starting = {} } function pictureOf(id) { return "" } }
-    QtObject { id: windows; property bool atHome: true; function goHome() { top.went = "home" } property var open: [{ id: "a", window: "first", name: "A" }, { id: "b", window: "second", name: "B" }]; function goTo(window) { top.went = window } function windowOf(id) { return "" } }
+    QtObject { id: apps; property var home: [{ id: "a", name: "A" }]; property var others: []; property var tools: []; property var starting: ({}); function arrived() {} function callOff() { top.calledOff++; starting = {} } function pictureOf(id) { return "" } function startWith(id, address) { top.called = [id, address] } }
+    QtObject { id: windows; property bool atHome: true; function goHome() { top.went = "home" } property var open: [{ id: "a", window: "first", name: "A" }, { id: "b", window: "second", name: "B" }]; function goTo(window) { top.went = window } function windowOf(id) { const its = open.find(one => one.id === id); return its ? its.window : "" } }
     QtObject { id: device; property real size: 1; property bool contrast: false; property bool calm: true; property bool showTools: false; property bool suggests: false; property var news: ({}); property string machine }
     QtObject { id: pads; property var buttons: ({}) }
+    QtObject { id: playing; property bool plays: false; property var now: ({}) }
     HomePage { id: page; anchors.fill: parent; focus: true }
 
     TestCase {
@@ -36,6 +38,41 @@ Item {
             keyClick(Qt.Key_Escape)
             compare(top.calledOff, 1)
             compare(top.went, "")
+        }
+        // They count their presses: an app that opens moves no other row.
+        function test_whatIsOpenPushesNothingDown() {
+            const before = windows.open
+            apps.others = [{ id: "c", name: "C" }]
+            windows.open = []
+            const rows = page.shown.map(row => row.name)
+            windows.open = before
+            compare(page.shown.map(row => row.name), [...rows, "open"])
+            compare(rows, ["home", "others"])
+            apps.others = []
+        }
+        function test_newsOpensTheRadioAtItsNews() {
+            const radio = "io.github.oncrumpet.radio", before = windows.open
+            const news = { id: "news", station: "news" }
+            page.begin(news)
+            compare(top.called, [radio, "radio://news"])
+            compare(top.went, "")
+            // It runs already, and may be behind.
+            top.called = []
+            windows.open = [...before, { id: radio, window: "third", name: "Radio" }]
+            page.begin(news)
+            compare(top.called, [radio, "radio://news"])
+            compare(top.went, "third")
+            windows.open = before
+        }
+        function test_whatPlaysIsSaidWithItsApp() {
+            page.toStart()
+            compare(page.heard, "")
+            playing.now = { id: "a", title: "Radio 4" }
+            playing.plays = true
+            compare(page.heard, "Radio 4")
+            playing.now = { id: "b", title: "Radio 4" }
+            compare(page.heard, "")
+            playing.plays = false
         }
         function test_backReturnsToTheApp() {
             page.toStart()

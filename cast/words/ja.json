@@ -29,7 +29,7 @@
  "iPhone and iPad": "iPhone と iPad",
  "Open “Phone as remote” on the home screen. It sends photos, films and sound recordings from any phone, without an app. AirPlay does not work with this TV.": "ホーム画面の「スマホをリモコンに」を開きます。どのスマホからでも、アプリなしで写真、動画、録音を送れます。このテレビでは AirPlay は使えません。",
  "Android phone": "Android スマホ",
- "For your own photos, films and sound recordings, open “Phone as remote” too. For videos from the web, install the app Grayjay on the phone and press its cast button.": "自分の写真、動画、録音も「スマホをリモコンに」から送れます。ウェブの動画は、スマホにアプリ Grayjay を入れて、そのキャストボタンを押します。",
+ "The cast button in the app Grayjay sends videos from the web, and the one in CastLab your own photos, films and recordings. “Phone as remote” sends those too, without an app.": "アプリ Grayjay のキャストボタンでウェブの動画を、CastLab のキャストボタンで自分の写真、動画、録音を送れます。自分の写真、動画、録音は「スマホをリモコンに」からも、アプリなしで送れます。",
  "Get FCast Sender, a free program for Windows, Mac and Linux. A Mac needs it too: AirPlay does not work here.": "FCast Sender を入れてください。Windows、Mac、Linux 用の無料プログラムです。AirPlay は使えないため、Mac でも必要です。",
  "Loading what %1 sent…": "%1 から送られたものを読み込んでいます…",
  "This can take a moment. Back stops it.": "少し時間がかかることがあります。「戻る」で中止します。",

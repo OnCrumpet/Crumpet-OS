@@ -21,7 +21,8 @@ leads to it, and "Crumpet's own home screen" there leads back.
 A game controller does the same, with its middle button as Home. The home screen then calls the keys
 by what is printed on that controller: A and B, ✕ and ○, or + for more choices. On a Nintendo
 controller A is OK, although it sits where others have B. With a remote or a keyboard the words
-change back. A controller of an unknown maker gets a remote's words. On a keyboard Home is the
+change back. A controller of an unknown maker gets a remote's words. Which controller was used last is kept, from the
+first setup on, so the first look at the home screen names its buttons too, as soon as it is there. On a keyboard Home is the
 Windows key, and with the space bar it opens the quick menu.
 
 Some apps only know a mouse, drawing programs for example. In those the arrows move a pointer and OK is
@@ -46,6 +47,7 @@ left and right go to the one before and the next. Beside the time it has the bat
 remotes and headphones that say how full they are.
 
 An app that is open shows a picture of where one was in it, while the remote is on it, unless "Open now" is right below.
+What goes on playing, such as the radio, is named at the top and leads to its app. "Open now" is the last row, so the others stay where they are.
 
 After the system went back a version, or when an added package holds an update back, a line above the
 apps says so until it was read. OK on it says more, and what can be done.
@@ -160,6 +162,7 @@ ordinary program beside it, so an app that crashes does not take it along.
 | `photos/` | [Crumpet Photos](photos/README.md): photos and home videos, a program of its own |
 | `backup/` | [Backup](backup/README.md): a program of its own, on every edition |
 | `help/` | [Crumpet Help](help/README.md): answers when someone is stuck, a program of its own. The build stops when one is no longer true |
+| `radio/` | [Radio and music](radio/README.md): radio stations, and one's own music |
 | `weather/` | [Weather and clock](weather/README.md): the forecast, timers and alarms, and the program that rings |
 | `files/` | [Crumpet Files](files/README.md): files on the device and in shared folders at home, a program of its own |
 | `live/` | [Live TV](live/README.md): television from an aerial, with a USB tuner, a program of its own |

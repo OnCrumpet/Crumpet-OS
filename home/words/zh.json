@@ -129,7 +129,6 @@
  "Sharper video": "更清晰的视频",
  "Improves 1080p video in the browser on a 4K screen. The graphics chip works harder, so the device can get warmer.": "在 4K 屏幕上改善浏览器中的 1080p 视频。图形芯片负担更重，设备可能会更热。",
  "Show before and after": "显示前后对比",
- "Left half as it was, right half sharper.": "左半边保持原样，右半边更清晰。",
  "This does not work with the graphics chip in this device. Video plays as it always did.": "此功能不支持本设备的图形芯片。视频会照常播放。",
  "The graphics chip was too slow for the last video, so it played as it always did.": "图形芯片处理上一个视频时速度不够，因此视频照常播放。",
  "Play a video full screen in Crumpet Browser, then come back here to see how it did.": "在 Crumpet Browser 中全屏播放一个视频，然后回到这里查看效果。",
@@ -594,5 +593,13 @@
  "Its page may still be open there.": "它的页面可能仍在其中打开。",
  "Crumpet Browser stays open.": "Crumpet Browser 会保持打开。",
  "Packages of your own": "自己的软件包",
- "In the terminal, crumpet-os-update add PACKAGE adds one from Arch Linux, which is there after the next restart. “%1” under “%2” brings the terminal.": "在终端中，crumpet-os-update add 软件包 会从 Arch Linux 添加一个，下次重新启动后可用。打开“%2”里的“%1”，就能看到终端。"
+ "In the terminal, crumpet-os-update add PACKAGE adds one from Arch Linux, which is there after the next restart. “%1” under “%2” brings the terminal.": "在终端中，crumpet-os-update add 软件包 会从 Arch Linux 添加一个，下次重新启动后可用。打开“%2”里的“%1”，就能看到终端。",
+ "Playing: %1": "正在播放：%1",
+ "Playing now": "正在播放",
+ "The radio": "电台",
+ "Only after you open it. The list of stations, which volunteers run, learns the country and what you look for. A station sees that you listen.": "仅在您打开后。由志愿者维护的电台列表会知道国家和您查找的内容。电台能看到您在收听。",
+ "Radio stations from the whole world, and the music in this TV's folders. Nothing is held back by age.": "全世界的电台，以及这台电视文件夹中的音乐。不按年龄限制任何内容。",
+ "Left half as it was, right half sharper, with a yellow line between. A video without the line plays as it always did.": "左半边保持原样，右半边更清晰，中间有一条黄线。没有黄线的视频照常播放。",
+ "News": "新闻",
+ "News and talk stations from your country.": "您所在国家的新闻和谈话电台。"
 }

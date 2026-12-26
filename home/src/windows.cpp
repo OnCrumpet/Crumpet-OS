@@ -645,20 +645,14 @@ void Windows::sayWhatStays(const QStringList &asked)
 
 void Windows::closeRemoved(const QString &app, const QString &name, bool asked)
 {
-    // The browser does not say when it shows one of these. By now it may be another website, with
-    // something half written.
-    if (decide::isOnlyAnEntry(app))
-        return;
     QStringList all;
+    const Open *front = find(m_front);
     for (const Open &open : std::as_const(m_all)) {
         if (!open.window || open.window->skipTaskbar())
             continue;
-        // The browser calls its window after the website in it, until that is no app any more. If it
-        // showed something else it stays, whichever website it was started with, and so it does while
-        // somebody uses it: they may have removed the website there. When it was removed from here, the
-        // browser comes to the front by itself.
-        const bool shows = open.title == name || (open.titleBefore == name && open.renamed.isValid() && open.renamed.elapsed() < 10000);
-        if (decide::isWebApp(app) ? open.app == "io.github.oncrumpet.browser"_L1 && shows && (asked || open.id != m_front) : open.app == app || appOf(open) == app)
+        const bool renamed = open.renamed.isValid() && open.renamed.elapsed() < 10000;
+        const bool used = front && (open.id == m_front || (!decide::isWebApp(app) && ofOneApp(*front, open)));
+        if (decide::closesWith(app, name, asked, {open.app, appOf(open), open.title, renamed ? open.titleBefore : QString(), used}))
             all << open.id;
     }
     // Without a word about it: a note already says that the app was removed.
@@ -669,6 +663,20 @@ void Windows::closeRemoved(const QString &app, const QString &name, bool asked)
     }
     update();
     QTimer::singleShot(removedTakes + 100, this, &Windows::update);
+    // Nobody was told about it when Crumpet Market did it. It may have a question inside its own window.
+    if (!asked && !decide::isWebApp(app))
+        QTimer::singleShot(5000, this, [this, all, name] {
+            QString stays;
+            for (const QString &id : all)
+                if (Open *open = find(id); open && open->window) {
+                    open->gone.invalidate();
+                    // One of several entries of an app goes without its name.
+                    stays = name.isEmpty() ? open->title : name;
+                }
+            update();
+            if (m_grown && !stays.isEmpty())
+                Q_EMIT closing(stays);
+        });
 }
 
 /// Asks KWin for a picture of the window, kept in memory only and thrown away with the window.

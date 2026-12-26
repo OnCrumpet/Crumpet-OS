@@ -175,8 +175,7 @@ void Apps::read()
             continue;
         const QString id = app->desktopEntryName();
         m_ids << id;
-        if (decide::isWebApp(id))
-            m_webNames.insert(id, app->name());
+        m_entries.insert(id, {app->name(), app->entryPath()});
         if (!app->noDisplay() && !app->icon().isEmpty() && !Pictures::hasIcon(app->icon()))
             m_iconless.insert(id);
         if (const auto name = app->property<QString>(u"StartupWMClass"_s); !name.isEmpty())
@@ -232,11 +231,14 @@ void Apps::lookForGone(const QStringList &before)
             Q_EMIT gone(id, m_leaving.take(id).name, true);
         } else if (m_along.remove(id)) {
             Q_EMIT gone(id, {}, false);
-        } else if (decide::isWebApp(id)) {
-            // Its page stays open in the browser. An entry that is written anew is back at once.
+        } else {
+            // Crumpet Market took it off, and it may still be open: a website in the browser, an app by
+            // itself. An entry that is written anew, as with an update, is back at once.
             QTimer::singleShot(3000, this, [this, id] {
-                if (!m_ids.contains(id) && m_webNames.contains(id))
-                    Q_EMIT gone(id, m_webNames.take(id), false);
+                const auto all = KService::allServices();
+                const bool renamed = std::any_of(all.begin(), all.end(), [&](const auto &app) { return decide::wasCalled(app->template property<QString>(u"X-Flatpak-RenamedFrom"_s), id); });
+                if (!renamed && !m_ids.contains(id) && m_entries.contains(id) && !QFile::exists(m_entries.value(id).path))
+                    Q_EMIT gone(id, m_entries.take(id).name, false);
             });
         }
     }
@@ -420,12 +422,13 @@ void Apps::run(const KService::Ptr &app, const QList<QUrl> &urls)
     job->start();
 }
 
-void Apps::begin(const QString &id, const QList<QUrl> &urls)
+void Apps::begin(const QString &id, const QList<QUrl> &urls, const QVariantMap &as)
 {
     const auto app = service(id);
     if (!app || !m_starting.isEmpty() || (m_held && !decide::mayStart(id, m_may, m_offered, m_lent)))
         return;
     m_starting = about(id);
+    m_starting.insert(as);
     m_process = m_waits = 0;
     inFrontIs(id);
     m_left.removeIf([&](const auto &left) { return showsIn(id, left.key()); }); // Somebody wants it again.
@@ -439,9 +442,9 @@ void Apps::start(const QString &id)
     begin(id);
 }
 
-void Apps::startWith(const QString &id, const QString &address)
+void Apps::startWith(const QString &id, const QString &address, const QVariantMap &as)
 {
-    begin(id, {QUrl(address)});
+    begin(id, {QUrl(address)}, as);
 }
 
 void Apps::arrives(int milliseconds)

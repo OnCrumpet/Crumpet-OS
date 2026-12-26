@@ -12,12 +12,12 @@
  "This decides how dates, times and prices look.": "Danach richtet sich, wie Datum, Uhrzeit und Preise aussehen.",
  "Try it: %1": "Zum Ausprobieren: %1",
  "If you have none, take the first one.": "Wenn du keine hast, nimm die erste.",
- "It is for changes to the system itself. Apps and updates never need it.": "Sie gilt für Änderungen am System selbst. Apps und Updates brauchen sie nie.",
+ "It is for changes to the system itself. You never need it to add apps or to update.": "Sie gilt für Änderungen am System selbst. Um Apps hinzuzufügen oder Updates zu installieren, brauchst du sie nie.",
  "You can change all of this later in the settings.": "Du kannst alles später in den Einstellungen ändern.",
  "Another country": "Ein anderes Land",
  "Another keyboard": "Eine andere Tastatur",
  "Ask for a PIN": "Nach einer PIN fragen",
- "Before the system is changed, taken back a version or erased.": "Bevor das System geändert, auf eine frühere Version zurückgesetzt oder gelöscht wird.",
+ "Before a person or an app changes the system or erases everything.": "Bevor jemand oder eine App das System ändert oder alles löscht.",
  "Don't ask": "Nicht fragen",
  "You can choose a PIN later in the settings.": "Eine PIN kannst du später in den Einstellungen festlegen.",
  "Start": "Los geht’s",
@@ -121,7 +121,10 @@
  "The first start takes a little longer.": "Der erste Start dauert etwas länger.",
  "Opens the settings where you add each child.": "Öffnet die Einstellungen, in denen du jedes Kind hinzufügst.",
  "Start with the children’s screens": "Mit den Startbildschirmen der Kinder beginnen",
- "Also when an app wants to do that.": "Auch wenn eine App das will.",
  "The screen may go dark for a moment.": "Der Bildschirm kann kurz dunkel werden.",
- "Nothing to remember. Add only apps that you trust: they are not asked either.": "Du musst dir nichts merken. Füge nur Apps hinzu, denen du vertraust: Auch sie werden nicht gefragt."
+ "Nothing to remember. Apps can then change the system without asking, so add only ones you trust.": "Du musst dir nichts merken. Apps können das System dann ohne Nachfrage ändern: Füge nur solche hinzu, denen du vertraust.",
+ "Press the middle button": "Mittlere Taste drücken",
+ "Hold the middle button": "Mittlere Taste halten",
+ "Try these buttons now, or press %1 to start.": "Probier diese Tasten jetzt aus oder starte mit %1.",
+ "Press %1 on an app": "%1 auf einer App drücken"
 }

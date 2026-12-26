@@ -29,7 +29,7 @@
  "iPhone and iPad": "iPhone 및 iPad",
  "Open “Phone as remote” on the home screen. It sends photos, films and sound recordings from any phone, without an app. AirPlay does not work with this TV.": "홈 화면에서 “휴대폰을 리모컨으로”를 여세요. 어떤 휴대폰에서든 앱 없이 사진, 영화, 녹음을 보낼 수 있습니다. 이 TV에서는 AirPlay를 쓸 수 없습니다.",
  "Android phone": "Android 휴대폰",
- "For your own photos, films and sound recordings, open “Phone as remote” too. For videos from the web, install the app Grayjay on the phone and press its cast button.": "내 사진, 영화, 녹음도 “휴대폰을 리모컨으로”로 보내세요. 웹 동영상은 휴대폰에 Grayjay 앱을 설치하고 그 앱의 캐스트 버튼을 누르세요.",
+ "The cast button in the app Grayjay sends videos from the web, and the one in CastLab your own photos, films and recordings. “Phone as remote” sends those too, without an app.": "Grayjay 앱의 캐스트 버튼은 웹 동영상을, CastLab의 캐스트 버튼은 내 사진, 영화, 녹음을 보냅니다. 내 파일은 “휴대폰을 리모컨으로”로도 앱 없이 보낼 수 있습니다.",
  "Get FCast Sender, a free program for Windows, Mac and Linux. A Mac needs it too: AirPlay does not work here.": "Windows, Mac, Linux용 무료 프로그램인 FCast Sender를 설치하세요. 여기서는 AirPlay를 쓸 수 없으므로 Mac에도 필요합니다.",
  "Loading what %1 sent…": "%1에서 보낸 것을 불러오는 중…",
  "This can take a moment. Back stops it.": "잠시 걸릴 수 있습니다. 뒤로를 누르면 중단됩니다.",

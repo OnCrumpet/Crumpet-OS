@@ -12,12 +12,12 @@
  "This decides how dates, times and prices look.": "Le format des dates, des heures et des prix en dépend.",
  "Try it: %1": "Essayez-le : %1",
  "If you have none, take the first one.": "Si vous n’en avez pas, prenez le premier.",
- "It is for changes to the system itself. Apps and updates never need it.": "Il concerne les changements du système lui-même. Les applis et les mises à jour ne le demandent jamais.",
+ "It is for changes to the system itself. You never need it to add apps or to update.": "Il concerne les changements du système lui-même. Il n’est jamais demandé pour ajouter des applis ou faire une mise à jour.",
  "You can change all of this later in the settings.": "Vous pourrez tout changer plus tard dans les réglages.",
  "Another country": "Un autre pays",
  "Another keyboard": "Un autre clavier",
  "Ask for a PIN": "Demander un code PIN",
- "Before the system is changed, taken back a version or erased.": "Avant de modifier le système, de revenir à une version précédente ou de tout effacer.",
+ "Before a person or an app changes the system or erases everything.": "Avant qu’une personne ou une application modifie le système ou efface tout.",
  "Don't ask": "Ne pas demander",
  "You can choose a PIN later in the settings.": "Vous pourrez choisir un code PIN plus tard dans les réglages.",
  "Start": "Commencer",
@@ -121,7 +121,10 @@
  "The first start takes a little longer.": "Le premier démarrage prend un peu plus de temps.",
  "Opens the settings where you add each child.": "Ouvre les réglages où vous ajoutez chaque enfant.",
  "Start with the children’s screens": "Commencer par les écrans des enfants",
- "Also when an app wants to do that.": "Aussi quand une application veut le faire.",
  "The screen may go dark for a moment.": "L’écran peut devenir noir un instant.",
- "Nothing to remember. Add only apps that you trust: they are not asked either.": "Rien à retenir. N’ajoutez que des applications de confiance : rien ne leur est demandé non plus."
+ "Nothing to remember. Apps can then change the system without asking, so add only ones you trust.": "Rien à retenir. Les applications peuvent alors modifier le système sans demander : n’ajoutez que celles de confiance.",
+ "Press the middle button": "Appuyer sur le bouton central",
+ "Hold the middle button": "Maintenir le bouton central",
+ "Try these buttons now, or press %1 to start.": "Essayez ces boutons maintenant, ou appuyez sur %1 pour commencer.",
+ "Press %1 on an app": "Appuyer sur %1 sur une application"
 }

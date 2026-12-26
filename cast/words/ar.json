@@ -29,7 +29,7 @@
  "iPhone and iPad": "‏iPhone وiPad",
  "Open “Phone as remote” on the home screen. It sends photos, films and sound recordings from any phone, without an app. AirPlay does not work with this TV.": "افتح «الهاتف كجهاز تحكم» في الشاشة الرئيسية. يرسل الصور والأفلام والتسجيلات الصوتية من أي هاتف دون تطبيق. لا يعمل AirPlay مع هذا التلفاز.",
  "Android phone": "هاتف Android",
- "For your own photos, films and sound recordings, open “Phone as remote” too. For videos from the web, install the app Grayjay on the phone and press its cast button.": "لصورك وأفلامك وتسجيلاتك الخاصة افتح أيضًا «الهاتف كجهاز تحكم». ولمقاطع الفيديو من الإنترنت ثبّت تطبيق Grayjay على الهاتف واضغط زر البث فيه.",
+ "The cast button in the app Grayjay sends videos from the web, and the one in CastLab your own photos, films and recordings. “Phone as remote” sends those too, without an app.": "زر البث في تطبيق Grayjay يرسل مقاطع الفيديو من الإنترنت، وزر البث في CastLab يرسل صورك وأفلامك وتسجيلاتك. ويرسلها «الهاتف كجهاز تحكم» أيضًا دون تطبيق.",
  "Get FCast Sender, a free program for Windows, Mac and Linux. A Mac needs it too: AirPlay does not work here.": "احصل على البرنامج المجاني FCast Sender لأنظمة Windows وMac وLinux. يحتاج إليه جهاز Mac أيضًا، فلا يعمل AirPlay هنا.",
  "Loading what %1 sent…": "جارٍ تحميل ما أرسله %1…",
  "This can take a moment. Back stops it.": "قد يستغرق ذلك لحظة. زر الرجوع يوقفه.",

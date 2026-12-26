@@ -12,12 +12,12 @@
  "This decides how dates, times and prices look.": "Da questo dipende l’aspetto di date, ore e prezzi.",
  "Try it: %1": "Provala: %1",
  "If you have none, take the first one.": "Se non ne hai una, scegli la prima.",
- "It is for changes to the system itself. Apps and updates never need it.": "Serve per le modifiche al sistema stesso. App e aggiornamenti non lo chiedono mai.",
+ "It is for changes to the system itself. You never need it to add apps or to update.": "Serve per le modifiche al sistema stesso. Non serve mai per aggiungere app o aggiornare.",
  "You can change all of this later in the settings.": "Puoi cambiare tutto più tardi nelle impostazioni.",
  "Another country": "Un altro paese",
  "Another keyboard": "Un’altra tastiera",
  "Ask for a PIN": "Chiedi un PIN",
- "Before the system is changed, taken back a version or erased.": "Prima di modificare il sistema, tornare a una versione precedente o cancellarlo.",
+ "Before a person or an app changes the system or erases everything.": "Prima che una persona o un’app modifichi il sistema o cancelli tutto.",
  "Don't ask": "Non chiedere",
  "You can choose a PIN later in the settings.": "Puoi scegliere un PIN più tardi nelle impostazioni.",
  "Start": "Inizia",
@@ -121,7 +121,10 @@
  "The first start takes a little longer.": "Il primo avvio richiede un po’ più di tempo.",
  "Opens the settings where you add each child.": "Apre le impostazioni dove aggiungi ogni bambino.",
  "Start with the children’s screens": "Inizia con le schermate dei bambini",
- "Also when an app wants to do that.": "Anche quando vuole farlo un’app.",
  "The screen may go dark for a moment.": "Lo schermo può restare scuro per un momento.",
- "Nothing to remember. Add only apps that you trust: they are not asked either.": "Niente da ricordare. Aggiungi solo app di cui ti fidi: neanche a loro viene chiesto."
+ "Nothing to remember. Apps can then change the system without asking, so add only ones you trust.": "Niente da ricordare. Le app possono allora modificare il sistema senza chiedere: aggiungi solo quelle di cui ti fidi.",
+ "Press the middle button": "Premi il tasto centrale",
+ "Hold the middle button": "Tieni premuto il tasto centrale",
+ "Try these buttons now, or press %1 to start.": "Prova ora questi pulsanti, oppure premi %1 per iniziare.",
+ "Press %1 on an app": "Premi %1 su un’app"
 }

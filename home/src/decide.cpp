@@ -11,7 +11,8 @@ static const QStringList own = {QStringLiteral("io.github.oncrumpet.market"), QS
                                  QStringLiteral("io.github.oncrumpet.remote"), QStringLiteral("io.github.oncrumpet.help"),
                                  QStringLiteral("io.github.oncrumpet.weather"), QStringLiteral("io.github.oncrumpet.files"),
                                  QStringLiteral("io.github.oncrumpet.movein"), QStringLiteral("io.github.oncrumpet.backup"),
-                                 QStringLiteral("io.github.oncrumpet.live"), QStringLiteral("io.github.oncrumpet.films")};
+                                 QStringLiteral("io.github.oncrumpet.live"), QStringLiteral("io.github.oncrumpet.films"),
+                                 QStringLiteral("io.github.oncrumpet.radio")};
 
 Place placeOf(const App &app, const QStringList &home, const QStringList &removed)
 {
@@ -124,6 +125,28 @@ bool mayBeFrom(const QStringList &awaited, const QString &name, const QStringLis
 bool isOnlyAnEntry(const QString &id)
 {
     return id.startsWith(webOfMarket);
+}
+
+bool closesWith(const QString &app, const QString &name, bool asked, const Opened &window)
+{
+    // The browser does not say when it shows one of these. By now it may be another website, with
+    // something half written.
+    if (isOnlyAnEntry(app))
+        return false;
+    // Not while somebody uses it: they may have removed the website there. When it was removed from
+    // here, the browser comes to the front by itself.
+    if (window.front && !asked)
+        return false;
+    // The browser calls its window after the website in it, until that is no app any more. If it
+    // showed something else it stays, whichever website it was started with.
+    if (isWebApp(app))
+        return window.app == QLatin1String("io.github.oncrumpet.browser") && !name.isEmpty() && (window.title == name || window.titleBefore == name);
+    return window.app == app || window.unit == app;
+}
+
+bool wasCalled(const QString &renamedFrom, const QString &app)
+{
+    return renamedFrom.split(QLatin1Char(';')).contains(app + QLatin1String(".desktop"));
 }
 
 QStringList removalOf(const QString &id, const QString &path, const QString &flatpak, const QStringList &exec)

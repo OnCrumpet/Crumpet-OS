@@ -25,6 +25,22 @@
 
 using namespace Qt::StringLiterals;
 
+/// A key that nobody here made up came from a remote or a keyboard, so the words are a remote's again.
+class Typed : public QObject
+{
+public:
+    explicit Typed(Pads *pads) : m_pads(pads) {}
+    bool eventFilter(QObject *, QEvent *event) override
+    {
+        if (event->type() == QEvent::KeyPress && event->spontaneous())
+            m_pads->putDown();
+        return false;
+    }
+
+private:
+    Pads *m_pads;
+};
+
 int main(int argc, char **argv)
 {
     QGuiApplication app(argc, argv);
@@ -43,6 +59,9 @@ int main(int argc, char **argv)
     Bluetooth bluetooth;
     Things things;
     Pads pads;
+    pads.remember();
+    Typed typed(&pads);
+    app.installEventFilter(&typed);
     Aloud aloud;
     const auto speak = [&] { aloud.setLanguage(setup.property("language").toString()); };
     QObject::connect(&setup, &Setup::changed, &aloud, speak);

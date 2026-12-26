@@ -722,7 +722,7 @@ private Q_SLOTS:
             player.seen();
             QVERIFY(player.told.join(QString()).contains(asks) && player.wasTold(place + u"$>Sea\""_s));
             came("flac", 44100);
-            QVERIFY(player.told.last().endsWith(time + u"$>Sea\\nSent as FLAC, %1 kHz, 16 bit\"]"_s.arg(rate)));
+            QVERIFY(player.told.last().endsWith(time + u"Up repeats a part.\\n$>Sea\\nSent as FLAC, %1 kHz, 16 bit\"]"_s.arg(rate)));
         }
         const auto says = [&player](const char *part) { return player.told.last().endsWith(u"$>Sea\\nSent as "_s + QLatin1StringView(part) + u"\"]"_s); };
         came("flac", 96000, "s32");
@@ -763,7 +763,7 @@ private Q_SLOTS:
         for (const auto &[codec, rate] : {std::pair{"wmav2", 44100}, {"pcm_mulaw", 8000}, {"flac", 0}}) {
             player.told.clear();
             came(codec, rate);
-            QVERIFY(!player.told.isEmpty() && player.told.last().endsWith(time + u"$>Sea\"]"_s));
+            QVERIFY(!player.told.isEmpty() && player.told.last().endsWith(time + u"Up repeats a part.\\n$>Sea\"]"_s));
         }
         // A film shows its picture.
         song.mime = u"video/mp4"_s;
@@ -910,6 +910,63 @@ private Q_SLOTS:
         QVERIFY(line.contains(u"--osd-border-style=background-box"_s)); // Words over a bright film can be read.
         // Opened only with the film, it would come over whatever someone went on to.
         QVERIFY(line.contains(u"--force-window=immediate"_s));
+    }
+
+    /// The words follow the size chosen for the home screen, which may hold anything.
+    void sizeOfTheHomeScreen()
+    {
+        QTemporaryDir folder;
+        const auto before = qgetenv("XDG_CONFIG_HOME");
+        const auto back = qScopeGuard([&before] { before.isEmpty() ? qunsetenv("XDG_CONFIG_HOME") : qputenv("XDG_CONFIG_HOME", before); });
+        qputenv("XDG_CONFIG_HOME", folder.path().toUtf8());
+        const auto large = [](const char *size) { return Player::command({}, u"keys"_s, u"screen"_s).contains(u"--osd-font-size="_s + QLatin1StringView(size)); };
+        QVERIFY(large("30"));
+        QVERIFY(QDir(folder.path()).mkdir(u"crumpet-home"_s));
+        for (const auto &[chosen, shown] : {std::pair{"1.25", "38"}, {"1.6", "48"}, {"9", "48"}, {"0.1", "24"}}) {
+            QFile file(folder.filePath(u"crumpet-home/settings.conf"_s));
+            QVERIFY(file.open(QFile::WriteOnly));
+            file.write(QByteArray("[General]\nsize=") + chosen + '\n');
+            file.close();
+            QVERIFY2(large(shown), chosen);
+        }
+    }
+
+    /// A song has no picture that words would be in the way of, so what Up does and did stands there all the time.
+    void saysThePartOfASong()
+    {
+        Pretend player;
+        Item song;
+        song.url = QUrl(u"http://192.0.2.7/a.m4a"_s);
+        song.mime = u"audio/mp4"_s;
+        song.title = u"Alto"_s;
+        player.play(song);
+        player.seen();
+        player.event(R"({"request_id":0,"error":"success","data":{"type":"audio","codec":"aac","demux-samplerate":44100,"demux-duration":200.5}})");
+        const auto stands = [&player](const QString &part) {
+            const QStringList words = player.told.filter(u"osd-msg1"_s);
+            // Not twice, and not only for a while.
+            return !words.isEmpty() && words.last().contains(u"${duration}}\\n"_s + part) && words.last().contains(u"\\n$>Alto"_s) && !player.told.filter(u"show-text"_s).join(QString()).contains(part);
+        };
+        const auto up = [&player](int second) {
+            player.event(QByteArray("{\"event\":\"property-change\",\"name\":\"time-pos\",\"data\":" + QByteArray::number(second) + '}'));
+            player.told.clear();
+            player.press(Player::repeatWord);
+        };
+        QVERIFY(stands(u"Up repeats a part."_s));
+        player.told.clear();
+        player.press(Player::backWord);
+        QVERIFY(player.wasTold(u"10 seconds back"_s) && !player.wasTold(u"Up repeats"_s));
+        up(12);
+        QVERIFY(stands(u"The part to repeat begins here."_s));
+        up(20);
+        QVERIFY(stands(u"This part is repeated now. Up ends that."_s));
+        up(15);
+        QVERIFY(stands(u"Up repeats a part."_s) && player.told.last().contains(u"any more"_s));
+        // The next one is not repeated.
+        up(12);
+        player.told.clear();
+        player.play(song);
+        QVERIFY(player.told.filter(u"osd-msg1"_s).last().contains(u"Loading"_s));
     }
 
     /// Most look for the part with the film standing still, and a note would be gone before they go on.

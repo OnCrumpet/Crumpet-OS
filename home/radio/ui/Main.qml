@@ -1,0 +1,131 @@
+// The first page, the stations, the albums, one album, and what plays. Back leads to where one came from, and
+// from the first page out of the app. Music goes on then.
+import QtQuick
+import "../ui"
+
+Window {
+    id: window
+    title: qsTr("Radio and music")
+    visible: true
+    visibility: Window.FullScreen
+    color: Look.ground
+    width: 1920
+    height: 1080
+    Binding { target: Look; property: "lines"; value: Math.min(window.height, window.width * 9 / 16) }
+
+    // The home screen closes an app with its music.
+    onClosing: Qt.quit()
+    // Also when somebody left with the Home button.
+    onActiveChanged: { radio.hidden = !active; if (active) playing.wake() }
+
+    property var path: ["start"]
+    readonly property string page: path[path.length - 1]
+    readonly property var pages: ({ start: start, radio: stations, music: albums, album: album, playing: playing })
+    readonly property Item current: pages[page]
+    /// One that is open already is where Back leads to, too.
+    function show(name) { const at = path.indexOf(name); path = at < 0 ? [...path, name] : path.slice(0, at + 1); current.forceActiveFocus() }
+    function back() { sheet.hide(); if (path.length > 1) path = path.slice(0, -1); current.forceActiveFocus() }
+    function showPlaying() { playing.enter(); show("playing") }
+    function showRadio(kind) {
+        // What was looked for last is still there, unless it was something else.
+        if (radio.kind !== kind || radio.search || !radio.list.length || radio.silent) radio.kind = kind
+        stations.enter()
+        show("radio")
+    }
+    function leave() {
+        if (!["playing", "opening"].includes(radio.now.state)) { Qt.quit(); return }
+        // The window stays known to the home screen, which shows that the app is open and can close it.
+        window.showMinimized()
+    }
+
+    Item {
+        anchors.fill: parent
+        // Works on every page.
+        Keys.onPressed: event => {
+            const does = { [Qt.Key_MediaTogglePlayPause]: radio.toggle, [Qt.Key_MediaPlay]: radio.toggle, [Qt.Key_MediaPause]: radio.toggle, [Qt.Key_MediaNext]: radio.next, [Qt.Key_MediaPrevious]: radio.previous }[event.key]
+            if (does && !event.isAutoRepeat) does()
+            event.accepted = !!does
+        }
+        StartPage {
+            id: start
+            anchors.fill: parent
+            focus: true
+            visible: window.page === "start"
+            onLeave: window.leave()
+            onOpenRadio: kind => window.showRadio(kind)
+            onOpenMusic: { library.open(); albums.enter(); window.show("music") }
+            onPlaying: window.showPlaying()
+        }
+        RadioPage {
+            id: stations
+            anchors.fill: parent
+            visible: window.page === "radio"
+            onLeave: window.back()
+            onPlaying: window.showPlaying()
+            onAsk: what => { sheet.from = stations; sheet.ask(what) }
+            onAskSearch: {
+                keyboard.from = stations
+                keyboard.ask({ title: qsTr("Search for a station"), finish: qsTr("Search"), done: typed => radio.search = typed.trim() })
+            }
+        }
+        MusicPage {
+            id: albums
+            anchors.fill: parent
+            visible: window.page === "music"
+            onLeave: window.back()
+            onPlaying: window.showPlaying()
+            onOpened: id => { album.enter(id); window.show("album") }
+            onOpenRadio: kind => window.showRadio(kind)
+            onAsk: what => { sheet.from = albums; sheet.ask(what) }
+            onAskSearch: {
+                keyboard.from = albums
+                keyboard.ask({ title: qsTr("Search for music"), finish: qsTr("Search"), done: typed => library.search = typed.trim() })
+            }
+        }
+        AlbumPage {
+            id: album
+            anchors.fill: parent
+            visible: window.page === "album"
+            onLeave: window.back()
+            onPlaying: window.showPlaying()
+        }
+        PlayingPage {
+            id: playing
+            anchors.fill: parent
+            visible: window.page === "playing"
+            onLeave: window.back()
+        }
+    }
+    Sheet { id: sheet; LayoutMirroring.enabled: device.rightToLeft; LayoutMirroring.childrenInherit: true }
+    Keyboard { id: keyboard; knows: place; LayoutMirroring.enabled: device.rightToLeft; LayoutMirroring.childrenInherit: true }
+    Reader { id: reader; window: window.active ? window : null }
+
+    // One line that goes away by itself.
+    Rectangle {
+        id: note
+        function say(text) { words.text = text; opacity = 1; gone.restart(); reader.tell([text]) }
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 60 * Look.u }
+        width: Math.min(words.implicitWidth, window.width * 0.7) + 72 * Look.u
+        height: 84 * Look.u
+        radius: height / 2
+        color: Look.surface
+        border { width: 1; color: Look.line }
+        opacity: 0
+        Behavior on opacity { NumberAnimation { duration: Look.smooth } }
+        Words { id: words; anchors.centerIn: parent; width: Math.min(implicitWidth, window.width * 0.7); font.pixelSize: 28 * Look.u; Accessible.role: Accessible.AlertMessage; Accessible.name: text }
+        Timer { id: gone; interval: 7000; onTriggered: note.opacity = 0 }
+    }
+    Connections { target: library; function onTold(text) { note.say(text) } }
+    Connections {
+        target: radio
+        function onTold(text) { playing.wake(); note.say(text) }
+        function onNowChanged() { if (radio.now.state === "" && window.page === "playing") window.back() }
+        function onWanted(kind) {
+            window.showFullScreen(); window.raise(); window.requestActivate()
+            if (!kind) return
+            sheet.hide(); keyboard.hide()
+            window.path = ["start"]
+            window.showRadio(kind)
+        }
+    }
+}

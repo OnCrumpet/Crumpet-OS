@@ -12,12 +12,12 @@
  "This decides how dates, times and prices look.": "يحدد هذا شكل التواريخ والأوقات والأسعار.",
  "Try it: %1": "جرّبها: %1",
  "If you have none, take the first one.": "إن لم تكن لديك واحدة، فاختر الأولى.",
- "It is for changes to the system itself. Apps and updates never need it.": "هو لتغييرات النظام نفسه. التطبيقات والتحديثات لا تطلبه أبدًا.",
+ "It is for changes to the system itself. You never need it to add apps or to update.": "هو لتغييرات النظام نفسه. لا تحتاج إليه أبدًا لإضافة التطبيقات أو للتحديث.",
  "You can change all of this later in the settings.": "يمكنك تغيير كل هذا لاحقًا من الإعدادات.",
  "Another country": "بلد آخر",
  "Another keyboard": "لوحة مفاتيح أخرى",
  "Ask for a PIN": "اطلب رمز PIN",
- "Before the system is changed, taken back a version or erased.": "قبل تغيير النظام أو الرجوع إلى إصدار سابق أو محوه.",
+ "Before a person or an app changes the system or erases everything.": "قبل أن يغيّر شخص أو تطبيق النظام أو يمحو كل شيء.",
  "Don't ask": "لا تطلب",
  "You can choose a PIN later in the settings.": "يمكنك اختيار رمز PIN لاحقًا في الإعدادات.",
  "Start": "ابدأ",
@@ -121,7 +121,10 @@
  "The first start takes a little longer.": "يستغرق التشغيل الأول وقتًا أطول قليلًا.",
  "Opens the settings where you add each child.": "يفتح الإعدادات التي تضيف فيها كل طفل.",
  "Start with the children’s screens": "ابدأ بشاشات الأطفال",
- "Also when an app wants to do that.": "وأيضًا عندما يريد تطبيق فعل ذلك.",
  "The screen may go dark for a moment.": "قد تصبح الشاشة مظلمة للحظة.",
- "Nothing to remember. Add only apps that you trust: they are not asked either.": "لا شيء عليك تذكّره. أضف فقط التطبيقات التي تثق بها: فهي أيضًا لا يُطلب منها رقم PIN."
+ "Nothing to remember. Apps can then change the system without asking, so add only ones you trust.": "لا شيء عليك تذكّره. لكن يمكن للتطبيقات عندئذ تغيير النظام دون سؤال، لذا أضف فقط ما تثق به.",
+ "Press the middle button": "اضغط على الزر الأوسط",
+ "Hold the middle button": "اضغط مطولاً على الزر الأوسط",
+ "Try these buttons now, or press %1 to start.": "جرّب هذين الزرين الآن، أو اضغط على %1 للبدء.",
+ "Press %1 on an app": "اضغط على %1 فوق تطبيق"
 }

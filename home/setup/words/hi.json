@@ -12,12 +12,12 @@
  "This decides how dates, times and prices look.": "इससे तय होता है कि तारीख, समय और दाम कैसे दिखेंगे।",
  "Try it: %1": "आज़माएँ: %1",
  "If you have none, take the first one.": "अगर कीबोर्ड नहीं है, तो पहला चुनें।",
- "It is for changes to the system itself. Apps and updates never need it.": "यह सिस्टम में बदलाव के लिए है। ऐप और अपडेट इसे कभी नहीं माँगते।",
+ "It is for changes to the system itself. You never need it to add apps or to update.": "यह सिस्टम में बदलाव के लिए है। ऐप जोड़ने या अपडेट करने के लिए इसकी ज़रूरत कभी नहीं होती।",
  "You can change all of this later in the settings.": "आप यह सब बाद में सेटिंग में बदल सकते हैं।",
  "Another country": "कोई और देश",
  "Another keyboard": "कोई और कीबोर्ड",
  "Ask for a PIN": "PIN माँगें",
- "Before the system is changed, taken back a version or erased.": "सिस्टम बदलने, पिछले वर्शन पर लौटने या उसे मिटाने से पहले।",
+ "Before a person or an app changes the system or erases everything.": "जब कोई व्यक्ति या ऐप सिस्टम बदले या सब कुछ मिटाए, उससे पहले।",
  "Don't ask": "न माँगें",
  "You can choose a PIN later in the settings.": "आप बाद में सेटिंग में PIN चुन सकते हैं।",
  "Start": "शुरू करें",
@@ -121,7 +121,10 @@
  "The first start takes a little longer.": "पहली बार शुरू होने में थोड़ा अधिक समय लगता है।",
  "Opens the settings where you add each child.": "वह सेटिंग खोलता है जहाँ आप हर बच्चे को जोड़ते हैं।",
  "Start with the children’s screens": "बच्चों की होम स्क्रीन से शुरू करें",
- "Also when an app wants to do that.": "जब कोई ऐप ऐसा करना चाहे तब भी।",
  "The screen may go dark for a moment.": "स्क्रीन थोड़ी देर के लिए काली हो सकती है।",
- "Nothing to remember. Add only apps that you trust: they are not asked either.": "कुछ याद नहीं रखना है। केवल वही ऐप जोड़ें जिन पर आप भरोसा करते हैं: उनसे भी नहीं पूछा जाता।"
+ "Nothing to remember. Apps can then change the system without asking, so add only ones you trust.": "कुछ याद नहीं रखना है। तब ऐप बिना पूछे सिस्टम बदल सकते हैं, इसलिए केवल भरोसेमंद ऐप जोड़ें।",
+ "Press the middle button": "बीच वाला बटन दबाएँ",
+ "Hold the middle button": "बीच वाला बटन दबाए रखें",
+ "Try these buttons now, or press %1 to start.": "ये बटन अभी आज़माएँ, या शुरू करने के लिए %1 दबाएँ।",
+ "Press %1 on an app": "किसी ऐप पर %1 दबाएँ"
 }
