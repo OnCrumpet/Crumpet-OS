@@ -560,7 +560,7 @@
  "What %1 also wishes for": "أمنيات %1 الأخرى",
  "Go on to the film": "متابعة إلى الفيلم",
  "For another app, a grown-up presses the lock.": "للحصول على تطبيق آخر، يضغط شخص بالغ على القفل.",
- "If you signed in there, you still are. Crumpet Market lists it until you remove it there too.": "إذا سجّلت الدخول هناك، فستبقى مسجّل الدخول. يظل ظاهرًا في Crumpet Market إلى أن تزيله من هناك أيضًا.",
+ "It is then gone from the home screen. If you signed in on the website, you still are. Crumpet Market still shows it as added. To add it again, remove it there first.": "سيختفي من الشاشة الرئيسية. إن سجّلت الدخول على الموقع، فستبقى مسجّلًا. سيظل Crumpet Market يعرضه كمضاف. لإضافته من جديد، أزله من هناك أولًا.",
  "Opening %1": "جارٍ فتح %1",
  "The first time can take a few minutes.": "قد تستغرق المرة الأولى بضع دقائق.",
  "The TV names it itself.": "التلفزيون نفسه يحددها.",
@@ -600,7 +600,6 @@
  "Left half as it was, right half sharper, with a yellow line between. A video without the line plays as it always did.": "النصف الأيسر كما كان، والنصف الأيمن أوضح، وبينهما خط أصفر. الفيديو الذي لا يظهر فيه الخط يُعرض كما كان دائمًا.",
  "News on the radio": "الأخبار على الراديو",
  "News and talk stations from your country.": "محطات الأخبار والحوار من بلدك.",
- "TV: news and films": "التلفزيون: أخبار وأفلام",
  "TV: films and series": "التلفزيون: أفلام ومسلسلات",
  "Free channels on Pluto TV, with adverts. No account needed.": "قنوات مجانية على Pluto TV، مع إعلانات. دون حساب.",
  "Small picture": "الصورة الصغيرة",
@@ -620,5 +619,12 @@
  "Open %1 instead of the small picture?": "هل تريد فتح %1 بدلًا من الصورة الصغيرة؟",
  "%1 shows one page at a time. The one in the corner would close.": "يعرض %1 صفحة واحدة في كل مرة. ستُغلق الصفحة الموجودة في الزاوية.",
  "Open %1": "فتح %1",
- "Keep the small picture": "الاحتفاظ بالصورة الصغيرة"
+ "Keep the small picture": "الاحتفاظ بالصورة الصغيرة",
+ "A controller is connected": "تم توصيل يد تحكم",
+ "%1 is getting small": "يجري تصغير %1",
+ "It needs a moment.": "يحتاج إلى لحظة.",
+ "%1 did not get small in time": "لم يصغر %1 في الوقت المناسب",
+ "It may have been busy. Try it once more.": "ربما كان التطبيق مشغولًا. حاول مرة أخرى.",
+ "News on TV": "الأخبار على التلفاز",
+ "%1 on YouTube. Press OK once more there.": "%1 على YouTube. اضغط OK مرة أخرى هناك."
 }

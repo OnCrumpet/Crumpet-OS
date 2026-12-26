@@ -71,9 +71,16 @@ Item {
             for (const [country, there] of [["US", true], ["DE", true], ["GB", false], ["JP", false], ["", false]]) {
                 place.country = country
                 compare(names().includes("freetv"), there, country)
-                // News only where it was seen.
-                if (there) compare(page.starters.find(one => one.id === "freetv").name, country === "US" ? "TV: news and films" : "TV: films and series")
             }
+            // News from there, and no tile where nobody is known who shows them.
+            for (const [country, who] of [["CA", "CBC News"], ["IE", "Sky News"], ["AT", "euronews"], ["CL", "DW Español"], ["CN", ""], ["", ""]]) {
+                place.country = country
+                const news = page.starters.find(one => one.id === "tvnews")
+                compare(!!news, !!who, country)
+                if (news) verify(news.about.startsWith(who + " ") && /^https:\/\/www\.youtube\.com\/tv#\/channel\?c=UC[\w-]{22}$/.test(news.web), news.web)
+            }
+            verify(/^https:\/\/www\.youtube\.com\/tv\?a=\d+#\/channel\?c=UC1$/.test(page.anew("https://www.youtube.com/tv#/channel?c=UC1")))
+            compare(page.anew("https://pluto.tv/live-tv"), "https://pluto.tv/live-tv")
             device.suggests = false
             apps.home = before
         }

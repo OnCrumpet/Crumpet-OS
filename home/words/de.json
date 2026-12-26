@@ -560,7 +560,7 @@
  "What %1 also wishes for": "Was %1 sich noch wünscht",
  "Go on to the film": "Weiter zum Film",
  "For another app, a grown-up presses the lock.": "Für eine andere App drückt ein Erwachsener auf das Schloss.",
- "If you signed in there, you still are. Crumpet Market lists it until you remove it there too.": "Falls du dich dort angemeldet hast, bleibst du es. Crumpet Market führt es weiter auf, bis du es auch dort entfernst.",
+ "It is then gone from the home screen. If you signed in on the website, you still are. Crumpet Market still shows it as added. To add it again, remove it there first.": "Dann ist es vom Startbildschirm weg. Hast du dich auf der Website angemeldet, bleibst du es. Crumpet Market zeigt es weiter als hinzugefügt an. Willst du es wieder hinzufügen, entferne es zuerst dort.",
  "Opening %1": "%1 wird geöffnet",
  "The first time can take a few minutes.": "Das erste Mal kann ein paar Minuten dauern.",
  "The TV names it itself.": "Der Fernseher nennt sie selbst.",
@@ -600,7 +600,6 @@
  "Left half as it was, right half sharper, with a yellow line between. A video without the line plays as it always did.": "Linke Hälfte wie bisher, rechte Hälfte schärfer, dazwischen eine gelbe Linie. Ein Video ohne die Linie läuft wie immer.",
  "News on the radio": "Nachrichten im Radio",
  "News and talk stations from your country.": "Sender mit Nachrichten und Gesprächen aus deinem Land.",
- "TV: news and films": "TV: Nachrichten und Filme",
  "TV: films and series": "TV: Filme und Serien",
  "Free channels on Pluto TV, with adverts. No account needed.": "Kostenlose Sender bei Pluto TV, mit Werbung. Ohne Konto.",
  "Small picture": "Kleines Bild",
@@ -620,5 +619,12 @@
  "Open %1 instead of the small picture?": "%1 statt des kleinen Bildes öffnen?",
  "%1 shows one page at a time. The one in the corner would close.": "%1 zeigt immer nur eine Seite. Die in der Ecke würde geschlossen.",
  "Open %1": "%1 öffnen",
- "Keep the small picture": "Kleines Bild behalten"
+ "Keep the small picture": "Kleines Bild behalten",
+ "A controller is connected": "Ein Controller ist verbunden",
+ "%1 is getting small": "%1 wird klein",
+ "It needs a moment.": "Das dauert einen Moment.",
+ "%1 did not get small in time": "%1 wurde nicht rechtzeitig klein",
+ "It may have been busy. Try it once more.": "Vielleicht war die App beschäftigt. Versuche es noch einmal.",
+ "News on TV": "TV-Nachrichten",
+ "%1 on YouTube. Press OK once more there.": "%1 auf YouTube. Dort noch einmal OK drücken."
 }
