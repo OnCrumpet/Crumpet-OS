@@ -517,7 +517,7 @@ double Aim::press(int way)
     m_run = way == m_way ? m_run + 1 : 1;
     if (m_way == -way)
         m_step = std::max(m_step / 2, least);
-    else if (m_run > 2)
+    else if (m_run >= m_many)
         m_step = std::min(m_step * 2, full);
     m_way = way;
     return way * m_step;
@@ -525,7 +525,7 @@ double Aim::press(int way)
 
 void Aim::clicked()
 {
-    m_step = std::max(m_step, full / 4);
+    m_step = m_first < full ? m_first : std::max(m_step, full / 4);
     m_way = m_run = 0;
 }
 
@@ -588,7 +588,8 @@ void Hand::letGo()
 {
     m_arrows.clear();
     m_left = {};
-    m_across = m_along = {};
+    m_across = Aim();
+    m_along = Aim(Aim::full / 2, 5);
     press(m_grip.letGo());
     if (m_back)
         m_mouse.back(m_back = false);
