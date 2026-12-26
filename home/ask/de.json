@@ -181,17 +181,6 @@
   "kanal",
   "etwas"
  ],
- "youtube": [
-  "auf youtube",
-  "bei youtube",
-  "in youtube",
-  "aus youtube",
-  "von youtube",
-  "youtube",
-  "die youtube app",
-  "youtube app",
-  "in der youtube app"
- ],
  "asks": [
   "rezept",
   "rezepte",
@@ -272,5 +261,18 @@
    "weihnachtsmusik",
    "weihnachtslieder"
   ]
- }
+ },
+ "youtube": [
+  "youtube",
+  "die youtube app",
+  "youtube app"
+ ],
+ "onYoutube": [
+  "auf youtube",
+  "bei youtube",
+  "in youtube",
+  "aus youtube",
+  "von youtube",
+  "in der youtube app"
+ ]
 }

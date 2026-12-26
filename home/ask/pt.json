@@ -124,15 +124,6 @@
   "canal",
   "de"
  ],
- "youtube": [
-  "no youtube",
-  "na youtube",
-  "em youtube",
-  "do youtube",
-  "youtube",
-  "o aplicativo do youtube",
-  "o app do youtube"
- ],
  "asks": [
   "receita",
   "receitas",
@@ -205,5 +196,16 @@
    "natalina",
    "natalinas"
   ]
- }
+ },
+ "youtube": [
+  "youtube",
+  "o aplicativo do youtube",
+  "o app do youtube"
+ ],
+ "onYoutube": [
+  "no youtube",
+  "na youtube",
+  "em youtube",
+  "do youtube"
+ ]
 }

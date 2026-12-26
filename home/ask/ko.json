@@ -119,18 +119,6 @@
   "노래",
   "곡"
  ],
- "youtube": [
-  "youtube에서",
-  "youtube앱",
-  "youtube",
-  "유튜브에서",
-  "유튜브앱",
-  "유튜브",
-  "youtube가",
-  "youtube를",
-  "유튜브가",
-  "유튜브를"
- ],
  "asks": [
   "레시피",
   "만드는법",
@@ -195,5 +183,15 @@
  "joinsOrTitle": [
   "이",
   "가"
+ ],
+ "youtube": [
+  "youtube앱",
+  "youtube",
+  "유튜브앱",
+  "유튜브"
+ ],
+ "onYoutube": [
+  "youtube에서",
+  "유튜브에서"
  ]
 }

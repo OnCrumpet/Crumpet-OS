@@ -130,14 +130,6 @@
   "chanson",
   "chaîne"
  ],
- "youtube": [
-  "sur youtube",
-  "dans youtube",
-  "de youtube",
-  "youtube",
-  "l'application youtube",
-  "l'appli youtube"
- ],
  "asks": [
   "recette",
   "recettes",
@@ -217,5 +209,15 @@
    "de noël",
    "chants de noël"
   ]
- }
+ },
+ "youtube": [
+  "youtube",
+  "l'application youtube",
+  "l'appli youtube"
+ ],
+ "onYoutube": [
+  "sur youtube",
+  "dans youtube",
+  "de youtube"
+ ]
 }

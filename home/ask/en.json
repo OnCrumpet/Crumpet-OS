@@ -122,14 +122,6 @@
   "tunes",
   "some"
  ],
- "youtube": [
-  "on youtube",
-  "in youtube",
-  "from youtube",
-  "youtube",
-  "the youtube app",
-  "youtube app"
- ],
  "asks": [
   "recipe",
   "recipes",
@@ -215,5 +207,15 @@
    "christmas carols",
    "xmas"
   ]
- }
+ },
+ "youtube": [
+  "youtube",
+  "the youtube app",
+  "youtube app"
+ ],
+ "onYoutube": [
+  "on youtube",
+  "in youtube",
+  "from youtube"
+ ]
 }

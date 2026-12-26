@@ -120,14 +120,6 @@
   "canale",
   "di"
  ],
- "youtube": [
-  "su youtube",
-  "in youtube",
-  "da youtube",
-  "youtube",
-  "l'app di youtube",
-  "l'app youtube"
- ],
  "asks": [
   "ricetta",
   "ricette",
@@ -201,5 +193,15 @@
    "natalizie",
    "di natale"
   ]
- }
+ },
+ "youtube": [
+  "youtube",
+  "l'app di youtube",
+  "l'app youtube"
+ ],
+ "onYoutube": [
+  "su youtube",
+  "in youtube",
+  "da youtube"
+ ]
 }

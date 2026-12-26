@@ -35,7 +35,7 @@ class AskTest : public QObject
             all << QVariantMap{{"id", id}, {"name", name}};
         }
         for (const auto &[id, name] : QList<std::pair<QString, QString>>{{"io.github.oncrumpet.market", "Crumpet Market"}, {"io.github.oncrumpet.browser", "Crumpet Browser"},
-                 {"org.videolan.VLC", "VLC"}, {"net.supertuxkart.SuperTuxKart", "SuperTuxKart"}, {"com.example.YTM", "YouTube Music"}})
+                 {"org.videolan.VLC", "VLC"}, {"net.supertuxkart.SuperTuxKart", "SuperTuxKart"}, {"com.example.YTM", "YouTube Music"}, {"com.jgraph.drawio", "draw.io"}})
             all << QVariantMap{{"id", id}, {"name", name}};
         return all;
     }
@@ -137,7 +137,13 @@ private Q_SLOTS:
             {"show me YouTube", "video:!"},
             {"find Hello on YouTube", "video: | video:Hello"},
             {"youtube.com", "site:https://youtube.com"},
-            {"go to youtube.com/tv", "site:https://youtube.com/tv"},
+            {"go to youtube.com/tv", "site:https://youtube.com/tv | "},
+            {"show me youtube.com, please", "site:https://youtube.com | "},
+            {"open Mr.Robot", "site:https://Mr.Robot | video:Mr.Robot | "},
+            {"open draw.io", "app:drawio!"},
+            {"watch YouTube please", "video:!"},
+            {"I want YouTube now", "video:!"},
+            {"watch See on YouTube", "video: | video:See"},
             {"I need Run Lola Run", "video:Run Lola Run"},
             {"open the YouTube for me", "video:!"},
             {"play Frozen please on YouTube", "video:Frozen"},
@@ -190,7 +196,9 @@ private Q_SLOTS:
             {"zh", "播放谢谢", "video:谢谢 | "}, {"zh", "打开YouTube吧", "video:!"}, {"zh", "给我播放卧虎藏龙", "video:卧虎藏龙 | "}, {"zh", "看我不是药神", "video:我不是药神"}, {"zh", "新闻", "video:新闻 | radio:news"},
             {"zh", "在YouTube上播放爵士乐", "video:爵士乐"}, {"zh", "我想在YouTube上看卧虎藏龙", "video:卧虎藏龙"},
             {"de", "kannst du mir Frozen auf YouTube zeigen", "video:Frozen"}, {"de", "könntest du bitte Das Boot abspielen", "video:Das Boot | "}, {"de", "wir wollen Das Boot ansehen", "video:Das Boot | "}, {"de", "Hier und jetzt hören", "video:Hier und jetzt | "},
-            {"hi", "YouTube पर जैज़ बजाओ", "video:जैज़"}, {"hi", "मैं हूं ना दिखाओ", "video:मैं हूं ना | "}, {"ko", "유튜브 열어줘", "video:!"}, {"ko", "고양이 보여줘", "video:고양이 | "}, {"ko", "라디오가 듣고 싶어", "app:radio!"}, {"ko", "재즈가 듣고 싶어", "radio:jazz!"}, {"ko", "유튜브 틀어줘", "video:!"},
+            {"hi", "YouTube पर जैज़ बजाओ", "video:जैज़"}, {"hi", "मैं हूं ना दिखाओ", "video:मैं हूं ना | "}, {"ko", "유튜브 열어줘", "video:!"}, {"ko", "고양이 보여줘", "video:고양이 | "}, {"ko", "라디오가 듣고 싶어", "app:radio!"}, {"ko", "유튜브 가족 영화 보여줘", "video:가족 영화"}, {"ko", "요가 틀어줘", "video:요가 | web:요가 | market:요가"},
+            {"ja", "youtube.comを開いて", "site:https://youtube.com | "}, {"zh", "打开youtube.com", "site:https://youtube.com | "}, {"zh", "去cbc.ca", "site:https://cbc.ca | "}, {"es", "quiero ver YouTube por favor", "video:!"},
+            {"ko", "재즈가 듣고 싶어", "radio:jazz!"}, {"ko", "유튜브 틀어줘", "video:!"},
             {"de", "zeig mir YouTube", "video:!"}, {"de", "ich möchte YouTube schauen", "video:!"}, {"es", "quiero ver YouTube", "video:!"}, {"ja", "YouTubeが見たい", "video:!"}, {"zh", "看YouTube", "video:!"}, {"ar", "افتح تطبيق اليوتيوب", "video:!"}, {"ja", "ユーチューブを開いて", "video:!"}, {"ru", "открой ютуб", "video:!"},
         };
         for (const auto &[language, sentence, answer] : all)
@@ -290,7 +298,7 @@ private Q_SLOTS:
             QJsonObject all = QJsonDocument::fromJson(file.readAll()).object();
             all.remove("together");
             all.remove("joinsOrTitle");
-            QCOMPARE(all.keys(), QStringList({"articles", "asks", "beside", "end", "games", "joins", "kinds", "start", "youtube"}));
+            QCOMPARE(all.keys(), QStringList({"articles", "asks", "beside", "end", "games", "joins", "kinds", "onYoutube", "start", "youtube"}));
             QCOMPARE(keys(all["start"]), QStringList({"hear", "open", "polite", "see", "want"}));
             // "maybe": politeness that is as often the end of a title.
             QCOMPARE(keys(all["end"]), QStringList({"hear", "maybe", "open", "polite", "see", "want"}));
