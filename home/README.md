@@ -112,7 +112,7 @@ which holds what readers of all twelve languages tried. The lists in `ask/`:
 | List | What it holds |
 |---|---|
 | `start`, `end` | What an order begins or ends with. `unless` has the letters that must not follow: 放 is to play, 放松 to relax. At the `end` they are letters that must not stand before. `nouns` has words that make it a name: "Spiele **für** Kinder" are games, and no order to play |
-| `around` | Two words with the name between them: "turn the radio on", 把电视打开 |
+| `around` | Two words with the name between them: "turn the radio on", 把电视打开. A third one says which order that is, where it is not the two together: "can we have the radio on" is "put on" |
 | `thens` | What joins two orders: "open YouTube and play jazz" |
 | `apps`, `places` | Other names for our own apps and for the pages of Settings: "my pictures", "wifi" |
 | `about`, `changes` | Beginnings of words that a page or an app is about, and of what one does to it: "**connect** to **wifi**". Together they put it first if nothing else is said, or only one unknown word: "I **forgot** my **wifi** password". In "how to **fix** a broken phone **screen**" something is, so a search comes first |
@@ -121,16 +121,19 @@ which holds what readers of all twelve languages tried. The lists in `ask/`:
 | `mine` | Whose pictures, or from when: "photos of **my wedding**" are the ones here, and "photos of cats" are not |
 | `titles` | Names that would be read as an order or as one of our apps: "Watch Dogs", "The Time Machine", "Google Maps". They stay whole. An app that is really called like that is still opened |
 | `stays` | After "I want" or "give me" these words make it a title: "I want **you** back". Not after `searches`: "find **Love** Actually" |
+| `phones`, `shares` | "**Connect** my **phone**" and "show my **iPhone** on the TV" are for Cast. `shares` holds beginnings of words, whole ones below four letters |
+| `removes` | "**Delete** Netflix": Crumpet Market, where apps are removed too. Not with `mine`: "delete my history" |
+| `onWeb` | "Search **the internet for** flights": the web comes before YouTube |
 | `off`, `offAtEnd` | "Off", "close": such a sentence never opens anything at once. `offAtEnd` only as the last word: German "aus" is also "from" |
 | `weather`, `timers`, `channels`, `stations`, `live` | Words that offer the weather app, Live TV or the radio beside a search |
 | `clock`, `sky` | "What time is it", "rain": the weather app comes first only when nothing else is said, as in "rain tomorrow". "What time is the match" is for the web |
-| `fresh` | What can stand beside the news: "**today's** news" |
+| `fresh` | What can stand beside the news, the weather or a station: "**today's** news". And "is there a game on **tonight**" is about sport |
 | `listens`, `sounds` | "Listen to the news" is the radio's, "put on the news" may be Live TV's. And "the sound of rain" is no question about the weather |
 | `asks`, `how` | Words that make a sentence a question. After `how`, "the TV" is what it is about, and nobody wants Live TV: "how do I clean the TV" is for the web |
-| `games`, `plays`, `toPlay` | Words that make a sentence one about games. `toPlay` only if no name stands beside it, or if it is said of oneself (`i`): German "spielen" is also what the TV does with music |
+| `games`, `plays`, `toPlay` | Words that make a sentence one about games. `toPlay` only if no name stands beside it, or if it is said of oneself (`i`), or with one of the `gameNames`: German "spielen" is also what the TV does with music |
 | `match` | "Put **the game** on" is about sport: a search, with Live TV beside it, and no games |
 | `videos` | "The **video** of my wedding" may be among the pictures here |
-| `game`, `anyGame` | What Crumpet Market looks for when nobody said which game: "free games for kids" |
+| `game`, `anyGame` | What Crumpet Market looks for when nobody said which game: "free games for kids", also with a word of `mine`: "a game for my daughter" |
 | `appWords`, `installs`, `gets` | "Chess **app**", "how do I **install** Netflix", "**get** Netflix": Crumpet Market gets the name alone |
 | `anyApp` | What stands beside those when no app is named: "**update all** apps" opens Crumpet Market itself |
 | `youtube`, `onYoutube`, `youtubeMusic`, `youtubeApps` | Names for these two, and "on YouTube", which only says where to look. "Kids" makes it YouTube Kids |

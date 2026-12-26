@@ -59,7 +59,14 @@
    "dale play a",
    "ponle play",
    "dale play",
-   "ponme play a"
+   "ponme play a",
+   "quiero que pongas",
+   "quiero que me pongas",
+   "puedes ponerme",
+   "me puedes poner",
+   "me gustaría escuchar",
+   "podrías ponerme",
+   "me podrías poner"
   ],
   "see": [
    "ver",
@@ -75,7 +82,9 @@
    "veamos",
    "muéstranos",
    "pónganme",
-   "enséñanos"
+   "enséñanos",
+   "quiero que pongas la película",
+   "me gustaría ver"
   ],
   "want": [
    "busca",
@@ -117,7 +126,17 @@
    "me apetecería",
    "quería",
    "queremos",
-   "juguemos a"
+   "juguemos a",
+   "quiero que pongas",
+   "quiero que me pongas",
+   "quisiera que pusieras",
+   "me puedes",
+   "me podrías",
+   "me pondrías",
+   "podría ver",
+   "busca en la web",
+   "busca por internet",
+   "buscar en internet"
   ],
   "polite": [
    "hola",
@@ -148,7 +167,27 @@
    "porfi",
    "quería",
    "hey",
-   "buenas"
+   "buenas",
+   "quiero que pongas",
+   "quiero que me pongas",
+   "quisiera que pusieras",
+   "me puedes",
+   "me podrías",
+   "me pondrías",
+   "podría ver",
+   "buenas noches",
+   "buenas tardes",
+   "buenos días",
+   "por fa",
+   "disculpa",
+   "perdona",
+   "me dices",
+   "me puedes decir",
+   "puedes decirme",
+   "sabes",
+   "alexa",
+   "me podrías decir",
+   "podrías decirme"
   ],
   "get": [
    "instala",
@@ -229,11 +268,16 @@
   "cuándo",
   "dónde",
   "por qué",
-  "cuál"
+  "cuál",
+  "cuánto",
+  "cuántos",
+  "cuántas"
  ],
  "games": [
   "juego",
-  "juegos"
+  "juegos",
+  "jueguito",
+  "jueguitos"
  ],
  "kinds": {
   "news": [
@@ -314,7 +358,12 @@
   "la app de youtube",
   "you tube",
   "yutub",
-  "yt"
+  "yt",
+  "youtub",
+  "yutube",
+  "youtbue",
+  "you tub",
+  "yutu"
  ],
  "onYoutube": [
   "en youtube",
@@ -447,7 +496,13 @@
   "qué hora es en",
   "grados hace",
   "grados hay",
-  "grados hará"
+  "grados hará",
+  "tiempo del fin de semana",
+  "el tiempo del",
+  "el tiempo para",
+  "el clima en",
+  "el clima de",
+  "clima en"
  ],
  "after": [
   "por favor",
@@ -591,7 +646,12 @@
   "disney channel",
   "tyc sports",
   "telesur",
-  "tyc"
+  "tyc",
+  "rcn",
+  "tv3",
+  "canal sur",
+  "telemadrid",
+  "etb"
  ],
  "youtubeMusic": [
   "youtube music",
@@ -673,7 +733,9 @@
   "busca mi celular",
   "busca mi móvil",
   "dónde está mi celular",
-  "dónde está mi móvil"
+  "dónde está mi móvil",
+  "escucha mi canción",
+  "el tiempo del olvido"
  ],
  "plays": [
   "jugar a",
@@ -686,7 +748,10 @@
   "jugar algo",
   "jugar a algo",
   "jugar un rato",
-  "jugar con"
+  "jugar con",
+  "jugar un juego",
+  "juguemos",
+  "juguemos algo"
  ],
  "timers": [
   "temporizador",
@@ -699,7 +764,10 @@
   "avísame dentro",
   "cuenta atrás",
   "cuenta regresiva",
-  "recordatorio"
+  "recordatorio",
+  "timer",
+  "avísame",
+  "cuenta regresiva de"
  ],
  "changes": [
   "conect",
@@ -852,7 +920,9 @@
    "no se oye nada",
    "volumen muy bajo",
    "volumen está muy bajo",
-   "muy bajito"
+   "muy bajito",
+   "no escucho nada",
+   "más bajito"
   ],
   "picture": [
    "pantalla se ve",
@@ -975,7 +1045,10 @@
    "celular a la tele",
    "móvil a la tele",
    "celular en la tele",
-   "móvil en la tele"
+   "móvil en la tele",
+   "duplicar pantalla del",
+   "espejo de pantalla",
+   "pantalla del celular"
   ],
   "remote": [
    "celular como control",
@@ -1027,7 +1100,14 @@
   "w radio",
   "caracol radio",
   "rac1",
-  "rac 1"
+  "rac 1",
+  "radio 3",
+  "los 40 principales",
+  "la cope",
+  "exa fm",
+  "blu radio",
+  "la z",
+  "principales"
  ],
  "youtubeApps": [
   "kids",
@@ -1155,7 +1235,11 @@
   "una copia",
   "hacer una",
   "conectarme",
-  "puedo conectar"
+  "puedo conectar",
+  "dime",
+  "decir",
+  "decirme",
+  "dame"
  ],
  "fresh": [
   "últimas",
@@ -1176,7 +1260,9 @@
   "de última hora",
   "deportivas",
   "nacionales",
-  "qué"
+  "qué",
+  "esta noche",
+  "ahora"
  ],
  "clock": [
   "qué hora es",
@@ -1223,7 +1309,14 @@
   "qué dan hoy",
   "qué pasan hoy",
   "qué dan esta noche",
-  "qué ponen esta noche"
+  "qué ponen esta noche",
+  "guía tv",
+  "guía de televisión",
+  "guía de canales",
+  "lista de canales",
+  "qué película dan",
+  "guía de programación",
+  "la guía"
  ],
  "mine": [
   "mi",
@@ -1264,7 +1357,11 @@
   "viajes",
   "mi boda",
   "la familia",
-  "las vacaciones"
+  "las vacaciones",
+  "esposa",
+  "esposo",
+  "hermano",
+  "hermana"
  ],
  "anyGame": [
   "gratis",
@@ -1329,7 +1426,9 @@
   "se",
   "puede",
   "pequeños",
-  "juntos"
+  "juntos",
+  "mesa",
+  "de mesa"
  ],
  "appWords": [
   "app",
@@ -1455,5 +1554,53 @@
   "película",
   "películas"
  ],
- "toPlay": []
+ "toPlay": [],
+ "phones": [
+  "celular",
+  "móvil",
+  "iphone",
+  "teléfono",
+  "tablet",
+  "smartphone",
+  "samsung",
+  "portátil",
+  "cel"
+ ],
+ "shares": [
+  "conect",
+  "duplic",
+  "transmit",
+  "compart",
+  "pasar",
+  "vincul",
+  "proyect",
+  "reflej",
+  "espejo",
+  "pantalla"
+ ],
+ "removes": [
+  "borrar",
+  "borra",
+  "eliminar",
+  "elimina",
+  "desinstalar",
+  "desinstala"
+ ],
+ "onWeb": [
+  "en internet",
+  "en google",
+  "en la web",
+  "por internet"
+ ],
+ "gameNames": [
+  "ajedrez",
+  "tetris",
+  "damas",
+  "solitario",
+  "sudoku",
+  "parchís",
+  "dominó",
+  "uno",
+  "minecraft"
+ ]
 }

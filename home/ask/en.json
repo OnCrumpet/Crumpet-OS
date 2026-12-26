@@ -25,7 +25,18 @@
    "hear",
    "switch on",
    "playing",
-   "putting on"
+   "putting on",
+   "i would love to hear",
+   "i would love to listen to",
+   "i'd love to hear",
+   "could i hear",
+   "could i listen to",
+   "can i listen to",
+   "can i hear",
+   "i want you to play",
+   "i'd like you to play",
+   "i would like you to play",
+   "would you be so kind as to play"
   ],
   "see": [
    "watch",
@@ -35,7 +46,14 @@
    "let me watch",
    "see",
    "show us",
-   "showing me"
+   "showing me",
+   "could i watch",
+   "i would love to watch",
+   "i would love to see",
+   "i'd love to watch",
+   "could we watch",
+   "can i watch",
+   "can we watch"
   ],
   "want": [
    "find me",
@@ -77,7 +95,30 @@
    "search up",
    "google",
    "i'd love to",
-   "how do i get to"
+   "how do i get to",
+   "can i have",
+   "could i have",
+   "can we have",
+   "could we have",
+   "please can i have",
+   "please can we",
+   "please can you",
+   "may i have",
+   "i would love to",
+   "i would like you to",
+   "i'd like you to",
+   "i want you to",
+   "could i",
+   "could we",
+   "may i",
+   "would you be so kind as to",
+   "search google for",
+   "search the web for",
+   "search the internet for",
+   "search online for",
+   "look online for",
+   "search on google for",
+   "search the net for"
   ],
   "polite": [
    "hey",
@@ -117,7 +158,31 @@
    "lets",
    "i'd love to",
    "would you mind",
-   "could you maybe"
+   "could you maybe",
+   "can i have",
+   "could i have",
+   "can we have",
+   "could we have",
+   "please can i have",
+   "please can we",
+   "please can you",
+   "may i have",
+   "i would love to",
+   "i would like you to",
+   "i'd like you to",
+   "i want you to",
+   "could i",
+   "could we",
+   "may i",
+   "would you be so kind as to",
+   "hey tv",
+   "hello tv",
+   "hi tv",
+   "ok tv",
+   "good evening",
+   "excuse me",
+   "can you tell me",
+   "could you tell me"
   ],
   "get": [
    "install",
@@ -259,7 +324,16 @@
   "the youtube app",
   "youtube app",
   "you tube",
-  "utube"
+  "utube",
+  "youtub",
+  "yutube",
+  "youtbue",
+  "yotube",
+  "you tub",
+  "yt",
+  "youtueb",
+  "yutub",
+  "yutu"
  ],
  "onYoutube": [
   "on youtube",
@@ -280,6 +354,36 @@
   [
    "switch",
    "on"
+  ],
+  [
+   "can we have",
+   "on",
+   "put on"
+  ],
+  [
+   "can i have",
+   "on",
+   "put on"
+  ],
+  [
+   "could we have",
+   "on",
+   "put on"
+  ],
+  [
+   "could i have",
+   "on",
+   "put on"
+  ],
+  [
+   "please can i have",
+   "on",
+   "put on"
+  ],
+  [
+   "please can we have",
+   "on",
+   "put on"
   ]
  ],
  "thens": [
@@ -299,7 +403,8 @@
    "photo album",
    "pictures and photos",
    "gallery",
-   "images"
+   "images",
+   "pics"
   ],
   "films": [
    "movies",
@@ -375,7 +480,8 @@
    "radio",
    "fm",
    "radio station",
-   "radio stations"
+   "radio stations",
+   "raido"
   ],
   "backup": [
    "backup",
@@ -421,7 +527,22 @@
   "time in sydney",
   "time in canada",
   "time in england",
-  "time in california"
+  "time in california",
+  "wether",
+  "wheather",
+  "weathr",
+  "weahter",
+  "weater",
+  "temprature",
+  "forcast",
+  "wheater",
+  "the weather in",
+  "the weather for",
+  "weather for",
+  "weather on",
+  "weather this",
+  "weather tomorrow",
+  "weather at"
  ],
  "after": [
   "please",
@@ -786,7 +907,29 @@
   "pump up the volume",
   "game show",
   "game shows",
-  "on the radio by donna summer"
+  "on the radio by donna summer",
+  "start up",
+  "play dirty",
+  "playing for keeps",
+  "find me falling",
+  "run away with me",
+  "lets make a deal",
+  "lets get it started",
+  "find the difference",
+  "put on a happy face",
+  "play date",
+  "find my way",
+  "open house",
+  "run for your life",
+  "turn up the music",
+  "how to train your dragon",
+  "can we be friends",
+  "something to watch",
+  "something about mary",
+  "put on your shoes",
+  "show dogs",
+  "radio rebel",
+  "the dark pictures"
  ],
  "plays": [
   "play a game of",
@@ -794,7 +937,6 @@
   "play games",
   "to play a game",
   "play some games",
-  "to play",
   "i want to play",
   "play something fun",
   "wanna play",
@@ -808,7 +950,9 @@
   "wake me",
   "remind me",
   "countdown timer",
-  "set an alarm"
+  "set an alarm",
+  "timmer",
+  "alram"
  ],
  "changes": [
   "connect",
@@ -1038,7 +1182,9 @@
    "reset the tv",
    "is there an update",
    "any updates",
-   "check for updates"
+   "check for updates",
+   "reset tv",
+   "reset my tv"
   ],
   "children": [
    "parental control",
@@ -1089,7 +1235,9 @@
    "language to",
    "switch to spanish",
    "switch to french",
-   "switch to german"
+   "switch to german",
+   "change region",
+   "change country"
   ],
   "network": [
    "no internet",
@@ -1112,7 +1260,14 @@
    "connect my controller",
    "connect controller",
    "connect a controller",
-   "connect headphones"
+   "connect headphones",
+   "connect a keyboard",
+   "add a keyboard",
+   "connect keyboard",
+   "connect a mouse",
+   "connect mouse",
+   "connect my keyboard",
+   "bluetoth"
   ],
   "tv": [
    "tv settings",
@@ -1136,7 +1291,14 @@
    "how to use this tv",
    "how to use the tv",
    "i'm stuck",
-   "how does this work"
+   "how does this work",
+   "help with the tv",
+   "help me with the tv",
+   "help with this tv",
+   "don't understand this tv",
+   "dont understand this tv",
+   "don't understand the tv",
+   "how does this tv work"
   ],
   "photos": [
    "my videos",
@@ -1168,7 +1330,17 @@
    "cast my screen",
    "phone screen on the tv",
    "cast from my phone",
-   "cast from phone"
+   "cast from phone",
+   "share screen",
+   "screen share",
+   "stream from my phone",
+   "stream from iphone",
+   "stream from phone",
+   "play from my phone",
+   "show my phone screen",
+   "video from my phone to the tv",
+   "put my phone on the tv",
+   "phone on the tv"
   ],
   "remote": [
    "phone as a remote",
@@ -1185,6 +1357,11 @@
    "from my old computer",
    "from my old phone",
    "from my old laptop"
+  ],
+  "": [
+   "where are the settings",
+   "where is the settings",
+   "setings"
   ]
  },
  "off": [
@@ -1372,7 +1549,8 @@
   "gone",
   "stopped",
   "says",
-  "any"
+  "any",
+  "where are"
  ],
  "fresh": [
   "latest",
@@ -1394,7 +1572,11 @@
   "any",
   "give",
   "six o'clock",
-  "ten o'clock"
+  "ten o'clock",
+  "tonight",
+  "today",
+  "now",
+  "right now"
  ],
  "clock": [
   "time is it",
@@ -1487,10 +1669,16 @@
   "graduation",
   "my dog",
   "my cat",
-  "dog",
-  "cat",
   "my kids",
-  "my family"
+  "my family",
+  "daughter",
+  "son",
+  "wife",
+  "husband",
+  "granddad",
+  "grandma",
+  "sister",
+  "brother"
  ],
  "anyGame": [
   "free",
@@ -1693,5 +1881,60 @@
   "movie",
   "film"
  ],
- "toPlay": []
+ "toPlay": [],
+ "phones": [
+  "phone",
+  "my phone",
+  "iphone",
+  "my iphone",
+  "android",
+  "samsung",
+  "galaxy",
+  "tablet",
+  "ipad",
+  "laptop",
+  "smartphone",
+  "mobile"
+ ],
+ "shares": [
+  "connect",
+  "mirror",
+  "cast",
+  "share",
+  "stream",
+  "link my",
+  "hook up",
+  "project",
+  "put my phone",
+  "screen"
+ ],
+ "removes": [
+  "delete",
+  "remove",
+  "uninstall",
+  "get rid of"
+ ],
+ "onWeb": [
+  "search the internet for",
+  "search the web for",
+  "search google for",
+  "google",
+  "search online for",
+  "look up online",
+  "on the internet",
+  "on google"
+ ],
+ "gameNames": [
+  "chess",
+  "tetris",
+  "checkers",
+  "solitaire",
+  "sudoku",
+  "mario kart",
+  "snake",
+  "pac-man",
+  "pacman",
+  "minecraft",
+  "tic tac toe"
+ ]
 }

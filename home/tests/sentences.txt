@@ -1,6 +1,7 @@
 # Sentences that somebody could say to the TV, and what comes of them: language|sentence|answer.
-# With "^" the first answer begins like that, otherwise it only has to be among them. After a further "|" comes
-# another answer that is as good, and " > " stands before the one that comes next. "!" is done at once.
+# With "^" that is the first answer, otherwise it only has to be among them. After a further "|" comes
+# another answer that is as good, and " > " stands before the one that comes next. "!" is done at once,
+# "~" is not: the TV asks first.
 # tests/ask.cpp reads this; a sentence that was misread goes here.
 
 ar|شاهد لعبة الحبار|^video:لعبة الحبار
@@ -224,7 +225,7 @@ de|Spiele der Nacht|^video:Spiele der Nacht
 de|Schau hin|^video:Schau hin
 
 en|watch the raptors game|market:raptors game
-en|open photos and play music|^app:radio 
+en|open photos and play music|^app:radio
 en|open youtube & play baby shark|^video:baby shark
 en|watch how its made|^video:how its made
 en|watch What We Do in the Shadows|^video:What We Do in the Shadows
@@ -233,11 +234,11 @@ en|play Stormy Weather|^video:Stormy Weather
 en|play Umbrella|^video:Umbrella
 en|watch squid game|^video:squid game
 en|the hunger games|^video:the hunger games
-en|watch the raptors game tonight|^video
+en|watch the raptors game tonight|^video:the raptors game tonight
 en|play a racing game|market:racing
 en|find some racing games|^market:racing
 en|games|^market:games
-en|play a game|^market:game
+en|play a game|^market:games
 en|can you please turn the radio on|^app:radio!
 en|could you please turn on the radio|^app:radio!
 en|can you please put the news on|^video:the news|app:live|radio:news
@@ -256,7 +257,7 @@ en|turn the bluetooth on|place:bluetooth
 en|weather in London|^app:weather
 en|will it rain tomorrow|^app:weather
 en|the weather this weekend|^app:weather
-en|Purple Rain|^video
+en|Purple Rain|^video:Purple Rain
 en|open crumpet browser and go to bbc.com|^site:https://bbc.com
 en|open crumpet market and find minecraft|^market:minecraft
 en|watch The Help|^video:The Help
@@ -270,9 +271,9 @@ en|Watch Dogs|^video:Watch Dogs
 en|watch dogs 2|^video:watch dogs 2
 en|see how they run|video:see how they run
 en|search youtube for cats|^video:cats
-en|open google photos|^market
-en|open photos of cats|^market
-en|open the sound of music|the sound of music
+en|open google photos|^market:google photos
+en|open photos of cats|^market:photos of cats
+en|open the sound of music|^market:the sound of music
 en|the news channel|app:live
 en|turn on the news channel|app:live
 en|i want it that way|^video:i want it that way
@@ -305,12 +306,12 @@ en|turn on the tv and play the news|radio:news
 en|open netflix and play stranger things|^video:stranger things
 en|Romeo and Juliet|^video:Romeo and Juliet
 en|Let It Snow|^video:Let It Snow
-en|play Video Killed the Radio Star|^video:Video Killed
+en|play Video Killed the Radio Star|^video:Video Killed the Radio Star
 en|weather app|^app:weather
 en|what's the time|^app:weather
 en|old songs|radio:oldies
 en|watch Beauty and the Beast|^video:Beauty and the Beast
-en|play Bridge over Troubled Water|^video
+en|play Bridge over Troubled Water|^video:Bridge over Troubled Water
 en|put on ON|^video:ON
 en|Put Your Records On|^video:Put Your Records On
 en|show me pictures of cats|^video:pictures of cats
@@ -319,7 +320,7 @@ en|open the music app|^app:radio!
 en|open the netflix app|^market:netflix
 en|play How You Remind Me|^video:How You Remind Me
 en|google photos|^video:google photos
-en|open yahoo photos|^market
+en|open yahoo photos|^market:yahoo photos
 en|connect to wifi|^place:network
 en|make the text bigger|^place:picture
 en|change the language to spanish|^place:place
@@ -377,7 +378,7 @@ en|watch me whip|^video:watch me whip
 en|give me one reason|^video:give me one reason
 en|open water|^video:open water
 en|run rabbit run|^video:run rabbit run
-en|turn on the radio and set a timer for 20 minutes|^app:weather
+en|turn on the radio and set a timer for 20 minutes|^app:radio > app:weather
 en|open wifi settings|^place:network!
 en|watch Download|^video:Download
 en|connect to the internet|^place:network
@@ -400,7 +401,7 @@ es|abrí youtube|^video:!
 es|puede poner la radio|^app:radio!
 es|oye pon la radio|^app:radio!
 es|descárgame spotify|^market:spotify
-es|busca en google recetas|recetas
+es|busca en google recetas|^web:recetas
 es|vamos a ver una película|^app:films
 es|ver juego de tronos|^video:juego de tronos
 es|juegos de coches|market:coches
@@ -411,7 +412,7 @@ es|qué hora es|^app:weather
 es|abre los ojos|^video:abre los ojos
 es|mira quién baila|^video:mira quién baila
 es|pon algo relajante|^radio:calm
-es|enciende la tele y pon la 1|la 1
+es|enciende la tele y pon la 1|^video:la 1 > app:live
 es|pon radio nacional|app:radio
 es|a qué hora juega el madrid|^web:a qué hora juega el madrid
 es|sube el volumen|^place:sound
@@ -551,7 +552,7 @@ fr|Mets de l'huile|^video:Mets de l'huile
 fr|je veux jouer|^market:jeux
 fr|Trouver l'amour|^video:Trouver l'amour
 fr|youtube gaming|^video:youtube gaming
-fr|changer de sonnerie|^video
+fr|changer de sonnerie|^video:changer de sonnerie
 fr|mets NRJ|app:radio
 
 hi|स्क्विड गेम दिखाओ|^video:स्क्विड गेम
@@ -577,7 +578,7 @@ hi|लूडो डाउनलोड कर दो|^market:लूडो
 hi|यूट्यूब पे भजन लगाओ|^video:भजन
 hi|यूट्यूब खोलकर गाना चलाओ|^video:गाना
 hi|शोले दिखाओ ना|^video:शोले
-hi|गेम खेलो|^market:गेम
+hi|गेम खेलो|^market:गेम्स
 hi|गैलरी खोलो|^app:photos!
 hi|मदद|^app:help
 hi|flipkart.com पर जाओ|^site:https://flipkart.com
@@ -642,7 +643,7 @@ hi|सॉफ्टवेयर अपडेट|^place:system
 hi|रीस्टार्ट करो|^place:system
 hi|बैकअप लो|^app:backup
 hi|एफएम रेडियो लगाओ|^app:radio
-hi|रेडियो पर गाने लगाओ|^video:रेडियो पर गाने
+hi|रेडियो पर गाने लगाओ|^app:radio
 hi|gaana chalao|^app:radio!
 hi|न्यूज़ लगाओ|^video:न्यूज़
 hi|न्यूज लगाओ|^video:न्यूज
@@ -665,9 +666,9 @@ it|apri tutte le porte|^video:apri tutte le porte
 it|musica degli anni 80|^radio:oldies
 it|wifi|^place:network
 it|che ore sono|^app:weather
-it|apri internet e cerca ricette|ricette
+it|apri internet e cerca ricette|^web:ricette
 it|giochi per bambini|market:giochi
-it|il trono di spade|^video
+it|il trono di spade|^video:il trono di spade
 it|apri l'app netflix|^market:netflix
 it|alza il volume|^place:sound
 it|collegare il wifi|^place:network
@@ -728,7 +729,7 @@ ja|YouTubeミュージックを開いて|^app:YTM!
 ja|君たちはどう生きるかを見たい|^video:君たちはどう生きるか
 ja|どうぶつの森がしたい|^market:どうぶつの森
 ja|ドイツ戦が見たい|^video:ドイツ戦
-ja|マイクラやりたい|マイクラ
+ja|マイクラやりたい|^market:マイクラ
 ja|ゲームやりたい|^market:ゲーム
 ja|天空の城ラピュタをお願いします|^video:天空の城ラピュタ
 ja|ハリーポッター観たいな|^video:ハリーポッター
@@ -764,7 +765,7 @@ ja|ラジオでジャズ|^radio:jazz!
 ja|映画でも見たい|^app:films
 ja|音楽でも聴こう|^app:radio!
 ja|音楽でもかけて|^app:radio!
-ja|テレビでも見よう|^video:テレビ
+ja|テレビでも見よう|^app:live
 ja|YouTubeでも見よう|^video:
 ja|写真でも見たい|^app:photos!
 ja|ゲームでもしたい|^market:ゲーム
@@ -811,7 +812,7 @@ ja|ピアノ|^video:ピアノ
 ja|カジノ|^video:カジノ
 ja|グーグルで検索して|^app:browser
 
-ko|티비 켜고 뉴스 틀어줘|radio:news 
+ko|티비 켜고 뉴스 틀어줘|radio:news
 ko|내일 비 와|^app:weather
 ko|비가 올까|^app:weather
 ko|지금 비가 오나요|^app:weather
@@ -833,13 +834,13 @@ ko|드라마 몰아보기|^video:드라마 몰아보기
 ko|뽀로로 켜주세요|^video:뽀로로
 ko|유튜브 켜주세요|^video:!
 ko|내일 날씨 알려줘|^app:weather
-ko|떡볶이 만드는 법 알려줘|떡볶이 만드는 법
-ko|손흥민 검색해주세요|손흥민
+ko|떡볶이 만드는 법 알려줘|^web:떡볶이 만드는 법
+ko|손흥민 검색해주세요|^video:손흥민
 ko|극한직업 보고 싶다|^video:극한직업
 ko|노래 듣고 싶다|^app:radio!
 ko|뽀로로 보자|^video:뽀로로
 ko|게임 할래|^market:게임
-ko|로블록스 할래|로블록스
+ko|로블록스 할래|^market:로블록스
 ko|너의 이름은 보여줘|^video:너의 이름은
 ko|유투브 틀어줘|^video:!
 ko|유투브에서 아이유 틀어줘|^video:아이유
@@ -870,7 +871,7 @@ ko|영화 추천|^video:영화 추천
 ko|드라마 추천해줘|^video:드라마
 ko|맛집 추천|^video:맛집 추천
 ko|넷플릭스 드라마 추천|^video:넷플릭스 드라마 추천
-ko|드라마 뭐 볼까|^video:드라마 뭐
+ko|드라마 뭐 볼까|^video:드라마 뭐 볼까
 ko|내 남편과 결혼해줘|^video:내 남편과 결혼해줘
 ko|내일은 미스터트롯|^video:내일은 미스터트롯
 ko|비 오는 날 듣는 노래|^video:비 오는 날 듣는 노래
@@ -896,7 +897,7 @@ ko|USB에 있는 영화 보여줘|^app:files
 ko|크리스마스 캐롤 틀어줘|^radio:christmas!
 ko|음악 틀어 주시겠어요|^app:radio!
 ko|재즈 좀 틀어 주실래요|^radio:jazz!
-ko|네이버에서 맛집 검색|^video:맛집
+ko|네이버에서 맛집 검색|^web:맛집
 ko|재즈 방송이 듣고 싶어|^radio:jazz
 
 pt|preciso de ajuda|^app:help
@@ -906,7 +907,7 @@ pt|jogos de hoje|^video:jogos de hoje
 pt|jogos vorazes|^video:jogos vorazes
 pt|baixar o jogo do pou|^market:pou
 pt|abre o google fotos|^market:google fotos
-pt|abre filmes de terror|filmes de terror
+pt|abre filmes de terror|^market:filmes de terror
 pt|canal de notícias|app:live
 pt|liga dos campeões hoje|^video:liga dos campeões hoje
 pt|show do coldplay|^video:show do coldplay
@@ -942,7 +943,7 @@ pt|abre o site globo.com|^site:https://globo.com
 pt|entra em uol.com.br|^site:https://uol.com.br
 pt|liga a tv e coloca na globo|^video:globo
 pt|rádio globo|app:radio
-pt|assistir a origem|origem
+pt|assistir a origem|^video:origem
 pt|música dos anos 80|^radio:oldies
 pt|baixar o volume|^place:sound
 pt|música sertaneja|^video:música sertaneja
@@ -960,7 +961,7 @@ pt|liga portuguesa|^video:liga portuguesa
 pt|liga bwin|^video:liga bwin
 pt|liga betclic resumo|^video:liga betclic resumo
 pt|toca sertanejo|^video:sertanejo
-pt|rádio sertaneja|^video:rádio sertaneja
+pt|rádio sertaneja|^app:radio
 pt|coloca um sertanejo|^video:um sertanejo
 pt|sertanejo|^video:sertanejo
 pt|você poderia colocar uma música calma por favor|^video:colocar uma música calma
@@ -1003,7 +1004,7 @@ pt|meus downloads|^app:files
 pt|onde estão os meus downloads|^app:files
 pt|muda para a rtp|^video:rtp
 pt|põe a dar fado|^video:fado
-pt|abre o som do mar|^market
+pt|abre o som do mar|^market:som do mar
 pt|aumenta o volume|^place:sound
 pt|abre o youtube kids|market:YouTube kids
 
@@ -1012,7 +1013,7 @@ ru|смотреть игру престолов|^video:игру престоло
 ru|игра в кальмара|^video:игра в кальмара
 ru|скачать игры|^market:игры
 ru|открой гугл фото|^market:гугл фото
-ru|открой фильмы ужасов|фильмы ужасов
+ru|открой фильмы ужасов|^market:фильмы ужасов
 ru|канал новости|app:live
 ru|хочу перемен|^video:хочу перемен
 ru|погода в москве|^app:weather
@@ -1027,7 +1028,7 @@ ru|открой ютуб, найди котов|^video:котов
 ru|давай посмотрим фильм|^app:films
 ru|давай включим музыку|^app:radio!
 ru|вруби музыку|^app:radio!
-ru|включите пожалуйста первый канал|^video:первый канал
+ru|включите пожалуйста первый канал|^app:live
 ru|что посмотреть|^web:что посмотреть
 ru|нужна помощь|^app:help
 ru|вайфай|^place:network
@@ -1036,11 +1037,11 @@ ru|открой приложение радио|^app:radio!
 ru|скачай приложение вк|^market:вк
 ru|открой браузер|^app:browser!
 ru|зайди на сайт ok.ru|^site:https://ok.ru
-ru|включи телевизор и новости|новости
+ru|включи телевизор и новости|^video:телевизор и новости > app:live
 ru|новогодняя музыка|^radio:christmas
 ru|разбуди меня в 7|^app:weather
 ru|какую-нибудь музыку|app:radio
-ru|канал рок|канал рок
+ru|канал рок|^video:канал рок
 ru|будет ли сегодня дождь|^app:weather
 ru|сделай погромче|^place:sound
 ru|поменять язык|^place:place
@@ -1101,8 +1102,8 @@ zh|打开新闻频道|app:live
 zh|听老歌|^radio:oldies!
 zh|经典老歌|^radio:oldies
 zh|打开收音机听新闻|^radio:news
-zh|打开电视看新闻|新闻
-zh|打开百度搜索红烧肉|红烧肉
+zh|打开电视看新闻|^video:新闻
+zh|打开百度搜索红烧肉|^video:红烧肉
 zh|打开爱奇艺看电影|电影|app:films
 zh|放首歌|^app:radio!
 zh|来首歌|^app:radio!
@@ -1114,8 +1115,8 @@ zh|看个电影|^app:films
 zh|看个动画片|^video:动画片
 zh|玩个游戏|^market:游戏
 zh|来个游戏|^market:游戏
-zh|搜一下周杰伦|周杰伦
-zh|查一下姚明|姚明
+zh|搜一下周杰伦|^video:周杰伦
+zh|查一下姚明|^video:姚明
 zh|看下照片|^app:photos!
 zh|安装一下微信|^market:微信
 zh|用YouTube看李子柒|^video:李子柒
@@ -1196,7 +1197,7 @@ zh|更新系统|^place:system
 zh|怎么连接无线网络|^place:network
 zh|打开谷歌|^app:browser!
 zh|摇滚乐|^radio:rock
-zh|历史播客推荐|^video:历史播客
+zh|历史播客推荐|^video:历史播客推荐
 ar|آخر الأخبار|app:live
 ar|أخبار اليوم|app:live
 ar|افتح قناة العربية|^app:live
@@ -1257,7 +1258,7 @@ ar|غير الساعة|^place:time
 ar|وين الإعدادات|^place:
 ar|فين الإعدادات|^place:
 ar|أفلامي|^app:films
-ar|دور في جوجل على مطعم قريب|^video:مطعم قريب
+ar|دور في جوجل على مطعم قريب|^web:مطعم قريب
 ar|ابحث في قوقل عن سعر الذهب|^video:سعر الذهب
 hi|आज की खबरें|app:live
 hi|आज के समाचार|app:live
@@ -1306,10 +1307,10 @@ hi|नेट बहुत स्लो है|^place:network
 hi|वाईफाई स्लो है|^place:network
 hi|aawaz badhao|^place:sound
 hi|टीवी कैसे चलाएं|^app:help
-hi|गूगल पर सर्च करो नजदीकी डॉक्टर|^video:नजदीकी डॉक्टर
-hi|गूगल पर खोजो ताजमहल|^video:ताजमहल
-hi|गूगल पर ताजमहल सर्च करो|^video:ताजमहल
-hi|गूगल पर ताजमहल खोजो|^video:ताजमहल
+hi|गूगल पर सर्च करो नजदीकी डॉक्टर|^web:नजदीकी डॉक्टर
+hi|गूगल पर खोजो ताजमहल|^web:ताजमहल
+hi|गूगल पर ताजमहल सर्च करो|^web:ताजमहल
+hi|गूगल पर ताजमहल खोजो|^web:ताजमहल
 hi|मुझे नौलखा मंगा दे|^video:मुझे नौलखा मंगा दे
 hi|मुझे नींद ना आए|^video:मुझे नींद ना आए
 hi|चलाओ ना नैनो से बाण रे|^video:चलाओ ना नैनो से बाण रे
@@ -1363,7 +1364,7 @@ de|Was kann ich mit Kürbis kochen|^web:Was kann ich mit Kürbis kochen
 de|Was kann ich gegen Husten machen|^web:Was kann ich gegen Husten machen
 de|Was kann ich meiner Mutter zum Geburtstag schenken|^web:Was kann ich meiner Mutter zum Geburtstag schenken
 de|Was soll ich heute schauen|^video:Was soll ich heute schauen
-de|Spiel heute Abend|^video:Spiel heute Abend
+de|Spiel heute Abend|^app:live
 de|Spiele der Bundesliga heute|^video:Spiele der Bundesliga heute
 de|Spiele der Champions League|^video:Spiele der Champions League
 de|Hintergrundmusik ausschalten|^place:sound
@@ -1393,7 +1394,7 @@ fr|Franceinfo|app:live
 fr|Y a-t-il des orages cet après-midi|^app:weather
 fr|Est-ce qu'il y aura du soleil demain|^app:weather
 fr|Température de cuisson du poulet|^video:Température de cuisson du poulet
-fr|Combien de degrés pour un gâteau|^video:Combien de degrés pour un gâteau
+fr|Combien de degrés pour un gâteau|^web:Combien de degrés pour un gâteau
 fr|Éteins la musique|^place:sound
 fr|beIN Sports|app:live
 fr|RFI|^app:radio
@@ -1663,7 +1664,7 @@ ja|ワニ見せて|^video:ワニ
 ja|スマホをテレビに映したい|^app:cast
 ja|スマホの画面を映したい|^app:cast
 ja|写真をテレビに映したい|^app:photos!
-ja|スマホの写真を映したい|^video:スマホの写真を映したい
+ja|スマホの写真を映したい|^app:cast
 ja|アプリを探したい|^app:market
 ja|iPhoneの使い方|^video:iPhoneの使い方
 ja|LINEの使い方|^video:LINEの使い方
@@ -1910,10 +1911,10 @@ en|cast my phone|^app:cast
 pt|espelhar celular na tv|^app:cast
 en|listen to bbc radio 2|^app:radio
 en|how do I install an app|^app:market
-en|how to connect my phone to my tv|^web:how to connect my phone to my tv
-en|how to connect phone to tv|^web:how to connect phone to tv
-en|how to mirror iphone to tv|^web:how to mirror iphone to tv
-en|how do i install netflix on my tv|market:netflix > video
+en|how to connect my phone to my tv|^app:cast > web:how to connect my phone to my tv
+en|how to connect phone to tv|^app:cast
+en|how to mirror iphone to tv|^app:cast
+en|how do i install netflix on my tv|^web:how do i install netflix on my tv > market:netflix
 en|how to install netflix on my tv|^web:how to install netflix on my tv
 en|how to get netflix on my tv|^web:how to get netflix on my tv
 en|how to clean a tv screen|^web:how to clean a tv screen
@@ -1937,8 +1938,8 @@ pt|como tirar a legenda da tv|^web:como tirar a legenda da tv
 pt|como colocar legenda na tv|^web:como colocar legenda na tv
 pt|como desligar a tv|^web:como desligar a tv
 ru|как подключить телефон к телевизору|^app:cast
-ru|как подключить айфон к телевизору|^web:как подключить айфон к телевизору
-ru|как подключить ноутбук к телевизору|^web:как подключить ноутбук к телевизору
+ru|как подключить айфон к телевизору|^app:cast
+ru|как подключить ноутбук к телевизору|^app:cast
 ru|как подключить приставку к телевизору|^web:как подключить приставку к телевизору
 ru|как подключить клавиатуру к телевизору|^web:как подключить клавиатуру к телевизору
 ru|как подключить вайфай к телевизору|^place:network
@@ -2091,7 +2092,7 @@ ru|включи русское радио|^app:radio
 ru|включи авторадио|^app:radio
 it|voglio vedere un film|^app:films
 de|Sender suchen|^app:radio
-de|Wie verbinde ich mein Handy|^web:Wie verbinde ich mein Handy
+de|Wie verbinde ich mein Handy|^app:cast
 fr|match ce soir|^video:match ce soir
 it|partita stasera|^video:partita stasera
 es|partido de hoy|^video:partido de hoy
@@ -2145,8 +2146,8 @@ es|videos de la familia|^video:videos de la familia
 es|ponle play a Peso Pluma|^video:Peso Pluma
 es|ponle play a la música|^app:radio!
 es|dale play a Luis Miguel|^video:Luis Miguel
-de|Radio an und stell einen Timer auf 20 Minuten|^app:weather
-fr|mets de la musique et un minuteur de 10 minutes|^app:weather
+de|Radio an und stell einen Timer auf 20 Minuten|^app:radio > app:weather
+fr|mets de la musique et un minuteur de 10 minutes|^app:radio > app:weather
 es|sube el volumen y pon a Shakira|^place:sound
 de|Gib mir Sonne|^video:Gib mir Sonne
 de|Such a Shame|^video:Such a Shame
@@ -2393,7 +2394,7 @@ hi|इंग्लिश कर दो|^place:place
 hi|भाषा इंग्लिश करो|^place:place
 hi|टेक्स्ट बड़ा करो|^place:picture
 hi|शब्द बड़े करो|^place:picture
-hi|समय गलत दिखा रहा है|^video:समय गलत दिखा रहा है
+hi|समय गलत दिखा रहा है|^place:time
 hi|घड़ी गलत है|^place:time
 hi|15 मिनट बाद बताना|^app:weather
 hi|30 मिनट बाद बता देना|^app:weather
@@ -2403,7 +2404,7 @@ hi|चलो कार रेसिंग खेलते हैं|^market:क�
 hi|मुझे गेम खेलना हैं|^market:गेम्स
 hi|मेरी फिल्में कहां हैं|^app:films
 hi|फोन को टीवी से कैसे कनेक्ट करें|^app:cast
-hi|टीवी से फोन कैसे कनेक्ट करें|^web:टीवी से फोन कैसे कनेक्ट करें
+hi|टीवी से फोन कैसे कनेक्ट करें|^app:cast
 hi|टीवी बंद कैसे करें|^web:टीवी बंद कैसे करें
 hi|टीवी साफ कैसे करें|^web:टीवी साफ कैसे करें
 hi|जियो सिनेमा डाउनलोड कैसे करे|^web:जियो सिनेमा डाउनलोड कैसे करे
@@ -2429,7 +2430,7 @@ ar|اربط السماعة|^place:bluetooth
 ar|طفي الصوت|^place:sound
 ar|عداد دقيقتين|^app:weather
 ar|البس جاكيت اليوم|^video:البس جاكيت اليوم
-ar|شغل اغاني وحط مؤقت نص ساعة|^app:weather
+ar|شغل اغاني وحط مؤقت نص ساعة|^app:radio > app:weather
 ar|ابي الغالي|^video:ابي الغالي
 ar|بدي عيش|^video:بدي عيش
 en|how do I install Just Dance|market:Just Dance
@@ -2471,17 +2472,17 @@ en|clean my bluetooth headphones|^video:clean my bluetooth headphones
 en|how to fix a phone screen|^web:how to fix a phone screen
 de|Musik aus den 90ern|^video:Musik aus den 90ern
 en|watch the hockey game|^video:the hockey game > market:hockey game
-it|metti su un film|^app:films 
+it|metti su un film|^app:films
 en|show me my films|^app:films!
 fr|vidéo de mon mariage|^video:vidéo de mon mariage > app:photos
 es|video de mi boda|^video:video de mi boda > app:photos
-ko|아기 사진 틀어줘|^video:아기 사진
-ko|넷플릭스 어떻게 설치해|^web:넷플릭스
+ko|아기 사진 틀어줘|^app:photos
+ko|넷플릭스 어떻게 설치해|^web:넷플릭스 어떻게 설치해
 ko|앱 설치하고 싶어|^app:market
 en|how do I install the BBC iPlayer|market:BBC iPlayer
 de|spiele von mario|^video:spiele von mario > market:mario
 de|Spiele auf dem Fernseher|^market:Spiele > video:Spiele auf dem Fernseher
-ja|アンパンマンが見たいよー|^video:アンパンマン 
+ja|アンパンマンが見たいよー|^video:アンパンマン
 en|is my phone internet slow today|web:is my phone internet slow today
 de|Spiele herunterladen|^market:Spiele > video:Spiele
 en|play loud rock music|^video:loud rock music
@@ -2490,8 +2491,557 @@ en|how do I install the Netflix app|market:Netflix
 ko|앱 설치하기|^app:market
 en|play jazz and turn it up|^radio:jazz > place:sound
 en|turn on the radio and turn it up|^app:radio > place:sound
-de|spiel Helene Fischer und mach lauter|^video:Helene Fischer > place:sound > market
+de|spiel Helene Fischer und mach lauter|^video:Helene Fischer > place:sound
 fr|mets la radio et baisse le son|^app:radio > place:sound
 es|pon música y baja el volumen|^app:radio > place:sound
 pt|põe a rádio e baixa o som|^app:radio > place:sound
 en|play sound and vision|^video:sound and vision
+# Of the eleventh review: as a child, a grandparent or somebody in a hurry would say it.
+ar|عايز اعرض الموبايل على الشاشة|^app:cast
+ar|كيف أوصل جوالي بالتلفزيون|^app:cast
+ar|فكرني بعد نص ساعة|^app:weather
+ar|ايه اللي على التلفزيون دلوقتي|^app:live
+ar|شاهد ما شافش حاجة|^video:شاهد ما شافش حاجة
+ar|شاهد في اي بي|^video:شاهد في اي بي
+ar|ما وراء الطبيعة|^video:ما وراء الطبيعة
+ar|مسلسل ما وراء الطبيعة|^video:مسلسل ما وراء الطبيعة
+ar|مسرحية شاهد ما شافش حاجة|^video:مسرحية شاهد ما شافش حاجة
+ar|ابغا اشوف كرتون|^video:كرتون
+ar|ابغا فيلم رعب|^video:فيلم رعب
+ar|بليز شغل سبونج بوب|^video:سبونج بوب
+ar|بليز شغلي ماشا والدب|^video:ماشا والدب
+ar|بليز افتح يوتيوب|^video:
+ar|لو سمحتي شغلي الاخبار|^video:الاخبار
+ar|الله يخليك حط كرتون|^video:كرتون
+ar|فتحلي اليوتيوب|^video:
+ar|يا ريت تفتح اليوتيوب|^video:
+ar|دور على يوتيوب عن وصفة بيتزا|^video:وصفة بيتزا
+ar|حابب شوف مسلسل التغريبة الفلسطينية|^video:مسلسل التغريبة الفلسطينية
+ar|ودي اتفرج على مسرحية|^video:مسرحية
+ar|حول على قناة العربية|^app:live
+ar|فكرني اشيل الاكل من الفرن بعد ربع ساعة|^app:weather
+ar|فكريني بعد ساعة|^app:weather
+ar|طفي التلفزيون بعد ساعة|^app:weather
+ar|ايه في التلفزيون النهارده|^app:live
+ar|ايه اللي شغال في التلفزيون|^app:live
+ar|وش يعرض الحين|^app:live
+ar|كيف اربط جوالي بالشاشة|^app:cast
+ar|ازاي اوصل موبايلي بالشاشة|^app:cast
+ar|وصل موبايلي بالتلفزيون|^app:cast
+ar|كيف اعرض الايفون على التلفزيون|^app:cast
+ar|بدي اعرض الموبايل عالتلفزيون|^app:cast
+ar|بدي اوصل تلفوني بالتلفزيون|^app:cast
+ar|بكرة حر ولا برد|^app:weather
+ar|هي الدنيا برد بره|^app:weather
+ar|الساعه كم في امريكا|^app:weather
+ar|عايز اعرف الساعة كام|^app:weather
+ar|وطي الموسيقى|^place:sound
+ar|خلي الصوت اعلى|^place:sound
+ar|خلي اللغة عربي|^place:place
+ar|التلفزيون بالانجليزي عايزه عربي|^place:place
+ar|النت بيقطع|^place:network
+ar|النت فصل|^place:network
+ar|وصل ايربودز|^place:bluetooth
+ar|وصل الدراع|^place:bluetooth
+ar|السماعة مش بتشتغل|^place:bluetooth
+ar|افتح تطبيق شاهد|^market:شاهد
+ar|عايز لعبة لاتنين|^market:ألعاب
+hi|यूट्यूब खोल|^video:
+hi|भाई यूट्यूब खोल|^video:
+hi|भैया यूट्यूब लगा दो|^video:
+hi|क्या आप यूट्यूब खोल सकते हैं|^video:
+hi|गाना लगा|^app:radio
+hi|रेडियो लगा|^app:radio
+hi|यूट्यूब मे मोटू पतलू|^video:मोटू पतलू
+hi|आओ बच्चों तुम्हें दिखाएं|^video:आओ बच्चों तुम्हें दिखाएं
+hi|फोन टीवी से जोड़ो|^app:cast
+hi|अपना फोन टीवी से जोड़ना है|^app:cast
+hi|मोबाइल टीवी पर चलाओ|^app:cast
+hi|मोबाइल का वीडियो टीवी पर दिखाओ|^app:cast
+hi|मोबाइल से टीवी कैसे चलाएं|^app:remote
+hi|फोन को रिमोट बनाओ|^app:remote
+hi|हिंदी में कर दो|^place:place
+hi|टीवी हिंदी में कर दो|^place:place
+hi|हिंदी भाषा करो|^place:place
+hi|भाषा हिंदी कर दीजिए|^place:place
+hi|जयपुर का तापमान|^app:weather
+hi|दिल्ली में कितना तापमान है|^app:weather
+hi|बच्चों का लॉक लगाओ|^place:children
+hi|kitne baje hain|^app:weather
+hi|time kya hua hai|^app:weather
+hi|setting kholo|^place:
+hi|bhasha badlo|^place:place
+hi|wifi nahi chal raha|^place:network
+hi|awaz nahi aa rahi|^place:sound
+hi|phone ko tv se kaise connect kare|^app:cast
+hi|aaj ka match dikhao|^video:aaj ka match
+hi|cricket match live|^video:cricket match live
+hi|koi achi movie lagao|^app:films
+hi|motu patlu lagao na|^video:motu patlu
+es|me puedes poner el tiempo de mañana por favor|^app:weather
+es|pon el tiempo de mañana|^app:weather
+es|pon el tiempo de hoy|^app:weather
+es|pon el clima de mañana|^app:weather
+es|me puedes poner el tiempo de hoy|^app:weather
+es|me puedes poner el tiempo en madrid|^app:weather
+es|me puedes poner el clima de mañana|^app:weather
+es|podrías poner el tiempo de mañana|^app:weather
+es|ponme el tiempo del fin de semana|^app:weather
+fr|mets la météo de demain|^app:weather
+it|metti il meteo di domani|^app:weather
+it|metti le previsioni di domani|^app:weather
+es|pon mis fotos|^app:photos
+es|pon las fotos de las vacaciones|^app:photos
+fr|mets mes photos|^app:photos
+fr|mets les photos de noël|^app:photos
+it|metti le mie foto|^app:photos
+it|metti le foto delle vacanze|^app:photos
+de|kannst du mir sagen wie spät es ist|^app:weather
+de|weißt du wie spät es ist|^app:weather
+de|sag mal wie spät ist es|^app:weather
+de|sag mir die uhrzeit|^app:weather
+de|entschuldigung wie spät ist es|^app:weather
+fr|tu peux me dire l'heure|^app:weather
+fr|tu sais quelle heure il est|^app:weather
+fr|peux-tu me dire l'heure qu'il est|^app:weather
+fr|bonsoir quelle heure est-il|^app:weather
+it|mi dici che ore sono|^app:weather
+it|mi puoi dire che ore sono|^app:weather
+it|mi dici l'ora|^app:weather
+es|¿me podrías decir qué hora es?|^app:weather
+es|dime qué hora es|^app:weather
+es|sabes qué hora es|^app:weather
+es|me dices la hora|^app:weather
+de|Entschuldigung, könnten Sie mir bitte die Tagesschau anmachen|^app:live
+de|sei so lieb und mach das Radio an|^app:radio
+de|guten abend ich möchte tatort sehen|^video:tatort
+de|Guten Abend, zeig mir bitte die Nachrichten|^video:die Nachrichten
+de|würdest du bitte musik spielen|^app:radio
+de|würdest du bitte rtl einschalten|^video:rtl
+de|alexa spiel musik|^app:radio
+fr|Bonjour, pourriez-vous s'il vous plaît me mettre France 2|^video:France 2
+fr|bonsoir mets-moi les infos s'il te plait|^video:les infos
+fr|bonsoir je voudrais regarder tf1|^video:tf1
+fr|bonsoir mets tf1|^video:tf1
+fr|excuse-moi tu peux mettre la 2|^video:la 2
+fr|est ce qu on peut regarder un film|^app:films
+fr|on se regarde un film|^app:films
+fr|on se fait un film ce soir|^video:un film ce soir
+it|Buonasera, potrebbe mettermi Rai 1 per favore|^video:Rai 1
+it|buonasera metti rai 1|^video:rai 1
+it|buonasera vorrei vedere rai 1|^video:rai 1
+it|scusa puoi mettere la musica|^app:radio
+it|mi piacerebbe vedere un film di Alberto Sordi|^video:un film di Alberto Sordi
+it|mi piacerebbe ascoltare la radio|^app:radio
+it|mi piacerebbe ascoltare Mina|^video:Mina
+es|buenas noches pon musica para dormir|^video:musica para dormir
+es|Buenas tardes, me podría poner La 1 por favor|^video:La 1
+es|buenos días pon la radio|^app:radio
+es|buenas noches pon las noticias|^video:las noticias
+es|buenas noches quiero ver una película|^app:films
+es|por fa ponme bluey|^video:bluey
+es|quiero que pongas música|^app:radio
+es|quiero que pongas la cadena ser|^app:radio
+es|pon un timer de 5 minutos|^app:weather
+es|timer 10 minutos|^app:weather
+es|timer de 10 minutos|^app:weather
+es|poné un timer de 10 minutos|^app:weather
+es|ponme un timer|^app:weather
+es|avísame cuando pasen 10 minutos|^app:weather
+de|Handy auf Fernseher spiegeln|^app:cast
+de|handy mit tv verbinden|^app:cast
+de|smartphone mit fernseher verbinden|^app:cast
+de|handy an fernseher anschließen|^app:cast
+de|iphone verbinden|^app:cast
+de|handy koppeln|^app:cast
+de|bildschirm vom handy teilen|^app:cast
+fr|connecter mon iphone|^app:cast
+fr|partager l'ecran de mon telephone|^app:cast
+fr|mettre mon tel sur la tele|^app:cast
+fr|brancher mon portable à la télé|^app:cast
+fr|caster mon telephone|^app:cast
+it|vedere il telefono sulla tv|^app:cast
+it|mostra il telefono sulla tv|^app:cast
+it|collegare iphone alla tv|^app:cast
+it|collega telefono|^app:cast
+it|connetti iphone|^app:cast
+it|trasmettere dal telefono|^app:cast
+it|duplicare schermo telefono|^app:cast
+es|conectar el iphone|^app:cast
+es|duplicar pantalla del celular|^app:cast
+es|pasar mi celular a la tele|^app:cast
+de|NDR 1 Niedersachsen|^app:radio
+de|Radio Swiss Jazz|^app:radio
+de|SWR 4|^app:radio
+de|SWR4|^app:radio
+de|wdr 4|^app:radio
+de|wdr4|^app:radio
+de|bremen eins|^app:radio
+de|Bayern 2|^app:radio
+de|hr1|^app:radio
+de|NDR Info|^app:radio
+de|radio paloma|^app:radio
+de|Radio Regenbogen|^app:radio
+de|Radio Arabella|^app:radio
+de|Radio Teddy|^app:radio
+de|radio energy|^app:radio
+de|planet radio|^app:radio
+fr|radio nostalgie|^app:radio
+fr|sud radio|^app:radio
+fr|oui fm|^app:radio
+fr|radio nova|^app:radio
+fr|mets radio nova|^app:radio
+fr|mets la radio sur france inter|^app:radio
+it|radio subasio|^app:radio
+it|ascolta radio subasio|^app:radio
+it|metti radio subasio|^app:radio
+it|radio zeta|^app:radio
+it|radio montecarlo|^app:radio
+it|radio due|^app:radio
+it|radio uno|^app:radio
+it|radio rai|^app:radio
+es|radio 3|^app:radio
+es|escuchar radio 3|^app:radio
+es|radio 3 en directo|^app:radio
+es|radio nacional en vivo|^app:radio
+es|radio olé|^app:radio
+es|radio mitre|^app:radio
+es|radio maría|^app:radio
+es|radio fórmula|^app:radio
+es|radio disney|^app:radio
+es|los 40 principales|^app:radio
+es|exa fm|^app:radio
+es|blu radio|^app:radio
+es|la cope en directo|^app:radio
+de|wo läuft das spiel heute|^app:live
+de|welche filme kommen heute|^app:live
+de|der film heute abend|^app:live
+fr|foot ce soir|^video:foot ce soir
+fr|le film de ce soir|^app:live
+fr|qu'est-ce qu'il y a comme film ce soir|^app:live
+fr|rugby ce soir|^video:rugby ce soir
+fr|le 13h|^app:live
+it|calcio stasera|^video:calcio stasera
+it|quali film ci sono stasera|^app:live
+it|per piacere metti la rai|^video:la rai
+es|guia tv|^app:live
+es|guía tv|^app:live
+es|guía de programación|^app:live
+es|guía de televisión|^app:live
+es|guía de canales|^app:live
+de|ein spiel für meine tochter|^market:Spiele
+de|spiele für meine enkel|^market:Spiele
+it|un gioco per mia figlia|^market:giochi
+it|giochi per mio figlio|^market:giochi
+it|giochi da fare in due|^market:giochi
+es|un juego para mi hijo|^market:juegos
+es|juegos para mi hija|^market:juegos
+es|juegos para mis hijos|^market:juegos
+es|juegos de mesa|^market:juegos
+de|Autorennen spielen|^market:Autorennen
+de|Schach spielen|^market:Schach
+de|lass uns ein spiel spielen|^market:Spiele
+de|tetris spielen|^market:tetris
+de|kann ich hier schach spielen|^market:schach
+it|qual è la capitale dell'Australia|^web:qual è la capitale dell'Australia
+it|qual è il risultato della juve|^web:qual è il risultato della juve
+it|quanti anni ha Pippo Baudo|^web:quanti anni ha Pippo Baudo
+it|quanto manca a natale|^web:quanto manca a natale
+it|quanto ha fatto la roma|^web:quanto ha fatto la roma
+es|cuántos años tiene Messi|^web:cuántos años tiene Messi
+es|cuantos años tiene shakira|^web:cuantos años tiene shakira
+es|cuánto falta para navidad|^web:cuánto falta para navidad
+es|a cuánto quedó el barça|^web:a cuánto quedó el barça
+fr|combien de jours avant noel|^web:combien de jours avant noel
+de|suche im internet nach günstigen flügen|^web:günstigen flügen
+de|such im internet nach hotels in berlin|^web:hotels in berlin
+fr|cherche sur internet un hotel a nice|^web:un hotel a nice
+it|cerca su internet voli per londra|^web:voli per londra
+it|cerca su google hotel a rimini|^web:hotel a rimini
+es|busca en internet vuelos baratos a madrid|^web:vuelos baratos a madrid
+de|wie installiere ich netflix|^web:wie installiere ich netflix
+de|bluetooth kopfhörer gehen nicht|^place:bluetooth
+fr|mes ecouteurs marchent pas|^place:bluetooth
+fr|c'est trop bas|^place:sound
+it|non va internet|^place:network
+it|non va il wifi|^place:network
+it|si sente basso|^place:sound
+it|si sente male|^place:sound
+it|si sente poco|^place:sound
+it|più volume|^place:sound
+it|schermo nero|^place:picture
+it|non trovo il telecomando|^place:tv
+it|dov'è il telecomando|^place:tv
+es|más bajito|^place:sound
+es|no escucho nada|^place:sound
+it|foto di mamma|^app:photos
+fr|youtub|^video:
+de|yutube|^video:
+it|yutub|^video:
+fr|Avec le temps|^video:Avec le temps
+en|how do i connect my phone|^app:cast
+en|something to watch with the kids|^video:something to watch with the kids
+en|wether today|^app:weather
+en|youtub|^video:
+pt|ouvir a rádio antena 1|^app:radio
+pt|rádio renascença|^app:radio
+pt|rádio jovem pan|^app:radio
+en|something to watch tonight|^video:something to watch tonight
+en|connect my phone|^app:cast
+en|connect my iphone|^app:cast
+en|connect phone to tv|^app:cast
+en|connect my phone to the tv|^app:cast
+en|connect iphone to tv|^app:cast
+en|how do i connect my phone to the tv|^app:cast
+en|can i have some music please|^app:radio
+en|can we have peppa pig on|^video:peppa pig
+en|i need help with the tv|^app:help
+en|something to watch with my wife|^video:something to watch with my wife
+en|something to watch on netflix|^video:something to watch on netflix
+en|something to watch with my mum|^video:something to watch with my mum
+en|something to watch while eating|^video:something to watch while eating
+en|connect phone|^app:cast
+en|connect my samsung to the tv|^app:cast
+en|mirror iphone|^app:cast
+en|screen share|^app:cast
+en|share screen|^app:cast
+en|put my phone on the tv|^app:cast
+en|show my phone screen|^app:cast
+en|show my iphone on the tv|^app:cast
+en|show my phone on the tv|^app:cast
+en|stream from my phone|^app:cast
+en|can i have the football on please|^video:the football
+en|could we have some jazz please|^radio:jazz
+en|could i watch the news please|^video:the news
+en|please can i have the news|^video:the news
+en|i would love to hear some frank sinatra|^video:some frank sinatra
+en|hey tv play some music|^app:radio
+en|hello tv play jazz|^radio:jazz
+en|hey tv put on bbc one|^video:bbc one
+en|hey tv open youtube|^video:
+en|help with the tv|^app:help
+en|help me with the tv|^app:help
+en|where are the settings|^place:
+en|remove netflix|^app:market
+en|delete netflix|^app:market
+en|reset tv|^place:system
+en|my pics|^app:photos
+en|yutube|^video:
+en|youtbue|^video:
+en|wheather|^app:weather
+en|wheather today|^app:weather
+en|whats the wether like|^app:weather
+en|lets make a deal|^video:lets make a deal
+pt|coloca pra mim um louvor da aline barros|^video:um louvor da aline barros
+pt|coloca pra mim uma música|^app:radio
+pt|coloca pra mim galinha pintadinha|^video:galinha pintadinha
+pt|pode colocar pra mim o jogo do vasco|^video:o jogo do vasco
+pt|tem jogo hoje|^app:live
+pt|conectar iphone na tv|^app:cast
+pt|conectar o meu celular|^app:cast
+pt|preciso de ajuda com a tv|^app:help
+pt|rádio rfm|^app:radio
+pt|rádio m80|^app:radio
+pt|rádio cbn|^app:radio
+pt|ouvir rádio renascença|^app:radio
+pt|rádio itatiaia|^app:radio
+pt|coloca para mim galinha pintadinha|^video:galinha pintadinha
+pt|toca pra mim evidências|^video:evidências
+pt|procura pra mim receita de lasanha|^web:receita de lasanha
+pt|bota pra tocar legião urbana|^video:legião urbana
+pt|bota pra tocar um forró|^video:um forró
+pt|bota marília mendonça pra tocar|^video:marília mendonça
+pt|põe a tocar xutos|^video:xutos
+pt|põe a tocar os quatro e meia|^video:os quatro e meia
+pt|podia pôr o benfica|^video:o benfica
+pt|dá pra colocar o jogo|^video:o jogo
+pt|tem como colocar o jogo do grêmio|^video:o jogo do grêmio
+pt|aumenta|^place:sound
+pt|abaixa|^place:sound
+pt|aumenta aí|^place:sound
+pt|espelhar iphone|^app:cast
+pt|transmitir do celular|^app:cast
+pt|transmitir para a tv|^app:cast
+pt|transmitir ecrã|^app:cast
+pt|partilhar ecrã|^app:cast
+pt|partilhar ecrã do telemóvel|^app:cast
+pt|conectar iphone|^app:cast
+pt|passar fotos do celular para a tv|^app:cast
+pt|ajuda com a televisão|^app:help
+pt|ajuda-me|^app:help
+pt|como uso essa tv|^app:help
+pt|como mexer na tv|^app:help
+pt|limitar tempo de tela|^place:children
+pt|tempo de tela|^place:children
+pt|limite de tempo para crianças|^place:children
+pt|resetar a tv|^place:system
+pt|youtub|^video:
+pt|toca ai se eu te pego|^video:ai se eu te pego
+ru|включи программу время|^video:программу время
+ru|включи первый|^app:live
+ru|подключить айфон к телевизору|^app:cast
+ru|переключи на первый|^app:live
+ru|что-нибудь посмотреть с детьми|^video:что-нибудь посмотреть с детьми
+ru|посоветуй что посмотреть|^video:посоветуй что посмотреть
+ru|я бы хотел посмотреть старый фильм|^video:старый фильм
+ru|я хотел бы посмотреть футбол|^video:футбол
+ru|я бы хотела посмотреть концерт киркорова|^video:концерт киркорова
+ru|мне бы хотелось посмотреть комедию|^video:комедию
+ru|давайте посмотрим мультик|^video:мультик
+ru|давайте посмотрим фильм|^app:films
+ru|давайте включим мультики|^video:мультики
+ru|будьте добры включите новости|^video:новости
+ru|будьте добры поставьте песни кадышевой|^video:песни кадышевой
+ru|скажи который час|^app:weather
+ru|подскажи который час|^app:weather
+ru|скажи сколько времени|^app:weather
+ru|подключить айфон|^app:cast
+ru|подключить самсунг к телевизору|^app:cast
+ru|дублирование экрана|^app:cast
+ru|скинуть фото с телефона|^app:cast
+ru|не слышу|^place:sound
+ru|я не слышу|^place:sound
+ru|не слышу телевизор|^place:sound
+ru|убавь|^place:sound
+ru|прибавь|^place:sound
+ru|заводские настройки|^place:system
+ru|ограничить время ребенку|^place:children
+ru|как пользоваться телевизором|^app:help
+ru|радио маяк|^app:radio
+ru|радио европа плюс|^app:radio
+ru|радио ретро фм|^app:radio
+ru|радио энерджи|^app:radio
+ru|включи радио дача|^app:radio
+ru|радио дача|^app:radio
+ko|오늘 TV에 뭐 해?|^app:live
+ko|영화 추천해줘|^app:films~
+zh|手機投影到電視|^app:cast
+zh|给孩子放点动画片|^video:动画片
+ja|アプリのインストール|^app:market
+ja|アプリのダウンロード|^app:market
+ja|今夜の番組|^app:live
+ja|今夜の番組は?|^app:live
+ja|今日の番組|^app:live
+ja|今日の番組は?|^app:live
+ja|今日は傘いりますか|^app:weather
+ja|傘いりますか?|^app:weather
+ja|傘持って行った方がいい?|^app:weather
+ja|明日は暑くなる?|^app:weather
+ja|字が小さい|^place:picture
+ja|字が小さくて読めない|^place:picture
+ja|字を大きくして|^place:picture
+ja|字を大きくしたい|^place:picture
+ja|映画を見たいのですが|^app:films
+ja|音楽を聴きたいのですが|^app:radio
+ja|テレビを見たいのですが|^app:live
+ja|時代劇を見たいのですが|^video:時代劇
+ja|韓国ドラマを見たいのですが|^video:韓国ドラマ
+ja|YouTubeを見たいのですが|^video:
+ja|ユーチューブを見たいんですけど|^video:
+ja|YouTubeが見れない|^web:YouTubeが見れない
+ko|오늘 TV에서 뭐 해|^app:live
+ko|오늘 TV에서 뭐해?|^app:live
+ko|TV에 뭐 나와?|^app:live
+ko|지금 TV에 뭐 해|^app:live
+ko|지금 TV 뭐해|^app:live
+ko|TV 뭐해|^app:live
+ko|TV 뭐 해?|^app:live
+ko|영화 추천해줘요|^app:films~
+ko|영화 하나 틀어줘|^app:films
+ko|노래 하나 틀어줘|^app:radio
+ko|드라마 하나 틀어줘|^video:드라마
+ko|노래 한 곡 틀어줘|^app:radio
+ko|영화 한 편 보고 싶어|^app:films
+ko|영화 한편 틀어줘|^app:films
+ko|내일 추울까?|^app:weather
+ko|내일 추울까요?|^app:weather
+ko|내일 더울까?|^app:weather
+ko|내일 춥나요?|^app:weather
+ko|내일 따뜻해?|^app:weather
+ko|리모콘이 안돼|^place:tv
+ko|리모콘 어디갔어|^place:tv
+ko|리모콘 안돼|^place:tv
+ko|리모콘|^place:tv
+ko|리모콘이 없어|^place:tv
+ko|핸드폰을 리모콘으로|^app:remote
+ko|핸드폰이랑 연결|^app:cast
+ko|유튜브 볼 수 있어?|^video:
+ko|유튜브 좀 틀어봐라|^video:
+ko|노래 좀 틀어봐라|^app:radio
+ko|트로트 좀 틀어봐라|^video:트로트
+ko|테레비 좀 틀어봐라|^app:live
+zh|给我放点音乐|^app:radio
+zh|给我放首歌|^app:radio
+zh|給我放首歌|^app:radio
+zh|給我放點音樂|^app:radio
+zh|给宝宝放点音乐|^app:radio
+zh|给妈妈放首歌|^app:radio
+zh|给我放首邓丽君的歌|^video:邓丽君的歌
+zh|给我放一首周杰伦的歌|^video:周杰伦的歌
+zh|给我放首儿歌|^video:儿歌
+zh|给孩子放点儿歌|^video:儿歌
+zh|給孩子放點卡通|^video:卡通
+zh|给爸爸放点京剧|^video:京剧
+zh|给我看点新闻|^video:新闻
+zh|现在电视在播什么|^app:live
+zh|电视上有什么|^app:live
+zh|今晚电视有什么|^app:live
+zh|电视现在放什么|^app:live
+zh|电视在放什么|^app:live
+zh|今天电视有什么|^app:live
+zh|今天电视放什么|^app:live
+zh|今晚电视播什么|^app:live
+zh|現在電視在播什麼|^app:live
+zh|電視有什麼好看的|^app:live
+zh|今晚電視有什麼|^app:live
+zh|我想上网|^app:browser
+zh|我想上網|^app:browser
+zh|想上网查东西|^web:东西
+zh|上网查资料|^web:资料
+zh|网很卡|^place:network
+zh|网不好|^place:network
+zh|网断了|^place:network
+zh|螢幕太暗|^place:picture
+zh|螢幕太亮|^place:picture
+zh|螢幕亮一點|^place:picture
+zh|字放大|^place:picture
+zh|把字放大|^place:picture
+zh|字看不清|^place:picture
+zh|重新開機|^place:system
+zh|重開機|^place:system
+zh|恢復原廠設定|^place:system
+zh|空氣品質|^app:weather
+zh|怎么把手机投到电视上|^app:cast
+zh|手机画面投到电视|^app:cast
+zh|手机上的视频投到电视|^app:cast
+zh|手機投影|^app:cast
+zh|投影手機畫面|^app:cast
+zh|手機畫面投到電視|^app:cast
+zh|把手機畫面放到電視上|^app:cast
+zh|手機畫面顯示在電視上|^app:cast
+zh|應用程式商店|^app:market
+zh|turn the radio on|^app:radio!
+zh|open youtube and play jazz|^video:jazz
+en|play guns and roses and turn it up|^video:guns and roses > place:sound
+en|watch rick and morty and turn up the volume|^video:rick and morty > place:sound
+en|open the weather and set a timer for ten minutes|^app:weather
+en|play rain in the forest and set a timer|^video:rain in the forest > app:weather > web:rain in the forest
+en|turn it down and play some calm music|^place:sound > radio:calm
+en|play lost on youtube|^video:lost
+en|play how to install a faucet on youtube|^video:how to install a faucet
+en|play broken wifi blues|^video:broken wifi blues
+en|play the dark pictures|^video:the dark pictures
+en|play the weather channel tonight|^video:the weather channel tonight
+en|play the weather in london channel|^video:the weather in london channel
+en|play rain in the forest|^video:rain in the forest
+en|watch pirate radio|^video:pirate radio
+en|play jazz radio|^radio:jazz
+en|delete my history|^video:delete my history
+en|how to remove a stain|^web:how to remove a stain
+en|watch delete me|^video:delete me
+en|watch cats on the internet|^video:cats on the internet
+en|let's play a game tonight|^market:games
+en|is the match on tonight|^video:is the match on tonight > app:live
+en|i want a movie|^app:films~
+de|ich möchte einen film|^app:films~
+en|play broken wifi blues and turn it up|^video:broken wifi blues > place:sound

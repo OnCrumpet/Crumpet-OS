@@ -309,7 +309,15 @@ private Q_SLOTS:
             const QString language = line.section(u'|', 0, 0), is = told(language, line.section(u'|', 1, 1), false, true);
             const QStringList wanted = line.section(u'|', 2).split(u'|', Qt::SkipEmptyParts);
             seen << language;
-            if (std::none_of(wanted.cbegin(), wanted.cend(), [&](const QString &one) { const QString all = QString(one).replace(" > "_L1, " | "_L1); return all.startsWith(u'^') ? is.startsWith(all.mid(1)) : is.contains(all); }))
+            // An answer is wanted as it stands: "web:Netflix" is not "web:Netflix install".
+            const QString answers = u"| "_s + is + u" |"_s;
+            if (std::none_of(wanted.cbegin(), wanted.cend(), [&](const QString &one) {
+                    const QString all = u"| "_s + QString(one.startsWith(u'^') ? one.mid(1) : one).replace(" > "_L1, " | "_L1);
+                    const auto holds = [&](const QString &these) { return one.startsWith(u'^') ? answers.startsWith(these) : answers.contains(these); };
+                    const bool asks = one.endsWith(u'~');
+                    return holds((asks ? all.chopped(1) : all) + u" |"_s) || (!asks && holds(all + u"! |"_s));
+                })
+                || is.count(u" | "_s) > 4) // The page has room for five.
                 wrong << line + u" → "_s + is;
         }
         seen.removeDuplicates();
@@ -449,7 +457,7 @@ private Q_SLOTS:
             all.remove("together");
             for (const char *some : {"joinsOrTitle", "wishes", "goTo", "i", "around", "after", "sounds", "offAtEnd", "keeps", "gets"})
                 all.remove(some);
-            QCOMPARE(all.keys(), QStringList({"about", "anyApp", "anyGame", "appWords", "apps", "articles", "asks", "beside", "changes", "channels", "clock", "end", "fillers", "fresh", "game", "games", "how", "installs", "joins", "kinds", "listens", "little", "live", "match", "media", "mine", "off", "onYoutube", "orders", "places", "plays", "programs", "searches", "sky", "start", "stations", "stays", "thens", "timers", "titles", "toPlay", "videos", "weather", "youtube", "youtubeApps", "youtubeMusic"}));
+            QCOMPARE(all.keys(), QStringList({"about", "anyApp", "anyGame", "appWords", "apps", "articles", "asks", "beside", "changes", "channels", "clock", "end", "fillers", "fresh", "game", "gameNames", "games", "how", "installs", "joins", "kinds", "listens", "little", "live", "match", "media", "mine", "off", "onWeb", "onYoutube", "orders", "phones", "places", "plays", "programs", "removes", "searches", "shares", "sky", "start", "stations", "stays", "thens", "timers", "titles", "toPlay", "videos", "weather", "youtube", "youtubeApps", "youtubeMusic"}));
             QJsonObject start = all["start"].toObject();
             start.remove("unless");
             start.remove("nouns");

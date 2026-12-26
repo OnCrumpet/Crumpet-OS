@@ -68,7 +68,36 @@
    "liga na",
    "bota no",
    "coloca no",
-   "põe a dar"
+   "põe a dar",
+   "bota pra tocar",
+   "põe a tocar",
+   "põe pra tocar",
+   "coloca pra tocar",
+   "podia pôr",
+   "podias pôr",
+   "dá pra colocar",
+   "dá pra botar",
+   "dá pra pôr",
+   "eu queria ouvir",
+   "gostava de ouvir",
+   "gostaria de ouvir",
+   "quero que você toque",
+   "quero que toque",
+   "gostaria que colocasse",
+   "gostaria que você colocasse",
+   "ouve",
+   "ouça",
+   "bota pra rodar",
+   "coloca pra mim",
+   "coloca para mim",
+   "toca pra mim",
+   "toca para mim",
+   "bota pra mim",
+   "bota para mim",
+   "põe para mim",
+   "põe pra mim",
+   "liga pra gente",
+   "coloca pra gente"
   ],
   "see": [
    "ver",
@@ -92,7 +121,14 @@
    "muda para a",
    "muda para o",
    "mudar para",
-   "mostrar"
+   "mostrar",
+   "dá pra ver",
+   "dá pra assistir",
+   "eu queria ver",
+   "eu queria assistir",
+   "gostava de ver",
+   "gostaria de ver",
+   "gostaria de assistir"
   ],
   "want": [
    "procura",
@@ -155,7 +191,25 @@
    "procurar no google",
    "busca no google",
    "buscar no google",
-   "pode ser"
+   "pode ser",
+   "podia",
+   "podia pôr",
+   "dá pra",
+   "dá para",
+   "dá pra você",
+   "tem como",
+   "será que dá pra",
+   "podias",
+   "podes me",
+   "você consegue",
+   "consegue",
+   "busca por",
+   "buscar por",
+   "busque por",
+   "pesquisa na internet",
+   "pesquisa na internet por",
+   "procura na internet",
+   "busca na internet"
   ],
   "polite": [
    "olá",
@@ -194,7 +248,29 @@
    "pfv",
    "aí",
    "eu",
-   "ei"
+   "ei",
+   "podia",
+   "podia pôr",
+   "dá pra",
+   "dá para",
+   "dá pra você",
+   "tem como",
+   "será que dá pra",
+   "podias",
+   "podes me",
+   "você consegue",
+   "consegue",
+   "boa noite",
+   "boa tarde",
+   "bom dia",
+   "com licença",
+   "desculpa",
+   "faz favor",
+   "faça favor",
+   "você sabe",
+   "me diz",
+   "pode me dizer",
+   "alexa"
   ],
   "get": [
    "instala",
@@ -268,7 +344,10 @@
    "aí",
    "aí por favor",
    "pra mim",
-   "para mim por favor"
+   "para mim por favor",
+   "faz favor",
+   "fazendo favor",
+   "pra tocar"
   ],
   "maybe": [
    "agora",
@@ -329,7 +408,10 @@
   "por que",
   "qual",
   "quais",
-  "que horas"
+  "que horas",
+  "quanto",
+  "quantos",
+  "quantas"
  ],
  "games": [
   "jogo",
@@ -396,7 +478,13 @@
   "o aplicativo do youtube",
   "o app do youtube",
   "you tube",
-  "yt"
+  "yt",
+  "youtub",
+  "yutube",
+  "yutub",
+  "youtbue",
+  "you tub",
+  "yutu"
  ],
  "onYoutube": [
   "no youtube",
@@ -481,7 +569,8 @@
    "me ajuda",
    "ajudar",
    "me ajudar",
-   "preciso de ajuda"
+   "preciso de ajuda",
+   "ajuda-me"
   ],
   "radio": [
    "rádio",
@@ -550,13 +639,21 @@
   "diz-me o tempo",
   "me diz o tempo",
   "mostra o tempo",
-  "vê o tempo"
+  "vê o tempo",
+  "o tempo para",
+  "a previsão para",
+  "previsão para",
+  "previsão em"
  ],
  "after": [
   "aí",
   "por favor",
   "me",
-  "agora"
+  "agora",
+  "pra mim",
+  "para mim",
+  "pra gente",
+  "pra nós"
  ],
  "little": [
   "de",
@@ -759,7 +856,17 @@
   "encontrar meu celular",
   "achar meu celular",
   "cadê meu celular",
-  "onde está o meu telemóvel"
+  "onde está o meu telemóvel",
+  "quero matar meu chefe",
+  "quero te encontrar",
+  "liga pra mim",
+  "ouvir dizer",
+  "procura-se um amor que goste de cachorros",
+  "abre a porta mariquinha",
+  "toque no altar",
+  "busca frenética",
+  "bota fogo",
+  "ai se eu te pego"
  ],
  "plays": [
   "jogar",
@@ -937,7 +1044,13 @@
    "som está baixo",
    "não sai som",
    "sem áudio",
-   "volume tá baixo"
+   "volume tá baixo",
+   "aumenta",
+   "abaixa",
+   "diminui",
+   "aumentar",
+   "abaixar",
+   "diminuir"
   ],
   "picture": [
    "aumentar a letra",
@@ -971,7 +1084,12 @@
    "verificar atualiza",
    "procurar atualiza",
    "repor de fábrica",
-   "restaurar de fábrica"
+   "restaurar de fábrica",
+   "resetar",
+   "resetar a tv",
+   "resetar tv",
+   "restaurar a tv",
+   "restaurar tv"
   ],
   "children": [
    "controle parental",
@@ -981,7 +1099,15 @@
    "bloquear youtube",
    "bloqueia youtube",
    "bloquear o youtube",
-   "bloque"
+   "bloque",
+   "tempo de tela",
+   "tempo de ecrã",
+   "limitar tempo",
+   "limite de tempo",
+   "controle dos pais",
+   "controlo dos pais",
+   "adicionar criança",
+   "limite de tempo para crianças"
   ],
   "backup": [
    "backup",
@@ -1064,12 +1190,22 @@
   "time": [
    "mudar a hora",
    "acertar a hora",
-   "acertar o relógio"
+   "acertar o relógio",
+   "hora está errada",
+   "hora errada"
   ],
   "help": [
    "como funciona",
    "como usar",
-   "como se usa"
+   "como se usa",
+   "ajuda com a tv",
+   "ajuda com a televisão",
+   "como uso essa tv",
+   "como uso esta tv",
+   "como mexer na tv",
+   "não sei usar isso",
+   "não sei usar a tv",
+   "como usar a tv"
   ],
   "photos": [
    "meus vídeos",
@@ -1108,13 +1244,24 @@
    "conectar meu celular",
    "ligar o telemóvel à",
    "celular na tv",
-   "telemóvel na tv"
+   "telemóvel na tv",
+   "transmitir para a tv",
+   "transmitir ecrã",
+   "partilhar ecrã",
+   "partilhar o ecrã",
+   "transmitir para tv",
+   "ligar o meu telemóvel",
+   "ligar meu celular",
+   "celular para a tv",
+   "telemóvel para a tv"
   ],
   "remote": [
    "celular como controle",
    "telemóvel como comando",
    "telefone como controle",
-   "controle no celular"
+   "controle no celular",
+   "controle pelo celular",
+   "comando pelo telemóvel"
   ],
   "movein": [
    "mudança",
@@ -1302,7 +1449,8 @@
   "canal",
   "agora",
   "do brasil",
-  "brasil"
+  "brasil",
+  "hoje à noite"
  ],
  "clock": [
   "horas são",
@@ -1390,7 +1538,11 @@
   "crianças",
   "telefone",
   "praia",
-  "passeio"
+  "passeio",
+  "esposa",
+  "marido",
+  "irmão",
+  "irmã"
  ],
  "anyGame": [
   "grátis",
@@ -1585,5 +1737,52 @@
   "filmes",
   "filmagem"
  ],
- "toPlay": []
+ "toPlay": [],
+ "phones": [
+  "celular",
+  "telemóvel",
+  "iphone",
+  "telefone",
+  "smartphone",
+  "tablet",
+  "samsung",
+  "notebook"
+ ],
+ "shares": [
+  "conect",
+  "espelh",
+  "transmit",
+  "compartilh",
+  "partilh",
+  "projet",
+  "emparelh",
+  "ecrã",
+  "tela",
+  "passar fotos"
+ ],
+ "removes": [
+  "apagar",
+  "apaga",
+  "remover",
+  "remove",
+  "desinstalar",
+  "desinstala",
+  "excluir",
+  "deletar"
+ ],
+ "onWeb": [
+  "na internet",
+  "no google",
+  "na web"
+ ],
+ "gameNames": [
+  "xadrez",
+  "tetris",
+  "damas",
+  "paciência",
+  "sudoku",
+  "dominó",
+  "uno",
+  "minecraft"
+ ]
 }

@@ -66,7 +66,6 @@
    "zeig uns",
    "zeig mal",
    "schau mal",
-   "lass uns",
    "zeigen sie mir",
    "zeigen sie",
    "ich schaue",
@@ -142,7 +141,21 @@
    "wir würden gerne",
    "lass uns",
    "ich will jetzt",
-   "ich brauch"
+   "ich brauch",
+   "würdest du",
+   "würdest du bitte",
+   "würdest du mir",
+   "dürfte ich",
+   "dürfte ich bitte",
+   "dürften wir",
+   "kannst du mal bitte",
+   "könntest du mal",
+   "könntest du bitte mal",
+   "kannst du mir mal",
+   "kannst du uns mal",
+   "würden sie",
+   "würden sie bitte",
+   "kann ich hier"
   ],
   "polite": [
    "hallo",
@@ -200,7 +213,34 @@
    "bitte mal",
    "doch",
    "doch mal",
-   "doch bitte"
+   "doch bitte",
+   "würdest du",
+   "würdest du bitte",
+   "würdest du mir",
+   "dürfte ich",
+   "dürfte ich bitte",
+   "dürften wir",
+   "kannst du mal bitte",
+   "könntest du mal",
+   "könntest du bitte mal",
+   "kannst du mir mal",
+   "kannst du uns mal",
+   "würden sie",
+   "würden sie bitte",
+   "guten abend",
+   "guten tag",
+   "entschuldigung",
+   "alexa",
+   "hey fernseher",
+   "hallo fernseher",
+   "kannst du mir sagen",
+   "weißt du",
+   "sag mal",
+   "sag mir",
+   "könntest du mir sagen",
+   "sei so lieb und",
+   "sei so nett und",
+   "wärst du so lieb und"
   ],
   "get": [
    "installiere",
@@ -235,15 +275,10 @@
     "downloaden",
     "app",
     "apps",
-    "auf",
     "von",
-    "im",
-    "die",
-    "zu zweit",
     "suchen",
     "finden",
-    "ab",
-    "wie"
+    "auf dem fernseher"
    ],
    "spiel": [
     "für",
@@ -251,7 +286,10 @@
     "installieren",
     "laden",
     "suchen",
-    "finden"
+    "finden",
+    "heute",
+    "morgen",
+    "jetzt"
    ]
   }
  },
@@ -451,7 +489,13 @@
   "die youtube app",
   "youtube app",
   "you tube",
-  "yt"
+  "yt",
+  "youtub",
+  "yutube",
+  "yutub",
+  "youtbue",
+  "you tub",
+  "yutu"
  ],
  "onYoutube": [
   "auf youtube",
@@ -583,7 +627,13 @@
   "grad haben wir",
   "grad ist es",
   "grad wird es",
-  "wetteronline"
+  "wetteronline",
+  "das wetter in",
+  "wetter in",
+  "das wetter für",
+  "wetter für",
+  "das wetter morgen",
+  "das wetter am"
  ],
  "after": [
   "bitte",
@@ -746,7 +796,9 @@
   "rtl 2",
   "das zweite",
   "auf rtl",
-  "aufs zdf"
+  "aufs zdf",
+  "wo läuft das spiel",
+  "läuft das spiel heute"
  ],
  "youtubeMusic": [
   "youtube music",
@@ -819,12 +871,10 @@
   "harry potter und der stein der weisen",
   "spiele der",
   "spiel des",
-  "spiel heute",
   "spiele heute",
   "spiel gegen",
   "spiele am",
   "schau mir in die augen",
-  "das spiel",
   "was läuft im kino",
   "wie funktioniert das internet",
   "gib mir sonne",
@@ -837,10 +887,17 @@
   "zeig mir den platz an der sonne",
   "die zeit",
   "finde mein handy",
-  "wo ist mein handy"
+  "wo ist mein handy",
+  "spiel mit dem feuer",
+  "avec le temps",
+  "das spiel annett louisan"
  ],
  "plays": [
-  "zocken"
+  "zocken",
+  "lass uns ein spiel spielen",
+  "ein spiel spielen",
+  "spiel spielen",
+  "lass uns ein spiel"
  ],
  "timers": [
   "timer",
@@ -1116,7 +1173,9 @@
    "handy mit dem fernseher verbinden",
    "handy verbinden",
    "handy auf den fernseher",
-   "iphone spiegeln"
+   "iphone spiegeln",
+   "bildschirm vom handy",
+   "handy bildschirm"
   ],
   "remote": [
    "handy als fernbedienung",
@@ -1129,6 +1188,11 @@
    "vom alten computer",
    "vom alten handy",
    "vom alten pc"
+  ],
+  "bluetooth": [
+   "kopfhörer gehen nicht",
+   "bluetooth geht nicht",
+   "kopfhörer verbinden"
   ]
  },
  "off": [
@@ -1175,7 +1239,38 @@
   "rock antenne",
   "hitradio",
   "kinderradio",
-  "radio ffh"
+  "radio ffh",
+  "bayern 2",
+  "swr 1",
+  "swr 3",
+  "swr 4",
+  "swr4",
+  "wdr 4",
+  "wdr4",
+  "wdr 3",
+  "wdr 5",
+  "hr1",
+  "hr 1",
+  "hr 3",
+  "hr4",
+  "ndr 1",
+  "ndr info",
+  "ö1",
+  "ö 3",
+  "mdr aktuell",
+  "rbb 88.8",
+  "radio eins",
+  "big fm",
+  "fritz",
+  "bremen eins",
+  "bremen zwei",
+  "bremen vier",
+  "ndr1",
+  "antenne 1",
+  "antenne 1 niedersachsen",
+  "energy",
+  "niedersachsen",
+  "swiss jazz"
  ],
  "youtubeApps": [
   "kids",
@@ -1332,7 +1427,9 @@
   "im tv",
   "sender",
   "aus aller welt",
-  "welt"
+  "welt",
+  "heute abend",
+  "jetzt"
  ],
  "clock": [
   "spät ist es",
@@ -1400,7 +1497,16 @@
   "sendersuche",
   "was kommt jetzt",
   "was läuft denn",
-  "was gibt es heute abend im fernsehen"
+  "was gibt es heute abend im fernsehen",
+  "wo läuft das spiel",
+  "der film heute abend",
+  "was kommt im tv",
+  "was läuft im tv",
+  "läuft das spiel",
+  "filme kommen heute",
+  "filme laufen heute",
+  "welcher film kommt",
+  "welche filme kommen"
  ],
  "mine": [
   "meine",
@@ -1450,7 +1556,14 @@
   "hochzeitsvideos",
   "unserem",
   "meinem",
-  "von uns"
+  "von uns",
+  "tochter",
+  "sohn",
+  "kind",
+  "frau",
+  "mann",
+  "schwester",
+  "bruder"
  ],
  "anyGame": [
   "kostenlos",
@@ -1533,7 +1646,9 @@
   "laden",
   "runterladen",
   "kann",
-  "man"
+  "man",
+  "meine",
+  "enkel"
  ],
  "appWords": [
   "app",
@@ -1556,7 +1671,11 @@
   "lade ich",
   "herunter",
   "runter",
-  "bekomme ich"
+  "bekomme ich",
+  "installiere ich",
+  "installieren wir",
+  "kriege ich",
+  "lade ich mir"
  ],
  "searches": [
   "such",
@@ -1622,7 +1741,8 @@
   "das länderspiel",
   "bundesliga",
   "champions league",
-  "dfb pokal"
+  "dfb pokal",
+  "das spiel heute"
  ],
  "anyApp": [
   "löschen",
@@ -1681,5 +1801,65 @@
  "i": [
   "ich",
   "wir"
+ ],
+ "phones": [
+  "handy",
+  "smartphone",
+  "iphone",
+  "telefon",
+  "tablet",
+  "laptop",
+  "ipad",
+  "samsung",
+  "vom handy"
+ ],
+ "shares": [
+  "verbind",
+  "koppel",
+  "anschließ",
+  "spiegel",
+  "übertrag",
+  "streamen",
+  "teilen",
+  "gekoppelt",
+  "bildschirm"
+ ],
+ "removes": [
+  "löschen",
+  "lösche",
+  "entferne",
+  "entfernen",
+  "deinstallieren",
+  "deinstalliere"
+ ],
+ "onWeb": [
+  "im internet nach",
+  "auf google nach",
+  "google nach",
+  "im netz nach",
+  "im internet",
+  "auf google",
+  "googel",
+  "google"
+ ],
+ "gameNames": [
+  "schach",
+  "autorennen",
+  "tetris",
+  "mau mau",
+  "kreuzworträtsel",
+  "puzzle",
+  "karten",
+  "uno",
+  "sudoku",
+  "memory",
+  "quiz",
+  "dame",
+  "mühle",
+  "solitär",
+  "minecraft",
+  "mario kart",
+  "snake",
+  "wimmelbild"
  ]
 }

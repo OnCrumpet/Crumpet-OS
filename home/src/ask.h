@@ -1,6 +1,7 @@
 // What a sentence asks for: "play some jazz", "a cooking show", "open the radio". It is worked out here, on the
 // device, by lists of words in ask/. Nothing is sent to anybody, and nothing is kept.
 #pragma once
+#include <QHash>
 #include <QMap>
 #include <QObject>
 #include <QStringList>
@@ -38,6 +39,7 @@ private:
     std::optional<QVariantList> inTwo(const QString &whole, const QVariantList &apps, const QVariantList &places) const;
     enum Verb { Open, Hear, See, Want, Get, Polite };
     struct Phrase { QString words; Verb verb; bool leads = false; bool maybe = false; QString unless; QStringList nounBefore; };
+    struct Around { QString before, after, order; }; ///< "turn … on", and the same as one order: "turn on"
     struct Words {
         bool together = false; ///< written without spaces between the words, or with ones that say little
         bool splits = false;   ///< l'opéra is two words
@@ -45,11 +47,11 @@ private:
         QStringList articles, joins, joinsOrTitle, wishes, goTo, I, thens, after, little, titles, beside, youTube, onYouTube, youTubeMusic, asks, games, weather, timers, plays, channels, programs,
             changes, off, listens, stations, youTubeApps, stays, sounds,
             offAtEnd, fillers, fresh, clock, sky, live, mine, anyGame, appWords, gets, installs, searches, keeps, media,
-            how, match, anyApp, videos, toPlay;
+            how, match, anyApp, videos, toPlay, gameNames, phones, shares, removes, onWeb;
         QString game; ///< how one asks for any game at all
         QMap<QString, QStringList> kinds, others, ///< and other names for our own apps and pages
             about, orders;                    ///< the beginnings of words that an app or a page is about, and of whole orders for it
-        QList<std::pair<QString, QString>> around; ///< "turn … on"
+        QList<Around> around; ///< "turn … on"
     };
     /// A part of a sentence, as somebody wrote it and as it is compared.
     class Line;

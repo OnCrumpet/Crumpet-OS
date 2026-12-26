@@ -43,7 +43,11 @@
    "mettez-nous",
    "mets-toi",
    "allume-moi",
-   "je veux écouter"
+   "je veux écouter",
+   "tu peux me mettre",
+   "tu peux mettre",
+   "s'il vous plaît me mettre",
+   "me mettre"
   ],
   "see": [
    "regarde",
@@ -60,7 +64,8 @@
    "me montrer",
    "montrez",
    "afficher",
-   "voir si"
+   "voir si",
+   "on se regarde"
   ],
   "want": [
    "cherche",
@@ -120,7 +125,24 @@
    "je peux",
    "on pourrait",
    "jveux",
-   "dis-moi"
+   "dis-moi",
+   "serait-il possible de",
+   "serait il possible de",
+   "est ce qu on peut",
+   "est ce que tu peux",
+   "est ce que je peux",
+   "on se fait",
+   "on se regarde",
+   "tu veux bien",
+   "tu veux bien me",
+   "pourrais-je",
+   "pourrait-on",
+   "est-ce que je pourrais",
+   "est-ce qu'on pourrait",
+   "est-ce que tu pourrais",
+   "recherche sur internet",
+   "recherche sur google",
+   "cherche moi sur internet"
   ],
   "polite": [
    "bonjour",
@@ -177,7 +199,28 @@
    "svp",
    "coucou",
    "bien",
-   "jveux"
+   "jveux",
+   "serait-il possible de",
+   "serait il possible de",
+   "est ce qu on peut",
+   "est ce que tu peux",
+   "est ce que je peux",
+   "on se fait",
+   "on se regarde",
+   "tu veux bien",
+   "tu veux bien me",
+   "pourrais-je",
+   "pourrait-on",
+   "est-ce que je pourrais",
+   "est-ce qu'on pourrait",
+   "est-ce que tu pourrais",
+   "bonsoir",
+   "excuse-moi",
+   "excusez-moi",
+   "tu peux me dire",
+   "peux-tu me dire",
+   "tu sais",
+   "alexa"
   ],
   "get": [
    "installe",
@@ -260,7 +303,8 @@
   "où",
   "pourquoi",
   "que",
-  "qu'"
+  "qu'",
+  "combien"
  ],
  "games": [
   "jeu",
@@ -334,7 +378,13 @@
   "l'application youtube",
   "l'appli youtube",
   "you tube",
-  "yt"
+  "yt",
+  "youtub",
+  "yutube",
+  "yutub",
+  "youtbue",
+  "you tub",
+  "yutu"
  ],
  "onYoutube": [
   "sur youtube",
@@ -457,7 +507,13 @@
   "heure il est en",
   "il fait combien dehors",
   "vigilance météo",
-  "météo france"
+  "météo france",
+  "la météo de",
+  "la météo à",
+  "la météo du",
+  "météo à",
+  "météo de",
+  "météo du"
  ],
  "after": [
   "bien",
@@ -680,7 +736,14 @@
   "recherche dans l'intérêt des familles",
   "vigilance orange",
   "trouve mon téléphone",
-  "où est mon téléphone"
+  "où est mon téléphone",
+  "avec le temps",
+  "il pleut sur nantes",
+  "voir un ami pleurer",
+  "passe ton bac d'abord",
+  "le temps des cerises",
+  "le temps des fleurs",
+  "au fil du temps"
  ],
  "plays": [
   "jouer à",
@@ -690,7 +753,9 @@
   "jouer aux",
   "jouer au",
   "joue aux",
-  "joue au"
+  "joue au",
+  "on joue",
+  "on joue à"
  ],
  "timers": [
   "minuteur",
@@ -852,7 +917,10 @@
    "son trop bas",
    "le son est trop bas",
    "le volume est trop bas",
-   "j'entends pas"
+   "j'entends pas",
+   "c'est trop bas",
+   "trop bas",
+   "on entend rien"
   ],
   "picture": [
    "image est",
@@ -868,7 +936,9 @@
    "texte trop petit",
    "écriture est trop petite",
    "écrit trop petit",
-   "c'est écrit trop petit"
+   "c'est écrit trop petit",
+   "écrire plus gros",
+   "plus gros"
   ],
   "system": [
    "réinitialis",
@@ -935,7 +1005,11 @@
    "connecter la manette",
    "connecter le casque",
    "connecter mes écouteurs",
-   "écouteurs bluetooth"
+   "écouteurs bluetooth",
+   "écouteurs marchent pas",
+   "écouteurs ne marchent pas",
+   "casque marche pas",
+   "mes écouteurs"
   ],
   "help": [
    "comment ça marche",
@@ -962,7 +1036,10 @@
    "connecter le téléphone",
    "connecter mon portable",
    "téléphone sur la télé",
-   "mettre mon téléphone sur la télé"
+   "mettre mon téléphone sur la télé",
+   "partager l'écran",
+   "partager l'écran de mon téléphone",
+   "écran de mon téléphone"
   ],
   "remote": [
    "téléphone comme télécommande",
@@ -1014,7 +1091,15 @@
   "rfm",
   "franceinfo",
   "rfi",
-  "tsf jazz"
+  "tsf jazz",
+  "mouv",
+  "oui fm",
+  "ici provence",
+  "vivacité",
+  "couleur 3",
+  "classic 21",
+  "swigg",
+  "la première"
  ],
  "youtubeApps": [
   "kids",
@@ -1183,7 +1268,9 @@
   "principales",
   "d'aujourd'hui",
   "télévisé",
-  "télévisées"
+  "télévisées",
+  "ce soir",
+  "maintenant"
  ],
  "clock": [
   "quelle heure est",
@@ -1240,7 +1327,14 @@
   "il y a quoi ce soir",
   "quoi ce soir à la télé",
   "qu'est-ce qu'il y a ce soir",
-  "qu'est-ce qui passe"
+  "qu'est-ce qui passe",
+  "le film de ce soir",
+  "film de ce soir",
+  "quel film ce soir",
+  "comme film ce soir",
+  "le 13h",
+  "programme foot",
+  "le 13 heures"
  ],
  "mine": [
   "mes",
@@ -1275,7 +1369,11 @@
   "petits",
   "plage",
   "la mer",
-  "ski"
+  "ski",
+  "femme",
+  "mari",
+  "frère",
+  "sœur"
  ],
  "anyGame": [
   "gratuit",
@@ -1418,7 +1516,12 @@
   "le rugby",
   "ligue 1",
   "le tennis",
-  "la ligue des champions"
+  "la ligue des champions",
+  "foot",
+  "rugby",
+  "la coupe du monde",
+  "la coupe de france",
+  "coupe du monde"
  ],
  "anyApp": [
   "supprimer",
@@ -1467,5 +1570,54 @@
   "on veut jouer",
   "jouer à quelque chose",
   "envie de jouer"
+ ],
+ "phones": [
+  "téléphone",
+  "portable",
+  "iphone",
+  "smartphone",
+  "tablette",
+  "ordinateur",
+  "tel",
+  "mobile",
+  "samsung"
+ ],
+ "shares": [
+  "connect",
+  "brancher",
+  "branche",
+  "caster",
+  "partag",
+  "diffuser",
+  "dupliqu",
+  "relier",
+  "projeter",
+  "recopi",
+  "écran",
+  "youtube de mon"
+ ],
+ "removes": [
+  "supprimer",
+  "supprime",
+  "désinstaller",
+  "désinstalle",
+  "enlever",
+  "enlève"
+ ],
+ "onWeb": [
+  "sur internet",
+  "sur google",
+  "sur le web",
+  "sur le net"
+ ],
+ "gameNames": [
+  "échecs",
+  "tetris",
+  "dames",
+  "solitaire",
+  "sudoku",
+  "belote",
+  "uno",
+  "minecraft"
  ]
 }
