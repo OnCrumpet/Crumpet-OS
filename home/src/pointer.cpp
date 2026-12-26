@@ -12,6 +12,7 @@
 #include <QScreen>
 #include <QWaylandClientExtension>
 #include <linux/input-event-codes.h>
+#include <utility>
 
 using namespace Qt::StringLiterals;
 
@@ -177,10 +178,12 @@ void Pointer::toMiddle()
 
 void Pointer::outOfTheWay()
 {
-    if (!able() || m_on)
+    if (!able())
         return;
+    m_aside = true;
+    // Not all the way: some games scroll then.
     const QRectF screen = QGuiApplication::primaryScreen()->geometry();
-    m_kwin->pointer_motion_absolute(wl_fixed_from_double(screen.right() - 1), wl_fixed_from_double(screen.center().y()));
+    m_kwin->pointer_motion_absolute(wl_fixed_from_double(screen.right() - 12), wl_fixed_from_double(screen.center().y()));
 }
 
 void Pointer::setApp(const QString &app)
@@ -216,6 +219,9 @@ void Pointer::decideAgain()
     m_on = on;
     stayInSight(on);
     if (on) {
+        // Nobody would find it at the edge.
+        if (std::exchange(m_aside, false))
+            toMiddle();
         m_takes.start();
     } else {
         m_takes.stop();

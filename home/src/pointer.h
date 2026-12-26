@@ -48,7 +48,7 @@ public:
     Q_INVOKABLE void choose(const QString &app, bool on);
     /// To the middle of the screen, where a new app is looked at first.
     Q_INVOKABLE void toMiddle();
-    /// To the edge, unless the arrows move it: where it rests, a game marks what lies under it.
+    /// Close to the edge, until the arrows move it: where it rests, a game marks what lies under it.
     Q_INVOKABLE void outOfTheWay();
     /// Presses Escape in the app, which closes a menu or a question there.
     Q_INVOKABLE void escape();
@@ -73,5 +73,5 @@ private:
     decide::Hand m_held;
     QSettings m_choices;
     QString m_app, m_window;
-    bool m_on = false;
+    bool m_on = false, m_aside = false;
 };
