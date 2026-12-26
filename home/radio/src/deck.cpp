@@ -83,6 +83,7 @@ void Deck::pause(bool is)
         // It is live. What would be kept meanwhile is old when one comes back, and costs the station and the line.
         m_again.stop();
         ++m_turn;
+        m_entries.clear();
         m_entry = -1;
         say({u"stop"_s});
         set(Paused);
@@ -171,12 +172,14 @@ void Deck::begin(bool net)
          << u"--input-ipc-client=fd://3"_s << u"--input-terminal=no"_s << u"--input-media-keys=no"_s << u"--input-default-bindings=no"_s << u"--msg-level=all=warn"_s
          // Only what is heard. Pictures and texts in a song or a station are more that could be broken.
          << u"--vid=no"_s << u"--sid=no"_s << u"--audio-display=no"_s << u"--force-window=no"_s << u"--autoload-files=no"_s << u"--cover-art-auto=no"_s
-         << u"--ao=pulse,null"_s << u"--audio-client-name=Radio and music"_s << u"--gapless-audio=weak"_s << u"--prefetch-playlist=yes"_s
+         << u"--ao=pulse,null"_s << u"--audio-client-name=Radio and music"_s << u"--gapless-audio=weak"_s
          // As loud as the song before, where that is written in it. Within an album what was quiet stays quiet.
          << u"--replaygain=album"_s << u"--demuxer-max-bytes=16MiB"_s << u"--demuxer-max-back-bytes=4MiB"_s;
     if (net) // A list of addresses that a station sends leads to other addresses, and to nothing else.
         line << u"--network-timeout=15"_s << u"--cache=yes"_s << u"--user-agent=CrumpetOS-Radio/1.0"_s
              << u"--demuxer-lavf-o=protocol_whitelist=[http,https,tcp,tls,crypto,data,httpproxy]"_s;
+    else // Not for a station: the second address in its list would be listened to as well, and go on after a stop.
+        line << u"--prefetch-playlist=yes"_s;
     m_process = new QProcess(this);
     m_process->setProcessChannelMode(QProcess::ForwardedChannels);
     m_process->setStandardInputFile(QProcess::nullDevice());
@@ -303,12 +306,30 @@ void Deck::hear(const QJsonObject &said)
             });
     } else if (event == "end-file"_L1) {
         const QString why = said[u"reason"].toString();
-        // "stop" is what was asked for, "redirect" a list that leads to the station.
-        if (said[u"playlist_entry_id"].toInt(-1) == m_entry && m_entries.contains(m_entry) && (why == "eof"_L1 || why == "error"_L1))
+        const int entry = said[u"playlist_entry_id"].toInt(-1);
+        // "stop" is what was asked for.
+        if (entry != m_entry || !m_entries.contains(entry) || (why != "eof"_L1 && why != "error"_L1 && why != "redirect"_L1))
+            return;
+        if (!track().station) {
+            if (why != "redirect"_L1)
+                over(why);
+            return;
+        }
+        m_entries.remove(entry);
+        if (why == "redirect"_L1) {
+            // A list of addresses that lead to the station. Their numbers follow each other. Nobody waits for more than
+            // a few of them.
+            const int first = said[u"playlist_insert_id"].toInt(-1), count = qMin(said[u"playlist_insert_num_entries"].toInt(1), 8);
+            for (int i = 0; first >= 0 && i < count; ++i)
+                m_entries[first + i] = m_at;
+        }
+        if (m_entries.isEmpty()) {
             over(why);
-        else if (why == "redirect"_L1)
-            // What comes has a number that nobody told.
-            m_entries[said[u"playlist_insert_id"].toInt(-1)] = m_at;
+        } else if (m_state == Playing) {
+            // mpv goes on to the next address by itself.
+            clear();
+            set(Opening);
+        }
     }
 }
 
@@ -317,7 +338,10 @@ void Deck::over(const QString &why)
     if (track().station) {
         m_state = Opening;
         clear();
+        m_entries.clear();
         m_entry = -1;
+        // Or it would go on with what else is in a list, and nobody could stop it.
+        say({u"stop"_s});
         if (m_tries < waits.size()) {
             m_again.start(waits[m_tries++]);
             Q_EMIT changed();

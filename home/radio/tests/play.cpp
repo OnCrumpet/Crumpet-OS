@@ -24,9 +24,12 @@ class Station : public QTcpServer
 {
 public:
     QByteArray sound, says = "Tin Lanterns - Evening Walk";
+    /// What "/list" says. Under "/gone" there is nothing.
+    QByteArray list;
     bool on = true;
     int listeners = 0, came = 0;
     QList<QTcpSocket *> lines;
+    QByteArrayList asked;
     explicit Station(const QByteArray &mp3) : sound(mp3)
     {
         listen(QHostAddress::LocalHost);
@@ -37,8 +40,14 @@ public:
             lines << line;
             connect(line, &QTcpSocket::disconnected, this, [this, line] { --listeners; lines.removeAll(line); line->deleteLater(); });
             connect(line, &QTcpSocket::readyRead, this, [this, line] {
-                line->readAll();
-                if (!on) {
+                const QByteArray path = line->readAll().split(' ').value(1);
+                asked << path;
+                if (path == "/list") {
+                    line->write("HTTP/1.1 200 OK\r\nContent-Type: audio/x-mpegurl\r\nContent-Length: " + QByteArray::number(list.size()) + "\r\nConnection: close\r\n\r\n" + list);
+                    line->disconnectFromHost();
+                    return;
+                }
+                if (!on || path == "/gone") {
                     line->write("HTTP/1.1 404 No\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
                     line->disconnectFromHost();
                     return;
@@ -210,6 +219,53 @@ private Q_SLOTS:
         station.on = true;
         deck.pause(false);
         QTRY_COMPARE_WITH_TIMEOUT(deck.state(), Deck::Playing, 20000);
+    }
+    void aStationIsAListOfAddresses()
+    {
+        QFile mp3(made(u"station.mp3"_s));
+        QVERIFY(mp3.open(QIODevice::ReadOnly));
+        Station station(mp3.readAll());
+        const QByteArray gone = station.address(u"/gone"_s).toLatin1() + '\n', live = station.address().toLatin1() + '\n';
+        Deck deck(noWall);
+        deck.waits = {};
+        QSignalSpy failed(&deck, &Deck::failed);
+        const QList<Track> tracks{{.station = true, .id = u"a"_s, .address = station.address(u"/list"_s), .title = u"Harbour"_s}};
+        // The first address leads nowhere, the second does.
+        station.list = "#EXTM3U\n" + gone + live;
+        deck.play(tracks, 0);
+        QTRY_COMPARE_WITH_TIMEOUT(deck.state(), Deck::Playing, 20000);
+        QCOMPARE(failed.size(), 0);
+        QVERIFY(station.asked.contains("/gone"));
+        QTRY_VERIFY(deck.place() > 0);
+        deck.pause(true);
+        QTRY_COMPARE(station.listeners, 0);
+        // The address that plays breaks: the next one is for that.
+        station.list = "#EXTM3U\n" + live + station.address(u"/second"_s).toLatin1() + '\n';
+        deck.pause(false);
+        QTRY_COMPARE_WITH_TIMEOUT(deck.state(), Deck::Playing, 20000);
+        QVERIFY(!station.asked.contains("/second"));
+        QCOMPARE(station.listeners, 1);
+        station.hangUp();
+        QTRY_VERIFY_WITH_TIMEOUT(station.asked.contains("/second") && deck.state() == Deck::Playing, 30000);
+        QCOMPARE(failed.size(), 0);
+        deck.pause(true);
+        QTRY_COMPARE(station.listeners, 0);
+        // None leads anywhere, and that is said once.
+        station.list = "#EXTM3U\n" + gone + gone;
+        deck.pause(false);
+        QTRY_COMPARE_WITH_TIMEOUT(failed.size(), 1, 20000);
+        QCOMPARE(deck.state(), Deck::Paused);
+        // There is a limit, and after it mpv does not go on by itself.
+        station.asked.clear();
+        station.list = "#EXTM3U\n" + gone.repeated(8) + live;
+        deck.pause(false);
+        QTRY_COMPARE_WITH_TIMEOUT(failed.size(), 2, 20000);
+        QCOMPARE(deck.state(), Deck::Paused);
+        // Whatever it began in the same moment ends too.
+        QTRY_COMPARE(station.listeners, 0);
+        deck.play({tracks.first(), {.station = true, .id = u"b"_s, .address = station.address(), .title = u"Moss"_s}}, 1);
+        QTRY_COMPARE_WITH_TIMEOUT(deck.state(), Deck::Playing, 20000);
+        QCOMPARE(station.listeners, 1);
     }
     void anAlbumPlaysToItsEnd()
     {
