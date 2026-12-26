@@ -116,5 +116,9 @@
  "Opens the settings where you add each child.": "Ouvre les réglages où vous ajoutez chaque enfant.",
  "Start with the children’s screens": "Commencer par les écrans des enfants",
  "The screen may go dark for a moment.": "L’écran peut devenir noir un instant.",
- "Nothing to remember. Apps can then change the system without asking, so add only ones you trust.": "Rien à retenir. Les applications peuvent alors modifier le système sans demander : n’ajoutez que celles de confiance."
+ "Nothing to remember. Apps can then change the system without asking, so add only ones you trust.": "Rien à retenir. Les applications peuvent alors modifier le système sans demander : n’ajoutez que celles de confiance.",
+ "Press the middle button": "Appuyer sur le bouton central",
+ "Hold the middle button": "Maintenir le bouton central",
+ "Try these buttons now, or press %1 to start.": "Essayez ces boutons maintenant, ou appuyez sur %1 pour commencer.",
+ "Press %1 on an app": "Appuyer sur %1 sur une application"
 }

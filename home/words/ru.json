@@ -129,7 +129,7 @@
  "Sharper video": "Более чёткое видео",
  "Improves 1080p video in the browser on a 4K screen. The graphics chip works harder, so the device can get warmer.": "Улучшает видео 1080p в браузере на экране 4K. Графический чип работает больше, поэтому устройство может сильнее нагреваться.",
  "Show before and after": "Показать до и после",
- "Left half as it was, right half sharper.": "Левая половина как была, правая чётче.",
+ "Left half as it was, right half sharper, with a yellow line between. A video without the line plays as it always did.": "Левая половина как была, правая чётче, между ними жёлтая линия. Видео без линии идёт как обычно.",
  "This does not work with the graphics chip in this device. Video plays as it always did.": "Это не работает с графическим чипом этого устройства. Видео показывается как раньше.",
  "The graphics chip was too slow for the last video, so it played as it always did.": "Графический чип оказался слишком медленным для последнего видео, поэтому оно показывалось как раньше.",
  "Play a video full screen in Crumpet Browser, then come back here to see how it did.": "Включите видео на весь экран в Crumpet Browser, а потом вернитесь сюда и посмотрите результат.",
@@ -600,5 +600,7 @@
  "Packages of your own": "Свои пакеты",
  "In the terminal, crumpet-os-update add PACKAGE adds one from Arch Linux, which is there after the next restart. “%1” under “%2” brings the terminal.": "В терминале команда crumpet-os-update add ПАКЕТ добавляет пакет из Arch Linux, доступный после следующего перезапуска. Терминал появится, если включить «%1» в разделе «%2».",
  "Playing: %1": "Сейчас играет: %1",
- "Playing now": "Сейчас играет"
+ "Playing now": "Сейчас играет",
+ "News": "Новости",
+ "News and talk stations from your country.": "Новостные и разговорные станции вашей страны."
 }

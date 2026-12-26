@@ -5,6 +5,7 @@
 #include <QFileSystemWatcher>
 #include <QGuiApplication>
 #include <QKeyEvent>
+#include <QSettings>
 #include <QSocketNotifier>
 #include <QWindow>
 #include <cstdlib>
@@ -22,6 +23,7 @@ struct Pads::Pad {
     bool ours = false; // no other program hears it
     QSocketNotifier *news = nullptr;
     decide::Buttons buttons;
+    QString which;
     input_absinfo x{}, y{};
     bool home = false; // its Home button is down
     int across = 0, down = 0;       // the stick
@@ -80,8 +82,10 @@ void Pads::look()
         auto *pad = new Pad;
         pad->file = file;
         input_id id{};
-        if (ioctl(file, EVIOCGID, &id) == 0)
+        if (ioctl(file, EVIOCGID, &id) == 0) {
             pad->buttons = decide::buttonsOf(id.vendor, id.product);
+            pad->which = u"%1:%2"_s.arg(id.vendor, 4, 16, u'0').arg(id.product, 4, 16, u'0');
+        }
         ioctl(file, EVIOCGABS(ABS_X), &pad->x);
         ioctl(file, EVIOCGABS(ABS_Y), &pad->y);
         pad->news = new QSocketNotifier(file, QSocketNotifier::Read);
@@ -146,8 +150,34 @@ void Pads::read(const QString &path)
     }
 }
 
+static QSettings kept()
+{
+    return QSettings(u"crumpet-home"_s, u"settings"_s);
+}
+
+void Pads::remember()
+{
+    m_remembers = true;
+    m_last = kept().value("controller").toString();
+    for (const Pad *pad : std::as_const(m_pads))
+        if (!m_last.isEmpty() && pad->which == m_last) {
+            takeUp(*pad);
+            break;
+        }
+}
+
+void Pads::nowLast(const QString &which)
+{
+    if (which == m_last)
+        return;
+    m_last = which;
+    if (m_remembers)
+        kept().setValue("controller", which);
+}
+
 void Pads::takeUp(const Pad &pad)
 {
+    nowLast(pad.which);
     QVariantMap now;
     if (!pad.buttons.ok.isEmpty())
         now = {{u"ok"_s, pad.buttons.ok}, {u"back"_s, pad.buttons.back}, {u"more"_s, pad.buttons.more}, {u"home"_s, pad.buttons.saysHome}};
@@ -159,6 +189,7 @@ void Pads::takeUp(const Pad &pad)
 
 void Pads::putDown()
 {
+    nowLast({});
     if (m_buttons.isEmpty())
         return;
     m_buttons.clear();

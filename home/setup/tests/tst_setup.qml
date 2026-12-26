@@ -53,7 +53,7 @@ Item {
         function look() {}
     }
     QtObject { id: things; property var plugged: []; property bool keyboard: false; property bool tvRemote: false }
-    QtObject { id: pads; signal homeButton(bool down); signal homeButtonGone }
+    QtObject { id: pads; property var buttons: ({}); signal homeButton(bool down); signal homeButtonGone }
     QtObject {
         id: aloud
         property bool on: false
@@ -300,6 +300,20 @@ Item {
             // Bigscreen has no home screens for children.
             device.ownHome = false
             verify(!told())
+        }
+        function test_theLastPageNamesTheButtonsInHand() {
+            window.open("ready")
+            const said = () => lines().list.map(line => line.label)
+            verify(said().includes("Press Home") && said().includes("Hold OK on an app"))
+            verify(window.about.includes("press OK to start"))
+            pads.buttons = { ok: "A", back: "B", more: "☰", home: false }
+            verify(said().includes("Press the middle button") && said().includes("Hold the middle button") && said().includes("Press ☰ on an app"))
+            verify(window.about.includes("press A to start"))
+            // Nintendo's has a button with a house on it.
+            pads.buttons = { ok: "A", back: "B", more: "+", home: true }
+            verify(said().includes("Press Home") && said().includes("Hold Home") && said().includes("Press + on an app"))
+            pads.buttons = ({})
+            verify(said().includes("Hold OK on an app"))
         }
         function test_aParentCanGoOnWithTheChildren() {
             window.open("ready")

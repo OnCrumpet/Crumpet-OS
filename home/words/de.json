@@ -129,7 +129,7 @@
  "Sharper video": "Schärferes Video",
  "Improves 1080p video in the browser on a 4K screen. The graphics chip works harder, so the device can get warmer.": "Verbessert 1080p-Videos im Browser auf einem 4K-Bildschirm. Der Grafikchip arbeitet mehr, das Gerät kann wärmer werden.",
  "Show before and after": "Vorher und nachher zeigen",
- "Left half as it was, right half sharper.": "Linke Hälfte wie bisher, rechte Hälfte schärfer.",
+ "Left half as it was, right half sharper, with a yellow line between. A video without the line plays as it always did.": "Linke Hälfte wie bisher, rechte Hälfte schärfer, dazwischen eine gelbe Linie. Ein Video ohne die Linie läuft wie immer.",
  "This does not work with the graphics chip in this device. Video plays as it always did.": "Das funktioniert mit dem Grafikchip dieses Geräts nicht. Videos laufen wie bisher.",
  "The graphics chip was too slow for the last video, so it played as it always did.": "Der Grafikchip war für das letzte Video zu langsam, darum lief es wie bisher.",
  "Play a video full screen in Crumpet Browser, then come back here to see how it did.": "Spiele in Crumpet Browser ein Video im Vollbild ab und sieh dann hier nach, wie es lief.",
@@ -600,5 +600,7 @@
  "Packages of your own": "Eigene Pakete",
  "In the terminal, crumpet-os-update add PACKAGE adds one from Arch Linux, which is there after the next restart. “%1” under “%2” brings the terminal.": "Im Terminal holt crumpet-os-update add PAKET eines aus Arch Linux. Es ist nach dem nächsten Neustart da. „%1“ unter „%2“ zeigt das Terminal.",
  "Playing: %1": "Läuft gerade: %1",
- "Playing now": "Läuft gerade"
+ "Playing now": "Läuft gerade",
+ "News": "Nachrichten",
+ "News and talk stations from your country.": "Sender mit Nachrichten und Gesprächen aus deinem Land."
 }

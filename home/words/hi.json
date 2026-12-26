@@ -129,7 +129,7 @@
  "Sharper video": "अधिक स्पष्ट वीडियो",
  "Improves 1080p video in the browser on a 4K screen. The graphics chip works harder, so the device can get warmer.": "4K स्क्रीन पर ब्राउज़र के 1080p वीडियो को बेहतर बनाता है। ग्राफ़िक्स चिप ज़्यादा काम करती है, इसलिए डिवाइस ज़्यादा गर्म हो सकता है।",
  "Show before and after": "पहले और बाद में दिखाएँ",
- "Left half as it was, right half sharper.": "बायाँ आधा पहले जैसा, दायाँ आधा अधिक स्पष्ट।",
+ "Left half as it was, right half sharper, with a yellow line between. A video without the line plays as it always did.": "बायाँ आधा पहले जैसा, दायाँ आधा अधिक स्पष्ट, बीच में एक पीली रेखा। जिस वीडियो में रेखा न दिखे, वह हमेशा की तरह चलता है।",
  "This does not work with the graphics chip in this device. Video plays as it always did.": "यह इस डिवाइस की ग्राफ़िक्स चिप के साथ काम नहीं करता। वीडियो पहले की तरह चलता है।",
  "The graphics chip was too slow for the last video, so it played as it always did.": "पिछले वीडियो के लिए ग्राफ़िक्स चिप बहुत धीमी थी, इसलिए वह पहले की तरह चला।",
  "Play a video full screen in Crumpet Browser, then come back here to see how it did.": "Crumpet Browser में कोई वीडियो पूरी स्क्रीन पर चलाएँ, फिर नतीजा देखने के लिए यहाँ लौटें।",
@@ -600,5 +600,7 @@
  "Packages of your own": "आपके अपने पैकेज",
  "In the terminal, crumpet-os-update add PACKAGE adds one from Arch Linux, which is there after the next restart. “%1” under “%2” brings the terminal.": "टर्मिनल में crumpet-os-update add PACKAGE, Arch Linux से एक पैकेज जोड़ता है, जो अगली बार रीस्टार्ट करने के बाद मिलता है। “%2” में “%1” चालू करने पर टर्मिनल दिखता है।",
  "Playing: %1": "अभी चल रहा है: %1",
- "Playing now": "अभी चल रहा है"
+ "Playing now": "अभी चल रहा है",
+ "News": "समाचार",
+ "News and talk stations from your country.": "आपके देश के समाचार और बातचीत वाले स्टेशन।"
 }

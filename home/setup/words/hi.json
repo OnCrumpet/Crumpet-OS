@@ -116,5 +116,9 @@
  "Opens the settings where you add each child.": "वह सेटिंग खोलता है जहाँ आप हर बच्चे को जोड़ते हैं।",
  "Start with the children’s screens": "बच्चों की होम स्क्रीन से शुरू करें",
  "The screen may go dark for a moment.": "स्क्रीन थोड़ी देर के लिए काली हो सकती है।",
- "Nothing to remember. Apps can then change the system without asking, so add only ones you trust.": "कुछ याद नहीं रखना है। तब ऐप बिना पूछे सिस्टम बदल सकते हैं, इसलिए केवल भरोसेमंद ऐप जोड़ें।"
+ "Nothing to remember. Apps can then change the system without asking, so add only ones you trust.": "कुछ याद नहीं रखना है। तब ऐप बिना पूछे सिस्टम बदल सकते हैं, इसलिए केवल भरोसेमंद ऐप जोड़ें।",
+ "Press the middle button": "बीच वाला बटन दबाएँ",
+ "Hold the middle button": "बीच वाला बटन दबाए रखें",
+ "Try these buttons now, or press %1 to start.": "ये बटन अभी आज़माएँ, या शुरू करने के लिए %1 दबाएँ।",
+ "Press %1 on an app": "किसी ऐप पर %1 दबाएँ"
 }
