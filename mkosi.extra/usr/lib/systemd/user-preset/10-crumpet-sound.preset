@@ -1,0 +1,3 @@
+# Without a word here, every service of a package starts with whoever signs in. This one comes with a library,
+# plays notes from a keyboard, and takes the sound card for itself: after some restarts nothing else had sound.
+disable fluidsynth.service
