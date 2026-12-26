@@ -76,9 +76,11 @@ void Phone::setApp(Who who)
         return;
     }
     const QString name = who == Who::Grown ? nameOfIt() : QString();
-    if (name == m_app)
+    const bool grown = who == Who::Grown;
+    if (name == m_app && grown == m_grown)
         return;
     m_app = name;
+    m_grown = grown;
     Q_EMIT appChanged();
 }
 

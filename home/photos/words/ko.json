@@ -46,5 +46,8 @@
  "Sound": "소리",
  "Subtitles": "자막",
  "None": "없음",
- "Down: sound and subtitles": "아래: 소리와 자막"
+ "Down: sound and subtitles": "아래: 소리와 자막",
+ "Put on home screen": "홈 화면에 설정",
+ "This photo is behind the home screen now": "이 사진이 홈 화면의 배경이 되었습니다",
+ "This photo could not be put on the home screen": "이 사진을 홈 화면에 설정할 수 없습니다"
 }

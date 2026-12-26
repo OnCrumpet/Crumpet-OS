@@ -46,5 +46,8 @@
  "Sound": "声音",
  "Subtitles": "字幕",
  "None": "无",
- "Down: sound and subtitles": "下：声音和字幕"
+ "Down: sound and subtitles": "下：声音和字幕",
+ "Put on home screen": "设为主屏幕背景",
+ "This photo is behind the home screen now": "这张照片现在是主屏幕背景",
+ "This photo could not be put on the home screen": "无法将这张照片设为主屏幕背景"
 }

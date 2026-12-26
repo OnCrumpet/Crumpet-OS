@@ -246,10 +246,15 @@ FocusScope {
             { kind: "switch", label: qsTr("12-hour clock"), value: device.halfDays, run: () => device.halfDays = !device.halfDays }]
     }
     readonly property var colours: ({ orange: qsTr("Orange"), gold: qsTr("Gold"), green: qsTr("Green"), blue: qsTr("Blue"), violet: qsTr("Violet"), pink: qsTr("Pink") })
+    readonly property string photos: "io.github.oncrumpet.photos"
     function homeLines() {
         return [
             { label: qsTr("Colour"), about: qsTr("Of what stands out, here and on the home screen."), sign: "dot", tint: Look.deepAccent, says: colours[device.colour] || colours.orange,
               run: () => ask({ title: qsTr("Colour"), choices: Object.keys(colours).map(name => ({ kind: "choice", label: colours[name], sign: "dot", tint: Look.colours[name][1], value: name === device.colour, run: () => device.colour = name })) }) },
+            ...(device.behind || apps.has(photos) ? [{ label: qsTr("Picture behind the home screen"), sign: "photos", about: device.contrast ? qsTr("Not shown while high contrast is on.") : qsTr("One of your own photos."),
+              run: () => ask({ title: qsTr("Picture behind the home screen"), text: apps.has(photos) ? qsTr("Open a photo in Photos, press OK and choose “Put on home screen”.") : "", choices: [
+                  ...(apps.has(photos) ? [{ label: qsTr("Open Photos"), sign: "photos", run: () => apps.start(photos) }] : []),
+                  ...(device.behind ? [{ label: qsTr("Take the picture away"), sign: "bin", run: () => device.clearBehind() }] : [])] }) }] : []),
             { kind: "switch", label: qsTr("Less movement"), about: qsTr("Things change at once instead of sliding."), value: device.calm, run: () => device.calm = !device.calm },
             { kind: "switch", label: qsTr("Show “Get started”"), about: qsTr("A row with a few things to add to a new device."), value: device.suggests, run: () => device.suggests = !device.suggests },
             { kind: "switch", label: qsTr("Show system tools"), about: qsTr("A last row with the programs that came with the system, such as a terminal. Most need a mouse."), value: device.showTools, run: () => device.showTools = !device.showTools },

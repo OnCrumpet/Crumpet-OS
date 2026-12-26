@@ -46,5 +46,8 @@
  "Sound": "الصوت",
  "Subtitles": "الترجمة",
  "None": "بدون",
- "Down: sound and subtitles": "أسفل: الصوت والترجمة"
+ "Down: sound and subtitles": "أسفل: الصوت والترجمة",
+ "Put on home screen": "وضع على الشاشة الرئيسية",
+ "This photo is behind the home screen now": "هذه الصورة الآن خلف الشاشة الرئيسية",
+ "This photo could not be put on the home screen": "تعذّر وضع هذه الصورة على الشاشة الرئيسية"
 }

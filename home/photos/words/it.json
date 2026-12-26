@@ -46,5 +46,8 @@
  "Sound": "Audio",
  "Subtitles": "Sottotitoli",
  "None": "Nessuno",
- "Down: sound and subtitles": "Giù: audio e sottotitoli"
+ "Down: sound and subtitles": "Giù: audio e sottotitoli",
+ "Put on home screen": "Metti nella schermata Home",
+ "This photo is behind the home screen now": "Questa foto è ora lo sfondo della schermata Home",
+ "This photo could not be put on the home screen": "Impossibile mettere questa foto nella schermata Home"
 }

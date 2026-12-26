@@ -41,6 +41,8 @@ FocusScope {
         playing ? { sign: "pause", text: qsTr("Pause"), run: () => page.playing = false } : { sign: "photos", text: qsTr("Slideshow"), run: () => page.play() },
     ], front.photo.video ? [] : [{ sign: "zoom", text: qsTr("Larger"), run: () => page.larger() }], [
         { sign: "turn", text: qsTr("Turn"), run: () => { library.turn(page.index); page.front.load(page.index) } },
+        // Not for a child: it is the grown-ups' home screen.
+        ...(phone.grown && !front.photo.video && !front.failed ? [{ sign: "home", text: qsTr("Put on home screen"), run: () => homePicture.use(page.front.photo.path, page.front.photo.turn || 0) }] : []),
         { sign: "settings", text: qsTr("Slideshow settings"), run: () => page.askSettings() }
     ])
 
@@ -189,6 +191,10 @@ FocusScope {
     Timer { id: rest; interval: 600000; running: page.visible && !page.playing && !film.playing; onTriggered: page.play() }
     Binding { target: device; property: "awake"; value: page.visible && page.playing }
 
+    Connections {
+        target: homePicture
+        function onDone(well) { page.tell(well ? qsTr("This photo is behind the home screen now") : qsTr("This photo could not be put on the home screen")) }
+    }
     Connections {
         target: film
         function onEnded(how) {

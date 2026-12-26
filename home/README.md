@@ -40,6 +40,10 @@ Escape, and pressed again within six seconds it leads home. Other browsers and f
 Moving and pressing make small sounds, never over an app or while something plays. Settings > Sound
 turns them off. They are soft vibraphone notes in the key of the music; [clicks/](clicks/README.md) says which.
 Settings > Home screen has the colour of what stands out. The colours are in `ui/Look.qml`.
+A picture of one's own can be behind the home screen: open a photo in Crumpet Photos, press OK and choose "Put on home screen". It is
+darkened as much as the words on it need (`src/behind.h`). Photos writes a copy to `~/.local/share/crumpet-home/behind.jpg`, without the
+place and date in the photo, so it stays when the stick is pulled out. A picture put there by hand works too. Children do not see it, and it
+is not shown behind the settings or with high contrast. The same page takes it away.
 
 **A small second picture.** In the quick menu, "Small picture in a corner" makes an app that is open small,
 over whatever is opened next: a camera or a stream during a film or a game. The remote stays with the large

@@ -46,5 +46,8 @@
  "Sound": "Som",
  "Subtitles": "Legendas",
  "None": "Nenhuma",
- "Down: sound and subtitles": "Para baixo: som e legendas"
+ "Down: sound and subtitles": "Para baixo: som e legendas",
+ "Put on home screen": "Colocar na tela inicial",
+ "This photo is behind the home screen now": "Esta foto agora é o fundo da tela inicial",
+ "This photo could not be put on the home screen": "Não foi possível colocar esta foto na tela inicial"
 }
