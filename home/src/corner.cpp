@@ -28,7 +28,8 @@ Corner::Corner(Windows *windows, Apps *apps, Playing *playing, std::function<boo
         keeper();
         const QString front = m_windows->front();
         // A child may open the same app anew. One that comes by itself while nobody has the TV stays silent.
-        if (const Whose its = m_windows->whose(front); !m_nobody && !m_silent.nobody() && m_silent.has(its.app, its.unit))
+        // So does one that a child may not have, in the moment before it leaves the front.
+        if (const Whose its = m_windows->whose(front); !m_nobody && !m_silent.nobody() && m_silent.has(its.app, its.unit) && !m_windows->aboutWindow(front).isEmpty())
             release();
         if (m_large.isEmpty() || (!m_there && front != m_large))
             return;
