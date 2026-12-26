@@ -72,7 +72,10 @@
    "mi piacerebbe vedere",
    "mi piacerebbe guardare",
    "mi faresti vedere",
-   "fai vedere"
+   "fai vedere",
+   "avvia un",
+   "lancia un",
+   "fai partire un"
   ],
   "want": [
    "cerca",
@@ -1562,5 +1565,8 @@
   "scopa",
   "uno",
   "minecraft"
+ ],
+ "titlesAlone": [
+  "la canzone di natale"
  ]
 }

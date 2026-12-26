@@ -45,10 +45,6 @@
    "khojo",
    "mujhe chahiye",
    "muje chahiye",
-   "mujhe",
-   "muje",
-   "hume",
-   "hamein",
    "google par",
    "google pe",
    "google par search karo",
@@ -63,7 +59,13 @@
    "kya tum mujhe",
    "kya tum muje",
    "kya main",
-   "kya hum"
+   "kya hum",
+   "mujhko chahiye",
+   "mujhey chahiye",
+   "kya aap mujhko",
+   "kya aap mujhey",
+   "kya tum mujhko",
+   "kya tum mujhey"
   ],
   "polite": [
    "नमस्ते",
@@ -130,7 +132,24 @@
    "kya hum",
    "bhaiya",
    "kripya mujhe",
-   "kripya muje"
+   "kripya muje",
+   "mujhko",
+   "mujhey",
+   "kya aap mujhko",
+   "kya aap mujhey",
+   "kya tum mujhko",
+   "kya tum mujhey",
+   "kripya mujhko",
+   "kripya mujhey",
+   "mai",
+   "hame",
+   "humko",
+   "hamko",
+   "beta",
+   "ok google",
+   "okay google",
+   "hey google",
+   "ओके गूगल"
   ],
   "get": [
    "इंस्टॉल करो",
@@ -207,7 +226,13 @@
    "khol sakte hai",
    "khol sakti hain",
    "khol sakti hai",
-   "khol sakte ho"
+   "khol sakte ho",
+   "kholdo",
+   "kholde",
+   "khol sakte h",
+   "khol sakti h",
+   "me jao",
+   "mein jao"
   ],
   "hear": [
    "बजाओ",
@@ -386,13 +411,30 @@
    "suna sakte hai",
    "laga do bhai",
    "chala do bhai",
-   "laga",
-   "chala",
    "baja sakte hain",
    "baja sakte hai",
    "chala sakte ho",
    "laga sakte ho",
-   "baja sakte ho"
+   "baja sakte ho",
+   "bajado",
+   "chalado",
+   "lagado",
+   "sunado",
+   "sunna h",
+   "abhi sunna h",
+   "sunni h",
+   "sunne h",
+   "sunna chahte h",
+   "lagade",
+   "chalade",
+   "bajade",
+   "sunade",
+   "chala sakte h",
+   "laga sakte h",
+   "suna sakte h",
+   "baja sakte h",
+   "bajaiye",
+   "sunaiye"
   ],
   "see": [
    "दिखाओ",
@@ -469,7 +511,18 @@
    "dikha",
    "dikha sakte ho",
    "dekhna hai mujhe",
-   "dekhna hai muje"
+   "dekhna hai muje",
+   "dekhna hai mujhko",
+   "dekhna hai mujhey",
+   "dikhado",
+   "dekhna h",
+   "dekhni h",
+   "abhi dekhna h",
+   "dekhne h",
+   "dekhna chahte h",
+   "dikhade",
+   "dikha sakte h",
+   "dikhaiye"
   ],
   "want": [
    "ढूंढो",
@@ -544,7 +597,12 @@
    "google par dhoondo",
    "google karo",
    "google par search kar do",
-   "google pe search kar do"
+   "google pe search kar do",
+   "khelna h",
+   "dhunddo",
+   "khelni h",
+   "khelne h",
+   "khelna chahte h"
   ],
   "polite": [
    "कृपया",
@@ -605,7 +663,9 @@
    "download kijiye",
    "download karna hai",
    "download kar dijiye",
-   "download"
+   "download",
+   "install karna h",
+   "download karna h"
   ]
  },
  "articles": [
@@ -789,7 +849,13 @@
   "यू ट्यूब पे",
   "youtube pe",
   "youtube par",
-  "यूट्यूब मे"
+  "यूट्यूब मे",
+  "youtube me",
+  "youtube mein",
+  "yt pe",
+  "yt par",
+  "yt me",
+  "youtube se"
  ],
  "i": [
   "मैं",
@@ -863,7 +929,8 @@
    "photos",
    "tasveeren",
    "tasveer",
-   "gallery"
+   "gallery",
+   "photo gallery"
   ],
   "films": [
    "फिल्म",
@@ -917,7 +984,12 @@
    "samay",
    "time",
    "alarm",
-   "timer"
+   "timer",
+   "mosam",
+   "mousam",
+   "mosam ka haal",
+   "mousam ka haal",
+   "ghadi"
   ],
   "browser": [
    "इंटरनेट",
@@ -953,7 +1025,8 @@
    "file",
    "meri files",
    "pen drive",
-   "download"
+   "download",
+   "file manager"
   ],
   "help": [
    "मदद",
@@ -1038,7 +1111,16 @@
   "mein kya time",
   "me kya time",
   "temperature",
-  "taapman"
+  "taapman",
+  "mosam",
+  "mousam",
+  "aaj ka mosam",
+  "aaj ka mousam",
+  "me kitne baje hai",
+  "tapman",
+  "taapmaan",
+  "tapmaan",
+  "ghadi"
  ],
  "little": [
   "का",
@@ -1114,7 +1196,12 @@
    "aawaz",
    "volume",
    "sound",
-   "mute"
+   "mute",
+   "awaj",
+   "avaaz",
+   "aawaj",
+   "awaaj",
+   "avaz"
   ],
   "picture": [
    "स्क्रीन",
@@ -1349,7 +1436,9 @@
   "yaad dilao",
   "yaad dila",
   "minute baad",
-  "ghante baad"
+  "ghante baad",
+  "mujhko jagao",
+  "mujhey jagao"
  ],
  "changes": [
   "कनेक्ट",
@@ -1463,7 +1552,12 @@
    "awaz",
    "sound",
    "aawaz",
-   "avaj"
+   "avaj",
+   "awaj",
+   "avaaz",
+   "aawaj",
+   "awaaj",
+   "avaz"
   ],
   "picture": [
    "स्क्रीन",
@@ -1603,7 +1697,72 @@
    "avaj kam hai",
    "aawaz kam hai",
    "sunai nahi",
-   "sunai nahin"
+   "sunai nahin",
+   "awaj",
+   "avaaz",
+   "aawaj",
+   "awaaj",
+   "avaz",
+   "awaj nahi",
+   "avaaz nahi",
+   "aawaj nahi",
+   "awaaj nahi",
+   "avaz nahi",
+   "awaj badha",
+   "avaaz badha",
+   "aawaj badha",
+   "awaaj badha",
+   "avaz badha",
+   "awaj kam",
+   "avaaz kam",
+   "aawaj kam",
+   "awaaj kam",
+   "avaz kam",
+   "awaj tez",
+   "avaaz tez",
+   "aawaj tez",
+   "awaaj tez",
+   "avaz tez",
+   "awaj dhimi",
+   "avaaz dhimi",
+   "aawaj dhimi",
+   "awaaj dhimi",
+   "avaz dhimi",
+   "awaj band",
+   "avaaz band",
+   "aawaj band",
+   "awaaj band",
+   "avaz band",
+   "awaj nahin",
+   "avaaz nahin",
+   "aawaj nahin",
+   "awaaj nahin",
+   "avaz nahin",
+   "awaj dheere",
+   "avaaz dheere",
+   "aawaj dheere",
+   "awaaj dheere",
+   "avaz dheere",
+   "awaj nahi aa",
+   "avaaz nahi aa",
+   "aawaj nahi aa",
+   "awaaj nahi aa",
+   "avaz nahi aa",
+   "awaj nahin aa",
+   "avaaz nahin aa",
+   "aawaj nahin aa",
+   "awaaj nahin aa",
+   "avaz nahin aa",
+   "awaj bahut kam",
+   "avaaz bahut kam",
+   "aawaj bahut kam",
+   "awaaj bahut kam",
+   "avaz bahut kam",
+   "awaj kam hai",
+   "avaaz kam hai",
+   "aawaj kam hai",
+   "awaaj kam hai",
+   "avaz kam hai"
   ],
   "picture": [
    "अक्षर बड़े",
@@ -1961,7 +2120,19 @@
   "chalo",
   "kripya",
   "zara",
-  "jara"
+  "jara",
+  "mujhe",
+  "muje",
+  "hume",
+  "hamein",
+  "hame",
+  "humko",
+  "hamko",
+  "mai",
+  "main",
+  "hum",
+  "yaar",
+  "beta"
  ],
  "fillers": [
   "है",
@@ -2165,7 +2336,9 @@
   "connect",
   "pe",
   "aaj ki",
-  "kar dijiye"
+  "kar dijiye",
+  "mujhko",
+  "mujhey"
  ],
  "fresh": [
   "आज",
@@ -2241,7 +2414,8 @@
   "time",
   "samay",
   "kitne baj",
-  "time kya hai"
+  "time kya hai",
+  "ghadi"
  ],
  "sky": [
   "बारिश",
@@ -2265,7 +2439,10 @@
   "garmi",
   "temperature",
   "taapman",
-  "chhata"
+  "chhata",
+  "tapman",
+  "taapmaan",
+  "tapmaan"
  ],
  "live": [
   "लाइव",
@@ -2439,7 +2616,9 @@
   "par",
   "pe",
   "internet",
-  "hume"
+  "hume",
+  "mujhko",
+  "mujhey"
  ],
  "appWords": [
   "ऐप",
@@ -2537,7 +2716,12 @@
   "download",
   "gana",
   "gaana",
-  "music"
+  "music",
+  "awaj",
+  "avaaz",
+  "aawaj",
+  "awaaj",
+  "avaz"
  ],
  "how": [
   "कैसे",
@@ -2646,7 +2830,12 @@
   "gaane",
   "gane",
   "awaaz",
-  "awaz"
+  "awaz",
+  "awaj",
+  "avaaz",
+  "aawaj",
+  "awaaj",
+  "avaz"
  ],
  "toPlay": [],
  "phones": [
@@ -2722,5 +2911,17 @@
   "carrom",
   "sudoku",
   "mario"
+ ],
+ "titlesAlone": [
+  "zara zara",
+  "chalo dilli",
+  "bhai bhai",
+  "dekho na",
+  "hume tumse pyaar kitna",
+  "humein tumse pyaar kitna",
+  "mere liye tum kaafi ho",
+  "mujhe haq hai",
+  "mujhe pyar hua",
+  "mujhe jeene do"
  ]
 }

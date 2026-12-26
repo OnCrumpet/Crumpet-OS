@@ -923,7 +923,9 @@
    "j'entends pas",
    "c'est trop bas",
    "trop bas",
-   "on entend rien"
+   "on entend rien",
+   "enlève le son",
+   "enlever le son"
   ],
   "picture": [
    "image est",
@@ -1622,5 +1624,8 @@
   "belote",
   "uno",
   "minecraft"
+ ],
+ "titlesAlone": [
+  "la chanson de noël"
  ]
 }

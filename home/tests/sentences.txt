@@ -2947,7 +2947,7 @@ ko|지금 TV 뭐해|^app:live
 ko|TV 뭐해|^app:live
 ko|TV 뭐 해?|^app:live
 ko|영화 추천해줘요|^app:films
-ko|영화 하나 틀어줘|^app:films!
+ko|영화 하나 틀어줘|^app:films
 ko|노래 하나 틀어줘|^app:radio!
 ko|드라마 하나 틀어줘|^video:드라마
 ko|노래 한 곡 틀어줘|^app:radio!
@@ -3181,7 +3181,7 @@ ja|スピーカーをつなぎたい|^place:bluetooth
 ja|暗すぎる|^place:picture
 ja|チャイルドロック|^place:children
 ja|ストップウォッチ|^app:weather
-ko|우리 영화|^video:우리 영화
+ko|우리 영화|^app:films > video:우리 영화
 ko|한국말로 바꿔줘|^place:place
 ko|뽀로로 보고 싶구나|^video:뽀로로
 ko|구해줘|^video:구해줘
@@ -3307,7 +3307,7 @@ en|play thunder and rain|^video:thunder and rain
 en|play Speed and Sound|^video:Speed and Sound
 en|play dirty dancing|^video:dirty dancing
 en|start up youtube|^web:start up youtube
-en|show dogs|^video:dogs
+en|show dogs|^video:show dogs
 en|what games are on today|^app:live
 en|is there a game on tonight|^app:live
 en|are there any games on today|^app:live > web:are there any games on today > video:are there any games on today
@@ -3318,4 +3318,98 @@ de|spiel Donner und Regen|^video:Donner und Regen
 en|play jazz and turn up the music|^radio:jazz > place:sound
 en|open house music|^radio:dance!
 en|play some calm music|^radio:calm!
-fr|enlève le son|^video:enlève le son
+fr|enlève le son|^place:sound
+# Of the repairs after it.
+zh|播放轻松的音乐|^radio:calm!
+zh|放轻松的音乐|^radio:calm!
+zh|放輕鬆的音樂|^radio:calm!
+zh|小爱同学放轻松的音乐|^radio:calm!
+zh|播放放轻松|^video:放轻松
+zh|打开飞机大战|^market:飞机大战
+zh|打开火车模拟器|^market:火车模拟器
+en|uninstall pluto tv|^app:market
+en|delete tunein radio|^app:market
+en|delete the radio app|^app:market
+en|remove the bbc news app|^app:market
+en|uninstall volume booster|^app:market
+de|lösche rtl plus|^app:market
+fr|supprime molotov tv|^app:market
+pt|desinstala o pluto tv|^app:market
+es|borra el sonido|^place:sound
+ja|TikTok消したい|^app:market
+hi|kya hua tera wada bajao|^video:kya hua tera wada > web:kya hua tera wada
+hi|kaise mujhe tum mil gayi bajao|^video:kaise mujhe tum mil gayi > web:kaise mujhe tum mil gayi
+hi|kahan ho tum bajao|^video:kahan ho tum > web:kahan ho tum
+hi|hume tumse pyaar kitna|^video:hume tumse pyaar kitna
+hi|ek ladki ko dekha toh aisa laga|^video:ek ladki ko dekha toh aisa laga
+hi|mann laga|^video:mann laga
+es|pon música y súbele|^app:radio > place:sound
+es|pon jazz y súbele|^radio:jazz > place:sound
+it|metti musica e alza|^app:radio > place:sound
+pt|coloca música e aumenta|^app:radio > place:sound
+de|spiel musik und lauter|^app:radio > place:sound
+ru|включи музыку и погромче|^app:radio > place:sound
+en|play music and louder|^app:radio > place:sound
+fr|mets du jazz et monte|^radio:jazz > place:sound
+ko|우리 영화 보자|^app:films
+ko|영화 틀어줘|^app:films
+ko|영화 켜줘|^app:films
+ko|영화 열어줘|^app:films!
+ja|映画かけて|^app:films
+ja|映画つけて|^app:films
+fr|lance un film|^app:films
+fr|lance le film|^app:films
+de|mach einen film an|^app:films
+de|film starten|^app:films
+de|öffne filme|^app:films!
+en|start a movie|^app:films
+en|open films|^app:films!
+en|open movies|^app:films
+ru|запусти фильм|^app:films
+es|inicia la película|^app:films
+pt|inicia o filme|^app:films
+it|avvia un film|^app:films
+en|the christmas song|^video:the christmas song
+en|play the christmas song|^video:the christmas song
+es|canción de navidad|^video:canción de navidad
+es|canciones de navidad|^radio:christmas!
+hi|photo gallery kholo|^app:photos!
+en|open photo gallery|^app:photos!
+en|open file manager|^app:files!
+hi|file manager kholo|^app:files!
+hi|beta ramayan laga do|^video:ramayan
+hi|mosam kaisa hai|^app:weather
+hi|aaj ka mosam|^app:weather
+hi|awaj kam kar do|^place:sound
+hi|aawaj badhao|^place:sound
+hi|youtube me gana lagao|^video:gana
+hi|youtube mein cartoon dikhao|^video:cartoon
+hi|yt pe arijit|^video:arijit
+hi|sholay lagado|^video:sholay
+hi|sholay dikhado|^video:sholay
+hi|arijit ke gane chalado|^video:arijit ke gane
+hi|gana bajado|^app:radio!
+hi|youtube kholdo|^video:!
+hi|settings me jao|^place:!
+hi|ghadi dikhao|^app:weather
+hi|mujhe doremon dekhna h|^video:doremon
+ja|アンパンマンが見たい|^video:アンパンマン
+ru|пагода в китае|^video:пагода в китае
+en|hey Google, play jazz|^radio:jazz!
+ko|영화|^app:films!
+en|films please|^app:films
+en|youtube and play some jazz|^video:some jazz
+de|YouTube und zeig mir Katzen|^video:Katzen
+de|Hallo Fernseher, ich möchte gerne Tatort schauen|^video:Tatort
+pt|abre os filmes|^app:films!
+pt|abre o app de filmes|^app:films!
+it|apri i film|^app:films!
+fr|ouvre films|^app:films!
+ru|что можно посмотреть|^video:что можно посмотреть
+en|start the movie|^app:films
+de|starte einen film|^app:films
+es|abre películas|^app:films!
+hi|film kholo|^app:films
+hi|avaaz kam karo|^place:sound
+en|open my movies|^app:films!
+pt|apaga a luz|^video:apaga a luz

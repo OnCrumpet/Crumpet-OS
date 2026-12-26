@@ -409,7 +409,8 @@
    "pictures and photos",
    "gallery",
    "images",
-   "pics"
+   "pics",
+   "photo gallery"
   ],
   "films": [
    "movies",
@@ -471,7 +472,8 @@
    "download folder",
    "usb drive",
    "memory stick",
-   "flash drive"
+   "flash drive",
+   "file manager"
   ],
   "help": [
    "help",
@@ -931,7 +933,8 @@
   "radio rebel",
   "the dark pictures",
   "can you hear me",
-  "hello can you hear me"
+  "hello can you hear me",
+  "the christmas song"
  ],
  "plays": [
   "play a game of",
@@ -1946,5 +1949,11 @@
   "pacman",
   "minecraft",
   "tic tac toe"
+ ],
+ "titlesAlone": [
+  "play dirty",
+  "start up",
+  "show dogs",
+  "open house"
  ]
 }

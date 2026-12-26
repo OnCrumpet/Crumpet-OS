@@ -926,7 +926,8 @@
    "volumen está muy bajo",
    "muy bajito",
    "no escucho nada",
-   "más bajito"
+   "más bajito",
+   "borra el sonido"
   ],
   "picture": [
    "pantalla se ve",
@@ -1612,5 +1613,8 @@
   "dominó",
   "uno",
   "minecraft"
+ ],
+ "titlesAlone": [
+  "canción de navidad"
  ]
 }

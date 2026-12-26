@@ -1295,7 +1295,9 @@
   "fechar",
   "parar",
   "sair",
-  "apaga"
+  "apaga",
+  "apagar",
+  "apague"
  ],
  "listens": [
   "ouvir",
@@ -1789,7 +1791,9 @@
   "desinstalar",
   "desinstala",
   "excluir",
-  "deletar"
+  "deletar",
+  "apaga",
+  "apagar"
  ],
  "onWeb": [
   "na internet",
@@ -1805,5 +1809,8 @@
   "dominó",
   "uno",
   "minecraft"
+ ],
+ "titlesAlone": [
+  "canção de natal"
  ]
 }

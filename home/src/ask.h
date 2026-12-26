@@ -44,7 +44,7 @@ private:
         bool together = false; ///< written without spaces between the words, or with ones that say little
         bool splits = false;   ///< l'opéra is two words
         QList<Phrase> start, end;
-        QStringList articles, joins, joinsOrTitle, wishes, goTo, I, thens, after, little, titles, beside, youTube, onYouTube, youTubeMusic, asks, games, weather, timers, plays, channels, programs,
+        QStringList articles, joins, joinsOrTitle, wishes, goTo, I, thens, after, little, titles, titlesAlone, beside, youTube, onYouTube, youTubeMusic, asks, games, weather, timers, plays, channels, programs,
             changes, off, listens, stations, youTubeApps, stays, sounds,
             offAtEnd, fillers, fresh, clock, sky, live, mine, anyGame, appWords, gets, installs, searches, keeps, media,
             how, match, anyApp, videos, toPlay, gameNames, phones, shares, removes, onWeb;
