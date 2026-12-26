@@ -499,57 +499,40 @@ double pointerSpeed(qint64 held)
     return 0.08 + 0.72 * far * far;
 }
 
-qint64 heldBefore(qint64 before, qint64 press, qint64 pause)
+double Aim::press(int way)
 {
-    // Whoever stops for longer looks where it is, and wants the slow start again. So does who held the
-    // arrow and is almost there: only short presses add up, and never to the full speed.
-    return press < 400 && pause < 600 ? std::min<qint64>(before + 200, 900) : 0;
-}
-
-static Hand::Key opposite(Hand::Key arrow)
-{
-    switch (arrow) {
-    case Hand::Up:
-        return Hand::Down;
-    case Hand::Down:
-        return Hand::Up;
-    case Hand::Left:
-        return Hand::Right;
-    case Hand::Right:
-        return Hand::Left;
-    default:
-        return Hand::Ok;
-    }
+    m_run = way == m_way ? m_run + 1 : 1;
+    if (m_way == -way)
+        m_step = std::max(m_step / 2, least);
+    else if (m_run > 2)
+        m_step = std::min(m_step * 2, full);
+    m_way = way;
+    return way * m_step;
 }
 
 void Hand::key(Key key, bool down, qint64 now)
 {
     if (key == Ok) {
+        // It clicks where the last press leads to, also when that is still on its way.
+        run(std::exchange(m_left, {}));
         press(down ? m_grip.down(now) : m_grip.up(now));
+        if (!down) // What comes next may be anywhere again.
+            m_across = m_along = {};
     } else if (key == Back) {
         if (m_back != down)
             m_mouse.back(m_back = down);
     } else if (!down) {
-        if (m_arrows.remove(key) && m_arrows.isEmpty()) {
-            m_before = key;
-            m_ran = now - m_since;
-            m_held = now - m_pressed;
-            m_ended = now;
-        }
-    } else {
-        const bool first = m_arrows.isEmpty();
+        m_arrows.remove(key);
+    } else if (!m_arrows.contains(key)) {
+        if (!moves())
+            m_last = now;
+        if (m_arrows.isEmpty())
+            m_since = now;
         m_arrows.insert(key);
-        if (first) {
-            m_pressed = now;
-            const bool soon = now - m_ended < aims;
-            m_small = soon && (m_small || key == opposite(m_before));
-            // The shortest press moves it too.
-            m_since = now - (key == m_before ? heldBefore(m_ran, m_held, now - m_ended) : 0);
-            m_last = now - 16;
-            step(now);
-            if (!m_small)
-                m_mouse.move(way() * leap);
-        }
+        if (key == Left || key == Right)
+            m_left.rx() += m_across.press(key == Right ? 1 : -1);
+        else
+            m_left.ry() += m_along.press(key == Down ? 1 : -1);
     }
 }
 
@@ -561,8 +544,16 @@ QPointF Hand::way() const
 
 void Hand::step(qint64 now)
 {
-    const QPointF by = way() * pointerSpeed(now - m_since) * (now - m_last) / 1000;
+    const double seconds = (now - m_last) / 1000.0, most = glide * seconds;
     m_last = now;
+    const QPointF part(std::clamp(m_left.x(), -most, most), std::clamp(m_left.y(), -most, most));
+    m_left -= part;
+    const qint64 held = now - m_since - goesOn;
+    run(part + (held > 0 ? way() * pointerSpeed(held) * seconds : QPointF()));
+}
+
+void Hand::run(QPointF by)
+{
     if (by.isNull())
         return;
     m_grip.moved();
@@ -572,7 +563,8 @@ void Hand::step(qint64 now)
 void Hand::letGo()
 {
     m_arrows.clear();
-    m_before = Ok;
+    m_left = {};
+    m_across = m_along = {};
     press(m_grip.letGo());
     if (m_back)
         m_mouse.back(m_back = false);

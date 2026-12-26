@@ -435,7 +435,7 @@ private Q_SLOTS:
         QVERIFY(pointerSpeed(1200) > 0.6);
         QCOMPARE(pointerSpeed(1200), pointerSpeed(60000));
     }
-    void pressingAgainAndAgainGetsFaster()
+    void aPressLeapsAndATurnAims()
     {
         struct Seen : Hand::Mouse {
             QPointF at;
@@ -448,31 +448,64 @@ private Q_SLOTS:
         const auto press = [&](Hand::Key key) {
             seen.at = {};
             hand.key(key, true, now);
-            hand.step(now + 100);
-            hand.key(key, false, now + 100);
-            now += 300;
-            return std::abs(seen.at.x());
+            hand.step(now += 50);
+            hand.key(key, false, now);
+            // It gets there also when the key is up already.
+            for (int i = 0; hand.moves() && i < 100; ++i)
+                hand.step(now += 16);
+            now += 2000; // Slow hands count too.
+            return seen.at;
         };
-        const double first = press(Hand::Right);
-        QVERIFY(first * 1080 > 40); // From across the room it is seen to move.
-        for (int i = 0; i < 6; ++i)
-            press(Hand::Right);
-        QVERIFY(press(Hand::Right) > 1.5 * first);
-        // The other way it moves little, to come back to what was passed, and so it goes on until a pause.
-        const double small = press(Hand::Left);
-        QVERIFY(small * 1080 < 20);
-        QCOMPARE(press(Hand::Right), small);
-        now += 1000;
-        QCOMPARE(press(Hand::Right), small);
-        now += 2000;
-        QCOMPARE(press(Hand::Right), first);
-        // A small correction after it was held does not leap over what was aimed at.
-        now += 1000;
-        hand.key(Hand::Left, true, now);
-        hand.step(now += 1000);
-        hand.key(Hand::Left, false, now);
-        now += 200;
-        QCOMPARE(press(Hand::Right), small);
+        const auto near = [](double one, double other) { return std::abs(one - other) < 0.0001; };
+        QVERIFY(near(press(Hand::Right).x(), 0.12));
+        QVERIFY(near(press(Hand::Right).x(), 0.12));
+        // Back, and each turn halves it.
+        QVERIFY(near(press(Hand::Left).x(), -0.06));
+        QVERIFY(near(press(Hand::Right).x(), 0.03));
+        // Up and down is another matter.
+        QVERIFY(near(press(Hand::Down).y(), 0.12));
+        QVERIFY(near(press(Hand::Right).x(), 0.03));
+        // Going on the same way it gets large again, and no larger than at first.
+        QVERIFY(near(press(Hand::Right).x(), 0.06));
+        QVERIFY(near(press(Hand::Right).x(), 0.12));
+        QVERIFY(near(press(Hand::Right).x(), 0.12));
+        // Never so small that it seems to stand still.
+        for (int i = 0; i < 10; ++i)
+            press(i % 2 ? Hand::Right : Hand::Left);
+        QVERIFY(std::abs(press(Hand::Left).x()) * 1080 > 8);
+        // After a click the next thing may be far away.
+        hand.key(Hand::Ok, true, now);
+        hand.key(Hand::Ok, false, now + 100);
+        QVERIFY(near(press(Hand::Left).x(), -0.12));
+        // Held, it goes on by itself, and faster.
+        seen.at = {};
+        hand.key(Hand::Right, true, now);
+        hand.step(now += 300);
+        QVERIFY(near(seen.at.x(), 0.06)); // That was a turn.
+        for (int i = 0; i < 100; ++i)
+            hand.step(now += 16);
+        QVERIFY(seen.at.x() > 0.4);
+        hand.key(Hand::Right, false, now);
+        QVERIFY(!hand.moves());
+    }
+    void aClickMeetsWhereThePressLeads()
+    {
+        struct Seen : Hand::Mouse {
+            double at = 0, clicked = -1;
+            void move(QPointF by) override { at += by.x(); }
+            void button(bool down) override { clicked = down ? at : clicked; }
+            void back(bool) override {}
+        } seen;
+        Hand hand(seen);
+        hand.key(Hand::Right, true, 1000);
+        hand.key(Hand::Right, false, 1010);
+        hand.key(Hand::Ok, true, 1020);
+        QVERIFY(std::abs(seen.clicked - 0.12) < 0.0001);
+        // Nothing of a press is left for the next app.
+        hand.key(Hand::Ok, false, 1100);
+        hand.key(Hand::Right, true, 1200);
+        hand.letGo();
+        QVERIFY(!hand.moves());
     }
     void nothingStaysHeldInAnApp()
     {
@@ -486,8 +519,9 @@ private Q_SLOTS:
         Hand hand(seen);
         // The shortest press moves it, and two arrows move it at a slant.
         hand.key(Hand::Right, true, 1000);
-        QVERIFY(seen.at.x() > 0);
         hand.key(Hand::Right, false, 1005);
+        hand.step(1200);
+        QVERIFY(seen.at.x() > 0);
         QVERIFY(!hand.moves());
         seen.at = {};
         hand.key(Hand::Left, true, 2000);
@@ -507,6 +541,7 @@ private Q_SLOTS:
         hand.key(Hand::Ok, false, 2600);
         hand.key(Hand::Left, false, 2600);
         hand.key(Hand::Right, true, 2700);
+        hand.step(2750);
         QVERIFY(seen.at.x() > 0);
         QCOMPARE(seen.did.size(), 4);
         // A button that stays down ends too, and the next press clicks.

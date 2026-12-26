@@ -208,9 +208,20 @@ private:
 /// How fast an arrow that is held for so long moves the pointer, in heights of the screen in a second:
 /// slowly at first, or nobody would meet a small button.
 double pointerSpeed(qint64 held);
-/// The same for an arrow that is pressed again and again, as most people do with a remote: from how long
-/// the presses before were held together, for how long the last one was held, and how long ago it ended.
-qint64 heldBefore(qint64 before, qint64 press, qint64 pause);
+/// How far one press of an arrow moves it, to the sides or up and down. Two presses are about one card
+/// of a game further. Whoever turns back has passed what they were after: each turn halves the step, so
+/// also a small button is met in a few presses. It does not matter how long somebody looks in between.
+class Aim
+{
+public:
+    static constexpr double full = 0.12, least = 0.0075; ///< in heights of the screen
+    /// 1 or -1. The third press the same way doubles the step again.
+    double press(int way);
+
+private:
+    double m_step = full;
+    int m_way = 0, m_run = 0;
+};
 
 /// The arrows, OK and a controller's Back while they are a mouse. Whatever it pressed it also lets go,
 /// or it would go on in an app that nobody holds a key for.
@@ -224,29 +235,30 @@ public:
         virtual void button(bool down) = 0;
         virtual void back(bool down) = 0;
     };
-    /// How far one press moves it at once. A hair at a time looks as if it did not move at all.
-    static constexpr double leap = 0.035;
-    /// Whoever turns back within this time has passed what they were after, and gets small steps.
-    static constexpr qint64 aims = 1500;
+    /// How fast a press gets there, in heights of the screen in a second, so that the eye can follow.
+    static constexpr double glide = 1.2;
+    /// An arrow that is held for longer than this goes on by itself.
+    static constexpr qint64 goesOn = 350;
     explicit Hand(Mouse &mouse) : m_mouse(mouse) {}
     void key(Key key, bool down, qint64 now);
     /// As long as `moves`, many times in a second.
     void step(qint64 now);
-    bool moves() const { return !m_arrows.isEmpty(); }
+    bool moves() const { return !m_arrows.isEmpty() || !m_left.isNull(); }
     bool stays() const { return m_grip.stays(); }
     /// Something else gets the keys, another window comes, or a controller is gone.
     void letGo();
 
 private:
     void press(Grip::Does does);
+    void run(QPointF by);
     QPointF way() const;
     Mouse &m_mouse;
     Grip m_grip;
     QSet<Key> m_arrows;
     qint64 m_since = 0, m_last = 0;
-    Key m_before = Ok; // the arrow that was let go last
-    qint64 m_ran = 0, m_pressed = 0, m_held = 0, m_ended = 0;
-    bool m_back = false, m_small = false;
+    QPointF m_left; // of the presses, still to go
+    Aim m_across, m_along;
+    bool m_back = false;
 };
 
 /// How a Wi-Fi network lets people in, from what it says about itself.
