@@ -18,8 +18,9 @@ public:
 
     /// What the sentence may mean, the likeliest first, five at most. Each has
     ///   does   "app", "place" (a page of the settings), "radio", "video", "web", "market" or "site"
-    ///   id     of the app, the page or the kind of radio
+    ///   id     of the app, the page (or nothing, for the settings themselves) or the kind of radio
     ///   words  what to look for, or the address
+    ///   exact  only where this is the sentence as it was typed, with the words that were taken for an order
     ///   sure   for the first one only: there is nothing to choose, so it can be done at once
     /// `apps` and `places` are lists of {id, name}.
     Q_INVOKABLE QVariantList answers(const QString &sentence, const QVariantList &apps, const QVariantList &places) const;
@@ -32,7 +33,8 @@ public:
     Q_INVOKABLE QString videoAddress(const QString &words) const;
 
 private:
-    QVariantList inOne(const QString &sentence, const QVariantList &apps, const QVariantList &places, bool first) const;
+    QVariantList inOne(const QString &sentence, const QVariantList &apps, const QVariantList &places, const QString &typed, bool first = false) const;
+    QVariantList untitled(const QString &whole, const QVariantList &apps, const QVariantList &places) const;
     std::optional<QVariantList> inTwo(const QString &whole, const QVariantList &apps, const QVariantList &places) const;
     enum Verb { Open, Hear, See, Want, Get, Polite };
     struct Phrase { QString words; Verb verb; bool leads = false; bool maybe = false; QString unless; };
@@ -40,14 +42,15 @@ private:
         bool together = false; ///< written without spaces between the words, or with ones that say little
         bool splits = false;   ///< l'opéra is two words
         QList<Phrase> start, end;
-        QStringList articles, joins, joinsOrTitle, wishes, goTo, I, thens, beside, youTube, onYouTube, asks, games, weather;
-        QHash<QString, QStringList> kinds, apps;
+        QStringList articles, joins, joinsOrTitle, wishes, goTo, I, thens, after, little, titles, beside, youTube, onYouTube, youTubeMusic, asks, games, weather, timers, plays, channels, programs;
+        QHash<QString, QStringList> kinds, others; ///< and other names for our own apps and pages
         QList<std::pair<QString, QString>> around; ///< "turn … on"
     };
     /// A part of a sentence, as somebody wrote it and as it is compared.
     class Line;
     struct Said;
     Words read(const QString &language) const;
+    static QString turned(const QString &sentence, const Words &words);
     Said listen(const QString &sentence, const Words &words) const;
     /// What kind of order it was, or none.
     std::optional<Verb> keepTitle(Line &line, const Words &words) const;

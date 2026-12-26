@@ -100,15 +100,22 @@ Nobody gets the words before a place was chosen, and the TV shows the very words
 "Play some jazz" opens the radio at once, which then asks its list of stations for that kind,
 as it does when somebody opens it by hand; the sentence itself does not go out. Nothing of what was typed is kept by the home screen. A child's home screen has no such button.
 
-A new way to say something is a line in `ask/`, and a sentence for it in `tests/ask.cpp`. The lists there:
+A new way to say something is a line in `ask/`, and a sentence for it in [tests/sentences.txt](tests/sentences.txt),
+which holds what readers of all twelve languages tried. The lists in `ask/`:
 
 | List | What it holds |
 |---|---|
 | `start`, `end` | What an order begins or ends with. `unless` has the letters that must not follow: 放 is to play, 放松 to relax |
 | `around` | Two words with the name between them: "turn the radio on" |
 | `thens` | What joins two orders: "open YouTube and play jazz" |
-| `apps` | Other names for our own apps: "my pictures" |
-| `weather`, `asks`, `games` | Words that make a sentence one for the weather app, a question, or one about games |
+| `apps`, `places` | Other names for our own apps and for the pages of Settings: "my pictures", "wifi" |
+| `titles` | Titles that begin or end like an order: "Watch Dogs". They stay whole |
+| `weather`, `timers`, `channels` | Words that offer the weather app or Live TV beside a search |
+| `asks`, `games`, `plays` | Words that make a sentence a question, or one about games |
+| `youtube`, `onYoutube`, `youtubeMusic` | Names for these two, and "on YouTube", which only says where to look |
+| `programs`, `articles`, `little` | "App", "the" and "for": they say nothing beside a name |
+| `after` | What can follow an order and is no title: "play **me some** jazz" |
+| `goTo` | 去, "go to": only before a name or an address, as 去年 is last year |
 | `kinds`, `beside` | Kinds of radio stations, and words that say nothing beside them: "a jazz station" |
 | `joins`, `joinsOrTitle`, `wishes`, `i` | What ties a name to a verb in Japanese, Korean and Hindi |
 

@@ -9,7 +9,17 @@
    "vai a",
    "vai su",
    "entra in",
-   "vai in"
+   "vai in",
+   "aprimi",
+   "aprirmi",
+   "mi apri",
+   "andare su",
+   "andiamo su",
+   "vai al",
+   "vai sul",
+   "vai sulla",
+   "entra su",
+   "passa a"
   ],
   "hear": [
    "metti",
@@ -23,7 +33,21 @@
    "ascoltare",
    "fammi sentire",
    "sentire",
-   "accendi"
+   "accendi",
+   "accendere",
+   "accendimi",
+   "accenda",
+   "metti su",
+   "mettici",
+   "mettermi",
+   "accendermi",
+   "fammi ascoltare",
+   "mi fai sentire",
+   "mi fai ascoltare",
+   "farmi sentire",
+   "vorrei ascoltare",
+   "voglio ascoltare",
+   "voglio sentire"
   ],
   "see": [
    "guarda",
@@ -31,7 +55,14 @@
    "vedere",
    "mostrami",
    "mostra",
-   "fammi vedere"
+   "fammi vedere",
+   "mi fai vedere",
+   "farmi vedere",
+   "guardiamo",
+   "vediamo",
+   "andiamo a vedere",
+   "facci vedere",
+   "mostrarmi"
   ],
   "want": [
    "cerca",
@@ -51,7 +82,28 @@
    "qualcosa su",
    "giocare a",
    "giocare",
-   "gioca a"
+   "gioca a",
+   "mi va di",
+   "avrei voglia di",
+   "puoi",
+   "potresti",
+   "può",
+   "potrebbe",
+   "possiamo",
+   "posso",
+   "cerca su google",
+   "cerca su internet",
+   "cerca in internet",
+   "cerca su google le",
+   "cerco",
+   "sto cercando",
+   "cercami su internet",
+   "giochiamo a",
+   "voglio giocare a",
+   "dai",
+   "vorremmo",
+   "vogliamo",
+   "mi serve"
   ],
   "polite": [
    "ciao",
@@ -71,13 +123,30 @@
    "un po di",
    "ho voglia di",
    "mi va",
-   "ho bisogno di"
+   "ho bisogno di",
+   "mi va di",
+   "avrei voglia di",
+   "può",
+   "potrebbe",
+   "per piacere",
+   "dai",
+   "ehi",
+   "hey",
+   "vorremmo",
+   "perfavore"
   ],
   "get": [
    "installa",
    "installare",
    "scarica",
-   "scaricare"
+   "scaricare",
+   "scaricami",
+   "installami",
+   "scaricarmi",
+   "installarmi",
+   "mi installi",
+   "mi scarichi",
+   "scarichi"
   ]
  },
  "end": {
@@ -90,12 +159,17 @@
    "grazie",
    "in tv",
    "alla tv",
-   "in televisione"
+   "in televisione",
+   "per piacere",
+   "perfavore",
+   "grazie mille",
+   "sulla tv"
   ],
   "maybe": [
    "adesso",
    "ora",
-   "per me"
+   "per me",
+   "subito"
   ],
   "get": []
  },
@@ -119,7 +193,17 @@
   "mio",
   "mia",
   "miei",
-  "mie"
+  "mie",
+  "nostre",
+  "nostri",
+  "nostra",
+  "nostro",
+  "le mie",
+  "i miei",
+  "la mia",
+  "il mio",
+  "questo",
+  "questa"
  ],
  "joins": [],
  "beside": [
@@ -129,7 +213,6 @@
   "stazioni",
   "canzoni",
   "canzone",
-  "canale",
   "di"
  ],
  "asks": [
@@ -143,9 +226,7 @@
   "perché",
   "quale",
   "quali",
-  "che",
-  "timer",
-  "sveglia"
+  "che"
  ],
  "games": [
   "gioco",
@@ -170,7 +251,11 @@
    "vecchie",
    "anni 80",
    "anni 70",
-   "anni 60"
+   "anni 60",
+   "anni ottanta",
+   "anni sessanta",
+   "anni settanta",
+   "vecchie canzoni"
   ],
   "rock": [
    "rock"
@@ -184,7 +269,8 @@
   "classical": [
    "classica",
    "opera",
-   "lirica"
+   "lirica",
+   "opera lirica"
   ],
   "country": [
    "country"
@@ -211,21 +297,31 @@
  "youtube": [
   "youtube",
   "l'app di youtube",
-  "l'app youtube"
+  "l'app youtube",
+  "you tube",
+  "yt"
  ],
  "onYoutube": [
   "su youtube",
   "in youtube",
-  "da youtube"
+  "da youtube",
+  "su you tube",
+  "su yt"
  ],
  "thens": [
-  " e "
+   " & ",
+  " e ",
+  " e poi ",
+  ", "
  ],
  "apps": {
   "photos": [
    "foto",
    "fotografie",
-   "immagini"
+   "immagini",
+   "galleria",
+   "album",
+   "album di foto"
   ],
   "films": [
    "film"
@@ -240,7 +336,46 @@
    "tempo",
    "previsioni",
    "previsioni del tempo",
-   "orologio"
+   "orologio",
+   "ora",
+   "l'ora",
+   "ore",
+   "sveglia",
+   "timer",
+   "cronometro"
+  ],
+  "browser": [
+   "internet",
+   "browser",
+   "google",
+   "web"
+  ],
+  "market": [
+   "app store",
+   "play store",
+   "store",
+   "negozio",
+   "applicazioni",
+   "app"
+  ],
+  "files": [
+   "file",
+   "i miei file",
+   "cartelle",
+   "chiavetta",
+   "chiavetta usb",
+   "documenti"
+  ],
+  "help": [
+   "aiuto",
+   "aiutami",
+   "aiutarmi"
+  ],
+  "radio": [
+   "radio",
+   "fm",
+   "stazione radio",
+   "stazioni radio"
   ]
  },
  "weather": [
@@ -251,7 +386,159 @@
   "piove",
   "tempo fa",
   "tempo farà",
+  "com'è il tempo",
+  "sarà il tempo",
+  "che tempo",
+  "tempo domani",
+  "tempo oggi",
+  "il tempo a",
+  "tempo di domani",
+  "temperatura",
+  "quanti gradi",
+  "ombrello",
+  "sta piovendo",
+  "nevica",
+  "nevicherà",
+  "quanto fa freddo",
+  "quanto fa caldo",
+  "che ore sono",
+  "che ora è",
+  "che ora fa",
+  "dimmi l'ora",
+  "dimmi che ore"
+ ],
+ "after": [
+  "per favore",
+  "un po",
+  "mi",
+  "adesso",
+  "ora",
+  "pure"
+ ],
+ "little": [
+  "di",
+  "del",
+  "della",
+  "dei",
+  "degli",
+  "delle",
+  "dell'",
+  "per",
+  "con",
+  "il",
+  "lo",
+  "la",
+  "i",
+  "gli",
+  "le",
+  "l'",
+  "su",
+  "sul",
+  "in",
+  "a",
+  "e"
+ ],
+ "programs": [
+  "app",
+  "l'app",
+  "applicazione",
+  "l'applicazione",
+  "applicazioni",
+  "sito",
+  "il sito",
+  "sito web",
+  "pagina",
+  "impostazioni",
+  "programma"
+ ],
+ "places": {
+  "network": [
+   "wifi",
+   "wi-fi",
+   "connetti wifi",
+   "connessione",
+   "collegati al wifi",
+   "rete"
+  ],
+  "bluetooth": [
+   "bluetooth",
+   "cuffie",
+   "cuffie bluetooth",
+   "collega cuffie bluetooth",
+   "collega le cuffie",
+   "collega bluetooth"
+  ],
+  "sound": [
+   "audio",
+   "suono",
+   "volume"
+  ],
+  "picture": [
+   "immagine",
+   "schermo",
+   "risoluzione",
+   "luminosità"
+  ],
+  "": [
+   "impostazioni",
+   "opzioni"
+  ],
+  "place": [
+   "lingua",
+   "cambia lingua",
+   "paese"
+  ],
+  "system": [
+   "aggiornamento",
+   "aggiornamenti",
+   "aggiorna"
+  ],
+  "privacy": [
+   "privacy"
+  ]
+ },
+ "channels": [
+  "tv",
+  "televisione",
+  "tele",
+  "canale",
+  "canali",
+  "in tv"
+ ],
+ "youtubeMusic": [
+  "youtube music",
+  "youtube musica"
+ ],
+ "titles": [
+  "apri tutte le porte",
+  "guarda che luna",
+  "dammi tre parole",
+  "metti la nonna in freezer",
+  "ascolta il tuo cuore",
+  "giochi olimpici",
+  "giochi senza frontiere",
+  "il trono di spade",
+  "hunger games",
+  "squid game",
+  "chi vuol essere milionario",
+  "voglio una vita spericolata",
+  "che tempo che fa",
+  "vorrei incontrarti",
+  "il gioco delle coppie",
+  "google foto"
+ ],
+ "plays": [
+  "giocare a",
+  "giocare",
+  "gioca a",
+  "giochiamo a",
+  "voglio giocare a"
+ ],
+ "timers": [
   "timer",
-  "sveglia"
+  "sveglia",
+  "svegliami",
+  "ricordami",
+  "cronometro"
  ]
 }

@@ -1,0 +1,476 @@
+# Sentences that somebody could say to the TV, and what comes of them: language|sentence|answer.
+# With "^" the first answer begins like that, otherwise it only has to be among them. After a further "|" comes
+# another answer that is as good. "!" is done at once. tests/ask.cpp reads this; a sentence that was misread goes here.
+
+ar|شاهد لعبة الحبار|^video:لعبة الحبار
+ar|شغل قناة الأخبار|app:live
+ar|شاهد نت|^video:شاهد نت
+ar|ممكن تفتح اليوتيوب|^video:!
+ar|ادخل اليوتيوب|^video:!
+ar|روح اليوتيوب|^video:!
+ar|افتحلي اليوتيوب|^video:!
+ar|تشغيل يوتيوب|^video:!
+ar|هل يمكنك فتح يوتيوب|^video:!
+ar|أريد أن أفتح اليوتيوب|^video:!
+ar|افتح يوتوب|^video:!
+ar|افتح يوتيوب وحط فيروز|^video:فيروز
+ar|كم الساعة|^app:weather
+ar|درجة الحرارة|^app:weather
+ar|عايز أشوف فيلم|^app:films
+ar|تشغيل الراديو|^app:radio!
+ar|وريني صوري|^app:photos!
+ar|شغل أغنية|^app:radio!
+ar|أريد أن أشاهد فيلما|^app:films
+ar|أحتاج إلى مساعدة|^app:help
+ar|الواي فاي|^place:network
+ar|حمل تطبيق نتفلكس|^market:نتفلكس
+ar|افتح المتصفح|^app:browser!
+ar|افتح موقع aljazeera.net|^site:https://aljazeera.net
+ar|أريد أن أستمع إلى الراديو|^app:radio!
+ar|الطقس غدا|^app:weather
+ar|قناة الأخبار|app:live
+
+de|play store|^app:market
+de|das wetter in berlin|^app:weather
+de|wetter morgen|^app:weather
+de|wie spät ist es|^app:weather
+de|wlan|^place:network
+de|einstellungen|^place:!|^place:
+de|bluetooth kopfhörer verbinden|^place:bluetooth
+de|musik der 80er|radio:oldies
+de|schlagermusik|^radio:oldies
+de|radio bayern|app:radio
+de|öffne den browser und such nach plätzchen|^video:plätzchen
+de|öffne das internet|^app:browser!
+de|fotos vom urlaub|app:photos
+de|zeig mir unsere fotos|^app:photos!
+de|installiere die netflix app|^market:netflix
+de|weck mich um 7|^app:weather
+de|ich möchte gerne musik hören|^app:radio!
+de|ich möchte gerne einen film schauen|^app:films
+de|ich würde gerne die nachrichten sehen|^video:die nachrichten
+de|tatort angucken|^video:tatort
+de|suche auf youtube nach gronkh|^video:gronkh
+de|such bei youtube nach gronkh|^video:gronkh
+de|spotify runterladen|^market:spotify
+de|lad spotify runter|^market:spotify
+de|installiere bitte netflix|^market:netflix
+de|spiele für kinder|market:kinder
+de|stell das radio an|^app:radio!
+de|mach doch mal das radio an|^app:radio!
+de|schalten sie das radio ein|^app:radio!
+de|können sie bitte das radio einschalten|^app:radio!
+de|öffnen sie youtube|^video:!
+de|mach mal paw patrol an|^video:paw patrol
+de|spiel bitte helene fischer|^video:helene fischer
+de|lass uns einen film schauen|^app:films
+de|der alte|^video:der alte
+de|spiel mir das lied vom tod|^video:spiel mir das lied vom tod
+de|zeig mir spiel mir das lied vom tod|^video:spiel mir das lied vom tod
+de|darf ich peppa wutz schauen|^video:peppa wutz
+de|kannst du mir helfen|^app:help
+de|hör auf dein herz|^video:hör auf dein herz
+
+en|watch the raptors game|market:raptors game
+en|open photos and play music|^app:radio 
+en|open youtube & play baby shark|^video:baby shark
+en|watch how its made|^video:how its made
+en|watch What We Do in the Shadows|^video:What We Do in the Shadows
+en|play Don't Remind Me|^video:Don't Remind Me
+en|play Stormy Weather|^video:Stormy Weather
+en|play Umbrella|^video:Umbrella
+en|watch squid game|^video:squid game
+en|the hunger games|^video:the hunger games
+en|watch the hockey game|^video:the hockey game
+en|watch the raptors game tonight|^video
+en|play a racing game|market:racing
+en|find some racing games|^market:racing
+en|games|^market:games
+en|play a game|^market:game
+en|can you please turn the radio on|^app:radio!
+en|could you please turn on the radio|^app:radio!
+en|can you please put the news on|^radio:news!
+en|put YouTube on|^video:!
+en|turn youtube on and play jazz|^video:jazz
+en|turn on YouTube and play some jazz|^video:some jazz
+en|turn on youtube|^video:!
+en|play Let's Dance|^video:Let's Dance
+en|play I Want to Dance|^video:I Want to Dance
+en|play Let's Rock|^video:Let's Rock
+en|play Me and Mrs Jones|^video:Me and Mrs Jones
+en|play Me and You|^video:Me and You
+en|bluetooth settings|^place:bluetooth
+en|sound settings|^place:sound
+en|turn the bluetooth on|place:bluetooth
+en|weather in London|^app:weather
+en|will it rain tomorrow|^app:weather
+en|the weather this weekend|^app:weather
+en|Purple Rain|^video
+en|open crumpet browser and go to bbc.com|^site:https://bbc.com
+en|open crumpet market and find minecraft|^market:minecraft
+en|watch The Help|^video:The Help
+en|play Help!|^video:Help
+en|put Peppa Pig on|^video:Peppa Pig
+en|put cartoons on please|^video:cartoons
+en|put Frozen on YouTube|^video:Frozen
+en|what's on tv|^app:live
+en|Run Lola Run|^video:Run Lola Run
+en|Watch Dogs|^video:Watch Dogs
+en|watch dogs 2|^video:watch dogs 2
+en|see how they run|video:see how they run
+en|search youtube for cats|^video:cats
+en|open google photos|^market
+en|open photos of cats|^market
+en|open the sound of music|the sound of music
+en|the news channel|app:live
+en|turn on the news channel|app:live
+en|i want it that way|^video:i want it that way
+en|show me love|^video:show me love
+en|what time is it|^app:weather
+en|how hot is it|^app:weather
+en|do i need an umbrella|^app:weather
+en|wake me up at 7|^app:weather
+en|you tube|^video:!
+en|open the youtube music app|^app:YTM!
+en|install youtube kids|^market:YouTube kids
+en|open youtube and look up cats|^video:cats
+en|open youtube, play peppa pig|^video:peppa pig
+en|i wanna watch a movie|^app:films
+en|lets watch a movie|^app:films
+en|pls play jazz|^radio:jazz!
+en|play jazz pls|^radio:jazz!
+en|hey google play jazz|^radio:jazz!
+en|look up tom hanks|^video:tom hanks
+en|wifi|^place:network
+en|turn on wifi|^place:network
+en|open the movies app|^app:films!
+en|open the weather app|^app:weather!
+en|install the netflix app|^market:netflix
+en|open the app store|^app:market!
+en|open the internet|^app:browser!
+en|bbc radio 4|app:radio
+en|go to the website cbc.ca|^site:https://cbc.ca
+en|turn on the tv and play the news|^radio:news
+en|open netflix and play stranger things|^video:stranger things
+en|Romeo and Juliet|^video:Romeo and Juliet
+en|Let It Snow|^video:Let It Snow
+en|play Video Killed the Radio Star|^video:Video Killed
+en|weather app|^app:weather
+en|what's the time|^app:weather
+en|old songs|radio:oldies
+en|watch Beauty and the Beast|^video:Beauty and the Beast
+en|play Bridge over Troubled Water|^video
+en|put on ON|^video:ON
+en|Put Your Records On|^video:Put Your Records On
+en|show me pictures of cats|^video:pictures of cats
+en|play me some jazz|^radio:jazz!
+en|open the music app|^app:radio!
+en|open the netflix app|^market:netflix
+en|play How You Remind Me|^video:How You Remind Me
+en|google photos|^video:google photos
+en|open yahoo photos|^market
+
+es|el tiempo en madrid|^app:weather
+es|el tiempo mañana|^app:weather
+es|qué tiempo va a hacer mañana|^app:weather
+es|me pones la radio|^app:radio!
+es|puedes ponerme música|^app:radio!
+es|ábreme youtube|^video:!
+es|entra a youtube|^video:!
+es|poné la radio|^app:radio!
+es|abrí youtube|^video:!
+es|puede poner la radio|^app:radio!
+es|oye pon la radio|^app:radio!
+es|descárgame spotify|^market:spotify
+es|busca en google recetas|recetas
+es|vamos a ver una película|^app:films
+es|ver juego de tronos|^video:juego de tronos
+es|juegos de coches|market:coches
+es|juegos para niños|market:niños
+es|configuración|^place:
+es|abre la app del tiempo|^app:weather
+es|qué hora es|^app:weather
+es|abre los ojos|^video:abre los ojos
+es|mira quién baila|^video:mira quién baila
+es|pon algo relajante|^radio:calm
+es|enciende la tele y pon la 1|la 1
+es|pon radio nacional|app:radio
+es|a qué hora juega el madrid|^web:a qué hora juega el madrid
+
+fr|jeux de voiture|market:voiture
+fr|jeux olympiques|^video:jeux olympiques
+fr|musique des années 80|^radio:oldies
+fr|mets la radio nrj|app:radio
+fr|paramètres|^place:
+fr|ouvre les paramètres|^place:!
+fr|wifi|^place:network
+fr|installe l'application spotify|^market:spotify
+fr|quel temps fera-t-il demain|^app:weather
+fr|il fait quel temps|^app:weather
+fr|tu peux me mettre la radio|^app:radio!
+fr|peux-tu me montrer mes photos|^app:photos!
+fr|est-ce que tu peux mettre la radio|^app:radio!
+fr|est-ce qu'on peut regarder un film|^app:films
+fr|pourriez-vous ouvrir youtube s'il vous plaît|^video:!
+fr|mets la radio stp|^app:radio!
+fr|ouvre youtube stp|^video:!
+fr|met la radio|^app:radio!
+fr|installe-moi netflix|^market:netflix
+fr|je voudrais bien regarder un film|^app:films
+fr|on regarde un film|^app:films
+fr|allumer le feu|^video:allumer le feu
+fr|mets une chanson douce|^video:une chanson douce
+fr|donne-moi ton cœur|^video:donne-moi ton cœur
+fr|quelle heure est-il|^app:weather
+fr|réveille-moi à 7h|^app:weather
+fr|photos de vacances|app:photos
+fr|va sur internet|^app:browser
+fr|ouvre la télé et mets tf1|^video:tf1
+fr|j'ai envie d'écouter Stromae sur YouTube|^video:Stromae
+
+hi|स्क्विड गेम दिखाओ|^video:स्क्विड गेम
+hi|खेल समाचार|^video:खेल समाचार
+hi|बच्चों का गेम|market:बच्चों
+hi|आज का मौसम|^app:weather
+hi|दिल्ली का मौसम बताओ|^app:weather
+hi|कितने बजे हैं|^app:weather
+hi|न्यूज़ चैनल लगाओ|app:live
+hi|रेडियो खोलो और गाने बजाओ|^app:radio!
+hi|यूट्यूब म्यूजिक खोलो|^app:YTM!
+hi|कौन बनेगा करोड़पति दिखाओ|^video:कौन बनेगा करोड़पति
+hi|गाने लगा दीजिए|^app:radio!
+hi|रामायण दिखा दीजिए|^video:रामायण
+hi|टीवी चला दीजिए|^app:live
+hi|यूट्यूब खोल दीजिए|^video:!
+hi|भजन लगाइए|^video:भजन
+hi|हनुमान चालीसा सुनाइए|^video:हनुमान चालीसा
+hi|टीवी ऑन करो|^app:live
+hi|रेडियो ऑन कर दो|^app:radio!
+hi|यूट्यूब ओपन करो|^video:!
+hi|लूडो डाउनलोड कर दो|^market:लूडो
+hi|यूट्यूब पे भजन लगाओ|^video:भजन
+hi|यूट्यूब खोलकर गाना चलाओ|^video:गाना
+hi|शोले दिखाओ ना|^video:शोले
+hi|गेम खेलो|^market:गेम
+hi|गैलरी खोलो|^app:photos!
+hi|मदद|^app:help
+hi|flipkart.com पर जाओ|^site:https://flipkart.com
+hi|YouTube kholo|^video:!
+hi|gana bajao|^app:radio!
+hi|sholay dikhao|^video:sholay
+
+it|puoi accendere la radio|^app:radio!
+it|accendere la tv|^app:live
+it|mi fai vedere le foto|^app:photos!
+it|mi fai sentire vasco|^video:vasco
+it|fammi ascoltare la radio|^app:radio!
+it|puoi aprirmi youtube|^video:!
+it|voglio andare su youtube|^video:!
+it|scaricami spotify|^market:spotify
+it|com'è il tempo|^app:weather
+it|tempo domani|^app:weather
+it|metti su un film|^app:films
+it|mi va di vedere un film|^app:films
+it|metti il giornale radio|^radio:news!
+it|apri tutte le porte|^video:apri tutte le porte
+it|musica degli anni 80|^radio:oldies
+it|wifi|^place:network
+it|che ore sono|^app:weather
+it|apri internet e cerca ricette|ricette
+it|giochi per bambini|market:bambini
+it|il trono di spade|^video
+it|apri l'app netflix|^market:netflix
+
+ja|イカゲームが見たい|^video:イカゲーム
+ja|ゲーム実況|^video:ゲーム実況
+ja|スイカゲームをダウンロードして|^market:スイカゲーム
+ja|ポケモンのゲームがしたい|^market:ポケモン
+ja|東京の天気|^app:weather
+ja|今日の天気教えて|^app:weather
+ja|天気の子|^video:天気の子
+ja|今何時|^app:weather
+ja|ニュースチャンネルをつけて|app:live
+ja|昔の歌をかけて|^radio:oldies!
+ja|NHKラジオをつけて|app:radio
+ja|ラジオをつけてジャズを流して|^radio:jazz!
+ja|YouTubeミュージックを開いて|^app:YTM!
+ja|君たちはどう生きるかを見たい|^video:君たちはどう生きるか
+ja|どうぶつの森がしたい|^market:どうぶつの森
+ja|ドイツ戦が見たい|^video:ドイツ戦
+ja|マイクラやりたい|マイクラ
+ja|ゲームやりたい|^market:ゲーム
+ja|天空の城ラピュタをお願いします|^video:天空の城ラピュタ
+ja|ハリーポッター観たいな|^video:ハリーポッター
+ja|アニメ見ようよ|^video:アニメ
+ja|トトロを見せてほしい|^video:トトロ
+ja|音楽を聴く|^app:radio!
+ja|Spotifyを入れて|^market:Spotify
+ja|アベマをインストールしたい|^market:アベマ
+ja|nhk.or.jpに行って|^site:https://nhk.or.jp
+ja|YouTubeを見て|^video:!
+ja|YouTubeに行きたい|^video:!
+ja|ギャラリーを開いて|^app:photos!
+ja|YouTubeで猫を検索して|^video:猫
+ja|傘いる|^app:weather
+ja|マリオカートがしたい|^market:マリオカート
+ja|カラオケしたい|^market:カラオケ
+ja|7時にアラームをかけて|^app:weather
+
+ko|티비 켜고 뉴스 틀어줘|^radio:news 
+ko|내일 비 와|^app:weather
+ko|비가 올까|^app:weather
+ko|지금 비가 오나요|^app:weather
+ko|오징어 게임 보여줘|^video:오징어 게임
+ko|게임 방송 보여줘|^video:게임 방송
+ko|서울 날씨|^app:weather
+ko|내일 비 와?|^app:weather
+ko|지금 몇 시야|^app:weather
+ko|뉴스 채널 틀어줘|app:live
+ko|음악 방송 틀어줘|video:음악 방송
+ko|인기가요 틀어줘|^video:인기가요
+ko|KBS 라디오 틀어줘|app:radio
+ko|라디오 켜고 재즈 틀어줘|^radio:jazz!
+ko|티비 켜고 뉴스 틀어줘|뉴스|radio:news
+ko|유튜브 뮤직 틀어줘|^app:YTM!
+ko|놀면 뭐하니 보여줘|^video:놀면 뭐하니
+ko|런닝맨 다시보기|^video:런닝맨 다시보기
+ko|드라마 몰아보기|^video:드라마 몰아보기
+ko|뽀로로 켜주세요|^video:뽀로로
+ko|유튜브 켜주세요|^video:!
+ko|내일 날씨 알려줘|^app:weather
+ko|떡볶이 만드는 법 알려줘|떡볶이 만드는 법
+ko|손흥민 검색해주세요|손흥민
+ko|극한직업 보고 싶다|^video:극한직업
+ko|노래 듣고 싶다|^app:radio!
+ko|뽀로로 보자|^video:뽀로로
+ko|게임 할래|^market:게임
+ko|로블록스 할래|로블록스
+ko|너의 이름은 보여줘|^video:너의 이름은
+ko|유투브 틀어줘|^video:!
+ko|유투브에서 아이유 틀어줘|^video:아이유
+ko|유튜브 보자|^video:!
+ko|너의 목소리가 보여|^video:너의 목소리가 보여
+ko|갤러리 열어줘|^app:photos!
+ko|naver.com으로 가줘|^site:https://naver.com
+ko|와이파이|^place:network
+
+pt|preciso de ajuda|^app:help
+pt|toca Como Eu Quero|^video:Como Eu Quero
+pt|ver o jogo do flamengo|^video:o jogo do flamengo
+pt|jogos de hoje|^video:jogos de hoje
+pt|jogos vorazes|^video:jogos vorazes
+pt|baixar o jogo do pou|^market:pou
+pt|abre o google fotos|^market:google fotos
+pt|abre filmes de terror|filmes de terror
+pt|canal de notícias|app:live
+pt|liga dos campeões hoje|^video:liga dos campeões hoje
+pt|show do coldplay|^video:show do coldplay
+pt|busca implacável|^video:busca implacável
+pt|tempo hoje|^app:weather
+pt|o tempo em lisboa|^app:weather
+pt|que horas são|^app:weather
+pt|coloca um timer de 10 minutos|^app:weather
+pt|vai no youtube|^video:!
+pt|bota no youtube|^video:!
+pt|eu quero ver youtube|^video:!
+pt|abre o youtube aí|^video:!
+pt|pode abrir o youtube pra mim|^video:!
+pt|abre o youtube e pesquisa bolo de cenoura|^video:bolo de cenoura
+pt|pesquisa bolo de cenoura no youtube|^video:bolo de cenoura
+pt|abre o youtube, coloca galinha pintadinha|^video:galinha pintadinha
+pt|bota música|^app:radio!
+pt|bota um filme|^app:films
+pt|eu quero ver um filme|^app:films
+pt|eu quero ouvir música|^app:radio!
+pt|bora ver um filme|^app:films
+pt|ligar a tv|^app:live
+pt|ligar o rádio|^app:radio!
+pt|ligar o bluetooth|^place:bluetooth
+pt|wifi|^place:network
+pt|definições|^place:
+pt|coloca jazz pra tocar|^radio:jazz!
+pt|toca jazz aí|^radio:jazz!
+pt|baixar aplicativo da netflix|^market:netflix
+pt|abre o navegador|^app:browser!
+pt|abre a galeria|^app:photos!
+pt|abre o site globo.com|^site:https://globo.com
+pt|entra em uol.com.br|^site:https://uol.com.br
+pt|liga a tv e coloca na globo|^video:globo
+pt|rádio globo|app:radio
+pt|assistir a origem|origem
+pt|música dos anos 80|^radio:oldies
+pt|baixar o volume|^place:sound
+
+ru|открой ютуб детский|market:YouTube детский
+ru|смотреть игру престолов|^video:игру престолов
+ru|игра в кальмара|^video:игра в кальмара
+ru|скачать игры|^market:игры
+ru|открой гугл фото|^market:гугл фото
+ru|открой фильмы ужасов|фильмы ужасов
+ru|канал новости|app:live
+ru|хочу перемен|^video:хочу перемен
+ru|погода в москве|^app:weather
+ru|погода на завтра|^app:weather
+ru|сколько времени|^app:weather
+ru|сколько градусов|^app:weather
+ru|открой ютюб|^video:!
+ru|открывай ютуб|^video:!
+ru|зайти в ютуб|^video:!
+ru|переключи на ютуб|^video:!
+ru|открой ютуб, найди котов|^video:котов
+ru|давай посмотрим фильм|^app:films
+ru|давай включим музыку|^app:radio!
+ru|вруби музыку|^app:radio!
+ru|включите пожалуйста первый канал|^video:первый канал
+ru|что посмотреть|^web:что посмотреть
+ru|нужна помощь|^app:help
+ru|вайфай|^place:network
+ru|блютуз|^place:bluetooth
+ru|открой приложение радио|^app:radio!
+ru|скачай приложение вк|^market:вк
+ru|открой браузер|^app:browser!
+ru|зайди на сайт ok.ru|^site:https://ok.ru
+ru|включи телевизор и новости|новости
+ru|новогодняя музыка|^radio:christmas
+ru|разбуди меня в 7|^app:weather
+ru|какую-нибудь музыку|app:radio
+ru|канал рок|канал рок
+
+zh|看鱿鱼游戏|^video:鱿鱼游戏
+zh|看权力的游戏|^video:权力的游戏
+zh|看游戏直播|^video:游戏直播
+zh|北京天气|^app:weather
+zh|明天会下雨吗|^app:weather
+zh|现在几点了|^app:weather
+zh|打开新闻频道|app:live
+zh|听老歌|^radio:oldies!
+zh|经典老歌|^radio:oldies
+zh|打开收音机听新闻|^radio:news!
+zh|打开电视看新闻|新闻
+zh|打开百度搜索红烧肉|红烧肉
+zh|打开爱奇艺看电影|电影|app:films
+zh|放首歌|^app:radio!
+zh|来首歌|^app:radio!
+zh|听一首歌|^app:radio!
+zh|放首周杰伦的歌|^video:周杰伦的歌
+zh|听点音乐|^app:radio!
+zh|听点爵士乐|^radio:jazz!
+zh|看个电影|^app:films
+zh|看个动画片|^video:动画片
+zh|玩个游戏|^market:游戏
+zh|来个游戏|^market:游戏
+zh|搜一下周杰伦|周杰伦
+zh|查一下姚明|姚明
+zh|看下照片|^app:photos!
+zh|安装一下微信|^market:微信
+zh|用YouTube看李子柒|^video:李子柒
+zh|去YouTube看猫|^video:猫
+zh|上YouTube|^video:!
+zh|打开油管|^video:!
+zh|开电视|^app:live
+zh|开收音机|^app:radio!
+zh|听妈妈的话|^video:听妈妈的话
+zh|倒计时三分钟|^app:weather
+zh|上baidu.com|^site:https://baidu.com
+zh|装个微信|^market:微信
+zh|播放听妈妈的话|^video:听妈妈的话

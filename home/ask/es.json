@@ -11,7 +11,16 @@
    "entra en",
    "entrar en",
    "vete a",
-   "ve al"
+   "ve al",
+   "ábreme",
+   "abrí",
+   "abrime",
+   "me abres",
+   "entra a",
+   "entra",
+   "vete al",
+   "cambia a",
+   "ir al"
   ],
   "hear": [
    "pon",
@@ -27,7 +36,20 @@
    "enciende",
    "encender",
    "prende",
-   "prender"
+   "prender",
+   "poné",
+   "poneme",
+   "pone",
+   "me pones",
+   "ponerme",
+   "ponnos",
+   "quiero escuchar",
+   "quiero oír",
+   "tocá",
+   "prendé",
+   "encendé",
+   "escuchá",
+   "pon a"
   ],
   "see": [
    "ver",
@@ -35,7 +57,13 @@
    "muestra",
    "enséñame",
    "mira",
-   "mirar"
+   "mirar",
+   "vamos a ver",
+   "mostrame",
+   "me muestras",
+   "quiero ver",
+   "veamos",
+   "muéstranos"
   ],
   "want": [
    "busca",
@@ -56,7 +84,28 @@
    "jugar a",
    "jugar al",
    "jugar",
-   "busca en"
+   "busca en",
+   "puede",
+   "puedes",
+   "podría",
+   "podrías",
+   "podés",
+   "podemos",
+   "puedo",
+   "oye",
+   "vamos a",
+   "buscá",
+   "buscame",
+   "busca en google",
+   "busca en internet",
+   "buscar en google",
+   "estoy buscando",
+   "quiero jugar a",
+   "quiero jugar al",
+   "me apetecería",
+   "quería",
+   "queremos",
+   "juguemos a"
   ],
   "polite": [
    "hola",
@@ -76,14 +125,34 @@
    "a",
    "tengo ganas de",
    "me apetece",
-   "necesito"
+   "necesito",
+   "puede",
+   "podría",
+   "podés",
+   "oye",
+   "che",
+   "vamos a",
+   "porfa",
+   "porfi",
+   "quería",
+   "hey",
+   "buenas"
   ],
   "get": [
    "instala",
    "instalar",
    "descarga",
    "descargar",
-   "instálame"
+   "instálame",
+   "descárgame",
+   "bájame",
+   "baja",
+   "bajar",
+   "bajate",
+   "instalarme",
+   "descargarme",
+   "instalá",
+   "descargá"
   ]
  },
  "end": {
@@ -95,11 +164,17 @@
    "por favor",
    "gracias",
    "en la tele",
-   "en la televisión"
+   "en la televisión",
+   "porfa",
+   "porfi",
+   "en la tv",
+   "porfis"
   ],
   "maybe": [
    "ahora",
-   "para mí"
+   "para mí",
+   "ya",
+   "ahora mismo"
   ],
   "get": []
  },
@@ -113,7 +188,13 @@
   "los",
   "las",
   "mi",
-  "mis"
+  "mis",
+  "nuestras",
+  "nuestros",
+  "nuestra",
+  "nuestro",
+  "esta",
+  "este"
  ],
  "joins": [],
  "beside": [
@@ -124,7 +205,6 @@
   "estación",
   "canciones",
   "canción",
-  "canal",
   "de"
  ],
  "asks": [
@@ -136,9 +216,7 @@
   "cuándo",
   "dónde",
   "por qué",
-  "cuál",
-  "temporizador",
-  "alarma"
+  "cuál"
  ],
  "games": [
   "juego",
@@ -163,7 +241,15 @@
    "antiguas",
    "años 80",
    "años 70",
-   "años 60"
+   "años 60",
+   "canciones antiguas",
+   "música antigua",
+   "los 80",
+   "los 70",
+   "los 60",
+   "años ochenta",
+   "años setenta",
+   "viejitas"
   ],
   "rock": [
    "rock"
@@ -191,7 +277,11 @@
    "tranquila",
    "relajante",
    "suave",
-   "calma"
+   "calma",
+   "tranquilo",
+   "algo tranquilo",
+   "algo relajante",
+   "para dormir"
   ],
   "christmas": [
    "navidad",
@@ -202,21 +292,33 @@
  "youtube": [
   "youtube",
   "la aplicación de youtube",
-  "la app de youtube"
+  "la app de youtube",
+  "you tube",
+  "yutub",
+  "yt"
  ],
  "onYoutube": [
   "en youtube",
-  "de youtube"
+  "de youtube",
+  "en you tube",
+  "en yt"
  ],
  "thens": [
-  " y "
+   " & ",
+  " y ",
+  " y luego ",
+  " y después ",
+  ", "
  ],
  "apps": {
   "photos": [
    "fotos",
    "foto",
    "imágenes",
-   "fotografías"
+   "fotografías",
+   "galería",
+   "álbum",
+   "álbum de fotos"
   ],
   "films": [
    "películas",
@@ -234,7 +336,45 @@
    "pronóstico",
    "pronóstico del tiempo",
    "clima",
-   "reloj"
+   "reloj",
+   "hora",
+   "la hora",
+   "alarma",
+   "despertador",
+   "temporizador"
+  ],
+  "browser": [
+   "internet",
+   "el internet",
+   "navegador",
+   "google",
+   "web"
+  ],
+  "market": [
+   "tienda",
+   "tienda de aplicaciones",
+   "play store",
+   "app store",
+   "aplicaciones",
+   "apps"
+  ],
+  "files": [
+   "archivos",
+   "mis archivos",
+   "carpetas",
+   "usb",
+   "documentos"
+  ],
+  "help": [
+   "ayuda",
+   "ayúdame",
+   "ayudarme"
+  ],
+  "radio": [
+   "radio",
+   "fm",
+   "emisora",
+   "emisoras de radio"
   ]
  },
  "weather": [
@@ -245,7 +385,163 @@
   "lloverá",
   "tiempo hace",
   "tiempo hará",
+  "el tiempo hoy",
+  "tiempo mañana",
+  "tiempo hoy",
+  "el tiempo en",
+  "dime el tiempo",
+  "está el tiempo",
+  "tiempo va a",
+  "temperatura",
+  "cuántos grados",
+  "paraguas",
+  "va a llover",
+  "está lloviendo",
+  "va a nevar",
+  "nieva",
+  "hace frío",
+  "hace calor",
+  "tiempo en",
+  "tiempo para",
+  "qué hora es",
+  "la hora es",
+  "dime la hora",
+  "dame la hora",
+  "qué tiempo hace",
+  "qué tiempo hará",
+  "qué tiempo va",
+  "qué tiempo hay"
+ ],
+ "after": [
+  "por favor",
+  "porfa",
+  "me",
+  "nos",
+  "ahora",
+  "ya"
+ ],
+ "little": [
+  "de",
+  "del",
+  "para",
+  "con",
+  "en",
+  "el",
+  "la",
+  "los",
+  "las",
+  "a",
+  "al",
+  "y",
+  "sobre"
+ ],
+ "programs": [
+  "app",
+  "la app",
+  "aplicación",
+  "aplicaciones",
+  "la aplicación",
+  "sitio",
+  "sitio web",
+  "página",
+  "página web",
+  "web",
+  "programa",
+  "ajustes",
+  "configuración"
+ ],
+ "places": {
+  "network": [
+   "wifi",
+   "wi-fi",
+   "conexión",
+   "conectar wifi",
+   "conectar al wifi",
+   "red"
+  ],
+  "bluetooth": [
+   "bluetooth",
+   "auriculares",
+   "auriculares bluetooth",
+   "conectar auriculares bluetooth",
+   "conectar auriculares",
+   "conectar bluetooth"
+  ],
+  "sound": [
+   "sonido",
+   "volumen"
+  ],
+  "picture": [
+   "imagen",
+   "pantalla",
+   "resolución",
+   "brillo"
+  ],
+  "": [
+   "ajustes",
+   "configuración",
+   "opciones"
+  ],
+  "place": [
+   "idioma",
+   "cambiar idioma",
+   "país"
+  ],
+  "system": [
+   "actualización",
+   "actualizaciones",
+   "actualizar"
+  ],
+  "privacy": [
+   "privacidad"
+  ]
+ },
+ "channels": [
+  "tele",
+  "tv",
+  "televisión",
+  "canal",
+  "canales",
+  "en la tele"
+ ],
+ "youtubeMusic": [
+  "youtube music",
+  "youtube música"
+ ],
+ "titles": [
+  "juego de tronos",
+  "el juego del calamar",
+  "los juegos del hambre",
+  "el tiempo entre costuras",
+  "abre los ojos",
+  "mira quién baila",
+  "dame veneno",
+  "quiero ser santa",
+  "jugar con fuego",
+  "ver para creer",
+  "ahora te puedes marchar",
+  "juegos olímpicos",
+  "quién quiere ser millonario",
+  "la hora de josé mota",
+  "dame más gasolina",
+  "juegos de guerra",
+  "busca tu destino",
+  "google fotos"
+ ],
+ "plays": [
+  "jugar a",
+  "jugar al",
+  "jugar",
+  "juguemos a",
+  "quiero jugar a",
+  "quiero jugar al"
+ ],
+ "timers": [
   "temporizador",
-  "alarma"
+  "alarma",
+  "despiértame",
+  "despertador",
+  "recuérdame",
+  "cronómetro"
  ]
 }

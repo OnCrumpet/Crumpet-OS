@@ -12,7 +12,14 @@
    "geh auf",
    "gehe auf",
    "geh in",
-   "gehe in"
+   "gehe in",
+   "öffnen sie",
+   "starten sie",
+   "wechsle zu",
+   "schalte um auf",
+   "schalt um auf",
+   "schalte auf",
+   "schalt auf"
   ],
   "hear": [
    "spiel",
@@ -24,7 +31,18 @@
    "schalte",
    "schalt",
    "spiel uns",
-   "spiel mal"
+   "spiel mal",
+   "spiel mir mal",
+   "spiel uns mal",
+   "stell",
+   "stelle",
+   "dreh",
+   "lass mich mal hören",
+   "schalten sie",
+   "machen sie",
+   "spielen sie",
+   "mach mal",
+   "mach bitte"
   ],
   "see": [
    "zeig mir",
@@ -37,7 +55,12 @@
    "zeig mir mal",
    "zeig uns",
    "zeig mal",
-   "schau mal"
+   "schau mal",
+   "lass uns",
+   "zeigen sie mir",
+   "zeigen sie",
+   "ich schaue",
+   "wir schauen"
   ],
   "want": [
    "such mir",
@@ -80,7 +103,32 @@
    "ich möchte bitte",
    "suche nach",
    "such nach",
-   "such mir nach"
+   "such mir nach",
+   "ich möchte gerne",
+   "ich möchte gern",
+   "ich würde gerne",
+   "ich würde gern",
+   "ich hätte lust auf",
+   "darf ich",
+   "dürfen wir",
+   "können sie",
+   "können sie bitte",
+   "könnten sie",
+   "könnten sie bitte",
+   "kannst du mal",
+   "kannst du bitte mal",
+   "suche im internet nach",
+   "such im internet nach",
+   "suche auf google nach",
+   "such auf google nach",
+   "google",
+   "googel",
+   "google nach",
+   "ich suche",
+   "wir würden gerne",
+   "lass uns",
+   "ich will jetzt",
+   "ich brauch"
   ],
   "polite": [
    "hallo",
@@ -118,12 +166,42 @@
    "könntest du uns bitte",
    "können wir bitte",
    "kann ich bitte",
-   "ich möchte bitte"
+   "ich möchte bitte",
+   "ich möchte gerne",
+   "ich möchte gern",
+   "ich würde gerne",
+   "ich würde gern",
+   "darf ich",
+   "dürfen wir",
+   "können sie",
+   "können sie bitte",
+   "könnten sie",
+   "könnten sie bitte",
+   "kannst du mal",
+   "kannst du bitte mal",
+   "wir würden gerne",
+   "lass uns",
+   "gerne",
+   "gern",
+   "mal bitte",
+   "bitte mal",
+   "doch",
+   "doch mal",
+   "doch bitte"
   ],
   "get": [
    "installiere",
    "lade",
-   "installier"
+   "installier",
+   "lad",
+   "lad mir",
+   "lade mir",
+   "installiere mir",
+   "installier mir",
+   "installiere bitte",
+   "lade dir",
+   "lade bitte",
+   "hol mir"
   ]
  },
  "end": {
@@ -141,7 +219,8 @@
    "ein",
    "einschalten",
    "anhören",
-   "anmachen"
+   "anmachen",
+   "laufen lassen"
   ],
   "see": [
    "sehen",
@@ -150,27 +229,40 @@
    "ansehen",
    "anschauen",
    "zeigen",
-   "anzeigen"
+   "anzeigen",
+   "angucken",
+   "anschaun",
+   "schaun",
+   "mal sehen"
   ],
   "want": [
    "suchen",
-   "finden"
+   "finden",
+   "zocken",
+   "daddeln"
   ],
   "polite": [
    "bitte",
    "danke",
    "im fernsehen",
-   "auf dem fernseher"
+   "auf dem fernseher",
+   "im tv",
+   "in der glotze",
+   "mal"
   ],
   "maybe": [
    "jetzt",
-   "für mich"
+   "für mich",
+   "mal"
   ],
   "get": [
    "installieren",
    "herunterladen",
    "runter",
-   "herunter"
+   "herunter",
+   "runterladen",
+   "downloaden",
+   "installier"
   ]
  },
  "articles": [
@@ -186,7 +278,10 @@
   "dem",
   "mein",
   "meine",
-  "meinen"
+  "meinen",
+  "unser",
+  "unsere",
+  "unseren"
  ],
  "joins": [],
  "beside": [
@@ -197,7 +292,6 @@
   "lieder",
   "lied",
   "songs",
-  "kanal",
   "etwas"
  ],
  "asks": [
@@ -211,9 +305,7 @@
   "warum",
   "welche",
   "welcher",
-  "welches",
-  "timer",
-  "wecker"
+  "welches"
  ],
  "games": [
   "spiel",
@@ -226,7 +318,8 @@
    "nachrichten",
    "die nachrichten",
    "neuigkeiten",
-   "news"
+   "news",
+   "nachrichtensendung"
   ],
   "pop": [
    "pop",
@@ -236,11 +329,24 @@
   ],
   "oldies": [
    "oldies",
-   "alte",
    "schlager",
    "80er",
    "70er",
-   "60er"
+   "60er",
+   "alten",
+   "schlagermusik",
+   "schlagerradio",
+   "deutsche schlager",
+   "80er jahre",
+   "70er jahre",
+   "60er jahre",
+   "oldie",
+   "alte lieder",
+   "alte musik",
+   "alte",
+   "der 80er",
+   "der 70er",
+   "der 60er"
   ],
   "rock": [
    "rock",
@@ -286,7 +392,9 @@
  "youtube": [
   "youtube",
   "die youtube app",
-  "youtube app"
+  "youtube app",
+  "you tube",
+  "yt"
  ],
  "onYoutube": [
   "auf youtube",
@@ -294,17 +402,25 @@
   "in youtube",
   "aus youtube",
   "von youtube",
-  "in der youtube app"
+  "in der youtube app",
+  "auf you tube",
+  "auf yt"
  ],
  "thens": [
-  " und "
+   " & ",
+  " und ",
+  " und dann ",
+  ", dann ",
+  ", "
  ],
  "apps": {
   "photos": [
    "bilder",
    "fotos",
    "foto",
-   "fotoalbum"
+   "fotoalbum",
+   "galerie",
+   "bildergalerie"
   ],
   "films": [
    "filme",
@@ -320,7 +436,46 @@
    "wetter",
    "wetterbericht",
    "wettervorhersage",
-   "uhr"
+   "uhr",
+   "uhrzeit",
+   "zeit",
+   "wecker",
+   "timer",
+   "stoppuhr"
+  ],
+  "browser": [
+   "internet",
+   "das internet",
+   "ins internet",
+   "browser",
+   "google"
+  ],
+  "market": [
+   "app store",
+   "play store",
+   "apps",
+   "store",
+   "anwendungen",
+   "spiele store"
+  ],
+  "files": [
+   "dateien",
+   "meine dateien",
+   "ordner",
+   "usb stick",
+   "dokumente"
+  ],
+  "help": [
+   "hilfe",
+   "helfen",
+   "mir helfen",
+   "hilf mir"
+  ],
+  "radio": [
+   "radio",
+   "radiosender",
+   "fm",
+   "ukw"
   ]
  },
  "weather": [
@@ -330,7 +485,159 @@
   "regnet",
   "regnen",
   "schneit",
+  "temperatur",
+  "wie warm",
+  "wie kalt",
+  "wie heiß",
+  "regenschirm",
+  "schnee morgen",
+  "schneien",
+  "regnet es",
+  "regen morgen",
+  "spät ist es",
+  "spät es ist",
+  "viel uhr ist",
+  "die uhrzeit",
+  "uhrzeit bitte"
+ ],
+ "after": [
+  "bitte",
+  "mal",
+  "doch",
+  "doch mal",
+  "mal bitte",
+  "bitte mal",
+  "doch bitte",
+  "gerne",
+  "gern",
+  "mir",
+  "mir bitte",
+  "mir mal",
+  "jetzt"
+ ],
+ "little": [
+  "der",
+  "die",
+  "das",
+  "den",
+  "dem",
+  "des",
+  "von",
+  "vom",
+  "für",
+  "mit",
+  "aus",
+  "im",
+  "in",
+  "nach",
+  "zu",
+  "zum",
+  "und"
+ ],
+ "programs": [
+  "app",
+  "die app",
+  "apps",
+  "anwendung",
+  "website",
+  "webseite",
+  "seite",
+  "internetseite",
+  "einstellungen",
+  "programm"
+ ],
+ "places": {
+  "network": [
+   "wlan",
+   "wifi",
+   "wi-fi",
+   "w-lan",
+   "internetverbindung",
+   "wlan verbinden",
+   "mit wlan verbinden",
+   "netzwerk"
+  ],
+  "bluetooth": [
+   "bluetooth",
+   "bluetooth kopfhörer",
+   "kopfhörer",
+   "kopfhörer verbinden",
+   "bluetooth kopfhörer verbinden",
+   "bluetooth verbinden"
+  ],
+  "sound": [
+   "ton",
+   "lautstärke",
+   "sound",
+   "klang"
+  ],
+  "picture": [
+   "bild",
+   "bildschirm",
+   "auflösung",
+   "helligkeit"
+  ],
+  "": [
+   "einstellungen",
+   "einstellung",
+   "optionen"
+  ],
+  "place": [
+   "sprache",
+   "sprache ändern",
+   "land"
+  ],
+  "system": [
+   "update",
+   "updates",
+   "aktualisierung"
+  ],
+  "privacy": [
+   "datenschutz"
+  ]
+ },
+ "channels": [
+  "im fernsehen",
+  "fernsehen",
+  "fernseher",
+  "tv",
+  "kanal",
+  "sender",
+  "nachrichtensender"
+ ],
+ "youtubeMusic": [
+  "youtube music",
+  "youtube musik"
+ ],
+ "titles": [
+  "spiel mir das lied vom tod",
+  "spiel ohne grenzen",
+  "der alte",
+  "die alte",
+  "wer wird millionär",
+  "guck mal wer da spricht",
+  "hör auf dein herz",
+  "finde dorie",
+  "findet nemo",
+  "was frauen wollen",
+  "alte liebe",
+  "und täglich grüßt das murmeltier",
+  "die tribute von panem",
+  "das spiel der könige",
+  "zeig mir deine welt",
+  "olympische spiele",
+  "google fotos"
+ ],
+ "plays": [
+  "zocken"
+ ],
+ "timers": [
   "timer",
-  "wecker"
+  "wecker",
+  "stoppuhr",
+  "weck mich",
+  "wecke mich",
+  "erinnere mich",
+  "countdown"
  ]
 }

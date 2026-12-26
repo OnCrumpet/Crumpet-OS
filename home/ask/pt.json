@@ -16,7 +16,20 @@
    "entra no",
    "entre no",
    "entrar no",
-   "vai pro"
+   "vai pro",
+   "vai no",
+   "vai na",
+   "entra em",
+   "entra na",
+   "vai em",
+   "vai a",
+   "abre aí",
+   "abre-me",
+   "abre o site",
+   "acessa",
+   "acesse",
+   "acessar",
+   "vai ao site"
   ],
   "hear": [
    "toca",
@@ -32,7 +45,29 @@
    "reproduzir",
    "reproduza",
    "liga",
-   "ligue"
+   "ligue",
+   "bota",
+   "botar",
+   "bote",
+   "mete",
+   "meter",
+   "ligar",
+   "podes pôr",
+   "pôr",
+   "quero ouvir",
+   "vamos ouvir",
+   "toca aí",
+   "bota aí",
+   "coloca aí",
+   "liga aí",
+   "põe aí",
+   "põe-me",
+   "coloca na",
+   "põe na",
+   "bota na",
+   "liga na",
+   "bota no",
+   "coloca no"
   ],
   "see": [
    "ver",
@@ -42,7 +77,16 @@
    "me mostra",
    "me mostre",
    "mostre",
-   "mostra"
+   "mostra",
+   "vamos ver",
+   "bora ver",
+   "vamos assistir",
+   "bora assistir",
+   "quero ver",
+   "quero assistir",
+   "assistir ao",
+   "assistir à",
+   "vê"
   ],
   "want": [
    "procura",
@@ -65,7 +109,37 @@
    "algo com",
    "algo sobre",
    "jogar",
-   "jogar a"
+   "eu quero",
+   "eu queria",
+   "eu gostaria de",
+   "vamos",
+   "bora",
+   "gostava de",
+   "apetece-me",
+   "tô a fim de",
+   "estou a fim de",
+   "tô com vontade de",
+   "vc pode",
+   "você pode",
+   "pode",
+   "podes",
+   "podemos",
+   "posso",
+   "poderia",
+   "pesquisa",
+   "pesquise",
+   "pesquisar",
+   "pesquisa por",
+   "pesquisar por",
+   "procura por",
+   "procurar por",
+   "quero jogar",
+   "vamos jogar",
+   "bora jogar",
+   "pesquisa no google",
+   "procura no google",
+   "dá-me",
+   "encontra-me"
   ],
   "polite": [
    "olá",
@@ -86,7 +160,25 @@
    "um pouco de",
    "estou com vontade de",
    "tenho vontade de",
-   "preciso de"
+   "preciso de",
+   "eu quero",
+   "eu queria",
+   "eu gostaria de",
+   "vamos",
+   "bora",
+   "gostava de",
+   "apetece-me",
+   "tô a fim de",
+   "estou a fim de",
+   "tô com vontade de",
+   "vc pode",
+   "poderia",
+   "se faz favor",
+   "pf",
+   "pfv",
+   "aí",
+   "eu",
+   "ei"
   ],
   "get": [
    "instala",
@@ -96,7 +188,13 @@
    "baixe",
    "baixar",
    "descarrega",
-   "descarregar"
+   "descarregar",
+   "baixa aí",
+   "quero baixar",
+   "quero instalar",
+   "baixar o",
+   "instala aí",
+   "descarrega-me"
   ]
  },
  "end": {
@@ -109,11 +207,25 @@
    "obrigado",
    "obrigada",
    "na tv",
-   "na televisão"
+   "na televisão",
+   "pf",
+   "pfv",
+   "se faz favor",
+   "aí",
+   "aí por favor",
+   "pra mim",
+   "para mim por favor"
   ],
   "maybe": [
    "agora",
-   "para mim"
+   "para mim",
+   "aí",
+   "pra mim",
+   "pra tocar",
+   "a tocar",
+   "a dar",
+   "pra mim por favor",
+   "já"
   ],
   "get": []
  },
@@ -129,7 +241,15 @@
   "meu",
   "minha",
   "meus",
-  "minhas"
+  "minhas",
+  "nossas",
+  "nossos",
+  "nossa",
+  "nosso",
+  "esse",
+  "essa",
+  "este",
+  "esta"
  ],
  "joins": [],
  "beside": [
@@ -141,7 +261,6 @@
   "emissora",
   "canções",
   "canção",
-  "canal",
   "de"
  ],
  "asks": [
@@ -156,9 +275,7 @@
   "por que",
   "qual",
   "quais",
-  "temporizador",
-  "despertador",
-  "alarme"
+  "que horas"
  ],
  "games": [
   "jogo",
@@ -169,7 +286,6 @@
    "notícias",
    "as notícias",
    "noticiário",
-   "jornal",
    "telejornal"
   ],
   "pop": [
@@ -182,7 +298,9 @@
    "antiga",
    "anos 80",
    "anos 70",
-   "anos 60"
+   "anos 60",
+   "músicas antigas",
+   "anos oitenta"
   ],
   "rock": [
    "rock"
@@ -199,7 +317,9 @@
   ],
   "country": [
    "country",
-   "sertanejo"
+   "sertanejo",
+   "sertaneja",
+   "música sertaneja"
   ],
   "dance": [
    "dance",
@@ -223,23 +343,34 @@
  "youtube": [
   "youtube",
   "o aplicativo do youtube",
-  "o app do youtube"
+  "o app do youtube",
+  "you tube",
+  "yt"
  ],
  "onYoutube": [
   "no youtube",
   "na youtube",
   "em youtube",
-  "do youtube"
+  "do youtube",
+  "no you tube",
+  "no yt"
  ],
  "thens": [
-  " e "
+   " & ",
+  " e ",
+  " e depois ",
+  " e aí ",
+  ", "
  ],
  "apps": {
   "photos": [
    "fotos",
    "foto",
    "imagens",
-   "fotografias"
+   "fotografias",
+   "galeria",
+   "álbum",
+   "álbum de fotos"
   ],
   "films": [
    "filmes",
@@ -256,7 +387,52 @@
    "previsão do tempo",
    "meteorologia",
    "clima",
-   "relógio"
+   "relógio",
+   "hora",
+   "horas",
+   "alarme",
+   "despertador",
+   "timer",
+   "temporizador"
+  ],
+  "browser": [
+   "internet",
+   "navegador",
+   "browser",
+   "google",
+   "web"
+  ],
+  "market": [
+   "loja",
+   "loja de aplicativos",
+   "loja de aplicações",
+   "play store",
+   "app store",
+   "aplicativos",
+   "aplicações",
+   "apps"
+  ],
+  "files": [
+   "ficheiros",
+   "arquivos",
+   "meus arquivos",
+   "pastas",
+   "pen",
+   "pen drive",
+   "documentos"
+  ],
+  "help": [
+   "ajuda",
+   "me ajuda",
+   "ajudar",
+   "me ajudar",
+   "preciso de ajuda"
+  ],
+  "radio": [
+   "rádio",
+   "fm",
+   "estação de rádio",
+   "estações de rádio"
   ]
  },
  "weather": [
@@ -269,8 +445,173 @@
   "o tempo amanhã",
   "o tempo hoje",
   "vai chover",
+  "tempo hoje",
+  "tempo amanhã",
+  "tempo em",
+  "tempo faz",
+  "o tempo",
+  "tempo para",
+  "tempo tá",
+  "tempo está",
+  "tá o tempo",
+  "tempo lá fora",
+  "horas são",
+  "temperatura",
+  "quantos graus",
+  "guarda-chuva",
+  "chovendo",
+  "a chover",
+  "nevar",
+  "vai nevar",
+  "faz frio",
+  "está calor",
+  "que horas é",
+  "que hora é",
+  "as horas agora"
+ ],
+ "after": [
+  "aí",
+  "por favor",
+  "me",
+  "agora"
+ ],
+ "little": [
+  "de",
+  "do",
+  "da",
+  "dos",
+  "das",
+  "para",
+  "pra",
+  "com",
+  "em",
+  "no",
+  "na",
+  "nos",
+  "nas",
+  "o",
+  "a",
+  "os",
+  "as",
+  "ao",
+  "e",
+  "por"
+ ],
+ "programs": [
+  "app",
+  "aplicativo",
+  "aplicação",
+  "aplicativos",
+  "aplicações",
+  "site",
+  "o site",
+  "página",
+  "programa",
+  "configurações",
+  "definições"
+ ],
+ "places": {
+  "network": [
+   "wifi",
+   "wi-fi",
+   "conexão",
+   "conectar wifi",
+   "conectar no wifi",
+   "rede"
+  ],
+  "bluetooth": [
+   "bluetooth",
+   "auscultadores",
+   "fone",
+   "fone bluetooth",
+   "conectar fone bluetooth",
+   "conectar bluetooth",
+   "auriculares"
+  ],
+  "sound": [
+   "som",
+   "volume",
+   "áudio"
+  ],
+  "picture": [
+   "imagem",
+   "ecrã",
+   "tela",
+   "resolução",
+   "brilho"
+  ],
+  "": [
+   "definições",
+   "configurações",
+   "opções",
+   "ajustes"
+  ],
+  "place": [
+   "idioma",
+   "língua",
+   "mudar idioma",
+   "país"
+  ],
+  "system": [
+   "atualização",
+   "atualizações",
+   "atualizar"
+  ],
+  "privacy": [
+   "privacidade"
+  ]
+ },
+ "channels": [
+  "tv",
+  "televisão",
+  "tevê",
+  "canal",
+  "canais"
+ ],
+ "youtubeMusic": [
+  "youtube music",
+  "youtube música"
+ ],
+ "titles": [
+  "liga dos campeões",
+  "liga da justiça",
+  "liga portugal",
+  "liga inglesa",
+  "liga nos",
+  "liga europa",
+  "busca implacável",
+  "abre alas",
+  "me dê motivo",
+  "me dá um dinheiro aí",
+  "quero que vá tudo pro inferno",
+  "toca do coelho",
+  "jogos vorazes",
+  "jogos mortais",
+  "o jogo da imitação",
+  "jogos olímpicos",
+  "jogo de tronos",
+  "a guerra dos tronos",
+  "round 6",
+  "o tempo não para",
+  "quem quer ser milionário",
+  "google fotos"
+ ],
+ "plays": [
+  "jogar",
+  "quero jogar",
+  "vamos jogar",
+  "bora jogar"
+ ],
+ "timers": [
+  "timer",
   "temporizador",
   "despertador",
-  "alarme"
+  "alarme",
+  "me acorda",
+  "acorda-me",
+  "me lembra",
+  "lembra-me",
+  "cronômetro",
+  "cronómetro"
  ]
 }

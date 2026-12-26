@@ -13,7 +13,11 @@
    "aller sur",
    "va à",
    "va a",
-   "aller à"
+   "aller à",
+   "ouvre-moi",
+   "ouvrez-moi",
+   "va sur le site",
+   "connecte-toi à"
   ],
   "hear": [
    "joue",
@@ -32,7 +36,14 @@
    "allume",
    "allumer",
    "allumez",
-   "mets en marche"
+   "mets en marche",
+   "met",
+   "mets-nous",
+   "mettez-moi",
+   "mettez-nous",
+   "mets-toi",
+   "allume-moi",
+   "je veux écouter"
   ],
   "see": [
    "regarde",
@@ -41,7 +52,15 @@
    "montre",
    "montrez-moi",
    "voir",
-   "affiche"
+   "affiche",
+   "on regarde",
+   "on va regarder",
+   "je veux regarder",
+   "montrer",
+   "me montrer",
+   "montrez",
+   "afficher",
+   "voir si"
   ],
   "want": [
    "cherche",
@@ -64,7 +83,44 @@
    "jouer à",
    "jouer à l'",
    "joue à",
-   "je veux jouer à"
+   "je veux jouer à",
+   "tu peux me",
+   "peux-tu me",
+   "tu peux nous",
+   "peux-tu nous",
+   "pouvez-vous me",
+   "est-ce que tu peux",
+   "est-ce que tu peux me",
+   "est-ce que vous pouvez",
+   "est-ce qu'on peut",
+   "est-ce que je peux",
+   "est-ce que",
+   "pourrais-tu",
+   "pourrais-tu me",
+   "tu pourrais",
+   "tu pourrais me",
+   "pourriez-vous",
+   "pourriez-vous me",
+   "cherche-moi",
+   "je cherche",
+   "recherche",
+   "rechercher",
+   "recherche-moi",
+   "je voudrais bien",
+   "j'aimerais bien",
+   "je veux bien",
+   "vas-y",
+   "cherche sur google",
+   "cherche sur internet",
+   "cherche sur le web",
+   "peux-tu",
+   "tu peux",
+   "pouvez-vous",
+   "on peut",
+   "je peux",
+   "on pourrait",
+   "jveux",
+   "dis-moi"
   ],
   "polite": [
    "bonjour",
@@ -94,7 +150,34 @@
    "j'ai envie de",
    "j'ai envie",
    "j'ai besoin d'",
-   "j'ai besoin de"
+   "j'ai besoin de",
+   "tu peux me",
+   "peux-tu me",
+   "tu peux nous",
+   "peux-tu nous",
+   "pouvez-vous me",
+   "est-ce que tu peux",
+   "est-ce que tu peux me",
+   "est-ce que vous pouvez",
+   "est-ce qu'on peut",
+   "est-ce que je peux",
+   "est-ce que",
+   "pourrais-tu",
+   "pourrais-tu me",
+   "tu pourrais",
+   "tu pourrais me",
+   "pourriez-vous",
+   "pourriez-vous me",
+   "je voudrais bien",
+   "j'aimerais bien",
+   "je veux bien",
+   "vas-y",
+   "on pourrait",
+   "stp",
+   "svp",
+   "coucou",
+   "bien",
+   "jveux"
   ],
   "get": [
    "installe",
@@ -102,7 +185,12 @@
    "installez",
    "télécharge",
    "télécharger",
-   "téléchargez"
+   "téléchargez",
+   "installe-moi",
+   "télécharge-moi",
+   "installez-moi",
+   "téléchargez-moi",
+   "installe-nous"
   ]
  },
  "end": {
@@ -116,11 +204,16 @@
    "merci",
    "à la télé",
    "à la télévision",
-   "sur la télé"
+   "sur la télé",
+   "stp",
+   "svp",
+   "à la tv",
+   "sur la tv"
   ],
   "maybe": [
    "maintenant",
-   "pour moi"
+   "pour moi",
+   "tout de suite"
   ],
   "get": []
  },
@@ -137,7 +230,11 @@
   "de l'",
   "mon",
   "ma",
-  "mes"
+  "mes",
+  "nos",
+  "notre",
+  "cette",
+  "ce"
  ],
  "joins": [],
  "beside": [
@@ -147,8 +244,7 @@
   "station",
   "stations",
   "chansons",
-  "chanson",
-  "chaîne"
+  "chanson"
  ],
  "asks": [
   "recette",
@@ -164,9 +260,7 @@
   "où",
   "pourquoi",
   "que",
-  "qu'",
-  "minuteur",
-  "réveil"
+  "qu'"
  ],
  "games": [
   "jeu",
@@ -181,7 +275,8 @@
    "informations",
    "nouvelles",
    "les nouvelles",
-   "journal"
+   "journal",
+   "jt"
   ],
   "pop": [
    "pop",
@@ -194,7 +289,9 @@
    "rétro",
    "années 80",
    "années 70",
-   "années 60"
+   "années 60",
+   "vieilles chansons",
+   "vieux tubes"
   ],
   "rock": [
    "rock"
@@ -235,22 +332,33 @@
  "youtube": [
   "youtube",
   "l'application youtube",
-  "l'appli youtube"
+  "l'appli youtube",
+  "you tube",
+  "yt"
  ],
  "onYoutube": [
   "sur youtube",
   "dans youtube",
-  "de youtube"
+  "de youtube",
+  "sur you tube",
+  "sur yt"
  ],
  "thens": [
-  " et "
+   " & ",
+  " et ",
+  " et puis ",
+  " puis ",
+  ", "
  ],
  "apps": {
   "photos": [
    "photos",
    "photo",
    "images",
-   "album photo"
+   "album photo",
+   "galerie",
+   "album photos",
+   "album de photos"
   ],
   "films": [
    "films",
@@ -263,7 +371,50 @@
   ],
   "weather": [
    "météo",
-   "temps"
+   "temps",
+   "heure",
+   "l'heure",
+   "horloge",
+   "minuteur",
+   "réveil",
+   "alarme"
+  ],
+  "browser": [
+   "internet",
+   "l'internet",
+   "navigateur",
+   "navigateur internet",
+   "web",
+   "google"
+  ],
+  "market": [
+   "app store",
+   "play store",
+   "magasin",
+   "magasin d'applications",
+   "applications",
+   "applis",
+   "boutique"
+  ],
+  "files": [
+   "fichiers",
+   "mes fichiers",
+   "dossiers",
+   "clé usb",
+   "documents"
+  ],
+  "help": [
+   "aide",
+   "l'aide",
+   "aide-moi",
+   "aider",
+   "m'aider"
+  ],
+  "radio": [
+   "radio",
+   "fm",
+   "station de radio",
+   "stations de radio"
   ]
  },
  "weather": [
@@ -272,7 +423,162 @@
   "pleut",
   "neiger",
   "temps fait",
+  "quel temps",
+  "temps il fait",
+  "temps fera",
+  "temps qu'il fait",
+  "température",
+  "combien de degrés",
+  "parapluie",
+  "il pleut",
+  "il va pleuvoir",
+  "va pleuvoir",
+  "il neige",
+  "va neiger",
+  "quelle heure est",
+  "quelle heure il",
+  "heure qu'il est",
+  "donne-moi l'heure",
+  "dis-moi l'heure"
+ ],
+ "after": [
+  "bien",
+  "s'il te plaît",
+  "stp",
+  "svp",
+  "donc",
+  "un peu"
+ ],
+ "little": [
+  "de",
+  "d'",
+  "du",
+  "des",
+  "la",
+  "le",
+  "les",
+  "l'",
+  "à",
+  "au",
+  "aux",
+  "en",
+  "pour",
+  "avec",
+  "sur",
+  "et"
+ ],
+ "programs": [
+  "appli",
+  "application",
+  "l'application",
+  "l'appli",
+  "app",
+  "applis",
+  "applications",
+  "site",
+  "le site",
+  "site web",
+  "page",
+  "réglages",
+  "paramètres"
+ ],
+ "places": {
+  "network": [
+   "wifi",
+   "wi-fi",
+   "connexion internet",
+   "connexion wifi",
+   "réseau",
+   "connecter le wifi",
+   "se connecter au wifi"
+  ],
+  "bluetooth": [
+   "bluetooth",
+   "casque bluetooth",
+   "casque",
+   "connecter mon casque bluetooth",
+   "connecter mon casque",
+   "connecter le bluetooth",
+   "écouteurs"
+  ],
+  "sound": [
+   "son",
+   "volume"
+  ],
+  "picture": [
+   "image",
+   "écran",
+   "résolution",
+   "luminosité"
+  ],
+  "": [
+   "paramètres",
+   "réglages",
+   "options"
+  ],
+  "place": [
+   "langue",
+   "changer la langue",
+   "pays"
+  ],
+  "system": [
+   "mise à jour",
+   "mises à jour"
+  ],
+  "privacy": [
+   "confidentialité"
+  ]
+ },
+ "channels": [
+  "télé",
+  "tv",
+  "télévision",
+  "à la télé",
+  "chaîne",
+  "chaînes"
+ ],
+ "youtubeMusic": [
+  "youtube music",
+  "youtube musique"
+ ],
+ "titles": [
+  "allumer le feu",
+  "une chanson douce",
+  "joue-la comme beckham",
+  "donne-moi ton cœur",
+  "je veux zaz",
+  "squid game",
+  "le jeu de la dame",
+  "jeux sans frontières",
+  "jeux olympiques",
+  "jeux interdits",
+  "passe-partout",
+  "regarde les hommes tomber",
+  "voir la mer",
+  "le journal d'anne frank",
+  "qui veut gagner des millions",
+  "allumez le feu",
+  "questions pour un champion",
+  "le trône de fer",
+  "pluie d'enfer",
+  "cherchez la femme",
+  "google photos",
+  "chanson douce"
+ ],
+ "plays": [
+  "jouer à",
+  "joue à",
+  "jouer à l'",
+  "je veux jouer à"
+ ],
+ "timers": [
   "minuteur",
-  "réveil"
+  "réveil",
+  "réveille-moi",
+  "réveillez-moi",
+  "rappelle-moi",
+  "alarme",
+  "chronomètre",
+  "minuterie"
  ]
 }

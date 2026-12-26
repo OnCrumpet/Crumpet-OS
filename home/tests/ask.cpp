@@ -40,10 +40,23 @@ class AskTest : public QObject
         return all;
     }
     const QVariantList places{QVariantMap{{"id", "network"}, {"name", "Network"}}, QVariantMap{{"id", "bluetooth"}, {"name", "Bluetooth"}},
-        QVariantMap{{"id", "sound"}, {"name", "Sound"}}, QVariantMap{{"id", "tv"}, {"name", "TV and its remote"}}, QVariantMap{{"id", ""}, {"name", "Settings"}}};
+        QVariantMap{{"id", "sound"}, {"name", "Sound"}}, QVariantMap{{"id", "tv"}, {"name", "TV and its remote"}}, QVariantMap{{"id", "picture"}, {"name", "Picture"}}, QVariantMap{{"id", "place"}, {"name", "Language and country"}},
+        QVariantMap{{"id", "time"}, {"name", "Date and time"}}, QVariantMap{{"id", "system"}, {"name", "Updates and system"}}, QVariantMap{{"id", "privacy"}, {"name", "Privacy"}}, QVariantMap{{"id", ""}, {"name", "Settings"}}};
     /// The answers in one line: "radio:jazz! video:some jazz web:some jazz". With "!" it is done at once.
-    QString told(const QString &language, const QString &sentence, bool bare = false)
+    /// `own`: the settings' pages have their names in that language.
+    QString told(const QString &language, const QString &sentence, bool bare = false, bool own = false)
     {
+        QVariantList places = this->places;
+        if (own) {
+            QFile file(home.filePath(u"words/"_s + language + u".json"_s));
+            const QJsonObject words = file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll()).object() : QJsonObject();
+            for (QVariant &one : places) {
+                QVariantMap place = one.toMap();
+                const QString name = place["name"].toString();
+                place["name"] = words[name].toString(name);
+                one = place;
+            }
+        }
         Ask ask(home.filePath("ask"));
         ask.setLanguage(language);
         QStringList out;
@@ -105,7 +118,7 @@ private Q_SLOTS:
             {"sound", "place:sound | "},
             // Anything else
             {"play chess", "video:chess | web:chess | market:chess"},
-            {"a chess game", "market:chess | video:a chess game"},
+            {"a chess game", "video:a chess game | market:chess"},
             {"how do I boil an egg", "web:how do I boil an egg | video:"},
             {"what's the capital of Peru?", "web:what's the capital of Peru? | video:"},
             {"The Voice", "video:The Voice | web:The Voice"},
@@ -130,7 +143,7 @@ private Q_SLOTS:
             {"I need to watch Frozen", "video:Frozen | "},
             {"show us Frozen", "video:Frozen | "},
             {"find some racing games", "market:racing | "},
-            {"get me some games for kids now", "market:for kids | "},
+            {"get me some games for kids now", "market:kids | "},
             {"open YouTube now", "video:!"},
             {"hey YouTube", "video:!"},
             {"play something on YouTube", "video: | video:something"},
@@ -173,18 +186,25 @@ private Q_SLOTS:
             {"open Romeo and Juliet", "market:Romeo and Juliet | web:Romeo and Juliet | "},
             {"show me my pictures", "app:photos! | video:my pictures | "},
             {"what's the weather tomorrow", "app:weather | web:what's the weather tomorrow | "},
-            {"will it rain today", "video:will it rain today | app:weather | "},
-            {"set a timer for ten minutes", "app:weather | web:set a timer for ten minutes | "},
+            {"will it rain today", "app:weather | video:will it rain today | "},
+            {"set a timer for ten minutes", "app:weather | video:set a timer for ten minutes | "},
             {"open Netflix", "market:Netflix | web:Netflix | "},
-            {"open the settings", "place:! | market:settings | "},
+            {"open the settings", "place:! | "},
             {"install minecraft", "market:minecraft | video:minecraft | "},
-            {"play a game of chess", "video:chess | "},
+            {"play a game of chess", "market:chess | video:chess | "},
             {"open Radio and music", "app:radio!"},
             {"download the radio", "app:radio | market:radio | "},
             {"install Angry Birds Star Wars Two", "market:Angry Birds Star Wars Two | "},
             {"play Hello by Adele", "video:Hello by Adele | web:Hello by Adele | market:Hello by Adele"},
             {"put on ON", "video:ON | "},
             {"install a game", "market:game | video:a game | "},
+            {"watch cats on YouTube and play jazz", "video:cats and play jazz"},
+            {"open the YouTube Music", "app:YTM!"},
+            {"play Set Fire to the Rain", "video:Set Fire to the Rain | "},
+            {"hey Google, play jazz", "radio:jazz!"},
+            {"open the music app", "app:radio!"},
+            {"please please me", "video:please please me | "},
+            {"play The Pictures", "video:The Pictures | "},
             {"watch a movie", "app:films | video:a movie | web:a movie | market:movie"},
         };
         for (const auto &[sentence, answer] : all)
@@ -225,7 +245,7 @@ private Q_SLOTS:
             {"zh", "播放爵士乐", "radio:jazz!"}, {"zh", "打开收音机", "app:radio!"}, {"zh", "我想看烹饪节目", "video:烹饪节目"}, {"zh", "培根蛋面食谱", "web:培根蛋面食谱"}, {"de", "öffne jetzt YouTube", "video:!"}, {"de", "zeig mir mal Frozen", "video:Frozen | "}, {"de", "spiel Danke", "video:Danke | "}, {"de", "Was Frauen wollen ansehen", "video:Was Frauen wollen | "},
             {"es", "me apetece ver Coco", "video:Coco | "}, {"es", "abre YouTube ahora", "video:!"}, {"fr", "j'ai envie de regarder Amélie", "video:Amélie | "}, {"fr", "trouve-moi un jeu maintenant", "market:jeu | "},
             {"it", "ho voglia di vedere Coco", "video:Coco | "}, {"pt", "estou com vontade de assistir Coco", "video:Coco | "}, {"pt", "abre o YouTube agora", "video:!"},
-            {"ru", "мне хочется посмотреть Холоп", "video:Холоп | "}, {"ru", "включи мне Холоп", "video:мне Холоп | "}, {"ar", "شغل لي فيروز", "video:فيروز | "},
+            {"ru", "мне хочется посмотреть Холоп", "video:Холоп | "}, {"ru", "включи мне Холоп", "video:Холоп | "}, {"ar", "شغل لي فيروز", "video:فيروز | "},
             {"ko", "겨울왕국 좀 보여줘", "video:겨울왕국 | "}, {"ko", "나는 솔로 보여줘", "video:나는 솔로 | "}, {"hi", "शोले अभी दिखाओ", "video:शोले | "}, {"hi", "मुझे शोले देखना है", "video:शोले | "},
             {"ja", "今、会いにゆきますが見たい", "video:今、会いにゆきます | "},
             {"zh", "播放谢谢", "video:谢谢 | "}, {"zh", "打开YouTube吧", "video:!"}, {"zh", "给我播放卧虎藏龙", "video:卧虎藏龙 | "}, {"zh", "看我不是药神", "video:我不是药神"}, {"zh", "新闻", "video:新闻 | radio:news"},
@@ -234,9 +254,9 @@ private Q_SLOTS:
             {"hi", "YouTube पर जैज़ बजाओ", "video:जैज़"}, {"hi", "मैं हूं ना दिखाओ", "video:मैं हूं ना | "}, {"ko", "유튜브 열어줘", "video:!"}, {"ko", "고양이 보여줘", "video:고양이 | "}, {"ko", "라디오가 듣고 싶어", "app:radio!"}, {"ko", "유튜브 가족 영화 보여줘", "video:가족 영화"}, {"ko", "요가 틀어줘", "video:요가 | web:요가 | market:요가"},
             {"ja", "youtube.comを開いて", "site:https://youtube.com | "}, {"zh", "打开youtube.com", "site:https://youtube.com | "}, {"zh", "去cbc.ca", "site:https://cbc.ca | "}, {"es", "quiero ver YouTube por favor", "video:!"},
             {"ko", "재즈가 듣고 싶어", "radio:jazz!"}, {"ko", "유튜브 틀어줘", "video:!"},
-            {"es", "abre radio.de", "site:https://radio.de | video:radio.de | "}, {"es", "abre musica.de", "site:https://musica.de | video:musica.de | "}, {"es", "enciende la radio", "app:radio! | video:la radio | "}, {"es", "abre YouTube y busca gatos", "video:gatos"}, {"es", "quiero jugar a un juego", "market:juego | video:un juego | "}, {"es", "el tiempo entre costuras", "video:el tiempo entre costuras | web:el tiempo entre costuras | market:tiempo entre costuras"},
+            {"es", "abre radio.de", "site:https://radio.de | video:radio.de | "}, {"es", "abre musica.de", "site:https://musica.de | video:musica.de | "}, {"es", "enciende la radio", "app:radio! | video:la radio | "}, {"es", "abre YouTube y busca gatos", "video:gatos"}, {"es", "quiero jugar a un juego", "market:juego | video:un juego | "}, {"es", "el tiempo entre costuras", "video:el tiempo entre costuras | web:el tiempo entre costuras | market:el tiempo entre costuras"},
             {"de", "auf YouTube schauen", "video:!"}, {"de", "geh auf YouTube", "video:!"}, {"de", "geh auf YouTube und suche nach Katzen", "video:Katzen"}, {"de", "Romeo und Julia", "video:Romeo und Julia | web:Romeo und Julia | market:Romeo und Julia"}, {"de", "zeig mir meine Bilder", "app:photos! | video:meine Bilder | "}, {"de", "lade Minecraft herunter", "market:Minecraft | video:Minecraft | "},
-            {"fr", "va sur YouTube", "video:!"}, {"fr", "j'ai envie de regarder Amélie sur YouTube", "video:Amélie"}, {"fr", "j'aimerais voir Amélie sur YouTube", "video:Amélie"}, {"fr", "allume la télé", "app:live | video:la télé | web:la télé | market:télé"}, {"fr", "joue à Minecraft", "video:Minecraft | web:Minecraft | market:Minecraft"}, {"fr", "quel temps fait-il demain", "app:weather | web:quel temps fait-il demain | "},
+            {"fr", "va sur YouTube", "video:!"}, {"fr", "j'ai envie de regarder Amélie sur YouTube", "video:Amélie"}, {"fr", "j'aimerais voir Amélie sur YouTube", "video:Amélie"}, {"fr", "allume la télé", "app:live | video:la télé | web:la télé | market:télé"}, {"fr", "joue à Minecraft", "market:Minecraft | video:Minecraft | "}, {"fr", "quel temps fait-il demain", "app:weather | web:quel temps fait-il demain | "},
             {"it", "vai su YouTube", "video:!"}, {"it", "che tempo fa domani", "app:weather | web:che tempo fa domani | "},
             {"pt", "como está o tempo amanhã", "app:weather | web:como está o tempo amanhã | "}, {"pt", "quero jogar um jogo", "market:jogo | video:um jogo | "},
             {"ru", "зайди на ютуб", "video:!"}, {"ru", "покажи мои фотографии", "app:photos! | video:мои фотографии | "}, {"ru", "война и мир", "video:война и мир | web:война и мир | market:война и мир"}, {"ru", "открой ютуб и найди котов", "video:котов"},
@@ -244,8 +264,8 @@ private Q_SLOTS:
             {"hi", "मैं क्रिकेट देखना चाहता हूँ", "video:क्रिकेट | web:क्रिकेट | market:क्रिकेट"}, {"hi", "मेरी तस्वीरें दिखाओ", "app:photos! | video:मेरी तस्वीरें | "}, {"hi", "मुझे फिल्म देखनी है", "app:films | video:फिल्म | web:फिल्म | market:फिल्म"}, {"hi", "यूट्यूब खोलो और गाने बजाओ", "video:गाने"},
             {"ja", "YouTubeで見たい", "video:!"}, {"ja", "YouTubeを開いて猫の動画を見せて", "video:猫の動画"}, {"ja", "日本語.jp", "site:https://日本語.jp"}, {"ja", "今日のニュースを見せて", "video:今日のニュース | web:今日のニュース | market:今日のニュース"}, {"ja", "明日の天気は", "app:weather | video:明日の天気は | web:明日の天気は | market:明日の天気は"}, {"ja", "ゲームがしたい", "market:ゲーム | video:ゲーム | "}, {"ja", "君の名はが見たい", "video:君の名は | web:君の名は | market:君の名は"},
             {"ko", "유튜브가 보고 싶어", "video:!"}, {"ko", "YouTube Music이 듣고 싶어", "app:YTM! | video:YouTube Music | "}, {"ko", "jazz가 듣고 싶어", "radio:jazz! | video:jazz | "}, {"ko", "rock이 듣고 싶어", "radio:rock! | video:rock | "}, {"ko", "날씨가 보고 싶어", "app:weather | video:날씨 | web:날씨 | market:날씨"}, {"ko", "축구가 보고 싶어", "video:축구 | web:축구 | market:축구"}, {"ko", "호랑이가 보고 싶어", "video:호랑이 | web:호랑이 | market:호랑이"}, {"ko", "어린이 보여줘", "video:어린이 | web:어린이 | market:어린이"}, {"ko", "소설가 보고 싶어", "video:소설가 | web:소설가 | market:소설가"}, {"ko", "음악가 보고 싶어", "video:음악가 | web:음악가 | market:음악가"}, {"ko", "게임이 필요해", "market:게임 | video:게임이 | "}, {"ko", "마인크래프트가 필요해", "video:마인크래프트 | web:마인크래프트 | market:마인크래프트"}, {"ko", "유튜브에서 보여줘", "video:!"}, {"ko", "유튜브로 음악 듣고 싶어", "video:음악"}, {"ko", "유튜브 열고 고양이 영상 보여줘", "video:고양이 영상"}, {"ko", "파일이 필요해", "app:files! | "}, {"ko", "내일 날씨 어때", "app:weather | web:내일 날씨 어때 | "}, {"ko", "네이버.한국", "site:https://네이버.한국"}, {"ko", "마인크래프트 설치해줘", "market:마인크래프트 | video:마인크래프트 | "},
-            {"zh", "例子.中国", "site:https://例子.中国"}, {"zh", "去年的照片", "video:去年的照片 | web:去年的照片 | market:去年的照片"}, {"zh", "去年的电影", "video:去年的电影 | web:去年的电影 | market:去年的电影"}, {"zh", "去哪儿", "video:去哪儿 | web:去哪儿 | market:去哪儿"}, {"zh", "去年天气怎么样", "app:weather | web:去年天气怎么样 | "}, {"zh", "去YouTube", "video:!"}, {"zh", "我想看玩具总动员", "video:玩具总动员 | web:玩具总动员 | market:玩具总动员"}, {"zh", "想见你", "video:想见你 | web:想见你 | market:想见你"}, {"zh", "听风者", "video:听风者 | web:听风者 | market:听风者"}, {"zh", "放松音乐", "radio:calm! | video:放松音乐 | "}, {"zh", "看我的照片", "app:photos! | video:我的照片 | "}, {"zh", "下载我的世界", "market:我的世界 | video:我的世界 | "}, {"zh", "打开YouTube看猫的视频", "video:猫的视频"},
-            {"de", "zeig mir YouTube", "video:!"}, {"de", "ich möchte YouTube schauen", "video:!"}, {"es", "quiero ver YouTube", "video:!"}, {"ja", "YouTubeが見たい", "video:!"}, {"zh", "看YouTube", "video:!"}, {"ar", "افتح تطبيق اليوتيوب", "video:!"}, {"ja", "ユーチューブを開いて", "video:!"}, {"ru", "открой ютуб", "video:!"},
+            {"zh", "例子.中国", "site:https://例子.中国"}, {"zh", "去年的照片", "video:去年的照片 | web:去年的照片 | app:photos | market:去年的照片"}, {"zh", "去年的电影", "video:去年的电影 | web:去年的电影 | market:去年的电影"}, {"zh", "去哪儿", "web:去哪儿 | video:去哪儿"}, {"zh", "去年天气怎么样", "app:weather | web:去年天气怎么样 | "}, {"zh", "去YouTube", "video:!"}, {"zh", "我想看玩具总动员", "video:玩具总动员 | web:玩具总动员 | market:玩具总动员"}, {"zh", "想见你", "video:想见你 | web:想见你 | market:想见你"}, {"zh", "听风者", "video:听风者 | web:听风者 | market:听风者"}, {"zh", "放松音乐", "radio:calm! | video:放松音乐 | "}, {"zh", "看我的照片", "app:photos! | video:我的照片 | "}, {"zh", "下载我的世界", "market:我的世界 | video:我的世界 | "}, {"zh", "打开YouTube看猫的视频", "video:猫的视频"},
+            {"de", "turn the radio on", "app:radio!"}, {"de", "open youtube and play jazz", "video:jazz"}, {"zh", "去照片", "app:photos!"}, {"ko", "방송이 듣고 싶어", "video:방송이 | app:live | "}, {"ko", "유튜브가", "video:!"}, {"ko", "비가 보고 싶어", "video:비가 | "}, {"de", "zeig mir YouTube", "video:!"}, {"de", "ich möchte YouTube schauen", "video:!"}, {"es", "quiero ver YouTube", "video:!"}, {"ja", "YouTubeが見たい", "video:!"}, {"zh", "看YouTube", "video:!"}, {"ar", "افتح تطبيق اليوتيوب", "video:!"}, {"ja", "ユーチューブを開いて", "video:!"}, {"ru", "открой ютуб", "video:!"},
         };
         for (const auto &[language, sentence, answer] : all)
             QTest::addRow("%s %s", language, sentence) << QString(language) << QString::fromUtf8(sentence) << QString::fromUtf8(answer);
@@ -257,6 +277,28 @@ private Q_SLOTS:
         QFETCH(QString, answer);
         const QString is = told(language, sentence);
         QVERIFY2(begins(is, answer), qPrintable(is));
+    }
+
+    // What readers of all languages tried. Here the settings have the names that they have on the TV.
+    void sentences()
+    {
+        QFile file(home.filePath("tests/sentences.txt"));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QStringList wrong, seen;
+        const QStringList lines = QString::fromUtf8(file.readAll()).split(u'\n', Qt::SkipEmptyParts);
+        for (const QString &line : lines) {
+            if (line.startsWith(u'#'))
+                continue;
+            const QString language = line.section(u'|', 0, 0), is = told(language, line.section(u'|', 1, 1), false, true);
+            const QStringList wanted = line.section(u'|', 2).split(u'|', Qt::SkipEmptyParts);
+            seen << language;
+            if (std::none_of(wanted.cbegin(), wanted.cend(), [&](const QString &one) { return one.startsWith(u'^') ? is.startsWith(one.mid(1)) : is.contains(one); }))
+                wrong << line + u" → "_s + is;
+        }
+        seen.removeDuplicates();
+        seen.sort();
+        QCOMPARE(seen, languages);
+        QVERIFY2(wrong.isEmpty(), qPrintable(wrong.join(u'\n')));
     }
 
     // Every app is found by its own name, in every language.
@@ -370,9 +412,9 @@ private Q_SLOTS:
             QVERIFY(file.open(QIODevice::ReadOnly));
             QJsonObject all = QJsonDocument::fromJson(file.readAll()).object();
             all.remove("together");
-            for (const char *some : {"joinsOrTitle", "wishes", "goTo", "i", "around"})
+            for (const char *some : {"joinsOrTitle", "wishes", "goTo", "i", "around", "after"})
                 all.remove(some);
-            QCOMPARE(all.keys(), QStringList({"apps", "articles", "asks", "beside", "end", "games", "joins", "kinds", "onYoutube", "start", "thens", "weather", "youtube"}));
+            QCOMPARE(all.keys(), QStringList({"apps", "articles", "asks", "beside", "channels", "end", "games", "joins", "kinds", "little", "onYoutube", "places", "plays", "programs", "start", "thens", "timers", "titles", "weather", "youtube", "youtubeMusic"}));
             QJsonObject start = all["start"].toObject();
             start.remove("unless");
             QCOMPARE(keys(start), QStringList({"get", "hear", "open", "polite", "see", "want"}));

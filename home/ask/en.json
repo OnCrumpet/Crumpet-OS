@@ -10,7 +10,10 @@
    "run",
    "go on",
    "go onto",
-   "switch to"
+   "switch to",
+   "turn on the app",
+   "pull up",
+   "open up"
   ],
   "hear": [
    "play",
@@ -20,8 +23,8 @@
    "turn on",
    "tune in to",
    "hear",
-   "play me",
-   "switch on"
+   "switch on",
+   "turn up"
   ],
   "see": [
    "watch",
@@ -58,7 +61,21 @@
    "i want to",
    "i would like to",
    "i'd like to",
-   "play a game of"
+   "play a game of",
+   "let's",
+   "lets",
+   "let us",
+   "can we",
+   "we want to",
+   "i wanna",
+   "wanna",
+   "gimme",
+   "lemme",
+   "look up",
+   "search up",
+   "google",
+   "i'd love to",
+   "how do i get to"
   ],
   "polite": [
    "hey",
@@ -86,7 +103,17 @@
    "us",
    "some",
    "something",
-   "i need to"
+   "i need to",
+   "pls",
+   "plz",
+   "hey google",
+   "alexa",
+   "hey siri",
+   "hey crumpet",
+   "wanna",
+   "i wanna",
+   "lets",
+   "i'd love to"
   ],
   "get": [
    "install",
@@ -104,7 +131,10 @@
    "thank you",
    "on the tv",
    "on tv",
-   "on the television"
+   "on the television",
+   "pls",
+   "plz",
+   "right now"
   ],
   "maybe": [
    "now",
@@ -127,8 +157,6 @@
   "stations",
   "song",
   "songs",
-  "channel",
-  "channels",
   "tunes",
   "some"
  ],
@@ -143,9 +171,7 @@
   "when",
   "where",
   "why",
-  "which",
-  "timer",
-  "alarm"
+  "which"
  ],
  "games": [
   "game",
@@ -156,8 +182,7 @@
    "news",
    "the news",
    "headlines",
-   "news and talk",
-   "talk"
+   "news and talk"
   ],
   "pop": [
    "pop",
@@ -167,14 +192,14 @@
   ],
   "oldies": [
    "oldies",
-   "old",
    "golden oldies",
    "60s",
    "70s",
    "80s",
    "sixties",
    "seventies",
-   "eighties"
+   "eighties",
+   "old songs"
   ],
   "rock": [
    "rock",
@@ -223,12 +248,16 @@
  "youtube": [
   "youtube",
   "the youtube app",
-  "youtube app"
+  "youtube app",
+  "you tube",
+  "utube"
  ],
  "onYoutube": [
   "on youtube",
   "in youtube",
-  "from youtube"
+  "from youtube",
+  "on you tube",
+  "on yt"
  ],
  "around": [
   [
@@ -245,8 +274,13 @@
   ]
  ],
  "thens": [
+   " & ",
   " and then ",
-  " and "
+  " and ",
+  ", then ",
+  ", and ",
+  ", ",
+  " then "
  ],
  "apps": {
   "photos": [
@@ -254,7 +288,9 @@
    "photos",
    "photo",
    "photo album",
-   "pictures and photos"
+   "pictures and photos",
+   "gallery",
+   "images"
   ],
   "films": [
    "movies",
@@ -274,15 +310,257 @@
    "weather today",
    "weather for tomorrow",
    "weather tomorrow",
-   "clock"
+   "clock",
+   "time",
+   "the time",
+   "time now",
+   "alarm",
+   "timer",
+   "stopwatch"
+  ],
+  "browser": [
+   "internet",
+   "the internet",
+   "browser",
+   "web browser",
+   "web",
+   "google"
+  ],
+  "market": [
+   "app store",
+   "play store",
+   "store",
+   "market",
+   "apps",
+   "software"
+  ],
+  "files": [
+   "files",
+   "my files",
+   "folders",
+   "usb stick",
+   "usb",
+   "documents"
+  ],
+  "help": [
+   "help",
+   "help me",
+   "i need help"
+  ],
+  "radio": [
+   "radio",
+   "fm",
+   "radio station",
+   "radio stations"
   ]
  },
  "weather": [
   "weather",
   "forecast",
-  "rain",
-  "snow",
+  "time is it",
+  "what's the time",
+  "the time",
+  "temperature",
+  "is it raining",
+  "will it rain",
+  "going to rain",
+  "will it snow",
+  "is it snowing",
+  "going to snow",
+  "umbrella",
+  "how hot is it",
+  "how cold is it",
+  "how warm is it",
+  "how hot",
+  "how cold",
+  "sunny"
+ ],
+ "after": [
+  "please",
+  "me some",
+  "us some",
+  "me something",
+  "us something"
+ ],
+ "little": [
+  "of",
+  "for",
+  "with",
+  "from",
+  "in",
+  "to",
+  "by",
+  "the",
+  "and"
+ ],
+ "programs": [
+  "app",
+  "apps",
+  "application",
+  "website",
+  "web site",
+  "site",
+  "page",
+  "settings",
+  "setting",
+  "program"
+ ],
+ "places": {
+  "network": [
+   "wifi",
+   "wi-fi",
+   "wlan",
+   "internet connection",
+   "network",
+   "internet settings",
+   "wireless"
+  ],
+  "bluetooth": [
+   "bluetooth",
+   "headphones",
+   "bluetooth headphones",
+   "connect headphones",
+   "connect bluetooth",
+   "connect my headphones"
+  ],
+  "sound": [
+   "sound",
+   "volume",
+   "audio"
+  ],
+  "picture": [
+   "picture settings",
+   "screen",
+   "resolution",
+   "brightness",
+   "display"
+  ],
+  "": [
+   "settings",
+   "options",
+   "preferences",
+   "setup"
+  ],
+  "time": [
+   "time zone",
+   "timezone"
+  ],
+  "place": [
+   "language",
+   "languages",
+   "country"
+  ],
+  "system": [
+   "update",
+   "updates",
+   "system update",
+   "restart"
+  ],
+  "privacy": [
+   "privacy"
+  ]
+ },
+ "channels": [
+  "channel",
+  "channels",
+  "on tv",
+  "tv",
+  "telly",
+  "television",
+  "live tv"
+ ],
+ "youtubeMusic": [
+  "youtube music",
+  "you tube music",
+  "yt music"
+ ],
+ "titles": [
+  "squid game",
+  "game of thrones",
+  "the hunger games",
+  "hunger games",
+  "the imitation game",
+  "wicked game",
+  "the crying game",
+  "watch dogs",
+  "run lola run",
+  "see no evil",
+  "see you again",
+  "i want it that way",
+  "i want to know what love is",
+  "i want to break free",
+  "i want to hold your hand",
+  "i need a hero",
+  "let's dance",
+  "let's get it on",
+  "show me love",
+  "show me the way",
+  "show me the money",
+  "listen to your heart",
+  "take me to church",
+  "open season",
+  "play school",
+  "start me up",
+  "run the world",
+  "help is on the way",
+  "me and mrs jones",
+  "me and bobby mcgee",
+  "me myself and i",
+  "the big bang theory",
+  "house of cards",
+  "the rock",
+  "purple rain",
+  "singin in the rain",
+  "weather girls",
+  "let it snow",
+  "video killed the radio star",
+  "radio ga ga",
+  "the weather girls",
+  "stormy weather",
+  "disney channel",
+  "discovery channel",
+  "food network",
+  "the social network",
+  "the sound of music",
+  "sound of silence",
+  "the sound of silence",
+  "put your records on",
+  "turn the page",
+  "the game awards",
+  "game night",
+  "molly's game",
+  "what's love got to do with it",
+  "who wants to be a millionaire",
+  "find me guilty",
+  "finding nemo",
+  "play misty for me",
+  "search party",
+  "google photos",
+  "google play",
+  "google maps",
+  "google tv",
+  "google earth",
+  "apple music",
+  "amazon music",
+  "amazon photos",
+  "pictures of you",
+  "photograph",
+  "the photograph",
+  "the help",
+  "the pictures",
+  "how you remind me"
+ ],
+ "plays": [
+  "play a game of"
+ ],
+ "timers": [
   "timer",
-  "alarm"
+  "alarm",
+  "stopwatch",
+  "wake me up",
+  "wake me",
+  "remind me",
+  "countdown timer",
+  "set an alarm"
  ]
 }
