@@ -793,6 +793,55 @@ private Q_SLOTS:
         QCOMPARE(page.window->property("accent").value<QColor>().name(), u"#f0a070"_s);
     }
 
+    /// The questions grow with the size chosen for the home screen, and still have room.
+    void questionsFollowTheSize_data()
+    {
+        QTest::addColumn<bool>("child");
+        QTest::newRow("grown-up") << false;
+        QTest::newRow("child") << true;
+    }
+    void questionsFollowTheSize()
+    {
+        QFETCH(const bool, child);
+        Page page;
+        if (child) {
+            page.who = "Mia";
+            page.lent = "one";
+            page.keeps = true;
+            page.open();
+            QTRY_VERIFY(page.shows(u"For a grown-up"_s));
+        } else {
+            opened(page);
+        }
+        const auto wide = [&page] { return page.window->property("u").toDouble(); };
+        const double before = wide();
+        page.window->setProperty("size", 1.6);
+        QCOMPARE(wide(), before); // The list is full already.
+        page.ask(u"192.0.2.7"_s, u"The old tablet from the kitchen"_s);
+        QTRY_VERIFY(page.is("asked"));
+        QCOMPARE(wide(), before * 1.4);
+        QFontDatabase::addApplicationFallbackFontFamily(QChar::Script_Arabic, u"Noto Sans Arabic"_s); // As in main.cpp.
+        Words words(QStringLiteral(HERE "/words"));
+        const auto back = qScopeGuard([&words] { words.speak(u"en"_s); });
+        QStringList files = QDir(QStringLiteral(HERE "/words")).entryList({u"*.json"_s});
+        for (const QString &file : files << u"en.json"_s) {
+            words.speak(file.chopped(5));
+            page.engine.retranslate();
+            QTRY_VERIFY(!page.window->grabWindow().isNull());
+            double top = 9999, below = 0, right = 0;
+            Page::look(page.window->contentItem(), [&](const QQuickItem *item) {
+                if (item->property("text").toString().isEmpty())
+                    return;
+                top = std::min(top, item->mapToScene({0, 0}).y());
+                below = std::max(below, item->mapToScene({0, item->height()}).y());
+                right = std::max(right, item->mapToScene({item->width(), 0}).x());
+            });
+            if (qEnvironmentVariableIsSet("PICTURES"))
+                page.window->grabWindow().save(qEnvironmentVariable("PICTURES") + (child ? u"/asks-child-"_s : u"/asks-"_s) + file.chopped(5) + u".png"_s);
+            QVERIFY2(top > 20 && below + 20 < page.window->height() && right <= page.window->width(), qPrintable(u"%1: %2 to %3, %4 wide"_s.arg(file).arg(top).arg(below).arg(right)));
+        }
+    }
+
     /// The ways and the switches below them share one screen, and what is too long runs into the other.
     void fitsInEveryLanguage_data()
     {

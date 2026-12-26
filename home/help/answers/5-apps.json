@@ -158,7 +158,7 @@
    "rests": {
     "remote/page/index.html": [">Send</button>"],
     "remote/src/arrivals.cpp": ["u\"/From phones\"_s"],
-    "cast/ui/Main.qml": ["install the app Grayjay on the phone and press its cast button", "They only cast to devices that they or Google have approved", "Get FCast Sender, a free program for Windows, Mac and Linux. A Mac needs it too: AirPlay does not work here."]
+    "cast/ui/Main.qml": ["The cast button in the app Grayjay sends videos from the web", "They only cast to devices that they or Google have approved", "Get FCast Sender, a free program for Windows, Mac and Linux. A Mac needs it too: AirPlay does not work here."]
    }
   },
   {
