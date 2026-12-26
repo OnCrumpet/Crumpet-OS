@@ -672,7 +672,13 @@
  "The TV can listen now": "이제 TV가 들을 수 있습니다",
  "Choose “Find something” and say it.": "“무언가 찾기”를 선택하고 말하세요.",
  "This TV cannot understand speech": "이 TV는 말을 이해할 수 없습니다",
- "It would take too long. You can still type.": "시간이 너무 오래 걸립니다. 입력은 계속할 수 있습니다.",
  "What it needs for that does not run here. You can still type.": "필요한 프로그램이 여기서 실행되지 않습니다. 입력은 계속할 수 있습니다.",
- "This TV could not understand speech the last time. To try again, it needs a download of %1 MB from %2.": "지난번에 이 TV는 말을 이해하지 못했습니다. 다시 시도하려면 %2에서 %1MB를 다운로드해야 합니다."
+ "This TV was too slow to understand speech": "이 TV는 말을 이해하기에 너무 느렸습니다",
+ "It may only have been busy. The download is still here, so it can try again.": "잠시 바빴을 수도 있습니다. 다운로드한 파일이 남아 있어 다시 시도할 수 있습니다.",
+ "Until it is done, you can type.": "끝날 때까지 입력할 수 있습니다.",
+ "It can be tried later in Settings, under Privacy.": "나중에 설정의 “개인정보 보호”에서 시도할 수 있습니다.",
+ "Erase the download": "다운로드한 파일 지우기",
+ "The TV is finding out whether it can listen.": "TV가 들을 수 있는지 확인하고 있습니다.",
+ "Choose “Find something” to try it again.": "다시 시도하려면 “무언가 찾기”를 선택하세요.",
+ "This TV was too slow the last time. It can try again without a new download.": "지난번에 이 TV는 너무 느렸습니다. 새로 다운로드하지 않고 다시 시도할 수 있습니다."
 }

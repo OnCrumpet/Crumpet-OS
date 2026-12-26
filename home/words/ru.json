@@ -672,7 +672,13 @@
  "The TV can listen now": "Теперь телевизор может слушать",
  "Choose “Find something” and say it.": "Выберите «Найти что-нибудь» и скажите.",
  "This TV cannot understand speech": "Этот телевизор не может понимать речь",
- "It would take too long. You can still type.": "Это заняло бы слишком много времени. Можно по-прежнему набирать.",
  "What it needs for that does not run here. You can still type.": "То, что для этого нужно, здесь не работает. Можно по-прежнему набирать.",
- "This TV could not understand speech the last time. To try again, it needs a download of %1 MB from %2.": "В прошлый раз этот телевизор не смог понять речь. Чтобы попробовать снова, нужно загрузить %1 МБ с %2."
+ "This TV was too slow to understand speech": "Этот телевизор слишком медленно разбирал речь",
+ "It may only have been busy. The download is still here, so it can try again.": "Возможно, он просто был занят. Загруженное ещё здесь, поэтому можно попробовать снова.",
+ "Until it is done, you can type.": "А пока можно набирать.",
+ "It can be tried later in Settings, under Privacy.": "Попробовать можно позже в настройках, в разделе «Конфиденциальность».",
+ "Erase the download": "Удалить загруженное",
+ "The TV is finding out whether it can listen.": "Телевизор проверяет, может ли он слушать.",
+ "Choose “Find something” to try it again.": "Выберите «Найти что-нибудь», чтобы попробовать снова.",
+ "This TV was too slow the last time. It can try again without a new download.": "В прошлый раз этот телевизор был слишком медленным. Можно попробовать снова без новой загрузки."
 }

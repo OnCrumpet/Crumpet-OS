@@ -106,13 +106,26 @@ Listen::Listen(const QString &folder, const QString &kept, QObject *parent)
     });
     m_try.setStandardOutputFile(QProcess::nullDevice());
     m_try.setProcessChannelMode(QProcess::ForwardedErrorChannel);
-    connect(&m_try, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) { arrived(status == QProcess::NormalExit && !code ? QString() : u"unable"_s); });
+    connect(&m_try, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
+        if (status != QProcess::NormalExit || code)
+            arrived(u"unable"_s);
+        else if (!m_again && m_tooLong.remainingTime() < 2 * bearable)
+            tryOut(true);
+        else
+            arrived({});
+    });
     connect(&m_try, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart)
             arrived(u"unable"_s);
     });
     m_tooLong.setSingleShot(true);
-    connect(&m_tooLong, &QTimer::timeout, this, [this] { arrived(u"weak"_s); });
+    connect(&m_tooLong, &QTimer::timeout, this, [this] {
+        stop(m_try);
+        if (m_again)
+            arrived(u"weak"_s);
+        else
+            tryOut(true);
+    });
 }
 
 Listen::~Listen()
@@ -142,7 +155,7 @@ int Listen::got() const
         return 100;
     if (m_get.state() == QProcess::NotRunning)
         return -1;
-    return m_size ? int(qMin<qint64>(100, QFileInfo(file() + u".part"_s).size() * 100 / m_size)) : 0;
+    return m_size ? int(qMin<qint64>(99, QFileInfo(file() + u".part"_s).size() * 100 / m_size)) : 0;
 }
 
 void Listen::begin(const QString &hint)
@@ -246,8 +259,9 @@ void Listen::get()
 }
 
 /// Reads a second of a tone. That takes as long as a sentence, so it is known whether anybody would wait for one.
-void Listen::tryOut()
+void Listen::tryOut(bool again)
 {
+    m_again = again;
     m_look.stop();
     QByteArray tone;
     for (int i = 0; i < Ear::rate; ++i)
@@ -255,7 +269,7 @@ void Listen::tryOut()
     Ear ear;
     ear.hear(QByteArray(Ear::rate, '\0') + tone);
     ear.finish();
-    m_tooLong.start(bearable);
+    m_tooLong.start(again ? bearable : 3 * bearable);
     // In Hindi it hears long nonsense in a tone, which takes twice as long.
     m_try.start(u"whisper-cli"_s, how(u"en"_s, {}));
     m_try.write(ear.wav());
@@ -271,9 +285,13 @@ void Listen::arrived(const QString &why)
     m_settings.setValue("speech/comes", false);
     if (why.isEmpty())
         m_settings.setValue("speech/tried", m_name);
-    if (why == "weak"_L1 || why == "unable"_L1) {
+    if (why == "unable"_L1) {
         forget();
+        setOffered(true); // There is no use in offering it again.
+    }
+    if (why == "weak"_L1) {
         m_settings.setValue("speech/weak", true);
+        setOffered(false); // Whoever was not there to read it is told the next time.
     }
     Q_EMIT changed();
     if (why.isEmpty())
@@ -282,21 +300,26 @@ void Listen::arrived(const QString &why)
         Q_EMIT failed(why);
 }
 
+void Listen::stop(QProcess &one)
+{
+    if (one.state() == QProcess::NotRunning)
+        return;
+    one.blockSignals(true);
+    one.terminate();
+    if (!one.waitForFinished(2000)) {
+        one.kill();
+        one.waitForFinished(1000);
+    }
+    one.blockSignals(false);
+}
+
 void Listen::forget()
 {
     cancel();
     m_look.stop();
     m_tooLong.stop();
-    for (QProcess *one : {&m_get, &m_try})
-        if (one->state() != QProcess::NotRunning) {
-            one->blockSignals(true);
-            one->terminate();
-            if (!one->waitForFinished(2000)) {
-                one->kill();
-                one->waitForFinished(1000);
-            }
-            one->blockSignals(false);
-        }
+    stop(m_get);
+    stop(m_try);
     QDir(m_kept).removeRecursively();
     m_settings.remove("speech/tried");
     m_settings.remove("speech/weak");

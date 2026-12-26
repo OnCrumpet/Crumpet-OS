@@ -304,7 +304,7 @@ Window {
         function onFailed(why) {
             const says = { full: [qsTr("The download did not work"), qsTr("There is not enough room on this device.")],
                            lost: [qsTr("The download did not work"), qsTr("Try again in Settings, under Privacy.")],
-                           weak: [qsTr("This TV cannot understand speech"), qsTr("It would take too long. You can still type.")],
+                           weak: [qsTr("This TV was too slow to understand speech"), qsTr("Choose “Find something” to try it again.")],
                            unable: [qsTr("This TV cannot understand speech"), qsTr("What it needs for that does not run here. You can still type.")] }[why]
             if (says) notes.say({ icon: "dialog-information", title: says[0], text: says[1] })
         }

@@ -118,7 +118,8 @@ something" until one second after the last word, at most eighteen seconds. Whate
 [whisper.cpp](https://github.com/ggml-org/whisper.cpp) turns the sound into words on the TV. The sound is kept in
 memory for that moment, in no file, and goes to nobody. What was understood is treated like what is typed.
 After the download the TV reads one second of a tone with it, which takes as long as a sentence. Where that takes
-more than twenty seconds, it says that this TV cannot understand speech, and takes the download away again.
+more than twenty seconds twice in a row, it says so, keeps the download and offers to try again the next time.
+Where the program cannot run at all, the download is taken away again.
 
 A new way to say something is a line in `ask/`, and a sentence for it in [tests/sentences.txt](tests/sentences.txt),
 which holds what readers of all twelve languages tried. The lists in `ask/`:

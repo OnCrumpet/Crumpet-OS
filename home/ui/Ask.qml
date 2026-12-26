@@ -22,17 +22,27 @@ QtObject {
         if (listen.ready) { speak({ about: examples, hint: examples, done: words => asked(words), types: () => write() }); return }
         // Somebody wanted it, and the TV was turned off on the way.
         if (listen.begun) listen.get()
-        if (listen.offered || listen.weak || listen.got >= 0) { write(); return }
+        if (listen.offered || listen.got >= 0) { write(); return }
+        const offer = run => () => { listen.offered = true; run(); write() }
+        if (listen.weak) {
+            choose({ title: qsTr("This TV was too slow to understand speech"),
+                     text: qsTr("It may only have been busy. The download is still here, so it can try again."),
+                     choices: [{ label: qsTr("Try again"), sign: "microphone", about: qsTr("Until it is done, you can type."), run: offer(() => listen.get()) },
+                               { label: qsTr("Type it"), sign: "keyboard", about: qsTr("It can be tried later in Settings, under Privacy."), run: offer(() => {}) },
+                               { label: qsTr("Erase the download"), sign: "bin", run: offer(() => listen.forget()) }] })
+            return
+        }
         choose({ title: qsTr("This TV can listen to you"),
                  text: qsTr("What you say stays on this TV. To understand it, the TV needs one download of %1 MB from %2.").arg(listen.size).arg(listen.from),
-                 choices: [{ label: qsTr("Download"), sign: "microphone", about: qsTr("Until it is here, you can type."), run: () => { listen.offered = true; listen.get(); write() } },
-                           { label: qsTr("Not now"), sign: "keyboard", about: qsTr("It can be had later in Settings, under Privacy."), run: () => { listen.offered = true; write() } }] })
+                 choices: [{ label: qsTr("Download"), sign: "microphone", about: qsTr("Until it is here, you can type."), run: offer(() => listen.get()) },
+                           { label: qsTr("Not now"), sign: "keyboard", about: qsTr("It can be had later in Settings, under Privacy."), run: offer(() => {}) }] })
     }
     /// `before`: what was typed the last time, to change it.
     function write(before) {
         const phone = apps.about("io.github.oncrumpet.remote").name
         type({ title: qsTr("What do you feel like?"),
-               about: (listen.got >= 0 ? qsTr("The TV cannot listen yet. The download is at %1%.").arg(listen.got) + "\n" : "") + examples
+               about: () => (listen.got === 100 ? qsTr("The TV is finding out whether it can listen.") + "\n"
+                              : listen.got >= 0 ? qsTr("The TV cannot listen yet. The download is at %1%.").arg(listen.got) + "\n" : "") + examples
                    + (phone ? "\n" + qsTr("Or say it to a phone: connect it in “%1”, then speak on its page for typing.").arg(phone) : ""),
                finish: qsTr("Find"), least: 1, capital: true, leads: true, text: before || "", done: sentence => asked(sentence) })
     }

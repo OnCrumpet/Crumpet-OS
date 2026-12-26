@@ -672,7 +672,13 @@
  "The TV can listen now": "टीवी अब सुन सकता है",
  "Choose “Find something” and say it.": "“कुछ ढूंढें” चुनें और बोलें।",
  "This TV cannot understand speech": "यह टीवी बोली हुई बात नहीं समझ सकता",
- "It would take too long. You can still type.": "इसमें बहुत ज़्यादा समय लगेगा। आप अब भी टाइप कर सकते हैं।",
  "What it needs for that does not run here. You can still type.": "इसके लिए जो चाहिए वह यहाँ नहीं चलता। आप अब भी टाइप कर सकते हैं।",
- "This TV could not understand speech the last time. To try again, it needs a download of %1 MB from %2.": "पिछली बार यह टीवी बोली हुई बात नहीं समझ पाया। फिर कोशिश करने के लिए %2 से %1 MB का डाउनलोड चाहिए।"
+ "This TV was too slow to understand speech": "यह टीवी बोली हुई बात समझने के लिए बहुत धीमा रहा",
+ "It may only have been busy. The download is still here, so it can try again.": "हो सकता है वह बस व्यस्त था। डाउनलोड अभी यहीं है, इसलिए वह फिर कोशिश कर सकता है।",
+ "Until it is done, you can type.": "जब तक यह पूरा हो, आप टाइप कर सकते हैं।",
+ "It can be tried later in Settings, under Privacy.": "बाद में सेटिंग में “गोपनीयता” में कोशिश की जा सकती है।",
+ "Erase the download": "डाउनलोड मिटाएँ",
+ "The TV is finding out whether it can listen.": "टीवी जाँच रहा है कि वह सुन सकता है या नहीं।",
+ "Choose “Find something” to try it again.": "फिर कोशिश करने के लिए “कुछ ढूंढें” चुनें।",
+ "This TV was too slow the last time. It can try again without a new download.": "पिछली बार यह टीवी बहुत धीमा रहा। वह नए डाउनलोड के बिना फिर कोशिश कर सकता है।"
 }

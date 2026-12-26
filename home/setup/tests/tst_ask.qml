@@ -43,6 +43,7 @@ Item {
         property int size: 190
         property string from: "huggingface.co"
         function get() { top.did.push("download") }
+        function forget() { top.did.push("erase") }
     }
     QtObject {
         id: asker
@@ -69,11 +70,11 @@ Item {
             verify(asked.capital, "in the letters of one's own language")
             compare(asked.least, 1)
             compare(asked.text, "")
-            verify(asked.about.includes("“Phone as remote”"))
+            verify(asked.about().includes("“Phone as remote”"))
             remote = ""
             ask.write("jaz")
             compare(asked.text, "jaz")
-            verify(!asked.about.includes("“"))
+            verify(!asked.about().includes("“"))
         }
         // By voice only where there is a microphone and what understands it.
         function test_listens() {
@@ -123,16 +124,30 @@ Item {
             init(); sound.hears = true; listen.got = 5
             ask.begin()
             compare(offered, null)
-            verify(asked.about.includes("5%"), "it says why it cannot listen yet")
-            // Nor where it was switched on in Settings, and this TV turned out too slow for it.
-            init(); sound.hears = listen.weak = true
-            ask.begin()
-            compare(offered, null)
-            verify(asked)
+            verify(asked.about().includes("5%"), "it says why it cannot listen yet")
+            listen.got = 100
+            verify(!asked.about().includes("100"), "tried, not fetched")
+            listen.got = -1
+            verify(!asked.about().includes("listen"))
             init(); sound.hears = listen.offered = listen.begun = true
             ask.begin()
             compare(did, ["download"])
             verify(asked)
+        }
+        // Too slow once, it says so the next time, and nothing is fetched or erased without a choice.
+        function test_tooSlowIsSaidOnce() {
+            for (const [choice, does] of [["Try again", ["download"]], ["Type it", []], ["Erase", ["erase"]]]) {
+                init(); sound.hears = listen.weak = true
+                ask.begin()
+                verify(offered.title.includes("too slow"))
+                compare(did, [])
+                offered.choices.find(one => one.label.startsWith(choice)).run()
+                compare(did, does)
+                verify(asked)
+                offered = null
+                ask.begin()
+                compare(offered, null)
+            }
         }
         function test_looksAmongWhatIsShown() {
             ask.asked("VLC")

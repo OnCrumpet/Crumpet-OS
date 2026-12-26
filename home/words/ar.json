@@ -672,7 +672,13 @@
  "The TV can listen now": "يستطيع التلفاز الاستماع الآن",
  "Choose “Find something” and say it.": "اختر «ابحث عن شيء» ثم تكلّم.",
  "This TV cannot understand speech": "لا يستطيع هذا التلفاز فهم الكلام",
- "It would take too long. You can still type.": "سيستغرق ذلك وقتًا طويلًا. ما زال بإمكانك الكتابة.",
  "What it needs for that does not run here. You can still type.": "ما يلزم لذلك لا يعمل هنا. ما زال بإمكانك الكتابة.",
- "This TV could not understand speech the last time. To try again, it needs a download of %1 MB from %2.": "لم يستطع هذا التلفاز فهم الكلام في المرة الماضية. للمحاولة مجددًا يلزم تنزيل %1 ميغابايت من %2."
+ "This TV was too slow to understand speech": "كان هذا التلفاز أبطأ من أن يفهم الكلام",
+ "It may only have been busy. The download is still here, so it can try again.": "ربما كان مشغولًا فقط. ما زال التنزيل هنا، لذا يمكنه المحاولة مجددًا.",
+ "Until it is done, you can type.": "يمكنك الكتابة إلى أن ينتهي.",
+ "It can be tried later in Settings, under Privacy.": "يمكن المحاولة لاحقًا في الإعدادات تحت «الخصوصية».",
+ "Erase the download": "حذف التنزيل",
+ "The TV is finding out whether it can listen.": "يتحقق التلفاز مما إذا كان يستطيع الاستماع.",
+ "Choose “Find something” to try it again.": "اختر «ابحث عن شيء» للمحاولة مجددًا.",
+ "This TV was too slow the last time. It can try again without a new download.": "كان هذا التلفاز بطيئًا جدًا في المرة الماضية. يمكنه المحاولة مجددًا دون تنزيل جديد."
 }

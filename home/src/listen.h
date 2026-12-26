@@ -20,11 +20,11 @@ class Listen : public QObject
     /// "", "hears" or "thinks"
     Q_PROPERTY(QString does READ does NOTIFY changed)
     Q_PROPERTY(double level READ level NOTIFY leveled)
-    /// Of the download, 0 to 100, or -1 while there is none.
+    /// Of the download, 0 to 99, then 100 while it is tried, or -1 while there is none.
     Q_PROPERTY(int got READ got NOTIFY changed)
     /// It was cut off, as when the TV was turned off. Not when it failed: that was said, and is for a person to try again.
     Q_PROPERTY(bool begun READ begun NOTIFY changed)
-    /// It was here, and this TV took too long with it or could not run it at all. So it was taken away again.
+    /// The download is here, but this TV took too long with it. It may only have been busy, so it stays for another try.
     Q_PROPERTY(bool weak READ weak NOTIFY changed)
     /// Whether somebody was asked about the download. Once is enough: after that it is in the settings.
     Q_PROPERTY(bool offered READ offered WRITE setOffered NOTIFY changed)
@@ -61,7 +61,8 @@ public:
     static QString wordsOf(const QString &written);
     /// Milliseconds after which reading is given up.
     int patience = 90000;
-    /// The same for the one try after the download, whose sentence is as long to read as any other.
+    /// The same for the try after the download, whose sentence is as long to read as any other. The first run may take
+    /// three times that: it also brings the download from the disk, which made it three times slower on an old TV.
     int bearable = 20000;
     /// And after which a microphone without any sound is given up.
     int deaf = 5000;
@@ -77,7 +78,8 @@ Q_SIGNALS:
     void came();
 
 private:
-    void tryOut();
+    void tryOut(bool again = false);
+    static void stop(QProcess &one);
     void arrived(const QString &why);
     void read();
     QStringList how(const QString &language, const QString &hint) const;
@@ -89,6 +91,7 @@ private:
     std::unique_ptr<Ear> m_ear;
     QProcess m_recorder, m_reader, m_get, m_try;
     QTimer m_late, m_look, m_tooLong;
+    bool m_again = false;
     rlim_t m_dumps = RLIM_INFINITY;
     QSettings m_settings;
 };

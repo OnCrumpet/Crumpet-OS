@@ -349,12 +349,13 @@ private Q_SLOTS:
         it->forget();
         QVERIFY(!it->begun());
     }
-    /// What came is tried once. A TV on which nobody would wait for a sentence says so, and keeps nothing of it.
+    /// What came is tried. Too slow, it stays for another try. Where it cannot run at all, nothing is kept.
     void triesItOut_data()
     {
         QTest::addColumn<QByteArray>("reader");
         QTest::addColumn<QString>("why");
         QTest::newRow("too slow") << QByteArray("exec sleep 60") << u"weak"_s;
+        QTest::newRow("too slow both times") << QByteArray("exec sleep 0.6") << u"weak"_s;
         QTest::newRow("cannot run") << QByteArray("kill -ILL $$") << u"unable"_s;
         QTest::newRow("ends badly") << QByteArray("exit 3") << u"unable"_s;
     }
@@ -367,15 +368,21 @@ private Q_SLOTS:
         const QByteArray works = read(u"bin/whisper-cli"_s);
         program(u"whisper-cli"_s, reader);
         const auto it = listen(false);
-        it->bearable = 700;
+        it->bearable = 300;
+        it->setOffered(why == "weak"_L1);
         QSignalSpy failed(it.get(), &Listen::failed), came(it.get(), &Listen::came);
         it->get();
         QVERIFY(failed.wait());
         QCOMPARE(failed.size(), 1);
         QCOMPARE(failed[0][0].toString(), why);
-        QVERIFY(it->weak() && !it->ready() && !it->begun());
+        const bool weak = why == "weak"_L1;
+        QCOMPARE(it->weak(), weak);
+        QCOMPARE(it->offered(), !weak); // It is told once more on the page.
+        QVERIFY(!it->ready() && !it->begun());
         QCOMPARE(it->got(), -1);
-        QVERIFY(!QFile::exists(dir->filePath("kept")));
+        QCOMPARE(QFile::exists(dir->filePath("kept/small.bin")), weak);
+        if (weak)
+            write(u"speech/get"_s, "#!/bin/bash\nexit 1\n"); // Nothing is fetched again.
         // Somebody wants to try it once more, perhaps after an update.
         write(u"bin/whisper-cli"_s, works);
         it->get();
@@ -383,6 +390,31 @@ private Q_SLOTS:
         QVERIFY(came.wait());
         QVERIFY(it->ready() && !it->weak());
         QCOMPARE(failed.size(), 1);
+    }
+    /// The first run also brings the download from the disk, so only the second one counts.
+    void slowOnlyAtFirst_data()
+    {
+        QTest::addColumn<QByteArray>("first");
+        QTest::addColumn<int>("runs");
+        QTest::newRow("quick") << QByteArray() << 1;
+        QTest::newRow("slow") << QByteArray("sleep 0.8;") << 2;
+        QTest::newRow("endless") << QByteArray("exec sleep 60;") << 2;
+    }
+    void slowOnlyAtFirst()
+    {
+        QFETCH(QByteArray, first);
+        QFETCH(int, runs);
+        write(u"kept/small.bin"_s, "model");
+        program(u"whisper-cli"_s, "echo >> runs; [ $(wc -l < runs) = 1 ] && { :;" + first + " }; exit 0");
+        const auto it = listen(false);
+        it->bearable = 500;
+        QSignalSpy failed(it.get(), &Listen::failed), came(it.get(), &Listen::came);
+        it->get();
+        QVERIFY(came.wait());
+        QCOMPARE(int(read(u"runs"_s).size()), runs);
+        QVERIFY(failed.isEmpty() && it->ready() && !it->weak());
+        QTest::qWait(600);
+        QCOMPARE(came.size(), 1);
     }
     /// Turned off between the download and the try: nothing is fetched again, and it cannot listen before that.
     void triesWhatWasHere()

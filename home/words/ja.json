@@ -672,7 +672,13 @@
  "The TV can listen now": "テレビが聞き取れるようになりました",
  "Choose “Find something” and say it.": "「何かを探す」を選んで話してください。",
  "This TV cannot understand speech": "このテレビは話し言葉を理解できません",
- "It would take too long. You can still type.": "時間がかかりすぎます。これまでどおり入力できます。",
  "What it needs for that does not run here. You can still type.": "必要なものがここでは動きません。これまでどおり入力できます。",
- "This TV could not understand speech the last time. To try again, it needs a download of %1 MB from %2.": "前回、このテレビは話し言葉を理解できませんでした。もう一度試すには、%2から%1 MBのダウンロードが必要です。"
+ "This TV was too slow to understand speech": "このテレビは話し言葉の理解に時間がかかりすぎました",
+ "It may only have been busy. The download is still here, so it can try again.": "ほかの処理で忙しかっただけかもしれません。ダウンロードは残っているので、もう一度試せます。",
+ "Until it is done, you can type.": "終わるまでは入力できます。",
+ "It can be tried later in Settings, under Privacy.": "あとで設定の「プライバシー」で試せます。",
+ "Erase the download": "ダウンロードを消去",
+ "The TV is finding out whether it can listen.": "テレビが聞き取れるかどうかを確かめています。",
+ "Choose “Find something” to try it again.": "もう一度試すには「何かを探す」を選んでください。",
+ "This TV was too slow the last time. It can try again without a new download.": "前回、このテレビでは時間がかかりすぎました。新しくダウンロードしなくても、もう一度試せます。"
 }

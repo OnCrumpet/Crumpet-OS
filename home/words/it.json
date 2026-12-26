@@ -672,7 +672,13 @@
  "The TV can listen now": "Ora la TV può ascoltare",
  "Choose “Find something” and say it.": "Scegli «Trova qualcosa» e dillo.",
  "This TV cannot understand speech": "Questa TV non può capire il parlato",
- "It would take too long. You can still type.": "Ci vorrebbe troppo tempo. Puoi sempre scrivere.",
  "What it needs for that does not run here. You can still type.": "Ciò che serve non funziona qui. Puoi sempre scrivere.",
- "This TV could not understand speech the last time. To try again, it needs a download of %1 MB from %2.": "L’ultima volta questa TV non è riuscita a capire il parlato. Per riprovare serve un download di %1 MB da %2."
+ "This TV was too slow to understand speech": "Questa TV è stata troppo lenta per capire il parlato",
+ "It may only have been busy. The download is still here, so it can try again.": "Forse era solo occupata. Il download è ancora qui, quindi può riprovare.",
+ "Until it is done, you can type.": "Nel frattempo puoi scrivere.",
+ "It can be tried later in Settings, under Privacy.": "Si può riprovare più tardi nelle impostazioni, in «Privacy».",
+ "Erase the download": "Cancella il download",
+ "The TV is finding out whether it can listen.": "La TV sta verificando se può ascoltare.",
+ "Choose “Find something” to try it again.": "Scegli «Trova qualcosa» per riprovare.",
+ "This TV was too slow the last time. It can try again without a new download.": "L’ultima volta questa TV è stata troppo lenta. Può riprovare senza un nuovo download."
 }

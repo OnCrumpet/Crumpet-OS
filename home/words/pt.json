@@ -672,7 +672,13 @@
  "The TV can listen now": "A TV já consegue ouvir",
  "Choose “Find something” and say it.": "Escolha “Encontrar algo” e fale.",
  "This TV cannot understand speech": "Esta TV não consegue entender a fala",
- "It would take too long. You can still type.": "Demoraria demais. Você ainda pode digitar.",
  "What it needs for that does not run here. You can still type.": "O que é preciso para isso não funciona aqui. Você ainda pode digitar.",
- "This TV could not understand speech the last time. To try again, it needs a download of %1 MB from %2.": "Esta TV não conseguiu entender a fala da última vez. Para tentar de novo, precisa de um download de %1 MB de %2."
+ "This TV was too slow to understand speech": "Esta TV foi lenta demais para entender a fala",
+ "It may only have been busy. The download is still here, so it can try again.": "Talvez só estivesse ocupada. O download ainda está aqui, então ela pode tentar de novo.",
+ "Until it is done, you can type.": "Enquanto isso, você pode digitar.",
+ "It can be tried later in Settings, under Privacy.": "Dá para tentar mais tarde nas configurações, em “Privacidade”.",
+ "Erase the download": "Apagar o download",
+ "The TV is finding out whether it can listen.": "A TV está verificando se consegue ouvir.",
+ "Choose “Find something” to try it again.": "Escolha “Encontrar algo” para tentar de novo.",
+ "This TV was too slow the last time. It can try again without a new download.": "Esta TV foi lenta demais da última vez. Ela pode tentar de novo sem outro download."
 }
