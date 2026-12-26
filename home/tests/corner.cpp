@@ -16,7 +16,7 @@ function callDBus(service, path, name, method, ...rest) { if (method === "Place"
 function make(id, more) {
     let frame = { x: 0, y: 0, width: 1920, height: 1080 }
     const window = { internalId: id, resourceClass: id, normalWindow: true, dialog: false, popupWindow: false, transient: false, maximizable: true, deleted: false, minimized: false,
-        fullScreen: true, noBorder: false, keepAbove: false, keepBelow: false, opacity: 1, least: 0,
+        fullScreen: true, noBorder: false, keepAbove: false, keepBelow: false, opacity: 1, least: 0, get minSize() { return { width: this.least, height: this.least } },
         frameGeometryChanged: signal(), minimizedChanged: signal(), fullScreenChanged: signal(), closed: signal(),
         setMaximize(on) { if (on) this.frameGeometry = { x: 0, y: 0, width: 1920, height: 1080 } },
         get frameGeometry() { return frame },
@@ -62,6 +62,21 @@ private Q_SLOTS:
         // So is what opens now.
         say(QStringLiteral("workspace.add(make('game'))"));
         QCOMPARE(say(QStringLiteral("layers()")), QStringLiteral("--+-"));
+    }
+    // The home screen has a place where it covers no tile. Back in its corner, it is as large as it was there.
+    void theHomeScreenHasAPlaceForIt()
+    {
+        say(QStringLiteral("ring('hives'); place.at = [0.65, 0.125, 0.25, 0.25]; press()"));
+        QCOMPARE(say(QStringLiteral("at('hives')")), QStringLiteral("1248 135 480 270"));
+        // One of a size of its own does not get out of it.
+        say(QStringLiteral("all[2].frameGeometry = { x: 0, y: 0, width: 900, height: 500 }"));
+        QCOMPARE(say(QStringLiteral("at('hives')")), QStringLiteral("1248 135 480 270"));
+        say(QStringLiteral("ring('hives')"));
+        QCOMPARE(say(QStringLiteral("at('hives')")), QStringLiteral("1301 713 576 324"));
+        QCOMPARE(say(QStringLiteral("placed.length")), QStringLiteral("1"));
+        // One that cannot be as small as that stays in its corner, where there is room for it.
+        say(QStringLiteral("all[2].least = 500; all[2].frameGeometry = { x: 0, y: 0, width: 500, height: 500 }; place.at = [0.65, 0.125, 0.25, 0.25]; press()"));
+        QCOMPARE(say(QStringLiteral("at('hives')")), QStringLiteral("1301 537 576 500"));
     }
     void placesAreChanged()
     {

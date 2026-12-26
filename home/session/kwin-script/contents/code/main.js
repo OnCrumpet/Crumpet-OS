@@ -2,7 +2,8 @@
 // ask for a size and place of their own. So an app's window fills the screen here, and anything
 // smaller that it asks is in the middle.
 
-// The small second picture: src/corner.h says which window it is, and in which corner.
+// The small second picture: src/corner.h says which window it is, and in which corner, or `at` which place
+// instead: left, top, width and height, as parts of the screen.
 let small = { window: "", spot: "" }
 // Counts its changes, so that each window may be corrected anew after one.
 let turn = 0
@@ -14,6 +15,13 @@ function tuck(window) {
     // As large as asked, unless the program made it larger. Its shape is the screen's, or a film would get smaller still.
     const width = Math.round(area.width * 0.3), height = Math.round(area.height * 0.3)
     const its = { width: is.width > area.width / 2 ? width : Math.max(width, is.width), height: is.height > area.height / 2 ? height : Math.max(height, is.height) }
+    // Where it has a place of its own, it is as large as that, even if it was larger in its corner. A program that
+    // says that it cannot be that small stays in its corner, or it would hang over the edge and over the tiles.
+    if (small.at && !(window.minSize.width > area.width * small.at[2] || window.minSize.height > area.height * small.at[3])) {
+        const its = { x: Math.round(area.x + area.width * small.at[0]), y: Math.round(area.y + area.height * small.at[1]), width: Math.round(area.width * small.at[2]), height: Math.round(area.height * small.at[3]) }
+        if (!near(is.x, its.x) || !near(is.y, its.y) || !near(is.width, its.width) || !near(is.height, its.height)) window.frameGeometry = its
+        return
+    }
     const x = Math.round(/left/.test(small.spot) ? area.x + edge : area.x + area.width - its.width - edge)
     const y = Math.round(/top/.test(small.spot) ? area.y + edge : area.y + area.height - its.height - edge)
     if (!near(is.x, x) || !near(is.y, y) || !near(is.width, its.width) || !near(is.height, its.height)) window.frameGeometry = { x: x, y: y, width: its.width, height: its.height }

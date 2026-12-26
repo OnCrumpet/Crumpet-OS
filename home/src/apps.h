@@ -85,6 +85,10 @@ public:
     /// Opens the address in this app, also when that is open already.
     /// `as`: the name, sign and colour of what was pressed, where that is not the app's own.
     Q_INVOKABLE void startWith(const QString &id, const QString &address, const QVariantMap &as = {});
+    /// Asked before an app is started. If it says no, the app waits for goAhead().
+    void setMayStart(std::function<bool(const QString &id, const QString &name)> may) { m_mayStart = std::move(may); }
+    /// Starts what had to wait.
+    void goAhead();
     /// Opens the app's page in Crumpet Market.
     Q_INVOKABLE void showInMarket(const QString &id);
     /// The picture of an app that is not installed, from the list of apps that Flatpak keeps here
@@ -116,6 +120,9 @@ private:
     void read();
     void save(const QStringList &row);
     void begin(const QString &id, const QList<QUrl> &urls = {}, const QVariantMap &as = {});
+    std::function<bool(const QString &, const QString &)> m_mayStart;
+    std::function<void()> m_waiting;
+    bool m_sure = false;
     void run(const KService::Ptr &service, const QList<QUrl> &urls = {});
     QStringList siblings(const QString &id) const;
     void lookForGone(const QStringList &before);

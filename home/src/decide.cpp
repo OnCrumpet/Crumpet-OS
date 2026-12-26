@@ -69,6 +69,12 @@ bool isWebApp(const QString &id)
     return id.startsWith(web) || id.startsWith(webOfMarket);
 }
 
+bool takesWindowOf(const QString &id, const QString &open)
+{
+    const auto browser = [](const QString &one) { return one == QLatin1String("io.github.oncrumpet.browser") || isWebApp(one); };
+    return browser(id) && browser(open);
+}
+
 bool opensOurBrowser(const QStringList &exec)
 {
     return std::any_of(exec.begin(), exec.end(), [](const QString &one) {
