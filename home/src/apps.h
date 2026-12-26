@@ -82,6 +82,8 @@ public:
     static KService::Ptr service(const QString &id);
 
     Q_INVOKABLE void start(const QString &id);
+    /// The address that was opened last in our browser from here. Where somebody went in it since, the browser does not tell.
+    Q_INVOKABLE QString site() const { return m_site; }
     /// Opens the address in this app, also when that is open already.
     /// `as`: the name, sign and colour of what was pressed, where that is not the app's own.
     Q_INVOKABLE void startWith(const QString &id, const QString &address, const QVariantMap &as = {});
@@ -137,6 +139,7 @@ private:
     QVariantList m_home, m_others, m_tools, m_allowed;
     QVariantMap m_starting;
     QString m_late;
+    QString m_site;
     QStringList m_ids, m_row, m_removed, m_may, m_offered;
     bool m_held = false, m_lent = false;
     bool runs() const;

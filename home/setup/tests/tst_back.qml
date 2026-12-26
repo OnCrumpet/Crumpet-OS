@@ -10,7 +10,7 @@ Item {
     property int calledOff: 0
     property var called: []
     // Found by their names, as the real ones are.
-    QtObject { id: apps; property var home: [{ id: "a", name: "A" }]; property var others: []; property var tools: []; property var starting: ({}); function arrived() {} function callOff() { top.calledOff++; starting = {} } function pictureOf(id) { return "" } function startWith(id, address) { top.called = [id, address] } }
+    QtObject { id: apps; property var home: [{ id: "a", name: "A" }]; property var others: []; property var tools: []; property var starting: ({}); function arrived() {} function callOff() { top.calledOff++; starting = {} } function pictureOf(id) { return "" } property string opened; function site() { return opened } function startWith(id, address) { top.called = [id, address] } }
     QtObject { id: windows; property bool atHome: true; function goHome() { top.went = "home" } property var open: [{ id: "a", window: "first", name: "A" }, { id: "b", window: "second", name: "B" }]; function goTo(window) { top.went = window } function windowOf(id) { const its = open.find(one => one.id === id); return its ? its.window : "" } }
     QtObject { id: device; property real size: 1; property bool contrast: false; property bool calm: true; property bool showTools: false; property bool suggests: false; property var refused: []; function refuse(id) { refused = [...refused, id] } property var liked: []; function like(id, on) { liked = liked.filter(one => one !== id).concat(on ? [id] : []) } property var news: ({}); property string machine }
     QtObject { id: place; property string country; property string language: "en"; property bool rightToLeft: false }
@@ -184,6 +184,34 @@ Item {
             compare(top.called, [radio, "radio://news"])
             compare(top.went, "third")
             windows.open = before
+        }
+        /// Who stopped a video there finds it again, and not the first page.
+        function test_aSiteWithAVideoGoesOn() {
+            const browser = "io.github.oncrumpet.browser", before = windows.open, tube = page.ideas.find(one => one.id === "youtube")
+            const press = (one, again) => { top.called = []; top.went = ""; if (!again) page.cameBackAt = 0; page.begin(one); return top.went || top.called[0] }
+            apps.opened = tube.web + "?a=1#/"
+            compare(press(tube), browser)
+            windows.open = [...before, { id: browser, window: "third", name: "Crumpet Browser" }]
+            // Nothing played there.
+            playing.now = ({})
+            compare(press(tube), browser)
+            playing.now = { id: "a", title: "Radio 4" }
+            compare(press(tube), browser)
+            playing.now = { id: browser, title: "A chair" }
+            compare(press(tube), "third")
+            // Something else is there after all: pressed again, it opens anew.
+            compare(press(tube, true), browser)
+            page.cameBackAt = Date.now() - 21000
+            compare(press(tube, true), "third")
+            // Another site, or only the news.
+            compare(press(page.ideas.find(one => one.id === "freetv")), browser)
+            compare(press(Object.assign({}, page.ideas.find(one => one.id === "tvnews"), { web: tube.web + "#/channel?c=x" })), browser)
+            apps.opened = tube.web + "?a=1#/channel?c=x"
+            compare(press(tube), browser)
+            apps.opened = ""
+            compare(press(tube), browser)
+            windows.open = before
+            playing.now = ({})
         }
         function test_whatPlaysIsSaidWithItsApp() {
             page.toStart()

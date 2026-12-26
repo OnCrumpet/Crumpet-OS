@@ -435,6 +435,8 @@ void Apps::begin(const QString &id, const QList<QUrl> &urls, const QVariantMap &
     }
     m_starting = starting;
     m_process = m_waits = 0;
+    if (id == "io.github.oncrumpet.browser"_L1 || decide::isWebApp(id))
+        m_site = urls.isEmpty() ? QString() : urls.constFirst().toString();
     inFrontIs(id);
     m_left.removeIf([&](const auto &left) { return showsIn(id, left.key()); }); // Somebody wants it again.
     m_waited.start();

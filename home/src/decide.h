@@ -214,20 +214,22 @@ private:
 /// slowly at first, or nobody would meet a small button.
 double pointerSpeed(qint64 held);
 /// How far one press of an arrow moves it, to the sides or up and down. Two presses are about one card
-/// of a game further. Whoever turns back has passed what they were after: each turn halves the step, so
+/// of a game further. Up and down it is half of that, and the fifth press doubles it: most lists have lines, and the first press led over
+/// the one below. Whoever turns back has passed what they were after: each turn halves the step, so
 /// also a small button is met in a few presses. It does not matter how long somebody looks in between.
 class Aim
 {
 public:
     static constexpr double full = 0.12, least = 0.0075; ///< in heights of the screen
-    /// 1 or -1. The third press the same way doubles the step again.
+    explicit Aim(double first = full, int many = 3) : m_step(first), m_many(many) {}
+    /// 1 or -1. That many presses the same way double the step again.
     double press(int way);
     /// What comes next may be far away, or right beside it when the click missed.
     void clicked();
 
 private:
-    double m_step = full;
-    int m_way = 0, m_run = 0;
+    double m_step;
+    int m_many, m_way = 0, m_run = 0;
 };
 
 /// The arrows, OK and a controller's Back while they are a mouse. Whatever it pressed it also lets go,
@@ -264,7 +266,7 @@ private:
     QSet<Key> m_arrows;
     qint64 m_since = 0, m_last = 0;
     QPointF m_left; // of the presses, still to go
-    Aim m_across, m_along;
+    Aim m_across, m_along{Aim::full / 2, 5};
     bool m_back = false;
 };
 

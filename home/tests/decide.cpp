@@ -473,7 +473,17 @@ private Q_SLOTS:
         QVERIFY(near(press(Hand::Left).x(), -0.06));
         QVERIFY(near(press(Hand::Right).x(), 0.03));
         // Up and down is another matter.
+        // A list has lines of 0.05 to 0.06, and one press leads to the next. Many lead far.
+        for (int i = 0; i < 4; ++i)
+            QVERIFY(near(press(Hand::Down).y(), 0.06));
         QVERIFY(near(press(Hand::Down).y(), 0.12));
+        QVERIFY(near(press(Hand::Down).y(), 0.12));
+        QVERIFY(near(press(Hand::Up).y(), -0.06));
+        hand.letGo(); // Another window comes.
+        QVERIFY(near(press(Hand::Down).y(), 0.06));
+        QVERIFY(near(press(Hand::Right).x(), 0.12));
+        press(Hand::Left);
+        press(Hand::Right);
         QVERIFY(near(press(Hand::Right).x(), 0.03));
         // Going on the same way it gets large again, and no larger than at first.
         QVERIFY(near(press(Hand::Right).x(), 0.06));
