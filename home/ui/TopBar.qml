@@ -41,6 +41,7 @@ FocusScope {
     onAtChanged: Qt.callLater(look) // Not before the remote has moved on.
     readonly property var buttons: [
         ...(played ? [{ what: "playing", sign: "music", say: qsTr("Playing now"), quiet: true }] : []),
+        { what: "ask", sign: "search", label: roomy ? qsTr("Find something") : "", say: qsTr("Find something"), plain: true },
         ...(device.update === "restart" ? [{ what: "update", sign: "update", label: qsTr("Update ready") }]
           : device.update === "installing" ? [{ what: "update", sign: "update", label: device.updateDone + "%" }] : []),
         ...(family.children.length ? [{ what: "who", sign: "people", label: "", say: qsTr("Who is watching") }] : []),
@@ -50,6 +51,10 @@ FocusScope {
         { what: "settings", sign: "settings", label: "", say: qsTr("Settings") },
         { what: "power", sign: "power", label: "", say: qsTr("Power") }
     ]
+    // Large letters leave less room.
+    readonly property bool tight: width <= 1600 * Look.u
+    // The title of what plays needs that room. With large letters so does an update.
+    readonly property bool roomy: !played && !(tight && ["restart", "installing"].includes(device.update))
     property string at: "settings"
     ListView {
         id: view
@@ -85,11 +90,11 @@ FocusScope {
             height: 72 * Look.u
             width: inside.width + 40 * Look.u
             radius: height / 2
-            color: chosen ? Look.text : label && !modelData.quiet ? Look.deepAccent : Look.contrast ? Look.panel : "#14ffffff"
+            color: chosen ? Look.text : label && !modelData.quiet && !modelData.plain ? Look.deepAccent : Look.contrast ? Look.panel : "#14ffffff"
             border { width: Look.contrast ? 2 * Look.u : 0; color: Look.line }
             Accessible.role: Accessible.Button
             Accessible.name: label || modelData.say
-            readonly property var spoken: [modelData.say, label]
+            readonly property var spoken: [modelData.say, label === modelData.say ? "" : label]
             Press { id: press; onPressed: { Look.click("ok"); bar.wanted(button.modelData.what) } }
             Keys.onPressed: event => press.keyDown(event)
             TapHandler { onTapped: bar.wanted(button.modelData.what) }
@@ -101,13 +106,14 @@ FocusScope {
                 Words {
                     // What a sign means is said once the remote is on it.
                     // With large letters there is only room for it as long as no other one says what it is.
-                    readonly property real most: (!button.modelData.quiet || bar.width > 1600 * Look.u ? 420 : !bar.activeFocus || button.chosen ? 230 : 110) * Look.u
+                    readonly property real most: (button.modelData.plain && bar.tight ? 240 : !button.modelData.quiet || !bar.tight ? 420 : !bar.activeFocus || button.chosen ? 230 : 110) * Look.u
                     width: Math.min(implicitWidth, most)
-                    visible: text !== ""
+                    // The word of the one that the remote is on comes first.
+                    visible: text !== "" && !(button.modelData.plain && bar.tight && bar.activeFocus && !button.chosen)
                     text: button.label || (button.chosen ? button.modelData.say : "")
                     color: button.chosen ? Look.onLight : Look.text
                     // Where there is little room, a title takes two lines.
-                    readonly property bool two: !!button.modelData.quiet && bar.width <= 1600 * Look.u
+                    readonly property bool two: bar.tight && !!(button.modelData.quiet || button.modelData.plain)
                     wrapMode: two ? Text.Wrap : Text.NoWrap
                     maximumLineCount: two ? 2 : 1
                     lineHeight: lineCount > 1 ? 0.9 : 1

@@ -5,12 +5,14 @@ import "letters.mjs" as Letters
 FocusScope {
     id: board
     property string title
+    property string about              // said smaller under the title, where there is more to say
     property string text
     property bool secret: false
     property bool seen: false
     property bool pad: false          // only digits, as on a phone
     property bool address: false      // of a computer: often numbers with dots between them
     property int least: 0
+    property bool leads: false        // Enter on a real keyboard, or from a phone, ends it
     property var done: null
     property var no: null
     property string topic
@@ -66,7 +68,7 @@ FocusScope {
         const key = (keys[row] || [])[column]
         return !key ? [] : [key.does === "shift" ? key.label || qsTr("Capital letters") : key.does === "page" ? qsTr("Other letters") : key.does === "more" ? qsTr("More") : key.does === "marks" ? marks ? qsTr("Letters") : qsTr("Signs") : key.does === "delete" ? qsTr("Delete") : key.does === "see" ? qsTr("Show what is typed") : key.label || key.types || key.picks, key.does === "shift" || key.does === "see" ? key.on ? qsTr("Switched on") : qsTr("Switched off") : ""]
     }
-    readonly property var spokenTitle: title
+    readonly property var spokenTitle: about ? [title, about] : title
     /// Also while a password can be seen: who is near may not see the screen, but would hear it.
     readonly property var spokenState: [!whole ? "" : secret ? qsTr("%1 typed").arg(whole.length) : whole, early ? atLeast : ""]
     readonly property string atLeast: (pad ? qsTr("At least %1 digits") : qsTr("At least %1 characters")).arg(least)
@@ -74,9 +76,9 @@ FocusScope {
     property bool early: false
     onWholeChanged: early = false
     function ask(what) {
-        title = what.title; secret = !!what.secret; pad = !!what.pad; address = !!what.address; least = what.least || 0; done = what.done
+        title = what.title; about = what.about || ""; secret = !!what.secret; pad = !!what.pad; address = !!what.address; least = what.least || 0; leads = !!what.leads; done = what.done
         no = what.no || null; topic = what.topic || ""; finishes = what.finish || qsTr("Join")
-        text = sound = ""; seen = early = false; capital = !!what.capital; marks = false
+        text = what.text || ""; sound = ""; seen = early = false; capital = !!what.capital; marks = false
         // A name is written in one's own letters, a password hardly ever.
         const latin = pages.findIndex(one => one.latin)
         page = capital || latin < 0 ? 0 : latin
@@ -201,7 +203,7 @@ FocusScope {
         else if (event.key === Qt.Key_Up) vertical(-1)
         else if (event.key === Qt.Key_Down) { if (held) forget(); else vertical(1) }
         else if (event.key === Qt.Key_Menu) seen = !seen
-        else if (event.key === Qt.Key_Backspace) rub()
+        else if (event.key === Qt.Key_Backspace) { rub(); toDone() }
         else if (event.key === Qt.Key_Escape || event.key === Qt.Key_Back) { if (held) forget(); else leave() }
         else if (ok) {
             const key = keys[row][column]
@@ -212,8 +214,11 @@ FocusScope {
             put(event.text)
             // With number keys nobody looks at the arrows, and OK is next. Pressed too early, it does nothing.
             if (pad) { row = 3; column = 2 }
+            else toDone()
         }
     }
+    /// On a real keyboard Enter comes next. Not while a Chinese sign has yet to be chosen.
+    function toDone() { if (leads && !sound) { row = keys.length - 1; column = keys[row].length - 1 } }
 
     Keys.onReleased: event => { if (!event.isAutoRepeat) holding.stop() }
 
@@ -228,6 +233,7 @@ FocusScope {
         scale: Math.min(1, ((board.spared ? 0.97 : 0.94) * board.height - board.spared) / height, 0.94 * board.width / width)
         spacing: 30 * Look.u
         Words { width: field.width; wrapMode: Text.Wrap; text: board.title; font { pixelSize: 40 * Look.u; weight: Font.Bold } }
+        Words { visible: text !== ""; width: field.width; wrapMode: Text.Wrap; text: board.about; color: Look.dim; font.pixelSize: 26 * Look.u }
         Rectangle {
             id: field
             width: Math.max(grid.width, 760 * Look.u); height: 84 * Look.u; radius: 16 * Look.u
