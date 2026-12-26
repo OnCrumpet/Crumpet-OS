@@ -177,6 +177,22 @@ private Q_SLOTS:
         playing.stop(small);
         QTRY_COMPARE(hives.pauses, 2);
     }
+    // Two change places, and the radio played behind both.
+    void whatPlaysBehindStops()
+    {
+        const QString plays = QStringLiteral("Playing");
+        Player hives(QStringLiteral("hives")), film(QStringLiteral("film")), radio(QStringLiteral("radio"));
+        hives.status = film.status = radio.status = plays;
+        Playing playing;
+        const Whose small{QStringLiteral("hives"), {}}, large{QStringLiteral("film"), {}};
+        QTRY_VERIFY(playing.playsFor(small) && playing.playsFor(large) && playing.playsFor({QStringLiteral("radio"), {}}));
+        playing.setSmall(small);
+        playing.letOnly(large);
+        QTRY_COMPARE(radio.pauses, 1);
+        QTest::qWait(300);
+        QCOMPARE(hives.pauses, 0);
+        QCOMPARE(film.pauses, 0);
+    }
     // The sound of a browser comes from another program than its window.
     void whoseItIs()
     {

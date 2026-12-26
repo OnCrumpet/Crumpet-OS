@@ -32,7 +32,7 @@ public:
     /// Unless somebody goes somewhere else. Nobody: none goes on by itself any more.
     void rest(const Whose &whose = {});
     void stop(const Whose &whose);
-    /// All others stop.
+    /// If it plays, all others stop but the small one.
     void letOnly(const Whose &whose);
     Q_INVOKABLE void toggleSmall();
     /// Goes on, or stops where it is.

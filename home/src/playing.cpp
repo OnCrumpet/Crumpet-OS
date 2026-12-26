@@ -153,7 +153,7 @@ void Playing::letOnly(const Whose &whose)
     if (!playsFor(whose))
         return;
     for (auto one = m_players.cbegin(); one != m_players.cend(); ++one)
-        if (!whose.has(one->id, one->unit) && one->says.value(u"PlaybackStatus"_s) == u"Playing"_s)
+        if (!whose.has(one->id, one->unit) && !ofSmall(*one) && one->says.value(u"PlaybackStatus"_s) == u"Playing"_s)
             say(one.key(), u"Pause"_s);
 }
 

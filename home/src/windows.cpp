@@ -343,10 +343,11 @@ void Windows::activated()
                 return;
             }
             // KWin chose it because another one closed, or the app asked by itself. It goes on without the keys.
-            if (const Open *before = find(m_front); before && before->window)
+            // One that has left the screen by itself, as after Back, would come up again if it got them.
+            if (const Open *before = find(m_front); before && before->window && !before->window->isMinimized())
                 before->window->requestActivate();
-            else if (m_home)
-                m_home->requestActivate();
+            else
+                goHome();
             return;
         }
         // Nobody asked for it, neither here nor by opening its app once more.
