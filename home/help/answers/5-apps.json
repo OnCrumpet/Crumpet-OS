@@ -67,6 +67,19 @@
    }
   },
   {
+   "id": "two", "ask": "Can I see two things at once?",
+   "do": [
+    "Open the app that should be small, such as a film, a stream or a camera's website.",
+    "Hold Home for the quick menu and choose {Small picture in a corner}.",
+    "Open what you want to see large. The remote and the controller are for that one."
+   ],
+   "then": "Hold Home again to hear the small one too, to move it to another corner, to change places or to close it. Some apps stop when they are not in front.",
+   "rests": {
+    "home/ui/QuickMenu.qml": ["qsTr(\"Small picture in a corner\")", "qsTr(\"Hear the small one too\")", "qsTr(\"Change places\")", "corner.move()", "corner.close()"],
+    "home/src/windows.cpp": ["if (front == m_small)"]
+   }
+  },
+  {
    "id": "watch", "ask": "How do I watch something?", "app": "io.github.oncrumpet.browser",
    "do": [
     "Open Crumpet Browser and go to the website of the service you use. Sign in there as on a computer.",
