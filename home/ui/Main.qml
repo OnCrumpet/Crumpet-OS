@@ -122,6 +122,12 @@ Window {
         }
         onOptions: (app, isWindow, group) => window.options(app, isWindow, group)
         onExplain: news => window.explain(news)
+        // Once is enough to know it.
+        property bool toldOfReturn: false
+        onCameBack: name => {
+            if (!toldOfReturn) notes.say({ topic: "return", icon: "dialog-information", title: qsTr("%1 is as you left it").arg(name), text: qsTr("For its first page, press Home and open it again at once.") })
+            toldOfReturn = true
+        }
     }
     ChildHome {
         id: childHome
