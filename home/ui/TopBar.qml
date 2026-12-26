@@ -51,8 +51,10 @@ FocusScope {
         { what: "settings", sign: "settings", label: "", say: qsTr("Settings") },
         { what: "power", sign: "power", label: "", say: qsTr("Power") }
     ]
-    // The title of what plays needs that room, and so do large letters.
-    readonly property bool roomy: !played && width > 1600 * Look.u
+    // Large letters leave less room.
+    readonly property bool tight: width <= 1600 * Look.u
+    // The title of what plays needs that room. With large letters so does an update.
+    readonly property bool roomy: !played && !(tight && ["restart", "installing"].includes(device.update))
     property string at: "settings"
     ListView {
         id: view
@@ -105,13 +107,14 @@ FocusScope {
                 Words {
                     // What a sign means is said once the remote is on it.
                     // With large letters there is only room for it as long as no other one says what it is.
-                    readonly property real most: (!button.modelData.quiet || bar.width > 1600 * Look.u ? 420 : !bar.activeFocus || button.chosen ? 230 : 110) * Look.u
+                    readonly property real most: (button.modelData.plain && bar.tight ? 240 : !button.modelData.quiet || !bar.tight ? 420 : !bar.activeFocus || button.chosen ? 230 : 110) * Look.u
                     width: Math.min(implicitWidth, most)
-                    visible: text !== ""
+                    // The word of the one that the remote is on comes first.
+                    visible: text !== "" && !(button.modelData.plain && bar.tight && bar.activeFocus && !button.chosen)
                     text: button.label || (button.chosen ? button.modelData.say : "")
                     color: button.chosen ? Look.onLight : Look.text
                     // Where there is little room, a title takes two lines.
-                    readonly property bool two: !!button.modelData.quiet && bar.width <= 1600 * Look.u
+                    readonly property bool two: bar.tight && !!(button.modelData.quiet || button.modelData.plain)
                     wrapMode: two ? Text.Wrap : Text.NoWrap
                     maximumLineCount: two ? 2 : 1
                     lineHeight: lineCount > 1 ? 0.9 : 1
