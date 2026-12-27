@@ -1147,6 +1147,8 @@ Item {
             keys(Qt.Key_Up, Qt.Key_Return)
             compare(page.part, "")
             compare(mine.count, 1)
+            const face = top.Window.window.activeFocusItem
+            compare(face.Accessible.name, "Lily")
             compare(mine.signalArguments[0][0], true)
             const heard = [], home = { ask: what => sheet.ask(what), other: () => heard.push("other"), faces: () => heard.push("faces") }
             Child.me(family.child, home)
@@ -1236,6 +1238,8 @@ Item {
             const head = () => settings.lines().find(one => one.kind === "head").label
             const slider = (kind, name) => settings.lines().filter(one => one.label === name)[kind === "free" ? 1 : 0]
             verify(head().startsWith("Every day"))
+            slider("free", "Time each day").change(1) // It is at its end.
+            verify(head().startsWith("Every day"))
             for (let i = 0; i < 3; i++) slider("school", "Time each day").change(-1)
             slider("school", "Not after").change(-8)
             compare(settings.child.limits.free, settings.child.limits.school)
@@ -1257,6 +1261,31 @@ Item {
                 verify(settings.child.limits.school.minutes > 120)
                 compare(settings.child.limits.free.minutes, 120)
             }
+            // What was not kept is not what they go by.
+            family.change({ limits: { school: { minutes: 60, from: null, until: null }, free: { minutes: 75, from: null, until: null } } })
+            settings.draft = null
+            settings.open("c1", "")
+            family.slow = family.refuses = true
+            slider("free", "Time each day").change(-1)
+            settings.send()
+            settings.open("c1", "")
+            verify(head().startsWith("Every day"))
+            family.late.forEach(say => say("Not now"))
+            family.slow = family.refuses = false; family.late = []
+            compare(head(), "School days")
+            // Refused while they press on, just as one passes the other.
+            settings.draft = null
+            settings.open("c1", "")
+            family.slow = family.refuses = true
+            slider("school", "Not before").change(1)
+            settings.send()
+            slider("school", "Not before").change(-1)
+            slider("school", "Time each day").change(1)
+            compare(settings.child.limits.school.minutes, settings.child.limits.free.minutes)
+            family.late.forEach(say => say("Not now"))
+            family.slow = family.refuses = false; family.late = []
+            slider("school", "Time each day").change(1)
+            compare(settings.child.limits.free.minutes, 75)
             // One hour that differs is enough to keep them apart.
             for (const one of ["from", "until"]) {
                 settings.draft = null

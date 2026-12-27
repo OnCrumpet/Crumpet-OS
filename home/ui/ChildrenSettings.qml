@@ -24,7 +24,8 @@ QtObject {
         wanted = {}; refused = null
         if (now) family.ask({ do: "save", child: bare(now) }, trouble => {
             if (draft === now) draft = null
-            if (trouble) { page.tell(qsTr("That was not kept"), trouble); return }
+            // While a newer change waits, a slider may only be passing what the other days have.
+            if (trouble) { if (!draft) together = !!child && alike(child.limits); page.tell(qsTr("That was not kept"), trouble); return }
             for (const id in games) games[id] ? apps.add(id) : noMore(now.id, id)
             if (answered && now.apps.includes(answered.by)) Child.settle(now, answered.app, () => {})
         })
@@ -38,7 +39,8 @@ QtObject {
     function alike(limits) { return ["minutes", "from", "until"].every(one => (limits.school[one] ?? null) === (limits.free[one] ?? null)) }
     function limit(kind, what) {
         const both = kind === "school" && together
-        if (kind === "free") together = false
+        // Not by a press at the end of the slider.
+        if (kind === "free" && Object.keys(what).some(one => (what[one] ?? null) !== (child.limits.free[one] ?? null))) together = false
         change({ limits: Object.assign({}, child.limits, ...(both ? ["school", "free"] : [kind]).map(one => ({ [one]: Object.assign({}, child.limits[one], what) }))) })
     }
     function reset() { if (draft) send(); who = part = "" }

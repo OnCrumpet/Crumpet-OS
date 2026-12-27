@@ -129,7 +129,7 @@ ListView {
         // menu forgets that "Turn off" was pressed once when the remote leaves that line.
         if (were.length === list.length) shown = list
         else { model = 0; shown = list; model = list.length }
-        // Two can have the same words, as the times of school days and of days off: then the first stays the first.
+        // Two can have the same words, as the times of school days and of days off: then the second stays the second.
         const alike = lines => lines.map((line, i) => line.label === stayLabel && stops(line) ? i : -1).filter(i => i >= 0)
         const before = alike(were).filter(i => i < stay).length, now = alike(list)
         const same = list[stay] && list[stay].label === stayLabel ? stay : now.length ? now[Math.min(before, now.length - 1)] : -1
