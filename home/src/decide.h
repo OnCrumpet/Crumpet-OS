@@ -308,6 +308,20 @@ struct Buttons {
     bool saysHome = false;  ///< the button for Home has that word or drawing on it
 };
 Buttons buttonsOf(quint16 maker, quint16 model);
+/// Cheap and old controllers call themselves a joystick, and Linux numbers their buttons as one's. Gives the
+/// number that the button in that place has on a game controller, or 0.
+int buttonOfJoystick(int code);
+/// Whether an axis of a joystick is a stick or a cross. X and Y of a steering wheel can be pedals, which rest at
+/// their end and would be held for ever.
+class JoystickAxis
+{
+public:
+    /// \p far is where it is now, from -1 to 1. Gives whether that counts.
+    bool counts(double far);
+
+private:
+    enum { Unknown, AtEnd, Stick, Pedal } m_is = Unknown;
+};
 
 /// How full a battery is, from the kernel's files on it: 0 to 100, or -1 when it does not say.
 /// Some controllers only know a word, which is made a number here.

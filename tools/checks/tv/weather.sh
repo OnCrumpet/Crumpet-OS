@@ -6,7 +6,7 @@ in_state() { clock State | tee /dev/stderr | grep -qF "$1"; }
 clock_runs() { person systemctl --user is-active crumpet-clock.service; }
 app_rings() { pgrep -u crumpet -f 'crumpet-weather --ringing'; }
 no_app() { ! app_rings; }
-# There is no sound card here, but the sound server takes it all the same.
+# Nobody listens to the sound card here, so the sound server is asked.
 sounds() { person pactl list sink-inputs | tee /dev/stderr | grep -q 'media.name = "Alarm"'; }
 # The sound server has to have answered: no answer is not silence.
 silent() { local heard; heard=$(person pactl list sink-inputs) && ! grep -q 'media.name = "Alarm"' <<<"$heard"; }

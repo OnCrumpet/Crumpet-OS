@@ -194,6 +194,14 @@ private Q_SLOTS:
         QVERIFY(things::hasTvRemote("I: Bus=001e Vendor=0000 Product=0000 Version=0001\nN: Name=\"vc4-hdmi-0\"\n"));
         QVERIFY(!things::hasTvRemote("I: Bus=0003 Vendor=001e Product=0001 Version=0001\nN: Name=\"A Mouse\"\n"));
     }
+    void anOldControllerIsOneToo()
+    {
+        const QString one = "I: Bus=0003 Vendor=0079 Product=0011 Version=0110\nN: Name=\"USB Joystick\"\nP: Phys=usb-0000:00:14.0-1/input0\nB: PROP=0\nB: KEY=%1 0 0 0 0\n\n";
+        const auto found = things::in(one.arg("fff00000000"));
+        QCOMPARE(found.size(), 1);
+        QCOMPARE(found[0].kind, QString("controller"));
+        QVERIFY(things::in(one.arg("100000000")).isEmpty()); // one button, as a foot switch has
+    }
     void twoOfTheSameControllerAreTwo()
     {
         const QString one = "I: Bus=0003 Vendor=054c Product=0ce6 Version=0111\nN: Name=\"A Controller\"\nP: Phys=usb-0000:00:14.0-%1/input3\nB: PROP=0\nB: KEY=7fdb000000000000 0 0 0 0\n\n";

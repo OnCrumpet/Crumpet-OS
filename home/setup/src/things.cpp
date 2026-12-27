@@ -32,7 +32,8 @@ QList<things::Thing> things::in(const QString &list)
         }
         const QString keys = says[u"KEY"_s];
         QString kind;
-        if (has(keys, BTN_GAMEPAD))
+        // Cheap and old controllers call themselves a joystick (pads.cpp).
+        if (has(keys, BTN_GAMEPAD) || (has(keys, BTN_THUMB) && has(keys, BTN_THUMB2)))
             kind = u"controller"_s;
         else if (has(keys, BTN_TOUCH) && has(says[u"PROP"_s], INPUT_PROP_DIRECT))
             kind = u"touch"_s;

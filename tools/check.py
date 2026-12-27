@@ -8,7 +8,8 @@ from outside, as systemd credentials that the virtual machine's firmware carries
 (https://systemd.io/CREDENTIALS). They run from memory and leave nothing in the image.
 RESULTS gets a picture of each screen and everything the machine said.
 
-A phone gets a modem too, a pretend one (modem.py) on a USB serial adapter.
+A phone gets a modem too, a pretend one (modem.py) on a USB serial adapter. A TV and a desk get ports
+for the pretend USB devices of usb/, which the checks plug in and take out.
 """
 import base64, glob, gzip, io, os, socket, subprocess, sys, time
 
@@ -17,7 +18,7 @@ import functools, http.server, threading
 
 # How many times longer everything may take. Without KVM all of it is emulated.
 SLOWER = 1 if os.path.exists("/dev/kvm") else 6
-LONGEST = 25 * 60 * SLOWER
+LONGEST = 30 * 60 * SLOWER
 HERE = os.path.dirname(os.path.abspath(__file__))
 image, edition, version, results = sys.argv[1:]
 machine = os.path.abspath(os.environ.setdefault("CRUMPET_VM", "/var/tmp/crumpet-check"))
@@ -67,6 +68,8 @@ for name, value in credentials.items():
 report = os.path.join(machine, "report.log")
 extra += ["-chardev", f"file,id=check,path={report}", "-device", "virtserialport,chardev=check,name=crumpet.check"]
 if edition == "tv":
+    # Without a card of its own any other would be welcome to the sound.
+    extra += ["-device", "intel-hda", "-audiodev", "none,id=silent", "-device", "hda-output,audiodev=silent"]
     # A USB stick with holiday photos on it, for Crumpet Photos.
     stick = os.path.join(machine, "stick.img")
     subprocess.check_call(["rm", "-f", stick])
@@ -85,6 +88,20 @@ extra += ["-drive", f"if=none,id=empty,format=raw,file={empty}", "-device", "usb
 modem = {name: os.path.join(machine, f"modem.{name}") for name in ("line", "control", "log")}
 if edition == "phone":
     extra += ["-chardev", f"socket,id=modem,path={modem['line']},server=on,wait=off", "-device", "usb-serial,chardev=modem"]
+has_drawer = edition != "phone"
+if has_drawer:
+    sys.path.insert(0, f"{HERE}/usb")
+    import drawer
+    extra += drawer.for_qemu(machine)
+    # What the checks plug in as sticks: empty ones, as each system makes them.
+    for kind, make in (("exfat", ["mkfs.exfat", "-q", "-L"]), ("ntfs", ["mkntfs", "-q", "-F", "-L"]), ("ext4", ["mkfs.ext4", "-q", "-L"])):
+        path = os.path.join(machine, f"{kind}.img")
+        subprocess.check_call(["rm", "-f", path])
+        subprocess.check_call(["truncate", "-s", "64M", path])
+        subprocess.check_call([*make, kind.upper(), path], stdout=subprocess.DEVNULL)
+    photos = os.path.join(machine, "photos")  # and what is on the phone
+    os.makedirs(photos, exist_ok=True)
+    Image.effect_noise((640, 480), 60).save(os.path.join(photos, "holiday.jpg"))
 os.environ["CRUMPET_QEMU"] = " ".join(extra)
 
 
@@ -196,10 +213,31 @@ class Page(http.server.SimpleHTTPRequestHandler):
 page = http.server.ThreadingHTTPServer(("127.0.0.1", 8001), functools.partial(Page, directory=HERE))
 threading.Thread(target=page.serve_forever, daemon=True).start()
 
+def usb(words):
+    """What the checks want done with the pretend devices. Returns what went wrong, if anything. "vainly" in
+    front: the machine is not to take it, and that is what goes wrong otherwise."""
+    if words.startswith("vainly "):
+        wrong = usb(words.removeprefix("vainly "))
+        return None if wrong and "did not take" in wrong else wrong or "it was taken"
+    what, name, *rest = words.split()
+    if what == "plug":
+        if rest and rest[0] not in ("exfat.img", "ntfs.img", "ext4.img", "photos"):
+            return f"there is no file {rest[0]}"
+        rest = [os.path.join(machine, rest[0])] if rest else []
+    elif what == "did":
+        rest = [rest[0], str(10 * SLOWER)]
+    try:
+        drawer.ask(machine, what, name, *rest)
+    except (ValueError, OSError) as wrong:
+        return str(wrong)
+
+
 vm("start", image, *(("720", "1440") if edition == "phone" else ()))
 if edition == "phone":
     open(modem["log"], "w").close()
     subprocess.Popen([sys.executable, f"{HERE}/modem.py", modem["line"], modem["control"], modem["log"]])
+if has_drawer:
+    subprocess.Popen([sys.executable, f"{HERE}/usb/drawer.py", machine, "open", str(20 * SLOWER)])
 failed, seen, ended, hands_on = [], 0, False, True
 stop = time.monotonic() + LONGEST
 touched = time.monotonic()
@@ -256,6 +294,11 @@ try:
                 if not modem_did(what):
                     print(f"The modem never saw: {what}", flush=True)
                     failed.append(f"the modem never saw: {what}")
+            elif line.startswith("CHECK usb "):
+                words = line.removeprefix("CHECK usb ")
+                if wrong := usb(words):
+                    print(f"USB: {wrong}", flush=True)
+                    failed.append(f"the pretend USB devices: {words}: {wrong}")
             ended = ended or line == "CHECK end"
         seen = len(lines)
     if not ended:
@@ -264,6 +307,8 @@ try:
 finally:
     subprocess.call(["cp", report, os.path.join(machine, "serial.log"), *([modem["log"]] if edition == "phone" else []), results])
     subprocess.call([sys.executable, f"{HERE}/vm.py", "quit"])
+    if has_drawer:
+        subprocess.call([sys.executable, f"{HERE}/usb/drawer.py", machine, "close"])
 
 for what in failed:
     print(f"::error title={edition}::{what}")

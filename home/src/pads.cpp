@@ -18,6 +18,13 @@
 
 using namespace Qt::StringLiterals;
 
+/// From -1 to 1.
+static double farOf(const input_absinfo &range, int value)
+{
+    const double half = (range.maximum - range.minimum) / 2.0;
+    return half > 0 ? (value - range.minimum - half) / half : 0;
+}
+
 struct Pads::Pad {
     int file = -1;
     bool ours = false; // no other program hears it
@@ -25,6 +32,8 @@ struct Pads::Pad {
     decide::Buttons buttons;
     QString which;
     input_absinfo x{}, y{};
+    bool joystick = false;
+    decide::JoystickAxis isX, isY;
     bool home = false; // its Home button is down
     int across = 0, down = 0;       // the stick
     int hatAcross = 0, hatDown = 0; // the cross
@@ -80,7 +89,10 @@ void Pads::look()
             continue;
         unsigned char keys[KEY_MAX / 8 + 1] = {};
         ioctl(file, EVIOCGBIT(EV_KEY, sizeof keys), keys);
-        if (!(keys[BTN_GAMEPAD / 8] & (1 << (BTN_GAMEPAD % 8)))) {
+        const auto has = [&keys](int key) { return keys[key / 8] & (1 << (key % 8)); };
+        // Many cheap and old controllers call themselves a joystick, and Linux then numbers their buttons as one's.
+        const bool joystick = !has(BTN_GAMEPAD) && has(BTN_THUMB) && has(BTN_THUMB2);
+        if (!has(BTN_GAMEPAD) && !joystick) {
             ::close(file);
             continue;
         }
@@ -89,6 +101,7 @@ void Pads::look()
         ioctl(file, EVIOCSCLOCKID, &clock);
         auto *pad = new Pad;
         pad->file = file;
+        pad->joystick = joystick;
         input_id id{};
         if (ioctl(file, EVIOCGID, &id) == 0) {
             pad->buttons = decide::buttonsOf(id.vendor, id.product);
@@ -96,6 +109,11 @@ void Pads::look()
         }
         ioctl(file, EVIOCGABS(ABS_X), &pad->x);
         ioctl(file, EVIOCGABS(ABS_Y), &pad->y);
+        // The kernel may know already where they rest. 0 can also mean that it was told nothing yet.
+        if (pad->x.value)
+            pad->isX.counts(farOf(pad->x, pad->x.value));
+        if (pad->y.value)
+            pad->isY.counts(farOf(pad->y, pad->y.value));
         pad->news = new QSocketNotifier(file, QSocketNotifier::Read);
         connect(pad->news, &QSocketNotifier::activated, this, [this, path] { read(path); });
         m_pads.insert(path, pad);
@@ -116,10 +134,7 @@ void Pads::read(const QString &path)
     input_event event;
     ssize_t got;
     const auto toward = [](const input_absinfo &range, int value, int was) {
-        const double half = (range.maximum - range.minimum) / 2.0;
-        if (half <= 0)
-            return 0;
-        const double far = (value - range.minimum - half) / half;
+        const double far = farOf(range, value);
         // It has to come well back before it counts as let go, or it flutters.
         return std::abs(far) > (was ? 0.35 : 0.6) ? (far > 0 ? 1 : -1) : 0;
     };
@@ -130,7 +145,7 @@ void Pads::read(const QString &path)
             const bool east = pad->buttons.okIsEast;
             if (down)
                 takeUp(*pad);
-            switch (event.code) {
+            switch (pad->joystick ? decide::buttonOfJoystick(event.code) : event.code) {
             case BTN_MODE: pad->home = down; Q_EMIT homeButton(down); break;
             case BTN_SOUTH: send(east ? Qt::Key_Escape : Qt::Key_Return, down, at); break;
             case BTN_EAST: send(east ? Qt::Key_Return : Qt::Key_Escape, down, at); break;
@@ -141,10 +156,11 @@ void Pads::read(const QString &path)
             case BTN_DPAD_RIGHT: send(Qt::Key_Right, down, at); break;
             }
         } else if (event.type == EV_ABS) {
+            const auto counts = [&](decide::JoystickAxis &is, const input_absinfo &range) { return !pad->joystick || is.counts(farOf(range, event.value)); };
             const int wasAcross = pad->across | pad->hatAcross, wasDown = pad->down | pad->hatDown;
             switch (event.code) {
-            case ABS_X: lean(pad->across, toward(pad->x, event.value, pad->across), Qt::Key_Left, Qt::Key_Right, at); break;
-            case ABS_Y: lean(pad->down, toward(pad->y, event.value, pad->down), Qt::Key_Up, Qt::Key_Down, at); break;
+            case ABS_X: if (counts(pad->isX, pad->x)) lean(pad->across, toward(pad->x, event.value, pad->across), Qt::Key_Left, Qt::Key_Right, at); break;
+            case ABS_Y: if (counts(pad->isY, pad->y)) lean(pad->down, toward(pad->y, event.value, pad->down), Qt::Key_Up, Qt::Key_Down, at); break;
             case ABS_HAT0X: lean(pad->hatAcross, event.value, Qt::Key_Left, Qt::Key_Right, at); break;
             case ABS_HAT0Y: lean(pad->hatDown, event.value, Qt::Key_Up, Qt::Key_Down, at); break;
             }
