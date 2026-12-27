@@ -59,6 +59,7 @@ FocusScope {
     /// One of our own apps is that app itself, with all that can be done with it, and does not stand there twice.
     readonly property var liked: device.liked.map(id => fitting.find(one => one.id === id)).filter(one => one)
         .map(one => one.ours ? apps.home.find(app => app.id === one.id) || apps.others.find(app => app.id === one.id) : Object.assign({ idea: true }, one))
+        .filter(one => one) // `fitting` may still name an app for a moment that has just gone.
     readonly property var starters: device.suggests ? fitting.filter(one => !device.refused.includes(one.id) && !device.liked.includes(one.id)) : []
     /// With a number that is new each time before the "#": where only what follows it changes, an open page doesn't load again,
     /// and YouTube stays where it was.
