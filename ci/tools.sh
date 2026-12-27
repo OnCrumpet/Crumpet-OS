@@ -7,6 +7,9 @@ again_if_download_lost() {
   local try
   for try in 1 2 3 4 5; do
     "$@" 2>&1 | tee /tmp/last.log && return
+    # What we compile and test in the image gets no network, but some tests ask for addresses that do not exist and
+    # say so. Tried again, a test that fails now and then went by unseen and the build ran out of time.
+    ! grep -qF '"/work/build-script" returned non-zero' /tmp/last.log || return 1
     grep -qE "failed retrieving file|failed to retrieve|failed to synchronize|Could not resolve|curl: \(" /tmp/last.log || return 1
     echo "A download was lost (try $try). Going on from there."
     sleep $((try * 15))

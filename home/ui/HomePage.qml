@@ -8,7 +8,7 @@ FocusScope {
     property string moving: ""
 
     readonly property var groups: [
-        { name: "home", title: "", list: [...liked, ...apps.home] },
+        { name: "home", title: "", list: [...liked, ...apps.home.filter(app => !liked.some(one => one.id === app.id))] },
         { name: "start", title: qsTr("Get started"), list: starters },
         { name: "others", title: qsTr("More apps"), list: apps.others },
         { name: "tools", title: qsTr("System tools"), list: device.showTools ? apps.tools : [] },
@@ -23,7 +23,7 @@ FocusScope {
     readonly property var ideas: [
         // Its own page for TVs works with a remote. Most sites are made for a mouse.
         { id: "youtube", web: "https://www.youtube.com/tv", there: onTv.tube, name: "YouTube", about: stoppedVideo ? qsTr("Goes on where you stopped. For its first page, hold OK.") : qsTr("No account? Choose “More options”, then “Watch as guest”."), sign: "film", colour: "#7a3b52" },
-        ...onTv.inChinese,
+        ...onTv.inChinese.map(one => one.live ? Object.assign({}, one, { about: qsTr("%1. Press OK there before any arrow: that fills the screen.").arg(one.about) }) : one),
         { id: "freetv", web: "https://pluto.tv/live-tv", there: onTv.films, name: qsTr("TV: films and series"), about: qsTr("Free channels on Pluto TV, with adverts. No account needed."), sign: "screen", colour: "#2f4f7a" },
         { id: "daytime", web: onTv.daytime, there: !!onTv.daytime, name: qsTr("Game shows, soaps"), about: qsTr("Free channels on Pluto TV, with adverts. No account needed."), sign: "people", colour: "#584a86" },
         { id: "tvnews", web: onTv.news ? "https://www.youtube.com/tv#/channel?c=" + onTv.news[1] : "", there: !!onTv.news, name: qsTr("News on TV"),
@@ -56,7 +56,10 @@ FocusScope {
             .map(one => { const icon = one.id.includes(".") ? apps.pictureOf(one.id) : ""; return icon ? Object.assign({}, one, { icon: icon, sign: "" }) : one })
     }
     /// What somebody likes to watch or hear, chosen in the first setup or here. It stands before the apps.
-    readonly property var liked: device.liked.map(id => fitting.find(one => one.id === id)).filter(one => one).map(one => Object.assign({ idea: true }, one))
+    /// One of our own apps is that app itself, with all that can be done with it, and does not stand there twice.
+    readonly property var liked: device.liked.map(id => fitting.find(one => one.id === id)).filter(one => one)
+        .map(one => one.ours ? apps.home.find(app => app.id === one.id) || apps.others.find(app => app.id === one.id) : Object.assign({ idea: true }, one))
+        .filter(one => one) // `fitting` may still name an app for a moment that has just gone.
     readonly property var starters: device.suggests ? fitting.filter(one => !device.refused.includes(one.id) && !device.liked.includes(one.id)) : []
     /// With a number that is new each time before the "#": where only what follows it changes, an open page doesn't load again,
     /// and YouTube stays where it was.
@@ -69,7 +72,8 @@ FocusScope {
     /// A tile for a broadcaster always leads to what is on now, and one for a search only to a video that was chosen there.
     function stopped(one) {
         const site = hostOf(one.web), last = lastSite()
-        // Pluto TV's films and its soaps are two tiles for one site, and so are the channels in China.
+        if (one.live) return false
+        // Pluto TV's films and its soaps are two tiles for one site.
         const shares = !!one.web && ideas.some(other => other.id !== one.id && other.web && !other.web.includes("#") && hostOf(other.web) === site)
         return !!windows.windowOf(browser) && playing.now.id === browser && !!site && playing.now.title === site
             && playedAt === apps.site() && (one.web.includes("#/search") || shares ? last === one.web : !one.web.includes("#") && !last.includes("#/channel"))
@@ -86,6 +90,13 @@ FocusScope {
     onBrowserOpenChanged: lookBack()
     /// Whether this tile leads to a video that was stopped, and not to the site's first page.
     function goesOn(one) { return stopped(one) || one.id === "youtube" && !windows.windowOf(browser) && !!apps.leftVideo() }
+    /// What stands under the name of a tile. Home stops a video, and who pressed it wants to know that it is not lost.
+    function said(app) {
+        // What plays is asked first: the line follows that, and hears nothing of a window that opens.
+        const its = app.web ? playing.now.id === browser && stopped(app) : app.id === playing.now.id && windows.windowOf(app.id) !== ""
+        if (its && !playing.plays) return app.web ? qsTr("Goes on where you stopped. For its first page, hold OK.") : qsTr("It has stopped. OK leads back to it.")
+        return app.about || ""
+    }
     /// What the window of the browser is called: the site with the last video there. Who pressed "YouTube" never opened a "Crumpet Browser".
     readonly property string videoSite: playing.now.id === browser ? playing.now.title || "" : ""
     onVideoSiteChanged: {
@@ -131,7 +142,11 @@ FocusScope {
     readonly property var item: rows.count ? rowOf(shown[row] ? shown[row].name : "home") : null
     readonly property var app: item ? item.chosen : null
     // What goes on playing there, such as the radio, is said instead of what the app is for.
-    readonly property string heard: playing.plays && app && app.id === playing.now.id ? playing.now.title || "" : ""
+    // Not at once: an app that Home stops, such as Live TV, needs a moment for that.
+    property bool settled: true
+    Timer { interval: 2500; running: windows.atHome && !page.settled; onTriggered: page.settled = true }
+    Connections { target: windows; function onAtHomeChanged() { if (!windows.atHome) page.settled = false } }
+    readonly property string heard: playing.plays && settled && app && app.id === playing.now.id ? playing.now.title || "" : ""
     readonly property color light: app && app.colour ? app.colour : Look.surface
     // The app one came from, for the way back.
     readonly property var last: windows.open.length ? windows.open[0] : null
@@ -179,7 +194,7 @@ FocusScope {
         if (!wasAt) wasAt = { at: at, row: lastRow, id: first && first.chosen ? first.chosen.id : "", pressed: pressed && pressed.chosen ? pressed.chosen.id : "" }
         // It was started here, also as a website in the browser.
         if (wasAt.at === "home" && windows.windowOf(wasAt.id) === one.window) { first.goTo(wasAt.id); mark("home") }
-        else if (wasAt.at === "home" && liked.some(a => a.id === wasAt.id && opens(a))) { first.goTo(wasAt.id); mark("home") }
+        else if (wasAt.at === "home" && liked.some(a => a.idea && a.id === wasAt.id && opens(a))) { first.goTo(wasAt.id); mark("home") }
         else if (wasAt.at === "start" && starters.some(a => a.id === wasAt.pressed && opens(a))) { rowOf("start").goTo(wasAt.pressed); mark("start") }
         // It was asked for in words, or "Open now" led to it: to the tile of that site, and not to the browser's.
         else if (one.id === browser && siteTile()) { first.goTo(siteTile().id); mark("home") }
@@ -215,8 +230,8 @@ FocusScope {
     function stepBy(by) {
         const next = row + by
         if (at === "bar" && by > 0 && hasNews) go("news")
-        else if (at === "bar" || at === "news") { if (by < 0) go("bar"); else if (shown.length) go(shown[row].name) }
-        else if (next < 0) go(hasNews ? "news" : "bar")
+        else if (at === "bar" || at === "news") { if (by < 0) { if (at === "news") bar.toFirst(); go("bar") } else if (shown.length) go(shown[row].name) }
+        else if (next < 0) { bar.toFirst(); go(hasNews ? "news" : "bar") }
         else if (next < shown.length) {
             // Straight up or down, to what is there on the screen.
             const from = rowOf(at), to = rowOf(shown[next].name), middle = from ? from.middle() : 0
@@ -290,7 +305,7 @@ FocusScope {
             // The pictures of "Open now" are higher. With the largest words this would push the keys under
             // it into the title of that row.
             visible: text !== "" && page.rowsAt - page.heroAt >= 190
-            text: !page.app ? "" : page.heard ? qsTr("Playing: %1").arg(page.heard) : page.lastRow === "open" && page.app.title && page.app.title !== page.app.name ? page.app.title : page.app.about || ""
+            text: !page.app ? "" : page.heard ? qsTr("Playing: %1").arg(page.heard) : page.lastRow === "open" && page.app.title && page.app.title !== page.app.name ? page.app.title : page.said(page.app)
             color: Look.dim
             font.pixelSize: 32 * Look.u
             wrapMode: Text.Wrap
@@ -373,6 +388,7 @@ FocusScope {
                     title: group.title
                     list: group.list
                     window: name === "open"
+                    says: page.said
                     moving: name === "home" ? page.moving : ""
                     visible: list.length > 0
                     opacity: page.item && y < page.item.y ? 0 : page.at === name || Look.contrast ? 1 : 0.62

@@ -135,7 +135,7 @@
  "What do you like?": "Do que você gosta?",
  "What you choose stands first on the home screen. You can skip this.": "O que você escolher fica em primeiro na tela inicial. Você pode pular esta etapa.",
  "Should phones and computers always find this TV?": "Celulares e computadores devem sempre encontrar esta TV?",
- "They can then cast photos, films and music to it, from an app that can.": "Eles podem então transmitir fotos, filmes e música para ela, de um aplicativo que faça isso.",
+ "They can then cast photos, films and music to it, from an app that can. AirPlay from an iPhone does not work yet.": "Eles podem então transmitir fotos, filmes e música para ela, de um aplicativo que faça isso. O AirPlay de um iPhone ainda não funciona.",
  "Others on your network see its name too. You are asked here before a new one may show anything.": "Outras pessoas na sua rede também veem o nome dela. Você é perguntado aqui antes que um aparelho novo mostre algo.",
  "Yes, always": "Sim, sempre",
  "Only while “Cast to this TV” is open": "Só enquanto “Transmitir para esta TV” está aberto",
@@ -143,5 +143,6 @@
  "This could not be kept. The storage may be full.": "Não foi possível salvar. O armazenamento pode estar cheio.",
  "Games": "Jogos",
  "Some to add, in Crumpet Market.": "Alguns para adicionar, no Crumpet Market.",
- "Game shows, soaps": "Game shows, novelas"
+ "Game shows, soaps": "Game shows, novelas",
+ "Radio and music": "Rádio e música"
 }

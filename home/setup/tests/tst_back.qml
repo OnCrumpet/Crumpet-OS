@@ -12,10 +12,16 @@ Item {
     property var called: []
     // Found by their names, as the real ones are.
     QtObject { id: apps; property var home: [{ id: "a", name: "A" }]; property var others: []; property var tools: []; property var starting: ({}); function arrived() {} function callOff() { top.calledOff++; starting = {} } function pictureOf(id) { return "" } property string opened; function site() { return opened } property string kept; function leftVideo() { return kept } function startWith(id, address) { top.called = [id, address] } }
-    QtObject { id: windows; property bool atHome: true; function goHome() { top.went = "home" } property var open: [{ id: "a", window: "first", name: "A" }, { id: "b", window: "second", name: "B" }]; function callBrowser(host, name) { top.named = host + " " + name } function goTo(window) { top.went = window } function windowOf(id) { const its = open.find(one => one.id === id); return its ? its.window : "" } }
+    QtObject { id: windows; property bool atHome: true; function goHome() { top.went = "home" } property var open: [{ id: "a", window: "first", name: "A" }, { id: "b", window: "second", name: "B" }]; function callBrowser(host, name) { top.named = host + " " + name } function goTo(window) { top.went = window } function windowOf(id) { const its = (seen.open || []).find(one => one.id === id); return its ? its.window : "" }
+        // As with the real one, a text that asks for a window is not told when one opens.
+        readonly property var seen: ({}); onOpenChanged: seen.open = open; Component.onCompleted: seen.open = open }
     QtObject { id: device; property real size: 1; property bool contrast: false; property bool calm: true; property bool showTools: false; property bool suggests: false; property var refused: []; function refuse(id) { refused = [...refused, id] } property var liked: []; function like(id, on) { liked = liked.filter(one => one !== id).concat(on ? [id] : []) } property var news: ({}); property string machine }
     QtObject { id: place; property string country; property string language: "en"; property bool rightToLeft: false }
     QtObject { id: pads; property var buttons: ({}) }
+    // What the buttons at the top show.
+    QtObject { id: network; property string kind: "cable"; property int strength }
+    QtObject { id: sound; property bool muted: false; property bool works: true }
+    QtObject { id: bells; property var glance: ({}) }
     QtObject { id: bluetooth; property bool able: false; property var devices: [] }
     QtObject { id: family; property bool works: false; property bool canPin: false; property var children: [] }
     QtObject { id: playing; property bool plays: false; property var now: ({}) }
@@ -167,7 +173,7 @@ Item {
             keyClick(Qt.Key_Right)
             // The radio is not on the row itself.
             const others = apps.others
-            apps.others = [...others, { id: page.radio, name: "Crumpet Radio" }]
+            apps.others = [...others, { id: page.radio, name: "Crumpet Radio", web: "" }]
             device.liked = ["tvnews", "youtube", "news"]
             page.toStart()
             keyClick(Qt.Key_Right); keyClick(Qt.Key_Right)
@@ -177,7 +183,21 @@ Item {
             page.leftFor({ id: page.radio, window: "radio" })
             page.arrived(false)
             compare(page.app.id, "news")
+            // One of ours is the app itself, in front of the others and there once, also when it is on the row anyway.
+            device.liked = ["youtube", page.radio]
+            compare(row(), ["youtube", page.radio, "a", page.browser])
+            verify(!page.groups[0].list[1].idea)
+            // The browser came from somewhere else: the mark goes to its tile, and does not stay on the radio.
+            page.toStart()
+            page.rowOf("home").goTo(page.radio)
+            page.leftFor({ id: page.browser, window: "web" })
+            page.arrived(false)
+            compare(page.app.id, page.browser)
+            const kept = apps.home
+            apps.home = [...kept, { id: page.radio, name: "Crumpet Radio" }]
             apps.others = others
+            compare(row(), ["youtube", page.radio, "a", page.browser])
+            apps.home = kept
             device.liked = ["tvnews", "youtube", "gone"]
             // A row that is switched off takes nothing along that somebody likes.
             device.suggests = false
@@ -288,6 +308,13 @@ Item {
             page.begin(tube, true)
             playing.plays = false
             compare(press(tube, false, true), browser)
+            // A live channel has no spot to go back to, and a wrong press there may have opened another page of the site.
+            place.country = "CN"
+            const news = page.ideas.find(one => one.id === "tvnews")
+            verify(news.about.startsWith("CCTV-13 新闻. Press OK"))
+            playing.now = { id: browser, title: "tv.cctv.com" }
+            apps.opened = news.web
+            compare(press(news), browser)
             // Two tiles for one site: each only to its own video.
             place.country = "US"
             const [films, soaps] = ["freetv", "daytime"].map(id => page.ideas.find(one => one.id === id))
@@ -361,14 +388,64 @@ Item {
             playing.now = ({})
         }
         function test_whatPlaysIsSaidWithItsApp() {
-            page.toStart()
-            compare(page.heard, "")
+            const a = { id: "a", name: "A", about: "An app" }, tube = page.ideas.find(one => one.id === "youtube")
+            compare(page.said(a), "An app")
             playing.now = { id: "a", title: "Radio 4" }
             playing.plays = true
-            compare(page.heard, "Radio 4")
-            playing.now = { id: "b", title: "Radio 4" }
+            tryCompare(page, "heard", "Radio 4")
+            // Home stops some apps, which takes a moment: that they play is said only when they go on.
+            windows.atHome = false
+            windows.atHome = true
             compare(page.heard, "")
+            tryCompare(page, "heard", "Radio 4")
+            compare(page.said(a), "An app") // The title is not read aloud over the music.
+            // Home stopped it, and its window is still there.
             playing.plays = false
+            verify(page.said(a).startsWith("It has stopped."))
+            page.toStart()
+            compare(page.app.id, "a")
+            verify(top.Window.activeFocusItem.spoken.includes(page.said(a)), "not read aloud")
+            const open = windows.open
+            windows.open = []
+            compare(page.said(a), "An app")
+            windows.open = open
+            playing.now = { id: "b", title: "Radio 4" }
+            compare(page.said(a), "An app")
+            // A video in the browser is said with the tile of its site, which stood there before the browser was open.
+            apps.kept = ""
+            page.lookBack()
+            const row = apps.home
+            apps.home = [...row, { id: page.browser, name: "Crumpet Browser" }]
+            device.liked = ["youtube"]
+            page.toStart()
+            const line = () => top.Window.activeFocusItem.spoken.join("|")
+            verify(line().includes("No account?"), line())
+            apps.opened = tube.web + "?a=1#/"
+            windows.open = [...open, { id: page.browser, window: "third", name: "Crumpet Browser" }]
+            playing.now = { id: page.browser, title: "youtube.com" }
+            playing.plays = true
+            playing.plays = false
+            verify(line().includes("Goes on where"), line())
+            verify(page.said(page.ideas.find(one => one.id === "freetv")).startsWith("Free channels"))
+            windows.open = open
+            playing.now = ({})
+            apps.opened = ""
+            device.liked = []
+            apps.home = row
+        }
+        function test_upLeadsToFindSomething() {
+            const at = () => top.Window.activeFocusItem.spoken[0]
+            page.toStart()
+            keyClick(Qt.Key_Up)
+            compare(at(), "Find something")
+            // Also after the remote was on another one.
+            keyClick(Qt.Key_Right); keyClick(Qt.Key_Right)
+            verify(at() !== "Find something")
+            keyClick(Qt.Key_Down)
+            compare(page.at, "home")
+            keyClick(Qt.Key_Up)
+            compare(at(), "Find something")
+            page.toStart()
         }
         function test_backReturnsToTheApp() {
             page.toStart()

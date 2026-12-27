@@ -46,11 +46,11 @@ QtObject {
                about: () => waits && listen.ready ? qsTr("The TV can listen now") + "\n" + qsTr("Choose “Find something” and say it.") : (listen.got === 100 ? qsTr("The TV is finding out whether it can listen.") + "\n"
                               : listen.got >= 0 ? qsTr("The TV cannot listen yet. The download is at %1%.").arg(listen.got) + "\n" : "") + examples
                    + (phone ? "\n" + qsTr("Or say it to a phone: connect it in “%1”, then speak on its page for typing.").arg(phone) : ""),
-               finish: qsTr("Find"), least: 1, capital: true, leads: true, text: before || "", done: sentence => asked(sentence) })
+               finish: qsTr("Find"), least: 1, capital: true, leads: true, text: before || "", likely: typed => Array.from(asker.likely(typed, all())), done: sentence => asked(sentence) })
     }
+    function all() { return [...apps.home, ...apps.others, ...(device.showTools ? apps.tools : [])].map(app => ({ id: app.id, name: app.name })) }
     function asked(sentence) {
-        const all = [...apps.home, ...apps.others, ...(device.showTools ? apps.tools : [])]
-        const found = Array.from(asker.answers(sentence, all.map(app => ({ id: app.id, name: app.name })), places))
+        const found = Array.from(asker.answers(sentence, all(), places))
         if (!found.length) { tell(qsTr("Nothing here can look for “%1”").arg(sentence.trim())); return }
         if (found[0].sure) { go(found[0]); return }
         // Only when one of them would send it somewhere.

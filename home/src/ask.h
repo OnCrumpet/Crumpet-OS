@@ -26,6 +26,14 @@ public:
     /// `apps` and `places` are lists of {id, name}.
     Q_INVOKABLE QVariantList answers(const QString &sentence, const QVariantList &apps, const QVariantList &places) const;
 
+    /// Whole words for what somebody has begun to type, the likeliest first: a few presses fewer for each letter. They come from lists in ask/likely
+    /// and from the names of `apps`, never from what was typed before. Each has
+    ///   label  the word
+    ///   text   all of what was typed, with the word at its end
+    Q_INVOKABLE QVariantList likely(const QString &typed, const QVariantList &apps) const;
+    /// The same from these words. What was typed last is compared without accents and capitals, from the second letter on.
+    static QVariantList likely(const QString &typed, const QStringList &words);
+
     /// The address that looks for these words with the search engine chosen in Crumpet Browser.
     Q_INVOKABLE QString webAddress(const QString &words) const;
     /// Who gets the words then, such as "google.com".
@@ -57,6 +65,8 @@ private:
     class Line;
     struct Said;
     Words read(const QString &language) const;
+    QStringList m_likely; ///< as they are in the file for this language, or in the English one
+    void readLikely(const QString &language);
     static QString turned(const QString &sentence, const Words &words);
     Said listen(const QString &sentence, const Words &words) const;
     /// What kind of order it was, or none.

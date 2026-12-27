@@ -693,5 +693,7 @@
  "This TV was too slow the last time. It can try again without a new download.": "前回、このテレビでは時間がかかりすぎました。新しくダウンロードしなくても、もう一度試せます。",
  "For its first page, hold OK on it on the home screen.": "最初のページを開くには、ホーム画面でOKを長押しします。",
  "Start from its first page": "最初のページから始める",
- "Goes on where you stopped. For its first page, hold OK.": "止めたところから続きます。最初のページはOKを長押し。"
+ "Goes on where you stopped. For its first page, hold OK.": "止めたところから続きます。最初のページはOKを長押し。",
+ "%1. Press OK there before any arrow: that fills the screen.": "%1。開いたら矢印より先に OK を押すと、全画面になります。",
+ "It has stopped. OK leads back to it.": "停止しています。OK で戻ります。"
 }

@@ -474,12 +474,18 @@ private Q_SLOTS:
         QTRY_COMPARE_WITH_TIMEOUT(failed.size(), 3, 9000);
         QCOMPARE(app.radio->list().size(), 1);
         QVERIFY(app.radio->silent());
-        // Only the country, whose old list is there anyway.
+        // Only the country, whose old list is there anyway. Started anew, as Qt now and then gives a new question to a
+        // connection that has just broken off, and then the country would not answer either.
         browser.drops = u"tag="_s;
-        app.radio->look();
-        QTRY_COMPARE_WITH_TIMEOUT(failed.size(), 4, 9000);
-        QCOMPARE(app.radio->list().size(), 1);
-        QVERIFY(app.radio->silent());
+        browser.asked.clear();
+        App next = begin(browser.address());
+        next.finder->patience = 0;
+        QSignalSpy unanswered(next.finder.get(), &Finder::unanswered);
+        next.radio->setKind(u"jazz"_s);
+        QTRY_COMPARE_WITH_TIMEOUT(unanswered.size(), 1, 9000);
+        QTRY_VERIFY_WITH_TIMEOUT(!browser.asked.filter(u"countrycode="_s).isEmpty(), 9000);
+        QCOMPARE(next.radio->list().size(), 1);
+        QVERIFY(next.radio->silent());
     }
 
     void aStationThatMovedIsFound()

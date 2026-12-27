@@ -35,6 +35,10 @@ FocusScope {
     /// Chinese words and signs for what was typed.
     property var choices: []
     property int choicesFrom: 0
+    /// Gives whole words for what was typed so far, { label, text }, where a list of them can help. They are choices too, and `into` has the
+    /// whole text that each one leads to.
+    property var likely: null
+    property var into: []
     property bool held: false
     property int cameFrom: 0          // the column of the letter
     property int cameFromRow: 0
@@ -52,7 +56,7 @@ FocusScope {
         const all = lines.map(line => line.map(c => ({ types: c, label: Letters.shown(c), wide: wide / line.length })))
         if (choices.length) {
             const one = wide / 10
-            all[0] = shownFrom(choicesFrom).map(at => ({ picks: choices[at], at: at, label: Letters.shown(choices[at]), wide: broad(choices[at]) * one }))
+            all[0] = shownFrom(choicesFrom).map(at => ({ picks: choices[at], at: at, label: Letters.shown(choices[at]), wide: broad(choices[at], into.length > 0) * one }))
             if (all[0].length < choices.length) all[0].push({ does: "more", sign: "right", wide: one })
         }
         const last = [...(marks || !letters.shift ? [] : [{ does: "shift", sign: letters.upName ? "" : "shift", label: letters.upName || "", on: upper }]),
@@ -64,13 +68,13 @@ FocusScope {
         last.splice(-2, 0, { types: " ", label: qsTr("space"), wide: wide - each * last.length })
         return [...all, last]
     }
-    /// As many keys as the word needs, one for up to two signs.
-    function broad(word) { return Math.max(1, 0.4 + 0.32 * word.length) }
+    /// As many keys as the word needs, one for up to two signs. Most letters are narrower than those.
+    function broad(word, letters) { return Math.min(9, Math.max(1, letters && !/[\u1100-\u11ff\u2e80-\uffdc]/.test(word) ? 0.6 + 0.19 * word.length : 0.4 + 0.32 * word.length)) }
     /// Which choices there is room for, from this one on.
     function shownFrom(at) {
         let room = 9
         const some = []
-        for (; at < choices.length && (room -= broad(choices[at])) > -0.01; at++) some.push(at)
+        for (; at < choices.length && (room -= broad(choices[at], into.length > 0)) > -0.01; at++) some.push(at)
         return some
     }
     /// Each key when one comes to it, and what was typed, but of a password only how much.
@@ -89,7 +93,7 @@ FocusScope {
     property bool early: false
     onWholeChanged: early = false
     function ask(what) {
-        title = what.title; about = typeof what.about === "function" ? Qt.binding(what.about) : what.about || ""; aboutAloud = about; secret = !!what.secret; pad = !!what.pad; address = !!what.address; least = what.least || 0; leads = !!what.leads; done = what.done
+        title = what.title; about = typeof what.about === "function" ? Qt.binding(what.about) : what.about || ""; aboutAloud = about; secret = !!what.secret; pad = !!what.pad; address = !!what.address; least = what.least || 0; leads = !!what.leads; done = what.done; likely = what.likely || null
         no = what.no || null; topic = what.topic || ""; finishes = what.finish || qsTr("Join")
         text = what.text || ""; sound = ""; settled = null; asLetters = false; old = true; seen = early = false; capital = !!what.capital; marks = false
         // A name is written in one's own letters, and so is what somebody looks for (`own`), a password hardly ever.
@@ -112,18 +116,19 @@ FocusScope {
         forget()
         text = Letters.rub(text)
         if (startsLarge()) upper = true
+        suggest()
     }
     /// Where the letters have capitals at all.
     function startsLarge() { return capital && !whole && !!letters.shift && !letters.up && !letters.sticks }
     /// Puts the first row back.
     function forget() {
         const here = row === 0 && choices.length
-        choices = []; choicesFrom = 0; held = false
+        choices = []; into = []; choicesFrom = 0; held = false
         if (here) { row = cameFromRow; column = cameFrom }
     }
-    function offer(some, isHeld) {
+    function offer(some, isHeld, texts) {
         if (!choices.length || row !== 0) { cameFrom = column; cameFromRow = row }
-        choices = some; choicesFrom = 0; held = isHeld
+        into = texts || []; choices = some; choicesFrom = 0; held = isHeld
     }
     // A row can get shorter under the remote.
     onKeysChanged: {
@@ -136,11 +141,20 @@ FocusScope {
         if (found && found.signs.length) { offer(found.signs, false); taken = found.letters }
         else forget()
     }
+    /// The words that may be meant take the place of the digits. Only there: in Hindi and Japanese the first row has letters.
+    function suggest() {
+        if (!likely || marks || sound || letters.sounds || !letters.rows[0].startsWith("1")) return
+        const some = likely(text)
+        if (some.length) offer(some.map(one => one.label), false, some.map(one => one.text))
+        else if (into.length) forget()
+    }
     /// For each choice, how many of the typed letters it stands for.
     property var taken: []
     function pick(at) {
         settled = null; asLetters = false
-        if (held) { text = text.slice(0, -1) + choices[at]; forget(); return }
+        if (held) { text = text.slice(0, -1) + choices[at]; forget(); suggest(); return }
+        // Most look for one thing, so what comes next is the key that looks for it.
+        if (into.length) { text = into[at]; forget(); row = keys.length - 1; column = keys[row].length - 1; return }
         text += choices[at]
         sound = sound.slice(taken[at])
         look()
@@ -213,6 +227,7 @@ FocusScope {
             if (sound) { text += sound; sound = ""; forget() }
             old = false
             text = letters.joins && !marks ? Letters.join(text, letter) : text + letter
+            suggest()
         }
     }
     function hit(key) {
@@ -233,6 +248,7 @@ FocusScope {
             row = keys.length - 1
             column = Math.max(0, keys[row].findIndex(one => one.does === key.does))
             look()
+            suggest()
         }
         else if (key.does === "see") seen = !seen
         else if (key.does === "delete") rub()

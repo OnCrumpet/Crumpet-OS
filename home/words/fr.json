@@ -693,5 +693,7 @@
  "This TV was too slow the last time. It can try again without a new download.": "Cette télé a été trop lente la dernière fois. Elle peut réessayer sans nouveau téléchargement.",
  "For its first page, hold OK on it on the home screen.": "Pour sa première page, maintenez OK dessus sur l’écran d’accueil.",
  "Start from its first page": "Commencer à sa première page",
- "Goes on where you stopped. For its first page, hold OK.": "Reprend là où vous étiez. Pour sa première page, maintenez OK."
+ "Goes on where you stopped. For its first page, hold OK.": "Reprend là où vous étiez. Pour sa première page, maintenez OK.",
+ "%1. Press OK there before any arrow: that fills the screen.": "%1. Là-bas, appuyez sur OK avant toute flèche : l’image remplit l’écran.",
+ "It has stopped. OK leads back to it.": "C’est arrêté. OK y ramène."
 }

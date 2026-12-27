@@ -32,11 +32,12 @@ QtObject {
     }
     readonly property bool tube: country !== "CN"
     /// In China: the national broadcaster's own pages, free and without an account (tv.cctv.com/live, October 2026). They are made for a mouse.
-    /// [Read, but not opened from there: our own connection doesn't reach them.] Their names are Chinese in every language, like those of other broadcasters.
+    /// [CCTV-13 and CCTV-8 were seen playing from Canada, none from China.] `live`: there is no spot to go back to, so the tile opens the channel anew.
+    /// The first OK fills the screen, but after an arrow it opens whatever is marked in the site's menu. Their names are Chinese in every language, like those of other broadcasters.
     readonly property var inChina: country !== "CN" ? [] : [
-        { id: "tvnews", name: qsTr("News on TV"), web: "https://tv.cctv.com/live/cctv13/", about: "CCTV-13 新闻", sign: "news", colour: "#6b2f3a" },
-        ...(language === "zh" ? [{ id: "zhseries", name: "电视剧", web: "https://tv.cctv.com/live/cctv8/", about: "CCTV-8 电视剧", sign: "screen", colour: "#2f6b5e" },
-            { id: "zhopera", name: "戏曲", web: "https://tv.cctv.com/live/cctv11/", about: "CCTV-11 戏曲", sign: "music", colour: "#584a86" }] : [])]
+        { id: "tvnews", name: qsTr("News on TV"), web: "https://tv.cctv.com/live/cctv13/", about: "CCTV-13 新闻", live: true, sign: "news", colour: "#6b2f3a" },
+        ...(language === "zh" ? [{ id: "zhseries", name: "电视剧", web: "https://tv.cctv.com/live/cctv8/", about: "CCTV-8 电视剧", live: true, sign: "screen", colour: "#2f6b5e" },
+            { id: "zhopera", name: "戏曲", web: "https://tv.cctv.com/live/cctv11/", about: "CCTV-11 戏曲", live: true, sign: "music", colour: "#584a86" }] : [])]
     /// What a TV in Chinese offers besides, where YouTube opens: Pluto TV has nothing in Chinese. Each is a search there, so that people choose the
     /// broadcaster themselves, and for series one that finds the makers' own channels (seen on 26 December 2026). Only such a TV shows these
     /// words, so they are in no list of translations. They are in simplified signs like the rest of it, and it searches in those of the place.

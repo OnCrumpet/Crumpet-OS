@@ -117,7 +117,7 @@ Window {
         language: remote.helping ? setup.languages[remote.turn % setup.languages.length].help : "",
         leaving: qsTr("The first start takes a little longer.") + " " + qsTr("The screen may go dark for a moment."), country: qsTr("This decides how dates, times and prices look.") + leaps, zone: qsTr("Choose a city with the same time as yours."),
         keyboard: typed ? qsTr("Try it: %1").arg(typed) : qsTr("If you have none, take the first one.") + leaps,
-        phones: qsTr("They can then cast photos, films and music to it, from an app that can."),
+        phones: qsTr("They can then cast photos, films and music to it, from an app that can. AirPlay from an iPhone does not work yet."),
         network: "", lock: "", protection: qsTr("It is for changes to the system itself. You never need it to add apps or to update."),
         ready: (device.ownHome ? (pads.buttons.ok ? qsTr("Try these buttons now, or press %1 to start.").arg(pads.buttons.ok) : qsTr("Try these buttons now, or press OK to start.")) + "\n\n" : "") + qsTr("You can change all of this later in the settings.") })[page]
 
@@ -145,7 +145,7 @@ Window {
         if (page === "network") return networkLines()
         if (page === "watch") return watchLines()
         if (page === "phones") return [
-            { label: qsTr("Yes, always"), sign: "check", likely: casting.on, about: qsTr("Others on your network see its name too. You are asked here before a new one may show anything."), run: () => window.cast(true) },
+            { label: qsTr("Yes, always"), sign: "phone", likely: casting.on, about: qsTr("Others on your network see its name too. You are asked here before a new one may show anything."), run: () => window.cast(true) },
             // Nobody becomes visible to others by pressing OK without reading.
             { label: qsTr("Only while “Cast to this TV” is open"), likely: !casting.on, about: qsTr("That is an app on the home screen."), run: () => window.cast(false) }]
         if (page === "lock") return [
@@ -194,7 +194,7 @@ Window {
         const chinese = onTv.inChinese.map(one => [one.id, one.name, one.sign, one.about])
         const all = [...chinese, onTv.news ? ["tvnews", qsTr("News on TV"), "news", onTv.news[0]] : null, onTv.tube ? ["youtube", "YouTube", "film", ""] : null,
             onTv.films ? ["freetv", qsTr("TV: films and series"), "screen", "Pluto TV"] : null,
-            onTv.daytime ? ["daytime", qsTr("Game shows, soaps"), "people", "Pluto TV"] : null, ["news", qsTr("News on the radio"), "sound", ""]]
+            onTv.daytime ? ["daytime", qsTr("Game shows, soaps"), "people", "Pluto TV"] : null, ["io.github.oncrumpet.radio", qsTr("Radio and music"), "music", ""], ["news", qsTr("News on the radio"), "sound", ""]]
         // Two tiles, which go when the game is there. The home screen leaves out what does not run on this device.
         const both = ["com.valvesoftware.Steam", "net.supertuxkart.SuperTuxKart"], wanted = both.some(id => device.liked.includes(id))
         const games = { kind: "switch", label: qsTr("Games"), sign: "controller", about: qsTr("Some to add, in Crumpet Market."), value: wanted, run: () => both.forEach(id => device.like(id, !wanted)) }
