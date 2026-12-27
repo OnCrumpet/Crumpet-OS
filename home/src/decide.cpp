@@ -14,10 +14,11 @@
 
 namespace decide {
 
-// In the order in which they stand on a new device. On a TV most people come for films and music.
+// In the order in which they stand on a new device. On a TV most people come for films and music, and bring their own by
+// casting it: until that app is open no phone finds the TV, so it can be seen without going along the row.
 static const QStringList own = {QStringLiteral("io.github.oncrumpet.market"), QStringLiteral("io.github.oncrumpet.browser"),
-                                 QStringLiteral("io.github.oncrumpet.films"), QStringLiteral("io.github.oncrumpet.radio"),
-                                 QStringLiteral("io.github.oncrumpet.cast"), QStringLiteral("io.github.oncrumpet.photos"),
+                                 QStringLiteral("io.github.oncrumpet.cast"), QStringLiteral("io.github.oncrumpet.films"),
+                                 QStringLiteral("io.github.oncrumpet.radio"), QStringLiteral("io.github.oncrumpet.photos"),
                                  QStringLiteral("io.github.oncrumpet.remote"), QStringLiteral("io.github.oncrumpet.help"),
                                  QStringLiteral("io.github.oncrumpet.weather"), QStringLiteral("io.github.oncrumpet.files"),
                                  QStringLiteral("io.github.oncrumpet.movein"), QStringLiteral("io.github.oncrumpet.backup"),

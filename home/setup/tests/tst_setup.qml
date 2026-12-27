@@ -230,6 +230,20 @@ Item {
             compare(window.page, "phones")
             verify(window.trouble !== "" && window.deaf)
         }
+        function test_whoeverCastsNowAndThenIsToldHow() {
+            const told = () => window.linesNow().some(line => line.label === "To cast from a phone")
+            window.open("ready")
+            verify(told())
+            casting.on = true
+            verify(!told())
+            // It was never asked.
+            casting.on = false
+            network.kind = "none"
+            verify(!told())
+            network.kind = "cable"
+            casting.able = false
+            verify(!told())
+        }
         function test_phonesAreAskedAboutWhereTheyCanFindIt() {
             const next = from => { window.open(from); window.go(1); return window.page }
             compare(next("keyboard"), "phones")

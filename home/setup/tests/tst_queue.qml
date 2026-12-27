@@ -41,6 +41,29 @@ TestCase {
         const state = Queue.next(Queue.say(Queue.say(Queue.none, way, 3600000), { title: "a" }, 0), 0)
         compare(Queue.time(state.note), 25000)
     }
+    function test_whatHasTimeWaitsForAQuestion() {
+        const came = { topic: "maze", title: "Maze is here", calm: true }
+        let state = Queue.say(said({ title: "a" }), came, 0, false)
+        compare(titles(state), ["a"])
+        compare(state.kept.length, 1)
+        // What else is said does not wait, and nothing forgets the one that is kept.
+        state = Queue.next(Queue.say(state, { title: "b" }, 0, false), 0)
+        state = Queue.next(state, 0)
+        compare(state.note, null)
+        state = Queue.say(state, { topic: "duck", title: "Duck is here", calm: true }, 0, false)
+        compare(titles(Queue.calm(state, 0)), ["Maze is here", "Duck is here"])
+        compare(Queue.calm(state, 0).kept, [])
+        compare(titles(Queue.say(Queue.none, came, 0, true)), ["Maze is here"])
+        // The newer one about it counts, and one that is removed again is not said.
+        const gone = Queue.say(state, { topic: "maze", title: "Maze was removed" }, 0, false)
+        compare(titles(gone), ["Maze was removed"])
+        compare(gone.kept.map(one => one.title), ["Duck is here"])
+        compare(Queue.drop(state, one => one.topic === "maze", 0).kept.length, 1)
+        // Only the latest of many.
+        for (let at = 0; at < 9; at++) state = Queue.say(state, { title: "n" + at, calm: true }, 0, false)
+        compare(state.kept.map(one => one.title), ["n4", "n5", "n6", "n7", "n8"])
+        compare(Queue.calm(state, 0).kept, [])
+    }
     function test_dropped() {
         const is = one => one.topic === "way"
         compare(titles(Queue.drop(said(way, { title: "a" }), is, 0)), ["a"])

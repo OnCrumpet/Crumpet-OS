@@ -236,7 +236,7 @@ private Q_SLOTS:
         // Of ours, what most people come for stands before the rest.
         const QString ours = "io.github.oncrumpet.";
         QCOMPARE(arrange({}, {ours + "backup", ours + "cast", ours + "radio", help, ours + "films", browser, market}, {}, true),
-                 QStringList({market, browser, ours + "films", ours + "radio", ours + "cast", help, ours + "backup"}));
+                 QStringList({market, browser, ours + "cast", ours + "films", ours + "radio", help, ours + "backup"}));
         // What children wished for does not push the grown-ups' own aside.
         const QString maze = "org.gottcode.CuteMaze";
         QCOMPARE(arrange({}, {maze, help, "films", market}, {}, true), QStringList({market, "films", help, maze}));
