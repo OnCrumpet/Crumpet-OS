@@ -49,8 +49,24 @@ QtObject {
     function offers() { return widestLast([...here.forChildren().map(Games.site), ...Games.missing()]) }
     /// What leads everywhere is not the first thing that a child should see, or a grown-up give.
     function widestLast(list) { return [...list.filter(app => !everywhere(app)), ...list.filter(everywhere)] }
-    /// The browser, or one website on a tile of its own, which is the whole browser too.
-    function everywhere(app) { return app.id === browser || !!app.web }
+    /// A browser, or one website on a tile of its own, which is the whole browser too.
+    function everywhere(app) { return app.id === browser || !!app.web || !!app.browser }
+    /// Whether our own browser's parental lock says nothing about it.
+    function elsewhere(app) { return app.web === "other" || !!app.browser }
+    /// What this child has and can reach every website with.
+    function loose(child) { return here.forChildren().filter(app => child.apps.includes(app.id) && everywhere(app) && (elsewhere(app) || here.browserLock() !== "home")) }
+    /// The websites for children that this child does not have, as choices in place of a browser.
+    function small(child, run) {
+        return offers().filter(one => one.site && !child.apps.includes(one.id)).map(one => ({ label: qsTr("Only %1 instead").arg(one.name), sign: one.sign, about: qsTr("For small children, without the rest of the web. It has some advertising. Open it together the first time."), run: () => run(one) }))
+    }
+    /// Whether what is saved in it is this child's own. A website for children only keeps a parent's answers.
+    function saves(app) { return !!app.ownPlayer && !Games.site(app).site }
+    /// Their own picture was pressed: it says whose page this is, so who is somebody else presses it too.
+    function me(child, home) {
+        home.ask({ title: child.name, signs: ["face-" + child.picture], choices: [
+            { label: qsTr("Somebody else"), sign: "people", about: here.forChildren().some(app => child.apps.includes(app.id) && saves(app)) ? qsTr("Each child has saved games of their own.") : "", run: home.other },
+            ...(home.faces ? [{ label: qsTr("Another picture"), sign: "face-" + child.picture, run: home.faces }] : [])] })
+    }
     /// One press for a page that is not empty: what is made for children, and the games that are the simplest.
     function starters() {
         const games = Games.all.slice(0, 3).filter(game => here.has(game.id)).map(Games.drawn)
@@ -168,13 +184,13 @@ QtObject {
     /// Asks about the websites first, wherever a child is given the browser, unless its lock settles that.
     /// `yes` gives it. `open` leads to the lock, where that can be opened. `instead` gives a website for children.
     function careful(child, app, ask, yes, no, open, instead) {
-        const other = app.web === "other" // The lock is not there.
+        const other = elsewhere(app) // The lock is not there.
         if (!everywhere(app) || !other && here.browserLock() === "home") { yes(); return }
         const web = here.forChildren().some(one => everywhere(one) && child.apps.includes(one.id)) // Then it would not be "only".
-        const small = offers().filter(one => one.site && !web && !child.apps.includes(one.id)).map(one => ({ label: qsTr("Only %1 instead").arg(one.name), sign: one.sign, about: qsTr("For small children, without the rest of the web. It has some advertising. Open it together the first time."), run: () => instead(one) }))
-        const every = { label: qsTr("Every website"), sign: "globe", run: yes }, none = { label: app.web ? qsTr("Not this one") : qsTr("Not the browser"), sign: "close", run: no }
+        const only = web ? [] : small(child, instead)
+        const every = { label: qsTr("Every website"), sign: "globe", run: yes }, none = { label: app.id !== browser ? qsTr("Not this one") : qsTr("Not the browser"), sign: "close", run: no }
         ask({ title: qsTr("Which websites may %1 open?").arg(child.name), text: other ? known(app) : (app.web ? known(app) + " " : "") + qsTr("Without the parental lock of Crumpet Browser: all of them, and YouTube without an account. You find it there in the settings. It asks for a PIN of its own.") + " " + qsTr("On YouTube, videos for older people are then one press away."), icon: app.icon, no: no,
-            choices: open && !other ? [{ label: qsTr("Set up the lock first"), sign: "lock", about: qsTr("Opens Crumpet Browser. Come back here afterwards."), run: open }, ...small, every, none] : [none, ...small, every] })
+            choices: open && !other ? [{ label: qsTr("Set up the lock first"), sign: "lock", about: qsTr("Opens Crumpet Browser. Come back here afterwards."), run: open }, ...only, every, none] : [none, ...only, every] })
     }
     /// "On its way", and how much of it is here already.
     function onItsWay(id) { const far = here.far[id]; return far === undefined ? qsTr("On its way") : qsTr("On its way: %1%").arg(far) }
@@ -182,6 +198,7 @@ QtObject {
         if (app.game) return [app.about, app.pad, qsTr("It is free, and is downloaded from Flathub.")].filter(text => text).join(" ")
         if (app.id === browser) return here.browserLock() === "home" ? qsTr("It is the browser you use yourself, with your sign-ins. Its parental lock is on: other sites than those on its first page need the PIN you set there.")
             : qsTr("It is the browser you use yourself, with your sign-ins. Every website opens, and YouTube also without an account. The parental lock in its own settings can keep it to the sites on its first page.")
+        if (app.browser) return [app.about, qsTr("Every website opens in it.")].filter(text => text).join(". ").replace("..", ".")
         if (app.web === "other") return qsTr("A website. Its browser leads to other websites too.")
         if (app.web) return here.browserLock() === "home" ? qsTr("A website that opens in Crumpet Browser. Its parental lock is on: other sites than those on its first page need the PIN you set there.")
             : qsTr("A website that opens in Crumpet Browser, which leads to other websites too.")

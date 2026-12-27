@@ -141,6 +141,7 @@ Window {
         onMore: app => window.options(app, false, "child")
         onWantsPhone: Child.film(family.child, family.rules, window.grownUp)
         onWantsSound: menu.show()
+        onMine: faces => Child.me(family.child, { ask: what => { sheet.from = childHome; sheet.ask(what) }, other: window.other, faces: faces ? () => childHome.open("faces") : null })
         onWished: app => {
             sheet.from = childHome
             sheet.ask({ signs: ["heart", "go", "grownup"], title: qsTr("You wish for %1").arg(app.name), text: qsTr("A grown-up sees it the next time they use this TV. Is one with you now?"), choices: [
@@ -479,7 +480,7 @@ Window {
             notes.say({ topic: "plugged", icon: "input-gaming", title: qsTr("A controller is connected"), text: [name, leads].filter(one => one).join("\n") })
         }
     }
-    Notes { id: notes; screen: window.screen; menuOpen: menu.open; onNoteChanged: if (note && !note.again) reader.tell([note.title, note.text], note.id) }
+    Notes { id: notes; screen: window.screen; menuOpen: menu.open; calm: windows.atHome && !window.wayCovered && !window.shut && !window.tvOff && !keys.resting && !starting.shown && !sheet.shown && !keyboard.visible && !listening.visible; onNoteChanged: if (note && !note.again) reader.tell([note.title, note.text], note.id) }
 
     property string cameFrom: ""       // the window that asked for a page of the settings
     function goToApp(id) {
@@ -645,7 +646,7 @@ Window {
             choices.push({ label: qsTr("Put it away"), sign: "away", about: qsTr("You get it back with the plus."), run: () => { if (open) windows.closeApp(open); childHome.putAside(app, true) } })
             // A child who opens it by mistake, or does not like it, is told whom to fetch.
             choices.push({ label: qsTr("Take it away"), sign: "grownup", about: qsTr("A grown-up does that, with the PIN."), run: () => withPin(qsTr("Take %1 away from %2?").arg(app.name).arg(family.child.name), qsTr("A grown-up enters the PIN first."), () => takeApp(app)) })
-            sheet.ask({ title: app.name, text: [app.about, (Games.find(app.id) || {}).pad].filter(text => text).join(". ").replace("..", "."), icon: drawing ? "" : app.icon, signs: drawing ? [drawing] : [], choices: choices })
+            sheet.ask({ title: app.name, text: [app.about, (Games.find(app.id) || {}).pad, Child.saves(app) ? qsTr("Each child has saved games of their own.") : ""].filter(text => text).join(". ").replace(/\.\. /g, ". "), icon: drawing ? "" : app.icon, signs: drawing ? [drawing] : [], choices: choices })
             return
         }
         if (group === "home") {
@@ -750,11 +751,12 @@ Window {
     }
     Connections {
         target: apps
-        function onCame(id) { notes.say({ topic: id, icon: "dialog-ok", title: qsTr("%1 is here").arg((Games.find(id) || { name: id }).name) }) }
+        function onCame(id) { notes.say({ topic: id, calm: true, icon: "dialog-ok", title: qsTr("%1 is here").arg((Games.find(id) || { name: id }).name) }) }
         function onCouldNotAdd(id) { notes.say({ topic: id, icon: "dialog-warning", title: qsTr("%1 did not come").arg((Games.find(id) || { name: id }).name), text: qsTr("Is this device online, and is there room on it? Try it again where it was allowed.") }) }
         function onCouldNotStart(name, why, runs) { notes.say(runs ? { icon: "clock", title: qsTr("%1 is still starting").arg(name), text: qsTr("It opens by itself when it is ready.") } : { icon: "dialog-warning", title: qsTr("%1 did not open").arg(name), text: why || qsTr("It may still be starting, and then opens by itself. If not, try it once more.") }) }
         function onGone(id, name, asked) {
             windows.closeRemoved(id, name, asked)
+            notes.drop(id) // "It is here" may still wait to be said.
             if (asked) notes.say({ topic: id, icon: "dialog-ok", title: qsTr("%1 was removed").arg(name) })
         }
         function onCouldNotRemove(id, name) { notes.say({ topic: id, icon: "dialog-warning", title: qsTr("%1 is still here").arg(name), text: qsTr("It could not be removed. Crumpet Market can try it too.") }) }

@@ -117,7 +117,7 @@
  "What it sends by itself": "Lo que envía por sí solo",
  "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "Pregunta si hay actualizaciones, qué hora es y si internet funciona. No envía ningún nombre ni nada sobre lo que haces. Los servidores ven tu dirección de internet, como cualquier sitio web.",
  "Children on this TV?": "¿Hay niños que usan este televisor?",
- "Each can have a home screen of their own, with the apps and times you choose. The last page leads you there.": "Cada uno puede tener su propia pantalla de inicio, con las apps y los horarios que elijas. La última página te lleva allí.",
+ "Each can have a home screen of their own, with the apps and times you choose. There is no shop on it, and they cannot add apps without your PIN. The last page leads you there.": "Cada uno puede tener su propia pantalla de inicio, con las apps y los horarios que elijas. No hay tienda en ella, y no pueden añadir aplicaciones sin tu PIN. La última página te lleva allí.",
  "The first start takes a little longer.": "El primer inicio tarda un poco más.",
  "Opens the settings where you add each child.": "Abre los ajustes donde añades a cada niño.",
  "Start with the children’s screens": "Empezar con las pantallas de los niños",
@@ -144,5 +144,7 @@
  "Games": "Juegos",
  "Some to add, in Crumpet Market.": "Algunos para añadir, en Crumpet Market.",
  "Game shows, soaps": "Concursos, novelas",
- "Radio and music": "Radio y música"
+ "Radio and music": "Radio y música",
+ "To cast from a phone": "Para enviar desde un móvil",
+ "First open “Cast to this TV” on the home screen.": "Abre primero «Enviar a esta TV» en la pantalla de inicio."
 }

@@ -155,7 +155,7 @@ Window {
             { label: qsTr("Ask for a PIN"), sign: "lock", about: qsTr("Before a person or an app changes the system or erases everything."), run: () => window.askPin("") },
             // Highlighted on a TV, where nobody expects to be asked for a PIN.
             { label: qsTr("Don't ask"), likely: setup.edition === "tv", about: qsTr("Nothing to remember. Whoever uses this device can then change or erase the system, and so can an app, so add only apps you trust.") + (device.ownHome ? " " + qsTr("You can choose a PIN later in the settings.") : ""), run: () => window.protect("open", "") },
-            ...(setup.edition === "tv" && device.ownHome ? [{ kind: "says", sign: "people", label: qsTr("Children on this TV?"), about: qsTr("Each can have a home screen of their own, with the apps and times you choose. The last page leads you there.") }] : [])]
+            ...(setup.edition === "tv" && device.ownHome ? [{ kind: "says", sign: "people", label: qsTr("Children on this TV?"), about: qsTr("Each can have a home screen of their own, with the apps and times you choose. There is no shop on it, and they cannot add apps without your PIN. The last page leads you there.") }] : [])]
         const start = next => { window.page = "leaving"; setup.finish(next) }
         const last = [{ label: qsTr("Start"), sign: "check", run: () => start("") }]
         // Nothing is printed on that button of most controllers.
@@ -166,6 +166,8 @@ Window {
               about: practice.pressed ? qsTr("That works") : qsTr("It brings you back to the home screen from everywhere.") + (things.tvRemote ? "\n" + qsTr("On the TV’s own remote, hold Back instead.") : "") },
             { kind: "says", sign: practice.held ? "check" : "settings", label: middle ? qsTr("Hold the middle button") : qsTr("Hold Home"), heard: practice.held,
               about: practice.held ? qsTr("That works") : qsTr("For sound, networks and turning off, also while something plays.") },
+            // Or a phone finds no TV, and nothing there says why.
+            pages.includes("phones") && !skips("phones") && !casting.on ? { kind: "says", sign: "phone", label: qsTr("To cast from a phone"), about: qsTr("First open “Cast to this TV” on the home screen.") } : [],
             { kind: "says", sign: "info", label: pads.buttons.more ? qsTr("Press %1 on an app").arg(pads.buttons.more) : qsTr("Hold OK on an app"), about: qsTr("For more that you can do with it.") },
             { kind: "says", sign: "offline", label: qsTr("Without the internet"), about: qsTr("What is on this device goes on working: your own photos, films and music, and apps that need no internet.") },
             { kind: "says", sign: "globe", label: qsTr("What it sends by itself"), about: qsTr("It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.") })

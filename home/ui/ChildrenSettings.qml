@@ -24,14 +24,25 @@ QtObject {
         wanted = {}; refused = null
         if (now) family.ask({ do: "save", child: bare(now) }, trouble => {
             if (draft === now) draft = null
-            if (trouble) { page.tell(qsTr("That was not kept"), trouble); return }
+            // While a newer change waits, a slider may only be passing what the other days have.
+            if (trouble) { if (!draft) together = !!child && alike(child.limits); page.tell(qsTr("That was not kept"), trouble); return }
             for (const id in games) games[id] ? apps.add(id) : noMore(now.id, id)
             if (answered && now.apps.includes(answered.by)) Child.settle(now, answered.app, () => {})
         })
     }
     function bare(child) { return { id: child.id, name: child.name, picture: child.picture, apps: child.apps, limits: child.limits } }
     function change(what) { draft = Object.assign({}, child, what); sending.restart() }
-    function limit(kind, what) { change({ limits: Object.assign({}, child.limits, { [kind]: Object.assign({}, child.limits[kind], what) }) }) }
+    // While both kinds of days have the same limits, those for school days are meant for all of them. A
+    // grown-up who sets only what comes first would else leave the weekend open. It is looked at when the page
+    // is opened: a slider that only passes what the other days have does not take them along.
+    property bool together: false
+    function alike(limits) { return ["minutes", "from", "until"].every(one => (limits.school[one] ?? null) === (limits.free[one] ?? null)) }
+    function limit(kind, what) {
+        const both = kind === "school" && together
+        // Not by a press at the end of the slider.
+        if (kind === "free" && Object.keys(what).some(one => (what[one] ?? null) !== (child.limits.free[one] ?? null))) together = false
+        change({ limits: Object.assign({}, child.limits, ...(both ? ["school", "free"] : [kind]).map(one => ({ [one]: Object.assign({}, child.limits[one], what) }))) })
+    }
     function reset() { if (draft) send(); who = part = "" }
     function back() {
         if (!part && !who) return false
@@ -48,10 +59,13 @@ QtObject {
         page.ask({ title: qsTr("Ask for the PIN when children change places?"), text: qsTr("Otherwise %1 could open the home screen of %2 and use up the time there.").arg(family.children[0].name).arg(family.children[1].name), no: () => family.ask({ do: "set", swap_settled: true }), // Refused, it only comes again.
             choices: [{ label: qsTr("Ask for the PIN"), sign: "lock", run: set(true) }, { label: qsTr("Let them change freely"), sign: "people", run: set(false) }] })
     }
-    function open(child, what) { who = child; part = what || ""; moved() }
+    function open(id, what) { who = id; part = what || ""; together = !!child && alike(child.limits); moved() }
     function say(trouble) { if (trouble) page.tell(qsTr("That did not work"), trouble) }
 
-    function lines() { return part === "apps" ? appLines() : part === "picture" ? pictureLines() : part === "days" ? dayLines() : child ? childLines() : allLines() }
+    // The lock is a file of the browser, and nobody says when it changes. Whoever set it there comes back from it.
+    property int looks: 0
+    property Connections returning: Connections { target: windows; function onAtHomeChanged() { if (windows.atHome) pages.looks++ } }
+    function lines() { looks; return part === "apps" ? appLines() : part === "picture" ? pictureLines() : part === "days" ? dayLines() : child ? childLines() : allLines() }
 
     function add() {
         if (!family.hasPin) {
@@ -134,6 +148,7 @@ QtObject {
             { kind: "says", label: c.name, sign: "face-" + c.picture, about: c.left === null ? qsTr("%1 today").arg(Child.minutes(Math.round(c.used / 60))) : qsTr("%1 today, %2 left").arg(Child.minutes(Math.round(c.used / 60))).arg(Child.lasts(c.left)) },
             ...wishes(c).map(app => ({ kind: "go", label: app.name, icon: app.icon || "", sign: app.sign || "", about: qsTr("%1 wishes for this.").arg(c.name), run: () => answer(c, app) })),
             { kind: "go", label: qsTr("Apps"), sign: "open", about: c.apps.length ? "" : qsTr("None yet, so there is nothing to do."), says: String(c.apps.length), run: () => { part = "apps"; moved() } },
+            ...web(c),
             { label: qsTr("More time today"), sign: "clock", about: c.more > 0 ? qsTr("%1 given").arg(Child.lasts(c.more)) : "", run: () => more(c) }]
         const times = (kind, title) => {
             const l = c.limits[kind], at = steps.findIndex(s => s === l.minutes), near = at < 0 ? steps.findIndex(s => s === null || s >= l.minutes) : at
@@ -146,7 +161,7 @@ QtObject {
                 { kind: "slider", label: qsTr("Not after"), value: until / 48 * 100, says: l.until ? Child.clock(l.until) : qsTr("Any time"),
                   change: by => limit(kind, { until: text(Math.max(from + 1, Math.min(48, until + by))) }) })
         }
-        times("school", qsTr("School days"))
+        times("school", together ? qsTr("Every day, until you change the days off below") : qsTr("School days"))
         times("free", qsTr("Days off (%1)").arg(days()))
         lines.push({ kind: "head", label: qsTr("This child") },
             { kind: "go", label: qsTr("Name"), says: c.name, run: () => name(c) },
@@ -156,6 +171,20 @@ QtObject {
             { label: qsTr("Remove this profile"), sign: "bin", danger: true, run: () => page.ask({ title: qsTr("Remove the profile of %1?").arg(c.name), text: qsTr("Their apps stay on this device. The choices you made here are gone, and what they saved in games."),
                 choices: [{ label: qsTr("Leave it as it is") }, { label: qsTr("Remove it"), danger: true, run: () => { sending.stop(); draft = null; wanted = {}; refused = null; who = ""; moved(); family.ask({ do: "remove", who: c.id }, trouble => { if (!trouble) { apps.forget(c.id); c.apps.forEach(id => noMore(c.id, id)) } say(trouble) }) } }] }) })
         return lines
+    }
+    /// What was allowed once is easily forgotten, and nobody is asked for a PIN there.
+    function web(c) {
+        const through = Child.loose(c)
+        if (!through.length) return []
+        const without = more => change({ apps: [...child.apps.filter(id => !through.some(app => app.id === id)), ...more] })
+        const names = Qt.locale().createSeparatedList(through.map(app => app.name))
+        return [{ kind: "go", label: qsTr("Every website is open"), sign: "globe", about: qsTr("Through %1. On YouTube, videos for older people are then one press away.").arg(names), run: () => page.ask({
+            title: qsTr("Which websites may %1 open?").arg(c.name), text: qsTr("Now all of them, through %1.").arg(names), choices: [
+                { label: qsTr("Leave it as it is"), sign: "close" },
+                // It holds for our own browser only.
+                ...(through.some(app => !Child.elsewhere(app)) ? [{ label: qsTr("Set up the parental lock"), sign: "lock", about: qsTr("Opens Crumpet Browser. The lock is in its settings, and can keep it to the sites on its first page."), run: () => apps.start(Child.browser) }] : []),
+                ...Child.small(c, site => without([site.id])),
+                { label: qsTr("Take it away"), sign: "minus", about: names, run: () => without([]) }] }) }]
     }
     function half(clock) { const [h, m] = clock.split(":").map(Number); return h * 2 + (m >= 30 ? 1 : 0) }
     /// Nobody means the hours before 5, and ten presses on a remote to get past them are too many.
@@ -189,7 +218,7 @@ QtObject {
             if (app.game) wanted = Object.assign({}, wanted, { [app.id]: true })
             // Turned off and on again at once, the service hears of no change.
             if ((child.aside || []).includes(app.id)) family.ask({ do: "aside", who: child.id, app: app.id, on: false }, say)
-        }, null, () => apps.start(app.web ? Child.browser : app.id), site => { give(site); refused = { app: app, by: site.id } })
+        }, null, () => apps.start(Child.browser), site => { give(site); refused = { app: app, by: site.id } })
     }
     function take(app) {
         change({ apps: child.apps.filter(a => a !== app.id) })

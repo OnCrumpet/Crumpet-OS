@@ -117,7 +117,7 @@
  "What it sends by itself": "自動で送信するもの",
  "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "更新の有無、時刻、インターネットにつながるかを確認します。名前や操作の内容は送信しません。どのウェブサイトとも同じように、サーバーにはインターネットアドレスが見えます。",
  "Children on this TV?": "お子さまもこのテレビを使いますか？",
- "Each can have a home screen of their own, with the apps and times you choose. The last page leads you there.": "お子さまごとに、選んだアプリと時間だけのホーム画面を用意できます。最後のページから設定できます。",
+ "Each can have a home screen of their own, with the apps and times you choose. There is no shop on it, and they cannot add apps without your PIN. The last page leads you there.": "お子さまごとに、選んだアプリと時間だけのホーム画面を用意できます。そこにストアはなく、あなたのPINなしではアプリを追加できません。最後のページから設定できます。",
  "The first start takes a little longer.": "最初の起動には少し時間がかかります。",
  "Opens the settings where you add each child.": "お子さまを一人ずつ追加する設定が開きます。",
  "Start with the children’s screens": "お子さまのホーム画面から始める",
@@ -144,5 +144,7 @@
  "Games": "ゲーム",
  "Some to add, in Crumpet Market.": "Crumpet Marketで追加できるもの。",
  "Game shows, soaps": "クイズ、昼ドラ",
- "Radio and music": "ラジオと音楽"
+ "Radio and music": "ラジオと音楽",
+ "To cast from a phone": "スマホからキャストするには",
+ "First open “Cast to this TV” on the home screen.": "まずホーム画面で「このテレビにキャスト」を開いてください。"
 }

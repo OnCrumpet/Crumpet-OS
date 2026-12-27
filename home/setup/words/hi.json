@@ -117,7 +117,7 @@
  "What it sends by itself": "यह अपने आप क्या भेजता है",
  "It asks for updates and the time, and whether the internet works. It sends no name and nothing about what you do. The servers see your internet address, as every website does.": "यह अपडेट और समय के बारे में पूछता है, और यह कि इंटरनेट चल रहा है या नहीं। यह कोई नाम या आपके काम के बारे में कुछ नहीं भेजता। सर्वर आपका इंटरनेट पता देखते हैं, जैसे हर वेबसाइट देखती है।",
  "Children on this TV?": "क्या इस टीवी को बच्चे भी देखते हैं?",
- "Each can have a home screen of their own, with the apps and times you choose. The last page leads you there.": "हर बच्चे की अपनी होम स्क्रीन हो सकती है, आपके चुने हुए ऐप और समय के साथ। आख़िरी पेज आपको वहाँ ले जाएगा।",
+ "Each can have a home screen of their own, with the apps and times you choose. There is no shop on it, and they cannot add apps without your PIN. The last page leads you there.": "हर बच्चे की अपनी होम स्क्रीन हो सकती है, आपके चुने हुए ऐप और समय के साथ। उस पर कोई दुकान नहीं है, और आपके PIN के बिना वे ऐप नहीं जोड़ सकते। आख़िरी पेज आपको वहाँ ले जाएगा।",
  "The first start takes a little longer.": "पहली बार शुरू होने में थोड़ा अधिक समय लगता है।",
  "Opens the settings where you add each child.": "वह सेटिंग खोलता है जहाँ आप हर बच्चे को जोड़ते हैं।",
  "Start with the children’s screens": "बच्चों की होम स्क्रीन से शुरू करें",
@@ -144,5 +144,7 @@
  "Games": "गेम",
  "Some to add, in Crumpet Market.": "जोड़ने के लिए कुछ, Crumpet Market में।",
  "Game shows, soaps": "गेम शो, धारावाहिक",
- "Radio and music": "रेडियो और संगीत"
+ "Radio and music": "रेडियो और संगीत",
+ "To cast from a phone": "फ़ोन से कास्ट करने के लिए",
+ "First open “Cast to this TV” on the home screen.": "पहले होम स्क्रीन पर “इस टीवी पर कास्ट करें” खोलें।"
 }

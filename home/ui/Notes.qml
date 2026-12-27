@@ -26,7 +26,11 @@ Window {
     property var note: null
     // Only another note begins anew, not whatever changes behind it.
     function take(state) { queue = state; if (state.note === note) return; note = state.note; if (note) reading.restart(); else reading.stop() }
-    function say(what) { take(Queue.say(queue, what, Date.now())) }
+    /// Nobody uses an app or answers something.
+    property bool calm: true
+    // Some questions follow each other.
+    Timer { interval: 1500; running: notes.calm && notes.queue.kept.length > 0; onTriggered: notes.take(Queue.calm(notes.queue, Date.now())) }
+    function say(what) { take(Queue.say(queue, what, Date.now(), calm)) }
     function drop(topic) { take(Queue.drop(queue, one => one.topic === topic, Date.now())) }
     Timer { id: reading; interval: notes.note ? Queue.time(notes.note) : 0; onTriggered: { if (notes.note.id) notices.gone(notes.note.id, false); notes.take(Queue.next(notes.queue, Date.now())) } }
     Connections {
@@ -34,7 +38,7 @@ Window {
         function onShown(id, icon, title, text, urgent) {
             const what = { id: id, icon: icon, title: title, text: text, urgent: urgent }
             // An app that says how far it is replaces what it said before.
-            if (notes.note && notes.note.id === id) notes.take({ note: what, waiting: notes.queue.waiting, since: Date.now() })
+            if (notes.note && notes.note.id === id) notes.take({ note: what, waiting: notes.queue.waiting, since: Date.now(), kept: notes.queue.kept })
             else notes.say(what)
         }
         function onWithdrawn(id) { notes.take(Queue.drop(notes.queue, one => one.id === id, Date.now())) }

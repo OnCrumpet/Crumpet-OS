@@ -236,7 +236,7 @@ private Q_SLOTS:
         // Of ours, what most people come for stands before the rest.
         const QString ours = "io.github.oncrumpet.";
         QCOMPARE(arrange({}, {ours + "backup", ours + "cast", ours + "radio", help, ours + "films", browser, market}, {}, true),
-                 QStringList({market, browser, ours + "films", ours + "radio", ours + "cast", help, ours + "backup"}));
+                 QStringList({market, browser, ours + "cast", ours + "films", ours + "radio", help, ours + "backup"}));
         // What children wished for does not push the grown-ups' own aside.
         const QString maze = "org.gottcode.CuteMaze";
         QCOMPARE(arrange({}, {maze, help, "films", market}, {}, true), QStringList({market, "films", help, maze}));
@@ -427,6 +427,14 @@ private Q_SLOTS:
         QVERIFY(!closesWith(web, {}, true, {browser, {}, {}, {}, false}));
         QVERIFY(wasCalled(QStringLiteral("org.example.Old.desktop;org.example.Paint.desktop;"), app));
         QVERIFY(!wasCalled(QStringLiteral("org.example.Paint2.desktop;"), app) && !wasCalled({}, app));
+    }
+    void anotherBrowserOpensEveryWebsite()
+    {
+        const QStringList web{QStringLiteral("Network"), QStringLiteral("WebBrowser")};
+        QVERIFY(isAnotherBrowser(QStringLiteral("org.mozilla.firefox"), web));
+        QVERIFY(!isAnotherBrowser(QStringLiteral("org.gnome.Maps"), {QStringLiteral("Network")}));
+        QVERIFY(!isAnotherBrowser(QStringLiteral("io.github.oncrumpet.browser"), web)); // It has a lock.
+        QVERIFY(!isAnotherBrowser(QStringLiteral("crumpet-web-abc"), web)); // Told apart by what it starts.
     }
     void someAppsKnowBack()
     {
