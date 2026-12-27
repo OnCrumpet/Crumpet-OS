@@ -62,7 +62,7 @@
    ],
    "rests": {
     "home/ui/QuickMenu.qml": ["pointer.choose(front.id, !pointer.fits(front.id))"],
-    "fetch-apps.sh": ["BROWSER=0.6.0"],
+    "fetch-apps.sh": ["BROWSER=0.6.1"],
     "remote/page/index.html": ["Slide to move the pointer. Tap to click."]
    }
   },
@@ -79,7 +79,7 @@
     "home/ui/QuickMenu.qml": ["qsTr(\"Small picture in a corner\")", "qsTr(\"Hear the small one too\")", "qsTr(\"Change places\")", "corner.move()", "corner.close()"],
     "home/src/windows.cpp": ["if (front == m_small)"],
     "home/ui/Main.qml": ["function onWouldEnd(name, small)"],
-    "fetch-apps.sh": ["BROWSER=0.6.0"]
+    "fetch-apps.sh": ["BROWSER=0.6.1"]
    }
   },
   {

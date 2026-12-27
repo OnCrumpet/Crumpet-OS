@@ -14,13 +14,13 @@ get() {
   fi
   cp "fetched/$3" "$new/$2"
 }
-BROWSER=0.6.0 MARKET=0.11.0
+BROWSER=0.6.1 MARKET=0.11.0
 case $(uname -m) in
   aarch64)
-    browser=arm64 browser_sum=39d0572e62ad14f0f5a466288ae7115d72ef8aa8a71021ff3bb8c3e52581ed0a
+    browser=arm64 browser_sum=7b4672946a930e2417c57b17798689ec15bdbc292367fd32ec05083110b7d3b5
     market=aarch64 market_sum=5e927198f7649566a524e0480a67c8c6750328b335139ca1b2393c2c7256de80 ;;
   x86_64)
-    browser=x64 browser_sum=b8259f11999552f07ccce6e8352ca7bb7ebc7ad5825d81c613523f5f3043aed0
+    browser=x64 browser_sum=7de8e130ce00bb6a068c5891c7a1fdceb53d2b73a5b12a151b2deb49ceefe832
     market=x86_64 market_sum=eabb94ff100469680ce236fdd04cd6539895469a7f0f24c052ff62e1da193a7c ;;
   *) echo "There are no Crumpet apps for this kind of processor."; exit 1 ;;
 esac
