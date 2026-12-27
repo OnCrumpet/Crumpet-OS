@@ -479,7 +479,7 @@ Window {
             notes.say({ topic: "plugged", icon: "input-gaming", title: qsTr("A controller is connected"), text: [name, leads].filter(one => one).join("\n") })
         }
     }
-    Notes { id: notes; screen: window.screen; menuOpen: menu.open; onNoteChanged: if (note && !note.again) reader.tell([note.title, note.text], note.id) }
+    Notes { id: notes; screen: window.screen; menuOpen: menu.open; calm: windows.atHome && !window.wayCovered && !window.shut && !window.tvOff && !keys.resting && !starting.shown && !sheet.shown && !keyboard.visible && !listening.visible; onNoteChanged: if (note && !note.again) reader.tell([note.title, note.text], note.id) }
 
     property string cameFrom: ""       // the window that asked for a page of the settings
     function goToApp(id) {
@@ -750,7 +750,7 @@ Window {
     }
     Connections {
         target: apps
-        function onCame(id) { notes.say({ topic: id, icon: "dialog-ok", title: qsTr("%1 is here").arg((Games.find(id) || { name: id }).name) }) }
+        function onCame(id) { notes.say({ topic: id, calm: true, icon: "dialog-ok", title: qsTr("%1 is here").arg((Games.find(id) || { name: id }).name) }) }
         function onCouldNotAdd(id) { notes.say({ topic: id, icon: "dialog-warning", title: qsTr("%1 did not come").arg((Games.find(id) || { name: id }).name), text: qsTr("Is this device online, and is there room on it? Try it again where it was allowed.") }) }
         function onCouldNotStart(name, why, runs) { notes.say(runs ? { icon: "clock", title: qsTr("%1 is still starting").arg(name), text: qsTr("It opens by itself when it is ready.") } : { icon: "dialog-warning", title: qsTr("%1 did not open").arg(name), text: why || qsTr("It may still be starting, and then opens by itself. If not, try it once more.") }) }
         function onGone(id, name, asked) {

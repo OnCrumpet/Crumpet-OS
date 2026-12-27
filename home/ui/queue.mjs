@@ -3,8 +3,9 @@
 // With a topic a note takes the place of what was said about that before. One that `stays` is about
 // something that is still going on. It makes room for others and comes back after them. One that `waits` is
 // for somebody who first looks around in an app that is new to them. It comes back too, for the rest of its
-// time, and is not read aloud again.
-export const none = { note: null, waiting: [], since: 0 }
+// time, and is not read aloud again. One with `calm` has time: it is kept while somebody answers a question,
+// types or uses an app, and said once they are done.
+export const none = { note: null, waiting: [], since: 0, kept: [] }
 
 const yields = one => one.stays || one.waits
 const about = (one, topic) => !!topic && one.topic === topic
@@ -20,7 +21,18 @@ function aside(state, now) {
     return one.waits ? Object.assign({}, one, { again: true, rest: Math.max(5000, time(one) - seen) }) : one
 }
 
-export function say(state, what, now) {
+export function say(state, what, now, calm) {
+    const kept = state.kept.filter(one => !about(one, what.topic))
+    if (what.calm && !calm) return Object.assign({}, state, { kept: [...kept, what].slice(-5) })
+    return Object.assign(put(state, what, now), { kept: kept })
+}
+
+/// Nobody is disturbed any more.
+export function calm(state, now) {
+    return state.kept.reduce((so, one) => say(so, one, now, true), Object.assign({}, state, { kept: [] }))
+}
+
+function put(state, what, now) {
     const others = state.waiting.filter(one => !about(one, what.topic))
     const front = state.note
     if (!front || about(front, what.topic)) return { note: what, waiting: others, since: now }
@@ -29,11 +41,11 @@ export function say(state, what, now) {
 }
 
 export function next(state, now) {
-    return { note: state.waiting[0] || null, waiting: state.waiting.slice(1), since: now }
+    return { note: state.waiting[0] || null, waiting: state.waiting.slice(1), since: now, kept: state.kept }
 }
 
 /// Without those that `is` says yes to.
 export function drop(state, is, now) {
-    const left = Object.assign({}, state, { waiting: state.waiting.filter(one => !is(one)) })
+    const left = Object.assign({}, state, { waiting: state.waiting.filter(one => !is(one)), kept: state.kept.filter(one => !is(one)) })
     return state.note && is(state.note) ? next(left, now) : left
 }
