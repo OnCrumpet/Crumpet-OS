@@ -12,7 +12,7 @@
  "This decides how dates, times and prices look.": "这决定日期、时间和价格的显示方式。",
  "Try it: %1": "试一试：%1",
  "If you have none, take the first one.": "如果没有键盘，请选第一个。",
- "It is for changes to the system itself. You never need it to add apps or to update.": "仅用于更改系统本身。添加应用或更新时从不需要它。",
+ "It is for changes to the system itself. You never need it to add or remove apps, or to update.": "仅用于更改系统本身。添加、移除应用或更新时从不需要它。",
  "You can change all of this later in the settings.": "以后可以在设置中更改这些内容。",
  "Another country": "其他国家或地区",
  "Another keyboard": "其他键盘",

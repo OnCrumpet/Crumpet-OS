@@ -181,6 +181,17 @@ private Q_SLOTS:
         QCOMPARE(place({"secret", "/var/x", true}), Place::Nowhere);
         QCOMPARE(place({"io.github.oncrumpet.home.try", "/usr/share/x"}), Place::Nowhere);
         QCOMPARE(place({"htop", "/var/x", false, true}), Place::Tool);
+        // One tile for a package that has many, unless somebody wants more.
+        const QString office = "org.libreoffice.LibreOffice", writer = office + ".writer";
+        const QString exported = "/var/lib/flatpak/exports/share/applications/x.desktop";
+        QVERIFY(isPart(writer, exported, office));
+        QVERIFY(isPart(writer, "/home/crumpet/.local/share/flatpak/exports/share/applications/x.desktop", office));
+        QVERIFY(!isPart(office, exported, office));
+        QVERIFY(!isPart(office + "Extra", exported, office));
+        QVERIFY(!isPart(".hidden", exported, {}));
+        QVERIFY(!isPart("org.chromium.Chromium.a-site", "/home/crumpet/.local/share/applications/x.desktop", "org.chromium.Chromium"));
+        QCOMPARE(place({writer, "/var/x", false, false, true}), Place::Other);
+        QCOMPARE(place({writer, "/var/x", false, false, true}, {writer}), Place::Home);
     }
     void whatPeopleAddedCanBeTakenOff()
     {
@@ -744,6 +755,30 @@ private Q_SLOTS:
         QVERIFY(!switch2Pro.okIsEast && switch2Pro.ok == QStringLiteral("A"));
         // Nobody knows what is on this one, so nothing is claimed.
         QVERIFY(buttonsOf(0x1234, 1).ok.isEmpty() && !buttonsOf(0x1234, 1).okIsEast);
+    }
+    void anOldControllerHasOkAndBack()
+    {
+        // As the kernel numbers them, from the first button on (HID: 1, Linux: 0x120).
+        QCOMPARE(buttonOfJoystick(0x120 + 2), 0x130);
+        QCOMPARE(buttonOfJoystick(0x120 + 1), 0x131);
+        QCOMPARE(buttonOfJoystick(0x120 + 9), 0x13b);
+        QCOMPARE(buttonOfJoystick(0x120), 0);
+    }
+    void aPedalIsNoStick()
+    {
+        const auto counted = [](std::initializer_list<double> way) {
+            JoystickAxis axis;
+            QList<bool> did;
+            for (const double far : way)
+                did << axis.counts(far);
+            return did;
+        };
+        QCOMPARE(counted({0, 1, 0, -1}), QList<bool>({true, true, true, true}));
+        // Pressed all the way and let go, slowly and fast.
+        QCOMPARE(counted({1, 0.99, 0, -1, 0, 1}), QList<bool>({false, false, false, false, false, false}));
+        QCOMPARE(counted({-0.98, -0.5, 0, 1, -1}), QList<bool>({false, false, false, false, false}));
+        // A cross that was pressed before it had said anything loses only that.
+        QCOMPARE(counted({1, 0.004, 1, 0.004, -1}), QList<bool>({false, true, true, true, true}));
     }
     void batteriesSayHowFullTheyAre()
     {

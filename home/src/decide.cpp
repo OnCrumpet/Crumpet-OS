@@ -7,6 +7,7 @@
 #include <QJsonObject>
 #include <QRegularExpression>
 #include <algorithm>
+#include <linux/input-event-codes.h>
 #include <QSet>
 #include <QUrl>
 #include <QUrlQuery>
@@ -36,7 +37,12 @@ Place placeOf(const App &app, const QStringList &home, const QStringList &remove
     // /usr is the image. What people add is in /var or in their own folder.
     if (app.terminal || app.path.startsWith(QLatin1String("/usr/")))
         return Place::Tool;
-    return removed.contains(app.id) ? Place::Other : Place::Home;
+    return app.part || removed.contains(app.id) ? Place::Other : Place::Home;
+}
+
+bool isPart(const QString &id, const QString &path, const QString &flatpak)
+{
+    return !flatpak.isEmpty() && path.contains(QLatin1String("/flatpak/")) && id.startsWith(flatpak + QLatin1Char('.'));
 }
 
 QStringList forChildren(QStringList apps)
@@ -720,6 +726,26 @@ Buttons buttonsOf(quint16 maker, quint16 model)
         return {QStringLiteral("A"), QStringLiteral("B"), lines, false, false};
     }
     return {};
+}
+
+int buttonOfJoystick(int code)
+{
+    // What most of them have there, as SDL lists them.
+    switch (code) {
+    case BTN_THUMB2: return BTN_SOUTH; // the third
+    case BTN_THUMB: return BTN_EAST;   // the second
+    case BTN_BASE4: return BTN_START;  // the tenth
+    }
+    return 0;
+}
+
+bool JoystickAxis::counts(double far)
+{
+    if (m_is == Unknown)
+        m_is = std::abs(far) > 0.35 ? AtEnd : Stick;
+    else if (m_is == AtEnd) // A cross is back in its middle at once. A pedal goes there step by step.
+        m_is = std::abs(far) < 0.1 ? Stick : Pedal;
+    return m_is == Stick;
 }
 
 int batteryOf(const QString &capacity, const QString &level)

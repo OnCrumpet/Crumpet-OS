@@ -170,8 +170,8 @@ FocusScope {
         waiting: qsTr("Play a video full screen in Crumpet Browser, then come back here to see how it did.") })
     function pictureLines() {
         const lines = [
-            { kind: "slider", label: qsTr("Size of words and pictures"), sign: "screen", about: qsTr("Here, and in many apps when they are opened again"), value: (device.size - 0.8) / 0.8 * 100, says: Math.round(device.size * 100) + "%",
-              change: by => device.size = Math.max(0.8, Math.min(1.6, Math.round((device.size + by * 0.1) * 10) / 10)) },
+            // Not to be changed with the arrows: Left is the way back to the list, and made the letters smaller again.
+            { kind: "go", label: qsTr("Size of words and pictures"), sign: "screen", about: qsTr("Here, and in many apps when they are opened again"), says: Math.round(device.size * 100) + "%", run: () => go("sizes") },
             { kind: "switch", label: qsTr("High contrast"), sign: "contrast", about: qsTr("White on black, with a line around what can be chosen."), value: device.contrast, run: () => device.contrast = !device.contrast }]
         // Also where the voice does not know the language, or nobody could switch it off.
         if (aloud.able || aloud.on) lines.push({ kind: "switch", label: qsTr("Read the screen aloud"), sign: "sound", about: qsTr("Here and in the quick menu. Apps have to do it themselves."), value: aloud.on, run: () => aloud.on = !aloud.on })
@@ -214,6 +214,11 @@ FocusScope {
     function linesInside() {
         const choice = (item, used, run) => ({ kind: "choice", label: item.name, about: (item.others || []).join(", "), says: item.time || "", value: item.id === used, run: run })
         const more = (label, to) => ({ kind: "go", label: label, run: () => go(to) })
+        if (inside === "sizes") {
+            const names = { 10: qsTr("Normal"), 12: qsTr("Large"), 14: qsTr("Larger"), 16: qsTr("Largest") }
+            return [8, 9, 10, 11, 12, 13, 14, 15, 16].map(tenths => ({ kind: "choice", label: tenths * 10 + "%", says: names[tenths] || "", letters: tenths / 10 / device.size,
+                value: Math.round(device.size * 10) === tenths, run: () => device.size = tenths / 10 }))
+        }
         if (inside === "modes") return device.modes.map(m => ({ kind: "choice", label: m.name, value: m.used, says: m.best ? qsTr("Suggested by the TV") : "", run: () => device.setMode(m.id) }))
         if (inside === "languages") return place.languages.map(l => choice(l, place.language, () => { place.changeLanguage(l.id); up(true) }))
         if (inside === "countries" || inside === "allCountries") {

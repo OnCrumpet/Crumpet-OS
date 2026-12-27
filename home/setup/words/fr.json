@@ -12,7 +12,7 @@
  "This decides how dates, times and prices look.": "Le format des dates, des heures et des prix en dépend.",
  "Try it: %1": "Essayez-le : %1",
  "If you have none, take the first one.": "Si vous n’en avez pas, prenez le premier.",
- "It is for changes to the system itself. You never need it to add apps or to update.": "Il concerne les changements du système lui-même. Il n’est jamais demandé pour ajouter des applis ou faire une mise à jour.",
+ "It is for changes to the system itself. You never need it to add or remove apps, or to update.": "Il concerne les changements du système lui-même. Il n’est jamais demandé pour ajouter ou supprimer des applis, ni pour faire une mise à jour.",
  "You can change all of this later in the settings.": "Vous pourrez tout changer plus tard dans les réglages.",
  "Another country": "Un autre pays",
  "Another keyboard": "Un autre clavier",

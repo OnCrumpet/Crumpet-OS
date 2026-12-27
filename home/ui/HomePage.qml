@@ -398,7 +398,10 @@ FocusScope {
                         if (page.moving) { page.moving = ""; return }
                         if (name === "start" || app.idea) { page.begin(app); return }
                         const open = app.window || windows.windowOf(app.id)
-                        if (open) windows.goTo(open)
+                        // Its only window is the small picture, with a video from some website. Who wants the browser beside
+                        // that gets it, and is asked first if it can't keep both.
+                        if (open && app.id === page.browser && !app.window && open === corner.now.window) apps.start(app.id)
+                        else if (open) windows.goTo(open)
                         else apps.start(app.id)
                     }
                     onMore: app => page.options(app, name === "open", name)

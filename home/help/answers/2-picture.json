@@ -4,15 +4,15 @@
   {
    "id": "letters", "ask": "The letters are too small, or too large", "open": "picture",
    "do": [
-    "Open {Picture} and stay on {Size of words and pictures}.",
-    "Press right for larger and left for smaller. You see it at once."
+    "Open {Picture} and choose {Size of words and pictures}.",
+    "Choose a size. You see it at once."
    ],
    "then": "Close apps that are open and open them again, so that they change too. Some apps have a size of their own in their settings. White on black is easier to read: switch on {High contrast} on the same page.",
    "deeper": [
     "Apps get the size as QT_SCALE_FACTOR, GDK_DPI_SCALE and CRUMPET_SIZE when they are started from the home screen."
    ],
    "rests": {
-    "home/ui/SettingsPage.qml": ["Math.min(1.6"],
+    "home/ui/SettingsPage.qml": ["inside === \"sizes\""],
     "home/src/main.cpp": ["{\"CRUMPET_SIZE\", \"QT_SCALE_FACTOR\", \"GDK_DPI_SCALE\"}"]
    }
   },
