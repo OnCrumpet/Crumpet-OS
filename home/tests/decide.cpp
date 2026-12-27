@@ -756,6 +756,30 @@ private Q_SLOTS:
         // Nobody knows what is on this one, so nothing is claimed.
         QVERIFY(buttonsOf(0x1234, 1).ok.isEmpty() && !buttonsOf(0x1234, 1).okIsEast);
     }
+    void anOldControllerHasOkAndBack()
+    {
+        // As the kernel numbers them, from the first button on (HID: 1, Linux: 0x120).
+        QCOMPARE(buttonOfJoystick(0x120 + 2), 0x130);
+        QCOMPARE(buttonOfJoystick(0x120 + 1), 0x131);
+        QCOMPARE(buttonOfJoystick(0x120 + 9), 0x13b);
+        QCOMPARE(buttonOfJoystick(0x120), 0);
+    }
+    void aPedalIsNoStick()
+    {
+        const auto counted = [](std::initializer_list<double> way) {
+            JoystickAxis axis;
+            QList<bool> did;
+            for (const double far : way)
+                did << axis.counts(far);
+            return did;
+        };
+        QCOMPARE(counted({0, 1, 0, -1}), QList<bool>({true, true, true, true}));
+        // Pressed all the way and let go, slowly and fast.
+        QCOMPARE(counted({1, 0.99, 0, -1, 0, 1}), QList<bool>({false, false, false, false, false, false}));
+        QCOMPARE(counted({-0.98, -0.5, 0, 1, -1}), QList<bool>({false, false, false, false, false}));
+        // A cross that was pressed before it had said anything loses only that.
+        QCOMPARE(counted({1, 0.004, 1, 0.004, -1}), QList<bool>({false, true, true, true, true}));
+    }
     void batteriesSayHowFullTheyAre()
     {
         QCOMPARE(batteryOf(QStringLiteral("85\n"), {}), 85);

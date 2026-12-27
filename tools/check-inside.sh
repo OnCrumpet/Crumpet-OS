@@ -5,7 +5,8 @@
 # "CHECK key KEY..." for keys to press, "CHECK hands off" and "CHECK hands on" around what a key
 # pressed each minute would disturb, and "CHECK end" last. On a phone also "CHECK modem ..." for
 # what the pretend modem should do (see modem.py), and "CHECK modem-did ..." for what it should have
-# been asked. It runs twice, with a restart between.
+# been asked. On a TV and a desk "CHECK usb ..." for the pretend USB devices (see usb/README.md). It
+# runs twice, with a restart between.
 edition=$1 version=$2 slower=$3
 exec > /dev/virtio-ports/crumpet.check 2>&1
 check() { local what=$1; shift; if "$@" > /tmp/check.out 2>&1; then echo "CHECK ok $what"; else echo "CHECK FAIL $what"; cat /tmp/check.out; fi; }
@@ -27,6 +28,9 @@ has_window() { bus call org.kde.KWin /WindowsRunner org.kde.krunner1 Match s "$1
 no_network_early() { journalctl -b --no-pager -o cat -t systemd-networkd | tee /dev/stderr | { ! grep -q .; }; }
 # A screen for X11 programs, Xwayland, is something else and keeps no such log.
 no_x11() { [ ! -e /var/log/Xorg.0.log ]; }
+# usb plug|unplug|press|did|loose DEVICE ...: what check.py should do with a pretend USB device (usb/README.md). It is
+# done, or has failed, before anything asked for later is. Not inside a "check", which keeps what is said.
+usb() { echo "CHECK usb $*"; }
 # As the person at the screen would, so without a password.
 person() { as_user --pipe --wait "$@"; }
 # What the device was told before the restart, or a moment ago.

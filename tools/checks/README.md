@@ -6,7 +6,8 @@ lines: `all/NAME.sh` runs in every edition, `tv/NAME.sh`, `phone/NAME.sh` and `d
 `tools/check.py` puts them into `tools/check-inside.sh`, after the shell and the apps were checked
 and before the look at what failed to start. They run in the order of their names, first those in
 `all`, and can use what is defined above them there: `check`, `wait_for`, `has_window`, `as_user`,
-`person`. Leave the device as you found it, because other checks come after yours.
+`person`, and on a TV or a desk `usb`, which plugs in a pretend USB device ([how](../usb/README.md)).
+Leave the device as you found it, because other checks come after yours.
 
 ```bash
 # What a person would notice if this broke.
