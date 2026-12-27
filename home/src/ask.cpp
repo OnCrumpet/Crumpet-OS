@@ -196,14 +196,22 @@ static QString bare(const QString &text)
 QVariantList Ask::likely(const QString &typed, const QStringList &words)
 {
     QVariantList found;
+    // Behind a digit, or where a new word begins, the digits may be wanted, whose place the words take.
+    if (typed.isEmpty() || typed.back().isSpace() || typed.back().isDigit())
+        return found;
+    // The letter that ends a Korean sign so far may begin the next one: 틀 on the way to 트로트. The first are all of the one kind, the second of the other.
+    static const QString ends(u"\u11A8\u11A9\u11AB\u11AE\u11AF\u11B7\u11B8\u11BA\u11BB\u11BC\u11BD\u11BE\u11BF\u11C0\u11C1\u11C2"_s), begins(u"\u1100\u1101\u1102\u1103\u1105\u1106\u1107\u1109\u110A\u110B\u110C\u110E\u110F\u1110\u1111\u1112"_s);
     QSet<QString> have;
     // All of it first, "old f", and then only its last words, "a cooking show with cak".
     for (qsizetype from = 0; from >= 0 && from < typed.size(); from = typed.indexOf(u' ', from) + 1) {
         const QString end = typed.sliced(from), begun = bare(end);
+        QString orBegun = begun;
+        if (const qsizetype at = begun.isEmpty() ? -1 : ends.indexOf(begun.back()); at >= 0)
+            orBegun.back() = begins[at];
         if (begun.size() > 1 && !begun.startsWith(u' '))
             for (const QString &word : words) {
                 const QString whole = bare(word);
-                if (found.size() >= 12 || whole.size() <= begun.size() || !whole.startsWith(begun))
+                if (found.size() >= 12 || whole.size() <= begun.size() || !(whole.startsWith(begun) || whole.startsWith(orBegun)))
                     continue;
                 // "old films" and "films" are the same behind "old f".
                 if (const QString leads = bare(typed.first(from)) + whole; have.contains(leads))
@@ -222,10 +230,10 @@ QVariantList Ask::likely(const QString &typed, const QStringList &words)
 
 QVariantList Ask::likely(const QString &typed, const QVariantList &apps) const
 {
-    QStringList words = m_likely;
+    QStringList words;
     for (const QVariant &app : apps)
         words << app.toMap()[u"name"_s].toString();
-    return likely(typed, words);
+    return likely(typed, words + m_likely);
 }
 
 void Ask::setLanguage(const QString &language)

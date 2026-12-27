@@ -69,7 +69,7 @@ FocusScope {
         return [...all, last]
     }
     /// As many keys as the word needs, one for up to two signs. Most letters are narrower than those.
-    function broad(word, letters) { return Math.min(9, Math.max(1, letters && !/[\u1100-\uffdc]/.test(word) ? 0.6 + 0.19 * word.length : 0.4 + 0.32 * word.length)) }
+    function broad(word, letters) { return Math.min(9, Math.max(1, letters && !/[\u1100-\u11ff\u2e80-\uffdc]/.test(word) ? 0.6 + 0.19 * word.length : 0.4 + 0.32 * word.length)) }
     /// Which choices there is room for, from this one on.
     function shownFrom(at) {
         let room = 9

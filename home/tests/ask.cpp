@@ -96,7 +96,7 @@ private Q_SLOTS:
                 all << one.toMap()["label"].toString() + u'|' + one.toMap()["text"].toString();
             return all;
         };
-        const QStringList some{"snooker", "old films", "films", "Élevage", "축구", "أخبار", "Films"};
+        const QStringList some{"snooker", "old films", "films", "Élevage", "축구", "트로트", "أخبار", "Films", "2048"};
         QCOMPARE(of("s", some), QStringList());
         QCOMPARE(of("Sn", some), QStringList{"Snooker|Snooker"});
         QCOMPARE(of("snooker", some), QStringList());
@@ -107,6 +107,10 @@ private Q_SLOTS:
         QCOMPARE(of("the old fi", some), QStringList{"old films|the old films"});
         QCOMPARE(of("ele", some), QStringList{"Élevage|Élevage"});
         QCOMPARE(of("추", some), QStringList{"축구|축구"});
+        for (const char *typed : {"트", "틀", "트로", "트롵"}) // As it is typed, letter by letter.
+            QCOMPARE(of(QString::fromUtf8(typed), some), QStringList{"트로트|트로트"});
+        QCOMPARE(of("20", some), QStringList());
+        QCOMPARE(of("old ", some), QStringList());
         QCOMPARE(of("اخ", some), QStringList{"أخبار|أخبار"});
         // The real lists: "snooker" took somebody 35 presses.
         for (const QString &language : languages) {
@@ -126,6 +130,7 @@ private Q_SLOTS:
         const Ask here(home.filePath("ask"));
         const auto first = [](const Ask &ask, const QString &typed, const QVariantList &apps = {}) { return ask.likely(typed, apps).value(0).toMap()["text"].toString(); };
         QCOMPARE(first(here, "sn"), QStringLiteral("snooker"));
+        QCOMPARE(first(here, "co", {QVariantMap{{"name", "Copies"}}}), QStringLiteral("Copies"));
         QCOMPARE(first(here, "vlc p", {QVariantMap{{"name", "VLC Player"}}}), QStringLiteral("VLC Player"));
         Ask french(home.filePath("ask"));
         french.setLanguage("fr");
