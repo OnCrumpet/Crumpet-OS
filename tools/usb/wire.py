@@ -6,7 +6,7 @@ and the machine sees it on a real port, with the drivers and rules that a real o
 of it is inside the machine. The messages are those of usbredir's protocol, which its header file
 "usbredirproto.h" lists.
 """
-import asyncio, collections, struct
+import asyncio, collections, socket, struct
 
 SUCCESS, CANCELLED, BROKEN, STALL = 0, 1, 3, 4
 LOW, FULL, HIGH = 0, 1, 2
@@ -173,6 +173,14 @@ class Cable:
 
     def full(self):
         return self.writer.transport.get_write_buffer_size() > FULL_CABLE
+
+    def shorten(self):
+        """For devices that never stop talking. A machine that stands still, or is slow, does not read. What was said
+        meanwhile would wait in the socket, half a minute of it, and a button pressed after that came as late."""
+        self.writer.get_extra_info("socket").setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 1)  # the least there is
+
+    def behind(self):
+        return self.writer.transport.get_write_buffer_size() > 0
 
     def interrupt(self, address, data):
         if address not in self.listening:

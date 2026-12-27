@@ -153,9 +153,10 @@ class PlayStation(Pad, Hid):
                        self.bits("l1", "r1", "l2", "r2", "share", "options", "l3", "r3"), self.bits("ps", "touchpad")]))
 
     async def lives(self):
+        self.cable.shorten()
         while True:
             await asyncio.sleep(0.02)
-            if 0x81 in self.cable.listening and not self.cable.full():
+            if 0x81 in self.cable.listening and not self.cable.behind():
                 self.tell()
 
     def interrupt_out(self, address, data):
@@ -245,9 +246,10 @@ class SwitchPro(Pad, Hid):
         return (self.head(0x30) + struct.pack("<6h", 0, 0, 4096, 0, 0, 0) * 3).ljust(64, b"\0")
 
     async def lives(self):
+        self.cable.shorten()
         while True:
             await asyncio.sleep(0.015)
-            if self.talks and 0x81 in self.cable.listening and not self.cable.full():
+            if self.talks and 0x81 in self.cable.listening and not self.cable.behind():
                 self.tell()
 
     def tell(self):
