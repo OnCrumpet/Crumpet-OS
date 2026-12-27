@@ -18,6 +18,10 @@ Item {
     QtObject { id: device; property real size: 1; property bool contrast: false; property bool calm: true; property bool showTools: false; property bool suggests: false; property var refused: []; function refuse(id) { refused = [...refused, id] } property var liked: []; function like(id, on) { liked = liked.filter(one => one !== id).concat(on ? [id] : []) } property var news: ({}); property string machine }
     QtObject { id: place; property string country; property string language: "en"; property bool rightToLeft: false }
     QtObject { id: pads; property var buttons: ({}) }
+    // What the buttons at the top show.
+    QtObject { id: network; property string kind: "cable"; property int strength }
+    QtObject { id: sound; property bool muted: false; property bool works: true }
+    QtObject { id: bells; property var glance: ({}) }
     QtObject { id: bluetooth; property bool able: false; property var devices: [] }
     QtObject { id: family; property bool works: false; property bool canPin: false; property var children: [] }
     QtObject { id: playing; property bool plays: false; property var now: ({}) }
@@ -388,7 +392,12 @@ Item {
             compare(page.said(a), "An app")
             playing.now = { id: "a", title: "Radio 4" }
             playing.plays = true
-            compare(page.heard, "Radio 4")
+            tryCompare(page, "heard", "Radio 4")
+            // Home stops some apps, which takes a moment: that they play is said only when they go on.
+            windows.atHome = false
+            windows.atHome = true
+            compare(page.heard, "")
+            tryCompare(page, "heard", "Radio 4")
             compare(page.said(a), "An app") // The title is not read aloud over the music.
             // Home stopped it, and its window is still there.
             playing.plays = false
@@ -423,6 +432,20 @@ Item {
             apps.opened = ""
             device.liked = []
             apps.home = row
+        }
+        function test_upLeadsToFindSomething() {
+            const at = () => top.Window.activeFocusItem.spoken[0]
+            page.toStart()
+            keyClick(Qt.Key_Up)
+            compare(at(), "Find something")
+            // Also after the remote was on another one.
+            keyClick(Qt.Key_Right); keyClick(Qt.Key_Right)
+            verify(at() !== "Find something")
+            keyClick(Qt.Key_Down)
+            compare(page.at, "home")
+            keyClick(Qt.Key_Up)
+            compare(at(), "Find something")
+            page.toStart()
         }
         function test_backReturnsToTheApp() {
             page.toStart()

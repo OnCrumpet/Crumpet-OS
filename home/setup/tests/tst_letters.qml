@@ -265,6 +265,64 @@ Item {
             ask("zh", "us"); press(..."wei", "page"); compare(board.choices.length, 0)
             press("page"); compare(board.choices.length, 1); press("伟"); done("伟")
         }
+        /// Whole words after a few letters, in place of the digits.
+        function test_wordsThatMayBeMeant() {
+            const list = ["snooker", "snow", "sñack", "a long name that no row of keys on any TV has room for"].map(one => one.normalize("NFC"))
+            const likely = typed => { const end = typed.split(" ").pop().toLowerCase(); return end.length < 2 ? [] : list.filter(one => one.startsWith(end) && one !== end).map(one => ({ label: one, text: typed.slice(0, typed.length - end.length) + one })) }
+            const shown = () => board.keys[0].map(key => key.picks || key.types || key.does)
+            ask("en", "us", { likely: likely })
+            press("S")
+            compare(shown()[0], "1")
+            press("n")
+            compare(shown(), ["snooker", "snow"])
+            // The remote stays on its letter, and the digits come back when nothing fits.
+            compare(board.keys[board.row][board.column].types, "n")
+            press("z")
+            compare(shown()[0], "1")
+            press("delete")
+            compare(shown(), ["snooker", "snow"])
+            press("snooker")
+            compare(board.text, "snooker")
+            compare(board.keys[board.row][board.column].does, "done")
+            compare(shown()[0], "1")
+            keyClick(Qt.Key_Return)
+            compare(typed, "snooker")
+            // Behind other words, and beside the letters that a held one brings.
+            ask("en", "us", { likely: likely })
+            press(..."Some", " ", "s", "n")
+            hold("o")
+            verify(!shown().includes("snooker"))
+            press("ö", "delete", "delete")
+            hold("n")
+            press("ñ")
+            compare(shown(), ["sñack"])
+            press("delete", "n", "o")
+            compare(shown(), ["snooker", "snow"])
+            press("marks")
+            compare(board.into.length, 0)
+            press("marks", "snow")
+            done("Some snow")
+            // One that is wider than the screen is still a key.
+            ask("en", "us", { likely: likely })
+            press("A", " ", "l", "o")
+            board.offer([list[3]], false, [list[3]])
+            compare(shown(), [list[3]])
+            // An apostrophe is no Chinese sign.
+            compare(board.broad("l’anglais", true), board.broad("l'anglais", true))
+            board.hide()
+            // Hindi has letters in the first row, and a password is nobody's guess.
+            ask("hi", "in", { likely: () => [{ label: "x", text: "x" }] })
+            const first = shown()
+            press("क")
+            compare(board.text, "क")
+            compare(board.into.length, 0)
+            compare(shown(), first)
+            board.hide()
+            ask("en", "us")
+            press("S", "n")
+            compare(shown()[0], "1")
+            board.hide()
+        }
         function test_aPageWithFewerRows() {
             ask("ja", "jp"); go("done"); const rows = board.keys.length
             board.page = 1

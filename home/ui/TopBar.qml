@@ -55,7 +55,9 @@ FocusScope {
     readonly property bool tight: width <= 1600 * Look.u
     // The title of what plays needs that room. With large letters so does an update.
     readonly property bool roomy: !played && !(tight && ["restart", "installing"].includes(device.update))
-    property string at: "settings"
+    property string at: "ask"
+    /// From the tiles one always comes to the same button, the one that most people look for.
+    function toFirst() { at = "ask"; view.currentIndex = buttons.findIndex(b => b.what === at) }
     ListView {
         id: view
         focus: true
@@ -69,7 +71,7 @@ FocusScope {
         model: bar.buttons
         // The list begins at its first one again, which is not where somebody was.
         onModelChanged: {
-            if (!bar.buttons.some(b => b.what === bar.at)) bar.at = "settings"
+            if (!bar.buttons.some(b => b.what === bar.at)) bar.at = "ask"
             currentIndex = bar.buttons.findIndex(b => b.what === bar.at)
         }
         Component.onCompleted: currentIndex = Math.max(0, bar.buttons.findIndex(b => b.what === bar.at))

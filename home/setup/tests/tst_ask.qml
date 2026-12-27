@@ -48,6 +48,7 @@ Item {
     QtObject {
         id: asker
         function answers(sentence, all, places) { top.looked = { sentence: sentence, apps: all.map(app => app.id), places: places }; return top.found }
+        function likely(typed, all) { return [{ label: typed + "!", text: all.length + typed }] }
         function webHost() { return "duckduckgo.com" }
         function webAddress(words) { return "https://duckduckgo.com/?q=" + words }
         function videoAddress(words) { return "https://video/" + words }
@@ -70,6 +71,7 @@ Item {
             verify(asked.capital, "in the letters of one's own language")
             compare(asked.least, 1)
             compare(asked.text, "")
+            compare(asked.likely("sn")[0].label, "sn!")
             verify(asked.about().includes("“Phone as remote”"))
             remote = ""
             ask.write("jaz")

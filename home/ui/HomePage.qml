@@ -142,7 +142,11 @@ FocusScope {
     readonly property var item: rows.count ? rowOf(shown[row] ? shown[row].name : "home") : null
     readonly property var app: item ? item.chosen : null
     // What goes on playing there, such as the radio, is said instead of what the app is for.
-    readonly property string heard: playing.plays && app && app.id === playing.now.id ? playing.now.title || "" : ""
+    // Not at once: an app that Home stops, such as Live TV, needs a moment for that.
+    property bool settled: true
+    Timer { interval: 2500; running: windows.atHome && !page.settled; onTriggered: page.settled = true }
+    Connections { target: windows; function onAtHomeChanged() { if (!windows.atHome) page.settled = false } }
+    readonly property string heard: playing.plays && settled && app && app.id === playing.now.id ? playing.now.title || "" : ""
     readonly property color light: app && app.colour ? app.colour : Look.surface
     // The app one came from, for the way back.
     readonly property var last: windows.open.length ? windows.open[0] : null
@@ -226,8 +230,8 @@ FocusScope {
     function stepBy(by) {
         const next = row + by
         if (at === "bar" && by > 0 && hasNews) go("news")
-        else if (at === "bar" || at === "news") { if (by < 0) go("bar"); else if (shown.length) go(shown[row].name) }
-        else if (next < 0) go(hasNews ? "news" : "bar")
+        else if (at === "bar" || at === "news") { if (by < 0) { if (at === "news") bar.toFirst(); go("bar") } else if (shown.length) go(shown[row].name) }
+        else if (next < 0) { bar.toFirst(); go(hasNews ? "news" : "bar") }
         else if (next < shown.length) {
             // Straight up or down, to what is there on the screen.
             const from = rowOf(at), to = rowOf(shown[next].name), middle = from ? from.middle() : 0

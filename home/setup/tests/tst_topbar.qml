@@ -16,7 +16,7 @@ Item {
     QtObject { id: pads; property var buttons: ({}) }
     QtObject { id: windows; property bool atHome: true }
     Item { id: other }
-    TopBar { id: bar; width: parent.width; focus: true; onWanted: what => top.went = what }
+    TopBar { id: bar; at: "settings"; width: parent.width; focus: true; onWanted: what => top.went = what }
 
     TestCase {
         name: "TopBar"
@@ -88,6 +88,19 @@ Item {
             keyClick(Qt.Key_Left)
             compare(press(), "settings")
             bar.LayoutMirroring.enabled = false
+        }
+        /// From the tiles it is always the same one, whatever plays and wherever the remote was before.
+        function test_upLeadsToFindSomething() {
+            for (const plays of [false, true]) {
+                playing.now = { title: "One" }
+                playing.plays = plays
+                keyClick(Qt.Key_Right)
+                bar.toFirst()
+                compare(press(), "ask")
+            }
+            playing.plays = false
+            for (let i = 0; i < 3; i++) keyClick(Qt.Key_Right)
+            compare(press(), "settings")
         }
         // Its word stands there, also with large letters: nobody guesses what a magnifying glass is for.
         function test_findSomething() {
