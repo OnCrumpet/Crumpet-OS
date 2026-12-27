@@ -237,7 +237,11 @@ Item {
             casting.on = true
             verify(!told())
             // It was never asked.
-            casting.on = casting.able = false
+            casting.on = false
+            network.kind = "none"
+            verify(!told())
+            network.kind = "cable"
+            casting.able = false
             verify(!told())
         }
         function test_phonesAreAskedAboutWhereTheyCanFindIt() {
