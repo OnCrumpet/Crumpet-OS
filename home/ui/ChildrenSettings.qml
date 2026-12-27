@@ -31,11 +31,14 @@ QtObject {
     }
     function bare(child) { return { id: child.id, name: child.name, picture: child.picture, apps: child.apps, limits: child.limits } }
     function change(what) { draft = Object.assign({}, child, what); sending.restart() }
-    /// While both kinds of days have the same limits, those for school days are meant for all of them. A
-    /// grown-up who sets only what comes first would else leave the weekend open.
+    // While both kinds of days have the same limits, those for school days are meant for all of them. A
+    // grown-up who sets only what comes first would else leave the weekend open. It is looked at when the page
+    // is opened: a slider that only passes what the other days have does not take them along.
+    property bool together: false
     function alike(limits) { return ["minutes", "from", "until"].every(one => (limits.school[one] ?? null) === (limits.free[one] ?? null)) }
     function limit(kind, what) {
-        const both = kind === "school" && alike(child.limits)
+        const both = kind === "school" && together
+        if (kind === "free") together = false
         change({ limits: Object.assign({}, child.limits, ...(both ? ["school", "free"] : [kind]).map(one => ({ [one]: Object.assign({}, child.limits[one], what) }))) })
     }
     function reset() { if (draft) send(); who = part = "" }
@@ -54,10 +57,13 @@ QtObject {
         page.ask({ title: qsTr("Ask for the PIN when children change places?"), text: qsTr("Otherwise %1 could open the home screen of %2 and use up the time there.").arg(family.children[0].name).arg(family.children[1].name), no: () => family.ask({ do: "set", swap_settled: true }), // Refused, it only comes again.
             choices: [{ label: qsTr("Ask for the PIN"), sign: "lock", run: set(true) }, { label: qsTr("Let them change freely"), sign: "people", run: set(false) }] })
     }
-    function open(child, what) { who = child; part = what || ""; moved() }
+    function open(id, what) { who = id; part = what || ""; together = !!child && alike(child.limits); moved() }
     function say(trouble) { if (trouble) page.tell(qsTr("That did not work"), trouble) }
 
-    function lines() { return part === "apps" ? appLines() : part === "picture" ? pictureLines() : part === "days" ? dayLines() : child ? childLines() : allLines() }
+    // The lock is a file of the browser, and nobody says when it changes. Whoever set it there comes back from it.
+    property int looks: 0
+    property Connections returning: Connections { target: windows; function onAtHomeChanged() { if (windows.atHome) pages.looks++ } }
+    function lines() { looks; return part === "apps" ? appLines() : part === "picture" ? pictureLines() : part === "days" ? dayLines() : child ? childLines() : allLines() }
 
     function add() {
         if (!family.hasPin) {
@@ -153,7 +159,7 @@ QtObject {
                 { kind: "slider", label: qsTr("Not after"), value: until / 48 * 100, says: l.until ? Child.clock(l.until) : qsTr("Any time"),
                   change: by => limit(kind, { until: text(Math.max(from + 1, Math.min(48, until + by))) }) })
         }
-        times("school", alike(c.limits) ? qsTr("Every day, until you change the days off below") : qsTr("School days"))
+        times("school", together ? qsTr("Every day, until you change the days off below") : qsTr("School days"))
         times("free", qsTr("Days off (%1)").arg(days()))
         lines.push({ kind: "head", label: qsTr("This child") },
             { kind: "go", label: qsTr("Name"), says: c.name, run: () => name(c) },

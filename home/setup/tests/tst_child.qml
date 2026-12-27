@@ -31,7 +31,8 @@ Item {
         function giveUp(id) { givenUp = [...givenUp, id]; const left = Object.assign({}, coming); delete left[id]; coming = left }
         property var forgotten: []
         function forget(child) { forgotten = [...forgotten, child] }
-        function browserLock() { return lock }
+        readonly property var file: ({ lock: "" }) // as in the real one, nobody hears when this changes
+        function browserLock() { return file.lock || lock }
         function leave() {}
         property int calledOff: 0
         function callOff() { calledOff++; starting = {} }
@@ -68,6 +69,7 @@ Item {
     QtObject { id: place; property bool rightToLeft: false }
     ChildHome { id: page; anchors.fill: parent }
     ChildrenSettings { id: settings; page: QtObject { property string section: "children"; property bool activeFocus: true; property var asked: null; property var type: null; function ask(what) { asked = what } function tell(title, text) {} } }
+    QtObject { id: shown; property bool on: false; readonly property bool web: on && settings.lines().some(one => one.label === "Every website is open") }
     Sheet { id: sheet }
     SignalSpy { id: grown; target: page; signalName: "wantsApp" }
     SignalSpy { id: trouble; target: page; signalName: "trouble" }
@@ -85,7 +87,7 @@ Item {
         function init() {
             top.all = top.few
             family.rules = { may_wish: true }
-            family.children = [{ id: "c1", name: "Lily", picture: "rabbit", apps: ["a", "b"], wishes: [], left: null }, { id: "c2", name: "Noah", picture: "owl", apps: [], wishes: [], left: null }]
+            family.children = [{ id: "c1", name: "Lily", picture: "rabbit", apps: ["a", "b"], wishes: [], left: null, limits: { school: {}, free: {} } }, { id: "c2", name: "Noah", picture: "owl", apps: [], wishes: [], left: null, limits: { school: {}, free: {} } }]
             family.asked = []
             family.refuses = family.slow = false; family.late = []
             settings.page.section = "children"; settings.page.activeFocus = true
@@ -1158,6 +1160,15 @@ Item {
             Child.me(Object.assign({}, family.child, { apps: ["a", Games.sites[0].id] }), Object.assign(home, { faces: null }))
             compare(sheet.choices.map(one => one.label + one.about).join(), "Somebody else")
             sheet.hide()
+            // With all pictures taken they still get to somebody else.
+            const all = Child.pictures.map((p, i) => ({ id: "c" + i, name: "N" + i, picture: p[0], apps: [], wishes: [], left: null }))
+            family.children = all
+            page.toStart()
+            keys(Qt.Key_Up)
+            compare(at(), "N0")
+            keys(Qt.Key_Return)
+            compare(mine.count, 2)
+            compare(mine.signalArguments[1][0], false)
         }
         function test_theWholeWebIsNotForgotten() {
             const site = Games.sites[0].id, fire = { id: "org.mozilla.firefox", name: "Firefox", about: "A browser", browser: true }
@@ -1188,6 +1199,25 @@ Item {
             press("Take it away")
             compare(settings.child.apps.join(), ["a", site, Child.browser].join())
             settings.send()
+            // All of them go, not only the first.
+            apps.lock = ""
+            family.change({ apps: [fire.id, "a", Child.browser] })
+            web().run()
+            press("Take it away")
+            compare(settings.child.apps.join(), "a")
+            settings.send()
+            // The lock is a file, so its change is seen when they come back from the browser.
+            family.change({ apps: [Child.browser] })
+            shown.on = true
+            verify(shown.web)
+            windows.atHome = false
+            apps.file.lock = "home"
+            verify(shown.web)
+            windows.atHome = true
+            verify(!shown.web)
+            shown.on = false
+            apps.file.lock = ""
+            apps.lock = "home"
             // Giving it asks as for ours.
             family.change({ apps: ["a"] })
             settings.open("c1", "apps")
@@ -1217,6 +1247,25 @@ Item {
             slider("school", "Time each day").change(-1)
             slider("school", "Not before").change(1)
             compare(JSON.stringify(settings.child.limits.free), free)
+            // Also when one passes what the other has, now or when they look again.
+            for (const again of [false, true]) {
+                if (again) { settings.send(); settings.reset(); settings.open("c1", "") }
+                family.change({ limits: { school: { minutes: 60, from: null, until: "19:00" }, free: { minutes: 120, from: null, until: "19:00" } } })
+                if (again) settings.open("c1", "")
+                settings.draft = null
+                for (let i = 0; i < 5; i++) slider("school", "Time each day").change(1)
+                verify(settings.child.limits.school.minutes > 120)
+                compare(settings.child.limits.free.minutes, 120)
+            }
+            // One hour that differs is enough to keep them apart.
+            for (const one of ["from", "until"]) {
+                settings.draft = null
+                family.change({ limits: { school: none, free: Object.assign({}, none, { [one]: "12:00" }) } })
+                settings.open("c1", "")
+                compare(head(), "School days")
+                slider("school", "Time each day").change(-1)
+                compare(settings.child.limits.free.minutes, null)
+            }
         }
         function test_aPictureOfTheirOwn() {
             const chosen = () => page.open("faces") // "Another picture", in the question that Child.me() asks
