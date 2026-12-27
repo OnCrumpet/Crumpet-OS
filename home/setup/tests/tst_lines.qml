@@ -96,6 +96,27 @@ Item {
             compare(lines.currentIndex, 1)
             compare(lines.currentItem.modelData.value, 30)
         }
+        // The time each day is there for school days and for days off.
+        function test_ofTwoWithTheSameWordsItStaysOnTheSecond() {
+            const day = [{ label: "Time" }, { label: "Not before" }], web = [{ label: "Every website" }]
+            for (const [before, after] of [[web, []], [[], web]]) {
+                lines.list = [...before, ...day, { label: "Weekend" }, ...day]
+                lines.toFirst(); lines.step(before.length + 3)
+                compare(lines.currentItem.modelData.label, "Time")
+                lines.list = [...after, ...day, { label: "Weekend" }, ...day]
+                compare(lines.currentIndex, after.length + 3)
+                // And on the first of them.
+                lines.list = [...before, ...day, { label: "Weekend" }, ...day]
+                lines.toFirst(); lines.step(before.length)
+                lines.list = [...after, ...day, { label: "Weekend" }, ...day]
+                compare(lines.currentIndex, after.length)
+                // One of them goes.
+                lines.list = [...day, { label: "Weekend" }, ...day]
+                lines.toFirst(); lines.step(3)
+                lines.list = [...web, ...day]
+                compare(lines.currentIndex, 1)
+            }
+        }
         SignalSpy { id: moves; target: lines; signalName: "currentIndexChanged" }
         // "Turn off" becomes "Press again: Turn off", which is forgotten when the remote leaves the line.
         function test_newWordsDoNotMoveTheRemote() {

@@ -31,7 +31,8 @@ Item {
         function giveUp(id) { givenUp = [...givenUp, id]; const left = Object.assign({}, coming); delete left[id]; coming = left }
         property var forgotten: []
         function forget(child) { forgotten = [...forgotten, child] }
-        function browserLock() { return lock }
+        readonly property var file: ({ lock: "" }) // as in the real one, nobody hears when this changes
+        function browserLock() { return file.lock || lock }
         function leave() {}
         property int calledOff: 0
         function callOff() { calledOff++; starting = {} }
@@ -68,10 +69,12 @@ Item {
     QtObject { id: place; property bool rightToLeft: false }
     ChildHome { id: page; anchors.fill: parent }
     ChildrenSettings { id: settings; page: QtObject { property string section: "children"; property bool activeFocus: true; property var asked: null; property var type: null; function ask(what) { asked = what } function tell(title, text) {} } }
+    QtObject { id: shown; property bool on: false; readonly property bool web: on && settings.lines().some(one => one.label === "Every website is open") }
     Sheet { id: sheet }
     SignalSpy { id: grown; target: page; signalName: "wantsApp" }
     SignalSpy { id: trouble; target: page; signalName: "trouble" }
     SignalSpy { id: phone; target: page; signalName: "wantsPhone" }
+    SignalSpy { id: mine; target: page; signalName: "mine" }
     SignalSpy { id: loud; target: page; signalName: "wantsSound" }
     SignalSpy { id: wished; target: page; signalName: "wished" }
     SignalSpy { id: more; target: page; signalName: "more" }
@@ -84,7 +87,7 @@ Item {
         function init() {
             top.all = top.few
             family.rules = { may_wish: true }
-            family.children = [{ id: "c1", name: "Lily", picture: "rabbit", apps: ["a", "b"], wishes: [], left: null }, { id: "c2", name: "Noah", picture: "owl", apps: [], wishes: [], left: null }]
+            family.children = [{ id: "c1", name: "Lily", picture: "rabbit", apps: ["a", "b"], wishes: [], left: null, limits: { school: {}, free: {} } }, { id: "c2", name: "Noah", picture: "owl", apps: [], wishes: [], left: null, limits: { school: {}, free: {} } }]
             family.asked = []
             family.refuses = family.slow = false; family.late = []
             settings.page.section = "children"; settings.page.activeFocus = true
@@ -99,7 +102,7 @@ Item {
             apps.starting = {}; apps.calledOff = 0
             settings.reset()
             page.toStart()
-            grown.clear(); more.clear(); trouble.clear(); phone.clear(); loud.clear(); wished.clear()
+            grown.clear(); more.clear(); trouble.clear(); phone.clear(); loud.clear(); mine.clear(); wished.clear()
         }
         /// What the remote is on. It has to be something that is seen.
         function at() {
@@ -1094,7 +1097,7 @@ Item {
                 keys(back, Qt.Key_Return)
                 compare(loud.count, mirrored ? 2 : 1)
                 keys(back)
-                compare(at(), "Another picture")
+                compare(at(), "Lily")
             }
             place.rightToLeft = false
             // A device without sound has no such button.
@@ -1102,7 +1105,7 @@ Item {
             keys(Qt.Key_Right)
             compare(at(), "Somebody else")
             keys(Qt.Key_Left)
-            compare(at(), "Another picture")
+            compare(at(), "Lily")
             sound.works = true
         }
         function test_twelveWishesAreEnough() {
@@ -1139,7 +1142,163 @@ Item {
             compare(page.part, "")
             compare(grown.count, 2)
         }
+        function test_theFaceIsForWhoeverPressesIt() {
+            top.all = [{ id: "a", name: "A" }, { id: "b", name: "B", ownPlayer: true }, { id: Games.sites[0].id, name: "YouTube Kids", ownPlayer: true }]
+            keys(Qt.Key_Up, Qt.Key_Return)
+            compare(page.part, "")
+            compare(mine.count, 1)
+            const face = top.Window.window.activeFocusItem
+            compare(face.Accessible.name, "Lily")
+            compare(mine.signalArguments[0][0], true)
+            const heard = [], home = { ask: what => sheet.ask(what), other: () => heard.push("other"), faces: () => heard.push("faces") }
+            Child.me(family.child, home)
+            compare(sheet.title, "Lily")
+            compare(sheet.choices.map(one => one.label).join(), "Somebody else,Another picture")
+            compare(sheet.choices[0].about, "Each child has saved games of their own.")
+            sheet.choices[0].run()
+            sheet.choices[1].run()
+            compare(heard.join(), "other,faces")
+            // Not said where it is true of nothing they have. Nor is a picture offered when all are taken.
+            Child.me(Object.assign({}, family.child, { apps: ["a", Games.sites[0].id] }), Object.assign(home, { faces: null }))
+            compare(sheet.choices.map(one => one.label + one.about).join(), "Somebody else")
+            sheet.hide()
+            // With all pictures taken they still get to somebody else.
+            const all = Child.pictures.map((p, i) => ({ id: "c" + i, name: "N" + i, picture: p[0], apps: [], wishes: [], left: null }))
+            family.children = all
+            page.toStart()
+            keys(Qt.Key_Up)
+            compare(at(), "N0")
+            keys(Qt.Key_Return)
+            compare(mine.count, 2)
+            compare(mine.signalArguments[1][0], false)
+        }
+        function test_theWholeWebIsNotForgotten() {
+            const site = Games.sites[0].id, fire = { id: "org.mozilla.firefox", name: "Firefox", about: "A browser", browser: true }
+            const web = () => settings.lines().find(one => one.label === "Every website is open")
+            const names = () => settings.page.asked.choices.map(one => one.label).join()
+            const press = label => settings.page.asked.choices.find(one => one.label === label).run()
+            top.all = [{ id: "a", name: "A" }, { id: Child.browser, name: "Crumpet Browser" }, fire, { id: site, name: "YouTube Kids" }]
+            family.change({ apps: ["a", site], limits: { school: {}, free: {} } })
+            settings.open("c1", "")
+            verify(!web())
+            family.change({ apps: ["a", Child.browser] })
+            verify(web().about.includes("Crumpet Browser"))
+            web().run()
+            compare(names(), "Leave it as it is,Set up the parental lock,Only YouTube Kids instead,Take it away")
+            press("Set up the parental lock")
+            compare(apps.started, Child.browser)
+            press("Only YouTube Kids instead")
+            compare(settings.child.apps.join(), "a," + site)
+            settings.send()
+            // Its lock settles it, but not for another browser, which knows nothing of that lock.
+            family.change({ apps: ["a", site, Child.browser] })
+            apps.lock = "home"
+            verify(!web())
+            family.change({ apps: ["a", site, Child.browser, fire.id] })
+            verify(web().about.includes("Firefox") && !web().about.includes("Crumpet"))
+            web().run()
+            compare(names(), "Leave it as it is,Take it away")
+            press("Take it away")
+            compare(settings.child.apps.join(), ["a", site, Child.browser].join())
+            settings.send()
+            // All of them go, not only the first.
+            apps.lock = ""
+            family.change({ apps: [fire.id, "a", Child.browser] })
+            web().run()
+            press("Take it away")
+            compare(settings.child.apps.join(), "a")
+            settings.send()
+            // The lock is a file, so its change is seen when they come back from the browser.
+            family.change({ apps: [Child.browser] })
+            shown.on = true
+            verify(shown.web)
+            windows.atHome = false
+            apps.file.lock = "home"
+            verify(shown.web)
+            windows.atHome = true
+            verify(!shown.web)
+            shown.on = false
+            apps.file.lock = ""
+            apps.lock = "home"
+            // Giving it asks as for ours.
+            family.change({ apps: ["a"] })
+            settings.open("c1", "apps")
+            settings.lines().find(one => one.label === "Firefox").run()
+            compare(names(), "Not this one,Only YouTube Kids instead,Every website")
+            compare(settings.page.asked.text, "A browser. Every website opens in it.")
+            family.change({ apps: ["a", fire.id] })
+            apps.lock = ""
+            settings.lines().find(one => one.label === "Crumpet Browser").run()
+            verify(!names().includes("instead"))
+        }
+        function test_aLimitHoldsEveryDayUntilTheWeekendHasItsOwn() {
+            const none = { minutes: null, from: null, until: null }
+            family.change({ limits: { school: none, free: none } })
+            settings.open("c1", "")
+            const head = () => settings.lines().find(one => one.kind === "head").label
+            const slider = (kind, name) => settings.lines().filter(one => one.label === name)[kind === "free" ? 1 : 0]
+            verify(head().startsWith("Every day"))
+            slider("free", "Time each day").change(1) // It is at its end.
+            verify(head().startsWith("Every day"))
+            for (let i = 0; i < 3; i++) slider("school", "Time each day").change(-1)
+            slider("school", "Not after").change(-8)
+            compare(settings.child.limits.free, settings.child.limits.school)
+            verify(settings.child.limits.free.minutes > 0 && settings.child.limits.free.until === "20:00")
+            // From here on each has its own.
+            slider("free", "Time each day").change(1)
+            compare(head(), "School days")
+            const free = JSON.stringify(settings.child.limits.free)
+            slider("school", "Time each day").change(-1)
+            slider("school", "Not before").change(1)
+            compare(JSON.stringify(settings.child.limits.free), free)
+            // Also when one passes what the other has, now or when they look again.
+            for (const again of [false, true]) {
+                if (again) { settings.send(); settings.reset(); settings.open("c1", "") }
+                family.change({ limits: { school: { minutes: 60, from: null, until: "19:00" }, free: { minutes: 120, from: null, until: "19:00" } } })
+                if (again) settings.open("c1", "")
+                settings.draft = null
+                for (let i = 0; i < 5; i++) slider("school", "Time each day").change(1)
+                verify(settings.child.limits.school.minutes > 120)
+                compare(settings.child.limits.free.minutes, 120)
+            }
+            // What was not kept is not what they go by.
+            family.change({ limits: { school: { minutes: 60, from: null, until: null }, free: { minutes: 75, from: null, until: null } } })
+            settings.draft = null
+            settings.open("c1", "")
+            family.slow = family.refuses = true
+            slider("free", "Time each day").change(-1)
+            settings.send()
+            settings.open("c1", "")
+            verify(head().startsWith("Every day"))
+            family.late.forEach(say => say("Not now"))
+            family.slow = family.refuses = false; family.late = []
+            compare(head(), "School days")
+            // Refused while they press on, just as one passes the other.
+            settings.draft = null
+            settings.open("c1", "")
+            family.slow = family.refuses = true
+            slider("school", "Not before").change(1)
+            settings.send()
+            slider("school", "Not before").change(-1)
+            slider("school", "Time each day").change(1)
+            compare(settings.child.limits.school.minutes, settings.child.limits.free.minutes)
+            family.late.forEach(say => say("Not now"))
+            family.slow = family.refuses = false; family.late = []
+            slider("school", "Time each day").change(1)
+            compare(settings.child.limits.free.minutes, 75)
+            // One hour that differs is enough to keep them apart.
+            for (const one of ["from", "until"]) {
+                settings.draft = null
+                family.change({ limits: { school: none, free: Object.assign({}, none, { [one]: "12:00" }) } })
+                settings.open("c1", "")
+                compare(head(), "School days")
+                slider("school", "Time each day").change(-1)
+                compare(settings.child.limits.free.minutes, null)
+            }
+        }
         function test_aPictureOfTheirOwn() {
+            const chosen = () => page.open("faces") // "Another picture", in the question that Child.me() asks
+            page.mine.connect(chosen)
             keys(Qt.Key_Up, Qt.Key_Return)
             compare(page.part, "faces")
             compare(page.list.map(one => one.id).includes("owl"), false)
@@ -1154,6 +1313,15 @@ Item {
             // And back to the app they came from.
             keys(Qt.Key_Down)
             compare(at(), "A")
+            page.mine.disconnect(chosen)
+            // An only child is not asked who they are.
+            page.toStart()
+            family.children = family.children.slice(0, 1)
+            keys(Qt.Key_Up)
+            compare(at(), "Another picture")
+            keys(Qt.Key_Return)
+            compare(page.part, "faces")
+            page.leave()
         }
         function test_whatIsSaidAnewLeavesTheRemoteWhereItIs() {
             keys(Qt.Key_Right, Qt.Key_Right, Qt.Key_Return, Qt.Key_Right, Qt.Key_Right)

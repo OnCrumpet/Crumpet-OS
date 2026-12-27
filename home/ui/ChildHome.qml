@@ -11,6 +11,7 @@ FocusScope {
     signal trouble(string why)
     signal wantsPhone                  // a film of their own, from a phone or tablet
     signal wantsSound
+    signal mine(bool faces)            // their own picture was pressed. Whether there are others to choose from
     signal wished(var app)
     property string part: ""           // "wishes" or "faces"
     readonly property var child: family.child || ({})
@@ -80,20 +81,24 @@ FocusScope {
         spacing: 28 * Look.u
         Sign {
             id: face
-            readonly property bool able: page.part === "" && page.free.includes(",")
+            readonly property bool more: page.free.includes(",")
+            readonly property bool alone: family.children.length < 2
+            readonly property bool able: page.part === "" && (more || !alone)
+            readonly property string says: alone ? qsTr("Another picture") : page.child.name || ""
+            function press() { if (alone) page.open("faces"); else page.mine(more) }
             name: page.part === "wishes" ? "heart" : page.child.picture ? "face-" + page.child.picture : ""
             size: 120 * Look.u
             colour: Look.accent
             Accessible.role: Accessible.Button
-            Accessible.name: qsTr("Another picture")
-            readonly property var spoken: [qsTr("Another picture")]
+            Accessible.name: says
+            readonly property var spoken: [says]
             onAbleChanged: if (!able && activeFocus && page.part === "") grid.forceActiveFocus()
-            Press { id: facePress; onPressed: page.open("faces") }
+            Press { id: facePress; onPressed: face.press() }
             Keys.onPressed: event => { if (facePress.isBack(event.key)) { grid.forceActiveFocus(); event.accepted = true } else facePress.keyDown(event) }
             Keys.onDownPressed: { grid.currentIndex = 0; grid.forceActiveFocus() } // what is under it, wherever they were before
             Keys.onRightPressed: if (!place.rightToLeft) (loud.visible ? loud : others).forceActiveFocus()
             Keys.onLeftPressed: if (place.rightToLeft) (loud.visible ? loud : others).forceActiveFocus()
-            TapHandler { enabled: face.able; onTapped: page.open("faces") }
+            TapHandler { enabled: face.able; onTapped: face.press() }
             Rectangle {
                 anchors { fill: parent; margins: -9 * Look.u }
                 radius: width / 2

@@ -155,6 +155,7 @@ QVariantMap Apps::about(const QString &id) const
         {u"removable"_s, !removalOf(app).isEmpty()},
         {u"entryOnly"_s, decide::isOnlyAnEntry(id)},
         {u"web"_s, !decide::isWebApp(id) ? QString() : decide::opensOurBrowser(KShell::splitArgs(app->exec())) ? u"own"_s : u"other"_s},
+        {u"browser"_s, decide::isAnotherBrowser(id, app->categories())},
         {u"ownPlayer"_s, decide::keepsOneForEach(id, path)},
     };
 }
