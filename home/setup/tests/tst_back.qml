@@ -388,7 +388,12 @@ Item {
             compare(page.said(a), "An app")
             playing.now = { id: "a", title: "Radio 4" }
             playing.plays = true
-            compare(page.heard, "Radio 4")
+            tryCompare(page, "heard", "Radio 4")
+            // Home stops some apps, which takes a moment: that they play is said only when they go on.
+            windows.atHome = false
+            windows.atHome = true
+            compare(page.heard, "")
+            tryCompare(page, "heard", "Radio 4")
             compare(page.said(a), "An app") // The title is not read aloud over the music.
             // Home stopped it, and its window is still there.
             playing.plays = false

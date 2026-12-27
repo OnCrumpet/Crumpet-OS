@@ -131,6 +131,10 @@ After the download the TV reads one second of a tone with it, which takes as lon
 more than twenty seconds twice in a row, it says so, keeps the download and offers to try again the next time.
 Where the program cannot run at all, the download is taken away again.
 
+From the second letter on, the keyboard offers whole words in place of the digits. They come from `ask/likely/`, a list for each language with the
+likeliest first, and from the names of the apps, never from what somebody typed before. Hindi, Japanese and Chinese have none for their own letters yet:
+on their page of Latin letters they get the English ones.
+
 A new way to say something is a line in `ask/`, and a sentence for it in [tests/sentences.txt](tests/sentences.txt),
 which holds what readers of all twelve languages tried. The lists in `ask/`:
 

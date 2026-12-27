@@ -172,11 +172,66 @@ struct Ask::Said {
 Ask::Ask(const QString &folder, const QString &browser, QObject *parent)
     : QObject(parent), m_folder(folder), m_browser(browser), m_words(read(u"en"_s)), m_english(m_words)
 {
+    readLikely(u"en"_s);
+}
+
+void Ask::readLikely(const QString &language)
+{
+    for (const QString &one : {language, u"en"_s}) {
+        QFile file(m_folder + u"/likely/"_s + one + u".txt"_s);
+        if (!file.open(QIODevice::ReadOnly))
+            continue;
+        m_likely = QString::fromUtf8(file.readAll()).trimmed().replace(u'\n', u", "_s).split(u", "_s);
+        return;
+    }
+}
+
+/// Korean signs come apart into their letters by this, so that half a sign finds the whole word.
+static QString bare(const QString &text)
+{
+    static const QRegularExpression accents(u"[\\x{300}-\\x{36F}\\x{653}-\\x{655}]"_s);
+    return text.normalized(QString::NormalizationForm_D).toLower().remove(accents).replace(QChar(0x2019), u'\'');
+}
+
+QVariantList Ask::likely(const QString &typed, const QStringList &words)
+{
+    QVariantList found;
+    QSet<QString> have;
+    // All of it first, "old f", and then only its last words, "a cooking show with cak".
+    for (qsizetype from = 0; from >= 0 && from < typed.size(); from = typed.indexOf(u' ', from) + 1) {
+        const QString end = typed.sliced(from), begun = bare(end);
+        if (begun.size() > 1 && !begun.startsWith(u' '))
+            for (const QString &word : words) {
+                const QString whole = bare(word);
+                if (found.size() >= 12 || whole.size() <= begun.size() || !whole.startsWith(begun))
+                    continue;
+                // "old films" and "films" are the same behind "old f".
+                if (const QString leads = bare(typed.first(from)) + whole; have.contains(leads))
+                    continue;
+                else
+                    have << leads;
+                // The first letter is a capital by itself, and stays one.
+                const QString label = end[0].isUpper() ? word[0].toUpper() + word.sliced(1) : word;
+                found << QVariantMap{{u"label"_s, label}, {u"text"_s, typed.first(from) + label}};
+            }
+        if (!typed.sliced(from).contains(u' '))
+            break;
+    }
+    return found;
+}
+
+QVariantList Ask::likely(const QString &typed, const QVariantList &apps) const
+{
+    QStringList words = m_likely;
+    for (const QVariant &app : apps)
+        words << app.toMap()[u"name"_s].toString();
+    return likely(typed, words);
 }
 
 void Ask::setLanguage(const QString &language)
 {
     m_words = read(language.section(u'_', 0, 0).section(u'-', 0, 0));
+    readLikely(language.section(u'_', 0, 0).section(u'-', 0, 0));
 }
 
 Ask::Words Ask::read(const QString &language) const

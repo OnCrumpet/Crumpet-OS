@@ -87,6 +87,50 @@ class AskTest : public QObject
     static bool begins(const QString &is, const QString &answer) { return (is + u" | "_s).startsWith(answer) && (answer.endsWith(u' ') || answer.endsWith(u':') || is.size() == answer.size() || is.mid(answer.size()).startsWith(u" | "_s)); }
 
 private Q_SLOTS:
+    void wholeWordsForAFewLetters()
+    {
+        const auto of = [](const QString &typed, const QStringList &words) {
+            QStringList all;
+            const QVariantList found = Ask::likely(typed, words);
+            for (const QVariant &one : found)
+                all << one.toMap()["label"].toString() + u'|' + one.toMap()["text"].toString();
+            return all;
+        };
+        const QStringList some{"snooker", "old films", "films", "Élevage", "축구", "أخبار", "Films"};
+        QCOMPARE(of("s", some), QStringList());
+        QCOMPARE(of("Sn", some), QStringList{"Snooker|Snooker"});
+        QCOMPARE(of("snooker", some), QStringList());
+        QCOMPARE(of("sn ", some), QStringList());
+        QCOMPARE(of("play  sn", some), QStringList{"snooker|play  snooker"});
+        // All of it before its end, and nothing twice.
+        QCOMPARE(of("old fi", some), QStringList{"old films|old films"});
+        QCOMPARE(of("the old fi", some), QStringList{"old films|the old films"});
+        QCOMPARE(of("ele", some), QStringList{"Élevage|Élevage"});
+        QCOMPARE(of("추", some), QStringList{"축구|축구"});
+        QCOMPARE(of("اخ", some), QStringList{"أخبار|أخبار"});
+        // The real lists: "snooker" took somebody 35 presses.
+        for (const QString &language : languages) {
+            QFile file(home.filePath(u"ask/likely/"_s + language + u".txt"_s));
+            if (!file.open(QIODevice::ReadOnly)) {
+                // They have other keyboards, and get the English ones on that of Latin letters.
+                QVERIFY2((QStringList{"hi", "ja", "zh"}).contains(language), qPrintable(language));
+                continue;
+            }
+            const QStringList words = QString::fromUtf8(file.readAll()).trimmed().replace(u'\n', u", "_s).split(u", "_s);
+            QVERIFY(words.size() > 150);
+            for (const QString &word : words) {
+                QVERIFY2(!word.isEmpty() && word == word.trimmed() && word.size() < 45 && !word.contains(u','), qPrintable(language + word));
+                QVERIFY2(words.count(word) == 1, qPrintable(language + word));
+            }
+        }
+        const Ask here(home.filePath("ask"));
+        const auto first = [](const Ask &ask, const QString &typed, const QVariantList &apps = {}) { return ask.likely(typed, apps).value(0).toMap()["text"].toString(); };
+        QCOMPARE(first(here, "sn"), QStringLiteral("snooker"));
+        QCOMPARE(first(here, "vlc p", {QVariantMap{{"name", "VLC Player"}}}), QStringLiteral("VLC Player"));
+        Ask french(home.filePath("ask"));
+        french.setLanguage("fr");
+        QCOMPARE(first(french, "peti"), QStringLiteral("petit déjeuner"));
+    }
     void inEnglish_data()
     {
         QTest::addColumn<QString>("sentence");
