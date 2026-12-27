@@ -182,7 +182,10 @@ void Apps::read()
             m_classes.insert(name.toLower(), id);
         if (decide::isOnlySite(id, app->entryPath()))
             onlySites << id;
-        switch (decide::placeOf({id, app->entryPath(), app->noDisplay() || !app->showOnCurrentPlatform(), app->terminal()}, saved, m_removed)) {
+        const QString flatpak = app->property<QString>(u"X-Flatpak"_s);
+        const auto whole = decide::isPart(id, flatpak) ? service(flatpak) : KService::Ptr();
+        const bool part = whole && !whole->noDisplay() && whole->showOnCurrentPlatform();
+        switch (decide::placeOf({id, app->entryPath(), app->noDisplay() || !app->showOnCurrentPlatform(), app->terminal(), part}, saved, m_removed)) {
         case decide::Place::Home: home << id; break;
         case decide::Place::Other: others << id; break;
         case decide::Place::Tool: tools << id; break;

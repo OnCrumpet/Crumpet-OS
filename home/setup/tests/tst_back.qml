@@ -11,7 +11,7 @@ Item {
     property string named
     property var called: []
     // Found by their names, as the real ones are.
-    QtObject { id: apps; property var home: [{ id: "a", name: "A" }]; property var others: []; property var tools: []; property var starting: ({}); function arrived() {} function callOff() { top.calledOff++; starting = {} } function pictureOf(id) { return "" } property string opened; function site() { return opened } property string kept; function leftVideo() { return kept } function startWith(id, address) { top.called = [id, address] } }
+    QtObject { id: apps; property var home: [{ id: "a", name: "A" }]; property var others: []; property var tools: []; property var starting: ({}); function arrived() {} function callOff() { top.calledOff++; starting = {} } function pictureOf(id) { return "" } property string opened; function site() { return opened } property string kept; function leftVideo() { return kept } function start(id) { top.called = [id] } function startWith(id, address) { top.called = [id, address] } }
     QtObject { id: windows; property bool atHome: true; function goHome() { top.went = "home" } property var open: [{ id: "a", window: "first", name: "A" }, { id: "b", window: "second", name: "B" }]; function callBrowser(host, name) { top.named = host + " " + name } function goTo(window) { top.went = window } function windowOf(id) { const its = (seen.open || []).find(one => one.id === id); return its ? its.window : "" }
         // As with the real one, a text that asks for a window is not told when one opens.
         readonly property var seen: ({}); onOpenChanged: seen.open = open; Component.onCompleted: seen.open = open }
@@ -25,6 +25,7 @@ Item {
     QtObject { id: bluetooth; property bool able: false; property var devices: [] }
     QtObject { id: family; property bool works: false; property bool canPin: false; property var children: [] }
     QtObject { id: playing; property bool plays: false; property var now: ({}) }
+    QtObject { id: corner; property var now: ({}) }
     HomePage { id: page; anchors.fill: parent; focus: true }
     Item { id: other }
     Component { id: again; HomePage {} }
@@ -250,6 +251,24 @@ Item {
             windows.open = before
         }
         /// Who stopped a video there finds it again, and not the first page.
+        function test_theBrowserBesideItsSmallPicture() {
+            const browser = "io.github.oncrumpet.browser", before = windows.open, home = apps.home
+            apps.home = [{ id: browser, name: "Crumpet Browser" }, { id: "a", name: "A" }]
+            windows.open = [...before, { id: browser, window: "third", name: "YouTube" }]
+            page.toStart()
+            const press = () => { top.went = ""; top.called = []; keyClick(Qt.Key_Return); return top.went || top.called[0] }
+            compare(press(), "third")
+            corner.now = { window: "third", id: browser }
+            compare(press(), browser)
+            // Any other app has nothing to show beside its small window.
+            keyClick(Qt.Key_Right)
+            corner.now = { window: "first", id: "a" }
+            compare(press(), "first")
+            corner.now = ({})
+            windows.open = before
+            apps.home = home
+            page.toStart()
+        }
         function test_aSiteWithAVideoGoesOn() {
             const browser = "io.github.oncrumpet.browser", before = windows.open, tube = page.ideas.find(one => one.id === "youtube")
             const press = (one, again, unplayed) => { if (!unplayed) page.playedAt = apps.opened; top.called = []; top.went = ""; if (!again) page.cameBackAt = 0; page.begin(one); return top.went || top.called[0] }

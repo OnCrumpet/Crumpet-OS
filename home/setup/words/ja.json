@@ -12,7 +12,7 @@
  "This decides how dates, times and prices look.": "日付、時刻、価格の表示が決まります。",
  "Try it: %1": "試し入力：%1",
  "If you have none, take the first one.": "キーボードがない場合は、最初のものを選んでください。",
- "It is for changes to the system itself. You never need it to add apps or to update.": "システム自体を変更するときに使います。アプリの追加や更新では必要ありません。",
+ "It is for changes to the system itself. You never need it to add or remove apps, or to update.": "システム自体を変更するときに使います。アプリの追加や削除、更新では必要ありません。",
  "You can change all of this later in the settings.": "これらはすべて、あとで設定から変更できます。",
  "Another country": "ほかの国や地域",
  "Another keyboard": "ほかのキーボード",

@@ -56,6 +56,10 @@ cover 'exit 1' "target rest " "a last page that cannot be shown"
 cover 'exec /bin/sleep 30 > /dev/null 2>&1' "target rest " "a last page that never comes"
 
 unset XCURSOR_THEME XCURSOR_SIZE
+# What is asked of the whole system at the end asks nobody for a password: the error of that would stand on the black screen.
+printf '#!/bin/sh\n[ "$1" = --user ] || echo "$*" >> "$place/system"\n' > "$place/systemctl"
+timeout 20 bash -c '"$0"; exit' "$start" 2>/dev/null
+[ "$(cat "$place/system")" = "--no-ask-password stop crumpet-cec-adapter@*" ] || { echo "Asked of the system at the end: $(cat "$place/system")"; bad=1; }
 # A home screen that never came gave KWin no arrow back.
 grep -q "KGlobalSettings notifyChange ii 5 0" "$place/told" || { echo "KWin was not told to show its arrow again"; bad=1; }
 

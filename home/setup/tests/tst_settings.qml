@@ -123,8 +123,21 @@ Item {
         }
         function test_theTextSizeToo() {
             page.show("picture")
+            const shown = page.lines[0].says
             keyClick(Qt.Key_Right)
+            compare(device.size, 1)
+            keyClick(Qt.Key_Return)
+            compare(page.inside, "sizes")
+            compare(page.lines.filter(line => line.value).map(line => line.label), [shown])
+            keyClick(Qt.Key_Down)
+            compare(device.size, 1)
+            keyClick(Qt.Key_Return)
             compare(device.size, 1.1)
+            compare(page.lines.filter(line => line.value).map(line => line.label), ["110%"])
+            // The way back changes nothing.
+            keyClick(Qt.Key_Left)
+            compare(device.size, 1.1)
+            compare(page.lines[0].says, "110%")
         }
         // The home screen's music has a volume of its own, which is there only while the music is on.
         function test_theMusicHasItsOwnVolume() {
