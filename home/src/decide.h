@@ -24,7 +24,8 @@ struct App {
 Place placeOf(const App &app, const QStringList &home, const QStringList &removed);
 
 /// LibreOffice has a tile that leads to all it can do, and six more. Those would push everything else out of sight.
-bool isPart(const QString &id, const QString &flatpak);
+/// What an app made for somebody, such as a website in a browser, has the same kind of name, but is not in the package.
+bool isPart(const QString &id, const QString &path, const QString &flatpak);
 
 /// The apps that a parent can choose for a child at all.
 QStringList forChildren(QStringList apps);

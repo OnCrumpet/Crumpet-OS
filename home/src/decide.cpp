@@ -39,9 +39,9 @@ Place placeOf(const App &app, const QStringList &home, const QStringList &remove
     return app.part || removed.contains(app.id) ? Place::Other : Place::Home;
 }
 
-bool isPart(const QString &id, const QString &flatpak)
+bool isPart(const QString &id, const QString &path, const QString &flatpak)
 {
-    return !flatpak.isEmpty() && id.startsWith(flatpak + QLatin1Char('.'));
+    return !flatpak.isEmpty() && path.contains(QLatin1String("/flatpak/")) && id.startsWith(flatpak + QLatin1Char('.'));
 }
 
 QStringList forChildren(QStringList apps)
