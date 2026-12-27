@@ -267,7 +267,7 @@ Item {
         }
         /// Whole words after a few letters, in place of the digits.
         function test_wordsThatMayBeMeant() {
-            const list = ["snooker", "snow", "a long name that no row of keys on any TV has room for"]
+            const list = ["snooker", "snow", "sñack", "a long name that no row of keys on any TV has room for"].map(one => one.normalize("NFC"))
             const likely = typed => { const end = typed.split(" ").pop().toLowerCase(); return end.length < 2 ? [] : list.filter(one => one.startsWith(end) && one !== end).map(one => ({ label: one, text: typed.slice(0, typed.length - end.length) + one })) }
             const shown = () => board.keys[0].map(key => key.picks || key.types || key.does)
             ask("en", "us", { likely: likely })
@@ -292,7 +292,11 @@ Item {
             press(..."Some", " ", "s", "n")
             hold("o")
             verify(!shown().includes("snooker"))
-            press("ö", "delete", "o")
+            press("ö", "delete", "delete")
+            hold("n")
+            press("ñ")
+            compare(shown(), ["sñack"])
+            press("delete", "n", "o")
             compare(shown(), ["snooker", "snow"])
             press("marks")
             compare(board.into.length, 0)
@@ -301,8 +305,8 @@ Item {
             // One that is wider than the screen is still a key.
             ask("en", "us", { likely: likely })
             press("A", " ", "l", "o")
-            board.offer([list[2]], false, [list[2]])
-            compare(shown(), [list[2]])
+            board.offer([list[3]], false, [list[3]])
+            compare(shown(), [list[3]])
             // An apostrophe is no Chinese sign.
             compare(board.broad("l’anglais", true), board.broad("l'anglais", true))
             board.hide()
@@ -310,6 +314,8 @@ Item {
             ask("hi", "in", { likely: () => [{ label: "x", text: "x" }] })
             const first = shown()
             press("क")
+            compare(board.text, "क")
+            compare(board.into.length, 0)
             compare(shown(), first)
             board.hide()
             ask("en", "us")

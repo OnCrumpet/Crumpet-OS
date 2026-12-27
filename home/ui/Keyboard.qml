@@ -227,7 +227,6 @@ FocusScope {
             if (sound) { text += sound; sound = ""; forget() }
             old = false
             text = letters.joins && !marks ? Letters.join(text, letter) : text + letter
-            if (into.length && marks) forget()
             suggest()
         }
     }
