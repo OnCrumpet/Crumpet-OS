@@ -181,6 +181,17 @@ private Q_SLOTS:
         QCOMPARE(place({"secret", "/var/x", true}), Place::Nowhere);
         QCOMPARE(place({"io.github.oncrumpet.home.try", "/usr/share/x"}), Place::Nowhere);
         QCOMPARE(place({"htop", "/var/x", false, true}), Place::Tool);
+        // One tile for a package that has many, unless somebody wants more.
+        const QString office = "org.libreoffice.LibreOffice", writer = office + ".writer";
+        const QString exported = "/var/lib/flatpak/exports/share/applications/x.desktop";
+        QVERIFY(isPart(writer, exported, office));
+        QVERIFY(isPart(writer, "/home/crumpet/.local/share/flatpak/exports/share/applications/x.desktop", office));
+        QVERIFY(!isPart(office, exported, office));
+        QVERIFY(!isPart(office + "Extra", exported, office));
+        QVERIFY(!isPart(".hidden", exported, {}));
+        QVERIFY(!isPart("org.chromium.Chromium.a-site", "/home/crumpet/.local/share/applications/x.desktop", "org.chromium.Chromium"));
+        QCOMPARE(place({writer, "/var/x", false, false, true}), Place::Other);
+        QCOMPARE(place({writer, "/var/x", false, false, true}, {writer}), Place::Home);
     }
     void whatPeopleAddedCanBeTakenOff()
     {

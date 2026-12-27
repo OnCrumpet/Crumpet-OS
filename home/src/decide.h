@@ -16,11 +16,16 @@ struct App {
     QString path;     ///< where the entry is
     bool hidden = false;   ///< the entry asks not to be shown
     bool terminal = false; ///< it needs a terminal, so a keyboard
+    bool part = false;     ///< one of several of the same package, and that has one for all of them, see isPart()
 };
 
 /// What came with the system besides Crumpet's own apps are tools: a file manager's helper, a
 /// viewer of D-Bus. Nobody chose them, so they are kept apart from what people installed.
 Place placeOf(const App &app, const QStringList &home, const QStringList &removed);
+
+/// LibreOffice has a tile that leads to all it can do, and six more. Those would push everything else out of sight.
+/// What an app made for somebody, such as a website in a browser, has the same kind of name, but is not in the package.
+bool isPart(const QString &id, const QString &path, const QString &flatpak);
 
 /// The apps that a parent can choose for a child at all.
 QStringList forChildren(QStringList apps);

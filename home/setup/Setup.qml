@@ -118,7 +118,7 @@ Window {
         leaving: qsTr("The first start takes a little longer.") + " " + qsTr("The screen may go dark for a moment."), country: qsTr("This decides how dates, times and prices look.") + leaps, zone: qsTr("Choose a city with the same time as yours."),
         keyboard: typed ? qsTr("Try it: %1").arg(typed) : qsTr("If you have none, take the first one.") + leaps,
         phones: qsTr("They can then cast photos, films and music to it, from an app that can. AirPlay from an iPhone does not work yet."),
-        network: "", lock: "", protection: qsTr("It is for changes to the system itself. You never need it to add apps or to update."),
+        network: "", lock: "", protection: qsTr("It is for changes to the system itself. You never need it to add or remove apps, or to update."),
         ready: (device.ownHome ? (pads.buttons.ok ? qsTr("Try these buttons now, or press %1 to start.").arg(pads.buttons.ok) : qsTr("Try these buttons now, or press OK to start.")) + "\n\n" : "") + qsTr("You can change all of this later in the settings.") })[page]
 
     function linesNow() {
