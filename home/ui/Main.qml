@@ -141,6 +141,7 @@ Window {
         onMore: app => window.options(app, false, "child")
         onWantsPhone: Child.film(family.child, family.rules, window.grownUp)
         onWantsSound: menu.show()
+        onMine: faces => Child.me(family.child, { ask: what => { sheet.from = childHome; sheet.ask(what) }, other: window.other, faces: faces ? () => childHome.open("faces") : null })
         onWished: app => {
             sheet.from = childHome
             sheet.ask({ signs: ["heart", "go", "grownup"], title: qsTr("You wish for %1").arg(app.name), text: qsTr("A grown-up sees it the next time they use this TV. Is one with you now?"), choices: [
@@ -645,7 +646,7 @@ Window {
             choices.push({ label: qsTr("Put it away"), sign: "away", about: qsTr("You get it back with the plus."), run: () => { if (open) windows.closeApp(open); childHome.putAside(app, true) } })
             // A child who opens it by mistake, or does not like it, is told whom to fetch.
             choices.push({ label: qsTr("Take it away"), sign: "grownup", about: qsTr("A grown-up does that, with the PIN."), run: () => withPin(qsTr("Take %1 away from %2?").arg(app.name).arg(family.child.name), qsTr("A grown-up enters the PIN first."), () => takeApp(app)) })
-            sheet.ask({ title: app.name, text: [app.about, (Games.find(app.id) || {}).pad].filter(text => text).join(". ").replace("..", "."), icon: drawing ? "" : app.icon, signs: drawing ? [drawing] : [], choices: choices })
+            sheet.ask({ title: app.name, text: [app.about, (Games.find(app.id) || {}).pad, Child.saves(app) ? qsTr("Each child has saved games of their own.") : ""].filter(text => text).join(". ").replace(/\.\. /g, ". "), icon: drawing ? "" : app.icon, signs: drawing ? [drawing] : [], choices: choices })
             return
         }
         if (group === "home") {

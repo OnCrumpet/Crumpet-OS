@@ -489,6 +489,11 @@ bool stopsUnderMenu(const QString &app, const QStringList &categories)
     return categories.contains(QLatin1String("Game")) && !launchers.contains(app);
 }
 
+bool isAnotherBrowser(const QString &id, const QStringList &categories)
+{
+    return !id.startsWith(QLatin1String("io.github.oncrumpet.")) && !isWebApp(id) && categories.contains(QLatin1String("WebBrowser"));
+}
+
 bool knowsBack(const QStringList &categories)
 {
     return categories.contains(QLatin1String("WebBrowser")) || categories.contains(QLatin1String("FileManager"));

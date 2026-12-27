@@ -428,6 +428,14 @@ private Q_SLOTS:
         QVERIFY(wasCalled(QStringLiteral("org.example.Old.desktop;org.example.Paint.desktop;"), app));
         QVERIFY(!wasCalled(QStringLiteral("org.example.Paint2.desktop;"), app) && !wasCalled({}, app));
     }
+    void anotherBrowserOpensEveryWebsite()
+    {
+        const QStringList web{QStringLiteral("Network"), QStringLiteral("WebBrowser")};
+        QVERIFY(isAnotherBrowser(QStringLiteral("org.mozilla.firefox"), web));
+        QVERIFY(!isAnotherBrowser(QStringLiteral("org.gnome.Maps"), {QStringLiteral("Network")}));
+        QVERIFY(!isAnotherBrowser(QStringLiteral("io.github.oncrumpet.browser"), web)); // It has a lock.
+        QVERIFY(!isAnotherBrowser(QStringLiteral("crumpet-web-abc"), web)); // Told apart by what it starts.
+    }
     void someAppsKnowBack()
     {
         QVERIFY(knowsBack({QStringLiteral("Network"), QStringLiteral("WebBrowser")}));
