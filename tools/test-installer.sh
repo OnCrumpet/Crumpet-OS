@@ -269,7 +269,10 @@ disk 800M; only "$new"; echo "$new" > "$WORK/usb"
 is "a disk outside" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "outside changed"
 is "  can be taken by who wants that" "$(ask '{"do": "look", "outside": true}' | jq -r .disks[0].why) $(put "$new" whole "" '{"outside": true}')" " done"; rm "$WORK/usb"
 
-plan() { mount "${stick}p1" "$WORK/m"; printf %s "$1" > "$WORK/m/crumpet-plan.json"; umount "$WORK/m"; ask '{"do": "look"}' | jq -c .plan; }
+plan() { # It is still open from the time before, and only to be read.
+  ! mountpoint -q "$WORK/run/stick" || umount "$WORK/run/stick"
+  mount "${stick}p1" "$WORK/m"; printf %s "$1" > "$WORK/m/crumpet-plan.json"; umount "$WORK/m"; ask '{"do": "look"}' | jq -c .plan
+}
 is "what was chosen when the stick was made" "$(plan '{"format": 1, "language": "fr", "passphrase": "x"}')" '{"format":1,"language":"fr"}'
 disk 800M; only "$new"; is "  does not come along to the device" "$(put "$new" whole) $(right "$new")" "done $all_there"
 is "  nor does it matter if it is broken, or newer" "$(plan '{"format": 1') $(plan '{"format": 2}') $(plan '{"format": 1} {"format": 1}')" "null null null"
