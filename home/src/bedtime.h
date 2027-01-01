@@ -15,7 +15,7 @@ class Bedtime : public QObject
     Q_PROPERTY(int left READ left NOTIFY changed)
     /// The last minute: whoever is still there is asked.
     Q_PROPERTY(bool soon READ soon NOTIFY changed)
-    /// Something rings. Nobody turned that off yet, so the TV stays on for it, and five minutes longer.
+    /// Something rings. Nobody turned that off yet, so the TV stays on for it, and seven minutes longer.
     Q_PROPERTY(bool waits MEMBER m_waits WRITE setWaits NOTIFY changed)
 public:
     /// `file` keeps it while this program is started again, and is gone after a restart of the device. `now` is

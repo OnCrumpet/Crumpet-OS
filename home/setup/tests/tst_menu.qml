@@ -84,6 +84,13 @@ Item {
             menu.show()
             verify(labels().includes("Volume"))
         }
+        // The quick menu would open from it, on the pages where it is locked.
+        function test_noSleepTimerWhereTheMenuIsLocked() {
+            compare(Bedtimes.offer(bedtime, true, null).length, 0)
+            bedtime.set(45)
+            compare(Bedtimes.offer(bedtime, false, null)[0].says, "45 min")
+            bedtime.set(0)
+        }
         function test_anAlarmThatWouldNotRing() {
             begin()
             const says = () => menu.list.some(line => line.sign === "bell")

@@ -41,6 +41,8 @@ Window {
     }
     Connections { target: bells; function onChanged() { ringing.look() } }
     Connections { target: bedtime; function onChanged() { ringing.look() } }
+    // Somebody came back to a dark screen in the last minute.
+    Connections { target: keys; function onRestingChanged() { ringing.look() } }
     Binding { target: bedtime; property: "waits"; value: bells.ringing.length > 0 }
     Component.onCompleted: look()
     // A little later, or the app would get the end of the press that ended this.

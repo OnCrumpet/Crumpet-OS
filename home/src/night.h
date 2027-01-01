@@ -19,6 +19,8 @@ public:
     /// The sound server's names for its two ends: an output that nobody should choose, and something that
     /// plays all the time without being an app.
     static bool isPart(const QString &name) { return name == QLatin1String("crumpet-night") || name == QLatin1String("crumpet-night-out"); }
+    /// The sound server was away. The service ends with it, and systemd does not start it again.
+    void soundIsBack() { if (on()) tell(true); }
 Q_SIGNALS:
     void changed();
     /// It was switched on, and does not run. It is off again.

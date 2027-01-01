@@ -44,8 +44,8 @@ Window {
     property var places: ({})
     property string app: windows.front
     onAppChanged: if (!from) look()
-    onFromChanged: { if (from) stop(); mouse = false; look() }
-    onOnChanged: { if (!on) { stop(); mouse = false } else look() }
+    onFromChanged: { if (from) end(); mouse = false; look() }
+    onOnChanged: { if (!on) { end(); mouse = false } else look() }
     onZoomChanged: look()
 
     function go(x, y, slowly) {
@@ -93,6 +93,7 @@ Window {
         keys.take(glass)
         hand.forceActiveFocus()
     }
+    /// Somebody else has the keys by now. Where nobody has, as at home, end() gives them back.
     function stop() { if (!moving) return; moving = false; arrows = []; glide.stop() }
     function end() { if (!moving) return; stop(); giving.restart() }
     // A little later, or the app would get the end of the press that ended this.

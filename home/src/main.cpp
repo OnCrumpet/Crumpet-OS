@@ -34,6 +34,7 @@
 #include "windows.h"
 #include "../setup/src/setup.h"
 #include "../weather/src/clock.h"
+#include <utility>
 #include <QCommandLineParser>
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -185,6 +186,10 @@ int main(int argc, char **argv)
 
     Magnifier magnifier;
     Night night(u"/usr/lib/crumpet-home/evener.so"_s);
+    QObject::connect(&sound, &Sound::changed, &night, [&, worked = sound.works()] () mutable {
+        if (!std::exchange(worked, sound.works()) && worked)
+            night.soundIsBack();
+    });
     Bedtime bedtime(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + u"/crumpet-home-bedtime"_s);
     QObject::connect(&tv, &Tv::slept, &bedtime, [&bedtime] { bedtime.set(0); }); // Somebody was faster.
     QObject::connect(&bedtime, &Bedtime::over, &device, [&] {

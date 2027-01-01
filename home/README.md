@@ -56,7 +56,7 @@ the system, as below.
 **In the evening.** "Sleep timer" in the quick menu turns the device off after 15 to 120 minutes. In the last one it
 asks over whatever plays, with "30 more minutes" first. Then what plays is paused and the device sleeps, or turns off
 where it cannot sleep; the TV goes along if [that is switched on](#the-tvs-own-remote). If something rings meanwhile, it
-waits until five minutes after. "Softer loud sounds" holds back explosions and adverts: [how](night/README.md).
+waits until seven minutes after. "Softer loud sounds" holds back explosions and adverts: [how](night/README.md).
 
 **The magnifier** in Settings > Picture enlarges part of the screen, up to four times and in every app. KWin does that
 around its pointer, and `ui/Magnified.qml` leads the pointer to what the remote is on. An app does not say where

@@ -70,9 +70,13 @@ private Q_SLOTS:
         later(timer, 20 * 60);
         QCOMPARE(over.count(), 0);
         timer.setWaits(false);
-        later(timer, 4 * 60);
-        QCOMPARE(over.count(), 0);
+        // Also if it was to ring again in five minutes: nobody is asked before that.
+        later(timer, 5 * 60 + 30);
+        QVERIFY(!timer.soon());
         later(timer, 60);
+        QVERIFY(timer.soon());
+        QCOMPARE(over.count(), 0);
+        later(timer, 30);
         QCOMPARE(over.count(), 1);
     }
     // The home screen stopped and was started again.

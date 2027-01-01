@@ -7,6 +7,8 @@
 namespace {
 constexpr qint64 minute = 60000;
 constexpr int most = 12 * 60;
+/// Longer than the "5 more minutes" of an alarm, which would otherwise find the device asleep.
+constexpr qint64 after = 7 * minute;
 }
 
 qint64 Bedtime::monotonic()
@@ -69,8 +71,8 @@ void Bedtime::look()
 {
     if (!m_chosen)
         return;
-    if (m_waits && m_end < m_now() + 5 * minute) {
-        m_end = m_now() + 5 * minute;
+    if (m_waits && m_end < m_now() + after) {
+        m_end = m_now() + after;
         keep();
     }
     if (m_end <= m_now()) {

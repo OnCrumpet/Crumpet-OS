@@ -619,7 +619,7 @@ Window {
     function power() {
         sheet.from = front
         sheet.ask({ title: qsTr("Power"), choices: [
-            { kind: "go", label: qsTr("Sleep timer"), sign: "timer", says: bedtime.chosen ? qsTr("%1 min").arg(bedtime.left) : "", run: () => menu.showBedtime() },
+            ...Bedtimes.offer(bedtime, window.shut, () => menu.showBedtime()),
             { label: qsTr("Sleep"), sign: "sleep", run: () => device.sleep() },
             { label: qsTr("Restart"), sign: "restart", run: () => device.restart() },
             { label: qsTr("Turn off"), sign: "power", run: () => device.turnOff() }] })

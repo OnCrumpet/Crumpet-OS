@@ -4,7 +4,8 @@
 #include <KConfigGroup>
 #include <QDBusConnection>
 #include <QSignalSpy>
-#include <QStandardPaths>
+#include <QSettings>
+#include <QTemporaryDir>
 #include <QTest>
 
 using namespace Qt::StringLiterals;
@@ -45,10 +46,13 @@ class MagnifierTest : public QObject
     Q_OBJECT
     Kwin m_kwin;
     Keys m_keys{&m_kwin};
+    bool near(double zoom) const { return qAbs(m_kwin.zoom - zoom) < 0.001; }
+    QTemporaryDir m_home;
 private Q_SLOTS:
     void initTestCase()
     {
-        QStandardPaths::setTestModeEnabled(true);
+        // A place of its own: other tests that run at the same time have settings too.
+        QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, m_home.path());
         auto bus = QDBusConnection::sessionBus();
         QVERIFY(bus.registerObject(u"/Effects"_s, &m_kwin, QDBusConnection::ExportAllSlots));
         QVERIFY(bus.registerObject(u"/component/kwin"_s, &m_keys, QDBusConnection::ExportAllSlots));
@@ -67,15 +71,15 @@ private Q_SLOTS:
         QTRY_VERIFY(glass.property("able").toBool());
         QVERIFY(!glass.offered());
         glass.setLevel(2);
-        QTRY_COMPARE(m_kwin.zoom, 2.0);
+        QTRY_VERIFY(near(2.0));
         QCOMPARE(glass.zoom(), 2.0);
         glass.setLevel(9);
         QCOMPARE(glass.level(), 4);
-        QTRY_COMPARE(m_kwin.zoom, 4.0);
+        QTRY_VERIFY(near(4.0));
         glass.setLevel(1);
-        QTRY_VERIFY(qAbs(m_kwin.zoom - 1.41421) < 0.001);
+        QTRY_VERIFY(near(1.41421));
         glass.setLevel(-3);
-        QTRY_COMPARE(m_kwin.zoom, 1.0);
+        QTRY_VERIFY(near(1.0));
         QCOMPARE(glass.level(), 0);
     }
     // KWin keeps it over a restart, and a keyboard changes it too. The quick menu then has to have the way back.

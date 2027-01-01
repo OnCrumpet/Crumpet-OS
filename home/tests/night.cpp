@@ -9,7 +9,8 @@
 #include <QDBusObjectPath>
 #include <QLibrary>
 #include <QSignalSpy>
-#include <QStandardPaths>
+#include <QSettings>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QtMath>
 #include <ladspa.h>
@@ -90,10 +91,12 @@ class NightTest : public QObject
             high = qMax(high, qAbs(one));
         return high;
     }
+    QTemporaryDir m_home;
 private Q_SLOTS:
     void initTestCase()
     {
-        QStandardPaths::setTestModeEnabled(true);
+        // A place of its own: other tests that run at the same time have settings too.
+        QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, m_home.path());
         QLibrary library(QStringLiteral(EVENER));
         const auto get = reinterpret_cast<LADSPA_Descriptor_Function>(library.resolve("ladspa_descriptor"));
         QVERIFY2(get, qPrintable(library.errorString()));
@@ -179,6 +182,7 @@ private Q_SLOTS:
         Sound sound = tone(-30, 3);
         sound[rate / 2] = std::numeric_limits<float>::quiet_NaN();
         sound[rate / 2 + 9] = std::numeric_limits<float>::infinity();
+        sound[rate / 2 + 20] = std::numeric_limits<float>::max();
         const Sound out = through(sound);
         for (const float one : out)
             QVERIFY(qIsFinite(one));
@@ -213,6 +217,17 @@ private Q_SLOTS:
         }
         Night again(QStringLiteral(EVENER));
         QVERIFY(again.on());
+        QTRY_COMPARE(m_systemd.did.size(), 3);
+        QCOMPARE(m_systemd.did.last(), u"start crumpet-night-sound.service"_s);
+    }
+    // The sound server was started anew, and took it along.
+    void theSoundComesBack()
+    {
+        Night night(QStringLiteral(EVENER));
+        night.soundIsBack();
+        night.setOn(true);
+        QTRY_COMPARE(m_systemd.did.size(), 2);
+        night.soundIsBack();
         QTRY_COMPARE(m_systemd.did.size(), 3);
         QCOMPARE(m_systemd.did.last(), u"start crumpet-night-sound.service"_s);
     }

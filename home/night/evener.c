@@ -117,8 +117,8 @@ static void run(LADSPA_Handle it, unsigned long count)
         float x[2], high = 0, power = 0;
         for (int side = 0; side < 2; side++) {
             const float in = e->ports[IN_LEFT + side][i];
-            // One sample that is no number would otherwise stay in the sums for ever, and with it silence.
-            x[side] = through(&e->words, side, through(&e->low, side, isfinite(in) ? in : 0));
+            // One sample that is no number, or a huge one, would otherwise stay in the sums for ever, and with it silence.
+            x[side] = through(&e->words, side, through(&e->low, side, fabsf(in) <= 16 ? in : 0));
             high = fmaxf(high, fabsf(x[side]));
             power = fmaxf(power, x[side] * x[side]);
         }

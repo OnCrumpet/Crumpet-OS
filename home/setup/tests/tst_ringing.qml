@@ -47,6 +47,9 @@ Item {
             keys.resting = true
             begin(true)
             verify(!shown.open)
+            // Somebody comes back in that minute.
+            keys.resting = false
+            verify(shown.open)
         }
         // The alarm goes first: the timer waits for it, and its buttons are the alarm's.
         function test_anAlarmMeanwhile() {
