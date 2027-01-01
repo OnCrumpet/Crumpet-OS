@@ -268,13 +268,13 @@ Item {
             setup.country = "CA"
             window.open("watch")
             const names = () => window.linesNow().filter(line => line.kind === "switch").map(line => line.label)
-            compare(names(), ["News on TV", "YouTube", "TV: films and series", "Radio and music", "News on the radio", "Games"])
+            compare(names(), ["News on TV", "YouTube", "TV: films and series", "Listen", "News on the radio", "Games"])
             compare(lines().list[lines().currentIndex].label, "Continue")
             // In a language they can follow.
             setup.language = "zh"
-            compare(names(), ["News on TV", "电视剧", "戏曲", "YouTube", "TV: films and series", "Radio and music", "News on the radio", "Games"])
+            compare(names(), ["News on TV", "电视剧", "戏曲", "YouTube", "TV: films and series", "Listen", "News on the radio", "Games"])
             setup.country = "CN"
-            compare(names(), ["News on TV", "电视剧", "戏曲", "Radio and music", "News on the radio", "Games"])
+            compare(names(), ["News on TV", "电视剧", "戏曲", "Listen", "News on the radio", "Games"])
             setup.country = "US"
             verify(names().includes("Game shows, soaps"))
             setup.country = "CA"
@@ -292,7 +292,7 @@ Item {
             compare(lines().list[lines().currentIndex].label, "YouTube")
             device.liked = []
             setup.country = "CN"
-            compare(names(), ["News on TV", "Radio and music", "News on the radio", "Games"])
+            compare(names(), ["News on TV", "Listen", "News on the radio", "Games"])
             // One line, two games, and both go again.
             device.liked = []
             const games = () => window.linesNow().find(line => line.label === "Games")

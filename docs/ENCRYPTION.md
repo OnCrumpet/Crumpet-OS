@@ -15,7 +15,7 @@ or a security chip could take that word's place later, without encrypting anythi
 |---|---|
 | First start | `systemd-repart` makes an empty partition called `crumpet-new`. `/usr/lib/crumpet-os/data open` encrypts it, puts btrfs and the home subvolumes in it, and only then calls it `crumpet-data`. If the power goes before that, the next start does it all again |
 | Every start | `crumpet-os-data.service` opens it as `/dev/mapper/crumpet-data`. If that fails, the repair screen comes at once |
-| Erasing | At the restart, `prepare-partitions` writes zeros over the 16 MB with the key (`data forget`). Then `systemd-repart` makes the partition anew |
+| Erasing | At the restart, `prepare-partitions` writes zeros over the 16 MB with the key (`data forget`). Then `systemd-repart` makes the partition anew. Those of [another system](DUAL-BOOT.md) stay |
 
 - LUKS2, with a random key. AES-XTS with 512 bits, or Adiantum on processors that cannot do AES by
   themselves, such as the one of a Raspberry Pi 4. It is chosen when the partition is made.

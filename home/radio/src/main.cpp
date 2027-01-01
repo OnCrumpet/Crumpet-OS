@@ -7,6 +7,7 @@
 #include "../../src/pictures.h"
 #include "cell.h"
 #include "covers.h"
+#include "../../photos/src/phone.h"
 #include "remote.h"
 #include <KIO/ApplicationLauncherJob>
 #include <KService>
@@ -54,10 +55,10 @@ int main(int argc, char **argv)
 
     QCommandLineParser line;
     const QCommandLineOption from(u"from"_s, u"The folder with ui/, setup/, photos/ and radio/ in it."_s, u"folder"_s, QStringLiteral(SHARE_DIR));
-    const QCommandLineOption servers(u"server"_s, u"Ask this address instead of Radio Browser, to try the app."_s, u"address"_s);
+    const QCommandLineOption servers(u"server"_s, u"Ask this address instead of Radio Browser and every website with podcasts, to try the app."_s, u"address"_s);
     line.addOption(from);
     line.addOption(servers);
-    line.addPositionalArgument(u"address"_s, u"radio://KIND opens the stations of that kind, such as radio://news."_s, u"[address]"_s);
+    line.addPositionalArgument(u"address"_s, u"radio://KIND opens the stations of that kind, such as radio://news, and radio://podcasts the podcasts."_s, u"[address]"_s);
     line.addHelpOption();
     line.process(app);
 
@@ -66,7 +67,7 @@ int main(int argc, char **argv)
     if (single.handOver(first))
         return 0;
     // Whoever writes the address, it can only choose one of the lists that a person can choose too.
-    const auto kindOf = [](const QUrl &url) { return url.scheme() == "radio"_L1 && stations::kinds().contains(url.host()) ? url.host() : QString(); };
+    const auto kindOf = [](const QUrl &url) { return url.scheme() == "radio"_L1 && (stations::kinds().contains(url.host()) || url.host() == "podcasts"_L1) ? url.host() : QString(); };
 
     // The device's language and keyboard, also to type a name with a remote in its own letters.
     Setup place(line.value(from) + u"/setup"_s, {line.value(from) + u"/radio/words"_s});
@@ -90,6 +91,16 @@ int main(int argc, char **argv)
     cell::Sound sound(QStringLiteral(SOUND));
     const auto wall = [&](const QStringList &folders, bool net) { return cell::around(folders, net, sound.open()); };
     auto radio = std::make_unique<Radio>(library.get(), &finder, wall, data, line.value(from) + u"/radio/known.json"_s, place.property("country").toString());
+    Way way;
+    if (const QString server = line.value(servers); !server.isEmpty())
+        way = [server](const QString &address) { return server + u"/at/"_s + QString::fromLatin1(QUrl::toPercentEncoding(address)); };
+    covers->setWay(way);
+    Podcasts podcasts(radio->kept(), radio->marks(), cache, u"https://raw.githubusercontent.com/OnCrumpet/Crumpet-Lists/published-podcasts/podcasts-1.gz"_s, place.property("language").toString(), way);
+    radio->setPodcasts(&podcasts);
+    // What its makers keep from children is not there while a child has the device.
+    Phone who;
+    const auto see = [&] { podcasts.setGrown(who.grown()); Q_EMIT radio->keptChanged(); };
+    QObject::connect(&who, &Phone::appChanged, &podcasts, see);
 
     new RemoteApp(radio.get());
     new RemotePlayer(radio.get());
@@ -103,6 +114,8 @@ int main(int argc, char **argv)
     context->setContextProperty(u"aloud"_s, &aloud);
     context->setContextProperty(u"library"_s, library.get());
     context->setContextProperty(u"radio"_s, radio.get());
+    context->setContextProperty(u"podcasts"_s, &podcasts);
+    context->setContextProperty(u"who"_s, &who);
     context->setContextProperty(u"neighbour"_s, &neighbour);
     engine.load(QUrl::fromLocalFile(line.value(from) + u"/radio/Main.qml"_s));
     if (engine.rootObjects().isEmpty())

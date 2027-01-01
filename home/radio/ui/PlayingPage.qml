@@ -7,8 +7,11 @@ import "../ui"
 FocusScope {
     id: page
     signal leave
+    signal openShow(string feed)
     readonly property var now: radio.now
     readonly property bool station: !!now.station
+    readonly property bool episode: !!now.episode
+    readonly property var speeds: [1, 1.25, 1.5, 2, 0.8]
     readonly property bool plays: now.state === "playing" || now.state === "opening"
     property string at: "toggle"        // which button
     property bool bar: false            // the remote is on the bar with the time
@@ -17,16 +20,22 @@ FocusScope {
     readonly property int forward: device.rightToLeft ? Qt.Key_Left : Qt.Key_Right
     readonly property int backward: device.rightToLeft ? Qt.Key_Right : Qt.Key_Left
     readonly property var buttons: [
-        ...(now.previous ? [{ id: "previous", sign: "previous", text: qsTr("Previous"), run: () => radio.previous() }] : []),
+        ...(now.previous ? [{ id: "previous", sign: episode ? "rewind" : "previous", text: episode ? qsTr("Back 15 seconds") : qsTr("Previous"), run: () => radio.previous() }] : []),
         { id: "toggle", sign: plays ? "pause" : "begin", text: plays ? qsTr("Pause") : qsTr("Play"), run: () => radio.toggle() },
-        ...(now.next ? [{ id: "next", sign: "next", text: qsTr("Next"), run: () => radio.next() }] : []),
-        ...(station ? [{ id: "own", sign: "heart", on: now.own, text: now.own ? qsTr("Take it off your stations") : qsTr("Keep this station"), run: () => radio.keep(now.id, !now.own) }] : [])
+        ...(now.next ? [{ id: "next", sign: episode ? "ahead" : "next", text: episode ? qsTr("On 30 seconds") : qsTr("Next"), run: () => radio.next() }] : []),
+        ...(station ? [{ id: "own", sign: "heart", on: now.own, text: now.own ? qsTr("Take it off your stations") : qsTr("Keep this station"), run: () => radio.keep(now.id, !now.own) }] : []),
+        ...(episode ? [{ id: "speed", word: times(radio.speed), text: qsTr("Speed: %1").arg(times(radio.speed)), run: () => radio.speed = speeds[(speeds.indexOf(radio.speed) + 1) % speeds.length] },
+            { id: "all", sign: "list", text: qsTr("All episodes"), run: () => page.openShow(now.feed) }] : [])
     ]
     readonly property int button: Math.max(0, buttons.findIndex(one => one.id === at))
     readonly property var here: buttons[button] || {}
     readonly property string says: now.state === "opening" ? (station ? qsTr("Connecting…") : qsTr("Opening…")) : now.state === "paused" ? qsTr("Paused") : ""
     readonly property var spokenTitle: [now.name || "", now.said || now.by || ""]
-    function time(seconds) { return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0") }
+    function times(speed) { return Number(speed).toLocaleString(Qt.locale(), "f", speed === Math.round(speed) ? 0 : speed === 0.8 || speed === 1.5 ? 1 : 2) + "×" }
+    function time(seconds) {
+        const two = number => String(number).padStart(2, "0"), minutes = Math.floor(seconds / 60)
+        return (minutes >= 60 ? Math.floor(minutes / 60) + ":" + two(minutes % 60) : minutes) + ":" + two(seconds % 60)
+    }
     function enter() { at = "toggle"; bar = false; wake() }
     onStationChanged: bar = false
 
@@ -47,7 +56,7 @@ FocusScope {
         else if (key === Qt.Key_Down) bar = !station && radio.length > 0
         else if (key === backward || key === forward) {
             const by = key === forward ? 1 : -1
-            if (bar) radio.seekBy(by * (event.isAutoRepeat ? 20 : 10))
+            if (bar) radio.seekBy(by * (!event.isAutoRepeat ? 10 : radio.length > 1200 ? 60 : 20))
             else at = buttons[Math.max(0, Math.min(buttons.length - 1, button + by))].id
         }
         else { event.accepted = false; press.keyDown(event) }
@@ -68,14 +77,14 @@ FocusScope {
             width: 600 * Look.u
             height: width
             letters: 64 * Look.u
-            item: page.station ? page.now : { kind: "album", id: page.now.id, cover: page.now.cover }
+            item: page.station ? page.now : page.episode ? { kind: "show", id: page.now.feed, name: page.now.album, cover: page.now.cover } : { kind: "album", id: page.now.id, cover: page.now.cover }
         }
         Column {
             anchors { left: plate.right; leftMargin: 80 * Look.u; right: parent.right; rightMargin: Look.side; verticalCenter: plate.verticalCenter }
             spacing: 18 * Look.u
             Words { width: parent.width; height: 36 * Look.u; color: Look.accent; text: page.says || (page.station ? qsTr("Radio") : page.now.album || ""); font { pixelSize: 28 * Look.u; weight: Font.DemiBold } }
             Words { width: parent.width; text: page.now.name || ""; wrapMode: Text.Wrap; maximumLineCount: 3; font { pixelSize: 62 * Look.u; weight: Font.Bold; letterSpacing: -1 * Look.u } }
-            Words { width: parent.width; height: Math.max(implicitHeight, 84 * Look.u); text: page.station ? page.now.said || "" : page.now.by || ""; wrapMode: Text.Wrap; maximumLineCount: 2; color: Look.dim; font.pixelSize: 34 * Look.u }
+            Words { width: parent.width; height: Math.max(implicitHeight, 84 * Look.u); text: page.station ? page.now.said || "" : page.episode ? "" : page.now.by || ""; wrapMode: Text.Wrap; maximumLineCount: 2; color: Look.dim; font.pixelSize: 34 * Look.u }
             Row {
                 spacing: 26 * Look.u
                 Repeater {
@@ -93,7 +102,8 @@ FocusScope {
                         Accessible.role: Accessible.Button
                         Accessible.name: modelData.text
                         Accessible.focused: chosen
-                        Sign { anchors.centerIn: parent; name: one.modelData.sign; size: 52 * Look.u; colour: one.modelData.on ? (one.chosen ? Look.deepAccent : Look.accent) : one.chosen ? Look.onLight : Look.text }
+                        Sign { anchors.centerIn: parent; name: one.modelData.sign || ""; size: 52 * Look.u; colour: one.modelData.on ? (one.chosen ? Look.deepAccent : Look.accent) : one.chosen ? Look.onLight : Look.text }
+                        Words { visible: !!one.modelData.word; anchors.centerIn: parent; text: one.modelData.word || ""; color: one.chosen ? Look.onLight : Look.text; font { pixelSize: 32 * Look.u; weight: Font.Bold } }
                         TapHandler { onTapped: { page.wake(); page.bar = false; page.at = one.modelData.id; one.modelData.run() } }
                     }
                 }

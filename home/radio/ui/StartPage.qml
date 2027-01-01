@@ -1,4 +1,4 @@
-// The first page: radio or one's own music, and below them the kinds of radio, what was kept and what was played lately.
+// The first page: radio, podcasts or one's own music, and below them the kinds of radio, what was kept and what was played lately.
 import QtQuick
 import "../photos" as Photos
 import "../ui"
@@ -9,8 +9,10 @@ FocusScope {
     /// KIND as in radio.kinds, or "" for everything.
     signal openRadio(string kind)
     signal openMusic
+    signal openPodcasts
+    signal openShow(string feed)
     signal playing
-    readonly property string spokenTitle: qsTr("Radio and music")
+    readonly property string spokenTitle: qsTr("Listen")
     LayoutMirroring.enabled: device.rightToLeft
     LayoutMirroring.childrenInherit: true
     readonly property int forward: device.rightToLeft ? Qt.Key_Left : Qt.Key_Right
@@ -19,6 +21,7 @@ FocusScope {
     readonly property real cell: (width - 2 * Look.side + gap) / 5
     readonly property var doors: [
         { sign: "globe", name: qsTr("Radio"), about: qsTr("Stations from your country and the whole world, over the internet"), colour: "#2f5f9e", run: () => page.openRadio("") },
+        { sign: "microphone", name: qsTr("Podcasts"), about: qsTr("Shows to listen to whenever you like, with all their episodes"), colour: "#2e6e5a", run: () => page.openPodcasts() },
         { sign: "music", name: qsTr("Your music"), about: qsTr("From this device, a USB stick or a shared folder at home"), colour: "#8a4a78", run: () => page.openMusic() }
     ]
     readonly property var rows: [
@@ -27,13 +30,14 @@ FocusScope {
         // Nothing is asked of the internet for these before one is chosen.
         { id: "kinds", title: qsTr("What do you want to hear?"), list: sorts },
         ...(radio.own.length ? [{ id: "own", title: qsTr("Your stations"), list: radio.own }] : []),
+        ...(radio.shows.length ? [{ id: "shows", title: qsTr("Your podcasts"), list: radio.shows }] : []),
         ...(radio.lately.length ? [{ id: "lately", title: qsTr("Played lately"), list: radio.lately }] : [])
     ]
     // Apart from the rows, which are made anew with each song: a list that is new goes back to its start.
     readonly property var sorts: radio.kinds.map(kind => ({ id: kind, name: names.names[kind] }))
     property string row: "doors"
     // Whoever has listened before goes on with one press.
-    Component.onCompleted: row = radio.own.length ? "own" : radio.lately.length ? "lately" : "doors"
+    Component.onCompleted: row = radio.own.length ? "own" : radio.shows.length ? "shows" : radio.lately.length ? "lately" : "doors"
     property var places: ({})           // in each row, where the remote was last
     readonly property int line: Math.max(0, rows.findIndex(one => one.id === row))
     readonly property int at: Math.max(0, Math.min((places[rows[line].id] || 0), rows[line].list.length - 1))
@@ -51,14 +55,19 @@ FocusScope {
         else play(id, on)
     }
     function play(from, item) {
-        if (item.kind === "album") radio.playAlbum(item.id); else radio.playStation(item.id, from)
+        if (item.kind === "show") { openShow(item.id); return }
+        if (item.kind === "album") radio.playAlbum(item.id); else if (item.kind === "episode") radio.playAgain(item.id); else radio.playStation(item.id, from)
         playing()
     }
     Press {
         id: press
-        holds: page.rows[page.line].id === "own" || page.rows[page.line].id === "lately"
+        holds: ["own", "shows", "lately"].includes(page.rows[page.line].id)
         onPressed: page.press_()
-        onHeld: if (page.on && page.on.kind === "station") radio.keep(page.on.id, !radio.isOwn(page.on.id))
+        onHeld: {
+            if (!page.on) return
+            if (page.on.kind === "station") radio.keep(page.on.id, !radio.isOwn(page.on.id))
+            else if (page.on.kind === "show") podcasts.keep(page.on.id, false)
+        }
     }
     onActiveFocusChanged: if (!activeFocus) press.letGo()
     Keys.onPressed: event => {
@@ -86,7 +95,7 @@ FocusScope {
         height: all.height
         /// So that the row with the remote is in view as a whole.
         readonly property real most: Math.max(0, all.height + 20 * Look.u - page.height)
-        readonly property Item under: page.row === "own" ? own : page.row === "lately" ? lately : null
+        readonly property Item under: page.row === "own" ? own : page.row === "shows" ? shows : page.row === "lately" ? lately : null
         y: -Math.max(0, Math.min(most, under ? under.y + under.height + 20 * Look.u - page.height : 0))
         Behavior on y { NumberAnimation { duration: Look.smooth; easing.type: Easing.OutCubic } }
 
@@ -98,7 +107,7 @@ FocusScope {
             Item {
                 width: parent.width
                 height: 124 * Look.u
-                Words { anchors.left: parent.left; width: parent.width - (now.visible ? now.width + 40 * Look.u : 0); height: 74 * Look.u; verticalAlignment: Text.AlignVCenter; text: qsTr("Radio and music"); font { pixelSize: 60 * Look.u; weight: Font.Bold; letterSpacing: -1 * Look.u } }
+                Words { anchors.left: parent.left; width: parent.width - (now.visible ? now.width + 40 * Look.u : 0); height: 74 * Look.u; verticalAlignment: Text.AlignVCenter; text: qsTr("Listen"); font { pixelSize: 60 * Look.u; weight: Font.Bold; letterSpacing: -1 * Look.u } }
                 Photos.Knob {
                     id: now
                     visible: radio.now.state !== ""
@@ -120,9 +129,9 @@ FocusScope {
                         required property var modelData
                         required property int index
                         readonly property bool chosen: page.rows[page.line].id === "doors" && page.at === index && page.activeFocus
-                        width: (all.width - page.gap) / 2
+                        width: (all.width - 2 * page.gap) / 3
                         // Lower the more is below: only the last of two rows does not quite fit.
-                        height: [580, 330, 220][(own.visible ? 1 : 0) + (lately.visible ? 1 : 0)] * Look.u
+                        height: [580, 330, 220, 220][[own, shows, lately].filter(one => one.visible).length] * Look.u
                         radius: 28 * Look.u
                         color: Look.contrast ? "#000000" : modelData.colour
                         border { width: Look.contrast ? 2 * Look.u : 0; color: Look.line }
@@ -133,12 +142,13 @@ FocusScope {
                         Accessible.name: modelData.name
                         Accessible.focused: chosen
                         Rectangle { anchors { fill: parent; margins: -8 * Look.u } radius: 35 * Look.u; color: "transparent"; border { width: 5 * Look.u; color: Look.text } visible: door.chosen }
-                        Sign { id: drawn; anchors { left: parent.left; leftMargin: 48 * Look.u; verticalCenter: parent.verticalCenter } name: door.modelData.sign; size: 120 * Look.u; colour: "#ffffff" }
+                        Sign { id: drawn; anchors { left: parent.left; leftMargin: 32 * Look.u; verticalCenter: parent.verticalCenter } name: door.modelData.sign; size: 88 * Look.u; colour: "#ffffff" }
                         Column {
-                            anchors { left: drawn.right; leftMargin: 44 * Look.u; right: parent.right; rightMargin: 40 * Look.u; verticalCenter: parent.verticalCenter }
-                            spacing: 12 * Look.u
-                            Words { width: parent.width; text: door.modelData.name; color: "#ffffff"; wrapMode: Text.Wrap; maximumLineCount: 2; font { pixelSize: 54 * Look.u; weight: Font.Bold } }
-                            Words { width: parent.width; text: door.modelData.about; color: "#e6ffffff"; wrapMode: Text.Wrap; maximumLineCount: 3; font.pixelSize: 27 * Look.u }
+                            anchors { left: drawn.right; leftMargin: 28 * Look.u; right: parent.right; rightMargin: 26 * Look.u; verticalCenter: parent.verticalCenter }
+                            spacing: 8 * Look.u
+                            // Both of a fixed height: Arabic and Hindi letters would make the lines too tall for the door.
+                            Words { width: parent.width; height: 60 * Look.u; verticalAlignment: Text.AlignVCenter; text: door.modelData.name; color: "#ffffff"; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 28 * Look.u; font { pixelSize: 46 * Look.u; weight: Font.Bold } }
+                            Words { width: parent.width; text: door.modelData.about; color: "#e6ffffff"; wrapMode: Text.Wrap; maximumLineCount: Math.min(5, Math.floor((door.height - 92 * Look.u) / lineHeight)); lineHeightMode: Text.FixedHeight; lineHeight: 34 * Look.u; font.pixelSize: 26 * Look.u }
                         }
                         TapHandler { onTapped: { page.row = "doors"; page.go(door.index); door.modelData.run() } }
                     }
@@ -182,6 +192,7 @@ FocusScope {
                 }
             }
             Line { id: own; name: "own" }
+            Line { id: shows; name: "shows" }
             Line { id: lately; name: "lately" }
         }
     }
@@ -206,7 +217,7 @@ FocusScope {
             rightMargin: Look.side
             orientation: ListView.Horizontal
             interactive: false
-            model: line.name === "own" ? radio.own : radio.lately
+            model: line.name === "own" ? radio.own : line.name === "shows" ? radio.shows : radio.lately
             currentIndex: Math.min(count - 1, page.places[line.name] || 0)
             highlightMoveDuration: Look.smooth
             highlightMoveVelocity: -1
@@ -217,7 +228,7 @@ FocusScope {
                 id: one
                 required property var modelData
                 required property int index
-                readonly property bool on: radio.now.state !== "" && !!radio.now.station && radio.now.id === modelData.id
+                readonly property bool on: radio.now.state !== "" && (!!radio.now.station || !!radio.now.episode) && radio.now.id === modelData.id
                 width: page.cell
                 height: list.height
                 z: card.z
@@ -227,7 +238,7 @@ FocusScope {
                     width: page.cell - page.gap
                     tall: 150 * Look.u
                     item: one.modelData
-                    about: one.modelData.kind === "album" ? one.modelData.about : names.about(one.modelData)
+                    about: one.modelData.kind !== "station" ? one.modelData.about : names.about(one.modelData)
                     own: line.name === "lately" && one.modelData.kind === "station" && radio.own.some(station => station.id === one.modelData.id)
                     on: one.on
                     chosen: line.here && page.at === one.index && page.activeFocus
