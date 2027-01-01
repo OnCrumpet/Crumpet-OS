@@ -126,5 +126,6 @@
  "The call did not go through": "कॉल नहीं लगी",
  "Try again": "फिर से कोशिश करें",
  "This phone found no modem to call with.": "इस फ़ोन को कॉल करने के लिए कोई मॉडेम नहीं मिला।",
- "No network took the call. It may work in a moment, or at another place.": "किसी नेटवर्क ने कॉल नहीं ली। थोड़ी देर में या किसी दूसरी जगह से कॉल लग सकती है।"
+ "No network took the call. It may work in a moment, or at another place.": "किसी नेटवर्क ने कॉल नहीं ली। थोड़ी देर में या किसी दूसरी जगह से कॉल लग सकती है।",
+ "The modem did not confirm that the call has ended. Turn the phone off to be sure.": "मॉडेम ने पुष्टि नहीं की कि कॉल समाप्त हो गई है। पक्का करने के लिए फ़ोन बंद करें।"
 }

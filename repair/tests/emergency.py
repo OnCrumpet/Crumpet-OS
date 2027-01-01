@@ -44,7 +44,9 @@ work=$(dirname "$0"); echo "$*" >> "$work/asked"
 case $1 in
   numbers) cp "$CRUMPET_LANGUAGE" "$work/language"; sleep .3; echo 999000; echo 999111 ;;
   may) exit 1 ;; # There is no network yet, so it does not know better.
-  hang-up) [ ! -e "$work/stuck" ] && touch "$work/over" || rm "$work/stuck" ;;
+  hang-up) [ ! -e "$work/refuses" ] || { touch "$work/over"; exit 1; }
+    [ ! -e "$work/quiet" ] || { rm "$work/quiet"; exit 1; }
+    [ ! -e "$work/stuck" ] && touch "$work/over" || rm "$work/stuck" ;;
   call)
     [ "$2" = 999000 ] || exit 2
     echo "dialing $2"
@@ -120,6 +122,12 @@ check("a call that does not end can be ended again", (ended, asked.count("hang-u
 
 seen, asked, ended = run(begins + [("In a call with %1\t999111", "end"), (SURE, "cancel"), ("In a call with %1\t999111", "end"), (SURE, "hang-up"), (PAD, "cancel"), opens], other="999111")
 check("it shows the number that was called in the end", ended, 0)
+
+seen, asked, ended = run(begins + [(TALKING, "end"), (SURE, "hang-up"), (PAD, "cancel"), opens], refuses="")
+UNSURE = "text The modem did not confirm that the call has ended. Turn the phone off to be sure."
+check("it does not claim that a call is over when the modem refused", (ended, UNSURE in seen[-2]), (0, True))
+seen, asked, ended = run(begins + [(TALKING, "end"), (SURE, "hang-up"), (TALKING, "end"), (SURE, "hang-up"), (PAD, "cancel"), opens], quiet="")
+check("a second yes does not make up for it", (ended, asked.count("hang-up"), UNSURE in seen[-2]), (0, 2, True))
 
 seen, asked, ended = run([(CODE, "pin 1"), opens], phone=False)
 check("no button without a phone", (ended, [one for one in seen if "emergency" in one]), (0, []))

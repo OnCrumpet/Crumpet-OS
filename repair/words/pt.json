@@ -126,5 +126,6 @@
  "The call did not go through": "A chamada não foi completada",
  "Try again": "Tentar de novo",
  "This phone found no modem to call with.": "Este telefone não encontrou um modem para ligar.",
- "No network took the call. It may work in a moment, or at another place.": "Nenhuma rede aceitou a chamada. Talvez funcione daqui a pouco, ou em outro lugar."
+ "No network took the call. It may work in a moment, or at another place.": "Nenhuma rede aceitou a chamada. Talvez funcione daqui a pouco, ou em outro lugar.",
+ "The modem did not confirm that the call has ended. Turn the phone off to be sure.": "O modem não confirmou que a chamada terminou. Desligue o telefone para ter certeza."
 }

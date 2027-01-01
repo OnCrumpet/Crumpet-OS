@@ -120,7 +120,7 @@ talking() { # STATE NUMBER
   put "rest 5 button" show
 }
 call() { # NUMBER. Ends when the call does, and $said is then what the next page says.
-  local line caller word rest state=dialing number=$1 why='' asks='' ending='' ok
+  local line caller word rest state=dialing number=$1 why='' asks='' ending='' unsure='' ok
   exec {line}< <(exec $here/emergency-call call "$1"); caller=$!
   talking "$state" "$1"
   while :; do
@@ -144,7 +144,9 @@ call() { # NUMBER. Ends when the call does, and $said is then what the next page
       cancel) asks=; talking "$state" "$number" ;;
       hang-up)
         busy "Ending the call"
-        timeout 10 $here/emergency-call hang-up
+        # The modem's service forgets a call even when the modem refused to end it. Only this tells, and only
+        # once: asked again there is no call left that it knows of, which sounds like a yes.
+        timeout 10 $here/emergency-call hang-up || unsure=yes
         ending=$((SECONDS + 5)) ;;
     esac
   done
@@ -154,7 +156,10 @@ call() { # NUMBER. Ends when the call does, and $said is then what the next page
   while read -t .2 -r _ <&"$from"; do :; done
   wait $caller; ok=$?
   case $ok in
-    0) said="The call has ended."; return ;;
+    0)
+      said="The call has ended."
+      [ -z "$unsure" ] || said="The modem did not confirm that the call has ended. Turn the phone off to be sure."
+      return ;;
     2) said="That is not an emergency number."; return ;;
   esac
   said=

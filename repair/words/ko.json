@@ -126,5 +126,6 @@
  "The call did not go through": "전화가 연결되지 않았습니다",
  "Try again": "다시 시도",
  "This phone found no modem to call with.": "전화를 걸 모뎀을 찾지 못했습니다.",
- "No network took the call. It may work in a moment, or at another place.": "어떤 네트워크도 전화를 받지 않았습니다. 잠시 후나 다른 곳에서는 될 수 있습니다."
+ "No network took the call. It may work in a moment, or at another place.": "어떤 네트워크도 전화를 받지 않았습니다. 잠시 후나 다른 곳에서는 될 수 있습니다.",
+ "The modem did not confirm that the call has ended. Turn the phone off to be sure.": "모뎀이 통화가 끝났는지 확인해 주지 않았습니다. 확실히 하려면 휴대전화를 끄세요."
 }
