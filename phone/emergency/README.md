@@ -49,6 +49,8 @@ Any other number is refused, or a locked phone could call anybody.
   phone's own files are unlocked they can't.
 - If the modem refuses to hang up, ModemManager forgets the call all the same: `state` says "none" and `call` says "ended",
   though the line may still be open. Only what `hang-up` ends with tells. The page does not show it yet.
+- While ModemManager does not answer, the call counts as going on, and a wish to hang up is repeated until it does. If it
+  hangs for good, `call` does not end either.
 - The call belongs to ModemManager. If the page or this program stops, it goes on, and opening the page shows it again.
 
 The numbers at the top only fill in the number. The call is a second touch elsewhere, because pockets touch too.
