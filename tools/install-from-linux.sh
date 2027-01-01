@@ -18,7 +18,7 @@ if [ $# -lt 1 ] || [ ! -f "$1" ]; then sed -n '2,14s/^# \?//p' "$0"; exit 2; fi
 # Nothing that is mounted here is seen outside, and all of it goes when this ends.
 [ "${CRUMPET_APART:-}" = yes ] || CRUMPET_APART=yes exec unshare --mount --propagation private "$0" "$@"
 request='{"do": "look"}'
-case ${2:-} in "") ;; -) IFS= read -r request ;; *) echo "Only \"-\", and the request on the standard input." >&2; exit 2 ;; esac
+case ${2:-} in "") ;; -) IFS= read -r request || [ -n "$request" ] || { echo "No request on the standard input." >&2; exit 2; } ;; *) echo "Only \"-\", and the request on the standard input." >&2; exit 2 ;; esac
 
 disk=$(losetup --find --show --partscan --read-only "$1")
 # It is let go as soon as nothing uses it any more, which is when this ends.

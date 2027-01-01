@@ -125,5 +125,6 @@
  "Delete and install": "削除してインストール",
  "Will be deleted, with all files there": "中のファイルごと削除されます",
  "May no longer start: %1": "起動しなくなる可能性: %1",
- "Its files stay, but you are deleting what starts it.": "ファイルは残りますが、起動に必要なものを削除しようとしています。"
+ "Its files stay, but you are deleting what starts it.": "ファイルは残りますが、起動に必要なものを削除しようとしています。",
+ "Crumpet OS, or a part of it such as its files, is already on this disk, and two would get in each other's way.": "Crumpet OS、またはそのファイルなどの一部がすでにこのディスクにあります。2 つあると互いに干渉します。"
 }

@@ -251,6 +251,20 @@ Item {
             compare(installer.more, { outside: true, files: 64, first: false, menu: 5 })
             compare(window.piecesThen(window.disk, "whole").map(one => [one.name, one.size]), [["Crumpet OS", 78e9], ["Free", 922e9]])
         }
+        function test_aDiskFromOutsideStartsByItselfOnlyIfAsked() {
+            installer.plan = { format: 1, outside: true }
+            toWhere(disk("a", {}))
+            installer.found(disk("a", {}))
+            compare(window.wants.first, false)
+            open("Advanced", "Start Crumpet OS by itself")
+            press(Qt.Key_Escape); installer.found(disk("a", {}))
+            choose("Use this disk"); press(Qt.Key_Return)
+            compare(installer.more, { outside: true, first: true })
+        }
+        function test_whatIsInTheWayOfGoingNextToItIsSaid() {
+            toWhere(disk("a", { beside: "ours", has: ["Windows"] }))
+            verify(lines.list.some(one => (one.about || "").startsWith("Crumpet OS, or a part of it")))
+        }
         function test_afterTheTerminalTheDisksAreLookedAtAgain() {
             toWhere(disk("a", {}))
             open("Advanced", "Open a terminal")

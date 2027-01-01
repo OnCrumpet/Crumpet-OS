@@ -125,5 +125,6 @@
  "Delete and install": "Удалить и установить",
  "Will be deleted, with all files there": "Будет удалено вместе со всеми файлами",
  "May no longer start: %1": "Может больше не запуститься: %1",
- "Its files stay, but you are deleting what starts it.": "Файлы останутся, но вы удаляете то, что запускает систему."
+ "Its files stay, but you are deleting what starts it.": "Файлы останутся, но вы удаляете то, что запускает систему.",
+ "Crumpet OS, or a part of it such as its files, is already on this disk, and two would get in each other's way.": "Crumpet OS или его часть, например файлы, уже есть на этом диске, а две системы мешали бы друг другу."
 }

@@ -125,5 +125,6 @@
  "Delete and install": "删除并安装",
  "Will be deleted, with all files there": "将连同其中的所有文件一起删除",
  "May no longer start: %1": "可能无法再启动：%1",
- "Its files stay, but you are deleting what starts it.": "其文件会保留，但您正在删除用来启动它的内容。"
+ "Its files stay, but you are deleting what starts it.": "其文件会保留，但您正在删除用来启动它的内容。",
+ "Crumpet OS, or a part of it such as its files, is already on this disk, and two would get in each other's way.": "此磁盘上已有 Crumpet OS 或其中一部分（例如它的文件），两个系统会互相干扰。"
 }

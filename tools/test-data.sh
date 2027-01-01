@@ -96,6 +96,8 @@ is "  which is slow to guess" "$("$crypt" luksDump "$work/disk2" | grep -c argon
 is "  and what opens all others does not open it" "$(printf crumpet | "$crypt" open --test-passphrase --key-file - "$work/disk2" 2> /dev/null; echo $?)" 2
 typed "a good long one"; data open; is "it is asked for at the start" "$? $(did ask-password) $(ls "$work/mapper")" "0 1 crumpet-data"
 is "  and nobody who is slow to type is taken for a start that is stuck" "$(ls "$work/run" | grep -cx asked) $(did "start --no-block crumpet-os-deadline-unlocked.timer")" "1 1"
+units=$top/mkosi.extra/usr/lib/systemd/system; unit() { sed -n "s/^$2=//p" "$units/$1"; }
+is "  by the units themselves" "$(unit crumpet-os-deadline.timer Unit) $(unit crumpet-os-deadline.service ConditionPathExists) $(unit crumpet-os-deadline-unlocked.timer Unit) $(unit 'dev-mapper-crumpet\x2ddata.device.d/10-crumpet.conf' After)" "crumpet-os-deadline.service !/run/crumpet-os/asked crumpet-os-give-up.service crumpet-os-data.service"
 typed wrong crumpet "a good long one"; data open
 is "a wrong one is asked for again" "$? $(did ask-password) $(did "That was not it") $(ls "$work/mapper")" "0 3 2 crumpet-data"
 typed wrong; data open; is "without the right one it stays closed" "$? $(ls "$work/mapper") $(did luksFormat) $(label)" "1  0 crumpet-data"

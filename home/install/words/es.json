@@ -125,5 +125,6 @@
  "Delete and install": "Eliminar e instalar",
  "Will be deleted, with all files there": "Se eliminará, con todos sus archivos",
  "May no longer start: %1": "Puede que ya no arranque: %1",
- "Its files stay, but you are deleting what starts it.": "Sus archivos se quedan, pero eliminas lo que lo arranca."
+ "Its files stay, but you are deleting what starts it.": "Sus archivos se quedan, pero eliminas lo que lo arranca.",
+ "Crumpet OS, or a part of it such as its files, is already on this disk, and two would get in each other's way.": "Crumpet OS, o una parte como sus archivos, ya está en este disco, y dos se estorbarían."
 }

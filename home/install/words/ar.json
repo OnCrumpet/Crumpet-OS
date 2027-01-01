@@ -125,5 +125,6 @@
  "Delete and install": "الحذف والتثبيت",
  "Will be deleted, with all files there": "سيُحذف مع كل الملفات التي فيه",
  "May no longer start: %1": "قد لا يبدأ بعد الآن: %1",
- "Its files stay, but you are deleting what starts it.": "تبقى ملفاته، لكنك تحذف ما يبدأ تشغيله."
+ "Its files stay, but you are deleting what starts it.": "تبقى ملفاته، لكنك تحذف ما يبدأ تشغيله.",
+ "Crumpet OS, or a part of it such as its files, is already on this disk, and two would get in each other's way.": "نظام Crumpet OS أو جزء منه، مثل ملفاته، موجود بالفعل على هذا القرص، ووجود نسختين يسبب تعارضًا بينهما."
 }

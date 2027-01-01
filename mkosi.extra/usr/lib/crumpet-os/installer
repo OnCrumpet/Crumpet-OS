@@ -17,7 +17,7 @@
 #             "outside": true       disks that are plugged in from outside can be taken too
 #   in "put"  "files": GB           the most that the partition for files takes, and the rest stays free
 #             "passphrase": TEXT    asked for at every start, and the files cannot be read without it
-#             "first": false        does not put it first in the firmware's list
+#             "first": false        does not put it first in the firmware's list. As without it if "outside" is true
 #             "menu": SECONDS       how long the start menu shows
 #             "options": TEXT       more options for the kernel, also after updates
 set -uo pipefail
@@ -210,7 +210,7 @@ case $(ask do) in
   look | put) mount_stick || fail stick ;;&
   look) look ;;
   put) put "$(ask disk)" "$(ask how)" "$(ask seen)" "$(ask language)" "$([ "$(ask aloud)" = true ] && echo yes || echo no)" \
-    "$(ask files)" "$(ask passphrase)" "$(jq -r 'if .first == false then "no" else "yes" end' <<< "$request")" "$(jq -r '.menu // ""' <<< "$request")" "$(ask options)" ;;
+    "$(ask files)" "$(ask passphrase)" "$(jq -r 'if .first == false or (.outside == true and .first == null) then "no" else "yes" end' <<< "$request")" "$(jq -r '.menu // ""' <<< "$request")" "$(ask options)" ;;
   shell) shell; tell '{done: true}' ;;
   try)
     bootctl set-oneshot crumpet-try.conf > /dev/null 2>&1 || fail try

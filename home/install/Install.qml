@@ -62,6 +62,8 @@ Window {
         const all = {}
         for (const name in usual) if (JSON.stringify(wants[name]) !== JSON.stringify(usual[name])) all[name] = wants[name]
         if (all.menu) all.menu = 5
+        // With a disk from outside the installer's own answer is another one.
+        if (all.outside) all.first = wants.first
         // Marks on another disk are not meant here.
         const gone = how === "beside" ? goneOn(disk).map(part => part.uuid) : []
         if (gone.length) all.remove = gone; else delete all.remove
@@ -73,6 +75,7 @@ Window {
         const all = Object.assign({}, usual), ids = Array.isArray(made.remove) ? made.remove.filter(id => typeof id === "string") : []
         if (ids.length) all.remove = ids.map(id => id.toLowerCase())
         for (const name of ["outside", "first"]) if (typeof made[name] === "boolean") all[name] = made[name]
+        if (all.outside && typeof made.first !== "boolean") all.first = false
         if (Number.isInteger(made.files) && made.files >= 8) all.files = made.files
         if (made.menu) all.menu = true
         if (typeof made.options === "string" && plain(made.options)) all.options = made.options.slice(0, 500)
@@ -207,7 +210,7 @@ Window {
             old: qsTr("This disk is set up in an older way that has no room for another system."),
             raid: whyNot("raid"),
             unclear: qsTr("The list of partitions on this disk is damaged."),
-            ours: "" })[one.beside]
+            ours: qsTr("Crumpet OS, or a part of it such as its files, is already on this disk, and two would get in each other's way.") })[one.beside]
     }
     function linesNow() {
         if (leaving) return []

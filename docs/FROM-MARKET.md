@@ -79,7 +79,7 @@ runs the installer that is in it:
 ```sh
 xz -dk install-crumpet-os-tv_VERSION.raw.xz
 sudo tools/install-from-linux.sh install-crumpet-os-tv_VERSION.raw                  # what is possible
-sudo tools/install-from-linux.sh install-crumpet-os-tv_VERSION.raw - < request.json  # a request, as one line
+your-program | sudo tools/install-from-linux.sh install-crumpet-os-tv_VERSION.raw - # a request, as one line
 ```
 
 A program does the same, or brings that script along. It needs root, so ask through the desktop (polkit), for

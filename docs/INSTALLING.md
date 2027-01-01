@@ -70,4 +70,4 @@ tools/test-installer.sh                          # seconds, as root, on loop dev
 tools/test-sticks.sh IMAGE screens beside        # in a virtual machine
 ```
 
-Disks of a RAID are not offered. Not tried: a real device.
+Disks of a RAID are not offered. One disk left over from a RAID can show as in use: `mdadm --stop` in the terminal lets go of it. Not tried: a real device.

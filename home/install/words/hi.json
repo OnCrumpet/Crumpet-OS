@@ -125,5 +125,6 @@
  "Delete and install": "मिटाएँ और इंस्टॉल करें",
  "Will be deleted, with all files there": "सारी फ़ाइलों के साथ मिटाया जाएगा",
  "May no longer start: %1": "शायद अब शुरू न हो: %1",
- "Its files stay, but you are deleting what starts it.": "फ़ाइलें रहेंगी, लेकिन आप वह मिटा रहे हैं जिससे यह शुरू होता है।"
+ "Its files stay, but you are deleting what starts it.": "फ़ाइलें रहेंगी, लेकिन आप वह मिटा रहे हैं जिससे यह शुरू होता है।",
+ "Crumpet OS, or a part of it such as its files, is already on this disk, and two would get in each other's way.": "Crumpet OS या उसका कोई हिस्सा, जैसे उसकी फ़ाइलें, इस डिस्क पर पहले से है, और दो एक-दूसरे के काम में बाधा डालेंगे।"
 }
