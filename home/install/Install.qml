@@ -31,6 +31,12 @@ Window {
     property var notes: []
     property var failure: null          // { why, detail }, on the page "failed"
     property string leaving: ""         // "try", "restart" or "off"
+    /// What only some want, from the page "advanced": as the installer takes it, and nobody has to look there.
+    readonly property var usual: ({ remove: [], outside: false, files: 0, passphrase: "", first: true, menu: false, options: "" })
+    property var wants: usual
+    /// What was chosen when the stick was made. It is where the pages begin, and presses no button.
+    property var plan: null
+    readonly property var advancedPages: ["advanced", "parts", "room"]
     property int unread: 500
     property int toRead: 6000
     property real began: 0
@@ -39,7 +45,7 @@ Window {
     function open(name) {
         trouble = ""
         page = name
-        if (name === "where") { disk = null; installer.look() }
+        if (name === "where") { disk = null; look() }
         turn()
     }
     function turn() {
@@ -49,8 +55,40 @@ Window {
         turned.restart()
         lines.forceActiveFocus()
     }
+    function look() { installer.look({ remove: wants.remove, outside: wants.outside }) }
+    function want(name, value) { const all = Object.assign({}, wants); all[name] = value; wants = all }
+    /// Only what is not as usual.
+    function more(how) {
+        const all = {}
+        for (const name in usual) if (JSON.stringify(wants[name]) !== JSON.stringify(usual[name])) all[name] = wants[name]
+        if (all.menu) all.menu = 5
+        if (how === "whole") delete all.remove
+        return all
+    }
+    /// Only what can be used is taken from it: it may have been written by anything.
+    function follow(made) {
+        plan = made
+        const all = Object.assign({}, usual), ids = Array.isArray(made.remove) ? made.remove.filter(id => typeof id === "string") : []
+        if (ids.length) all.remove = ids.map(id => id.toLowerCase())
+        for (const name of ["outside", "first"]) if (typeof made[name] === "boolean") all[name] = made[name]
+        if (Number.isInteger(made.files) && made.files >= 8) all.files = made.files
+        if (made.menu) all.menu = true
+        if (typeof made.options === "string" && plain(made.options)) all.options = made.options.slice(0, 500)
+        wants = all
+        if (page === "language" && !touched && setup.languages.some(one => one.id === made.language)) { setup.setLanguage(made.language); turn() }
+    }
+    function planned(one, how) {
+        const its = plan ? plan.disk : null
+        const is = disk => its.serial ? its.serial === disk.serial : its.size === disk.size && its.name === disk.name
+        // With two that are alike, nobody knows which one was meant.
+        return !!its && plan.how === how && is(one) && installer.disks.filter(is).length === 1
+    }
+    /// What every keyboard has, also before the system knows which one it is.
+    function plain(text) { return /^[ -~]*$/.test(text) }
     function back() {
         if (leaving) return
+        if (page === "advanced") { open("where"); return }
+        if (advancedPages.includes(page)) { open("advanced"); return }
         if (page === "language") offer.back()
         // Someone who cannot see may have pressed something first.
         else if (page === "what") { if (!aloud.on) offer.back(); open("language") }
@@ -63,6 +101,7 @@ Window {
 
     /// As it is written on the disk's box: in thousands.
     function size(bytes) {
+        if (bytes < 1e9) return Number(Math.round(bytes / 1e6)).toLocaleString(Qt.locale(setup.language), "f", 0) + " " + qsTr("MB")
         const gb = bytes / 1e9, whole = gb >= 1000 ? Math.round(gb / 100) / 10 : Math.round(gb)
         return Number(whole).toLocaleString(Qt.locale(setup.language), "f", whole % 1 ? 1 : 0) + " " + (gb >= 1000 ? qsTr("TB") : qsTr("GB"))
     }
@@ -70,7 +109,15 @@ Window {
     function joined(names) { return names.length < 2 ? names.join("") : qsTr("%1 and %2").arg(names.slice(0, -1).join(", ")).arg(names[names.length - 1]) }
     /// What is on it, for a sentence.
     function onIt(one) { return one.has.length ? joined(one.has) : one.other ? qsTr("other files") : "" }
-    readonly property bool careful: disk !== null && how === "whole" && onIt(disk) !== ""
+    readonly property bool careful: disk !== null && (how === "whole" ? onIt(disk) !== "" : goneOn(disk).length > 0)
+    function goneOn(one) { return one.parts.filter(part => wants.remove.includes(part.uuid)) }
+    /// What is on it without those.
+    function leftOn(one) {
+        if (!goneOn(one).length) return onIt(one)
+        const left = one.parts.filter(part => !wants.remove.includes(part.uuid) && part.what !== "start").map(part => part.what === "other" ? qsTr("other files") : part.what)
+        return joined([...new Set(left)])
+    }
+    function partName(part) { return [part.label || (part.what === "start" || part.what === "other" ? "" : part.what), part.files, size(part.size)].filter(one => one).join(", ") }
 
     readonly property var colours: ({ "Windows": "#4f9be8", "Linux": "#b48cf0", "Crumpet OS": Look.accent, other: "#8a93a6" })
     /// The pieces of a disk as it is now: small ones that belong to starting are part of what they are beside.
@@ -87,6 +134,10 @@ Window {
     }
     function piecesThen(one, how) {
         const ours = { name: "Crumpet OS", size: one.size, colour: colours["Crumpet OS"], kind: "ours" }
+        if (how === "beside" && goneOn(one).length) {
+            const left = piecesNow(Object.assign({}, one, { other: false, parts: one.parts.filter(part => !wants.remove.includes(part.uuid)) }))
+            return left.map(part => part.kind === "free" ? Object.assign(ours, { size: part.size }) : part)
+        }
         return how === "whole" ? [ours] : piecesNow(one).map(part => part.kind === "free" ? Object.assign(ours, { size: part.size }) : part)
     }
 
@@ -94,7 +145,10 @@ Window {
         language: setup.languages[Math.max(0, lines.currentIndex)]?.title ?? "",
         what: leaving === "try" ? qsTr("One moment") : leaving === "off" ? qsTr("Turning off") : qsTr("Welcome to Crumpet OS"),
         where: qsTr("Where should it go?"),
-        check: careful ? qsTr("Erase this disk?") : qsTr("Ready to install"),
+        advanced: qsTr("Advanced"),
+        parts: qsTr("Delete partitions"),
+        room: qsTr("Space for your files"),
+        check: careful ? how === "whole" ? qsTr("Erase this disk?") : qsTr("Delete these partitions?") : qsTr("Ready to install"),
         work: qsTr("Installing Crumpet OS"),
         done: leaving ? qsTr("Take out the stick now") : qsTr("Crumpet OS is installed"),
         failed: qsTr("That did not work") })[page]
@@ -102,7 +156,10 @@ Window {
         language: "",
         what: leaving === "try" ? qsTr("The screen may go dark for a moment.") + "\n\n" + qsTr("If another system starts instead, choose the stick once more in the start menu.") : leaving ? qsTr("The screen may go dark for a moment.") : qsTr("You can install it, or look around first. Nothing on this device changes until you say so."),
         where: installer.looking ? qsTr("Looking at the disks…") : qsTr("Nothing is changed yet. The next page shows what would happen."),
-        check: how === "beside" ? qsTr("Crumpet OS takes the free space. Everything else stays as it is.") : careful ? qsTr("This cannot be undone. Have you saved what you want to keep somewhere else?") : qsTr("The disk is empty, so nothing is lost."),
+        advanced: qsTr("For people who know why they need it. Without it, everything is set up in a way that suits most devices."),
+        parts: installer.looking ? qsTr("Looking at the disks…") : qsTr("Only marked here. They are deleted when you start installing, after one more look."),
+        room: qsTr("Files, apps and settings go here. The system itself takes 14 GB more."),
+        check: how === "beside" && !careful ? qsTr("Crumpet OS takes the free space. Everything else stays as it is.") : careful ? qsTr("This cannot be undone. Have you saved what you want to keep somewhere else?") : qsTr("The disk is empty, so nothing is lost."),
         work: qsTr("Please leave the stick in and the device switched on.") + (remaining ? "\n\n" + remaining : ""),
         done: leaving ? qsTr("The device starts again by itself.") : qsTr("After the restart, Crumpet OS asks a few questions and is ready.") + "\n\n" + qsTr("Take out the stick when the screen goes dark."),
         failed: failure ? reason(failure.why) : "" })[page]
@@ -149,6 +206,10 @@ Window {
             { label: qsTr("Turn off"), sign: "power", run: () => window.leave("off") },
             ...(window.canRead ? [{ kind: "switch", label: qsTr("Read the screen aloud"), sign: "sound", value: aloud.on, run: () => aloud.on = !aloud.on }] : [])]
         if (page === "where") return whereLines()
+        if (page === "advanced") return advancedLines()
+        if (page === "parts") return partLines()
+        if (page === "room") return [0, 32, 64, 128, 256, 512, 1000].map(gb => ({ kind: "choice", label: gb ? qsTr("At most %1").arg(size(gb * 1e9)) : qsTr("All that is free"), about: gb ? qsTr("The rest stays free, for another system for example.") : "",
+            value: wants.files === gb, likely: wants.files === gb, run: () => { window.want("files", gb); window.open("advanced") } }))
         if (page === "check") return checkLines()
         if (page === "work") return ["writing", "checking", "starting"].map((step, at, all) => {
             const here = all.indexOf(installer.at)
@@ -159,7 +220,7 @@ Window {
             { label: qsTr("Restart"), sign: "restart", run: () => window.leave("restart") },
             { label: qsTr("Turn off"), sign: "power", run: () => window.leave("off") },
             ...(notes.includes("order") ? [{ kind: "says", sign: "info", label: qsTr("If something else starts"), about: qsTr("This device did not put Crumpet OS first. Choose it in the device's start menu. Its key is often F12, F11, F8 or Esc, right after switching on.") }] : []),
-            ...(how === "beside" ? [{ kind: "says", sign: "info", label: qsTr("To start %1").arg(onIt(disk) || qsTr("the other system")), about: qsTr("Choose it in the device's start menu. Its key is often F12, F11, F8 or Esc, right after switching on.") }] : [])]
+            ...(how === "beside" && leftOn(disk) ? [{ kind: "says", sign: "info", label: qsTr("To start %1").arg(leftOn(disk)), about: qsTr("Choose it in the device's start menu. Its key is often F12, F11, F8 or Esc, right after switching on.") }] : [])]
         return [ // failed
             { label: qsTr("Choose a disk again"), sign: "undo", run: () => window.open("where") },
             { label: qsTr("Turn off"), sign: "power", run: () => window.leave("off") },
@@ -170,42 +231,113 @@ Window {
         if (installer.looking) return [{ kind: "says", sign: "search", label: qsTr("One moment") }]
         const list = [], usable = installer.disks.filter(one => !one.why)
         for (const one of usable) {
-            const its = onIt(one), nextTo = one.has.length ? qsTr("Next to %1").arg(its) : qsTr("Use the free space")
+            const its = onIt(one), left = leftOn(one), nextTo = left ? qsTr("Next to %1").arg(left) : qsTr("Use the free space"), gone = goneOn(one).length
+            const before = how => planned(one, how) ? qsTr("You chose this before.") + " " : ""
             list.push({ kind: "head", label: named(one) + (its ? " · " + its : "") })
             const pick = how => () => { window.disk = one; window.how = how; window.open("check") }
             // Next to another one comes first, as nothing is lost by it.
-            if (its && !one.beside) list.push({ label: nextTo, sign: "plus", about: qsTr("Uses the %1 that are free. Nothing is erased.").arg(size(one.free)), run: pick("beside") })
-            list.push({ label: its ? qsTr("Use the whole disk") : qsTr("Use this disk"), sign: its ? "warning" : "disk", danger: its !== "",
-                about: one.has.length ? qsTr("Erases %1 and every file on this disk.").arg(its) : its ? qsTr("Erases every file on this disk.") : qsTr("It is empty."), run: pick("whole") })
+            if (its && !one.beside) list.push({ label: nextTo, sign: gone ? "warning" : "plus", danger: gone > 0, likely: planned(one, "beside"),
+                about: before("beside") + (gone ? qsTr("Deletes what you marked, and uses %1.").arg(size(one.free)) : qsTr("Uses the %1 that are free. Nothing is erased.").arg(size(one.free))), run: pick("beside") })
+            list.push({ label: its ? qsTr("Use the whole disk") : qsTr("Use this disk"), sign: its ? "warning" : "disk", danger: its !== "", likely: planned(one, "whole"),
+                about: before("whole") + (one.has.length ? qsTr("Erases %1 and every file on this disk.").arg(its) : its ? qsTr("Erases every file on this disk.") : qsTr("It is empty.")), run: pick("whole") })
             if (its && whyNotBeside(one)) list.push({ kind: "says", label: nextTo, sign: "info", about: whyNotBeside(one) })
         }
         if (!usable.length) list.push({ kind: "says", sign: "warning", label: qsTr("There is no disk here that Crumpet OS can go on.") }, again)
         // They are shown, so that nobody looks for one that seems to be missing.
         const others = installer.disks.filter(one => one.why)
         if (others.length) list.push({ kind: "head", label: qsTr("Cannot be used") }, ...others.map(one => ({ kind: "says", sign: "disk", label: named(one), about: whyNot(one.why) })))
+        const chosen = chosenLines()
+        list.push({ kind: "head", label: "" }, { kind: "go", label: qsTr("Advanced"), sign: "settings", about: chosen.length ? chosen.join("\n") : qsTr("Partitions, a passphrase, how it starts, a terminal"), run: () => window.open("advanced") })
         return list
     }
+    /// What was changed there, in words.
+    function chosenLines() {
+        return [...(wants.files ? [qsTr("Space for your files") + ": " + qsTr("At most %1").arg(size(wants.files * 1e9))] : []),
+            ...(wants.passphrase ? [qsTr("A passphrase at every start")] : []),
+            ...(wants.first ? [] : [qsTr("Does not start by itself")]),
+            ...(wants.menu ? [qsTr("Shows the start menu")] : []),
+            ...(wants.options ? [qsTr("Options for the kernel") + ": " + wants.options] : [])]
+    }
+    function advancedLines() {
+        const again = page => () => window.open(page), set = name => () => window.want(name, !window.wants[name])
+        return [
+            { kind: "head", label: qsTr("Disks") },
+            { kind: "go", label: qsTr("Delete partitions"), sign: "bin", about: wants.remove.length ? qsTr("Marked: %1").arg(wants.remove.length) : qsTr("Makes room next to what you keep."), run: again("parts") },
+            { kind: "switch", label: qsTr("Disks plugged in from outside"), sign: "drive", about: qsTr("To have Crumpet OS on a USB disk, for example."), value: wants.outside, run: () => { const on = !window.wants.outside; window.want("outside", on); window.want("first", !on) } },
+            { kind: "go", label: qsTr("Space for your files"), sign: "folder", about: wants.files ? qsTr("At most %1").arg(size(wants.files * 1e9)) : qsTr("All that is free"), run: again("room") },
+            { kind: "switch", label: qsTr("A passphrase at every start"), sign: "lock", about: qsTr("Nobody can read your files without it, also not from a stolen device. It needs a keyboard. If you forget it, the files are lost."), value: wants.passphrase !== "", run: () => window.wants.passphrase ? window.want("passphrase", "") : window.askPassphrase("") },
+            { kind: "head", label: qsTr("Starting") },
+            { kind: "switch", label: qsTr("Start Crumpet OS by itself"), sign: "power", about: qsTr("Without this, choose it in the device's start menu."), value: wants.first, run: set("first") },
+            { kind: "switch", label: qsTr("Show the start menu"), sign: "list", about: qsTr("For 5 seconds at every start. Otherwise hold the space bar."), value: wants.menu, run: set("menu") },
+            { kind: "go", label: qsTr("Options for the kernel"), sign: "keyboard", about: wants.options || qsTr("Added to those that Crumpet OS has, also after updates."), run: () => window.askOptions() },
+            { kind: "head", label: qsTr("By hand") },
+            { kind: "go", label: qsTr("Open a terminal"), sign: "computer", about: qsTr("With administrator rights, and a keyboard. What you do there happens at once."), run: () => installer.then("shell") }]
+    }
+    function partLines() {
+        if (installer.looking) return [{ kind: "says", sign: "search", label: qsTr("One moment") }]
+        const list = []
+        for (const one of installer.disks.filter(one => !one.why && one.beside !== "old" && one.parts.some(part => part.uuid))) {
+            list.push({ kind: "head", label: named(one) })
+            for (const part of one.parts.filter(part => part.uuid)) {
+                const on = wants.remove.includes(part.uuid)
+                list.push({ kind: "switch", label: partName(part), about: part.what === "start" ? qsTr("Other systems on this disk start from here.") : part.label && part.what !== "other" ? part.what : "", sign: "bin", tint: on ? Look.bad : undefined, value: on,
+                    run: () => window.want("remove", on ? window.wants.remove.filter(id => id !== part.uuid) : [...window.wants.remove, part.uuid]) })
+            }
+        }
+        return list.length ? list : [{ kind: "says", sign: "info", label: qsTr("There are no partitions here that can be deleted.") }]
+    }
+    function askPassphrase(first) {
+        keyboard.from = lines
+        keyboard.ask({ title: first ? qsTr("The same passphrase once more") : qsTr("A passphrase, 8 characters or more"), about: first ? "" : qsTr("With letters, digits and signs of an English keyboard: at the start, no other one is known yet."),
+            secret: true, least: 8, leads: true, finish: qsTr("Done"), done: text => {
+                if (!window.plain(text)) window.trouble = qsTr("Only letters, digits and signs of an English keyboard work there.")
+                else if (!first) { window.askPassphrase(text); return }
+                else if (first !== text) window.trouble = qsTr("Those were not the same. Try again.")
+                else { window.trouble = ""; window.want("passphrase", text) }
+                turned.restart()
+            } })
+    }
+    function askOptions() {
+        keyboard.from = lines
+        keyboard.ask({ title: qsTr("Options for the kernel"), text: wants.options, leads: true, finish: qsTr("Done"), done: text => {
+            if (plain(text) && text.length <= 500) { window.trouble = ""; window.want("options", text.trim()) }
+            else window.trouble = qsTr("Only letters, digits and signs of an English keyboard work there.")
+            turned.restart()
+        } })
+    }
     function checkLines() {
-        const go = { label: careful ? qsTr("Erase and install") : qsTr("Install"), sign: careful ? "warning" : "check", danger: careful, run: () => window.install() }
+        const go = { label: careful ? how === "beside" ? qsTr("Delete and install") : qsTr("Erase and install") : qsTr("Install"), sign: careful ? "warning" : "check", danger: careful, run: () => window.install() }
         const other = { label: qsTr("Choose something else"), sign: "undo", run: () => window.open("where") }
         const its = onIt(disk), list = [{ kind: "says", sign: "disk", label: named(disk) }]
-        if (careful) list.push({ kind: "says", sign: "bin", tint: Look.bad, label: qsTr("Will be erased: %1").arg(its), about: qsTr("With all of its files, apps and settings.") })
-        if (how === "beside") list.push({ kind: "says", sign: "check", label: qsTr("Stays as it is: %1").arg(its) })
+        if (how === "beside" && careful) list.push({ kind: "says", sign: "bin", tint: Look.bad, label: qsTr("Will be deleted, with all files there"), about: goneOn(disk).map(partName).join("\n") })
+        if (how === "whole" && careful) list.push({ kind: "says", sign: "bin", tint: Look.bad, label: qsTr("Will be erased: %1").arg(its), about: qsTr("With all of its files, apps and settings.") })
+        if (how === "beside" && leftOn(disk)) list.push({ kind: "says", sign: "check", label: qsTr("Stays as it is: %1").arg(leftOn(disk)) })
         const rest = installer.disks.filter(one => one.id !== disk.id)
         if (rest.length) list.push({ kind: "says", sign: "check", label: qsTr("Other disks stay as they are"), about: rest.map(named).join("\n") })
         if (how === "beside" && disk.locked) list.push({ kind: "says", sign: "lock", label: qsTr("Have your BitLocker key at hand"), about: qsTr("Windows may ask for it once. You find it in your Microsoft account.") })
+        const chosen = chosenLines()
+        if (chosen.length) list.push({ kind: "says", sign: "settings", label: qsTr("Advanced"), about: chosen.join("\n") })
         // OK pressed once too often must not erase anything.
         return [...list, ...(careful ? [other, go] : [go, other])]
     }
     function install() {
         began = now = Date.now()
         open("work")
-        installer.put(disk, how, setup.language, aloud.on)
+        installer.put(disk, how, setup.language, aloud.on, more(how))
     }
 
     Connections {
         target: installer
-        function onLooked() { if (window.page === "where" && !installer.looking) window.turn() }
+        function onLooked() {
+            if (installer.looking) return
+            if (!window.plan && installer.plan && Object.keys(installer.plan).length) {
+                window.follow(installer.plan)
+                // Those disks were looked at without it.
+                if (window.page === "where") { window.look(); return }
+            }
+            if (window.page === "where" || window.page === "parts") window.turn()
+        }
+        function onBack() { window.look() }
         function onDone(notes) { window.notes = notes; window.open("done") }
         function onFailed(what, why, detail) {
             if (what === "put") { window.failure = { why: why, detail: detail }; window.open("failed") }
@@ -259,7 +391,7 @@ Window {
                     model: window.pages.length
                     Rectangle {
                         required property int index
-                        readonly property bool here: index === window.pages.indexOf(window.page)
+                        readonly property bool here: index === window.pages.indexOf(window.advancedPages.includes(window.page) ? "where" : window.page)
                         width: (here ? 44 : 14) * Look.u; height: 14 * Look.u; radius: height / 2
                         color: here ? Look.accent : "#40ffffff"
                         Behavior on width { NumberAnimation { duration: Look.smooth } }
@@ -304,7 +436,7 @@ Window {
         Rectangle {
             id: backButton
             objectName: "back"
-            visible: ["what", "where", "check"].includes(window.page) && !window.leaving
+            visible: ["what", "where", "check", ...window.advancedPages].includes(window.page) && !window.leaving
             anchors { left: parent.left; leftMargin: words.anchors.leftMargin; bottom: parent.bottom; bottomMargin: 48 * Look.u }
             width: backWords.width + 100 * Look.u; height: 84 * Look.u; radius: height / 2
             color: "#1affffff"
@@ -344,5 +476,7 @@ Window {
         onPointChanged: { if (!from) from = point.position; else if (Math.hypot(point.position.x - from.x, point.position.y - from.y) > 20) window.touched = true }
     }
     TapHandler { onPressedChanged: window.touched = true }
-    Component.onCompleted: { if (!setup.language) setup.setLanguage("en"); turn() }
+    Keyboard { id: keyboard; knows: setup }
+    // For what was chosen when the stick was made.
+    Component.onCompleted: { if (!setup.language) setup.setLanguage("en"); turn(); look() }
 }

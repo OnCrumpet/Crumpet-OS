@@ -105,7 +105,8 @@ Publishing the draft is a person's decision, and sends it to devices. No release
 published yet: licence and codec questions about the packages come first. The copy of the
 packages is in the draft too, and the same questions apply to it.
 
-Each edition has four files in a release, and a copy of its packages:
+Each edition has four files in a release, and a copy of its packages. `crumpet-os.json` says what there is, for
+[programs that install it](docs/FROM-MARKET.md):
 
 | File | For |
 |---|---|
@@ -129,7 +130,7 @@ Once there is a release:
    the last page, which shows what would go and what stays.
 
 It goes on a whole disk, or into free space next to Windows or another Linux: see
-[docs/INSTALLING.md](docs/INSTALLING.md).
+[docs/INSTALLING.md](docs/INSTALLING.md). Partitions, a passphrase, options for the kernel and a terminal are there under "Advanced".
 
 The first start takes the rest of the disk for a second system and people's files.
 

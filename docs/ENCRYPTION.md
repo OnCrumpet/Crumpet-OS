@@ -5,9 +5,24 @@ encrypted from the first start. That is for **erasing**: only the key has to be 
 seconds on any disk, also on a hard disk that would otherwise keep old files until something else is
 written over them.
 
-**It does not protect a stolen device.** The key is locked with the word `crumpet`, which is no secret, so
-the device starts without asking. Whoever has the disk can open it. LUKS has room for more keys, so a PIN
-or a security chip could take that word's place later, without encrypting anything again.
+**It does not protect a stolen device**, unless a passphrase was chosen while installing. The key is locked with the
+word `crumpet`, which is no secret, so the device starts without asking. Whoever has the disk can open it.
+
+## With a passphrase
+
+The [installer](INSTALLING.md) offers it under "Advanced". The key is then locked with that instead, and made slow to
+guess (argon2id, 512 MB).
+
+- It is asked for at every start, in plain letters on the screen. That needs a keyboard, and takes it as an English one,
+  as what the person set is among the files that are still locked.
+- The start waits for as long as it takes, and only then counts how long the rest of it may take.
+- Switching the device off twice at that question, right after an update, can take it back to the version before. The
+  files are not touched by that.
+- It protects the files, not the system: that is the same on every device, and someone who had the device in their hands
+  could have put another one there. Whether the system is ours would take Secure Boot, which is not there yet.
+- Erasing the device takes the passphrase away with the files. What is made anew starts without asking.
+- It cannot be changed in Settings yet. In a terminal: `sudo cryptsetup luksChangeKey PARTITION`, twice, as the key is
+  there twice.
 
 ## How it works
 
@@ -31,7 +46,7 @@ or a security chip could take that word's place later, without encrypting anythi
 For rescuing files from a device that does not start any more, on any Linux with `cryptsetup`:
 
 ```sh
-sudo cryptsetup open /dev/disk/by-partlabel/crumpet-data files   # the passphrase is: crumpet
+sudo cryptsetup open /dev/disk/by-partlabel/crumpet-data files   # the passphrase is: crumpet, or your own
 sudo mount -o ro /dev/mapper/files /mnt                          # homes are in /mnt/home
 ```
 

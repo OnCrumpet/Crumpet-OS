@@ -39,7 +39,13 @@ second=$(second_system "$disk" "$root_type" "$here") || exit
 data=$(parts '.name == "crumpet-data" or .name == "crumpet-new"') || exit
 if [ "$(/usr/lib/systemd/systemd-factory-reset status)" = on ]; then
   # Outside the initrd it leaves a requested factory reset alone, unless it is told.
-  options+=(--factory-reset=yes) missing+=(--definitions="$plans/data")
+  options+=(--factory-reset=yes)
+  # No larger than it was: whoever left room on the disk while installing wants to keep it.
+  again=/run/crumpet-data-again
+  rm -rf $again && cp -r "$plans/data" $again || exit
+  size=$(sfdisk --json "$disk" | jq '.partitiontable | [(.sectorsize // 512) * (.partitions[] | select(.name == "crumpet-data" or .name == "crumpet-new") | .size)] | max // empty') || exit
+  [ -z "$size" ] || echo "SizeMaxBytes=$size" >> $again/20-data.conf
+  missing+=(--definitions=$again)
   # It only takes the partition out of the list. If the power goes now, the next start comes here again.
   /usr/lib/crumpet-os/data forget
   for number in $data; do mark "$disk" "$number" "type=$(made_up data)" || exit; done

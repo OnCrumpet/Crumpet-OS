@@ -6,7 +6,7 @@
 set -uo pipefail
 [ "$(id -u)" = 0 ] || { echo "This needs root, for loop devices."; exit 1; }
 top=$(dirname "$(dirname "$(readlink -f "$0")")")
-for one in sfdisk systemd-repart jq losetup mdir mkfs.vfat mkfs.ext4 mkfs.ntfs; do command -v $one > /dev/null || { echo "$one is missing."; exit 1; }; done
+for one in sfdisk systemd-repart jq losetup mdir mkfs.vfat mkfs.ext4 mkfs.ntfs mkfs.btrfs cryptsetup ukify; do command -v $one > /dev/null || { echo "$one is missing."; exit 1; }; done
 # Not in /tmp, which is in memory and can be too small for all the disks.
 export WORK; WORK=$(mktemp -d "${TMPDIR:-/var/tmp}/crumpet-installer.XXXXXX")
 loops=()
@@ -18,10 +18,14 @@ stub() { cat > "$WORK/bin/$1"; chmod +x "$WORK/bin/$1"; }
 for one in sfdisk systemd-repart bootctl; do
   run=$(command -v $one); [ $one != bootctl ] || run=true
   stub $one <<< "#!/bin/bash
+echo \"$one \$*\" >> \"\$WORK/did\"
 at() { [ ! -e \"\$WORK/cut\" ] || { read -r when what < \"\$WORK/cut\"; [[ \$when != \$1 || \"$one \$*\" != *\"\$what\"* ]] || { kill -9 -- -\$(cat \"\$WORK/pid\"); exit 9; }; }; }
 at before \"\$@\"; $run \"\$@\"; ok=\$?; at after \"\$@\"; exit \$ok"
 done
 stub findmnt <<< $'#!/bin/bash\ncat "$WORK/root"'
+stub lsblk <<< "#!/bin/bash
+[ ! -e \"\$WORK/usb\" ] || [ \"\$*\" != \"-dno TRAN \$(cat \"\$WORK/usb\" 2>/dev/null)\" ] || { echo usb; exit; }
+exec $(command -v lsblk) \"\$@\""
 stub systemctl <<< $'#!/bin/bash\necho "$*" >> "$WORK/did"'
 # A disk that keeps something else than it was given: "spoil" says which partition, and the word there that changes.
 stub sync << 'S'
@@ -36,14 +40,18 @@ S
 echo $'IMAGE_VERSION=9' > "$WORK/os-release"
 mkdir "$WORK/lib/install.d"
 for plan in 00-esp 10-root; do sed 's/^\(Size.*=\).*/\164M/' "$top/mkosi.extra/usr/lib/crumpet-os/install.d/$plan.conf" > "$WORK/lib/install.d/$plan.conf"; done
+cp -r "$top/mkosi.extra/usr/lib/crumpet-os/partitions" "$WORK/lib/"
+sed -i 's/^\(SizeM.*=\)6G/\164M/; s/^SizeMinBytes=4G/SizeMinBytes=120M/' "$WORK"/lib/partitions/*/*.conf
 sed -i "s,/run/crumpet-install,$WORK/run,; s/%A/9/" "$WORK"/lib/install.d/*
-for script in installing installer; do
+for script in installing installer data; do
   sed "s,/usr/lib/crumpet-os,$WORK/lib,g; s,/usr/lib/os-release,$WORK/os-release,; s,/run/crumpet-install,$WORK/run,
     s/== \"disk\" && \$1 !~ .zram|loop|ram./== \"loop\"/; s/echo 3 > .proc.sys.vm.drop_caches/true/
-    s/1 << 30/1 << 20/; s/20 << 30/200 << 20/; s/32 << 30/300 << 20/; s/steady 3/steady 1/" "$top/mkosi.extra/usr/lib/crumpet-os/$script" > "$WORK/lib/$script"
+    s/1 << 30/1 << 20/; s/20 << 30/200 << 20/; s/32 << 30/300 << 20/; s/steady 3/steady 1/; s/1000000000/1000000/
+    s,/run/crumpet-os,$WORK/crypt," "$top/mkosi.extra/usr/lib/crumpet-os/$script" > "$WORK/lib/$script"
 done
 # Only the disks of this test: whoever runs it may have others.
 echo 'all_disks() { cat "$WORK/disks"; }' >> "$WORK/lib/installing"
+chmod +x "$WORK/lib/data"
 export PATH=$WORK/bin:$PATH
 
 esp=C12A7328-F81F-11D2-BA4B-00A0C93EC93B root=4F68BCE3-E8CD-4DB1-96E7-FBCAF984B709
@@ -70,8 +78,8 @@ ask() { setsid -w bash -c 'echo $$ > "$WORK/pid"; exec bash "$WORK/lib/installer
 only() { printf '%s\n' "$@" > "$WORK/disks"; }
 look() { ask '{"do": "look"}' | jq -c ".disks[] | select(.id == \"$1\")"; }
 seen() { look "$1" | jq -r .seen; }
-put() { # DISK HOW [SEEN]
-  ask "$(jq -nc --arg d "$1" --arg h "$2" --arg s "${3:-$(seen "$1")}" '{do: "put", disk: $d, how: $h, seen: $s, language: "de", aloud: true}')" > "$WORK/said" 2>/dev/null
+put() { # DISK HOW [SEEN] [MORE, as JSON]
+  ask "$(jq -nc --arg d "$1" --arg h "$2" --arg s "${3:-$(seen "$1")}" '{do: "put", disk: $d, how: $h, seen: $s, language: "de", aloud: true} + $ARGS.positional[0]' --jsonargs "${4:-{\}}")" > "$WORK/said" 2>/dev/null
   tail -n 1 "$WORK/said" | jq -r 'if .done then "done" else .failed // "cut" end'
 }
 table() { $real_sfdisk --json "$1" | jq -c '.partitiontable.partitions[] | [.start, .size, .type, .uuid, .name]'; }
@@ -170,6 +178,66 @@ disk 800M "label: gpt"; only "$new"; is "but a list with nothing in it is" "$(wh
 disk 100M; only "$new"; is "too small a disk" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "small changed"
 both 900M; mount "${new}p4" "$WORK/m"; only "$new"; is "one in use" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "used changed"; umount "$WORK/m"
 disk 800M; only "$new" "$empty"; is "another disk has Crumpet OS" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "elsewhere changed"
+
+# --- What is under "Advanced"
+
+id_of() { $real_sfdisk --part-uuid "$1" "$2"; }
+name_of() { $real_sfdisk --json "$1" | jq -r --arg n "$2" '.partitiontable.partitions[] | select(.name == $n) | .node'; }
+both 500M; only "$new"; id=$(id_of "$new" 3) gone="{\"remove\": [\"$(id_of "$new" 3)\"]}"
+sed -i 's/300 << 20/200 << 20/' "$WORK/lib/installer"
+is "a partition that is to go counts as free" "$(ask "{\"do\": \"look\", \"remove\": [\"$id\"]}" | jq -r '.disks[0] | "\(.beside) \(.free > 200000000)"')" " true"
+is "  but only when asked" "$(look "$new" | jq -r '"\(.beside) \([.parts[] | select(.files == "ntfs") | .uuid] | join(" "))"')" "room ${id,,}"
+others=$(table "$new" | grep -vi "$id") bytes=$(cat "$new"p[124] | sha256sum)
+mount "${new}p3" "$WORK/m" 2>/dev/null || mount -t ntfs3 "${new}p3" "$WORK/m"
+is "  and not one in use" "$(put "$new" beside "" "$gone")" changed; umount "$WORK/m"
+is "  then Crumpet OS takes its place" "$(put "$new" beside "" "$gone") $(right "$new")" "done $all_there"
+is "  and nothing of the others changed" "$(table "$new" | grep -E 'EFI system|other|'$reserved)$(cat "$new"p[124] | sha256sum)" "$others$bytes"
+both 500M; only "$new"
+is "one that is not on that disk cannot go" "$(put "$new" beside "" "$gone")" changed; kept "$new"
+sed -i 's/200 << 20/300 << 20/' "$WORK/lib/installer"
+
+# As from a system that runs on that disk.
+both 900M; only "$new"; mount -o ro "${new}p4" "$WORK/m"
+is "from the system that is there, beside it" "$(put "$new" beside)" done; umount "$WORK/m"
+is "  with all that it needs to start" "$(right "$new")" "$all_there"; kept "$new"
+
+disk 1500M; only "$new"
+is "the partition for files can be smaller" "$(put "$new" whole "" '{"files": 300}')" done
+is "  and the rest stays free" "$(table "$new" | jq -r '"\(.[4]) \(.[2] | ascii_downcase) \(.[1] * 512 / 1000000 | floor)"' | tail -n 2 | xargs)" \
+  "_empty ${root,,} 67 crumpet-new 4d21b016-b534-45c2-a9fb-5c16e091fd2d 299"
+is "  but not too small" "$(put "$new" whole "" '{"files": 7}') $(put "$new" whole "" '{"files": "1;x"}')" "what what"
+both 900M; only "$new"; echo "after systemd-repart" > "$WORK/cut"
+is "the power goes with all four half made" "$(put "$new" beside "" '{"files": 200}')" cut; rm "$WORK/cut"; umount "$WORK"/run/* 2>/dev/null; partx -u "$new"; udevadm settle
+is "  and they are all made again" "$(what "$new" | cut -d'|' -f2) $(put "$new" beside) $(table "$new" | wc -l)" "Windows,Linux done 6"; kept "$new"
+
+disk 1500M; only "$new"
+is "with a passphrase" "$(put "$new" whole "" '{"passphrase": "two words %s\\"}') $(right "$new")" "done $all_there"
+files=$(name_of "$new" crumpet-data)
+opens() { printf %s "$1" | cryptsetup open --test-passphrase --key-file - "$files" 2>/dev/null && echo yes || echo no; }
+is "  only that one opens the files" "$(opens 'two words %s\') $(opens crumpet) $(opens 'two words')" "yes no no"
+is "  which the first start asks for" "$(cryptsetup luksDump "$files" | awk '/^Subsystem:/ {print $2}')" crumpet-asks
+is "  both copies of the key are hard to guess" "$(cryptsetup luksDump "$files" | grep -c argon2id)" 2
+is "  it is nowhere in the clear" "$(grep -c "two words" "$new" "$WORK/said" "$WORK/run/log" | cut -d: -f2 | xargs)" "0 0 0"
+is "  nor still open" "$(ls /dev/mapper | grep -c crumpet)" 0
+printf 'two words %%s\\' | cryptsetup open --key-file - "$files" crumpet-test && mount /dev/mapper/crumpet-test "$WORK/m"
+is "  and the place for everyone's files is there" "$(ls "$WORK/m/home")" crumpet; umount "$WORK/m"; cryptsetup close crumpet-test
+is "one that no keyboard has at the start is refused" "$(put "$new" whole "" '{"passphrase": "größer"}') $(put "$new" whole "" '{"passphrase": "a\nb"}')" "what what"
+
+disk 800M; only "$new"; : > "$WORK/did"
+is "options for the kernel, and a start menu" "$(put "$new" whole "" '{"options": "mitigations=off a=\"b c\"", "menu": 5, "first": false}')" done
+is "  which the page then tells" "$(tail -n 1 "$WORK/said" | jq -c .notes)" '["chosen"]'
+is "  the firmware's list stays as it is" "$(grep -o "variables=[a-z]*" "$WORK/did")" variables=no
+mount "${new}p1" "$WORK/m"
+is "  the options come with every version" "$(objcopy -O binary --only-section=.cmdline --set-section-flags .cmdline=alloc "$WORK"/m/loader/addons/*.addon.efi /dev/stdout | tr -d '\0')" 'mitigations=off a="b c"'
+is "  and the menu shows" "$(xargs < "$WORK/m/loader/loader.conf")" "own timeout 5"; umount "$WORK/m"
+disk 800M; only "$new"; echo "$new" > "$WORK/usb"
+is "a disk outside" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "outside changed"
+is "  can be taken by who wants that" "$(ask '{"do": "look", "outside": true}' | jq -r .disks[0].why) $(put "$new" whole "" '{"outside": true}')" " done"; rm "$WORK/usb"
+
+plan() { mount "${stick}p1" "$WORK/m"; printf %s "$1" > "$WORK/m/crumpet-plan.json"; umount "$WORK/m"; ask '{"do": "look"}' | jq -c .plan; }
+is "what was chosen when the stick was made" "$(plan '{"format": 1, "language": "fr", "passphrase": "x"}')" '{"format":1,"language":"fr"}'
+disk 800M; only "$new"; is "  does not come along to the device" "$(put "$new" whole) $(right "$new")" "done $all_there"
+is "  nor does it matter if it is broken, or newer" "$(plan '{"format": 1') $(plan '{"format": 2}')" "null null"
 
 # What the first start takes over from the installer, from the start files to the settings.
 takes() { # LINES [WHERE THE NEW FILE WOULD GO]

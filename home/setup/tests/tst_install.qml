@@ -38,9 +38,12 @@ Item {
         signal moved
         signal done(var notes)
         signal failed(string what, string why, string detail)
-        function look() { asked = [...asked, "look"]; looking = true; looked() }
+        signal back
+        property var plan: ({})
+        property var more: ({})
+        function look(how) { asked = [...asked, "look"]; more = how; looking = true; looked() }
         function found(...all) { disks = all; looking = false; looked() }
-        function put(disk, how, language, aloud) { asked = [...asked, ["put", disk.id, how, disk.seen, language, aloud].join(" ")]; at = "writing" }
+        function put(disk, how, language, aloud, extra) { more = extra; asked = [...asked, ["put", disk.id, how, disk.seen, language, aloud].join(" ")]; at = "writing" }
         function then(what) { asked = [...asked, what] }
     }
     function disk(id, more) { return Object.assign({ id: id, name: id, size: 1e12, has: [], parts: [], seen: "seen-" + id, why: "", other: false, locked: false, free: 1e12, beside: "old" }, more) }
@@ -56,7 +59,9 @@ Item {
         function init() {
             setup.language = "en"; aloud.on = false
             installer.asked = []; installer.disks = []; installer.looking = false; installer.percent = 0; installer.at = ""
+            installer.plan = {}
             window = createTemporaryObject(whole, top)
+            installer.found(); installer.asked = []
             window.unread = 50
             window.toRead = 300
             lines = within(window.contentItem, one => one.objectName === "lines")
@@ -155,6 +160,86 @@ Item {
             tryCompare(installer, "asked", ["try"])
             installer.failed("try", "try", "")
             verify(window.trouble !== "" && labels().includes("Turn off"))
+        }
+        readonly property var two: ({ has: ["Windows"], parts: [{ uuid: "s", size: 1e8, what: "start", files: "vfat", label: "" }, { uuid: "w", size: 5e11, what: "Windows", files: "ntfs", label: "System" }, { uuid: "g", size: 3e11, what: "Windows", files: "ntfs", label: "Games" }], free: 1e9, beside: "room" })
+        function open(...labels) { for (const label of labels) choose(label) }
+        function test_nobodyIsAskedAboutWhatIsAdvanced() {
+            toWhere(disk("a", {}))
+            choose("Use this disk"); press(Qt.Key_Return)
+            compare(installer.more, {})
+        }
+        function test_aMarkedPartitionGoesAndTheOthersStay() {
+            toWhere(disk("a", two))
+            open("Advanced", "Delete partitions", "Games, ntfs, 300 GB")
+            press(Qt.Key_Escape); press(Qt.Key_Escape)
+            compare(window.page, "where")
+            compare(installer.more.remove, ["g"])
+            installer.found(disk("a", Object.assign({}, two, { free: 3.01e11, beside: "" })))
+            choose("Next to Windows")
+            compare(window.heading, "Delete these partitions?")
+            compare(lines.list.find(one => one.label.startsWith("Will be deleted")).about, "Games, ntfs, 300 GB")
+            verify(labels().includes("Stays as it is: Windows"))
+            compare(labels()[lines.currentIndex], "Choose something else") // OK once too often deletes nothing.
+            choose("Delete and install")
+            compare(puts(), ["put a beside seen-a de false"])
+            compare(installer.more, { remove: ["g"] })
+        }
+        function test_theWholeDiskNeedsNoMarks() {
+            toWhere(disk("a", two))
+            window.want("remove", ["g"])
+            choose("Use the whole disk"); choose("Erase and install")
+            compare(installer.more, {})
+        }
+        function type(text) { for (const one of text) keyClick(one); keyClick(Qt.Key_Return) }
+        function test_aPassphraseIsTypedTwice() {
+            toWhere(disk("a", {}))
+            open("Advanced", "A passphrase at every start")
+            type("two words"); type("two wordz")
+            compare(window.wants.passphrase, "")
+            verify(window.trouble !== "")
+            choose("A passphrase at every start")
+            type("two words"); type("two words")
+            compare(window.wants.passphrase, "two words")
+            compare(window.trouble, "")
+            choose("A passphrase at every start") // Off again.
+            compare(window.wants.passphrase, "")
+        }
+        function test_whatWasChosenIsSaidAndTaken() {
+            toWhere(disk("a", {}))
+            open("Advanced", "Show the start menu", "Disks plugged in from outside", "Space for your files")
+            compare(window.page, "room")
+            choose("At most 64 GB")
+            press(Qt.Key_Escape)
+            compare(installer.more, { remove: [], outside: true })
+            installer.found(disk("a", {}))
+            choose("Use this disk")
+            compare(lines.list.find(one => one.label === "Advanced").about, "Space for your files: At most 64 GB\nDoes not start by itself\nShows the start menu")
+            press(Qt.Key_Return)
+            compare(installer.more, { outside: true, files: 64, first: false, menu: 5 })
+        }
+        function test_afterTheTerminalTheDisksAreLookedAtAgain() {
+            toWhere(disk("a", {}))
+            open("Advanced", "Open a terminal")
+            installer.asked = []; installer.back()
+            compare(installer.asked, ["look"])
+        }
+        function test_aStickThatWasPreparedOnlyBeginsThere() {
+            installer.plan = { format: 1, language: "de", how: "whole", disk: { serial: "S2" }, files: 64, first: "no", options: "a\nb", passphrase: "x" }
+            installer.looking = true; installer.found()
+            compare(setup.language, "de")
+            compare(window.more("whole"), { files: 64 })
+            choose("de"); choose("Install Crumpet OS")
+            installer.found(disk("a", windows), disk("b", Object.assign({}, windows, { serial: "S2" })))
+            const before = () => lines.list.filter(one => one.about && one.about.startsWith("You chose this before."))
+            compare(lines.currentIndex, lines.list.indexOf(before()[0]))
+            // Two that say the same of themselves: nobody knows which one was meant.
+            installer.found(disk("b", { serial: "S2" }), disk("c", { serial: "S2" }))
+            compare(before().length, 0)
+            installer.found(disk("a", windows), disk("b", Object.assign({}, windows, { serial: "S2" })))
+            press(Qt.Key_Return)
+            compare([window.page, window.disk.id, window.how], ["check", "b", "whole"])
+            press(Qt.Key_Return)
+            compare(puts(), [])
         }
         function test_aFailureLeadsBackToTheDisks() {
             toWhere(disk("a", {}))

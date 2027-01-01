@@ -6,10 +6,20 @@
 #   {"do": "look"}      the disks, what is on them, and what can be done with each
 #   {"do": "put", "disk": PATH, "how": "whole" or "beside", "seen": SEEN, "language": "de", "aloud": true}
 #                       says how far it is, and at last {"done": true} or {"failed": WHY}
+#   {"do": "shell"}     a terminal with administrator's rights on the screen, until it is left
 #   {"do": "try"}       starts again from the stick, without touching the device
 #   {"do": "restart"}   {"do": "off"}
 #
 # "seen" is what "look" said of that disk. If anything on it is different by then, nothing is done.
+#
+# For who wants more, all of it can be left out (docs/INSTALLING.md, "Advanced"):
+#   in both   "remove": [UUID...]   partitions to delete. The room that is left counts with them gone
+#             "outside": true       disks that are plugged in from outside can be taken too
+#   in "put"  "files": GB           the most that the partition for files takes, and the rest stays free
+#             "passphrase": TEXT    asked for at every start, and the files cannot be read without it
+#             "first": false        does not put it first in the firmware's list
+#             "menu": SECONDS       how long the start menu shows
+#             "options": TEXT       more options for the kernel, also after updates
 set -uo pipefail
 . /usr/lib/crumpet-os/installing
 # If the screens break down, what was begun is still finished.
@@ -29,7 +39,7 @@ beside_why_not() { # DISK
   elif is_raid "$1"; then echo raid
   elif found_on "$1" | grep -qx "Crumpet OS"; then echo ours
   # Updates could not tell its second system from ours (docs/DUAL-BOOT.md).
-  elif sfdisk --json "$1" | jq -e '[.partitiontable.partitions[]? | select(.name == "_empty")] != []' > /dev/null; then echo ours
+  elif sfdisk --json "$1" | jq -e --arg half $half_any --arg removing "$removing" "$goes"'[.partitiontable.partitions[]? | select(.name == "_empty" and (goes | not))] != []' > /dev/null; then echo ours
   elif [ "$free" -lt $least_beside ]; then echo room
   fi
 }
@@ -71,22 +81,29 @@ look() {
     why=$(why_not "$disk")
     other=$(ours_elsewhere "$disk"); [ -n "$why" ] || [ -z "$other" ] || why=elsewhere
     beside=$(beside_why_not "$disk")
-    lsblk -Jbo NAME,TYPE,FSTYPE,PARTTYPE,PARTLABEL,START,SIZE "$disk" |
+    lsblk -Jbo NAME,TYPE,FSTYPE,PARTTYPE,PARTLABEL,PARTUUID,LABEL,START,SIZE "$disk" |
       jq -c --arg id "$disk" --arg name "$(model_of "$disk")" --arg why "$why" --arg beside "$beside" --arg free "$(largest_free "$disk")" \
-        --arg seen "$(seen "$disk")" --arg has "$(found_on "$disk")" --arg fast "$(name ROTA "$disk")" --arg something "$(has_something "$disk")" --arg a $half_start --arg b $half_system '
+        --arg seen "$(seen "$disk")" --arg has "$(removing=; found_on "$disk")" --arg serial "$(name SERIAL "$disk")" --arg fast "$(name ROTA "$disk")" --arg something "$(has_something "$disk")" --arg half $half_any '
         def windows: ["e3c9e316-0b5c-4db8-817d-f92df00215ae", "de94bba4-06d1-4d40-a16a-bfd50179d6ac"];
         ($has | split("\n") | map(select(. != ""))) as $has | .blockdevices[0] as $disk |
-        [$disk.children // [] | sort_by(.start)[] | select(.type == "part") | select(.parttype != $a and .parttype != $b) |
+        [$disk.children // [] | sort_by(.start)[] | select(.type == "part") | select(.parttype // "" | startswith($half) | not) |
           (.partlabel // "") as $label | (.fstype // "") as $files |
-          {size, what: (if ($label | test("^crumpet-")) or ($label == "_empty" and ($has | index("Crumpet OS"))) then "Crumpet OS"
+          {size, uuid: (.partuuid // ""), files: $files, label: (.label // .partlabel // ""), what: (if ($label | test("^crumpet-")) or ($label == "_empty" and ($has | index("Crumpet OS"))) then "Crumpet OS"
             elif $files == "BitLocker" or (.parttype as $type | windows | index($type)) or ($files == "ntfs" and ($has | index("Windows"))) then "Windows"
             elif $files | test("^(ext[234]|btrfs|bcachefs|xfs|f2fs|zfs_member|crypto_LUKS|LVM2_member|linux_raid_member|swap)$") then "Linux"
             elif .parttype == "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" then "start" else "other" end)}] as $parts |
-        {id: $id, name: $name, size: $disk.size, turns: ($fast == "1"), $has, $parts, seen: $seen, why: $why,
+        {id: $id, name: $name, $serial, size: $disk.size, turns: ($fast == "1"), $has, $parts, seen: $seen, why: $why,
           other: ($has == [] and ($parts != [] or $disk.fstype != null or $something == "yes")),
           locked: ([$disk.children[]? | .fstype == "BitLocker"] | any),
           free: ($free | tonumber? // 0), beside: $beside}'
-  done | jq -sc --arg version "$IMAGE_VERSION" '{disks: ., version: $version}'
+  done | jq -sc --arg version "$IMAGE_VERSION" --argjson plan "$(plan)" '{disks: ., version: $version, plan: $plan}'
+}
+
+# What somebody chose before, in Crumpet Market for example, when the stick was made. It only says what the pages
+# begin with: whoever is at the device still sees the disk, and presses the button.
+plan() {
+  local file=$work/stick/crumpet-plan.json
+  [ -s "$file" ] && [ "$(stat -c %s "$file")" -lt 65536 ] && jq -ce 'select(.format == 1) | del(.passphrase)' "$file" 2>/dev/null || echo null
 }
 
 # How much was written to, or read from, a disk since it was first asked.
@@ -103,24 +120,50 @@ watch() {
 }
 at() { tell --arg at "$1" --argjson percent "$2" '{at: $at, percent: $percent}'; }
 
-put() { # DISK HOW SEEN LANGUAGE ALOUD
-  local disk= one bytes watching notes=()
+# What was chosen under "Advanced", into the start files.
+advanced_files() { # OPTIONS MENU
+  [ -z "$2" ] || { sed -i '/^timeout /d' "$work/start/loader/loader.conf" && echo "timeout $2" >> "$work/start/loader/loader.conf"; } || return
+  [ -n "$1" ] || return 0
+  # systemd adds this to whatever version is started from there, so it outlives updates.
+  printf %s "$1" > "$work/options" && mkdir -p "$work/start/loader/addons" &&
+    ukify build --cmdline=@"$work/options" --output="$work/start/loader/addons/crumpet-options.addon.efi" > "$work/log" 2>&1
+}
+# Of the partitions that are to go: that they are on this disk, and nobody uses them.
+can_remove() { # DISK
+  local id part
+  for id in $removing; do
+    part=$(lsblk -nrpo NAME,PARTUUID "$1" | awk -v id="$id" '$2 == id {print $1}')
+    [ -b "$part" ] && [ -z "$(lsblk -nro MOUNTPOINTS "$part" | xargs)" ] && [ "$(lsblk -nro NAME "$part" | wc -l)" = 1 ] || return
+  done
+}
+
+put() { # DISK HOW SEEN LANGUAGE ALOUD FILES PASSPHRASE FIRST MENU OPTIONS
+  local disk= one bytes watching notes=() why files=$6 more=${10}
+  [[ $6 =~ ^([1-9][0-9]{0,5})?$ && $9 =~ ^([0-9]{1,3})?$ ]] || fail what
+  # Only what every keyboard has: it is typed before anything knows which one is there.
+  [[ $7$more != *[^\ -~]* && ${#7} -le 256 && ${#more} -le 500 ]] || fail what
+  [ -z "$files" ] || [ "$files" -ge 8 ] || fail what
+  [ -z "$7" ] || files=${files:-all}
   only_one -n || fail twice
   for one in $(all_disks); do [ "$one" != "$1" ] || disk=$one; done
   [ -n "$disk" ] && [ "$(seen "$disk")" = "$3" ] || fail changed
-  [ -z "$(why_not "$disk")$(ours_elsewhere "$disk")" ] || fail changed
+  why=$(why_not "$disk"); [ "$why" != used ] || [ "$2" != beside ] || why= # From the system that is there.
+  [ -z "$why$(ours_elsewhere "$disk")" ] && can_remove "$disk" || fail changed
   case $2 in whole) ;; beside) [ -z "$(beside_why_not "$disk")" ] || fail changed ;; *) fail changed ;; esac
 
   trap 'let_go' EXIT
   at writing 0
-  start_files || fail stick
+  start_files && advanced_files "$more" "$9" || fail stick "$(tail -n 3 "$work/log" 2> /dev/null)"
   # The first setup begins with these, and asks for the language only if someone goes back to it.
   [[ ! $4 =~ ^[a-z]{2}$ ]] || printf 'language=%s\naloud=%s\n' "$4" "$5" > "$work/start/crumpet-setup.conf"
   bytes=$(($(blockdev --getsize64 "$root") + $(du -sb "$work/start" | cut -f1)))
   watch 1 60 "$bytes" "$disk" 7 & watching=$!
-  write_to "$disk" "$2" || { kill $watching; fail write "$(tail -n 3 "$work/log")"; }
+  write_to "$disk" "$2" "$files" || { kill $watching; fail write "$(tail -n 3 "$work/log")"; }
   kill $watching; wait $watching 2> /dev/null
   new_parts "$disk" || fail write
+  if [ -n "$7" ]; then
+    printf '%s\n' "$7" | /usr/lib/crumpet-os/data make "$new_files" 2> "$work/log" || fail write "$(tail -n 3 "$work/log")"
+  fi
 
   at checking 60
   watch 60 95 "$(blockdev --getsize64 "$root")" "$disk" 3 & watching=$!
@@ -130,9 +173,21 @@ put() { # DISK HOW SEEN LANGUAGE ALOUD
 
   at starting 95
   real_types "$disk" && can_start || fail write "$(tail -n 3 "$work/log")"
-  start_first || notes+=(order)
+  start_first "$8" || notes+=(order)
+  [ "$8" = yes ] || notes+=(chosen)
   let_go || fail write
   tell '{done: true, notes: $ARGS.positional}' --args "${notes[@]}"
+}
+
+# On a screen of its own. Whoever has no keyboard must not be stuck there.
+shell() {
+  # shellcheck disable=SC2016
+  TERM=linux HOME=/root openvt --switch --wait --console=8 -- bash -c '
+    clear
+    echo "Crumpet OS $0: a terminal with administrator rights. What you do here happens at once."
+    echo "lsblk shows the disks, cfdisk changes partitions. \"exit\" goes back to the installer, which looks again."
+    echo; echo "Press Enter to begin. Without a keyboard, wait half a minute."
+    read -rt 30 && exec bash -l' "$IMAGE_VERSION"
 }
 
 # Whoever chose the stick in the start menu would get the system inside the device after a restart. Not every
@@ -146,10 +201,14 @@ stick_again() {
 
 read -r request || exit 0
 ask() { jq -r ".$1 // \"\"" <<< "$request"; }
+removing=$(jq -r '.remove // [] | .[] | strings | ascii_downcase | select(test("^[0-9a-f-]{36}$"))' <<< "$request")
+[ "$(ask outside)" != true ] || outside=yes
 case $(ask do) in
   look | put) mount_stick || fail stick ;;&
   look) look ;;
-  put) put "$(ask disk)" "$(ask how)" "$(ask seen)" "$(ask language)" "$([ "$(ask aloud)" = true ] && echo yes || echo no)" ;;
+  put) put "$(ask disk)" "$(ask how)" "$(ask seen)" "$(ask language)" "$([ "$(ask aloud)" = true ] && echo yes || echo no)" \
+    "$(ask files)" "$(ask passphrase)" "$(jq -r 'if .first == false then "no" else "yes" end' <<< "$request")" "$(jq -r '.menu // ""' <<< "$request")" "$(ask options)" ;;
+  shell) shell; tell '{done: true}' ;;
   try)
     bootctl set-oneshot crumpet-try.conf > /dev/null 2>&1 || fail try
     stick_again

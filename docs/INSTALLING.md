@@ -1,7 +1,8 @@
 # The installer
 
 The `install-` file of a release is a USB stick that installs Crumpet OS, or starts it without changing the device.
-How to write it to a stick is in the [README](../README.md#installing).
+How to write it to a stick is in the [README](../README.md#installing). Programs that do that for a person, such as
+Crumpet Market, and installing from a running Linux without a stick are in [FROM-MARKET.md](FROM-MARKET.md).
 
 ## What a person sees
 
@@ -16,6 +17,27 @@ How to write it to a stick is in the [README](../README.md#installing).
 
 Everything works with arrows, OK and Back: a remote, a controller, a keyboard, a mouse or a finger.
 
+## Advanced
+
+One line at the end of "Where" opens what most people never need. Whatever is changed there is said under that line, and
+once more before the button that installs.
+
+| Choice | What it does | As it is without it |
+|---|---|---|
+| Delete partitions | Marks them, and shows the room that makes. They go when the installing starts, not before | None |
+| Disks plugged in from outside | Shows them too, for Crumpet OS on a USB disk | Not shown |
+| Space for your files | The most that files, apps and settings get. The rest belongs to no partition, also after erasing the device | All of the room |
+| A passphrase at every start | Files cannot be read without it ([how](ENCRYPTION.md)) | The device starts without asking |
+| Start Crumpet OS by itself | Off: the device goes on starting what it started before | On. For a disk from outside, off |
+| Show the start menu | For 5 seconds at every start | Holding the space bar shows it |
+| Options for the kernel | Added to ours, in a file of their own that updates do not touch: `loader/addons/crumpet-options.addon.efi` | None |
+| Open a terminal | As root, with `cfdisk`, `lsblk` and everything else in the system. Afterwards the disks are looked at anew | |
+
+**What other installers have and this one does not:** choosing a place for each folder, other file systems, LVM, and a
+system on a RAID. Crumpet OS updates as a whole, goes back as a whole and erases in seconds, and its partitions are what
+makes that work. Other partitions can be made in the terminal, and stay as they are. Making a partition of another system smaller is left to that
+system, or to the terminal.
+
 ## Why it is like that
 
 | Others | Here |
@@ -24,7 +46,7 @@ Everything works with arrows, OK and Back: a remote, a controller, a keyboard, a
 | elementary installs first and asks for the account after the restart | The same. Name, network and the rest belong to the first setup, which every device has anyway |
 | Ubuntu and Mint shrink Windows | We say how to do it in Windows, which knows its own files best |
 | Most have one button for erasing, and it is ready to be pressed | With something to lose, "Choose something else" is the one that is ready. Pressing OK again and again erases nothing |
-| Partitions can be made by hand | They cannot. A system that updates as a whole needs them as they are |
+| Partitions can be made by hand, on a page that everyone passes | Under "Advanced", for deleting and for how much room to take. The partitions of the system itself are always the same |
 
 ## How it works
 
@@ -48,4 +70,4 @@ tools/test-installer.sh                          # seconds, as root, on loop dev
 tools/test-sticks.sh IMAGE screens beside        # in a virtual machine
 ```
 
-Disks of a RAID are not offered. Not tried: a real device, and a device whose firmware does not take a new start entry.
+Disks of a RAID are not offered. Not tried: a real device.

@@ -10,7 +10,7 @@ The [installer](INSTALLING.md) shows every disk with what is on it. Where there 
 | The device has | What can be chosen |
 |---|---|
 | A disk with 33 GB or more that belong to no partition | That room, and nothing else on the disk changes |
-| A disk without that room | Only the whole disk. For Windows it says how to make room there |
+| A disk without that room | The whole disk, or the room of partitions that are marked for deleting under "Advanced". For Windows it says how to make room there |
 | A second disk | The whole second disk, and the first one stays as it is |
 
 It does not make a partition of another system smaller: if the power goes while that runs, files can be lost, and each
@@ -37,7 +37,7 @@ partition. Every Linux uses the same types. So we tell ours by name:
 | When | How others are left alone |
 |---|---|
 | First start | `prepare-partitions` has our partitions made with types that nobody else uses, and then gives them the real ones. With nothing missing, `systemd-repart` does not run |
-| Erasing | Only `crumpet-data` is taken away |
+| Erasing | Only `crumpet-data` is taken away, and comes back no larger than it was |
 | Updates and added packages | They go to a partition with one of our names, or nowhere (but see `_empty` below) |
 | Every start | Our start files are mounted by the number of the partition that the device started from (`crumpet-os-start-files`). systemd only looks at the first one of the disk, which next to Windows is the one of Windows |
 | Every start | `systemd.image_policy` lets systemd open the partition with our start files by itself, and no other |

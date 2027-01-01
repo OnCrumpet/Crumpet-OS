@@ -3,6 +3,9 @@
 #
 # Needs fail MESSAGE [LINE...], which does not come back.
 work=/run/crumpet-install
+# What somebody chose under "Advanced", see installer. Nobody is asked about it otherwise.
+outside=no  # "yes": disks that are plugged in from outside can be taken too
+removing=   # the numbers (PARTUUID) of partitions that are to go, one on each line
 plans=/usr/lib/crumpet-os/install.d
 . /usr/lib/os-release
 
@@ -35,7 +38,7 @@ is_raid() { [[ $(name FSTYPE "$1") == *_raid_member ]]; }
 for_all() { local each; for each in $(all_disks); do ! "$1" "$each" || echo "$each"; done; }
 # Why Crumpet OS cannot go on a disk, in one word, or nothing.
 why_not() {
-  if [ "$(name TRAN "$1")" = usb ] || is_card "$1" || [ "$(name RM "$1")" != 0 ]; then echo outside
+  if [ $outside != yes ] && { [ "$(name TRAN "$1")" = usb ] || is_card "$1" || [ "$(name RM "$1")" != 0 ]; }; then echo outside
   elif [ "$(name RO "$1")" != 0 ]; then echo locked
   # Each disk of a mirror shows the same partitions, and only one of them would be written to.
   # One alone has only the marks of an old one.
@@ -59,8 +62,9 @@ steady() { # SECONDS COMMAND
 
 # What would be lost with a disk. Only a hint: nothing is opened, so it can't tell one Linux from another.
 found_on() {
-  lsblk -nrpo FSTYPE,PARTTYPE,PARTLABEL "$1" | awk '
-    /5b3f0e0c-7a0e-4f0b-9a55-1f6c3f1f2a0/ {next} # See half_made.
+  lsblk -nrpo FSTYPE,PARTTYPE,PARTLABEL,PARTUUID "$1" | awk -v removing="$removing" '
+    BEGIN {split(removing, each, "\n"); for (i in each) if (each[i] != "") gone[each[i]] = 1}
+    /5b3f0e0c-7a0e-4f0b-9a55-1f6c3f1f2a0/ || $NF in gone {next} # See half_made.
     /crumpet-os_/ {ours = 1}
     /^(ext[234]|btrfs|bcachefs|xfs|f2fs|zfs_member|crypto_LUKS|LVM2_member|linux_raid_member) / && !/crumpet-/ {linux = 1}
     tolower($0) ~ /^bitlocker |e3c9e316-0b5c-4db8-817d-f92df00215ae/ {windows = 1}
@@ -71,18 +75,23 @@ found_on() {
 
 # While it is being made, a partition has one of these types, which nobody else uses. So what was cut off is known
 # for what it is: it is taken away the next time, and does not count as a Crumpet OS that is on the device.
-half_start=5b3f0e0c-7a0e-4f0b-9a55-1f6c3f1f2a01 half_system=5b3f0e0c-7a0e-4f0b-9a55-1f6c3f1f2a02
-esp_type=c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+half_any=5b3f0e0c-7a0e-4f0b-9a55-1f6c3f1f2a0
+half_start=${half_any}1 half_system=${half_any}2 half_second=${half_any}3 half_files=${half_any}4
+esp_type=c12a7328-f81f-11d2-ba4b-00a0c93ec93b var_type=4d21b016-b534-45c2-a9fb-5c16e091fd2d
+# Reads a list of partitions as sfdisk has it. True for what does not count: that, and what is to go. What it is
+# true for gets deleted, and every type starts with nothing.
+goes='def goes: ($half != "" and (.type | ascii_downcase | startswith($half))) or ((.uuid // "" | ascii_downcase) as $id |
+  $id != "" and ($removing | split("\n") | index($id)) != null);'
 half_made() { # DISK: the numbers of those
-  sfdisk --json "$1" | jq -r --arg a $half_start --arg b $half_system '.partitiontable.partitions[]? |
-    select(.type | ascii_downcase | . == $a or . == $b) | .node | capture("(?<n>[0-9]+)$").n'
+  sfdisk --json "$1" | jq -r --arg half $half_any --arg removing "$removing" "$goes"'.partitiontable.partitions[]? |
+    select(goes) | .node | capture("(?<n>[0-9]+)$").n'
 }
 # The largest piece of a disk that belongs to nothing, in bytes. One that we left half made counts as free.
 # Nothing for a disk with the older kind of list (MBR), which cannot hold what Crumpet OS needs.
 largest_free() {
-  sfdisk --json "$1" 2>/dev/null | jq -r --arg a $half_start --arg b $half_system '.partitiontable | select(.label == "gpt") |
+  sfdisk --json "$1" 2>/dev/null | jq -r --arg half $half_any --arg removing "$removing" "$goes"'.partitiontable | select(.label == "gpt") |
     (.sectorsize // 512) as $sector | .lastlba as $last |
-    reduce ([.partitions[]? | select(.type | ascii_downcase | . != $a and . != $b) | {start, end: (.start + .size)}] +
+    reduce ([.partitions[]? | select(goes | not) | {start, end: (.start + .size)}] +
       [{start: ($last + 1), end: ($last + 1)}] | sort_by(.start)[]) as $one
       ({at: .firstlba, most: 0}; .most = ([.most, $one.start - .at] | max) | .at = ([.at, $one.end] | max)) | .most * $sector'
 }
@@ -99,15 +108,17 @@ start_files() {
   mv "$work/start/loader/loader.conf.own" "$work/start/loader/loader.conf" || return
   # The firmware starts whatever lies here, also what is half made. So it comes last.
   rm -rf "$work/last"; mv "$work/start/EFI/BOOT" "$work/last" || return
-  rm -rf "$work"/start/{crumpet-install.conf,crumpet-report.txt,boxes.csv,loader/random-seed,loader/entries/crumpet-*.conf}
+  rm -rf "$work"/start/{crumpet-install.conf,crumpet-report.txt,boxes.csv,crumpet-plan.json,loader/random-seed,loader/entries/crumpet-*.conf}
 }
 
-# write_to DISK whole|beside: makes our two partitions and fills them. The first start makes the rest.
+# write_to DISK whole|beside [GB|all]: makes our two partitions and fills them. The first start makes the rest. With
+# a third word all four are made now, the one for files with at most that much.
 write_to() {
-  local number half how=(--empty=force)
+  local old how=(--empty=force)
   if [ "$2" = beside ]; then
-    half=$(half_made "$1") || return
-    for number in $half; do sfdisk --quiet --delete "$1" "$number" > "$work/log" 2>&1 || return; done
+    old=$(half_made "$1") || return
+    # All in one write. Others on this disk may be in use, when it is done from the system that is there.
+    [ -z "$old" ] || { sfdisk --quiet --no-reread --no-tell-kernel --delete "$1" $old && partx --update "$1"; } > "$work/log" 2>&1 || return
     udevadm settle
     how=(--empty=refuse)
   fi
@@ -116,13 +127,19 @@ write_to() {
   sed "s/^Type=.*/Type=$half_start/" "$plans/00-esp.conf" > "$work/plans/00-esp.conf"
   # The system that is running, block for block.
   sed "s/^Type=.*/Type=$half_system/; s,^CopyBlocks=.*,CopyBlocks=$root," "$plans/10-root.conf" > "$work/plans/10-root.conf"
+  if [ -n "${3:-}" ]; then
+    sed "s/^Type=.*/Type=$half_second/" "$plans"/../partitions/system/*.conf > "$work/plans/20-second.conf"
+    sed "s/^Type=.*/Type=$half_files/; /^FactoryReset=/d" "$plans"/../partitions/data/*.conf > "$work/plans/30-files.conf"
+    [ "$3" = all ] || echo "SizeMaxBytes=$(($3 * 1000000000 / 1048576))M" >> "$work/plans/30-files.conf"
+  fi
   systemd-repart --dry-run=no "${how[@]}" --seed=random --definitions="$work/plans" "$1" > "$work/log" 2>&1 || return
   udevadm settle
 }
-# new_parts DISK: where that is (new_root, new_start).
+# new_parts DISK: where that is (new_root, new_start, and new_files if it was made too).
 new_parts() {
   new_root=$(lsblk -nrpo NAME,PARTLABEL "$1" | awk -v l="crumpet-os_$IMAGE_VERSION" '$2 == l {print $1}')
   new_start=$(lsblk -nrpo NAME,PARTTYPE "$1" | awk -v t="$half_start" '$2 == t {print $1}')
+  new_files=$(lsblk -nrpo NAME,PARTTYPE "$1" | awk -v t="$half_files" '$2 == t {print $1}')
   [ -b "$new_root" ] && [ -b "$new_start" ]
 }
 
@@ -144,8 +161,8 @@ real_types() {
   local system_type
   sync
   system_type=$(sfdisk --part-type "$stick" "$(cat "/sys/class/block/${root##*/}/partition")") || return
-  # Both in one write, so that no power cut comes between.
-  sfdisk --dump "$1" | sed "s/$half_start/$esp_type/I; s/$half_system/$system_type/I" > "$work/list" &&
+  # All in one write, so that no power cut comes between.
+  sfdisk --dump "$1" | sed "s/$half_start/$esp_type/I; s/$half_system/$system_type/I; s/$half_second/$system_type/I; s/$half_files/$var_type/I" > "$work/list" &&
     [ "$(grep -c '^/' "$work/list")" -ge 2 ] &&
     sfdisk --quiet --no-reread --no-tell-kernel --wipe never --wipe-partitions never "$1" < "$work/list" > "$work/log" 2>&1 || return
   sync
@@ -160,8 +177,10 @@ can_start() {
 }
 # Puts it first in the firmware's list, before whatever the disk held. Firmware that will not take it still has the
 # ordinary start file. bootctl asks the disk itself for the type and number of the partition.
+# start_first yes|no: with "no" it is only there to be chosen. In the folder of a running system (tools/install-from-linux.sh)
+# bootctl would leave the firmware alone without being told.
 start_first() {
-  bootctl --esp-path="$work/target" --make-entry-directory=no --random-seed=no --entry-token=machine-id install > "$work/log" 2>&1
+  bootctl --variables="${1:-yes}" --esp-path="$work/target" --make-entry-directory=no --random-seed=no --entry-token=machine-id install > "$work/log" 2>&1
 }
 # However it ends, or the disk would count as in use the next time.
 let_go() { ! mountpoint -q "$work/target" || umount "$work/target"; }
