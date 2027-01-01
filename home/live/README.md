@@ -77,10 +77,10 @@ Choices, and why:
 
 - **Our own reading of the tables.** Tvheadend is a server with a web page, and Kaffeine is made for a mouse
   and Qt 5. libdvbv5 would have done half of it. The tables are published, and our reading of them
-  links nothing but Qt, so it can get another licence later.
+  links nothing but Qt, so it stays free of the GPL.
 - **mpv plays**, not Qt as in Photos. Much of what is broadcast is interlaced (1080i), and Qt
   Multimedia does not take the lines apart. mpv is in the image already, for casting. Arch builds it and
-  FFmpeg under the GPL, which fits as all of this is GPL-3.0-only.
+  FFmpeg under the GPL, so the finished app is under the GPL 3 too, although its own code is not.
 - **What is broadcast is opened in the app itself**, without a wall around it. Somebody who sends their own
   signal to an aerial could try to use a fault in FFmpeg. mpv in a process of its own could not
   draw into our window as simply. So FFmpeg may only use the few kinds of picture and sound that

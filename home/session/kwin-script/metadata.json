@@ -5,7 +5,7 @@
         "Description": "An app fills the TV, and its questions are in the middle",
         "EnabledByDefault": false,
         "Id": "crumpet-tv",
-        "License": "GPL-3.0-only",
+        "License": "Apache-2.0",
         "Name": "Crumpet TV"
     },
     "X-Plasma-API": "javascript",

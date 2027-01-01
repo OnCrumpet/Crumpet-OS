@@ -67,7 +67,7 @@ already on the home network and can take this device's place there could hand ou
 | `ui/Main.qml` | What the new device shows, with the home screen's lists and colours from `home/ui` |
 | `words/` | The texts of both, in eleven languages besides English |
 
-It is written for Crumpet OS and is GPL-3.0-only like the rest. Its libraries are those of the remote.
+It is written for Crumpet OS and is under the Apache License 2.0 like the rest. Its libraries are those of the remote.
 
 There are programs that turn a Windows computer into a Linux one where it stands, such as
 [Operese](https://codeberg.org/faketri/operese) (AGPL-3.0). They change the old device, and read only one

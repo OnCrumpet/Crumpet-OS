@@ -56,8 +56,8 @@ far the video got. The home screen then shows that app as the one that plays.
 There are two for two reasons:
 
 - **Licences.** Arch builds FFmpeg under GPL-3.0-only, and its libheif needs x265, which is
-  GPL-2.0-or-later. All of this is GPL-3.0-only now, so one program would be allowed. With two, the
-  app itself stays free to get another licence later.
+  GPL-2.0-or-later. With two programs, the app itself does not fall under the GPL
+  ([docs/LICENCES.md](../../docs/LICENCES.md)).
 - **Files from strangers.** A broken or hostile file stops the small program, and the app says that
   this one cannot be opened.
 
