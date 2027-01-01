@@ -72,7 +72,7 @@ Window {
     /// Only what can be used is taken from it: it may have been written by anything.
     function follow(made) {
         plan = made
-        const all = Object.assign({}, usual), ids = Array.isArray(made.remove) ? made.remove.filter(id => typeof id === "string") : []
+        const all = Object.assign({}, usual), ids = Array.from(made.remove || []).filter(id => typeof id === "string")
         if (ids.length) all.remove = ids.map(id => id.toLowerCase())
         for (const name of ["outside", "first"]) if (typeof made[name] === "boolean") all[name] = made[name]
         if (all.outside && typeof made.first !== "boolean") all.first = false

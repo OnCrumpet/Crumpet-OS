@@ -297,6 +297,13 @@ Item {
             compare(installer.asked, ["look"])
             compare(installer.more, { remove: [], outside: true })
         }
+        // A list that comes from the program itself is not an array to QML.
+        property list<string> marked: ["G"]
+        function test_aPreparedStickCanMarkPartitions() {
+            installer.plan = { format: 1, remove: marked }
+            toWhere(disk("a", windows))
+            compare(installer.more, { remove: ["g"], outside: false })
+        }
         function test_norWhoeverHasPressedSomethingOnTheFirstPage() {
             installer.looking = true
             press(Qt.Key_Down); press(Qt.Key_Up)
