@@ -80,5 +80,6 @@
  "Meanwhile the start code was changed elsewhere. Nothing was done here.": "Тем временем код запуска изменили в другом месте. Здесь ничего не сделано.",
  "The start code could not be kept. Nothing is lost. Try again.": "Не удалось сохранить код запуска. Ничего не потеряно. Попробуйте ещё раз.",
  "That is neither the start code nor the recovery key.": "Это не код запуска и не ключ восстановления.",
- "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "Код действует, но старый ключ не удалось уничтожить. Перезапустите телефон и выберите код ещё раз."
+ "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "Код действует, но старый ключ не удалось уничтожить. Перезапустите телефон и выберите код ещё раз.",
+ "The PIN of the lock screen": "PIN-код экрана блокировки"
 }

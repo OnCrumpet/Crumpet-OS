@@ -108,14 +108,15 @@ class Keys:
         return bool(self.token) and self.slots != set(self.token["keyslots"])
 
 
-def guard():
-    """Whose PIN the first code needs, if there is one: whoever chooses a code and tells nobody has as good as erased
-    the phone at its next restart. The system's PIN is there against that."""
+def guards():
+    """The PINs that a first code needs: whoever chooses a code and tells nobody has as good as erased the phone at its
+    next restart. All there are, as anyone may choose one that is not there yet, and would know that one."""
+    found = []
     for which, place in ("system", "protection"), ("lock-screen", "lock-screen"):
         with contextlib.suppress(FileNotFoundError), open(f"{PINS}/{place}/mode") as f:
             if f.read().strip() == "ask":
-                return which
-    return None
+                found.append(which)
+    return found
 
 
 def check_pin(which, pin):
@@ -141,7 +142,7 @@ def language():
 
 def choose(mode, code, old):
     """What to answer: with a code, the new recovery key. "old" is the code of before or its recovery key, or for a
-    first one the PIN that guard() names."""
+    first one the PINs that guards() names, a line each."""
     if mode not in ("ask", "open"):
         raise No("There is no such choice.")
     with open(EDITION) as f:
@@ -160,8 +161,9 @@ def choose(mode, code, old):
     elif mode == "open":
         return {}
     else:
-        if which := guard():
-            check_pin(which, old)
+        needed, given = guards(), old.split("\n")
+        for number, which in enumerate(needed):
+            check_pin(which, given[number] if number < len(given) else "")
         old = NO_SECRET
         if not keys.opens(sorted(keys.slots), old):
             raise No("The files have a passphrase from the installer already.")
@@ -212,8 +214,8 @@ def main():
                 answer = {"mode": "ask" if keys.token else "open"}
                 if keys.left():
                     answer["left"] = True
-                if not keys.token and (which := guard()):
-                    answer["pin"] = which
+                if not keys.token and (needed := guards()):
+                    answer["pins"] = needed
             else:
                 answer = choose(*wanted)
     except No as no:

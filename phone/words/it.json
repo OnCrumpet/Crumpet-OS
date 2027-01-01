@@ -80,5 +80,6 @@
  "Meanwhile the start code was changed elsewhere. Nothing was done here.": "Nel frattempo il codice di avvio è stato cambiato altrove. Qui non è stato fatto nulla.",
  "The start code could not be kept. Nothing is lost. Try again.": "Non è stato possibile salvare il codice di avvio. Non si è perso nulla. Riprova.",
  "That is neither the start code nor the recovery key.": "Non è né il codice di avvio né la chiave di recupero.",
- "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "Il codice è valido, ma non è stato possibile distruggere una vecchia chiave. Riavvia il telefono e scegli di nuovo un codice."
+ "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "Il codice è valido, ma non è stato possibile distruggere una vecchia chiave. Riavvia il telefono e scegli di nuovo un codice.",
+ "The PIN of the lock screen": "Il PIN della schermata di blocco"
 }

@@ -80,5 +80,6 @@
  "Meanwhile the start code was changed elsewhere. Nothing was done here.": "इस बीच स्टार्ट कोड कहीं और बदल दिया गया। यहाँ कुछ नहीं किया गया।",
  "The start code could not be kept. Nothing is lost. Try again.": "स्टार्ट कोड सहेजा नहीं जा सका। कुछ खोया नहीं है। फिर से कोशिश करें।",
  "That is neither the start code nor the recovery key.": "यह न स्टार्ट कोड है, न रिकवरी की।",
- "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "कोड लागू है, पर एक पुरानी की नष्ट नहीं हो सकी। फ़ोन रीस्टार्ट करें और एक बार फिर कोड चुनें।"
+ "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "कोड लागू है, पर एक पुरानी की नष्ट नहीं हो सकी। फ़ोन रीस्टार्ट करें और एक बार फिर कोड चुनें।",
+ "The PIN of the lock screen": "लॉक स्क्रीन का PIN"
 }

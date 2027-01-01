@@ -1,13 +1,24 @@
 #include "startcode.h"
-#include "pin.h"
+#include "../../home/src/pin.h"
 #include <QHash>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
 #include <QStandardPaths>
+#include <QVariant>
+#include <ctime>
 
 using namespace Qt::StringLiterals;
 using namespace std::chrono_literals;
+
+/// Seconds since the start, with those that the phone slept, in which a timer stands still.
+static qint64 clockNow()
+{
+    timespec now{};
+    clock_gettime(CLOCK_BOOTTIME, &now);
+    return now.tv_sec;
+}
 
 StartCode::StartCode(QObject *parent) : QObject(parent), m_program(QStandardPaths::findExecutable(u"crumpet-os-start-code"_s))
 {
@@ -22,7 +33,7 @@ void StartCode::hear(const QString &status)
 {
     const auto now = QJsonDocument::fromJson(status.toUtf8()).object();
     m_on = now["mode"_L1] == "ask"_L1;
-    m_pin = now["pin"_L1].toString();
+    m_pins = now["pins"_L1].toVariant().toStringList();
     m_left = now["left"_L1].toBool();
     Q_EMIT changed();
 }
@@ -49,6 +60,8 @@ void StartCode::run(const QStringList &what, const QStringList &lines, const The
 
 void StartCode::look()
 {
+    if (!m_recovery.isEmpty() && clockNow() - m_shown >= 15 * 60)
+        forgetRecovery();
     run({u"status"_s}, {}, [this](bool worked, const QString &said, const QString &) {
         if (worked) // What was known before is better than a guess.
             hear(said);
@@ -62,7 +75,7 @@ void StartCode::choose(const QString &code, const QString &old)
     run({u"status"_s}, {}, [this, code, old](bool worked, const QString &said, const QString &) {
         if (worked)
             hear(said);
-        if (!worked || (m_on || !m_pin.isEmpty()) == old.isEmpty()) {
+        if (!worked || (m_on || !m_pins.isEmpty()) == old.isEmpty()) {
             Q_EMIT chosen(worked ? tr("Meanwhile the start code was changed elsewhere. Nothing was done here.") : tr("The start code could not be kept. Nothing is lost. Try again."), false);
             return;
         }
@@ -78,6 +91,7 @@ void StartCode::choose(const QString &code, const QString &old)
                 m_on = !code.isEmpty();
                 m_recovery = key;
                 m_forget.start();
+                m_shown = clockNow();
             }
             Q_EMIT changed();
             look();

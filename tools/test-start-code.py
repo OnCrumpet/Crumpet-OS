@@ -56,10 +56,10 @@ table = json.dumps({"partitiontable": {"partitions": [{"name": "crumpet-data", "
 program("bin/sfdisk", f"#!/bin/bash\necho '{table}'\n")
 program("bin/findmnt", "#!/bin/bash\necho /dev/disk1\n")
 program("bin/lsblk", "#!/bin/bash\necho disk\n")
-for name, ends in ("systemctl", "[[ $* != *crumpet-os-reset* ]]"), ("systemd-notify", ""), ("udevadm", ""), ("mount", ""), ("umount", ""), ("bootctl", "exit 1"):
+for name, ends in ("systemctl", f"[[ $* != *crumpet-os-reset* ]] || {{ echo Not now. > {run}/error; exit 1; }}"), ("systemd-notify", ""), ("udevadm", ""), ("mount", ""), ("umount", ""), ("bootctl", "exit 1"):
     program(f"bin/{name}", f"#!/bin/bash\necho {name} $* >> {work}/did\n{ends}\n")
 # The right PIN and whose it is are in "pin".
-program("lib/protect", f"#!/bin/bash\n[ \"$*:$(cat)\" = \"$(cat {work}/pin)\" ] || {{ echo 'That is not the PIN.'; exit 1; }}\n")
+program("lib/protect", f"#!/bin/bash\ngrep -qxF \"$*:$(cat)\" {work}/pin || {{ echo 'That is not the PIN.'; exit 1; }}\n")
 program("bin/systemd-ask-password", f"#!/bin/bash\nIFS= read -r line < {work}/typed || exit 1; sed -i 1d {work}/typed; echo \"$line\"\n")
 # Somebody at the screen: for each page, an answer from "typed". What the pages said is in "pages".
 program("lib/crumpet-repair-screen", f'''#!/bin/bash
@@ -204,7 +204,9 @@ with open(f"{work}/did") as f:
 at = "/efi" if os.path.isdir("/efi") else "/boot"
 check("then it erases, with the start files where it looks for them", did,
       [f"mount -t vfat -o umask=0077 /dev/disk/by-partuuid/abc-1 {at}", "systemctl start --job-mode=ignore-dependencies crumpet-os-reset.service", f"umount {at}"])
-check("  and says when that did not work", said("pages", "title Erasing did not work"))
+check("  and says why that did not work", said("pages", "text Not now."))
+with open(f"{work}/pages") as f:
+    check("  and nobody can miss it for an hour", "rest" in f.read().split("wait 3600 go")[1].split("show")[0], False)
 open(f"{work}/bad", "w").close()
 check("a bad spot does not hide that there is a code", start("pin " + CODE), (0, True))
 check("  nor is a wrong one right there", data("try", typed=OTHER + "\n"), (2, False))
@@ -229,14 +231,18 @@ os.unlink(f"{work}/bad")
 
 # Whoever chooses a code and tells nobody has as good as erased the phone.
 fresh()
-for folder, which, word in ("lock-screen", "lock-screen", "check lock-screen:2580"), ("protection", "system", "check:1357"):
-    os.makedirs(f"{work}/pins/{folder}")
-    put(f"pins/{folder}/mode", "ask\n")
-    put("pin", word)
-    check(f"a first code needs the PIN ({which})", (request(status=True), request(mode="ask", code=CODE), request(mode="ask", code=CODE, old="1111")),
-          ({"mode": "open", "pin": which}, *[{"error": "That is not the PIN."}] * 2))
-check("  and changed nothing without it", keys(), (["pbkdf2", "pbkdf2"], []))
-check("  and takes the right one", "recovery" in request(mode="ask", code=CODE, old="1357"))
+put("pin", "check lock-screen:2580\ncheck:1357\n")
+for folders, pins, wrong, right in ((("lock-screen",), ["lock-screen"], ("", "1357"), "2580"), (("protection",), ["system"], ("", "2580"), "1357"),
+                                    (("lock-screen", "protection"), ["system", "lock-screen"], ("", "1357", "2580", "2580\n1357", "1357\n1111"), "1357\n2580")):
+    fresh()
+    for folder in folders:
+        os.makedirs(f"{work}/pins/{folder}")
+        put(f"pins/{folder}/mode", "ask\n")
+    check(f"a first code needs {' and '.join(pins)}", (request(status=True), [request(mode="ask", code=CODE, old=one) for one in wrong], keys()),
+          ({"mode": "open", "pins": pins}, [{"error": "That is not the PIN."}] * len(wrong), (["pbkdf2", "pbkdf2"], [])))
+    check("  and takes what is right", "recovery" in request(mode="ask", code=CODE, old=right))
+    if len(pins) == 1:
+        shutil.rmtree(f"{work}/pins")
 check("  the code itself is enough for another", "recovery" in request(mode="ask", code=OTHER, old=CODE))
 shutil.rmtree(f"{work}/pins")
 
@@ -273,13 +279,15 @@ for what, disk, changes, asked in (("choosing one", never, 6, {"mode": "ask", "c
             with open(f"{work}/count") as f:
                 reached = int(f.read()) >= number
             cut()
+            left = request(status=True).get("left")
             # Whoever comes next tries the code that they know now, and else the one of before.
             worked = start(f"pin {asked.get('code') or CODE}", f"pin {CODE}")
             kinds, tokens = keys()
             # From the token on it counts, and a key that stays is no reason to say otherwise.
             counts = bool(keys()[1]) and opens(asked["code"]) if "code" in asked else not keys()[1]
             right = reached and worked == (0, True) and (answer is None if how != "fails" else ("error" in answer) != counts)
-            right = right and (how != "fails" or "recovery" not in (answer or {}) or answer.get("left") is True)
+            check_left = not (answer or {}).get("left") or left
+            right = right and check_left and (how != "fails" or "recovery" not in (answer or {}) or answer.get("left") is True)
             # Either it asks, and then only for what was chosen, or it does not.
             right = right and opens("crumpet") != bool(tokens) and (not tokens or kinds == ["argon2id"] * 3)
             check(f"{what}, {how} change {number}", right)

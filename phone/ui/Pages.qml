@@ -123,7 +123,7 @@ Rectangle {
             { kind: "go", label: qsTr("I have written it down"), sign: "check", run: () => startCode.forgetRecovery() })
         lines.push({ kind: "switch", label: qsTr("Protect files with a start code"), sign: "lock", value: startCode.on,
             about: startCode.busy ? qsTr("One moment. This can take a minute.") : startCode.left ? qsTr("The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.") : startCode.on ? qsTr("You are asked for it after each restart. Until then the phone cannot ring or sound an alarm.") : qsTr("Without one, a thief with a computer can read the files on this phone, whatever the PIN is."),
-            run: () => startCode.busy ? undefined : startCode.on ? codeTalk.takeAway() : startCode.pin ? codeTalk.change() : codeTalk.set() })
+            run: () => startCode.busy ? undefined : startCode.on ? codeTalk.takeAway() : startCode.pins.length ? codeTalk.change() : codeTalk.set() })
         if (startCode.on) lines.push({ kind: "go", label: qsTr("New start code and recovery key"), sign: "keys", run: () => startCode.busy ? undefined : codeTalk.change() })
         return lines
     }
@@ -142,7 +142,8 @@ Rectangle {
         choose: qsTr("Choose a start code")
         about: qsTr("At least 10 digits. You need it only after a restart. If you lose it and the recovery key, nobody can open your files again.")
         twice: qsTr("The same start code again")
-        now: startCode.on ? qsTr("The start code as it is now, or the recovery key") : startCode.pin === "system" ? qsTr("The PIN of the system as it is now") : qsTr("Your PIN as it is now")
+        now: startCode.on ? qsTr("The start code as it is now, or the recovery key") : startCode.pins[0] === "system" ? qsTr("The PIN of the system as it is now") : qsTr("Your PIN as it is now")
+        also: !startCode.on && startCode.pins.length > 1 ? qsTr("The PIN of the lock screen") : ""
         off: qsTr("The start code, to turn it off")
         // The recovery key is on that page, and somewhere else nobody would see it.
         onKept: if (startCode.recovery) page.show("lock")

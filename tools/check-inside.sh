@@ -80,7 +80,7 @@ code=4071938265
 choose_start_code() {
   # Whoever holds the open phone must not lock its owner out.
   check "the phone has a PIN" as_user --pipe --wait crumpet-os-protect lock-screen choose ask <<< 2580
-  check "a start code needs that" is "$(start_code status)" '{"mode": "open", "pin": "lock-screen"}'
+  check "a start code needs that" is "$(start_code status)" '{"mode": "open", "pins": ["lock-screen"]}'
   no_start_code() { ! printf '%s\n' 1111 $code | start_code choose ask && is "$(jq -r .mode <<< "$(start_code status)")" open; }
   check "  and takes no other one" no_start_code
   check "a start code can be chosen" start_code choose ask < <(printf '%s\n' 2580 $code)

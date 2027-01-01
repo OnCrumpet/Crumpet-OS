@@ -32,7 +32,7 @@ refused, a birthday is not.
 **The recovery key** has 30 digits and is made by chance. It is shown once, to be written down. Each new start code comes
 with a new one, and the old one stops working. Whoever loses both loses the files: there is no other way in, for us neither.
 
-**The first code needs the PIN** of the system, or else that of the lock screen, if there is one. Otherwise anyone who
+**The first code needs the PINs** of the system and of the lock screen, those there are. Otherwise anyone who
 holds the open phone for a minute, or a program on it, could lock the files with a code that nobody else knows. With
 neither PIN nothing stops that, just as nothing stops them from deleting the files.
 
@@ -46,7 +46,7 @@ What it means to have one:
 - Nobody can call back before the files are open, the emergency services neither.
 - The page is in the language that the phone had when the code was chosen.
 - "Forgot the start code?" there takes the recovery key, or erases everything. Erasing waits for an hour in which
-  anyone can cancel it, as on the repair screen without the PIN: whether there is one is among the files that are locked.
+  anyone can cancel it, with the screen lit, as on the repair screen without the PIN: whether there is one is among the files that are locked.
 - The settings show the recovery key for a quarter of an hour at most, or whoever holds the open phone later could read it.
 - A phone that is on and only locked has its files open. Somebody who can get past the lock screen, or read the memory
   of a running phone, needs no start code.

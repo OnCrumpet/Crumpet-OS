@@ -80,5 +80,6 @@
  "Meanwhile the start code was changed elsewhere. Nothing was done here.": "启动密码刚刚在别处被更改。这里没有做任何操作。",
  "The start code could not be kept. Nothing is lost. Try again.": "无法保存启动密码。没有丢失任何东西。请重试。",
  "That is neither the start code nor the recovery key.": "这既不是启动密码，也不是恢复密钥。",
- "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "密码已生效，但有一个旧密钥无法销毁。请重启手机，然后再设置一次密码。"
+ "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "密码已生效，但有一个旧密钥无法销毁。请重启手机，然后再设置一次密码。",
+ "The PIN of the lock screen": "锁定屏幕的 PIN"
 }

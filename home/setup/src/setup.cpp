@@ -10,6 +10,7 @@
 #include <QDateTime>
 #include <QFile>
 #include <QFontDatabase>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
@@ -406,7 +407,7 @@ bool Setup::canProtect(const QString &page) const
     const auto status = QJsonDocument::fromJson(process.readAllStandardOutput()).object();
     // Files always open somehow, so for them it is the choice of before only if it is a code. It needs the PIN of the
     // system if there is one, which this setup has not heard.
-    return page == u"files"_s ? status["mode"_L1] == "open"_L1 && status["pin"_L1] != "system"_L1 : status.contains("mode"_L1) && status["mode"_L1].isNull();
+    return page == u"files"_s ? status["mode"_L1] == "open"_L1 && !status["pins"_L1].toArray().contains("system"_L1) : status.contains("mode"_L1) && status["mode"_L1].isNull();
 }
 
 void Setup::protect(const QString &page, const QString &mode, const QString &pin)
@@ -417,8 +418,9 @@ void Setup::protect(const QString &page, const QString &mode, const QString &pin
     auto *process = new QProcess(this);
     connect(process, &QProcess::finished, this, [this, process, page, mode, pin](int code, QProcess::ExitStatus how) {
         m_protecting = false;
-        if (code == 0)
-            m_lock = page == u"lock"_s && mode == u"ask"_s ? pin : QString();
+        // Until there is a start code: whoever wants none may think again and come back.
+        if (code == 0 && (page == u"lock"_s || mode == u"ask"_s))
+            m_lock = page == u"lock"_s ? pin : QString();
         if (const QString key = QString::fromLatin1(process->readAllStandardOutput()).trimmed(); code == 0 && !key.isEmpty())
             Q_EMIT recoveryKey(key);
         if (code == 0 && how == QProcess::NormalExit)

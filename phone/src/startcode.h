@@ -10,8 +10,8 @@ class StartCode : public QObject
     /// This system can have one.
     Q_PROPERTY(bool can READ can CONSTANT)
     Q_PROPERTY(bool on MEMBER m_on NOTIFY changed)
-    /// The PIN that a first code needs: "system", "lock-screen" or none.
-    Q_PROPERTY(QString pin MEMBER m_pin NOTIFY changed)
+    /// The PINs that a first code needs: "system", "lock-screen", both or none.
+    Q_PROPERTY(QStringList pins MEMBER m_pins NOTIFY changed)
     /// An old key could not be destroyed, and still opens everything.
     Q_PROPERTY(bool left MEMBER m_left NOTIFY changed)
     /// It is being chosen, which takes a while.
@@ -23,7 +23,7 @@ public:
     explicit StartCode(QObject *parent = nullptr);
     bool can() const { return !m_program.isEmpty(); }
     Q_INVOKABLE void look();
-    /// An empty one is none. `old` is the one there was, or its recovery key, or the PIN for a first one. Answers with chosen().
+    /// An empty one is none. `old` is the one there was, or its recovery key, or the PINs for a first one, a line each. Answers with chosen().
     Q_INVOKABLE void choose(const QString &code, const QString &old);
     Q_INVOKABLE void forgetRecovery();
 Q_SIGNALS:
@@ -34,7 +34,9 @@ private:
     using Then = std::function<void(bool worked, const QString &said, const QString &trouble)>;
     void run(const QStringList &what, const QStringList &lines, const Then &then);
     void hear(const QString &status);
-    QString m_program, m_recovery, m_pin;
+    QString m_program, m_recovery;
+    QStringList m_pins;
     QTimer m_forget;
+    qint64 m_shown = 0;
     bool m_on = false, m_busy = false, m_left = false;
 };

@@ -80,5 +80,6 @@
  "Meanwhile the start code was changed elsewhere. Nothing was done here.": "その間に起動コードが別の場所で変更されました。ここでは何もしていません。",
  "The start code could not be kept. Nothing is lost. Try again.": "起動コードを保存できませんでした。何も失われていません。もう一度お試しください。",
  "That is neither the start code nor the recovery key.": "起動コードでも回復キーでもありません。",
- "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "コードは有効ですが、古いキーを消せませんでした。電話を再起動して、もう一度コードを決めてください。"
+ "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "コードは有効ですが、古いキーを消せませんでした。電話を再起動して、もう一度コードを決めてください。",
+ "The PIN of the lock screen": "ロック画面のPIN"
 }

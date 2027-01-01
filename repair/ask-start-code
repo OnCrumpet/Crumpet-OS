@@ -16,9 +16,10 @@ trap '' PIPE
 put() { printf '%s\n' "$@" >&"$to" 2> /dev/null; }
 page() { put "title $1"; shift; local text; for text; do put "text $text"; done; }
 item() { put "item $1"$'\t'"$2"; [ -z "${3:-}" ] || put "detail $3"; }
-ask() { # Shows the page and waits for an answer, in $answer
+ask() { # [lit]: shows the page and waits for an answer, in $answer
   # Nobody may come for hours, and the battery is for an emergency call.
-  put "rest 60" show
+  [ "${1:-}" = lit ] || put "rest 60"
+  put show
   while read -r answer <&"$from"; do
     [[ $answer == "language "* ]] || return 0
   done
@@ -72,10 +73,10 @@ erase() {
   [ "$answer" = yes ] || return
   # Whether erasing needs the owner's PIN is among the files that are locked. So it takes the hour that it takes on the
   # repair screen without that PIN, or any restart would be a way round it.
-  page "Everything will be erased" "Leave the device plugged in. Unplugging it cancels too."
+  page "Everything will be erased"
   put "wait ${CRUMPET_FORGOT_WAIT:-3600} go"$'\t'"Erasing in %1"
   item cancel "Cancel"
-  ask
+  ask lit # Whoever finds the phone has to see it.
   [ "$answer" = go ] || return
   busy "Erasing everything" "This can take a few minutes, and the device restarts twice. Leave it plugged in."
   # The rest of the system has not started, and this does not need it.

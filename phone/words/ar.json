@@ -80,5 +80,6 @@
  "Meanwhile the start code was changed elsewhere. Nothing was done here.": "في هذه الأثناء غُيّر رمز بدء التشغيل في مكان آخر. لم يُفعل شيء هنا.",
  "The start code could not be kept. Nothing is lost. Try again.": "تعذّر حفظ رمز بدء التشغيل. لم يُفقد شيء. حاول مرة أخرى.",
  "That is neither the start code nor the recovery key.": "هذا ليس رمز بدء التشغيل ولا مفتاح الاسترداد.",
- "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "الرمز سارٍ، لكن تعذّر إتلاف مفتاح قديم. أعد تشغيل الهاتف واختر رمزًا مرة أخرى."
+ "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "الرمز سارٍ، لكن تعذّر إتلاف مفتاح قديم. أعد تشغيل الهاتف واختر رمزًا مرة أخرى.",
+ "The PIN of the lock screen": "رمز PIN لشاشة القفل"
 }

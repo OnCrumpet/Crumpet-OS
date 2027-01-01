@@ -80,5 +80,6 @@
  "Meanwhile the start code was changed elsewhere. Nothing was done here.": "그사이 다른 곳에서 시작 코드가 바뀌었습니다. 여기서는 아무것도 하지 않았습니다.",
  "The start code could not be kept. Nothing is lost. Try again.": "시작 코드를 저장하지 못했습니다. 잃은 것은 없습니다. 다시 시도하세요.",
  "That is neither the start code nor the recovery key.": "시작 코드도 복구 키도 아닙니다.",
- "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "코드는 적용되었지만 예전 키를 없애지 못했습니다. 휴대전화를 다시 시작하고 코드를 한 번 더 정하세요."
+ "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "코드는 적용되었지만 예전 키를 없애지 못했습니다. 휴대전화를 다시 시작하고 코드를 한 번 더 정하세요.",
+ "The PIN of the lock screen": "잠금 화면의 PIN"
 }
