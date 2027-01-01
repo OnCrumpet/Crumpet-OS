@@ -185,12 +185,13 @@ not_chosen() { # BOOT: one question, so that no answer is not taken for a no.
   [[ $list == "$1"*Boot0A0B-* && $list != *BootNext-* ]] && ok "nothing is chosen for the next start" || bad "something is chosen all the same: $list"
 }
 t_switch() { # Another system is found in the firmware's list, and starts once. A second copy of the start menu stands in for Windows.
-  local windows='\EFI\Microsoft\Boot\bootmgfw.efi' usual before said
+  local windows='\EFI\Microsoft\Boot\bootmgfw.efi' usual file before said
   fresh; usual=$(started_from)
+  file=${usual//\\//} # The image has a start menu for 32 bits beside it.
   [ -n "$usual" ] && [ "$usual" != "$windows" ] && ok "it started from $usual" || bad "it is not known what it started from: $usual"
   [ "$(person crumpet-os-switch list)" = "[]" ] && ok "there is no other system" || bad "found: $(person crumpet-os-switch list)"
   # The firmware's entry, as Windows makes it.
-  sh "boot=\$(bootctl -x) && mkdir -p \$boot/EFI/Microsoft/Boot && cp \$boot/EFI/BOOT/BOOT*.EFI \$boot/EFI/Microsoft/Boot/bootmgfw.efi && sync && python3 - <<'P'
+  sh "boot=\$(bootctl -x) && mkdir -p \$boot/EFI/Microsoft/Boot && cp \$boot$file \$boot/EFI/Microsoft/Boot/bootmgfw.efi && sync && python3 - <<'P'
 import struct, uuid
 v = '/sys/firmware/efi/efivars/%s-%s'
 part = open(v % ('LoaderDevicePartUUID', '4a67b082-0a4c-41cf-b6c7-440b29bb8c4f'), 'rb').read()[4:].decode('utf-16-le').strip('\\0').lower()
@@ -212,7 +213,7 @@ P"
   said=$(switches); [[ $said == *"not there any more"* ]] && ok "refused: $said" || bad "a deleted system was not refused: $said"
   not_chosen "$before"
   # When the restart is refused, a later one must not lead there. systemd-inhibit refuses it to everyone but root.
-  sh "cp \$(bootctl -x)/EFI/BOOT/BOOT*.EFI \$(bootctl -x)/EFI/Microsoft/Boot/bootmgfw.efi; systemd-run --quiet --unit=holds systemd-inhibit --what=shutdown --mode=block sleep 300; until systemd-inhibit --list | grep -q sleep; do sleep 1; done"
+  sh "cp \$(bootctl -x)$file \$(bootctl -x)/EFI/Microsoft/Boot/bootmgfw.efi; systemd-run --quiet --unit=holds systemd-inhibit --what=shutdown --mode=block sleep 300; until systemd-inhibit --list | grep -q sleep; do sleep 1; done"
   said=$(switches); [ "$said" != done ] && ok "the restart is refused: $said" || bad "the restart was not refused"
   # In this start it was chosen only now, as the deleted one never was.
   [ "$(sh "journalctl -b -q -o cat -u crumpet-os-other@0A0B.service | grep -c ^Finished")" = 1 ] && ok "it had been chosen" || bad "it was never chosen, so nothing was taken back"
