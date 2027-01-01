@@ -1,5 +1,5 @@
-# What install-stick.sh and try-stick.sh have in common. Copies $image to $stick, and leaves in $options
-# how to start from it without using any disk of the device: what is changed is kept in memory.
+# What install-stick.sh and try-stick.sh have in common. Copies $image to $stick, and has what it takes
+# to start from it without using any disk of the device: what is changed is kept in memory.
 [ ! -b "$stick" ] || { echo "Give a file, and write that to the stick." >&2; exit 2; }
 case $image in *.xz) xz -T0 -dc "$image" > "$stick" ;; *) cp --sparse=always "$image" "$stick" ;; esac
 
@@ -21,19 +21,41 @@ export MTOOLS_SKIP_CHECK=1
 kernel=$(mdir -b -i "$stick@@$start" ::/EFI/Linux | grep -o 'crumpet-os_.*\.efi')
 mcopy -i "$stick@@$start" "::/EFI/Linux/$kernel" "$work/kernel.efi"
 objcopy -O binary --only-section=.cmdline --set-section-flags .cmdline=alloc "$work/kernel.efi" "$work/cmdline"
-options=$(tr -d '\0' < "$work/cmdline" | sed "s/root=[^ ]*/root=PARTUUID=${root,,}/")
-options+=" systemd.volatile=state fstab=no systemd.gpt_auto=no"
-# Nor does it make the places for a second system and for files, or open such a one.
-off="systemd-repart.service crumpet-os-data.service"
-# If the device was about to erase itself, that is for its own next start.
-off+=" factory-reset-now.target systemd-factory-reset-complete.service"
-switch_off() { # Everything in $off
-  local unit
-  for unit in $off; do
+own=$(tr -d '\0' < "$work/cmdline" | sed "s/root=[^ ]*/root=PARTUUID=${root,,}/")
+own+=" systemd.volatile=state fstab=no systemd.gpt_auto=no"
+# Nor does it make the places for a second system and for files, or open such a one. If the device was about to
+# erase itself, that is for its own next start.
+never="systemd-repart.service crumpet-os-data.service factory-reset-now.target systemd-factory-reset-complete.service"
+# What would leave something behind in the device: erasing and the random seed in its firmware, keys in its
+# security chip, and the time in its clock, which Windows keeps in another way.
+try_never="crumpet-os-reset.service factory-reset.target systemd-boot-random-seed.service systemd-timesyncd.service
+  systemd-tpm2-setup-early.service systemd-tpm2-setup.service"
+# What makes no sense on a stick. The repair screen would take a slow one for a broken system.
+try_never+=" crumpet-os-starts.service crumpet-os-home.service crumpet-os-quiet.timer
+  crumpet-os-room.service crumpet-os-room.timer"
+
+# Moved to where it is not found by itself. Started in the ordinary way, it would make a data
+# partition, and might take one that a disk inside has under the same name.
+mcopy -i "$stick@@$start" "$work/kernel.efi" ::/crumpet-stick.efi
+mdel -i "$stick@@$start" "::/EFI/Linux/$kernel"
+mmd -D s -i "$stick@@$start" ::/loader ::/loader/entries 2>/dev/null || true
+
+# way NAME TITLE OPTIONS [UNIT...]: one way to start from the stick, without those units.
+way() {
+  local name=$1 title=$2 options="$own $3" unit; shift 3
+  for unit in $never "$@"; do
     options+=" systemd.mask=$unit"
     # The small system that starts first has these too, and another word for it.
     case $unit in *tpm2* | *factory-reset*) options+=" rd.systemd.mask=$unit" ;; esac
   done
   # The kernel cuts off what is longer, without a word.
   [ ${#options} -lt 2000 ] || { echo "The options for the kernel are too long." >&2; exit 1; }
+  printf 'title %s\nefi /crumpet-stick.efi\noptions %s\n' "$title" "$options" > "$work/entry"
+  mcopy -o -i "$stick@@$start" "$work/entry" "::/loader/entries/$name.conf"
+}
+way_to_try() { way crumpet-try "Try Crumpet OS without changing this device" crumpet.try $try_never; }
+# first NAME SECONDS: the way that is taken by itself, and how long the others are on offer before.
+first() {
+  printf 'default %s.conf\ntimeout %s\nauto-entries no\neditor no\n' "$1" "$2" > "$work/loader"
+  mcopy -o -i "$stick@@$start" "$work/loader" ::/loader/loader.conf
 }

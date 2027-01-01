@@ -1,0 +1,123 @@
+#!/bin/bash
+# What the installer's screens (home/install) ask for, with administrator's rights. Only on a stick made with
+# tools/install-stick.sh, where the only program that can ask is the installer itself. One request on each
+# connection, as a line of JSON, and the answers as lines of JSON:
+#
+#   {"do": "look"}      the disks, what is on them, and what can be done with each
+#   {"do": "put", "disk": PATH, "how": "whole" or "beside", "seen": SEEN, "language": "de", "aloud": true}
+#                       says how far it is, and at last {"done": true} or {"failed": WHY}
+#   {"do": "try"}       starts again from the stick, without touching the device
+#   {"do": "restart"}   {"do": "off"}
+#
+# "seen" is what "look" said of that disk. If anything on it is different by then, nothing is done.
+set -uo pipefail
+. /usr/lib/crumpet-os/installing
+# If the screens break down, what was begun is still finished.
+trap '' PIPE
+tell() { jq -nc "$@" 2>/dev/null || true; }
+fail() { tell --arg why "$1" --arg detail "${2:-}" '{failed: $why, detail: $detail}'; exit 1; }
+# Two systems, room for an update, and some for files.
+least_beside=$((32 << 30))
+
+seen() { # DISK: one number for the disk and all that its list of partitions says
+  { lsblk -dbno SERIAL,WWN,SIZE,MODEL "$1"; lsblk -nrbo START,SIZE,PARTUUID,PARTTYPE,PARTLABEL,FSTYPE,UUID "$1"; } | sha256sum | cut -d' ' -f1
+}
+beside_why_not() { # DISK
+  local free; free=$(largest_free "$1")
+  if [ -z "$free" ]; then echo old
+  elif found_on "$1" | grep -qx "Crumpet OS"; then echo ours
+  # Updates could not tell its second system from ours (docs/DUAL-BOOT.md).
+  elif sfdisk --json "$1" | jq -e '[.partitiontable.partitions[]? | select(.name == "_empty")] != []' > /dev/null; then echo ours
+  elif [ "$free" -lt $least_beside ]; then echo room
+  fi
+}
+# Two copies in one device have the same names, and either could start.
+ours_elsewhere() { # DISK
+  local other
+  for other in $(all_disks); do
+    [ "$other" = "$1" ] || ! found_on "$other" | grep -qx "Crumpet OS" || { echo "$other"; return; }
+  done
+}
+
+look() {
+  local disk why beside other
+  steady 3 all_disks || fail changing
+  for disk in $(all_disks); do
+    why=$(why_not "$disk")
+    other=$(ours_elsewhere "$disk"); [ -n "$why" ] || [ -z "$other" ] || why=elsewhere
+    beside=$(beside_why_not "$disk")
+    lsblk -Jbo NAME,TYPE,FSTYPE,PARTTYPE,PARTLABEL,SIZE "$disk" |
+      jq -c --arg id "$disk" --arg name "$(model_of "$disk")" --arg why "$why" --arg beside "$beside" --arg free "$(largest_free "$disk")" \
+        --arg seen "$(seen "$disk")" --arg has "$(found_on "$disk")" --arg fast "$(name ROTA "$disk")" --arg a $half_start --arg b $half_system '
+        def windows: ["e3c9e316-0b5c-4db8-817d-f92df00215ae", "de94bba4-06d1-4d40-a16a-bfd50179d6ac"];
+        ($has | split("\n") | map(select(. != ""))) as $has | .blockdevices[0] as $disk |
+        [$disk.children[]? | select(.type == "part") | select(.parttype != $a and .parttype != $b) |
+          (.partlabel // "") as $label | (.fstype // "") as $files |
+          {size, what: (if ($label | test("^crumpet-")) or ($label == "_empty" and ($has | index("Crumpet OS"))) then "Crumpet OS"
+            elif $files == "BitLocker" or (.parttype as $type | windows | index($type)) or ($files == "ntfs" and ($has | index("Windows"))) then "Windows"
+            elif $files | test("^(ext[234]|btrfs|xfs|crypto_LUKS|LVM2_member|swap)$") then "Linux"
+            elif .parttype == "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" then "start" else "other" end)}] as $parts |
+        {id: $id, name: $name, size: $disk.size, turns: ($fast == "1"), $has, $parts, seen: $seen, why: $why,
+          other: ($has == [] and ($parts != [] or $disk.fstype != null)),
+          locked: ([$disk.children[]? | .fstype == "BitLocker"] | any),
+          free: ($free | tonumber? // 0), beside: $beside}'
+  done | jq -sc --arg version "$IMAGE_VERSION" '{disks: ., version: $version}'
+}
+
+# How much was written to, or read from, a disk since it was first asked.
+moved() { awk -v n="$2" '{print $n * 512}' "/sys/block/${1##*/}/stat"; }
+# percent FROM TO BYTES DISK FIELD: says how far it is until it is stopped.
+watch() {
+  local began now last=-1 percent
+  began=$(moved "$4" "$5")
+  while sleep 1; do
+    now=$(($(moved "$4" "$5") - began)); percent=$(($1 + ($2 - $1) * now / $3))
+    [ $percent -lt "$2" ] || percent=$(($2 - 1))
+    [ $percent -le $last ] || { last=$percent; tell --argjson percent $percent '{percent: $percent}'; }
+  done
+}
+at() { tell --arg at "$1" --argjson percent "$2" '{at: $at, percent: $percent}'; }
+
+put() { # DISK HOW SEEN LANGUAGE ALOUD
+  local disk= one bytes watching notes=()
+  only_one -n || fail twice
+  for one in $(all_disks); do [ "$one" != "$1" ] || disk=$one; done
+  [ -n "$disk" ] && [ "$(seen "$disk")" = "$3" ] || fail changed
+  [ -z "$(why_not "$disk")$(ours_elsewhere "$disk")" ] || fail changed
+  case $2 in whole) ;; beside) [ -z "$(beside_why_not "$disk")" ] || fail changed ;; *) fail changed ;; esac
+
+  at writing 0
+  start_files || fail stick
+  # The first setup begins with these, and asks for the language only if someone goes back to it.
+  [[ ! $4 =~ ^[a-z]{2}$ ]] || printf 'language=%s\naloud=%s\n' "$4" "$5" > "$work/start/crumpet-setup.conf"
+  bytes=$(($(blockdev --getsize64 "$root") + $(du -sb "$work/start" | cut -f1)))
+  watch 1 60 "$bytes" "$disk" 7 & watching=$!
+  write_to "$disk" "$2" || { kill $watching; fail write "$(tail -n 3 "$work/log")"; }
+  kill $watching; wait $watching 2> /dev/null
+  new_parts "$disk" "$2" || fail write
+
+  at checking 60
+  watch 60 95 "$(blockdev --getsize64 "$root")" "$disk" 3 & watching=$!
+  system_is_right || { kill $watching; fail bad; }
+  kill $watching; wait $watching 2> /dev/null
+  start_files_are_right || fail bad
+
+  at starting 95
+  start_first || notes+=(order)
+  finish "$disk" "$2" || fail write
+  tell '{done: true, notes: $ARGS.positional}' --args "${notes[@]}"
+}
+
+read -r request || exit 0
+ask() { jq -r ".$1 // \"\"" <<< "$request"; }
+case $(ask do) in
+  look | put) mount_stick || fail stick ;;&
+  look) look ;;
+  put) put "$(ask disk)" "$(ask how)" "$(ask seen)" "$(ask language)" "$([ "$(ask aloud)" = true ] && echo yes || echo no)" ;;
+  try)
+    bootctl set-oneshot crumpet-try.conf > /dev/null 2>&1 || fail try
+    tell '{done: true}'; systemctl reboot ;;
+  restart) tell '{done: true}'; systemctl reboot ;;
+  off) tell '{done: true}'; systemctl poweroff ;;
+  *) fail what ;;
+esac

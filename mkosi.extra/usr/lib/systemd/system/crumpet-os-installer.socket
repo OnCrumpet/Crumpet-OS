@@ -1,0 +1,11 @@
+[Unit]
+Description=What the Installer's Screens Ask For
+ConditionKernelCommandLine=crumpet.install
+
+[Socket]
+ListenStream=/run/crumpet-os-installer
+SocketGroup=crumpet
+SocketMode=0660
+Accept=yes
+MaxConnections=4
+RemoveOnStop=yes

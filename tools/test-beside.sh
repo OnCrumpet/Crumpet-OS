@@ -106,7 +106,7 @@ disk "${beside[@]}" "size=25GiB, type=$windows"; before=$($real -d "$work/disk")
 is "without enough room it fails" "$([ $ok != 0 ] && echo yes) $($real -d "$work/disk")" "yes $before"; unchanged
 
 # What the install stick says about a disk before it is erased.
-found() { bash -c "$(sed -n '/^found_on() {/,/^}/p' "$top/mkosi.extra/usr/lib/crumpet-os/put-on")"$'\nlsblk() { cat; }; found_on x' <<< "$1" | paste -sd,; }
+found() { bash -c "$(sed -n '/^found_on() {/,/^}/p' "$top/mkosi.extra/usr/lib/crumpet-os/installing")"$'\nlsblk() { cat; }; found_on x' <<< "$1" | paste -sd,; }
 ext4="ext4 0fc63daf-8483-4772-8e79-3d69d8477de4 " ntfs="ntfs ${windows,,} Basic\x20data\x20partition" reserved=" e3c9e316-0b5c-4db8-817d-f92df00215ae Microsoft\x20reserved\x20partition"
 crumpet=$'vfat c12a7328-f81f-11d2-ba4b-00a0c93ec93b esp\nerofs 4f68bce3-e8cd-4db1-96e7-fbcaf984b709 crumpet-os_1\ncrypto_LUKS 4d21b016-b534-45c2-a9fb-5c16e091fd2d crumpet-data'
 is "the install stick finds Windows" "$(found $'\n'"$reserved"$'\n'"$ntfs")" Windows

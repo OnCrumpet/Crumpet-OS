@@ -1,0 +1,10 @@
+[Unit]
+Description=Put Crumpet OS on a Disk, for the Installer's Screens
+ConditionKernelCommandLine=crumpet.install
+CollectMode=inactive-or-failed
+
+[Service]
+ExecStart=/usr/lib/crumpet-os/installer
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal

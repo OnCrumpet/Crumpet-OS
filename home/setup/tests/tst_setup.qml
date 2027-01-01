@@ -17,6 +17,7 @@ Item {
         property string keyboard: "us"
         property bool rightToLeft: false
         property string edition: "tv"
+        property bool languageKnown: false
         property bool finished: false
         signal changed
         signal isProtected
@@ -126,6 +127,15 @@ Item {
             compare(window.about, "Pair it")
             send(Qt.Key_Down)
             verify(remote.touched && window.about !== "Pair it")
+        }
+        function test_theInstallerAskedForTheLanguage() {
+            setup.languageKnown = true
+            window = createTemporaryObject(whole, top)
+            setup.languageKnown = false
+            verify(window.page !== "language")
+            // Whoever reads another one still gets there.
+            window.back()
+            compare(window.page, "language")
         }
         function test_threeTimesBackReadsAloud() {
             for (let at = 0; at < 3; at++) send(Qt.Key_Escape)

@@ -1,19 +1,27 @@
 # Beside another system
 
 Crumpet OS leaves alone what belongs to another system, such as Windows or another Linux, on the same disk or on
-another one. Installing is different: the [install stick](BATCH.md) takes a whole disk.
+another one.
 
 ## Installing
 
-| The device has | What the install stick does |
+The [installer](INSTALLING.md) shows every disk with what is on it. Where there is room, "Next to Windows" comes first.
+
+| The device has | What can be chosen |
 |---|---|
-| One disk | Erases all of it. It says so first if it finds Windows, Linux or Crumpet OS there, and waits for Enter. A stick made with `--batch` does not ask |
-| Two or more | Stops and erases nothing, as it cannot know which one is meant |
+| A disk with 33 GB or more that belong to no partition | That room, and nothing else on the disk changes |
+| A disk without that room | Only the whole disk. For Windows it says how to make room there |
+| A second disk | The whole second disk, and the first one stays as it is |
 
-So two systems in one device take two disks for now: unplug the one to keep, install, and plug it back in. Then choose
-which system starts in the device's firmware menu. Windows may put itself first again after an update.
+It does not make a partition of another system smaller: if the power goes while that runs, files can be lost, and each
+system has a tool of its own for it. Choose which system starts in the device's start menu. Windows may put
+itself first again after an update.
 
-Installing into free space on a disk that is in use is not offered.
+While it writes, our partitions have types that nobody uses, so that no system takes them for its own. Both get their
+real ones in one last write. If the power goes before that, the disk is as it was for everyone else, and the next
+try takes away what was left.
+
+The sticks for [many boxes](BATCH.md) take the whole disk of a device that has only one.
 
 ## What is ours
 
@@ -52,6 +60,7 @@ in its swap. Starting to use that swap throws it away.
 
 ## Trying it
 
-`tools/test-beside.sh` checks it in seconds, with the real `sfdisk` and `systemd-repart` on a disk in a file.
+`tools/test-beside.sh` checks it in seconds, with the real `sfdisk` and `systemd-repart` on a disk in a file, and
+`tools/test-installer.sh` does so for installing, also with the power going at five points.
 The test `beside` of `tools/test-updates.sh` starts, updates, changes and erases a virtual device that has
 another Linux on its disk, and compares every byte of that.

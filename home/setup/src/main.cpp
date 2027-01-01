@@ -69,6 +69,8 @@ int main(int argc, char **argv)
     QObject::connect(&setup, &Setup::changed, &aloud, speak);
     speak();
     QObject::connect(&aloud, &Aloud::changed, &looks, [&] { looks.readAloud(aloud.on()); });
+    if (setup.takeUp(u"/var/lib/crumpet-os/from-installer"_s))
+        aloud.setOn(true);
     QQmlApplicationEngine engine;
     Pictures::provideTo(&engine, folder + u"/ui"_s);
     engine.rootContext()->setContextProperty(u"setup"_s, &setup);

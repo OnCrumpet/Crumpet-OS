@@ -354,6 +354,11 @@ private Q_SLOTS:
                     files << QString(folder) + '/' + name;
         haveAll(textsIn(files), {"setup/words", "words"});
     }
+    // So do the screens of an install stick.
+    void theInstallerHasThemToo()
+    {
+        haveAll(textsIn({"install/Install.qml", "install/DiskBar.qml", "setup/src/setup.cpp", "ui/Lines.qml"}), {"setup/words", "install/words"});
+    }
 
 private:
     const QDir home{HOME_DIR};

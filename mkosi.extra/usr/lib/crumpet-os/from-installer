@@ -1,0 +1,9 @@
+#!/bin/bash
+# The language that was chosen in the installer, so that the first setup does not ask for it again. The installer
+# leaves it with the start files, as nothing else is there yet. From here on it is with the settings, and goes
+# when everything is erased: whoever gets the device next chooses for themselves.
+kept=/var/lib/crumpet-os/from-installer
+left=$(bootctl --print-esp-path)/crumpet-setup.conf || exit 0
+[ -s "$left" ] || exit 0
+grep -xE 'language=[a-z]{2}|aloud=(yes|no)' "$left" > "$kept.new" && sync "$kept.new" && mv "$kept.new" "$kept" && sync "$(dirname "$kept")"
+rm -f "$left"

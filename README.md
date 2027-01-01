@@ -105,11 +105,12 @@ Publishing the draft is a person's decision, and sends it to devices. No release
 published yet: licence and codec questions about the packages come first. The copy of the
 packages is in the draft too, and the same questions apply to it.
 
-Each edition has three files in a release, and a copy of its packages:
+Each edition has four files in a release, and a copy of its packages:
 
 | File | For |
 |---|---|
-| `install-crumpet-os-EDITION_VERSION.raw.xz` | People, to put Crumpet OS on a device |
+| `install-crumpet-os-EDITION_VERSION.raw.xz` | People: a USB stick to install Crumpet OS from, or only try it |
+| `disk-crumpet-os-EDITION_VERSION.raw.xz` | Virtual machines, and making [sticks for many boxes](docs/BATCH.md) |
 | `crumpet-os-EDITION_VERSION.root.raw.zst` and `.efi` | Devices, which get them as an update |
 | `packages-EDITION_VERSION.tar.00`, `.01` and so on | Us. `cat packages-EDITION_VERSION.tar.* \| tar -x` puts them together |
 
@@ -118,13 +119,17 @@ says how large the update is, and fails when it is too large for a release.
 
 ## Installing
 
-Once there is a release. **This erases the whole disk it is written to.**
+Once there is a release:
 
-1. Get the `install-` file of the edition you want.
-2. Write it to a USB stick or disk of 32 GB or more, with [balenaEtcher](https://etcher.balena.io)
-   or from Linux: `xz -dc install-crumpet-os-tv_VERSION.raw.xz | sudo dd of=/dev/DISK bs=4M conv=fsync`
-3. Turn off Secure Boot in the device's firmware settings, as the start files are not signed
-   for it, and start from that disk.
+1. Get the `install-` file of the edition you want, and write it to a USB stick of 16 GB or more with
+   [balenaEtcher](https://etcher.balena.io). This erases the stick.
+2. Put the stick in the device, turn off Secure Boot in its firmware settings, as the start files are not
+   signed for it, and start from the stick.
+3. Choose your language, and then whether to install or only try it. Nothing on the device changes before
+   the last page, which shows what would go and what stays.
+
+It goes on a whole disk, or into free space next to Windows or another Linux: see
+[docs/INSTALLING.md](docs/INSTALLING.md).
 
 The first start takes the rest of the disk for a second system and people's files.
 
@@ -142,7 +147,8 @@ is undone the same way: see [docs/UPDATES.md](docs/UPDATES.md).
 
 ## Known gaps
 
-- There is no installer: an image is written over a whole disk from another computer.
+- The [installer](docs/INSTALLING.md) makes no room by itself on a disk that is full, and was tried in
+  virtual machines only.
 - A version that was kept and later stops starting brings the [repair screen](repair/README.md), which
   can go back. With only one version on the device, a broken system has to be installed again.
 - A kernel that hangs before the first system service starts is not noticed by the watchdog.
