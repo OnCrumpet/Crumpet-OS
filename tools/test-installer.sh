@@ -181,6 +181,7 @@ takes() { # LINES [WHERE THE NEW FILE WOULD GO]
 is "the first start takes over the language, and nothing else" "$(takes $'language=de\naloud=yes\nother=1')" "language=de aloud=yes|"
 is "  does without if there is none" "$(takes $'language=../x\nother=1')" "|"
 is "  and leaves it for the next time if it cannot be kept" "$(takes language=de /dev/full)" "|crumpet-setup.conf"
+is "  nor lost if there is no place for it" "$(takes language=de /nowhere/at/all)" "|crumpet-setup.conf"
 
 [ $failed = 0 ] && echo "All as it should be." || { echo "Something failed."; cat "$WORK/err" "$WORK/run/log" 2>/dev/null | tail -n 20; }
 exit $failed

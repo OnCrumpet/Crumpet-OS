@@ -39,6 +39,7 @@ partition. Every Linux uses the same types. So we tell ours by name:
 | First start | `prepare-partitions` has our partitions made with types that nobody else uses, and then gives them the real ones. With nothing missing, `systemd-repart` does not run |
 | Erasing | Only `crumpet-data` is taken away |
 | Updates and added packages | They go to a partition with one of our names, or nowhere (but see `_empty` below) |
+| Every start | Our start files are mounted by the number of the partition that the device started from (`crumpet-os-start-files`). systemd only looks at the first one of the disk, which next to Windows is the one of Windows |
 | Every start | `systemd.image_policy` lets systemd open the partition with our start files by itself, and no other |
 
 The last one is about more than tidiness. A Linux that was put to sleep with "hibernate" keeps everything that was open

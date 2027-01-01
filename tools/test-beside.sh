@@ -105,6 +105,20 @@ is "one with a version in it comes before an empty one" "$(spare)" disk4
 disk "${beside[@]}" "size=25GiB, type=$windows"; before=$($real -d "$work/disk"); start; ok=$?
 is "without enough room it fails" "$([ $ok != 0 ] && echo yes) $($real -d "$work/disk")" "yes $before"; unchanged
 
+# Which start files are mounted: those this start came from, whatever comes first on the disk.
+mounts() { # ID of that partition, as the firmware has it, and the kernel's options
+  local at; at=$(mktemp -d "$work/mounts.XXXX")
+  [ -z "$1" ] || { printf '\6\0\0\0'; printf %s "$1" | sed 's/./&\x00/g'; printf '\0\0'; } > "$at/LoaderDevicePartUUID-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f"
+  echo "${2:-quiet}" > "$at/cmdline"
+  sed "s,/sys/firmware/efi/efivars,$at,; s,/proc/cmdline,$at/cmdline,; s,/etc/initrd-release,$at/initrd-release," \
+    "$top/mkosi.extra/usr/lib/systemd/system-generators/crumpet-os-start-files" > "$at/generator"
+  mkdir "$at/out"; bash "$at/generator" "$at/out"; echo "$? $(sed -n 's/^What=//p' "$at/out/boot.mount" 2>/dev/null)$([ ! -L "$at/out/local-fs.target.wants/boot.automount" ] || echo " when needed")"
+}
+id=2AD1AB5C-3AF9-4958-A577-21D674469F5A
+is "the start files that are mounted are those it started from" "$(mounts $id)" "0 /dev/disk/by-partuuid/${id,,} when needed"
+is "  and none on a stick" "$(mounts $id "quiet systemd.gpt_auto=no")" "0 "
+is "  and systemd decides if that is not known" "$(mounts "")$(mounts ../../x)" "0 0 "
+
 # What the install stick says about a disk before it is erased.
 found() { bash -c "$(sed -n '/^found_on() {/,/^}/p' "$top/mkosi.extra/usr/lib/crumpet-os/installing")"$'\nlsblk() { cat; }; found_on x' <<< "$1" | paste -sd,; }
 ext4="ext4 0fc63daf-8483-4772-8e79-3d69d8477de4 " ntfs="ntfs ${windows,,} Basic\x20data\x20partition" reserved=" e3c9e316-0b5c-4db8-817d-f92df00215ae Microsoft\x20reserved\x20partition"

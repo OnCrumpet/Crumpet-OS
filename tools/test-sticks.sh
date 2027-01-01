@@ -70,6 +70,7 @@ all=/sys/firmware/efi/efivars id=8be4df61-93ca-11d2-aa0d-00e098032b8c
 entry=$(od -An -tu2 -j4 -N2 $all/BootCurrent-$id | tr -d ' ')
 echo "entry $(tail -c +11 "$all/Boot$(printf %04X "$entry")-$id" | tr -d '\0' | head -c 18)"
 echo "type $(lsblk -no PARTTYPE "$(findmnt -no SOURCE /)")"
+echo "start files $(findmnt -no PARTUUID "$(bootctl --print-boot-path)" | tail -n 1) $(ls "$(bootctl --print-boot-path)/EFI/Linux")"
 until [ -e /run/user/1000/crumpet-setup-shown ]; do sleep 1; done
 echo "the first setup is there"
 cat /var/lib/crumpet-os/from-installer
@@ -124,6 +125,9 @@ by_hand() { # WHAT IT IS CALLED
     check "$1: the first setup comes up" wait_for 300 told "the first setup is there"
     check "$1:   and knows the language from the installer" told language=en
     check "$1: the firmware started the entry that the installer made" told "entry Linux Boot Manager"
+    # An update puts its own there. Ours come right before the system.
+    ours=$(sfdisk --json "$work/box" | jq -r '.partitiontable.partitions | (map(.name // "" | startswith("crumpet-os_")) | index(true)) as $n | "\(.[$n - 1].uuid | ascii_downcase) \(.[$n].name).efi"')
+    check "$1: an update would find the start files" told "start files $ours"
     check "$1: its partition has the type that updates look for" told "type 4f68bce3-e8cd-4db1-96e7-fbcaf984b709"
   fi
   vm shot "$work/$1-after.png"; pull

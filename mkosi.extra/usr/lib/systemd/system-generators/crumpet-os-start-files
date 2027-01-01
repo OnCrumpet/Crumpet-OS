@@ -1,0 +1,33 @@
+#!/bin/bash
+# Mounts our start files at /boot, by the number of the partition that this start came from. systemd only looks at
+# the first such partition of the disk, and gives up when that is another one: next to Windows, whose partition
+# comes first, no update could put its start file anywhere. What it makes itself comes second to this.
+# /boot is mounted when something looks there, and let go two minutes after, as systemd does it.
+[ ! -e "/etc/initrd-release" ] || exit 0
+# A stick leaves all disks alone, its own too.
+grep -qw 'systemd.gpt_auto=no' "/proc/cmdline" && exit 0
+from=/sys/firmware/efi/efivars/LoaderDevicePartUUID-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+[ -r "$from" ] || exit 0
+id=$(tail -c +5 "$from" | tr -d '\0' | tr A-F a-f)
+[[ $id =~ ^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$ ]] || exit 0
+what=/dev/disk/by-partuuid/$id
+cat > "$1/boot.mount" <<U
+[Unit]
+Description=Start Files
+Requires=systemd-fsck@$(systemd-escape --path "$what").service
+After=systemd-fsck@$(systemd-escape --path "$what").service
+[Mount]
+What=$what
+Where=/boot
+Type=vfat
+Options=fmask=0177,dmask=0077,rw,nodev,nosuid,noexec,nosymfollow
+U
+cat > "$1/boot.automount" <<U
+[Unit]
+Description=Start Files, When Needed
+[Automount]
+Where=/boot
+TimeoutIdleSec=120
+U
+mkdir -p "$1/local-fs.target.wants"
+ln -sf ../boot.automount "$1/local-fs.target.wants/boot.automount"

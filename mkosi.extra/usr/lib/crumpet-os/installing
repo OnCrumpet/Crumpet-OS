@@ -154,7 +154,9 @@ real_types() {
 # a system with the made-up ones would run, but never find an update.
 can_start() {
   rm -rf "$work/target/EFI/BOOT"
-  cp -r "$work/last" "$work/target/EFI/BOOT" && sync && [ "$(sums "$work/last")" = "$(sums "$work/target/EFI/BOOT")" ]
+  cp -r "$work/last" "$work/target/EFI/BOOT" && sync || return
+  echo 3 > /proc/sys/vm/drop_caches
+  [ "$(sums "$work/last")" = "$(sums "$work/target/EFI/BOOT")" ]
 }
 # Puts it first in the firmware's list, before whatever the disk held. Firmware that will not take it still has the
 # ordinary start file. bootctl asks the disk itself for the type and number of the partition.
