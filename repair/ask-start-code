@@ -120,13 +120,16 @@ talking() { # STATE NUMBER
   put "rest 5 button" show
 }
 call() { # NUMBER. Ends when the call does, and $said is then what the next page says.
-  local line caller word rest state=dialing why='' asks='' ok
+  local line caller word rest state=dialing number=$1 why='' asks='' ok
   exec {line}< <(exec $here/emergency-call call "$1"); caller=$!
   talking "$state" "$1"
   while :; do
     if read -t .2 -r word rest <&$line; then
       case $word in
-        dialing | ringing | active) [ "$word" = "$state" ] || { state=$word; [ -n "$asks" ] || talking "$state" "$1"; } ;;
+        dialing | ringing | active)
+          # It calls 112 where the number that was typed cannot get through.
+          rest=${rest%% *}
+          [ "$word $rest" = "$state $number" ] || { state=$word number=$rest; [ -n "$asks" ] || talking "$state" "$number"; } ;;
         failed) why=$rest ;;
       esac
     elif [ $? -le 128 ]; then
@@ -136,10 +139,10 @@ call() { # NUMBER. Ends when the call does, and $said is then what the next page
     case $answer in
       # Two presses in two places: a call for help must not end by chance.
       end) asks=yes; page "End the call?"; item cancel "Keep talking"; item hang-up "End the call"; put "rest 5 button" show ;;
-      cancel) asks=; talking "$state" "$1" ;;
+      cancel) asks=; talking "$state" "$number" ;;
       hang-up)
         busy "Ending the call"
-        timeout 10 $here/emergency-call hang-up || { asks=; talking "$state" "$1"; } ;;
+        timeout 10 $here/emergency-call hang-up || { asks=; talking "$state" "$number"; } ;;
     esac
   done
   exec {line}<&-

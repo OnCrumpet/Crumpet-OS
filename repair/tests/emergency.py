@@ -49,7 +49,7 @@ case $1 in
     [ "$2" = 999000 ] || exit 2
     echo "dialing $2"
     if [ -e "$work/fails" ]; then why=$(cat "$work/fails"); rm "$work/fails"; echo "failed $why"; exit 3; fi
-    echo "ringing $2"; echo "active $2 0"
+    echo "ringing $2"; echo "active $(cat "$work/other" 2> /dev/null || echo "$2")"
     until [ -e "$work/over" ]; do sleep .05; done
     rm "$work/over"; echo ended; touch "$work/late" ;;
 esac
@@ -116,6 +116,9 @@ check("it says that there is no modem", "text This phone found no modem to call 
 
 seen, asked, ended = run(begins + [(TALKING, "end"), (SURE, "hang-up"), (PAD, "cancel"), opens], broken="")
 check("a number that could not be looked up is called all the same", (ended, asked.count("call 999000")), (0, 1))
+
+seen, asked, ended = run(begins + [("In a call with %1\t999111", "end"), (SURE, "cancel"), ("In a call with %1\t999111", "end"), (SURE, "hang-up"), (PAD, "cancel"), opens], other="999111")
+check("it shows the number that was called in the end", ended, 0)
 
 seen, asked, ended = run([(CODE, "pin 1"), opens], phone=False)
 check("no button without a phone", (ended, [one for one in seen if "emergency" in one]), (0, []))
