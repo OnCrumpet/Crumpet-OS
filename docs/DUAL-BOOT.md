@@ -30,7 +30,7 @@ partition. Every Linux uses the same types. So we tell ours by name:
 |---|---|
 | First start | `prepare-partitions` has our partitions made with types that nobody else uses, and then gives them the real ones. With nothing missing, `systemd-repart` does not run |
 | Erasing | Only `crumpet-data` is taken away |
-| Updates and added packages | They go to a partition with one of our names, or nowhere |
+| Updates and added packages | They go to a partition with one of our names, or nowhere (but see `_empty` below) |
 | Every start | `systemd.image_policy` lets systemd open the partition with our start files by itself, and no other |
 
 The last one is about more than tidiness. A Linux that was put to sleep with "hibernate" keeps everything that was open
@@ -39,8 +39,11 @@ in its swap. Starting to use that swap throws it away.
 ## What can still go wrong
 
 - **Another system that updates itself with `systemd-sysupdate`** also calls its spare partition `_empty`. On the
-  same disk, an update of ours can go there. There is nothing in it, but the two would take it from each other.
-- **Two copies of the same version of Crumpet OS** in one device have the same names, and either can start.
+  same disk, ours then refuses to update and says why, as the update could go to either. Added packages still work,
+  but can go to the other one if it is large enough.
+- **Two copies of Crumpet OS** in one device have the same names, and either can start. On one disk, erasing one
+  can take the files of the other.
+- **The start menu** also lists another Linux whose start files are on the same disk, and that one may come first.
 - **The other system** may not be as careful with our partitions. What its installer does is not in our hands.
 - **Windows with BitLocker** can ask for its recovery key when Secure Boot is switched off, which Crumpet OS needs.
   Have the key at hand first.

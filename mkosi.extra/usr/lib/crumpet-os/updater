@@ -269,6 +269,7 @@ install() {
   # systemd-sysupdate would not get that one.
   local tried=${failed:-$went_back_from}
   if changed || { [ -s "$tested/crumpet-os_${tried%.*}.efi" ] && newer "${tried%.*}" "$base"; }; then install_own; return; fi
+  only_our_empty || fail "Another system on this disk has an empty place for updates as well, and this one could end up there. Nothing was changed."
   # What is left of an update that was cut off would stop this one.
   /usr/lib/systemd/systemd-sysupdate vacuum || fail "What is left of an earlier update could not be removed."
   sysupdate 100

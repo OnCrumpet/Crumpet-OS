@@ -97,13 +97,24 @@ disk "${beside[@]}"; start; name 10 crumpet-os_2; $real -q --part-type "$work/di
 is "an update that was cut off is marked empty" "$? $(ours)" "0 _empty root 6, crumpet-new var 26"; unchanged
 disk "size=6GiB, type=$usr, name=_empty" "size=5GiB, type=$root, name=_empty"; before=$($real -d "$work/disk"); start
 is "an empty one of another kind, or too small, is not ours" "$? $($real -d "$work/disk" | head -n "$(wc -l <<< "$before")")" "0 $before"
-is "  and an update does not go there" "$(spare)" disk5
+is "  and added packages do not go there" "$(spare)" disk5
 disk "${beside[@]}"; is "without one of its own, an update goes nowhere" "$(spare)" "There is no second system partition."
 disk "size=6GiB, type=$root, name=_empty" "size=6GiB, type=$root, name=crumpet-os_2"
 is "one with a version in it comes before an empty one" "$(spare)" disk4
 
 disk "${beside[@]}" "size=25GiB, type=$windows"; before=$($real -d "$work/disk"); start; ok=$?
 is "without enough room it fails" "$([ $ok != 0 ] && echo yes) $($real -d "$work/disk")" "yes $before"; unchanged
+
+# What the install stick says about a disk before it is erased.
+found() { bash -c "$(sed -n '/^found_on() {/,/^}/p' "$top/mkosi.extra/usr/lib/crumpet-os/put-on")"$'\nlsblk() { cat; }; found_on x' <<< "$1" | paste -sd,; }
+ext4="ext4 0fc63daf-8483-4772-8e79-3d69d8477de4 " ntfs="ntfs ${windows,,} Basic\x20data\x20partition" reserved=" e3c9e316-0b5c-4db8-817d-f92df00215ae Microsoft\x20reserved\x20partition"
+crumpet=$'vfat c12a7328-f81f-11d2-ba4b-00a0c93ec93b esp\nerofs 4f68bce3-e8cd-4db1-96e7-fbcaf984b709 crumpet-os_1\ncrypto_LUKS 4d21b016-b534-45c2-a9fb-5c16e091fd2d crumpet-data'
+is "the install stick finds Windows" "$(found $'\n'"$reserved"$'\n'"$ntfs")" Windows
+is "  also with BitLocker" "$(found "BitLocker ${windows,,} x")" Windows
+is "  and Linux" "$(found "$ext4")" Linux
+is "  and Crumpet OS, which is no other Linux" "$(found "$crumpet")" "Crumpet OS"
+is "  and all three" "$(found "$crumpet"$'\n'"$ext4"$'\n'"$reserved")" "Windows,Linux,Crumpet OS"
+is "  and nothing on a data disk or an empty one" "$(found "$ntfs")$(found "")" ""
 
 [ $failed = 0 ] && echo "All as it should be." || echo "Something failed."
 exit $failed

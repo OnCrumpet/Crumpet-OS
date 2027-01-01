@@ -38,7 +38,7 @@ case $* in
   "--part-label /dev/fake 3") echo "$label" ;;
   *--part-label*) echo "$type ${*: -1}" > "$WORK/partition" ;;
   *"-N 3 /dev/fake") read -r line; [[ $line =~ ^type=(.*),\ name=(.*)$ ]] && echo "${BASH_REMATCH[1]} ${BASH_REMATCH[2]}" > "$WORK/partition" ;;
-  --json*) printf '{"partitiontable":{"partitions":[{"node":"/dev/fake2","type":"ROOT","name":"crumpet-os_x","size":9},{"node":"%s","type":"%s","name":"%s","size":9}]}}' "$WORK/fake3" "$type" "$label" ;;
+  --json*) printf '{"partitiontable":{"partitions":[{"node":"/dev/fake2","type":"ROOT","name":"crumpet-os_x","size":9},{"node":"%s","type":"%s","name":"%s","size":9}%s]}}' "$WORK/fake3" "$type" "$label" "$(cat "$WORK/other" 2>/dev/null)" ;;
 esac
 S
 mkdir -p "$work"/sys/{fake2,fake3}; echo 2 > "$work/sys/fake2/partition"; echo 3 > "$work/sys/fake3/partition"
@@ -213,6 +213,12 @@ is "installing does not take the version that somebody goes back to" "$? $(count
 device 1; start_file 1.1+2-0 CRUMPET_CHANGED=yes; start install
 is "  nor changes that wait for a restart" "$? $(count updates)" "1 0"
 device 1; start_file 2+2-0; start install; is "  but a newer one may replace one that waits" "$(count updates)" 1
+# systemd-sysupdate would take whichever is the smallest.
+for other in "ROOT _empty 4 0" "ROOT _empty 9 0" "ROOT someone 9 1" "USR _empty 9 1"; do
+  read -r type name size updates <<< "$other"; device 1; echo ",{\"node\":\"/dev/fake4\",\"type\":\"$type\",\"name\":\"$name\",\"size\":$size}" > "$work/other"
+  start install; is "beside another system's $type called $name, of $size, $updates updates" "$(count updates) $(grep -c "Another system" /run/crumpet-os/error)" "$updates $((1 - updates))"
+done
+rm "$work/other"
 
 if [ -n "$loop" ]; then
   # erased NAME: the partition holds that version, and everything is about to be erased.

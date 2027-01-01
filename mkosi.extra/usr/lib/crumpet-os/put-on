@@ -102,10 +102,9 @@ model=${model:-$(cat "/sys/block/${disk##*/}/device/name" 2>/dev/null)}
 found_on() {
   lsblk -nrpo FSTYPE,PARTTYPE,PARTLABEL "$1" | awk '
     /crumpet-os_/ {ours = 1}
-    tolower($0) ~ /bitlocker|e3c9e316-0b5c-4db8-817d-f92df00215ae/ {windows = 1}
-    END {if (windows) print "Windows"; if (ours) print "Crumpet OS"}'
-  # Ours has these too, so they only count without it.
-  lsblk -nro PARTLABEL "$1" | grep -q crumpet-os_ || ! lsblk -nro FSTYPE "$1" | grep -qE '^(ext[234]|btrfs|xfs|crypto_LUKS|LVM2_member)$' || echo "Linux"
+    /^(ext[234]|btrfs|xfs|crypto_LUKS|LVM2_member) / && !/crumpet-/ {linux = 1}
+    tolower($0) ~ /^bitlocker |e3c9e316-0b5c-4db8-817d-f92df00215ae/ {windows = 1}
+    END {if (windows) print "Windows"; if (linux) print "Linux"; if (ours) print "Crumpet OS"}'
 }
 on_it=$(found_on "$disk" | paste -sd, | sed 's/,/ and /g')
 

@@ -30,17 +30,32 @@ second_system() {
       select(.size >= $size)] | sort_by(.name == "_empty") | .[0].node // empty'
 }
 
-# find_spare: which system partition is not running (spare), and where the start files are (files).
-find_spare() {
-  local here type
+# our_disk: where the running system is (here, disk, type), with what a cut-off update left put right.
+our_disk() {
   here=$(findmnt -no SOURCE /)
   disk=/dev/$(lsblk -no PKNAME "$here")
   type=$(sfdisk --part-type "$disk" "$(cat "/sys/class/block/${here##*/}/partition")")
   mend_spare "$disk" "$type"
+}
+
+# find_spare: which system partition is not running (spare), and where the start files are (files).
+find_spare() {
+  local here type
+  our_disk
   spare=$(second_system "$disk" "$type" "$here")
   [ -b "$spare" ] || fail "There is no second system partition."
   number=$(cat "/sys/class/block/${spare##*/}/partition")
   files=$(bootctl -x)/EFI/Linux
+}
+
+# only_our_empty: fails when somebody else's partition is called "_empty" too. systemd-sysupdate chooses by
+# itself, and would take the smallest, even one that the update does not fit in.
+only_our_empty() {
+  local here disk type ours
+  our_disk
+  ours=$(second_system "$disk" "$type" "$here") || return
+  sfdisk --json "$disk" | jq -e --arg t "$type" --arg ours "$ours" \
+    '[.partitiontable.partitions[] | select(.type == $t and .name == "_empty" and .node != $ours)] == []' > /dev/null
 }
 
 name_spare() { sfdisk --no-reread --no-tell-kernel --quiet --part-label "$disk" "$number" "$1"; sync; }
