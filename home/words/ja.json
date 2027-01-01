@@ -703,5 +703,10 @@
  "Start from its first page": "最初のページから始める",
  "Goes on where you stopped. For its first page, hold OK.": "止めたところから続きます。最初のページはOKを長押し。",
  "%1. Press OK there before any arrow: that fills the screen.": "%1。開いたら矢印より先に OK を押すと、全画面になります。",
- "It has stopped. OK leads back to it.": "停止しています。OK で戻ります。"
+ "It has stopped. OK leads back to it.": "停止しています。OK で戻ります。",
+ "Restart into %1": "再起動して %1 を起動",
+ "Restart into another system": "再起動して別のシステムを起動",
+ "Only this time. After that, this device starts as usual.": "今回だけです。その次からは、このデバイスはいつもどおりに起動します。",
+ "This system is not there any more.": "このシステムはもうありません。",
+ "This device does not let another system be chosen from here. Its own start menu can: the key is often F12, F11, F8 or Esc, right after switching on.": "このデバイスでは、ここから別のシステムを選べません。デバイス自体の起動メニューで選べます。電源を入れた直後に押すキーは、多くの場合 F12、F11、F8、Esc のいずれかです。"
 }

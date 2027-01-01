@@ -703,5 +703,10 @@
  "Start from its first page": "Начать с первой страницы",
  "Goes on where you stopped. For its first page, hold OK.": "Продолжится с места остановки. Первая страница: удерживайте OK.",
  "%1. Press OK there before any arrow: that fills the screen.": "%1. Там сначала нажмите OK, до любых стрелок: картинка займёт весь экран.",
- "It has stopped. OK leads back to it.": "Остановлено. OK вернёт туда."
+ "It has stopped. OK leads back to it.": "Остановлено. OK вернёт туда.",
+ "Restart into %1": "Перезагрузить и запустить %1",
+ "Restart into another system": "Перезагрузить и запустить другую систему",
+ "Only this time. After that, this device starts as usual.": "Только в этот раз. Потом это устройство запускается как обычно.",
+ "This system is not there any more.": "Этой системы здесь больше нет.",
+ "This device does not let another system be chosen from here. Its own start menu can: the key is often F12, F11, F8 or Esc, right after switching on.": "На этом устройстве нельзя выбрать другую систему отсюда. Это можно сделать в его собственном меню загрузки: чаще всего клавиша F12, F11, F8 или Esc, сразу после включения."
 }

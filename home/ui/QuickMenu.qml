@@ -30,6 +30,7 @@ Window {
     // counts their way down, and three presses would end on "Turn off" instead of "Settings".
     property bool atHome: true
     property var opened: []
+    property var systems: []          // systems that are also on this device
     property bool stops: false        // the app under it is a game that this makes stop
     property bool aside: false        // and nobody steers it with a pointer
     property bool plays: false
@@ -39,7 +40,7 @@ Window {
     readonly property var front: atHome || !opened.length ? null : opened[0]
 
     // What is open first: the line of the app before this one would go for a moment, and with it the remote.
-    function look() { opened = [...windows.open]; atHome = windows.atHome; apart = corner.atHome.width > 0; stops = !!front?.id && pointer.stopsUnderMenu(front.id); aside = stops && !pointer.fits(front.id) }
+    function look() { opened = [...windows.open]; systems = device.others; atHome = windows.atHome; apart = corner.atHome.width > 0; stops = !!front?.id && pointer.stopsUnderMenu(front.id); aside = stops && !pointer.fits(front.id) }
     // An app that was still starting came up under it. Without this the menu went on as over the home screen, with nothing to close the app.
     // The remote stays on its line, or goes to the first one if nobody has pressed anything yet: "Volume" is
     // the first over the home screen, and who is at it would leave the app with the next press. The same once a window that only said "loading" is gone.
@@ -53,7 +54,8 @@ Window {
         look()
         if (!lines.used || (was !== undefined && was !== front?.id)) lines.toFirst()
     })
-    function show() { look(); plays = canPlay; played = playing.now; chose = sound.outputs.length > 1; batteries.look(); sheetless(); giving.stop(); open = true; visible = true; keys.take(menu); lines.toFirst(); lines.used = false; lines.forceActiveFocus() }
+    // A slow disk may have come after the home screen. What is found now has its line the next time.
+    function show() { look(); device.lookForOthers(); plays = canPlay; played = playing.now; chose = sound.outputs.length > 1; batteries.look(); sheetless(); giving.stop(); open = true; visible = true; keys.take(menu); lines.toFirst(); lines.used = false; lines.forceActiveFocus() }
     // The game shows its own menu now. The remote would begin on what is under the pointer, such as "start again".
     function hide() { if (open) { if (aside) pointer.outOfTheWay(); open = false; giving.restart() } }
     // A little later, or the app would get the end of the press that closed the menu.
@@ -67,8 +69,9 @@ Window {
     // An app that was still starting came up under it and got the keyboard. The keys come here all
     // the same, but Qt would no longer show where the remote is.
     onActiveChanged: if (!active) Qt.callLater(() => { if (open) lines.forceActiveFocus() })
-    function sheetless() { sure = ""; choosing = false }
+    function sheetless() { sure = ""; choosing = false; leaving = false }
     property bool choosing: false      // which of the open apps is to be the small second picture
+    property bool leaving: false       // which of the other systems to restart into
     property string sure: ""           // the line that was pressed once and asks again
 
     readonly property var charges: {
@@ -125,6 +128,14 @@ Window {
     readonly property var list: {
         const list = []
         const go = then => () => { menu.hide(); then() }
+        const twice = (name, label, sign, does, about) => list.push({ label: sure === name ? qsTr("Press again: %1").arg(label) : label, about: about || "", sign: sign, danger: sure === name,
+            run: () => { if (sure === name) does(); else sure = name } })
+        const into = (system, about) => twice("into " + system.id, qsTr("Restart into %1").arg(system.name), "restart", () => device.restartInto(system.id), about)
+        if (leaving) {
+            list.push({ kind: "head", label: qsTr("Only this time. After that, this device starts as usual.") })
+            for (const system of systems) into(system, system.disk)
+            return list
+        }
         if (choosing) return [{ kind: "head", label: qsTr("Which one should be small?") },
             ...fitting.map(app => ({ label: app.name, icon: app.icon, about: front && app.window === front.window ? qsTr("Then choose what to see large.") : "", run: go(() => corner.begin(app.window)) }))]
         if (front) {
@@ -154,9 +165,10 @@ Window {
         const isHelp = app => app.id === "io.github.oncrumpet.help"
         if ([...apps.home, ...apps.others, ...apps.allowed].some(isHelp) && !opened.some(isHelp)) list.push({ label: qsTr("Help"), sign: "question", run: go(() => menu.wantsHelp()) })
         list.push({ label: qsTr("Sleep"), sign: "sleep", run: go(() => device.sleep()) })
-        const twice = (name, label, sign, does) => list.push({ label: sure === name ? qsTr("Press again: %1").arg(label) : label, sign: sign, danger: sure === name,
-            run: () => { if (sure === name) does(); else sure = name } })
         twice("restart", qsTr("Restart"), "restart", () => device.restart())
+        // A child's limits end where another system starts.
+        if (family.who === "grown" && systems.length === 1) into(systems[0], qsTr("Only this time. After that, this device starts as usual."))
+        else if (family.who === "grown" && systems.length) list.push({ kind: "go", label: qsTr("Restart into another system"), sign: "restart", run: () => { leaving = true; lines.toFirst() } })
         twice("off", qsTr("Turn off"), "power", () => device.turnOff())
         return list
     }
@@ -235,7 +247,7 @@ Window {
             anchors { top: head.bottom; topMargin: 28 * Look.u; bottom: parent.bottom; bottomMargin: 28 * Look.u; left: parent.left; right: parent.right; leftMargin: 28 * Look.u; rightMargin: 28 * Look.u }
             list: menu.list
             onCurrentIndexChanged: menu.sure = ""
-            onBack: if (menu.choosing) { menu.choosing = false; lines.toFirst() } else menu.hide()
+            onBack: if (menu.choosing || menu.leaving) { menu.sheetless(); lines.toFirst() } else menu.hide()
         }
     }
 }

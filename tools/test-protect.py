@@ -206,11 +206,11 @@ class Pins(unittest.TestCase):
 
 
 RULES = """
-const units = process.argv.slice(2), rules = [];
+const units = process.argv.slice(2), rules = [], who = JSON.parse(process.env.WHO || '{"local": true, "active": true}');
 const polkit = {Result: {YES: "yes", AUTH_ADMIN: "pin"}, spawn() {}, addRule(f) { rules.push(f); }, addAdminRule() {}};
 eval(require("fs").readFileSync(process.argv[1], "utf8"));
 for (const unit of units) console.log(rules[0]({id: "org.freedesktop.systemd1.manage-units",
-    lookup: what => what === "verb" ? "start" : `crumpet-os-${unit}.service`}, {local: true, active: true}) || "no");
+    lookup: what => what === "verb" ? "start" : `crumpet-os-${unit}.service`}, who) || "no");
 """
 
 
@@ -220,10 +220,15 @@ class Rules(unittest.TestCase):
         wanted = {"status": "yes", "check": "yes", "install": "yes", "again": "yes", "again@changes": "pin", "again@x": "no",
                   "rollback": "pin", "reset": "pin", "change@tested": "yes", r"change@install\x20tested": "yes",
                   "change@newest": "pin", r"change@add\x20htop": "pin", r"change@install\x20without\x20htop": "pin",
-                  "automatic@install": "yes", "automatic@look": "yes", "automatic@off": "pin", "repair": "no"}
+                  "automatic@install": "yes", "automatic@look": "yes", "automatic@off": "pin", "repair": "no",
+                  "other@0003": "yes", "other@none": "yes", "other@3": "no", "other@0003/x": "no", "other@000a": "no"}
         path = f"{top}/mkosi.extra/usr/share/polkit-1/rules.d/50-crumpet-os.rules"
         said = subprocess.run(["node", "-e", RULES, path, *wanted], capture_output=True, text=True, check=True).stdout.split()
         self.assertEqual(dict(zip(wanted, said)), wanted)
+        # Somebody who is not at the device, or not in front of it now.
+        for who in ('{"local": false, "active": true}', '{"local": true, "active": false}'):
+            said = subprocess.run(["node", "-e", RULES, path, *wanted], capture_output=True, text=True, check=True, env={**os.environ, "WHO": who}).stdout.split()
+            self.assertEqual(said, ["no"] * len(wanted), who)
 
 
 unittest.main()

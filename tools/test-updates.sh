@@ -178,6 +178,46 @@ t_menu() { # Nobody can change how the system starts from the start menu, and so
   sh "cat /proc/cmdline" | grep -q root= && ok "it started" || bad "it did not start"
   sh "cat /proc/cmdline" | grep -q zzz && bad "the start menu can be edited" || ok "the start menu cannot be edited"
 }
+started_from() { sh "tail -c +5 /sys/firmware/efi/efivars/LoaderImageIdentifier-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f | tr -d '\\0'"; }
+switches() { sh "systemd-run --quiet --user -M crumpet@ --pipe --wait crumpet-os-switch to 0A0B 2>&1 && echo done"; }
+not_chosen() { # BOOT: one question, so that no answer is not taken for a no.
+  local list; list=$(sh "cat /proc/sys/kernel/random/boot_id; ls /sys/firmware/efi/efivars")
+  [[ $list == "$1"*Boot0A0B-* && $list != *BootNext-* ]] && ok "nothing is chosen for the next start" || bad "something is chosen all the same: $list"
+}
+t_switch() { # Another system is found in the firmware's list, and starts once. A second copy of the start menu stands in for Windows.
+  local windows='\EFI\Microsoft\Boot\bootmgfw.efi' usual before said
+  fresh; usual=$(started_from)
+  [ -n "$usual" ] && [ "$usual" != "$windows" ] && ok "it started from $usual" || bad "it is not known what it started from: $usual"
+  [ "$(person crumpet-os-switch list)" = "[]" ] && ok "there is no other system" || bad "found: $(person crumpet-os-switch list)"
+  # The firmware's entry, as Windows makes it.
+  sh "boot=\$(bootctl -x) && mkdir -p \$boot/EFI/Microsoft/Boot && cp \$boot/EFI/BOOT/BOOT*.EFI \$boot/EFI/Microsoft/Boot/bootmgfw.efi && sync && python3 - <<'P'
+import struct, uuid
+v = '/sys/firmware/efi/efivars/%s-%s'
+part = open(v % ('LoaderDevicePartUUID', '4a67b082-0a4c-41cf-b6c7-440b29bb8c4f'), 'rb').read()[4:].decode('utf-16-le').strip('\\0').lower()
+node = lambda kind, sub, data: struct.pack('<BBH', kind, sub, 4 + len(data)) + data
+wide = lambda text: text.encode('utf-16-le') + bytes(2)
+at = '/sys/class/block/' + __import__('os').path.basename(__import__('os').path.realpath('/dev/disk/by-partuuid/' + part))
+number, start, size = (int(open(at + '/' + name).read()) for name in ('partition', 'start', 'size'))
+path = node(4, 1, struct.pack('<IQQ', number, start, size) + uuid.UUID(part).bytes_le + bytes([2, 2])) + node(4, 4, wide('\\\\EFI\\\\Microsoft\\\\Boot\\\\bootmgfw.efi')) + node(127, 255, b'')
+open(v % ('Boot0A0B', '8be4df61-93ca-11d2-aa0d-00e098032b8c'), 'wb', buffering=0).write(struct.pack('<IIH', 7, 1, len(path)) + wide('Windows Boot Manager') + path)
+P"
+  said=$(person crumpet-os-switch list)
+  [ "$(jq -r '.[] | .id + .name' <<< "$said")" = 0A0BWindows ] && ok "Windows is found" || bad "Windows is not found: $said"
+  before=$(boot); person crumpet-os-switch to 0A0B; restarted "$before" 200; start
+  [ "$(started_from)" = "$windows" ] && ok "the firmware started Windows" || bad "it started from $(started_from)"
+  restart; start
+  [ "$(started_from)" = "$usual" ] && ok "the start after it is as usual" || bad "the start after it came from $(started_from)"
+  # It was deleted, and the firmware still lists it.
+  sh "rm \$(bootctl -x)/EFI/Microsoft/Boot/bootmgfw.efi && sync"; before=$(boot)
+  said=$(switches); [[ $said == *"not there any more"* ]] && ok "refused: $said" || bad "a deleted system was not refused: $said"
+  not_chosen "$before"
+  # When the restart is refused, a later one must not lead there. systemd-inhibit refuses it to everyone but root.
+  sh "cp \$(bootctl -x)/EFI/BOOT/BOOT*.EFI \$(bootctl -x)/EFI/Microsoft/Boot/bootmgfw.efi; systemd-run --quiet --unit=holds systemd-inhibit --what=shutdown --mode=block sleep 300; until systemd-inhibit --list | grep -q sleep; do sleep 1; done"
+  said=$(switches); [ "$said" != done ] && ok "the restart is refused: $said" || bad "the restart was not refused"
+  # In this start it was chosen only now, as the deleted one never was.
+  [ "$(sh "journalctl -b -q -o cat -u crumpet-os-other@0A0B.service | grep -c ^Finished")" = 1 ] && ok "it had been chosen" || bad "it was never chosen, so nothing was taken back"
+  not_chosen "$before"
+}
 t_key() {
   # The key that signs is replaced, and the device has never heard of the new one.
   fresh; publish "$v2"
@@ -688,6 +728,6 @@ t_beside() { # Another Linux on the same disk, which was there before Crumpet OS
   sh "echo mine > /home/crumpet/file"; erase; settled "$v2"; has_not htop; untouched "after erasing"
 }
 
-for t in "${@:-update menu signature key broken next freeze power name network full quiet own held newest settings repair reset erase pin beside}"; do for t in $t; do say "$t"; declare -F "t_$t" >/dev/null || { bad "there is no test called $t"; continue; }; ("t_$t"; exit $failed) || failed=1; done; done
+for t in "${@:-update menu switch signature key broken next freeze power name network full quiet own held newest settings repair reset erase pin beside}"; do for t in $t; do say "$t"; declare -F "t_$t" >/dev/null || { bad "there is no test called $t"; continue; }; ("t_$t"; exit $failed) || failed=1; done; done
 [ $failed = 0 ] && say "All as it should be." || say "Something failed."
 exit $failed

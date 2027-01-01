@@ -17,7 +17,9 @@ Item {
         function goHome() {}
         function closeApp(window) { top.closed = [...top.closed, window] }
     }
-    QtObject { id: device; property real size: 1; property bool contrast: false; property bool calm: true; property string time: "7:10"; property string date }
+    QtObject { id: device; property real size: 1; property bool contrast: false; property bool calm: true; property string time: "7:10"; property string date
+        property var others: []; property var into: []; property int looks: 0
+        function lookForOthers() { looks++ } function restartInto(id) { into = [...into, id] } }
     QtObject { id: place; property bool rightToLeft: false }
     QtObject { id: family; property string who: "grown"; property var child: null; property var children: [] }
     QtObject { id: keys; function take(who) {} }
@@ -43,7 +45,7 @@ Item {
         }
         // In front first, and in the list of what is open only then.
         function comes() { windows.front = "new"; windows.atHome = false; windows.open = [{ id: "org.example.New", window: "new", name: "New", app: "New" }, ...windows.open] }
-        function cleanup() { menu.hide() }
+        function cleanup() { menu.hide(); device.others = []; device.into = []; family.who = "grown" }
 
         function test_anAppThatCameCanBeClosed() {
             begin()
@@ -106,6 +108,67 @@ Item {
             windows.front = "old"
             tryVerify(() => labels().includes("Close Old"))
             compare(menu.list[lines().currentIndex].label, "Home screen")
+        }
+        function goTo(label) { lines().currentIndex = lines().stay = menu.list.findIndex(line => line.label === label); verify(lines().currentIndex >= 0, label) }
+        readonly property var windowsHere: ({ id: "0003", name: "Windows", disk: "Disk A" })
+        function test_intoWindowsWithASecondPress() {
+            begin()
+            verify(!labels().some(label => label.includes("Restart into")))
+            menu.hide()
+            device.others = [windowsHere]
+            begin()
+            goTo("Restart into Windows")
+            keyClick(Qt.Key_Return)
+            compare(device.into, [])
+            compare(menu.list[lines().currentIndex].label, "Press again: Restart into Windows")
+            keyClick(Qt.Key_Return)
+            compare(device.into, ["0003"])
+        }
+        // Another line asks anew.
+        function test_intoWindowsIsForgotten() {
+            device.others = [windowsHere]
+            begin()
+            goTo("Restart into Windows")
+            keyClick(Qt.Key_Return)
+            keyClick(Qt.Key_Down)
+            keyClick(Qt.Key_Up)
+            keyClick(Qt.Key_Return)
+            compare(device.into, [])
+        }
+        function test_oneOfTwoSystems() {
+            device.others = [windowsHere, { id: "000A", name: "Windows (2)", disk: "Disk B" }]
+            begin()
+            goTo("Restart into another system")
+            keyClick(Qt.Key_Return)
+            compare(menu.list.slice(1).map(line => line.label + ", " + line.about), ["Restart into Windows, Disk A", "Restart into Windows (2), Disk B"])
+            keyClick(Qt.Key_Down)
+            keyClick(Qt.Key_Return)
+            keyClick(Qt.Key_Return)
+            compare(device.into, ["000A"])
+            keyClick(Qt.Key_Escape)
+            compare(labels()[0], "Volume")
+        }
+        // Not under somebody's thumb, but the next time.
+        function test_aDiskThatCameLate() {
+            begin()
+            const looks = device.looks, before = labels()
+            verify(looks > 0)
+            device.others = [windowsHere]
+            compare(labels(), before)
+            menu.hide()
+            begin()
+            verify(labels().includes("Restart into Windows"))
+        }
+        // The limits of a child end where another system starts. Nor while nobody said who is there.
+        function test_notForAChild() {
+            device.others = [windowsHere]
+            for (const who of ["c1", ""]) {
+                family.who = who
+                begin()
+                verify(!labels().some(label => label.includes("Restart into")), who)
+                verify(labels().includes("Restart"))
+                menu.hide()
+            }
         }
         // Another app that opens while one was there before adds nothing under somebody's thumb.
         function test_overAnAppNothingChanges() {

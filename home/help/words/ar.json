@@ -274,5 +274,8 @@
  "Hold Home for the quick menu and choose {Small picture in a corner}.": "اضغط مطولًا على زر الرئيسية لفتح القائمة السريعة واختر {Small picture in a corner}.",
  "Open what you want to see large. The remote and the controller are for that one.": "افتح ما تريد رؤيته كبيرًا. جهاز التحكم وذراع اللعب يتحكمان به.",
  "Two websites cannot be seen at once. Opening another one, such as YouTube, closes the small one. The TV asks first, unless another app opens it.": "لا يمكن رؤية موقعين في الوقت نفسه. فتح موقع آخر، مثل يوتيوب، يغلق الموقع الصغير. يسألك التلفاز أولًا، إلا إذا فتحه تطبيق آخر.",
- "Hold Home again to hear the small one too, to move it to another corner, to change places or to close it. Some apps stop when they are not in front.": "اضغط مطولًا على زر الرئيسية مرة أخرى لسماع الصغيرة أيضًا أو نقلها إلى زاوية أخرى أو تبديل المكانين أو إغلاقها. تتوقف بعض التطبيقات عندما لا تكون في المقدمة."
+ "Hold Home again to hear the small one too, to move it to another corner, to change places or to close it. Some apps stop when they are not in front.": "اضغط مطولًا على زر الرئيسية مرة أخرى لسماع الصغيرة أيضًا أو نقلها إلى زاوية أخرى أو تبديل المكانين أو إغلاقها. تتوقف بعض التطبيقات عندما لا تكون في المقدمة.",
+ "I also have Windows here. How do I start it?": "لدي Windows هنا أيضًا. كيف أشغّله؟",
+ "Below {Restart} is the other system, such as Windows. Press that line twice.": "تحت {Restart} يوجد النظام الآخر، مثل Windows. اضغط على هذا السطر مرتين.",
+ "That is only for this one time. When you restart or switch on again later, this device starts as usual. If no other system is listed, the device's own start menu may still have it: the key is often F12, F11, F8 or Esc, right after switching on.": "هذا لهذه المرة فقط. عندما تعيد التشغيل أو تشغّل الجهاز لاحقًا، يبدأ كالمعتاد. إذا لم يظهر نظام آخر، فقد يكون في قائمة بدء التشغيل الخاصة بالجهاز: غالبًا ما يكون المفتاح F12 أو F11 أو F8 أو Esc، بعد التشغيل مباشرة."
 }
