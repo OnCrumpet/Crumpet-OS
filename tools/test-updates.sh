@@ -649,6 +649,45 @@ t_repair() { # What someone sees who has no second computer, and that a few keys
   sh "touch /home/crumpet/new && ls /home/crumpet/new" | grep -q new && ok "a new home folder" || bad "no home folder"
 }
 
-for t in "${@:-update menu signature key broken next freeze power name network full quiet own held newest settings repair reset erase pin}"; do for t in $t; do say "$t"; declare -F "t_$t" >/dev/null || { bad "there is no test called $t"; continue; }; ("t_$t"; exit $failed) || failed=1; done; done
+# The partitions of another system on the same disk, after the first two: what the list says of them, and all that is in them.
+theirs() {
+  local one; sh sync
+  for one in 2 3 4 5 6; do
+    sfdisk --json "$work/vm/disk.raw" | jq -c ".partitiontable.partitions[$one]" | tee "$work/one"
+    dd if="$work/vm/disk.raw" bs=1M iflag=skip_bytes,count_bytes skip="$(jq '.start * 512' "$work/one")" count="$(jq '.size * 512' "$work/one")" status=none | sha256sum
+  done
+}
+untouched() { # WHEN
+  local now; now=$(theirs)
+  [ "$(wc -l <<< "$others")" = 10 ] && [ "$now" = "$others" ] && ok "the other system is as it was $1" || { bad "the other system was changed $1"; diff <(echo "$others") <(echo "$now"); }
+}
+t_beside() { # Another Linux on the same disk, which was there before Crumpet OS started for the first time.
+  local disk=$work/beside.raw part=$work/part n others
+  vm quit 2>/dev/null; cp --sparse=always "$one" "$disk"; truncate -s 32G "$disk"
+  # Its system, its /var, swap, /srv and its own place for start files. The first has no name, as is common.
+  printf '%s\n' "size=3GiB, type=4F68BCE3-E8CD-4DB1-96E7-FBCAF984B709" "size=1GiB, type=4D21B016-B534-45C2-A9FB-5C16E091FD2D, name=other-var" \
+    "size=1GiB, type=0657FD6D-A4AB-43C4-84E5-0933C84B4F4F, name=other-swap" "size=1GiB, type=3B8F8425-20E0-4F3B-907F-1A25A76F98E8, name=other-srv" \
+    "size=512MiB, type=BC13C2FF-59E6-4262-A352-B275FD6F7172, name=other-boot" | sfdisk -q --append "$disk"
+  for n in 3 4 5 6 7; do
+    rm -f "$part"; truncate -s "$(sfdisk --json "$disk" | jq ".partitiontable.partitions[$n - 1].size * 512")" "$part"
+    case $n in
+      5) mkswap -q "$part"; printf 'S1SUSPEND\0' | dd of="$part" bs=1 seek=4086 conv=notrunc status=none ;; # It sleeps, with everything that was open.
+      7) mkfs.fat "$part" > /dev/null ;;
+      *) mkfs.ext4 -q "$part" ;;
+    esac
+    dd if="$part" of="$disk" bs=1M oflag=seek_bytes seek="$(sfdisk --json "$disk" | jq ".partitiontable.partitions[$n - 1].start * 512")" conv=notrunc,sparse status=none
+  done
+  mkdir -p "$work/vm"; ln -f "$disk" "$work/vm/disk.raw"; others=$(theirs); rm "$part"
+  rm "$work/vm/disk.raw"; vm start "$disk" 1280 720; rm "$disk"; start
+  untouched "after the first start"
+  [ "$(sh "swapon --show=NAME --noheadings")" = /dev/zram0 ] && ok "its swap is not used" || bad "swap: $(sh "swapon --show=NAME --noheadings")"
+  [ "$(sh "findmnt -n /srv || echo none")" = none ] && ok "its folders are not opened" || bad "its /srv is opened"
+  [ "$(sh 'ls $(bootctl -x)/EFI/Linux')" = "crumpet-os_$v1.efi" ] && ok "the start files are ours" || bad "start files: $(sh 'bootctl -x; ls $(bootctl -x)/EFI/Linux')"
+  publish "$v2"; installed "$v2"; restart; settled "$v2"; untouched "after an update"
+  changed "$v2.1" add htop; restart; settled "$v2.1"; has htop; untouched "after adding a package"
+  sh "echo mine > /home/crumpet/file"; erase; settled "$v2"; has_not htop; untouched "after erasing"
+}
+
+for t in "${@:-update menu signature key broken next freeze power name network full quiet own held newest settings repair reset erase pin beside}"; do for t in $t; do say "$t"; declare -F "t_$t" >/dev/null || { bad "there is no test called $t"; continue; }; ("t_$t"; exit $failed) || failed=1; done; done
 [ $failed = 0 ] && say "All as it should be." || say "Something failed."
 exit $failed
