@@ -37,6 +37,10 @@ all_disks() {
 is_raid() { [[ $(name FSTYPE "$1") == *_raid_member ]]; }
 for_all() { local each; for each in $(all_disks); do ! "$1" "$each" || echo "$each"; done; }
 # Why Crumpet OS cannot go on a disk, in one word, or nothing.
+# Whether the kernel has it in use, or a part of it: mounted, as swap, by LVM, RAID, ZFS or a disk of several. What is
+# mounted does not say so itself when this runs from another Linux (tools/install-from-linux.sh), and the second
+# disk of a btrfs never does.
+busy() { ! python3 -Ic 'import os, sys; os.open(sys.argv[1], os.O_RDONLY | os.O_EXCL)' "$1" 2> /dev/null; }
 why_not() {
   if [ $outside != yes ] && { [ "$(name TRAN "$1")" = usb ] || is_card "$1" || [ "$(name RM "$1")" != 0 ]; }; then echo outside
   elif [ "$(name RO "$1")" != 0 ]; then echo locked
@@ -44,7 +48,7 @@ why_not() {
   # One alone has only the marks of an old one.
   elif is_raid "$1" && [ "$(for_all is_raid | wc -l)" -gt 1 ]; then echo raid
   elif [ "$(size_of "$1")" -le $((20 << 30)) ]; then echo small
-  elif [ -n "$(lsblk -nro MOUNTPOINTS "$1" | xargs)" ]; then echo used
+  elif [ -n "$(lsblk -nro MOUNTPOINTS "$1" | xargs)" ] || busy "$1"; then echo used
   fi
 }
 # For put-on, which only goes on when there is one. Those of a RAID count, or the one beside them would be taken.
@@ -129,7 +133,7 @@ write_to() {
   sed "s/^Type=.*/Type=$half_system/; s,^CopyBlocks=.*,CopyBlocks=$root," "$plans/10-root.conf" > "$work/plans/10-root.conf"
   if [ -n "${3:-}" ]; then
     sed "s/^Type=.*/Type=$half_second/" "$plans"/../partitions/system/*.conf > "$work/plans/20-second.conf"
-    sed "s/^Type=.*/Type=$half_files/; /^FactoryReset=/d" "$plans"/../partitions/data/*.conf > "$work/plans/30-files.conf"
+    sed "s/^Type=.*/Type=$half_files/" "$plans"/../partitions/data/*.conf > "$work/plans/30-files.conf"
     [ "$3" = all ] || echo "SizeMaxBytes=$(($3 * 1000000000 / 1048576))M" >> "$work/plans/30-files.conf"
   fi
   systemd-repart --dry-run=no "${how[@]}" --seed=random --definitions="$work/plans" "$1" > "$work/log" 2>&1 || return

@@ -15,7 +15,8 @@ guess (argon2id, 512 MB).
 
 - It is asked for at every start, in plain letters on the screen. That needs a keyboard, and takes it as an English one,
   as what the person set is among the files that are still locked.
-- The start waits for as long as it takes, and only then counts how long the rest of it may take.
+- The start waits for as long as it takes, and only then counts how long the rest of it may take
+  (`crumpet-os-deadline-unlocked.timer`).
 - Switching the device off twice at that question, right after an update, can take it back to the version before. The
   files are not touched by that.
 - It protects the files, not the system: that is the same on every device, and someone who had the device in their hands
@@ -30,7 +31,7 @@ guess (argon2id, 512 MB).
 |---|---|
 | First start | `systemd-repart` makes an empty partition called `crumpet-new`. `/usr/lib/crumpet-os/data open` encrypts it, puts btrfs and the home subvolumes in it, and only then calls it `crumpet-data`. If the power goes before that, the next start does it all again |
 | Every start | `crumpet-os-data.service` opens it as `/dev/mapper/crumpet-data`. If that fails, the repair screen comes at once |
-| Erasing | At the restart, `prepare-partitions` writes zeros over the 16 MB with the key (`data forget`). Then `systemd-repart` makes the partition anew. Those of [another system](DUAL-BOOT.md) stay |
+| Erasing | At the restart, `prepare-partitions` writes zeros over the 16 MB with the key (`data forget`) and calls the partition `crumpet-new` again. So it is made as at the first start, and keeps its place and size. Those of [another system](DUAL-BOOT.md) stay |
 
 - LUKS2, with a random key. AES-XTS with 512 bits, or Adiantum on processors that cannot do AES by
   themselves, such as the one of a Raspberry Pi 4. It is chosen when the partition is made.

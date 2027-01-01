@@ -123,5 +123,7 @@
  "With letters, digits and signs of an English keyboard: at the start, no other one is known yet.": "Mit Buchstaben, Ziffern und Zeichen einer englischen Tastatur: Beim Start ist noch keine andere bekannt.",
  "Only letters, digits and signs of an English keyboard work there.": "Dort gehen nur Buchstaben, Ziffern und Zeichen einer englischen Tastatur.",
  "Delete and install": "Löschen und installieren",
- "Will be deleted, with all files there": "Wird gelöscht, mit allen Dateien darauf"
+ "Will be deleted, with all files there": "Wird gelöscht, mit allen Dateien darauf",
+ "May no longer start: %1": "Startet vielleicht nicht mehr: %1",
+ "Its files stay, but you are deleting what starts it.": "Die Dateien bleiben, aber du löschst, was es startet."
 }

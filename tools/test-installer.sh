@@ -25,6 +25,7 @@ done
 stub findmnt <<< $'#!/bin/bash\ncat "$WORK/root"'
 stub lsblk <<< "#!/bin/bash
 [ ! -e \"\$WORK/usb\" ] || [ \"\$*\" != \"-dno TRAN \$(cat \"\$WORK/usb\" 2>/dev/null)\" ] || { echo usb; exit; }
+[ ! -e \"\$WORK/hidden\" ] || [[ \$* != *MOUNTPOINTS* ]] || exit 0
 exec $(command -v lsblk) \"\$@\""
 stub systemctl <<< $'#!/bin/bash\necho "$*" >> "$WORK/did"'
 # A disk that keeps something else than it was given: "spoil" says which partition, and the word there that changes.
@@ -82,6 +83,15 @@ put() { # DISK HOW [SEEN] [MORE, as JSON]
   ask "$(jq -nc --arg d "$1" --arg h "$2" --arg s "${3:-$(seen "$1")}" '{do: "put", disk: $d, how: $h, seen: $s, language: "de", aloud: true} + $ARGS.positional[0]' --jsonargs "${4:-{\}}")" > "$WORK/said" 2>/dev/null
   tail -n 1 "$WORK/said" | jq -r 'if .done then "done" else .failed // "cut" end'
 }
+# After "cut": what was open then is not any more. What was killed can hold on to it for a moment.
+plug_in() { # DISK
+  local one; rm "$WORK/cut"
+  for one in "$WORK"/{crypt,run}/*; do
+    for _ in {1..100}; do mountpoint -q "$one" || break; umount "$one" 2>/dev/null || sleep .1; done
+  done
+  [ ! -e /dev/mapper/crumpet-installing ] || cryptsetup close crumpet-installing
+  partx -u "$1"; udevadm settle
+}
 table() { $real_sfdisk --json "$1" | jq -c '.partitiontable.partitions[] | [.start, .size, .type, .uuid, .name]'; }
 what() { look "$1" | jq -r '"\(.why)|\(.has | join(","))|\(.other)|\(.beside)|\([.parts[].what] | join(","))"'; }
 # That everything a device needs is there, and nothing of the stick.
@@ -135,7 +145,7 @@ is "so is one that is not in the list" "$(put "$stick" whole x)" changed
 cut_off() { # WHERE DISK HOW
   echo "$1" > "$WORK/cut"; is "the power goes $1, $3" "$(put "$2" "$3")" cut
   # With the power, what is mounted is gone too.
-  rm "$WORK/cut"; umount "$WORK"/run/* 2>/dev/null; partx -u "$2"; udevadm settle
+  plug_in "$2"
 }
 disk 800M; other=$new
 for cut in "before systemd-repart" "after systemd-repart" "before --wipe never"; do
@@ -176,7 +186,13 @@ blockdev --setrw "$new" # Or whoever gets this loop device next cannot write to 
 disk 800M; only "$new"; now=$(seen "$new"); is "two at once" "$(exec 8> "$WORK/run/lock"; flock 8; put "$new" whole "$now" 8>&-)" twice
 disk 800M "label: gpt"; only "$new"; is "but a list with nothing in it is" "$(what "$new")" "||false||"
 disk 100M; only "$new"; is "too small a disk" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "small changed"
-both 900M; mount "${new}p4" "$WORK/m"; only "$new"; is "one in use" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "used changed"; umount "$WORK/m"
+both 900M; mount -o ro "${new}p4" "$WORK/m"; only "$new"; is "one in use" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "used changed"
+touch "$WORK/hidden" # As when it runs from another Linux, in a folder of its own.
+is "  also if what is mounted does not show" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "used changed"
+id=$($real_sfdisk --part-uuid "$new" 4)
+is "  nor can it be deleted then" "$(put "$new" beside "" "{\"remove\": [\"$id\"]}")" changed; kept "$new"; rm "$WORK/hidden"; umount "$WORK/m"
+disk 800M; other=$new; disk 800M; mkfs.btrfs -q -d raid1 -m raid1 "$other" "$new"; mount "$other" "$WORK/m"; only "$other" "$new"
+is "one of two disks that hold the same files" "$(what "$other" | cut -d'|' -f1) $(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "used used changed"; umount "$WORK/m"
 disk 800M; only "$new" "$empty"; is "another disk has Crumpet OS" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "elsewhere changed"
 
 # --- What is under "Advanced"
@@ -196,6 +212,20 @@ both 500M; only "$new"
 is "one that is not on that disk cannot go" "$(put "$new" beside "" "$gone")" changed; kept "$new"
 sed -i 's/200 << 20/300 << 20/' "$WORK/lib/installer"
 
+both 500M; only "$new"; sed -i 's/300 << 20/200 << 20/' "$WORK/lib/installer"
+gone="{\"remove\": [\"$(id_of "$new" 3)\", \"$(id_of "$new" 4)\"]}" others=$(table "$new" | head -n 2)
+echo "after --delete" > "$WORK/cut"
+is "the power goes once two are deleted" "$(put "$new" beside "" "$gone")" cut; plug_in "$new"
+is "  and only those are gone" "$(table "$new")" "$others"
+is "  and the next time it works" "$(put "$new" beside) $(right "$new") $(table "$new" | head -n 2)" "done $all_there $others"
+
+# Who deletes the system and keeps the files of before would start with those, and without the new passphrase.
+disk 1500M "label: gpt" "size=64M, type=$root, name=crumpet-os_8" "size=64M, type=$root, name=_empty" "size=200M, name=crumpet-data"; only "$new"
+gone="\"$(id_of "$new" 1)\", \"$(id_of "$new" 2)\"" all="\"$(id_of "$new" 3)\""
+is "not beside files of an older Crumpet OS" "$(ask "{\"do\": \"look\", \"remove\": [$gone]}" | jq -r '.disks[0].beside') $(put "$new" beside "" "{\"remove\": [$gone], \"passphrase\": \"two words\"}")" "ours changed"
+is "  but once they go too" "$(put "$new" beside "" "{\"remove\": [$gone, $all]}")" done
+sed -i 's/200 << 20/300 << 20/' "$WORK/lib/installer"
+
 # As from a system that runs on that disk.
 both 900M; only "$new"; mount -o ro "${new}p4" "$WORK/m"
 is "from the system that is there, beside it" "$(put "$new" beside)" done; umount "$WORK/m"
@@ -207,8 +237,8 @@ is "  and the rest stays free" "$(table "$new" | jq -r '"\(.[4]) \(.[2] | ascii_
   "_empty ${root,,} 67 crumpet-new 4d21b016-b534-45c2-a9fb-5c16e091fd2d 299"
 is "  but not too small" "$(put "$new" whole "" '{"files": 7}') $(put "$new" whole "" '{"files": "1;x"}')" "what what"
 both 900M; only "$new"; echo "after systemd-repart" > "$WORK/cut"
-is "the power goes with all four half made" "$(put "$new" beside "" '{"files": 200}')" cut; rm "$WORK/cut"; umount "$WORK"/run/* 2>/dev/null; partx -u "$new"; udevadm settle
-is "  and they are all made again" "$(what "$new" | cut -d'|' -f2) $(put "$new" beside) $(table "$new" | wc -l)" "Windows,Linux done 6"; kept "$new"
+is "the power goes with all four half made" "$(put "$new" beside "" '{"files": 200}')" cut; plug_in "$new"
+is "  and they are all made again" "$(what "$new" | cut -d'|' -f2) $(put "$new" beside "" '{"files": 200}') $(table "$new" | wc -l)" "Windows,Linux done 8"; kept "$new"
 
 disk 1500M; only "$new"
 is "with a passphrase" "$(put "$new" whole "" '{"passphrase": "two words %s\\"}') $(right "$new")" "done $all_there"
@@ -221,6 +251,9 @@ is "  it is nowhere in the clear" "$(grep -c "two words" "$new" "$WORK/said" "$W
 is "  nor still open" "$(ls /dev/mapper | grep -c crumpet)" 0
 printf 'two words %%s\\' | cryptsetup open --key-file - "$files" crumpet-test && mount /dev/mapper/crumpet-test "$WORK/m"
 is "  and the place for everyone's files is there" "$(ls "$WORK/m/home")" crumpet; umount "$WORK/m"; cryptsetup close crumpet-test
+disk 1500M; only "$new"; echo "before --part-label" > "$WORK/cut"
+is "the power goes before the files' place is ready" "$(put "$new" whole "" '{"passphrase": "two words"}') $(starts "$new")" "cut "; plug_in "$new"
+is "  and the next time it works" "$(put "$new" whole "" '{"passphrase": "two words"}') $(right "$new")" "done $all_there"
 is "one that no keyboard has at the start is refused" "$(put "$new" whole "" '{"passphrase": "größer"}') $(put "$new" whole "" '{"passphrase": "a\nb"}')" "what what"
 
 disk 800M; only "$new"; : > "$WORK/did"
@@ -228,7 +261,9 @@ is "options for the kernel, and a start menu" "$(put "$new" whole "" '{"options"
 is "  which the page then tells" "$(tail -n 1 "$WORK/said" | jq -c .notes)" '["chosen"]'
 is "  the firmware's list stays as it is" "$(grep -o "variables=[a-z]*" "$WORK/did")" variables=no
 mount "${new}p1" "$WORK/m"
-is "  the options come with every version" "$(objcopy -O binary --only-section=.cmdline --set-section-flags .cmdline=alloc "$WORK"/m/loader/addons/*.addon.efi /dev/stdout | tr -d '\0')" 'mitigations=off a="b c"'
+# Not to /dev/stdout: as root it puts a file in its place.
+objcopy -O binary --only-section=.cmdline --set-section-flags .cmdline=alloc "$WORK"/m/loader/addons/*.addon.efi "$WORK/cmdline"
+is "  the options come with every version" "$(tr -d '\0' < "$WORK/cmdline")" 'mitigations=off a="b c"'
 is "  and the menu shows" "$(xargs < "$WORK/m/loader/loader.conf")" "own timeout 5"; umount "$WORK/m"
 disk 800M; only "$new"; echo "$new" > "$WORK/usb"
 is "a disk outside" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "outside changed"
@@ -237,7 +272,7 @@ is "  can be taken by who wants that" "$(ask '{"do": "look", "outside": true}' |
 plan() { mount "${stick}p1" "$WORK/m"; printf %s "$1" > "$WORK/m/crumpet-plan.json"; umount "$WORK/m"; ask '{"do": "look"}' | jq -c .plan; }
 is "what was chosen when the stick was made" "$(plan '{"format": 1, "language": "fr", "passphrase": "x"}')" '{"format":1,"language":"fr"}'
 disk 800M; only "$new"; is "  does not come along to the device" "$(put "$new" whole) $(right "$new")" "done $all_there"
-is "  nor does it matter if it is broken, or newer" "$(plan '{"format": 1') $(plan '{"format": 2}')" "null null"
+is "  nor does it matter if it is broken, or newer" "$(plan '{"format": 1') $(plan '{"format": 2}') $(plan '{"format": 1} {"format": 1}')" "null null null"
 
 # What the first start takes over from the installer, from the start files to the settings.
 takes() { # LINES [WHERE THE NEW FILE WOULD GO]

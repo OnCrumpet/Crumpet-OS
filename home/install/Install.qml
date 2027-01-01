@@ -62,7 +62,9 @@ Window {
         const all = {}
         for (const name in usual) if (JSON.stringify(wants[name]) !== JSON.stringify(usual[name])) all[name] = wants[name]
         if (all.menu) all.menu = 5
-        if (how === "whole") delete all.remove
+        // Marks on another disk are not meant here.
+        const gone = how === "beside" ? goneOn(disk).map(part => part.uuid) : []
+        if (gone.length) all.remove = gone; else delete all.remove
         return all
     }
     /// Only what can be used is taken from it: it may have been written by anything.
@@ -116,6 +118,13 @@ Window {
         if (!goneOn(one).length) return onIt(one)
         const left = one.parts.filter(part => !wants.remove.includes(part.uuid) && part.what !== "start").map(part => part.what === "other" ? qsTr("other files") : part.what)
         return joined([...new Set(left)])
+    }
+    /// Whether what starts the others is among what goes. Their files stay, and that is little help.
+    function startGoes(one) { return goneOn(one).some(part => part.what === "start") }
+    /// What was deleted by now, here or in the terminal, can't stay marked.
+    function forgetGone() {
+        const there = [].concat(...installer.disks.map(one => one.parts.map(part => part.uuid))), left = wants.remove.filter(id => there.includes(id))
+        if (left.length !== wants.remove.length) want("remove", left)
     }
     function partName(part) { return [part.label || (part.what === "start" || part.what === "other" ? "" : part.what), part.files, size(part.size)].filter(one => one).join(", ") }
 
@@ -220,14 +229,14 @@ Window {
             { label: qsTr("Restart"), sign: "restart", run: () => window.leave("restart") },
             { label: qsTr("Turn off"), sign: "power", run: () => window.leave("off") },
             ...(notes.includes("order") ? [{ kind: "says", sign: "info", label: qsTr("If something else starts"), about: qsTr("This device did not put Crumpet OS first. Choose it in the device's start menu. Its key is often F12, F11, F8 or Esc, right after switching on.") }] : []),
-            ...(how === "beside" && leftOn(disk) ? [{ kind: "says", sign: "info", label: qsTr("To start %1").arg(leftOn(disk)), about: qsTr("Choose it in the device's start menu. Its key is often F12, F11, F8 or Esc, right after switching on.") }] : [])]
+            ...(how === "beside" && leftOn(disk) && !startGoes(disk) ? [{ kind: "says", sign: "info", label: qsTr("To start %1").arg(leftOn(disk)), about: qsTr("Choose it in the device's start menu. Its key is often F12, F11, F8 or Esc, right after switching on.") }] : [])]
         return [ // failed
             { label: qsTr("Choose a disk again"), sign: "undo", run: () => window.open("where") },
             { label: qsTr("Turn off"), sign: "power", run: () => window.leave("off") },
             ...(failure && failure.detail ? [{ kind: "says", sign: "info", label: qsTr("What the device said"), about: failure.detail }] : [])]
     }
     function whereLines() {
-        const again = { label: qsTr("Look again"), sign: "restart", run: () => { installer.look(); window.turn() } }
+        const again = { label: qsTr("Look again"), sign: "restart", run: () => { window.look(); window.turn() } }
         if (installer.looking) return [{ kind: "says", sign: "search", label: qsTr("One moment") }]
         const list = [], usable = installer.disks.filter(one => !one.why)
         for (const one of usable) {
@@ -246,13 +255,14 @@ Window {
         // They are shown, so that nobody looks for one that seems to be missing.
         const others = installer.disks.filter(one => one.why)
         if (others.length) list.push({ kind: "head", label: qsTr("Cannot be used") }, ...others.map(one => ({ kind: "says", sign: "disk", label: named(one), about: whyNot(one.why) })))
-        const chosen = chosenLines()
+        const chosen = [...(wants.remove.length ? [qsTr("Delete partitions") + ": " + qsTr("Marked: %1").arg(wants.remove.length)] : []), ...chosenLines()]
         list.push({ kind: "head", label: "" }, { kind: "go", label: qsTr("Advanced"), sign: "settings", about: chosen.length ? chosen.join("\n") : qsTr("Partitions, a passphrase, how it starts, a terminal"), run: () => window.open("advanced") })
         return list
     }
     /// What was changed there, in words.
     function chosenLines() {
-        return [...(wants.files ? [qsTr("Space for your files") + ": " + qsTr("At most %1").arg(size(wants.files * 1e9))] : []),
+        return [...(wants.outside ? [qsTr("Disks plugged in from outside")] : []),
+            ...(wants.files ? [qsTr("Space for your files") + ": " + qsTr("At most %1").arg(size(wants.files * 1e9))] : []),
             ...(wants.passphrase ? [qsTr("A passphrase at every start")] : []),
             ...(wants.first ? [] : [qsTr("Does not start by itself")]),
             ...(wants.menu ? [qsTr("Shows the start menu")] : []),
@@ -311,7 +321,9 @@ Window {
         const its = onIt(disk), list = [{ kind: "says", sign: "disk", label: named(disk) }]
         if (how === "beside" && careful) list.push({ kind: "says", sign: "bin", tint: Look.bad, label: qsTr("Will be deleted, with all files there"), about: goneOn(disk).map(partName).join("\n") })
         if (how === "whole" && careful) list.push({ kind: "says", sign: "bin", tint: Look.bad, label: qsTr("Will be erased: %1").arg(its), about: qsTr("With all of its files, apps and settings.") })
-        if (how === "beside" && leftOn(disk)) list.push({ kind: "says", sign: "check", label: qsTr("Stays as it is: %1").arg(leftOn(disk)) })
+        if (how === "beside" && leftOn(disk)) list.push(startGoes(disk)
+            ? { kind: "says", sign: "warning", tint: Look.bad, label: qsTr("May no longer start: %1").arg(leftOn(disk)), about: qsTr("Its files stay, but you are deleting what starts it.") }
+            : { kind: "says", sign: "check", label: qsTr("Stays as it is: %1").arg(leftOn(disk)) })
         const rest = installer.disks.filter(one => one.id !== disk.id)
         if (rest.length) list.push({ kind: "says", sign: "check", label: qsTr("Other disks stay as they are"), about: rest.map(named).join("\n") })
         if (how === "beside" && disk.locked) list.push({ kind: "says", sign: "lock", label: qsTr("Have your BitLocker key at hand"), about: qsTr("Windows may ask for it once. You find it in your Microsoft account.") })
@@ -335,6 +347,7 @@ Window {
                 // Those disks were looked at without it.
                 if (window.page === "where") { window.look(); return }
             }
+            window.forgetGone()
             if (window.page === "where" || window.page === "parts") window.turn()
         }
         function onBack() { window.look() }

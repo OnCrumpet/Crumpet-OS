@@ -26,16 +26,17 @@ add_signing_key() { gpg --batch --quiet --passphrase '' --quick-add-key "$(finge
 # What a program needs to offer this release to a person, such as Crumpet Market (docs/FROM-MARKET.md). Written
 # before the list is, so that the signature counts for it too.
 describe() {
-  local file of version=
+  local file of version= unpacked
   for file in install-*.raw.xz disk-*.raw.xz; do
     [ -f "$file" ] || continue
     [[ $file =~ ^(install|disk)-crumpet-os-([a-z]+)(-arm64)?_([0-9.]+)\.raw\.xz$ ]] || { echo "What is $file?" >&2; return 1; }
     version=${BASH_REMATCH[4]}
     of=$([ -n "${BASH_REMATCH[3]}" ] && echo arm64 || echo x86-64)
-    jq -n --arg file "$file" --arg for "${BASH_REMATCH[1]}" --arg edition "${BASH_REMATCH[2]}" --arg processor "$of" --arg version "$version" \
+    unpacked=$(xz -dc "$file" | sha256sum) || return
+    jq -n --arg file "$file" --arg unpacked_sha256 "${unpacked%% *}" --arg for "${BASH_REMATCH[1]}" --arg edition "${BASH_REMATCH[2]}" --arg processor "$of" --arg version "$version" \
       --arg sha256 "$(sha256sum "$file" | cut -d' ' -f1)" --argjson bytes "$(stat -c %s "$file")" \
       --argjson unpacked "$(xz --robot --list "$file" | awk '$1 == "totals" {print $5}')" \
-      '{$file, $for, $edition, $processor, $version, $bytes, $unpacked, $sha256}' || return
+      '{$file, $for, $edition, $processor, $version, $bytes, $unpacked, $sha256, $unpacked_sha256}' || return
   done | jq -s '{format: 1, version: (.[0].version // ""), plan: 1, files: map(del(.version)),
     needs: {uefi: true, secure_boot: false, memory_bytes: 4000000000, stick_bytes: 16000000000,
       disk_bytes: 21474836480, free_bytes_beside: 34359738368}}' > crumpet-os.json

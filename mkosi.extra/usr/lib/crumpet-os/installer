@@ -38,8 +38,9 @@ beside_why_not() { # DISK
   elif [ -n "$(has_something "$1")" ]; then echo unclear
   elif is_raid "$1"; then echo raid
   elif found_on "$1" | grep -qx "Crumpet OS"; then echo ours
-  # Updates could not tell its second system from ours (docs/DUAL-BOOT.md).
-  elif sfdisk --json "$1" | jq -e --arg half $half_any --arg removing "$removing" "$goes"'[.partitiontable.partitions[]? | select(.name == "_empty" and (goes | not))] != []' > /dev/null; then echo ours
+  # Updates could not tell its second system from ours (docs/DUAL-BOOT.md), nor the start its files: with two, those
+  # of before would be used, also without a passphrase that was chosen now.
+  elif sfdisk --json "$1" | jq -e --arg half $half_any --arg removing "$removing" "$goes"'[.partitiontable.partitions[]? | select((.name // "" | IN("_empty", "crumpet-data", "crumpet-new")) and (goes | not))] != []' > /dev/null; then echo ours
   elif [ "$free" -lt $least_beside ]; then echo room
   fi
 }
@@ -103,7 +104,7 @@ look() {
 # begin with: whoever is at the device still sees the disk, and presses the button.
 plan() {
   local file=$work/stick/crumpet-plan.json
-  [ -s "$file" ] && [ "$(stat -c %s "$file")" -lt 65536 ] && jq -ce 'select(.format == 1) | del(.passphrase)' "$file" 2>/dev/null || echo null
+  [ -s "$file" ] && [ "$(stat -c %s "$file")" -lt 65536 ] && jq -sce 'select(length == 1) | .[0] | select(.format == 1) | del(.passphrase)' "$file" 2>/dev/null || echo null
 }
 
 # How much was written to, or read from, a disk since it was first asked.
@@ -133,7 +134,7 @@ can_remove() { # DISK
   local id part
   for id in $removing; do
     part=$(lsblk -nrpo NAME,PARTUUID "$1" | awk -v id="$id" '$2 == id {print $1}')
-    [ -b "$part" ] && [ -z "$(lsblk -nro MOUNTPOINTS "$part" | xargs)" ] && [ "$(lsblk -nro NAME "$part" | wc -l)" = 1 ] || return
+    [ -b "$part" ] && [ -z "$(lsblk -nro MOUNTPOINTS "$part" | xargs)" ] && [ "$(lsblk -nro NAME "$part" | wc -l)" = 1 ] && ! busy "$part" || return
   done
 }
 

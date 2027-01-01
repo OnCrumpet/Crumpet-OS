@@ -19,8 +19,8 @@ Everything works with arrows, OK and Back: a remote, a controller, a keyboard, a
 
 ## Advanced
 
-One line at the end of "Where" opens what most people never need. Whatever is changed there is said under that line, and
-once more before the button that installs.
+One line at the end of "Where" opens what most people never need. Whatever is changed there is said under that line. The
+last page before installing says it again, with the partitions that go by name.
 
 | Choice | What it does | As it is without it |
 |---|---|---|
@@ -33,8 +33,8 @@ once more before the button that installs.
 | Options for the kernel | Added to ours, in a file of their own that updates do not touch: `loader/addons/crumpet-options.addon.efi` | None |
 | Open a terminal | As root, with `cfdisk`, `lsblk` and everything else in the system. Afterwards the disks are looked at anew | |
 
-**What other installers have and this one does not:** choosing a place for each folder, other file systems, LVM, and a
-system on a RAID. Crumpet OS updates as a whole, goes back as a whole and erases in seconds, and its partitions are what
+**What other installers have and this one does not:** choosing a place for each folder, other file systems, LVM, a system
+on a RAID, and installing anew while keeping the files of before. Crumpet OS updates as a whole, goes back as a whole and erases in seconds, and its partitions are what
 makes that work. Other partitions can be made in the terminal, and stay as they are. Making a partition of another system smaller is left to that
 system, or to the terminal.
 

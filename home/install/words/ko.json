@@ -123,5 +123,7 @@
  "With letters, digits and signs of an English keyboard: at the start, no other one is known yet.": "영어 키보드의 글자, 숫자, 기호를 사용하세요. 시작할 때는 아직 다른 키보드를 알 수 없습니다.",
  "Only letters, digits and signs of an English keyboard work there.": "거기서는 영어 키보드의 글자, 숫자, 기호만 사용할 수 있습니다.",
  "Delete and install": "삭제하고 설치",
- "Will be deleted, with all files there": "안에 있는 파일과 함께 모두 삭제됩니다"
+ "Will be deleted, with all files there": "안에 있는 파일과 함께 모두 삭제됩니다",
+ "May no longer start: %1": "더 이상 시작하지 않을 수 있음: %1",
+ "Its files stay, but you are deleting what starts it.": "파일은 남지만, 시작에 필요한 것을 삭제하게 됩니다."
 }

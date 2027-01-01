@@ -175,6 +175,8 @@ Item {
             compare(window.page, "where")
             compare(installer.more.remove, ["g"])
             installer.found(disk("a", Object.assign({}, two, { free: 3.01e11, beside: "" })))
+            verify(lines.list.find(one => one.label === "Next to Windows").danger)
+            compare(lines.list.find(one => one.label === "Advanced").about, "Delete partitions: Marked: 1")
             choose("Next to Windows")
             compare(window.heading, "Delete these partitions?")
             compare(lines.list.find(one => one.label.startsWith("Will be deleted")).about, "Games, ntfs, 300 GB")
@@ -183,6 +185,37 @@ Item {
             choose("Delete and install")
             compare(puts(), ["put a beside seen-a de false"])
             compare(installer.more, { remove: ["g"] })
+        }
+        function test_whatIsMarkedForDeletingDoesNotStay() {
+            toWhere(disk("a", { has: ["Windows", "Linux"], parts: [{ uuid: "w", size: 5e11, what: "Windows", label: "" }, { uuid: "l", size: 3e11, what: "Linux", label: "" }], free: 3e11, beside: "" }))
+            window.want("remove", ["l"])
+            choose("Next to Windows")
+            verify(labels().includes("Stays as it is: Windows"))
+        }
+        function test_whoeverDeletesWhatStartsWindowsIsTold() {
+            toWhere(disk("a", Object.assign({}, two, { beside: "" })))
+            window.want("remove", ["s", "g"])
+            choose("Next to Windows")
+            verify(labels().includes("May no longer start: Windows") && !labels().includes("Stays as it is: Windows"))
+            choose("Delete and install"); installer.done([])
+            verify(!labels().includes("To start Windows"))
+        }
+        function test_marksOnAnotherDiskOrLongGoneAreNotSent() {
+            const other = Object.assign({}, two, { parts: [{ uuid: "x", size: 3e11, what: "Linux", label: "" }], beside: "" })
+            toWhere(disk("a", Object.assign({}, two, { beside: "" })), disk("b", other))
+            window.want("remove", ["g", "x"])
+            choose("Next to Windows"); choose("Delete and install")
+            compare(installer.more, { remove: ["g"] })
+            installer.failed("put", "write", "")
+            choose("Choose a disk again")
+            installer.found(disk("a", Object.assign({}, two, { parts: two.parts.slice(0, 2), beside: "" })), disk("b", other))
+            compare(window.wants.remove, ["x"])
+        }
+        function test_lookingAgainKnowsWhatWasChosen() {
+            toWhere(disk("a", { why: "small" }))
+            window.want("outside", true)
+            choose("Look again")
+            compare(installer.more, { remove: [], outside: true })
         }
         function test_theWholeDiskNeedsNoMarks() {
             toWhere(disk("a", two))
@@ -213,7 +246,7 @@ Item {
             compare(installer.more, { remove: [], outside: true })
             installer.found(disk("a", {}))
             choose("Use this disk")
-            compare(lines.list.find(one => one.label === "Advanced").about, "Space for your files: At most 64 GB\nDoes not start by itself\nShows the start menu")
+            compare(lines.list.find(one => one.label === "Advanced").about, "Disks plugged in from outside\nSpace for your files: At most 64 GB\nDoes not start by itself\nShows the start menu")
             press(Qt.Key_Return)
             compare(installer.more, { outside: true, files: 64, first: false, menu: 5 })
         }
@@ -240,6 +273,14 @@ Item {
             compare([window.page, window.disk.id, window.how], ["check", "b", "whole"])
             press(Qt.Key_Return)
             compare(puts(), [])
+        }
+        function test_aPreparedStickDoesNotOverruleAPersonAndLooksAgain() {
+            choose("de"); window.open("language"); choose("en"); window.open("where")
+            installer.plan = { format: 1, language: "de", outside: true }
+            installer.asked = []; installer.found(disk("a", {}))
+            compare(setup.language, "en")
+            compare(installer.asked, ["look"])
+            compare(installer.more, { remove: [], outside: true })
         }
         function test_aFailureLeadsBackToTheDisks() {
             toWhere(disk("a", {}))

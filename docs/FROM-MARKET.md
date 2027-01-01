@@ -23,7 +23,7 @@ Every release has `crumpet-os.json`. It is in the signed list `SHA256SUMS`, so c
 ```json
 {"format": 1, "version": "2027.02.01", "plan": 1,
  "files": [{"file": "install-crumpet-os-tv_2027.02.01.raw.xz", "for": "install", "edition": "tv",
-            "processor": "x86-64", "bytes": 1900000000, "unpacked": 9000000000, "sha256": "..."}],
+            "processor": "x86-64", "bytes": 1900000000, "unpacked": 9000000000, "sha256": "...", "unpacked_sha256": "..."}],
  "needs": {"uefi": true, "secure_boot": false, "memory_bytes": 4000000000, "stick_bytes": 16000000000,
            "disk_bytes": 21474836480, "free_bytes_beside": 34359738368}}
 ```
@@ -78,15 +78,19 @@ runs the installer that is in it:
 
 ```sh
 xz -dk install-crumpet-os-tv_VERSION.raw.xz
-sudo tools/install-from-linux.sh install-crumpet-os-tv_VERSION.raw                      # what is possible
-sudo tools/install-from-linux.sh install-crumpet-os-tv_VERSION.raw '{"do": "put", ...}'  # do it
+sudo tools/install-from-linux.sh install-crumpet-os-tv_VERSION.raw                  # what is possible
+sudo tools/install-from-linux.sh install-crumpet-os-tv_VERSION.raw - < request.json  # a request, as one line
 ```
 
 A program does the same, or brings that script along. It needs root, so ask through the desktop (polkit), for
 this one thing. Show the person the disk as it is now and as it will be, as the installer's page does, before "put".
 
+- **What is in that file runs as root.** So check and unpack it where only root can write, and compare with
+  `unpacked_sha256` there. A file in the person's folder could be changed by any program of theirs after it was checked.
+- The request comes in on the standard input and never as an argument, which everyone on that system could read: it
+  can hold a passphrase. Don't keep it in a file either.
 - The disk that this Linux runs from can only be used next to it, where room belongs to no partition yet.
-- Another disk can be used as a whole, if nothing on it is mounted.
+- Another disk can be used as a whole, if the kernel has no part of it in use: nothing mounted, no swap, LVM, RAID or ZFS.
 - It is the same for every Linux with erofs, loop devices and util-linux. A program inside a Flatpak cannot do it itself.
 - There is no such way on Windows or macOS. Neither can write next to itself safely, so it is the stick there.
 

@@ -37,7 +37,7 @@ make() { # PARTITION
   cryptsetup luksAddKey "${quick[@]}" --key-file <(printf %s "$lock") "$1" <(printf %s "$lock") || return
   # The disk may know which parts are empty. That stays set.
   printf %s "$lock" | cryptsetup open --allow-discards --persistent --key-file - "$1" $opened || return
-  # systemd-repart has emptied the disk already.
+  # It was emptied when the partition was made, or erased.
   mkfs.btrfs --quiet --force --nodiscard --label $name /dev/mapper/$opened || return
   mkdir -p $new && mount /dev/mapper/$opened $new || return
   # Each person's home is a subvolume, so that it can have snapshots and limits of its own. A folder
@@ -53,26 +53,36 @@ close() {
   [ ! -e /dev/mapper/$opened ] || cryptsetup close $opened
 }
 open_with() { printf %s "$lock" | cryptsetup open --key-file - "$@" $name; }
+header=/run/crumpet-os/header
+# What describes the keys is there twice, 16 KB apart. A spot that cannot be read in either of them stops cryptsetup,
+# while a wrong one does not. So it gets a file with nothing in place of such spots. The keys end within the first
+# megabyte.
+copy_header() { # PARTITION
+  mkdir -p "${header%/*}"
+  dd if="$1" of=$header bs=4K count=256 iflag=direct conv=noerror,sync status=none; truncate -s 16M $header
+}
 unlock() { # PARTITION
-  local slot header=/run/crumpet-os/header
+  local slot
   open_with "$1" && return
   # At a spot that the disk cannot read, cryptsetup gives up instead of trying the other copy.
   log "Trying each copy of the key."
   for slot in 0 1; do open_with --key-slot $slot "$1" && return; done
-  # What describes the keys is there twice as well, 16 KB apart. A spot that cannot be read in either of
-  # them stops it too, while a wrong one does not. So it gets a file with nothing in place of such spots.
-  # The keys end within the first megabyte.
   log "Trying with a copy of what comes before the files."
-  mkdir -p "${header%/*}"
-  dd if="$1" of=$header bs=4K count=256 iflag=direct conv=noerror,sync status=none; truncate -s 16M $header
+  copy_header "$1"
   for slot in 0 1; do open_with --key-slot $slot --header $header "$1" && break; done
   local ok=$?; rm $header; return $ok
 }
 
+# Whether somebody chose a passphrase. A bad spot must not hide that.
+is_asked_for() { # PARTITION
+  local about
+  about=$(cryptsetup luksDump "$1" 2>/dev/null) || { copy_header "$1"; about=$(cryptsetup luksDump $header 2>/dev/null); rm $header; }
+  [ "$(awk '/^Subsystem:/ {print $2}' <<< "$about")" = $asking ]
+}
 # Whoever is at the keyboard takes as long as they need. Until then nothing may take this for a start that is stuck.
 ask() { # PARTITION
   systemctl stop crumpet-os-deadline.timer
-  while sleep 60; do systemd-notify EXTEND_TIMEOUT_USEC=300000000; done & local waiting=$!
+  while sleep 60; do systemd-notify EXTEND_TIMEOUT_USEC=300000000; done > /dev/null 2>&1 & local waiting=$!
   local wrong= ok
   while :; do
     lock=$(systemd-ask-password --timeout=0 --id=crumpet-data "${wrong}Passphrase for the files on this device:") || { kill $waiting; return 1; }
@@ -82,7 +92,7 @@ ask() { # PARTITION
     wrong="That was not it. "
   done
   kill $waiting
-  systemd-run --quiet --collect --on-active=6min /usr/lib/crumpet-os/give-up || log "No time limit for the rest of this start."
+  systemctl start --no-block crumpet-os-deadline-unlocked.timer || log "No time limit for the rest of this start."
 }
 
 wipe() { dd if=/dev/zero of="$1" iflag=fullblock oflag=direct conv=fsync,notrunc status=none "${@:2}"; }
@@ -106,7 +116,7 @@ case ${1:-} in
     [ ! -e /dev/mapper/$name ] || exit 0
     old=$(find_it $name)
     [ -b "$old" ] || { log "There is no partition for files."; exit 1; }
-    if [ "$(cryptsetup luksDump "$old" 2>/dev/null | awk '/^Subsystem:/ {print $2}')" = $asking ]; then ask "$old"; else unlock "$old"; fi ;;
+    if is_asked_for "$old"; then ask "$old"; else unlock "$old"; fi ;;
   make)
     [ -b "${2:-}" ] || { log "Where?"; exit 2; }
     IFS= read -r lock; [ -n "$lock" ] || { log "Without a passphrase?"; exit 2; }
@@ -115,7 +125,10 @@ case ${1:-} in
     make "$2" ;;
   forget)
     for part in "$(find_it $name)" "$(find_it crumpet-new)"; do
-      [ ! -b "$part" ] || destroy "$part"
+      [ -b "$part" ] || continue
+      destroy "$part"
+      # An SSD forgets the rest too, and is quick again. Others cannot, and need not.
+      blkdiscard --force "$part" 2> /dev/null
     done ;;
   *) sed -n '2,8s/^# //p' "$0" >&2; exit 2 ;;
 esac

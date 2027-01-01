@@ -123,5 +123,7 @@
  "With letters, digits and signs of an English keyboard: at the start, no other one is known yet.": "Com letras, algarismos e sinais de um teclado inglês: no arranque ainda não se conhece outro.",
  "Only letters, digits and signs of an English keyboard work there.": "Ali só funcionam letras, algarismos e sinais de um teclado inglês.",
  "Delete and install": "Apagar e instalar",
- "Will be deleted, with all files there": "Será apagado, com todos os ficheiros"
+ "Will be deleted, with all files there": "Será apagado, com todos os ficheiros",
+ "May no longer start: %1": "Pode deixar de arrancar: %1",
+ "Its files stay, but you are deleting what starts it.": "Os ficheiros ficam, mas está a apagar o que o arranca."
 }
