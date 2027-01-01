@@ -1,0 +1,185 @@
+#!/usr/bin/python3 -I
+"""The other systems on this device, such as Windows, from the list that its firmware keeps of them.
+
+other-systems list       as JSON: [{"id": "0003", "name": "Windows", "disk": "Samsung SSD 980"}]. Anyone may ask
+other-systems next ID    the firmware starts that one at the next start, and only then. Ends with 3 if it is gone
+other-systems next none  takes that back
+
+The firmware starts it itself, as if it was chosen in the device's own start menu. Starting Windows from our
+start menu instead would change what BitLocker measures, and it would ask for its recovery key.
+"""
+import contextlib, json, os, re, struct, subprocess, sys
+
+VARS = "/sys/firmware/efi/efivars"
+PARTS = "/dev/disk/by-partuuid"
+BLOCKS = "/sys/class/block"
+MOUNTS = "/proc/self/mountinfo"
+HERE = "/run/crumpet-os/other-system"
+FIRMWARE = "8be4df61-93ca-11d2-aa0d-00e098032b8c"
+LOADER = "4a67b082-0a4c-41cf-b6c7-440b29bb8c4f"
+ACTIVE, HIDDEN, CATEGORY = 0x1, 0x8, 0x1F00
+# The folder on the partition for start files says it better than the entry: that one is often "ubuntu" or "GRUB".
+NAMES = {
+    "microsoft": "Windows", "ubuntu": "Ubuntu", "debian": "Debian", "fedora": "Fedora", "arch": "Arch Linux",
+    "opensuse": "openSUSE", "manjaro": "Manjaro", "steamos": "SteamOS", "linuxmint": "Linux Mint",
+    "endeavouros": "EndeavourOS", "cachyos": "CachyOS", "pop": "Pop!_OS", "zorin": "Zorin OS", "nixos": "NixOS",
+    "systemd": "Linux", "linux": "Linux", "grub": "Linux",
+}
+# Programs of a start partition that are no system.
+TOOLS = re.compile(r"(fwup|mm(x64|aa64|ia32)|memtest|shell).*", re.I)
+
+
+def variable(name, vendor=FIRMWARE):
+    """What the firmware keeps under that name, without the four bytes that say how it is kept."""
+    try:
+        with open(f"{VARS}/{name}-{vendor}", "rb") as f:
+            return f.read()[4:]
+    except OSError:
+        return b""
+
+
+def text(raw):
+    """A text in UTF-16 that ends with a zero, and how many bytes it takes."""
+    for end in range(0, len(raw) - 1, 2):
+        if raw[end:end + 2] == b"\0\0":
+            return raw[:end].decode("utf-16-le", "replace"), end + 2
+    return raw[:len(raw) & ~1].decode("utf-16-le", "replace"), len(raw)
+
+
+def guid(raw):
+    a, b, c = struct.unpack("<IHH", raw[:8])
+    return f"{a:08x}-{b:04x}-{c:04x}-{raw[8:10].hex()}-{raw[10:16].hex()}"
+
+
+def read_entry(raw):
+    """(name, partition, file) of an entry that starts a file on a partition, or None for all others."""
+    if len(raw) < 6:
+        return None
+    flags, size = struct.unpack("<IH", raw[:6])
+    if not flags & ACTIVE or flags & (HIDDEN | CATEGORY):
+        return None
+    name, used = text(raw[6:])
+    path = raw[6 + used:][:size]
+    part, file = None, ""
+    while len(path) >= 4:
+        kind, sub, length = struct.unpack("<BBH", path[:4])
+        node = path[4:length]
+        if kind == 0x7F or length < 4 or length > len(path):
+            break
+        if (kind, sub) == (4, 1) and len(node) >= 38 and node[36] == 2 and node[37] == 2:
+            part = guid(node[20:36])
+        elif (kind, sub) == (4, 4):
+            file += ("\\" if file and not file.endswith("\\") else "") + text(node)[0]
+        path = path[length:]
+    if not part or not file:
+        return None
+    return name, part, "\\" + re.sub(r"[\\/]+", r"\\", file).strip("\\")
+
+
+def entries():
+    """Every entry by its number, in the order in which the firmware goes through them."""
+    order = [f"{n:04X}" for n, in struct.iter_unpack("<H", variable("BootOrder")[:len(variable("BootOrder")) & ~1])]
+    try:
+        there = sorted(m[1] for m in (re.fullmatch(rf"Boot([0-9A-F]{{4}})-{FIRMWARE}", f) for f in os.listdir(VARS)) if m)
+    except OSError:
+        return {}
+    numbers = [n for n in dict.fromkeys(order) if n in there] + [n for n in there if n not in order]
+    return {n: entry for n in numbers if (entry := read_entry(variable(f"Boot{n}")))}
+
+
+def device(part):
+    """sda1, or None when that disk is not there any more."""
+    path = f"{PARTS}/{part}"
+    return os.path.basename(os.path.realpath(path)) if os.path.exists(path) else None
+
+
+def disk(block):
+    whole = os.path.dirname(os.path.realpath(f"{BLOCKS}/{block}"))
+    for name in ("device/model", "device/name"):
+        with contextlib.suppress(OSError), open(f"{whole}/{name}", errors="replace") as f:
+            if model := " ".join(f.read().split()):
+                return model
+    return ""
+
+
+def tidy(name):
+    # Anybody can have written it, and it goes on the screen.
+    return " ".join("".join(c if c.isprintable() else " " for c in name).split())[:40]
+
+
+def others():
+    """{number: (name, partition, file)} of what can be started and is not us."""
+    here = text(variable("LoaderDevicePartUUID", LOADER))[0].lower()
+    found, seen = {}, set()
+    for number, (name, part, file) in entries().items():
+        folders = file.lower().split("\\")[1:]
+        folder = folders[1] if len(folders) > 2 and folders[0] == "efi" else ""
+        if part == here and folder in ("systemd", "boot", "linux"):
+            continue
+        if TOOLS.fullmatch(folders[-1]) or (part, file.lower()) in seen or not device(part):
+            continue
+        seen.add((part, file.lower()))
+        known = next((NAMES[key] for key in (folder, re.split(r"[-_ ]", folder)[0]) if key in NAMES), None)
+        found[number] = (known or (tidy(name) if folder != "boot" else "") or "Linux", part, file, folder)
+    # Many firmwares add one of their own for each disk, for what starts when nothing else does. It is the same system.
+    named = {part for _, part, _, folder in found.values() if folder != "boot"}
+    return {n: (name, part, file) for n, (name, part, file, folder) in found.items() if folder != "boot" or part not in named}
+
+
+def listed():
+    return [{"id": n, "name": name, "disk": disk(device(part))} for n, (name, part, _) in others().items()]
+
+
+def file_is_there(part, file):
+    """False only if that partition could be read and does not have it. The firmware never forgets a system that
+    was deleted."""
+    block, inside = device(part), file.replace("\\", "/").lstrip("/")
+    if ".." in inside.split("/"):
+        return False
+    with open(f"{BLOCKS}/{block}/dev") as f:
+        number = f.read().strip()
+    with open(MOUNTS) as f:
+        for line in f:
+            fields = line.split()
+            if fields[2] == number and fields[3] == "/":
+                return os.path.exists(f"{fields[4]}/{inside}")
+    os.makedirs(HERE, exist_ok=True)
+    # Nobody else sees this mount, and it ends with the service.
+    done = subprocess.run(["mount", "-t", "vfat", "-o", "ro,nosuid,nodev,noexec", f"/dev/{block}", HERE])
+    return done.returncode != 0 or os.path.exists(f"{HERE}/{inside}")
+
+
+def set_next(number):
+    path = f"{VARS}/BootNext-{FIRMWARE}"
+    if number is None:
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(path)
+        return
+    # Kept when the power is off, for the firmware and for us. It has to be a single write.
+    new = struct.pack("<IH", 7, int(number, 16))
+    handle = os.open(path, os.O_WRONLY | os.O_CREAT, 0o644)
+    try:
+        os.write(handle, new)
+    finally:
+        os.close(handle)
+    if variable("BootNext") != new[4:]:
+        sys.exit("The firmware did not keep it.")
+
+
+def main():
+    if sys.argv[1:] == ["list"]:
+        print(json.dumps(listed()))
+    elif sys.argv[1:] == ["next", "none"]:
+        set_next(None)
+    elif len(sys.argv) == 3 and sys.argv[1] == "next":
+        chosen = others().get(sys.argv[2])
+        if not chosen or not file_is_there(*chosen[1:]):
+            print("This system is not there any more.", file=sys.stderr)
+            sys.exit(3)
+        set_next(sys.argv[2])
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

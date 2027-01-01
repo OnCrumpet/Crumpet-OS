@@ -12,6 +12,8 @@ var crumpet = {
         "crumpet-os-change@install\\x20tested.service",
         "crumpet-os-automatic@install.service", "crumpet-os-automatic@look.service"
     ],
+    // Starting another system once changes nothing here. Who can restart the device can also do it in the firmware.
+    other: /^crumpet-os-other@([0-9A-F]{4}|none)\.service$/,
     asks: function (unit) {
         return unit == "crumpet-os-rollback.service" || unit == "crumpet-os-reset.service" ||
             unit == "crumpet-os-automatic@off.service" || unit == "crumpet-os-again@changes.service" ||
@@ -31,7 +33,7 @@ polkit.addRule(function (action, subject) {
     var unit = crumpet.start(action);
     if (!subject.local || !subject.active)
         return;
-    if (crumpet.free.indexOf(unit) >= 0)
+    if (crumpet.free.indexOf(unit) >= 0 || crumpet.other.test(unit))
         return polkit.Result.YES;
     if (crumpet.asks(unit))
         return crumpet.pin() ? polkit.Result.AUTH_ADMIN : polkit.Result.YES;

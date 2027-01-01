@@ -273,5 +273,8 @@
  "Hold Home for the quick menu and choose {Small picture in a corner}.": "홈을 길게 눌러 빠른 메뉴를 열고 {Small picture in a corner}을(를) 고르세요.",
  "Open what you want to see large. The remote and the controller are for that one.": "크게 볼 것을 여세요. 리모컨과 컨트롤러는 큰 쪽을 조작합니다.",
  "Two websites cannot be seen at once. Opening another one, such as YouTube, closes the small one. The TV asks first, unless another app opens it.": "웹사이트 두 개를 동시에 볼 수는 없습니다. YouTube 같은 다른 사이트를 열면 작은 쪽이 닫힙니다. 다른 앱이 여는 경우가 아니면 TV가 먼저 물어봅니다.",
- "Hold Home again to hear the small one too, to move it to another corner, to change places or to close it. Some apps stop when they are not in front.": "홈을 다시 길게 누르면 작은 화면의 소리도 듣거나, 다른 모서리로 옮기거나, 자리를 바꾸거나, 닫을 수 있습니다. 앞에 있지 않으면 멈추는 앱도 있습니다."
+ "Hold Home again to hear the small one too, to move it to another corner, to change places or to close it. Some apps stop when they are not in front.": "홈을 다시 길게 누르면 작은 화면의 소리도 듣거나, 다른 모서리로 옮기거나, 자리를 바꾸거나, 닫을 수 있습니다. 앞에 있지 않으면 멈추는 앱도 있습니다.",
+ "I also have Windows here. How do I start it?": "여기에 Windows도 있습니다. 어떻게 시작하나요?",
+ "Below {Restart} is the other system, such as Windows. Press that line twice.": "{Restart} 아래에 Windows 같은 다른 시스템이 있습니다. 그 줄을 두 번 누르세요.",
+ "That is only for this one time. When you restart or switch on again later, this device starts as usual. If no other system is listed, the device's own start menu may still have it: the key is often F12, F11, F8 or Esc, right after switching on.": "이번 한 번만 적용됩니다. 나중에 다시 시작하거나 다시 켜면 이 기기는 평소처럼 시작됩니다. 다른 시스템이 보이지 않으면 기기 자체의 시작 메뉴에 있을 수 있습니다. 켠 직후에 누르는 키는 보통 F12, F11, F8 또는 Esc입니다."
 }

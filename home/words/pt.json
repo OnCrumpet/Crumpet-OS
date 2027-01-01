@@ -703,5 +703,10 @@
  "Start from its first page": "Começar pela primeira página",
  "Goes on where you stopped. For its first page, hold OK.": "Continua de onde você parou. Para a primeira página, segure OK.",
  "%1. Press OK there before any arrow: that fills the screen.": "%1. Lá, pressione OK antes de qualquer seta: a imagem ocupa a tela inteira.",
- "It has stopped. OK leads back to it.": "Parou. OK leva de volta."
+ "It has stopped. OK leads back to it.": "Parou. OK leva de volta.",
+ "Restart into %1": "Reiniciar no %1",
+ "Restart into another system": "Reiniciar em outro sistema",
+ "Only this time. After that, this device starts as usual.": "Só desta vez. Depois, este aparelho inicia como sempre.",
+ "This system is not there any more.": "Este sistema não está mais aqui.",
+ "This device does not let another system be chosen from here. Its own start menu can: the key is often F12, F11, F8 or Esc, right after switching on.": "Este aparelho não permite escolher outro sistema daqui. O menu de inicialização dele permite: a tecla costuma ser F12, F11, F8 ou Esc, logo depois de ligar."
 }

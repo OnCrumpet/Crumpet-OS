@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""test-other-systems.py: checks which other systems are found in a firmware's list, in a moment and without a
+virtual machine. The script is the real one; the list and the disks are made up, byte for byte as firmware keeps them."""
+import contextlib, importlib.machinery, importlib.util, io, os, shutil, struct, sys, tempfile, unittest, uuid
+
+top = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.dont_write_bytecode = True
+OURS, WIN, LIN, GONE = (f"{n}{n}{n}{n}{n}{n}{n}{n}-aaaa-4bbb-8ccc-0123456789ab" for n in "1234")
+WINDOWS = r"\EFI\Microsoft\Boot\bootmgfw.efi"
+
+
+def load():
+    path = f"{top}/mkosi.extra/usr/lib/crumpet-os/other-systems"
+    loader = importlib.machinery.SourceFileLoader("others", path)
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader("others", loader))
+    loader.exec_module(module)
+    return module
+
+
+def node(kind, sub, data):
+    return struct.pack("<BBH", kind, sub, 4 + len(data)) + data
+
+
+def wide(text):
+    return text.encode("utf-16-le") + b"\0\0"
+
+
+def entry(name, part, file, flags=1, before=b"", after=b""):
+    path = before
+    if part:
+        path += node(4, 1, struct.pack("<IQQ", 1, 2048, 204800) + uuid.UUID(part).bytes_le + b"\2\2")
+    path += (node(4, 4, wide(file)) if file else b"") + node(0x7F, 0xFF, b"")
+    return struct.pack("<IH", flags, len(path)) + wide(name) + path + after
+
+
+class Others(unittest.TestCase):
+    def setUp(self):
+        self.work = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.work)
+        self.o = o = load()
+        o.VARS, o.PARTS, o.BLOCKS = (f"{self.work}/{name}" for name in ("vars", "parts", "blocks"))
+        o.MOUNTS, o.HERE = f"{self.work}/mounts", f"{self.work}/here"
+        for folder in (o.VARS, o.PARTS, o.BLOCKS):
+            os.makedirs(folder)
+        for number, (part, model) in enumerate(((OURS, "Disk A  "), (WIN, "Disk B"), (LIN, "Disk B"))):
+            whole = f"{self.work}/devices/{number}"
+            os.makedirs(f"{whole}/device"), os.makedirs(f"{whole}/sd{number}")
+            self.write(f"{whole}/device/model", model.encode() + b"\n")
+            self.write(f"{whole}/sd{number}/dev", b"8:%d\n" % number)
+            os.symlink(f"{whole}/sd{number}", f"{o.BLOCKS}/sd{number}")
+            self.write(f"{self.work}/sd{number}", b"")
+            os.symlink(f"{self.work}/sd{number}", f"{o.PARTS}/{part}")
+            os.makedirs(f"{self.work}/mnt{number}")
+        self.write(o.MOUNTS, "".join(f"2{n} 1 8:{n} / {self.work}/mnt{n} rw - vfat x rw\n" for n in range(3)).encode())
+        self.put("LoaderDevicePartUUID", wide(OURS.upper()), o.LOADER)
+
+    def write(self, path, data):
+        with open(path, "wb") as f:
+            f.write(data)
+
+    def put(self, name, data, vendor=None):
+        self.write(f"{self.o.VARS}/{name}-{vendor or self.o.FIRMWARE}", b"\7\0\0\0" + data)
+
+    def has(self, *entries, order=None):
+        for number, one in enumerate(entries):
+            self.put(f"Boot{number:04X}", one)
+        order = range(len(entries)) if order is None else order
+        self.put("BootOrder", b"".join(struct.pack("<H", n) for n in order))
+
+    def names(self):
+        return [one["name"] for one in self.o.listed()]
+
+    def run_as(self, *arguments):
+        """What it ends with, as a program."""
+        sys.argv, before = ["other-systems", *arguments], sys.argv
+        try:
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.o.main()
+        except SystemExit as end:
+            return end.code
+        finally:
+            sys.argv = before
+        return 0
+
+    def next(self):
+        return self.o.variable("BootNext")
+
+    def test_windows_beside_us(self):
+        self.has(entry("Linux Boot Manager", OURS, r"\EFI\systemd\systemd-bootx64.efi"),
+                 entry("Windows Boot Manager", WIN, WINDOWS, after=b"WINDOWS\0more that Windows keeps there"))
+        self.assertEqual(self.o.listed(), [{"id": "0001", "name": "Windows", "disk": "Disk B"}])
+
+    def test_windows_on_our_own_start_partition(self):
+        self.has(entry("UEFI OS", OURS, r"\EFI\BOOT\BOOTX64.EFI"), entry("Windows Boot Manager", OURS, WINDOWS.upper()))
+        self.assertEqual(self.names(), ["Windows"])
+
+    def test_the_path_through_the_whole_machine(self):
+        # Some firmwares write down how they get to the disk as well.
+        self.has(entry("Windows Boot Manager", WIN, WINDOWS, before=node(2, 1, b"\xd0\x41\x03\x0a\0\0\0\0") + node(1, 1, b"\0\x1f")))
+        self.assertEqual(self.names(), ["Windows"])
+
+    def test_what_is_no_system(self):
+        self.has(entry("UEFI: PXE", None, "", before=node(3, 11, b"\0" * 33)), entry("Setup", None, r"\x.efi"),
+                 entry("Windows Boot Manager", WIN, WINDOWS, flags=0), entry("Windows Boot Manager", WIN, WINDOWS, flags=9),
+                 entry("Windows Boot Manager", WIN, WINDOWS, flags=0x101), entry("USB stick", WIN, ""),
+                 entry("Linux Firmware Updater", LIN, r"\EFI\fedora\fwupdx64.efi"), entry("MOK", LIN, r"\EFI\ubuntu\mmx64.efi"))
+        self.assertEqual(self.names(), [])
+
+    def test_a_disk_that_was_taken_out(self):
+        self.has(entry("Windows Boot Manager", GONE, WINDOWS))
+        self.assertEqual(self.names(), [])
+
+    def test_names(self):
+        self.has(entry("ubuntu", LIN, r"\EFI\ubuntu\shimx64.efi"), entry("endeavouros-1234", LIN, r"\EFI\endeavouros-1234\grubx64.efi"),
+                 entry("My\nown\x1b <b>Linux</b> " + "x" * 90, LIN, r"\EFI\mine\grubx64.efi"), entry("", LIN, r"\EFI\other\grubx64.efi"))
+        names = self.names()
+        self.assertEqual(names[:2] + names[3:], ["Ubuntu", "EndeavourOS", "Linux"])
+        self.assertRegex(names[2], r"^My own <b>Linux</b> x{20}$")
+
+    def test_the_same_one_twice(self):
+        self.has(entry("UEFI OS", LIN, r"\EFI\BOOT\BOOTX64.EFI"), entry("Fedora", LIN, r"\EFI\fedora\shimx64.efi"),
+                 entry("Fedora", LIN, r"\EFI\Fedora\shimx64.efi"), entry("UEFI OS", WIN, r"\EFI\BOOT\BOOTX64.EFI"))
+        self.assertEqual([(one["id"], one["name"]) for one in self.o.listed()], [("0001", "Fedora"), ("0003", "Linux")])
+
+    def test_the_order_of_the_firmware(self):
+        self.has(entry("Fedora", LIN, r"\EFI\fedora\shimx64.efi"), entry("Windows Boot Manager", WIN, WINDOWS), order=[1, 7])
+        self.assertEqual(self.names(), ["Windows", "Fedora"])
+
+    def test_broken_entries(self):
+        whole = entry("Windows Boot Manager", WIN, WINDOWS)
+        for end in range(len(whole)):
+            self.has(whole[:end])
+            self.assertLessEqual(len(self.names()), 1)
+        self.has(whole[:-4] + struct.pack("<BBH", 4, 4, 0), b"\xff" * 40)
+        self.names()
+
+    def test_no_uefi(self):
+        shutil.rmtree(self.o.VARS)
+        self.assertEqual(self.names(), [])
+
+    def there(self, number, file=WINDOWS):
+        path = f"{self.work}/mnt{number}/" + file.replace("\\", "/")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        self.write(path, b"")
+
+    def test_choosing(self):
+        self.has(*[entry("x", None, "")] * 10, entry("Windows Boot Manager", WIN, WINDOWS))
+        self.there(1)
+        self.assertEqual(self.run_as("next", "000A"), 0)
+        self.assertEqual(self.next(), b"\x0a\0")
+        self.assertEqual(self.run_as("next", "none"), 0)
+        self.assertEqual(self.next(), b"")
+        self.assertEqual(self.run_as("next", "none"), 0)
+
+    def test_what_cannot_be_chosen(self):
+        self.has(entry("Linux Boot Manager", OURS, r"\EFI\systemd\systemd-bootx64.efi"), entry("UEFI: PXE", None, ""),
+                 entry("Windows Boot Manager", WIN, WINDOWS), entry("Fedora", LIN, r"\EFI\..\..\etc\x.efi"))
+        # Windows was deleted, and the firmware still lists it.
+        for number in ("0000", "0001", "0002", "0003", "0009", "x", ""):
+            self.assertEqual(self.run_as("next", number), 3, number)
+        self.assertEqual(self.next(), b"")
+
+
+unittest.main()

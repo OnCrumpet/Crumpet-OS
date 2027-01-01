@@ -703,5 +703,10 @@
  "Start from its first page": "पहले पन्ने से शुरू करें",
  "Goes on where you stopped. For its first page, hold OK.": "जहाँ रोका था, वहीं से आगे। पहले पन्ने के लिए OK दबाए रखें।",
  "%1. Press OK there before any arrow: that fills the screen.": "%1. वहाँ कोई भी तीर दबाने से पहले OK दबाएँ: तस्वीर पूरी स्क्रीन पर आ जाएगी।",
- "It has stopped. OK leads back to it.": "यह रुक गया है। OK से वापस जाएँ।"
+ "It has stopped. OK leads back to it.": "यह रुक गया है। OK से वापस जाएँ।",
+ "Restart into %1": "रीस्टार्ट करके %1 चलाएँ",
+ "Restart into another system": "रीस्टार्ट करके दूसरा सिस्टम चलाएँ",
+ "Only this time. After that, this device starts as usual.": "सिर्फ़ इस बार। उसके बाद यह डिवाइस हमेशा की तरह शुरू होगा।",
+ "This system is not there any more.": "यह सिस्टम अब यहाँ नहीं है।",
+ "This device does not let another system be chosen from here. Its own start menu can: the key is often F12, F11, F8 or Esc, right after switching on.": "इस डिवाइस पर यहाँ से दूसरा सिस्टम नहीं चुना जा सकता। डिवाइस के अपने स्टार्ट मेन्यू से चुन सकते हैं: चालू करने के तुरंत बाद दबाने वाला बटन अक्सर F12, F11, F8 या Esc होता है।"
 }

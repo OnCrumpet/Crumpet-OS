@@ -67,8 +67,9 @@ Window {
     // An app that was still starting came up under it and got the keyboard. The keys come here all
     // the same, but Qt would no longer show where the remote is.
     onActiveChanged: if (!active) Qt.callLater(() => { if (open) lines.forceActiveFocus() })
-    function sheetless() { sure = ""; choosing = false }
+    function sheetless() { sure = ""; choosing = false; leaving = false }
     property bool choosing: false      // which of the open apps is to be the small second picture
+    property bool leaving: false       // which of the other systems to restart into
     property string sure: ""           // the line that was pressed once and asks again
 
     readonly property var charges: {
@@ -125,6 +126,15 @@ Window {
     readonly property var list: {
         const list = []
         const go = then => () => { menu.hide(); then() }
+        const twice = (name, label, sign, does, about) => list.push({ label: sure === name ? qsTr("Press again: %1").arg(label) : label, about: about || "", sign: sign, danger: sure === name,
+            run: () => { if (sure === name) does(); else sure = name } })
+        const into = (system, about) => twice("into " + system.id, qsTr("Restart into %1").arg(system.name), "restart", () => device.restartInto(system.id), about)
+        if (leaving) {
+            list.push({ kind: "head", label: qsTr("Only this time. After that, this device starts as usual.") })
+            // Two of the same name are told apart by their disks.
+            for (const system of device.others) into(system, system.disk)
+            return list
+        }
         if (choosing) return [{ kind: "head", label: qsTr("Which one should be small?") },
             ...fitting.map(app => ({ label: app.name, icon: app.icon, about: front && app.window === front.window ? qsTr("Then choose what to see large.") : "", run: go(() => corner.begin(app.window)) }))]
         if (front) {
@@ -154,9 +164,10 @@ Window {
         const isHelp = app => app.id === "io.github.oncrumpet.help"
         if ([...apps.home, ...apps.others, ...apps.allowed].some(isHelp) && !opened.some(isHelp)) list.push({ label: qsTr("Help"), sign: "question", run: go(() => menu.wantsHelp()) })
         list.push({ label: qsTr("Sleep"), sign: "sleep", run: go(() => device.sleep()) })
-        const twice = (name, label, sign, does) => list.push({ label: sure === name ? qsTr("Press again: %1").arg(label) : label, sign: sign, danger: sure === name,
-            run: () => { if (sure === name) does(); else sure = name } })
         twice("restart", qsTr("Restart"), "restart", () => device.restart())
+        // A child's limits end where another system starts.
+        if (family.who === "grown" && device.others.length === 1) into(device.others[0], qsTr("Only this time. After that, this device starts as usual."))
+        else if (family.who === "grown" && device.others.length) list.push({ kind: "go", label: qsTr("Restart into another system"), sign: "restart", run: () => { leaving = true; lines.toFirst() } })
         twice("off", qsTr("Turn off"), "power", () => device.turnOff())
         return list
     }
@@ -235,7 +246,7 @@ Window {
             anchors { top: head.bottom; topMargin: 28 * Look.u; bottom: parent.bottom; bottomMargin: 28 * Look.u; left: parent.left; right: parent.right; leftMargin: 28 * Look.u; rightMargin: 28 * Look.u }
             list: menu.list
             onCurrentIndexChanged: menu.sure = ""
-            onBack: if (menu.choosing) { menu.choosing = false; lines.toFirst() } else menu.hide()
+            onBack: if (menu.choosing || menu.leaving) { menu.sheetless(); lines.toFirst() } else menu.hide()
         }
     }
 }
