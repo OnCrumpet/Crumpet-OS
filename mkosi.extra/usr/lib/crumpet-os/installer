@@ -104,7 +104,7 @@ look() {
 # begin with: whoever is at the device still sees the disk, and presses the button.
 plan() {
   local file=$work/stick/crumpet-plan.json
-  [ -s "$file" ] && [ "$(stat -c %s "$file")" -lt 65536 ] && jq -sce 'select(length == 1) | .[0] | select(.format == 1) | del(.passphrase)' "$file" 2>/dev/null || echo null
+  [ -s "$file" ] && [ "$(stat -c %s "$file")" -lt 65536 ] && jq -sce 'select(length == 1) | .[0] | select(.format == 1) | del(.passphrase) | if (.remove | type) == "array" then . else del(.remove) end' "$file" 2>/dev/null || echo null
 }
 
 # How much was written to, or read from, a disk since it was first asked.
