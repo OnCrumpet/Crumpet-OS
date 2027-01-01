@@ -154,5 +154,18 @@
  "Whoever sits down at the computer can then use it.": "这样任何坐到电脑前的人都可以使用它。",
  "The same password once more": "再输入一次相同的密码",
  "The new password, 4 characters or more": "新密码，至少 4 个字符",
- "A password needs 4 to 64 characters that can be typed.": "密码需要 4 到 64 个可输入的字符。"
+ "A password needs 4 to 64 characters that can be typed.": "密码需要 4 到 64 个可输入的字符。",
+ "Protect your files with a start code?": "用启动密码保护你的文件吗？",
+ "Write this down now": "请现在记下来",
+ "One moment. Your files are being locked, which can take a minute.": "请稍候。正在锁定你的文件，可能需要一分钟。",
+ "A thief with a computer could read the files on a stolen phone, whatever the PIN is. A start code of 10 digits or more keeps them out. You type it only after the phone was restarted.": "无论 PIN 是什么，有电脑的小偷都能读取被盗手机上的文件。10 位或更长的启动密码可以防止这种情况。只有手机重启后才需要输入。",
+ "This recovery key opens your files if you forget the start code. It is shown only now. Keep it on paper, and not with the phone. Without the code and the key nobody can open the files again, and neither can we.": "如果忘记启动密码，可以用这个恢复密钥打开文件。它只在现在显示。请写在纸上，不要和手机放在一起。没有密码和密钥，谁也无法再打开这些文件，我们也不行。",
+ "Choose a start code": "设置启动密码",
+ "Until you have typed it after a restart, the phone cannot ring or sound an alarm.": "重启后，在你输入它之前，手机不会响铃，闹钟也不会响。",
+ "Don't use one": "不使用",
+ "Nothing more to remember. Whoever steals the phone can get at your files.": "不用再记别的。偷走手机的人可以拿到你的文件。",
+ "I have written it down": "我已经记下来了",
+ "The same start code once more": "再输入一次同样的启动密码",
+ "The new start code, 10 digits or more": "新的启动密码，至少 10 位数字",
+ "That code is too easy to guess.": "这个密码太容易被猜到。"
 }

@@ -69,7 +69,7 @@ public:
     /// { id, name } The one that fits first, then with `all` all others.
     Q_INVOKABLE QVariantList keyboards(bool all) const;
     Q_INVOKABLE void setKeyboard(const QString &layouts);
-    /// Whether this can be chosen here: "protection" of the system, or "lock" of the screen.
+    /// Whether this can be chosen here: "protection" of the system, "lock" of the screen, or a phone's "files" after a restart.
     Q_INVOKABLE bool canProtect(const QString &page) const;
     /// "ask", with the PIN, or "open".
     Q_INVOKABLE void protect(const QString &page, const QString &mode, const QString &pin);
@@ -86,6 +86,8 @@ Q_SIGNALS:
     /// The device has this locale from now on, "fr_CA.UTF-8".
     void localeSaved(const QString &locale);
     void isProtected();
+    /// Before isProtected, if there is a code for the files now. Nobody can show it a second time.
+    void recoveryKey(const QString &key);
     void couldNot(const QString &why);
     /// Instead of isProtected.
     void couldNotProtect(const QString &why);

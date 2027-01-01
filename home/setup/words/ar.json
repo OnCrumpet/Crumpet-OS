@@ -154,5 +154,18 @@
  "Whoever sits down at the computer can then use it.": "عندها يمكن لأي شخص يجلس أمام الحاسوب أن يستخدمه.",
  "The same password once more": "كلمة المرور نفسها مرة أخرى",
  "The new password, 4 characters or more": "كلمة المرور الجديدة، 4 أحرف أو أكثر",
- "A password needs 4 to 64 characters that can be typed.": "يجب أن تتكون كلمة المرور من 4 إلى 64 حرفًا يمكن كتابتها."
+ "A password needs 4 to 64 characters that can be typed.": "يجب أن تتكون كلمة المرور من 4 إلى 64 حرفًا يمكن كتابتها.",
+ "Protect your files with a start code?": "هل تريد حماية ملفاتك برمز بدء التشغيل؟",
+ "Write this down now": "دوّن هذا الآن",
+ "One moment. Your files are being locked, which can take a minute.": "لحظة واحدة. يجري قفل ملفاتك، وقد يستغرق ذلك دقيقة.",
+ "A thief with a computer could read the files on a stolen phone, whatever the PIN is. A start code of 10 digits or more keeps them out. You type it only after the phone was restarted.": "يمكن للص لديه حاسوب أن يقرأ الملفات على هاتف مسروق مهما كان رمز PIN. يمنع ذلك رمز بدء تشغيل من 10 أرقام أو أكثر. ولا تكتبه إلا بعد إعادة تشغيل الهاتف.",
+ "This recovery key opens your files if you forget the start code. It is shown only now. Keep it on paper, and not with the phone. Without the code and the key nobody can open the files again, and neither can we.": "يفتح مفتاح الاسترداد هذا ملفاتك إذا نسيت رمز بدء التشغيل. ولا يظهر إلا الآن. احتفظ به على ورقة، وليس مع الهاتف. من دون الرمز والمفتاح لا يستطيع أحد فتح الملفات مجددًا، ولا حتى نحن.",
+ "Choose a start code": "اختيار رمز بدء التشغيل",
+ "Until you have typed it after a restart, the phone cannot ring or sound an alarm.": "إلى أن تكتبه بعد إعادة التشغيل، لا يمكن للهاتف أن يرن أو يطلق منبهًا.",
+ "Don't use one": "عدم استخدام رمز",
+ "Nothing more to remember. Whoever steals the phone can get at your files.": "لا شيء آخر لتتذكره. ومن يسرق الهاتف يمكنه الوصول إلى ملفاتك.",
+ "I have written it down": "لقد دوّنته",
+ "The same start code once more": "رمز بدء التشغيل نفسه مرة أخرى",
+ "The new start code, 10 digits or more": "رمز بدء التشغيل الجديد، 10 أرقام أو أكثر",
+ "That code is too easy to guess.": "هذا الرمز سهل التخمين جدًا."
 }

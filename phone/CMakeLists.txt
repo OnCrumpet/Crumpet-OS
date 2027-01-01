@@ -28,7 +28,7 @@ find_package(PolkitQt6-1 REQUIRED)
 # What knows the device is the TV's.
 set(shared ${CMAKE_CURRENT_SOURCE_DIR}/../home)
 add_executable(crumpet-phone
-    src/main.cpp src/swipe.cpp src/touch.h src/battery.cpp src/lights.cpp src/power.cpp
+    src/main.cpp src/swipe.cpp src/touch.h src/battery.cpp src/lights.cpp src/power.cpp src/startcode.cpp
     ${shared}/src/agent.cpp ${shared}/src/apps.cpp ${shared}/src/bluetooth.cpp ${shared}/src/decide.cpp ${shared}/src/device.cpp ${shared}/src/fetch.cpp ${shared}/src/keys.cpp ${shared}/src/news.cpp ${shared}/src/question.cpp ${shared}/src/saves.cpp
     ${shared}/src/network.cpp ${shared}/src/notices.cpp ${shared}/src/pictures.cpp ${shared}/src/pin.cpp
     ${shared}/src/sound.cpp ${shared}/src/windows.cpp ${shared}/weather/src/clock.cpp

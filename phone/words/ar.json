@@ -65,5 +65,20 @@
  "At least 4 digits, and not those of the lock screen. If you forget it, the phone may have to be erased.": "4 أرقام على الأقل، غير أرقام شاشة القفل. إذا نسيته، فقد يلزم محو الهاتف.",
  "Also before everything is erased. This is not the PIN of the lock screen.": "وأيضًا قبل محو كل شيء. هذا ليس رمز PIN لشاشة القفل.",
  "Without one, whoever has this phone open can change or erase the system, and so can a program.": "بدونه يستطيع أي شخص معه هذا الهاتف مفتوحًا تغيير النظام أو محوه، ويستطيع ذلك أي برنامج أيضًا.",
- "Places": "الأماكن"
+ "Places": "الأماكن",
+ "If the phone is stolen": "إذا سُرق الهاتف",
+ "Write this recovery key down now. It opens your files if you forget the start code, and is shown only once. Keep it on paper, and not with the phone.": "دوّن مفتاح الاسترداد هذا الآن. إنه يفتح ملفاتك إذا نسيت رمز بدء التشغيل، ولا يظهر إلا مرة واحدة. احتفظ به على ورقة، وليس مع الهاتف.",
+ "Protect files with a start code": "حماية الملفات برمز بدء التشغيل",
+ "One moment. This can take a minute.": "لحظة واحدة. قد يستغرق ذلك دقيقة.",
+ "You are asked for it after each restart. Until then the phone cannot ring or sound an alarm.": "يُطلب منك بعد كل إعادة تشغيل. وحتى ذلك الحين لا يمكن للهاتف أن يرن أو يطلق منبهًا.",
+ "Without one, a thief with a computer can read the files on this phone, whatever the PIN is.": "من دونه يمكن للص لديه حاسوب أن يقرأ الملفات على هذا الهاتف مهما كان رمز PIN.",
+ "New start code and recovery key": "رمز بدء تشغيل ومفتاح استرداد جديدان",
+ "At least 10 digits. You need it only after a restart. If you lose it and the recovery key, nobody can open your files again.": "10 أرقام على الأقل. تحتاج إليه بعد إعادة التشغيل فقط. إذا فقدته وفقدت مفتاح الاسترداد، فلن يستطيع أحد فتح ملفاتك مجددًا.",
+ "The same start code again": "رمز بدء التشغيل نفسه مجددًا",
+ "The start code as it is now, or the recovery key": "رمز بدء التشغيل الحالي أو مفتاح الاسترداد",
+ "The start code, to turn it off": "رمز بدء التشغيل، لإيقافه",
+ "Meanwhile the start code was changed elsewhere. Nothing was done here.": "في هذه الأثناء غُيّر رمز بدء التشغيل في مكان آخر. لم يُفعل شيء هنا.",
+ "The start code could not be kept. Nothing is lost. Try again.": "تعذّر حفظ رمز بدء التشغيل. لم يُفقد شيء. حاول مرة أخرى.",
+ "That is neither the start code nor the recovery key.": "هذا ليس رمز بدء التشغيل ولا مفتاح الاسترداد.",
+ "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "الرمز سارٍ، لكن تعذّر إتلاف مفتاح قديم. أعد تشغيل الهاتف واختر رمزًا مرة أخرى."
 }

@@ -135,6 +135,55 @@ def differ(one, other):
     return changed.histogram()[255] > 0.3 * 320 * 180
 
 
+ACCENT = (0xf0, 0xa0, 0x70)  # repair/src/page.cpp
+
+
+def chosen_key():
+    """Where the digit 1 is on the page that asks for the start code, as it is the one that is lit: a large box of that
+    colour, a third as wide as the screen. None if that page is not there."""
+    path = os.path.join(results, "start-code-now.png")
+    vm("shot", path)
+    image = Image.open(path).convert("RGB")
+    lit = ImageChops.difference(image, Image.new("RGB", image.size, ACCENT)).convert("L").point(lambda grey: 255 * (grey < 3))
+    # Only where the keys are: dots and bars have the colour too.
+    for top in range(0, image.height - 60, 10):
+        box = lit.crop((0, top, image.width, top + 40)).getbbox()
+        if box and 0.2 < (box[2] - box[0]) / image.width < 0.4 and box[3] - box[1] == 40:
+            whole = lit.crop((0, top, image.width, min(image.height, top + image.height // 8))).getbbox()
+            return box[0], top + whole[1], box[2] - box[0], whole[3] - whole[1], image.size
+    return None
+
+
+def type_start_code(code):
+    """With a finger, where the files of the phone are still locked and nothing inside can report."""
+    end = time.monotonic() + 300 * SLOWER
+
+    def page(before=None):
+        while time.monotonic() < end:
+            time.sleep(2)
+            if (key := chosen_key()) and key != before:
+                return key
+        raise TimeoutError
+
+    def types(digits, key):
+        x, y, w, h, (width, height) = key
+        gap = width * 8 / 620
+        for digit in [*digits, "ok"]:
+            at = "123456789.0o".index(digit[0])
+            vm("tap", *(f"{100 * place:.2f}" for place in ((x + w / 2 + at % 3 * (w + gap)) / width, (y + h / 2 + at // 3 * (h + gap)) / height)))
+            time.sleep(0.3 * SLOWER)
+
+    try:
+        key = page()
+        picture("start-code")
+        types("1111111111", key)
+        # It says that this was wrong, which moves the keys down.
+        types(code, page(key))
+    except TimeoutError:
+        picture("start-code")
+        failed.append("the page for the start code did not come, or did not say that a code was wrong")
+
+
 def ask_modem(command):
     with socket.socket(socket.AF_UNIX) as s:
         s.connect(modem["control"])
@@ -287,6 +336,10 @@ try:
                 one, other = line.split()[2:]
                 if differ(one, other):
                     failed.append(f"the pictures of {one} and {other} do not show the same")
+            elif line.startswith("CHECK start-code "):
+                hands_on = False  # A key could wake the page or hide what it says.
+                type_start_code(line.removeprefix("CHECK start-code "))
+                hands_on, touched = True, time.monotonic()
             elif line.startswith("CHECK modem "):
                 ask_modem(line.removeprefix("CHECK modem "))
             elif line.startswith("CHECK modem-did "):

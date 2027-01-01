@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""pages.py PROGRAM REPAIR FONTS: what someone presses, and what the script "repair" is told then."""
+"""pages.py PROGRAM REPAIR FONTS: what someone presses, and what the scripts "repair" and "ask-start-code" are told then."""
 import glob, json, os, re, subprocess, sys, tempfile
 
 program, here, fonts = sys.argv[1:]
@@ -46,9 +46,33 @@ check("touch", answers(MENU + ["show", "touch 1300 110"]), ["one"])
 check("touch, from right to left", answers(["language ar_EG.UTF-8"] + MENU + ["show", "touch 1300 110", "touch 500 110"]), ["one"])
 check("touch on a phone", answers(MENU + ["show", "touch 500 330"], (1080, 2340)), ["one"])
 
+RESTS = PIN[:-1] + ["rest 60", "show"]
+check("a dark screen only wakes at a key", answers(RESTS + ["later"] + press(7, 1, 2, "down", "down", "down", "right", "right", "ok")), ["pin 12"])
+check("and at a finger, also when that is lifted", answers(MENU + ["rest 60", "show", "later", "touch 1300 215", "touch 1300 110"]), ["one"])
+check("the power button makes it dark", answers(RESTS + press("power", 7, 1, "down", "down", "down", "right", "right", "ok")), ["pin 1"])
+check("it does nothing on other pages", answers(PIN + press("power", 7, "down", "down", "down", "right", "right", "ok")), ["pin 7"])
+CALL = ["title Calling %1\t110", "item end\tEnd the call", "rest 5 button", "show"]
+check("a cheek does not wake the page of a call", answers(CALL + ["later", "touch 1300 110", "touch 1300 110"]), [])
+check("nor when someone answers meanwhile", answers(CALL + ["later"] + CALL + ["touch 1300 110", "touch 1300 110"]), [])
+check("the power button does", answers(CALL + ["later"] + press("power") + ["touch 1300 110"]), ["end"])
+check("and the page after the call can be touched", answers(CALL + ["later"] + MENU + ["show", "touch 1300 110"]), ["one"])
+
+
+def painted(lines):
+    answers(lines)
+    with open(paper, "rb") as f:
+        return f.read()
+
+
+check("the dark one is black", set(painted(RESTS + press(1) + ["later"])[-1920 * 1080 * 3:]), {0})
+check("a PIN is never shown", painted(PIN + press(1, 2)) == painted(PIN + press(3, 4)), True)
+check("a recovery key is, to compare it with the paper", painted([PIN[0], "pin shown", "show"] + press(1, 2)) == painted([PIN[0], "pin shown", "show"] + press(3, 4)), False)
+
 # Every text is there in every language, and there are no others.
-with open(f"{here}/repair") as f:
-    script = "\n".join(line for line in f if not re.match(r"\s*(#|log|echo)|.*(\|\| log|awk) ", line))
+script = ""
+for name in "repair", "ask-start-code":
+    with open(f"{here}/{name}") as f:
+        script += "\n".join(line for line in f if not re.match(r"\s*(#|log|echo)|.*(\|\| log|awk) ", line))
 said = {text for text in re.findall(r'"([A-Z][^"$\\]*?)"', script) if text not in ("SCREEN",)}
 said |= {"There is no newer version.", "That is not the PIN.", "Too many wrong PINs. Try again in %1 minutes.",
          "Too many wrong PINs. Try again in 1 minute.",

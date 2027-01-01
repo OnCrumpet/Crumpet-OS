@@ -10,6 +10,7 @@
 #include "../../home/src/ownfiles.h"
 #include "../../home/src/pictures.h"
 #include "../../home/src/pin.h"
+#include "startcode.h"
 #include "../../home/src/sound.h"
 #include "../../home/src/windows.h"
 #include "../../home/setup/src/setup.h"
@@ -87,6 +88,7 @@ int main(int argc, char **argv)
     Battery battery;
     Lights lights;
     Pin pin(Pin::LockScreen), systemPin(Pin::System);
+    StartCode startCode;
     Agent agent;
     Power power;
     Touch touch;
@@ -101,7 +103,7 @@ int main(int argc, char **argv)
         Pictures::provideTo(engine, files + u"/phone"_s);
         const std::initializer_list<std::pair<const char *, QObject *>> known = {
             {"apps", &apps}, {"windows", &windows}, {"keys", &keys}, {"sound", &sound}, {"network", &network}, {"bluetooth", &bluetooth}, {"device", &device},
-            {"notices", &notices}, {"battery", &battery}, {"lights", &lights}, {"power", &power}, {"pin", &pin}, {"systemPin", &systemPin}, {"agent", &agent}, {"touch", &touch}, {"place", &place}, {"bells", &bells}};
+            {"notices", &notices}, {"battery", &battery}, {"lights", &lights}, {"power", &power}, {"pin", &pin}, {"systemPin", &systemPin}, {"startCode", &startCode}, {"agent", &agent}, {"touch", &touch}, {"place", &place}, {"bells", &bells}};
         for (const auto &[name, object] : known)
             engine->rootContext()->setContextProperty(QLatin1String(name), object);
         QObject::connect(&place, &Setup::spoken, engine, &QQmlEngine::retranslate);

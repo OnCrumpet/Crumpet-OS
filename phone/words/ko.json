@@ -65,5 +65,20 @@
  "At least 4 digits, and not those of the lock screen. If you forget it, the phone may have to be erased.": "숫자 4자리 이상이며 잠금 화면과 다른 번호여야 합니다. 잊으면 휴대전화를 지워야 할 수도 있습니다.",
  "Also before everything is erased. This is not the PIN of the lock screen.": "모든 것을 지우기 전에도 묻습니다. 잠금 화면의 PIN이 아닙니다.",
  "Without one, whoever has this phone open can change or erase the system, and so can a program.": "PIN이 없으면 잠금이 풀린 이 휴대전화를 가진 누구나 시스템을 변경하거나 지울 수 있고, 프로그램도 그렇게 할 수 있습니다.",
- "Places": "장소"
+ "Places": "장소",
+ "If the phone is stolen": "휴대전화를 도난당했을 때",
+ "Write this recovery key down now. It opens your files if you forget the start code, and is shown only once. Keep it on paper, and not with the phone.": "이 복구 키를 지금 적어 두세요. 시작 코드를 잊었을 때 파일을 열 수 있으며, 한 번만 표시됩니다. 종이에 적어 휴대전화와 따로 보관하세요.",
+ "Protect files with a start code": "시작 코드로 파일 보호",
+ "One moment. This can take a minute.": "잠시만요. 1분 정도 걸릴 수 있습니다.",
+ "You are asked for it after each restart. Until then the phone cannot ring or sound an alarm.": "다시 시작할 때마다 입력해야 합니다. 그때까지는 전화벨도 알람도 울리지 않습니다.",
+ "Without one, a thief with a computer can read the files on this phone, whatever the PIN is.": "이것이 없으면 PIN이 무엇이든 컴퓨터를 가진 도둑이 이 휴대전화의 파일을 읽을 수 있습니다.",
+ "New start code and recovery key": "새 시작 코드와 복구 키",
+ "At least 10 digits. You need it only after a restart. If you lose it and the recovery key, nobody can open your files again.": "10자리 이상. 다시 시작한 뒤에만 필요합니다. 시작 코드와 복구 키를 모두 잃어버리면 아무도 파일을 다시 열 수 없습니다.",
+ "The same start code again": "같은 시작 코드를 다시",
+ "The start code as it is now, or the recovery key": "현재 시작 코드 또는 복구 키",
+ "The start code, to turn it off": "끄려면 시작 코드를 입력하세요",
+ "Meanwhile the start code was changed elsewhere. Nothing was done here.": "그사이 다른 곳에서 시작 코드가 바뀌었습니다. 여기서는 아무것도 하지 않았습니다.",
+ "The start code could not be kept. Nothing is lost. Try again.": "시작 코드를 저장하지 못했습니다. 잃은 것은 없습니다. 다시 시도하세요.",
+ "That is neither the start code nor the recovery key.": "시작 코드도 복구 키도 아닙니다.",
+ "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "코드는 적용되었지만 예전 키를 없애지 못했습니다. 휴대전화를 다시 시작하고 코드를 한 번 더 정하세요."
 }

@@ -65,5 +65,20 @@
  "At least 4 digits, and not those of the lock screen. If you forget it, the phone may have to be erased.": "4 桁以上で、ロック画面とは別の数字にしてください。忘れた場合は、電話の消去が必要になることがあります。",
  "Also before everything is erased. This is not the PIN of the lock screen.": "すべてを消去する前にも求めます。ロック画面の PIN とは別のものです。",
  "Without one, whoever has this phone open can change or erase the system, and so can a program.": "PIN がないと、ロックが解除されたこの電話を手にした人は誰でもシステムを変更したり消去したりでき、プログラムにもできます。",
- "Places": "場所"
+ "Places": "場所",
+ "If the phone is stolen": "電話が盗まれたとき",
+ "Write this recovery key down now. It opens your files if you forget the start code, and is shown only once. Keep it on paper, and not with the phone.": "この回復キーを今すぐ書き留めてください。起動コードを忘れてもファイルを開けます。表示は一度だけです。紙に書いて、電話とは別の場所に保管してください。",
+ "Protect files with a start code": "起動コードでファイルを守る",
+ "One moment. This can take a minute.": "少々お待ちください。1分ほどかかることがあります。",
+ "You are asked for it after each restart. Until then the phone cannot ring or sound an alarm.": "再起動のたびに入力します。それまでは着信音もアラームも鳴りません。",
+ "Without one, a thief with a computer can read the files on this phone, whatever the PIN is.": "これがないと、PINが何であっても、パソコンを持った泥棒がこの電話のファイルを読めます。",
+ "New start code and recovery key": "新しい起動コードと回復キー",
+ "At least 10 digits. You need it only after a restart. If you lose it and the recovery key, nobody can open your files again.": "10桁以上。必要なのは再起動のあとだけです。起動コードと回復キーの両方をなくすと、ファイルは誰にも開けなくなります。",
+ "The same start code again": "もう一度同じ起動コード",
+ "The start code as it is now, or the recovery key": "今の起動コード、または回復キー",
+ "The start code, to turn it off": "オフにするための起動コード",
+ "Meanwhile the start code was changed elsewhere. Nothing was done here.": "その間に起動コードが別の場所で変更されました。ここでは何もしていません。",
+ "The start code could not be kept. Nothing is lost. Try again.": "起動コードを保存できませんでした。何も失われていません。もう一度お試しください。",
+ "That is neither the start code nor the recovery key.": "起動コードでも回復キーでもありません。",
+ "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "コードは有効ですが、古いキーを消せませんでした。電話を再起動して、もう一度コードを決めてください。"
 }

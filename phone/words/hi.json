@@ -65,5 +65,20 @@
  "At least 4 digits, and not those of the lock screen. If you forget it, the phone may have to be erased.": "कम से कम 4 अंक, जो लॉक स्क्रीन वाले न हों। अगर आप इसे भूल गए, तो हो सकता है कि फ़ोन को मिटाना पड़े।",
  "Also before everything is erased. This is not the PIN of the lock screen.": "सब कुछ मिटाने से पहले भी। यह लॉक स्क्रीन का PIN नहीं है।",
  "Without one, whoever has this phone open can change or erase the system, and so can a program.": "इसके बिना, जिसके पास भी यह खुला फ़ोन हो, वह सिस्टम को बदल या मिटा सकता है, और कोई प्रोग्राम भी।",
- "Places": "जगहें"
+ "Places": "जगहें",
+ "If the phone is stolen": "अगर फ़ोन चोरी हो जाए",
+ "Write this recovery key down now. It opens your files if you forget the start code, and is shown only once. Keep it on paper, and not with the phone.": "यह रिकवरी की अभी लिख लें। स्टार्ट कोड भूल जाने पर यह आपकी फ़ाइलें खोलती है, और केवल एक बार दिखाई जाती है। इसे काग़ज़ पर रखें, फ़ोन के साथ नहीं।",
+ "Protect files with a start code": "फ़ाइलों को स्टार्ट कोड से सुरक्षित करें",
+ "One moment. This can take a minute.": "एक पल। इसमें एक मिनट लग सकता है।",
+ "You are asked for it after each restart. Until then the phone cannot ring or sound an alarm.": "हर रीस्टार्ट के बाद यह आपसे पूछा जाता है। तब तक फ़ोन न बज सकता है, न अलार्म दे सकता है।",
+ "Without one, a thief with a computer can read the files on this phone, whatever the PIN is.": "इसके बिना कंप्यूटर वाला चोर इस फ़ोन की फ़ाइलें पढ़ सकता है, PIN चाहे जो हो।",
+ "New start code and recovery key": "नया स्टार्ट कोड और रिकवरी की",
+ "At least 10 digits. You need it only after a restart. If you lose it and the recovery key, nobody can open your files again.": "कम से कम 10 अंक। यह केवल रीस्टार्ट के बाद चाहिए। अगर यह और रिकवरी की दोनों खो जाएँ, तो कोई भी आपकी फ़ाइलें दोबारा नहीं खोल सकता।",
+ "The same start code again": "वही स्टार्ट कोड दोबारा",
+ "The start code as it is now, or the recovery key": "मौजूदा स्टार्ट कोड या रिकवरी की",
+ "The start code, to turn it off": "इसे बंद करने के लिए स्टार्ट कोड",
+ "Meanwhile the start code was changed elsewhere. Nothing was done here.": "इस बीच स्टार्ट कोड कहीं और बदल दिया गया। यहाँ कुछ नहीं किया गया।",
+ "The start code could not be kept. Nothing is lost. Try again.": "स्टार्ट कोड सहेजा नहीं जा सका। कुछ खोया नहीं है। फिर से कोशिश करें।",
+ "That is neither the start code nor the recovery key.": "यह न स्टार्ट कोड है, न रिकवरी की।",
+ "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "कोड लागू है, पर एक पुरानी की नष्ट नहीं हो सकी। फ़ोन रीस्टार्ट करें और एक बार फिर कोड चुनें।"
 }

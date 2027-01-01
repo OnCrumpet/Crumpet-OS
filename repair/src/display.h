@@ -13,6 +13,8 @@ public:
     bool look();
     size_t count() const { return m_screens.size(); }
     std::pair<int, int> size(size_t screen) const;
+    // Without light, as nobody is there.
+    void rest(bool dark);
     void show(size_t screen, const Picture &picture);
 
 private:

@@ -154,5 +154,18 @@
  "Whoever sits down at the computer can then use it.": "Qualquer pessoa que se sentar ao computador poderá usá-lo.",
  "The same password once more": "A mesma senha mais uma vez",
  "The new password, 4 characters or more": "A nova senha, com 4 caracteres ou mais",
- "A password needs 4 to 64 characters that can be typed.": "Uma senha precisa ter de 4 a 64 caracteres que possam ser digitados."
+ "A password needs 4 to 64 characters that can be typed.": "Uma senha precisa ter de 4 a 64 caracteres que possam ser digitados.",
+ "Protect your files with a start code?": "Proteger seus arquivos com um código de início?",
+ "Write this down now": "Anote isto agora",
+ "One moment. Your files are being locked, which can take a minute.": "Um momento. Seus arquivos estão sendo trancados, o que pode levar um minuto.",
+ "A thief with a computer could read the files on a stolen phone, whatever the PIN is. A start code of 10 digits or more keeps them out. You type it only after the phone was restarted.": "Com um computador, um ladrão poderia ler os arquivos de um telefone roubado, seja qual for o PIN. Um código de início de 10 dígitos ou mais impede isso. Você só o digita depois de reiniciar o telefone.",
+ "This recovery key opens your files if you forget the start code. It is shown only now. Keep it on paper, and not with the phone. Without the code and the key nobody can open the files again, and neither can we.": "Esta chave de recuperação abre seus arquivos se você esquecer o código de início. Ela só é mostrada agora. Guarde-a em papel, e não junto do telefone. Sem o código e sem a chave ninguém consegue abrir os arquivos de novo, nem nós.",
+ "Choose a start code": "Escolher um código de início",
+ "Until you have typed it after a restart, the phone cannot ring or sound an alarm.": "Até você digitá-lo depois de reiniciar, o telefone não pode tocar nem dar alarmes.",
+ "Don't use one": "Não usar",
+ "Nothing more to remember. Whoever steals the phone can get at your files.": "Nada mais para lembrar. Quem roubar o telefone pode chegar aos seus arquivos.",
+ "I have written it down": "Já anotei",
+ "The same start code once more": "O mesmo código de início mais uma vez",
+ "The new start code, 10 digits or more": "O novo código de início, 10 dígitos ou mais",
+ "That code is too easy to guess.": "Esse código é fácil demais de adivinhar."
 }

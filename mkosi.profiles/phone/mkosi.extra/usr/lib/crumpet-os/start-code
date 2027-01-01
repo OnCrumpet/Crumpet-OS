@@ -1,0 +1,199 @@
+#!/usr/bin/python3 -I
+"""Locks the files of a phone with a code that is asked for after every restart, so that a thief cannot read them
+(docs/ENCRYPTION.md). Without one, they are locked with a word that is no secret.
+
+start-code serve    one request from crumpet-os-start-code, as a line of JSON on the socket that is
+                    standard input
+
+The code and the recovery key are only ever seen here and in "data", and are never an argument of a program.
+"""
+import contextlib, fcntl, json, os, re, secrets, subprocess, sys
+
+OPENED = "crumpet-data"
+IN_MEMORY = "/run/crumpet-os"
+EDITION = "/usr/lib/crumpet-os/edition"
+NO_SECRET = "crumpet"  # As in "data".
+TOKEN = "crumpet-start-code"
+LEAST = 10
+RECOVERY = 30  # Digits. "data" tells the two apart by this.
+# As "data" makes them. A passphrase has to be slow to guess. What is no secret has not.
+SLOW = ["--pbkdf", "argon2id", "--pbkdf-memory", "524288"]
+QUICK = ["--pbkdf", "pbkdf2", "--pbkdf-force-iterations", "1000"]
+
+
+class No(Exception):
+    pass
+
+
+def cryptsetup(*what, secret=(), text=None):
+    """(how it ended, what it said). "{0}" and "{1}" stand for the secrets, which it reads from pipes."""
+    ends = []
+    try:
+        for one in secret:
+            out, into = os.pipe()
+            ends.append(out)
+            os.write(into, one.encode())
+            os.close(into)
+        args = [part.format(*(f"/dev/fd/{end}" for end in ends)) for part in what]
+        done = subprocess.run(["cryptsetup", "--batch-mode", *args], pass_fds=ends, input=text or "", capture_output=True, text=True,
+                              env={"PATH": os.environ.get("PATH", "/usr/bin"), "LC_ALL": "C"})
+    finally:
+        for end in ends:
+            os.close(end)
+    if done.returncode and done.stderr:
+        print(done.stderr.strip(), file=sys.stderr)
+    return done.returncode, done.stdout
+
+
+def must(*what, **more):
+    code, said = cryptsetup(*what, **more)
+    if code:
+        raise OSError(f"cryptsetup {what[0]} ended with {code}")
+    return said
+
+
+def partition():
+    # The one that is open now: another disk can have one of the same name.
+    found = re.search(r"^\s*device:\s*(\S+)$", must("status", OPENED), re.M)
+    if not found:
+        raise OSError("It is not known where the files are.")
+    return found[1]
+
+
+class Keys:
+    def __init__(self):
+        self.part = partition()
+        self.look()
+
+    def look(self):
+        about = json.loads(must("luksDump", "--dump-json-metadata", self.part))
+        self.slots = set(about["keyslots"])
+        found = [(number, token) for number, token in about["tokens"].items() if token["type"] == TOKEN]
+        self.number, self.token = found[0] if found else (None, None)
+
+    def of(self, which):
+        return [slot for slot in self.token[which] if slot in self.slots] if self.token else []
+
+    def opens(self, slots, secret):
+        """Whether one of these keys is locked with it."""
+        broken = 0
+        for slot in slots:
+            code, _ = cryptsetup("open", "--test-passphrase", "--key-slot", slot, "--key-file", "{0}", self.part, secret=[secret])
+            if code == 0:
+                return True
+            broken += code != 2  # 2 is a wrong one.
+        if broken and broken == len(slots):
+            raise OSError("No key can be read.")
+        return False
+
+    def add(self, new, old, how):
+        """Another key that is locked with "new". Which one it is."""
+        slot = next(str(n) for n in range(32) if str(n) not in self.slots)
+        must("luksAddKey", *how, "--key-slot", slot, "--key-file", "{0}", self.part, "{1}", secret=[old, new])
+        self.slots.add(slot)
+        return slot
+
+    def only(self, keep):
+        """Destroys all others."""
+        for slot in sorted(self.slots - set(keep)):
+            must("luksKillSlot", self.part, slot)
+        self.look()
+        if self.slots != set(keep):
+            raise OSError("An old key is still there.")
+
+
+def easy(code):
+    """What everybody tries first: one or two digits over and over, or counting up or down."""
+    steps = {(int(b) - int(a)) % 10 for a, b in zip(code, code[1:])}
+    return len(set(code)) < 3 or len(steps) == 1 or any(code == (code[:n] * len(code))[:len(code)] for n in range(1, 5))
+
+
+def language():
+    """The page that asks for the code cannot read the settings, which are locked then."""
+    with contextlib.suppress(OSError), open("/etc/locale.conf") as f:
+        if found := re.search(r"^LANG=\"?([A-Za-z_@.0-9-]{2,40})\"?$", f.read(), re.M):
+            return found[1]
+    return ""
+
+
+def choose(mode, code, old):
+    """The new recovery key, if there is a code now."""
+    if mode not in ("ask", "open"):
+        raise No("There is no such choice.")
+    with open(EDITION) as f:
+        if f.read().strip() != "phone":
+            raise No("Only a phone can have a start code.")
+    if mode == "ask":
+        if not (code.isascii() and code.isdigit() and LEAST <= len(code) < RECOVERY):
+            raise No("A start code needs at least 10 digits, and nothing but digits.")
+        if easy(code):
+            raise No("That code is too easy to guess.")
+    keys = Keys()
+    if keys.token:
+        which = "recovery" if len(old) >= RECOVERY else "code"
+        if not old or not keys.opens(keys.of(which), old):
+            raise No("That is not the start code.")
+    elif mode == "open":
+        return None
+    else:
+        old = NO_SECRET
+        if not keys.opens(sorted(keys.slots), old):
+            raise No("The files have a passphrase from the installer already.")
+    if mode == "open":
+        new = [keys.add(NO_SECRET, old, QUICK) for _ in range(2)]
+        # From here on nobody is asked. The old ones only open what is open to everyone now.
+        must("token", "remove", "--token-id", keys.number, keys.part)
+        keys.only(new)
+        return None
+    recovery = "".join(secrets.choice("0123456789") for _ in range(RECOVERY))
+    # Twice, as one bad spot on the disk must not cost everything.
+    new = [keys.add(code, old, SLOW) for _ in range(2)]
+    extra = keys.add(recovery, old, SLOW)
+    token = {"type": TOKEN, "keyslots": [*new, extra], "code": new, "recovery": [extra], "language": language()}
+    replace = ["--token-id", keys.number, "--token-replace"] if keys.token else []
+    # From here on it is asked for. If the power goes before, all is as it was. If it goes after, "data" destroys the
+    # old keys at the next start.
+    must("token", "import", *replace, "--json-file", "-", keys.part, text=json.dumps(token))
+    try:
+        keys.only(token["keyslots"])
+    except OSError as error:
+        print(error, file=sys.stderr)
+        raise No("The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.") from None
+    return recovery
+
+
+@contextlib.contextmanager
+def alone():
+    os.makedirs(IN_MEMORY, mode=0o755, exist_ok=True)
+    with open(os.open(f"{IN_MEMORY}/start-code.lock", os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
+
+def main():
+    if sys.argv[1:] != ["serve"]:
+        sys.exit(__doc__)
+    try:
+        request = json.loads(sys.stdin.readline(4000))
+        wanted = [request.get(name) or "" for name in ("mode", "code", "old")]
+        if not all(isinstance(one, str) for one in wanted):
+            raise ValueError
+        with alone():
+            if request.get("status"):
+                answer = {"mode": "ask" if Keys().token else "open"}
+            else:
+                recovery = choose(*wanted)
+                answer = {"recovery": recovery} if recovery else {}
+    except No as no:
+        answer = {"error": str(no)}
+    except (ValueError, AttributeError, KeyError, TypeError) as error:
+        print(type(error).__name__, file=sys.stderr)
+        answer = {"error": "This request makes no sense."}
+    except (OSError, StopIteration) as error:
+        print(error, file=sys.stderr)
+        answer = {"error": "The start code could not be kept. Nothing is lost. Try again."}
+    print(json.dumps(answer), flush=True)
+
+
+if __name__ == "__main__":
+    main()

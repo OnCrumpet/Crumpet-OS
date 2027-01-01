@@ -65,5 +65,20 @@
  "At least 4 digits, and not those of the lock screen. If you forget it, the phone may have to be erased.": "Almeno 4 cifre, diverse da quelle della schermata di blocco. Se lo dimentichi, potrebbe essere necessario cancellare il telefono.",
  "Also before everything is erased. This is not the PIN of the lock screen.": "Anche prima di cancellare tutto. Non è il PIN della schermata di blocco.",
  "Without one, whoever has this phone open can change or erase the system, and so can a program.": "Senza PIN, chiunque abbia questo telefono aperto può modificare o cancellare il sistema, e può farlo anche un programma.",
- "Places": "Luoghi"
+ "Places": "Luoghi",
+ "If the phone is stolen": "Se il telefono viene rubato",
+ "Write this recovery key down now. It opens your files if you forget the start code, and is shown only once. Keep it on paper, and not with the phone.": "Scrivi adesso questa chiave di recupero. Apre i tuoi file se dimentichi il codice di avvio, e viene mostrata una sola volta. Conservala su carta, e non insieme al telefono.",
+ "Protect files with a start code": "Proteggi i file con un codice di avvio",
+ "One moment. This can take a minute.": "Un momento. Può volerci un minuto.",
+ "You are asked for it after each restart. Until then the phone cannot ring or sound an alarm.": "Ti viene chiesto dopo ogni riavvio. Fino ad allora il telefono non può squillare né suonare una sveglia.",
+ "Without one, a thief with a computer can read the files on this phone, whatever the PIN is.": "Senza, un ladro con un computer può leggere i file di questo telefono, qualunque sia il PIN.",
+ "New start code and recovery key": "Nuovo codice di avvio e nuova chiave di recupero",
+ "At least 10 digits. You need it only after a restart. If you lose it and the recovery key, nobody can open your files again.": "Almeno 10 cifre. Ti serve solo dopo un riavvio. Se perdi sia il codice sia la chiave di recupero, nessuno potrà più aprire i tuoi file.",
+ "The same start code again": "Di nuovo lo stesso codice di avvio",
+ "The start code as it is now, or the recovery key": "Il codice di avvio attuale, o la chiave di recupero",
+ "The start code, to turn it off": "Il codice di avvio, per disattivarlo",
+ "Meanwhile the start code was changed elsewhere. Nothing was done here.": "Nel frattempo il codice di avvio è stato cambiato altrove. Qui non è stato fatto nulla.",
+ "The start code could not be kept. Nothing is lost. Try again.": "Non è stato possibile salvare il codice di avvio. Non si è perso nulla. Riprova.",
+ "That is neither the start code nor the recovery key.": "Non è né il codice di avvio né la chiave di recupero.",
+ "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "Il codice è valido, ma non è stato possibile distruggere una vecchia chiave. Riavvia il telefono e scegli di nuovo un codice."
 }

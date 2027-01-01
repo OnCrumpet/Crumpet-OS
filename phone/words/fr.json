@@ -65,5 +65,20 @@
  "At least 4 digits, and not those of the lock screen. If you forget it, the phone may have to be erased.": "Au moins 4 chiffres, différents de ceux de l’écran de verrouillage. Si vous l’oubliez, il faudra peut-être effacer le téléphone.",
  "Also before everything is erased. This is not the PIN of the lock screen.": "Et aussi avant de tout effacer. Ce n’est pas le code PIN de l’écran de verrouillage.",
  "Without one, whoever has this phone open can change or erase the system, and so can a program.": "Sans code, toute personne qui a ce téléphone ouvert peut modifier ou effacer le système, et un programme aussi.",
- "Places": "Lieux"
+ "Places": "Lieux",
+ "If the phone is stolen": "Si le téléphone est volé",
+ "Write this recovery key down now. It opens your files if you forget the start code, and is shown only once. Keep it on paper, and not with the phone.": "Notez cette clé de secours maintenant. Elle ouvre vos fichiers si vous oubliez le code de démarrage, et n'est montrée qu'une fois. Gardez-la sur papier, et pas avec le téléphone.",
+ "Protect files with a start code": "Protéger les fichiers avec un code de démarrage",
+ "One moment. This can take a minute.": "Un instant. Cela peut prendre une minute.",
+ "You are asked for it after each restart. Until then the phone cannot ring or sound an alarm.": "Il vous est demandé après chaque redémarrage. D'ici là, le téléphone ne peut ni sonner ni déclencher d'alarme.",
+ "Without one, a thief with a computer can read the files on this phone, whatever the PIN is.": "Sans lui, un voleur muni d'un ordinateur peut lire les fichiers de ce téléphone, quel que soit le code PIN.",
+ "New start code and recovery key": "Nouveau code de démarrage et nouvelle clé de secours",
+ "At least 10 digits. You need it only after a restart. If you lose it and the recovery key, nobody can open your files again.": "Au moins 10 chiffres. Il ne sert qu'après un redémarrage. Si vous le perdez ainsi que la clé de secours, personne ne pourra rouvrir vos fichiers.",
+ "The same start code again": "De nouveau le même code de démarrage",
+ "The start code as it is now, or the recovery key": "Le code de démarrage actuel, ou la clé de secours",
+ "The start code, to turn it off": "Le code de démarrage, pour le désactiver",
+ "Meanwhile the start code was changed elsewhere. Nothing was done here.": "Entre-temps, le code de démarrage a été changé ailleurs. Rien n'a été fait ici.",
+ "The start code could not be kept. Nothing is lost. Try again.": "Le code de démarrage n'a pas pu être enregistré. Rien n'est perdu. Réessayez.",
+ "That is neither the start code nor the recovery key.": "Ce n'est ni le code de démarrage ni la clé de secours.",
+ "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "Le code est actif, mais une ancienne clé n'a pas pu être détruite. Redémarrez le téléphone et choisissez à nouveau un code."
 }

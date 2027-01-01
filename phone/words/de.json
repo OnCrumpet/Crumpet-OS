@@ -65,5 +65,20 @@
  "At least 4 digits, and not those of the lock screen. If you forget it, the phone may have to be erased.": "Mindestens 4 Ziffern, und nicht die des Sperrbildschirms. Wenn du sie vergisst, muss das Telefon vielleicht gelöscht werden.",
  "Also before everything is erased. This is not the PIN of the lock screen.": "Auch bevor alles gelöscht wird. Das ist nicht die PIN des Sperrbildschirms.",
  "Without one, whoever has this phone open can change or erase the system, and so can a program.": "Ohne PIN kann jeder, der dieses Telefon offen in der Hand hat, das System ändern oder löschen, und auch jedes Programm.",
- "Places": "Orte"
+ "Places": "Orte",
+ "If the phone is stolen": "Falls das Telefon gestohlen wird",
+ "Write this recovery key down now. It opens your files if you forget the start code, and is shown only once. Keep it on paper, and not with the phone.": "Schreib diesen Wiederherstellungsschlüssel jetzt auf. Er öffnet deine Dateien, wenn du den Startcode vergisst, und wird nur einmal gezeigt. Bewahre ihn auf Papier auf, nicht beim Telefon.",
+ "Protect files with a start code": "Dateien mit einem Startcode schützen",
+ "One moment. This can take a minute.": "Einen Moment. Das kann eine Minute dauern.",
+ "You are asked for it after each restart. Until then the phone cannot ring or sound an alarm.": "Du wirst nach jedem Neustart danach gefragt. Bis dahin kann das Telefon nicht klingeln und keinen Wecker läuten.",
+ "Without one, a thief with a computer can read the files on this phone, whatever the PIN is.": "Ohne ihn kann ein Dieb mit einem Computer die Dateien auf diesem Telefon lesen, egal wie die PIN ist.",
+ "New start code and recovery key": "Neuer Startcode und Wiederherstellungsschlüssel",
+ "At least 10 digits. You need it only after a restart. If you lose it and the recovery key, nobody can open your files again.": "Mindestens 10 Ziffern. Du brauchst ihn nur nach einem Neustart. Verlierst du ihn und den Wiederherstellungsschlüssel, kann niemand deine Dateien mehr öffnen.",
+ "The same start code again": "Noch einmal derselbe Startcode",
+ "The start code as it is now, or the recovery key": "Der jetzige Startcode oder der Wiederherstellungsschlüssel",
+ "The start code, to turn it off": "Der Startcode, um ihn auszuschalten",
+ "Meanwhile the start code was changed elsewhere. Nothing was done here.": "Der Startcode wurde inzwischen anderswo geändert. Hier wurde nichts getan.",
+ "The start code could not be kept. Nothing is lost. Try again.": "Der Startcode konnte nicht gespeichert werden. Nichts ist verloren. Versuche es noch einmal.",
+ "That is neither the start code nor the recovery key.": "Das ist weder der Startcode noch der Wiederherstellungsschlüssel.",
+ "The code counts, but an old key could not be destroyed. Restart the phone and choose a code once more.": "Der Code gilt, aber ein alter Schlüssel konnte nicht zerstört werden. Starte das Telefon neu und wähle noch einmal einen Code."
 }

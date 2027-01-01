@@ -154,5 +154,18 @@
  "Whoever sits down at the computer can then use it.": "Тогда компьютером сможет пользоваться любой, кто за него сядет.",
  "The same password once more": "Тот же пароль ещё раз",
  "The new password, 4 characters or more": "Новый пароль, не меньше 4 символов",
- "A password needs 4 to 64 characters that can be typed.": "Пароль должен содержать от 4 до 64 символов, которые можно набрать."
+ "A password needs 4 to 64 characters that can be typed.": "Пароль должен содержать от 4 до 64 символов, которые можно набрать.",
+ "Protect your files with a start code?": "Защитить файлы кодом запуска?",
+ "Write this down now": "Запишите это сейчас",
+ "One moment. Your files are being locked, which can take a minute.": "Один момент. Ваши файлы запираются, это может занять минуту.",
+ "A thief with a computer could read the files on a stolen phone, whatever the PIN is. A start code of 10 digits or more keeps them out. You type it only after the phone was restarted.": "С помощью компьютера вор мог бы прочитать файлы на украденном телефоне, каким бы ни был PIN-код. Код запуска из 10 или более цифр не даст этого сделать. Вводить его нужно только после перезапуска телефона.",
+ "This recovery key opens your files if you forget the start code. It is shown only now. Keep it on paper, and not with the phone. Without the code and the key nobody can open the files again, and neither can we.": "Этот ключ восстановления откроет ваши файлы, если вы забудете код запуска. Он показывается только сейчас. Храните его на бумаге и не вместе с телефоном. Без кода и ключа никто больше не откроет файлы, даже мы.",
+ "Choose a start code": "Выбрать код запуска",
+ "Until you have typed it after a restart, the phone cannot ring or sound an alarm.": "Пока вы не введёте его после перезапуска, телефон не может звонить и включать будильник.",
+ "Don't use one": "Не использовать",
+ "Nothing more to remember. Whoever steals the phone can get at your files.": "Больше ничего не нужно запоминать. Тот, кто украдёт телефон, сможет добраться до ваших файлов.",
+ "I have written it down": "Ключ записан",
+ "The same start code once more": "Тот же код запуска ещё раз",
+ "The new start code, 10 digits or more": "Новый код запуска, не меньше 10 цифр",
+ "That code is too easy to guess.": "Этот код слишком легко угадать."
 }

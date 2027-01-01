@@ -54,6 +54,7 @@ super-recover`), an older root (`rescue=usebackuproot`), and dropping the log of
 | File | What it does |
 |---|---|
 | `repair` | A script that decides what to offer, and does it. Going back and erasing are left to `updater` and `crumpet-os-reset.service` |
+| `ask-start-code` | Asks for the [start code of a phone](../docs/ENCRYPTION.md#with-a-start-code-on-a-phone), before its files are open. It is no part of the repair screen, and only uses what draws it |
 | `src/` | `crumpet-repair-screen`, which only shows pages and says what was chosen. It draws through the kernel (DRM) and reads keys from it, as no desktop is running |
 | `words/` | The texts in each language, by their English text |
 | `fonts.py` | Cuts the Noto fonts down to the letters in `words/`, so that they fit in the start file |
@@ -69,7 +70,9 @@ item yes<TAB>Erase everything
 show
 ```
 
-What it knows beside these is in `Page::hear` in `src/page.cpp`. After a tab comes what takes the place
+`pin` adds a pad of digits, and `pin shown` one that shows what is typed. `rest 60` turns the screen off when nobody
+touched it for a minute. What wakes it does nothing else. With
+`rest 5 button` only a button wakes it: during a call the phone is at somebody's cheek. What it knows beside these is in `Page::hear` in `src/page.cpp`. After a tab comes what takes the place
 of `%1`.
 
 ## Trying a change

@@ -154,5 +154,18 @@
  "Whoever sits down at the computer can then use it.": "컴퓨터 앞에 앉은 사람은 누구나 사용할 수 있게 됩니다.",
  "The same password once more": "같은 비밀번호를 한 번 더",
  "The new password, 4 characters or more": "새 비밀번호, 4자 이상",
- "A password needs 4 to 64 characters that can be typed.": "비밀번호는 입력할 수 있는 문자 4~64자여야 합니다."
+ "A password needs 4 to 64 characters that can be typed.": "비밀번호는 입력할 수 있는 문자 4~64자여야 합니다.",
+ "Protect your files with a start code?": "시작 코드로 파일을 보호할까요?",
+ "Write this down now": "지금 적어 두세요",
+ "One moment. Your files are being locked, which can take a minute.": "잠시만요. 파일을 잠그고 있으며, 1분 정도 걸릴 수 있습니다.",
+ "A thief with a computer could read the files on a stolen phone, whatever the PIN is. A start code of 10 digits or more keeps them out. You type it only after the phone was restarted.": "PIN이 무엇이든 컴퓨터를 가진 도둑은 훔친 휴대전화의 파일을 읽을 수 있습니다. 10자리 이상의 시작 코드가 이를 막습니다. 휴대전화를 다시 시작한 뒤에만 입력하면 됩니다.",
+ "This recovery key opens your files if you forget the start code. It is shown only now. Keep it on paper, and not with the phone. Without the code and the key nobody can open the files again, and neither can we.": "시작 코드를 잊었을 때 이 복구 키로 파일을 열 수 있습니다. 지금만 표시됩니다. 종이에 적어 휴대전화와 따로 보관하세요. 코드와 키가 모두 없으면 아무도 파일을 다시 열 수 없으며, 저희도 열 수 없습니다.",
+ "Choose a start code": "시작 코드 정하기",
+ "Until you have typed it after a restart, the phone cannot ring or sound an alarm.": "다시 시작한 뒤 입력할 때까지는 전화벨도 알람도 울리지 않습니다.",
+ "Don't use one": "사용 안 함",
+ "Nothing more to remember. Whoever steals the phone can get at your files.": "더 기억할 것이 없습니다. 휴대전화를 훔친 사람이 파일에 접근할 수 있습니다.",
+ "I have written it down": "적어 두었습니다",
+ "The same start code once more": "같은 시작 코드를 한 번 더",
+ "The new start code, 10 digits or more": "새 시작 코드, 10자리 이상",
+ "That code is too easy to guess.": "너무 쉽게 추측할 수 있는 코드입니다."
 }

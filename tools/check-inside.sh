@@ -5,7 +5,7 @@
 # "CHECK key KEY..." for keys to press, "CHECK hands off" and "CHECK hands on" around what a key
 # pressed each minute would disturb, and "CHECK end" last. On a phone also "CHECK modem ..." for
 # what the pretend modem should do (see modem.py), and "CHECK modem-did ..." for what it should have
-# been asked. On a TV and a desk "CHECK usb ..." for the pretend USB devices (see usb/README.md). It
+# been asked. "CHECK start-code CODE" before the restart makes check.py type that one where the files are still locked. On a TV and a desk "CHECK usb ..." for the pretend USB devices (see usb/README.md). It
 # runs twice, with a restart between.
 edition=$1 version=$2 slower=$3
 exec > /dev/virtio-ports/crumpet.check 2>&1
@@ -71,6 +71,28 @@ after_restart_locked() {
   echo "CHECK shot locked-after-restart"; sleep 8
   type_on_lock l e t spc m e spc i n
   check "the password opens it after a restart" wait_for 60 lock_is false
+}
+# The start code of a phone. Nothing can report from inside before it was typed, so check.py looks at the page and
+# types it with a finger. If that did not work, nothing here runs any more, and the checks never end.
+start_code() { as_user --pipe --wait crumpet-os-start-code "$@"; }
+opens_with() { printf %s "$1" | cryptsetup open --test-passphrase --key-file - /dev/disk/by-partlabel/crumpet-data; }
+code=4071938265
+choose_start_code() {
+  check "a start code can be chosen without a password" start_code choose ask <<< $code
+  local said; said=$(cat /tmp/check.out)
+  check "there is a recovery key" grep -qxE '[0-9]{30}' <<< "$said"
+  check "the phone says that it has a start code" is "$(start_code status)" '{"mode": "ask"}'
+  check "the files open with it" opens_with $code
+  # 2 is "that is not the key". If it could not be asked, that is no answer.
+  not_open() { opens_with crumpet; [ $? = 2 ]; }
+  check "and not with what everybody knows" not_open
+  echo "CHECK start-code $code"
+}
+after_start_code() {
+  check "the phone still has its start code" is "$(start_code status)" '{"mode": "ask"}'
+  check "it waited for somebody" test -e /run/crumpet-os/asked
+  check "the start code can be switched off" start_code choose open <<< $code
+  check "the files open without one again" opens_with crumpet
 }
 check_settings() {
   check "the time zone $1" has_zone
@@ -138,6 +160,7 @@ if [ -e $told ]; then
   check "someone is signed in after a restart" wait_for 120 session
   check "the shell is running after a restart" wait_for 120 shell_up
   [ $edition != desk ] || after_restart_locked
+  [ $edition != phone ] || after_start_code
   check "the shell uses the language" shell_speaks de_DE.UTF-8
   sleep $((20 * slower))
   echo "CHECK shot after-restart"; sleep 8
@@ -247,5 +270,6 @@ if [ $edition = desk ]; then
   check "a printer can be added without a password" add_printer
   check "the printer is there" has_printer
 fi
+[ $edition != phone ] || choose_start_code
 touch $told
 systemctl reboot

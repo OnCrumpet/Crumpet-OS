@@ -154,5 +154,18 @@
  "Whoever sits down at the computer can then use it.": "パソコンの前に座った人なら誰でも使えるようになります。",
  "The same password once more": "同じパスワードをもう一度",
  "The new password, 4 characters or more": "新しいパスワード（4 文字以上）",
- "A password needs 4 to 64 characters that can be typed.": "パスワードは、入力できる文字で 4～64 文字にしてください。"
+ "A password needs 4 to 64 characters that can be typed.": "パスワードは、入力できる文字で 4～64 文字にしてください。",
+ "Protect your files with a start code?": "起動コードでファイルを守りますか？",
+ "Write this down now": "今すぐ書き留めてください",
+ "One moment. Your files are being locked, which can take a minute.": "少々お待ちください。ファイルをロックしています。1分ほどかかることがあります。",
+ "A thief with a computer could read the files on a stolen phone, whatever the PIN is. A start code of 10 digits or more keeps them out. You type it only after the phone was restarted.": "パソコンを持った泥棒は、PINが何であっても、盗んだ電話のファイルを読めてしまいます。10桁以上の起動コードがそれを防ぎます。入力するのは電話を再起動したあとだけです。",
+ "This recovery key opens your files if you forget the start code. It is shown only now. Keep it on paper, and not with the phone. Without the code and the key nobody can open the files again, and neither can we.": "起動コードを忘れても、この回復キーでファイルを開けます。表示されるのは今だけです。紙に書いて、電話とは別の場所に保管してください。コードもキーもないと、ファイルは誰にも開けなくなります。私たちにも開けません。",
+ "Choose a start code": "起動コードを決める",
+ "Until you have typed it after a restart, the phone cannot ring or sound an alarm.": "再起動のあと入力するまで、着信音もアラームも鳴りません。",
+ "Don't use one": "使わない",
+ "Nothing more to remember. Whoever steals the phone can get at your files.": "ほかに覚えるものはありません。電話を盗んだ人がファイルに手を出せます。",
+ "I have written it down": "書き留めました",
+ "The same start code once more": "同じ起動コードをもう一度",
+ "The new start code, 10 digits or more": "新しい起動コード（10桁以上）",
+ "That code is too easy to guess.": "このコードは簡単に推測されてしまいます。"
 }

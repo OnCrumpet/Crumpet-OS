@@ -387,7 +387,8 @@ void Setup::setKeyboard(const QString &layouts)
     Q_EMIT changed();
 }
 
-static const auto protector = u"crumpet-os-protect"_s;
+/// The code that opens the files of a phone after a restart is kept by another one, as it is no PIN but a key.
+static QString protector(const QString &page) { return page == u"files"_s ? u"crumpet-os-start-code"_s : u"crumpet-os-protect"_s; }
 
 /// The PIN of the screen lock is another one than that of the system, with the same command.
 static QStringList about(const QString &page, const QStringList &what)
@@ -398,12 +399,13 @@ static QStringList about(const QString &page, const QStringList &what)
 bool Setup::canProtect(const QString &page) const
 {
     QProcess process;
-    process.start(protector, about(page, {u"status"_s}));
-    if (!process.waitForFinished(3000) || process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0)
+    process.start(protector(page), about(page, {u"status"_s}));
+    if (!process.waitForFinished(page == u"files"_s ? 15000 : 3000) || process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0)
         return false;
     // Changing a choice needs the PIN of before, and is for the settings.
     const auto status = QJsonDocument::fromJson(process.readAllStandardOutput()).object();
-    return status.contains("mode"_L1) && status["mode"_L1].isNull();
+    // Files always open somehow, so for them it is the choice of before only if it is a code.
+    return page == u"files"_s ? status["mode"_L1] == "open"_L1 : status.contains("mode"_L1) && status["mode"_L1].isNull();
 }
 
 void Setup::protect(const QString &page, const QString &mode, const QString &pin)
@@ -414,6 +416,8 @@ void Setup::protect(const QString &page, const QString &mode, const QString &pin
     auto *process = new QProcess(this);
     connect(process, &QProcess::finished, this, [this, process](int code, QProcess::ExitStatus how) {
         m_protecting = false;
+        if (const QString key = QString::fromLatin1(process->readAllStandardOutput()).trimmed(); code == 0 && !key.isEmpty())
+            Q_EMIT recoveryKey(key);
         if (code == 0 && how == QProcess::NormalExit)
             Q_EMIT isProtected();
         else
@@ -428,7 +432,7 @@ void Setup::protect(const QString &page, const QString &mode, const QString &pin
         Q_EMIT couldNotProtect(process->errorString());
         process->deleteLater();
     });
-    process->start(protector, about(page, {u"choose"_s, mode}));
+    process->start(protector(page), about(page, {u"choose"_s, mode}));
     // Not as an argument: every program can read those.
     if (!pin.isEmpty())
         process->write(pin.toUtf8() + '\n');

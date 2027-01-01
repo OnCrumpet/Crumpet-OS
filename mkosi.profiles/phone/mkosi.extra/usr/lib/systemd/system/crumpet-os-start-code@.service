@@ -1,0 +1,14 @@
+[Unit]
+Description=Lock the Files With a Start Code
+RequiresMountsFor=/var
+CollectMode=inactive-or-failed
+
+[Service]
+RuntimeDirectory=crumpet-os
+RuntimeDirectoryPreserve=yes
+ExecStart=/usr/lib/crumpet-os/start-code serve
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+# Each key takes some seconds on purpose, and there are several. Another one may have to wait for that.
+RuntimeMaxSec=10min
