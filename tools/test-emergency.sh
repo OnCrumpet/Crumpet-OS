@@ -106,11 +106,27 @@ check "there is none left" state none
 calls 555012; soon 15 said "active 555012"
 tell "keep on"
 check "it says when the modem does not let go" eval '! "$program" hang-up 2>/dev/null'
-tell "keep off"; tell hangup; code 0
+code 0
+# ModemManager tries two commands for one wish.
+check "and only one program asked the modem" [ "$(times 'keeps 555012 at .*')" = 2 ]
+tell "keep off"; tell hangup
+
+: > "$work/did"; calls 555012
+check "the next call is there" soon 15 said "active 555012"
+check "it says when it does" "$program" hang-up
+check "and the modem has ended it" did "ends 555012"
+code 0
 
 calls 555012; soon 15 said "active 555012"
-check "it says when it does" "$program" hang-up
-code 0
+python3 -c 'import socket,sys; socket.socket(socket.AF_UNIX,socket.SOCK_DGRAM).sendto(sys.argv[2].encode(), sys.argv[1]+"/crumpet-emergency-call")' \
+  "$XDG_RUNTIME_DIR" "$(busctl tree --list org.freedesktop.ModemManager1 | grep /Call/ | tail -n 1)"
+check "if the one that said it ends the call is gone, it ends too" code 0
+
+calls 555012; soon 15 said "active 555012"
+kill -STOP "${modem_pids[1]}"
+check "hanging up says when ModemManager does not answer" eval '! "$program" hang-up 2>/dev/null'
+kill -CONT "${modem_pids[1]}"
+check "which ends the call later" code 0
 
 calls 555012; soon 15 said "active 555012"
 tell hangup
@@ -177,9 +193,27 @@ check "it is switched on for the call" soon 30 did "calls 555012"
 check "and the call works" soon 15 said "active 555012"
 check "without waiting for anything to start" [ ! -s "$work/started" ]
 "$program" hang-up; code 0
+mmcli -m any --disable >/dev/null
+dbus-monitor --address "$DBUS_SYSTEM_BUS_ADDRESS" "type='method_call'" > "$work/asked" 2>/dev/null & asked=($!); started
+for name in org.freedesktop.login1 org.freedesktop.NetworkManager; do
+  # These answer everything with nothing.
+  DBUS_SESSION_BUS_ADDRESS=$DBUS_SYSTEM_BUS_ADDRESS dbus-test-tool echo --session --name=$name >/dev/null 2>&1 & asked+=($!); started
+  soon 5 eval "busctl --list | grep -q '^$name .*dbus-test-tool'"
+done
+calls 555012; soon 30 said "active 555012"
+check "the phone is asked to stay awake if it can" grep -q "An emergency call" "$work/asked"
+check "and to leave the flight mode" grep -q WwanEnabled "$work/asked"
+kill "${asked[@]}"
+"$program" hang-up; code 0
 
 kill "${modem_pids[@]}"; wait "${modem_pids[@]}" 2>/dev/null; modem_pids=()
 soon 20 eval '! mmcli -L | grep -q /Modem/'
+rm -f "$XDG_RUNTIME_DIR/crumpet-emergency-call"
+"$program" call 112 > "$work/early" 2>/dev/null & call=$!
+soon 5 [ -S "$XDG_RUNTIME_DIR/crumpet-emergency-call" ]
+"$program" hang-up
+check "one can hang up before there is a modem" soon 5 code 0
+check "and it does not say that it failed" [ "$(cat "$work/early")" = ended ]
 "$program" call 555012 > "$work/early" 2>/dev/null & call=$!
 fresh
 check "a number that only the SIM card knows waits for a modem that is starting" soon 20 did "calls 555012"

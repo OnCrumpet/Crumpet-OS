@@ -55,6 +55,7 @@ struct Modem {
 };
 
 static sd_bus *bus = nullptr;
+static bool noAnswer = false; ///< ModemManager runs, but did not say which modems and calls there are.
 
 static void say(const std::string &line)
 {
@@ -118,7 +119,9 @@ static std::vector<Modem> modems()
     std::vector<Modem> all;
     Error error;
     Message reply;
-    if (sd_bus_call_method(bus, service, "/org/freedesktop/ModemManager1", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects", &error.e, &reply.m, "") < 0)
+    const int asked = sd_bus_call_method(bus, service, "/org/freedesktop/ModemManager1", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects", &error.e, &reply.m, "");
+    noAnswer = asked == -ETIMEDOUT;
+    if (asked < 0)
         return all;
     sd_bus_message *m = reply.m;
     if (sd_bus_message_enter_container(m, 'a', "{oa{sa{sv}}}") < 0)
@@ -387,6 +390,7 @@ static bool stay(Told &told, const std::string &number)
 {
     std::string last;
     bool went = false, ending = false;
+    auto asks = Clock::time_point::max();
     for (auto looked = Clock::now();;) {
         if (const auto line = words({told.path, number, told.state}); told.state > Unknown && told.state < Terminated && line != last) {
             say(line);
@@ -395,8 +399,12 @@ static bool stay(Told &told, const std::string &number)
         went |= told.state >= Ringing && told.state < Terminated;
         if (stopped && !ending && told.state > Unknown) {
             ending = true;
-            if (told.path != endedElsewhere)
-                ask(told.path, "Hangup");
+            // The other one may not have come to it.
+            asks = Clock::now() + (told.path == endedElsewhere ? 5s : 0s);
+        }
+        if (Clock::now() >= asks && told.state != Terminated && !told.gone) {
+            asks = Clock::time_point::max();
+            ask(told.path, "Hangup");
         }
         if (told.gone || told.state == Terminated) {
             // Someone else may have started it: KDE's telephone does so with every new call. Then our own
@@ -506,6 +514,10 @@ static int call(const std::string &typed)
     for (const auto until = Clock::now() + patience; all.empty() && !stopped && Clock::now() < until; all = modems())
         if (!listen(500ms))
             break;
+    if (stopped) {
+        say("ended");
+        return 0;
+    }
     if (all.empty()) {
         say("failed no-modem");
         return 3;
@@ -599,7 +611,7 @@ int main(int argc, char **argv)
         else {
             askToStop(there.path);
             // ModemManager counts a call as over also when the modem refused to end it. Only this answer tells.
-            if (!there.path.empty() && !ask(there.path, "Hangup"))
+            if (noAnswer || (!there.path.empty() && !ask(there.path, "Hangup")))
                 result = 1;
         }
     }
