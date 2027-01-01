@@ -55,7 +55,13 @@ struct Modem {
 };
 
 static sd_bus *bus = nullptr;
-static bool noAnswer = false; ///< ModemManager runs, but did not say which modems and calls there are.
+static bool noAnswer = false; ///< ModemManager was asked and kept quiet. That says nothing about a call: it may go on.
+
+static int heard(int r)
+{
+    noAnswer |= r == -ETIMEDOUT;
+    return r;
+}
 
 static void say(const std::string &line)
 {
@@ -83,7 +89,7 @@ static std::string string(const std::string &path, const char *interface, const 
 {
     Error error;
     char *value = nullptr;
-    if (sd_bus_get_property_string(bus, service, path.c_str(), interface, name, &error.e, &value) < 0)
+    if (heard(sd_bus_get_property_string(bus, service, path.c_str(), interface, name, &error.e, &value)) < 0)
         return {};
     std::string text = value;
     free(value);
@@ -94,7 +100,7 @@ static int number(const std::string &path, const char *interface, const char *na
 {
     Error error;
     int value = otherwise;
-    return sd_bus_get_property_trivial(bus, service, path.c_str(), interface, name, &error.e, 'i', &value) < 0 ? otherwise : value;
+    return heard(sd_bus_get_property_trivial(bus, service, path.c_str(), interface, name, &error.e, 'i', &value)) < 0 ? otherwise : value;
 }
 
 /// Goes through a{sv}, and lets `read` have each value. What it does not read is left out.
@@ -119,9 +125,7 @@ static std::vector<Modem> modems()
     std::vector<Modem> all;
     Error error;
     Message reply;
-    const int asked = sd_bus_call_method(bus, service, "/org/freedesktop/ModemManager1", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects", &error.e, &reply.m, "");
-    noAnswer = asked == -ETIMEDOUT;
-    if (asked < 0)
+    if (heard(sd_bus_call_method(bus, service, "/org/freedesktop/ModemManager1", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects", &error.e, &reply.m, "")) < 0)
         return all;
     sd_bus_message *m = reply.m;
     if (sd_bus_message_enter_container(m, 'a', "{oa{sa{sv}}}") < 0)
@@ -336,7 +340,7 @@ static bool ask(const std::string &path, const char *what, const char *tone = nu
     Message message, reply;
     if (sd_bus_message_new_method_call(bus, &message.m, service, path.c_str(), callInterface, what) < 0 || (tone && sd_bus_message_append(message.m, "s", tone) < 0))
         return false;
-    if (sd_bus_call(bus, message.m, std::chrono::microseconds(20s).count(), &error.e, &reply.m) >= 0)
+    if (heard(sd_bus_call(bus, message.m, std::chrono::microseconds(20s).count(), &error.e, &reply.m)) >= 0)
         return true;
     std::fprintf(stderr, "%s: %s\n", what, error.e.message);
     return false;
@@ -403,8 +407,9 @@ static bool stay(Told &told, const std::string &number)
             asks = Clock::now() + (told.path == endedElsewhere ? 5s : 0s);
         }
         if (Clock::now() >= asks && told.state != Terminated && !told.gone) {
-            asks = Clock::time_point::max();
+            noAnswer = false;
             ask(told.path, "Hangup");
+            asks = noAnswer ? Clock::now() + 1s : Clock::time_point::max();
         }
         if (told.gone || told.state == Terminated) {
             // Someone else may have started it: KDE's telephone does so with every new call. Then our own
@@ -420,10 +425,11 @@ static bool stay(Told &told, const std::string &number)
             return went;
         // A word can be missed, so it is asked as well.
         if (Clock::now() - looked > 5s) {
-            looked = Clock::now();
+            noAnswer = false;
             const int state = ::number(told.path, callInterface, "State", -1);
+            looked = Clock::now();
             if (state < 0)
-                told.gone = true;
+                told.gone |= !noAnswer;
             else if (state > Unknown)
                 told.state = state;
         }
@@ -611,7 +617,7 @@ int main(int argc, char **argv)
         else {
             askToStop(there.path);
             // ModemManager counts a call as over also when the modem refused to end it. Only this answer tells.
-            if (noAnswer || (!there.path.empty() && !ask(there.path, "Hangup")))
+            if (!connected || noAnswer || (!there.path.empty() && !ask(there.path, "Hangup")))
                 result = 1;
         }
     }

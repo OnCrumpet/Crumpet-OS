@@ -122,11 +122,16 @@ python3 -c 'import socket,sys; socket.socket(socket.AF_UNIX,socket.SOCK_DGRAM).s
   "$XDG_RUNTIME_DIR" "$(busctl tree --list org.freedesktop.ModemManager1 | grep /Call/ | tail -n 1)"
 check "if the one that said it ends the call is gone, it ends too" code 0
 
-calls 555012; soon 15 said "active 555012"
+calls 555012; soon 15 said "active 555012"; : > "$work/did"
 kill -STOP "${modem_pids[1]}"
 check "hanging up says when ModemManager does not answer" eval '! "$program" hang-up 2>/dev/null'
+# A question is given up after five seconds, and the next comes as late. Here the time is what is tried.
+sleep 7
+check "a call is not over because ModemManager is quiet" eval '! over'
 kill -CONT "${modem_pids[1]}"
-check "which ends the call later" code 0
+check "it ends when ModemManager is back" soon 30 did "ends 555012"
+check "and the program with it" code 0
+check "hanging up says when there is no bus" eval '! DBUS_SYSTEM_BUS_ADDRESS=unix:path=$work/none "$program" hang-up 2>/dev/null'
 
 calls 555012; soon 15 said "active 555012"
 tell hangup
