@@ -58,6 +58,7 @@ Item {
             installer.asked = []; installer.disks = []; installer.looking = false; installer.percent = 0; installer.at = ""
             window = createTemporaryObject(whole, top)
             window.unread = 50
+            window.toRead = 300
             lines = within(window.contentItem, one => one.objectName === "lines")
             tryVerify(() => window.active && window.activeFocusItem)
         }
@@ -140,7 +141,9 @@ Item {
         }
         function test_trying() {
             choose("en"); choose("Try it first")
-            compare(installer.asked, ["try"])
+            verify(window.about.includes("once more")) // There is time to read it before the screen goes dark.
+            compare(installer.asked, [])
+            tryCompare(installer, "asked", ["try"])
             installer.failed("try", "try", "")
             verify(window.trouble !== "" && labels().includes("Turn off"))
         }

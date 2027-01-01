@@ -32,6 +32,7 @@ Window {
     property var failure: null          // { why, detail }, on the page "failed"
     property string leaving: ""         // "try", "restart" or "off"
     property int unread: 500
+    property int toRead: 6000
     property real began: 0
     property real now: 0
 
@@ -57,7 +58,8 @@ Window {
         else if (page === "check") open("where")
         else if (page === "failed") open("where")
     }
-    function leave(how) { leaving = how; installer.then(how) }
+    // Before trying, there is something to read that can't be read in the dark.
+    function leave(how) { leaving = how; if (how === "try") read.start(); else installer.then(how) }
 
     /// As it is written on the disk's box: in thousands.
     function size(bytes) {
@@ -213,6 +215,7 @@ Window {
     }
     // The second of two quick presses would answer a page that nobody has seen.
     Timer { id: turned; interval: window.unread }
+    Timer { id: read; interval: window.toRead; onTriggered: installer.then("try") }
     Timer { interval: 1000; repeat: true; running: window.page === "work"; onTriggered: window.now = Date.now() }
 
     readonly property bool canRead: aloud.able || aloud.on || page === "language"
