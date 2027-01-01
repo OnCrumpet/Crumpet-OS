@@ -22,8 +22,16 @@ at before \"\$@\"; $run \"\$@\"; ok=\$?; at after \"\$@\"; exit \$ok"
 done
 stub findmnt <<< $'#!/bin/bash\ncat "$WORK/root"'
 stub systemctl <<< $'#!/bin/bash\necho "$*" >> "$WORK/did"'
-# A disk that keeps something else than it was given: "spoil" says which partition.
-stub sync <<< $'#!/bin/bash\n[ ! -e "$WORK/spoil" ] || { printf x | dd of="$(cat "$WORK/spoil")" bs=1 seek=33333333 conv=notrunc status=none; rm "$WORK/spoil"; }; '"exec $(command -v sync)"
+# A disk that keeps something else than it was given: "spoil" says which partition, and the word there that changes.
+stub sync << 'S'
+#!/bin/bash
+if [ -e "$WORK/spoil" ]; then
+  read -r part word < "$WORK/spoil"; rm "$WORK/spoil"
+  at=33333333; [ -z "$word" ] || at=$(grep -obUam1 "$word" "$part" | cut -d: -f1)
+  printf X | dd of="$part" bs=1 seek="$at" conv=notrunc status=none
+fi
+for dir in /usr/bin /bin; do [ ! -x $dir/sync ] || exec $dir/sync "$@"; done
+S
 echo $'IMAGE_VERSION=9' > "$WORK/os-release"
 mkdir "$WORK/lib/install.d"
 for plan in 00-esp 10-root; do sed 's/^\(Size.*=\).*/\164M/' "$top/mkosi.extra/usr/lib/crumpet-os/install.d/$plan.conf" > "$WORK/lib/install.d/$plan.conf"; done
@@ -63,7 +71,6 @@ look() { ask '{"do": "look"}' | jq -c ".disks[] | select(.id == \"$1\")"; }
 seen() { look "$1" | jq -r .seen; }
 put() { # DISK HOW [SEEN]
   ask "$(jq -nc --arg d "$1" --arg h "$2" --arg s "${3:-$(seen "$1")}" '{do: "put", disk: $d, how: $h, seen: $s, language: "de", aloud: true}')" > "$WORK/said" 2>/dev/null
-  umount "$WORK"/run/target 2>/dev/null
   tail -n 1 "$WORK/said" | jq -r 'if .done then "done" else .failed // "cut" end'
 }
 table() { $real_sfdisk --json "$1" | jq -c '.partitiontable.partitions[] | [.start, .size, .type, .uuid, .name]'; }
@@ -89,6 +96,11 @@ is "  and is then known" "$(what "$empty")" "|Crumpet OS|false|ours|start,Crumpe
 is "  and can be used once more, as a whole" "$(put "$empty" beside) $(put "$empty" whole)" "changed done"
 disk 800M; only "$new"; echo "${new}p2" > "$WORK/spoil"
 is "a disk that does not keep what was written is found out" "$(put "$new" whole)" bad
+bad=$new; disk 800M; only "$bad" "$new"
+is "  and another can be taken, or the same one again" "$(what "$new" | cut -d'|' -f1)$(what "$bad" | cut -d'|' -f1) $(put "$new" whole)" " done"
+disk 800M; only "$new"; echo "${new}p1 kernel" > "$WORK/spoil"
+is "the same with the start files" "$(put "$new" whole)" bad
+is "  and it is not in use after that" "$(what "$new" | cut -d'|' -f1)" ""
 
 both() { # A Windows disk with FREE room, and something on each partition
   disk "$1" "label: gpt" "size=40M, type=$esp, name=\"EFI system partition\"" "size=16M, type=$reserved" "size=200M, type=$windows, name=\"Basic data partition\"" "size=60M, type=$linux, name=other"
@@ -108,14 +120,26 @@ both 900M; only "$new"; old=$(seen "$new"); $real_sfdisk -q --part-label "$new" 
 is "a disk that changed since it was shown is left alone" "$(put "$new" whole "$old")" changed; kept "$new"
 is "so is one that is not in the list" "$(put "$stick" whole x)" changed
 
-for cut in "before systemd-repart" "after systemd-repart" "before bootctl" "after bootctl" "before --wipe never"; do
-  both 900M; only "$new"; echo "$cut" > "$WORK/cut"
-  is "the power goes $cut" "$(put "$new" beside)" cut
-  rm "$WORK/cut"; partx -u "$new"; kept "$new"
+cut_off() { # WHERE DISK HOW
+  echo "$1" > "$WORK/cut"; is "the power goes $1, $3" "$(put "$2" "$3")" cut
+  # With the power, what is mounted is gone too.
+  rm "$WORK/cut"; umount "$WORK"/run/* 2>/dev/null; partx -u "$2"; udevadm settle
+}
+disk 800M; other=$new
+for cut in "before systemd-repart" "after systemd-repart" "before --wipe never"; do
+  both 900M; only "$new"; cut_off "$cut" "$new" beside; kept "$new"
   # Most cuts come while it is being written, so that the rest is still missing.
   [ ! -b "${new}p6" ] || dd if=/dev/zero of="${new}p6" bs=1M seek=20 count=20 conv=notrunc status=none
   is "  what was half made does not count" "$(what "$new")" "|Windows,Linux|false||start,Windows,Windows,Linux"
   is "  and the next time it works" "$(put "$new" beside) $(table "$new" | wc -l) $(right "$new")" "done 6 $all_there"; kept "$new"
+  disk 800M; only "$new" "$other"; cut_off "$cut" "$new" whole
+  is "  another disk can be taken then" "$(what "$other")" "||false|old|"
+  is "  or the same one again" "$(put "$new" whole) $(right "$new")" "done $all_there"
+done
+for cut in "after --wipe never" "before bootctl" "after bootctl"; do
+  both 900M; only "$new"; cut_off "$cut" "$new" beside; kept "$new"
+  is "  all that it needs to start is there" "$(right "$new")" "$all_there"
+  is "  and it counts" "$(what "$new" | cut -d'|' -f2)" "Windows,Linux,Crumpet OS"
 done
 
 disk 800M "label: dos" "size=100M, type=7" "size=100M, type=83"; mkfs.ext4 -q "${new}p2"; only "$new"
@@ -124,6 +148,16 @@ disk 800M; mkfs.ntfs -qfF "$new" > /dev/null 2>&1; only "$new"
 is "files without a list of partitions are not nothing" "$(what "$new")" "||true|old|"
 disk 800M; echo something | dd of="$new" bs=1M seek=2 status=none; only "$new"
 is "nor is what nobody knows" "$(what "$new")" "||true|old|"
+disk 800M "label: dos"; echo something | dd of="$new" bs=1M seek=2 status=none; only "$new"
+is "nor is that behind an empty list" "$(what "$new")" "||true|old|"
+both 900M; partx -d "$new"; dd if=/dev/zero of="$new" bs=512 seek=1 count=1 status=none; udevadm settle; only "$new"
+is "nor is a disk with a damaged list, which the kernel does not show" "$(what "$new")" "||true|unclear|"
+both 900M; printf '\x07' | dd of="$new" bs=1 seek=466 status=none; only "$new"
+is "nothing goes beside a Windows that starts by the older list" "$(what "$new" | cut -d'|' -f4) $(put "$new" beside)" "old changed"; kept "$new"
+both 900M; printf 'Intel Raid ISM Cfg Sig. 1.0.00' | dd of="$new" bs=1 seek=$(($(blockdev --getsize64 "$new") - 1024)) status=none; udevadm settle; only "$new"
+is "one disk of a mirror" "$(what "$new" | cut -d'|' -f1) $(put "$new" beside) $(put "$new" whole)" "raid changed changed"; kept "$new"
+disk 800M; blockdev --setro "$new"; only "$new"; is "one that can only be read" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "locked changed"
+disk 800M; only "$new"; now=$(seen "$new"); is "two at once" "$(exec 8> "$WORK/run/lock"; flock 8; put "$new" whole "$now" 8>&-)" twice
 disk 800M "label: gpt"; only "$new"; is "but a list with nothing in it is" "$(what "$new")" "||false||"
 disk 100M; only "$new"; is "too small a disk" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "small changed"
 both 900M; mount "${new}p4" "$WORK/m"; only "$new"; is "one in use" "$(what "$new" | cut -d'|' -f1) $(put "$new" whole)" "used changed"; umount "$WORK/m"

@@ -80,5 +80,8 @@
  "Windows may ask for it once. You find it in your Microsoft account.": "Puede que Windows la pida una vez. La encuentras en tu cuenta de Microsoft.",
  "This device did not take that. Turn it off, and hold the space bar while it starts from the stick: there you can choose to try it.": "Este dispositivo no lo aceptó. Apágalo y mantén pulsada la barra espaciadora mientras arranca desde la memoria USB: ahí puedes elegir probarlo.",
  "Now": "Ahora",
- "Afterwards": "Después"
+ "Afterwards": "Después",
+ "Part of a RAID, where several disks hold the same system. Crumpet OS cannot go there.": "Parte de un RAID, donde varios discos contienen el mismo sistema. Crumpet OS no puede ir ahí.",
+ "If another system starts instead, choose the stick once more in the start menu.": "Si arranca otro sistema, vuelve a elegir la memoria USB en el menú de arranque.",
+ "The list of partitions on this disk is damaged.": "La lista de particiones de este disco está dañada."
 }

@@ -24,7 +24,8 @@ seen() { # DISK: one number for the disk and all that its list of partitions say
 }
 beside_why_not() { # DISK
   local free; free=$(largest_free "$1")
-  if [ -z "$free" ]; then echo old
+  if [ -z "$free" ] || has_second_list "$1"; then echo old
+  elif [ -n "$(has_something "$1")" ]; then echo unclear
   elif found_on "$1" | grep -qx "Crumpet OS"; then echo ours
   # Updates could not tell its second system from ours (docs/DUAL-BOOT.md).
   elif sfdisk --json "$1" | jq -e '[.partitiontable.partitions[]? | select(.name == "_empty")] != []' > /dev/null; then echo ours
@@ -39,10 +40,26 @@ ours_elsewhere() { # DISK
   done
 }
 
-# Whether a disk without a list of partitions has anything in its first part, also of a kind that nobody here
-# knows, or cannot be read there. Only what is known for sure to be empty is called that.
+# Whether there is more on a disk than lsblk shows, as the kernel leaves out what it cannot read: partitions in a
+# list that is damaged, files of a kind that nobody here knows, or a part that cannot be read. Only what is sure to
+# be empty is called that.
 has_something() { # DISK
-  ! sfdisk --dump "$1" > /dev/null 2>&1 && ! head -c 4M "$1" 2>/dev/null | cmp -s - <(head -c 4M /dev/zero) && echo yes
+  local listed shown from=0
+  shown=$(lsblk -nro TYPE "$1" | grep -c '^part$')
+  if listed=$(sfdisk --json "$1" 2>/dev/null | jq -e '.partitiontable.partitions // [] | length'); then
+    [ "$listed" = "$shown" ] || { echo yes; return; }
+    from=32768 # An empty list is smaller than that, and is nothing to lose.
+  fi
+  [ "$shown" = 0 ] || return
+  cmp -s <(tail -c +$((from + 1)) "$1" 2>/dev/null | head -c 8M) <(head -c 8M /dev/zero) || echo yes
+}
+# Older Macs start Windows by a second list, in the very first part of the disk, which does not survive.
+has_second_list() { # DISK
+  local at
+  for at in 450 466 482 498; do
+    case $(od -An -tx1 -j $at -N 1 "$1" | tr -d ' ') in 00 | ee) ;; *) return 0 ;; esac
+  done
+  return 1
 }
 
 look() {
@@ -61,7 +78,7 @@ look() {
           (.partlabel // "") as $label | (.fstype // "") as $files |
           {size, what: (if ($label | test("^crumpet-")) or ($label == "_empty" and ($has | index("Crumpet OS"))) then "Crumpet OS"
             elif $files == "BitLocker" or (.parttype as $type | windows | index($type)) or ($files == "ntfs" and ($has | index("Windows"))) then "Windows"
-            elif $files | test("^(ext[234]|btrfs|xfs|crypto_LUKS|LVM2_member|swap)$") then "Linux"
+            elif $files | test("^(ext[234]|btrfs|bcachefs|xfs|f2fs|zfs_member|crypto_LUKS|LVM2_member|linux_raid_member|swap)$") then "Linux"
             elif .parttype == "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" then "start" else "other" end)}] as $parts |
         {id: $id, name: $name, size: $disk.size, turns: ($fast == "1"), $has, $parts, seen: $seen, why: $why,
           other: ($has == [] and ($parts != [] or $disk.fstype != null or $something == "yes")),
@@ -92,6 +109,7 @@ put() { # DISK HOW SEEN LANGUAGE ALOUD
   [ -z "$(why_not "$disk")$(ours_elsewhere "$disk")" ] || fail changed
   case $2 in whole) ;; beside) [ -z "$(beside_why_not "$disk")" ] || fail changed ;; *) fail changed ;; esac
 
+  trap 'let_go' EXIT
   at writing 0
   start_files || fail stick
   # The first setup begins with these, and asks for the language only if someone goes back to it.
@@ -100,7 +118,7 @@ put() { # DISK HOW SEEN LANGUAGE ALOUD
   watch 1 60 "$bytes" "$disk" 7 & watching=$!
   write_to "$disk" "$2" || { kill $watching; fail write "$(tail -n 3 "$work/log")"; }
   kill $watching; wait $watching 2> /dev/null
-  new_parts "$disk" "$2" || fail write
+  new_parts "$disk" || fail write
 
   at checking 60
   watch 60 95 "$(blockdev --getsize64 "$root")" "$disk" 3 & watching=$!
@@ -109,9 +127,19 @@ put() { # DISK HOW SEEN LANGUAGE ALOUD
   start_files_are_right || fail bad
 
   at starting 95
+  real_types "$disk" || fail write "$(tail -n 3 "$work/log")"
   start_first || notes+=(order)
-  finish "$disk" "$2" || fail write
+  let_go || fail write
   tell '{done: true, notes: $ARGS.positional}' --args "${notes[@]}"
+}
+
+# Whoever chose the stick in the start menu would get the system inside the device after a restart. Not every
+# firmware takes this, so the page says what to do then.
+stick_again() {
+  local all=/sys/firmware/efi/efivars id=8be4df61-93ca-11d2-aa0d-00e098032b8c
+  [ "$(stat -c %s "$all/BootCurrent-$id" 2>/dev/null)" = 6 ] || return
+  # In one write, or the firmware refuses it.
+  { printf '\7\0\0\0'; tail -c 2 "$all/BootCurrent-$id"; } > "$work/next" && cat "$work/next" > "$all/BootNext-$id"
 }
 
 read -r request || exit 0
@@ -122,6 +150,7 @@ case $(ask do) in
   put) put "$(ask disk)" "$(ask how)" "$(ask seen)" "$(ask language)" "$([ "$(ask aloud)" = true ] && echo yes || echo no)" ;;
   try)
     bootctl set-oneshot crumpet-try.conf > /dev/null 2>&1 || fail try
+    stick_again
     tell '{done: true}'; systemctl reboot ;;
   restart) tell '{done: true}'; systemctl reboot ;;
   off) tell '{done: true}'; systemctl poweroff ;;

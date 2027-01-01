@@ -80,5 +80,8 @@
  "Windows may ask for it once. You find it in your Microsoft account.": "Windowsで一度求められることがあります。Microsoftアカウントで確認できます。",
  "This device did not take that. Turn it off, and hold the space bar while it starts from the stick: there you can choose to try it.": "この機器では切り替えられませんでした。電源を切り、スペースキーを押したままUSBメモリから起動すると、試用を選べます。",
  "Now": "現在",
- "Afterwards": "インストール後"
+ "Afterwards": "インストール後",
+ "Part of a RAID, where several disks hold the same system. Crumpet OS cannot go there.": "複数のディスクが同じシステムを持つRAIDの一部です。Crumpet OSはここに入れられません。",
+ "If another system starts instead, choose the stick once more in the start menu.": "別のシステムが起動したら、起動メニューでもう一度USBメモリを選んでください。",
+ "The list of partitions on this disk is damaged.": "このディスクのパーティション一覧が壊れています。"
 }

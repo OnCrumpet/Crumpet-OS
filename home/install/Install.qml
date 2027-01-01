@@ -98,7 +98,7 @@ Window {
         failed: qsTr("That did not work") })[page]
     readonly property string about: ({
         language: "",
-        what: leaving ? qsTr("The screen may go dark for a moment.") : qsTr("You can install it, or look around first. Nothing on this device changes until you say so."),
+        what: leaving === "try" ? qsTr("The screen may go dark for a moment.") + "\n\n" + qsTr("If another system starts instead, choose the stick once more in the start menu.") : leaving ? qsTr("The screen may go dark for a moment.") : qsTr("You can install it, or look around first. Nothing on this device changes until you say so."),
         where: installer.looking ? qsTr("Looking at the disks…") : qsTr("Nothing is changed yet. The next page shows what would happen."),
         check: how === "beside" ? qsTr("Crumpet OS takes the free space. Everything else stays as it is.") : careful ? qsTr("This cannot be undone. Have you saved what you want to keep somewhere else?") : qsTr("The disk is empty, so nothing is lost."),
         work: qsTr("Please leave the stick in and the device switched on.") + (remaining ? "\n\n" + remaining : ""),
@@ -124,6 +124,7 @@ Window {
         return ({
             outside: qsTr("Plugged in from outside. Crumpet OS goes on a disk inside the device."),
             locked: qsTr("This disk can only be read."),
+            raid: qsTr("Part of a RAID, where several disks hold the same system. Crumpet OS cannot go there."),
             small: qsTr("Too small. Crumpet OS needs more than %1.").arg(size(20 * 1073741824)),
             used: qsTr("In use right now."),
             elsewhere: qsTr("Crumpet OS is on another disk of this device, and two would get in each other's way.") })[why] || ""
@@ -133,6 +134,7 @@ Window {
             room: one.has.includes("Windows") ? qsTr("Not enough free space. In Windows, open Disk Management, shrink the largest volume by at least %1, then come back.").arg(size(33 * 1073741824))
                 : qsTr("Not enough free space. At least %1 that belong to no partition are needed.").arg(size(33 * 1073741824)),
             old: qsTr("This disk is set up in an older way that has no room for another system."),
+            unclear: qsTr("The list of partitions on this disk is damaged."),
             ours: "" })[one.beside]
     }
     function linesNow() {

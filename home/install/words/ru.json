@@ -80,5 +80,8 @@
  "Windows may ask for it once. You find it in your Microsoft account.": "Windows может один раз его запросить. Он есть в вашей учётной записи Microsoft.",
  "This device did not take that. Turn it off, and hold the space bar while it starts from the stick: there you can choose to try it.": "Устройство это не приняло. Выключите его и удерживайте пробел при запуске с флешки: там можно выбрать пробный запуск.",
  "Now": "Сейчас",
- "Afterwards": "После"
+ "Afterwards": "После",
+ "Part of a RAID, where several disks hold the same system. Crumpet OS cannot go there.": "Часть RAID, где несколько дисков хранят одну систему. Crumpet OS нельзя установить сюда.",
+ "If another system starts instead, choose the stick once more in the start menu.": "Если запустится другая система, выберите флешку в меню загрузки ещё раз.",
+ "The list of partitions on this disk is damaged.": "Список разделов на этом диске повреждён."
 }

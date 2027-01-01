@@ -41,8 +41,23 @@ from_stick() {
 # As it would start by itself, with the stick out.
 from_disk() { # DISK
   rm -rf "$CRUMPET_VM/disk.raw"; ln "$1" "$CRUMPET_VM/disk.raw"
-  CRUMPET_DISK=nvme,serial=in0 vm again 1280 720
+  CRUMPET_DISK=nvme,serial=in0 CRUMPET_QEMU=$(look_inside) vm again 1280 720
 }
+# An image for people lets nobody in. This is handed over from outside, as in check.py, and says what it sees.
+look_inside() {
+  local name value path more="-chardev file,id=told,path=$work/told -device virtserialport,chardev=told,name=crumpet.told"
+  : > "$work/told"
+  while IFS='|' read -r name value; do
+    path=$work/hand-over.$name
+    printf 'io.systemd.credential.binary:%s=%s' "$name" "$(printf "$value" | base64 -w0)" > "$path"
+    more+=" -smbios type=11,path=$path"
+  done <<'U'
+systemd.unit-dropin.graphical.target|[Unit]\nWants=crumpet-told.service\n
+systemd.extra-unit.crumpet-told.service|[Unit]\nConditionPathExists=!/etc/initrd-release\nDefaultDependencies=no\nAfter=basic.target\n[Service]\nStandardOutput=file:/dev/virtio-ports/crumpet.told\nExecStart=/bin/bash -c 'until [ -e /run/user/1000/crumpet-setup-shown ]; do sleep 1; done; echo the first setup is there; cat /var/lib/crumpet-os/from-installer'\n
+U
+  echo "$more"
+}
+told() { grep -qx -- "$1" "$work/told"; }
 is_off() { ! pgrep -f "$CRUMPET_VM/disk.raw" > /dev/null; }
 pull() { vm quit; wait_for 10 is_off; }
 starts_at() { sfdisk --json "$1" 2>/dev/null | jq -r --arg t "$2" 'first(.partitiontable.partitions[] | select(.type == $t or .name == $t) | .start) * 512'; }
@@ -84,8 +99,13 @@ by_hand() { # WHAT IT IS CALLED
   is_off || pull
   from_disk "$work/box"
   check "$1: the system starts from the disk, and makes a place for files" wait_for 300 has_files "$work/box"
-  [ $inside = no ] || check "$1: the home screen comes up" wait_for 300 vm sh "timeout 90 /usr/lib/crumpet-os/home-is-up"
-  sleep $((60 * slower)); vm shot "$work/$1-after.png"; pull
+  if [ $inside = yes ]; then
+    check "$1: the home screen comes up" wait_for 300 vm sh "timeout 90 /usr/lib/crumpet-os/home-is-up"
+  else
+    check "$1: the first setup comes up" wait_for 300 told "the first setup is there"
+    check "$1:   and knows the language from the installer" told language=en
+  fi
+  vm shot "$work/$1-after.png"; pull
   [ -z "${PICTURES:-}" ] || { mkdir -p "$PICTURES"; cp "$work/$1"-*.png "$PICTURES/"; }
 }
 # A device with Windows' partitions and a Linux, each full of what has to stay.

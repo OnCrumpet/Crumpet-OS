@@ -80,5 +80,8 @@
  "Windows may ask for it once. You find it in your Microsoft account.": "Windows fragt vielleicht einmal danach. Du findest ihn in deinem Microsoft-Konto.",
  "This device did not take that. Turn it off, and hold the space bar while it starts from the stick: there you can choose to try it.": "Das hat dieses Gerät nicht angenommen. Schalte es aus und halte die Leertaste gedrückt, während es vom Stick startet: Dort kannst du das Ausprobieren wählen.",
  "Now": "Jetzt",
- "Afterwards": "Danach"
+ "Afterwards": "Danach",
+ "Part of a RAID, where several disks hold the same system. Crumpet OS cannot go there.": "Teil eines RAID, bei dem mehrere Datenträger zusammen ein System enthalten. Crumpet OS kann dort nicht hin.",
+ "If another system starts instead, choose the stick once more in the start menu.": "Falls ein anderes System startet, wähle den Stick im Startmenü noch einmal aus.",
+ "The list of partitions on this disk is damaged.": "Die Liste der Partitionen auf diesem Datenträger ist beschädigt."
 }

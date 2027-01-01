@@ -80,5 +80,8 @@
  "Windows may ask for it once. You find it in your Microsoft account.": "Windows 可能会要求输入一次。可以在你的 Microsoft 帐户中找到。",
  "This device did not take that. Turn it off, and hold the space bar while it starts from the stick: there you can choose to try it.": "此设备未接受该操作。请关机，然后在从 U 盘启动时按住空格键，就可以选择试用。",
  "Now": "现在",
- "Afterwards": "安装后"
+ "Afterwards": "安装后",
+ "Part of a RAID, where several disks hold the same system. Crumpet OS cannot go there.": "这是 RAID 的一部分，多个磁盘共同保存同一个系统。Crumpet OS 不能装在这里。",
+ "If another system starts instead, choose the stick once more in the start menu.": "如果启动的是其他系统，请在启动菜单中再次选择 U 盘。",
+ "The list of partitions on this disk is damaged.": "此磁盘的分区列表已损坏。"
 }

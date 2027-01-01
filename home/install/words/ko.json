@@ -80,5 +80,8 @@
  "Windows may ask for it once. You find it in your Microsoft account.": "Windows에서 한 번 요청할 수 있습니다. Microsoft 계정에서 찾을 수 있습니다.",
  "This device did not take that. Turn it off, and hold the space bar while it starts from the stick: there you can choose to try it.": "이 기기에서 전환하지 못했습니다. 전원을 끄고 USB 메모리에서 시작하는 동안 스페이스바를 누르고 있으면 써 보기를 선택할 수 있습니다.",
  "Now": "현재",
- "Afterwards": "설치 후"
+ "Afterwards": "설치 후",
+ "Part of a RAID, where several disks hold the same system. Crumpet OS cannot go there.": "여러 디스크가 같은 시스템을 담는 RAID의 일부입니다. Crumpet OS를 여기에 설치할 수 없습니다.",
+ "If another system starts instead, choose the stick once more in the start menu.": "다른 시스템이 시작되면 시작 메뉴에서 USB 스틱을 다시 선택하세요.",
+ "The list of partitions on this disk is damaged.": "이 디스크의 파티션 목록이 손상되었습니다."
 }

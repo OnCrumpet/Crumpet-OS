@@ -112,13 +112,14 @@ fi
 
 say "Writing the system. Do not switch off."
 start_files || stop "The stick cannot be read."
-write_to "$disk" whole && new_parts "$disk" whole || stop "The disk could not be written." "$(tail -n 3 "$work/log")"
+write_to "$disk" whole && new_parts "$disk" || stop "The disk could not be written." "$(tail -n 3 "$work/log")"
 
 say "Checking what was written."
 system_is_right || stop "What is on the disk is not what was written." "The disk or the memory may be bad. Do not sell this one."
 start_files_are_right || stop "The start files are not what was written."
+real_types "$disk" || stop "The disk could not be written." "$(tail -n 3 "$work/log")"
 start_first || note="${note:+$note; }the firmware did not take the start entry: $(tail -n 1 "$work/log")"
-finish "$disk" whole
+let_go || stop "The disk could not be written."
 
 listed=yes; write_down done || listed=no
 big 42 "DONE in $((SECONDS - began)) seconds. Pull out the stick when the device is off."

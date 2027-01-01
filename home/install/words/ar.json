@@ -80,5 +80,8 @@
  "Windows may ask for it once. You find it in your Microsoft account.": "قد يطلبه Windows مرة واحدة. تجده في حسابك على Microsoft.",
  "This device did not take that. Turn it off, and hold the space bar while it starts from the stick: there you can choose to try it.": "لم يقبل الجهاز ذلك. أوقف تشغيله واضغط مطوّلًا على مفتاح المسافة أثناء بدئه من ذاكرة USB: يمكنك هناك اختيار التجربة.",
  "Now": "الآن",
- "Afterwards": "بعد ذلك"
+ "Afterwards": "بعد ذلك",
+ "Part of a RAID, where several disks hold the same system. Crumpet OS cannot go there.": "جزء من RAID، حيث تحمل عدة أقراص النظام نفسه. لا يمكن تثبيت Crumpet OS هنا.",
+ "If another system starts instead, choose the stick once more in the start menu.": "إذا بدأ نظام آخر، فاختر ذاكرة USB مرة أخرى من قائمة الإقلاع.",
+ "The list of partitions on this disk is damaged.": "قائمة الأقسام على هذا القرص تالفة."
 }

@@ -35,6 +35,8 @@ all_disks() {
 why_not() {
   if [ "$(name TRAN "$1")" = usb ] || is_card "$1" || [ "$(name RM "$1")" != 0 ]; then echo outside
   elif [ "$(name RO "$1")" != 0 ]; then echo locked
+  # Each disk of a mirror shows the same partitions, and only one of them would be written to.
+  elif [[ $(name FSTYPE "$1") == *_raid_member ]]; then echo raid
   elif [ "$(size_of "$1")" -le $((20 << 30)) ]; then echo small
   elif [ -n "$(lsblk -nro MOUNTPOINTS "$1" | xargs)" ]; then echo used
   fi
@@ -55,15 +57,15 @@ found_on() {
   lsblk -nrpo FSTYPE,PARTTYPE,PARTLABEL "$1" | awk '
     /5b3f0e0c-7a0e-4f0b-9a55-1f6c3f1f2a0/ {next} # See half_made.
     /crumpet-os_/ {ours = 1}
-    /^(ext[234]|btrfs|xfs|crypto_LUKS|LVM2_member) / && !/crumpet-/ {linux = 1}
+    /^(ext[234]|btrfs|bcachefs|xfs|f2fs|zfs_member|crypto_LUKS|LVM2_member|linux_raid_member) / && !/crumpet-/ {linux = 1}
     tolower($0) ~ /^bitlocker |e3c9e316-0b5c-4db8-817d-f92df00215ae/ {windows = 1}
     END {if (windows) print "Windows"; if (linux) print "Linux"; if (ours) print "Crumpet OS"}'
 }
 
 # --- Putting it there
 
-# While it is being made beside another system, a partition has one of these types, which nobody else uses. So
-# what was cut off is known for what it is, and is taken away the next time. Nothing starts from it either.
+# While it is being made, a partition has one of these types, which nobody else uses. So what was cut off is known
+# for what it is: it is taken away the next time, and does not count as a Crumpet OS that is on the device.
 half_start=5b3f0e0c-7a0e-4f0b-9a55-1f6c3f1f2a01 half_system=5b3f0e0c-7a0e-4f0b-9a55-1f6c3f1f2a02
 esp_type=c12a7328-f81f-11d2-ba4b-00a0c93ec93b
 half_made() { # DISK: the numbers of those
@@ -95,26 +97,25 @@ start_files() {
 
 # write_to DISK whole|beside: makes our two partitions and fills them. The first start makes the rest.
 write_to() {
-  local number half how=(--empty=force) start_type=esp system_type=root
+  local number half how=(--empty=force)
   if [ "$2" = beside ]; then
     half=$(half_made "$1") || return
     for number in $half; do sfdisk --quiet --delete "$1" "$number" > "$work/log" 2>&1 || return; done
     udevadm settle
-    # systemd-repart goes by types, and would take another system's for ours.
-    how=(--empty=refuse) start_type=$half_start system_type=$half_system
+    how=(--empty=refuse)
   fi
+  # systemd-repart goes by types, and would take another system's for ours if these had the real ones.
   rm -rf "$work/plans"; mkdir "$work/plans"
-  sed "s/^Type=.*/Type=$start_type/" "$plans/00-esp.conf" > "$work/plans/00-esp.conf"
+  sed "s/^Type=.*/Type=$half_start/" "$plans/00-esp.conf" > "$work/plans/00-esp.conf"
   # The system that is running, block for block.
-  sed "s/^Type=.*/Type=$system_type/; s,^CopyBlocks=.*,CopyBlocks=$root," "$plans/10-root.conf" > "$work/plans/10-root.conf"
+  sed "s/^Type=.*/Type=$half_system/; s,^CopyBlocks=.*,CopyBlocks=$root," "$plans/10-root.conf" > "$work/plans/10-root.conf"
   systemd-repart --dry-run=no "${how[@]}" --seed=random --definitions="$work/plans" "$1" > "$work/log" 2>&1 || return
   udevadm settle
 }
-# new_parts DISK whole|beside: where that is (new_root, new_start).
+# new_parts DISK: where that is (new_root, new_start).
 new_parts() {
-  local type=$esp_type; [ "$2" = whole ] || type=$half_start
   new_root=$(lsblk -nrpo NAME,PARTLABEL "$1" | awk -v l="crumpet-os_$IMAGE_VERSION" '$2 == l {print $1}')
-  new_start=$(lsblk -nrpo NAME,PARTTYPE "$1" | awk -v t="$type" '$2 == t {print $1}')
+  new_start=$(lsblk -nrpo NAME,PARTTYPE "$1" | awk -v t="$half_start" '$2 == t {print $1}')
   [ -b "$new_root" ] && [ -b "$new_start" ]
 }
 
@@ -131,18 +132,10 @@ system_is_right() {
 start_files_are_right() {
   mount "$new_start" "$work/target" && [ -n "$(sums "$work/start")" ] && [ "$(sums "$work/start")" = "$(sums "$work/target")" ]
 }
-# Puts it first in the firmware's list, before whatever the disk held. Firmware that will not
-# take it still finds the ordinary start file.
-start_first() {
-  # Beside another system the partition has its real type only at the very end.
-  SYSTEMD_RELAX_ESP_CHECKS=1 bootctl --esp-path="$work/target" --make-entry-directory=no --random-seed=no --entry-token=machine-id install > "$work/log" 2>&1
-}
-# finish DISK whole|beside: from here on it can start.
-finish() {
-  sync
-  umount "$work/target" || return
-  [ "$2" = beside ] || return 0
+# real_types DISK: from here on it is a whole Crumpet OS. Everything has to be written and compared before.
+real_types() {
   local system_type
+  sync
   system_type=$(sfdisk --part-type "$stick" "$(cat "/sys/class/block/${root##*/}/partition")") || return
   # Both in one write, so that no power cut comes between.
   sfdisk --dump "$1" | sed "s/$half_start/$esp_type/I; s/$half_system/$system_type/I" > "$work/list" &&
@@ -150,3 +143,12 @@ finish() {
     sfdisk --quiet --no-reread --no-tell-kernel --wipe never --wipe-partitions never "$1" < "$work/list" > "$work/log" 2>&1 || return
   sync
 }
+# Puts it first in the firmware's list, before whatever the disk held. Firmware that will not take it still finds
+# the ordinary start file. Only after real_types: the firmware starts from it whatever its type is, and an update
+# would find nothing on a system that has the made-up ones.
+start_first() {
+  # What systemd knows of the partition is still the type from before.
+  SYSTEMD_RELAX_ESP_CHECKS=1 bootctl --esp-path="$work/target" --make-entry-directory=no --random-seed=no --entry-token=machine-id install > "$work/log" 2>&1
+}
+# However it ends, or the disk would count as in use the next time.
+let_go() { ! mountpoint -q "$work/target" || umount "$work/target"; }

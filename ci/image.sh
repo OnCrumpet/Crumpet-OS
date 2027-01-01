@@ -54,9 +54,12 @@ zstd -T0 -12 --long=27 "out/$name.root.raw" -o "keep/$name.root.raw.zst"
 echo "::endgroup::"
 # GitHub takes no larger file into a release. Looked at for every change, since a release would
 # only find out after everything was built.
-size=$(stat -c %s "keep/$name.root.raw.zst") most=$((2 ** 31 - 1))
-echo "The download is $((size / 1000000)) MB, and can be $((most / 1000000)) MB."
-[ "$size" -le "$most" ] || { echo "::error::The $edition edition is too large for a release."; exit 1; }
+small_enough() {
+  local size most=$((2 ** 31 - 1)); size=$(stat -c %s "$1")
+  echo "$1 is $((size / 1000000)) MB, and can be $((most / 1000000)) MB."
+  [ "$size" -le "$most" ] || { echo "::error::The $edition edition is too large for a release."; exit 1; }
+}
+small_enough "keep/$name.root.raw.zst"
 
 if [ "${KEEP:-}" = true ]; then
   echo "::group::Keep what a release needs"
@@ -65,6 +68,8 @@ if [ "${KEEP:-}" = true ]; then
   tools/install-stick.sh "out/$name.raw" /var/tmp/stick.raw
   xz -T0 < /var/tmp/stick.raw > "keep/install-$name.raw.xz"
   rm /var/tmp/stick.raw
+  small_enough "keep/disk-$name.raw.xz"
+  small_enough "keep/install-$name.raw.xz"
   tools/package-copy.py pkgcache /var/tmp/release-copy
   # Their licences ask for the source of what is made here, with every change to it.
   [ "$edition" != phone ] || cp -r apps/sources mkosi.profiles/phone/calls /var/tmp/release-copy/

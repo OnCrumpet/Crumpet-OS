@@ -34,9 +34,9 @@ mcopy -o -i "$stick@@$start" "$work/own" ::/loader/loader.conf.own
 if [ $text = yes ]; then
   # The letters are twice the usual size, to be read from where one stands, and no graphics driver comes in later
   # and changes the size of the screen.
-  way crumpet-install "Install Crumpet OS on this device" "crumpet.install systemd.unit=crumpet-os-put-on.service nomodeset fbcon=font:TER16x32"
+  way crumpet-install "Install Crumpet OS on this device" "crumpet.install systemd.unit=crumpet-os-put-on.service nomodeset fbcon=font:TER16x32" $try_never
 else
-  way crumpet-install "Install Crumpet OS" "crumpet.install systemd.unit=crumpet-installer.target"
+  way crumpet-install "Install Crumpet OS" "crumpet.install systemd.unit=crumpet-installer.target" $try_never
   way_to_try
 fi
 first crumpet-install 0

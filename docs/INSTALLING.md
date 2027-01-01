@@ -45,7 +45,7 @@ If the pages cannot be shown, the plain text comes up instead. It names the disk
 
 ```sh
 tools/test-installer.sh                          # seconds, as root, on loop devices
-tools/test-sticks.sh IMAGE screens beside try    # in a virtual machine
+tools/test-sticks.sh IMAGE screens beside        # in a virtual machine
 ```
 
-Not tried: a real device, a disk in a RAID, and a device whose firmware does not take a new start entry.
+Disks of a RAID are not offered. Not tried: a real device, and a device whose firmware does not take a new start entry.

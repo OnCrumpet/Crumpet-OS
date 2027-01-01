@@ -18,7 +18,7 @@ system has a tool of its own for it. Choose which system starts in the device's 
 itself first again after an update.
 
 While it writes, our partitions have types that nobody uses, so that no system takes them for its own. Both get their
-real ones in one last write. If the power goes before that, the disk is as it was for everyone else, and the next
+real ones in one write, once all of it was compared, and only then the firmware hears of it. If the power goes before, the disk is as it was for everyone else, and the next
 try takes away what was left.
 
 The sticks for [many boxes](BATCH.md) take the whole disk of a device that has only one.

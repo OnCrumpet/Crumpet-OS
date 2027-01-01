@@ -78,7 +78,7 @@ jobs:
     if: needs.editions.outputs.editions != '[]'
     name: ${{ matrix.edition }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:

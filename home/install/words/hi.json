@@ -80,5 +80,8 @@
  "Windows may ask for it once. You find it in your Microsoft account.": "Windows इसे एक बार माँग सकता है। यह आपके Microsoft खाते में मिलेगी।",
  "This device did not take that. Turn it off, and hold the space bar while it starts from the stick: there you can choose to try it.": "इस डिवाइस ने यह नहीं माना। इसे बंद करें और USB स्टिक से शुरू होते समय स्पेस बार दबाए रखें: वहाँ आप आज़माना चुन सकते हैं।",
  "Now": "अभी",
- "Afterwards": "बाद में"
+ "Afterwards": "बाद में",
+ "Part of a RAID, where several disks hold the same system. Crumpet OS cannot go there.": "यह RAID का हिस्सा है, जहाँ कई डिस्क मिलकर एक ही सिस्टम रखती हैं। Crumpet OS यहाँ नहीं जा सकता।",
+ "If another system starts instead, choose the stick once more in the start menu.": "अगर कोई दूसरा सिस्टम शुरू हो जाए, तो स्टार्ट मेन्यू में स्टिक फिर से चुनें।",
+ "The list of partitions on this disk is damaged.": "इस डिस्क की पार्टीशन सूची खराब है।"
 }

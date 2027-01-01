@@ -5,5 +5,7 @@
 kept=/var/lib/crumpet-os/from-installer
 left=$(bootctl --print-esp-path)/crumpet-setup.conf || exit 0
 [ -s "$left" ] || exit 0
-grep -xE 'language=[a-z]{2}|aloud=(yes|no)' "$left" > "$kept.new" && sync "$kept.new" && mv "$kept.new" "$kept" && sync "$(dirname "$kept")"
-rm -f "$left"
+if grep -xE 'language=[a-z]{2}|aloud=(yes|no)' "$left" > "$kept.new"; then
+  sync "$kept.new" && mv "$kept.new" "$kept" && sync "$(dirname "$kept")" || exit 1
+fi
+rm -f "$left" "$kept.new"
