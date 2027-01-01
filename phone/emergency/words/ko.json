@@ -1,0 +1,18 @@
+{
+ "Emergency call": "긴급 전화",
+ "Close": "닫기",
+ "%1 is not an emergency number here.": "%1은(는) 여기에서 긴급 번호가 아닙니다.",
+ "Only emergency numbers can be called here.": "여기에서는 긴급 번호로만 전화할 수 있습니다.",
+ "Calling": "전화 거는 중",
+ "It rings": "신호가 가는 중",
+ "Connected": "연결됨",
+ "The call has ended": "통화가 끝났습니다",
+ "The call did not go through. Try again, or use another phone.": "전화가 연결되지 않았습니다. 다시 시도하거나 다른 전화를 사용하세요.",
+ "%1 could not be called now, so this is %2.": "지금은 %1에 전화할 수 없어 %2에 전화합니다.",
+ "Delete": "지우기",
+ "Loudspeaker": "스피커",
+ "Keys": "키패드",
+ "End the call": "통화 종료",
+ "Call again": "다시 전화",
+ "Call": "전화"
+}

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Emergency call
+Exec=/usr/bin/crumpet-emergency
+Icon=call-start
+NoDisplay=true
+X-KDE-Wayland-Interfaces=kde_lockscreen_overlay_v1

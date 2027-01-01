@@ -12,6 +12,7 @@ KDE's window system, KWin, is used unchanged. What is here is written for Crumpe
 | `src/` | What the files in `ui/` ask of the phone: swipes, battery, brightness and torch, power button |
 | `keyboard/` | The on-screen keyboard. It is KWin's input method, so it works in every app and session |
 | `lock/` | What KDE's screen locker shows |
+| `emergency/` | Emergency calls from the lock screen, in Plasma Mobile too ([how](emergency/README.md)) |
 | `weather/` | The weather app, which works in Plasma Mobile too, and the weather under the time on the home screen |
 | `session/` | How it is started and chosen, and what KWin and KDE's apps are told |
 
@@ -66,7 +67,7 @@ After four times within a minute, Plasma Mobile comes back.
   `crumpet-os-protect` keeps that PIN. Every image build types a wrong one and the right one.
 - Calls and messages come from KDE's apps. A call that rings stays at the top until someone takes it,
   and opens the telephone over the lock screen. Every image build tries both with a pretend modem.
-  There is no button for emergency calls.
+  The lock screen opens [emergency calls](emergency/README.md), which no real phone has tried yet.
 - An alarm of KDE's clock opens over the lock screen, which was tried in a container without sound.
 - Torch, brightness, battery and Wi-Fi depend on parts the test machine lacks, and were not seen
   working in this interface.

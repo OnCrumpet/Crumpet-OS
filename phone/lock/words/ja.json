@@ -16,5 +16,7 @@
  "Swipe up to unlock": "上にスワイプしてロックを解除",
  "Checking": "確認中",
  "OK": "OK",
- "Delete": "削除"
+ "Delete": "削除",
+ "Emergency call": "緊急通報",
+ "That did not work. Try again.": "うまくいきませんでした。もう一度お試しください。"
 }

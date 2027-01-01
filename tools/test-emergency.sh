@@ -1,0 +1,155 @@
+#!/bin/bash
+# Tries emergency calls with the real ModemManager and a pretend modem, without a phone or an image.
+#
+# test-emergency.sh PROGRAM     as root, on Arch with modemmanager, polkit and dbus, and where nothing else needs
+#                               them: a container, for example. PROGRAM is phone/emergency's emergency-call.
+#
+# No call can leave the pretend modem. Still no real emergency number is called: its SIM card names one that is
+# invented, 555012. The one exception is 112, which our program falls back to by itself. Before every try it is
+# made sure that the modem ModemManager has is the pretend one.
+set -u
+program=$(realpath "$1") here=$(dirname "$(realpath "$0")")
+if [ -z "${APART:-}" ]; then
+  APART=1 exec unshare --mount --propagation private bash "$0" "$program"
+fi
+work=$(mktemp -d)
+chmod 755 "$work" # polkit gives up its rights, and has to reach the bus.
+export DBUS_SYSTEM_BUS_ADDRESS=unix:path=$work/bus CRUMPET_LANGUAGE=$work/locale.conf
+echo LANG=en_CA.UTF-8 > "$CRUMPET_LANGUAGE"
+cat > "$work/bus.conf" <<END
+<busconfig><type>system</type><listen>unix:path=$work/bus</listen><auth>EXTERNAL</auth>
+<policy context="default"><allow user="*"/><allow own="*"/><allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/></policy></busconfig>
+END
+running=()
+started() { running+=($!); }
+trap 'kill "${running[@]}" 2>/dev/null; rm -rf "$work"' EXIT
+dbus-daemon --config-file="$work/bus.conf" --nofork & started
+until [ -S "$work/bus" ]; do sleep 0.1; done
+/usr/lib/polkit-1/polkitd --no-debug >/dev/null 2>&1 & started
+# What ModemManager reads about a port. It only looks at names.
+mkdir -p "$work/rules" "$work/sys/bus/platform" "$work/sys/drivers/pretend" "$work/sys/device/tty"
+
+failures=0
+check() { local what=$1; shift; if "$@"; then echo "ok    $what"; else echo "FAIL  $what"; failures=$((failures + 1)); fi; }
+soon() { local end=$((SECONDS + $1)); shift; until "$@"; do [ $SECONDS -lt $end ] || return 1; sleep 0.2; done; }
+tell() { python3 -c 'import socket,sys; s=socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); s.sendall((sys.argv[2]+"\n").encode())' "$work/control" "$1"; }
+did() { grep -qx "$1" "$work/did"; }
+times() { grep -cx "$1" "$work/did"; }
+said() { grep -qx "$1" "$work/said"; }
+last() { [ "$(tail -n 1 "$work/said")" = "$1" ]; }
+state() { [ "$("$program" state)" = "$1" ]; }
+mm() { mmcli -m any --output-keyvalue 2>/dev/null; }
+is_state() { mm | grep -Eq "^modem\.generic\.state +: $1$"; }
+only_pretend() { [ "$(mmcli -L | grep -c /Modem/)" = 1 ] && mm | grep -Eq "^modem\.generic\.model +: Pretend modem$"; }
+modem_pids=()
+fresh() { # [no-sim]: a modem from the start, and a ModemManager that knows only it
+  [ ${#modem_pids[@]} = 0 ] || { kill "${modem_pids[@]}"; wait "${modem_pids[@]}"; } 2>/dev/null
+  umount /sys/class/tty /usr/lib/udev/rules.d 2>/dev/null
+  rm -f "$work/control" "$work/name"; : > "$work/did"; : > "$work/said"
+  MODEM=${1:-} python3 "$here/modem.py" --pty "$work/control" "$work/did" > "$work/name" & modem_pids=($!); started
+  soon 5 test -s "$work/name"
+  local tty; tty=$(basename "$(dirname "$(cat "$work/name")")")$(basename "$(cat "$work/name")")
+  # ModemManager opens /dev/NAME.
+  ln -sf "$(cat "$work/name")" "/dev/$tty"
+  rm -rf "$work/class"; mkdir -p "$work/class" "$work/sys/device/tty/$tty"
+  ln -s "$work/sys/device/tty/$tty" "$work/class/$tty"
+  ln -sfn "$work/sys/bus/platform" "$work/sys/device/tty/$tty/subsystem"
+  ln -sfn "$work/sys/drivers/pretend" "$work/sys/device/tty/$tty/driver"
+  mount --bind "$work/class" /sys/class/tty
+  # One thing to set on a line is all that ModemManager reads by itself.
+  printf "KERNEL==\"$tty\", ENV{%s}=\"1\"\n" ID_MM_CANDIDATE ID_MM_DEVICE_PROCESS > "$work/77-mm-pretend.rules"
+  mount --bind "$work" /usr/lib/udev/rules.d
+  echo "action=add,subsystem=tty,name=$tty" > "$work/events"
+  ModemManager --test-no-udev --no-auto-scan --initial-kernel-events="$work/events" --log-level=DEBUG > "$work/mm.log" 2>&1 & modem_pids+=($!); started
+  soon 60 only_pretend || { tail -50 "$work/mm.log"; echo "FAIL  there is no pretend modem"; exit 1; }
+}
+calls() { only_pretend || { echo "FAIL  another modem"; exit 1; }; : > "$work/said"; "$program" call "$1" > "$work/said" 2> "$work/errors" & call=$!; }
+code() { wait "$call"; [ $? = "$1" ]; }
+
+fresh
+mmcli -m any --enable >/dev/null
+check "the SIM card's number counts" "$program" may 555012
+check "an ordinary one does not" eval '! "$program" may 5550123'
+check "911 comes first in Canada" eval '[ "$("$program" numbers | tr "\n" " ")" = "911 112 555012 " ]'
+calls 5550123; check "an ordinary number is refused" code 2
+check "and nothing was dialled" eval '! grep -q "^calls" "$work/did"'
+
+soon 20 is_state registered
+calls 555012
+check "the modem dials" soon 10 did "calls 555012"
+check "it says so" soon 5 said "dialing 555012"
+check "they answer" soon 15 said "active 555012"
+check "another program sees the call" state "active 555012"
+check "a key is heard at the other end" eval '"$program" tone 5 && did "tone 5"'
+"$program" call 911 > "$work/second" & second=$!
+sleep 1
+check "a second wish joins the same call" grep -qx "active 555012" "$work/second"
+check "and no other number is dialled" [ "$(times 'calls .*')" = 1 ]
+"$program" hang-up
+check "one can hang up" soon 10 did "ends 555012"
+check "it ends well" code 0
+check "and says so" last ended
+wait $second
+check "there is none left" state none
+
+calls 555012; soon 15 said "active 555012"
+tell hangup
+check "it ends when the other side hangs up" code 0
+check "with the word for it" last ended
+
+calls 555012; soon 15 said "active 555012"
+kill -9 "$call"; wait "$call" 2>/dev/null
+check "the call goes on when the program is killed" state "active 555012"
+"$program" hang-up
+check "and can be ended by the next" soon 10 state none
+
+tell "refuse 555012"; : > "$work/did"
+calls 555012
+check "when the modem refuses a number, 112 is called" soon 15 did "calls 112"
+check "and the person is told" soon 10 said "active 112"
+"$program" hang-up; check "it ends" code 0
+tell "refuse 112"
+calls 555012; check "when nothing works, it says so" code 3
+check "with the word for it" last "failed refused"
+
+fresh; mmcli -m any --enable >/dev/null; soon 20 is_state registered
+calls 555012; soon 10 said "dialing 555012"
+"$program" hang-up
+check "hanging up while it dials" soon 10 code 0
+check "does not call 112 instead" eval '! did "calls 112"'
+
+tell "ring +16135550123"
+soon 15 eval 'mmcli -m any --voice-list-calls | grep -q ringing-in'
+calls 555012
+check "an ordinary call makes room" soon 20 did "calls 555012"
+"$program" hang-up; code 0
+
+mmcli -m any --disable >/dev/null
+check "the modem is off" is_state disabled
+calls 555012
+check "it is switched on for the call" soon 30 did "calls 555012"
+check "and the call works" soon 15 said "active 555012"
+"$program" hang-up; code 0
+
+fresh; mmcli -m any --enable >/dev/null; soon 20 is_state registered
+tell "network off"; soon 30 eval '! is_state registered'
+calls 999
+check "999 is not one in Canada" code 2
+calls 555012
+check "without a network the SIM card's number goes out" soon 20 did "calls 555012"
+"$program" hang-up; code 0
+
+fresh no-sim
+check "without a SIM card, ModemManager gives up on the modem" is_state failed
+check "999 counts then" "$program" may 999
+calls 112
+check "a call works all the same" soon 20 said "active 112"
+"$program" hang-up; check "and ends" code 0
+
+kill "${modem_pids[@]}"; wait "${modem_pids[@]}" 2>/dev/null
+# A machine with a real modem never gets this far: only_pretend above allows one modem, and that one is gone now.
+soon 20 eval '! mmcli -L | grep -q /Modem/' || { echo "FAIL  there is still a modem"; exit 1; }
+began=$SECONDS; "$program" call 112 > "$work/said" 2> "$work/errors" & call=$!; check "without a modem it gives up" code 3
+check "says so" last "failed no-modem"
+check "and waited for one to appear" [ $((SECONDS - began)) -ge 15 ]
+[ $failures = 0 ] && echo "All is well" || { echo "$failures went wrong"; exit 1; }

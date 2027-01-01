@@ -16,5 +16,7 @@
  "Swipe up to unlock": "向上滑动解锁",
  "Checking": "正在检查",
  "OK": "OK",
- "Delete": "删除"
+ "Delete": "删除",
+ "Emergency call": "紧急呼叫",
+ "That did not work. Try again.": "没有成功。请重试。"
 }

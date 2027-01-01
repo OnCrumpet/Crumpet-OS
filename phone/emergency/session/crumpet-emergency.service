@@ -1,0 +1,7 @@
+[Unit]
+Description=Crumpet's page for emergency calls, opened by the lock screen
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/crumpet-emergency
+Slice=app.slice

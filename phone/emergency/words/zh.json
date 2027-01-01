@@ -1,0 +1,18 @@
+{
+ "Emergency call": "紧急呼叫",
+ "Close": "关闭",
+ "%1 is not an emergency number here.": "%1 在这里不是紧急号码。",
+ "Only emergency numbers can be called here.": "这里只能拨打紧急号码。",
+ "Calling": "正在呼叫",
+ "It rings": "对方响铃中",
+ "Connected": "已接通",
+ "The call has ended": "通话已结束",
+ "The call did not go through. Try again, or use another phone.": "电话没有接通。请重试，或使用其他电话。",
+ "%1 could not be called now, so this is %2.": "现在无法拨打 %1，因此正在拨打 %2。",
+ "Delete": "删除",
+ "Loudspeaker": "扬声器",
+ "Keys": "键盘",
+ "End the call": "挂断",
+ "Call again": "再次呼叫",
+ "Call": "呼叫"
+}
