@@ -120,7 +120,7 @@ talking() { # STATE NUMBER
   put "rest 5 button" show
 }
 call() { # NUMBER. Ends when the call does, and $said is then what the next page says.
-  local line caller word rest state=dialing number=$1 why='' asks='' ok
+  local line caller word rest state=dialing number=$1 why='' asks='' ending='' ok
   exec {line}< <(exec $here/emergency-call call "$1"); caller=$!
   talking "$state" "$1"
   while :; do
@@ -135,6 +135,8 @@ call() { # NUMBER. Ends when the call does, and $said is then what the next page
     elif [ $? -le 128 ]; then
       break # It is over. Above 128 there was only nothing new.
     fi
+    # It could not be ended, so there has to be a way to try that again.
+    [ -z "$ending" ] || [ $SECONDS -lt "$ending" ] || { ending='' asks=''; talking "$state" "$number"; }
     read -t .2 -r answer <&"$from" || continue
     case $answer in
       # Two presses in two places: a call for help must not end by chance.
@@ -142,7 +144,8 @@ call() { # NUMBER. Ends when the call does, and $said is then what the next page
       cancel) asks=; talking "$state" "$number" ;;
       hang-up)
         busy "Ending the call"
-        timeout 10 $here/emergency-call hang-up || { asks=; talking "$state" "$number"; } ;;
+        timeout 10 $here/emergency-call hang-up
+        ending=$((SECONDS + 5)) ;;
     esac
   done
   exec {line}<&-
@@ -175,12 +178,14 @@ emergency() {
     ask
     [[ $answer == "pin "* ]] || { said=; return; }
     number=${answer#pin }
-    # Only a clear no is one. Whatever else goes wrong here must not stop the call.
-    timeout 5 $here/emergency-call may "$number"
-    if [ $? = 1 ]; then said="That is not an emergency number."; else call "$number"; fi
+    # Not asked with "may" before: which numbers count here is only known once the modem has found a network, and
+    # calling waits for that.
+    call "$number"
   done
 }
 
+# The settings with the language are among the files that are locked, and it helps to tell the country.
+mkdir -p $run && echo "LANG=${1:-}" > $run/start-language && export CRUMPET_LANGUAGE=$run/start-language
 ! calls || services &
 while :; do
   page "Enter the start code" "It opens your files after a restart. Until then the phone cannot ring or sound an alarm."

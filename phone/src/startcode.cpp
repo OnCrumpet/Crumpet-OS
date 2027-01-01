@@ -75,7 +75,7 @@ void StartCode::choose(const QString &code, const QString &old)
     run({u"status"_s}, {}, [this, code, old](bool worked, const QString &said, const QString &) {
         if (worked)
             hear(said);
-        if (!worked || (m_on || !m_pins.isEmpty()) == old.isEmpty()) {
+        if (!worked || (m_on ? 1 : m_pins.size()) != (old.isEmpty() ? 0 : old.count(u'\n') + 1)) {
             Q_EMIT chosen(worked ? tr("Meanwhile the start code was changed elsewhere. Nothing was done here.") : tr("The start code could not be kept. Nothing is lost. Try again."), false);
             return;
         }

@@ -43,8 +43,8 @@ PHONE = """#!/bin/bash
 work=$(dirname "$0"); echo "$*" >> "$work/asked"
 case $1 in
   numbers) sleep .3; echo 999000; echo 999111 ;;
-  may) [ ! -e "$work/broken" ] || exit 127; [ "$2" = 999000 ] ;;
-  hang-up) touch "$work/over" ;;
+  may) exit 1 ;; # There is no network yet, so it does not know better.
+  hang-up) [ ! -e "$work/stuck" ] && touch "$work/over" || rm "$work/stuck" ;;
   call)
     [ "$2" = 999000 ] || exit 2
     echo "dialing $2"
@@ -64,7 +64,7 @@ def run(plan, phone=True, **files):
                 f.write(text)
             os.chmod(f"{work}/{name}", mode)
         with open(f"{here}/ask-start-code") as f:
-            script, changed = re.subn(r"^here=\S+", f"here={work}", f.read(), flags=re.M)
+            script, changed = re.subn(r"^here=\S+ run=\S+", f"here={work} run={work}/run", f.read(), flags=re.M)
         assert changed == 1
         write("ask-start-code", script)
         write("crumpet-repair-screen", SCREEN)
@@ -100,22 +100,22 @@ begins = [(CODE, "emergency"), (PAD, "pin 999000"), (CALLING, None), (CALLING, N
 
 seen, asked, ended = run(begins + [(TALKING, "end"), (SURE, "cancel"), (TALKING, "end"), (SURE, "hang-up"), (PAD, "cancel"), opens])
 check("a call, and then the code", ended, 0)
-check("one call was made, and ended by hand", [one for one in asked if not one.startswith(("numbers", "may"))], ["call 999000", "hang-up"])
+check("one call was made, and ended by hand", [one for one in asked if not one.startswith("numbers")], ["call 999000", "hang-up"])
 check("no cheek presses anything during a call", [one for one in seen if "999000" in one.split(" | ")[0] and "rest 5 button" not in one], [])
 check("it says which numbers there are", "text Emergency numbers here: %1\t999000, 999111" in seen[1], True)
 check("it says that the call is over", "text The call has ended." in seen[-2], True)
 
-seen, asked, ended = run([(CODE, "emergency"), (PAD, "pin 5551234"), (PAD, "cancel"), opens])
-check("no other number", (ended, [one for one in asked if one.startswith("call")]), (0, []))
-check("and it says so", "text That is not an emergency number." in seen[2], True)
+seen, asked, ended = run([(CODE, "emergency"), (PAD, "pin 5551234"), ("Calling %1\t5551234", None), (PAD, "cancel"), opens])
+check("no other number", (ended, [one for one in asked if one.startswith("call")]), (0, ["call 5551234"]))
+check("and it says so", "text That is not an emergency number." in seen[3], True)
 
 seen, asked, ended = run([(CODE, "emergency"), (PAD, "pin 999000"), (CALLING, None), (NOT, "again"), (CALLING, None), (CALLING, None),
                           (TALKING, "end"), (SURE, "hang-up"), (PAD, "cancel"), opens], fails="no-modem")
 check("a failed call, and another try", (ended, asked.count("call 999000")), (0, 2))
 check("it says that there is no modem", "text This phone found no modem to call with." in seen[3], True)
 
-seen, asked, ended = run(begins + [(TALKING, "end"), (SURE, "hang-up"), (PAD, "cancel"), opens], broken="")
-check("a number that could not be looked up is called all the same", (ended, asked.count("call 999000")), (0, 1))
+seen, asked, ended = run(begins + [(TALKING, "end"), (SURE, "hang-up"), (TALKING, "end"), (SURE, "hang-up"), (PAD, "cancel"), opens], stuck="")
+check("a call that does not end can be ended again", (ended, asked.count("hang-up")), (0, 2))
 
 seen, asked, ended = run(begins + [("In a call with %1\t999111", "end"), (SURE, "cancel"), ("In a call with %1\t999111", "end"), (SURE, "hang-up"), (PAD, "cancel"), opens], other="999111")
 check("it shows the number that was called in the end", ended, 0)
