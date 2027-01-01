@@ -52,7 +52,8 @@ has_something() { # DISK
     from=32768 # An empty list is smaller than that, and is nothing to lose.
   fi
   [ "$shown" = 0 ] || return
-  cmp -s <(tail -c +$((from + 1)) "$1" 2>/dev/null | head -c 8M) <(head -c 8M /dev/zero) || echo yes
+  # The image has no cmp.
+  [ "$(tail -c +$((from + 1)) "$1" 2>/dev/null | head -c 8M | sha256sum)" = "$(head -c 8M /dev/zero | sha256sum)" ] || echo yes
 }
 # Older Macs start Windows by a second list, in the very first part of the disk, which does not survive.
 has_second_list() { # DISK

@@ -104,7 +104,7 @@ sticks() { # The kinds that are needed.
 only_ok() { # WHAT IT IS CALLED
   local end=$((SECONDS + 1200 * slower)) n=0
   while ! is_off && [ $SECONDS -lt $end ]; do
-    sleep 4; vm shot "$work/$1-$(printf %03d $((n++))).png" 2>/dev/null; vm key ret 2>/dev/null
+    sleep 4; n=$((n + 1)); vm shot "$work/$1-$(printf %03d $n).png" 2>/dev/null; vm key ret 2>/dev/null
   done
   is_off
 }
