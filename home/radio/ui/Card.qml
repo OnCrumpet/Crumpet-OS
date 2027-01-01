@@ -12,7 +12,7 @@ Item {
     property string about: ""
     signal pressed
     height: tall + (album ? 100 : 60) * Look.u
-    readonly property bool album: item.kind === "album"
+    readonly property bool album: ["album", "show", "episode"].includes(item.kind)
     z: chosen ? 1 : 0
     Accessible.role: Accessible.Button
     Accessible.name: [item.name, about].filter(one => one).join(", ")

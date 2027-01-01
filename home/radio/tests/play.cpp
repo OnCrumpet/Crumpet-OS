@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QImage>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -110,6 +111,51 @@ public:
     QString address() const { return u"http://127.0.0.1:"_s + QString::number(serverPort()); }
 };
 
+/// Where a podcast is: its feed, and an episode that can be fetched from any place in it.
+class Maker : public QTcpServer
+{
+public:
+    QByteArray feed, sound;
+    /// Only as far as this is sent of the sound, and then the line stays silent. 0 for all.
+    qsizetype most = 0;
+    bool on = true;
+    QStringList asked;
+    QList<QTcpSocket *> lines;
+    Maker()
+    {
+        listen(QHostAddress::LocalHost);
+        connect(this, &QTcpServer::newConnection, this, [this] {
+            QTcpSocket *line = nextPendingConnection();
+            lines << line;
+            connect(line, &QTcpSocket::disconnected, this, [this, line] { lines.removeAll(line); line->deleteLater(); });
+            connect(line, &QTcpSocket::readyRead, this, [this, line] {
+                const QString words = QString::fromUtf8(line->readAll());
+                static const QRegularExpression range(u"Range: bytes=(\\d+)-"_s, QRegularExpression::CaseInsensitiveOption);
+                const auto from = range.match(words);
+                const qsizetype start = from.captured(1).toLongLong();
+                const bool isFeed = words.contains("feed"_L1);
+                asked << (isFeed ? u"feed"_s : QString::number(start));
+                if (!on) {
+                    line->write("HTTP/1.1 404 No\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+                    line->disconnectFromHost();
+                    return;
+                }
+                const QByteArray &all = isFeed ? feed : sound;
+                const QByteArray size = QByteArray::number(all.size());
+                line->write((from.hasMatch() ? "HTTP/1.1 206 Part\r\nContent-Range: bytes " + QByteArray::number(start) + '-' + QByteArray::number(all.size() - 1) + '/' + size : "HTTP/1.1 200 OK"_ba)
+                    + "\r\nAccept-Ranges: bytes\r\nContent-Length: " + QByteArray::number(all.size() - start) + "\r\nConnection: close\r\n\r\n");
+                if (!isFeed && most) {
+                    line->write(all.mid(start, qMax<qsizetype>(0, most - start)));
+                    return;
+                }
+                line->write(all.sliced(start));
+                line->disconnectFromHost();
+            });
+        });
+    }
+    Way way() const { return [at = u"http://127.0.0.1:%1/"_s.arg(serverPort())](const QString &address) { return at + address.section(u'/', -1); }; }
+};
+
 class PlayTest : public QObject
 {
     Q_OBJECT
@@ -168,6 +214,7 @@ private Q_SLOTS:
         };
         QVERIFY(make(u"station.mp3"_s, u"20"_s, {u"-b:a"_s, u"64k"_s, u"-write_xing"_s, u"0"_s, u"-id3v2_version"_s, u"0"_s}));
         QVERIFY(make(u"short.mp3"_s, u"1.2"_s, {}));
+        QVERIFY(make(u"episode.mp3"_s, u"600"_s, {u"-b:a"_s, u"32k"_s}));
         QVERIFY(make(u"long.ogg"_s, u"60"_s, {}));
         for (int i = 1; i <= 2; ++i)
             QVERIFY(make(u"walk%1.mp3"_s.arg(i), u"30"_s, {u"-i"_s, made(u"red.png"_s), u"-map"_s, u"0"_s, u"-map"_s, u"1"_s, u"-disposition:v"_s, u"attached_pic"_s, u"-metadata"_s, u"title=Part %1"_s.arg(i), u"-metadata"_s, u"artist=Tin Lanterns"_s,
@@ -340,6 +387,73 @@ private Q_SLOTS:
         QCOMPARE(deck.place(), 59);
     }
 
+    void anEpisodeGoesOnWhereItStopped()
+    {
+        Maker maker;
+        QFile mp3(made(u"episode.mp3"_s));
+        QVERIFY(mp3.open(QIODevice::ReadOnly));
+        maker.sound = mp3.readAll();
+        maker.feed = "<rss><channel><title>Harbour Morning</title><item><title>Fog</title><guid>1</guid><enclosure type=\"audio/mpeg\" url=\"https://sound.example.com/1.mp3\"/></item></channel></rss>";
+        const QString feed = u"https://feeds.example.com/feed"_s, id = feed + u"\n1"_s;
+        {
+            App app = begin();
+            Podcasts podcasts(app.radio->kept(), app.radio->marks(), at(u"cache"_s), u"https://lists.example.com/list"_s, u"en"_s, maker.way());
+            app.radio->setPodcasts(&podcasts);
+            Deck &deck = *app.radio->deck();
+            QSignalSpy failed(&deck, &Deck::failed);
+            podcasts.open(feed);
+            QTRY_COMPARE(podcasts.episodes(), 1);
+            app.radio->playEpisode(0);
+            QTRY_COMPARE_WITH_TIMEOUT(deck.state(), Deck::Playing, 20000);
+            QTRY_COMPARE(deck.length(), 600);
+            // The remote's "next" and "previous" move about in it.
+            deck.step(1);
+            QTRY_VERIFY(deck.place() >= 31);
+            deck.previous();
+            QTRY_VERIFY(deck.place() >= 16 && deck.place() < 25);
+            deck.seek(300);
+            QTRY_VERIFY(deck.place() >= 301);
+            deck.pause(true);
+            const int place = deck.place();
+            QCOMPARE(app.radio->marks()->of(id).at, place);
+            // Something else in between, and then from the first page.
+            deck.stop();
+            app.radio->playAgain(id);
+            QTRY_COMPARE_WITH_TIMEOUT(deck.state(), Deck::Playing, 20000);
+            QTRY_VERIFY(deck.place() > place - 3 && deck.place() < place + 20);
+            deck.stop();
+
+            // The line breaks for good, far from the end. That is not the end.
+            maker.most = 1'600'000; // 400 of the 600 seconds
+            app.radio->playEpisode(0);
+            QTRY_COMPARE_WITH_TIMEOUT(deck.state(), Deck::Playing, 20000);
+            deck.seek(394);
+            QTRY_VERIFY(deck.place() >= 395);
+            maker.on = false;
+            for (const auto lines = maker.lines; QTcpSocket *line : lines)
+                line->abort();
+            QTRY_VERIFY_WITH_TIMEOUT(failed.size() || deck.state() == Deck::Nothing, 40000);
+            QCOMPARE(failed.size(), 1);
+            QCOMPARE(deck.state(), Deck::Paused);
+            QVERIFY(!app.radio->marks()->of(id).done);
+            QVERIFY(app.radio->marks()->of(id).at >= 394);
+            // And back. OK goes on from there.
+            maker.on = true;
+            maker.most = 0;
+            deck.pause(false);
+            QTRY_COMPARE_WITH_TIMEOUT(deck.state(), Deck::Playing, 20000);
+            QTRY_VERIFY(deck.place() >= 394);
+            // To its end
+            QTRY_COMPARE(deck.length(), 600);
+            deck.seek(597);
+            QTRY_COMPARE_WITH_TIMEOUT(deck.state(), Deck::Nothing, 20000);
+            QVERIFY(app.radio->marks()->of(id).done);
+        }
+        App again = begin();
+        QCOMPARE(again.radio->lately().size(), 1);
+        QCOMPARE(again.radio->lately()[0].toMap()[u"name"_s].toString(), u"Fog"_s);
+        QVERIFY(again.radio->marks()->of(id).done);
+    }
     void songsAreFoundWithTheirCovers()
     {
         QVERIFY(put(u"walk2.mp3"_s, u"Music/x/2.mp3"_s));

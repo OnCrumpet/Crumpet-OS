@@ -1,5 +1,6 @@
-// What a person kept: their stations, and what they listened to lately.
+// What a person kept: their stations and podcasts, and what they listened to lately.
 #pragma once
+#include "shows.h"
 #include "stations.h"
 #include <QObject>
 #include <QVariantMap>
@@ -10,15 +11,21 @@ class Kept : public QObject
 public:
     explicit Kept(const QString &file, QObject *parent = nullptr);
     struct Heard {
-        QString kind = {};  // "station" or "album"
+        QString kind = {};  // "station", "album" or "episode"
         stations::Station station = {};
-        QString album = {}, name = {}, by = {}, cover = {}; // Of an album, as the library calls it
+        QString album = {}, name = {}, by = {}, cover = {}; // Of an album, as the library calls it. Of an episode, see Podcasts::idOf()
+        QString feed = {}, address = {}; // Of an episode
+        int length = 0;
+        bool grown = false;
         QString id() const { return kind == QLatin1String("station") ? station.id : album; }
     };
     const QList<stations::Station> &own() const { return m_own; }
     const QList<Heard> &lately() const { return m_lately; }
     bool isOwn(const QString &id) const;
     void setOwn(const stations::Station &station, bool is);
+    const QList<shows::Show> &shows() const { return m_shows; }
+    bool isShow(const QString &feed) const;
+    void setShow(const shows::Show &show, bool is);
     void heard(const Heard &what);
     void forgetLately();
     /// A station has moved to another address.
@@ -32,5 +39,6 @@ private:
     void save();
     const QString m_file;
     QList<stations::Station> m_own;
+    QList<shows::Show> m_shows;
     QList<Heard> m_lately;
 };

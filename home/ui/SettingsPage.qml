@@ -279,7 +279,7 @@ FocusScope {
             ...(network.canAsk ? [{ kind: "switch", label: qsTr("Is there internet?"), sign: "wifi-3", about: qsTr("Every few minutes, from Arch Linux, which this system is made from."), value: network.asks, run: () => network.asks = !network.asks }] : []),
             asks(qsTr("What time is it?"), "clock", qsTr("About every half hour, from time servers that volunteers run. With a wrong clock, websites and updates stop working.")),
             asks(qsTr("The weather"), "globe", qsTr("Only after you chose a place. The Norwegian weather service learns the place to about a kilometre.")),
-            asks(qsTr("The radio"), "music", qsTr("Only after you open it. The list of stations, which volunteers run, learns the country and what you look for. A station sees that you listen.")),
+            asks(qsTr("Radio and podcasts"), "music", qsTr("Only after you open them. The list of stations, which volunteers run, learns the country and what you look for. The list of podcasts comes from GitHub and learns neither. A station or a podcast sees that you listen.")),
             asks(qsTr("Find something"), "search", qsTr("Only what you want to look for, and only after you chose where. YouTube, Crumpet Market or the search engine of Crumpet Browser gets the words.")),
             asks(qsTr("Your backups"), "backup", qsTr("Only to a place that you connected in Backup. They are locked with your code before they leave.")),
             ...(listen.able ? [{ kind: "switch", label: qsTr("Understand what you say"), sign: "microphone", value: listen.ready || listen.got >= 0,

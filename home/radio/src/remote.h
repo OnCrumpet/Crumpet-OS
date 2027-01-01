@@ -23,7 +23,7 @@ public:
     explicit RemoteApp(Radio *radio) : QDBusAbstractAdaptor(radio), m_radio(radio) {}
     bool yes() const { return true; }
     bool no() const { return false; }
-    QString identity() const { return QCoreApplication::translate("", "Radio and music"); }
+    QString identity() const { return QCoreApplication::translate("", "Listen"); }
     QString entry() const { return QStringLiteral("io.github.oncrumpet.radio"); }
     QStringList none() const { return {}; }
 public Q_SLOTS:
@@ -40,7 +40,7 @@ class RemotePlayer : public QDBusAbstractAdaptor
     Q_PROPERTY(QString PlaybackStatus READ status)
     Q_PROPERTY(QVariantMap Metadata READ about)
     Q_PROPERTY(double Volume READ one)
-    Q_PROPERTY(double Rate READ one)
+    Q_PROPERTY(double Rate READ rate)
     Q_PROPERTY(double MinimumRate READ one)
     Q_PROPERTY(double MaximumRate READ one)
     Q_PROPERTY(qlonglong Position READ position)
@@ -55,7 +55,7 @@ public:
     {
         connect(m_deck, &Deck::changed, this, [this] {
             const QVariantMap now{{QStringLiteral("PlaybackStatus"), status()}, {QStringLiteral("Metadata"), about()}, {QStringLiteral("CanGoNext"), next()},
-                {QStringLiteral("CanGoPrevious"), previous()}, {QStringLiteral("CanPlay"), any()}, {QStringLiteral("CanPause"), any()}, {QStringLiteral("CanSeek"), seeks()}};
+                {QStringLiteral("CanGoPrevious"), previous()}, {QStringLiteral("CanPlay"), any()}, {QStringLiteral("CanPause"), any()}, {QStringLiteral("CanSeek"), seeks()}, {QStringLiteral("Rate"), rate()}};
             if (now == m_told)
                 return;
             m_told = now;
@@ -88,6 +88,8 @@ public:
         return out;
     }
     double one() const { return 1; }
+    /// Whoever shows the time has to count as fast.
+    double rate() const { return m_deck->track().episode ? m_deck->speed() : 1; }
     qlonglong position() const { return m_deck->track().station ? 0 : m_deck->place() * 1000000LL; }
     bool next() const { return m_deck->hasNext(); }
     bool previous() const { return m_deck->hasPrevious(); }

@@ -8,7 +8,7 @@ using namespace Qt::StringLiterals;
 using stations::Station;
 
 Radio::Radio(Library *library, Finder *finder, Deck::Wall wall, const QString &data, const QString &known, const QString &home, QObject *parent)
-    : QObject(parent), m_library(library), m_finder(finder), m_kept(data + u"/kept.json"_s), m_deck(std::move(wall)), m_settings(data + u"/radio.conf"_s, QSettings::IniFormat)
+    : QObject(parent), m_library(library), m_finder(finder), m_kept(data + u"/kept.json"_s), m_marks(data + u"/marks.json"_s), m_deck(std::move(wall)), m_settings(data + u"/radio.conf"_s, QSettings::IniFormat)
 {
     // The whole world has a name in the file, as "nothing chosen yet" is something else.
     m_country = m_settings.value("country", home).toString();
@@ -30,11 +30,21 @@ Radio::Radio(Library *library, Finder *finder, Deck::Wall wall, const QString &d
         Q_EMIT moved();
     });
     connect(&m_deck, &Deck::moved, this, &Radio::moved);
+    // Now and then, as a device can be turned off at the wall.
+    connect(&m_deck, &Deck::moved, this, [this] {
+        if (!m_deck.track().episode || qAbs(m_deck.place() - m_marked) < 15)
+            return;
+        m_marked = m_deck.place();
+        m_marks.set(m_deck.track().id, m_marked, m_deck.length());
+    });
+    connect(&m_deck, &Deck::rested, this, [this](const Track &track, int place, int length) { m_marks.set(track.id, place, length); });
+    connect(&m_deck, &Deck::heard, this, [this](const Track &track) { m_marks.setDone(track.id, true); });
+    m_deck.setSpeed(m_settings.value("speed", 1.0).toDouble());
     connect(&m_deck, &Deck::failed, this, &Radio::failed);
     connect(&m_deck, &Deck::silent, this, [this] { Q_EMIT told(tr("It plays, but this device makes no sound right now. If it stays like that, turn it off and on again.")); });
     // Pulled out while it plays: the songs that mpv still knows are gone.
     connect(library, &Library::gone, this, [this](const QString &place) {
-        if (m_deck.state() != Deck::Nothing && !m_deck.track().station && m_deck.track().id.startsWith(place + u'\n'))
+        if (m_deck.state() != Deck::Nothing && !m_deck.track().station && !m_deck.track().episode && m_deck.track().id.startsWith(place + u'\n'))
             m_deck.stop();
     });
     // A copy, as it forgets itself.
@@ -165,8 +175,64 @@ QVariantList Radio::lately() const
 {
     QVariantList out;
     for (const auto &one : m_kept.lately())
-        out << (one.kind == "station"_L1 ? about(one.station) : QVariantMap{{u"kind"_s, one.kind}, {u"id"_s, one.album}, {u"name"_s, one.name}, {u"about"_s, one.by}, {u"cover"_s, one.cover}});
+        if (!one.grown || (m_podcasts && m_podcasts->grown()))
+            out << (one.kind == "station"_L1 ? about(one.station) : QVariantMap{{u"kind"_s, one.kind}, {u"id"_s, one.album}, {u"name"_s, one.name}, {u"about"_s, one.by}, {u"cover"_s, one.cover}});
     return out;
+}
+
+QVariantList Radio::shows() const
+{
+    QVariantList out;
+    for (const auto &one : m_kept.shows())
+        if (!one.grown || (m_podcasts && m_podcasts->grown()))
+            out << QVariantMap{{u"kind"_s, u"show"_s}, {u"id"_s, one.feed}, {u"name"_s, one.name}, {u"about"_s, one.by}, {u"by"_s, one.by}, {u"cover"_s, Podcasts::coverOf(one.cover)}};
+    return out;
+}
+
+void Radio::setPodcasts(Podcasts *podcasts)
+{
+    m_podcasts = podcasts;
+    Q_EMIT keptChanged();
+}
+
+void Radio::playEpisode(int index, bool beginning)
+{
+    if (!m_podcasts || index < 0 || index >= m_podcasts->episodes())
+        return;
+    const shows::Episode &one = m_podcasts->feed().episodes[index];
+    const QVariantMap show = m_podcasts->show();
+    const QString feed = show[u"id"_s].toString();
+    hear({.kind = u"episode"_s, .album = Podcasts::idOf(feed, one), .name = one.name, .by = show[u"name"_s].toString(), .cover = one.cover.isEmpty() ? show[u"cover"_s].toString() : Podcasts::coverOf(one.cover),
+             .feed = feed, .address = one.address, .length = one.length, .grown = one.grown || show[u"grown"_s].toBool()}, beginning);
+}
+
+void Radio::playAgain(const QString &id)
+{
+    for (const auto &one : m_kept.lately())
+        if (one.kind == "episode"_L1 && one.album == id) {
+            const Kept::Heard what = one; // A copy, as that list is about to change.
+            hear(what, false);
+            return;
+        }
+}
+
+void Radio::hear(Kept::Heard what, bool beginning)
+{
+    ++m_choice;
+    forgetWaiting();
+    if (m_deck.track().episode && m_deck.track().id == what.album && m_deck.state() != Deck::Nothing) {
+        if (beginning)
+            m_deck.seek(0);
+        m_deck.pause(false);
+        return;
+    }
+    const Marks::Mark mark = m_marks.of(what.album);
+    // A little before: one has to find the way back into what was said.
+    const int from = beginning ? 0 : qMax(0, mark.at - 3);
+    m_marked = from;
+    m_deck.play({Track{.id = what.album, .address = m_podcasts ? m_podcasts->wayTo(what.address) : what.address, .title = what.name, .by = what.by, .album = what.by, .cover = what.cover,
+                     .length = mark.length ? mark.length : what.length, .episode = true, .from = from}}, 0);
+    m_kept.heard(what);
 }
 
 QVariantMap Radio::now() const
@@ -178,7 +244,7 @@ QVariantMap Radio::now() const
         return {{u"state"_s, QString()}};
     const Track &track = m_deck.track();
     const QString said = track.station ? m_deck.said() : QString();
-    return {{u"state"_s, QString::fromLatin1(states[m_deck.state()])}, {u"station"_s, track.station}, {u"id"_s, track.id}, {u"name"_s, track.title}, {u"said"_s, said},
+    return {{u"state"_s, QString::fromLatin1(states[m_deck.state()])}, {u"station"_s, track.station}, {u"episode"_s, track.episode}, {u"feed"_s, track.episode ? track.id.section(u'\n', 0, 0) : QString()}, {u"id"_s, track.id}, {u"name"_s, track.title}, {u"said"_s, said},
         {u"by"_s, track.by}, {u"album"_s, track.album}, {u"cover"_s, track.cover}, {u"own"_s, track.station && m_kept.isOwn(track.id)},
         {u"next"_s, m_deck.hasNext()}, {u"previous"_s, m_deck.hasPrevious()}};
 }
@@ -308,6 +374,10 @@ void Radio::begin(QList<Library::Piece> pieces, int from)
 
 void Radio::failed(const Track &track)
 {
+    if (track.episode) {
+        Q_EMIT told(tr("%1 cannot be heard right now").arg(track.title));
+        return;
+    }
     if (!track.station) {
         Q_EMIT told(tr("“%1” cannot be played").arg(track.title));
         return;

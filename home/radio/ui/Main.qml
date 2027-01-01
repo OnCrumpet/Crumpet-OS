@@ -1,11 +1,11 @@
-// The first page, the stations, the albums, one album, and what plays. Back leads to where one came from, and
+// The first page, the stations, the albums, one album, the podcasts, one of them, and what plays. Back leads to where one came from, and
 // from the first page out of the app. Music goes on then.
 import QtQuick
 import "../ui"
 
 Window {
     id: window
-    title: qsTr("Radio and music")
+    title: qsTr("Listen")
     visible: true
     visibility: Window.FullScreen
     color: Look.ground
@@ -16,11 +16,11 @@ Window {
     // The home screen closes an app with its music.
     onClosing: Qt.quit()
     // Also when somebody left with the Home button.
-    onActiveChanged: { radio.hidden = !active; if (active) playing.wake() }
+    onActiveChanged: { radio.hidden = !active; if (active) { playing.wake(); who.look() } }
 
     property var path: ["start"]
     readonly property string page: path[path.length - 1]
-    readonly property var pages: ({ start: start, radio: stations, music: albums, album: album, playing: playing })
+    readonly property var pages: ({ start: start, radio: stations, music: albums, album: album, podcasts: casts, show: show_, playing: playing })
     readonly property Item current: pages[page]
     /// One that is open already is where Back leads to, too.
     function show(name) { const at = path.indexOf(name); path = at < 0 ? [...path, name] : path.slice(0, at + 1); current.forceActiveFocus() }
@@ -32,6 +32,8 @@ Window {
         stations.enter()
         show("radio")
     }
+    function showPodcasts() { podcasts.look(); casts.enter(); show("podcasts") }
+    function openShow(feed) { podcasts.open(feed); show_.enter(); show("show") }
     function leave() {
         if (!["playing", "opening"].includes(radio.now.state)) { Qt.quit(); return }
         // The window stays known to the home screen, which shows that the app is open and can close it.
@@ -54,6 +56,8 @@ Window {
             onLeave: window.leave()
             onOpenRadio: kind => window.showRadio(kind)
             onOpenMusic: { library.open(); albums.enter(); window.show("music") }
+            onOpenPodcasts: window.showPodcasts()
+            onOpenShow: feed => window.openShow(feed)
             onPlaying: window.showPlaying()
         }
         RadioPage {
@@ -89,11 +93,32 @@ Window {
             onLeave: window.back()
             onPlaying: window.showPlaying()
         }
+        PodcastsPage {
+            id: casts
+            anchors.fill: parent
+            visible: window.page === "podcasts"
+            onLeave: window.back()
+            onPlaying: window.showPlaying()
+            onOpened: feed => window.openShow(feed)
+            onAsk: what => { sheet.from = casts; sheet.ask(what) }
+            onAskSearch: {
+                keyboard.from = casts
+                keyboard.ask({ title: qsTr("Search for a podcast"), own: true, finish: qsTr("Search"), done: typed => podcasts.search = typed.trim() })
+            }
+        }
+        ShowPage {
+            id: show_
+            anchors.fill: parent
+            visible: window.page === "show"
+            onLeave: window.back()
+            onPlaying: window.showPlaying()
+        }
         PlayingPage {
             id: playing
             anchors.fill: parent
             visible: window.page === "playing"
             onLeave: window.back()
+            onOpenShow: feed => window.openShow(feed)
         }
     }
     Sheet { id: sheet; LayoutMirroring.enabled: device.rightToLeft; LayoutMirroring.childrenInherit: true }
@@ -125,7 +150,7 @@ Window {
             if (!kind) return
             sheet.hide(); keyboard.hide()
             window.path = ["start"]
-            window.showRadio(kind)
+            if (kind === "podcasts") window.showPodcasts(); else window.showRadio(kind)
         }
     }
 }

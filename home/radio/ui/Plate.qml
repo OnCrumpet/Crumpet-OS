@@ -1,4 +1,4 @@
-// A station as a coloured plate with its name, or an album with its cover. Logos of stations would have to be
+// A station as a coloured plate with its name, or an album or a podcast with its cover. Logos of stations would have to be
 // fetched from each station, which would learn that somebody looks at a list.
 import QtQuick
 import "../ui"
@@ -27,12 +27,12 @@ Item {
         anchors.fill: parent
         radius: Look.corner
         // Dark enough for white letters, whatever the colour.
-        color: Look.contrast ? "#000000" : plate.album ? Look.surface : Qt.hsla(plate.hue, 0.48, 0.27, 1)
+        color: Look.contrast ? "#000000" : plate.album || image.status === Image.Ready ? Look.surface : Qt.hsla(plate.hue, 0.48, 0.27, 1)
         border { width: Look.contrast ? 2 * Look.u : 0; color: Look.line }
         Sign { visible: plate.album && image.status !== Image.Ready; anchors.centerIn: parent; name: "music"; size: Math.min(parent.width, parent.height) * 0.3; colour: Look.dim; opacity: 0.6 }
     }
     Words {
-        visible: !plate.album
+        visible: !plate.album && image.status !== Image.Ready
         anchors { fill: parent; margins: 24 * Look.u; rightMargin: (plate.own || plate.on ? 68 : 24) * Look.u }
         text: plate.item.name || ""
         color: "#ffffff"
@@ -48,7 +48,8 @@ Item {
         anchors.fill: parent
         sourceSize: Qt.size(Math.ceil(width * Screen.devicePixelRatio / 40) * 40, Math.ceil(height * Screen.devicePixelRatio / 40) * 40)
         source: plate.item.cover && width > 0 ? "image://cover/" + encodeURIComponent(plate.item.cover) + (asked ? "#" + asked : "") : ""
-        fillMode: Image.PreserveAspectCrop
+        // On the first page the plates are wide. A cover is there as a whole, as its name is often written on it.
+        fillMode: plate.width > 1.3 * plate.height ? Image.PreserveAspectFit : Image.PreserveAspectCrop
         asynchronous: true
         cache: false                    // image://cover keeps them itself, and knows how many
         opacity: status === Image.Ready ? 1 : 0

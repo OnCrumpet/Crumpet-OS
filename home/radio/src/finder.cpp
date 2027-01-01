@@ -23,7 +23,7 @@ void Finder::get(const QString &address, const Answer &then)
 {
     QNetworkRequest request{QUrl(address)};
     // It asks each program to say what it is (https://api.radio-browser.info/howto). Nothing about the person or device.
-    request.setHeader(QNetworkRequest::UserAgentHeader, u"CrumpetOS-Radio/1.0"_s);
+    request.setHeader(QNetworkRequest::UserAgentHeader, u"CrumpetOS-Listen/1.0"_s);
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::SameOriginRedirectPolicy);
     request.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
     request.setTransferTimeout(10000);
